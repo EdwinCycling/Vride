@@ -1734,7 +1734,7 @@ const pacerMat = {
   helmet: new THREE.MeshPhysicalMaterial({ color: 0xf1d329, roughness: .28, metalness: .12, clearcoat: .72, clearcoatRoughness: .16 }),
   visor: new THREE.MeshPhysicalMaterial({ color: 0x10191d, roughness: .08, metalness: .18, transmission: .05, clearcoat: .9 }),
   bib: new THREE.MeshStandardMaterial({ color: 0x14191a, roughness: .73 }),
-  bottle: new THREE.MeshPhysicalMaterial({ color: 0xd8ddd5, roughness: .31, clearcoat: .42 })
+  bottle: new THREE.MeshPhysicalMaterial({ color: 0x252b2d, roughness: .62, clearcoat: .15 })
 };
 function makePacerJerseyTexture() {
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
@@ -1846,7 +1846,10 @@ function makePacerCyclist(id, kitId = 'visma-2026') {
   makePacerRod(bike, new V3(-.022, .83, .37), headTube, .019, pacerMat.carbon);
   makePacerRod(bike, seat, new V3(0, .925, -.31), .026, pacerMat.carbon);
   const saddle = new THREE.Mesh(pacerGeo.saddle, pacerMat.dark); saddle.position.set(0, .93, -.345); saddle.rotation.x = Math.PI / 2 - .04; saddle.castShadow = true; bike.add(saddle);
-  const bottle = new THREE.Mesh(pacerGeo.bottle, pacerMat.bottle); bottle.position.set(-.075, .61, -.10); bottle.rotation.z = -.46; bottle.castShadow = true; bike.add(bottle);
+  // Keep the bottle inside the frame, parallel to the seat tube, rather than beside the rider's leg.
+  const bottle = new THREE.Mesh(pacerGeo.bottle, pacerMat.bottle);
+  bottle.position.set(0, .62, -.055); bottle.rotation.x = Math.atan2(seat.z - crank.z, seat.y - crank.y);
+  bottle.castShadow = true; bike.add(bottle);
   const steering = new THREE.Group(); steering.position.set(0, .91, .47); bike.add(steering);
   makePacerRod(steering, new V3(-.32, 0, 0), new V3(.32, 0, 0), .019, pacerMat.dark);
   for (const side of [-1, 1]) {
