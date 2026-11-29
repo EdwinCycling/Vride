@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171a18">
+  <title>VRide account</title>
+  <style>
+    :root{color-scheme:dark;font:16px system-ui,sans-serif;background:#171a18;color:#fff}
+    body{display:grid;min-height:100vh;place-items:center;margin:0;padding:20px;box-sizing:border-box}
+    main{box-sizing:border-box;width:min(440px,100%);padding:32px;background:#272c29;border:1px solid #414741;border-radius:14px;box-shadow:0 16px 45px #0005}
+    h1{margin:0 0 8px;font-size:28px}h2{font-size:18px;margin:24px 0 8px}
+    p{color:#cbd0ca;font-size:14px;line-height:1.5}
+    button,select{box-sizing:border-box;width:100%;padding:12px;margin:8px 0;border:0;border-radius:6px;font:inherit}
+    button{background:#f05632;color:#fff;cursor:pointer;font-weight:650}button.secondary{background:#505750}button:disabled{opacity:.55;cursor:wait}
+    select{background:#171a18;color:#fff;border:1px solid #555d56}
+    #error{color:#ffa68d;min-height:20px}#status{color:#b6d9b5;white-space:pre-wrap}
+    .user{display:flex;align-items:center;gap:12px;margin:18px 0}.user img{width:44px;height:44px;border-radius:50%}.user span{overflow-wrap:anywhere}
+    details{margin-top:24px;border-top:1px solid #414741;padding-top:12px}summary{cursor:pointer;color:#d5dbd5}
+    small{color:#aeb6ae}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>VRide</h1>
+    <p>Sign in with Google to use your personal settings, routes and ride history across devices.</p>
+    <section id="signedOut">
+      <button id="googleSignIn" type="button">Continue with Google</button>
+    </section>
+    <section id="signedIn" hidden>
+      <div class="user"><img id="avatar" alt=""><span><strong id="displayName"></strong><br><small id="email"></small></span></div>
+      <button id="continue" type="button">Open VRide</button>
+      <button id="signOut" class="secondary" type="button">Sign out</button>
+      <h2>Local data</h2>
+      <p>Choose a local browser data set to import. Existing cloud copies are kept and skipped.</p>
+      <label for="source">Import from this browser</label>
+      <select id="source"></select>
+      <button id="import" class="secondary" type="button">Import selected data</button>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p id="error" role="alert" aria-live="assertive"></p>
+    <details>
+      <summary>About account data</summary>
+      <p>Ride history, route files and app preferences are stored privately under your Firebase account. Trainer and heart-rate device choices stay in this browser. Local files are never imported until you choose a source and start an import.</p>
+    </details>
+  </main>
+  <script type="module" src="/firebase/account-page.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const file = path.join(__dirname, '..', 'version.js');
+const text = fs.readFileSync(file, 'utf8');
+const match = text.match(/window\.VRIDE_VERSION = '(\d+)\.(\d{8})\.(\d{2})';/);
+if (!match) throw new Error('Could not find a valid Vride version.');
+const parts = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Amsterdam', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date());
+const field = type => parts.find(part => part.type === type).value;
+const day = `${field('year')}${field('month')}${field('day')}`;
+if (day < match[2]) throw new Error('Current Amsterdam date precedes the recorded version date.');
+const next = day === match[2] ? Number(match[3]) + 1 : 1;
+if (next > 99) throw new Error('Daily version sequence exhausted.');
+const version = `${match[1]}.${day}.${String(next).padStart(2, '0')}`;
+fs.writeFileSync(file, text.replace(match[0], `window.VRIDE_VERSION = '${version}';`));
+console.log(version);

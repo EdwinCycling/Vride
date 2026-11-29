@@ -1,0 +1,11 @@
+[build]
+  command = "npm ci --prefix netlify/functions --ignore-scripts --no-audit --no-fund && node tools/build-netlify.cjs"
+  publish = "output/netlify-public"
+  functions = "netlify/functions"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"

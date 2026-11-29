@@ -1,4 +1,17 @@
 dist/
+**/node_modules/
 index.v*.html
 .DS_Store
 __pycache__/
+.firebase/
+firebase/tests/*.log
+firebase/tests/ui-debug.log
+
+.vride-local/
+.env
+.env.*
+!.env.example
+output/
+node_modules/
+.netlify/
+*-debug.log

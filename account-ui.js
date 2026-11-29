@@ -1,0 +1,130 @@
+(() => {
+  const box = document.createElement('aside');
+  box.id = 'onlineRidersPanel';
+  box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:10000;background:#202622;color:#fff;padding:12px;border-radius:8px;font:13px system-ui;max-width:280px;box-shadow:0 3px 18px #0006';
+  box.innerHTML = '<strong>Online riders</strong><div id="vr-riders">Connecting…</div><details><summary>Account and privacy</summary><div id="vr-user"></div><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input id="vr-share" type="checkbox"><span>Share my live position while riding</span></label><small>Your rider label is anonymous. Sharing starts only while this is enabled.</small><p id="vr-message" role="status"></p><div id="vr-conflicts"></div><button id="vr-out" type="button">Sign out</button></details>';
+  document.body.appendChild(box);
+  const list = box.querySelector('#vr-riders');
+  const message = box.querySelector('#vr-message');
+  const sharing = box.querySelector('#vr-share');
+  const conflicts = box.querySelector('#vr-conflicts');
+
+  import('./firebase/vride-firebase.js').then(async firebase => {
+    const { auth, onAuthStateChanged, signOutUser, resolveStorageConflict, database, databaseSdk } = firebase;
+    const { createRealtimePresence } = await import('./firebase/realtime-presence.mjs');
+    const presence = createRealtimePresence({ database, auth, databaseSdk });
+    const consentKey = 'vride-live-sharing-consent-v1';
+    let uid = null;
+    let stopPresence = null;
+
+    async function completeStravaOAuthReturn() {
+      const url = new URL(location.href);
+      const outcome = url.searchParams.get('strava_oauth');
+      if (!outcome) return;
+      const state = url.searchParams.get('state') || '';
+      const returnPath = sessionStorage.getItem('vride-strava-return') === '/ride.html' ? '/ride.html' : '/';
+      let result = outcome === 'complete' ? 'connected' : 'failed';
+      if (outcome === 'complete') {
+        try {
+          const response = await firebase.authorizedFetch('/api/strava/complete', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state }),
+          });
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(body.error || 'Strava could not finish connecting.');
+        } catch (error) { result = 'failed'; message.textContent = error.message || 'Strava could not finish connecting.'; }
+      }
+      sessionStorage.removeItem('vride-strava-return');
+      url.searchParams.delete('strava_oauth');
+      url.searchParams.delete('state');
+      const target = new URL(returnPath, location.origin);
+      target.searchParams.set('strava', result);
+      location.replace(target.toString());
+    }
+
+    const selectedSharing = () => sharing.checked;
+    function stop() { if (stopPresence) { stopPresence(); stopPresence = null; } }
+    function start() {
+      stop();
+      if (!uid || !selectedSharing()) { window.vrideOtherRiders = []; list.textContent = 'Live sharing is off.'; return; }
+      try {
+        stopPresence = presence.start({
+          getRideState: () => window.vrideRideState,
+          isSharingEnabled: selectedSharing,
+          onRiders: riders => {
+            window.vrideOtherRiders = riders;
+            list.textContent = riders.length ? `${riders.length} riding now` : 'No other riders online';
+            for (const rider of riders) {
+              const row = document.createElement('div');
+              row.textContent = `${rider.name} · ${rider.route}`;
+              list.append(row);
+            }
+          },
+          onError: error => { message.textContent = error?.message || 'Could not update live sharing.'; },
+        });
+        message.textContent = '';
+      } catch (error) { message.textContent = error?.message || 'Could not start live sharing.'; }
+    }
+
+    function renderConflicts() {
+      conflicts.replaceChildren();
+      const keys = firebase.cloudStorageKeys.filter(key => localStorage.getItem(`vride-cloud-conflict:${uid}:${key}`) === 'pending');
+      if (!keys.length) return;
+      const heading = document.createElement('p');
+      heading.textContent = 'Local and cloud copies differ. Choose which copy to keep:';
+      conflicts.append(heading);
+      for (const key of keys) {
+        const row = document.createElement('div');
+        row.style.cssText = 'border-top:1px solid #505750;padding:6px 0';
+        const label = document.createElement('span'); label.textContent = key;
+        const localButton = document.createElement('button'); localButton.type = 'button'; localButton.textContent = 'Keep this browser';
+        const cloudButton = document.createElement('button'); cloudButton.type = 'button'; cloudButton.textContent = 'Use cloud copy';
+        localButton.onclick = () => resolveConflict(key, 'local');
+        cloudButton.onclick = () => resolveConflict(key, 'cloud');
+        row.append(label, localButton, cloudButton); conflicts.append(row);
+      }
+    }
+    async function resolveConflict(key, choice) {
+      try { await resolveStorageConflict(uid, key, choice); renderConflicts(); message.textContent = `${key} conflict resolved.`; }
+      catch (error) { message.textContent = error?.message || 'Could not resolve the data conflict.'; }
+    }
+
+    onAuthStateChanged(auth, user => {
+      uid = user?.uid || null;
+      if (!uid) { stop(); location.replace('/account.html'); return; }
+      box.querySelector('#vr-user').textContent = user.displayName || user.email || 'Google account';
+      sharing.checked = localStorage.getItem(consentKey) === '1';
+      renderConflicts();
+      start();
+    }, error => { list.textContent = 'Sign-in status is unavailable.'; message.textContent = error?.message || ''; });
+
+    window.addEventListener('vride-auth-state-changing', () => { stop(); uid = null; });
+
+    sharing.addEventListener('change', () => {
+      localStorage.setItem(consentKey, sharing.checked ? '1' : '0');
+      start();
+    });
+    box.querySelector('#vr-out').addEventListener('click', async event => {
+      event.currentTarget.disabled = true;
+      stop();
+      try {
+        await window.vrideFlushCloudStorage?.();
+        await signOutUser();
+        Storage.prototype.removeItem.call(localStorage, 'vride-firebase-uid');
+        sessionStorage.removeItem('vride-firebase-ready');
+        location.replace('/account.html');
+      } catch (error) { message.textContent = error?.message || 'Could not sign out.'; event.currentTarget.disabled = false; }
+    });
+    window.addEventListener('vride-cloud-status', event => {
+      const detail = event.detail || {};
+      if (detail.state === 'error') message.textContent = detail.message || `${detail.errors?.length || 0} cloud save(s) failed; local data is still available.`;
+      else if (detail.state === 'ready') message.textContent = detail.conflicts?.length ? `${detail.conflicts.length} sync conflict(s) need a choice below.` : 'Personal data sync is ready.';
+      else if (detail.state === 'saved') message.textContent = `${detail.key} saved to your account.`;
+      else if (detail.state === 'local-delete') message.textContent = `${detail.key} was removed on this device; its cloud copy is retained for safety.`;
+      renderConflicts();
+    });
+    completeStravaOAuthReturn().catch(error => { message.textContent = error?.message || 'Strava callback failed.'; });
+  }).catch(error => {
+    list.textContent = 'Firebase could not be loaded.';
+    message.textContent = error?.message || 'Check your connection and try again.';
+  });
+})();

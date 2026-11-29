@@ -1,0 +1,424 @@
+import { createPolylineSampler } from './world-scenery.js?v=5';
+
+const DEFAULT_CADENCE_CONTROL = Object.freeze({
+  defaultSide: 'left',
+  cadencePauseSide: 'right',
+  announceDistanceMeters: 120,
+  decisionStripMeters: 24,
+  pauseBelowRpm: 3,
+  pauseDurationMs: 900
+});
+
+const EPSILON = 1e-8;
+
+function finitePositive(value, label) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) throw new Error(`${label} must be a positive finite number`);
+  return number;
+}
+
+function pointDistance(a, b) {
+  return Math.hypot(b[0] - a[0], b[1] - a[1]);
+}
+
+function normalizeProfile(segment, lengthMeters) {
+  const profile = Array.isArray(segment.elevationProfile) ? segment.elevationProfile : [];
+  const points = profile
+    .filter(point => Array.isArray(point) && Number.isFinite(Number(point[0])) && Number.isFinite(Number(point[1])))
+    .map(point => [Math.max(0, Math.min(lengthMeters, Number(point[0]))), Number(point[1])])
+    .sort((a, b) => a[0] - b[0]);
+  if (!points.length) {
+    const base = Number.isFinite(Number(segment.profileBaseMeters)) ? Number(segment.profileBaseMeters) : 0;
+    return [[0, base], [lengthMeters, base]];
+  }
+  if (points[0][0] > 0) points.unshift([0, points[0][1]]);
+  else points[0][0] = 0;
+  if (points.at(-1)[0] < lengthMeters) points.push([lengthMeters, points.at(-1)[1]]);
+  else points.at(-1)[0] = lengthMeters;
+  return points;
+}
+
+export function createElevationProfileSampler(profile) {
+  const secants = profile.slice(1).map((point, index) => {
+    const previous = profile[index], span = point[0] - previous[0];
+    return span > EPSILON ? (point[1] - previous[1]) / span : 0;
+  });
+  const slopes = profile.map((_, index) => {
+    if (index === 0) return secants[0] || 0;
+    if (index === profile.length - 1) return secants.at(-1) || 0;
+    const before = secants[index - 1], after = secants[index];
+    if (before * after <= 0) return 0;
+    const leftSpan = profile[index][0] - profile[index - 1][0];
+    const rightSpan = profile[index + 1][0] - profile[index][0];
+    const w1 = 2 * rightSpan + leftSpan, w2 = rightSpan + 2 * leftSpan;
+    return (w1 + w2) / (w1 / before + w2 / after);
+  });
+  return distanceMeters => {
+    if (distanceMeters <= profile[0][0]) return profile[0][1];
+    for (let index = 1; index < profile.length; index++) {
+      const next = profile[index], previous = profile[index - 1];
+      if (distanceMeters <= next[0]) {
+        const span = next[0] - previous[0];
+        if (span <= EPSILON) return next[1];
+        const t = (distanceMeters - previous[0]) / span, t2 = t * t, t3 = t2 * t;
+        const value = (2 * t3 - 3 * t2 + 1) * previous[1]
+          + (t3 - 2 * t2 + t) * span * slopes[index - 1]
+          + (-2 * t3 + 3 * t2) * next[1]
+          + (t3 - t2) * span * slopes[index];
+        return Math.max(Math.min(previous[1], next[1]), Math.min(Math.max(previous[1], next[1]), value));
+      }
+    }
+    return profile.at(-1)[1];
+  };
+}
+
+/**
+ * Create a continuously traversable, bidirectional runtime over a virtual road graph.
+ * `progressMeters` passed to sampleAt is cumulative distance since runtime creation.
+ */
+export function createWorldRouteRuntime({
+  graph,
+  startNodeId,
+  direction = 'forward',
+  cadenceControl = {},
+  itinerary = null
+} = {}) {
+  if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.segments)) {
+    throw new Error('A graph with nodes and segments is required');
+  }
+  if (direction !== 'forward' && direction !== 'reverse') throw new Error('direction must be "forward" or "reverse"');
+
+  const nodes = new Map();
+  for (const node of graph.nodes) {
+    if (!node?.id || nodes.has(node.id)) throw new Error(`Node ids must be present and unique: "${node?.id ?? ''}"`);
+    nodes.set(node.id, node);
+  }
+  if (!nodes.has(startNodeId)) throw new Error(`Start node "${startNodeId}" is not in the graph`);
+  const control = { ...DEFAULT_CADENCE_CONTROL, ...(graph.junctionControl || {}), ...cadenceControl };
+  control.announceDistanceMeters = Math.min(120, Math.max(0, Number(control.announceDistanceMeters) || 0));
+  control.decisionStripMeters = Math.max(0, Number(control.decisionStripMeters) || 0);
+  control.pauseBelowRpm = Math.max(0, Number(control.pauseBelowRpm) || 0);
+  control.pauseDurationMs = Math.max(0, Number(control.pauseDurationMs) || 0);
+
+  const segments = new Map();
+  const incident = new Map([...nodes.keys()].map(id => [id, []]));
+  for (const source of graph.segments) {
+    if (!source?.id || segments.has(source.id)) throw new Error(`Segment ids must be present and unique: "${source?.id ?? ''}"`);
+    if (!nodes.has(source.from) || !nodes.has(source.to)) throw new Error(`Segment "${source.id}" references a disconnected node`);
+    const lengthMeters = finitePositive(source.lengthMeters, `Segment "${source.id}" lengthMeters`);
+    const sourcePoints = Array.isArray(source.mapPoints) ? source.mapPoints : [];
+    if (sourcePoints.length < 2 || sourcePoints.some(point => !Array.isArray(point) || !Number.isFinite(Number(point[0])) || !Number.isFinite(Number(point[1])))) {
+      throw new Error(`Segment "${source.id}" must contain at least two finite mapPoints`);
+    }
+    const points = sourcePoints.map(point => [Number(point[0]), Number(point[1])]);
+    const from = nodes.get(source.from), to = nodes.get(source.to);
+    if (Number.isFinite(Number(from.x)) && Number.isFinite(Number(from.y))) points[0] = [Number(from.x), Number(from.y)];
+    if (Number.isFinite(Number(to.x)) && Number.isFinite(Number(to.y))) points[points.length - 1] = [Number(to.x), Number(to.y)];
+    const segment = { ...source, lengthMeters, points, profile: normalizeProfile(source, lengthMeters), sampleElevation: null };
+    segments.set(segment.id, segment);
+    incident.get(segment.from).push(segment.id);
+    if (segment.to !== segment.from) incident.get(segment.to).push(segment.id);
+  }
+
+  // Give every shared graph node one canonical height so neighboring road samples meet in 3D.
+  const nodeHeightSums = new Map([...nodes.keys()].map(id => [id, { sum: 0, count: 0 }]));
+  for (const segment of segments.values()) {
+    const fromHeight = segment.profile[0][1], toHeight = segment.profile.at(-1)[1];
+    for (const [nodeId, height] of [[segment.from, fromHeight], [segment.to, toHeight]]) {
+      const entry = nodeHeightSums.get(nodeId);
+      entry.sum += height; entry.count++;
+    }
+  }
+  const nodeHeights = new Map([...nodeHeightSums].map(([id, value]) => {
+    const explicit = Number(nodes.get(id).elevationMeters);
+    return [id, Number.isFinite(explicit) ? explicit : value.sum / Math.max(1, value.count)];
+  }));
+  for (const segment of segments.values()) {
+    const profile = segment.profile, startOffset = nodeHeights.get(segment.from) - profile[0][1], endOffset = nodeHeights.get(segment.to) - profile.at(-1)[1];
+    for (const point of profile) {
+      const ratio = point[0] / segment.lengthMeters;
+      point[1] += startOffset + (endOffset - startOffset) * ratio;
+    }
+    segment.sampleElevation = createElevationProfileSampler(profile);
+  }
+  for (const [nodeId, edgeIds] of incident) {
+    if (!edgeIds.length) throw new Error(`Node "${nodeId}" is disconnected from every segment`);
+  }
+
+  const junctions = new Map();
+  for (const junction of graph.junctions || []) {
+    const previous = junctions.get(junction.id) || {};
+    const merged = { ...previous, ...junction };
+    for (const property of ['branches', 'reverseBranches']) {
+      const options = [...(previous[property] || []), ...(junction[property] || [])];
+      if (options.length) merged[property] = [...new Map(options.map(branch => [`${branch.edge}:${branch.side}`, branch])).values()];
+    }
+    junctions.set(junction.id, merged);
+  }
+  for (const junction of junctions.values()) {
+    if (!nodes.has(junction.id)) throw new Error(`Junction "${junction.id}" is disconnected from the graph`);
+    for (const branch of junction.branches || []) {
+      if (!segments.has(branch.edge) || !incident.get(junction.id).includes(branch.edge)) {
+        throw new Error(`Junction "${junction.id}" references disconnected segment "${branch.edge}"`);
+      }
+    }
+    for (const branch of junction.reverseBranches || []) {
+      if (!segments.has(branch.edge) || !incident.get(junction.id).includes(branch.edge)) {
+        throw new Error(`Junction "${junction.id}" references disconnected reverse segment "${branch.edge}"`);
+      }
+    }
+  }
+
+  function orientSegment(segment, fromNodeId) {
+    if (segment.from === segment.to) {
+      const reversed = direction === 'reverse';
+      return { fromNodeId, toNodeId: fromNodeId, reversed };
+    }
+    if (segment.from === fromNodeId) return { fromNodeId, toNodeId: segment.to, reversed: false };
+    if (segment.to === fromNodeId) return { fromNodeId, toNodeId: segment.from, reversed: true };
+    throw new Error(`Segment "${segment.id}" is disconnected from node "${fromNodeId}"`);
+  }
+
+  function branchesAt(nodeId) {
+    const junction = junctions.get(nodeId);
+    const branches = direction === 'reverse' && junction?.reverseBranches?.length
+      ? junction.reverseBranches
+      : (junction?.branches || []);
+    return branches.filter(branch => incident.get(nodeId).includes(branch.edge));
+  }
+
+  function selectBranch(nodeId, cadenceStoppedMs = 0) {
+    const branches = branchesAt(nodeId);
+    const side = cadenceStoppedMs >= control.pauseDurationMs && control.pauseDurationMs > 0
+      ? control.cadencePauseSide
+      : control.defaultSide;
+    const selected = branches.find(branch => branch.side === side)
+      || branches.find(branch => branch.default)
+      || branches[0];
+    return selected ? { edgeId: selected.edge, side: selected.side || control.defaultSide, diverted: side === control.cadencePauseSide && cadenceStoppedMs >= control.pauseDurationMs } : null;
+  }
+
+  function chooseInitialEdge(nodeId, preferConfiguredStart = false) {
+    const edges = incident.get(nodeId);
+    const directional = edges.filter(edgeId => {
+      const edge = segments.get(edgeId);
+      if (edge.from === edge.to) return true;
+      return direction === 'forward' ? edge.from === nodeId : edge.to === nodeId;
+    });
+    const configuredStartEdge = preferConfiguredStart && nodeId === startNodeId
+      ? graph.startSegments?.[nodeId]
+      : null;
+    if (configuredStartEdge && directional.includes(configuredStartEdge)) return configuredStartEdge;
+    if (directional.length) {
+      const junctionBranch = selectBranch(nodeId, 0);
+      if (junctionBranch && directional.includes(junctionBranch.edgeId)) return junctionBranch.edgeId;
+      return directional[0];
+    }
+    const junctionBranch = selectBranch(nodeId, 0);
+    return junctionBranch?.edgeId || edges[0];
+  }
+
+  function chooseNextEdge(nodeId, previousEdgeId, cadenceStoppedMs) {
+    const selected = selectBranch(nodeId, cadenceStoppedMs);
+    if (selected) return selected;
+    const edges = incident.get(nodeId);
+    const onward = edges.filter(edgeId => edgeId !== previousEdgeId);
+    const candidates = onward.length ? onward : edges;
+    const edgeId = candidates.find(candidateId => {
+      const edge = segments.get(candidateId);
+      if (edge.from === edge.to) return true;
+      return direction === 'forward' ? edge.from === nodeId : edge.to === nodeId;
+    }) || candidates[0];
+    return edgeId ? { edgeId, side: null, diverted: false } : null;
+  }
+
+  function makeLeg(edgeId, fromNodeId, globalStartMeters, planIndex = null) {
+    const segment = segments.get(edgeId);
+    const oriented = orientSegment(segment, fromNodeId);
+    const points = oriented.reversed ? [...segment.points].reverse() : segment.points;
+    return { edgeId, segment, ...oriented, points, samplePosition: createPolylineSampler(points), startMeters: globalStartMeters, planIndex, announced: false, cadenceStoppedMs: 0, chosenBranch: null };
+  }
+
+  function sampleLeg(leg, localProgressMeters) {
+    const local = Math.max(0, Math.min(leg.segment.lengthMeters, localProgressMeters));
+    const canonicalProgress = leg.reversed ? leg.segment.lengthMeters - local : local;
+    const [x, z] = leg.samplePosition(local / leg.segment.lengthMeters);
+    const elevation = leg.segment.sampleElevation(canonicalProgress);
+    return { x, y: elevation, z, segmentId: leg.edgeId, segmentProgressMeters: local, elevationMeters: elevation };
+  }
+
+  let cumulativeProgressMeters = 0;
+  let currentNodeId = startNodeId;
+  const plannedLegs = Array.isArray(itinerary) && itinerary.length ? itinerary : null;
+  if (plannedLegs) {
+    let node = startNodeId;
+    for (const planned of plannedLegs) {
+      const edge=segments.get(planned.edgeId);
+      if (!edge || planned.fromNodeId !== node || (edge.from !== node && edge.to !== node)) throw new Error('Invalid planned circuit');
+      node=edge.from===edge.to ? node : edge.from===node ? edge.to : edge.from;
+    }
+    if(node!==startNodeId) throw new Error('Planned circuit must be closed');
+  }
+  let currentLeg = makeLeg(plannedLegs ? plannedLegs[0].edgeId : chooseInitialEdge(startNodeId, true), startNodeId, 0, 0);
+  const completedLegs = [];
+  const decisions = [];
+
+  function legForProgress(progressMeters) {
+    for (let index = completedLegs.length - 1; index >= 0; index--) {
+      const leg = completedLegs[index];
+      const endMeters = leg.startMeters + leg.segment.lengthMeters;
+      if (progressMeters < endMeters - EPSILON || (Math.abs(progressMeters - endMeters) <= EPSILON && index === completedLegs.length - 1 && !currentLeg)) return leg;
+    }
+    if (progressMeters <= currentLeg.startMeters + currentLeg.segment.lengthMeters + EPSILON) return currentLeg;
+
+    let leg = currentLeg;
+    let guard = 0;
+    while (progressMeters > leg.startMeters + leg.segment.lengthMeters + EPSILON) {
+      if (++guard > 100000) throw new Error('Could not sample route: graph traversal exceeded 100000 segments');
+      const endMeters = leg.startMeters + leg.segment.lengthMeters;
+      const recorded = decisions.find(decision => Math.abs(decision.progressMeters - endMeters) <= EPSILON);
+      const planIndex=plannedLegs ? (leg.planIndex+1)%plannedLegs.length : null;
+      const next = recorded || (plannedLegs ? {edgeId:plannedLegs[planIndex].edgeId} : chooseNextEdge(leg.toNodeId, leg.edgeId, 0));
+      if (!next) throw new Error(`No connected segment leaves node "${leg.toNodeId}"`);
+      leg = makeLeg(next.edgeId, leg.toNodeId, endMeters, planIndex);
+    }
+    return leg;
+  }
+
+  function sampleAt(progressMeters) {
+    const target = Number(progressMeters);
+    if (!Number.isFinite(target) || target < 0) throw new Error('progressMeters must be a non-negative finite number');
+    const leg = legForProgress(target);
+    return sampleLeg(leg, target - leg.startMeters);
+  }
+
+  function getState() {
+    const localProgressMeters = Math.max(0, cumulativeProgressMeters - currentLeg.startMeters);
+    const distanceToJunctionMeters = Math.max(0, currentLeg.segment.lengthMeters - localProgressMeters);
+    const junction = junctions.get(currentLeg.toNodeId);
+    const inDecisionStrip = !!junction && distanceToJunctionMeters <= control.decisionStripMeters + EPSILON;
+    const announced = !!junction && (currentLeg.announced || distanceToJunctionMeters <= control.announceDistanceMeters + EPSILON);
+    return {
+      startNodeId,
+      currentNodeId,
+      direction,
+      planned: !!plannedLegs,
+      circuitLeg: plannedLegs ? currentLeg.planIndex : null,
+      plannedNextEdgeId: plannedLegs ? plannedLegs[(currentLeg.planIndex+1)%plannedLegs.length].edgeId : null,
+      segmentId: currentLeg.edgeId,
+      fromNodeId: currentLeg.fromNodeId,
+      toNodeId: currentLeg.toNodeId,
+      segmentProgressMeters: localProgressMeters,
+      segmentLengthMeters: currentLeg.segment.lengthMeters,
+      progressMeters: cumulativeProgressMeters,
+      position: sampleLeg(currentLeg, localProgressMeters),
+      junction: junction ? {
+        id: currentLeg.toNodeId,
+        name: junction.name || currentLeg.toNodeId,
+        distanceToJunctionMeters,
+        announced,
+        insideDecisionStrip: inDecisionStrip,
+        cadenceStoppedMs: currentLeg.cadenceStoppedMs,
+        chosenBranch: currentLeg.chosenBranch
+      } : null
+    };
+  }
+
+  function advance(distanceMeters, { cadenceRpm = null, elapsedMs = 0 } = {}) {
+    let remainingMeters = Number(distanceMeters);
+    let remainingElapsedMs = Number(elapsedMs);
+    if (!Number.isFinite(remainingMeters) || remainingMeters < 0) throw new Error('distanceMeters must be a non-negative finite number');
+    if (!Number.isFinite(remainingElapsedMs) || remainingElapsedMs < 0) throw new Error('elapsedMs must be a non-negative finite number');
+    const events = [];
+    let guard = 0;
+    while (remainingMeters > EPSILON || currentLeg.segment.lengthMeters - (cumulativeProgressMeters - currentLeg.startMeters) <= EPSILON) {
+      if (++guard > 100000) throw new Error('Could not advance route: graph traversal exceeded 100000 segments');
+      const localProgress = Math.max(0, cumulativeProgressMeters - currentLeg.startMeters);
+      const distanceToJunction = Math.max(0, currentLeg.segment.lengthMeters - localProgress);
+      const junction = junctions.get(currentLeg.toNodeId);
+      const announcementMeters = control.announceDistanceMeters;
+      if (junction && !currentLeg.announced && distanceToJunction <= announcementMeters + EPSILON) {
+        currentLeg.announced = true;
+        events.push({ type: 'junction-approaching', junctionId: currentLeg.toNodeId, junctionName: junction.name || currentLeg.toNodeId, segmentId: currentLeg.edgeId, distanceToJunctionMeters: distanceToJunction, announceDistanceMeters: announcementMeters });
+      }
+
+      if (remainingMeters <= EPSILON && distanceToJunction > EPSILON) break;
+      const stepMeters = Math.min(remainingMeters, distanceToJunction);
+      const stripStart = Math.max(0, currentLeg.segment.lengthMeters - control.decisionStripMeters);
+      const overlapStart = Math.max(localProgress, stripStart);
+      const overlapEnd = Math.min(localProgress + stepMeters, currentLeg.segment.lengthMeters);
+      const overlapMeters = Math.max(0, overlapEnd - overlapStart);
+      const inStripAtRest = stepMeters <= EPSILON && localProgress >= stripStart - EPSILON;
+      const lowCadence = cadenceRpm !== null && Number.isFinite(Number(cadenceRpm)) && Number(cadenceRpm) < control.pauseBelowRpm;
+      if (junction && (overlapMeters > 0 || inStripAtRest)) {
+        if (lowCadence) {
+          const timeFraction = stepMeters > EPSILON ? Math.min(1, overlapMeters / stepMeters) : 1;
+          currentLeg.cadenceStoppedMs += remainingElapsedMs * timeFraction;
+        } else if (cadenceRpm !== null) currentLeg.cadenceStoppedMs = 0;
+      }
+      const elapsedInStep = stepMeters > EPSILON && remainingMeters > EPSILON
+        ? remainingElapsedMs * Math.min(1, stepMeters / remainingMeters)
+        : (stepMeters <= EPSILON ? remainingElapsedMs : 0);
+      remainingElapsedMs = Math.max(0, remainingElapsedMs - elapsedInStep);
+      remainingMeters = Math.max(0, remainingMeters - stepMeters);
+      cumulativeProgressMeters += stepMeters;
+
+      const afterDistance = currentLeg.segment.lengthMeters - (cumulativeProgressMeters - currentLeg.startMeters);
+      if (junction && !currentLeg.announced && afterDistance <= announcementMeters + EPSILON) {
+        currentLeg.announced = true;
+        events.push({ type: 'junction-approaching', junctionId: currentLeg.toNodeId, junctionName: junction.name || currentLeg.toNodeId, segmentId: currentLeg.edgeId, distanceToJunctionMeters: afterDistance, announceDistanceMeters: announcementMeters });
+      }
+      if (afterDistance > EPSILON) break;
+
+      currentNodeId = currentLeg.toNodeId;
+      const nextPlanIndex=plannedLegs ? (currentLeg.planIndex+1)%plannedLegs.length : null;
+      const branch = plannedLegs ? {edgeId:plannedLegs[nextPlanIndex].edgeId,side:null,diverted:false} : chooseNextEdge(currentNodeId, currentLeg.edgeId, currentLeg.cadenceStoppedMs);
+      if (!branch) throw new Error(`No connected segment leaves node "${currentNodeId}"`);
+      currentLeg.chosenBranch = { edgeId: branch.edgeId, side: branch.side, diverted: branch.diverted };
+      const decision = { progressMeters: cumulativeProgressMeters, nodeId: currentNodeId, ...currentLeg.chosenBranch, cadenceStoppedMs: currentLeg.cadenceStoppedMs };
+      decisions.push(decision);
+      if (junction) events.push({ type: 'junction-choice', junctionId: currentNodeId, junctionName: junction.name || currentNodeId, segmentId: branch.edgeId, side: branch.side, diverted: branch.diverted, cadenceStoppedMs: currentLeg.cadenceStoppedMs });
+      completedLegs.push(currentLeg);
+      currentLeg = makeLeg(branch.edgeId, currentNodeId, cumulativeProgressMeters, nextPlanIndex);
+      if (remainingMeters <= EPSILON) break;
+    }
+    return { events, state: getState() };
+  }
+
+  function turnAround() {
+    if (plannedLegs) return { type: 'turnaround-unavailable', reason: 'planned-circuit' };
+    const local = Math.max(0, cumulativeProgressMeters - currentLeg.startMeters);
+    const previousNodeId = currentLeg.fromNodeId;
+    direction = direction === 'forward' ? 'reverse' : 'forward';
+    currentLeg.cadenceStoppedMs = 0;
+    currentLeg.announced = false;
+    if (local <= EPSILON) {
+      currentNodeId = previousNodeId;
+      currentLeg = makeLeg(chooseInitialEdge(currentNodeId), currentNodeId, cumulativeProgressMeters);
+      return { type: 'turnaround', direction, position: getState().position };
+    }
+
+    const start = sampleLeg(currentLeg, local);
+    const id = `turnaround-${Math.round(cumulativeProgressMeters)}-${segments.size}`;
+    const turnNodeId = `${id}-start`;
+    const spacing = Math.max(2, Math.ceil(local / 25));
+    const mapPoints = [], elevationProfile = [];
+    for (let index = 0; index <= spacing; index++) {
+      const backtrack = local * (1 - index / spacing);
+      const point = sampleLeg(currentLeg, backtrack);
+      mapPoints.push([point.x, point.z]);
+      elevationProfile.push([local - backtrack, point.y]);
+    }
+    nodes.set(turnNodeId, { id: turnNodeId, x: start.x, y: start.z, elevationMeters: start.y });
+    incident.set(turnNodeId, []);
+    const segment = { id, from: turnNodeId, to: previousNodeId, lengthMeters: local, mapPoints, points: mapPoints, elevationProfile, profile: elevationProfile, sampleElevation: createElevationProfileSampler(elevationProfile) };
+    segments.set(id, segment);
+    incident.get(turnNodeId).push(id);
+    incident.get(previousNodeId).push(id);
+    currentNodeId = turnNodeId;
+    currentLeg = makeLeg(id, turnNodeId, cumulativeProgressMeters);
+    return { type: 'turnaround', direction, position: getState().position };
+  }
+
+  return { sampleAt, advance, getState, turnAround };
+}

@@ -1,0 +1,60 @@
+const CACHE = 'icsa-shell-v101';
+const SHELL = [
+  '/', '/index.html', '/ride.html', '/account.html', '/account-bootstrap.js', '/account-ui.js',
+  '/firebase/account-page.js', '/firebase/config.js', '/firebase/vride-firebase.js', '/firebase/storage-policy.mjs', '/firebase/realtime-presence.mjs',
+  '/i18n.js', '/locales.json', '/controls.css', '/manifest.webmanifest',
+  '/assets/track-lap-engine.js', '/assets/one-km-track-scene.js', '/assets/track-lap-ui.js', '/assets/track-lap.css',
+  '/assets/world-windy.js?v=1', '/assets/world-scenery.js?v=6', '/assets/world-road-streaming.js?v=1', '/assets/world-roadside.js?v=2', '/assets/world-circuits.js?v=9', '/assets/world-coast.js?v=2', '/assets/world-mountain-terrain.js?v=7', '/assets/world-terrain-worker.js?v=2', '/world-atlas.css?v=4', '/assets/climb-event-ui.js', '/assets/world-tuesday-loop.js?v=1', '/assets/world-map-graph.js?v=27', '/assets/stelvio-route-data.js?v=1', '/assets/world-route-runtime.js?v=14', '/assets/world-route-geometry.js?v=13', '/assets/cycling-physics.js?v=3',
+  '/assets/vendor/three/0.160.0/build/three.module.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/objects/Sky.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/postprocessing/EffectComposer.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/postprocessing/MaskPass.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/postprocessing/OutputPass.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/postprocessing/Pass.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/postprocessing/RenderPass.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/postprocessing/ShaderPass.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/shaders/CopyShader.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/shaders/OutputShader.js',
+  '/assets/vendor/three/0.160.0/examples/jsm/utils/BufferGeometryUtils.js',
+  '/assets/icsa-logo.svg', '/assets/icsa-home-ride-hero.png',
+  '/assets/icons/icon-32.png', '/assets/icons/icon-180.png',
+  '/assets/icons/icon-192.png', '/assets/icons/icon-512.png',
+  '/assets/icons/maskable-192.png', '/assets/icons/maskable-512.png'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('icsa-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/version.js'].includes(url.pathname)) {
+    event.respondWith(fetch(request).then(response => {
+      if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
+      return response;
+    }).catch(() => caches.match(request)));
+    return;
+  }
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request).then(response => {
+      if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
+      return response;
+    }).catch(async () => (await caches.match(request)) || (url.pathname.endsWith('/ride.html') ? caches.match('/ride.html') : caches.match('/index.html'))));
+    return;
+  }
+  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
+    if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
+    return response;
+  })));
+});
+
+

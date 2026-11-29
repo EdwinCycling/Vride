@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import{WORLD_MAP_GRAPH}from'../assets/world-map-graph.js';import{buildWorldRouteGeometry}from'../assets/world-route-geometry.js';import{createWorldCoastline}from'../assets/world-coast.js';
+test('every road stays on land with room for a coastal strip',()=>{const g=buildWorldRouteGeometry(WORLD_MAP_GRAPH),points=g.segments.flatMap(s=>s.mapPoints.map(([x,z])=>({x,z}))),coast=createWorldCoastline(points);for(const p of points)assert.ok(coast(p.x)-p.z>=40,`road in sea at ${p.x},${p.z}`);});
+test('coastline changes continuously between cells',()=>{const coast=createWorldCoastline([{x:0,z:3000}]);for(let x=-900;x<900;x+=5)assert.ok(Math.abs(coast(x+5)-coast(x))<15);});

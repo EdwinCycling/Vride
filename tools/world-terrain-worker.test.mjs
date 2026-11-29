@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import { buildTerrainPatch, computeTerrainShade } from '../assets/world-terrain-worker.js';
+const base={size:4,originX:-20,originZ:-20,step:10,heights:new Float32Array(25).fill(100),colors:new Float32Array(75).fill(1),normals:new Float32Array(75).fill(1),mix:new Float32Array(50),shade:new Float32Array(25).fill(1)};
+test('worker builds a bounded patch and preserves height on its edges',()=>{const output=buildTerrainPatch({base,center:{x:0,z:0},config:{halfSize:10,subdivisions:4,spacing:5},roads:[]});assert.equal(output.positions.length,75);assert.equal(output.indices.length,96);assert.equal(output.positions[1],100);assert.ok(output.positions[37]>=100);});
+test('shade worker returns finite bounded values without changing heights',()=>{const h=new Float32Array(25).fill(100);const r=computeTerrainShade({heights:h,gridSize:4,worldSize:40,sun:{x:0.4,y:0.8,z:0.4}});assert.equal(r.shade.length,25);assert.ok([...r.shade].every(x=>Number.isFinite(x)&&x>=0&&x<=1));assert.ok(h.every(x=>x===100));});

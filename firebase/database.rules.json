@@ -1,0 +1,27 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "presence": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid",
+        "$sessionId": {
+          ".validate": "newData.hasChildren(['route', 'position', 'length', 'loop']) && newData.child('route').isString() && newData.child('route').val().length > 0 && newData.child('route').val().length <= 150 && newData.child('position').isNumber() && newData.child('position').val() >= 0 && newData.child('position').val() <= 1000000 && newData.child('length').isNumber() && newData.child('length').val() > 0 && newData.child('length').val() <= 1000000 && newData.child('position').val() <= newData.child('length').val() && newData.child('loop').isBoolean() && (newData.child('route').val() == 'world' ? (newData.hasChildren(['road', 'x', 'y', 'z', 'heading']) && newData.child('road').isString() && newData.child('road').val().length > 0 && newData.child('road').val().length <= 150 && newData.child('x').isNumber() && newData.child('x').val() >= -1000000 && newData.child('x').val() <= 1000000 && newData.child('y').isNumber() && newData.child('y').val() >= -1000000 && newData.child('y').val() <= 1000000 && newData.child('z').isNumber() && newData.child('z').val() >= -1000000 && newData.child('z').val() <= 1000000 && newData.child('heading').isNumber() && newData.child('heading').val() >= -1000000 && newData.child('heading').val() <= 1000000) : (!newData.child('road').exists() && !newData.child('x').exists() && !newData.child('y').exists() && !newData.child('z').exists() && !newData.child('heading').exists()))",
+          "route": {},
+          "position": {},
+          "length": {},
+          "loop": {},
+          "road": {},
+          "x": {},
+          "y": {},
+          "z": {},
+          "heading": {},
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}

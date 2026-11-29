@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import{trailTerrainHeight}from'../assets/world-scenery.js';
+test('forest trail terrain meets elevated and low trail height and blends into the surrounding terrain',()=>{assert.ok(Math.abs(trailTerrainHeight(20,140,0)-139.4)<1e-6);assert.ok(Math.abs(trailTerrainHeight(200,140,0)-139.4)<1e-6);assert.ok(Math.abs(trailTerrainHeight(20,140,120)-20)<1e-6);const middle=trailTerrainHeight(20,140,55);assert.ok(middle>20&&middle<139.4);});

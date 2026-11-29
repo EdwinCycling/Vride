@@ -1,69 +1,29 @@
-# Golden Hour Ride
+# Indoor Cycling Studio AI — ICSA cycling
 
-A proof-of-concept indoor cycling ride that runs in the browser (Three.js, one `index.html`).
+A browser-based indoor cycling studio for smart trainers, built-in routes and GPX routes. The landing page is `/`; the ride studio is `/ride.html`.
 
-Live: https://golden-hour-ride.space.fast/ · Leckhampton loop: https://golden-hour-ride.space.fast/?course=leckhampton
+## Run locally
 
-## What's in it
+Run `node server.cjs`, then open http://localhost:8791. The server listens only on this computer. The frontend uses Firebase Authentication with Google. Firebase rules and authorized domains must be configured before cloud data or multiplayer will work. The local server's older account and Strava endpoints are legacy prototypes; do not expose that server to the internet.
 
-- Two courses: an invented mountain valley, and a real 11.9 km Leckhampton loop built from Environment Agency lidar, dressed as the 19th-century hill (sheep, hay stooks, quarry smoke).
-- Four looks: Golden, Overcast, Rain and Mist. Buttons at the top, keys 1–4, or by voice.
-- Skip forward and back 250 m with the arrow keys.
-- A launch screen for route, trainer, power, hill and weather setup. Imported GPX tracks get an OSM map, four map layers, route statistics and an elevation profile.
-- A procedural Live Route Lab with flat, rolling, short-climb, wall, 3/5/7/9% climb and matching descent profiles. The profile can be changed from Settings during the ride; road elevation, terrain around the road and the landscape tint/fog update together without a reload.
-- GPX elevations are median-filtered and smoothed over distance before they drive the road surface and trainer gradient.
-- Hide everything on screen for a clean view: the Hide info button, the H key, or say "hide". Press H, click, or say "show" to bring it back.
-- Power from a slider, or from a Bluetooth trainer (Chrome or Edge). If the trainer supports resistance control (FTMS), the ride also sends it the road gradient, so climbs feel harder; the button shows "Trainer: power and gradient" or "Trainer: power only". The trainer feels half the road gradient by default; the − and + buttons beside the trainer button change that in steps of 10 %, from off to the full gradient, and the choice is kept in the browser (`?hills=` sets it for one visit). With voice on, say "easier" or "harder" to move it by 20 %, "flat" for off, or "full" for all of it. The last trainer is remembered: the button reads "Reconnect trainer" and rejoins it without the browser's device list where Chrome allows that, and a dropped connection is retried automatically.
-- Descents count half in the speed model and the rider brakes above 54 km/h, so downhill speed stays sensible.
+Ride history, routes and settings use per-user browser storage and Firestore synchronization. Conflicting versions require a choice. Trainer and heart-rate connections and export-folder permissions remain device-specific. Existing local data is not automatically imported. Do not publish `.vride-local/` or secrets.
 
-## Run it locally
+## Strava
 
-```bash
-python3 -m http.server 8791
-```
+Direct Strava synchronization requires a configured Netlify server function and a registered Strava application. The function verifies Firebase identity and stores tokens in server-only Firestore collections. It is unavailable until the server credentials, callback URL and security rules are configured. See `netlify/functions/README.md`. Disconnect removes the local link; revoke access on Strava separately if desired.
 
-Then open http://localhost:8791/.
+Upload a saved ride from its results screen, or enable automatic upload in Settings → Export. Automatic upload is off by default and applies only to saved rides. Strava processes uploads asynchronously. The results screen displays processing, success or failure. TCX and GPX export remain available. Strava receives a stationary virtual ride with the TCX measurements; the TCX does not include a GPS track.
 
-## GPX routes and regional scenery
+## Multiplayer
 
-Import a GPX from the Route creator in the launch screen. The route is stored in the browser and can be ridden as `?course=custom`.
+Live position sharing is opt-in. Firebase Realtime Database stores temporary positions for signed-in riders, with disconnect cleanup; matching fixed routes and World Map segments are shown nearby. Generated terrain and imported GPX do not broadcast positions because their geometry is not shared. Position sharing requires the deployed database rules.
 
-The browser handles lightweight route work: parsing, smoothing, statistics, map layers and place labels. A future route builder should handle heavier regional enrichment: DEM terrain, OpenStreetMap buildings, vegetation, road furniture and place-name signs. Generating those assets once is more reliable and performs better than downloading and generating them during every ride.
+## Public deployment
 
-## Layout
+Netlify builds the public app with `tools/build-netlify.cjs`; its allowlisted output excludes local data and backend source. Netlify Functions provide the Strava API separately. Deploy and independently validate Firebase security rules, configure the authorized site domain, set server-only secrets, and perform live two-user and Strava checks before relying on the hosted service. The local Node server is not the production backend.
 
-- `index.html` – the whole ride.
-- `assets/` – textures and course data. `textures.js` is an embedded copy of the textures, used only when the page is opened straight from disk.
-- `tools/` – scripts that build the Leckhampton course data.
-- `deploy.sh` – publishes to Spacefast.
+## Features and credits
 
-## Credits
+The app supports Bluetooth FTMS smart trainers, optional heart-rate devices, ride metrics, GPX import and local export. Web Bluetooth requires a compatible browser and HTTPS or localhost. The PWA caches part of the app shell; Three.js and optional map tiles require network access. Tacx NEO Road Feel is experimental and disabled by default.
 
-- Textures: Poly Haven (CC0).
-- Terrain: Environment Agency LiDAR Composite DTM, Open Government Licence v3.0.
-- Roads, woodland and field boundaries: © OpenStreetMap contributors, ODbL.
-- 3D engine: Three.js (MIT), loaded from jsDelivr.
-
-## Licence
-
-The code is released under the MIT licence: see `LICENSE`. Use it, change it, build your own ride.
-
-## Tacx NEO Road Feel
-
-Standard FTMS does not contain a road-surface or vibration command. The Surface Lab therefore changes the FTMS rolling-resistance coefficient (`Crr`) for every trainer, and optionally uses Tacx's unofficial FE-C-over-BLE page `0xFC` Road Feel command for compatible NEO trainers.
-
-Road Feel is off by default and must be enabled explicitly. The experimental implementation starts at 40% intensity, switches among smooth asphalt, concrete plates, cattle grid, hard/soft cobbles, brick, off-road, gravel, ice and wooden boards, and remains limited to Chrome/Edge Web Bluetooth. Stop the ride or switch Road Feel off to send the "simulation off" command.
-
-## Telemetry and device settings
-
-Trainer, heart-rate device IDs and display preferences are stored only in the browser. Where Chromium grants persistent permission, saved devices are reconnectable without repeating the chooser. Browser origin, cleared site data and revoked permissions can still require pairing again.
-
-The display supports Basic, Advanced and Pro metric sets plus 3/5/10/30/60-second rolling windows. Trainer power/cadence, FTMS speed/power, heart rate, RR-derived RMSSD, balance and energy are shown only when the connected device supplies them. Average/max values are time-sampled once per second; NP, IF, TSS, work, estimated calories and W/kg are derived from these measurements plus the rider profile.
-
-Live FTP estimates use the best complete continuous power window in the current ride: 85% of the best 5-minute power and 95% of the best 20-minute power. Both estimates also show their percentage of the configured FTP. The optional left sidebar hides all ride controls except the Metrics button, keeping the rest of the view clear.
-
-Sound, weather and device connections are available from Settings rather than the main riding toolbar. Weather can be fixed, chosen randomly once, or changed to a different supported condition after a random 1–10 minute interval.
-
-Sound and external map services are optional browser settings. VRide itself does not set tracking cookies; external map providers receive the ordinary requests required to display tiles.
-
-The MIT licence covers the code only. The course data in `assets/leckhampton.js` and `assets/leckhampton_osm.js` is derived from the sources credited above and stays under their terms: the Open Government Licence v3.0 for the terrain and the ODbL for the OpenStreetMap data. If you share or adapt that data, keep those credits.
+Textures: Poly Haven (CC0). Terrain: Environment Agency LiDAR Composite DTM, Open Government Licence v3.0. Roads, woodland and field boundaries: © OpenStreetMap contributors, ODbL. 3D engine: Three.js (MIT). The code is MIT licensed; the credited course data retains its own licence terms.

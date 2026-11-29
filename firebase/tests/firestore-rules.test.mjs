@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+
+const projectId = 'demo-vride-a18fa';
+const rules = await readFile(new URL('../../firestore.rules', import.meta.url), 'utf8');
+const environment = await initializeTestEnvironment({ projectId, firestore: { rules } });
+
+try {
+  const owner = environment.authenticatedContext('rider-a').firestore();
+  const other = environment.authenticatedContext('rider-b').firestore();
+  const anonymous = environment.unauthenticatedContext().firestore();
+  const ref = doc(owner, 'users/rider-a/privateData/vride-settings-v1');
+  const initial = { key: 'vride-settings-v1', value: '{"sound":false}', byteLength: 15,
+    chunkCount: 0, revision: 1, updatedAt: serverTimestamp() };
+
+  await assertSucceeds(setDoc(ref, initial), 'owner can create a private settings record');
+  await assertSucceeds(getDoc(ref), 'owner can read their settings');
+  await assertFails(getDoc(doc(other, 'users/rider-a/privateData/vride-settings-v1')),
+    'a second user cannot read another account');
+  await assertFails(setDoc(doc(other, 'users/rider-a/privateData/vride-settings-v1'), initial),
+    'a second user cannot write another account');
+  await assertFails(getDoc(doc(anonymous, 'users/rider-a/privateData/vride-settings-v1')),
+    'anonymous users cannot read personal records');
+
+  await assertSucceeds(setDoc(doc(owner, 'users/rider-a/privateData/vride-gpx-library-v1/versions/ver1/chunks/0'),
+    { value: 'route chunk' }), 'an owner can write an immutable route chunk');
+  await assertFails(setDoc(doc(other, 'users/rider-a/privateData/vride-gpx-library-v1/versions/ver1/chunks/0'),
+    { value: 'changed by other user' }), 'another user cannot replace a route chunk');
+  await assertFails(setDoc(doc(owner, 'users/rider-a/privateData/unknown-key'), {
+    key: 'unknown-key', value: 'x', byteLength: 1, chunkCount: 0, revision: 1, updatedAt: serverTimestamp(),
+  }), 'unknown client storage keys are denied');
+  await assertFails(setDoc(doc(owner, 'stravaConnections/rider-a'), { refreshToken: 'server-only' }),
+    'Strava credentials remain server-only');
+
+  const profile = doc(owner, 'users/rider-a/profile/preferences');
+  await assertSucceeds(setDoc(profile, { kit: 'visma-2026', updatedAt: serverTimestamp() }),
+    'owner can store an approved private kit choice');
+  await assertFails(setDoc(profile, { kit: 'unknown-kit', updatedAt: serverTimestamp() }),
+    'unknown kit identifiers are denied');
+  await assertFails(getDoc(doc(other, 'users/rider-a/profile/preferences')),
+    'a second user cannot read another account profile');
+
+  await assertSucceeds(updateDoc(ref, { revision: 2, updatedAt: serverTimestamp() }), 'revision advances by one');
+  await assertFails(updateDoc(ref, { revision: 4, updatedAt: serverTimestamp() }),
+    'stale or skipped revision writes are rejected');
+
+  console.log('Firestore security rules tests passed (owner, cross-user, anonymous, chunks, revision, Strava).');
+} finally {
+  await environment.cleanup();
+}

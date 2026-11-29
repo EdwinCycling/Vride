@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validPersonalKey(key) {
+      return key in [
+        'vride-settings-v1',
+        'vride-world-map-setup',
+        'vride-gpx-library-v1',
+        'vride-custom-route',
+        'icsa-activities-v1',
+        'golden-hour-ride-log',
+        'icsa-export-preferences',
+        'golden-hour-ride-hills'
+      ];
+    }
+
+    match /users/{uid}/privateData/{key} {
+      allow read: if signedInAs(uid) && validPersonalKey(key);
+      allow create: if signedInAs(uid) && validPersonalKey(key)
+        && request.resource.data.keys().hasOnly(['key', 'value', 'byteLength', 'chunkCount', 'versionId', 'revision', 'updatedAt'])
+        && request.resource.data.key == key
+        && request.resource.data.revision is int
+        && request.resource.data.revision == 1
+        && request.resource.data.revision <= 2147483647
+        && request.resource.data.byteLength is int
+        && request.resource.data.byteLength >= 0
+        && request.resource.data.byteLength <= 8388608
+        && request.resource.data.chunkCount is int
+        && request.resource.data.chunkCount >= 0
+        && request.resource.data.chunkCount <= 64
+        && request.resource.data.updatedAt == request.time
+        && (request.resource.data.chunkCount == 0
+          ? request.resource.data.keys().hasAll(['value'])
+            && request.resource.data.value is string
+            && request.resource.data.value.size() <= 307200
+          : request.resource.data.keys().hasAll(['versionId'])
+            && request.resource.data.versionId is string
+            && request.resource.data.versionId.matches('^[A-Za-z0-9_-]{1,128}$'));
+      allow update: if signedInAs(uid) && validPersonalKey(key)
+        && request.resource.data.keys().hasOnly(['key', 'value', 'byteLength', 'chunkCount', 'versionId', 'revision', 'updatedAt'])
+        && request.resource.data.key == key
+        && request.resource.data.revision is int
+        && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.revision <= 2147483647
+        && request.resource.data.byteLength is int
+        && request.resource.data.byteLength >= 0
+        && request.resource.data.byteLength <= 8388608
+        && request.resource.data.chunkCount is int
+        && request.resource.data.chunkCount >= 0
+        && request.resource.data.chunkCount <= 64
+        && request.resource.data.updatedAt == request.time
+        && (request.resource.data.chunkCount == 0
+          ? request.resource.data.keys().hasAll(['value'])
+            && request.resource.data.value is string
+            && request.resource.data.value.size() <= 307200
+          : request.resource.data.keys().hasAll(['versionId'])
+            && request.resource.data.versionId is string
+            && request.resource.data.versionId.matches('^[A-Za-z0-9_-]{1,128}$'));
+      allow delete: if signedInAs(uid) && validPersonalKey(key);
+
+      match /versions/{versionId}/chunks/{chunkId} {
+        allow read: if signedInAs(uid) && validPersonalKey(key)
+          && versionId.matches('^[A-Za-z0-9_-]{1,128}$')
+          && chunkId.matches('^[0-9]{1,2}$');
+        allow create, update: if signedInAs(uid) && validPersonalKey(key)
+          && versionId.matches('^[A-Za-z0-9_-]{1,128}$')
+          && chunkId.matches('^[0-9]{1,2}$')
+          && request.resource.data.keys().hasOnly(['value'])
+          && request.resource.data.value is string
+          && request.resource.data.value.size() <= 409600;
+        allow delete: if signedInAs(uid) && validPersonalKey(key)
+          && versionId.matches('^[A-Za-z0-9_-]{1,128}$')
+          && chunkId.matches('^[0-9]{1,2}$');
+      }
+    }
+
+    match /users/{uid}/profile/preferences {
+      allow read: if signedInAs(uid);
+      allow create, update: if signedInAs(uid)
+        && request.resource.data.keys().hasOnly(['kit', 'updatedAt'])
+        && request.resource.data.kit in ['visma-2026', 'uae-2026', 'lidl-trek-2026', 'soudal-2026', 'ef-2026', 'picnic-2026']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedInAs(uid);
+    }
+
+    // OAuth state and Strava tokens are server-only Admin SDK data.
+    match /stravaOAuthStates/{document=**} { allow read, write: if false; }
+    match /stravaConnections/{document=**} { allow read, write: if false; }
+    match /stravaUploads/{document=**} { allow read, write: if false; }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

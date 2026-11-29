@@ -1,0 +1,151 @@
+/* Tidefold Coast route picker: a clear, high-contrast cycling atlas. */
+.world-map-dialog {
+  --atlas-ink:#f3f2e9; --atlas-muted:#bdc8bb; --atlas-lime:#d4f268; --atlas-orange:#f47753;
+  color:var(--atlas-ink); background:#171e1b; border:1px solid #66756b;
+  box-shadow:0 28px 90px #050a08d9; border-radius:18px;
+}
+.world-map-dialog .world-map-head { align-items:flex-start; padding-bottom:16px; border-bottom:1px solid #ffffff20; }
+.world-map-dialog .world-map-head h2 { margin:5px 0 4px; font-size:clamp(30px,4vw,48px); letter-spacing:-.045em; line-height:1; color:#fff; }
+.world-map-dialog .world-map-head .activity-eyebrow { color:var(--atlas-lime); letter-spacing:.15em; }
+.world-map-dialog .world-map-head p { max-width:60ch; margin:5px 0 0; color:#c2ccc0; font-size:13px; line-height:1.5; }
+.world-map-dialog .activity-close { border-color:#89988a; color:white; background:#ffffff0b; }
+.world-map-dialog .world-map-layout { grid-template-columns:minmax(0,1.7fr) minmax(280px,.78fr); gap:18px; }
+.world-map-dialog .world-atlas-panel { align-self:start; border:1px solid #99a999; border-radius:10px; background:#d8e9df; box-shadow:0 12px 38px #0004; }
+.world-map-dialog .world-atlas-topline { color:#f6f4e7; background:#354b3d; border:0; padding:14px 16px; font-size:10px; font-weight:700; letter-spacing:.1em; }
+.world-map-dialog .world-atlas-topline span:first-child { color:#fff; letter-spacing:.03em; }
+.world-map-dialog .world-atlas-topline i { background:var(--atlas-lime); box-shadow:0 0 0 4px #d4f26825; }
+.world-map-dialog .world-atlas { background:#d2e7e3; }
+.world-map-dialog .world-atlas .atlas-land { fill:#e9e5d3; stroke:#a8b7a2; }
+.world-map-dialog .world-atlas .atlas-road-underlay { fill:none; stroke:#fffdf4; stroke-width:14; stroke-linecap:round; stroke-linejoin:round; opacity:.8; }
+.world-map-dialog .world-atlas .atlas-road.coast { stroke:#d95e3e; stroke-width:7; }
+.world-map-dialog .world-atlas .atlas-road.connector { stroke:#608565; stroke-width:6; }
+.world-map-dialog .world-atlas .atlas-road.track { stroke:#9c514e; stroke-width:7; }
+.world-map-dialog .world-atlas .atlas-road.gpx-climb { stroke:#ba792e; stroke-width:7; }
+.world-map-dialog .world-atlas .atlas-road.gpx-descent { stroke:#63845c; stroke-width:7; }
+.world-map-dialog .world-atlas .atlas-road.trail { stroke:#5a4032; stroke-width:5; }
+.world-map-dialog .world-atlas .atlas-road-label { fill:#253a31; stroke:#faf8ec; stroke-width:6; font-size:10px; }
+.world-map-dialog .world-atlas .atlas-start-halo { fill:#f9fbef; stroke:#2c4b36; stroke-width:2.5; }
+.world-map-dialog .world-atlas .atlas-start-dot { fill:#c8e562; stroke:#254236; stroke-width:2; }
+.world-map-dialog .world-atlas .atlas-start.active .atlas-start-halo,.world-map-dialog .world-atlas .atlas-start:focus-visible .atlas-start-halo { stroke:#d95536; stroke-width:5; }
+.world-map-dialog .world-atlas .atlas-start.active .atlas-start-dot { fill:#e76443; }
+.world-map-dialog .world-atlas .atlas-start:hover .atlas-start-halo { stroke:#d95536; stroke-width:4; }
+.world-map-dialog .world-atlas .atlas-start text { fill:#17342a; stroke:#fffdf2; stroke-width:6; font-weight:800; }
+.world-map-dialog .world-atlas-legend { gap:9px 15px; padding:13px 15px; color:#334c3d; background:#f7f7ed; font-size:11px; font-weight:650; line-height:1.3; }
+.world-map-dialog .world-map-options { gap:10px; }
+.world-map-dialog .world-map-section { border:1px solid #627263; border-radius:10px; background:#25312a; padding:15px; }
+.world-map-dialog .world-step { color:var(--atlas-lime); font-size:10px; letter-spacing:.14em; }
+.world-map-dialog .world-map-section h3 { color:#fff; font-size:21px; letter-spacing:-.025em; }
+.world-map-dialog .world-map-section p { color:#c6d0c3; font-size:11px; line-height:1.5; }
+.world-map-dialog .world-start-list { gap:6px; margin-top:12px; }
+.world-map-dialog .world-start-list button { min-height:38px; color:#edf2e9; border-color:#637563; background:#344337; font-size:10px; line-height:1.2; }
+.world-map-dialog .world-start-list button:hover { background:#435647; border-color:#d0e5bd; }
+.world-map-dialog .world-start-list button[aria-pressed="true"] { background:#deedb4; color:#19291d; border-color:#d4f268; box-shadow:inset 3px 0 #f47753; }
+.world-map-dialog .world-direction legend { padding:0 7px; margin-left:-7px; }
+.world-map-dialog .world-direction label { border-color:#607261; color:#f6f6ef; background:#324034; }
+.world-map-dialog .world-direction label:has(input:checked) { border-color:#c9e881; background:#42583b; }
+.world-map-dialog .world-direction label b { color:white; font-size:12px; }
+.world-map-dialog .world-direction label small { color:#c9d5c6; font-size:10px; }
+.world-map-dialog .world-direction label i { color:var(--atlas-lime); }
+.world-map-dialog .world-facts { gap:8px; }
+.world-map-dialog .world-facts li { color:#c6d0c3; font-size:10px; }
+.world-map-dialog .world-facts b { color:#f7f7ef; }
+.world-map-dialog .world-junction-note { background:#374535; border:1px solid #6b8063; }
+.world-map-dialog .world-junction-note>span { color:var(--atlas-lime); }
+.world-map-dialog .world-junction-note p { color:#dce6d8; font-size:11px; }
+.world-map-dialog .world-junction-note b { color:#fff; }
+.world-map-dialog .world-map-status { color:#c6d0c3; font-size:11px; }
+.world-map-dialog .activity-dialog-actions button { min-height:44px; }
+@media(max-width:760px){
+  .world-map-dialog { padding:16px; }
+  .world-map-dialog .world-map-layout { grid-template-columns:1fr; }
+  .world-map-dialog .world-map-options { display:grid; grid-template-columns:1fr 1fr; }
+  .world-map-dialog .world-map-options>.world-map-section:first-child,.world-map-dialog .world-junction-note { grid-column:1/-1; }
+  .world-map-dialog .activity-dialog-actions { background:#171e1b; }
+  .world-map-dialog .world-atlas .atlas-road-label { font-size:12px; }
+}
+@media(max-width:480px){
+  .world-map-dialog .world-map-options { grid-template-columns:1fr; }
+  .world-map-dialog .world-map-options>.world-map-section:first-child,.world-map-dialog .world-junction-note { grid-column:auto; }
+  .world-map-dialog .world-atlas-topline { padding:11px; font-size:9px; }
+  .world-map-dialog .world-atlas .atlas-road-label { display:none; }
+  .world-map-dialog .world-atlas-legend { gap:8px 12px; font-size:10px; }
+}
+/* Cartographic refinement: keep the map quiet so roads and selected points read first. */
+.world-map-dialog .world-atlas .atlas-road-underlay { stroke-width:9; opacity:.82; }
+.world-map-dialog .world-atlas .atlas-road.coast { stroke-width:4.5; }
+.world-map-dialog .world-atlas .atlas-road.connector { stroke-width:4; stroke-dasharray:9 6; }
+.world-map-dialog .world-atlas .atlas-road.track,.world-map-dialog .world-atlas .atlas-road.gpx-climb,.world-map-dialog .world-atlas .atlas-road.gpx-descent { stroke-width:4.5; }
+.world-map-dialog .world-atlas .atlas-road.trail { stroke-width:3.5; }
+.world-map-dialog .world-atlas .atlas-road[data-selected="true"],.world-map-dialog .world-atlas .atlas-road.is-selected,.world-map-dialog .world-atlas .atlas-road.selected { stroke:#ee6542; stroke-width:7; filter:drop-shadow(0 0 3px #fff); }
+.world-map-dialog .world-atlas .atlas-region-labels { fill:#4b7062; font:700 9px "DM Sans",sans-serif; letter-spacing:.22em; opacity:.7; }
+.world-map-dialog .world-atlas .atlas-compass circle { fill:#f8f8eb; stroke:#6e8b79; stroke-width:1; opacity:.85; }
+.world-map-dialog .world-atlas .atlas-compass path { fill:#335447; }
+.world-map-dialog .world-atlas .atlas-compass text { fill:#335447; font:700 10px "DM Sans",sans-serif; }
+.world-map-dialog .world-atlas .atlas-start text { font-size:11px; }
+.world-map-dialog [hidden] { display:none !important; }
+.world-map-dialog .world-circuit-section label { display:block; color:#cad6c8; font-size:11px; margin:10px 0 5px; }
+.world-map-dialog .world-circuit-section select { width:100%; min-height:43px; padding:9px 12px; border:1px solid #91a793; border-radius:7px; background:#15231d; color:#fff; font:600 13px system-ui,sans-serif; }
+.world-map-dialog .world-circuit-section select:focus-visible { outline:3px solid #d4f268; outline-offset:2px; }
+.world-map-dialog .world-circuit-section p { margin:10px 0 0; }
+.world-map-dialog .world-circuit-stats { color:#d4f268; font-size:12px; font-weight:750; line-height:1.45; margin-top:10px; }
+.world-map-dialog .world-atlas.has-circuit .atlas-road:not(.is-selected) { opacity:.25; }
+.world-map-dialog .world-atlas.has-circuit .atlas-road.is-selected { opacity:1; stroke:#e75a36; stroke-width:7; }
+#worldCircuitHud { position:fixed; z-index:12; top:61px; left:50%; transform:translateX(-50%); padding:7px 13px; border-radius:99px; color:#f4f7e9; background:#17261ede; border:1px solid #9ab086; font:700 11px system-ui,sans-serif; letter-spacing:.02em; white-space:nowrap; pointer-events:none; }
+#worldCircuitHud[hidden] { display:none; }
+/* Keep dense junctions legible: labels belong to the selected marker only.
+   Invisible 32-unit targets keep the visibly smaller markers easy to activate. */
+.world-map-dialog .world-atlas .atlas-road-label { display:none; }
+.world-map-dialog .world-atlas .atlas-start-hit { fill:transparent; pointer-events:all; }
+.world-map-dialog .world-atlas .atlas-start text { display:none; pointer-events:none; }
+.world-map-dialog .world-atlas .atlas-start.active text,
+.world-map-dialog .world-atlas .atlas-start:focus-visible text { display:block; }
+.world-map-dialog .world-atlas .atlas-start-halo { stroke-width:2; pointer-events:none; }
+.world-map-dialog .world-atlas .atlas-start-dot { stroke-width:1.5; pointer-events:none; }
+.world-map-dialog .world-atlas .atlas-start.active .atlas-start-halo,
+.world-map-dialog .world-atlas .atlas-start:focus-visible .atlas-start-halo { stroke-width:3; }
+.world-map-dialog .world-atlas .atlas-start:hover .atlas-start-halo { stroke-width:3; }
+.world-map-dialog .world-atlas:has(.atlas-start:focus-visible) .atlas-start.active:not(:focus-visible) text { display:none; }
+/* Compact selection and an elevation chart that shares the atlas palette. */
+.world-map-dialog { width:min(1300px,calc(100vw - 28px)); padding:16px 20px; max-height:96vh; }
+.world-map-dialog .world-map-head { margin-bottom:10px; padding-bottom:9px; }
+.world-map-dialog .world-map-head h2 { font-size:clamp(26px,3vw,36px); }
+.world-map-dialog .world-map-head p { line-height:1.25; }
+.world-map-dialog .world-map-layout { gap:12px; }
+.world-map-dialog .world-atlas-topline { padding:8px 12px; }
+.world-map-dialog .world-atlas { max-height:39vh; }
+.world-map-dialog .world-atlas-legend { padding:7px 12px; gap:5px 12px; }
+.world-map-dialog .world-map-section { padding:12px; }
+.world-map-dialog .world-landscape summary { cursor:pointer; color:#ecf3df; font-size:12px; font-weight:700; }
+.world-map-dialog .world-landscape[open] .world-facts { margin-top:10px; }
+.world-map-dialog .world-map-status { margin:7px 0; }
+.world-map-dialog .activity-dialog-actions { margin-top:6px; }
+.world-elevation { padding:8px 12px 4px; background:#f7f7ed; border-top:1px solid #c8d4c5; color:#263e30; }
+.world-elevation[hidden] { display:none; }
+.world-elevation-head { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+.world-elevation-head strong { font-size:12px; letter-spacing:.01em; }
+.world-elevation-head span { font-size:10px; color:#526958; }
+.world-elevation svg { width:100%; height:100px; display:block; overflow:visible; }
+.world-elevation .elevation-grid line { stroke:#b9c8b9; stroke-width:.7; }
+.world-elevation .elevation-grid text,.world-elevation .elevation-ticks text { fill:#4b6252; font:9px system-ui,sans-serif; }
+.world-elevation .elevation-area { fill:#ef9271; fill-opacity:.27; }
+.world-elevation .elevation-line { fill:none; stroke:#d95434; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+@media(max-width:760px) {
+  .world-map-dialog { padding:14px; }
+  .world-map-dialog .world-atlas { max-height:none; }
+  .world-elevation svg { height:auto; min-height:82px; }
+  .world-elevation-head { flex-wrap:wrap; }
+}
+@media(max-width:760px) {
+  .world-elevation .elevation-grid text,.world-elevation .elevation-ticks text { font-size:22px; }
+  .world-elevation .elevation-ticks text:nth-child(2),.world-elevation .elevation-ticks text:nth-child(4) { display:none; }
+  .world-elevation svg { min-height:100px; }
+}
+@media(max-width:760px) {
+  .world-elevation { padding-bottom:14px; }
+  .world-elevation .elevation-ticks text { transform:translateY(14px); }
+  .world-elevation .elevation-grid text { transform:translateY(4px); }
+}
+
+.world-map-dialog .world-atlas .atlas-road.wind { stroke:#297d9b; stroke-width:5; }
+
+.world-map-dialog .world-atlas .atlas-road.sand { stroke:#bc8241; stroke-width:5; stroke-dasharray:6 5; }

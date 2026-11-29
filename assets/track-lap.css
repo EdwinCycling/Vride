@@ -1,0 +1,96 @@
+#trackLapHud {
+  position: fixed;
+  z-index: 5;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  width: min(272px, calc(100vw - 28px));
+  max-height: min(42vh, 340px);
+  overflow: auto;
+  padding: 13px 15px 12px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(248, 232, 211, .2);
+  border-radius: 15px;
+  color: #f7f4ee;
+  background: linear-gradient(145deg, rgba(26, 27, 25, .91), rgba(17, 18, 17, .82));
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .28);
+  backdrop-filter: blur(13px);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+#trackLapHud[hidden] { display: none; }
+#trackLapHud, #trackLapHud * { box-sizing: border-box; }
+.track-lap-sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.track-lap-head,
+.track-lap-summary,
+.track-lap-history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.track-lap-head > div { display: grid; gap: 2px; }
+.track-lap-eyebrow {
+  color: #d8b78d;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .15em;
+}
+.track-lap-head strong { font-size: 13px; font-weight: 700; }
+.track-lap-state {
+  padding: 4px 8px;
+  border: 1px solid rgba(246, 187, 119, .35);
+  border-radius: 999px;
+  color: #f2c58e;
+  background: rgba(201, 142, 82, .13);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.track-lap-state[hidden] { display: none; }
+
+.track-lap-current {
+  display: grid;
+  gap: 1px;
+  margin: 11px 0 9px;
+  padding: 9px 11px 8px;
+  border-radius: 10px;
+  background: linear-gradient(100deg, rgba(194, 139, 82, .2), rgba(194, 139, 82, .07));
+}
+.track-lap-current > span { color: #dfc7a8; font-size: 10px; font-weight: 700; }
+.track-lap-current > strong { font-size: 30px; line-height: 1.08; letter-spacing: -.035em; }
+
+.track-lap-summary { gap: 8px; }
+.track-lap-summary > div { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.track-lap-summary > div + div { padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, .14); }
+.track-lap-summary span,
+.track-lap-history-title { color: #bdb7ac; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+.track-lap-summary strong { font-size: 13px; }
+
+.track-lap-history-wrap { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.track-lap-history-wrap[hidden] { display: none; }
+.track-lap-history { display: grid; gap: 4px; max-height: 112px; overflow: auto; margin: 6px 0 0; padding: 0; list-style: none; }
+.track-lap-history li { color: #e8e2d8; font-size: 10px; }
+.track-lap-history li strong { color: #fff; font-size: 11px; }
+.track-route-preview { display: block; width: 100%; height: 100%; }
+
+@media (max-width: 760px) {
+  #trackLapHud { top: max(10px, env(safe-area-inset-top)); width: min(244px, calc(100vw - 24px)); padding: 10px 12px; border-radius: 12px; }
+  .track-lap-current { margin: 8px 0; padding: 7px 9px; }
+  .track-lap-current > strong { font-size: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #trackLapHud { scroll-behavior: auto; }
+}
