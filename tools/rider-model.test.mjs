@@ -9,7 +9,7 @@ const source = readFileSync(new URL('../ride.html', import.meta.url), 'utf8');
 const start = source.indexOf('const pacerUnitCylinder =');
 const end = source.indexOf('function updatePacerArms(', start);
 assert.ok(start >= 0 && end > start, 'rider model source is available');
-const canvasContext = new Proxy({}, {get: (target, key) => target[key] ?? (() => {})});
+const canvasContext = new Proxy({createRadialGradient: () => ({addColorStop: () => {}})}, {get: (target, key) => target[key] ?? (() => {})});
 const { makePacerCyclist, pacerGeo, KIT_OPTIONS } = vm.runInNewContext(
   source.slice(start, end) + '\n;({makePacerCyclist,pacerGeo,KIT_OPTIONS})',
   {
