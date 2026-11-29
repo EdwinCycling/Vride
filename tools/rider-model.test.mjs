@@ -13,14 +13,14 @@ const canvasContext = new Proxy({}, {get: (target, key) => target[key] ?? (() =>
 const { makePacerCyclist, pacerGeo, KIT_OPTIONS } = vm.runInNewContext(
   source.slice(start, end) + '\n;({makePacerCyclist,pacerGeo,KIT_OPTIONS})',
   {
-    THREE, V3: THREE.Vector3, TRACK_ROUTE: true, scene: new THREE.Scene(),
+    THREE, V3: THREE.Vector3, TRACK_ROUTE: true, scene: new THREE.Scene(), activeGraphicsProfile: {shadowsEnabled:true},
     mkPose: () => ({p: new THREE.Vector3(), t: new THREE.Vector3(), r: new THREE.Vector3()}),
     document: {createElement: () => ({getContext: () => canvasContext})}
   }
 );
 
 test('rider bottles sit inside the frame and follow the seat tube in every kit', () => {
-  const seat = new THREE.Vector3(0, .84, -.205);
+  const seat = new THREE.Vector3(0, .845, -.205);
   const crank = new THREE.Vector3(0, .43, -.045);
   const tubeAxis = seat.clone().sub(crank).normalize();
   for (const kit of KIT_OPTIONS) {

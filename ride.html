@@ -487,9 +487,18 @@
   .metric-zone-values i { flex:none; width:7px; height:7px; border-radius:2px; }
   @media(max-width:640px){#allMetricsGroups{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}.all-metrics-group{padding:5px}.all-metrics-list{gap:2px}}
   @media(max-width:760px){#handlebarMetricChoices{grid-template-columns:1fr}.all-metrics-header{align-items:flex-start}.all-metric-row{min-height:0;padding:1px 2px}.metric.metric-zone{flex-basis:100%;min-width:0}}
+  .settings-panel .settings-group input[type="range"] { padding:0; border:0; background:transparent; }
   .settings-panel #hillsSetting { width:100%; min-width:0; accent-color:#f05632; }
   .settings-panel .settings-group label:has(#hillsSetting) > span { display:grid; grid-template-columns:minmax(0,1fr) 42px; align-items:center; gap:10px; width:min(290px,58%); }
   .settings-panel #hillsSettingValue { color:#282923; font-size:11px; text-align:right; }
+  .graphics-slider-box { display:grid; gap:9px; padding:12px 13px; border:1px solid #e6e4dc; border-radius:11px; background:#fbfaf7; }
+  .graphics-slider-head { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .graphics-slider-head label { font-weight:650; color:#282923 !important; }
+  .graphics-slider-badge { flex:none; padding:3px 9px; border-radius:999px; background:#171816; color:#fff; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #graphicsDetailSetting { width:100%; margin:0; accent-color:#f05632; cursor:pointer; }
+  .graphics-slider-endpoints { display:flex; justify-content:space-between; color:#656760; font-size:10px; font-weight:600; }
+  #fpsBadge { position:fixed; z-index:6; top:60px; left:50%; transform:translateX(-50%); padding:4px 11px; border:1px solid rgba(255,255,255,.22); border-radius:999px; background:rgba(12,11,10,.62); color:#e8edcc; font-size:11px; font-weight:700; letter-spacing:.04em; font-variant-numeric:tabular-nums; text-shadow:0 1px 4px rgba(0,0,0,.6); backdrop-filter:blur(6px); pointer-events:none; }
+  #fpsBadge[hidden], #landing:not(.hidden) ~ #fpsBadge, body.clean #fpsBadge, body.all-metrics-open #fpsBadge { display:none !important; }
   body.metrics-sidebar #zoneHud { left:202px; }
   .settings-actions { flex:none; position:sticky; bottom:0; padding:12px 26px; border-top:1px solid #deddd5; background:#f7f5f0; }
   .settings-actions button { min-height:40px; padding:0 15px; border:1px solid #deddd5; border-radius:8px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
@@ -849,7 +858,19 @@
       <section class="settings-tab-panel" id="panelRide" role="tabpanel" aria-labelledby="tabRide" data-settings-panel="ride" hidden>
         <div class="settings-grid">
           <div class="settings-group"><h3>Display &amp; atmosphere</h3><label>Language <select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label><label>Detail level <select id="detailLevel"><option value="basic">Basic</option><option value="advanced">Advanced</option><option value="pro">Pro</option></select></label><label>Power smoothing for derived metrics <select id="metricWindow"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><p class="device-note">The current normalized-power estimate uses only the latest 3–60 power samples. Rolling averages are selected separately for each metric.</p><label>Sound <input id="soundSetting" type="checkbox"></label><label>Weather <select id="weatherMode"><option value="golden">Golden</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="starry">Starry</option><option value="random">Random once</option><option value="cycling">Changing every 1–10 min</option></select></label><label>Left metrics sidebar <input id="metricsSidebar" type="checkbox"></label><label>Elevation card during ride <input id="elevationCardSetting" type="checkbox"></label></div>
-          <div class="settings-group" id="worldGraphicsGroup" hidden><h3>World Map graphics</h3><label>Graphics mode <select id="worldGraphicsSetting"><option value="performance">Performance · highest FPS</option><option value="quality">Quality · shadows and effects</option></select></label><p class="device-note">Performance uses fewer graphics effects and a lower render resolution. Changes apply immediately.</p></div>
+          <div class="settings-group" id="graphicsDetailGroup">
+            <h3>Graphics &amp; performance</h3>
+            <div class="graphics-slider-box">
+              <div class="graphics-slider-head">
+                <label for="graphicsDetailSetting">Graphics detail</label>
+                <span class="graphics-slider-badge" id="graphicsDetailValue"><span id="graphicsDetailPercent">55</span>% · <span id="graphicsDetailTier">Balanced</span></span>
+              </div>
+              <input id="graphicsDetailSetting" type="range" min="0" max="100" step="5" value="55" aria-label="Graphics detail" aria-describedby="graphicsDetailHelp">
+              <div class="graphics-slider-endpoints" aria-hidden="true"><span>More FPS</span><span>More detail</span></div>
+            </div>
+            <label><input id="showFpsSetting" type="checkbox"> Show FPS counter</label>
+            <p class="device-note" id="graphicsDetailHelp">Balances render sharpness, shadows, scenery distance, vegetation and weather effects across all routes. Changes apply immediately.</p>
+          </div>
           <div class="settings-group"><h3>Route feel</h3><label>Ride position <select id="lanePosition"><option value="left">Left</option><option value="center">Middle</option><option value="right">Right</option></select></label><label>Gradient realism <span><input id="hillsSetting" type="range" min="0" max="100" step="10"><strong id="hillsSettingValue">50%</strong></span></label><p class="device-note">Controls how much of the route gradient the trainer follows. Choose a terrain profile when you select Terrain Profile Route.</p></div>
           <div class="settings-group"><h3>Optional wind</h3><label>Wind strength <select id="windLevel"><option value="0">Off</option><option value="1">Beaufort 1 · 3.6 km/h</option><option value="2">Beaufort 2 · 10.8 km/h</option><option value="3">Beaufort 3 · 18 km/h</option><option value="4">Beaufort 4 · 25.2 km/h</option><option value="5">Beaufort 5 · 36 km/h</option><option value="6">Beaufort 6 · 43.2 km/h</option><option value="7">Beaufort 7 · 54 km/h</option></select></label><label class="world-wind-compass">Wind from compass <select id="windCompass"><option value="north">North</option><option value="east">East</option><option value="south">South</option><option value="west">West</option><option value="random">Random compass direction</option></select></label><p class="device-note">Wind follows this compass direction projected against the heading on every route. The canyon keeps its fixed headwind.</p></div>
         </div>
@@ -917,6 +938,7 @@
   <p class="activity-save-status" id="activitySaveStatus" role="status">Saved automatically in this browser.</p>
 </dialog>
 <div id="credit"></div>
+<div id="fpsBadge" hidden aria-live="off">60 FPS</div>
 <div id="loading" role="status" aria-live="polite">
   <span id="loadingPercent">1%</span>
   <span id="loadingMessage">Starting your ride</span>
@@ -1014,6 +1036,7 @@ import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit } from './
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround } from './assets/world-mountain-terrain.js?v=8';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=2';
+import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
 
 window.__ICSA_BOOT?.setProgress('module-imports-ready', 7, 'Loading cycling engine');
 const V3 = THREE.Vector3;
@@ -1034,8 +1057,16 @@ function startWorldTerrainWorker() {
   } catch { worldTerrainWorker=null; }
 }
 
+const HARDWARE_PROFILE = {
+  cores: Math.max(2, navigator.hardwareConcurrency || 4),
+  memory: navigator.deviceMemory || 4
+};
+const DEFAULT_GRAPHICS_DETAIL = defaultGraphicsDetail(HARDWARE_PROFILE);
 const DEFAULT_SETTINGS = {
-  worldGraphics: 'performance', kit: 'visma-2026', sound: false, detail: 'advanced', window: 10, ftp: 220, weight: 75, wheel: 2100, firstName: '',
+  graphicsDetail: DEFAULT_GRAPHICS_DETAIL,
+  worldGraphics: DEFAULT_GRAPHICS_DETAIL >= 60 ? 'quality' : 'performance',
+  showFps: false,
+  kit: 'visma-2026', sound: false, detail: 'advanced', window: 10, ftp: 220, weight: 75, wheel: 2100, firstName: '',
   metricsSidebar: false, weather: 'golden', liveProfile: 'rolling', lanePosition: 'center', windBeaufort: 0, windDirection: 'headwind', worldWindFrom: 'north',
   externalConsent: true, elevationCard: true, metrics: ['power', 'avgPower', 'speed', 'cadence', 'heartRate', 'grade', 'elapsed', 'distance'],
   handlebarCount: 2, handlebarMetrics: ['speed', 'power', 'elevation', 'best1m'],
@@ -1044,10 +1075,14 @@ const DEFAULT_SETTINGS = {
 };
 const SETTINGS_KEY = 'vride-settings-v1';
 const loadSettings = () => {
-  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; }
+  try { const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); return { ...DEFAULT_SETTINGS, ...stored, graphicsDetail: migrateGraphicsDetail(stored, HARDWARE_PROFILE) }; }
   catch { return { ...DEFAULT_SETTINGS }; }
 };
 let settings = loadSettings();
+settings.graphicsDetail = migrateGraphicsDetail(settings, HARDWARE_PROFILE);
+settings.worldGraphics = settings.graphicsDetail >= 60 ? 'quality' : 'performance';
+settings.showFps = settings.showFps === true;
+let activeGraphicsProfile = graphicsProfile(settings.graphicsDetail, { devicePixelRatio: window.devicePixelRatio || 1 });
 function normalizePacerProfiles(value) {
   const source = Array.isArray(value) ? value : DEFAULT_SETTINGS.pacers;
   return source.slice(0, 5).filter(item => item && typeof item === 'object').map((item, index) => ({
@@ -1198,14 +1233,15 @@ const imgTex = (img, srgb) => {
 
 /* ---------- renderer ---------- */
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' });
-// Keep the full-screen post-processing passes within a sensible GPU budget on high-DPI displays.
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(activeGraphicsProfile.pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.33;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = activeGraphicsProfile.shadowsEnabled;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+const sceneryLodTargets = [], worldTreeLodChunks = [], treeCastShadowTargets = [];
+let meadowMesh = null, meadowMaxCount = 0, motesPoints = null, motesMaxCount = 700, rainMaxCount = 16000, snowMaxCount = 9000;
 $('c').addEventListener('webglcontextlost', e => {
   e.preventDefault(); console.warn('ride: graphics context lost');
   const b = document.createElement('div'); b.id = 'lost'; b.textContent = 'Graphics were reset by the browser. Reloading…';
@@ -1261,7 +1297,9 @@ scene.fog = new THREE.FogExp2(hazeCol, 0.0007);
 
 const sun = new THREE.DirectionalLight(0xffb070, 10);
 sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+const initialShadowSize = activeGraphicsProfile.shadowMapSize || 1024;
+sun.shadow.mapSize.set(initialShadowSize, initialShadowSize);
+sun.shadow.radius = activeGraphicsProfile.shadowRadius;
 Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 1, far: 700 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.6;
@@ -1708,31 +1746,62 @@ const pacerActors = new Map();
 const pacerSession = { active: false, startedMoving: false, riders: [], lastHudAt: 0 };
 const pacerUnitCylinder = new THREE.CylinderGeometry(1, 1, 1, 8);
 const pacerGeo = {
-  wheel: new THREE.TorusGeometry(.337, .017, 10, 40), rim: new THREE.TorusGeometry(.300, .034, 10, 48),
-  hub: new THREE.CylinderGeometry(.029, .029, .105, 12), rotor: new THREE.CylinderGeometry(.128, .128, .004, 24),
+  wheel: new THREE.TorusGeometry(.337, .018, 10, 44), rim: new THREE.TorusGeometry(.296, .038, 12, 48),
+  rimEdge: new THREE.TorusGeometry(.322, .0045, 6, 44),
+  hub: new THREE.CylinderGeometry(.029, .029, .105, 12), rotor: new THREE.CylinderGeometry(.124, .124, .004, 24),
   chainring: new THREE.TorusGeometry(.105, .007, 6, 28), cassette: new THREE.TorusGeometry(.055, .005, 6, 18),
-  bottle: new THREE.CylinderGeometry(.043, .052, .19, 10), head: new THREE.SphereGeometry(.112, 24, 18),
-  helmet: new THREE.SphereGeometry(.126, 24, 18), hand: new THREE.CapsuleGeometry(.034, .058, 6, 12),
-  knee: new THREE.SphereGeometry(.064, 16, 12), jersey: new THREE.CapsuleGeometry(.17, .39, 10, 20),
-  bib: new THREE.CapsuleGeometry(.137, .14, 8, 16), limb: new THREE.CapsuleGeometry(.5, .82, 8, 16),
-  saddle: new THREE.CapsuleGeometry(.022, .16, 6, 12), shoe: new THREE.CapsuleGeometry(.043, .13, 6, 12),
-  pedal: new THREE.CapsuleGeometry(.018, .07, 5, 10), hood: new THREE.CapsuleGeometry(.026, .074, 4, 10),
-  neck: new THREE.CylinderGeometry(.052, .065, .10, 12), helmetBand: new THREE.TorusGeometry(.103, .011, 8, 28),
-  glasses: new THREE.BoxGeometry(.17, .038, .035), chestBand: new THREE.PlaneGeometry(.29, .075),
-  chainLink: new THREE.BoxGeometry(.014, .008, .024)
+  bottle: new THREE.CylinderGeometry(.042, .050, .195, 12), bottleCap: new THREE.CylinderGeometry(.026, .032, .032, 10),
+  head: new THREE.SphereGeometry(.108, 24, 18), chin: new THREE.SphereGeometry(.072, 14, 10),
+  helmet: new THREE.SphereGeometry(.124, 24, 18), helmetVent: new THREE.BoxGeometry(.018, .028, .09),
+  helmetStripe: new THREE.BoxGeometry(.024, .022, .22),
+  hand: new THREE.CapsuleGeometry(.032, .056, 6, 12),
+  knee: new THREE.SphereGeometry(.060, 16, 12), jersey: new THREE.CapsuleGeometry(.166, .39, 10, 20),
+  shoulderBridge: new THREE.CapsuleGeometry(.078, .24, 8, 12),
+  collar: new THREE.TorusGeometry(.074, .015, 8, 20),
+  pockets: new THREE.BoxGeometry(.22, .095, .035),
+  bib: new THREE.CapsuleGeometry(.134, .14, 8, 16), limb: new THREE.CapsuleGeometry(.5, .82, 8, 16),
+  saddle: new THREE.CapsuleGeometry(.024, .165, 6, 12),
+  shoeUpper: new THREE.CapsuleGeometry(.039, .135, 8, 12),
+  shoeSole: new THREE.BoxGeometry(.076, .016, .21),
+  shoeStrap: new THREE.BoxGeometry(.082, .016, .036),
+  pedal: new THREE.CapsuleGeometry(.018, .07, 5, 10), hood: new THREE.CapsuleGeometry(.025, .078, 5, 10),
+  neck: new THREE.CylinderGeometry(.050, .062, .105, 12), helmetBand: new THREE.TorusGeometry(.104, .011, 8, 28),
+  glasses: new THREE.CylinderGeometry(.116, .116, .038, 16, 1, true, -0.78, 1.56),
+  glassesFrame: new THREE.CylinderGeometry(.118, .118, .009, 16, 1, true, -0.80, 1.60),
+  chestBand: new THREE.PlaneGeometry(.28, .062),
+  chainLink: new THREE.BoxGeometry(.014, .008, .024),
+  shadowDisc: new THREE.PlaneGeometry(.76, 1.68),
+  beaconBeam: new THREE.CylinderGeometry(.016, .055, .62, 12, 1, true),
+  beaconHalo: new THREE.TorusGeometry(.18, .014, 8, 28),
+  beaconCrystal: new THREE.OctahedronGeometry(.09, 0),
+  beaconBadge: new THREE.PlaneGeometry(.34, .34)
 };
+const pacerShadowTexture = (() => {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 128, 10, 64, 128, 62);
+  gr.addColorStop(0, 'rgba(6,8,10,0.88)');
+  gr.addColorStop(0.55, 'rgba(6,8,10,0.42)');
+  gr.addColorStop(1, 'rgba(6,8,10,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
 const pacerMat = {
-  frame: new THREE.MeshPhysicalMaterial({ color: 0x171d1e, metalness: .7, roughness: .22, clearcoat: .55, clearcoatRoughness: .18 }),
-  carbon: new THREE.MeshPhysicalMaterial({ color: 0x101314, metalness: .34, roughness: .29, clearcoat: .7, clearcoatRoughness: .22 }),
-  dark: new THREE.MeshStandardMaterial({ color: 0x101416, roughness: .68 }),
-  tire: new THREE.MeshStandardMaterial({ color: 0x090b0b, roughness: .9 }),
-  rim: new THREE.MeshPhysicalMaterial({ color: 0x4d5958, metalness: .82, roughness: .23, clearcoat: .35 }),
+  frame: new THREE.MeshPhysicalMaterial({ color: 0x171d1e, metalness: .72, roughness: .20, clearcoat: .6, clearcoatRoughness: .16 }),
+  carbon: new THREE.MeshPhysicalMaterial({ color: 0x111517, metalness: .36, roughness: .26, clearcoat: .75, clearcoatRoughness: .18 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x101416, roughness: .66 }),
+  tire: new THREE.MeshStandardMaterial({ color: 0x0a0c0d, roughness: .88 }),
+  rim: new THREE.MeshPhysicalMaterial({ color: 0x202728, metalness: .55, roughness: .24, clearcoat: .55 }),
+  rimEdge: new THREE.MeshStandardMaterial({ color: 0x9aa2a4, metalness: .7, roughness: .3 }),
   chain: new THREE.MeshStandardMaterial({ color: 0x8d938d, metalness: .85, roughness: .28 }),
-  skin: new THREE.MeshStandardMaterial({ color: 0xc58c67, roughness: .74 }),
-  glove: new THREE.MeshStandardMaterial({ color: 0x111516, roughness: .8 }),
-  shoe: new THREE.MeshPhysicalMaterial({ color: 0xf3f1e9, roughness: .38, clearcoat: .35 }),
-  helmet: new THREE.MeshPhysicalMaterial({ color: 0xf1d329, roughness: .28, metalness: .12, clearcoat: .72, clearcoatRoughness: .16 }),
-  visor: new THREE.MeshPhysicalMaterial({ color: 0x10191d, roughness: .08, metalness: .18, transmission: .05, clearcoat: .9 }),
+  skin: new THREE.MeshStandardMaterial({ color: 0xc68e6a, roughness: .72 }),
+  glove: new THREE.MeshStandardMaterial({ color: 0x121618, roughness: .78 }),
+  shoe: new THREE.MeshPhysicalMaterial({ color: 0xf4f2ea, roughness: .34, clearcoat: .40 }),
+  shoeSole: new THREE.MeshStandardMaterial({ color: 0x181b1c, roughness: .42, metalness: .25 }),
+  sock: new THREE.MeshStandardMaterial({ color: 0xf4f2ea, roughness: .74 }),
+  helmet: new THREE.MeshPhysicalMaterial({ color: 0xf1d329, roughness: .26, metalness: .12, clearcoat: .74, clearcoatRoughness: .15 }),
+  visor: new THREE.MeshPhysicalMaterial({ color: 0x132833, roughness: .06, metalness: .45, clearcoat: .95, side: THREE.DoubleSide }),
   bib: new THREE.MeshStandardMaterial({ color: 0x14191a, roughness: .73 }),
   bottle: new THREE.MeshPhysicalMaterial({ color: 0x252b2d, roughness: .62, clearcoat: .15 })
 };
@@ -1766,6 +1835,42 @@ const pacerPoseScratch = mkPose(), pacerProbeScratch = mkPose(), pacerNormal = n
 const pacerRodDirection = new V3();
 const pacerTaperedTube = new THREE.CylinderGeometry(.72, 1, 1, 10);
 const pacerMarkerColors = ['#f3d430', '#78d9ff', '#ff986d', '#b99cff', '#78e0ad'];
+const PACER_CATEGORIES = {
+  A: { code: 'A', hex: '#ff5247', color: 0xff5247 },
+  B: { code: 'B', hex: '#4ee674', color: 0x4ee674 },
+  C: { code: 'C', hex: '#3cb9ff', color: 0x3cb9ff },
+  D: { code: 'D', hex: '#f4c63d', color: 0xf4c63d }
+};
+function pacerCategoryForWatts(watts, weight = settings.weight) {
+  const wkg = (Number(watts) || 225) / Math.max(40, Number(weight) || 75);
+  if (wkg >= 4.0) return PACER_CATEGORIES.A;
+  if (wkg >= 3.2) return PACER_CATEGORIES.B;
+  if (wkg >= 2.5) return PACER_CATEGORIES.C;
+  return PACER_CATEGORIES.D;
+}
+const pacerCategoryAssets = new Map();
+function pacerCategoryAsset(cat) {
+  let asset = pacerCategoryAssets.get(cat.code);
+  if (asset) return asset;
+  const badgeCanvas = document.createElement('canvas'); badgeCanvas.width = 160; badgeCanvas.height = 160;
+  const ctx = badgeCanvas.getContext('2d');
+  ctx.clearRect(0, 0, 160, 160);
+  ctx.beginPath(); ctx.arc(80, 80, 62, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(14, 18, 22, 0.9)'; ctx.fill();
+  ctx.lineWidth = 10; ctx.strokeStyle = cat.hex; ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 72px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(cat.code, 80, 84);
+  const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+  badgeTex.colorSpace = THREE.SRGBColorSpace;
+  asset = {
+    accentMat: new THREE.MeshStandardMaterial({ color: cat.color, emissive: cat.color, emissiveIntensity: 0.7, roughness: 0.3, metalness: 0.2 }),
+    beamMat: new THREE.MeshBasicMaterial({ color: cat.color, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }),
+    badgeMat: new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+  };
+  pacerCategoryAssets.set(cat.code, asset);
+  return asset;
+}
 // Original colour interpretations, not official branded jerseys.
 const KIT_OPTIONS = [
   {id:'visma-2026', name:'Visma | Lease a Bike', base:'#e6c529', accent:'#171b1b', shorts:'#15191a'},
@@ -1783,11 +1888,27 @@ const riderKits = Object.fromEntries(KIT_OPTIONS.map(option => [option.id, {
 function riderKit(id) { return riderKits[id] || riderKits['visma-2026']; }
 function applyRiderKit(model, id) {
   const kit = riderKit(id);
-  model.torso.material=kit.jersey; model.band.material=kit.trim; model.helmet.material=kit.trim;
-  model.bib.material=kit.shorts;
-  for(const arm of model.arms) arm.sleeve.material=kit.jersey;
-  for(const leg of model.legs) { leg.thigh.material=kit.shorts; leg.knee.material=kit.shorts; }
-  model.kitId=id;
+  model.torso.material = kit.jersey;
+  if (model.shoulderBridge) model.shoulderBridge.material = kit.jersey;
+  if (model.collar) model.collar.material = kit.trim;
+  if (model.pockets) model.pockets.material = kit.trim;
+  model.band.material = kit.trim;
+  model.helmet.material = kit.trim;
+  model.bib.material = kit.shorts;
+  for (const arm of model.arms) arm.sleeve.material = kit.jersey;
+  for (const leg of model.legs) { leg.thigh.material = kit.shorts; leg.knee.material = kit.shorts; }
+  model.kitId = id;
+}
+function applyPacerCategoryAppearance(model, watts) {
+  if (!model?.pacerBeacon) return;
+  const cat = pacerCategoryForWatts(watts, settings.weight);
+  const asset = pacerCategoryAsset(cat);
+  model.pacerBeacon.beam.material = asset.beamMat;
+  model.pacerBeacon.halo.material = asset.accentMat;
+  model.pacerBeacon.crystal.material = asset.accentMat;
+  model.pacerBeacon.badge.material = asset.badgeMat;
+  if (model.pacerStripe) model.pacerStripe.material = asset.accentMat;
+  if (model.seatRing) model.seatRing.material = asset.accentMat;
 }
 const laneChoices = TRACK_ROUTE ? [-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2] : [-1.75, 0, 1.75];
 function makePacerRod(parent, from, to, radius, material) {
@@ -1817,49 +1938,61 @@ function updatePacerLimb(mesh, from, to, radius, taper = .78) {
   // Capsule has a 1.82-unit native height and a .5-unit native radius.
   mesh.scale.y /= 1.82; mesh.scale.x *= taper * 2; mesh.scale.z *= taper * 2;
 }
-function makePacerCyclist(id, kitId = 'visma-2026') {
+function makePacerCyclist(id, kitId = 'visma-2026', options = {}) {
+  const isPacer = options.isPacer === true;
   const root = new THREE.Group(); root.name = `pacer-${id}`; root.visible = false;
   const kit = riderKit(kitId);
+  const contactShadowMat = new THREE.MeshBasicMaterial({ map: pacerShadowTexture, transparent: true, opacity: activeGraphicsProfile?.shadowsEnabled ? 0.24 : 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+  const contactShadow = new THREE.Mesh(pacerGeo.shadowDisc, contactShadowMat);
+  contactShadow.rotation.x = -Math.PI / 2; contactShadow.position.set(0, .014, 0); root.add(contactShadow);
   const bike = new THREE.Group(); root.add(bike);
-  const rear = new V3(0, .355, -.635), front = new V3(0, .355, .635), seat = new V3(0, .84, -.205), headTube = new V3(0, .85, .425), crank = new V3(0, .43, -.045);
+  const rear = new V3(0, .355, -.635), front = new V3(0, .355, .635), seat = new V3(0, .845, -.205), headTube = new V3(0, .855, .425), crank = new V3(0, .43, -.045);
   const addWheel = centerZ => {
     const wheel = new THREE.Group(); wheel.position.set(0, .355, centerZ); bike.add(wheel);
     const tire = new THREE.Mesh(pacerGeo.wheel, pacerMat.tire); tire.rotation.y = Math.PI / 2; tire.castShadow = true; wheel.add(tire);
     const rim = new THREE.Mesh(pacerGeo.rim, pacerMat.rim); rim.rotation.y = Math.PI / 2; wheel.add(rim);
-    const hub = new THREE.Mesh(pacerGeo.hub, pacerMat.rim); hub.rotation.z = Math.PI / 2; wheel.add(hub);
+    const rimEdge = new THREE.Mesh(pacerGeo.rimEdge, pacerMat.rimEdge); rimEdge.rotation.y = Math.PI / 2; wheel.add(rimEdge);
+    const hub = new THREE.Mesh(pacerGeo.hub, pacerMat.rimEdge); hub.rotation.z = Math.PI / 2; wheel.add(hub);
     for (let spoke = 0; spoke < 12; spoke++) {
       const a = spoke * Math.PI * 2 / 12;
-      makePacerRod(wheel, new V3(0, 0, 0), new V3(0, Math.sin(a) * .296, Math.cos(a) * .296), .0024, pacerMat.chain);
+      makePacerRod(wheel, new V3(0, 0, 0), new V3(0, Math.sin(a) * .288, Math.cos(a) * .288), .0022, pacerMat.chain);
     }
     const disc = new THREE.Mesh(pacerGeo.rotor, pacerMat.chain); disc.rotation.z = Math.PI / 2; disc.position.x = -.052; wheel.add(disc);
     return wheel;
   };
   const wheels = [addWheel(-.635), addWheel(.635)];
-  // Compact modern race frame: oversized front triangle and fine rear stays.
-  makePacerTaperedRod(bike, rear, seat, .029, pacerMat.carbon, .72);
-  makePacerTaperedRod(bike, seat, headTube, .032, pacerMat.carbon, .72);
-  makePacerTaperedRod(bike, headTube, crank, .035, pacerMat.carbon, .68);
-  makePacerTaperedRod(bike, crank, rear, .027, pacerMat.carbon, .78);
-  makePacerTaperedRod(bike, seat, crank, .027, pacerMat.carbon, .78);
-  makePacerRod(bike, new V3(-.021, .815, .36), front, .018, pacerMat.carbon);
-  makePacerRod(bike, new V3(.021, .815, .36), front, .018, pacerMat.carbon);
-  makePacerRod(bike, new V3(-.022, .83, .37), headTube, .019, pacerMat.carbon);
-  makePacerRod(bike, seat, new V3(0, .925, -.31), .026, pacerMat.carbon);
-  const saddle = new THREE.Mesh(pacerGeo.saddle, pacerMat.dark); saddle.position.set(0, .93, -.345); saddle.rotation.x = Math.PI / 2 - .04; saddle.castShadow = true; bike.add(saddle);
-  // Keep the bottle inside the frame, parallel to the seat tube, rather than beside the rider's leg.
-  const bottle = new THREE.Mesh(pacerGeo.bottle, pacerMat.bottle);
-  bottle.position.set(0, .62, -.055); bottle.rotation.x = Math.atan2(seat.z - crank.z, seat.y - crank.y);
-  bottle.castShadow = true; bike.add(bottle);
-  const steering = new THREE.Group(); steering.position.set(0, .91, .47); bike.add(steering);
-  makePacerRod(steering, new V3(-.32, 0, 0), new V3(.32, 0, 0), .019, pacerMat.dark);
+  // Modern race frame: aero front triangle, twin chainstays/seatstays and flared fork legs.
+  makePacerTaperedRod(bike, seat, headTube, .031, pacerMat.carbon, .72);
+  makePacerTaperedRod(bike, headTube, crank, .036, pacerMat.carbon, .68);
+  makePacerTaperedRod(bike, seat, crank, .028, pacerMat.carbon, .78);
   for (const side of [-1, 1]) {
-    makePacerRod(steering, new V3(side * .29, 0, 0), new V3(side * .245, -.10, .095), .019, pacerMat.dark);
-    const hood = new THREE.Mesh(pacerGeo.hood, pacerMat.glove); hood.position.set(side * .245, .015, .02); hood.rotation.x = -.54; steering.add(hood);
+    makePacerTaperedRod(bike, new V3(side * .038, rear.y, rear.z), new V3(side * .018, seat.y - .04, seat.z), .012, pacerMat.carbon, .78);
+    makePacerTaperedRod(bike, new V3(side * .022, crank.y, crank.z), new V3(side * .044, rear.y, rear.z), .015, pacerMat.carbon, .76);
+    makePacerTaperedRod(bike, new V3(side * .026, .815, .39), new V3(side * .040, front.y, front.z), .017, pacerMat.carbon, .76);
+  }
+  makePacerRod(bike, new V3(0, .82, .40), headTube, .022, pacerMat.carbon);
+  makePacerRod(bike, seat, new V3(0, .935, -.305), .024, pacerMat.carbon);
+  let seatRing = null;
+  if (isPacer) {
+    seatRing = new THREE.Mesh(new THREE.CylinderGeometry(.029, .029, .042, 12), PACER_CATEGORIES.C ? pacerCategoryAsset(pacerCategoryForWatts(options.watts, settings.weight)).accentMat : pacerMat.helmet);
+    seatRing.position.set(0, .89, -.255); seatRing.rotation.x = -.42; bike.add(seatRing);
+  }
+  const saddle = new THREE.Mesh(pacerGeo.saddle, pacerMat.dark); saddle.position.set(0, .94, -.345); saddle.rotation.x = Math.PI / 2 - .04; saddle.castShadow = true; bike.add(saddle);
+  // Keep the bottle inside the frame and parallel to the seat tube.
+  const bottle = new THREE.Mesh(pacerGeo.bottle, pacerMat.bottle); bottle.position.set(0, .62, -.055); bottle.rotation.x = Math.atan2(seat.z - crank.z, seat.y - crank.y); bottle.castShadow = true; bike.add(bottle);
+  const bottleCap = new THREE.Mesh(pacerGeo.bottleCap, pacerMat.dark); bottleCap.position.copy(bottle.position); bottleCap.position.y += Math.cos(bottle.rotation.x) * .108; bottleCap.position.z += Math.sin(bottle.rotation.x) * .108; bottleCap.rotation.x = bottle.rotation.x; bike.add(bottleCap);
+  const steering = new THREE.Group(); steering.position.set(0, .91, .47); bike.add(steering);
+  makePacerRod(steering, new V3(0, -.04, -.045), new V3(0, 0, .01), .018, pacerMat.carbon);
+  makePacerRod(steering, new V3(-.245, 0, 0), new V3(.245, 0, 0), .018, pacerMat.dark);
+  for (const side of [-1, 1]) {
+    makePacerRod(steering, new V3(side * .245, 0, 0), new V3(side * .252, -.105, .09), .017, pacerMat.dark);
+    makePacerRod(steering, new V3(side * .252, -.105, .09), new V3(side * .252, -.115, -.02), .017, pacerMat.dark);
+    const hood = new THREE.Mesh(pacerGeo.hood, pacerMat.glove); hood.position.set(side * .245, .018, .022); hood.rotation.x = -.52; steering.add(hood);
   }
   const crankArm = new THREE.Group(); crankArm.position.copy(crank); bike.add(crankArm);
   const chainring = new THREE.Mesh(pacerGeo.chainring, pacerMat.chain); chainring.rotation.y = Math.PI / 2; crankArm.add(chainring);
   for (const side of [-1, 1]) {
-    makePacerRod(crankArm, new V3(0, 0, 0), new V3(side * .105, side * .13, 0), .011, pacerMat.frame);
+    makePacerRod(crankArm, new V3(side * .045, 0, 0), new V3(side * .105, side * .13, 0), .011, pacerMat.frame);
     const pedal = new THREE.Mesh(pacerGeo.pedal, pacerMat.dark); pedal.position.set(side * .105, side * .13, 0); pedal.rotation.x = Math.PI / 2; crankArm.add(pedal);
   }
   for (let i = 0; i < 4; i++) {
@@ -1870,39 +2003,69 @@ function makePacerCyclist(id, kitId = 'visma-2026') {
   makePacerRod(bike, new V3(-.058, .39, -.045), new V3(-.058, .32, -.635), .0042, pacerMat.chain);
   const chainLink = new THREE.Mesh(pacerGeo.chainLink, pacerMat.chain); bike.add(chainLink);
   const riderBody = new THREE.Group(); root.add(riderBody);
-  // A low, forward-leaning torso and rounded hips give the silhouette of a seated cyclist.
   const torso = new THREE.Mesh(pacerGeo.jersey, kit.jersey);
-  torso.position.set(0, 1.19, .09); torso.rotation.x = .72; torso.scale.set(1.10, 1.06, .84); torso.castShadow = true; torso.receiveShadow = true; riderBody.add(torso);
-  const bib = new THREE.Mesh(pacerGeo.bib, kit.shorts); bib.position.set(0, .95, -.16); bib.rotation.x = .12; bib.scale.set(1.12, .85, 1.18); bib.castShadow = true; riderBody.add(bib);
-  // Bands on the back follow the jersey as the rider moves, without adding readable logos.
-  const band = new THREE.Mesh(new THREE.PlaneGeometry(.28, .06), kit.trim);
-  band.position.set(0, 1.205, -.075); band.rotation.x = .72; riderBody.add(band);
-  const neck = new THREE.Mesh(pacerGeo.neck, pacerMat.skin); neck.position.set(0, 1.405, .31); neck.rotation.x = -.30; riderBody.add(neck);
-  const head = new THREE.Mesh(pacerGeo.head, pacerMat.skin); head.scale.set(.86, .99, 1.04); head.position.set(0, 1.465, .355); head.castShadow = true; riderBody.add(head);
-  const helmet = new THREE.Mesh(pacerGeo.helmet, kit.trim); helmet.scale.set(1, .59, 1.29); helmet.position.set(0, 1.535, .35); helmet.castShadow = true; riderBody.add(helmet);
-  const helmetBand = new THREE.Mesh(pacerGeo.helmetBand, pacerMat.dark); helmetBand.rotation.x = Math.PI / 2; helmetBand.scale.set(1,.7,1.14); helmetBand.position.copy(helmet.position).add(new V3(0,-.018,.012)); riderBody.add(helmetBand);
-  const glasses = new THREE.Mesh(pacerGeo.glasses, pacerMat.visor); glasses.position.set(0, 1.47, .455); glasses.rotation.x = -.12; riderBody.add(glasses);
+  torso.position.set(0, 1.19, .09); torso.rotation.x = .74; torso.scale.set(1.12, 1.08, .80); torso.castShadow = true; torso.receiveShadow = true; riderBody.add(torso);
+  const shoulderBridge = new THREE.Mesh(pacerGeo.shoulderBridge, kit.jersey);
+  shoulderBridge.position.set(0, 1.32, .225); shoulderBridge.rotation.z = Math.PI / 2; shoulderBridge.scale.set(1, 1, .82); shoulderBridge.castShadow = true; riderBody.add(shoulderBridge);
+  const collar = new THREE.Mesh(pacerGeo.collar, kit.trim);
+  collar.position.set(0, 1.358, .272); collar.rotation.x = 1.05; riderBody.add(collar);
+  const pockets = new THREE.Mesh(pacerGeo.pockets, kit.trim);
+  pockets.position.set(0, 1.095, -.135); pockets.rotation.x = .74; riderBody.add(pockets);
+  const bib = new THREE.Mesh(pacerGeo.bib, kit.shorts); bib.position.set(0, .955, -.16); bib.rotation.x = .12; bib.scale.set(1.12, .85, 1.16); bib.castShadow = true; riderBody.add(bib);
+  const band = new THREE.Mesh(pacerGeo.chestBand, kit.trim);
+  band.position.set(0, 1.215, -.068); band.rotation.x = .74; riderBody.add(band);
+  const neck = new THREE.Mesh(pacerGeo.neck, pacerMat.skin); neck.position.set(0, 1.405, .312); neck.rotation.x = -.28; riderBody.add(neck);
+  const head = new THREE.Mesh(pacerGeo.head, pacerMat.skin); head.scale.set(.84, .98, 1.02); head.position.set(0, 1.47, .358); head.castShadow = true; riderBody.add(head);
+  const chin = new THREE.Mesh(pacerGeo.chin, pacerMat.skin); chin.scale.set(.74, .82, .94); chin.position.set(0, 1.418, .385); riderBody.add(chin);
+  const helmet = new THREE.Mesh(pacerGeo.helmet, kit.trim); helmet.scale.set(1.02, .58, 1.32); helmet.position.set(0, 1.54, .352); helmet.castShadow = true; riderBody.add(helmet);
+  const helmetBand = new THREE.Mesh(pacerGeo.helmetBand, pacerMat.dark); helmetBand.rotation.x = Math.PI / 2; helmetBand.scale.set(1.02, .72, 1.16); helmetBand.position.copy(helmet.position).add(new V3(0, -.018, .012)); riderBody.add(helmetBand);
+  for (const vx of [-0.042, 0, 0.042]) {
+    const vent = new THREE.Mesh(pacerGeo.helmetVent, pacerMat.dark);
+    vent.position.set(vx, 1.558, .44); vent.rotation.x = .38; riderBody.add(vent);
+  }
+  const glasses = new THREE.Mesh(pacerGeo.glasses, pacerMat.visor); glasses.position.set(0, 1.475, .358); glasses.rotation.x = -.10; riderBody.add(glasses);
+  const glassesFrame = new THREE.Mesh(pacerGeo.glassesFrame, pacerMat.dark); glassesFrame.position.set(0, 1.494, .358); glassesFrame.rotation.x = -.10; riderBody.add(glassesFrame);
+
+  let pacerStripe = null, pacerBeacon = null;
+  if (isPacer) {
+    const cat = pacerCategoryForWatts(options.watts, settings.weight);
+    const asset = pacerCategoryAsset(cat);
+    pacerStripe = new THREE.Mesh(pacerGeo.helmetStripe, asset.accentMat);
+    pacerStripe.position.set(0, 1.608, .348); pacerStripe.rotation.x = .08; riderBody.add(pacerStripe);
+    const beaconGroup = new THREE.Group();
+    beaconGroup.position.set(0, 1.68, .12);
+    const beam = new THREE.Mesh(pacerGeo.beaconBeam, asset.beamMat); beam.position.y = .29; beaconGroup.add(beam);
+    const halo = new THREE.Mesh(pacerGeo.beaconHalo, asset.accentMat); halo.position.y = .56; halo.rotation.x = Math.PI / 2; beaconGroup.add(halo);
+    const crystal = new THREE.Mesh(pacerGeo.beaconCrystal, asset.accentMat); crystal.position.y = .56; beaconGroup.add(crystal);
+    const badge = new THREE.Mesh(pacerGeo.beaconBadge, asset.badgeMat); badge.position.y = .86; beaconGroup.add(badge);
+    root.add(beaconGroup);
+    pacerBeacon = { group: beaconGroup, beam, halo, crystal, badge };
+  }
   const arms = [];
   for (const side of [-1, 1]) {
     const shoulder = new V3(side * .17, 1.32, .23), elbow = new V3(side * .225, 1.055, .34), hood = new V3(side * .245, .925, .49);
-    const upper = makePacerLimb(root, shoulder, elbow, .047, pacerMat.skin, .90);
-    const sleeve = makePacerLimb(root, shoulder, new V3(side * .19, 1.23, .27), .057, kit.jersey, .90);
-    const lower = makePacerLimb(root, elbow, hood, .040, pacerMat.skin, .90);
-    const glove = new THREE.Mesh(pacerGeo.hand, pacerMat.glove); glove.scale.setScalar(.85); glove.rotation.x = Math.PI / 2; glove.position.copy(hood); glove.castShadow = true; root.add(glove);
+    const upper = makePacerLimb(root, shoulder, elbow, .044, pacerMat.skin, .88);
+    const sleeve = makePacerLimb(root, shoulder, new V3(side * .19, 1.23, .27), .054, kit.jersey, .90);
+    const lower = makePacerLimb(root, elbow, hood, .037, pacerMat.skin, .88);
+    const glove = new THREE.Mesh(pacerGeo.hand, pacerMat.glove); glove.scale.setScalar(.84); glove.rotation.x = Math.PI / 2; glove.position.copy(hood); glove.castShadow = true; root.add(glove);
     arms.push({ side, shoulder, elbow, hood, upper, sleeve, lower, glove, sleeveEnd: new V3() });
   }
   const legs = [];
   for (const side of [-1, 1]) {
     const hip = new V3(side * .105, .97, -.11);
     const knee = new THREE.Mesh(pacerGeo.knee, kit.shorts); root.add(knee);
-    const thigh = makePacerLimb(root, hip, new V3(hip.x, .66, -.01), .073, kit.shorts, .84);
-    const shin = makePacerLimb(root, new V3(hip.x, .66, -.01), new V3(hip.x, .43, .02), .047, pacerMat.skin, .86);
-    const sock = makePacerLimb(root, new V3(hip.x,.55,0), new V3(hip.x,.43,0), .047, pacerMat.shoe, .9);
-    const shoe = new THREE.Mesh(pacerGeo.shoe, pacerMat.shoe); shoe.rotation.x = Math.PI / 2; shoe.castShadow = true; root.add(shoe);
+    const thigh = makePacerLimb(root, hip, new V3(hip.x, .66, -.01), .072, kit.shorts, .84);
+    const shin = makePacerLimb(root, new V3(hip.x, .66, -.01), new V3(hip.x, .43, .02), .045, pacerMat.skin, .84);
+    const sock = makePacerLimb(root, new V3(hip.x, .55, 0), new V3(hip.x, .43, 0), .046, pacerMat.sock, .90);
+    const shoe = new THREE.Group();
+    const shoeUpper = new THREE.Mesh(pacerGeo.shoeUpper, pacerMat.shoe); shoeUpper.rotation.x = Math.PI / 2; shoeUpper.position.set(0, .016, .018); shoeUpper.castShadow = true; shoe.add(shoeUpper);
+    const shoeSole = new THREE.Mesh(pacerGeo.shoeSole, pacerMat.shoeSole); shoeSole.position.set(0, -.012, .018); shoe.add(shoeSole);
+    const shoeStrap = new THREE.Mesh(pacerGeo.shoeStrap, pacerMat.dark); shoeStrap.position.set(0, .034, .01); shoe.add(shoeStrap);
+    root.add(shoe);
     legs.push({ side, hip, knee, thigh, shin, sock, shoe, ankle: new V3(), kneeTarget: new V3(), sockTop: new V3() });
   }
   scene.add(root);
-  return { root, crankArm, legs, arms, bike, wheels, steering, riderBody, chainLink, torso, band, helmet, bib, kitId };
+  return { root, crankArm, legs, arms, bike, wheels, steering, riderBody, chainLink, torso, shoulderBridge, collar, pockets, band, helmet, bib, kitId, contactShadow, pacerStripe, seatRing, pacerBeacon };
 }
 function updatePacerLegs(model, phase) {
   const crankY = .43, crankZ = -.04, radius = .13, upper = .39, lower = .39;
@@ -1916,11 +2079,11 @@ function updatePacerLegs(model, phase) {
     const uy = dy / distance, uz = dz / distance;
     const knee = leg.kneeTarget.set(leg.hip.x, leg.hip.y + uy * along + uz * bend, leg.hip.z + uz * along - uy * bend);
     leg.knee.position.copy(knee);
-    updatePacerLimb(leg.thigh, leg.hip, knee, .073, .84);
-    updatePacerLimb(leg.shin, knee, ankle, .047, .86);
-    leg.sockTop.copy(ankle).lerp(knee, .27); updatePacerLimb(leg.sock, leg.sockTop, ankle, .048, .9);
-    // Pedal and ankle share the same crank radius and lateral offset; the shoe sits on the axle.
-    leg.shoe.position.set(ankle.x, ankle.y + .032, ankle.z);
+    updatePacerLimb(leg.thigh, leg.hip, knee, .072, .84);
+    updatePacerLimb(leg.shin, knee, ankle, .045, .84);
+    leg.sockTop.copy(ankle).lerp(knee, .28); updatePacerLimb(leg.sock, leg.sockTop, ankle, .046, .90);
+    leg.shoe.position.set(ankle.x, ankle.y + .026, ankle.z);
+    leg.shoe.rotation.x = Math.sin(angle) * .22 - .14;
   }
 }
 function updatePacerArms(model, sway, steer, bodyRoll) {
@@ -1929,12 +2092,11 @@ function updatePacerArms(model, sway, steer, bodyRoll) {
   for (const arm of model.arms) {
     const shoulderX = arm.side * .17, shoulderY = 1.32;
     const shoulder = arm.shoulder.set(shoulderX * rollCos - shoulderY * rollSin, shoulderY * rollCos + shoulderX * rollSin + sway, .23);
-    // Transform the hood's local cockpit coordinate by the same steering yaw as the bar.
     const hood = arm.hood.set(cos * arm.side * .245 + sin * .02, .925 + sway, -sin * arm.side * .245 + cos * .02 + .47);
-    const elbow = arm.elbow.set(arm.side * .225 + sin * .012, 1.055 + sway * .62, .34 + Math.cos(steer) * .012);
-    updatePacerLimb(arm.upper, shoulder, elbow, .047, .90);
-    arm.sleeveEnd.copy(shoulder).lerp(elbow, .36); updatePacerLimb(arm.sleeve, shoulder, arm.sleeveEnd, .057, .90);
-    updatePacerLimb(arm.lower, elbow, hood, .040, .90);
+    const elbow = arm.elbow.set(arm.side * .222 + sin * .012, 1.055 + sway * .62, .34 + Math.cos(steer) * .012);
+    updatePacerLimb(arm.upper, shoulder, elbow, .044, .88);
+    arm.sleeveEnd.copy(shoulder).lerp(elbow, .38); updatePacerLimb(arm.sleeve, shoulder, arm.sleeveEnd, .054, .90);
+    updatePacerLimb(arm.lower, elbow, hood, .037, .88);
     arm.glove.position.copy(hood); arm.glove.rotation.y = steer;
   }
 }
@@ -1955,8 +2117,9 @@ function syncPacerActors() {
   }
   for (const pacer of configured) {
     let actor = pacerActors.get(pacer.id);
-    if (!actor) { actor = { model: makePacerCyclist(pacer.id), config: pacer }; pacerActors.set(pacer.id, actor); }
+    if (!actor) { actor = { model: makePacerCyclist(pacer.id, 'visma-2026', { isPacer: true, watts: pacer.watts }), config: pacer }; pacerActors.set(pacer.id, actor); }
     actor.config = pacer; actor.model.root.scale.setScalar(pacer.scale); actor.model.root.visible = false;
+    applyPacerCategoryAppearance(actor.model, pacer.watts);
   }
   if (pacerSession.active) {
     const old = new Map(pacerSession.riders.map(rider => [rider.id, rider]));
@@ -2021,7 +2184,8 @@ function startPacerSession() {
   pacerSession.active = true; pacerSession.lastHudAt = 0;
   const occupied = [];
   pacerSession.riders = settings.pacers.filter(pacer => pacer.enabled).map((pacer, index) => {
-    const actor = pacerActors.get(pacer.id) || { model: makePacerCyclist(pacer.id) };
+    const actor = pacerActors.get(pacer.id) || { model: makePacerCyclist(pacer.id, 'visma-2026', { isPacer: true, watts: pacer.watts }) };
+    applyPacerCategoryAppearance(actor.model, pacer.watts);
     pacerActors.set(pacer.id, { model: actor.model, config: pacer });
     const spawn = pacerSpawn(index, occupied, 0);
     actor.model.root.visible = false;
@@ -2221,6 +2385,10 @@ function updatePacerSimulation(dt, paused) {
         const steer = Math.sin(rider.cadencePhase * .5) * .025 + Math.max(-.075, Math.min(.075, (rider.laneTarget - rider.lane) * .045));
         actor.steering.rotation.y = steer;
         updatePacerArms(actor, sway, steer, bodyRoll);
+        if (actor.pacerBeacon) {
+          actor.pacerBeacon.group.position.y = 1.68 + sway + Math.sin(uTime.value * 2.4 + rider.distance * .05) * .025;
+          actor.pacerBeacon.crystal.rotation.y = uTime.value * 1.9;
+        }
       }
     }
   }
@@ -2234,7 +2402,7 @@ function renderPacerHud(force = false) {
   panel.hidden = false; pacerSession.lastHudAt = performance.now();
   host.setAttribute('aria-label', pacerT('Rider and pacer comparison'));
   $('pacerPanelStatus').textContent = window.icsaActivity.paused ? pacerT('PAUSED') : pacerT('PACERS ON');
-  const entries = [{ id: 'you', name: pacerT('YOU'), power: Number(telemetry.live.power ?? st.power), wkg: Number(telemetry.live.power ?? st.power) / Math.max(1, Number(settings.weight) || 75), distance: st.dist, routeS: st.s, you: true }, ...riders.map((rider, index) => ({ id: rider.id, name: rider.config.name, power: rider.power, wkg: rider.power / Math.max(1, Number(settings.weight) || 75), distance: rider.distance, routeS: rider.routeS, index }))];
+  const entries = [{ id: 'you', name: pacerT('YOU'), power: Number(telemetry.live.power ?? st.power), wkg: Number(telemetry.live.power ?? st.power) / Math.max(1, Number(settings.weight) || 75), distance: st.dist, routeS: st.s, you: true }, ...riders.map((rider, index) => ({ id: rider.id, name: rider.config.name, configWatts: rider.config.watts, power: rider.power, wkg: rider.power / Math.max(1, Number(settings.weight) || 75), distance: rider.distance, routeS: rider.routeS, index }))];
   const keep = new Set(entries.map(entry => entry.id));
   for (const row of [...host.children]) if (!keep.has(row.dataset.racerId)) row.remove();
   for (const entry of entries) {
@@ -2250,7 +2418,7 @@ function renderPacerHud(force = false) {
     row.querySelector('[data-role="name"]').textContent = entry.name;
     row.querySelector('[data-role="watts"]').textContent = `${Math.round(entry.power)} W`;
     row.querySelector('[data-role="detail"]').textContent = `${entry.wkg.toFixed(1)} W/kg`;
-    const rowColor = entry.you ? '#d4f268' : pacerMarkerColors[(entry.index || 0) % pacerMarkerColors.length];
+    const rowColor = entry.you ? '#d4f268' : pacerCategoryForWatts(entry.configWatts ?? entry.power, settings.weight).hex;
     const dot = row.querySelector('.pacer-dot'); dot.style.backgroundColor = rowColor; dot.style.boxShadow = `0 0 9px ${rowColor}66`;
     const gapNode = row.querySelector('[data-role="gap"]');
     if (entry.you) gapNode.textContent = pacerT('RIDER');
@@ -2279,7 +2447,7 @@ function renderPacerHud(force = false) {
     const marker = document.createElement('span'); marker.className = `pacer-marker${entry.you ? ' you' : ''}`; marker.dataset.index = entry.you ? '0' : String(entry.index + 1);
     const cluster = markerClusters.find(group => group.includes(item)), stack = cluster.indexOf(item) - (cluster.length - 1) / 2;
     marker.style.left = `${left}%`; marker.style.setProperty('--marker-y', `${stack * 5}px`);
-    marker.style.backgroundColor = entry.you ? '#d4f268' : pacerMarkerColors[(entry.index || 0) % pacerMarkerColors.length];
+    marker.style.backgroundColor = entry.you ? '#d4f268' : pacerCategoryForWatts(entry.configWatts ?? entry.power, settings.weight).hex;
     marker.setAttribute('aria-hidden', 'true'); track.append(marker);
   });
 }
@@ -2624,20 +2792,25 @@ function speckleTex(size, base, spread, count) {
 const rockMap = imgTex(imgRock, true);
 const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: imgTex(imgGrass, true), normalMap: imgTex(imgGrassN), roughness: 1 });
 terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
-  s.uniforms.uRock = { value: rockMap }; s.uniforms.uSand = { value: imgTex(imgGravel,true) }; s.uniforms.uSunAmt = uSunAmt;
-  s.vertexShader = 'attribute vec2 aMix; attribute float aShade; varying vec2 vMix; varying float vShade; varying vec3 vTerrainWorld;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMix = aMix; vShade = aShade; vTerrainWorld = (modelMatrix * vec4(position,1.)).xyz;');
-  s.fragmentShader = 'uniform sampler2D uRock; uniform sampler2D uSand; uniform float uSunAmt; varying vec2 vMix; varying float vShade; varying vec3 vTerrainWorld;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+  s.uniforms.uRock = { value: rockMap }; s.uniforms.uSand = { value: imgTex(imgGravel,true) }; s.uniforms.uSunAmt = uSunAmt; s.uniforms.uHazeCol = { value: hazeCol };
+  s.vertexShader = 'attribute vec2 aMix; attribute float aShade; varying vec2 vMix; varying float vShade; varying vec3 vTerrainWorld; varying float vTerrainDist;\n' + s.vertexShader
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n vMix = aMix; vShade = aShade; vTerrainWorld = (modelMatrix * vec4(position,1.)).xyz;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\n vTerrainDist = length(mvPosition.xyz);');
+  s.fragmentShader = 'uniform sampler2D uRock; uniform sampler2D uSand; uniform float uSunAmt; uniform vec3 uHazeCol; varying vec2 vMix; varying float vShade; varying vec3 vTerrainWorld; varying float vTerrainDist;\n' + s.fragmentShader.replace('#include <map_fragment>', `
     vec3 gc = mix(texture2D(map, vMapUv).rgb, texture2D(map, vMapUv * 0.137).rgb, 0.15);
-    gc = mix(gc, vec3(gc.g * 0.6, gc.g * 1.05, gc.g * 0.35), 0.4);                       // lean the bare ground toward the grass colour, so the meadow's edge doesn't show
+    gc = mix(gc, vec3(gc.g * 0.6, gc.g * 1.06, gc.g * 0.35), 0.4);                       // lean the bare ground toward the grass colour, so the meadow's edge doesn't show
     vec3 r1 = texture2D(uRock, vMapUv * 0.3).rgb, r2 = texture2D(uRock, vMapUv * 0.041).rgb, r3 = texture2D(uRock, vMapUv * 0.009).rgb;
     float l2 = dot(r2, vec3(0.333)), l3 = dot(r3, vec3(0.333));
+    gc *= 0.91 + 0.18 * l3;
     vec3 rc = mix(r1, r2, 0.4) * (0.35 + l2 * 1.2 + l3 * 1.6);                          // light and dark bands across whole rock faces
+    rc *= mix(vec3(1.04, 0.99, 0.94), vec3(0.92, 0.96, 1.05), smoothstep(140., 680., vTerrainWorld.y));
     float rockAmt = smoothstep(0.3, 0.7, vMix.x + (l2 - 0.3) * 0.9);                     // ragged edges where grass gives way to rock
     float snowAmt = smoothstep(0.35, 0.65, vMix.y + (l3 - 0.3) * 0.8);
     float desert = ${WORLD_ROUTE ? 'smoothstep(5200.,5550.,-vTerrainWorld.x)*smoothstep(2050.,2300.,vTerrainWorld.z)' : '0.'};
     gc = mix(gc, texture2D(uSand,vMapUv*.7).rgb * vec3(1.3,1.08,.72), desert);
     rockAmt *= 1. - desert; snowAmt *= 1. - desert;
-    diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${XMAS ? 'vec3(0.66, 0.70, 0.78)' : 'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);`);
+    diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${XMAS ? 'vec3(0.66, 0.70, 0.78)' : 'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol * 0.86, 0.10 * smoothstep(380., 2400., vTerrainDist));`);
 };
 // Share the terrain attributes across spatial tiles, so only visible terrain is drawn.
 let terrain;
@@ -2717,10 +2890,38 @@ if (WORLD_ROUTE) {
 }
 
 if (WORLD_ROUTE) {
-  const waterMaterial = new THREE.MeshBasicMaterial({ color: 0x4b99aa, toneMapped: false });
+  const waterMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
   waterMaterial.onBeforeCompile = shader => {
     shader.uniforms.uWaveTime = uTime;
-    shader.vertexShader = 'uniform float uWaveTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += (sin(transformed.x * 0.018 + transformed.z * 0.012 + uWaveTime * 0.9) + sin(transformed.x * 0.031 - transformed.z * 0.021 + uWaveTime * 0.55) * 0.45) * 0.05;');
+    shader.uniforms.uSkyCol = { value: hazeCol };
+    shader.uniforms.uSunDir = { value: sunDir };
+    shader.vertexShader = 'uniform float uWaveTime; attribute float aShoreDist; varying vec3 vWaterWorld; varying float vShoreDist; varying float vWaveSlope;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        float w1 = sin(transformed.x * 0.018 + transformed.z * 0.012 + uWaveTime * 0.9);
+        float w2 = sin(transformed.x * 0.031 - transformed.z * 0.021 + uWaveTime * 0.55) * 0.45;
+        transformed.y += (w1 + w2) * 0.055;
+        vShoreDist = aShoreDist;
+        vWaveSlope = cos(transformed.x * 0.018 + transformed.z * 0.012 + uWaveTime * 0.9) * 0.08 + cos(transformed.x * 0.031 - transformed.z * 0.021 + uWaveTime * 0.55) * 0.05;
+        vWaterWorld = (modelMatrix * vec4(transformed, 1.)).xyz;`);
+    shader.fragmentShader = 'uniform float uWaveTime; uniform vec3 uSkyCol; uniform vec3 uSunDir; varying vec3 vWaterWorld; varying float vShoreDist; varying float vWaveSlope;\n' +
+      shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        float shallow = 1. - smoothstep(0., 120., max(0., vShoreDist));
+        vec3 deepWater = vec3(0.11, 0.34, 0.46);
+        vec3 midWater = vec3(0.19, 0.51, 0.59);
+        vec3 shoreWater = vec3(0.36, 0.72, 0.73);
+        vec3 waterCol = mix(deepWater, midWater, 1. - smoothstep(90., 680., max(0., vShoreDist)));
+        waterCol = mix(waterCol, shoreWater, shallow * 0.78);
+        float ripple = sin(vWaterWorld.x * 0.085 + vWaterWorld.z * 0.055 + uWaveTime * 1.1) * cos(vWaterWorld.z * 0.095 - uWaveTime * 0.75);
+        vec3 V = normalize(cameraPosition - vWaterWorld);
+        vec3 N = normalize(vec3(vWaveSlope * 0.7 + ripple * 0.06, 1.0, ripple * 0.05));
+        float fresnel = pow(1. - clamp(dot(N, V), 0., 1.), 3.2);
+        waterCol = mix(waterCol, uSkyCol * 0.95, clamp(fresnel * 0.62, 0., 0.55));
+        vec3 R = reflect(-V, N);
+        float sunSpark = pow(max(dot(R, normalize(uSunDir)), 0.), 54.) * (0.6 + 0.4 * max(0., ripple));
+        waterCol += vec3(1.15, 0.94, 0.72) * sunSpark * (1. - shallow * 0.5);
+        float surfBand = smoothstep(14., 0., max(0., vShoreDist)) * (0.55 + 0.45 * sin(vWaterWorld.x * 0.045 - uWaveTime * 1.4 + vShoreDist * 0.25));
+        waterCol = mix(waterCol, vec3(0.84, 0.91, 0.92), clamp(surfBand * 0.52, 0., 0.58));
+        diffuseColor.rgb = waterCol;`);
   };
   // A continuous, low beach separates the road/land from the water.
   const beachSteps=Math.ceil(TS/80),beachPositions=new Float32Array((beachSteps+1)*6),beachIndices=new Uint32Array(beachSteps*6);
@@ -2734,20 +2935,35 @@ if (WORLD_ROUTE) {
   const waterDepth = TS / 2 - 300;
   const waterGeometry = new THREE.PlaneGeometry(TS, waterDepth, Math.ceil(TS / 80), 48).rotateX(-Math.PI / 2);
   const waterPositions = waterGeometry.attributes.position;
+  const shoreDist = new Float32Array(waterPositions.count);
   for (let i = 0; i < waterPositions.count; i++) {
     const x = waterPositions.getX(i), south = (waterPositions.getZ(i) + waterDepth / 2) / waterDepth;
     const shoreline = worldShorelineZ(x) + 25;
-    waterPositions.setZ(i, shoreline + (TS / 2 - shoreline) * south);
+    const wz = shoreline + (TS / 2 - shoreline) * south;
+    waterPositions.setZ(i, wz);
+    shoreDist[i] = Math.max(0, wz - shoreline);
   }
+  waterGeometry.setAttribute('aShoreDist', new THREE.BufferAttribute(shoreDist, 1));
   waterPositions.needsUpdate = true; waterGeometry.computeVertexNormals(); waterGeometry.computeBoundingSphere();
   const water = new THREE.Mesh(waterGeometry, waterMaterial);
   water.position.set(0, 0, 0);
   water.receiveShadow = true; scene.add(water);
-  const boulderGeo = new THREE.IcosahedronGeometry(1, 1), boulderMat = new THREE.MeshStandardMaterial({ color: 0x827e72, roughness: 0.96 });
-  for (const [x, gap, scale] of [[-1500, 28, 1.2], [-1330, 36, 1.8], [-1160, 25, 1.05], [-860, 33, 1.45], [-520, 28, 1.0], [1160, 32, 1.2]]) {
-    const z = worldShorelineZ(x) - gap, rock = new THREE.Mesh(boulderGeo, boulderMat);
-    rock.position.set(x, meshH(x, z) + 0.45 * scale, z); rock.scale.set(1.1 * scale, 0.65 * scale, 0.85 * scale); rock.rotation.set(0.1, rnd() * 6.28, 0.16); rock.castShadow = true; rock.receiveShadow = true; scene.add(rock);
-  }
+  const boulderSpecs = [[-1500, 28, 1.2], [-1410, 23, 0.9], [-1330, 36, 1.8], [-1240, 27, 1.1], [-1160, 25, 1.05], [-1010, 30, 1.35], [-860, 33, 1.45], [-680, 26, 0.95], [-520, 28, 1.0], [180, 31, 1.15], [540, 29, 1.25], [880, 34, 1.4], [1160, 32, 1.2]];
+  const boulderGeo = new THREE.IcosahedronGeometry(1, 1), boulderMat = new THREE.MeshStandardMaterial({ color: 0x827e72, roughness: 0.96, flatShading: true });
+  const shoreBoulders = new THREE.InstancedMesh(boulderGeo, boulderMat, boulderSpecs.length);
+  const bMat = new THREE.Matrix4(), bPos = new V3(), bQuat = new THREE.Quaternion(), bScale = new V3(), bAxis = new V3(0, 1, 0), bCol = new THREE.Color();
+  boulderSpecs.forEach(([x, gap, scale], idx) => {
+    const z = worldShorelineZ(x) - gap;
+    bPos.set(x, meshH(x, z) + 0.42 * scale, z);
+    bQuat.setFromEuler(new THREE.Euler(0.1, rnd() * 6.28, 0.16));
+    bScale.set(1.12 * scale, 0.65 * scale, 0.85 * scale);
+    shoreBoulders.setMatrixAt(idx, bMat.compose(bPos, bQuat, bScale));
+    shoreBoulders.setColorAt(idx, bCol.setRGB(0.86 + rnd() * 0.14, 0.85 + rnd() * 0.12, 0.8 + rnd() * 0.12));
+  });
+  shoreBoulders.castShadow = true; shoreBoulders.receiveShadow = true; shoreBoulders.frustumCulled = false;
+  shoreBoulders.userData.maxInstanceCount = boulderSpecs.length;
+  scene.add(shoreBoulders);
+  sceneryLodTargets.push({ mesh: shoreBoulders, maxCount: boulderSpecs.length, kind: 'scenery' });
 }
 reportBootProgress('terrain-ready', 63, 'Finishing the landscape');
 
@@ -3153,7 +3369,10 @@ if (WORLD_ROUTE) {
       const dx=nx-x,dz=nz-z,len=Math.hypot(dx,dz)||1;
       for(const side of [-1,1]){const offset=24+((station*13)%30),px=x-dz/len*offset*side,pz=z+dx/len*offset*side,near=nearRoad(px,pz);if(!near||near.d<14)continue;const size=1.2+((station*7)%22)/10;rockPosition.set(px,meshH(px,pz)+size*.3,pz);rockRotation.setFromAxisAngle(new THREE.Vector3(0,1,0),station);rockScale.set(size*1.4,size*.65,size);desertRocks.setMatrixAt(rockCount++,rockMatrix.compose(rockPosition,rockRotation,rockScale));}
     }
-    desertRocks.count=rockCount; desertRocks.instanceMatrix.needsUpdate=true;scene.add(desertRocks);
+    desertRocks.count=rockCount; desertRocks.instanceMatrix.needsUpdate=true;
+    desertRocks.userData.maxInstanceCount = rockCount;
+    sceneryLodTargets.push({ mesh: desertRocks, maxCount: rockCount, kind: 'scenery' });
+    scene.add(desertRocks);
     for(const [index,ratio] of [.025,.22,.42,.62,.82].entries()){
       const [x,z]=polylineAt(sahara.mapPoints,ratio),[ax,az]=polylineAt(sahara.mapPoints,Math.max(0,ratio-.002)),[bx,bz]=polylineAt(sahara.mapPoints,Math.min(1,ratio+.002));
       const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz)||1,tx=dx/len,tz=dz/len;
@@ -3463,6 +3682,7 @@ if (!WORLD_ROUTE) {
   };
   const meadow = new THREE.Mesh(geo, mat);
   meadow.frustumCulled = false; meadow.receiveShadow = true; meadow.visible = !XMAS; scene.add(meadow);
+  meadowMesh = meadow; meadowMaxCount = COUNT;
 }
 
 /* ---------- Christmas: chalets with lit windows, snow on the roof and smoke from the chimney ---------- */
@@ -3565,12 +3785,13 @@ reportBootProgress('trees', 84, 'Planting trees');
 {
   const [bc, bg] = canvas2d(256, 256);
   bg.lineCap = 'round';
-  bg.strokeStyle = '#2a1d12'; bg.lineWidth = 5; bg.beginPath(); bg.moveTo(0, 128); bg.lineTo(240, 128); bg.stroke();
-  for (let x = 4; x < 250; x += 2.2) {
-    const reach = Math.pow(1 - x / 262, 0.55) * 112 * (0.55 + rnd() * 0.45);
+  bg.strokeStyle = '#362618'; bg.lineWidth = 5; bg.beginPath(); bg.moveTo(0, 128); bg.lineTo(240, 128); bg.stroke();
+  for (let x = 4; x < 250; x += 2.0) {
+    const reach = Math.pow(1 - x / 262, 0.55) * 114 * (0.55 + rnd() * 0.45);
     for (const sgn of [-1, 1]) {
-      const l = 18 + rnd() * 30 | 0;
-      bg.strokeStyle = `rgb(${l * 0.75 | 0},${l + 22},${l * 0.5 | 0})`; bg.lineWidth = 1.6 + rnd() * 2.2;
+      const l = 18 + rnd() * 32 | 0;
+      const tipBoost = x > 140 ? 6 : 0;
+      bg.strokeStyle = `rgb(${(l * 0.74 + tipBoost * 0.6) | 0},${l + 24 + tipBoost},${(l * 0.52) | 0})`; bg.lineWidth = 1.6 + rnd() * 2.3;
       bg.beginPath(); bg.moveTo(x, 128);
       bg.quadraticCurveTo(x + reach * 0.25, 128 + sgn * reach * 0.6, x + reach * 0.5 + rnd() * 8, 128 + sgn * reach); bg.stroke();
     }
@@ -3610,10 +3831,10 @@ reportBootProgress('trees', 84, 'Planting trees');
   if (real) {      // English broadleaf: a rounded crown made of leaf cards, in place of the pine boughs
     pos.length = uv.length = nrm.length = idx.length = 0;
     const [lc, lg] = canvas2d(256, 256);
-    for (let i = 0; i < 760; i++) {
-      const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 116, l = 20 + rnd() * 42 | 0;
-      lg.fillStyle = `rgb(${l * 0.8 | 0},${l + 30},${l * 0.42 | 0})`;
-      lg.beginPath(); lg.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r * 0.88, 5 + rnd() * 7, 3 + rnd() * 4, rnd() * 3.14, 0, 6.283); lg.fill();
+    for (let i = 0; i < 860; i++) {
+      const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 116, l = 22 + rnd() * 44 | 0, hi = i % 5 === 0 ? 10 : 0;
+      lg.fillStyle = `rgb(${(l * 0.8 + hi * 0.7) | 0},${l + 30 + hi},${l * 0.42 | 0})`;
+      lg.beginPath(); lg.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r * 0.88, 5 + rnd() * 7, 3 + rnd() * 4.5, rnd() * 3.14, 0, 6.283); lg.fill();
     }
     treeMap = new THREE.CanvasTexture(lc); treeMap.colorSpace = THREE.SRGBColorSpace; treeMap.anisotropy = 4;
     const C = new V3(0, 7, 0), quad = corners => {
@@ -3745,7 +3966,19 @@ reportBootProgress('trees', 84, 'Planting trees');
       }
     }
   }
-  const treeGroups = new Map(), trunkMat = new THREE.MeshStandardMaterial({ color: 0x33251a, roughness: 1 });
+  const barkTexture = (() => {
+    const [bc2, bg2] = canvas2d(128, 128);
+    bg2.fillStyle = '#4a3829'; bg2.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 320; i++) {
+      const shade = 38 + (rnd() * 44 | 0);
+      bg2.fillStyle = `rgba(${shade + 18},${shade + 6},${shade - 6},${0.28 + rnd() * 0.42})`;
+      bg2.fillRect(rnd() * 128, rnd() * 128, 1.5 + rnd() * 3.5, 10 + rnd() * 34);
+    }
+    const t = new THREE.CanvasTexture(bc2);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 3); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  })();
+  const treeGroups = new Map(), trunkMat = new THREE.MeshStandardMaterial({ map: barkTexture, color: 0xbcae9a, roughness: 0.96 });
   for (const spot of spots) {
     const key = WORLD_ROUTE ? `${Math.floor(spot[0]/300)},${Math.floor(spot[2]/300)}` : 'all';
     if (!treeGroups.has(key)) treeGroups.set(key, []); treeGroups.get(key).push(spot);
@@ -3754,8 +3987,10 @@ reportBootProgress('trees', 84, 'Planting trees');
   for (const group of treeGroups.values()) {
     const fol = new THREE.InstancedMesh(folGeo, folMat, group.length);
     const trunk = new THREE.InstancedMesh(trunkGeo, trunkMat, group.length);
+    let sumX = 0, sumY = 0, sumZ = 0;
     for (let i = 0; i < group.length; i++) {
     const [x, y, z, scaleOverride] = group[i];
+    sumX += x; sumY += y; sumZ += z;
     const s = Number.isFinite(scaleOverride) ? scaleOverride : 0.9 + rnd() * 0.9;
     ps.set(x, y - 0.3, z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));
     m4.compose(ps, q, sc); fol.setMatrixAt(i, m4); trunk.setMatrixAt(i, m4);
@@ -3774,46 +4009,341 @@ reportBootProgress('trees', 84, 'Planting trees');
     if (i % 512 === 511) await yieldBoot();
   }
     for (const m of [fol, trunk]) {
-      m.castShadow = true; m.receiveShadow = true; m.frustumCulled = WORLD_ROUTE;
+      m.castShadow = activeGraphicsProfile.treeShadowsEnabled; m.receiveShadow = true; m.frustumCulled = WORLD_ROUTE;
       if (WORLD_ROUTE) m.computeBoundingSphere();
       scene.add(m);
     }
+    treeCastShadowTargets.push(fol, trunk);
+    if (WORLD_ROUTE) {
+      const inv = 1 / Math.max(1, group.length);
+      worldTreeLodChunks.push({ center: new V3(sumX * inv, sumY * inv, sumZ * inv), fol, trunk });
+    }
   }
+  const makeOrganicCluster = (makeBase, parts) => {
+    const geos = parts.map(({ offset, scale, rot = [0, 0, 0], tint }) => {
+      const g = makeBase();
+      const posAttr = g.attributes.position;
+      for (let vi = 0; vi < posAttr.count; vi++) {
+        const vx = posAttr.getX(vi), vy = posAttr.getY(vi), vz = posAttr.getZ(vi);
+        const wrinkle = 0.88 + 0.22 * Math.sin(vx * 4.7 + vy * 3.1 - vz * 5.3);
+        posAttr.setXYZ(vi, vx * wrinkle, vy * wrinkle, vz * wrinkle);
+      }
+      g.rotateX(rot[0]); g.rotateY(rot[1]); g.rotateZ(rot[2]);
+      g.scale(scale[0], scale[1], scale[2]);
+      g.translate(offset[0], offset[1], offset[2]);
+      const cols = new Float32Array(posAttr.count * 3);
+      for (let vi = 0; vi < posAttr.count; vi++) {
+        const yMix = Math.max(0.78, Math.min(1.14, 0.9 + posAttr.getY(vi) * 0.22));
+        cols[vi * 3] = tint[0] * yMix; cols[vi * 3 + 1] = tint[1] * yMix; cols[vi * 3 + 2] = tint[2] * yMix;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      return g;
+    });
+    const merged = mergeGeometries(geos);
+    merged.computeVertexNormals();
+    return merged;
+  };
+  const shrubClusterGeo = makeOrganicCluster(() => new THREE.DodecahedronGeometry(0.62, 0), [
+    { offset: [0, 0.34, 0], scale: [1.05, 0.72, 0.95], rot: [0.1, 0.4, 0], tint: [0.95, 1.0, 0.92] },
+    { offset: [0.38, 0.24, 0.2], scale: [0.76, 0.56, 0.72], rot: [0.2, 1.2, -0.1], tint: [0.85, 0.93, 0.82] },
+    { offset: [-0.34, 0.25, -0.22], scale: [0.72, 0.54, 0.68], rot: [-0.15, -0.8, 0.1], tint: [0.82, 0.88, 0.78] }
+  ]);
+  const cragRockGeo = makeOrganicCluster(() => new THREE.IcosahedronGeometry(0.78, 0), [
+    { offset: [0, 0.28, 0], scale: [1.08, 0.66, 0.88], rot: [0.15, 0.6, -0.1], tint: [0.98, 0.97, 0.95] },
+    { offset: [0.42, 0.16, 0.24], scale: [0.68, 0.44, 0.62], rot: [-0.2, 1.9, 0.25], tint: [0.84, 0.82, 0.80] }
+  ]);
   if (worldShrubs.length) {
-    const shrubs=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x687c4b,roughness:1}),worldShrubs.length);
-    worldShrubs.forEach(([x,y,z,size],i)=>{q.setFromAxisAngle(up,rnd()*6.283);shrubs.setMatrixAt(i,m4.compose(ps.set(x,y+size*.2,z),q,sc.set(size,size*.42,size*.75)));});
-    shrubs.castShadow=true; shrubs.receiveShadow=true; shrubs.frustumCulled=false; scene.add(shrubs);
+    const shrubs=new THREE.InstancedMesh(shrubClusterGeo,new THREE.MeshStandardMaterial({color:0x6e854d,roughness:0.94,vertexColors:true}),worldShrubs.length);
+    worldShrubs.forEach(([x,y,z,size],i)=>{q.setFromAxisAngle(up,rnd()*6.283);shrubs.setMatrixAt(i,m4.compose(ps.set(x,y-0.06,z),q,sc.set(size,size*.85,size*.92)));shrubs.setColorAt(i,col.setRGB(0.84+rnd()*0.22,0.88+rnd()*0.18,0.78+rnd()*0.18));});
+    shrubs.castShadow=true; shrubs.receiveShadow=true; shrubs.frustumCulled=false; shrubs.userData.maxInstanceCount=worldShrubs.length;
+    scene.add(shrubs); sceneryLodTargets.push({ mesh: shrubs, maxCount: worldShrubs.length, kind: 'scenery' });
   }
   if (worldRocks.length) {
-    const rocks=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x8b887b,roughness:1}),worldRocks.length);
-    worldRocks.forEach(([x,y,z,size,snow],i)=>{q.setFromAxisAngle(up,rnd()*6.283);rocks.setMatrixAt(i,m4.compose(ps.set(x,y+size*.25,z),q,sc.set(size,size*.55,size*.8)));rocks.setColorAt(i,col.setRGB(.72+snow*.28,.72+snow*.27,.68+snow*.30));});
-    rocks.castShadow=true; rocks.receiveShadow=true; rocks.frustumCulled=false; scene.add(rocks);
+    const rocks=new THREE.InstancedMesh(cragRockGeo,new THREE.MeshStandardMaterial({color:0x938f82,roughness:0.96,flatShading:true,vertexColors:true}),worldRocks.length);
+    worldRocks.forEach(([x,y,z,size,snow],i)=>{q.setFromEuler(new THREE.Euler(rnd()*0.25,rnd()*6.283,rnd()*0.25));rocks.setMatrixAt(i,m4.compose(ps.set(x,y-0.05,z),q,sc.set(size*1.08,size*.82,size*.95)));rocks.setColorAt(i,col.setRGB(.72+snow*.28,.72+snow*.27,.68+snow*.30));});
+    rocks.castShadow=true; rocks.receiveShadow=true; rocks.frustumCulled=false; rocks.userData.maxInstanceCount=worldRocks.length;
+    scene.add(rocks); sceneryLodTargets.push({ mesh: rocks, maxCount: worldRocks.length, kind: 'scenery' });
   }
   if (pineShrubs.length) {
-    const bushGeo = new THREE.DodecahedronGeometry(1, 1);
-    const bushMat = new THREE.MeshStandardMaterial({ color: 0x42613a, roughness: 1, flatShading: true });
-    const bushes = new THREE.InstancedMesh(bushGeo, bushMat, pineShrubs.length);
+    const bushMat = new THREE.MeshStandardMaterial({ color: 0x4b6d41, roughness: 0.95, vertexColors: true });
+    const bushes = new THREE.InstancedMesh(shrubClusterGeo, bushMat, pineShrubs.length);
     const bushScale = new V3(), bushPosition = new V3(), bushColor = new THREE.Color();
     for (let i = 0; i < pineShrubs.length; i++) {
       const [x, y, z, size] = pineShrubs[i], qBush = new THREE.Quaternion().setFromAxisAngle(up, rnd() * 6.283);
-      bushPosition.set(x, y + size * 0.22, z); bushScale.set(size, size * (0.38 + rnd() * 0.24), size * (0.7 + rnd() * 0.45));
+      bushPosition.set(x, y - 0.06, z); bushScale.set(size * 1.04, size * (0.76 + rnd() * 0.34), size * (0.86 + rnd() * 0.35));
       bushes.setMatrixAt(i, m4.compose(bushPosition, qBush, bushScale));
-      bushes.setColorAt(i, bushColor.setRGB(0.62 + rnd() * 0.25, 0.72 + rnd() * 0.2, 0.55 + rnd() * 0.25));
+      bushes.setColorAt(i, bushColor.setRGB(0.72 + rnd() * 0.25, 0.8 + rnd() * 0.2, 0.66 + rnd() * 0.24));
     }
-    bushes.castShadow = true; bushes.receiveShadow = true; bushes.frustumCulled = false; scene.add(bushes);
+    bushes.castShadow = true; bushes.receiveShadow = true; bushes.frustumCulled = false; bushes.userData.maxInstanceCount = pineShrubs.length;
+    scene.add(bushes); sceneryLodTargets.push({ mesh: bushes, maxCount: pineShrubs.length, kind: 'scenery' });
   }
   if (pineRocks.length) {
-    const rockGeo = new THREE.IcosahedronGeometry(1, 1);
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x827d70, roughness: 0.98, flatShading: true });
-    const rocks = new THREE.InstancedMesh(rockGeo, rockMat, pineRocks.length);
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x898477, roughness: 0.97, flatShading: true, vertexColors: true });
+    const rocks = new THREE.InstancedMesh(cragRockGeo, rockMat, pineRocks.length);
     const rockScale = new V3(), rockPosition = new V3(), rockColor = new THREE.Color();
     for (let i = 0; i < pineRocks.length; i++) {
       const [x, y, z, size] = pineRocks[i], qRock = new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 0.3, rnd() * 6.283, rnd() * 0.3));
-      rockPosition.set(x, y + size * 0.35, z); rockScale.set(size * (0.9 + rnd() * 0.45), size * (0.45 + rnd() * 0.5), size * (0.8 + rnd() * 0.4));
+      rockPosition.set(x, y - 0.04, z); rockScale.set(size * (0.95 + rnd() * 0.45), size * (0.72 + rnd() * 0.45), size * (0.85 + rnd() * 0.4));
       rocks.setMatrixAt(i, m4.compose(rockPosition, qRock, rockScale));
-      rockColor.setRGB(0.72 + rnd() * 0.25, 0.7 + rnd() * 0.24, 0.65 + rnd() * 0.25); rocks.setColorAt(i, rockColor);
+      rockColor.setRGB(0.76 + rnd() * 0.22, 0.74 + rnd() * 0.22, 0.69 + rnd() * 0.22); rocks.setColorAt(i, rockColor);
     }
-    rocks.castShadow = true; rocks.receiveShadow = true; rocks.frustumCulled = false; scene.add(rocks);
+    rocks.castShadow = true; rocks.receiveShadow = true; rocks.frustumCulled = false; rocks.userData.maxInstanceCount = pineRocks.length;
+    scene.add(rocks); sceneryLodTargets.push({ mesh: rocks, maxCount: pineRocks.length, kind: 'scenery' });
+  }
+
+  /* ---------- route props: roadside boulders/shrubs, markers, fences, huts & stadium rails ---------- */
+  const slopeAtPt = (x, z) => Math.hypot(meshH(x + 4, z) - meshH(x - 4, z), meshH(x, z + 4) - meshH(x, z - 4)) / 8;
+  const makeHutGableGeo = () => {
+    const rp = [], rc = [], roofC = [0.46, 0.24, 0.17], gableC = [0.34, 0.24, 0.16];
+    const tri = (a, b, c, tCol) => { rp.push(...a, ...b, ...c); rc.push(...tCol, ...tCol, ...tCol); };
+    const E = 0.6, O = 0.56, RY = 1;
+    for (const sgn of [-1, 1]) {
+      const e1 = [-O, 0, sgn * E], e2 = [O, 0, sgn * E], r1 = [-O, RY, 0], r2 = [O, RY, 0];
+      sgn < 0 ? (tri(e1, r1, r2, roofC), tri(e1, r2, e2, roofC)) : (tri(e1, r2, r1, roofC), tri(e1, e2, r2, roofC));
+      const gx = sgn * 0.5;
+      tri([gx, 0, -0.5], [gx, 0, 0.5], [gx, 0.82, 0], gableC);
+      tri([gx, 0, 0.5], [gx, 0, -0.5], [gx, 0.82, 0], gableC);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(rc, 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  const makeBarnWallMat = () => {
+    const [wc, wg] = canvas2d(128, 128);
+    wg.fillStyle = '#5a4330'; wg.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 98; y += 8) {
+      wg.fillStyle = `rgba(28,18,10,0.45)`; wg.fillRect(0, y, 128, 1.5);
+      wg.fillStyle = `rgba(128,98,66,${0.12 + rnd() * 0.18})`; wg.fillRect(0, y + 2, 128, 5);
+    }
+    wg.fillStyle = '#8b8579'; wg.fillRect(0, 98, 128, 30);
+    for (let i = 0; i < 120; i++) {
+      const l = 108 + rnd() * 52 | 0;
+      wg.fillStyle = `rgba(${l},${l - 2},${l - 8},0.55)`;
+      wg.fillRect(rnd() * 128, 98 + rnd() * 30, 5 + rnd() * 8, 3 + rnd() * 5);
+    }
+    for (const x of [34, 94]) {
+      wg.fillStyle = '#e4dccb'; wg.fillRect(x - 10, 32, 20, 24);
+      wg.fillStyle = '#2c3944'; wg.fillRect(x - 8, 35, 16, 18);
+      wg.fillStyle = '#e4dccb'; wg.fillRect(x - 1, 35, 2, 18); wg.fillRect(x - 8, 43, 16, 2);
+    }
+    const t = new THREE.CanvasTexture(wc); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 });
+  };
+  const makeFenceSegmentGeo = () => {
+    const p1 = new THREE.BoxGeometry(0.11, 1.05, 0.11).translate(-1.5, 0.45, 0);
+    const p2 = new THREE.BoxGeometry(0.11, 1.05, 0.11).translate(1.5, 0.45, 0);
+    const rTop = new THREE.BoxGeometry(3.12, 0.08, 0.05).translate(0, 0.82, 0);
+    const rMid = new THREE.BoxGeometry(3.12, 0.08, 0.05).translate(0, 0.46, 0);
+    return mergeGeometries([p1, p2, rTop, rMid]);
+  };
+
+  if (TRACK_ROUTE) {
+    let cx = 0, cz = 0;
+    for (let i = 0; i < N; i++) { cx += P[i].x; cz += P[i].z; }
+    cx /= Math.max(1, N); cz /= Math.max(1, N);
+    const railStep = Math.max(1, Math.round(N / 260));
+    const railSpots = [];
+    for (let i = 0; i < N; i += railStep) {
+      const dot = (P[i].x - cx) * R[i].x + (P[i].z - cz) * R[i].z;
+      const out = dot >= 0 ? 1 : -1;
+      const d = roadHalfWidth + 2.5;
+      const fx = P[i].x + R[i].x * out * d, fz = P[i].z + R[i].z * out * d;
+      railSpots.push([fx, 0, fz, Math.atan2(-T[i].z, T[i].x)]);
+    }
+    if (railSpots.length) {
+      const railGeo = makeFenceSegmentGeo();
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xd3d8df, metalness: 0.45, roughness: 0.42 });
+      const rails = new THREE.InstancedMesh(railGeo, railMat, railSpots.length);
+      railSpots.forEach(([x, y, z, yaw], idx) => {
+        q.setFromAxisAngle(up, yaw);
+        rails.setMatrixAt(idx, m4.compose(ps.set(x, y, z), q, sc.set(1.2, 1.05, 1)));
+      });
+      rails.castShadow = true; rails.receiveShadow = true; rails.frustumCulled = false; rails.userData.maxInstanceCount = railSpots.length;
+      scene.add(rails); sceneryLodTargets.push({ mesh: rails, maxCount: railSpots.length, kind: 'prop' });
+    }
+    const mastCount = 8, mastSpots = [];
+    for (let m = 0; m < mastCount; m++) {
+      const i = Math.floor((m / mastCount) * N) % N;
+      const dot = (P[i].x - cx) * R[i].x + (P[i].z - cz) * R[i].z;
+      const out = dot >= 0 ? 1 : -1;
+      const d = roadHalfWidth + 11.5;
+      const mx = P[i].x + R[i].x * out * d, mz = P[i].z + R[i].z * out * d;
+      const faceIn = Math.atan2(cx - mx, cz - mz);
+      mastSpots.push([mx, 0, mz, faceIn]);
+    }
+    const mastPoleGeo = new THREE.CylinderGeometry(0.16, 0.28, 16, 8).translate(0, 8, 0);
+    const mastHeadGeo = new THREE.BoxGeometry(3.2, 0.9, 0.55).translate(0, 16.1, 0);
+    const masts = new THREE.InstancedMesh(mastPoleGeo, new THREE.MeshStandardMaterial({ color: 0x626b75, metalness: 0.55, roughness: 0.48 }), mastSpots.length);
+    const lamps = new THREE.InstancedMesh(mastHeadGeo, new THREE.MeshStandardMaterial({ color: 0xf4f0e4, emissive: 0xffe4b8, emissiveIntensity: 0.85, roughness: 0.35 }), mastSpots.length);
+    mastSpots.forEach(([x, y, z, yaw], idx) => {
+      q.setFromAxisAngle(up, yaw);
+      masts.setMatrixAt(idx, m4.compose(ps.set(x, y, z), q, sc.set(1, 1, 1)));
+      lamps.setMatrixAt(idx, m4.compose(ps.set(x, y, z), q, sc.set(1, 1, 1)));
+    });
+    for (const m of [masts, lamps]) { m.castShadow = true; m.frustumCulled = false; m.userData.maxInstanceCount = mastSpots.length; scene.add(m); }
+    sceneryLodTargets.push({ mesh: masts, maxCount: mastSpots.length, kind: 'prop' }, { mesh: lamps, maxCount: mastSpots.length, kind: 'prop' });
+  } else if (!WORLD_ROUTE) {
+    const vergeShrubs = [], vergeRocks = [];
+    const step = Math.max(2, Math.floor(N / 220));
+    for (let i = 0; i < N; i += step) {
+      for (const side of [-1, 1]) {
+        if (!XMAS && rnd() < 0.72 && vergeShrubs.length < 260) {
+          const d = 7.6 + rnd() * 14, sx = P[i].x + R[i].x * side * d, sz = P[i].z + R[i].z * side * d, sy = meshH(sx, sz);
+          const nr = nearRoad(sx, sz);
+          if ((!nr || nr.d > 6.8) && Math.abs(sy - P[i].y) < 3.4 && sy < 285 && slopeAtPt(sx, sz) < 0.44) {
+            vergeShrubs.push([sx, sy, sz, 0.58 + rnd() * 0.72]);
+          }
+        }
+        if (rnd() < 0.56 && vergeRocks.length < 200) {
+          const d = 7.4 + rnd() * 18, rx = P[i].x + R[i].x * side * d, rz = P[i].z + R[i].z * side * d, ry = meshH(rx, rz);
+          const nr = nearRoad(rx, rz);
+          if ((!nr || nr.d > 6.8) && Math.abs(ry - P[i].y) < 3.8 && slopeAtPt(rx, rz) < 0.52) {
+            vergeRocks.push([rx, ry, rz, 0.42 + rnd() * 0.85]);
+          }
+        }
+      }
+    }
+    if (vergeShrubs.length) {
+      const shrubs = new THREE.InstancedMesh(shrubClusterGeo, new THREE.MeshStandardMaterial({ color: 0x5c793b, roughness: 0.94, vertexColors: true }), vergeShrubs.length);
+      vergeShrubs.forEach(([x, y, z, size], idx) => {
+        q.setFromAxisAngle(up, rnd() * 6.283);
+        shrubs.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.06, z), q, sc.set(size * 1.05, size * (0.78 + rnd() * 0.28), size * 0.95)));
+        shrubs.setColorAt(idx, col.setRGB(0.76 + rnd() * 0.28, 0.84 + rnd() * 0.2, 0.65 + rnd() * 0.24));
+      });
+      shrubs.castShadow = true; shrubs.receiveShadow = true; shrubs.frustumCulled = false; shrubs.userData.maxInstanceCount = vergeShrubs.length;
+      scene.add(shrubs); sceneryLodTargets.push({ mesh: shrubs, maxCount: vergeShrubs.length, kind: 'scenery' });
+    }
+    if (vergeRocks.length) {
+      const rocks = new THREE.InstancedMesh(cragRockGeo, new THREE.MeshStandardMaterial({ color: XMAS ? 0x9aa0aa : 0x898479, roughness: 0.96, flatShading: true, vertexColors: true }), vergeRocks.length);
+      vergeRocks.forEach(([x, y, z, size], idx) => {
+        q.setFromEuler(new THREE.Euler(rnd() * 0.28, rnd() * 6.283, rnd() * 0.28));
+        rocks.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.04, z), q, sc.set(size * 1.1, size * 0.78, size * 0.94)));
+        const sn = XMAS ? 0.16 : 0;
+        rocks.setColorAt(idx, col.setRGB(0.76 + sn + rnd() * 0.18, 0.74 + sn + rnd() * 0.18, 0.7 + sn + rnd() * 0.2));
+      });
+      rocks.castShadow = true; rocks.receiveShadow = true; rocks.frustumCulled = false; rocks.userData.maxInstanceCount = vergeRocks.length;
+      scene.add(rocks); sceneryLodTargets.push({ mesh: rocks, maxCount: vergeRocks.length, kind: 'scenery' });
+    }
+    // Clean cycling route bollards every 500 m
+    const markerSpots = [];
+    const markerStep = Math.max(2, Math.round(500 / Math.max(0.5, LEN / N)));
+    for (let i = markerStep; i < N - 2; i += markerStep) {
+      const bx = P[i].x + R[i].x * 4.55, bz = P[i].z + R[i].z * 4.55, by = meshH(bx, bz);
+      const nr = nearRoad(bx, bz);
+      if ((!nr || nr.d > 4.0) && Math.abs(by - P[i].y) < 1.5) markerSpots.push([bx, by, bz, Math.atan2(-T[i].z, T[i].x)]);
+    }
+    if (markerSpots.length) {
+      const postGeo = new THREE.BoxGeometry(0.14, 0.92, 0.11).translate(0, 0.46, 0);
+      const bandGeo = new THREE.BoxGeometry(0.15, 0.14, 0.12).translate(0, 0.76, 0);
+      const posts = new THREE.InstancedMesh(postGeo, new THREE.MeshStandardMaterial({ color: 0xf0ede2, roughness: 0.78 }), markerSpots.length);
+      const bands = new THREE.InstancedMesh(bandGeo, new THREE.MeshStandardMaterial({ color: 0xe64d2c, roughness: 0.55 }), markerSpots.length);
+      markerSpots.forEach(([x, y, z, yaw], idx) => {
+        q.setFromAxisAngle(up, yaw);
+        posts.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.06, z), q, sc.set(1, 1, 1)));
+        bands.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.06, z), q, sc.set(1, 1, 1)));
+      });
+      for (const m of [posts, bands]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.maxInstanceCount = markerSpots.length; scene.add(m); }
+      sceneryLodTargets.push({ mesh: posts, maxCount: markerSpots.length, kind: 'prop' }, { mesh: bands, maxCount: markerSpots.length, kind: 'prop' });
+    }
+    // Valley timber barns & pasture fences (when not on the 19th-century surveyed course or Christmas snow)
+    if (!real && !XMAS) {
+      const barns = [];
+      for (let k = 0; k < 42 && barns.length < 10; k++) {
+        const i = Math.floor(((k + 0.3 + rnd() * 0.4) / 42) * N) % N, side = rnd() < 0.5 ? -1 : 1, d = 23 + rnd() * 23;
+        const bx = P[i].x + R[i].x * side * d, bz = P[i].z + R[i].z * side * d, by = meshH(bx, bz);
+        const nr = nearRoad(bx, bz), slope = slopeAtPt(bx, bz);
+        if ((nr && nr.d < 18) || Math.abs(by - P[i].y) > 5.5 || slope > 0.22 || barns.some(b => (b[0] - bx) ** 2 + (b[1] - bz) ** 2 < 140 * 140)) continue;
+        barns.push([bx, bz, by, Math.atan2(-T[i].z, T[i].x), slope]);
+      }
+      if (barns.length) {
+        const boxGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+        const gableGeo = makeHutGableGeo();
+        const walls = new THREE.InstancedMesh(boxGeo, makeBarnWallMat(), barns.length);
+        const roofs = new THREE.InstancedMesh(gableGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }), barns.length);
+        barns.forEach(([x, z, y, yaw, slope], idx) => {
+          const w = 7.6 + rnd() * 3.2, dp = 5.4 + rnd() * 1.8, h = 3.4 + rnd() * 0.7, lo = y - slope * 5 - 0.35;
+          q.setFromAxisAngle(up, yaw);
+          walls.setMatrixAt(idx, m4.compose(ps.set(x, lo, z), q, sc.set(w, h + (y - lo), dp)));
+          roofs.setMatrixAt(idx, m4.compose(ps.set(x, y + h, z), q, sc.set(w, dp * 0.35, dp)));
+        });
+        for (const m of [walls, roofs]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.maxInstanceCount = barns.length; scene.add(m); }
+        sceneryLodTargets.push({ mesh: walls, maxCount: barns.length, kind: 'prop' }, { mesh: roofs, maxCount: barns.length, kind: 'prop' });
+      }
+      const fenceSpots = [];
+      const fenceStep = Math.max(8, Math.floor(N / 22));
+      for (let i = 6; i < N - 12 && fenceSpots.length < 84; i += fenceStep) {
+        const side = i % 2 === 0 ? 1 : -1;
+        for (let seg = 0; seg < 6 && fenceSpots.length < 84; seg++) {
+          const sx = P[i].x + R[i].x * side * 7.6 + T[i].x * (seg * 3.15), sz = P[i].z + R[i].z * side * 7.6 + T[i].z * (seg * 3.15);
+          const sy = meshH(sx, sz), nr = nearRoad(sx, sz);
+          if ((nr && nr.d < 6.4) || Math.abs(sy - P[i].y) > 1.8 || slopeAtPt(sx, sz) > 0.24) break;
+          fenceSpots.push([sx, sy, sz, Math.atan2(-T[i].z, T[i].x)]);
+        }
+      }
+      if (fenceSpots.length) {
+        const fences = new THREE.InstancedMesh(makeFenceSegmentGeo(), new THREE.MeshStandardMaterial({ color: 0x6c533c, roughness: 0.96 }), fenceSpots.length);
+        fenceSpots.forEach(([x, y, z, yaw], idx) => {
+          q.setFromAxisAngle(up, yaw);
+          fences.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.05, z), q, sc.set(1, 1, 1)));
+        });
+        fences.castShadow = true; fences.receiveShadow = true; fences.frustumCulled = false; fences.userData.maxInstanceCount = fenceSpots.length;
+        scene.add(fences); sceneryLodTargets.push({ mesh: fences, maxCount: fenceSpots.length, kind: 'prop' });
+      }
+    }
+  } else if (WORLD_ROUTE) {
+    // Scenic alpine/coastal timber huts & alpine guard rails on World Route
+    const worldHuts = [], guardSpots = [];
+    for (const segment of worldRouteGraph.segments) {
+      if (segment.logicalOnly || segment.kind === 'trail' || segment.kind === 'sand' || segment.kind === 'track') continue;
+      const sample = createPolylineSampler(segment.mapPoints);
+      const alpine = segment.id === 'stelvio-ai-climb' || segment.id === 'stelvio-ridge-continuation';
+      for (let ratio = 0.04; ratio < 0.96; ratio += 0.08) {
+        if (worldHuts.length >= 14) break;
+        const p = sample(ratio), before = sample(Math.max(0, ratio - 0.002)), after = sample(Math.min(1, ratio + 0.002));
+        const dx = after[0] - before[0], dz = after[1] - before[1], length = Math.hypot(dx, dz) || 1;
+        const side = rnd() < 0.5 ? -1 : 1, d = 22 + rnd() * 17;
+        const hx = p[0] - dz / length * d * side, hz = p[1] + dx / length * d * side, hy = meshH(hx, hz);
+        const nr = nearRoad(hx, hz), slope = slopeAtPt(hx, hz);
+        if ((nr && nr.d < 17) || hy < 4 || hy > 860 || hz > worldShorelineZ(hx) - 55 || slope > 0.25) continue;
+        if (pinePondContains(hx, hz, 28) || pineNearBridge(hx, hz, 24) || worldHuts.some(h => (h[0] - hx) ** 2 + (h[1] - hz) ** 2 < 260 * 260)) continue;
+        worldHuts.push([hx, hz, hy, Math.atan2(-dz / length, dx / length), slope]);
+      }
+      if (alpine) {
+        for (let ratio = 0.06; ratio < 0.94 && guardSpots.length < 48; ratio += 0.032) {
+          const p = sample(ratio), before = sample(Math.max(0, ratio - 0.001)), after = sample(Math.min(1, ratio + 0.001));
+          const dx = after[0] - before[0], dz = after[1] - before[1], length = Math.hypot(dx, dz) || 1;
+          const side = Math.round(ratio * 100) % 2 === 0 ? 1 : -1;
+          const gx = p[0] - dz / length * 4.65 * side, gz = p[1] + dx / length * 4.65 * side, gy = meshH(gx, gz);
+          const nr = nearRoad(gx, gz);
+          if (nr && nr.d > 3.9 && Math.abs(gy - nr.y) < 1.2) guardSpots.push([gx, gy, gz, Math.atan2(-dz / length, dx / length)]);
+        }
+      }
+    }
+    if (worldHuts.length) {
+      const boxGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+      const gableGeo = makeHutGableGeo();
+      const walls = new THREE.InstancedMesh(boxGeo, makeBarnWallMat(), worldHuts.length);
+      const roofs = new THREE.InstancedMesh(gableGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }), worldHuts.length);
+      worldHuts.forEach(([x, z, y, yaw, slope], idx) => {
+        const w = 7.4 + rnd() * 2.8, dp = 5.4 + rnd() * 1.8, h = 3.5 + rnd() * 0.6, lo = y - slope * 5 - 0.35;
+        q.setFromAxisAngle(up, yaw);
+        walls.setMatrixAt(idx, m4.compose(ps.set(x, lo, z), q, sc.set(w, h + (y - lo), dp)));
+        roofs.setMatrixAt(idx, m4.compose(ps.set(x, y + h, z), q, sc.set(w, dp * 0.36, dp)));
+      });
+      for (const m of [walls, roofs]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.maxInstanceCount = worldHuts.length; scene.add(m); }
+      sceneryLodTargets.push({ mesh: walls, maxCount: worldHuts.length, kind: 'prop' }, { mesh: roofs, maxCount: worldHuts.length, kind: 'prop' });
+    }
+    if (guardSpots.length) {
+      const guards = new THREE.InstancedMesh(makeFenceSegmentGeo(), new THREE.MeshStandardMaterial({ color: 0x6f5a44, roughness: 0.94 }), guardSpots.length);
+      guardSpots.forEach(([x, y, z, yaw], idx) => {
+        q.setFromAxisAngle(up, yaw);
+        guards.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.05, z), q, sc.set(1.1, 0.92, 1)));
+      });
+      guards.castShadow = true; guards.receiveShadow = true; guards.frustumCulled = false; guards.userData.maxInstanceCount = guardSpots.length;
+      scene.add(guards); sceneryLodTargets.push({ mesh: guards, maxCount: guardSpots.length, kind: 'prop' });
+    }
   }
 }
 
@@ -3958,7 +4488,8 @@ function rebuildLiveRoute() {
   const matrix = new THREE.Matrix4(), position = new V3(), quaternion = new THREE.Quaternion(), scale = new V3();
   scene.traverse(object => {
     if (!object.isInstancedMesh) return;
-    for (let i = 0; i < object.count; i++) {
+    const instCount = object.userData?.maxInstanceCount ?? object.count;
+    for (let i = 0; i < instCount; i++) {
       object.getMatrixAt(i, matrix);
       matrix.decompose(position, quaternion, scale);
       position.y += sampledGround(H, position.x, position.z) - sampledGround(oldGround, position.x, position.z);
@@ -4013,6 +4544,7 @@ const uLid = { value: 0 }, uCloudLit = { value: new V3() }, uCloudDark = { value
     fragmentShader: 'uniform vec3 uCol; uniform float uMote; varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(uCol, smoothstep(0.5, 0.1, r) * vA * 0.12 * uMote); }'
   }));
   motes.frustumCulled = false; motes.renderOrder = 3; scene.add(motes);
+  motesPoints = motes; motesMaxCount = n;
 }
 
 /* ---------- smoke from the quarry workings on the scarp (real courses) ---------- */
@@ -4368,23 +4900,93 @@ lens = new ShaderPass({
 });
 composer.addPass(lens);
 }
-if (!WORLD_ROUTE || settings.worldGraphics === 'quality') ensureComposer();
-function applyWorldGraphicsMode() {
-  const fast = WORLD_ROUTE && settings.worldGraphics !== 'quality';
-  const pixelRatio=Math.min(devicePixelRatio, fast ? .65 : 1.5);
-  renderer.setPixelRatio(pixelRatio); renderer.setSize(innerWidth,innerHeight);
-  renderer.shadowMap.enabled=!fast; renderer.shadowMap.needsUpdate=true;
-  scene.traverse(object=>{if(object.isMesh && object.material) for(const material of (Array.isArray(object.material)?object.material:[object.material])) material.needsUpdate=true;});
-  if (!fast) ensureComposer();
-  if (composer) { composer.setPixelRatio(pixelRatio); composer.setSize(innerWidth,innerHeight); }
+function updateGraphicsSliderUi(detail = settings.graphicsDetail) {
+  const d = clampGraphicsDetail(detail);
+  const slider = $('graphicsDetailSetting');
+  if (slider && slider.value !== String(d)) slider.value = String(d);
+  const pctNode = $('graphicsDetailPercent');
+  if (pctNode) pctNode.textContent = String(d);
+  const tierNode = $('graphicsDetailTier');
+  if (tierNode) {
+    const key = graphicsTierLabel(d);
+    tierNode.textContent = window.ICSA_I18N?.t(key) || key;
+  }
 }
-if (WORLD_ROUTE) applyWorldGraphicsMode();
+function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap = true } = {}) {
+  const detail = clampGraphicsDetail(value);
+  settings.graphicsDetail = detail;
+  settings.worldGraphics = detail >= 60 ? 'quality' : 'performance';
+  const profile = graphicsProfile(detail, { devicePixelRatio: window.devicePixelRatio || 1, worldRoute: WORLD_ROUTE });
+  const prevProfile = activeGraphicsProfile;
+  activeGraphicsProfile = profile;
+
+  if (!prevProfile || prevProfile.pixelRatio !== profile.pixelRatio) {
+    renderer.setPixelRatio(profile.pixelRatio);
+    renderer.setSize(innerWidth, innerHeight);
+  }
+  const prevShadows = renderer.shadowMap.enabled;
+  if (prevShadows !== profile.shadowsEnabled) {
+    renderer.shadowMap.enabled = profile.shadowsEnabled;
+    renderer.shadowMap.needsUpdate = true;
+    scene.traverse(object => {
+      if (object.isMesh && object.material) {
+        for (const material of (Array.isArray(object.material) ? object.material : [object.material])) material.needsUpdate = true;
+      }
+    });
+  }
+  sun.shadow.radius = profile.shadowRadius;
+  if (commitShadowMap && profile.shadowMapSize > 0 && sun.shadow.mapSize.x !== profile.shadowMapSize) {
+    sun.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    renderer.shadowMap.needsUpdate = true;
+  }
+  for (const treeMesh of treeCastShadowTargets) treeMesh.castShadow = profile.treeShadowsEnabled;
+
+  if (profile.composerEnabled) {
+    ensureComposer();
+    composer.setPixelRatio(profile.pixelRatio);
+    composer.setSize(innerWidth, innerHeight);
+    if (bloom) bloom.strength = 0.22 * profile.bloomScale;
+  }
+  if (Math.abs(camera.far - profile.cameraFar) > 1) {
+    camera.far = profile.cameraFar;
+    camera.updateProjectionMatrix();
+  }
+  if (typeof uPx !== 'undefined') uPx.value = innerHeight * profile.pixelRatio / (2 * Math.tan(0.6));
+
+  for (const target of sceneryLodTargets) {
+    const density = target.kind === 'prop' ? profile.propDensity : profile.sceneryDensity;
+    target.mesh.count = Math.max(0, Math.min(target.maxCount, Math.round(target.maxCount * density)));
+  }
+  if (meadowMesh && meadowMaxCount > 0) {
+    meadowMesh.geometry.instanceCount = Math.max(0, Math.min(meadowMaxCount, Math.round(meadowMaxCount * profile.meadowDensity)));
+  }
+  if (rainMesh) rainMesh.geometry.setDrawRange(0, Math.max(1, Math.round(rainMaxCount * profile.particleDensity)) * 2);
+  if (snowMesh) snowMesh.geometry.setDrawRange(0, Math.max(1, Math.round(snowMaxCount * profile.particleDensity)));
+  if (motesPoints) {
+    motesPoints.visible = profile.motesVisible;
+    motesPoints.geometry.setDrawRange(0, Math.max(1, Math.round(motesMaxCount * profile.particleDensity)));
+  }
+  const shadowOpacity = profile.shadowsEnabled ? 0.24 : 0.42;
+  for (const actor of pacerActors.values()) if (actor.model?.contactShadow) actor.model.contactShadow.material.opacity = shadowOpacity;
+  for (const model of onlineRiderModels.values()) if (model?.contactShadow) model.contactShadow.material.opacity = shadowOpacity;
+
+  updateGraphicsSliderUi(detail);
+}
+function applyWorldGraphicsMode() {
+  applyGraphicsDetail(settings.graphicsDetail, { commitShadowMap: true });
+}
+applyGraphicsDetail(settings.graphicsDetail, { commitShadowMap: true });
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(activeGraphicsProfile.pixelRatio);
   renderer.setSize(innerWidth, innerHeight);
-  if (composer) composer.setSize(innerWidth, innerHeight);
+  if (composer && activeGraphicsProfile.composerEnabled) {
+    composer.setPixelRatio(activeGraphicsProfile.pixelRatio);
+    composer.setSize(innerWidth, innerHeight);
+  }
   if (lens) lens.uniforms.uAspect.value = innerWidth / innerHeight;
-  uPx.value = innerHeight * Math.min(devicePixelRatio, 2) / (2 * Math.tan(0.6));
+  uPx.value = innerHeight * activeGraphicsProfile.pixelRatio / (2 * Math.tan(0.6));
 });
 
 /* ---------- input: keys, slider, smart trainer ---------- */
@@ -4648,7 +5250,8 @@ function selectSettingsTab(key) {
 const openSettings = (options = {}) => {
   selectSettingsTab(activeSettingsTab);
   syncWindControls();
-  $('worldGraphicsGroup').hidden = !WORLD_ROUTE; $('worldGraphicsSetting').value = settings.worldGraphics === 'quality' ? 'quality' : 'performance';
+  updateGraphicsSliderUi(settings.graphicsDetail);
+  $('showFpsSetting').checked = settings.showFps === true;
   $('detailLevel').value = settings.detail;
   $('metricWindow').value = String(settings.window);
   $('soundSetting').checked = settings.sound;
@@ -5139,7 +5742,18 @@ document.querySelectorAll('[data-settings-tab]').forEach(tab => tab.addEventList
 $('settingsOverlay').addEventListener('click', event => { if (event.target === settingsOverlay) closeSettings(); });
 $('soundToggle').onclick = () => setSound(!settings.sound);
 $('landingSound').onclick = () => setSound(!settings.sound);
-$('worldGraphicsSetting').onchange = event => { settings.worldGraphics = event.target.value === 'quality' ? 'quality' : 'performance'; saveSettings(); applyWorldGraphicsMode(); };
+$('graphicsDetailSetting').oninput = event => {
+  applyGraphicsDetail(event.target.value, { commitShadowMap: false });
+};
+$('graphicsDetailSetting').onchange = event => {
+  applyGraphicsDetail(event.target.value, { commitShadowMap: true });
+  saveSettings();
+};
+$('showFpsSetting').onchange = event => {
+  settings.showFps = event.target.checked;
+  saveSettings();
+  if (!settings.showFps && $('fpsBadge')) $('fpsBadge').hidden = true;
+};
 $('detailLevel').onchange = event => { settings.detail = event.target.value; saveSettings(); renderMetricChoices(); renderMetrics(); };
 $('handlebarMetricCount').onchange = event => {
   settings.handlebarCount = Math.max(1, Math.min(4, Number(event.target.value) || 2));
@@ -5191,7 +5805,7 @@ $('addPacer').addEventListener('click', () => {
   settings.pacers.push({ id: `visma-${Date.now()}-${index}`, name: `Visma pacer ${index}`, enabled: true, watts: 210 + index * 15, scale: 1 });
   commitPacerProfiles();
 });
-document.addEventListener('icsa:languagechange', () => { renderPacerSettings(); renderPacerHud(true); renderWorldMapNetworkSummary(); refreshStravaSettingsStatus(); });
+document.addEventListener('icsa:languagechange', () => { renderPacerSettings(); renderPacerHud(true); renderWorldMapNetworkSummary(); refreshStravaSettingsStatus(); updateGraphicsSliderUi(settings.graphicsDetail); });
 $('maxHrSetting').onchange = event => {
   settings.maxHeartRate = Math.max(80, Math.min(240, Number(event.target.value) || 190));
   settings.maxHrSource = 'manual'; settings.heartRateZones = null;
@@ -5247,7 +5861,8 @@ $('rejectExternal').onclick = () => { settings.externalConsent = false; saveSett
 $('resetSettings').onclick = () => {
   settings = { ...DEFAULT_SETTINGS, metrics: [...DEFAULT_SETTINGS.metrics], handlebarMetrics: [...DEFAULT_SETTINGS.handlebarMetrics], pacers: normalizePacerProfiles(DEFAULT_SETTINGS.pacers) };
   syncKitChoice();
-  if (WORLD_ROUTE) { $('worldGraphicsSetting').value = settings.worldGraphics; applyWorldGraphicsMode(); }
+  applyGraphicsDetail(settings.graphicsDetail, { commitShadowMap: true });
+  $('showFpsSetting').checked = settings.showFps === true;
   $('firstNameSetting').value = '';
   updatePersonalizedGreetings();
   saveSettings();
@@ -7212,7 +7827,7 @@ function drawOnlineRiders() {
     if (Math.abs(gap) > 180) continue;
     visible.add(rider.id);
     let model = onlineRiderModels.get(rider.id);
-    if (!model) { model = makePacerCyclist(`online-${rider.id}`, rider.kit); onlineRiderModels.set(rider.id, model); }
+    if (!model) { model = makePacerCyclist(`online-${rider.id}`, rider.kit, { isPacer: false }); onlineRiderModels.set(rider.id, model); }
     if (model.kitId !== rider.kit) applyRiderKit(model, rider.kit);
     if (state.route === 'world') {
       onlinePose.p.set(rider.x, rider.y, rider.z);
@@ -7232,10 +7847,28 @@ function drawOnlineRiders() {
 }
 
 const worldGroundAudit = {samples:0,minGap:Infinity,maxGap:-Infinity,above:0,below:0,maxAt:null,minAt:null};
+let fpsFrameCount = 0, fpsAccumTime = 0;
 function tick() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const rawDt = clock.getDelta();
+  const dt = Math.min(rawDt, 0.05);
   const paused = !!window.icsaActivity?.paused;
   uTime.value += dt;
+  const fpsBadge = $('fpsBadge');
+  if (settings.showFps && fpsBadge) {
+    const fpsActive = $('landing').classList.contains('hidden') && !document.body.classList.contains('clean') && !document.body.classList.contains('all-metrics-open');
+    fpsBadge.hidden = !fpsActive;
+    if (fpsActive && rawDt > 0 && rawDt < 0.5) {
+      fpsFrameCount++;
+      fpsAccumTime += rawDt;
+      if (fpsAccumTime >= 0.5) {
+        fpsBadge.textContent = `${Math.max(1, Math.round(fpsFrameCount / fpsAccumTime))} FPS`;
+        fpsFrameCount = 0;
+        fpsAccumTime = 0;
+      }
+    }
+  } else if (fpsBadge && !fpsBadge.hidden) {
+    fpsBadge.hidden = true;
+  }
   updateWindVisual();
   for (const flag of windyFlags) {
     const position=flag.mesh.geometry.attributes.position, base=flag.base;
@@ -7341,16 +7974,25 @@ function tick() {
   sun.target.position.copy(pose.p).addScaledVector(pose.t, 70);
   sun.position.copy(sun.target.position).addScaledVector(sunDir, 350);
   let built = false;
+  const chunkLoadSq = activeGraphicsProfile.chunkRadius * activeGraphicsProfile.chunkRadius;
+  const chunkUnloadSq = activeGraphicsProfile.chunkUnloadRadius * activeGraphicsProfile.chunkUnloadRadius;
   for (const c of chunks) {
     const d2 = c.c.distanceToSquared(camera.position);
-    if (d2 < 230 * 230) { if (!c.mesh && !built) { c.mesh = c.build(); built = true; } }
-    else if (c.mesh && d2 > 330 * 330) { scene.remove(c.mesh); c.mesh.dispose(); c.mesh = null; }
+    if (d2 < chunkLoadSq) { if (!c.mesh && !built) { c.mesh = c.build(); built = true; } }
+    else if (c.mesh && d2 > chunkUnloadSq) { scene.remove(c.mesh); c.mesh.dispose(); c.mesh = null; }
+  }
+  if (worldTreeLodChunks.length) {
+    const maxTreeDistSq = activeGraphicsProfile.worldTreeRadius * activeGraphicsProfile.worldTreeRadius;
+    for (const chunk of worldTreeLodChunks) {
+      const visible = chunk.center.distanceToSquared(camera.position) <= maxTreeDistSq;
+      if (chunk.fol.visible !== visible) { chunk.fol.visible = visible; chunk.trunk.visible = visible; }
+    }
   }
 
-  if (rays && lens) {
+  if (activeGraphicsProfile.composerEnabled && rays && lens) {
   sunNdc.copy(camera.position).addScaledVector(sunDir, 1000).project(camera);
   rays.uniforms.uSunUv.value.set(sunNdc.x * 0.5 + 0.5, sunNdc.y * 0.5 + 0.5);
-  rays.uniforms.uAmt.value = 0.25 * wx.rays * smooth(0.1, 0.6, camera.getWorldDirection(fwd).dot(sunDir));
+  rays.uniforms.uAmt.value = 0.25 * wx.rays * activeGraphicsProfile.raysScale * smooth(0.1, 0.6, camera.getWorldDirection(fwd).dot(sunDir));
   lens.uniforms.uSpeed.value = Math.min(1, st.v / 22);
   lens.uniforms.uTime.value = uTime.value; lens.uniforms.uRain.value = wx.rain; lens.uniforms.uPaint.value = wx.paint;
   }
@@ -7374,7 +8016,7 @@ function tick() {
 
   if (first) reportBootProgress('first-render', 98, 'Rendering the ride scene');
   const renderStartedAt = performance.now();
-  if (WORLD_ROUTE && settings.worldGraphics !== 'quality') renderer.render(scene,camera); else composer.render();
+  if (!activeGraphicsProfile.composerEnabled || !composer) renderer.render(scene, camera); else composer.render();
   if (first && window.__ICSA_BOOT) {
     window.__ICSA_BOOT.firstRenderDurationMs = Math.round(performance.now() - renderStartedAt);
     window.__ICSA_BOOT.firstFrameAt = performance.now();
