@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v101';
+const CACHE = 'icsa-shell-v102';
 const SHELL = [
   '/', '/index.html', '/ride.html', '/account.html', '/account-bootstrap.js', '/account-ui.js',
   '/firebase/account-page.js', '/firebase/config.js', '/firebase/vride-firebase.js', '/firebase/storage-policy.mjs', '/firebase/realtime-presence.mjs',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/version.js'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/version.js', '/locales.json'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
       return response;

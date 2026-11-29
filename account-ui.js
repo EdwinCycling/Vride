@@ -90,7 +90,7 @@
 
     onAuthStateChanged(auth, user => {
       uid = user?.uid || null;
-      if (!uid) { stop(); location.replace('/account.html'); return; }
+      if (!uid) { stop(); location.replace('/'); return; }
       box.querySelector('#vr-user').textContent = user.displayName || user.email || 'Google account';
       sharing.checked = localStorage.getItem(consentKey) === '1';
       renderConflicts();
@@ -111,7 +111,7 @@
         await signOutUser();
         Storage.prototype.removeItem.call(localStorage, 'vride-firebase-uid');
         sessionStorage.removeItem('vride-firebase-ready');
-        location.replace('/account.html');
+        location.replace('/');
       } catch (error) { message.textContent = error?.message || 'Could not sign out.'; event.currentTarget.disabled = false; }
     });
     window.addEventListener('vride-cloud-status', event => {

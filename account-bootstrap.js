@@ -54,7 +54,7 @@
     const detail = document.createElement('p'); detail.textContent = message || 'VRide could not verify your account. Your local data has been kept.';
     const retry = document.createElement('button'); retry.type = 'button'; retry.textContent = 'Try again';
     retry.addEventListener('click', () => location.reload());
-    const signIn = document.createElement('a'); signIn.href = '/account.html'; signIn.textContent = 'Open account sign-in'; signIn.style.cssText = 'display:block;margin-top:14px;color:#d4f268';
+    const signIn = document.createElement('a'); signIn.href = '/'; signIn.textContent = 'Back to sign-in'; signIn.style.cssText = 'display:block;margin-top:14px;color:#d4f268';
     main.append(title, detail, retry, signIn);
     document.body.replaceChildren(main);
   };
@@ -69,7 +69,7 @@
       if (!user) {
         rawRemove.call(localStorage, 'vride-firebase-uid');
         sessionStorage.removeItem('vride-firebase-ready');
-        if (!accountPath) location.replace('/account.html');
+        if (!accountPath) location.replace('/');
         return;
       }
       if (activeUid === user.uid) return;

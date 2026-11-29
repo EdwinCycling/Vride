@@ -54,7 +54,7 @@ $('#googleSignIn').addEventListener('click', async event => {
   finally { event.currentTarget.disabled = false; }
 });
 
-$('#continue').addEventListener('click', () => { location.href = '/'; });
+$('#continue').addEventListener('click', () => { location.href = '/ride.html'; });
 $('#signOut').addEventListener('click', async event => {
   event.currentTarget.disabled = true;
   try {
@@ -82,4 +82,7 @@ $('#import').addEventListener('click', async event => {
 });
 
 completeRedirectSignIn().catch(reason => showError(reason?.message));
-onAuthStateChanged(auth, render, reason => showError(reason?.message));
+onAuthStateChanged(auth, user => {
+  render(user);
+  if (user) location.replace('/ride.html');
+}, reason => showError(reason?.message));
