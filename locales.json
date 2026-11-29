@@ -883,7 +883,9 @@
     "Smooth": "Soepele weergave",
     "Balanced": "Gebalanceerd",
     "High detail": "Hoog detail",
-    "Show FPS counter": "Toon FPS-teller",
+    "Performance": "Prestaties",
+    "FPS shows the current rendering rate while you ride.": "FPS toont tijdens het rijden de actuele beeldsnelheid.",
+    "Other metrics": "Overige meetwaarden",
     "Balances render sharpness, shadows, scenery distance, vegetation and weather effects across all routes. Changes apply immediately.": "Regelt scherpte, schaduwen, kijkafstand van het landschap, vegetatie en weereffecten op alle routes. Wijzigingen werken direct."
   },
   "de": {
@@ -1770,7 +1772,9 @@
     "Smooth": "Flüssig",
     "Balanced": "Ausgewogen",
     "High detail": "Hohe Details",
-    "Show FPS counter": "FPS-Anzeige einblenden",
+    "Performance": "Leistung",
+    "FPS shows the current rendering rate while you ride.": "FPS zeigt während der Fahrt die aktuelle Bildrate.",
+    "Other metrics": "Weitere Messwerte",
     "Balances render sharpness, shadows, scenery distance, vegetation and weather effects across all routes. Changes apply immediately.": "Steuert Bildschärfe, Schatten, Landschafts-Sichtweite, Vegetation und Wettereffekte auf allen Strecken. Änderungen wirken sofort."
   }
 }

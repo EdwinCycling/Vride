@@ -48,3 +48,16 @@ test('graphics startup can update online rider shadows', () => {
   assert.notEqual(startupApply, -1);
   assert.ok(riderMapDeclaration < startupApply, 'the online rider map must exist before the initial graphics profile is applied');
 });
+
+test('FPS is an optional performance metric and preserves the legacy counter preference', () => {
+  const ridePage = readFileSync(new URL('../ride.html', import.meta.url), 'utf8');
+  const metricsPanelStart = ridePage.indexOf('id="panelMetrics"');
+  const exportPanelStart = ridePage.indexOf('id="panelExport"', metricsPanelStart);
+  assert.ok(metricsPanelStart >= 0 && exportPanelStart > metricsPanelStart, 'FPS choices belong to the Metrics settings panel');
+  assert.match(ridePage, /\['fps', 'FPS', 'fps', 'basic'\]/);
+  assert.match(ridePage, /const performanceSection = performance \?/);
+  assert.match(ridePage, /if \(key === 'fps'\) return currentFps;/);
+  assert.match(ridePage, /const migrateLegacyFpsMetric = settings\.showFps === true;/);
+  assert.match(ridePage, /if \(migrateLegacyFpsMetric && !settings\.metrics\.includes\('fps'\)\) settings\.metrics\.push\('fps'\);/);
+  assert.doesNotMatch(ridePage, /showFpsSetting|fpsBadge/);
+});
