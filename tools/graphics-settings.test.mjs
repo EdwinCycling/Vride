@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   clampGraphicsDetail,
   defaultGraphicsDetail,
@@ -37,4 +38,13 @@ test('graphicsProfile scales real rendering controls monotonically across 0–10
   assert.equal(clampGraphicsDetail(145), 100);
   assert.equal(graphicsTierLabel(10), 'Highest FPS');
   assert.equal(graphicsTierLabel(90), 'High detail');
+});
+
+test('graphics startup can update online rider shadows', () => {
+  const ridePage = readFileSync(new URL('../ride.html', import.meta.url), 'utf8');
+  const riderMapDeclaration = ridePage.indexOf('const onlineRiderModels = new Map();');
+  const startupApply = ridePage.indexOf('applyGraphicsDetail(settings.graphicsDetail, { commitShadowMap: true });');
+  assert.notEqual(riderMapDeclaration, -1);
+  assert.notEqual(startupApply, -1);
+  assert.ok(riderMapDeclaration < startupApply, 'the online rider map must exist before the initial graphics profile is applied');
 });

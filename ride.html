@@ -1743,6 +1743,7 @@ const mkPose = () => ({ p: new V3(), t: new V3(), r: new V3() });
 
 /* ---------- virtual pacers ---------- */
 const pacerActors = new Map();
+const onlineRiderModels = new Map();
 const pacerSession = { active: false, startedMoving: false, riders: [], lastHudAt: 0 };
 const pacerUnitCylinder = new THREE.CylinderGeometry(1, 1, 1, 8);
 const pacerGeo = {
@@ -7789,7 +7790,6 @@ function updateWorldRouteDisplay() {
 }
 
 // Network riders use the same geometry as pacers, but are driven only by server positions.
-const onlineRiderModels = new Map();
 const onlinePose = mkPose();
 let lastWorldPresenceUpdate = 0, cachedWorldPresence = null;
 function worldPresence() {
