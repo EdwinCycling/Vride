@@ -547,6 +547,26 @@ export function stepRaceSimulation(simulation, {
       if (!entry.external) rider.distanceMeters = finite(rider.gridOffsetMeters, 0) + simulation.finishDistanceMeters;
     }
   }
+  // Recover from an invalid overlapping starting position or a lateral merge.
+  // Keep externally measured player progress authoritative and move AI only.
+  const live = pending.filter(entry => !entry.frozen && !entry.rider.finished);
+  for (let pass = 0; pass < live.length * 8; pass++) {
+    let corrected = false;
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+      const first = live[i], second = live[j];
+      if (Math.abs(first.rider.lateralMeters - second.rider.lateralMeters) >= LATERAL_COLLISION_THRESHOLD_METERS) continue;
+      const gap = cyclicDelta(first.rider.distanceMeters, second.rider.distanceMeters, simulation.courseLengthMeters);
+      if (Math.abs(gap) >= MIN_GAP_METERS - 1e-6 || (first.external && second.external)) continue;
+      const direction = gap < 0 ? -1 : 1;
+      const correction = MIN_GAP_METERS + 0.05 - Math.abs(gap);
+      if (first.external) second.rider.distanceMeters += direction * correction;
+      else if (second.external) first.rider.distanceMeters -= direction * correction;
+      else if (direction > 0) first.rider.distanceMeters -= correction;
+      else second.rider.distanceMeters -= correction;
+      corrected = true;
+    }
+    if (!corrected) break;
+  }
   simulation.elapsedSeconds += dt;
   simulation.finished = player.finished;
   simulation.paused = false;
