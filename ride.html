@@ -412,17 +412,17 @@
   .settings-tabs { flex:none; display:flex; gap:7px; overflow-x:auto; padding:0 26px 14px; border-bottom:1px solid #deddd5; background:#f7f5f0; }
   .settings-tab { flex:none; min-height:38px; padding:0 15px; border:1px solid #deddd5; border-radius:999px; color:#565850; background:#fff; font:inherit; font-size:11px; font-weight:700; cursor:pointer; }
   .settings-tab.active { border-color:#171816; color:#fff; background:#171816; }
-  .settings-content { flex:1; min-height:0; overflow:auto; padding:20px 26px 24px; }
+  .settings-content { flex:1; min-width:0; min-height:0; overflow:auto; padding:20px 26px 24px; }
   .settings-tab-panel { display:none; }
   .settings-tab-panel.active { display:block; }
-  .settings-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr)); align-items:start; gap:15px; }
-  .compact-settings-grid { display:block; columns:2; column-gap:15px; }
-  .compact-settings-grid > .settings-group { display:inline-grid; width:100%; margin:0 0 15px; break-inside:avoid; }
+  .settings-grid { display:grid; min-width:0; grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr)); align-items:start; gap:15px; }
+  .compact-settings-grid { display:grid; min-width:0; grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr)); align-items:start; gap:15px; }
   .settings-panel .settings-group { min-width:0; margin:0; padding:17px; border:1px solid #deddd5; border-radius:14px; background:#fff; }
   .settings-panel .settings-group h3 { margin:0 0 4px; color:#171816; font-size:13px; font-weight:700; letter-spacing:0; text-transform:none; }
   .settings-panel .settings-group label { display:flex; justify-content:space-between; align-items:center; gap:12px; color:#565850; font-size:12px; }
   .settings-panel .settings-group label:has(input[type="checkbox"]) { justify-content:flex-start; }
-  .settings-panel .settings-group select, .settings-panel .settings-group input[type="number"], .settings-panel .settings-group input[type="text"] { width:min(230px,58%); min-width:135px; min-height:39px; padding:8px 10px; border:1px solid #deddd5; border-radius:8px; color:#171816; background:#fff; }
+  .settings-panel .settings-group select, .settings-panel .settings-group input[type="number"], .settings-panel .settings-group input[type="text"] { width:min(230px,58%); min-width:135px; min-height:39px; padding:8px 10px; border:1px solid #deddd5; border-radius:8px; color:#171816; background-color:#fff; }
+  .settings-panel .settings-group select { padding-right:38px; }
   .settings-panel .settings-group input[type="checkbox"] { width:16px; height:16px; margin:0 2px 0 0; accent-color:#f05632; }
   .settings-panel .settings-group > button { min-height:40px; padding:8px 12px; border:1px solid #deddd5; border-radius:8px; color:#171816; background:#fff; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
   .settings-panel .settings-group > button:hover { border-color:#f05632; background:#fff7f3; }
@@ -460,7 +460,6 @@
   .power-zone-setting-row small { color:#62645d; font-size:10px; text-align:right; white-space:nowrap; }
   .power-zone-boundary { color:#62645d; font-size:10px; text-align:right; white-space:nowrap; }
   .power-zone-boundary input { width:58px !important; min-width:0 !important; min-height:29px !important; padding:4px 5px !important; text-align:right; }
-  .handlebar-settings { grid-column:1/-1; }
   .metric.metric-zone { flex:0 0 220px; min-width:210px; }
   .metric.metric-zone > span { display:block; margin-bottom:4px; font-size:8px; letter-spacing:.08em; text-transform:uppercase; }
   #handlebarMetricChoices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 14px; margin-top:10px; }
@@ -507,7 +506,7 @@
   .settings-actions { flex:none; position:sticky; bottom:0; padding:12px 26px; border-top:1px solid #deddd5; background:#f7f5f0; }
   .settings-actions button { min-height:40px; padding:0 15px; border:1px solid #deddd5; border-radius:8px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
   #closeSettingsBottom { border-color:#f05632; color:#fff; background:#f05632; }
-  @media(max-width:700px){.settings-panel{width:calc(100vw - 20px);height:calc(100vh - 20px);max-height:calc(100vh - 20px);border-radius:14px}.settings-header{padding:17px 17px 12px}.settings-tabs{padding:0 17px 12px}.settings-content{padding:15px 17px 20px}.settings-grid{grid-template-columns:1fr}.compact-settings-grid{columns:1}.settings-actions{padding:10px 17px}#metrics{width:calc(100vw - 24px);max-height:none}.metric{flex-basis:calc(50% - 4px);min-width:0}#zoneHud{left:10px;top:88px;width:min(245px,64vw)}body.metrics-sidebar #zoneHud{left:auto;right:10px}.power-zone-setting-head,.power-zone-setting-row{grid-template-columns:10px minmax(0,1fr) minmax(64px,auto) 90px;gap:5px;padding-left:5px;padding-right:5px}.power-zone-setting-row strong{font-size:10px}.power-zone-setting-row small{font-size:9px}.power-zone-boundary input{width:49px!important}#windRose{top:248px;left:10px;grid-template-columns:62px auto;min-width:138px;padding:7px;gap:6px}.wind-rose-dial{width:62px;height:62px}}
+  @media(max-width:700px){.settings-panel{width:calc(100vw - 20px);height:calc(100vh - 20px);max-height:calc(100vh - 20px);border-radius:14px}.settings-header{padding:17px 17px 12px}.settings-tabs{padding:0 17px 12px}.settings-content{padding:15px 17px 20px}.settings-grid,.compact-settings-grid{grid-template-columns:minmax(0,1fr)}.settings-actions{padding:10px 17px}#metrics{width:calc(100vw - 24px);max-height:none}.metric{flex-basis:calc(50% - 4px);min-width:0}#zoneHud{left:10px;top:88px;width:min(245px,64vw)}body.metrics-sidebar #zoneHud{left:auto;right:10px}.power-zone-setting-head,.power-zone-setting-row{grid-template-columns:10px minmax(0,1fr) minmax(64px,auto) 90px;gap:5px;padding-left:5px;padding-right:5px}.power-zone-setting-row strong{font-size:10px}.power-zone-setting-row small{font-size:9px}.power-zone-boundary input{width:49px!important}#windRose{top:248px;left:10px;grid-template-columns:62px auto;min-width:138px;padding:7px;gap:6px}.wind-rose-dial{width:62px;height:62px}}
   @media(max-width:760px){.launcher h1{font-size:clamp(28px,7vw,42px)}.device-ready{grid-template-columns:38px 1fr}.device-ready-icon{width:38px;height:38px}}
   .world-map-card { position:relative; overflow:hidden; }
   .world-map-card::after { content:"↗"; position:absolute; right:14px; top:14px; color:#f05632; font-size:20px; }
@@ -939,13 +938,13 @@
         <div class="settings-grid">
           <div class="settings-group">
             <h3>World Map peloton</h3>
-            <p class="device-note">Experimentele instellingen voor virtuele tegenstanders in World Map-wedstrijden. Opgeslagen in deze browser; ze veranderen geen wattdoel van je trainer. Wijzigingen gelden vanaf de volgende wedstrijd.</p>
-            <label>Deelnemers, inclusief jij <input id="worldRaceFieldSize" type="number" min="5" max="30" step="1" inputmode="numeric" aria-describedby="worldRaceFieldSizeHelp"></label><p id="worldRaceFieldSizeHelp" class="device-note">Kies een veld van 5 tot 30 rijders, inclusief jou.</p>
-            <label>Voorspelbaarheid <select id="worldRacePredictability"><option value="1">Voorspelbaar</option><option value="0.5">Gebalanceerd</option><option value="0">Onvoorspelbaar</option></select></label>
-            <label>Nadruk op rennerstype <select id="worldRaceRiderTypeEmphasis"><option value="balanced">Gebalanceerde mix</option><option value="climber">Klimmers</option><option value="sprinter">Sprinters</option><option value="rouleur">Rouleurs</option><option value="puncheur">Puncheurs</option></select></label>
-            <label>Slipstream-effect <select id="worldRaceDraftingStrength"><option value="0.75">Subtiel</option><option value="1">Normaal</option><option value="1.25">Sterk</option></select></label>
-            <label>Aanvalslust <select id="worldRaceAttackIntensity"><option value="0.25">Rustig</option><option value="0.5">Gebalanceerd</option><option value="0.75">Agressief</option></select></label>
-            <p class="device-note">Minder voorspelbaarheid geeft meer gedragsvariatie. Rennerstype verschuift de mix; drafting verandert de slipstreamwerking en aanvalslust beïnvloedt hoe vaak virtuele rijders aanvallen.</p>
+            <p class="device-note">Experimental settings for virtual riders in World Map races. Saved in this browser; they do not change your trainer's watt target. Changes apply starting with your next race.</p>
+            <label>Riders, including you <input id="worldRaceFieldSize" type="number" min="5" max="30" step="1" inputmode="numeric" aria-describedby="worldRaceFieldSizeHelp"></label><p id="worldRaceFieldSizeHelp" class="device-note">Choose a field of 5 to 30 riders, including you.</p>
+            <label>Predictability <select id="worldRacePredictability"><option value="1">Predictable</option><option value="0.5">Balanced</option><option value="0">Unpredictable</option></select></label>
+            <label>Rider type emphasis <select id="worldRaceRiderTypeEmphasis"><option value="balanced">Balanced mix</option><option value="climber">Climbers</option><option value="sprinter">Sprinters</option><option value="rouleur">Rouleurs</option><option value="puncheur">Puncheurs</option></select></label>
+            <label>Slipstream effect <select id="worldRaceDraftingStrength"><option value="0.75">Subtle</option><option value="1">Normal</option><option value="1.25">Strong</option></select></label>
+            <label>Attack intensity <select id="worldRaceAttackIntensity"><option value="0.25">Calm</option><option value="0.5">Balanced</option><option value="0.75">Aggressive</option></select></label>
+            <p class="device-note">Less predictability creates more behavior variation. Rider type emphasis shifts the mix; drafting changes slipstream strength, and attack intensity affects how often virtual riders attack.</p>
           </div>
         </div>
       </section>
