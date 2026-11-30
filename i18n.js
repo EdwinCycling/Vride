@@ -1,8 +1,24 @@
 (() => {
   const COOKIE = 'icsa_language';
+  const LOCAL_LANGUAGE = 'vride-language-v1';
   const SUPPORTED = new Set(['en', 'nl', 'de']);
   const readCookie = () => document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
-  let language = SUPPORTED.has(readCookie()) ? readCookie() : 'en';
+  const readLocalLanguage = () => {
+    if (window.vrideAccountUid) {
+      try {
+        const accountLanguage = localStorage.getItem(LOCAL_LANGUAGE);
+        if (SUPPORTED.has(accountLanguage)) return accountLanguage;
+      } catch {}
+    }
+    const cookieLanguage = readCookie();
+    if (SUPPORTED.has(cookieLanguage)) return cookieLanguage;
+    try {
+      const deviceLanguage = localStorage.getItem(LOCAL_LANGUAGE);
+      if (SUPPORTED.has(deviceLanguage)) return deviceLanguage;
+    } catch {}
+    return 'en';
+  };
+  let language = readLocalLanguage();
   let messages = {};
   let observer;
   const textState = new WeakMap();
@@ -76,10 +92,13 @@
     document.querySelectorAll('[data-language-selector]').forEach(select => { select.value = language; });
     translateTree();
   }
-  function setLanguage(value) {
+  function setLanguage(value, { persist = true } = {}) {
     if (!SUPPORTED.has(value)) value = 'en';
     language = value;
-    writeCookie(value);
+    if (persist) {
+      try { localStorage.setItem(LOCAL_LANGUAGE, value); } catch {}
+      writeCookie(value);
+    }
     apply();
     document.dispatchEvent(new CustomEvent('icsa:languagechange', { detail: { language } }));
   }
@@ -87,6 +106,7 @@
     if (event.target.matches('[data-language-selector]')) setLanguage(event.target.value);
   });
   window.ICSA_I18N = { get language() { return language; }, setLanguage, t: translate };
+  document.dispatchEvent(new CustomEvent('icsa:i18n-ready'));
   fetch('/locales.json?v=9', { cache: 'no-cache' })
     .then(response => response.ok ? response.json() : Promise.reject(new Error('Translations unavailable')))
     .then(dictionary => {

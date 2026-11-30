@@ -1,0 +1,38 @@
+.race-hud{position:fixed;z-index:8;top:64px;bottom:150px;left:18px;box-sizing:border-box;width:min(286px,calc(100vw - 36px));max-height:none;overflow:auto;padding:13px;border:1px solid #ffffff35;border-radius:14px;color:#f7f5ee;background:linear-gradient(145deg,#171a18ed,#101311e8);box-shadow:0 10px 34px #0006;backdrop-filter:blur(8px);font:12px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body.metrics-sidebar .race-hud{left:200px}
+.race-hud[hidden],body.clean .race-hud{display:none!important}
+.race-hud__header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.race-hud__eyebrow{color:#d4f268;font-size:9px;font-weight:850;letter-spacing:.14em}
+.race-hud__status{color:#c5c8bd;font-size:10px}
+.race-hud__hero{display:flex;justify-content:space-between;align-items:end;margin:9px 0;padding:0 0 10px;border-bottom:1px solid #ffffff25}
+.race-hud__hero>div{display:flex;align-items:baseline;line-height:1}
+.race-hud__rank{font-size:48px;font-weight:850;letter-spacing:-.06em}
+.race-hud__total{margin-left:3px;color:#aeb3a9;font-size:16px;font-weight:700}
+.race-hud__caption,.race-hud__leader>span{color:#aeb3a9;font-size:9px;font-weight:800;letter-spacing:.1em}
+.race-hud__leader{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border-radius:8px;background:#ffffff0c}
+.race-hud__leader strong{color:#fff;font-size:15px}
+.race-hud__section{margin-top:11px}
+.race-hud__section h2{margin:0 0 5px;color:#d4f268;font-size:9px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+.race-hud__groups,.race-hud__riders{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.race-hud__standings{display:grid;gap:4px;margin:0;padding:0;list-style:none;counter-reset:standings}
+.race-hud__groups li,.race-hud__riders li{display:flex;justify-content:space-between;gap:8px;padding:5px 7px;border-radius:6px;background:#ffffff09}
+.race-hud__groups strong,.race-hud__riders strong{min-width:0;overflow:hidden;color:#f5f4ed;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.race-hud__groups span,.race-hud__riders span{flex:none;color:#b7bbb1;font-size:9px;text-align:right}
+.race-hud__standings li{display:flex;justify-content:space-between;gap:8px;padding:5px 7px;border-radius:6px;background:#ffffff09}
+.race-hud__standings strong{min-width:0;overflow:hidden;color:#f5f4ed;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.race-hud__standings span{flex:none;color:#b7bbb1;font-size:9px;text-align:right}
+.race-hud__draft{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px;border:1px solid #d4f2685c;border-radius:8px;background:#d4f26812}
+.race-hud__draft-icon{color:#d4f268;font-size:18px;font-weight:900}
+.race-hud__draft strong,.race-hud__draft small{display:block}
+.race-hud__draft strong{font-size:11px}
+.race-hud__draft small{margin-top:2px;color:#c5c9bd;font-size:9px}
+.race-hud__draft .race-hud__draft-percent{margin-top:3px;color:#d4f268;font-size:12px;font-weight:850}
+.race-hud__finish{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #ffffff30}
+.race-hud__finish>strong{font-size:29px;line-height:1;font-weight:850}
+.race-hud__finish>div{color:#d4f268;font-weight:750}
+.race-hud__finish ol{display:grid;gap:3px;margin:2px 0 0;padding:0;list-style:none}
+.race-hud__finish ol li{display:flex;justify-content:space-between;gap:8px;color:#bfc4b9;font-size:9px}
+.race-hud__finish ol li strong{color:#f7f5ee}
+@media(max-width:900px){.race-hud{top:12px;bottom:calc(30vh + 24px);left:12px;width:min(250px,calc(100vw - min(205px,43vw,32vh) - 48px));padding:9px}.race-hud__rank{font-size:38px}.race-hud__leader strong{font-size:13px}body.metrics-sidebar .race-hud{left:auto;right:12px;width:min(250px,calc(100vw - var(--mobile-metric-width,170px) - 36px))}}
+@media(max-height:700px) and (max-width:900px){.race-hud{bottom:calc(20vh + 24px)}}
+@media(max-width:480px){.race-hud{top:8px;left:8px;width:min(190px,calc(100vw - 16px));padding:8px}body.metrics-sidebar .race-hud{left:auto;right:8px;width:min(190px,calc(100vw - var(--mobile-metric-width,170px) - 28px))}.race-hud__hero{margin:6px 0;padding-bottom:6px}.race-hud__rank{font-size:32px}.race-hud__section{margin-top:7px}}

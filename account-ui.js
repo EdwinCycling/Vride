@@ -2,9 +2,10 @@
   const box = document.createElement('aside');
   box.id = 'onlineRidersPanel';
   box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:10000;background:#202622;color:#fff;padding:12px;border-radius:8px;font:13px system-ui;max-width:280px;box-shadow:0 3px 18px #0006';
-  box.innerHTML = '<strong>Online riders</strong><div id="vr-riders">Connecting…</div><details><summary>Account and privacy</summary><div id="vr-user"></div><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input id="vr-share" type="checkbox"><span>Share my live position while riding</span></label><small>Your rider label is anonymous. Sharing starts only while this is enabled.</small><p id="vr-message" role="status"></p><div id="vr-conflicts"></div><button id="vr-out" type="button">Sign out</button></details>';
+  box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>Online riders</strong><span id="vr-share-state" role="status" style="font-size:11px;padding:3px 7px;border-radius:999px;background:#454b46;white-space:nowrap;flex:none">Checking…</span></div><div id="vr-riders" style="margin:6px 0">Connecting…</div><details><summary>Account and live sharing</summary><div id="vr-user"></div><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input id="vr-share" type="checkbox"><span>Share my virtual route position during a ride</span></label><small>Your virtual route position is shared only during an active ride. Other riders see your anonymous label; your real GPS location is not shared.</small><p id="vr-message" role="status"></p><div id="vr-conflicts"></div><button id="vr-out" type="button">Sign out</button></details>';
   document.body.appendChild(box);
   const list = box.querySelector('#vr-riders');
+  const shareState = box.querySelector('#vr-share-state');
   const message = box.querySelector('#vr-message');
   const sharing = box.querySelector('#vr-share');
   const conflicts = box.querySelector('#vr-conflicts');
@@ -43,9 +44,16 @@
 
     const selectedSharing = () => sharing.checked;
     function stop() { if (stopPresence) { stopPresence(); stopPresence = null; } }
+    function updateSharingStatus() {
+      const enabled = selectedSharing();
+      shareState.textContent = enabled ? 'Live sharing is on' : 'Live sharing is off';
+      shareState.style.background = enabled ? '#245d43' : '#454b46';
+      shareState.style.color = enabled ? '#d9ffdf' : '#fff';
+    }
     function start() {
       stop();
-      if (!uid || !selectedSharing()) { window.vrideOtherRiders = []; list.textContent = 'Live sharing is off.'; return; }
+      updateSharingStatus();
+      if (!uid || !selectedSharing()) { window.vrideOtherRiders = []; list.textContent = 'Turn on live sharing to see online riders.'; return; }
       try {
         stopPresence = presence.start({
           getRideState: () => window.vrideRideState,
@@ -95,7 +103,7 @@
       sharing.checked = localStorage.getItem(consentKey) === '1';
       renderConflicts();
       start();
-    }, error => { list.textContent = 'Sign-in status is unavailable.'; message.textContent = error?.message || ''; });
+    }, error => { shareState.textContent = 'Sharing status unavailable'; list.textContent = 'Sign-in status is unavailable.'; message.textContent = error?.message || ''; });
 
     window.addEventListener('vride-auth-state-changing', () => { stop(); uid = null; });
 
@@ -124,6 +132,7 @@
     });
     completeStravaOAuthReturn().catch(error => { message.textContent = error?.message || 'Strava callback failed.'; });
   }).catch(error => {
+    shareState.textContent = 'Sharing status unavailable';
     list.textContent = 'Firebase could not be loaded.';
     message.textContent = error?.message || 'Check your connection and try again.';
   });

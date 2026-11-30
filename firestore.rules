@@ -81,8 +81,12 @@ service cloud.firestore {
     match /users/{uid}/profile/preferences {
       allow read: if signedInAs(uid);
       allow create, update: if signedInAs(uid)
-        && request.resource.data.keys().hasOnly(['kit', 'updatedAt'])
-        && request.resource.data.kit in ['visma-2026', 'uae-2026', 'lidl-trek-2026', 'soudal-2026', 'ef-2026', 'picnic-2026']
+        && request.resource.data.keys().hasOnly(['kit', 'language', 'updatedAt'])
+        && request.resource.data.keys().hasAny(['kit', 'language'])
+        && (!('kit' in request.resource.data)
+          || request.resource.data.kit in ['visma-2026', 'uae-2026', 'lidl-trek-2026', 'soudal-2026', 'ef-2026', 'picnic-2026'])
+        && (!('language' in request.resource.data)
+          || request.resource.data.language in ['en', 'nl', 'de'])
         && request.resource.data.updatedAt == request.time;
       allow delete: if signedInAs(uid);
     }

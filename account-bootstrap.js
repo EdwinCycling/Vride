@@ -8,6 +8,7 @@
   const rawRemove = Storage.prototype.removeItem;
   window.vrideStorageRaw = { get: rawGet, set: rawSet, remove: rawRemove };
   let uid = rawGet.call(localStorage, 'vride-firebase-uid');
+  window.vrideAccountUid = uid || null;
   let activeUid = null;
   const initialValues = Object.create(null);
   const accountPath = location.pathname.endsWith('/account.html') || location.pathname === '/account.html';
@@ -16,6 +17,8 @@
     if (!appKeys.test(String(name)) || marker(String(name))) return name;
     return `${uid ? `account:${uid}` : 'pending'}:${name}`;
   };
+  const LANGUAGES = new Set(['en', 'nl', 'de']);
+  let applyingAccountLanguage = false;
 
   for (const key of [
     'vride-settings-v1', 'vride-world-map-setup', 'vride-gpx-library-v1', 'vride-custom-route',
@@ -67,11 +70,16 @@
       stopCloudWatch = null;
       window.vrideFlushCloudStorage = null;
       if (!user) {
+        if (!accountPath) document.documentElement.style.visibility = 'hidden';
+        window.vrideAccountUid = null;
+        activeUid = null;
+        uid = null;
         rawRemove.call(localStorage, 'vride-firebase-uid');
         sessionStorage.removeItem('vride-firebase-ready');
         if (!accountPath) location.replace('/');
         return;
       }
+      window.vrideAccountUid = user.uid;
       if (activeUid === user.uid) return;
       activeUid = user.uid;
       if (uid !== user.uid) {
@@ -83,6 +91,33 @@
       }
       try {
         const sync = await syncUserStorage(uid, { initialValues });
+        const { getUserProfile, saveUserProfile } = await import('./firebase/vride-firebase.js');
+        await new Promise(resolve => {
+          if (window.ICSA_I18N) resolve();
+          else document.addEventListener('icsa:i18n-ready', resolve, { once: true });
+        });
+        if (activeUid === uid && window.ICSA_I18N) {
+          const languageKey = `account:${uid}:vride-language-v1`;
+          const localLanguage = rawGet.call(localStorage, languageKey);
+          let profile = null;
+          let profileLoaded = true;
+          try { profile = await getUserProfile(uid); }
+          catch { profileLoaded = false; }
+          if (activeUid === uid) {
+            const language = LANGUAGES.has(profile?.language) ? profile.language : LANGUAGES.has(localLanguage) ? localLanguage : window.ICSA_I18N.language;
+            rawSet.call(localStorage, languageKey, language);
+            if (window.ICSA_I18N.language !== language) {
+              applyingAccountLanguage = true;
+              try { window.ICSA_I18N.setLanguage(language); }
+              finally { applyingAccountLanguage = false; }
+            }
+            if (profileLoaded && !LANGUAGES.has(profile?.language)) {
+              try { await saveUserProfile({ language }, uid); }
+              catch { profileLoaded = false; }
+            }
+            if (!profileLoaded) sync.errors.push({ key: 'language', message: 'Your language is saved on this device but could not sync.' });
+          }
+        }
         sessionStorage.setItem('vride-firebase-ready', uid);
         window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: sync.errors.length ? 'error' : 'ready', ...sync } }));
         stopCloudWatch = watchUserStorage(uid);
@@ -95,6 +130,15 @@
         document.documentElement.style.visibility = '';
       }
     }, showBootstrapError);
+    document.addEventListener('icsa:languagechange', event => {
+      const language = event.detail?.language;
+      const languageUid = activeUid;
+      if (applyingAccountLanguage || !languageUid || languageUid !== uid || !LANGUAGES.has(language)) return;
+      rawSet.call(localStorage, `account:${languageUid}:vride-language-v1`, language);
+      import('./firebase/vride-firebase.js').then(({ saveUserProfile }) => saveUserProfile({ language }, languageUid)).catch(error => {
+        window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: 'error', message: error?.message || 'Your language is saved on this device but could not sync.' } }));
+      });
+    });
   }).catch(error => {
     window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: 'error', message: error?.message || 'Firebase could not be loaded.' } }));
     showBootstrapError('Firebase could not be loaded. Retry when the connection is available or open account sign-in. Your local data has been kept.');

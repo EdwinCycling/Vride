@@ -27,8 +27,8 @@ export function fitRouteGround({heights,gridSize,worldSize,samples,passes=100}) 
   const a=z*width+x,b=(z+1)*width+x,c=b+1,d=a+1;
   const ids=u+v<=1?[a,b,d]:[c,b,d];
   const w=u+v<=1?[1-u-v,v,u]:[u+v-1,1-u,1-v];
-  const actual=ids.reduce((sum,id,i)=>sum+heights[id]*w[i],0);
-  const target=p.y-(p.kind==='sand'?.2:.6),delta=Math.max(-.8,Math.min(.8,(target-actual)*.55));
+   const actual=ids.reduce((sum,id,i)=>sum+heights[id]*w[i],0);
+   const target=p.y-(p.kind==='sand'?.2:.6),delta=Math.max(-.8,Math.min(.8,(target-actual)*.55));
   const norm=w.reduce((sum,value)=>sum+value*value,0);
   for(let i=0;i<3;i++) heights[ids[i]]+=delta*w[i]/norm;
  }

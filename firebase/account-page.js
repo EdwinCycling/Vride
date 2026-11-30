@@ -69,6 +69,8 @@ $('#import').addEventListener('click', async event => {
   if (!currentUser) return;
   const sourceValue = $('#source').value;
   const source = sourceValue === 'legacy' ? { type: 'legacy', id: null } : { type: 'account', id: sourceValue.slice('account:'.length) };
+  if (source.type === 'account' && source.id !== currentUser.uid &&
+      !window.confirm('This copies data from another account’s local browser cache into the signed-in account. Continue only if you control both accounts.')) return;
   event.currentTarget.disabled = true;
   error.textContent = '';
   status.textContent = 'Importing selected local items…';

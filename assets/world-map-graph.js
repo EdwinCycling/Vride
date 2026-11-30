@@ -1,4 +1,5 @@
 import { STELVIO_ROUTE_DATA as STELVIO } from './stelvio-route-data.js?v=1';
+import { WORLD_GPX_ROUTES } from './world-gpx-route-data.js?v=4';
 
 function pineHollowSwitchbackPoints() {
   const points = [[770, 290], [773, 283], [775, 270]];
@@ -43,6 +44,90 @@ const STELVIO_RIDGE_GEOMETRY=ridgePoints.map(([x,z],index)=>{
   return rotateStelvioPoint([x*c-z*s,x*s+z*c]);
 });
 
+const WORLD_MAP_METERS_PER_UNIT = 20;
+const WORLD_MAP_WORLD_OFFSET = [5031.25 - 881.14 * WORLD_MAP_METERS_PER_UNIT, -464.39 - 214.82 * WORLD_MAP_METERS_PER_UNIT];
+const mapPointToWorld = ([x, y]) => [x * WORLD_MAP_METERS_PER_UNIT + WORLD_MAP_WORLD_OFFSET[0], y * WORLD_MAP_METERS_PER_UNIT + WORLD_MAP_WORLD_OFFSET[1]];
+const roadLength = points => points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point[0] - points[index][0], point[1] - points[index][1]), 0);
+function smoothMapRoad(points, samplesPerBend = 5) {
+  const padded = [points[0], ...points, points.at(-1)], curve = [];
+  for (let index = 1; index < padded.length - 2; index++) {
+    const [p0, p1, p2, p3] = padded.slice(index - 1, index + 3);
+    for (let step = 0; step < samplesPerBend; step++) {
+      const t = step / samplesPerBend, t2 = t * t, t3 = t2 * t;
+      const point = [0, 1].map(axis => 0.5 * ((2 * p1[axis]) + (-p0[axis] + p2[axis]) * t
+        + (2 * p0[axis] - 5 * p1[axis] + 4 * p2[axis] - p3[axis]) * t2
+        + (-p0[axis] + 3 * p1[axis] - 3 * p2[axis] + p3[axis]) * t3));
+      curve.push(point.map(value => +value.toFixed(2)));
+    }
+  }
+  curve.push(points.at(-1));
+  return curve;
+}
+const GPX_WORLD_NODES = WORLD_GPX_ROUTES.flatMap(route => {
+  const routeStem = route.id.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+  const worldPosition = mapPointToWorld(route.mapStart);
+  return [
+    { id: `${routeStem}-start`, name: `${route.title} start`, kind: 'start', x: route.mapStart[0], y: route.mapStart[1], elevationMeters: route.startElevationMeters, worldPosition },
+    { id: `${routeStem}-finish`, name: `${route.title} finish`, kind: 'junction', x: route.mapEnd[0], y: route.mapEnd[1], elevationMeters: route.endElevationMeters, worldPosition: [worldPosition[0] + route.geometryPoints.at(-1)[0], worldPosition[1] + route.geometryPoints.at(-1)[1]] }
+  ];
+});
+const GPX_ADDITIONAL_NODES = [
+  { id: 'tuesday-flanders-junction', name: 'Vlaanderen road junction', kind: 'junction', x: 1148, y: 463,
+    elevationMeters: WORLD_GPX_ROUTES.find(route => route.id === 'tuesdayFlanders').startElevationMeters, worldPosition: mapPointToWorld([1148, 463]) }
+];
+const GPX_MAP_NODES = [...GPX_WORLD_NODES, ...GPX_ADDITIONAL_NODES];
+const GPX_ROUTE_SEGMENTS = WORLD_GPX_ROUTES.flatMap(route => {
+  const stem = route.id.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+  const start = `${stem}-start`, finish = `${stem}-finish`, routeLabel = route.title;
+  const endPoint = route.geometryPoints.at(-1);
+  return [
+    { id: `${stem}-route`, name: routeLabel, kind: 'gpx-route', from: start, to: finish, lengthMeters: route.lengthMeters,
+      landscape: `GPX route · ${routeLabel}`, profileBaseMeters: route.startElevationMeters, source: route.source,
+      geometryPoints: route.geometryPoints, geometryPointSpacingMeters: 20, mapPoints: route.mapPoints,
+      mapLabel: { x: route.mapStart[0], y: route.mapStart[1] - 13, text: `${routeLabel} · ${(route.lengthMeters / 1000).toFixed(1)} km` }, elevationProfile: route.elevationProfile },
+    { id: `${stem}-close`, name: `${routeLabel} synthetic closing road`, kind: 'gpx-connector', from: finish, to: start,
+      lengthMeters: route.closingLengthMeters, landscape: 'Synthetic GPX loop closure', profileBaseMeters: route.endElevationMeters,
+      source: `Synthetic mapped connector closing the ${route.source} endpoints; original GPX track and elevation are unchanged.`,
+      geometryPoints: route.closeGeometryPoints, geometryPointSpacingMeters: Math.max(1, route.closingLengthMeters / Math.max(1, route.closeGeometryPoints.length - 1)),
+      mapPoints: route.mapClosurePoints, mapLabel: { x: route.mapClosurePoints[Math.floor(route.mapClosurePoints.length / 2)][0], y: route.mapClosurePoints[Math.floor(route.mapClosurePoints.length / 2)][1] - 10, text: `Synthetic close · ${(route.closingLengthMeters / 1000).toFixed(1)} km` }, elevationProfile: route.closeElevationProfile }
+  ];
+});
+const GPX_REGION_LINKS = [
+  { from: 'leuven-city-start', to: 'tuesday-flanders-junction', id: 'leuven-to-tuesday-flanders', name: 'Leuven–Vlaanderen Road', bends: [[1023.9, 348.9], [1050, 366], [1075, 382], [1100, 400], [1123, 423], [1140, 443]] },
+  { from: 'tuesday-flanders-junction', to: 'tuesday-border-start', id: 'tuesday-flanders-to-border', name: 'Flanders Ridge Road', bends: [[1165, 438], [1185, 415], [1207, 397], [1230, 384], [1252, 372]] },
+  { from: 'tuesday-flanders-junction', to: 'tuesday-flanders-start', id: 'tuesday-flanders-access', name: 'Vlaanderen Access Road', bends: [[1132, 470], [1115, 480]] },
+  { from: 'tuesday-border-start', to: 'pienza-start', id: 'tuesday-border-to-pienza', name: 'Borderlands Valley Road', bends: [[1242.5, 312.4], [1215, 285], [1190, 255], [1170, 225], [1151.1, 188.9]] },
+  { from: 'pienza-start', to: 'leuven-city-start', id: 'pienza-to-leuven', name: 'Toscana–Leuven Road', bends: [[1142.4, 122.4], [1110, 112], [1080, 120], [1055, 145], [1043, 185], [1035, 230], [1032.6, 282.5]] }
+].map(({ from, to, id, name, bends }) => {
+  const a = GPX_MAP_NODES.find(node => node.id === from), b = GPX_MAP_NODES.find(node => node.id === to);
+  const mapPoints = smoothMapRoad([[a.x, a.y], ...bends, [b.x, b.y]]);
+  const worldPoints = mapPoints.map(mapPointToWorld), origin = worldPoints[0];
+  const geometryPoints = worldPoints.map(([x, y]) => [+((x - origin[0]).toFixed(2)), +((y - origin[1]).toFixed(2))]);
+  const lengthMeters = Math.round(roadLength(geometryPoints));
+  return { id, name, kind: 'gpx-connector', from, to, lengthMeters,
+    landscape: 'Rolling countryside road', profileBaseMeters: a.elevationMeters,
+    source: 'Authored winding connector joining the GPX loops on the shared world map.',
+    geometryPoints, geometryPointSpacingMeters: Math.max(20, lengthMeters / Math.max(1, geometryPoints.length - 1)),
+    mapPoints, mapLabel: { x: mapPoints[Math.floor(mapPoints.length / 2)][0], y: mapPoints[Math.floor(mapPoints.length / 2)][1] - 10, text: `${name} · ${(lengthMeters / 1000).toFixed(1)} km` },
+    elevationProfile: [[0, a.elevationMeters], [lengthMeters, b.elevationMeters]] };
+});
+
+const GPX_GATEWAY_NODE = GPX_WORLD_NODES.find(node => node.id === 'pienza-start');
+const GPX_GATEWAY_WORLD_START = [5031.25, -464.39];
+const GPX_GATEWAY_MAP_POINTS = smoothMapRoad([[881.14, 214.82], [860, 206], [847, 185], [846, 150], [850, 120], [870, 92], [915, 78], [970, 70], [1025, 72], [1075, 82], [1120, 94], [1160, 98], [1190, 95], [GPX_GATEWAY_NODE.x, GPX_GATEWAY_NODE.y]]);
+const GPX_GATEWAY_GEOMETRY = GPX_GATEWAY_MAP_POINTS.map(mapPointToWorld).map(([x, y]) => [+(x - GPX_GATEWAY_WORLD_START[0]).toFixed(2), +(y - GPX_GATEWAY_WORLD_START[1]).toFixed(2)]);
+const GPX_GATEWAY_LENGTH = Math.round(roadLength(GPX_GATEWAY_GEOMETRY));
+const GPX_NETWORK_GATEWAY = {
+  id: 'alpine-junction-to-gpx-gateway', name: 'Eastern Ridge Road', kind: 'gpx-connector',
+  from: 'track-alpine-junction', to: 'pienza-start', lengthMeters: GPX_GATEWAY_LENGTH,
+  landscape: 'Coastal rise into the eastern hills', profileBaseMeters: 101,
+  source: 'Authored winding connector from Alpine Junction into the shared GPX world map.',
+  geometryPoints: GPX_GATEWAY_GEOMETRY, geometryPointSpacingMeters: Math.max(20, GPX_GATEWAY_LENGTH / Math.max(1, GPX_GATEWAY_GEOMETRY.length - 1)),
+  mapPoints: GPX_GATEWAY_MAP_POINTS,
+  mapLabel: { x: 1038, y: 100, text: `Eastern Ridge Road · ${(GPX_GATEWAY_LENGTH / 1000).toFixed(1)} km` },
+  elevationProfile: [[0, 101], [GPX_GATEWAY_LENGTH, GPX_GATEWAY_NODE.elevationMeters]]
+};
+
 export const WORLD_MAP_GRAPH = {
   id: 'coast-track-seed',
   title: 'Coast, track, Stelvio, hill and forest MTB loop',
@@ -68,7 +153,8 @@ export const WORLD_MAP_GRAPH = {
     { id: 'hill-summit', name: 'Greenfell summit · 415 m', kind: 'summit', x: 555, y: 105, elevationMeters: 415 },
     { id: 'stelvio-gate', name: 'Stelvio AI fork · 100 m', kind: 'junction', x: STELVIO_START[0], y: STELVIO_START[1], elevationMeters: STELVIO.virtualStartElevationMeters, worldPosition: STELVIO_WORLD_ORIGIN },
     { id: 'stelvio-pass', name: `Stelvio Pass · ${Math.round(STELVIO.virtualPassElevationMeters).toLocaleString('en-US')} m`, kind: 'summit', x: STELVIO_PASS[0], y: STELVIO_PASS[1], elevationMeters: STELVIO.virtualPassElevationMeters, worldOffsetFrom: 'stelvio-gate', worldOffset: STELVIO_CLIMB_GEOMETRY.at(-1) },
-    { id: 'stelvio-ridge-end', name: `Stelvio valley · ${Math.round(STELVIO.virtualEndElevationMeters)} m`, kind: 'junction', x: STELVIO_EXIT[0], y: STELVIO_EXIT[1], elevationMeters: STELVIO.virtualEndElevationMeters, worldOffsetFrom: 'stelvio-pass', worldOffset: STELVIO_RIDGE_GEOMETRY.at(-1) }
+    { id: 'stelvio-ridge-end', name: `Stelvio valley · ${Math.round(STELVIO.virtualEndElevationMeters)} m`, kind: 'junction', x: STELVIO_EXIT[0], y: STELVIO_EXIT[1], elevationMeters: STELVIO.virtualEndElevationMeters, worldOffsetFrom: 'stelvio-pass', worldOffset: STELVIO_RIDGE_GEOMETRY.at(-1) },
+    ...GPX_MAP_NODES
   ],
   segments: [
     {
@@ -209,7 +295,10 @@ export const WORLD_MAP_GRAPH = {
       lengthMeters: 4100, landscape: 'Green coastal valley', profileBaseMeters: 0,
       mapPoints: [[340,350],[306,311],[265,300],[220,305],[175,320],[120,350],[100,410]], mapLabel: { x: 192, y: 300, text: 'Coast Return' },
       elevationProfile: [[0,0],[621,3],[1242,8],[1988,12],[2733,9],[3479,4],[4100,0]]
-    }
+    },
+    ...GPX_ROUTE_SEGMENTS,
+    ...GPX_REGION_LINKS,
+    GPX_NETWORK_GATEWAY
   ],
   junctions: [
     { id: 'coast-start', name: 'Coast start split', branches: [
@@ -287,6 +376,8 @@ const ROUTE_STYLE = {
   track: { color: '#bd6553', width: 8, dash: '' },
   'gpx-climb': { color: '#c09343', width: 9, dash: '' },
   'gpx-descent': { color: '#7d8a54', width: 8, dash: '' },
+  'gpx-route': { color: '#6b61a8', width: 7, dash: '' },
+  'gpx-connector': { color: '#bb725d', width: 6, dash: '7 5' },
   trail: { color: '#73533a', width: 4, dash: '2 6' }
 };
 
@@ -303,7 +394,8 @@ const WORLD_MAP_STARTS = [
   { id: 'hill-gate', label: 'Hill Gate', x: 560, y: 265, note: 'Greenfell Peaks sit north of Hill Gate. Start the 6.8 km Greenfell climb here, or continue toward the Alpine Fork and Stelvio.' },
   { id: 'stelvio-gate', label: 'Alpine Fork · Stelvio', x: STELVIO_START[0], y: STELVIO_START[1], note: 'Start on the Stelvio approach. The HC climb reaches the virtual pass after 13.9 km; continue over the pass or turn around to descend.' },
   { id: 'stelvio-pass', label: 'Stelvio Pass', x: STELVIO_PASS[0], y: STELVIO_PASS[1], note: `Start at the virtual ${Math.round(STELVIO.virtualPassElevationMeters).toLocaleString('en-US')} m pass and choose reverse to descend the Stelvio AI climb.` },
-  { id: 'stelvio-ridge-end', label: 'Stelvio Valley · 827 m', x: STELVIO_EXIT[0], y: STELVIO_EXIT[1], note: 'Start at the end of the GPX descent. Choose reverse to ride the 5.4 km descent profile back toward the pass; turn around at any time.' }
+  { id: 'stelvio-ridge-end', label: 'Stelvio Valley · 827 m', x: STELVIO_EXIT[0], y: STELVIO_EXIT[1], note: 'Start at the end of the GPX descent. Choose reverse to ride the 5.4 km descent profile back toward the pass; turn around at any time.' },
+  ...WORLD_GPX_ROUTES.map(route => { const node = GPX_WORLD_NODES.find(item => item.id === `${route.id.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}-start`); return { id: node.id, label: route.title, x: node.x, y: node.y, note: `${route.title}: ${(route.lengthMeters / 1000).toFixed(1)} km recorded GPX with ${route.ascentMeters} m raw ascent plus ${(route.closingLengthMeters / 1000).toFixed(1)} km clearly marked synthetic loop closure.` }; })
 ];
 
 export function renderWorldAtlas(selectedStart = 'coast-start') {
@@ -313,13 +405,16 @@ export function renderWorldAtlas(selectedStart = 'coast-start') {
     'alpine-junction-to-stelvio-gate': 'Alpine Fork · Stelvio', 'stelvio-gate-to-hill': 'Alpine Fork to Hill Gate',
     'stelvio-ai-climb': 'Stelvio AI · HC', 'stelvio-ridge-continuation': 'Stelvio descent · 5.4 km', 'stelvio-valley-return': 'Stelvio valley ring road',
     'greenfell-climb': 'Greenfell Climb', 'greenfell-descent': 'Greenfell Descent',
+    ...Object.fromEntries(GPX_ROUTE_SEGMENTS.map(segment => [segment.id, segment.name])),
     'east-bay-to-pine-trailhead': 'North Cape Link', 'pine-trailhead-to-hill': 'Woodland Link',
     'pine-hollow-mtb': 'Pine Hollow MTB', 'hill-to-bay': 'Hill Valley Return', 'bay-to-coast-start': 'Coast Return'
   };
   const roads = WORLD_MAP_GRAPH.segments.map(segment => {
     const points = segment.mapPoints.map(point => point.join(',')).join(' ');
-    const label = segment.mapLabel || { x: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][0], y: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][1] - 13, text: roadLabels[segment.id] || segment.name };
-    return `<polyline class="atlas-road-underlay" points="${points}"/><polyline class="atlas-road ${segment.kind}" data-world-segment="${segment.id}" points="${points}"/><text class="atlas-road-label" x="${label.x}" y="${label.y}">${label.text}</text>`;
+    const fallbackLabel = { x: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][0], y: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][1] - 13, text: roadLabels[segment.id] || segment.name };
+    const label = segment.kind === 'gpx-connector' && segment.id !== 'alpine-junction-to-gpx-gateway' ? null : segment.mapLabel || fallbackLabel;
+    const labelMarkup = label ? `<text class="atlas-road-label" x="${label.x}" y="${label.y}">${label.text}</text>` : '';
+    return `<polyline class="atlas-road-underlay" points="${points}"/><polyline class="atlas-road ${segment.kind}" data-world-segment="${segment.id}" points="${points}"/>${labelMarkup}`;
   }).join('');
   // Only label the selected marker: the separate start list supplies the full
   // overview, while the map remains legible where several Alpine starts meet.
@@ -329,21 +424,31 @@ export function renderWorldAtlas(selectedStart = 'coast-start') {
     const labelAnchor = anchorRight ? 'end' : 'start';
     return `<g class="atlas-start ${point.id === selectedStart ? 'active' : ''}" role="button" tabindex="0" aria-label="Start at ${point.label}" aria-pressed="${point.id === selectedStart}" data-world-start="${point.id}" transform="translate(${point.x} ${point.y})"><circle class="atlas-start-hit" r="16"/><circle class="atlas-start-halo" r="9"/><circle class="atlas-start-dot" r="5"/><text x="${labelX}" y="-13" text-anchor="${labelAnchor}" aria-hidden="true">${point.label}</text></g>`;
   }).join('');
-  return `<svg class="world-atlas" viewBox="0 0 950 510" role="group" aria-label="Fictional coastal cycling region with selectable start points and connected routes">
+  const regions = WORLD_GPX_ROUTES.map(route => {
+    const name = route.id === 'leuvenCity' ? 'LEUVEN · BOCHTEN & KORTE KLIMMEN' : route.id === 'tuesdayFlanders' ? 'VLAANDERENS MOOISTE' : route.id === 'tuesdayBorder' ? 'BORDERLANDS · EPISCHE GRENSRIT' : 'PIENZA · TOSCAANSE HEUVELS';
+    return `<text class="atlas-gpx-region-label" x="${route.mapRegionLabelPosition[0]}" y="${route.mapRegionLabelPosition[1]}" text-anchor="middle">${name}</text>`;
+  }).join('');
+  const landPath = 'M0 0H1500V625C1470 618 1442 631 1410 623C1378 615 1354 634 1320 626C1286 618 1260 638 1224 630C1188 622 1160 638 1124 630C1088 622 1060 638 1026 628C994 619 970 625 950 600C931 578 924 540 914 496C904 474 885 462 861 467C828 473 788 458 750 464C710 470 674 456 636 462C598 468 566 455 528 461C490 468 455 454 418 461C380 468 348 454 310 461C272 468 238 455 200 462C161 469 126 456 88 464C55 470 27 463 0 470Z';
+  const coastPath = 'M1500 625C1470 618 1442 631 1410 623C1378 615 1354 634 1320 626C1286 618 1260 638 1224 630C1188 622 1160 638 1124 630C1088 622 1060 638 1026 628C994 619 970 625 950 600C931 578 924 540 914 496C904 474 885 462 861 467C828 473 788 458 750 464C710 470 674 456 636 462C598 468 566 455 528 461C490 468 455 454 418 461C380 468 348 454 310 461C272 468 238 455 200 462C161 469 126 456 88 464C55 470 27 463 0 470';
+  return `<svg class="world-atlas" viewBox="0 0 1500 760" role="group" aria-label="One connected cycling world with coastal, mountain and four GPX route regions">
     <defs>
       <linearGradient id="atlas-sea" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#95c4c5"/><stop offset="1" stop-color="#bad8d2"/></linearGradient>
       <linearGradient id="atlas-terrain" x1="0" y1="1" x2=".8" y2="0"><stop stop-color="#e7e3cb"/><stop offset=".5" stop-color="#d5ddc5"/><stop offset="1" stop-color="#b4c4ae"/></linearGradient>
       <radialGradient id="atlas-relief"><stop stop-color="#9ba997" stop-opacity=".8"/><stop offset=".55" stop-color="#b9c3ad" stop-opacity=".55"/><stop offset="1" stop-color="#d7dfc9" stop-opacity="0"/></radialGradient>
       <pattern id="atlas-grain" width="42" height="42" patternUnits="userSpaceOnUse"><circle cx="7" cy="11" r=".8" fill="#708d75" opacity=".2"/><circle cx="28" cy="31" r=".65" fill="#708d75" opacity=".18"/><circle cx="38" cy="5" r=".6" fill="#708d75" opacity=".14"/></pattern>
-      <clipPath id="atlas-land-clip"><path d="M0 0H950V454C894 458 870 445 828 451C785 457 745 451 704 457C664 463 636 454 597 459C552 465 513 459 476 465C438 470 408 459 365 464C320 469 280 456 239 465C198 474 159 464 120 470C79 476 43 467 0 475Z"/></clipPath>
+      <clipPath id="atlas-land-clip"><path d="${landPath}"/></clipPath>
     </defs>
-    <rect width="950" height="510" fill="url(#atlas-sea)"/>
-    <path d="M0 0H950V454C894 458 870 445 828 451C785 457 745 451 704 457C664 463 636 454 597 459C552 465 513 459 476 465C438 470 408 459 365 464C320 469 280 456 239 465C198 474 159 464 120 470C79 476 43 467 0 475Z" fill="url(#atlas-terrain)" stroke="#8fae9c" stroke-width="2"/>
+    <rect width="1500" height="760" fill="url(#atlas-sea)"/>
+    <path d="${landPath}" fill="url(#atlas-terrain)" stroke="#8fae9c" stroke-width="2"/>
     <g clip-path="url(#atlas-land-clip)" pointer-events="none">
       <ellipse cx="535" cy="115" rx="240" ry="156" fill="url(#atlas-relief)"/>
       <ellipse cx="754" cy="118" rx="170" ry="125" fill="url(#atlas-relief)"/>
-      <path d="M80 40C179 6 287 47 326 112S269 213 194 237 55 219 0 171V31Z M625 207C708 164 810 194 887 245S922 333 865 361 746 338 685 320 568 248 625 207Z" fill="#5f8b72" opacity=".16"/>
-      <rect width="950" height="510" fill="url(#atlas-grain)"/>
+      <ellipse cx="995" cy="180" rx="190" ry="135" fill="url(#atlas-relief)"/>
+      <ellipse cx="1206" cy="360" rx="210" ry="180" fill="url(#atlas-relief)"/>
+      <ellipse cx="1166" cy="540" rx="230" ry="150" fill="url(#atlas-relief)"/>
+      <ellipse cx="1378" cy="330" rx="215" ry="175" fill="url(#atlas-relief)"/>
+      <path d="M80 40C179 6 287 47 326 112S269 213 194 237 55 219 0 171V31Z M625 207C708 164 810 194 887 245S922 333 865 361 746 338 685 320 568 248 625 207Z M930 90C1005 60 1064 78 1103 115S1154 167 1206 137 1320 93 1400 122 1470 149 1500 132V216C1439 250 1394 233 1343 254S1244 267 1191 244 1092 228 1047 180 1017 119 1030 90Z" fill="#5f8b72" opacity=".13"/>
+      <rect width="1500" height="760" fill="url(#atlas-grain)"/>
       <g fill="none" stroke="#819881" stroke-width="1" opacity=".38">
         <path d="M306 121C325 38 430 9 529 23S699 53 717 115 651 217 551 211 381 235 329 185 303 137 306 121Z"/>
         <path d="M329 120C346 53 432 31 522 44S675 68 691 118 633 197 546 191 399 214 351 172 325 134 329 120Z"/>
@@ -353,12 +458,18 @@ export function renderWorldAtlas(selectedStart = 'coast-start') {
         <path d="M650 64C692 28 753 24 810 42S892 88 879 135 816 179 771 166 697 173 668 142 622 88 650 64Z"/>
         <path d="M672 76C703 49 751 45 796 59S857 94 848 127 804 156 770 146 716 151 692 129 652 94 672 76Z"/>
         <path d="M695 88C717 69 750 66 781 76S826 102 817 120 790 136 768 130 729 132 713 117 680 100 695 88Z"/>
+        <path d="M915 116C968 75 1026 82 1068 111S1138 153 1192 123 1301 88 1390 123 1450 145 1490 126"/>
+        <path d="M916 143C973 105 1027 109 1069 138S1135 178 1190 151 1304 116 1392 150 1451 171 1492 151"/>
+        <path d="M920 172C976 137 1028 138 1072 165S1137 204 1191 179 1305 147 1390 179 1450 198 1490 179"/>
+        <path d="M930 352C985 321 1039 329 1082 354S1150 390 1204 365 1314 339 1390 373 1450 395 1492 373"/>
+        <path d="M932 384C988 352 1041 359 1085 386S1152 420 1207 396 1315 370 1392 405 1451 426 1494 406"/>
+        <path d="M948 514C1002 485 1057 493 1100 518S1167 550 1219 528 1325 501 1394 535 1450 557 1492 536"/>
       </g>
     </g>
-    <path d="M0 475C43 467 79 476 120 470C159 464 198 474 239 465C280 456 320 469 365 464C408 459 438 470 476 465C513 459 552 465 597 459C636 454 664 463 704 457C745 451 785 457 828 451C870 445 894 458 950 454" fill="none" stroke="#eee8cc" stroke-width="5" opacity=".85" pointer-events="none"/>
-    <g class="atlas-region-labels" pointer-events="none"><text x="62" y="318">WESTERN BAY</text><text x="446" y="67">GREENFELL PEAKS</text><text x="745" y="205">NORTH CAPE</text><text x="755" y="491">TIDELINE SEA</text></g>
+    <path d="${coastPath}" fill="none" stroke="#eee8cc" stroke-width="5" opacity=".85" pointer-events="none"/>
+    <g class="atlas-region-labels" pointer-events="none"><text x="62" y="318">WESTERN BAY</text><text x="446" y="67">GREENFELL PEAKS</text><text x="745" y="205">NORTH CAPE</text><text x="755" y="491">TIDELINE SEA</text><text x="1350" y="605">EASTERN LOWLANDS</text>${regions}</g>
     ${roads}${starts}
-    <g class="atlas-compass" transform="translate(912 36)" aria-hidden="true" pointer-events="none"><circle r="18"/><path d="M0 -12L-4 4 0 1 4 4Z"/><text y="-22" text-anchor="middle">N</text></g>
+    <g class="atlas-compass" transform="translate(1465 38)" aria-hidden="true" pointer-events="none"><circle r="18"/><path d="M0 -12L-4 4 0 1 4 4Z"/><text y="-22" text-anchor="middle">N</text></g>
   </svg>`;
 }
 

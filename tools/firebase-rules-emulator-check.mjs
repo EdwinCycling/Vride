@@ -28,6 +28,9 @@ try {
   await assertFails(set(ref(alice, path('bob')), route));
   await assertFails(get(ref(unauthenticated, 'presence')));
   await assertSucceeds(get(ref(bob, 'presence')));
+  await assertSucceeds(get(ref(bob, path('alice'))), 'signed-in riders can read the intentionally shared live position');
+  await assertFails(set(ref(bob, path('alice')), route), 'another rider cannot overwrite Alice\'s live position');
+  await assertFails(remove(ref(bob, path('alice'))), 'another rider cannot delete Alice\'s live position');
   await assertFails(set(ref(alice, path('alice')), { route: 'world', position: 12, length: 80, loop: false }));
   await assertFails(set(ref(alice, path('alice')), { ...route, email: 'private@example.test' }));
   await assertFails(set(ref(alice, path('alice')), { ...route, x: 1, y: 2, z: 3, heading: 0 }));
@@ -36,7 +39,7 @@ try {
   const world = { route: 'world', road: 'segment-1', position: 12, length: 80, loop: false, x: 1, y: 2, z: 3, heading: 0.2 };
   await assertSucceeds(set(ref(alice, path('alice')), world));
   await assertSucceeds(remove(ref(alice, path('alice'))));
-  console.log('RTDB Security Rules checks passed (10 allow/deny assertions).');
+  console.log('RTDB Security Rules checks passed (13 allow/deny assertions).');
 } finally {
   await env.cleanup();
 }

@@ -1,4 +1,4 @@
-import { terrainPatchHeight } from './world-scenery.js?v=5';
+import { terrainPatchHeight } from './world-scenery.js?v=6';
 function sample(grid, values, stride, x, z, component=0) {
   const fx=(x-grid.originX)/grid.step, fz=(z-grid.originZ)/grid.step;
   const ix=Math.max(0,Math.min(grid.width-2,Math.floor(fx))), iz=Math.max(0,Math.min(grid.height-2,Math.floor(fz)));
@@ -16,10 +16,21 @@ export function buildTerrainPatch({base, center, config, roads}) {
   for(let row=0;row<side;row++) for(let col=0;col<side;col++) {
     const i=row*side+col,x=center.x-config.halfSize+col*config.spacing,z=center.z-config.halfSize+row*config.spacing;
     const ground=sample(base,base.heights,1,x,z),edge=Math.min(col,row,n-col,n-row)*config.spacing;
-    const bx=Math.floor(x/bucketSize),bz=Math.floor(z/bucketSize);let near=false;
-    for(let dx=-1;dx<=1 && !near;dx++)for(let dz=-1;dz<=1 && !near;dz++)for(const p of buckets.get(`${bx+dx},${bz+dz}`)||[]) if((p[0]-x)**2+(p[1]-z)**2<64){near=true;break;}
+    const bx=Math.floor(x/bucketSize),bz=Math.floor(z/bucketSize);let nearestRoad=null,nearestRoadDistanceSq=64;
+    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const p of buckets.get(`${bx+dx},${bz+dz}`)||[]) {
+      const distanceSq=(p[0]-x)**2+(p[1]-z)**2;
+      if(distanceSq<nearestRoadDistanceSq){nearestRoad=p;nearestRoadDistanceSq=distanceSq;}
+    }
+    const near=!!nearestRoad;
     const textureNoise=(Math.sin(x*.17+z*.11)+Math.sin(x*.07-z*.19))*0.12;
-    positions.set([x,terrainPatchHeight(ground,ground+textureNoise,edge,near),z],i*3);uv.set([x/4,z/4],i*2);
+    let terrainY=terrainPatchHeight(ground,ground+textureNoise,edge,near);
+    if(nearestRoad && Number.isFinite(Number(nearestRoad[2]))) {
+      const distance=Math.sqrt(nearestRoadDistanceSq),roadHalfWidth=Math.max(.5,Number(nearestRoad[3])||3.5);
+      const blendStart=roadHalfWidth+.25,blendEnd=blendStart+4.5,t=Math.max(0,Math.min(1,(distance-blendStart)/(blendEnd-blendStart)));
+      const influence=1-t*t*(3-2*t),roadBed=Number(nearestRoad[2])-.6;
+      terrainY+=(Math.min(terrainY,roadBed)-terrainY)*influence;
+    }
+    positions.set([x,terrainY,z],i*3);uv.set([x/4,z/4],i*2);
     for(let k=0;k<3;k++){colors[i*3+k]=sample(base,base.colors,3,x,z,k);normals[i*3+k]=sample(base,base.normals,3,x,z,k);}
     for(let k=0;k<2;k++)mix[i*2+k]=sample(base,base.mix,2,x,z,k);shade[i]=sample(base,base.shade,1,x,z);
     if(row<n && col<n){const a=i,b=i+side,c=b+1,d=i+1;indices.set([a,b,d,b,c,d],(row*n+col)*6);}

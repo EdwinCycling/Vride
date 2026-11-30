@@ -35,7 +35,15 @@ try {
     'Strava credentials remain server-only');
 
   const profile = doc(owner, 'users/rider-a/profile/preferences');
-  await assertSucceeds(setDoc(profile, { kit: 'visma-2026', updatedAt: serverTimestamp() }),
+  await assertSucceeds(setDoc(profile, { language: 'nl', updatedAt: serverTimestamp() }),
+    'owner can store an approved account language');
+  await assertFails(setDoc(profile, { language: 'fr', updatedAt: serverTimestamp() }, { merge: true }),
+    'unsupported account languages are denied');
+  await assertFails(setDoc(profile, { language: 'nl', lastLogin: 'not-needed', updatedAt: serverTimestamp() }, { merge: true }),
+    'unapproved profile data such as app login history is denied');
+  await assertFails(setDoc(doc(other, 'users/rider-a/profile/preferences'), { language: 'de', updatedAt: serverTimestamp() }),
+    'a second user cannot change another account language');
+  await assertSucceeds(setDoc(profile, { kit: 'visma-2026', updatedAt: serverTimestamp() }, { merge: true }),
     'owner can store an approved private kit choice');
   await assertFails(setDoc(profile, { kit: 'unknown-kit', updatedAt: serverTimestamp() }),
     'unknown kit identifiers are denied');
@@ -46,7 +54,7 @@ try {
   await assertFails(updateDoc(ref, { revision: 4, updatedAt: serverTimestamp() }),
     'stale or skipped revision writes are rejected');
 
-  console.log('Firestore security rules tests passed (owner, cross-user, anonymous, chunks, revision, Strava).');
+  console.log('Firestore security rules tests passed (owner, cross-user, anonymous, chunks, revisions, language, Strava).');
 } finally {
   await environment.cleanup();
 }

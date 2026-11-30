@@ -23,12 +23,16 @@ export function mountClimbEventHud() {
     .climb-km-route{display:block;color:#c1d0c8;font-size:9px;letter-spacing:.08em;text-transform:uppercase}
     body.junction-sign-visible #climbEventHud{top:296px}
     body.junction-sign-visible #pacerPanel{top:auto;bottom:186px;transform:none}
-    @media(max-width:700px){#climbEventHud{top:58px;right:10px;width:min(285px,calc(100vw - 20px));padding:10px 11px}.climb-event-title{font-size:15px}.climb-event-time{font-size:27px}#climbKmMarker{top:334px;left:10px;width:min(250px,calc(100vw - 20px));padding:9px 10px}.climb-km-grade{font-size:22px}body.junction-sign-visible #climbEventHud{top:350px}}
-    @media(max-width:480px){body.junction-sign-visible #climbEventHud{top:314px}}
     .climb-event-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#d4f268;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    .climb-event-head-copy{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;flex:1}
+    .climb-event-toggle{flex:none;width:26px;height:26px;display:grid;place-items:center;padding:0;border:1px solid #ffffff45;border-radius:50%;color:#fff;background:#ffffff12;font:700 16px/1 system-ui,sans-serif;cursor:pointer}
+    .climb-event-toggle:hover,.climb-event-toggle:focus-visible{background:#ffffff28;outline:2px solid #d4f268;outline-offset:2px}
     .climb-event-state{color:#d8d8ce;font-size:10px;letter-spacing:0}
     .climb-event-title{display:block;margin-top:4px;font-size:17px;font-weight:750;letter-spacing:-.02em}
     .climb-event-meta{display:block;margin-top:2px;color:#c4c5bc;font-size:10px}
+    .climb-event-details{margin-top:7px}
+    #climbEventHud:not(.expanded) .climb-event-details{display:none}
+    #climbEventHud.expanded{z-index:31!important}
     .climb-event-time{display:block;margin:9px 0 7px;color:#fff;font-size:31px;font-variant-numeric:tabular-nums;font-weight:800;line-height:1}
     .climb-event-progress{height:4px;margin:0 0 9px;overflow:hidden;border-radius:5px;background:#ffffff20}
     .climb-event-progress i{display:block;width:0;height:100%;border-radius:5px;background:#d4f268;transition:width .25s linear}
@@ -37,7 +41,9 @@ export function mountClimbEventHud() {
     .climb-event-value span{display:block;color:#bcbeb5;font-size:9px;letter-spacing:.04em;text-transform:uppercase}
     .climb-event-value b{display:block;margin-top:2px;color:#fff;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
     .climb-event-value small{display:block;margin-top:1px;color:#d4f268;font-size:9px}
-    @media(max-width:700px){#climbEventHud{top:58px;right:10px;width:min(285px,calc(100vw - 20px));padding:10px 11px}.climb-event-title{font-size:15px}.climb-event-time{font-size:27px}}
+    @media(max-width:900px){#climbEventHud{top:202px;left:12px;right:auto;width:min(320px,calc(100vw - min(250px,43vw,32vh) - 48px));padding:9px 10px}.climb-event-title{margin-top:2px;font-size:14px}.climb-event-meta{font-size:9px}.climb-event-toggle{width:24px;height:24px}.climb-event-details{margin-top:8px}#climbEventHud.expanded{max-height:calc(100dvh - 230px);overflow:auto}#climbKmMarker{display:none!important}body.junction-sign-visible #climbEventHud{display:none!important}}
+    @media(max-height:700px) and (max-width:900px){#climbEventHud{top:166px}}
+    @media(max-width:480px){#climbEventHud{display:none!important}}
   `;
   document.head.append(style);
   const panel = document.createElement('aside');
@@ -45,9 +51,10 @@ export function mountClimbEventHud() {
   panel.hidden = true;
   panel.setAttribute('aria-label', 'Live climb data');
   panel.innerHTML = `
-    <div class="climb-event-head"><span id="climbEventCategory">CLIMB</span><span class="climb-event-state" id="climbEventState">Ready</span></div>
+    <div class="climb-event-head"><div class="climb-event-head-copy"><span id="climbEventCategory">CLIMB</span><span class="climb-event-state" id="climbEventState">Ready</span></div><button class="climb-event-toggle" id="toggleClimbDetails" type="button" aria-controls="climbEventDetails" aria-expanded="true" aria-label="Collapse climb details">−</button></div>
     <strong class="climb-event-title" id="climbEventTitle"></strong>
     <span class="climb-event-meta" id="climbEventMeta"></span>
+    <div class="climb-event-details" id="climbEventDetails">
     <strong class="climb-event-time" id="climbEventTime">00:00</strong>
     <div class="climb-event-progress" aria-hidden="true"><i id="climbEventProgress"></i></div>
     <div class="climb-event-grid">
@@ -58,7 +65,25 @@ export function mountClimbEventHud() {
       <div class="climb-event-value"><span>Gradient</span><b id="climbEventGrade">—</b><small id="climbEventGain">0 m gained</small></div>
       <div class="climb-event-value"><span>Distance</span><b id="climbEventDistance">0.0 km</b><small id="climbEventRemaining">0.0 km left</small></div>
       <div class="climb-event-value"><span>Peak</span><b id="climbEventMaxPower">—</b><small id="climbEventMaxHr">—</small></div>
-    </div>`;
+    </div></div>`;
+  const toggle = panel.querySelector('#toggleClimbDetails');
+  const compactLayout = window.matchMedia('(max-width: 900px)');
+  const syncExpandedState = () => {
+    const expanded = !compactLayout.matches;
+    panel.classList.toggle('expanded', expanded);
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.setAttribute('aria-label', expanded ? 'Collapse climb details' : 'Expand climb details');
+    toggle.textContent = expanded ? '−' : '+';
+  };
+  syncExpandedState();
+  toggle.addEventListener('click', () => {
+    const expanded = !panel.classList.contains('expanded');
+    panel.classList.toggle('expanded', expanded);
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.setAttribute('aria-label', expanded ? 'Collapse climb details' : 'Expand climb details');
+    toggle.textContent = expanded ? '−' : '+';
+  });
+  compactLayout.addEventListener?.('change', syncExpandedState);
   document.body.append(panel);
   const kmMarker = document.createElement('aside');
   kmMarker.id = 'climbKmMarker';

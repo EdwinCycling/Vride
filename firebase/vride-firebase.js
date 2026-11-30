@@ -1,7 +1,8 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
-  getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup,
-  signInWithRedirect, getRedirectResult, signOut,
+  getAuth, GoogleAuthProvider, onAuthStateChanged as subscribeAuthState, signInWithPopup,
+  signInWithRedirect, getRedirectResult, signOut, getIdTokenResult,
+  setPersistence, browserLocalPersistence,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, deleteDoc,
@@ -13,8 +14,8 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './config.js';
 import { nextRevision, planStartupSync } from './storage-policy.mjs';
+import { MAX_LOGIN_AGE_MS, loginSessionExpiresAt } from './session-policy.mjs';
 
-export { onAuthStateChanged };
 export const SDK_VERSION = '13.4.0';
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -25,13 +26,40 @@ export const databaseSdk = Object.freeze({ ref, onValue, set, remove, onDisconne
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
 
-export function signInWithGoogle() {
+export async function signInWithGoogle() {
+  await setPersistence(auth, browserLocalPersistence);
   const preferRedirect = matchMedia('(max-width: 700px)').matches || /iPad|iPhone|iPod|Android/i.test(navigator.userAgent);
   return preferRedirect ? signInWithRedirect(auth, provider) : signInWithPopup(auth, provider);
 }
 
 export function completeRedirectSignIn() { return getRedirectResult(auth); }
 export function signOutUser() { return signOut(auth); }
+export { MAX_LOGIN_AGE_MS, loginSessionExpiresAt };
+export function onAuthStateChanged(targetAuth, listener, onError) {
+  let generation = 0;
+  let expiryTimer = null;
+  let closed = false;
+  const clearExpiry = () => { if (expiryTimer !== null) clearTimeout(expiryTimer); expiryTimer = null; };
+  const unsubscribe = subscribeAuthState(targetAuth, async user => {
+    const currentGeneration = ++generation;
+    clearExpiry();
+    if (!user) { if (!closed) listener(null); return; }
+    try {
+      const token = await getIdTokenResult(user);
+      if (closed || currentGeneration !== generation || targetAuth.currentUser?.uid !== user.uid) return;
+      const expiresAt = loginSessionExpiresAt(token.claims.auth_time);
+      const remaining = expiresAt - Date.now();
+      if (remaining <= 0) { await signOut(targetAuth); return; }
+      expiryTimer = setTimeout(() => {
+        if (targetAuth.currentUser?.uid === user.uid) signOut(targetAuth).catch(reason => { if (!closed) onError?.(reason); });
+      }, remaining);
+      listener(user);
+    } catch (reason) {
+      if (!closed && currentGeneration === generation) onError?.(reason);
+    }
+  }, reason => { if (!closed) onError?.(reason); });
+  return () => { closed = true; generation++; clearExpiry(); unsubscribe(); };
+}
 export async function getIdToken(forceRefresh = false) {
   if (!auth.currentUser) throw new Error('Sign in with Google first.');
   return auth.currentUser.getIdToken(forceRefresh);
@@ -45,14 +73,18 @@ export async function authorizedFetch(path, options = {}) {
 
 const profileRef = uid => doc(firestore, 'users', uid, 'profile', 'preferences');
 const KIT_IDS = new Set(['visma-2026', 'uae-2026', 'lidl-trek-2026', 'soudal-2026', 'ef-2026', 'picnic-2026']);
+const LANGUAGES = new Set(['en', 'nl', 'de']);
 export async function getUserProfile(uid = auth.currentUser?.uid) {
   if (!safeId(uid)) return {};
   const snapshot = await getDoc(profileRef(uid));
   return snapshot.exists() ? snapshot.data() : {};
 }
 export async function saveUserProfile(patch, uid = auth.currentUser?.uid) {
-  if (!safeId(uid) || !patch || Object.keys(patch).length !== 1 || !KIT_IDS.has(patch.kit)) throw new TypeError('Invalid account profile update.');
-  await setDoc(profileRef(uid), { kit: patch.kit, updatedAt: firestoreTimestamp() }, { merge: true });
+  const keys = patch && Object.keys(patch);
+  const validKit = keys?.length === 1 && keys[0] === 'kit' && KIT_IDS.has(patch.kit);
+  const validLanguage = keys?.length === 1 && keys[0] === 'language' && LANGUAGES.has(patch.language);
+  if (!safeId(uid) || (!validKit && !validLanguage)) throw new TypeError('Invalid account profile update.');
+  await setDoc(profileRef(uid), { ...patch, updatedAt: firestoreTimestamp() }, { merge: true });
 }
 
 // The local app and server use a common token provider. Do not persist or log ID tokens.

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vride · Worldmap preview</title>
+  <link rel="stylesheet" href="/world-atlas.css?v=7">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: clamp(18px, 3vw, 42px); background: #101714; color: #f3f2e9; font: 14px/1.5 system-ui, sans-serif; }
+    main { width: min(1500px, 100%); margin: 0 auto; }
+    .world-map-dialog { width: 100%; max-height: none; padding: 24px; }
+    .world-map-head { margin-bottom: 18px; }
+    .world-map-layout { display: block; }
+    .world-atlas-panel { max-width: 100%; }
+    .world-atlas-topline { display:flex; justify-content:space-between; gap:12px; }
+    .world-atlas-topline span:first-child { display:flex; align-items:center; gap:7px; }
+    .world-atlas { width: 100%; height: auto; max-height: none !important; }
+    .world-atlas-legend { display:flex; flex-wrap:wrap; gap:8px 16px; padding:11px 14px; color:#334c3d; background:#f7f7ed; font-size:11px; }
+    .world-atlas-legend span { display:flex; align-items:center; gap:6px; }
+    .world-atlas-legend i { display:inline-block; width:18px; height:4px; border-radius:3px; background:#d95e3e; }
+    .world-atlas-legend i.connector { height:3px; background:repeating-linear-gradient(90deg,#608565 0 5px,transparent 5px 8px); }
+    .world-atlas-legend i.track { background:#9c514e; }
+    .world-atlas-legend i.hills { background:#ba792e; }
+    .world-atlas-legend i.trail { height:3px; background:repeating-linear-gradient(90deg,#5a4032 0 2px,transparent 2px 5px); }
+    .world-atlas-legend i.gpx-route { background:#28758a; }
+    .world-atlas-legend i.gpx-connector { height:3px; background:repeating-linear-gradient(90deg,#608565 0 6px,transparent 6px 9px); }
+    .world-atlas-legend i.start { width:9px;height:9px;border-radius:50%;background:#c8e562;border:1px solid #254236; }
+    .preview-note { color:#c2ccc0; font-size:12px; margin:12px 2px 0; }
+  </style>
+</head>
+<body>
+  <main class="world-map-dialog">
+    <header class="world-map-head">
+      <div><span class="activity-eyebrow">ICSA cycling · one connected world</span><h2>Tidefold World Routes</h2><p>Eén doorlopende kaart met kustwegen, heuvels, vier GPX-routes en startpunten.</p></div>
+    </header>
+    <div class="world-map-layout">
+      <section class="world-atlas-panel" aria-label="Eén doorlopende Worldmap met vier GPX-routes">
+        <div class="world-atlas-topline"><span><i></i> Eén wereld · wegen, trails en vier GPX-rondes</span><span>VIRTUAL WORLD · MAP 01</span></div>
+        <div id="worldAtlasCanvas"></div>
+        <div class="world-atlas-legend"><span><i></i>Kustwegen</span><span><i class="connector"></i>Kronkelende landwegen</span><span><i class="track"></i>1 km baan</span><span><i class="hills"></i>Klimmen en afdalingen</span><span><i class="gpx-route"></i>GPX-routes</span><span><i class="gpx-connector"></i>Wegen / lusafsluitingen</span><span><i class="trail"></i>Forest singletrack</span><span><i class="start"></i>Startpunten</span></div>
+      </section>
+    </div>
+    <p class="preview-note">Lokale visuele preview van de broncode; de ride-app zelf is niet gestart.</p>
+  </main>
+  <script type="module">
+    import { renderWorldAtlas } from './assets/world-map-graph.js?v=36';
+    document.getElementById('worldAtlasCanvas').innerHTML = renderWorldAtlas('coast-start');
+  </script>
+</body>
+</html>
+
+

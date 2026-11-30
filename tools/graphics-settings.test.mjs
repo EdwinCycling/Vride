@@ -39,7 +39,6 @@ test('graphicsProfile scales real rendering controls monotonically across 0–10
   assert.equal(graphicsTierLabel(10), 'Highest FPS');
   assert.equal(graphicsTierLabel(90), 'High detail');
 });
-
 test('graphics startup can update online rider shadows', () => {
   const ridePage = readFileSync(new URL('../ride.html', import.meta.url), 'utf8');
   const riderMapDeclaration = ridePage.indexOf('const onlineRiderModels = new Map();');
