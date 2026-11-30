@@ -33,30 +33,34 @@ export function buildPresenceRecord(uid, state) {
   return record;
 }
 
+function projectPresenceSessions(uid, sessions) {
+  if (!USER_ID.test(uid || '') || !sessions || typeof sessions !== 'object' || Array.isArray(sessions)) return [];
+  return Object.entries(sessions).flatMap(([sessionId, record]) => {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) return [];
+    const safe = buildPresenceRecord(uid, { active: true, ...record });
+    if (!safe) return [];
+    return [{ id: `${uid}:${sessionId}`, name: `Rider ${uid.slice(0, 6)}`, ...safe }];
+  });
+}
+
 /** Convert a snapshot into the rider shape already consumed by ride.html. */
 export function projectPresenceSnapshot(value, ownUid) {
-  if (!value || typeof value !== 'object') return [];
-  return Object.entries(value).flatMap(([uid, sessions]) => {
-    if (uid === ownUid || !sessions || typeof sessions !== 'object') return [];
-    return Object.entries(sessions).flatMap(([sessionId, record]) => {
-      if (!record || typeof record !== 'object') return [];
-      const safe = buildPresenceRecord(uid, { active: true, ...record });
-      if (!safe) return [];
-      return [{ id: `${uid}:${sessionId}`, name: `Rider ${uid.slice(0, 6)}`, ...safe }];
-    });
-  });
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+  return Object.entries(value).flatMap(([uid, sessions]) =>
+    uid === ownUid ? [] : projectPresenceSessions(uid, sessions));
 }
 
 /**
  * Firebase RTDB presence transport. Call start after Firebase Auth has settled.
  * databaseSdk is the modular Firebase Database API imported by the app's shared
- * Firebase module: { ref, onValue, onDisconnect, set, remove }.
+ * Firebase module: { ref, onValue, onChildAdded, onChildChanged, onChildRemoved,
+ * onDisconnect, set, remove }.
  */
 export function createRealtimePresence({ database, auth, databaseSdk }) {
   if (!database || !auth || !databaseSdk) throw new TypeError('Firebase database, auth and database SDK are required.');
-  const { ref, onValue, onDisconnect, set, remove } = databaseSdk;
-  if (![ref, onValue, onDisconnect, set, remove].every(fn => typeof fn === 'function')) {
-    throw new TypeError('databaseSdk must provide ref, onValue, onDisconnect, set and remove.');
+  const { ref, onValue, onChildAdded, onChildChanged, onChildRemoved, onDisconnect, set, remove } = databaseSdk;
+  if (![ref, onValue, onChildAdded, onChildChanged, onChildRemoved, onDisconnect, set, remove].every(fn => typeof fn === 'function')) {
+    throw new TypeError('databaseSdk must provide ref, value/child listeners, onDisconnect, set and remove.');
   }
 
   let stopCurrent = null;
@@ -75,25 +79,53 @@ export function createRealtimePresence({ database, auth, databaseSdk }) {
       let stopped = false;
       let disconnectArmed = false;
       let disconnectRef = null;
+      let hasPublishedRecord = false;
+      let lastPublishedRecord = null;
       let publishChain = Promise.resolve();
+      const sameRecord = (left, right) => left && right &&
+        Object.keys(left).length === Object.keys(right).length &&
+        Object.keys(left).every(key => left[key] === right[key]);
       const publish = () => {
         if (!disconnectArmed || stopped) return;
         const record = isSharingEnabled() ? buildPresenceRecord(uid, getRideState()) : null;
         publishChain = publishChain.catch(() => {}).then(async () => {
           if (stopped || !disconnectArmed) return;
           if (!record) {
+            if (!hasPublishedRecord) return;
             await remove(ownRef);
+            hasPublishedRecord = false;
+            lastPublishedRecord = null;
             return;
           }
+          if (hasPublishedRecord && sameRecord(record, lastPublishedRecord)) return;
           await set(ownRef, record);
+          hasPublishedRecord = true;
+          lastPublishedRecord = record;
         });
         publishChain.catch(error => onError(error));
       };
-      const unsubscribeRiders = onValue(ridersRef, snapshot => {
-        onRiders(projectPresenceSnapshot(snapshot.val(), uid));
-      });
+      const riders = new Map();
+      const replaceRiderSessions = (riderUid, sessions) => {
+        if (typeof riderUid !== 'string') return;
+        const prefix = `${riderUid}:`;
+        for (const riderId of riders.keys()) if (riderId.startsWith(prefix)) riders.delete(riderId);
+        if (riderUid !== uid) {
+          for (const rider of projectPresenceSessions(riderUid, sessions)) riders.set(rider.id, rider);
+        }
+        onRiders([...riders.values()]);
+      };
+      const unsubscribeRiders = [
+        onChildAdded(ridersRef, snapshot => replaceRiderSessions(snapshot.key, snapshot.val())),
+        onChildChanged(ridersRef, snapshot => replaceRiderSessions(snapshot.key, snapshot.val())),
+        onChildRemoved(ridersRef, snapshot => replaceRiderSessions(snapshot.key, null)),
+      ];
       const unsubscribeConnection = onValue(connectedRef, snapshot => {
-        if (snapshot.val() !== true) { disconnectArmed = false; return; }
+        if (snapshot.val() !== true) {
+          disconnectArmed = false;
+          hasPublishedRecord = false;
+          lastPublishedRecord = null;
+          return;
+        }
         if (stopped) return;
         publishChain = publishChain.catch(() => {}).then(async () => {
           if (stopped) return;
@@ -112,7 +144,7 @@ export function createRealtimePresence({ database, auth, databaseSdk }) {
         stopped = true;
         disconnectArmed = false;
         clearInterval(timer);
-        unsubscribeRiders();
+        for (const unsubscribe of unsubscribeRiders) unsubscribe();
         unsubscribeConnection();
         publishChain = publishChain.catch(() => {}).then(async () => {
           if (disconnectRef) await disconnectRef.cancel();

@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 // and production code are unchanged. Start the RTDB emulator before this script.
 const testRequire = createRequire(new URL('../firebase/tests/package.json', import.meta.url));
 const { initializeTestEnvironment, assertFails, assertSucceeds } = testRequire('@firebase/rules-unit-testing');
-const { get, ref, remove, set } = testRequire('firebase/database');
+const { get, ref, remove, set, update } = testRequire('firebase/database');
 const hostPort = process.env.FIREBASE_DATABASE_EMULATOR_HOST || '127.0.0.1:9000';
 const [host, portText] = hostPort.split(':');
 const rules = await readFile(new URL('../firebase/database.rules.json', import.meta.url), 'utf8');
@@ -19,14 +19,23 @@ try {
   await env.clearDatabase();
   const alice = env.authenticatedContext('alice').database();
   const bob = env.authenticatedContext('bob').database();
+  const signedInAnonymous = env.authenticatedContext('anonymous', {
+    firebase: { sign_in_provider: 'anonymous' },
+  }).database();
   const unauthenticated = env.unauthenticatedContext().database();
   const session = 'browser_session_1';
   const path = uid => `presence/${uid}/${session}`;
   const route = { route: 'loop', position: 12, length: 80, loop: true };
 
   await assertSucceeds(set(ref(alice, path('alice')), route));
+  await assertFails(set(ref(alice, 'presence/alice'), { session_2: route }),
+    'a user can write only validated individual presence records');
   await assertFails(set(ref(alice, path('bob')), route));
   await assertFails(get(ref(unauthenticated, 'presence')));
+  await assertFails(get(ref(signedInAnonymous, 'presence')),
+    'Firebase anonymous accounts cannot download riders’ live position data');
+  await assertFails(set(ref(signedInAnonymous, 'presence/anonymous/session_1'), route),
+    'Firebase anonymous accounts cannot publish rider presence');
   await assertSucceeds(get(ref(bob, 'presence')));
   await assertSucceeds(get(ref(bob, path('alice'))), 'signed-in riders can read the intentionally shared live position');
   await assertFails(set(ref(bob, path('alice')), route), 'another rider cannot overwrite Alice\'s live position');
@@ -39,7 +48,82 @@ try {
   const world = { route: 'world', road: 'segment-1', position: 12, length: 80, loop: false, x: 1, y: 2, z: 3, heading: 0.2 };
   await assertSucceeds(set(ref(alice, path('alice')), world));
   await assertSucceeds(remove(ref(alice, path('alice'))));
-  console.log('RTDB Security Rules checks passed (13 allow/deny assertions).');
+
+  await assertFails(set(ref(alice, `presence/alice/${'x'.repeat(65)}`), route),
+    'session identifiers are length-limited');
+
+  const now = Date.now();
+  const companionId = '12345678-1234-4234-8234-123456789abc';
+  const pairToken = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
+  const companionPath = `companionSessions/${companionId}`;
+  const snapshot = {
+    v: 1, phase: 'riding', updatedAt: now, elapsedSeconds: 125, distanceMeters: 4800,
+    speedKph: 32, powerW: 180, heartRateBpm: 140, cadenceRpm: 84, routeName: 'Alpine Valley',
+    junctionId: 'fork-1', junctionName: 'Fork One', junctionDistanceMeters: 80,
+    leftLabel: 'Left Road', straightLabel: '', rightLabel: '', canStart: false,
+  };
+  const sessionRef = uid => ref(uid, companionPath);
+  const eve = env.authenticatedContext('eve').database();
+  const aliceSession = sessionRef(alice), bobSession = sessionRef(bob), eveSession = sessionRef(eve);
+  const pairingSession = {
+    controllerUid: 'alice', pairToken, status: 'pending', createdAt: now,
+    pairExpiresAt: now + 90_000, expiresAt: now + 21_600_000,
+    controllerOnline: true, companionOnline: false,
+  };
+  await assertSucceeds(set(aliceSession, pairingSession), 'the signed-in controller can create its pairing session');
+  const controllerSlot = ref(alice, 'companionControllers/alice');
+  await assertSucceeds(set(controllerSlot, { sessionId: companionId, createdAt: now, expiresAt: now + 21_600_000 }));
+  await assertFails(get(ref(bob, 'companionControllers/alice')), 'another user cannot read the controller reservation');
+  await assertSucceeds(set(ref(bob, `${companionPath}/claims/${pairToken}`), 'bob'), 'a phone can submit the QR token once');
+  await assertFails(get(bobSession), 'the phone cannot read session data before the controller confirms its claim');
+  await assertFails(set(ref(eve, `${companionPath}/claims/wrong-token`), 'eve'), 'a different token cannot claim a session');
+  await assertFails(set(ref(unauthenticated, `${companionPath}/claims/${pairToken}`), 'guest'), 'a QR token does not bypass Google sign-in');
+  await assertSucceeds(get(aliceSession), 'the controller can read its pending session and claim');
+  await update(aliceSession, { companionUid: 'bob', status: 'paired', pairedAt: now + 20, pairToken: null, claims: null });
+  await assertSucceeds(get(bobSession), 'the claimed phone can read the paired session');
+  await assertFails(get(eveSession), 'another signed-in user cannot read the session');
+  await assertFails(get(ref(unauthenticated, companionPath)), 'unauthenticated visitors cannot read the session');
+  await assertFails(set(ref(bob, `${companionPath}/claims/${pairToken}`), 'bob'), 'a used QR token cannot be replayed');
+  await assertFails(set(ref(bob, `${companionPath}/snapshot`), snapshot), 'the phone cannot publish desktop telemetry');
+  await assertFails(set(ref(alice, `${companionPath}/controllerUid`), 'bob'), 'participants cannot change session ownership');
+  await assertFails(set(ref(alice, `${companionPath}/snapshot`), { ...snapshot, private: 'field' }), 'snapshots reject extra fields');
+  await assertSucceeds(set(ref(alice, `${companionPath}/snapshot`), snapshot), 'the controller publishes the initial ride snapshot');
+  await assertFails(set(ref(bob, `${companionPath}/command`), {
+    id: 'bad-direction', sequence: 1, sentAt: Date.now(), type: 'direction', direction: 'right', junctionId: 'fork-1',
+  }), 'the phone cannot choose an unoffered branch');
+
+  const commandRef = ref(bob, `${companionPath}/command`);
+  const pause = { id: 'pause-1', sequence: 1, sentAt: Date.now(), type: 'pause' };
+  await assertSucceeds(set(commandRef, pause), 'the paired phone can send an allowed pause command');
+  await assertFails(set(commandRef, { ...pause, id: 'pause-2', sequence: 2 }), 'the phone cannot replace an unprocessed command');
+  await assertFails(remove(commandRef), 'the phone cannot clear its own command');
+  await assertSucceeds(remove(ref(alice, `${companionPath}/command`)), 'the desktop can clear a processed command');
+  await assertSucceeds(set(ref(alice, `${companionPath}/ack`), {
+    id: pause.id, sequence: pause.sequence, accepted: true, message: 'Paused.', processedAt: Date.now(),
+  }), 'the desktop can acknowledge a command');
+
+  const rightSnapshot = { ...snapshot, rightLabel: 'Right Road' };
+  await assertSucceeds(set(ref(alice, `${companionPath}/snapshot`), rightSnapshot));
+  const right = { id: 'right-2', sequence: 2, sentAt: Date.now(), type: 'direction', direction: 'right', junctionId: 'fork-1' };
+  await assertSucceeds(set(commandRef, right), 'the phone can select a branch currently offered by the desktop');
+
+  const readySnapshot = { ...snapshot, phase: 'ready', junctionId: '', junctionName: '', junctionDistanceMeters: 0 };
+  await assertSucceeds(set(ref(alice, `${companionPath}/snapshot`), readySnapshot));
+  await assertSucceeds(remove(ref(alice, `${companionPath}/command`)));
+  await assertSucceeds(set(ref(alice, `${companionPath}/ack`), {
+    id: right.id, sequence: right.sequence, accepted: true, message: 'Route selected.', processedAt: Date.now(),
+  }));
+  const start = { id: 'start-3', sequence: 3, sentAt: Date.now(), type: 'start' };
+  await assertSucceeds(set(commandRef, start), 'the phone can start a ready ride');
+  await assertFails(set(ref(bob, `${companionPath}/controllerOnline`), false), 'the phone cannot impersonate the computer');
+  await assertSucceeds(remove(bobSession), 'the paired phone can revoke and remove its transient session');
+  await assertFails(get(bobSession), 'the phone loses access when the session is revoked');
+  assert.equal((await get(aliceSession)).exists(), false, 'the controller sees that the transient session was removed');
+  const nextSessionId = '22345678-1234-4234-8234-123456789abc';
+  await assertSucceeds(set(controllerSlot, { sessionId: nextSessionId, createdAt: now + 1, expiresAt: now + 21_600_001 }),
+    'the controller can replace its orphaned reservation after the phone disconnects');
+  await assertFails(set(ref(alice, `${companionPath}/claims/${pairToken}`), 'eve'), 'revoked sessions cannot be claimed');
+  console.log('RTDB rules checks passed for shared presence and private companion sessions.');
 } finally {
   await env.cleanup();
 }

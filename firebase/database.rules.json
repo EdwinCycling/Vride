@@ -3,24 +3,114 @@
     ".read": false,
     ".write": false,
     "presence": {
-      ".read": "auth != null",
+      ".read": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous'",
       "$uid": {
-        ".write": "auth != null && auth.uid == $uid",
         "$sessionId": {
-          ".validate": "newData.hasChildren(['route', 'position', 'length', 'loop']) && newData.child('route').isString() && newData.child('route').val().length > 0 && newData.child('route').val().length <= 150 && newData.child('position').isNumber() && newData.child('position').val() >= 0 && newData.child('position').val() <= 1000000 && newData.child('length').isNumber() && newData.child('length').val() > 0 && newData.child('length').val() <= 1000000 && newData.child('position').val() <= newData.child('length').val() && newData.child('loop').isBoolean() && (newData.child('route').val() == 'world' ? (newData.hasChildren(['road', 'x', 'y', 'z', 'heading']) && newData.child('road').isString() && newData.child('road').val().length > 0 && newData.child('road').val().length <= 150 && newData.child('x').isNumber() && newData.child('x').val() >= -1000000 && newData.child('x').val() <= 1000000 && newData.child('y').isNumber() && newData.child('y').val() >= -1000000 && newData.child('y').val() <= 1000000 && newData.child('z').isNumber() && newData.child('z').val() >= -1000000 && newData.child('z').val() <= 1000000 && newData.child('heading').isNumber() && newData.child('heading').val() >= -1000000 && newData.child('heading').val() <= 1000000) : (!newData.child('road').exists() && !newData.child('x').exists() && !newData.child('y').exists() && !newData.child('z').exists() && !newData.child('heading').exists()))",
-          "route": {},
-          "position": {},
-          "length": {},
-          "loop": {},
-          "road": {},
-          "x": {},
-          "y": {},
-          "z": {},
-          "heading": {},
-          "$other": {
-            ".validate": false
-          }
+          ".write": "auth != null && auth.uid == $uid && auth.token.firebase.sign_in_provider != 'anonymous'",
+          ".validate": "$sessionId.matches(/^[A-Za-z0-9_-]{1,64}$/) && newData.hasChildren(['route', 'position', 'length', 'loop']) && newData.child('route').isString() && newData.child('route').val().length > 0 && newData.child('route').val().length <= 150 && newData.child('position').isNumber() && newData.child('position').val() >= 0 && newData.child('position').val() <= 1000000 && newData.child('length').isNumber() && newData.child('length').val() > 0 && newData.child('length').val() <= 1000000 && newData.child('position').val() <= newData.child('length').val() && newData.child('loop').isBoolean() && (newData.child('route').val() == 'world' ? (newData.hasChildren(['road', 'x', 'y', 'z', 'heading']) && newData.child('road').isString() && newData.child('road').val().length > 0 && newData.child('road').val().length <= 150 && newData.child('x').isNumber() && newData.child('x').val() >= -1000000 && newData.child('x').val() <= 1000000 && newData.child('y').isNumber() && newData.child('y').val() >= -1000000 && newData.child('y').val() <= 1000000 && newData.child('z').isNumber() && newData.child('z').val() >= -1000000 && newData.child('z').val() <= 1000000 && newData.child('heading').isNumber() && newData.child('heading').val() >= -1000000 && newData.child('heading').val() <= 1000000) : (!newData.child('road').exists() && !newData.child('x').exists() && !newData.child('y').exists() && !newData.child('z').exists() && !newData.child('heading').exists()))",
+          "route": {}, "position": {}, "length": {}, "loop": {}, "road": {}, "x": {}, "y": {}, "z": {}, "heading": {},
+          "$other": { ".validate": false }
         }
+      }
+    },
+    "companionSessions": {
+      ".indexOn": ["expiresAt"],
+      "$sessionId": {
+        ".read": "auth != null && (auth.uid == data.child('controllerUid').val() || (auth.uid == data.child('companionUid').val() && data.child('expiresAt').val() > now && !data.child('revokedAt').exists()) || root.child('companionControllers').child(auth.uid).child('sessionId').val() == $sessionId)",
+        ".write": "auth != null && $sessionId.matches(/^[a-f0-9-]{36}$/) && ((!data.exists() && auth.uid == newData.child('controllerUid').val() && newData.child('status').val() == 'pending' && newData.child('createdAt').val() >= now - 60000 && newData.child('createdAt').val() <= now + 60000 && newData.child('expiresAt').val() > now) || (auth.uid == data.child('controllerUid').val()) || (auth.uid == data.child('companionUid').val() && data.child('status').val() == 'paired' && data.child('expiresAt').val() > now && !data.child('revokedAt').exists() && !newData.exists()))",
+        ".validate": "newData.hasChildren(['controllerUid', 'status', 'createdAt', 'pairExpiresAt', 'expiresAt', 'controllerOnline', 'companionOnline']) && newData.child('controllerUid').isString() && newData.child('controllerUid').val().length > 0 && newData.child('controllerUid').val().length <= 128 && newData.child('status').isString() && newData.child('status').val().matches(/^(pending|paired|revoked)$/) && newData.child('createdAt').isNumber() && newData.child('pairExpiresAt').isNumber() && newData.child('expiresAt').isNumber() && newData.child('controllerOnline').isBoolean() && newData.child('companionOnline').isBoolean() && ((newData.child('status').val() == 'pending' && newData.child('pairToken').isString() && !newData.child('companionUid').exists()) || (newData.child('status').val() == 'paired' && newData.child('companionUid').isString() && !newData.child('pairToken').exists()) || (newData.child('status').val() == 'revoked' && newData.child('revokedAt').isNumber()))",
+        "controllerUid": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128 && (!data.exists() || newData.val() == data.val())" },
+        "companionUid": {
+          ".write": "auth != null && auth.uid == data.parent().child('controllerUid').val() && data.parent().child('status').val() == 'pending' && !data.exists() && data.parent().child('pairExpiresAt').val() > now",
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+        },
+        "pairToken": {
+          ".write": "auth != null && auth.uid == data.parent().child('controllerUid').val() && data.parent().child('status').val() == 'pending'",
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{43}$/)"
+        },
+        "status": {
+          ".write": "auth != null && auth.uid == data.parent().child('controllerUid').val() && ((data.val() == 'pending' && (newData.val() == 'paired' || newData.val() == 'revoked')) || (data.val() == 'paired' && newData.val() == 'revoked'))",
+          ".validate": "newData.isString() && newData.val().matches(/^(pending|paired|revoked)$/)"
+        },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "pairExpiresAt": { ".validate": "newData.isNumber() && newData.val() > newData.parent().child('createdAt').val() && newData.val() <= newData.parent().child('createdAt').val() + 90000" },
+        "expiresAt": { ".validate": "newData.isNumber() && newData.val() > newData.parent().child('createdAt').val() && newData.val() <= newData.parent().child('createdAt').val() + 21600000" },
+        "pairedAt": { ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('createdAt').val() && newData.val() <= newData.parent().child('pairExpiresAt').val() + 60000" },
+        "revokedAt": {
+          ".write": "auth != null && auth.uid == data.parent().child('controllerUid').val()",
+          ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('createdAt').val() && newData.val() <= newData.parent().child('expiresAt').val()"
+        },
+        "controllerOnline": {
+          ".write": "auth != null && auth.uid == root.child('companionSessions').child($sessionId).child('controllerUid').val() && root.child('companionSessions').child($sessionId).child('expiresAt').val() > now && !root.child('companionSessions').child($sessionId).child('revokedAt').exists()",
+          ".validate": "newData.isBoolean()"
+        },
+        "companionOnline": {
+          ".write": "auth != null && auth.uid == root.child('companionSessions').child($sessionId).child('companionUid').val() && root.child('companionSessions').child($sessionId).child('expiresAt').val() > now && !root.child('companionSessions').child($sessionId).child('revokedAt').exists()",
+          ".validate": "newData.isBoolean()"
+        },
+        "claims": {
+          "$token": {
+            ".write": "auth != null && $token == root.child('companionSessions').child($sessionId).child('pairToken').val() && !data.exists() && newData.val() == auth.uid && root.child('companionSessions').child($sessionId).child('status').val() == 'pending' && root.child('companionSessions').child($sessionId).child('pairExpiresAt').val() > now && root.child('companionSessions').child($sessionId).child('expiresAt').val() > now && !root.child('companionSessions').child($sessionId).child('revokedAt').exists()",
+            ".validate": "newData.isString() && newData.val() == auth.uid",
+            "$other": { ".validate": false }
+          }
+        },
+        "snapshot": {
+          ".write": "auth != null && auth.uid == root.child('companionSessions').child($sessionId).child('controllerUid').val() && root.child('companionSessions').child($sessionId).child('expiresAt').val() > now && !root.child('companionSessions').child($sessionId).child('revokedAt').exists()",
+          ".validate": "newData.hasChildren(['v', 'phase', 'updatedAt', 'elapsedSeconds', 'distanceMeters', 'speedKph', 'powerW', 'heartRateBpm', 'cadenceRpm', 'routeName', 'junctionId', 'junctionName', 'junctionDistanceMeters', 'leftLabel', 'straightLabel', 'rightLabel', 'canStart'])",
+          "v": { ".validate": "newData.isNumber() && newData.val() == 1" },
+          "phase": { ".validate": "newData.isString() && newData.val().matches(/^(setup|ready|riding|paused|ended)$/)" },
+          "updatedAt": { ".validate": "newData.isNumber() && newData.val() <= now + 60000 && newData.val() >= now - 60000" },
+          "elapsedSeconds": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400" },
+          "distanceMeters": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+          "speedKph": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250" },
+          "powerW": { ".validate": "newData.isNumber() && newData.val() >= -2000 && newData.val() <= 20000" },
+          "heartRateBpm": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 255" },
+          "cadenceRpm": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300" },
+          "routeName": { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "junctionId": { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "junctionName": { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "junctionDistanceMeters": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+          "leftLabel": { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "straightLabel": { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "rightLabel": { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "canStart": { ".validate": "newData.isBoolean()" },
+          "$other": { ".validate": false }
+        },
+        "command": {
+          ".write": "auth != null && root.child('companionSessions').child($sessionId).child('expiresAt').val() > now && !root.child('companionSessions').child($sessionId).child('revokedAt').exists() && ((auth.uid == root.child('companionSessions').child($sessionId).child('companionUid').val() && !data.exists()) || (auth.uid == root.child('companionSessions').child($sessionId).child('controllerUid').val() && !newData.exists()))",
+          ".validate": "newData.hasChildren(['id', 'sequence', 'sentAt', 'type']) && newData.child('id').isString() && newData.child('id').val().length <= 64 && newData.child('sequence').isNumber() && newData.child('sequence').val() > (data.parent().child('ack').child('sequence').exists() ? data.parent().child('ack').child('sequence').val() : 0) && newData.child('sentAt').isNumber() && newData.child('sentAt').val() <= now + 60000 && newData.child('sentAt').val() >= now - 60000 && ((newData.child('type').val() == 'start' && data.parent().child('snapshot').child('phase').val() == 'ready' && !newData.child('save').exists() && !newData.child('direction').exists() && !newData.child('junctionId').exists()) || (newData.child('type').val() == 'pause' && data.parent().child('snapshot').child('phase').val() == 'riding' && !newData.child('save').exists() && !newData.child('direction').exists() && !newData.child('junctionId').exists()) || (newData.child('type').val() == 'resume' && data.parent().child('snapshot').child('phase').val() == 'paused' && !newData.child('save').exists() && !newData.child('direction').exists() && !newData.child('junctionId').exists()) || (newData.child('type').val() == 'end' && (data.parent().child('snapshot').child('phase').val() == 'riding' || data.parent().child('snapshot').child('phase').val() == 'paused') && newData.child('save').isBoolean() && !newData.child('direction').exists() && !newData.child('junctionId').exists()) || (newData.child('type').val() == 'direction' && data.parent().child('snapshot').child('phase').val() == 'riding' && newData.child('direction').isString() && newData.child('junctionId').isString() && data.parent().child('snapshot').child('junctionId').val() == newData.child('junctionId').val() && data.parent().child('snapshot').child(newData.child('direction').val() + 'Label').isString() && data.parent().child('snapshot').child(newData.child('direction').val() + 'Label').val().length > 0 && !newData.child('save').exists()))",
+          "id": { ".validate": "newData.isString() && newData.val().length <= 64" },
+          "sequence": { ".validate": "newData.isNumber() && newData.val() > (data.parent().parent().child('ack').child('sequence').exists() ? data.parent().parent().child('ack').child('sequence').val() : 0)" },
+          "sentAt": { ".validate": "newData.isNumber() && newData.val() <= now + 60000 && newData.val() >= now - 60000" },
+          "type": { ".validate": "newData.isString() && newData.val().matches(/^(start|pause|resume|end|direction)$/)" },
+          "save": { ".validate": "newData.isBoolean() && newData.parent().child('type').val() == 'end'" },
+          "direction": { ".validate": "newData.isString() && newData.val().matches(/^(left|straight|right)$/) && newData.parent().child('type').val() == 'direction'" },
+          "junctionId": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120 && newData.parent().child('type').val() == 'direction'" },
+          "$other": { ".validate": false }
+        },
+        "ack": {
+          ".write": "auth != null && auth.uid == root.child('companionSessions').child($sessionId).child('controllerUid').val() && root.child('companionSessions').child($sessionId).child('expiresAt').val() > now && !root.child('companionSessions').child($sessionId).child('revokedAt').exists()",
+          ".validate": "newData.hasChildren(['id', 'sequence', 'accepted', 'processedAt'])",
+          "id": { ".validate": "newData.isString() && newData.val().length <= 64" },
+          "sequence": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "accepted": { ".validate": "newData.isBoolean()" },
+          "message": { ".validate": "newData.isString() && newData.val().length <= 140" },
+          "processedAt": { ".validate": "newData.isNumber() && newData.val() <= now + 60000 && newData.val() >= now - 60000" },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".write": false, ".validate": false }
+      }
+    },
+    "companionControllers": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid && (!data.exists() || !newData.exists() || data.child('expiresAt').val() <= now || data.child('sessionId').val() == newData.child('sessionId').val() || !root.child('companionSessions').child(data.child('sessionId').val()).exists() || root.child('companionSessions').child(data.child('sessionId').val()).child('status').val() == 'revoked' || root.child('companionSessions').child(data.child('sessionId').val()).child('revokedAt').exists())",
+        ".validate": "newData.hasChildren(['sessionId', 'createdAt', 'expiresAt'])",
+        "sessionId": { ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "expiresAt": { ".validate": "newData.isNumber() && newData.val() > newData.parent().child('createdAt').val()" },
+        "$other": { ".validate": false }
       }
     }
   }

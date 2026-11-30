@@ -2,7 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedInAs(uid) {
-      return request.auth != null && request.auth.uid == uid;
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
     function validPersonalKey(key) {
@@ -31,13 +32,14 @@ service cloud.firestore {
         && request.resource.data.byteLength <= 8388608
         && request.resource.data.chunkCount is int
         && request.resource.data.chunkCount >= 0
-        && request.resource.data.chunkCount <= 64
+        && request.resource.data.chunkCount <= 21
         && request.resource.data.updatedAt == request.time
         && (request.resource.data.chunkCount == 0
           ? request.resource.data.keys().hasAll(['value'])
             && request.resource.data.value is string
             && request.resource.data.value.size() <= 307200
           : request.resource.data.keys().hasAll(['versionId'])
+            && !('value' in request.resource.data)
             && request.resource.data.versionId is string
             && request.resource.data.versionId.matches('^[A-Za-z0-9_-]{1,128}$'));
       allow update: if signedInAs(uid) && validPersonalKey(key)
@@ -51,13 +53,14 @@ service cloud.firestore {
         && request.resource.data.byteLength <= 8388608
         && request.resource.data.chunkCount is int
         && request.resource.data.chunkCount >= 0
-        && request.resource.data.chunkCount <= 64
+        && request.resource.data.chunkCount <= 21
         && request.resource.data.updatedAt == request.time
         && (request.resource.data.chunkCount == 0
           ? request.resource.data.keys().hasAll(['value'])
             && request.resource.data.value is string
             && request.resource.data.value.size() <= 307200
           : request.resource.data.keys().hasAll(['versionId'])
+            && !('value' in request.resource.data)
             && request.resource.data.versionId is string
             && request.resource.data.versionId.matches('^[A-Za-z0-9_-]{1,128}$'));
       allow delete: if signedInAs(uid) && validPersonalKey(key);
@@ -65,16 +68,16 @@ service cloud.firestore {
       match /versions/{versionId}/chunks/{chunkId} {
         allow read: if signedInAs(uid) && validPersonalKey(key)
           && versionId.matches('^[A-Za-z0-9_-]{1,128}$')
-          && chunkId.matches('^[0-9]{1,2}$');
+          && chunkId.matches('^(0|[1-9]|1[0-9]|20)$');
         allow create, update: if signedInAs(uid) && validPersonalKey(key)
           && versionId.matches('^[A-Za-z0-9_-]{1,128}$')
-          && chunkId.matches('^[0-9]{1,2}$')
+          && chunkId.matches('^(0|[1-9]|1[0-9]|20)$')
           && request.resource.data.keys().hasOnly(['value'])
           && request.resource.data.value is string
           && request.resource.data.value.size() <= 409600;
         allow delete: if signedInAs(uid) && validPersonalKey(key)
           && versionId.matches('^[A-Za-z0-9_-]{1,128}$')
-          && chunkId.matches('^[0-9]{1,2}$');
+          && chunkId.matches('^(0|[1-9]|1[0-9]|20)$');
       }
     }
 

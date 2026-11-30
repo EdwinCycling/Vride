@@ -93,6 +93,17 @@ test('announces within the strip and diverts right after a cadence pause', () =>
   assert.equal(result.state.segmentId, 'right-road');
 });
 
+test('accepts a remote branch only for the announced junction and offered direction', () => {
+  const runtime = createWorldRouteRuntime({ graph: forkGraph(), startNodeId: 'start' });
+  const junction = runtime.getState().junction;
+  assert.deepEqual(junction.choices.map(choice => choice.direction), ['left', 'right']);
+  assert.equal(runtime.selectNextBranch('right', 'another-split'), false);
+  assert.equal(runtime.selectNextBranch('straight', junction.id), false);
+  assert.equal(runtime.selectNextBranch('right', junction.id).edgeId, 'right-road');
+  const result = runtime.advance(100, { cadenceRpm: 80, elapsedMs: 10000 });
+  assert.equal(result.events.find(event => event.type === 'junction-choice')?.segmentId, 'right-road');
+});
+
 test('keeps 3D endpoints continuous when a junction edge changes', () => {
   const runtime = createWorldRouteRuntime({ graph: forkGraph(), startNodeId: 'start' });
   const before = runtime.sampleAt(100);

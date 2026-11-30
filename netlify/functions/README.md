@@ -1,6 +1,6 @@
 # Strava API for Vride
 
-This Netlify Function is a server-side Strava OAuth and upload component. It verifies Firebase ID tokens with Firebase Admin, binds OAuth state to the verified Firebase UID, stores OAuth tokens and uploads in Firestore, and returns only connection/upload status to the browser. It does not connect the current Vride frontend or make any remote changes.
+This Netlify Function provides the Strava OAuth and ride-upload API used by the Vride ride settings. It verifies Firebase ID tokens with Firebase Admin, binds OAuth state to the verified Firebase UID, stores OAuth tokens and uploads in Firestore, and returns only connection/upload status to the browser.
 
 ## Routes
 
@@ -23,14 +23,16 @@ Configure runtime variables with Functions scope in the Netlify site settings. D
 - `APP_ORIGIN` — exact HTTPS origin of the Vride frontend, with no path or trailing slash.
 - `STRAVA_CALLBACK_URL` — exact HTTPS URL registered with Strava, using `/api/strava/callback` on the same site origin.
 
+## Mobile companion
+
+`POST /api/companion/qr` renders a same-origin `/remote#pair=...` link as a QR image. Firebase pairing, live snapshots, commands, and revocation use the Firebase client SDK and the RTDB rules; this endpoint does not need `FIREBASE_SERVICE_ACCOUNT_JSON`.
+
 The Firebase Admin SDK bypasses Firestore Security Rules. Before this is deployed, Firestore rules must deny all direct client access to `stravaOAuthStates`, `stravaConnections`, and `stravaUploads` (and the site's user-data rules must be independently reviewed). The server-only collections currently use Firestore's managed at-rest encryption; this implementation does not add application-layer encryption. Never give the service account to browser code.
 
-## Integration and release gates
+## Release checks
 
-1. The repository currently has no Netlify site/configuration or Firebase client integration. Add the Firebase-authenticated frontend calls to these routes and clear the `strava_oauth`/`state` query parameters after processing the callback.
-2. Netlify must install `firebase-admin` while bundling this function. `package.json` is placed beside the function source here; verify the selected Netlify build setup resolves this nested dependency manifest. If it requires dependencies at the repository root, add the dependency to the root manifest during the hosting integration.
-3. Create/configure the Strava application, register the exact callback URL, and provide its ID and secret in Netlify runtime settings.
-4. Confirm the Firebase project's service-account access, Firestore rules, Firestore database availability/quotas, Netlify runtime plan and environment scopes before deploying.
-5. Add Firestore TTL cleanup for expired OAuth state documents, and run local tests plus two-user/Auth Emulator and Firestore Emulator integration tests. The current tests cover handler logic with an in-memory fake store; they do not establish Firebase Admin, Firestore rules, Netlify bundling, or live Strava acceptance.
-
-No Netlify or Firebase deployment, database write, Strava authorization, or upload was performed for this change.
+- The Netlify build installs the dependencies from this directory before bundling the function; keep its package manifest and lockfile together.
+- Store runtime secrets in Netlify with the Functions scope. Changing an environment value requires a new deploy before a function can read it.
+- Deploy Firestore and Realtime Database rules separately from the Netlify site. Review and test each rules file with the Firebase Emulator Suite before publishing it.
+- Handler tests use an in-memory store. They cover OAuth state ownership, one-use callbacks, token handling, uploads, and account isolation, but they do not replace emulator tests or a live Strava authorization check.
+- Expired OAuth-state documents are rejected by the handler; add Firestore TTL cleanup separately if automatic document cleanup is needed.

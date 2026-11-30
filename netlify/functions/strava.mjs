@@ -5,14 +5,16 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createStravaHandler } from './strava/core.mjs';
 
 let appPromise;
+const FIREBASE_PROJECT_ID = 'vride-a18fa';
 function getAdminApp() {
   if (!appPromise) {
     appPromise = (async () => {
       const raw = Netlify.env.get('FIREBASE_SERVICE_ACCOUNT_JSON');
       if (!raw) throw new Error('Missing Firebase server credentials.');
       const serviceAccount = JSON.parse(raw);
-      const app = getApps()[0] || initializeApp({ credential: cert(serviceAccount),
-        projectId: serviceAccount.project_id });
+      if (serviceAccount.project_id !== FIREBASE_PROJECT_ID) throw new Error('Firebase project configuration does not match Vride.');
+      const app = getApps().find(candidate => candidate.options.projectId === FIREBASE_PROJECT_ID)
+        || initializeApp({ credential: cert(serviceAccount), projectId: FIREBASE_PROJECT_ID }, 'vride-strava-admin');
       return app;
     })();
   }
@@ -156,7 +158,10 @@ export default async function handler(request) {
       verifyIdToken: (token, checkRevoked) => getAuth(app).verifyIdToken(token, checkRevoked),
       store: createStore(db), config: configFromEnvironment(),
     });
-    return await strava(request);
+    try { return await strava(request); }
+    catch { return Response.json({ error: 'Strava request could not be completed.' }, {
+      status: 503, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+    }); }
   } catch {
     return Response.json({ error: 'Strava service is unavailable.' }, {
       status: 503, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
@@ -164,5 +169,9 @@ export default async function handler(request) {
   }
 }
 
-export const config = { path: '/api/strava/*', method: ['GET', 'POST'] };
+export const config = {
+  path: '/api/strava/*',
+  method: ['GET', 'POST'],
+  rateLimit: { action: 'rate_limit', aggregateBy: ['ip', 'domain'], windowSize: 60, windowLimit: 30 },
+};
 

@@ -250,7 +250,7 @@
   #metrics.sidebar .metric { background: rgba(12,11,10,.68); }
   body.clean #metrics.sidebar { display: grid !important; }
   body.metrics-sidebar #ctl { left: auto; top: 18px; right: 18px; }
-  body.metrics-sidebar #ctl > :not(#openSettings):not(#pauseRide):not(#endRide):not(#showAllMetrics):not(#cameraMode), body.metrics-sidebar #credit, body.metrics-sidebar #surfaceStatus { display: none; }
+  body.metrics-sidebar #ctl > :not(#openSettings):not(#pauseRide):not(#endRide):not(#showAllMetrics):not(#cameraMode):not(#companionPairButton), body.metrics-sidebar #credit, body.metrics-sidebar #surfaceStatus { display: none; }
   body.metrics-sidebar #openSettings { display: block; }
   body.metrics-sidebar #metrics { display: grid; }
   #hud { display: none; }
@@ -262,6 +262,16 @@
   .activity-dialog { width:min(940px, calc(100vw - 32px)); max-height:90vh; overflow:auto; padding:26px; border:1px solid rgba(255,255,255,.16); border-radius:22px; color:#fff; background:linear-gradient(145deg,#1d1a17,#11100f); box-shadow:0 28px 90px #000b; }
   .activity-dialog::backdrop { background:rgba(5,5,8,.78); backdrop-filter:blur(9px); }
   .activity-dialog.confirm { width:min(460px,calc(100vw - 32px)); }
+  .companion-pair-dialog { width:min(520px,calc(100vw - 32px)); }
+  .companion-pair-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,220px); align-items:center; gap:16px; }
+  .companion-qr-panel { display:grid; justify-items:center; gap:10px; }
+  .companion-qr-panel[hidden] { display:none; }
+  .companion-qr-panel img { display:block; width:min(100%,220px); aspect-ratio:1; padding:8px; border-radius:12px; background:white; image-rendering:pixelated; }
+  .companion-qr-panel button { min-height:38px; padding:0 12px; border:1px solid #ffffff30; border-radius:999px; color:#fff; background:#ffffff0d; cursor:pointer; }
+  .companion-pair-status { color:#d0c4b5; font-size:13px; line-height:1.5; }
+  .companion-pair-status.is-error { color:#ff9aa0; }
+  .companion-pair-status.is-success { color:#8ee2b1; }
+  #companionPairButton.is-connected { border-color:#74d69b; color:#d4ffe3; }
   .activity-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:22px; }
   .activity-head h2 { margin:4px 0 7px; font-size:clamp(25px,4vw,36px); font-weight:400; }
   .activity-head p { margin:0; color:#c5b8a6; font-size:12px; }
@@ -979,6 +989,7 @@
   <button id="cameraMode" type="button" hidden title="Change camera view">Camera: POV</button>
   <button id="pauseRide" hidden>Pause</button>
   <button id="endRide" hidden>End ride</button>
+  <button id="companionPairButton" type="button" aria-haspopup="dialog">Mobiel verbinden</button>
   <button id="soundToggle" style="display:none">Sound: off</button>
   <button id="openSettings">Settings</button>
 </div>
@@ -989,6 +1000,21 @@
 <dialog class="activity-dialog confirm" id="endRideDialog" aria-labelledby="endRideTitle">
   <div class="activity-head"><div><div class="activity-eyebrow">Ride control</div><h2 id="endRideTitle">End this ride?</h2><p>You can save this ride locally or end without saving. The full analysis will open either way.</p></div></div>
   <div class="activity-dialog-actions"><button id="cancelEndRide" type="button">Keep riding</button><button id="endRideWithoutSave" type="button">End without saving</button><button class="strava-export" id="confirmEndRide" type="button">End and save</button></div>
+</dialog>
+<dialog class="activity-dialog companion-pair-dialog" id="companionDialog" aria-labelledby="companionTitle">
+  <div class="activity-head">
+    <div><div class="activity-eyebrow">vRide Remote</div><h2 id="companionTitle">Verbind je telefoon</h2>
+      <p>Scan deze code met je telefoon. De koppeling werkt één keer en verloopt na 90 seconden.</p></div>
+    <button class="activity-close" id="companionDialogClose" type="button" aria-label="Sluiten">×</button>
+  </div>
+  <div class="companion-pair-layout">
+    <div id="companionQrPanel" class="companion-qr-panel" hidden>
+      <img id="companionQr" alt="Eenmalige QR-code om deze vRide-rit met je telefoon te verbinden">
+      <button id="companionCopyLink" type="button">Kopieer mobiele link</button>
+    </div>
+    <div class="companion-pair-status" id="companionDesktopStatus" role="status" aria-live="polite">Firebase start op…</div>
+  </div>
+  <div class="activity-dialog-actions"><button id="companionDisconnect" type="button" disabled>Verbinding verbreken</button></div>
 </dialog>
 <dialog class="activity-dialog" id="activityResultsDialog" aria-labelledby="activityResultTitle">
   <div class="activity-head"><div><div class="activity-eyebrow" id="activityResultEyebrow">Activity analysis · Saved locally</div><h2 id="activityResultTitle">Ride complete</h2><p id="activityResultMeta"></p></div><button class="activity-close" id="closeActivityResults" type="button" aria-label="Close activity analysis">Close</button></div>
@@ -1466,7 +1492,7 @@ function harmonizeWorldRouteElevations(graph) {
 }
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=36');
-  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=14');
+  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=15');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=13');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
   // Use the same centripetal curves as the original LiDAR course renderer.
@@ -6380,7 +6406,7 @@ try {
 } catch {}
 async function openWorldMapDialog() {
   worldMapUi ||= await import('./assets/world-map-graph.js?v=36');
-  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=14');
+  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=15');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
   const routeSelect=$('worldCircuitSelect');
@@ -7696,7 +7722,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   for(const old of read(LEGACY_KEY)){const id=`legacy-${old.t}`;if(!activities.some(x=>x.id===id))activities.push({id,startedAt:old.t,routeName:old.c==='leckhampton'?'Leckhampton Hill':'Alpine Valley',distanceMeters:old.m||0,durationSeconds:old.s||0,samples:[],legacy:true})}
   const persist=()=>{try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activities.slice(-100)))}catch{}};persist();
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let activity=null, activityResult=null, elapsed=0, segment=0;
+  let activity=null, activityResult=null, elapsed=0, segment=0, companionRideEnded=false;
   const snap=()=>{if(!activity)return;const now=performance.now();if(!activity.paused)elapsed+=(now-segment)/1000;segment=now;activity.durationSeconds=elapsed;activity.distanceMeters=Math.round(st.dist);try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}};
   const format=(value,unit,digits=0)=>value==null?'—':`${Number(value).toFixed(digits)} ${unit}`;
   function drawChart(a){const canvas=$('activityChart'),ctx=canvas.getContext('2d'),dpr=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);ctx.strokeStyle='#ffffff18';ctx.lineWidth=1;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(30,h*i/4);ctx.lineTo(w-12,h*i/4);ctx.stroke()}const rows=a.samples||[];if(rows.length<2){ctx.fillStyle='#cdb99a';ctx.font='12px sans-serif';ctx.fillText('Not enough recorded samples for a chart',14,24);return}const lines=[['power','#f05632',v=>v.power,500],['speed','#d4f268',v=>v.speed,60],['heart rate','#80b9ff',v=>v.heartRate,220]];lines.forEach(([name,color,get,max])=>{const valid=rows.map(get);if(!valid.some(Number.isFinite))return;ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2;let started=false;valid.forEach((v,i)=>{if(!Number.isFinite(v))return;const x=30+(w-42)*i/(rows.length-1),y=h-15-(h-30)*Math.max(0,Math.min(1,v/max));if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)});ctx.stroke()});ctx.font='10px sans-serif';let lx=12;for(const [name,color] of lines){ctx.fillStyle=color;ctx.fillRect(lx,8,8,8);ctx.fillStyle='#ded5c8';ctx.fillText(name,lx+12,16);lx+=name.length*6+38}}
@@ -7749,6 +7775,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   }
   window.beginIcsActivity = () => {
     if (!bike.dev || activity) return;
+    companionRideEnded = false;
     chooseWindDirection();
     activity = {
       id: `ride-${Date.now()}`, startedAt: new Date().toISOString(),
@@ -7822,17 +7849,23 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     if (save) { activities.push(activity); persist(); renderActivityHistory(); }
     try { localStorage.removeItem(ACTIVE_KEY); } catch {}
     const done = activity;
-    activity = null; window.icsaActivity = null; stopPacerSession();
+    activity = null; window.icsaActivity = null; companionRideEnded = true; stopPacerSession();
     $('cameraMode').hidden = true;
     setCameraView(0);
     $('pauseRide').hidden = $('endRide').hidden = true;
     $('showAllMetrics').hidden = true; $('allMetricsOverlay').hidden = true;
     document.body.classList.remove('all-metrics-open');
     showResult(done, save);
+    window.vrideCompanionRevoke?.();
     if (save) { exportAuto(done); if (exportPrefs().stravaAutomatic) syncStrava(done); }
   }
   $('confirmEndRide').onclick = () => finishRide(true);
   $('endRideWithoutSave').onclick = () => finishRide(false);
+  window.vrideCompanionFinishRide = save => {
+    if (!activity || typeof save !== 'boolean') return false;
+    finishRide(save);
+    return true;
+  };
   $('chooseAnotherRoute').onclick=()=>$('activityResultsDialog').close();$('closeActivityResults').onclick=()=>$('activityResultsDialog').close();
   function tcx(a){const start=Date.parse(a.startedAt),points=(a.samples||[]).map(x=>`<Trackpoint><Time>${new Date(start+x.elapsed*1000).toISOString()}</Time><DistanceMeters>${Math.round(x.distanceMeters||0)}</DistanceMeters>${x.heartRate?`<HeartRateBpm><Value>${Math.round(x.heartRate)}</Value></HeartRateBpm>`:''}${x.cadence?`<Cadence>${Math.round(x.cadence)}</Cadence>`:''}<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>${Math.round(x.power||0)}</Watts></TPX></Extensions></Trackpoint>`).join('');return `<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking"><Id>${new Date(start).toISOString()}</Id><Lap StartTime="${new Date(start).toISOString()}"><TotalTimeSeconds>${Number(a.durationSeconds||0).toFixed(1)}</TotalTimeSeconds><DistanceMeters>${Math.round(a.distanceMeters||0)}</DistanceMeters><Track>${points}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`}
   function gpx(a){const pts=a.gpxRoutePoints;if(!pts?.length)return null;const start=Date.parse(a.startedAt),distances=[0];for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i],rad=n=>n*Math.PI/180,dy=rad(q.lat-p.lat),dx=rad(q.lon-p.lon),h=Math.sin(dy/2)**2+Math.cos(rad(p.lat))*Math.cos(rad(q.lat))*Math.sin(dx/2)**2;distances.push(distances[i-1]+6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h)))}const routeDistance=distances.at(-1)||a.gpxRouteDistanceMeters||1;const at=distance=>{let d=a.gpxLoop?distance%routeDistance:Math.min(distance,routeDistance),i=1;while(i<distances.length-1&&distances[i]<d)i++;const p=pts[i-1],q=pts[i],span=distances[i]-distances[i-1],f=span?(d-distances[i-1])/span:0,hasEle=p.ele!=null&&q.ele!=null&&Number.isFinite(Number(p.ele))&&Number.isFinite(Number(q.ele));return {lat:p.lat+(q.lat-p.lat)*f,lon:p.lon+(q.lon-p.lon)*f,ele:hasEle?Number(p.ele)+(Number(q.ele)-Number(p.ele))*f:(p.ele??q.ele)}};const track=(a.samples||[]).map(x=>{const p=at(x.distanceMeters||0),elevation=p.ele!=null&&Number.isFinite(Number(p.ele))?`<ele>${Number(p.ele).toFixed(1)}</ele>`:'';return `<trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}">${elevation}<time>${new Date(start+x.elapsed*1000).toISOString()}</time><extensions><power>${Math.round(x.power||0)}</power>${x.heartRate?`<hr>${Math.round(x.heartRate)}</hr>`:''}${x.cadence?`<cad>${Math.round(x.cadence)}</cad>`:''}<speed>${(Number(x.speed||0)/3.6).toFixed(3)}</speed></extensions></trkpt>`}).join('');return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="ICSA cycling" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${String(a.routeName).replace(/[<>&]/g,'')}</name><time>${new Date(start).toISOString()}</time></metadata><trk><name>${String(a.routeName).replace(/[<>&]/g,'')}</name><type>cycling</type><trkseg>${track}</trkseg></trk></gpx>`}
@@ -7877,6 +7910,39 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   setInterval(()=>{if(!activity)return;snap();if(!activity.paused){const now=performance.now(),running=elapsed+(now-segment)/1000;activity.samples=telemetry.samples.filter((_,i)=>i%5===0).slice(-2500).map(x=>({elapsed:Math.max(0,Math.round(x.elapsed||0)),distanceMeters:Math.round(x.distanceMeters||0),power:x.power,speed:x.speed,cadence:x.cadence,heartRate:x.heartRate,grade:x.grade}));activity.durationSeconds=running;try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}}},5000);
   addEventListener('pagehide',snap);
   window.icsaElapsed=()=>elapsed+(activity&&!activity.paused?(performance.now()-segment)/1000:0);
+  window.vrideCompanionGetSnapshot = () => {
+    const active = window.icsaActivity;
+    const canStart = !active && !companionRideEnded && !landing.classList.contains('hidden') && !!bike.dev && !$('startRide').disabled;
+    const phase = active ? (active.paused ? 'paused' : 'riding') : companionRideEnded ? 'ended' : canStart ? 'ready' : 'setup';
+    let junction = null;
+    if (active && !active.paused && WORLD_ROUTE && worldRouteRuntime && !worldSelectedCircuit) {
+      const state = worldRouteRuntime.getState();
+      const liveJunction = state.junction;
+      if (liveJunction?.announced && !state.planned) {
+        const record = worldRouteGraph.junctions.find(item => item.id === liveJunction.id);
+        const branches = state.direction === 'reverse' && record?.reverseBranches?.length ? record.reverseBranches : (record?.branches || []);
+        const choices = branches.filter(branch => ['left', 'straight', 'right'].includes(branch.side))
+          .map(branch => ({ direction: branch.side, label: branch.label || worldRouteGraph.segments.find(item => item.id === branch.edge)?.name || branch.edge }));
+        if (choices.length) junction = { id: liveJunction.id, name: record?.name || liveJunction.name,
+          distanceMeters: liveJunction.distanceToJunctionMeters, choices };
+      }
+    }
+    return {
+      phase, elapsedSeconds: active ? (window.icsaElapsed?.() ?? Number(active.durationSeconds) ?? 0) : 0,
+      distanceMeters: Number(st.dist) || 0, speedKph: Number(telemetry.live.speed) || 0,
+      powerW: Number(telemetry.live.power) || 0, heartRateBpm: Number(telemetry.live.heartRate) || 0,
+      cadenceRpm: Number(telemetry.live.cadence) || 0,
+      routeName: String(active?.routeName || (WORLD_ROUTE ? 'World Map' : COURSE === 'custom' ? customSaved?.name || 'Custom route' : COURSE || 'vRide')),
+      canStart, junction
+    };
+  };
+  window.vrideCompanionChooseDirection = (direction, junctionId) => {
+    if (!window.icsaActivity || window.icsaActivity.paused || !WORLD_ROUTE || !worldRouteRuntime) return false;
+    const selection = worldRouteRuntime.selectNextBranch(direction, junctionId);
+    if (!selection) return false;
+    updateWorldRouteDisplay();
+    return true;
+  };
   function renderActivityHistory(){const host=$('launcherActivityHistory');$('recentRideCount').textContent=activities.length;host.innerHTML='';if(!activities.length){host.innerHTML='<p class="activity-save-status">No saved rides yet. Finish a ride and it will appear here.</p>';return}activities.slice().reverse().forEach(a=>{const b=document.createElement('button');b.className='recent-ride';b.innerHTML=`<span><strong>${escapeHtml(a.routeName)}</strong><br><small>${escapeHtml(new Date(a.startedAt).toLocaleString())}</small></span><span>${((a.distanceMeters||0)/1000).toFixed(1)} km<br><small>${Math.round((a.durationSeconds||0)/60)} min</small></span>`;b.onclick=()=>{$('rideHistoryDialog').close();landing.classList.add('hidden');showResult(a)};host.appendChild(b)})}renderActivityHistory();
   $('openRideHistory').onclick=()=>$('rideHistoryDialog').showModal();$('closeRideHistory').onclick=()=>$('rideHistoryDialog').close();
   const id=new URLSearchParams(location.search).get('activity');if(id){const a=activities.find(x=>x.id===id);if(a){$('activityResultsDialog').dataset.activity=a.id;landing.classList.add('hidden');showResult(a)}}
@@ -8521,6 +8587,7 @@ restoreStravaSettingsReturn();
 initRideGpxMap();
 tick();
 </script>
+<script type="module" src="/firebase/companion-desktop.js"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>
 <script src="/account-ui.js"></script>
 </body>

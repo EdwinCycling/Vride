@@ -18,9 +18,15 @@ Upload a saved ride from its results screen, or enable automatic upload in Setti
 
 Live position sharing is opt-in. Firebase Realtime Database stores temporary positions for signed-in riders, with disconnect cleanup; matching fixed routes and World Map segments are shown nearby. Generated terrain and imported GPX do not broadcast positions because their geometry is not shared. Position sharing requires the deployed database rules.
 
+## Mobile Companion
+
+The live `/remote` page connects a phone to the desktop ride through Firebase Realtime Database. On the desktop, open `/ride.html`, connect a trainer, and choose **Mobiel verbinden**. Scan the QR code on the phone within 90 seconds. The phone shows live ride measurements and can start, pause, resume, end, and choose an offered World Map branch. Ending on the phone asks whether to save the ride on the desktop.
+
+The hosted feature uses the existing Google sign-in and Firebase Realtime Database. The phone signs in after scanning the QR code; the one-use pairing token expires after 90 seconds. Deploy the rules in `firebase/database.rules.json` with `firebase deploy --only database --project vride-a18fa`. The companion QR renderer does not need a Firebase service-account secret. Test first on a Netlify Deploy Preview with a desktop and phone using its HTTPS URL. Trainer connections remain on the desktop browser.
+
 ## Public deployment
 
-Netlify builds the public app with `tools/build-netlify.cjs`; its allowlisted output excludes local data and backend source. Netlify Functions provide the Strava API separately. Deploy and independently validate Firebase security rules, configure the authorized site domain, set server-only secrets, and perform live two-user and Strava checks before relying on the hosted service. The local Node server is not the production backend.
+Netlify builds the public app with `tools/build-netlify.cjs`; its allowlisted output excludes local data and backend source. Netlify Functions provide the Strava API and the companion QR renderer. Set Strava server credentials in Netlify, deploy Firebase rules, and run the mobile flow on a Deploy Preview before relying on it. The local Node server is not the production backend.
 
 ## Features and credits
 

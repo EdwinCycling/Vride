@@ -3,6 +3,12 @@
   publish = "output/netlify-public"
   functions = "netlify/functions"
 
+[[redirects]]
+  from = "/remote"
+  to = "/remote.html"
+  status = 200
+  force = true
+
 [[headers]]
   for = "/*"
   [headers.values]

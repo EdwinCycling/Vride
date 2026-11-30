@@ -33,9 +33,17 @@ test('service registers disconnect cleanup, publishes current ride state, and re
   const writes = [];
   let disconnectRegistered = false, disconnectCancelled = false;
   const database = {};
+  const subscribe = (kind, node, callback) => {
+    const key = `${kind}:${node.path}`;
+    callbacks.set(key, callback);
+    return () => callbacks.delete(key);
+  };
   const databaseSdk = {
     ref: (_database, path) => ({ path }),
-    onValue: (node, callback) => { callbacks.set(node.path, callback); return () => callbacks.delete(node.path); },
+    onValue: (node, callback) => subscribe('value', node, callback),
+    onChildAdded: (node, callback) => subscribe('added', node, callback),
+    onChildChanged: (node, callback) => subscribe('changed', node, callback),
+    onChildRemoved: (node, callback) => subscribe('removed', node, callback),
     onDisconnect: () => ({
       remove: async () => { disconnectRegistered = true; },
       cancel: async () => { disconnectCancelled = true; },
@@ -47,14 +55,18 @@ test('service registers disconnect cleanup, publishes current ride state, and re
   const state = { active: true, route: 'loop', position: 12, length: 80, loop: true };
   const received = [];
   const stop = service.start({ getRideState: () => state, isSharingEnabled: () => true, onRiders: value => received.push(value) });
-  callbacks.get('.info/connected')({ val: () => true });
+  callbacks.get('value:.info/connected')({ val: () => true });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(disconnectRegistered, true);
   const sessionPath = writes.find(write => write.op === 'set')?.path;
   assert.match(sessionPath || '', /^presence\/me\/[a-z0-9]+$/);
   assert.equal(writes.find(write => write.op === 'set').value.position, 12);
-  callbacks.get('presence')({ val: () => ({ peer: { phone: { route: 'loop', position: 4, length: 80, loop: true } } }) });
+  callbacks.get('added:presence')({ key: 'peer', val: () => ({ phone: { route: 'loop', position: 4, length: 80, loop: true } }) });
   assert.equal(received.at(-1)[0].id, 'peer:phone');
+  callbacks.get('changed:presence')({ key: 'peer', val: () => ({ phone: { route: 'loop', position: 8, length: 80, loop: true } }) });
+  assert.equal(received.at(-1)[0].position, 8);
+  callbacks.get('removed:presence')({ key: 'peer', val: () => null });
+  assert.deepEqual(received.at(-1), []);
   stop();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(disconnectCancelled, true);
@@ -66,16 +78,20 @@ test('service shares no position unless the caller explicitly opts in', async ()
   const writes = [];
   const databaseSdk = {
     ref: (_database, path) => ({ path }),
-    onValue: (node, callback) => { callbacks.set(node.path, callback); return () => callbacks.delete(node.path); },
+    onValue: (node, callback) => { callbacks.set(`value:${node.path}`, callback); return () => callbacks.delete(`value:${node.path}`); },
+    onChildAdded: () => () => {},
+    onChildChanged: () => () => {},
+    onChildRemoved: () => () => {},
     onDisconnect: () => ({ remove: async () => {}, cancel: async () => {} }),
     set: async (node, value) => writes.push({ op: 'set', path: node.path, value }),
     remove: async node => writes.push({ op: 'remove', path: node.path }),
   };
   const service = createRealtimePresence({ database: {}, auth: { currentUser: { uid: 'me' } }, databaseSdk });
   service.start({ getRideState: () => ({ active: true, route: 'loop', position: 12, length: 80, loop: true }) });
-  callbacks.get('.info/connected')({ val: () => true });
+  callbacks.get('value:.info/connected')({ val: () => true });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(writes.some(write => write.op === 'set'), false);
+  assert.equal(writes.some(write => write.op === 'remove'), false, 'inactive sharing does not send repeated empty deletes');
   service.stop();
   await new Promise(resolve => setImmediate(resolve));
 });
@@ -84,10 +100,13 @@ test('RTDB rules restrict read/write scope and validate presence payloads', asyn
   const rules = JSON.parse(await readFile(new URL('../firebase/database.rules.json', import.meta.url), 'utf8')).rules;
   assert.equal(rules['.read'], false);
   assert.equal(rules['.write'], false);
-  assert.equal(rules.presence['.read'], 'auth != null');
-  assert.equal(rules.presence.$uid['.write'], 'auth != null && auth.uid == $uid');
+  assert.equal(rules.presence['.read'], "auth != null && auth.token.firebase.sign_in_provider != 'anonymous'");
+  assert.equal(rules.presence.$uid['.write'], undefined, 'users cannot write an unvalidated presence parent');
+  assert.equal(rules.presence.$uid['.validate'], undefined);
+  assert.equal(rules.presence.$uid.$sessionId['.write'], "auth != null && auth.uid == $uid && auth.token.firebase.sign_in_provider != 'anonymous'");
   assert.match(rules.presence.$uid.$sessionId['.validate'], /position/);
   assert.match(rules.presence.$uid.$sessionId['.validate'], /route/);
+  assert.match(rules.presence.$uid.$sessionId['.validate'], /sessionId\.matches/);
   assert.equal(rules.presence.$uid.$sessionId.$other['.validate'], false);
   for (const key of ['route', 'position', 'length', 'loop', 'road', 'x', 'y', 'z', 'heading']) {
     assert.ok(Object.hasOwn(rules.presence.$uid.$sessionId, key), `missing explicit rule child for ${key}`);

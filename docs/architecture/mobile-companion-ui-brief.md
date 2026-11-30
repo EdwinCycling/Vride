@@ -1,32 +1,28 @@
-# vRide Mobile Companion concept
+# vRide Mobile Companion
 
 ## Goal
 
-Create the first reviewable `/remote` screen for a phone mounted on an indoor bike while vRide runs on a desktop. This is an interactive UI concept with fictional values, not a paired or connected product feature.
+The `/remote` page connects a phone to the ride running on a desktop. It is a live bike computer and remote control, not a ride simulation. Firebase is the source of live snapshots, and the desktop remains authoritative.
 
-## Visual direction
+## Live screen
 
-Mobile-first portrait bike computer. Use a deep navy/charcoal background, high contrast off-white text, mint green for active state, amber for pause, and red for ending a ride. Make duration and power prominent, use tabular numerals, and avoid generic SaaS cards. Follow the supplied dark controller references. Use local/system fonts and no network-loaded imagery, fonts, or libraries.
+- Show the actual connection state: pairing, live, stale, offline, or disconnected.
+- Display live duration, speed, power, heart rate, cadence, distance, and route name from the desktop snapshot.
+- Offer Start only when a connected trainer is ready. Offer Pause, Resume, and End only for the matching ride state.
+- Ask whether to save when ending a ride. Do not send the end command before the phone confirms.
+- Show only the left, straight, or right branches currently offered for an announced World Map junction.
+- Disable controls when the desktop is offline or its snapshot is older than five seconds.
+- Request screen wake only after a tap; release it when the phone page is hidden.
 
-## Screen content
+## Pairing flow
 
-- Header: “vRide REMOTE” and persistent “DEMO · niet verbonden”.
-- Fictional duration `00:42:18`.
-- Four large metrics: `32,4 km/h`, `218 W`, `148 bpm`, `22,8 km`.
-- Junction card: “Kruispunt over 150 m” with large Links / Rechtdoor / Rechts choices.
-- Pause, Start/Hervat, and red Rit beëindigen with a confirmation dialog.
-- Smaller audio, camera, map, and settings actions explain that they belong to a later phase.
-- Screen-awake action requests Wake Lock only on a user gesture, and reports unsupported or denied states honestly.
-- Clear text that controls affect this local demo only.
+The desktop creates the session in Firebase and requests a same-origin QR image from `/api/companion/qr`. The mobile page reads the session and secret from the URL fragment, clears browser history, signs in with Google, and writes a one-time claim to Firebase. Pair tokens expire after 90 seconds and cannot be reused. Either endpoint can disconnect the session.
 
-## Interaction and accessibility
+Use the existing dark navy palette, mint for live state, amber for pause, and red for ending. Keep touch targets large, preserve safe-area padding, provide visible keyboard focus and live announcements, and avoid horizontal scrolling on narrow iPhone widths.
 
-- Pause/resume toggles local demo state. Direction choice is visibly selected and announced.
-- End requires confirmation; cancel leaves the preview active.
-- Show browser network online/offline status without claiming a desktop is connected.
-- Touch targets at least 56 px; semantic buttons, visible focus, accessible live announcements, reduced-motion support, safe-area padding, and no horizontal scrolling at narrow iPhone widths.
+## Files
 
-## Output
-
-Application files: `remote.html`, `assets/companion-controller.css`, `assets/companion-controller.js`. Do not add dependencies, a live transport, account flow, deployment config, or production connection. Keep all values fictional and the disconnected state explicit.
-
+- `remote.html` and `assets/companion-controller.css`: mobile interface.
+- `firebase/companion-remote.js` and `firebase/companion-desktop.js`: Firebase client connection and control flow.
+- `netlify/functions/companion-qr.mjs`: same-origin pairing QR creation.
+- `firebase/database.rules.json`: participant access and payload validation.

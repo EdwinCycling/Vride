@@ -112,6 +112,10 @@ button:focus-visible, a:focus-visible, dialog button:focus-visible {
 
 .connection-state i { opacity: .55; font-style: normal; }
 .connection-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--remote-amber); box-shadow: 0 0 11px rgb(255 201 67 / 68%); }
+.connection-state[data-state="connected"] { border-color: rgb(94 230 174 / 30%); color: var(--remote-mint); background: rgb(94 230 174 / 8%); }
+.connection-state[data-state="connected"] .connection-dot { background: var(--remote-mint); box-shadow: 0 0 11px rgb(94 230 174 / 68%); }
+.connection-state[data-state="offline"], .connection-state[data-state="stale"], .connection-state[data-state="error"] { border-color: rgb(255 119 130 / 24%); color: #ff9ca3; background: rgb(227 75 89 / 9%); }
+.connection-state[data-state="offline"] .connection-dot, .connection-state[data-state="stale"] .connection-dot, .connection-state[data-state="error"] .connection-dot { background: #ff7782; box-shadow: 0 0 11px rgb(255 119 130 / 55%); }
 
 .ride-overview { padding: 2px 3px 0; }
 .overview-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -165,6 +169,8 @@ button:focus-visible, a:focus-visible, dialog button:focus-visible {
 .direction-button { min-width: 0; min-height: 68px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid rgb(220 238 233 / 10%); border-radius: 13px; color: #e9f2ef; background: #253540; cursor: pointer; touch-action: manipulation; transition: background-color .16s ease, border-color .16s ease, transform .12s ease, color .16s ease; }
 .direction-button svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .direction-button span { font-size: 12px; font-weight: 750; }
+.direction-button[hidden], .junction-panel[hidden], .ride-controls [hidden] { display: none !important; }
+.direction-button>span:first-child { font-size: 23px; line-height: 1; }
 .direction-button:hover { background: #30444e; }
 .direction-button:active { transform: scale(.97); }
 .direction-button.is-selected { border-color: rgb(94 230 174 / 49%); color: #062519; background: var(--remote-mint); box-shadow: 0 5px 18px rgb(25 173 118 / 20%); }
@@ -204,6 +210,13 @@ button:focus-visible, a:focus-visible, dialog button:focus-visible {
 .network-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--remote-mint); box-shadow: 0 0 8px rgb(94 230 174 / 48%); }
 .network-state.is-offline { color: #f3c674; }
 .network-state.is-offline .network-dot { background: var(--remote-amber); box-shadow: 0 0 8px rgb(255 201 67 / 48%); }
+.disconnect-button { min-height: 36px; padding: 4px 8px; border: 1px solid var(--remote-line); border-radius: 9px; color: var(--remote-muted); background: transparent; font-size: 9px; font-weight: 720; cursor: pointer; }
+.disconnect-button:disabled { opacity: .35; cursor: not-allowed; }
+.start-action { grid-column: 1 / -1; }
+.dialog-actions #cancelEndButton { grid-column: 1 / -1; }
+.dialog-actions #endWithoutSaveButton, .dialog-actions #endAndSaveButton { min-height: 54px; }
+.dialog-actions #endAndSaveButton { background: #b63c4d; }
+.connection-state, .ride-state { transition: color .15s ease, background .15s ease; }
 .demo-disclaimer { margin: -7px 0 0; color: #819199; font-size: 10px; line-height: 1.5; text-align: center; }
 
 .remote-dialog { width: min(420px, calc(100% - 32px)); padding: 0; border: 1px solid rgb(233 245 242 / 15%); border-radius: 20px; color: var(--remote-text); background: #17232c; box-shadow: 0 20px 80px rgb(0 0 0 / 60%); }

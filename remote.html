@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d141c">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Conceptweergave van de vRide mobiele fietscomputer en afstandsbediening.">
-  <title>vRide Remote — demo</title>
+  <meta name="description" content="Verbind je telefoon met een vRide-rit voor live gegevens en bediening.">
+  <title>vRide Remote</title>
   <link rel="stylesheet" href="/assets/companion-controller.css">
-  <script src="/assets/companion-controller.js" defer></script>
+  <script type="module" src="/firebase/companion-remote.js"></script>
 </head>
 <body>
   <main class="remote-shell" aria-labelledby="pageTitle">
@@ -17,169 +17,118 @@
         <span class="brand-mark" aria-hidden="true">v</span>
         <span class="brand-name">vRide <span>REMOTE</span></span>
       </a>
-      <div class="connection-state" aria-label="Demo, niet verbonden">
+      <div id="connectionState" class="connection-state" data-state="connecting" role="status">
         <span class="connection-dot" aria-hidden="true"></span>
-        <span>DEMO <i>·</i> NIET VERBONDEN</span>
+        <span id="connectionLabel">VERBINDEN</span>
       </div>
     </header>
 
     <section class="ride-overview" aria-labelledby="pageTitle">
       <div class="overview-label">
         <p class="eyebrow">MOBIELE FIETSCOMPUTER</p>
-        <span class="sample-tag">VOORBEELDRIT</span>
+        <span id="routeName" class="sample-tag">WACHT OP COMPUTER</span>
       </div>
-      <h1 id="pageTitle">Fietscomputer</h1>
-      <p class="demo-copy">Dit is een interactief concept met fictieve ritgegevens.</p>
+      <h1 id="pageTitle">vRide-bediening</h1>
+      <p id="connectionMessage" class="demo-copy" aria-live="polite">Firebase wordt gestart…</p>
     </section>
 
-    <section class="instrument" aria-label="Fictieve ritgegevens">
+    <section class="instrument" aria-label="Live ritgegevens">
       <div class="duration-block">
         <div class="duration-heading">
           <span class="metric-label">RITDUUR</span>
-          <span id="rideState" class="ride-state"><span class="state-dot" aria-hidden="true"></span>RIJDT</span>
+          <span id="rideState" class="ride-state"><span class="state-dot" aria-hidden="true"></span>WACHT</span>
         </div>
-        <time id="duration" class="duration-value" aria-label="Ritduur">00:42:18</time>
-        <div class="duration-rule" aria-hidden="true"><span></span></div>
+        <time id="duration" class="duration-value" aria-label="Ritduur">00:00:00</time>
+        <div class="duration-rule" aria-hidden="true"><span id="rideProgress"></span></div>
       </div>
 
       <div class="metric-grid">
         <article class="metric metric-speed">
-          <div class="metric-heading">
-            <span class="metric-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 1 1 16 0"/><path d="m12 14 4-5"/><path d="M7 17h10"/></svg>
-            </span>
-            <span class="metric-label">SNELHEID</span>
-          </div>
-          <p class="metric-reading"><span>32,4</span><small>km/h</small></p>
+          <div class="metric-heading"><span class="metric-label">SNELHEID</span></div>
+          <p class="metric-reading"><span id="speed">—</span><small>km/h</small></p>
         </article>
         <article class="metric metric-power">
-          <div class="metric-heading">
-            <span class="metric-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M13 2 5.5 13h5l-.5 9 8.5-12h-5z"/></svg>
-            </span>
-            <span class="metric-label">VERMOGEN</span>
-          </div>
-          <p class="metric-reading"><span>218</span><small>W</small></p>
+          <div class="metric-heading"><span class="metric-label">VERMOGEN</span></div>
+          <p class="metric-reading"><span id="power">—</span><small>W</small></p>
         </article>
         <article class="metric metric-heart">
-          <div class="metric-heading">
-            <span class="metric-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M20.4 5.6a5 5 0 0 0-7.1 0L12 6.9l-1.3-1.3a5 5 0 0 0-7.1 7.1l1.3 1.3L12 21l7.1-7 1.3-1.3a5 5 0 0 0 0-7.1Z"/><path d="M4 12h4l2-3 3.2 6 2-3H20"/></svg>
-            </span>
-            <span class="metric-label">HARTSLAG</span>
-          </div>
-          <p class="metric-reading"><span>148</span><small>bpm</small></p>
+          <div class="metric-heading"><span class="metric-label">HARTSLAG</span></div>
+          <p class="metric-reading"><span id="heartRate">—</span><small>bpm</small></p>
+        </article>
+        <article class="metric metric-cadence">
+          <div class="metric-heading"><span class="metric-label">CADANS</span></div>
+          <p class="metric-reading"><span id="cadence">—</span><small>rpm</small></p>
         </article>
         <article class="metric metric-distance">
-          <div class="metric-heading">
-            <span class="metric-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M4 6.5 9 4l6 2.5L20 4v13.5L15 20l-6-2.5L4 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg>
-            </span>
-            <span class="metric-label">AFSTAND</span>
-          </div>
-          <p class="metric-reading"><span>22,8</span><small>km</small></p>
+          <div class="metric-heading"><span class="metric-label">AFSTAND</span></div>
+          <p class="metric-reading"><span id="distance">—</span><small>km</small></p>
         </article>
       </div>
     </section>
 
-    <section class="junction-panel" aria-labelledby="junctionTitle">
+    <section id="junctionPanel" class="junction-panel" aria-labelledby="junctionTitle" hidden>
       <div class="junction-topline">
         <p class="eyebrow">ROUTEKEUZE</p>
-        <span class="junction-distance">OVER <strong>150</strong> M</span>
+        <span class="junction-distance">OVER <strong id="junctionDistance">—</strong> M</span>
       </div>
       <div class="junction-title-row">
-        <span class="junction-symbol" aria-hidden="true">
-          <svg viewBox="0 0 48 34"><path d="M24 29V7M24 7c0 0 0-4-5-4h-8c-5 0-5 4-5 7s0 7 5 7h6M24 13c0 0 0-4 5-4h7c5 0 5 4 5 7s0 7-5 7h-7"/></svg>
-        </span>
-        <h2 id="junctionTitle">Kruispunt<br><span>over 150 m</span></h2>
+        <span class="junction-symbol" aria-hidden="true">↗</span>
+        <h2 id="junctionTitle">Kies de volgende weg</h2>
       </div>
-      <div class="direction-list" role="group" aria-label="Kies een fictieve routeafslag">
-        <button class="direction-button" type="button" data-direction="left" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-          <span>Links</span>
+      <div class="direction-list" role="group" aria-label="Beschikbare routekeuzes">
+        <button class="direction-button" type="button" data-direction="left" hidden aria-label="Links kiezen">
+          <span aria-hidden="true">↖</span><span class="direction-label">Links</span>
         </button>
-        <button class="direction-button is-selected" type="button" data-direction="straight" aria-pressed="true">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-          <span>Rechtdoor</span>
+        <button class="direction-button" type="button" data-direction="straight" hidden aria-label="Rechtdoor kiezen">
+          <span aria-hidden="true">↑</span><span class="direction-label">Rechtdoor</span>
         </button>
-        <button class="direction-button" type="button" data-direction="right" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-          <span>Rechts</span>
+        <button class="direction-button" type="button" data-direction="right" hidden aria-label="Rechts kiezen">
+          <span aria-hidden="true">↗</span><span class="direction-label">Rechts</span>
         </button>
       </div>
-      <p id="directionAnnouncement" class="selection-note" aria-live="polite">Rechtdoor is geselecteerd in deze demo.</p>
+      <p id="junctionAnnouncement" class="selection-note" aria-live="polite"></p>
     </section>
 
-    <section class="ride-controls" aria-label="Demo ritbediening">
-      <button id="pauseButton" class="action-button pause-action" type="button">
-        <span class="action-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6m4-6v6"/></svg>
-        </span>
-        <span>Pauze</span>
+    <section class="ride-controls" aria-label="Ritbediening">
+      <button id="pauseButton" class="action-button pause-action" type="button" disabled>
+        <span class="action-icon" aria-hidden="true">Ⅱ</span><span>Pauze</span>
       </button>
       <button id="resumeButton" class="action-button resume-action" type="button" disabled>
-        <span class="action-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg>
-        </span>
-        <span>Start / Hervat</span>
+        <span class="action-icon" aria-hidden="true">▶</span><span>Start / Hervat</span>
       </button>
-      <button id="endButton" class="end-action" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h8M8 19h8M5 8v8m14-8v8"/><path d="M8 5a3 3 0 0 0-3 3m14 0a3 3 0 0 0-3-3M5 16a3 3 0 0 0 3 3m8 0a3 3 0 0 0 3-3"/></svg>
+      <button id="startButton" class="action-button resume-action start-action" type="button" disabled hidden>
+        <span class="action-icon" aria-hidden="true">▶</span><span>Rit starten</span>
+      </button>
+      <button id="endButton" class="end-action" type="button" disabled>
         <span>Rit beëindigen</span>
       </button>
-      <button id="restartButton" class="restart-action" type="button" hidden>Voorbeeld opnieuw starten</button>
-    </section>
-
-    <section class="utility-panel" aria-label="Overige bediening">
-      <div class="utility-heading"><span class="eyebrow">SNELLE BEDIENING</span><span class="future-label">VOLGENDE FASE</span></div>
-      <div class="utility-list">
-        <button class="utility-button" type="button" data-feature="Geluid">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4zM17 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/></svg><span>Geluid</span>
-        </button>
-        <button class="utility-button" type="button" data-feature="Camera">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-2h4l2 2h4v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Camera</span>
-        </button>
-        <button class="utility-button" type="button" data-feature="Kaart">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><span>Kaart</span>
-        </button>
-        <button class="utility-button" type="button" data-feature="Instellingen">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-1.8 3.1-2.1-.5a8 8 0 0 1-1.7 1l-.7 2h-3.6l-.7-2a8 8 0 0 1-1.7-1l-2.1.5-1.8-3.1 1.1-1.8a8 8 0 0 1 0-2l-1.1-1.8 1.8-3.1 2.1.5a8 8 0 0 1 1.7-1l.7-2h3.6l.7 2a8 8 0 0 1 1.7 1l2.1-.5 1.8 3.1-1.1 1.8a8 8 0 0 1 0 2Z" transform="translate(0 -1) scale(.88) translate(1.6 1.6)"/></svg><span>Instellingen</span>
-        </button>
-      </div>
-      <p class="utility-disclaimer">Bediening voor geluid, camera, kaart en instellingen is nog niet aangesloten.</p>
     </section>
 
     <footer class="remote-footer">
       <button id="wakeButton" class="wake-button" type="button" aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.5A8.5 8.5 0 0 1 8.5 3.6 8.6 8.6 0 1 0 20.4 15.5Z"/><path d="M17 3v4m-2-2h4"/></svg>
-        <span id="wakeLabel">Scherm actief houden</span>
+        <span aria-hidden="true">◐</span><span id="wakeLabel">Scherm actief houden</span>
       </button>
-      <div class="network-state" aria-live="polite"><span id="networkDot" class="network-dot" aria-hidden="true"></span><span id="networkLabel">Browser online</span></div>
+      <button id="disconnectButton" class="disconnect-button" type="button" disabled>Verbinding verbreken</button>
+      <div id="networkState" class="network-state" aria-live="polite">
+        <span class="network-dot" aria-hidden="true"></span><span id="networkLabel">Online controleren…</span>
+      </div>
     </footer>
-    <p class="demo-disclaimer">Fictieve waarden. Knoppen veranderen alleen deze lokale voorbeeldweergave; ze bedienen je desktoprit niet.</p>
   </main>
 
   <dialog id="endDialog" class="remote-dialog" aria-labelledby="endDialogTitle" aria-describedby="endDialogText">
-    <form method="dialog" class="dialog-content">
-      <span class="dialog-kicker">DEMO-RIT</span>
-      <h2 id="endDialogTitle">Deze rit beëindigen?</h2>
-      <p id="endDialogText">Alleen het lokale voorbeeld wordt gestopt. Er wordt niets opgeslagen en je desktoprit wordt niet beïnvloed.</p>
+    <div class="dialog-content">
+      <span class="dialog-kicker">RITBEDIENING</span>
+      <h2 id="endDialogTitle">Rit beëindigen?</h2>
+      <p id="endDialogText">Kies of je deze rit wilt opslaan op de computer. Dit kan niet ongedaan worden gemaakt.</p>
       <div class="dialog-actions">
-        <button class="dialog-keep" value="cancel">Verder fietsen</button>
-        <button id="confirmEndButton" class="dialog-end" value="end">Demo beëindigen</button>
+        <button id="cancelEndButton" class="dialog-keep" type="button">Doorgaan met rijden</button>
+        <button id="endWithoutSaveButton" class="dialog-end" type="button">Beëindigen zonder opslaan</button>
+        <button id="endAndSaveButton" class="dialog-end" type="button">Beëindigen en opslaan</button>
       </div>
-    </form>
+    </div>
   </dialog>
 
-  <dialog id="featureDialog" class="remote-dialog feature-dialog" aria-labelledby="featureDialogTitle" aria-describedby="featureDialogText">
-    <form method="dialog" class="dialog-content">
-      <span class="dialog-kicker">VOLGENDE FASE</span>
-      <h2 id="featureDialogTitle">Nog niet aangesloten</h2>
-      <p id="featureDialogText">Deze bediening is onderdeel van een volgende versie van de Companion Controller.</p>
-      <div class="dialog-actions"><button class="dialog-keep" value="close">Sluiten</button></div>
-    </form>
-  </dialog>
-
-  <div id="announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="announcement" class="visually-hidden" aria-live="assertive"></div>
+  <script src="/version.js" defer></script>
 </body>
 </html>

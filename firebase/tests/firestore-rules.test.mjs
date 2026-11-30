@@ -11,6 +11,9 @@ try {
   const owner = environment.authenticatedContext('rider-a').firestore();
   const other = environment.authenticatedContext('rider-b').firestore();
   const anonymous = environment.unauthenticatedContext().firestore();
+  const signedInAnonymous = environment.authenticatedContext('rider-anonymous', {
+    firebase: { sign_in_provider: 'anonymous' },
+  }).firestore();
   const ref = doc(owner, 'users/rider-a/privateData/vride-settings-v1');
   const initial = { key: 'vride-settings-v1', value: '{"sound":false}', byteLength: 15,
     chunkCount: 0, revision: 1, updatedAt: serverTimestamp() };
@@ -23,9 +26,23 @@ try {
     'a second user cannot write another account');
   await assertFails(getDoc(doc(anonymous, 'users/rider-a/privateData/vride-settings-v1')),
     'anonymous users cannot read personal records');
+  await assertFails(getDoc(doc(signedInAnonymous, 'users/rider-anonymous/privateData/vride-settings-v1')),
+    'Firebase anonymous accounts cannot use personal cloud storage');
 
   await assertSucceeds(setDoc(doc(owner, 'users/rider-a/privateData/vride-gpx-library-v1/versions/ver1/chunks/0'),
     { value: 'route chunk' }), 'an owner can write an immutable route chunk');
+  await assertSucceeds(setDoc(doc(owner, 'users/rider-a/privateData/vride-gpx-library-v1/versions/ver1/chunks/20'),
+    { value: 'last supported route chunk' }), 'the final supported chunk index is allowed');
+  await assertFails(setDoc(doc(owner, 'users/rider-a/privateData/vride-gpx-library-v1/versions/ver1/chunks/21'),
+    { value: 'extra route chunk' }), 'chunk indexes cannot exceed the 8 MiB client limit');
+  await assertFails(setDoc(doc(owner, 'users/rider-a/privateData/vride-gpx-library-v1'), {
+    key: 'vride-gpx-library-v1', byteLength: 8 * 1024 * 1024, chunkCount: 22,
+    versionId: 'ver2', revision: 1, updatedAt: serverTimestamp(),
+  }), 'chunk metadata cannot advertise more than 21 chunks');
+  await assertFails(setDoc(doc(owner, 'users/rider-a/privateData/vride-gpx-library-v1'), {
+    key: 'vride-gpx-library-v1', value: 'unexpected inline data', byteLength: 8 * 1024 * 1024,
+    chunkCount: 1, versionId: 'ver2', revision: 1, updatedAt: serverTimestamp(),
+  }), 'chunk metadata cannot include a second inline payload');
   await assertFails(setDoc(doc(other, 'users/rider-a/privateData/vride-gpx-library-v1/versions/ver1/chunks/0'),
     { value: 'changed by other user' }), 'another user cannot replace a route chunk');
   await assertFails(setDoc(doc(owner, 'users/rider-a/privateData/unknown-key'), {

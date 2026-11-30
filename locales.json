@@ -1359,7 +1359,14 @@
     "Attack intensity": "Aanvalslust",
     "Calm": "Rustig",
     "Aggressive": "Agressief",
-    "Less predictability creates more behavior variation. Rider type emphasis shifts the mix; drafting changes slipstream strength, and attack intensity affects how often virtual riders attack.": "Minder voorspelbaarheid zorgt voor meer variatie in gedrag. De nadruk op rennerstype verschuift de mix; rijden in elkaars slipstream verandert het effect daarvan. De aanvalslust bepaalt hoe vaak virtuele rijders aanvallen."
+    "Less predictability creates more behavior variation. Rider type emphasis shifts the mix; drafting changes slipstream strength, and attack intensity affects how often virtual riders attack.": "Minder voorspelbaarheid zorgt voor meer variatie in gedrag. De nadruk op rennerstype verschuift de mix; rijden in elkaars slipstream verandert het effect daarvan. De aanvalslust bepaalt hoe vaak virtuele rijders aanvallen.",
+    "Mobiel verbinden": "Mobiel verbinden",
+    "Verbind je telefoon": "Verbind je telefoon",
+    "Scan deze code met je telefoon. De koppeling werkt één keer en verloopt na 90 seconden.": "Scan deze code met je telefoon. De koppeling werkt één keer en verloopt na 90 seconden.",
+    "Kopieer mobiele link": "Kopieer mobiele link",
+    "Firebase start op…": "Firebase start op…",
+    "Verbinding verbreken": "Verbinding verbreken",
+    "Eenmalige QR-code om deze vRide-rit met je telefoon te verbinden": "Eenmalige QR-code om deze vRide-rit met je telefoon te verbinden"
   },
   "de": {
     "Drop a GPX into the import window. Review distance and climb, smooth noisy elevation, rename it, and save it to your account. Closed routes can roll on lap after lap.": "Ziehe eine GPX-Datei ins Importfenster. Prüfe Strecke und Höhenmeter, glätte das Höhenprofil, benenne die Strecke und speichere sie in deinem Konto. Geschlossene Strecken lassen sich Runde für Runde fahren.",
@@ -2721,6 +2728,13 @@
     "Attack intensity": "Angriffslust",
     "Calm": "Ruhig",
     "Aggressive": "Aggressiv",
-    "Less predictability creates more behavior variation. Rider type emphasis shifts the mix; drafting changes slipstream strength, and attack intensity affects how often virtual riders attack.": "Weniger Vorhersehbarkeit sorgt für mehr Verhaltensvielfalt. Die Gewichtung des Fahrertyps verändert die Mischung; das Windschattenfahren beeinflusst den Windschatteneffekt, und die Angriffslust bestimmt, wie oft virtuelle Fahrer attackieren."
+    "Less predictability creates more behavior variation. Rider type emphasis shifts the mix; drafting changes slipstream strength, and attack intensity affects how often virtual riders attack.": "Weniger Vorhersehbarkeit sorgt für mehr Verhaltensvielfalt. Die Gewichtung des Fahrertyps verändert die Mischung; das Windschattenfahren beeinflusst den Windschatteneffekt, und die Angriffslust bestimmt, wie oft virtuelle Fahrer attackieren.",
+    "Mobiel verbinden": "Mit dem Handy verbinden",
+    "Verbind je telefoon": "Verbinde dein Handy",
+    "Scan deze code met je telefoon. De koppeling werkt één keer en verloopt na 90 seconden.": "Scanne diesen Code mit deinem Handy. Die Kopplung funktioniert einmalig und läuft nach 90 Sekunden ab.",
+    "Kopieer mobiele link": "Mobilen Link kopieren",
+    "Firebase start op…": "Firebase wird gestartet …",
+    "Verbinding verbreken": "Verbindung trennen",
+    "Eenmalige QR-code om deze vRide-rit met je telefoon te verbinden": "Einmaliger QR-Code, um diese vRide-Fahrt mit deinem Handy zu verbinden"
   }
 }

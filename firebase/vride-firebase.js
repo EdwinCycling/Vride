@@ -9,8 +9,8 @@ import {
   runTransaction, serverTimestamp as firestoreTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import {
-  getDatabase, ref, onValue, set, remove, onDisconnect, serverTimestamp,
-  query, orderByChild, limitToLast,
+  getDatabase, ref, onValue, onChildAdded, onChildChanged, onChildRemoved,
+  set, remove, onDisconnect,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './config.js';
 import { nextRevision, planStartupSync } from './storage-policy.mjs';
@@ -21,10 +21,15 @@ export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const firestore = getFirestore(app);
 export const database = getDatabase(app);
-export const databaseSdk = Object.freeze({ ref, onValue, set, remove, onDisconnect, serverTimestamp, query, orderByChild, limitToLast });
+export const databaseSdk = Object.freeze({ ref, onValue, onChildAdded, onChildChanged, onChildRemoved, set, remove, onDisconnect });
 
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
+
+export async function signInWithGooglePopup() {
+  await setPersistence(auth, browserLocalPersistence);
+  return signInWithPopup(auth, provider);
+}
 
 export async function signInWithGoogle() {
   await setPersistence(auth, browserLocalPersistence);
@@ -97,6 +102,7 @@ const LEGACY_KEYS = Object.freeze([
   'icsa-activities-v1', 'golden-hour-ride-log', 'icsa-export-preferences', 'golden-hour-ride-hills',
 ]);
 const MAX_VALUE_BYTES = 8 * 1024 * 1024;
+const MAX_CHUNKS = 21;
 const INLINE_VALUE_BYTES = 300 * 1024;
 const VALUE_CHUNK_BYTES = 400 * 1024;
 const byteLength = value => new TextEncoder().encode(value).byteLength;
@@ -118,11 +124,11 @@ const readRevision = (uid, key) => {
   return undefined;
 };
 
-async function readCloudEntry(uid, key) {
+async function readCloudEntry(uid, key, attempt = 0) {
   const snapshot = await getDoc(privateKeyRef(uid, key));
   if (!snapshot.exists()) return null;
   const metadata = snapshot.data();
-  if (!Number.isSafeInteger(metadata.revision) || metadata.revision < 1 || !Number.isSafeInteger(metadata.byteLength) || metadata.byteLength < 0 || metadata.byteLength > MAX_VALUE_BYTES || !Number.isInteger(metadata.chunkCount) || metadata.chunkCount < 0 || metadata.chunkCount > 64) {
+  if (!Number.isSafeInteger(metadata.revision) || metadata.revision < 1 || !Number.isSafeInteger(metadata.byteLength) || metadata.byteLength < 0 || metadata.byteLength > MAX_VALUE_BYTES || !Number.isInteger(metadata.chunkCount) || metadata.chunkCount < 0 || metadata.chunkCount > MAX_CHUNKS) {
     throw new Error(`Cloud copy of ${key} has invalid size metadata.`);
   }
   if (metadata.chunkCount === 0) {
@@ -132,6 +138,11 @@ async function readCloudEntry(uid, key) {
   }
   if (!safeId(metadata.versionId)) throw new Error(`Cloud copy of ${key} has no valid version.`);
   const parts = await Promise.all(Array.from({ length: metadata.chunkCount }, (_, index) => getDoc(chunkRef(uid, key, metadata.versionId, index))));
+  const latest = await getDoc(privateKeyRef(uid, key));
+  if (!latest.exists() || latest.data().revision !== metadata.revision) {
+    if (attempt >= 2) throw new Error(`Cloud copy of ${key} changed while it was loading. Try again.`);
+    return readCloudEntry(uid, key, attempt + 1);
+  }
   if (parts.some(part => !part.exists() || typeof part.data().value !== 'string')) throw new Error(`Cloud copy of ${key} is incomplete.`);
   const value = parts.map(part => part.data().value).join('');
   if (byteLength(value) !== metadata.byteLength) throw new Error(`Cloud copy of ${key} failed its size check.`);
@@ -145,8 +156,16 @@ async function commitCloudPointer(uid, key, valueMetadata, expectedRevision) {
     const actualRevision = snapshot.exists() ? snapshot.data().revision : null;
     const revision = nextRevision(actualRevision, expectedRevision);
     transaction.set(reference, { key, ...valueMetadata, revision, updatedAt: firestoreTimestamp() });
-    return revision;
+    const previous = snapshot.exists() ? snapshot.data() : null;
+    return { revision, previous: previous ? { versionId: previous.versionId, chunkCount: previous.chunkCount } : null };
   });
+}
+
+async function deleteCloudChunks(uid, key, entry) {
+  if (!entry || !safeId(entry.versionId) || !Number.isInteger(entry.chunkCount) ||
+      entry.chunkCount < 1 || entry.chunkCount > MAX_CHUNKS) return;
+  await Promise.allSettled(Array.from({ length: entry.chunkCount }, (_, index) =>
+    deleteDoc(chunkRef(uid, key, entry.versionId, index))));
 }
 
 export async function writeCloudValue(uid, key, value, { expectedRevision = undefined } = {}) {
@@ -155,7 +174,9 @@ export async function writeCloudValue(uid, key, value, { expectedRevision = unde
   const size = byteLength(value);
   if (size > MAX_VALUE_BYTES) throw new Error(`${key} is too large to sync (${Math.ceil(size / 1024)} KiB).`);
   if (size <= INLINE_VALUE_BYTES) {
-    return commitCloudPointer(uid, key, { value, byteLength: size, chunkCount: 0 }, expectedRevision);
+    const committed = await commitCloudPointer(uid, key, { value, byteLength: size, chunkCount: 0 }, expectedRevision);
+    await deleteCloudChunks(uid, key, committed.previous);
+    return committed.revision;
   } else {
     const chunks = [];
     let part = '', partBytes = 0;
@@ -166,13 +187,15 @@ export async function writeCloudValue(uid, key, value, { expectedRevision = unde
       partBytes += length;
     }
     if (part) chunks.push(part);
-    if (chunks.length > 64) throw new Error(`${key} needs too many storage chunks; it remains available locally.`);
+    if (chunks.length > MAX_CHUNKS) throw new Error(`${key} needs too many storage chunks; it remains available locally.`);
     const versionId = crypto.randomUUID();
     // Immutable chunks are complete before the metadata pointer changes. A failed
     // write or concurrent read can therefore only see the old complete version.
     try {
       await Promise.all(chunks.map((chunk, index) => setDoc(chunkRef(uid, key, versionId, index), { value: chunk })));
-      return await commitCloudPointer(uid, key, { byteLength: size, chunkCount: chunks.length, versionId }, expectedRevision);
+      const committed = await commitCloudPointer(uid, key, { byteLength: size, chunkCount: chunks.length, versionId }, expectedRevision);
+      await deleteCloudChunks(uid, key, committed.previous);
+      return committed.revision;
     } catch (error) {
       await Promise.all(chunks.map((_, index) => deleteDoc(chunkRef(uid, key, versionId, index)))).catch(() => {});
       throw error;
@@ -234,13 +257,20 @@ export async function resolveStorageConflict(uid, key, choice) {
 
 export function watchUserStorage(uid) {
   const pending = new Map();
-  const inFlight = new Set();
+  const inFlight = new Map();
+  const lastSavedValues = new Map();
   const saveKey = async key => {
+    const active = inFlight.get(key);
+    if (active) {
+      await active;
+      return saveKey(key);
+    }
     const value = localStorage.getItem(`account:${uid}:${key}`);
     if (value === null) {
       window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: 'local-delete', key } }));
       return;
     }
+    if (lastSavedValues.get(key) === value) return;
     const expectedRevision = readRevision(uid, key);
     if (expectedRevision === undefined) {
       window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: 'error', key, message: `Cloud version for ${key} is unknown; local changes were kept.` } }));
@@ -248,15 +278,16 @@ export function watchUserStorage(uid) {
     }
     const task = writeCloudValue(uid, key, value, { expectedRevision }).then(revision => {
       saveRevision(uid, key, revision);
+      lastSavedValues.set(key, value);
       window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: 'saved', key } }));
-      if (localStorage.getItem(`account:${uid}:${key}`) !== value) return saveKey(key);
     }).catch(error => {
       if (error?.code === 'vride/cloud-conflict') rawStorageSet(conflictMarker(uid, key), 'pending');
       window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: error?.code === 'vride/cloud-conflict' ? 'conflict' : 'error', key, message: error?.message || 'Cloud save failed.' } }));
     });
-    inFlight.add(task);
-    await task;
-    inFlight.delete(task);
+    inFlight.set(key, task);
+    try { await task; }
+    finally { if (inFlight.get(key) === task) inFlight.delete(key); }
+    if (localStorage.getItem(`account:${uid}:${key}`) !== value) return saveKey(key);
   };
   const listener = event => {
     const { key } = event.detail || {};
@@ -273,7 +304,7 @@ export function watchUserStorage(uid) {
     for (const [key, timeout] of pending) clearTimeout(timeout);
     pending.clear();
     await Promise.all(keys.map(saveKey));
-    await Promise.allSettled([...inFlight]);
+    await Promise.allSettled([...inFlight.values()]);
     window.removeEventListener('vride-local-storage-changed', listener);
   };
 }

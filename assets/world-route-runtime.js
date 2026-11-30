@@ -218,7 +218,11 @@ export function createWorldRouteRuntime({
     return junctionBranch?.edgeId || edges[0];
   }
 
-  function chooseNextEdge(nodeId, previousEdgeId, cadenceStoppedMs) {
+  function chooseNextEdge(nodeId, previousEdgeId, cadenceStoppedMs, requestedSide = null) {
+    if (requestedSide) {
+      const requested = branchesAt(nodeId).find(branch => branch.side === requestedSide);
+      if (requested) return { edgeId: requested.edge, side: requested.side, diverted: false };
+    }
     const selected = selectBranch(nodeId, cadenceStoppedMs);
     if (selected) return selected;
     const edges = incident.get(nodeId);
@@ -236,7 +240,7 @@ export function createWorldRouteRuntime({
     const segment = segments.get(edgeId);
     const oriented = orientSegment(segment, fromNodeId);
     const points = oriented.reversed ? [...segment.points].reverse() : segment.points;
-    return { edgeId, segment, ...oriented, points, samplePosition: createPolylineSampler(points), startMeters: globalStartMeters, planIndex, announced: false, cadenceStoppedMs: 0, chosenBranch: null };
+    return { edgeId, segment, ...oriented, points, samplePosition: createPolylineSampler(points), startMeters: globalStartMeters, planIndex, announced: false, cadenceStoppedMs: 0, chosenBranch: null, remoteBranchSelection: null };
   }
 
   function sampleLeg(leg, localProgressMeters) {
@@ -319,7 +323,11 @@ export function createWorldRouteRuntime({
         announced,
         insideDecisionStrip: inDecisionStrip,
         cadenceStoppedMs: currentLeg.cadenceStoppedMs,
-        chosenBranch: currentLeg.chosenBranch
+        chosenBranch: currentLeg.chosenBranch,
+        choices: plannedLegs ? [] : branchesAt(currentLeg.toNodeId).map(branch => ({
+          direction: branch.side, edgeId: branch.edge,
+          label: branch.label || segments.get(branch.edge)?.name || branch.edge
+        }))
       } : null
     };
   }
@@ -372,7 +380,7 @@ export function createWorldRouteRuntime({
 
       currentNodeId = currentLeg.toNodeId;
       const nextPlanIndex=plannedLegs ? (currentLeg.planIndex+1)%plannedLegs.length : null;
-      const branch = plannedLegs ? {edgeId:plannedLegs[nextPlanIndex].edgeId,side:null,diverted:false} : chooseNextEdge(currentNodeId, currentLeg.edgeId, currentLeg.cadenceStoppedMs);
+      const branch = plannedLegs ? {edgeId:plannedLegs[nextPlanIndex].edgeId,side:null,diverted:false} : chooseNextEdge(currentNodeId, currentLeg.edgeId, currentLeg.cadenceStoppedMs, currentLeg.remoteBranchSelection?.side);
       if (!branch) throw new Error(`No connected segment leaves node "${currentNodeId}"`);
       currentLeg.chosenBranch = { edgeId: branch.edgeId, side: branch.side, diverted: branch.diverted };
       const decision = { progressMeters: cumulativeProgressMeters, nodeId: currentNodeId, ...currentLeg.chosenBranch, cadenceStoppedMs: currentLeg.cadenceStoppedMs };
@@ -420,5 +428,15 @@ export function createWorldRouteRuntime({
     return { type: 'turnaround', direction, position: getState().position };
   }
 
-  return { sampleAt, advance, getState, turnAround };
+  function selectNextBranch(side, junctionId) {
+    const state = getState();
+    const junction = state.junction;
+    if (plannedLegs || !junction?.announced || junction.id !== junctionId || !['left', 'straight', 'right'].includes(side)) return false;
+    const branch = branchesAt(junctionId).find(option => option.side === side);
+    if (!branch) return false;
+    currentLeg.remoteBranchSelection = { side, edgeId: branch.edge };
+    return { junctionId, side, edgeId: branch.edge, label: branch.label || segments.get(branch.edge)?.name || branch.edge };
+  }
+
+  return { sampleAt, advance, getState, turnAround, selectNextBranch };
 }

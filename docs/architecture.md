@@ -118,6 +118,6 @@ De huidige monoliet is praktisch voor een proof-of-concept, maar maakt onafhanke
 
 Maak deze splitsing pas na gedragsspecificatie en kleine regressietests; een brede herbouw is niet vereist om de huidige bron te begrijpen.
 
-## Current architecture update — 2026-11-29
+## Current architecture update — 2026-11-30
 
-This document's original system map is a historical static-app snapshot. The current checkout also has `server.cjs`: a local prototype API for accounts, sessions, presence, and Strava. The Node server binds to loopback and keeps some state in process memory, so it is not the production backend for Netlify. The repository has no configured Netlify or Supabase project. The Companion target decision, including the temporary QR pairing and private Realtime design, is recorded in [ADR-001](architecture/ADR-001-mobile-companion-controller.md). The companion concept page is demo-only and does not connect to a ride.
+This document's original system map is a historical static-app snapshot. The current checkout includes a Netlify static build, Netlify Functions, and Firebase services in project `vride-a18fa`. `server.cjs` remains a local prototype API and is not the production backend. The mobile Companion uses short-lived Firebase pairing sessions and private Realtime Database paths; its implementation and deployment requirements are recorded in [ADR-001](architecture/ADR-001-mobile-companion-controller.md).
