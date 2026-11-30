@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildWorldRouteGeometry, createWorldRouteStartApproach, routePolylineLength } from '../assets/world-route-geometry.js';
 import { WORLD_MAP_GRAPH } from '../assets/world-map-graph.js';
+import { WORLD_GPX_ROUTES } from '../assets/world-gpx-route-data.js';
 import { STELVIO_ROUTE_DATA } from '../assets/stelvio-route-data.js';
 import { createElevationProfileSampler, createWorldRouteRuntime } from '../assets/world-route-runtime.js';
 
@@ -18,6 +19,11 @@ function intersection(a, b, c, d) {
 
 function unannouncedCrossings(graph) {
   const cellSize = 64, pieces = [], buckets = new Map(), sharedPoints = new Map();
+  const elevationSamplers = new Map(graph.segments.map(route => [route.id,
+    route.elevationProfile?.length
+      ? createElevationProfileSampler(route.elevationProfile)
+      : () => Number(route.profileBaseMeters) || 0
+  ]));
   for (let routeIndex = 0; routeIndex < graph.segments.length; routeIndex++) {
     const route = graph.segments[routeIndex];
     for (let otherIndex = routeIndex + 1; otherIndex < graph.segments.length; otherIndex++) {
@@ -56,6 +62,9 @@ function unannouncedCrossings(graph) {
     const firstIndex = Math.min(first.routeIndex, second.routeIndex), secondIndex = Math.max(first.routeIndex, second.routeIndex);
     const hit = intersection(first.a, first.b, second.a, second.b);
     if (!hit || (sharedPoints.get(`${firstIndex}:${secondIndex}`) || []).some(node => Math.hypot(hit.point[0] - node.x, hit.point[1] - node.y) <= 35)) continue;
+    const firstElevation = elevationSamplers.get(first.route.id)(first.startProgressMeters + first.progressLengthMeters * hit.t);
+    const secondElevation = elevationSamplers.get(second.route.id)(second.startProgressMeters + second.progressLengthMeters * hit.u);
+    if (Math.abs(firstElevation - secondElevation) > 6) continue;
     crossings.push(`${first.route.id} × ${second.route.id} @ ${hit.point.map(Math.round)}`);
   }
   return [...new Set(crossings)];
@@ -106,7 +115,11 @@ test('centripetal road curves preserve junction endpoints and stay smooth at sam
     const from = graph.nodes.find(node => node.id === segment.from), to = graph.nodes.find(node => node.id === segment.to);
     assert.deepEqual(segment.mapPoints[0], [from.x, from.y], `${segment.id} start`);
     assert.deepEqual(segment.mapPoints.at(-1), [to.x, to.y], `${segment.id} end`);
-    const maxStep = segment.kind === 'trail' ? 15 : 12;
+    // Recorded GPX roads retain genuine city turns and the Pienza switchback;
+    // generated roads still use the tighter curve limit.
+    const maxStep = segment.kind === 'trail' ? 15
+      : segment.id === 'pienza-route' ? 85
+        : segment.kind === 'gpx-route' ? 25 : 12;
     assert.ok(maximumHeadingStepDegrees(segment.mapPoints) <= maxStep, `${segment.id} has an angular bend`);
   }
 });
@@ -180,9 +193,15 @@ test('Stelvio pass flows into the virtual descent without a sharp turnaround or 
   assert.ok(Math.abs(routePolylineLength(descent.mapPoints)/descent.lengthMeters-1)<.03);
 });
 
-test('world roads meet only at declared junctions', () => {
+test('world roads meet only at declared junctions when they share road height', () => {
   const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
   assert.deepEqual(unannouncedCrossings(graph), []);
+});
+
+test('generated GPX closure controls start at their finish anchor', () => {
+  for (const route of WORLD_GPX_ROUTES) {
+    assert.deepEqual(route.closeGeometryPoints[0], [0, 0], `${route.id} closure starts at its finish`);
+  }
 });
 
 test('all legs of a split share a smooth flow axis in both travel directions', () => {

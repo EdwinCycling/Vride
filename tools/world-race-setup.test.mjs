@@ -8,9 +8,10 @@ const circuitById = new Map(WORLD_CIRCUITS.map(circuit => [circuit.id, circuit])
 test('race route picker keeps closed road circuits including the windy road', () => {
   const eligible = WORLD_CIRCUITS.filter(circuit => isWorldRoadCircuit(WORLD_MAP_GRAPH, circuit)).map(circuit => circuit.id);
   assert.deepEqual(eligible, [
-    'coast-short', 'coast-long', 'windy-ride', 'greenfell',
-    'bay-hills', 'stelvio', 'stelvio-three', 'all-climbs',
-    'leuven-city', 'tuesday-group-ride-flanders', 'tuesday-group-ride-border', 'pienza', 'four-gpx-grand-tour'
+    'track-one', 'coast-short', 'coast-long', 'windy-ride', 'coast-greenfell', 'windy-greenfell',
+    'greenfell', 'bay-hills', 'stelvio', 'stelvio-two', 'stelvio-three', 'all-climbs', 'leuven-city',
+    'tuesday-group-ride-flanders', 'tuesday-group-ride-border', 'pienza', 'lowlands-duo',
+    'borderlands-pienza-duo', 'four-gpx-grand-tour', 'coast-gpx-grand-tour', 'total-all'
   ]);
 });
 

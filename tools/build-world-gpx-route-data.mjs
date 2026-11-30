@@ -54,7 +54,7 @@ for (const route of sources) {
   // would otherwise create abrupt, unreadable bends on the world atlas.
   // Smooth from an immutable copy: updating points in-place biases the curve
   // toward the start and can introduce bends and crossings in the overview.
-  const smoothRadius = 60;
+  const smoothRadius = 100;
   const originalXY = points.map(point => [point.x, point.y]);
   const smoothedXY = originalXY.map(([x, y]) => [x, y]);
   for (let i = 1; i < points.length - 1; i++) {
@@ -95,9 +95,11 @@ for (const route of sources) {
     return hit && Math.hypot(hit[0] - endXY[0], hit[1] - endXY[1]) > 35 && Math.hypot(hit[0], hit[1]) > 35;
   }));
   const clearClosures = closureCandidates.filter(candidate => !closureCrosses(candidate));
-  let closeGeometryPoints = (clearClosures.length ? clearClosures : closureCandidates)
+  const closeGeometryPointsInRouteFrame = (clearClosures.length ? clearClosures : closureCandidates)
     .reduce((shortest, candidate) => polylineLength(candidate) < polylineLength(shortest) ? candidate : shortest);
-  closeGeometryPoints = closeGeometryPoints.map(point => point.map(value => +value.toFixed(2)));
+  const closeGeometryPoints = closeGeometryPointsInRouteFrame.map(([x, y]) => [
+    +(x - endXY[0]).toFixed(2), +(y - endXY[1]).toFixed(2)
+  ]);
   const closingLengthMeters = Math.round(polylineLength(closeGeometryPoints));
   const elevationProfile = points.map((point, index) => [Math.round(cumulative[index]), +point.ele.toFixed(1)]);
   elevationProfile[0][0] = 0;
@@ -129,7 +131,7 @@ for (const route of sources) {
   mapPoints.push(projectMapPoint([last.x, last.y]));
   const mapStart = [...route.mapAnchor];
   const startElevationMeters = +points[0].ele.toFixed(1), endElevationMeters = +last.ele.toFixed(1);
-  const mapClosurePoints = closeGeometryPoints.map(projectMapPoint);
+  const mapClosurePoints = closeGeometryPointsInRouteFrame.map(projectMapPoint);
   const rawAscentMeters = +points.slice(1).reduce((sum, point, index) => sum + Math.max(0, point.ele - points[index].ele), 0).toFixed(1);
   generated.push({ ...route, lengthMeters: Math.round(lengthMeters), closingLengthMeters, startElevationMeters, endElevationMeters,
     geometryPoints, closeGeometryPoints, elevationProfile, mapPoints, mapStart, mapEnd: mapPoints.at(-1), mapClosurePoints, closeElevationProfile: [[0, endElevationMeters], [closingLengthMeters, startElevationMeters]],

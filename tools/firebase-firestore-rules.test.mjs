@@ -9,13 +9,14 @@ async function createUser(email) {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password: 'local-test-password', returnSecureToken: true }),
   });
-  assert.equal(response.status, 200, 'Auth emulator should create an isolated test user');
-  const body = await response.json();
+  const responseBody = await response.text();
+  assert.equal(response.status, 200, `Auth emulator should create an isolated test user: ${responseBody}`);
+  const body = JSON.parse(responseBody);
   return { uid: body.localId, token: body.idToken };
 }
 
 async function writeDocument(path, token, fields) {
-  const name = `${firestoreBase}/${path}`;
+  const name = `projects/${project}/databases/(default)/documents/${path}`;
   return fetch(`${firestoreBase}:commit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -38,7 +39,8 @@ const fields = {
 };
 
 const ownWrite = await writeDocument(personalPath, first.token, fields);
-assert.equal(ownWrite.status, 200, 'an authenticated owner can write a personal settings document');
+const ownWriteBody = await ownWrite.text();
+assert.equal(ownWrite.status, 200, `an authenticated owner can write a personal settings document: ${ownWriteBody}`);
 const ownRead = await fetch(`${firestoreBase}/${personalPath}`, { headers: { Authorization: `Bearer ${first.token}` } });
 assert.equal(ownRead.status, 200, 'an owner can read their own personal data');
 const crossRead = await fetch(`${firestoreBase}/${personalPath}`, { headers: { Authorization: `Bearer ${second.token}` } });
