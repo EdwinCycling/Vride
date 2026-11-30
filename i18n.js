@@ -87,7 +87,7 @@
     if (event.target.matches('[data-language-selector]')) setLanguage(event.target.value);
   });
   window.ICSA_I18N = { get language() { return language; }, setLanguage, t: translate };
-  fetch('/locales.json?v=8', { cache: 'no-cache' })
+  fetch('/locales.json?v=9', { cache: 'no-cache' })
     .then(response => response.ok ? response.json() : Promise.reject(new Error('Translations unavailable')))
     .then(dictionary => {
       messages = dictionary;
