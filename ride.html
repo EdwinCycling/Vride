@@ -164,12 +164,10 @@
   .launcher h1 a:hover { color:#dfaa78; }
   #openRideHistory { padding:8px 12px; border:1px solid #ffffff26; border-radius:999px; color:#fff; background:#ffffff0a; cursor:pointer; font:inherit; font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
   #rideHistoryDialog { width:min(720px,calc(100vw - 32px)); max-height:86vh; overflow:auto; }
-  .route-detail-toggle, .setup-more { margin-top: 14px; border-top: 1px solid #ffffff18; padding-top: 10px; }
-  .route-detail-toggle summary, .setup-more summary { cursor: pointer; color: #d8c4a9; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 5px 0 10px; }
-  .setup-more { display: block; }
-  .setup-more > :not(summary) { margin-top: 10px; }
+  .route-detail-toggle { margin-top: 14px; border-top: 1px solid #ffffff18; padding-top: 10px; }
+  .route-detail-toggle summary { cursor: pointer; color: #d8c4a9; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 5px 0 10px; }
   .device-status { color:#cdb99a; font-size:11px; }
-  #trainerConnectionStatus.connected, #heartRateConnectionStatus.connected { color:#78d69b; }
+  #trainerConnectionStatus.connected { color:#78d69b; }
   .recent-ride-list { display:grid; gap:7px; margin-top:10px; }
   .recent-ride { display:flex; justify-content:space-between; gap:12px; width:100%; text-align:left; color:#fff; background:#ffffff08; border:1px solid #ffffff16; border-radius:11px; padding:10px 12px; cursor:pointer; }
   .recent-ride small { color:#cdb99a; }
@@ -455,9 +453,9 @@
   .launcher button.secondary { color:#171816; background:#fff; border:1px solid #b7b9b0; }
   .launcher button.secondary:hover { background:#d4f268; border-color:#b9d94c; }
   #openRideHistory { color:#171816; background:#fff; border-color:#deddd5; }
-  .route-detail-toggle, .setup-more { border-color:#deddd5; }
-  .route-detail-toggle summary, .setup-more summary { color:#565850; }
-  #trainerConnectionStatus.connected, #heartRateConnectionStatus.connected { color:#347b3d; font-weight:700; }
+  .route-detail-toggle { border-color:#deddd5; }
+  .route-detail-toggle summary { color:#565850; }
+  #trainerConnectionStatus.connected { color:#347b3d; font-weight:700; }
   .device-ready { display:grid; grid-template-columns:42px 1fr; gap:4px 12px; align-items:center; padding:14px; border:1px solid #d4e6a2; border-radius:12px; background:linear-gradient(120deg,#f2f8dc,#fff); }
   .device-ready:not([hidden]) { animation:readyArrival .35s ease-out both; }
   @keyframes readyArrival { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
@@ -466,6 +464,110 @@
   .device-ready span:last-child { color:#656760; font-size:11px; }
   .launcher #startRide { min-height:52px; font-size:14px; letter-spacing:.01em; box-shadow:0 8px 18px #f0563230; }
   .launcher #startRide:disabled { color:#565850; background:#e7e5de; box-shadow:none; cursor:not-allowed; opacity:1; }
+  #landing { align-items:start; justify-items:center; padding:clamp(10px,2vw,24px); background:radial-gradient(circle at 86% 4%,#e7edd0 0,transparent 31%),linear-gradient(135deg,#f7f5f0,#e9e8df); }
+  .launcher { width:min(1240px,100%); max-height:calc(100dvh - 40px); padding-bottom:24px; scrollbar-color:#a5aa98 transparent; }
+  .launcher-topbar { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:0 2px 12px; margin-bottom:18px; border-bottom:1px solid #17181618; }
+  .launcher-brand { display:flex; align-items:center; gap:10px; min-width:0; color:#171816; text-decoration:none; }
+  .launcher-brand img { width:38px; height:38px; object-fit:contain; }
+  .launcher-brand strong { display:block; color:#171816; font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+  .launcher-brand small { display:block; margin-top:2px; color:#686b61; font-size:10px; letter-spacing:.04em; }
+  .launcher-top-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+  .launcher-topbar .ride-language-select { margin:0; }
+  .launcher-topbar .ride-language-select select { min-height:36px; padding:5px 10px; font-size:11px; }
+  .launcher-topbar #openRideHistory { display:inline-flex; align-items:center; gap:7px; min-height:36px; border-radius:8px; color:#31352b; background:#fff; border-color:#d7d9d0; font-size:10px; }
+  #recentRideCount { display:inline-grid; place-items:center; min-width:19px; height:19px; padding:0 4px; border-radius:50%; color:#283022; background:#e9f0d2; font-size:9px; }
+  .launcher-hero { position:relative; isolation:isolate; display:flex; align-items:center; min-height:clamp(270px,27vw,350px); overflow:hidden; margin-bottom:18px; border:1px solid #292c24; border-radius:20px; color:#f7f5ee; background:#111611; box-shadow:0 22px 54px #17181624; }
+  .launcher-hero-image { position:absolute; z-index:-1; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 52%; }
+  .launcher-hero::after { position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,#101410f5 0%,#101410dd 35%,#10141070 56%,#10141008 83%),linear-gradient(0deg,#10141086 0%,transparent 34%); content:""; pointer-events:none; }
+  .launcher-hero-copy { width:min(600px,62%); padding:clamp(24px,5vw,58px); }
+  .launcher-hero-kicker { color:#d4f268; font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+  .launcher-hero h1 { margin:14px 0 12px; color:#f8f6ef; font-size:clamp(38px,5.3vw,68px); font-weight:560; letter-spacing:-.055em; line-height:.96; }
+  .launcher-hero h1 em { color:#d4f268; font-style:normal; }
+  .launcher-hero-copy p { max-width:42ch; margin:0; color:#dfdfd5; font-size:clamp(13px,1.2vw,15px); line-height:1.55; }
+  .launcher-hero-cta { display:inline-flex; align-items:center; gap:15px; min-height:44px; margin-top:20px; padding:0 17px; border:0; border-radius:7px; color:#1a2013; background:#d4f268; font:800 12px/1 inherit; cursor:pointer; transition:transform .18s ease,background .18s ease; }
+  .launcher-hero-cta:hover { transform:translateY(-2px); background:#e1f992; }
+  .launcher-hero-cta:focus-visible,.launcher-topbar button:focus-visible,.launcher-topbar select:focus-visible,.route-card:focus-visible,.gpx-library-import:focus-visible { outline:3px solid #f05632; outline-offset:3px; }
+  .launcher-hero-cta span { font-size:17px; line-height:0; }
+  .launcher-hero-proof { display:flex; align-items:center; gap:8px; margin-top:16px; color:#d7d8cd; font-size:10px; }
+  .launcher-hero-proof i { width:7px; height:7px; border-radius:50%; background:#d4f268; box-shadow:0 0 0 4px #d4f26826; }
+  .launcher-hero-caption { position:absolute; right:16px; bottom:14px; color:#ffffffb8; font-size:9px; font-weight:750; letter-spacing:.16em; text-shadow:0 1px 6px #0009; }
+  .launcher-grid { grid-template-columns:minmax(0,1.45fr) minmax(270px,.72fr); align-items:start; gap:16px; }
+  .route-panel { scroll-margin-top:14px; }
+  .route-panel .panel-title { margin-bottom:12px; }
+  .route-selection-feedback { display:grid; grid-template-columns:34px minmax(0,1fr) auto; align-items:center; gap:11px; margin:0 0 14px; padding:12px 14px; border:1px solid #d7e0b6; border-radius:11px; background:linear-gradient(110deg,#f1f6df,#fbfcf6); }
+  .route-selection-mark { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; color:#26331c; background:#d4f268; font-size:17px; font-weight:800; }
+  .route-selection-feedback > div { min-width:0; }
+  .route-selection-label { display:block; color:#68704c; font-size:9px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+  .route-selection-feedback strong { display:block; margin-top:2px; overflow:hidden; color:#20251c; font-size:16px; text-overflow:ellipsis; white-space:nowrap; }
+  .route-selection-feedback p { margin:3px 0 0; color:#65695c; font-size:11px; line-height:1.35; }
+  .route-selection-state { padding:6px 8px; border:1px solid #dbe3c3; border-radius:5px; color:#5e6c38; background:#fbfdf5; font-size:9px; font-weight:750; white-space:nowrap; }
+  .route-card { min-height:96px; border-radius:9px; transition:border-color .16s ease,background .16s ease,transform .16s ease,box-shadow .16s ease; }
+  .route-card:hover { transform:translateY(-2px); border-color:#adb79b; box-shadow:0 8px 16px #17181610; }
+  .route-card[aria-pressed="true"] { border-color:#f05632; background:#f3f8dc; box-shadow:inset 4px 0 #d4f268,0 4px 14px #17181610; }
+  .route-card:focus-visible { outline-color:#f05632; }
+  .route-card strong { font-size:16px; }
+  .route-detail-toggle { margin-top:16px; border-color:#deddd5; }
+  .route-detail-toggle summary { color:#4e5446; font-size:10px; font-weight:800; }
+  .route-detail-toggle[open] summary { color:#f05632; }
+  .creator { display:grid; gap:10px; margin-top:18px; padding:14px; border:1px solid #deddd5; border-radius:14px; background:#fafaf6; }
+  .creator.open { display:grid; }
+  .gpx-library-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .gpx-library-heading .launcher-kicker { font-size:8px; }
+  .gpx-library-heading h3 { margin:4px 0 0; color:#252820; font-size:16px; font-weight:700; }
+  #gpxSavedCount { font-size:10px; text-align:right; }
+  .gpx-library-drop { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:74px; padding:12px 14px; border:1px dashed #a9b67b; border-radius:10px; background:linear-gradient(110deg,#f1f5e2,#fff); transition:border-color .16s ease,background .16s ease,transform .16s ease; }
+  .gpx-library-drop.dragging { transform:translateY(-1px); border-color:#f05632; background:#fff0e8; }
+  .gpx-library-drop-copy { display:flex; align-items:center; gap:10px; min-width:0; }
+  .gpx-drop-mark { display:grid; flex:none; place-items:center; width:30px; height:30px; border-radius:50%; color:#344126; background:#d4f268; font-size:17px; font-weight:800; }
+  .gpx-library-drop-copy strong { display:block; color:#252820; font-size:12px; }
+  .gpx-library-drop-copy div > span { display:block; margin-top:3px; color:#656a5e; font-size:10px; line-height:1.4; }
+  .gpx-library-import { flex:none; min-height:38px; padding:0 13px; border:0; border-radius:6px; color:#fff; background:#f05632; font:750 11px/1 inherit; cursor:pointer; }
+  .gpx-library-import:hover { background:#df4524; }
+  .gpx-library #gpxLibrary { margin-top:0; }
+  .gpx-saved-item { color:#20231d; border-color:#deddd5; background:#fff; }
+  .gpx-saved-item.active { border-color:#f05632; background:#f6f8e9; }
+  .gpx-saved-item small { color:#656760; }
+  .gpx-remove { color:#a13d2d; border-color:#e7b4aa; background:#fff8f6; }
+  .route-panel .device-note.error { color:#a13d2d; }
+  .route-panel .device-note.success { color:#3c7845; }
+  @media(max-width:760px){
+    #landing { padding:10px; }
+    .launcher { max-height:calc(100dvh - 20px); }
+    .launcher-topbar { align-items:flex-start; gap:9px; }
+    .launcher-top-actions { flex-wrap:wrap; gap:6px; }
+    .launcher-brand img { width:34px; height:34px; }
+    .launcher-brand strong { font-size:11px; }
+    .launcher-brand small { font-size:9px; }
+    .launcher-topbar #openRideHistory { min-height:32px; padding:5px 8px; font-size:9px; }
+    .launcher-topbar .ride-language-select select { min-height:32px; padding:4px 7px; font-size:10px; }
+    .launcher-hero { min-height:320px; margin-bottom:12px; border-radius:14px; }
+    .launcher-hero-image { object-position:63% center; }
+    .launcher-hero::after { background:linear-gradient(90deg,#101410e8 0%,#101410af 68%,#10141054 100%),linear-gradient(0deg,#101410a8 0%,transparent 44%); }
+    .launcher-hero-copy { width:100%; padding:25px 22px 38px; }
+    .launcher-hero h1 { font-size:clamp(38px,10vw,56px); }
+    .launcher-hero-copy p { max-width:34ch; font-size:13px; }
+    .launcher-hero-caption { right:10px; bottom:9px; font-size:8px; }
+    .launcher-grid { grid-template-columns:minmax(0,1fr); }
+    .route-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+    .route-card { min-height:92px; padding:10px; }
+    .route-card strong { font-size:14px; }
+    .route-card span { font-size:10px; }
+    .route-selection-feedback { grid-template-columns:30px minmax(0,1fr); gap:9px; padding:10px; }
+    .route-selection-mark { width:28px; height:28px; }
+    .route-selection-state { grid-column:2; justify-self:start; margin-top:1px; }
+    .gpx-library-drop { align-items:flex-start; flex-direction:column; }
+    .gpx-library-import { align-self:flex-end; }
+  }
+  @media(max-width:420px){
+    .launcher-topbar { flex-wrap:wrap; }
+    .launcher-top-actions { width:100%; justify-content:flex-end; }
+    .launcher-hero { min-height:300px; }
+    .launcher-hero-copy { padding:22px 18px 38px; }
+    .route-list { grid-template-columns:minmax(0,1fr); }
+    .route-card { min-height:78px; }
+    .route-selection-feedback strong { font-size:15px; }
+  }
+  @media(prefers-reduced-motion:reduce){.launcher-hero-cta,.route-card,.gpx-library-drop{transition:none}.launcher-hero-cta:hover,.route-card:hover{transform:none}}
   #windStreaks { position:fixed; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
   #ctl, #surfaceStatus, #liveRouteStatus { z-index:5; }
   #windStreaks i { position:absolute; left:-10vw; width:clamp(20px,4vw,64px); height:1px; opacity:var(--wind-opacity,.11); border-radius:4px; background:linear-gradient(90deg,transparent,#dcecf1 48%,#fff 55%,transparent); filter:drop-shadow(0 0 1px #c8e3e8); animation:windSweep var(--wind-duration,1.6s) linear infinite; }
@@ -475,9 +577,6 @@
   #windStreaks.from-random i { transform:rotate(var(--wind-screen-angle,6deg)); }
   #windStreaks.from-headwind i { transform:rotate(var(--wind-screen-angle,6deg)); }
   @keyframes windSweep { to { translate:110vw 0; } }
-  .wind-settings { display:grid; gap:10px; padding:12px; border:1px solid #d8dfc6; border-radius:12px; background:#f7f9ef; }
-  .wind-settings label { display:grid; gap:6px; }
-  .wind-settings small { color:#656760; font-size:10px; line-height:1.4; }
   #windStreaks.gust i { opacity:calc(var(--wind-opacity,.11) * 1.7); }
   #windRose { position:fixed; z-index:6; top:208px; left:22px; display:grid; grid-template-columns:82px auto; align-items:center; gap:9px; min-width:166px; padding:9px; border:1px solid #ffffff38; border-radius:13px; color:#f8f5e9; background:linear-gradient(145deg,#11242bd9,#101714e8); box-shadow:0 7px 24px #07121755; pointer-events:none; backdrop-filter:blur(8px); }
   #windRose[hidden] { display:none; }
@@ -697,22 +796,28 @@
   .settings-tab { flex:none; min-height:38px; padding:0 15px; border:1px solid #deddd5; border-radius:999px; color:#565850; background:#fff; font:inherit; font-size:11px; font-weight:700; cursor:pointer; }
   .settings-tab.active { border-color:#171816; color:#fff; background:#171816; }
   .settings-content { flex:1; min-height:0; overflow:auto; padding:20px 26px 24px; }
+  .settings-panel, .settings-panel * { box-sizing:border-box; }
+  .settings-content, .settings-tab-panel, .settings-grid, .settings-group { min-width:0; }
   .settings-tab-panel { display:none; }
   .settings-tab-panel.active { display:block; }
   .settings-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr)); align-items:start; gap:15px; }
-  .compact-settings-grid { display:block; columns:2; column-gap:15px; }
-  .compact-settings-grid > .settings-group { display:inline-grid; width:100%; margin:0 0 15px; break-inside:avoid; }
+  .compact-settings-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr)); align-items:start; gap:15px; }
+  .compact-settings-grid > .settings-group { display:grid; width:100%; margin:0; }
   .settings-panel .settings-group { min-width:0; margin:0; padding:17px; border:1px solid #deddd5; border-radius:14px; background:#fff; }
   .settings-panel .settings-group h3 { margin:0 0 4px; color:#171816; font-size:13px; font-weight:700; letter-spacing:0; text-transform:none; }
   .settings-panel .settings-group label { display:flex; justify-content:space-between; align-items:center; gap:12px; color:#565850; font-size:12px; }
   .settings-panel .settings-group label:has(input[type="checkbox"]) { justify-content:flex-start; }
   .settings-panel .settings-group select, .settings-panel .settings-group input[type="number"], .settings-panel .settings-group input[type="text"] { width:min(230px,58%); min-width:135px; min-height:39px; padding:8px 10px; border:1px solid #deddd5; border-radius:8px; color:#171816; background:#fff; }
+  .settings-panel .settings-group select { appearance:none; padding-right:34px; background-color:#fff; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%23565850' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; cursor:pointer; }
+  .settings-panel .settings-group :is(select,input,button):focus-visible { outline:3px solid #f05632; outline-offset:2px; }
   .settings-panel .settings-group input[type="checkbox"] { width:16px; height:16px; margin:0 2px 0 0; accent-color:#f05632; }
   .settings-panel .settings-group > button { min-height:40px; padding:8px 12px; border:1px solid #deddd5; border-radius:8px; color:#171816; background:#fff; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
   .settings-panel .settings-group > button:hover { border-color:#f05632; background:#fff7f3; }
   .settings-panel #deviceInventory { margin-top:5px; padding-top:12px; border-top:1px solid #eeece6; }
   .settings-panel #deviceInventory > div { padding:5px 0; line-height:1.55; }
   .settings-panel #metricChoices { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 16px; }
+  #panelMetrics .compact-settings-grid > .settings-group:first-child { grid-column:1/-1; }
+  #panelMetrics #metricChoices { grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); }
   .settings-panel #metricChoices label { justify-content:flex-start; }
   #metrics { width:min(calc(32vw - 10px),620px); max-height:none; overflow:visible; }
   #metricChoices { display:grid; grid-template-columns:1fr; gap:10px; }
@@ -791,7 +896,7 @@
   .settings-actions { flex:none; position:sticky; bottom:0; padding:12px 26px; border-top:1px solid #deddd5; background:#f7f5f0; }
   .settings-actions button { min-height:40px; padding:0 15px; border:1px solid #deddd5; border-radius:8px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
   #closeSettingsBottom { border-color:#f05632; color:#fff; background:#f05632; }
-  @media(max-width:700px){.settings-panel{width:calc(100vw - 20px);height:calc(100vh - 20px);max-height:calc(100vh - 20px);border-radius:14px}.settings-header{padding:17px 17px 12px}.settings-tabs{padding:0 17px 12px}.settings-content{padding:15px 17px 20px}.settings-grid{grid-template-columns:1fr}.compact-settings-grid{columns:1}.settings-actions{padding:10px 17px}#metrics{width:calc(100vw - 24px);max-height:none}.metric{flex-basis:calc(50% - 4px);min-width:0}#zoneHud{left:10px;top:88px;width:min(245px,64vw)}body.metrics-sidebar #zoneHud{left:auto;right:10px}.power-zone-setting-head,.power-zone-setting-row{grid-template-columns:10px minmax(0,1fr) minmax(64px,auto) 90px;gap:5px;padding-left:5px;padding-right:5px}.power-zone-setting-row strong{font-size:10px}.power-zone-setting-row small{font-size:9px}.power-zone-boundary input{width:49px!important}#windRose{top:248px;left:10px;grid-template-columns:62px auto;min-width:138px;padding:7px;gap:6px}.wind-rose-dial{width:62px;height:62px}}
+  @media(max-width:700px){.settings-panel{width:calc(100vw - 20px);height:calc(100vh - 20px);max-height:calc(100vh - 20px);border-radius:14px}.settings-header{padding:17px 17px 12px}.settings-tabs{padding:0 17px 12px}.settings-content{padding:15px 17px 20px}.settings-grid,.compact-settings-grid{grid-template-columns:minmax(0,1fr)}.settings-actions{padding:10px 17px}#metrics{width:calc(100vw - 24px);max-height:none}.metric{flex-basis:calc(50% - 4px);min-width:0}#zoneHud{left:10px;top:88px;width:min(245px,64vw)}body.metrics-sidebar #zoneHud{left:auto;right:10px}.power-zone-setting-head,.power-zone-setting-row{grid-template-columns:10px minmax(0,1fr) minmax(64px,auto) 90px;gap:5px;padding-left:5px;padding-right:5px}.power-zone-setting-row strong{font-size:10px}.power-zone-setting-row small{font-size:9px}.power-zone-boundary input{width:49px!important}#windRose{top:248px;left:10px;grid-template-columns:62px auto;min-width:138px;padding:7px;gap:6px}.wind-rose-dial{width:62px;height:62px}}
   @media(max-width:760px){.launcher h1{font-size:clamp(28px,7vw,42px)}.device-ready{grid-template-columns:38px 1fr}.device-ready-icon{width:38px;height:38px}}
   .world-map-card { position:relative; overflow:hidden; }
   .world-map-card::after { content:"↗"; position:absolute; right:14px; top:14px; color:#f05632; font-size:20px; }
@@ -931,36 +1036,53 @@
 <aside id="windRose" hidden aria-live="polite" aria-label="Wind source, strength and riding direction"><div class="wind-rose-dial"><span class="wind-cardinal n">N</span><span class="wind-cardinal e">E</span><span class="wind-cardinal s">S</span><span class="wind-cardinal w">W</span><svg id="windRoseNeedle" viewBox="0 0 82 82" aria-hidden="true"><path d="M41 14 48 42 41 37 34 42Z" fill="#d4f268" stroke="#efffbb" stroke-width="1.2"/></svg><svg id="windRoseHeadingNeedle" viewBox="0 0 82 82" aria-hidden="true"><path d="M41 20 46 42 41 39 36 42Z"/></svg><svg class="wind-rose-hub" viewBox="0 0 82 82" aria-hidden="true"><circle cx="41" cy="41" r="3.2" fill="#fff"/></svg></div><div class="wind-rose-meta"><strong id="windRoseDirection">FROM NORTH</strong><span id="windRoseStrength">Bft 5 · 36 km/h</span><small id="windRoseHeading">RIDING EAST</small><small id="windRoseGust">Gust range</small></div></aside>
 <div id="landing">
   <div class="launcher">
-    <div class="launcher-head">
-      <div>
-        <div class="launcher-kicker">ICSA cycling</div><label class="ride-language-select"><span class="sr-only">Language</span><select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label>
-        <p id="welcomeGreeting" class="welcome-greeting" hidden></p>
-        <h1><a href="/" aria-label="Indoor Cycling Studio AI home">Indoor Cycling Studio AI</a></h1>
+    <header class="launcher-topbar">
+      <a class="launcher-brand" href="/" aria-label="ICSA cycling homepage"><img src="/assets/icsa-logo.svg" alt=""><span><strong>ICSA cycling</strong><small>Indoor ride studio</small></span></a>
+      <div class="launcher-top-actions">
+        <button id="openRideHistory" type="button">Ride history <span id="recentRideCount">0</span></button>
+        <label class="ride-language-select"><span class="sr-only">Language</span><select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label>
       </div>
-    </div>
+    </header>
+    <p id="welcomeGreeting" class="welcome-greeting" hidden></p>
+    <section class="launcher-hero" aria-labelledby="launcherHeroTitle">
+      <img class="launcher-hero-image" src="/assets/icsa-home-ride-hero.png" alt="Cyclist riding indoors on a smart trainer in front of a mountain road">
+      <div class="launcher-hero-copy">
+        <span class="launcher-hero-kicker">INDOOR CYCLING · SMART-TRAINER RIDES</span>
+        <h1 id="launcherHeroTitle"><span>Ride the world.</span><br><em>From home.</em></h1>
+        <p>Roads, climbs and a 1 km track—ride them indoors while your connected smart trainer follows the route.</p>
+        <button class="launcher-hero-cta" id="exploreRoutes" type="button">Explore routes <span aria-hidden="true">↓</span></button>
+        <div class="launcher-hero-proof"><i aria-hidden="true"></i><span>Smart trainer required to ride</span></div>
+      </div>
+      <span class="launcher-hero-caption" aria-hidden="true">HOME STUDIO · OPEN ROAD</span>
+    </section>
     <div class="launcher-grid">
-      <section class="panel">
-        <div class="panel-title"><span>Choose a route <small data-vride-version></small></span><span><button id="openRideHistory" type="button">Ride history · <span id="recentRideCount">0</span></button> <button class="secondary" id="openCreator">Import GPX</button></span></div>
+      <section class="panel route-panel" id="routePickerPanel" aria-labelledby="routePickerTitle">
+        <div class="panel-title"><span id="routePickerTitle">Choose a route <small data-vride-version></small></span></div>
+        <div class="route-selection-feedback" role="status" aria-live="polite">
+          <span class="route-selection-mark" aria-hidden="true">↗</span>
+          <div><span class="route-selection-label">Selected route</span><strong id="selectedRouteName">Alpine Valley</strong><p id="selectedRouteMeta">3D demo course · Free ride</p></div>
+          <span class="route-selection-state" id="routeSelectionState">Ready to preview</span>
+        </div>
         <div class="route-list">
-          <button class="route-card selected" data-route="">
+          <button class="route-card selected" data-route="" aria-pressed="true">
             <strong>Alpine Valley</strong><span>3D demo course</span><span>Free ride</span>
           </button>
-          <button class="route-card world-map-card" data-route="world-map" aria-haspopup="dialog" aria-controls="worldMapDialog">
+          <button class="route-card world-map-card" data-route="world-map" aria-pressed="false" aria-haspopup="dialog" aria-controls="worldMapDialog">
             <strong>World Map</strong><span id="worldMapDistanceStats"></span><span id="worldMapAscentStats"></span><span id="worldMapSelectionMeta">Choose where and which way to start</span>
           </button>
-          <button class="route-card" data-route="leckhampton">
+          <button class="route-card" data-route="leckhampton" aria-pressed="false">
             <strong>Leckhampton</strong><span>11.9 km · England</span><span>LiDAR terrain</span>
           </button>
-          <button class="route-card" data-route="surface-lab">
+          <button class="route-card" data-route="surface-lab" aria-pressed="false">
             <strong>NEO Surface Lab</strong><span>Leckhampton data</span><span>Road Feel test</span>
           </button>
-          <button class="route-card" data-route="live">
+          <button class="route-card" data-route="live" aria-pressed="false">
             <strong>Terrain Profile Route</strong><span>Random generated 3 km loop</span><span>Choose an elevation profile</span>
           </button>
-          <button class="route-card" data-route="track">
+          <button class="route-card" data-route="track" aria-pressed="false">
             <strong>1 km Athletics Track</strong><span>Flat 1,000 m oval · timed laps</span><span>Seven lanes · 0% gradient</span>
           </button>
-          <button class="route-card" id="customRouteCard" data-route="custom">
+          <button class="route-card" id="customRouteCard" data-route="custom" aria-pressed="false" hidden>
             <strong id="customRouteName">My GPX route</strong><span id="customRouteMeta">Import a GPX file</span><span>Custom route</span>
           </button>
         </div>
@@ -981,7 +1103,7 @@
           </select></label>
           <p class="device-note">This route generates a different 3 km course with the selected elevation profile each time it loads.</p>
         </div>
-        <details class="route-detail-toggle"><summary>Route map &amp; elevation details</summary>
+        <details class="route-detail-toggle" id="routeDetailDisclosure" open><summary>Route preview &amp; elevation</summary>
         <div class="route-details" id="routeDetails">
           <div class="route-map" id="routeMap"></div>
           <div>
@@ -995,12 +1117,15 @@
             <p class="route-note" id="routeNote">Choose a route to inspect its map and elevation profile.</p>
           </div>
         </div></details>
-        <div class="creator" id="creator">
-          <div class="panel-title"><span>Your imported routes</span><span id="gpxSavedCount" class="device-note">Saved on this device</span></div>
-          <button class="secondary wide" id="startGpxImport" type="button">Import a GPX route</button>
+        <section class="creator" id="creator" aria-labelledby="gpxLibraryTitle">
+          <div class="gpx-library-heading"><div><span class="launcher-kicker">YOUR ROUTES</span><h3 id="gpxLibraryTitle">Imported GPX routes</h3></div><span id="gpxSavedCount" class="device-note">Saved on this device</span></div>
+          <div class="gpx-library-drop" id="gpxLibraryDrop" role="region" aria-label="Drop a GPX route">
+            <div class="gpx-library-drop-copy"><span class="gpx-drop-mark" aria-hidden="true">↓</span><div><strong>Drop a GPX route here</strong><span>Or import a GPX file to preview and save it on this device.</span></div></div>
+            <button class="gpx-library-import" id="openGpxImport" type="button">Import GPX</button>
+          </div>
           <p id="gpxLibraryStatus" class="device-note">Routes are stored in this browser so you can ride them again later.</p>
           <div class="gpx-library" id="gpxLibrary" aria-label="Saved GPX routes"></div>
-        </div>
+        </section>
         <dialog id="gpxImportDialog" aria-labelledby="gpxDialogTitle">
           <div class="gpx-dialog-head"><div><h2 id="gpxDialogTitle">Import a GPX route</h2><p>Choose a file, review the route and save it for later rides.</p></div></div>
           <label class="gpx-drop" id="gpxDrop" for="gpxFile">
@@ -1051,17 +1176,6 @@
         <div class="ride-actions">
           <button class="secondary wide" id="landingTrainer">Connect trainer</button>
           <button class="secondary wide" id="landingOpenSettings">Settings</button>
-          <details class="setup-more"><summary>Preferences &amp; sensors</summary>
-          <button class="secondary wide" id="landingRoadFeel" title="Experimental Tacx NEO proprietary Road Feel protocol">Tacx Road Feel: off</button>
-          <div class="wind-settings"><label>Wind strength <select id="landingWindLevel"><option value="0">Off</option><option value="1">Beaufort 1 · 3.6 km/h</option><option value="2">Beaufort 2 · 10.8 km/h</option><option value="3">Beaufort 3 · 18 km/h</option><option value="4">Beaufort 4 · 25.2 km/h</option><option value="5">Beaufort 5 · 36 km/h</option><option value="6">Beaufort 6 · 43.2 km/h</option><option value="7">Beaufort 7 · 54 km/h</option></select></label><label class="world-wind-compass">Wind from compass <select id="landingWindCompass"><option value="north">North</option><option value="east">East</option><option value="south">South</option><option value="west">West</option><option value="random">Random compass direction</option></select></label><small>Wind direction uses the compass and each route’s heading. The canyon keeps its fixed headwind.</small></div>
-          <button class="secondary wide" id="landingHeartRate">Connect heart-rate sensor</button>
-          <button class="secondary wide" id="landingSound">Sound: off</button>
-          <label>Ride position <select id="landingLanePosition"><option value="left">Left</option><option value="center">Middle</option><option value="right">Right</option></select></label>
-          <div class="control-row"><span>Gradient realism</span><div class="stepper"><button id="landingHillsLess" aria-label="Reduce gradient realism">−</button><strong id="landingHillsValue">50%</strong><button id="landingHillsMore" aria-label="Increase gradient realism">+</button></div></div>
-          <button class="secondary wide" id="landingWeather">Weather: Golden</button>
-          <p class="device-note">Connect a smart trainer before starting. At 100%, its resistance follows the route gradient fully.</p>
-          </details>
-          <div class="device-status" id="heartRateConnectionStatus">Heart-rate sensor not connected</div>
           <div class="device-ready" id="trainerReady" hidden><span class="device-ready-icon" aria-hidden="true">✓</span><strong>Trainer ready — let's ride</strong><span id="trainerReadyDetail">Connected and sending live data.</span></div>
           <button class="primary wide" id="startRide">Start ride</button>
         </div>
@@ -1124,7 +1238,7 @@
     <div class="settings-content">
       <section class="settings-tab-panel active" id="panelDevices" role="tabpanel" aria-labelledby="tabDevices" data-settings-panel="devices">
         <div class="settings-grid">
-          <div class="settings-group"><h3>Connected devices</h3><button id="settingsTrainer">Connect trainer</button><button id="settingsHeartRate">Connect heart-rate sensor</button><div id="deviceInventory"></div></div>
+          <div class="settings-group"><h3>Connected devices</h3><button id="settingsTrainer">Connect trainer</button><button id="settingsHeartRate">Connect heart-rate sensor</button><button id="settingsRoadFeel" type="button" aria-pressed="false" title="Experimental Tacx NEO Road Feel protocol">Tacx Road Feel: off</button><p class="device-note">Experimental road feel for compatible Tacx NEO trainers.</p><div id="deviceInventory"></div></div>
           <div class="settings-group"><h3>Sensor measurement</h3><label>Wheel circumference mm <input id="wheelSetting" type="number" min="1000" max="3000" step="1"></label><p class="device-note">Only used when a sensor reports wheel revolutions instead of speed.</p></div>
           <div class="settings-group" id="stravaSettings"><h3>Strava connection</h3><p class="device-note" id="stravaConnectionStatus" role="status" aria-live="polite">Checking Strava connection…</p><button id="connectStravaSettings" type="button">Connect Strava</button><button id="disconnectStravaSettings" type="button" hidden>Disconnect Strava</button><p class="device-note">Connect securely through Strava. This browser receives connection status only; access tokens stay on the server.</p></div>
         </div>
@@ -1145,21 +1259,23 @@
       </section>
       <section class="settings-tab-panel" id="panelRide" role="tabpanel" aria-labelledby="tabRide" data-settings-panel="ride" hidden>
         <div class="settings-grid">
-          <div class="settings-group"><h3>Display &amp; atmosphere</h3><label>Language <select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label><label>Detail level <select id="detailLevel"><option value="basic">Basic</option><option value="advanced">Advanced</option><option value="pro">Pro</option></select></label><label>Power smoothing for derived metrics <select id="metricWindow"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><p class="device-note">The current normalized-power estimate uses only the latest 3–60 power samples. Rolling averages are selected separately for each metric.</p><label>Sound <input id="soundSetting" type="checkbox"></label><label>Weather <select id="weatherMode"><option value="golden">Golden</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="starry">Starry</option><option value="random">Random once</option><option value="cycling">Changing every 1–10 min</option></select></label><label>Left metrics sidebar <input id="metricsSidebar" type="checkbox"></label><label>Elevation card during ride <input id="elevationCardSetting" type="checkbox"></label></div>
+          <div class="settings-group"><h3>Display &amp; atmosphere</h3><label>Language <select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label><label>Power smoothing for derived metrics <select id="metricWindow"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><p class="device-note">The current normalized-power estimate uses only the latest 3–60 power samples. Rolling averages are selected separately for each metric.</p><label>Sound <input id="soundSetting" type="checkbox"></label><label>Weather <select id="weatherMode"><option value="golden">Golden</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="starry">Starry</option><option value="random">Random once</option><option value="cycling">Changing every 1–10 min</option></select></label><label>Left metrics sidebar <input id="metricsSidebar" type="checkbox"></label><label>Elevation card during ride <input id="elevationCardSetting" type="checkbox"></label></div>
           <div class="settings-group" id="graphicsDetailGroup">
-            <h3>Graphics &amp; performance</h3>
+            <h3>Display detail &amp; performance</h3>
+            <label for="detailLevel">Metric detail level <select id="detailLevel"><option value="basic">Basic</option><option value="advanced">Advanced</option><option value="pro">Pro</option></select></label>
+            <p class="device-note">Controls which ride metrics are available in the display. It does not change scenery or frame rate.</p>
             <div class="graphics-slider-box">
               <div class="graphics-slider-head">
-                <label for="graphicsDetailSetting">Graphics detail</label>
+                <label for="graphicsDetailSetting">3D graphics quality</label>
                 <span class="graphics-slider-badge" id="graphicsDetailValue"><span id="graphicsDetailPercent">55</span>% · <span id="graphicsDetailTier">Balanced</span></span>
               </div>
-              <input id="graphicsDetailSetting" type="range" min="0" max="100" step="5" value="55" aria-label="Graphics detail" aria-describedby="graphicsDetailHelp">
-              <div class="graphics-slider-endpoints" aria-hidden="true"><span>More FPS</span><span>More detail</span></div>
+              <input id="graphicsDetailSetting" type="range" min="0" max="100" step="5" value="55" aria-label="3D graphics quality" aria-describedby="graphicsDetailHelp">
+              <div class="graphics-slider-endpoints" aria-hidden="true"><span>More FPS</span><span>More visual detail</span></div>
             </div>
-            <p class="device-note" id="graphicsDetailHelp">Balances render sharpness, shadows, scenery distance, vegetation and weather effects across all routes. Changes apply immediately.</p>
+            <p class="device-note" id="graphicsDetailHelp">Controls scenery distance, shadows, vegetation and weather effects. Lower settings can improve FPS on slower computers. Changes apply immediately.</p>
           </div>
           <div class="settings-group"><h3>Route feel</h3><label>Ride position <select id="lanePosition"><option value="left">Left</option><option value="center">Middle</option><option value="right">Right</option></select></label><label>Gradient realism <span><input id="hillsSetting" type="range" min="0" max="100" step="10"><strong id="hillsSettingValue">50%</strong></span></label><p class="device-note">Controls how much of the route gradient the trainer follows. Choose a terrain profile when you select Terrain Profile Route.</p></div>
-          <div class="settings-group"><h3>Optional wind</h3><label>Wind strength <select id="windLevel"><option value="0">Off</option><option value="1">Beaufort 1 · 3.6 km/h</option><option value="2">Beaufort 2 · 10.8 km/h</option><option value="3">Beaufort 3 · 18 km/h</option><option value="4">Beaufort 4 · 25.2 km/h</option><option value="5">Beaufort 5 · 36 km/h</option><option value="6">Beaufort 6 · 43.2 km/h</option><option value="7">Beaufort 7 · 54 km/h</option></select></label><label class="world-wind-compass">Wind from compass <select id="windCompass"><option value="north">North</option><option value="east">East</option><option value="south">South</option><option value="west">West</option><option value="random">Random compass direction</option></select></label><p class="device-note">Wind follows this compass direction projected against the heading on every route. The canyon keeps its fixed headwind.</p></div>
+          <div class="settings-group"><h3>Wind</h3><label>Wind strength <select id="windLevel"><option value="0">Off</option><option value="1">Beaufort 1 · 3.6 km/h</option><option value="2">Beaufort 2 · 10.8 km/h</option><option value="3">Beaufort 3 · 18 km/h</option><option value="4">Beaufort 4 · 25.2 km/h</option><option value="5">Beaufort 5 · 36 km/h</option><option value="6">Beaufort 6 · 43.2 km/h</option><option value="7">Beaufort 7 · 54 km/h</option></select></label><label class="world-wind-compass">Wind from compass <select id="windCompass"><option value="north">North</option><option value="east">East</option><option value="south">South</option><option value="west">West</option><option value="random">Random compass direction</option></select></label><p class="device-note">Wind follows this compass direction projected against the heading on every route. The canyon keeps its fixed headwind.</p></div>
         </div>
       </section>
       <section class="settings-tab-panel" id="panelPacers" role="tabpanel" aria-labelledby="tabPacers" data-settings-panel="pacers" hidden>
@@ -1345,6 +1461,11 @@ const HARDWARE_PROFILE = {
   memory: navigator.deviceMemory || 4
 };
 const DEFAULT_GRAPHICS_DETAIL = defaultGraphicsDetail(HARDWARE_PROFILE);
+const PACER_NAME_SUGGESTIONS = ['Alex', 'Mika', 'Sam', 'Ari', 'Kai', 'Robin', 'Taylor', 'Jordan', 'Jamie', 'Morgan', 'Noah', 'Luca', 'Nico', 'Remy', 'Sasha', 'Dylan', 'Riley', 'Charlie', 'Casey', 'Milan'];
+function suggestPacerName(usedNames = []) {
+  const used = new Set(usedNames.map(name => String(name).trim().toLocaleLowerCase()));
+  return PACER_NAME_SUGGESTIONS.find(name => !used.has(name.toLocaleLowerCase())) || PACER_NAME_SUGGESTIONS[0];
+}
 const DEFAULT_SETTINGS = {
   graphicsDetail: DEFAULT_GRAPHICS_DETAIL,
   worldGraphics: DEFAULT_GRAPHICS_DETAIL >= 60 ? 'quality' : 'performance',
@@ -1353,7 +1474,7 @@ const DEFAULT_SETTINGS = {
   externalConsent: true, elevationCard: true, metrics: ['power', 'avgPower', 'speed', 'cadence', 'heartRate', 'grade', 'elapsed', 'distance'],
   handlebarCount: 2, handlebarMetrics: ['speed', 'power', 'elevation', 'best1m'],
   birthYear: null, maxHeartRate: 190, maxHrSource: 'default', heartRateZones: null, powerZones: null, showZones: true,
-  pacers: [{ id: 'visma-1', name: 'Visma pacer', enabled: true, watts: 225, scale: 1 }]
+  pacers: [{ id: 'pacer-1', name: 'Alex', enabled: true, watts: 225, scale: 1 }]
 };
 const SETTINGS_KEY = 'vride-settings-v1';
 const loadSettings = () => {
@@ -1364,19 +1485,30 @@ let settings = loadSettings();
 settings.graphicsDetail = migrateGraphicsDetail(settings, HARDWARE_PROFILE);
 settings.worldGraphics = settings.graphicsDetail >= 60 ? 'quality' : 'performance';
 const migrateLegacyFpsMetric = settings.showFps === true;
+const migrateLegacyPacerNames = Array.isArray(settings.pacers) && settings.pacers.some(pacer => {
+  const name = String(pacer?.name || '').trim();
+  return [...name].length < 3 || /^visma(?:\s+.*)?$/i.test(name);
+});
 settings.metrics = Array.isArray(settings.metrics) ? [...new Set(settings.metrics.filter(key => typeof key === 'string'))] : [...DEFAULT_SETTINGS.metrics];
 if (migrateLegacyFpsMetric && !settings.metrics.includes('fps')) settings.metrics.push('fps');
 delete settings.showFps;
 let activeGraphicsProfile = graphicsProfile(settings.graphicsDetail, { devicePixelRatio: window.devicePixelRatio || 1 });
 function normalizePacerProfiles(value) {
   const source = Array.isArray(value) ? value : DEFAULT_SETTINGS.pacers;
-  return source.slice(0, 5).filter(item => item && typeof item === 'object').map((item, index) => ({
-    id: String(item.id || `pacer-${index + 1}`).replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || `pacer-${index + 1}`,
-    name: String(item.name || `Visma pacer ${index + 1}`).trim().replace(/\s+/g, ' ').slice(0, 28) || `Visma pacer ${index + 1}`,
-    enabled: item.enabled !== false,
-    watts: Math.max(50, Math.min(800, Math.round(Number(item.watts) || Number(item.wkg) * Number(settings.weight || 75) || 225))),
-    scale: Math.max(0.7, Math.min(1.35, Number(item.scale) || 1))
-  }));
+  const names = [];
+  return source.slice(0, 5).filter(item => item && typeof item === 'object').map((item, index) => {
+    const storedName = String(item.name || '').trim().replace(/\s+/g, ' ').slice(0, 28);
+    const legacyVismaName = /^visma(?:\s+.*)?$/i.test(storedName);
+    const name = storedName.length < 3 || legacyVismaName ? suggestPacerName(names) : storedName;
+    names.push(name);
+    return {
+      id: String(item.id || `pacer-${index + 1}`).replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || `pacer-${index + 1}`,
+      name,
+      enabled: item.enabled !== false,
+      watts: Math.max(50, Math.min(800, Math.round(Number(item.watts) || Number(item.wkg) * Number(settings.weight || 75) || 225))),
+      scale: Math.max(0.7, Math.min(1.35, Number(item.scale) || 1))
+    };
+  });
 }
 settings.pacers = normalizePacerProfiles(settings.pacers);
 if (Number.isInteger(Number(settings.birthYear)) && Number(settings.birthYear) >= 1900 && Number(settings.birthYear) <= new Date().getFullYear() && settings.maxHrSource === 'birthYear') {
@@ -1390,7 +1522,7 @@ let audio = null;
 let weatherTimer = 0;
 const weatherChoices = ['golden', 'overcast', 'rain', 'mist'];
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-if (migrateLegacyFpsMetric) saveSettings();
+if (migrateLegacyFpsMetric || migrateLegacyPacerNames) saveSettings();
 if (settings.externalConsent == null) { settings.externalConsent = true; try { saveSettings(); } catch {} }
 const SOUND_DEFAULT_MIGRATION_KEY = 'vride-sound-default-off-v1';
 if (!localStorage.getItem(SOUND_DEFAULT_MIGRATION_KEY)) {
@@ -5023,7 +5155,6 @@ function applyWeatherMode(mode, instant = false) {
     const delay = (60 + Math.random() * 540) * 1000;
     weatherTimer = setTimeout(() => applyWeatherMode('cycling'), delay);
   }
-  $('landingWeather').textContent = `Weather: ${mode === 'cycling' ? 'Changing' : mode === 'random' ? 'Random' : name[0].toUpperCase() + name.slice(1)}`;
 }
 // Starry is still being worked on: it only appears on the local copy, not the hosted site.
 const LAB = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:';
@@ -5363,8 +5494,9 @@ function updateWindVisual() {
   $('windRoseGust').textContent = canyonWind ? 'BFT 4–7 · CANYON WIND' : gusting ? `GUSTING · ${steadyKmh}–${gustKmh} km/h` : `GUST RANGE · ${steadyKmh}–${gustKmh} km/h`;
 }
 function syncWindControls() {
-  for (const id of ['windLevel', 'landingWindLevel']) $(id).value = String(settings.windBeaufort);
-  for (const id of ['windCompass', 'landingWindCompass']) { $(id).value = settings.worldWindFrom; $(id).disabled = settings.windBeaufort === 0; }
+  $('windLevel').value = String(settings.windBeaufort);
+  $('windCompass').value = settings.worldWindFrom;
+  $('windCompass').disabled = settings.windBeaufort === 0;
 }
 function setWindSetting(key, value) {
   settings[key] = key === 'windBeaufort' ? Math.max(0, Math.min(7, Math.round(Number(value) || 0))) : value;
@@ -5392,7 +5524,6 @@ const setHills = pct => {
   const value = HILLS ? `${Math.round(HILLS * 100)}%` : 'Off';
   $('hillsSetting').value = String(Math.round(HILLS * 100));
   $('hillsSettingValue').textContent = value;
-  $('landingHillsValue').textContent = value;
   bike.at = 0;                                      // tell the trainer straight away
 };
 
@@ -5400,7 +5531,11 @@ const setHills = pct => {
 let selectedRoute = COURSE_PARAM || '';
 const selectedRouteLabel = () => {
   const translate = source => window.ICSA_I18N?.t(source) || source;
-  if (selectedRoute === 'custom') return customSaved?.name || window.ICSA_I18N?.t('Imported route') || 'Imported route';
+  if (selectedRoute === 'custom') {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('vride-custom-route') || 'null'); } catch {}
+    return saved?.name || customSaved?.name || window.ICSA_I18N?.t('Imported route') || 'Imported route';
+  }
   const source = selectedRoute === 'leckhampton' ? 'Leckhampton'
     : selectedRoute === 'live' ? `${translate('Terrain Profile Route')} · ${translate(LIVE_PROFILES[liveProfileKey].name)}`
       : selectedRoute === 'surface-lab' ? 'NEO Surface Lab'
@@ -5442,10 +5577,13 @@ function showWelcomeToast() {
   showWelcomeToast.timer = setTimeout(() => { toast.classList.remove('show'); setTimeout(() => { toast.hidden = true; }, 350); }, 3600);
 }
 const updateRoadFeelButton = () => {
-  $('landingRoadFeel').textContent = `Tacx Road Feel: ${roadFeelEnabled ? 'on (40%)' : 'off'}`;
-  $('landingRoadFeel').classList.toggle('on', roadFeelEnabled);
+  const label = roadFeelEnabled ? 'Tacx Road Feel: on (40%)' : 'Tacx Road Feel: off';
+  const button = $('settingsRoadFeel');
+  button.textContent = window.ICSA_I18N?.t(label) || label;
+  button.classList.toggle('on', roadFeelEnabled);
+  button.setAttribute('aria-pressed', String(roadFeelEnabled));
 };
-$('landingRoadFeel').addEventListener('click', async () => {
+$('settingsRoadFeel').addEventListener('click', async () => {
   roadFeelEnabled = !roadFeelEnabled;
   bike.sentRoadFeel = -1;
   if (!roadFeelEnabled && bike.tacxPoint) {
@@ -5472,7 +5610,8 @@ function renderPacerSettings() {
     const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'pacer-setting-remove'; remove.dataset.pacerAction = 'remove'; remove.textContent = pacerT('Remove'); remove.setAttribute('aria-label', pacerT('Remove {name}', { name: pacer.name })); head.append(remove);
     card.append(head);
     const nameLabel = document.createElement('label'); nameLabel.append(document.createTextNode(pacerT('Pacer name')));
-    const nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.maxLength = 28; nameInput.value = pacer.name; nameInput.dataset.pacerField = 'name'; nameInput.setAttribute('aria-label', pacerT('Name for pacer {number}', { number: index + 1 })); nameLabel.append(nameInput); card.append(nameLabel);
+    const nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.required = true; nameInput.minLength = 3; nameInput.maxLength = 28; nameInput.autocomplete = 'off'; nameInput.value = pacer.name; nameInput.dataset.pacerField = 'name'; nameInput.setAttribute('aria-label', pacerT('Name for pacer {number}', { number: index + 1 })); nameLabel.append(nameInput); card.append(nameLabel);
+    const nameHelp = document.createElement('small'); nameHelp.className = 'pacer-setting-meta'; nameHelp.textContent = pacerT('Suggested international first name. Required; at least 3 characters.'); card.append(nameHelp);
     const powerLabel = document.createElement('label'); powerLabel.append(document.createTextNode(pacerT('Base power target (W)')));
     const powerInput = document.createElement('input'); powerInput.type = 'number'; powerInput.min = '50'; powerInput.max = '800'; powerInput.step = '5'; powerInput.value = String(pacer.watts); powerInput.dataset.pacerField = 'watts'; powerInput.setAttribute('aria-label', pacerT('Base power target in watts for pacer {number}', { number: index + 1 })); powerLabel.append(powerInput); card.append(powerLabel);
     const powerNote = document.createElement('p'); powerNote.className = 'pacer-setting-meta'; powerNote.textContent = pacerT('{watts} W base target · actual average varies with terrain, turns and warm-up', { watts: pacer.watts }); card.append(powerNote);
@@ -5635,7 +5774,6 @@ function setLiveProfile(key) {
 function setLanePosition(value) {
   settings.lanePosition = ['left', 'center', 'right'].includes(value) ? value : 'center';
   $('lanePosition').value = settings.lanePosition;
-  $('landingLanePosition').value = settings.lanePosition;
   saveSettings();
   targetLaneOffset = LANE_OFFSETS[settings.lanePosition];
 }
@@ -5656,7 +5794,6 @@ function updateDeviceInventory() {
   $('deviceInventory').innerHTML = rows.map(([type, name, live, detail]) =>
     `<div><span class="status-dot${live ? ' live' : ''}"></span><b>${type}:</b> ${name}<br><span>${detail}</span></div>`).join('');
   $('landingTrainer').textContent = bike.dev ? (bike.tacxPoint && roadFeelEnabled ? 'Trainer connected · grade + Road Feel' : 'Trainer connected') : (lastTrainer() ? 'Reconnect trainer' : 'Connect trainer');
-  $('landingHeartRate').textContent = heartDevice.dev ? `Heart rate connected · ${telemetry.live.heartRate ?? '—'} bpm` : (lastHeartDevice() ? 'Reconnect heart-rate sensor' : 'Connect heart-rate sensor');
   $('trainerConnectionStatus').textContent = bike.dev ? `Trainer connected · ${Math.round(st.power)} W` : 'Trainer not connected';
   $('trainerConnectionStatus').classList.toggle('connected', !!bike.dev);
   $('trainerReady').hidden = !bike.dev;
@@ -5664,10 +5801,10 @@ function updateDeviceInventory() {
   $('trainerReadyDetail').textContent = bike.dev ? `${bike.dev.name || 'Smart trainer'} · ${Math.round(st.power)} W power${bike.point ? ' · gradient control ready' : ''}` : '';
   $('startRide').textContent = startRideLabel(!!bike.dev);
   $('startRide').classList.toggle('is-ready', !!bike.dev);
-  $('heartRateConnectionStatus').textContent = heartDevice.dev ? `Heart-rate sensor connected · ${telemetry.live.heartRate ?? '—'} bpm` : 'Heart-rate sensor not connected (optional)';
-  $('heartRateConnectionStatus').classList.toggle('connected', !!heartDevice.dev);
   $('settingsTrainer').textContent = $('landingTrainer').textContent;
-  $('settingsHeartRate').textContent = $('landingHeartRate').textContent;
+  $('settingsHeartRate').textContent = heartDevice.dev
+    ? `Heart rate connected · ${telemetry.live.heartRate ?? '—'} bpm`
+    : (lastHeartDevice() ? 'Reconnect heart-rate sensor' : 'Connect heart-rate sensor');
 }
 function availableMetrics() {
   return metricDefinitions.filter(([, , , level]) => detailRank[level] <= detailRank[settings.detail]);
@@ -6023,7 +6160,6 @@ function setSound(enabled) {
   saveSettings();
   $('soundSetting').checked = enabled;
   $('soundToggle').textContent = `Sound: ${enabled ? 'on' : 'off'}`;
-  $('landingSound').textContent = `Sound: ${enabled ? 'on' : 'off'}`;
   if (enabled && audio) audio.ac.resume();
   if (!enabled && audio) audio.ac.suspend();
 }
@@ -6034,7 +6170,6 @@ $('closeSettingsBottom').onclick = closeSettings;
 document.querySelectorAll('[data-settings-tab]').forEach(tab => tab.addEventListener('click', () => selectSettingsTab(tab.dataset.settingsTab)));
 $('settingsOverlay').addEventListener('click', event => { if (event.target === settingsOverlay) closeSettings(); });
 $('soundToggle').onclick = () => setSound(!settings.sound);
-$('landingSound').onclick = () => setSound(!settings.sound);
 $('graphicsDetailSetting').oninput = event => {
   applyGraphicsDetail(event.target.value, { commitShadowMap: false });
 };
@@ -6052,12 +6187,11 @@ $('closeAllMetrics').onclick = () => { $('allMetricsOverlay').hidden = true; doc
 $('metricWindow').onchange = event => { settings.window = Number(event.target.value); saveSettings(); renderMetrics(); };
 $('soundSetting').onchange = event => setSound(event.target.checked);
 $('weatherMode').onchange = event => applyWeatherMode(event.target.value);
-$('windLevel').onchange = $('landingWindLevel').onchange = event => setWindSetting('windBeaufort', event.target.value);
-$('windCompass').onchange = $('landingWindCompass').onchange = event => setWindSetting('worldWindFrom', event.target.value);
+$('windLevel').onchange = event => setWindSetting('windBeaufort', event.target.value);
+$('windCompass').onchange = event => setWindSetting('worldWindFrom', event.target.value);
 $('landingLiveProfile').onchange = event => setLiveProfile(event.target.value);
 $('hillsSetting').oninput = event => setHills(Number(event.target.value));
 $('lanePosition').onchange = event => setLanePosition(event.target.value);
-$('landingLanePosition').onchange = event => setLanePosition(event.target.value);
 $('metricsSidebar').onchange = event => {
   setSidebarMode(event.target.checked);
 };
@@ -6075,7 +6209,17 @@ $('pacerSettingsList').addEventListener('change', event => {
   const field = event.target.dataset.pacerField;
   if (!pacer || !field) return;
   if (field === 'enabled') pacer.enabled = event.target.checked;
-  else if (field === 'name') pacer.name = event.target.value.trim().replace(/\s+/g, ' ').slice(0, 28) || 'Visma pacer';
+  else if (field === 'name') {
+    const name = event.target.value.trim().replace(/\s+/g, ' ').slice(0, 28);
+    if ([...name].length < 3) {
+      event.target.setCustomValidity(pacerT('Pacer name must have at least 3 characters.'));
+      event.target.reportValidity();
+      event.target.setCustomValidity('');
+      event.target.value = pacer.name;
+      return;
+    }
+    pacer.name = name;
+  }
   else if (field === 'watts') pacer.watts = Math.max(50, Math.min(800, Math.round(Number(event.target.value) || 225)));
   else if (field === 'scale') pacer.scale = Math.max(0.7, Math.min(1.35, Number(event.target.value) || 1));
   commitPacerProfiles();
@@ -6090,7 +6234,8 @@ $('pacerSettingsList').addEventListener('click', event => {
 $('addPacer').addEventListener('click', () => {
   if (settings.pacers.length >= 5) return;
   const index = settings.pacers.length + 1;
-  settings.pacers.push({ id: `visma-${Date.now()}-${index}`, name: `Visma pacer ${index}`, enabled: true, watts: 210 + index * 15, scale: 1 });
+  const name = suggestPacerName(settings.pacers.map(pacer => pacer.name));
+  settings.pacers.push({ id: `pacer-${Date.now()}-${index}`, name, enabled: true, watts: 210 + index * 15, scale: 1 });
   commitPacerProfiles();
 });
 document.addEventListener('icsa:languagechange', () => { renderPacerSettings(); renderPacerHud(true); renderWorldMapNetworkSummary(); refreshStravaSettingsStatus(); updateGraphicsSliderUi(settings.graphicsDetail); });
@@ -6177,7 +6322,6 @@ renderMetrics();
 setSound(settings.sound);
 $('landingLiveProfile').value = liveProfileKey;
 $('lanePosition').value = settings.lanePosition;
-$('landingLanePosition').value = settings.lanePosition;
 if (LIVE_ROUTE) applyLiveLandscape();
 chooseWindDirection();
 syncWindControls();
@@ -6340,8 +6484,7 @@ function saveWorldMapChoice() {
   const details=circuit ? compileWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,circuit) : null;
   $('worldMapSelectionMeta').textContent = details ? `${details.name} · ${(details.distanceMeters/1000).toFixed(1)} km · ${Math.round(details.ascentMeters)} hm` : `${selected.label} · ${worldMapDirection}`;
   selectedRoute = 'world';
-  routeCards.forEach(card => card.classList.toggle('selected', card.dataset.route === 'world-map'));
-  $('startRide').textContent = startRideLabel(!!bike.dev);
+  updateRouteSelectionFeedback();
   showRouteDetails('world');
   $('worldMapStatus').textContent = `Start selected: ${selected.label}, ${worldMapDirection}. Save and start the ride to enter Tidefold Coast.`;
   $('worldMapDialog').close();
@@ -6403,6 +6546,7 @@ function renderGpxLibrary() {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'gpx-saved-item';
     const active = (() => { try { return JSON.parse(localStorage.getItem('vride-custom-route') || 'null')?.id === route.id; } catch { return false; } })();
     if (active) button.classList.add('active');
+    button.setAttribute('aria-pressed', String(active && selectedRoute === 'custom'));
     const title = document.createElement('span'); title.textContent = route.name || 'Imported GPX';
     const meta = document.createElement('small'); meta.textContent = `${Number(route.distanceKm || 0).toFixed(1)} km · ${route.points.length.toLocaleString()} pts`;
     button.append(title, meta);
@@ -6414,9 +6558,11 @@ function renderGpxLibrary() {
       $('gpxAnalysis').hidden = false;
       $('customRouteName').textContent = route.name || 'Imported GPX';
       $('customRouteMeta').textContent = `${Number(route.distanceKm || 0).toFixed(1)} km · ${route.ascent == null ? 'elevation unknown' : `${Math.round(route.ascent)} m ascent`}`;
-      selectedRoute = 'custom'; routeCards.forEach(card => card.classList.toggle('selected', card.dataset.route === 'custom'));
+      selectedRoute = 'custom';
       host.querySelectorAll('.gpx-saved-item').forEach(item => item.classList.toggle('active', item === button));
+      host.querySelectorAll('.gpx-saved-item').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       setGpxStatus(`Selected “${route.name || 'Imported GPX'}”. Start ride to load this route.`, 'success');
+      updateRouteSelectionFeedback();
       showRouteDetails('custom');
     });
     const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'gpx-remove';
@@ -6456,6 +6602,7 @@ function renderGpxLibrary() {
           if (selectedRoute === 'custom') selectedRoute = '';
         }
         routeCards.forEach(card => card.classList.toggle('selected', card.dataset.route === selectedRoute));
+        updateRouteSelectionFeedback();
         showRouteDetails(selectedRoute);
       }
       renderGpxLibrary();
@@ -6805,6 +6952,7 @@ async function lechhamptonRoute() {
   return { ...route, points, distanceKm: 11.9, ascent: 240 };
 }
 async function showRouteDetails(routeKey) {
+  $('routeDetailDisclosure').open = true;
   $('terrainProfilePicker').hidden = routeKey !== 'live';
   $('routeNote').textContent = routeKey === 'valley' || routeKey === ''
     ? 'A generated 3D course without a real geographic location. OSM layers are available for real-world routes.'
@@ -6926,24 +7074,60 @@ async function showRouteDetails(routeKey) {
     if (settings.externalConsent === null) $('consentBanner').style.display = 'flex';
   }
 }
+function updateRouteSelectionFeedback() {
+  const cardRoute = selectedRoute === 'world' ? 'world-map' : selectedRoute;
+  const selectedCard = routeCards.find(card => card.dataset.route === cardRoute);
+  routeCards.forEach(card => {
+    const active = card === selectedCard;
+    card.classList.toggle('selected', active);
+    card.setAttribute('aria-pressed', String(active));
+  });
+  document.querySelectorAll('.gpx-saved-item').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.classList.contains('active') && selectedRoute === 'custom'));
+  });
+  const meta = selectedRoute === 'custom'
+    ? $('customRouteMeta').textContent
+    : selectedCard ? [...selectedCard.querySelectorAll('span')].map(span => span.textContent.trim()).filter(Boolean).join(' · ')
+      : $('customRouteMeta').textContent;
+  $('selectedRouteName').textContent = selectedRouteLabel();
+  $('selectedRouteMeta').textContent = meta || 'Choose a route to preview';
+  $('routeSelectionState').textContent = window.ICSA_I18N?.t(bike.dev ? 'Ready to ride' : 'Connect trainer to start')
+    || (bike.dev ? 'Ready to ride' : 'Connect trainer to start');
+  $('startRide').textContent = startRideLabel(!!bike.dev);
+}
+document.addEventListener('icsa:languagechange', updateRouteSelectionFeedback);
 for (const card of routeCards) {
-  card.classList.toggle('selected', card.dataset.route === selectedRoute);
   card.addEventListener('click', () => {
     clearPendingRideStart();
     if (card.dataset.route === 'world-map') { openWorldMapDialog(); return; }
     if (card.dataset.route === 'custom' && !savedGpxRoutes.length) {
-      $('creator').classList.add('open');
+      $('gpxLibraryDrop').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('openGpxImport').focus();
       return;
     }
     selectedRoute = card.dataset.route;
-    routeCards.forEach(c => c.classList.toggle('selected', c === card));
-    $('startRide').textContent = startRideLabel(!!bike.dev);
+    updateRouteSelectionFeedback();
     showRouteDetails(selectedRoute);
   });
 }
+updateRouteSelectionFeedback();
 showRouteDetails(selectedRoute);
-$('openCreator').addEventListener('click', () => { $('creator').classList.add('open'); openGpxImportDialog(); });
-$('startGpxImport').addEventListener('click', () => openGpxImportDialog());
+$('exploreRoutes').addEventListener('click', () => {
+  $('routePickerPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  routeCards.find(card => card.dataset.route === (selectedRoute === 'world' ? 'world-map' : selectedRoute))?.focus({ preventScroll: true });
+});
+$('openGpxImport').addEventListener('click', () => openGpxImportDialog());
+const gpxLibraryDrop = $('gpxLibraryDrop');
+for (const eventName of ['dragenter', 'dragover']) gpxLibraryDrop.addEventListener(eventName, event => {
+  event.preventDefault(); gpxLibraryDrop.classList.add('dragging');
+});
+for (const eventName of ['dragleave', 'drop']) gpxLibraryDrop.addEventListener(eventName, event => {
+  event.preventDefault(); gpxLibraryDrop.classList.remove('dragging');
+});
+gpxLibraryDrop.addEventListener('drop', event => {
+  const file = [...event.dataTransfer.files].find(candidate => /\.gpx$/i.test(candidate.name) || candidate.type === 'application/gpx+xml');
+  if (file) importGpxFile(file); else setGpxStatus('Drop one .gpx route file here.', 'error');
+});
 $('cancelGpxImport').addEventListener('click', () => {
   pendingGpxRoute = null;
   $('gpxImportDialog').close();
@@ -7022,7 +7206,7 @@ function savePendingGpxRoute() {
     renderGpxLibrary();
     setGpxStatus(`Saved “${route.name}” on this device.`, 'success');
     selectedRoute = 'custom';
-    routeCards.forEach(card => card.classList.toggle('selected', card.dataset.route === 'custom'));
+    updateRouteSelectionFeedback();
     showRouteDetails('custom');
   } catch (error) {
     setGpxStatus(error.name === 'QuotaExceededError' ? 'Browser storage is full. Free some browser storage or import a smaller GPX.' : error.message, 'error');
@@ -7056,20 +7240,6 @@ $('gpxSmoothing').addEventListener('change', () => {
     savedGpxRoutes = readGpxLibrary().map(route => route.id === editingGpxRoute.id ? editingGpxRoute : route);
     localStorage.setItem(GPX_LIBRARY_KEY, JSON.stringify(savedGpxRoutes)); renderGpxLibrary(); showRouteDetails('custom');
   } catch { setGpxStatus('Could not save smoothing changes. Browser storage may be full.', 'error'); }
-});
-const launchSetHills = pct => {
-  setHills(pct);
-  $('landingHillsValue').textContent = HILLS ? `${Math.round(HILLS * 100)}%` : 'Off';
-};
-$('landingHillsLess').onclick = () => launchSetHills(HILLS * 100 - 10);
-$('landingHillsMore').onclick = () => launchSetHills(HILLS * 100 + 10);
-$('landingHillsValue').textContent = HILLS ? `${Math.round(HILLS * 100)}%` : 'Off';
-const weatherNames = ['golden', 'overcast', 'rain', 'mist', 'starry'];
-let launchWeather = 0;
-$('landingWeather').addEventListener('click', () => {
-  const choices = [...weatherNames.slice(0, LAB ? 5 : 4), 'random', 'cycling'];
-  launchWeather = (launchWeather + 1) % choices.length;
-  applyWeatherMode(choices[launchWeather], false);
 });
 $('landingTrainer').addEventListener('click', () => $('bt').click());
 $('startRide').addEventListener('click', () => {
@@ -7139,6 +7309,7 @@ const btLabel = () => {
   $('startRide').textContent = startRideLabel(!!bike.dev);
   $('startRide').classList.toggle('is-ready', !!bike.dev);
   if (bike.dev && landing.classList.contains('hidden')) window.beginIcsActivity?.();
+  updateRouteSelectionFeedback();
 };
 if (testTrainerEnabled) {
   bike.dev = { name: 'ICSA local test trainer', gatt: { connected: true, disconnect() {} } };
@@ -7495,7 +7666,6 @@ $('bt').addEventListener('click', async () => {
   } catch (err) { if (!bike.dev) { clearInterval(bike.timer); bike.point = null; } btLabel(); }
   finally { bike.busyJoin = false; }
 });
-$('landingHeartRate').onclick = connectHeartRate;
 $('settingsHeartRate').onclick = connectHeartRate;
 $('settingsTrainer').onclick = () => $('bt').click();
 btLabel();
