@@ -3,7 +3,7 @@ const SHELL = [
   '/', '/index.html', '/ride.html', '/account.html', '/account-bootstrap.js', '/account-ui.js',
   '/firebase/account-page.js', '/firebase/config.js', '/firebase/vride-firebase.js', '/firebase/storage-policy.mjs', '/firebase/realtime-presence.mjs',
   '/i18n.js', '/locales.json', '/controls.css', '/manifest.webmanifest',
-  '/assets/track-lap-engine.js', '/assets/one-km-track-scene.js', '/assets/track-lap-ui.js', '/assets/track-lap.css', '/assets/graphics-settings.js?v=1',
+  '/assets/track-lap-engine.js', '/assets/one-km-track-scene.js', '/assets/track-lap-ui.js', '/assets/track-lap.css', '/assets/graphics-settings.js?v=1', '/assets/ride-analysis.js?v=2',
   '/assets/world-windy.js?v=1', '/assets/world-scenery.js?v=6', '/assets/world-road-streaming.js?v=1', '/assets/world-roadside.js?v=2', '/assets/world-circuits.js?v=9', '/assets/world-coast.js?v=2', '/assets/world-mountain-terrain.js?v=7', '/assets/world-terrain-worker.js?v=2', '/world-atlas.css?v=4', '/assets/climb-event-ui.js', '/assets/world-tuesday-loop.js?v=1', '/assets/world-map-graph.js?v=27', '/assets/stelvio-route-data.js?v=1', '/assets/world-route-runtime.js?v=14', '/assets/world-route-geometry.js?v=13', '/assets/cycling-physics.js?v=3',
   '/assets/vendor/three/0.160.0/build/three.module.js',
   '/assets/vendor/three/0.160.0/examples/jsm/objects/Sky.js',

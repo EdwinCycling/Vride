@@ -263,7 +263,12 @@
   .activity-head h2 { margin:4px 0 7px; font-size:clamp(25px,4vw,36px); font-weight:400; }
   .activity-head p { margin:0; color:#c5b8a6; font-size:12px; }
   .activity-eyebrow { color:#edb777; font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+  .activity-header-actions { display:flex; flex:none; align-items:center; gap:8px; }
   .activity-close { flex:none; border:1px solid #ffffff30; border-radius:999px; padding:8px 12px; color:white; background:#ffffff0d; cursor:pointer; }
+  .analysis-theme-switch { display:inline-flex; align-items:center; gap:8px; min-height:36px; padding:0 11px; border:1px solid #ffffff30; border-radius:999px; color:#f2eee6; background:#ffffff0c; font:inherit; font-size:11px; white-space:nowrap; cursor:pointer; }
+  .analysis-theme-switch::before { content:""; width:9px; height:9px; border-radius:50%; background:#a49b8d; box-shadow:0 0 0 3px #ffffff12; }
+  .analysis-theme-switch[aria-checked="true"]::before { background:#f0b976; box-shadow:0 0 0 3px #f0b97630; }
+  .analysis-theme-switch:focus-visible { outline:3px solid #f0b976; outline-offset:3px; }
   .activity-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
   .activity-stat { min-height:80px; padding:13px; border:1px solid #ffffff12; border-radius:13px; background:#ffffff08; }
   .activity-stat b { display:block; font-size:clamp(19px,3vw,27px); font-weight:400; font-variant-numeric:tabular-nums; }
@@ -282,7 +287,130 @@
   .activity-list-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:center; padding:10px 12px; border:1px solid #ffffff16; border-radius:11px; background:#ffffff08; }
   .activity-list-row strong { display:block; font-size:13px; }
   .activity-list-row small { color:#bdae98; font-size:10px; }
+  .recent-ride-item { grid-template-columns:minmax(0,1fr) auto; gap:16px; padding:13px 14px; }
+  .recent-ride-item > div { min-width:0; }
+  .recent-ride-item strong { overflow-wrap:anywhere; }
+  .activity-list-open { min-height:38px; padding:0 13px; border:1px solid #f05632; border-radius:7px; color:#fff; background:#f05632; font:700 11px/1 inherit; cursor:pointer; }
+  .activity-list-open:hover { background:#df4524; }
+  .activity-list-open:focus-visible { outline:3px solid #d4f268; outline-offset:2px; }
+  .ride-analysis { display:grid; gap:16px; color:#171816; }
+  .ride-analysis-banner { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:18px; padding:20px 22px; border:1px solid #34302a; border-radius:14px; color:#f8f4ec; background:radial-gradient(circle at 92% 12%,#37412e 0,transparent 38%),linear-gradient(135deg,#211e19,#11100f); }
+  .analysis-banner-title h3 { margin:5px 0 5px; color:#fff; font-size:clamp(22px,3.3vw,32px); font-weight:450; letter-spacing:-.035em; }
+  .analysis-banner-title p { margin:0; color:#c9bdaa; font-size:11px; line-height:1.45; }
+  .analysis-eyebrow,.analysis-data-label { display:block; color:#f1b575; font-size:9px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+  .analysis-banner-data { display:grid; justify-items:end; gap:8px; max-width:330px; }
+  .analysis-signal { display:inline-flex; align-items:center; gap:7px; color:#f3eddf; font-size:10px; font-weight:650; }
+  .analysis-signal i { width:7px; height:7px; border-radius:50%; background:#d4f268; box-shadow:0 0 0 4px #d4f26820; }
+  .analysis-coverage { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px; }
+  .analysis-coverage-chip,.analysis-coverage-empty { padding:5px 8px; border:1px solid #ffffff1e; border-radius:5px; color:#d4cabc; background:#ffffff0a; font-size:9px; }
+  .analysis-coverage-empty { color:#d6ba9e; }
+  .analysis-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  .analysis-kpi { min-width:0; padding:12px 14px 11px; border:1px solid #deddd5; border-top:2px solid #d4f268; border-radius:8px; background:#fff; }
+  .analysis-kpi-time { border-top-color:#65a9dd; }
+  .analysis-kpi-work { border-top-color:#e9b77b; }
+  .analysis-kpi-power { border-top-color:#f05632; }
+  .analysis-kpi span,.analysis-peak span { display:block; color:#656760; font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+  .analysis-kpi strong { display:block; margin:5px 0 3px; overflow:hidden; color:#171816; font-size:clamp(18px,2.7vw,25px); font-weight:550; font-variant-numeric:tabular-nums; text-overflow:ellipsis; white-space:nowrap; }
+  .analysis-kpi small { color:#77786f; font-size:9px; line-height:1.35; }
+  .analysis-tabs { display:flex; gap:5px; overflow-x:auto; padding:0 0 7px; border-bottom:1px solid #deddd5; scrollbar-width:thin; }
+  .analysis-tab { flex:0 0 auto; display:inline-flex; align-items:center; gap:8px; min-height:36px; padding:0 11px; border:1px solid transparent; border-radius:6px; color:#575950; background:transparent; font:700 10px/1 inherit; cursor:pointer; }
+  .analysis-tab span { color:#96968d; font-size:10px; }
+  .analysis-tab[aria-selected="true"] { border-color:#deddd5; color:#171816; background:#fff; box-shadow:0 2px 7px #1718160a; }
+  .analysis-tab[aria-selected="true"] span { color:#f05632; }
+  .analysis-tab:focus-visible,.analysis-trace-range:focus-visible { outline:3px solid #d4f268; outline-offset:2px; }
+  .analysis-interval-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .analysis-interval-tabs { display:flex; flex:1 1 auto; min-width:0; gap:5px; overflow-x:auto; padding:0 0 7px; border-bottom:1px solid #deddd5; scrollbar-width:thin; }
+  .analysis-interval-export { flex:none; min-height:36px; padding:0 13px; border:1px solid #deddd5; border-radius:7px; color:#171816; background:#fff; font:700 11px/1 inherit; cursor:pointer; }
+  .analysis-interval-export:focus-visible { outline:3px solid #d4f268; outline-offset:3px; }
+  .analysis-interval-table { min-width:1040px; }
+  .analysis-interval-status { min-height:1em; margin:0; color:#77786f; font-size:11px; }
+  .analysis-panel { min-height:210px; outline:none; }
+  .analysis-module { display:grid; gap:14px; padding:3px 0 2px; }
+  .analysis-module-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; }
+  .analysis-module-heading h3 { margin:4px 0 4px; color:#171816; font-size:clamp(20px,2.6vw,27px); font-weight:500; letter-spacing:-.03em; }
+  .analysis-module-heading p { margin:0; color:#656760; font-size:11px; line-height:1.45; }
+  .analysis-module-heading > div > span { color:#f05632; font-size:9px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+  .analysis-terrain-summary { flex:none; color:#77786f; font-size:9px; font-weight:750; letter-spacing:.12em; text-align:right; text-transform:uppercase; }
+  .analysis-overview-note { display:flex; align-items:center; gap:11px; padding:14px 15px; border:1px solid #deddd5; border-radius:8px; background:#fff; }
+  .analysis-overview-note p { margin:0; color:#55574f; font-size:11px; line-height:1.5; }
+  .analysis-note-mark { display:grid; flex:none; place-items:center; width:28px; height:28px; border-radius:50%; color:#171816; background:#d4f268; font-size:15px; font-weight:800; }
+  .analysis-peak-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  .analysis-peak { padding:12px 13px; border-left:2px solid #d4f268; background:#fff; }
+  .analysis-peak-power { border-color:#f05632; }
+  .analysis-peak-speed { border-color:#a8cf43; }
+  .analysis-peak-grade { border-color:#e9b77b; }
+  .analysis-peak-heart { border-color:#68a8dc; }
+  .analysis-peak strong { display:block; margin-top:7px; color:#171816; font-size:17px; font-variant-numeric:tabular-nums; }
+  .analysis-trace-module { gap:13px; }
+  .analysis-trace-legend { display:flex; flex:none; gap:12px; color:#5a5c53; font-size:10px; }
+  .analysis-trace-legend span { display:inline-flex; align-items:center; gap:5px; }
+  .analysis-trace-legend i,.analysis-gpx-legend i { width:9px; height:3px; border-radius:3px; }
+  .legend-grade { background:#a5cd40; }
+  .legend-power { background:#f05632; }
+  .analysis-trace-frame { overflow-x:auto; overflow-y:hidden; border:1px solid #312e28; border-radius:10px; background:linear-gradient(145deg,#201d18,#11100f); }
+  .analysis-trace-svg { display:block; width:100%; min-width:500px; height:auto; }
+  .analysis-gridlines line { stroke:#ffffff12; stroke-width:1; }
+  .analysis-chart-label { fill:#c8bca9; font:700 10px/1 sans-serif; letter-spacing:1.4px; }
+  .analysis-axis-label { fill:#b4a994; font:10px/1 sans-serif; }
+  .analysis-chart-empty { fill:#a69a88; font:12px/1 sans-serif; }
+  .analysis-grade-area { fill:url(#analysis-grade-fill); }
+  .analysis-grade-line { fill:none; stroke:#d4f268; stroke-width:2.6; vector-effect:non-scaling-stroke; }
+  .analysis-power-line { fill:none; stroke:#f05632; stroke-width:2.6; vector-effect:non-scaling-stroke; }
+  .analysis-grade-dot { fill:#d4f268; stroke:#171816; stroke-width:2; }
+  .analysis-power-dot { fill:#f05632; stroke:#fff; stroke-width:2; }
+  .analysis-trace-cursor { stroke:#fff; stroke-width:1.2; stroke-dasharray:4 4; opacity:.78; }
+  .analysis-range-label { display:flex; justify-content:space-between; gap:12px; color:#595b52; font-size:10px; font-weight:700; }
+  .analysis-range-label output { color:#171816; font-variant-numeric:tabular-nums; }
+  .analysis-trace-range { width:100%; margin:0; accent-color:#f05632; cursor:ew-resize; }
+  .analysis-readouts { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
+  .analysis-readouts > div { min-width:0; padding:9px 10px; border:1px solid #deddd5; border-radius:7px; background:#fff; }
+  .analysis-readouts span { display:block; color:#77786f; font-size:8px; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }
+  .analysis-readouts strong { display:block; margin-top:5px; overflow:hidden; color:#171816; font-size:13px; font-variant-numeric:tabular-nums; text-overflow:ellipsis; white-space:nowrap; }
+  .analysis-gpx-panel { display:grid; gap:6px; padding:12px 14px; border:1px solid #deddd5; border-radius:8px; background:#fff; }
+  .analysis-section-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .analysis-section-heading > div > span { color:#f05632; font-size:8px; font-weight:800; letter-spacing:.13em; }
+  .analysis-section-heading h4 { margin:3px 0 0; color:#171816; font-size:13px; font-weight:700; }
+  .analysis-gpx-legend { display:inline-flex; align-items:center; gap:5px; color:#656760; font-size:9px; }
+  .analysis-gpx-legend i { height:8px; width:8px; border-radius:50%; background:#f05632; }
+  .analysis-gpx-svg { display:block; width:100%; max-height:155px; }
+  .analysis-gpx-line { fill:none; stroke:#94b934; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+  .analysis-gpx-start { fill:#171816; stroke:#d4f268; stroke-width:2.5; }
+  .analysis-gpx-marker { fill:#f05632; stroke:#fff; stroke-width:2; }
+  .analysis-route-note,.analysis-footnote { margin:0; color:#73756c; font-size:9px; line-height:1.5; }
+  .analysis-table-wrap { overflow-x:auto; border:1px solid #deddd5; border-radius:8px; background:#fff; }
+  .analysis-table { width:100%; border-collapse:collapse; font-size:10px; text-align:left; white-space:nowrap; }
+  .analysis-table th,.analysis-table td { padding:10px 11px; border-bottom:1px solid #eeece6; color:#42443d; }
+  .analysis-table thead th { color:#77786f; background:#f7f5f0; font-size:8px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+  .analysis-table tbody tr:last-child th,.analysis-table tbody tr:last-child td { border-bottom:0; }
+  .analysis-table tbody th { color:#171816; font-weight:700; }
+  .analysis-share-bar { display:inline-flex; vertical-align:middle; width:clamp(44px,8vw,96px); height:5px; overflow:hidden; margin-right:6px; border-radius:4px; background:#eeede7; }
+  .terrain-bar { display:block; min-width:2px; height:100%; border-radius:4px; background:#d4f268; }
+  .terrain-downhill { background:#65a9dd; }
+  .terrain-rolling { background:#d9a975; }
+  .terrain-climbing { background:#f05632; }
+  .terrain-key { display:inline-block; width:7px; height:7px; margin-right:7px; border-radius:50%; background:#d4f268; }
+  .analysis-splits-table th:first-child { min-width:165px; }
+  .analysis-splits-table .split-index { display:inline-block; width:24px; color:#a0a096; font-size:8px; font-variant-numeric:tabular-nums; }
+  .analysis-splits-table .split-duration { color:#171816; font-weight:800; font-variant-numeric:tabular-nums; }
+  .analysis-climb-list { display:grid; gap:9px; }
+  .analysis-climb-card,.analysis-lap-section { padding:14px; border:1px solid #deddd5; border-radius:8px; background:#fff; }
+  .analysis-climb-title > span { color:#f05632; font-size:8px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+  .analysis-climb-title h4 { margin:4px 0; color:#171816; font-size:16px; }
+  .analysis-climb-title p { margin:0; color:#73756c; font-size:10px; }
+  .analysis-climb-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:12px 0 0; }
+  .analysis-climb-stats > div { min-width:0; padding:8px 9px; border-left:2px solid #d4f268; background:#f7f5f0; }
+  .analysis-climb-stats dt { color:#77786f; font-size:8px; font-weight:750; letter-spacing:.07em; text-transform:uppercase; }
+  .analysis-climb-stats dd { margin:5px 0 0; color:#171816; font-size:12px; font-weight:750; font-variant-numeric:tabular-nums; }
+  .analysis-lap-section { display:grid; gap:10px; }
+  .analysis-best-lap { display:grid; gap:3px; text-align:right; }
+  .analysis-best-lap span { color:#77786f; font-size:8px; font-weight:750; letter-spacing:.08em; text-transform:uppercase; }
+  .analysis-best-lap strong { color:#171816; font-size:15px; font-variant-numeric:tabular-nums; }
+  .analysis-lap-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 8px; margin:0; padding:0; list-style:none; }
+  .analysis-lap-list li { display:flex; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid #eeece6; border-radius:6px; color:#575950; font-size:10px; }
+  .analysis-lap-list strong { color:#171816; font-variant-numeric:tabular-nums; }
+  .analysis-empty-state { padding:16px; border:1px solid #deddd5; border-radius:8px; color:#656760; background:#fff; font-size:11px; line-height:1.5; }
   @media(max-width:700px){.activity-dialog{padding:18px}.activity-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-analysis{grid-template-columns:1fr}.activity-chart{height:135px}}
+  @media(max-width:700px){.ride-analysis-banner{grid-template-columns:1fr;align-items:start}.analysis-banner-data{justify-items:start}.analysis-coverage{justify-content:flex-start}.analysis-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis-kpi{padding:10px}.analysis-peak-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis-readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis-climb-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis-lap-list{grid-template-columns:1fr}.analysis-module-heading{align-items:flex-start}.analysis-trace-legend{gap:7px;font-size:8px}.analysis-trace-svg{min-width:560px}.recent-ride-item{grid-template-columns:minmax(0,1fr)}.activity-list-open{justify-self:start}}
   .settings-panel { width: min(940px, 94vw); max-height: 90vh; overflow: auto; border: 1px solid rgba(255,255,255,.16); border-radius: 20px; padding: 22px; background: #191613; }
   .settings-columns { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
   .settings-group { display: grid; gap: 10px; margin-bottom: 20px; }
@@ -385,6 +513,166 @@
   .activity-chart { border-color:#deddd5; background:#fff; }
   .activity-dialog-actions button, .activity-dialog-actions a { color:#171816; border-color:#deddd5; background:#fff; }
   .activity-dialog-actions .strava-export { color:#fff; background:#f05632; }
+  #activityResultsDialog { color:#f2eee6; border-color:#423a31; background:radial-gradient(circle at 92% 4%,#303a28 0,transparent 35%),linear-gradient(145deg,#1b1916,#100f0d); }
+  #activityResultsDialog .activity-head h2 { color:#fff; }
+  #activityResultsDialog .activity-head p,#activityResultsDialog .activity-save-status { color:#c4b9a9; }
+  #activityResultsDialog .activity-eyebrow { color:#f1b575; }
+  #activityResultsDialog .activity-close { color:#f2eee6; border-color:#ffffff30; background:#ffffff0c; }
+  #activityResultsDialog .analysis-theme-switch { color:#f2eee6; border-color:#ffffff30; background:#ffffff0c; }
+  #activityResultsDialog .analysis-theme-switch:focus-visible { outline-color:#f1b575; }
+  #activityResultsDialog[data-analysis-theme="light"] .analysis-theme-switch { color:#171816; border-color:#c6c4bb; background:#fff; }
+  #activityResultsDialog[data-analysis-theme="light"] .analysis-theme-switch::before { background:#a6a79e; box-shadow:0 0 0 3px #17181612; }
+  #activityResultsDialog[data-analysis-theme="light"] .analysis-theme-switch[aria-checked="true"]::before { background:#f05632; box-shadow:0 0 0 3px #f0563230; }
+  #activityResultsDialog[data-analysis-theme="light"] .analysis-theme-switch:focus-visible { outline-color:#f05632; }
+  #activityResultsDialog .activity-dialog-actions button,#activityResultsDialog .activity-dialog-actions a { color:#f2eee6; border-color:#ffffff28; background:#ffffff0a; }
+  #activityResultsDialog .activity-dialog-actions .strava-export { color:#fff; border-color:#f05632; background:#f05632; }
+  #activityResultsDialog .ride-analysis {
+    --analysis-text:#f2eee6; --analysis-muted:#c1b6a7; --analysis-soft:#9d9283;
+    --analysis-panel:#201d18; --analysis-raised:#29241e; --analysis-border:#40382f;
+    --analysis-grid:#ffffff18; --analysis-table-head:#2b261f; --analysis-inline:#191713;
+    color:var(--analysis-text);
+  }
+  #activityResultsDialog .ride-analysis-banner { position:relative; min-height:150px; overflow:hidden; border-color:#514739; box-shadow:inset 3px 0 #d4f268,0 12px 34px #0003; }
+  #activityResultsDialog .analysis-banner-title h3 { max-width:18ch; font-size:clamp(30px,4.2vw,42px); font-weight:520; }
+  #activityResultsDialog .analysis-eyebrow,#activityResultsDialog .analysis-data-label { font-size:11px; }
+  #activityResultsDialog .analysis-signal,#activityResultsDialog .analysis-coverage-chip,#activityResultsDialog .analysis-coverage-empty { font-size:11px; }
+  #activityResultsDialog .analysis-kpi,#activityResultsDialog .analysis-overview-note,#activityResultsDialog .analysis-peak,
+  #activityResultsDialog .analysis-readouts > div,#activityResultsDialog .analysis-gpx-panel,
+  #activityResultsDialog .analysis-table-wrap,#activityResultsDialog .analysis-climb-card,
+  #activityResultsDialog .analysis-lap-section,#activityResultsDialog .analysis-empty-state {
+    color:var(--analysis-text); border-color:var(--analysis-border); background:var(--analysis-panel);
+  }
+  #activityResultsDialog .analysis-kpi span,#activityResultsDialog .analysis-peak span,
+  #activityResultsDialog .analysis-readouts span,#activityResultsDialog .analysis-climb-stats dt,
+  #activityResultsDialog .analysis-best-lap span { color:var(--analysis-muted); font-size:10px; }
+  #activityResultsDialog .analysis-kpi strong,#activityResultsDialog .analysis-peak strong,
+  #activityResultsDialog .analysis-readouts strong,#activityResultsDialog .analysis-climb-stats dd,
+  #activityResultsDialog .analysis-best-lap strong,#activityResultsDialog .analysis-splits-table .split-duration { color:var(--analysis-text); }
+  #activityResultsDialog .analysis-kpi small,#activityResultsDialog .analysis-module-heading p,
+  #activityResultsDialog .analysis-overview-note p,#activityResultsDialog .analysis-climb-title p,
+  #activityResultsDialog .analysis-gpx-legend,#activityResultsDialog .analysis-route-note,
+  #activityResultsDialog .analysis-footnote { color:var(--analysis-muted); font-size:11px; }
+  #activityResultsDialog .analysis-tabs { border-color:var(--analysis-border); }
+  #activityResultsDialog .analysis-interval-tabs { border-color:var(--analysis-border); }
+  #activityResultsDialog .analysis-tab { color:var(--analysis-muted); font-size:12px; }
+  #activityResultsDialog .analysis-tab span { color:var(--analysis-soft); }
+  #activityResultsDialog .analysis-tab[aria-selected="true"] { color:var(--analysis-text); border-color:var(--analysis-border); background:var(--analysis-raised); box-shadow:0 2px 10px #0003; }
+  #activityResultsDialog .analysis-interval-export { color:var(--analysis-text); border-color:var(--analysis-border); background:var(--analysis-raised); }
+  #activityResultsDialog .analysis-interval-export:focus-visible { outline-color:#d4f268; }
+  #activityResultsDialog .analysis-interval-status { color:var(--analysis-muted); }
+  #activityResultsDialog .analysis-module-heading h3,#activityResultsDialog .analysis-section-heading h4,
+  #activityResultsDialog .analysis-climb-title h4 { color:var(--analysis-text); }
+  #activityResultsDialog .analysis-module-heading > div > span,#activityResultsDialog .analysis-section-heading > div > span,
+  #activityResultsDialog .analysis-climb-title > span { font-size:10px; }
+  #activityResultsDialog .analysis-terrain-summary { color:var(--analysis-muted); font-size:10px; }
+  #activityResultsDialog .analysis-trace-legend { flex-wrap:wrap; gap:8px 14px; color:var(--analysis-muted); font-size:12px; }
+  #activityResultsDialog .analysis-trace-legend span { white-space:nowrap; }
+  #activityResultsDialog .trace-swatch { display:inline-block; width:10px; height:3px; border-radius:3px; }
+  #activityResultsDialog .trace-swatch-grade { background:#d4f268; }
+  #activityResultsDialog .trace-swatch-elevation { background:#7fbee9; }
+  #activityResultsDialog .trace-swatch-power { background:#f05632; }
+  #activityResultsDialog .trace-swatch-speed { background:#a7cf59; }
+  #activityResultsDialog .trace-swatch-heartRate { background:#69b8f2; }
+  #activityResultsDialog .trace-swatch-cadence { background:#d3a5ef; }
+  #activityResultsDialog .analysis-trace-viewport { overflow-x:auto; overflow-y:hidden; border:1px solid #484034; border-radius:10px; background:radial-gradient(ellipse at 50% 0,#29251f,#11100e 72%); scrollbar-color:#6d6458 #201d18; }
+  #activityResultsDialog .analysis-trace-canvas { box-sizing:border-box; width:100%; min-width:720px; padding:14px 16px 16px; }
+  #activityResultsDialog .analysis-trace-svg { display:block; width:100%; min-width:0; height:auto; overflow:visible; }
+  #activityResultsDialog .analysis-chart-label { fill:#f4ecdf; font:700 16px/1 sans-serif; letter-spacing:.8px; }
+  #activityResultsDialog .analysis-chart-unit,#activityResultsDialog .analysis-chart-scale { fill:#c4b9a9; font:12px/1 sans-serif; }
+  #activityResultsDialog .analysis-axis-label { fill:#d4c7b5; font:14px/1 sans-serif; }
+  #activityResultsDialog .analysis-chart-empty { fill:#d0c4b2; font:16px/1 sans-serif; }
+  #activityResultsDialog .analysis-gridline { stroke:var(--analysis-grid); stroke-width:1; }
+  #activityResultsDialog .analysis-series-line { fill:none; stroke-width:2.8; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+  #activityResultsDialog .analysis-series-grade .analysis-series-line { stroke:#d4f268; }
+  #activityResultsDialog .analysis-series-elevation .analysis-series-line { stroke:#7fbee9; }
+  #activityResultsDialog .analysis-series-power .analysis-series-line { stroke:#f05632; }
+  #activityResultsDialog .analysis-series-speed .analysis-series-line { stroke:#a7cf59; }
+  #activityResultsDialog .analysis-series-heartRate .analysis-series-line { stroke:#69b8f2; }
+  #activityResultsDialog .analysis-series-cadence .analysis-series-line { stroke:#d3a5ef; }
+  #activityResultsDialog .analysis-series-dot { stroke:#171512; stroke-width:2; }
+  #activityResultsDialog .analysis-series-grade .analysis-series-dot { fill:#d4f268; }
+  #activityResultsDialog .analysis-series-elevation .analysis-series-dot { fill:#7fbee9; }
+  #activityResultsDialog .analysis-series-power .analysis-series-dot { fill:#f05632; }
+  #activityResultsDialog .analysis-series-speed .analysis-series-dot { fill:#a7cf59; }
+  #activityResultsDialog .analysis-series-heartRate .analysis-series-dot { fill:#69b8f2; }
+  #activityResultsDialog .analysis-series-cadence .analysis-series-dot { fill:#d3a5ef; }
+  #activityResultsDialog .analysis-trace-cursor { stroke:#fff; stroke-width:1.5; stroke-dasharray:4 4; opacity:.8; vector-effect:non-scaling-stroke; }
+  #activityResultsDialog .analysis-range-label { width:77%; margin:11px 0 5px 17%; color:var(--analysis-muted); font-size:12px; }
+  #activityResultsDialog .analysis-range-label output { color:var(--analysis-text); }
+  #activityResultsDialog .analysis-trace-range { display:block; width:77%; margin:0 0 0 17%; accent-color:#d4f268; }
+  #activityResultsDialog .analysis-trace-range:focus-visible,#activityResultsDialog .analysis-tab:focus-visible { outline:3px solid #d4f268; outline-offset:3px; }
+  #activityResultsDialog .analysis-readouts { grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+  #activityResultsDialog .analysis-readouts > div { border-color:var(--analysis-border); background:var(--analysis-raised); }
+  #activityResultsDialog .analysis-readouts span { letter-spacing:.04em; }
+  #activityResultsDialog .analysis-readouts strong { font-size:15px; }
+  #activityResultsDialog .analysis-gpx-panel,#activityResultsDialog .analysis-lap-section { gap:10px; }
+  #activityResultsDialog .analysis-section-heading h4 { font-size:15px; }
+  #activityResultsDialog .analysis-table { font-size:12px; }
+  #activityResultsDialog .analysis-table th,#activityResultsDialog .analysis-table td { color:var(--analysis-muted); border-color:var(--analysis-border); }
+  #activityResultsDialog .analysis-table thead th { color:var(--analysis-muted); background:var(--analysis-table-head); font-size:10px; }
+  #activityResultsDialog .analysis-table tbody th { color:var(--analysis-text); }
+  #activityResultsDialog .analysis-share-bar { background:#ffffff18; }
+  #activityResultsDialog .analysis-splits-table .split-index { color:var(--analysis-soft); font-size:10px; }
+  #activityResultsDialog .analysis-climb-stats { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  #activityResultsDialog .analysis-climb-stats > div { background:var(--analysis-raised); }
+  #activityResultsDialog .analysis-climb-stats dd { font-size:14px; }
+  #activityResultsDialog .analysis-best-lap strong { font-size:18px; }
+  #activityResultsDialog .analysis-lap-list li { color:var(--analysis-muted); border-color:var(--analysis-border); background:var(--analysis-raised); font-size:12px; }
+  #activityResultsDialog .analysis-lap-list strong { color:var(--analysis-text); }
+  #activityResultsDialog .analysis-sensor-key { display:inline-block; width:8px; height:8px; margin-right:8px; border-radius:50%; background:#d4f268; }
+  #activityResultsDialog .analysis-sensor-power { background:#f05632; }
+  #activityResultsDialog .analysis-sensor-speed { background:#a7cf59; }
+  #activityResultsDialog .analysis-sensor-heartRate { background:#69b8f2; }
+  #activityResultsDialog .analysis-sensor-cadence { background:#d3a5ef; }
+  #activityResultsDialog .analysis-pacing-table th:first-child { min-width:120px; }
+  html[data-theme="light"] #activityResultsDialog,body[data-theme="light"] #activityResultsDialog,
+  body.light-theme #activityResultsDialog,body.theme-light #activityResultsDialog,
+  #activityResultsDialog[data-theme="light"],#activityResultsDialog[data-analysis-theme="light"] {
+    color:#171816; border-color:#deddd5; background:#f7f5f0; box-shadow:0 28px 90px #17181630;
+  }
+  html[data-theme="light"] #activityResultsDialog .activity-head h2,body[data-theme="light"] #activityResultsDialog .activity-head h2,
+  body.light-theme #activityResultsDialog .activity-head h2,body.theme-light #activityResultsDialog .activity-head h2,
+  #activityResultsDialog[data-theme="light"] .activity-head h2,#activityResultsDialog[data-analysis-theme="light"] .activity-head h2 { color:#171816; }
+  html[data-theme="light"] #activityResultsDialog .activity-head p,body[data-theme="light"] #activityResultsDialog .activity-head p,
+  body.light-theme #activityResultsDialog .activity-head p,body.theme-light #activityResultsDialog .activity-head p,
+  #activityResultsDialog[data-theme="light"] .activity-head p,#activityResultsDialog[data-analysis-theme="light"] .activity-head p,
+  html[data-theme="light"] #activityResultsDialog .activity-save-status,body[data-theme="light"] #activityResultsDialog .activity-save-status,
+  body.light-theme #activityResultsDialog .activity-save-status,body.theme-light #activityResultsDialog .activity-save-status,
+  #activityResultsDialog[data-theme="light"] .activity-save-status,#activityResultsDialog[data-analysis-theme="light"] .activity-save-status { color:#565850; }
+  html[data-theme="light"] #activityResultsDialog .activity-eyebrow,body[data-theme="light"] #activityResultsDialog .activity-eyebrow,
+  body.light-theme #activityResultsDialog .activity-eyebrow,body.theme-light #activityResultsDialog .activity-eyebrow,
+  #activityResultsDialog[data-theme="light"] .activity-eyebrow,#activityResultsDialog[data-analysis-theme="light"] .activity-eyebrow { color:#b74427; }
+  html[data-theme="light"] #activityResultsDialog .activity-close,body[data-theme="light"] #activityResultsDialog .activity-close,
+  body.light-theme #activityResultsDialog .activity-close,body.theme-light #activityResultsDialog .activity-close,
+  #activityResultsDialog[data-theme="light"] .activity-close,#activityResultsDialog[data-analysis-theme="light"] .activity-close { color:#171816; border-color:#c6c4bb; background:#fff; }
+  html[data-theme="light"] #activityResultsDialog .activity-dialog-actions button,html[data-theme="light"] #activityResultsDialog .activity-dialog-actions a,
+  body[data-theme="light"] #activityResultsDialog .activity-dialog-actions button,body[data-theme="light"] #activityResultsDialog .activity-dialog-actions a,
+  body.light-theme #activityResultsDialog .activity-dialog-actions button,body.light-theme #activityResultsDialog .activity-dialog-actions a,
+  body.theme-light #activityResultsDialog .activity-dialog-actions button,body.theme-light #activityResultsDialog .activity-dialog-actions a,
+  #activityResultsDialog[data-theme="light"] .activity-dialog-actions button,#activityResultsDialog[data-theme="light"] .activity-dialog-actions a,
+  #activityResultsDialog[data-analysis-theme="light"] .activity-dialog-actions button,#activityResultsDialog[data-analysis-theme="light"] .activity-dialog-actions a { color:#171816; border-color:#c6c4bb; background:#fff; }
+  html[data-theme="light"] #activityResultsDialog .activity-dialog-actions .strava-export,body[data-theme="light"] #activityResultsDialog .activity-dialog-actions .strava-export,
+  body.light-theme #activityResultsDialog .activity-dialog-actions .strava-export,body.theme-light #activityResultsDialog .activity-dialog-actions .strava-export,
+  #activityResultsDialog[data-theme="light"] .activity-dialog-actions .strava-export,#activityResultsDialog[data-analysis-theme="light"] .activity-dialog-actions .strava-export { color:#fff; border-color:#df4524; background:#df4524; }
+  html[data-theme="light"] #activityResultsDialog .ride-analysis,body[data-theme="light"] #activityResultsDialog .ride-analysis,
+  body.light-theme #activityResultsDialog .ride-analysis,body.theme-light #activityResultsDialog .ride-analysis,
+  #activityResultsDialog[data-theme="light"] .ride-analysis,#activityResultsDialog[data-analysis-theme="light"] .ride-analysis {
+    --analysis-text:#171816; --analysis-muted:#55574f; --analysis-soft:#73756c;
+    --analysis-panel:#fff; --analysis-raised:#f7f5f0; --analysis-border:#deddd5;
+    --analysis-grid:#17181618; --analysis-table-head:#f0eee8; --analysis-inline:#eeece6;
+    color:var(--analysis-text);
+  }
+  html[data-theme="light"] #activityResultsDialog .analysis-module-heading h3,body[data-theme="light"] #activityResultsDialog .analysis-module-heading h3,
+  body.light-theme #activityResultsDialog .analysis-module-heading h3,body.theme-light #activityResultsDialog .analysis-module-heading h3,
+  #activityResultsDialog[data-theme="light"] .analysis-module-heading h3,#activityResultsDialog[data-analysis-theme="light"] .analysis-module-heading h3,
+  html[data-theme="light"] #activityResultsDialog .analysis-section-heading h4,body[data-theme="light"] #activityResultsDialog .analysis-section-heading h4,
+  body.light-theme #activityResultsDialog .analysis-section-heading h4,body.theme-light #activityResultsDialog .analysis-section-heading h4,
+  #activityResultsDialog[data-theme="light"] .analysis-section-heading h4,#activityResultsDialog[data-analysis-theme="light"] .analysis-section-heading h4 { color:var(--analysis-text); }
+  html[data-theme="light"] #activityResultsDialog .analysis-trace-viewport,body[data-theme="light"] #activityResultsDialog .analysis-trace-viewport,
+  body.light-theme #activityResultsDialog .analysis-trace-viewport,body.theme-light #activityResultsDialog .analysis-trace-viewport,
+  #activityResultsDialog[data-theme="light"] .analysis-trace-viewport,#activityResultsDialog[data-analysis-theme="light"] .analysis-trace-viewport { border-color:#40382f; }
+  @media(max-width:700px){#activityResultsDialog .analysis-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#activityResultsDialog .analysis-readouts{grid-template-columns:repeat(3,minmax(0,1fr))}#activityResultsDialog .analysis-climb-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#activityResultsDialog .analysis-lap-list{grid-template-columns:1fr}#activityResultsDialog .analysis-trace-canvas{min-width:720px}#activityResultsDialog .analysis-module-heading{align-items:flex-start}#activityResultsDialog .analysis-banner-data{justify-items:start}#activityResultsDialog .analysis-coverage{justify-content:flex-start}}
+  @media(max-width:450px){#activityResultsDialog.activity-dialog{width:calc(100vw - 16px);max-height:94vh;padding:14px;border-radius:15px}#activityResultsDialog .ride-analysis{gap:12px}#activityResultsDialog .ride-analysis-banner{padding:17px 16px}#activityResultsDialog .analysis-readouts{grid-template-columns:repeat(2,minmax(0,1fr))}#activityResultsDialog .analysis-trace-canvas{min-width:720px}#activityResultsDialog .analysis-interval-controls{align-items:stretch;flex-direction:column}#activityResultsDialog .analysis-interval-export{align-self:flex-end}}
   .settings-panel { border-color:#deddd5; background:#f7f5f0; color:#171816; }
   .settings-group h3 { color:#f05632; }
   .settings-panel .settings-group label, .settings-panel .device-note { color:#565850; }
@@ -843,7 +1131,7 @@
       </section>
       <section class="settings-tab-panel" id="panelProfile" role="tabpanel" aria-labelledby="tabProfile" data-settings-panel="profile" hidden>
         <div class="settings-grid compact-settings-grid">
-          <div class="settings-group"><h3>Athlete details</h3><label>First name (optional) <input id="firstNameSetting" type="text" maxlength="40" autocomplete="given-name" placeholder="Your first name"></label><label>Birth year (optional) <input id="birthYearSetting" type="number" min="1900" step="1" placeholder="e.g. 1980"></label><p class="device-note">Your name is stored only in this browser and is used for greetings in the app.</p></div>
+          <div class="settings-group"><h3>Athlete details</h3><label>First name (optional) <input id="firstNameSetting" type="text" maxlength="40" autocomplete="given-name" placeholder="Your first name"></label><label>Birth year (optional) <input id="birthYearSetting" type="number" min="1900" step="1" placeholder="e.g. 1980"></label><p class="device-note">Your name is stored with your private account settings and cached on this device for greetings.</p></div>
           <div class="settings-group"><h3>Training profile</h3><label>FTP watts <input id="ftpSetting" type="number" min="50" max="800" step="5"></label><label>Body weight kg <input id="weightSetting" type="number" min="30" max="250" step="0.1"></label></div>
           <div class="settings-group"><h3>Heart-rate zones</h3><p class="device-note">Optional estimate: max HR = 220 − age. This is a rough formula; use a tested value when you have one. Zone boundaries remain editable.</p><label>Max heart rate (bpm) <input id="maxHrSetting" type="number" min="80" max="240" step="1"></label><div id="hrZoneInputs" class="zone-inputs"></div></div>
           <div class="settings-group"><h3>Power zones</h3><p class="device-note">Default boundaries follow these % FTP bands and recalculate with FTP. Custom watt limits stay fixed; edit them below.</p><div id="powerZoneInputs" class="zone-inputs"></div><label><input id="showZonesSetting" type="checkbox"> Show heart-rate and power zones while riding</label><p class="device-note">Two compact colored zone bars appear in the ride view when enabled.</p></div>
@@ -926,12 +1214,8 @@
   <div class="activity-dialog-actions"><button id="cancelEndRide" type="button">Keep riding</button><button id="endRideWithoutSave" type="button">End without saving</button><button class="strava-export" id="confirmEndRide" type="button">End and save</button></div>
 </dialog>
 <dialog class="activity-dialog" id="activityResultsDialog" aria-labelledby="activityResultTitle">
-  <div class="activity-head"><div><div class="activity-eyebrow" id="activityResultEyebrow">Activity analysis · Saved locally</div><h2 id="activityResultTitle">Ride complete</h2><p id="activityResultMeta"></p></div><button class="activity-close" id="closeActivityResults" type="button" aria-label="Close activity analysis">Close</button></div>
-  <div class="activity-stats" id="activityResultStats"></div>
-  <h3 class="activity-subhead">Ride profile · power, speed &amp; heart rate</h3>
-  <canvas class="activity-chart" id="activityChart" aria-label="Power, speed and heart rate over the ride"></canvas>
-  <h3 class="activity-subhead">Your effort</h3>
-  <div class="activity-analysis" id="activityAnalysisNotes"></div>
+  <div class="activity-head"><div><div class="activity-eyebrow" id="activityResultEyebrow">Activity analysis · Saved locally</div><h2 id="activityResultTitle">Ride complete</h2><p id="activityResultMeta"></p></div><div class="activity-header-actions"><button class="analysis-theme-switch" id="toggleAnalysisTheme" type="button" role="switch" aria-checked="false" aria-label="Light analysis theme"><span>Light theme</span></button><button class="activity-close" id="closeActivityResults" type="button" aria-label="Close activity analysis">Close</button></div></div>
+  <div class="ride-analysis-root" id="activityAnalysisRoot"></div>
   <div class="activity-dialog-actions"><button id="chooseAnotherRoute" type="button">Choose another route</button><button class="strava-export" id="syncStrava" type="button">Upload to Strava</button><button id="exportStrava" type="button">Export TCX for Strava</button><button id="exportGpx" type="button">Export GPX</button><a id="openStravaUpload" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer">Open Strava upload ↗</a></div>
   <p class="activity-save-status" id="stravaSyncStatus" role="status"></p>
   <p class="activity-save-status" id="activitySaveStatus" role="status">Saved automatically in this browser.</p>
@@ -945,6 +1229,7 @@
 </div>
 
 <script src="/i18n.js?v=8"></script>
+<script src="/assets/ride-analysis.js?v=2"></script>
 <script>
 (() => {
   const box = document.getElementById('loading');
@@ -7242,51 +7527,42 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   let activity=null, activityResult=null, elapsed=0, segment=0;
   const snap=()=>{if(!activity)return;const now=performance.now();if(!activity.paused)elapsed+=(now-segment)/1000;segment=now;activity.durationSeconds=elapsed;activity.distanceMeters=Math.round(st.dist);try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}};
   const format=(value,unit,digits=0)=>value==null?'—':`${Number(value).toFixed(digits)} ${unit}`;
-  function drawChart(a){const canvas=$('activityChart'),ctx=canvas.getContext('2d'),dpr=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);ctx.strokeStyle='#ffffff18';ctx.lineWidth=1;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(30,h*i/4);ctx.lineTo(w-12,h*i/4);ctx.stroke()}const rows=a.samples||[];if(rows.length<2){ctx.fillStyle='#cdb99a';ctx.font='12px sans-serif';ctx.fillText('Not enough recorded samples for a chart',14,24);return}const lines=[['power','#f05632',v=>v.power,500],['speed','#d4f268',v=>v.speed,60],['heart rate','#80b9ff',v=>v.heartRate,220]];lines.forEach(([name,color,get,max])=>{const valid=rows.map(get);if(!valid.some(Number.isFinite))return;ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2;let started=false;valid.forEach((v,i)=>{if(!Number.isFinite(v))return;const x=30+(w-42)*i/(rows.length-1),y=h-15-(h-30)*Math.max(0,Math.min(1,v/max));if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)});ctx.stroke()});ctx.font='10px sans-serif';let lx=12;for(const [name,color] of lines){ctx.fillStyle=color;ctx.fillRect(lx,8,8,8);ctx.fillStyle='#ded5c8';ctx.fillText(name,lx+12,16);lx+=name.length*6+38}}
+  let disposeRideAnalysis = null;
+  let analysisTheme = 'dark';
+  const applyAnalysisTheme = () => {
+    const light = analysisTheme === 'light';
+    $('activityResultsDialog').dataset.analysisTheme = analysisTheme;
+    $('activityAnalysisRoot').dataset.analysisTheme = analysisTheme;
+    $('toggleAnalysisTheme').setAttribute('aria-checked', String(light));
+  };
+  $('toggleAnalysisTheme').addEventListener('click', () => {
+    analysisTheme = analysisTheme === 'light' ? 'dark' : 'light';
+    applyAnalysisTheme();
+  });
   function showResult(a, saved = true) {
-    const t = source => window.ICSA_I18N?.t(source) || source;
+    const t = (source, values) => window.ICSA_I18N?.t(source, values) || source.replace(/\{(\w+)\}/g, (_, key) => values?.[key] ?? '');
     activityResult = a;
     $('syncStrava').hidden = !saved;
     $('syncStrava').disabled = false;
     $('stravaSyncStatus').textContent = '';
     $('activityResultsDialog').dataset.activity = a.id || '';
     $('activityResultEyebrow').textContent = t(saved ? 'Activity analysis · Saved locally' : 'Activity analysis · Not saved');
-    const samples = a.samples || [];
-  const values = key => samples
-    .filter(value => value[key] != null && Number.isFinite(Number(value[key])))
-    .map(value => Number(value[key]));
-    const average = key => { const list = values(key); return list.length ? list.reduce((sum, value) => sum + value, 0) / list.length : null; };
-    const maximum = key => { const list = values(key); return list.length ? Math.max(...list) : null; };
-    const stats = [
-      ['Date', new Date(a.startedAt).toLocaleDateString()], ['Route', a.routeName],
-      ['Duration', format(a.durationSeconds / 60, 'min', 0)], ['Distance', format((a.distanceMeters || 0) / 1000, 'km', 2)],
-      ['Average power', format(average('power'), 'W', 0)], ['Maximum power', format(maximum('power'), 'W', 0)],
-      ['Average speed', format(average('speed'), 'km/h', 1)], ['Cadence', format(average('cadence'), 'rpm', 0)],
-      ['Heart rate', format(average('heartRate'), 'bpm', 0)], ['Elevation gain', format(a.ascentMeters, 'm', 0)],
-      ['Work', format(a.workKj, 'kJ', 1)], ['Calories', a.calories == null ? '—' : `~${Math.round(a.calories)} kcal`]
-    ];
-    $('activityResultTitle').textContent = 'Ride analysis';
-    $('activityResultMeta').textContent = `${a.routeName} · ${new Date(a.startedAt).toLocaleString()}`;
-    $('activityResultStats').innerHTML = stats.map(([key, value]) => `<div class="activity-stat"><span>${escapeHtml(key)}</span><b>${escapeHtml(value)}</b></div>`).join('');
-
-    const lapTimes = Array.isArray(a.lapTimesSeconds) ? a.lapTimesSeconds : [];
-    const lapSection = a.routeName === '1 km Athletics Track'
-      ? `<article><h3>1 km lap times</h3>${lapTimes.length
-        ? `<p><strong>Best lap:</strong> ${escapeHtml(formatLapTime(Math.min(...lapTimes)))}</p>${lapTimes.map((seconds, index) => `<p>${escapeHtml(window.ICSA_I18N?.t('Lap {number}', { number: index + 1 }) ?? `Lap ${index + 1}`)} · ${escapeHtml(formatLapTime(seconds))}</p>`).join('')}`
-        : '<p>No completed laps in this ride.</p>'}</article>`
-      : '';
-    const climbResults = Array.isArray(a.climbResults) ? a.climbResults : [];
-    const climbSection = climbResults.length
-      ? `<article><h3>Climb results</h3>${climbResults.map(climb => `<p><strong>${escapeHtml(climb.name)}</strong> · ${escapeHtml(climb.category)} · lap ${escapeHtml(climb.lap)} · ${escapeHtml(formatLapTime(climb.elapsedSeconds))}<br>Average ${Number.isFinite(climb.averagePower) ? `${Math.round(climb.averagePower)} W` : '— W'} · peak ${Number.isFinite(climb.maximumPower) ? `${Math.round(climb.maximumPower)} W` : '— W'} · HR ${Number.isFinite(climb.averageHeartRate) ? `${Math.round(climb.averageHeartRate)} bpm avg` : '—'} · cadence ${Number.isFinite(climb.averageCadence) ? `${Math.round(climb.averageCadence)} rpm avg` : '—'}</p>`).join('')}</article>`
-      : '';
-    const summary = a.legacy ? 'Older ride: only the original distance and duration were recorded.' : saved ? 'Your ride is saved automatically on this device. Recorded sensor values are shown as measured; unavailable sensors stay blank.' : 'This ride was not saved. This temporary analysis will disappear when you close it.';
-    $('activityAnalysisNotes').innerHTML = `<article><h3>Ride summary</h3><p>${t(summary)}</p></article>${lapSection}${climbSection}<article><h3>Export &amp; Strava</h3><p>Upload this saved ride directly to Strava, or export a TCX file. TCX includes time, distance, power, cadence and heart rate. GPX includes location only for an imported GPS route.</p></article>`;
+    $('activityResultTitle').textContent = t('Ride analysis');
+    $('activityResultMeta').textContent = t('Route, trainer effort and ride data');
+    $('toggleAnalysisTheme').querySelector('span').textContent = t('Light theme');
+    $('toggleAnalysisTheme').setAttribute('aria-label', t('Light analysis theme'));
+    const analysisRoot = $('activityAnalysisRoot');
+    if (disposeRideAnalysis) disposeRideAnalysis();
+    if (window.VrideRideAnalysis?.render) {
+      disposeRideAnalysis = window.VrideRideAnalysis.render(a, analysisRoot, { saved });
+    } else {
+      analysisRoot.textContent = t('Detailed ride analysis is unavailable.');
+    }
+    applyAnalysisTheme();
     $('exportGpx').hidden = !(a.gpxRoutePoints?.length);
     $('activitySaveStatus').textContent = t(saved ? 'Saved automatically on this device.' : 'This ride was not saved.');
     $('activityResultsDialog').showModal();
-    requestAnimationFrame(() => drawChart(a));
-  }
-  window.beginIcsActivity = () => {
+  }  window.beginIcsActivity = () => {
     if (!bike.dev || activity) return;
     chooseWindDirection();
     activity = {
@@ -7395,6 +7671,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   $('exportStrava').onclick=async()=>{const a=activityResult;if(!a)return;$('activitySaveStatus').textContent=await saveFile(a,'tcx',tcx(a))};
   $('exportGpx').onclick=async()=>{const a=activityResult,data=a&&gpx(a);if(data)$('activitySaveStatus').textContent=await saveFile(a,'gpx',data)};
   $('activityResultsDialog').addEventListener('close',()=>{
+    if (disposeRideAnalysis) { disposeRideAnalysis(); disposeRideAnalysis = null; }
     delete $('activityResultsDialog').dataset.activity;
     activityResult = null;
     landing.classList.remove('hidden');
@@ -7409,7 +7686,45 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   setInterval(()=>{if(!activity)return;snap();if(!activity.paused){const now=performance.now(),running=elapsed+(now-segment)/1000;activity.samples=telemetry.samples.filter((_,i)=>i%5===0).slice(-2500).map(x=>({elapsed:Math.max(0,Math.round(x.elapsed||0)),distanceMeters:Math.round(x.distanceMeters||0),power:x.power,speed:x.speed,cadence:x.cadence,heartRate:x.heartRate,grade:x.grade}));activity.durationSeconds=running;try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}}},5000);
   addEventListener('pagehide',snap);
   window.icsaElapsed=()=>elapsed+(activity&&!activity.paused?(performance.now()-segment)/1000:0);
-  function renderActivityHistory(){const host=$('launcherActivityHistory');$('recentRideCount').textContent=activities.length;host.innerHTML='';if(!activities.length){host.innerHTML='<p class="activity-save-status">No saved rides yet. Finish a ride and it will appear here.</p>';return}activities.slice().reverse().forEach(a=>{const b=document.createElement('button');b.className='recent-ride';b.innerHTML=`<span><strong>${escapeHtml(a.routeName)}</strong><br><small>${escapeHtml(new Date(a.startedAt).toLocaleString())}</small></span><span>${((a.distanceMeters||0)/1000).toFixed(1)} km<br><small>${Math.round((a.durationSeconds||0)/60)} min</small></span>`;b.onclick=()=>{$('rideHistoryDialog').close();landing.classList.add('hidden');showResult(a)};host.appendChild(b)})}renderActivityHistory();
+  function renderActivityHistory() {
+    const host = $('launcherActivityHistory');
+    $('recentRideCount').textContent = activities.length;
+    host.replaceChildren();
+    const t = (source, values) => window.ICSA_I18N?.t(source, values) || source.replace(/\{(\w+)\}/g, (_, key) => values?.[key] ?? '');
+    if (!activities.length) {
+      const empty = document.createElement('p');
+      empty.className = 'activity-save-status';
+      empty.textContent = t('No saved rides yet. Finish a ride and it will appear here.');
+      host.appendChild(empty);
+      return;
+    }
+    activities.slice().reverse().forEach(a => {
+      const row = document.createElement('article');
+      row.className = 'activity-list-row recent-ride-item';
+      const details = document.createElement('div');
+      const route = document.createElement('strong');
+      route.textContent = a.routeName || t('Indoor ride');
+      const date = document.createElement('small');
+      date.textContent = a.startedAt ? new Date(a.startedAt).toLocaleString(window.ICSA_I18N?.language || 'en') : t('Date not recorded');
+      const summary = document.createElement('small');
+      summary.className = 'recent-ride-summary';
+      summary.textContent = ((Number(a.distanceMeters) || 0) / 1000).toFixed(1) + ' km · ' + Math.round((Number(a.durationSeconds) || 0) / 60) + ' min';
+      details.append(route, date, summary);
+      const open = document.createElement('button');
+      open.className = 'activity-list-open';
+      open.type = 'button';
+      open.textContent = t('View analysis');
+      open.setAttribute('aria-label', t('View analysis for {route}', { route: a.routeName || t('Indoor ride') }));
+      open.addEventListener('click', () => {
+        $('rideHistoryDialog').close();
+        landing.classList.add('hidden');
+        showResult(a);
+      });
+      row.append(details, open);
+      host.appendChild(row);
+    });
+  }
+  renderActivityHistory();
   $('openRideHistory').onclick=()=>$('rideHistoryDialog').showModal();$('closeRideHistory').onclick=()=>$('rideHistoryDialog').close();
   const id=new URLSearchParams(location.search).get('activity');if(id){const a=activities.find(x=>x.id===id);if(a){$('activityResultsDialog').dataset.activity=a.id;landing.classList.add('hidden');showResult(a)}}
   const originalShowResult=showResult; // retain the selected saved activity for exports
