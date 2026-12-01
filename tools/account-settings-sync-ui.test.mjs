@@ -24,6 +24,11 @@ test('settings completion waits for the account write and leaves the editor open
 test('account settings expose a choice path for conflicts and flush account data before sign-out', () => {
   assert.match(bootstrap, /window\.vrideFlushSettingsStorage = \(\) => cloudWatch\.flush/);
   assert.match(accountUi, /window\.vrideOpenCloudSync =/);
+  const openSyncStart = accountUi.indexOf('window.vrideOpenCloudSync = () => {');
+  const openSyncEnd = accountUi.indexOf('\n  };', openSyncStart);
+  const openSync = accountUi.slice(openSyncStart, openSyncEnd);
+  assert.match(openSync, /getElementById\('settingsOverlay'\)\?\.classList\.remove\('open'\)/);
+  assert.ok(openSync.indexOf("classList.remove('open')") < openSync.indexOf('accountDetails.open = true'));
   assert.match(accountUi, /await window\.vrideFlushCloudStorage\?\.\(\)/);
 });
 

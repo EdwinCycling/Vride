@@ -11,6 +11,7 @@
   const conflicts = box.querySelector('#vr-conflicts');
   const accountDetails = box.querySelector('details');
   window.vrideOpenCloudSync = () => {
+    document.getElementById('settingsOverlay')?.classList.remove('open');
     accountDetails.open = true;
     (conflicts.childElementCount ? conflicts : message).scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
