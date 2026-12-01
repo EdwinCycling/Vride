@@ -8,7 +8,7 @@ test('Netlify output includes app but excludes backend, configuration and local 
   const root = path.resolve(__dirname, '..');
   execFileSync(process.execPath, ['tools/build-netlify.cjs'], {cwd:root});
   const output = path.join(root, 'output', 'netlify-public');
-  for (const file of ['index.html', 'ride.html', 'account.html', 'firebase/vride-firebase.js']) {
+  for (const file of ['index.html', 'ride.html', 'account.html', 'version.js', 'firebase/vride-firebase.js', 'firebase/cloud-storage-watcher.mjs']) {
     assert.equal(fs.existsSync(path.join(output, file)), true, file);
   }
   for (const file of ['server.cjs', '.vride-local', '.env', '.git', 'netlify', 'tools', 'node_modules', 'firebase/database.rules.json']) {

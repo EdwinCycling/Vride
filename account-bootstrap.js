@@ -19,6 +19,10 @@
   };
   const LANGUAGES = new Set(['en', 'nl', 'de']);
   let applyingAccountLanguage = false;
+  const emitCloudStatus = detail => {
+    window.vrideCloudStatus = detail;
+    window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail }));
+  };
 
   for (const key of [
     'vride-settings-v1', 'vride-world-map-setup', 'vride-gpx-library-v1', 'vride-custom-route',
@@ -69,6 +73,7 @@
       if (stopCloudWatch) await stopCloudWatch().catch(() => {});
       stopCloudWatch = null;
       window.vrideFlushCloudStorage = null;
+      window.vrideFlushSettingsStorage = null;
       if (!user) {
         if (!accountPath) document.documentElement.style.visibility = 'hidden';
         window.vrideAccountUid = null;
@@ -119,13 +124,17 @@
           }
         }
         sessionStorage.setItem('vride-firebase-ready', uid);
-        window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: sync.errors.length ? 'error' : 'ready', ...sync } }));
-        stopCloudWatch = watchUserStorage(uid);
-        window.vrideFlushCloudStorage = stopCloudWatch;
+        emitCloudStatus({ state: sync.errors.length ? 'error' : 'ready', ...sync });
+        const cloudWatch = watchUserStorage(uid);
+        stopCloudWatch = cloudWatch.stop;
+        window.vrideFlushCloudStorage = cloudWatch.flush;
+        window.vrideFlushSettingsStorage = () => cloudWatch.flush([
+          'vride-settings-v1', 'golden-hour-ride-hills', 'icsa-export-preferences',
+        ]);
         if (sync.hydrated.length) { location.reload(); return; }
         document.documentElement.style.visibility = '';
       } catch (error) {
-        window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: 'error', message: error?.message || 'Could not initialize cloud storage.' } }));
+        emitCloudStatus({ state: 'error', message: error?.message || 'Could not initialize cloud storage.' });
         sessionStorage.setItem('vride-firebase-ready', uid);
         document.documentElement.style.visibility = '';
       }
@@ -136,11 +145,11 @@
       if (applyingAccountLanguage || !languageUid || languageUid !== uid || !LANGUAGES.has(language)) return;
       rawSet.call(localStorage, `account:${languageUid}:vride-language-v1`, language);
       import('./firebase/vride-firebase.js').then(({ saveUserProfile }) => saveUserProfile({ language }, languageUid)).catch(error => {
-        window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: 'error', message: error?.message || 'Your language is saved on this device but could not sync.' } }));
+        emitCloudStatus({ state: 'error', key: 'language', message: error?.message || 'Your language is saved on this device but could not sync.' });
       });
     });
   }).catch(error => {
-    window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: 'error', message: error?.message || 'Firebase could not be loaded.' } }));
+    emitCloudStatus({ state: 'error', message: error?.message || 'Firebase could not be loaded.' });
     showBootstrapError('Firebase could not be loaded. Retry when the connection is available or open account sign-in. Your local data has been kept.');
   });
 })();

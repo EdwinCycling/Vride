@@ -14,6 +14,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './config.js';
 import { nextRevision, planStartupSync } from './storage-policy.mjs';
+import { createCloudStorageWatcher } from './cloud-storage-watcher.mjs';
 import { MAX_LOGIN_AGE_MS, loginSessionExpiresAt } from './session-policy.mjs';
 
 export const SDK_VERSION = '13.4.0';
@@ -256,57 +257,22 @@ export async function resolveStorageConflict(uid, key, choice) {
 }
 
 export function watchUserStorage(uid) {
-  const pending = new Map();
-  const inFlight = new Map();
-  const lastSavedValues = new Map();
-  const saveKey = async key => {
-    const active = inFlight.get(key);
-    if (active) {
-      await active;
-      return saveKey(key);
-    }
-    const value = localStorage.getItem(`account:${uid}:${key}`);
-    if (value === null) {
-      window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: 'local-delete', key } }));
-      return;
-    }
-    if (lastSavedValues.get(key) === value) return;
-    const expectedRevision = readRevision(uid, key);
-    if (expectedRevision === undefined) {
-      window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: 'error', key, message: `Cloud version for ${key} is unknown; local changes were kept.` } }));
-      return;
-    }
-    const task = writeCloudValue(uid, key, value, { expectedRevision }).then(revision => {
-      saveRevision(uid, key, revision);
-      lastSavedValues.set(key, value);
-      window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: 'saved', key } }));
-    }).catch(error => {
-      if (error?.code === 'vride/cloud-conflict') rawStorageSet(conflictMarker(uid, key), 'pending');
-      window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail: { state: error?.code === 'vride/cloud-conflict' ? 'conflict' : 'error', key, message: error?.message || 'Cloud save failed.' } }));
-    });
-    inFlight.set(key, task);
-    try { await task; }
-    finally { if (inFlight.get(key) === task) inFlight.delete(key); }
-    if (localStorage.getItem(`account:${uid}:${key}`) !== value) return saveKey(key);
-  };
-  const listener = event => {
-    const { key } = event.detail || {};
-    if (!LEGACY_KEYS.includes(key) || localStorage.getItem(`vride-cloud-conflict:${uid}:${key}`) === 'pending') return;
-    clearTimeout(pending.get(key));
-    pending.set(key, setTimeout(async () => {
-      pending.delete(key);
-      await saveKey(key);
-    }, 700));
-  };
-  window.addEventListener('vride-local-storage-changed', listener);
-  return async () => {
-    const keys = [...pending.keys()];
-    for (const [key, timeout] of pending) clearTimeout(timeout);
-    pending.clear();
-    await Promise.all(keys.map(saveKey));
-    await Promise.allSettled([...inFlight.values()]);
-    window.removeEventListener('vride-local-storage-changed', listener);
-  };
+  if (!safeId(uid)) throw new TypeError('Invalid Firebase user ID.');
+  return createCloudStorageWatcher({
+    keys: LEGACY_KEYS,
+    readValue: key => localStorage.getItem(`account:${uid}:${key}`),
+    readRevision: key => readRevision(uid, key),
+    isConflict: key => localStorage.getItem(conflictMarker(uid, key)) === 'pending',
+    setConflict: key => rawStorageSet(conflictMarker(uid, key), 'pending'),
+    writeValue: (key, value, expectedRevision) => writeCloudValue(uid, key, value, { expectedRevision }),
+    saveRevision: (key, revision) => saveRevision(uid, key, revision),
+    dispatch: detail => {
+      window.vrideCloudStatus = detail;
+      window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail }));
+    },
+    subscribe: listener => window.addEventListener('vride-local-storage-changed', listener),
+    unsubscribe: listener => window.removeEventListener('vride-local-storage-changed', listener),
+  });
 }
 
 export function listLocalImportSources(storage = localStorage) {

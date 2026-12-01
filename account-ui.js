@@ -9,6 +9,11 @@
   const message = box.querySelector('#vr-message');
   const sharing = box.querySelector('#vr-share');
   const conflicts = box.querySelector('#vr-conflicts');
+  const accountDetails = box.querySelector('details');
+  window.vrideOpenCloudSync = () => {
+    accountDetails.open = true;
+    (conflicts.childElementCount ? conflicts : message).scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
 
   import('./firebase/vride-firebase.js').then(async firebase => {
     const { auth, onAuthStateChanged, signOutUser, resolveStorageConflict, database, databaseSdk } = firebase;
@@ -92,7 +97,15 @@
       }
     }
     async function resolveConflict(key, choice) {
-      try { await resolveStorageConflict(uid, key, choice); renderConflicts(); message.textContent = `${key} conflict resolved.`; }
+      try {
+        await resolveStorageConflict(uid, key, choice);
+        renderConflicts();
+        message.textContent = `${key} conflict resolved.`;
+        const remaining = firebase.cloudStorageKeys.filter(item => localStorage.getItem(`vride-cloud-conflict:${uid}:${item}`) === 'pending');
+        const detail = { state: 'ready', conflicts: remaining, errors: [] };
+        window.vrideCloudStatus = detail;
+        window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail }));
+      }
       catch (error) { message.textContent = error?.message || 'Could not resolve the data conflict.'; }
     }
 
@@ -115,7 +128,8 @@
       event.currentTarget.disabled = true;
       stop();
       try {
-        await window.vrideFlushCloudStorage?.();
+        const syncResult = await window.vrideFlushCloudStorage?.();
+        if (syncResult && !syncResult.ok) throw new Error(syncResult.errors[0]?.message || 'Some account changes could not be saved.');
         await signOutUser();
         Storage.prototype.removeItem.call(localStorage, 'vride-firebase-uid');
         sessionStorage.removeItem('vride-firebase-ready');

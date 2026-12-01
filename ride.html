@@ -514,10 +514,14 @@
   .graphics-slider-endpoints { display:flex; justify-content:space-between; color:#656760; font-size:10px; font-weight:600; }
   #landing:not(.hidden) ~ #metrics [data-metric-card="fps"] { display:none; }
   body.metrics-sidebar #zoneHud { left:202px; }
-  .settings-actions { flex:none; position:sticky; bottom:0; padding:12px 26px; border-top:1px solid #deddd5; background:#f7f5f0; }
+  .settings-actions { flex:none; position:sticky; bottom:0; display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 26px; border-top:1px solid #deddd5; background:#f7f5f0; }
   .settings-actions button { min-height:40px; padding:0 15px; border:1px solid #deddd5; border-radius:8px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
   #closeSettingsBottom { border-color:#f05632; color:#fff; background:#f05632; }
-  @media(max-width:700px){.settings-panel{width:calc(100vw - 20px);height:calc(100vh - 20px);max-height:calc(100vh - 20px);border-radius:14px}.settings-header{padding:17px 17px 12px}.settings-tabs{padding:0 17px 12px}.settings-content{padding:15px 17px 20px}.settings-grid,.compact-settings-grid{grid-template-columns:minmax(0,1fr)}.settings-actions{padding:10px 17px}#metrics{width:calc(100vw - 24px);max-height:none}.metric{flex-basis:calc(50% - 4px);min-width:0}#zoneHud{left:10px;top:88px;width:min(245px,64vw)}body.metrics-sidebar #zoneHud{left:auto;right:10px}.power-zone-setting-head,.power-zone-setting-row{grid-template-columns:10px minmax(0,1fr) minmax(64px,auto) 90px;gap:5px;padding-left:5px;padding-right:5px}.power-zone-setting-row strong{font-size:10px}.power-zone-setting-row small{font-size:9px}.power-zone-boundary input{width:49px!important}#windRose{top:248px;left:10px;grid-template-columns:62px auto;min-width:138px;padding:7px;gap:6px}.wind-rose-dial{width:62px;height:62px}}
+  .settings-sync-feedback { display:flex; min-width:0; align-items:center; gap:9px; margin-right:auto; }
+  #settingsCloudStatus { margin:0; color:#565850; font-size:11px; line-height:1.35; }
+  #reviewCloudConflicts { min-height:34px; padding:0 10px; color:#171816; background:#fff; white-space:nowrap; }
+  .settings-sync-buttons { display:flex; flex:none; gap:8px; }
+  @media(max-width:700px){.settings-panel{width:calc(100vw - 20px);height:calc(100vh - 20px);max-height:calc(100vh - 20px);border-radius:14px}.settings-header{padding:17px 17px 12px}.settings-tabs{padding:0 17px 12px}.settings-content{padding:15px 17px 20px}.settings-grid,.compact-settings-grid{grid-template-columns:minmax(0,1fr)}.settings-actions{flex-wrap:wrap;padding:10px 17px}.settings-sync-feedback{flex:1 1 100%;flex-wrap:wrap}.settings-sync-buttons{margin-left:auto}#metrics{width:calc(100vw - 24px);max-height:none}.metric{flex-basis:calc(50% - 4px);min-width:0}#zoneHud{left:10px;top:88px;width:min(245px,64vw)}body.metrics-sidebar #zoneHud{left:auto;right:10px}.power-zone-setting-head,.power-zone-setting-row{grid-template-columns:10px minmax(0,1fr) minmax(64px,auto) 90px;gap:5px;padding-left:5px;padding-right:5px}.power-zone-setting-row strong{font-size:10px}.power-zone-setting-row small{font-size:9px}.power-zone-boundary input{width:49px!important}#windRose{top:248px;left:10px;grid-template-columns:62px auto;min-width:138px;padding:7px;gap:6px}.wind-rose-dial{width:62px;height:62px}}
   @media(max-width:760px){.launcher h1{font-size:clamp(28px,7vw,42px)}.device-ready{grid-template-columns:38px 1fr}.device-ready-icon{width:38px;height:38px}}
   .world-map-card { position:relative; overflow:hidden; }
   .world-map-card::after { content:"↗"; position:absolute; right:14px; top:14px; color:#f05632; font-size:20px; }
@@ -956,7 +960,7 @@
       </section>
       <section class="settings-tab-panel" id="panelProfile" role="tabpanel" aria-labelledby="tabProfile" data-settings-panel="profile" hidden>
         <div class="settings-grid compact-settings-grid">
-          <div class="settings-group"><h3>Athlete details</h3><label>First name (optional) <input id="firstNameSetting" type="text" maxlength="40" autocomplete="given-name" placeholder="Your first name"></label><label>Birth year (optional) <input id="birthYearSetting" type="number" min="1900" step="1" placeholder="e.g. 1980"></label><p class="device-note">Your name is stored only in this browser and is used for greetings in the app.</p></div>
+          <div class="settings-group"><h3>Athlete details</h3><label>First name (optional) <input id="firstNameSetting" type="text" maxlength="40" autocomplete="given-name" placeholder="Your first name"></label><label>Birth year (optional) <input id="birthYearSetting" type="number" min="1900" step="1" placeholder="e.g. 1980"></label><p class="device-note">Your name is stored with your private account settings and cached on this device for greetings.</p></div>
           <div class="settings-group"><h3>Training profile</h3><label>FTP watts <input id="ftpSetting" type="number" min="50" max="800" step="5"></label><label>Body weight kg <input id="weightSetting" type="number" min="30" max="250" step="0.1"></label></div>
           <div class="settings-group"><h3>Heart-rate zones</h3><p class="device-note">Optional estimate: max HR = 220 − age. This is a rough formula; use a tested value when you have one. Zone boundaries remain editable.</p><label>Max heart rate (bpm) <input id="maxHrSetting" type="number" min="80" max="240" step="1"></label><div id="hrZoneInputs" class="zone-inputs"></div></div>
           <div class="settings-group"><h3>Power zones</h3><p class="device-note">Default boundaries follow these % FTP bands and recalculate with FTP. Custom watt limits stay fixed; edit them below.</p><div id="powerZoneInputs" class="zone-inputs"></div><label><input id="showZonesSetting" type="checkbox"> Show heart-rate and power zones while riding</label><p class="device-note">Two compact colored zone bars appear in the ride view when enabled.</p></div>
@@ -1022,7 +1026,10 @@
         <div class="settings-grid"><div class="settings-group"><h3>Save ride files</h3><p class="device-note">Choose where TCX and imported-route GPX files should be saved.</p><button id="chooseExportFolder" type="button">Choose export folder</button><label><input id="autoExportActivities" type="checkbox"> Automatically export after each ride</label><label><input id="autoSyncStrava" type="checkbox"> Automatically upload saved rides to Strava</label><p class="device-note">Connect Strava from Account and allow activity uploads. Automatic sync is off by default.</p><p class="device-note" id="exportFolderStatus">Browser download is used unless you choose a folder in a supported browser.</p></div></div>
       </section>
     </div>
-    <footer class="settings-actions"><button id="resetSettings">Reset preferences</button><button id="closeSettingsBottom">Done</button></footer>
+    <footer class="settings-actions">
+      <div class="settings-sync-feedback"><p id="settingsCloudStatus" role="status" aria-live="polite">Settings sync automatically with your account.</p><button id="reviewCloudConflicts" type="button" hidden>Review sync choices</button></div>
+      <div class="settings-sync-buttons"><button id="resetSettings">Reset preferences</button><button id="closeSettingsBottom">Done</button></div>
+    </footer>
   </div>
 </div>
 <div id="consentBanner">
@@ -5709,7 +5716,36 @@ function selectSettingsTab(key) {
     panel.hidden = !active; panel.classList.toggle('active', active);
   });
 }
+const settingsCloudKeys = new Set(['vride-settings-v1', 'vride-world-map-setup', 'golden-hour-ride-hills', 'icsa-export-preferences']);
+const settingsSyncText = source => window.ICSA_I18N?.t(source) || source;
+const setSettingsCloudStatus = (source, review = false) => {
+  $('settingsCloudStatus').textContent = settingsSyncText(source);
+  $('reviewCloudConflicts').hidden = !review;
+};
+const refreshSettingsCloudStatus = () => {
+  const uid = window.vrideAccountUid;
+  const conflicts = uid ? [...settingsCloudKeys].filter(key => localStorage.getItem(`vride-cloud-conflict:${uid}:${key}`) === 'pending') : [];
+  const cloudStatus = window.vrideCloudStatus || {};
+  const reportedConflicts = cloudStatus.conflicts?.filter(key => settingsCloudKeys.has(key)) || [];
+  if (cloudStatus.state === 'conflict' && settingsCloudKeys.has(cloudStatus.key)) reportedConflicts.push(cloudStatus.key);
+  if (conflicts.length || reportedConflicts.length) {
+    setSettingsCloudStatus('Settings conflict detected. Choose a copy before saving again.', true);
+    return;
+  }
+  const syncError = cloudStatus.state === 'error' && (
+    settingsCloudKeys.has(cloudStatus.key) ||
+    cloudStatus.errors?.some(item => settingsCloudKeys.has(item.key)) ||
+    (!cloudStatus.key && !cloudStatus.errors)
+  );
+  if (syncError) {
+    setSettingsCloudStatus('Could not sync settings. Your changes remain in this browser; try again.');
+    return;
+  }
+  const ready = uid && sessionStorage.getItem('vride-firebase-ready') === uid && cloudStatus.state !== 'error';
+  setSettingsCloudStatus(ready ? 'Settings sync automatically with your account.' : 'Account sync is not ready yet. Please wait and try again.');
+};
 const openSettings = (options = {}) => {
+  refreshSettingsCloudStatus();
   selectSettingsTab(activeSettingsTab);
   syncWindControls();
   updateGraphicsSliderUi(settings.graphicsDetail);
@@ -5745,7 +5781,35 @@ const openSettings = (options = {}) => {
   if (options.refreshStrava !== false) refreshStravaSettingsStatus();
   settingsOverlay.classList.add('open');
 };
-const closeSettings = () => settingsOverlay.classList.remove('open');
+const closeSettings = async () => {
+  const content = settingsOverlay.querySelector('.settings-content');
+  const buttons = [$('closeSettings'), $('closeSettingsBottom')];
+  for (const button of buttons) button.disabled = true;
+  content.inert = true;
+  $('reviewCloudConflicts').hidden = true;
+  setSettingsCloudStatus('Saving preferences to your account…');
+  try {
+    if (typeof window.vrideFlushSettingsStorage !== 'function') {
+      setSettingsCloudStatus('Account sync is not ready yet. Please wait and try again.');
+      return;
+    }
+    const result = await window.vrideFlushSettingsStorage();
+    if (!result?.ok) {
+      const conflict = result?.errors?.some(item => item.conflict);
+      setSettingsCloudStatus(
+        conflict ? 'Settings conflict detected. Choose a copy before saving again.' : 'Could not sync settings. Your changes remain in this browser; try again.',
+        conflict,
+      );
+      return;
+    }
+    settingsOverlay.classList.remove('open');
+  } catch {
+    setSettingsCloudStatus('Could not sync settings. Your changes remain in this browser; try again.');
+  } finally {
+    content.inert = false;
+    for (const button of buttons) button.disabled = false;
+  }
+};
 const stravaSettingsT = (source, values) => window.ICSA_I18N?.t(source, values) || source;
 async function refreshStravaSettingsStatus(callbackResult = '') {
   const status = $('stravaConnectionStatus'), connect = $('connectStravaSettings'), disconnect = $('disconnectStravaSettings');
@@ -6210,6 +6274,24 @@ $('openSettings').onclick = openSettings;
 $('landingOpenSettings').onclick = openSettings;
 $('closeSettings').onclick = closeSettings;
 $('closeSettingsBottom').onclick = closeSettings;
+$('reviewCloudConflicts').onclick = () => {
+  if (typeof window.vrideOpenCloudSync === 'function') window.vrideOpenCloudSync();
+  else setSettingsCloudStatus('Account sync is not ready yet. Please wait and try again.');
+};
+window.addEventListener('vride-cloud-status', event => {
+  const detail = event.detail || {};
+  const relevant = detail.key ? settingsCloudKeys.has(detail.key) : detail.errors?.some(item => settingsCloudKeys.has(item.key));
+  if (detail.state === 'ready') {
+    const conflicts = detail.conflicts?.some(key => settingsCloudKeys.has(key));
+    setSettingsCloudStatus(conflicts ? 'Settings conflict detected. Choose a copy before saving again.' : 'Settings sync automatically with your account.', !!conflicts);
+  } else if (detail.state === 'saved' && relevant) {
+    setSettingsCloudStatus('Settings saved to your account.');
+  } else if (detail.state === 'conflict' && relevant) {
+    setSettingsCloudStatus('Settings conflict detected. Choose a copy before saving again.', true);
+  } else if (detail.state === 'error' && relevant) {
+    setSettingsCloudStatus('Could not sync settings. Your changes remain in this browser; try again.');
+  }
+});
 document.querySelectorAll('[data-settings-tab]').forEach(tab => tab.addEventListener('click', () => selectSettingsTab(tab.dataset.settingsTab)));
 const savePelotonSetting = (id, key, normalize) => {
   $(id).addEventListener('change', event => {
