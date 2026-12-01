@@ -37,7 +37,22 @@ const dialogStrings = [
   '15 km of rocky singletrack, dense woods, S-bends and steep switchbacks.', 'At a junction',
   'Left is the default. Stop pedaling briefly when the sign indicates the decision zone to take the right branch.',
   'Map preview and start setup. Follow connected roads and trails by choosing a branch at each junction.',
-  'Save start setup',
+  'Save start setup', 'Compare routes',
+  'Choose routes with the filters and select up to three to compare their elevation profiles side by side.',
+  'Distance', 'All distances', 'Under 25 km', '25–50 km', '50–75 km', '75–100 km', '100+ km',
+  'Climbing', 'All climbing', 'Under 250 m', '250–500 m', '500–1,000 m', '1,000–1,500 m', '1,500+ m',
+  'Surface', 'All surfaces', 'Road', 'Mixed', 'Trail', 'Sand', 'Difficulty', 'All difficulty ratings',
+  '1–2 stars', '2.5–3.5 stars', '4–4.5 stars', '5 stars', 'Available routes', 'Selected: 0 of 3',
+  'Selected: {count} of 3', 'Compare profiles', 'Clear selection',
+  'Choose at least two routes for side-by-side profiles.',
+  'All profiles use the same height scale; distance uses each route length.',
+  'Indicative difficulty from climbing per kilometre, total distance and virtual surface; use it as a guide.',
+  'Compare route: {name}', 'Indicative difficulty: {rating} out of 5',
+  'Elevation profile for {name}: {low}–{high} m over {distance} km', 'No routes match these filters.',
+  'Free ride · choose your own start', 'Flat routes', 'Hills', 'Mountain routes', 'Combined routes',
+  'Big routes · 10', 'GPX routes', 'Sections',
+  '{distance} km · +{ascent} m · {surface} · {stars} out of 5 · {sections} sections · {roads} unique roads',
+  '{sections} sections · {roads} unique roads',
 ];
 
 function missingTranslations(sources, language) {
@@ -45,9 +60,10 @@ function missingTranslations(sources, language) {
 }
 
 test('every world circuit, start, road label and junction has NL and DE text', () => {
-  assert.equal(WORLD_CIRCUITS.length, 26);
+  assert.equal(WORLD_CIRCUITS.length, 27);
+  assert.equal(WORLD_CIRCUITS.filter(route => route.category === 'big').length, 10);
   assert.equal(WORLD_MAP_START_OPTIONS.length, 13);
-  assert.equal(new Set(worldMapStrings).size, 211);
+  assert.equal(new Set(worldMapStrings).size, 213);
   for (const language of localeNames) assert.deepEqual(missingTranslations(worldMapStrings, language), []);
 });
 

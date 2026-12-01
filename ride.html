@@ -555,6 +555,42 @@
   .world-atlas-legend i.track { background:#ae6558; }.world-atlas-legend i.hills { background:#c09343; }.world-atlas-legend i.trail { height:3px; background:repeating-linear-gradient(90deg,#73533a 0 2px,transparent 2px 5px); }.world-atlas-legend i.start { width:9px;height:9px;border-radius:50%;background:#d4f268;border:1px solid #29372e; }
   .world-map-options { display:flex; flex-direction:column; gap:10px; }
   .world-map-section { margin:0; padding:14px; border:1px solid #deddd5; border-radius:12px; background:#fff; }
+  .world-compare { margin-top:12px; }
+  .world-compare>summary { color:#263a2e; font-size:15px; font-weight:800; cursor:pointer; }
+  .world-compare-intro { margin:7px 0 12px; color:#596257; font-size:11px; line-height:1.45; }
+  .world-compare-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+  .world-compare-filters label { display:grid; gap:5px; color:#455246; font-size:10px; font-weight:750; }
+  .world-compare-filters select { width:100%; min-width:0; min-height:38px; padding:6px 8px; border:1px solid #d5d8cf; border-radius:8px; color:#26332a; background:#fff; font:inherit; font-size:11px; }
+  .world-compare-content { display:grid; grid-template-columns:minmax(260px,.8fr) minmax(0,1.7fr); gap:12px; }
+  .world-compare-list-panel,.world-compare-profiles-panel { min-width:0; padding:11px; border:1px solid #e4e4dd; border-radius:10px; background:#fbfbf7; }
+  .world-compare-panel-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; color:#293a2d; font-size:11px; }
+  .world-compare-panel-head button { min-height:28px; padding:4px 8px; border:1px solid #d7d9d1; border-radius:7px; color:#3e493e; background:white; font:inherit; font-size:10px; cursor:pointer; }
+  .world-compare-panel-head button:disabled { opacity:.5; cursor:default; }
+  .world-compare-route-list { display:grid; grid-template-columns:1fr 1fr; gap:5px; max-height:260px; overflow:auto; }
+  .world-compare-route { display:flex; align-items:flex-start; gap:7px; min-width:0; padding:7px; border:1px solid #e4e5dd; border-radius:7px; color:#39453a; background:#fff; cursor:pointer; }
+  .world-compare-route:has(input:checked) { border-color:#879e5b; background:#f0f5e5; }
+  .world-compare-route input { flex:none; margin:2px 0 0; accent-color:#50733d; }
+  .world-compare-route input:disabled { cursor:default; }
+  .world-compare-route span { min-width:0; font-size:10px; line-height:1.35; }
+  .world-compare-route b { display:block; color:#28372b; font-size:10px; }
+  .world-compare-route small { display:block; margin-top:2px; color:#62695f; font-size:9px; }
+  .world-compare-note { margin:0 0 8px; color:#5d645b; font-size:10px; line-height:1.4; }
+  .world-compare-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .world-compare-card { min-width:0; padding:9px; border:1px solid #dfe3d6; border-radius:9px; background:#fff; }
+  .world-compare-card h4 { min-height:28px; margin:0 0 5px; color:#29392e; font-size:11px; line-height:1.3; }
+  .world-compare-card .world-compare-rating { margin:0 0 5px; color:#a45524; font-size:13px; letter-spacing:.03em; }
+  .world-compare-card .world-compare-rating span { margin-left:5px; color:#53604e; font-size:10px; font-weight:700; letter-spacing:0; }
+  .world-compare-card dl { display:grid; grid-template-columns:1fr 1fr; gap:3px 7px; margin:0 0 6px; }
+  .world-compare-card dl div { min-width:0; }
+  .world-compare-card dt { color:#70766c; font-size:8px; }
+  .world-compare-card dd { margin:1px 0 0; overflow-wrap:anywhere; color:#303b31; font-size:9px; font-weight:750; }
+  .world-compare-chart { display:block; width:100%; height:auto; overflow:visible; }
+  .world-compare-chart .profile-grid { stroke:#e5e8df; stroke-width:1; }
+  .world-compare-chart .profile-area { fill:#dce9c7; opacity:.8; }
+  .world-compare-chart .profile-line { fill:none; stroke:#557943; stroke-width:2; vector-effect:non-scaling-stroke; }
+  .world-compare-chart text { fill:#697166; font:8px system-ui,sans-serif; }
+  .world-compare-empty { margin:12px 0; padding:18px 10px; border:1px dashed #d2d7ca; border-radius:8px; color:#646b61; text-align:center; font-size:10px; }
+  .world-compare-method { display:block; margin-top:9px; color:#6b7068; font-size:9px; line-height:1.4; }
   .world-race-config { display:grid; gap:10px; margin:14px 0 0; padding:12px; border:1px solid #aab798; border-radius:12px; background:linear-gradient(145deg,#f2f6e8,#fbfaf4 72%); }
   .world-race-config legend { padding:0 7px; color:#263a2e; font-size:12px; font-weight:800; letter-spacing:.04em; }
   .world-race-toggle { display:flex; align-items:center; gap:11px; min-height:54px; padding:9px 11px; border:1px solid #9aa98a; border-radius:9px; color:#1f3026; background:#fff; cursor:pointer; }
@@ -607,6 +643,8 @@
   .world-map-dialog .activity-dialog-actions { margin-top:10px; }
   .world-map-dialog .activity-dialog-actions button { min-width:155px; }
   @media(max-width:760px){.world-map-dialog{max-height:94vh;padding:16px}.world-map-layout{grid-template-columns:1fr}.world-atlas-panel{order:0}.world-map-options{order:1;display:grid;grid-template-columns:1fr 1fr}.world-map-options>.world-map-section:first-child,.world-junction-note{grid-column:1/-1}.world-atlas .atlas-road-label{font-size:14px}.world-atlas .atlas-start text{font-size:15px}.world-map-head{margin-bottom:12px}.world-map-dialog .activity-dialog-actions{position:sticky;bottom:-16px;padding:10px 0 0;background:#f7f5f0}}
+  @media(max-width:760px){.world-compare-content{grid-template-columns:1fr}.world-compare-cards{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+  @media(max-width:560px){.world-compare-filters{grid-template-columns:1fr 1fr}.world-compare-route-list{grid-template-columns:1fr}}
   @media(max-width:480px){.world-map-head{gap:8px}.world-map-head p{max-width:32ch}.world-map-options{grid-template-columns:1fr}.world-map-options>.world-map-section:first-child,.world-junction-note{grid-column:auto}.world-atlas-topline{font-size:8px}.world-atlas .atlas-road-label{display:none}.world-atlas .atlas-start text{font-size:17px}}
   @media(max-width:900px){
     #landing{padding:12px;overflow-x:hidden}
@@ -813,6 +851,21 @@
               <div class="world-junction-note" id="worldFreeJunction"><span aria-hidden="true">↗</span><p><b>At a junction</b><br>Left is the default. Stop pedaling briefly when the sign indicates the decision zone to take the right branch.</p></div>
             </aside>
           </div>
+          <details id="worldRouteCompare" class="world-map-section world-compare">
+            <summary>Compare routes</summary>
+            <p class="world-compare-intro">Choose routes with the filters and select up to three to compare their elevation profiles side by side.</p>
+            <div class="world-compare-filters">
+              <label for="worldCompareDistance">Distance<select id="worldCompareDistance"><option value="all">All distances</option><option value="under25">Under 25 km</option><option value="km25to50">25–50 km</option><option value="km50to75">50–75 km</option><option value="km75to100">75–100 km</option><option value="over100">100+ km</option></select></label>
+              <label for="worldCompareAscent">Climbing<select id="worldCompareAscent"><option value="all">All climbing</option><option value="under250">Under 250 m</option><option value="m250to500">250–500 m</option><option value="m500to1000">500–1,000 m</option><option value="m1000to1500">1,000–1,500 m</option><option value="over1500">1,500+ m</option></select></label>
+              <label for="worldCompareSurface">Surface<select id="worldCompareSurface"><option value="all">All surfaces</option><option value="road">Road</option><option value="mixed">Mixed</option><option value="trail">Trail</option><option value="sand">Sand</option></select></label>
+              <label for="worldCompareDifficulty">Difficulty<select id="worldCompareDifficulty"><option value="all">All difficulty ratings</option><option value="stars1to2">1–2 stars</option><option value="stars25to35">2.5–3.5 stars</option><option value="stars4to45">4–4.5 stars</option><option value="stars5">5 stars</option></select></label>
+            </div>
+            <div class="world-compare-content">
+              <section class="world-compare-list-panel" aria-labelledby="worldCompareRoutesTitle"><div class="world-compare-panel-head"><strong id="worldCompareRoutesTitle">Available routes</strong><span id="worldCompareSelectionCount" aria-live="polite">Selected: 0 of 3</span></div><div id="worldCompareRouteList" class="world-compare-route-list"></div></section>
+              <section class="world-compare-profiles-panel" aria-labelledby="worldCompareProfilesTitle"><div class="world-compare-panel-head"><strong id="worldCompareProfilesTitle">Compare profiles</strong><button id="clearWorldCompareSelection" type="button" disabled>Clear selection</button></div><p id="worldCompareNote" class="world-compare-note">Choose at least two routes for side-by-side profiles.</p><div id="worldCompareCards" class="world-compare-cards"></div></section>
+            </div>
+            <small class="world-compare-method">Indicative difficulty from climbing per kilometre, total distance and virtual surface; use it as a guide.</small>
+          </details>
           <p id="worldMapStatus" class="world-map-status" role="status" aria-live="polite">Map preview and start setup. Follow connected roads and trails by choosing a branch at each junction.</p>
           <div class="activity-dialog-actions"><button id="saveWorldMapSetup" class="strava-export" type="button">Save start setup</button></div>
         </dialog>
@@ -1123,7 +1176,8 @@ import { createPolylineSampler, worldRoadStep, worldAltitudeScenery, worldScener
 import { splitRoadRange, roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
 import { windyCanyonWind } from './assets/world-windy.js?v=1';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=19';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=20';
+import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround } from './assets/world-mountain-terrain.js?v=9';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
@@ -6407,6 +6461,10 @@ if (sessionStorage.getItem('vride-welcome-toast') === '1' && landing.classList.c
 const routeCards = [...document.querySelectorAll('.route-card')];
 let worldMapUi = null;
 let worldProfileRuntime = null;
+let worldComparisonCatalog = [];
+let worldRouteSummaryById = new Map();
+const worldCompareSelected = new Set();
+const worldTranslate = (source, values = {}) => window.ICSA_I18N?.t(source, values) || source.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
 let worldMapStartId = 'coast-start';
 let worldMapDirection = 'forward', worldMapCircuitId = '';
 let worldRaceEnabled = false, worldRaceDifficulty = 'around';
@@ -6429,14 +6487,31 @@ async function openWorldMapDialog() {
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
   const routeSelect=$('worldCircuitSelect');
   const gpxCircuitIds=new Set(['leuven-city','tuesday-group-ride-flanders','tuesday-group-ride-border','pienza']);
-  const circuitGroups=[['flat','Vlak'],['hills','Heuvels · middelgebergte'],['mountain','Berg'],['combined','Combinatierondes'],['total','Totalrondes']];
+  const circuitGroups=[['flat','Flat routes'],['hills','Hills'],['mountain','Mountain routes'],['combined','Combined routes'],['big','Big routes · 10']];
   const availableCircuits=WORLD_CIRCUITS.filter(route=>isWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,route));
+  const routeSummaries=availableCircuits.map(route=>summarizeWorldCircuit(compileWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,route),worldMapUi.WORLD_MAP_GRAPH));
+  worldRouteSummaryById=new Map(routeSummaries.map(route=>[route.id,route]));
+  const seenComparisonRoutes=new Set();
+  worldComparisonCatalog=[...routeSummaries].sort((a,b)=>Number(b.category==='big')-Number(a.category==='big')).filter(route=>{
+    const signature=route.legs.map(leg=>`${leg.reverse?'-':''}${leg.edgeId}`).join('|');
+    if(seenComparisonRoutes.has(signature))return false;seenComparisonRoutes.add(signature);return true;
+  });
   const knownCategories=new Set(circuitGroups.map(([category])=>category));
   const groupedCircuits=circuitGroups.map(([category,label])=>[label,availableCircuits.filter(route=>!gpxCircuitIds.has(route.id)&&route.category===category)]);
-  groupedCircuits.splice(3,0,['GPX-routes',availableCircuits.filter(route=>gpxCircuitIds.has(route.id))]);
+  groupedCircuits.splice(3,0,['GPX routes',availableCircuits.filter(route=>gpxCircuitIds.has(route.id))]);
   const otherCategories=[...new Set(availableCircuits.map(route=>route.category).filter(category=>!knownCategories.has(category)&&category!=='gpx'))];
   for(const category of otherCategories) groupedCircuits.push([category,availableCircuits.filter(route=>!gpxCircuitIds.has(route.id)&&route.category===category)]);
-  routeSelect.innerHTML='<option value="">Vrij rijden · kies zelf een start</option>'+groupedCircuits.filter(([,routes])=>routes.length).map(([label,routes])=>`<optgroup label="${label}">${routes.map(route=>`<option value="${route.id}">${route.name}</option>`).join('')}</optgroup>`).join('');
+  routeSelect.replaceChildren();
+  const freeRide=document.createElement('option');freeRide.value='';freeRide.textContent=worldTranslate('Free ride · choose your own start');routeSelect.append(freeRide);
+  for(const [label,groupRoutes] of groupedCircuits.filter(([,items])=>items.length)){
+    const routes=[...groupRoutes].sort((a,b)=>worldRouteSummaryById.get(a.id).distanceMeters-worldRouteSummaryById.get(b.id).distanceMeters);
+    const group=document.createElement('optgroup');group.label=worldTranslate(label);
+    for(const route of routes){
+      const summary=worldRouteSummaryById.get(route.id),option=document.createElement('option');
+      option.value=route.id;option.textContent=`${worldTranslate(route.name)} · ${summary.distanceKm.toFixed(1)} km · +${Math.round(summary.ascentMeters)} m · ${formatWorldRouteStars(summary.difficultyStars)}`;group.append(option);
+    }
+    routeSelect.append(group);
+  }
   routeSelect.value=worldMapCircuitId;
   $('worldRaceEnabled').checked = worldRaceEnabled;
   $('worldRaceDifficulty').value = worldRaceDifficulty;
@@ -6449,6 +6524,7 @@ async function openWorldMapDialog() {
   const directionInput = document.querySelector(`input[name="worldDirection"][value="${worldMapDirection}"]`);
   if (directionInput) directionInput.checked = true;
   updateWorldCircuitSelection();
+  renderWorldRouteComparison();
   if (!dialog.open) dialog.showModal();
 }
 function updateWorldCircuitSelection() {
@@ -6457,7 +6533,10 @@ function updateWorldCircuitSelection() {
   const raceEligible=!!circuit && isWorldRoadCircuit(worldMapUi.WORLD_MAP_GRAPH,definition);
   $('worldFreeStart').hidden=!!circuit; $('worldFreeDirection').hidden=!!circuit; $('worldFreeJunction').hidden=!!circuit;
   $('worldCircuitDescription').textContent=circuit ? circuit.description : 'Kies zelf een startpunt en bepaal je richting bij de splitsingen.';
-  $('worldCircuitStats').textContent=circuit ? `${(circuit.distanceMeters/1000).toFixed(1)} km · ${Math.round(circuit.ascentMeters)} hm per ronde · onbeperkt doorrijden` : '';
+  const summary=circuit? summarizeWorldCircuit(circuit,worldMapUi.WORLD_MAP_GRAPH):null;
+  $('worldCircuitStats').textContent=summary ? worldTranslate('{distance} km · +{ascent} m · {surface} · {stars} out of 5 · {sections} sections · {roads} unique roads',{
+    distance:summary.distanceKm.toFixed(1),ascent:Math.round(summary.ascentMeters),surface:worldTranslate(summary.surface),stars:formatWorldRouteStars(summary.difficultyStars),sections:summary.legCount,roads:summary.edgeCount
+  }) : '';
   renderWorldElevation(circuit);
   $('saveWorldMapSetup').textContent=circuit ? 'Kies deze ronde' : 'Bewaar startpunt';
   $('worldRaceEnabled').disabled = !raceEligible;
@@ -6495,7 +6574,53 @@ function renderWorldElevation(circuit) {
   const vertical=[0,.25,.5,.75,1].map(t=>`<text x="${80+t*676}" y="106" text-anchor="${t===0?'start':t===1?'end':'middle'}">${(circuit.distanceMeters*t/1000).toFixed(1)} km</text>`).join('');
   target.innerHTML=`<svg viewBox="0 0 770 113" role="img" aria-label="Hoogteprofiel van ${circuit.name}: ${Math.round(low)} tot ${Math.round(high)} meter over ${(circuit.distanceMeters/1000).toFixed(1)} kilometer"><g class="elevation-grid">${horizontal}</g><polygon points="80,90 ${line} 756,90" class="elevation-area"/><polyline points="${line}" class="elevation-line"/><g class="elevation-ticks">${vertical}</g></svg>`;
 }
+function renderWorldRouteComparison() {
+  const routeList=$('worldCompareRouteList'),cards=$('worldCompareCards');
+  if(!routeList||!cards||!worldMapUi||!worldComparisonCatalog.length)return;
+  const filters={distance:$('worldCompareDistance').value,ascent:$('worldCompareAscent').value,surface:$('worldCompareSurface').value,difficulty:$('worldCompareDifficulty').value};
+  const routes=filterWorldRouteSummaries(worldComparisonCatalog,filters).sort((a,b)=>a.distanceMeters-b.distanceMeters);
+  const language=window.ICSA_I18N?.language||'en',number=value=>new Intl.NumberFormat(language,{maximumFractionDigits:1}).format(value);
+  routeList.replaceChildren();
+  if(!routes.length){const empty=document.createElement('p');empty.className='world-compare-empty';empty.textContent=worldTranslate('No routes match these filters.');routeList.append(empty);}
+  for(const route of routes){
+    const label=document.createElement('label');label.className='world-compare-route';
+    const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.worldCompareRoute=route.id;checkbox.checked=worldCompareSelected.has(route.id);checkbox.disabled=!checkbox.checked&&worldCompareSelected.size>=3;checkbox.setAttribute('aria-label',worldTranslate('Compare route: {name}',{name:worldTranslate(route.name)}));
+    const text=document.createElement('span'),title=document.createElement('b'),detail=document.createElement('small');
+    title.textContent=worldTranslate(route.name);detail.textContent=`${number(route.distanceKm)} km · +${number(Math.round(route.ascentMeters))} m · ${worldTranslate(route.surface)} · ${formatWorldRouteStars(route.difficultyStars)}`;
+    text.append(title,detail);label.append(checkbox,text);routeList.append(label);
+  }
+  $('worldCompareSelectionCount').textContent=worldTranslate('Selected: {count} of 3',{count:worldCompareSelected.size});
+  $('clearWorldCompareSelection').disabled=worldCompareSelected.size===0;
+  const selected=worldComparisonCatalog.filter(route=>worldCompareSelected.has(route.id)).slice(0,3);
+  cards.replaceChildren();
+  $('worldCompareNote').textContent=selected.length<2?worldTranslate('Choose at least two routes for side-by-side profiles.'):worldTranslate('All profiles use the same height scale; distance uses each route length.');
+  if(!selected.length)return;
+  const profiles=selected.map(route=>{
+    const runtime=worldProfileRuntime.createWorldRouteRuntime({graph:worldMapUi.WORLD_MAP_GRAPH,startNodeId:route.start,itinerary:route.legs});
+    const count=Math.min(801,Math.max(121,Math.ceil(route.distanceMeters/200)+1));
+    const samples=Array.from({length:count},(_,index)=>{const distance=route.distanceMeters*index/(count-1);return {distance,elevation:runtime.sampleAt(distance).elevationMeters};});
+    return {route,samples,low:Math.min(...samples.map(point=>point.elevation)),high:Math.max(...samples.map(point=>point.elevation))};
+  });
+  const scaleLow=Math.min(...profiles.map(profile=>profile.low)),scaleHigh=Math.max(...profiles.map(profile=>profile.high)),padding=Math.max(15,(scaleHigh-scaleLow)*.08),min=Math.floor((scaleLow-padding)/10)*10,max=Math.ceil((scaleHigh+padding)/10)*10,range=Math.max(1,max-min);
+  const ns='http://www.w3.org/2000/svg';
+  for(const {route,samples,low,high} of profiles){
+    const card=document.createElement('article');card.className='world-compare-card';
+    const title=document.createElement('h4');title.textContent=worldTranslate(route.name);
+    const rating=document.createElement('p');rating.className='world-compare-rating';rating.setAttribute('aria-label',worldTranslate('Indicative difficulty: {rating} out of 5',{rating:route.difficultyStars.toFixed(1)}));rating.textContent=formatWorldRouteStars(route.difficultyStars);const ratingValue=document.createElement('span');ratingValue.textContent=`${route.difficultyStars.toFixed(1)} / 5`;rating.append(ratingValue);
+    const stats=document.createElement('dl');
+    for(const [label,value] of [['Distance',`${number(route.distanceKm)} km`],['Climbing',`+${number(Math.round(route.ascentMeters))} m`],['Surface',worldTranslate(route.surface)],['Sections',worldTranslate('{sections} sections · {roads} unique roads',{sections:route.legCount,roads:route.edgeCount})]]){const group=document.createElement('div'),term=document.createElement('dt'),description=document.createElement('dd');term.textContent=worldTranslate(label);description.textContent=value;group.append(term,description);stats.append(group);}
+    const svg=document.createElementNS(ns,'svg');svg.classList.add('world-compare-chart');svg.setAttribute('viewBox','0 0 360 92');svg.setAttribute('role','img');svg.setAttribute('aria-label',worldTranslate('Elevation profile for {name}: {low}–{high} m over {distance} km',{name:worldTranslate(route.name),low:Math.round(low),high:Math.round(high),distance:number(route.distanceKm)}));
+    const x=distance=>38+distance/route.distanceMeters*314,y=elevation=>8+(max-elevation)/range*58;
+    for(const t of [0,.5,1]){const py=8+t*58,line=document.createElementNS(ns,'line'),label=document.createElementNS(ns,'text');line.setAttribute('x1','38');line.setAttribute('x2','352');line.setAttribute('y1',py);line.setAttribute('y2',py);line.classList.add('profile-grid');label.setAttribute('x','34');label.setAttribute('y',py+3);label.setAttribute('text-anchor','end');label.textContent=`${Math.round(max-t*range)} m`;svg.append(line,label);}
+    const coordinates=samples.map(point=>`${x(point.distance).toFixed(1)},${y(point.elevation).toFixed(1)}`).join(' '),area=document.createElementNS(ns,'polygon'),line=document.createElementNS(ns,'polyline');area.setAttribute('points',`38,69 ${coordinates} 352,69`);area.classList.add('profile-area');line.setAttribute('points',coordinates);line.classList.add('profile-line');svg.append(area,line);
+    const start=document.createElementNS(ns,'text'),finish=document.createElementNS(ns,'text');start.setAttribute('x','38');start.setAttribute('y','86');start.textContent='0 km';finish.setAttribute('x','352');finish.setAttribute('y','86');finish.setAttribute('text-anchor','end');finish.textContent=`${number(route.distanceKm)} km`;svg.append(start,finish);
+    card.append(title,rating,stats,svg);cards.append(card);
+  }
+}
 $('worldCircuitSelect').addEventListener('change',event=>{worldMapCircuitId=event.target.value;updateWorldCircuitSelection();});
+$('worldCompareRouteList').addEventListener('change',event=>{const input=event.target.closest('[data-world-compare-route]');if(!input)return;if(input.checked&&worldCompareSelected.size<3)worldCompareSelected.add(input.dataset.worldCompareRoute);else worldCompareSelected.delete(input.dataset.worldCompareRoute);renderWorldRouteComparison();});
+$('clearWorldCompareSelection').addEventListener('click',()=>{worldCompareSelected.clear();renderWorldRouteComparison();});
+for(const id of ['worldCompareDistance','worldCompareAscent','worldCompareSurface','worldCompareDifficulty'])$(id).addEventListener('change',renderWorldRouteComparison);
 $('worldRaceEnabled').addEventListener('change', () => { $('worldRaceDifficulty').disabled = !$('worldRaceEnabled').checked || !worldMapCircuitId; });
 function selectWorldStart(startId) {
   if (worldMapCircuitId) return;
