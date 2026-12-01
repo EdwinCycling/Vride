@@ -81,7 +81,8 @@ export function createWorldRouteRuntime({
   startNodeId,
   direction = 'forward',
   cadenceControl = {},
-  itinerary = null
+  itinerary = null,
+  finite = false
 } = {}) {
   if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.segments)) {
     throw new Error('A graph with nodes and segments is required');
@@ -254,15 +255,24 @@ export function createWorldRouteRuntime({
   let cumulativeProgressMeters = 0;
   let currentNodeId = startNodeId;
   const plannedLegs = Array.isArray(itinerary) && itinerary.length ? itinerary : null;
+  let plannedFinishNodeId = null;
+  let plannedDistanceMeters = 0;
   if (plannedLegs) {
     let node = startNodeId;
     for (const planned of plannedLegs) {
       const edge=segments.get(planned.edgeId);
       if (!edge || planned.fromNodeId !== node || (edge.from !== node && edge.to !== node)) throw new Error('Invalid planned circuit');
       node=edge.from===edge.to ? node : edge.from===node ? edge.to : edge.from;
+      plannedDistanceMeters += edge.lengthMeters;
     }
-    if(node!==startNodeId) throw new Error('Planned circuit must be closed');
+    plannedFinishNodeId = node;
+    if (finite ? node === startNodeId : node !== startNodeId) {
+      throw new Error(finite ? 'A finite planned route must have a distinct finish' : 'Planned circuit must be closed');
+    }
+  } else if (finite) {
+    throw new Error('A finite route requires a planned itinerary');
   }
+  let routeFinished = false;
   let currentLeg = makeLeg(plannedLegs ? plannedLegs[0].edgeId : chooseInitialEdge(startNodeId, true), startNodeId, 0, 0);
   const completedLegs = [];
   const decisions = [];
@@ -281,7 +291,9 @@ export function createWorldRouteRuntime({
       if (++guard > 100000) throw new Error('Could not sample route: graph traversal exceeded 100000 segments');
       const endMeters = leg.startMeters + leg.segment.lengthMeters;
       const recorded = decisions.find(decision => Math.abs(decision.progressMeters - endMeters) <= EPSILON);
-      const planIndex=plannedLegs ? (leg.planIndex+1)%plannedLegs.length : null;
+      const nextPlanIndex = plannedLegs ? leg.planIndex + 1 : null;
+      if (finite && nextPlanIndex >= plannedLegs.length) return leg;
+      const planIndex=plannedLegs ? (nextPlanIndex % plannedLegs.length) : null;
       const next = recorded || (plannedLegs ? {edgeId:plannedLegs[planIndex].edgeId} : chooseNextEdge(leg.toNodeId, leg.edgeId, 0));
       if (!next) throw new Error(`No connected segment leaves node "${leg.toNodeId}"`);
       leg = makeLeg(next.edgeId, leg.toNodeId, endMeters, planIndex);
@@ -292,8 +304,9 @@ export function createWorldRouteRuntime({
   function sampleAt(progressMeters) {
     const target = Number(progressMeters);
     if (!Number.isFinite(target) || target < 0) throw new Error('progressMeters must be a non-negative finite number');
-    const leg = legForProgress(target);
-    return sampleLeg(leg, target - leg.startMeters);
+    const routeProgress = finite ? Math.min(target, plannedDistanceMeters) : target;
+    const leg = legForProgress(routeProgress);
+    return sampleLeg(leg, routeProgress - leg.startMeters);
   }
 
   function getState() {
@@ -308,7 +321,13 @@ export function createWorldRouteRuntime({
       direction,
       planned: !!plannedLegs,
       circuitLeg: plannedLegs ? currentLeg.planIndex : null,
-      plannedNextEdgeId: plannedLegs ? plannedLegs[(currentLeg.planIndex+1)%plannedLegs.length].edgeId : null,
+      plannedNextEdgeId: plannedLegs && !(finite && currentLeg.planIndex === plannedLegs.length - 1)
+        ? plannedLegs[(currentLeg.planIndex + 1) % plannedLegs.length].edgeId : null,
+      finite,
+      finished: routeFinished,
+      finishNodeId: finite ? plannedFinishNodeId : null,
+      routeDistanceMeters: finite ? plannedDistanceMeters : null,
+      remainingDistanceMeters: finite ? Math.max(0, plannedDistanceMeters - cumulativeProgressMeters) : null,
       segmentId: currentLeg.edgeId,
       fromNodeId: currentLeg.fromNodeId,
       toNodeId: currentLeg.toNodeId,
@@ -337,6 +356,8 @@ export function createWorldRouteRuntime({
     let remainingElapsedMs = Number(elapsedMs);
     if (!Number.isFinite(remainingMeters) || remainingMeters < 0) throw new Error('distanceMeters must be a non-negative finite number');
     if (!Number.isFinite(remainingElapsedMs) || remainingElapsedMs < 0) throw new Error('elapsedMs must be a non-negative finite number');
+    if (finite && routeFinished) return { events: [], state: getState() };
+    if (finite) remainingMeters = Math.min(remainingMeters, Math.max(0, plannedDistanceMeters - cumulativeProgressMeters));
     const events = [];
     let guard = 0;
     while (remainingMeters > EPSILON || currentLeg.segment.lengthMeters - (cumulativeProgressMeters - currentLeg.startMeters) <= EPSILON) {
@@ -379,7 +400,13 @@ export function createWorldRouteRuntime({
       if (afterDistance > EPSILON) break;
 
       currentNodeId = currentLeg.toNodeId;
-      const nextPlanIndex=plannedLegs ? (currentLeg.planIndex+1)%plannedLegs.length : null;
+      if (finite && currentLeg.planIndex === plannedLegs.length - 1) {
+        cumulativeProgressMeters = plannedDistanceMeters;
+        routeFinished = true;
+        events.push({ type: 'route-finished', finishNodeId: plannedFinishNodeId, progressMeters: cumulativeProgressMeters });
+        break;
+      }
+      const nextPlanIndex=plannedLegs ? (currentLeg.planIndex + 1) % plannedLegs.length : null;
       const branch = plannedLegs ? {edgeId:plannedLegs[nextPlanIndex].edgeId,side:null,diverted:false} : chooseNextEdge(currentNodeId, currentLeg.edgeId, currentLeg.cadenceStoppedMs, currentLeg.remoteBranchSelection?.side);
       if (!branch) throw new Error(`No connected segment leaves node "${currentNodeId}"`);
       currentLeg.chosenBranch = { edgeId: branch.edgeId, side: branch.side, diverted: branch.diverted };

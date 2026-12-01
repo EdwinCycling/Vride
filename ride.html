@@ -186,6 +186,50 @@
   .route-card.selected { border-color: #e4b17e; background: rgba(228,177,126,.12); }
   .route-card strong { font-size: 17px; }
   .route-card span { color: #cbbda9; font-size: 11px; }
+  .time-trial-dialog { box-sizing:border-box; width:min(920px,calc(100vw - 28px)); max-width:calc(100vw - 28px); max-height:min(92vh,880px); padding:clamp(16px,2.4vw,28px); }
+  .time-trial-intro { margin:6px 0 16px; color:#5f625b; font-size:12px; line-height:1.5; }
+  .time-trial-layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(270px,.9fr); gap:14px; align-items:start; }
+  .time-trial-groups { display:grid; gap:12px; max-height:min(62vh,580px); overflow:auto; padding:2px; }
+  .time-trial-group { display:grid; gap:6px; }
+  .time-trial-group h3 { margin:0; color:#28372b; font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
+  .time-trial-option { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:center; width:100%; min-height:58px; padding:9px 11px; border:1px solid #dfe1d9; border-radius:8px; color:#31372f; background:#fff; text-align:left; font:inherit; cursor:pointer; }
+  .time-trial-option[aria-pressed="true"] { border-color:#ef613f; background:#fff5ee; box-shadow:inset 3px 0 #f05632; }
+  .time-trial-option strong { font-size:12px; }
+  .time-trial-option span { grid-column:1; color:#697067; font-size:10px; }
+  .time-trial-option b { grid-column:2; grid-row:1 / span 2; color:#98512d; font-size:11px; white-space:nowrap; }
+  .time-trial-detail { min-width:0; padding:14px; border:1px solid #dcded5; border-radius:11px; background:#fbfaf6; }
+  .time-trial-detail h3 { margin:5px 0; color:#20281f; font-size:20px; line-height:1.15; }
+  .time-trial-endpoints { display:flex; align-items:center; justify-content:space-between; gap:6px; margin:12px 0; padding:9px 10px; border:1px solid #dce5ca; border-radius:7px; color:#2f4636; background:#f0f5e5; font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+  .time-trial-endpoints span { min-width:0; overflow-wrap:anywhere; }
+  .time-trial-endpoints i { color:#ef613f; font-size:17px; font-style:normal; }
+  .time-trial-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  .time-trial-stats div { padding:8px; border:1px solid #e6e5de; border-radius:7px; background:#fff; }
+  .time-trial-stats b { display:block; color:#222a22; font-size:16px; font-variant-numeric:tabular-nums; }
+  .time-trial-stats span { display:block; margin-top:2px; color:#6b7068; font-size:9px; }
+  #timeTrialProfile { display:block; width:100%; height:86px; margin-top:8px; border-radius:6px; background:#f0f2e9; }
+  .time-trial-record { margin:9px 0 0; color:#3e4b3b; font-size:10px; line-height:1.4; }
+  .time-trial-dialog .activity-dialog-actions { margin-top:12px; }
+  .time-trial-dialog button:focus-visible { outline:3px solid #a6be4e; outline-offset:2px; }
+  #timeTrialHud { box-sizing:border-box; position:fixed; z-index:7; top:78px; left:18px; width:min(350px,calc(100vw - 36px)); max-height:min(61vh,520px); overflow:auto; padding:13px 15px; border:1px solid #efb78e; border-left:4px solid #f05632; border-radius:9px; color:#f8f6ef; background:#1b201de8; box-shadow:0 12px 34px #0006; backdrop-filter:blur(8px); font-variant-numeric:tabular-nums; }
+  #timeTrialHud[hidden] { display:none !important; }
+  .time-trial-hud-head { display:flex; justify-content:space-between; gap:8px; align-items:start; padding-bottom:8px; border-bottom:1px solid #ffffff25; }
+  .time-trial-hud-head small { display:block; color:#dfb694; font-size:8px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+  .time-trial-hud-head strong { display:block; margin-top:3px; font-size:14px; line-height:1.2; }
+  .time-trial-finite { flex:none; padding:4px 6px; border:1px solid #ffffff40; border-radius:4px; color:#ffe1cb; font-size:8px; font-weight:800; letter-spacing:.08em; }
+  .time-trial-main { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; padding:9px 0; }
+  .time-trial-main div,.time-trial-live div { min-width:0; }
+  .time-trial-main b { display:block; font-size:25px; font-weight:500; line-height:1.05; }
+  .time-trial-main span,.time-trial-live span { display:block; margin-top:3px; color:#d5d4cb; font-size:8px; letter-spacing:.08em; text-transform:uppercase; }
+  .time-trial-progress { height:4px; overflow:hidden; border-radius:3px; background:#ffffff24; }
+  .time-trial-progress i { display:block; height:100%; width:0; background:#d4f268; transition:width .2s linear; }
+  .time-trial-live { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; padding:9px 0 6px; }
+  .time-trial-live b { display:block; overflow:hidden; font-size:13px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
+  .time-trial-splits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 8px; margin-top:7px; }
+  .time-trial-splits p { display:flex; justify-content:space-between; gap:6px; margin:0; padding:4px 5px; border-radius:4px; color:#e7e7dc; background:#ffffff0c; font-size:9px; }
+  .time-trial-record-live { margin:5px 0 0; color:#e8e4d8; font-size:9px; line-height:1.4; }
+  #timeTrialHud:focus-visible { outline:3px solid #d4f268; outline-offset:2px; }
+  @media(max-width:700px){.time-trial-layout{grid-template-columns:1fr}.time-trial-groups{max-height:34vh}.time-trial-detail{order:-1}.time-trial-dialog{max-height:94vh;padding:14px}}
+  @media(max-width:480px){#timeTrialHud{top:50px;left:8px;width:min(314px,calc(100vw - 16px));max-height:36vh;padding:7px 9px}.time-trial-hud-head{padding-bottom:5px}.time-trial-hud-head strong{font-size:11px}.time-trial-finite{padding:3px 5px}.time-trial-main{gap:4px;padding:5px 0}.time-trial-main b{font-size:18px}.time-trial-main span,.time-trial-live span{margin-top:2px;font-size:7px}.time-trial-live{gap:4px;padding:5px 0 2px}.time-trial-live b{font-size:10px}.time-trial-splits{gap:3px 5px;margin-top:3px}.time-trial-splits p{padding:3px 4px;font-size:8px}.time-trial-record-live{margin:3px 0 0;font-size:8px;line-height:1.2}}
   .ride-actions { display: grid; gap: 12px; }
   .ride-actions label { display: grid; gap: 6px; color: #d4c7b7; font-size: 12px; }
   .ride-actions select { width: 100%; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 9px; background: #27221e; color: #fff; }
@@ -761,6 +805,9 @@
           <button class="route-card world-map-card" data-route="world-map" aria-haspopup="dialog" aria-controls="worldMapDialog">
             <strong>World Map</strong><span id="worldMapDistanceStats"></span><span id="worldMapAscentStats"></span><span id="worldMapSelectionMeta">Choose where and which way to start</span>
           </button>
+          <button class="route-card" data-route="time-trial" aria-haspopup="dialog" aria-controls="timeTrialDialog">
+            <strong data-i18n="Time Trials">Time Trials</strong><span data-i18n="Ten point-to-point courses">Ten point-to-point courses</span><span data-i18n="START → FINISH · no laps">START → FINISH · no laps</span>
+          </button>
           <button class="route-card" data-route="leckhampton">
             <strong>Leckhampton</strong><span>11.9 km · England</span><span>LiDAR terrain</span>
           </button>
@@ -837,6 +884,12 @@
             <div><b id="gpxSmoothDelta">—</b><span>Gain change</span></div>
           </div>
           <div class="gpx-dialog-actions"><button id="cancelGpxImport" type="button">Cancel</button><button class="primary" id="saveGpxImport" type="button" disabled>Save route</button></div>
+        </dialog>
+        <dialog class="activity-dialog time-trial-dialog" id="timeTrialDialog" aria-labelledby="timeTrialTitle">
+          <header class="activity-head world-map-head"><div><span class="activity-eyebrow" data-i18n="ICSA cycling · timed efforts">ICSA cycling · timed efforts</span><h2 id="timeTrialTitle" data-i18n="Time Trials">Time Trials</h2><p class="time-trial-intro" data-i18n="Ten finite courses across flat, hilly and mountain terrain. Each starts once and finishes once; there are no laps.">Ten finite courses across flat, hilly and mountain terrain. Each starts once and finishes once; there are no laps.</p></div><button class="activity-close" id="closeTimeTrials" type="button" data-i18n="Close">Close</button></header>
+          <div class="time-trial-layout"><div class="time-trial-groups" id="timeTrialRouteList" aria-label="Time trial courses"></div><aside class="time-trial-detail" id="timeTrialDetail" aria-live="polite"><p data-i18n="Loading courses and route records…">Loading courses and route records…</p></aside></div>
+          <p id="timeTrialDialogStatus" class="world-map-status" role="status" aria-live="polite"></p>
+          <div class="activity-dialog-actions"><button id="selectTimeTrial" class="strava-export" type="button" disabled data-i18n="Choose this course">Choose this course</button></div>
         </dialog>
         <dialog class="activity-dialog world-map-dialog" id="worldMapDialog" aria-labelledby="worldMapTitle">
           <header class="activity-head world-map-head"><div><span class="activity-eyebrow">ICSA cycling · one connected world</span><h2 id="worldMapTitle">Tidefold World Routes</h2><p>Kies een vaste ronde of combinatie op de doorlopende kaart met kustwegen, heuvels en vier GPX-routes.</p></div><button class="activity-close" id="closeWorldMap" type="button">Close</button></header>
@@ -1045,6 +1098,13 @@
   <button id="clean" title="Hide everything on screen (H key, or say “hide”). Press H, click, or say “show” to bring it back">Hide info</button>
   <button id="showAllMetrics" hidden>All metrics</button>
   <div id="worldCircuitHud" hidden></div>
+  <section id="timeTrialHud" hidden tabindex="-1" aria-label="Time trial progress" aria-live="polite">
+    <header class="time-trial-hud-head"><div><small id="timeTrialHudKind" data-i18n="TIME TRIAL · START → FINISH · {category}">TIME TRIAL · START → FINISH · {category}</small><strong id="timeTrialHudName"></strong></div><span class="time-trial-finite" data-i18n="NO LAPS">NO LAPS</span></header>
+    <div class="time-trial-main"><div><b id="timeTrialElapsed">00:00</b><span data-i18n="Elapsed">Elapsed</span></div><div><b id="timeTrialDistance">—</b><span data-i18n="Distance">Distance</span></div><div><b id="timeTrialRemaining">—</b><span data-i18n="Remaining">Remaining</span></div></div>
+    <div class="time-trial-progress" role="progressbar" aria-label="Time trial progress" aria-valuemin="0" aria-valuemax="100"><i id="timeTrialProgress"></i></div>
+    <div class="time-trial-live"><div><b id="timeTrialSpeed">—</b><span data-i18n="Speed">Speed</span></div><div><b id="timeTrialPower">—</b><span data-i18n="Power">Power</span></div><div><b id="timeTrialCadence">—</b><span data-i18n="Cadence">Cadence</span></div><div><b id="timeTrialHeartRate">—</b><span data-i18n="Heart rate">Heart rate</span></div><div><b id="timeTrialGrade">—</b><span data-i18n="Gradient">Gradient</span></div><div><b id="timeTrialElevation">—</b><span data-i18n="Elevation">Elevation</span></div><div><b id="timeTrialAscent">—</b><span data-i18n="Ascent">Ascent</span></div><div><b id="timeTrialSplit">—</b><span data-i18n="Current kilometre split">Current kilometre split</span></div><div><b id="timeTrialEstimate">—</b><span data-i18n="Finish estimate">Finish estimate</span></div></div>
+    <p class="time-trial-record-live" id="timeTrialRecordLive"></p><div class="time-trial-splits" id="timeTrialSplits"></div>
+  </section>
   <button id="turnWorldAround" hidden title="Turn around and follow this road back">Turn around</button>
   <button id="cameraMode" type="button" hidden title="Change camera view">Camera: POV</button>
   <button id="pauseRide" hidden>Pause</button>
@@ -1183,7 +1243,7 @@ import { createPolylineSampler, worldRoadStep, worldAltitudeScenery, worldScener
 import { splitRoadRange, roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
 import { windyCanyonWind } from './assets/world-windy.js?v=1';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=20';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=21';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround } from './assets/world-mountain-terrain.js?v=9';
@@ -1516,7 +1576,9 @@ if (WORLD_ROUTE && localTestParams) {
   if (['north', 'east', 'south', 'west'].includes(testWindFrom)) settings.worldWindFrom = testWindFrom;
 }
 let worldSelectedCircuit = null;
-let WORLD_MAP_MODULE = null, worldRouteRuntimeModule = null, worldRouteGeometryModule = null, worldElevationSamplers = null, worldRouteRuntime = null, worldRouteRuntimeGraph = null, worldRouteGraph = null, worldRouteSamples = [], worldTourMarkTextures = [], worldRouteChoice = { startId: 'coast-start', direction: 'forward' };
+let worldSelectedTrial = null;
+let WORLD_MAP_MODULE = null, worldTimeTrialModule = null, worldRouteRuntimeModule = null, worldRouteGeometryModule = null, worldElevationSamplers = null, worldRouteRuntime = null, worldRouteRuntimeGraph = null, worldRouteGraph = null, worldRouteSamples = [], worldTourMarkTextures = [], worldRouteChoice = { startId: 'coast-start', direction: 'forward' };
+const selectedWorldItinerary = () => worldSelectedTrial || worldSelectedCircuit;
 function harmonizeWorldRouteElevations(graph) {
   const profiles = new Map(), nodeHeights = new Map(graph.nodes.map(node => [node.id, { sum: 0, count: 0, node }]));
   for (const segment of graph.segments) {
@@ -1553,8 +1615,9 @@ function harmonizeWorldRouteElevations(graph) {
 }
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=36');
-  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=15');
+  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=16');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=13');
+  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=1');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
   // Use the same centripetal curves as the original LiDAR course renderer.
   // The runtime, pavement mesh and terrain clearance now share this one road line.
@@ -1577,16 +1640,20 @@ if (WORLD_ROUTE) {
     }
   }
   const routeParam = new URLSearchParams(location.search).get('route');
+  const trialParam = new URLSearchParams(location.search).get('trial');
+  const trialDefinition = worldTimeTrialModule.WORLD_TIME_TRIALS.find(item => item.id === trialParam);
+  const trial = trialDefinition ? worldTimeTrialModule.compileWorldTimeTrial(worldRouteGraph, trialDefinition) : null;
+  worldSelectedTrial = trial;
   const chosenRouteId = routeParam || (!new URLSearchParams(location.search).has('start') ? worldRouteChoice.routeId : null);
   const circuitDefinition = WORLD_CIRCUITS.find(item=>item.id===chosenRouteId);
-  const circuit = circuitDefinition ? compileWorldCircuit(worldRouteGraph,circuitDefinition) : null;
+  const circuit = !trial && circuitDefinition ? compileWorldCircuit(worldRouteGraph,circuitDefinition) : null;
   const launchParams = new URLSearchParams(location.search);
-  window.vrideWorldRaceConfig = resolveWorldRaceConfig({ graph: WORLD_MAP_MODULE.WORLD_MAP_GRAPH, circuit: circuitDefinition, storedRace: worldRouteChoice.race, params: launchParams });
+  window.vrideWorldRaceConfig = resolveWorldRaceConfig({ graph: WORLD_MAP_MODULE.WORLD_MAP_GRAPH, circuit: trial ? null : circuitDefinition, storedRace: worldRouteChoice.race, params: launchParams });
   worldSelectedCircuit = circuit;
-  const startId = circuit?.start || new URLSearchParams(location.search).get('start') || worldRouteChoice.startId;
-  const direction = new URLSearchParams(location.search).get('direction') || worldRouteChoice.direction;
+  const startId = trial?.start || circuit?.start || new URLSearchParams(location.search).get('start') || worldRouteChoice.startId;
+  const direction = trial || circuit ? 'forward' : new URLSearchParams(location.search).get('direction') || worldRouteChoice.direction;
   worldRouteRuntimeGraph = { ...worldRouteGraph, nodes: [...worldRouteGraph.nodes], segments: [...worldRouteGraph.segments] };
-  const startApproach = circuit || worldRouteGraph.startSegments?.[startId] ? null : worldRouteGeometryModule.createWorldRouteStartApproach(worldRouteGraph, {
+  const startApproach = circuit || trial || worldRouteGraph.startSegments?.[startId] ? null : worldRouteGeometryModule.createWorldRouteStartApproach(worldRouteGraph, {
     startNodeId: startId,
     direction,
     // Give a junction start a calm, readable roll-in before the next choice.
@@ -1597,8 +1664,8 @@ if (WORLD_ROUTE) {
     worldRouteRuntimeGraph.nodes.push(startApproach.node);
     worldRouteRuntimeGraph.segments.push(startApproach.segment);
   }
-  worldRouteRuntime = worldRouteRuntimeModule.createWorldRouteRuntime({ graph: worldRouteRuntimeGraph, startNodeId: startApproach?.startNodeId || startId, direction: circuit ? 'forward' : direction, itinerary: circuit?.legs });
-  worldRouteChoice = { startId, direction: circuit ? 'forward' : direction, routeId: circuit?.id || null, race: window.vrideWorldRaceConfig };
+  worldRouteRuntime = worldRouteRuntimeModule.createWorldRouteRuntime({ graph: worldRouteRuntimeGraph, startNodeId: startApproach?.startNodeId || startId, direction: circuit || trial ? 'forward' : direction, itinerary: trial?.legs || circuit?.legs, finite: !!trial });
+  worldRouteChoice = { startId, direction: circuit || trial ? 'forward' : direction, routeId: trial?.id || circuit?.id || null, race: window.vrideWorldRaceConfig };
 }
 const trackLapHud = TRACK_ROUTE ? mountTrackLapHud() : null;
 const climbEventHud = WORLD_TUESDAY || WORLD_ROUTE ? mountClimbEventHud() : null;
@@ -3142,8 +3209,8 @@ if (WORLD_ROUTE) {
   // Sparse points from the selected circuit fit the very coarse world grid to
   // the road the rider will follow. Dense all-network projection over-lowered
   // shared vertices where inactive routes crossed nearby.
-  if (worldSelectedCircuit?.legs?.length) {
-    const activeRouteSegments = new Set(worldSelectedCircuit.legs.map(leg => leg.edgeId));
+  if (selectedWorldItinerary()?.legs?.length) {
+    const activeRouteSegments = new Set(selectedWorldItinerary().legs.map(leg => leg.edgeId));
     const sampleSpacing = Math.max(48, TC * 0.5);
     const routeGroundBySection = new Map();
     for (const point of worldRouteSamples) {
@@ -5578,7 +5645,8 @@ const setHills = pct => {
 };
 
 /* ---------- launch screen and GPX route preview ---------- */
-let selectedRoute = COURSE_PARAM || '';
+let selectedTimeTrialId = new URLSearchParams(location.search).get('trial') || '';
+let selectedRoute = selectedTimeTrialId ? 'time-trial' : COURSE_PARAM || '';
 const selectedRouteLabel = () => {
   const translate = source => window.ICSA_I18N?.t(source) || source;
   if (selectedRoute === 'custom') return customSaved?.name || window.ICSA_I18N?.t('Imported route') || 'Imported route';
@@ -5586,7 +5654,8 @@ const selectedRouteLabel = () => {
     : selectedRoute === 'live' ? `${translate('Terrain Profile Route')} · ${translate(LIVE_PROFILES[liveProfileKey].name)}`
       : selectedRoute === 'surface-lab' ? 'NEO Surface Lab'
         : selectedRoute === 'track' ? '1 km Athletics Track'
-          : selectedRoute === 'world-tuesday' ? 'World Map · Tuesday Hill Loop' : selectedRoute === 'world' ? 'Tidefold Coast · World Map' : 'Alpine Valley';
+          : selectedRoute === 'world-tuesday' ? 'World Map · Tuesday Hill Loop' : selectedRoute === 'world' ? 'Tidefold Coast · World Map' : selectedRoute === 'time-trial' ? 'Time Trials · {name}' : 'Alpine Valley';
+  if (selectedRoute === 'time-trial') return translate(source).replace('{name}', translate(window.vrideTimeTrialById?.(selectedTimeTrialId)?.name || worldSelectedTrial?.name || 'Time Trials'));
   return translate(source);
 };
 const startRideLabel = connected => connected
@@ -6547,6 +6616,86 @@ let worldComparisonCatalog = [];
 let worldRouteSummaryById = new Map();
 const worldCompareSelected = new Set();
 const worldTranslate = (source, values = {}) => window.ICSA_I18N?.t(source, values) || source.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
+const escapeTimeTrialHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+let worldTimeTrialCatalog = [];
+let selectedTimeTrial = null;
+const timeTrialFormatTime = seconds => {
+  if (!Number.isFinite(Number(seconds)) || Number(seconds) < 0) return '—';
+  const whole = Math.floor(Number(seconds)), hundredths = Math.floor((Number(seconds) - whole) * 100);
+  return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
+};
+function drawTimeTrialProfile(route) {
+  const canvas = $('timeTrialProfile'), ctx = canvas.getContext('2d');
+  const width = Math.max(220, canvas.clientWidth), height = 86, dpr = devicePixelRatio || 1;
+  canvas.width = width * dpr; canvas.height = height * dpr; ctx.scale(dpr, dpr); ctx.clearRect(0, 0, width, height);
+  const points = [];
+  const profileLegs = route.profileLegs || [];
+  if (!profileLegs.length || profileLegs.some(leg => typeof leg.sampleElevation !== 'function')) throw new Error(`The elevation profile for ${route.id} is unavailable.`);
+  for (let distance = 0; distance <= route.distanceMeters; distance += Math.max(1, route.distanceMeters / 90)) {
+    const leg = profileLegs.find(item => distance <= item.startMeters + item.lengthMeters) || profileLegs.at(-1);
+    const local = Math.min(leg.lengthMeters, Math.max(0, distance - leg.startMeters));
+    points.push({ distance, elevation: leg.sampleElevation(leg.reverse ? leg.lengthMeters - local : local) });
+  }
+  const low = Math.min(...points.map(point => point.elevation)), high = Math.max(...points.map(point => point.elevation));
+  const x = distance => 9 + (width - 18) * distance / route.distanceMeters;
+  const y = elevation => height - 11 - (height - 22) * (elevation - low) / Math.max(1, high - low);
+  ctx.strokeStyle = '#d9dfcf'; ctx.lineWidth = 1;
+  for (let row = 1; row < 4; row++) { ctx.beginPath(); ctx.moveTo(6, row * height / 4); ctx.lineTo(width - 6, row * height / 4); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(x(points[0].distance), height - 8);
+  for (const point of points) ctx.lineTo(x(point.distance), y(point.elevation));
+  ctx.lineTo(width - 9, height - 8); ctx.closePath(); ctx.fillStyle = '#dfe9cf'; ctx.fill();
+  ctx.beginPath(); points.forEach((point, index) => index ? ctx.lineTo(x(point.distance), y(point.elevation)) : ctx.moveTo(x(point.distance), y(point.elevation)));
+  ctx.strokeStyle = '#63804b'; ctx.lineWidth = 2; ctx.stroke();
+}
+function renderTimeTrialDetail(route) {
+  selectedTimeTrial = route;
+  const language = window.ICSA_I18N?.language || 'en', record = window.vrideGetWorldTimeTrialRecords?.().get(route.id);
+  const distance = new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(route.distanceMeters / 1000);
+  const ascent = new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(route.ascentMeters);
+  $('timeTrialDetail').innerHTML = `<span class="world-step">${worldTranslate(route.category === 'flat' ? 'Flat' : route.category === 'hilly' ? 'Hilly' : 'Mountain')}</span><h3>${escapeTimeTrialHtml(worldTranslate(route.name))}</h3><div class="time-trial-endpoints"><span>${escapeTimeTrialHtml(worldTranslate('Start'))} · ${escapeTimeTrialHtml(worldTranslate(route.startLabel))}</span><i aria-hidden="true">→</i><span>${escapeTimeTrialHtml(worldTranslate('Finish'))} · ${escapeTimeTrialHtml(worldTranslate(route.finishLabel))}</span></div><div class="time-trial-stats"><div><b>${distance} km</b><span>${escapeTimeTrialHtml(worldTranslate('Distance'))}</span></div><div><b>+${ascent} m</b><span>${escapeTimeTrialHtml(worldTranslate('Elevation gain'))}</span></div><div><b>${escapeTimeTrialHtml(worldTranslate('Point-to-point'))}</b><span>${escapeTimeTrialHtml(worldTranslate('No laps'))}</span></div><div><b>${escapeTimeTrialHtml(route.legs.length)}</b><span>${escapeTimeTrialHtml(worldTranslate('Connected road sections'))}</span></div></div><canvas id="timeTrialProfile" aria-label="${escapeTimeTrialHtml(worldTranslate('Elevation profile for {name}', { name: worldTranslate(route.name) }))}"></canvas><p class="time-trial-record">${record ? escapeTimeTrialHtml(worldTranslate('Personal best: {time} · {date}', { time: timeTrialFormatTime(record.timeSeconds), date: record.startedAt ? new Date(record.startedAt).toLocaleDateString(language) : '—' })) : escapeTimeTrialHtml(worldTranslate('No personal record yet. Complete and save this course to set one.'))}</p>`;
+  $('selectTimeTrial').disabled = false;
+  $('timeTrialDialogStatus').textContent = worldTranslate('Point-to-point · no laps');
+  requestAnimationFrame(() => { if ($('timeTrialProfile')) drawTimeTrialProfile(route); });
+  for (const button of document.querySelectorAll('.time-trial-option')) button.setAttribute('aria-pressed', String(button.dataset.trialId === route.id));
+}
+async function openTimeTrialDialog() {
+  const status = $('timeTrialDialogStatus');
+  status.textContent = worldTranslate('Loading courses and route records…');
+  $('timeTrialDialog').showModal();
+  try {
+    const [map, geometry, catalog] = await Promise.all([
+      import('./assets/world-map-graph.js?v=36'), import('./assets/world-route-geometry.js?v=13'),
+      import('./assets/world-time-trials.js?v=1')
+    ]);
+    worldTimeTrialModule = catalog;
+    const graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);
+    harmonizeWorldRouteElevations(graph);
+    worldTimeTrialCatalog = catalog.compileAllWorldTimeTrials(graph);
+    window.vrideTimeTrialById = id => worldTimeTrialCatalog.find(route => route.id === id) || null;
+    const groups = [['flat', 'Flat'], ['hilly', 'Hilly'], ['mountain', 'Mountain']];
+    $('timeTrialRouteList').innerHTML = groups.map(([category, label]) => `<section class="time-trial-group" aria-label="${worldTranslate(label)}"><h3>${worldTranslate(label)}</h3>${worldTimeTrialCatalog.filter(route => route.category === category).map(route => `<button class="time-trial-option" type="button" data-trial-id="${route.id}" aria-pressed="false"><strong>${escapeTimeTrialHtml(worldTranslate(route.name))}</strong><span>${(route.distanceMeters / 1000).toFixed(1)} km · +${Math.round(route.ascentMeters)} m · ${escapeTimeTrialHtml(worldTranslate('START → FINISH'))}</span><b>${escapeTimeTrialHtml(worldTranslate('No laps'))}</b></button>`).join('')}</section>`).join('');
+    for (const button of document.querySelectorAll('.time-trial-option')) button.addEventListener('click', () => renderTimeTrialDetail(window.vrideTimeTrialById(button.dataset.trialId)));
+    const preferred = worldTimeTrialCatalog.find(route => route.id === selectedTimeTrialId) || worldTimeTrialCatalog[0];
+    renderTimeTrialDetail(preferred);
+    status.textContent = worldTranslate('Ten courses · all distances and elevation are calculated from the connected route graph.');
+  } catch (error) {
+    $('timeTrialDetail').innerHTML = `<p role="alert">${escapeTimeTrialHtml(worldTranslate('Courses could not be loaded. Try again.'))}</p>`;
+    $('selectTimeTrial').disabled = true;
+    status.textContent = String(error?.message || error);
+  }
+}
+function chooseTimeTrial() {
+  if (!selectedTimeTrial) return;
+  selectedTimeTrialId = selectedTimeTrial.id;
+  selectedRoute = 'time-trial';
+  routeCards.forEach(card => card.classList.toggle('selected', card.dataset.route === 'time-trial'));
+  $('worldMapSelectionMeta').textContent = worldTranslate('{distance} km · +{ascent} m · START → FINISH · no laps', { distance: (selectedTimeTrial.distanceMeters / 1000).toFixed(1), ascent: Math.round(selectedTimeTrial.ascentMeters) });
+  $('startRide').textContent = startRideLabel(!!bike.dev);
+  showRouteDetails('world');
+  $('timeTrialDialog').close();
+}
+if ($('closeTimeTrials')) $('closeTimeTrials').onclick = () => $('timeTrialDialog').close();
+if ($('selectTimeTrial')) $('selectTimeTrial').onclick = chooseTimeTrial;
 let worldMapStartId = 'coast-start';
 let worldMapDirection = 'forward', worldMapCircuitId = '';
 let worldRaceEnabled = false, worldRaceDifficulty = 'around';
@@ -6564,7 +6713,7 @@ try {
 } catch {}
 async function openWorldMapDialog() {
   worldMapUi ||= await import('./assets/world-map-graph.js?v=36');
-  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=15');
+  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=16');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
   const routeSelect=$('worldCircuitSelect');
@@ -6965,7 +7114,7 @@ function drawLocalCourseMap() {
   if (WORLD_ROUTE) {
     const routeState = worldRouteRuntime?.getState();
     const currentSegment = worldRouteGraph.segments.find(segment => segment.id === routeState?.segmentId);
-    const circuitSegments = (worldSelectedCircuit?.legs || [])
+    const circuitSegments = (selectedWorldItinerary()?.legs || [])
       .map(leg => worldRouteGraph.segments.find(segment => segment.id === leg.edgeId))
       .filter(segment => segment && !segment.logicalOnly);
     const focusSegments = circuitSegments.length ? circuitSegments : currentSegment ? [currentSegment] : [];
@@ -6988,7 +7137,7 @@ function drawLocalCourseMap() {
   ctx.strokeStyle='#ffffff16'; ctx.lineWidth=1;
   for(let ring=1;ring<=3;ring++){ctx.beginPath();ctx.arc(size/2,size/2,ring*58,0,Math.PI*2);ctx.stroke();}
   if (WORLD_ROUTE) {
-    const selectedIds = new Set((worldSelectedCircuit?.legs || []).map(leg => leg.edgeId));
+    const selectedIds = new Set((selectedWorldItinerary()?.legs || []).map(leg => leg.edgeId));
     const currentSegment = worldRouteRuntime?.getState()?.segmentId;
     for (const segment of worldRouteGraph.segments) {
       if (segment.logicalOnly) continue;
@@ -7022,7 +7171,7 @@ async function initRideGpxMap() {
   const box = $('rideGpxMap');
   if (COURSE !== 'custom') {
     box.hidden = false;
-    $('rideGpxMapTitle').textContent = WORLD_ROUTE && worldSelectedCircuit ? worldSelectedCircuit.name : window.ICSA_I18N?.t('Live route map') || 'Live route map';
+    $('rideGpxMapTitle').textContent = WORLD_ROUTE && selectedWorldItinerary() ? selectedWorldItinerary().name : window.ICSA_I18N?.t('Live route map') || 'Live route map';
     drawLocalCourseMap();
     return;
   }
@@ -7338,6 +7487,7 @@ for (const card of routeCards) {
   card.addEventListener('click', () => {
     clearPendingRideStart();
     if (card.dataset.route === 'world-map') { openWorldMapDialog(); return; }
+    if (card.dataset.route === 'time-trial') { openTimeTrialDialog(); return; }
     if (card.dataset.route === 'custom' && !savedGpxRoutes.length) {
       $('creator').classList.add('open');
       return;
@@ -7502,6 +7652,19 @@ $('startRide').addEventListener('click', () => {
     try { selectedGpxChanged = JSON.stringify(JSON.parse(localStorage.getItem('vride-custom-route') || 'null')) !== JSON.stringify(customSaved); }
     catch { selectedGpxChanged = true; }
   }
+  if (selectedRoute === 'time-trial') {
+    const trialId = selectedTimeTrialId || 'tt-coast-sprint';
+    if (COURSE_PARAM !== 'world' || new URLSearchParams(location.search).get('trial') !== trialId) {
+      const params = new URLSearchParams({ course: 'world', trial: trialId, race: '0' });
+      const nextSearch = keepLocalTestTrainer(`?${params.toString()}`);
+      sessionStorage.setItem('vride-launcher-used', '1');
+      if (bike.dev) rememberPendingRideStart(nextSearch);
+      else clearPendingRideStart();
+      sessionStorage.setItem('vride-sidebar-used', settings.metricsSidebar ? '1' : '0');
+      location.search = nextSearch;
+      return;
+    }
+  }
   if (selectedRoute === 'world') {
     const setup = (() => { try { return JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}'); } catch { return {}; } })();
     const params = new URLSearchParams({ course: 'world', start: setup.startId || 'coast-start', direction: setup.direction || 'forward' });
@@ -7522,7 +7685,8 @@ $('startRide').addEventListener('click', () => {
       return;
     }
   }
-  if (selectedRoute === (COURSE_PARAM || '') && !selectedGpxChanged) {
+  const sameLoadedCourse = selectedRoute === (COURSE_PARAM || '') || (selectedRoute === 'time-trial' && COURSE_PARAM === 'world' && new URLSearchParams(location.search).get('trial') === selectedTimeTrialId);
+  if (sameLoadedCourse && !selectedGpxChanged) {
     clearPendingRideStart();
     landing.classList.add('hidden');
     updatePersonalizedGreetings();
@@ -7535,6 +7699,7 @@ $('startRide').addEventListener('click', () => {
   }
   const nextSearch = keepLocalTestTrainer(selectedRoute === 'custom'
     ? `?course=custom&gpxReload=${Date.now()}`
+    : selectedRoute === 'time-trial' ? `?course=world&trial=${encodeURIComponent(selectedTimeTrialId || 'tt-coast-sprint')}&race=0`
     : selectedRoute ? `?course=${encodeURIComponent(selectedRoute)}` : '');
   sessionStorage.setItem('vride-launcher-used', '1');
   if (bike.dev) rememberPendingRideStart(nextSearch);
@@ -7946,13 +8111,14 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   const activities=read(ACTIVITY_KEY).filter(x=>x&&x.id);
   for(const old of read(LEGACY_KEY)){const id=`legacy-${old.t}`;if(!activities.some(x=>x.id===id))activities.push({id,startedAt:old.t,routeName:old.c==='leckhampton'?'Leckhampton Hill':'Alpine Valley',distanceMeters:old.m||0,durationSeconds:old.s||0,samples:[],legacy:true})}
   const persist=()=>{try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activities.slice(-100)))}catch{}};persist();
+  window.vrideGetWorldTimeTrialRecords = () => worldTimeTrialModule?.getWorldTimeTrialRecords(activities) || new Map();
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let activity=null, activityResult=null, elapsed=0, segment=0, companionRideEnded=false;
   const snap=()=>{if(!activity)return;const now=performance.now();if(!activity.paused)elapsed+=(now-segment)/1000;segment=now;activity.durationSeconds=elapsed;activity.distanceMeters=Math.round(st.dist);try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}};
   const format=(value,unit,digits=0)=>value==null?'—':`${Number(value).toFixed(digits)} ${unit}`;
   function drawChart(a){const canvas=$('activityChart'),ctx=canvas.getContext('2d'),dpr=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);ctx.strokeStyle='#ffffff18';ctx.lineWidth=1;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(30,h*i/4);ctx.lineTo(w-12,h*i/4);ctx.stroke()}const rows=a.samples||[];if(rows.length<2){ctx.fillStyle='#cdb99a';ctx.font='12px sans-serif';ctx.fillText('Not enough recorded samples for a chart',14,24);return}const lines=[['power','#f05632',v=>v.power,500],['speed','#d4f268',v=>v.speed,60],['heart rate','#80b9ff',v=>v.heartRate,220]];lines.forEach(([name,color,get,max])=>{const valid=rows.map(get);if(!valid.some(Number.isFinite))return;ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2;let started=false;valid.forEach((v,i)=>{if(!Number.isFinite(v))return;const x=30+(w-42)*i/(rows.length-1),y=h-15-(h-30)*Math.max(0,Math.min(1,v/max));if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)});ctx.stroke()});ctx.font='10px sans-serif';let lx=12;for(const [name,color] of lines){ctx.fillStyle=color;ctx.fillRect(lx,8,8,8);ctx.fillStyle='#ded5c8';ctx.fillText(name,lx+12,16);lx+=name.length*6+38}}
   function showResult(a, saved = true) {
-    const t = source => window.ICSA_I18N?.t(source) || source;
+    const t = (source, values = {}) => window.ICSA_I18N?.t(source, values) || source.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
     activityResult = a;
     $('syncStrava').hidden = !saved;
     $('syncStrava').disabled = false;
@@ -7966,7 +8132,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     const average = key => { const list = values(key); return list.length ? list.reduce((sum, value) => sum + value, 0) / list.length : null; };
     const maximum = key => { const list = values(key); return list.length ? Math.max(...list) : null; };
     const stats = [
-      ['Date', new Date(a.startedAt).toLocaleDateString()], ['Route', a.routeName],
+      ['Date', new Date(a.startedAt).toLocaleDateString()], ['Route', a.timeTrial?.routeName ? t(a.timeTrial.routeName) : a.routeName],
       ['Duration', format(a.durationSeconds / 60, 'min', 0)], ['Distance', format((a.distanceMeters || 0) / 1000, 'km', 2)],
       ['Average power', format(average('power'), 'W', 0)], ['Maximum power', format(maximum('power'), 'W', 0)],
       ['Average speed', format(average('speed'), 'km/h', 1)], ['Cadence', format(average('cadence'), 'rpm', 0)],
@@ -7974,7 +8140,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
       ['Work', format(a.workKj, 'kJ', 1)], ['Calories', a.calories == null ? '—' : `~${Math.round(a.calories)} kcal`]
     ];
     $('activityResultTitle').textContent = 'Ride analysis';
-    $('activityResultMeta').textContent = `${a.routeName} · ${new Date(a.startedAt).toLocaleString()}`;
+    $('activityResultMeta').textContent = `${a.timeTrial?.routeName ? t(a.timeTrial.routeName) : a.routeName} · ${new Date(a.startedAt).toLocaleString()}`;
     $('activityResultStats').innerHTML = stats.map(([key, value]) => `<div class="activity-stat"><span>${escapeHtml(key)}</span><b>${escapeHtml(value)}</b></div>`).join('');
 
     const lapTimes = Array.isArray(a.lapTimesSeconds) ? a.lapTimesSeconds : [];
@@ -7991,8 +8157,23 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     const raceSection = raceResult
       ? `<article><h3>Race result</h3><p>${raceResult.status === 'finished' ? `Finished · position ${escapeHtml(raceResult.position)}/30 · ${escapeHtml(formatLapTime(raceResult.elapsedSeconds))}${Number.isFinite(raceResult.gapToWinnerSeconds) && raceResult.gapToWinnerSeconds > 0 ? ` · +${escapeHtml(formatLapTime(raceResult.gapToWinnerSeconds))}` : ''}` : `Did not finish · position ${escapeHtml(raceResult.position)}/30`}</p>${Array.isArray(raceResult.results) ? raceResult.results.slice(0, 5).map(row => `<p>${escapeHtml(row.position)}. ${escapeHtml(row.name)} · ${Number.isFinite(row.elapsedSeconds) ? escapeHtml(formatLapTime(row.elapsedSeconds)) : '—'}</p>`).join('') : ''}</article>`
       : '';
+    const trial = a.timeTrial;
+    const trialPreviousRecord = trial?.previousPersonalBest;
+    const trialPreviousRecordLine = trialPreviousRecord
+      ? `<p>${escapeHtml(t('Previous personal best: {time} · {date}', { time: formatLapTime(trialPreviousRecord.timeSeconds), date: trialPreviousRecord.startedAt ? new Date(trialPreviousRecord.startedAt).toLocaleDateString(window.ICSA_I18N?.language || 'en') : '—' }))}</p>`
+      : '';
+    const trialOutcome = trial?.status === 'finished'
+      ? trial.personalBest
+        ? `<p><strong>${escapeHtml(t('New personal best'))}</strong>${trialPreviousRecord ? ` · ${escapeHtml(t('Faster than previous record by {time}', { time: formatLapTime(Math.max(0, trialPreviousRecord.timeSeconds - trial.finishTimeSeconds)) }))}` : ''}</p>`
+        : Number.isFinite(trial.personalBestDeltaSeconds)
+          ? `<p>${escapeHtml(t('Personal best delta: +{time}', { time: formatLapTime(trial.personalBestDeltaSeconds) }))}</p>`
+          : ''
+      : `<p>${escapeHtml(t('Early finishes are not recorded as personal bests.'))}</p>`;
+    const trialSection = trial
+      ? `<article class="time-trial-result"><h3>${t('Time trial result')}</h3><p><strong>${escapeHtml(t('START → FINISH · no laps'))}</strong><br>${escapeHtml(t(trial.status === 'finished' ? 'Finished' : 'Incomplete'))} · ${escapeHtml(t('Distance'))} ${escapeHtml(format((trial.distanceMeters || 0) / 1000, 'km', 2))} · +${escapeHtml(format(trial.ascentMeters, 'm', 0))} ${escapeHtml(t('Elevation gain'))}</p>${trial.status === 'finished' ? `<p>${escapeHtml(t('Time'))}: <strong>${escapeHtml(formatLapTime(trial.finishTimeSeconds))}</strong></p>` : ''}${trialOutcome}${trialPreviousRecordLine}${Array.isArray(trial.splits) && trial.splits.length ? `<h4>${escapeHtml(t('Completed kilometre splits'))}</h4>${trial.splits.map(split => `<p>${escapeHtml(t('Split {number}', { number: split.number }))} · ${escapeHtml(formatLapTime(split.timeSeconds))}${split.finish ? ` · ${escapeHtml(t('Finish'))}` : ''}</p>`).join('')}` : ''}</article>`
+      : '';
     const summary = a.legacy ? 'Older ride: only the original distance and duration were recorded.' : saved ? 'Your ride is saved automatically on this device. Recorded sensor values are shown as measured; unavailable sensors stay blank.' : 'This ride was not saved. This temporary analysis will disappear when you close it.';
-    $('activityAnalysisNotes').innerHTML = `<article><h3>Ride summary</h3><p>${t(summary)}</p></article>${raceSection}${lapSection}${climbSection}<article><h3>Export &amp; Strava</h3><p>Upload this saved ride directly to Strava, or export a TCX file. TCX includes time, distance, power, cadence and heart rate. GPX includes location only for an imported GPS route.</p></article>`;
+    $('activityAnalysisNotes').innerHTML = `<article><h3>Ride summary</h3><p>${t(summary)}</p></article>${trialSection}${raceSection}${lapSection}${climbSection}<article><h3>Export &amp; Strava</h3><p>Upload this saved ride directly to Strava, or export a TCX file. TCX includes time, distance, power, cadence and heart rate. GPX includes location only for an imported GPS route.</p></article>`;
     $('exportGpx').hidden = !(a.gpxRoutePoints?.length);
     $('activitySaveStatus').textContent = t(saved ? 'Saved automatically on this device.' : 'This ride was not saved.');
     $('activityResultsDialog').showModal();
@@ -8004,7 +8185,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     chooseWindDirection();
     activity = {
       id: `ride-${Date.now()}`, startedAt: new Date().toISOString(),
-      routeName: COURSE === 'custom' ? (customSaved?.name || 'GPX route') : WORLD_TUESDAY ? 'World Map · Tuesday Hill Loop' : WORLD_ROUTE ? (worldSelectedCircuit?.name || 'Tidefold Coast · World Map') : COURSE === 'leckhampton' ? 'Leckhampton Hill' : COURSE === 'live' ? `Terrain Profile Route · ${LIVE_PROFILES[liveProfileKey].name}` : TRACK_ROUTE ? '1 km Athletics Track' : 'Alpine Valley',
+      routeName: COURSE === 'custom' ? (customSaved?.name || 'GPX route') : WORLD_TUESDAY ? 'World Map · Tuesday Hill Loop' : WORLD_ROUTE ? (selectedWorldItinerary()?.name || 'Tidefold Coast · World Map') : COURSE === 'leckhampton' ? 'Leckhampton Hill' : COURSE === 'live' ? `Terrain Profile Route · ${LIVE_PROFILES[liveProfileKey].name}` : TRACK_ROUTE ? '1 km Athletics Track' : 'Alpine Valley',
       samples: [], distanceMeters: 0, durationSeconds: 0, ascentMeters: 0, descentMeters: 0,
       maxElevationMeters: Number.isFinite(telemetry.live.elevation) ? telemetry.live.elevation : null,
       lastElevationMeters: Number.isFinite(telemetry.live.elevation) ? telemetry.live.elevation : null,
@@ -8012,6 +8193,12 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
       gpxRoutePoints: COURSE === 'custom' ? (customSaved?.points || []) : [],
       gpxRouteDistanceMeters: COURSE === 'custom' ? Number(customSaved?.distanceKm || 0) * 1000 : 0,
       gpxLoop: COURSE === 'custom' && !!LOOP_ROUTE
+    };
+    if (worldSelectedTrial) activity.timeTrial = {
+      routeId: worldSelectedTrial.id, routeName: worldSelectedTrial.name, category: worldSelectedTrial.category, status: 'running',
+      distanceMeters: worldSelectedTrial.distanceMeters, ascentMeters: worldSelectedTrial.ascentMeters,
+      startLabel: worldSelectedTrial.startLabel, finishLabel: worldSelectedTrial.finishLabel,
+      finishTimeSeconds: null, personalBest: false, personalBestDeltaSeconds: null, splits: []
     };
     trackLapDistanceOrigin = Number(st.dist) || 0;
     trackLapState = TRACK_ROUTE ? createLapTimingState() : null;
@@ -8039,6 +8226,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     $('cameraMode').hidden = false;
     $('pauseRide').hidden = $('endRide').hidden = false;
     $('showAllMetrics').hidden = false;
+    if (worldSelectedTrial) { $('timeTrialHudName').textContent = window.ICSA_I18N?.t(worldSelectedTrial.name) || worldSelectedTrial.name; $('timeTrialHudKind').textContent = worldTranslate('TIME TRIAL · START → FINISH · {category}', { category: worldTranslate(worldSelectedTrial.category === 'flat' ? 'Flat' : worldSelectedTrial.category === 'hilly' ? 'Hilly' : 'Mountain') }); $('timeTrialHud').hidden = false; updateWorldRouteDisplay(); }
   };
   $('pauseRide').onclick=()=>{if(!activity)return;if(activity.paused){activity.pausedSeconds=(activity.pausedSeconds||0)+(Date.now()-(activity.pausedAt||Date.now()))/1000;activity.paused=false;activity.pausedAt=null;segment=performance.now();$('pauseRide').textContent='Pause'}else{snap();activity.paused=true;activity.pausedAt=Date.now();st.v=0;st.target=0;st.power=0;$('pauseRide').textContent='Resume'}snap()};
   if (WORLD_ROUTE) {
@@ -8065,12 +8253,27 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     if (activity.paused && activity.pausedAt) activity.pausedSeconds = (activity.pausedSeconds || 0) + (Date.now() - activity.pausedAt) / 1000;
     updateTrackLapDisplay(true);
     activity.endedAt = new Date().toISOString();
+    if (activity.timeTrial) {
+      const trial = activity.timeTrial, finished = worldRouteRuntime?.getState().finished === true;
+      const priorRecord = window.vrideGetWorldTimeTrialRecords().get(trial.routeId);
+      trial.previousPersonalBest = priorRecord ? { timeSeconds: priorRecord.timeSeconds, startedAt: priorRecord.startedAt } : null;
+      trial.status = finished ? 'finished' : 'incomplete';
+      trial.finishTimeSeconds = finished ? Math.max(0, Number(activity.durationSeconds) || 0) : null;
+      trial.distanceMeters = worldSelectedTrial.distanceMeters;
+      trial.ascentMeters = worldSelectedTrial.ascentMeters;
+      const trialSamples = telemetry.samples.filter((_, index) => index % 5 === 0).slice(-2500).map(sample => ({ elapsed: sample.elapsed, distanceMeters: sample.distanceMeters, power: sample.power, speed: sample.speed, cadence: sample.cadence, heartRate: sample.heartRate, grade: sample.grade, elevation: sample.elevation }));
+      if (finished) trialSamples.push({ elapsed: trial.finishTimeSeconds, distanceMeters: trial.distanceMeters, power: telemetry.live.power, speed: telemetry.live.speed, cadence: telemetry.live.cadence, heartRate: telemetry.live.heartRate, grade, elevation: telemetry.live.elevation });
+      trial.splits = worldTimeTrialModule.summarizeTimeTrialSplits(trialSamples, worldRouteRuntime?.getState().progressMeters || 0, trial.finishTimeSeconds || 0, trial.distanceMeters, finished).completed;
+      trial.personalBest = !!(finished && save && (!priorRecord || trial.finishTimeSeconds < priorRecord.timeSeconds));
+      trial.personalBestDeltaSeconds = finished && priorRecord ? Math.max(0, trial.finishTimeSeconds - priorRecord.timeSeconds) : null;
+    }
     activity.workKj = Math.round(telemetry.energy / 1000 * 10) / 10;
     activity.calories = Math.round(telemetry.energy / 1000 / 4.184 / 0.24);
     activity.samples = telemetry.samples.filter((_, index) => index % 5 === 0).slice(-2500).map(sample => ({
       elapsed:sample.elapsed, distanceMeters:sample.distanceMeters, power:sample.power, speed:sample.speed,
       cadence:sample.cadence, heartRate:sample.heartRate, grade:sample.grade, elevation:sample.elevation
     }));
+    if (activity.timeTrial?.status === 'finished') activity.samples.push({ elapsed:activity.timeTrial.finishTimeSeconds, distanceMeters:activity.timeTrial.distanceMeters, power:telemetry.live.power, speed:telemetry.live.speed, cadence:telemetry.live.cadence, heartRate:telemetry.live.heartRate, grade, elevation:telemetry.live.elevation });
     if (save) { activities.push(activity); persist(); renderActivityHistory(); }
     try { localStorage.removeItem(ACTIVE_KEY); } catch {}
     const done = activity;
@@ -8079,6 +8282,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     setCameraView(0);
     $('pauseRide').hidden = $('endRide').hidden = true;
     $('showAllMetrics').hidden = true; $('allMetricsOverlay').hidden = true;
+    $('timeTrialHud').hidden = true;
     document.body.classList.remove('all-metrics-open');
     showResult(done, save);
     window.vrideCompanionRevoke?.();
@@ -8522,6 +8726,48 @@ let worldCircuitDisplayAt=0;
 function updateWorldRouteDisplay() {
   if (!WORLD_ROUTE || landing.classList.contains('hidden') === false) return;
   const state = worldRouteRuntime.getState();
+  if (worldSelectedTrial) {
+    const active = window.icsaActivity, distance = worldSelectedTrial.distanceMeters;
+    const progress = Math.min(distance, state.progressMeters), remaining = Math.max(0, distance - progress);
+    const elapsed = active ? (window.icsaElapsed?.() ?? Number(active.durationSeconds) ?? 0) : 0;
+    const language = window.ICSA_I18N?.language || 'en', number = value => new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value);
+    $('timeTrialHud').hidden = !active;
+    if (active) {
+      $('timeTrialHudName').textContent = window.ICSA_I18N?.t(worldSelectedTrial.name) || worldSelectedTrial.name;
+      $('timeTrialElapsed').textContent = timeTrialFormatTime(elapsed);
+      $('timeTrialDistance').textContent = `${number(progress / 1000)} km`;
+      $('timeTrialRemaining').textContent = `${number(remaining / 1000)} km`;
+      const progressPercent = distance > 0 ? Math.min(100, 100 * progress / distance) : 0;
+      $('timeTrialProgress').style.width = `${progressPercent}%`;
+      $('timeTrialProgress').parentElement.setAttribute('aria-valuenow', progressPercent.toFixed(1));
+      const hasMetric = value => value !== null && value !== undefined && Number.isFinite(Number(value));
+      const showMetric = (value, unit, digits = 0) => hasMetric(value) ? `${number(Number(value).toFixed(digits))} ${unit}` : '—';
+      $('timeTrialSpeed').textContent = showMetric(telemetry.live.speed, 'km/h', 1);
+      $('timeTrialPower').textContent = telemetry.trainerPowerSeen ? showMetric(telemetry.live.power, 'W') : '—';
+      $('timeTrialCadence').textContent = hasMetric(telemetry.live.cadence) ? showMetric(telemetry.live.cadence, 'rpm') : '—';
+      $('timeTrialHeartRate').textContent = hasMetric(telemetry.live.heartRate) ? showMetric(telemetry.live.heartRate, 'bpm') : '—';
+      $('timeTrialGrade').textContent = hasMetric(grade) ? `${number(grade)}%` : '—';
+      $('timeTrialElevation').textContent = hasMetric(telemetry.live.elevation) ? showMetric(telemetry.live.elevation, 'm') : '—';
+      $('timeTrialAscent').textContent = hasMetric(active.ascentMeters) ? `+${showMetric(active.ascentMeters, 'm')}` : '—';
+      const splitSummary = worldTimeTrialModule.summarizeTimeTrialSplits(telemetry.samples, progress, elapsed, distance, false);
+      $('timeTrialSplit').textContent = splitSummary.current ? timeTrialFormatTime(splitSummary.current.timeSeconds) : '—';
+      const speedMps = Number(telemetry.live.speed) / 3.6;
+      $('timeTrialEstimate').textContent = Number.isFinite(speedMps) && speedMps > 0.5 && remaining > 0 ? timeTrialFormatTime(elapsed + remaining / speedMps) : '—';
+      const personalBest = window.vrideGetWorldTimeTrialRecords?.().get(worldSelectedTrial.id);
+      const personalBestElapsed = personalBest ? worldTimeTrialModule.getElapsedTimeAtDistance(personalBest.samples, progress) : null;
+      $('timeTrialRecordLive').textContent = personalBest
+        ? personalBestElapsed == null
+          ? worldTranslate('Personal best: {time}', { time: timeTrialFormatTime(personalBest.timeSeconds) })
+          : worldTranslate('PB {time} · at {distance}: {delta}', { time: timeTrialFormatTime(personalBest.timeSeconds), distance: `${number(progress / 1000)} km`, delta: `${elapsed > personalBestElapsed ? '+' : elapsed < personalBestElapsed ? '−' : ''}${timeTrialFormatTime(Math.abs(elapsed - personalBestElapsed))}` })
+        : worldTranslate('No personal best yet');
+      $('timeTrialSplits').innerHTML = splitSummary.completed.map(split => `<p><span>${escapeTimeTrialHtml(worldTranslate('Split {number}', { number: split.number }))}</span><b>${timeTrialFormatTime(split.timeSeconds)}</b></p>`).join('');
+      if (state.finished && !active.timeTrial?.completionHandled) {
+        active.timeTrial.completionHandled = true;
+        st.v = st.target = 0;
+        window.vrideCompanionFinishRide?.(true);
+      }
+    }
+  } else $('timeTrialHud').hidden = true;
   if (worldSelectedCircuit && performance.now()>=worldCircuitDisplayAt) {
     worldCircuitDisplayAt=performance.now()+500;
     const lap=Math.floor(state.progressMeters/worldSelectedCircuit.distanceMeters)+1;
@@ -8660,11 +8906,16 @@ function tick() {
   if (testTrainerEnabled && window.icsaActivity && !paused && localTestSpeedMps !== null) st.v = localTestSpeedMps;
   if (!paused) {
     if (WORLD_ROUTE) {
-      worldRouteRuntime.advance(st.v * dt, { cadenceRpm: telemetry.live.cadence, elapsedMs: dt * 1000 });
-      st.s = worldRouteRuntime.getState().progressMeters;
+      const before = worldRouteRuntime.getState();
+      const frameDistance = worldSelectedTrial ? Math.min(st.v * dt, before.remainingDistanceMeters) : st.v * dt;
+      worldRouteRuntime.advance(frameDistance, { cadenceRpm: telemetry.live.cadence, elapsedMs: dt * 1000 });
+      const after = worldRouteRuntime.getState();
+      st.s = after.progressMeters;
+      st.dist += frameDistance;
+      if (worldSelectedTrial && after.finished) st.v = st.target = 0;
     } else if (LOOP_ROUTE) st.s = (st.s + st.v * dt) % LEN;
     else { st.s = Math.min(LEN, st.s + st.v * dt); if (st.s >= LEN) st.v = 0; }
-    st.dist += st.v * dt;
+    if (!WORLD_ROUTE) st.dist += st.v * dt;
     grade += (pose.t.y * 100 - grade) * Math.min(1, dt * 2);
   }
   updatePacerSimulation(dt, paused);

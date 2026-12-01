@@ -1,4 +1,4 @@
-import { createElevationProfileSampler } from './world-route-runtime.js?v=15';
+import { createElevationProfileSampler } from './world-route-runtime.js?v=16';
 import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=36';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */
@@ -68,10 +68,10 @@ export function resolveWorldRaceConfig({graph, circuit, storedRace = {}, params 
  const requested = params.has('race') ? params.get('race') === '1' : storedRace.enabled === true;
  return Object.freeze({enabled: !!circuit && isWorldRoadCircuit(graph, circuit) && requested, difficulty});
 }
-export function compileWorldCircuit(graph,circuit) {
+export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfileLegs=false}={}) {
  const edges=new Map(graph.segments.map(s=>[s.id,s]));let node=circuit.start;const legs=[];
  for(const entry of circuit.edges){const reverse=entry.startsWith('-'),id=reverse?entry.slice(1):entry,edge=edges.get(id);if(!edge)throw new Error(`Unknown edge ${id}`);const from=reverse?edge.to:edge.from,to=reverse?edge.from:edge.to;if(from!==node)throw new Error(`Circuit ${circuit.id} disconnected at ${id}: expected ${node}, got ${from}`);legs.push({edgeId:id,fromNodeId:from,toNodeId:to,reverse});node=to;}
- if(node!==circuit.start)throw new Error(`Circuit ${circuit.id} is not closed`);
+ if(allowOpen ? node===circuit.start : node!==circuit.start)throw new Error(allowOpen ? `Route ${circuit.id} must have a distinct finish` : `Circuit ${circuit.id} is not closed`);
  const sums=new Map(graph.nodes.map(n=>[n.id,{sum:0,count:0,node:n}]));
  for(const e of graph.segments){const p=e.elevationProfile||[],a=Number(p[0]?.[1]??e.profileBaseMeters??0),b=Number(p.at(-1)?.[1]??e.profileBaseMeters??0);for(const [id,h] of [[e.from,a],[e.to,b]]){const v=sums.get(id);v.sum+=h;v.count++;}}
  const height=id=>{const v=sums.get(id),h=Number(v.node.elevationMeters);return Number.isFinite(h)?h:v.sum/Math.max(v.count,1)};
@@ -92,5 +92,5 @@ export function compileWorldCircuit(graph,circuit) {
  let ascentMeters=0,previous=elevationAt(0);
  for(let progress=25;progress<distanceMeters;progress+=25){const current=elevationAt(progress);ascentMeters+=Math.max(0,current-previous);previous=current;}
  ascentMeters+=Math.max(0,elevationAt(distanceMeters)-previous);
- return {...circuit,legs,distanceMeters,ascentMeters};
+ return {...circuit,legs,...(includeProfileLegs?{profileLegs:runtimeLegs}:{}),distanceMeters,ascentMeters,finishNodeId:node,closed:node===circuit.start};
 }

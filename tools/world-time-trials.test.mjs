@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { WORLD_MAP_GRAPH } from '../assets/world-map-graph.js';
+import { buildWorldRouteGeometry } from '../assets/world-route-geometry.js';
+import { createWorldRouteRuntime } from '../assets/world-route-runtime.js';
+import { WORLD_CIRCUITS, compileWorldCircuit } from '../assets/world-circuits.js';
+import { compileAllWorldTimeTrials, compileWorldTimeTrial, getElapsedTimeAtDistance, getWorldTimeTrialRecords, summarizeTimeTrialSplits } from '../assets/world-time-trials.js';
+
+const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
+const trials = compileAllWorldTimeTrials(graph);
+
+test('all ten trials are connected, finite routes with graph-derived distance and ascent', () => {
+  assert.equal(trials.length, 10);
+  assert.deepEqual(Object.fromEntries(['flat', 'hilly', 'mountain'].map(category => [category, trials.filter(route => route.category === category).length])), { flat: 3, hilly: 4, mountain: 3 });
+  assert.equal(new Set(trials.map(route => route.id)).size, 10);
+  for (const route of trials) {
+    assert.ok(route.distanceMeters > 0);
+    assert.ok(Number.isFinite(route.ascentMeters) && route.ascentMeters >= 0);
+    assert.notEqual(route.finishNodeId, route.start);
+    assert.equal(route.closed, false);
+    assert.equal(route.legs.at(-1).toNodeId, route.finishNodeId);
+    assert.equal(route.profileLegs.length, route.legs.length);
+    assert.ok(route.profileLegs.every(leg => typeof leg.sampleElevation === 'function' && Number.isFinite(leg.sampleElevation(leg.lengthMeters / 2))));
+    assert.equal(route.distanceMeters, route.legs.reduce((sum, leg) => sum + graph.segments.find(segment => segment.id === leg.edgeId).lengthMeters, 0));
+    const first = graph.segments.find(segment => segment.id === route.legs[0].edgeId);
+    const last = graph.segments.find(segment => segment.id === route.legs.at(-1).edgeId);
+    assert.ok(first && last);
+  }
+  assert.deepEqual(trials.find(route => route.id === 'tt-leuven-rolling').legs.map(leg => leg.edgeId), ['leuven-city-route']);
+  assert.deepEqual(trials.find(route => route.id === 'tt-flanders-classic').legs.map(leg => leg.edgeId), ['tuesday-flanders-route']);
+  assert.deepEqual(trials.find(route => route.id === 'tt-pienza-hills').legs.map(leg => leg.edgeId), ['pienza-route']);
+  assert.deepEqual(trials.find(route => route.id === 'tt-borderlands-epic').legs.map(leg => leg.edgeId), ['tuesday-border-route']);
+});
+
+test('finite runtime clamps overshoot at the finish and never begins another leg', () => {
+  const route = trials.find(item => item.id === 'tt-coastline-tempo');
+  const ride = createWorldRouteRuntime({ graph, startNodeId: route.start, itinerary: route.legs, finite: true });
+  const result = ride.advance(route.distanceMeters * 3, { cadenceRpm: 80, elapsedMs: 900000 });
+  assert.equal(result.events.filter(event => event.type === 'route-finished').length, 1);
+  assert.equal(result.state.finished, true);
+  assert.equal(result.state.progressMeters, route.distanceMeters);
+  assert.equal(result.state.remainingDistanceMeters, 0);
+  assert.equal(result.state.plannedNextEdgeId, null);
+  assert.equal(ride.sampleAt(route.distanceMeters * 4).segmentProgressMeters, graph.segments.find(segment => segment.id === route.legs.at(-1).edgeId).lengthMeters);
+  const repeated = ride.advance(route.distanceMeters, { cadenceRpm: 80, elapsedMs: 900000 });
+  assert.deepEqual(repeated.events, []);
+  assert.equal(repeated.state.progressMeters, route.distanceMeters);
+  assert.equal(repeated.state.segmentId, route.legs.at(-1).edgeId);
+});
+
+test('time-trial definitions reject duplicate IDs, repeated edges, broken paths, closed paths and zero distance', () => {
+  const base = { id: 'tt-test', category: 'flat', start: 'coast-start', edges: ['coast-west'] };
+  assert.throws(() => compileAllWorldTimeTrials(graph, [base, { ...base }]), /Duplicate/);
+  assert.throws(() => compileWorldTimeTrial(graph, { ...base, id: '' }));
+  assert.throws(() => compileWorldTimeTrial(graph, { ...base, edges: ['coast-west', 'coast-west'] }));
+  assert.throws(() => compileWorldTimeTrial(graph, { ...base, edges: ['missing-road'] }), /Unknown edge/);
+  const loop = WORLD_CIRCUITS.find(route => route.id === 'track-one');
+  assert.throws(() => compileWorldTimeTrial(graph, { ...loop, id: 'tt-closed', category: 'flat' }), /distinct finish/);
+  const zeroGraph = { nodes: [{ id: 'a', elevationMeters: 0 }, { id: 'b', elevationMeters: 0 }], segments: [{ id: 'zero', from: 'a', to: 'b', lengthMeters: 0, mapPoints: [[0, 0], [1, 0]], elevationProfile: [[0, 0], [0, 0]] }] };
+  assert.throws(() => compileWorldTimeTrial(zeroGraph, { id: 'tt-zero', category: 'flat', start: 'a', edges: ['zero'] }), /positive distance/);
+});
+
+test('saved completed activities alone determine the fastest personal record per route', () => {
+  const activities = [
+    { id: 'slow', startedAt: '2026-01-02T00:00:00Z', distanceMeters: 9600, timeTrial: { routeId: 'tt-coastline-tempo', status: 'finished', finishTimeSeconds: 700, distanceMeters: 9600 } },
+    { id: 'best', startedAt: '2026-01-03T00:00:00Z', distanceMeters: 9600, timeTrial: { routeId: 'tt-coastline-tempo', status: 'finished', finishTimeSeconds: 640, distanceMeters: 9600 } },
+    { id: 'incomplete', distanceMeters: 9600, timeTrial: { routeId: 'tt-coastline-tempo', status: 'incomplete', finishTimeSeconds: 500, distanceMeters: 9600 } },
+    { id: 'unsaved', saved: false, distanceMeters: 9600, timeTrial: { routeId: 'tt-coastline-tempo', status: 'finished', finishTimeSeconds: 400, distanceMeters: 9600 } },
+    { id: 'short', distanceMeters: 5000, timeTrial: { routeId: 'tt-coastline-tempo', status: 'finished', finishTimeSeconds: 300, distanceMeters: 9600 } },
+    { id: 'bad-time', distanceMeters: 9600, timeTrial: { routeId: 'tt-coastline-tempo', status: 'finished', finishTimeSeconds: -1, distanceMeters: 9600 } }
+  ];
+  const records = getWorldTimeTrialRecords(activities);
+  assert.equal(records.size, 1);
+  assert.equal(records.get('tt-coastline-tempo').activityId, 'best');
+  assert.equal(records.get('tt-coastline-tempo').timeSeconds, 640);
+  assert.equal(getWorldTimeTrialRecords(activities.slice(0, 1)).get('tt-coastline-tempo').timeSeconds, 700);
+});
+
+test('kilometre splits interpolate measured samples and stop at the finite finish', () => {
+  const splits = summarizeTimeTrialSplits([
+    { distanceMeters: 0, elapsed: 0 }, { distanceMeters: 1000, elapsed: 100 },
+    { distanceMeters: 2000, elapsed: 205 }, { distanceMeters: 3000, elapsed: 315 }
+  ], 2500, 260, 2500, true);
+  assert.deepEqual(splits.completed.map(split => Math.round(split.timeSeconds)), [100, 105, 55]);
+  assert.equal(splits.completed.at(-1).finish, true);
+  const accountA = getWorldTimeTrialRecords([{ id: 'a', distanceMeters: 3200, timeTrial: { routeId: 'tt-coast-sprint', status: 'finished', distanceMeters: 3200, finishTimeSeconds: 500 } }]);
+  const accountB = getWorldTimeTrialRecords([]);
+  assert.equal(accountA.has('tt-coast-sprint'), true);
+  assert.equal(accountB.has('tt-coast-sprint'), false);
+});
+
+test('record comparison interpolates the saved best effort at the same course distance', () => {
+  const samples = [{ distanceMeters: 0, elapsed: 0 }, { distanceMeters: 500, elapsed: 60 }, { distanceMeters: 1500, elapsed: 190 }];
+  assert.equal(getElapsedTimeAtDistance(samples, 0), 0);
+  assert.equal(getElapsedTimeAtDistance(samples, 1000), 125);
+  assert.equal(getElapsedTimeAtDistance(samples, 1600), null);
+  assert.equal(getElapsedTimeAtDistance(samples, -1), null);
+  assert.equal(getElapsedTimeAtDistance([{ distanceMeters: 400, elapsed: 72 }, { distanceMeters: 1000, elapsed: 120 }], 100), null);
+  assert.equal(getElapsedTimeAtDistance([{ distanceMeters: 400, elapsed: 72 }, { distanceMeters: 1000, elapsed: 120 }], 400), 72);
+  assert.equal(getElapsedTimeAtDistance([{ distanceMeters: 400, elapsed: 72 }, { distanceMeters: 1000, elapsed: 120 }], 0), null);
+  const records = getWorldTimeTrialRecords([{ id: 'best', startedAt: '2026-01-03T00:00:00Z', distanceMeters: 1500, samples, timeTrial: { routeId: 'tt-test', status: 'finished', finishTimeSeconds: 190, distanceMeters: 1500 } }]);
+  assert.deepEqual(records.get('tt-test').samples, samples);
+});
+
+test('ordinary World Map circuits remain closed and repeated', () => {
+  const circuit = compileWorldCircuit(graph, WORLD_CIRCUITS.find(route => route.id === 'coast-short'));
+  const ride = createWorldRouteRuntime({ graph, startNodeId: circuit.start, itinerary: circuit.legs });
+  ride.advance(circuit.distanceMeters * 2 + 10, { cadenceRpm: 80, elapsedMs: 100000 });
+  assert.equal(ride.getState().finite, false);
+  assert.equal(ride.getState().circuitLeg, 0);
+  assert.ok(ride.getState().progressMeters > circuit.distanceMeters * 2);
+});
