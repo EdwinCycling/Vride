@@ -1119,7 +1119,7 @@ import { mountClimbEventHud } from './assets/climb-event-ui.js';
 import { mountRaceHud } from './assets/race-hud.js?v=1';
 import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=4';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN } from './assets/cycling-physics.js?v=3';
-import { createPolylineSampler, worldRoadStep, worldAltitudeScenery, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=6';
+import { createPolylineSampler, worldRoadStep, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { splitRoadRange, roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
 import { windyCanyonWind } from './assets/world-windy.js?v=1';
@@ -4273,12 +4273,13 @@ reportBootProgress('trees', 84, 'Planting trees');
     }     // mapped street and field trees
   }
   // A sparse, altitude-aware roadside layer gives each part of the long climb a distinct character.
-  const worldShrubs = [], worldRocks = [];
+  const worldShrubs = [], worldRocks = [], worldFlowers = [];
+  const flowerCap = Math.round(160 + sceneQuality * 440);
   if (WORLD_ROUTE) for (const segment of worldRouteGraph.segments) {
     if (segment.logicalOnly || segment.kind === 'trail' || segment.kind === 'sand') continue;
-    const alpine = segment.id === 'stelvio-ai-climb' || segment.id === 'stelvio-ridge-continuation';
+    const scenery = worldSceneryProfile(segment), alpine = scenery.biome === 'alpine';
     const sample = createPolylineSampler(segment.mapPoints);
-    for (let ratio = .005; ratio < .995; ratio += alpine ? .0035 : .018) {
+    for (let ratio = .005; ratio < .995; ratio += scenery.sampleStep) {
       const p = sample(ratio), before = sample(Math.max(0,ratio-.0005)), after = sample(Math.min(1,ratio+.0005));
       const dx=after[0]-before[0], dz=after[1]-before[1], length=Math.hypot(dx,dz)||1;
       for (const side of [-1,1]) {
@@ -4286,9 +4287,14 @@ reportBootProgress('trees', 84, 'Planting trees');
         const road=nearRoad(x,z); if (road && road.d < 6) continue;
         const y=meshH(x,z), biome=worldAltitudeScenery(y);
         if (y<2 || (!alpine && z>worldShorelineZ(x)-30)) continue;
-        if (alpine && rnd() < biome.treeDensity*.65 && spots.length < treeCap && (!road || road.d>11)) spots.push([x,y,z,.65+rnd()*.5]);
-        if (rnd() < .36*(1-biome.snow)) worldShrubs.push([x,y,z,.55+rnd()*.7]);
-        if (rnd() < (alpine ? .25+biome.rock*.65 : .15)) worldRocks.push([x,y,z,.4+rnd()*(alpine?1.5:.8),biome.snow]);
+        if (scenery.roadsideTreeLine && rnd() < biome.treeDensity*.65 && spots.length < treeCap && (!road || road.d>11)) spots.push([x,y,z,.65+rnd()*.5]);
+        if (rnd() < scenery.shrubChance*(1-biome.snow)) worldShrubs.push([x,y,z,scenery.shrubSize+rnd()*.55,scenery.shrubColor]);
+        if (rnd() < scenery.rockChance+biome.rock*scenery.rockBoost) worldRocks.push([x,y,z,.4+rnd()*scenery.rockSize,biome.snow,scenery.rockColor]);
+        if (scenery.flowerChance && worldFlowers.length < flowerCap && rnd() < scenery.flowerChance*(1-biome.snow)) {
+          const flowerOffset=offset+2+rnd()*4, fx=p[0]-dz/length*flowerOffset*side, fz=p[1]+dx/length*flowerOffset*side;
+          const flowerRoad=nearRoad(fx,fz);
+          if ((!flowerRoad || flowerRoad.d>6) && fz<=worldShorelineZ(fx)-30) worldFlowers.push([fx,meshH(fx,fz),fz,.7+rnd()*.55,scenery.flowerColor]);
+        }
       }
     }
   }
@@ -4442,17 +4448,29 @@ reportBootProgress('trees', 84, 'Planting trees');
     { offset: [0, 0.28, 0], scale: [1.08, 0.66, 0.88], rot: [0.15, 0.6, -0.1], tint: [0.98, 0.97, 0.95] },
     { offset: [0.42, 0.16, 0.24], scale: [0.68, 0.44, 0.62], rot: [-0.2, 1.9, 0.25], tint: [0.84, 0.82, 0.80] }
   ]);
+  const wildflowerGeo = makeOrganicCluster(() => new THREE.DodecahedronGeometry(0.13, 0), [
+    { offset: [0, 0.17, 0], scale: [0.9, 0.48, 0.9], tint: [1, 1, 1] },
+    { offset: [0.18, 0.12, 0], scale: [0.68, 0.38, 0.68], rot: [0.2, 0.9, 0], tint: [1, 1, 1] },
+    { offset: [-0.16, 0.11, 0.08], scale: [0.62, 0.35, 0.62], rot: [-0.1, 1.8, 0.2], tint: [1, 1, 1] },
+    { offset: [0.04, 0.1, -0.17], scale: [0.58, 0.34, 0.58], rot: [0.1, 2.5, -0.1], tint: [1, 1, 1] }
+  ]);
   if (worldShrubs.length) {
-    const shrubs=new THREE.InstancedMesh(shrubClusterGeo,new THREE.MeshStandardMaterial({color:0x6e854d,roughness:0.94,vertexColors:true}),worldShrubs.length);
-    worldShrubs.forEach(([x,y,z,size],i)=>{q.setFromAxisAngle(up,rnd()*6.283);shrubs.setMatrixAt(i,m4.compose(ps.set(x,y-0.06,z),q,sc.set(size,size*.85,size*.92)));shrubs.setColorAt(i,col.setRGB(0.84+rnd()*0.22,0.88+rnd()*0.18,0.78+rnd()*0.18));});
+    const shrubs=new THREE.InstancedMesh(shrubClusterGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.94,vertexColors:true}),worldShrubs.length);
+    worldShrubs.forEach(([x,y,z,size,color],i)=>{q.setFromAxisAngle(up,rnd()*6.283);shrubs.setMatrixAt(i,m4.compose(ps.set(x,y-0.06,z),q,sc.set(size,size*.85,size*.92)));shrubs.setColorAt(i,col.setRGB(Math.min(1,color[0]*(.93+rnd()*.12)),Math.min(1,color[1]*(.93+rnd()*.12)),Math.min(1,color[2]*(.93+rnd()*.12))));});
     shrubs.castShadow=true; shrubs.receiveShadow=true; shrubs.frustumCulled=false; shrubs.userData.maxInstanceCount=worldShrubs.length;
     scene.add(shrubs); sceneryLodTargets.push({ mesh: shrubs, maxCount: worldShrubs.length, kind: 'scenery' });
   }
   if (worldRocks.length) {
-    const rocks=new THREE.InstancedMesh(cragRockGeo,new THREE.MeshStandardMaterial({color:0x938f82,roughness:0.96,flatShading:true,vertexColors:true}),worldRocks.length);
-    worldRocks.forEach(([x,y,z,size,snow],i)=>{q.setFromEuler(new THREE.Euler(rnd()*0.25,rnd()*6.283,rnd()*0.25));rocks.setMatrixAt(i,m4.compose(ps.set(x,y-0.05,z),q,sc.set(size*1.08,size*.82,size*.95)));rocks.setColorAt(i,col.setRGB(.72+snow*.28,.72+snow*.27,.68+snow*.30));});
+    const rocks=new THREE.InstancedMesh(cragRockGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.96,flatShading:true,vertexColors:true}),worldRocks.length);
+    worldRocks.forEach(([x,y,z,size,snow,color],i)=>{q.setFromEuler(new THREE.Euler(rnd()*0.25,rnd()*6.283,rnd()*0.25));rocks.setMatrixAt(i,m4.compose(ps.set(x,y-0.05,z),q,sc.set(size*1.08,size*.82,size*.95)));const snowTint=snow*.36;rocks.setColorAt(i,col.setRGB(Math.min(1,color[0]+(1-color[0])*snowTint),Math.min(1,color[1]+(1-color[1])*snowTint),Math.min(1,color[2]+(1-color[2])*snowTint)));});
     rocks.castShadow=true; rocks.receiveShadow=true; rocks.frustumCulled=false; rocks.userData.maxInstanceCount=worldRocks.length;
     scene.add(rocks); sceneryLodTargets.push({ mesh: rocks, maxCount: worldRocks.length, kind: 'scenery' });
+  }
+  if (worldFlowers.length) {
+    const flowers=new THREE.InstancedMesh(wildflowerGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.88,vertexColors:true}),worldFlowers.length);
+    worldFlowers.forEach(([x,y,z,size,color],i)=>{q.setFromAxisAngle(up,rnd()*6.283);flowers.setMatrixAt(i,m4.compose(ps.set(x,y+0.015,z),q,sc.set(size,size,size)));flowers.setColorAt(i,col.setRGB(Math.min(1,color[0]*(.92+rnd()*.12)),Math.min(1,color[1]*(.92+rnd()*.12)),Math.min(1,color[2]*(.92+rnd()*.12))));});
+    flowers.castShadow=false; flowers.receiveShadow=false; flowers.frustumCulled=false; flowers.userData.maxInstanceCount=worldFlowers.length;
+    scene.add(flowers); sceneryLodTargets.push({ mesh: flowers, maxCount: worldFlowers.length, kind: 'scenery' });
   }
   if (pineShrubs.length) {
     const bushMat = new THREE.MeshStandardMaterial({ color: 0x4b6d41, roughness: 0.95, vertexColors: true });
