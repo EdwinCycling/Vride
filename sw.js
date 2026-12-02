@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v134';
+const CACHE = 'icsa-shell-v135';
 const SHELL = [
   '/', '/index.html', '/ride.html', '/account.html', '/account-bootstrap.js', '/account-ui.js',
   '/firebase/account-page.js', '/firebase/config.js', '/firebase/vride-firebase.js', '/firebase/storage-policy.mjs', '/firebase/cloud-storage-watcher.mjs', '/firebase/realtime-presence.mjs',

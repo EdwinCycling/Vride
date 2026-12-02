@@ -352,7 +352,7 @@
   .metric { box-sizing:border-box; flex:0 0 108px; min-width:108px; padding: 8px 10px; border-radius: 10px; background: rgba(12,11,10,.34); backdrop-filter: blur(6px); text-shadow: 0 1px 8px #000; }
   .metric b { display: block; font-size: 24px; font-weight: 300; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .metric span { font-size: 8px; letter-spacing: .11em; text-transform: uppercase; opacity: .72; }
-  #settingsOverlay { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: rgba(6,5,4,.78); backdrop-filter: blur(12px); }
+  #settingsOverlay { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; background: rgba(6,5,4,.78); backdrop-filter: blur(12px); }
   #settingsOverlay.open { display: grid; }
   .activity-dialog { box-sizing:border-box; width:min(940px, calc(100vw - 24px)); max-width:calc(100vw - 24px); min-width:0; max-height:90vh; overflow-x:hidden; overflow-y:auto; padding:26px; border:1px solid rgba(255,255,255,.16); border-radius:22px; color:#fff; background:linear-gradient(145deg,#1d1a17,#11100f); box-shadow:0 28px 90px #000b; }
   .activity-dialog > * { box-sizing:border-box; min-width:0; max-width:100%; }
@@ -6193,9 +6193,7 @@ syncTrainerAutoReconnectAvailability();
 const trainerButtonLabel = () => bike.dev
   ? (bike.point ? (bike.tacxPoint && roadFeelEnabled ? rideUiText('Trainer connected · grade + Road Feel') : rideUiText('Trainer connected · grade control active')) : rideUiText('Trainer connected · live power'))
   : bike.busyJoin ? rideUiText('Connecting to trainer…')
-    : autoReconnectEnabled() && !canReconnectSavedTrainer() ? rideUiText('Automatic reconnect is not available in this browser.')
-      : trainerAutoMessage && autoReconnectEnabled() ? rideUiText('Looking for your saved trainer…')
-        : bike.known || (lastTrainer() && navigator.bluetooth?.getDevices) ? rideUiText('Reconnect trainer') : rideUiText('Connect trainer');
+    : bike.known || (lastTrainer()?.id && navigator.bluetooth) ? rideUiText('Reconnect trainer') : rideUiText('Connect trainer');
 let roadFeelEnabled = false;
 // How much of the road's gradient the trainer is asked to feel. New users start at full gradient;
 // descents count half again. ?hills=50 gives half climbs and quarter descents; ?hills=0 turns it off.
@@ -9067,7 +9065,7 @@ async function tryAutoReconnectTrainer(preloadedDevice = null) {
       if (!dev) {
         trainerAutoMessage = rideUiText(canEnumerateSavedTrainer
           ? 'Saved browser permission not found. Use Connect trainer to pair again.'
-          : 'Automatic reconnect is not available in this browser.');
+          : 'This browser cannot list saved trainers after reload. Reconnect manually after a new tab opens.');
         return;
       }
       canRetry = true;
@@ -9093,9 +9091,11 @@ autoReconnectTrainerToggles.forEach(toggle => toggle.addEventListener('change', 
   try { localStorage.setItem(TRAINER_AUTO_RECONNECT_KEY, autoReconnectTrainerEnabled ? '1' : '0'); } catch {}
   syncTrainerAutoReconnectControls();
   stopAutoTrainerRetry();
-  trainerAutoMessage = autoReconnectEnabled()
-    ? canReconnectSavedTrainer() ? rideUiText('Checking the saved trainer…') : rideUiText('Automatic reconnect is not available in this browser.')
-    : '';
+  trainerAutoMessage = !autoReconnectEnabled() ? ''
+    : canReconnectSavedTrainer() ? rideUiText('Checking the saved trainer…')
+      : lastTrainer()?.id
+        ? rideUiText('This browser cannot list saved trainers after reload. Reconnect manually after a new tab opens.')
+        : rideUiText('Pair a trainer once before enabling automatic reconnect.');
   updateDeviceInventory();
   if (autoReconnectEnabled()) tryAutoReconnectTrainer();
 }));
