@@ -1,10 +1,19 @@
 const MAX_ROUTE_LENGTH = 150;
 const MAX_METERS = 1_000_000;
 const MAX_WORLD_VALUE = 1_000_000;
+const MAX_POWER_W = 5_000;
+const MAX_ROUTE_NAME_LENGTH = 120;
+const MAX_FIRST_NAME_LENGTH = 32;
 const USER_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 const finiteBetween = (value, min, max) =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+
+const firstNameOnly = value => {
+  if (typeof value !== 'string') return '';
+  const firstName = value.trim().split(/\s+/)[0] || '';
+  return firstName.length <= MAX_FIRST_NAME_LENGTH && !/[\u0000-\u001f\u007f]/.test(firstName) ? firstName : '';
+};
 
 /** Return the small, public RTDB record for a currently active ride. */
 export function buildPresenceRecord(uid, state) {
@@ -20,6 +29,12 @@ export function buildPresenceRecord(uid, state) {
     length: state.length,
     loop: state.loop,
   };
+  if (typeof state.routeName === 'string' && state.routeName.trim().length > 0 && state.routeName.length <= MAX_ROUTE_NAME_LENGTH) {
+    record.routeName = state.routeName.trim();
+  }
+  const firstName = firstNameOnly(state.firstName);
+  if (firstName) record.firstName = firstName;
+  if (finiteBetween(state.powerW, 0, MAX_POWER_W)) record.powerW = Math.round(state.powerW);
 
   if (state.route === 'world') {
     if (typeof state.road !== 'string' || !state.road.length || state.road.length > MAX_ROUTE_LENGTH ||
@@ -83,6 +98,7 @@ export function createRealtimePresence({ database, auth, databaseSdk }) {
       let rosterUnsubscribe = null;
       let rosterGeneration = 0;
       let hasPublishedRecord = false;
+      let optionalFieldsSupported = null;
       let lastPublishedRecord = null;
       let publishChain = Promise.resolve();
       const sameRecord = (left, right) => left && right &&
@@ -100,10 +116,25 @@ export function createRealtimePresence({ database, auth, databaseSdk }) {
             lastPublishedRecord = null;
             return;
           }
-          if (hasPublishedRecord && sameRecord(record, lastPublishedRecord)) return;
-          await set(ownRef, record);
+          const legacyRecord = { ...record };
+          delete legacyRecord.routeName;
+          delete legacyRecord.firstName;
+          delete legacyRecord.powerW;
+          let recordToPublish = optionalFieldsSupported === false ? legacyRecord : record;
+          if (hasPublishedRecord && sameRecord(recordToPublish, lastPublishedRecord)) return;
+          try {
+            await set(ownRef, recordToPublish);
+            if (recordToPublish !== legacyRecord && Object.keys(recordToPublish).length > Object.keys(legacyRecord).length) {
+              optionalFieldsSupported = true;
+            }
+          } catch (error) {
+            if (recordToPublish === legacyRecord || Object.keys(record).length === Object.keys(legacyRecord).length) throw error;
+            await set(ownRef, legacyRecord);
+            optionalFieldsSupported = false;
+            recordToPublish = legacyRecord;
+          }
           hasPublishedRecord = true;
-          lastPublishedRecord = record;
+          lastPublishedRecord = recordToPublish;
         });
         publishChain.catch(error => onError(error));
       };

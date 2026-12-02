@@ -194,7 +194,10 @@
   .setup-more { display: block; }
   .setup-more > :not(summary) { margin-top: 10px; }
   .device-status { color:#cdb99a; font-size:11px; }
+  .trainer-auto-connect { display:flex; align-items:flex-start; gap:7px; color:#bdae98; font-size:11px; line-height:1.4; }
+  .trainer-auto-connect input { margin:2px 0 0; }
   #trainerConnectionStatus.connected, #heartRateConnectionStatus.connected { color:#78d69b; }
+  #trainerConnectionStatus.looking { color:#f0d47a; }
   .recent-ride-list { display:grid; gap:7px; margin-top:10px; }
   .recent-ride { display:flex; justify-content:space-between; gap:12px; width:100%; text-align:left; color:#fff; background:#ffffff08; border:1px solid #ffffff16; border-radius:11px; padding:10px 12px; cursor:pointer; }
   .recent-ride small { color:#cdb99a; }
@@ -429,6 +432,7 @@
   .route-detail-toggle, .setup-more { border-color:#deddd5; }
   .route-detail-toggle summary, .setup-more summary { color:#565850; }
   #trainerConnectionStatus.connected, #heartRateConnectionStatus.connected { color:#347b3d; font-weight:700; }
+  #trainerConnectionStatus.looking { color:#8a6716; font-weight:650; }
   .device-ready { display:grid; grid-template-columns:42px 1fr; gap:4px 12px; align-items:center; padding:14px; border:1px solid #d4e6a2; border-radius:12px; background:linear-gradient(120deg,#f2f8dc,#fff); }
   .device-ready:not([hidden]) { animation:readyArrival .35s ease-out both; }
   @keyframes readyArrival { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
@@ -1098,6 +1102,8 @@
         <div class="panel-title"><span>Ride setup</span><span class="device-note" id="trainerConnectionStatus">Trainer not connected</span></div>
         <div class="ride-actions">
           <button class="secondary wide" id="landingTrainer">Connect trainer</button>
+          <label class="trainer-auto-connect device-note"><input id="autoReconnectTrainer" type="checkbox"><span>Automatically reconnect to last trainer</span></label>
+          <small class="device-note">Uses the Bluetooth permission saved in this browser. Keep this route screen open while the trainer starts.</small>
           <button class="secondary wide" id="landingOpenSettings">Settings</button>
           <details class="setup-more"><summary>Preferences &amp; sensors</summary>
           <button class="secondary wide" id="landingRoadFeel" title="Experimental Tacx NEO proprietary Road Feel protocol">Tacx Road Feel: off</button>
@@ -5829,9 +5835,22 @@ function setWindSetting(key, value) {
 }
 const heartDevice = { dev: null, known: null, contact: null, battery: null, tries: 0, lastRR: [], lastValue: 0 };
 const TRAINER_KEY = 'golden-hour-ride-trainer';
+const TRAINER_AUTO_RECONNECT_KEY = 'vride-auto-connect-trainer-v1';
 const HEART_KEY = 'vride-heart-rate-device';
+const autoReconnectTrainerToggle = $('autoReconnectTrainer');
+autoReconnectTrainerToggle.disabled = !navigator.bluetooth?.getDevices;
+try { autoReconnectTrainerToggle.checked = localStorage.getItem(TRAINER_AUTO_RECONNECT_KEY) === '1'; } catch {}
+let trainerAutoMessage = '';
+let trainerAutoRetryTimer = null;
+let trainerAutoAttempt = null;
+let trainerAutoGeneration = 0;
+const autoReconnectEnabled = () => autoReconnectTrainerToggle.checked;
 const lastTrainer = () => { try { return JSON.parse(localStorage.getItem(TRAINER_KEY)) || null; } catch { return null; } };
 const lastHeartDevice = () => { try { return JSON.parse(localStorage.getItem(HEART_KEY)) || null; } catch { return null; } };
+const trainerButtonLabel = () => bike.dev
+  ? (bike.point ? (bike.tacxPoint && roadFeelEnabled ? 'Trainer connected · grade + Road Feel' : 'Trainer connected · grade control active') : 'Trainer connected · live power')
+  : trainerAutoMessage && autoReconnectEnabled() ? 'Looking for trainer…'
+    : bike.known || (lastTrainer() && navigator.bluetooth?.getDevices) ? 'Reconnect trainer' : 'Connect trainer';
 let roadFeelEnabled = false;
 // How much of the road's gradient the trainer is asked to feel. New users start at full gradient;
 // descents count half again. ?hills=50 gives half climbs and quarter descents; ?hills=0 turns it off.
@@ -6189,17 +6208,22 @@ const setSidebarMode = enabled => {
 };
 function updateDeviceInventory() {
   const fmt = (source, values) => source.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
+  const savedTrainer = lastTrainer();
+  const trainerLabel = trainerButtonLabel();
+  const trainerStatus = bike.dev ? 'Trainer connected'
+    : trainerAutoMessage || (savedTrainer ? 'Saved trainer not connected' : 'Trainer not connected');
   const rows = [
-    ['Trainer', bike.dev?.name || lastTrainer()?.name || 'Not paired', !!bike.dev, bike.dev ? fmt('power: {power} W · grade: {grade}% · FTMS: {ftms} · Tacx: {tacx}', { power: Math.round(st.power), grade: grade.toFixed(1), ftms: bike.point ? 'yes' : 'no', tacx: bike.tacxPoint ? 'yes' : 'no' }) : 'Stored browser permission may reconnect automatically'],
+    ['Trainer', bike.dev?.name || savedTrainer?.name || 'Not paired', !!bike.dev, bike.dev ? fmt('power: {power} W · grade: {grade}% · FTMS: {ftms} · Tacx: {tacx}', { power: Math.round(st.power), grade: grade.toFixed(1), ftms: bike.point ? 'yes' : 'no', tacx: bike.tacxPoint ? 'yes' : 'no' }) : trainerAutoMessage || (autoReconnectEnabled() ? 'Automatic reconnect is enabled in this browser.' : 'Automatic reconnect is off.')],
     ['Heart rate', heartDevice.dev?.name || lastHeartDevice()?.name || 'Not paired', !!heartDevice.dev, heartDevice.dev ? fmt('HR: {hr} bpm · contact: {contact} · battery: {battery}%', { hr: telemetry.live.heartRate ?? '—', contact: heartDevice.contact ?? 'unknown', battery: heartDevice.battery ?? '—' }) : 'Heart Rate service'],
     ['Telemetry', 'Live and derived data', bike.dev || heartDevice.dev, fmt('power {power} · speed {speed} · cadence {cadence} · HR {hr}', { power: telemetry.sources.power || '—', speed: telemetry.sources.speed || '—', cadence: telemetry.sources.cadence || '—', hr: telemetry.sources.heartRate || '—' })]
   ];
   $('deviceInventory').innerHTML = rows.map(([type, name, live, detail]) =>
     `<div><span class="status-dot${live ? ' live' : ''}"></span><b>${type}:</b> ${name}<br><span>${detail}</span></div>`).join('');
-  $('landingTrainer').textContent = bike.dev ? (bike.tacxPoint && roadFeelEnabled ? 'Trainer connected · grade + Road Feel' : 'Trainer connected') : (lastTrainer() ? 'Reconnect trainer' : 'Connect trainer');
+  $('landingTrainer').textContent = trainerLabel;
   $('landingHeartRate').textContent = heartDevice.dev ? `Heart rate connected · ${telemetry.live.heartRate ?? '—'} bpm` : (lastHeartDevice() ? 'Reconnect heart-rate sensor' : 'Connect heart-rate sensor');
-  $('trainerConnectionStatus').textContent = bike.dev ? `Trainer connected · ${Math.round(st.power)} W` : 'Trainer not connected';
+  $('trainerConnectionStatus').textContent = trainerStatus;
   $('trainerConnectionStatus').classList.toggle('connected', !!bike.dev);
+  $('trainerConnectionStatus').classList.toggle('looking', !bike.dev && autoReconnectEnabled());
   $('trainerReady').hidden = !bike.dev;
   $('trainerReady').querySelector('strong').textContent = `Trainer ready${personalizedName() ? `, ${personalizedName()}` : ''} — let’s ride`;
   $('trainerReadyDetail').textContent = bike.dev ? `${bike.dev.name || 'Smart trainer'} · ${Math.round(st.power)} W power${bike.point ? ' · gradient control ready' : ''}` : '';
@@ -8235,20 +8259,8 @@ $('startRide').addEventListener('click', () => {
   location.search = nextSearch;
 });
 const btLabel = () => {
-  const last = lastTrainer();
-  $('bt').textContent = bike.dev ? (bike.point ? 'Trainer: power and gradient' : 'Trainer: power only')
-    : bike.known || (last && navigator.bluetooth && navigator.bluetooth.getDevices) ? 'Reconnect trainer' : 'Connect trainer';
-  if ($('landingTrainer')) {
-    $('landingTrainer').textContent = bike.dev
-      ? (bike.point ? (bike.tacxPoint && roadFeelEnabled ? 'Trainer connected · grade + Road Feel' : 'Trainer connected · grade control active') : 'Trainer connected · live power')
-      : (bike.known ? 'Reconnect trainer' : 'Connect trainer');
-  }
-  $('startRide').disabled = !bike.dev;
-  $('trainerReady').hidden = !bike.dev;
-  $('trainerReady').querySelector('strong').textContent = `Trainer ready${personalizedName() ? `, ${personalizedName()}` : ''} — let’s ride`;
-  $('trainerReadyDetail').textContent = bike.dev ? `${bike.dev.name || 'Smart trainer'} · ${Math.round(st.power)} W power${bike.point ? ' · gradient control ready' : ''}` : '';
-  $('startRide').textContent = startRideLabel(!!bike.dev);
-  $('startRide').classList.toggle('is-ready', !!bike.dev);
+  $('bt').textContent = bike.dev ? (bike.point ? 'Trainer: power and gradient' : 'Trainer: power only') : trainerButtonLabel();
+  updateDeviceInventory();
   if (bike.dev && landing.classList.contains('hidden')) startActivityOrWaitForPedaling();
 };
 if (testTrainerEnabled) {
@@ -8503,11 +8515,15 @@ async function useTrainer(dev) {
   if (!watched.has(dev)) {
     watched.add(dev);
     dev.addEventListener('gattserverdisconnected', () => {
-      st.trainer = false; clearInterval(bike.timer); bike.dev = bike.point = bike.tacxPoint = null; btLabel();
+      st.trainer = false; clearInterval(bike.timer); bike.dev = bike.point = bike.tacxPoint = null;
+      stopAutoTrainerRetry();
+      trainerAutoMessage = autoReconnectEnabled() ? 'Trainer disconnected. Reconnecting…' : 'Trainer disconnected.';
+      btLabel();
       rejoin(dev);
     });
   }
   bike.dev = bike.known = dev; bike.tries = 0; $('bt').title = dev.name || '';
+  trainerAutoMessage = '';
   try { localStorage.setItem(TRAINER_KEY, JSON.stringify({ id: dev.id, name: dev.name || '' })); } catch {}
   await ftmsStart(server);
   await tacxStart(server);
@@ -8575,6 +8591,12 @@ async function rejoin(dev) {
     if (bike.dev || bike.known !== dev) return;
     try { await useTrainer(dev); return; } catch (err) { clearInterval(bike.timer); bike.dev = bike.point = null; }
   }
+  if (!bike.dev && bike.known === dev && autoReconnectEnabled()) {
+    trainerAutoMessage = 'Trainer disconnected. Continuing automatic search…';
+    updateDeviceInventory();
+    scheduleAutoTrainerRetry(10_000);
+    return;
+  }
   btLabel();
 }
 
@@ -8587,10 +8609,93 @@ async function knownTrainers() {
   return list;
 }
 
+function stopAutoTrainerRetry() {
+  if (trainerAutoRetryTimer) clearTimeout(trainerAutoRetryTimer);
+  trainerAutoRetryTimer = null;
+  trainerAutoGeneration++;
+}
+function scheduleAutoTrainerRetry(delay = 10_000) {
+  if (trainerAutoRetryTimer) clearTimeout(trainerAutoRetryTimer);
+  trainerAutoRetryTimer = null;
+  if (!autoReconnectEnabled() || bike.dev) return;
+  const generation = trainerAutoGeneration;
+  trainerAutoRetryTimer = setTimeout(() => {
+    trainerAutoRetryTimer = null;
+    if (generation === trainerAutoGeneration) tryAutoReconnectTrainer();
+  }, delay);
+}
+async function tryAutoReconnectTrainer(preloadedDevice = null) {
+  if (!autoReconnectEnabled() || bike.dev) return;
+  if (trainerAutoRetryTimer) clearTimeout(trainerAutoRetryTimer);
+  trainerAutoRetryTimer = null;
+  if (!navigator.bluetooth?.getDevices) {
+    trainerAutoMessage = 'Automatic reconnect is not available in this browser.';
+    updateDeviceInventory();
+    return;
+  }
+  if (document.hidden || landing.classList.contains('hidden')) {
+    trainerAutoMessage = 'Waiting until the route menu is visible.';
+    updateDeviceInventory();
+    scheduleAutoTrainerRetry(10_000);
+    return;
+  }
+  if (bike.busyJoin || trainerAutoAttempt) { scheduleAutoTrainerRetry(2_000); return; }
+  const saved = lastTrainer();
+  if (!saved?.id) {
+    trainerAutoMessage = 'Pair a trainer once before enabling automatic reconnect.';
+    updateDeviceInventory();
+    return;
+  }
+  const generation = trainerAutoGeneration;
+  const attempt = (async () => {
+    let canRetry = false;
+    bike.busyJoin = true;
+    trainerAutoMessage = 'Looking for your saved trainer…';
+    updateDeviceInventory();
+    try {
+      let dev = preloadedDevice?.id === saved.id ? preloadedDevice : bike.known?.id === saved.id ? bike.known : null;
+      if (!dev) dev = (await navigator.bluetooth.getDevices()).find(device => device.id === saved.id) || null;
+      if (!autoReconnectEnabled() || generation !== trainerAutoGeneration) return;
+      if (!dev) {
+        trainerAutoMessage = 'Saved browser permission not found. Use Connect trainer to pair again.';
+        return;
+      }
+      canRetry = true;
+      bike.known = dev;
+      trainerAutoMessage = 'Waiting for your saved trainer to turn on…';
+      updateDeviceInventory();
+      await useTrainer(dev);
+    } catch {
+      if (!bike.dev) trainerAutoMessage = 'Trainer not connected. Switch it on; checking again.';
+    } finally {
+      bike.busyJoin = false;
+      trainerAutoAttempt = null;
+      updateDeviceInventory();
+      if (canRetry && autoReconnectEnabled() && !bike.dev && generation === trainerAutoGeneration) scheduleAutoTrainerRetry(10_000);
+    }
+  })();
+  trainerAutoAttempt = attempt;
+  await attempt;
+}
+
+autoReconnectTrainerToggle.addEventListener('change', () => {
+  try { localStorage.setItem(TRAINER_AUTO_RECONNECT_KEY, autoReconnectTrainerToggle.checked ? '1' : '0'); } catch {}
+  stopAutoTrainerRetry();
+  trainerAutoMessage = autoReconnectEnabled() ? 'Checking the saved trainer…' : '';
+  updateDeviceInventory();
+  if (autoReconnectEnabled()) tryAutoReconnectTrainer();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && autoReconnectEnabled() && !bike.dev) tryAutoReconnectTrainer();
+});
+
 $('bt').addEventListener('click', async () => {
   if (!navigator.bluetooth) { $('bt').textContent = 'Needs Chrome or Edge'; return; }
   if (bike.busyJoin) return;
+  stopAutoTrainerRetry();
   bike.busyJoin = true; bike.tries = 99;                    // a click takes over from any automatic retry
+  trainerAutoMessage = 'Connecting to trainer…';
+  updateDeviceInventory();
   try {
     if (!bike.dev) {
       for (const dev of await knownTrainers()) {
@@ -8607,8 +8712,17 @@ $('bt').addEventListener('click', async () => {
     $('bt').textContent = 'Connecting…';
     if (bike.dev && bike.dev !== dev) { const old = bike.dev; bike.known = dev; try { old.gatt.disconnect(); } catch {} }
     await useTrainer(dev);
-  } catch (err) { if (!bike.dev) { clearInterval(bike.timer); bike.point = null; } btLabel(); }
-  finally { bike.busyJoin = false; }
+  } catch (err) {
+    if (!bike.dev) {
+      clearInterval(bike.timer); bike.point = null;
+      trainerAutoMessage = err?.name === 'NotFoundError' ? 'No trainer selected.' : 'Trainer not connected.';
+    }
+    btLabel();
+  }
+  finally {
+    bike.busyJoin = false;
+    if (autoReconnectEnabled() && !bike.dev) scheduleAutoTrainerRetry(10_000);
+  }
 });
 $('landingHeartRate').onclick = connectHeartRate;
 $('settingsHeartRate').onclick = connectHeartRate;
@@ -8622,13 +8736,25 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     const devices = await navigator.bluetooth.getDevices();
     if (rememberedTrainer) {
       const trainer = devices.find(device => device.id === rememberedTrainer.id);
-      if (trainer) try { await useTrainer(trainer); } catch { bike.known = trainer; btLabel(); }
-    }
+      if (trainer) {
+        bike.known = trainer;
+        if (autoReconnectEnabled()) await tryAutoReconnectTrainer(trainer);
+        else updateDeviceInventory();
+      } else if (autoReconnectEnabled()) {
+        trainerAutoMessage = 'Saved browser permission not found. Connect trainer to pair again.';
+        updateDeviceInventory();
+      }
+    } else if (autoReconnectEnabled()) tryAutoReconnectTrainer();
     if (rememberedHeart) {
       const heart = devices.find(device => device.id === rememberedHeart.id);
       if (heart) try { await useHeartRate(heart); } catch { heartDevice.known = heart; updateDeviceInventory(); }
     }
-  } catch {}
+  } catch {
+    if (rememberedTrainer && autoReconnectEnabled()) {
+      trainerAutoMessage = 'Saved browser permission not found. Connect trainer to pair again.';
+      updateDeviceInventory();
+    }
+  }
 }, 800);
 
 /* ---------- ICSA activities ---------- */
@@ -9344,6 +9470,7 @@ function worldPresence() {
   }
   at(state.progressMeters, onlinePose);
   return cachedWorldPresence = {active:true, route:'world', road, position:state.segmentProgressMeters,
+    routeName:window.icsaActivity?.routeName || selectedRouteLabel(), powerW:Number(telemetry.live.power) || 0,
     length:state.segmentLengthMeters, loop:false, x:point.x, y:point.y, z:point.z,
     heading:Math.atan2(onlinePose.t.x, onlinePose.t.z)};
 }
@@ -9452,7 +9579,10 @@ function tick() {
   }
   updatePacerSimulation(dt, paused);
   updateWorldRaceActors(dt, paused);
-  window.vrideRideState = window.icsaActivity ? (WORLD_ROUTE ? worldPresence() : COURSE !== 'custom' && COURSE !== 'live' ? {active:true, route:COURSE, position:st.s, length:LEN, loop:LOOP_ROUTE} : null) : null;
+  window.vrideRideState = window.icsaActivity ? (WORLD_ROUTE ? worldPresence() : COURSE !== 'custom' && COURSE !== 'live' ? {
+    active:true, route:COURSE, routeName:window.icsaActivity.routeName || selectedRouteLabel(),
+    position:st.s, length:LEN, loop:LOOP_ROUTE, powerW:Number(telemetry.live.power) || 0
+  } : null) : null;
   drawOnlineRiders();
   updateTrackLapDisplay();
   updateWorldClimbDisplay();

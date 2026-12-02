@@ -1,16 +1,26 @@
 (() => {
   const box = document.createElement('aside');
   box.id = 'onlineRidersPanel';
-  box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:10000;background:#202622;color:#fff;padding:12px;border-radius:8px;font:13px system-ui;max-width:290px;box-shadow:0 3px 18px #0006';
+  box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:10000;background:#202622;color:#fff;padding:12px;border-radius:8px;font:13px system-ui;max-width:320px;box-shadow:0 3px 18px #0006';
   box.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
       <strong>Live riders</strong>
+      <span id="vr-collapsed-count" hidden style="font-size:12px;font-weight:650"></span>
       <span id="vr-share-state" role="status" style="font-size:11px;padding:3px 7px;border-radius:999px;background:#454b46;white-space:nowrap;flex:none">Checking…</span>
+      <button id="vr-collapse" type="button" aria-expanded="true" aria-label="Collapse live riders" style="border:0;border-radius:6px;background:#ffffff20;color:#fff;padding:3px 8px;font:inherit;font-size:17px;line-height:1;cursor:pointer">−</button>
     </div>
-    <div id="vr-connection" role="status" style="margin-top:7px;font-size:12px;color:#d9e3dc">Live connection: Connecting…</div>
-    <div id="vr-riders" aria-live="polite" style="margin:6px 0">Connecting to live riders…</div>
-    <small style="display:block;color:#cad2cc">You only see riders who are currently riding and have live sharing enabled.</small>
-    <details><summary>Account and live sharing</summary><div id="vr-user"></div><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input id="vr-share" type="checkbox"><span>Share my virtual route position during a ride</span></label><small>Your virtual route position is shared only during an active ride. Other riders see your anonymous label; your real GPS location is not shared.</small><p id="vr-message" role="status"></p><div id="vr-conflicts"></div><button id="vr-out" type="button">Sign out</button></details>`;
+    <div id="vr-panel-body">
+      <div id="vr-connection" role="status" style="margin-top:7px;font-size:12px;color:#d9e3dc">Live connection: Connecting…</div>
+      <div id="vr-riders" aria-live="polite" style="margin:6px 0">Connecting to live riders…</div>
+      <button id="vr-open-riders" type="button" hidden style="border:1px solid #69736b;border-radius:6px;background:#303a33;color:#fff;padding:6px 9px;font:inherit;cursor:pointer">Show live riders</button>
+      <small style="display:block;margin:7px 0;color:#cad2cc">You only see riders who are currently riding and have live sharing enabled.</small>
+      <details><summary>Account and live sharing</summary><div id="vr-user"></div><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input id="vr-share" type="checkbox"><span>Share my virtual route position during a ride</span></label><small>Your virtual route position is shared only during an active ride. Other riders see an anonymous label unless you separately share your first name and watts. Your real GPS location is not shared.</small><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input id="vr-share-details" type="checkbox"><span>Share my first name and live watts with other riders</span></label><small>Your first name and rounded power are shared only while live sharing is on and a ride is active.</small><p id="vr-message" role="status"></p><div id="vr-conflicts"></div><button id="vr-out" type="button">Sign out</button></details>
+    </div>
+    <dialog id="vr-riders-dialog" aria-labelledby="vr-riders-title" style="width:min(440px,calc(100vw - 32px));max-height:80vh;overflow:auto;border:1px solid #69736b;border-radius:12px;background:#202622;color:#fff;padding:16px;box-shadow:0 12px 40px #0008">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 id="vr-riders-title" style="margin:0;font:600 17px system-ui">Live riders</h2><button id="vr-close-riders" type="button" style="border:1px solid #69736b;border-radius:6px;background:#303a33;color:#fff;padding:6px 9px;font:inherit;cursor:pointer">Close</button></div>
+      <p id="vr-riders-dialog-status" role="status" aria-live="polite"></p>
+      <div id="vr-riders-dialog-list" style="display:grid;gap:8px"></div>
+    </dialog>`;
   const landing = document.getElementById('landing');
   const landingHero = landing?.querySelector('.launcher-head');
   const placeAccountPanel = () => {
@@ -22,12 +32,39 @@
   const list = box.querySelector('#vr-riders');
   const connection = box.querySelector('#vr-connection');
   const shareState = box.querySelector('#vr-share-state');
+  const collapsedCount = box.querySelector('#vr-collapsed-count');
+  const collapseButton = box.querySelector('#vr-collapse');
+  const panelBody = box.querySelector('#vr-panel-body');
+  const showRidersButton = box.querySelector('#vr-open-riders');
+  const ridersDialog = box.querySelector('#vr-riders-dialog');
+  const ridersDialogStatus = box.querySelector('#vr-riders-dialog-status');
+  const ridersDialogList = box.querySelector('#vr-riders-dialog-list');
   const message = box.querySelector('#vr-message');
   const sharing = box.querySelector('#vr-share');
+  const shareDetails = box.querySelector('#vr-share-details');
   const conflicts = box.querySelector('#vr-conflicts');
   const accountDetails = box.querySelector('details');
+  const collapseKey = 'vride-live-riders-collapsed-v1';
+  function setCollapsed(collapsed, persist = true) {
+    box.classList.toggle('is-collapsed', collapsed);
+    panelBody.hidden = collapsed;
+    shareState.hidden = collapsed;
+    collapsedCount.hidden = !collapsed;
+    collapseButton.textContent = collapsed ? '+' : '−';
+    collapseButton.setAttribute('aria-expanded', String(!collapsed));
+    collapseButton.setAttribute('aria-label', collapsed ? 'Expand live riders' : 'Collapse live riders');
+    collapsedCount.title = 'Expand live riders to see connection status';
+    if (persist) try { localStorage.setItem(collapseKey, collapsed ? '1' : '0'); } catch {}
+  }
+  let startCollapsed = true;
+  try { startCollapsed = localStorage.getItem(collapseKey) !== '0'; } catch {}
+  setCollapsed(startCollapsed, false);
+  collapsedCount.textContent = '—';
+  collapseButton.addEventListener('click', () => setCollapsed(!box.classList.contains('is-collapsed')));
+  box.querySelector('#vr-close-riders').addEventListener('click', () => ridersDialog.close());
   window.vrideOpenCloudSync = () => {
     document.getElementById('settingsOverlay')?.classList.remove('open');
+    setCollapsed(false);
     accountDetails.open = true;
     (conflicts.childElementCount ? conflicts : message).scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
@@ -37,14 +74,40 @@
     const { createRealtimePresence } = await import('./firebase/realtime-presence.mjs');
     const presence = createRealtimePresence({ database, auth, databaseSdk });
     const consentKey = 'vride-live-sharing-consent-v1';
+    const detailsConsentKey = userId => `vride-live-sharing-details-consent-v1:${userId}`;
     const translate = source => window.ICSA_I18N?.t(source) || source;
     let uid = null;
+    let firstName = '';
     let stopPresence = null;
     let connectionKnown = false;
     let firebaseConnected = false;
     let ridersLoaded = false;
     let liveStatusError = false;
     let currentRiders = [];
+
+    function renderRiderDialog() {
+      ridersDialogList.replaceChildren();
+      if (!selectedSharing()) { ridersDialogStatus.textContent = 'Turn on live sharing to view riders.'; return; }
+      if (!connectionKnown || !firebaseConnected) { ridersDialogStatus.textContent = 'Live riders are unavailable until the connection returns.'; return; }
+      if (liveStatusError) { ridersDialogStatus.textContent = 'Live rider status could not be updated.'; return; }
+      if (!ridersLoaded) { ridersDialogStatus.textContent = 'Checking live riders…'; return; }
+      ridersDialogStatus.textContent = currentRiders.length ? `${currentRiders.length} riders riding now` : 'No other riders are riding right now.';
+      for (const rider of currentRiders) {
+        const row = document.createElement('article');
+        row.style.cssText = 'border:1px solid #ffffff20;border-radius:9px;padding:10px 12px;background:#ffffff08';
+        const name = document.createElement('strong');
+        name.textContent = rider.firstName || rider.name;
+        const detail = document.createElement('div');
+        detail.style.cssText = 'margin-top:5px;color:#d2d9d3;font-size:12px';
+        const route = document.createElement('span');
+        route.textContent = rider.routeName || rider.route;
+        const power = document.createElement('span');
+        power.textContent = Number.isFinite(rider.powerW) ? `${Math.round(rider.powerW)} W` : 'Power not shared';
+        detail.append(route, document.createTextNode(' · '), power);
+        row.append(name, detail);
+        ridersDialogList.append(row);
+      }
+    }
 
     async function completeStravaOAuthReturn() {
       const url = new URL(location.href);
@@ -71,48 +134,59 @@
     }
 
     const selectedSharing = () => sharing.checked;
+    showRidersButton.addEventListener('click', () => {
+      renderRiderDialog();
+      if (!ridersDialog.open) ridersDialog.showModal();
+    });
     function stop() { if (stopPresence) { stopPresence(); stopPresence = null; } }
+    function renderCollapsedCount() {
+      if (!selectedSharing() || !connectionKnown || !firebaseConnected || !ridersLoaded || liveStatusError) {
+        collapsedCount.textContent = '—';
+        return;
+      }
+      collapsedCount.textContent = currentRiders.length === 1 ? '1 rider' : `${currentRiders.length} riders`;
+    }
     function renderLiveStatus() {
       window.vrideOtherRiders = currentRiders;
+      renderCollapsedCount();
+      showRidersButton.hidden = !selectedSharing();
+      const setListText = text => {
+        list.textContent = text;
+        if (ridersDialog.open) renderRiderDialog();
+      };
       if (!selectedSharing()) {
         connection.textContent = 'Live connection: off — turn on sharing';
         connection.style.color = '#d9e3dc';
-        list.textContent = 'Turn on live sharing to see riders who are currently riding.';
+        setListText('Turn on live sharing to see riders who are currently riding.');
         return;
       }
       if (!connectionKnown) {
         connection.textContent = 'Live connection: Connecting…';
         connection.style.color = '#f3d982';
-        list.textContent = 'Connecting to live riders…';
+        setListText('Connecting to live riders…');
         return;
       }
       if (!firebaseConnected) {
         connection.textContent = 'Live connection: Not available';
         connection.style.color = '#f2b1a8';
-        list.textContent = 'Live rider list is not available until the connection returns.';
+        setListText('Live rider list is not available until the connection returns.');
         return;
       }
       connection.textContent = 'Live connection: Connected';
       connection.style.color = '#9fe2b1';
       if (liveStatusError) {
-        list.textContent = 'Live rider status could not be updated.';
+        setListText('Live rider status could not be updated.');
         return;
       }
       if (!ridersLoaded) {
-        list.textContent = 'Checking who is riding…';
+        setListText('Checking who is riding…');
         return;
       }
       if (!currentRiders.length) {
-        list.textContent = 'No other riders are riding right now.';
+        setListText('No other riders are riding right now.');
         return;
       }
-      list.replaceChildren();
-      list.textContent = currentRiders.length === 1 ? '1 rider riding now' : `${currentRiders.length} riders riding now`;
-      for (const rider of currentRiders) {
-        const row = document.createElement('div');
-        row.textContent = `${rider.name} · ${rider.route}`;
-        list.append(row);
-      }
+      setListText(currentRiders.length === 1 ? '1 rider riding now' : `${currentRiders.length} riders riding now`);
     }
     function updateSharingStatus() {
       const enabled = selectedSharing();
@@ -131,7 +205,15 @@
       if (!uid || !selectedSharing()) { renderLiveStatus(); return; }
       try {
         stopPresence = presence.start({
-          getRideState: () => window.vrideRideState,
+          getRideState: () => {
+            const state = window.vrideRideState;
+            if (!state) return state;
+            if (!shareDetails.checked) {
+              const { powerW, ...positionOnly } = state;
+              return positionOnly;
+            }
+            return { ...state, firstName };
+          },
           isSharingEnabled: selectedSharing,
           onConnection: connected => {
             connectionKnown = true;
@@ -198,7 +280,9 @@
       uid = user?.uid || null;
       if (!uid) { stop(); location.replace('/'); return; }
       box.querySelector('#vr-user').textContent = user.displayName || user.email || 'Google account';
+      firstName = String(user.displayName || '').trim().split(/\s+/)[0].slice(0, 32);
       sharing.checked = localStorage.getItem(consentKey) === '1';
+      shareDetails.checked = localStorage.getItem(detailsConsentKey(uid)) === '1';
       renderConflicts();
       start();
     }, error => { shareState.textContent = 'Sharing status unavailable'; connection.textContent = 'Live connection: Could not be confirmed'; list.textContent = 'Sign-in status is unavailable.'; message.textContent = error?.message || ''; });
@@ -216,6 +300,11 @@
       } catch {
         message.textContent = translate('Could not save live-sharing preference to your account.');
       }
+    });
+    shareDetails.addEventListener('change', () => {
+      localStorage.setItem(detailsConsentKey(uid), shareDetails.checked ? '1' : '0');
+      start();
+      message.textContent = translate('Live name and power sharing preference saved on this browser.');
     });
     box.querySelector('#vr-out').addEventListener('click', async event => {
       event.currentTarget.disabled = true;
