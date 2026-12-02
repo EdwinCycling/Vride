@@ -196,7 +196,9 @@
   .setup-more > :not(summary) { margin-top: 10px; }
   .device-status { color:#cdb99a; font-size:11px; }
   .trainer-auto-connect { display:flex; align-items:flex-start; gap:7px; color:#bdae98; font-size:11px; line-height:1.4; }
-  .trainer-auto-connect input { margin:2px 0 0; }
+  #landing .ride-actions label.trainer-auto-connect { display:flex; align-items:center; gap:9px; padding:8px 10px; border:1px solid rgba(255,255,255,.16); border-radius:8px; color:#d4c7b7; background:rgba(255,255,255,.04); cursor:pointer; }
+  #landing .ride-actions label.trainer-auto-connect input[type="checkbox"] { width:18px; height:18px; min-height:18px; margin:0; flex:0 0 auto; accent-color:#edb777; cursor:pointer; }
+  .trainer-auto-connect:has(input:disabled) { cursor:not-allowed !important; opacity:.72; }
   #trainerConnectionStatus.connected, #heartRateConnectionStatus.connected { color:#78d69b; }
   #trainerConnectionStatus.looking { color:#f0d47a; }
   .recent-ride-list { display:grid; gap:7px; margin-top:10px; }
@@ -560,6 +562,8 @@
   .settings-panel .settings-group h3 { margin:0 0 4px; color:#171816; font-size:13px; font-weight:700; letter-spacing:0; text-transform:none; }
   .settings-panel .settings-group label { display:flex; justify-content:space-between; align-items:center; gap:12px; color:#565850; font-size:12px; }
   .settings-panel .settings-group label:has(input[type="checkbox"]) { justify-content:flex-start; }
+  .settings-panel .settings-group label.trainer-auto-connect { display:flex; width:100%; box-sizing:border-box; justify-content:flex-start; align-items:center; gap:9px; padding:8px 10px; border:1px solid #deddd5; border-radius:8px; color:#565850; background:#fff; cursor:pointer; line-height:1.4; }
+  .settings-panel .settings-group label.trainer-auto-connect input[type="checkbox"] { width:18px; height:18px; min-height:18px; margin:0; flex:0 0 auto; accent-color:#f05632; cursor:pointer; }
   .settings-panel .settings-group select, .settings-panel .settings-group input[type="number"], .settings-panel .settings-group input[type="text"] { width:min(230px,58%); min-width:135px; min-height:39px; padding:8px 10px; border:1px solid #deddd5; border-radius:8px; color:#171816; background-color:#fff; }
   .settings-panel .settings-group select { padding-right:38px; }
   .settings-panel .settings-group input[type="checkbox"] { width:16px; height:16px; margin:0 2px 0 0; accent-color:#f05632; }
@@ -1387,7 +1391,7 @@
         <div class="panel-title"><span>Ride setup</span><span class="device-note" id="trainerConnectionStatus">Trainer not connected</span></div>
         <div class="ride-actions">
           <button class="secondary wide" id="landingTrainer">Connect trainer</button>
-          <label class="trainer-auto-connect device-note"><input id="autoReconnectTrainer" type="checkbox"><span>Automatically reconnect to last trainer</span></label>
+          <label class="trainer-auto-connect device-note"><input id="autoReconnectTrainer" type="checkbox"><span data-i18n="Automatically reconnect to last trainer">Automatically reconnect to last trainer</span></label>
           <small class="device-note" id="trainerAutoReconnectNote">Uses Bluetooth access already approved in this browser. Vride checks for your saved trainer while this tab is open.</small>
           <button class="secondary wide" id="landingOpenSettings">Settings</button>
           <details class="setup-more"><summary>Preferences &amp; sensors</summary>
@@ -1483,7 +1487,7 @@
     <div class="settings-content">
       <section class="settings-tab-panel active" id="panelDevices" role="tabpanel" aria-labelledby="tabDevices" data-settings-panel="devices">
         <div class="settings-grid">
-          <div class="settings-group"><h3>Connected devices</h3><button id="settingsTrainer">Connect trainer</button><button id="settingsHeartRate">Connect heart-rate sensor</button><div id="deviceInventory"></div></div>
+          <div class="settings-group"><h3>Connected devices</h3><button id="settingsTrainer">Connect trainer</button><button id="settingsHeartRate">Connect heart-rate sensor</button><label class="trainer-auto-connect"><input id="autoReconnectTrainerSettings" type="checkbox" aria-describedby="trainerAutoReconnectSettingsNote"><span data-i18n="Automatically reconnect to last trainer">Automatically reconnect to last trainer</span></label><p class="device-note" id="trainerAutoReconnectSettingsNote"></p><div id="deviceInventory"></div></div>
           <div class="settings-group"><h3>Sensor measurement</h3><label>Wheel circumference mm <input id="wheelSetting" type="number" min="1000" max="3000" step="1"></label><p class="device-note">Only used when a sensor reports wheel revolutions instead of speed.</p></div>
           <div class="settings-group" id="stravaSettings"><h3>Strava connection</h3><p class="device-note" id="stravaConnectionStatus" role="status" aria-live="polite">Checking Strava connection…</p><button id="connectStravaSettings" type="button">Connect Strava</button><button id="disconnectStravaSettings" type="button" hidden>Disconnect Strava</button><p class="device-note">Connect securely through Strava. This browser receives connection status only; access tokens stay on the server.</p></div>
         </div>
@@ -6145,28 +6149,35 @@ const TRAINER_KEY = 'golden-hour-ride-trainer';
 const TRAINER_AUTO_RECONNECT_KEY = 'vride-auto-connect-trainer-v1';
 const HEART_KEY = 'vride-heart-rate-device';
 const autoReconnectTrainerToggle = $('autoReconnectTrainer');
+const autoReconnectTrainerToggles = [autoReconnectTrainerToggle, $('autoReconnectTrainerSettings')].filter(Boolean);
 const canEnumerateSavedTrainer = typeof navigator.bluetooth?.getDevices === 'function';
 const rideUiText = source => window.ICSA_I18N?.t(source) || source;
-try { autoReconnectTrainerToggle.checked = localStorage.getItem(TRAINER_AUTO_RECONNECT_KEY) === '1'; } catch {}
+let autoReconnectTrainerEnabled = false;
+try { autoReconnectTrainerEnabled = localStorage.getItem(TRAINER_AUTO_RECONNECT_KEY) === '1'; } catch {}
+const syncTrainerAutoReconnectControls = () => autoReconnectTrainerToggles.forEach(toggle => { toggle.checked = autoReconnectTrainerEnabled; });
+syncTrainerAutoReconnectControls();
 let trainerAutoMessage = '';
 let trainerAutoRetryTimer = null;
 let trainerAutoAttempt = null;
 let trainerAutoGeneration = 0;
-const autoReconnectEnabled = () => autoReconnectTrainerToggle.checked;
+const autoReconnectEnabled = () => autoReconnectTrainerEnabled;
 const lastTrainer = () => { try { return JSON.parse(localStorage.getItem(TRAINER_KEY)) || null; } catch { return null; } };
 const lastHeartDevice = () => { try { return JSON.parse(localStorage.getItem(HEART_KEY)) || null; } catch { return null; } };
 const canReconnectSavedTrainer = () => canEnumerateSavedTrainer || !!bike.known;
 function syncTrainerAutoReconnectAvailability() {
   const canReconnect = canReconnectSavedTrainer();
-  autoReconnectTrainerToggle.disabled = !navigator.bluetooth;
-  autoReconnectTrainerToggle.title = !navigator.bluetooth
+  const reconnectTitle = !navigator.bluetooth
     ? rideUiText('Bluetooth is not available in this browser. Use a browser with Web Bluetooth to connect a trainer.')
     : !canReconnect && !lastTrainer()?.id
       ? rideUiText('Turn this on now; connect a trainer once so this browser can remember it.')
       : !canEnumerateSavedTrainer && !bike.known
         ? rideUiText('This browser cannot list saved trainers after reload. Reconnect manually after a new tab opens.')
       : !canEnumerateSavedTrainer ? rideUiText('This browser cannot list saved trainers after reload. Automatic reconnect works for a trainer paired in this tab until it closes.') : '';
-  $('trainerAutoReconnectNote').textContent = !navigator.bluetooth
+  autoReconnectTrainerToggles.forEach(toggle => {
+    toggle.disabled = !navigator.bluetooth;
+    toggle.title = reconnectTitle;
+  });
+  const note = !navigator.bluetooth
     ? rideUiText('Bluetooth is not available in this browser. Use a browser with Web Bluetooth to connect a trainer.')
     : canEnumerateSavedTrainer
       ? rideUiText('Uses Bluetooth access already approved in this browser. Vride checks for your saved trainer while this tab is open.')
@@ -6175,6 +6186,8 @@ function syncTrainerAutoReconnectAvailability() {
         : lastTrainer()?.id
           ? rideUiText('This browser cannot restore saved Bluetooth access after a new tab opens. Reconnect manually after a reload; reconnect continues automatically while this tab stays open.')
           : rideUiText('Enable this any time. Connect a trainer once so this browser can remember it.');
+  $('trainerAutoReconnectNote').textContent = note;
+  $('trainerAutoReconnectSettingsNote').textContent = note;
 }
 syncTrainerAutoReconnectAvailability();
 const trainerButtonLabel = () => bike.dev
@@ -9075,15 +9088,17 @@ async function tryAutoReconnectTrainer(preloadedDevice = null) {
   await attempt;
 }
 
-autoReconnectTrainerToggle.addEventListener('change', () => {
-  try { localStorage.setItem(TRAINER_AUTO_RECONNECT_KEY, autoReconnectTrainerToggle.checked ? '1' : '0'); } catch {}
+autoReconnectTrainerToggles.forEach(toggle => toggle.addEventListener('change', () => {
+  autoReconnectTrainerEnabled = toggle.checked;
+  try { localStorage.setItem(TRAINER_AUTO_RECONNECT_KEY, autoReconnectTrainerEnabled ? '1' : '0'); } catch {}
+  syncTrainerAutoReconnectControls();
   stopAutoTrainerRetry();
   trainerAutoMessage = autoReconnectEnabled()
     ? canReconnectSavedTrainer() ? rideUiText('Checking the saved trainer…') : rideUiText('Automatic reconnect is not available in this browser.')
     : '';
   updateDeviceInventory();
   if (autoReconnectEnabled()) tryAutoReconnectTrainer();
-});
+}));
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && autoReconnectEnabled() && !bike.dev) tryAutoReconnectTrainer();
 });
