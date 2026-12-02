@@ -33,7 +33,7 @@
   #loadingProgressBar { display:block; width:2%; height:100%; border-radius:inherit; background:#edb777; transition:width .32s ease; }
   @keyframes ride-spin { to { transform: rotate(360deg); } }
   .welcome-greeting { margin:8px 0 2px; color:#f05632; font-size:14px; font-weight:650; }
-  .rider-greeting { position:fixed; z-index:6; top:16px; left:126px; padding:7px 11px; border:1px solid #ffffff38; border-radius:999px; color:#fff; background:#10100fc9; font-size:11px; font-weight:700; box-shadow:0 5px 18px #0004; backdrop-filter:blur(8px); pointer-events:none; }
+  .rider-greeting { position:fixed; z-index:6; top:16px; left:164px; max-width:calc(100vw - 180px); overflow:hidden; padding:7px 11px; border:1px solid #ffffff38; border-radius:999px; color:#fff; background:#10100fc9; font-size:11px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; box-shadow:0 5px 18px #0004; backdrop-filter:blur(8px); pointer-events:none; }
   .rider-greeting[hidden], .welcome-toast[hidden] { display:none; }
   .welcome-toast { position:fixed; z-index:60; top:72px; left:50%; padding:13px 22px; border:1px solid #f05632; border-radius:999px; color:#fff; background:#1b1916ed; box-shadow:0 12px 36px #0008; font-size:14px; font-weight:700; transform:translate(-50%,-12px); opacity:0; transition:opacity .28s ease,transform .28s ease; pointer-events:none; }
   .welcome-toast.show { transform:translate(-50%,0); opacity:1; }
@@ -59,7 +59,7 @@
   .pedal-start-prompt button:disabled { color:#d5d0c8; background:#5b554d; cursor:not-allowed; }
   @media(max-width:480px){.pedal-start-prompt{grid-template-columns:minmax(0,1fr);gap:10px}.pedal-start-prompt button{width:100%}.pedal-start-stats b{font-size:14px}}
   @media(prefers-reduced-motion:reduce){.pedal-start-meter-fill,.pedal-start-threshold-marker{transition:none}}
-  #rideProfilePanel { position: fixed; z-index: 5; right: 24px; bottom: 24px; width: min(440px, 48vw); padding: 14px 16px 11px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px;
+  #rideProfilePanel { position: fixed; z-index: 5; right: 24px; bottom: 56px; width: min(440px, 48vw); padding: 14px 16px 11px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px;
     background: linear-gradient(145deg, rgba(20,18,26,.9), rgba(16,15,22,.78)); box-shadow: 0 10px 34px rgba(0,0,0,.3); backdrop-filter: blur(12px); pointer-events: none; }
   #rideProfilePanel[hidden] { display: none; }
   #landing:not(.hidden) ~ #rideProfilePanel { display: none; }
@@ -151,6 +151,7 @@
   #landing:not(.hidden) ~ #rideGpxMap { display:none; }
   body.clean #rideGpxMap { display:none; }
   .profile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; color: #d8c4a9; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; }
+  .profile-head span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .profile-head strong { color: #fff; font-size: 11px; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
   #rideProfileCanvas { display: block; width: 100%; height: 94px; }
   .profile-axis { display: flex; justify-content: space-between; margin-top: 3px; color: rgba(255,255,255,.56); font-size: 9px; font-variant-numeric: tabular-nums; }
@@ -254,7 +255,7 @@
   .time-trial-record { margin:9px 0 0; color:#3e4b3b; font-size:10px; line-height:1.4; }
   .time-trial-dialog .activity-dialog-actions { margin-top:12px; }
   .time-trial-dialog button:focus-visible { outline:3px solid #a6be4e; outline-offset:2px; }
-  #timeTrialHud { box-sizing:border-box; position:fixed; z-index:7; top:78px; left:18px; width:min(350px,calc(100vw - 36px)); max-height:min(61vh,520px); overflow:auto; padding:13px 15px; border:1px solid #efb78e; border-left:4px solid #f05632; border-radius:9px; color:#f8f6ef; background:#1b201de8; box-shadow:0 12px 34px #0006; backdrop-filter:blur(8px); font-variant-numeric:tabular-nums; }
+  #timeTrialHud { box-sizing:border-box; position:fixed; z-index:7; top:172px; left:18px; width:min(350px,calc(100vw - 36px)); max-height:min(61vh,520px); overflow:auto; padding:13px 15px; border:1px solid #efb78e; border-left:4px solid #f05632; border-radius:9px; color:#f8f6ef; background:#1b201de8; box-shadow:0 12px 34px #0006; backdrop-filter:blur(8px); font-variant-numeric:tabular-nums; }
   #timeTrialHud[hidden] { display:none !important; }
   .time-trial-hud-head { display:flex; justify-content:space-between; gap:8px; align-items:start; padding-bottom:8px; border-bottom:1px solid #ffffff25; }
   .time-trial-hud-head small { display:block; color:#dfb694; font-size:8px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
@@ -338,7 +339,7 @@
   #metrics.sidebar .metric { background: rgba(12,11,10,.68); }
   body.clean #metrics.sidebar { display: grid !important; }
   body.metrics-sidebar #ctl { left: auto; top: 18px; right: 18px; }
-  body.metrics-sidebar #ctl > :not(#openSettings):not(#pauseRide):not(#endRide):not(#showAllMetrics):not(#cameraMode):not(#companionPairButton), body.metrics-sidebar #credit, body.metrics-sidebar #surfaceStatus { display: none; }
+  body.metrics-sidebar #ctl > :not(#openSettings):not(#pauseRide):not(#endRide):not(#rideActionRow):not(#showAllMetrics):not(#cameraMode):not(#companionPairButton), body.metrics-sidebar #credit, body.metrics-sidebar #surfaceStatus { display: none; }
   body.metrics-sidebar #openSettings { display: block; }
   body.metrics-sidebar #metrics { display: grid; }
   #hud { display: none; }
@@ -837,6 +838,19 @@
     #rideProfilePanel:not(.profile-collapsed){bottom:calc(min(20vh,150px) + 20px)}
     #metrics,body.metrics-sidebar #metrics{max-height:min(20vh,150px)}
   }
+  #landing.hidden ~ #ctl #course { display:none !important; }
+  #rideActionRow { position:fixed; z-index:32; top:66px; left:50%; display:flex; align-items:center; gap:10px; transform:translateX(-50%); }
+  #rideActionRow:has(> button:not([hidden])) { display:flex; }
+  #rideActionRow button { min-width:136px; min-height:46px; padding:0 18px; border:1px solid #ffffff3d; border-radius:11px; color:#fff; font:inherit; font-size:14px; font-weight:750; letter-spacing:.02em; box-shadow:0 8px 22px #0006; cursor:pointer; transition:transform .15s ease,filter .15s ease; }
+  #rideActionRow button:hover { filter:brightness(1.12); transform:translateY(-1px); }
+  #rideActionRow button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+  #rideActionRow #pauseRide { background:linear-gradient(180deg,#659b31,#47761f); }
+  #rideActionRow #endRide { background:linear-gradient(180deg,#f36a43,#c84329); }
+  @media(min-width:901px){#onlineRidersPanel{top:126px!important;left:max(360px,calc(50% - 135px))!important;right:auto!important;bottom:auto!important;width:min(270px,calc(100vw - 380px))!important;max-width:min(270px,calc(100vw - 380px))!important;max-height:min(24vh,200px)!important;overflow:auto!important;box-sizing:border-box!important}}
+  @media(min-width:1100px){#pacerPanel{right:auto;left:calc(100% - 650px);transform:translateY(calc(-50% - 4px))}}
+  @media(min-width:481px) and (max-width:900px){#timeTrialHud{top:224px}}
+  @media(min-width:481px) and (max-width:900px) and (max-height:700px){#zoneHud,#rideGpxMap{top:112px}}
+  @media(max-width:480px){#rideActionRow{left:8px;right:8px;justify-content:center;gap:8px;transform:none}#rideActionRow button{min-width:0;min-height:42px;width:min(160px,calc((100vw - 32px)/2));padding:0 10px;font-size:12px}body:has(#timeTrialHud:not([hidden])) #rideActionRow{top:calc(50px + 36vh + 10px)}}
   /* Route-selection studio refresh: a compact photographic entrance and denser controls. */
   #landing {
     display:block; padding:clamp(14px,2.4vw,30px); overflow-x:hidden; overflow-y:auto;
@@ -1300,11 +1314,13 @@
   </section>
   <button id="turnWorldAround" hidden title="Turn around and follow this road back">Turn around</button>
   <button id="cameraMode" type="button" hidden title="Change camera view">Camera: POV</button>
-  <button id="pauseRide" hidden>Pause</button>
-  <button id="endRide" hidden>End ride</button>
   <button id="companionPairButton" type="button" aria-haspopup="dialog">Mobiel verbinden</button>
   <button id="soundToggle" style="display:none">Sound: off</button>
   <button id="openSettings">Settings</button>
+  <div id="rideActionRow" role="group" aria-label="Ride controls">
+    <button id="pauseRide" hidden>Pause</button>
+    <button id="endRide" hidden>End ride</button>
+  </div>
 </div>
 <section id="allMetricsOverlay" aria-label="All live ride metrics" hidden>
   <header class="all-metrics-header"><div><h2>All metrics</h2><p>Live metrics grouped by type</p></div><button id="closeAllMetrics" type="button">Close</button></header>
@@ -7017,6 +7033,11 @@ const timeTrialFormatTime = seconds => {
   const whole = Math.floor(Number(seconds)), hundredths = Math.floor((Number(seconds) - whole) * 100);
   return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
 };
+const timeTrialHudFormatTime = seconds => {
+  if (!Number.isFinite(Number(seconds)) || Number(seconds) < 0) return '—';
+  const whole = Math.floor(Number(seconds));
+  return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`;
+};
 function drawTimeTrialProfile(route) {
   const canvas = $('timeTrialProfile'), ctx = canvas.getContext('2d');
   const width = Math.max(220, canvas.clientWidth), height = 86, dpr = devicePixelRatio || 1;
@@ -7878,8 +7899,10 @@ function drawRideElevationProfile(force = false) {
   ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1; ctx.stroke();
   ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2); ctx.fillStyle='#fff'; ctx.fill(); ctx.strokeStyle='#17151d'; ctx.lineWidth=2; ctx.stroke();
   const km = profileLength / 1000;
-  $('rideProfileTitle').textContent = matchMedia('(max-width: 480px)').matches ? 'ROUTE' : WORLD_ROUTE ? (routeEndsAtJunction ? 'Routehoogte · tot splitsing' : 'Routehoogte · tot routepunt') : 'Routehoogte';
-  $('rideProfilePanel').setAttribute('aria-label', WORLD_ROUTE ? 'Routehoogte tot het volgende routekeuzepunt' : 'Route elevation profile');
+  const profileRouteName = selectedWorldItinerary()?.name || (COURSE === 'custom' ? customSaved?.name || 'GPX route' : WORLD_TUESDAY ? 'World Map · Tuesday Hill Loop' : WORLD_ROUTE ? 'Tidefold Coast · World Map' : COURSE === 'leckhampton' ? 'Leckhampton Hill' : LIVE_ROUTE ? `Terrain Profile Route · ${LIVE_PROFILES[liveProfileKey].name}` : SURFACE_LAB ? 'NEO Surface Lab' : TRACK_ROUTE ? '1 km Athletics Track' : 'Alpine Valley');
+  const profileTitle = window.ICSA_I18N?.t(profileRouteName) || profileRouteName;
+  $('rideProfileTitle').textContent = profileTitle;
+  $('rideProfilePanel').setAttribute('aria-label', `Route elevation profile for ${profileTitle}`);
   $('rideProfilePosition').textContent = `${(progress * km).toFixed(1)} / ${km.toFixed(1)} km`;
   $('rideProfileEnd').textContent = `${km.toFixed(1)} km`;
 }
@@ -9391,7 +9414,7 @@ function updateWorldRouteDisplay() {
     $('timeTrialHud').hidden = !active;
     if (active) {
       $('timeTrialHudName').textContent = window.ICSA_I18N?.t(worldSelectedTrial.name) || worldSelectedTrial.name;
-      $('timeTrialElapsed').textContent = timeTrialFormatTime(elapsed);
+      $('timeTrialElapsed').textContent = timeTrialHudFormatTime(elapsed);
       $('timeTrialDistance').textContent = `${number(progress / 1000)} km`;
       $('timeTrialRemaining').textContent = `${number(remaining / 1000)} km`;
       const progressPercent = distance > 0 ? Math.min(100, 100 * progress / distance) : 0;
@@ -9407,17 +9430,17 @@ function updateWorldRouteDisplay() {
       $('timeTrialElevation').textContent = hasMetric(telemetry.live.elevation) ? showMetric(telemetry.live.elevation, 'm') : '—';
       $('timeTrialAscent').textContent = hasMetric(active.ascentMeters) ? `+${showMetric(active.ascentMeters, 'm')}` : '—';
       const splitSummary = worldTimeTrialModule.summarizeTimeTrialSplits(telemetry.samples, progress, elapsed, distance, false);
-      $('timeTrialSplit').textContent = splitSummary.current ? timeTrialFormatTime(splitSummary.current.timeSeconds) : '—';
+      $('timeTrialSplit').textContent = splitSummary.current ? timeTrialHudFormatTime(splitSummary.current.timeSeconds) : '—';
       const speedMps = Number(telemetry.live.speed) / 3.6;
-      $('timeTrialEstimate').textContent = Number.isFinite(speedMps) && speedMps > 0.5 && remaining > 0 ? timeTrialFormatTime(elapsed + remaining / speedMps) : '—';
+      $('timeTrialEstimate').textContent = Number.isFinite(speedMps) && speedMps > 0.5 && remaining > 0 ? timeTrialHudFormatTime(elapsed + remaining / speedMps) : '—';
       const personalBest = window.vrideGetWorldTimeTrialRecords?.().get(worldSelectedTrial.id);
       const personalBestElapsed = personalBest ? worldTimeTrialModule.getElapsedTimeAtDistance(personalBest.samples, progress) : null;
       $('timeTrialRecordLive').textContent = personalBest
         ? personalBestElapsed == null
-          ? worldTranslate('Personal best: {time}', { time: timeTrialFormatTime(personalBest.timeSeconds) })
-          : worldTranslate('PB {time} · at {distance}: {delta}', { time: timeTrialFormatTime(personalBest.timeSeconds), distance: `${number(progress / 1000)} km`, delta: `${elapsed > personalBestElapsed ? '+' : elapsed < personalBestElapsed ? '−' : ''}${timeTrialFormatTime(Math.abs(elapsed - personalBestElapsed))}` })
+          ? worldTranslate('Personal best: {time}', { time: timeTrialHudFormatTime(personalBest.timeSeconds) })
+          : worldTranslate('PB {time} · at {distance}: {delta}', { time: timeTrialHudFormatTime(personalBest.timeSeconds), distance: `${number(progress / 1000)} km`, delta: `${elapsed > personalBestElapsed ? '+' : elapsed < personalBestElapsed ? '−' : ''}${timeTrialHudFormatTime(Math.abs(elapsed - personalBestElapsed))}` })
         : worldTranslate('No personal best yet');
-      $('timeTrialSplits').innerHTML = splitSummary.completed.map(split => `<p><span>${escapeTimeTrialHtml(worldTranslate('Split {number}', { number: split.number }))}</span><b>${timeTrialFormatTime(split.timeSeconds)}</b></p>`).join('');
+      $('timeTrialSplits').innerHTML = splitSummary.completed.map(split => `<p><span>${escapeTimeTrialHtml(worldTranslate('Split {number}', { number: split.number }))}</span><b>${timeTrialHudFormatTime(split.timeSeconds)}</b></p>`).join('');
       if (state.finished && !active.timeTrial?.completionHandled) {
         active.timeTrial.completionHandled = true;
         st.v = st.target = 0;
