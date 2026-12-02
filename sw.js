@@ -1,9 +1,9 @@
-const CACHE = 'icsa-shell-v132';
+const CACHE = 'icsa-shell-v133';
 const SHELL = [
   '/', '/index.html', '/ride.html', '/account.html', '/account-bootstrap.js', '/account-ui.js',
   '/firebase/account-page.js', '/firebase/config.js', '/firebase/vride-firebase.js', '/firebase/storage-policy.mjs', '/firebase/cloud-storage-watcher.mjs', '/firebase/realtime-presence.mjs',
   '/i18n.js', '/locales.json?v=13', '/controls.css', '/manifest.webmanifest',
-  '/assets/track-lap-engine.js', '/assets/one-km-track-scene.js', '/assets/track-lap-ui.js', '/assets/track-lap.css', '/assets/graphics-settings.js?v=1',
+  '/assets/track-lap-engine.js', '/assets/one-km-track-scene.js', '/assets/track-lap-ui.js', '/assets/track-lap.css', '/assets/graphics-settings.js?v=1', '/assets/activity-analysis-chart.js?v=1',
   '/assets/world-windy.js?v=1', '/assets/world-scenery.js?v=6', '/assets/world-road-streaming.js?v=1', '/assets/world-roadside.js?v=2', '/assets/world-circuits.js?v=21', '/assets/world-route-comparison.js?v=1', '/assets/world-coast.js?v=2', '/assets/world-mountain-terrain.js?v=9', '/assets/world-terrain-worker.js?v=3', '/world-atlas.css?v=8', '/assets/climb-event-ui.js', '/assets/race-hud.js?v=1', '/assets/race-hud.css?v=1', '/assets/race-simulation.js?v=4', '/assets/world-tuesday-loop.js?v=1', '/assets/world-map-graph.js?v=36', '/assets/world-gpx-route-data.js?v=4', '/assets/stelvio-route-data.js?v=1', '/assets/world-route-runtime.js?v=17', '/assets/world-route-geometry.js?v=13', '/assets/world-time-trials.js?v=2', '/assets/cycling-physics.js?v=3',
   '/assets/vendor/three/0.160.0/build/three.module.js',
   '/assets/vendor/three/0.160.0/examples/jsm/objects/Sky.js',

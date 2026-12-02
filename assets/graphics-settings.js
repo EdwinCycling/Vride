@@ -62,12 +62,13 @@ export function graphicsProfile(detail, { devicePixelRatio = 1, worldRoute = fal
     raysScale: composerEnabled ? 0.5 + effectT * 0.55 : 0,
     sceneryDensity: 0.22 + t * 0.78,
     meadowDensity: 0.22 + t * 0.78,
+    terrainDensity: 0.75 + t * 0.25,
     propDensity: d < 15 ? 0.15 : 0.25 + t * 0.75,
     particleDensity: 0.25 + t * 0.75,
     chunkRadius: Math.round(115 + t * 145),
     chunkUnloadRadius: Math.round(190 + t * 170),
     worldTreeRadius: Math.round(650 + t * 1750),
-    cameraFar: Math.round(worldRoute ? (2200 + t * 3300) : (2800 + t * 6200)),
+    cameraFar: Math.round(2800 + t * 6200),
     motesVisible: d >= 20
   };
 }

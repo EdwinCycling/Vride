@@ -98,6 +98,22 @@ test('finite runtime clamps overshoot at the finish and never begins another leg
   assert.equal(repeated.state.segmentId, route.legs.at(-1).edgeId);
 });
 
+test('Coast Sprint finish clamps at the road endpoint and retains its record key', () => {
+  const route = trials.find(item => item.id === 'tt-coast-sprint');
+  const ride = createWorldRouteRuntime({ graph, startNodeId: route.start, itinerary: route.legs, finite: true });
+  const finish = ride.advance(route.distanceMeters + 100, { cadenceRpm: 80, elapsedMs: 180000 });
+  assert.equal(finish.state.finished, true);
+  assert.equal(finish.state.progressMeters, route.distanceMeters);
+  assert.equal(finish.state.remainingDistanceMeters, 0);
+  assert.deepEqual(ride.sampleAt(route.distanceMeters + 100), ride.sampleAt(route.distanceMeters));
+
+  const completed = {
+    id: 'coast-sprint-finish', distanceMeters: route.distanceMeters,
+    timeTrial: { routeId: route.id, status: 'finished', finishTimeSeconds: 180, distanceMeters: route.distanceMeters }
+  };
+  assert.equal(getWorldTimeTrialRecords([completed]).get('tt-coast-sprint').activityId, completed.id);
+});
+
 test('time-trial definitions reject duplicate IDs, repeated edges, broken paths, closed paths and zero distance', () => {
   const base = { id: 'tt-test', category: 'flat', start: 'coast-start', edges: ['coast-west'] };
   assert.throws(() => compileAllWorldTimeTrials(graph, [base, { ...base }]), /Duplicate/);
