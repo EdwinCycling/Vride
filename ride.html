@@ -772,6 +772,97 @@
     #rideProfilePanel:not(.profile-collapsed){bottom:calc(min(20vh,150px) + 20px)}
     #metrics,body.metrics-sidebar #metrics{max-height:min(20vh,150px)}
   }
+  /* Route-selection studio refresh: a compact photographic entrance and denser controls. */
+  #landing {
+    display:block; padding:clamp(14px,2.4vw,30px); overflow-x:hidden; overflow-y:auto;
+    background:radial-gradient(ellipse at 82% 4%,#e9edcf 0,transparent 34%),linear-gradient(135deg,#f6f4ee,#ebe9e0);
+    backdrop-filter:none; scrollbar-gutter:stable;
+  }
+  .launcher { width:min(1360px,100%); max-height:none; overflow:visible; margin:0 auto 24px; }
+  .launcher-head {
+    position:relative; isolation:isolate; min-height:236px; display:flex; align-items:center; box-sizing:border-box;
+    margin:0 0 16px; padding:24px clamp(22px,3.2vw,44px); overflow:hidden; border:1px solid #ffffff25; border-radius:24px;
+    color:#fff; background:#18201d url('/assets/icsa-home-ride-hero.png') 58% 47%/cover no-repeat; box-shadow:0 18px 44px #17181620;
+  }
+  .launcher-head::before {
+    position:absolute; z-index:-1; inset:0; content:"";
+    background:linear-gradient(90deg,rgba(13,19,17,.91) 0%,rgba(13,19,17,.76) 40%,rgba(13,19,17,.2) 76%,rgba(13,19,17,.05) 100%),linear-gradient(0deg,#1016126e,transparent 62%);
+  }
+  .launcher-head > div { max-width:min(760px,68%); }
+  .launcher-kicker { color:#ff7454; font-weight:750; font-size:10px; letter-spacing:.22em; }
+  .ride-language-select { display:flex; width:max-content; margin:8px 0 11px; }
+  .ride-language-select select { min-height:34px; padding:5px 30px 5px 11px; border:1px solid #ffffff55; border-radius:8px; color:#fff; background:#0f1513a8; font-size:11px; backdrop-filter:blur(8px); }
+  .ride-language-select option { color:#171816; background:#fff; }
+  .launcher h1 { margin:0; font-size:clamp(34px,4.1vw,58px); line-height:.98; font-weight:420; letter-spacing:-.045em; }
+  .launcher h1 a { color:#fff; text-decoration:none; text-wrap:balance; }
+  .launcher h1 a:hover { color:#e4f29b; }
+  .welcome-greeting { margin:8px 0 0; color:#f8bc79; font-size:13px; }
+  .launcher-subtitle { max-width:540px; margin:9px 0 0; color:#f3f0e7d9; font-size:13px; line-height:1.45; }
+  .launcher-grid { grid-template-columns:minmax(0,1.9fr) minmax(300px,.8fr); gap:14px; align-items:stretch; }
+  .panel { min-width:0; padding:16px; border:1px solid #deddd5; border-radius:17px; background:#fffefa; box-shadow:0 12px 30px #1718160d; }
+  .panel-title { gap:12px; margin-bottom:11px; color:#444940; font-size:10px; letter-spacing:.13em; }
+  .route-list { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .route-card, .route-card.selected {
+    min-height:88px; gap:6px; padding:10px 11px; border:1px solid #deddd5; border-radius:12px; color:#171816; background:#f7f6f1;
+    transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;
+  }
+  .route-card:hover { transform:translateY(-2px); border-color:#a6ae86; background:#fff; box-shadow:0 8px 18px #17181612; }
+  .route-card.selected { border-color:#f05632; background:#f4f8e3; box-shadow:inset 3px 0 #d4f268; }
+  .route-card strong { color:#20251f; font-size:15px; line-height:1.12; }
+  .route-card span { color:#64675f; font-size:10px; line-height:1.3; }
+  .route-detail-toggle, .setup-more { border-color:#e4e2da; }
+  .route-detail-toggle summary, .setup-more summary { color:#444940; }
+  #openRideHistory { border-color:#deddd5; color:#252820; background:#fff; }
+  #onlineRidersPanel {
+    z-index:31!important; box-sizing:border-box!important; top:clamp(28px,4.2vw,54px)!important;
+    right:max(22px,calc((100vw - 1360px)/2 + 28px))!important; bottom:auto!important; left:auto!important;
+    width:min(270px,calc(32vw - 18px))!important; max-width:270px!important; max-height:190px!important; overflow:auto!important;
+    border:1px solid #ffffff35!important; border-radius:13px!important; background:#101714df!important;
+    box-shadow:0 12px 30px #0005!important; backdrop-filter:blur(10px)!important;
+  }
+  #landing:not(.hidden)~#onlineRidersPanel { display:block!important; }
+  #settingsOverlay.open~#onlineRidersPanel { display:none!important; }
+  #onlineRidersPanel #vr-riders,#onlineRidersPanel #vr-user,#onlineRidersPanel #vr-message { overflow-wrap:anywhere; }
+  #onlineRidersPanel button { max-width:100%; }
+  @media(max-width:1000px) {
+    .launcher-grid { grid-template-columns:minmax(0,1.55fr) minmax(276px,.85fr); }
+    .route-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .launcher-head > div { max-width:64%; }
+    #onlineRidersPanel { width:250px!important; max-width:250px!important; }
+  }
+  @media(max-width:760px) {
+    #landing { padding:12px; }
+    .launcher { width:100%; margin-bottom:18px; }
+    .launcher-head { min-height:330px; margin-bottom:12px; padding:150px 20px 20px; align-items:flex-end; background-position:65% center; }
+    .launcher-head::before { background:linear-gradient(0deg,rgba(13,19,17,.95) 0%,rgba(13,19,17,.78) 44%,rgba(13,19,17,.05) 100%),linear-gradient(90deg,#10161249,transparent 70%); }
+    .launcher-head > div { max-width:100%; }
+    .launcher h1 { font-size:clamp(32px,8vw,48px); }
+    .launcher-subtitle { max-width:500px; font-size:12px; }
+    .launcher-grid { grid-template-columns:minmax(0,1fr); gap:11px; }
+    .route-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #landing:not(.hidden)~#onlineRidersPanel {
+      display:block!important; top:20px!important; right:20px!important; width:min(230px,calc(100vw - 40px))!important;
+      max-width:230px!important; max-height:116px!important; padding:8px!important; font-size:11px!important; line-height:1.3!important;
+    }
+  }
+  @media(max-width:480px) {
+    .launcher-head { min-height:348px; padding:164px 16px 18px; border-radius:18px; background-position:63% center; }
+    .launcher h1 { font-size:clamp(29px,8.5vw,39px); }
+    .ride-language-select { margin-bottom:8px; }
+    .route-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+    .route-card,.route-card.selected { min-height:88px; padding:9px; }
+    .route-card strong { font-size:14px; }
+    .panel { padding:13px; border-radius:14px; }
+    .panel-title { align-items:flex-start; }
+    .panel-title>span:last-child { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px; }
+    #openRideHistory { padding:7px 8px; }
+    #onlineRidersPanel { max-height:104px!important; }
+  }
+  @media(max-width:350px) {
+    .launcher-head { min-height:365px; padding-top:170px; }
+    .route-list { grid-template-columns:minmax(0,1fr); }
+    #onlineRidersPanel { right:16px!important; width:min(205px,calc(100vw - 32px))!important; max-width:205px!important; }
+  }
 </style>
 <link rel="stylesheet" href="/controls.css">
 <link rel="stylesheet" href="/world-atlas.css?v=7">
@@ -790,9 +881,11 @@
   <div class="launcher">
     <div class="launcher-head">
       <div>
-        <div class="launcher-kicker">ICSA cycling</div><label class="ride-language-select"><span class="sr-only">Language</span><select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label>
-        <p id="welcomeGreeting" class="welcome-greeting" hidden></p>
+        <div class="launcher-kicker">ICSA cycling</div>
+        <label class="ride-language-select"><span class="sr-only">Language</span><select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label>
         <h1><a href="/" aria-label="Indoor Cycling Studio AI home">Indoor Cycling Studio AI</a></h1>
+        <p id="welcomeGreeting" class="welcome-greeting" hidden></p>
+        <p class="launcher-subtitle" data-i18n="Ride beyond the room. Find your rhythm in a world built for indoor cycling.">Ride beyond the room. Find your rhythm in a world built for indoor cycling.</p>
       </div>
     </div>
     <div class="launcher-grid">
