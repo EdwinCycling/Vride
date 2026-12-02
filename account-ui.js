@@ -3,7 +3,14 @@
   box.id = 'onlineRidersPanel';
   box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:10000;background:#202622;color:#fff;padding:12px;border-radius:8px;font:13px system-ui;max-width:280px;box-shadow:0 3px 18px #0006';
   box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>Online riders</strong><span id="vr-share-state" role="status" style="font-size:11px;padding:3px 7px;border-radius:999px;background:#454b46;white-space:nowrap;flex:none">Checking…</span></div><div id="vr-riders" style="margin:6px 0">Connecting…</div><details><summary>Account and live sharing</summary><div id="vr-user"></div><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input id="vr-share" type="checkbox"><span>Share my virtual route position during a ride</span></label><small>Your virtual route position is shared only during an active ride. Other riders see your anonymous label; your real GPS location is not shared.</small><p id="vr-message" role="status"></p><div id="vr-conflicts"></div><button id="vr-out" type="button">Sign out</button></details>';
-  document.body.appendChild(box);
+  const landing = document.getElementById('landing');
+  const landingHero = landing?.querySelector('.launcher-head');
+  const placeAccountPanel = () => {
+    const host = landing && landingHero && !landing.classList.contains('hidden') ? landingHero : document.body;
+    if (box.parentElement !== host) host.appendChild(box);
+  };
+  placeAccountPanel();
+  if (landing && landingHero) new MutationObserver(placeAccountPanel).observe(landing, { attributes: true, attributeFilter: ['class'] });
   const list = box.querySelector('#vr-riders');
   const shareState = box.querySelector('#vr-share-state');
   const message = box.querySelector('#vr-message');
