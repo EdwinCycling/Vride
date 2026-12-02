@@ -231,6 +231,33 @@
   .world-map-dialog .world-compare-filters { grid-template-columns:1fr; }
   .world-map-dialog .activity-dialog-actions { bottom:-10px; margin:8px -11px -10px; padding:8px 11px max(12px,env(safe-area-inset-bottom)); }
 }
+
+/* Give the time-trial title block the same deliberate inset as its content. */
+.time-trial-dialog > .world-map-head {
+  box-sizing:border-box;
+  margin:0 0 16px;
+  padding:clamp(12px,1.8vw,18px) clamp(14px,2.2vw,22px) 14px;
+  border:1px solid #53675a;
+  border-radius:12px;
+}
+.time-trial-dialog > .world-map-head > div { flex:1 1 auto; min-width:0; }
+.time-trial-dialog > .world-map-head h2 { margin:6px 0 8px; line-height:1.05; }
+.time-trial-dialog > .world-map-head p { max-width:76ch; line-height:1.45; }
+@media(max-width:700px) {
+  .time-trial-dialog > .world-map-head { gap:10px; margin-bottom:12px; padding:12px 14px; }
+}
+
+/* The fieldset is often scrolled close to the dialog edge; keep its legend in view. */
+.world-map-dialog .world-race-config { margin-top:20px; padding-top:20px; }
+.world-map-dialog .world-race-config legend {
+  position:relative;
+  top:9px;
+  margin-bottom:8px;
+  padding:0 8px;
+  border-radius:4px;
+  background:#f2f6e8;
+  line-height:1.4;
+}
 .world-map-dialog .world-route-category-filters button small { display:inline-grid; min-width:15px; height:15px; margin-left:4px; place-items:center; border-radius:99px; color:#d5dfd1; background:#17251e; font-size:8px; }
 .world-map-dialog .world-route-category-filters button[aria-pressed="true"] small { color:#1b2b1f; background:#f7ffe2; }
 .time-trial-dialog { box-sizing:border-box; max-height:min(92vh,calc(100dvh - 20px)); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }

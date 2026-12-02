@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const ride = await readFile(new URL('../ride.html', import.meta.url), 'utf8');
+const atlasStyles = await readFile(new URL('../world-atlas.css', import.meta.url), 'utf8');
 
 test('World Map keeps the heading visible and styles route controls as application controls', () => {
   assert.match(ride, /\.world-map-head\s*\{[^}]*position:sticky/);
@@ -20,4 +21,10 @@ test('personal time-trial form generates finite courses and can reopen them from
   assert.match(ride, /const personalTrialParams = \/\^tt-personal-\(\\d\+\)-\(\\d\+\)-\[a-z0-9\]\+\$\//);
   assert.match(ride, /world-route-runtime\.js\?v=17/);
   assert.match(ride, /world-time-trials\.js\?v=2/);
+});
+
+test('time-trial header is inset and the World Map race legend clears the scroll edge', () => {
+  assert.match(atlasStyles, /\.time-trial-dialog > \.world-map-head\s*\{[^}]*padding:/s);
+  assert.match(atlasStyles, /\.world-map-dialog \.world-race-config\s*\{[^}]*padding-top:20px/s);
+  assert.match(atlasStyles, /\.world-map-dialog \.world-race-config legend\s*\{[^}]*top:9px/s);
 });
