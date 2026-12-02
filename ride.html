@@ -45,9 +45,20 @@
   .pedal-start-stats span { display:grid; gap:3px; }
   .pedal-start-stats small { color:#bdae98; font-size:10px; }
   .pedal-start-stats b { font-size:16px; font-variant-numeric:tabular-nums; }
+  .pedal-start-meter-wrap { display:grid; gap:4px; }
+  .pedal-start-meter { --power-fill:0%; --threshold-position:50%; --zone-gradient:linear-gradient(90deg,#8beef3,#8bbaff,#75f38d,#fff45b,#ffb34d,#ff6548,#f132a5); position:relative; isolation:isolate; height:18px; overflow:hidden; border:1px solid #ffffff42; border-radius:999px; background:#fff1; }
+  .pedal-start-meter::before { position:absolute; z-index:-1; inset:0; border-radius:inherit; background:var(--zone-gradient); content:""; opacity:.3; }
+  .pedal-start-meter-fill { position:absolute; inset:0; width:100%; border-radius:inherit; background:var(--zone-gradient); box-shadow:0 0 12px #fff4; clip-path:inset(0 calc(100% - var(--power-fill)) 0 0); transition:clip-path .18s linear; }
+  .pedal-start-threshold-marker { position:absolute; z-index:2; top:-1px; bottom:-1px; left:var(--threshold-position); width:3px; border-radius:999px; background:#fff; box-shadow:0 0 0 1px #171816,0 0 9px #fff; transition:left .18s linear,background .18s ease; }
+  .pedal-start-meter.is-above-threshold .pedal-start-threshold-marker { background:#d4f268; box-shadow:0 0 0 1px #171816,0 0 12px #d4f268; }
+  .pedal-start-meter-scale { display:flex; justify-content:space-between; color:#bdae98; font-size:9px; font-variant-numeric:tabular-nums; }
   #pedalStartMessage { color:#ded5c8; font-size:11px; line-height:1.4; }
   .pedal-start-prompt button { flex:none; min-height:38px; padding:0 13px; border:0; border-radius:999px; color:#fff; background:#f05632; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
-  @media(max-width:480px){.pedal-start-prompt{grid-template-columns:minmax(0,1fr);gap:10px}.pedal-start-prompt button{width:100%}}
+  .pedal-start-prompt button:hover:not(:disabled) { background:#d94828; }
+  .pedal-start-prompt button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+  .pedal-start-prompt button:disabled { color:#d5d0c8; background:#5b554d; cursor:not-allowed; }
+  @media(max-width:480px){.pedal-start-prompt{grid-template-columns:minmax(0,1fr);gap:10px}.pedal-start-prompt button{width:100%}.pedal-start-stats b{font-size:14px}}
+  @media(prefers-reduced-motion:reduce){.pedal-start-meter-fill,.pedal-start-threshold-marker{transition:none}}
   #rideProfilePanel { position: fixed; z-index: 5; right: 24px; bottom: 24px; width: min(440px, 48vw); padding: 14px 16px 11px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px;
     background: linear-gradient(145deg, rgba(20,18,26,.9), rgba(16,15,22,.78)); box-shadow: 0 10px 34px rgba(0,0,0,.3); backdrop-filter: blur(12px); pointer-events: none; }
   #rideProfilePanel[hidden] { display: none; }
@@ -1146,15 +1157,22 @@
 <aside id="zoneHud" aria-label="Heart-rate and power training zones" hidden><div class="zone-hud-row" id="hrZoneHud"></div><div class="zone-hud-row" id="powerZoneHud"></div></aside>
 <div id="riderGreeting" class="rider-greeting" hidden></div>
 <div id="welcomeToast" class="welcome-toast" role="status" aria-live="polite" hidden></div>
-<div id="pedalStartPrompt" class="pedal-start-prompt" role="status" aria-live="polite" hidden>
+<div id="pedalStartPrompt" class="pedal-start-prompt" role="region" aria-label="Pedal start status" hidden>
   <div class="pedal-start-content">
     <strong id="pedalStartTitle">Warm-up in progress</strong>
     <div class="pedal-start-stats">
       <span><small>Warm-up time</small><b id="pedalStartElapsed">00:00</b></span>
       <span><small>Current power</small><b id="pedalStartPower">— W</b></span>
-      <span><small>Start threshold</small><b id="pedalStartThreshold">25 W</b></span>
+      <span><small>Start threshold</small><b id="pedalStartThreshold">175 W</b></span>
     </div>
-    <span id="pedalStartMessage"></span>
+    <div class="pedal-start-meter-wrap">
+      <div id="pedalStartMeter" class="pedal-start-meter" role="meter" aria-label="Current power and start threshold" aria-valuemin="0" aria-valuemax="300" aria-valuenow="0" aria-valuetext="0 W">
+        <span id="pedalStartMeterFill" class="pedal-start-meter-fill" aria-hidden="true"></span>
+        <span id="pedalStartThresholdMarker" class="pedal-start-threshold-marker" aria-hidden="true"></span>
+      </div>
+      <div class="pedal-start-meter-scale" aria-hidden="true"><span>0 W</span><span id="pedalStartMeterMax">300 W</span></div>
+    </div>
+    <span id="pedalStartMessage" role="status" aria-live="polite"></span>
   </div>
   <button id="pedalStartNow" type="button">Start now</button>
 </div>
@@ -1196,7 +1214,7 @@
       <section class="settings-tab-panel" id="panelRide" role="tabpanel" aria-labelledby="tabRide" data-settings-panel="ride" hidden>
         <div class="settings-grid">
           <div class="settings-group"><h3>Display &amp; atmosphere</h3><label>Language <select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label><label>Detail level <select id="detailLevel"><option value="basic">Basic</option><option value="advanced">Advanced</option><option value="pro">Pro</option></select></label><label>Power smoothing for derived metrics <select id="metricWindow"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><p class="device-note">The current normalized-power estimate uses only the latest 3–60 power samples. Rolling averages are selected separately for each metric.</p><label>Sound <input id="soundSetting" type="checkbox"></label><label>Weather <select id="weatherMode"><option value="golden">Golden</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="starry">Starry</option><option value="random">Random once</option><option value="cycling">Changing every 1–10 min</option></select></label><label>Left metrics sidebar <input id="metricsSidebar" type="checkbox"></label><label>Elevation card during ride <input id="elevationCardSetting" type="checkbox"></label></div>
-          <div class="settings-group"><h3>Ride start</h3><label><input id="startWhenPedaling" type="checkbox"> Start when power reaches a threshold</label><label>Power threshold (W) <input id="startPedalWatts" type="number" min="10" max="150" step="5"></label><p class="device-note">After you press Start ride, recording starts when power stays above this threshold for 2 seconds. You can start manually while waiting.</p></div>
+          <div class="settings-group"><h3>Ride start</h3><label><input id="startWhenPedaling" type="checkbox"> Start when power reaches a threshold</label><label>Power threshold (W) <input id="startPedalWatts" type="number" min="10" max="500" step="5"></label><p class="device-note">After you press Start ride, recording starts when power stays above this threshold for 2 seconds. You can start manually while waiting.</p></div>
           <div class="settings-group" id="graphicsDetailGroup">
             <h3>Graphics &amp; performance</h3>
             <div class="graphics-slider-box">
@@ -1324,7 +1342,7 @@
   <span id="loadingStage">The landscape is being prepared for your ride</span>
 </div>
 
-<script src="/i18n.js?v=12"></script>
+<script src="/i18n.js?v=13"></script>
 <script>
 (() => {
   const box = document.getElementById('loading');
@@ -1451,13 +1469,24 @@ const DEFAULT_SETTINGS = {
   worldRaceFieldSize: 30, worldRacePredictability: 0.5, worldRaceRiderTypeEmphasis: 'balanced', worldRaceDraftingStrength: 1, worldRaceAttackIntensity: 0.5,
   externalConsent: true, elevationCard: true, metrics: ['power', 'avgPower', 'speed', 'cadence', 'heartRate', 'grade', 'elapsed', 'distance'],
   handlebarCount: 2, handlebarMetrics: ['speed', 'power', 'elevation', 'best1m'],
-  startWhenPedaling: false, startPedalWatts: 25,
+  startWhenPedaling: true, startPedalWatts: 175, startWhenPedalingConfigured: false,
   birthYear: null, maxHeartRate: 190, maxHrSource: 'default', heartRateZones: null, powerZones: null, showZones: true,
   pacers: [{ id: 'visma-1', name: 'Visma pacer', enabled: true, watts: 225, scale: 1 }]
 };
 const SETTINGS_KEY = 'vride-settings-v1';
+let pedalStartDefaultsMigrated = false;
 const loadSettings = () => {
-  try { const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); return { ...DEFAULT_SETTINGS, ...stored, graphicsDetail: migrateGraphicsDetail(stored, HARDWARE_PROFILE) }; }
+  try {
+    const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+    const loaded = { ...DEFAULT_SETTINGS, ...stored, graphicsDetail: migrateGraphicsDetail(stored, HARDWARE_PROFILE) };
+    if (stored.startWhenPedalingConfigured !== true && stored.startWhenPedaling === false && Number(stored.startPedalWatts) === 25) {
+      loaded.startWhenPedaling = true;
+      loaded.startPedalWatts = 175;
+      loaded.startWhenPedalingConfigured = true;
+      pedalStartDefaultsMigrated = true;
+    }
+    return loaded;
+  }
   catch { return { ...DEFAULT_SETTINGS }; }
 };
 let settings = loadSettings();
@@ -1480,7 +1509,8 @@ function normalizePacerProfiles(value) {
 }
 settings.pacers = normalizePacerProfiles(settings.pacers);
 settings.startWhenPedaling = settings.startWhenPedaling === true;
-settings.startPedalWatts = Math.max(10, Math.min(150, Math.round((Number(settings.startPedalWatts) || 25) / 5) * 5));
+settings.startWhenPedalingConfigured = settings.startWhenPedalingConfigured === true;
+settings.startPedalWatts = Math.max(10, Math.min(500, Math.round((Number(settings.startPedalWatts) || 175) / 5) * 5));
 if (Number.isInteger(Number(settings.birthYear)) && Number(settings.birthYear) >= 1900 && Number(settings.birthYear) <= new Date().getFullYear() && settings.maxHrSource === 'birthYear') {
   settings.maxHeartRate = 220 - (new Date().getFullYear() - Number(settings.birthYear));
 }
@@ -6565,6 +6595,23 @@ window.addEventListener('vride-cloud-status', event => {
     setSettingsCloudStatus('Could not sync settings. Your changes remain in this browser; try again.');
   }
 });
+if (pedalStartDefaultsMigrated) {
+  settings.startWhenPedalingConfigured = true;
+  const saveMigratedPedalStartDefaults = () => {
+    const uid = window.vrideAccountUid;
+    if (!uid || sessionStorage.getItem('vride-firebase-ready') !== uid || typeof window.vrideFlushSettingsStorage !== 'function') return false;
+    saveSettings();
+    pedalStartDefaultsMigrated = false;
+    return true;
+  };
+  if (!saveMigratedPedalStartDefaults()) {
+    const finishMigrationAfterCloudReady = () => queueMicrotask(() => {
+      if (!saveMigratedPedalStartDefaults()) return;
+      window.removeEventListener('vride-cloud-status', finishMigrationAfterCloudReady);
+    });
+    window.addEventListener('vride-cloud-status', finishMigrationAfterCloudReady);
+  }
+}
 document.querySelectorAll('[data-settings-tab]').forEach(tab => tab.addEventListener('click', () => selectSettingsTab(tab.dataset.settingsTab)));
 const savePelotonSetting = (id, key, normalize) => {
   $(id).addEventListener('change', event => {
@@ -6617,9 +6664,10 @@ const syncCompactProfile = () => {
 syncCompactProfile();
 compactProfileQuery.addEventListener?.('change', syncCompactProfile);
 $('metricWindow').onchange = event => { settings.window = Number(event.target.value); saveSettings(); renderMetrics(); };
-$('startWhenPedaling').onchange = event => { settings.startWhenPedaling = event.target.checked; saveSettings(); };
+$('startWhenPedaling').onchange = event => { settings.startWhenPedaling = event.target.checked; settings.startWhenPedalingConfigured = true; saveSettings(); };
 $('startPedalWatts').onchange = event => {
-  settings.startPedalWatts = Math.max(10, Math.min(150, Math.round((Number(event.target.value) || 25) / 5) * 5));
+  settings.startPedalWatts = Math.max(10, Math.min(500, Math.round((Number(event.target.value) || 175) / 5) * 5));
+  settings.startWhenPedalingConfigured = true;
   event.target.value = String(settings.startPedalWatts);
   saveSettings();
 };
@@ -6801,13 +6849,45 @@ function formatPedalStartTime(totalSeconds) {
     ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${remainder}`
     : `${String(minutes).padStart(2, '0')}:${remainder}`;
 }
+function setMeterStyle(element, property, value) {
+  if (element.style.getPropertyValue(property) !== value) element.style.setProperty(property, value);
+}
+function updatePedalStartMeter(power, hasLivePower) {
+  const meter = $('pedalStartMeter');
+  const powerBoundaries = zoneThresholds('power');
+  const maximum = Math.max(250, Math.min(1200, Math.ceil(Math.max(250, (powerBoundaries.at(-1) || settings.ftp * 1.2) * 1.12, pedalStartThresholdWatts * 1.3) / 50) * 50));
+  const current = hasLivePower ? Math.max(0, power) : 0;
+  const fill = Math.min(100, current / maximum * 100);
+  const thresholdPosition = Math.min(100, pedalStartThresholdWatts / maximum * 100);
+  let previous = 0;
+  const zoneStops = POWER_ZONE_DEFS.map((zone, index) => {
+    const boundary = powerBoundaries[index] ?? maximum;
+    const end = Math.min(100, Math.max(previous, boundary / maximum * 100));
+    const stop = `${zone.color} ${previous.toFixed(2)}% ${end.toFixed(2)}%`;
+    previous = end;
+    return stop;
+  });
+  if (previous < 100) zoneStops.push(`${POWER_ZONE_DEFS.at(-1).color} ${previous.toFixed(2)}% 100%`);
+  setMeterStyle(meter, '--zone-gradient', `linear-gradient(90deg,${zoneStops.join(',')})`);
+  setMeterStyle(meter, '--power-fill', `${fill.toFixed(2)}%`);
+  setMeterStyle(meter, '--threshold-position', `${thresholdPosition.toFixed(2)}%`);
+  meter.classList.toggle('is-above-threshold', hasLivePower && current >= pedalStartThresholdWatts);
+  const watts = Math.round(current);
+  if (meter.getAttribute('aria-valuemax') !== String(maximum)) meter.setAttribute('aria-valuemax', String(maximum));
+  if (meter.getAttribute('aria-valuenow') !== String(watts)) meter.setAttribute('aria-valuenow', String(watts));
+  const valueText = `${watts} W; start at ${pedalStartThresholdWatts} W`;
+  if (meter.getAttribute('aria-valuetext') !== valueText) meter.setAttribute('aria-valuetext', valueText);
+  const maximumText = `${maximum} W`;
+  if ($('pedalStartMeterMax').textContent !== maximumText) $('pedalStartMeterMax').textContent = maximumText;
+}
 function renderPedalStartPrompt() {
   if (!waitingForPedalStart) { pedalStartPrompt.hidden = true; return; }
   $('pedalStartTitle').textContent = pedalStartText('Warm-up in progress');
   const hasLivePower = !!bike.dev && telemetry.trainerPowerSeen && Number.isFinite(Number(telemetry.live.power));
+  const livePower = hasLivePower ? Math.max(0, Number(telemetry.live.power)) : 0;
   const elapsed = pedalStartWaitingSince ? (performance.now() - pedalStartWaitingSince) / 1000 : 0;
   const elapsedText = formatPedalStartTime(elapsed);
-  const powerText = hasLivePower ? `${Math.max(0, Math.round(Number(telemetry.live.power)))} W` : '— W';
+  const powerText = hasLivePower ? `${Math.round(livePower)} W` : '— W';
   const thresholdText = `${pedalStartThresholdWatts} W`;
   if ($('pedalStartElapsed').textContent !== elapsedText) $('pedalStartElapsed').textContent = elapsedText;
   if ($('pedalStartPower').textContent !== powerText) $('pedalStartPower').textContent = powerText;
@@ -6820,10 +6900,13 @@ function renderPedalStartPrompt() {
   if ($('pedalStartMessage').textContent !== message) $('pedalStartMessage').textContent = message;
   const disableStart = !bike.dev;
   if ($('pedalStartNow').disabled !== disableStart) $('pedalStartNow').disabled = disableStart;
+  updatePedalStartMeter(livePower, hasLivePower);
   pedalStartPrompt.hidden = false;
 }
 function startActivityNow() {
   if (!bike.dev || typeof window.beginIcsActivity !== 'function') return false;
+  const power = telemetry.trainerPowerSeen ? Number(telemetry.live.power) : 0;
+  st.target = st.power = Math.max(0, Number.isFinite(power) ? power : 0);
   waitingForPedalStart = false;
   pedalStartAboveSince = 0;
   pedalStartWaitingSince = 0;
@@ -6844,6 +6927,11 @@ function startActivityOrWaitForPedaling() {
 }
 function updatePedalStartThreshold() {
   if (!waitingForPedalStart) return;
+  const configuredThreshold = Math.max(10, Math.min(500, Number(settings.startPedalWatts) || 175));
+  if (configuredThreshold !== pedalStartThresholdWatts) {
+    pedalStartThresholdWatts = configuredThreshold;
+    pedalStartAboveSince = 0;
+  }
   const power = Number(telemetry.live.power);
   if (!bike.dev || !telemetry.trainerPowerSeen || !Number.isFinite(power) || power < pedalStartThresholdWatts) {
     pedalStartAboveSince = 0;
