@@ -37,6 +37,7 @@ test('profile axes switch units, project the power interval and render labeled a
   assert.equal(profile.series.unit, 'km/h');
   assert.deepEqual(profile.interval, { start: 0, end: 300 });
   const svg = renderActivityProfileSvg(profile);
+  assert.match(svg, /<svg id="activityChart"/);
   assert.match(svg, /Speed \(km\/h\)/);
   assert.match(svg, />Time</);
   assert.match(svg, /activity-peak-window/);
