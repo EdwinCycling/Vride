@@ -66,7 +66,7 @@ export function createRealtimePresence({ database, auth, databaseSdk }) {
   let stopCurrent = null;
   return {
     start({ getRideState = () => globalThis.window?.vrideRideState,
-      isSharingEnabled = () => false, onRiders = () => {}, onError = () => {} } = {}) {
+      isSharingEnabled = () => false, onRiders = () => {}, onConnection = () => {}, onError = () => {} } = {}) {
       this.stop();
       const uid = auth.currentUser?.uid;
       if (!USER_ID.test(uid || '')) throw new Error('Sign in to Firebase before starting multiplayer.');
@@ -79,6 +79,9 @@ export function createRealtimePresence({ database, auth, databaseSdk }) {
       let stopped = false;
       let disconnectArmed = false;
       let disconnectRef = null;
+      let realtimeConnected = false;
+      let rosterUnsubscribe = null;
+      let rosterGeneration = 0;
       let hasPublishedRecord = false;
       let lastPublishedRecord = null;
       let publishChain = Promise.resolve();
@@ -114,19 +117,51 @@ export function createRealtimePresence({ database, auth, databaseSdk }) {
         }
         onRiders([...riders.values()]);
       };
+      const requestRiderSnapshot = () => {
+        rosterUnsubscribe?.();
+        rosterUnsubscribe = null;
+        const generation = ++rosterGeneration;
+        let delivered = false;
+        let unsubscribe = () => {};
+        const receiveSnapshot = snapshot => {
+          if (delivered || stopped || !realtimeConnected || generation !== rosterGeneration) return;
+          delivered = true;
+          riders.clear();
+          for (const rider of projectPresenceSnapshot(snapshot.val(), uid)) riders.set(rider.id, rider);
+          onRiders([...riders.values()]);
+          unsubscribe();
+          if (rosterUnsubscribe === unsubscribe) rosterUnsubscribe = null;
+        };
+        unsubscribe = onValue(ridersRef, receiveSnapshot, error => {
+          if (!stopped && generation === rosterGeneration) onError(error);
+        });
+        rosterUnsubscribe = unsubscribe;
+        if (delivered) {
+          unsubscribe();
+          if (rosterUnsubscribe === unsubscribe) rosterUnsubscribe = null;
+        }
+      };
       const unsubscribeRiders = [
         onChildAdded(ridersRef, snapshot => replaceRiderSessions(snapshot.key, snapshot.val())),
         onChildChanged(ridersRef, snapshot => replaceRiderSessions(snapshot.key, snapshot.val())),
         onChildRemoved(ridersRef, snapshot => replaceRiderSessions(snapshot.key, null)),
       ];
       const unsubscribeConnection = onValue(connectedRef, snapshot => {
-        if (snapshot.val() !== true) {
+        if (stopped) return;
+        realtimeConnected = snapshot.val() === true;
+        onConnection(realtimeConnected);
+        if (!realtimeConnected) {
+          rosterGeneration++;
+          rosterUnsubscribe?.();
+          rosterUnsubscribe = null;
           disconnectArmed = false;
           hasPublishedRecord = false;
           lastPublishedRecord = null;
+          riders.clear();
+          onRiders([]);
           return;
         }
-        if (stopped) return;
+        requestRiderSnapshot();
         publishChain = publishChain.catch(() => {}).then(async () => {
           if (stopped) return;
           disconnectRef = onDisconnect(ownRef);
@@ -136,12 +171,21 @@ export function createRealtimePresence({ database, auth, databaseSdk }) {
           publish();
         });
         publishChain.catch(error => onError(error));
+      }, error => {
+        if (stopped) return;
+        realtimeConnected = false;
+        onConnection(false);
+        onError(error);
       });
       const timer = setInterval(publish, 5000);
 
       const stopThis = () => {
         if (stopped) return;
         stopped = true;
+        realtimeConnected = false;
+        rosterGeneration++;
+        rosterUnsubscribe?.();
+        rosterUnsubscribe = null;
         disconnectArmed = false;
         clearInterval(timer);
         for (const unsubscribe of unsubscribeRiders) unsubscribe();
