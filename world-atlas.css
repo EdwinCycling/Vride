@@ -246,3 +246,32 @@
   .time-trial-dialog .activity-dialog-actions { bottom:-12px; margin:8px -12px -12px; padding:8px 12px max(12px,env(safe-area-inset-bottom)); }
   .time-trial-group.time-trial-remco { padding:8px; }
 }
+
+/* Keep the expanded comparison label readable on the dark atlas surface. */
+.world-map-dialog .world-compare>summary {
+  color:var(--atlas-ink);
+}
+
+/* Tablet-width route cards need more breathing room in their labels and facts. */
+@media (min-width:761px) and (max-width:1100px) {
+  .world-map-dialog .world-route-browser>label,
+  .world-map-dialog .world-route-difficulty { font-size:11px; }
+  .world-map-dialog .world-route-category-filters button { min-height:34px; font-size:10px; }
+  .world-map-dialog .world-route-card strong { font-size:12px; }
+  .world-map-dialog .world-route-card small { font-size:10px; }
+  .world-map-dialog .world-route-card em { font-size:9px; }
+  .world-map-dialog .world-route-current { font-size:11px!important; line-height:1.4; }
+  .world-map-dialog .world-compare-filters label { font-size:11px; }
+  .world-map-dialog .world-compare-filters select { font-size:12px; }
+  .world-map-dialog .world-compare-panel-head { font-size:12px; }
+  .world-map-dialog .world-compare-route span,
+  .world-map-dialog .world-compare-route b { font-size:11px; }
+  .world-map-dialog .world-compare-route small { font-size:10px; }
+  .world-map-dialog .world-compare-note { font-size:11px; }
+  .world-map-dialog .world-compare-card h4 { min-height:31px; font-size:12px; }
+  .world-map-dialog .world-compare-card dt { font-size:9px; }
+  .world-map-dialog .world-compare-card dd { font-size:10px; }
+  .world-map-dialog .world-compare-card .world-compare-rating span { font-size:11px; }
+  .world-map-dialog .world-compare-primary { min-height:38px; font-size:11px; }
+  .world-map-dialog .world-compare-method { font-size:10px; }
+}
