@@ -6416,8 +6416,8 @@ function renderMetrics() {
   $('metrics').innerHTML = cells.map(key => {
     const def = metricDefinitions.find(metric => metric[0] === key);
     const roll = key.match(/^roll:(power|speed|cadence|heartRate):(\d+)$/);
-    const name = window.ICSA_I18N?.t(def[1]) || def[1];
-    const label = roll ? allMetricLabel(key) : `${name}${['avgPower','maxPower','avgSpeed','maxSpeed','avgCadence','maxCadence','avgHeartRate','maxHeartRate'].includes(key) ? ' · ride' : ''}${['zones','time','clock','fps'].includes(def[2]) ? '' : ` · ${def[2]}`}`;
+    const name = roll ? allMetricLabel(key) : (window.ICSA_I18N?.t(def?.[1]) || def?.[1] || key);
+    const label = roll ? name : `${name}${['avgPower','maxPower','avgSpeed','maxSpeed','avgCadence','maxCadence','avgHeartRate','maxHeartRate'].includes(key) ? ' · ride' : ''}${['zones','time','clock','fps'].includes(def?.[2]) ? '' : def?.[2] ? ` · ${def[2]}` : ''}`;
     if (key === 'heartZoneTime' || key === 'powerZoneTime') return `<div class="metric metric-zone" data-zone-metric="${key}"><span>${label}</span>${zoneDistributionMarkup(key === 'powerZoneTime' ? 'power' : 'hr')}</div>`;
     return `<div class="metric" data-metric-card="${key}"><b data-metric="${key}">${formatMetric(key, metricValue(key))}</b><span>${label}</span></div>`;
   }).join('');
