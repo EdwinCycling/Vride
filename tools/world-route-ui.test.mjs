@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const ride = await readFile(new URL('../ride.html', import.meta.url), 'utf8');
+
+test('World Map keeps the heading visible and styles route controls as application controls', () => {
+  assert.match(ride, /\.world-map-head\s*\{[^}]*position:sticky/);
+  assert.match(ride, /\.world-route-category-filters button\s*\{/);
+  assert.match(ride, /\.world-route-card\s*\{/);
+  assert.match(ride, /\.world-route-browser input\[type="search"\],\.world-route-browser select,\.world-compare-filters select/);
+  assert.match(ride, /id="worldRouteCategoryFilters" class="world-route-category-filters"/);
+  assert.match(ride, /id="worldCompareCards" class="world-compare-cards"/);
+});
+
+test('personal time-trial form generates finite courses and can reopen them from the ride URL', () => {
+  assert.match(ride, /id="personalTrialDistance" type="number" min="5" max="120"/);
+  assert.match(ride, /id="personalTrialAscent" type="number" min="0" max="4000"/);
+  assert.match(ride, /generatePersonalWorldTimeTrial\(worldTimeTrialGraph, requestedDistanceMeters, requestedAscentMeters\)/);
+  assert.match(ride, /const personalTrialParams = \/\^tt-personal-\(\\d\+\)-\(\\d\+\)-\[a-z0-9\]\+\$\//);
+  assert.match(ride, /world-route-runtime\.js\?v=17/);
+  assert.match(ride, /world-time-trials\.js\?v=2/);
+});

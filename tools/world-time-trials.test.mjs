@@ -4,7 +4,7 @@ import { WORLD_MAP_GRAPH } from '../assets/world-map-graph.js';
 import { buildWorldRouteGeometry } from '../assets/world-route-geometry.js';
 import { createWorldRouteRuntime } from '../assets/world-route-runtime.js';
 import { WORLD_CIRCUITS, compileWorldCircuit } from '../assets/world-circuits.js';
-import { compileAllWorldTimeTrials, compileWorldTimeTrial, getElapsedTimeAtDistance, getWorldTimeTrialRecords, summarizeTimeTrialSplits } from '../assets/world-time-trials.js';
+import { compileAllWorldTimeTrials, compileWorldTimeTrial, generatePersonalWorldTimeTrial, getElapsedTimeAtDistance, getWorldTimeTrialRecords, summarizeTimeTrialSplits } from '../assets/world-time-trials.js';
 
 const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
 const trials = compileAllWorldTimeTrials(graph);
@@ -47,6 +47,39 @@ test('Remco challenges are finite 50–100 km routes with unique roads and disti
     assert.equal(new Set(route.legs.map(leg => leg.edgeId)).size, route.legs.length, `${route.id} repeats a road`);
     assert.ok(route.terrainType, `${route.id} is missing terrain metadata`);
   }
+});
+
+test('personal time trials hit the requested distance exactly and approximate the requested climb', () => {
+  const route = generatePersonalWorldTimeTrial(graph, 50000, 500);
+  const repeated = generatePersonalWorldTimeTrial(graph, 50000, 500);
+  assert.ok(route);
+  assert.equal(route.id, repeated.id);
+  assert.equal(route.distanceMeters, 50000);
+  assert.equal(route.personalGoals.distanceMeters, 50000);
+  assert.equal(route.personalGoals.ascentMeters, 500);
+  assert.ok(Math.abs(route.ascentMeters - 500) <= 25, `actual ascent: ${route.ascentMeters}`);
+  assert.equal(new Set(route.legs.map(leg => leg.edgeId)).size, route.legs.length);
+  assert.notEqual(route.finishNodeId, route.start);
+  assert.equal(route.closed, false);
+  const precedingMeters = route.legs.slice(0, -1).reduce((sum, leg) => sum + graph.segments.find(edge => edge.id === leg.edgeId).lengthMeters, 0);
+  assert.equal(route.legs.at(-1).routeLengthMeters, route.distanceMeters - precedingMeters);
+  assert.equal(route.profileLegs.at(-1).lengthMeters, route.legs.at(-1).routeLengthMeters);
+  const runtime = createWorldRouteRuntime({ graph, startNodeId: route.start, itinerary: route.legs, finite: true });
+  const finish = runtime.advance(route.distanceMeters + 100);
+  assert.equal(finish.state.routeDistanceMeters, 50000);
+  assert.equal(finish.state.progressMeters, 50000);
+  assert.equal(finish.state.finished, true);
+  assert.deepEqual(finish.events.filter(event => event.type === 'route-finished').map(event => event.progressMeters), [50000]);
+});
+
+test('personal time-trial requests validate targets and report when the mapped network is too short', () => {
+  assert.throws(() => generatePersonalWorldTimeTrial(graph, 4999, 0), /between 5 and 120 km/);
+  assert.throws(() => generatePersonalWorldTimeTrial(graph, 5000, 4001), /between 0 and 4,000 m/);
+  const shortGraph = {
+    nodes: [{ id: 'a', elevationMeters: 0 }, { id: 'b', elevationMeters: 0 }],
+    segments: [{ id: 'short-road', from: 'a', to: 'b', lengthMeters: 4000, kind: 'connector', mapPoints: [[0, 0], [1, 0]], elevationProfile: [[0, 0], [4000, 0]] }]
+  };
+  assert.equal(generatePersonalWorldTimeTrial(shortGraph, 5000, 0), null);
 });
 
 test('finite runtime clamps overshoot at the finish and never begins another leg', () => {

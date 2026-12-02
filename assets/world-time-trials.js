@@ -31,6 +31,7 @@ export const WORLD_TIME_TRIAL_TERRAIN_LABELS = Object.freeze({
   'coast-greenfell-stelvio-descent': 'Coast, Greenfell, Stelvio and valley descent',
   'flanders-borderlands': 'Rolling Flanders and Borderlands roads',
   'flanders-borderlands-pienza': 'Flanders, Borderlands and Tuscan hills',
+  'personal-mixed': 'Personal mixed roads',
 });
 
 export function compileWorldTimeTrial(graph, trial) {
@@ -58,6 +59,147 @@ export function compileAllWorldTimeTrials(graph, trials = WORLD_TIME_TRIALS) {
     ids.add(trial?.id);
     return compileWorldTimeTrial(graph, trial);
   });
+}
+
+const PERSONAL_TRIAL_MIN_DISTANCE_METERS = 5000;
+const PERSONAL_TRIAL_MAX_DISTANCE_METERS = 120000;
+const PERSONAL_TRIAL_MAX_ASCENT_METERS = 4000;
+
+function personalTrialFingerprint(edges, finalLengthMeters) {
+  const value = `${edges.join('|')}|${Math.round(finalLengthMeters)}`;
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index++) hash = Math.imul(hash ^ value.charCodeAt(index), 16777619);
+  return (hash >>> 0).toString(36);
+}
+
+/**
+ * Build a finite, non-repeating time trial from mapped road sections. The last
+ * section may stop partway through so the requested distance is exact.
+ */
+export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, requestedAscentMeters) {
+  const targetDistance = Number(requestedDistanceMeters), targetAscent = Number(requestedAscentMeters);
+  if (!Number.isFinite(targetDistance) || targetDistance < PERSONAL_TRIAL_MIN_DISTANCE_METERS || targetDistance > PERSONAL_TRIAL_MAX_DISTANCE_METERS) {
+    throw new RangeError('Personal time-trial distance must be between 5 and 120 km.');
+  }
+  if (!Number.isFinite(targetAscent) || targetAscent < 0 || targetAscent > PERSONAL_TRIAL_MAX_ASCENT_METERS) {
+    throw new RangeError('Personal time-trial climbing must be between 0 and 4,000 m.');
+  }
+  if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.segments)) throw new TypeError('A connected route graph is required.');
+
+  const directedEdgesByNode = new Map(graph.nodes.map(node => [node.id, []]));
+  const profileCache = new Map();
+  for (const edge of graph.segments) {
+    if (!edge?.id || !Number.isFinite(Number(edge.lengthMeters)) || edge.lengthMeters <= 0 ||
+        edge.from === edge.to || ['sand', 'trail'].includes(edge.kind)) continue;
+    for (const reverse of [false, true]) {
+      const from = reverse ? edge.to : edge.from, to = reverse ? edge.from : edge.to;
+      const route = compileWorldCircuit(graph, {
+        id: 'tt-personal-edge-profile', start: from,
+        edges: [reverse ? `-${edge.id}` : edge.id]
+      }, { allowOpen: true, includeProfileLegs: true });
+      const leg = route.profileLegs[0];
+      const key = `${edge.id}:${reverse ? 'reverse' : 'forward'}`;
+      const samples = [0], cumulative = [0];
+      let previous = leg.sampleElevation(reverse ? edge.lengthMeters : 0);
+      for (let distance = 25; distance < edge.lengthMeters; distance += 25) {
+        const current = leg.sampleElevation(reverse ? edge.lengthMeters - distance : distance);
+        samples.push(distance); cumulative.push(cumulative.at(-1) + Math.max(0, current - previous));
+        previous = current;
+      }
+      const endElevation = leg.sampleElevation(reverse ? 0 : edge.lengthMeters);
+      samples.push(edge.lengthMeters); cumulative.push(cumulative.at(-1) + Math.max(0, endElevation - previous));
+      const ascentAt = distance => {
+        const target = Math.max(0, Math.min(edge.lengthMeters, distance));
+        let low = 0, high = samples.length - 1;
+        while (low < high) {
+          const middle = Math.ceil((low + high) / 2);
+          if (samples[middle] <= target) low = middle; else high = middle - 1;
+        }
+        if (samples[low] === target || low === samples.length - 1) return cumulative[low];
+        const heightAtTarget = leg.sampleElevation(reverse ? edge.lengthMeters - target : target);
+        const heightAtGrid = leg.sampleElevation(reverse ? edge.lengthMeters - samples[low] : samples[low]);
+        return cumulative[low] + Math.max(0, heightAtTarget - heightAtGrid);
+      };
+      profileCache.set(key, { edge, from, to, reverse, ascentAt, ascentMeters: cumulative.at(-1) });
+      directedEdgesByNode.get(from)?.push(profileCache.get(key));
+    }
+  }
+
+  const desiredAscentRate = targetAscent / targetDistance;
+  let beam = graph.nodes.map(node => ({ start: node.id, at: node.id, edges: [], used: new Set(), distance: 0, ascent: 0 }));
+  let best = null;
+  const maxDepth = Math.min(graph.segments.length, 28);
+  for (let depth = 0; depth < maxDepth && beam.length; depth++) {
+    const next = [];
+    for (const state of beam) {
+      for (const directed of directedEdgesByNode.get(state.at) || []) {
+        if (state.used.has(directed.edge.id)) continue;
+        const remaining = targetDistance - state.distance;
+        const routeLength = Math.min(directed.edge.lengthMeters, remaining);
+        const edgeAscent = directed.ascentAt(routeLength);
+        const totalAscent = state.ascent + edgeAscent;
+        const edgeToken = `${directed.reverse ? '-' : ''}${directed.edge.id}`;
+        const edges = [...state.edges, edgeToken];
+        if (routeLength >= remaining - 1e-6 && directed.to !== state.start) {
+          const score = Math.abs(totalAscent - targetAscent) / Math.max(100, targetAscent);
+          if (!best || score < best.score || (score === best.score && edges.join('|') < best.edges.join('|'))) {
+            best = { start: state.start, edges, finalLengthMeters: routeLength, ascentMeters: totalAscent, finishNodeId: directed.to, score };
+          }
+          continue;
+        }
+        if (routeLength <= 0 || routeLength >= remaining) continue;
+        const used = new Set(state.used); used.add(directed.edge.id);
+        const distance = state.distance + directed.edge.lengthMeters;
+        const ascent = state.ascent + directed.ascentMeters;
+        const ratePenalty = Math.abs(ascent / distance - desiredAscentRate) / Math.max(0.025, desiredAscentRate + 0.025);
+        const progressPenalty = (targetDistance - distance) / targetDistance;
+        next.push({ start: state.start, at: directed.to, edges, used, distance, ascent, score: ratePenalty + progressPenalty * 0.16 });
+      }
+    }
+    const perNode = new Map();
+    next.sort((left, right) => left.score - right.score || left.edges.join('|').localeCompare(right.edges.join('|')));
+    beam = [];
+    for (const state of next) {
+      const count = perNode.get(state.at) || 0;
+      if (count >= 48) continue;
+      perNode.set(state.at, count + 1); beam.push(state);
+      if (beam.length >= 1000) break;
+    }
+  }
+  if (!best) return null;
+
+  const id = `tt-personal-${Math.round(targetDistance)}-${Math.round(targetAscent)}-${personalTrialFingerprint(best.edges, best.finalLengthMeters)}`;
+  const startNode = graph.nodes.find(node => node.id === best.start);
+  const full = compileWorldCircuit(graph, { id, name: 'Your personal time trial', category: 'hilly', terrainType: 'personal-mixed', start: best.start, startLabel: startNode?.name || 'World-map start', finishLabel: 'Personal distance marker', edges: best.edges }, { allowOpen: true, includeProfileLegs: true });
+  const lastLeg = full.legs.at(-1), lastProfileLeg = full.profileLegs.at(-1);
+  lastLeg.routeLengthMeters = best.finalLengthMeters;
+  const profileLegs = full.profileLegs.slice(0, -1).concat({
+    ...lastProfileLeg,
+    lengthMeters: best.finalLengthMeters,
+    routeLengthMeters: best.finalLengthMeters,
+    sampleElevation: distance => lastProfileLeg.sampleElevation(lastProfileLeg.reverse ? lastProfileLeg.edge.lengthMeters - distance : distance),
+    reverse: false
+  });
+  const elevationAt = progress => {
+    const leg = profileLegs.find(item => progress <= item.startMeters + item.lengthMeters) || profileLegs.at(-1);
+    const local = Math.min(leg.lengthMeters, Math.max(0, progress - leg.startMeters));
+    return leg.sampleElevation(leg.reverse ? leg.lengthMeters - local : local);
+  };
+  let ascentMeters = 0, previous = elevationAt(0);
+  const distanceMeters = targetDistance;
+  for (let distance = 25; distance < distanceMeters; distance += 25) {
+    const current = elevationAt(distance);
+    ascentMeters += Math.max(0, current - previous); previous = current;
+  }
+  ascentMeters += Math.max(0, elevationAt(distanceMeters) - previous);
+  const averageAscentRate = ascentMeters / distanceMeters;
+  const category = averageAscentRate < 0.004 ? 'flat' : averageAscentRate >= 0.012 ? 'mountain' : 'hilly';
+  return {
+    ...full, name: 'Your personal time trial', category, terrainType: 'personal-mixed',
+    finishLabel: `Finish · ${(distanceMeters / 1000).toFixed(1)} km marker`,
+    distanceMeters, ascentMeters, profileLegs, closed: false,
+    personalGoals: { distanceMeters: targetDistance, ascentMeters: targetAscent }
+  };
 }
 
 export function getWorldTimeTrialRecords(activities = []) {

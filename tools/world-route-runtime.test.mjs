@@ -56,6 +56,23 @@ test('traverses an edge from its other endpoint in reverse', () => {
   assert.deepEqual(runtime.advance(100).state.position, { x: 0, y: 0, z: 0, segmentId: 'coast', segmentProgressMeters: 0, elevationMeters: 0 });
 });
 
+test('finite itineraries can stop at an exact distance partway along the final road', () => {
+  const graph = chainGraph();
+  const ride = createWorldRouteRuntime({
+    graph, startNodeId: 'west', finite: true,
+    itinerary: [{ edgeId: 'coast', fromNodeId: 'west', toNodeId: 'east', routeLengthMeters: 40 }]
+  });
+  assert.equal(ride.getState().routeDistanceMeters, 40);
+  assert.equal(ride.sampleAt(40).x, 4);
+  const finished = ride.advance(75);
+  assert.equal(finished.state.progressMeters, 40);
+  assert.equal(finished.state.position.x, 4);
+  assert.equal(finished.state.finished, true);
+  assert.deepEqual(finished.events.filter(event => event.type === 'route-finished').map(event => event.progressMeters), [40]);
+  assert.equal(finished.state.junction, null);
+  assert.deepEqual(ride.advance(20).events, []);
+});
+
 test('turns around mid-road, retraces to the previous junction, then follows reverse branches', () => {
   const runtime = createWorldRouteRuntime({ graph: WORLD_MAP_GRAPH, startNodeId: 'hill-gate' });
   runtime.advance(1800);

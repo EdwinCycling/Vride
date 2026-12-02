@@ -37,6 +37,17 @@
   .rider-greeting[hidden], .welcome-toast[hidden] { display:none; }
   .welcome-toast { position:fixed; z-index:60; top:72px; left:50%; padding:13px 22px; border:1px solid #f05632; border-radius:999px; color:#fff; background:#1b1916ed; box-shadow:0 12px 36px #0008; font-size:14px; font-weight:700; transform:translate(-50%,-12px); opacity:0; transition:opacity .28s ease,transform .28s ease; pointer-events:none; }
   .welcome-toast.show { transform:translate(-50%,0); opacity:1; }
+  .pedal-start-prompt { position:fixed; z-index:55; top:max(16px,env(safe-area-inset-top)); left:50%; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:14px; width:min(500px,calc(100vw - 24px)); padding:14px 16px; border:1px solid #f05632; border-radius:14px; color:#fff; background:#1b1916ed; box-shadow:0 12px 36px #0008; transform:translateX(-50%); }
+  .pedal-start-prompt[hidden] { display:none; }
+  .pedal-start-content { display:grid; gap:9px; min-width:0; }
+  .pedal-start-content > strong { font-size:14px; }
+  .pedal-start-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .pedal-start-stats span { display:grid; gap:3px; }
+  .pedal-start-stats small { color:#bdae98; font-size:10px; }
+  .pedal-start-stats b { font-size:16px; font-variant-numeric:tabular-nums; }
+  #pedalStartMessage { color:#ded5c8; font-size:11px; line-height:1.4; }
+  .pedal-start-prompt button { flex:none; min-height:38px; padding:0 13px; border:0; border-radius:999px; color:#fff; background:#f05632; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+  @media(max-width:480px){.pedal-start-prompt{grid-template-columns:minmax(0,1fr);gap:10px}.pedal-start-prompt button{width:100%}}
   #rideProfilePanel { position: fixed; z-index: 5; right: 24px; bottom: 24px; width: min(440px, 48vw); padding: 14px 16px 11px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px;
     background: linear-gradient(145deg, rgba(20,18,26,.9), rgba(16,15,22,.78)); box-shadow: 0 10px 34px rgba(0,0,0,.3); backdrop-filter: blur(12px); pointer-events: none; }
   #rideProfilePanel[hidden] { display: none; }
@@ -194,7 +205,22 @@
   .time-trial-intro { margin:6px 0 16px; color:#5f625b; font-size:12px; line-height:1.5; }
   .time-trial-layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(270px,.9fr); gap:14px; align-items:start; }
   .time-trial-groups { display:grid; gap:12px; max-height:min(62vh,580px); overflow:auto; padding:2px; }
+  .time-trial-builder { display:grid; gap:10px; padding:14px; border:1px solid #cbd8b3; border-radius:12px; background:linear-gradient(145deg,#f1f6e5,#fffefa 75%); }
+  .time-trial-builder-head { display:flex; align-items:flex-start; gap:10px; }
+  .time-trial-builder-mark { display:grid; flex:none; width:32px; height:32px; place-items:center; border-radius:9px; color:#fff; background:#395d43; font-size:16px; }
+  .time-trial-builder h3 { margin:0; color:#24352a; font-size:15px; line-height:1.2; }
+  .time-trial-builder p { margin:4px 0 0; color:#5f695c; font-size:10px; line-height:1.45; }
+  .time-trial-builder-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .time-trial-builder label { display:grid; gap:5px; color:#3e4d3e; font-size:10px; font-weight:750; }
+  .time-trial-builder input { box-sizing:border-box; width:100%; min-height:40px; padding:8px 10px; border:1px solid #d4d8cb; border-radius:9px; color:#20281f; background:#fff; font:inherit; font-size:12px; font-variant-numeric:tabular-nums; }
+  .time-trial-builder input:focus-visible { outline:3px solid #a6be4e; outline-offset:2px; }
+  .time-trial-builder button { min-height:40px; padding:8px 12px; border:0; border-radius:999px; color:#fff; background:#f05632; font:inherit; font-size:11px; font-weight:800; cursor:pointer; }
+  .time-trial-builder button:disabled { opacity:.55; cursor:wait; }
+  .time-trial-builder-status { min-height:14px; color:#43583c!important; }
+  .time-trial-goal { margin:9px 0 0; padding:8px 9px; border-left:3px solid #8a9e51; border-radius:0 7px 7px 0; color:#46553f; background:#f1f5e8; font-size:10px; line-height:1.45; }
   .time-trial-group { display:grid; gap:6px; }
+  #timeTrialPresetGroups { display:grid; gap:12px; }
+  .time-trial-personal { padding:10px; border:1px solid #dfe5d4; border-radius:11px; background:#fbfcf7; }
   .time-trial-group h3 { margin:0; color:#28372b; font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
   .time-trial-option { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:center; width:100%; min-height:58px; padding:9px 11px; border:1px solid #dfe1d9; border-radius:8px; color:#31372f; background:#fff; text-align:left; font:inherit; cursor:pointer; }
   .time-trial-option[aria-pressed="true"] { border-color:#ef613f; background:#fff5ee; box-shadow:inset 3px 0 #f05632; }
@@ -568,13 +594,15 @@
   .settings-sync-feedback { display:flex; min-width:0; align-items:center; gap:9px; margin-right:auto; }
   #settingsCloudStatus { margin:0; color:#565850; font-size:11px; line-height:1.35; }
   #reviewCloudConflicts { min-height:34px; padding:0 10px; color:#171816; background:#fff; white-space:nowrap; }
+  #closeSettingsWithoutSync { min-height:34px; padding:0 10px; border-color:#879e5b; color:#31432d; background:#f0f5e5; white-space:nowrap; }
   .settings-sync-buttons { display:flex; flex:none; gap:8px; }
   @media(max-width:700px){.settings-panel{width:calc(100vw - 20px);height:calc(100vh - 20px);max-height:calc(100vh - 20px);border-radius:14px}.settings-header{padding:17px 17px 12px}.settings-tabs{padding:0 17px 12px}.settings-content{padding:15px 17px 20px}.settings-grid,.compact-settings-grid{grid-template-columns:minmax(0,1fr)}.settings-actions{flex-wrap:wrap;padding:10px 17px}.settings-sync-feedback{flex:1 1 100%;flex-wrap:wrap}.settings-sync-buttons{margin-left:auto}#metrics{width:calc(100vw - 24px);max-height:none}.metric{flex-basis:calc(50% - 4px);min-width:0}#zoneHud{left:10px;top:88px;width:min(245px,64vw)}body.metrics-sidebar #zoneHud{left:auto;right:10px}.power-zone-setting-head,.power-zone-setting-row{grid-template-columns:10px minmax(0,1fr) minmax(64px,auto) 90px;gap:5px;padding-left:5px;padding-right:5px}.power-zone-setting-row strong{font-size:10px}.power-zone-setting-row small{font-size:9px}.power-zone-boundary input{width:49px!important}#windRose{top:248px;left:10px;grid-template-columns:62px auto;min-width:138px;padding:7px;gap:6px}.wind-rose-dial{width:62px;height:62px}}
   @media(max-width:760px){.launcher h1{font-size:clamp(28px,7vw,42px)}.device-ready{grid-template-columns:38px 1fr}.device-ready-icon{width:38px;height:38px}}
   .world-map-card { position:relative; overflow:hidden; }
   .world-map-card::after { content:"↗"; position:absolute; right:14px; top:14px; color:#f05632; font-size:20px; }
-  .world-map-dialog { width:min(1240px,calc(100vw - 28px)); max-height:min(92vh,980px); padding:clamp(16px,2.5vw,30px); }
-  .world-map-head { margin-bottom:16px; }
+  .world-map-dialog { width:min(1240px,calc(100vw - 28px)); max-height:min(92dvh,980px); padding:clamp(16px,2.5vw,30px); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; }
+  .time-trial-dialog { max-height:min(92dvh,880px); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; }
+  .world-map-head { position:sticky; top:-1px; z-index:5; margin:-1px 0 16px; padding:4px 0 12px; background:#f7f5f0; }
   .world-map-head h2 { font-size:clamp(28px,4vw,40px); letter-spacing:-.035em; }
   .world-map-layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(270px,.72fr); gap:16px; align-items:stretch; }
   .world-atlas-panel { min-width:0; overflow:hidden; border:1px solid #d8d9c9; border-radius:14px; background:#d9ecea; }
@@ -607,12 +635,30 @@
   .world-atlas-legend i.track { background:#ae6558; }.world-atlas-legend i.hills { background:#c09343; }.world-atlas-legend i.trail { height:3px; background:repeating-linear-gradient(90deg,#73533a 0 2px,transparent 2px 5px); }.world-atlas-legend i.start { width:9px;height:9px;border-radius:50%;background:#d4f268;border:1px solid #29372e; }
   .world-map-options { display:flex; flex-direction:column; gap:10px; }
   .world-map-section { margin:0; padding:14px; border:1px solid #deddd5; border-radius:12px; background:#fff; }
+  .world-route-browser { display:grid; gap:7px; margin-top:10px; }
+  .world-route-browser>label,.world-route-difficulty { display:grid; gap:5px; color:#455246; font-size:10px; font-weight:750; }
+  .world-route-browser input[type="search"],.world-route-browser select,.world-compare-filters select,.world-race-config select { box-sizing:border-box; width:100%; min-width:0; min-height:40px; padding:8px 34px 8px 11px; border:1px solid #d5d8cf; border-radius:10px; color:#26332a; background-color:#fff; background-image:linear-gradient(45deg,transparent 50%,#64705f 50%),linear-gradient(135deg,#64705f 50%,transparent 50%); background-position:calc(100% - 15px) 17px,calc(100% - 10px) 17px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; font:inherit; font-size:11px; }
+  .world-route-browser input[type="search"] { padding-right:11px; background-image:none; }
+  .world-route-browser input:focus-visible,.world-route-browser select:focus-visible,.world-compare-filters select:focus-visible { outline:3px solid #a6be4e; outline-offset:2px; }
+  .world-route-category-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+  .world-route-category-filters button { display:flex; min-width:0; min-height:33px; align-items:center; justify-content:space-between; gap:7px; padding:6px 9px; border:1px solid #dce0d4; border-radius:999px; color:#3d493d; background:#f8f8f3; font:inherit; font-size:10px; font-weight:700; text-align:left; cursor:pointer; }
+  .world-route-category-filters button[aria-pressed="true"] { border-color:#879e5b; color:#263a2e; background:#edf3df; box-shadow:inset 0 0 0 1px #879e5b; }
+  .world-route-category-filters button small { display:grid; flex:none; min-width:19px; height:19px; place-items:center; border-radius:999px; color:#55644d; background:#e9ecdf; font-size:9px; font-variant-numeric:tabular-nums; }
+  .world-route-card-list { display:grid; gap:6px; max-height:min(31vh,300px); overflow:auto; padding:1px 3px 1px 1px; overscroll-behavior:contain; }
+  .world-route-card { display:grid; gap:4px; width:100%; min-width:0; padding:9px 10px; border:1px solid #e0e1d9; border-radius:9px; color:#28332a; background:#fff; font:inherit; text-align:left; cursor:pointer; }
+  .world-route-card[aria-pressed="true"] { border-color:#ef7554; background:#fff6f1; box-shadow:inset 3px 0 #f05632; }
+  .world-route-card strong { color:#26352b; font-size:11px; line-height:1.25; }
+  .world-route-card small { color:#626b60; font-size:9px; line-height:1.4; }
+  .world-route-card em { color:#a14325; font-size:9px; font-style:normal; font-weight:750; }
+  .world-route-empty { padding:12px; border:1px dashed #d2d7ca; border-radius:9px; text-align:center; }
+  .world-route-current { margin-top:10px!important; padding:8px 10px; border-radius:8px; color:#43553c!important; background:#f1f5e8; font-size:10px!important; font-weight:750; }
+  .world-circuit-stats { margin-top:7px; color:#6b7068; font-size:9px; line-height:1.45; }
   .world-compare { margin-top:12px; }
   .world-compare>summary { color:#263a2e; font-size:15px; font-weight:800; cursor:pointer; }
   .world-compare-intro { margin:7px 0 12px; color:#596257; font-size:11px; line-height:1.45; }
   .world-compare-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
   .world-compare-filters label { display:grid; gap:5px; color:#455246; font-size:10px; font-weight:750; }
-  .world-compare-filters select { width:100%; min-width:0; min-height:38px; padding:6px 8px; border:1px solid #d5d8cf; border-radius:8px; color:#26332a; background:#fff; font:inherit; font-size:11px; }
+  .world-compare-filters select { min-height:40px; }
   .world-compare-content { display:grid; grid-template-columns:minmax(260px,.8fr) minmax(0,1.7fr); gap:12px; }
   .world-compare-list-panel,.world-compare-profiles-panel { min-width:0; padding:11px; border:1px solid #e4e4dd; border-radius:10px; background:#fbfbf7; }
   .world-compare-panel-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; color:#293a2d; font-size:11px; }
@@ -657,7 +703,7 @@
   .world-race-facts b { color:#263a2e; font-size:12px; line-height:1.1; font-variant-numeric:tabular-nums; }
   .world-race-facts span { color:#4c584b; font-size:9px; line-height:1.25; }
   .world-race-intensity { display:grid; gap:5px; color:#263a2e; font-size:11px; font-weight:750; }
-  .world-race-config select { width:100%; min-height:40px; border:1px solid #879781; border-radius:8px; color:#202a22; background:#fff; font:inherit; font-size:12px; font-weight:650; }
+  .world-race-config select { border-color:#879781; font-size:12px; font-weight:650; }
   .world-race-config select:focus-visible { outline:3px solid #be6a35; outline-offset:2px; }
   .world-race-config select:disabled { color:#656c63; background:#eceee8; }
   .world-race-note { margin:0; color:#3f5143; font-size:10px; line-height:1.45; }
@@ -861,6 +907,16 @@
     .launcher-head { min-height:0; padding-top:24px; }
     .route-list { grid-template-columns:minmax(0,1fr); }
   }
+  .activity-dialog.world-map-dialog > .world-map-head,
+  .activity-dialog.time-trial-dialog > .world-map-head { color:#f7f5f0; background:#1b2821; border-bottom:1px solid #53675a; }
+  .activity-dialog.world-map-dialog > .world-map-head h2,
+  .activity-dialog.time-trial-dialog > .world-map-head h2 { color:#fff; }
+  .activity-dialog.world-map-dialog > .world-map-head p,
+  .activity-dialog.time-trial-dialog > .world-map-head p { color:#c8d2c8; }
+  .activity-dialog.world-map-dialog > .world-map-head .activity-eyebrow,
+  .activity-dialog.time-trial-dialog > .world-map-head .activity-eyebrow { color:#d4f268; }
+  .activity-dialog.world-map-dialog > .world-map-head .activity-close,
+  .activity-dialog.time-trial-dialog > .world-map-head .activity-close { border-color:#607367; color:#f7f5f0; background:#2a3a31; }
 </style>
 <link rel="stylesheet" href="/controls.css">
 <link rel="stylesheet" href="/world-atlas.css?v=7">
@@ -897,7 +953,7 @@
             <strong>World Map</strong><span id="worldMapDistanceStats"></span><span id="worldMapAscentStats"></span><span id="worldMapSelectionMeta">Choose where and which way to start</span>
           </button>
           <button class="route-card" data-route="time-trial" aria-haspopup="dialog" aria-controls="timeTrialDialog">
-            <strong data-i18n="Time Trials">Time Trials</strong><span data-i18n="Ten courses plus four long challenges">Ten courses plus four long challenges</span><span id="timeTrialSelectionMeta" data-i18n="Flat coast roads to alpine climbs">Flat coast roads to alpine climbs</span>
+            <strong data-i18n="Time Trials">Time Trials</strong><span data-i18n="14 preset courses + build your own">14 preset courses + build your own</span><span id="timeTrialSelectionMeta" data-i18n="Flat coast roads to alpine climbs">Flat coast roads to alpine climbs</span>
           </button>
           <button class="route-card" data-route="leckhampton">
             <strong>Leckhampton</strong><span>11.9 km · England</span><span>LiDAR terrain</span>
@@ -978,7 +1034,15 @@
         </dialog>
         <dialog class="activity-dialog time-trial-dialog" id="timeTrialDialog" aria-labelledby="timeTrialTitle">
           <header class="activity-head world-map-head"><div><span class="activity-eyebrow" data-i18n="ICSA cycling · timed efforts">ICSA cycling · timed efforts</span><h2 id="timeTrialTitle" data-i18n="Time Trials">Time Trials</h2><p class="time-trial-intro" data-i18n="Ten shorter courses and four 50–100 km challenges, from flat coast roads to mountain climbs. Start to finish; no laps.">Ten shorter courses and four 50–100 km challenges, from flat coast roads to mountain climbs. Start to finish; no laps.</p></div><button class="activity-close" id="closeTimeTrials" type="button" data-i18n="Close">Close</button></header>
-          <div class="time-trial-layout"><div class="time-trial-groups" id="timeTrialRouteList" aria-label="Time trial courses"></div><aside class="time-trial-detail" id="timeTrialDetail" aria-live="polite"><p data-i18n="Loading courses and route records…">Loading courses and route records…</p></aside></div>
+          <div class="time-trial-layout"><div class="time-trial-groups" id="timeTrialRouteList" aria-label="Time trial courses">
+            <section class="time-trial-builder" aria-labelledby="personalTrialTitle">
+              <div class="time-trial-builder-head"><span class="time-trial-builder-mark" aria-hidden="true">↗</span><div><h3 id="personalTrialTitle" data-i18n="Your personal time trial">Your personal time trial</h3><p data-i18n="Set a distance and climbing target. The finish distance is exact; the mapped climb is matched as closely as possible.">Set a distance and climbing target. The finish distance is exact; the mapped climb is matched as closely as possible.</p></div></div>
+              <div class="time-trial-builder-fields"><label><span data-i18n="Target distance (km)">Target distance (km)</span><input id="personalTrialDistance" type="number" min="5" max="120" step="0.1" value="50" inputmode="decimal"></label><label><span data-i18n="Target climbing (m)">Target climbing (m)</span><input id="personalTrialAscent" type="number" min="0" max="4000" step="25" value="500" inputmode="numeric"></label></div>
+              <button id="generatePersonalTrial" type="button" disabled data-i18n="Create my course">Create my course</button>
+              <p id="personalTrialFeedback" class="time-trial-builder-status" role="status" aria-live="polite" data-i18n="Choose your goals and create a course. No ride starts until you choose a course and connect your trainer.">Choose your goals and create a course. No ride starts until you choose a course and connect your trainer.</p>
+            </section>
+            <div id="timeTrialPresetGroups"></div>
+          </div><aside class="time-trial-detail" id="timeTrialDetail" aria-live="polite"><p data-i18n="Loading courses and route records…">Loading courses and route records…</p></aside></div>
           <p id="timeTrialDialogStatus" class="world-map-status" role="status" aria-live="polite"></p>
           <div class="activity-dialog-actions"><button id="selectTimeTrial" class="strava-export" type="button" disabled data-i18n="Choose this course">Choose this course</button></div>
         </dialog>
@@ -1082,6 +1146,18 @@
 <aside id="zoneHud" aria-label="Heart-rate and power training zones" hidden><div class="zone-hud-row" id="hrZoneHud"></div><div class="zone-hud-row" id="powerZoneHud"></div></aside>
 <div id="riderGreeting" class="rider-greeting" hidden></div>
 <div id="welcomeToast" class="welcome-toast" role="status" aria-live="polite" hidden></div>
+<div id="pedalStartPrompt" class="pedal-start-prompt" role="status" aria-live="polite" hidden>
+  <div class="pedal-start-content">
+    <strong id="pedalStartTitle">Warm-up in progress</strong>
+    <div class="pedal-start-stats">
+      <span><small>Warm-up time</small><b id="pedalStartElapsed">00:00</b></span>
+      <span><small>Current power</small><b id="pedalStartPower">— W</b></span>
+      <span><small>Start threshold</small><b id="pedalStartThreshold">25 W</b></span>
+    </div>
+    <span id="pedalStartMessage"></span>
+  </div>
+  <button id="pedalStartNow" type="button">Start now</button>
+</div>
 <div id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
   <div class="settings-panel">
     <header class="settings-header"><div><span class="settings-eyebrow">ICSA cycling · ride setup</span><h2 id="settingsTitle">Settings</h2><p>Trainer, ride feel and what you see on screen.</p></div><button id="closeSettings" class="settings-close" aria-label="Close settings">×</button></header>
@@ -1120,6 +1196,7 @@
       <section class="settings-tab-panel" id="panelRide" role="tabpanel" aria-labelledby="tabRide" data-settings-panel="ride" hidden>
         <div class="settings-grid">
           <div class="settings-group"><h3>Display &amp; atmosphere</h3><label>Language <select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label><label>Detail level <select id="detailLevel"><option value="basic">Basic</option><option value="advanced">Advanced</option><option value="pro">Pro</option></select></label><label>Power smoothing for derived metrics <select id="metricWindow"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><p class="device-note">The current normalized-power estimate uses only the latest 3–60 power samples. Rolling averages are selected separately for each metric.</p><label>Sound <input id="soundSetting" type="checkbox"></label><label>Weather <select id="weatherMode"><option value="golden">Golden</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="starry">Starry</option><option value="random">Random once</option><option value="cycling">Changing every 1–10 min</option></select></label><label>Left metrics sidebar <input id="metricsSidebar" type="checkbox"></label><label>Elevation card during ride <input id="elevationCardSetting" type="checkbox"></label></div>
+          <div class="settings-group"><h3>Ride start</h3><label><input id="startWhenPedaling" type="checkbox"> Start when power reaches a threshold</label><label>Power threshold (W) <input id="startPedalWatts" type="number" min="10" max="150" step="5"></label><p class="device-note">After you press Start ride, recording starts when power stays above this threshold for 2 seconds. You can start manually while waiting.</p></div>
           <div class="settings-group" id="graphicsDetailGroup">
             <h3>Graphics &amp; performance</h3>
             <div class="graphics-slider-box">
@@ -1172,7 +1249,7 @@
       </section>
     </div>
     <footer class="settings-actions">
-      <div class="settings-sync-feedback"><p id="settingsCloudStatus" role="status" aria-live="polite">Settings sync automatically with your account.</p><button id="reviewCloudConflicts" type="button" hidden>Review sync choices</button></div>
+      <div class="settings-sync-feedback"><p id="settingsCloudStatus" role="status" aria-live="polite">Settings sync automatically with your account.</p><button id="reviewCloudConflicts" type="button" hidden data-i18n="Review sync choices">Review sync choices</button><button id="closeSettingsWithoutSync" type="button" hidden data-i18n="Close without syncing">Close without syncing</button></div>
       <div class="settings-sync-buttons"><button id="resetSettings">Reset preferences</button><button id="closeSettingsBottom">Done</button></div>
     </footer>
   </div>
@@ -1247,7 +1324,7 @@
   <span id="loadingStage">The landscape is being prepared for your ride</span>
 </div>
 
-<script src="/i18n.js?v=9"></script>
+<script src="/i18n.js?v=12"></script>
 <script>
 (() => {
   const box = document.getElementById('loading');
@@ -1374,6 +1451,7 @@ const DEFAULT_SETTINGS = {
   worldRaceFieldSize: 30, worldRacePredictability: 0.5, worldRaceRiderTypeEmphasis: 'balanced', worldRaceDraftingStrength: 1, worldRaceAttackIntensity: 0.5,
   externalConsent: true, elevationCard: true, metrics: ['power', 'avgPower', 'speed', 'cadence', 'heartRate', 'grade', 'elapsed', 'distance'],
   handlebarCount: 2, handlebarMetrics: ['speed', 'power', 'elevation', 'best1m'],
+  startWhenPedaling: false, startPedalWatts: 25,
   birthYear: null, maxHeartRate: 190, maxHrSource: 'default', heartRateZones: null, powerZones: null, showZones: true,
   pacers: [{ id: 'visma-1', name: 'Visma pacer', enabled: true, watts: 225, scale: 1 }]
 };
@@ -1401,6 +1479,8 @@ function normalizePacerProfiles(value) {
   }));
 }
 settings.pacers = normalizePacerProfiles(settings.pacers);
+settings.startWhenPedaling = settings.startWhenPedaling === true;
+settings.startPedalWatts = Math.max(10, Math.min(150, Math.round((Number(settings.startPedalWatts) || 25) / 5) * 5));
 if (Number.isInteger(Number(settings.birthYear)) && Number(settings.birthYear) >= 1900 && Number(settings.birthYear) <= new Date().getFullYear() && settings.maxHrSource === 'birthYear') {
   settings.maxHeartRate = 220 - (new Date().getFullYear() - Number(settings.birthYear));
 }
@@ -1707,9 +1787,9 @@ function harmonizeWorldRouteElevations(graph) {
 }
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=36');
-  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=16');
+  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=17');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=13');
-  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=1');
+  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=2');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
   // Use the same centripetal curves as the original LiDAR course renderer.
   // The runtime, pavement mesh and terrain clearance now share this one road line.
@@ -1734,7 +1814,13 @@ if (WORLD_ROUTE) {
   const routeParam = new URLSearchParams(location.search).get('route');
   const trialParam = new URLSearchParams(location.search).get('trial');
   const trialDefinition = worldTimeTrialModule.WORLD_TIME_TRIALS.find(item => item.id === trialParam);
-  const trial = trialDefinition ? worldTimeTrialModule.compileWorldTimeTrial(worldRouteGraph, trialDefinition) : null;
+  const personalTrialParams = /^tt-personal-(\d+)-(\d+)-[a-z0-9]+$/.exec(trialParam || '');
+  const personalTrial = (() => {
+    try { return personalTrialParams ? worldTimeTrialModule.generatePersonalWorldTimeTrial(worldRouteGraph, Number(personalTrialParams[1]), Number(personalTrialParams[2])) : null; }
+    catch { return null; }
+  })();
+  const trial = trialDefinition ? worldTimeTrialModule.compileWorldTimeTrial(worldRouteGraph, trialDefinition)
+    : personalTrial?.id === trialParam ? personalTrial : null;
   worldSelectedTrial = trial;
   const chosenRouteId = routeParam || (!new URLSearchParams(location.search).has('start') ? worldRouteChoice.routeId : null);
   const circuitDefinition = WORLD_CIRCUITS.find(item=>item.id===chosenRouteId);
@@ -5895,6 +5981,7 @@ const settingsSyncText = source => window.ICSA_I18N?.t(source) || source;
 const setSettingsCloudStatus = (source, review = false) => {
   $('settingsCloudStatus').textContent = settingsSyncText(source);
   $('reviewCloudConflicts').hidden = !review;
+  $('closeSettingsWithoutSync').hidden = !review;
 };
 const refreshSettingsCloudStatus = () => {
   const uid = window.vrideAccountUid;
@@ -5927,6 +6014,8 @@ const openSettings = (options = {}) => {
   $('metricWindow').value = String(settings.window);
   $('soundSetting').checked = settings.sound;
   $('weatherMode').value = settings.weather;
+  $('startWhenPedaling').checked = settings.startWhenPedaling;
+  $('startPedalWatts').value = String(settings.startPedalWatts);
   $('metricsSidebar').checked = settings.metricsSidebar;
   $('elevationCardSetting').checked = settings.elevationCard !== false;
   $('rideProfilePanel').hidden = settings.elevationCard === false;
@@ -5956,6 +6045,10 @@ const openSettings = (options = {}) => {
   settingsOverlay.classList.add('open');
 };
 const closeSettings = async () => {
+  if (!$('closeSettingsWithoutSync').hidden) {
+    setSettingsCloudStatus('Settings conflict detected. Review sync choices, or close without syncing to keep both copies.', true);
+    return;
+  }
   const content = settingsOverlay.querySelector('.settings-content');
   const buttons = [$('closeSettings'), $('closeSettingsBottom')];
   for (const button of buttons) button.disabled = true;
@@ -6449,6 +6542,10 @@ $('openSettings').onclick = openSettings;
 $('landingOpenSettings').onclick = openSettings;
 $('closeSettings').onclick = closeSettings;
 $('closeSettingsBottom').onclick = closeSettings;
+$('closeSettingsWithoutSync').onclick = () => {
+  settingsOverlay.classList.remove('open');
+  showAppToast(settingsSyncText('Closed without syncing; your local and account copies are unchanged.'));
+};
 $('reviewCloudConflicts').onclick = () => {
   if (typeof window.vrideOpenCloudSync === 'function') window.vrideOpenCloudSync();
   else setSettingsCloudStatus('Account sync is not ready yet. Please wait and try again.');
@@ -6520,6 +6617,12 @@ const syncCompactProfile = () => {
 syncCompactProfile();
 compactProfileQuery.addEventListener?.('change', syncCompactProfile);
 $('metricWindow').onchange = event => { settings.window = Number(event.target.value); saveSettings(); renderMetrics(); };
+$('startWhenPedaling').onchange = event => { settings.startWhenPedaling = event.target.checked; saveSettings(); };
+$('startPedalWatts').onchange = event => {
+  settings.startPedalWatts = Math.max(10, Math.min(150, Math.round((Number(event.target.value) || 25) / 5) * 5));
+  event.target.value = String(settings.startPedalWatts);
+  saveSettings();
+};
 $('soundSetting').onchange = event => setSound(event.target.checked);
 $('weatherMode').onchange = event => applyWeatherMode(event.target.value);
 $('windLevel').onchange = $('landingWindLevel').onchange = event => setWindSetting('windBeaufort', event.target.value);
@@ -6684,6 +6787,76 @@ function rememberPendingRideStart(search) {
 function clearPendingRideStart() {
   sessionStorage.removeItem(PENDING_RIDE_START_KEY);
 }
+let waitingForPedalStart = false;
+let pedalStartAboveSince = 0;
+let pedalStartThresholdWatts = DEFAULT_SETTINGS.startPedalWatts;
+let pedalStartWaitingSince = 0;
+const pedalStartPrompt = $('pedalStartPrompt');
+const pedalStartText = (source, values = {}) => window.ICSA_I18N?.t(source, values) || source.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
+function formatPedalStartTime(totalSeconds) {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const minutes = Math.floor(seconds / 60);
+  const remainder = String(seconds % 60).padStart(2, '0');
+  return minutes >= 60
+    ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${remainder}`
+    : `${String(minutes).padStart(2, '0')}:${remainder}`;
+}
+function renderPedalStartPrompt() {
+  if (!waitingForPedalStart) { pedalStartPrompt.hidden = true; return; }
+  $('pedalStartTitle').textContent = pedalStartText('Warm-up in progress');
+  const hasLivePower = !!bike.dev && telemetry.trainerPowerSeen && Number.isFinite(Number(telemetry.live.power));
+  const elapsed = pedalStartWaitingSince ? (performance.now() - pedalStartWaitingSince) / 1000 : 0;
+  const elapsedText = formatPedalStartTime(elapsed);
+  const powerText = hasLivePower ? `${Math.max(0, Math.round(Number(telemetry.live.power)))} W` : '— W';
+  const thresholdText = `${pedalStartThresholdWatts} W`;
+  if ($('pedalStartElapsed').textContent !== elapsedText) $('pedalStartElapsed').textContent = elapsedText;
+  if ($('pedalStartPower').textContent !== powerText) $('pedalStartPower').textContent = powerText;
+  if ($('pedalStartThreshold').textContent !== thresholdText) $('pedalStartThreshold').textContent = thresholdText;
+  const message = !bike.dev
+    ? pedalStartText('Trainer disconnected. Reconnect it to start automatically.')
+    : !hasLivePower
+      ? pedalStartText('Waiting for live power. Use Start now if your trainer does not report watts.')
+      : pedalStartText('Pedal above {watts} W for 2 seconds to start.', { watts: pedalStartThresholdWatts });
+  if ($('pedalStartMessage').textContent !== message) $('pedalStartMessage').textContent = message;
+  const disableStart = !bike.dev;
+  if ($('pedalStartNow').disabled !== disableStart) $('pedalStartNow').disabled = disableStart;
+  pedalStartPrompt.hidden = false;
+}
+function startActivityNow() {
+  if (!bike.dev || typeof window.beginIcsActivity !== 'function') return false;
+  waitingForPedalStart = false;
+  pedalStartAboveSince = 0;
+  pedalStartWaitingSince = 0;
+  renderPedalStartPrompt();
+  window.beginIcsActivity();
+  return true;
+}
+function startActivityOrWaitForPedaling() {
+  if (!bike.dev || typeof window.beginIcsActivity !== 'function') return false;
+  if (waitingForPedalStart || window.icsaActivity) { renderPedalStartPrompt(); return true; }
+  if (!settings.startWhenPedaling) return startActivityNow();
+  pedalStartThresholdWatts = settings.startPedalWatts;
+  pedalStartAboveSince = 0;
+  pedalStartWaitingSince = performance.now();
+  waitingForPedalStart = true;
+  renderPedalStartPrompt();
+  return true;
+}
+function updatePedalStartThreshold() {
+  if (!waitingForPedalStart) return;
+  const power = Number(telemetry.live.power);
+  if (!bike.dev || !telemetry.trainerPowerSeen || !Number.isFinite(power) || power < pedalStartThresholdWatts) {
+    pedalStartAboveSince = 0;
+    renderPedalStartPrompt();
+    return;
+  }
+  const now = performance.now();
+  if (!pedalStartAboveSince) pedalStartAboveSince = now;
+  if (now - pedalStartAboveSince >= 2000) startActivityNow();
+  else renderPedalStartPrompt();
+}
+$('pedalStartNow').addEventListener('click', startActivityNow);
+document.addEventListener('icsa:languagechange', renderPedalStartPrompt);
 function startPendingRideAfterTrainerReconnect() {
   const pending = readPendingRideStart();
   if (!pending || pending.search !== location.search || !bike.dev || typeof window.beginIcsActivity !== 'function') return false;
@@ -6695,8 +6868,7 @@ function startPendingRideAfterTrainerReconnect() {
   sessionStorage.removeItem('vride-welcome-toast');
   setSidebarMode(settings.metricsSidebar);
   setClean(false);
-  window.beginIcsActivity();
-  return true;
+  return startActivityOrWaitForPedaling();
 }
 const pendingRideStartOnLoad = readPendingRideStart();
 const awaitingTrainerReconnect = pendingRideStartOnLoad?.search === location.search;
@@ -6726,6 +6898,8 @@ const worldTranslate = (source, values = {}) => window.ICSA_I18N?.t(source, valu
 const escapeTimeTrialHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 let worldTimeTrialCatalog = [];
 let selectedTimeTrial = null;
+let generatedPersonalTrial = null;
+let worldTimeTrialGraph = null;
 const timeTrialFormatTime = seconds => {
   if (!Number.isFinite(Number(seconds)) || Number(seconds) < 0) return '—';
   const whole = Math.floor(Number(seconds)), hundredths = Math.floor((Number(seconds) - whole) * 100);
@@ -6760,11 +6934,31 @@ function renderTimeTrialDetail(route) {
   const distance = new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(route.distanceMeters / 1000);
   const ascent = new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(route.ascentMeters);
   const terrain = worldTranslate(worldTimeTrialModule?.WORLD_TIME_TRIAL_TERRAIN_LABELS?.[route.terrainType] || 'Rolling terrain');
-  $('timeTrialDetail').innerHTML = `<span class="world-step">${worldTranslate(route.category === 'flat' ? 'Flat' : route.category === 'hilly' ? 'Hilly' : 'Mountain')}</span><h3>${escapeTimeTrialHtml(worldTranslate(route.name))}</h3><div class="time-trial-endpoints"><span>${escapeTimeTrialHtml(worldTranslate('Start'))} · ${escapeTimeTrialHtml(worldTranslate(route.startLabel))}</span><i aria-hidden="true">→</i><span>${escapeTimeTrialHtml(worldTranslate('Finish'))} · ${escapeTimeTrialHtml(worldTranslate(route.finishLabel))}</span></div><div class="time-trial-stats"><div><b>${distance} km</b><span>${escapeTimeTrialHtml(worldTranslate('Distance'))}</span></div><div><b>+${ascent} m</b><span>${escapeTimeTrialHtml(worldTranslate('Elevation gain'))}</span></div><div><b>${escapeTimeTrialHtml(terrain)}</b><span>${escapeTimeTrialHtml(worldTranslate('Terrain'))}</span></div><div><b>${escapeTimeTrialHtml(route.legs.length)}</b><span>${escapeTimeTrialHtml(worldTranslate('Connected road sections'))}</span></div></div><canvas id="timeTrialProfile" aria-label="${escapeTimeTrialHtml(worldTranslate('Elevation profile for {name}', { name: worldTranslate(route.name) }))}"></canvas><p class="time-trial-record">${record ? escapeTimeTrialHtml(worldTranslate('Personal best: {time} · {date}', { time: timeTrialFormatTime(record.timeSeconds), date: record.startedAt ? new Date(record.startedAt).toLocaleDateString(language) : '—' })) : escapeTimeTrialHtml(worldTranslate('No personal record yet. Complete and save this course to set one.'))}</p>`;
+  const finishLabel = route.personalGoals ? worldTranslate('Distance marker · {distance} km', { distance }) : worldTranslate(route.finishLabel);
+  const personalGoal = route.personalGoals
+    ? `<p class="time-trial-goal">${escapeTimeTrialHtml(worldTranslate('Target +{targetAscent} m · mapped route +{ascent} m ({difference} m difference).', { targetAscent: Math.round(route.personalGoals.ascentMeters), ascent: Math.round(route.ascentMeters), difference: Math.round(route.ascentMeters - route.personalGoals.ascentMeters) }))}</p>` : '';
+  $('timeTrialDetail').innerHTML = `<span class="world-step">${worldTranslate(route.category === 'flat' ? 'Flat' : route.category === 'hilly' ? 'Hilly' : 'Mountain')}</span><h3>${escapeTimeTrialHtml(worldTranslate(route.name))}</h3><div class="time-trial-endpoints"><span>${escapeTimeTrialHtml(worldTranslate('Start'))} · ${escapeTimeTrialHtml(worldTranslate(route.startLabel))}</span><i aria-hidden="true">→</i><span>${escapeTimeTrialHtml(worldTranslate('Finish'))} · ${escapeTimeTrialHtml(finishLabel)}</span></div><div class="time-trial-stats"><div><b>${distance} km</b><span>${escapeTimeTrialHtml(worldTranslate('Distance'))}</span></div><div><b>+${ascent} m</b><span>${escapeTimeTrialHtml(worldTranslate('Elevation gain'))}</span></div><div><b>${escapeTimeTrialHtml(terrain)}</b><span>${escapeTimeTrialHtml(worldTranslate('Terrain'))}</span></div><div><b>${escapeTimeTrialHtml(route.legs.length)}</b><span>${escapeTimeTrialHtml(worldTranslate('Connected road sections'))}</span></div></div>${personalGoal}<canvas id="timeTrialProfile" aria-label="${escapeTimeTrialHtml(worldTranslate('Elevation profile for {name}', { name: worldTranslate(route.name) }))}"></canvas><p class="time-trial-record">${record ? escapeTimeTrialHtml(worldTranslate('Personal best: {time} · {date}', { time: timeTrialFormatTime(record.timeSeconds), date: record.startedAt ? new Date(record.startedAt).toLocaleDateString(language) : '—' })) : escapeTimeTrialHtml(worldTranslate('No personal record yet. Complete and save this course to set one.'))}</p>`;
   $('selectTimeTrial').disabled = false;
   $('timeTrialDialogStatus').textContent = worldTranslate('Selected course details and personal record.');
   requestAnimationFrame(() => { if ($('timeTrialProfile')) drawTimeTrialProfile(route); });
   for (const button of document.querySelectorAll('.time-trial-option')) button.setAttribute('aria-pressed', String(button.dataset.trialId === route.id));
+}
+function renderTimeTrialCourseList(catalog) {
+  const groups = [
+    ...(generatedPersonalTrial ? [['personal', 'Your personal time trial', [generatedPersonalTrial]]] : []),
+    ['flat', 'Flat', catalog.filter(route => route.category === 'flat' && !route.challengeTier)],
+    ['hilly', 'Hilly', catalog.filter(route => route.category === 'hilly' && !route.challengeTier)],
+    ['mountain', 'Mountain', catalog.filter(route => route.category === 'mountain' && !route.challengeTier)],
+    ['remco', 'Are you Remco Evenepoel?', catalog.filter(route => route.challengeTier === 'remco')],
+  ];
+  const terrainLabel = route => worldTimeTrialModule.WORLD_TIME_TRIAL_TERRAIN_LABELS[route.terrainType] || 'Rolling terrain';
+  $('timeTrialPresetGroups').innerHTML = groups.map(([id, label, routes]) => routes.length ? `<section class="time-trial-group${id === 'remco' ? ' time-trial-remco' : id === 'personal' ? ' time-trial-personal' : ''}" aria-label="${worldTranslate(label)}"><h3>${worldTranslate(label)}</h3>${routes.map(route => `<button class="time-trial-option" type="button" data-trial-id="${route.id}" aria-pressed="${selectedTimeTrial?.id === route.id}"><strong>${escapeTimeTrialHtml(worldTranslate(route.name))}</strong><span>${(route.distanceMeters / 1000).toFixed(1)} km · +${Math.round(route.ascentMeters)} m · ${escapeTimeTrialHtml(worldTranslate(terrainLabel(route)))}</span></button>`).join('')}</section>` : '').join('');
+  for (const button of $('timeTrialPresetGroups').querySelectorAll('.time-trial-option')) {
+    button.addEventListener('click', () => {
+      const route = generatedPersonalTrial?.id === button.dataset.trialId ? generatedPersonalTrial : window.vrideTimeTrialById(button.dataset.trialId);
+      if (route) renderTimeTrialDetail(route);
+    });
+  }
 }
 async function openTimeTrialDialog() {
   const status = $('timeTrialDialogStatus');
@@ -6773,23 +6967,24 @@ async function openTimeTrialDialog() {
   try {
     const [map, geometry, catalog] = await Promise.all([
       import('./assets/world-map-graph.js?v=36'), import('./assets/world-route-geometry.js?v=13'),
-      import('./assets/world-time-trials.js?v=1')
+      import('./assets/world-time-trials.js?v=2')
     ]);
     worldTimeTrialModule = catalog;
     const graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);
     harmonizeWorldRouteElevations(graph);
+    worldTimeTrialGraph = graph;
     worldTimeTrialCatalog = catalog.compileAllWorldTimeTrials(graph);
     window.vrideTimeTrialById = id => worldTimeTrialCatalog.find(route => route.id === id) || null;
-    const groups = [
-      ['flat', 'Flat', worldTimeTrialCatalog.filter(route => route.category === 'flat' && !route.challengeTier)],
-      ['hilly', 'Hilly', worldTimeTrialCatalog.filter(route => route.category === 'hilly' && !route.challengeTier)],
-      ['mountain', 'Mountain', worldTimeTrialCatalog.filter(route => route.category === 'mountain' && !route.challengeTier)],
-      ['remco', 'Are you Remco Evenepoel?', worldTimeTrialCatalog.filter(route => route.challengeTier === 'remco')],
-    ];
-    const terrainLabel = route => catalog.WORLD_TIME_TRIAL_TERRAIN_LABELS[route.terrainType] || 'Rolling terrain';
-    $('timeTrialRouteList').innerHTML = groups.map(([id, label, routes]) => routes.length ? `<section class="time-trial-group${id === 'remco' ? ' time-trial-remco' : ''}" aria-label="${worldTranslate(label)}"><h3>${worldTranslate(label)}</h3>${routes.map(route => `<button class="time-trial-option" type="button" data-trial-id="${route.id}" aria-pressed="false"><strong>${escapeTimeTrialHtml(worldTranslate(route.name))}</strong><span>${(route.distanceMeters / 1000).toFixed(1)} km · +${Math.round(route.ascentMeters)} m · ${escapeTimeTrialHtml(worldTranslate(terrainLabel(route)))}</span></button>`).join('')}</section>` : '').join('');
-    for (const button of document.querySelectorAll('.time-trial-option')) button.addEventListener('click', () => renderTimeTrialDetail(window.vrideTimeTrialById(button.dataset.trialId)));
-    const preferred = worldTimeTrialCatalog.find(route => route.id === selectedTimeTrialId) || worldTimeTrialCatalog[0];
+    $('generatePersonalTrial').disabled = false;
+    const personalParams = /^tt-personal-(\d+)-(\d+)-[a-z0-9]+$/.exec(selectedTimeTrialId);
+    if (personalParams) {
+      generatedPersonalTrial = catalog.generatePersonalWorldTimeTrial(graph, Number(personalParams[1]), Number(personalParams[2]));
+      if (generatedPersonalTrial?.id !== selectedTimeTrialId) generatedPersonalTrial = null;
+      $('personalTrialDistance').value = String(Number(personalParams[1]) / 1000);
+      $('personalTrialAscent').value = personalParams[2];
+    }
+    renderTimeTrialCourseList(worldTimeTrialCatalog);
+    const preferred = generatedPersonalTrial || worldTimeTrialCatalog.find(route => route.id === selectedTimeTrialId) || worldTimeTrialCatalog[0];
     renderTimeTrialDetail(preferred);
     status.textContent = worldTranslate('All distances and climbing are calculated from the connected route graph.');
   } catch (error) {
@@ -6810,6 +7005,39 @@ function chooseTimeTrial() {
 }
 if ($('closeTimeTrials')) $('closeTimeTrials').onclick = () => $('timeTrialDialog').close();
 if ($('selectTimeTrial')) $('selectTimeTrial').onclick = chooseTimeTrial;
+if ($('generatePersonalTrial')) $('generatePersonalTrial').addEventListener('click', async () => {
+  const button = $('generatePersonalTrial'), feedback = $('personalTrialFeedback');
+  const distanceKm = Number($('personalTrialDistance').value), ascentMeters = Number($('personalTrialAscent').value);
+  if (!Number.isFinite(distanceKm) || distanceKm < 5 || distanceKm > 120 || !Number.isFinite(ascentMeters) || ascentMeters < 0 || ascentMeters > 4000) {
+    feedback.textContent = worldTranslate('Enter a distance from 5 to 120 km and climbing from 0 to 4,000 m.');
+    return;
+  }
+  const requestedDistanceMeters = Math.round(distanceKm * 1000);
+  const requestedAscentMeters = Math.round(ascentMeters / 25) * 25;
+  button.disabled = true;
+  button.textContent = worldTranslate('Building a course…');
+  try {
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    generatedPersonalTrial = worldTimeTrialModule.generatePersonalWorldTimeTrial(worldTimeTrialGraph, requestedDistanceMeters, requestedAscentMeters);
+    if (!generatedPersonalTrial) {
+      feedback.textContent = worldTranslate('No connected mapped route can reach that distance. Try a shorter course.');
+      return;
+    }
+    renderTimeTrialCourseList(worldTimeTrialCatalog);
+    renderTimeTrialDetail(generatedPersonalTrial);
+    const difference = Math.round(generatedPersonalTrial.ascentMeters - requestedAscentMeters);
+    feedback.textContent = worldTranslate('Course ready: exact distance {distance} km; mapped climbing +{ascent} m (target +{targetAscent} m, difference {difference} m).', {
+      distance: (generatedPersonalTrial.distanceMeters / 1000).toFixed(1),
+      ascent: Math.round(generatedPersonalTrial.ascentMeters), targetAscent: requestedAscentMeters,
+      difference: difference >= 0 ? `+${difference}` : String(difference)
+    });
+  } catch {
+    feedback.textContent = worldTranslate('Could not build that course. Check your targets and try again.');
+  } finally {
+    button.disabled = false;
+    button.textContent = worldTranslate('Create my course');
+  }
+});
 let worldMapStartId = 'coast-start';
 let worldMapDirection = 'forward', worldMapCircuitId = '';
 let worldRaceEnabled = false, worldRaceDifficulty = 'around';
@@ -6889,7 +7117,7 @@ try {
 } catch {}
 async function openWorldMapDialog() {
   worldMapUi ||= await import('./assets/world-map-graph.js?v=36');
-  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=16');
+  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=17');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
   const routeSelect=$('worldCircuitSelect');
@@ -7847,6 +8075,7 @@ const keepLocalTestTrainer = search => {
 };
 $('startRide').addEventListener('click', () => {
   if (!bike.dev) { $('landingTrainer').focus(); return; }
+  if (waitingForPedalStart) { startActivityNow(); return; }
   if (personalizedName()) sessionStorage.setItem('vride-welcome-toast', '1');
   telemetry.started = telemetry.lastTick = performance.now();
   telemetry.samples = [];
@@ -7904,7 +8133,7 @@ $('startRide').addEventListener('click', () => {
     sessionStorage.removeItem('vride-welcome-toast');
     setSidebarMode(settings.metricsSidebar);
     setClean(false);
-    window.beginIcsActivity?.();
+    startActivityOrWaitForPedaling();
     return;
   }
   const nextSearch = keepLocalTestTrainer(selectedRoute === 'custom'
@@ -7932,7 +8161,7 @@ const btLabel = () => {
   $('trainerReadyDetail').textContent = bike.dev ? `${bike.dev.name || 'Smart trainer'} · ${Math.round(st.power)} W power${bike.point ? ' · gradient control ready' : ''}` : '';
   $('startRide').textContent = startRideLabel(!!bike.dev);
   $('startRide').classList.toggle('is-ready', !!bike.dev);
-  if (bike.dev && landing.classList.contains('hidden')) window.beginIcsActivity?.();
+  if (bike.dev && landing.classList.contains('hidden')) startActivityOrWaitForPedaling();
 };
 if (testTrainerEnabled) {
   bike.dev = { name: 'ICSA local test trainer', gatt: { connected: true, disconnect() {} } };
@@ -8391,6 +8620,10 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   }
   window.beginIcsActivity = () => {
     if (!bike.dev || activity) return;
+    waitingForPedalStart = false;
+    pedalStartAboveSince = 0;
+    pedalStartWaitingSince = 0;
+    renderPedalStartPrompt();
     companionRideEnded = false;
     chooseWindDirection();
     activity = {
@@ -8551,7 +8784,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   window.icsaElapsed=()=>elapsed+(activity&&!activity.paused?(performance.now()-segment)/1000:0);
   window.vrideCompanionGetSnapshot = () => {
     const active = window.icsaActivity;
-    const canStart = !active && !companionRideEnded && !landing.classList.contains('hidden') && !!bike.dev && !$('startRide').disabled;
+    const canStart = !active && !companionRideEnded && !!bike.dev && (waitingForPedalStart || (!landing.classList.contains('hidden') && !$('startRide').disabled));
     const phase = active ? (active.paused ? 'paused' : 'riding') : companionRideEnded ? 'ended' : canStart ? 'ready' : 'setup';
     let junction = null;
     if (active && !active.paused && WORLD_ROUTE && worldRouteRuntime && !worldSelectedCircuit) {
@@ -8589,7 +8822,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   if (!id && bike.dev && !activity) {
     const pendingRideStart = readPendingRideStart();
     if (pendingRideStart?.search === location.search) queueMicrotask(startPendingRideAfterTrainerReconnect);
-    else if (landing.classList.contains('hidden')) queueMicrotask(() => window.beginIcsActivity());
+    else if (landing.classList.contains('hidden')) queueMicrotask(startActivityOrWaitForPedaling);
   }
 }
 
@@ -9066,7 +9299,8 @@ let fpsFrameCount = 0, fpsAccumTime = 0;
 function tick() {
   const rawDt = clock.getDelta();
   const dt = Math.min(rawDt, 0.05);
-  const paused = !!window.icsaActivity?.paused;
+  updatePedalStartThreshold();
+  const paused = !!window.icsaActivity?.paused || waitingForPedalStart;
   uTime.value += dt;
   const fpsRequested = $('landing').classList.contains('hidden') && !document.body.classList.contains('clean') && (settings.metrics.includes('fps') || document.body.classList.contains('all-metrics-open'));
   if (fpsRequested && rawDt > 0 && rawDt < 0.5) {

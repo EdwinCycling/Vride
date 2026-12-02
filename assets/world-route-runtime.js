@@ -241,11 +241,13 @@ export function createWorldRouteRuntime({
     const segment = segments.get(edgeId);
     const oriented = orientSegment(segment, fromNodeId);
     const points = oriented.reversed ? [...segment.points].reverse() : segment.points;
-    return { edgeId, segment, ...oriented, points, samplePosition: createPolylineSampler(points), startMeters: globalStartMeters, planIndex, announced: false, cadenceStoppedMs: 0, chosenBranch: null, remoteBranchSelection: null };
+    const planned = planIndex === null ? null : plannedLegs?.[planIndex];
+    const lengthMeters = planned?.routeLengthMeters === undefined ? segment.lengthMeters : Number(planned.routeLengthMeters);
+    return { edgeId, segment, ...oriented, lengthMeters, points, samplePosition: createPolylineSampler(points), startMeters: globalStartMeters, planIndex, announced: false, cadenceStoppedMs: 0, chosenBranch: null, remoteBranchSelection: null };
   }
 
   function sampleLeg(leg, localProgressMeters) {
-    const local = Math.max(0, Math.min(leg.segment.lengthMeters, localProgressMeters));
+    const local = Math.max(0, Math.min(leg.lengthMeters, localProgressMeters));
     const canonicalProgress = leg.reversed ? leg.segment.lengthMeters - local : local;
     const [x, z] = leg.samplePosition(local / leg.segment.lengthMeters);
     const elevation = leg.segment.sampleElevation(canonicalProgress);
@@ -263,7 +265,10 @@ export function createWorldRouteRuntime({
       const edge=segments.get(planned.edgeId);
       if (!edge || planned.fromNodeId !== node || (edge.from !== node && edge.to !== node)) throw new Error('Invalid planned circuit');
       node=edge.from===edge.to ? node : edge.from===node ? edge.to : edge.from;
-      plannedDistanceMeters += edge.lengthMeters;
+      const lengthMeters = planned.routeLengthMeters === undefined ? edge.lengthMeters : Number(planned.routeLengthMeters);
+      if (!Number.isFinite(lengthMeters) || lengthMeters <= 0 || lengthMeters > edge.lengthMeters + EPSILON) throw new Error('Invalid planned route section length');
+      if (planned.routeLengthMeters !== undefined && planned !== plannedLegs.at(-1)) throw new Error('Only the final route section may be shortened');
+      plannedDistanceMeters += lengthMeters;
     }
     plannedFinishNodeId = node;
     if (finite ? node === startNodeId : node !== startNodeId) {
@@ -280,16 +285,16 @@ export function createWorldRouteRuntime({
   function legForProgress(progressMeters) {
     for (let index = completedLegs.length - 1; index >= 0; index--) {
       const leg = completedLegs[index];
-      const endMeters = leg.startMeters + leg.segment.lengthMeters;
+      const endMeters = leg.startMeters + leg.lengthMeters;
       if (progressMeters < endMeters - EPSILON || (Math.abs(progressMeters - endMeters) <= EPSILON && index === completedLegs.length - 1 && !currentLeg)) return leg;
     }
-    if (progressMeters <= currentLeg.startMeters + currentLeg.segment.lengthMeters + EPSILON) return currentLeg;
+    if (progressMeters <= currentLeg.startMeters + currentLeg.lengthMeters + EPSILON) return currentLeg;
 
     let leg = currentLeg;
     let guard = 0;
-    while (progressMeters > leg.startMeters + leg.segment.lengthMeters + EPSILON) {
+    while (progressMeters > leg.startMeters + leg.lengthMeters + EPSILON) {
       if (++guard > 100000) throw new Error('Could not sample route: graph traversal exceeded 100000 segments');
-      const endMeters = leg.startMeters + leg.segment.lengthMeters;
+      const endMeters = leg.startMeters + leg.lengthMeters;
       const recorded = decisions.find(decision => Math.abs(decision.progressMeters - endMeters) <= EPSILON);
       const nextPlanIndex = plannedLegs ? leg.planIndex + 1 : null;
       if (finite && nextPlanIndex >= plannedLegs.length) return leg;
@@ -311,8 +316,9 @@ export function createWorldRouteRuntime({
 
   function getState() {
     const localProgressMeters = Math.max(0, cumulativeProgressMeters - currentLeg.startMeters);
-    const distanceToJunctionMeters = Math.max(0, currentLeg.segment.lengthMeters - localProgressMeters);
-    const junction = junctions.get(currentLeg.toNodeId);
+    const distanceToJunctionMeters = Math.max(0, currentLeg.lengthMeters - localProgressMeters);
+    const reachesJunction = currentLeg.lengthMeters >= currentLeg.segment.lengthMeters - EPSILON;
+    const junction = reachesJunction ? junctions.get(currentLeg.toNodeId) : null;
     const inDecisionStrip = !!junction && distanceToJunctionMeters <= control.decisionStripMeters + EPSILON;
     const announced = !!junction && (currentLeg.announced || distanceToJunctionMeters <= control.announceDistanceMeters + EPSILON);
     return {
@@ -332,7 +338,7 @@ export function createWorldRouteRuntime({
       fromNodeId: currentLeg.fromNodeId,
       toNodeId: currentLeg.toNodeId,
       segmentProgressMeters: localProgressMeters,
-      segmentLengthMeters: currentLeg.segment.lengthMeters,
+      segmentLengthMeters: currentLeg.lengthMeters,
       progressMeters: cumulativeProgressMeters,
       position: sampleLeg(currentLeg, localProgressMeters),
       junction: junction ? {
@@ -360,11 +366,12 @@ export function createWorldRouteRuntime({
     if (finite) remainingMeters = Math.min(remainingMeters, Math.max(0, plannedDistanceMeters - cumulativeProgressMeters));
     const events = [];
     let guard = 0;
-    while (remainingMeters > EPSILON || currentLeg.segment.lengthMeters - (cumulativeProgressMeters - currentLeg.startMeters) <= EPSILON) {
+    while (remainingMeters > EPSILON || currentLeg.lengthMeters - (cumulativeProgressMeters - currentLeg.startMeters) <= EPSILON) {
       if (++guard > 100000) throw new Error('Could not advance route: graph traversal exceeded 100000 segments');
       const localProgress = Math.max(0, cumulativeProgressMeters - currentLeg.startMeters);
-      const distanceToJunction = Math.max(0, currentLeg.segment.lengthMeters - localProgress);
-      const junction = junctions.get(currentLeg.toNodeId);
+      const distanceToJunction = Math.max(0, currentLeg.lengthMeters - localProgress);
+      const reachesJunction = currentLeg.lengthMeters >= currentLeg.segment.lengthMeters - EPSILON;
+      const junction = reachesJunction ? junctions.get(currentLeg.toNodeId) : null;
       const announcementMeters = control.announceDistanceMeters;
       if (junction && !currentLeg.announced && distanceToJunction <= announcementMeters + EPSILON) {
         currentLeg.announced = true;
@@ -373,9 +380,9 @@ export function createWorldRouteRuntime({
 
       if (remainingMeters <= EPSILON && distanceToJunction > EPSILON) break;
       const stepMeters = Math.min(remainingMeters, distanceToJunction);
-      const stripStart = Math.max(0, currentLeg.segment.lengthMeters - control.decisionStripMeters);
+      const stripStart = Math.max(0, currentLeg.lengthMeters - control.decisionStripMeters);
       const overlapStart = Math.max(localProgress, stripStart);
-      const overlapEnd = Math.min(localProgress + stepMeters, currentLeg.segment.lengthMeters);
+      const overlapEnd = Math.min(localProgress + stepMeters, currentLeg.lengthMeters);
       const overlapMeters = Math.max(0, overlapEnd - overlapStart);
       const inStripAtRest = stepMeters <= EPSILON && localProgress >= stripStart - EPSILON;
       const lowCadence = cadenceRpm !== null && Number.isFinite(Number(cadenceRpm)) && Number(cadenceRpm) < control.pauseBelowRpm;
@@ -392,7 +399,7 @@ export function createWorldRouteRuntime({
       remainingMeters = Math.max(0, remainingMeters - stepMeters);
       cumulativeProgressMeters += stepMeters;
 
-      const afterDistance = currentLeg.segment.lengthMeters - (cumulativeProgressMeters - currentLeg.startMeters);
+      const afterDistance = currentLeg.lengthMeters - (cumulativeProgressMeters - currentLeg.startMeters);
       if (junction && !currentLeg.announced && afterDistance <= announcementMeters + EPSILON) {
         currentLeg.announced = true;
         events.push({ type: 'junction-approaching', junctionId: currentLeg.toNodeId, junctionName: junction.name || currentLeg.toNodeId, segmentId: currentLeg.edgeId, distanceToJunctionMeters: afterDistance, announceDistanceMeters: announcementMeters });
