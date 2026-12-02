@@ -1820,8 +1820,15 @@
     "Time trial progress": "Voortgang tijdrit",
     "Start now": "Nu starten",
     "Ride start": "Start van de rit",
+    "Warm-up in progress": "Inrijden",
+    "Warm-up time": "Inrijtijd",
+    "Current power": "Huidig vermogen",
+    "Start threshold": "Startdrempel",
     "Start when power reaches a threshold": "Start wanneer het vermogen de drempel bereikt",
     "Power threshold (W)": "Vermogensdrempel (W)",
+    "Trainer disconnected. Reconnect it to start automatically.": "Trainer niet verbonden. Verbind hem opnieuw om automatisch te starten.",
+    "Waiting for live power. Use Start now if your trainer does not report watts.": "Wachten op live vermogen. Druk op Start nu als je trainer geen wattage doorgeeft.",
+    "Pedal above {watts} W for 2 seconds to start.": "Trap 2 seconden boven {watts} W om te starten.",
     "After you press Start ride, recording starts when power stays above this threshold for 2 seconds. You can start manually while waiting.": "Nadat je op Rit starten drukt, begint de registratie wanneer het vermogen 2 seconden boven deze drempel blijft. Je kunt ondertussen ook handmatig starten."
   },
   "de": {
@@ -3645,8 +3652,15 @@
     "Time trial progress": "Zeitfahrfortschritt",
     "Start now": "Jetzt starten",
     "Ride start": "Fahrtbeginn",
+    "Warm-up in progress": "Aufwärmen läuft",
+    "Warm-up time": "Aufwärmzeit",
+    "Current power": "Aktuelle Leistung",
+    "Start threshold": "Startschwelle",
     "Start when power reaches a threshold": "Starten, sobald die Leistung den Grenzwert erreicht",
     "Power threshold (W)": "Leistungsschwelle (W)",
+    "Trainer disconnected. Reconnect it to start automatically.": "Trainer getrennt. Verbinde ihn erneut, um automatisch zu starten.",
+    "Waiting for live power. Use Start now if your trainer does not report watts.": "Warte auf Live-Leistung. Drücke „Jetzt starten“, wenn dein Trainer keine Wattwerte meldet.",
+    "Pedal above {watts} W for 2 seconds to start.": "Tritt 2 Sekunden lang über {watts} W, um zu starten.",
     "After you press Start ride, recording starts when power stays above this threshold for 2 seconds. You can start manually while waiting.": "Nachdem du auf „Fahrt starten“ tippst, beginnt die Aufzeichnung, sobald die Leistung 2 Sekunden lang über diesem Grenzwert liegt. Du kannst währenddessen manuell starten."
   }
 }

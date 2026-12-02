@@ -96,3 +96,18 @@ test('personal time-trial controls are translated in Dutch and German', () => {
     for (const source of sources) assert.ok(locales[language][source], `${language} is missing: ${source}`);
   }
 });
+
+test('trainer warm-up and automatic-start states are translated in Dutch and German', () => {
+  const sources = [
+    'Warm-up in progress',
+    'Warm-up time',
+    'Current power',
+    'Start threshold',
+    'Trainer disconnected. Reconnect it to start automatically.',
+    'Waiting for live power. Use Start now if your trainer does not report watts.',
+    'Pedal above {watts} W for 2 seconds to start.',
+  ];
+  for (const language of ['nl', 'de']) {
+    for (const source of sources) assert.ok(locales[language][source], `${language} is missing: ${source}`);
+  }
+});

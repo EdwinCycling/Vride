@@ -89,7 +89,7 @@ test('static app copy and the account page load the shared translation module', 
       const value = decodeHtml(match[1]).replace(/\s+/g, ' ').trim();
       if (value) sources.push(value);
     }
-    const exempt = new Set(['English', 'Nederlands', 'Deutsch', '☰', '↓', '18.4', 'GPX', '3D', '€0', '⌁', '◉', '☼', '31.8 km', '+486 m', '1,862', '01', '02', '03', 'N', 'E', 'S', 'W', 'AI', '% ·', '00:00']);
+    const exempt = new Set(['English', 'Nederlands', 'Deutsch', '☰', '↓', '18.4', 'GPX', '3D', '€0', '⌁', '◉', '☼', '31.8 km', '+486 m', '1,862', '01', '02', '03', 'N', 'E', 'S', 'W', 'AI', '% ·', '00:00', '— W', '25 W']);
     const userCopy = [...new Set(sources)].filter(value => !exempt.has(value) && !/^[\d.,+% mkm/h€-]+$/i.test(value));
     for (const language of localeNames) assert.deepEqual(missingTranslations(userCopy, language), [], `${file} (${language})`);
     assert.match(await readFile(new URL(`../${file}`, import.meta.url), 'utf8'), /\/i18n\.js\?v=\d+/);
