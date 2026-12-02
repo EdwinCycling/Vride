@@ -1,3 +1,5 @@
+> **Historische momentopname — 25 november 2026.** Deze statische beoordeling is gebaseerd op een oudere bronversie. De huidige repository bevat inmiddels tests, Firebase-account- en opslagintegratie, Netlify Functions en een Netlify-build. Claims hieronder zoals “geen tests”, “geen backend” en “geen build” beschrijven alleen de toen onderzochte snapshot. Gebruik [de actuele architectuur](architecture.md), [functionele beschrijving](functional-specification.md) en [ontwikkelhandleiding](development.md) voor de huidige repository. Dit rapport is geen actuele security-, browser-, hardware- of productieacceptatie.
+
 # Vride — technische beoordeling en benodigd vervolgwerk
 
 ## 1. Samenvatting

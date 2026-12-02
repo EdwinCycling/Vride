@@ -1,35 +1,65 @@
-# Indoor Cycling Studio AI — ICSA cycling
+# Vride
 
-A browser-based indoor cycling studio for smart trainers, built-in routes and GPX routes. The landing page is `/`; the ride studio is `/ride.html`.
+Vride is een browserapp voor indoor fietsen: kies een route, rijd met een compatibele Bluetooth-smarttrainer en bekijk je ritgegevens. Een smarttrainer is nodig om te kunnen rijden; handmatige vermogensinvoer vervangt de trainer niet. De openbare repository bevat de webapp, broncode, tests en documentatie.
 
-## Run locally
+## Probeer Vride
 
-Run `node server.cjs`, then open http://localhost:8791. The server listens only on this computer. The frontend uses Firebase Authentication with Google. Firebase rules and authorized domains must be configured before cloud data or multiplayer will work. The local server's older account and Strava endpoints are legacy prototypes; do not expose that server to the internet.
+- [Open de huidige versie van de ritstudio](https://vride-cycling.netlify.app/ride.html)
+- [Open de Vride startpagina](https://vride-cycling.netlify.app/)
+- [Bekijk de openbare GitHub-repository](https://github.com/EdwinCycling/Vride)
 
-Ride history, routes and settings use per-user browser storage and Firestore synchronization. Conflicting versions require a choice. Trainer and heart-rate connections and export-folder permissions remain device-specific. Existing local data is not automatically imported. Do not publish `.vride-local/` or secrets.
+De ritstudio toont het versienummer bij de routekeuze. Noteer dat nummer bij feedback. De gecontroleerde Netlify-publicatie komt van GitHub-tak main; dit is de live productie-URL, geen afgescheiden testomgeving. Na publicatie van nieuwe wijzigingen op main toont dezelfde URL de nieuwere versie.
 
-## Strava
+## Wat je kunt doen
 
-Direct Strava synchronization requires a configured Netlify server function and a registered Strava application. The function verifies Firebase identity and stores tokens in server-only Firestore collections. It is unavailable until the server credentials, callback URL and security rules are configured. See `netlify/functions/README.md`. Disconnect removes the local link; revoke access on Strava separately if desired.
+- Rijden op vaste en World Map-routes, circuits en routeprofielen.
+- Een eigen GPX-route importeren en ritten exporteren.
+- Een compatibele Bluetooth FTMS-trainer en optionele hartslagsensor verbinden.
+- Instellingen, routes en voltooide ritten met je Google-account synchroniseren.
+- Optioneel je positie delen met andere rijders op dezelfde route.
+- Een telefoon als companion-controller gebruiken voor een rit op de desktop.
+- Een opgeslagen rit handmatig of automatisch naar Strava uploaden wanneer Strava is ingericht.
 
-Upload a saved ride from its results screen, or enable automatic upload in Settings → Export. Automatic upload is off by default and applies only to saved rides. Strava processes uploads asynchronously. The results screen displays processing, success or failure. TCX and GPX export remain available. Strava receives a stationary virtual ride with the TCX measurements; the TCX does not include a GPS track.
+De beschikbaarheid van Bluetooth, Google-aanmelding, kaarten en online functies hangt af van browserrechten, netwerk en de configuratie van Firebase en Netlify. De companion en trainerbediening vereisen compatibele browsers en apparaten.
 
-## Multiplayer
+## Gebruikershandleiding
 
-Live position sharing is opt-in. Firebase Realtime Database stores temporary positions for signed-in riders, with disconnect cleanup; matching fixed routes and World Map segments are shown nearby. Generated terrain and imported GPX do not broadcast positions because their geometry is not shared. Position sharing requires the deployed database rules.
+- [Volledige Vride-gebruikershandleiding](docs/user-guide.md) — routes kiezen, GPX importeren, trainer starten, instellingen, metrics, export, Strava, live rijders en telefoonbediening.
 
-## Mobile Companion
+## Lokaal starten
 
-The live `/remote` page connects a phone to the desktop ride through Firebase Realtime Database. On the desktop, open `/ride.html`, connect a trainer, and choose **Mobiel verbinden**. Scan the QR code on the phone within 90 seconds. The phone shows live ride measurements and can start, pause, resume, end, and choose an offered World Map branch. Ending on the phone asks whether to save the ride on the desktop.
+Vereist: Node.js 22 aanbevolen en een moderne browser. De hoofdmap heeft geen npm-installatie nodig.
 
-The hosted feature uses the existing Google sign-in and Firebase Realtime Database. The phone signs in after scanning the QR code; the one-use pairing token expires after 90 seconds. Deploy the rules in `firebase/database.rules.json` with `firebase deploy --only database --project vride-a18fa`. The companion QR renderer does not need a Firebase service-account secret. Test first on a Netlify Deploy Preview with a desktop and phone using its HTTPS URL. Trainer connections remain on the desktop browser.
+~~~powershell
+git clone https://github.com/EdwinCycling/Vride.git
+cd Vride
+node server.cjs
+~~~
 
-## Public deployment
+Open daarna http://localhost:8791/ voor de startpagina of http://localhost:8791/ride.html voor de ritstudio. De lokale server luistert alleen op deze computer. Google-aanmelding en Firebase-synchronisatie werken alleen als localhost voor het Firebase-project is toegestaan.
 
-Netlify builds the public app with `tools/build-netlify.cjs`; its allowlisted output excludes local data and backend source. Netlify Functions provide the Strava API and the companion QR renderer. Set Strava server credentials in Netlify, deploy Firebase rules, and run the mobile flow on a Deploy Preview before relying on it. The local Node server is not the production backend.
+## Testen en bijdragen
 
-## Features and credits
+Wil je alleen testen? Open de live ritstudio en stuur je collega de versie die je daar ziet. Wil je code of documentatie aanpassen? Begin op een eigen branch of fork en stel daarna een pull request voor. Werk nooit rechtstreeks op main.
 
-The app supports Bluetooth FTMS smart trainers, optional heart-rate devices, ride metrics, GPX import and local export. Web Bluetooth requires a compatible browser and HTTPS or localhost. The PWA caches part of the app shell; Three.js and optional map tiles require network access. Tacx NEO Road Feel is experimental and disabled by default.
+- [Bijdragen, testen en pull requests](CONTRIBUTING.md)
+- [Installatie, ontwikkelcommando's en verificatie](docs/development.md)
+- [Documentatie-index en status](docs/README.md)
 
-Textures: Poly Haven (CC0). Terrain: Environment Agency LiDAR Composite DTM, Open Government Licence v3.0. Roads, woodland and field boundaries: © OpenStreetMap contributors, ODbL. 3D engine: Three.js (MIT). The code is MIT licensed; the credited course data retains its own licence terms.
+## Technische documentatie
+
+- [Functionele beschrijving](docs/functional-specification.md)
+- [Architectuur, componenten en gegevensstromen](docs/architecture.md)
+- [Installatie, ontwikkeling en verificatie](docs/development.md)
+- [Netlify-functies en Strava-configuratie](netlify/functions/README.md)
+- [Mobile Companion-besluit](docs/architecture/ADR-001-mobile-companion-controller.md)
+
+De bronboom bevat daarnaast historische test- en onderzoeksrapporten. De datum en reikwijdte daarvan staan in de documentatie-index. Een beschreven feature is niet automatisch end-to-end getest op alle browsers of apparaten.
+
+## Privacy en veilige bijdragen
+
+Je accountgegevens en opgeslagen ritten zijn persoonlijk. Deel geen wachtwoorden, tokens, Strava-gegevens, service-accountbestanden of privéritgegevens in GitHub Issues of pull requests. Voeg geen .vride-local, .env, lokale output of gegenereerde testdata toe. De Netlify-build gebruikt een expliciete bestandsallowlist.
+
+## Licentie en credits
+
+De applicatiecode valt onder MIT; route- en mediabronnen kunnen eigen licentievoorwaarden hebben. Zie [LICENSE](LICENSE) en de bronvermeldingen in de app en documentatie.

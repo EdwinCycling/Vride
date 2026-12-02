@@ -1,123 +1,139 @@
-# Vride — architectuur en codekaart
+# Vride-architectuur
 
-## 1. Systeemoverzicht
+Deze kaart beschrijft de repository en runtime op basis van de huidige bronbestanden. Zij is op 2 december 2026 gecontroleerd. De architectuur beschrijft implementatiegrenzen; zij bewijst niet dat iedere externe dienst of live configuratie werkt.
 
-Vride is een client-side indoor-fietsrit in de browser. De openbare app is een statische webpagina: `index.html` bevat de HTML, CSS, Three.js-applicatie, routeverwerking, trainer- en hartslagcommunicatie, instellingen, statistieken en audio. Er is geen eigen server-API, database of accountlaag in deze bronversie.
+Zie [ontwikkeling en installatie](development.md), [de functionele specificatie](functional-specification.md), [de gebruikershandleiding](user-guide.md) en [bijdragen](../CONTRIBUTING.md) voor de andere invalshoeken.
 
-```mermaid
+## Overzicht
+
+Vride is een browserapp met een statische frontend en een klein aantal serverfuncties. De browser bezit de 3D-scène, Bluetooth-verbindingen, route-runtime en activiteitregistratie. Firebase levert identiteit, persoonlijke opslag en realtime communicatie. Netlify serveert de site en voert Strava-/QR-functies uit.
+
+~~~mermaid
 flowchart LR
-  User[Gebruiker] --> UI[HTML/CSS in index.html]
-  UI --> App[Inline ES-module]
-  App --> Three[Three.js renderer en scène]
-  App --> Course[assets/leckhampton.js en OSM-laag]
-  App --> Store[localStorage en sessionStorage]
-  App --> BLE[Web Bluetooth trainer en hartslag]
-  App --> Browser[Web Audio en Speech Recognition]
-  UI --> Maps[Leaflet + externe kaarttegels na toestemming]
-  Build[tools/*.py] --> Course
-  Build --> Deploy[deploy.sh -> Spacefast]
-```
+  User[Gebruiker] --> Browser[Browser op HTTPS]
+  Browser --> Home[index.html]
+  Browser --> Ride[ride.html]
+  Browser --> Account[account.html]
+  Browser --> Remote[remote.html]
+  Ride --> Assets[assets modules en routegegevens]
+  Ride --> Bluetooth[Web Bluetooth trainer en HR]
+  Ride --> Local[localStorage en IndexedDB]
+  Ride --> Auth[Firebase Authentication]
+  Ride --> Firestore[Firestore persoonlijke data]
+  Ride --> RTDB[Realtime Database presence en companion]
+  Ride --> Maps[Optionele kaartproviders]
+  Ride --> Functions[Netlify Functions]
+  Functions --> Strava[Strava OAuth en upload]
+  Functions --> QR[Companion QR-renderer]
+  GitHub[GitHub main] --> Netlify[Netlify build en deploy]
+  Netlify --> Browser
+~~~
 
-De tekening beschrijft aangetroffen koppelingen. De repository bevat geen afzonderlijke backend of build pipeline.
+Een pijl betekent dat er code voor de verbinding is. Zij is geen bewijs van productieconfiguratie, gepubliceerde regels of end-to-end acceptatie.
 
-## 2. Runtime-opbouw
+## Browserpagina’s en opstart
 
-### Pagina en presentatie
-
-- `index.html:1-308`: document, een groot inline stylesheet, routekeuzescherm, instellingen-overlay, metrics, bediening, toestemmingsbanner en canvas.
-- De interface is in donkere, warme tinten opgebouwd met goud/oker als accent. De 3D-scène vult het viewport; controls en metrics liggen als overlays erboven.
-- CSS bevat mobiele breakpoints bij 760 px. De launch- en settingspanelen krijgen één kolom op smalle schermen; metrics veranderen naar twee kolommen.
-
-### Applicatiemodule
-
-`index.html:309-2965` is één ES-module. De code importeert Three.js `0.160.0` en add-ons via een inline import map die naar jsDelivr wijst.
-
-De module bevat herkenbare secties, maar geen aparte modulegrenzen:
-
-1. Instellingen, metricdefinities en telemetrie (`:321-393`).
-2. Random/noise-, terrein- en texturehelpers (`:395` e.v.).
-3. Three.js renderer, camera, sky, course-data en terreinmesh.
-4. Vegetatie, rotsen, bebouwing, weg, weersystemen en wegoppervlakken.
-5. Ritsimulatie: vermogen, helling, snelheid, afstand, weer en animatie.
-6. Launcher, route-details, GPX-import, Leaflet-kaart en hoogteprofiel.
-7. Settings, lokaal opgeslagen voorkeuren, device-inventaris en metrics.
-8. FTMS, Tacx-uitbreiding, Bluetooth-connectie, trainer- en hartslagparsing.
-9. Ritlog, spraakbediening en Web Audio.
-
-De functies zijn intern benoemd, maar delen grotendeels globale variabelen en DOM-elementen binnen dezelfde lexical scope. Er is geen publieke module- of service-interface.
-
-## 3. Kaart van bestanden
-
-| Pad | Rol |
+| Pad/bestand | Functie |
 |---|---|
-| `index.html` | Applicatie en complete browserinterface. |
-| `assets/leckhampton.js` | Gegenereerde Leckhampton-weg, hoogtemodel en bronvermelding. |
-| `assets/leckhampton_osm.js` | Gegenereerde OSM-gebouwen, bosmasker, bomen, heggen en muren. |
-| `assets/*.jpg` | Poly Haven texturen voor asfalt, gras, rots en grind. |
-| `assets/textures.js` | Base64-kopie van texturen als `file://` fallback. |
-| `tools/build_leckhampton.py` | Haalt route/terrain-invoer op en bouwt Leckhampton-data. |
-| `tools/build_leckhampton_osm.py` | Zet gecachte Overpass/OSM-data om naar renderbare objecten. |
-| `deploy.sh` | Kopieert publicatie-assets naar `dist/` en roept `sf publish` aan. |
-| `.claude/launch.json` | Lokale Python HTTP-serverconfiguratie. |
-| `README.md`, `LICENSE` | Productuitleg, credits en MIT-code-licentie. |
+| **/** en **index.html** | Marketing-/startpagina, feature-uitleg, FAQ, installatie-informatie, privacycopy en Google-aanmeldlink. |
+| **ride.html** | Ritapp: routekiezer, routevoorbeelden, 3D-renderer, trainer/sensor, rithud, activiteit, exports en instellingen. |
+| **account.html** | Google-aanmelding, accountstatus, afmelden en expliciete import van lokale browserdata. |
+| **/remote** → **remote.html** | Via Netlify-redirect de mobiele companioncontroller. |
+| **version.js** | Enige bron van waarheid voor het zichtbare appversienummer. |
+| **i18n.js**, **locales.json** | Taalkeuze en vertalingen Engels, Nederlands en Duits. |
+| **sw.js** | PWA-shellcache en netwerk-/fallbackstrategie. |
 
-Er zijn geen package-manifesten, formele buildconfiguratie, testmap, CI-workflows of afzonderlijke architectuurdocs aangetroffen.
+Op **ride.html** laadt **account-bootstrap.js** vroeg. Het schaalt de appgerelateerde localStorage-keys per Firebase UID, verbergt de app tijdens accountinitialisatie, synchroniseert cloudwaarden en stuurt een uitgelogde gebruiker terug naar de startpagina. **account-ui.js** bouwt de Live riders-/accountwidget in, beheert de opt-in voor aanwezigheid en behandelt de Strava OAuth-terugkeer. **firebase/account-page.js** verzorgt accountpaginaacties.
 
-## 4. Belangrijkste gegevensstromen
+De app vereist Google-aanmelding op de publieke ritstudio. De rit zelf vereist daarnaast een Web Bluetooth-smarttrainer; een handmatige vermogensbron vervangt die niet.
 
-### Route en terrein
+## Broncode per verantwoordelijkheid
 
-De URL-parameter `course` kiest valley, Leckhampton, custom, surface-lab of live. Leckhampton-data wordt als globale `window.RIDE_COURSES` geladen. De gecomprimeerde DEM wordt door de app gedecodeerd en gebruikt voor terrein- en wegmesh. De OSM-export levert aanvullende decorobjecten. GPX-punten worden in de browser geparsed, op afstand gladgestreken en opgeslagen als `vride-custom-route` in localStorage.
+| Pad | Verantwoordelijkheid |
+|---|---|
+| **ride.html** | Grootste browsermodule: routekeuze, Three.js-scène, simulatie, settings, Bluetooth, telemetrie, ritopslag, HUD, import en export. |
+| **assets/cycling-physics.js** | Gedeelde inspannings-/fysicamodellen voor route en simulatie. |
+| **assets/graphics-settings.js** | Hardwaregerichte graphicsprofielen en rendererinstellingen. |
+| **assets/world-map-graph.js** | World Map-netwerk, startpunten, junctions en atlasweergave. |
+| **assets/world-route-runtime.js**, **world-route-geometry.js**, **world-road-streaming.js**, **world-terrain-worker.js** | Geplande routes, routegeometrie, weg-/terreinstreaming en terreinberekening. |
+| **assets/world-circuits.js**, **world-time-trials.js**, **world-gpx-route-data.js**, **stelvio-route-data.js**, **world-tuesday-loop.js** | Circuits, tijdritten en meegeleverde routegegevens. |
+| **assets/world-coast.js**, **world-mountain-terrain.js**, **world-scenery.js**, **world-roadside.js**, **world-windy.js** | Gebiedslandschap, terrein, scenery, wegdetails en weers-/windpresentatie. |
+| **assets/race-simulation.js**, **race-hud.js**, **climb-event-ui.js** | Virtuele race en klimgebeurtenissen. |
+| **assets/track-lap-engine.js**, **track-lap-ui.js**, **one-km-track-scene.js** | Ovaalbaan en rondetiming. |
+| **assets/ride-analysis.js** | Modules voor de uitgebreide ritresultaatanalyse. |
+| **assets/companion-controller.js**, **assets/companion-controller.css** | Telefooninterface, metrics, routekeuzes, status en knoppen. |
+| **firebase/vride-firebase.js** | Firebase SDK, Google-auth, profiel, geautoriseerde serverfetch en persoonlijke cloudopslag. |
+| **account-bootstrap.js**, **firebase/cloud-storage-watcher.mjs**, **firebase/storage-policy.mjs**, **firebase/local-migration.mjs** | Accountgescheiden browseropslag, start-/conflictsync, revisions en migratie. |
+| **firebase/realtime-presence.mjs** | Validatie, publicatie en projectie van tijdelijke Live riders-posities. |
+| **firebase/companion-protocol.mjs**, **firebase/companion-desktop.js**, **firebase/companion-remote.js** | Pairing, realtime ritstatus, toegestane mobiele commando’s en desktopvalidatie. |
+| **firebase/account-page.js**, **account-ui.js** | Accountscherm, gegevensimport, live-sharinginstellingen, Strava-status en OAuth-terugkeer. |
+| **netlify/functions/strava.mjs**, **netlify/functions/strava/** | OAuth-, status- en upload-API voor Strava. |
+| **netlify/functions/companion-qr.mjs**, **companion-qr-core.mjs** | Server-side QR-afbeelding voor een same-origin pairinglink. |
+| **firestore.rules**, **firebase/database.rules.json** | Clienttoegangsregels voor Firestore en Realtime Database; publicatie hiervan gebeurt buiten de statische deploy. |
+| **tools/build-netlify.cjs** | Allowlist-build naar **output/netlify-public**. |
+| **netlify.toml** | Netlify-build, publishpad, Functions-pad, /remote redirect en basisheaders. |
+| **server.cjs** | Oudere lokale server/prototype. Dit is niet de Netlify-productiebackend en hoort niet openbaar te worden gehost. |
 
-De Live Route Lab berekent een hoogteprofiel uit een geselecteerd profiel. De code past routeweg, terrein rondom de weg en de landschapskleur/fog dynamisch aan.
+## Dataflows
 
-### Vermogen en snelheid
+### Identiteit en accountdata
 
-Trainertelemetrie voedt de simulatie. De `tick()`-lus werkt maximaal 50 ms per frame en berekent krachten uit vermogen, helling, rolweerstand, luchtweerstand, optionele wind en een remterm boven 54 km/u. Wind staat standaard uit; bij Beaufort 1–7 verandert de langs-de-route-component de aerodynamische kracht. Richtingen worden relatief aan de route gekozen; willekeurige richting wisselt periodiek. Dezelfde component gaat mee in FTMS-simulatiecommando's wanneer de trainer de functie ondersteunt. De trainerhelling is standaard 50% van de routehelling.
+1. De browser meldt aan met Google via Firebase Authentication.
+2. De bootstrap wacht op de UID, schakelt naar een per-account browsernamespace en controleert clouddata.
+3. Persoonlijke waarden worden per UID in Firestore opgeslagen. Revision checks voorkomen dat een stille oude write nieuwere clouddata overschrijft.
+4. Ontbrekende lokale data kan uit de cloud worden geladen. Verschillende bestaande versies worden als conflict gepresenteerd voor een expliciete gebruikerskeuze.
+5. De accountpagina kan lokale/legacy-data expliciet importeren. Een bestaande cloudwaarde blijft behouden.
 
-### Apparaten
+De synckeys omvatten instellingen, World Map-setup, GPX-routebibliotheek en actieve route, activiteiten, exportvoorkeur, gradientinstelling en live-sharingkeuze. Taal wordt als gebruikersprofielvoorkeur bewaard. De actuele browserimplementatie begrenst een cloudwaarde tot 8 MiB en kan grote waarden in stukken opslaan. Accountcache in de browser is geen versleutelde multi-user kluis; gebruik aparte browserprofielen.
 
-Web Bluetooth gebruikt browser device chooser en waar beschikbaar `getDevices()` voor herverbinding. FTMS Indoor Bike Data en Cycling Power/Heart Rate gegevens worden geparsed. Trainerweerstand volgt alleen als de trainer FTMS control ondersteunt. Experimentele Road Feel verstuurt daarnaast een Tacx-specifiek BLE-commando; dit is geen standaard FTMS-functionaliteit.
+Trainer-/hartslagsensorrechten, apparaatkeuze, lopende rit en gekozen exportmapmachtiging zijn browser-/apparaatspecifiek. De exportmaphandle staat in IndexedDB. Een RTDB companion-sessie is tijdelijk en is geen activiteitgeschiedenis.
 
-### Opslag
+### Ritten en telemetry
 
-- Instellingen: `vride-settings-v1`.
-- GPX-route: `vride-custom-route`.
-- Laatste trainer en hartslagsensor: aparte browserkeys.
-- Hellingfactor en ritlog: lokale opslag, zonder account of serversynchronisatie.
-- Launcherstatus: sessionStorage.
+- De browser leest trainer-/sensorwaarden via Web Bluetooth, berekent routebeweging en toont de rithud.
+- Activiteitmetingen worden tijdens de rit bijgehouden. Bij beëindigen worden een begrensde reeks samples plus route-, tijd- en resultaatinformatie bewaard.
+- De activiteitenlijst heeft een retentieplafond van de laatste 100 entries.
+- TCX wordt gegenereerd uit activiteitssamples. GPX wordt alleen gegenereerd als de activiteit een GPS-gebaseerde importroute heeft.
+- Ritanalyse wordt client-side opgebouwd door **assets/ride-analysis.js** en lokale activiteitgegevens.
+- Berekende/geschatte sportwaarden zijn browserberekeningen; er is geen aparte servercoach of AI-verwerking van de rit.
 
-De exacte inhoud en grenzen staan per feature in de functionele specificatie. Gegevens worden op dezelfde browser-origin bewaard.
+### Live rijders
 
-## 5. Externe runtime-afhankelijkheden
+De rijder kiest afzonderlijk of virtuele routepositie gedeeld wordt en of voornaam/vermogen mee mogen. Alleen een actieve ondersteunde route levert vergelijkbare posities op. **firebase/realtime-presence.mjs** valideert het kleine publieke record en koppelt de zichtbare lijst los van persoonlijke Firestoredata. Geen route/GPS-coördinaten worden als echte locatie gedeeld.
 
-| Afhankelijkheid | Gebruik | Gevolg als niet beschikbaar |
-|---|---|---|
-| Three.js 0.160.0 via jsDelivr | 3D-rendering en post-processing | Hoofdrit kan niet starten. |
-| Leaflet 1.9.4 via unpkg | Kaartpreview in launcher | Kaart blijft onbeschikbaar; kaarttegels zijn apart extern. |
-| OSM/CyclOSM/OpenTopoMap/Esri | Kaartlagen | Routepreview vereist netwerk en toestemming voor externe kaartdiensten. |
-| Web Bluetooth | Trainer en hartslagsensor | Rit blijft manueel mogelijk; apparaten vragen compatibele browser/secure context. |
-| SpeechRecognition | Stemcommando's | Feature ontbreekt op browsers zonder API. |
-| Web Audio | Wind-, band- en weersgeluid | Geluid ontbreekt of start pas na user gesture. |
+### Companion
 
-Poly Haven-texturen worden lokaal meegeleverd. Three.js en de kaart-/tegellibraries niet.
+De desktop maakt een willekeurige sessie en kortlevende pairingtoken. **/api/companion/qr** rendert alleen de same-origin link; Firebase-clientregels verzorgen claim, snapshots, commando’s en intrekking. De RTDB-regels koppelen reads aan de controlerende en geclaimde identiteit. De desktop valideert toegestane acties nogmaals. De ritgeschiedenis blijft op de desktop/clientopslag en het verliezen van de telefoon mag de rit niet beëindigen.
 
-## 6. Opbouw van cursus-assets
+### Strava
 
-`build_leckhampton.py` gebruikt externe route- en Environment Agency LiDAR-gegevens om een hoogtegrid en wegpunten te genereren. `build_leckhampton_osm.py` verwerkt OSM-elementen uit vooraf gecachte JSON-bestanden en encodeert bosgebieden als bitmap. De app leest beide resultaten in de browser. De broncode bevat dus de outputdata, maar niet de invoercache van de OSM-verrijking.
+De browser stuurt een Firebase ID-token en TCX naar Netlify Functions. De Function controleert de identiteit met de Firebase Admin serviceaccount, bewaart Strava-tokens server-side en vraagt status terug zonder tokens aan de browser te tonen. OAuth-state is éénmalig en UID-gebonden. De benodigde variabelen, routes en regels staan in **netlify/functions/README.md**.
 
-## 7. Architectuurgrenzen en groeipad
+## Runtime-, privacy- en degradatiegrenzen
 
-De huidige monoliet is praktisch voor een proof-of-concept, maar maakt onafhankelijke wijzigingen, unit tests en regressie-isolatie lastig. Bij productisering is een veilige eerste splitsing:
+- **Web Bluetooth:** browser, secure origin, permissie en ondersteund trainerprofiel vereist.
+- **Google/Firebase:** account-, sync-, presence- en companionfuncties vereisen netwerk en geldige Firebase-configuratie/-regels.
+- **Kaarten:** optionele externe tegelproviders; toestemming kan worden geweigerd. Lokale routes/profielen blijven zonder externe tegels waar mogelijk beschikbaar.
+- **Three.js en assets:** renderer-assets worden lokaal geserveerd; externe providers kunnen voor kaartlagen en lettertypen netwerkverzoeken ontvangen.
+- **Audio en spraak:** browser-API’s, interactie en soms microfoontoestemming vereist.
+- **Strava:** Netlify runtimeconfiguratie, Strava-registratie, Firebase Admin en Firestore-regels nodig.
+- **Service worker:** cachet een deel van de shell en succesvolle same-origin responses. /version.js wordt rechtstreeks opgehaald; /api/ en cross-origin requests gaan buiten de cache. De cache garandeert geen volledige offline-rit.
+- **Lokale server:** de hoofdmappenserver is voor ontwikkeling. Niet op publiek netwerk zetten; lokale prototype-endpoints zijn geen production service.
 
-1. `domain/`: routeprofiel, afstand/helling, fysica, telemetrie-statistieken en opslagformaten.
-2. `devices/`: Web Bluetooth FTMS, hartslag en Tacx-experiment met expliciete interfacegrenzen.
-3. `scene/`: Three.js renderer, course loader, terrein, objecten en weer.
-4. `ui/`: launcher, settings, metrics en overlays.
-5. `data/`: gegenereerde course-assets en provenance-metadata.
+## Hosting, build en beveiliging
 
-Maak deze splitsing pas na gedragsspecificatie en kleine regressietests; een brede herbouw is niet vereist om de huidige bron te begrijpen.
+Netlify voert volgens **netlify.toml** eerst de locked Functions-installatie uit, daarna **tools/build-netlify.cjs**, publiceert **output/netlify-public** en laadt Functions uit **netlify/functions**. Het buildscript wist en vult alleen die specifieke outputmap opnieuw. De rootbestandenlijst is expliciet; daarna worden assets en browser JS/MJS uit **firebase/** gekopieerd. Lokale data, gitmetadata en bron van serverfuncties horen niet in de publieke directory.
 
-## Current architecture update — 2026-11-30
+De Netlify-configuratie richt de /remote-rewrite in en zet X-Content-Type-Options, Referrer-Policy en X-Frame-Options headers. Dit is geen volledige security-header-audit.
 
-This document's original system map is a historical static-app snapshot. The current checkout includes a Netlify static build, Netlify Functions, and Firebase services in project `vride-a18fa`. `server.cjs` remains a local prototype API and is not the production backend. The mobile Companion uses short-lived Firebase pairing sessions and private Realtime Database paths; its implementation and deployment requirements are recorded in [ADR-001](architecture/ADR-001-mobile-companion-controller.md).
+De huidige productieflow is aan GitHub main gekoppeld. Er is geen **.github/workflows** CI-workflow in de repository. Netlify Deploy Preview en branch protection zijn dashboard-/GitHub-instellingen en staan niet in de bronconfiguratie. Een deploy, unit-test, emulatorrun en hardwareacceptatie zijn afzonderlijke bewijzen. Firebase-regels worden apart beheerd van de statische site.
+
+Bewaar secrets alleen als Netlify Functions-runtimevariabelen of in beheerde secretopslag. Commit nooit Firebase Admin serviceaccounts, Strava-secrets/tokens, lokale browserdata, **.vride-local** of **.env**.
+
+## Verificatie en actuele beperkingen
+
+- De repository bevat pure Node-tests onder **tools/**, Firebase Emulator-tests onder **firebase/tests/** en Netlify Function-tests onder **netlify/functions/test/**.
+- De commando’s en de beperkte betekenis van iedere suite staan in [ontwikkeling en installatie](development.md).
+- Een groene lokale handler-/regeltest bewijst geen gepubliceerde productieconfiguratie.
+- Er is geen versiegebonden E2E-bewijs voor elke feature en geen actuele browser-/trainer-/telefoonmatrix.
+- De technische beoordeling van 25 november 2026 is historisch en beschrijft niet de huidige codebasis; zie [de index](README.md).
