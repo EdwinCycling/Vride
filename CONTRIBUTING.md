@@ -9,7 +9,7 @@ Deze handleiding is voor testers en voor iedereen die een wijziging in Vride wil
 3. Test de route, instelling of apparaatverbinding die je wilt beoordelen.
 4. Deel je bevinding met het versienummer, browser en besturingssysteem, gekozen route, stappen om het probleem te zien en wat je verwachtte versus wat er gebeurde. Voeg alleen schermafbeeldingen toe zonder account- of privéritgegevens.
 
-De huidige URL volgt de gepubliceerde productie-uitrol vanaf main. Een wijziging op main kan dus ook de versie op deze URL veranderen. Netlify Deploy Previews gebruiken per pull request een aparte URL, maar de instelling voor Deploy Previews is buiten deze repository geregeld en is tijdens deze documentatiecontrole niet bevestigd. Behandel een pull request-preview pas als testomgeving nadat Netlify bij die pull request een geslaagde previewlink toont.
+De huidige URL volgt de gepubliceerde productie-uitrol vanaf main. Een wijziging op main kan dus ook de versie op deze URL veranderen. Netlify kan een aparte Deploy Preview per pull request maken, maar de instelling daarvoor is buiten deze repository geregeld en tijdens deze controle niet bevestigd. Behandel een pull request-preview pas als testomgeving nadat Netlify bij die pull request een geslaagde previewlink toont.
 
 ## Een probleem of idee melden
 
@@ -70,3 +70,4 @@ Tests kunnen specifieke emulator- of browserinstellingen nodig hebben. Beschrijf
 Voor een voltooide wijziging die de zichtbare app verandert, verhoog je de appversie één keer met **node tools/bump-version.cjs** voordat je de definitieve controle en commit doet. Documentatiewijzigingen zonder zichtbare appwijziging krijgen geen nieuwe appversie.
 
 Controleer voor pushen met **git status** en de diff dat je alleen bedoelde bestanden toevoegt. Commit nooit .vride-local, .env, credentials, Firebase-service-accountgegevens, Strava-tokens, persoonlijke ritgegevens of buildoutput. Deel secrets ook niet in Issues of pull requests.
+
