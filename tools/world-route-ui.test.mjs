@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const ride = await readFile(new URL('../ride.html', import.meta.url), 'utf8');
 const atlasStyles = await readFile(new URL('../world-atlas.css', import.meta.url), 'utf8');
+const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('World Map keeps the heading visible and styles route controls as application controls', () => {
   assert.match(ride, /\.world-map-head\s*\{[^}]*position:sticky/);
@@ -27,4 +28,11 @@ test('time-trial header is inset and the World Map race legend clears the scroll
   assert.match(atlasStyles, /\.time-trial-dialog > \.world-map-head\s*\{[^}]*padding:/s);
   assert.match(atlasStyles, /\.world-map-dialog \.world-race-config\s*\{[^}]*padding-top:20px/s);
   assert.match(atlasStyles, /\.world-map-dialog \.world-race-config legend\s*\{[^}]*top:9px/s);
+});
+
+test('World Map stylesheet cache-bust matches the active service-worker shell', () => {
+  const stylesheetVersion = ride.match(/href="\/world-atlas\.css\?v=(\d+)"/)?.[1];
+  assert.ok(stylesheetVersion, 'ride page has a versioned World Map stylesheet');
+  assert.match(serviceWorker, /const CACHE = 'icsa-shell-v\d+';/);
+  assert.ok(serviceWorker.includes(`/world-atlas.css?v=${stylesheetVersion}`), 'service worker caches the current stylesheet version');
 });
