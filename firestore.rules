@@ -15,7 +15,8 @@ service cloud.firestore {
         'icsa-activities-v1',
         'golden-hour-ride-log',
         'icsa-export-preferences',
-        'golden-hour-ride-hills'
+        'golden-hour-ride-hills',
+        'vride-live-sharing-consent-v1'
       ];
     }
 

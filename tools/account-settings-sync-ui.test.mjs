@@ -5,6 +5,9 @@ import { readFile } from 'node:fs/promises';
 const ride = await readFile(new URL('../ride.html', import.meta.url), 'utf8');
 const bootstrap = await readFile(new URL('../account-bootstrap.js', import.meta.url), 'utf8');
 const accountUi = await readFile(new URL('../account-ui.js', import.meta.url), 'utf8');
+const firebase = await readFile(new URL('../firebase/vride-firebase.js', import.meta.url), 'utf8');
+const rules = await readFile(new URL('../firestore.rules', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../firebase/local-migration.mjs', import.meta.url), 'utf8');
 const locales = JSON.parse(await readFile(new URL('../locales.json', import.meta.url), 'utf8'));
 
 test('settings completion waits for the account write and leaves the editor open on failure', () => {
@@ -17,6 +20,8 @@ test('settings completion waits for the account write and leaves the editor open
   assert.match(closeHandler, /await window\.vrideFlushSettingsStorage\(\)/);
   assert.match(closeHandler, /if \(!result\?\.ok\)/);
   assert.ok(closeHandler.indexOf('if (!result?.ok)') < closeHandler.indexOf("settingsOverlay.classList.remove('open')"));
+  assert.ok(closeHandler.indexOf("settingsOverlay.classList.remove('open')") < closeHandler.indexOf("showAppToast('Settings saved to your account.')"));
+  assert.match(closeHandler, /showAppToast\('Settings saved to your account\.'\)/);
   assert.match(ride, /id="settingsCloudStatus" role="status" aria-live="polite"/);
   assert.match(ride, /id="reviewCloudConflicts"/);
 });
@@ -32,6 +37,17 @@ test('account settings expose a choice path for conflicts and flush account data
   assert.match(accountUi, /await window\.vrideFlushCloudStorage\?\.\(\)/);
 });
 
+test('live-sharing consent is account-scoped, synced to Firestore and restored before account UI setup', () => {
+  const consentKey = 'vride-live-sharing-consent-v1';
+  assert.match(bootstrap, new RegExp(`'${consentKey}'`));
+  assert.match(bootstrap, /window\.vrideFlushSettingsStorage = \(\) => cloudWatch\.flush\(\[[\s\S]*?'vride-live-sharing-consent-v1'/);
+  assert.match(firebase, new RegExp(`'${consentKey}'`));
+  assert.match(rules, new RegExp(`'${consentKey}'`));
+  assert.match(migration, new RegExp(`'${consentKey}'`));
+  assert.match(accountUi, /sharing\.checked = localStorage\.getItem\(consentKey\) === '1'/);
+  assert.match(accountUi, /await window\.vrideFlushSettingsStorage\?\.\(\)/);
+});
+
 test('settings sync feedback has Dutch and German translations', () => {
   const sources = [
     'Settings sync automatically with your account.',
@@ -41,6 +57,11 @@ test('settings sync feedback has Dutch and German translations', () => {
     'Settings conflict detected. Choose a copy before saving again.',
     'Review sync choices',
     'Account sync is not ready yet. Please wait and try again.',
+    'Saving live-sharing preference to your account…',
+    'Live-sharing preference saved to your account.',
+    'Could not save live-sharing preference to your account.',
+    'Welcome back, ready for your next ride?',
+    'Let’s ride, {name}',
   ];
   for (const language of ['nl', 'de']) {
     for (const source of sources) assert.ok(locales[language][source], `${language} is missing: ${source}`);

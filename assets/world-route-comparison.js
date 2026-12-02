@@ -54,8 +54,16 @@ export function filterWorldRouteSummaries(routes, filters = {}) {
   const distanceRanges = { under25: [0, 25], km25to50: [25, 50], km50to75: [50, 75], km75to100: [75, 100], over100: [100, Infinity] };
   const ascentRanges = { under250: [0, 250], m250to500: [250, 500], m500to1000: [500, 1000], m1000to1500: [1000, 1500], over1500: [1500, Infinity] };
   const difficultyRanges = { stars1to2: [1, 2.5], stars25to35: [2.5, 4], stars4to45: [4, 5], stars5: [5, 5.5] };
-  return routes.filter(route => inRange(route.distanceKm, filters.distance, distanceRanges)
+  return routes.filter(route => {
+    const isGrandTour = route.category === 'big';
+    const matchesGroup = filters.group === 'grand-tours' ? isGrandTour : filters.group === 'other' ? !isGrandTour : true;
+    const matchesDifficulty = !filters.difficulty || filters.difficulty === 'all'
+      ? true
+      : isGrandTour && inRange(route.difficultyStars, filters.difficulty, difficultyRanges);
+    return matchesGroup
+    && matchesDifficulty
+    && inRange(route.distanceKm, filters.distance, distanceRanges)
     && inRange(route.ascentMeters, filters.ascent, ascentRanges)
-    && (!filters.surface || filters.surface === 'all' || route.surface === filters.surface)
-    && inRange(route.difficultyStars, filters.difficulty, difficultyRanges));
+    && (!filters.surface || filters.surface === 'all' || route.surface === filters.surface);
+  });
 }

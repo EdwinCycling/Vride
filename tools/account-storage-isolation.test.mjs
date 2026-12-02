@@ -33,12 +33,15 @@ test('local account data remains isolated when two users share a browser profile
     ['account:bob:vride-language-v1', 'de'],
     ['account:alice:icsa-active-ride-v1', 'alice-active-ride'],
     ['account:alice:vride-heart-rate-device', 'alice-sensor'],
+    ['account:alice:vride-live-sharing-consent-v1', '1'],
+    ['account:bob:vride-live-sharing-consent-v1', '0'],
   ]);
   const alice = openAccountStorage(data, 'alice');
   assert.equal(alice.getItem('vride-settings-v1'), 'alice-settings');
   assert.equal(alice.getItem('vride-language-v1'), 'nl');
   assert.equal(alice.getItem('icsa-active-ride-v1'), 'alice-active-ride');
   assert.equal(alice.getItem('vride-heart-rate-device'), 'alice-sensor');
+  assert.equal(alice.getItem('vride-live-sharing-consent-v1'), '1');
   alice.setItem('vride-settings-v1', 'alice-updated');
   assert.equal(data.get('account:alice:vride-settings-v1'), 'alice-updated');
 
@@ -47,6 +50,7 @@ test('local account data remains isolated when two users share a browser profile
   assert.equal(bob.getItem('vride-language-v1'), 'de');
   assert.equal(bob.getItem('icsa-active-ride-v1'), null);
   assert.equal(bob.getItem('vride-heart-rate-device'), null);
+  assert.equal(bob.getItem('vride-live-sharing-consent-v1'), '0');
   bob.setItem('vride-settings-v1', 'bob-updated');
   assert.equal(data.get('account:bob:vride-settings-v1'), 'bob-updated');
   assert.equal(data.get('account:alice:vride-settings-v1'), 'alice-updated');

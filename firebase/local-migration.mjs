@@ -9,6 +9,7 @@ export const MIGRATABLE_KEYS = Object.freeze([
   'golden-hour-ride-log',
   'icsa-export-preferences',
   'golden-hour-ride-hills',
+  'vride-live-sharing-consent-v1',
 ]);
 
 const MAX_VALUE_BYTES = 8 * 1024 * 1024;

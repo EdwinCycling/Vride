@@ -7,7 +7,7 @@ import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit
 const summaries = WORLD_CIRCUITS.map(route => summarizeWorldCircuit(compileWorldCircuit(WORLD_MAP_GRAPH, route), WORLD_MAP_GRAPH));
 const bigRoutes = summaries.filter(route => route.category === 'big');
 
-test('ten unique Big Routes cover distinct distances, climbs, surfaces and world sections', () => {
+test('ten unique ISCA Grand Tours cover distinct distances, climbs, surfaces and world sections', () => {
   assert.equal(bigRoutes.length, 10);
   const signatures = bigRoutes.map(route => route.legs.map(leg => `${leg.reverse ? '-' : ''}${leg.edgeId}`).join('|'));
   assert.equal(new Set(signatures).size, 10);
@@ -46,4 +46,15 @@ test('combined filters narrow by distance, ascent, surface and difficulty', () =
   assert.ok(filtered.every(route => route.difficultyStars >= 2.5 && route.difficultyStars <= 3.5));
   assert.ok(filterWorldRouteSummaries(summaries, { distance: 'over100' }).every(route => route.distanceKm >= 100));
   assert.ok(filterWorldRouteSummaries(summaries, { ascent: 'over1500' }).every(route => route.ascentMeters >= 1500));
+});
+
+test('star difficulty filters only Grand Tours and is ignored for other route groups', () => {
+  const grandTours = filterWorldRouteSummaries(summaries, { group: 'grand-tours', difficulty: 'stars4to45' });
+  assert.ok(grandTours.length > 0);
+  assert.ok(grandTours.every(route => route.category === 'big' && route.difficultyStars >= 4 && route.difficultyStars < 5));
+  const otherRoutes = filterWorldRouteSummaries(summaries, { group: 'other', difficulty: 'all' });
+  assert.equal(otherRoutes.some(route => route.category === 'big'), false);
+  const starOnly = filterWorldRouteSummaries(summaries, { difficulty: 'stars5' });
+  assert.ok(starOnly.length > 0);
+  assert.ok(starOnly.every(route => route.category === 'big' && route.difficultyStars === 5));
 });

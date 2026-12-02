@@ -20,6 +20,14 @@ try {
 
   await assertSucceeds(setDoc(ref, initial), 'owner can create a private settings record');
   await assertSucceeds(getDoc(ref), 'owner can read their settings');
+  const sharingRef = doc(owner, 'users/rider-a/privateData/vride-live-sharing-consent-v1');
+  await assertSucceeds(setDoc(sharingRef, {
+    key: 'vride-live-sharing-consent-v1', value: '1', byteLength: 1,
+    chunkCount: 0, revision: 1, updatedAt: serverTimestamp(),
+  }), 'owner can store the live-sharing preference');
+  await assertSucceeds(getDoc(sharingRef), 'owner can restore the live-sharing preference');
+  await assertFails(getDoc(doc(other, 'users/rider-a/privateData/vride-live-sharing-consent-v1')),
+    'a second user cannot read another account live-sharing preference');
   await assertFails(getDoc(doc(other, 'users/rider-a/privateData/vride-settings-v1')),
     'a second user cannot read another account');
   await assertFails(setDoc(doc(other, 'users/rider-a/privateData/vride-settings-v1'), initial),
@@ -71,7 +79,7 @@ try {
   await assertFails(updateDoc(ref, { revision: 4, updatedAt: serverTimestamp() }),
     'stale or skipped revision writes are rejected');
 
-  console.log('Firestore security rules tests passed (owner, cross-user, anonymous, chunks, revisions, language, Strava).');
+  console.log('Firestore security rules tests passed (owner, cross-user, live sharing, anonymous, chunks, revisions, language, Strava).');
 } finally {
   await environment.cleanup();
 }

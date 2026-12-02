@@ -27,6 +27,7 @@
   for (const key of [
     'vride-settings-v1', 'vride-world-map-setup', 'vride-gpx-library-v1', 'vride-custom-route',
     'icsa-activities-v1', 'golden-hour-ride-log', 'icsa-export-preferences', 'golden-hour-ride-hills',
+    'vride-live-sharing-consent-v1',
   ]) initialValues[key] = uid ? rawGet.call(localStorage, `account:${uid}:${key}`) : null;
 
   Storage.prototype.getItem = function(name) {
@@ -37,7 +38,7 @@
     if (this === localStorage && marker(String(name))) return rawSet.call(this, name, value);
     const actual = this === localStorage ? scoped(name) : name;
     rawSet.call(this, actual, value);
-    if (this === localStorage && uid && ['vride-settings-v1','vride-world-map-setup','vride-gpx-library-v1','vride-custom-route','icsa-activities-v1','golden-hour-ride-log','icsa-export-preferences','golden-hour-ride-hills'].includes(String(name))) {
+    if (this === localStorage && uid && ['vride-settings-v1','vride-world-map-setup','vride-gpx-library-v1','vride-custom-route','icsa-activities-v1','golden-hour-ride-log','icsa-export-preferences','golden-hour-ride-hills','vride-live-sharing-consent-v1'].includes(String(name))) {
       window.dispatchEvent(new CustomEvent('vride-local-storage-changed', { detail: { key: String(name) } }));
     }
   };
@@ -45,7 +46,7 @@
     if (this === localStorage && marker(String(name))) return rawRemove.call(this, name);
     const actual = this === localStorage ? scoped(name) : name;
     rawRemove.call(this, actual);
-    if (this === localStorage && uid && ['vride-settings-v1','vride-world-map-setup','vride-gpx-library-v1','vride-custom-route','icsa-activities-v1','golden-hour-ride-log','icsa-export-preferences','golden-hour-ride-hills'].includes(String(name))) {
+    if (this === localStorage && uid && ['vride-settings-v1','vride-world-map-setup','vride-gpx-library-v1','vride-custom-route','icsa-activities-v1','golden-hour-ride-log','icsa-export-preferences','golden-hour-ride-hills','vride-live-sharing-consent-v1'].includes(String(name))) {
       window.dispatchEvent(new CustomEvent('vride-local-storage-changed', { detail: { key: String(name) } }));
     }
   };
@@ -129,7 +130,7 @@
         stopCloudWatch = cloudWatch.stop;
         window.vrideFlushCloudStorage = cloudWatch.flush;
         window.vrideFlushSettingsStorage = () => cloudWatch.flush([
-          'vride-settings-v1', 'golden-hour-ride-hills', 'icsa-export-preferences',
+          'vride-settings-v1', 'golden-hour-ride-hills', 'icsa-export-preferences', 'vride-live-sharing-consent-v1',
         ]);
         if (sync.hydrated.length) { location.reload(); return; }
         document.documentElement.style.visibility = '';

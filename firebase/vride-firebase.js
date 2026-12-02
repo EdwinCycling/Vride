@@ -101,6 +101,7 @@ if (typeof window !== 'undefined') {
 const LEGACY_KEYS = Object.freeze([
   'vride-settings-v1', 'vride-world-map-setup', 'vride-gpx-library-v1', 'vride-custom-route',
   'icsa-activities-v1', 'golden-hour-ride-log', 'icsa-export-preferences', 'golden-hour-ride-hills',
+  'vride-live-sharing-consent-v1',
 ]);
 const MAX_VALUE_BYTES = 8 * 1024 * 1024;
 const MAX_CHUNKS = 21;

@@ -28,6 +28,7 @@
     const { createRealtimePresence } = await import('./firebase/realtime-presence.mjs');
     const presence = createRealtimePresence({ database, auth, databaseSdk });
     const consentKey = 'vride-live-sharing-consent-v1';
+    const translate = source => window.ICSA_I18N?.t(source) || source;
     let uid = null;
     let stopPresence = null;
 
@@ -128,9 +129,17 @@
 
     window.addEventListener('vride-auth-state-changing', () => { stop(); uid = null; });
 
-    sharing.addEventListener('change', () => {
+    sharing.addEventListener('change', async () => {
       localStorage.setItem(consentKey, sharing.checked ? '1' : '0');
       start();
+      message.textContent = translate('Saving live-sharing preference to your account…');
+      try {
+        const result = await window.vrideFlushSettingsStorage?.();
+        if (!result?.ok) throw new Error('sync-failed');
+        message.textContent = translate('Live-sharing preference saved to your account.');
+      } catch {
+        message.textContent = translate('Could not save live-sharing preference to your account.');
+      }
     });
     box.querySelector('#vr-out').addEventListener('click', async event => {
       event.currentTarget.disabled = true;

@@ -156,3 +156,93 @@
 .world-map-dialog .world-atlas .atlas-road.wind { stroke:#297d9b; stroke-width:5; }
 
 .world-map-dialog .world-atlas .atlas-road.sand { stroke:#bc8241; stroke-width:5; stroke-dasharray:6 5; }
+
+/* Browse circuits inside the map while keeping the selected course and action explicit. */
+.world-map-dialog {
+  box-sizing:border-box;
+  width:min(1300px,calc(100vw - 20px));
+  max-width:calc(100vw - 16px);
+  max-height:min(96vh,calc(100dvh - 16px));
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.world-map-dialog .activity-dialog-actions {
+  position:sticky;
+  bottom:-16px;
+  z-index:8;
+  margin:10px -20px -16px;
+  padding:10px 20px 14px;
+  border-top:1px solid #ffffff24;
+  background:#171e1b;
+}
+.world-map-dialog .activity-dialog-actions button { width:100%; min-height:46px; font-size:12px; font-weight:800; }
+.world-map-dialog .world-route-browser { display:grid; gap:7px; margin-top:11px; }
+.world-map-dialog .world-route-browser>label { margin:0; color:#cad6c8; font-size:10px; font-weight:700; letter-spacing:.04em; }
+.world-map-dialog #worldRouteSearch,
+.world-map-dialog .world-route-difficulty select,
+.world-map-dialog #worldCompareGroup { box-sizing:border-box; width:100%; min-height:38px; padding:8px 10px; border:1px solid #718574; border-radius:7px; color:#f6f7ed; background:#17251e; font:600 12px system-ui,sans-serif; }
+.world-map-dialog #worldRouteSearch:focus-visible,
+.world-map-dialog .world-route-difficulty select:focus-visible,
+.world-map-dialog #worldCompareGroup:focus-visible { outline:3px solid var(--atlas-lime); outline-offset:2px; }
+.world-map-dialog .world-route-category-filters { display:flex; flex-wrap:wrap; gap:5px; }
+.world-map-dialog .world-route-category-filters button { min-height:31px; padding:6px 8px; border:1px solid #607363; border-radius:6px; color:#d5dfd1; background:#2b3a30; font:700 9px system-ui,sans-serif; cursor:pointer; }
+.world-map-dialog .world-route-category-filters button:hover { border-color:#c3d6a5; color:#fff; }
+.world-map-dialog .world-route-category-filters button[aria-pressed="true"] { border-color:#d4f268; color:#18251b; background:#d4f268; box-shadow:inset 0 -2px #f47753; }
+.world-map-dialog .world-route-category-filters button:focus-visible,
+.world-map-dialog .world-route-card:focus-visible,
+.world-map-dialog .world-compare-primary:focus-visible { outline:3px solid #f47753; outline-offset:2px; }
+.world-map-dialog .world-route-difficulty { display:grid!important; gap:4px; }
+.world-map-dialog .world-route-difficulty[hidden] { display:none!important; }
+.world-map-dialog .world-route-card-list { display:grid; gap:6px; max-height:min(38vh,330px); min-height:92px; overflow:auto; padding:2px; overscroll-behavior:contain; }
+.world-map-dialog .world-route-card {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; width:100%; padding:9px 10px;
+  border:1px solid #526456; border-radius:7px; color:#f4f4eb; background:#1d2922; text-align:left; font:inherit; cursor:pointer;
+}
+.world-map-dialog .world-route-card:hover { border-color:#a6bc91; background:#2c3b30; }
+.world-map-dialog .world-route-card[aria-pressed="true"] { border-color:#f47753; background:#3a3b2b; box-shadow:inset 3px 0 #d4f268; }
+.world-map-dialog .world-route-card strong { min-width:0; color:#fff; font-size:11px; line-height:1.3; }
+.world-map-dialog .world-route-card small { grid-column:1; color:#c2d0c0; font-size:9px; line-height:1.35; }
+.world-map-dialog .world-route-card em { grid-column:2; grid-row:1 / span 2; align-self:center; color:var(--atlas-lime); font-size:8px; font-style:normal; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.world-map-dialog .world-route-current { margin:10px 0 0!important; padding:8px 9px; border-left:3px solid var(--atlas-orange); color:#fff!important; background:#ffffff0b; font-size:10px!important; font-weight:750; }
+.world-map-dialog .world-route-empty { margin:0!important; padding:10px; border:1px dashed #617565; border-radius:7px; }
+.world-map-dialog .world-circuit-stats { padding:8px 9px; border-left:3px solid var(--atlas-lime); background:#d4f2680c; }
+.world-map-dialog .world-compare-filters { grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); }
+.world-map-dialog .world-compare-filters label[hidden] { display:none!important; }
+.world-map-dialog .world-compare-intro { max-width:70ch; }
+.world-map-dialog .world-compare-primary { min-height:34px; padding:7px 10px; border:1px solid #83967c; border-radius:6px; color:#eff3e8; background:#314235; font:700 10px system-ui,sans-serif; cursor:pointer; }
+.world-map-dialog .world-compare-primary:hover:not(:disabled) { border-color:#d4f268; color:#17231b; background:#d4f268; }
+.world-map-dialog .world-compare-primary:disabled { border-color:#e1a18c; color:#fff; background:#713d31; cursor:default; }
+.world-map-dialog .world-compare-card { display:flex; flex-direction:column; align-items:stretch; }
+.world-map-dialog .world-compare-card .world-compare-primary { margin-top:auto; }
+.world-map-dialog .world-compare-method { display:block; margin-top:8px; color:#c6d0c3; line-height:1.45; }
+@media(max-width:760px) {
+  .world-map-dialog { max-height:min(95vh,calc(100dvh - 12px)); padding:12px 14px; }
+  .world-map-dialog .activity-dialog-actions { bottom:-12px; margin:9px -14px -12px; padding:9px 14px max(12px,env(safe-area-inset-bottom)); }
+  .world-map-dialog .world-route-card-list { max-height:32dvh; }
+  .world-map-dialog .world-compare-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:420px) {
+  .world-map-dialog { padding:10px 11px; border-radius:12px; }
+  .world-map-dialog .world-map-head h2 { font-size:26px; }
+  .world-map-dialog .world-route-category-filters button { flex:1 1 auto; }
+  .world-map-dialog .world-route-card-list { max-height:30dvh; }
+  .world-map-dialog .world-compare-filters { grid-template-columns:1fr; }
+  .world-map-dialog .activity-dialog-actions { bottom:-10px; margin:8px -11px -10px; padding:8px 11px max(12px,env(safe-area-inset-bottom)); }
+}
+.world-map-dialog .world-route-category-filters button small { display:inline-grid; min-width:15px; height:15px; margin-left:4px; place-items:center; border-radius:99px; color:#d5dfd1; background:#17251e; font-size:8px; }
+.world-map-dialog .world-route-category-filters button[aria-pressed="true"] small { color:#1b2b1f; background:#f7ffe2; }
+.time-trial-dialog { box-sizing:border-box; max-height:min(92vh,calc(100dvh - 20px)); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.time-trial-dialog .activity-dialog-actions { position:sticky; bottom:-16px; z-index:8; margin:10px -28px -28px; padding:10px 28px 14px; border-top:1px solid #dfe1d9; background:#f6f5ef; }
+.time-trial-group.time-trial-remco { padding:10px; border:1px solid #d68a64; border-radius:10px; background:linear-gradient(135deg,#fff1e6,#fbf8ef); }
+.time-trial-group.time-trial-remco h3 { color:#983f29; font-size:13px; letter-spacing:.04em; }
+.time-trial-remco .time-trial-option { border-color:#e4c3a9; background:#fffdfa; }
+.time-trial-remco .time-trial-option[aria-pressed="true"] { border-color:#ef613f; background:#fff2e9; }
+.time-trial-option { grid-template-columns:minmax(0,1fr); }
+.time-trial-option span { grid-column:1; }
+@media(max-width:700px) {
+  .time-trial-dialog { max-height:min(94vh,calc(100dvh - 14px)); padding:12px; }
+  .time-trial-dialog .activity-dialog-actions { bottom:-12px; margin:8px -12px -12px; padding:8px 12px max(12px,env(safe-area-inset-bottom)); }
+  .time-trial-group.time-trial-remco { padding:8px; }
+}

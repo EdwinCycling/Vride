@@ -9,10 +9,10 @@ import { compileAllWorldTimeTrials, compileWorldTimeTrial, getElapsedTimeAtDista
 const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
 const trials = compileAllWorldTimeTrials(graph);
 
-test('all ten trials are connected, finite routes with graph-derived distance and ascent', () => {
-  assert.equal(trials.length, 10);
-  assert.deepEqual(Object.fromEntries(['flat', 'hilly', 'mountain'].map(category => [category, trials.filter(route => route.category === category).length])), { flat: 3, hilly: 4, mountain: 3 });
-  assert.equal(new Set(trials.map(route => route.id)).size, 10);
+test('all fourteen trials are connected, finite routes with graph-derived distance and ascent', () => {
+  assert.equal(trials.length, 14);
+  assert.deepEqual(Object.fromEntries(['flat', 'hilly', 'mountain'].map(category => [category, trials.filter(route => route.category === category && !route.challengeTier).length])), { flat: 3, hilly: 4, mountain: 3 });
+  assert.equal(new Set(trials.map(route => route.id)).size, 14);
   for (const route of trials) {
     assert.ok(route.distanceMeters > 0);
     assert.ok(Number.isFinite(route.ascentMeters) && route.ascentMeters >= 0);
@@ -30,6 +30,23 @@ test('all ten trials are connected, finite routes with graph-derived distance an
   assert.deepEqual(trials.find(route => route.id === 'tt-flanders-classic').legs.map(leg => leg.edgeId), ['tuesday-flanders-route']);
   assert.deepEqual(trials.find(route => route.id === 'tt-pienza-hills').legs.map(leg => leg.edgeId), ['pienza-route']);
   assert.deepEqual(trials.find(route => route.id === 'tt-borderlands-epic').legs.map(leg => leg.edgeId), ['tuesday-border-route']);
+});
+
+test('Remco challenges are finite 50–100 km routes with unique roads and distinct endpoints', () => {
+  const challenges = trials.filter(route => route.challengeTier === 'remco');
+  assert.equal(challenges.length, 4);
+  assert.deepEqual(challenges.map(route => [route.id, Number(route.distanceMeters.toFixed(3)), Math.round(route.ascentMeters)]), [
+    ['tt-remco-flanders-borderlands', 59893, 1114],
+    ['tt-remco-coast-stelvio', 66864, 1802],
+    ['tt-remco-coast-stelvio-valley', 83213, 1801],
+    ['tt-remco-flanders-pienza', 94068, 2244],
+  ]);
+  for (const route of challenges) {
+    assert.ok(route.distanceMeters >= 50000 && route.distanceMeters <= 100000, `${route.id}: ${route.distanceMeters}`);
+    assert.notEqual(route.finishNodeId, route.start);
+    assert.equal(new Set(route.legs.map(leg => leg.edgeId)).size, route.legs.length, `${route.id} repeats a road`);
+    assert.ok(route.terrainType, `${route.id} is missing terrain metadata`);
+  }
 });
 
 test('finite runtime clamps overshoot at the finish and never begins another leg', () => {

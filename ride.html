@@ -180,6 +180,10 @@
   .launcher-grid { display: grid; grid-template-columns: 1.4fr .8fr; gap: 16px; }
   .panel { border: 1px solid rgba(255,255,255,.12); border-radius: 20px; background: rgba(255,255,255,.045); padding: 18px; }
   .panel-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #d8c4a9; }
+  .route-heading { display:inline-flex; flex-wrap:wrap; align-items:center; gap:9px; }
+  .route-version { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border:1px solid #d5d4c9; border-radius:999px; color:#484d43; background:#fffefa; font-size:10px; font-weight:700; letter-spacing:.02em; text-transform:none; }
+  .route-version-label { color:#697064; font-size:9px; letter-spacing:.04em; }
+  .route-version [data-vride-version] { color:#1e241d; font-size:11px; font-variant-numeric:tabular-nums; }
   .route-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .route-card { min-height: 102px; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; background: rgba(0,0,0,.18); padding: 12px;
     text-align: left; color: #fff; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; }
@@ -884,7 +888,7 @@
     </div>
     <div class="launcher-grid">
       <section class="panel">
-        <div class="panel-title"><span>Choose a route <small data-vride-version></small></span><span><button id="openRideHistory" type="button">Ride history · <span id="recentRideCount">0</span></button> <button class="secondary" id="openCreator">Import GPX</button></span></div>
+        <div class="panel-title"><span class="route-heading"><span>Choose a route</span><span class="route-version"><span class="route-version-label" data-i18n="Version">Version</span><b data-vride-version></b></span></span><span><button id="openRideHistory" type="button">Ride history · <span id="recentRideCount">0</span></button> <button class="secondary" id="openCreator">Import GPX</button></span></div>
         <div class="route-list">
           <button class="route-card selected" data-route="">
             <strong>Alpine Valley</strong><span>3D demo course</span><span>Free ride</span>
@@ -893,7 +897,7 @@
             <strong>World Map</strong><span id="worldMapDistanceStats"></span><span id="worldMapAscentStats"></span><span id="worldMapSelectionMeta">Choose where and which way to start</span>
           </button>
           <button class="route-card" data-route="time-trial" aria-haspopup="dialog" aria-controls="timeTrialDialog">
-            <strong data-i18n="Time Trials">Time Trials</strong><span data-i18n="Ten point-to-point courses">Ten point-to-point courses</span><span data-i18n="START → FINISH · no laps">START → FINISH · no laps</span>
+            <strong data-i18n="Time Trials">Time Trials</strong><span data-i18n="Ten courses plus four long challenges">Ten courses plus four long challenges</span><span id="timeTrialSelectionMeta" data-i18n="Flat coast roads to alpine climbs">Flat coast roads to alpine climbs</span>
           </button>
           <button class="route-card" data-route="leckhampton">
             <strong>Leckhampton</strong><span>11.9 km · England</span><span>LiDAR terrain</span>
@@ -973,13 +977,13 @@
           <div class="gpx-dialog-actions"><button id="cancelGpxImport" type="button">Cancel</button><button class="primary" id="saveGpxImport" type="button" disabled>Save route</button></div>
         </dialog>
         <dialog class="activity-dialog time-trial-dialog" id="timeTrialDialog" aria-labelledby="timeTrialTitle">
-          <header class="activity-head world-map-head"><div><span class="activity-eyebrow" data-i18n="ICSA cycling · timed efforts">ICSA cycling · timed efforts</span><h2 id="timeTrialTitle" data-i18n="Time Trials">Time Trials</h2><p class="time-trial-intro" data-i18n="Ten finite courses across flat, hilly and mountain terrain. Each starts once and finishes once; there are no laps.">Ten finite courses across flat, hilly and mountain terrain. Each starts once and finishes once; there are no laps.</p></div><button class="activity-close" id="closeTimeTrials" type="button" data-i18n="Close">Close</button></header>
+          <header class="activity-head world-map-head"><div><span class="activity-eyebrow" data-i18n="ICSA cycling · timed efforts">ICSA cycling · timed efforts</span><h2 id="timeTrialTitle" data-i18n="Time Trials">Time Trials</h2><p class="time-trial-intro" data-i18n="Ten shorter courses and four 50–100 km challenges, from flat coast roads to mountain climbs. Start to finish; no laps.">Ten shorter courses and four 50–100 km challenges, from flat coast roads to mountain climbs. Start to finish; no laps.</p></div><button class="activity-close" id="closeTimeTrials" type="button" data-i18n="Close">Close</button></header>
           <div class="time-trial-layout"><div class="time-trial-groups" id="timeTrialRouteList" aria-label="Time trial courses"></div><aside class="time-trial-detail" id="timeTrialDetail" aria-live="polite"><p data-i18n="Loading courses and route records…">Loading courses and route records…</p></aside></div>
           <p id="timeTrialDialogStatus" class="world-map-status" role="status" aria-live="polite"></p>
           <div class="activity-dialog-actions"><button id="selectTimeTrial" class="strava-export" type="button" disabled data-i18n="Choose this course">Choose this course</button></div>
         </dialog>
         <dialog class="activity-dialog world-map-dialog" id="worldMapDialog" aria-labelledby="worldMapTitle">
-          <header class="activity-head world-map-head"><div><span class="activity-eyebrow">ICSA cycling · one connected world</span><h2 id="worldMapTitle">Tidefold World Routes</h2><p>Kies een vaste ronde of combinatie op de doorlopende kaart met kustwegen, heuvels en vier GPX-routes.</p></div><button class="activity-close" id="closeWorldMap" type="button">Close</button></header>
+          <header class="activity-head world-map-head"><div><span class="activity-eyebrow" data-i18n="ICSA cycling · one connected world">ICSA cycling · one connected world</span><h2 id="worldMapTitle" data-i18n="Tidefold World Routes">Tidefold World Routes</h2><p data-i18n="Explore the connected Tidefold network, choose a curated circuit or start freely.">Explore the connected Tidefold network, choose a curated circuit or start freely.</p></div><button class="activity-close" id="closeWorldMap" type="button" data-i18n="Close">Close</button></header>
           <div class="world-map-layout">
             <section class="world-atlas-panel" aria-label="One connected world map with the Tidefold coast and four GPX routes">
               <div class="world-atlas-topline"><span><i></i> One world · roads, trails and four GPX loops</span><span>VIRTUAL WORLD · MAP 01</span></div>
@@ -988,27 +992,28 @@
               <section class="world-elevation" id="worldElevation" hidden aria-labelledby="worldElevationTitle"><div class="world-elevation-head"><strong id="worldElevationTitle">Hoogteprofiel</strong><span>Hoogte in meters · afstand in kilometers</span></div><div id="worldElevationChart"></div></section>
             </section>
             <aside class="world-map-options">
-              <div class="world-map-section world-circuit-section"><span class="world-step">01 · RONDE KIEZEN</span><h3>Vind jouw ronde</h3><label for="worldCircuitSelect">Route</label><select id="worldCircuitSelect" aria-label="Kies een wereldronde"></select><p id="worldCircuitDescription"></p><div class="world-circuit-stats" id="worldCircuitStats" aria-live="polite"></div><fieldset class="world-race-config"><legend>Wedstrijd</legend><label class="world-race-toggle" for="worldRaceEnabled"><input id="worldRaceEnabled" type="checkbox" aria-describedby="worldRaceInfo worldRaceRouteNote"><span><b>Wedstrijdmodus</b><small>Rijd samen met het peloton op een gesloten ronde.</small></span></label><ul class="world-race-facts" id="worldRaceInfo" aria-label="Wedstrijdinformatie"><li><b id="worldRaceFieldCount">30</b><span>deelnemers</span></li><li><b>400 m</b><span>inrijden</span></li><li><b>Slipstream</b><span>profiteer uit de wind</span></li></ul><label class="world-race-intensity" for="worldRaceDifficulty">Sterkte virtueel deelnemersveld<select id="worldRaceDifficulty" aria-label="Sterkte van het virtuele deelnemersveld"><option value="below">Rustiger veld</option><option value="around">Gemiddeld veld</option><option value="above">Sterker veld</option></select></label><p class="world-race-note" id="worldRaceRouteNote">Dit stelt het niveau van de virtuele rijders af op je FTP; het legt geen wattdoel op. Wedstrijden zijn alleen beschikbaar op gesloten wegcircuits zonder trails of zand.</p></fieldset></div>
+              <div class="world-map-section world-circuit-section"><span class="world-step" data-i18n="01 · CHOOSE A ROUTE">01 · CHOOSE A ROUTE</span><h3 data-i18n="Find your route">Find your route</h3><select id="worldCircuitSelect" aria-label="Choose a world circuit" hidden></select><div class="world-route-browser"><label for="worldRouteSearch" data-i18n="Search routes by name or area">Search routes by name or area</label><input id="worldRouteSearch" type="search" placeholder="Search routes" aria-label="Search World Map routes by name or area"><div id="worldRouteCategoryFilters" class="world-route-category-filters" role="group" aria-label="Route categories"></div><label id="worldRouteDifficultyFilter" class="world-route-difficulty" for="worldRouteDifficulty" hidden data-i18n="Star difficulty · ISCA Grand Tours">Star difficulty · ISCA Grand Tours<select id="worldRouteDifficulty"><option value="all" data-i18n="All star ratings">All star ratings</option><option value="stars1to2">1–2 stars</option><option value="stars25to35">2.5–3.5 stars</option><option value="stars4to45">4–4.5 stars</option><option value="stars5">5 stars</option></select></label><div id="worldCircuitCards" class="world-route-card-list" role="group" aria-label="World Map routes"></div><p id="worldRouteEmpty" class="world-route-empty" hidden data-i18n="No routes match your search.">No routes match your search.</p></div><p id="worldRouteCurrent" class="world-route-current" aria-live="polite"></p><p id="worldCircuitDescription"></p><div class="world-circuit-stats" id="worldCircuitStats" aria-live="polite"></div><fieldset class="world-race-config"><legend>Wedstrijd</legend><label class="world-race-toggle" for="worldRaceEnabled"><input id="worldRaceEnabled" type="checkbox" aria-describedby="worldRaceInfo worldRaceRouteNote"><span><b>Wedstrijdmodus</b><small>Rijd samen met het peloton op een gesloten ronde.</small></span></label><ul class="world-race-facts" id="worldRaceInfo" aria-label="Wedstrijdinformatie"><li><b id="worldRaceFieldCount">30</b><span>deelnemers</span></li><li><b>400 m</b><span>inrijden</span></li><li><b>Slipstream</b><span>profiteer uit de wind</span></li></ul><label class="world-race-intensity" for="worldRaceDifficulty">Sterkte virtueel deelnemersveld<select id="worldRaceDifficulty" aria-label="Sterkte van het virtuele deelnemersveld"><option value="below">Rustiger veld</option><option value="around">Gemiddeld veld</option><option value="above">Sterker veld</option></select></label><p class="world-race-note" id="worldRaceRouteNote">Dit stelt het niveau van de virtuele rijders af op je FTP; het legt geen wattdoel op. Wedstrijden zijn alleen beschikbaar op gesloten wegcircuits zonder trails of zand.</p></fieldset></div>
               <div class="world-map-section" id="worldFreeStart"><span class="world-step">02 · START</span><h3 id="worldStartName">Coast Start</h3><p id="worldStartDescription">Sea-level coast road, coves and gentle headlands.</p><div class="world-start-list" id="worldStartList" role="group" aria-label="Choose a start point"></div></div>
               <fieldset class="world-map-section world-direction" id="worldFreeDirection"><legend><span class="world-step">02 · DIRECTION</span></legend><label><input type="radio" name="worldDirection" value="forward" checked><span><b>Forward</b><small>Follow the map's route flow</small></span><i aria-hidden="true">→</i></label><label><input type="radio" name="worldDirection" value="reverse"><span><b>Reverse</b><small>Ride the same roads the other way</small></span><i aria-hidden="true">←</i></label></fieldset>
-              <details class="world-map-section world-landscape"><summary>Over het landschap en de wegen</summary><ul class="world-facts"><li><b>Coast</b><span>Small 1–30 m rises and flat bays; gradients up to 6%.</span></li><li><b>Connectors</b><span>Mostly level with gentle false flats, within ±2%.</span></li><li><b>Greenfell</b><span>6.8 km climb, +315 m, with a separate return descent.</span></li><li><b>Stelvio AI</b><span>13.9 km HC climb, about +1,174 m to the virtual pass, then 5.4 km of descent.</span></li><li><b>Forest MTB</b><span>15 km of rocky singletrack, dense woods, S-bends and steep switchbacks.</span></li></ul></details>
+              <details class="world-map-section world-landscape"><summary data-i18n="About terrain and roads">About terrain and roads</summary><p data-i18n="These are area characteristics, not the statistics for your chosen route. Route distance and climbing appear in the selection above.">These are area characteristics, not the statistics for your chosen route. Route distance and climbing appear in the selection above.</p><ul class="world-facts"><li><b data-i18n="Coast">Coast</b><span data-i18n="Low rolling headlands and open bays; choose it for a steady rhythm and crosswind exposure.">Low rolling headlands and open bays; choose it for a steady rhythm and crosswind exposure.</span></li><li><b data-i18n="Connectors">Connectors</b><span data-i18n="Mostly gentle country roads that link regions and keep longer circuits flowing.">Mostly gentle country roads that link regions and keep longer circuits flowing.</span></li><li><b data-i18n="Greenfell">Greenfell</b><span data-i18n="A sustained middle-mountain climb followed by its own return descent.">A sustained middle-mountain climb followed by its own return descent.</span></li><li><b data-i18n="Stelvio AI">Stelvio AI</b><span data-i18n="A long high-altitude ascent to the virtual pass, then a separate alpine descent.">A long high-altitude ascent to the virtual pass, then a separate alpine descent.</span></li><li><b data-i18n="Forest MTB">Forest MTB</b><span data-i18n="Rocky singletrack through dense woods with S-bends and steep switchbacks.">Rocky singletrack through dense woods with S-bends and steep switchbacks.</span></li></ul></details>
               <div class="world-junction-note" id="worldFreeJunction"><span aria-hidden="true">↗</span><p><b>At a junction</b><br>Left is the default. Stop pedaling briefly when the sign indicates the decision zone to take the right branch.</p></div>
             </aside>
           </div>
           <details id="worldRouteCompare" class="world-map-section world-compare">
             <summary>Compare routes</summary>
-            <p class="world-compare-intro">Choose routes with the filters and select up to three to compare their elevation profiles side by side.</p>
+            <p class="world-compare-intro" data-i18n="Comparison checkboxes only add profiles. Use Make primary to change the route, then confirm it below.">Comparison checkboxes only add profiles. Use Make primary to change the route, then confirm it below.</p>
             <div class="world-compare-filters">
+              <label for="worldCompareGroup" data-i18n="Route group">Route group<select id="worldCompareGroup"><option value="all" data-i18n="All routes">All routes</option><option value="other" data-i18n="Other routes">Other routes</option><option value="grand-tours" data-i18n="ISCA Grand Tours">ISCA Grand Tours</option></select></label>
               <label for="worldCompareDistance">Distance<select id="worldCompareDistance"><option value="all">All distances</option><option value="under25">Under 25 km</option><option value="km25to50">25–50 km</option><option value="km50to75">50–75 km</option><option value="km75to100">75–100 km</option><option value="over100">100+ km</option></select></label>
               <label for="worldCompareAscent">Climbing<select id="worldCompareAscent"><option value="all">All climbing</option><option value="under250">Under 250 m</option><option value="m250to500">250–500 m</option><option value="m500to1000">500–1,000 m</option><option value="m1000to1500">1,000–1,500 m</option><option value="over1500">1,500+ m</option></select></label>
               <label for="worldCompareSurface">Surface<select id="worldCompareSurface"><option value="all">All surfaces</option><option value="road">Road</option><option value="mixed">Mixed</option><option value="trail">Trail</option><option value="sand">Sand</option></select></label>
-              <label for="worldCompareDifficulty">Difficulty<select id="worldCompareDifficulty"><option value="all">All difficulty ratings</option><option value="stars1to2">1–2 stars</option><option value="stars25to35">2.5–3.5 stars</option><option value="stars4to45">4–4.5 stars</option><option value="stars5">5 stars</option></select></label>
+              <label id="worldCompareDifficultyField" for="worldCompareDifficulty" hidden data-i18n="Difficulty · ISCA Grand Tours">Difficulty · ISCA Grand Tours<select id="worldCompareDifficulty"><option value="all">All difficulty ratings</option><option value="stars1to2">1–2 stars</option><option value="stars25to35">2.5–3.5 stars</option><option value="stars4to45">4–4.5 stars</option><option value="stars5">5 stars</option></select></label>
             </div>
             <div class="world-compare-content">
               <section class="world-compare-list-panel" aria-labelledby="worldCompareRoutesTitle"><div class="world-compare-panel-head"><strong id="worldCompareRoutesTitle">Available routes</strong><span id="worldCompareSelectionCount" aria-live="polite">Selected: 0 of 3</span></div><div id="worldCompareRouteList" class="world-compare-route-list"></div></section>
               <section class="world-compare-profiles-panel" aria-labelledby="worldCompareProfilesTitle"><div class="world-compare-panel-head"><strong id="worldCompareProfilesTitle">Compare profiles</strong><button id="clearWorldCompareSelection" type="button" disabled>Clear selection</button></div><p id="worldCompareNote" class="world-compare-note">Choose at least two routes for side-by-side profiles.</p><div id="worldCompareCards" class="world-compare-cards"></div></section>
             </div>
-            <small class="world-compare-method">Indicative difficulty from climbing per kilometre, total distance and virtual surface; use it as a guide.</small>
+            <small class="world-compare-method" data-i18n="Star ratings estimate difficulty for ISCA Grand Tours only. Other routes show distance, climbing and surface.">Star ratings estimate difficulty for ISCA Grand Tours only. Other routes show distance, climbing and surface.</small>
           </details>
           <p id="worldMapStatus" class="world-map-status" role="status" aria-live="polite">Map preview and start setup. Follow connected roads and trails by choosing a branch at each junction.</p>
           <div class="activity-dialog-actions"><button id="saveWorldMapSetup" class="strava-export" type="button">Save start setup</button></div>
@@ -5771,12 +5776,25 @@ function updatePersonalizedGreetings() {
   $('riderGreeting').textContent = name ? `Welcome, ${name}` : '';
   document.title = name ? `${onRidePage ? `Ride with ${name}` : `Welcome, ${name}`} · ICSA cycling` : 'Indoor Cycling Studio AI — ICSA cycling';
 }
-function showWelcomeToast() {
-  const name = personalizedName(); if (!name) return;
-  const toast = $('welcomeToast'); toast.textContent = `Let’s ride, ${name}`; toast.hidden = false;
+function showAppToast(source, values = {}) {
+  const toast = $('welcomeToast');
+  const translated = window.ICSA_I18N?.t(source, values);
+  toast.textContent = translated || source.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
+  toast.hidden = false;
   toast.classList.remove('show'); requestAnimationFrame(() => toast.classList.add('show'));
   clearTimeout(showWelcomeToast.timer);
   showWelcomeToast.timer = setTimeout(() => { toast.classList.remove('show'); setTimeout(() => { toast.hidden = true; }, 350); }, 3600);
+}
+function showWelcomeToast() {
+  const name = personalizedName(); if (!name) return;
+  showAppToast('Let’s ride, {name}', { name });
+}
+function showReturnWelcomeToast() {
+  if (landing.classList.contains('hidden')) return;
+  const documentKey = `vride-return-welcome:${Math.floor(performance.timeOrigin)}`;
+  if (sessionStorage.getItem(documentKey) === '1') return;
+  sessionStorage.setItem(documentKey, '1');
+  showAppToast('Welcome back, ready for your next ride?');
 }
 const updateRoadFeelButton = () => {
   $('landingRoadFeel').textContent = `Tacx Road Feel: ${roadFeelEnabled ? 'on (40%)' : 'off'}`;
@@ -5959,6 +5977,7 @@ const closeSettings = async () => {
       return;
     }
     settingsOverlay.classList.remove('open');
+    showAppToast('Settings saved to your account.');
   } catch {
     setSettingsCloudStatus('Could not sync settings. Your changes remain in this browser; try again.');
   } finally {
@@ -6440,6 +6459,7 @@ window.addEventListener('vride-cloud-status', event => {
   if (detail.state === 'ready') {
     const conflicts = detail.conflicts?.some(key => settingsCloudKeys.has(key));
     setSettingsCloudStatus(conflicts ? 'Settings conflict detected. Choose a copy before saving again.' : 'Settings sync automatically with your account.', !!conflicts);
+    if (!detail.hydrated?.length && !conflicts && detail.errors?.length === 0) setTimeout(showReturnWelcomeToast, 350);
   } else if (detail.state === 'saved' && relevant) {
     setSettingsCloudStatus('Settings saved to your account.');
   } else if (detail.state === 'conflict' && relevant) {
@@ -6739,9 +6759,10 @@ function renderTimeTrialDetail(route) {
   const language = window.ICSA_I18N?.language || 'en', record = window.vrideGetWorldTimeTrialRecords?.().get(route.id);
   const distance = new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(route.distanceMeters / 1000);
   const ascent = new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(route.ascentMeters);
-  $('timeTrialDetail').innerHTML = `<span class="world-step">${worldTranslate(route.category === 'flat' ? 'Flat' : route.category === 'hilly' ? 'Hilly' : 'Mountain')}</span><h3>${escapeTimeTrialHtml(worldTranslate(route.name))}</h3><div class="time-trial-endpoints"><span>${escapeTimeTrialHtml(worldTranslate('Start'))} · ${escapeTimeTrialHtml(worldTranslate(route.startLabel))}</span><i aria-hidden="true">→</i><span>${escapeTimeTrialHtml(worldTranslate('Finish'))} · ${escapeTimeTrialHtml(worldTranslate(route.finishLabel))}</span></div><div class="time-trial-stats"><div><b>${distance} km</b><span>${escapeTimeTrialHtml(worldTranslate('Distance'))}</span></div><div><b>+${ascent} m</b><span>${escapeTimeTrialHtml(worldTranslate('Elevation gain'))}</span></div><div><b>${escapeTimeTrialHtml(worldTranslate('Point-to-point'))}</b><span>${escapeTimeTrialHtml(worldTranslate('No laps'))}</span></div><div><b>${escapeTimeTrialHtml(route.legs.length)}</b><span>${escapeTimeTrialHtml(worldTranslate('Connected road sections'))}</span></div></div><canvas id="timeTrialProfile" aria-label="${escapeTimeTrialHtml(worldTranslate('Elevation profile for {name}', { name: worldTranslate(route.name) }))}"></canvas><p class="time-trial-record">${record ? escapeTimeTrialHtml(worldTranslate('Personal best: {time} · {date}', { time: timeTrialFormatTime(record.timeSeconds), date: record.startedAt ? new Date(record.startedAt).toLocaleDateString(language) : '—' })) : escapeTimeTrialHtml(worldTranslate('No personal record yet. Complete and save this course to set one.'))}</p>`;
+  const terrain = worldTranslate(worldTimeTrialModule?.WORLD_TIME_TRIAL_TERRAIN_LABELS?.[route.terrainType] || 'Rolling terrain');
+  $('timeTrialDetail').innerHTML = `<span class="world-step">${worldTranslate(route.category === 'flat' ? 'Flat' : route.category === 'hilly' ? 'Hilly' : 'Mountain')}</span><h3>${escapeTimeTrialHtml(worldTranslate(route.name))}</h3><div class="time-trial-endpoints"><span>${escapeTimeTrialHtml(worldTranslate('Start'))} · ${escapeTimeTrialHtml(worldTranslate(route.startLabel))}</span><i aria-hidden="true">→</i><span>${escapeTimeTrialHtml(worldTranslate('Finish'))} · ${escapeTimeTrialHtml(worldTranslate(route.finishLabel))}</span></div><div class="time-trial-stats"><div><b>${distance} km</b><span>${escapeTimeTrialHtml(worldTranslate('Distance'))}</span></div><div><b>+${ascent} m</b><span>${escapeTimeTrialHtml(worldTranslate('Elevation gain'))}</span></div><div><b>${escapeTimeTrialHtml(terrain)}</b><span>${escapeTimeTrialHtml(worldTranslate('Terrain'))}</span></div><div><b>${escapeTimeTrialHtml(route.legs.length)}</b><span>${escapeTimeTrialHtml(worldTranslate('Connected road sections'))}</span></div></div><canvas id="timeTrialProfile" aria-label="${escapeTimeTrialHtml(worldTranslate('Elevation profile for {name}', { name: worldTranslate(route.name) }))}"></canvas><p class="time-trial-record">${record ? escapeTimeTrialHtml(worldTranslate('Personal best: {time} · {date}', { time: timeTrialFormatTime(record.timeSeconds), date: record.startedAt ? new Date(record.startedAt).toLocaleDateString(language) : '—' })) : escapeTimeTrialHtml(worldTranslate('No personal record yet. Complete and save this course to set one.'))}</p>`;
   $('selectTimeTrial').disabled = false;
-  $('timeTrialDialogStatus').textContent = worldTranslate('Point-to-point · no laps');
+  $('timeTrialDialogStatus').textContent = worldTranslate('Selected course details and personal record.');
   requestAnimationFrame(() => { if ($('timeTrialProfile')) drawTimeTrialProfile(route); });
   for (const button of document.querySelectorAll('.time-trial-option')) button.setAttribute('aria-pressed', String(button.dataset.trialId === route.id));
 }
@@ -6759,12 +6780,18 @@ async function openTimeTrialDialog() {
     harmonizeWorldRouteElevations(graph);
     worldTimeTrialCatalog = catalog.compileAllWorldTimeTrials(graph);
     window.vrideTimeTrialById = id => worldTimeTrialCatalog.find(route => route.id === id) || null;
-    const groups = [['flat', 'Flat'], ['hilly', 'Hilly'], ['mountain', 'Mountain']];
-    $('timeTrialRouteList').innerHTML = groups.map(([category, label]) => `<section class="time-trial-group" aria-label="${worldTranslate(label)}"><h3>${worldTranslate(label)}</h3>${worldTimeTrialCatalog.filter(route => route.category === category).map(route => `<button class="time-trial-option" type="button" data-trial-id="${route.id}" aria-pressed="false"><strong>${escapeTimeTrialHtml(worldTranslate(route.name))}</strong><span>${(route.distanceMeters / 1000).toFixed(1)} km · +${Math.round(route.ascentMeters)} m · ${escapeTimeTrialHtml(worldTranslate('START → FINISH'))}</span><b>${escapeTimeTrialHtml(worldTranslate('No laps'))}</b></button>`).join('')}</section>`).join('');
+    const groups = [
+      ['flat', 'Flat', worldTimeTrialCatalog.filter(route => route.category === 'flat' && !route.challengeTier)],
+      ['hilly', 'Hilly', worldTimeTrialCatalog.filter(route => route.category === 'hilly' && !route.challengeTier)],
+      ['mountain', 'Mountain', worldTimeTrialCatalog.filter(route => route.category === 'mountain' && !route.challengeTier)],
+      ['remco', 'Are you Remco Evenepoel?', worldTimeTrialCatalog.filter(route => route.challengeTier === 'remco')],
+    ];
+    const terrainLabel = route => catalog.WORLD_TIME_TRIAL_TERRAIN_LABELS[route.terrainType] || 'Rolling terrain';
+    $('timeTrialRouteList').innerHTML = groups.map(([id, label, routes]) => routes.length ? `<section class="time-trial-group${id === 'remco' ? ' time-trial-remco' : ''}" aria-label="${worldTranslate(label)}"><h3>${worldTranslate(label)}</h3>${routes.map(route => `<button class="time-trial-option" type="button" data-trial-id="${route.id}" aria-pressed="false"><strong>${escapeTimeTrialHtml(worldTranslate(route.name))}</strong><span>${(route.distanceMeters / 1000).toFixed(1)} km · +${Math.round(route.ascentMeters)} m · ${escapeTimeTrialHtml(worldTranslate(terrainLabel(route)))}</span></button>`).join('')}</section>` : '').join('');
     for (const button of document.querySelectorAll('.time-trial-option')) button.addEventListener('click', () => renderTimeTrialDetail(window.vrideTimeTrialById(button.dataset.trialId)));
     const preferred = worldTimeTrialCatalog.find(route => route.id === selectedTimeTrialId) || worldTimeTrialCatalog[0];
     renderTimeTrialDetail(preferred);
-    status.textContent = worldTranslate('Ten courses · all distances and elevation are calculated from the connected route graph.');
+    status.textContent = worldTranslate('All distances and climbing are calculated from the connected route graph.');
   } catch (error) {
     $('timeTrialDetail').innerHTML = `<p role="alert">${escapeTimeTrialHtml(worldTranslate('Courses could not be loaded. Try again.'))}</p>`;
     $('selectTimeTrial').disabled = true;
@@ -6776,7 +6803,7 @@ function chooseTimeTrial() {
   selectedTimeTrialId = selectedTimeTrial.id;
   selectedRoute = 'time-trial';
   routeCards.forEach(card => card.classList.toggle('selected', card.dataset.route === 'time-trial'));
-  $('worldMapSelectionMeta').textContent = worldTranslate('{distance} km · +{ascent} m · START → FINISH · no laps', { distance: (selectedTimeTrial.distanceMeters / 1000).toFixed(1), ascent: Math.round(selectedTimeTrial.ascentMeters) });
+  $('timeTrialSelectionMeta').textContent = worldTranslate('{distance} km · +{ascent} m · {terrain}', { distance: (selectedTimeTrial.distanceMeters / 1000).toFixed(1), ascent: Math.round(selectedTimeTrial.ascentMeters), terrain: worldTranslate(worldTimeTrialModule?.WORLD_TIME_TRIAL_TERRAIN_LABELS?.[selectedTimeTrial.terrainType] || 'Rolling terrain') });
   $('startRide').textContent = startRideLabel(!!bike.dev);
   showRouteDetails('world');
   $('timeTrialDialog').close();
@@ -6786,6 +6813,68 @@ if ($('selectTimeTrial')) $('selectTimeTrial').onclick = chooseTimeTrial;
 let worldMapStartId = 'coast-start';
 let worldMapDirection = 'forward', worldMapCircuitId = '';
 let worldRaceEnabled = false, worldRaceDifficulty = 'around';
+const worldGpxCircuitIds = new Set(['leuven-city', 'tuesday-group-ride-flanders', 'tuesday-group-ride-border', 'pienza']);
+let worldCircuitCatalog = [], worldCircuitCategory = 'all', worldCircuitSearchTerm = '', worldCircuitDifficulty = 'all';
+const worldCircuitCategoryOptions = [
+  ['all', 'All routes'], ['free', 'Free start'], ['flat', 'Flat routes'], ['hills', 'Hills'],
+  ['mountain', 'Mountain routes'], ['gpx', 'Lokale rondjes'], ['combined', 'Combined routes'], ['big', 'ISCA Grand Tours'],
+];
+function renderWorldCircuitPicker() {
+  const filters = $('worldRouteCategoryFilters'), cards = $('worldCircuitCards'), empty = $('worldRouteEmpty');
+  if (!filters || !cards || !empty) return;
+  const countFor = category => category === 'all' ? worldCircuitCatalog.length + 1
+    : category === 'free' ? 1
+      : category === 'gpx' ? worldCircuitCatalog.filter(route => worldGpxCircuitIds.has(route.id)).length
+        : worldCircuitCatalog.filter(route => route.category === category).length;
+  filters.replaceChildren();
+  for (const [category, label] of worldCircuitCategoryOptions) {
+    const button = document.createElement('button'); button.type = 'button'; button.dataset.worldRouteCategory = category;
+    button.setAttribute('aria-pressed', String(worldCircuitCategory === category));
+    const name = document.createElement('span'); name.textContent = worldTranslate(label);
+    const count = document.createElement('small'); count.textContent = String(countFor(category));
+    button.append(name, count); filters.append(button);
+  }
+  const language = window.ICSA_I18N?.language || 'en';
+  const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase(language);
+  const query = normalize(worldCircuitSearchTerm);
+  const freeText = normalize(`${worldTranslate('Free ride · choose your own start')} ${worldTranslate('Free start')}`);
+  const showFreeRide = (worldCircuitCategory === 'all' || worldCircuitCategory === 'free') && (!query || freeText.includes(query));
+  cards.replaceChildren();
+  if (showFreeRide) {
+    const free = document.createElement('button'); free.type = 'button'; free.className = 'world-route-card world-route-free'; free.dataset.worldCircuitChoice = 'free';
+    free.setAttribute('aria-pressed', String(!worldMapCircuitId));
+    const title = document.createElement('strong'); title.textContent = worldTranslate('Free ride · choose your own start');
+    const detail = document.createElement('small'); detail.textContent = worldTranslate('Choose a start point and direction for a route through the connected map.');
+    const state = document.createElement('em'); state.textContent = !worldMapCircuitId ? worldTranslate('Selected primary route') : worldTranslate('Choose route');
+    free.append(title, detail, state); cards.append(free);
+  }
+  let visibleRoutes = worldCircuitCatalog.filter(route => {
+    if (worldCircuitCategory === 'free') return false;
+    if (worldCircuitCategory === 'gpx' && !worldGpxCircuitIds.has(route.id)) return false;
+    if (worldCircuitCategory !== 'all' && worldCircuitCategory !== 'free' && worldCircuitCategory !== 'gpx' && route.category !== worldCircuitCategory) return false;
+    const summary = worldRouteSummaryById.get(route.id);
+    if (worldCircuitCategory === 'big' && worldCircuitDifficulty !== 'all'
+      && !filterWorldRouteSummaries([summary], { difficulty: worldCircuitDifficulty }).length) return false;
+    if (!query) return true;
+    return normalize(`${worldTranslate(route.name)} ${route.name} ${worldTranslate(route.description)} ${summary.surface}`).includes(query);
+  });
+  visibleRoutes.sort((left, right) => worldRouteSummaryById.get(left.id).distanceMeters - worldRouteSummaryById.get(right.id).distanceMeters);
+  for (const route of visibleRoutes) {
+    const summary = worldRouteSummaryById.get(route.id), selected = route.id === worldMapCircuitId;
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'world-route-card';
+    button.dataset.worldCircuitChoice = route.id; button.setAttribute('aria-pressed', String(selected));
+    const title = document.createElement('strong'); title.textContent = worldTranslate(route.name);
+    const detail = document.createElement('small');
+    const stars = route.category === 'big' ? ` · ${formatWorldRouteStars(summary.difficultyStars)} · ${summary.difficultyStars.toFixed(1)} / 5` : '';
+    detail.textContent = `${summary.distanceKm.toFixed(1)} km · +${Math.round(summary.ascentMeters)} m · ${worldTranslate(summary.surface)}${stars}`;
+    const state = document.createElement('em'); state.textContent = selected ? worldTranslate('Selected primary route') : worldTranslate('Choose route');
+    button.append(title, detail, state); cards.append(button);
+  }
+  empty.hidden = showFreeRide || visibleRoutes.length > 0;
+  const difficultyFilter = $('worldRouteDifficultyFilter');
+  difficultyFilter.hidden = worldCircuitCategory !== 'big';
+  if (worldCircuitCategory !== 'big') { worldCircuitDifficulty = 'all'; $('worldRouteDifficulty').value = 'all'; }
+}
 try {
   const savedWorldMap = JSON.parse(localStorage.getItem('vride-world-map-setup') || 'null');
   if (savedWorldMap?.startId) worldMapStartId = savedWorldMap.startId;
@@ -6804,10 +6893,10 @@ async function openWorldMapDialog() {
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
   const routeSelect=$('worldCircuitSelect');
-  const gpxCircuitIds=new Set(['leuven-city','tuesday-group-ride-flanders','tuesday-group-ride-border','pienza']);
-  const circuitGroups=[['flat','Flat routes'],['hills','Hills'],['mountain','Mountain routes'],['combined','Combined routes'],['big','Big routes · 10']];
+  const circuitGroups=[['flat','Flat routes'],['hills','Hills'],['mountain','Mountain routes'],['combined','Combined routes'],['big','ISCA Grand Tours']];
   const availableCircuits=WORLD_CIRCUITS.filter(route=>isWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,route));
   const routeSummaries=availableCircuits.map(route=>summarizeWorldCircuit(compileWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,route),worldMapUi.WORLD_MAP_GRAPH));
+  worldCircuitCatalog=routeSummaries;
   worldRouteSummaryById=new Map(routeSummaries.map(route=>[route.id,route]));
   const seenComparisonRoutes=new Set();
   worldComparisonCatalog=[...routeSummaries].sort((a,b)=>Number(b.category==='big')-Number(a.category==='big')).filter(route=>{
@@ -6815,10 +6904,10 @@ async function openWorldMapDialog() {
     if(seenComparisonRoutes.has(signature))return false;seenComparisonRoutes.add(signature);return true;
   });
   const knownCategories=new Set(circuitGroups.map(([category])=>category));
-  const groupedCircuits=circuitGroups.map(([category,label])=>[label,availableCircuits.filter(route=>!gpxCircuitIds.has(route.id)&&route.category===category)]);
-  groupedCircuits.splice(3,0,['GPX routes',availableCircuits.filter(route=>gpxCircuitIds.has(route.id))]);
+  const groupedCircuits=circuitGroups.map(([category,label])=>[label,availableCircuits.filter(route=>!worldGpxCircuitIds.has(route.id)&&route.category===category)]);
+  groupedCircuits.splice(3,0,['Lokale rondjes',availableCircuits.filter(route=>worldGpxCircuitIds.has(route.id))]);
   const otherCategories=[...new Set(availableCircuits.map(route=>route.category).filter(category=>!knownCategories.has(category)&&category!=='gpx'))];
-  for(const category of otherCategories) groupedCircuits.push([category,availableCircuits.filter(route=>!gpxCircuitIds.has(route.id)&&route.category===category)]);
+  for(const category of otherCategories) groupedCircuits.push([category,availableCircuits.filter(route=>!worldGpxCircuitIds.has(route.id)&&route.category===category)]);
   routeSelect.replaceChildren();
   const freeRide=document.createElement('option');freeRide.value='';freeRide.textContent=worldTranslate('Free ride · choose your own start');routeSelect.append(freeRide);
   for(const [label,groupRoutes] of groupedCircuits.filter(([,items])=>items.length)){
@@ -6826,7 +6915,7 @@ async function openWorldMapDialog() {
     const group=document.createElement('optgroup');group.label=worldTranslate(label);
     for(const route of routes){
       const summary=worldRouteSummaryById.get(route.id),option=document.createElement('option');
-      option.value=route.id;option.textContent=`${worldTranslate(route.name)} · ${summary.distanceKm.toFixed(1)} km · +${Math.round(summary.ascentMeters)} m · ${formatWorldRouteStars(summary.difficultyStars)}`;group.append(option);
+      option.value=route.id;option.textContent=`${worldTranslate(route.name)} · ${summary.distanceKm.toFixed(1)} km · +${Math.round(summary.ascentMeters)} m${route.category==='big'?` · ${formatWorldRouteStars(summary.difficultyStars)}`:''}`;group.append(option);
     }
     routeSelect.append(group);
   }
@@ -6841,6 +6930,7 @@ async function openWorldMapDialog() {
   $('worldStartDescription').textContent = selected.note;
   const directionInput = document.querySelector(`input[name="worldDirection"][value="${worldMapDirection}"]`);
   if (directionInput) directionInput.checked = true;
+  worldCircuitSearchTerm = $('worldRouteSearch').value;
   updateWorldCircuitSelection();
   renderWorldRouteComparison();
   if (!dialog.open) dialog.showModal();
@@ -6850,13 +6940,20 @@ function updateWorldCircuitSelection() {
   const circuit=definition && isWorldCircuit(worldMapUi.WORLD_MAP_GRAPH, definition) ? compileWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,definition) : null;
   const raceEligible=!!circuit && isWorldRoadCircuit(worldMapUi.WORLD_MAP_GRAPH,definition);
   $('worldFreeStart').hidden=!!circuit; $('worldFreeDirection').hidden=!!circuit; $('worldFreeJunction').hidden=!!circuit;
-  $('worldCircuitDescription').textContent=circuit ? circuit.description : 'Kies zelf een startpunt en bepaal je richting bij de splitsingen.';
+  $('worldCircuitDescription').textContent=circuit ? worldTranslate(circuit.description) : worldTranslate('Choose a start point and direction for a route through the connected map.');
   const summary=circuit? summarizeWorldCircuit(circuit,worldMapUi.WORLD_MAP_GRAPH):null;
-  $('worldCircuitStats').textContent=summary ? worldTranslate('{distance} km · +{ascent} m · {surface} · {stars} out of 5 · {sections} sections · {roads} unique roads',{
-    distance:summary.distanceKm.toFixed(1),ascent:Math.round(summary.ascentMeters),surface:worldTranslate(summary.surface),stars:formatWorldRouteStars(summary.difficultyStars),sections:summary.legCount,roads:summary.edgeCount
-  }) : '';
+  $('worldRouteCurrent').textContent=circuit
+    ? worldTranslate('Primary route: {name}', { name: worldTranslate(circuit.name) })
+    : worldTranslate('Free ride: choose a start and direction');
+  const grandTourStars=definition?.category==='big' ? worldTranslate('{stars} · {rating} out of 5', { stars:formatWorldRouteStars(summary.difficultyStars), rating:summary.difficultyStars.toFixed(1) }) : '';
+  $('worldCircuitStats').textContent=summary ? worldTranslate('{route} · {distance} km · +{ascent} m · {surface} · {sections} sections · {roads} unique roads',{
+    route:worldTranslate(definition.name),distance:summary.distanceKm.toFixed(1),ascent:Math.round(summary.ascentMeters),surface:worldTranslate(summary.surface),sections:summary.legCount,roads:summary.edgeCount
+  }) + (grandTourStars ? ` · ${grandTourStars}` : '') : '';
   renderWorldElevation(circuit);
-  $('saveWorldMapSetup').textContent=circuit ? 'Kies deze ronde' : 'Bewaar startpunt';
+  const selectedStart=worldMapUi.WORLD_MAP_START_OPTIONS.find(point=>point.id===worldMapStartId)||worldMapUi.WORLD_MAP_START_OPTIONS[0];
+  $('saveWorldMapSetup').textContent=circuit
+    ? worldTranslate('Use {route} and continue', { route:worldTranslate(definition.name) })
+    : worldTranslate('Continue from {start}', { start:worldTranslate(selectedStart.label) });
   $('worldRaceEnabled').disabled = !raceEligible;
   $('worldRaceDifficulty').disabled = !raceEligible || !$('worldRaceEnabled').checked;
   if (!raceEligible) $('worldRaceEnabled').checked = false;
@@ -6868,6 +6965,7 @@ function updateWorldCircuitSelection() {
   $('worldAtlasCanvas').innerHTML=worldMapUi.renderWorldAtlas(start.id);
   if(circuit) $('worldAtlasCanvas').querySelector('svg')?.classList.add('has-circuit');
   if(circuit) for(const edge of new Set(circuit.legs.map(leg=>leg.edgeId))) $('worldAtlasCanvas').querySelector(`[data-world-segment="${edge}"]`)?.classList.add('is-selected');
+  renderWorldCircuitPicker();
 }
 function renderWorldElevation(circuit) {
   const panel=$('worldElevation'), target=$('worldElevationChart');
@@ -6895,7 +6993,10 @@ function renderWorldElevation(circuit) {
 function renderWorldRouteComparison() {
   const routeList=$('worldCompareRouteList'),cards=$('worldCompareCards');
   if(!routeList||!cards||!worldMapUi||!worldComparisonCatalog.length)return;
-  const filters={distance:$('worldCompareDistance').value,ascent:$('worldCompareAscent').value,surface:$('worldCompareSurface').value,difficulty:$('worldCompareDifficulty').value};
+  const group=$('worldCompareGroup').value;
+  $('worldCompareDifficultyField').hidden=group!=='grand-tours';
+  if(group!=='grand-tours')$('worldCompareDifficulty').value='all';
+  const filters={group,distance:$('worldCompareDistance').value,ascent:$('worldCompareAscent').value,surface:$('worldCompareSurface').value,difficulty:$('worldCompareDifficulty').value};
   const routes=filterWorldRouteSummaries(worldComparisonCatalog,filters).sort((a,b)=>a.distanceMeters-b.distanceMeters);
   const language=window.ICSA_I18N?.language||'en',number=value=>new Intl.NumberFormat(language,{maximumFractionDigits:1}).format(value);
   routeList.replaceChildren();
@@ -6904,14 +7005,14 @@ function renderWorldRouteComparison() {
     const label=document.createElement('label');label.className='world-compare-route';
     const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.worldCompareRoute=route.id;checkbox.checked=worldCompareSelected.has(route.id);checkbox.disabled=!checkbox.checked&&worldCompareSelected.size>=3;checkbox.setAttribute('aria-label',worldTranslate('Compare route: {name}',{name:worldTranslate(route.name)}));
     const text=document.createElement('span'),title=document.createElement('b'),detail=document.createElement('small');
-    title.textContent=worldTranslate(route.name);detail.textContent=`${number(route.distanceKm)} km · +${number(Math.round(route.ascentMeters))} m · ${worldTranslate(route.surface)} · ${formatWorldRouteStars(route.difficultyStars)}`;
+    title.textContent=worldTranslate(route.name);detail.textContent=`${number(route.distanceKm)} km · +${number(Math.round(route.ascentMeters))} m · ${worldTranslate(route.surface)}${route.category==='big'?` · ${formatWorldRouteStars(route.difficultyStars)} · ${route.difficultyStars.toFixed(1)} / 5`:''}`;
     text.append(title,detail);label.append(checkbox,text);routeList.append(label);
   }
   $('worldCompareSelectionCount').textContent=worldTranslate('Selected: {count} of 3',{count:worldCompareSelected.size});
   $('clearWorldCompareSelection').disabled=worldCompareSelected.size===0;
   const selected=worldComparisonCatalog.filter(route=>worldCompareSelected.has(route.id)).slice(0,3);
   cards.replaceChildren();
-  $('worldCompareNote').textContent=selected.length<2?worldTranslate('Choose at least two routes for side-by-side profiles.'):worldTranslate('All profiles use the same height scale; distance uses each route length.');
+  $('worldCompareNote').textContent=selected.length<2?worldTranslate('Choose at least two routes for side-by-side profiles. Comparison does not change your primary route.'):worldTranslate('All profiles use the same height scale; distance uses each route length. Choose Make primary to change the selected course.');
   if(!selected.length)return;
   const profiles=selected.map(route=>{
     const runtime=worldProfileRuntime.createWorldRouteRuntime({graph:worldMapUi.WORLD_MAP_GRAPH,startNodeId:route.start,itinerary:route.legs});
@@ -6932,13 +7033,33 @@ function renderWorldRouteComparison() {
     for(const t of [0,.5,1]){const py=8+t*58,line=document.createElementNS(ns,'line'),label=document.createElementNS(ns,'text');line.setAttribute('x1','38');line.setAttribute('x2','352');line.setAttribute('y1',py);line.setAttribute('y2',py);line.classList.add('profile-grid');label.setAttribute('x','34');label.setAttribute('y',py+3);label.setAttribute('text-anchor','end');label.textContent=`${Math.round(max-t*range)} m`;svg.append(line,label);}
     const coordinates=samples.map(point=>`${x(point.distance).toFixed(1)},${y(point.elevation).toFixed(1)}`).join(' '),area=document.createElementNS(ns,'polygon'),line=document.createElementNS(ns,'polyline');area.setAttribute('points',`38,69 ${coordinates} 352,69`);area.classList.add('profile-area');line.setAttribute('points',coordinates);line.classList.add('profile-line');svg.append(area,line);
     const start=document.createElementNS(ns,'text'),finish=document.createElementNS(ns,'text');start.setAttribute('x','38');start.setAttribute('y','86');start.textContent='0 km';finish.setAttribute('x','352');finish.setAttribute('y','86');finish.setAttribute('text-anchor','end');finish.textContent=`${number(route.distanceKm)} km`;svg.append(start,finish);
-    card.append(title,rating,stats,svg);cards.append(card);
+    const primary=document.createElement('button');primary.type='button';primary.className='world-compare-primary';primary.dataset.worldPrimaryRoute=route.id;primary.disabled=route.id===worldMapCircuitId;primary.textContent=worldTranslate(primary.disabled?'Current primary route':'Make primary route');
+    card.append(title,...(route.category==='big'?[rating]:[]),stats,svg,primary);cards.append(card);
   }
 }
+$('worldCircuitCards').addEventListener('click',event=>{
+  const choice=event.target.closest('[data-world-circuit-choice]');if(!choice)return;
+  worldMapCircuitId=choice.dataset.worldCircuitChoice==='free'?'':choice.dataset.worldCircuitChoice;
+  $('worldCircuitSelect').value=worldMapCircuitId;
+  updateWorldCircuitSelection();
+  renderWorldRouteComparison();
+});
+$('worldRouteSearch').addEventListener('input',event=>{worldCircuitSearchTerm=event.target.value;renderWorldCircuitPicker();});
+$('worldRouteCategoryFilters').addEventListener('click',event=>{
+  const button=event.target.closest('[data-world-route-category]');if(!button)return;
+  worldCircuitCategory=button.dataset.worldRouteCategory;worldCircuitDifficulty='all';$('worldRouteDifficulty').value='all';renderWorldCircuitPicker();
+});
+$('worldRouteDifficulty').addEventListener('change',event=>{worldCircuitDifficulty=event.target.value;renderWorldCircuitPicker();});
+$('worldCompareCards').addEventListener('click',event=>{
+  const button=event.target.closest('[data-world-primary-route]');if(!button||button.disabled)return;
+  const route=worldCircuitCatalog.find(item=>item.id===button.dataset.worldPrimaryRoute);if(!route)return;
+  worldMapCircuitId=route.id;$('worldCircuitSelect').value=route.id;worldCircuitCategory='all';worldCircuitSearchTerm='';$('worldRouteSearch').value='';worldCircuitDifficulty='all';$('worldRouteDifficulty').value='all';
+  updateWorldCircuitSelection();renderWorldRouteComparison();
+});
 $('worldCircuitSelect').addEventListener('change',event=>{worldMapCircuitId=event.target.value;updateWorldCircuitSelection();});
 $('worldCompareRouteList').addEventListener('change',event=>{const input=event.target.closest('[data-world-compare-route]');if(!input)return;if(input.checked&&worldCompareSelected.size<3)worldCompareSelected.add(input.dataset.worldCompareRoute);else worldCompareSelected.delete(input.dataset.worldCompareRoute);renderWorldRouteComparison();});
 $('clearWorldCompareSelection').addEventListener('click',()=>{worldCompareSelected.clear();renderWorldRouteComparison();});
-for(const id of ['worldCompareDistance','worldCompareAscent','worldCompareSurface','worldCompareDifficulty'])$(id).addEventListener('change',renderWorldRouteComparison);
+for(const id of ['worldCompareGroup','worldCompareDistance','worldCompareAscent','worldCompareSurface','worldCompareDifficulty'])$(id).addEventListener('change',renderWorldRouteComparison);
 $('worldRaceEnabled').addEventListener('change', () => { $('worldRaceDifficulty').disabled = !$('worldRaceEnabled').checked || !worldMapCircuitId; });
 function selectWorldStart(startId) {
   if (worldMapCircuitId) return;
@@ -6961,7 +7082,9 @@ function saveWorldMapChoice() {
   worldRaceDifficulty = ['below', 'around', 'above'].includes($('worldRaceDifficulty').value) ? $('worldRaceDifficulty').value : 'around';
   try { localStorage.setItem('vride-world-map-setup', JSON.stringify({ startId: selected.id, direction: worldMapDirection, routeId:circuit?.id || null, race: { enabled: worldRaceEnabled, difficulty: worldRaceDifficulty } })); } catch {}
   const details=circuit ? compileWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,circuit) : null;
-  $('worldMapSelectionMeta').textContent = details ? `${details.name} · ${(details.distanceMeters/1000).toFixed(1)} km · ${Math.round(details.ascentMeters)} hm` : `${selected.label} · ${worldMapDirection}`;
+  $('worldMapSelectionMeta').textContent = details
+    ? worldTranslate('Selected route: {route} · {distance} km · +{ascent} m', { route:worldTranslate(details.name), distance:(details.distanceMeters/1000).toFixed(1), ascent:Math.round(details.ascentMeters) })
+    : worldTranslate('Free start: {name} · {direction}', { name:worldTranslate(selected.label), direction:worldTranslate(worldMapDirection==='reverse'?'Reverse':'Forward') });
   selectedRoute = 'world';
   routeCards.forEach(card => card.classList.toggle('selected', card.dataset.route === 'world-map'));
   $('startRide').textContent = startRideLabel(!!bike.dev);
