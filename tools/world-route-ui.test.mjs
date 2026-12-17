@@ -22,7 +22,7 @@ test('personal time-trial form generates finite courses and can reopen them from
   assert.match(ride, /const personalTrialParams = \/\^tt-personal-\(\\d\+\)-\(\\d\+\)-\[a-z0-9\]\+\$\//);
   const runtimeVersion=ride.match(/world-route-runtime\.js\?v=(\d+)/)?.[1];
   assert.ok(runtimeVersion && serviceWorker.includes(`/assets/world-route-runtime.js?v=${runtimeVersion}`),'runtime import is in current offline shell');
-  assert.match(ride, /world-time-trials\.js\?v=2/);
+  assert.match(ride, /world-time-trials\.js\?v=3/);
 });
 
 test('time-trial header is inset and the World Map race legend clears the scroll edge', () => {

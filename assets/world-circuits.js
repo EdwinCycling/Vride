@@ -1,5 +1,5 @@
 import { createElevationProfileSampler } from './world-route-runtime.js?v=16';
-import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=36';
+import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=37';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */
 const NETWORK_ROADS=WORLD_MAP_GRAPH.segments.filter(segment=>!['trail','sand'].includes(segment.kind));

@@ -255,7 +255,9 @@ export const WORLD_MAP_GRAPH = {
       geometryPointSpacingMeters: 5, startApproach: false,
       mapPoints: [[100,410],[82,425],[57,439],[30,438],[12,420],[10,395],[25,380],[45,385],[65,395],[82,402],[100,410]],
       mapLabel: {x:910,y:415,text:'SAHARA · SAND'},
-      elevationProfile: [[0,0],[400,0],[700,30],[1000,0],[1500,0],[1800,36],[2100,0],[2600,0],[2900,45],[3200,0],[3700,0],[4000,30],[4300,0],[4800,0],[5100,36],[5400,0],[5900,0],[6200,45],[6500,0],[7000,0],[7300,30],[7600,0],[8100,0],[8400,36],[8700,0],[9200,0],[9500,30],[9800,0],[10000,0]]
+      // Flat-footed Hermite dune: peak slope is 1.5 × rise/run. At 10 m of
+      // approach per metre of rise the riding profile, not only its secant, stays ≤15%.
+      elevationProfile: [[0,0],[400,0],[700,30],[1000,0],[1440,0],[1800,36],[2160,0],[2450,0],[2900,45],[3350,0],[3700,0],[4000,30],[4300,0],[4740,0],[5100,36],[5460,0],[5750,0],[6200,45],[6650,0],[7000,0],[7300,30],[7600,0],[8040,0],[8400,36],[8760,0],[9200,0],[9500,30],[9800,0],[10000,0]]
     },
     {
       id: 'east-bay-to-pine-trailhead', name: 'East Bay to Pine Hollow', kind: 'connector', from: 'east-bay', to: 'pine-trailhead',

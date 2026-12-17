@@ -1,3 +1,5 @@
+import { createOvalFinishGantry } from './oval-finish-gantry.js';
+
 export const TRACK_LANE_COUNT = 7;
 export const TRACK_LANE_WIDTH_METERS = 1.4;
 export const TRACK_SURFACE_WIDTH_METERS = TRACK_LANE_COUNT * TRACK_LANE_WIDTH_METERS;
@@ -98,5 +100,7 @@ export function createOneKmTrackVisuals(THREE, curve) {
   finishLine.renderOrder = 2;
   group.add(finishLine);
 
-  return { group, rubberTexture: createRubberTexture(THREE) };
+  const gantry = createOvalFinishGantry(THREE, curve, {surfaceWidthMeters: TRACK_SURFACE_WIDTH_METERS});
+  group.add(gantry.group);
+  return { group, rubberTexture: createRubberTexture(THREE), setDetail: gantry.setDetail };
 }

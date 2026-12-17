@@ -1,4 +1,4 @@
-import { compileWorldCircuit } from './world-circuits.js?v=21';
+import { compileWorldCircuit } from './world-circuits.js?v=22';
 
 export const WORLD_TIME_TRIALS = Object.freeze([
   { id: 'tt-coast-sprint', name: 'Coast Sprint', category: 'flat', terrainType: 'coastal', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Bay Junction', edges: ['coast-west'] },
