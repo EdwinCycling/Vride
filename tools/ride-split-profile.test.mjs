@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const css=readFileSync(new URL('../assets/ride-hud-layout.css',import.meta.url),'utf8');
+const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+test('the split elevation profiles leave the middle cockpit column empty on desktop',()=>{
+ assert.match(css,/@media\s*\(min-width:\s*901px\)/);
+ assert.match(css,/grid-template-columns:var\(--ride-side-width\) minmax\(0,1fr\) var\(--ride-side-width\)/);
+ assert.match(css,/\.ride-profile-overview\s*\{\s*grid-area:2\/1/);
+ assert.match(css,/\.climb-detail-panel\s*\{\s*grid-area:1\/3\/3\/4/);
+ assert.match(css,/#rideHudDock #zoneHud\s*\{order:-1\}/);
+ assert.match(css,/\.ride-dock-info #metrics\s*\{[^}]*max-height:none !important/);
+ assert.match(css,/\.profile-collapsed\) #rideProfileDetails\s*\{display:contents\}/);
+});
+test('ride and cached shell use the same split-layout stylesheet version',()=>{
+ assert.match(page,/assets\/ride-hud-layout\.css\?v=3/);
+ assert.match(sw,/assets\/ride-hud-layout\.css\?v=3/);
+});

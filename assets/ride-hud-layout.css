@@ -205,3 +205,38 @@ body.clean #rideHudDock .race-hud:not([hidden]) { display: none !important; }
 @media (min-width:901px) and (min-height:650px) {
   body.world-race-active #rideHudDock #metrics:not(.sidebar) {max-height: min(27dvh,184px) !important;}
 }
+#rideHudDock #zoneHud {order:-1}
+@media(min-width:901px){
+  #rideHudDock .ride-dock-info {align-self:stretch}
+  #rideHudDock .ride-dock-info #metrics {flex:0 1 auto;min-height:44px;max-height:none !important}
+  #rideHudDock .ride-dock-info #metrics .metric {min-height:42px}
+  #rideHudDock .ride-dock-info .race-hud {max-height:30dvh !important;overflow:auto}
+  #rideHudDock .ride-dock-footer:has(#rideProfilePanel:not([hidden])) {display:block}
+  #rideHudDock #rideProfilePanel:not([hidden]) {
+    display:grid;grid-template-columns:var(--ride-side-width) minmax(0,1fr) var(--ride-side-width);
+    grid-template-rows:auto auto;gap:0;align-items:end;box-shadow:none;background:none;border:0;
+    padding:0;backdrop-filter:none;pointer-events:none;
+  }
+  #rideHudDock #rideProfilePanel:not(.profile-collapsed) #rideProfileDetails {display:contents}
+  #rideHudDock #rideProfilePanel .profile-head,
+  #rideHudDock #rideProfileDetails .ride-profile-overview,
+  #rideHudDock #rideProfileDetails .climb-detail-panel {
+    box-sizing:border-box;min-width:0;margin:0;
+    background:rgba(20,18,26,.88);border:1px solid rgba(255,255,255,.15);
+  }
+  #rideHudDock #rideProfilePanel .profile-head {
+    grid-area:1/1;padding:7px 10px 4px;align-self:stretch;
+    border-radius:12px 12px 0 0;border-bottom:0;letter-spacing:.08em;
+  }
+  #rideHudDock #rideProfilePanel.profile-collapsed .profile-head {border-radius:12px;border-bottom:1px solid rgba(255,255,255,.15);padding-bottom:7px}
+  #rideHudDock #rideProfileDetails .ride-profile-overview {
+    grid-area:2/1;padding:0 10px 7px;border-radius:0 0 12px 12px;border-top:0;
+  }
+  #rideHudDock #rideProfileCanvas {height:clamp(35px,8dvh,65px)}
+  #rideHudDock #rideProfileDetails .climb-detail-panel {
+    grid-area:1/3/3/4;border-radius:12px;padding:8px 10px;gap:5px;
+  }
+  #rideHudDock #rideClimbDetailCanvas {height:clamp(35px,8dvh,65px)}
+  body.clean #rideHudDock #rideProfilePanel {display:none!important}
+  body.clean #rideHudDock .ride-dock-footer:has(#rideProfilePanel:not([hidden])) {display:grid}
+}
