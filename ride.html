@@ -1721,6 +1721,7 @@
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=1';
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=2';
@@ -2580,37 +2581,11 @@ const pacerSession = { active: false, startedMoving: false, riders: [], lastHudA
 const worldRaceActors = [];
 const WORLD_RACE_AI_RIDER_COUNT = 29;
 let worldRaceSimulation = null, worldRaceStarted = false, worldRaceStopped = false, worldRaceOriginMeters = null, worldRaceResult = null;
-const pacerUnitCylinder = new THREE.CylinderGeometry(1, 1, 1, 8);
+const riderStudio = createRiderStudio(THREE);
+const riderShadows = new Set();
 const pacerGeo = {
-  wheel: new THREE.TorusGeometry(.337, .018, 10, 44), rim: new THREE.TorusGeometry(.296, .038, 12, 48),
-  rimEdge: new THREE.TorusGeometry(.322, .0045, 6, 44),
-  hub: new THREE.CylinderGeometry(.029, .029, .105, 12), rotor: new THREE.CylinderGeometry(.124, .124, .004, 24),
-  chainring: new THREE.TorusGeometry(.105, .007, 6, 28), cassette: new THREE.TorusGeometry(.055, .005, 6, 18),
-  bottle: new THREE.CylinderGeometry(.042, .050, .195, 12), bottleCap: new THREE.CylinderGeometry(.026, .032, .032, 10),
-  head: new THREE.SphereGeometry(.108, 24, 18), chin: new THREE.SphereGeometry(.072, 14, 10),
-  helmet: new THREE.SphereGeometry(.124, 24, 18), helmetVent: new THREE.BoxGeometry(.018, .028, .09),
-  helmetStripe: new THREE.BoxGeometry(.024, .022, .22),
-  hand: new THREE.CapsuleGeometry(.032, .056, 6, 12),
-  knee: new THREE.SphereGeometry(.060, 16, 12), jersey: new THREE.CapsuleGeometry(.166, .39, 10, 20),
-  shoulderBridge: new THREE.CapsuleGeometry(.078, .24, 8, 12),
-  collar: new THREE.TorusGeometry(.074, .015, 8, 20),
-  pockets: new THREE.BoxGeometry(.22, .095, .035),
-  bib: new THREE.CapsuleGeometry(.134, .14, 8, 16), limb: new THREE.CapsuleGeometry(.5, .82, 8, 16),
-  saddle: new THREE.CapsuleGeometry(.024, .165, 6, 12),
-  shoeUpper: new THREE.CapsuleGeometry(.039, .135, 8, 12),
-  shoeSole: new THREE.BoxGeometry(.076, .016, .21),
-  shoeStrap: new THREE.BoxGeometry(.082, .016, .036),
-  pedal: new THREE.CapsuleGeometry(.018, .07, 5, 10), hood: new THREE.CapsuleGeometry(.025, .078, 5, 10),
-  neck: new THREE.CylinderGeometry(.050, .062, .105, 12), helmetBand: new THREE.TorusGeometry(.104, .011, 8, 28),
-  glasses: new THREE.CylinderGeometry(.116, .116, .038, 16, 1, true, -0.78, 1.56),
-  glassesFrame: new THREE.CylinderGeometry(.118, .118, .009, 16, 1, true, -0.80, 1.60),
-  chestBand: new THREE.PlaneGeometry(.28, .062),
-  chainLink: new THREE.BoxGeometry(.014, .008, .024),
-  shadowDisc: new THREE.PlaneGeometry(.76, 1.68),
-  beaconBeam: new THREE.CylinderGeometry(.016, .055, .62, 12, 1, true),
-  beaconHalo: new THREE.TorusGeometry(.18, .014, 8, 28),
-  beaconCrystal: new THREE.OctahedronGeometry(.09, 0),
-  beaconBadge: new THREE.PlaneGeometry(.34, .34)
+  shadowDisc: new THREE.PlaneGeometry(.71, 1.77), beaconBeam: new THREE.CylinderGeometry(.016, .055, .62, 12, 1, true),
+  beaconHalo: new THREE.TorusGeometry(.18,.014,8,28), beaconCrystal: new THREE.OctahedronGeometry(.09), beaconBadge:new THREE.PlaneGeometry(.34,.34)
 };
 const pacerShadowTexture = (() => {
   const c = document.createElement('canvas'); c.width = 128; c.height = 256;
@@ -2623,54 +2598,6 @@ const pacerShadowTexture = (() => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 })();
-const pacerMat = {
-  frame: new THREE.MeshPhysicalMaterial({ color: 0x171d1e, metalness: .72, roughness: .20, clearcoat: .6, clearcoatRoughness: .16 }),
-  carbon: new THREE.MeshPhysicalMaterial({ color: 0x111517, metalness: .36, roughness: .26, clearcoat: .75, clearcoatRoughness: .18 }),
-  dark: new THREE.MeshStandardMaterial({ color: 0x101416, roughness: .66 }),
-  tire: new THREE.MeshStandardMaterial({ color: 0x0a0c0d, roughness: .88 }),
-  rim: new THREE.MeshPhysicalMaterial({ color: 0x202728, metalness: .55, roughness: .24, clearcoat: .55 }),
-  rimEdge: new THREE.MeshStandardMaterial({ color: 0x9aa2a4, metalness: .7, roughness: .3 }),
-  chain: new THREE.MeshStandardMaterial({ color: 0x8d938d, metalness: .85, roughness: .28 }),
-  skin: new THREE.MeshStandardMaterial({ color: 0xc68e6a, roughness: .72 }),
-  glove: new THREE.MeshStandardMaterial({ color: 0x121618, roughness: .78 }),
-  shoe: new THREE.MeshPhysicalMaterial({ color: 0xf4f2ea, roughness: .34, clearcoat: .40 }),
-  shoeSole: new THREE.MeshStandardMaterial({ color: 0x181b1c, roughness: .42, metalness: .25 }),
-  sock: new THREE.MeshStandardMaterial({ color: 0xf4f2ea, roughness: .74 }),
-  helmet: new THREE.MeshPhysicalMaterial({ color: 0xf1d329, roughness: .26, metalness: .12, clearcoat: .74, clearcoatRoughness: .15 }),
-  visor: new THREE.MeshPhysicalMaterial({ color: 0x132833, roughness: .06, metalness: .45, clearcoat: .95, side: THREE.DoubleSide }),
-  bib: new THREE.MeshStandardMaterial({ color: 0x14191a, roughness: .73 }),
-  bottle: new THREE.MeshPhysicalMaterial({ color: 0x252b2d, roughness: .62, clearcoat: .15 })
-};
-function makePacerJerseyTexture() {
-  const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#f4d51f'; ctx.fillRect(0, 0, 512, 512);
-  ctx.fillStyle = '#151a1b';
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(158, 0); ctx.lineTo(112, 175); ctx.lineTo(0, 230); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(512, 0); ctx.lineTo(354, 0); ctx.lineTo(400, 175); ctx.lineTo(512, 230); ctx.closePath(); ctx.fill();
-  ctx.fillRect(0, 335, 512, 44);
-  ctx.strokeStyle = 'rgba(31,35,31,.20)'; ctx.lineWidth = 2;
-  for (let y = -12; y < 540; y += 24) for (let x = -12; x < 540; x += 28) {
-    ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x, y - 12); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 12); ctx.closePath(); ctx.stroke();
-  }
-  ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(116, 252, 280, 8); ctx.fillRect(156, 286, 200, 5);
-  ctx.fillStyle = '#171b1b'; ctx.fillRect(222, 190, 68, 117);
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 4;
-  return texture;
-}
-const pacerJerseyTexture = makePacerJerseyTexture();
-pacerMat.jersey = new THREE.MeshStandardMaterial({ map: pacerJerseyTexture, roughness: .78, metalness: 0 });
-const pacerLogoCanvas = document.createElement('canvas'); pacerLogoCanvas.width = 512; pacerLogoCanvas.height = 128;
-{
-  const ctx = pacerLogoCanvas.getContext('2d'); ctx.clearRect(0, 0, 512, 128); ctx.fillStyle = '#151a1b';
-  ctx.fillRect(36, 46, 440, 18); ctx.fillStyle = '#f4d51f'; ctx.fillRect(134, 76, 244, 8);
-}
-const pacerLogoTexture = new THREE.CanvasTexture(pacerLogoCanvas); pacerLogoTexture.colorSpace = THREE.SRGBColorSpace;
-const pacerLogoMat = new THREE.MeshBasicMaterial({ map: pacerLogoTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-const pacerPoseScratch = mkPose(), pacerProbeScratch = mkPose(), pacerNormal = new V3(0, 1, 0);
-const pacerRodDirection = new V3();
-const pacerTaperedTube = new THREE.CylinderGeometry(.72, 1, 1, 10);
-const pacerMarkerColors = ['#f3d430', '#78d9ff', '#ff986d', '#b99cff', '#78e0ad'];
 const PACER_CATEGORIES = {
   A: { code: 'A', hex: '#ff5247', color: 0xff5247 },
   B: { code: 'B', hex: '#4ee674', color: 0x4ee674 },
@@ -2716,25 +2643,8 @@ const KIT_OPTIONS = [
   {id:'ef-2026', name:'EF Education', base:'#e8689e', accent:'#242635', shorts:'#22242c'},
   {id:'picnic-2026', name:'Picnic PostNL', base:'#1e2d4a', accent:'#ed7326', shorts:'#192233'}
 ];
-const riderKits = Object.fromEntries(KIT_OPTIONS.map(option => [option.id, {
-  jersey:new THREE.MeshStandardMaterial({color:option.base, roughness:.78}),
-  trim:new THREE.MeshStandardMaterial({color:option.accent, roughness:.8}),
-  shorts:new THREE.MeshStandardMaterial({color:option.shorts, roughness:.8})
-}]));
-function riderKit(id) { return riderKits[id] || riderKits['visma-2026']; }
-function applyRiderKit(model, id) {
-  const kit = riderKit(id);
-  model.torso.material = kit.jersey;
-  if (model.shoulderBridge) model.shoulderBridge.material = kit.jersey;
-  if (model.collar) model.collar.material = kit.trim;
-  if (model.pockets) model.pockets.material = kit.trim;
-  model.band.material = kit.trim;
-  model.helmet.material = kit.trim;
-  model.bib.material = kit.shorts;
-  for (const arm of model.arms) arm.sleeve.material = kit.jersey;
-  for (const leg of model.legs) { leg.thigh.material = kit.shorts; leg.knee.material = kit.shorts; }
-  model.kitId = id;
-}
+function riderKit(id) { return KIT_OPTIONS.find(kit=>kit.id===id) || KIT_OPTIONS[0]; }
+function applyRiderKit(model,id) { riderStudio.setKit(model,riderKit(id)); }
 function applyPacerCategoryAppearance(model, watts) {
   if (!model?.pacerBeacon) return;
   const cat = pacerCategoryForWatts(watts, settings.weight);
@@ -2747,207 +2657,34 @@ function applyPacerCategoryAppearance(model, watts) {
   if (model.seatRing) model.seatRing.material = asset.accentMat;
 }
 const laneChoices = TRACK_ROUTE ? [-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2] : [-1.75, 0, 1.75];
-function makePacerRod(parent, from, to, radius, material) {
-  const mesh = new THREE.Mesh(pacerUnitCylinder, material);
-  updatePacerRod(mesh, from, to, radius);
-  mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+function makePacerCyclist(id, kitId='visma-2026', options={}) {
+  const model=riderStudio.create(id,riderKit(kitId)),root=model.root;
+  root.name=`pacer-${id}`;root.visible=false;
+  // Shared soft contact texture; no extra animated silhouette shadow rig.
+  const mat=new THREE.MeshBasicMaterial({map:pacerShadowTexture,transparent:true,opacity:activeGraphicsProfile.shadowsEnabled ? .24 : .42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+  const shadow=model.contactShadow=new THREE.Mesh(pacerGeo.shadowDisc,mat);shadow.rotation.x=-Math.PI/2;shadow.position.y=.014;root.add(shadow);
+  riderShadows.add(shadow);
+  if(options.isPacer){
+    const asset=pacerCategoryAsset(pacerCategoryForWatts(options.watts,settings.weight));
+    const group=new THREE.Group(),beam=new THREE.Mesh(pacerGeo.beaconBeam,asset.beamMat),halo=new THREE.Mesh(pacerGeo.beaconHalo,asset.accentMat),crystal=new THREE.Mesh(pacerGeo.beaconCrystal,asset.accentMat),badge=new THREE.Mesh(pacerGeo.beaconBadge,asset.badgeMat);
+    group.position.set(0,1.68,.12);beam.position.y=.29;halo.position.y=.56;halo.rotation.x=Math.PI/2;crystal.position.y=.56;badge.position.y=.86;
+    group.add(beam,halo,crystal,badge);root.add(group);model.pacerBeacon={group,beam,halo,crystal,badge};
+  }
+  scene.add(root);return model;
 }
-function updatePacerRod(mesh, from, to, radius) {
-  const direction = pacerRodDirection.subVectors(to, from), length = direction.length();
-  mesh.position.copy(from).add(to).multiplyScalar(.5);
-  mesh.scale.set(radius, length, radius);
-  mesh.quaternion.setFromUnitVectors(pacerNormal, direction.normalize());
+function releaseRiderActor(model){
+  riderShadows.delete(model.contactShadow);model.contactShadow.material.dispose();
+  model.mesh.skeleton.dispose();scene.remove(model.root);
 }
-function makePacerTaperedRod(parent, from, to, radius, material, taper = .72) {
-  const mesh = new THREE.Mesh(pacerTaperedTube, material);
-  updatePacerRod(mesh, from, to, radius);
-  mesh.scale.x *= taper; mesh.scale.z *= taper;
-  mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
-}
-function makePacerLimb(parent, from, to, radius, material, taper = .78) {
-  const mesh = new THREE.Mesh(pacerGeo.limb, material);
-  updatePacerLimb(mesh, from, to, radius, taper);
-  mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
-}
-function updatePacerLimb(mesh, from, to, radius, taper = .78) {
-  updatePacerRod(mesh, from, to, radius);
-  // Capsule has a 1.82-unit native height and a .5-unit native radius.
-  mesh.scale.y /= 1.82; mesh.scale.x *= taper * 2; mesh.scale.z *= taper * 2;
-}
-function makePacerCyclist(id, kitId = 'visma-2026', options = {}) {
-  const isPacer = options.isPacer === true;
-  const root = new THREE.Group(); root.name = `pacer-${id}`; root.visible = false;
-  const kit = riderKit(kitId);
-  const contactShadowMat = new THREE.MeshBasicMaterial({ map: pacerShadowTexture, transparent: true, opacity: activeGraphicsProfile?.shadowsEnabled ? 0.24 : 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
-  const contactShadow = new THREE.Mesh(pacerGeo.shadowDisc, contactShadowMat);
-  contactShadow.rotation.x = -Math.PI / 2; contactShadow.position.set(0, .014, 0); root.add(contactShadow);
-  const bike = new THREE.Group(); root.add(bike);
-  const rear = new V3(0, .355, -.635), front = new V3(0, .355, .635), seat = new V3(0, .845, -.205), headTube = new V3(0, .855, .425), crank = new V3(0, .43, -.045);
-  const addWheel = centerZ => {
-    const wheel = new THREE.Group(); wheel.position.set(0, .355, centerZ); bike.add(wheel);
-    const tire = new THREE.Mesh(pacerGeo.wheel, pacerMat.tire); tire.rotation.y = Math.PI / 2; tire.castShadow = true; wheel.add(tire);
-    const rim = new THREE.Mesh(pacerGeo.rim, pacerMat.rim); rim.rotation.y = Math.PI / 2; wheel.add(rim);
-    const rimEdge = new THREE.Mesh(pacerGeo.rimEdge, pacerMat.rimEdge); rimEdge.rotation.y = Math.PI / 2; wheel.add(rimEdge);
-    const hub = new THREE.Mesh(pacerGeo.hub, pacerMat.rimEdge); hub.rotation.z = Math.PI / 2; wheel.add(hub);
-    for (let spoke = 0; spoke < 12; spoke++) {
-      const a = spoke * Math.PI * 2 / 12;
-      makePacerRod(wheel, new V3(0, 0, 0), new V3(0, Math.sin(a) * .288, Math.cos(a) * .288), .0022, pacerMat.chain);
-    }
-    const disc = new THREE.Mesh(pacerGeo.rotor, pacerMat.chain); disc.rotation.z = Math.PI / 2; disc.position.x = -.052; wheel.add(disc);
-    return wheel;
-  };
-  const wheels = [addWheel(-.635), addWheel(.635)];
-  // Modern race frame: aero front triangle, twin chainstays/seatstays and flared fork legs.
-  makePacerTaperedRod(bike, seat, headTube, .031, pacerMat.carbon, .72);
-  makePacerTaperedRod(bike, headTube, crank, .036, pacerMat.carbon, .68);
-  makePacerTaperedRod(bike, seat, crank, .028, pacerMat.carbon, .78);
-  for (const side of [-1, 1]) {
-    makePacerTaperedRod(bike, new V3(side * .038, rear.y, rear.z), new V3(side * .018, seat.y - .04, seat.z), .012, pacerMat.carbon, .78);
-    makePacerTaperedRod(bike, new V3(side * .022, crank.y, crank.z), new V3(side * .044, rear.y, rear.z), .015, pacerMat.carbon, .76);
-    makePacerTaperedRod(bike, new V3(side * .026, .815, .39), new V3(side * .040, front.y, front.z), .017, pacerMat.carbon, .76);
-  }
-  makePacerRod(bike, new V3(0, .82, .40), headTube, .022, pacerMat.carbon);
-  makePacerRod(bike, seat, new V3(0, .935, -.305), .024, pacerMat.carbon);
-  let seatRing = null;
-  if (isPacer) {
-    seatRing = new THREE.Mesh(new THREE.CylinderGeometry(.029, .029, .042, 12), PACER_CATEGORIES.C ? pacerCategoryAsset(pacerCategoryForWatts(options.watts, settings.weight)).accentMat : pacerMat.helmet);
-    seatRing.position.set(0, .89, -.255); seatRing.rotation.x = -.42; bike.add(seatRing);
-  }
-  const saddle = new THREE.Mesh(pacerGeo.saddle, pacerMat.dark); saddle.position.set(0, .94, -.345); saddle.rotation.x = Math.PI / 2 - .04; saddle.castShadow = true; bike.add(saddle);
-  // Keep the bottle inside the frame and parallel to the seat tube.
-  const bottle = new THREE.Mesh(pacerGeo.bottle, pacerMat.bottle); bottle.position.set(0, .62, -.055); bottle.rotation.x = Math.atan2(seat.z - crank.z, seat.y - crank.y); bottle.castShadow = true; bike.add(bottle);
-  const bottleCap = new THREE.Mesh(pacerGeo.bottleCap, pacerMat.dark); bottleCap.position.copy(bottle.position); bottleCap.position.y += Math.cos(bottle.rotation.x) * .108; bottleCap.position.z += Math.sin(bottle.rotation.x) * .108; bottleCap.rotation.x = bottle.rotation.x; bike.add(bottleCap);
-  const steering = new THREE.Group(); steering.position.set(0, .91, .47); bike.add(steering);
-  makePacerRod(steering, new V3(0, -.04, -.045), new V3(0, 0, .01), .018, pacerMat.carbon);
-  makePacerRod(steering, new V3(-.245, 0, 0), new V3(.245, 0, 0), .018, pacerMat.dark);
-  for (const side of [-1, 1]) {
-    makePacerRod(steering, new V3(side * .245, 0, 0), new V3(side * .252, -.105, .09), .017, pacerMat.dark);
-    makePacerRod(steering, new V3(side * .252, -.105, .09), new V3(side * .252, -.115, -.02), .017, pacerMat.dark);
-    const hood = new THREE.Mesh(pacerGeo.hood, pacerMat.glove); hood.position.set(side * .245, .018, .022); hood.rotation.x = -.52; steering.add(hood);
-  }
-  const crankArm = new THREE.Group(); crankArm.position.copy(crank); bike.add(crankArm);
-  const chainring = new THREE.Mesh(pacerGeo.chainring, pacerMat.chain); chainring.rotation.y = Math.PI / 2; crankArm.add(chainring);
-  for (const side of [-1, 1]) {
-    makePacerRod(crankArm, new V3(side * .045, 0, 0), new V3(side * .105, side * .13, 0), .011, pacerMat.frame);
-    const pedal = new THREE.Mesh(pacerGeo.pedal, pacerMat.dark); pedal.position.set(side * .105, side * .13, 0); pedal.rotation.x = Math.PI / 2; crankArm.add(pedal);
-  }
-  for (let i = 0; i < 4; i++) {
-    const sprocket = new THREE.Mesh(pacerGeo.cassette, pacerMat.chain);
-    sprocket.rotation.y = Math.PI / 2; sprocket.scale.setScalar(1 - i * .11); sprocket.position.set(-.058 - i * .008, .355, -.635); bike.add(sprocket);
-  }
-  makePacerRod(bike, new V3(-.058, .47, -.045), new V3(-.058, .39, -.635), .0042, pacerMat.chain);
-  makePacerRod(bike, new V3(-.058, .39, -.045), new V3(-.058, .32, -.635), .0042, pacerMat.chain);
-  const chainLink = new THREE.Mesh(pacerGeo.chainLink, pacerMat.chain); bike.add(chainLink);
-  const riderBody = new THREE.Group(); root.add(riderBody);
-  const torso = new THREE.Mesh(pacerGeo.jersey, kit.jersey);
-  torso.position.set(0, 1.19, .09); torso.rotation.x = .74; torso.scale.set(1.12, 1.08, .80); torso.castShadow = true; torso.receiveShadow = true; riderBody.add(torso);
-  const shoulderBridge = new THREE.Mesh(pacerGeo.shoulderBridge, kit.jersey);
-  shoulderBridge.position.set(0, 1.32, .225); shoulderBridge.rotation.z = Math.PI / 2; shoulderBridge.scale.set(1, 1, .82); shoulderBridge.castShadow = true; riderBody.add(shoulderBridge);
-  const collar = new THREE.Mesh(pacerGeo.collar, kit.trim);
-  collar.position.set(0, 1.358, .272); collar.rotation.x = 1.05; riderBody.add(collar);
-  const pockets = new THREE.Mesh(pacerGeo.pockets, kit.trim);
-  pockets.position.set(0, 1.095, -.135); pockets.rotation.x = .74; riderBody.add(pockets);
-  const bib = new THREE.Mesh(pacerGeo.bib, kit.shorts); bib.position.set(0, .955, -.16); bib.rotation.x = .12; bib.scale.set(1.12, .85, 1.16); bib.castShadow = true; riderBody.add(bib);
-  const band = new THREE.Mesh(pacerGeo.chestBand, kit.trim);
-  band.position.set(0, 1.215, -.068); band.rotation.x = .74; riderBody.add(band);
-  const neck = new THREE.Mesh(pacerGeo.neck, pacerMat.skin); neck.position.set(0, 1.405, .312); neck.rotation.x = -.28; riderBody.add(neck);
-  const head = new THREE.Mesh(pacerGeo.head, pacerMat.skin); head.scale.set(.84, .98, 1.02); head.position.set(0, 1.47, .358); head.castShadow = true; riderBody.add(head);
-  const chin = new THREE.Mesh(pacerGeo.chin, pacerMat.skin); chin.scale.set(.74, .82, .94); chin.position.set(0, 1.418, .385); riderBody.add(chin);
-  const helmet = new THREE.Mesh(pacerGeo.helmet, kit.trim); helmet.scale.set(1.02, .58, 1.32); helmet.position.set(0, 1.54, .352); helmet.castShadow = true; riderBody.add(helmet);
-  const helmetBand = new THREE.Mesh(pacerGeo.helmetBand, pacerMat.dark); helmetBand.rotation.x = Math.PI / 2; helmetBand.scale.set(1.02, .72, 1.16); helmetBand.position.copy(helmet.position).add(new V3(0, -.018, .012)); riderBody.add(helmetBand);
-  for (const vx of [-0.042, 0, 0.042]) {
-    const vent = new THREE.Mesh(pacerGeo.helmetVent, pacerMat.dark);
-    vent.position.set(vx, 1.558, .44); vent.rotation.x = .38; riderBody.add(vent);
-  }
-  const glasses = new THREE.Mesh(pacerGeo.glasses, pacerMat.visor); glasses.position.set(0, 1.475, .358); glasses.rotation.x = -.10; riderBody.add(glasses);
-  const glassesFrame = new THREE.Mesh(pacerGeo.glassesFrame, pacerMat.dark); glassesFrame.position.set(0, 1.494, .358); glassesFrame.rotation.x = -.10; riderBody.add(glassesFrame);
-
-  let pacerStripe = null, pacerBeacon = null;
-  if (isPacer) {
-    const cat = pacerCategoryForWatts(options.watts, settings.weight);
-    const asset = pacerCategoryAsset(cat);
-    pacerStripe = new THREE.Mesh(pacerGeo.helmetStripe, asset.accentMat);
-    pacerStripe.position.set(0, 1.608, .348); pacerStripe.rotation.x = .08; riderBody.add(pacerStripe);
-    const beaconGroup = new THREE.Group();
-    beaconGroup.position.set(0, 1.68, .12);
-    const beam = new THREE.Mesh(pacerGeo.beaconBeam, asset.beamMat); beam.position.y = .29; beaconGroup.add(beam);
-    const halo = new THREE.Mesh(pacerGeo.beaconHalo, asset.accentMat); halo.position.y = .56; halo.rotation.x = Math.PI / 2; beaconGroup.add(halo);
-    const crystal = new THREE.Mesh(pacerGeo.beaconCrystal, asset.accentMat); crystal.position.y = .56; beaconGroup.add(crystal);
-    const badge = new THREE.Mesh(pacerGeo.beaconBadge, asset.badgeMat); badge.position.y = .86; beaconGroup.add(badge);
-    root.add(beaconGroup);
-    pacerBeacon = { group: beaconGroup, beam, halo, crystal, badge };
-  }
-  const arms = [];
-  for (const side of [-1, 1]) {
-    const shoulder = new V3(side * .17, 1.32, .23), elbow = new V3(side * .225, 1.055, .34), hood = new V3(side * .245, .925, .49);
-    const upper = makePacerLimb(root, shoulder, elbow, .044, pacerMat.skin, .88);
-    const sleeve = makePacerLimb(root, shoulder, new V3(side * .19, 1.23, .27), .054, kit.jersey, .90);
-    const lower = makePacerLimb(root, elbow, hood, .037, pacerMat.skin, .88);
-    const glove = new THREE.Mesh(pacerGeo.hand, pacerMat.glove); glove.scale.setScalar(.84); glove.rotation.x = Math.PI / 2; glove.position.copy(hood); glove.castShadow = true; root.add(glove);
-    arms.push({ side, shoulder, elbow, hood, upper, sleeve, lower, glove, sleeveEnd: new V3() });
-  }
-  const legs = [];
-  for (const side of [-1, 1]) {
-    const hip = new V3(side * .105, .97, -.11);
-    const knee = new THREE.Mesh(pacerGeo.knee, kit.shorts); root.add(knee);
-    const thigh = makePacerLimb(root, hip, new V3(hip.x, .66, -.01), .072, kit.shorts, .84);
-    const shin = makePacerLimb(root, new V3(hip.x, .66, -.01), new V3(hip.x, .43, .02), .045, pacerMat.skin, .84);
-    const sock = makePacerLimb(root, new V3(hip.x, .55, 0), new V3(hip.x, .43, 0), .046, pacerMat.sock, .90);
-    const shoe = new THREE.Group();
-    const shoeUpper = new THREE.Mesh(pacerGeo.shoeUpper, pacerMat.shoe); shoeUpper.rotation.x = Math.PI / 2; shoeUpper.position.set(0, .016, .018); shoeUpper.castShadow = true; shoe.add(shoeUpper);
-    const shoeSole = new THREE.Mesh(pacerGeo.shoeSole, pacerMat.shoeSole); shoeSole.position.set(0, -.012, .018); shoe.add(shoeSole);
-    const shoeStrap = new THREE.Mesh(pacerGeo.shoeStrap, pacerMat.dark); shoeStrap.position.set(0, .034, .01); shoe.add(shoeStrap);
-    root.add(shoe);
-    legs.push({ side, hip, knee, thigh, shin, sock, shoe, ankle: new V3(), kneeTarget: new V3(), sockTop: new V3() });
-  }
-  scene.add(root);
-  return { root, crankArm, legs, arms, bike, wheels, steering, riderBody, chainLink, torso, shoulderBridge, collar, pockets, band, helmet, bib, kitId, contactShadow, pacerStripe, seatRing, pacerBeacon };
-}
-function updatePacerLegs(model, phase) {
-  const crankY = .43, crankZ = -.04, radius = .13, upper = .39, lower = .39;
-  for (const leg of model.legs) {
-    const angle = phase + (leg.side < 0 ? Math.PI : 0);
-    const ankle = leg.ankle.set(leg.side * .105, crankY + Math.cos(angle) * radius, crankZ + Math.sin(angle) * radius);
-    const dy = ankle.y - leg.hip.y, dz = ankle.z - leg.hip.z;
-    const distance = Math.max(.02, Math.min(upper + lower - .002, Math.hypot(dy, dz)));
-    const along = (upper * upper - lower * lower + distance * distance) / (2 * distance);
-    const bend = Math.sqrt(Math.max(0, upper * upper - along * along));
-    const uy = dy / distance, uz = dz / distance;
-    const knee = leg.kneeTarget.set(leg.hip.x, leg.hip.y + uy * along + uz * bend, leg.hip.z + uz * along - uy * bend);
-    leg.knee.position.copy(knee);
-    updatePacerLimb(leg.thigh, leg.hip, knee, .072, .84);
-    updatePacerLimb(leg.shin, knee, ankle, .045, .84);
-    leg.sockTop.copy(ankle).lerp(knee, .28); updatePacerLimb(leg.sock, leg.sockTop, ankle, .046, .90);
-    leg.shoe.position.set(ankle.x, ankle.y + .026, ankle.z);
-    leg.shoe.rotation.x = Math.sin(angle) * .22 - .14;
-  }
-}
-function updatePacerArms(model, sway, steer, bodyRoll) {
-  const sin = Math.sin(steer), cos = Math.cos(steer);
-  const rollSin = Math.sin(bodyRoll), rollCos = Math.cos(bodyRoll);
-  for (const arm of model.arms) {
-    const shoulderX = arm.side * .17, shoulderY = 1.32;
-    const shoulder = arm.shoulder.set(shoulderX * rollCos - shoulderY * rollSin, shoulderY * rollCos + shoulderX * rollSin + sway, .23);
-    const hood = arm.hood.set(cos * arm.side * .245 + sin * .02, .925 + sway, -sin * arm.side * .245 + cos * .02 + .47);
-    const elbow = arm.elbow.set(arm.side * .222 + sin * .012, 1.055 + sway * .62, .34 + Math.cos(steer) * .012);
-    updatePacerLimb(arm.upper, shoulder, elbow, .044, .88);
-    arm.sleeveEnd.copy(shoulder).lerp(elbow, .38); updatePacerLimb(arm.sleeve, shoulder, arm.sleeveEnd, .054, .90);
-    updatePacerLimb(arm.lower, elbow, hood, .037, .88);
-    arm.glove.position.copy(hood); arm.glove.rotation.y = steer;
-  }
-}
-function updatePacerDrivetrain(model, phase) {
-  const travel = (phase / (Math.PI * 2)) % 1, t = travel < 0 ? travel + 1 : travel;
-  const upper = t < .5;
-  const amount = upper ? t * 2 : (t - .5) * 2;
-  model.chainLink.position.set(-.058, upper ? .47 - amount * .08 : .39 - amount * .07, upper ? -.045 - amount * .59 : -.635 + amount * .59);
-}
+function updatePacerLegs(model,phase){riderStudio.poseLegs(model,phase);}
+function updatePacerArms(model){riderStudio.poseArms(model);}
+function updatePacerDrivetrain(model,phase){model.crankArm.rotation.x=phase;}
 function createWorldRaceNameTag(model, number = 0) {
   const backCanvas = document.createElement('canvas'); backCanvas.width = 128; backCanvas.height = 96;
   const backTexture = new THREE.CanvasTexture(backCanvas); backTexture.colorSpace = THREE.SRGBColorSpace;
   const backMaterial = new THREE.MeshBasicMaterial({ map: backTexture, depthTest: true, depthWrite: false, side: THREE.DoubleSide });
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(.205, .145), backMaterial);
-  back.position.set(0, 1.13, -.255); back.rotation.set(.74, Math.PI, 0); model.riderBody.add(back);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(.156, .093), backMaterial);
+  back.position.set(0, 1.222, -.252); back.rotation.set(.72, Math.PI, 0); model.riderBody.add(back);
   const tag = { backCanvas, backTexture, number: null };
   updateWorldRaceNameTag(tag, number);
   return tag;
@@ -3153,9 +2890,7 @@ function syncPacerActors() {
   settings.pacers = configured;
   const ids = new Set(configured.map(pacer => pacer.id));
   for (const [id, actor] of pacerActors) if (!ids.has(id)) {
-    // Pacer meshes deliberately share the immutable geometry/material pools above.
-    // They are released together with the scene, never per actor.
-    scene.remove(actor.model.root); pacerActors.delete(id);
+    releaseRiderActor(actor.model);pacerActors.delete(id);
   }
   for (const pacer of configured) {
     let actor = pacerActors.get(pacer.id);
@@ -4278,6 +4013,7 @@ function placeRiderOnRoad(model, progress, lane, ref){
   if(!fitted){model.root.visible=false;return false;}
   model.root.position.set(bike.x,bike.y,bike.z);
   model.root.rotation.set(-bike.pitch,bike.yaw,0,'YXZ');
+  riderStudio.setDetail(model,settings.graphicsDetail,model.root.position.distanceToSquared(camera.position));
   return true;
 }
 const road = new THREE.Mesh(strip(-roadHalfWidth, 0, roadHalfWidth, 0, 0, 1, TILES),
@@ -6399,8 +6135,7 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
     motesPoints.geometry.setDrawRange(0, Math.max(1, Math.round(motesMaxCount * profile.particleDensity)));
   }
   const shadowOpacity = profile.shadowsEnabled ? 0.24 : 0.42;
-  for (const actor of pacerActors.values()) if (actor.model?.contactShadow) actor.model.contactShadow.material.opacity = shadowOpacity;
-  for (const model of onlineRiderModels.values()) if (model?.contactShadow) model.contactShadow.material.opacity = shadowOpacity;
+  for(const shadow of riderShadows)shadow.material.opacity=shadowOpacity;
 
   updateGraphicsSliderUi(detail);
 }
@@ -10347,7 +10082,7 @@ function worldPresence() {
 }
 function drawOnlineRiders() {
   const state = window.vrideRideState;
-  const visible = new Set();
+  const visible = new Set(), now=performance.now();
   if (state) for (const rider of (window.vrideOtherRiders || [])) {
     if (rider.route !== state.route) continue;
     let gap;
@@ -10359,10 +10094,11 @@ function drawOnlineRiders() {
       gap = rider.position - state.position;
       if (state.loop) { if (gap > state.length / 2) gap -= state.length; if (gap < -state.length / 2) gap += state.length; }
     }
-    if (Math.abs(gap) > 180) continue;
+    if (Math.abs(gap) > 180 || visible.size >= ONLINE_RIDER_LIMIT) continue;
     visible.add(rider.id);
     let model = onlineRiderModels.get(rider.id);
     if (!model) { model = makePacerCyclist(`online-${rider.id}`, rider.kit, { isPacer: false }); onlineRiderModels.set(rider.id, model); }
+    model.lastSeen=now;
     if (model.kitId !== rider.kit) applyRiderKit(model, rider.kit);
     const ref=state.route==='world'?worldRideSurface.remoteReference(rider):null;
     if (state.route==='world'&&!ref) { model.root.visible=false; continue; }
@@ -10373,7 +10109,7 @@ function drawOnlineRiders() {
     updatePacerLegs(model, phase); updatePacerArms(model, 0, 0, 0); updatePacerDrivetrain(model, phase);
     for (const wheel of model.wheels) wheel.rotation.x = rider.position / .337;
   }
-  for (const [id, model] of onlineRiderModels) if (!visible.has(id)) model.root.visible = false;
+  pruneRiderCache(onlineRiderModels,visible,now,releaseRiderActor);
 }
 
 let fpsFrameCount = 0, fpsAccumTime = 0;

@@ -1,39 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
-import * as THREE from '../assets/vendor/three/0.160.0/build/three.module.js';
-
-// Exercise the same model builder used by pacers and multiplayer riders.
-const source = readFileSync(new URL('../ride.html', import.meta.url), 'utf8');
-const start = source.indexOf('const pacerUnitCylinder =');
-const end = source.indexOf('function updatePacerArms(', start);
-assert.ok(start >= 0 && end > start, 'rider model source is available');
-const canvasContext = new Proxy({createRadialGradient: () => ({addColorStop: () => {}})}, {get: (target, key) => target[key] ?? (() => {})});
-const { makePacerCyclist, pacerGeo, KIT_OPTIONS } = vm.runInNewContext(
-  source.slice(start, end) + '\n;({makePacerCyclist,pacerGeo,KIT_OPTIONS})',
-  {
-    THREE, V3: THREE.Vector3, TRACK_ROUTE: true, scene: new THREE.Scene(), activeGraphicsProfile: {shadowsEnabled:true},
-    mkPose: () => ({p: new THREE.Vector3(), t: new THREE.Vector3(), r: new THREE.Vector3()}),
-    document: {createElement: () => ({getContext: () => canvasContext})}
-  }
-);
-
-test('rider bottles sit inside the frame and follow the seat tube in every kit', () => {
-  const seat = new THREE.Vector3(0, .845, -.205);
-  const crank = new THREE.Vector3(0, .43, -.045);
-  const tubeAxis = seat.clone().sub(crank).normalize();
-  for (const kit of KIT_OPTIONS) {
-    const model = makePacerCyclist(`bottle-${kit.id}`, kit.id);
-    const bottles = model.bike.children.filter(mesh => mesh.geometry === pacerGeo.bottle);
-    assert.equal(bottles.length, 1);
-    const bottle = bottles[0];
-    assert.ok(Math.abs(bottle.position.x) < .005, `${kit.id}: bottle protrudes beside the legs`);
-    const axis = new THREE.Vector3(0, 1, 0).applyQuaternion(bottle.quaternion);
-    assert.ok(axis.dot(tubeAxis) > .999, `${kit.id}: bottle leans sideways instead of following the frame`);
-    const tubeZ = crank.z + (bottle.position.y - crank.y) * tubeAxis.z / tubeAxis.y;
-    assert.ok(bottle.position.y > crank.y + .1 && bottle.position.y < seat.y - .1);
-    assert.ok(bottle.position.z > tubeZ + .04 && bottle.position.z < tubeZ + .09,
-      `${kit.id}: bottle must be mounted just ahead of the seat tube`);
-  }
-});
+import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
+import { createRiderStudio } from '../assets/rider-studio.js';
+// Check the actual baked bottle vertices; no separate bottle draw is needed by the new rig.
+const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+const kitIds=[...ride.matchAll(/\{id:'([^']+)', name:'[^']+', base:'([^']+)', accent:'([^']+)', shorts:'([^']+)'\}/g)].map(([,id,base,accent,shorts])=>({id,base,accent,shorts}));
+test('rider bottles sit inside the frame and follow the seat tube in every kit and detail tier',()=>{
+ const TUBE=new T.Vector3(0,.845-.43,-.205+.045).normalize(),studio=createRiderStudio(T);assert.equal(kitIds.length,6);
+ for(const kit of kitIds)for(const d of [15,55,100]){const m=studio.create('bottle-'+kit.id,kit);studio.setDetail(m,d,0);const g=m.mesh.geometry,p=g.attributes.position,{start,end,ringSize}=g.userData.bottle;
+ const centerAt=offset=>{const out=new T.Vector3();for(let i=0;i<ringSize-1;i++)out.add(new T.Vector3().fromBufferAttribute(p,offset+i));return out.divideScalar(ringSize-1);};
+ const foot=centerAt(start),top=centerAt(end-ringSize),axis=top.clone().sub(foot).normalize(),center=top.clone().lerp(foot,.5);
+ assert.ok(Math.abs(center.x)<.005);assert.ok(axis.dot(TUBE)>.999);assert.ok(center.y>.53&&center.y<.745);
+ const tubeZ=-.045+(center.y-.43)*TUBE.z/TUBE.y;assert.ok(center.z>tubeZ+.04&&center.z<tubeZ+.09);
+ }});
