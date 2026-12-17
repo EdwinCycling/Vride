@@ -9,6 +9,7 @@ const current = fileURLToPath(new URL('../', import.meta.url));
 const root = path.resolve(process.argv[2] || current);
 const output = process.argv[3];
 const brief = process.argv[4] === 'brief';
+const habitats = process.argv[4] === 'habitats';
 const page = fs.readFileSync(path.join(root, 'ride.html'), 'utf8');
 const load = name => import(pathToFileURL(path.join(root, 'assets', name + '.js')).href);
 const { WORLD_MAP_GRAPH } = await load('world-map-graph');
@@ -76,7 +77,7 @@ const model = await new make(...Object.keys(deps), `
   ${section('const hash =','const canvas2d')}
   ${section('const CELL =','const sceneCores =')}
   ${section('const worldRouteExtent =','const tIdx =')}
-  return { TS,TG,prepare(itinerary) {
+  return { TS,TG, nearRoad, pinePondContains, surface(H) { ${section('function meshH(x, z)','if (WORLD_ROUTE) {\n  // Sparse points')} return meshH; },prepare(itinerary) {
     return ((H,tPos)=>{const selectedWorldItinerary=()=>itinerary;
       ${section('if (WORLD_ROUTE) {\n  // Sparse points', after ? 'worldRenderedGround =' : 'const tGeo =')}
       return H; })(H.slice(),new Float32Array(H.length*3));
@@ -87,19 +88,33 @@ const first = courses.find(c => c.id === 'tuesday-group-ride-flanders');
 const runs = brief ? [first, null] : [first, ...courses.filter(c => c !== first), null];
 const report = { mode:after ? 'candidate' : 'baseline', detail:35, grid:model.TG, size:model.TS,
   sampleCount:terrainSamples.length, entries:[] };
+const habitatCache=new Map();
+const plan=habitats?(await load('landscape-habitats')).planHabitatStations:null;
+if(habitats)report.habitats={totalLayouts:0,minClearance:Infinity,collisions:0};
 const cache = new Map();
 for (const course of runs) {
   const legs = course ? new Set(course.legs.map(l => l.edgeId)) : new Set(graph.segments.map(s => s.id));
   const key = [...legs].sort().join();
   if (!cache.has(key)) {
-    cache.set(key, auditRoadbed({ heights:model.prepare(course), gridSize:model.TG, worldSize:model.TS,
+    const heights=model.prepare(course);
+    cache.set(key, auditRoadbed({ heights, gridSize:model.TG, worldSize:model.TS,
       samples:probes.filter(p => legs.has(p.segmentId)) }));
+    if(habitats) {
+      const spots=plan({segments:graph.segments,nearRoad:model.nearRoad,groundHeight:model.surface(heights),water:(x,z)=>model.pinePondContains(x,z,2)});
+      let min=Infinity,collisions=0;
+      for(const p of spots){const d=model.nearRoad(p.x,p.z,48)?.d??Infinity;
+        min=Math.min(min,d-p.radius);if(d-p.radius<5.2-1e-8)collisions++;}
+      habitatCache.set(key,{checked:spots.length,minClearance:min,collisions,biomes:[...new Set(spots.map(p=>p.biome))]});
+      report.habitats.totalLayouts++;report.habitats.collisions+=collisions;
+      report.habitats.minClearance=Math.min(report.habitats.minClearance,min);
+    }
   }
   const rows = cache.get(key);
   const entry = { id:course?.id || 'free-ride-network', km:(course?.distanceMeters || 0)/1000,
     checks:rows.reduce((n,r) => n+r.samples,0), minClearance:rows.length ? Math.min(...rows.map(r => r.minClearance)) : null,
     belowRoad:rows.reduce((n,r) => n+r.belowRoad,0), insufficientClearance:rows.reduce((n,r) => n+r.intrusions,0),
     segments:rows };
+  if(habitats)entry.habitats=habitatCache.get(key);
   report.entries.push(entry);
   console.log(entry.id, entry.checks, 'probes,', entry.belowRoad, 'intrusions, min', entry.minClearance?.toFixed(3) ?? 'n/a');
 }

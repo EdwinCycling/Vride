@@ -1,3 +1,4 @@
+import { farmsteadModel } from './landscape-homestead.js?v=1';
 import { createPolylineSampler, worldSceneryProfile } from './world-scenery.js?v=7';
 
 const ZONES = ['flanders', 'borderlands', 'tuscan'];
@@ -79,10 +80,13 @@ export function patchLandscapeShader(shader, THREE, fieldMap, zones, enabled) {
     float fieldPresence = max(f0, max(f1, f2));
     if(fieldPresence > 0.0 && vTerrainDist < 3250.0) {
       vec2 p = mat2(.934, -.357, .357, .934) * fieldPosition;
+      // Field margins follow broad natural swells instead of a repeating Cartesian quilt.
+      p += vec2(29.*sin(p.y*.0027)+13.*sin(p.x*.0042+p.y*.002),34.*sin(p.x*.0022-.47)+9.*sin(p.y*.0046));
+
       float belgium = f0 / max(.001, f0 + f1 + f2);
       float italy = f2 / max(.001, f0 + f1 + f2);
       vec3 parcel = texture2D(uVrideFields, p / mix(680.0, 520.0, belgium)).rgb;
-      vec3 tone = (parcel - vec3(.57, .64, .45)) * vec3(1.40, 1.24, 1.62) + 1.0;
+      vec3 tone = (parcel - vec3(.57, .64, .45)) * vec3(1.95, 1.64, 1.82) + vec3(.99,1.06,.96);
       tone *= mix(vec3(1.02, .99, .95), vec3(1.25, 1.08, .83), italy);
       float faded = (1.0 - smoothstep(1600.0, 3250.0, vTerrainDist))
         * (1.0 - smoothstep(.30, .58, vMix.x)) * fieldPresence;
@@ -145,7 +149,11 @@ export function planLandscapeProps({ segments, nearRoad, groundHeight, detail = 
         for(const [k,d] of [[0,12.5],[1,17.6],[2,21.2],[3,28]]) {
           if(!spot(k===2?'pollard':'tree',12+k*7.5,d,1.38+noise(j,k,27)*.62))spot('tree',13+k*7.5,d+4,1.45,-side);
         }
-        if(j===1||j===3)for(const d of [22,30,44,55])if(spot('farm',48,d,1.34,side)||spot('farm',53,d,1.28,-side))break;
+        if(j===0||j===1||j===3){
+          const m=j===0?48:54;
+          let placed=false;
+          for(const along of [m,m+22,m+40]){for(const d of [26,35,48,66,79])if(spot('farm',along,d,1.24,side)||spot('farm',along,d,1.24,-side)){placed=true;break;}if(placed)break;}
+        }
       }
     }
     if (biome==='flanders') {
@@ -215,7 +223,8 @@ export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atl
     if (!groupMap.has(key)) groupMap.set(key, { part, items: [] });
     const h = Math.sin(p.rot), c = Math.cos(p.rot);
     groupMap.get(key).items.push([p.x+(c*ox+h*oz)*p.scale,p.y+oy*p.scale,p.z+(-h*ox+c*oz)*p.scale,
-      sx*p.scale,sy*p.scale,sz*p.scale,p.rot+twist,tint,direction,tile]);
+      sx*p.scale,sy*p.scale,sz*p.scale,p.rot+twist,tint,direction,tile,
+      p.kind==='farm'?.08:noise(Math.round(p.x*19),Math.round(p.z*37),92)]);
   };
   const trunk = new THREE.CylinderGeometry(.63, 1, 1, 6, 1, true);
   const leaf = new THREE.IcosahedronGeometry(1, 1);
@@ -234,8 +243,9 @@ export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atl
   const roof = new THREE.CylinderGeometry(1, 1, 1, 3, 1, false, 0, Math.PI * 2).rotateX(Math.PI / 2);
   const [crown,crownMat]=makeBroadleafCards(THREE,canvas2d);
   const photo=atlas ? makePhotoFlora(THREE,atlas) : null;
-  const meshes = { trunk, leaf, walls, roof, crown, photo: photo?.geo };
-  const mats = { trunk: new THREE.MeshStandardMaterial({ roughness: .97 }),
+  const [farm,farmMat]=farmsteadModel(THREE,canvas2d);
+  const meshes = { farm,trunk, leaf, walls, roof, crown, photo: photo?.geo };
+  const mats = { farm:farmMat, trunk: new THREE.MeshStandardMaterial({ roughness: .97 }),
     leaf: new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true }),
     walls: new THREE.MeshStandardMaterial({ roughness: .91 }),
     roof: new THREE.MeshStandardMaterial({ roughness: .95 }), crown: crownMat, photo: photo?.mat };
@@ -243,17 +253,18 @@ export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atl
     // Fixed world-position seed: changing the detail slider cannot alter the species/art at a site.
     const i=(Math.round(p.x*11)^Math.imul(Math.round(p.z*11),0x9e3779b1))>>>0;
     const base=CONFIG[p.biome].color, shade=(k)=>base.map((t,ch)=>Math.min(.88,t*(.64+noise(i,k,3)*.55)+(ch===1?.008:0)));
-    if (photo && p.biome==='flanders' && p.roadDistance>=27 &&
-        (p.kind==='tree'||p.kind==='pollard') && noise(i,4,91)<.79) {
+    if (photo &&
+        (p.kind==='tree'||p.kind==='pollard')) {
       const tile=p.kind==='pollard'?1:noise(i,9,38)>.57?2:0;
       const tint=[.86+noise(i,3,44)*.14,.90+noise(i,5,45)*.13,.77+noise(i,6,46)*.16];
       const width=tile===1?4.7:tile===2?5.4:5.7, h=tile===1?4.5:tile===2?5.5:6.5;
       add('photo',p,0,0,0,width,h,width,tint,.27+noise(i,6,48),null,tile);
     } else if (p.kind==='tree' || p.kind==='pollard' || p.kind==='hedge') {
-      const photoHedge=photo && p.biome==='flanders' && p.kind==='hedge' && p.roadDistance>=22 && noise(i,8,66)<.72;
+      const photoHedge=photo && p.kind==='hedge';
       if(photoHedge) {
-        add('photo',p,0,.01,0,3.8,1.08+noise(i,8,70)*.30,1.0,[.84,.93,.78],.06+noise(i,4,71)*.12,null,3);
+        add('photo',p,0,.01,0,3.8,1.23+noise(i,8,70)*.42,2.1,[.84,.93,.78],.06+noise(i,4,71)*.12,null,3);
       }
+      if(photoHedge)continue;
       const rig=landscapeWoodyForm(p.kind, i % 17);
       const wood=p.kind==='hedge' ? 0x564738 : p.kind==='pollard' ? 0x776b5a : 0x71614e;
       for(const {a,b,r} of rig.branches){
@@ -273,22 +284,20 @@ export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atl
         add('leaf',p,x,h,z,.075,.035,.075,tint);
       }
     } else {
-      const tuscan=p.biome==='tuscan';
-      add('walls',p,0,1.48,0,10,3.15,6.7,tuscan?0xb7a783:0x9a6b55);
-      add('roof',p,0,3.75,0,5.65,1.80,7.2,tuscan?0xa46242:0x58443d);
-      add('walls',p,2.9,1.18,3.37,1.19,2.60,.14,0x443832);
-      for (const ox of [-2.7, -.1]) add('walls',p,ox,1.7,3.37,1.05,.96,.14,0x4c5a5a);
-      add('walls',p,2.4,4.13,-1.30,.64,1.67,.66,0x8c695a);
-      add('walls',p,-4.82,.29,4.68,1.41,.7,1.38,0x776b59);
+      add('farm',p,0,0,0,1,1,1,p.biome==='tuscan'?[1.20,1.12,.96]:[1.04,1.03,1]);
     }
   }
   const batches = [];
   for (const {part,items} of groupMap.values()) {
+    // All parts of one plant or farm share one fixed rank, so tuning the slider never
+    // leaves loose branches or dismantles a farmhouse. Cold boot and live edits agree.
+    items.sort((a,b)=>a[10]-b[10]);
     const geometry=part==='photo'?meshes[part].clone():meshes[part];
     if(part==='photo') geometry.setAttribute('aPhotoFlora',new THREE.InstancedBufferAttribute(Float32Array.from(items.flatMap(item=>photoFloraUv(item[9]))),4));
     const mesh = new THREE.InstancedMesh(geometry, mats[part], items.length);
     if(part==='photo') mesh.customDepthMaterial=photo.depth;
     mesh.name='Landscape '+part;
+    mesh.userData.scenicRanks=Float32Array.from(items,item=>item[10]);
     items.forEach(([x,y,z,sx,sy,sz,r,tint,d],i)=>{
       quat.setFromAxisAngle(axis,r);
       if(d)quat.multiply(localQ.setFromUnitVectors(axis,twigAxis.set(...d).normalize()));

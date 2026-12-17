@@ -1721,7 +1721,9 @@
 </script>
 <script type="module">
 import * as THREE from 'three';
-import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=1';
+import { makeOpenSky } from './assets/landscape-sky.js?v=1';
+import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
+import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=2';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1985,7 +1987,7 @@ renderer.toneMappingExposure = 0.33;
 renderer.shadowMap.enabled = activeGraphicsProfile.shadowsEnabled;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
-const sceneryLodTargets = [], worldTreeLodChunks = [], treeCastShadowTargets = [];
+const sceneryLodTargets = [], worldTreeLodChunks = [], treeCastShadowTargets = [], fieldArtTargets=[];
 let meadowMesh = null, meadowMaxCount = 0, motesPoints = null, motesMaxCount = 700, rainMaxCount = 16000, snowMaxCount = 9000;
 $('c').addEventListener('webglcontextlost', e => {
   e.preventDefault(); console.warn('ride: graphics context lost');
@@ -3891,7 +3893,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
     .replace('#include <project_vertex>', '#include <project_vertex>\n vTerrainDist = length(mvPosition.xyz);');
   s.fragmentShader = 'uniform sampler2D uRock; uniform sampler2D uSand; uniform float uSunAmt; uniform vec3 uHazeCol; varying vec2 vMix; varying float vShade; varying vec3 vTerrainWorld; varying float vTerrainDist;\n' + s.fragmentShader.replace('#include <map_fragment>', `
     vec3 gc = mix(texture2D(map, vMapUv).rgb, texture2D(map, vMapUv * 0.137).rgb, 0.15);
-    gc = mix(gc, vec3(gc.g * 0.6, gc.g * 1.06, gc.g * 0.35), 0.4);                       // lean the bare ground toward the grass colour, so the meadow's edge doesn't show
+    gc = mix(gc, vec3(gc.g * 0.63, gc.g * 1.20, gc.g * 0.47), 0.40);                       // lean the bare ground toward the grass colour, so the meadow's edge doesn't show
     vec3 r1 = texture2D(uRock, vMapUv * 0.3).rgb, r2 = texture2D(uRock, vMapUv * 0.041).rgb, r3 = texture2D(uRock, vMapUv * 0.009).rgb;
     float l2 = dot(r2, vec3(0.333)), l3 = dot(r3, vec3(0.333));
     gc *= 0.91 + 0.18 * l3;
@@ -3900,7 +3902,18 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
     float rockAmt = smoothstep(0.3, 0.7, vMix.x + (l2 - 0.3) * 0.9);                     // ragged edges where grass gives way to rock
     float snowAmt = smoothstep(0.35, 0.65, vMix.y + (l3 - 0.3) * 0.8);
     float desert = ${WORLD_ROUTE ? 'smoothstep(5200.,5550.,-vTerrainWorld.x)*smoothstep(2050.,2300.,vTerrainWorld.z)' : '0.'};
-    gc = mix(gc, texture2D(uSand,vMapUv*.7).rgb * vec3(1.3,1.08,.72), desert);
+    if(desert > .001) {
+      // Soft wind ripples along the dune face; use screen-space derivatives to suppress distant moiré.
+      vec2 sandP=vTerrainWorld.xz;
+      float axis=dot(sandP,vec2(.81,.59));
+      float phase=axis*11.9+1.5*sin(dot(sandP,vec2(-.37,.91))*.68)+.58*sin(sandP.y*1.35);
+      float nearGrain=1.-smoothstep(.26,2.4,fwidth(phase));
+      float grain=dot(texture2D(uSand,vMapUv*.61).rgb,vec3(.30,.58,.12));
+      float drift=.5+.5*sin(axis*.034+.73*sin(sandP.y*.017));
+      vec3 sand=mix(vec3(.32,.23,.123),vec3(.56,.423,.244),drift*.41+clamp(grain*1.115,0.,.59));
+      sand*=1.+(.085*sin(phase)+.027*sin(2.*phase-.56))*nearGrain;
+      gc=mix(gc,sand,desert);
+    }
     rockAmt *= 1. - desert; snowAmt *= 1. - desert;
     diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${XMAS ? 'vec3(0.66, 0.70, 0.78)' : 'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);
     diffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol * 0.86, 0.10 * smoothstep(380., 2400., vTerrainDist));`);
@@ -3960,18 +3973,44 @@ if (WORLD_ROUTE) {
   }
   if (localTestParams?.get('audit')==='roadbed') document.documentElement.dataset.stelvioSupports = JSON.stringify(supports.map(s=>({id:s.segmentId,from:s.from,to:s.to,supported:s.supported,omitted:s.omitted})));
 }
-const worldSkyHorizon = WORLD_ROUTE ? createHorizonLayer(THREE, scene.fog) : null;
+const openLandscapeWeather = !XMAS;
+const openSky = openLandscapeWeather ? await makeOpenSky(THREE, scene, sunDir) : null;
+const worldSkyHorizon = WORLD_ROUTE && !openSky ? createHorizonLayer(THREE, scene.fog) : null;
 if (worldSkyHorizon) scene.add(worldSkyHorizon.layer);
 if (landscapeArt) {
   const landscapeProps = planLandscapeProps({
     segments: worldRouteGraph.segments, nearRoad, groundHeight: meshH,
-    detail: activeGraphicsProfile.detail,
+    detail: 100,
   });
   const landscapeAtlas = await loadLandscapeAtlas(THREE);
-  const landscapeMeshes = addLandscapeMeshes(THREE, scene, landscapeProps, canvas2d, activeGraphicsProfile.detail, landscapeAtlas);
+  const landscapeMeshes = addLandscapeMeshes(THREE, scene, landscapeProps, canvas2d, 100, landscapeAtlas);
   for (const mesh of landscapeMeshes) {
+    fieldArtTargets.push(mesh);
     treeCastShadowTargets.push(mesh);
     worldTreeLodChunks.push({ center: mesh.boundingSphere.center, fol: mesh, trunk: mesh });
+  }
+}
+// The common route, physics and wheel support are not changed: samples are read only.
+let nextHabitatLayer = null;
+if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
+  const localRoute = WORLD_ROUTE ? worldRouteGraph.segments : [{id:'alpine-valley-woods',kind:'foothills',lengthMeters:LEN,mapPoints:P.map(p=>[p.x,p.z])}];
+  // The standalone world has mapped road points: use the adjacent projected chords, not just
+  // a sparse vertex, for conservative full-crown clearance around the winding reference road.
+  const lookup = WORLD_ROUTE ? nearRoad : (x,z)=>{
+    const nr=nearRoadApprox(x,z);
+    if(!nr)return null;
+    let dist=nr.d;
+    for(const i of [nr.i-1,nr.i]){
+      if(i<0||i+1>=P.length)continue;
+      const a=P[i],b=P[i+1],u=b.x-a.x,v=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*u+(z-a.z)*v)/(u*u+v*v||1)));
+      dist=Math.min(dist,Math.hypot(x-a.x-t*u,z-a.z-t*v));
+    }
+    return {d:dist};
+  };
+  const habitatMap=await habitatTexture(THREE);
+  if(habitatMap){
+   const placements=planHabitatStations({segments:localRoute,nearRoad:lookup,groundHeight:meshH,water:(x,z)=>WORLD_ROUTE && pinePondContains(x,z,2)});
+   nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements);
   }
 }
 // A bounded detail patch follows the rider. Work is spread over event-loop turns;
@@ -4303,12 +4342,18 @@ if (WORLD_ROUTE) {
     const vergeGrass=imgTex(imgGrass,true);
     worldVergeMaterial.onBeforeCompile=shader=>{
       shader.uniforms.uVergeGrass={value:vergeGrass};
-      shader.fragmentShader='uniform sampler2D uVergeGrass;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
+      shader.vertexShader='varying vec2 vVergeWorld;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vVergeWorld=(modelMatrix*vec4(position,1.)).xz;');
+      shader.fragmentShader='varying vec2 vVergeWorld; uniform sampler2D uVergeGrass;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
         vec3 fineGravel=texture2D(map,vMapUv*vec2(1.46,1.10)).rgb;
         float fringes=sin(vMapUv.y*9.2)*.054+sin(vMapUv.y*28.5)*.034;
         float grass=smoothstep(.15,.43,vMapUv.x+fringes);
-        vec3 soilGrass=texture2D(uVergeGrass,vMapUv*vec2(.73,.59)).rgb;
-        diffuseColor.rgb*=mix(fineGravel*vec3(.86,.85,.77),soilGrass*vec3(.77,.90,.66),grass);
+        // Sample the SAME world-oriented meadow as the field. Along-road UVs on the former
+        // apron stretched into dark, ruler-straight stripes on wider grade-supported banks.
+        vec2 groundUv=vVergeWorld*.25;
+        vec3 soilGrass=mix(texture2D(uVergeGrass,groundUv).rgb,texture2D(uVergeGrass,groundUv*.137).rgb,.15);
+        soilGrass=mix(soilGrass,vec3(soilGrass.g*.63,soilGrass.g*1.20,soilGrass.g*.47),.40);
+        vec3 matched=soilGrass*vec3(1.02,1.055,.74)/max(vColor,vec3(.16));
+        diffuseColor.rgb*=mix(fineGravel*vec3(.86,.85,.77),matched,grass);
       `);
     };
   }
@@ -4795,12 +4840,12 @@ function grassTex() {
   return t;
 }
 const tuftGeo = (() => {
-  const parts = [0, 1, 2, 3].map(k => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(k * Math.PI / 2));
+  const parts = [0, 1].map(k => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(k * Math.PI / 2));
   const g = mergeGeometries(parts), n = g.attributes.normal;
   for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);    // light it like the ground it grows from
   return g;
 })();
-const grassMat = new THREE.MeshStandardMaterial({ map: grassTex(), alphaTest: 0.45, roughness: 1 });
+const grassMat = new THREE.MeshStandardMaterial({ map: grassTex(), side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1 });
 grassMat.onBeforeCompile = s => {
   s.uniforms.uTime = uTime;
   s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -4997,7 +5042,7 @@ if (!XMAS) {
   geo.setAttribute('aTall', new THREE.InstancedBufferAttribute(tall, 1));
   geo.setAttribute('color', new THREE.InstancedBufferAttribute(tint, 3));
   geo.instanceCount = COUNT;
-  const mat = new THREE.MeshStandardMaterial({ map: grassMat.map, alphaTest: 0.45, roughness: 1, vertexColors: true });
+  const mat = new THREE.MeshStandardMaterial({ map: grassMat.map, side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1, vertexColors: true });
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uTime, uField: { value: field }, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
     s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
@@ -5871,7 +5916,7 @@ function rebuildLiveRoute() {
 /* ---------- clouds and dust motes ---------- */
 const hazeLum = (hazeCol.r + hazeCol.g + hazeCol.b) / 3;
 const uWorldCloudFar = { value: 0 };
-let worldClouds = null;
+let worldClouds = null, skyCloudPlane = null;
 const uLid = { value: 0 }, uCloudLit = { value: new V3() }, uCloudDark = { value: new V3() }, uCloudHaze = { value: new V3() };
 {
   const clouds = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
@@ -5894,7 +5939,7 @@ const uLid = { value: 0 }, uCloudLit = { value: new V3() }, uCloudDark = { value
         gl_FragColor = vec4(mix(uHaze, col, 0.25 + 0.75 * fade), d * fade * 0.92 * uCloud * mix(1., smoothstep(0.25, 0.6, (vW.y - cameraPosition.y) / length(vW - cameraPosition)), uLid));
       }`
   }));
-  clouds.position.y = 1400; if (WORLD_ROUTE) worldClouds = clouds; clouds.frustumCulled = false; clouds.renderOrder = 2; scene.add(clouds);
+  skyCloudPlane=clouds; clouds.position.y = 1400; if (WORLD_ROUTE) worldClouds = clouds; clouds.frustumCulled = false; clouds.renderOrder = 2; scene.add(clouds);
 
   const n = 700, a = new Float32Array(n * 3);
   for (let i = 0; i < n * 3; i++) a[i] = rnd() * 40;
@@ -6083,6 +6128,12 @@ function stepWeather(dt) {
     worldClouds.position.x = camera.position.x; worldClouds.position.z = camera.position.z;
   }
   worldSkyHorizon?.update(camera.position.x, camera.position.z, landscapeZones, wx);
+  if(openSky){
+    const farmland=landscapeZones.reduce((m,b)=>Math.max(m,landscapeZoneWeight(b,camera.position.x,camera.position.z)),0);
+    const strength=openSky.update(farmland,wx,uTime.value);
+    // Fair weather is provided by the single sampled cloudbank instead of two layers of clouds.
+    if(skyCloudPlane)skyCloudPlane.visible=strength<.985;
+  }
   uCloud.value = wx.cloud; uMote.value = wx.mote; uLid.value = wx.dome; uSunAmt.value = Math.min(1, wx.sun / 10);
   uCloudLit.value.fromArray(wx.cLit); uCloudDark.value.fromArray(wx.cDark); uCloudHaze.value.fromArray(wx.fogCol);
   terrainMat.color.setScalar(wx.ground);                                          // wet ground is darker
@@ -6258,15 +6309,15 @@ lens = new ShaderPass({
     }
     void main(){
       vec2 c = vUv - 0.5; float r2 = dot(c, c);
-      vec2 dir = c * r2 * (0.02 + 0.2 * uSpeed);            // edges streak with speed
+      vec2 dir = c * r2 * (0.008 + 0.052 * uSpeed);            // edges streak with speed
       vec3 dr = uRain > 0.01 ? drops(vUv, uTime) * uRain : vec3(0.);
       vec2 uv0 = vUv + dr.xy;
       vec3 col = vec3(0.);
       for (int i = 0; i < 8; i++) col += texture2D(tDiffuse, uv0 - dir * (float(i) / 7.)).rgb;
       col = col / 8. + dr.z * 0.012;
       if (uPaint > 0.01) col = mix(col, painted(uv0), uPaint);
-      col *= 1. - smoothstep(0.12, 0.62, r2) * 0.55;        // vignette
-      col += (h(vUv * 917. + fract(uTime) * 31.) - 0.5) * 0.035;   // grain
+      col *= 1. - smoothstep(0.12, 0.62, r2) * 0.18;        // vignette
+      col += (h(vUv * 917. + fract(uTime) * 31.) - 0.5) * 0.006;   // grain
       float computerMask = 1. - smoothstep(0.115, 0.16, length((vUv - vec2(0.5, 0.13)) * vec2(5.0, 1.25)));
       col = mix(col, texture2D(tDiffuse, vUv).rgb, computerMask);   // keep the handlebar display crisp while the road streaks
       gl_FragColor = vec4(col, 1.);
@@ -6291,6 +6342,12 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
   settings.graphicsDetail = detail;
   settings.worldGraphics = detail >= 60 ? 'quality' : 'performance';
   const profile = graphicsProfile(detail, { devicePixelRatio: window.devicePixelRatio || 1, worldRoute: WORLD_ROUTE });
+  nextHabitatLayer?.setDetail(detail);
+  for(const mesh of fieldArtTargets){
+    const ranks=mesh.userData.scenicRanks, cut=.35+.65*detail/100;
+    let a=0,b=ranks.length;while(a<b){const m=(a+b)>>>1;if(ranks[m]<=cut)a=m+1;else b=m;}
+    mesh.count=a;
+  }
   const prevProfile = activeGraphicsProfile;
   activeGraphicsProfile = profile;
 
@@ -10485,6 +10542,7 @@ function tick() {
     if (d2 < chunkLoadSq) { if (!c.mesh && !built) { c.mesh = c.build(); built = true; } }
     else if (c.mesh && d2 > chunkUnloadSq) { scene.remove(c.mesh); c.mesh.dispose(); c.mesh = null; }
   }
+  nextHabitatLayer?.update(camera.position.x,camera.position.z);
   if (worldTreeLodChunks.length) {
     const maxTreeDistSq = activeGraphicsProfile.worldTreeRadius * activeGraphicsProfile.worldTreeRadius;
     for (const chunk of worldTreeLodChunks) {
