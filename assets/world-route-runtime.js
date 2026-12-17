@@ -285,10 +285,17 @@ export function createWorldRouteRuntime({
   let routeFinished = false;
   let currentLeg = makeLeg(plannedLegs ? plannedLegs[0].edgeId : chooseInitialEdge(startNodeId, true), startNodeId, 0, 0);
   const completedLegs = [];
+  const completedSurfaceLegs = [];
   const decisions = [];
 
-  function legForProgress(progressMeters) {
-    for (let index = completedLegs.length - 1; index >= 0; index--) {
+  const previewLegs = new WeakMap();
+  function legForProgress(progressMeters, preview = false) {
+    if(preview && progressMeters<currentLeg.startMeters-EPSILON){
+      let low=0,high=completedSurfaceLegs.length-1;
+      while(low<high){const mid=(low+high)>>1;if(completedSurfaceLegs[mid].end<=progressMeters)low=mid+1;else high=mid;}
+      return completedSurfaceLegs[low]?.leg??currentLeg;
+    }
+    for (let index = preview ? -1 : completedLegs.length - 1; index >= 0; index--) {
       const leg = completedLegs[index];
       const endMeters = leg.startMeters + leg.lengthMeters;
       if (progressMeters < endMeters - EPSILON || (Math.abs(progressMeters - endMeters) <= EPSILON && index === completedLegs.length - 1 && !currentLeg)) return leg;
@@ -304,9 +311,15 @@ export function createWorldRouteRuntime({
       const nextPlanIndex = plannedLegs ? leg.planIndex + 1 : null;
       if (finite && nextPlanIndex >= plannedLegs.length) return leg;
       const planIndex=plannedLegs ? (nextPlanIndex % plannedLegs.length) : null;
-      const next = recorded || (plannedLegs ? {edgeId:plannedLegs[planIndex].edgeId} : chooseNextEdge(leg.toNodeId, leg.edgeId, 0));
+      const next = recorded || (plannedLegs ? {edgeId:plannedLegs[planIndex].edgeId} : chooseNextEdge(leg.toNodeId, leg.edgeId, preview ? leg.cadenceStoppedMs : 0, preview ? leg.remoteBranchSelection?.side : null));
       if (!next) throw new Error(`No connected segment leaves node "${leg.toNodeId}"`);
-      leg = makeLeg(next.edgeId, leg.toNodeId, endMeters, planIndex);
+      const cached=previewLegs.get(leg);
+      if(cached?.edgeId===next.edgeId && cached.direction===direction) leg=cached.leg;
+      else {
+        const nextLeg=makeLeg(next.edgeId,leg.toNodeId,endMeters,planIndex);
+        previewLegs.set(leg,{edgeId:next.edgeId,direction,leg:nextLeg});
+        leg=nextLeg;
+      }
     }
     return leg;
   }
@@ -317,6 +330,32 @@ export function createWorldRouteRuntime({
     const routeProgress = finite ? Math.min(target, plannedDistanceMeters) : target;
     const leg = legForProgress(routeProgress);
     return sampleLeg(leg, routeProgress - leg.startMeters);
+  }
+
+  function surfaceForLeg(leg, localProgressMeters) {
+    const local=Math.max(0,Math.min(leg.lengthMeters,localProgressMeters));
+    const retrace=leg.segment.surfaceRetrace;
+    if(retrace){
+      const original=surfaceForLeg(retrace.parent,retrace.start-local);
+      // Keep the side of the road at the actual turn, then ease into the
+      // selected lane in the opposite direction instead of jumping 3.5 m.
+      const t=Math.min(1,local/9), swap=2*t*t*(3-2*t)-1;
+      return {...original,direction:-original.direction,laneFactor:original.laneFactor*swap};
+    }
+    const reversed=leg.reversed?-1:1, ratio=reversed<0 ? 1-local/leg.segment.lengthMeters : local/leg.segment.lengthMeters;
+    const source=leg.segment.surfaceSource;
+    return source ? {id:source.id,ratio:source.from+(source.to-source.from)*ratio,direction:reversed*Math.sign(source.to-source.from),laneFactor:1}
+      : {id:leg.edgeId,ratio,direction:reversed,laneFactor:1};
+  }
+
+  function sampleSurfaceAt(progressMeters) {
+    const number=Number(progressMeters);
+    const target=Number.isFinite(number)?Math.max(0,number):0;
+    const progress=finite?Math.min(target,plannedDistanceMeters):target;
+    const leg=legForProgress(progress,true);
+    const ref=surfaceForLeg(leg,progress-leg.startMeters);
+    if(ref.id==='track-loop' && !finite && plannedLegs?.length===1)ref.keepLapLane=true;
+    return ref;
   }
 
   function getState() {
@@ -426,6 +465,7 @@ export function createWorldRouteRuntime({
       decisions.push(decision);
       if (junction) events.push({ type: 'junction-choice', junctionId: currentNodeId, junctionName: junction.name || currentNodeId, segmentId: branch.edgeId, side: branch.side, diverted: branch.diverted, cadenceStoppedMs: currentLeg.cadenceStoppedMs });
       completedLegs.push(currentLeg);
+      completedSurfaceLegs.push({leg:currentLeg,end:cumulativeProgressMeters});
       currentLeg = makeLeg(branch.edgeId, currentNodeId, cumulativeProgressMeters, nextPlanIndex);
       if (remainingMeters <= EPSILON) break;
     }
@@ -446,6 +486,7 @@ export function createWorldRouteRuntime({
     }
 
     const retrace = currentLeg;
+    completedSurfaceLegs.push({leg:retrace,end:cumulativeProgressMeters});
     const start = sampleLeg(retrace, local);
     const id = `turnaround-${Math.round(cumulativeProgressMeters)}-${segments.size}`;
     const turnNodeId = `${id}-start`;
@@ -459,7 +500,7 @@ export function createWorldRouteRuntime({
     }
     nodes.set(turnNodeId, { id: turnNodeId, x: start.x, y: start.z, elevationMeters: start.y });
     incident.set(turnNodeId, []);
-    const segment = { id, from: turnNodeId, to: previousNodeId, lengthMeters: local, kind: start.surfaceKind, mapPoints, points: mapPoints, elevationProfile, profile: elevationProfile, sampleElevation: createElevationProfileSampler(elevationProfile) };
+    const segment = { id, from: turnNodeId, to: previousNodeId, lengthMeters: local, kind: start.surfaceKind, mapPoints, points: mapPoints, elevationProfile, profile: elevationProfile, sampleElevation: createElevationProfileSampler(elevationProfile), surfaceRetrace: { parent: retrace, start: local } };
     if (retrace.segment.sharedRoad) {
       // Evaluate the parent leg's path directly instead of cutting curves on
       // the turnaround's 25-metre sampled profile.
@@ -484,5 +525,5 @@ export function createWorldRouteRuntime({
     return { junctionId, side, edgeId: branch.edge, label: branch.label || segments.get(branch.edge)?.name || branch.edge };
   }
 
-  return { sampleAt, advance, getState, turnAround, selectNextBranch };
+  return { sampleAt, sampleSurfaceAt, advance, getState, turnAround, selectNextBranch };
 }

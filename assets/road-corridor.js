@@ -191,15 +191,18 @@ export function createSharedRoadCorridor(points, heightAt, {
       *smoothstep(clamp(Math.min(d,length-d)/5,0,1));
     return {...point,y:point.y+(height-point.y)*blend};
   }
-  function sample(ratio, depth=0) {
-    ratio=clamp(ratio,0,1);
-    const d=ratio*length, point=levelSeam(d,pointAt(d)), match=depth<8 ? rangeAt(ratio) : null;
-    if (!match) return point;
+  function matchedStation(match, d) {
     const m=match.matches;
     let a=1,b=m.length-1;
     while(a<b) {const i=(a+b)>>1; if(m[i].d<d) a=i+1; else b=i;}
     const lo=m[a-1], hi=m[a], t=clamp((d-lo.d)/(hi.d-lo.d),0,1);
-    const base=sample((lo.station+(hi.station-lo.station)*t)/length,depth+1);
+    return {ratio:(lo.station+(hi.station-lo.station)*t)/length,direction:lo.direction};
+  }
+  function sample(ratio, depth=0) {
+    ratio=clamp(ratio,0,1);
+    const d=ratio*length, point=levelSeam(d,pointAt(d)), match=depth<8 ? rangeAt(ratio) : null;
+    if (!match) return point;
+    const base=sample(matchedStation(match,d).ratio,depth+1);
     // Keep exact graph endpoints: synthetic loop/connector nodes have independent
     // anchors. Everywhere else fade while the second ribbon tapers to zero.
     const blend=smoothstep(clamp(Math.min(d-loEdge(match), hiEdge(match)-d)/transitionMeters,0,1));
@@ -220,6 +223,12 @@ export function createSharedRoadCorridor(points, heightAt, {
     if(cursor<to) visible.push({from:cursor,to});
     return visible;
   }
+  function pavementOwnerAt(ratio, depth=0) {
+    const match=depth<8?rangeAt(ratio):null;
+    if (!match || ratio<match.from+fade-1e-9 || ratio>match.to-fade+1e-9) return {ratio,direction:1};
+    const next=matchedStation(match,ratio*length), owner=pavementOwnerAt(next.ratio,depth+1);
+    return {ratio:owner.ratio,direction:owner.direction*next.direction};
+  }
   function isSeam(ratio) {
     return ranges.some(r=>Math.min(Math.abs(ratio-r.from),Math.abs(ratio-r.to))<fade*1.9);
   }
@@ -228,7 +237,7 @@ export function createSharedRoadCorridor(points, heightAt, {
     return [[a.d-8,a.d+fade+2],[b.d-fade-2,b.d+8],
       [a.station-6,a.station+16],[b.station-16,b.station+6]].map(([from,to])=>[clamp(from/length,0,1),clamp(to/length,0,1)]);
   });
-  return {length,sample,pavementRanges,isSeam,junctionPaintRanges,ranges:ranges.map(({from,to})=>({from,to})),
+  return {length,sample,pavementRanges,pavementOwnerAt,isSeam,junctionPaintRanges,ranges:ranges.map(({from,to})=>({from,to})),
     ribbonScale(ratio) {
       const r=rangeAt(ratio);
       return r ? 1-smoothstep(clamp(Math.min(ratio*length-loEdge(r),hiEdge(r)-ratio*length)/transitionMeters,0,1)) : 1;
@@ -257,7 +266,7 @@ function splitOnPlane(poly,a,b,winding) {
   }
   return {inside,outside,crossings};
 }
-export function subtractPavementTriangle(subject, owner) {
+export function subtractPavementTriangle(subject, owner, weld = true) {
   const winding=Math.sign(area(owner));
   if(!winding) return [subject];
   let inner=subject;
@@ -269,7 +278,7 @@ export function subtractPavementTriangle(subject, owner) {
     inner=split.inside;
     if(Math.abs(area(inner))<1e-6) return [subject];
   }
-  for(const p of crossings) if(owner.every((a,i)=>sideOf(p,a,owner[(i+1)%3])*winding>=-1e-6)) onPlane(p,owner);
+  if(weld) for(const p of crossings) if(owner.every((a,i)=>sideOf(p,a,owner[(i+1)%3])*winding>=-1e-6)) onPlane(p,owner);
   return fragments;
 }
 
@@ -299,26 +308,27 @@ export function makeRoadSeamClipper(corridor, roadPieces, edgesAt) {
       a=b;
     }
   }
-  function renderClip(ratio,triangle,isSeam,earlierOwns){
+  function renderClip(ratio,triangle,isSeam,earlierOwns,weld=true,tolerance=3.25){
       if(!isSeam(ratio))return [triangle];
       const bounds=boundsFor(triangle), records=new Set();
       const y=triangle.reduce((sum,v)=>sum+v[1]/3,0);
       indexed(bounds,key=>{
         for(const record of cells.get(key)||[]) {
           if(!earlierOwns(ratio,record.ratio) || !overlaps(record.bounds,bounds))continue;
-          if(Math.abs(y-record.tri.reduce((sum,v)=>sum+v[1]/3,0))>3.25)continue;
+          if(Math.abs(y-record.tri.reduce((sum,v)=>sum+v[1]/3,0))>tolerance)continue;
           records.add(record);
         }
       });
       let result=[triangle];
       for(const {tri} of records) {
-        result=result.flatMap(poly=>subtractPavementTriangle(poly,tri));
+        result=result.flatMap(poly=>subtractPavementTriangle(poly,tri,weld));
         if(!result.length)break;
       }
       return result;
   }
   const clipper = {
-    surfaceHeight(x,z,referenceY) {
+    isSeam:corridor.isSeam,
+    surfaceHeight(x,z,referenceY,tolerance=3.25) {
       const probe=[x,0,z];
       let best=Infinity, height;
       for(const record of cells.get(`${Math.floor(x/cell)}:${Math.floor(z/cell)}`)||[]) {
@@ -332,7 +342,7 @@ export function makeRoadSeamClipper(corridor, roadPieces, edgesAt) {
           if(!w||sideOf(probe,a,b)*w< -1e-8||sideOf(probe,b,c)*w< -1e-8||sideOf(probe,c,a)*w< -1e-8)continue;
           onPlane(probe,[a,b,c]);
           const diff=Math.abs(probe[1]-referenceY);
-          if(diff<best&&diff<3.25){best=diff;height=probe[1];}
+          if(diff<best&&diff<tolerance){best=diff;height=probe[1];}
         }
       }
       return height;
@@ -342,8 +352,12 @@ export function makeRoadSeamClipper(corridor, roadPieces, edgesAt) {
     },
     forConnector(isSeam) {
       return {
-        clip:(ratio,triangle)=>renderClip(ratio,triangle,isSeam,()=>true),
-        surfaceHeight:clipper.surfaceHeight
+        isSeam,
+        // The already levelled synthetic approach is clipped in X/Z only.
+        // Welding every tiny cut to a different neighbouring triangle creates
+        // almost vertical slivers on a shallow synthetic climb.
+        clip:(ratio,triangle)=>renderClip(ratio,triangle,isSeam,()=>true,false,.55),
+        surfaceHeight:(x,z,y)=>clipper.surfaceHeight(x,z,y,.55)
       };
     }
   };

@@ -4,7 +4,7 @@ import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
 import {terrainHeightAt} from './world-mountain-terrain.js?v=9';
 const clamp01=t=>Math.max(0,Math.min(1,t));
 const widthOf=kind=>kind==='track'?4.5:kind==='trail'?1.15:kind==='sand'?3.1:3.5;
-export function makeRoadSamples(segments,heightAt,maxStep=4,opticalFrame=(s,r)=>s.sharedRoad?.sample(r)) {
+export function makeRoadSamples(segments,heightAt,maxStep=4,opticalFrame=(s,r)=>s.surfaceElevation?{...s.sharedRoad?.sample(r),y:s.surfaceElevation(r)}:s.sharedRoad?.sample(r)) {
  const out=[];
  for(const seg of segments){
   if(seg.logicalOnly||seg.mapPoints.length<2)continue;

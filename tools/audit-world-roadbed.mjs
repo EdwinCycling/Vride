@@ -44,10 +44,19 @@ if (after) {
     if (corridor.ranges.length) leg.sharedRoad = corridor;
   }
 }
+if (page.includes('connectPienzaRoadSurface')) {
+  const {connectPienzaRoadSurface,connectBorderlandsRoadSurface}=await load('ride-surface');
+  connectPienzaRoadSurface(graph.segments,elevation);
+  connectBorderlandsRoadSurface(graph.segments,elevation);
+  if(page.includes('connectWorldCrossingHeights'))(await load('world-crossing-heights')).connectWorldCrossingHeights(graph.segments,elevation);
+}
 const byId = new Map(graph.segments.map(leg => [leg.id, leg]));
 // Identical survey stations, checked against each revision's own rendered centre and edges.
 const probes = makeRoadSamples(graph.segments.map(leg => ({...leg, sharedRoad:null})), elevation, 2.6,
-  (leg, ratio) => byId.get(leg.id).sharedRoad?.sample(ratio));
+  (leg, ratio) => {
+    const original=byId.get(leg.id), position=original.sharedRoad?.sample(ratio);
+    return original.surfaceElevation ? {...position,y:original.surfaceElevation(ratio)} : position;
+  });
 let terrainSamples = makeRoadSamples(graph.segments, elevation);
 if (!after) {
   terrainSamples = [];

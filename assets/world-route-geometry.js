@@ -391,7 +391,8 @@ export function createWorldRouteStartApproach(graph, {
     profileBaseMeters: elevationProfile[0][1],
     mapPoints,
     elevationProfile,
-    logicalOnly: true
+    logicalOnly: true,
+    surfaceSource: { id: source.id, from: canonicalDistanceAt(0) / source.lengthMeters, to: canonicalDistanceAt(routeLength) / source.lengthMeters }
   };
   return { node: approachNode, segment: approachSegment, startNodeId: approachNodeId };
 }
@@ -476,6 +477,17 @@ export function buildWorldRouteGeometry(graph, {
       mapPoints
     };
   });
+  // The synthetic closure originally doubled back beside an elevated earlier
+  // pass of Pienza, putting its asphalt directly over the player's camera.
+  // Continue the recorded heading first, curve around that pass, then join
+  // the existing link. Keep both anchors and the GPX/virtual ride distance.
+  const pienzaClose=segments.find(segment=>segment.id==='pienza-close');
+  if(pienzaClose && pienzaClose.from==='pienza-finish' && routePolylineLength(pienzaClose.mapPoints)>600){
+    const old=pienzaClose.mapPoints,total=routePolylineLength(old),origin=old[0];
+    const routeOut=[[-.35,15],[7,32],[29,40],[52,28],[64,6],[66,-34],[57,-85],[45,-130]];
+    const controls=[origin,...routeOut.map(([x,z])=>[origin[0]+x,origin[1]+z]),pointAtDistance(old,180),pointAtDistance(old,200)];
+    pienzaClose.mapPoints=[...smoothRoutePolyline(controls,{maxPointSpacingMeters}).slice(0,-1),...slicePolyline(old,200,total)];
+  }
   return {
     ...graph,
     nodes,

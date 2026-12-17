@@ -1737,8 +1737,8 @@ import { mountRaceHud } from './assets/race-hud.js?v=1';
 import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=4';
 import { sampleRideGrade, createStandaloneGradeSampler, trainerGradeTarget, nextTrainerGrade } from './assets/ride-load-transition.js?v=2';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN } from './assets/cycling-physics.js?v=3';
-import { createPolylineSampler, worldRoadStep, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
-import { splitRoadRange, roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
+import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
+import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
 import { windyCanyonWind } from './assets/world-windy.js?v=1';
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=21';
@@ -1746,8 +1746,10 @@ import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
 import { buildStelvioRoadSupports } from './assets/stelvio-road-support.js?v=1';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround } from './assets/world-mountain-terrain.js?v=9';
-import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=1';
+import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=2';
+import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=1';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
+import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, roadApronHeight, WOOD_DECK_LIFT } from './assets/ride-surface.js?v=1';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
@@ -2136,9 +2138,9 @@ function harmonizeWorldRouteElevations(graph) {
 let createWorldRoadSeamClipper;
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=36');
-  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=19');
-  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=13');
-  const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=3');
+  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=20');
+  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=14');
+  const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=4');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
   worldTimeTrialModule = await import('./assets/world-time-trials.js?v=2');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
@@ -2158,6 +2160,9 @@ if (WORLD_ROUTE) {
       ratio => heightAt(segment.elevationProfile, ratio * segment.lengthMeters), sharedRoadOptionsFor(segment));
     if (corridor.ranges.length) segment.sharedRoad = corridor;
   }
+  connectPienzaRoadSurface(worldRouteGraph.segments,heightAt);
+  connectBorderlandsRoadSurface(worldRouteGraph.segments,heightAt);
+  connectWorldCrossingHeights(worldRouteGraph.segments,heightAt);
   // Densify long synthetic closures as well as native GPX; projection, plants and ground share the optical road.
   worldRouteSamples = makeRoadSamples(worldRouteGraph.segments, heightAt);
   const routeParam = new URLSearchParams(location.search).get('route');
@@ -2566,7 +2571,6 @@ const pacerActors = new Map();
 const onlineRiderModels = new Map();
 const pacerSession = { active: false, startedMoving: false, riders: [], lastHudAt: 0 };
 const worldRaceActors = [];
-const WORLD_RIDER_ROOT_OFFSET_METERS = 0.12;
 const WORLD_RACE_AI_RIDER_COUNT = 29;
 let worldRaceSimulation = null, worldRaceStarted = false, worldRaceStopped = false, worldRaceOriginMeters = null, worldRaceResult = null;
 const pacerUnitCylinder = new THREE.CylinderGeometry(1, 1, 1, 8);
@@ -2985,11 +2989,7 @@ function updateWorldRaceActors(dt, paused) {
     updateWorldRaceNameTag(actor.nameTag, raceNumber);
     if (actor.model.kitId !== kit.id) applyRiderKit(actor.model, kit.id);
     actor.model.root.visible = true;
-    at(worldRaceOriginMeters + rider.distanceMeters, rider.pose || (rider.pose = mkPose()));
-    const pose = rider.pose;
-    actor.model.root.position.copy(pose.p).addScaledVector(pose.r, rider.lateralMeters);
-    actor.model.root.position.y += WORLD_ROUTE ? WORLD_RIDER_ROOT_OFFSET_METERS : .015;
-    actor.model.root.rotation.y = Math.atan2(pose.t.x, pose.t.z);
+    if (!placeRiderOnRoad(actor.model, worldRaceOriginMeters + rider.distanceMeters, rider.lateralMeters)) continue;
     if (!paused) actor.phase += Math.max(0, dt) * (rider.powerWatts > 5 ? Math.PI * 2 * 78 / 60 : 0);
     actor.model.crankArm.rotation.x = actor.phase;
     updatePacerLegs(actor.model, actor.phase); updatePacerDrivetrain(actor.model, actor.phase);
@@ -3307,6 +3307,9 @@ function pacerPathsConflict(a, b) {
       gap = Math.abs(aDistance - bDistance);
     }
     if (gap >= PACER_LONG_CLEARANCE) continue;
+    // Gravel singletrack has no safe overtake, even if the user's lane switch
+    // is still set to Left/Right for the next stretch of normal asphalt.
+    if (WORLD_ROUTE && [a,b].some(rider=>worldRideSurface?.isSingleTrack(worldRouteRuntime.sampleSurfaceAt(Math.max(0,rider.routeS+(Number(rider.speed)||0)*seconds))))) return true;
     if (Math.abs(pacerLaneAt(a, seconds) - pacerLaneAt(b, seconds)) < PACER_LATERAL_CLEARANCE) return true;
   }
   return false;
@@ -3400,13 +3403,10 @@ function updatePacerSimulation(dt, paused) {
       rider.distance += travelled; rider.warmupDistance += travelled;
       rider.lane += (rider.laneTarget - rider.lane) * Math.min(1, dt * 1.8);
       rider.cadencePhase += dt * (rider.power > 5 ? Math.PI * 2 * 78 / 60 : 0);
-      const actor = rider.model; at(rider.routeS, rider.pose);
+      const actor = rider.model;
       actor.root.scale.setScalar(config.scale);
       actor.root.visible = !rider.finished && Math.abs(rider.distance - st.dist) <= 180;
-      if (actor.root.visible) {
-        actor.root.position.copy(rider.pose.p).addScaledVector(rider.pose.r, rider.lane);
-        // The virtual-world road mesh sits 12 cm above its terrain profile; align the tyre bottoms to asphalt.
-        actor.root.position.y += WORLD_ROUTE ? WORLD_RIDER_ROOT_OFFSET_METERS : .015; actor.root.rotation.y = Math.atan2(rider.pose.t.x, rider.pose.t.z);
+      if (actor.root.visible && placeRiderOnRoad(actor, rider.routeS, rider.lane)) {
         actor.crankArm.rotation.x = rider.cadencePhase;
         updatePacerLegs(actor, rider.cadencePhase);
         updatePacerDrivetrain(actor, rider.cadencePhase);
@@ -4194,6 +4194,48 @@ if (WORLD_ROUTE) {
 }
 const asphaltNormal = imgTex(imgAsphaltN); asphaltNormal.repeat.set(7 / 3, 4);
 const roadHalfWidth = TRACK_ROUTE ? TRACK_SURFACE_WIDTH_METERS / 2 : 3.5;
+const standaloneRoadSteps=roadStripRows(P,LOOP_ROUTE)-1;
+const standaloneRideSurface=WORLD_ROUTE?null:createRibbonRideSurface([{from:0,to:1,steps:standaloneRoadSteps}],ratio=>{
+  const i=Math.round(ratio*standaloneRoadSteps)%N,p=P[i],r=R[i],w=roadHalfWidth;
+  return {a:[Math.fround(p.x-r.x*w),Math.fround(p.y),Math.fround(p.z-r.z*w)],
+    b:[Math.fround(p.x+r.x*w),Math.fround(p.y),Math.fround(p.z+r.z*w)],aLane:-w,bLane:w};
+},{cacheRows:false,wraps:LOOP_ROUTE});
+let worldRideSurface;
+const roadRatio=s=>LOOP_ROUTE?((s%LEN)+LEN)%LEN/LEN:Math.max(0,Math.min(1,s/LEN));
+function sampleRoadContact(progress,lane,out,ref){
+  if(WORLD_ROUTE)return worldRideSurface?.sample(ref??worldRouteRuntime.sampleSurfaceAt(progress),lane,out);
+  const ratio=roadRatio(progress);
+  const contact=standaloneRideSurface.sample(ratio,lane,.30,out);
+  if(contact)contact.ratio=ratio;
+  return contact;
+}
+const riderRoadContact={}, riderBikePose={};
+function placeRiderOnRoad(model, progress, lane, ref){
+  let fitted=false;
+  const bike=riderBikePose, scale=model.root.scale.x;
+  if(WORLD_ROUTE){
+    const around=distance=>spread=>ref?[]:[worldRouteRuntime.sampleSurfaceAt(distance-spread),worldRouteRuntime.sampleSurfaceAt(distance+spread)];
+    fitted=worldRideSurface.fitBicycle(ref??worldRouteRuntime.sampleSurfaceAt(progress),lane,scale,bike,around(progress));
+    const finish=worldSelectedTrial?.distanceMeters;
+    if(!fitted && !ref && finish && progress>=finish-1.6*scale){
+      // A time trial may end at the last polygon of a road (no asphalt
+      // after the line). Let the bike's front wheel, not its center, stop there.
+      const stop=finish-1.6*scale;
+      fitted=worldRideSurface.fitBicycle(worldRouteRuntime.sampleSurfaceAt(stop),lane,scale,bike,around(stop));
+    }
+  }else{
+    // Open imported rides have no phantom asphalt beyond either endpoint.
+    const center=LOOP_ROUTE?progress:Math.max(.66*scale,Math.min(LEN-.66*scale,progress));
+    for(const candidate of [lane,lane*.5,0]){
+      const contact=sampleRoadContact(center,candidate,riderRoadContact);
+      if(contact && placeBicycleOnRoad(contact,(x,z,y)=>standaloneRideSurface.heightAt(contact.ratio,x,z,y),scale,bike).grounded){fitted=true;break;}
+    }
+  }
+  if(!fitted){model.root.visible=false;return false;}
+  model.root.position.set(bike.x,bike.y,bike.z);
+  model.root.rotation.set(-bike.pitch,bike.yaw,0,'YXZ');
+  return true;
+}
 const road = new THREE.Mesh(strip(-roadHalfWidth, 0, roadHalfWidth, 0, 0, 1, TILES),
   new THREE.MeshStandardMaterial({ map: TRACK_ROUTE ? trackVisuals.rubberTexture : asphaltMap, roughnessMap: wetTex(), roughness: 1, metalness: 0, normalMap: TRACK_ROUTE ? null : asphaltNormal, normalScale: new THREE.Vector2(1.2, 1.2), envMapIntensity: 1 }));
 road.receiveShadow = true;
@@ -4296,36 +4338,16 @@ if (WORLD_ROUTE) {
   worldJunctionRoadMaterial.roughnessMap = originalWet;
   worldJunctionRoadMaterial.polygonOffsetFactor = -2.5;
   worldJunctionRoadMaterial.needsUpdate = true;
-  const visualLength = points => points.slice(1).reduce((length, point, index) => length + Math.hypot(point[0] - points[index][0], point[1] - points[index][1]), 0);
-  const worldSeamClippers=new Map();
-  const roadFrameAt = (segment, ratio, width, mapLength) => {
-    const shared = segment.sharedRoad?.sample(ratio);
-    const xyAt = fraction => {
-      const point = segment.sharedRoad?.sample(fraction);
-      return point ? [point.x, point.z] : polylineAt(segment.mapPoints, fraction);
-    };
-    const [x,z] = shared ? [shared.x,shared.z] : xyAt(ratio);
-    const tangentDelta = 2/Math.max(4,mapLength);
-    const [px,pz]=xyAt(Math.max(0,ratio-tangentDelta));
-    const [nx,nz]=xyAt(Math.min(1,ratio+tangentDelta));
-    const dx=nx-px,dz=nz-pz,length=Math.hypot(dx,dz)||1,rx=-dz/length,rz=dx/length;
-    const y = (shared?.y ?? profileHeightAt(segment.elevationProfile, ratio*segment.lengthMeters))+.12;
-    let left=width/2,right=width/2;
-    if(segment.kind==='trail'){
-      const station=ratio*segment.lengthMeters;
-      const rough=phase=>Math.sin(station*.19+phase)*.18+Math.sin(station*.63+phase*1.7)*.1+Math.sin(station*1.61+phase*2.3)*.055;
-      left=Math.max(.42,Math.min(1.15,.68+rough(.8)));right=Math.max(.42,Math.min(1.15,.68+rough(2.9)));
-    }
-    const textureV=ratio*mapLength*.1;
-    return [[x+rx*left,y,z+rz*left,0,textureV],[x-rx*right,y,z-rz*right,1,textureV]];
-  };
-  const buildGraphRoadRun = (segment, fromRatio, toRatio, width, material, steps, mapLength, unpainted) => {
+  const worldSeamClippers=new Map(), worldLayouts=new Map(), worldAprons=new Map();
+  const roadFrameAt = (layout,ratio) => {const row=layout.row(ratio);return [row.a,row.b];};
+  const buildGraphRoadRun = (layout, fromRatio, toRatio, material, steps, unpainted) => {
+    const {segment}=layout;
     const positions = new Float32Array((steps + 1) * 6), uv = new Float32Array((steps + 1) * 4);
     const indices = [], clipper = worldSeamClippers.get(segment.id), extraPoints = [], extraUvs = [];
     let prior;
     for (let i=0;i<=steps;i++) {
       const ratio=fromRatio+(toRatio-fromRatio)*i/steps;
-      const pair=roadFrameAt(segment,ratio,width,mapLength);
+      const pair=roadFrameAt(layout,ratio);
       positions.set([...pair[0].slice(0,3),...pair[1].slice(0,3)],i*6);
       uv.set([pair[0][3],pair[0][4],pair[1][3],pair[1][4]],i*4);
       if(i){
@@ -4365,8 +4387,9 @@ if (WORLD_ROUTE) {
     return joined;
   };
   const buildGraphRoad = chunk => {
-    const {segment,width,material,mapLength,runs}=chunk;
-    const parts=runs.map(run=>buildGraphRoadRun(segment,run.from,run.to,width,material,run.steps,mapLength,run.unpainted));
+    const {layout,material,runs}=chunk;
+    const {segment}=layout;
+    const parts=runs.map(run=>buildGraphRoadRun(layout,run.from,run.to,material,run.steps,run.unpainted));
     const geometry=joinedGeometry(parts.map(part=>part.geometry));
     const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;
     mesh.name='World road batch';
@@ -4377,33 +4400,6 @@ if (WORLD_ROUTE) {
   // Roads are prepared in short spatial chunks. A bounded area is resident around
   // the rider; new chunks are built before they enter view and old ones are freed.
   const worldRoadChunks = [];
-  const makeGraphRoad = (segment, fromRatio = 0, toRatio = 1, width = 7, material = worldRoadMaterial, junctionRanges = []) => {
-    const mapLength=visualLength(segment.mapPoints), shared=segment.sharedRoad;
-    const stepsPerPart=(from,to)=>Math.max(1,Math.ceil((to-from)*mapLength/worldRoadStep(segment.kind)));
-    const boundsAt=ratio=>{
-      const p=shared?.sample(ratio);
-      return p ? [p.x,p.z] : polylineAt(segment.mapPoints,ratio);
-    };
-    const paintJunctions=material===worldRoadMaterial ? [...junctionRanges,...(shared?.junctionPaintRanges??[])] : [];
-    const paintCuts=paintJunctions.flat();
-    // Bound and stream by space before splitting geometry. Local switches of
-    // paint texture and omitted duplicate sections stay in the same GPU draw.
-    for(const chunk of splitRoadRange(boundsAt,mapLength,fromRatio,toRatio,850)){
-      const runs=[];
-      for(const range of shared?.pavementRanges(chunk.from,chunk.to)??[{from:chunk.from,to:chunk.to}]){
-        const cuts=[range.from,range.to];
-        for(const v of paintCuts)if(v>range.from&&v<range.to)cuts.push(v);
-        cuts.sort((a,b)=>a-b);
-        for(let i=1;i<cuts.length;i++){
-          const from=cuts[i-1],to=cuts[i],middle=(from+to)*.5;
-          if(to-from<1e-8)continue;
-          const unpainted=paintJunctions.some(([a,b])=>middle>=a&&middle<=b);
-          runs.push({from,to,steps:stepsPerPart(from,to),unpainted});
-        }
-      }
-      if(runs.length)worldRoadChunks.push({...chunk,segment,width,material,mapLength,runs,mesh:null});
-    }
-  };
   let roadStreamNextScan=0, roadStreamQueue=[];
   const setVergeLOD=(mesh,distance)=>{
     const verge=mesh?.children[0];
@@ -4430,50 +4426,32 @@ if (WORLD_ROUTE) {
     }
     if (testTrainerEnabled && scan) { document.documentElement.dataset.roadChunksLoaded=String(worldRoadChunks.filter(chunk=>chunk.mesh).length);document.documentElement.dataset.roadChunksTotal=String(worldRoadChunks.length); }
   };
-  const gpxMeetingNodes = new Set(worldRouteGraph.segments.filter(segment=>segment.sharedRoad)
+  const gpxMeetingNodes = new Set(worldRouteGraph.segments.filter(segment=>segment.kind==='gpx-route')
     .flatMap(segment=>[segment.from,segment.to]));
+  const junctionNodes = new Set(worldRouteGraph.junctions.map(item=>item.id));
   for (const segment of worldRouteGraph.segments) {
-    if (segment.logicalOnly) continue;
-    if (segment.kind === 'sand') continue; // no visible road in the desert
-    const isTrail = segment.kind === 'trail';
-    const segmentWidth = isTrail ? 1.3 : segment.kind === 'track' ? 9 : 7;
-    const segmentMapLength = Math.max(1, visualLength(segment.mapPoints));
-    const footbridges = isTrail && segment.id === 'pine-hollow-mtb'
-      ? (segment.scenery?.footbridges || (segment.scenery?.footbridge ? [segment.scenery.footbridge] : []))
-      : [];
-    if (footbridges.length) {
-      let cursor = 0;
-      for (const bridge of [...footbridges].sort((a, b) => a.at - b.at)) {
-        const halfRatio = bridge.deckLengthMeters / (2 * segmentMapLength);
-        const bridgeStart = Math.max(cursor, bridge.at - halfRatio), bridgeEnd = Math.min(1, bridge.at + halfRatio);
-        if (bridgeStart > cursor) makeGraphRoad(segment, cursor, bridgeStart, segmentWidth, worldTrailMaterial);
-        cursor = Math.max(cursor, bridgeEnd);
-      }
-      if (cursor < 1) makeGraphRoad(segment, cursor, 1, segmentWidth, worldTrailMaterial);
-    } else {
-      const material = isTrail ? worldTrailMaterial : segment.kind === 'track' ? worldTrackMaterial : worldRoadMaterial;
-      const clearPaintAt = id => material===worldRoadMaterial
-        ? (worldRouteGraph.junctions.some(item=>item.id===id) ? 24 : gpxMeetingNodes.has(id) ? 16 : 0) : 0;
-      const from=Math.min(.49,clearPaintAt(segment.from)/segmentMapLength);
-      const to=1-Math.min(.49,clearPaintAt(segment.to)/segmentMapLength);
-      // Use unpainted asphalt in place of (not stacked on top of) the road at a junction.
-      const junctionRanges=[];
-      if(from>0)junctionRanges.push([0,from]);
-      if(to<1)junctionRanges.push([to,1]);
-      makeGraphRoad(segment,0,1,segmentWidth,material,junctionRanges);
-    }
+    if(segment.logicalOnly)continue;
+    const isTrail=segment.kind==='trail';
+    const material=isTrail?worldTrailMaterial:segment.kind==='track'?worldTrackMaterial:worldRoadMaterial;
+    const clearPaintAt=id=>junctionNodes.has(id)?24:gpxMeetingNodes.has(id)?16:0;
+    const mapLength=segment.mapPoints.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-segment.mapPoints[i][0],p[1]-segment.mapPoints[i][1]),0);
+    const from=Math.min(.49,clearPaintAt(segment.from)/Math.max(1,mapLength));
+    const to=1-Math.min(.49,clearPaintAt(segment.to)/Math.max(1,mapLength));
+    const junctionRanges=material!==worldRoadMaterial?[]:[...(from>0?[[0,from]]:[]),...(to<1?[[to,1]]:[])];
+    const bridges=segment.id===pineTrailSegment?.id?pineBridges.map(d=>({...d,deckWidthMeters:d.deckWidthMeters||2.55})):[];
+    const layout=createWorldRoadLayout(segment,profileHeightAt,{junctionRanges,bridges});
+    worldLayouts.set(segment.id,layout);
+    for(const chunk of layout.chunks)worldRoadChunks.push({...chunk,layout,material,mesh:null});
   }
-  for(const segment of worldRouteGraph.segments.filter(segment=>segment.sharedRoad)){
-    const parts=worldRoadChunks.filter(chunk=>chunk.segment===segment);
-    if(!parts.length) continue;
-    const frame=ratio=>roadFrameAt(segment,ratio,parts[0].width,parts[0].mapLength);
-    const primary=createWorldRoadSeamClipper(segment.sharedRoad,parts.flatMap(chunk=>chunk.runs),frame);
+  for(const layout of worldLayouts.values()){
+    const {segment}=layout;
+    if(!segment.sharedRoad || !layout.chunks.length)continue;
+    const frame=ratio=>roadFrameAt(layout,ratio);
+    const primary=createWorldRoadSeamClipper(segment.sharedRoad,layout.chunks.flatMap(chunk=>chunk.runs),frame);
     worldSeamClippers.set(segment.id,primary);
     const connector=worldRouteGraph.segments.find(edge=>edge.kind==='gpx-connector'&&edge.from===segment.to&&edge.to===segment.from);
     if(connector){
-      // The connector is a separate riding leg, but its final merge does not
-      // need pavement on top of the original GPX. Outside these endpoint joins
-      // keep its deliberately separate synthetic alignment.
+      // Near the endpoints only, where the synthetic road can merge into the GPX pavement.
       const endZone=Math.min(.3,64/connector.lengthMeters);
       worldSeamClippers.set(connector.id,primary.forConnector(ratio=>ratio<endZone||ratio>1-endZone));
     }
@@ -4518,7 +4496,8 @@ if (WORLD_ROUTE) {
       const plankLength = 0.34, plankCount = Math.ceil(deckLength / 0.38), plankGeo = new THREE.BoxGeometry(deckWidth, 0.12, plankLength);
       for (let i = 0; i < plankCount; i++) {
         const along = -deckLength / 2 + (i + 0.5) * deckLength / plankCount, plank = new THREE.Mesh(plankGeo, woodMats[i % woodMats.length]);
-        plank.position.set(pineBridge.x + tx * along, roadY + 0.18, pineBridge.z + tz * along); plank.rotation.y = rotationY;
+        plank.position.set(pineBridge.x + tx * along, roadY + WOOD_DECK_LIFT - .06, pineBridge.z + tz * along); plank.rotation.y = rotationY;
+        plank.name = 'Pine Hollow bridge deck';
         plank.castShadow = true; plank.receiveShadow = true; scene.add(plank);
       }
       const railGeo = new THREE.BoxGeometry(0.14, 0.14, deckLength + 0.3), postGeo = new THREE.BoxGeometry(0.14, 0.5, 0.14), railMat = woodMats[2];
@@ -4534,7 +4513,7 @@ if (WORLD_ROUTE) {
     }
   }
   // A small paved apron joins the road edges cleanly where several graph legs meet.
-  const pavedNodes = new Map(worldRouteGraph.junctions.map(item => [item.id, worldRouteGraph.nodes.find(node => node.id === item.id)]));
+  const pavedNodes = new Map([...junctionNodes,...gpxMeetingNodes].map(id=>[id,worldRouteGraph.nodes.find(node=>node.id===id)]));
   const summitNode = worldRouteGraph.nodes.find(node => node.id === 'hill-summit');
   if (summitNode) pavedNodes.set(summitNode.id, summitNode);
   for (const node of pavedNodes.values()) {
@@ -4542,12 +4521,33 @@ if (WORLD_ROUTE) {
     const edge = worldRouteGraph.segments.find(segment => segment.from === node.id || segment.to === node.id);
     const endpointHeight = edge ? profileHeightAt(edge.elevationProfile, edge.from === node.id ? 0 : edge.lengthMeters) : 0;
     const centerY = Number.isFinite(Number(node.elevationMeters)) ? Number(node.elevationMeters) : endpointHeight;
-    const radius = node.id === 'track-gate' ? 6.5 : 5.5;
+    const radius = node.id === 'track-gate' ? 6.5 : junctionNodes.has(node.id) || node.id==='hill-summit' ? 5.5 : 4.1;
     const apron = new THREE.Mesh(new THREE.CircleGeometry(radius, 40).rotateX(-Math.PI / 2), worldJunctionRoadMaterial);
-    apron.position.set(node.x, centerY + 0.13, node.y);
-    apron.renderOrder = 1;
+    apron.position.set(node.x, roadApronHeight(worldLayouts,node,centerY,radius), node.y);
+    apron.name='World road junction'; apron.renderOrder = 1;
     scene.add(apron);
+    worldAprons.set(node.id,{x:node.x,y:apron.position.y,z:node.y,radius});
   }
+  const sandApproaches=new Map();
+  const desertLayout=worldLayouts.get('sahara-dunes'), shoreApron=worldAprons.get('coast-start');
+  if(desertLayout && shoreApron){
+    const shore=createCoastSandApproach(desertLayout,meshH,shoreApron.y);
+    sandApproaches.set('sahara-dunes',shore);
+    const sandMat=new THREE.MeshStandardMaterial({map:imgTex(imgGravel,true),color:0xb38a51,roughness:1,transparent:true,side:THREE.DoubleSide,depthWrite:false});
+    sandMat.onBeforeCompile=shader=>{
+      shader.vertexShader='attribute float aShoreOpacity; varying float vShoreOpacity;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vShoreOpacity=aShoreOpacity;');
+      shader.fragmentShader='varying float vShoreOpacity;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.a*=vShoreOpacity;');
+    };
+    for(const patch of shore.meshes){
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.BufferAttribute(patch.positions,3));
+      geometry.setAttribute('uv',new THREE.BufferAttribute(patch.uv,2));
+      geometry.setAttribute('aShoreOpacity',new THREE.BufferAttribute(patch.opacity,1));
+      geometry.setIndex(new THREE.BufferAttribute(patch.indices,1));geometry.computeVertexNormals();
+      const mesh=new THREE.Mesh(geometry,sandMat);mesh.name='Sahara sand apron';mesh.receiveShadow=true;scene.add(mesh);
+    }
+  }
+  worldRideSurface=createWorldRideSurface(worldLayouts,{clippers:worldSeamClippers,aprons:worldAprons,groundHeight:meshH,sandApproaches});
   // World roads have no center stripe; junction aprons and approaches also omit edge paint.
   const tourRoadMessages = [
     ['TOUR DE FRANCE', 'ALLEZ POGAČAR!'], ['HUP HUP!', 'JONAS VINGEGAARD'],
@@ -7771,7 +7771,7 @@ async function openTimeTrialDialog() {
   $('timeTrialDialog').showModal();
   try {
     const [map, geometry, catalog] = await Promise.all([
-      import('./assets/world-map-graph.js?v=36'), import('./assets/world-route-geometry.js?v=13'),
+      import('./assets/world-map-graph.js?v=36'), import('./assets/world-route-geometry.js?v=14'),
       import('./assets/world-time-trials.js?v=2')
     ]);
     worldTimeTrialModule = catalog;
@@ -7922,7 +7922,7 @@ try {
 } catch {}
 async function openWorldMapDialog() {
   worldMapUi ||= await import('./assets/world-map-graph.js?v=36');
-  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=19');
+  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=20');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
   const routeSelect=$('worldCircuitSelect');
@@ -9873,8 +9873,20 @@ const MASS = 80, LANE_OFFSETS = TRACK_ROUTE
   ? { left: -2.8, center: 0, right: 2.8 }
   : { left: -1.75, center: 0, right: 1.75 }, clock = new THREE.Clock();
 let laneOffset = LANE_OFFSETS[settings.lanePosition], targetLaneOffset = laneOffset;
-const pose = mkPose(), ahead = mkPose(), probe = mkPose(), cameraFollowPose = mkPose(), look = new V3(), sunNdc = new V3(), fwd = new V3();
-let lean = 0, phase = 0, huT = 0, first = true;
+const pose = mkPose(), look = new V3(), sunNdc = new V3(), fwd = new V3();
+const playerRoadContact={}, playerRoadAhead={}, playerLeanProbe={}, cameraRoadBehind={}, streamRoadContact={};
+let lean = 0, phase = 0, huT = 0, first = true, playerBike = null;
+function updateVisiblePlayerBike() {
+  const active=cameraViewIndex>=2 && !!window.icsaActivity;
+  if(!active){ if(playerBike)playerBike.root.visible=false; return; }
+  playerBike??=makePacerCyclist('player-bike',settings.kit);
+  if(playerBike.kitId!==settings.kit)applyRiderKit(playerBike,settings.kit);
+  playerBike.root.visible=true;
+  if(!placeRiderOnRoad(playerBike,st.s,laneOffset))return;
+  playerBike.crankArm.rotation.x=phase;
+  updatePacerLegs(playerBike,phase);updatePacerArms(playerBike,0,0,0);updatePacerDrivetrain(playerBike,phase);
+  for(const wheel of playerBike.wheels)wheel.rotation.x=st.dist/.337;
+}
 // scenery mode's weather, in order, and how many seconds each one stays
 const SCENE_PLAN = XMAS ? [['snow', 280], ['mist', 100], ['snow', 180], ['golden', 95]] : [['golden', 200], ['mist', 110], ['rain', 130], ['overcast', 70], ['golden', 90]];
 let scene_t = 0, scene_i = 0;
@@ -10234,26 +10246,18 @@ function updateWorldRouteDisplay() {
 }
 
 // Network riders use the same geometry as pacers, but are driven only by server positions.
-const onlinePose = mkPose();
+const worldPresenceContact={};
 let lastWorldPresenceUpdate = 0, cachedWorldPresence = null;
 function worldPresence() {
   if (performance.now() - lastWorldPresenceUpdate < 1000 && cachedWorldPresence) return cachedWorldPresence;
   lastWorldPresenceUpdate = performance.now();
-  const state = worldRouteRuntime.getState(), point = state.position;
-  // Synthetic turnaround segments are private to each rider: match them to the original road.
-  let road = state.segmentId;
-  if (road.startsWith('turnaround-')) {
-    let best = Infinity;
-    for (const sample of worldRouteSamples) {
-      const distance = (sample.x - point.x) ** 2 + (sample.z - point.z) ** 2;
-      if (distance < best) { best = distance; road = sample.segmentId; }
-    }
-  }
-  at(state.progressMeters, onlinePose);
-  return cachedWorldPresence = {active:true, route:'world', road, position:state.segmentProgressMeters,
-    routeName:window.icsaActivity?.routeName || selectedRouteLabel(), powerW:Number(telemetry.live.power) || 0,
-    length:state.segmentLengthMeters, loop:false, x:point.x, y:point.y, z:point.z,
-    heading:Math.atan2(onlinePose.t.x, onlinePose.t.z)};
+  const ref=worldRouteRuntime.sampleSurfaceAt(st.s);
+  const contact=worldRideSurface.sample(ref,0,worldPresenceContact);
+  const segment=worldRouteGraph.segments.find(s=>s.id===ref.id);
+  if(!contact||!segment) return null;
+  return cachedWorldPresence={active:true,route:'world',road:ref.id,position:ref.ratio*segment.lengthMeters,
+    routeName:window.icsaActivity?.routeName || selectedRouteLabel(),powerW:Number(telemetry.live.power)||0,
+    length:segment.lengthMeters,loop:false,x:contact.x,y:contact.y,z:contact.z,heading:Math.atan2(contact.tx,contact.tz)};
 }
 function drawOnlineRiders() {
   const state = window.vrideRideState;
@@ -10274,15 +10278,10 @@ function drawOnlineRiders() {
     let model = onlineRiderModels.get(rider.id);
     if (!model) { model = makePacerCyclist(`online-${rider.id}`, rider.kit, { isPacer: false }); onlineRiderModels.set(rider.id, model); }
     if (model.kitId !== rider.kit) applyRiderKit(model, rider.kit);
-    if (state.route === 'world') {
-      onlinePose.p.set(rider.x, rider.y, rider.z);
-      onlinePose.t.set(Math.sin(rider.heading), 0, Math.cos(rider.heading));
-      onlinePose.r.set(-onlinePose.t.z, 0, onlinePose.t.x);
-    } else at(rider.position, onlinePose);
+    const ref=state.route==='world'?worldRideSurface.remoteReference(rider):null;
+    if (state.route==='world'&&!ref) { model.root.visible=false; continue; }
     model.root.visible = true;
-    model.root.position.copy(onlinePose.p).addScaledVector(onlinePose.r, 1.75);
-    model.root.position.y += state.route === 'world' ? WORLD_RIDER_ROOT_OFFSET_METERS : .015;
-    model.root.rotation.y = Math.atan2(onlinePose.t.x, onlinePose.t.z);
+    if(!placeRiderOnRoad(model,rider.position,1.75,ref))continue;
     const phase = performance.now() / 180;
     model.crankArm.rotation.x = phase;
     updatePacerLegs(model, phase); updatePacerArms(model, 0, 0, 0); updatePacerDrivetrain(model, phase);
@@ -10326,7 +10325,8 @@ function tick() {
   st.power += (st.target - st.power) * Math.min(1, dt * 3);
   at(st.s, pose);
   if (WORLD_ROUTE) {
-    updateWorldTerrainDetail(pose.p.x, pose.p.z); updateWorldRoadStreaming(pose.p.x, pose.p.z); updateWorldRoadside(pose.p.x, pose.p.z);
+    const position=sampleRoadContact(st.s,0,streamRoadContact)??pose.p;
+    updateWorldTerrainDetail(position.x,position.z); updateWorldRoadStreaming(position.x,position.z); updateWorldRoadside(position.x,position.z);
   }
   const rollingGradePercent = WORLD_ROUTE
     ? sampleRideGrade(worldElevationAtRideProgress, st.s, { endMeters: worldSelectedTrial?.distanceMeters ?? Infinity })
@@ -10392,7 +10392,7 @@ function tick() {
 
   // Keep the original close POV and offer three road-following camera views.
   const cameraLookDistance = 9, cameraProbeDistance = 4;
-  at(st.s, pose); at(st.s + cameraLookDistance, ahead); at(st.s + cameraProbeDistance, probe);
+  at(st.s, pose);
   telemetry.live.elevation = Number.isFinite(pose.elevationMeters) ? pose.elevationMeters : null;
   if (window.icsaActivity && Number.isFinite(telemetry.live.elevation)) {
     const activity = window.icsaActivity, elevation = telemetry.live.elevation;
@@ -10404,49 +10404,42 @@ function tick() {
     activity.maxElevationMeters = Math.max(activity.maxElevationMeters ?? -Infinity, elevation);
   }
   uMeadow.value.set(pose.p.x + pose.t.x * 78, pose.p.z + pose.t.z * 78); updateWorldMeadowMask(uMeadow.value.x,uMeadow.value.y);      // most of the meadow sits in front of you
-  const kappa = -(pose.t.z * probe.t.x - pose.t.x * probe.t.z) / cameraProbeDistance;
-  const targetLean = Math.max(-0.1, Math.min(0.1, Math.atan(st.v * st.v * kappa / 9.81) * 0.55));
-  lean += (targetLean - lean) * Math.min(1, dt * 3);
   const effort = Math.min(1, st.power / 300);
   phase += dt * Math.PI * 2 * (st.power > 5 ? 60 + Math.min(40, st.power / 8) : 0) / 60;
   const sway = Math.sin(phase);
   laneOffset += (targetLaneOffset - laneOffset) * Math.min(1, dt * 3);
+  // The actual riding position always follows the surface. The two aerial
+  // views may move the camera away from that line, without moving the rider.
+  const onRoad=sampleRoadContact(st.s, laneOffset + sway*.004*effort, playerRoadContact);
+  const forward=sampleRoadContact(st.s+cameraLookDistance,laneOffset,playerRoadAhead);
+  const rider=onRoad??{x:pose.p.x,y:pose.p.y,z:pose.p.z,tx:pose.t.x,tz:pose.t.z};
+  const leanPoint=sampleRoadContact(st.s+cameraProbeDistance,laneOffset,playerLeanProbe)??rider;
+  const kappa=-(rider.tz*leanPoint.tx-rider.tx*leanPoint.tz)/cameraProbeDistance;
+  const targetLean=Math.max(-.1,Math.min(.1,Math.atan(st.v*st.v*kappa/9.81)*.55));
+  lean+=(targetLean-lean)*Math.min(1,dt*3);
+  const hasForward=forward && Math.hypot(forward.x-rider.x,forward.z-rider.z)>.05;
+  if(hasForward)look.set(forward.x,forward.y+.3,forward.z);
+  else look.set(rider.x+rider.tx*9,rider.y+.3,rider.z+rider.tz*9);
   let fov = 62 + Math.min(st.v, 20) * 0.75;
   if (cameraViewIndex === 0) {
-    camera.position.copy(pose.p).addScaledVector(pose.r, laneOffset + sway * 0.004 * effort);
-    camera.position.y += 1.52;
-    look.copy(ahead.p).addScaledVector(ahead.r, laneOffset); look.y += 0.3;
-    camera.lookAt(look);
-    camera.rotateZ(-lean);
-    rig.visible = true;
+    camera.position.set(rider.x,rider.y+1.52,rider.z);
+    camera.lookAt(look); camera.rotateZ(-lean);
+    rig.visible=true;
   } else if (cameraViewIndex === 1) {
-    camera.position.copy(pose.p).addScaledVector(pose.r, laneOffset);
-    camera.position.y += 1.52;
-    look.copy(pose.p).addScaledVector(pose.t, -9); look.y += 1.45;
-    camera.lookAt(look);
-    camera.rotateZ(lean);
-    camera.up.set(0, 1, 0);
-    rig.visible = false;
-    fov = 72;
-  } else if (cameraViewIndex === 2) {
-    at(Math.max(0, st.s - 10), cameraFollowPose);
-    camera.position.copy(cameraFollowPose.p).addScaledVector(cameraFollowPose.r, laneOffset);
-    camera.position.y += 10;
-    look.copy(ahead.p).addScaledVector(ahead.r, laneOffset); look.y += 0.8;
-    camera.lookAt(look);
-    camera.up.set(0, 1, 0);
-    rig.visible = false;
-    fov = 68;
+    camera.position.set(rider.x,rider.y+1.52,rider.z);
+    look.set(rider.x-rider.tx*9,rider.y+1.45,rider.z-rider.tz*9);
+    camera.lookAt(look); camera.rotateZ(lean);
+    camera.up.set(0,1,0); rig.visible=false; fov=72;
   } else {
-    at(Math.max(0, st.s - 14), cameraFollowPose);
-    camera.position.copy(cameraFollowPose.p).addScaledVector(cameraFollowPose.r, laneOffset + 6);
-    camera.position.y += 16;
-    look.copy(pose.p).addScaledVector(pose.t, 3).addScaledVector(pose.r, laneOffset); look.y += 1;
-    camera.lookAt(look);
-    camera.up.set(0, 1, 0);
-    rig.visible = false;
-    fov = 66;
+    const helicopter=cameraViewIndex===3;
+    const from=st.s-(helicopter?14:10);
+    const behind=sampleRoadContact(WORLD_ROUTE?Math.max(0,from):from,laneOffset,cameraRoadBehind)??rider;
+    const offset=helicopter?6:0;
+    camera.position.set(behind.x-behind.tz*offset,behind.y+(helicopter?16:10),behind.z+behind.tx*offset);
+    if(helicopter)look.set(rider.x+rider.tx*3,rider.y+1,rider.z+rider.tz*3);else look.y+=.5;
+    camera.lookAt(look); camera.up.set(0,1,0); rig.visible=false; fov=helicopter?66:68;
   }
+  updateVisiblePlayerBike();
   if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 
   stepWeather(dt);
