@@ -1230,6 +1230,9 @@
   "three/addons/": "/assets/vendor/three/0.160.0/examples/jsm/"
 } }
 </script>
+<link rel="stylesheet" href="/assets/ride-climb-detail.css?v=1">
+<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=1">
+<script type="module" src="/assets/ride-hud-layout.js?v=1"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -1434,8 +1437,16 @@
 </aside>
 <aside id="rideProfilePanel" aria-label="Route elevation profile">
   <div class="profile-head"><span id="rideProfileTitle">Route elevation</span><strong id="rideProfilePosition">0.0 / 0.0 km</strong><button class="profile-toggle" id="toggleRideProfile" type="button" aria-controls="rideProfileDetails" aria-expanded="true" aria-label="Collapse route profile">−</button></div>
-  <div id="rideProfileDetails"><canvas id="rideProfileCanvas" aria-label="Elevation profile and current position"></canvas>
-  <div class="profile-axis"><span>0 km</span><span id="rideProfileEnd">0 km</span></div></div>
+  <div id="rideProfileDetails">
+    <div class="ride-profile-overview"><canvas id="rideProfileCanvas" role="img" aria-label="Elevation profile and current position"></canvas>
+      <div class="profile-axis"><span>0 km</span><span id="rideProfileEnd">0 km</span></div>
+    </div>
+    <div class="climb-detail-panel" aria-label="Climb detail">
+      <div class="climb-detail-head"><span>Climb detail</span><strong id="rideClimbGrade" title="Average gradient over the visible road ahead">—</strong></div>
+      <canvas id="rideClimbDetailCanvas" role="img" aria-label="Elevation from 25 m behind to 100 m ahead"></canvas>
+      <div class="climb-detail-axis" aria-hidden="true"><span>−25 m</span><b>Now</b><span>+100 m</span></div>
+    </div>
+  </div>
 </aside>
 <aside id="pacerPanel" aria-label="Rider and pacer comparison" hidden>
   <div class="pacer-panel-head"><span>RACE POSITION</span><strong id="pacerPanelStatus">PACERS ON</strong></div>
@@ -1721,6 +1732,7 @@
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=1';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=2';
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
@@ -8352,6 +8364,27 @@ function drawElevationProfile(elevations, rawElevations = null) {
   });
   ctx.strokeStyle = '#edb777'; ctx.lineWidth = 1.5; ctx.stroke();
 }
+function updateRideClimbDetail(routeState) {
+  const panel = $('rideProfilePanel'), canvas = $('rideClimbDetailCanvas'), gradeLabel = $('rideClimbGrade');
+  if (panel.classList.contains('profile-collapsed') || !canvas.clientWidth || !canvas.clientHeight) return;
+  const unknown = COURSE === 'custom' && real?.gpxElevationAvailable === false;
+  const end = routeState ? climbForecastEnd(routeState) : LOOP_ROUTE ? Infinity : LEN;
+  const progress = routeState?.progressMeters ?? st.s;
+  const profile = unknown ? null : makeClimbDetail({
+    progress, end, start: LOOP_ROUTE ? -Infinity : 0,
+    elevationAt: routeState ? distance => worldRouteRuntime.sampleAt(distance).elevationMeters
+      : distance => routePolylineElevation(P, LEN, distance, LOOP_ROUTE),
+  });
+  const gradeAhead = profile?.gradeAhead;
+  const text = Number.isFinite(gradeAhead) ? `${gradeAhead >= .05 ? '+' : ''}${(Math.abs(gradeAhead)<.05?0:gradeAhead).toFixed(1)}%` : '—';
+  if (gradeLabel.textContent !== text) {
+    gradeLabel.textContent = text;
+    gradeLabel.style.setProperty('--climb-grade-color', climbGradeBand(gradeAhead ?? 0).color);
+  }
+  const fallback = window.ICSA_I18N?.t('No elevation data') || 'No elevation data';
+  canvas.dataset.aheadMeters = String(Math.round(profile?.ahead ?? 0));
+  paintClimbDetail(canvas, profile, fallback);
+}
 let rideProfileDrawAt = 0;
 function drawRideElevationProfile(force = false) {
   const canvas = $('rideProfileCanvas');
@@ -8359,13 +8392,14 @@ function drawRideElevationProfile(force = false) {
   const now = performance.now();
   if (!force && now - rideProfileDrawAt < 180) return;
   rideProfileDrawAt = now;
+  const routeState = WORLD_ROUTE ? worldRouteRuntime.getState() : null;
+  updateRideClimbDetail(routeState);
   const rect = canvas.getBoundingClientRect(), ratio = Math.min(devicePixelRatio || 1, 2);
   if (!rect.width || !rect.height) return;
   canvas.width = Math.max(1, Math.round(rect.width * ratio));
   canvas.height = Math.max(1, Math.round(rect.height * ratio));
   const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   const w = rect.width, h = rect.height, pad = 4;
-  const routeState = WORLD_ROUTE ? worldRouteRuntime.getState() : null;
   const routeEndsAtJunction = WORLD_ROUTE && worldRouteGraph.junctions.some(junction => junction.id === routeState.toNodeId);
   const profileLength = WORLD_ROUTE ? Math.max(1, routeState.segmentLengthMeters) : LEN;
   const profileStart = WORLD_ROUTE ? Math.max(0, routeState.progressMeters - routeState.segmentProgressMeters) : 0;

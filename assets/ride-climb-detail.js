@@ -1,0 +1,97 @@
+export const CLIMB_BEHIND = 25;
+export const CLIMB_AHEAD = 100;
+const bands = {
+  down: { key: 'down', color: '#70cbff' },
+  flat: { key: 'flat', color: '#d1dce4' },
+  climb: { key: 'climb', color: '#7be28f' },
+  uphill: { key: 'uphill', color: '#ffcb65' },
+  steep: { key: 'steep', color: '#ff875e' },
+  wall: { key: 'wall', color: '#ff6383' },
+};
+export const climbGradeBand = grade =>
+  grade < -1 ? bands.down : grade < 1 ? bands.flat : grade < 4 ? bands.climb :
+  grade < 7 ? bands.uphill : grade < 10 ? bands.steep : bands.wall;
+
+export function climbForecastEnd(state) {
+  if (!state) return Infinity;
+  if (Number.isFinite(state.routeDistanceMeters)) return state.routeDistanceMeters;
+  // A free ride with a pending turn has no committed route after the junction.
+  if (state.junction?.choices?.length && !state.junction.chosenBranch) {
+    return state.progressMeters - state.segmentProgressMeters + state.segmentLengthMeters;
+  }
+  return Infinity;
+}
+
+export function routePolylineElevation(points, length, distance, loop) {
+  if (!(length > 0) || points.length < 2) return null;
+  const ratio = loop ? ((distance % length) + length) % length / length
+    : Math.max(0, Math.min(1, distance / length));
+  const index = ratio * (loop ? points.length : points.length - 1);
+  const a = points[Math.floor(index)]?.y;
+  const b = points[loop ? (Math.floor(index) + 1) % points.length : Math.min(points.length - 1, Math.floor(index) + 1)]?.y;
+  return Number.isFinite(a) && Number.isFinite(b) ? a + (b - a) * (index % 1) : null;
+}
+
+export function makeClimbDetail({ progress, elevationAt, start = 0, end = Infinity }) {
+  if (!Number.isFinite(progress) || progress < start || progress > end + 1e-6) return null;
+  const origin = elevationAt(progress);
+  if (!Number.isFinite(origin)) return null;
+  const lo = Math.max(-CLIMB_BEHIND, start - progress);
+  const hi = Math.min(CLIMB_AHEAD, Math.max(0, end - progress));
+  const offsets = [lo];
+  for (let d = -CLIMB_BEHIND; d < hi; d += 5) if (d > lo) offsets.push(d);
+  if (hi > lo) offsets.push(hi);
+  const points = offsets.map(offset => {
+    const distance = Math.min(end, Math.max(start, progress + offset));
+    const y = offset === 0 ? origin : elevationAt(distance);
+    return { offset, delta: Number.isFinite(y) ? y - origin : null };
+  });
+  const segments = [];
+  for (let i = 1; i < points.length; i++) {
+    const from = points[i - 1], to = points[i];
+    if (from.delta !== null && to.delta !== null) segments.push({from, to, grade: 100 * (to.delta - from.delta) / (to.offset - from.offset)});
+  }
+  const last = points.at(-1);
+  const gradeAhead = hi > 0 && last.delta !== null && points.every(p=>p.offset<0 || p.delta!==null) ? 100 * last.delta / hi : null;
+  return { points, segments, gradeAhead, ahead: hi };
+}
+
+export function paintClimbDetail(canvas, profile, fallback = '') {
+  const { width: w, height: h } = canvas.getBoundingClientRect();
+  if (!w || !h) return;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const wpx = Math.max(1, Math.round(w * ratio)), hpx = Math.max(1, Math.round(h * ratio));
+  if (canvas.width !== wpx) canvas.width = wpx;
+  if (canvas.height !== hpx) canvas.height = hpx;
+  const ctx=canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(wpx/w, 0, 0, hpx/h, 0, 0); ctx.clearRect(0,0,w,h);
+  const x = d => 4 + (d + CLIMB_BEHIND) / (CLIMB_BEHIND + CLIMB_AHEAD) * (w - 8);
+  const current = x(0);
+  ctx.fillStyle = '#08131f'; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle = '#162437'; ctx.fillRect(0,0,current,h);
+  if (!profile) {
+    ctx.fillStyle='#d5e0ec'; ctx.font='9px system-ui'; ctx.textAlign='center';
+    ctx.fillText(fallback,w/2,h/2+3,w-6); return;
+  }
+  const heights=profile.points.flatMap(p=>p.delta===null?[]:[p.delta]);
+  const min=Math.min(-1.25,...heights), max=Math.max(1.25,...heights);
+  const y = elevation => 5 + (max-elevation)/(max-min) * Math.max(2,h-13);
+  ctx.strokeStyle='#435369'; ctx.lineWidth=1;
+  for (const tick of [0,25,50,75]) {
+    ctx.beginPath(); ctx.moveTo(x(tick),1); ctx.lineTo(x(tick),h-1); ctx.stroke();
+  }
+  ctx.beginPath();ctx.moveTo(0,y(0));ctx.lineTo(w,y(0));ctx.stroke();
+  for (const {from,to,grade} of profile.segments) {
+    const a=x(from.offset),b=x(to.offset),u=y(from.delta),v=y(to.delta);
+    const color=climbGradeBand(grade).color;
+    ctx.beginPath();ctx.moveTo(a,u);ctx.lineTo(b,v);ctx.lineTo(b,h-5);ctx.lineTo(a,h-5);ctx.closePath();
+    ctx.fillStyle=color;ctx.globalAlpha=to.offset<=0?.17:.32;ctx.fill();
+    ctx.globalAlpha=to.offset<=0?.65:1;
+    ctx.beginPath();ctx.moveTo(a,u);ctx.lineTo(b,v);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle=color;ctx.fillRect(a,h-4,b-a+.35,4);
+  }
+  ctx.globalAlpha=1;
+  ctx.beginPath();ctx.moveTo(current,0);ctx.lineTo(current,h);ctx.strokeStyle='#f6fbff';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.arc(current,y(0),3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+}

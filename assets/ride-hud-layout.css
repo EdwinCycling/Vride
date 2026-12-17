@@ -1,0 +1,147 @@
+/* A single bounded flow layout replaces guessed fixed offsets while riding. */
+#rideHudDock {
+  --ride-gap: clamp(6px, 1vw, 14px);
+  --ride-side-width: clamp(158px, 23vw, 308px);
+  position: fixed;
+  inset: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  z-index: 9;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--ride-gap);
+  pointer-events: none;
+}
+#rideHudDock[hidden] { display: none; }
+.ride-dock-controls {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--ride-gap);
+}
+.ride-dock-body {
+  display: grid;
+  grid-template-columns: minmax(0, var(--ride-side-width)) minmax(0, 1fr) minmax(0, var(--ride-side-width));
+  min-height: 0;
+  gap: var(--ride-gap);
+}
+.ride-dock-lane {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  box-sizing: border-box;
+  gap: var(--ride-gap);
+}
+.ride-dock-center { grid-column: 2; grid-row: 1; align-items: center; }
+.ride-dock-info { grid-column: 1; grid-row: 1; }
+.ride-dock-route { grid-column: 3; grid-row: 1; align-items: end; }
+.ride-dock-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(520px, 48%));
+  align-items: end;
+  gap: var(--ride-gap);
+  min-width: 0;
+  min-height: 0;
+}
+/* Individual widgets retain their own styling, but never position themselves over another widget. */
+#rideHudDock :is(.ride-dock-controls, .ride-dock-lane, .ride-dock-footer) > * {
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  margin: 0;
+  min-width: 0;
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  flex: none;
+  box-sizing: border-box;
+}
+#rideHudDock :is(#ctl, #rideActionRow, #rideProfilePanel, #metrics, #timeTrialHud, #trackLapHud, #climbEventHud, #onlineRidersPanel, .race-hud, #routeStartPrompt, #pedalStartPrompt) { pointer-events: auto; }
+#rideHudDock .ride-dock-lane:has(> :not([hidden])) { pointer-events: auto; }
+#rideHudDock #ctl { flex-wrap: wrap; overflow: visible; justify-content: flex-end; }
+#rideHudDock #ctl .icsa-home { position: static; margin-right: auto; flex: none; }
+#rideHudDock #course { display: none !important; }
+#rideHudDock #rideActionRow { width: auto !important; }
+#rideHudDock #rideActionRow button { width: auto; min-width: 0; min-height: 40px; padding: 0 clamp(8px, 1.3vw, 20px); font-size: clamp(11px, 1.1vw, 15px); white-space: nowrap; }
+#rideHudDock #rideGpxMap { width: min(100%, 220px, 28dvh) !important; }
+#rideHudDock #rideProfilePanel { grid-column: 2; grid-row: 1; overflow: visible; }
+#rideHudDock #metrics:not(.sidebar) {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(88px, 100%), 1fr));
+  align-content: start;
+  gap: 5px;
+  max-height: min(20dvh, 164px) !important;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#rideHudDock #metrics.sidebar { max-height: min(40dvh, 430px) !important; overflow: auto; scrollbar-width: thin; }
+#rideHudDock #metrics .metric { min-width: 0; width: auto; min-height: 42px; padding: 5px 7px; }
+#rideHudDock #metrics .metric b { font-size: clamp(16px, 2.2vw, 25px); }
+#rideHudDock #metrics .metric span { font-size: 8px; overflow-wrap: anywhere; }
+#rideHudDock #windRose { grid-template-columns: minmax(36px, 32%) minmax(0, 1fr); align-items: center; }
+#rideHudDock .wind-rose-dial { width: 100%; max-width: 76px; height: auto; aspect-ratio: 1; }
+#rideHudDock #welcomeToast { width: max-content !important; white-space: normal; text-align: center; }
+body:has(#settingsOverlay.open) #rideHudDock #onlineRidersPanel,
+body.all-metrics-open #rideHudDock { display: none !important; }
+@media (max-width: 900px) {
+  #rideHudDock { --ride-side-width: min(43%, 250px); }
+  .ride-dock-controls { grid-template-columns: minmax(0, 1fr); }
+  #rideHudDock #ctl { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; justify-content: flex-start; }
+  #rideHudDock #ctl > * { flex: none; }
+  #rideHudDock #rideActionRow { justify-self: end; }
+  .ride-dock-footer { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  #rideHudDock #rideProfilePanel { grid-row: 1; grid-column: 1; justify-self: end; width: min(100%, 520px) !important; }
+  #rideHudDock #metrics:not(.sidebar) { grid-row: 2; grid-template-columns: repeat(auto-fit, minmax(min(68px, 100%), 1fr)); max-height: min(16dvh, 100px) !important; }
+  #rideHudDock #rideProfilePanel.profile-collapsed #rideProfileDetails { display: none; }
+  #rideHudDock #rideProfilePanel #rideProfileCanvas { display: block; height: clamp(30px, 7dvh, 66px); }
+  .ride-dock-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ride-dock-center { grid-column: 1 / -1; grid-row: 1; padding-block: 0; max-height: min(26dvh, 185px); }
+  .ride-dock-center > * { max-width: min(100%, 440px) !important; }
+  .ride-dock-info, .ride-dock-route { grid-row: 2; }
+  .ride-dock-route { grid-column: 2; }
+  #rideHudDock #rideGpxMap { width: min(100%, 180px, 24dvh) !important; }
+  #rideHudDock #onlineRidersPanel, #rideHudDock #pacerPanel { overflow-x: hidden !important; }
+  #rideHudDock #climbEventHud:not([hidden]), #rideHudDock #climbKmMarker:not([hidden]) { display: block !important; }
+  body.clean #rideHudDock #climbEventHud, body.clean #rideHudDock #climbKmMarker,
+  body.world-race-active #rideHudDock #climbEventHud, body.world-race-active #rideHudDock #climbKmMarker { display: none !important; }
+}
+@media (max-height: 520px) {
+  #rideHudDock { --ride-gap: 5px; }
+  #rideHudDock #rideProfilePanel { padding-block: 5px; }
+  #rideHudDock #rideProfilePanel #rideProfileCanvas { height: 26px; }
+  #rideHudDock #metrics .metric { min-height: 32px; padding-block: 3px; }
+}
+#rideHudDock #consentBanner { grid-column: 1 / -1; pointer-events: auto; }
+#rideHudDock #credit { grid-column: 1 / -1; }
+#rideHudDock #credit:empty { display: none; }
+@media (max-height: 520px) and (min-width: 540px) and (max-width: 900px) {
+  /* Landscape phones and short tablet windows need only one footer row. */
+  .ride-dock-footer { grid-template-columns: minmax(0, 1fr) minmax(0, min(390px, 52%)); }
+  #rideHudDock #rideProfilePanel { grid-column: 2; grid-row: 1; }
+  #rideHudDock #metrics:not(.sidebar) { grid-column: 1; grid-row: 1; max-height: 62px !important; }
+}
+#rideHudDock #worldCircuitHud { width: fit-content !important; white-space: normal; text-align: center; }
+#rideHudDock #surfaceStatus { width: fit-content !important; overflow-wrap: anywhere; }
+@media (max-height: 520px) {
+  /* Keep the actions available in a single bar even in very short windows. */
+  .ride-dock-controls { grid-template-columns: minmax(0, 1fr) auto; }
+  #rideHudDock #rideActionRow button { min-height: 34px; }
+  #rideHudDock #metrics:not(.sidebar) { max-height: min(12dvh, 58px) !important; }
+}
+/* These were nested in #ctl and used to inherit its clean-mode visibility. */
+body.clean #rideHudDock :is(#worldCircuitHud, #timeTrialHud) { display: none !important; }
+/* The footer keeps live readings in one compact grid, not nested rows. */
+#rideHudDock #metrics:not(.sidebar) {grid-template-columns:repeat(auto-fit,minmax(min(77px,100%),1fr));}
+#rideHudDock #metrics:not(.sidebar) .metric-group {display:contents;}
+#rideHudDock #metrics:not(.sidebar) .metric-group-title {display:none;}
+@media (max-width:900px) {
+  #rideHudDock #metrics:not(.sidebar) {grid-template-columns:repeat(auto-fit,minmax(min(77px,100%),1fr));}
+}

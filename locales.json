@@ -1,5 +1,12 @@
 {
   "nl": {
+    "−25 m": "−25 m",
+    "+100 m": "+100 m",
+    "Climb detail": "Klimdetail",
+    "Average gradient over the visible road ahead": "Gemiddelde helling over het zichtbare stuk weg vooruit",
+    "Elevation from 25 m behind to 100 m ahead": "Hoogte van 25 meter achter tot 100 meter vooruit",
+    "No elevation data": "Geen hoogtegegevens",
+    "Now": "Nu",
     "Drop a GPX into the import window. Review distance and climb, smooth noisy elevation, rename it, and save it to your account. Closed routes can roll on lap after lap.": "Sleep een GPX naar het importvenster. Bekijk afstand en hoogtemeters, maak het hoogteprofiel vloeiender, geef de route een naam en sla haar op in je account. Gesloten routes kun je ronde na ronde rijden.",
     "Private ride history syncs with your account": "Je privéritgeschiedenis synchroniseert met je account",
     "Yes: Google sign-in is required to ride; there is no paid plan. Ambient wind and tyre sound starts off and can be enabled in ride settings.": "Ja: om te fietsen log je in met Google; er is geen betaald abonnement. Wind- en bandengeluid staat standaard uit en kun je inschakelen bij de ritinstellingen.",
@@ -1913,6 +1920,13 @@
     "After you press Start ride, recording starts when power stays above this threshold for 2 seconds. You can start manually while waiting.": "Nadat je op Rit starten drukt, begint de registratie wanneer het vermogen 2 seconden boven deze drempel blijft. Je kunt ondertussen ook handmatig starten."
   },
   "de": {
+    "−25 m": "−25 m",
+    "+100 m": "+100 m",
+    "Climb detail": "Steigungsdetail",
+    "Average gradient over the visible road ahead": "Durchschnittliche Steigung des sichtbaren Abschnitts voraus",
+    "Elevation from 25 m behind to 100 m ahead": "Höhe von 25 Metern zurück bis 100 Meter voraus",
+    "No elevation data": "Keine Höhendaten",
+    "Now": "Jetzt",
     "Drop a GPX into the import window. Review distance and climb, smooth noisy elevation, rename it, and save it to your account. Closed routes can roll on lap after lap.": "Ziehe eine GPX-Datei ins Importfenster. Prüfe Strecke und Höhenmeter, glätte das Höhenprofil, benenne die Strecke und speichere sie in deinem Konto. Geschlossene Strecken lassen sich Runde für Runde fahren.",
     "Private ride history syncs with your account": "Deine private Fahrthistorie wird mit deinem Konto synchronisiert",
     "Yes: Google sign-in is required to ride; there is no paid plan. Ambient wind and tyre sound starts off and can be enabled in ride settings.": "Ja: Zum Fahren ist eine Google-Anmeldung erforderlich; es gibt kein kostenpflichtiges Abo. Wind- und Reifengeräusche sind standardmäßig ausgeschaltet und lassen sich in den Fahreinstellungen aktivieren.",

@@ -1,0 +1,43 @@
+#rideProfileDetails {
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  align-items:end;
+  gap:10px;
+}
+#rideProfileDetails .ride-profile-overview,
+#rideProfileDetails .climb-detail-panel {min-width:0;}
+#rideProfileDetails .climb-detail-panel {
+  display:grid;gap:4px;
+  padding-left:9px;border-left:1px solid rgba(170,200,221,.22);
+  font-variant-numeric:tabular-nums;
+}
+#rideProfileDetails .climb-detail-head {
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  min-height:14px;font-size:10px;font-weight:700;color:#e8eef5;
+}
+#rideProfileDetails .climb-detail-head strong {
+  color:var(--climb-grade-color,#cfd8e2);white-space:nowrap;font-size:11px;
+}
+#rideClimbDetailCanvas {display:block;width:100%;height:64px;border-radius:4px;}
+#rideProfileDetails .climb-detail-axis {
+  position:relative;display:flex;justify-content:space-between;
+  align-items:center;font-size:9px;white-space:nowrap;line-height:1.2;color:#c3d1df;
+}
+#rideProfileDetails .climb-detail-axis b {
+  position:absolute;left:20%;transform:translateX(-20%);color:#fff;font-weight:650;
+}
+#rideProfilePanel.profile-collapsed #rideProfileDetails .climb-detail-panel {display:none;}
+#rideProfilePanel.profile-collapsed #rideProfileDetails {grid-template-columns:1fr;}
+@media (max-width:760px),(max-height:680px) {
+  #rideProfileDetails {gap:6px;}
+  #rideProfileDetails .climb-detail-panel {padding-left:6px;gap:3px;}
+  #rideProfileDetails .climb-detail-head,
+  #rideProfileDetails .climb-detail-head strong {font-size:9px;}
+  #rideClimbDetailCanvas {height:37px;}
+  #rideProfileDetails .climb-detail-axis {font-size:8px;}
+  #rideProfileDetails .climb-detail-axis b {left:calc(20% + 4px);transform:none;}
+}
+@media (max-height:430px) {
+  #rideClimbDetailCanvas {height:25px;}
+  #rideProfileDetails .climb-detail-head {min-height:9px;}
+}

@@ -1,5 +1,6 @@
-const CACHE = 'icsa-shell-v142';
+const CACHE = 'icsa-shell-v143';
 const SHELL = [
+  '/assets/ride-hud-layout.css?v=1', '/assets/ride-hud-layout.js?v=1', '/assets/ride-climb-detail.css?v=1', '/assets/ride-climb-detail.js?v=1',
   '/assets/bicycle-dimensions.js?v=1', '/assets/rider-studio.js?v=2', '/', '/index.html', '/ride.html', '/account.html', '/account-bootstrap.js', '/account-ui.js',
   '/firebase/account-page.js', '/firebase/config.js', '/firebase/vride-firebase.js', '/firebase/storage-policy.mjs', '/firebase/cloud-storage-watcher.mjs', '/firebase/realtime-presence.mjs',
   '/i18n.js', '/locales.json?v=13', '/controls.css', '/manifest.webmanifest',
