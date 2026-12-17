@@ -1,4 +1,5 @@
 import { BICYCLE_REAR_AXLE_Z as rearZ, BICYCLE_FRONT_AXLE_Z as frontZ, BICYCLE_TIRE_RADIUS as tyreRadius } from './bicycle-dimensions.js?v=1';
+import { resolveRideBike } from './ride-bike-catalog.js?v=1';
 // Original vRide sculpt. All dimensions in metres: x across, y up, z forward.
 // A single indexed skin combines bike, clothing and rider. No downloaded meshes, photos or logos.
 const TAU=Math.PI*2, clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)), mix=(a,b,t)=>a+(b-a)*t;
@@ -11,7 +12,7 @@ export function pruneRiderCache(models,visible,now,release){
     for(const [id,m] of idle){if(models.size<=ONLINE_RIDER_LIMIT)break;models.delete(id);release(m);}}
 }
 export function selectRiderDetail(detail,distanceSq){return detail>=75&&distanceSq<18*18?2:detail>=35&&distanceSq<(detail>=75?65:32)**2?1:0;}
-const paint={kit:0,ink:1,bib:2,skin:3,skinDark:4,hair:5,helmet:6,visor:7,frame:8,carbon:9,rubber:10,metal:11,shoe:12,sock:13,soft:14,reflect:15};
+const paint={kit:0,ink:1,bib:2,skin:3,skinDark:4,hair:5,helmet:6,visor:7,frame:8,carbon:9,rubber:10,metal:11,shoe:12,sock:13,soft:14,reflect:15,frameAccent:16};
 const B={frame:0,body:1,steer:2,crank:3,rear:4,front:5,leg:[{thigh:6,shin:7,shoe:8},{thigh:9,shin:10,shoe:11}],arm:[{upper:12,lower:13,glove:14},{upper:15,lower:16,glove:17}]};
 // Hand-cut print: collar facing, climbing sash, woven shadows, lower back pocket seams, front zipper.
 // R/G/B encode ink / ambient cloth shading / reflective piping, not preset team logos.
@@ -41,21 +42,22 @@ function printingPlate(T){
 const complexion=['#be8e73','#a47860','#d7a58b','#956e59','#c5967d','#8b6653','#dcb39d','#b2856d'];
 const hair=['#45382e','#302924','#75604b','#312721','#514035','#29231f','#745a42','#3e352c'];
 function identity(id){let n=2166136261;for(const c of String(id))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return {key:n%24,tone:n%8,gear:Math.floor(n/8)%3,shoulder:.955+((n>>>11)%13)*.007};}
-function makeMaterial(T,kit,person,plate){
+function makeMaterial(T,kit,person,plate,bike){
   const shade=(s,k)=>new T.Color(s).multiplyScalar(k),tone=complexion[person.tone],caps=[0xe8e8da,0x353c40,kit.base];
-  const p=[new T.Color(kit.base),new T.Color(kit.accent),new T.Color(kit.shorts),new T.Color(tone),shade(tone,.54),new T.Color(hair[person.tone]),new T.Color(caps[person.gear]),new T.Color(['#44989d','#ad7850','#617f9d'][person.gear]),new T.Color(kit.base).lerp(new T.Color('#24373f'),.68),new T.Color('#283137'),new T.Color('#231f1e'),new T.Color('#9cabb2'),new T.Color('#eae9d9'),new T.Color('#e2e4de'),new T.Color('#34414b'),new T.Color('#ecebdc')];
+  const p=[new T.Color(kit.base),new T.Color(kit.accent),new T.Color(kit.shorts),new T.Color(tone),shade(tone,.54),new T.Color(hair[person.tone]),new T.Color(caps[person.gear]),new T.Color(['#44989d','#ad7850','#617f9d'][person.gear]),new T.Color(bike.hex),new T.Color('#283137'),new T.Color('#231f1e'),new T.Color('#9cabb2'),new T.Color('#eae9d9'),new T.Color('#e2e4de'),new T.Color('#34414b'),new T.Color('#ecebdc'),new T.Color(bike.accent)];
   const m=new T.MeshStandardMaterial({roughness:.65,metalness:.035,vertexColors:true});
-  m.name='vRide · textile/carbon skin';m.customProgramCacheKey=()=> 'vride-skin-sculpt-1';
+  m.name='vRide · textile/carbon skin';m.userData.bikePaint=bike.paintId;m.customProgramCacheKey=()=> 'vride-skin-sculpt-1';
   m.onBeforeCompile=s=>{
     s.uniforms.riderPalette={value:p};s.uniforms.printPlate={value:plate};s.uniforms.printInk={value:p[1]};s.uniforms.raceLetter={value:(.2126*p[0].r+.7152*p[0].g+.0722*p[0].b)>.25?new T.Color('#172630'):new T.Color('#f6f7ed')};
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float paintRole; attribute float finish; attribute float textile; uniform vec3 riderPalette[16]; varying vec2 kitUV; varying float isFabric; varying float surfaceFinish;').replace('#include <color_vertex>','#include <color_vertex>\n vColor.xyz*=riderPalette[int(paintRole+.5)];kitUV=uv;isFabric=textile;surfaceFinish=finish;');
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float paintRole; attribute float finish; attribute float textile; uniform vec3 riderPalette[17]; varying vec2 kitUV; varying float isFabric; varying float surfaceFinish;').replace('#include <color_vertex>','#include <color_vertex>\n vColor.xyz*=riderPalette[int(paintRole+.5)];kitUV=uv;isFabric=textile;surfaceFinish=finish;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D printPlate; uniform vec3 printInk; uniform vec3 raceLetter; varying vec2 kitUV; varying float isFabric; varying float surfaceFinish;').replace('#include <color_fragment>','#include <color_fragment>\n if(isFabric>.5){vec4 pat=texture2D(printPlate,kitUV);diffuseColor.rgb=mix(mix(mix(diffuseColor.rgb,printInk,pat.r),vec3(.76),pat.b),raceLetter,pat.a*.97)*pat.g;}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=surfaceFinish;');
   };return m;
 }
-function makeGeometry(T,lod){
+function makeGeometry(T,lod,bikeModel){
+  const madone=bikeModel==='madone';
   const hi=lod===2,mid=lod>=1,rad=[6,11,20][lod],skinRad=[6,12,20][lod],rings=[18,32,56][lod];
   const pos=[],col=[],uv=[],pa=[],fin=[],cloth=[],bi=[],bw=[],ix=[],seams=[];let bone=B.frame;
-  const rough=[.79,.66,.82,.67,.73,.81,.31,.16,.29,.4,.86,.27,.39,.82,.62,.44];
+  const rough=[.79,.66,.82,.67,.73,.81,.31,.16,.29,.4,.86,.27,.39,.82,.62,.44,.32];
   const vec=a=>new T.Vector3(...a),triple=(p)=>[p.x,p.y,p.z];
   function surface(nr,nc,fn,role,options={}){
     const {fabric=false,flip=false,closed=true}=options,first=pos.length/3;
@@ -75,36 +77,49 @@ function makeGeometry(T,lod){
   function rowY(rows,n,role,shadeFn,opts={}){
     surface(rows.length-1,n,(t,u,i)=>{const p=rows[i],a=u*TAU,c=Math.cos(a),s=Math.sin(a);return {p:[(p[5]??0)+s*p[2],p[0],p[1]+c*(c<0?(p[4]??p[3]):p[3])],sh:shadeFn?shadeFn(t,u,c,s):1};},role,opts);
   }
-  function pipe(path,radii,role,n=mid?8:5,ellipse=[1,1],intensity=1){
+  function pipe(path,radii,role,n=mid?8:5,ellipse=[1,1],intensity=1,paintAt){
     const v=path.map(vec),basis=v.map((p,i)=>{const d=v[Math.min(v.length-1,i+1)].clone().sub(v[Math.max(0,i-1)]).normalize(),r=Math.abs(d.x)<.85?new T.Vector3(1,0,0):new T.Vector3(0,0,1);r.addScaledVector(d,-r.dot(d)).normalize();return [r,r.clone().cross(d).normalize()]});
-    surface(v.length-1,n,(t,u,i)=>{const [r,f]=basis[i],a=u*TAU,vv=v[i].clone(),rr=typeof radii==='number'?radii:radii[i];return {p:triple(vv.addScaledVector(r,Math.sin(a)*rr*ellipse[0]).addScaledVector(f,Math.cos(a)*rr*ellipse[1])),sh:intensity};},role);
+    surface(v.length-1,n,(t,u,i)=>{const [r,f]=basis[i],a=u*TAU,vv=v[i].clone(),rr=typeof radii==='number'?radii:radii[i];return {p:triple(vv.addScaledVector(r,Math.sin(a)*rr*ellipse[0]).addScaledVector(f,Math.cos(a)*rr*ellipse[1])),sh:intensity,role:paintAt?.(i)};},role);
   }
   function torusX(radius,ax,depth,role,res=rings,n=mid?7:4,x=0,tone=1){
     surface(res,n,(a0,b0)=>{const a=a0*TAU,b=b0*TAU,R=radius+depth*Math.cos(b);return {p:[x+ax*Math.sin(b),Math.sin(a)*R,Math.cos(a)*R],sh:tone};},role);
   }
   const box=(c,s,r)=>{const [x,y,z]=c,[w,h,d]=s;const v=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(([a,b,k])=>[x+a*w,y+b*h,z+k*d]);for(const f of [[4,5,7,6],[1,0,2,3],[5,1,6,2],[0,4,3,7],[7,6,3,2],[0,1,4,5]])surface(1,1,(_t,_u,i,j)=>v[f[i*2+j]],r,{closed:false});};
   // Wheels: tyre and distinct hollow carbon rim; light crosses the rotor and the two-cross spokes.
-  for(const w of [B.rear,B.front]){bone=w;torusX(.338,.0145,.017,paint.rubber);torusX(.307,.013,.024,paint.carbon,rings,mid?6:4,0,.70);
+  for(const w of [B.rear,B.front]){bone=w;torusX(.338,.0145,.017,paint.rubber);torusX(.3035,.013,.0275,paint.carbon,rings,mid?6:4,0,.70);
     if(mid){torusX(.328,.014,.0021,paint.soft,rings,4);torusX(.306,.006,.0016,paint.soft,rings,4,.013,.50);}
     pipe([[-.055,0,0],[-.039,0,0],[.039,0,0],[.055,0,0]],[.018,.027,.027,.018],paint.metal,[5,8,12][lod]);
-    const spokes=[9,16,24][lod];for(let j=0;j<spokes;j++){const a=j/spokes*TAU,s=j%2?1:-1;pipe([[s*.042,.02*Math.sin(a+s*.7),.02*Math.cos(a+s*.7)],[0,.284*Math.sin(a),.284*Math.cos(a)]],mid?.00145:.0018,hi?paint.metal:paint.soft,3,[1,.72],hi?.55:.67);}
+    const spokes=[9,16,24][lod];for(let j=0;j<spokes;j++){const a=j/spokes*TAU,s=j%2?1:-1;pipe([[s*.042,.02*Math.sin(a+s*.7),.02*Math.cos(a+s*.7)],[0,.278*Math.sin(a),.278*Math.cos(a)]],mid?.00145:.0018,hi?paint.metal:paint.soft,3,[1,.72],hi?.55:.67);}
     torusX(.078,.0028,.006,paint.metal,[14,24,36][lod],4,-.052,.77);for(let i=0;i<(mid?6:4);i++){const a=i/(mid?6:4)*TAU;pipe([[-.052,.019*Math.sin(a),.019*Math.cos(a)],[-.052,.055*Math.sin(a+.3),.055*Math.cos(a+.3)],[-.052,.074*Math.sin(a+.25),.074*Math.cos(a+.25)]],.0042,paint.metal,4);}
     if(hi){for(let j=0;j<2;j++){const a=.62+j*Math.PI;for(let i=0;i<3;i++){const c=a+i*.024;pipe([[.014,.305*Math.sin(c),.305*Math.cos(c)],[.014,.32*Math.sin(c+.022),.32*Math.cos(c+.022)]],.0018,paint.reflect,3,[1,.8],.70);}}}
   }
-  bone=B.frame;const r=paint.frame,c=paint.carbon,metal=paint.metal;
-  // Aero frame: wind-shaped, oval tubes, dropped seat stays, bi-colour front and fork blades.
-  pipe([[0,.825,-.200],[0,.832,-.15],[0,.855,.35],[0,.853,.415]],[.031,.034,.027,.034],r,rad,[.68,1]);
-  pipe([[0,.430,-.045],[0,.469,.003],[0,.63,.202],[0,.795,.392],[0,.820,.417]],[.041,.051,.054,.047,.034],r,rad,[.64,1]);
+  bone=B.frame;const r=paint.frame,c=paint.carbon,metal=paint.metal,ac=paint.frameAccent;
+  // Frame proportions are sculpted around the shared contact rig, not catalogue geometry.
+  // Madone-style: open seat cluster, rear wheel-hugging seat tube and a rounder upper silhouette.
+  // Aeroad-style: closed seat cluster, deeper angular head and lower dropped stays.
+  if(madone){
+    ribbon([[0,.825,-.220,.024,.020],[0,.832,-.15,.027,.019],[0,.843,.10,.024,.016],[0,.854,.35,.024,.018],[0,.853,.415,.029,.023]],rad,r);
+    ribbon([[0,.430,-.045,.033,.036],[0,.469,.003,.035,.043],[0,.63,.202,.028,.043],[0,.795,.392,.028,.039],[0,.820,.417,.027,.028]],rad,r);
+  } else {
+    ribbon([[0,.815,-.203,.022,.023],[0,.816,-.12,.025,.022],[0,.837,.24,.026,.021],[0,.855,.352,.031,.026],[0,.861,.420,.033,.026]],rad,r);
+    ribbon([[0,.43,-.045,.031,.039],[0,.474,.006,.034,.052],[0,.632,.204,.031,.048],[0,.775,.366,.031,.050],[0,.821,.417,.032,.039]],rad,r);
+  }
   const seatTubeStart=pos.length/3,chainstayDropouts=[];
-  pipe([[0,.428,-.046],[0,.52,-.076],[0,.64,-.132],[0,.823,-.206],[0,.87,-.224]],[.044,.039,.032,.030,.026],c,rad,[.75,1.05]);
+  if(madone)ribbon([[0,.430,-.045,.029,.032],[0,.482,-.068,.026,.035],[0,.541,-.103,.026,.032],[0,.606,-.145,.025,.029],[0,.665,-.184,.026,.025],[0,.720,-.204,.026,.021],[0,.824,-.204,.026,.024]],rad,r);
+  else ribbon([[0,.429,-.045,.033,.035],[0,.521,-.077,.027,.036],[0,.643,-.123,.023,.032],[0,.808,-.193,.024,.030],[0,.864,-.220,.025,.024]],rad,c);
   const seatTubeEnd=pos.length/3;
-  pipe([[0,.845,-.215],[0,.947,-.253],[0,.969,-.266]],[.023,.022,.019],c,rad,[.64,1.05]);
-  pipe([[0,.784,.433],[0,.835,.419],[0,.890,.400]],[.034,.036,.029],r,rad,[.90,1]);
+  if(madone){
+    ribbon([[0,.747,-.252,.018,.018],[0,.828,-.237,.020,.023],[0,.877,-.229,.018,.024],[0,.947,-.253,.017,.021],[0,.969,-.266,.016,.018]],rad,c);
+    pipe([[0,.727,-.196],[0,.74,-.223],[0,.75,-.250]],[.018,.016,.014],c,rad,[1.08,.76]);
+  } else {
+    pipe([[0,.842,-.209],[0,.908,-.230],[0,.947,-.253],[0,.969,-.266]],[.024,.023,.022,.019],c,rad,[.62,1.05]);
+  }
+  pipe(madone?[[0,.784,.433],[0,.835,.419],[0,.890,.400]]:[[0,.758,.440],[0,.796,.429],[0,.866,.410],[0,.902,.394]],madone?[.034,.036,.029]:[.033,.043,.039,.030],r,rad,madone?[.90,1]:[.78,1.13],1,i=>i===(madone?2:3)?ac:r);
   for(const s of [-1,1]){
-    pipe([[s*.061,.358,rearZ+.002],[s*.060,.425,rearZ+.060],[s*.026,.715,-.152]],[.010,.012,.015],c,mid?7:4,[.70,1.10]);
+    pipe(madone?[[s*.061,.358,rearZ+.002],[s*.060,.449,rearZ+.060],[s*.042,.595,-.327],[s*.021,.723,-.263],[s*.012,.775,-.244]]:[[s*.061,.358,rearZ+.002],[s*.058,.422,rearZ+.064],[s*.043,.523,-.306],[s*.023,.650,-.127]],madone?[.010,.012,.014,.017,.018]:[.011,.013,.014,.015],c,mid?7:4,[.70,1.10]);
     chainstayDropouts.push({first:pos.length/3,sides:mid?7:4});
     pipe([[s*.061,tyreRadius,rearZ],[s*.062,.360,rearZ+.115],[s*.059,.382,mix(rearZ,-.045,.64)],[s*.026,.43,-.045]],[.012,.013,.016,.027],r,mid?7:4,[.70,1.12]);
-    pipe([[s*.024,.797,.429],[s*.036,.749,.454],[s*.048,.532,.549],[s*.050,.366,.632],[s*.050,.349,.639]],[.025,.032,.024,.014,.010],r,rad,[.55,1.18]);
+    pipe(madone?[[s*.024,.797,.429],[s*.036,.749,.454],[s*.048,.532,.549],[s*.050,.366,.632],[s*.050,.349,.639]]:[[s*.025,.779,.437],[s*.037,.732,.456],[s*.053,.545,.546],[s*.050,.366,.632],[s*.050,.349,.639]],madone?[.025,.030,.023,.014,.010]:[.027,.034,.025,.014,.010],r,rad,[.55,1.18],1,i=>i>=(madone?3:2)?ac:r);
     if(mid)pipe([[s*.051,.385,.627],[s*.052,.479,.577]],[.009,.013],c,6,[.74,1.10]);
   }
   // Short, broad saddle sits underneath the ischial area; tail and nose have distinct widths.
@@ -203,15 +218,25 @@ function makeGeometry(T,lod){
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('paintRole',new T.Float32BufferAttribute(pa,1));g.setAttribute('textile',new T.Float32BufferAttribute(cloth,1));g.setAttribute('finish',new T.Float32BufferAttribute(fin,1));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bi,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(bw,4));g.setIndex(ix);g.computeVertexNormals();
   const normal=g.attributes.normal,v0=new T.Vector3(),v1=new T.Vector3();for(const [a,b] of seams){v0.fromBufferAttribute(normal,a).add(v1.fromBufferAttribute(normal,b)).normalize();normal.setXYZ(a,v0.x,v0.y,v0.z);normal.setXYZ(b,v0.x,v0.y,v0.z);}
+  g.userData.bikeModel=bikeModel;
   g.userData.chainstayDropouts=chainstayDropouts;g.userData.seatTube={start:seatTubeStart,count:seatTubeEnd-seatTubeStart,ringSize:rad+1};
   g.userData.bottle={start:bottleStart,end:bottleEnd,ringSize:rad+1};
   return g;
 }
 export function createRiderStudio(T){
-  const geo=[],materials=new Map(),plate=printingPlate(T),v=new T.Vector3(),axis=new T.Vector3(),right=new T.Vector3(),forward=new T.Vector3(),matrix=new T.Matrix4(),ikDir=new T.Vector3(),ikBend=new T.Vector3();
-  const geom=i=>geo[i]??(geo[i]=makeGeometry(T,i));
-  function setKit(model,kit){const k=[kit.base,kit.accent,kit.shorts,model.identity.key].join('/');let m=materials.get(k);if(!m){m=makeMaterial(T,kit,model.identity,plate);materials.set(k,m);}model.mesh.material=m;model.kitId=kit.id;}
-  function setDetail(model,detail,dSq){const l=selectRiderDetail(detail,dSq);if(l!==model.lod){model.mesh.geometry=geom(l);model.lod=l;}model.mesh.castShadow=detail>=60&&dSq<16*16;}
+  const geo=new Map(),materials=new Map(),plate=printingPlate(T),v=new T.Vector3(),axis=new T.Vector3(),right=new T.Vector3(),forward=new T.Vector3(),matrix=new T.Matrix4(),ikDir=new T.Vector3(),ikBend=new T.Vector3();
+  const geom=(modelId,lod)=>{const k=modelId+':'+lod;let g=geo.get(k);if(!g){g=makeGeometry(T,lod,modelId);geo.set(k,g);}return g;};
+  function setKit(model,kit){
+    const bike=model.bikeChoice, k=[kit.base,kit.accent,kit.shorts,model.identity.key,bike.modelId,bike.paintId].join('/');
+    let m=materials.get(k);if(!m){m=makeMaterial(T,kit,model.identity,plate,bike);materials.set(k,m);}
+    model.mesh.material=m;model.kitId=kit.id;model.kitSpec=kit;
+  }
+  function setBike(model,choice){
+    const b=resolveRideBike(choice?.modelId,choice?.paintId), previous=model.bikeChoice;
+    if(previous.modelId===b.modelId&&previous.paintId===b.paintId)return;
+    model.bikeChoice=b;if(previous.modelId!==b.modelId)model.mesh.geometry=geom(b.modelId,model.lod);setKit(model,model.kitSpec);
+  }
+  function setDetail(model,detail,dSq){const l=selectRiderDetail(detail,dSq);if(l!==model.lod){model.mesh.geometry=geom(model.bikeChoice.modelId,l);model.lod=l;}model.mesh.castShadow=detail>=60&&dSq<16*16;}
   function fit(b,a,z){const length=axis.subVectors(a,z).length();axis.multiplyScalar(1/Math.max(.0001,length));right.set(1,0,0).addScaledVector(axis,-axis.x).normalize();forward.crossVectors(right,axis);matrix.makeBasis(right,axis,forward);b.position.copy(a);b.quaternion.setFromRotationMatrix(matrix);b.scale.set(1,length,1);}
   function poseLegs(model,phase){
     const upper=.392,lower=.379;
@@ -231,16 +256,17 @@ export function createRiderStudio(T){
     a.elbow.set(a.side*.206*model.identity.shoulder,1.118,.225).applyQuaternion(model.riderBody.quaternion).add(model.riderBody.position);a.elbow.x+=(a.hood.x-a.side*.22)*.35;
     fit(a.upper,a.shoulder,a.elbow);fit(a.lower,a.elbow,a.hood);a.glove.position.copy(a.hood);a.glove.quaternion.copy(model.steering.quaternion);
   }}
-  function create(id,kit){
-    const root=new T.Group(),bones=Array.from({length:18},()=>new T.Bone()),mesh=new T.SkinnedMesh(geom(0));root.add(mesh);for(const b of bones)mesh.add(b);mesh.updateMatrixWorld(true);
+  function create(id,kit,choice){
+    const bikeChoice=resolveRideBike(choice?.modelId,choice?.paintId);
+    const root=new T.Group(),bones=Array.from({length:18},()=>new T.Bone()),mesh=new T.SkinnedMesh(geom(bikeChoice.modelId,0));root.add(mesh);for(const b of bones)mesh.add(b);mesh.updateMatrixWorld(true);
     mesh.bind(new T.Skeleton(bones));mesh.name='Original vRide road cyclist';mesh.receiveShadow=true;
     // Skin vertices are authored in moving-bone coordinates, so the bind-pose bounds are wrong.
     // Fixed model-local bounds include spinning wheels, body sway and steering at every pose.
     mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.83,0),1.32);mesh.boundingBox=new T.Box3(new T.Vector3(-.40,-.01,rearZ-tyreRadius-.01),new T.Vector3(.40,1.66,frontZ+tyreRadius+.01));
-    const model={root,mesh,lod:0,bike:bones[B.frame],riderBody:bones[B.body],steering:bones[B.steer],crankArm:bones[B.crank],wheels:[bones[B.rear],bones[B.front]],legs:[],arms:[],identity:identity(id)};
+    const model={root,mesh,lod:0,bikeChoice,bike:bones[B.frame],riderBody:bones[B.body],steering:bones[B.steer],crankArm:bones[B.crank],wheels:[bones[B.rear],bones[B.front]],legs:[],arms:[],identity:identity(id)};
     model.wheels[0].position.set(0,tyreRadius,rearZ);model.wheels[1].position.set(0,tyreRadius,frontZ);model.crankArm.position.set(0,.43,-.045);model.steering.position.set(0,.91,.47);
     for(const [i,s] of [[0,-1],[1,1]]){const l=B.leg[i],a=B.arm[i];model.legs.push({side:s,hip:v.clone(),ankle:v.clone(),kneeTarget:v.clone(),thigh:bones[l.thigh],shin:bones[l.shin],shoe:bones[l.shoe]});model.arms.push({side:s,shoulder:v.clone(),elbow:v.clone(),hood:v.clone(),upper:bones[a.upper],lower:bones[a.lower],glove:bones[a.glove]});}
     setKit(model,kit);poseLegs(model,0);poseArms(model);return model;
   }
-  return {create,setKit,setDetail,poseLegs,poseArms};
+  return {create,setKit,setBike,setDetail,poseLegs,poseArms};
 }

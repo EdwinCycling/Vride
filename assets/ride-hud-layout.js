@@ -18,10 +18,10 @@ export function mountRideHudLayout() {
   const slots = Object.fromEntries(['controls', 'info', 'center', 'route', 'footer'].map(slot => [slot, dock.querySelector('.ride-dock-' + slot)]));
   const groups = {
     controls: ['#ctl', '#rideActionRow'],
-    info: ['#metrics.sidebar', '.race-hud', '#timeTrialHud', '#trackLapHud', '#zoneHud', '#windRose', '#climbKmMarker'],
+    info: ['#metrics', '#zoneHud', '.race-hud', '#timeTrialHud', '#trackLapHud', '#windRose', '#climbKmMarker'],
     center: ['#routeStartPrompt', '#pedalStartPrompt', '#worldCircuitHud', '#welcomeToast', '#riderGreeting'],
     route: ['#junctionSign', '#surfaceStatus', '#liveRouteStatus', '#climbEventHud', '#rideGpxMap', '#pacerPanel', '#onlineRidersPanel'],
-    footer: ['#rideProfilePanel', '#metrics:not(.sidebar)', '#consentBanner', '#credit']
+    footer: ['#rideProfilePanel', '#consentBanner', '#credit']
   };
   function update() {
     const riding = landing.classList.contains('hidden');
@@ -57,8 +57,6 @@ export function mountRideHudLayout() {
     queueMicrotask(() => { queued = false; update(); });
   }
   new MutationObserver(schedule).observe(landing, { attributes: true, attributeFilter: ['class'] });
-  const metrics = document.getElementById('metrics');
-  if (metrics) new MutationObserver(schedule).observe(metrics, { attributes: true, attributeFilter: ['class'] });
   // Some widgets are lazily inserted into body after the ride starts.
   new MutationObserver(schedule).observe(document.body, { childList: true });
   const launcher = landing.querySelector('.launcher-head');

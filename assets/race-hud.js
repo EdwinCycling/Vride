@@ -13,7 +13,7 @@ export function mountRaceHud({ root = document.body } = {}) {
   panel.hidden = true;
   panel.innerHTML = `
     <header class="race-hud__header"><span class="race-hud__eyebrow">WERELD RACE</span><span class="race-hud__status" data-field="status">Wachten</span></header>
-    <section class="race-hud__hero" aria-label="Huidige positie"><div><strong class="race-hud__rank" data-field="rank">—</strong><span class="race-hud__total" data-field="field-size"></span></div><span class="race-hud__caption">POSITIE</span></section>
+    <section class="race-hud__hero" aria-label="Huidige positie"><div><strong class="race-hud__rank" data-field="rank">—</strong><span class="race-hud__total" data-field="field-size"></span></div><div class="race-hud__distance" data-field="distance" hidden></div><span class="race-hud__caption">POSITIE</span></section>
     <section class="race-hud__leader"><span>KOP VAN DE RACE</span><strong data-field="leader">—</strong></section>
     <section class="race-hud__section"><h2>Groepen</h2><ul class="race-hud__groups" data-list="groups"></ul></section>
     <section class="race-hud__section"><h2>Dichtbij</h2><ul class="race-hud__riders" data-list="riders"></ul></section>
@@ -62,6 +62,12 @@ export function mountRaceHud({ root = document.body } = {}) {
     field('field-size').textContent = fieldSize === null ? '' : `/${fieldSize}`;
     field('status').textContent = data.finished ? (data.finishLabel === 'DNF' ? 'Niet gefinisht' : 'Gefinisht') : data.started === false ? 'Klaar' : 'Rijdt';
     field('leader').textContent = rank === 1 ? 'Je ligt aan kop' : fieldGap(data.leaderGapMeters, 'ahead');
+    const distance = finite(data.distanceMeters) && Number(data.distanceMeters) >= 0 ? Number(data.distanceMeters) / 1000 : null;
+    const total = finite(data.totalDistanceMeters) && Number(data.totalDistanceMeters) > 0 ? Number(data.totalDistanceMeters) / 1000 : null;
+    const km = value => String(value.toFixed(1)).replace('.', ',');
+    field('distance').hidden = distance === null;
+    field('distance').textContent = distance === null ? '' : `${km(distance)}${total === null ? '' : ` / ${km(total)}`} km`;
+
 
     const groups = Array.isArray(data.groups) ? data.groups.slice(0, 4) : [];
     list('groups').replaceChildren(...groups.map(group => row(

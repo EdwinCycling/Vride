@@ -71,20 +71,24 @@
 #rideHudDock #rideActionRow button { width: auto; min-width: 0; min-height: 40px; padding: 0 clamp(8px, 1.3vw, 20px); font-size: clamp(11px, 1.1vw, 15px); white-space: nowrap; }
 #rideHudDock #rideGpxMap { width: min(100%, 220px, 28dvh) !important; }
 #rideHudDock #rideProfilePanel { grid-column: 2; grid-row: 1; overflow: visible; }
-#rideHudDock #metrics:not(.sidebar) {
-  grid-column: 1;
-  grid-row: 1;
+/* Normal metrics are always a wrapped stack up the left rail; none cover the cockpit. */
+#rideHudDock #metrics {
+  width: min(100%, 308px) !important;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(88px, 100%), 1fr));
   align-content: start;
   gap: 5px;
-  max-height: min(20dvh, 164px) !important;
+  max-height: min(27dvh, 180px) !important;
   overflow: auto;
   scrollbar-width: thin;
 }
-#rideHudDock #metrics.sidebar { max-height: min(40dvh, 430px) !important; overflow: auto; scrollbar-width: thin; }
-#rideHudDock #metrics .metric { min-width: 0; width: auto; min-height: 42px; padding: 5px 7px; }
-#rideHudDock #metrics .metric b { font-size: clamp(16px, 2.2vw, 25px); }
+#rideHudDock #metrics:not(.sidebar) {
+  grid-template-columns: repeat(auto-fit, minmax(min(88px, 100%), 1fr));
+}
+#rideHudDock #metrics:not(.sidebar) .metric-group { display: contents; }
+#rideHudDock #metrics:not(.sidebar) .metric-group-title { display: none; }
+#rideHudDock #metrics.sidebar { max-height: min(40dvh, 400px) !important; }
+#rideHudDock #metrics .metric { min-width: 0; width: auto; min-height: 41px; padding: 5px 7px; }
+#rideHudDock #metrics .metric b { font-size: clamp(16px, 1.9vw, 23px); }
 #rideHudDock #metrics .metric span { font-size: 8px; overflow-wrap: anywhere; }
 #rideHudDock #windRose { grid-template-columns: minmax(36px, 32%) minmax(0, 1fr); align-items: center; }
 #rideHudDock .wind-rose-dial { width: 100%; max-width: 76px; height: auto; aspect-ratio: 1; }
@@ -99,7 +103,7 @@ body.all-metrics-open #rideHudDock { display: none !important; }
   #rideHudDock #rideActionRow { justify-self: end; }
   .ride-dock-footer { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   #rideHudDock #rideProfilePanel { grid-row: 1; grid-column: 1; justify-self: end; width: min(100%, 520px) !important; }
-  #rideHudDock #metrics:not(.sidebar) { grid-row: 2; grid-template-columns: repeat(auto-fit, minmax(min(68px, 100%), 1fr)); max-height: min(16dvh, 100px) !important; }
+  #rideHudDock #metrics:not(.sidebar) { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: min(25dvh, 161px) !important; }
   #rideHudDock #rideProfilePanel.profile-collapsed #rideProfileDetails { display: none; }
   #rideHudDock #rideProfilePanel #rideProfileCanvas { display: block; height: clamp(30px, 7dvh, 66px); }
   .ride-dock-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
@@ -124,9 +128,8 @@ body.all-metrics-open #rideHudDock { display: none !important; }
 #rideHudDock #credit:empty { display: none; }
 @media (max-height: 520px) and (min-width: 540px) and (max-width: 900px) {
   /* Landscape phones and short tablet windows need only one footer row. */
-  .ride-dock-footer { grid-template-columns: minmax(0, 1fr) minmax(0, min(390px, 52%)); }
+  .ride-dock-footer { grid-template-columns: minmax(0, 1fr) minmax(0, min(390px, 48%)); }
   #rideHudDock #rideProfilePanel { grid-column: 2; grid-row: 1; }
-  #rideHudDock #metrics:not(.sidebar) { grid-column: 1; grid-row: 1; max-height: 62px !important; }
 }
 #rideHudDock #worldCircuitHud { width: fit-content !important; white-space: normal; text-align: center; }
 #rideHudDock #surfaceStatus { width: fit-content !important; overflow-wrap: anywhere; }
@@ -134,14 +137,71 @@ body.all-metrics-open #rideHudDock { display: none !important; }
   /* Keep the actions available in a single bar even in very short windows. */
   .ride-dock-controls { grid-template-columns: minmax(0, 1fr) auto; }
   #rideHudDock #rideActionRow button { min-height: 34px; }
-  #rideHudDock #metrics:not(.sidebar) { max-height: min(12dvh, 58px) !important; }
+  #rideHudDock #metrics:not(.sidebar) { max-height: min(22dvh, 86px) !important; }
 }
 /* These were nested in #ctl and used to inherit its clean-mode visibility. */
 body.clean #rideHudDock :is(#worldCircuitHud, #timeTrialHud) { display: none !important; }
-/* The footer keeps live readings in one compact grid, not nested rows. */
-#rideHudDock #metrics:not(.sidebar) {grid-template-columns:repeat(auto-fit,minmax(min(77px,100%),1fr));}
-#rideHudDock #metrics:not(.sidebar) .metric-group {display:contents;}
-#rideHudDock #metrics:not(.sidebar) .metric-group-title {display:none;}
-@media (max-width:900px) {
-  #rideHudDock #metrics:not(.sidebar) {grid-template-columns:repeat(auto-fit,minmax(min(77px,100%),1fr));}
+
+/* Sensor-zone bars remain in the race. Respect hide/clean and the user's zone setting. */
+body.world-race-active:not(.clean) #rideHudDock #zoneHud:not([hidden]) {
+  display: grid !important;
+  order: -1;
+  gap: 4px;
+  padding: 6px 8px;
+  width: min(100%, 253px) !important;
+}
+body.world-race-active #rideHudDock .zone-hud-row { gap: 2px; }
+body.world-race-active #rideHudDock .zone-hud-head { font-size: 9px; gap: 2px 6px; }
+body.world-race-active #rideHudDock .zone-track { height: 12px; }
+body.world-race-active #rideHudDock .zone-segment { font-size: 7px; }
+body.world-race-active #rideHudDock #metrics { max-height: min(25dvh, 136px) !important; }
+/* Race essentials before secondary detail; full lists and finish result stay scrollable. */
+#rideHudDock .race-hud:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 253px) !important;
+  max-height: min(42dvh, 315px) !important;
+  padding: 7px 8px;
+  font-size: 11px;
+  line-height: 1.25;
+  scrollbar-width: thin;
+}
+#rideHudDock .race-hud > * { flex: none; }
+#rideHudDock .race-hud__hero { margin: 3px 0; padding: 0 0 4px; }
+#rideHudDock .race-hud__rank { font-size: 26px; }
+#rideHudDock .race-hud__total { font-size: 12px; }
+#rideHudDock .race-hud__leader { padding: 4px 5px; }
+#rideHudDock .race-hud__leader strong { font-size: 11px; }
+#rideHudDock .race-hud__section { margin-top: 5px; }
+#rideHudDock .race-hud__section h2 { margin: 0 0 2px; }
+#rideHudDock .race-hud__section:not(.race-hud__standings-section) { order: 2; }
+#rideHudDock .race-hud__draft { order: 1; margin-top: 4px; padding: 4px 5px; gap: 4px; }
+#rideHudDock .race-hud__finish { order: 1; margin-top: 5px; padding-top: 5px; gap: 3px; }
+#rideHudDock :is(.race-hud__groups,.race-hud__riders,.race-hud__standings) { gap: 2px; }
+#rideHudDock :is(.race-hud__groups,.race-hud__riders,.race-hud__standings) li { padding: 2px 4px; gap: 4px; }
+#rideHudDock .race-hud__distance { color: #d7dcd1; font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: auto; text-align: right; }
+body.clean #rideHudDock .race-hud:not([hidden]) { display: none !important; }
+#rideHudDock #trackLapHud { max-height: min(48dvh, 300px) !important; padding: 8px 9px; }
+#rideHudDock .track-lap-current { margin: 6px 0; padding: 4px 6px; }
+#rideHudDock .track-lap-current > strong { font-size: 24px; }
+#rideHudDock .track-lap-summary { gap: 4px; }
+#rideHudDock .track-lap-summary > div + div { padding-left: 4px; }
+#rideHudDock .track-lap-history-wrap { margin-top: 5px; padding-top: 4px; }
+@media (max-width: 480px) {
+  #rideHudDock #rideProfilePanel { width: min(85%, 350px) !important; }
+  #rideHudDock #metrics .metric { min-height: 35px; padding: 4px 5px; }
+  #rideHudDock #metrics .metric b { font-size: clamp(14px, 4vw, 20px); }
+  #rideHudDock #metrics .metric span { font-size: 7px; }
+}
+/* Fit the default eight live readings in three complete desktop rows. */
+#rideHudDock #metrics:not(.sidebar) .metric:not(.metric-zone) {
+  display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:44px;
+}
+#rideHudDock #metrics:not(.sidebar) .metric:not(.metric-zone) span {
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15;
+}
+#rideHudDock #metrics:not(.sidebar) .metric b {line-height:1;}
+#rideHudDock .race-hud__hero {column-gap:5px;}
+@media (min-width:901px) and (min-height:650px) {
+  body.world-race-active #rideHudDock #metrics:not(.sidebar) {max-height: min(27dvh,184px) !important;}
 }

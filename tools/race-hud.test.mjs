@@ -130,6 +130,17 @@ test('keeps missing distance values unknown instead of displaying zero', () => {
   const hud = mount();
   hud.render({ position: 3, leaderGapMeters: null });
   assert.equal(hud.panel.querySelector('[data-field="leader"]').textContent, '—');
+  const distance = hud.panel.querySelector('[data-field="distance"]');
+  assert.equal(distance.hidden, true);
+  assert.equal(distance.textContent, '');
+});
+test('shows actual travelled race distance and optional course total', () => {
+  const hud = mount(), distance = hud.panel.querySelector('[data-field="distance"]');
+  hud.render({distanceMeters: 1234, totalDistanceMeters: 16401});
+  assert.equal(distance.hidden, false);
+  assert.equal(distance.textContent, '1,2 / 16,4 km');
+  hud.render({distanceMeters: 0});
+  assert.equal(distance.textContent, '0,0 km');
 });
 
 test('freezes the final result when finish is rendered', () => {
