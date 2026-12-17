@@ -8,7 +8,7 @@ import { compileAllWorldTimeTrials } from '../assets/world-time-trials.js';
 import { buildWorldRouteGeometry } from '../assets/world-route-geometry.js';
 import { createElevationProfileSampler,createWorldRouteRuntime } from '../assets/world-route-runtime.js';
 import { createSharedRoadCorridor,sharedRoadOptionsFor,makeRoadSeamClipper } from '../assets/road-corridor.js';
-import {connectBorderlandsRoadSurface,connectPienzaRoadSurface,createCoastSandApproach,createWorldRoadLayout,createWorldRideSurface,roadApronHeight} from '../assets/ride-surface.js';
+import {connectBorderlandsRoadSurface,connectPienzaRoadSurface,createCoastSandApproach,createWorldRoadLayout,createWorldRideSurface,roadApronHeight,BICYCLE_REAR_AXLE_Z,BICYCLE_FRONT_AXLE_Z,BICYCLE_TIRE_RADIUS,bicycleProbeStations} from '../assets/ride-surface.js';
 import {connectWorldCrossingHeights} from '../assets/world-crossing-heights.js';
 import {connectStreetFanLevels,mergeStreetFanPavement,connectOwnedPienzaApproach} from '../assets/world-junctions.js';
 import {applyWorldConnectorDetours} from '../assets/world-connector-detours.js';
@@ -87,11 +87,11 @@ for(const course of courses.filter(c=>!routeIds.length||routeIds.includes(c.id))
       if(!surface.sample(ref,lane,c)) {row.pathMiss++;if(row.examples.length<20)row.examples.push({m,lane,ref,miss:'center'});continue;}
       if(Number.isFinite(c.laneAvailable))row.minEdgeReserve=Math.min(row.minEdgeReserve,c.laneAvailable);
       if(!Number.isFinite(surface.heightAt(c,c.x,c.z,c.y)))row.centerMiss++;
-      const around=spread=>[runtime.sampleSurfaceAt(m-spread),runtime.sampleSurfaceAt(m+spread)];
+      const around=spread=>bicycleProbeStations(m,spread).map(station=>runtime.sampleSurfaceAt(station));
       const grounded=surface.fitBicycle(ref,lane,1,bike,around) || (finite && m>=end-1.6 && surface.fitBicycle(runtime.sampleSurfaceAt(end-1.6),lane,1,bike,around));
       if(grounded){
-        const predicted=(base,side)=>bike.y-.355*(1-Math.cos(bike.pitch))+side*.635*Math.sin(bike.pitch)-base;
-        const max=Math.max(Math.abs(predicted(bike.rearY,-1)),Math.abs(predicted(bike.frontY,1)));
+        const predicted=(base,axleZ)=>bike.y-BICYCLE_TIRE_RADIUS*(1-Math.cos(bike.pitch))+axleZ*Math.sin(bike.pitch)-base;
+        const max=Math.max(Math.abs(predicted(bike.rearY,BICYCLE_REAR_AXLE_Z)),Math.abs(predicted(bike.frontY,BICYCLE_FRONT_AXLE_Z)));
         if(max>row.maxWheelOffset){row.maxWheelOffset=max;row.worstWheel={m,lane,ref,...bike};}
         if(bike.laneUsed!==lane)row.movedInward++;
       }else{row.wheelMiss++;if(row.examples.length<20)row.examples.push({m,lane,ref,miss:'wheel',x:c.x,y:c.y,z:c.z});}

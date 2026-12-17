@@ -2,6 +2,8 @@
 // route distances, bike physics, or trainer commands.
 import { createPolylineSampler, worldRoadStep } from './world-scenery.js?v=7';
 import { splitRoadRange } from './world-road-streaming.js?v=1';
+import { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_WHEELBASE, BICYCLE_TIRE_RADIUS } from './bicycle-dimensions.js?v=1';
+export { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_TIRE_RADIUS, bicycleProbeStations } from './bicycle-dimensions.js?v=1';
 import { pointOnStreetFan } from './world-junctions.js?v=1';
 
 const clamp = (v, min=0, max=1) => Math.min(max, Math.max(min, v));
@@ -10,8 +12,6 @@ const smooth = t => { const x=clamp(t); return x*x*(3-2*x); };
 const EPS=1e-7;
 export const WORLD_ROAD_LIFT = .12;
 export const WOOD_DECK_LIFT = .24;
-export const BICYCLE_HALF_WHEELBASE = .635;
-export const BICYCLE_TIRE_RADIUS = .355;
 const TIRE_SURFACE_GAP = .008;
 
 export function triangleHeightAt(a,b,c,x,z) {
@@ -216,38 +216,36 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
 
 export function placeBicycleOnRoad(center,heightAt,scale=1,out={}) {
   const yaw=Math.atan2(center.tx,center.tz);
-  const half=BICYCLE_HALF_WHEELBASE*scale;
-  function feet(depth){
-    const dx=center.tx*depth,dz=center.tz*depth;
-    out.rearX=center.x-dx;out.rearZ=center.z-dz;out.frontX=center.x+dx;out.frontZ=center.z+dz;
+  const rear=-BICYCLE_REAR_AXLE_Z*scale, front=BICYCLE_FRONT_AXLE_Z*scale, span=BICYCLE_WHEELBASE*scale;
+  function feet(cosPitch){
+    const dx=center.tx*cosPitch,dz=center.tz*cosPitch;
+    out.rearX=center.x-dx*rear;out.rearZ=center.z-dz*rear;out.frontX=center.x+dx*front;out.frontZ=center.z+dz*front;
     out.rearY=heightAt(out.rearX,out.rearZ,center.y);
     out.frontY=heightAt(out.frontX,out.frontZ,center.y);
     return Number.isFinite(out.rearY)&&Number.isFinite(out.frontY);
   }
-  let depth=half, pitch=0, grounded=feet(depth);
-  for(let i=0;grounded&&i<4;i++){
-    pitch=Math.atan2(out.frontY-out.rearY,depth*2);
-    const projected=half*Math.cos(pitch);
-    if(Math.abs(depth-projected)<.001)break;
-    depth=projected;grounded=feet(depth);
+  let cosPitch=1,pitch=0,grounded=feet(cosPitch);
+  for(let i=0;grounded&&i<5;i++){
+    pitch=Math.atan2(out.frontY-out.rearY,span*cosPitch);
+    const projected=Math.cos(pitch);if(Math.abs(cosPitch-projected)*span<.0002)break;
+    cosPitch=projected;grounded=feet(cosPitch);
   }
-  if(grounded && Math.abs(out.frontY-out.rearY-2*half*Math.sin(pitch))>.045){
-    // Crossing a triangulation edge can make simple fixed-point iteration
-    // alternate between two slopes. Bracket the two contact heights instead.
+  if(grounded && Math.abs(out.frontY-out.rearY-span*Math.sin(pitch))>.045){
+    // Bracket discontinuities in the triangulated surface, separately at the two real axle positions.
     let lo=-1.05,hi=1.05;
     for(let i=0;i<12;i++){
       pitch=(lo+hi)/2;
-      if(!feet(half*Math.cos(pitch))){grounded=false;break;}
-      if(out.frontY-out.rearY>2*half*Math.sin(pitch))lo=pitch;else hi=pitch;
+      if(!feet(Math.cos(pitch))){grounded=false;break;}
+      if(out.frontY-out.rearY>span*Math.sin(pitch))lo=pitch;else hi=pitch;
     }
-    if(Math.abs(out.frontY-out.rearY-2*half*Math.sin(pitch))>.08)grounded=false;
+    if(Math.abs(out.frontY-out.rearY-span*Math.sin(pitch))>.08)grounded=false;
   }
   const radius=BICYCLE_TIRE_RADIUS*scale;
   // The bike is rotated below the hubs. Counteract the hub's resulting
   // rearward shift and vertical drop, keeping both tyre contacts on the line.
   const forward=grounded?radius*Math.sin(pitch):0;
   out.x=center.x+center.tx*forward;out.z=center.z+center.tz*forward;
-  out.y=(grounded?(out.frontY+out.rearY)/2+radius*(1-Math.cos(pitch)):center.y)+TIRE_SURFACE_GAP;
+  out.y=(grounded?lerp(out.rearY,out.frontY,rear/span)+radius*(1-Math.cos(pitch)):center.y)+TIRE_SURFACE_GAP;
   out.pitch=grounded?pitch:0;out.yaw=yaw;out.grounded=grounded;
   return out;
 }

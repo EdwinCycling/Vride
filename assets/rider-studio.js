@@ -1,3 +1,4 @@
+import { BICYCLE_REAR_AXLE_Z as rearZ, BICYCLE_FRONT_AXLE_Z as frontZ, BICYCLE_TIRE_RADIUS as tyreRadius } from './bicycle-dimensions.js?v=1';
 // Original vRide sculpt. All dimensions in metres: x across, y up, z forward.
 // A single indexed skin combines bike, clothing and rider. No downloaded meshes, photos or logos.
 const TAU=Math.PI*2, clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)), mix=(a,b,t)=>a+(b-a)*t;
@@ -94,12 +95,15 @@ function makeGeometry(T,lod){
   // Aero frame: wind-shaped, oval tubes, dropped seat stays, bi-colour front and fork blades.
   pipe([[0,.825,-.200],[0,.832,-.15],[0,.855,.35],[0,.853,.415]],[.031,.034,.027,.034],r,rad,[.68,1]);
   pipe([[0,.430,-.045],[0,.469,.003],[0,.63,.202],[0,.795,.392],[0,.820,.417]],[.041,.051,.054,.047,.034],r,rad,[.64,1]);
-  pipe([[0,.428,-.046],[0,.52,-.082],[0,.64,-.132],[0,.823,-.206],[0,.87,-.224]],[.044,.045,.032,.030,.026],c,rad,[.75,1.05]);
+  const seatTubeStart=pos.length/3,chainstayDropouts=[];
+  pipe([[0,.428,-.046],[0,.52,-.076],[0,.64,-.132],[0,.823,-.206],[0,.87,-.224]],[.044,.039,.032,.030,.026],c,rad,[.75,1.05]);
+  const seatTubeEnd=pos.length/3;
   pipe([[0,.845,-.215],[0,.947,-.253],[0,.969,-.266]],[.023,.022,.019],c,rad,[.64,1.05]);
   pipe([[0,.784,.433],[0,.835,.419],[0,.890,.400]],[.034,.036,.029],r,rad,[.90,1]);
   for(const s of [-1,1]){
-    pipe([[s*.061,.358,-.633],[s*.060,.425,-.554],[s*.026,.715,-.152]],[.010,.012,.015],c,mid?7:4,[.70,1.10]);
-    pipe([[s*.061,.355,-.635],[s*.062,.360,-.461],[s*.059,.382,-.26],[s*.026,.43,-.045]],[.012,.013,.016,.027],r,mid?7:4,[.70,1.12]);
+    pipe([[s*.061,.358,rearZ+.002],[s*.060,.425,rearZ+.060],[s*.026,.715,-.152]],[.010,.012,.015],c,mid?7:4,[.70,1.10]);
+    chainstayDropouts.push({first:pos.length/3,sides:mid?7:4});
+    pipe([[s*.061,tyreRadius,rearZ],[s*.062,.360,rearZ+.115],[s*.059,.382,mix(rearZ,-.045,.64)],[s*.026,.43,-.045]],[.012,.013,.016,.027],r,mid?7:4,[.70,1.12]);
     pipe([[s*.024,.797,.429],[s*.036,.749,.454],[s*.048,.532,.549],[s*.050,.366,.632],[s*.050,.349,.639]],[.025,.032,.024,.014,.010],r,rad,[.55,1.18]);
     if(mid)pipe([[s*.051,.385,.627],[s*.052,.479,.577]],[.009,.013],c,6,[.74,1.10]);
   }
@@ -114,8 +118,8 @@ function makeGeometry(T,lod){
   pipe([.085,.095,.105,.112].map(btpos),[.027,.031,.022,.010],paint.soft,rad);
   if(mid){pipe([-.031,-.018].map(btpos),.0413,paint.kit,rad);for(const s of [-1,1])pipe([[s*.026,.537,-.067],[s*.041,.563,-.043],[s*.040,.640,-.054],[s*.024,.675,-.071]],.004,paint.carbon,5);}
   // Original asymmetric chain side and hanger. Chain remains visually continuous when backpedalling.
-  pipe([[.062,.528,-.046],[.062,.494,-.319],[.062,.410,-.634]],.0032,metal,4);pipe([[.062,.332,-.044],[.062,.287,-.533],[.062,.267,-.605],[.062,.313,-.650]],.0031,metal,4);
-  pipe([[.059,.341,-.629],[.064,.310,-.648],[.065,.258,-.603]],.0125,paint.soft,6,[.60,1]);
+  pipe([[.062,.528,-.046],[.062,.410,rearZ+.001]],.0032,metal,4);pipe([[.062,.332,-.044],[.062,.287,rearZ+.102],[.062,.267,rearZ+.030],[.062,.313,rearZ-.015]],.0031,metal,4);
+  pipe([[.059,.341,rearZ+.006],[.064,.310,rearZ-.013],[.065,.258,rearZ+.032]],.0125,paint.soft,6,[.60,1]);
   bone=B.rear;torusX(.048,.011,.011,metal,[13,20,28][lod],5,.060);if(mid)torusX(.037,.008,.006,metal,18,4,.069);
   bone=B.crank;torusX(.095,.003,.0085,metal,[16,28,40][lod],5,.061,.74);
   for(let i=0;i<4;i++){const a=i*TAU/4+.35;pipe([[.061,.012*Math.cos(a),.012*Math.sin(a)],[.061,.09*Math.cos(a+.2),.09*Math.sin(a+.2)]],[.014,.006],paint.carbon,5);}
@@ -199,6 +203,7 @@ function makeGeometry(T,lod){
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('paintRole',new T.Float32BufferAttribute(pa,1));g.setAttribute('textile',new T.Float32BufferAttribute(cloth,1));g.setAttribute('finish',new T.Float32BufferAttribute(fin,1));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bi,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(bw,4));g.setIndex(ix);g.computeVertexNormals();
   const normal=g.attributes.normal,v0=new T.Vector3(),v1=new T.Vector3();for(const [a,b] of seams){v0.fromBufferAttribute(normal,a).add(v1.fromBufferAttribute(normal,b)).normalize();normal.setXYZ(a,v0.x,v0.y,v0.z);normal.setXYZ(b,v0.x,v0.y,v0.z);}
+  g.userData.chainstayDropouts=chainstayDropouts;g.userData.seatTube={start:seatTubeStart,count:seatTubeEnd-seatTubeStart,ringSize:rad+1};
   g.userData.bottle={start:bottleStart,end:bottleEnd,ringSize:rad+1};
   return g;
 }
@@ -231,9 +236,9 @@ export function createRiderStudio(T){
     mesh.bind(new T.Skeleton(bones));mesh.name='Original vRide road cyclist';mesh.receiveShadow=true;
     // Skin vertices are authored in moving-bone coordinates, so the bind-pose bounds are wrong.
     // Fixed model-local bounds include spinning wheels, body sway and steering at every pose.
-    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.83,0),1.32);mesh.boundingBox=new T.Box3(new T.Vector3(-.40,-.01,-1.0),new T.Vector3(.40,1.66,1.0));
+    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.83,0),1.32);mesh.boundingBox=new T.Box3(new T.Vector3(-.40,-.01,rearZ-tyreRadius-.01),new T.Vector3(.40,1.66,frontZ+tyreRadius+.01));
     const model={root,mesh,lod:0,bike:bones[B.frame],riderBody:bones[B.body],steering:bones[B.steer],crankArm:bones[B.crank],wheels:[bones[B.rear],bones[B.front]],legs:[],arms:[],identity:identity(id)};
-    model.wheels[0].position.set(0,.355,-.635);model.wheels[1].position.set(0,.355,.635);model.crankArm.position.set(0,.43,-.045);model.steering.position.set(0,.91,.47);
+    model.wheels[0].position.set(0,tyreRadius,rearZ);model.wheels[1].position.set(0,tyreRadius,frontZ);model.crankArm.position.set(0,.43,-.045);model.steering.position.set(0,.91,.47);
     for(const [i,s] of [[0,-1],[1,1]]){const l=B.leg[i],a=B.arm[i];model.legs.push({side:s,hip:v.clone(),ankle:v.clone(),kneeTarget:v.clone(),thigh:bones[l.thigh],shin:bones[l.shin],shoe:bones[l.shoe]});model.arms.push({side:s,shoulder:v.clone(),elbow:v.clone(),hood:v.clone(),upper:bones[a.upper],lower:bones[a.lower],glove:bones[a.glove]});}
     setKit(model,kit);poseLegs(model,0);poseArms(model);return model;
   }

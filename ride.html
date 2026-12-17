@@ -1721,7 +1721,7 @@
 </script>
 <script type="module">
 import * as THREE from 'three';
-import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=1';
+import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=2';
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=2';
@@ -1755,7 +1755,7 @@ import { connectStreetFanLevels, mergeStreetFanPavement, connectOwnedPienzaAppro
 import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=1';
 import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=2';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
-import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, roadApronHeight, WOOD_DECK_LIFT } from './assets/ride-surface.js?v=2';
+import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=3';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
@@ -2662,7 +2662,7 @@ function makePacerCyclist(id, kitId='visma-2026', options={}) {
   root.name=`pacer-${id}`;root.visible=false;
   // Shared soft contact texture; no extra animated silhouette shadow rig.
   const mat=new THREE.MeshBasicMaterial({map:pacerShadowTexture,transparent:true,opacity:activeGraphicsProfile.shadowsEnabled ? .24 : .42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
-  const shadow=model.contactShadow=new THREE.Mesh(pacerGeo.shadowDisc,mat);shadow.rotation.x=-Math.PI/2;shadow.position.y=.014;root.add(shadow);
+  const shadow=model.contactShadow=new THREE.Mesh(pacerGeo.shadowDisc,mat);shadow.rotation.x=-Math.PI/2;shadow.position.set(0,.014,(BICYCLE_FRONT_AXLE_Z+BICYCLE_REAR_AXLE_Z)/2);root.add(shadow);
   riderShadows.add(shadow);
   if(options.isPacer){
     const asset=pacerCategoryAsset(pacerCategoryForWatts(options.watts,settings.weight));
@@ -2683,8 +2683,11 @@ function createWorldRaceNameTag(model, number = 0) {
   const backCanvas = document.createElement('canvas'); backCanvas.width = 128; backCanvas.height = 96;
   const backTexture = new THREE.CanvasTexture(backCanvas); backTexture.colorSpace = THREE.SRGBColorSpace;
   const backMaterial = new THREE.MeshBasicMaterial({ map: backTexture, depthTest: true, depthWrite: false, side: THREE.DoubleSide });
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(.156, .093), backMaterial);
-  back.position.set(0, 1.222, -.252); back.rotation.set(.72, Math.PI, 0); model.riderBody.add(back);
+  // Four folds across the paper follow the back; no additional draw or moving rig.
+  const paper = new THREE.PlaneGeometry(.156, .093, 4, 1), points = paper.attributes.position;
+  for(let i=0;i<points.count;i++) points.setZ(i,-.020*(points.getX(i)/.078)**2);
+  const back = new THREE.Mesh(paper, backMaterial);
+  back.position.set(0, 1.249, -.278); back.rotation.set(.72, Math.PI, 0); model.riderBody.add(back);
   const tag = { backCanvas, backTexture, number: null };
   updateWorldRaceNameTag(tag, number);
   return tag;
@@ -2695,7 +2698,7 @@ function updateWorldRaceNameTag(tag, number) {
   tag.number = raceNumber;
   const context = tag.backCanvas.getContext('2d'); if (!context) return;
   context.clearRect(0, 0, tag.backCanvas.width, tag.backCanvas.height);
-  context.save(); context.translate(tag.backCanvas.width, 0); context.scale(-1, 1);
+  context.save(); // The outward-facing paper already points its U axis to the viewer’s right.
   context.fillStyle = '#f4f1e8'; context.fillRect(5, 8, 118, 80);
   context.strokeStyle = 'rgba(24,29,30,.72)'; context.lineWidth = 3; context.strokeRect(6.5, 9.5, 115, 77);
   context.fillStyle = '#161a1b'; context.font = '900 54px system-ui,sans-serif'; context.textAlign = 'center'; context.textBaseline = 'middle';
@@ -3993,7 +3996,7 @@ function placeRiderOnRoad(model, progress, lane, ref){
   let fitted=false;
   const bike=riderBikePose, scale=model.root.scale.x;
   if(WORLD_ROUTE){
-    const around=distance=>spread=>ref?[]:[worldRouteRuntime.sampleSurfaceAt(distance-spread),worldRouteRuntime.sampleSurfaceAt(distance+spread)];
+    const around=distance=>spread=>ref?[]:bicycleProbeStations(distance,spread).map(station=>worldRouteRuntime.sampleSurfaceAt(station));
     fitted=worldRideSurface.fitBicycle(ref??worldRouteRuntime.sampleSurfaceAt(progress),lane,scale,bike,around(progress));
     const finish=worldSelectedTrial?.distanceMeters;
     if(!fitted && !ref && finish && progress>=finish-1.6*scale){
@@ -4004,7 +4007,7 @@ function placeRiderOnRoad(model, progress, lane, ref){
     }
   }else{
     // Open imported rides have no phantom asphalt beyond either endpoint.
-    const center=LOOP_ROUTE?progress:Math.max(.66*scale,Math.min(LEN-.66*scale,progress));
+    const center=LOOP_ROUTE?progress:Math.max((.025-BICYCLE_REAR_AXLE_Z)*scale,Math.min(LEN-(BICYCLE_FRONT_AXLE_Z+.025)*scale,progress));
     for(const candidate of [lane,lane*.5,0]){
       const contact=sampleRoadContact(center,candidate,riderRoadContact);
       if(contact && placeBicycleOnRoad(contact,(x,z,y)=>standaloneRideSurface.heightAt(contact.ratio,x,z,y),scale,bike).grounded){fitted=true;break;}
