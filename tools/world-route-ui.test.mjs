@@ -20,7 +20,8 @@ test('personal time-trial form generates finite courses and can reopen them from
   assert.match(ride, /id="personalTrialAscent" type="number" min="0" max="4000"/);
   assert.match(ride, /generatePersonalWorldTimeTrial\(worldTimeTrialGraph, requestedDistanceMeters, requestedAscentMeters\)/);
   assert.match(ride, /const personalTrialParams = \/\^tt-personal-\(\\d\+\)-\(\\d\+\)-\[a-z0-9\]\+\$\//);
-  assert.match(ride, /world-route-runtime\.js\?v=17/);
+  const runtimeVersion=ride.match(/world-route-runtime\.js\?v=(\d+)/)?.[1];
+  assert.ok(runtimeVersion && serviceWorker.includes(`/assets/world-route-runtime.js?v=${runtimeVersion}`),'runtime import is in current offline shell');
   assert.match(ride, /world-time-trials\.js\?v=2/);
 });
 
@@ -35,4 +36,10 @@ test('World Map stylesheet cache-bust matches the active service-worker shell', 
   assert.ok(stylesheetVersion, 'ride page has a versioned World Map stylesheet');
   assert.match(serviceWorker, /const CACHE = 'icsa-shell-v\d+';/);
   assert.ok(serviceWorker.includes(`/world-atlas.css?v=${stylesheetVersion}`), 'service worker caches the current stylesheet version');
+});
+
+test('current World ride modules are in the offline shell with the same cache keys',()=>{
+ for(const mod of ['world-route-runtime','road-corridor','ride-load-transition','world-roadbed','standalone-roadbed','world-landscape-art','world-habitat-relief','stelvio-road-support']){
+  const key=ride.match(new RegExp(`/assets/${mod}\\.js\\?v=\\d+`))?.[0];assert.ok(key&&serviceWorker.includes(`'${key}'`),mod);
+ }
 });

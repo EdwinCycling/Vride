@@ -1721,6 +1721,7 @@
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=1';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1734,6 +1735,7 @@ import { mountTrackLapHud, renderOneKmTrackPreview } from './assets/track-lap-ui
 import { mountClimbEventHud } from './assets/climb-event-ui.js';
 import { mountRaceHud } from './assets/race-hud.js?v=1';
 import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=4';
+import { sampleRideGrade, createStandaloneGradeSampler, trainerGradeTarget, nextTrainerGrade } from './assets/ride-load-transition.js?v=2';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN } from './assets/cycling-physics.js?v=3';
 import { createPolylineSampler, worldRoadStep, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { splitRoadRange, roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
@@ -1742,7 +1744,11 @@ import { windyCanyonWind } from './assets/world-windy.js?v=1';
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=21';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
+import { buildStelvioRoadSupports } from './assets/stelvio-road-support.js?v=1';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround } from './assets/world-mountain-terrain.js?v=9';
+import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=1';
+import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
+import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
 import { analyzeRidePower, buildActivityProfile, renderActivityProfileSvg } from './assets/activity-analysis-chart.js?v=1';
@@ -2007,6 +2013,7 @@ cameraModeButton.addEventListener('click', () => setCameraView(cameraViewIndex +
 
 /* ---------- sky, sun, haze ---------- */
 // ?theme=christmas: the same valley under snow at dusk, with lights in the trees and a few chalets
+const usingWorldSky = new URLSearchParams(location.search).get('course') === 'world';
 const XMAS = new URLSearchParams(location.search).get('theme') === 'christmas' && new URLSearchParams(location.search).get('course') !== 'leckhampton';
 const SUN_ELEV = XMAS ? 4.5 : 11, SUN_AZ = -24;
 const sunDir = new V3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - SUN_ELEV), THREE.MathUtils.degToRad(SUN_AZ));
@@ -2042,6 +2049,7 @@ function sampleSky(dir) {
 }
 const hazeDir = new V3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(88), THREE.MathUtils.degToRad(SUN_AZ + 55));
 const hazeCol = sampleSky(hazeDir);
+if (usingWorldSky) hazeCol.fromArray(worldHorizonColor(hazeCol.toArray()));
 reportBootProgress('route-setup', 28, 'Preparing the route');
 scene.add(sky);
 scene.fog = new THREE.FogExp2(hazeCol, 0.0007);
@@ -2125,10 +2133,13 @@ function harmonizeWorldRouteElevations(graph) {
     segment.elevationProfile = profile;
   }
 }
+let createWorldRoadSeamClipper;
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=36');
-  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=17');
+  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=19');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=13');
+  const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=3');
+  createWorldRoadSeamClipper = makeRoadSeamClipper;
   worldTimeTrialModule = await import('./assets/world-time-trials.js?v=2');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
   // Use the same centripetal curves as the original LiDAR course renderer.
@@ -2142,15 +2153,13 @@ if (WORLD_ROUTE) {
     return sampler(distance);
   };
   for (const segment of worldRouteGraph.segments) {
-    const cumulative = [0];
-    for (let i = 1; i < segment.mapPoints.length; i++) cumulative.push(cumulative.at(-1) + Math.hypot(segment.mapPoints[i][0] - segment.mapPoints[i - 1][0], segment.mapPoints[i][1] - segment.mapPoints[i - 1][1]));
-    for (let i = 0; i < segment.mapPoints.length; i++) {
-      const ratio = cumulative[i] / Math.max(1e-6, cumulative.at(-1)), [x, z] = segment.mapPoints[i];
-      const [px, pz] = segment.mapPoints[Math.max(0, i - 1)], [nx, nz] = segment.mapPoints[Math.min(segment.mapPoints.length - 1, i + 1)];
-      const tx = nx - px, tz = nz - pz, tn = Math.hypot(tx, tz) || 1;
-      worldRouteSamples.push({ x, y: heightAt(segment.elevationProfile, ratio * segment.lengthMeters), z, tx: tx / tn, tz: tz / tn, kind: segment.kind, segmentId: segment.id, segmentProgressMeters: ratio * segment.lengthMeters });
-    }
+    if (segment.kind !== 'gpx-route') continue;
+    const corridor = createSharedRoadCorridor(segment.mapPoints,
+      ratio => heightAt(segment.elevationProfile, ratio * segment.lengthMeters), sharedRoadOptionsFor(segment));
+    if (corridor.ranges.length) segment.sharedRoad = corridor;
   }
+  // Densify long synthetic closures as well as native GPX; projection, plants and ground share the optical road.
+  worldRouteSamples = makeRoadSamples(worldRouteGraph.segments, heightAt);
   const routeParam = new URLSearchParams(location.search).get('route');
   const trialParam = new URLSearchParams(location.search).get('trial');
   const trialDefinition = worldTimeTrialModule.WORLD_TIME_TRIALS.find(item => item.id === trialParam);
@@ -2522,6 +2531,13 @@ function applyLivePointProfile() {
 }
 applyLivePointProfile();
 
+const standaloneGradeAt = !WORLD_ROUTE && createStandaloneGradeSampler(P, LEN, { loop: LOOP_ROUTE });
+
+// On unribboned dunes the rendered sand is the riding surface. Keep terrain-derived
+// wheel/camera height separate from the recorded grade used by physics and FTMS.
+const isWorldSand = pose => pose?.surfaceKind === 'sand';
+let worldRenderedGround=null, worldRenderedRoadY=null;
+const opticalRideY=p=>worldRenderedGround && isWorldSand(p) ? worldRenderedGround(p.x,p.z)+.09 : worldRenderedRoadY?.(p)??p.y;
 function at(s, out) {
   if (WORLD_ROUTE) {
     const distance = Math.max(0, Number(s) || 0);
@@ -2529,14 +2545,16 @@ function at(s, out) {
     const before = worldRouteRuntime.sampleAt(Math.max(0, distance - 2));
     const after = worldRouteRuntime.sampleAt(distance + 2);
     const horizontalDistance = Math.max(1e-6, Math.hypot(after.x - before.x, after.z - before.z));
-    out.p.set(sample.x, sample.y, sample.z);
-    out.t.set((after.x - before.x) / horizontalDistance, (after.y - before.y) / 4, (after.z - before.z) / horizontalDistance).normalize();
+    out.elevationMeters = sample.elevationMeters; // recorded route profile, not the optical road/terrain
+    out.p.set(sample.x, opticalRideY(sample), sample.z);
+    out.t.set((after.x - before.x) / horizontalDistance, (opticalRideY(after) - opticalRideY(before)) / 4, (after.z - before.z) / horizontalDistance).normalize();
     out.r.set(-out.t.z, 0, out.t.x).normalize();
     return out;
   }
   const f = LOOP_ROUTE ? (((s % LEN) + LEN) % LEN) / LEN * N : Math.max(0, Math.min(N - 1, s / LEN * (N - 1)));
   const i = LOOP_ROUTE ? Math.floor(f) % N : Math.min(N - 1, Math.floor(f)), j = LOOP_ROUTE ? (i + 1) % N : Math.min(N - 1, i + 1), k = f - Math.floor(f);
   out.p.lerpVectors(P[i], P[j], k);
+  out.elevationMeters = out.p.y;
   out.t.lerpVectors(T[i], T[j], k).normalize();
   out.r.set(-out.t.z, 0, out.t.x).normalize();
   return out;
@@ -3089,8 +3107,8 @@ function updateWorldRaceSimulation(dt, paused, gradeRatio) {
       const routeDistance = worldRaceOriginMeters + distanceMeters;
       const before = worldRouteRuntime.sampleAt(Math.max(0, routeDistance - 2));
       const after = worldRouteRuntime.sampleAt(routeDistance + 2);
-      const horizontal = Math.hypot(after.x - before.x, after.z - before.z);
-      return horizontal > .001 ? (after.y - before.y) / horizontal : 0;
+      const horizontal = routeDistance + 2 - Math.max(0, routeDistance - 2);
+      return horizontal > .001 ? (after.elevationMeters - before.elevationMeters) / horizontal : 0;
     },
     windAlongMps: distanceMeters => windComponentsMps(worldRaceOriginMeters + distanceMeters).along,
     paused
@@ -3480,7 +3498,11 @@ if (WORLD_ROUTE) worldRouteSamples.forEach((p, i) => {
   (worldGrid.get(k) || worldGrid.set(k, []).get(k)).push(i);
 });
 const near = { d: 0, y: 0, i: 0, side: 0, kind: null };
-function nearRoad(x, z) {
+const worldRoadIndex = WORLD_ROUTE ? makeRoadIndex(worldRouteSamples) : null;
+function nearRoad(x,z,radius) { return WORLD_ROUTE ? worldRoadIndex.nearest(x,z,radius) : nearRoadApprox(x,z); }
+// Coarse whole-world height/colour passes only need a fast nearby representative. Actual
+// road fitting, object exclusion and the rider's meadow use the continuous road footprint.
+function nearRoadApprox(x, z) {
   const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
   let best = 1e12, bi = -1;
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
@@ -3503,7 +3525,11 @@ function nearRoad(x, z) {
 
 /* ---------- terrain ---------- */
 const worldCoastline = WORLD_ROUTE ? createWorldCoastline(worldRouteSamples) : null;
-function worldShorelineZ(x) { return worldCoastline ? worldCoastline(x) : 0; }
+const worldFarmTerrain = WORLD_ROUTE && !XMAS ? createFarmTerrain(worldRouteGraph.segments) : null;
+function worldShorelineZ(x) {
+  const shore = worldCoastline ? worldCoastline(x) : 0;
+  return worldFarmTerrain ? worldFarmTerrain.shoreline(x, shore) : shore;
+}
 
 const worldSummitNode = WORLD_ROUTE ? worldRouteGraph.nodes.find(node => node.id === 'hill-summit') : null;
 const worldTrailSegments = WORLD_ROUTE ? worldRouteGraph.segments.filter(segment => segment.kind === 'trail') : [];
@@ -3639,6 +3665,7 @@ function baseH(x, z) {
     }
     height = pineCreekCut(x, z, height);
     height += pineRavineRise(x, z);
+    if (worldFarmTerrain) height = worldFarmTerrain.height(x,z,height);
     height += (-9 - height) * smooth(worldShorelineZ(x) - 65, worldShorelineZ(x) + 25, z) * (1-desert);
     return height;
   }
@@ -3650,26 +3677,31 @@ function baseH(x, z) {
   h += mtn * (90 + fbm(x / 420 + 40, z / 420, 5) * 400 + ridged(x / 300 + 11, z / 300 + 5) * 300 + ridged(x / 75, z / 75, 3) * 55);
   return h;
 }
+const habitatRelief=WORLD_ROUTE ? createHabitatRelief(worldRouteSamples,worldRouteGraph.segments) : null;
+function pineWaterHabitatProtection(x,z) {
+  let weight=0;
+  if(pinePond){const p=pinePondLocal(x,z), f=Math.hypot(p.along/pinePond.radiusAlongMeters,p.across/pinePond.radiusAcrossMeters);weight=1-smooth(.83,1.20,f);}
+  for(const bridge of pineBridges){
+    const p=pineBridgeLocal(bridge,x,z),d=Math.max(Math.abs(p.along)-bridge.streamLengthMeters*.5,Math.abs(p.across)-bridge.streamWidthMeters*.5);
+    weight=Math.max(weight,1-smooth(5,14,d));
+  }
+  return weight;
+}
 function terrainH(x, z) {
   if (TRACK_ROUTE) return baseH(x, z);
-  const b = baseH(x, z), n = nearRoad(x, z);
+  let b = baseH(x, z); const n = nearRoadApprox(x, z);
+  if (habitatRelief) {
+    const m=n?.kind==='trail'?worldRouteSamples[n.i].segmentProgressMeters:0;
+    const start=(pineRavineSpec?.from||0)*(pineTrailSegment?.lengthMeters||0),end=(pineRavineSpec?.to||0)*(pineTrailSegment?.lengthMeters||0);
+    const ravine=smooth(start,start+165,m)*(1-smooth(end-165,end,m));
+    b=habitatRelief(b,x,z,n,pineWaterHabitatProtection,ravine);
+  }
   if (!n) return b;
   if (WORLD_ROUTE && n.kind === 'sand') {
     const blend=smooth(18,110,n.d);
     return (n.y - .12)*(1-blend) + b*blend;
   }
-  if (WORLD_ROUTE && n.kind === 'wind') {
-    const station = worldRouteSamples[n.i].segmentProgressMeters;
-    const fade = smooth(0, 350, station) * (1 - smooth(9650, 10000, station));
-    const wall = smooth(24, 95, n.d) * (1 - smooth(125, 190, n.d));
-    const roadBase = n.y - 0.6;
-    return roadBase + (b - roadBase) * smooth(16, 85, n.d) + 90 * wall * fade;
-  }
-  if (WORLD_ROUTE && n.kind === 'trail') {
-    // Raise or lower the surrounding ground to the trail; lowering alone left
-    // elevated switchbacks suspended above the landscape.
-    return trailTerrainHeight(b, n.y, n.d);
-  }
+  if (WORLD_ROUTE && (n.kind==='wind'||n.kind==='trail')) return b;
   const k = real ? smooth(6, 34, n.d) : WORLD_ROUTE ? smooth(18, 110, n.d) : smooth(9, 62, n.d);
   return (n.y - 0.6) * (1 - k) + b * k;
 }
@@ -3712,6 +3744,14 @@ if (WORLD_ROUTE) {
   }
   for (let index = 0; index < H.length; index++) tPos[index * 3 + 1] = H[index];
 }
+// Fit the native ground to the actual edge-to-edge road triangles, including
+// the sourced LiDAR course. The athletics track already sits on a flat bed.
+function alignStandaloneGround() {
+  if (WORLD_ROUTE || TRACK_ROUTE) return;
+  fitStandaloneRoadbed(H,TG,TS,P,R,{loop:LOOP_ROUTE});
+  for(let k=0;k<H.length;k++)tPos[k*3+1]=H[k];
+}
+alignStandaloneGround();
 const tIdx = new Uint32Array(TG * TG * 6);
 for (let iz = 0, q = 0; iz < TG; iz++) for (let ix = 0; ix < TG; ix++) {
   const a = iz * TW + ix, b = a + TW, c = b + 1, d = a + 1;
@@ -3749,8 +3789,15 @@ if (WORLD_ROUTE) {
   }
   // Preserve the locally carved alpine road corridor around the steep Stelvio.
   clearMountainRoad({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples.filter(p=>p.segmentId==='stelvio-ai-climb'||p.segmentId==='stelvio-ridge-continuation'||p.segmentId==='stelvio-valley-return')});
+  // The sparse preview fit alone leaves real, visible triangles above the road at some
+  // bends, GPX repeat passes and interiors of long closing connectors. Cap all legs once.
+  fitRoadbed({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples});
+  if (localTestParams?.get('audit')==='roadbed') {
+    document.documentElement.dataset.roadbedAudit = JSON.stringify(auditRoadbed({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples}));
+  }
   for(let index=0;index<H.length;index++) tPos[index*3+1]=H[index];
 }
+worldRenderedGround = meshH;
 const tGeo = new THREE.BufferGeometry();
 tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
 tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
@@ -3829,6 +3876,9 @@ function speckleTex(size, base, spread, count) {
 }
 const rockMap = imgTex(imgRock, true);
 const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: imgTex(imgGrass, true), normalMap: imgTex(imgGrassN), roughness: 1 });
+const landscapeArt = WORLD_ROUTE && !XMAS;
+const landscapeZones = landscapeArt ? makeLandscapeZones(worldRouteGraph.segments) : [];
+const landscapeFields = landscapeArt ? makeFieldMap(THREE, canvas2d) : null;
 terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
   s.uniforms.uRock = { value: rockMap }; s.uniforms.uSand = { value: imgTex(imgGravel,true) }; s.uniforms.uSunAmt = uSunAmt; s.uniforms.uHazeCol = { value: hazeCol };
   s.vertexShader = 'attribute vec2 aMix; attribute float aShade; varying vec2 vMix; varying float vShade; varying vec3 vTerrainWorld; varying float vTerrainDist;\n' + s.vertexShader
@@ -3849,6 +3899,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
     rockAmt *= 1. - desert; snowAmt *= 1. - desert;
     diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${XMAS ? 'vec3(0.66, 0.70, 0.78)' : 'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);
     diffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol * 0.86, 0.10 * smoothstep(380., 2400., vTerrainDist));`);
+  if (landscapeArt) patchLandscapeShader(s, THREE, landscapeFields, landscapeZones, true);
 };
 // Share the terrain attributes across spatial tiles, so only visible terrain is drawn.
 let terrain;
@@ -3872,6 +3923,52 @@ if (WORLD_ROUTE) {
   terrain=new THREE.Mesh(tGeo,terrainMat); terrain.receiveShadow=true; terrain.castShadow=true;
 }
 scene.add(terrain);
+if (WORLD_ROUTE) {
+  const supportSegments = new Map(worldRouteGraph.segments.filter(segment=>segment.sharedRoad).map(segment=>[segment.id,segment]));
+  const supports = buildStelvioRoadSupports({samples:worldRouteSamples,index:worldRoadIndex,groundHeight:meshH,pavementVisible:(a,b)=>{
+    const segment=supportSegments.get(a.segmentId), shared=segment?.sharedRoad;
+    if(!shared)return true;
+    return [a.segmentProgressMeters,b.segmentProgressMeters].every(distance=>shared.ribbonScale(distance/segment.lengthMeters)>.98);
+  }});
+  for (const support of supports) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.BufferAttribute(support.positions,3));
+    geometry.setAttribute('uv',new THREE.BufferAttribute(support.uv,2));
+    geometry.setIndex(new THREE.BufferAttribute(support.indices,1));
+    geometry.computeVertexNormals();
+    const normals=geometry.attributes.normal.array,n=support.positions.length/3;
+    const colors=new Float32Array(n*3),mix=new Float32Array(n*2),shade=new Float32Array(n).fill(1);
+    for(let i=0;i<n;i++){
+      const x=support.positions[i*3],h=support.positions[i*3+1],z=support.positions[i*3+2], ny=Math.abs(normals[i*3+1]);
+      const rk=Math.max(support.stoneWeights[i]*.80,smooth(.83,.57,ny)), sn=XMAS?smooth(.42,.72,ny)*1.25:smooth(800,1200,h)*smooth(.50,.75,ny);
+      const grass=smooth(.3,.7,fbm(x/45,z/45,3));
+      colors.set([.8+grass*.50,.95+grass*.20,.70+grass*.05].map(t=>t+(1-t)*rk),i*3);
+      mix.set([rk,sn],i*2);
+    }
+    geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    geometry.setAttribute('aMix',new THREE.BufferAttribute(mix,2));
+    geometry.setAttribute('aShade',new THREE.BufferAttribute(shade,1));
+    const mesh = new THREE.Mesh(geometry,terrainMat);
+    mesh.name = `Earth and stone road support · ${support.segmentId}`;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+  if (localTestParams?.get('audit')==='roadbed') document.documentElement.dataset.stelvioSupports = JSON.stringify(supports.map(s=>({id:s.segmentId,from:s.from,to:s.to,supported:s.supported,omitted:s.omitted})));
+}
+const worldSkyHorizon = WORLD_ROUTE ? createHorizonLayer(THREE, scene.fog) : null;
+if (worldSkyHorizon) scene.add(worldSkyHorizon.layer);
+if (landscapeArt) {
+  const landscapeProps = planLandscapeProps({
+    segments: worldRouteGraph.segments, nearRoad, groundHeight: meshH,
+    detail: activeGraphicsProfile.detail,
+  });
+  const landscapeAtlas = await loadLandscapeAtlas(THREE);
+  const landscapeMeshes = addLandscapeMeshes(THREE, scene, landscapeProps, canvas2d, activeGraphicsProfile.detail, landscapeAtlas);
+  for (const mesh of landscapeMeshes) {
+    treeCastShadowTargets.push(mesh);
+    worldTreeLodChunks.push({ center: mesh.boundingSphere.center, fol: mesh, trunk: mesh });
+  }
+}
 // A bounded detail patch follows the rider. Work is spread over event-loop turns;
 // the base terrain remains visible until the next patch is complete.
 let updateWorldTerrainDetail = () => {};
@@ -4009,12 +4106,13 @@ reportBootProgress('terrain-ready', 63, 'Finishing the landscape');
 reportBootProgress('road-build', 67, 'Building the road');
 const TILES = Math.round(LEN / 12);
 function strip(offA, dyA, offB, dyB, uA, uB, vTiles) {
-  const pos = new Float32Array((N + 1) * 6), uv = new Float32Array((N + 1) * 4), idx = new Uint32Array(N * 6);
-  for (let i = 0; i <= N; i++) {
+  const rows=roadStripRows(P,LOOP_ROUTE), spans=rows-1;
+  const pos = new Float32Array(rows * 6), uv = new Float32Array(rows * 4), idx = new Uint32Array(spans * 6);
+  for (let i = 0; i < rows; i++) {
     const j = i % N, p = P[j], r = R[j];
     pos.set([p.x + r.x * offA, p.y + dyA, p.z + r.z * offA, p.x + r.x * offB, p.y + dyB, p.z + r.z * offB], i * 6);
-    uv.set([uA, i / N * vTiles, uB, i / N * vTiles], i * 4);
-    if (i < N) idx.set([2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2], i * 6);
+    uv.set([uA, i / spans * vTiles, uB, i / spans * vTiles], i * 4);
+    if (i < spans) idx.set([2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2], i * 6);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -4153,7 +4251,38 @@ if (WORLD_ROUTE) {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = MAX_ANISO;
     return texture;
   };
-  const worldRoadMaterial = new THREE.MeshStandardMaterial({ map: worldAsphaltMap, roughnessMap: wetTex(), roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+  const worldVergeMaterial = new THREE.MeshStandardMaterial({map: imgTex(imgGravel), vertexColors:true, roughness:.98, side:THREE.DoubleSide});
+  if(!XMAS) {
+    const vergeGrass=imgTex(imgGrass,true);
+    worldVergeMaterial.onBeforeCompile=shader=>{
+      shader.uniforms.uVergeGrass={value:vergeGrass};
+      shader.fragmentShader='uniform sampler2D uVergeGrass;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
+        vec3 fineGravel=texture2D(map,vMapUv*vec2(1.46,1.10)).rgb;
+        float fringes=sin(vMapUv.y*9.2)*.054+sin(vMapUv.y*28.5)*.034;
+        float grass=smoothstep(.15,.43,vMapUv.x+fringes);
+        vec3 soilGrass=texture2D(uVergeGrass,vMapUv*vec2(.73,.59)).rgb;
+        diffuseColor.rgb*=mix(fineGravel*vec3(.86,.85,.77),soilGrass*vec3(.77,.90,.66),grass);
+      `);
+    };
+  }
+  // The paint is a choice inside one texture, not a second pavement or draw.
+  // Keep the normal/roughness on the unatlased UV set for identical materials.
+  const sourceAsphaltWidth=worldAsphaltMap.image.width, sourceAsphaltHeight=worldAsphaltMap.image.height;
+  const atlasGutter=8, atlasStride=sourceAsphaltWidth+atlasGutter*2;
+  const [asphaltAtlasCanvas,asphaltAtlasContext]=canvas2d(atlasStride*2,sourceAsphaltHeight);
+  for(const [index,texture] of [worldAsphaltMap,worldJunctionAsphaltMap].entries()){
+    const x=index*atlasStride, image=texture.image;
+    asphaltAtlasContext.drawImage(image,x+atlasGutter,0);
+    asphaltAtlasContext.drawImage(image,0,0,1,sourceAsphaltHeight,x,0,atlasGutter,sourceAsphaltHeight);
+    asphaltAtlasContext.drawImage(image,sourceAsphaltWidth-1,0,1,sourceAsphaltHeight,
+      x+atlasGutter+sourceAsphaltWidth,0,atlasGutter,sourceAsphaltHeight);
+  }
+  const asphaltAtlas=new THREE.CanvasTexture(asphaltAtlasCanvas);
+  asphaltAtlas.colorSpace=worldAsphaltMap.colorSpace; asphaltAtlas.wrapT=THREE.RepeatWrapping;
+  asphaltAtlas.repeat.copy(worldAsphaltMap.repeat); asphaltAtlas.anisotropy=MAX_ANISO;
+  const originalWet=wetTex(), batchWet=originalWet.clone(), batchNormal=asphaltNormal.clone();
+  batchWet.channel=1; batchNormal.channel=1;
+  const worldRoadMaterial = new THREE.MeshStandardMaterial({ map: asphaltAtlas, normalMap: batchNormal, normalScale:new THREE.Vector2(.74,.74), roughnessMap: batchWet, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
   const worldTrailMaterial = new THREE.MeshStandardMaterial({ map: forestTrailTexture(), color: 0xf0e9d9, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
   const [trackCanvas,trackContext]=canvas2d(256,128);
   trackContext.fillStyle='#a14c3c';trackContext.fillRect(0,0,256,128);
@@ -4163,50 +4292,123 @@ if (WORLD_ROUTE) {
   const worldTrackMaterial=new THREE.MeshStandardMaterial({map:worldTrackTexture,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
   const worldJunctionRoadMaterial = worldRoadMaterial.clone();
   worldJunctionRoadMaterial.map = worldJunctionAsphaltMap;
+  worldJunctionRoadMaterial.normalMap = asphaltNormal;
+  worldJunctionRoadMaterial.roughnessMap = originalWet;
   worldJunctionRoadMaterial.polygonOffsetFactor = -2.5;
   worldJunctionRoadMaterial.needsUpdate = true;
   const visualLength = points => points.slice(1).reduce((length, point, index) => length + Math.hypot(point[0] - points[index][0], point[1] - points[index][1]), 0);
-  const buildGraphRoad = (segment, fromRatio = 0, toRatio = 1, width = 7, material = worldRoadMaterial) => {
-    const mapLength = visualLength(segment.mapPoints);
-    const stepLength = worldRoadStep(segment.kind);
-    const steps = Math.max(2, Math.ceil((toRatio - fromRatio) * mapLength / stepLength));
-    const positions = new Float32Array((steps + 1) * 6), uv = new Float32Array((steps + 1) * 4), indices = new Uint32Array(steps * 6);
-    for (let i = 0; i <= steps; i++) {
-      const ratio = fromRatio + (toRatio - fromRatio) * i / steps;
-      const [x, z] = polylineAt(segment.mapPoints, ratio);
-      const [px, pz] = polylineAt(segment.mapPoints, Math.max(0, ratio - 0.001));
-      const [nx, nz] = polylineAt(segment.mapPoints, Math.min(1, ratio + 0.001));
-      const dx = nx - px, dz = nz - pz, length = Math.hypot(dx, dz) || 1, rx = -dz / length, rz = dx / length;
-      const y = profileHeightAt(segment.elevationProfile, ratio * segment.lengthMeters) + 0.12;
-      let leftWidth = width / 2, rightWidth = width / 2;
-      if (segment.kind === 'trail') {
-        const station = ratio * segment.lengthMeters;
-        const roughEdge = phase => Math.sin(station * 0.19 + phase) * 0.18 + Math.sin(station * 0.63 + phase * 1.7) * 0.1 + Math.sin(station * 1.61 + phase * 2.3) * 0.055;
-        leftWidth = Math.max(0.42, Math.min(1.15, 0.68 + roughEdge(0.8)));
-        rightWidth = Math.max(0.42, Math.min(1.15, 0.68 + roughEdge(2.9)));
-      }
-      positions.set([x + rx * leftWidth, y, z + rz * leftWidth, x - rx * rightWidth, y, z - rz * rightWidth], i * 6);
-      const textureV = ratio * mapLength * 0.1;
-      uv.set([0, textureV, 1, textureV], i * 4);
-      if (i < steps) indices.set([2*i, 2*i+1, 2*i+2, 2*i+1, 2*i+3, 2*i+2], i * 6);
+  const worldSeamClippers=new Map();
+  const roadFrameAt = (segment, ratio, width, mapLength) => {
+    const shared = segment.sharedRoad?.sample(ratio);
+    const xyAt = fraction => {
+      const point = segment.sharedRoad?.sample(fraction);
+      return point ? [point.x, point.z] : polylineAt(segment.mapPoints, fraction);
+    };
+    const [x,z] = shared ? [shared.x,shared.z] : xyAt(ratio);
+    const tangentDelta = 2/Math.max(4,mapLength);
+    const [px,pz]=xyAt(Math.max(0,ratio-tangentDelta));
+    const [nx,nz]=xyAt(Math.min(1,ratio+tangentDelta));
+    const dx=nx-px,dz=nz-pz,length=Math.hypot(dx,dz)||1,rx=-dz/length,rz=dx/length;
+    const y = (shared?.y ?? profileHeightAt(segment.elevationProfile, ratio*segment.lengthMeters))+.12;
+    let left=width/2,right=width/2;
+    if(segment.kind==='trail'){
+      const station=ratio*segment.lengthMeters;
+      const rough=phase=>Math.sin(station*.19+phase)*.18+Math.sin(station*.63+phase*1.7)*.1+Math.sin(station*1.61+phase*2.3)*.055;
+      left=Math.max(.42,Math.min(1.15,.68+rough(.8)));right=Math.max(.42,Math.min(1.15,.68+rough(2.9)));
     }
+    const textureV=ratio*mapLength*.1;
+    return [[x+rx*left,y,z+rz*left,0,textureV],[x-rx*right,y,z-rz*right,1,textureV]];
+  };
+  const buildGraphRoadRun = (segment, fromRatio, toRatio, width, material, steps, mapLength, unpainted) => {
+    const positions = new Float32Array((steps + 1) * 6), uv = new Float32Array((steps + 1) * 4);
+    const indices = [], clipper = worldSeamClippers.get(segment.id), extraPoints = [], extraUvs = [];
+    let prior;
+    for (let i=0;i<=steps;i++) {
+      const ratio=fromRatio+(toRatio-fromRatio)*i/steps;
+      const pair=roadFrameAt(segment,ratio,width,mapLength);
+      positions.set([...pair[0].slice(0,3),...pair[1].slice(0,3)],i*6);
+      uv.set([pair[0][3],pair[0][4],pair[1][3],pair[1][4]],i*4);
+      if(i){
+        const index=i*2-2;
+        for(const [tri,ids] of [[[prior[0],prior[1],pair[0]],[index,index+1,index+2]],
+                                [[prior[1],pair[1],pair[0]],[index+1,index+3,index+2]]]){
+          const fragments=clipper?.clip(ratio,tri)??[tri];
+          if(fragments.length===1 && fragments[0]===tri){indices.push(...ids);continue;}
+          for(const polygon of fragments){
+            const base=(steps+1)*2+extraPoints.length/3;
+            for(const point of polygon){extraPoints.push(...point.slice(0,3));extraUvs.push(...point.slice(3,5));}
+            for(let j=1;j<polygon.length-1;j++)indices.push(base,base+j,base+j+1);
+          }
+        }
+      }
+      prior=pair;
+    }
+    const allPositions = extraPoints.length ? Float32Array.from([...positions,...extraPoints]) : positions;
+    const allUvs = extraUvs.length ? Float32Array.from([...uv,...extraUvs]) : uv;
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    geometry.setAttribute('position', new THREE.BufferAttribute(allPositions, 3));
+    if(material===worldRoadMaterial){
+      const arr=allUvs.slice(), offset=(unpainted?atlasStride:0)+atlasGutter+.5;
+      for(let i=0;i<arr.length;i+=2)arr[i]=(offset+arr[i]*(sourceAsphaltWidth-1))/(atlasStride*2);
+      geometry.setAttribute('uv',new THREE.BufferAttribute(arr,2));
+      geometry.setAttribute('uv1',new THREE.BufferAttribute(allUvs,2));
+    }else geometry.setAttribute('uv',new THREE.BufferAttribute(allUvs,2));
+    geometry.setIndex(new THREE.BufferAttribute(Uint32Array.from(indices), 1));
     geometry.computeVertexNormals();
-    const mesh = new THREE.Mesh(geometry, material); mesh.receiveShadow = true; scene.add(mesh); return mesh;
+    const verge=material===worldRoadMaterial && makeWorldVergeRibbon(positions,meshH,segment,fromRatio,toRatio,worldRoadIndex);
+    return {geometry,verge};
+  };
+  const joinedGeometry = geometries => {
+    if(geometries.length<2)return geometries[0];
+    const joined=mergeGeometries(geometries);
+    geometries.forEach(geometry=>geometry.dispose());
+    return joined;
+  };
+  const buildGraphRoad = chunk => {
+    const {segment,width,material,mapLength,runs}=chunk;
+    const parts=runs.map(run=>buildGraphRoadRun(segment,run.from,run.to,width,material,run.steps,mapLength,run.unpainted));
+    const geometry=joinedGeometry(parts.map(part=>part.geometry));
+    const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;
+    mesh.name='World road batch';
+    const verge=joinedGeometry(parts.map(part=>part.verge).filter(Boolean));
+    if(verge){const skirt=new THREE.Mesh(verge,worldVergeMaterial);skirt.name='World road gravel verge';skirt.receiveShadow=true;mesh.add(skirt);}
+    scene.add(mesh);return mesh;
   };
   // Roads are prepared in short spatial chunks. A bounded area is resident around
   // the rider; new chunks are built before they enter view and old ones are freed.
   const worldRoadChunks = [];
-  const makeGraphRoad = (segment, fromRatio = 0, toRatio = 1, width = 7, material = worldRoadMaterial) => {
-    const length=visualLength(segment.mapPoints);
-    for (const part of splitRoadRange(ratio=>polylineAt(segment.mapPoints,ratio),length,fromRatio,toRatio)) {
-      worldRoadChunks.push({...part,segment,width,material,mesh:null});
+  const makeGraphRoad = (segment, fromRatio = 0, toRatio = 1, width = 7, material = worldRoadMaterial, junctionRanges = []) => {
+    const mapLength=visualLength(segment.mapPoints), shared=segment.sharedRoad;
+    const stepsPerPart=(from,to)=>Math.max(1,Math.ceil((to-from)*mapLength/worldRoadStep(segment.kind)));
+    const boundsAt=ratio=>{
+      const p=shared?.sample(ratio);
+      return p ? [p.x,p.z] : polylineAt(segment.mapPoints,ratio);
+    };
+    const paintJunctions=material===worldRoadMaterial ? [...junctionRanges,...(shared?.junctionPaintRanges??[])] : [];
+    const paintCuts=paintJunctions.flat();
+    // Bound and stream by space before splitting geometry. Local switches of
+    // paint texture and omitted duplicate sections stay in the same GPU draw.
+    for(const chunk of splitRoadRange(boundsAt,mapLength,fromRatio,toRatio,850)){
+      const runs=[];
+      for(const range of shared?.pavementRanges(chunk.from,chunk.to)??[{from:chunk.from,to:chunk.to}]){
+        const cuts=[range.from,range.to];
+        for(const v of paintCuts)if(v>range.from&&v<range.to)cuts.push(v);
+        cuts.sort((a,b)=>a-b);
+        for(let i=1;i<cuts.length;i++){
+          const from=cuts[i-1],to=cuts[i],middle=(from+to)*.5;
+          if(to-from<1e-8)continue;
+          const unpainted=paintJunctions.some(([a,b])=>middle>=a&&middle<=b);
+          runs.push({from,to,steps:stepsPerPart(from,to),unpainted});
+        }
+      }
+      if(runs.length)worldRoadChunks.push({...chunk,segment,width,material,mapLength,runs,mesh:null});
     }
   };
   let roadStreamNextScan=0, roadStreamQueue=[];
+  const setVergeLOD=(mesh,distance)=>{
+    const verge=mesh?.children[0];
+    if(verge)verge.visible=distance<400+(settings.graphicsDetail??30)*4;
+  };
   updateWorldRoadStreaming = (x,z,initial=false) => {
     const now=performance.now();
     const scan=initial || now>=roadStreamNextScan;
@@ -4215,18 +4417,21 @@ if (WORLD_ROUTE) {
       for (const chunk of worldRoadChunks) {
         const distance=roadChunkDistance(chunk,x,z);
         const action=roadChunkAction(distance,!!chunk.mesh,initial?2200:3000,3600);
-        if (action==='unload') {scene.remove(chunk.mesh);chunk.mesh.geometry.dispose();chunk.mesh=null;}
+        if (action==='unload') {scene.remove(chunk.mesh);chunk.mesh.traverse(part=>part.geometry?.dispose());chunk.mesh=null;}
         else if (action==='load') roadStreamQueue.push({chunk,distance});
+        else setVergeLOD(chunk.mesh,distance);
       }
       roadStreamQueue.sort((a,b)=>a.distance-b.distance);
     }
     const budget=initial?roadStreamQueue.length:2;
     for (let i=0;i<budget && roadStreamQueue.length;i++) {
-      const {chunk}=roadStreamQueue.shift();
-      if (!chunk.mesh) chunk.mesh=buildGraphRoad(chunk.segment,chunk.from,chunk.to,chunk.width,chunk.material);
+      const {chunk,distance}=roadStreamQueue.shift();
+      if (!chunk.mesh){chunk.mesh=buildGraphRoad(chunk);setVergeLOD(chunk.mesh,distance);}
     }
     if (testTrainerEnabled && scan) { document.documentElement.dataset.roadChunksLoaded=String(worldRoadChunks.filter(chunk=>chunk.mesh).length);document.documentElement.dataset.roadChunksTotal=String(worldRoadChunks.length); }
   };
+  const gpxMeetingNodes = new Set(worldRouteGraph.segments.filter(segment=>segment.sharedRoad)
+    .flatMap(segment=>[segment.from,segment.to]));
   for (const segment of worldRouteGraph.segments) {
     if (segment.logicalOnly) continue;
     if (segment.kind === 'sand') continue; // no visible road in the desert
@@ -4245,15 +4450,38 @@ if (WORLD_ROUTE) {
         cursor = Math.max(cursor, bridgeEnd);
       }
       if (cursor < 1) makeGraphRoad(segment, cursor, 1, segmentWidth, worldTrailMaterial);
-    } else makeGraphRoad(segment, 0, 1, segmentWidth, isTrail ? worldTrailMaterial : segment.kind === 'track' ? worldTrackMaterial : worldRoadMaterial);
-    const startNode = worldRouteGraph.junctions.some(item => item.id === segment.from);
-    const endNode = worldRouteGraph.junctions.some(item => item.id === segment.to);
-    const junctionClearRatio = Math.min(0.49, 24 / segmentMapLength);
-    // Approaches retain their asphalt texture without permanently tinting every
-    // junction; the active choice is already communicated by the sign.
-    if (startNode && !isTrail) makeGraphRoad(segment, 0, junctionClearRatio, segmentWidth, worldJunctionRoadMaterial);
-    if (endNode && !isTrail) makeGraphRoad(segment, 1 - junctionClearRatio, 1, segmentWidth, worldJunctionRoadMaterial);
+    } else {
+      const material = isTrail ? worldTrailMaterial : segment.kind === 'track' ? worldTrackMaterial : worldRoadMaterial;
+      const clearPaintAt = id => material===worldRoadMaterial
+        ? (worldRouteGraph.junctions.some(item=>item.id===id) ? 24 : gpxMeetingNodes.has(id) ? 16 : 0) : 0;
+      const from=Math.min(.49,clearPaintAt(segment.from)/segmentMapLength);
+      const to=1-Math.min(.49,clearPaintAt(segment.to)/segmentMapLength);
+      // Use unpainted asphalt in place of (not stacked on top of) the road at a junction.
+      const junctionRanges=[];
+      if(from>0)junctionRanges.push([0,from]);
+      if(to<1)junctionRanges.push([to,1]);
+      makeGraphRoad(segment,0,1,segmentWidth,material,junctionRanges);
+    }
   }
+  for(const segment of worldRouteGraph.segments.filter(segment=>segment.sharedRoad)){
+    const parts=worldRoadChunks.filter(chunk=>chunk.segment===segment);
+    if(!parts.length) continue;
+    const frame=ratio=>roadFrameAt(segment,ratio,parts[0].width,parts[0].mapLength);
+    const primary=createWorldRoadSeamClipper(segment.sharedRoad,parts.flatMap(chunk=>chunk.runs),frame);
+    worldSeamClippers.set(segment.id,primary);
+    const connector=worldRouteGraph.segments.find(edge=>edge.kind==='gpx-connector'&&edge.from===segment.to&&edge.to===segment.from);
+    if(connector){
+      // The connector is a separate riding leg, but its final merge does not
+      // need pavement on top of the original GPX. Outside these endpoint joins
+      // keep its deliberately separate synthetic alignment.
+      const endZone=Math.min(.3,64/connector.lengthMeters);
+      worldSeamClippers.set(connector.id,primary.forConnector(ratio=>ratio<endZone||ratio>1-endZone));
+    }
+  }
+  worldRenderedRoadY=pose=>{
+    const meshHeight=worldSeamClippers.get(pose.segmentId)?.surfaceHeight(pose.x,pose.z,pose.y+.12);
+    return meshHeight===undefined?undefined:meshHeight-.12;
+  };
   const initialRoadPosition=worldRouteRuntime.getState().position;
   updateWorldRoadStreaming(initialRoadPosition.x, initialRoadPosition.z, true);
   if (pinePond || pineBridges.length) {
@@ -4360,6 +4588,8 @@ if (WORLD_ROUTE) {
     if (segment.kind === 'trail' || segment.kind === 'sand') continue;
     const positions = segment.lengthMeters <= 1200 ? [0.12, 0.56] : [0.02, 0.42, 0.78];
     for (const ratio of positions) {
+      // Print roadside art once per real stretch of pavement, never on a hidden repeat.
+      if ((segment.sharedRoad?.ribbonScale(ratio) ?? 1) < .99) continue;
       const message = tourRoadMessages[messageIndex++ % tourRoadMessages.length];
       makeTourRoadMarking(segment, ratio, message);
     }
@@ -4461,6 +4691,32 @@ road.material.onBeforeCompile = s => {      // rain rings: each small cell of ro
     }`);
 };
 
+// Build two continuous gritted verges from the *same* edge vertices as the asphalt.
+// This ties the road visually into coarse terrain instead of leaving a floating ribbon.
+function makeWorldVergeRibbon(position,groundAt,segment,from,to,roadIndex) {
+  const rows=position.length/6, p=[],u=[],c=[],inds=[],valid=[];let along=0,lastX=null,lastZ=null;
+  for(let i=0;i<rows;i++) {const k=i*6,lx=position[k],y=position[k+1],lz=position[k+2],rx=position[k+3],rz=position[k+5];
+    const dx=lx-rx,dz=lz-rz,span=Math.hypot(dx,dz),cx=(lx+rx)*.5,cz=(lz+rz)*.5;
+    if(lastX!==null)along+=Math.hypot(cx-lastX,cz-lastZ);lastX=cx;lastZ=cz;
+    const nx=dx/(span||1),nz=dz/(span||1),r=from+(to-from)*i/(rows-1),scale=segment.sharedRoad?.ribbonScale(r)??1;
+    for(let side=0;side<2;side++) {const sign=side===0?1:-1,ex=side===0?lx:rx,ez=side===0?lz:rz;
+      const gravel=.56+.12*Math.sin(cx*.043+cz*.031)+.10*Math.sin(cx*.111-cz*.071);
+      // Match the natural ground with a graded bank, not a nearly vertical wall. If
+      // a safe bank cannot fit, keep natural terrain visible and omit this strip.
+      let foot=gravel+1.6,fx,fz,gy;for(let n=0;n<3;n++){fx=ex+sign*nx*foot;fz=ez+sign*nz*foot;gy=groundAt(fx,fz);if(Math.abs(y-gy)<foot*.40||foot>=11)break;foot=Math.min(11,Math.max(foot*1.6,Math.abs(y-gy)*2.7));}
+      fx=ex+sign*nx*foot;fz=ez+sign*nz*foot;gy=groundAt(fx,fz);
+      // Never make a coloured point down the middle of a coalescing strip, even if its width changes slowly.
+      const clear=scale>.999 && Math.abs(y-gy)<=foot*.55 && vergeClear(roadIndex,{cx,cz,ex,ez,fx,fz,y,tx:nz,tz:-nx,station:r*segment.lengthMeters,id:segment.id});
+      valid.push(clear);
+      p.push(ex,y-.012,ez, ex+sign*nx*gravel,y-.065,ez+sign*nz*gravel,fx,gy+.025,fz);
+      u.push(0,along*.33,gravel*.34,along*.33,foot*.34,along*.33);
+      c.push(.61,.55,.44, .54,.54,.39, .44,.53,.32);
+      if(i>0&&clear&&valid[2*(i-1)+side]){const a=(i-1)*6+side*3;for(let band=0;band<2;band++){const b=a+band;inds.push(b,b+6,b+1,b+1,b+6,b+7);}}
+    }
+  }
+  if(!inds.length)return null;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(inds);g.computeVertexNormals();return g;
+}
 function shoulderTex() {
   const [c, g] = canvas2d(512, 512);
   g.drawImage(imgGravel, 0, 0, 512, 512);
@@ -4665,12 +4921,15 @@ if (real) {
 
 /* ---------- meadow: a field of grass that travels with the rider and reads the terrain's height ---------- */
 reportBootProgress('meadow', 78, 'Growing the meadow');
+let updateWorldMeadowMask=()=>{};
+let refreshLiveMeadowHeights=()=>{};
 if (!XMAS) {
   const data = new Float32Array(TW * TW * 4), mix = tGeo.attributes.aMix.array;
   for (let k = 0; k < TW * TW; k++) {             // per terrain vertex: height, distance to road, rock/snow, dryness
-    const nr = nearRoad(tPos[k * 3], tPos[k * 3 + 2]);
+    const nr = nearRoadApprox(tPos[k * 3], tPos[k * 3 + 2]);
+    const managedField = landscapeArt ? Math.max(...landscapeZones.map(zone => landscapeZoneWeight(zone,tPos[k*3],tPos[k*3+2]))) * (nr ? smooth(10,26,nr.d) : 1) : 0;
     const desertGround = WORLD_ROUTE && (nr?.kind === 'sand' || (nr?.kind === 'trail' && nr.d < 4.5) || (tPos[k * 3] < -5200 && tPos[k * 3 + 2] > 2050));
-    data.set([H[k], nr ? Math.min(nr.d, 100) : 100, desertGround ? 1 : Math.max(mix[k * 2], mix[k * 2 + 1]), smooth(0.3, 0.7, fbm(tPos[k * 3] / 45, tPos[k * 3 + 2] / 45, 3))], k * 4);
+    data.set([H[k], nr ? Math.min(nr.d, 100) : 100, desertGround ? 1 : Math.max(managedField * .82, mix[k * 2], mix[k * 2 + 1]), smooth(0.3, 0.7, fbm(tPos[k * 3] / 45, tPos[k * 3 + 2] / 45, 3))], k * 4);
     if (k % (TW * 8) === TW * 8 - 1) await yieldBoot();
   }
   for (const s of stamps) {            // grazed pasture and stubble: shorter grass, or none
@@ -4681,7 +4940,20 @@ if (!XMAS) {
     }
   }
   const field = new THREE.DataTexture(data, TW, TW, THREE.RGBAFormat, THREE.FloatType); field.needsUpdate = true;
-  const meadowRoadEdge = WORLD_ROUTE ? [4.5, 16.5] : [12.5, 16.5];
+  if(LIVE_ROUTE) refreshLiveMeadowHeights=()=>{
+    for(let i=0;i<H.length;i++)data[i*4]=H[i];
+    field.needsUpdate=true;
+  };
+  const meadowRoadEdge = [12.5, 16.5];
+  const maskSize=96, maskStep=4, maskSpan=maskSize*maskStep, maskOrigin={value:new THREE.Vector2()}, maskData=WORLD_ROUTE?new Uint8Array(maskSize*maskSize):null;
+  const maskTex=WORLD_ROUTE?new THREE.DataTexture(maskData,maskSize,maskSize,THREE.RedFormat):null;
+  if(maskTex){maskTex.magFilter=maskTex.minFilter=THREE.LinearFilter;maskTex.unpackAlignment=1;
+    let lastX=Infinity,lastZ=Infinity;
+    updateWorldMeadowMask=(x,z)=>{const cx=Math.round(x/48)*48,cz=Math.round(z/48)*48;
+      if(cx===lastX && cz===lastZ)return;lastX=cx;lastZ=cz;
+      const x0=cx-maskSpan*.5,z0=cz-maskSpan*.5;buildVergeMask(maskData,maskSize,maskStep,x0,z0,worldRoadIndex);
+      maskOrigin.value.set(x0-maskStep*.5,z0-maskStep*.5);maskTex.needsUpdate=true;};
+  }
   const S = 260, COUNT = Math.round(28000 + sceneQuality * 28000), inst = new Float32Array(COUNT * 4), tall = new Float32Array(COUNT), tint = new Float32Array(COUNT * 3), col = new THREE.Color();
   for (let i = 0; i < COUNT; i++) {
     inst.set([rnd() * S, rnd() * S, rnd() * 6.283, 0.6 + rnd() * 0.6], i * 4);
@@ -4698,11 +4970,11 @@ if (!XMAS) {
   geo.instanceCount = COUNT;
   const mat = new THREE.MeshStandardMaterial({ map: grassMat.map, alphaTest: 0.45, roughness: 1, vertexColors: true });
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uTime, uField: { value: field }, uMeadowC: uMeadow });
-    s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uField; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
+    Object.assign(s.uniforms, { uTime, uField: { value: field }, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
+    s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
       .replace('#include <color_vertex>', `
       vec2 wxz = mod(aInst.xy - uMeadowC, ${S.toFixed(1)}) - ${(S / 2).toFixed(1)} + uMeadowC;   // wrap around a point ahead of the rider
-      vec2 gf = (wxz + ${(TS / 2).toFixed(1)}) / ${TC.toFixed(1)};
+      vec2 gf = (wxz + ${(TS / 2).toFixed(1)}) / ${TC.toFixed(6)};
       ivec2 gi = clamp(ivec2(floor(gf)), ivec2(0), ivec2(${TG - 1}));
       vec2 gu = clamp(gf - vec2(gi), 0., 1.);
       vec4 fa = texelFetch(uField, gi, 0), fb = texelFetch(uField, gi + ivec2(0, 1), 0), fc = texelFetch(uField, gi + ivec2(1, 1), 0), fd = texelFetch(uField, gi + ivec2(1, 0), 0);
@@ -4714,7 +4986,7 @@ if (!XMAS) {
       .replace('#include <begin_vertex>', `
       vec2 dc = abs(wxz - uMeadowC);
       float keep = (1. - smoothstep(${(S * 0.36).toFixed(1)}, ${(S * 0.48).toFixed(1)}, max(dc.x, dc.y)))
-                 * smoothstep(${meadowRoadEdge[0].toFixed(1)}, ${meadowRoadEdge[1].toFixed(1)}, fl.y) * (1. - smoothstep(0.15, 0.5, fl.z)) * smoothstep(-0.5, 1.8, fl.x)
+                 * ${WORLD_ROUTE ? `smoothstep(3.5,10.,texture2D(uWorldRoadMask,(wxz-uRoadMaskOrigin)/${maskSpan.toFixed(1)}).r*18.)` : `smoothstep(${meadowRoadEdge[0].toFixed(1)}, ${meadowRoadEdge[1].toFixed(1)}, fl.y)`} * (1. - smoothstep(0.15, 0.5, fl.z)) * smoothstep(-0.5, 1.8, fl.x)
                  * (1. - smoothstep(0.35, 0.65, length(vec2(fd.x-fa.x, fb.x-fa.x)) / ${TC.toFixed(1)})); // steep slopes cannot support the meadow layer
       float cs = cos(aInst.z), sn = sin(aInst.z);
       vec3 loc = vec3(position.x * aInst.w, position.y * aTall, position.z * aInst.w);
@@ -4985,6 +5257,8 @@ reportBootProgress('trees', 84, 'Planting trees');
     if (WORLD_ROUTE && x < -5350 && z > 2100) continue;
     if (pinePondContains(x, z, 20) || pineNearBridge(x, z, 14)) continue;
     if (chalets.some(c => (c[0] - x) ** 2 + (c[1] - z) ** 2 < 170)) continue;
+    // These regions have their own broadleaf palette; retain distant conifers but not a uniform pine backdrop.
+    if (landscapeArt && landscapeZones.some(zone => landscapeZoneWeight(zone, x, z) > .6) && rnd() < .84) continue;
     const forest = fbm(x / 140 + 3, z / 140 + 7, 3);
     if (real) {            // trees where the map says there is woodland, and never on a building
       if (!real.wood(x, z) || built.has(cellKey(x, z))) continue;
@@ -5525,6 +5799,8 @@ function rebuildLiveRoute() {
     H[k] = height;
     tPos[k * 3 + 1] = height;
   }
+  alignStandaloneGround();
+  refreshLiveMeadowHeights();
   tGeo.attributes.position.needsUpdate = true;
   tGeo.computeVertexNormals();
   tGeo.attributes.normal.needsUpdate = true;
@@ -5565,14 +5841,16 @@ function rebuildLiveRoute() {
 
 /* ---------- clouds and dust motes ---------- */
 const hazeLum = (hazeCol.r + hazeCol.g + hazeCol.b) / 3;
+const uWorldCloudFar = { value: 0 };
+let worldClouds = null;
 const uLid = { value: 0 }, uCloudLit = { value: new V3() }, uCloudDark = { value: new V3() }, uCloudHaze = { value: new V3() };
 {
   const clouds = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { uTime, uCloud, uLid, uSun: { value: sunFlat }, uHaze: uCloudHaze, uLit: uCloudLit, uDark: uCloudDark },
-    vertexShader: 'varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }',
+    uniforms: { uTime, uCloud, uLid, uWorldCloudFar, uSun: { value: sunFlat }, uHaze: uCloudHaze, uLit: uCloudLit, uDark: uCloudDark },
+    vertexShader: 'varying vec3 vW; varying float vViewDepth; void main(){ vW = (modelMatrix * vec4(position, 1.)).xyz; vec4 mv = viewMatrix * vec4(vW, 1.); vViewDepth = -mv.z; gl_Position = projectionMatrix * mv; }',
     fragmentShader: `
-      uniform float uTime, uCloud, uLid; uniform vec3 uSun, uHaze, uLit, uDark; varying vec3 vW;
+      uniform float uTime, uCloud, uLid, uWorldCloudFar; uniform vec3 uSun, uHaze, uLit, uDark; varying vec3 vW; varying float vViewDepth;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -5583,10 +5861,11 @@ const uLid = { value: 0 }, uCloudLit = { value: new V3() }, uCloudDark = { value
         float d = dens(p), d2 = dens(p + uSun.xz * 0.07);
         vec3 col = mix(uDark, uLit, clamp(0.5 + (d - d2) * 1.7, 0., 1.));     // sun-side edges glow
         float fade = 1. - smoothstep(3200., 8500., length(vW.xz - cameraPosition.xz));
+        if (uWorldCloudFar > 0.) fade *= 1. - smoothstep(.5, .94, vViewDepth / uWorldCloudFar);
         gl_FragColor = vec4(mix(uHaze, col, 0.25 + 0.75 * fade), d * fade * 0.92 * uCloud * mix(1., smoothstep(0.25, 0.6, (vW.y - cameraPosition.y) / length(vW - cameraPosition)), uLid));
       }`
   }));
-  clouds.position.y = 1400; clouds.frustumCulled = false; clouds.renderOrder = 2; scene.add(clouds);
+  clouds.position.y = 1400; if (WORLD_ROUTE) worldClouds = clouds; clouds.frustumCulled = false; clouds.renderOrder = 2; scene.add(clouds);
 
   const n = 700, a = new Float32Array(n * 3);
   for (let i = 0; i < n * 3; i++) a[i] = rnd() * 40;
@@ -5642,10 +5921,10 @@ if (real && real.quarry) {
 /* ---------- weather ---------- */
 reportBootProgress('weather', 92, 'Preparing weather and lighting');
 // An overcast lid: a dome that greys out the clear sky by a chosen amount.
-const dome = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 16), new THREE.ShaderMaterial({
+const dome = new THREE.Mesh(new THREE.SphereGeometry(WORLD_ROUTE ? 1000 : 8000, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, transparent: true, depthWrite: false,
   uniforms: { uH: { value: new V3() }, uZ: { value: new V3() }, uA: { value: 0 }, uPaint: { value: 0 }, uGain: { value: hazeLum * 1.5 }, uTime },
-  vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); ${WORLD_ROUTE ? 'gl_Position.z = gl_Position.w;' : ''} }`,
   fragmentShader: `uniform vec3 uH, uZ; uniform float uA, uPaint, uGain, uTime; varying vec3 vDir;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -5727,7 +6006,7 @@ const snowMesh = (() => {
 const hz = [hazeCol.r, hazeCol.g, hazeCol.b], grey = (r, g, b) => [r * hazeLum, g * hazeLum, b * hazeLum];
 const warmLit = grey(2.6, 1.75, 1.05), warmDark = grey(0.42, 0.45, 0.58);
 const WEATHER = {
-  golden:   { sun: 10,  sunCol: [1, 0.69, 0.44], hemi: 2.2, fog: 0.0007, fogCol: hz, dome: 0, domeH: hz, domeZ: hz,
+  golden:   { sun: 10,  sunCol: [1, 0.69, 0.44], hemi: 2.2, fog: WORLD_ROUTE ? 0.00043 : 0.0007, fogCol: hz, dome: 0, domeH: hz, domeZ: hz,
               cloud: 1, cLit: warmLit, cDark: warmDark, mote: 1, rays: 1, rain: 0, rough: 1, tint: 1, ground: 1, paint: 0, expo: 0.33 },
   overcast: { sun: 1.5, sunCol: [1, 1, 1], hemi: 7, fog: 0.0008, fogCol: grey(0.8, 0.83, 0.88), dome: 1, domeH: grey(0.8, 0.83, 0.88), domeZ: grey(0.5, 0.53, 0.6),
               cloud: 1, cLit: grey(0.98, 1, 1.04), cDark: grey(0.5, 0.53, 0.6), mote: 0, rays: 0, rain: 0, rough: 0.9, tint: 0.9, ground: 0.95, paint: 0, expo: 0.5 },
@@ -5770,6 +6049,11 @@ function stepWeather(dt) {
   scene.fog.density = wx.fog; scene.fog.color.fromArray(wx.fogCol);
   const u = dome.material.uniforms; u.uA.value = wx.dome; u.uH.value.fromArray(wx.domeH); u.uZ.value.fromArray(wx.domeZ); u.uPaint.value = wx.paint;
   dome.position.copy(camera.position);
+  if (worldClouds) {
+    uWorldCloudFar.value = camera.far;
+    worldClouds.position.x = camera.position.x; worldClouds.position.z = camera.position.z;
+  }
+  worldSkyHorizon?.update(camera.position.x, camera.position.z, landscapeZones, wx);
   uCloud.value = wx.cloud; uMote.value = wx.mote; uLid.value = wx.dome; uSunAmt.value = Math.min(1, wx.sun / 10);
   uCloudLit.value.fromArray(wx.cLit); uCloudDark.value.fromArray(wx.cDark); uCloudHaze.value.fromArray(wx.fogCol);
   terrainMat.color.setScalar(wx.ground);                                          // wet ground is darker
@@ -6073,7 +6357,7 @@ addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.me
    Without FTMS, or if the trainer refuses control, it stays power only. */
 const FTMS = 0x1826, FTMS_POINT = 0x2AD9;          // service, and its Fitness Machine Control Point
 const OP_CONTROL = 0x00, OP_SIM = 0x11, OP_REPLY = 0x80, OP_OK = 0x01;
-const bike = { dev: null, known: null, point: null, tacxPoint: null, busy: false, sent: 0, sentCrr: -1, sentWind: NaN, sentRoadFeel: -1, at: 0, fails: 0, timer: 0, tries: 0, capabilities: [] };
+const bike = { dev: null, known: null, point: null, tacxPoint: null, busy: false, gradeAcknowledgedAt: null, sent: 0, sentCrr: -1, sentWind: NaN, sentRoadFeel: -1, at: 0, fails: 0, timer: 0, tries: 0, capabilities: [] };
 const WIND_MPS = [0, 1, 3, 5, 7, 10, 12, 15];
 const WIND_CHOICES = ['north', 'east', 'south', 'west'];
 const WIND_SOURCE = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
@@ -7638,7 +7922,7 @@ try {
 } catch {}
 async function openWorldMapDialog() {
   worldMapUi ||= await import('./assets/world-map-graph.js?v=36');
-  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=17');
+  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=19');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
   const routeSelect=$('worldCircuitSelect');
@@ -8702,18 +8986,44 @@ if (testTrainerEnabled) {
   driveLocalTestTrainer();
   btLabel();
 }
-// write one command to the control point and wait for the trainer's reply to it
-const ftmsAsk = (point, bytes) => new Promise((ok, no) => {
-  const end = () => { clearTimeout(t); point.removeEventListener('characteristicvaluechanged', reply); };
-  const reply = e => {
-    const d = e.target.value;
-    if (d.byteLength < 3 || d.getUint8(0) !== OP_REPLY || d.getUint8(1) !== bytes[0]) return;
-    end(); d.getUint8(2) === OP_OK ? ok() : no(new Error('trainer refused'));
-  };
-  const t = setTimeout(() => { end(); no(new Error('no reply from trainer')); }, 3000);
-  point.addEventListener('characteristicvaluechanged', reply);
-  point.writeValueWithResponse(Uint8Array.from(bytes)).catch(err => { end(); no(err); });
-});
+// A GATT write response only confirms transport. Wait for the matching FTMS result indication too.
+const pendingFtmsControlPoints = new WeakSet();
+function ftmsAsk(point, bytes) {
+  if (pendingFtmsControlPoints.has(point)) return Promise.reject(new Error('FTMS command already pending'));
+  const packet = ArrayBuffer.isView(bytes)
+    ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    : Uint8Array.from(bytes);
+  pendingFtmsControlPoints.add(point);
+  return new Promise((resolve, reject) => {
+    let written = false, indicated = false, resultError = null, settled = false;
+    const finish = error => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      point.removeEventListener('characteristicvaluechanged', reply);
+      pendingFtmsControlPoints.delete(point);
+      if (error) reject(error); else resolve();
+    };
+    const reply = event => {
+      const d = event.target.value;
+      if (!d || d.byteLength < 3 || d.getUint8(0) !== OP_REPLY || d.getUint8(1) !== packet[0]) return;
+      const result = d.getUint8(2);
+      resultError = result === OP_OK ? null : new Error(`FTMS command refused (result ${result})`);
+      indicated = true;
+      if (written) finish(resultError);
+    };
+    const timer = setTimeout(() => {
+      const error = new Error('No matching FTMS result indication');
+      error.name = 'FTMSIndicationTimeout';
+      finish(error);
+    }, 3000);
+    point.addEventListener('characteristicvaluechanged', reply);
+    Promise.resolve().then(() => point.writeValueWithResponse(packet)).then(() => {
+      written = true;
+      if (indicated) finish(resultError);
+    }, finish);
+  });
+}
 
 // Indoor Bike Simulation Parameters: wind, gradient, rolling resistance and drag, matching the ride's own physics.
 // (FTMS has no rider weight here; the trainer uses the weight set in its own app, the game uses MASS.)
@@ -8749,26 +9059,42 @@ async function sendRoadFeel(surface) {
   }
 }
 
-// about once a second, or sooner when the gradient has moved by more than 0.5 %
+// Send small grade changes at the 250ms cadence, or refresh the current load once a second.
+const worldElevationAtRideProgress = distance => worldRouteRuntime.sampleAt(distance).elevationMeters;
 async function sendGrade() {
-  const surface = SURFACE_LAB ? surfaceAt(st.s) : WORLD_ROUTE && worldRouteRuntime.getState().segmentId === 'sahara-dunes' ? SURFACES[10] : SURFACES[0];
+  const now = performance.now(), activity = window.icsaActivity;
+  const active = !!activity && !activity.paused && !waitingForPedalStart;
+  const neutral = !active || HILLS === 0;
+  const surface = neutral ? SURFACES[0] : SURFACE_LAB ? surfaceAt(st.s)
+    : WORLD_ROUTE && isWorldSand(worldRouteRuntime.getState().position) ? SURFACES[10] : SURFACES[0];
   if (SURFACE_LAB) sendRoadFeel(surface);
-  const now = performance.now(), paused = !!window.icsaActivity?.paused, g = paused ? 0 : Math.max(-20, Math.min(20, grade)) * (grade > 0 ? HILLS : HILLS * 0.5);
-  const wind = paused ? 0 : (() => {
+  if (!bike.point || bike.busy || now - bike.at < 250) return;
+  const g = nextTrainerGrade({ target: trainerGradeTarget(grade, HILLS), sent: bike.sent,
+    acknowledgedAt: bike.gradeAcknowledgedAt, now, active: !neutral });
+  const wind = neutral ? 0 : (() => {
     const components = windComponentsMps(), equivalentWind = equivalentWindSpeedMps(st.v, components.along, components.across);
     const draftFactor = worldRaceSimulation && worldRaceStarted ? worldRaceSimulation.playerDraftFactor : 1;
     return (st.v + equivalentWind) * Math.sqrt(draftFactor) - st.v;
   })();
   const wait = now - bike.at;
-  if (!bike.point || bike.busy || wait < 250 || (wait < 1000 && Math.abs(g - bike.sent) <= 0.5 && bike.sentCrr === surface.value && Math.abs(wind - bike.sentWind) < 0.05)) return;
+  if (!(neutral && bike.sent !== 0) && wait < 1000 && Math.abs(g - bike.sent) < 0.15 && bike.sentCrr === surface.value && Math.abs(wind - bike.sentWind) < 0.05) return;
   bike.busy = true; bike.at = now;
   const point = bike.point;
-  try { await point.writeValueWithResponse(simParams(g, surface, wind)); bike.sent = g; bike.sentCrr = surface.value; bike.sentWind = wind; bike.fails = 0; }
-  catch (err) {
-    // three misses in a row: give up on gradient and carry on with power only
-    if (bike.point === point && ++bike.fails >= 3) { bike.point = null; clearInterval(bike.timer); btLabel(); }
+  try {
+    await ftmsAsk(point, simParams(g, surface, wind));
+    if (bike.point === point) {
+      bike.sent = g; bike.gradeAcknowledgedAt = performance.now();
+      bike.sentCrr = surface.value; bike.sentWind = wind; bike.fails = 0;
+    }
   }
-  bike.busy = false;
+  catch (err) {
+    // With no matching result, a late same-opcode indication cannot be disambiguated
+    // from a retry. Drop control for this connection rather than risk a second step.
+    if (bike.point === point && (err.name === 'FTMSIndicationTimeout' || ++bike.fails >= 3)) {
+      bike.point = null; clearInterval(bike.timer); btLabel();
+    }
+  }
+  if (bike.point === point || !bike.point) bike.busy = false;
 }
 
 async function ftmsStart(server) {
@@ -8776,7 +9102,7 @@ async function ftmsStart(server) {
     const point = await (await server.getPrimaryService(FTMS)).getCharacteristic(FTMS_POINT);
     await point.startNotifications();
     await ftmsAsk(point, [OP_CONTROL]);
-    Object.assign(bike, { point, busy: false, sent: 0, at: 0, fails: 0 });
+    Object.assign(bike, { point, busy: false, gradeAcknowledgedAt: null, sent: 0, sentCrr: -1, sentWind: NaN, at: 0, fails: 0 });
     bike.timer = setInterval(sendGrade, 250);
   } catch (err) { bike.point = null; }                     // no FTMS, or control not given: power only
 }
@@ -10002,14 +10328,18 @@ function tick() {
   if (WORLD_ROUTE) {
     updateWorldTerrainDetail(pose.p.x, pose.p.z); updateWorldRoadStreaming(pose.p.x, pose.p.z); updateWorldRoadside(pose.p.x, pose.p.z);
   }
-  const raceGradeRatio = pose.t.y / Math.max(.001, Math.hypot(pose.t.x, pose.t.z));
+  const rollingGradePercent = WORLD_ROUTE
+    ? sampleRideGrade(worldElevationAtRideProgress, st.s, { endMeters: worldSelectedTrial?.distanceMeters ?? Infinity })
+    : standaloneGradeAt(st.s);
+  const raceGradeRatio = rollingGradePercent / 100;
+  const rollingSlope = Math.sin(Math.atan(raceGradeRatio));
   updateWorldRaceSimulation(dt, paused, raceGradeRatio);
   // Descents count half, and above 54 km/h the rider feathers the brakes, so speed does not run away downhill.
-  const v = st.v, slope = pose.t.y > 0 ? pose.t.y : pose.t.y * 0.5, brake = v > 15 ? MASS * 0.5 * (v - 15) : 0;
+  const v = st.v, slope = rollingSlope > 0 ? rollingSlope : rollingSlope * 0.5, brake = v > 15 ? MASS * 0.5 * (v - 15) : 0;
   const wind = windComponentsMps();
   const playerDraftFactor = worldRaceSimulation && worldRaceStarted ? worldRaceSimulation.playerDraftFactor : 1;
   const aeroForce = aerodynamicDragForceN(v, wind.along, wind.across) * playerDraftFactor;
-  const rollingCrr = WORLD_ROUTE && worldRouteRuntime.getState().segmentId === 'sahara-dunes' ? 0.025 : 0.004;
+  const rollingCrr = WORLD_ROUTE && isWorldSand(worldRouteRuntime.getState().position) ? SURFACES[10].crr : SURFACES[0].crr;
   const force = pedalDrivingForceN(st.power, v) - MASS * 9.81 * (slope + rollingCrr) - aeroForce - brake;
   st.v = Math.max(0, v + force / MASS * dt);
   if (!paused && SCENERY !== null && bike.dev) {
@@ -10033,7 +10363,7 @@ function tick() {
     } else if (LOOP_ROUTE) st.s = (st.s + st.v * dt) % LEN;
     else { st.s = Math.min(LEN, st.s + st.v * dt); if (st.s >= LEN) st.v = 0; }
     if (!WORLD_ROUTE) st.dist += st.v * dt;
-    grade += (pose.t.y * 100 - grade) * Math.min(1, dt * 2);
+    grade += (rollingGradePercent - grade) * Math.min(1, dt * 2);
   }
   updatePacerSimulation(dt, paused);
   updateWorldRaceActors(dt, paused);
@@ -10045,7 +10375,7 @@ function tick() {
   updateTrackLapDisplay();
   updateWorldClimbDisplay();
   updateWorldRouteDisplay();
-  if (WORLD_ROUTE && worldRouteRuntime.getState().segmentId === 'sahara-dunes') {
+  if (WORLD_ROUTE && isWorldSand(worldRouteRuntime.getState().position)) {
     $('surfaceStatus').style.display = 'block';
     $('surfaceStatus').textContent = 'SAHARA · ZWAAR ZAND · EXTRA ROLWEERSTAND';
   } else if (WORLD_ROUTE) $('surfaceStatus').style.display = 'none';
@@ -10063,7 +10393,7 @@ function tick() {
   // Keep the original close POV and offer three road-following camera views.
   const cameraLookDistance = 9, cameraProbeDistance = 4;
   at(st.s, pose); at(st.s + cameraLookDistance, ahead); at(st.s + cameraProbeDistance, probe);
-  telemetry.live.elevation = Number.isFinite(pose.p.y) ? pose.p.y : null;
+  telemetry.live.elevation = Number.isFinite(pose.elevationMeters) ? pose.elevationMeters : null;
   if (window.icsaActivity && Number.isFinite(telemetry.live.elevation)) {
     const activity = window.icsaActivity, elevation = telemetry.live.elevation;
     if (!paused && Number.isFinite(activity.lastElevationMeters)) {
@@ -10073,7 +10403,7 @@ function tick() {
     activity.lastElevationMeters = elevation;
     activity.maxElevationMeters = Math.max(activity.maxElevationMeters ?? -Infinity, elevation);
   }
-  uMeadow.value.set(pose.p.x + pose.t.x * 78, pose.p.z + pose.t.z * 78);      // most of the meadow sits in front of you
+  uMeadow.value.set(pose.p.x + pose.t.x * 78, pose.p.z + pose.t.z * 78); updateWorldMeadowMask(uMeadow.value.x,uMeadow.value.y);      // most of the meadow sits in front of you
   const kappa = -(pose.t.z * probe.t.x - pose.t.x * probe.t.z) / cameraProbeDistance;
   const targetLean = Math.max(-0.1, Math.min(0.1, Math.atan(st.v * st.v * kappa / 9.81) * 0.55));
   lean += (targetLean - lean) * Math.min(1, dt * 3);
@@ -10144,7 +10474,7 @@ function tick() {
   if (activeGraphicsProfile.composerEnabled && rays && lens) {
   sunNdc.copy(camera.position).addScaledVector(sunDir, 1000).project(camera);
   rays.uniforms.uSunUv.value.set(sunNdc.x * 0.5 + 0.5, sunNdc.y * 0.5 + 0.5);
-  rays.uniforms.uAmt.value = 0.25 * wx.rays * activeGraphicsProfile.raysScale * smooth(0.1, 0.6, camera.getWorldDirection(fwd).dot(sunDir));
+  rays.uniforms.uAmt.value = (WORLD_ROUTE ? 0.16 : 0.25) * wx.rays * activeGraphicsProfile.raysScale * smooth(0.1, 0.6, camera.getWorldDirection(fwd).dot(sunDir));
   lens.uniforms.uSpeed.value = Math.min(1, st.v / 22);
   lens.uniforms.uTime.value = uTime.value; lens.uniforms.uRain.value = wx.rain; lens.uniforms.uPaint.value = wx.paint;
   }

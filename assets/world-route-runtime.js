@@ -249,9 +249,14 @@ export function createWorldRouteRuntime({
   function sampleLeg(leg, localProgressMeters) {
     const local = Math.max(0, Math.min(leg.lengthMeters, localProgressMeters));
     const canonicalProgress = leg.reversed ? leg.segment.lengthMeters - local : local;
-    const [x, z] = leg.samplePosition(local / leg.segment.lengthMeters);
     const elevation = leg.segment.sampleElevation(canonicalProgress);
-    return { x, y: elevation, z, segmentId: leg.edgeId, segmentProgressMeters: local, elevationMeters: elevation };
+    const shared = leg.segment.sharedRoad?.sample(canonicalProgress / leg.segment.lengthMeters);
+    const [x, z] = shared ? [shared.x, shared.z] : leg.samplePosition(local / leg.segment.lengthMeters);
+    // Rider and pavement share a visual surface; grade and activity elevation
+    // continue to follow the recorded profile, not the deduplicated visual mesh.
+    const surfaceKind = leg.segment.kind;
+    return { x, y: shared?.y ?? elevation, z, segmentId: leg.edgeId, segmentProgressMeters: local, elevationMeters: elevation,
+      ...(surfaceKind ? {surfaceKind} : {}) };
   }
 
   let cumulativeProgressMeters = 0;
@@ -440,7 +445,8 @@ export function createWorldRouteRuntime({
       return { type: 'turnaround', direction, position: getState().position };
     }
 
-    const start = sampleLeg(currentLeg, local);
+    const retrace = currentLeg;
+    const start = sampleLeg(retrace, local);
     const id = `turnaround-${Math.round(cumulativeProgressMeters)}-${segments.size}`;
     const turnNodeId = `${id}-start`;
     const spacing = Math.max(2, Math.ceil(local / 25));
@@ -449,11 +455,17 @@ export function createWorldRouteRuntime({
       const backtrack = local * (1 - index / spacing);
       const point = sampleLeg(currentLeg, backtrack);
       mapPoints.push([point.x, point.z]);
-      elevationProfile.push([local - backtrack, point.y]);
+      elevationProfile.push([local - backtrack, point.elevationMeters]);
     }
     nodes.set(turnNodeId, { id: turnNodeId, x: start.x, y: start.z, elevationMeters: start.y });
     incident.set(turnNodeId, []);
-    const segment = { id, from: turnNodeId, to: previousNodeId, lengthMeters: local, mapPoints, points: mapPoints, elevationProfile, profile: elevationProfile, sampleElevation: createElevationProfileSampler(elevationProfile) };
+    const segment = { id, from: turnNodeId, to: previousNodeId, lengthMeters: local, kind: start.surfaceKind, mapPoints, points: mapPoints, elevationProfile, profile: elevationProfile, sampleElevation: createElevationProfileSampler(elevationProfile) };
+    if (retrace.segment.sharedRoad) {
+      // Evaluate the parent leg's path directly instead of cutting curves on
+      // the turnaround's 25-metre sampled profile.
+      segment.sharedRoad = { sample: ratio => sampleLeg(retrace, local * (1 - ratio)) };
+      segment.sampleElevation = distance => sampleLeg(retrace, local - distance).elevationMeters;
+    }
     segments.set(id, segment);
     incident.get(turnNodeId).push(id);
     incident.get(previousNodeId).push(id);

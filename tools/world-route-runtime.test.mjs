@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createElevationProfileSampler, createWorldRouteRuntime } from '../assets/world-route-runtime.js';
 import { WORLD_MAP_GRAPH } from '../assets/world-map-graph.js';
@@ -221,4 +222,37 @@ test('Greenfell climb reaches its mapped 415 m summit and continues onto the des
   const summit = climb.advance(6800);
   assert.equal(summit.state.segmentId, 'greenfell-descent');
   assert.equal(summit.state.position.elevationMeters, 415);
+});
+
+test('Sahara retains its rendered surface and resistance type after repeated free-ride U-turns', () => {
+  const segments = [
+    { id: 'plain', kind: 'road', from: 'a', to: 'b', lengthMeters: 100, mapPoints: [[0,0],[100,0]], elevationProfile: [[0,0],[100,0]] },
+    { id: 'dune', kind: 'sand', from: 'b', to: 'c', lengthMeters: 100, mapPoints: [[100,0],[200,0]], elevationProfile: [[0,0],[100,0]] }
+  ];
+  const graph = { nodes:[{id:'a',x:0,y:0},{id:'b',x:100,y:0},{id:'c',x:200,y:0}], segments, junctions:[] };
+  const rider = createWorldRouteRuntime({ graph, startNodeId:'a' });
+  assert.equal(rider.getState().position.surfaceKind,'road');
+  assert.equal(rider.sampleAt(125).surfaceKind,'sand');
+  rider.advance(170);
+  assert.equal(rider.getState().position.surfaceKind,'sand');
+  const first = rider.turnAround().position;
+  assert.match(first.segmentId,/^turnaround-/);
+  assert.equal(first.surfaceKind,'sand');
+  rider.advance(11);
+  const second = rider.turnAround().position;
+  assert.match(second.segmentId,/^turnaround-/);
+  assert.notEqual(first.segmentId,second.segmentId);
+  assert.equal(second.surfaceKind,'sand');
+  const coast = createWorldRouteRuntime({graph,startNodeId:'a'});
+  coast.advance(35);
+  assert.equal(coast.turnAround().position.surfaceKind,'road');
+});
+
+test('Sahara optics, trainer rolling resistance and simulated resistance use the pose surface', () => {
+  const ride = readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+  assert.match(ride,/const isWorldSand = pose => pose\?\.surfaceKind === 'sand';/);
+  assert.match(ride,/opticalRideY=p=>worldRenderedGround && isWorldSand\(p\) \? worldRenderedGround/);
+  const sendGrade = ride.slice(ride.indexOf('async function sendGrade()'),ride.indexOf('async function sendGrade()')+1100);
+  assert.ok(/WORLD_ROUTE && isWorldSand\(worldRouteRuntime\.getState\(\)\.position\) \? SURFACES\[10\] : SURFACES\[0\];/.test(sendGrade));
+  assert.match(ride,/const rollingCrr = WORLD_ROUTE && isWorldSand\(worldRouteRuntime\.getState\(\)\.position\) \? SURFACES\[10\]\.crr : SURFACES\[0\]\.crr;/);
 });
