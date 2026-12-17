@@ -6,7 +6,7 @@ const FANS=Object.freeze({
   'hill-gate': { radius:6.1, arms:{ 'stelvio-gate-to-hill':7,'greenfell-descent':-34,'pine-trailhead-to-hill':113,'hill-to-bay':156 } },
   'pine-trailhead': { radius:4.7, arms:{ 'east-bay-to-pine-trailhead':14,'pine-trailhead-to-hill':148 } },
   'coast-start': { radius:5.5, arms:{ 'coast-west':-27,'bay-to-coast-start':-69 } },
-  'tuesday-flanders-start': {radius:5,arms:{}},
+  'tuesday-flanders-start': {radius:5,flat:8,blend:70,arms:{}},
   'tuesday-flanders-junction': {radius:5,arms:{}},
   'tuesday-border-start': {radius:5.1,flat:8,blend:12.5,arms:{}},
   // Beyond one small apron, a returning recorded Pienza arm has its own
@@ -57,6 +57,17 @@ export function connectStreetFanLevels(graph,heightAt){
       const distance=ratio*total;
       if(start&&distance<start.blend)return [start,1-smooth((distance-start.flat)/(start.blend-start.flat))];
       if(end&&total-distance<end.blend)return [end,1-smooth((total-distance-end.flat)/(end.blend-end.flat))];
+      // Two later laps cross the very same Flemish start pavement. They are
+      // clipped to the original owner's triangles, so ease toward its physical
+      // height before the clip edge, just as when riding out from the gate.
+      // Real higher flyovers and the remaining GPX path are deliberately excluded.
+      if(segment.id==='tuesday-flanders-route'&&start?.id==='tuesday-flanders-start'&&shared){
+        const m=ratio*segment.lengthMeters;
+        if(Math.abs(m-8816)<85||Math.abs(m-17631)<85){
+          const p=shared.sample(ratio),dist=Math.hypot(p.x-start.x,p.z-start.z);
+          if(dist<start.blend)return [start,1-smooth((dist-start.flat)/(start.blend-start.flat))];
+        }
+      }
       return null;
     };
     segment.surfaceElevation=ratio=>{

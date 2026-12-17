@@ -341,7 +341,7 @@
   #metrics.sidebar .metric { background: rgba(12,11,10,.68); }
   body.clean #metrics.sidebar { display: grid !important; }
   body.metrics-sidebar #ctl { left: auto; top: 18px; right: 18px; }
-  body.metrics-sidebar #ctl > :not(#openSettings):not(#pauseRide):not(#endRide):not(#rideActionRow):not(#showAllMetrics):not(#cameraMode):not(#companionPairButton), body.metrics-sidebar #credit, body.metrics-sidebar #surfaceStatus { display: none; }
+  body.metrics-sidebar #ctl > :not(#openSettings):not(#pauseRide):not(#endRide):not(#rideActionRow):not(#showAllMetrics):not(#cameraMode):not(#raceSteerControls):not(#companionPairButton), body.metrics-sidebar #credit, body.metrics-sidebar #surfaceStatus { display: none; }
   body.metrics-sidebar #openSettings { display: block; }
   body.metrics-sidebar #metrics { display: grid; }
   #hud { display: none; }
@@ -1233,6 +1233,7 @@
 <link rel="stylesheet" href="/assets/ride-climb-detail.css?v=1">
 <link rel="stylesheet" href="/assets/ride-hud-layout.css?v=2">
 <link rel="stylesheet" href="/assets/ride-bike-settings.css?v=1">
+<link rel="stylesheet" href="/assets/ride-race-steer-ui.css?v=1">
 <script type="module" src="/assets/ride-hud-layout.js?v=2"></script>
 </head>
 <body>
@@ -1613,6 +1614,12 @@
   </section>
   <button id="turnWorldAround" hidden title="Turn around and follow this road back">Turn around</button>
   <button id="cameraMode" type="button" hidden title="Change camera view">Camera: POV</button>
+  <div id="raceSteerControls" role="group" aria-label="Steer in the peloton" hidden>
+    <button type="button" data-race-steer="left" aria-label="Move left in the peloton" title="Move left in the peloton">←</button>
+    <span class="race-steer-position" aria-hidden="true"><i></i></span>
+    <button type="button" data-race-steer="right" aria-label="Move right in the peloton" title="Move right in the peloton">→</button>
+    <button type="button" data-race-steer="auto" aria-label="Automatic race line" title="Automatic race line">Auto</button>
+  </div>
   <button id="companionPairButton" type="button" aria-haspopup="dialog">Mobiel verbinden</button>
   <button id="soundToggle" style="display:none">Sound: off</button>
   <button id="openSettings">Settings</button>
@@ -1764,21 +1771,23 @@ import { mountTrackLapHud, renderOneKmTrackPreview } from './assets/track-lap-ui
 import { mountClimbEventHud } from './assets/climb-event-ui.js';
 import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions } from './assets/mountain-pass.js';
 import { mountRaceHud } from './assets/race-hud.js?v=2';
-import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=4';
+import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=1';
+import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=5';
+import {buildPineStream} from './assets/pine-stream.js?v=1';
 import { sampleRideGrade, createStandaloneGradeSampler, trainerGradeTarget, nextTrainerGrade } from './assets/ride-load-transition.js?v=2';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN } from './assets/cycling-physics.js?v=3';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
 import { windyCanyonWind } from './assets/world-windy.js?v=1';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=22';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=23';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
 import { buildStelvioRoadSupports } from './assets/stelvio-road-support.js?v=1';
 import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=1';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround } from './assets/world-mountain-terrain.js?v=9';
 import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=2';
-import { connectStreetFanLevels, mergeStreetFanPavement, connectOwnedPienzaApproach } from './assets/world-junctions.js?v=1';
+import { connectStreetFanLevels, mergeStreetFanPavement, connectOwnedPienzaApproach } from './assets/world-junctions.js?v=2';
 import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=1';
 import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=2';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
@@ -2174,10 +2183,10 @@ let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=37');
   worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=20');
-  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=15');
+  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=16');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=4');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
-  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=3');
+  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=4');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
   // Use the same centripetal curves as the original LiDAR course renderer.
   // The runtime, pavement mesh and terrain clearance now share this one road line.
@@ -2544,6 +2553,12 @@ const pacerSession = { active: false, startedMoving: false, riders: [], lastHudA
 const worldRaceActors = [];
 const WORLD_RACE_AI_RIDER_COUNT = 29;
 let worldRaceSimulation = null, worldRaceStarted = false, worldRaceStopped = false, worldRaceOriginMeters = null, worldRaceResult = null;
+const playerInRace = () => worldRaceSimulation?.riders.find(rider=>rider.isPlayer);
+const raceSteering = mountRaceSteeringUI($('raceSteerControls'), {
+  isActive:()=>Boolean(worldRaceStarted && !worldRaceStopped && !worldRaceSimulation?.finished && !window.icsaActivity?.paused && !$('settingsOverlay').classList.contains('open') && !document.body.classList.contains('clean')),
+  actual:()=>playerInRace()?.lateralMeters ?? 0,
+  waiting:()=>Boolean(playerInRace()?.packMotion?.waitingForSpace),
+});
 const riderStudio = createRiderStudio(THREE);
 const riderShadows = new Set();
 const pacerGeo = {
@@ -2769,6 +2784,7 @@ function updateWorldRaceHud({ finishLabel = null, resultLabel = null } = {}) {
 function beginWorldRaceSession() {
   if (!raceHud || !worldSelectedCircuit?.distanceMeters) return;
   raceHud.reset();
+  raceSteering.reset();
   const profile = { ftpWatts: Number(settings.ftp) || 220, massKg: Number(settings.weight) || 75, cda: .32 };
   worldRaceSimulation = createRaceSimulation({
     seed: Date.now() >>> 0, courseLengthMeters: worldSelectedCircuit.distanceMeters, laps: 1,
@@ -2797,6 +2813,7 @@ function beginWorldRaceSession() {
 }
 function updateWorldRaceSimulation(dt, paused, gradeRatio) {
   if (!worldRaceSimulation || worldRaceStopped || worldRaceSimulation.finished) return;
+  raceSteering.update();
   const routeState = worldRouteRuntime.getState();
   if (!worldRaceStarted) {
     if (!paused && bike.dev && telemetry.trainerPowerSeen && Number(telemetry.live.power) > 5) {
@@ -2807,28 +2824,36 @@ function updateWorldRaceSimulation(dt, paused, gradeRatio) {
       return;
     }
   }
+  const gradeCache = new Map(), windCache = new Map();
+  const routeDistanceFor = distance => Math.max(0,worldRaceOriginMeters+distance);
+  const localWindFor = distance => {
+    const routeDistance = routeDistanceFor(distance);
+    if (!windCache.has(routeDistance)) windCache.set(routeDistance,windComponentsMps(routeDistance));
+    return windCache.get(routeDistance);
+  };
   stepRaceSimulation(worldRaceSimulation, {
     dtSeconds: dt,
     playerState: {
       distanceMeters: Math.max(0, routeState.progressMeters - worldRaceOriginMeters),
       speedMps: Math.max(0, Number(st.v) || 0),
-      powerWatts: Math.max(0, Number(telemetry.live.power) || 0)
+      powerWatts: Math.max(0, Number(telemetry.live.power) || 0),
+      targetLateralMeters: raceSteering.activeTarget()
     },
     grade: Number.isFinite(gradeRatio) ? gradeRatio : 0,
     gradeAt: distanceMeters => {
-      const routeDistance = worldRaceOriginMeters + distanceMeters;
-      const before = worldRouteRuntime.sampleAt(Math.max(0, routeDistance - 2));
-      const after = worldRouteRuntime.sampleAt(routeDistance + 2);
-      const horizontal = routeDistance + 2 - Math.max(0, routeDistance - 2);
-      return horizontal > .001 ? (after.elevationMeters - before.elevationMeters) / horizontal : 0;
+      const station = Math.round(routeDistanceFor(distanceMeters) / 2) * 2;
+      if (!gradeCache.has(station)) gradeCache.set(station,sampleRideGrade(worldElevationAtRideProgress,station)/100);
+      return gradeCache.get(station);
     },
-    windAlongMps: distanceMeters => windComponentsMps(worldRaceOriginMeters + distanceMeters).along,
+    windAlongMps: distanceMeters => localWindFor(distanceMeters).along,
+    crosswindMps: distanceMeters => localWindFor(distanceMeters).across,
     paused
   });
   const player = worldRaceSimulation.riders.find(rider => rider.isPlayer);
-  if (player) targetLaneOffset = player.lateralMeters;
+  if (player) { laneOffset = targetLaneOffset = player.lateralMeters; raceSteering.update(); }
   if (worldRaceSimulation.finished) {
     targetLaneOffset = LANE_OFFSETS[settings.lanePosition];
+    raceSteering.reset();
     const snapshot = updateWorldRaceHud();
     worldRaceResult = {
       status: 'finished', position: snapshot?.player.place ?? null,
@@ -2848,6 +2873,7 @@ function finishWorldRaceSession() {
   }
   for (const actor of worldRaceActors) actor.model.root.visible = false;
   worldRaceStopped = true; worldRaceStarted = false;
+  raceSteering.reset();
   document.body.classList.remove('world-race-active');
   if (!worldRaceResult && raceHud) raceHud.panel.hidden = true;
   targetLaneOffset = LANE_OFFSETS[settings.lanePosition];
@@ -4255,14 +4281,12 @@ if (WORLD_ROUTE) {
     for (const pineBridge of pineBridges) {
       const bridgeRatio = pineBridge.at, roadY = profileHeightAt(pineTrailSegment.elevationProfile, bridgeRatio * pineTrailSegment.lengthMeters);
       const tx = pineBridge.tx, tz = pineBridge.tz, nx = -tz, nz = tx;
-      const streamAlong = pineBridge.streamLengthMeters / 2, streamAcross = pineBridge.streamWidthMeters / 2;
-      const waterY = roadY - (pineBridge.waterDropMeters || 0.7);
-      const streamPositions = new Float32Array(12), streamIndices = new Uint16Array([0, 1, 2, 0, 2, 3]);
-      for (const [along, across, index] of [[-streamAlong, -streamAcross, 0], [streamAlong, -streamAcross, 3], [streamAlong, streamAcross, 6], [-streamAlong, streamAcross, 9]]) {
-        streamPositions.set([pineBridge.x + tx * along + nx * across, waterY, pineBridge.z + tz * along + nz * across], index);
-      }
-      const streamGeometry = new THREE.BufferGeometry(); streamGeometry.setAttribute('position', new THREE.BufferAttribute(streamPositions, 3)); streamGeometry.setIndex(new THREE.BufferAttribute(streamIndices, 1)); streamGeometry.computeVertexNormals();
-      const stream = new THREE.Mesh(streamGeometry, woodlandWater); stream.renderOrder = 1; scene.add(stream);
+      const creek=buildPineStream(pineBridge,meshH,roadY);
+      const streamGeometry=new THREE.BufferGeometry();
+      streamGeometry.setAttribute('position',new THREE.BufferAttribute(creek.position,3));
+      streamGeometry.setIndex(new THREE.BufferAttribute(creek.index,1));streamGeometry.computeVertexNormals();
+      const stream=new THREE.Mesh(streamGeometry,new THREE.MeshStandardMaterial({color:0x436759,roughness:.48,metalness:.03,side:THREE.DoubleSide}));
+      stream.name='Pine Hollow woodland stream';stream.receiveShadow=true;scene.add(stream);
 
       const deckLength = pineBridge.deckLengthMeters, deckWidth = pineBridge.deckWidthMeters || 2.55, rotationY = Math.atan2(tx, tz);
       const woodMats = [0x755535, 0x846442, 0x6d4f31, 0x8b6a44].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.92 }));
@@ -7609,8 +7633,8 @@ async function openTimeTrialDialog() {
   $('timeTrialDialog').showModal();
   try {
     const [map, geometry, catalog] = await Promise.all([
-      import('./assets/world-map-graph.js?v=37'), import('./assets/world-route-geometry.js?v=15'),
-      import('./assets/world-time-trials.js?v=3')
+      import('./assets/world-map-graph.js?v=37'), import('./assets/world-route-geometry.js?v=16'),
+      import('./assets/world-time-trials.js?v=4')
     ]);
     worldTimeTrialModule = catalog;
     const graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);

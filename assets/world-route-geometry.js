@@ -1,5 +1,29 @@
-import {fanTangent} from './world-junctions.js?v=1';
+import {fanTangent} from './world-junctions.js?v=2';
 import {shapeWorldConnectorCurves} from './world-connector-curves.js?v=1';
+
+// Production ride/mesh audit, metres along the original recording. Only these
+// measured GPS stair-steps receive virtual height samples; never edit GPX data.
+const GPS_STEP_ZONES = Object.freeze({
+  'tuesday-border-route': [[6965,7004],[7518,7532],[8898,8904],[11110,11117],
+    [24606,24648],[25159,25200],[26539,26547],[28755,28764],[29318,29365]],
+  'leuven-city-route': [[4909,4951],[9637,9645],[9899,9964]],
+  'tuesday-flanders-route': [[8793,8816],[17625,17648]]
+});
+function rideHeightProfile(segment){
+  const source=segment.elevationProfile,zones=GPS_STEP_ZONES[segment.id];
+  if(!zones||segment.kind!=='gpx-route'||!source?.length)return source;
+  const original=d=>{let lo=0,hi=source.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(source[m][0]>d)hi=m;else lo=m;}
+    const [a,y]=source[lo],[b,z]=source[hi];return y+(z-y)*Math.max(0,Math.min(1,(d-a)/(b-a||1)));};
+  const fade=35,head=20,inZone=m=>zones.reduce((k,[lo,hi])=>Math.max(k,Math.max(0,Math.min(1,(m-lo+head+fade)/fade,(hi+head+fade-m)/fade))),0);
+  const output=new Map(source.map(([m,h])=>[m,h]));
+  for(const [a,b] of zones)for(let m=Math.floor(a-head-fade);m<=b+head+fade;m+=3)if(inZone(m)>0&&!output.has(m))output.set(m,original(m));
+  return [...output].map(([m,h])=>{let t=inZone(m);if(!t)return [m,h];t=t*t*(3-2*t);let total=0,w=0;
+    // Symmetric local 17 m sigma kernel: no lag/forward-only bias. Smoothly
+    // hand back to the untouched road on both sides, before the next junction.
+    for(let d=-51;d<=51;d+=3){const v=Math.exp(-.5*(d/17)**2);w+=v;total+=v*original(m+d);}
+    return [m,h+t*(total/w-h)];
+  }).sort((a,b)=>a[0]-b[0]);
+}
 
 const EPSILON = 1e-6;
 
@@ -476,10 +500,11 @@ export function buildWorldRouteGeometry(graph, {
     const mapPoints = segment.geometryCurveMode === 'corner-cut'
       ? resamplePolyline(cornerCutPolyline(controls, segment.geometryCornerCutIterations), maxSegmentSpacing)
       : smoothRoutePolyline(controls, { maxPointSpacingMeters: maxSegmentSpacing, closed: segment.from === segment.to });
-    return {
-      ...segment,
-      mapPoints
-    };
+    const elevationProfile=rideHeightProfile(segment);
+    // Profile statistics stay tied to the unchanged imported recording, as do
+    // personal-course planning goals. Motion and road geometry use the virtual curve.
+    return {...segment,mapPoints,elevationProfile,
+      ...(elevationProfile!==segment.elevationProfile?{sourceElevationProfile:segment.elevationProfile}:{})};
   });
   // The synthetic closure originally doubled back beside an elevated earlier
   // pass of Pienza, putting its asphalt directly over the player's camera.

@@ -1,5 +1,11 @@
 {
   "nl": {
+    "Waiting for space in the peloton": "Wacht op ruimte in het peloton",
+    "Auto": "Auto",
+    "Steer in the peloton": "Positie in het peloton",
+    "Move left in the peloton": "Schuif naar links in het peloton",
+    "Move right in the peloton": "Schuif naar rechts in het peloton",
+    "Automatic race line": "Automatische koerslijn",
     "Bike": "Fiets",
     "Choose your bike": "Kies je fiets",
     "Bike model": "Fietsmodel",
@@ -1933,6 +1939,12 @@
     "After you press Start ride, recording starts when power stays above this threshold for 2 seconds. You can start manually while waiting.": "Nadat je op Rit starten drukt, begint de registratie wanneer het vermogen 2 seconden boven deze drempel blijft. Je kunt ondertussen ook handmatig starten."
   },
   "de": {
+    "Waiting for space in the peloton": "Warte auf Platz im Peloton",
+    "Auto": "Auto",
+    "Steer in the peloton": "Position im Peloton",
+    "Move left in the peloton": "Im Peloton nach links fahren",
+    "Move right in the peloton": "Im Peloton nach rechts fahren",
+    "Automatic race line": "Automatische Fahrlinie",
     "Bike": "Fahrrad",
     "Choose your bike": "Wähle dein Fahrrad",
     "Bike model": "Fahrradmodell",

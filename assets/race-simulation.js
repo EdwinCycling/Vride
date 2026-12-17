@@ -10,6 +10,13 @@ const LATERAL_COLLISION_THRESHOLD_METERS = 0.95;
 const TRAJECTORY_SAMPLE_SECONDS = 0.1;
 const PASS_LOOKAHEAD_METERS = 12;
 const PASS_LOOKBEHIND_METERS = 8;
+const PACK_WHEEL_LOOKAHEAD = 20;
+const PACK_ALIGN_MAX_METERS = 2.15;
+const PACK_GAP_IDEAL = 3.8;
+const PACK_CLEAR_PAST = 5.2;
+const PACK_MIN_COMMIT_SECONDS = 1.65;
+const PACK_REPLAN_SECONDS = 0.26;
+const PACK_LATERAL_MARGIN = 0.05;
 const FINISH_SPRINT_DISTANCE_METERS = 220;
 const FINISH_SPRINT_SECONDS = 12;
 const NEUTRALIZED_DISTANCE_METERS = 400;
@@ -36,7 +43,7 @@ function makeRandom(seed) {
   };
 }
 function between(random, range) { return range[0] + random() * (range[1] - range[0]); }
-function copyRider(rider) { return { ...rider, profile: rider.profile ? { ...rider.profile } : undefined }; }
+function copyRider(rider) { return { ...rider, profile: rider.profile ? { ...rider.profile } : undefined, packMotion: null }; }
 function raceDistance(rider) { return rider.distanceMeters; }
 
 const RIDER_TYPE_EMPHASES = new Set(['balanced', ...ARCHETYPES.map(archetype => archetype.type)]);
@@ -116,7 +123,7 @@ function makeRider({ id, name, isPlayer, profile, startDistanceMeters, lane, lat
     finished: false, finishTimeSeconds: null, draftFactor: 1, attackCooldownSeconds: 0,
     chaseCooldownSeconds: 0, chaseSecondsRemaining: 0, chasing: false, followingAttackId: null,
     attackProgress: 0, attackThreshold: 0,
-    preferredLateralMeters: lateralMeters
+    preferredLateralMeters: lateralMeters, packMotion: null
   };
 }
 
@@ -143,23 +150,27 @@ function cyclicDelta(fromMeters, toMeters, courseLengthMeters) {
   return delta;
 }
 
-function draftFactorFor(rider, riders, courseLengthMeters, laneOverrides = null, draftingStrength = 1) {
-  // Drafting follows a narrow moving line, not one of a few fixed lanes.
-  let nearestGap = Infinity;
+const leeOffset = windFromRight => clamp(finite(windFromRight, 0) * -.060, -.48, .48);
+const passing = motion => motion?.mode === 'move-out' || motion?.mode === 'pass';
+
+function draftFactorFor(rider, riders, courseLengthMeters, laneOverrides = null, draftingStrength = 1, windFromRight = 0) {
+  // The wake weakens sideways and fades continuously with the gap. A passing
+  // rider progressively loses shelter instead of hitting a binary watts step.
+  let shelter = 0;
   for (const other of riders) {
     if (other.id === rider.id || other.finished) continue;
     const lateral = laneOverrides?.get(other.id) ?? other.lateralMeters;
-    if (Math.abs(lateral - rider.lateralMeters) > 1.05) continue;
+    const sideGap = Math.abs(lateral + leeOffset(windFromRight) - rider.lateralMeters);
+    if (sideGap >= 1.08) continue;
     const gap = cyclicDelta(rider.distanceMeters, other.distanceMeters, courseLengthMeters);
-    if (gap > 0.5 && gap < nearestGap) nearestGap = gap;
+    if (gap <= 0.5 || gap >= 16) continue;
+    const longitudinal = gap < 4 ? .42 - .04 * (gap - .5) / 3.5
+      : gap < 8 ? .38 - .09 * (gap - 4) / 4 : .29 * (16 - gap) / 8;
+    const lateralShelter = 1 - (sideGap / 1.08) ** 2;
+    shelter = Math.max(shelter, longitudinal * lateralShelter);
   }
-  let baseline = 1;
-  if (nearestGap < 1.5) baseline = 0.58;
-  else if (nearestGap < 4) baseline = 0.64;
-  else if (nearestGap < 8) baseline = 0.72;
-  else if (nearestGap < 15) baseline = 0.83;
   const strength = clamp(finite(draftingStrength, 1), 0.75, 1.25);
-  return clamp(1 - (1 - baseline) * strength, 0.4, 1);
+  return clamp(1 - shelter * strength, 0.4, 1);
 }
 
 function powerForSpeed(speedMps, rider, grade, draftFactor, windAlongMps = 0) {
@@ -183,11 +194,10 @@ function speedForPower(powerWatts, rider, grade, draftFactor, windAlongMps = 0) 
   return low;
 }
 
-function chooseAiPower(rider, simulation, dtSeconds, grade, windAlongMps) {
+function chooseAiPower(rider, simulation, dtSeconds, grade, windAlongMps, draft) {
   const { riders, courseLengthMeters, finishDistanceMeters, random } = simulation;
   const neutralized = simulation.neutralized;
   const profile = rider.profile;
-  const draft = draftFactorFor(rider, riders, courseLengthMeters, null, simulation.draftingStrength);
   const distanceLeft = finishDistanceMeters > 0 ? Math.max(0, finishDistanceMeters - raceDistance(rider)) : Infinity;
   const ftp = profile.ftpWatts * clamp(finite(rider.dayForm, 1), 0.92, 1.08);
   const positionFactor = rider.energy > 0.3 ? 0.70 + profile.enduranceFactor * 0.11 : 0.48 + rider.energy * 0.42;
@@ -281,130 +291,327 @@ function chooseAiPower(rider, simulation, dtSeconds, grade, windAlongMps) {
   return { powerWatts: effort, draftFactor: draft, grade };
 }
 
-function canUseLane(rider, targetLane, riders, courseLengthMeters, laneOverrides) {
-  const targetLateral = targetLane;
-  for (const other of riders) {
-    if (other.id === rider.id || other.finished) continue;
-    const lateral = laneOverrides.get(other.id) ?? other.lateralMeters;
-    if (Math.abs(lateral - targetLateral) >= LATERAL_COLLISION_THRESHOLD_METERS) continue;
-    const gap = cyclicDelta(rider.distanceMeters, other.distanceMeters, courseLengthMeters);
-    if (gap > 0 && gap < PASS_LOOKAHEAD_METERS) return false;
-    if (gap < 0 && gap > -PASS_LOOKBEHIND_METERS) return false;
-  }
-  return true;
-}
-
 function lateralAt(rider, targetLane, elapsedSeconds) {
-  const target = targetLane;
   const limit = LANE_CHANGE_SPEED_MPS * elapsedSeconds;
-  return rider.lateralMeters + clamp(target - rider.lateralMeters, -limit, limit);
+  return rider.lateralMeters + clamp(targetLane - rider.lateralMeters, -limit, limit);
 }
 
 function laneChangePathIsClear(rider, targetLane, riders, courseLengthMeters, laneOverrides) {
   const travelSeconds = Math.abs(targetLane - rider.lateralMeters) / LANE_CHANGE_SPEED_MPS;
+  if (travelSeconds < .02) return true;
   const samples = Math.max(1, Math.ceil(travelSeconds / TRAJECTORY_SAMPLE_SECONDS));
-  for (let index = 0; index <= samples; index++) {
-    const elapsedSeconds = travelSeconds * index / samples;
-    const distance = rider.distanceMeters + rider.speedMps * elapsedSeconds;
-    const lateral = lateralAt(rider, targetLane, elapsedSeconds);
-    for (const other of riders) {
-      if (other.id === rider.id || other.finished) continue;
-      const otherTargetLane = laneOverrides.get(other.id) ?? other.lateralMeters;
-      const otherDistance = other.distanceMeters + other.speedMps * elapsedSeconds;
-      const longitudinalGap = Math.abs(cyclicDelta(distance, otherDistance, courseLengthMeters));
-      if (longitudinalGap >= MIN_GAP_METERS) continue;
-      const lateralGap = Math.abs(lateral - lateralAt(other, otherTargetLane, elapsedSeconds));
-      if (lateralGap < LATERAL_COLLISION_THRESHOLD_METERS) return false;
+  for (const other of riders) {
+    if (other.id === rider.id || other.finished) continue;
+    const otherTargetLane = laneOverrides.get(other.id) ?? other.lateralMeters;
+    const gap0 = cyclicDelta(rider.distanceMeters, other.distanceMeters, courseLengthMeters);
+    const relative = other.speedMps - rider.speedMps;
+    const nearestT = relative ? clamp(-gap0 / relative, 0, travelSeconds) : 0;
+    if (Math.abs(gap0 + relative * nearestT) > MIN_GAP_METERS + .40) continue;
+    for (let index = 0; index <= samples; index++) {
+      const elapsedSeconds = travelSeconds * index / samples;
+      if (Math.abs(gap0 + relative * elapsedSeconds) > MIN_GAP_METERS + .32) continue;
+      const lateralGap = Math.abs(lateralAt(rider, targetLane, elapsedSeconds)
+        - lateralAt(other, otherTargetLane, elapsedSeconds));
+      if (lateralGap < LATERAL_COLLISION_THRESHOLD_METERS + PACK_LATERAL_MARGIN) return false;
     }
   }
   return true;
 }
 
-function chooseLanes(riders, courseLengthMeters) {
-  const laneOverrides = new Map(riders.map(rider => [rider.id, rider.lateralMeters]));
-  for (const rider of [...riders].filter(item => !item.finished).sort((a, b) => a.distanceMeters - b.distanceMeters)) {
-    const ahead = riders
-      .filter(other => !other.finished && other.id !== rider.id && Math.abs(other.lateralMeters - rider.lateralMeters) < 1.05)
-      .map(other => ({ other, gap: cyclicDelta(rider.distanceMeters, other.distanceMeters, courseLengthMeters) }))
-      .filter(entry => entry.gap > 0.5 && entry.gap < PASS_LOOKAHEAD_METERS)
-      .sort((a, b) => a.gap - b.gap)[0];
-    const playerBehindGap = riders
-      .filter(other => other.isPlayer && other.id !== rider.id && !other.finished)
-      .map(player => ({ player, gap: cyclicDelta(player.distanceMeters, rider.distanceMeters, courseLengthMeters) }))
-      .filter(entry => entry.gap > 0.5 && entry.gap < PASS_LOOKAHEAD_METERS && entry.player.speedMps > rider.speedMps + 0.5)
-      .sort((a, b) => a.gap - b.gap)[0];
-    const blocked = Boolean((ahead && ahead.gap < PASS_LOOKAHEAD_METERS) || rider.attacking || playerBehindGap);
-    let target = rider.preferredLateralMeters ?? 0;
-    if (blocked) {
-      const preference = rider.passSide || (rider.isPlayer ? 1 : ((Number(String(rider.id).replace(/\D/g, '')) || 0) % 2 ? 1 : -1));
-      const offsets = [1.65 * preference, -1.65 * preference];
-      for (const offset of offsets) {
-        const candidate = clamp((rider.preferredLateralMeters ?? 0) + offset, -ROAD_HALF_WIDTH_METERS, ROAD_HALF_WIDTH_METERS);
-        if (Math.abs(candidate - rider.lateralMeters) < 0.2) continue;
-        if (!canUseLane(rider, candidate, riders, courseLengthMeters, laneOverrides)) continue;
-        if (!laneChangePathIsClear(rider, candidate, riders, courseLengthMeters, laneOverrides)) continue;
-        target = candidate;
-        rider.passSide = Math.sign(offset);
-        break;
-      }
-    } else {
-      // Return gently to the rider's natural line after a pass, forming a draft line.
-      target = rider.preferredLateralMeters ?? 0;
-      if (ahead && ahead.gap < 18) target = clamp(rider.lateralMeters, -ROAD_HALF_WIDTH_METERS, ROAD_HALF_WIDTH_METERS);
-    }
-    laneOverrides.set(rider.id, target);
-  }
-  return laneOverrides;
-}
-
-function constrainRaceMotion(pending, courseLengthMeters, dtSeconds, startDistanceById) {
-  if (!(dtSeconds > 0)) return;
-  const active = pending.filter(entry => !entry.frozen);
-  const startDistance = entry => startDistanceById.get(entry.rider.id) ?? entry.rider.distanceMeters;
-  const advance = entry => entry.external
-    ? Math.max(0, cyclicDelta(startDistance(entry), entry.rider.distanceMeters, courseLengthMeters))
-    : entry.speedMps * dtSeconds;
-  const setSpeed = (entry, value) => {
-    if (entry.external || entry.frozen) return false;
-    const speedMps = clamp(finite(value, 0), 0, 30);
-    if (Math.abs(speedMps - entry.speedMps) < 1e-6) return false;
-    entry.speedMps = speedMps;
-    entry.powerWatts = powerForSpeed(speedMps, entry.rider, entry.grade, entry.draftFactor ?? 1, entry.windAlongMps);
-    return true;
+function packState(rider, now) {
+  if (!rider.packMotion) rider.packMotion = {
+    mode: 'free', targetId: null, targetLateralMeters: rider.lateralMeters,
+    startedAt: now, commitUntil: now, nextDecisionAt: now, pressure: 0, lastCommitAt: -Infinity
   };
+  return rider.packMotion;
+}
+function setPackMode(state, mode, target, targetLateralMeters, now, duration = 0) {
+  if (state.mode !== mode || state.targetId !== (target?.id ?? null)) {
+    state.startedAt = now;
+    state.mode = mode;
+    state.targetId = target?.id ?? null;
+  }
+  state.targetLateralMeters = targetLateralMeters;
+  if (duration) state.commitUntil = now + duration;
+}
+const slot = x => clamp(x, -ROAD_HALF_WIDTH_METERS, ROAD_HALF_WIDTH_METERS);
+const preferredSide = rider => rider.passSide || (rider.isPlayer ? 1 : ((Number(String(rider.id).replace(/\D/g, '')) || 0) % 2 ? 1 : -1));
 
-  // Reserve longitudinal space before movement is committed. The old post-step
-  // projection moved a follower backwards when the player passed it, which
-  // rendered as an impossible teleport. Here the follower yields speed instead;
-  // an AI leader holds pace if the player is closing from behind.
-  for (let pass = 0; pass < active.length * 2; pass++) {
-    let changed = false;
-    for (let firstIndex = 0; firstIndex < active.length; firstIndex++) {
-      for (let secondIndex = firstIndex + 1; secondIndex < active.length; secondIndex++) {
-        const first = active[firstIndex], second = active[secondIndex];
-        if (Math.abs(first.rider.lateralMeters - second.rider.lateralMeters) >= LATERAL_COLLISION_THRESHOLD_METERS) continue;
-        const signedStartGap = cyclicDelta(startDistance(first), startDistance(second), courseLengthMeters);
-        if (Math.abs(signedStartGap) < 1e-6) continue;
-        const follower = signedStartGap > 0 ? first : second;
-        const leader = follower === first ? second : first;
-        const followerStart = startDistance(follower);
-        const leaderStart = followerStart + Math.abs(signedStartGap);
-        const preservedGap = Math.min(MIN_GAP_METERS, Math.abs(signedStartGap));
-        const nextGap = leaderStart + advance(leader) - followerStart - advance(follower);
-        if (nextGap >= preservedGap - 1e-6) continue;
-
-        if (follower.external) {
-          if (leader.external) continue;
-          const requiredLeaderSpeed = (followerStart + advance(follower) + preservedGap - leaderStart) / dtSeconds;
-          changed = setSpeed(leader, Math.max(leader.speedMps, requiredLeaderSpeed)) || changed;
-        } else {
-          const maxFollowerSpeed = (leaderStart + advance(leader) - preservedGap - followerStart) / dtSeconds;
-          changed = setSpeed(follower, Math.min(follower.speedMps, maxFollowerSpeed)) || changed;
+function passCorridor(rider, blocker, riders, length, plans) {
+  const side = preferredSide(rider);
+  let best = null, bestScore = -Infinity;
+  for (const direction of [side, -side]) {
+    const blockingLine = plans.get(blocker.id) ?? blocker.lateralMeters;
+    for (const width of [1.32, 1.65]) {
+      const x = slot(blockingLine + direction * width);
+      if (Math.abs(x - blockingLine) < LATERAL_COLLISION_THRESHOLD_METERS + .30 ||
+          Math.abs(x - blocker.lateralMeters) < LATERAL_COLLISION_THRESHOLD_METERS + .17 ||
+          Math.abs(x - rider.lateralMeters) < .20) continue;
+      const speed = rider.speedMps;
+      let trafficPenalty = 0, blocked = false;
+      for (const other of riders) {
+        if (other === rider || other === blocker || other.finished) continue;
+        const ot = plans.get(other.id) ?? other.lateralMeters;
+        if (Math.min(Math.abs(ot - x), Math.abs(other.lateralMeters - x)) >= 1.1) continue;
+        const g = cyclicDelta(rider.distanceMeters, other.distanceMeters, length);
+        if (g > -PASS_LOOKBEHIND_METERS && g < PASS_LOOKAHEAD_METERS) {
+          const predict = g + 1.75 * (other.speedMps - speed);
+          if (Math.abs(predict) < 3.8 || (g >= 0 && g < 6 && other.speedMps <= speed + .25)) { blocked = true; break; }
+          trafficPenalty += 0.23 * (1 - Math.min(1, Math.abs(g) / PASS_LOOKAHEAD_METERS));
         }
       }
+      if (blocked || !laneChangePathIsClear(rider, x, riders, length, plans)) continue;
+      const score = -.32 * Math.abs(x - rider.lateralMeters) - .14 * Math.max(0, Math.abs(x) - 2.65)
+        - trafficPenalty + (direction === side ? .10 : 0);
+      if (score > bestScore) { best = { x, direction }; bestScore = score; }
     }
-    if (!changed) break;
   }
+  return best;
+}
+
+/** Choose a committed wheel or passing corridor, not a lane swap on every close neighbour. */
+function chooseLanes(simulation, dt) {
+  const { riders, courseLengthMeters: length, elapsedSeconds: now } = simulation;
+  const live = riders.filter(r => !r.finished);
+  const plans = new Map(riders.map(r => [r.id, packState(r, now).targetLateralMeters]));
+  const byId = new Map(live.map(r => [r.id, r]));
+  // Front-to-back lets followers follow a chosen line. A runner making a pass
+  // then reserves its own corridor against the updated decisions of neighbours.
+  live.sort((a, b) => b.distanceMeters - a.distanceMeters || a.id.localeCompare(b.id));
+  const player = live.find(rider => rider.isPlayer);
+  for (const rider of live) {
+    const st = packState(rider, now), ix = rider.lateralMeters;
+    if (rider.isPlayer && simulation.playerLaneRequest !== null) {
+      const requested = simulation.playerLaneRequest;
+      const safe = laneChangePathIsClear(rider, requested, live, length, plans);
+      setPackMode(st, 'manual', null, requested, now);
+      st.waitingForSpace = !safe;
+      plans.set(rider.id, safe ? requested : ix);
+      continue;
+    }
+    st.waitingForSpace = false;
+    const oldTarget = byId.get(st.targetId);
+    const oldGap = oldTarget && cyclicDelta(rider.distanceMeters, oldTarget.distanceMeters, length);
+    const blockedAhead = live.reduce((nearest, other) => {
+      if (other === rider || Math.abs(other.lateralMeters - ix) >= 1.08) return nearest;
+      const gap = cyclicDelta(rider.distanceMeters, other.distanceMeters, length);
+      return gap > .25 && gap < 21 && (!nearest || gap < nearest.gap) ? { other, gap } : nearest;
+    }, null);
+    const closing = blockedAhead ? rider.speedMps - blockedAhead.other.speedMps : 0;
+    st.pressure = blockedAhead && closing > .58 && blockedAhead.gap < 11
+      ? Math.min(3, st.pressure + dt) : Math.max(0, st.pressure - dt * .64);
+    if (passing(st) && oldTarget && oldGap > -PACK_CLEAR_PAST && now < st.commitUntil + 8) {
+      if (st.mode === 'move-out' && Math.abs(ix - oldTarget.lateralMeters) >= 1.10) st.mode = 'pass';
+      // Stay outside the overtaken rider until the entire bike is past,
+      // including while speed briefly plateaus in the same line.
+      if (laneChangePathIsClear(rider, st.targetLateralMeters, live, length, plans)) {
+        plans.set(rider.id, st.targetLateralMeters);
+        continue;
+      }
+      plans.set(rider.id, ix);
+      continue;
+    }
+    if ((passing(st) || st.mode === 'yield') && now >= st.commitUntil) {
+      setPackMode(st, 'return', null, ix, now);
+      st.nextDecisionAt = now;
+    }
+    if (now < st.nextDecisionAt || (st.mode === 'yield' && now < st.commitUntil)) {
+      if (laneChangePathIsClear(rider, st.targetLateralMeters, live, length, plans)) plans.set(rider.id, st.targetLateralMeters);
+      else plans.set(rider.id, ix);
+      continue;
+    }
+    st.nextDecisionAt = now + PACK_REPLAN_SECONDS;
+    const wasHolding = (st.mode === 'hold' || st.mode === 'seek') && oldTarget && oldGap > 1.5 && oldGap < PACK_WHEEL_LOOKAHEAD + 4
+      && Math.abs(oldTarget.lateralMeters - ix) < PACK_ALIGN_MAX_METERS + .25;
+    const playerBehind = !rider.isPlayer && player ? cyclicDelta(player.distanceMeters, rider.distanceMeters, length) : -1;
+    const imminentPlayer = playerBehind > .2 && playerBehind < 14 && player.speedMps - rider.speedMps > Math.max(.80, playerBehind * .083)
+      && Math.abs(player.lateralMeters - ix) < 1.04 && !passing(player.packMotion);
+    const tacticalPass = blockedAhead && now - st.lastCommitAt > (rider.isPlayer ? 1.6 : 2.7)
+      && ((rider.attacking && blockedAhead.gap < 19)
+        || (rider.isPlayer && closing > .55 && blockedAhead.gap < clamp(6 + closing * 3, 8, 20))
+        || (st.pressure > (rider.profile.aggressiveness > .65 ? .63 : 1.4) && !simulation.neutralized));
+    const passed = tacticalPass && passCorridor(rider, blockedAhead.other, live, length, plans);
+    if (passed) {
+      rider.passSide = passed.direction;
+      st.lastCommitAt = now;
+      setPackMode(st, 'move-out', blockedAhead.other, passed.x, now, PACK_MIN_COMMIT_SECONDS);
+    } else if (imminentPlayer && now - st.lastCommitAt > 2.4) {
+      const evade = passCorridor(rider, player, live, length, plans);
+      if (evade) {
+        st.lastCommitAt = now;
+        setPackMode(st, 'yield', player, evade.x, now, 2.4);
+      }
+    }
+    if (!passing(st) && st.mode !== 'yield') {
+      let wheel = wasHolding ? oldTarget : null;
+      let bestScore = Infinity;
+      if (!wheel && !rider.attacking) for (const other of live) {
+        if (other === rider || passing(other.packMotion)) continue;
+        const lateralGap = Math.abs(other.lateralMeters - ix);
+        if (lateralGap > PACK_ALIGN_MAX_METERS) continue;
+        const gap = cyclicDelta(rider.distanceMeters, other.distanceMeters, length);
+        if (gap < 2.45 || gap > PACK_WHEEL_LOOKAHEAD ||
+            other.speedMps > rider.speedMps + 2.7 || other.speedMps < rider.speedMps - 2.3) continue;
+        const score = gap + lateralGap * 4 + Math.abs(other.speedMps - rider.speedMps) * 2;
+        if (score < bestScore) { wheel = other; bestScore = score; }
+      }
+      if (wheel && !rider.attacking) {
+        const wheelIsPassing = passing(wheel.packMotion) || wheel.packMotion?.mode === 'yield';
+        const lookAhead = wheelIsPassing ? wheel.lateralMeters : lateralAt(wheel, plans.get(wheel.id) ?? wheel.lateralMeters, .3);
+        // Slight offsets keep successive rows from riding on a single painted line.
+        const wind = leeOffset(simulation.crosswindById.get(rider.id));
+        const target = slot(lookAhead + (Math.abs(wind) > .05 ? wind : preferredSide(rider) * .13));
+        const aligned = Math.abs(ix - target) < .30;
+        const mode = aligned ? 'hold' : 'seek';
+        if (laneChangePathIsClear(rider, target, live, length, plans)) setPackMode(st, mode, wheel, target, now);
+        else if (wasHolding) setPackMode(st, 'hold', wheel, ix, now);
+        else setPackMode(st, 'free', null, ix, now);
+      } else {
+        // Don't drift back to the random grid start after each decision. Keep
+        // the earned line, or drift gently inward when really on the shoulder.
+        const returning = st.mode === 'return' && now - st.startedAt < 3.2;
+        const preferred = returning ? clamp((rider.preferredLateralMeters ?? 0), ix - .6, ix + .6)
+          : Math.abs(ix) > 2.75 ? clamp(ix, -2.75, 2.75) : ix;
+        setPackMode(st, returning ? 'return' : 'free', null,
+          laneChangePathIsClear(rider, preferred, live, length, plans) ? preferred : ix, now);
+      }
+    }
+    plans.set(rider.id, st.targetLateralMeters);
+  }
+  return plans;
+}
+
+function holdWheelPower(rider, simulation, desiredWatts, grade, draft, wind) {
+  const pack = rider.packMotion;
+  if (rider.isPlayer || rider.attacking || rider.chasing || simulation.neutralized ||
+      pack?.mode !== 'hold' || simulation.elapsedSeconds - pack.startedAt < .45) return desiredWatts;
+  const wheel = simulation.riders.find(other => other.id === pack.targetId && !other.finished);
+  if (!wheel || Math.abs(rider.lateralMeters - wheel.lateralMeters) > .84) return desiredWatts;
+  const gap = cyclicDelta(rider.distanceMeters, wheel.distanceMeters, simulation.courseLengthMeters);
+  if (!(gap > 1.5 && gap < PACK_WHEEL_LOOKAHEAD + 2) || wheel.speedMps < 1.3) return desiredWatts;
+  const targetGap = PACK_GAP_IDEAL + (1 - rider.profile.aggressiveness) * .65;
+  const target = Math.max(0, wheel.speedMps + clamp((gap - targetGap) * .23, -1.05, 1.24));
+  // A strong rider can sit in, but a weaker rider can't get a free tow beyond
+  // its fitness. Keep energy and actual watts coupled to this physical effort.
+  const needed = powerForSpeed(target, rider, grade, draft, wind);
+  const bound = rider.profile.ftpWatts * (rider.energy > .40 ? .97 : .88);
+  return Math.min(bound, needed, desiredWatts * 1.14 + 10);
+}
+
+/** Before the hard clearance constraint, anticipate the wheel in front and stage attack watts. */
+function trafficPace(rider, simulation, desiredWatts, grade, draft, wind) {
+  if (rider.isPlayer || simulation.neutralized || rider.speedMps < 1.5) return desiredWatts;
+  const moveOutTarget = rider.packMotion?.mode === 'move-out' ? rider.packMotion.targetId : null;
+  let front = null, gap = Infinity;
+  for (const other of simulation.riders) {
+    if (other === rider || other.finished || (other.id !== moveOutTarget && Math.abs(other.lateralMeters - rider.lateralMeters) >= 1.06)) continue;
+    const d = cyclicDelta(rider.distanceMeters, other.distanceMeters, simulation.courseLengthMeters);
+    if (d > .45 && d < gap) { front = other; gap = d; }
+  }
+  if (!front) return desiredWatts;
+  const closing = rider.speedMps - front.speedMps;
+  const boxedAttack = rider.attacking && (moveOutTarget || gap < 12);
+  if (!boxedAttack && (gap > 4 + Math.max(0, closing) * 2.4 || closing < .18)) return desiredWatts;
+  const poisedSpeed = Math.max(0, front.speedMps + clamp((gap - 3.15) * .44, -.72, 1.4));
+  return Math.min(desiredWatts, powerForSpeed(poisedSpeed, rider, grade, draft, wind));
+}
+
+function forbiddenInterval(start, end, clearance) {
+  const change = end - start;
+  if (Math.abs(change) < EPSILON) return Math.abs(start) < clearance ? [0, 1] : null;
+  const a = (-clearance - start) / change, b = (clearance - start) / change;
+  const lo = Math.max(0, Math.min(a, b)), hi = Math.min(1, Math.max(a, b));
+  return hi > lo ? [lo, hi] : null;
+}
+
+function reserveSweptLateralRoom(active, length, dt, startDistance, startLateral) {
+  const change = entry => entry.external
+    ? cyclicDelta(startDistance.get(entry.rider.id), entry.rider.distanceMeters, length)
+    : entry.speedMps * dt;
+  let any = false;
+  for (let pass = 0; pass < active.length; pass++) {
+    let corrected = false;
+    for (let i = 0; i < active.length; i++) for (let j = i + 1; j < active.length; j++) {
+      const first = active[i], second = active[j], ar = first.rider, br = second.rider;
+      const xa = startLateral.get(ar.id), xb = startLateral.get(br.id);
+      if (Math.abs(xa - xb) < LATERAL_COLLISION_THRESHOLD_METERS) continue;
+      const overlapX = forbiddenInterval(xa - xb, ar.lateralMeters - br.lateralMeters, LATERAL_COLLISION_THRESHOLD_METERS + .000001);
+      if (!overlapX) continue;
+      const d = cyclicDelta(startDistance.get(ar.id), startDistance.get(br.id), length);
+      const overlapD = forbiddenInterval(d, d + change(second) - change(first), MIN_GAP_METERS + .000001);
+      if (!overlapD || Math.min(overlapX[1], overlapD[1]) <= Math.max(overlapX[0], overlapD[0])) continue;
+      // Try keeping one contender in its old line before cancelling both.
+      const clearWith = (x, y) => {
+        const overlap = forbiddenInterval(xa - xb, x - y, LATERAL_COLLISION_THRESHOLD_METERS + .000001);
+        return !overlap || Math.min(overlap[1], overlapD[1]) <= Math.max(overlap[0], overlapD[0]);
+      };
+      if (ar.lateralMeters !== xa && clearWith(xa, br.lateralMeters)) {
+        ar.lateralMeters = xa;
+        if (ar.isPlayer && ar.packMotion?.mode === 'manual') ar.packMotion.waitingForSpace = true;
+      } else if (br.lateralMeters !== xb && clearWith(ar.lateralMeters, xb)) {
+        br.lateralMeters = xb;
+        if (br.isPlayer && br.packMotion?.mode === 'manual') br.packMotion.waitingForSpace = true;
+      } else {
+        ar.lateralMeters = xa; br.lateralMeters = xb;
+        if (ar.isPlayer && ar.packMotion?.mode === 'manual') ar.packMotion.waitingForSpace = true;
+        if (br.isPlayer && br.packMotion?.mode === 'manual') br.packMotion.waitingForSpace = true;
+      }
+      corrected = true;
+    }
+    any ||= corrected;
+    if (!corrected) break;
+  }
+  return any;
+}
+
+function constrainRaceMotion(pending, length, dt, startDistance, startLateral) {
+  if (!(dt > 0)) return;
+  const active = pending.filter(entry => !entry.frozen);
+  const externalSpeed = entry => Math.max(0, cyclicDelta(startDistance.get(entry.rider.id), entry.rider.distanceMeters, length) / dt);
+  // Represent each shared corridor by v_follower <= v_leader + slack.
+  // Propagate fixed player speed through the row BEFORE capping followers.
+  // Alternately pushing and capping the same AI (the old solver) oscillates
+  // if the measured player and multiple waiting bikes share one line.
+  const solve = () => {
+    const edges = [], lower = active.map(entry => entry.external ? externalSpeed(entry) : 0);
+    for (let i = 0; i < active.length; i++) for (let j = i + 1; j < active.length; j++) {
+      const ar = active[i].rider, br = active[j].rider;
+      const acrossStart = startLateral.get(ar.id) - startLateral.get(br.id);
+      const acrossEnd = ar.lateralMeters - br.lateralMeters;
+      const acrossSwept = acrossStart * acrossEnd <= 0 ? 0 : Math.min(Math.abs(acrossStart), Math.abs(acrossEnd));
+      if (acrossSwept >= LATERAL_COLLISION_THRESHOLD_METERS) continue;
+      const d = cyclicDelta(startDistance.get(ar.id), startDistance.get(br.id), length);
+      if (Math.abs(d) < 1e-6 || Math.abs(d) > MIN_GAP_METERS + dt * 30 + .2) continue;
+      const slack = Math.max(0, Math.abs(d) - MIN_GAP_METERS) / dt;
+      edges.push(d > 0 ? [i, j, slack] : [j, i, slack]);
+    }
+    for (let pass = 0; pass < active.length; pass++) {
+      let changed = false;
+      for (const [f, l, w] of edges) {
+        const floor = Math.min(30, Math.max(0, lower[f] - w));
+        if (!active[l].external && floor > lower[l] + 1e-9) { lower[l] = floor; changed = true; }
+      }
+      if (!changed) break;
+    }
+    const v = active.map((entry, i) => entry.external ? lower[i] : Math.max(entry.speedMps, lower[i]));
+    for (let pass = 0; pass < active.length; pass++) {
+      let changed = false;
+      for (const [f, l, w] of edges) {
+        const cap = Math.max(lower[f], v[l] + w);
+        if (!active[f].external && v[f] > cap + 1e-9) { v[f] = cap; changed = true; }
+      }
+      if (!changed) break;
+    }
+    for (let i = 0; i < active.length; i++) {
+      const entry = active[i];
+      if (entry.external || Math.abs(v[i] - entry.speedMps) < 1e-7) continue;
+      entry.speedMps = v[i];
+      entry.powerWatts = powerForSpeed(v[i], entry.rider, entry.grade, entry.draftFactor ?? 1, entry.windAlongMps);
+    }
+  };
+  reserveSweptLateralRoom(active, length, dt, startDistance, startLateral);
+  solve();
+  if (reserveSweptLateralRoom(active, length, dt, startDistance, startLateral)) solve();
 }
 
 /**
@@ -465,7 +672,9 @@ export function createRaceSimulation({
 
 /**
  * Advance one fixed simulation step. Supply `playerState: { distanceMeters,
- * speedMps, powerWatts }` to use the ride's measured progress, speed and power.
+ * speedMps, powerWatts, targetLateralMeters? }` to use the ride's measured progress, speed and power.
+ * The optional lateral request is a target, never authoritative placement.
+ * `crosswindMps` follows the callback/constant convention, positive from the right.
  * The player remains simulation-controlled if `playerState` is omitted. `grade`
  * and `windAlongMps` (positive headwind, negative tailwind) may be constants or
  * per-rider callbacks `(distanceMeters, rider)`.
@@ -479,6 +688,7 @@ export function stepRaceSimulation(simulation, {
   grade = 0,
   gradeAt = null,
   windAlongMps = 0,
+  crosswindMps = 0,
   paused = simulation?.paused ?? false
 } = {}) {
   if (!simulation?.riders) throw new Error('A race simulation is required');
@@ -487,6 +697,7 @@ export function stepRaceSimulation(simulation, {
   if (paused || dt === 0 || simulation.finished) return simulation;
   const player = simulation.riders.find(rider => rider.isPlayer);
   const startDistanceById = new Map(simulation.riders.map(rider => [rider.id, rider.distanceMeters]));
+  const startLateralById = new Map(simulation.riders.map(rider => [rider.id, rider.lateralMeters]));
   if (playerState) {
     const distanceMeters = Number(playerState.distanceMeters), speedMps = Number(playerState.speedMps), powerWatts = Number(playerState.powerWatts);
     if (![distanceMeters, speedMps, powerWatts].every(Number.isFinite) || speedMps < 0 || powerWatts < 0) {
@@ -496,8 +707,11 @@ export function stepRaceSimulation(simulation, {
     player.speedMps = speedMps;
     player.powerWatts = powerWatts;
   }
+  simulation.playerLaneRequest = Number.isFinite(playerState?.targetLateralMeters) ? slot(playerState.targetLateralMeters) : null;
+  simulation.crosswindById = new Map(simulation.riders.map(rider => [rider.id, clamp(finite(
+    typeof crosswindMps === 'function' ? crosswindMps(rider.distanceMeters, rider) : crosswindMps, 0), -22, 22)]));
   simulation.neutralized = Boolean(playerState) && player.distanceMeters < NEUTRALIZED_DISTANCE_METERS;
-  const laneOverrides = chooseLanes(simulation.riders, simulation.courseLengthMeters);
+  const laneOverrides = chooseLanes(simulation, dt);
   for (const rider of simulation.riders) {
     const targetLateralMeters = laneOverrides.get(rider.id);
     rider.lateralMeters += clamp(targetLateralMeters - rider.lateralMeters, -LANE_CHANGE_SPEED_MPS * dt, LANE_CHANGE_SPEED_MPS * dt);
@@ -510,22 +724,25 @@ export function stepRaceSimulation(simulation, {
     .sort((a, b) => raceDistance(b) - raceDistance(a))
     .map((rider, index) => [rider.id, index + 1]));
   simulation.activeAttackerCount = simulation.riders.filter(rider => !rider.finished && rider.attacking && !rider.finishSprintUsed).length;
-  simulation.playerDraftFactor = draftFactorFor(player, simulation.riders, simulation.courseLengthMeters, null, simulation.draftingStrength);
   const pending = simulation.riders.map(rider => {
     if (rider.finished) return { rider, powerWatts: 0, speedMps: 0, frozen: true };
     if (rider.isPlayer && playerState) return { rider, powerWatts: playerState.powerWatts, speedMps: playerState.speedMps, external: true };
     const riderGrade = typeof gradeAt === 'function' ? finite(gradeAt(rider.distanceMeters, rider), grade) : finite(grade, 0);
     const riderWind = typeof windAlongMps === 'function' ? finite(windAlongMps(rider.distanceMeters, rider), 0) : finite(windAlongMps, 0);
-    const draftFactor = draftFactorFor(rider, simulation.riders, simulation.courseLengthMeters, null, simulation.draftingStrength);
-    const powerWatts = rider.isPlayer
+    const draftFactor = draftFactorFor(rider, simulation.riders, simulation.courseLengthMeters, null, simulation.draftingStrength, simulation.crosswindById.get(rider.id));
+    const nominalWatts = rider.isPlayer
       ? Math.max(0, finite(playerPowerWatts, rider.profile.ftpWatts * 0.72))
-      : chooseAiPower(rider, simulation, dt, riderGrade, riderWind).powerWatts;
+      : chooseAiPower(rider, simulation, dt, riderGrade, riderWind, draftFactor).powerWatts;
+    const wheelWatts = holdWheelPower(rider, simulation, nominalWatts, riderGrade, draftFactor, riderWind);
+    const powerWatts = trafficPace(rider, simulation, wheelWatts, riderGrade, draftFactor, riderWind);
     const targetSpeedMps = speedForPower(powerWatts, rider, riderGrade, draftFactor, riderWind);
     const acceleration = clamp((targetSpeedMps - rider.speedMps) / Math.max(dt, 0.05), -1.8, 1.2);
     const speedMps = Math.max(0, rider.speedMps + acceleration * dt);
     return { rider, powerWatts, draftFactor, speedMps, grade: riderGrade, windAlongMps: riderWind };
   });
-  constrainRaceMotion(pending, simulation.courseLengthMeters, dt, startDistanceById);
+  constrainRaceMotion(pending, simulation.courseLengthMeters, dt, startDistanceById, startLateralById);
+  for (const rider of simulation.riders) rider.lane = Math.round(rider.lateralMeters / LANE_WIDTH_METERS);
+  simulation.playerDraftFactor = draftFactorFor(player, simulation.riders, simulation.courseLengthMeters, null, simulation.draftingStrength, simulation.crosswindById.get(player.id));
   for (const entry of pending) {
     const { rider, powerWatts, speedMps } = entry;
     if (entry.frozen) continue;
@@ -540,7 +757,7 @@ export function stepRaceSimulation(simulation, {
       ? rider.profile.recoveryPerSecond * dt * clamp((1 - normalizedEffort) / 0.52, 0, 1)
       : 0;
     rider.energy = clamp(rider.energy - fatigue + recovery, 0, 1);
-    if (rider.attacking) rider.attackSecondsRemaining = Math.max(0, rider.attackSecondsRemaining - dt);
+    if (rider.attacking) rider.attackSecondsRemaining = Math.max(0, rider.attackSecondsRemaining - dt * (rider.packMotion?.mode === 'move-out' && !rider.finishSprintUsed ? .45 : 1));
     if (raceDistance(rider) >= simulation.finishDistanceMeters) {
       rider.finished = true;
       rider.finishTimeSeconds = simulation.elapsedSeconds + dt;
@@ -592,8 +809,8 @@ export function getRaceStandings(simulation) {
 }
 
 /** Public drag helper for inspection and deterministic behavior checks. */
-export function getRaceDraftFactor(rider, riders, courseLengthMeters = DEFAULT_COURSE_LENGTH_METERS, draftingStrength = 1) {
-  return draftFactorFor(rider, riders, courseLengthMeters, null, draftingStrength);
+export function getRaceDraftFactor(rider, riders, courseLengthMeters = DEFAULT_COURSE_LENGTH_METERS, draftingStrength = 1, windFromRight = 0) {
+  return draftFactorFor(rider, riders, courseLengthMeters, null, draftingStrength, windFromRight);
 }
 
 /** Estimate speed from entered power with the same drag model used by every rider. */

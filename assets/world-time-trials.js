@@ -1,4 +1,4 @@
-import { compileWorldCircuit } from './world-circuits.js?v=22';
+import { compileWorldCircuit } from './world-circuits.js?v=23';
 
 export const WORLD_TIME_TRIALS = Object.freeze([
   { id: 'tt-coast-sprint', name: 'Coast Sprint', category: 'flat', terrainType: 'coastal', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Bay Junction', edges: ['coast-west'] },
@@ -100,13 +100,13 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
       const leg = route.profileLegs[0];
       const key = `${edge.id}:${reverse ? 'reverse' : 'forward'}`;
       const samples = [0], cumulative = [0];
-      let previous = leg.sampleElevation(reverse ? edge.lengthMeters : 0);
+      let previous = leg.sampleRecordedElevation(reverse ? edge.lengthMeters : 0);
       for (let distance = 25; distance < edge.lengthMeters; distance += 25) {
-        const current = leg.sampleElevation(reverse ? edge.lengthMeters - distance : distance);
+        const current = leg.sampleRecordedElevation(reverse ? edge.lengthMeters - distance : distance);
         samples.push(distance); cumulative.push(cumulative.at(-1) + Math.max(0, current - previous));
         previous = current;
       }
-      const endElevation = leg.sampleElevation(reverse ? 0 : edge.lengthMeters);
+      const endElevation = leg.sampleRecordedElevation(reverse ? 0 : edge.lengthMeters);
       samples.push(edge.lengthMeters); cumulative.push(cumulative.at(-1) + Math.max(0, endElevation - previous));
       const ascentAt = distance => {
         const target = Math.max(0, Math.min(edge.lengthMeters, distance));
@@ -116,8 +116,8 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
           if (samples[middle] <= target) low = middle; else high = middle - 1;
         }
         if (samples[low] === target || low === samples.length - 1) return cumulative[low];
-        const heightAtTarget = leg.sampleElevation(reverse ? edge.lengthMeters - target : target);
-        const heightAtGrid = leg.sampleElevation(reverse ? edge.lengthMeters - samples[low] : samples[low]);
+        const heightAtTarget = leg.sampleRecordedElevation(reverse ? edge.lengthMeters - target : target);
+        const heightAtGrid = leg.sampleRecordedElevation(reverse ? edge.lengthMeters - samples[low] : samples[low]);
         return cumulative[low] + Math.max(0, heightAtTarget - heightAtGrid);
       };
       profileCache.set(key, { edge, from, to, reverse, ascentAt, ascentMeters: cumulative.at(-1) });
@@ -183,7 +183,7 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
   const elevationAt = progress => {
     const leg = profileLegs.find(item => progress <= item.startMeters + item.lengthMeters) || profileLegs.at(-1);
     const local = Math.min(leg.lengthMeters, Math.max(0, progress - leg.startMeters));
-    return leg.sampleElevation(leg.reverse ? leg.lengthMeters - local : local);
+    return leg.sampleRecordedElevation(leg.reverse ? leg.lengthMeters - local : local);
   };
   let ascentMeters = 0, previous = elevationAt(0);
   const distanceMeters = targetDistance;

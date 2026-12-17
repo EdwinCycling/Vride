@@ -81,13 +81,19 @@ export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfil
   if(raw[0][0]>0)raw.unshift([0,raw[0][1]]);if(raw.at(-1)[0]<edge.lengthMeters)raw.push([edge.lengthMeters,raw.at(-1)[1]]);
   const startOffset=height(edge.from)-raw[0][1],endOffset=height(edge.to)-raw.at(-1)[1];
   const profile=raw.map(p=>[p[0],p[1]+startOffset+(endOffset-startOffset)*p[0]/edge.lengthMeters]);
-  const runtimeLeg={...leg,edge,lengthMeters:edge.lengthMeters,startMeters:distanceMeters,sampleElevation:createElevationProfileSampler(profile)};
+  const sampleElevation=createElevationProfileSampler(profile);
+  let sampleRecordedElevation=sampleElevation;
+  if(edge.sourceElevationProfile?.length){
+    const src=edge.sourceElevationProfile,lo=height(edge.from)-src[0][1],hi=height(edge.to)-src.at(-1)[1];
+    sampleRecordedElevation=createElevationProfileSampler(src.map(([m,y])=>[m,y+lo+(hi-lo)*m/edge.lengthMeters]));
+  }
+  const runtimeLeg={...leg,edge,lengthMeters:edge.lengthMeters,startMeters:distanceMeters,sampleElevation,sampleRecordedElevation};
   distanceMeters+=edge.lengthMeters;return runtimeLeg;
  });
  const elevationAt=progress=>{
   const leg=runtimeLegs.find(item=>progress<=item.startMeters+item.lengthMeters)||runtimeLegs.at(-1);
   const local=Math.max(0,Math.min(leg.lengthMeters,progress-leg.startMeters));
-  return leg.sampleElevation(leg.reverse?leg.lengthMeters-local:local);
+  return leg.sampleRecordedElevation(leg.reverse?leg.lengthMeters-local:local);
  };
  let ascentMeters=0,previous=elevationAt(0);
  for(let progress=25;progress<distanceMeters;progress+=25){const current=elevationAt(progress);ascentMeters+=Math.max(0,current-previous);previous=current;}

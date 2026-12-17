@@ -1,0 +1,12 @@
+#raceSteerControls {
+  display:flex;align-items:center;gap:4px;
+  padding:2px 3px;border-radius:20px;background:#171d1ea8;
+}
+#raceSteerControls[hidden],body.clean #raceSteerControls {display:none!important;}
+#raceSteerControls button {font-size:12px;padding:4px 8px;min-width:28px;min-height:24px;margin:0;}
+#raceSteerControls button[data-race-steer="auto"] {font-size:10px;}
+#raceSteerControls:not(.race-steering-manual) button[data-race-steer="auto"] {color:#b6ed87;}
+#raceSteerControls .race-steer-position {position:relative;display:block;width:25px;height:7px;flex:none;border-radius:9px;background:#ffffff25;}
+#raceSteerControls .race-steer-position i {display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:5px;height:14px;border-radius:9px;background:#d5fb90;}
+
+#raceSteerControls.race-steering-blocked .race-steer-position i {background:#ffc25a;}
