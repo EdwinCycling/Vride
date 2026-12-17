@@ -21,6 +21,7 @@ export const WORLD_AT_GRADE_CONNECTIONS = Object.freeze([
   { id:'hill-to-bay', pair:'coast-east', side:'end', span:[0,53], plateau:[2,19], target:'start', targetLength:62, maxDelta:1.24 },
   { id:'east-bay-to-pine-trailhead', pair:'pine-hollow-mtb', side:'end', span:[0,52], plateau:[3,19], target:'start', targetLength:70, maxDelta:1.12 },
   { id:'pienza-close', pair:'pienza-route', side:'end', span:[0,29], plateau:[2,8], target:'start', targetLength:43, maxDelta:1.10, vertex:true },
+  { id:'pienza-close', pair:'pienza-route', side:'start', span:[66,119], plateau:[79,99], targetWindow:[5615,5685], maxDelta:.33, vertex:true },
   { id:'pine-trailhead-to-hill', pair:'greenfell-descent', side:'end', span:[0,37], plateau:[3,16], target:'end', targetLength:56, maxDelta:.75 },
   { id:'pine-trailhead-to-hill', pair:'pine-hollow-mtb', side:'start', span:[0,23], plateau:[2,7], target:'end', targetLength:41, maxDelta:.83 },
   { id:'bay-to-coast-start', pair:'coast-west', side:'start', span:[0,43], plateau:[4,21], target:'end', targetLength:62, maxDelta:.77 },

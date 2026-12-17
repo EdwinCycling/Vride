@@ -1745,11 +1745,14 @@ import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCi
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
 import { buildStelvioRoadSupports } from './assets/stelvio-road-support.js?v=1';
+import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=1';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround } from './assets/world-mountain-terrain.js?v=9';
 import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=2';
-import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=1';
+import { connectStreetFanLevels, mergeStreetFanPavement, connectOwnedPienzaApproach } from './assets/world-junctions.js?v=1';
+import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=1';
+import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=2';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
-import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, roadApronHeight, WOOD_DECK_LIFT } from './assets/ride-surface.js?v=1';
+import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, roadApronHeight, WOOD_DECK_LIFT } from './assets/ride-surface.js?v=2';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
@@ -2135,11 +2138,11 @@ function harmonizeWorldRouteElevations(graph) {
     segment.elevationProfile = profile;
   }
 }
-let createWorldRoadSeamClipper;
+let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=36');
   worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=20');
-  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=14');
+  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=15');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=4');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
   worldTimeTrialModule = await import('./assets/world-time-trials.js?v=2');
@@ -2160,9 +2163,11 @@ if (WORLD_ROUTE) {
       ratio => heightAt(segment.elevationProfile, ratio * segment.lengthMeters), sharedRoadOptionsFor(segment));
     if (corridor.ranges.length) segment.sharedRoad = corridor;
   }
+  applyWorldConnectorDetours(worldRouteGraph);
   connectPienzaRoadSurface(worldRouteGraph.segments,heightAt);
   connectBorderlandsRoadSurface(worldRouteGraph.segments,heightAt);
   connectWorldCrossingHeights(worldRouteGraph.segments,heightAt);
+  streetFanHubs=connectStreetFanLevels(worldRouteGraph,heightAt);
   // Densify long synthetic closures as well as native GPX; projection, plants and ground share the optical road.
   worldRouteSamples = makeRoadSamples(worldRouteGraph.segments, heightAt);
   const routeParam = new URLSearchParams(location.search).get('route');
@@ -4433,7 +4438,7 @@ if (WORLD_ROUTE) {
     if(segment.logicalOnly)continue;
     const isTrail=segment.kind==='trail';
     const material=isTrail?worldTrailMaterial:segment.kind==='track'?worldTrackMaterial:worldRoadMaterial;
-    const clearPaintAt=id=>junctionNodes.has(id)?24:gpxMeetingNodes.has(id)?16:0;
+    const clearPaintAt=id=>junctionNodes.has(id)||streetFanHubs.has(id)?24:gpxMeetingNodes.has(id)?16:0;
     const mapLength=segment.mapPoints.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-segment.mapPoints[i][0],p[1]-segment.mapPoints[i][1]),0);
     const from=Math.min(.49,clearPaintAt(segment.from)/Math.max(1,mapLength));
     const to=1-Math.min(.49,clearPaintAt(segment.to)/Math.max(1,mapLength));
@@ -4454,6 +4459,18 @@ if (WORLD_ROUTE) {
       // Near the endpoints only, where the synthetic road can merge into the GPX pavement.
       const endZone=Math.min(.3,64/connector.lengthMeters);
       worldSeamClippers.set(connector.id,primary.forConnector(ratio=>ratio<endZone||ratio>1-endZone));
+    }
+  }
+  connectOwnedPienzaApproach(worldLayouts,worldSeamClippers);
+  mergeStreetFanPavement(worldLayouts,streetFanHubs,worldSeamClippers);
+  const overpass=buildBorderlandsBridge(worldLayouts,meshH);
+  if(overpass){
+    for(const [part,color,roughness] of [['deck',0x72746c,.84],['abutments',0x7d786b,.94],['parapets',0xa8aaa3,.48]]){
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(overpass[part]),3));
+      geo.computeVertexNormals();
+      const roadSupport=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness,side:THREE.DoubleSide}));
+      roadSupport.name=`Borderlands overpass ${part}`;roadSupport.castShadow=true;roadSupport.receiveShadow=true;scene.add(roadSupport);
     }
   }
   worldRenderedRoadY=pose=>{
@@ -4513,7 +4530,7 @@ if (WORLD_ROUTE) {
     }
   }
   // A small paved apron joins the road edges cleanly where several graph legs meet.
-  const pavedNodes = new Map([...junctionNodes,...gpxMeetingNodes].map(id=>[id,worldRouteGraph.nodes.find(node=>node.id===id)]));
+  const pavedNodes = new Map([...junctionNodes,...gpxMeetingNodes,...streetFanHubs.keys()].map(id=>[id,worldRouteGraph.nodes.find(node=>node.id===id)]));
   const summitNode = worldRouteGraph.nodes.find(node => node.id === 'hill-summit');
   if (summitNode) pavedNodes.set(summitNode.id, summitNode);
   for (const node of pavedNodes.values()) {
@@ -4521,12 +4538,24 @@ if (WORLD_ROUTE) {
     const edge = worldRouteGraph.segments.find(segment => segment.from === node.id || segment.to === node.id);
     const endpointHeight = edge ? profileHeightAt(edge.elevationProfile, edge.from === node.id ? 0 : edge.lengthMeters) : 0;
     const centerY = Number.isFinite(Number(node.elevationMeters)) ? Number(node.elevationMeters) : endpointHeight;
-    const radius = node.id === 'track-gate' ? 6.5 : junctionNodes.has(node.id) || node.id==='hill-summit' ? 5.5 : 4.1;
-    const apron = new THREE.Mesh(new THREE.CircleGeometry(radius, 40).rotateX(-Math.PI / 2), worldJunctionRoadMaterial);
-    apron.position.set(node.x, roadApronHeight(worldLayouts,node,centerY,radius), node.y);
-    apron.name='World road junction'; apron.renderOrder = 1;
+    const fan=streetFanHubs.get(node.id);
+    const radius=fan?.radius ?? (node.id === 'track-gate' ? 6.5 : junctionNodes.has(node.id) || node.id==='hill-summit' ? 5.5 : 4.1);
+    let geometry;
+    if(fan){
+      // This mesh is literally the same polygon removed from the road strips.
+      const vertices=[[fan.x,fan.y,fan.z,.5,.5],...fan.patch], index=[];
+      for(let i=1;i<=fan.patch.length;i++)index.push(0,(i%fan.patch.length)+1,i);
+      geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(vertices.flatMap(v=>v.slice(0,3))),3));
+      geometry.setAttribute('uv',new THREE.BufferAttribute(Float32Array.from(vertices.flatMap(v=>v.slice(3,5))),2));
+      geometry.setIndex(index);geometry.computeVertexNormals();
+    }else geometry=new THREE.CircleGeometry(radius,40).rotateX(-Math.PI/2);
+    const apron = new THREE.Mesh(geometry, worldJunctionRoadMaterial);
+    const y=fan?.y ?? roadApronHeight(worldLayouts,node,centerY,radius);
+    if(!fan)apron.position.set(node.x,y,node.y);
+    apron.name='World road junction'; apron.renderOrder = 1; apron.receiveShadow=true;
     scene.add(apron);
-    worldAprons.set(node.id,{x:node.x,y:apron.position.y,z:node.y,radius});
+    worldAprons.set(node.id,fan??{x:node.x,y,z:node.y,radius});
   }
   const sandApproaches=new Map();
   const desertLayout=worldLayouts.get('sahara-dunes'), shoreApron=worldAprons.get('coast-start');
@@ -7771,7 +7800,7 @@ async function openTimeTrialDialog() {
   $('timeTrialDialog').showModal();
   try {
     const [map, geometry, catalog] = await Promise.all([
-      import('./assets/world-map-graph.js?v=36'), import('./assets/world-route-geometry.js?v=14'),
+      import('./assets/world-map-graph.js?v=36'), import('./assets/world-route-geometry.js?v=15'),
       import('./assets/world-time-trials.js?v=2')
     ]);
     worldTimeTrialModule = catalog;

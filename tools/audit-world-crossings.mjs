@@ -9,6 +9,8 @@ import { createElevationProfileSampler } from '../assets/world-route-runtime.js'
 import { createSharedRoadCorridor,sharedRoadOptionsFor,makeRoadSeamClipper } from '../assets/road-corridor.js';
 import {connectBorderlandsRoadSurface,connectPienzaRoadSurface,createWorldRoadLayout,createWorldRideSurface,roadApronHeight,triangleHeightAt,createCoastSandApproach} from '../assets/ride-surface.js';
 import { connectWorldCrossingHeights } from '../assets/world-crossing-heights.js';
+import {connectStreetFanLevels,mergeStreetFanPavement,connectOwnedPienzaApproach} from '../assets/world-junctions.js';
+import {applyWorldConnectorDetours} from '../assets/world-connector-detours.js';
 import { routePolylineLength } from '../assets/world-route-geometry.js';
 const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
 const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH), elevation=new WeakMap();
@@ -18,13 +20,15 @@ for(const segment of graph.segments.filter(s=>s.kind==='gpx-route')){
   const corridor=createSharedRoadCorridor(segment.mapPoints,r=>heightAt(segment.elevationProfile,r*segment.lengthMeters),sharedRoadOptionsFor(segment));
   if(corridor.ranges.length)segment.sharedRoad=corridor;
 }
+applyWorldConnectorDetours(graph);
 connectPienzaRoadSurface(graph.segments,heightAt);
 connectBorderlandsRoadSurface(graph.segments,heightAt);
 connectWorldCrossingHeights(graph.segments,heightAt);
+const streetFanHubs=connectStreetFanLevels(graph,heightAt);
 const graphById=new Map(graph.segments.map(leg=>[leg.id,leg]));
 const junctions=new Set(graph.junctions.map(j=>j.id));
 const gpxNodes=new Set(graph.segments.filter(s=>s.kind==='gpx-route').flatMap(s=>[s.from,s.to]));
-const apronNodes=new Map([...junctions,...gpxNodes,'hill-summit'].map(id=>{
+const apronNodes=new Map([...junctions,...gpxNodes,...streetFanHubs.keys(),'hill-summit'].map(id=>{
   const node=graph.nodes.find(n=>n.id===id);
   const edge=graph.segments.find(e=>e.from===id||e.to===id);
   const y=Number.isFinite(Number(node.elevationMeters)) ? Number(node.elevationMeters) : heightAt(edge.elevationProfile,edge.from===id?0:edge.lengthMeters);
@@ -33,7 +37,7 @@ const apronNodes=new Map([...junctions,...gpxNodes,'hill-summit'].map(id=>{
 const layouts=new Map(),clippers=new Map();
 const frame=new Function(`return (${page.match(/function worldPolylineFrameAt\(points, ratio\) \{[\s\S]*?\n\}/)[0]})`)();
 for(const leg of graph.segments){
-  const len=routePolylineLength(leg.mapPoints), clear=id=>junctions.has(id)?24:gpxNodes.has(id)?16:0;
+  const len=routePolylineLength(leg.mapPoints), clear=id=>junctions.has(id)||streetFanHubs.has(id)?24:gpxNodes.has(id)?16:0;
   const from=Math.min(.49,clear(leg.from)/len),to=1-Math.min(.49,clear(leg.to)/len);
   const marks=['trail','track'].includes(leg.kind)?[]:[...(from>0?[[0,from]]:[]),...(to<1?[[to,1]]:[])];
   const decks=(leg.scenery?.footbridges??[]).map(spec=>({...spec,...frame(leg.mapPoints,spec.at),deckWidthMeters:spec.deckWidthMeters||2.55}));
@@ -48,7 +52,9 @@ for(const leg of graph.segments){
 }
 // Sand is normally measured from the real rendered terrain (checked separately
 // in Chromium); an inclined test plane here checks lateral/axle geometry only.
-const aprons=new Map([...apronNodes].map(([id,a])=>[id,{x:a.node.x,y:roadApronHeight(layouts,a.node,a.y,a.radius),z:a.node.y,radius:a.radius}]));
+connectOwnedPienzaApproach(layouts,clippers);
+mergeStreetFanPavement(layouts,streetFanHubs,clippers);
+const aprons=new Map([...apronNodes].map(([id,a])=>[id,streetFanHubs.get(id)??{x:a.node.x,y:roadApronHeight(layouts,a.node,a.y,a.radius),z:a.node.y,radius:a.radius}]));
 const coast=graph.nodes.find(n=>n.id==='coast-start');
 const seaSand=(x,z)=>-.72; // externally measured underlying seabed about -.68 to -.73m on checked plateau
 const sandApproaches=new Map([['sahara-dunes', createCoastSandApproach(layouts.get('sahara-dunes'),seaSand,aprons.get('coast-start').y)]]);

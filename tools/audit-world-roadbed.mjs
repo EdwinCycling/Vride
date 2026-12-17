@@ -44,11 +44,13 @@ if (after) {
     if (corridor.ranges.length) leg.sharedRoad = corridor;
   }
 }
+if(page.includes('applyWorldConnectorDetours'))(await load('world-connector-detours')).applyWorldConnectorDetours(graph);
 if (page.includes('connectPienzaRoadSurface')) {
   const {connectPienzaRoadSurface,connectBorderlandsRoadSurface}=await load('ride-surface');
   connectPienzaRoadSurface(graph.segments,elevation);
   connectBorderlandsRoadSurface(graph.segments,elevation);
   if(page.includes('connectWorldCrossingHeights'))(await load('world-crossing-heights')).connectWorldCrossingHeights(graph.segments,elevation);
+  if(page.includes('connectStreetFanLevels'))(await load('world-junctions')).connectStreetFanLevels(graph,elevation);
 }
 const byId = new Map(graph.segments.map(leg => [leg.id, leg]));
 // Identical survey stations, checked against each revision's own rendered centre and edges.

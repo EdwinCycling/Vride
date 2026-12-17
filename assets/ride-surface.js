@@ -2,6 +2,7 @@
 // route distances, bike physics, or trainer commands.
 import { createPolylineSampler, worldRoadStep } from './world-scenery.js?v=7';
 import { splitRoadRange } from './world-road-streaming.js?v=1';
+import { pointOnStreetFan } from './world-junctions.js?v=1';
 
 const clamp = (v, min=0, max=1) => Math.min(max, Math.max(min, v));
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -333,7 +334,7 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     if(layout.mapLength*Math.min(ratio,1-ratio)>18) return y;
     for(const node of [layout.segment.from,layout.segment.to]){
       const a=aprons.get(node);
-      if(Number.isFinite(a?.y) && Math.hypot(x-a.x,z-a.z)<=a.radius*.996) y=y===undefined?a.y:Math.max(y,a.y);
+      if(Number.isFinite(a?.y) && (a.patch?pointOnStreetFan(a,x,z):Math.hypot(x-a.x,z-a.z)<=a.radius*.996)) y=y===undefined?a.y:Math.max(y,a.y);
     }
     return y;
   };

@@ -1,3 +1,4 @@
+import {fanTangent} from '../assets/world-junctions.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildWorldRouteGeometry, createWorldRouteStartApproach, routePolylineLength } from '../assets/world-route-geometry.js';
@@ -204,7 +205,7 @@ test('generated GPX closure controls start at their finish anchor', () => {
   }
 });
 
-test('all legs of a split share a smooth flow axis in both travel directions', () => {
+test('unchanged routes keep their flow axis and redesigned branches follow their spaced bearing', () => {
   const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
   for (const junction of graph.junctions) {
     const flow = junction.flowDirection;
@@ -215,8 +216,9 @@ test('all legs of a split share a smooth flow axis in both travel directions', (
       if (segment.from === junction.id && segment.junctionFlowStart === false) continue;
       if (segment.to === junction.id && segment.junctionFlowEnd === false) continue;
       const tangent = terminalTangent(segment.mapPoints, segment.from === junction.id);
-      const oppositeFlow = [-flow[0], -flow[1]];
-      assert.ok(Math.min(vectorAngleDegrees(tangent, flow), vectorAngleDegrees(tangent, oppositeFlow)) <= 4,
+      const expected=fanTangent(junction.id,segment.id,segment.from===junction.id)??flow;
+      const oppositeFlow = [-expected[0], -expected[1]];
+      assert.ok(Math.min(vectorAngleDegrees(tangent, expected), vectorAngleDegrees(tangent, oppositeFlow)) <= 4,
         `${segment.id} does not merge into ${junction.id}'s flow axis`);
     }
   }

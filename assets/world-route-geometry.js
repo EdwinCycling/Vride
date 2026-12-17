@@ -1,3 +1,6 @@
+import {fanTangent} from './world-junctions.js?v=1';
+import {shapeWorldConnectorCurves} from './world-connector-curves.js?v=1';
+
 const EPSILON = 1e-6;
 
 function distance(a, b) {
@@ -461,8 +464,9 @@ export function buildWorldRouteGeometry(graph, {
     let controls = controlsById.get(segment.id);
     if (segment.from !== segment.to) {
       const startFlow = junctionFlows.get(segment.from), endFlow = junctionFlows.get(segment.to);
-      if (startFlow && segment.junctionFlowStart !== false) controls = easeJunctionEndpoint(controls, startFlow, true, { blendMeters: junctionBlendMeters, maxPointSpacingMeters });
-      if (endFlow && segment.junctionFlowEnd !== false) controls = easeJunctionEndpoint(controls, endFlow, false, { blendMeters: junctionBlendMeters, maxPointSpacingMeters });
+      const startFan=fanTangent(segment.from,segment.id,true),endFan=fanTangent(segment.to,segment.id,false);
+      if ((startFan||startFlow) && segment.junctionFlowStart !== false) controls = easeJunctionEndpoint(controls, startFan??startFlow, true, { blendMeters: startFan?84:junctionBlendMeters, maxPointSpacingMeters });
+      if ((endFan||endFlow) && segment.junctionFlowEnd !== false) controls = easeJunctionEndpoint(controls, endFan??endFlow, false, { blendMeters: endFan?84:junctionBlendMeters, maxPointSpacingMeters });
     }
     if (segment.id === 'stelvio-ridge-continuation') {
       const climb = controlsById.get('stelvio-ai-climb');
@@ -488,7 +492,7 @@ export function buildWorldRouteGeometry(graph, {
     const controls=[origin,...routeOut.map(([x,z])=>[origin[0]+x,origin[1]+z]),pointAtDistance(old,180),pointAtDistance(old,200)];
     pienzaClose.mapPoints=[...smoothRoutePolyline(controls,{maxPointSpacingMeters}).slice(0,-1),...slicePolyline(old,200,total)];
   }
-  return {
+  return shapeWorldConnectorCurves({
     ...graph,
     nodes,
     segments,
@@ -496,6 +500,6 @@ export function buildWorldRouteGeometry(graph, {
       ...junction,
       ...(junctionFlows.has(junction.id) ? { flowDirection: junctionFlows.get(junction.id) } : {})
     }))
-  };
+  },{measure:false}).graph;
 }
 
