@@ -1,5 +1,9 @@
 {
   "nl": {
+    "Ride diagnostics": "Ritdiagnose",
+    "Copy diagnostics": "Diagnose kopiëren",
+    "Pedal start after pairing: {watts} W for 2 seconds.": "Na verbinden: 2 seconden boven {watts} W om te starten.",
+    "Select your trainer in Chrome and choose Pair.": "Kies je Tacx in Chrome en klik op Koppelen.",
     "Route loaded. Connect your trainer once to continue.": "Route geladen. Verbind je trainer één keer om te beginnen.",
     "Detailed analysis": "Gegevens in detail",
     "Inspect a moment": "Bekijk een meetmoment",
@@ -1970,6 +1974,10 @@
     "Connect trainer and continue": "Trainer verbinden en doorgaan"
   },
   "de": {
+    "Ride diagnostics": "Fahrtdiagnose",
+    "Copy diagnostics": "Diagnose kopieren",
+    "Pedal start after pairing: {watts} W for 2 seconds.": "Nach dem Koppeln: 2 Sekunden über {watts} W zum Start.",
+    "Select your trainer in Chrome and choose Pair.": "Wähle deinen Trainer in Chrome und klicke auf Koppeln.",
     "Route loaded. Connect your trainer once to continue.": "Strecke geladen. Verbinde deinen Trainer einmal, um zu starten.",
     "Detailed analysis": "Detailanalyse",
     "Inspect a moment": "Messpunkt ansehen",

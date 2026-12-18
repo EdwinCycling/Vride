@@ -1515,7 +1515,8 @@
     <div class="settings-content">
       <section class="settings-tab-panel active" id="panelDevices" role="tabpanel" aria-labelledby="tabDevices" data-settings-panel="devices">
         <div class="settings-grid">
-          <div class="settings-group"><h3>Connected devices</h3><button id="settingsTrainer">Connect trainer</button><button id="settingsHeartRate">Connect heart-rate sensor</button><label class="trainer-auto-connect"><input id="autoReconnectTrainerSettings" type="checkbox" aria-describedby="trainerAutoReconnectSettingsNote"><span data-i18n="Automatically reconnect to last trainer">Automatically reconnect to last trainer</span></label><p class="device-note" id="trainerAutoReconnectSettingsNote"></p><div id="deviceInventory"></div></div>
+          <div class="settings-group"><h3>Connected devices</h3><button id="settingsTrainer">Connect trainer</button><button id="settingsHeartRate">Connect heart-rate sensor</button><label class="trainer-auto-connect"><input id="autoReconnectTrainerSettings" type="checkbox" aria-describedby="trainerAutoReconnectSettingsNote"><span data-i18n="Automatically reconnect to last trainer">Automatically reconnect to last trainer</span></label><p class="device-note" id="trainerAutoReconnectSettingsNote"></p><div id="deviceInventory"></div>
+            <details id="rideDiagnosticToggle"><summary data-i18n="Ride diagnostics">Ride diagnostics</summary><button id="copyRideDiagnostic" type="button" data-i18n="Copy diagnostics">Copy diagnostics</button><textarea id="rideDiagnosticReport" aria-label="Ride diagnostics" readonly rows="8" style="width:100%;font:11px monospace"></textarea></details></div>
           <div class="settings-group"><h3>Sensor measurement</h3><label>Wheel circumference mm <input id="wheelSetting" type="number" min="1000" max="3000" step="1"></label><p class="device-note">Only used when a sensor reports wheel revolutions instead of speed.</p></div>
           <div class="settings-group" id="stravaSettings"><h3>Strava connection</h3><p class="device-note" id="stravaConnectionStatus" role="status" aria-live="polite">Checking Strava connection…</p><button id="connectStravaSettings" type="button">Connect Strava</button><button id="disconnectStravaSettings" type="button" hidden>Disconnect Strava</button><p class="device-note">Connect securely through Strava. This browser receives connection status only; access tokens stay on the server.</p></div>
         </div>
@@ -1827,10 +1828,23 @@ import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
 import { analyzeRidePower, buildActivityProfile, renderActivityProfileSvg } from './assets/activity-analysis-chart.js?v=2';
 import { renderRideDetail } from './assets/activity-detail-dashboard.js?v=1';
+import { createRideDiagnostics } from './assets/ride-diagnostics.js?v=1';
 
 window.__ICSA_BOOT?.setProgress('module-imports-ready', 7, 'Loading cycling engine');
 const V3 = THREE.Vector3;
 const $ = id => document.getElementById(id);
+const rideDiagnostics=createRideDiagnostics({storage:sessionStorage,version:window.VRIDE_VERSION});
+const traceRide=(event,data={})=>rideDiagnostics.add(event,data);
+const traceRoute=search=>{const params=new URLSearchParams(search);return params.get('route')||params.get('trial')||params.get('course')||'valley';};
+traceRide('page-open',{route:traceRoute(location.search)});
+$('rideDiagnosticToggle').addEventListener('toggle',()=>{
+  if ($('rideDiagnosticToggle').open) $('rideDiagnosticReport').value=rideDiagnostics.report();
+});
+$('copyRideDiagnostic').addEventListener('click',async ()=>{
+  const report=$('rideDiagnosticReport'); report.value=rideDiagnostics.report();
+  try {await navigator.clipboard.writeText(report.value);}
+  catch {report.focus();report.select();}
+});
 const yieldBoot = () => new Promise(resolve => setTimeout(resolve, 0));
 const reportBootProgress = (stage, percent, label) => window.__ICSA_BOOT?.setProgress(stage, percent, label);
 let worldTerrainWorker = null, worldWorkerSequence = 0;
@@ -6450,9 +6464,12 @@ function updateRouteStartPrompt() {
   $('routeStartStatus').textContent = connected
     ? rideUiText("Trainer ready — let's ride")
     : trainerAutoMessage || rideUiText(readPendingRideStart()?.search === location.search ? 'Route loaded. Connect your trainer once to continue.' : 'Connect trainer to ride');
+  if (!connected && settings.startWhenPedaling) {
+    $('routeStartStatus').textContent += ' ' + rideUiText('Pedal start after pairing: {watts} W for 2 seconds.').replace('{watts}', settings.startPedalWatts);
+  }
   const action = $('routeStartAction');
   action.textContent = rideUiText(connected ? 'Start ride' : 'Connect trainer');
-  action.disabled = !connected && !navigator.bluetooth;
+  action.disabled = !connected && (!navigator.bluetooth || bike.busyJoin);
 }
 function updateRideActionLabels() {
   $('pauseRide').textContent = rideUiText(window.icsaActivity?.paused ? 'Resume ride' : 'Pause');
@@ -7583,7 +7600,7 @@ function renderPedalStartPrompt() {
   pedalStartPrompt.hidden = false;
   updateRouteStartPrompt();
 }
-function startActivityNow() {
+function startActivityNow(trigger = 'button') {
   if (!bike.dev || typeof window.beginIcsActivity !== 'function') return false;
   const power = telemetry.trainerPowerSeen ? Number(telemetry.live.power) : 0;
   st.target = st.power = Math.max(0, Number.isFinite(power) ? power : 0);
@@ -7594,16 +7611,18 @@ function startActivityNow() {
   st.dist = 0;
   st.v = 0;
   window.beginIcsActivity();
+  traceRide('ride-started',{trigger:typeof trigger==='string'?trigger:'button',route:traceRoute(location.search)});
   return true;
 }
 function startActivityOrWaitForPedaling() {
   if (!bike.dev || typeof window.beginIcsActivity !== 'function') return false;
   if (waitingForPedalStart || window.icsaActivity) { renderPedalStartPrompt(); return true; }
-  if (!settings.startWhenPedaling) return startActivityNow();
+  if (!settings.startWhenPedaling) return startActivityNow('immediate');
   pedalStartThresholdWatts = settings.startPedalWatts;
   pedalStartAboveSince = 0;
   pedalStartWaitingSince = performance.now();
   waitingForPedalStart = true;
+  traceRide('pedal-wait',{threshold:pedalStartThresholdWatts});
   renderPedalStartPrompt();
   return true;
 }
@@ -7626,7 +7645,7 @@ function updatePedalStartThreshold() {
   }
   const now = performance.now();
   if (!pedalStartAboveSince) pedalStartAboveSince = now;
-  if (now - pedalStartAboveSince >= 2000) startActivityNow();
+  if (now - pedalStartAboveSince >= 2000) startActivityNow('pedal-threshold');
   else renderPedalStartPrompt();
 }
 $('pedalStartNow').addEventListener('click', startActivityNow);
@@ -7647,6 +7666,7 @@ function startPendingRideAfterTrainerReconnect() {
 }
 const pendingRideStartOnLoad = readPendingRideStart();
 const awaitingTrainerReconnect = pendingRideStartOnLoad?.search === location.search;
+traceRide('route-ready',{route:traceRoute(location.search),phase:awaitingTrainerReconnect?'pair-in-cockpit':'loaded'});
 if (pendingRideStartOnLoad && !awaitingTrainerReconnect) clearPendingRideStart();
 if (awaitingTrainerReconnect || sessionStorage.getItem('vride-launcher-used') === '1') {
   landing.classList.add('hidden');
@@ -8168,6 +8188,8 @@ function saveWorldMapChoice() {
   showRouteDetails('world');
   $('worldMapStatus').textContent = `Start selected: ${selected.label}, ${worldMapDirection}. Save and start the ride to enter Tidefold Coast.`;
   $('worldMapDialog').close();
+  // Prepare the selected course before the single Bluetooth pair action.
+  if (!bike.dev?.gatt?.connected) loadSelectedRideBeforePairing();
 }
 document.addEventListener('click', event => {
   const startButton = event.target.closest('[data-world-start]');
@@ -8981,6 +9003,7 @@ function loadedRideSearch() {
 }
 function loadRideSelection(nextSearch) {
   if (location.search === nextSearch) return;
+  traceRide('route-loading',{route:traceRoute(nextSearch)});
   rememberPendingRideStart(nextSearch);
   sessionStorage.setItem('vride-launcher-used', '1');
   sessionStorage.setItem('vride-sidebar-used', settings.metricsSidebar ? '1' : '0');
@@ -9367,10 +9390,12 @@ async function useTrainer(dev) {
     });
     powerStarted = true;
   } catch {}
+  traceRide('telemetry',{phase:powerStarted?'subscribed':'unavailable'});
   if (!powerStarted) throw new Error('Trainer exposes no readable Cycling Power or FTMS telemetry');
   if (!watched.has(dev)) {
     watched.add(dev);
     dev.addEventListener('gattserverdisconnected', () => {
+      traceRide('bluetooth-disconnected');
       st.trainer = false; clearInterval(bike.timer); bike.dev = bike.point = bike.tacxPoint = bike.tacxSlope = null;
       stopAutoTrainerRetry();
       trainerAutoMessage = rideUiText(autoReconnectEnabled() ? 'Trainer disconnected. Reconnecting…' : 'Trainer disconnected.');
@@ -9383,6 +9408,7 @@ async function useTrainer(dev) {
   try { localStorage.setItem(TRAINER_KEY, JSON.stringify({ id: dev.id, name: dev.name || '' })); } catch {}
   await ftmsStart(server);
   await tacxStart(server);
+  traceRide('trainer-ready',{protocol:bike.point?'ftms':bike.tacxSlope?'tacx-fec':'power-only',phase:dev.gatt.connected?'linked':'disconnected'});
   if (dev.gatt.connected) btLabel();
   startPendingRideAfterTrainerReconnect();
 }
@@ -9565,10 +9591,14 @@ $('bt').addEventListener('click', async () => {
     }
     // nothing remembered, or it did not answer: show the browser's list of trainers nearby
     btLabel();
+    traceRide('bluetooth-chooser',{phase:navigator.userActivation?.isActive?'user-gesture':'no-active-gesture'});
+    trainerAutoMessage = rideUiText('Select your trainer in Chrome and choose Pair.');
+    updateRouteStartPrompt();
     const dev = await navigator.bluetooth.requestDevice({
       filters: [{ services: ['cycling_power'] }, { services: [FTMS] }, { services: [TACX_SERVICE] }, { namePrefix: 'Tacx' }],
       optionalServices: ['cycling_power', FTMS, TACX_SERVICE]
     });
+    traceRide('bluetooth-picked');
     $('bt').textContent = 'Connecting…';
     bike.known = dev;
     try { localStorage.setItem(TRAINER_KEY, JSON.stringify({ id: dev.id, name: dev.name || '' })); } catch {}
@@ -9578,12 +9608,14 @@ $('bt').addEventListener('click', async () => {
   } catch (err) {
     if (!bike.dev) {
       clearInterval(bike.timer); bike.point = null;
+      traceRide('bluetooth-failed',{error:err?.name||'Error'});
       trainerAutoMessage = rideUiText(err?.name === 'NotFoundError' ? 'No trainer selected.' : 'Trainer not connected.');
     }
     btLabel();
   }
   finally {
     bike.busyJoin = false;
+    updateRouteStartPrompt();
     if (autoReconnectEnabled() && !bike.dev) scheduleAutoTrainerRetry(10_000);
   }
 });
@@ -9874,6 +9906,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     }
     try { localStorage.removeItem(ACTIVE_KEY); } catch {}
     const done = activity;
+    traceRide('ride-ended',{saved:save,elapsed:done.durationSeconds});
     activity = null; window.icsaActivity = null; window.vrideCompleteTimeTrial = null; companionRideEnded = true; stopPacerSession();
     updateRideActionLabels();
     updateRouteStartPrompt();
