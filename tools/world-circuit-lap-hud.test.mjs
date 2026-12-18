@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { WORLD_MAP_GRAPH } from '../assets/world-map-graph.js';
+import { buildWorldRouteGeometry } from '../assets/world-route-geometry.js';
+import { WORLD_CIRCUITS, compileWorldCircuit } from '../assets/world-circuits.js';
+import { createWorldRouteRuntime } from '../assets/world-route-runtime.js';
+import { circuitLapInfo, circuitLapCheckpoint } from '../assets/world-circuit-lap-hud.js';
+
+test('Pienza changes lap only at the actual start line, including the closure road', () => {
+  const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
+  const c = compileWorldCircuit(graph, WORLD_CIRCUITS.find(route => route.id === 'pienza'));
+  const r = createWorldRouteRuntime({graph,startNodeId:c.start,itinerary:c.legs});
+  const snapshot = () => circuitLapInfo(r.getState().progressMeters, c.distanceMeters);
+  const start = snapshot();
+  assert.deepEqual(circuitLapCheckpoint(null,start),{type:'start',lap:1});
+  assert.equal(circuitLapCheckpoint(start,start),null);
+  r.advance(13700);
+  assert.equal(snapshot().lap,1);
+  assert.equal(circuitLapCheckpoint(start,snapshot()),null);
+  const beforeHalf = snapshot();
+  r.advance(c.distanceMeters/2-r.getState().progressMeters + .01);
+  const halfway = snapshot();
+  assert.equal(circuitLapCheckpoint(beforeHalf,halfway).type,'half');
+  assert.equal(circuitLapCheckpoint(halfway,halfway),null);
+  r.advance(c.distanceMeters-r.getState().progressMeters-1);
+  assert.equal(r.getState().segmentId,'pienza-close');
+  assert.equal(snapshot().lap,1);
+  const beforeFinish = snapshot();
+  r.advance(1);
+  assert.equal(r.getState().segmentId,'pienza-route');
+  const finish = snapshot();
+  assert.deepEqual(circuitLapCheckpoint(beforeFinish,finish),{type:'finish',lap:1,next:2});
+  assert.equal(finish.distance,0);
+  assert.equal(circuitLapCheckpoint(finish,finish),null);
+  r.advance(c.distanceMeters/2 + .01);
+  assert.equal(circuitLapCheckpoint(finish,snapshot()).lap,2);
+});
+test('checkpoint display is scoped to a chosen world circuit and included in offline cache', () => {
+  const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+  assert.match(ride,/worldSelectedCircuit && now >= worldCircuitDisplayAt/);
+  assert.match(ride,/id="worldCircuitCheckpoint" role="status"/);
+  assert.ok(sw.includes('/assets/world-circuit-lap-hud.js?v=1'));
+});

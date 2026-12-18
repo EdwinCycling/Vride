@@ -1223,7 +1223,7 @@
   }
 </style>
 <link rel="stylesheet" href="/controls.css">
-<link rel="stylesheet" href="/world-atlas.css?v=9">
+<link rel="stylesheet" href="/world-atlas.css?v=10">
 <script type="importmap">
 { "imports": {
   "three": "/assets/vendor/three/0.160.0/build/three.module.js",
@@ -1619,7 +1619,7 @@
   <button id="bt" style="display:none">Connect trainer</button>
   <button id="clean" title="Hide everything on screen (H key, or say “hide”). Press H, click, or say “show” to bring it back">Hide info</button>
   <button id="showAllMetrics" hidden>All metrics</button>
-  <div id="worldCircuitHud" hidden></div>
+  <div id="worldCircuitHud" hidden><span id="worldCircuitProgress"></span><strong id="worldCircuitCheckpoint" role="status" hidden></strong></div>
   <section id="timeTrialHud" hidden tabindex="-1" aria-label="Time trial progress" aria-live="polite">
     <header class="time-trial-hud-head"><div><small id="timeTrialHudKind" data-i18n="TIME TRIAL · START → FINISH · {category}">TIME TRIAL · START → FINISH · {category}</small><strong id="timeTrialHudName"></strong></div><span class="time-trial-finite" data-i18n="NO LAPS">NO LAPS</span></header>
     <div class="time-trial-main"><div><b id="timeTrialElapsed">00:00</b><span data-i18n="Elapsed">Elapsed</span></div><div><b id="timeTrialDistance">—</b><span data-i18n="Distance">Distance</span></div><div><b id="timeTrialRemaining">—</b><span data-i18n="Remaining">Remaining</span></div></div>
@@ -1781,6 +1781,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
+import { circuitLapInfo, circuitLapCheckpoint } from './assets/world-circuit-lap-hud.js?v=1';
 import { previewRideCorner, trimRideCornerSpeed } from './assets/ride-cornering.js?v=1';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=3';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
@@ -8652,12 +8653,13 @@ function drawRideElevationProfile(force = false) {
   const itinerary = selectedWorldItinerary();
   const elevationAvailable = COURSE !== 'custom' || real?.gpxElevationAvailable !== false;
   const totals = rideOverviewTotals(itinerary, WORLD_ROUTE, elevationAvailable, LEN, currentCourseAscent());
+  const lapProgress = worldSelectedCircuit ? circuitLapInfo(routeState.progressMeters, totals.distance) : null;
   const lang = window.ICSA_I18N?.language || 'en';
   const display = (value, scale, places) => value == null || !Number.isFinite(value) ? '—' :
     (value / scale).toLocaleString(lang, {minimumFractionDigits:places, maximumFractionDigits:places});
   $('rideProfileAscent').textContent = `${display(elevationAvailable ? window.icsaActivity?.ascentMeters ?? 0 : null, 1, 0)} / ${display(totals.ascent, 1, 0)} m`;
   $('rideProfileAscent').title = window.ICSA_I18N?.t('Climbed / total elevation gain') || 'Climbed / total elevation gain';
-  $('rideProfilePosition').textContent = `${display(Number(st.dist) || 0, 1000, 1)} / ${display(totals.distance, 1000, 1)} km`;
+  $('rideProfilePosition').textContent = `${display(lapProgress?.distance ?? (Number(st.dist) || 0), 1000, 1)} / ${display(totals.distance, 1000, 1)} km`;
   $('rideProfilePosition').title = window.ICSA_I18N?.t('Ridden / total distance') || 'Ridden / total distance';
   const rect = canvas.getBoundingClientRect(), ratio = Math.min(devicePixelRatio || 1, 2);
   if (!rect.width || !rect.height) return;
@@ -8689,7 +8691,7 @@ function drawRideElevationProfile(force = false) {
     return;
   }
   const progress = WORLD_ROUTE
-    ? Math.max(0, Math.min(1, (wholeItinerary ? routeState.progressMeters : routeState.segmentProgressMeters) / profileLength))
+    ? Math.max(0, Math.min(1, (wholeItinerary ? lapProgress?.distance ?? routeState.progressMeters : routeState.segmentProgressMeters) / profileLength))
     : LEN > 0 ? (LOOP_ROUTE ? ((st.s % LEN) + LEN) % LEN / LEN : Math.max(0, Math.min(1, st.s / LEN))) : 0;
   const px = pad + progress * (w - pad * 2), py = h - pad - ((elevations[Math.round(progress * (count - 1))] ?? lo) - lo) / span * (h - pad * 2);
   ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1; ctx.stroke();
@@ -10425,7 +10427,39 @@ function renderWorldJunctionSign(state, junction) {
   document.body.classList.add('junction-sign-visible');
 }
 
-let worldCircuitDisplayAt=0;
+let worldCircuitDisplayAt = 0, circuitLapDisplayActivity = null;
+let circuitLapPrevious = null, circuitLapNoticeEnds = 0, circuitLapStartSeconds = 0;
+function renderCircuitLapProgress(state, now) {
+  const panel = $('worldCircuitHud'), notice = $('worldCircuitCheckpoint');
+  const current = circuitLapInfo(state.progressMeters, worldSelectedCircuit.distanceMeters);
+  if (!current) { panel.hidden = true; return; }
+  const km = meters => (meters / 1000).toLocaleString(window.ICSA_I18N?.language || 'en',
+    { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const caption = worldTranslate('Lap {lap}', { lap: current.lap });
+  panel.hidden = false;
+  $('worldCircuitProgress').textContent = `${worldTranslate(worldSelectedCircuit.name)} · ${caption} · ${km(current.distance)} / ${km(worldSelectedCircuit.distanceMeters)} km`;
+  const activity = window.icsaActivity;
+  if (activity !== circuitLapDisplayActivity) {
+    circuitLapDisplayActivity = activity; circuitLapPrevious = null; circuitLapNoticeEnds = 0; circuitLapStartSeconds = 0;
+  }
+  if (!activity) { notice.hidden = true; notice.textContent = ''; return; }
+  const elapsed = window.icsaElapsed?.() ?? 0;
+  const event = circuitLapCheckpoint(circuitLapPrevious, current);
+  circuitLapPrevious = current;
+  if (event) {
+    if (event.type === 'start') {
+      circuitLapStartSeconds = elapsed;
+      notice.textContent = worldTranslate('Start of lap {lap}', { lap: event.lap });
+    } else if (event.type === 'half') {
+      notice.textContent = worldTranslate('Halfway through lap {lap} · {distance} km to go', { lap: event.lap, distance: km(worldSelectedCircuit.distanceMeters / 2) });
+    } else {
+      notice.textContent = worldTranslate('Lap {lap} complete in {time} · Lap {next} starts', { lap: event.lap, time: formatLapTime(Math.max(0, elapsed - circuitLapStartSeconds)), next: event.next });
+      circuitLapStartSeconds = elapsed;
+    }
+    circuitLapNoticeEnds = now + 6500;
+  }
+  notice.hidden = now >= circuitLapNoticeEnds;
+}
 function updateWorldRouteDisplay() {
   if (!WORLD_ROUTE || landing.classList.contains('hidden') === false) return;
   const state = worldRouteRuntime.getState();
@@ -10471,12 +10505,10 @@ function updateWorldRouteDisplay() {
       }
     }
   } else $('timeTrialHud').hidden = true;
-  if (worldSelectedCircuit && performance.now()>=worldCircuitDisplayAt) {
-    worldCircuitDisplayAt=performance.now()+500;
-    const lap=Math.floor(state.progressMeters/worldSelectedCircuit.distanceMeters)+1;
-    const distance=(state.progressMeters%worldSelectedCircuit.distanceMeters)/1000;
-    $('worldCircuitHud').hidden=false;
-    $('worldCircuitHud').textContent=`${worldSelectedCircuit.name} · ronde ${lap} · ${distance.toFixed(1)} / ${(worldSelectedCircuit.distanceMeters/1000).toFixed(1)} km`;
+  const now = performance.now();
+  if (worldSelectedCircuit && now >= worldCircuitDisplayAt) {
+    worldCircuitDisplayAt = now + 250;
+    renderCircuitLapProgress(state, now);
   }
   const segment = worldRouteRuntimeGraph?.segments.find(item => item.id === state.segmentId)
     || worldRouteGraph.segments.find(item => item.id === state.segmentId);

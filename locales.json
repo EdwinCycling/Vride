@@ -1,5 +1,9 @@
 {
   "nl": {
+    "Lap {lap}": "Ronde {lap}",
+    "Start of lap {lap}": "Start ronde {lap}",
+    "Halfway through lap {lap} · {distance} km to go": "Halverwege ronde {lap} · nog {distance} km",
+    "Lap {lap} complete in {time} · Lap {next} starts": "Ronde {lap} klaar in {time} · start ronde {next}",
     "Climbed / total elevation gain": "Geklommen / totaal aantal klimmeters",
     "Ridden / total distance": "Gereden / totale afstand",
     "Warm-up in progress: +1% resistance": "Inrijden: +1% weerstand",
@@ -1977,6 +1981,10 @@
     "Connect trainer and continue": "Trainer verbinden en doorgaan"
   },
   "de": {
+    "Lap {lap}": "Runde {lap}",
+    "Start of lap {lap}": "Start von Runde {lap}",
+    "Halfway through lap {lap} · {distance} km to go": "Halbzeit in Runde {lap} · noch {distance} km",
+    "Lap {lap} complete in {time} · Lap {next} starts": "Runde {lap} in {time} beendet · Start von Runde {next}",
     "Climbed / total elevation gain": "Gefahrene / gesamte Höhenmeter",
     "Ridden / total distance": "Gefahrene / gesamte Strecke",
     "Warm-up in progress: +1% resistance": "Aufwärmen: +1 % Widerstand",

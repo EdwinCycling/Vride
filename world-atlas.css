@@ -407,3 +407,5 @@
 .atlas-destination-picker .world-route-card { grid-template-columns:minmax(0,1fr); align-content:center; height:auto; }
 .atlas-destination-picker .world-route-card em { display:none; }
 .atlas-destination-picker .activity-dialog-actions { max-width:none; }
+
+#worldCircuitCheckpoint:not([hidden]) { display:block; margin-top:4px; color:#d5f693; font-weight:750; }
