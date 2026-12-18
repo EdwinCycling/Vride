@@ -1783,7 +1783,7 @@ import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
 import { circuitLapInfo, circuitLapCheckpoint } from './assets/world-circuit-lap-hud.js?v=1';
 import { previewRideCorner, trimRideCornerSpeed } from './assets/ride-cornering.js?v=1';
-import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=3';
+import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=4';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
@@ -8614,7 +8614,7 @@ function updateRideClimbDetail(routeState) {
   const text = Number.isFinite(gradeAhead) ? `${gradeAhead >= .05 ? '+' : ''}${(Math.abs(gradeAhead)<.05?0:gradeAhead).toFixed(1)}%` : '—';
   if (gradeLabel.textContent !== text) {
     gradeLabel.textContent = text;
-    gradeLabel.style.setProperty('--climb-grade-color', climbGradeBand(gradeAhead ?? 0).color);
+    gradeLabel.style.setProperty('--climb-grade-color', climbGradeBand(gradeAhead).color);
   }
   const fallback = window.ICSA_I18N?.t('No elevation data') || 'No elevation data';
   canvas.dataset.aheadMeters = String(Math.round(profile?.ahead ?? 0));

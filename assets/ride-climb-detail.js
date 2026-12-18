@@ -1,16 +1,21 @@
 export const CLIMB_BEHIND = 25;
 export const CLIMB_AHEAD = 100;
+// Swatches sampled from ROUVY's public Riding Screen route-profile legend.
 const bands = {
-  down: { key: 'down', color: '#70cbff' },
-  flat: { key: 'flat', color: '#d1dce4' },
-  climb: { key: 'climb', color: '#7be28f' },
-  uphill: { key: 'uphill', color: '#ffcb65' },
-  steep: { key: 'steep', color: '#ff875e' },
-  wall: { key: 'wall', color: '#ff6383' },
+  green: { key: 'green', color: '#71E665' },
+  yellow: { key: 'yellow', color: '#FCCD00' },
+  orange: { key: 'orange', color: '#F78D18' },
+  orangeRed: { key: 'orange-red', color: '#F04C2C' },
+  red: { key: 'red', color: '#E01C36' },
+  magenta: { key: 'magenta', color: '#AF0049' },
 };
-export const climbGradeBand = grade =>
-  grade < -1 ? bands.down : grade < 1 ? bands.flat : grade < 4 ? bands.climb :
-  grade < 7 ? bands.uphill : grade < 10 ? bands.steep : bands.wall;
+const unknownGrade = { key: 'unknown', color: '#CFD8E2' };
+export function climbGradeBand(grade) {
+  if (!Number.isFinite(grade)) return unknownGrade;
+  const visible = Math.round(grade * 10) / 10;
+  return visible <= .5 ? bands.green : visible < 3 ? bands.yellow : visible < 6 ? bands.orange :
+    visible < 9 ? bands.orangeRed : visible < 12 ? bands.red : bands.magenta;
+}
 
 export function climbForecastEnd(state) {
   if (!state) return Infinity;

@@ -7,8 +7,8 @@ test('fixed window and current marker with climb and descent colors', () => {
   assert.equal(d.points[0].offset,-25);
   assert.equal(d.points.at(-1).offset,100);
   assert.equal(d.points.find(p=>p.offset===0).delta,0);
-  assert.equal(climbGradeBand(d.segments[0].grade).key,'down');
-  assert.equal(climbGradeBand(d.segments.at(-1).grade).key,'steep');
+  assert.equal(climbGradeBand(d.segments[0].grade).key,'green');
+  assert.equal(climbGradeBand(d.segments.at(-1).grade).key,'orange-red');
   assert.equal(Math.round(d.gradeAhead),7);
   assert.equal(d.ahead,100);
 });
@@ -46,4 +46,14 @@ test('missing elevations stay missing, not a fictional flat road',()=>{
   const d=makeClimbDetail({progress:30,elevationAt:s=>s<=40?150:null});
   assert.equal(d.segments.some(s=>s.to.offset>10),false);
   assert.equal(d.gradeAhead,null);
+});
+
+test('ROUVY grade colors match the six published swatches and there is no blue for descents',()=> {
+  const cases=[
+    [-14,'#71E665'],[0,'#71E665'],[.5,'#71E665'],[.6,'#FCCD00'],[2.9,'#FCCD00'],
+    [3,'#F78D18'],[5.9,'#F78D18'],[6,'#F04C2C'],[8.9,'#F04C2C'],
+    [9,'#E01C36'],[11.9,'#E01C36'],[12,'#AF0049'],[20,'#AF0049']
+  ];
+  for (const [grade, color] of cases) assert.equal(climbGradeBand(grade).color,color);
+  assert.equal(climbGradeBand(null).key,'unknown');
 });
