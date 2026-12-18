@@ -1232,7 +1232,7 @@
 </script>
 <link rel="stylesheet" href="/assets/ride-climb-detail.css?v=2">
 <link rel="stylesheet" href="/assets/activity-detail-dashboard.css?v=1">
-<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=4">
+<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=5">
 <link rel="stylesheet" href="/assets/ride-bike-settings.css?v=1">
 <link rel="stylesheet" href="/assets/ride-race-steer-ui.css?v=1">
 <script type="module" src="/assets/ride-hud-layout.js?v=2"></script>
@@ -1781,6 +1781,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
+import { KPI_FAMILY_ORDER, compactKpiLabel, kpiIcon } from './assets/ride-kpi-labels.js?v=1';
 import { circuitLapInfo, circuitLapCheckpoint } from './assets/world-circuit-lap-hud.js?v=1';
 import { previewRideCorner, trimRideCornerSpeed } from './assets/ride-cornering.js?v=1';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=4';
@@ -7205,33 +7206,27 @@ function renderMetrics() {
   document.body.classList.toggle('metrics-sidebar', settings.metricsSidebar && $('landing').classList.contains('hidden'));
   const selected = settings.metrics.filter(key => availableMetrics().some(def => def[0] === key) || /^roll:(power|speed|cadence|heartRate):(5|20|60|300|600)$/.test(key));
   const cells = selected.length ? selected : ['power', 'speed', 'grade', 'distance'];
-  const categories = [
-    { id:'power', title:'Power', keys:new Set(['power','avgPower','maxPower','best5s','best20s','best1m','lastKmPower','currentKmPower','completedKmPower','powerZoneTime','liveFtpPct','ftp','wattsKg','np','intensity','tss','variability','energyDevice','best5m','ftp5m','ftp5mPct','best20m','ftp20m','ftp20mPct']) },
-    { id:'speed', title:'Speed', keys:new Set(['speed','avgSpeed','maxSpeed','lastKmSpeed','currentKmSpeed','completedKmSpeed']) },
-    { id:'cadence', title:'Cadence', keys:new Set(['cadence','avgCadence','maxCadence']) },
-    { id:'other', title:'Other', keys:new Set() }
-  ];
-  const categoryFor = key => {
-    const rolling = key.match(/^roll:(power|speed|cadence|heartRate):/);
-    const metric = rolling ? rolling[1] : key;
-    if (metric === 'power' || categories[0].keys.has(metric)) return 'power';
-    if (metric === 'speed' || categories[1].keys.has(metric)) return 'speed';
-    if (metric === 'cadence' || categories[2].keys.has(metric)) return 'cadence';
-    return 'other';
+  const escapeKpi = value => String(value ?? '').replace(/[&<>"']/g, char =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+  const familyTitles = {power:'Power & training',heart:'Heart rate',cadence:'Cadence',speed:'Speed',elevation:'Elevation',ride:'Ride',performance:'Performance',other:'Other'};
+  const t = source => window.ICSA_I18N?.t(source) || source;
+  const familyFor = key => {
+    const metric = key.startsWith('roll:') ? key.split(':')[1] : key;
+    return KPI_FAMILY_ORDER.find(family => ALL_METRIC_GROUPS.find(([title]) => title === familyTitles[family])?.[1].has(metric)) || 'other';
   };
-  const renderCell = key => {
-    const def = metricDefinitions.find(metric => metric[0] === key);
-    const roll = key.match(/^roll:(power|speed|cadence|heartRate):(\d+)$/);
-    const name = roll ? allMetricLabel(key) : (window.ICSA_I18N?.t(def?.[1]) || def?.[1] || key);
-    const label = roll ? name : `${name}${['avgPower','maxPower','avgSpeed','maxSpeed','avgCadence','maxCadence','avgHeartRate','maxHeartRate'].includes(key) ? ' · ride' : ''}${['zones','time','clock','fps'].includes(def?.[2]) ? '' : def?.[2] ? ` · ${def[2]}` : ''}`;
-    if (key === 'heartZoneTime' || key === 'powerZoneTime') return `<div class="metric metric-zone" data-zone-metric="${key}"><span>${label}</span>${zoneDistributionMarkup(key === 'powerZoneTime' ? 'power' : 'hr')}</div>`;
-    return `<div class="metric" data-metric-card="${key}"><b data-metric="${key}">${formatMetric(key, metricValue(key))}</b><span>${label}</span></div>`;
+  const renderCell = (key, family) => {
+    const title = allMetricLabel(key);
+    const compact = compactKpiLabel(key,title,window.ICSA_I18N?.language || 'en');
+    if (key === 'heartZoneTime' || key === 'powerZoneTime') return `<div class="metric metric-zone" data-zone-metric="${key}"><span>${escapeKpi(title)}</span>${zoneDistributionMarkup(key === 'powerZoneTime' ? 'power' : 'hr')}</div>`;
+    const icon = kpiIcon(family);
+    return `<div class="metric" data-metric-card="${key}" title="${escapeKpi(title)}"><b data-metric="${key}">${formatMetric(key, metricValue(key))}</b><span class="kpi-label">${icon}<span class="kpi-label-text" aria-label="${escapeKpi(title)}">${escapeKpi(compact)}</span></span></div>`;
   };
-  $('metrics').innerHTML = categories.map(category => {
-    const members = cells.filter(key => categoryFor(key) === category.id);
+  const families = new Map(KPI_FAMILY_ORDER.map(family => [family, []]));
+  for (const key of cells) families.get(familyFor(key)).push(key);
+  $('metrics').innerHTML = KPI_FAMILY_ORDER.map(family => {
+    const members = families.get(family);
     if (!members.length) return '';
-    const title = window.ICSA_I18N?.t(category.title) || category.title;
-    return `<section class="metric-group" data-metric-group="${category.id}"><span class="metric-group-title">${title}</span>${members.map(renderCell).join('')}</section>`;
+    return `<section class="metric-group" data-metric-group="${family}"><span class="metric-group-title">${kpiIcon(family)}${escapeKpi(t(familyTitles[family]))}</span>${members.map(key => renderCell(key, family)).join('')}</section>`;
   }).join('');
   renderZoneHud();
   renderAllMetrics();
