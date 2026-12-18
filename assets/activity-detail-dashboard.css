@@ -1,5 +1,16 @@
-#activityResultsDialog {width:min(1160px,calc(100vw - 24px));padding-top:0;}
-#activityResultsDialog>.activity-head {position:sticky;top:0;z-index:4;background:#f7f5f0;padding:16px 0 10px;margin-bottom:0;border-bottom:1px solid #deddd5;}
+#activityResultsDialog {width:min(1160px,calc(100vw - 24px));height:min(91dvh,900px);max-height:91dvh;padding:0;overflow:hidden;}
+#activityResultsDialog[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto;}
+#activityResultsDialog .analysis-top,#activityResultsDialog .analysis-bottom {padding:10px clamp(12px,2.4vw,27px);background:#f7f5f0;min-width:0;}
+#activityResultsDialog .analysis-top {border-bottom:1px solid #deddd5;}
+#activityResultsDialog .analysis-top .activity-head {margin:0;padding:4px 0;}
+#activityResultsDialog .analysis-top .analysis-tabs {padding:8px 0 0;}
+#activityResultsDialog .analysis-scroll {min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px clamp(12px,2.4vw,27px);scrollbar-width:thin;}
+#activityResultsDialog .analysis-bottom {border-top:1px solid #deddd5;}
+#activityResultsDialog .analysis-bottom .activity-dialog-actions {margin:0;gap:7px;}
+#activityResultsDialog .analysis-bottom .activity-save-status {margin:5px 0 0;}
+#activityResultsDialog .analysis-bottom .activity-save-status:empty {display:none;}
+@media (max-width:520px){#activityResultsDialog .analysis-bottom .activity-dialog-actions {justify-content:flex-start;}
+ #activityResultsDialog .analysis-bottom .activity-dialog-actions :is(button,a) {min-height:34px;padding:0 10px;font-size:10px;}}
 #activityResultsDialog .activity-close {flex:none;white-space:nowrap;min-height:42px}
 .analysis-tabs {display:flex;gap:7px;flex-wrap:wrap;padding:9px 0 14px}
 .analysis-tabs button,.detail-efforts button {background:#fff;color:#203431;border:1px solid #d5dad3;border-radius:9px;padding:8px 13px;font:inherit;cursor:pointer}
@@ -27,4 +38,4 @@
 .detail-table {overflow:auto}
 .detail-table table {border-collapse:collapse;width:100%;font-size:12px;}
 .detail-table th,.detail-table td {text-align:right;padding:5px 4px;border-bottom:1px solid #edf0e9;}
-@media (max-width:620px){.detail-layout{grid-template-columns:1fr}.detail-trace svg{height:105px}#activityResultsDialog>.activity-head{padding-top:10px}}
+@media (max-width:620px){.detail-layout{grid-template-columns:1fr}.detail-trace svg{height:105px}#activityResultsDialog .analysis-top{padding-top:7px}}

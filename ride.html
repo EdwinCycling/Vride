@@ -1230,7 +1230,8 @@
 } }
 </script>
 <link rel="stylesheet" href="/assets/ride-climb-detail.css?v=2">
-<link rel="stylesheet" href="/assets/activity-detail-dashboard.css?v=1">
+<link rel="stylesheet" href="/assets/activity-detail-dashboard.css?v=2">
+<link rel="stylesheet" href="/assets/ride-history.css?v=1">
 <link rel="stylesheet" href="/assets/ride-hud-layout.css?v=5">
 <link rel="stylesheet" href="/assets/ride-bike-settings.css?v=1">
 <link rel="stylesheet" href="/assets/ride-race-steer-ui.css?v=1">
@@ -1432,8 +1433,33 @@
   </div>
 </div>
 <dialog class="activity-dialog" id="rideHistoryDialog" aria-labelledby="rideHistoryTitle">
-  <div class="activity-head"><div><div class="activity-eyebrow">Saved on this device</div><h2 id="rideHistoryTitle">Ride history</h2><p>Open a ride to see its complete results.</p></div><button class="activity-close" id="closeRideHistory" type="button">Close</button></div>
+  <header class="activity-head history-head"><div><div class="activity-eyebrow">Saved on this device</div><h2 id="rideHistoryTitle">Ride history</h2><p>Open a ride to see its complete results.</p></div><button class="activity-close" id="closeRideHistory" type="button">Close</button></header>
+  <div class="history-summary" id="historyTotals" aria-label="Ride totals"></div>
+  <div class="history-filters">
+    <label>Search rides<input id="historyQuery" type="search" placeholder="Search by route"></label>
+    <label>Route<select id="historyRoute"></select></label>
+    <label>Period<select id="historyPeriod"></select></label>
+  </div>
+  <div class="history-controls">
+    <div class="history-view-toggle" role="group" aria-label="History view">
+      <button id="historyListMode" type="button" aria-pressed="true">List</button>
+      <button id="historyCalendarMode" type="button" aria-pressed="false">Month calendar</button>
+      <button id="historyYearMode" type="button" aria-pressed="false">Year calendar</button>
+    </div>
+    <button id="historyClearDay" type="button" hidden></button><span class="history-count" id="historyCount"></span>
+  </div>
+  <p class="history-notice" id="historyNotice" role="status"></p>
   <div class="activity-list" id="launcherActivityHistory"></div>
+  <section id="historyCalendar" hidden aria-label="Ride calendar">
+    <div class="history-calendar-head"><button id="historyMonthPrev" type="button" aria-label="Previous period">‹</button><strong id="historyCalendarMonth"></strong><button id="historyMonthNext" type="button" aria-label="Next period">›</button></div>
+    <div class="history-days" id="historyCalendarDays"></div>
+  </section>
+</dialog>
+<dialog class="activity-dialog confirm" id="deleteRideDialog" aria-labelledby="deleteRideTitle" aria-describedby="deleteRideWhich deleteRideHint">
+  <h2 id="deleteRideTitle">Delete this ride?</h2>
+  <strong id="deleteRideWhich"></strong>
+  <p id="deleteRideHint">Only this ride will be removed from vRide. An uploaded Strava activity will not be removed.</p>
+  <div class="activity-dialog-actions"><button id="cancelDeleteRide" type="button" autofocus>Cancel</button><button class="history-confirm-delete" id="confirmDeleteRide" type="button">Delete ride</button></div>
 </dialog>
 <div id="hud">
   <div><b id="h-pw">0</b><span>watts</span></div>
@@ -1673,12 +1699,13 @@
   <div class="activity-dialog-actions"><button id="companionDisconnect" type="button" disabled>Verbinding verbreken</button></div>
 </dialog>
 <dialog class="activity-dialog" id="activityResultsDialog" aria-labelledby="activityResultTitle">
-  <div class="activity-head"><div><div class="activity-eyebrow" id="activityResultEyebrow">Activity analysis · Saved locally</div><h2 id="activityResultTitle">Ride complete</h2><p id="activityResultMeta"></p></div><button class="activity-close" id="closeActivityResults" type="button" aria-label="Close activity analysis">Close</button></div>
+  <div class="analysis-top"><div class="activity-head"><div><div class="activity-eyebrow" id="activityResultEyebrow">Activity analysis · Saved locally</div><h2 id="activityResultTitle">Ride complete</h2><p id="activityResultMeta"></p></div><button class="activity-close" id="closeActivityResults" type="button" aria-label="Close activity analysis">Close</button></div>
   <div class="analysis-tabs" role="tablist" aria-label="Ride analysis">
     <button id="analysisOverviewTab" role="tab" aria-controls="analysisOverviewPanel" aria-selected="true" type="button" data-i18n="Overview">Overview</button>
     <button id="analysisDetailTab" role="tab" aria-controls="analysisDetailPanel" aria-selected="false" tabindex="-1" type="button" data-i18n="Detailed analysis">Detailed analysis</button>
   </div>
-  <section id="analysisOverviewPanel" role="tabpanel" aria-labelledby="analysisOverviewTab">
+  </div>
+  <div id="analysisResultsBody" class="analysis-scroll"><section id="analysisOverviewPanel" role="tabpanel" aria-labelledby="analysisOverviewTab">
   <div class="activity-stats" id="activityResultStats"></div>
   <h3 class="activity-subhead">Ride profile · power, speed &amp; heart rate</h3>
   <div class="activity-profile">
@@ -1693,9 +1720,11 @@
   <div class="activity-analysis" id="activityAnalysisNotes"></div>
   </section>
   <section id="analysisDetailPanel" role="tabpanel" aria-labelledby="analysisDetailTab" hidden></section>
-  <div class="activity-dialog-actions"><button id="chooseAnotherRoute" type="button">Choose another route</button><button class="strava-export" id="syncStrava" type="button">Upload to Strava</button><button id="exportStrava" type="button">Export TCX for Strava</button><button id="exportGpx" type="button">Export GPX</button><a id="openStravaUpload" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer">Open Strava upload ↗</a></div>
+  </div>
+  <footer class="analysis-bottom"><div class="activity-dialog-actions"><button class="strava-export" id="syncStrava" type="button">Upload to Strava</button><button id="exportStrava" type="button">Export TCX for Strava</button><button id="exportGpx" type="button">Export GPX</button><a id="openStravaUpload" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer">Open Strava upload ↗</a></div>
   <p class="activity-save-status" id="stravaSyncStatus" role="status"></p>
   <p class="activity-save-status" id="activitySaveStatus" role="status">Saved automatically in this browser.</p>
+  </footer>
 </dialog>
 <div id="credit"></div>
 <div id="routeTransition" role="status" aria-live="polite" hidden style="position:fixed;inset:0;z-index:90;background:#151917;color:#fff;align-content:center;text-align:center;padding:24px;font-weight:700"></div>
@@ -1783,6 +1812,8 @@
 import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
 import { KPI_FAMILY_ORDER, compactKpiLabel, kpiIcon } from './assets/ride-kpi-labels.js?v=1';
+import { mountRideHistory } from './assets/ride-history-ui.js?v=1';
+import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
 import { createRoadsideLife } from './assets/ride-roadside-life.js?v=1';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { previewRideCorner, trimRideCornerSpeed } from './assets/ride-cornering.js?v=1';
@@ -9739,10 +9770,10 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
 /* ---------- ICSA activities ---------- */
 {
   const ACTIVITY_KEY='icsa-activities-v1', ACTIVE_KEY='icsa-active-ride-v1', LEGACY_KEY='golden-hour-ride-log';
-  const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}};
+  const read=(key)=>{try{const rows=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(rows)?rows:[]}catch{return []}};
   const activities=read(ACTIVITY_KEY).filter(x=>x&&x.id);
   for(const old of read(LEGACY_KEY)){const id=`legacy-${old.t}`;if(!activities.some(x=>x.id===id))activities.push({id,startedAt:old.t,routeName:old.c==='leckhampton'?'Leckhampton Hill':'Alpine Valley',distanceMeters:old.m||0,durationSeconds:old.s||0,samples:[],legacy:true})}
-  const persist=()=>{try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activities.slice(-100)));return true;}catch{return false;}};persist();
+  const persist=()=>{try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activities));return true;}catch{return false;}};
   window.vrideGetWorldTimeTrialRecords = course => worldTimeTrialModule?.getWorldTimeTrialRecords(activities, course) || new Map();
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let activity=null, activityResult=null, elapsed=0, segment=0, companionRideEnded=false;
@@ -9773,6 +9804,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   }
   let renderedDetail = null, renderedDetailLanguage = '';
   function selectAnalysisTab(detail) {
+    $('analysisResultsBody').scrollTop=0;
     $('analysisOverviewPanel').hidden = detail;
     $('analysisDetailPanel').hidden = !detail;
     for (const [id, selected] of [['analysisOverviewTab', !detail], ['analysisDetailTab', detail]]) {
@@ -10016,7 +10048,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     finishRide(save);
     return true;
   };
-  $('chooseAnotherRoute').onclick=()=>$('activityResultsDialog').close();$('closeActivityResults').onclick=()=>$('activityResultsDialog').close();
+  $('closeActivityResults').onclick=()=>$('activityResultsDialog').close();
   function tcx(a){const start=Date.parse(a.startedAt),points=(a.samples||[]).map(x=>`<Trackpoint><Time>${new Date(start+x.elapsed*1000).toISOString()}</Time><DistanceMeters>${Math.round(x.distanceMeters||0)}</DistanceMeters>${x.heartRate?`<HeartRateBpm><Value>${Math.round(x.heartRate)}</Value></HeartRateBpm>`:''}${x.cadence?`<Cadence>${Math.round(x.cadence)}</Cadence>`:''}<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>${Math.round(x.power||0)}</Watts></TPX></Extensions></Trackpoint>`).join('');return `<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking"><Id>${new Date(start).toISOString()}</Id><Lap StartTime="${new Date(start).toISOString()}"><TotalTimeSeconds>${Number(a.durationSeconds||0).toFixed(1)}</TotalTimeSeconds><DistanceMeters>${Math.round(a.distanceMeters||0)}</DistanceMeters><Track>${points}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`}
   function gpx(a){const pts=a.gpxRoutePoints;if(!pts?.length)return null;const start=Date.parse(a.startedAt),distances=[0];for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i],rad=n=>n*Math.PI/180,dy=rad(q.lat-p.lat),dx=rad(q.lon-p.lon),h=Math.sin(dy/2)**2+Math.cos(rad(p.lat))*Math.cos(rad(q.lat))*Math.sin(dx/2)**2;distances.push(distances[i-1]+6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h)))}const routeDistance=distances.at(-1)||a.gpxRouteDistanceMeters||1;const at=distance=>{let d=a.gpxLoop?distance%routeDistance:Math.min(distance,routeDistance),i=1;while(i<distances.length-1&&distances[i]<d)i++;const p=pts[i-1],q=pts[i],span=distances[i]-distances[i-1],f=span?(d-distances[i-1])/span:0,hasEle=p.ele!=null&&q.ele!=null&&Number.isFinite(Number(p.ele))&&Number.isFinite(Number(q.ele));return {lat:p.lat+(q.lat-p.lat)*f,lon:p.lon+(q.lon-p.lon)*f,ele:hasEle?Number(p.ele)+(Number(q.ele)-Number(p.ele))*f:(p.ele??q.ele)}};const track=(a.samples||[]).map(x=>{const p=at(x.distanceMeters||0),elevation=p.ele!=null&&Number.isFinite(Number(p.ele))?`<ele>${Number(p.ele).toFixed(1)}</ele>`:'';return `<trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}">${elevation}<time>${new Date(start+x.elapsed*1000).toISOString()}</time><extensions><power>${Math.round(x.power||0)}</power>${x.heartRate?`<hr>${Math.round(x.heartRate)}</hr>`:''}${x.cadence?`<cad>${Math.round(x.cadence)}</cad>`:''}<speed>${(Number(x.speed||0)/3.6).toFixed(3)}</speed></extensions></trkpt>`}).join('');return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="ICSA cycling" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${String(a.routeName).replace(/[<>&]/g,'')}</name><time>${new Date(start).toISOString()}</time></metadata><trk><name>${String(a.routeName).replace(/[<>&]/g,'')}</name><type>cycling</type><trkseg>${track}</trkseg></trk></gpx>`}
   const dbOpen=()=>new Promise((resolve,reject)=>{const req=indexedDB.open('icsa-export-settings',1);req.onupgradeneeded=()=>req.result.createObjectStore('settings');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
@@ -10056,6 +10088,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     updateRouteStartPrompt();
     renderMetrics();
     showRouteDetails(selectedRoute);
+    if(historyResultOpen){historyResultOpen=false;historyUI.open();}
   });
   $('chooseExportFolder').onclick=async()=>{try{if(!window.showDirectoryPicker)throw new Error('Folder access is not supported in this browser. Downloads remain available.');const handle=await window.showDirectoryPicker({mode:'readwrite'});await setFolder(handle);$('exportFolderStatus').textContent=`Export folder selected: ${handle.name}`;}catch(err){if(err.name!=='AbortError')$('exportFolderStatus').textContent=err.message}};
   const prefs=exportPrefs();$('autoSyncStrava').checked=!!prefs.stravaAutomatic;$('autoSyncStrava').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),stravaAutomatic:e.target.checked}));};$('autoExportActivities').checked=!!prefs.automatic;$('autoExportActivities').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),automatic:e.target.checked}));};
@@ -10096,8 +10129,54 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     updateWorldRouteDisplay();
     return true;
   };
-  function renderActivityHistory(){const host=$('launcherActivityHistory');$('recentRideCount').textContent=activities.length;host.innerHTML='';if(!activities.length){host.innerHTML='<p class="activity-save-status">No saved rides yet. Finish a ride and it will appear here.</p>';return}activities.slice().reverse().forEach(a=>{const b=document.createElement('button');b.className='recent-ride';b.innerHTML=`<span><strong>${escapeHtml(a.routeName)}</strong><br><small>${escapeHtml(new Date(a.startedAt).toLocaleString())}</small></span><span>${((a.distanceMeters||0)/1000).toFixed(1)} km<br><small>${Math.round((a.durationSeconds||0)/60)} min</small></span>`;b.onclick=()=>{$('rideHistoryDialog').close();landing.classList.add('hidden');showResult(a)};host.appendChild(b)})}renderActivityHistory();
-  $('openRideHistory').onclick=()=>$('rideHistoryDialog').showModal();$('closeRideHistory').onclick=()=>$('rideHistoryDialog').close();
+  const historyT = (source,values={}) => window.ICSA_I18N?.t(source,values) || source.replace(/\{(\w+)\}/g,(_,key)=>values[key] ?? '');
+  let historyOpenedFor = null;
+  let historyResultOpen = false;
+  function refreshHistoryRows() {
+    const current=read(ACTIVITY_KEY).filter(ride=>ride&&ride.id);
+    const ids=new Set(current.map(ride=>ride.id));
+    for(const old of read(LEGACY_KEY)){
+      const id='legacy-'+old?.t;
+      if(old?.t && !ids.has(id)){ids.add(id);current.push({id,startedAt:old.t,routeName:old.c==='leckhampton'?'Leckhampton Hill':'Alpine Valley',distanceMeters:old.m||0,durationSeconds:old.s||0,samples:[],legacy:true});}
+    }
+    activities.splice(0,activities.length,...current);
+    return activities;
+  }
+  async function deleteHistoryRide(id) {
+    const uid=window.vrideAccountUid ?? null;
+    if(activity || uid!==historyOpenedFor) return 'Could not remove this ride.';
+    const current=read(ACTIVITY_KEY),legacy=read(LEGACY_KEY),next=removeRideSnapshot(current,legacy,id);
+    if(!next.changed)return 'This ride was already removed.';
+    const changes=[];
+    if(next.current.length!==current.length)changes.push([ACTIVITY_KEY,current,next.current]);
+    if(next.legacy.length!==legacy.length)changes.push([LEGACY_KEY,legacy,next.legacy]);
+    let written=0;
+    try{
+      for(const [key,,value] of changes){localStorage.setItem(key,JSON.stringify(value));written++;}
+    }catch(error){
+      for(const [key,before] of changes.slice(0,written).reverse())localStorage.setItem(key,JSON.stringify(before));
+      throw error;
+    }
+    refreshHistoryRows();
+    if(!uid)return 'Ride removed on this device.';
+    try{
+      const keys=changes.map(([key])=>key);
+      if(!window.vrideFlushCloudStorage) return 'Ride removed on this device. Account deletion could not be confirmed.';
+      const result=await window.vrideFlushCloudStorage(keys);
+      const hasRide=window.vrideFirebaseAuth?.hasCloudRide;
+      if(result?.ok && keys.every(key=>result.saved?.includes(key)) &&
+        (!hasRide || !(await hasRide(id))) && uid===window.vrideAccountUid) return 'Ride removed from this device and your account.';
+    }catch {}
+    return 'Ride removed on this device. Account deletion could not be confirmed.';
+  }
+  const historyUI = mountRideHistory({dialog:$('rideHistoryDialog'),getRides:refreshHistoryRows,
+    openRide:ride=>{$('rideHistoryDialog').close();historyResultOpen=true;landing.classList.add('hidden');showResult(ride);},
+    deleteRide:deleteHistoryRide,t:historyT,language:()=>window.ICSA_I18N?.language || 'en',
+    onCount:count=>$('recentRideCount').textContent=count});
+  function renderActivityHistory() { if($('rideHistoryDialog').open)historyUI.render(); else $('recentRideCount').textContent=activities.length; }
+  renderActivityHistory();
+  $('openRideHistory').onclick=()=>{historyOpenedFor=window.vrideAccountUid??null;historyUI.open();};
+  $('closeRideHistory').onclick=()=>$('rideHistoryDialog').close();
   const id=new URLSearchParams(location.search).get('activity');if(id){const a=activities.find(x=>x.id===id);if(a){$('activityResultsDialog').dataset.activity=a.id;landing.classList.add('hidden');showResult(a)}}
   const originalShowResult=showResult; // retain the selected saved activity for exports
   if (!id && bike.dev && !activity) {
