@@ -20,3 +20,11 @@ export function windMarkerPose(marker,sign=1,source=[0,-1],speed=0){
  const norm=Math.hypot(sx,sz)||1;
  return {yaw:Math.atan2(sz,-sx),speed,downX:-sx/norm,downZ:-sz/norm};
 }
+
+/** Convert source bearing into air movement on the forward-facing ride screen. */
+export function windScreenFlow(sourceBearing, riderBearing) {
+ const relative=(sourceBearing-riderBearing)*Math.PI/180;
+ const zero=value=>Math.abs(value)<1e-8?0:value;
+ const x=zero(-Math.sin(relative)), y=zero(Math.cos(relative));
+ return {x,y,angle:Math.atan2(y,x)*180/Math.PI};
+}
