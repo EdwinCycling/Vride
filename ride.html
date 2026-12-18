@@ -1804,7 +1804,7 @@ import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './as
 import {buildPineStream,pineBridgeAbutments} from './assets/pine-stream.js?v=3';
 import { encodeTacxTrackResistance, encodeTacxUserConfiguration } from './assets/tacx-fec.mjs?v=1';
 import { sampleRideGrade, createStandaloneGradeSampler, trainerGradeTarget, nextTrainerGrade } from './assets/ride-load-transition.js?v=2';
-import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN } from './assets/cycling-physics.js?v=3';
+import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN, rideSpeedStep } from './assets/cycling-physics.js?v=4';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
@@ -1970,7 +1970,7 @@ settings.handlebarMetrics = Array.from({ length: 4 }, (_, index) => {
 });
 const telemetry = {
   started: performance.now(), samples: [], live: { power: 0, speed: 0, cadence: null, heartRate: null, grade: 0, elevation: null, balance: null, deviceEnergy: null, rr: [] },
-  trainerPowerSeen: false,
+  trainerPowerSeen: false, crankMeasuredAt: null,
   energy: 0, lastTick: performance.now(), sources: { power: 'manual', cadence: null, heartRate: null, speed: 'simulation' }, crank: null, wheel: null
 };
 function fmtTime(seconds) {
@@ -2229,7 +2229,7 @@ if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=37');
   worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=20');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=16');
-  const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=4');
+  const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=5');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
   worldTimeTrialModule = await import('./assets/world-time-trials.js?v=4');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
@@ -4270,7 +4270,7 @@ if (WORLD_ROUTE) {
       }
       roadStreamQueue.sort((a,b)=>a.distance-b.distance);
     }
-    const budget=initial?roadStreamQueue.length:2;
+    const budget=initial?roadStreamQueue.length:1;
     for (let i=0;i<budget && roadStreamQueue.length;i++) {
       const {chunk,distance}=roadStreamQueue.shift();
       if (!chunk.mesh){chunk.mesh=buildGraphRoad(chunk);setVergeLOD(chunk.mesh,distance);}
@@ -7494,8 +7494,8 @@ setInterval(() => {
   const now = performance.now(), dt = Math.max(0.001, (now - telemetry.lastTick) / 1000);
   telemetry.lastTick = now;
   if (window.icsaActivity && !window.icsaActivity.paused) telemetry.energy += Math.max(0, telemetry.live.power || 0) * dt;
-  if (!Number.isFinite(telemetry.live.trainerSpeed)) telemetry.live.speed = st.v * 3.6;
-  else telemetry.live.speed = telemetry.live.trainerSpeed;
+  telemetry.live.speed = st.v * 3.6;
+  if (telemetry.sources.cadence === 'Cycling Power crank' && now - (telemetry.crankMeasuredAt ?? now) > 3200) telemetry.live.cadence = 0;
   telemetry.live.grade = grade;
   if (window.icsaActivity && !window.icsaActivity.paused) telemetry.samples.push({
     time: now, elapsed: window.icsaElapsed?.() ?? 0, distanceMeters: st.dist, power: telemetry.live.power, speed: telemetry.live.speed, cadence: telemetry.live.cadence,
@@ -7578,7 +7578,8 @@ function updatePedalStartMeter(power, hasLivePower) {
 }
 function renderPedalStartPrompt() {
   if (!waitingForPedalStart) { pedalStartPrompt.hidden = true; updateRouteStartPrompt(); return; }
-  $('pedalStartTitle').textContent = pedalStartText('Warm-up in progress');
+  const title = pedalStartText((bike.point || bike.tacxSlope) && HILLS > 0 ? 'Warm-up in progress: +1% resistance' : 'Warm-up in progress');
+  if ($('pedalStartTitle').textContent !== title) $('pedalStartTitle').textContent = title;
   const hasLivePower = !!bike.dev && telemetry.trainerPowerSeen && Number.isFinite(Number(telemetry.live.power));
   const livePower = hasLivePower ? Math.max(0, Number(telemetry.live.power)) : 0;
   const elapsed = pedalStartWaitingSince ? (performance.now() - pedalStartWaitingSince) / 1000 : 0;
@@ -9169,21 +9170,23 @@ const worldElevationAtRideProgress = distance => worldRouteRuntime.sampleAt(dist
 async function sendGrade() {
   const now = performance.now(), activity = window.icsaActivity;
   const active = !!activity && !activity.paused && !waitingForPedalStart;
-  const neutral = !active || HILLS === 0;
-  const surface = neutral ? SURFACES[0] : SURFACE_LAB ? surfaceAt(st.s)
+  const warmup = !activity && waitingForPedalStart && HILLS > 0;
+  const neutral = (!active && !warmup) || HILLS === 0;
+  const surface = !active || neutral ? SURFACES[0] : SURFACE_LAB ? surfaceAt(st.s)
     : WORLD_ROUTE && isWorldSand(worldRouteRuntime.getState().position) ? SURFACES[10] : SURFACES[0];
-  if (bike.tacxSlope && !bike.point) return sendTacxSlope(neutral, surface);
+  const target = warmup ? 1 : trainerGradeTarget(grade, HILLS);
+  if (bike.tacxSlope && !bike.point) return sendTacxSlope(neutral, surface, target);
   if (SURFACE_LAB) sendRoadFeel(surface);
   if (!bike.point || bike.busy || now - bike.at < 250) return;
-  const g = nextTrainerGrade({ target: trainerGradeTarget(grade, HILLS), sent: bike.sent,
+  const g = nextTrainerGrade({ target, sent: bike.sent,
     acknowledgedAt: bike.gradeAcknowledgedAt, now, active: !neutral });
-  const wind = neutral ? 0 : (() => {
+  const wind = neutral || warmup ? 0 : (() => {
     const components = windComponentsMps(), equivalentWind = equivalentWindSpeedMps(st.v, components.along, components.across);
     const draftFactor = worldRaceSimulation && worldRaceStarted ? worldRaceSimulation.playerDraftFactor : 1;
     return (st.v + equivalentWind) * Math.sqrt(draftFactor) - st.v;
   })();
   const wait = now - bike.at;
-  if (!(neutral && bike.sent !== 0) && wait < 1000 && Math.abs(g - bike.sent) < 0.15 && bike.sentCrr === surface.value && Math.abs(wind - bike.sentWind) < 0.05) return;
+  if (!(neutral && bike.sent !== 0) && wait < 1000 && Math.abs(g - bike.sent) < (warmup ? 0.005 : 0.15) && bike.sentCrr === surface.value && Math.abs(wind - bike.sentWind) < 0.05) return;
   bike.busy = true; bike.at = now;
   const point = bike.point;
   try {
@@ -9257,7 +9260,7 @@ function parseCyclingPower(value) {
       const dt = ((eventTime - telemetry.wheel.eventTime) & 0xFFFF) / 2048;
       if (dt > 0) {
         telemetry.live.trainerSpeed = dr * settings.wheel / 1000 / dt * 3.6;
-        telemetry.sources.speed = 'Cycling Power wheel';
+        telemetry.sources.trainerSpeed = 'Cycling Power wheel';
       }
     }
     telemetry.wheel = { revolutions, eventTime };
@@ -9268,7 +9271,10 @@ function parseCyclingPower(value) {
     if (telemetry.crank) {
       const dr = (revolutions - telemetry.crank.revolutions) & 0xFFFF;
       const dt = ((eventTime - telemetry.crank.eventTime) & 0xFFFF) / 1024;
-      if (dt > 0) telemetry.live.cadence = 60 * dr / dt;
+      if (dt > 0 && dr > 0) {
+        const rpm=60*dr/dt;
+        if (rpm<=240) {telemetry.live.cadence=rpm;telemetry.crankMeasuredAt=performance.now();telemetry.sources.cadence='Cycling Power crank';}
+      }
     }
     telemetry.crank = { revolutions, eventTime };
   }
@@ -9279,7 +9285,7 @@ function parseCyclingPower(value) {
   if (flags & 1024) offset += 2;
   if ((flags & 2048) && offset + 1 < value.byteLength) telemetry.live.deviceEnergy = value.getUint16(offset, true);
   telemetry.sources.power = bike.dev?.name || 'Cycling Power';
-  telemetry.sources.cadence = (flags & 32) ? telemetry.sources.power : telemetry.sources.cadence;
+
 }
 
 async function parseIndoorBikeData(value) {
@@ -9288,7 +9294,7 @@ async function parseIndoorBikeData(value) {
   const read16 = () => { const result = value.getUint16(offset, true); offset += 2; return result; };
   if (!(flags & 1)) { telemetry.live.trainerSpeed = read16() / 100; }
   if (flags & 2) read16();
-  if (flags & 4) telemetry.live.cadence = read16() / 2;
+  if (flags & 4) {telemetry.live.cadence = read16() / 2;telemetry.sources.cadence='FTMS Indoor Bike';}
   if (flags & 8) read16();
   if (flags & 16) offset += 3;
   if (flags & 32) read16();
@@ -9310,7 +9316,7 @@ async function parseIndoorBikeData(value) {
   if (flags & 2048) offset += 2;
   if (flags & 4096) offset += 2;
   telemetry.sources.power = bike.dev?.name || 'FTMS';
-  telemetry.sources.speed = telemetry.live.trainerSpeed == null ? telemetry.sources.speed : 'FTMS Indoor Bike';
+  if (telemetry.live.trainerSpeed != null) telemetry.sources.trainerSpeed = 'FTMS Indoor Bike';
 }
 
 async function writeTacxSlopePacket(point, frame) {
@@ -9320,11 +9326,10 @@ async function writeTacxSlopePacket(point, frame) {
     return point.writeValueWithoutResponse(frame);
   throw new Error('Tacx FE-C is not writable');
 }
-async function sendTacxSlope(neutral, surface) {
+async function sendTacxSlope(neutral, surface, target = trainerGradeTarget(grade, HILLS)) {
   const control = bike.tacxSlope;
   const now = performance.now();
   if (!control || bike.busy || now - control.at < 250) return;
-  const target = trainerGradeTarget(grade, HILLS);
   const g = nextTrainerGrade({ target, sent:control.sent, acknowledgedAt:control.sentAt, now, active:!neutral });
   if (now - control.at < 1000 && g === control.sent && surface.crr === control.crr) return;
   bike.busy = true; control.at = now;
@@ -10502,7 +10507,8 @@ function drawOnlineRiders() {
   pruneRiderCache(onlineRiderModels,visible,now,releaseRiderActor);
 }
 
-let fpsFrameCount = 0, fpsAccumTime = 0;
+let fpsFrameCount = 0, fpsAccumTime = 0, windHudRefreshAt = 0;
+let frameWindowStart = 0, frameWindow = [];
 function tick() {
   const rawDt = clock.getDelta();
   const dt = Math.min(rawDt, 0.05);
@@ -10523,7 +10529,17 @@ function tick() {
     fpsAccumTime = 0;
     currentFps = null;
   }
-  updateWindVisual();
+  const frameNow=performance.now();
+  if (window.icsaActivity && !paused && !document.hidden) {
+    if (!frameWindowStart) frameWindowStart = frameNow;
+    if (rawDt > 0 && rawDt < 1) frameWindow.push(rawDt * 1000);
+    if (frameNow - frameWindowStart >= 10000 && frameWindow.length) {
+      frameWindow.sort((a,b)=>a-b);
+      traceRide('frame-timing',{frames:frameWindow.length,frameP95:frameWindow[Math.floor(frameWindow.length*.95)],worstFrame:frameWindow.at(-1)});
+      frameWindow=[];frameWindowStart=frameNow;
+    }
+  } else if (frameWindowStart) { frameWindowStart=0;frameWindow=[]; }
+  if(frameNow>=windHudRefreshAt){windHudRefreshAt=frameNow+90;updateWindVisual();}
   if(windMarkers.length){
    const ref=worldRouteRuntime.sampleSurfaceAt(st.s),dir=ref?.id==='windy-canyon'?ref.direction:(worldRouteChoice.direction==='reverse'?-1:1);
    const retracing=ref?.id==='windy-canyon' && worldRouteRuntime.sampleAt(st.s).segmentId!=='windy-canyon';
@@ -10561,23 +10577,21 @@ function tick() {
     ? sampleRideGrade(worldElevationAtRideProgress, st.s, { endMeters: worldSelectedTrial?.distanceMeters ?? Infinity })
     : standaloneGradeAt(st.s);
   const raceGradeRatio = rollingGradePercent / 100;
-  const rollingSlope = Math.sin(Math.atan(raceGradeRatio));
   updateWorldRaceSimulation(dt, paused, raceGradeRatio);
-  // Descents count half, and above 54 km/h the rider feathers the brakes, so speed does not run away downhill.
-  const v = st.v, slope = rollingSlope > 0 ? rollingSlope : rollingSlope * 0.5, brake = v > 15 ? MASS * 0.5 * (v - 15) : 0;
-  const wind = windComponentsMps();
+  const v = st.v, wind = windComponentsMps();
   const playerDraftFactor = worldRaceSimulation && worldRaceStarted ? worldRaceSimulation.playerDraftFactor : 1;
-  const aeroForce = aerodynamicDragForceN(v, wind.along, wind.across) * playerDraftFactor;
   const rollingCrr = WORLD_ROUTE && isWorldSand(worldRouteRuntime.getState().position) ? SURFACES[10].crr : SURFACES[0].crr;
-  const force = pedalDrivingForceN(st.power, v) - MASS * 9.81 * (slope + rollingCrr) - aeroForce - brake;
-  st.v = Math.max(0, v + force / MASS * dt);
+  const bikeAdvancing = !!bike.dev && !!window.icsaActivity && !paused;
+  st.v = rideSpeedStep({speed:v,power:st.power,gradePercent:rollingGradePercent,
+    mass:Math.max(40, Number(settings.weight)||75)+8,rollingResistance:rollingCrr,windAlong:wind.along,
+    windAcross:wind.across,draft:playerDraftFactor,dt,moving:bikeAdvancing});
   if (!paused && SCENERY !== null && bike.dev) {
     st.v = v + (5 - v) * Math.min(1, dt);                 // a steady 18 km/h, whatever the gradient
     scene_t += dt;
     if (scene_t >= SCENE_PLAN[scene_i][1]) { scene_t = 0; scene_i = (scene_i + 1) % SCENE_PLAN.length; setWeather(SCENE_PLAN[scene_i][0]); }
   }
   if (testTrainerEnabled && window.icsaActivity && !paused && localTestSpeedMps !== null) st.v = localTestSpeedMps;
-  if (!paused) {
+  if (bikeAdvancing || (!paused && SCENERY !== null && bike.dev)) {
     if (WORLD_ROUTE) {
       const before = worldRouteRuntime.getState();
       const frameDistance = worldSelectedTrial ? Math.min(st.v * dt, before.remainingDistanceMeters) : st.v * dt;
@@ -10594,6 +10608,8 @@ function tick() {
     if (!WORLD_ROUTE) st.dist += st.v * dt;
     grade += (rollingGradePercent - grade) * Math.min(1, dt * 2);
   }
+  if (!bikeAdvancing) st.target = st.power = 0;
+  telemetry.live.speed = st.v * 3.6;
   updatePacerSimulation(dt, paused);
   updateWorldRaceActors(dt, paused);
   window.vrideRideState = window.icsaActivity ? (WORLD_ROUTE ? worldPresence() : COURSE !== 'custom' && COURSE !== 'live' ? {

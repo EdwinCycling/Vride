@@ -1,5 +1,6 @@
 {
   "nl": {
+    "Warm-up in progress: +1% resistance": "Inrijden: +1% weerstand",
     "Ride diagnostics": "Ritdiagnose",
     "Copy diagnostics": "Diagnose kopiëren",
     "Pedal start after pairing: {watts} W for 2 seconds.": "Na verbinden: 2 seconden boven {watts} W om te starten.",
@@ -1974,6 +1975,7 @@
     "Connect trainer and continue": "Trainer verbinden en doorgaan"
   },
   "de": {
+    "Warm-up in progress: +1% resistance": "Aufwärmen: +1 % Widerstand",
     "Ride diagnostics": "Fahrtdiagnose",
     "Copy diagnostics": "Diagnose kopieren",
     "Pedal start after pairing: {watts} W for 2 seconds.": "Nach dem Koppeln: 2 Sekunden über {watts} W zum Start.",

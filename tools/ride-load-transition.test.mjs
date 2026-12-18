@@ -133,9 +133,14 @@ test('ride FTMS pipeline uses confirmed opcodes, treats timeouts as uncertain, a
   const neutral = () => assert.deepEqual(last(), {opcode:0x11,size:7,grade:0,wind:0,crr:40});
   await ctx.sendGrade(); neutral();
   ctx.window.icsaActivity = { paused: false };
+  ctx.window.icsaActivity = null;
   ctx.waitingForPedalStart = true;
-  await step(1000); neutral();
+  await step(1000); assert.deepEqual(last(), {opcode:0x11,size:7,grade:.45,wind:0,crr:40});
+  await step(); assert.equal(last().grade,.90);
+  await step(); assert.equal(last().grade,1);
   ctx.waitingForPedalStart = false;
+  await step(); neutral();
+  ctx.window.icsaActivity = { paused: false };
   await step(); assert.deepEqual(last(), {opcode:0x11,size:7,grade:.45,wind:3,crr:250});
   transportFailure = true;
   await step(); assert.equal(ctx.bike.sent, .45);

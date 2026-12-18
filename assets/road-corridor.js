@@ -23,12 +23,16 @@ export function sharedRoadOptionsFor(segment) {
   return {calibratedReplays:recorded.rules.map(rule=>({...rule,
     from:rule.from/recorded.length,to:rule.to/recorded.length,
     phase:rule.phase/recorded.length,tolerance:rule.tolerance/recorded.length
-  }))};
+  })),
+    // The second Pienza pass runs alongside its departure. Welding the
+    // clipped corners to two different heights produced vertical needles.
+    weldlessRanges: segment.id==='pienza-route' ? [[8210/27563,8360/27563]] : []
+  };
 }
 
 export function createSharedRoadCorridor(points, heightAt, {
   sampleStep = 3, maxSeparation = 7.5, maxHeightDifference = 3,
-  minParallelRun = 84, minRevisitDistance = 150, transitionMeters = 24, calibratedReplays = []
+  minParallelRun = 84, minRevisitDistance = 150, transitionMeters = 24, calibratedReplays = [], weldlessRanges = []
 } = {}) {
   const edges = [], buckets = new Map(), cellSize = 12;
   const key = (x, z) => `${x}:${z}`;
@@ -237,7 +241,7 @@ export function createSharedRoadCorridor(points, heightAt, {
     return [[a.d-8,a.d+fade+2],[b.d-fade-2,b.d+8],
       [a.station-6,a.station+16],[b.station-16,b.station+6]].map(([from,to])=>[clamp(from/length,0,1),clamp(to/length,0,1)]);
   });
-  return {length,sample,pavementRanges,pavementOwnerAt,isSeam,junctionPaintRanges,ranges:ranges.map(({from,to})=>({from,to})),
+  return {length,sample,pavementRanges,pavementOwnerAt,isSeam,junctionPaintRanges,weldAt:ratio=>!weldlessRanges.some(([a,b])=>ratio>=a&&ratio<=b),ranges:ranges.map(({from,to})=>({from,to})),
     ribbonScale(ratio) {
       const r=rangeAt(ratio);
       return r ? 1-smoothstep(clamp(Math.min(ratio*length-loEdge(r),hiEdge(r)-ratio*length)/transitionMeters,0,1)) : 1;
@@ -348,7 +352,7 @@ export function makeRoadSeamClipper(corridor, roadPieces, edgesAt) {
       return height;
     },
     clip(ratio,triangle) {
-      return renderClip(ratio,triangle,corridor.isSeam,(current,owner)=>(current-owner)*corridor.length>=80);
+      return renderClip(ratio,triangle,corridor.isSeam,(current,owner)=>(current-owner)*corridor.length>=80,corridor.weldAt?.(ratio)!==false);
     },
     forConnector(isSeam) {
       return {

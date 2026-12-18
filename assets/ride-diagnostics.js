@@ -1,6 +1,6 @@
 export const DIAGNOSTIC_KEY='vride-ride-diagnostics-v1';
 const MAX=48;
-const FIELDS=new Set(['route','phase','error','protocol','trigger','threshold','target','elapsed','saved']);
+const FIELDS=new Set(['route','phase','error','protocol','trigger','threshold','target','elapsed','saved','frames','frameP95','worstFrame']);
 const label=value=>/^[a-zA-Z0-9._ -]{1,48}$/.test(String(value))?String(value):undefined;
 export function createRideDiagnostics({storage,version='',now=()=>Date.now()}){
   let entries=[];

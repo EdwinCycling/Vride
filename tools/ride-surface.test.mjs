@@ -121,7 +121,7 @@ test('Pienza leaves the old shared asphalt smoothly on a synthetic closure witho
 test('rendered road modules are included in the offline shell',()=>{
   const cache=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
   const assets=ride+readFileSync(new URL('../assets/world-route-geometry.js',import.meta.url),'utf8');
-  for(const name of ['ride-surface.js?v=4','pine-stream.js?v=3','world-cut-banks.js?v=2','world-windy.js?v=2','world-connector-detours.js?v=1','world-crossing-heights.js?v=2','world-crossing-bridge.js?v=1','world-route-runtime.js?v=20','world-route-geometry.js?v=16','world-junctions.js?v=2','world-connector-curves.js?v=1','road-corridor.js?v=4','world-roadbed.js?v=2']){
+  for(const name of ['ride-surface.js?v=4','pine-stream.js?v=3','world-cut-banks.js?v=2','world-windy.js?v=2','world-connector-detours.js?v=1','world-crossing-heights.js?v=2','world-crossing-bridge.js?v=1','world-route-runtime.js?v=20','world-route-geometry.js?v=16','world-junctions.js?v=2','world-connector-curves.js?v=1','road-corridor.js?v=5','world-roadbed.js?v=2']){
     assert.ok(assets.includes(name)&&cache.includes(name),name);
   }
 });
