@@ -70,6 +70,13 @@ export function makeClimbDetail({ progress, elevationAt, start = 0, end = Infini
   return { points, segments, gradeAhead, ahead: hi };
 }
 
+// A fixed meter scale makes the same gradient look equally steep as the window advances.
+export function climbDetailY(elevation, height) {
+  const scale = 15;
+  const visible = Math.max(-scale, Math.min(scale, elevation));
+  return 5 + (scale - visible) / (2 * scale) * Math.max(2, height - 13);
+}
+
 export function paintClimbDetail(canvas, profile, fallback = '') {
   const { width: w, height: h } = canvas.getBoundingClientRect();
   if (!w || !h) return;
@@ -88,13 +95,16 @@ export function paintClimbDetail(canvas, profile, fallback = '') {
     ctx.fillStyle='#d5e0ec'; ctx.font='9px system-ui'; ctx.textAlign='center';
     ctx.fillText(fallback,w/2,h/2+3,w-6); return;
   }
-  const heights=profile.points.flatMap(p=>p.delta===null?[]:[p.delta]);
-  const min=Math.min(-1.25,...heights), max=Math.max(1.25,...heights);
-  const y = elevation => 5 + (max-elevation)/(max-min) * Math.max(2,h-13);
+  const y = elevation => climbDetailY(elevation, h);
   ctx.strokeStyle='#435369'; ctx.lineWidth=1;
   for (const tick of [0,25,50,75]) {
     ctx.beginPath(); ctx.moveTo(x(tick),1); ctx.lineTo(x(tick),h-1); ctx.stroke();
   }
+  ctx.globalAlpha=.48;
+  for (const metres of [-10,-5,5,10]) {
+    ctx.beginPath();ctx.moveTo(0,y(metres));ctx.lineTo(w,y(metres));ctx.stroke();
+  }
+  ctx.globalAlpha=1;
   ctx.beginPath();ctx.moveTo(0,y(0));ctx.lineTo(w,y(0));ctx.stroke();
   for (const {from,to,grade} of profile.segments) {
     const a=x(from.offset),b=x(to.offset),u=y(from.delta),v=y(to.delta);

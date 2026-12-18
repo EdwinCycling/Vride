@@ -1,10 +1,10 @@
-const CACHE = 'icsa-shell-v152';
+const CACHE = 'icsa-shell-v153';
 const SHELL = [
   '/assets/pine-stream.js?v=3', '/assets/world-cut-banks.js?v=2',
   '/assets/ride-race-steer-ui.js?v=1', '/assets/ride-race-steer-ui.css?v=1',
   '/assets/mountain-pass.js', '/assets/mountain-pass-plan.js', '/assets/mountain-pass-art.js', '/assets/oval-finish-gantry.js',
   '/assets/ride-bike-catalog.js?v=1', '/assets/ride-bike-settings.css?v=1',
-  '/assets/ride-hud-layout.css?v=3', '/assets/ride-hud-layout.js?v=2', '/assets/ride-climb-detail.css?v=2', '/assets/ride-climb-detail.js?v=2',
+  '/assets/ride-hud-layout.css?v=4', '/assets/ride-cornering.js?v=1', '/assets/ride-hud-layout.js?v=2', '/assets/ride-climb-detail.css?v=2', '/assets/ride-climb-detail.js?v=3',
   '/assets/bicycle-dimensions.js?v=1', '/assets/rider-studio.js?v=3', '/', '/index.html', '/ride.html', '/account.html', '/account-bootstrap.js', '/account-ui.js',
   '/firebase/account-page.js', '/firebase/config.js', '/firebase/vride-firebase.js', '/firebase/storage-policy.mjs', '/firebase/cloud-storage-watcher.mjs', '/firebase/realtime-presence.mjs',
   '/i18n.js', '/i18n.js?v=14', '/locales.json?v=14', '/controls.css', '/manifest.webmanifest',

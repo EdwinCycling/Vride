@@ -1,5 +1,7 @@
 {
   "nl": {
+    "Climbed / total elevation gain": "Geklommen / totaal aantal klimmeters",
+    "Ridden / total distance": "Gereden / totale afstand",
     "Warm-up in progress: +1% resistance": "Inrijden: +1% weerstand",
     "Ride diagnostics": "Ritdiagnose",
     "Copy diagnostics": "Diagnose kopiëren",
@@ -1975,6 +1977,8 @@
     "Connect trainer and continue": "Trainer verbinden en doorgaan"
   },
   "de": {
+    "Climbed / total elevation gain": "Gefahrene / gesamte Höhenmeter",
+    "Ridden / total distance": "Gefahrene / gesamte Strecke",
     "Warm-up in progress: +1% resistance": "Aufwärmen: +1 % Widerstand",
     "Ride diagnostics": "Fahrtdiagnose",
     "Copy diagnostics": "Diagnose kopieren",

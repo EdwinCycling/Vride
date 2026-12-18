@@ -14,6 +14,7 @@ test('the split elevation profiles leave the middle cockpit column empty on desk
  assert.match(css,/\.profile-collapsed\) #rideProfileDetails\s*\{display:contents\}/);
 });
 test('ride and cached shell use the same split-layout stylesheet version',()=>{
- assert.match(page,/assets\/ride-hud-layout\.css\?v=3/);
- assert.match(sw,/assets\/ride-hud-layout\.css\?v=3/);
+ const expected=page.match(/assets\/ride-hud-layout\.css\?v=\d+/)?.[0];
+ assert.ok(expected);
+ assert.ok(sw.includes(expected));
 });

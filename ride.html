@@ -1232,7 +1232,7 @@
 </script>
 <link rel="stylesheet" href="/assets/ride-climb-detail.css?v=2">
 <link rel="stylesheet" href="/assets/activity-detail-dashboard.css?v=1">
-<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=3">
+<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=4">
 <link rel="stylesheet" href="/assets/ride-bike-settings.css?v=1">
 <link rel="stylesheet" href="/assets/ride-race-steer-ui.css?v=1">
 <script type="module" src="/assets/ride-hud-layout.js?v=2"></script>
@@ -1452,10 +1452,10 @@
   <div class="junction-sign-footer"><div class="junction-sign-guidance"><span>Pedal for <strong>LEFT</strong></span><span>Stop in decision zone for <strong>RIGHT</strong></span></div><span class="junction-sign-decision" id="junctionSignDecision"></span></div>
 </aside>
 <aside id="rideProfilePanel" aria-label="Route elevation profile">
-  <div class="profile-head"><span id="rideProfileTitle">Route elevation</span><strong id="rideProfilePosition">0.0 / 0.0 km</strong><button class="profile-toggle" id="toggleRideProfile" type="button" aria-controls="rideProfileDetails" aria-expanded="true" aria-label="Collapse route profile">−</button></div>
+  <div class="profile-head"><span id="rideProfileTitle">Route elevation</span><strong id="rideProfileAscent" title="Climbed / total elevation gain"></strong><button class="profile-toggle" id="toggleRideProfile" type="button" aria-controls="rideProfileDetails" aria-expanded="true" aria-label="Collapse route profile">−</button></div>
   <div id="rideProfileDetails">
     <div class="ride-profile-overview"><canvas id="rideProfileCanvas" role="img" aria-label="Elevation profile and current position"></canvas>
-      <div class="profile-axis"><span>0 km</span><span id="rideProfileEnd">0 km</span></div>
+      <div class="profile-axis"><strong id="rideProfilePosition" title="Ridden / total distance"></strong></div>
     </div>
     <div class="climb-detail-panel" aria-label="Climb detail">
       <div class="climb-detail-head"><span>Climb detail</span><strong id="rideClimbGrade" title="Average gradient over the visible road ahead">—</strong></div>
@@ -1781,7 +1781,8 @@
 <script type="module">
 import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
-import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=2';
+import { previewRideCorner, trimRideCornerSpeed } from './assets/ride-cornering.js?v=1';
+import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=3';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
@@ -3032,6 +3033,11 @@ function pacerGradeMultiplier(gradePercent) {
   if (down < 2) return 1 - .02 * ((down - 1) / 1);
   return 1 - down / 100;
 }
+function pacerTargetPower({ baseWatts, gradeMultiplier, warmupFactor, gradePct, speed, safeSpeed, pedalCut, hold }) {
+  if (hold || (gradePct < -5 && speed > 1.5) || (pedalCut && speed > safeSpeed * .82)) return 0;
+  // At low speed a pacer needs to accelerate out of the bend, not coast to a permanent standstill.
+  return baseWatts * Math.max(.65, gradeMultiplier) * warmupFactor;
+}
 function pacerWarmupFactor(distance) {
   if (distance < 100) return .75;
   if (distance < 500) return .90;
@@ -3131,7 +3137,7 @@ function planPacerLanes() {
 function updatePacerSimulation(dt, paused) {
   if (!pacerSession.active || !window.icsaActivity) { $('pacerPanel').hidden = true; return; }
   if (!pacerSession.startedMoving) {
-    if (!paused && bike.dev && telemetry.trainerPowerSeen && Number(telemetry.live.power) > 5) pacerSession.startedMoving = true;
+    if (!paused && (Number(st.dist) > 1 || Number(st.v) > .3 || Math.max(Number(telemetry.live.power) || 0, Number(st.power) || 0) > 5)) pacerSession.startedMoving = true;
     else { if (performance.now() - pacerSession.lastHudAt > 150) renderPacerHud(); return; }
   }
   if (!paused) {
@@ -3146,11 +3152,8 @@ function updatePacerSimulation(dt, paused) {
       const gradePct = pacerGradePercent(rider.pose);
       const turn = pacerTurnEnvelope(rider);
       const baseWatts = Math.max(0, Number(config.watts) || 225);
-      const downhillOverFive = gradePct < -5;
-      const adjustedWatts = downhillOverFive ? 0 : baseWatts * pacerGradeMultiplier(gradePct) * pacerWarmupFactor(rider.warmupDistance);
-      const hardZero = downhillOverFive || turn.pedalCut || rider.hold;
-      const target = hardZero ? 0 : adjustedWatts;
-      if (hardZero) rider.power = 0;
+      const target = pacerTargetPower({ baseWatts, gradeMultiplier: pacerGradeMultiplier(gradePct), warmupFactor: pacerWarmupFactor(rider.warmupDistance), gradePct, speed: rider.speed, safeSpeed: turn.safeSpeed, pedalCut: turn.pedalCut, hold: rider.hold });
+      if (target === 0) rider.power = 0;
       else rider.power += (target - rider.power) * Math.min(1, dt * 3);
       const v = rider.speed;
       const slope = gradePct > 0 ? gradePct / 100 : gradePct / 200;
@@ -8616,7 +8619,25 @@ function updateRideClimbDetail(routeState) {
   canvas.dataset.aheadMeters = String(Math.round(profile?.ahead ?? 0));
   paintClimbDetail(canvas, profile, fallback);
 }
-let rideProfileDrawAt = 0, climbDetailDrawAt = 0;
+let rideProfileDrawAt = 0, climbDetailDrawAt = 0, overviewProfileCache = null;
+let courseAscentKey = null, courseAscentValue = null;
+function currentCourseAscent() {
+  if (WORLD_ROUTE) return null;
+  const key = LIVE_ROUTE ? liveProfileKey : COURSE;
+  if (key !== courseAscentKey) {
+    courseAscentKey = key;
+    courseAscentValue = P.reduce((sum, point, index) =>
+      index ? sum + Math.max(0, point.y - P[index - 1].y) : sum, 0);
+    if (LOOP_ROUTE) courseAscentValue += Math.max(0, P[0].y - P.at(-1).y);
+  }
+  return courseAscentValue;
+}
+function rideOverviewTotals(itinerary, worldRoute, elevationAvailable, courseLength, courseAscent) {
+  return {
+    distance: itinerary?.distanceMeters ?? (worldRoute ? null : courseLength),
+    ascent: elevationAvailable ? itinerary?.ascentMeters ?? (worldRoute ? null : courseAscent) : null,
+  };
+}
 function drawRideElevationProfile(force = false) {
   const canvas = $('rideProfileCanvas');
   if (!canvas || $('rideProfilePanel').hidden) return;
@@ -8628,24 +8649,35 @@ function drawRideElevationProfile(force = false) {
   if (!force && now - rideProfileDrawAt < 180) return;
   rideProfileDrawAt = now;
   const routeState = WORLD_ROUTE ? worldRouteRuntime.getState() : null;
+  const itinerary = selectedWorldItinerary();
+  const elevationAvailable = COURSE !== 'custom' || real?.gpxElevationAvailable !== false;
+  const totals = rideOverviewTotals(itinerary, WORLD_ROUTE, elevationAvailable, LEN, currentCourseAscent());
+  const lang = window.ICSA_I18N?.language || 'en';
+  const display = (value, scale, places) => value == null || !Number.isFinite(value) ? '—' :
+    (value / scale).toLocaleString(lang, {minimumFractionDigits:places, maximumFractionDigits:places});
+  $('rideProfileAscent').textContent = `${display(elevationAvailable ? window.icsaActivity?.ascentMeters ?? 0 : null, 1, 0)} / ${display(totals.ascent, 1, 0)} m`;
+  $('rideProfileAscent').title = window.ICSA_I18N?.t('Climbed / total elevation gain') || 'Climbed / total elevation gain';
+  $('rideProfilePosition').textContent = `${display(Number(st.dist) || 0, 1000, 1)} / ${display(totals.distance, 1000, 1)} km`;
+  $('rideProfilePosition').title = window.ICSA_I18N?.t('Ridden / total distance') || 'Ridden / total distance';
   const rect = canvas.getBoundingClientRect(), ratio = Math.min(devicePixelRatio || 1, 2);
   if (!rect.width || !rect.height) return;
   canvas.width = Math.max(1, Math.round(rect.width * ratio));
   canvas.height = Math.max(1, Math.round(rect.height * ratio));
   const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   const w = rect.width, h = rect.height, pad = 4;
-  const routeEndsAtJunction = WORLD_ROUTE && worldRouteGraph.junctions.some(junction => junction.id === routeState.toNodeId);
-  const profileLength = WORLD_ROUTE ? Math.max(1, routeState.segmentLengthMeters) : LEN;
-  const profileStart = WORLD_ROUTE ? Math.max(0, routeState.progressMeters - routeState.segmentProgressMeters) : 0;
+  const wholeItinerary = WORLD_ROUTE && itinerary && Number.isFinite(totals.distance) && totals.distance > 0;
+  const profileLength = wholeItinerary ? totals.distance : WORLD_ROUTE ? Math.max(1, routeState.segmentLengthMeters) : LEN;
+  const profileStart = WORLD_ROUTE && !wholeItinerary ? Math.max(0, routeState.progressMeters - routeState.segmentProgressMeters) : 0;
   const count = WORLD_ROUTE
     ? Math.min(240, Math.max(2, Math.ceil(profileLength / 30) + 1))
     : Math.min(240, Math.max(2, N));
-  const elevations = Array.from({ length: count }, (_, i) => {
+  const elevations = wholeItinerary && overviewProfileCache ? overviewProfileCache : Array.from({ length: count }, (_, i) => {
     const ratioAlong = i / (count - 1);
     return WORLD_ROUTE
       ? worldRouteRuntime.sampleAt(profileStart + ratioAlong * profileLength).elevationMeters
       : P[Math.round(ratioAlong * (N - 1))]?.y || 0;
   });
+  if (wholeItinerary) overviewProfileCache = elevations;
   const lo = Math.min(...elevations), hi = Math.max(...elevations), span = Math.max(2, hi - lo);
   const xy = elevations.map((e, i) => [pad + i / (count - 1) * (w - pad * 2), h - pad - (e - lo) / span * (h - pad * 2)]);
   ctx.clearRect(0, 0, w, h);
@@ -8654,21 +8686,18 @@ function drawRideElevationProfile(force = false) {
   for (let i=1;i<xy.length;i++) { ctx.beginPath(); ctx.moveTo(...xy[i-1]); ctx.lineTo(...xy[i]); ctx.strokeStyle = elevations[i] > elevations[i-1] ? '#ffb447' : '#78d985'; ctx.lineWidth=3; ctx.lineCap='round'; ctx.stroke(); }
   if (COURSE === 'custom' && real?.gpxElevationAvailable === false) {
     ctx.clearRect(0,0,w,h); ctx.fillStyle='rgba(255,255,255,.72)'; ctx.font='10px sans-serif'; ctx.textAlign='center'; ctx.fillText('Elevation data unavailable',w/2,h/2);
-    $('rideProfilePosition').textContent = 'Elevation unknown'; $('rideProfileEnd').textContent = `${(LEN/1000).toFixed(1)} km`; return;
+    return;
   }
   const progress = WORLD_ROUTE
-    ? Math.max(0, Math.min(1, routeState.segmentProgressMeters / profileLength))
+    ? Math.max(0, Math.min(1, (wholeItinerary ? routeState.progressMeters : routeState.segmentProgressMeters) / profileLength))
     : LEN > 0 ? (LOOP_ROUTE ? ((st.s % LEN) + LEN) % LEN / LEN : Math.max(0, Math.min(1, st.s / LEN))) : 0;
   const px = pad + progress * (w - pad * 2), py = h - pad - ((elevations[Math.round(progress * (count - 1))] ?? lo) - lo) / span * (h - pad * 2);
   ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1; ctx.stroke();
   ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2); ctx.fillStyle='#fff'; ctx.fill(); ctx.strokeStyle='#17151d'; ctx.lineWidth=2; ctx.stroke();
-  const km = profileLength / 1000;
   const profileRouteName = selectedWorldItinerary()?.name || (COURSE === 'custom' ? customSaved?.name || 'GPX route' : WORLD_TUESDAY ? 'World Map · Tuesday Hill Loop' : WORLD_ROUTE ? 'Tidefold Coast · World Map' : COURSE === 'leckhampton' ? 'Leckhampton Hill' : LIVE_ROUTE ? `Terrain Profile Route · ${LIVE_PROFILES[liveProfileKey].name}` : SURFACE_LAB ? 'NEO Surface Lab' : TRACK_ROUTE ? '1 km Athletics Track' : 'Alpine Valley');
   const profileTitle = window.ICSA_I18N?.t(profileRouteName) || profileRouteName;
   $('rideProfileTitle').textContent = profileTitle;
   $('rideProfilePanel').setAttribute('aria-label', `Route elevation profile for ${profileTitle}`);
-  $('rideProfilePosition').textContent = `${(progress * km).toFixed(1)} / ${km.toFixed(1)} km`;
-  $('rideProfileEnd').textContent = `${km.toFixed(1)} km`;
 }
 function liveElevationPreview(key = liveProfileKey) {
   let elevation = 0;
@@ -10090,7 +10119,15 @@ const MASS = 80, LANE_OFFSETS = TRACK_ROUTE
   : { left: -1.75, center: 0, right: 1.75 }, clock = new THREE.Clock();
 let laneOffset = LANE_OFFSETS[settings.lanePosition], targetLaneOffset = laneOffset;
 const pose = mkPose(), look = new V3(), sunNdc = new V3(), fwd = new V3();
-const playerRoadContact={}, playerRoadAhead={}, playerLeanProbe={}, cameraRoadBehind={}, streamRoadContact={};
+const playerRoadContact={}, playerRoadAhead={}, playerLeanProbe={}, cameraRoadBehind={}, streamRoadContact={}, cornerRoadContact={};
+let rideCornerOffset = 0, rideCornerPreview = null;
+function rideCornerPoint(meters) {
+  if (WORLD_ROUTE) return worldRouteRuntime.sampleAt(Math.max(0, meters));
+  const pos = LOOP_ROUTE ? ((meters % LEN) + LEN) % LEN : Math.max(0, Math.min(LEN, meters));
+  const fraction = pos / LEN * (LOOP_ROUTE ? N : N - 1), index = Math.floor(fraction);
+  const a = P[index % N], b = P[LOOP_ROUTE ? (index + 1) % N : Math.min(N - 1, index + 1)], t = fraction - index;
+  return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+}
 let lean = 0, phase = 0, huT = 0, first = true, playerBike = null;
 function updateVisiblePlayerBike() {
   const active=cameraViewIndex>=2 && !!window.icsaActivity;
@@ -10098,7 +10135,7 @@ function updateVisiblePlayerBike() {
   playerBike??=makePacerCyclist('player-bike',settings.kit);
   if(playerBike.kitId!==settings.kit)applyRiderKit(playerBike,settings.kit);
   playerBike.root.visible=true;
-  if(!placeRiderOnRoad(playerBike,st.s,laneOffset))return;
+  if(!placeRiderOnRoad(playerBike,st.s,laneOffset + rideCornerOffset))return;
   playerBike.crankArm.rotation.x=phase;
   updatePacerLegs(playerBike,phase);updatePacerArms(playerBike,0,0,0);updatePacerDrivetrain(playerBike,phase);
   for(const wheel of playerBike.wheels)wheel.rotation.x=st.dist/.337;
@@ -10585,6 +10622,12 @@ function tick() {
   st.v = rideSpeedStep({speed:v,power:st.power,gradePercent:rollingGradePercent,
     mass:Math.max(40, Number(settings.weight)||75)+8,rollingResistance:rollingCrr,windAlong:wind.along,
     windAcross:wind.across,draft:playerDraftFactor,dt,moving:bikeAdvancing});
+  if (bikeAdvancing && !TRACK_ROUTE) {
+    if (!rideCornerPreview || Math.abs(st.s - rideCornerPreview.station) >= 1.5 || Math.abs(st.v - rideCornerPreview.speed) >= 1.2) {
+      rideCornerPreview = { station: st.s, speed: st.v, ...previewRideCorner(rideCornerPoint, st.s, st.v) };
+    }
+    st.v = trimRideCornerSpeed(st.v, rideCornerPreview.maxSpeed, dt);
+  } else rideCornerPreview = null;
   if (!paused && SCENERY !== null && bike.dev) {
     st.v = v + (5 - v) * Math.min(1, dt);                 // a steady 18 km/h, whatever the gradient
     scene_t += dt;
@@ -10655,10 +10698,19 @@ function tick() {
   laneOffset += (targetLaneOffset - laneOffset) * Math.min(1, dt * 3);
   // The actual riding position always follows the surface. The two aerial
   // views may move the camera away from that line, without moving the rider.
-  const onRoad=sampleRoadContact(st.s, laneOffset + sway*.004*effort, playerRoadContact);
-  const forward=sampleRoadContact(st.s+cameraLookDistance,laneOffset,playerRoadAhead);
+  const canCutCorner = rideCornerPreview && !worldRaceStarted && settings.lanePosition === 'center'
+    && !pacerSession.riders.some(rider => !rider.pending && !rider.finished && Math.abs(rider.distance - st.dist) < 14);
+  const cornerTarget = canCutCorner ? rideCornerPreview.lateralMeters : 0;
+  rideCornerOffset += (cornerTarget - rideCornerOffset) * Math.min(1, dt * 3);
+  const baseContact = Math.abs(rideCornerOffset) > .001 && sampleRoadContact(st.s, laneOffset, cornerRoadContact);
+  const cornerRoom = baseContact ? Math.max(0, Number(baseContact.laneAvailable) - .55) || 0 : 0;
+  const cut = canCutCorner ? Math.max(-cornerRoom, Math.min(cornerRoom, rideCornerOffset)) : 0;
+  if (!canCutCorner || Math.abs(rideCornerOffset) > cornerRoom) rideCornerOffset = cut;
+  const playerLane = laneOffset + cut;
+  const onRoad=sampleRoadContact(st.s, playerLane + sway*.004*effort, playerRoadContact);
+  const forward=sampleRoadContact(st.s+cameraLookDistance,playerLane,playerRoadAhead);
   const rider=onRoad??{x:pose.p.x,y:pose.p.y,z:pose.p.z,tx:pose.t.x,tz:pose.t.z};
-  const leanPoint=sampleRoadContact(st.s+cameraProbeDistance,laneOffset,playerLeanProbe)??rider;
+  const leanPoint=sampleRoadContact(st.s+cameraProbeDistance,playerLane,playerLeanProbe)??rider;
   const kappa=-(rider.tz*leanPoint.tx-rider.tx*leanPoint.tz)/cameraProbeDistance;
   const targetLean=Math.max(-.1,Math.min(.1,Math.atan(st.v*st.v*kappa/9.81)*.55));
   lean+=(targetLean-lean)*Math.min(1,dt*3);
@@ -10678,7 +10730,7 @@ function tick() {
   } else {
     const helicopter=cameraViewIndex===3;
     const from=st.s-(helicopter?14:10);
-    const behind=sampleRoadContact(WORLD_ROUTE?Math.max(0,from):from,laneOffset,cameraRoadBehind)??rider;
+    const behind=sampleRoadContact(WORLD_ROUTE?Math.max(0,from):from,playerLane,cameraRoadBehind)??rider;
     const offset=helicopter?6:0;
     camera.position.set(behind.x-behind.tz*offset,behind.y+(helicopter?16:10),behind.z+behind.tx*offset);
     if(helicopter)look.set(rider.x+rider.tx*3,rider.y+1,rider.z+rider.tz*3);else look.y+=.5;
