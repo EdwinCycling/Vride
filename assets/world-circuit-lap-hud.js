@@ -14,3 +14,13 @@ export function circuitLapCheckpoint(previous, current) {
   if (current.checkpoint % 2) return { type: 'half', lap: current.lap, remaining: current.remaining };
   return { type: 'finish', lap: current.lap - 1, next: current.lap };
 }
+
+export const DEFAULT_CIRCUIT_LAP_GOAL = 2;
+export const MAX_CIRCUIT_LAP_GOAL = 99;
+export function normalizeCircuitLapGoal(value) {
+  if (value == null || String(value).trim() === '' || !Number.isFinite(Number(value))) return DEFAULT_CIRCUIT_LAP_GOAL;
+  return Math.max(1, Math.min(MAX_CIRCUIT_LAP_GOAL, Math.round(Number(value))));
+}
+export function circuitLapGoalReached(event, goal) {
+  return event?.type === 'finish' && event.lap === normalizeCircuitLapGoal(goal);
+}

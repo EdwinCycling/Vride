@@ -409,3 +409,10 @@
 .atlas-destination-picker .activity-dialog-actions { max-width:none; }
 
 #worldCircuitCheckpoint:not([hidden]) { display:block; margin-top:4px; color:#d5f693; font-weight:750; }
+
+.lap-goal-picker:not([hidden]) {display:grid;gap:4px;padding:8px 10px;margin:6px 0;border:1px solid #81967655;border-radius:8px;}
+.lap-goal-picker label {display:flex;gap:10px;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;}
+.lap-goal-picker input {box-sizing:border-box;width:72px;max-width:100%;padding:5px 6px;border:1px solid #819676;border-radius:5px;font:inherit;color:#202720;background:#fff;}
+.lap-goal-picker small {font-size:10px;line-height:1.35;}
+#routeStartPrompt #cockpitLapGoalPicker {grid-column:1 / -1;margin:4px 0 0;}
+#routeStartPrompt #cockpitLapGoalPicker span {color:inherit;font-size:inherit;}

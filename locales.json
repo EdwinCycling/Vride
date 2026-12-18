@@ -1,5 +1,10 @@
 {
   "nl": {
+    "Lap goal": "Rondedoel",
+    "Keep riding after your lap goal.": "Na je rondedoel kun je gewoon doorrijden.",
+    "Goal: {laps} laps": "Doel: {laps} rondes",
+    "Lap goal reached": "Rondedoel gehaald",
+    "Lap goal reached. Keep riding!": "Rondedoel gehaald. Rijd gerust door!",
     "Toscaanse GPX met een korte verbinding die het terugrijstuk overslaat en een sluitingsweg naar de start.": "Toscaanse GPX met een korte verbinding die het terugrijstuk overslaat en een lus terug naar de start.",
     "Lap {lap}": "Ronde {lap}",
     "Start of lap {lap}": "Start ronde {lap}",
@@ -1983,6 +1988,11 @@
     "Connect trainer and continue": "Trainer verbinden en doorgaan"
   },
   "de": {
+    "Lap goal": "Rundenziel",
+    "Keep riding after your lap goal.": "Du kannst nach Erreichen deines Rundenziels weiterfahren.",
+    "Goal: {laps} laps": "Ziel: {laps} Runden",
+    "Lap goal reached": "Rundenziel erreicht",
+    "Lap goal reached. Keep riding!": "Rundenziel erreicht. Fahr einfach weiter!",
     "Toscaanse GPX met een korte verbinding die het terugrijstuk overslaat en een sluitingsweg naar de start.": "Toskanischer GPX-Kurs mit kurzer Verbindung ohne Wendepassage und Rundenschluss zum Start.",
     "Lap {lap}": "Runde {lap}",
     "Start of lap {lap}": "Start von Runde {lap}",

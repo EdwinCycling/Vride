@@ -5,7 +5,7 @@ import { WORLD_MAP_GRAPH } from '../assets/world-map-graph.js';
 import { buildWorldRouteGeometry } from '../assets/world-route-geometry.js';
 import { WORLD_CIRCUITS, compileWorldCircuit } from '../assets/world-circuits.js';
 import { createWorldRouteRuntime } from '../assets/world-route-runtime.js';
-import { circuitLapInfo, circuitLapCheckpoint } from '../assets/world-circuit-lap-hud.js';
+import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from '../assets/world-circuit-lap-hud.js';
 
 test('Pienza changes lap only at the actual start line, including the closure road', () => {
   const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
@@ -39,7 +39,23 @@ test('Pienza changes lap only at the actual start line, including the closure ro
 test('checkpoint display is scoped to a chosen world circuit and included in offline cache', () => {
   const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
   const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-  assert.match(ride,/worldSelectedCircuit && now >= worldCircuitDisplayAt/);
+  assert.match(ride,/worldSelectedTrial \? null : worldSelectedCircuit/);
+  assert.match(ride,/worldRouteRuntimeModule.createWorldRouteRuntime/);
   assert.match(ride,/id="worldCircuitCheckpoint" role="status"/);
-  assert.ok(sw.includes('/assets/world-circuit-lap-hud.js?v=1'));
+  assert.ok(sw.includes('/assets/world-circuit-lap-hud.js?v=2'));
+});
+
+test('default two laps, validated 1–99, then the rider can keep counting above the goal or input maximum',()=>{
+  assert.equal(normalizeCircuitLapGoal(null),2);
+  assert.equal(normalizeCircuitLapGoal(''),2);
+  assert.equal(normalizeCircuitLapGoal('abc'),2);
+  assert.equal(normalizeCircuitLapGoal(0),1);
+  assert.equal(normalizeCircuitLapGoal(103),99);
+  assert.equal(normalizeCircuitLapGoal('4'),4);
+  const a=circuitLapInfo(999,1000), b=circuitLapInfo(1000,1000), c=circuitLapInfo(1999,1000),d=circuitLapInfo(2000,1000);
+  assert.equal(circuitLapGoalReached(circuitLapCheckpoint(a,b),2),false);
+  assert.equal(circuitLapGoalReached(circuitLapCheckpoint(c,d),2),true);
+  assert.equal(d.lap,3);
+  assert.equal(circuitLapGoalReached(circuitLapCheckpoint(c,d),1),false);
+  assert.equal(circuitLapInfo(100001,1000).lap,101);
 });
