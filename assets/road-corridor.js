@@ -18,7 +18,8 @@ const REPLAY_CERTIFICATES = {
   ]}
 };
 export function sharedRoadOptionsFor(segment) {
-  const recorded=REPLAY_CERTIFICATES[segment.id];
+  const forward = segment.id==='pienza-route' && segment.forwardAlignment;
+  const recorded=forward ? {length:segment.lengthMeters, rules:[{...REPLAY_CERTIFICATES['pienza-route'].rules[0],to:15150}]} : REPLAY_CERTIFICATES[segment.id];
   if(!recorded||segment.lengthMeters!==recorded.length)return {};
   return {calibratedReplays:recorded.rules.map(rule=>({...rule,
     from:rule.from/recorded.length,to:rule.to/recorded.length,
@@ -26,13 +27,14 @@ export function sharedRoadOptionsFor(segment) {
   })),
     // The second Pienza pass runs alongside its departure. Welding the
     // clipped corners to two different heights produced vertical needles.
-    weldlessRanges: segment.id==='pienza-route' ? [[8210/27563,8360/27563]] : []
+    weldlessRanges: segment.id==='pienza-route' ? [[8210/recorded.length,8360/recorded.length],...(forward?[[15170/recorded.length,15390/recorded.length]]:[])] : [],
+    noLevelSeamRanges:forward?[[15170/recorded.length,15390/recorded.length]]:[]
   };
 }
 
 export function createSharedRoadCorridor(points, heightAt, {
   sampleStep = 3, maxSeparation = 7.5, maxHeightDifference = 3,
-  minParallelRun = 84, minRevisitDistance = 150, transitionMeters = 24, calibratedReplays = [], weldlessRanges = []
+  minParallelRun = 84, minRevisitDistance = 150, transitionMeters = 24, calibratedReplays = [], weldlessRanges = [], noLevelSeamRanges = []
 } = {}) {
   const edges = [], buckets = new Map(), cellSize = 12;
   const key = (x, z) => `${x}:${z}`;
@@ -170,6 +172,7 @@ export function createSharedRoadCorridor(points, heightAt, {
   }
   const seamBands=ranges.flatMap(r=>[r.matches[0],r.matches.at(-1)]);
   function levelSeam(d,point){
+    if(noLevelSeamRanges.some(([a,b])=>d>=a*length&&d<=b*length))return point;
     const seam=seamBands.find(match=>Math.abs(match.d-d)<=32);
     if(!seam||d<1e-6||d>length-1e-6)return point;
     // At a loop merge, two recordings may differ by metres vertically even

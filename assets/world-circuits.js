@@ -1,5 +1,5 @@
 import { createElevationProfileSampler } from './world-route-runtime.js?v=16';
-import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=37';
+import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=38';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */
 const NETWORK_ROADS=WORLD_MAP_GRAPH.segments.filter(segment=>!['trail','sand'].includes(segment.kind));
@@ -43,7 +43,7 @@ export const WORLD_CIRCUITS = [
  {id:'leuven-city',name:'Leuven · Bochtenwerk & Korte Klimmen',category:'flat',start:'leuven-city-start',description:'15.4 km met veel bochten en korte klimmen, plus een duidelijk gemarkeerde synthetische sluiting van 0.1 km.',edges:['leuven-city-route','leuven-city-close']},
  {id:'tuesday-group-ride-flanders',name:'Vlaanderens Mooiste',category:'hills',start:'tuesday-flanders-start',description:'19.9 km geregistreerde GPX door Vlaanderen plus 1.8 km synthetische sluitingsweg.',edges:['tuesday-flanders-route','tuesday-flanders-close']},
  {id:'tuesday-group-ride-border',name:'Borderlands · Epische Grensrit',category:'mountain',start:'tuesday-border-start',description:'30.2 km geregistreerde GPX plus 3.6 km synthetische sluitingsweg.',edges:['tuesday-border-route','tuesday-border-close']},
- {id:'pienza',name:'Pienza · Toscaanse Heuvels',category:'mountain',start:'pienza-start',description:'27.6 km geregistreerde GPX door de Toscaanse heuvels plus 1.3 km synthetische sluitingsweg.',edges:['pienza-route','pienza-close']},
+ {id:'pienza',name:'Pienza · Toscaanse Heuvels',category:'mountain',start:'pienza-start',description:'Toscaanse GPX met een korte verbinding die het terugrijstuk overslaat en een sluitingsweg naar de start.',edges:['pienza-route','pienza-close']},
  {id:'lowlands-duo',name:'Lowlands Duo · Leuven & Vlaanderen',category:'big',start:'leuven-city-start',description:'Rijd Leuven en Vlaanderen achter elkaar via de gezamenlijke landweg en de aparte toegangsweg.',edges:['leuven-city-route','leuven-city-close','leuven-to-tuesday-flanders','tuesday-flanders-access','tuesday-flanders-route','tuesday-flanders-close','-tuesday-flanders-access','-leuven-to-tuesday-flanders']},
  {id:'borderlands-pienza-duo',name:'Borderlands & Toscane · Duo',category:'big',start:'tuesday-border-start',description:'Borderlands en de Toscaanse heuvels, verbonden met een duidelijke heen-en-terugverbinding.',edges:['tuesday-border-route','tuesday-border-close','tuesday-border-to-pienza','pienza-route','pienza-close','-tuesday-border-to-pienza']},
  {id:'four-gpx-grand-tour',name:'Vier GPX-regio’s · Grand Tour',category:'combined',start:'leuven-city-start',description:'Alle vier GPX-rondes en hun lusafsluitingen, verbonden via vier kronkelende landwegen.',edges:TOTAL_ALL_EDGES},

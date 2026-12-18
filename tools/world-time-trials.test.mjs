@@ -39,7 +39,7 @@ test('Remco challenges are finite 50–100 km routes with unique roads and disti
     ['tt-remco-flanders-borderlands', 59893, 1114],
     ['tt-remco-coast-stelvio', 66864, 1802],
     ['tt-remco-coast-stelvio-valley', 83213, 1801],
-    ['tt-remco-flanders-pienza', 94068, 2244],
+    ['tt-remco-flanders-pienza', 83120, 1929],
   ]);
   for (const route of challenges) {
     assert.ok(route.distanceMeters >= 50000 && route.distanceMeters <= 100000, `${route.id}: ${route.distanceMeters}`);
@@ -175,4 +175,13 @@ test('ordinary World Map circuits remain closed and repeated', () => {
   assert.equal(ride.getState().finite, false);
   assert.equal(ride.getState().circuitLeg, 0);
   assert.ok(ride.getState().progressMeters > circuit.distanceMeters * 2);
+});
+
+test('rewritten courses do not compare a PB set on another distance or discard the old activity',()=>{
+  const past={id:'old-pienza',distanceMeters:27563,timeTrial:{routeId:'tt-pienza-hills',distanceMeters:27563,status:'finished',finishTimeSeconds:2710}};
+  const current={id:'current',distanceMeters:16615,timeTrial:{routeId:'tt-pienza-hills',distanceMeters:16615,status:'finished',finishTimeSeconds:2850}};
+  const course={id:'tt-pienza-hills',distanceMeters:16615};
+  assert.equal(getWorldTimeTrialRecords([past],course).size,0);
+  assert.equal(getWorldTimeTrialRecords([past,current],course).get(course.id).activityId,'current');
+  assert.equal(getWorldTimeTrialRecords([past]).get(course.id).activityId,'old-pienza');
 });

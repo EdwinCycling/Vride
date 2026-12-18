@@ -1,5 +1,6 @@
 {
   "nl": {
+    "Toscaanse GPX met een korte verbinding die het terugrijstuk overslaat en een sluitingsweg naar de start.": "Toscaanse GPX met een korte verbinding die het terugrijstuk overslaat en een lus terug naar de start.",
     "Lap {lap}": "Ronde {lap}",
     "Start of lap {lap}": "Start ronde {lap}",
     "Halfway through lap {lap} · {distance} km to go": "Halverwege ronde {lap} · nog {distance} km",
@@ -1672,6 +1673,7 @@
     "Synthetic close · 1.8 km": "Synthetische sluiting · 1,8 km",
     "GPX route · Pienza · Toscaanse Heuvels": "GPX-route · Pienza · Toscaanse Heuvels",
     "Pienza · Toscaanse Heuvels · 27.6 km": "Pienza · Toscaanse Heuvels · 27,6 km",
+    "Pienza · Toscaanse Heuvels · 16.6 km": "Pienza · Toscaanse Heuvels · 16,6 km",
     "Pienza · Toscaanse Heuvels synthetic closing road": "Pienza · Toscaanse Heuvels: synthetische sluitingsweg",
     "Synthetic close · 1.3 km": "Synthetische sluiting · 1,3 km",
     "Leuven–Vlaanderen Road": "Leuven–Vlaanderenweg",
@@ -1981,6 +1983,7 @@
     "Connect trainer and continue": "Trainer verbinden en doorgaan"
   },
   "de": {
+    "Toscaanse GPX met een korte verbinding die het terugrijstuk overslaat en een sluitingsweg naar de start.": "Toskanischer GPX-Kurs mit kurzer Verbindung ohne Wendepassage und Rundenschluss zum Start.",
     "Lap {lap}": "Runde {lap}",
     "Start of lap {lap}": "Start von Runde {lap}",
     "Halfway through lap {lap} · {distance} km to go": "Halbzeit in Runde {lap} · noch {distance} km",
@@ -3653,6 +3656,7 @@
     "Synthetic close · 1.8 km": "Synthetischer Rundenschluss · 1,8 km",
     "GPX route · Pienza · Toscaanse Heuvels": "GPX-Route · Pienza · Toskanische Hügel",
     "Pienza · Toscaanse Heuvels · 27.6 km": "Pienza · Toskanische Hügel · 27,6 km",
+    "Pienza · Toscaanse Heuvels · 16.6 km": "Pienza · Toskanische Hügel · 16,6 km",
     "Pienza · Toscaanse Heuvels synthetic closing road": "Pienza · Toskanische Hügel: synthetische Schlussstraße",
     "Synthetic close · 1.3 km": "Synthetischer Rundenschluss · 1,3 km",
     "Leuven–Vlaanderen Road": "Leuven–Flandern-Straße",

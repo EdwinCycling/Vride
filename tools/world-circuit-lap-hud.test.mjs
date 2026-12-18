@@ -15,7 +15,7 @@ test('Pienza changes lap only at the actual start line, including the closure ro
   const start = snapshot();
   assert.deepEqual(circuitLapCheckpoint(null,start),{type:'start',lap:1});
   assert.equal(circuitLapCheckpoint(start,start),null);
-  r.advance(13700);
+  r.advance(c.distanceMeters/2 - 100);
   assert.equal(snapshot().lap,1);
   assert.equal(circuitLapCheckpoint(start,snapshot()),null);
   const beforeHalf = snapshot();

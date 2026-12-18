@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { KPI_FAMILY_ORDER, compactKpiLabel, kpiIcon } from '../assets/ride-kpi-labels.js';
+const ALL_METRIC_GROUPS = [['Power & training', new Set(['power'])]];
 
 test('rolling metric selections render without a static metric definition', async () => {
   const source = (await readFile(new URL('../ride.html', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
@@ -14,7 +16,7 @@ test('rolling metric selections render without a static metric definition', asyn
   const renderMetrics = new Function(
     '$', 'settings', 'availableMetrics', 'metricDefinitions', 'window', 'document',
     'allMetricLabel', 'formatMetric', 'metricValue', 'zoneDistributionMarkup',
-    'renderZoneHud', 'renderAllMetrics',
+    'renderZoneHud', 'renderAllMetrics', 'KPI_FAMILY_ORDER', 'compactKpiLabel', 'kpiIcon', 'ALL_METRIC_GROUPS',
     `return function renderMetrics() {${match[1]}\n}`,
   )(
     id => elements[id],
@@ -29,6 +31,7 @@ test('rolling metric selections render without a static metric definition', asyn
     () => '',
     () => {},
     () => {},
+    KPI_FAMILY_ORDER, compactKpiLabel, kpiIcon, ALL_METRIC_GROUPS,
   );
 
   assert.doesNotThrow(() => renderMetrics());
@@ -49,7 +52,7 @@ test('an unknown saved metric cannot stop route page initialization', async () =
   const renderMetrics = new Function(
     '$', 'settings', 'availableMetrics', 'metricDefinitions', 'window', 'document',
     'allMetricLabel', 'formatMetric', 'metricValue', 'zoneDistributionMarkup',
-    'renderZoneHud', 'renderAllMetrics',
+    'renderZoneHud', 'renderAllMetrics', 'KPI_FAMILY_ORDER', 'compactKpiLabel', 'kpiIcon', 'ALL_METRIC_GROUPS',
     `return function renderMetrics() {${match[1]}\n}`,
   )(
     id => elements[id],
@@ -64,6 +67,7 @@ test('an unknown saved metric cannot stop route page initialization', async () =
     () => '',
     () => {},
     () => {},
+    KPI_FAMILY_ORDER, compactKpiLabel, kpiIcon, ALL_METRIC_GROUPS,
   );
 
   assert.doesNotThrow(() => renderMetrics());

@@ -1,4 +1,4 @@
-import { compileWorldCircuit } from './world-circuits.js?v=23';
+import { compileWorldCircuit } from './world-circuits.js?v=24';
 
 export const WORLD_TIME_TRIALS = Object.freeze([
   { id: 'tt-coast-sprint', name: 'Coast Sprint', category: 'flat', terrainType: 'coastal', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Bay Junction', edges: ['coast-west'] },
@@ -202,7 +202,7 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
   };
 }
 
-export function getWorldTimeTrialRecords(activities = []) {
+export function getWorldTimeTrialRecords(activities = [], course = null) {
   const records = new Map();
   for (const activity of Array.isArray(activities) ? activities : []) {
     const result = activity?.timeTrial;
@@ -213,6 +213,7 @@ export function getWorldTimeTrialRecords(activities = []) {
     if (activity?.saved === false || !routeId || result?.status !== 'finished' ||
         !Number.isFinite(timeSeconds) || timeSeconds <= 0 || !Number.isFinite(courseDistance) || courseDistance <= 0 ||
         !Number.isFinite(riddenDistance) || riddenDistance + 1 < courseDistance) continue;
+    if (course && (routeId !== course.id || Math.abs(courseDistance - course.distanceMeters) > 1)) continue;
     const previous = records.get(routeId);
     if (!previous || timeSeconds < previous.timeSeconds) {
       records.set(routeId, {

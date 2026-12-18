@@ -1,4 +1,5 @@
 import { STELVIO_ROUTE_DATA as STELVIO } from './stelvio-route-data.js?v=1';
+import { pienzaForwardCourse } from './pienza-forward.js?v=1';
 import { WORLD_GPX_ROUTES } from './world-gpx-route-data.js?v=4';
 
 function pineHollowSwitchbackPoints() {
@@ -76,7 +77,8 @@ const GPX_ADDITIONAL_NODES = [
     elevationMeters: WORLD_GPX_ROUTES.find(route => route.id === 'tuesdayFlanders').startElevationMeters, worldPosition: mapPointToWorld([1148, 463]) }
 ];
 const GPX_MAP_NODES = [...GPX_WORLD_NODES, ...GPX_ADDITIONAL_NODES];
-const GPX_ROUTE_SEGMENTS = WORLD_GPX_ROUTES.flatMap(route => {
+const GPX_ROUTE_SEGMENTS = WORLD_GPX_ROUTES.flatMap(recorded => {
+  const route = pienzaForwardCourse(recorded, WORLD_MAP_METERS_PER_UNIT);
   const stem = route.id.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
   const start = `${stem}-start`, finish = `${stem}-finish`, routeLabel = route.title;
   const endPoint = route.geometryPoints.at(-1);
@@ -84,7 +86,7 @@ const GPX_ROUTE_SEGMENTS = WORLD_GPX_ROUTES.flatMap(route => {
     { id: `${stem}-route`, name: routeLabel, kind: 'gpx-route', from: start, to: finish, lengthMeters: route.lengthMeters,
       landscape: `GPX route · ${routeLabel}`, profileBaseMeters: route.startElevationMeters, source: route.source,
       geometryPoints: route.geometryPoints, geometryPointSpacingMeters: 20, mapPoints: route.mapPoints,
-      mapLabel: { x: route.mapStart[0], y: route.mapStart[1] - 13, text: `${routeLabel} · ${(route.lengthMeters / 1000).toFixed(1)} km` }, elevationProfile: route.elevationProfile },
+      mapLabel: { x: route.mapStart[0], y: route.mapStart[1] - 13, text: `${routeLabel} · ${(route.lengthMeters / 1000).toFixed(1)} km` }, elevationProfile: route.elevationProfile, ...(route.forwardAlignment ? {forwardAlignment:route.forwardAlignment} : {}) },
     { id: `${stem}-close`, name: `${routeLabel} synthetic closing road`, kind: 'gpx-connector', from: finish, to: start,
       lengthMeters: route.closingLengthMeters, landscape: 'Synthetic GPX loop closure', profileBaseMeters: route.endElevationMeters,
       source: `Synthetic mapped connector closing the ${route.source} endpoints; original GPX track and elevation are unchanged.`,

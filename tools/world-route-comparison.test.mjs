@@ -12,9 +12,9 @@ test('ten unique ISCA Grand Tours cover distinct distances, climbs, surfaces and
   const signatures = bigRoutes.map(route => route.legs.map(leg => `${leg.reverse ? '-' : ''}${leg.edgeId}`).join('|'));
   assert.equal(new Set(signatures).size, 10);
   assert.ok(Math.min(...bigRoutes.map(route => route.distanceKm)) < 40);
-  assert.ok(Math.max(...bigRoutes.map(route => route.distanceKm)) > 120);
+  assert.ok(Math.max(...bigRoutes.map(route => route.distanceKm)) > 110, 'longest tour stays above 110 km without Pienza’s reversed recording');
   assert.ok(Math.min(...bigRoutes.map(route => route.ascentMeters)) < 600);
-  assert.ok(Math.max(...bigRoutes.map(route => route.ascentMeters)) > 3500);
+  assert.ok(Math.max(...bigRoutes.map(route => route.ascentMeters)) > 3200);
   assert.ok(bigRoutes.every(route => route.legCount >= 6), 'each Big Route should ride at least six route sections');
   assert.ok(bigRoutes.every(route => route.edgeCount >= 5), 'each Big Route should include at least five distinct mapped roads');
   assert.deepEqual(new Set(bigRoutes.map(route => route.surface)), new Set(['road', 'mixed']));

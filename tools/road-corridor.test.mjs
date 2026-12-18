@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSharedRoadCorridor, sharedRoadOptionsFor, makeRoadSeamClipper, subtractPavementTriangle } from '../assets/road-corridor.js';
 import { buildWorldRouteGeometry, routePolylineLength } from '../assets/world-route-geometry.js';
+import { WORLD_GPX_ROUTES } from '../assets/world-gpx-route-data.js';
 import { WORLD_MAP_GRAPH } from '../assets/world-map-graph.js';
 import { createElevationProfileSampler, createWorldRouteRuntime } from '../assets/world-route-runtime.js';
 
@@ -101,7 +102,13 @@ test('secondary pavement is physically cut and welded to the unique asphalt foot
 });
 
 test('Pienza reverse replay cannot cover its own road with a ghost ribbon 7 metres higher', () => {
-  const edge=buildWorldRouteGeometry(WORLD_MAP_GRAPH).segments.find(r=>r.id==='pienza-route');
+  // Keep the original reverse-replay regression against the underlying recording.
+  const source=WORLD_GPX_ROUTES.find(route=>route.id==='pienza');
+  const originalGraph={...WORLD_MAP_GRAPH,segments:WORLD_MAP_GRAPH.segments.map(segment=>segment.id!=='pienza-route'?segment:{
+    ...segment,lengthMeters:source.lengthMeters,elevationProfile:source.elevationProfile,
+    geometryPoints:source.geometryPoints,mapPoints:source.mapPoints,forwardAlignment:undefined
+  })};
+  const edge=buildWorldRouteGeometry(originalGraph).segments.find(r=>r.id==='pienza-route');
   const profile=JSON.stringify(edge.elevationProfile), elevation=createElevationProfileSampler(edge.elevationProfile);
   const height=r=>elevation(r*edge.lengthMeters);
   const c=createSharedRoadCorridor(edge.mapPoints,height,sharedRoadOptionsFor(edge));

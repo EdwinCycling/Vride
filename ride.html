@@ -1813,7 +1813,7 @@ import { roadsideCandidates } from './assets/world-roadside.js?v=2';
 import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=2';
 import { windyCanyonWind, windMarkerPose, windScreenFlow } from './assets/world-windy.js?v=3';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas } from './assets/world-atlas-picker.js?v=1';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=23';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=24';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
 import { buildStelvioRoadSupports } from './assets/stelvio-road-support.js?v=1';
@@ -2228,12 +2228,12 @@ function harmonizeWorldRouteElevations(graph) {
 }
 let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
-  WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=37');
+  WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=38');
   worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=20');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=16');
-  const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=5');
+  const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=6');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
-  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=4');
+  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=5');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
   // Use the same centripetal curves as the original LiDAR course renderer.
   // The runtime, pavement mesh and terrain clearance now share this one road line.
@@ -7727,7 +7727,7 @@ function drawTimeTrialProfile(route) {
 }
 function renderTimeTrialDetail(route) {
   selectedTimeTrial = route;
-  const language = window.ICSA_I18N?.language || 'en', record = window.vrideGetWorldTimeTrialRecords?.().get(route.id);
+  const language = window.ICSA_I18N?.language || 'en', record = window.vrideGetWorldTimeTrialRecords?.(route).get(route.id);
   const distance = new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(route.distanceMeters / 1000);
   const ascent = new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(route.ascentMeters);
   const terrain = worldTranslate(worldTimeTrialModule?.WORLD_TIME_TRIAL_TERRAIN_LABELS?.[route.terrainType] || 'Rolling terrain');
@@ -7763,8 +7763,8 @@ async function openTimeTrialDialog() {
   $('timeTrialDialog').showModal();
   try {
     const [map, geometry, catalog] = await Promise.all([
-      import('./assets/world-map-graph.js?v=37'), import('./assets/world-route-geometry.js?v=16'),
-      import('./assets/world-time-trials.js?v=4')
+      import('./assets/world-map-graph.js?v=38'), import('./assets/world-route-geometry.js?v=16'),
+      import('./assets/world-time-trials.js?v=5')
     ]);
     worldTimeTrialModule = catalog;
     const graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);
@@ -7955,13 +7955,13 @@ try {
   if (WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId)) {
     worldMapCircuitId=savedWorldMap.routeId;
     const route=WORLD_CIRCUITS.find(item=>item.id===worldMapCircuitId);
-    import('./assets/world-map-graph.js?v=37').then(map=>{const info=compileWorldCircuit(map.WORLD_MAP_GRAPH,route);$('worldMapSelectionMeta').textContent=`${info.name} · ${(info.distanceMeters/1000).toFixed(1)} km · ${Math.round(info.ascentMeters)} hm`;}).catch(()=>{});
+    import('./assets/world-map-graph.js?v=38').then(map=>{const info=compileWorldCircuit(map.WORLD_MAP_GRAPH,route);$('worldMapSelectionMeta').textContent=`${info.name} · ${(info.distanceMeters/1000).toFixed(1)} km · ${Math.round(info.ascentMeters)} hm`;}).catch(()=>{});
   }
   worldRaceEnabled = savedWorldMap?.race?.enabled === true && WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId);
   if (['below', 'around', 'above'].includes(savedWorldMap?.race?.difficulty)) worldRaceDifficulty = savedWorldMap.race.difficulty;
 } catch {}
 async function openWorldMapDialog() {
-  worldMapUi ||= await import('./assets/world-map-graph.js?v=37');
+  worldMapUi ||= await import('./assets/world-map-graph.js?v=38');
   worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=20');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
@@ -8738,7 +8738,7 @@ async function showRouteDetails(routeKey) {
     return;
   }
   if (routeKey === 'world' || routeKey === 'world-map') {
-    const map = await import('./assets/world-map-graph.js?v=37');
+    const map = await import('./assets/world-map-graph.js?v=38');
     $('routeMap').innerHTML = map.renderWorldAtlas(worldRouteChoice.startId);
     $('detailDistance').textContent = 'Connected network · includes 15 km MTB loop';
     $('detailClimb').textContent = 'Coast · foothills · forest climbs';
@@ -8763,7 +8763,7 @@ async function showRouteDetails(routeKey) {
     WORLD_TUESDAY_DATA = routeModule.WORLD_TUESDAY_LOOP;
   }
   if (routeKey === 'world-tuesday' && WORLD_TUESDAY_DATA) {
-    const worldMapModule = await import('./assets/world-map-graph.js?v=37');
+    const worldMapModule = await import('./assets/world-map-graph.js?v=38');
     const profile = WORLD_TUESDAY_DATA.points.filter((_, index) => index % 24 === 0).map(point => point[1]);
     $('routeMap').innerHTML = worldMapModule.renderWorldMapPreview();
     $('detailDistance').textContent = `${(WORLD_TUESDAY_DATA.sourceLapLengthMeters / 1000).toFixed(1)} km loop`;
@@ -9699,7 +9699,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   const activities=read(ACTIVITY_KEY).filter(x=>x&&x.id);
   for(const old of read(LEGACY_KEY)){const id=`legacy-${old.t}`;if(!activities.some(x=>x.id===id))activities.push({id,startedAt:old.t,routeName:old.c==='leckhampton'?'Leckhampton Hill':'Alpine Valley',distanceMeters:old.m||0,durationSeconds:old.s||0,samples:[],legacy:true})}
   const persist=()=>{try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activities.slice(-100)));return true;}catch{return false;}};persist();
-  window.vrideGetWorldTimeTrialRecords = () => worldTimeTrialModule?.getWorldTimeTrialRecords(activities) || new Map();
+  window.vrideGetWorldTimeTrialRecords = course => worldTimeTrialModule?.getWorldTimeTrialRecords(activities, course) || new Map();
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let activity=null, activityResult=null, elapsed=0, segment=0, companionRideEnded=false;
   const snap=()=>{if(!activity)return;const now=performance.now();if(!activity.paused)elapsed+=(now-segment)/1000;segment=now;activity.durationSeconds=elapsed;activity.distanceMeters=Math.round(st.dist);try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}};
@@ -9910,7 +9910,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     activity.endedAt = new Date().toISOString();
     if (activity.timeTrial) {
       const trial = activity.timeTrial, finished = worldRouteRuntime?.getState().finished === true;
-      const priorRecord = window.vrideGetWorldTimeTrialRecords().get(trial.routeId);
+      const priorRecord = window.vrideGetWorldTimeTrialRecords(worldSelectedTrial).get(trial.routeId);
       trial.previousPersonalBest = priorRecord ? { timeSeconds: priorRecord.timeSeconds, startedAt: priorRecord.startedAt } : null;
       trial.status = finished ? 'finished' : 'incomplete';
       trial.finishTimeSeconds = finished ? Math.max(0, Number(activity.durationSeconds) || 0) : null;
@@ -10484,7 +10484,7 @@ function updateWorldRouteDisplay() {
       $('timeTrialSplit').textContent = splitSummary.current ? timeTrialHudFormatTime(splitSummary.current.timeSeconds) : '—';
       const speedMps = Number(telemetry.live.speed) / 3.6;
       $('timeTrialEstimate').textContent = Number.isFinite(speedMps) && speedMps > 0.5 && remaining > 0 ? timeTrialHudFormatTime(elapsed + remaining / speedMps) : '—';
-      const personalBest = window.vrideGetWorldTimeTrialRecords?.().get(worldSelectedTrial.id);
+      const personalBest = window.vrideGetWorldTimeTrialRecords?.(worldSelectedTrial).get(worldSelectedTrial.id);
       const personalBestElapsed = personalBest ? worldTimeTrialModule.getElapsedTimeAtDistance(personalBest.samples, progress) : null;
       $('timeTrialRecordLive').textContent = personalBest
         ? personalBestElapsed == null
