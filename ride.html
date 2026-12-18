@@ -1223,7 +1223,7 @@
   }
 </style>
 <link rel="stylesheet" href="/controls.css">
-<link rel="stylesheet" href="/world-atlas.css?v=8">
+<link rel="stylesheet" href="/world-atlas.css?v=9">
 <script type="importmap">
 { "imports": {
   "three": "/assets/vendor/three/0.160.0/build/three.module.js",
@@ -1355,11 +1355,23 @@
           <p id="timeTrialDialogStatus" class="world-map-status" role="status" aria-live="polite"></p>
           <div class="activity-dialog-actions"><button id="selectTimeTrial" class="strava-export" type="button" disabled data-i18n="Choose this course">Choose this course</button></div>
         </dialog>
-        <dialog class="activity-dialog world-map-dialog" id="worldMapDialog" aria-labelledby="worldMapTitle">
+        <dialog class="activity-dialog world-map-dialog atlas-destination-picker" id="worldMapDialog" aria-labelledby="worldMapTitle">
           <header class="activity-head world-map-head"><div><span class="activity-eyebrow" data-i18n="ICSA cycling · one connected world">ICSA cycling · one connected world</span><h2 id="worldMapTitle" data-i18n="Tidefold World Routes">Tidefold World Routes</h2><p data-i18n="Explore the connected Tidefold network, choose a curated circuit or start freely.">Explore the connected Tidefold network, choose a curated circuit or start freely.</p></div><button class="activity-close" id="closeWorldMap" type="button" data-i18n="Close">Close</button></header>
+          <section class="atlas-featured" aria-labelledby="worldFeaturedTitle">
+            <h3 id="worldFeaturedTitle" data-i18n="Standalone routes">Standalone routes</h3>
+            <div class="atlas-featured-grid" id="worldFeaturedRoutes"></div>
+          </section>
           <div class="world-map-layout">
             <section class="world-atlas-panel" aria-label="One connected world map with the Tidefold coast and four GPX routes">
-              <div class="world-atlas-topline"><span><i></i> One world · roads, trails and four GPX loops</span><span>VIRTUAL WORLD · MAP 01</span></div>
+              <div class="world-atlas-topline">
+                <span><i></i><b data-i18n="Explore the map">Explore the map</b></span>
+                <div class="atlas-toolbar" id="worldAtlasControls" role="group" aria-label="Map controls">
+                  <button type="button" data-atlas-action="out" aria-label="Zoom out">-</button>
+                  <button type="button" data-atlas-action="in" aria-label="Zoom in">+</button>
+                  <button type="button" data-atlas-action="focus" data-i18n="Focus route">Focus route</button>
+                  <button type="button" data-atlas-action="overview" data-i18n="Whole map">Whole map</button>
+                </div>
+              </div>
               <div id="worldAtlasCanvas"></div>
               <div class="world-atlas-legend"><span><i class="coast"></i>Coastal roads</span><span><i class="connector"></i>Winding country roads</span><span><i class="track"></i>1 km track</span><span><i class="hills"></i>Greenfell &amp; Stelvio</span><span><i class="gpx-route"></i>Recorded GPX routes</span><span><i class="gpx-connector"></i>Winding roads &amp; loop closures</span><span><i class="trail"></i>Forest singletrack</span><span><i class="start"></i>Start points</span></div>
               <section class="world-elevation" id="worldElevation" hidden aria-labelledby="worldElevationTitle"><div class="world-elevation-head"><strong id="worldElevationTitle">Hoogteprofiel</strong><span>Hoogte in meters · afstand in kilometers</span></div><div id="worldElevationChart"></div></section>
@@ -1411,6 +1423,7 @@
           </details>
           <div class="device-status" id="heartRateConnectionStatus">Heart-rate sensor not connected</div>
           <div class="device-ready" id="trainerReady" hidden><span class="device-ready-icon" aria-hidden="true">✓</span><strong>Trainer ready — let's ride</strong><span id="trainerReadyDetail">Connected and sending live data.</span></div>
+          <p id="routeContinuityNote" role="status" hidden style="margin:0 0 8px;line-height:1.45;font-size:13px;font-weight:650"></p>
           <button class="primary wide" id="startRide">Start ride</button>
         </div>
       </aside>
@@ -1675,6 +1688,7 @@
   <p class="activity-save-status" id="activitySaveStatus" role="status">Saved automatically in this browser.</p>
 </dialog>
 <div id="credit"></div>
+<div id="routeTransition" role="status" aria-live="polite" hidden style="position:fixed;inset:0;z-index:90;background:#151917;color:#fff;align-content:center;text-align:center;padding:24px;font-weight:700"></div>
 <div id="loading" role="status" aria-live="polite">
   <span id="loadingPercent">1%</span>
   <span id="loadingMessage">Starting your ride</span>
@@ -1682,7 +1696,7 @@
   <span id="loadingStage">The landscape is being prepared for your ride</span>
 </div>
 
-<script src="/i18n.js?v=13"></script>
+<script src="/i18n.js?v=14"></script>
 <script>
 (() => {
   const box = document.getElementById('loading');
@@ -1701,7 +1715,12 @@
     messageNode.textContent = message(label);
     stageNode.textContent = message('The landscape is being prepared for your ride');
   };
-  state.setProgress('html', 1, 'Starting your ride');
+  let isRouteTransition = false;
+  try {
+    const next = JSON.parse(sessionStorage.getItem('vride-awaiting-trainer') || 'null');
+    isRouteTransition = next?.search === location.search && next.expiresAt > Date.now();
+  } catch {}
+  state.setProgress('html', 1, isRouteTransition ? 'Loading selected route…' : 'Starting your ride');
   const fail = error => {
     if (state.failure) return;
     const detail = String(error?.message || error || 'Unknown startup error').slice(0, 240);
@@ -1781,6 +1800,7 @@ import { roadChunkDistance, roadChunkAction } from './assets/world-road-streamin
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
 import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=2';
 import { windyCanyonWind, windMarkerPose } from './assets/world-windy.js?v=2';
+import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas } from './assets/world-atlas-picker.js?v=1';
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=23';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
@@ -6808,7 +6828,8 @@ function updateDeviceInventory() {
   $('trainerReady').querySelector('strong').textContent = `Trainer ready${personalizedName() ? `, ${personalizedName()}` : ''} — let’s ride`;
   $('trainerReadyDetail').textContent = bike.dev ? `${bike.dev.name || 'Smart trainer'} · ${Math.round(st.power)} W power${bike.point ? ' · gradient control ready' : ''}` : '';
   $('startRide').textContent = startRideLabel(!!bike.dev);
-  $('startRide').classList.toggle('is-ready', !!bike.dev);
+  $('startRide').classList.toggle('is-ready', !!bike.dev?.gatt?.connected);
+  updateRouteContinuityNote();
   $('heartRateConnectionStatus').textContent = heartDevice.dev ? `Heart-rate sensor connected · ${telemetry.live.heartRate ?? '—'} bpm` : 'Heart-rate sensor not connected (optional)';
   $('heartRateConnectionStatus').classList.toggle('connected', !!heartDevice.dev);
   $('settingsTrainer').textContent = $('landingTrainer').textContent;
@@ -7463,10 +7484,21 @@ function readPendingRideStart() {
   return null;
 }
 function rememberPendingRideStart(search) {
-  sessionStorage.setItem(PENDING_RIDE_START_KEY, JSON.stringify({ search, expiresAt: Date.now() + 120000 }));
+  sessionStorage.setItem(PENDING_RIDE_START_KEY, JSON.stringify({ search, expiresAt: Date.now() + 300000 }));
 }
 function clearPendingRideStart() {
   sessionStorage.removeItem(PENDING_RIDE_START_KEY);
+}
+function updateRouteContinuityNote() {
+  const note = $('routeContinuityNote');
+  if (!note) return;
+  const pending = readPendingRideStart();
+  const waiting = pending?.search === location.search && !bike.dev?.gatt?.connected;
+  note.hidden = !waiting;
+  if (waiting) {
+    note.textContent = rideUiText('The route is ready. Reconnect your trainer and the ride will continue.');
+    $('startRide').textContent = rideUiText('Connect trainer and continue');
+  }
 }
 let waitingForPedalStart = false;
 let pedalStartAboveSince = 0;
@@ -7545,6 +7577,8 @@ function startActivityNow() {
   pedalStartAboveSince = 0;
   pedalStartWaitingSince = 0;
   renderPedalStartPrompt();
+  st.dist = 0;
+  st.v = 0;
   window.beginIcsActivity();
   return true;
 }
@@ -7585,8 +7619,9 @@ $('pedalStartNow').addEventListener('click', startActivityNow);
 document.addEventListener('icsa:languagechange', renderPedalStartPrompt);
 function startPendingRideAfterTrainerReconnect() {
   const pending = readPendingRideStart();
-  if (!pending || pending.search !== location.search || !bike.dev || typeof window.beginIcsActivity !== 'function') return false;
+  if (!pending || pending.search !== location.search || !bike.dev?.gatt?.connected || typeof window.beginIcsActivity !== 'function') return false;
   clearPendingRideStart();
+  if (!sameRideSelection(loadedRideSearch(), selectedRideSearch())) return false;
   sessionStorage.removeItem('vride-launcher-used');
   landing.classList.add('hidden');
   updatePersonalizedGreetings();
@@ -7771,6 +7806,52 @@ if ($('generatePersonalTrial')) $('generatePersonalTrial').addEventListener('cli
 });
 let worldMapStartId = 'coast-start';
 let worldMapDirection = 'forward', worldMapCircuitId = '';
+let worldAtlasView = [...WORLD_ATLAS_OVERVIEW], worldAtlasRouteEdges = [];
+function applyWorldAtlasView() {
+  const svg=$('worldAtlasCanvas').querySelector('.world-atlas');
+  if(svg) svg.setAttribute('viewBox',worldAtlasView.join(' '));
+  const controls=$('worldAtlasControls');
+  controls.querySelector('[data-atlas-action="focus"]').disabled=!worldAtlasRouteEdges.length;
+  controls.querySelector('[data-atlas-action="in"]').disabled=worldAtlasView[2]<=280;
+  controls.querySelector('[data-atlas-action="out"]').disabled=worldAtlasView[2]>=WORLD_ATLAS_OVERVIEW[2];
+}
+function focusWorldAtlasRoute() {
+  worldAtlasView=worldAtlasRouteView(worldMapUi.WORLD_MAP_GRAPH,worldAtlasRouteEdges);
+  applyWorldAtlasView();
+}
+function renderFeaturedWorldRoutes() {
+  const container=$('worldFeaturedRoutes');
+  container.replaceChildren();
+  for(const entry of FEATURED_WORLD_ROUTES){
+    const summary=worldRouteSummaryById.get(entry.id);
+    if(!summary) continue;
+    const button=document.createElement('button');
+    button.type='button';button.className='atlas-feature';button.dataset.tone=entry.tone;
+    button.dataset.worldFeaturedRoute=entry.id;
+    button.setAttribute('aria-pressed',String(worldMapCircuitId===entry.id));
+    const label=document.createElement('strong');label.textContent=worldTranslate(entry.title);
+    const facts=document.createElement('small');
+    const number=new Intl.NumberFormat(window.ICSA_I18N?.language||'en',{maximumFractionDigits:1});
+    facts.textContent=worldTranslate(entry.tag)+' · '+number.format(summary.distanceKm)+' km';
+    const arrow=document.createElement('span');arrow.className='atlas-feature-arrow';
+    arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';
+    button.append(label,facts,arrow);
+    container.append(button);
+  }
+  $('worldFeaturedTitle').parentElement.hidden=!container.childElementCount;
+}
+function chooseWorldCircuit(routeId,{focusRoute=true}={}) {
+  if(routeId&&!worldRouteSummaryById.has(routeId)) return;
+  worldMapCircuitId=routeId;
+  $('worldCircuitSelect').value=routeId;
+  updateWorldCircuitSelection();
+  if(routeId&&focusRoute) focusWorldAtlasRoute();
+  if(!routeId) {
+    worldAtlasView=[...WORLD_ATLAS_OVERVIEW];
+    applyWorldAtlasView();
+  }
+  renderWorldRouteComparison();
+}
 let worldRaceEnabled = false, worldRaceDifficulty = 'around';
 const worldGpxCircuitIds = new Set(['leuven-city', 'tuesday-group-ride-flanders', 'tuesday-group-ride-border', 'pienza']);
 let worldCircuitCatalog = [], worldCircuitCategory = 'all', worldCircuitSearchTerm = '', worldCircuitDifficulty = 'all';
@@ -7815,7 +7896,9 @@ function renderWorldCircuitPicker() {
     if (worldCircuitCategory === 'big' && worldCircuitDifficulty !== 'all'
       && !filterWorldRouteSummaries([summary], { difficulty: worldCircuitDifficulty }).length) return false;
     if (!query) return true;
-    return normalize(`${worldTranslate(route.name)} ${route.name} ${worldTranslate(route.description)} ${summary.surface}`).includes(query);
+    const featured=FEATURED_WORLD_ROUTES.find(entry=>entry.id===route.id);
+    const haystack=[worldTranslate(route.name),route.name,worldTranslate(route.description),summary.surface,featured?.title,featured?.tag,featured?.aliases].filter(Boolean).join(' ');
+    return normalize(haystack).includes(query);
   });
   visibleRoutes.sort((left, right) => worldRouteSummaryById.get(left.id).distanceMeters - worldRouteSummaryById.get(right.id).distanceMeters);
   for (const route of visibleRoutes) {
@@ -7857,6 +7940,8 @@ async function openWorldMapDialog() {
   const routeSummaries=availableCircuits.map(route=>summarizeWorldCircuit(compileWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,route),worldMapUi.WORLD_MAP_GRAPH));
   worldCircuitCatalog=routeSummaries;
   worldRouteSummaryById=new Map(routeSummaries.map(route=>[route.id,route]));
+  worldAtlasView=[...WORLD_ATLAS_OVERVIEW];
+  renderFeaturedWorldRoutes();
   const seenComparisonRoutes=new Set();
   worldComparisonCatalog=[...routeSummaries].sort((a,b)=>Number(b.category==='big')-Number(a.category==='big')).filter(route=>{
     const signature=route.legs.map(leg=>`${leg.reverse?'-':''}${leg.edgeId}`).join('|');
@@ -7892,7 +7977,7 @@ async function openWorldMapDialog() {
   worldCircuitSearchTerm = $('worldRouteSearch').value;
   updateWorldCircuitSelection();
   renderWorldRouteComparison();
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) { dialog.showModal(); dialog.scrollTop=0; }
 }
 function updateWorldCircuitSelection() {
   const definition=WORLD_CIRCUITS.find(route=>route.id===worldMapCircuitId);
@@ -7923,7 +8008,12 @@ function updateWorldCircuitSelection() {
   $('worldStartList').querySelectorAll('[data-world-start]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.worldStart===start.id)));
   $('worldAtlasCanvas').innerHTML=worldMapUi.renderWorldAtlas(start.id);
   if(circuit) $('worldAtlasCanvas').querySelector('svg')?.classList.add('has-circuit');
-  if(circuit) for(const edge of new Set(circuit.legs.map(leg=>leg.edgeId))) $('worldAtlasCanvas').querySelector(`[data-world-segment="${edge}"]`)?.classList.add('is-selected');
+  worldAtlasRouteEdges=circuit ? [...new Set(circuit.legs.map(leg=>leg.edgeId))] : [];
+  for(const edge of worldAtlasRouteEdges) $('worldAtlasCanvas').querySelector('[data-world-segment="'+edge+'"]')?.classList.add('is-selected');
+  for(const button of $('worldFeaturedRoutes').querySelectorAll('[data-world-featured-route]')) {
+    button.setAttribute('aria-pressed',String(button.dataset.worldFeaturedRoute===worldMapCircuitId));
+  }
+  applyWorldAtlasView();
   renderWorldCircuitPicker();
 }
 function renderWorldElevation(circuit) {
@@ -7998,24 +8088,39 @@ function renderWorldRouteComparison() {
 }
 $('worldCircuitCards').addEventListener('click',event=>{
   const choice=event.target.closest('[data-world-circuit-choice]');if(!choice)return;
-  worldMapCircuitId=choice.dataset.worldCircuitChoice==='free'?'':choice.dataset.worldCircuitChoice;
-  $('worldCircuitSelect').value=worldMapCircuitId;
-  updateWorldCircuitSelection();
-  renderWorldRouteComparison();
+  const id=choice.dataset.worldCircuitChoice;
+  chooseWorldCircuit(id==='free'?'':id);
+  $('worldCircuitCards').querySelector('[data-world-circuit-choice="'+id+'"]')?.focus({preventScroll:true});
+});
+$('worldFeaturedRoutes').addEventListener('click',event=>{
+  const choice=event.target.closest('[data-world-featured-route]');
+  if(!choice) return;
+  worldCircuitCategory='all';worldCircuitSearchTerm='';$('worldRouteSearch').value='';
+  worldCircuitDifficulty='all';$('worldRouteDifficulty').value='all';
+  chooseWorldCircuit(choice.dataset.worldFeaturedRoute);
+});
+$('worldAtlasControls').addEventListener('click',event=>{
+  const action=event.target.closest('[data-atlas-action]')?.dataset.atlasAction;
+  if(action==='focus') { focusWorldAtlasRoute(); return; }
+  if(action==='overview') worldAtlasView=[...WORLD_ATLAS_OVERVIEW];
+  else if(action==='in'||action==='out') worldAtlasView=zoomWorldAtlas(worldAtlasView,action==='in'?.75:4/3);
+  else return;
+  applyWorldAtlasView();
 });
 $('worldRouteSearch').addEventListener('input',event=>{worldCircuitSearchTerm=event.target.value;renderWorldCircuitPicker();});
 $('worldRouteCategoryFilters').addEventListener('click',event=>{
   const button=event.target.closest('[data-world-route-category]');if(!button)return;
   worldCircuitCategory=button.dataset.worldRouteCategory;worldCircuitDifficulty='all';$('worldRouteDifficulty').value='all';renderWorldCircuitPicker();
+  $('worldRouteCategoryFilters').querySelector('[data-world-route-category="'+worldCircuitCategory+'"]')?.focus({preventScroll:true});
 });
 $('worldRouteDifficulty').addEventListener('change',event=>{worldCircuitDifficulty=event.target.value;renderWorldCircuitPicker();});
 $('worldCompareCards').addEventListener('click',event=>{
   const button=event.target.closest('[data-world-primary-route]');if(!button||button.disabled)return;
   const route=worldCircuitCatalog.find(item=>item.id===button.dataset.worldPrimaryRoute);if(!route)return;
-  worldMapCircuitId=route.id;$('worldCircuitSelect').value=route.id;worldCircuitCategory='all';worldCircuitSearchTerm='';$('worldRouteSearch').value='';worldCircuitDifficulty='all';$('worldRouteDifficulty').value='all';
-  updateWorldCircuitSelection();renderWorldRouteComparison();
+  worldCircuitCategory='all';worldCircuitSearchTerm='';$('worldRouteSearch').value='';worldCircuitDifficulty='all';$('worldRouteDifficulty').value='all';
+  chooseWorldCircuit(route.id);
 });
-$('worldCircuitSelect').addEventListener('change',event=>{worldMapCircuitId=event.target.value;updateWorldCircuitSelection();});
+$('worldCircuitSelect').addEventListener('change',event=>chooseWorldCircuit(event.target.value));
 $('worldCompareRouteList').addEventListener('change',event=>{const input=event.target.closest('[data-world-compare-route]');if(!input)return;if(input.checked&&worldCompareSelected.size<3)worldCompareSelected.add(input.dataset.worldCompareRoute);else worldCompareSelected.delete(input.dataset.worldCompareRoute);renderWorldRouteComparison();});
 $('clearWorldCompareSelection').addEventListener('click',()=>{worldCompareSelected.clear();renderWorldRouteComparison();});
 for(const id of ['worldCompareGroup','worldCompareDistance','worldCompareAscent','worldCompareSurface','worldCompareDifficulty'])$(id).addEventListener('change',renderWorldRouteComparison);
@@ -8026,6 +8131,7 @@ function selectWorldStart(startId) {
   if (!selected) return;
   worldMapStartId = selected.id;
   $('worldAtlasCanvas').innerHTML = worldMapUi.renderWorldAtlas(selected.id);
+  applyWorldAtlasView();
   $('worldStartName').textContent = selected.label;
   $('worldStartDescription').textContent = selected.note;
   $('worldStartList').querySelectorAll('[data-world-start]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.worldStart === selected.id)));
@@ -8828,78 +8934,85 @@ const keepLocalTestTrainer = search => {
   params.set('testTrainer', '1');
   return `?${params.toString()}`;
 };
-$('startRide').addEventListener('click', () => {
-  if (!bike.dev) { $('landingTrainer').focus(); return; }
-  if (waitingForPedalStart) { startActivityNow(); return; }
-  if (personalizedName()) sessionStorage.setItem('vride-welcome-toast', '1');
-  telemetry.started = telemetry.lastTick = performance.now();
-  telemetry.samples = [];
-  telemetry.energy = 0;
-  st.dist = 0;
-  st.v = 0;
-  if (bike.dev) {
-    const trainerPower = telemetry.trainerPowerSeen ? telemetry.live.power : 0;
-    st.target = st.power = Math.max(0, trainerPower);
+// Compare what the world actually loads, not the order/presence of default URL parameters.
+function sameRideSelection(loadedSearch, targetSearch) {
+  function identity(search) {
+    const p = new URLSearchParams(search);
+    const course = p.get('course') || '';
+    if (course !== 'world') return [course, p.get('gpxReload') || ''];
+    if (p.get('trial')) return [course, 'trial', p.get('trial')];
+    const race = p.get('race') === '1';
+    return [course, p.get('start') || 'coast-start', p.get('direction') === 'reverse' ? 'reverse' : 'forward',
+      p.get('route') || '', race, race ? p.get('raceDifficulty') || 'around' : ''];
   }
-  let selectedGpxChanged = false;
-  if (selectedRoute === 'custom') {
-    try { selectedGpxChanged = JSON.stringify(JSON.parse(localStorage.getItem('vride-custom-route') || 'null')) !== JSON.stringify(customSaved); }
-    catch { selectedGpxChanged = true; }
-  }
+  return JSON.stringify(identity(loadedSearch)) === JSON.stringify(identity(targetSearch));
+}
+function loadedRideSearch() {
+  if (!WORLD_ROUTE) return location.search;
+  const p = new URLSearchParams(location.search);
+  p.delete('trial');
+  if (worldSelectedTrial) p.set('trial', worldSelectedTrial.id);
+  p.set('start', worldRouteChoice.startId);
+  p.set('direction', worldRouteChoice.direction);
+  p.delete('route');
+  if (worldSelectedCircuit) p.set('route', worldSelectedCircuit.id);
+  p.set('race', worldRouteChoice.race?.enabled ? '1' : '0');
+  p.set('raceDifficulty', worldRouteChoice.race?.difficulty || 'around');
+  return `?${p}`;
+}
+function loadRideSelection(nextSearch) {
+  if (location.search === nextSearch) return;
+  rememberPendingRideStart(nextSearch);
+  sessionStorage.setItem('vride-launcher-used', '1');
+  sessionStorage.setItem('vride-sidebar-used', settings.metricsSidebar ? '1' : '0');
+  const cover = $('routeTransition');
+  cover.textContent = rideUiText('Loading selected route…');
+  cover.style.display = 'grid';
+  cover.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => { location.search = nextSearch; }));
+}
+function selectedRideSearch() {
   if (selectedRoute === 'time-trial') {
-    const trialId = selectedTimeTrialId || 'tt-coast-sprint';
-    if (COURSE_PARAM !== 'world' || new URLSearchParams(location.search).get('trial') !== trialId) {
-      const params = new URLSearchParams({ course: 'world', trial: trialId, race: '0' });
-      const nextSearch = keepLocalTestTrainer(`?${params.toString()}`);
-      sessionStorage.setItem('vride-launcher-used', '1');
-      if (bike.dev) rememberPendingRideStart(nextSearch);
-      else clearPendingRideStart();
-      sessionStorage.setItem('vride-sidebar-used', settings.metricsSidebar ? '1' : '0');
-      location.search = nextSearch;
-      return;
-    }
+    return keepLocalTestTrainer(`?course=world&trial=${encodeURIComponent(selectedTimeTrialId || 'tt-coast-sprint')}&race=0`);
   }
   if (selectedRoute === 'world') {
-    const setup = (() => { try { return JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}'); } catch { return {}; } })();
-    const params = new URLSearchParams({ course: 'world', start: setup.startId || 'coast-start', direction: setup.direction || 'forward' });
-    if (setup.routeId && WORLD_CIRCUITS.some(route=>route.id===setup.routeId)) params.set('route',setup.routeId);
-    const raceCircuit = WORLD_CIRCUITS.find(route=>route.id===setup.routeId);
-    const raceEnabled = setup.race?.enabled === true && !!raceCircuit && isWorldRoadCircuit(worldMapUi?.WORLD_MAP_GRAPH, raceCircuit);
-    const raceDifficulty = ['below', 'around', 'above'].includes(setup.race?.difficulty) ? setup.race.difficulty : 'around';
+    const setup = (() => {
+      try { return JSON.parse(localStorage.getItem('vride-world-map-setup') || 'null') || (WORLD_ROUTE ? worldRouteChoice : {}); }
+      catch { return WORLD_ROUTE ? worldRouteChoice : {}; }
+    })();
+    const circuit = WORLD_CIRCUITS.find(route => route.id === setup.routeId);
+    const params = new URLSearchParams({ course: 'world', start: circuit?.start || setup.startId || 'coast-start', direction: circuit ? 'forward' : setup.direction || 'forward' });
+    if (circuit) params.set('route', circuit.id);
+    const raceEnabled = setup.race?.enabled === true && !!circuit && isWorldRoadCircuit(worldMapUi?.WORLD_MAP_GRAPH || WORLD_MAP_MODULE?.WORLD_MAP_GRAPH, circuit);
     params.set('race', raceEnabled ? '1' : '0');
-    params.set('raceDifficulty', raceDifficulty);
-    const currentParams = new URLSearchParams(location.search);
-    if (COURSE_PARAM !== 'world' || currentParams.get('start') !== (setup.startId || 'coast-start') || currentParams.get('direction') !== (setup.direction || 'forward') || (currentParams.get('route') || '') !== (setup.routeId || '') || currentParams.get('race') !== (raceEnabled ? '1' : '0') || currentParams.get('raceDifficulty') !== raceDifficulty) {
-      const nextSearch = keepLocalTestTrainer(`?${params.toString()}`);
-      sessionStorage.setItem('vride-launcher-used', '1');
-      if (bike.dev) rememberPendingRideStart(nextSearch);
-      else clearPendingRideStart();
-      sessionStorage.setItem('vride-sidebar-used', settings.metricsSidebar ? '1' : '0');
-      location.search = nextSearch;
-      return;
-    }
+    params.set('raceDifficulty', ['below', 'around', 'above'].includes(setup.race?.difficulty) ? setup.race.difficulty : 'around');
+    return keepLocalTestTrainer(`?${params}`);
   }
-  const sameLoadedCourse = selectedRoute === (COURSE_PARAM || '') || (selectedRoute === 'time-trial' && COURSE_PARAM === 'world' && new URLSearchParams(location.search).get('trial') === selectedTimeTrialId);
-  if (sameLoadedCourse && !selectedGpxChanged) {
-    clearPendingRideStart();
-    landing.classList.add('hidden');
-    updatePersonalizedGreetings();
-    showWelcomeToast();
-    sessionStorage.removeItem('vride-welcome-toast');
-    setSidebarMode(settings.metricsSidebar);
-    setClean(false);
-    startActivityOrWaitForPedaling();
+  if (selectedRoute === 'custom') {
+    let changed = true;
+    try { changed = JSON.stringify(JSON.parse(localStorage.getItem('vride-custom-route') || 'null')) !== JSON.stringify(customSaved); } catch {}
+    return keepLocalTestTrainer(changed ? `?course=custom&gpxReload=${Date.now()}`
+      : COURSE_PARAM === 'custom' ? location.search : '?course=custom');
+  }
+  return keepLocalTestTrainer(selectedRoute ? `?course=${encodeURIComponent(selectedRoute)}` : '');
+}
+$('startRide').addEventListener('click', () => {
+  if (!$('routeTransition').hidden) return;
+  if (waitingForPedalStart) { startActivityNow(); return; }
+  const nextSearch = selectedRideSearch();
+  if (personalizedName()) sessionStorage.setItem('vride-welcome-toast', '1');
+  if (!sameRideSelection(loadedRideSearch(), nextSearch)) {
+    loadRideSelection(nextSearch);
     return;
   }
-  const nextSearch = keepLocalTestTrainer(selectedRoute === 'custom'
-    ? `?course=custom&gpxReload=${Date.now()}`
-    : selectedRoute === 'time-trial' ? `?course=world&trial=${encodeURIComponent(selectedTimeTrialId || 'tt-coast-sprint')}&race=0`
-    : selectedRoute ? `?course=${encodeURIComponent(selectedRoute)}` : '');
-  sessionStorage.setItem('vride-launcher-used', '1');
-  if (bike.dev) rememberPendingRideStart(nextSearch);
-  else clearPendingRideStart();
-  sessionStorage.setItem('vride-sidebar-used', settings.metricsSidebar ? '1' : '0');
-  location.search = nextSearch;
+  if (!bike.dev?.gatt?.connected) {
+    rememberPendingRideStart(location.search);
+    if (navigator.bluetooth) $('bt').click();
+    updateRouteContinuityNote();
+    return;
+  }
+  rememberPendingRideStart(location.search);
+  startPendingRideAfterTrainerReconnect();
 });
 const btLabel = () => {
   $('bt').textContent = bike.dev ? (bike.point ? 'Trainer: power and gradient' : 'Trainer: power only') : trainerButtonLabel();
@@ -9434,7 +9547,14 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
       if (trainer) {
         bike.known = trainer;
         if (autoReconnectEnabled()) await tryAutoReconnectTrainer(trainer);
-        else updateDeviceInventory();
+        else if (readPendingRideStart()?.search === location.search && !bike.busyJoin && !bike.dev?.gatt?.connected) {
+          bike.busyJoin = true;
+          trainerAutoMessage = rideUiText('Connecting to trainer.');
+          updateDeviceInventory();
+          try { await useTrainer(trainer); }
+          catch { trainerAutoMessage = rideUiText('Trainer not connected.'); }
+          finally { bike.busyJoin = false; updateDeviceInventory(); }
+        } else updateDeviceInventory();
       } else if (autoReconnectEnabled()) {
         trainerAutoMessage = rideUiText('Saved browser permission not found. Connect trainer to pair again.');
         updateDeviceInventory();

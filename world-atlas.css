@@ -302,3 +302,108 @@
   .world-map-dialog .world-compare-primary { min-height:38px; font-size:11px; }
   .world-map-dialog .world-compare-method { font-size:10px; }
 }
+
+/* Destination picker: large map, four trips you can take on their own,
+   and a quieter collection for the rest of the world. */
+.world-map-dialog.atlas-destination-picker {
+  width:min(1720px,calc(100vw - 24px));
+  max-width:calc(100vw - 24px);
+  max-height:calc(100dvh - 24px);
+  padding:clamp(16px,2.1vw,30px);
+  border-radius:20px;
+}
+.world-map-dialog.atlas-destination-picker > .world-map-head {
+  margin-bottom:13px;
+  padding:4px 0 14px;
+  background:#171e1b;
+}
+.atlas-destination-picker .world-map-head h2 { font-size:clamp(29px,3vw,49px); }
+.atlas-destination-picker .world-map-head p { font-size:clamp(12px,1.05vw,15px); }
+.atlas-destination-picker .world-map-layout {
+  grid-template-columns:minmax(0,2.25fr) minmax(295px,1fr);
+  gap:clamp(12px,1.5vw,24px);
+}
+.atlas-featured { margin:0 0 18px; }
+.atlas-featured>h3 { margin:0 0 8px; color:#d5e0d1; font-size:13px; font-weight:750; letter-spacing:.075em; }
+.atlas-featured-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.atlas-destination-picker .atlas-feature {
+  --tile-accent:#d4f268;
+  position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  align-content:center; gap:3px 6px; min-height:82px; min-width:0; padding:10px 12px 10px 16px;
+  border-radius:12px; border:1px solid #718276; border-left:4px solid var(--tile-accent);
+  color:#fff; background:#24372f; font:inherit; text-align:left; cursor:pointer;
+}
+.atlas-destination-picker .atlas-feature[data-tone="pienza"] { --tile-accent:#fac58d; background:#393730; }
+.atlas-destination-picker .atlas-feature[data-tone="wind"] { --tile-accent:#9ee3ed; background:#263c44; }
+.atlas-destination-picker .atlas-feature[data-tone="mtb"] { --tile-accent:#acdca1; background:#304235; }
+.atlas-destination-picker .atlas-feature:hover { border-color:var(--tile-accent); background:#405749; }
+.atlas-destination-picker .atlas-feature[aria-pressed="true"] { border-color:var(--tile-accent); box-shadow:inset 0 0 0 1px var(--tile-accent); }
+.atlas-feature strong { font-size:clamp(16px,1.65vw,24px); letter-spacing:-.03em; overflow-wrap:anywhere; }
+.atlas-feature small { grid-column:1; color:#d9e3da; font-size:clamp(11px,1vw,13px); overflow-wrap:anywhere; }
+.atlas-feature .atlas-feature-arrow { grid-column:2; grid-row:1 / span 2; align-self:center; font-size:18px; color:var(--tile-accent); }
+.atlas-destination-picker .world-atlas-topline { align-items:center; gap:8px; padding:8px 11px; }
+.atlas-destination-picker .world-atlas-topline>span { font-size:13px; }
+.atlas-destination-picker .atlas-toolbar { display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; }
+.atlas-destination-picker .atlas-toolbar button {
+  min-width:38px; min-height:40px; padding:5px 9px; border:1px solid #708b79; border-radius:8px;
+  color:#f8faef; background:#25382d; font:650 12px system-ui,sans-serif; cursor:pointer;
+}
+.atlas-destination-picker .atlas-toolbar button:hover:not(:disabled) { color:#1e2b21; background:#d4f268; }
+.atlas-destination-picker .atlas-toolbar button:disabled { opacity:.58; cursor:default; }
+.atlas-destination-picker .atlas-toolbar [data-atlas-action="in"],.atlas-destination-picker .atlas-toolbar [data-atlas-action="out"] { font-size:20px; }
+.atlas-destination-picker .world-atlas {
+  width:100%; height:auto; max-height:none; aspect-ratio:1500/760;
+}
+.atlas-destination-picker .world-atlas .atlas-gpx-region-label { font-size:20px; }
+.atlas-destination-picker .world-atlas .atlas-region-labels { font-size:15px; }
+.atlas-destination-picker .world-atlas .atlas-road { vector-effect:non-scaling-stroke; }
+.atlas-destination-picker .world-atlas.has-circuit .atlas-road:not(.is-selected) { opacity:.17; }
+.atlas-destination-picker .world-atlas.has-circuit .atlas-road.is-selected { stroke-width:4px; stroke-dasharray:none; }
+.atlas-destination-picker .world-atlas .atlas-start text { font-size:15px; stroke-width:4px; }
+.atlas-destination-picker .world-atlas.has-circuit .atlas-start:not(.active) { opacity:.35; }
+.atlas-destination-picker .world-atlas-legend { font-size:12px; line-height:1.55; }
+.atlas-destination-picker .world-atlas-legend span:nth-child(n+5) { order:1; }
+.atlas-destination-picker .world-circuit-section { padding:clamp(12px,1.5vw,22px); }
+.atlas-destination-picker .world-route-browser>label { font-size:12px; }
+.atlas-destination-picker #worldRouteSearch { min-height:44px; font-size:14px; }
+.atlas-destination-picker .world-route-category-filters button { min-height:38px; font-size:12px; }
+.atlas-destination-picker .world-route-category-filters button small { font-size:10px; }
+.atlas-destination-picker .world-route-card-list { min-height:0; max-height:clamp(200px,36vh,410px); scrollbar-gutter:stable; }
+.atlas-destination-picker .world-route-card { min-height:55px; padding:9px 10px 10px 12px; }
+.atlas-destination-picker .world-route-card strong { font-size:14px; }
+.atlas-destination-picker .world-route-card small { font-size:12px; }
+.atlas-destination-picker .world-route-card em { font-size:10px; }
+.atlas-destination-picker .world-route-current { font-size:14px!important; }
+.atlas-destination-picker .world-circuit-stats,.atlas-destination-picker .world-map-section p { font-size:12px; }
+.atlas-destination-picker .world-start-list button { min-height:44px; font-size:12px; }
+.atlas-destination-picker .activity-dialog-actions {
+  bottom:calc(-1 * clamp(16px,2.1vw,30px));
+  margin:12px calc(-1 * clamp(16px,2.1vw,30px)) calc(-1 * clamp(16px,2.1vw,30px));
+  padding:9px clamp(16px,2.1vw,30px) max(13px,env(safe-area-inset-bottom));
+}
+.atlas-destination-picker .activity-dialog-actions button { min-height:48px; font-size:14px; }
+@media (min-width:951px) {
+  .atlas-destination-picker .world-atlas-panel { position:sticky; top:88px; }
+}
+@media (max-width:950px) {
+  .world-map-dialog.atlas-destination-picker { width:calc(100vw - 12px); max-width:calc(100vw - 12px); max-height:calc(100dvh - 12px); padding:14px; border-radius:14px; }
+  .atlas-destination-picker .world-map-layout { grid-template-columns:minmax(0,1fr); }
+  .atlas-destination-picker .world-map-options { display:flex; }
+  .atlas-destination-picker .activity-dialog-actions { bottom:-14px; margin:9px -14px -14px; padding:8px 14px max(11px,env(safe-area-inset-bottom)); }
+}
+@media (max-width:560px) {
+  .atlas-featured-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .atlas-destination-picker .atlas-feature { min-height:64px; }
+  .atlas-destination-picker .atlas-toolbar button { min-height:44px; min-width:42px; }
+  .atlas-destination-picker .atlas-toolbar { gap:3px; }
+  .atlas-destination-picker .world-atlas-topline>span { font-size:11px; }
+  .atlas-destination-picker .world-atlas-legend { font-size:10px; }
+  .atlas-destination-picker .world-atlas .atlas-gpx-region-label { font-size:24px; }
+}
+
+/* Flexible rows must not squeeze multiline labels at the edge of the scroll area. */
+.atlas-destination-picker #worldRouteSearch { display:block; min-width:0; max-width:none; width:100%; }
+.atlas-destination-picker .world-route-card-list { grid-auto-rows:max-content; }
+.atlas-destination-picker .world-route-card { grid-template-columns:minmax(0,1fr); align-content:center; height:auto; }
+.atlas-destination-picker .world-route-card em { display:none; }
+.atlas-destination-picker .activity-dialog-actions { max-width:none; }
