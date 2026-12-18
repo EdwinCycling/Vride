@@ -26,7 +26,7 @@ function mock({connected=false,same=true}={}) {
     sameRideSelection:()=>same,loadRideSelection:()=>events.push('load'),
     rememberPendingRideStart:()=>events.push('remember'),updateRouteContinuityNote:()=>events.push('note'),
     startPendingRideAfterTrainerReconnect:()=>events.push('start'),startActivityNow:()=>events.push('pedal')};
-  runInNewContext(block("$('startRide').addEventListener('click', () => {",'const btLabel ='),ctx);
+  runInNewContext(block('function loadSelectedRideBeforePairing()', "$('startRide').addEventListener('click', () => {") + block("$('startRide').addEventListener('click', () => {",'const btLabel ='),ctx);
   ctx.click();
   return events;
 }
@@ -41,4 +41,17 @@ test('reconnect overlay and feedback exist, pair choice stays on same selected r
   assert.match(ride,/id="routeContinuityNote" role="status"/);
   assert.match(block('function startPendingRideAfterTrainerReconnect()', 'const pendingRideStartOnLoad'),/if \(!sameRideSelection\(loadedRideSearch\(\), selectedRideSearch\(\)\)\) return false/);
   assert.match(block('function startPendingRideAfterTrainerReconnect()', 'const pendingRideStartOnLoad'),/!bike.dev\?\.gatt\?\.connected/);
+});
+
+test('the separate trainer button also loads the final route before opening Bluetooth', () => {
+  const events=[];
+  const elems={routeTransition:{hidden:true},bt:{click:()=>events.push('pair')}};
+  const ctx={bike:{dev:null},$:id=>elems[id] ||= {addEventListener:(_name,fn)=>ctx.click=fn},
+    loadSelectedRideBeforePairing:()=>{events.push('route');return true;}};
+  runInNewContext(block("$('landingTrainer').addEventListener", 'const keepLocalTestTrainer'),ctx);
+  ctx.click();
+  assert.deepEqual(events,['route']);
+  ctx.loadSelectedRideBeforePairing=()=>false;
+  ctx.click();
+  assert.deepEqual(events,['route','pair']);
 });

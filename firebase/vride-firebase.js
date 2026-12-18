@@ -5,7 +5,7 @@ import {
   setPersistence, browserLocalPersistence,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, deleteDoc,
+  getFirestore, doc, getDoc, getDocFromServer, setDoc, deleteDoc,
   runTransaction, serverTimestamp as firestoreTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import {
@@ -95,7 +95,7 @@ export async function saveUserProfile(patch, uid = auth.currentUser?.uid) {
 
 // The local app and server use a common token provider. Do not persist or log ID tokens.
 if (typeof window !== 'undefined') {
-  window.vrideFirebaseAuth = Object.freeze({ auth, getIdToken, authorizedFetch, getUserProfile, saveUserProfile, onAuthStateChanged, signOutUser });
+  window.vrideFirebaseAuth = Object.freeze({ auth, getIdToken, authorizedFetch, getUserProfile, saveUserProfile, onAuthStateChanged, signOutUser, hasCloudRide });
 }
 
 const LEGACY_KEYS = Object.freeze([
@@ -126,8 +126,15 @@ const readRevision = (uid, key) => {
   return undefined;
 };
 
-async function readCloudEntry(uid, key, attempt = 0) {
-  const snapshot = await getDoc(privateKeyRef(uid, key));
+async function hasCloudRide(id) {
+  const uid = auth.currentUser?.uid;
+  if (!safeId(uid) || !safeId(id)) return false;
+  const entry = await readCloudEntry(uid, 'icsa-activities-v1', 0, getDocFromServer);
+  const rides = entry ? JSON.parse(entry.value) : [];
+  return auth.currentUser?.uid === uid && Array.isArray(rides) && rides.some(ride => ride?.id === id);
+}
+async function readCloudEntry(uid, key, attempt = 0, read = getDoc) {
+  const snapshot = await read(privateKeyRef(uid, key));
   if (!snapshot.exists()) return null;
   const metadata = snapshot.data();
   if (!Number.isSafeInteger(metadata.revision) || metadata.revision < 1 || !Number.isSafeInteger(metadata.byteLength) || metadata.byteLength < 0 || metadata.byteLength > MAX_VALUE_BYTES || !Number.isInteger(metadata.chunkCount) || metadata.chunkCount < 0 || metadata.chunkCount > MAX_CHUNKS) {
@@ -139,11 +146,11 @@ async function readCloudEntry(uid, key, attempt = 0) {
     return { value: metadata.value, revision: metadata.revision };
   }
   if (!safeId(metadata.versionId)) throw new Error(`Cloud copy of ${key} has no valid version.`);
-  const parts = await Promise.all(Array.from({ length: metadata.chunkCount }, (_, index) => getDoc(chunkRef(uid, key, metadata.versionId, index))));
-  const latest = await getDoc(privateKeyRef(uid, key));
+  const parts = await Promise.all(Array.from({ length: metadata.chunkCount }, (_, index) => read(chunkRef(uid, key, metadata.versionId, index))));
+  const latest = await read(privateKeyRef(uid, key));
   if (!latest.exists() || latest.data().revision !== metadata.revision) {
     if (attempt >= 2) throw new Error(`Cloud copy of ${key} changed while it was loading. Try again.`);
-    return readCloudEntry(uid, key, attempt + 1);
+    return readCloudEntry(uid, key, attempt + 1, read);
   }
   if (parts.some(part => !part.exists() || typeof part.data().value !== 'string')) throw new Error(`Cloud copy of ${key} is incomplete.`);
   const value = parts.map(part => part.data().value).join('');

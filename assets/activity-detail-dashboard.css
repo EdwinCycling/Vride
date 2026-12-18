@@ -1,0 +1,30 @@
+#activityResultsDialog {width:min(1160px,calc(100vw - 24px));padding-top:0;}
+#activityResultsDialog>.activity-head {position:sticky;top:0;z-index:4;background:#f7f5f0;padding:16px 0 10px;margin-bottom:0;border-bottom:1px solid #deddd5;}
+#activityResultsDialog .activity-close {flex:none;white-space:nowrap;min-height:42px}
+.analysis-tabs {display:flex;gap:7px;flex-wrap:wrap;padding:9px 0 14px}
+.analysis-tabs button,.detail-efforts button {background:#fff;color:#203431;border:1px solid #d5dad3;border-radius:9px;padding:8px 13px;font:inherit;cursor:pointer}
+.analysis-tabs button[aria-selected="true"] {background:#233f36;color:#fff;border-color:#233f36;}
+.detail-scrub {background:#203c34;color:#fff;padding:13px 15px;border-radius:12px;display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px}
+.detail-scrub input,.detail-scrub>div {grid-column:1/-1;width:100%;margin:0;accent-color:#e4ed81}
+.detail-scrub>div {display:flex;flex-wrap:wrap;gap:6px 12px;color:#d4dfd8;}
+.detail-scrub b {color:#fff;}
+.detail-layout {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0;}
+.detail-card {background:#fff;border:1px solid #dedfd6;border-radius:11px;padding:12px;min-width:0;}
+.detail-card h4 {margin:0 0 8px;color:#213b33;font-size:13px;letter-spacing:.015em}
+.detail-muted {color:#53625b;font-size:12px;margin:8px 0;}
+.detail-trace svg {width:100%;height:118px;display:block;}
+.detail-trace text {font:11px system-ui;fill:#495c51;}
+.detail-gridlines {stroke:#dbe4db;fill:none;stroke-width:1;}
+.detail-bars {list-style:none;padding:0;display:grid;gap:6px;margin:0;font-size:12px}
+.detail-bars li {display:grid;grid-template-columns:minmax(76px,.95fr) minmax(30px,1fr) minmax(52px,auto);align-items:center;gap:7px}
+.detail-bars meter {width:100%;height:13px}
+.detail-bars meter::-webkit-meter-bar {background:#e8ece8;border:0;border-radius:5px}
+.detail-bars meter::-webkit-meter-optimum-value {background:var(--bar);border-radius:5px}
+.detail-bars meter::-moz-meter-bar {background:var(--bar)}
+.detail-efforts {display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.detail-efforts button {display:grid;text-align:left;gap:3px;padding:6px 7px;font-size:12px;}
+.detail-efforts small {font-size:10px;}
+.detail-table {overflow:auto}
+.detail-table table {border-collapse:collapse;width:100%;font-size:12px;}
+.detail-table th,.detail-table td {text-align:right;padding:5px 4px;border-bottom:1px solid #edf0e9;}
+@media (max-width:620px){.detail-layout{grid-template-columns:1fr}.detail-trace svg{height:105px}#activityResultsDialog>.activity-head{padding-top:10px}}

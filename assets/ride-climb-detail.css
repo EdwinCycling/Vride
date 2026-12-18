@@ -41,3 +41,8 @@
   #rideClimbDetailCanvas {height:25px;}
   #rideProfileDetails .climb-detail-head {min-height:9px;}
 }
+
+/* Keep the hosting badge clickable without covering the graph. */
+body:has(#nl-badge-frame) #rideHudDock .ride-dock-footer:has(#rideProfilePanel:not([hidden])) {
+  padding-bottom:40px;
+}

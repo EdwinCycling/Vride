@@ -65,12 +65,13 @@ function bestAverage(segments, durationSeconds) {
   return best;
 }
 
-export function analyzeRidePower(samples, durationSeconds = 0) {
+export function analyzeRidePower(samples, durationSeconds = 0, effortDurations = []) {
   const segments = powerSegments(samples);
   const rows = segments.flat();
   const peak = rows.reduce((best, sample) => !best || sample.power > best.watts
     ? { watts: sample.power, elapsed: sample.time }
     : best, null);
+  if (effortDurations.length) return { bestEfforts: effortDurations.map(d => bestAverage(segments, d)) };
   const best5Minute = bestAverage(segments, 300);
   const best20Minute = bestAverage(segments, 1200);
   const duration = Math.max(number(durationSeconds) || 0, rows.at(-1)?.time || 0);

@@ -1230,7 +1230,8 @@
   "three/addons/": "/assets/vendor/three/0.160.0/examples/jsm/"
 } }
 </script>
-<link rel="stylesheet" href="/assets/ride-climb-detail.css?v=1">
+<link rel="stylesheet" href="/assets/ride-climb-detail.css?v=2">
+<link rel="stylesheet" href="/assets/activity-detail-dashboard.css?v=1">
 <link rel="stylesheet" href="/assets/ride-hud-layout.css?v=3">
 <link rel="stylesheet" href="/assets/ride-bike-settings.css?v=1">
 <link rel="stylesheet" href="/assets/ride-race-steer-ui.css?v=1">
@@ -1671,6 +1672,11 @@
 </dialog>
 <dialog class="activity-dialog" id="activityResultsDialog" aria-labelledby="activityResultTitle">
   <div class="activity-head"><div><div class="activity-eyebrow" id="activityResultEyebrow">Activity analysis · Saved locally</div><h2 id="activityResultTitle">Ride complete</h2><p id="activityResultMeta"></p></div><button class="activity-close" id="closeActivityResults" type="button" aria-label="Close activity analysis">Close</button></div>
+  <div class="analysis-tabs" role="tablist" aria-label="Ride analysis">
+    <button id="analysisOverviewTab" role="tab" aria-controls="analysisOverviewPanel" aria-selected="true" type="button" data-i18n="Overview">Overview</button>
+    <button id="analysisDetailTab" role="tab" aria-controls="analysisDetailPanel" aria-selected="false" tabindex="-1" type="button" data-i18n="Detailed analysis">Detailed analysis</button>
+  </div>
+  <section id="analysisOverviewPanel" role="tabpanel" aria-labelledby="analysisOverviewTab">
   <div class="activity-stats" id="activityResultStats"></div>
   <h3 class="activity-subhead">Ride profile · power, speed &amp; heart rate</h3>
   <div class="activity-profile">
@@ -1683,6 +1689,8 @@
   </div>
   <h3 class="activity-subhead">Your effort</h3>
   <div class="activity-analysis" id="activityAnalysisNotes"></div>
+  </section>
+  <section id="analysisDetailPanel" role="tabpanel" aria-labelledby="analysisDetailTab" hidden></section>
   <div class="activity-dialog-actions"><button id="chooseAnotherRoute" type="button">Choose another route</button><button class="strava-export" id="syncStrava" type="button">Upload to Strava</button><button id="exportStrava" type="button">Export TCX for Strava</button><button id="exportGpx" type="button">Export GPX</button><a id="openStravaUpload" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer">Open Strava upload ↗</a></div>
   <p class="activity-save-status" id="stravaSyncStatus" role="status"></p>
   <p class="activity-save-status" id="activitySaveStatus" role="status">Saved automatically in this browser.</p>
@@ -1772,7 +1780,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
-import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=1';
+import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=2';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
@@ -1793,6 +1801,7 @@ import { mountRaceHud } from './assets/race-hud.js?v=2';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=1';
 import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=5';
 import {buildPineStream,pineBridgeAbutments} from './assets/pine-stream.js?v=3';
+import { encodeTacxTrackResistance, encodeTacxUserConfiguration } from './assets/tacx-fec.mjs?v=1';
 import { sampleRideGrade, createStandaloneGradeSampler, trainerGradeTarget, nextTrainerGrade } from './assets/ride-load-transition.js?v=2';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN } from './assets/cycling-physics.js?v=3';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
@@ -1816,7 +1825,8 @@ import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSan
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
-import { analyzeRidePower, buildActivityProfile, renderActivityProfileSvg } from './assets/activity-analysis-chart.js?v=1';
+import { analyzeRidePower, buildActivityProfile, renderActivityProfileSvg } from './assets/activity-analysis-chart.js?v=2';
+import { renderRideDetail } from './assets/activity-detail-dashboard.js?v=1';
 
 window.__ICSA_BOOT?.setProgress('module-imports-ready', 7, 'Loading cycling engine');
 const V3 = THREE.Vector3;
@@ -4601,7 +4611,7 @@ function makeWorldVergeRibbon(position,groundAt,segment,from,to,roadIndex) {
       let foot=gravel+1.6,fx,fz,gy;for(let n=0;n<3;n++){fx=ex+sign*nx*foot;fz=ez+sign*nz*foot;gy=groundAt(fx,fz);if(Math.abs(y-gy)<foot*.40||foot>=11)break;foot=Math.min(11,Math.max(foot*1.6,Math.abs(y-gy)*2.7));}
       fx=ex+sign*nx*foot;fz=ez+sign*nz*foot;gy=groundAt(fx,fz);
       // Never make a coloured point down the middle of a coalescing strip, even if its width changes slowly.
-      const clear=scale>.999 && Math.abs(y-gy)<=foot*.55 && vergeClear(roadIndex,{cx,cz,ex,ez,fx,fz,y,tx:nz,tz:-nx,station:r*segment.lengthMeters,id:segment.id});
+      const clear=scale>.999 && !segment.sharedRoad?.isSeam(r) && Math.abs(y-gy)<=foot*.55 && vergeClear(roadIndex,{cx,cz,ex,ez,fx,fz,y,tx:nz,tz:-nx,station:r*segment.lengthMeters,id:segment.id});
       valid.push(clear);
       p.push(ex,y-.012,ez, ex+sign*nx*gravel,y-.065,ez+sign*nz*gravel,fx,gy+.025,fz);
       u.push(0,along*.33,gravel*.34,along*.33,foot*.34,along*.33);
@@ -6265,7 +6275,7 @@ addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.me
    Without FTMS, or if the trainer refuses control, it stays power only. */
 const FTMS = 0x1826, FTMS_POINT = 0x2AD9;          // service, and its Fitness Machine Control Point
 const OP_CONTROL = 0x00, OP_SIM = 0x11, OP_REPLY = 0x80, OP_OK = 0x01;
-const bike = { dev: null, known: null, point: null, tacxPoint: null, busy: false, gradeAcknowledgedAt: null, sent: 0, sentCrr: -1, sentWind: NaN, sentRoadFeel: -1, at: 0, fails: 0, timer: 0, tries: 0, capabilities: [] };
+const bike = { dev: null, known: null, point: null, tacxPoint: null, tacxSlope: null, busy: false, gradeAcknowledgedAt: null, sent: 0, sentCrr: -1, sentWind: NaN, sentRoadFeel: -1, at: 0, fails: 0, timer: 0, tries: 0, capabilities: [] };
 const WIND_MPS = [0, 1, 3, 5, 7, 10, 12, 15];
 const WIND_CHOICES = ['north', 'east', 'south', 'west'];
 const WIND_SOURCE = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
@@ -6383,7 +6393,7 @@ function syncTrainerAutoReconnectAvailability() {
 }
 syncTrainerAutoReconnectAvailability();
 const trainerButtonLabel = () => bike.dev
-  ? (bike.point ? (bike.tacxPoint && roadFeelEnabled ? rideUiText('Trainer connected · grade + Road Feel') : rideUiText('Trainer connected · grade control active')) : rideUiText('Trainer connected · live power'))
+  ? (bike.point ? (bike.tacxPoint && roadFeelEnabled ? rideUiText('Trainer connected · grade + Road Feel') : rideUiText('Trainer connected · grade control active')) : bike.tacxSlope ? rideUiText('Trainer connected · Tacx FE-C') : rideUiText('Trainer connected · live power'))
   : bike.busyJoin ? rideUiText('Connecting to trainer…')
     : bike.known || (lastTrainer()?.id && navigator.bluetooth) ? rideUiText('Reconnect trainer') : rideUiText('Connect trainer');
 let roadFeelEnabled = false;
@@ -6411,6 +6421,10 @@ let selectedTimeTrialId = new URLSearchParams(location.search).get('trial') || '
 let selectedRoute = selectedTimeTrialId ? 'time-trial' : COURSE_PARAM || '';
 const selectedRouteLabel = () => {
   const translate = source => window.ICSA_I18N?.t(source) || source;
+  if (selectedRoute === 'world') {
+    const circuit = WORLD_CIRCUITS.find(route => route.id === new URLSearchParams(selectedRideSearch()).get('route'));
+    if (circuit) return translate(circuit.name);
+  }
   if (selectedRoute === 'custom') return customSaved?.name || window.ICSA_I18N?.t('Imported route') || 'Imported route';
   const source = selectedRoute === 'leckhampton' ? 'Leckhampton'
     : selectedRoute === 'live' ? `${translate('Terrain Profile Route')} · ${translate(LIVE_PROFILES[liveProfileKey].name)}`
@@ -6435,7 +6449,7 @@ function updateRouteStartPrompt() {
   $('routeStartTitle').textContent = rideUiText('Ride setup');
   $('routeStartStatus').textContent = connected
     ? rideUiText("Trainer ready — let's ride")
-    : trainerAutoMessage || rideUiText('Connect trainer to ride');
+    : trainerAutoMessage || rideUiText(readPendingRideStart()?.search === location.search ? 'Route loaded. Connect your trainer once to continue.' : 'Connect trainer to ride');
   const action = $('routeStartAction');
   action.textContent = rideUiText(connected ? 'Start ride' : 'Connect trainer');
   action.disabled = !connected && !navigator.bluetooth;
@@ -6468,8 +6482,8 @@ function updatePersonalizedGreetings() {
   const name = personalizedName(), onRidePage = landing.classList.contains('hidden');
   $('welcomeGreeting').hidden = !name;
   $('welcomeGreeting').textContent = name ? `Welcome, ${name}` : '';
-  $('riderGreeting').hidden = !name || !onRidePage;
-  $('riderGreeting').textContent = name ? `Welcome, ${name}` : '';
+  $('riderGreeting').hidden = true;
+  $('riderGreeting').textContent = '';
   document.title = name ? `${onRidePage ? `Ride with ${name}` : `Welcome, ${name}`} · ICSA cycling` : 'Indoor Cycling Studio AI — ICSA cycling';
 }
 function showAppToast(source, values = {}) {
@@ -6826,7 +6840,7 @@ function updateDeviceInventory() {
   $('trainerConnectionStatus').classList.toggle('looking', !bike.dev && autoReconnectEnabled() && canReconnectSavedTrainer());
   $('trainerReady').hidden = !bike.dev;
   $('trainerReady').querySelector('strong').textContent = `Trainer ready${personalizedName() ? `, ${personalizedName()}` : ''} — let’s ride`;
-  $('trainerReadyDetail').textContent = bike.dev ? `${bike.dev.name || 'Smart trainer'} · ${Math.round(st.power)} W power${bike.point ? ' · gradient control ready' : ''}` : '';
+  $('trainerReadyDetail').textContent = bike.dev ? `${bike.dev.name || 'Smart trainer'} · ${Math.round(st.power)} W power${(bike.point || bike.tacxSlope) ? ' · gradient control ready' : ''}` : '';
   $('startRide').textContent = startRideLabel(!!bike.dev);
   $('startRide').classList.toggle('is-ready', !!bike.dev?.gatt?.connected);
   updateRouteContinuityNote();
@@ -7634,9 +7648,7 @@ function startPendingRideAfterTrainerReconnect() {
 const pendingRideStartOnLoad = readPendingRideStart();
 const awaitingTrainerReconnect = pendingRideStartOnLoad?.search === location.search;
 if (pendingRideStartOnLoad && !awaitingTrainerReconnect) clearPendingRideStart();
-if (awaitingTrainerReconnect) {
-  sessionStorage.removeItem('vride-launcher-used');
-} else if (sessionStorage.getItem('vride-launcher-used') === '1') {
+if (awaitingTrainerReconnect || sessionStorage.getItem('vride-launcher-used') === '1') {
   landing.classList.add('hidden');
   sessionStorage.removeItem('vride-launcher-used');
   setSidebarMode(settings.metricsSidebar);
@@ -8581,15 +8593,18 @@ function updateRideClimbDetail(routeState) {
   canvas.dataset.aheadMeters = String(Math.round(profile?.ahead ?? 0));
   paintClimbDetail(canvas, profile, fallback);
 }
-let rideProfileDrawAt = 0;
+let rideProfileDrawAt = 0, climbDetailDrawAt = 0;
 function drawRideElevationProfile(force = false) {
   const canvas = $('rideProfileCanvas');
   if (!canvas || $('rideProfilePanel').hidden) return;
   const now = performance.now();
+  if (force || now - climbDetailDrawAt >= 50) {
+    climbDetailDrawAt = now;
+    updateRideClimbDetail(WORLD_ROUTE ? worldRouteRuntime.getState() : null);
+  }
   if (!force && now - rideProfileDrawAt < 180) return;
   rideProfileDrawAt = now;
   const routeState = WORLD_ROUTE ? worldRouteRuntime.getState() : null;
-  updateRideClimbDetail(routeState);
   const rect = canvas.getBoundingClientRect(), ratio = Math.min(devicePixelRatio || 1, 2);
   if (!rect.width || !rect.height) return;
   canvas.width = Math.max(1, Math.round(rect.width * ratio));
@@ -8927,7 +8942,11 @@ $('landingWeather').addEventListener('click', () => {
   launchWeather = (launchWeather + 1) % choices.length;
   applyWeatherMode(choices[launchWeather], false);
 });
-$('landingTrainer').addEventListener('click', () => $('bt').click());
+$('landingTrainer').addEventListener('click', () => {
+  if (!$('routeTransition').hidden) return;
+  if (!bike.dev?.gatt?.connected && loadSelectedRideBeforePairing()) return;
+  $('bt').click();
+});
 const keepLocalTestTrainer = search => {
   if (!testTrainerEnabled) return search;
   const params = new URLSearchParams(search.replace(/^\?/, ''));
@@ -8996,15 +9015,17 @@ function selectedRideSearch() {
   }
   return keepLocalTestTrainer(selectedRoute ? `?course=${encodeURIComponent(selectedRoute)}` : '');
 }
+function loadSelectedRideBeforePairing() {
+  const nextSearch = selectedRideSearch();
+  if (sameRideSelection(loadedRideSearch(), nextSearch)) return false;
+  loadRideSelection(nextSearch);
+  return true;
+}
 $('startRide').addEventListener('click', () => {
   if (!$('routeTransition').hidden) return;
   if (waitingForPedalStart) { startActivityNow(); return; }
-  const nextSearch = selectedRideSearch();
   if (personalizedName()) sessionStorage.setItem('vride-welcome-toast', '1');
-  if (!sameRideSelection(loadedRideSearch(), nextSearch)) {
-    loadRideSelection(nextSearch);
-    return;
-  }
+  if (loadSelectedRideBeforePairing()) return;
   if (!bike.dev?.gatt?.connected) {
     rememberPendingRideStart(location.search);
     if (navigator.bluetooth) $('bt').click();
@@ -9015,7 +9036,7 @@ $('startRide').addEventListener('click', () => {
   startPendingRideAfterTrainerReconnect();
 });
 const btLabel = () => {
-  $('bt').textContent = bike.dev ? (bike.point ? 'Trainer: power and gradient' : 'Trainer: power only') : trainerButtonLabel();
+  $('bt').textContent = bike.dev ? ((bike.point || bike.tacxSlope) ? 'Trainer: power and gradient' : 'Trainer: power only') : trainerButtonLabel();
   updateDeviceInventory();
   if (bike.dev && landing.classList.contains('hidden')) startActivityOrWaitForPedaling();
 };
@@ -9128,6 +9149,7 @@ async function sendGrade() {
   const neutral = !active || HILLS === 0;
   const surface = neutral ? SURFACES[0] : SURFACE_LAB ? surfaceAt(st.s)
     : WORLD_ROUTE && isWorldSand(worldRouteRuntime.getState().position) ? SURFACES[10] : SURFACES[0];
+  if (bike.tacxSlope && !bike.point) return sendTacxSlope(neutral, surface);
   if (SURFACE_LAB) sendRoadFeel(surface);
   if (!bike.point || bike.busy || now - bike.at < 250) return;
   const g = nextTrainerGrade({ target: trainerGradeTarget(grade, HILLS), sent: bike.sent,
@@ -9268,12 +9290,48 @@ async function parseIndoorBikeData(value) {
   telemetry.sources.speed = telemetry.live.trainerSpeed == null ? telemetry.sources.speed : 'FTMS Indoor Bike';
 }
 
+async function writeTacxSlopePacket(point, frame) {
+  if (point.properties?.write && typeof point.writeValueWithResponse === 'function')
+    return point.writeValueWithResponse(frame);
+  if (point.properties?.writeWithoutResponse && typeof point.writeValueWithoutResponse === 'function')
+    return point.writeValueWithoutResponse(frame);
+  throw new Error('Tacx FE-C is not writable');
+}
+async function sendTacxSlope(neutral, surface) {
+  const control = bike.tacxSlope;
+  const now = performance.now();
+  if (!control || bike.busy || now - control.at < 250) return;
+  const target = trainerGradeTarget(grade, HILLS);
+  const g = nextTrainerGrade({ target, sent:control.sent, acknowledgedAt:control.sentAt, now, active:!neutral });
+  if (now - control.at < 1000 && g === control.sent && surface.crr === control.crr) return;
+  bike.busy = true; control.at = now;
+  try {
+    await within(writeTacxSlopePacket(control.point, encodeTacxTrackResistance(g, surface.crr)), 2000);
+    if (bike.tacxSlope === control) {
+      control.sent = g; control.sentAt = performance.now(); control.crr = surface.crr; control.failures = 0;
+    }
+  } catch {
+    if (bike.tacxSlope === control && ++control.failures >= 3) {
+      bike.tacxSlope = null; clearInterval(bike.timer); btLabel();
+    }
+  } finally { bike.busy = false; }
+}
 async function tacxStart(server) {
   bike.tacxPoint = null;
+  bike.tacxSlope = null;
   bike.sentRoadFeel = -1;
   try {
     const service = await server.getPrimaryService(TACX_SERVICE);
     bike.tacxPoint = await service.getCharacteristic(TACX_WRITE);
+    if (!bike.point && /\bTacx\s+Neo\s*2T\b/i.test(bike.dev?.name || '')) {
+      const point = bike.tacxPoint;
+      await within(writeTacxSlopePacket(point, encodeTacxUserConfiguration({
+        riderWeightKg: settings.weight, bicycleWeightKg: 8, wheelCircumferenceMm: settings.wheel,
+      })), 2000);
+      await within(writeTacxSlopePacket(point, encodeTacxTrackResistance(0, .004)), 2000);
+      if (!bike.dev?.gatt?.connected || bike.tacxPoint !== point) return;
+      bike.tacxSlope = {point, at:0, sent:0, sentAt:null, crr:.004, failures:0};
+    }
     if (!bike.point) bike.timer = setInterval(sendGrade, 250);
   } catch (err) {
     if (roadFeelEnabled) console.warn('Tacx Road Feel unavailable; FTMS/Crr remains active', err);
@@ -9313,7 +9371,7 @@ async function useTrainer(dev) {
   if (!watched.has(dev)) {
     watched.add(dev);
     dev.addEventListener('gattserverdisconnected', () => {
-      st.trainer = false; clearInterval(bike.timer); bike.dev = bike.point = bike.tacxPoint = null;
+      st.trainer = false; clearInterval(bike.timer); bike.dev = bike.point = bike.tacxPoint = bike.tacxSlope = null;
       stopAutoTrainerRetry();
       trainerAutoMessage = rideUiText(autoReconnectEnabled() ? 'Trainer disconnected. Reconnecting…' : 'Trainer disconnected.');
       btLabel();
@@ -9578,7 +9636,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}};
   const activities=read(ACTIVITY_KEY).filter(x=>x&&x.id);
   for(const old of read(LEGACY_KEY)){const id=`legacy-${old.t}`;if(!activities.some(x=>x.id===id))activities.push({id,startedAt:old.t,routeName:old.c==='leckhampton'?'Leckhampton Hill':'Alpine Valley',distanceMeters:old.m||0,durationSeconds:old.s||0,samples:[],legacy:true})}
-  const persist=()=>{try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activities.slice(-100)))}catch{}};persist();
+  const persist=()=>{try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activities.slice(-100)));return true;}catch{return false;}};persist();
   window.vrideGetWorldTimeTrialRecords = () => worldTimeTrialModule?.getWorldTimeTrialRecords(activities) || new Map();
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let activity=null, activityResult=null, elapsed=0, segment=0, companionRideEnded=false;
@@ -9607,9 +9665,40 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     const marked = power.featured ? `<span>${escapeHtml(t('Highlighted interval shows where this power average occurred.'))}</span>` : '';
     $('activityChartLegend').innerHTML = [currentPeak, peakPower, featured, marked].filter(Boolean).join('');
   }
-  function showResult(a, saved = true) {
+  let renderedDetail = null, renderedDetailLanguage = '';
+  function selectAnalysisTab(detail) {
+    $('analysisOverviewPanel').hidden = detail;
+    $('analysisDetailPanel').hidden = !detail;
+    for (const [id, selected] of [['analysisOverviewTab', !detail], ['analysisDetailTab', detail]]) {
+      $(id).setAttribute('aria-selected', String(selected));
+      $(id).tabIndex = selected ? 0 : -1;
+    }
+    if (!detail || !activityResult) return;
+    const language = window.ICSA_I18N?.language || 'en';
+    if (renderedDetail === activityResult && renderedDetailLanguage === language) return;
+    renderedDetailLanguage = language;
+    renderedDetail = activityResult;
+    const t = (s, v) => window.ICSA_I18N?.t(s, v) || s;
+    const recorded = activityResult.analysisThresholds;
+    renderRideDetail($('analysisDetailPanel'), activityResult, {
+      t, thresholds: recorded?.power || zoneThresholds('power'), heartThresholds: recorded?.heartRate || zoneThresholds('hr'),
+      referenceLabel: recorded ? t('Zones use the settings recorded at ride start.') : t('Older ride: zones use your current settings.')
+    });
+  }
+  for (const [id, detail] of [['analysisOverviewTab', false], ['analysisDetailTab', true]]) {
+    $(id).onclick = () => selectAnalysisTab(detail);
+    $(id).onkeydown = event => {
+      if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? false : event.key === 'End' ? true : !detail;
+      selectAnalysisTab(next);
+      $(next ? 'analysisDetailTab' : 'analysisOverviewTab').focus();
+    };
+  }
+  function showResult(a, saved = true, verifyCloud = saved) {
     const t = (source, values = {}) => window.ICSA_I18N?.t(source, values) || source.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
     activityResult = a;
+    selectAnalysisTab(false);
     $('syncStrava').hidden = !saved;
     $('syncStrava').disabled = false;
     $('stravaSyncStatus').textContent = '';
@@ -9666,6 +9755,13 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     $('activityAnalysisNotes').innerHTML = `<article><h3>Ride summary</h3><p>${t(summary)}</p></article>${trialSection}${raceSection}${lapSection}${climbSection}<article><h3>Export &amp; Strava</h3><p>Upload this saved ride directly to Strava, or export a TCX file. TCX includes time, distance, power, cadence and heart rate. GPX includes location only for an imported GPS route.</p></article>`;
     $('exportGpx').hidden = !(a.gpxRoutePoints?.length);
     $('activitySaveStatus').textContent = t(saved ? 'Saved automatically on this device.' : 'This ride was not saved.');
+    // A fresh save reports its own flush result; reopening reads account storage.
+    if (verifyCloud && a.endedAt && window.vrideFirebaseAuth?.hasCloudRide) {
+      window.vrideFirebaseAuth.hasCloudRide(a.id).then(found => {
+        if (activityResult?.id === a.id) $('activitySaveStatus').textContent = t(found
+          ? 'Saved on this device and in your account.' : 'Saved on this device. Account sync was not confirmed.');
+      }).catch(() => {});
+    }
     $('activityResultsDialog').showModal();
     requestAnimationFrame(() => drawChart(a));
   }
@@ -9681,6 +9777,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
       id: `ride-${Date.now()}`, startedAt: new Date().toISOString(),
       routeName: COURSE === 'custom' ? (customSaved?.name || 'GPX route') : WORLD_TUESDAY ? 'World Map · Tuesday Hill Loop' : WORLD_ROUTE ? (selectedWorldItinerary()?.name || 'Tidefold Coast · World Map') : COURSE === 'leckhampton' ? 'Leckhampton Hill' : COURSE === 'live' ? `Terrain Profile Route · ${LIVE_PROFILES[liveProfileKey].name}` : TRACK_ROUTE ? '1 km Athletics Track' : 'Alpine Valley',
       samples: [], distanceMeters: 0, durationSeconds: 0, ascentMeters: 0, descentMeters: 0,
+      analysisThresholds: { power: zoneThresholds('power'), heartRate: zoneThresholds('hr') },
       maxElevationMeters: Number.isFinite(telemetry.live.elevation) ? telemetry.live.elevation : null,
       lastElevationMeters: Number.isFinite(telemetry.live.elevation) ? telemetry.live.elevation : null,
       pausedSeconds: 0, climbResults: [],
@@ -9770,7 +9867,11 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
       cadence:sample.cadence, heartRate:sample.heartRate, grade:sample.grade, elevation:sample.elevation
     }));
     if (activity.timeTrial?.status === 'finished') activity.samples.push({ elapsed:activity.timeTrial.finishTimeSeconds, distanceMeters:activity.timeTrial.distanceMeters, power:telemetry.live.power, speed:telemetry.live.speed, cadence:telemetry.live.cadence, heartRate:telemetry.live.heartRate, grade, elevation:telemetry.live.elevation });
-    if (save) { activities.push(activity); persist(); renderActivityHistory(); }
+    if (save) {
+      activities.push(activity);
+      if (persist()) renderActivityHistory();
+      else { activities.pop(); save = false; }
+    }
     try { localStorage.removeItem(ACTIVE_KEY); } catch {}
     const done = activity;
     activity = null; window.icsaActivity = null; window.vrideCompleteTimeTrial = null; companionRideEnded = true; stopPacerSession();
@@ -9782,7 +9883,16 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     $('showAllMetrics').hidden = true; $('allMetricsOverlay').hidden = true;
     $('timeTrialHud').hidden = true;
     document.body.classList.remove('all-metrics-open');
-    showResult(done, save);
+    showResult(done, save, false);
+    if (save && window.vrideFlushCloudStorage) {
+      const t = key => window.ICSA_I18N?.t(key) || key;
+      $('activitySaveStatus').textContent = t('Saved locally. Syncing your ride to your account…');
+      const setStatus = key => { if (activityResult?.id === done.id) $('activitySaveStatus').textContent = t(key); };
+      window.vrideFlushCloudStorage([ACTIVITY_KEY]).then(result => setStatus(result.saved?.includes(ACTIVITY_KEY)
+        ? 'Saved on this device and in your account.'
+        : 'Saved on this device. Account sync was not confirmed.'))
+        .catch(() => setStatus('Saved on this device. Account sync was not confirmed.'));
+    }
     window.vrideCompanionRevoke?.();
     if (save) { exportAuto(done); if (exportPrefs().stravaAutomatic) syncStrava(done); }
   }

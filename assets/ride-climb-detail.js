@@ -38,9 +38,16 @@ export function makeClimbDetail({ progress, elevationAt, start = 0, end = Infini
   if (!Number.isFinite(origin)) return null;
   const lo = Math.max(-CLIMB_BEHIND, start - progress);
   const hi = Math.min(CLIMB_AHEAD, Math.max(0, end - progress));
+  // Anchor the colored bands to road distance so they slide rather than flip.
+  const grid = 5, epsilon = 1e-6;
   const offsets = [lo];
-  for (let d = -CLIMB_BEHIND; d < hi; d += 5) if (d > lo) offsets.push(d);
-  if (hi > lo) offsets.push(hi);
+  for (let station = Math.floor((progress + lo) / grid) * grid + grid; station < progress + hi - epsilon; station += grid) {
+    const offset = station - progress;
+    if (offset > lo + epsilon) offsets.push(offset);
+  }
+  if (lo < -epsilon && hi > epsilon && !offsets.some(d => Math.abs(d) < epsilon)) offsets.push(0);
+  if (hi > lo + epsilon) offsets.push(hi);
+  offsets.sort((a,b) => a-b);
   const points = offsets.map(offset => {
     const distance = Math.min(end, Math.max(start, progress + offset));
     const y = offset === 0 ? origin : elevationAt(distance);
@@ -49,7 +56,14 @@ export function makeClimbDetail({ progress, elevationAt, start = 0, end = Infini
   const segments = [];
   for (let i = 1; i < points.length; i++) {
     const from = points[i - 1], to = points[i];
-    if (from.delta !== null && to.delta !== null) segments.push({from, to, grade: 100 * (to.delta - from.delta) / (to.offset - from.offset)});
+    if (from.delta === null || to.delta === null) continue;
+    const midpoint = progress + (from.offset + to.offset) / 2;
+    const station = Math.floor(midpoint / grid) * grid + grid / 2;
+    const left = Math.max(start, station - 10), right = Math.min(end, station + 10);
+    const a = elevationAt(left), b = elevationAt(right);
+    const grade = Number.isFinite(a) && Number.isFinite(b) && right > left
+      ? Math.round(1e6 * 100 * (b - a) / (right - left)) / 1e6 : 100 * (to.delta - from.delta) / (to.offset - from.offset);
+    segments.push({from, to, grade});
   }
   const last = points.at(-1);
   const gradeAhead = hi > 0 && last.delta !== null && points.every(p=>p.offset<0 || p.delta!==null) ? 100 * last.delta / hi : null;

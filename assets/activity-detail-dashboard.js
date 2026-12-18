@@ -1,0 +1,95 @@
+import { analyzeRidePower } from './activity-analysis-chart.js?v=2';
+
+export const detailMetrics = [
+  ['power','Power','W','#d84930'], ['speed','Speed','km/h','#32794c'],
+  ['heartRate','Heart rate','bpm','#b34579'], ['cadence','Cadence','rpm','#7956b0'],
+  ['elevation','Elevation','m','#277dae'], ['grade','Gradient','%','#aa651b']
+];
+export const detailNumber = value => value == null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
+const seconds = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const colors=['#7c909c','#4276a4','#458659','#b3831b','#cf7135','#c74939','#8b51a2'];
+const esc = s => String(s).replace(/[&<>"']/g, x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
+export function summarizeDetail(samples, thresholds = [], heartThresholds = []) {
+  const rows=(Array.isArray(samples)?samples:[]).filter(s=>detailNumber(s?.elapsed)>=0 && detailNumber(s?.elapsed)!==null)
+    .map(s=>({...s,elapsed:Number(s.elapsed)})).sort((a,b)=>a.elapsed-b.elapsed);
+  const powerZones=Array(thresholds.length+1).fill(0), hrZones=Array(heartThresholds.length+1).fill(0), bins=new Map(), buckets=new Map();
+  let recorded=0, hrRecorded=0, climbing=0, descending=0, gradeRecorded=0;
+  for(let i=1;i<rows.length;i++){
+    const a=rows[i-1], b=rows[i], dt=b.elapsed-a.elapsed;
+    if(!(dt>0&&dt<=15))continue;
+    const w=detailNumber(a.power), hr=detailNumber(a.heartRate), grade=detailNumber(a.grade), distance=detailNumber(a.distanceMeters);
+    if(w!==null&&w>=0){
+      recorded+=dt;
+      powerZones[thresholds.filter(limit=>w>=limit).length]+=dt;
+      const bin=Math.floor(w/25)*25; bins.set(bin,(bins.get(bin)||0)+dt);
+    }
+    if(hr!==null&&hr>0){hrRecorded+=dt;hrZones[heartThresholds.filter(limit=>hr>=limit).length]+=dt;}
+    if(grade!==null){gradeRecorded+=dt;if(grade>1)climbing+=dt;else if(grade< -1)descending+=dt;}
+    if(distance===null||distance<0)continue;
+    const next=detailNumber(b.distanceMeters);
+    const span=next!==null&&next>distance&&next-distance<=250?next-distance:0;
+    for(let start=distance, once=true;once||start<distance+span;once=false){
+      const km=Math.floor(start/1000), end=span?Math.min(distance+span,(km+1)*1000):start;
+      const used=span?dt*(end-start)/span:dt;
+      const row=buckets.get(km)||{km:km+1,time:0,distance:0,work:0,powerTime:0,climb:0};
+      row.time+=used;row.distance+=end-start;
+      if(w!==null&&w>=0){row.work+=w*used;row.powerTime+=used;}
+      const alt=detailNumber(a.elevation), nextAlt=detailNumber(b.elevation);
+      if(alt!==null&&nextAlt!==null&&nextAlt>alt&&span)row.climb+=(nextAlt-alt)*(end-start)/span;
+      buckets.set(km,row);
+      if(!span)break;
+      start=end;
+    }
+  }
+  return {rows,powerZones,hrZones,recorded,hrRecorded,bins:[...bins].sort((a,b)=>a[0]-b[0]),splits:[...buckets.values()].sort((a,b)=>a.km-b.km),climbing,descending,gradeRecorded};
+}
+function panel(title,body){return `<article class="detail-card"><h4>${esc(title)}</h4>${body}</article>`;}
+function bars(rows,t, empty, denom=0){
+  if(!rows.some(r=>r[1]>0))return `<p class="detail-muted">${esc(t(empty))}</p>`;
+  const max=denom||Math.max(1,...rows.map(r=>r[1]));
+  return `<ul class="detail-bars">${rows.map(([name,value,color,label])=>`<li><span>${esc(name)}</span><meter min="0" max="${max}" value="${value}" style="--bar:${color}">${value}</meter><strong>${esc(label)}</strong></li>`).join('')}</ul>`;
+}
+function line(rows,key,color,unit,end,t){
+  const values=rows.map(s=>detailNumber(s[key])).filter(x=>x!==null && (key!=='heartRate'||x>0));
+  if(values.length<2)return `<p class="detail-muted">${esc(t('Not enough recorded samples for this metric'))}</p>`;
+  const min=Math.min(...values),max=Math.max(...values),span=Math.max(1,max-min),mid=(min+max)/2;
+  const x = n=>55+Math.min(1,n/Math.max(1,end))*525, y=n=>12+(max-n)/span*84;
+  let prior=null; const path=[];
+  for(const s of rows){
+    const value=detailNumber(s[key]);
+    if(value===null||(key==='heartRate'&&value<=0)){prior=null;continue;}
+    path.push(`${prior!==null && s.elapsed-prior<=15?'L':'M'}${x(s.elapsed).toFixed(2)},${y(value).toFixed(2)}`);
+    prior=s.elapsed;
+  }
+  return `<div class="detail-trace"><svg viewBox="0 0 595 122" preserveAspectRatio="none" role="img" aria-label="${esc(unit)}"><path class="detail-gridlines" d="M55,12H580 M55,54H580 M55,96H580"/><text x="0" y="16">${esc(max.toFixed(1))}</text><text x="0" y="58">${esc(mid.toFixed(1))}</text><text x="0" y="100">${esc(min.toFixed(1))}</text><text x="55" y="116">0:00</text><text x="580" y="116" text-anchor="end">${seconds(end)}</text><path d="${path.join(' ')}" fill="none" stroke="${color}" stroke-width="2.1" vector-effect="non-scaling-stroke"/><line data-detail-cursor x1="55" x2="55" y1="8" y2="100" stroke="#1b2b29" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg></div>`;
+}
+export function renderRideDetail(root, activity, { t, thresholds=[], heartThresholds=[], referenceLabel='' }){
+  const d=summarizeDetail(activity.samples,thresholds,heartThresholds);
+  if(!d.rows.length){ root.innerHTML=`<p class="detail-muted">${esc(t('No detailed samples were saved for this ride.'))}</p>`;return;}
+  const end=Math.max(d.rows.at(-1).elapsed,detailNumber(activity.durationSeconds)||0);
+  const curve=analyzeRidePower(d.rows,end,[5,15,30,60,120,300,600,1200,1800,3600]).bestEfforts;
+  const efforts=curve.filter(Boolean);
+  const effortButtons=efforts.length?`<div class="detail-efforts">${efforts.map(e=>`<button type="button" data-effort="${e.startSeconds}"><small>${seconds(e.durationSeconds)}</small><strong>${Math.round(e.averageWatts)} W</strong><small>${seconds(e.startSeconds)} – ${seconds(e.endSeconds)}</small></button>`).join('')}</div>`:'';
+  const timeline=detailMetrics.map(([key,label,unit,color])=>panel(`${t(label)} · ${unit}`,line(d.rows,key,color,unit,end,t))).join('');
+  const zoneRows=(values, limits, total, unit)=>values.map((n,i)=>{
+    const hi=limits[i],lo=limits[i-1];
+    const range=lo==null?`< ${Math.round(hi)}`:hi==null?`≥ ${Math.round(lo)}`:`${Math.round(lo)}–${Math.round(hi)}`;
+    return [`Z${i+1} · ${range} ${unit}`,n,colors[i%colors.length],`${seconds(n)} · ${total?Math.round(n/total*100):0}%`];
+  });
+  const statTable=d.splits.length?`<div class="detail-table"><table><thead><tr><th>km</th><th>${esc(t('Distance'))}</th><th>${esc(t('Time'))}</th><th>${esc(t('Average power'))}</th><th>${esc(t('Elevation gain'))}</th></tr></thead><tbody>${d.splits.map(q=>`<tr><th>${q.km}</th><td>${Math.round(q.distance)} m</td><td>${seconds(q.time)}</td><td>${q.powerTime?`${Math.round(q.work/q.powerTime)} W`:'–'}</td><td>${q.climb.toFixed(1)} m</td></tr>`).join('')}</tbody></table></div>`:`<p class="detail-muted">${esc(t('Not enough recorded samples for this metric'))}</p>`;
+  root.innerHTML=`<div class="detail-scrub"><label for="analysisScrubber">${esc(t('Inspect a moment'))}</label><output id="analysisMoment"></output><input id="analysisScrubber" type="range" min="0" max="${Math.max(1,Math.ceil(end))}" step="1" value="0"><div id="analysisMomentValues"></div></div><div class="detail-layout">${timeline}</div><div class="detail-layout">${panel(t('Best efforts'),bars(efforts.map(e=>[seconds(e.durationSeconds),e.averageWatts,'#d84930',`${Math.round(e.averageWatts)} W`]),t,'No complete recorded power intervals')+effortButtons)}${panel(t('Power distribution'),bars(d.bins.map(([w,s])=>[`${w}–${w+24} W`,s,'#477c61',seconds(s)]),t,'No recorded power samples'))}${panel(t('Power zones'),`<p class="detail-muted">${esc(referenceLabel)}</p>`+bars(zoneRows(d.powerZones,thresholds,d.recorded,'W'),t,'No recorded power samples',d.recorded))}${panel(t('Heart-rate zones'),bars(zoneRows(d.hrZones,heartThresholds,d.hrRecorded,'bpm'),t,'No heart-rate sensor data',d.hrRecorded))}${panel(t('Climbing and descent'),bars([[t('Climbing'),d.climbing,'#b36327',seconds(d.climbing)],[t('Flat'),Math.max(0,d.gradeRecorded-d.climbing-d.descending),'#51734e',seconds(Math.max(0,d.gradeRecorded-d.climbing-d.descending))],[t('Descending'),d.descending,'#3477b8',seconds(d.descending)]],t,'No recorded grade samples',d.gradeRecorded))}${panel(t('Kilometre splits'),statTable)}</div>`;
+  const range=root.querySelector('input'), output=root.querySelector('output'), values=root.querySelector('#analysisMomentValues');
+  const update=()=>{
+    const point=+range.value;
+    let left=0,right=d.rows.length-1;
+    while(left<right){const mid=(left+right)>>1; if(d.rows[mid].elapsed<point)left=mid+1; else right=mid;}
+    const r=left>0&&Math.abs(d.rows[left-1].elapsed-point)<Math.abs(d.rows[left].elapsed-point)?d.rows[left-1]:d.rows[left];
+    output.textContent=seconds(Math.max(0,point));
+    let samples='';
+    for(const [key,label,unit] of detailMetrics){const n=detailNumber(r[key]);samples+=`<span>${esc(t(label))} <b>${n==null||(key==='heartRate'&&n<=0)?'–':n.toFixed(key==='speed'||key==='grade'?1:0)+' '+unit}</b></span>`;}
+    values.innerHTML=samples;
+    for(const line of root.querySelectorAll('[data-detail-cursor]')) {const x=55+Math.min(1,point/Math.max(1,end))*525;line.setAttribute('x1',x);line.setAttribute('x2',x);}
+  };
+  range.addEventListener('input',update);update();
+  for(const b of root.querySelectorAll('[data-effort]'))b.onclick=()=>{range.value=String(Math.round(Number(b.dataset.effort)));update();range.focus();};
+}
