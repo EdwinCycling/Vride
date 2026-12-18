@@ -1,0 +1,163 @@
+export const ROADSIDE_LIFE_SPACING = 340;
+function randomOf(...keys) {
+  let n=2166136261;
+  for(const char of keys.join(':')) n=Math.imul(n^char.charCodeAt(0),16777619);
+  return ()=>{
+    n=(n+0x6D2B79F5)|0;
+    let x=Math.imul(n^n>>>15,1|n);
+    x^=x+Math.imul(x^x>>>7,61|x);
+    return ((x^x>>>14)>>>0)/4294967296;
+  };
+}
+
+export function planRoadsideLife(rideId,cell) {
+  if(cell<0)return null;
+  const r=randomOf(rideId,cell), position=cell*ROADSIDE_LIFE_SPACING+64+r()*195, chance=r(), side=r()<.5?-1:1;
+  const firstFeedCell=2+Math.floor(randomOf(rideId,'first-feed')()*4);
+  const kind=cell===0?'fans':cell===1?'wildlife':cell===firstFeedCell||chance<.12?'feed':chance<.40?'fans':chance<.72?'wildlife':null;
+  if(!kind)return null;
+  const count=kind==='feed'?1+Math.floor(r()*3):kind==='fans'?2+Math.floor(r()*7):1+Math.floor(r()*5);
+  return {cell,position,kind,count,side,species:['sheep','hare','bird'][Math.floor(r()*3)]};
+}
+
+export function roadsideLifeBudget(detail) {
+  const d=Number(detail)||0;
+  return d<25?{maxActors:3,rear:24,ahead:145}:d<65?{maxActors:6,rear:36,ahead:215}:{maxActors:9,rear:45,ahead:275};
+}
+
+export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>Infinity,isWater=()=>false}) {
+  const root=new T.Group(); root.name='Animated roadside life'; scene.add(root);
+  const clothes=[0x963c41,0x34637b,0xdbbc80,0x4c5c43,0x45495f,0x713f68,0x36676a,0xe09564];
+  const skins=[0xe9bb91,0x9b6551,0xc58b66,0xb5774e];
+  const geom={
+    soft:new T.SphereGeometry(1,9,7), head:new T.SphereGeometry(1,10,8),
+    limb:new T.CylinderGeometry(.80,1,1,8), box:new T.BoxGeometry(1,1,1),
+    bird:new T.SphereGeometry(1,6,4)
+  };
+  const materials=new Map(), active=new Map();
+  let activeRide=null,lastPosition=Infinity,lastDetail=null;
+  function material(color){
+    if(!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color,roughness:.89}));
+    return materials.get(color);
+  }
+  function part(parent,shape,color,x,y,z,sx,sy,sz){
+    const object=new T.Mesh(geom[shape],material(color));
+    object.position.set(x,y,z);object.scale.set(sx,sy,sz);parent.add(object);return object;
+  }
+  function person(seed,feed){
+    const r=randomOf(seed), body=new T.Group(), shirt=clothes[Math.floor(r()*clothes.length)],skin=skins[Math.floor(r()*skins.length)];
+    const pants=r()<.6?0x343b46:0x9a8f7e, hair=r()<.4?0x362b24:0x483a2b;
+    const sway=.03+r()*.06;
+    for(const side of [-1,1]){
+      part(body,'limb',pants,side*.11,.48,0,.105,.87,.10);
+      part(body,'soft',0x2d303a,side*.11,.073,.064,.125,.095,.23);
+    }
+    part(body,'soft',shirt,0,1.12,0,.265,.37,.14);
+    part(body,'limb',skin,0,1.42,0,.075,.22,.07);
+    part(body,'head',skin,0,1.57,.013,.142,.176,.126);
+    part(body,'head',hair,0,1.67,-.022,.146,.094,.127);
+    const arm=new T.Group();arm.position.set(.248,1.31,0);body.add(arm);
+    const other=new T.Group();other.position.set(-.248,1.31,0);other.rotation.z=-.12;body.add(other);
+    for(const side of [arm,other]){
+      part(side,'limb',shirt,0,-.12,0,.068,.25,.067);
+      part(side,'limb',skin,0,-.32,0,.047,.22,.048);
+      part(side,'soft',skin,0,-.445,0,.058,.075,.045);
+    }
+    if(feed){
+      const bottle=new T.Group();bottle.position.set(.01,-.44,.08);bottle.rotation.x=Math.PI/3;arm.add(bottle);
+      part(bottle,'limb',0xf3ebcb,0,-.08,0,.036,.185,.036);
+      part(bottle,'limb',0xe44d39,0,.018,0,.035,.035,.035);
+      part(bottle,'limb',0x62b9b0,0,-.077,0,.037,.052,.037);
+    }
+    body.scale.setScalar(.91+r()*.18);
+    return {body,animate(t,near){body.rotation.z=Math.sin(t*1.6)*sway*.35;
+      arm.rotation.x=feed?-.2-near*1.45:-.19+Math.sin(t*2.15)*.85;
+      arm.rotation.z=feed?.28:.28+Math.sin(t*1.75)*.45;
+      if(feed)arm.rotation.y=Math.sin(t*1.3)*.10;
+    }};
+  }
+  function animal(seed,species){
+    const r=randomOf(seed), body=new T.Group();
+    if(species==='bird'){
+      const shade=r()<.45?0x3c3935:0x6f685c;
+      part(body,'bird',shade,0,0,0,.11,.08,.23);
+      part(body,'bird',0x4c4740,0,.04,.16,.085,.081,.093);
+      const wings=[-1,1].map(side=>{
+        const wing=new T.Group();wing.position.x=.08*side;body.add(wing);
+        part(wing,'bird',shade,side*.17,0,-.02,.37,.026,.13);return [wing,side];
+      });
+      return {body, animate(t){for(const [wing,side] of wings)wing.rotation.z=Math.sin(t*9)*side*.69;}};
+    }
+    const hare=species==='hare',shade=hare?0x857663:0xe9e5d6,dark=hare?0x62544b:0x5d5d52;
+    const u=hare?.44:1;
+    part(body,'soft',shade,0,.62*u,0,.27*u,.28*u,.51*u);
+    const skull=part(body,'head',dark,0,.68*u,.41*u,.13*u,.19*u,.22*u);
+    if(hare)for(const side of [-1,1])part(body,'soft',dark,side*.07,.45,.21,.023,.20,.034).rotation.x=.20;
+    const legs=[];
+    for (const x of [-.14,.14]) for (const z of [-.27,.26]){
+      const leg=new T.Group();leg.position.set(x*u,.46*u,z*u);body.add(leg);legs.push(leg);
+      part(leg,'limb',dark,0,-.22*u,0,.044*u,.40*u,.044*u);
+    }
+    const bodyScale=.86+r()*.27;body.scale.setScalar(bodyScale);
+    return {body,animate(t){skull.rotation.x=Math.sin(t*1.8)*.26;legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(t*3+i*Math.PI)*.26;});}};
+  }
+  function pickSpot(progress,side,offset,drift,playerPosition){
+    const road=roadAt(progress, playerPosition);
+    if(!road || road.kind==='deck')return null;
+    const x=road.x-road.tz*side*offset+road.tx*drift,z=road.z+road.tx*side*offset+road.tz*drift;
+    const y=groundAt(x,z);
+    if(!Number.isFinite(y)||Math.abs(road.y-y)>4||isWater(x,z)||roadClearance(x,z)<4.4)return null;
+    return {x,z,y,yaw:Math.atan2(road.x-x,road.z-z),tx:road.tx,tz:road.tz,side};
+  }
+  function mount(plan,budget,rideId,playerPosition) {
+    const group=new T.Group(),actors=[], r=randomOf(rideId,plan.cell,'placement');
+    const count=Math.min(plan.count,budget.maxActors);
+    for(let i=0;i<count;i++){
+      const wildlife=plan.kind==='wildlife',bird=wildlife&&plan.species==='bird',feed=plan.kind==='feed'&&i===0;
+      const side=i===0||r()>.26?plan.side:-plan.side;
+      const distance=feed?5.0:wildlife?(bird?8:11)+r()*11:5.7+r()*3.2;
+      const at=plan.position+(i-(count-1)/2)*(wildlife?3.5:1.55)+(r()-.5)*.8;
+      const spot=pickSpot(at,side,distance,(r()-.5)*2,playerPosition) || pickSpot(at,-side,distance+1,(r()-.5)*2,playerPosition);
+      if(!spot)continue;
+      const actor=wildlife?animal(rideId+':'+plan.cell+':'+i,plan.species):person(rideId+':'+plan.cell+':'+i,feed);
+      actor.body.position.set(spot.x,spot.y,spot.z);actor.body.rotation.y=spot.yaw;
+      group.add(actor.body);actors.push({...actor,spot,at,bird,usesGround:wildlife&&!bird,feed,wave:r()*6.28});
+    }
+    root.add(group);return {group,actors};
+  }
+  return {
+    update({rideId,position,detail,time,maxMeters=Infinity}){
+      if(rideId!==activeRide || detail!==lastDetail){
+        for(const entry of active.values()) root.remove(entry.group);
+        active.clear();activeRide=rideId;lastDetail=detail;lastPosition=Infinity;
+      }
+      root.visible=!!rideId;
+      if(!rideId)return;
+      const budget=roadsideLifeBudget(detail);
+      if(Math.abs(position-lastPosition)>4){
+        lastPosition=position;
+        const want=new Set();
+        for(let cell=Math.floor((position-budget.rear)/ROADSIDE_LIFE_SPACING);cell<=Math.floor((position+budget.ahead)/ROADSIDE_LIFE_SPACING);cell++){
+          const plan=planRoadsideLife(rideId,cell);
+          if(!plan||plan.position<position-budget.rear||plan.position>position+budget.ahead||plan.position>=maxMeters-12)continue;
+          want.add(cell);
+          if(!active.has(cell))active.set(cell,mount(plan,budget,rideId,position));
+        }
+        for(const [cell,entry] of active)if(!want.has(cell)){root.remove(entry.group);active.delete(cell);}
+      }
+      for(const entry of active.values())for(const actor of entry.actors){
+        const {body,spot}=actor,t=time+actor.wave,near=Math.max(0,1-Math.abs(actor.at-position)/23);
+        actor.animate(t,near);
+        if(actor.bird){
+          body.position.set(spot.x+Math.sin(t*.51)*4,spot.y+6+Math.sin(t*.82)*.85,spot.z+Math.cos(t*.51)*4);
+          body.rotation.y=Math.atan2(Math.cos(t*.51),-Math.sin(t*.51));
+        }else if(actor.usesGround){
+          const drift=Math.sin(t*.44)*1.5, away=1.1*(1+Math.cos(t*.48)),x=spot.x+spot.tx*drift-spot.tz*spot.side*away,z=spot.z+spot.tz*drift+spot.tx*spot.side*away;
+          const ground=groundAt(x,z);
+          if(Number.isFinite(ground)&&!isWater(x,z)&&roadClearance(x,z)>6){body.position.set(x,ground,z);body.rotation.y=Math.atan2(spot.tx,spot.tz)+(Math.cos(t*.44)<0?Math.PI:0);}
+        }
+      }
+    },
+    visibleActors:()=>[...active.values()].reduce((sum,entry)=>sum+entry.actors.length,0),
+  };
+}

@@ -1783,6 +1783,7 @@
 import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
 import { KPI_FAMILY_ORDER, compactKpiLabel, kpiIcon } from './assets/ride-kpi-labels.js?v=1';
+import { createRoadsideLife } from './assets/ride-roadside-life.js?v=1';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { previewRideCorner, trimRideCornerSpeed } from './assets/ride-cornering.js?v=1';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=4';
@@ -10168,6 +10169,13 @@ function rideCornerPoint(meters) {
   const a = P[index % N], b = P[LOOP_ROUTE ? (index + 1) % N : Math.min(N - 1, index + 1)], t = fraction - index;
   return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
 }
+const roadsideLife = createRoadsideLife(THREE,{
+  scene,
+  roadAt:(distance, position)=>sampleRoadContact(WORLD_ROUTE ? distance : st.s+(distance-position), 0, {}),
+  groundAt:meshH,
+  roadClearance:(x,z)=>nearRoad(x,z,16)?.d ?? Infinity,
+  isWater:(x,z)=>WORLD_ROUTE && pinePondContains(x,z,1)
+});
 let lean = 0, phase = 0, huT = 0, first = true, playerBike = null;
 function updateVisiblePlayerBike() {
   const active=cameraViewIndex>=2 && !!window.icsaActivity;
@@ -10870,6 +10878,10 @@ function tick() {
   if (first) reportBootProgress('first-render', 98, 'Rendering the ride scene');
   const renderStartedAt = performance.now();
   mountainPassSeries?.update(pose.p,camera,uTime.value);
+  const ride = window.icsaActivity;
+  roadsideLife.update({rideId:ride?.id,position:WORLD_ROUTE?st.s:st.dist,detail:settings.graphicsDetail,time:uTime.value,
+    maxMeters:worldSelectedTrial?.distanceMeters ?? (WORLD_ROUTE || LOOP_ROUTE ? Infinity : LEN)});
+  if(testTrainerEnabled) document.documentElement.dataset.roadsideLife = String(roadsideLife.visibleActors());
   if (!activeGraphicsProfile.composerEnabled || !composer) renderer.render(scene, camera); else composer.render();
   if (first && window.__ICSA_BOOT) {
     window.__ICSA_BOOT.firstRenderDurationMs = Math.round(performance.now() - renderStartedAt);
