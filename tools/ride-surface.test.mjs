@@ -121,7 +121,7 @@ test('Pienza leaves the old shared asphalt smoothly on a synthetic closure witho
 test('rendered road modules are included in the offline shell',()=>{
   const cache=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
   const assets=ride+readFileSync(new URL('../assets/world-route-geometry.js',import.meta.url),'utf8');
-  for(const name of ['ride-surface.js?v=3','world-connector-detours.js?v=1','world-crossing-heights.js?v=2','world-crossing-bridge.js?v=1','world-route-runtime.js?v=20','world-route-geometry.js?v=16','world-junctions.js?v=2','world-connector-curves.js?v=1','road-corridor.js?v=4','world-roadbed.js?v=2']){
+  for(const name of ['ride-surface.js?v=4','pine-stream.js?v=3','world-cut-banks.js?v=2','world-windy.js?v=2','world-connector-detours.js?v=1','world-crossing-heights.js?v=2','world-crossing-bridge.js?v=1','world-route-runtime.js?v=20','world-route-geometry.js?v=16','world-junctions.js?v=2','world-connector-curves.js?v=1','road-corridor.js?v=4','world-roadbed.js?v=2']){
     assert.ok(assets.includes(name)&&cache.includes(name),name);
   }
 });
@@ -157,4 +157,19 @@ test('at-grade opt-in joins adjust rendering only and cannot pull a true higher 
   const overpass={...upper,elevationProfile:[[0,20],[100,20]]};
   connectWorldCrossingHeights([far,overpass],p=>p[0][1],[rule]);
   near(far.surfaceElevation(.16),12);
+});
+
+test('wooden deck meets both approaches at equal ride height without touching grade data',async()=>{
+ const {createWorldRoadLayout,createWorldRideSurface}=await import('../assets/ride-surface.js');
+ const m=240;const s={id:'trail-bridge',kind:'trail',from:'a',to:'b',mapPoints:[[0,0],[0,m]],lengthMeters:m,elevationProfile:[[0,30],[m,54]]};
+ const bridge={at:.55,x:0,z:m*.55,tx:0,tz:1,deckWidthMeters:2.55,deckLengthMeters:4.6};
+ const profile=JSON.stringify(s.elevationProfile), road=createWorldRoadLayout(s,(_,d)=>30+d*.1,{bridges:[bridge]});
+ const [d]=road.decks, surface=createWorldRideSurface(new Map([[s.id,road]]));
+ for (const point of [d.from,d.to]) for (const side of [-1,0,1]) {
+  const x = t=>surface.sample({id:s.id,ratio:t,direction:1},side,{}).y;
+  assert.ok(Math.abs(x(point-.05/m)-x(point+.05/m))<.035);
+  near(road.row(point).a[1],d.y,.00002);near(road.row(point).b[1],d.y,.00002);
+ }
+ near(road.row(.3).a[1],30+.3*m*.1+.12,.00002);
+ assert.equal(JSON.stringify(s.elevationProfile),profile);
 });

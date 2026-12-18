@@ -6,3 +6,17 @@ export function windyCanyonWind(distanceMeters) {
   const angle = Math.sin(d / 400) * 0.25;
   return { beaufort, speed, angle, along: speed * Math.cos(angle), across: speed * Math.sin(angle) };
 }
+
+// Wind is specified by its source. Three.js rotates local +X to (cos yaw, -sin yaw).
+export function windMarkerPose(marker,sign=1,source=[0,-1],speed=0){
+ const dir=sign<0?-1:1;
+ let [sx,sz]=source;
+ if(marker.canyon){
+  const d=dir<0?marker.length-marker.m:marker.m;
+  const w=windyCanyonWind(d);
+  sx=dir*(marker.tx*w.along-marker.tz*w.across);sz=dir*(marker.tz*w.along+marker.tx*w.across);
+  speed=w.speed;
+ }
+ const norm=Math.hypot(sx,sz)||1;
+ return {yaw:Math.atan2(sz,-sx),speed,downX:-sx/norm,downZ:-sz/norm};
+}

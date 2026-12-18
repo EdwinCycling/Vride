@@ -185,8 +185,17 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
     const ax=x+rx*aLane,az=z+rz*aLane,bx=x+rx*bLane,bz=z+rz*bLane;
     const ya=segment.surfaceVertexElevation?.(ratio,ax,az,y)??y;
     const yb=segment.surfaceVertexElevation?.(ratio,bx,bz,y)??y;
-    return {a:[Math.fround(ax),Math.fround(ya),Math.fround(az),0,v],b:[Math.fround(bx),Math.fround(yb),Math.fround(bz),1,v],aLane,bLane};
+    let edgeA=ya,edgeB=yb;
+    for(const deck of decks){
+      const offset=Math.max(deck.from-ratio,ratio-deck.to,0)*mapLength;
+      if(offset>=woodApproachMeters)continue;
+      const weight=1-smooth(offset/woodApproachMeters);
+      edgeA=lerp(edgeA,deck.y,weight);edgeB=lerp(edgeB,deck.y,weight);
+    }
+    return {a:[Math.fround(ax),Math.fround(edgeA),Math.fround(az),0,v],b:[Math.fround(bx),Math.fround(edgeB),Math.fround(bz),1,v],aLane,bLane};
   }
+  // Rendered/contact ramp only. Recorded grade and trainer settings are separate.
+  const woodApproachMeters=5.5;
   const decks=bridges.map(bridge=>({ ...bridge,
     from:clamp(bridge.at-bridge.deckLengthMeters/(2*Math.max(1,mapLength))),
     to:clamp(bridge.at+bridge.deckLengthMeters/(2*Math.max(1,mapLength))),
@@ -197,7 +206,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   for(const deck of decks){if(deck.from>cursor)ranges.push({from:cursor,to:deck.from});cursor=Math.max(cursor,deck.to);}
   if(cursor<1)ranges.push({from:cursor,to:1});
   const paintJunctions=[...junctionRanges,...(shared?.junctionPaintRanges??[])];
-  const paintCuts=paintJunctions.flat();
+  const paintCuts=[...paintJunctions.flat(),...decks.flatMap(d=>[clamp(d.from-woodApproachMeters/mapLength),clamp(d.to+woodApproachMeters/mapLength)])];
   const chunks=[];
   if(!sand) for(const {from,to} of ranges) for(const chunk of splitRoadRange(xyAt,mapLength,from,to,850)){
     const runs=[];

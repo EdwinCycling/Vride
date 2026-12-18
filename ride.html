@@ -1773,13 +1773,14 @@ import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions } from '
 import { mountRaceHud } from './assets/race-hud.js?v=2';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=1';
 import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=5';
-import {buildPineStream} from './assets/pine-stream.js?v=1';
+import {buildPineStream,pineBridgeAbutments} from './assets/pine-stream.js?v=3';
 import { sampleRideGrade, createStandaloneGradeSampler, trainerGradeTarget, nextTrainerGrade } from './assets/ride-load-transition.js?v=2';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN } from './assets/cycling-physics.js?v=3';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
-import { windyCanyonWind } from './assets/world-windy.js?v=1';
+import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=2';
+import { windyCanyonWind, windMarkerPose } from './assets/world-windy.js?v=2';
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=23';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
@@ -1791,7 +1792,7 @@ import { connectStreetFanLevels, mergeStreetFanPavement, connectOwnedPienzaAppro
 import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=1';
 import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=2';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
-import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=3';
+import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=4';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
@@ -3720,6 +3721,10 @@ if (landscapeArt) {
   }
 }
 // The common route, physics and wheel support are not changed: samples are read only.
+const bridgeBanks=WORLD_ROUTE?pineBridgeBanks(worldRouteSamples,meshH,nearRoad,pineBridges):null;
+if(bridgeBanks)mountCuts(THREE,scene,terrainMat,bridgeBanks);
+const regionCuts=WORLD_ROUTE&&!XMAS?regionalBanks(worldRouteSamples,meshH,nearRoad):null;
+if(regionCuts)mountCuts(THREE,scene,terrainMat,regionCuts);
 let nextHabitatLayer = null;
 if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
   const localRoute = WORLD_ROUTE ? worldRouteGraph.segments : [{id:'alpine-valley-woods',kind:'foothills',lengthMeters:LEN,mapPoints:P.map(p=>[p.x,p.z])}];
@@ -3739,6 +3744,14 @@ if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
   const habitatMap=await habitatTexture(THREE);
   if(habitatMap){
    const placements=planHabitatStations({segments:localRoute,nearRoad:lookup,groundHeight:meshH,water:(x,z)=>WORLD_ROUTE && pinePondContains(x,z,2)});
+   const cuts=WORLD_ROUTE?pineCuts(worldRouteSamples,meshH,nearRoad,pineBridges.filter(b=>!bridgeBanks.water.has(b.at))):null;
+   if(cuts){
+    mountCuts(THREE,scene,terrainMat,cuts);
+    mountPineStones(THREE,scene,cuts,rockMap);
+    mountPineStones(THREE,scene,bridgeBanks,rockMap);
+    placements.push(...cuts.plants,...bridgeBanks.plants);
+   }
+   if(regionCuts)placements.push(...regionCuts.plants);
    nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements);
   }
 }
@@ -3821,14 +3834,20 @@ if (WORLD_ROUTE) {
         waterCol = mix(waterCol, shoreWater, shallow * 0.78);
         float ripple = sin(vWaterWorld.x * 0.085 + vWaterWorld.z * 0.055 + uWaveTime * 1.1) * cos(vWaterWorld.z * 0.095 - uWaveTime * 0.75);
         vec3 V = normalize(cameraPosition - vWaterWorld);
-        vec3 N = normalize(vec3(vWaveSlope * 0.7 + ripple * 0.06, 1.0, ripple * 0.05));
+        vec2 waveP = vWaterWorld.xz;
+        float p1=dot(waveP,vec2(1.37,.73))+.71*sin(waveP.y*.41)-uWaveTime*1.25;
+        float p2=dot(waveP,vec2(-.43,2.17))+.54*sin(waveP.x*.71)+uWaveTime*.92;
+        vec2 chop=vec2(sin(p1),cos(p2))*(1.-smoothstep(.65,2.5,max(fwidth(p1),fwidth(p2))));
+        vec3 N = normalize(vec3(vWaveSlope*.71+ripple*.052+chop.x*.047,1.,ripple*.056+chop.y*.036));
+        waterCol=mix(waterCol,vec3(.075,.24,.25),.36+.05*chop.x);
         float fresnel = pow(1. - clamp(dot(N, V), 0., 1.), 3.2);
         waterCol = mix(waterCol, uSkyCol * 0.95, clamp(fresnel * 0.62, 0., 0.55));
         vec3 R = reflect(-V, N);
         float sunSpark = pow(max(dot(R, normalize(uSunDir)), 0.), 54.) * (0.6 + 0.4 * max(0., ripple));
         waterCol += vec3(1.15, 0.94, 0.72) * sunSpark * (1. - shallow * 0.5);
-        float surfBand = smoothstep(14., 0., max(0., vShoreDist)) * (0.55 + 0.45 * sin(vWaterWorld.x * 0.045 - uWaveTime * 1.4 + vShoreDist * 0.25));
-        waterCol = mix(waterCol, vec3(0.84, 0.91, 0.92), clamp(surfBand * 0.52, 0., 0.58));
+        float surfBand=(1.-smoothstep(2.,18.,vShoreDist))*(.65+.35*sin(vShoreDist*1.21-uWaveTime*.95+sin(waveP.x*.32)*1.45));
+        float foam=smoothstep(.19,.91,.48+.23*ripple+.18*chop.y+.24*sin(.51*waveP.x+.64*waveP.y-uWaveTime));
+        waterCol=mix(waterCol,vec3(.75,.84,.81),clamp(surfBand*(.19+.54*foam),0.,.62));
         diffuseColor.rgb = waterCol;`);
   };
   // A continuous, low beach separates the road/land from the water.
@@ -3856,6 +3875,7 @@ if (WORLD_ROUTE) {
   const water = new THREE.Mesh(waterGeometry, waterMaterial);
   water.position.set(0, 0, 0);
   water.receiveShadow = true; scene.add(water);
+  coastPools(THREE,scene,worldRouteSamples,meshH,nearRoad,waterMaterial,imgTex(imgGravel,true));
   const boulderSpecs = [[-1500, 28, 1.2], [-1410, 23, 0.9], [-1330, 36, 1.8], [-1240, 27, 1.1], [-1160, 25, 1.05], [-1010, 30, 1.35], [-860, 33, 1.45], [-680, 26, 0.95], [-520, 28, 1.0], [180, 31, 1.15], [540, 29, 1.25], [880, 34, 1.4], [1160, 32, 1.2]];
   const boulderGeo = new THREE.IcosahedronGeometry(1, 1), boulderMat = new THREE.MeshStandardMaterial({ color: 0x827e72, roughness: 0.96, flatShading: true });
   const shoreBoulders = new THREE.InstancedMesh(boulderGeo, boulderMat, boulderSpecs.length);
@@ -4023,7 +4043,7 @@ road.receiveShadow = true;
 road.visible = !WORLD_ROUTE;
 scene.add(road);
 let updateWorldRoadStreaming = () => {};
-const windyFlags = [];
+const windyFlags = [], windMarkers = [];
 if (WORLD_ROUTE) {
   const profileHeightAt = (profile, distance) => {
     let sampler = worldElevationSamplers.get(profile);
@@ -4281,7 +4301,7 @@ if (WORLD_ROUTE) {
     for (const pineBridge of pineBridges) {
       const bridgeRatio = pineBridge.at, roadY = profileHeightAt(pineTrailSegment.elevationProfile, bridgeRatio * pineTrailSegment.lengthMeters);
       const tx = pineBridge.tx, tz = pineBridge.tz, nx = -tz, nz = tx;
-      const creek=buildPineStream(pineBridge,meshH,roadY);
+      const creek=buildPineStream(pineBridge,bridgeBanks.water.get(pineBridge.at)??meshH,roadY);
       const streamGeometry=new THREE.BufferGeometry();
       streamGeometry.setAttribute('position',new THREE.BufferAttribute(creek.position,3));
       streamGeometry.setIndex(new THREE.BufferAttribute(creek.index,1));streamGeometry.computeVertexNormals();
@@ -4289,6 +4309,13 @@ if (WORLD_ROUTE) {
       stream.name='Pine Hollow woodland stream';stream.receiveShadow=true;scene.add(stream);
 
       const deckLength = pineBridge.deckLengthMeters, deckWidth = pineBridge.deckWidthMeters || 2.55, rotationY = Math.atan2(tx, tz);
+      const sillMat=new THREE.MeshStandardMaterial({color:0x483424,roughness:.94});
+      const sillGeo=new THREE.BoxGeometry(deckWidth+.018,.445,.235);
+      for(const end of [-1,1]){
+        const s=end*(deckLength*.5-.119),beam=new THREE.Mesh(sillGeo,sillMat);
+        beam.name='Pine oak end bearer';beam.rotation.y=rotationY;beam.position.set(pineBridge.x+tx*s,roadY+WOOD_DECK_LIFT-.123-.445*.5,pineBridge.z+tz*s);beam.castShadow=true;beam.receiveShadow=true;scene.add(beam);
+      }
+      dressPineStream(THREE,scene,pineBridge,creek);
       const woodMats = [0x755535, 0x846442, 0x6d4f31, 0x8b6a44].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.92 }));
       const plankLength = 0.34, plankCount = Math.ceil(deckLength / 0.38), plankGeo = new THREE.BoxGeometry(deckWidth, 0.12, plankLength);
       for (let i = 0; i < plankCount; i++) {
@@ -4296,6 +4323,30 @@ if (WORLD_ROUTE) {
         plank.position.set(pineBridge.x + tx * along, roadY + WOOD_DECK_LIFT - .06, pineBridge.z + tz * along); plank.rotation.y = rotationY;
         plank.name = 'Pine Hollow bridge deck';
         plank.castShadow = true; plank.receiveShadow = true; scene.add(plank);
+      }
+      const banks=scene.children.filter(m=>m.isMesh&&m.name.startsWith('Pine cut '));
+      const bankRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+      const bankGround=(x,z)=>{
+        bankRay.set(new THREE.Vector3(x,roadY+.15,z),down);
+        const hit=bankRay.intersectObjects(banks,false)[0];
+        return Math.max(meshH(x,z),hit?.point.y??-Infinity);
+      };
+      const blocks=pineBridgeAbutments(pineBridge,bankGround,roadY+WOOD_DECK_LIFT-.11);
+      if(blocks.length){
+        const stones=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
+          new THREE.MeshStandardMaterial({roughness:.98}),blocks.length);
+        const dummy=new THREE.Object3D(), tones=[0x615e52,0x787263,0x827a69,0x5d6353,0x6c6659];
+        blocks.forEach((stone,i)=>{
+          dummy.position.set(pineBridge.x+tx*stone.along+nx*stone.across,stone.y,
+            pineBridge.z+tz*stone.along+nz*stone.across);
+          dummy.rotation.y=rotationY;
+          dummy.scale.set(stone.width,stone.height,stone.depth);
+          dummy.updateMatrix();
+          stones.setMatrixAt(i,dummy.matrix);
+          stones.setColorAt(i,new THREE.Color(tones[stone.shade]));
+        });
+        stones.name='Pine Hollow stone abutments';
+        stones.castShadow=true;stones.receiveShadow=true;scene.add(stones);
       }
       const railGeo = new THREE.BoxGeometry(0.14, 0.14, deckLength + 0.3), postGeo = new THREE.BoxGeometry(0.14, 0.5, 0.14), railMat = woodMats[2];
       for (const side of [-1, 1]) {
@@ -4431,10 +4482,23 @@ if (WORLD_ROUTE) {
       const dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz)||1, tx=dx/length,tz=dz/length,side=index%2? -1:1;
       const px=x-side*tz*8,pz=z+side*tx*8, ground=meshH(px,pz), group=new THREE.Group();group.position.set(px,ground,pz);group.rotation.y=Math.atan2(-tz,tx);scene.add(group);
       const pole=new THREE.Mesh(poleGeometry,poleMaterial);pole.position.y=2.7;group.add(pole);
-      if(canyon && index===0){const board=new THREE.Mesh(new THREE.PlaneGeometry(2.6,3),signMaterial);board.position.set(0,3.3,0);board.rotation.y=Math.PI/2;group.add(board);}
-      else if(canyon && index%2){
-        for(let band=0;band<5;band++){const sock=new THREE.Mesh(new THREE.CylinderGeometry(.34-band*.045,.29-band*.045,.5,10,1,true),band%2?white:red);sock.rotation.z=-Math.PI/2;sock.position.set(.25+band*.5,4.9,0);group.add(sock);}
-      }else{const cloth=new THREE.Mesh(flagGeometry.clone(),flagMaterial);cloth.position.y=4.55;group.add(cloth);windyFlags.push({mesh:cloth,base:Float32Array.from(cloth.geometry.attributes.position.array),phase:Math.round(ratio*100)});}
+      if(canyon && index===0){const board=new THREE.Mesh(new THREE.PlaneGeometry(2.6,3),signMaterial);board.position.set(0,3.3,0);board.rotation.y=Math.PI/2;group.add(board);continue;}
+      const len=segment.lengthMeters, h=2/len;
+      const a=polylineAt(segment.mapPoints,Math.max(0,ratio-h)), b=polylineAt(segment.mapPoints,Math.min(1,ratio+h));
+      const vx=b[0]-a[0],vz=b[1]-a[1],n=Math.hypot(vx,vz)||1;
+      const sleeve=(canyon&&index%2)||(!canyon&&index===1);
+      group.name=(sleeve?'Windsock ':'Wind flag ')+segment.id+' '+ratio;
+      const marker={group,canyon,tx:vx/n,tz:vz/n,length:len,m:ratio*len,segmentId:segment.id};windMarkers.push(marker);
+      if(sleeve){
+       const arm=new THREE.Group();arm.position.y=4.90;group.add(arm);marker.arm=arm;
+       for(let band=0;band<5;band++){
+        const sock=new THREE.Mesh(new THREE.CylinderGeometry(.34-(band+1)*.045,.34-band*.045,.5,14,1,true),band%2?white:red);
+        sock.rotation.z=-Math.PI/2;sock.position.x=.25+band*.5;arm.add(sock);
+       }
+      }else{
+       const cloth=new THREE.Mesh(flagGeometry.clone(),flagMaterial);cloth.position.y=4.55;group.add(cloth);
+       windyFlags.push({mesh:cloth,base:Float32Array.from(cloth.geometry.attributes.position.array),phase:Math.round(ratio*100),marker});
+      }
     }
   }
   const sahara=worldRouteGraph.segments.find(segment=>segment.id==='sahara-dunes');
@@ -10197,10 +10261,27 @@ function tick() {
     currentFps = null;
   }
   updateWindVisual();
-  for (const flag of windyFlags) {
-    const position=flag.mesh.geometry.attributes.position, base=flag.base;
-    for(let i=0;i<position.count;i++){const x=base[i*3];position.array[i*3+2]=Math.sin(uTime.value*7-x*3+flag.phase)*x*.10;}
+  if(windMarkers.length){
+   const ref=worldRouteRuntime.sampleSurfaceAt(st.s),dir=ref?.id==='windy-canyon'?ref.direction:(worldRouteChoice.direction==='reverse'?-1:1);
+   const retracing=ref?.id==='windy-canyon' && worldRouteRuntime.sampleAt(st.s).segmentId!=='windy-canyon';
+   const speed=(WIND_MPS[settings.windBeaufort]||0)*(performance.now()<windState.gustUntil?1.32:1);
+   for(const marker of windMarkers){
+    const p=windMarkerPose(retracing&&marker.canyon?{...marker,canyon:false}:marker,dir,WIND_SOURCE[windState.direction]||WIND_SOURCE.north,speed);
+    marker.group.rotation.y=p.yaw;marker.strength=Math.min(1,p.speed/10);
+    if(marker.arm){
+     const a=marker.strength;
+     marker.arm.rotation.z=-(1-a)*1.25-.044+a*.024*Math.sin(uTime.value*4.3+marker.m);
+    }
+   }
+   for(const flag of windyFlags){
+    const position=flag.mesh.geometry.attributes.position,base=flag.base,k=flag.marker.strength;
+    for(let i=0;i<position.count;i++){
+     const x=base[i*3];position.array[i*3]=x*(.12+.88*k);
+     position.array[i*3+1]=base[i*3+1]-x*(1-k)*.61;
+     position.array[i*3+2]=Math.sin(uTime.value*7-x*3+flag.phase)*x*.10*k;
+    }
     position.needsUpdate=true;
+   }
   }
   if (!bike.dev) { st.target = st.power = st.v = 0; }
   if (!bike.dev) telemetry.live.power = 0;
