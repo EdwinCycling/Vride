@@ -1845,6 +1845,7 @@ import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { saharaDuneRelief, saharaRidingGround } from './assets/sahara-dunes.js';
 import { windCanyonVergeWidth } from './assets/wind-canyon-verge.js';
 import { alpineVergeWidth, installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=2';
+import { installWorldRoadDressing, roadDressing, roadDressingAttribute } from './assets/world-road-materials.js?v=2';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=3';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -1875,7 +1876,7 @@ import { windyCanyonWind, windMarkerPose, windScreenFlow } from './assets/world-
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas } from './assets/world-atlas-picker.js?v=1';
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=25';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
-import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=4';
+import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=5';
 import { buildStelvioRoadSupports } from './assets/stelvio-road-support.js?v=4';
 import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=1';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround, terrainHeightAt } from './assets/world-mountain-terrain.js?v=9';
@@ -4006,8 +4007,8 @@ if (WORLD_ROUTE) {
 
 if (WORLD_ROUTE) {
   const waterMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-  waterMaterial.onBeforeCompile=shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt});
-  waterMaterial.customProgramCacheKey=()=> 'ride-tide-water-v1';
+  waterMaterial.onBeforeCompile=shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt,detail:uSeaDetail});
+  waterMaterial.customProgramCacheKey=()=> 'ride-tide-water-v2';
   // A continuous, low beach separates the road/land from the water.
   const beachSteps=Math.ceil(TS/80),beachPositions=new Float32Array((beachSteps+1)*6),beachIndices=new Uint32Array(beachSteps*6);
   for(let i=0;i<=beachSteps;i++) {
@@ -4083,6 +4084,7 @@ function strip(offA, dyA, offB, dyB, uA, uB, vTiles) {
   g.computeVertexNormals();
   return g;
 }
+const regionalRoadDressing=new Map();
 function asphaltTex({ centerLine = true, edgeLines = true } = {}) {
   const W = 1024, Hh = 2048, [c, g] = canvas2d(W * 2, Hh * 2);
   g.scale(2, 2);
@@ -4316,6 +4318,20 @@ if (WORLD_ROUTE) {
   worldJunctionRoadMaterial.polygonOffsetFactor = -2.5;
   worldJunctionRoadMaterial.needsUpdate = true;
   if(!XMAS)installStelvioSnow(worldRoadMaterial);
+  const dressedRoadMaterial=new Map();
+  const asphaltRoadMaterial=segment=>{
+    const finish=roadDressing(segment);
+    if(!finish)return worldRoadMaterial;
+    if(!dressedRoadMaterial.has(finish)){
+      const material=worldRoadMaterial.clone();
+      if(!XMAS)installStelvioSnow(material);
+      const detail=installWorldRoadDressing(THREE,material,{finish,anisotropy:MAX_ANISO,detail:settings.graphicsDetail});
+      dressedRoadMaterial.set(finish,material);
+      regionalRoadDressing.set(material,detail);
+    }
+    return dressedRoadMaterial.get(finish);
+  };
+  const renderedAsphalt=material=>material===worldRoadMaterial||regionalRoadDressing.has(material);
   const worldSeamClippers=new Map(), worldLayouts=new Map(), worldAprons=new Map();
   const roadFrameAt = (layout,ratio) => {const row=layout.row(ratio);return [row.a,row.b];};
   const buildGraphRoadRun = (layout, fromRatio, toRatio, material, steps, unpainted) => {
@@ -4347,16 +4363,17 @@ if (WORLD_ROUTE) {
     const allUvs = extraUvs.length ? Float32Array.from([...uv,...extraUvs]) : uv;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(allPositions, 3));
-    if(material===worldRoadMaterial){
+    if(renderedAsphalt(material)){
       const arr=allUvs.slice(), offset=(unpainted?atlasStride:0)+atlasGutter+.5;
       for(let i=0;i<arr.length;i+=2)arr[i]=(offset+arr[i]*(sourceAsphaltWidth-1))/(atlasStride*2);
       geometry.setAttribute('uv',new THREE.BufferAttribute(arr,2));
       geometry.setAttribute('uv1',new THREE.BufferAttribute(allUvs,2));
+      if(regionalRoadDressing.has(material))geometry.setAttribute('aRoadDressing',new THREE.BufferAttribute(roadDressingAttribute(segment,allUvs,layout.width,layout.mapLength),4));
       geometry.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(segment.id,allPositions,allUvs,unpainted||XMAS),2));
     }else geometry.setAttribute('uv',new THREE.BufferAttribute(allUvs,2));
     geometry.setIndex(new THREE.BufferAttribute(Uint32Array.from(indices), 1));
     geometry.computeVertexNormals();
-    const verge=material===worldRoadMaterial && makeWorldVergeRibbon(positions,meshH,segment,fromRatio,toRatio,worldRoadIndex);
+    const verge=renderedAsphalt(material) && makeWorldVergeRibbon(positions,meshH,segment,fromRatio,toRatio,worldRoadIndex);
     return {geometry,verge};
   };
   const joinedGeometry = geometries => {
@@ -4411,12 +4428,12 @@ if (WORLD_ROUTE) {
   for (const segment of worldRouteGraph.segments) {
     if(segment.logicalOnly)continue;
     const isTrail=segment.kind==='trail';
-    const material=isTrail?worldTrailMaterial:segment.kind==='track'?worldTrackMaterial:worldRoadMaterial;
+    const material=isTrail?worldTrailMaterial:segment.kind==='track'?worldTrackMaterial:asphaltRoadMaterial(segment);
     const clearPaintAt=id=>junctionNodes.has(id)||streetFanHubs.has(id)?24:gpxMeetingNodes.has(id)?16:0;
     const mapLength=segment.mapPoints.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-segment.mapPoints[i][0],p[1]-segment.mapPoints[i][1]),0);
     const from=Math.min(.49,clearPaintAt(segment.from)/Math.max(1,mapLength));
     const to=1-Math.min(.49,clearPaintAt(segment.to)/Math.max(1,mapLength));
-    const junctionRanges=material!==worldRoadMaterial?[]:[...(from>0?[[0,from]]:[]),...(to<1?[[to,1]]:[])];
+    const junctionRanges=!renderedAsphalt(material)?[]:[...(from>0?[[0,from]]:[]),...(to<1?[[to,1]]:[])];
     const bridges=segment.id===pineTrailSegment?.id?pineBridges.map(d=>({...d,deckWidthMeters:d.deckWidthMeters||2.55})):[];
     const layout=createWorldRoadLayout(segment,profileHeightAt,{junctionRanges,bridges});
     worldLayouts.set(segment.id,layout);
@@ -4791,6 +4808,7 @@ if (!TRACK_ROUTE && !WORLD_ROUTE) {
 
 /* ---------- grass along the verge (chunks, only the near ones are drawn) ---------- */
 reportBootProgress('roadside-detail', 72, 'Adding roadside detail');
+const uSeaDetail = { value: settings.graphicsDetail/100 };
 const uTime = { value: 0 }, uCloud = { value: 1 }, uMote = { value: 1 }, uMeadow = { value: new THREE.Vector2() }, uSunAmt = { value: 1 };
 const worldStartSegment = WORLD_ROUTE ? worldRouteGraph.segments.find(segment => segment.id === worldRouteRuntime.getState().segmentId) : null;
 const worldStartOnForestTrail = worldStartSegment?.kind === 'trail';
@@ -6317,9 +6335,11 @@ function updateGraphicsSliderUi(detail = settings.graphicsDetail) {
 function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap = true } = {}) {
   const detail = clampGraphicsDetail(value);
   settings.graphicsDetail = detail;
+  uSeaDetail.value=detail/100;
   settings.worldGraphics = detail >= 60 ? 'quality' : 'performance';
   const profile = graphicsProfile(detail, { devicePixelRatio: window.devicePixelRatio || 1, worldRoute: WORLD_ROUTE });
   nextHabitatLayer?.setDetail(detail);
+  for(const material of regionalRoadDressing.values())material.setDetail(detail);
   leuvenNeighborhoodLayer?.setDetail(detail);
   leuvenLandmarksLayer?.setDetail(detail);
   regionalSetLayer?.setDetail(detail);

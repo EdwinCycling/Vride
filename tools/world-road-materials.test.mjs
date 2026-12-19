@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {roadDressing,roadDressingAttribute} from '../assets/world-road-materials.js';
+import {roadDressing,roadDressingAttribute,installWorldRoadDressing} from '../assets/world-road-materials.js';
 
 test('visual dressing follows named ground, not the current ride mode or broad Italy name',()=>{
   assert.equal(roadDressing({id:'pienza-route'}),1);
@@ -24,7 +24,8 @@ test('Pienza road colour tapers at approach junctions and keeps metre UVs with n
 });
 test('only rendered pavement consumes the route-dressing attributes',()=>{
   const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
-  assert.match(html,/installWorldRoadDressing\(THREE,worldRoadMaterial/);
+  assert.match(html,/if\(!finish\)return worldRoadMaterial/);
+  assert.match(html,/installWorldRoadDressing\(THREE,material,\{finish/);
   assert.match(html,/new THREE.BufferAttribute\(roadDressingAttribute\(segment,allUvs,layout.width,layout.mapLength\),4\)/);
 });
 
@@ -38,4 +39,31 @@ test('singles, reverse, combos and time trials use the same rendered Pienza segm
     assert.ok(course.edges.some(id=>roadDressing({id:id.replace(/^-/,'')})===1),id);
   }
   assert.ok(WORLD_TIME_TRIALS.find(t=>t.id==='tt-flanders-classic').edges.every(id=>!roadDressing({id})));
+});
+
+test('regional textures defer canvas allocation until the selected material compiles',()=>{
+  const fakeMaterial=()=>({onBeforeCompile(){},customProgramCacheKey(){return 'asphalt';}});
+  const realDocument=globalThis.document;
+  const sizes=[];
+  globalThis.document={createElement(){
+    return {
+      set width(value){sizes.push(value);},
+      getContext(){throw new Error('test canvas sentinel');}
+    };
+  }};
+  try{
+    const gravel=fakeMaterial(),stone=fakeMaterial();
+    installWorldRoadDressing({},gravel,{finish:1});
+    installWorldRoadDressing({},stone,{finish:2});
+    assert.deepEqual(sizes,[]);
+    assert.notEqual(gravel.customProgramCacheKey(),stone.customProgramCacheKey());
+    assert.throws(()=>gravel.onBeforeCompile({}),/test canvas sentinel/);
+    assert.deepEqual(sizes,[1024,1024]);
+    sizes.length=0;
+    assert.throws(()=>stone.onBeforeCompile({}),/test canvas sentinel/);
+    assert.deepEqual(sizes,[512,512]);
+  }finally{
+    if(realDocument===undefined)delete globalThis.document;
+    else globalThis.document=realDocument;
+  }
 });
