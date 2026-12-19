@@ -219,13 +219,31 @@ export function regionalBanks(samples,ground,nearest){
  return {beds,plants};
 }
 
+const creekRanges=[['coast-west',1155,1480],['coast-west',2470,2670],['coast-east',110,590],['coast-east',3550,4270]];
+function coastPoolWidth(station,a,b){
+ const t=(station-a)/(b-a),bell=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.52);
+ return {bell,center:16.7+1.48*Math.sin(.048*station)+.64*Math.sin(.154*station),
+  want:bell*(6.4+1.47*Math.sin(.087*station+1.2)+.75*Math.sin(.021*station))};
+}
+export function coastalCreekMask(samples,nearest) {
+ const banks=[];
+ for(const [edge,a,b] of creekRanges)for(const p of samples){
+  const m=p.segmentProgressMeters;
+  if(p.segmentId!==edge||m<a||m>b)continue;
+  const {center,want}=coastPoolWidth(m,a,b);
+  const x=p.x-p.tz*center,z=p.z+p.tx*center;
+  const free=(nearest(x,z,32)?.d??32)-7.9;
+  if(free>.2)banks.push({x,z,r:Math.min(want,free)+4.8});
+ }
+ return (x,z)=>banks.some(p=>Math.abs(p.x-x)<p.r&&Math.abs(p.z-z)<p.r&&Math.hypot(p.x-x,p.z-z)<p.r);
+}
+
 export function coastPools(THREE,scene,samples,ground,nearest,waterMaterial,gravel){
  const water=[],dist=[],wet=[],tint=[],uv=[],wi=[],bi=[];
- for(const [edge,a,b] of [['coast-west',1155,1480],['coast-west',2470,2670],['coast-east',110,590],['coast-east',3550,4270]]){
+ for(const [edge,a,b] of creekRanges){
   const rows=samples.filter(p=>p.segmentId===edge&&p.segmentProgressMeters>=a&&p.segmentProgressMeters<=b);
   let prev;
-  for(const p of rows){const m=p.segmentProgressMeters,t=(m-a)/(b-a),bell=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.52);
-   const center=16.7+1.48*Math.sin(.048*m)+.64*Math.sin(.154*m),want=bell*(6.4+1.47*Math.sin(.087*m+1.2)+.75*Math.sin(.021*m));
+  for(const p of rows){const m=p.segmentProgressMeters,{bell,center,want}=coastPoolWidth(m,a,b);
    const local=d=>[p.x-p.tz*d,p.z+p.tx*d],C=local(center);
    const free=(nearest(C[0],C[1],32)?.d??32)-7.9,width=Math.max(0,Math.min(want,free));
    if(free<.2){prev=null;continue;}

@@ -1834,6 +1834,7 @@ import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastE
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
+import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=3';
 import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landmarks.js?v=2';
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=7';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=1';
@@ -1872,7 +1873,7 @@ import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN, ride
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
-import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=3';
+import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCreekMask,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=4';
 import { windyCanyonWind, windMarkerPose, windScreenFlow } from './assets/world-windy.js?v=3';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas } from './assets/world-atlas-picker.js?v=1';
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=25';
@@ -3912,6 +3913,13 @@ const regionalSetLayer=WORLD_ROUTE&&!XMAS ? mountRouteSetPieces(THREE,scene,
  planRouteSetPieces({samples:worldRouteSamples,ground:meshH,near:nearRoad,shore:worldShorelineZ,isWater:(x,z)=>z>worldShorelineZ(x)+25||pinePondContains(x,z,2)}),
  localTestParams?.get('audit')==='regional'?r=>document.documentElement.dataset.regionalSets=JSON.stringify(r):null) : null;
 regionalSetLayer?.setDetail(settings.graphicsDetail);
+const settlementCreek=WORLD_ROUTE&&!XMAS?coastalCreekMask(worldRouteSamples,nearRoad):null;
+const settlementSites=settlementCreek?planSettlementKit({
+ samples:worldRouteSamples,ground:meshH,near:nearRoad,isWater:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z)
+}):[];
+const settlementFootprints=settlementSites.flatMap(site=>site.objects);
+const settlementLayer=WORLD_ROUTE&&!XMAS ? mountSettlementKit(THREE,scene,settlementSites,testTrainerEnabled&&localTestParams?.get('audit')==='settlements'?r=>document.documentElement.dataset.settlements=JSON.stringify(r):null):null;
+settlementLayer?.setDetail(settings.graphicsDetail);
 if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven'){
  const lpts=worldRouteSamples.filter(p=>p.segmentId==='leuven-city-route');
  const probes=[45,535].map(q=>{
@@ -5289,7 +5297,10 @@ reportBootProgress('trees', 84, 'Planting trees');
         if (y<2 || (!alpine && z>worldShorelineZ(x)-30)) continue;
         if (scenery.roadsideTreeLine && rnd() < biome.treeDensity*.65 && spots.length < treeCap && (!road || road.d>11)) spots.push([x,y,z,.65+rnd()*.5]);
         if (rnd() < scenery.shrubChance*(1-biome.snow)) worldShrubs.push([x,y,z,scenery.shrubSize+rnd()*.55,scenery.shrubColor]);
-        if (rnd() < scenery.rockChance+biome.rock*scenery.rockBoost) worldRocks.push([x,y,z,.4+rnd()*scenery.rockSize,biome.snow,scenery.rockColor]);
+        if (rnd() < scenery.rockChance+biome.rock*scenery.rockBoost) {
+          const size=.4+rnd()*scenery.rockSize;
+          if(!settlementFootprints.some(o=>Math.hypot(o.x-x,o.z-z)<o.radius+size)) worldRocks.push([x,y,z,size,biome.snow,scenery.rockColor]);
+        }
         if (scenery.flowerChance && worldFlowers.length < flowerCap && rnd() < scenery.flowerChance*(1-biome.snow)) {
           const flowerOffset=offset+2+rnd()*4, fx=p[0]-dz/length*flowerOffset*side, fz=p[1]+dx/length*flowerOffset*side;
           const flowerRoad=nearRoad(fx,fz);
@@ -6349,6 +6360,7 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
   leuvenNeighborhoodLayer?.setDetail(detail);
   leuvenLandmarksLayer?.setDetail(detail);
   regionalSetLayer?.setDetail(detail);
+  settlementLayer?.setDetail(detail);
   mountainPassSeries?.setDetail(detail);
   trackVisuals?.setDetail(detail);
   for(const mesh of fieldArtTargets){
@@ -11155,6 +11167,7 @@ function tick() {
   leuvenNeighborhoodLayer?.update(camera.position.x,camera.position.z);
   leuvenLandmarksLayer?.update(camera.position.x,camera.position.z);
   regionalSetLayer?.update(pose.p,uTime.value);
+  settlementLayer?.update(pose.p,uTime.value);
   if (worldTreeLodChunks.length) {
     const maxTreeDistSq = activeGraphicsProfile.worldTreeRadius * activeGraphicsProfile.worldTreeRadius;
     for (const chunk of worldTreeLodChunks) {
