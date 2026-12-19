@@ -1826,6 +1826,7 @@ import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastE
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
+import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landmarks.js?v=1';
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=6';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=1';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
@@ -3864,6 +3865,10 @@ if(regionCuts)mountCuts(THREE,scene,terrainMat,regionCuts);
 const leuvenNeighborhood = WORLD_ROUTE && !XMAS ? planLeuvenNeighborhood({samples:worldRouteSamples,nearest:nearRoad,ground:meshH}) : null;
 const leuvenNeighborhoodLayer = leuvenNeighborhood ? mountLeuvenNeighborhood(THREE,scene,leuvenNeighborhood,meshH) : null;
 leuvenNeighborhoodLayer?.setDetail(settings.graphicsDetail);
+const leuvenLandmarksLayer = leuvenNeighborhood ? mountLeuvenLandmarks(THREE,scene,
+ planLeuvenLandmarks(worldRouteSamples,nearRoad,meshH,leuvenNeighborhood),meshH,
+ localTestParams?.get('audit')==='leuven' ? result=>document.documentElement.dataset.leuvenLandmarks=JSON.stringify(result) : null) : null;
+leuvenLandmarksLayer?.setDetail(settings.graphicsDetail);
 if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven'){
  const lpts=worldRouteSamples.filter(p=>p.segmentId==='leuven-city-route');
  const probes=[45,535].map(q=>{
@@ -6299,6 +6304,7 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
   const profile = graphicsProfile(detail, { devicePixelRatio: window.devicePixelRatio || 1, worldRoute: WORLD_ROUTE });
   nextHabitatLayer?.setDetail(detail);
   leuvenNeighborhoodLayer?.setDetail(detail);
+  leuvenLandmarksLayer?.setDetail(detail);
   mountainPassSeries?.setDetail(detail);
   trackVisuals?.setDetail(detail);
   for(const mesh of fieldArtTargets){
@@ -11061,6 +11067,7 @@ function tick() {
   }
   nextHabitatLayer?.update(camera.position.x,camera.position.z);
   leuvenNeighborhoodLayer?.update(camera.position.x,camera.position.z);
+  leuvenLandmarksLayer?.update(camera.position.x,camera.position.z);
   if (worldTreeLodChunks.length) {
     const maxTreeDistSq = activeGraphicsProfile.worldTreeRadius * activeGraphicsProfile.worldTreeRadius;
     for (const chunk of worldTreeLodChunks) {
