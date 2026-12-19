@@ -1,0 +1,107 @@
+import { normalizeRideTime, routeSkyLocation, rideSkyClock, formatRideClock, approximateSky, skyBlend, skyVector } from './ride-time.js?v=1';
+export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,renderer,readout}){
+ const originalDir=sunDir.clone(),originalSky=hemi.color.clone(),originalGround=hemi.groundColor.clone();
+ const moon=new T.Mesh(new T.PlaneGeometry(10.2,10.2),new T.ShaderMaterial({
+  uniforms:{phase:{value:.65},signSide:{value:1},opacity:{value:1}},
+  transparent:true,depthWrite:false,vertexShader:'varying vec2 p; void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform float phase,signSide,opacity; varying vec2 p;
+  void main(){float r=dot(p,p);if(r>1.) discard;
+   float z=sqrt(max(0.,1.-r)); float k=phase*2.-1.;
+   float sunlight=smoothstep(-.032,.053,k*z+signSide*sqrt(max(0.,1.-k*k))*p.x);
+   float craters=.82+.08*sin(p.x*19.+p.y*11.)+.08*sin(p.y*23.-p.x*9.);
+   gl_FragColor=vec4(vec3(.92,.93,1.)*craters*(.015+.98*sunlight),(1.-smoothstep(.93,1.,r))*opacity);
+  }`
+ }));
+ moon.name='Ride time moon';moon.visible=false;moon.renderOrder=10;scene.add(moon);
+ const lamp=new T.SpotLight(0xffedc8,0,45,.29,.72,1.33);
+ lamp.name='Ride time bicycle headlamp';lamp.visible=false;scene.add(lamp,lamp.target);
+ const duskTint=new T.Color(0xffad74), moonDirection=new T.Vector3(), dayFog=new T.Color(),nightFog=new T.Color(0x263953),skyTint=new T.Color(0x627fa0),groundTint=new T.Color(0x303743);
+ const duskHorizon=new T.Vector3(.58,.30,.15);
+ const vh=new T.Vector3(.025,.047,.085),vz=new T.Vector3(.008,.015,.037);
+ let oldMode='standard', cacheAt=-Infinity, cached, cachedId, cachedMode, lastLabel='',blend={night:0,lamp:0,day:1};
+ function reset(){
+  moon.visible=false;lamp.visible=false;sunDir.copy(originalDir);
+  sky.material.uniforms.sunPosition.value.copy(originalDir);
+  hemi.color.copy(originalSky);hemi.groundColor.copy(originalGround);
+  blend={night:0,lamp:0,day:1};
+ }
+ function step({mode,elapsed,route,pose,roadAhead,weather,skyUniforms,renderAt,now=Date.now(),force=false}){
+  mode=normalizeRideTime(mode);
+  if(mode==='standard'){if(oldMode!=='standard')reset();oldMode=mode;readout.hidden=true;return blend;}
+  const loc=routeSkyLocation(route), id=loc.timezone+loc.lon;
+  if(force||mode!==cachedMode||id!==cachedId||renderAt-cacheAt>=400){
+   const clock=rideSkyClock(mode,elapsed,now,loc), bodies=approximateSky(clock,loc);
+   cached={clock,...bodies};cacheAt=renderAt;cachedMode=mode;cachedId=id;
+  }
+  const b=cached;
+  blend=skyBlend(b.sun.altitude);
+  oldMode=mode;
+  readout.hidden=false;const label=formatRideClock(b.clock);
+  if(lastLabel!==label){readout.querySelector('time').textContent=label;lastLabel=label;}
+  const phase=readout.querySelector('.ride-clock-icon');
+  const icon=blend.night>.48?'☾':blend.day>.8?'☀':'◐';if(phase.textContent!==icon)phase.textContent=icon;
+  readout.dataset.mode=mode;readout.dataset.phase=blend.night>.65?'night':blend.day>.8?'day':'twilight';
+  sunDir.fromArray(skyVector(Math.max(-6,b.sun.altitude),b.sun.azimuth));
+  sky.material.uniforms.sunPosition.value.copy(sunDir);
+  sun.intensity=weather.sun*blend.day;sun.color.lerp(duskTint,blend.twilight*.55);
+  hemi.intensity=weather.hemi*(.20+.80*blend.day);
+  hemi.color.copy(originalSky).lerp(skyTint,blend.night*.76);hemi.groundColor.copy(originalGround).lerp(groundTint,blend.night*.80);
+  scene.fog.color.copy(dayFog.fromArray(weather.fogCol)).lerp(nightFog,blend.night*.93);
+  const warmth=blend.twilight*(1-weather.dome)*.58;
+  skyUniforms.uH.value.lerp(duskHorizon,warmth).lerp(vh,blend.night);
+  skyUniforms.uZ.value.lerp(vz,blend.night);
+  skyUniforms.uA.value=Math.max(skyUniforms.uA.value,blend.night*.997,warmth*.55);
+  skyUniforms.uPaint.value=0;
+  renderer.toneMappingExposure=weather.expo*(1-.45*blend.night);
+  moon.visible=b.moon.altitude>2&&blend.day<.80&&weather.dome<.76;
+  if(moon.visible){
+   moon.position.copy(camera.position).addScaledVector(moonDirection.fromArray(skyVector(b.moon.altitude,b.moon.azimuth)),660);
+   moon.quaternion.copy(camera.quaternion);
+   moon.material.uniforms.phase.value=b.moon.phase;moon.material.uniforms.signSide.value=b.moon.waxing?1:-1;moon.material.uniforms.opacity.value=(1-blend.day)*(1-weather.dome*.85);
+  }
+  lamp.visible=blend.lamp>.02;
+  if(lamp.visible){
+   lamp.intensity=390*blend.lamp;
+   lamp.position.set(pose.x+pose.tx*.80,pose.y+.97,pose.z+pose.tz*.80);
+   lamp.target.position.set(roadAhead?.x??pose.x+pose.tx*22,(roadAhead?.y??pose.y)-.10,roadAhead?.z??pose.z+pose.tz*22);
+  }
+  return blend;
+ }
+ const markersGeo=new T.SphereGeometry(.056,8,6);
+ const markersFront=new T.MeshBasicMaterial({color:0xfff0ce,toneMapped:false});
+ const markersRear=new T.MeshBasicMaterial({color:0xff292f,toneMapped:false});
+ function bike(root){
+  const pair=new T.Group();pair.visible=false;pair.name='Ride time opponent lights';
+  const front=new T.Mesh(markersGeo,markersFront),rear=new T.Mesh(markersGeo,markersRear);
+  front.position.set(0,.99,.65);front.scale.set(1.05,.64,1.10);
+  rear.position.set(0,1.04,-.65);rear.scale.set(1.18,.66,.80);
+  pair.add(front,rear);root.add(pair);return pair;
+ }
+ return {step,bike};
+}
+export function mountWeatherStation(T,scene,road,ground,near){
+ const p=road.filter(v=>v.segmentId==='stelvio-ai-climb').at(-1);
+ if(!p)return null;
+ let site;
+ for(const d of [16,20,25,30,36,45])for(const side of [-1,1]){
+  const x=p.x-p.tz*d*side,z=p.z+p.tx*d*side;
+  const ys=[[0,0],[3,0],[-3,0],[0,2],[0,-2]].map(([dx,dz])=>ground(x+dx,z+dz));
+  if(!site&&ys.every(Number.isFinite)&&Math.max(...ys)-Math.min(...ys)<2.9&&Math.abs(ys[0]-p.y)<9&&(near(x,z,24)?.d??24)>=10)
+   site={x,z,y:ys[0],yaw:Math.atan2(p.x-x,p.z-z)};
+ }
+ if(!site)return null;
+ const group=new T.Group(), timber=new T.MeshStandardMaterial({color:0x78675d,roughness:.89}),stone=new T.MeshStandardMaterial({color:0x7d7a72}),roof=new T.MeshStandardMaterial({color:0x4f5355});
+ const glass=new T.MeshStandardMaterial({color:0x495b65,emissive:0xffa53e,emissiveIntensity:0,roughness:.32});
+ const box=(n,m,x,y,z,w,h,d)=>{const a=new T.Mesh(new T.BoxGeometry(w,h,d),m);a.name=n;a.position.set(x,y,z);a.castShadow=true;a.receiveShadow=true;group.add(a);return a;};
+ box('Stone foundation',stone,0,-.45,0,4.35,1.35,3.55);
+ box('Weather station building',timber,0,1.3,0,4.15,2.60,3.35);
+ for(const side of [-1,1]){
+  const a=box('Sheltered slate roof',roof,side*1.10,2.89,0,2.40,.16,3.80);a.rotation.z=-side*.33;
+ }
+ box('Door',roof,-1.03,1.00,1.69,.75,2,.08);
+ box('Lit observation window',glass,.84,1.40,1.70,1.34,.76,.10);
+ box('Mast',roof,-2.62,2.64,-.78,.18,5.32,.18);box('Instrument cross arm',roof,-2.62,5.24,-.78,1.32,.12,.17);
+ box('Instrument beacon',glass,-2.62,5.38,-.78,.27,.15,.25);
+ group.name='Stelvio weather station';group.position.set(site.x,site.y,site.z);group.rotation.y=site.yaw;scene.add(group);
+ return {update(night){glass.emissiveIntensity=night*1.55;},site};
+}

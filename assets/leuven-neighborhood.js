@@ -188,6 +188,7 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
  const walls=['#c98e74','#b4806f','#ddbf9e','#bc674c','#cd9b7e','#edddbc'].map(x=>{const m=material(x);m.map=bricks;return m;});
  const roof=[material('#624444'),material('#57484a'),material('#7c4c42')], glass=material('#333f43',.34), stone=material('#afa59c'), door=material('#55473d'), metal=material('#e2d0b8');
  const geo=new T.BoxGeometry(1,1,1);
+ const warmGlass=glass.clone();warmGlass.emissive.set(0xff9f40);warmGlass.emissiveIntensity=0;
  function box(group,mat,x,y,z,w,h,d){
   const q=new T.Mesh(geo,mat);q.position.set(x,y,z);q.scale.set(w,h,d);q.receiveShadow=true;group.add(q);return q;
  }
@@ -250,7 +251,7 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
   const rows=design.stories===2?[design.lower,design.upper]:[design.lower];
   for(let floor=0;floor<rows.length;floor++)for(const u of rows[floor]){
    const y=floor?h*.77:1.55,x=w*u;
-   box(g,trim,x,y,front+.015,.84,1.2,.08);box(g,glass,x,y,front+.061,.72,1.02,.035);
+   box(g,trim,x,y,front+.015,.84,1.2,.08);box(g,((a.style*3+Math.round(a.station)+Math.round(x*11+y*19))%7+7)%7<3?warmGlass:glass,x,y,front+.061,.72,1.02,.035);
    box(fine,metal,x,y,front+.088,.04,1.02,.015);box(fine,metal,x,y+.09,front+.09,.72,.036,.015);
    box(fine,stone,x,y-.56,front+.09,.94,.13,.21);
   }
@@ -430,7 +431,7 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
    }catch{/* Wildlife is additive; failed models never block opening a ride. */}
   }
  }
- return {update(x,z){
+ return {setNight(v){warmGlass.emissiveIntensity=1.30*v;},update(x,z){
   const r=wanted>=65?200:135;
   for(const m of nearBuildings)m.visible=(m.position.x-x)**2+(m.position.z-z)**2<r*r;
   const t=performance.now()/1000;

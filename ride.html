@@ -1236,6 +1236,12 @@
 <link rel="stylesheet" href="/assets/ride-bike-settings.css?v=1">
 <link rel="stylesheet" href="/assets/ride-race-steer-ui.css?v=1">
 <script type="module" src="/assets/ride-hud-layout.js?v=2"></script>
+<style>
+#rideTimeClock{position:fixed;z-index:24;left:50%;top:13px;transform:translateX(-50%);background:rgba(18,30,31,.86);color:#fff7e2;border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:4px 11px;font-variant-numeric:tabular-nums;font-weight:650;font-size:13px;pointer-events:none}
+#rideTimeClock[hidden],body.clean #rideTimeClock,#landing:not(.hidden)~#rideTimeClock{display:none}
+#rideTimeClock[data-phase=night]{background:#141e40;color:#eff4ff}
+@media(max-width:600px){#rideTimeClock{top:48px;left:50%;padding:3px 8px;font-size:12px}}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -1501,6 +1507,7 @@
   <span id="rideGpxMapTitle">Route position</span>
   <div id="rideGpxMapCanvas"></div>
 </aside>
+<aside id="rideTimeClock" aria-label="Ride time and light" hidden><span class="ride-clock-icon" aria-hidden="true">☀</span> <time>12:00</time></aside>
 <div id="metrics"></div>
 <aside id="zoneHud" aria-label="Heart-rate and power training zones" hidden><div class="zone-hud-row" id="hrZoneHud"></div><div class="zone-hud-row" id="powerZoneHud"></div></aside>
 <div id="riderGreeting" class="rider-greeting" hidden></div>
@@ -1574,7 +1581,7 @@
       </section>
       <section class="settings-tab-panel" id="panelRide" role="tabpanel" aria-labelledby="tabRide" data-settings-panel="ride" hidden>
         <div class="settings-grid">
-          <div class="settings-group"><h3>Display &amp; atmosphere</h3><label>Language <select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label><label>Detail level <select id="detailLevel"><option value="basic">Basic</option><option value="advanced">Advanced</option><option value="pro">Pro</option></select></label><label>Power smoothing for derived metrics <select id="metricWindow"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><p class="device-note">The current normalized-power estimate uses only the latest 3–60 power samples. Rolling averages are selected separately for each metric.</p><label>Sound <input id="soundSetting" type="checkbox"></label><label>Weather <select id="weatherMode"><option value="golden">Golden</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="starry">Starry</option><option value="random">Random once</option><option value="cycling">Changing every 1–10 min</option></select></label><label>Left metrics sidebar <input id="metricsSidebar" type="checkbox"></label><label>Elevation card during ride <input id="elevationCardSetting" type="checkbox"></label></div>
+          <div class="settings-group"><h3>Display &amp; atmosphere</h3><label>Language <select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label><label>Detail level <select id="detailLevel"><option value="basic">Basic</option><option value="advanced">Advanced</option><option value="pro">Pro</option></select></label><label>Power smoothing for derived metrics <select id="metricWindow"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><p class="device-note">The current normalized-power estimate uses only the latest 3–60 power samples. Rolling averages are selected separately for each metric.</p><label>Sound <input id="soundSetting" type="checkbox"></label><label>Weather <select id="weatherMode"><option value="golden">Golden</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="starry">Starry</option><option value="random">Random once</option><option value="cycling">Changing every 1–10 min</option></select></label><label><span data-i18n="Time and light">Time and light</span> <select id="rideTimeMode"><option value="standard" data-i18n="Current lighting">Current lighting</option><option value="real" data-i18n="Route local time">Route local time</option><option value="virtual" data-i18n="vRide day">vRide day</option></select></label><label>Left metrics sidebar <input id="metricsSidebar" type="checkbox"></label><label>Elevation card during ride <input id="elevationCardSetting" type="checkbox"></label></div>
           <div class="settings-group"><h3>Ride start</h3><label><input id="startWhenPedaling" type="checkbox"> Start when power reaches a threshold</label><label>Power threshold (W) <input id="startPedalWatts" type="number" min="10" max="500" step="5"></label><p class="device-note">After you press Start ride, recording starts when power stays above this threshold for 2 seconds. You can start manually while waiting.</p></div>
           <div class="settings-group"><h3 data-i18n="Formats and units">Formats and units</h3>
 <label><span data-i18n="Date format">Date format</span><select id="rideDateFormat"><option value="dmy">DD-MM-YYYY</option><option value="ymd">YYYY-MM-DD</option><option value="mdy">MM/DD/YYYY</option></select></label>
@@ -1739,7 +1746,7 @@
   <span id="loadingStage">The landscape is being prepared for your ride</span>
 </div>
 
-<script src="/i18n.js?v=14"></script>
+<script src="/i18n.js?v=15"></script>
 <script>
 (() => {
   const box = document.getElementById('loading');
@@ -1828,8 +1835,10 @@ import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
 import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landmarks.js?v=2';
-import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=6';
+import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=7';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=1';
+import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=2';
+import { normalizeRideTime } from './assets/ride-time.js?v=1';
 import { installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=1';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=2';
@@ -1918,7 +1927,7 @@ const DEFAULT_SETTINGS = {
   graphicsDetail: DEFAULT_GRAPHICS_DETAIL,
   worldGraphics: DEFAULT_GRAPHICS_DETAIL >= 60 ? 'quality' : 'performance',
   kit: 'visma-2026', bikeModel: 'madone', bikePaint: 'ruby', sound: false, detail: 'advanced', window: 10, ftp: 220, weight: 75, wheel: 2100, firstName: '',
-  metricsSidebar: false, weather: 'golden', liveProfile: 'rolling', lanePosition: 'center', windBeaufort: 0, windDirection: 'headwind', worldWindFrom: 'north',
+  metricsSidebar: false, weather: 'golden', rideTimeMode: 'standard', liveProfile: 'rolling', lanePosition: 'center', windBeaufort: 0, windDirection: 'headwind', worldWindFrom: 'north',
   worldRaceFieldSize: 30, worldRacePredictability: 0.5, worldRaceRiderTypeEmphasis: 'balanced', worldRaceDraftingStrength: 1, worldRaceAttackIntensity: 0.5,
   externalConsent: true, elevationCard: true, metrics: ['power', 'avgPower', 'speed', 'cadence', 'heartRate', 'grade', 'elapsed', 'distance'],
   handlebarCount: 2, handlebarMetrics: ['speed', 'power', 'elevation', 'best1m'],
@@ -6844,6 +6853,7 @@ const openSettings = (options = {}) => {
   selectSettingsTab(activeSettingsTab);
   syncRideDisplaySettings();
   syncWindControls();
+  document.getElementById('rideTimeMode').value = normalizeRideTime(settings.rideTimeMode);
   updateGraphicsSliderUi(settings.graphicsDetail);
   $('detailLevel').value = settings.detail;
   $('metricWindow').value = String(settings.window);
@@ -7518,6 +7528,7 @@ $('startPedalWatts').onchange = event => {
 };
 $('soundSetting').onchange = event => setSound(event.target.checked);
 $('weatherMode').onchange = event => applyWeatherMode(event.target.value);
+document.getElementById('rideTimeMode').onchange = event => { settings.rideTimeMode = normalizeRideTime(event.target.value); saveSettings(); };
 $('windLevel').onchange = $('landingWindLevel').onchange = event => setWindSetting('windBeaufort', event.target.value);
 $('windCompass').onchange = $('landingWindCompass').onchange = event => setWindSetting('worldWindFrom', event.target.value);
 $('landingLiveProfile').onchange = event => setLiveProfile(event.target.value);
@@ -11081,6 +11092,19 @@ function tick() {
   if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 
   stepWeather(dt);
+  const mode=normalizeRideTime(settings.rideTimeMode);
+  if(mode!=='standard'||rideTimeWasActive){
+   const loc=WORLD_ROUTE ? (worldRouteRuntime.getState().segmentId??'') : COURSE;
+   const lights=rideTimeFx.step({mode,elapsed:window.icsaElapsed?.()??0,route:loc,pose:rider,
+    roadAhead:sampleRoadContact(st.s+25,0,timeRoadPoint),weather:wx,skyUniforms:dome.material.uniforms,renderAt:frameNow});
+   rideTimeWasActive=mode!=='standard';
+   for(const a of pacerActors.values())lightOpponent(a.model,lights.lamp);
+   for(const a of onlineRiderModels.values())lightOpponent(a,lights.lamp);
+   for(const a of worldRaceActors)lightOpponent(a.model,lights.lamp);
+   leuvenNeighborhoodLayer?.setNight?.(lights.night);
+   stelvioWeatherStation?.update(lights.night);
+   if(testTrainerEnabled&&localTestParams?.get('audit')==='time')document.documentElement.dataset.rideTime=JSON.stringify({light:lights,station:!!stelvioWeatherStation,mode});
+  }
   rainU.uVel.value.copy(pose.t).multiplyScalar(st.v);
 
   // sun shadow box travels with the rider, pushed forward into the view
@@ -11149,6 +11173,16 @@ function tick() {
   if (first) { first = false; $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 900); }
   requestAnimationFrame(tick);
 }
+const rideTimeFx=createRideTimeScene(THREE,{scene,camera,sky,dome,sun,sunDir,hemi,renderer,readout:$('rideTimeClock')});
+const stelvioWeatherStation=WORLD_ROUTE?mountWeatherStation(THREE,scene,worldRouteSamples,meshH,nearRoad):null;
+const timeRoadPoint={};
+let rideTimeWasActive=false;
+function lightOpponent(model,lamp){
+ if(!model)return;
+ if(lamp>.08&&model.root.visible&&!model.rideLights)model.rideLights=rideTimeFx.bike(model.root);
+ if(model.rideLights)model.rideLights.visible=lamp>.08&&model.root.visible;
+}
+
 restoreStravaSettingsReturn();
 initRideGpxMap();
 tick();

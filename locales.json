@@ -1,5 +1,9 @@
 {
   "nl": {
+    "Time and light": "Tijd en licht",
+    "Current lighting": "Zoals nu",
+    "Route local time": "Echte tijd op de route",
+    "vRide day": "vRide-dag",
     "DD-MM-YYYY": "DD-MM-YYYY",
     "YYYY-MM-DD": "YYYY-MM-DD",
     "MM/DD/YYYY": "MM/DD/YYYY",
@@ -2036,6 +2040,10 @@
     "Connect trainer and continue": "Trainer verbinden en doorgaan"
   },
   "de": {
+    "Time and light": "Zeit und Licht",
+    "Current lighting": "Aktuelle Beleuchtung",
+    "Route local time": "Ortszeit der Strecke",
+    "vRide day": "vRide-Tag",
     "DD-MM-YYYY": "DD-MM-YYYY",
     "YYYY-MM-DD": "YYYY-MM-DD",
     "MM/DD/YYYY": "MM/DD/YYYY",

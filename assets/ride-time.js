@@ -1,0 +1,64 @@
+// Approximate celestial display for scenery, not an astronomical almanac.
+const rad=Math.PI/180,deg=180/Math.PI,day=86400000;
+export const normalizeRideTime=value=>value==='real'||value==='virtual'?value:'standard';
+const regions={
+ stelvio:{lat:46.53,lon:10.45,timezone:'Europe/Rome'},
+ pienza:{lat:43.08,lon:11.68,timezone:'Europe/Rome'},
+ leuven:{lat:50.88,lon:4.70,timezone:'Europe/Brussels'},
+ flanders:{lat:50.84,lon:3.60,timezone:'Europe/Brussels'},
+ leckhampton:{lat:51.87,lon:-2.06,timezone:'Europe/London'},
+ sahara:{lat:31.14,lon:-4.02,timezone:'Africa/Casablanca'},
+ default:{lat:51.52,lon:3.58,timezone:'Europe/Amsterdam'}
+};
+export function routeSkyLocation(route){
+ const id=String(route??'').toLowerCase();
+ return regions[Object.keys(regions).find(k=>id.includes(k))]??regions.default;
+}
+export function rideSkyClock(mode,elapsed,now,loc){
+ mode=normalizeRideTime(mode);
+ if(mode==='standard')return null;
+ now=Number.isFinite(now)?now:Date.now();
+ if(mode==='real')return {mode,utc:now,timezone:loc.timezone};
+ const s=Math.max(0,Number(elapsed)||0),h=(12+s/150)%24;
+ // A fixed equinox keeps the accelerated day predictable. UTC is offset by
+ // longitude to make displayed noon the local solar transit.
+ return {mode,hours:h,utc:Date.UTC(2026,2,20)+(12+s/150-loc.lon/15)*3600000,timezone:loc.timezone};
+}
+const formatters=new Map();
+export function formatRideClock(clock){
+ if(!clock)return '';
+ if(clock.mode==='virtual'){
+  const total=Math.floor(clock.hours*60+1e-8)%1440;
+  return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
+ }
+ if(!formatters.has(clock.timezone))formatters.set(clock.timezone,new Intl.DateTimeFormat('nl-NL',{timeZone:clock.timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}));
+ return formatters.get(clock.timezone).format(clock.utc);
+}
+const sin=Math.sin,cos=Math.cos,atan2=Math.atan2,asin=Math.asin;
+function equatorial(l,b,e){
+ return {a:atan2(sin(l)*cos(e)-Math.tan(b)*sin(e),cos(l)),d:asin(sin(b)*cos(e)+cos(b)*sin(e)*sin(l))};
+}
+function horizontal(object,t,lat){
+ const h=t-object.a, d=object.d;
+ return {altitude:asin(Math.max(-1,Math.min(1,sin(lat)*sin(d)+cos(lat)*cos(d)*cos(h))))*deg,
+  azimuth:(180+atan2(sin(h),cos(h)*sin(lat)-Math.tan(d)*cos(lat))*deg+360)%360};
+}
+export function approximateSky(clock,loc){
+ const n=(clock.utc-Date.UTC(2000,0,1,12))/day, e=23.4393*rad;
+ const sideral=(280.46061837+360.98564736629*n+loc.lon)*rad, lat=loc.lat*rad;
+ const m=(357.5291+.98560028*n)*rad;
+ const sunLon=(280.46646+.98564736*n)*rad+(1.9146*sin(m)+.01999*sin(2*m)+.00029*sin(3*m))*rad;
+ const lm=(218.316+13.176396*n)*rad, mm=(134.963+13.064993*n)*rad, ff=(93.272+13.229350*n)*rad;
+ const moonLon=lm+6.289*rad*sin(mm), moonLat=5.128*rad*sin(ff);
+ const sun=horizontal(equatorial(sunLon,0,e),sideral,lat);
+ const moon={...horizontal(equatorial(moonLon,moonLat,e),sideral,lat),phase:(1-cos(moonLon-sunLon)*cos(moonLat))/2,waxing:sin(moonLon-sunLon)>=0};
+ return {sun,moon};
+}
+const ease=(lo,hi,x)=>{const u=Math.max(0,Math.min(1,(x-lo)/(hi-lo)));return u*u*(3-2*u);};
+export function skyBlend(altitude){
+ return {day:ease(-9,8,altitude),night:1-ease(-14,-3,altitude),twilight:ease(-13,-3,altitude)*(1-ease(0,11,altitude)),lamp:1-ease(-8,2,altitude)};
+}
+export function skyVector(altitude,azimuth){
+ const a=altitude*rad,b=azimuth*rad;
+ return [sin(b)*cos(a),sin(a),-cos(b)*cos(a)];
+}
