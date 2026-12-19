@@ -1,4 +1,4 @@
-import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=4';
+import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=5';
 export const ROADSIDE_LIFE_SPACING = 340;
 function randomOf(...keys) {
   let n=2166136261;
