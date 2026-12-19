@@ -24,6 +24,17 @@ export function planRoadsideLife(rideId,cell,region='') {
   return {cell,position,kind,count,side,species:species[Math.floor(r()*species.length)]};
 }
 
+export function findNearbyBidonSpot(at,maxMeters,pick){
+  // Never move the feeder to another scene or put it beyond a finish line.
+  for(const delta of [0,...Array.from({length:15},(_,i)=>[(i+1)*4,-(i+1)*4]).flat()]){
+    const station=at+delta;
+    if(station<12||station>=maxMeters-12)continue;
+    const spot=pick(station);
+    if(spot)return {at:station,spot};
+  }
+  return null;
+}
+
 export function roadsideLifeBudget(detail) {
   const d=Number(detail)||0;
   return d<25?{maxActors:3,rear:24,ahead:145}:d<65?{maxActors:6,rear:36,ahead:215}:{maxActors:9,rear:45,ahead:275};
@@ -118,16 +129,34 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     if(!Number.isFinite(y)||Math.abs(road.y-y)>maxDrop||isWater(x,z)||roadClearance(x,z)<4.4)return null;
     return {x,z,y,yaw:Math.atan2(road.x-x,road.z-z),tx:road.tx,tz:road.tz,side};
   }
-  function mount(plan,budget,rideId,playerPosition,detail) {
+  function mount(plan,budget,rideId,playerPosition,detail,maxMeters) {
     const group=new T.Group(),actors=[], r=randomOf(rideId,plan.cell,'placement');
     const count=Math.min(plan.count,budget.maxActors);
     for(let i=0;i<count;i++){
       const wildlife=plan.kind==='wildlife',bird=wildlife&&plan.species==='bird',feed=plan.kind==='feed'&&i===0;
       const side=i===0||r()>.26?plan.side:-plan.side;
       const distance=feed?5.0:wildlife?(bird?8:11)+r()*11:5.7+r()*3.2;
-      const at=plan.position+(i-(count-1)/2)*(wildlife?3.5:1.55)+(r()-.5)*.8;
+      let at=plan.position+(i-(count-1)/2)*(wildlife?3.5:1.55)+(r()-.5)*.8;
       const drift=(r()-.5)*2, maxDrop=wildlife?4:1.35;
-      const spot=pickSpot(at,side,distance,drift,playerPosition,maxDrop) || pickSpot(at,-side,distance,drift,playerPosition,maxDrop) || (!wildlife&&([5.4,6.1,7.1,8.4].flatMap(gap=>[side,-side].map(s=>pickSpot(at,s,gap,drift,playerPosition,maxDrop))).find(Boolean)));
+      const normal=(station)=>pickSpot(station,side,distance,drift,playerPosition,maxDrop) || pickSpot(station,-side,distance,drift,playerPosition,maxDrop) || (!wildlife&&([5.4,6.1,7.1,8.4].flatMap(gap=>[side,-side].map(s=>pickSpot(station,s,gap,drift,playerPosition,maxDrop))).find(Boolean)));
+      let spot=normal(at);
+      if(feed&&!spot){
+        const moved=findNearbyBidonSpot(at,maxMeters,station=>{
+          for(const gap of [distance,5.4,6.1,7.1,8.4]){
+            for(const facing of [side,-side]){
+              const candidate=pickSpot(station,facing,gap,drift,playerPosition,maxDrop);
+              if(!candidate)continue;
+              const {x,y,z}=candidate;
+              if([[-.45,0],[.45,0],[0,-.45],[0,.45]].every(([dx,dz])=>{
+                const h=groundAt(x+dx,z+dz);
+                return Number.isFinite(h)&&Math.abs(h-y)<=.24&&!isWater(x+dx,z+dz);
+              }))return candidate;
+            }
+          }
+          return null;
+        });
+        if(moved){spot=moved.spot;at=moved.at;}
+      }
       if(!spot)continue;
       const key=feed?'feed':bird?(i%2===0?'buzzard':'kestrel'):wildlife?plan.species==='hare'?'hare':null:((i+(plan.kind==='feed'?1:plan.cell))%2===0?'clap':'wave');
       const richer=key&&detail>=65&&i<3?detailed.mount(key):null;
@@ -157,7 +186,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
           const plan=planRoadsideLife(rideId,cell,region);
           if(!plan||plan.position<position-budget.rear||plan.position>position+budget.ahead||plan.position>=maxMeters-12)continue;
           want.add(cell);
-          if(!active.has(cell))active.set(cell,mount(plan,budget,rideId,position,detail));
+          if(!active.has(cell))active.set(cell,mount(plan,budget,rideId,position,detail,maxMeters));
         }
         for(const [cell,entry] of active)if(!want.has(cell)){drop(entry);active.delete(cell);}
       }
@@ -209,6 +238,6 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     },
     visibleActors:()=>[...active.values()].reduce((sum,entry)=>sum+entry.actors.length,Number(!!activeCrossing)),
     crossingActive:()=>!!activeCrossing,
-    audit:()=>({models:[...active.values()].flatMap(e=>e.actors.map(x=>x.body.name||'procedural')),crossing:activeCrossing?.plan.type??null}),
+    audit:()=>({models:[...active.values()].flatMap(e=>e.actors.map(x=>x.body.name||'procedural')),bidonStations:[...active.values()].flatMap(e=>e.actors.filter(a=>a.feed).map(a=>Math.round(a.at))),crossing:activeCrossing?.plan.type??null}),
   };
 }
