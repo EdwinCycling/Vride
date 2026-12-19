@@ -16,7 +16,7 @@ export function createDetailedRoadsideModels(T,loaded){
     loaders ||= Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')])
       .then(([{GLTFLoader},{clone}])=>({loader:new GLTFLoader(),clone}));
     loaders.then(async({loader,clone})=>{
-      if(!downloads.has(spec.file))downloads.set(spec.file,loader.loadAsync(new URL('./roadside-models/'+spec.file+'.glb',import.meta.url).href));
+      if(!downloads.has(spec.file))downloads.set(spec.file,loader.loadAsync(new URL('./roadside-models/'+spec.file+'.glb?v=2',import.meta.url).href));
       const glb=await downloads.get(spec.file);
       const shell=new T.Group(); shell.rotation.y=spec.rot; shell.add(glb.scene);shell.updateMatrixWorld(true);
       const box=new T.Box3().setFromObject(shell), size=box.getSize(new T.Vector3()), center=box.getCenter(new T.Vector3());
@@ -39,7 +39,7 @@ export function createDetailedRoadsideModels(T,loaded){
     const trails=spec.animated==='feed';
     return {body,detailModel:true,animate(t,near){
       if(!mixer)return;
-      const frame=trails?Math.min(.7,near*.7)*duration:Math.max(0,t);
+      const frame=trails?Math.min(.55, Math.max(0, near)*.55)*duration:Math.max(0,t);
       mixer.setTime(frame);
     },dispose(){if(mixer){mixer.stopAllAction();mixer.uncacheRoot(model);}}};
   }

@@ -6,11 +6,11 @@ import {roadsideHighDetailKinds} from '../assets/ride-roadside-models.js';
 const directory=new URL('../assets/roadside-models/',import.meta.url);
 test('The detailed roadside pack is self-contained with matching animations and bounded import sizes',()=>{
   let total=0;
-  for(const [name,clips] of Object.entries({bidonaanreiker:['Handup','Cheer'],toeschouwer:['Cheer'],buizerd:['SOAR L','SOAR R'],torenvalk:['HOVER L','HOVER R'],haas:['Hare hop prototype']})){
+  for(const [name,clips] of Object.entries({bidonaanreiker:['Handup','Bottle follow','Bottle cap follow'],toeschouwer:['Cheer'],buizerd:['SOAR L','SOAR R'],torenvalk:['HOVER L','HOVER R'],haas:['Hare hop prototype']})){
     const b=fs.readFileSync(new URL(name+'.glb',directory));
     assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(4),2);
     assert.equal(b.readUInt32LE(8),b.length);
-    assert.ok(b.length<700_000,name);
+    assert.ok(b.length<950_000,name);
     total+=b.length;
     const glb=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
     assert.ok(glb.buffers.every(data=>!data.uri),name);
@@ -18,6 +18,6 @@ test('The detailed roadside pack is self-contained with matching animations and 
     for(const clip of clips)assert.ok(glb.animations.some(a=>a.name===clip&&a.channels.length),name+' '+clip);
     if(name==='toeschouwer')assert.ok(glb.nodes.every(n=>!/bottle/i.test(n.name||'')));
   }
-  assert.ok(total<2_200_000);
+  assert.ok(total<3_000_000);
   assert.deepEqual(roadsideHighDetailKinds,['feed','spectator','hare','buzzard','kestrel']);
 });
