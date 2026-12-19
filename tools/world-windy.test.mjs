@@ -30,12 +30,12 @@ test('screen wind reverses side with rider heading, and headwind/tailwind are no
  const mixed=windScreenFlow(315,0);
  assert.ok(mixed.x>.7 && mixed.y>.7);
 });
-test('screen and roadside wind effects are sparser without changing the configured wind speed', async()=>{
+test('halve moving wind streaks while preserving roadside wind objects and speed', async()=>{
  const {readFileSync}=await import('node:fs');
  const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
  const tags=ride.match(/<div id="windStreaks" [^\n]*<\/div>/)?.[0].match(/<i /g);
  assert.equal(tags?.length,7);
- assert.match(ride,/ratios: \[\.015,\.12,\.32,\.52,\.72,\.92\]/); // one sign plus five active vanes
- assert.match(ride,/ratios: \[\.22,\.72\]/);
+ assert.match(ride,/ratios: \[\.015,\.12,\.22,\.32,\.42,\.52,\.62,\.72,\.82,\.92\]/); // one sign plus nine active vanes
+ assert.match(ride,/ratios: \[\.12,\.38,\.64,\.88\]/);
  assert.match(ride,/WIND_MPS = \[0, 1, 3, 5, 7, 10, 12, 15\]/);
 });

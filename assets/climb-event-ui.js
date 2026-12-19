@@ -3,7 +3,9 @@ const formatTime = seconds => {
   return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
 };
 
-export function mountClimbEventHud() {
+export function mountClimbEventHud(display) {
+  const fmt=(value,unit,digits=0)=>display?.().withUnit(value,unit,digits) ?? (Number.isFinite(value)?value.toFixed(digits)+' '+unit:'-');
+  const decimal=(value,digits=1)=>display?.().number(value,digits) ?? Number(value).toFixed(digits);
   const style = document.createElement('style');
   style.textContent = `
     #climbEventHud{position:fixed;z-index:7;top:64px;right:18px;width:min(310px,calc(100vw - 28px));padding:13px 14px 12px;border:1px solid #ffffff38;border-radius:14px;color:#f8f5ef;background:linear-gradient(145deg,#171a18ed,#101311e8);box-shadow:0 10px 34px #0006;backdrop-filter:blur(8px);font:12px/1.35 system-ui,sans-serif;transition:top .2s ease}
@@ -104,9 +106,9 @@ export function mountClimbEventHud() {
     kmMarker.hidden = false;
     set('climbKmBadge', `KM ${data.kilometerNumber}/${data.kilometerCount}`);
     set('climbKmRoute', `${data.name || 'CLIMB'} · NEXT ${data.kilometerLengthMeters >= 1000 ? '1.0 KM' : `${Math.round(data.kilometerLengthMeters)} M`}`);
-    set('climbKmGrade', `${data.averageGradePercent >= 0 ? '+' : ''}${data.averageGradePercent.toFixed(1)}%`);
-    set('climbKmRemaining', `${(Math.max(0, data.remainingMeters) / 1000).toFixed(1)} km to summit`);
-    set('climbKmSummit', `Summit ${Math.round(data.summitElevationMeters)} m`);
+    set('climbKmGrade', `${data.averageGradePercent >= 0 ? '+' : ''}${decimal(data.averageGradePercent)}%`);
+    set('climbKmRemaining', `${fmt(Math.max(0,data.remainingMeters)/1000,'km',1)} to summit`);
+    set('climbKmSummit', `Summit ${fmt(data.summitElevationMeters,'m')}`);
   }
 
   function render(data, kilometerData = null) {
@@ -114,9 +116,9 @@ export function mountClimbEventHud() {
     if (!data) { panel.hidden = true; return; }
     panel.hidden = false;
     set('climbEventCategory', `${data.categoryLabel || 'CLIMB'} · ${data.category || '—'}`);
-    set('climbEventState', data.complete ? 'Summit reached · saved' : 'Climb in progress');
+    set('climbEventState', (Number.isFinite(data.upcomingMeters) ? (window.ICSA_I18N?.language==='nl'?'Klim over ':'Climb in ')+fmt(data.upcomingMeters,'m') : data.complete ? (data.personalBest ? (window.ICSA_I18N?.language==='nl'?'Top bereikt · Nieuw PR':'Summit · New PR') : (data.category==='GPX'?(window.ICSA_I18N?.language==='nl'?'Top bereikt':'Summit reached'):'Summit reached · saved')) : (window.ICSA_I18N?.language==='nl'?'Klim bezig':'Climb in progress')));
     set('climbEventTitle', data.name || 'Climb');
-    set('climbEventMeta', `${(data.totalDistanceMeters / 1000).toFixed(1)} km · +${Math.round(data.expectedAscentMeters)} m`);
+    set('climbEventMeta', `${fmt(data.totalDistanceMeters / 1000,'km',1)} · +${fmt(data.expectedAscentMeters,'m')}`);
     set('climbEventTime', formatTime(data.elapsedSeconds));
     document.getElementById('climbEventProgress').style.width = `${Math.max(0, Math.min(100, data.progress * 100))}%`;
     set('climbEventPower', Number.isFinite(data.power) ? `${Math.round(data.power)} W` : '—');
@@ -125,12 +127,12 @@ export function mountClimbEventHud() {
     set('climbEventHeartRateAvg', `Avg ${Number.isFinite(data.averageHeartRate) ? `${Math.round(data.averageHeartRate)} bpm` : '—'}`);
     set('climbEventCadence', Number.isFinite(data.cadence) ? `${Math.round(data.cadence)} rpm` : '—');
     set('climbEventCadenceAvg', `Avg ${Number.isFinite(data.averageCadence) ? `${Math.round(data.averageCadence)} rpm` : '—'}`);
-    set('climbEventSpeed', Number.isFinite(data.speed) ? `${data.speed.toFixed(1)} km/h` : '—');
-    set('climbEventSpeedAvg', `Avg ${Number.isFinite(data.averageSpeed) ? `${data.averageSpeed.toFixed(1)} km/h` : '—'}`);
-    set('climbEventGrade', Number.isFinite(data.grade) ? `${data.grade >= 0 ? '+' : ''}${data.grade.toFixed(1)}%` : '—');
-    set('climbEventGain', `${Math.max(0, Math.round(data.gainMeters))} m gained`);
-    set('climbEventDistance', `${(data.distanceMeters / 1000).toFixed(1)} km`);
-    set('climbEventRemaining', `${(Math.max(0, data.totalDistanceMeters - data.distanceMeters) / 1000).toFixed(1)} km left`);
+    set('climbEventSpeed', Number.isFinite(data.speed) ? `${fmt(data.speed,'km/h',1)}` : '—');
+    set('climbEventSpeedAvg', `Avg ${Number.isFinite(data.averageSpeed) ? `${fmt(data.averageSpeed,'km/h',1)}` : '—'}`);
+    set('climbEventGrade', Number.isFinite(data.grade) ? `${data.grade >= 0 ? '+' : ''}${decimal(data.grade)}%` : '—');
+    set('climbEventGain', `${fmt(Math.max(0,data.gainMeters),'m')} gained`);
+    set('climbEventDistance', `${fmt(data.distanceMeters/1000,'km',1)}`);
+    set('climbEventRemaining', `${fmt(Math.max(0,data.totalDistanceMeters-data.distanceMeters)/1000,'km',1)} left`);
     set('climbEventMaxPower', Number.isFinite(data.maximumPower) ? `${Math.round(data.maximumPower)} W` : '—');
     set('climbEventMaxHr', Number.isFinite(data.maximumHeartRate) ? `Peak ${Math.round(data.maximumHeartRate)} bpm` : 'Peak —');
   }

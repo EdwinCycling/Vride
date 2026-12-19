@@ -1576,7 +1576,11 @@
         <div class="settings-grid">
           <div class="settings-group"><h3>Display &amp; atmosphere</h3><label>Language <select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label><label>Detail level <select id="detailLevel"><option value="basic">Basic</option><option value="advanced">Advanced</option><option value="pro">Pro</option></select></label><label>Power smoothing for derived metrics <select id="metricWindow"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><p class="device-note">The current normalized-power estimate uses only the latest 3–60 power samples. Rolling averages are selected separately for each metric.</p><label>Sound <input id="soundSetting" type="checkbox"></label><label>Weather <select id="weatherMode"><option value="golden">Golden</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="starry">Starry</option><option value="random">Random once</option><option value="cycling">Changing every 1–10 min</option></select></label><label>Left metrics sidebar <input id="metricsSidebar" type="checkbox"></label><label>Elevation card during ride <input id="elevationCardSetting" type="checkbox"></label></div>
           <div class="settings-group"><h3>Ride start</h3><label><input id="startWhenPedaling" type="checkbox"> Start when power reaches a threshold</label><label>Power threshold (W) <input id="startPedalWatts" type="number" min="10" max="500" step="5"></label><p class="device-note">After you press Start ride, recording starts when power stays above this threshold for 2 seconds. You can start manually while waiting.</p></div>
-          <div class="settings-group" id="graphicsDetailGroup">
+          <div class="settings-group"><h3 data-i18n="Formats and units">Formats and units</h3>
+<label><span data-i18n="Date format">Date format</span><select id="rideDateFormat"><option value="dmy">DD-MM-YYYY</option><option value="ymd">YYYY-MM-DD</option><option value="mdy">MM/DD/YYYY</option></select></label>
+<label><span data-i18n="Decimal separator">Decimal separator</span><select id="rideDecimalFormat"><option value="auto" data-i18n="From language">From language</option><option value="comma">1,5</option><option value="point">1.5</option></select></label>
+<label><span data-i18n="Units">Units</span><select id="rideUnitFormat"><option value="metric">km, km/h, m</option><option value="us">mi, mph, ft</option></select></label></div>
+<div class="settings-group" id="graphicsDetailGroup">
             <h3>Graphics &amp; performance</h3>
             <div class="graphics-slider-box">
               <div class="graphics-slider-head">
@@ -1812,7 +1816,8 @@
 import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
 import { KPI_FAMILY_ORDER, compactKpiLabel, kpiIcon } from './assets/ride-kpi-labels.js?v=1';
-import { mountRideHistory } from './assets/ride-history-ui.js?v=1';
+import { createRideEnergy, updateRideEnergy, estimateRideKcal, rideHourRate, rideDisplayFormat } from './assets/ride-metric-preferences.js?v=1';
+import { mountRideHistory } from './assets/ride-history-ui.js?v=2';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
 import { createRoadsideLife } from './assets/ride-roadside-life.js?v=1';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
@@ -1832,7 +1837,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createOneKmOvalCurve, createLapTimingState, updateLapTiming, getLapTimingSnapshot, formatLapTime } from './assets/track-lap-engine.js';
 import { createOneKmTrackVisuals, TRACK_SURFACE_WIDTH_METERS } from './assets/one-km-track-scene.js';
 import { mountTrackLapHud, renderOneKmTrackPreview } from './assets/track-lap-ui.js';
-import { mountClimbEventHud } from './assets/climb-event-ui.js';
+import { getPienzaClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=1';
+import { mountClimbEventHud } from './assets/climb-event-ui.js?v=2';
 import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions } from './assets/mountain-pass.js';
 import { mountRaceHud } from './assets/race-hud.js?v=2';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=1';
@@ -1978,6 +1984,22 @@ if (!localStorage.getItem(SOUND_DEFAULT_MIGRATION_KEY)) {
   saveSettings();
   localStorage.setItem(SOUND_DEFAULT_MIGRATION_KEY, '1');
 }
+const displayKeys = ['rideDateFormat','rideDecimalFormat','rideUnitFormat'];
+let displayCache, displayCacheKey;
+function displayFormat() {
+  const language=window.ICSA_I18N?.language || 'en';
+  const key=[language,...displayKeys.map(k=>settings[k])].join('|');
+  if(key!==displayCacheKey){displayCacheKey=key;displayCache=rideDisplayFormat(settings,language);}
+  return displayCache;
+}
+function syncRideDisplaySettings() {
+  const values=displayFormat().preferences;
+  for(const key of displayKeys) $(key).value=values[key];
+}
+for(const key of displayKeys) $(key).addEventListener('change',()=>{
+  settings[key]=$(key).value; saveSettings(); renderMetrics(); renderMetricChoices(); renderHandlebarChoices();
+
+});
 const metricDefinitions = [
   ['fps', 'FPS', 'fps', 'basic'],
   ['power', 'Power', 'W', 'basic'], ['avgPower', 'Avg power', 'W', 'basic'], ['maxPower', 'Max power', 'W', 'basic'], ['best5s', 'Best 5 sec power', 'W', 'advanced'], ['best20s', 'Best 20 sec power', 'W', 'advanced'], ['best1m', 'Best 1 min power', 'W', 'advanced'],
@@ -1990,8 +2012,8 @@ const metricDefinitions = [
   ['hrv', 'RMSSD', 'ms', 'pro'], ['heartZoneTime', 'Heart-rate zone time %', 'zones', 'advanced'], ['powerZoneTime', 'Power zone time %', 'zones', 'advanced'],
   ['grade', 'Gradient', '%', 'basic'], ['avgGrade', 'Avg gradient', '%', 'advanced'],
   ['elevation', 'Current elevation', 'm', 'basic'], ['maxElevation', 'Maximum elevation', 'm', 'basic'], ['totalAscent', 'Total ascent', 'm', 'basic'], ['ascentLastKm', 'Ascent · last 1 km', 'm', 'basic'], ['totalDescent', 'Total descent', 'm', 'basic'], ['descentLastKm', 'Descent · last 1 km', 'm', 'basic'],
-  ['distance', 'Distance', 'km', 'basic'], ['startTime', 'Start time', 'clock', 'basic'], ['currentTime', 'Current time', 'clock', 'basic'], ['elapsed', 'Ride time', 'time', 'basic'], ['pausedTime', 'Paused time', 'time', 'basic'], ['totalTime', 'Total time', 'time', 'basic'], ['energy', 'Work', 'kJ', 'advanced'],
-  ['calories', 'Estimated calories', 'kcal', 'pro'], ['liveFtpPct', 'Current power vs FTP', '%', 'advanced'], ['ftp', 'Avg power vs FTP', '%', 'advanced'], ['wattsKg', 'Power / kg', 'W/kg', 'advanced'],
+  ['distance', 'Distance', 'km', 'basic'], ['startTime', 'Start time', 'clock', 'basic'], ['currentTime', 'Current time', 'clock', 'basic'], ['elapsed', 'Ride time', 'time', 'basic'], ['pausedTime', 'Paused time', 'time', 'basic'], ['totalTime', 'Total time', 'time', 'basic'], ['energy', 'Work', 'kJ', 'basic'], ['energyRate', 'Work per hour', 'kJ/h', 'basic'],
+  ['calories', 'Estimated calories', 'kcal', 'basic'], ['caloriesRate', 'Estimated calories per hour', 'kcal/h', 'basic'], ['liveFtpPct', 'Current power vs FTP', '%', 'advanced'], ['ftp', 'Avg power vs FTP', '%', 'advanced'], ['wattsKg', 'Power / kg', 'W/kg', 'advanced'],
   ['np', 'Normalized power', 'W', 'pro'], ['intensity', 'Intensity factor', 'IF', 'pro'], ['tss', 'Training stress', 'TSS', 'pro'],
   ['variability', 'Variability', 'VI', 'pro'], ['balance', 'L/R balance', '%', 'pro'], ['energyDevice', 'Device energy', 'kJ', 'pro'],
   ['best5m', 'Best 5 min', 'W', 'advanced'], ['ftp5m', 'FTP estimate 5 min', 'W', 'advanced'], ['ftp5mPct', '5 min vs FTP', '%', 'advanced'],
@@ -2007,7 +2029,7 @@ settings.handlebarMetrics = Array.from({ length: 4 }, (_, index) => {
 const telemetry = {
   started: performance.now(), samples: [], live: { power: 0, speed: 0, cadence: null, heartRate: null, grade: 0, elevation: null, balance: null, deviceEnergy: null, rr: [] },
   trainerPowerSeen: false, crankMeasuredAt: null,
-  energy: 0, lastTick: performance.now(), sources: { power: 'manual', cadence: null, heartRate: null, speed: 'simulation' }, crank: null, wheel: null
+  rideEnergy: createRideEnergy(), wattsAt: -Infinity, hrAt: -Infinity, lastTick: performance.now(), sources: { power: 'manual', cadence: null, heartRate: null, speed: 'simulation' }, crank: null, wheel: null
 };
 function fmtTime(seconds) {
   const s = Math.max(0, Math.floor(seconds));
@@ -2327,7 +2349,7 @@ if (WORLD_ROUTE) {
   worldRouteChoice = { startId, direction: circuit || trial ? 'forward' : direction, routeId: trial?.id || circuit?.id || null, race: window.vrideWorldRaceConfig };
 }
 const trackLapHud = TRACK_ROUTE ? mountTrackLapHud() : null;
-const climbEventHud = WORLD_TUESDAY || WORLD_ROUTE ? mountClimbEventHud() : null;
+const climbEventHud = WORLD_TUESDAY || WORLD_ROUTE ? mountClimbEventHud(displayFormat) : null;
 const raceHud = WORLD_ROUTE && window.vrideWorldRaceConfig?.enabled ? mountRaceHud() : null;
 let trackLapState = null, trackLapDistanceOrigin = 0, trackLapUpdatedAt = 0, trackLapRenderedAt = 0;
 const LIVE_PROFILES = {
@@ -4556,8 +4578,8 @@ if (WORLD_ROUTE) {
     const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;
     const signMaterial=new THREE.MeshStandardMaterial({map:signTexture,side:THREE.DoubleSide,roughness:.8});
     const windMarkerSets = [
-      ...(windCanyonSegment ? [{ segment: windCanyonSegment, ratios: [.015,.12,.32,.52,.72,.92], canyon: true }] : []),
-      ...windCoastSegments.map(segment => ({ segment, ratios: [.22,.72], canyon: false }))
+      ...(windCanyonSegment ? [{ segment: windCanyonSegment, ratios: [.015,.12,.22,.32,.42,.52,.62,.72,.82,.92], canyon: true }] : []),
+      ...windCoastSegments.map(segment => ({ segment, ratios: [.12,.38,.64,.88], canyon: false }))
     ];
     for (const {segment,ratios,canyon} of windMarkerSets) for (const [index,ratio] of ratios.entries()) {
       const [x,z]=polylineAt(segment.mapPoints,ratio), [ax,az]=polylineAt(segment.mapPoints,Math.max(0,ratio-.002)), [bx,bz]=polylineAt(segment.mapPoints,Math.min(1,ratio+.002));
@@ -6092,7 +6114,7 @@ function drawHeadUnit(kmh, w) {
     const zoneType = key === 'powerZoneTime' ? 'power' : key === 'heartZoneTime' ? 'hr' : null;
     const rolling = key.match(/^roll:(power|speed|cadence|heartRate):(5|20|60|300|600)$/);
     const label = allMetricLabel(key).replace(/ · .*/, '').toUpperCase().slice(0, count === 4 ? 12 : 19);
-    const unit = rolling ? ({power:'W',speed:'KM/H',cadence:'RPM',heartRate:'BPM'})[rolling[1]] : ['time','clock','zones'].includes(definition?.[2]) ? '' : definition?.[2];
+    const unit = rolling ? ({power:'W',speed:displayFormat().unit('km/h').toUpperCase(),cadence:'RPM',heartRate:'BPM'})[rolling[1]] : ['time','clock','zones'].includes(definition?.[2]) ? '' : displayFormat().unit(definition?.[2]||'');
     const value = metricValue(key), pad = count === 4 ? 4 : 9, centerX = slot.x + slot.w / 2;
     huG.fillStyle = index ? '#11111124' : '#11111112';
     if (index) huG.fillRect(slot.x, slot.y, slot.w, 1);
@@ -6758,6 +6780,7 @@ const refreshSettingsCloudStatus = () => {
 const openSettings = (options = {}) => {
   refreshSettingsCloudStatus();
   selectSettingsTab(activeSettingsTab);
+  syncRideDisplaySettings();
   syncWindControls();
   updateGraphicsSliderUi(settings.graphicsDetail);
   $('detailLevel').value = settings.detail;
@@ -7048,7 +7071,7 @@ function lastKilometerMetrics() {
   const points = samples.map(sample => ({ ...sample }));
   const last = points.at(-1);
   if (!last || st.dist > last.distanceMeters || elapsed > last.elapsed + 0.01) points.push({
-    elapsed, distanceMeters: st.dist, power: telemetry.live.power, speed: telemetry.live.speed,
+    elapsed, distanceMeters: st.dist, power: measuredPower, speed: telemetry.live.speed,
     heartRate: telemetry.live.heartRate, elevation: telemetry.live.elevation
   });
   const target = st.dist - 1000;
@@ -7176,8 +7199,12 @@ function metricValue(key) {
     const paused = (activity.pausedSeconds || 0) + (activity.paused && activity.pausedAt ? (Date.now() - activity.pausedAt) / 1000 : 0);
     return moving + paused;
   }
-  if (key === 'energy') return telemetry.energy / 1000;
-  if (key === 'calories') return telemetry.energy / 1000 / 4.184 / 0.24;
+  if (['energy','calories','energyRate','caloriesRate'].includes(key)) {
+    const log=telemetry.rideEnergy,active=window.icsaElapsed?.()??0;
+    const work=log?.covered > 0 ? log.workKj : null;
+    const value=key.startsWith('calories')?estimateRideKcal(work):work;
+    return key.endsWith('Rate')?rideHourRate(value,active,log?.covered):value;
+  }
   if (key === 'wattsKg') return telemetry.live.power == null ? null : telemetry.live.power / settings.weight;
   if (key === 'balance') return telemetry.live.balance;
   if (key === 'hrv') return telemetry.live.rmssd;
@@ -7216,13 +7243,13 @@ function formatMetric(key, value) {
   if (typeof value === 'string') return value;
   if (!Number.isFinite(value)) return '—';
   if (['elapsed','lastKmTime','currentKmTime','completedKmTime','pausedTime','totalTime'].includes(key)) return fmtTime(value);
-  if (['elevation','maxElevation','totalAscent','ascentLastKm','totalDescent','descentLastKm'].includes(key)) return Math.round(value).toString();
+  if (['elevation','maxElevation','totalAscent','ascentLastKm','totalDescent','descentLastKm'].includes(key)) return displayFormat().number(displayFormat().convert(value,'m'),0);
   if (key === 'ftp' || key === 'balance' || key.endsWith('Pct')) return `${Math.round(value)}`;
-  if (key === 'distance') return value.toFixed(2);
-  if (['wattsKg', 'intensity', 'variability'].includes(key)) return value.toFixed(2);
-  if (['speed','avgSpeed','maxSpeed','lastKmSpeed','currentKmSpeed','completedKmSpeed'].includes(key) || key.startsWith('roll:speed:')) return value.toFixed(1);
-  if (key === 'grade' || key === 'avgGrade') return `${value >= 0 ? '+' : ''}${value.toFixed(1)}`;
-  if (key === 'energy' || key === 'calories') return value.toFixed(0);
+  if (key === 'distance') return displayFormat().number(displayFormat().convert(value,'km'),2);
+  if (['wattsKg', 'intensity', 'variability'].includes(key)) return displayFormat().number(value,2);
+  if (['speed','avgSpeed','maxSpeed','lastKmSpeed','currentKmSpeed','completedKmSpeed'].includes(key) || key.startsWith('roll:speed:')) return displayFormat().number(displayFormat().convert(value,'km/h'),1);
+  if (key === 'grade' || key === 'avgGrade') return `${value >= 0 ? '+' : ''}${displayFormat().number(value,1)}`;
+  if (['energy','calories','energyRate','caloriesRate'].includes(key)) return displayFormat().number(value,0);
   return Math.round(value).toString();
 }
 const ALL_METRIC_GROUPS = [
@@ -7231,7 +7258,7 @@ const ALL_METRIC_GROUPS = [
   ['Speed', new Set(['speed','avgSpeed','maxSpeed','lastKmSpeed','currentKmSpeed','completedKmSpeed'])],
   ['Cadence', new Set(['cadence','avgCadence','maxCadence'])],
   ['Heart rate', new Set(['heartRate','avgHeartRate','maxHeartRate','lastKmHeartRate','currentKmHeartRate','completedKmHeartRate','hrv','heartZoneTime'])],
-  ['Ride', new Set(['lastKmTime','currentKmTime','completedKmTime','distance','startTime','currentTime','elapsed','pausedTime','totalTime','energy','calories'])],
+  ['Ride', new Set(['lastKmTime','currentKmTime','completedKmTime','distance','startTime','currentTime','elapsed','pausedTime','totalTime','energy','calories','energyRate','caloriesRate'])],
   ['Elevation', new Set(['grade','avgGrade','elevation','maxElevation','totalAscent','ascentLastKm','totalDescent','descentLastKm'])]
 ];
 function allMetricLabel(key) {
@@ -7244,7 +7271,7 @@ function allMetricLabel(key) {
     return t(`${names[rolling[1]]} avg {period} · ${units[rolling[1]]}`, { period });
   }
   const definition = metricDefinitions.find(([metric]) => metric === key);
-  return definition ? `${t(definition[1])}${['zones','time','clock','fps'].includes(definition[2]) ? '' : ` · ${definition[2]}`}` : key;
+  return definition ? `${t(definition[1])}${['zones','time','clock','fps'].includes(definition[2]) ? '' : ` · ${displayFormat().unit(definition[2])}`}` : key;
 }
 function renderAllMetrics() {
   const rolling = ['power','speed','cadence','heartRate'].flatMap(key => [5,20,60,300,600].map(seconds => `roll:${key}:${seconds}`));
@@ -7282,7 +7309,13 @@ function renderMetrics() {
   };
   const renderCell = (key, family) => {
     const title = allMetricLabel(key);
-    const compact = compactKpiLabel(key,title,window.ICSA_I18N?.language || 'en');
+    let compact = compactKpiLabel(key,title,window.ICSA_I18N?.language || 'en');
+    if(settings.rideUnitFormat==='us') {
+      compact=compact.replace(/km\/h/g,'mph');
+      if(key==='distance') compact=compact.replace(/ km\b/,' mi');
+      if(['elevation','maxElevation','totalAscent','totalDescent'].includes(key)) compact=compact.replace(/ m$/,' ft');
+      if(['ascentLastKm','descentLastKm'].includes(key)) compact+=' · ft';
+    }
     if (key === 'heartZoneTime' || key === 'powerZoneTime') return `<div class="metric metric-zone" data-zone-metric="${key}"><span>${escapeKpi(title)}</span>${zoneDistributionMarkup(key === 'powerZoneTime' ? 'power' : 'hr')}</div>`;
     const icon = kpiIcon(family);
     return `<div class="metric" data-metric-card="${key}" title="${escapeKpi(title)}"><b data-metric="${key}">${formatMetric(key, metricValue(key))}</b><span class="kpi-label">${icon}<span class="kpi-label-text" aria-label="${escapeKpi(title)}">${escapeKpi(compact)}</span></span></div>`;
@@ -7558,13 +7591,17 @@ let grade = 0;
 setInterval(() => {
   const now = performance.now(), dt = Math.max(0.001, (now - telemetry.lastTick) / 1000);
   telemetry.lastTick = now;
-  if (window.icsaActivity && !window.icsaActivity.paused) telemetry.energy += Math.max(0, telemetry.live.power || 0) * dt;
+  const measuredPower = now - telemetry.wattsAt <= 2600 && bike.dev?.gatt?.connected ? telemetry.live.power : null;
+  const measuredHeart = now - telemetry.hrAt <= 3200 ? telemetry.live.heartRate : null;
+  const activeEnergy = window.icsaActivity && !window.icsaActivity.paused;
+  updateRideEnergy(telemetry.rideEnergy, activeEnergy ? measuredPower : null, activeEnergy ? measuredHeart : null, activeEnergy && telemetry.rideEnergy.lastActive ? dt : 0, window.icsaActivity?.analysisThresholds?.heartRate);
+  telemetry.rideEnergy.lastActive = !!activeEnergy;
   telemetry.live.speed = st.v * 3.6;
   if (telemetry.sources.cadence === 'Cycling Power crank' && now - (telemetry.crankMeasuredAt ?? now) > 3200) telemetry.live.cadence = 0;
   telemetry.live.grade = grade;
   if (window.icsaActivity && !window.icsaActivity.paused) telemetry.samples.push({
     time: now, elapsed: window.icsaElapsed?.() ?? 0, distanceMeters: st.dist, power: telemetry.live.power, speed: telemetry.live.speed, cadence: telemetry.live.cadence,
-    heartRate: telemetry.live.heartRate, grade: telemetry.live.grade, elevation: telemetry.live.elevation
+    heartRate: measuredHeart, grade: telemetry.live.grade, elevation: telemetry.live.elevation
   });
   if (telemetry.samples.length > 7200) telemetry.samples.splice(0, telemetry.samples.length - 7200);
   updateMetricValues();
@@ -9171,9 +9208,11 @@ if (testTrainerEnabled) {
   const driveLocalTestTrainer = () => {
     const active = !!window.icsaActivity && !window.icsaActivity.paused;
     const time = performance.now() / 1000;
-    telemetry.live.power = active ? (localTestPowerOverride ?? Math.round(175 + 22 * Math.sin(time / 3))) : 0;
+    telemetry.wattsAt = performance.now();
+  telemetry.live.power = active ? (localTestPowerOverride ?? Math.round(175 + 22 * Math.sin(time / 3))) : 0;
     telemetry.live.cadence = active ? (localTestCadenceOverride ?? Math.round(82 + 4 * Math.sin(time / 5))) : 0;
-    telemetry.live.heartRate = active ? Math.round(132 + 5 * Math.sin(time / 8)) : null;
+    telemetry.hrAt = performance.now();
+  telemetry.live.heartRate = active ? Math.round(132 + 5 * Math.sin(time / 8)) : null;
     telemetry.sources.heartRate = active ? 'Local test sensor' : null;
     st.target = telemetry.live.power;
   };
@@ -9336,12 +9375,14 @@ function parseHeartRate(value) {
     telemetry.live.rmssd = diffs.length ? Math.sqrt(diffs.reduce((sum, diff) => sum + diff * diff, 0) / diffs.length) : null;
     telemetry.live.rr = intervals.slice(-20);
   }
+  telemetry.hrAt = performance.now();
   telemetry.live.heartRate = heartRate;
   telemetry.sources.heartRate = heartDevice.dev?.name || 'Heart Rate service';
 }
 
 function parseCyclingPower(value) {
   const flags = value.getUint16(0, true);
+  telemetry.wattsAt = performance.now();
   telemetry.live.power = value.getInt16(2, true);
   telemetry.trainerPowerSeen = true;
   setTarget(telemetry.live.power);
@@ -9401,14 +9442,16 @@ async function parseIndoorBikeData(value) {
   if (flags & 64) {
     const power = value.getInt16(offset, true);
     offset += 2;
-    telemetry.live.power = power;
+    telemetry.wattsAt = performance.now();
+  telemetry.live.power = power;
     telemetry.trainerPowerSeen = true;
     setTarget(power);
   }
   if (flags & 128) read16();
   if (flags & 256) offset += 5;
   if (flags & 512) {
-    telemetry.live.heartRate = value.getUint8(offset);
+    telemetry.hrAt = performance.now();
+  telemetry.live.heartRate = value.getUint8(offset);
     offset += 1;
     telemetry.sources.heartRate = heartDevice.dev?.name || 'FTMS relay';
   }
@@ -9774,11 +9817,12 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   const activities=read(ACTIVITY_KEY).filter(x=>x&&x.id);
   for(const old of read(LEGACY_KEY)){const id=`legacy-${old.t}`;if(!activities.some(x=>x.id===id))activities.push({id,startedAt:old.t,routeName:old.c==='leckhampton'?'Leckhampton Hill':'Alpine Valley',distanceMeters:old.m||0,durationSeconds:old.s||0,samples:[],legacy:true})}
   const persist=()=>{try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activities));return true;}catch{return false;}};
+  window.vrideRankClimbs = (key, current) => rankPersonalClimbAttempts([...activities,...(current&&!activities.some(x=>x.id===current.id)?[current]:[])],key);
   window.vrideGetWorldTimeTrialRecords = course => worldTimeTrialModule?.getWorldTimeTrialRecords(activities, course) || new Map();
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let activity=null, activityResult=null, elapsed=0, segment=0, companionRideEnded=false;
   const snap=()=>{if(!activity)return;const now=performance.now();if(!activity.paused)elapsed+=(now-segment)/1000;segment=now;activity.durationSeconds=elapsed;activity.distanceMeters=Math.round(st.dist);try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}};
-  const format=(value,unit,digits=0)=>value==null?'—':`${Number(value).toFixed(digits)} ${unit}`;
+  const format=(value,unit,digits=0)=>displayFormat().withUnit(value,unit,digits);
   const powerPeakCache = new WeakMap();
   function drawChart(a) {
     const t = (source, values = {}) => window.ICSA_I18N?.t(source, values) || source.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
@@ -9849,15 +9893,17 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     const average = key => { const list = values(key); return list.length ? list.reduce((sum, value) => sum + value, 0) / list.length : null; };
     const maximum = key => { const list = values(key); return list.length ? Math.max(...list) : null; };
     const stats = [
-      ['Date', new Date(a.startedAt).toLocaleDateString()], ['Route', a.timeTrial?.routeName ? t(a.timeTrial.routeName) : a.routeName],
+      ['Date', displayFormat().date(a.startedAt)], ['Route', a.timeTrial?.routeName ? t(a.timeTrial.routeName) : a.routeName],
       ['Duration', format(a.durationSeconds / 60, 'min', 0)], ['Distance', format((a.distanceMeters || 0) / 1000, 'km', 2)],
       ['Average power', format(average('power'), 'W', 0)], ['Maximum power', format(maximum('power'), 'W', 0)],
       ['Average speed', format(average('speed'), 'km/h', 1)], ['Cadence', format(average('cadence'), 'rpm', 0)],
       ['Heart rate', format(average('heartRate'), 'bpm', 0)], ['Elevation gain', format(a.ascentMeters, 'm', 0)],
-      ['Work', format(a.workKj, 'kJ', 1)], ['Calories', a.calories == null ? '—' : `~${Math.round(a.calories)} kcal`]
+      ['Work', format(a.workKj, 'kJ', 1)], ['Calories', a.calories == null ? '-' : '~' + format(a.calories,'kcal')],
+      ['Work per hour',format(rideHourRate(a.workKj,a.durationSeconds,a.rideEnergy?.covered),'kJ/h')],
+      ['Estimated calories per hour',format(rideHourRate(a.calories,a.durationSeconds,a.rideEnergy?.covered),'kcal/h')]
     ];
     $('activityResultTitle').textContent = 'Ride analysis';
-    $('activityResultMeta').textContent = `${a.timeTrial?.routeName ? t(a.timeTrial.routeName) : a.routeName} · ${new Date(a.startedAt).toLocaleString()}`;
+    $('activityResultMeta').textContent = `${a.timeTrial?.routeName ? t(a.timeTrial.routeName) : a.routeName} · ${displayFormat().date(a.startedAt,true)}`;
     $('activityResultStats').innerHTML = stats.map(([key, value]) => `<div class="activity-stat"><span>${escapeHtml(key)}</span><b>${escapeHtml(value)}</b></div>`).join('');
 
     const lapTimes = Array.isArray(a.lapTimesSeconds) ? a.lapTimesSeconds : [];
@@ -9890,7 +9936,12 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
       ? `<article class="time-trial-result"><h3>${t('Time trial result')}</h3><p><strong>${escapeHtml(t('START → FINISH · no laps'))}</strong><br>${escapeHtml(t(trial.status === 'finished' ? 'Finished' : 'Incomplete'))} · ${escapeHtml(t('Distance'))} ${escapeHtml(format((trial.distanceMeters || 0) / 1000, 'km', 2))} · +${escapeHtml(format(trial.ascentMeters, 'm', 0))} ${escapeHtml(t('Elevation gain'))}</p>${trial.status === 'finished' ? `<p>${escapeHtml(t('Time'))}: <strong>${escapeHtml(formatLapTime(trial.finishTimeSeconds))}</strong></p>` : ''}${trialOutcome}${trialPreviousRecordLine}${Array.isArray(trial.splits) && trial.splits.length ? `<h4>${escapeHtml(t('Completed kilometre splits'))}</h4>${trial.splits.map(split => `<p>${escapeHtml(t('Split {number}', { number: split.number }))} · ${escapeHtml(formatLapTime(split.timeSeconds))}${split.finish ? ` · ${escapeHtml(t('Finish'))}` : ''}</p>`).join('')}` : ''}</article>`
       : '';
     const summary = a.legacy ? 'Older ride: only the original distance and duration were recorded.' : saved ? 'Your ride is saved automatically on this device. Recorded sensor values are shown as measured; unavailable sensors stay blank.' : 'This ride was not saved. This temporary analysis will disappear when you close it.';
-    $('activityAnalysisNotes').innerHTML = `<article><h3>Ride summary</h3><p>${t(summary)}</p></article>${trialSection}${raceSection}${lapSection}${climbSection}<article><h3>Export &amp; Strava</h3><p>Upload this saved ride directly to Strava, or export a TCX file. TCX includes time, distance, power, cadence and heart rate. GPX includes location only for an imported GPS route.</p></article>`;
+    const energyInfo=a.rideEnergy?.paired>0 ? '<article><h3>'+t('Energy by heart-rate zone')+'</h3>'+a.rideEnergy.zones.map((v,i)=>v?.seconds>0?'<p>Z'+(i+1)+' · '+fmtTime(v.seconds)+' · '+format(v.kj,'kJ',1)+' · ~'+format(estimateRideKcal(v.kj),'kcal')+'</p>':'').join('')+'<p>'+t('Includes only periods with both readings.')+'</p></article>' : '';
+    const climbRankings=[...new Map(climbResults.filter(c=>c.profileKey).map(c=>[c.profileKey,c])).values()].map(c=>{
+      const top=window.vrideRankClimbs(c.profileKey,saved?a:null);
+      return top.length ? '<article><h3>'+escapeHtml(c.name)+' · '+t('Personal top 3')+'</h3>'+top.map((x,i)=>'<p>'+(i+1)+'. '+escapeHtml(formatLapTime(x.elapsedSeconds))+' · '+escapeHtml(displayFormat().date(x.date))+'</p>').join('')+'</article>' : '';
+    }).join('');
+    $('activityAnalysisNotes').innerHTML = `<article><h3>Ride summary</h3><p>${t(summary)}</p></article>${trialSection}${raceSection}${lapSection}${climbSection}${climbRankings}${energyInfo}<article><h3>Export &amp; Strava</h3><p>Upload this saved ride directly to Strava, or export a TCX file. TCX includes time, distance, power, cadence and heart rate. GPX includes location only for an imported GPS route.</p></article>`;
     $('exportGpx').hidden = !(a.gpxRoutePoints?.length);
     $('activitySaveStatus').textContent = t(saved ? 'Saved automatically on this device.' : 'This ride was not saved.');
     // A fresh save reports its own flush result; reopening reads account storage.
@@ -9944,7 +9995,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     segment = performance.now();
     telemetry.started = segment;
     telemetry.samples = [];
-    telemetry.energy = 0;
+    telemetry.rideEnergy = createRideEnergy();
     window.icsaActivity = activity;
     updateRideActionLabels();
     updateRouteStartPrompt();
@@ -9999,8 +10050,10 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
       trial.personalBest = !!(finished && save && (!priorRecord || trial.finishTimeSeconds < priorRecord.timeSeconds));
       trial.personalBestDeltaSeconds = finished && priorRecord ? Math.max(0, trial.finishTimeSeconds - priorRecord.timeSeconds) : null;
     }
-    activity.workKj = Math.round(telemetry.energy / 1000 * 10) / 10;
-    activity.calories = Math.round(telemetry.energy / 1000 / 4.184 / 0.24);
+    const log=telemetry.rideEnergy;
+    activity.workKj=log.covered>0?log.workKj:null;
+    activity.calories=estimateRideKcal(activity.workKj);
+    activity.rideEnergy={covered:log.covered,paired:log.paired,zones:log.zones};
     activity.samples = telemetry.samples.filter((_, index) => index % 5 === 0).slice(-2500).map(sample => ({
       elapsed:sample.elapsed, distanceMeters:sample.distanceMeters, power:sample.power, speed:sample.speed,
       cadence:sample.cadence, heartRate:sample.heartRate, grade:sample.grade, elevation:sample.elevation
@@ -10171,7 +10224,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   }
   const historyUI = mountRideHistory({dialog:$('rideHistoryDialog'),getRides:refreshHistoryRows,
     openRide:ride=>{$('rideHistoryDialog').close();historyResultOpen=true;landing.classList.add('hidden');showResult(ride);},
-    deleteRide:deleteHistoryRide,t:historyT,language:()=>window.ICSA_I18N?.language || 'en',
+    deleteRide:deleteHistoryRide,display:displayFormat,t:historyT,language:()=>window.ICSA_I18N?.language || 'en',
     onCount:count=>$('recentRideCount').textContent=count});
   function renderActivityHistory() { if($('rideHistoryDialog').open)historyUI.render(); else $('recentRideCount').textContent=activities.length; }
   renderActivityHistory();
@@ -10274,6 +10327,7 @@ if (SCENERY !== null) { setClean(true); if (SCENERY === 'nobars') rig.visible = 
 reportBootProgress('first-frame', 96, 'Getting the ride screen ready');
 
 let worldClimbActive = null, worldClimbLastCompleted = null, worldClimbCompletedLap = -1, worldClimbRenderedAt = 0;
+let pienzaTracker=null,pienzaAttemptRide=null,pienzaLastClimb=null,pienzaClimbRenderAt=0;
 let worldGraphClimbActive = null, worldGraphClimbLastCompleted = null, worldGraphClimbCount = 0;
 function climbMetricWindow(active, activity, complete = false) {
   const elapsedSeconds = Math.max(0, (window.icsaElapsed?.() ?? Number(activity.durationSeconds) ?? 0) - active.startedElapsed);
@@ -10338,9 +10392,36 @@ function updateWorldClimbDisplay(force = false) {
   if (WORLD_ROUTE) {
     if (!climbEventHud) return;
     const activity = window.icsaActivity;
-    if (!activity) { worldGraphClimbActive = null; worldGraphClimbLastCompleted = null; climbEventHud.render(null); return; }
+    if (!activity) { pienzaTracker?.reset();pienzaAttemptRide=null;pienzaLastClimb=null;worldGraphClimbActive = null; worldGraphClimbLastCompleted = null; climbEventHud.render(null); return; }
     const state = worldRouteRuntime.getState();
     const currentSegment = worldRouteGraph.segments.find(item => item.id === state.segmentId);
+    if(state.segmentId==='pienza-route'){
+      if(!pienzaTracker||pienzaAttemptRide!==activity){
+        pienzaTracker=createClimbTracker(getPienzaClimbs(currentSegment));pienzaAttemptRide=activity;pienzaLastClimb=null;
+      }
+      const lapSize=worldSelectedCircuit?.distanceMeters;
+      const lap=lapSize>0?Math.floor(state.progressMeters/lapSize)+1:1;
+      const direction=state.direction==='forward'&&state.fromNodeId===currentSegment.from&&state.toNodeId===currentSegment.to?'forward':'reverse';
+      const wall=(Date.now()-Date.parse(activity.startedAt))/1000;
+      const result=pienzaTracker.tick({progressMeters:state.segmentProgressMeters,elapsedSeconds:wall,direction,lap,segmentId:state.segmentId});
+      const now=performance.now();
+      if(result.finished){
+        const c=result.finished;
+        const prior=window.vrideRankClimbs?.(c.profileKey,activity)?.[0];
+        const recorded={...c,category:'GPX',categoryLabel:'CLIMB',totalDistanceMeters:c.lengthMeters,distanceMeters:c.lengthMeters,expectedAscentMeters:c.ascentMeters,gainMeters:c.ascentMeters,progress:1,personalBest:!prior||c.elapsedSeconds<prior.elapsedSeconds};
+        (activity.climbResults ||= []).push(recorded);
+        pienzaLastClimb={data:recorded,until:now+8500};
+      }
+      if(!force&&!result.finished&&now-pienzaClimbRenderAt<200)return;
+      pienzaClimbRenderAt=now;
+      const attempt=result.active, ahead=result.upcoming, climb=attempt?.climb||ahead;
+      if(climb){
+        const position=attempt?.distanceMeters??0;
+        climbEventHud.render({name:climb.name,category:'GPX',categoryLabel:'CLIMB',totalDistanceMeters:climb.lengthMeters,expectedAscentMeters:climb.ascentMeters,elapsedSeconds:attempt?.elapsedSeconds??0,progress:position/climb.lengthMeters,gainMeters:climb.ascentMeters*position/climb.lengthMeters,distanceMeters:position,power:telemetry.live.power,heartRate:telemetry.live.heartRate,cadence:telemetry.live.cadence,speed:telemetry.live.speed,grade:telemetry.live.grade,upcomingMeters:ahead?.distanceMeters},attempt?worldClimbKilometerMarker(climb,currentSegment,position):null);
+      }else climbEventHud.render(pienzaLastClimb?.until>now?pienzaLastClimb.data:null);
+      return;
+    }
+    if(pienzaAttemptRide){pienzaTracker?.reset();pienzaAttemptRide=null;pienzaLastClimb=null;}
     const climbingUphill = !!currentSegment?.climb && state.fromNodeId === currentSegment.from && state.toNodeId === currentSegment.to;
     if (!worldGraphClimbActive && climbingUphill && landing.classList.contains('hidden')) {
       const climb = currentSegment.climb;
@@ -10981,5 +11062,3 @@ tick();
 <script src="/account-ui.js"></script>
 </body>
 </html>
-
-

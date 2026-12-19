@@ -1,18 +1,18 @@
 import {RIDE_PERIODS,filterRideHistory,summarizeRideHistory,rideCalendarDays} from './ride-history-data.js?v=1';
 const periodLabels={week:'This week',month:'This month',year:'This year',previousYear:'Previous year'};
-export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language,onCount=()=>{}}) {
+export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language,display,onCount=()=>{}}) {
   const view=id=>dialog.querySelector('#'+id);
   const el=(kind,cls,text)=>{const a=document.createElement(kind);if(cls)a.className=cls;if(text!=null)a.textContent=text;return a;};
   const button=(cls,text,click)=>{const b=el('button',cls,text);b.type='button';b.onclick=click;return b;};
   const route=view('historyRoute'), period=view('historyPeriod'), query=view('historyQuery');
   const list=view('launcherActivityHistory'),calendar=view('historyCalendar'),notice=view('historyNotice'),removeDialog=document.getElementById('deleteRideDialog');
   let day='', mode='list', anchor=new Date(), candidate=null, priorFocus=null;
-  const n=(v,d=0)=>new Intl.NumberFormat(language(),{maximumFractionDigits:d,minimumFractionDigits:d}).format(v);
+  const n=(v,d=0)=>display?.().number(v,d) ?? new Intl.NumberFormat(language(),{maximumFractionDigits:d,minimumFractionDigits:d}).format(v);
   const bits=(m)=>Math.round(Math.max(0,m)/60);
   const hours=value=>{let m=bits(value);return (m>=60 ? n(Math.floor(m/60))+' h ' : '') + n(m%60)+' min';};
-  const km=value=>n(value/1000,1)+' km';
-  const ascent=value=>value==null?'—':'+'+n(value)+' m';
-  const date=value=>{const d=new Date(value);return Number.isFinite(+d)?d.toLocaleString(language(),{dateStyle:'medium',timeStyle:'short'}):'—';};
+  const km=value=>display?.().withUnit(value/1000,'km',1) ?? (n(value/1000,1)+' km');
+  const ascent=value=>value==null?'—':'+'+(display?.().withUnit(value,'m',0) ?? (n(value)+' m'));
+  const date=value=>{const d=new Date(value);if(display)return display().date(value,true);return Number.isFinite(+d)?d.toLocaleString(language(),{dateStyle:'medium',timeStyle:'short'}):'—';};
   function options(select,items,label,format=x=>x){
     const was=select.value;
     select.replaceChildren(new Option(t(label),''),...items.map(key=>new Option(format(key),key)));
