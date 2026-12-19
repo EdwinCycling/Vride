@@ -20,7 +20,19 @@ export function addSteepRockProjection(material,{alpineOnly=false}={}){
    vec3 granite=mix(ridgeRead,vec3(scree)*vec3(.91,.97,1.04),.68);
    granite*=.94+.14*ridgeStrata;
    r1=mix(r1,granite,cliffBlend);
-  `);
+   float alpineRock=smoothstep(830.,1030.,vTerrainWorld.y);
+   float stratum=.5+.5*sin(vTerrainWorld.y*.29+crosscut*1.6+.35*sin(crosscut*2.7));
+   float cracks=smoothstep(.22,.60,scree*.72+stratum*.28);
+  `).replace('float snowAmt = smoothstep(0.35, 0.65, vMix.y + (l3 - 0.3) * 0.8);', `
+    float snowAmt = smoothstep(0.35, 0.65, vMix.y + (l3 - 0.3) * 0.8);
+    float screeBands=smoothstep(.39,.73,stratum*.60+scree*.40);
+    float exposed = alpineRock*max(max(cliffBlend, .74*smoothstep(.06,.64,vMix.x)), .58*screeBands)*( .56+.44*cracks);
+    snowAmt *= 1.-exposed*.88;
+    rockAmt = max(rockAmt,exposed*.87);
+    rc *= mix(vec3(1.),vec3(.76,.80,.85)*(.80+.41*stratum),exposed);
+  `).replace('diffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol', `
+    diffuseColor.rgb *= mix(vec3(1.),vec3(.86,.92,1.)*(.84+.16*stratum),alpineRock*snowAmt*(.34+.48*screeBands));
+    diffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol`);
  };
- material.customProgramCacheKey=()=> alpineOnly?'ride-alpine-terrain-rock-v2':'ride-steep-triplanar-v2';
+ material.customProgramCacheKey=()=> alpineOnly?'ride-alpine-terrain-rock-v3':'ride-steep-triplanar-v3';
 }

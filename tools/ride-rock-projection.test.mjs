@@ -22,3 +22,11 @@ test('world terrain version protects lowland colors and gives Alpine rock layers
  assert.match(shader.fragmentShader,/smoothstep\(720\.,900\./);
  assert.match(shader.fragmentShader,/ridgeStrata/);
 });
+test('high rock shaders reveal broken snow cover while preserving the original horizon haze',()=>{
+ const shader={vertexShader:'#include <begin_vertex>',fragmentShader:'vec3 r1 = ORIGINAL;\nfloat snowAmt = smoothstep(0.35, 0.65, vMix.y + (l3 - 0.3) * 0.8);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol * 0.86, 0.10);'};
+ const mat={onBeforeCompile(){}};
+ addSteepRockProjection(mat,{alpineOnly:true});mat.onBeforeCompile(shader);
+ assert.match(shader.fragmentShader,/float alpineRock=smoothstep\(830\.,1030\./);
+ assert.match(shader.fragmentShader,/snowAmt \*= 1\.-exposed/);
+ assert.match(shader.fragmentShader,/uHazeCol \* 0\.86/);
+});
