@@ -1870,12 +1870,12 @@ import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN, ride
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
-import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=2';
+import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=3';
 import { windyCanyonWind, windMarkerPose, windScreenFlow } from './assets/world-windy.js?v=3';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas } from './assets/world-atlas-picker.js?v=1';
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=25';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
-import { createWorldCoastline } from './assets/world-coast.js?v=2';
+import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=4';
 import { buildStelvioRoadSupports } from './assets/stelvio-road-support.js?v=4';
 import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=1';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround, terrainHeightAt } from './assets/world-mountain-terrain.js?v=9';
@@ -3552,6 +3552,7 @@ function pineWaterHabitatProtection(x,z) {
 function terrainH(x, z) {
   if (TRACK_ROUTE) return baseH(x, z);
   let b = baseH(x, z); const n = nearRoadApprox(x, z);
+  if(WORLD_ROUTE&&!XMAS&&n?.kind==='coast'&&b<29)b+=coastalDuneRise(x,worldShorelineZ(x)-z,n.d);
   if (habitatRelief) {
     const m=n?.kind==='trail'?worldRouteSamples[n.i].segmentProgressMeters:0;
     const start=(pineRavineSpec?.from||0)*(pineTrailSegment?.lengthMeters||0),end=(pineRavineSpec?.to||0)*(pineTrailSegment?.lengthMeters||0);
@@ -4005,44 +4006,8 @@ if (WORLD_ROUTE) {
 
 if (WORLD_ROUTE) {
   const waterMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-  waterMaterial.onBeforeCompile = shader => {
-    shader.uniforms.uWaveTime = uTime;
-    shader.uniforms.uSkyCol = { value: hazeCol };
-    shader.uniforms.uSunDir = { value: sunDir };
-    shader.vertexShader = 'uniform float uWaveTime; attribute float aShoreDist; varying vec3 vWaterWorld; varying float vShoreDist; varying float vWaveSlope;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        float w1 = sin(transformed.x * 0.018 + transformed.z * 0.012 + uWaveTime * 0.9);
-        float w2 = sin(transformed.x * 0.031 - transformed.z * 0.021 + uWaveTime * 0.55) * 0.45;
-        transformed.y += (w1 + w2) * 0.055;
-        vShoreDist = aShoreDist;
-        vWaveSlope = cos(transformed.x * 0.018 + transformed.z * 0.012 + uWaveTime * 0.9) * 0.08 + cos(transformed.x * 0.031 - transformed.z * 0.021 + uWaveTime * 0.55) * 0.05;
-        vWaterWorld = (modelMatrix * vec4(transformed, 1.)).xyz;`);
-    shader.fragmentShader = 'uniform float uWaveTime; uniform vec3 uSkyCol; uniform vec3 uSunDir; varying vec3 vWaterWorld; varying float vShoreDist; varying float vWaveSlope;\n' +
-      shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-        float shallow = 1. - smoothstep(0., 120., max(0., vShoreDist));
-        vec3 deepWater = vec3(0.11, 0.34, 0.46);
-        vec3 midWater = vec3(0.19, 0.51, 0.59);
-        vec3 shoreWater = vec3(0.36, 0.72, 0.73);
-        vec3 waterCol = mix(deepWater, midWater, 1. - smoothstep(90., 680., max(0., vShoreDist)));
-        waterCol = mix(waterCol, shoreWater, shallow * 0.78);
-        float ripple = sin(vWaterWorld.x * 0.085 + vWaterWorld.z * 0.055 + uWaveTime * 1.1) * cos(vWaterWorld.z * 0.095 - uWaveTime * 0.75);
-        vec3 V = normalize(cameraPosition - vWaterWorld);
-        vec2 waveP = vWaterWorld.xz;
-        float p1=dot(waveP,vec2(1.37,.73))+.71*sin(waveP.y*.41)-uWaveTime*1.25;
-        float p2=dot(waveP,vec2(-.43,2.17))+.54*sin(waveP.x*.71)+uWaveTime*.92;
-        vec2 chop=vec2(sin(p1),cos(p2))*(1.-smoothstep(.65,2.5,max(fwidth(p1),fwidth(p2))));
-        vec3 N = normalize(vec3(vWaveSlope*.71+ripple*.052+chop.x*.047,1.,ripple*.056+chop.y*.036));
-        waterCol=mix(waterCol,vec3(.075,.24,.25),.36+.05*chop.x);
-        float fresnel = pow(1. - clamp(dot(N, V), 0., 1.), 3.2);
-        waterCol = mix(waterCol, uSkyCol * 0.95, clamp(fresnel * 0.62, 0., 0.55));
-        vec3 R = reflect(-V, N);
-        float sunSpark = pow(max(dot(R, normalize(uSunDir)), 0.), 54.) * (0.6 + 0.4 * max(0., ripple));
-        waterCol += vec3(1.15, 0.94, 0.72) * sunSpark * (1. - shallow * 0.5);
-        float surfBand=(1.-smoothstep(2.,18.,vShoreDist))*(.65+.35*sin(vShoreDist*1.21-uWaveTime*.95+sin(waveP.x*.32)*1.45));
-        float foam=smoothstep(.19,.91,.48+.23*ripple+.18*chop.y+.24*sin(.51*waveP.x+.64*waveP.y-uWaveTime));
-        waterCol=mix(waterCol,vec3(.75,.84,.81),clamp(surfBand*(.19+.54*foam),0.,.62));
-        diffuseColor.rgb = waterCol;`);
-  };
+  waterMaterial.onBeforeCompile=shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt});
+  waterMaterial.customProgramCacheKey=()=> 'ride-tide-water-v1';
   // A continuous, low beach separates the road/land from the water.
   const beachSteps=Math.ceil(TS/80),beachPositions=new Float32Array((beachSteps+1)*6),beachIndices=new Uint32Array(beachSteps*6);
   for(let i=0;i<=beachSteps;i++) {
@@ -4051,7 +4016,17 @@ if (WORLD_ROUTE) {
     if(i<beachSteps) beachIndices.set([2*i,2*i+2,2*i+1,2*i+1,2*i+2,2*i+3],i*6);
   }
   const beachGeometry=new THREE.BufferGeometry();beachGeometry.setAttribute('position',new THREE.BufferAttribute(beachPositions,3));beachGeometry.setIndex(new THREE.BufferAttribute(beachIndices,1));beachGeometry.computeVertexNormals();
-  const beach=new THREE.Mesh(beachGeometry,new THREE.MeshBasicMaterial({color:0xc5ae7b,toneMapped:false,side:THREE.DoubleSide}));beach.receiveShadow=true;scene.add(beach);
+  const beachUv=new Float32Array((beachSteps+1)*4),beachColors=new Float32Array((beachSteps+1)*6);
+  for(let i=0;i<beachSteps+1;i++){
+    const [x,,a,,,b]=beachPositions.subarray(i*6,i*6+6);
+    beachUv.set([x/4.5,a/4.5,x/4.5,b/4.5],i*4);
+    const tint=.96+.055*Math.sin(x*.084)+.048*Math.sin(x*.21);
+    beachColors.set([1,.87,.70,.70,.62,.48].map(n=>n*tint),i*6);
+  }
+  beachGeometry.setAttribute('uv',new THREE.BufferAttribute(beachUv,2));
+  beachGeometry.setAttribute('color',new THREE.BufferAttribute(beachColors,3));
+  const beach=new THREE.Mesh(beachGeometry,new THREE.MeshStandardMaterial({map:imgTex(imgGravel,true),vertexColors:true,roughness:.93,side:THREE.DoubleSide}));
+  beach.receiveShadow=true;scene.add(beach);
   const waterDepth = TS / 2 - 300;
   const waterGeometry = new THREE.PlaneGeometry(TS, waterDepth, Math.ceil(TS / 80), 48).rotateX(-Math.PI / 2);
   const waterPositions = waterGeometry.attributes.position;
@@ -4064,6 +4039,7 @@ if (WORLD_ROUTE) {
     shoreDist[i] = Math.max(0, wz - shoreline);
   }
   waterGeometry.setAttribute('aShoreDist', new THREE.BufferAttribute(shoreDist, 1));
+  waterGeometry.setAttribute('aOcean',new THREE.BufferAttribute(new Float32Array(waterPositions.count).fill(1),1));
   waterPositions.needsUpdate = true; waterGeometry.computeVertexNormals(); waterGeometry.computeBoundingSphere();
   const water = new THREE.Mesh(waterGeometry, waterMaterial);
   water.position.set(0, 0, 0);

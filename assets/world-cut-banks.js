@@ -232,7 +232,7 @@ export function coastPools(THREE,scene,samples,ground,nearest,waterMaterial,grav
    const row=[],bank=[[],[]],level=-.095;
    for(const q of [-1,-.78,-.51,-.18,.18,.51,.78,1]){
     const [x,z]=local(center+q*width),e=Math.abs(q);
-    row.push(water.length/3);water.push(x,level-.99*fade((e-.78)/.22),z);dist.push(11+(1-e)*bell*81);
+    row.push(water.length/3);water.push(x,level-.99*fade((e-.78)/.22),z);dist.push((1-e)*width);
    }
    for(const [i,s] of [-1,1].entries())for(const l of [-.29,.08,.34,.68,1]){
     const d=center+s*(width*.81+l*1.93),[x,z]=local(d),g=ground(x,z);
@@ -248,7 +248,7 @@ export function coastPools(THREE,scene,samples,ground,nearest,waterMaterial,grav
   }
  }
  const make=(p,ix,mat,name,attr)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));for(const [key,[data,n]] of Object.entries(attr))geo.setAttribute(key,new THREE.Float32BufferAttribute(data,n));geo.setIndex(ix);geo.computeVertexNormals();geo.computeBoundingSphere();const mesh=new THREE.Mesh(geo,mat);mesh.name=name;mesh.receiveShadow=true;scene.add(mesh);};
- if(wi.length)make(water,wi,waterMaterial,'Coastal tidal creeks',{aShoreDist:[dist,1]});
+ if(wi.length)make(water,wi,waterMaterial,'Coastal tidal creeks',{aShoreDist:[dist,1],aOcean:[new Float32Array(dist.length),1]});
  if(bi.length)make(wet,bi,new THREE.MeshStandardMaterial({map:gravel,roughness:.88,vertexColors:true,side:THREE.DoubleSide}),'Wet shingle',{uv:[uv,2],color:[tint,3]});
 }
 
