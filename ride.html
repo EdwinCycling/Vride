@@ -1885,6 +1885,7 @@ import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?
 import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=2';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
 import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=4';
+import { shapeRegionalRidges } from './assets/world-regional-ridges.js?v=1';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
@@ -3656,6 +3657,11 @@ if (WORLD_ROUTE) {
       samples:buildRoadGroundFitSamples([...routeGroundBySection.values()]),
       passes:12
     });
+  }
+  if(!XMAS){
+    const regional=shapeRegionalRidges({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples,nearest:nearRoad,
+      protectedLand:(x,z)=>z>worldShorelineZ(x)-60||pineWaterHabitatProtection(x,z)>.03});
+    if(testTrainerEnabled&&localTestParams?.get('compareLandscape')==='1')document.documentElement.dataset.regionalRidges=JSON.stringify(regional);
   }
   if(!XMAS)softenLeuvenTerrain({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples,nearest:nearRoad});
   if(!XMAS){
