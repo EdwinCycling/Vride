@@ -40,3 +40,23 @@ test('default styles attach to the same edge IDs as the world circuits and loads
   assert.equal(data.subarray(0,4).toString(),'glTF');
  }
 });
+
+test('settlements add continuous footpaths and frontage gardens without cutting across the trainer road',()=>{
+ const samples=line(),zones=[['coast-west',.4,'paris','village'],['coast-west',.73,'lowlands','industry']];
+ const [village,industry]=planSettlementKit({...dry,samples,zones});
+ assert.ok(village.yard.paths.some(p=>p.kind==='walk'));
+ assert.ok(village.yard.paths.some(p=>p.kind==='entry'));
+ assert.ok(village.yard.paths.some(p=>p.kind==='door'));
+ assert.ok(village.yard.fences.some(f=>f.mode==='rail'));
+ assert.ok(village.yard.plants.some(p=>p.type==='planter'));
+ assert.ok(industry.yard.paths.some(p=>p.kind==='loading'));
+ assert.ok([village,industry].flatMap(o=>o.yard.paths.flatMap(p=>p.sections.flat())).every(q=>Math.abs(q.z)>=5.1));
+});
+test('a water strip prevents a connecting entrance but leaves dry yards buildable',()=>{
+ const samples=line(),zones=[['coast-west',.42,'lowlands','village']];
+ const wet=(x,z)=>Math.abs(z)>6.0&&Math.abs(z)<6.42;
+ const [village]=planSettlementKit({...dry,samples,zones,isWater:wet});
+ assert.ok(village.yard.paths.some(p=>p.kind==='walk'));
+ assert.ok(!village.yard.paths.some(p=>p.kind==='entry'));
+ assert.ok(village.yard.paths.flatMap(p=>p.sections.flat()).every(q=>!wet(q.x,q.z)));
+});
