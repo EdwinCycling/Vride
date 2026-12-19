@@ -1,3 +1,4 @@
+import { GABLE_PROFILES, leuvenHouseDesign } from './leuven-house-design.js?v=1';
 // Relax the steep visual shoulders around Leuven without modifying its route.
 // Carry the local measured road elevation into low rolling terrain, then
 // return smoothly to the general world terrain over several hundred metres.
@@ -76,19 +77,19 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
    }
    flush();
    for(let d=a+10;d<b-6;d+=k===2?14:10){
-    const p=closest(d),n=normal(p,verge),width=k===2?5.8+(d%3)*.4:5.7+(d%4)*.35,depth=7.1+(d%3)*.4;
+    const p=closest(d),n=normal(p,verge),lot=Math.round((d-a)/10),design=leuvenHouseDesign(lot,k,verge),width=design.width,depth=6.9+(d%3)*.42;
     if(verge===side&&branchStation!==null&&Math.abs(p.segmentProgressMeters-branchStation)<8)continue;
-    const lot=Math.round((d-a)/10),style=(lot+2*k+(verge<0?2:0))%6;
+    const style=(lot+2*k+(verge<0?2:0))%6;
     if((lot+k)%11===6){
      const patio=offset(p,n,7.8);
      if(clear(patio.x,patio.z,7.1))squares.push({...patio,y:ground(patio.x,patio.z),yaw:Math.atan2(-n.x,-n.z)});
      continue;
     }
-    const setback=7.65,center=offset(p,n,setback+depth/2),height=[4.1,5.4,5.7,6.1,4.7,5.3][style];
+    const setback=7.65,center=offset(p,n,setback+depth/2),height=design.height;
     const front=[-1,1].map(s=>toward(p,n,setback,s*(width/2+.12)));
     const back=[-1,1].map(s=>toward(p,n,setback+depth,s*(width/2+.12)));
     const mid=toward(p,n,setback+depth*.5);
-    const doorway=toward(p,n,setback-.075,-verge*width*.24);
+    const doorway=toward(p,n,setback-.075,-verge*width*design.door);
     const frontagePoint=frontage.map(([a,b])=>project(doorway,a,b)).sort((a,b)=>a.d-b.d)[0];
     if(!frontagePoint||frontagePoint.d<1.6||frontagePoint.d>3.4)continue;
     const directionDot=((frontagePoint.x-doorway.x)*-n.x+(frontagePoint.z-doorway.z)*-n.z)/frontagePoint.d;
@@ -109,7 +110,7 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
     const approach=[{...frontagePoint},{x:(frontagePoint.x+doorway.x)*.5,z:(frontagePoint.z+doorway.z)*.5,y:(frontagePoint.y+y)*.5+.02},{...doorway,y:y+.065}];
     if(approach.some(q=>q.y-ground(q.x,q.z)>.41||q.y-ground(q.x,q.z)<.015))continue;
     if(buildings.some(q=>Math.hypot(q.x-center.x,q.z-center.z)<(q.width+width)/2+1.55))continue;
-    buildings.push({...center,y,foundationLow:low-.04,width,depth,height,yaw:Math.atan2(-n.x,-n.z),station:p.segmentProgressMeters,front,back,doorway,approach,palette:buildings.length%6,featured:style===3,style});
+    buildings.push({...center,y,foundationLow:low-.04,width,depth,height,yaw:Math.atan2(-n.x,-n.z),station:p.segmentProgressMeters,front,back,doorway,approach,palette:buildings.length%6,featured:design.profile==='klokgevel'&&lot%3===0,style,design});
    }
   }
   for(const d of [a+26,a+79,a+132]){
@@ -145,7 +146,7 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
  if(next){
   for(const [i,d] of [15.8,23.1,30.4].entries()){
    const second=site(next,{along:d,lateral:7.25,across:5.7,depth:6,kind:'second-row'});
-   if(second)secondary.push({...second,height:4.7+(i%2)*.72,palette:(i+2)%6,style:i===1?4:2,featured:false});
+   if(second){const design=leuvenHouseDesign(i,2,1,{secondary:true});secondary.push({...second,height:design.height,palette:(i+2)%6,style:i===1?4:2,featured:false,design});}
   }
  }
  // Small herds stay in open verge patches, not the dwellings or side-street mouths.
@@ -190,35 +191,75 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
  function box(group,mat,x,y,z,w,h,d){
   const q=new T.Mesh(geo,mat);q.position.set(x,y,z);q.scale.set(w,h,d);q.receiveShadow=true;group.add(q);return q;
  }
- const poles=[],nearBuildings=[];
+ const poles=[],nearBuildings=[],gableCache=new Map(),gableCapCache=new Map();
+ function gableGeometry(name){
+  if(gableCache.has(name))return gableCache.get(name);
+  const pts=GABLE_PROFILES[name], shape=new T.Shape();
+  pts.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
+  const geo=new T.ExtrudeGeometry(shape,{depth:.075,bevelEnabled:false,steps:1});
+  gableCache.set(name,geo);
+  // A single mesh for the edge trim instead of one scene object per stair step.
+  const positions=[],indices=[];
+  for(const [x,y] of pts)positions.push(x,y+.028,.08,x,y-.027,.08);
+  for(let i=0;i<pts.length-1;i++){const j=i*2;indices.push(j,j+2,j+1,j+1,j+2,j+3);}
+  const trim=new T.BufferGeometry();trim.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  trim.setIndex(indices);trim.computeVertexNormals();gableCapCache.set(name,trim);
+  return geo;
+ }
+ const gableTrim=material('#cbbba3');gableTrim.side=T.DoubleSide;
+ const sideGables=new T.MeshStandardMaterial({color:'#82716a',roughness:.92,side:T.DoubleSide});
+ const roofGable=new T.Shape();roofGable.moveTo(-.5,0);roofGable.lineTo(0,1);roofGable.lineTo(.5,0);roofGable.closePath();
+ const roofGableGeo=new T.ShapeGeometry(roofGable);
+ const mansardGable=new T.Shape();mansardGable.moveTo(-.5,0);mansardGable.lineTo(-.26,.7);mansardGable.lineTo(0,1);mansardGable.lineTo(.26,.7);mansardGable.lineTo(.5,0);mansardGable.closePath();
+ const mansardGableGeo=new T.ShapeGeometry(mansardGable), creamTrim=material('#dad1be');
  for(const a of [...plan.buildings,...plan.secondary]){
   const g=new T.Group(), fine=new T.Group();g.position.set(a.x,a.y,a.z);g.rotation.y=a.yaw;base.add(g);g.add(fine);poles.push(fine);nearBuildings.push(g);
-  const {width:w,depth:d,height:h,palette:i,style}=a,front=d/2;
-  const trim=style===4 ? material('#dad1be') : stone;
+  const {width:w,depth:d,height:h,palette:i,style,design}=a,front=d/2;
+  const trim=style===4 ? creamTrim : stone;
   box(g,walls[i],0,h/2,.01,w,h,d);
   const plinth=.12+Math.max(0,a.y-a.foundationLow);
   box(g,stone,0,.12-plinth/2,.02,w+.11,plinth,d+.1);
-  const slope=[.40,.56,.47,.54,.36,.48][style],span=d/2+.21, rise=Math.tan(slope)*span/2;
-  for(const s of [-1,1]){
-   const q=box(g,roof[i%3],0,h+rise,s*span/2,w+.42,.16,span/Math.cos(slope));q.rotation.x=s*slope;
+  const roofMat=roof[i%3], roofRise=design.rise*.82;
+  const chimneyH=h+(design.roof==='platdak'?.19:roofRise);
+  if(design.roof==='platdak'){
+   box(g,roofMat,0,h+.075,0,w+.08,.15,d+.15);
+   for(const side of [-1,1])box(g,roofMat,side*w*.505,h+.16,0,.115,.22,d+.14);
+  }else{
+   // Roof ridge goes away from the street, so the real crown stays visible in POV.
+   const span=w/2+.17;
+   function plane(side,x1,x2,y1,y2){
+    const dx=x2-x1,dy=y2-y1,length=Math.hypot(dx,dy);
+    const o=box(g,roofMat,side*(x1+x2)/2,(y1+y2)/2,-.09,length,.115,d+.1);
+    o.rotation.z=side*Math.atan2(dy,dx);
+   }
+   for(const side of [-1,1]){
+    if(design.roof==='mansarde'){
+     plane(side,0,span*.52,h+roofRise,h+roofRise*.7);
+     plane(side,span*.52,span,h+roofRise*.7,h);
+    }else plane(side,0,span,h+roofRise,h);
+   }
+   const back=new T.Mesh(design.roof==='mansarde'?mansardGableGeo:roofGableGeo,sideGables);back.position.set(0,h,-d/2);back.scale.set(w,roofRise,1);g.add(back);
   }
-  const ridge=h+2*rise;
-  const shape=new T.Shape();shape.moveTo(-d/2,h);shape.lineTo(0,ridge);shape.lineTo(d/2,h);shape.lineTo(-d/2,h);
-  for(const s of [-1,1]){const m=new T.Mesh(new T.ShapeGeometry(shape),walls[i]);m.position.x=s*w/2;m.rotation.y=s*Math.PI/2;g.add(m);}
-  box(g,roof[i%3],w*.26,ridge+.08,-.3,.57,.97,.59);
-  box(g,door,w*.24,1.13,front+.027,.83,2.1,.07);
-  for(let floor=0;floor<2;floor++)for(const u of floor?[-.29,0,.29]:[-.29,-.04]){
+  const crown=new T.Mesh(gableGeometry(design.profile),walls[i]);crown.position.set(0,h-.008,front-.05);
+  crown.scale.set(w,design.rise,2.4);g.add(crown);
+  const cap=new T.Mesh(gableCapCache.get(design.profile),gableTrim);cap.position.set(0,h-.005,front+.10);
+  cap.scale.set(w,design.rise,1);fine.add(cap);
+  if(design.stories===2&&design.roof!=='platdak')box(g,roofMat,w*.26,chimneyH+.06,-.6,.57,.97,.59);
+  const doorX=w*design.door;
+  box(g,door,doorX,1.10,front+.027,.83,2.05,.07);
+  const rows=design.stories===2?[design.lower,design.upper]:[design.lower];
+  for(let floor=0;floor<rows.length;floor++)for(const u of rows[floor]){
    const y=floor?h*.77:1.55,x=w*u;
-   box(g,trim,x,y,front+.015,.93,1.22,.08);box(g,glass,x,y,front+.061,.79,1.06,.035);
-   box(fine,metal,x,y,front+.088,.04,1.06,.015);box(fine,metal,x,y+.09,front+.09,.79,.036,.015);
-   box(fine,stone,x,y-.58,front+.09,1,.13,.21);
+   box(g,trim,x,y,front+.015,.84,1.2,.08);box(g,glass,x,y,front+.061,.72,1.02,.035);
+   box(fine,metal,x,y,front+.088,.04,1.02,.015);box(fine,metal,x,y+.09,front+.09,.72,.036,.015);
+   box(fine,stone,x,y-.56,front+.09,.94,.13,.21);
   }
-  box(fine,stone,0,h*.54,front+.025,w+.06,.115,.14);
+  if(design.stories===2)box(fine,stone,0,h*.54,front+.025,w+.06,.115,.14);
   box(fine,stone,0,h-.06,front+.045,w+.13,.14,.22);
-  if(style===1||style===5){for(const x of [-w*.36,w*.36])box(fine,door,x,h*.77,front+.09,.28,1.13,.052);}
+  if(style===1||style===5){for(const x of [-w*.36,w*.36])box(fine,door,x,design.stories===2?h*.77:1.55,front+.09,.28,1.13,.052);}
   if(style===2||style===4){
-   box(fine,trim,w*.24,1.14,front+.057,1.08,2.38,.05);box(fine,door,w*.24,1.1,front+.089,.84,2.02,.054);
-   const accent=box(fine,roof[i%3],w*.24,2.35,front+.18,1.19,.08,.56);accent.rotation.x=.22;
+   box(fine,trim,doorX,1.14,front+.057,1.08,2.38,.05);box(fine,door,doorX,1.1,front+.089,.84,2.02,.054);
+   const accent=box(fine,roof[i%3],doorX,2.35,front+.18,1.19,.08,.56);accent.rotation.x=.22;
   }
   if(a.featured)facade.userData[a.station+':'+a.yaw]={g,a};
  }
@@ -332,7 +373,7 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
     if(name==='klokgevel'){
      const templates=[];
      for(const {g,a} of places){
-      const clone=model.clone(true);clone.scale.set(a.width/7.2,1.07,0.82);clone.position.set(0,a.height-1.25,a.depth/2+.11);g.add(clone);templates.push(clone);
+      const clone=model.clone(true);const yScale=a.design.rise/1.82;clone.scale.set(a.width/7.2,yScale,.76);clone.position.set(0,a.height+a.design.rise-2.54*yScale,a.depth/2+.12);g.add(clone);templates.push(clone);
      }
      details.userData.facades=templates;for(const m of templates)m.visible=wanted>=65;
     }else if(name==='laadpoort'||name==='zaagtand'){

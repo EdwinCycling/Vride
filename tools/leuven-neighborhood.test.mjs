@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {planLeuvenNeighborhood,softenLeuvenTerrain} from '../assets/leuven-neighborhood.js';
+import {GABLE_PROFILES,leuvenHouseDesign} from '../assets/leuven-house-design.js';
 import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
 import {makeRoadSamples,makeRoadIndex} from '../assets/world-roadbed.js';
@@ -15,6 +16,11 @@ test('Leuven streetscape joins the road without replacing it, all builds stay se
  const nearest=makeRoadIndex(samples).nearest;
  const plan=planLeuvenNeighborhood({samples,nearest,ground:(x,z)=>nearest(x,z,70)?.y??20});
  assert.ok(plan.buildings.length>=30);
+ assert.deepEqual(new Set(plan.buildings.map(b=>b.design.profile)),new Set(Object.keys(GABLE_PROFILES)));
+ assert.deepEqual(new Set(plan.buildings.map(b=>b.design.roof)),new Set(['dakpannen','mansarde','platdak']));
+ assert.deepEqual(new Set(plan.buildings.map(b=>b.design.stories)),new Set([1,2]));
+ assert.ok(Math.max(...plan.buildings.map(b=>b.width))-Math.min(...plan.buildings.map(b=>b.width))>1.5);
+
  assert.ok(plan.branches.length>=2);
  assert.ok(plan.lamps.length>=6&&plan.squares.length>=3);
  assert.deepEqual(plan.villageNodes.map(a=>a.kind),['plaza','workshop']);
@@ -36,6 +42,9 @@ test('Leuven streetscape joins the road without replacing it, all builds stay se
   const dx=walk.x-door.x,dz=walk.z-door.z,dist=Math.hypot(dx,dz);
   assert.ok((dx*frontDirection.x+dz*frontDirection.z)/dist>=.9,'door faces the walking approach');
   assert.ok(dist>=1.6&&dist<=3.4);
+  const localDoorX=(b.doorway.x-b.x)*Math.cos(b.yaw)-(b.doorway.z-b.z)*Math.sin(b.yaw);
+  assert.ok(Math.abs(localDoorX-b.width*b.design.door)<.001,'rendered door and approach share the same lateral position');
+
   assert.ok(nearest(walk.x,walk.z).d>=4.8&&nearest(walk.x,walk.z).d<=5.4,'actual pavement end');
   assert.ok(b.front.every(v=>{const n=nearest(v.x,v.z);return n.d>=6.95&&n.d<=8.35;}),'actual front corner setbacks');
   assert.ok([...b.front,...b.back].every(v=>nearest(v.x,v.z).d>=6.8),'body does not sit on the sidewalk');
@@ -80,4 +89,19 @@ test('Leuven terrain easing is limited to the visual buffer and keeps actual roa
  assert.ok(grid[pos(100,180)]>30);
  let jump=0;for(let z=70;z<=530;z+=10)jump=Math.max(jump,Math.abs(grid[pos(100,z+10)]-grid[pos(100,z)]));
  assert.ok(jump<4,'smoothed boundary should not leave a cliff');
+});
+
+test('SleutelStad gable templates and seeded Leuven roof/storey choices are reproducible',()=>{
+ const choices=()=>Array.from({length:18},(_,i)=>leuvenHouseDesign(i,0,1));
+ const all=choices();
+ assert.deepEqual(all,choices());
+ for(const [,pts] of Object.entries(GABLE_PROFILES)){
+  assert.deepEqual(pts[0],[-.5,0]);
+  assert.deepEqual(pts.at(-1),[.5,0]);
+  assert.equal(Math.max(...pts.map(p=>p[1])),1);
+ }
+ const row=all.filter(a=>a.row);
+ assert.equal(row.length,3);
+ assert.ok(row.every(c=>c.profile===row[0].profile&&c.width===row[0].width));
+ assert.ok(all.some(c=>c.door<0)&&all.some(c=>c.door===0)&&all.some(c=>c.door>0));
 });
