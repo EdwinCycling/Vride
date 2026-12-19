@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planLeuvenNeighborhood} from '../assets/leuven-neighborhood.js';
+import {planLeuvenNeighborhood,softenLeuvenTerrain} from '../assets/leuven-neighborhood.js';
 import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
 import {makeRoadSamples,makeRoadIndex} from '../assets/world-roadbed.js';
@@ -16,6 +16,7 @@ test('Leuven streetscape joins the road without replacing it, all builds stay se
  const plan=planLeuvenNeighborhood({samples,nearest,ground:(x,z)=>nearest(x,z,70)?.y??20});
  assert.ok(plan.buildings.length>=30);
  assert.ok(plan.branches.length>=2);
+ assert.ok(plan.lamps.length>=6&&plan.squares.length>=3);
  assert.deepEqual([...new Set(plan.animals.map(a=>a.kind))],['dwerggeit','konijn-wildkleur']);
  assert.ok(plan.animals.every(a=>nearest(a.x,a.z)?.d>=7));
  assert.ok(plan.animals.every(a=>plan.buildings.every(b=>Math.hypot(a.x-b.x,a.z-b.z)>=9)));
@@ -41,4 +42,20 @@ test('Leuven reuses genuine animated animal GLBs and retains the source notice',
   assert.ok(meta.animations.every(a=>a.channels.length>20));
  }
  assert.match(await readFile(new URL('SLEUTELSTAD-LICENSE.txt',dir),'utf8'),/MIT License[\s\S]*Copyright \(c\) 2026 Edwin/);
+});
+
+test('Leuven terrain easing is limited to the visual buffer and keeps actual road and far terrain exact',()=>{
+ const gridSize=160,worldSize=1600,span=gridSize+1,range=worldSize/2;
+ const pos=(x,z)=>Math.round((z+range)/10)*span+Math.round((x+range)/10);
+ const samples=Array.from({length:36},(_,i)=>({segmentId:'leuven-city-route',segmentProgressMeters:i*12,x:i*12,z:0,y:42}));
+ const grid=new Float32Array(span*span).fill(7);
+ for(let z=-100;z<=100;z+=10)for(let x=0;x<=420;x+=10)grid[pos(x,z)]=42;
+ const index=makeRoadIndex(samples);
+ const copy=grid.slice();
+ assert.ok(softenLeuvenTerrain({heights:grid,gridSize,worldSize,samples,nearest:index.nearest})>0);
+ assert.equal(grid[pos(100,0)],copy[pos(100,0)]);
+ assert.equal(grid[pos(100,650)],copy[pos(100,650)]);
+ assert.ok(grid[pos(100,180)]>30);
+ let jump=0;for(let z=70;z<=530;z+=10)jump=Math.max(jump,Math.abs(grid[pos(100,z+10)]-grid[pos(100,z)]));
+ assert.ok(jump<4,'smoothed boundary should not leave a cliff');
 });

@@ -1,9 +1,38 @@
+// Relax the steep visual shoulders around Leuven without modifying its route.
+// Carry the local measured road elevation into low rolling terrain, then
+// return smoothly to the general world terrain over several hundred metres.
+export function softenLeuvenTerrain({heights,gridSize,worldSize,samples,nearest}){
+ const source=samples.filter(p=>p.segmentId==='leuven-city-route'&&p.segmentProgressMeters<=1500);
+ if(!source.length)return 0;
+ const candidates=[];
+ for(const a of source)if(!candidates.length||a.segmentProgressMeters-candidates.at(-1).segmentProgressMeters>=18)candidates.push(a);
+ const step=worldSize/gridSize,half=worldSize/2,reach=520,span=gridSize+1;
+ const grid=(value)=>Math.max(0,Math.min(gridSize,Math.floor((value+half)/step)));
+ const bounds=axis=>[grid(Math.min(...candidates.map(p=>p[axis]))-reach),grid(Math.max(...candidates.map(p=>p[axis]))+reach)];
+ const [x0,x1]=bounds('x'),[z0,z1]=bounds('z');
+ const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
+ let changed=0;
+ for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++){
+  const x=ix*step-half,z=iz*step-half,k=iz*span+ix;
+  let d2=reach*reach,best;
+  for(const a of candidates){const dist=(a.x-x)**2+(a.z-z)**2;if(dist<d2){d2=dist;best=a;}}
+  if(!best||heights[k]<-4)continue;
+  const road=nearest(x,z,20);
+  if(road && (road.d<8 || (road.d<18&&samples[road.i]?.segmentId!=='leuven-city-route')))continue;
+  const d=Math.sqrt(d2);
+  const w=smooth(7,46,d)*(1-smooth(112,reach,d))*(1-smooth(1270,1490,best.segmentProgressMeters));
+  if(w<=0)continue;
+  const local=best.y-.55+1.6*Math.sin(x/111)*Math.sin(z/98)+1.15*Math.sin((x+z)/151);
+  heights[k]+=w*(local-heights[k]); changed++;
+ }
+ return changed;
+}
 // First Leuven streetscape. The trainer route is read-only: side lanes are visual.
 export function planLeuvenNeighborhood({samples,nearest,ground}) {
  const road=samples.filter(p=>p.segmentId==='leuven-city-route');
- const buildings=[],strips=[],signs=[],branches=[],animals=[];
+ const buildings=[],strips=[],signs=[],branches=[],animals=[],lamps=[],squares=[];
  const clear=(x,z,gap=5)=>((nearest(x,z,24)?.d)??24)>=gap;
- if(road.length<60)return {buildings,strips,signs,branches,animals};
+ if(road.length<60)return {buildings,strips,signs,branches,animals,lamps,squares};
  const normal=(p,side)=>({x:-p.tz*side,z:p.tx*side});
  const offset=(p,n,d)=>({x:p.x+n.x*d,z:p.z+n.z*d});
  const closest=d=>road.reduce((best,p)=>Math.abs(p.segmentProgressMeters-d)<Math.abs(best.segmentProgressMeters-d)?p:best,road[0]);
@@ -25,7 +54,9 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
    if(slices.some((slice,j)=>slice.some(v=>!clear(v.x,v.z,j===0?3.43:Math.min(5.3,3.8+j*.8))||!Number.isFinite(v.y))))continue;
    if(slices.some((s,j)=>j>0&&Math.abs((s[0].y+s[1].y-slices[j-1][0].y-slices[j-1][1].y)/2)>1.8))continue;
    strips.push({kind:'branch',slices});branches.push({station:p.segmentProgressMeters,x:p.x,z:p.z});
-   const s=offset(p,n,7);signs.push({...s,y:ground(s.x,s.z),yaw:Math.atan2(-n.x,-n.z)});
+   const s=offset(p,n,7.15);s.x+=p.tx*3.6;s.z+=p.tz*3.6;
+   signs.push({...s,y:ground(s.x,s.z),yaw:Math.atan2(-n.x,-n.z)});
+   if(clear(s.x,s.z,6))lamps.push({...s,y:ground(s.x,s.z),yaw:Math.atan2(-n.x,-n.z)});
    branchStation=p.segmentProgressMeters;break;
   }
   for(const verge of [side,-side]){
@@ -34,7 +65,7 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
    const flush=()=>{if(walkway.length>=3)strips.push({kind:'walk',slices:walkway});walkway=[];};
    for(const p of road.filter(p=>p.segmentProgressMeters>=a&&p.segmentProgressMeters<=b)){
     if(verge===side && branchStation!==null && Math.abs(p.segmentProgressMeters-branchStation)<5.5){flush();continue;}
-    const n=normal(p,verge), slice=[4.12,5.75].map(m=>{const s=offset(p,n,m);return {...s,y:Math.max(p.y-.05,ground(s.x,s.z))+.1};});
+    const n=normal(p,verge), slice=[3.95,5.2].map(m=>{const s=offset(p,n,m);return {...s,y:ground(s.x,s.z)+.065};});
     if(slice.some(v=>!clear(v.x,v.z,3.95))||walkway.length&&Math.abs(slice[0].y-walkway.at(-1)[0].y)>1.3){flush();continue;}
     walkway.push(slice);
    }
@@ -42,14 +73,25 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
    for(let d=a+10;d<b-6;d+=k===2?14:10){
     const p=closest(d),n=normal(p,verge),width=k===2?5.8+(d%3)*.4:5.7+(d%4)*.35,depth=7.1+(d%3)*.4;
     if(verge===side&&branchStation!==null&&Math.abs(p.segmentProgressMeters-branchStation)<8)continue;
-    const center=offset(p,n,11.3+(d%3)*.45),height=4.4+(d%4)*.46, corners=[];
+    const lot=Math.round((d-a)/10),style=(lot+2*k+(verge<0?2:0))%6;
+    if((lot+k)%11===6){
+     const patio=offset(p,n,7.8);
+     if(clear(patio.x,patio.z,7.1))squares.push({...patio,y:ground(patio.x,patio.z),yaw:Math.atan2(-n.x,-n.z)});
+     continue;
+    }
+    const center=offset(p,n,10.75+(style%4)*.67),height=[4.1,5.4,5.7,6.1,4.7,5.3][style], corners=[];
     for(const f of [-1,1])for(const v of [-1,1])corners.push({x:center.x+f*p.tx*(width/2+.5)+v*n.x*(depth/2+.5),z:center.z+f*p.tz*(width/2+.5)+v*n.z*(depth/2+.5)});
     if(corners.some(c=>!clear(c.x,c.z,6.65)))continue;
     const ys=corners.map(v=>ground(v.x,v.z)),y=Math.min(...ys);
     if(!Number.isFinite(y)||Math.max(...ys)-y>2.25)continue;
     if(buildings.some(q=>Math.hypot(q.x-center.x,q.z-center.z)<(q.width+width)/2+1.55))continue;
-    buildings.push({...center,y,width,depth,height,yaw:Math.atan2(-n.x,-n.z),station:p.segmentProgressMeters,palette:buildings.length%6,featured:buildings.length%9===3});
+    buildings.push({...center,y,width,depth,height,yaw:Math.atan2(-n.x,-n.z),station:p.segmentProgressMeters,palette:buildings.length%6,featured:style===3,style});
    }
+  }
+  for(const d of [a+26,a+79,a+132]){
+   const p=closest(d),n=normal(p,side);
+   if(branchStation!=null&&Math.abs(branchStation-p.segmentProgressMeters)<9)continue;
+   const s=offset(p,n,5.95);if(clear(s.x,s.z,5.6))lamps.push({...s,y:ground(s.x,s.z),yaw:Math.atan2(-n.x,-n.z)});
   }
  }
  // Small herds stay in open verge patches, not the dwellings or side-street mouths.
@@ -69,7 +111,7 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
    }
   }
  }
- return {buildings,strips,signs,branches,animals};
+ return {buildings,strips,signs,branches,animals,lamps,squares};
 }
 export function mountLeuvenNeighborhood(T,scene,plan,ground) {
  const base=new T.Group();base.name='Leuven — rijhuizen, voetpaden en zijstraten';scene.add(base);
@@ -97,10 +139,11 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
  const poles=[],nearBuildings=[];
  for(const a of plan.buildings){
   const g=new T.Group(), fine=new T.Group();g.position.set(a.x,a.y-.12,a.z);g.rotation.y=a.yaw;base.add(g);g.add(fine);poles.push(fine);nearBuildings.push(g);
-  const {width:w,depth:d,height:h,palette:i}=a,front=d/2;
+  const {width:w,depth:d,height:h,palette:i,style}=a,front=d/2;
+  const trim=style===4 ? material('#dad1be') : stone;
   box(g,walls[i],0,h/2,.01,w,h,d);
   box(g,stone,0,.24,.02,w+.15,.48,d+.13);
-  const slope=.48,span=d/2+.21, rise=Math.tan(slope)*span/2;
+  const slope=[.40,.56,.47,.54,.36,.48][style],span=d/2+.21, rise=Math.tan(slope)*span/2;
   for(const s of [-1,1]){
    const q=box(g,roof[i%3],0,h+rise,s*span/2,w+.42,.16,span/Math.cos(slope));q.rotation.x=s*slope;
   }
@@ -111,29 +154,76 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
   box(g,door,w*.24,1.13,front+.027,.83,2.1,.07);
   for(let floor=0;floor<2;floor++)for(const u of floor?[-.29,0,.29]:[-.29,-.04]){
    const y=floor?h*.77:1.55,x=w*u;
-   box(g,stone,x,y,front+.015,.93,1.22,.08);box(g,glass,x,y,front+.061,.79,1.06,.035);
+   box(g,trim,x,y,front+.015,.93,1.22,.08);box(g,glass,x,y,front+.061,.79,1.06,.035);
    box(fine,metal,x,y,front+.088,.04,1.06,.015);box(fine,metal,x,y+.09,front+.09,.79,.036,.015);
    box(fine,stone,x,y-.58,front+.09,1,.13,.21);
   }
   box(fine,stone,0,h*.54,front+.025,w+.06,.115,.14);
   box(fine,stone,0,h-.06,front+.045,w+.13,.14,.22);
+  if(style===1||style===5){for(const x of [-w*.36,w*.36])box(fine,door,x,h*.77,front+.09,.28,1.13,.052);}
+  if(style===2||style===4){
+   box(fine,trim,w*.24,1.14,front+.057,1.08,2.38,.05);box(fine,door,w*.24,1.1,front+.089,.84,2.02,.054);
+   const accent=box(fine,roof[i%3],w*.24,2.35,front+.18,1.19,.08,.56);accent.rotation.x=.22;
+  }
   if(a.featured)facade.userData[a.station+':'+a.yaw]={g,a};
  }
+ const curbs=[];
+ const asphalt=material('#505156'),walkMaterial=material('#9a9384'),edgeMaterial=material('#c5b7a4'),paint=material('#d9d4c2'),hedge=material('#486337');
+ const paverCanvas=document.createElement('canvas');paverCanvas.width=paverCanvas.height=128;
+ const paving=paverCanvas.getContext('2d');
+ if(paving){
+  paving.fillStyle='#78746a';paving.fillRect(0,0,128,128);
+  for(let row=0;row<8;row++)for(let col=-1;col<4;col++){
+   paving.fillStyle=['#a69b89','#b0a392','#a39684','#b6aa99'][(row+col+4)%4];
+   paving.fillRect(col*32+(row%2)*16+1,row*16+1,30.5,14.6);
+  }
+  const tex=new T.CanvasTexture(paverCanvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;walkMaterial.map=tex;
+ }
  for(const s of plan.strips){
-  const positions=[],indices=[];
-  for(const row of s.slices)for(const p of row)positions.push(p.x,p.y,p.z);
+  const positions=[],indices=[],uv=[];
+  let along=0;for(let i=0;i<s.slices.length;i++){
+   const row=s.slices[i];if(i){const prev=s.slices[i-1][0];along+=Math.hypot(row[0].x-prev.x,row[0].z-prev.z);}
+   row.forEach((v,j)=>{positions.push(v.x,v.y,v.z);uv.push(j,along/2);});
+   if(i && s.kind==='walk'){
+    const a=s.slices[i-1][0],b=row[0],length=Math.hypot(b.x-a.x,b.z-a.z);
+    curbs.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2-.035,z:(a.z+b.z)/2,length,pitch:Math.atan2(a.y-b.y,length),yaw:Math.atan2(b.x-a.x,b.z-a.z)});
+   }
+  }
   for(let i=0;i<s.slices.length-1;i++){const j=i*2;indices.push(j,j+2,j+1,j+1,j+2,j+3);}
-  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();
+  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();
   // Both verge strips wind opposite ways on the two sides. Normalize normals upwards.
   const norm=geometry.getAttribute('normal');if(norm.getY(0)<0){for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];geometry.setIndex(indices);geometry.computeVertexNormals();}
-  const m=new T.Mesh(geometry,s.kind==='branch'?material('#62636a'):material('#aea69a'));m.receiveShadow=true;base.add(m);
+  const m=new T.Mesh(geometry,s.kind==='branch'?asphalt:walkMaterial);m.receiveShadow=true;base.add(m);
+  if(s.kind==='branch'){
+   const [l,r]=s.slices[1],forward=s.slices[2][0],yaw=Math.atan2(forward.x-l.x,forward.z-l.z);
+   for(let i=0;i<5;i++){
+    const u=.13+.185*i,x=l.x+(r.x-l.x)*u,z=l.z+(r.z-l.z)*u,y=l.y+(r.y-l.y)*u;
+    const stripe=box(base,paint,x,y+.015,z,.27,.025,1.32);stripe.rotation.y=yaw;
+   }
+   for(const side of [0,1]){
+    const a=s.slices[1][side],b=s.slices[3][side];
+    const curb=box(base,edgeMaterial,(a.x+b.x)/2,(a.y+b.y)/2+.035,(a.z+b.z)/2,.11,.14,Math.hypot(a.x-b.x,a.z-b.z));
+    curb.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);
+   }
+  }
+ }
+ if(curbs.length){
+  const mesh=new T.InstancedMesh(geo,edgeMaterial,curbs.length), dummy=new T.Object3D();
+  curbs.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.scale.set(.12,.17,v.length+.02);dummy.rotation.set(v.pitch,v.yaw,0,'YXZ');dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
+  mesh.computeBoundingSphere();mesh.receiveShadow=true;base.add(mesh);
+ }
+ for(const p of plan.squares){
+  const g=new T.Group();g.position.set(p.x,p.y,p.z);g.rotation.y=p.yaw;base.add(g);
+  box(g,walkMaterial,0,.07,0,4,.09,3.8);
+  box(g,hedge,0,.53,-1.62,3.9,.95,.43);
+  box(g,hedge,-1.74,.44,.03,.43,.75,2.6);
  }
  let added=false,wanted=0;
  const importModels=async()=>{
   if(added)return;added=true;
   const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
   const loader=new GLTFLoader();
-  for(const [name,places] of [['klokgevel',Object.values(facade.userData)],['wegwijzer',plan.signs]]){
+  for(const [name,places] of [['klokgevel',Object.values(facade.userData)],['wegwijzer',plan.signs],['lantaarn',plan.lamps],['bank',plan.squares]]){
    try {
     if(!places.length)continue;
     const {scene:model}=await loader.loadAsync(new URL('./leuven-streets/'+name+'-Lite.glb',import.meta.url).href);
@@ -143,10 +233,27 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
       const clone=model.clone(true);clone.scale.set(a.width/7.2,1.07,0.82);clone.position.set(0,a.height-1.25,a.depth/2+.11);g.add(clone);templates.push(clone);
      }
      details.userData.facades=templates;for(const m of templates)m.visible=wanted>=65;
-    }else for(const a of places){const q=model.clone(true);q.position.set(a.x,a.y,a.z);q.rotation.y=a.yaw;details.add(q);}
+    }else{
+     model.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(model),h=bounds.max.y-bounds.min.y;
+     for(const a of places){
+      const q=model.clone(true),target=name==='lantaarn'?3.4:name==='bank'?.92:2.5;
+      const scale=h>0?target/h:1;
+      q.scale.setScalar(scale);q.position.set(a.x,a.y-bounds.min.y*scale+(name==='bank'?.1:0),a.z);q.rotation.y=a.yaw;
+      details.add(q);
+     }
+    }
    }catch{/* The local scene keeps its procedural façades and sidewalks. */}
   }
  };
+ const fence=new T.Group();base.add(fence);
+ const paddock=plan.animals.filter(a=>a.kind==='dwerggeit');
+ if(paddock.length>=2){
+  const a=paddock[0],b=paddock.at(-1),l=Math.hypot(a.x-b.x,a.z-b.z);
+  const x=(a.x+b.x)/2-Math.sin(a.yaw)*2.1,z=(a.z+b.z)/2-Math.cos(a.yaw)*2.1;
+  const g=new T.Group();g.position.set(x,ground?.(x,z)??a.y,z);g.rotation.y=Math.atan2(a.x-b.x,a.z-b.z);fence.add(g);
+  for(const p of [-l/2,0,l/2])box(g,door,0,.47,p,.125,.88,.13);
+  for(const y of [.32,.64])box(g,door,0,y,0,.10,.12,l+.13);
+ }
  const fauna=new T.Group();fauna.name='Leuven — originele SleutelStad-dieren';base.add(fauna);
  const animals=[];let requestedAnimals=false;
  async function importAnimals(){
@@ -189,7 +296,7 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
   wanted=detail;base.visible=detail>=19;details.visible=detail>=65;for(const p of poles)p.visible=detail>=48;
   for(const m of details.userData.facades||[])m.visible=detail>=65;
   if(detail>=65)importModels().catch(()=>{});
-  fauna.visible=detail>=48;if(detail>=48)importAnimals().catch(()=>{});
+  fauna.visible=detail>=48;fence.visible=detail>=48;if(detail>=48)importAnimals().catch(()=>{});
  }};
 }
 
