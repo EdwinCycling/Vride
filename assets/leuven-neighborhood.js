@@ -1,9 +1,9 @@
 // First Leuven streetscape. The trainer route is read-only: side lanes are visual.
 export function planLeuvenNeighborhood({samples,nearest,ground}) {
  const road=samples.filter(p=>p.segmentId==='leuven-city-route');
- const buildings=[],strips=[],signs=[],branches=[];
+ const buildings=[],strips=[],signs=[],branches=[],animals=[];
  const clear=(x,z,gap=5)=>((nearest(x,z,24)?.d)??24)>=gap;
- if(road.length<60)return {buildings,strips,signs,branches};
+ if(road.length<60)return {buildings,strips,signs,branches,animals};
  const normal=(p,side)=>({x:-p.tz*side,z:p.tx*side});
  const offset=(p,n,d)=>({x:p.x+n.x*d,z:p.z+n.z*d});
  const closest=d=>road.reduce((best,p)=>Math.abs(p.segmentProgressMeters-d)<Math.abs(best.segmentProgressMeters-d)?p:best,road[0]);
@@ -52,9 +52,26 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
    }
   }
  }
- return {buildings,strips,signs,branches};
+ // Small herds stay in open verge patches, not the dwellings or side-street mouths.
+ for(const site of [{a:260,b:418,side:1,kind:'dwerggeit',size:.78},{a:705,b:900,side:-1,kind:'konijn-wildkleur',size:.33}]){
+  for(let d=site.a+16;d<site.b && !animals.some(a=>a.kind===site.kind);d+=14){
+   const p=closest(d),n=normal(p,site.side);
+   for(const side of [site.side,-site.side]){
+    const v=side===site.side?n:normal(p,side);
+    const positions=(site.kind==='dwerggeit'?[-3,0,3]:[-1.2,1.3]).map((a,i)=>{
+      const x=p.x+v.x*(8.2+i*.55)+a*p.tx,z=p.z+v.z*(8.2+i*.55)+a*p.tz;
+      return {x,z,y:ground(x,z),yaw:Math.atan2(-v.x,-v.z)+.68*i,station:p.segmentProgressMeters,kind:site.kind,size:site.size};
+    });
+    if(positions.some(a=>!Number.isFinite(a.y)||Math.abs(a.y-p.y)>2.25||
+       !clear(a.x,a.z,7)||buildings.some(b=>Math.hypot(a.x-b.x,a.z-b.z)<9)||
+       branches.some(b=>Math.hypot(a.x-b.x,a.z-b.z)<16)))continue;
+    animals.push(...positions);break;
+   }
+  }
+ }
+ return {buildings,strips,signs,branches,animals};
 }
-export function mountLeuvenNeighborhood(T,scene,plan) {
+export function mountLeuvenNeighborhood(T,scene,plan,ground) {
  const base=new T.Group();base.name='Leuven — rijhuizen, voetpaden en zijstraten';scene.add(base);
  const facade=new T.Group(),details=new T.Group();base.add(facade,details);
  const material=(color,roughness=.88)=>new T.MeshStandardMaterial({color,roughness});
@@ -130,10 +147,49 @@ export function mountLeuvenNeighborhood(T,scene,plan) {
    }catch{/* The local scene keeps its procedural façades and sidewalks. */}
   }
  };
- return {update(x,z){const r=wanted>=65?200:135;for(const m of nearBuildings)m.visible=(m.position.x-x)**2+(m.position.z-z)**2<r*r;},setDetail(detail){
+ const fauna=new T.Group();fauna.name='Leuven — originele SleutelStad-dieren';base.add(fauna);
+ const animals=[];let requestedAnimals=false;
+ async function importAnimals(){
+  if(requestedAnimals||!plan.animals.length)return;requestedAnimals=true;
+  const [{GLTFLoader},{clone}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]);
+  const loader=new GLTFLoader();
+  for(const kind of new Set(plan.animals.map(a=>a.kind))){
+   try{
+    const glb=await loader.loadAsync(new URL('./leuven-streets/'+kind+'.glb',import.meta.url).href);
+    glb.scene.updateMatrixWorld(true);
+    const bounds=new T.Box3().setFromObject(glb.scene),h=bounds.max.y-bounds.min.y;
+    if(!Number.isFinite(h)||h<=0)continue;
+    for(const a of plan.animals.filter(a=>a.kind===kind)){
+     const actor=new T.Group(),model=clone(glb.scene),scale=a.size/h;
+     actor.name=kind;actor.position.set(a.x,a.y,a.z);actor.rotation.y=a.yaw;actor.scale.setScalar(scale);model.position.y-=bounds.min.y;actor.add(model);fauna.add(actor);actor.visible=false;
+     const clip=glb.animations.find(c=>kind==='dwerggeit'?/Stap$/.test(c.name):/Rust$/.test(c.name));
+     const mixer=clip?new T.AnimationMixer(model):null;if(mixer)mixer.clipAction(clip).play();
+     animals.push({...a,actor,mixer,index:animals.length});
+    }
+   }catch{/* Wildlife is additive; failed models never block opening a ride. */}
+  }
+ }
+ return {update(x,z){
+  const r=wanted>=65?200:135;
+  for(const m of nearBuildings)m.visible=(m.position.x-x)**2+(m.position.z-z)**2<r*r;
+  const t=performance.now()/1000;
+  for(const a of animals){
+   const d=(a.x-x)**2+(a.z-z)**2;
+   a.actor.visible=wanted>=48&&d<105**2;
+   if(a.actor.visible&&d<76**2){
+    if(a.kind==='dwerggeit'){
+     const angle=t*.6+a.index*2.08;
+     const x=a.x+Math.cos(angle)*.64,z=a.z+Math.sin(angle)*.64;
+     a.actor.position.set(x,ground?.(x,z)??a.y,z);a.actor.rotation.y=Math.atan2(-Math.sin(angle),Math.cos(angle));
+    }
+    a.mixer?.setTime(t*.65+a.index*.19);
+   }
+  }
+ },setDetail(detail){
   wanted=detail;base.visible=detail>=19;details.visible=detail>=65;for(const p of poles)p.visible=detail>=48;
   for(const m of details.userData.facades||[])m.visible=detail>=65;
   if(detail>=65)importModels().catch(()=>{});
+  fauna.visible=detail>=48;if(detail>=48)importAnimals().catch(()=>{});
  }};
 }
 

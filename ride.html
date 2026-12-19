@@ -1826,7 +1826,7 @@ import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastE
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
-import { planLeuvenNeighborhood, mountLeuvenNeighborhood } from './assets/leuven-neighborhood.js?v=1';
+import { planLeuvenNeighborhood, mountLeuvenNeighborhood } from './assets/leuven-neighborhood.js?v=2';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=2';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -3831,9 +3831,9 @@ if(bridgeBanks)mountCuts(THREE,scene,terrainMat,bridgeBanks);
 const regionCuts=WORLD_ROUTE&&!XMAS?regionalBanks(worldRouteSamples,meshH,nearRoad):null;
 if(regionCuts)mountCuts(THREE,scene,terrainMat,regionCuts);
 const leuvenNeighborhood = WORLD_ROUTE && !XMAS ? planLeuvenNeighborhood({samples:worldRouteSamples,nearest:nearRoad,ground:meshH}) : null;
-const leuvenNeighborhoodLayer = leuvenNeighborhood ? mountLeuvenNeighborhood(THREE,scene,leuvenNeighborhood) : null;
+const leuvenNeighborhoodLayer = leuvenNeighborhood ? mountLeuvenNeighborhood(THREE,scene,leuvenNeighborhood,meshH) : null;
 leuvenNeighborhoodLayer?.setDetail(settings.graphicsDetail);
-if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven') document.documentElement.dataset.leuven=JSON.stringify({houses:leuvenNeighborhood.buildings.length,branches:leuvenNeighborhood.branches});
+if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven') document.documentElement.dataset.leuven=JSON.stringify({houses:leuvenNeighborhood.buildings.length,branches:leuvenNeighborhood.branches,animals:leuvenNeighborhood.animals.map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z}))});
 let nextHabitatLayer = null;
 if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
   const localRoute = WORLD_ROUTE ? worldRouteGraph.segments : [{id:'alpine-valley-woods',kind:'foothills',lengthMeters:LEN,mapPoints:P.map(p=>[p.x,p.z])}];

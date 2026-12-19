@@ -16,6 +16,9 @@ test('Leuven streetscape joins the road without replacing it, all builds stay se
  const plan=planLeuvenNeighborhood({samples,nearest,ground:(x,z)=>nearest(x,z,70)?.y??20});
  assert.ok(plan.buildings.length>=30);
  assert.ok(plan.branches.length>=2);
+ assert.deepEqual([...new Set(plan.animals.map(a=>a.kind))],['dwerggeit','konijn-wildkleur']);
+ assert.ok(plan.animals.every(a=>nearest(a.x,a.z)?.d>=7));
+ assert.ok(plan.animals.every(a=>plan.buildings.every(b=>Math.hypot(a.x-b.x,a.z-b.z)>=9)));
  assert.ok(plan.buildings.every(o=>nearest(o.x,o.z)?.d>=10));
  for(const b of plan.strips.filter(s=>s.kind==='branch')){
    assert.ok(b.slices[0].every(p=>nearest(p.x,p.z)?.d>=3.43&&nearest(p.x,p.z)?.d<4.2));
@@ -26,3 +29,16 @@ test('Leuven streetscape joins the road without replacing it, all builds stay se
  assert.deepEqual(planLeuvenNeighborhood({samples:samples.filter(p=>p.segmentId!=='leuven-city-route'),nearest,ground:()=>0}).buildings,[]);
 });
 
+
+test('Leuven reuses genuine animated animal GLBs and retains the source notice',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const dir=new URL('../assets/leuven-streets/',import.meta.url);
+ for(const [name,clips] of [['dwerggeit',['dwerggeit.Stap']],['konijn-wildkleur',['konijn-wildkleur.Rust','konijn-wildkleur.Hup']]]){
+  const b=await readFile(new URL(name+'.glb',dir));
+  assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(4),2);
+  const meta=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
+  assert.deepEqual(meta.animations.map(x=>x.name),clips);
+  assert.ok(meta.animations.every(a=>a.channels.length>20));
+ }
+ assert.match(await readFile(new URL('SLEUTELSTAD-LICENSE.txt',dir),'utf8'),/MIT License[\s\S]*Copyright \(c\) 2026 Edwin/);
+});
