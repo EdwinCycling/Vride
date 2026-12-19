@@ -1870,6 +1870,7 @@ import {buildPineStream,pineBridgeAbutments} from './assets/pine-stream.js?v=3';
 import { encodeTacxTrackResistance, encodeTacxUserConfiguration } from './assets/tacx-fec.mjs?v=1';
 import { sampleRideGrade, createStandaloneGradeSampler, trainerGradeTarget, nextTrainerGrade } from './assets/ride-load-transition.js?v=2';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN, rideSpeedStep } from './assets/cycling-physics.js?v=4';
+import { createTerrainPatchBuffers } from './assets/ride-terrain-buffers.js?v=1';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
@@ -3970,7 +3971,7 @@ if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
 // the base terrain remains visible until the next patch is complete.
 let updateWorldTerrainDetail = () => {};
 if (WORLD_ROUTE) {
-  const cfg=worldTerrainPatchConfig(), side=cfg.subdivisions+1;
+  const cfg=worldTerrainPatchConfig(), side=cfg.subdivisions+1, tileBuffers=createTerrainPatchBuffers(THREE);
   let detailMesh=null, detailCenter=null, building=false, requestedCenter=null, lastRequest=0;
   const oldMix=tGeo.attributes.aMix.array, oldShade=tGeo.attributes.aShade.array, oldNormals=tGeo.attributes.normal.array;
   function captureBase(center) {
@@ -4001,10 +4002,8 @@ if (WORLD_ROUTE) {
       try { data=await worldWorkerRequest('patch',payload); }
       catch { data=buildTerrainPatch(payload); }
     } else { await new Promise(resolve=>setTimeout(resolve,0)); data=buildTerrainPatch(payload); }
-    const geometry=new THREE.BufferGeometry(); geometry.setAttribute('position',new THREE.BufferAttribute(data.positions,3)); geometry.setAttribute('uv',new THREE.BufferAttribute(data.uv,2));
-    geometry.setAttribute('color',new THREE.BufferAttribute(data.colors,3)); geometry.setAttribute('aMix',new THREE.BufferAttribute(data.mix,2)); geometry.setAttribute('aShade',new THREE.BufferAttribute(data.shade,1));
-    geometry.setIndex(new THREE.BufferAttribute(data.indices,1)); geometry.setAttribute('normal',new THREE.BufferAttribute(data.normals,3));
-    if(detailMesh) {const previous=detailMesh.geometry;detailMesh.geometry=geometry;previous.dispose();}
+    const geometry=tileBuffers.update(data);
+    if(detailMesh) detailMesh.geometry=geometry;
     else {detailMesh=new THREE.Mesh(geometry,terrainMat);detailMesh.receiveShadow=true;detailMesh.frustumCulled=false;scene.add(detailMesh);}
     detailCenter=center;
     st0.terrainDetail = { vertices: data.positions.length/3, spacing: cfg.spacing, completed: (st0.terrainDetail?.completed || 0) + 1, worker:!!worldTerrainWorker };
