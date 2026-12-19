@@ -49,7 +49,12 @@ function sidesAt(p,groundHeight,index) {
  return [-1,1].map(side=>{
    const top=p.y+.015, edge=offset(p,side*3.65,top);
    const gap=top-groundHeight(edge.x,edge.z);
-   const maxReach=clamp(gap*1.35,0,29);
+   // Broaden only the deep upper-Alpine faces. Keep the nose tucked into
+   // the road edge and merge the toe back into the real terrain. Constraints
+   // below still shrink the profile aggressively above another road.
+   const w=ALPINE_IDS.has(p.segmentId)?clamp((gap-26)/28,0,1):0, deep=w*w*(3-2*w);
+   const spread=.93+.08*Math.sin(p.x*.017+p.z*.013+side*.8)+.065*Math.sin(p.x*.041-p.z*.031);
+   const standardReach=clamp(gap*1.35,0,29), maxReach=standardReach*(1-deep)+clamp(gap*1.95*spread,23,68)*deep;
    let reach=maxReach;
    if(gap>1 && maxReach>2){
      // Setbacks are selected before emitting any triangles. A second, exact
@@ -66,12 +71,12 @@ function sidesAt(p,groundHeight,index) {
    }
    const toe=offset(p,side*(3.65+reach),top);
    toe.y=Math.min(top-.60,groundHeight(toe.x,toe.z)-.38);
-   const stone=gap>2.3 && reach<gap*.74;
+   const stone=gap>2.3 && reach<Math.min(gap*.74,28);
    const rings=[edge];
-   for(const t of [.22,.44,.69,.86]) {
+   for(const t of [.13,.29,.45,.62,.77,.89]) {
      const f=stone?t:.45*t+.55*t*t*(3-2*t);
      const rock=.50+.24*Math.sin(p.x*.095+p.z*.047+t*5)+.19*Math.sin(p.z*.122-p.x*.06+t*7);
-     const relief=stone?0:Math.min(1.05,reach*.075)*Math.sin(t*Math.PI)*(rock-.4);
+     const relief=stone?0:Math.min(1.05+3.65*deep,reach*.075)*Math.sin(t*Math.PI)*(rock-.4);
      rings.push(offset(p,side*(3.65+t*reach),top+(toe.y-top)*f+relief));
    }
    rings.push(toe);

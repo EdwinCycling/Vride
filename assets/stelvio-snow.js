@@ -51,3 +51,10 @@ export function snowVertexAttribute(id,positions,uvs,exclude=false){
  for(let i=0;i<positions.length/3;i++){out[i*2]=snowFactor(id,positions[i*3+1]);out[i*2+1]=uvs[i*2];}
  return out;
 }
+
+export function alpineVergeWidth(id,y,nearGround,requested){
+ if(!EDGE_IDS.has(id)||y<790)return requested;
+ const gap=y-nearGround;
+ if(!Number.isFinite(gap)||gap>1.10||gap<-.46)return 0;
+ return Math.min(requested,3.2);
+}

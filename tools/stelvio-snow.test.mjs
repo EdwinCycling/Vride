@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {snowFactor,roadSnowCoverage,installStelvioSnow} from '../assets/stelvio-snow.js';
+import {snowFactor,roadSnowCoverage,installStelvioSnow,alpineVergeWidth} from '../assets/stelvio-snow.js';
 test('snow starts on verges before edges and increases toward the summit',()=>{
  const slow=[700,820,960,1120,1300].map(y=>snowFactor('stelvio-ai-climb',y));
  assert.equal(slow[0],0);
@@ -23,4 +23,11 @@ test('shader keeps road material features and makes no geometry or physics edits
  assert.match(shader.fragmentShader,/vStelvioSnow\.y/);
  assert.match(shader.fragmentShader,/roughnessFactor\s*=/);
  assert.match(shader.fragmentShader,/#include <map_fragment>/);
+});
+
+test('Alpine snow verge narrows on high roads and refuses detached outer strips',()=>{
+ assert.equal(alpineVergeWidth('stelvio-ai-climb',1210,1207.8,11),0);
+ assert.equal(alpineVergeWidth('stelvio-ai-climb',1210,1210.7,11),0);
+ assert.equal(alpineVergeWidth('stelvio-ridge-continuation',1210,1209.92,11),3.2);
+ assert.equal(alpineVergeWidth('leuven-city-route',26,19,11),11);
 });

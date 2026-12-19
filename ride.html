@@ -1838,10 +1838,10 @@ import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landm
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=7';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=1';
 import { planRouteSetPieces, mountRouteSetPieces } from './assets/ride-regional-sets.js?v=3';
-import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=1';
+import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=2';
 import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=2';
 import { normalizeRideTime } from './assets/ride-time.js?v=1';
-import { installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=1';
+import { alpineVergeWidth, installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=2';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=2';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -1873,7 +1873,7 @@ import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomW
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=25';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
-import { buildStelvioRoadSupports } from './assets/stelvio-road-support.js?v=1';
+import { buildStelvioRoadSupports } from './assets/stelvio-road-support.js?v=2';
 import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=1';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround, terrainHeightAt } from './assets/world-mountain-terrain.js?v=9';
 import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=2';
@@ -3857,6 +3857,7 @@ if (WORLD_ROUTE) {
   }
   if (localTestParams?.get('audit')==='roadbed') document.documentElement.dataset.stelvioSupports = JSON.stringify(supports.map(s=>({id:s.segmentId,from:s.from,to:s.to,supported:s.supported,omitted:s.omitted})));
 }
+if(WORLD_ROUTE&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:true});
 const openLandscapeWeather = !XMAS;
 const openSky = openLandscapeWeather ? await makeOpenSky(THREE, scene, sunDir) : null;
 const worldSkyHorizon = WORLD_ROUTE && !openSky ? createHorizonLayer(THREE, scene.fog) : null;
@@ -4761,9 +4762,11 @@ function makeWorldVergeRibbon(position,groundAt,segment,from,to,roadIndex) {
       // Match the natural ground with a graded bank, not a nearly vertical wall. If
       // a safe bank cannot fit, keep natural terrain visible and omit this strip.
       let foot=gravel+1.6,fx,fz,gy;for(let n=0;n<3;n++){fx=ex+sign*nx*foot;fz=ez+sign*nz*foot;gy=groundAt(fx,fz);if(Math.abs(y-gy)<foot*.40||foot>=11)break;foot=Math.min(11,Math.max(foot*1.6,Math.abs(y-gy)*2.7));}
+      const width=alpineVergeWidth(segment.id,y,groundAt(ex+sign*nx*gravel,ez+sign*nz*gravel),foot);
+      if(width>0)foot=width;
       fx=ex+sign*nx*foot;fz=ez+sign*nz*foot;gy=groundAt(fx,fz);
       // Never make a coloured point down the middle of a coalescing strip, even if its width changes slowly.
-      const clear=scale>.999 && !segment.sharedRoad?.isSeam(r) && Math.abs(y-gy)<=foot*.55 && vergeClear(roadIndex,{cx,cz,ex,ez,fx,fz,y,tx:nz,tz:-nx,station:r*segment.lengthMeters,id:segment.id});
+      const clear=width>0 && scale>.999 && !segment.sharedRoad?.isSeam(r) && Math.abs(y-gy)<=foot*.55 && vergeClear(roadIndex,{cx,cz,ex,ez,fx,fz,y,tx:nz,tz:-nx,station:r*segment.lengthMeters,id:segment.id});
       valid.push(clear);
       p.push(ex,y-.012,ez, ex+sign*nx*gravel,y-.065,ez+sign*nz*gravel,fx,gy+.025,fz);
       u.push(0,along*.33,gravel*.34,along*.33,foot*.34,along*.33);

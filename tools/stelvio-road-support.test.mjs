@@ -63,3 +63,21 @@ test('Eastern Ridge gains support only in the observed shelf and never on the at
   assert.ok(result.every(r=>r.segmentId==='alpine-junction-to-gpx-gateway'&&r.from>=740&&r.to<=1040));
   assert.ok(pts.every(([,y,z])=>!(y>0&&z>=9-4.1&&z<=9+4.1)));
 });
+
+test('deep Alpine wall gets a broad broken shoulder where the adjacent road corridor is empty',()=>{
+ const top=stations('stelvio-ai-climb',{y:150});
+ const ground=(x,z)=>55+Math.abs(z)*.11;
+ const result=support(top,ground);
+ const p=vertices(result);
+ assert.ok(p.some(([,y,z])=>Math.abs(z)>56&&y<65),'deep wall should widen beyond the old 29 m skirt');
+ assert.ok(p.every(([,y])=>y<=150.05));
+ const low=stations('nearby-road',{z:()=>30,y:68});
+ const near=vertices(support([...top,...low],ground));
+ assert.ok(near.every(([,y,z])=>!(y>68&&z>25.85&&z<34.15)));
+});
+test('transition from an ordinary shoulder into a deep wall keeps a valid triangle strip',()=>{
+ const top=stations('stelvio-ai-climb',{y:70});
+ const result=support(top,(x,z)=>55-Math.min(55,(60-x)*.82));
+ assert.ok(result[0].supported>=20);
+ assert.ok(result[0].positions.every(Number.isFinite));
+});
