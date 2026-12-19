@@ -1827,6 +1827,7 @@ import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=5';
+import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=1';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=2';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -1859,7 +1860,7 @@ import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
 import { buildStelvioRoadSupports } from './assets/stelvio-road-support.js?v=1';
 import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=1';
-import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround } from './assets/world-mountain-terrain.js?v=9';
+import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround, terrainHeightAt } from './assets/world-mountain-terrain.js?v=9';
 import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=2';
 import { connectStreetFanLevels, mergeStreetFanPavement, connectOwnedPienzaApproach } from './assets/world-junctions.js?v=2';
 import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=1';
@@ -3607,6 +3608,7 @@ function meshH(x, z) {
   const a=H[iz*TW+ix], b=H[(iz+1)*TW+ix], c=H[(iz+1)*TW+ix+1], d=H[iz*TW+ix+1];
   return u+v<=1 ? a+(d-a)*u+(b-a)*v : c+(b-c)*(1-u)+(d-c)*(1-v);
 }
+let leuvenGroundBefore = null,leuvenSkirtAudit = null;
 if (WORLD_ROUTE) {
   // Sparse points from the selected circuit fit the very coarse world grid to
   // the road the rider will follow. Dense all-network projection over-lowered
@@ -3635,6 +3637,10 @@ if (WORLD_ROUTE) {
   // The sparse preview fit alone leaves real, visible triangles above the road at some
   // bends, GPX repeat passes and interiors of long closing connectors. Cap all legs once.
   fitRoadbed({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples});
+  if(!XMAS){
+    if(localTestParams?.get('audit')==='leuven')leuvenGroundBefore=H.slice();
+    leuvenSkirtAudit=blendLeuvenDistantSkirts({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples,nearest:nearRoad,protectedWater:(x,z)=>pineWaterHabitatProtection(x,z)>.03});
+  }
   if (localTestParams?.get('audit')==='roadbed') {
     document.documentElement.dataset.roadbedAudit = JSON.stringify(auditRoadbed({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples}));
   }
@@ -3840,11 +3846,12 @@ if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven'){
   const p=lpts.find(v=>v.segmentProgressMeters>=q);
   if(!p)return null;
   const rays=[-.6,0,.4].map(a=>{const tx=p.tx*Math.cos(a)-p.tz*Math.sin(a),tz=p.tx*Math.sin(a)+p.tz*Math.cos(a);
-    return Array.from({length:101},(_,i)=>{const d=i*25,x=p.x+tx*d,z=p.z+tz*d;return [d,+meshH(x,z).toFixed(1),+baseH(x,z).toFixed(1)];});
+    return Array.from({length:101},(_,i)=>{const d=i*25,x=p.x+tx*d,z=p.z+tz*d;return [d,+meshH(x,z).toFixed(1),+baseH(x,z).toFixed(1),leuvenGroundBefore?+terrainHeightAt(leuvenGroundBefore,TG,TS,x,z).toFixed(1):null];});
   });
   return {station:q,start:[p.x,p.z,p.y],rays};
  });
  document.documentElement.dataset.leuvenGround=JSON.stringify(probes);
+ document.documentElement.dataset.leuvenSkirt=JSON.stringify(leuvenSkirtAudit);
  document.documentElement.dataset.leuven=JSON.stringify({houses:leuvenNeighborhood.buildings.length,branches:leuvenNeighborhood.branches,lamps:leuvenNeighborhood.lamps.length,squares:leuvenNeighborhood.squares.length,places:[...leuvenNeighborhood.villageNodes,...leuvenNeighborhood.secondary].map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z})),animals:leuvenNeighborhood.animals.map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z}))});
 }
 let nextHabitatLayer = null;
