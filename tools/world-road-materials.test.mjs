@@ -1,0 +1,41 @@
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {roadDressing,roadDressingAttribute} from '../assets/world-road-materials.js';
+
+test('visual dressing follows named ground, not the current ride mode or broad Italy name',()=>{
+  assert.equal(roadDressing({id:'pienza-route'}),1);
+  assert.equal(roadDressing({id:'pienza-close'}),1);
+  assert.equal(roadDressing({id:'pienza-to-leuven'}),0);
+  assert.equal(roadDressing({id:'leuven-city-route'}),0);
+  assert.equal(roadDressing({id:'paris-quai',roadFinish:'paris-setts'}),2);
+  assert.equal(roadDressing({id:'flanders',roadFinish:'paris-setts',kind:'trail'}),0);
+});
+test('Pienza road colour tapers at approach junctions and keeps metre UVs with no height or contact change',()=>{
+  const uv=Float32Array.from([0,0,1,.25,.5,1.3,1,2.9]);
+  const result=roadDressingAttribute({id:'pienza-route'},uv,7,30);
+  assert.deepEqual([...result].filter((_,i)=>i%4===0),[0,7,3.5,7]);
+  assert.equal(result[2],0);
+  assert.ok(result[6]>0&&result[6]<1);
+  assert.ok(result[10]>.99);
+  assert.ok(result[14]<.1);
+  const base=roadDressingAttribute({id:'leuven-city-route'},uv,7,30);
+  assert.deepEqual([...base].filter((_,i)=>i%4===2),[0,0,0,0]);
+});
+test('only rendered pavement consumes the route-dressing attributes',()=>{
+  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+  assert.match(html,/installWorldRoadDressing\(THREE,worldRoadMaterial/);
+  assert.match(html,/new THREE.BufferAttribute\(roadDressingAttribute\(segment,allUvs,layout.width,layout.mapLength\),4\)/);
+});
+
+
+test('singles, reverse, combos and time trials use the same rendered Pienza segments',async()=>{
+  const {WORLD_CIRCUITS}=await import('../assets/world-circuits.js');
+  const {WORLD_TIME_TRIALS}=await import('../assets/world-time-trials.js');
+  for(const id of ['pienza','pienza-reverse','borderlands-pienza-duo','stelvio-pienza-xl','tt-pienza-hills','tt-remco-flanders-pienza']){
+    const course=[...WORLD_CIRCUITS,...WORLD_TIME_TRIALS].find(x=>x.id===id);
+    assert.ok(course,id);
+    assert.ok(course.edges.some(id=>roadDressing({id:id.replace(/^-/,'')})===1),id);
+  }
+  assert.ok(WORLD_TIME_TRIALS.find(t=>t.id==='tt-flanders-classic').edges.every(id=>!roadDressing({id})));
+});

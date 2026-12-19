@@ -1,0 +1,210 @@
+// Regional pavement is a rendering finish only. Rider contact, grades and
+// rolling resistance remain the responsibility of the existing route runtime.
+const WHITE_GRAVEL=1, PARIS_SETTS=2;
+const clamp=value=>Math.max(0,Math.min(1,value));
+function fade(lo,hi,value){
+ const t=clamp((value-lo)/(hi-lo));return t*t*(3-2*t);
+}
+export function roadDressing(segment){
+ if(segment.kind==='trail'||segment.kind==='track'||segment.kind==='sand')return 0;
+ if(segment.id==='pienza-route'||segment.id==='pienza-close')return WHITE_GRAVEL;
+ // Other roads opt in explicitly; a city name is not a pavement specification.
+ return segment.roadFinish==='paris-setts'?PARIS_SETTS:0;
+}
+export function roadDressingAttribute(segment, uv, width, length){
+ const out=new Float32Array(uv.length*2),kind=roadDressing(segment);
+ if(!kind)return out;
+ for(let i=0;i<uv.length;i+=2){
+  const metres=uv[i+1]*10;
+  out.set([uv[i]*width,metres,fade(1,11,Math.min(metres,length-metres)),kind],i*2);
+ }
+ return out;
+}
+
+const gravelSize=[5.12,5.12], settSize=[4.48,4.80];
+const wrap=(n,len)=>((n%len)+len)%len;
+function grain(x,y,salt=0){
+ let n=Math.imul(x,0x632be5ab)^Math.imul(y,0x85157af5)^Math.imul(salt,0x2c1b3c6d);
+ n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);
+ return ((n^(n>>>16))>>>0)/4294967296;
+}
+function noise(x,y,count,salt){
+ const xx=x*count,yy=y*count,ix=Math.floor(xx),iy=Math.floor(yy);
+ const u=fade(0,1,xx-ix),v=fade(0,1,yy-iy);
+ const a=grain(wrap(ix,count),wrap(iy,count),salt), b=grain(wrap(ix+1,count),wrap(iy,count),salt);
+ const c=grain(wrap(ix,count),wrap(iy+1,count),salt), d=grain(wrap(ix+1,count),wrap(iy+1,count),salt);
+ return a+(b-a)*u+((c+(d-c)*u)-(a+(b-a)*u))*v;
+}
+const STONE_CELLS=96;
+const stones=Array.from({length:STONE_CELLS**2},(_,i)=>{
+ const x=i%STONE_CELLS,y=Math.floor(i/STONE_CELLS),size=.08+.27*grain(x,y,14);
+ const angle=grain(x,y,17)*Math.PI;
+ return {on:grain(x,y,5)>.23,x:.17+.66*grain(x,y,8),y:.17+.66*grain(x,y,11),
+  invSize:1/size,s:Math.sin(angle),c:Math.cos(angle),tone:grain(x,y,30)};
+});
+const settBands=Array.from({length:24},(_,j)=>{
+ const rowShift=j%2==0?0:.49;
+ const widthScale=.78+.44*grain(j,9,65);
+ return {rowShift,widthScale};
+});
+function gravelPixel(u,v,x,y,out){
+ const dust=noise(u,v,17,1), packed=noise(u,v,7,5), micro=grain(x,y,39);
+ const cells=STONE_CELLS, xx=u*cells,yy=v*cells, ix=Math.floor(xx),iy=Math.floor(yy);
+ let closest=2, tone=.5;
+ // One angular inclusion in most cells, with enough jitter to hide the strata.
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  const cx=ix+dx,cy=iy+dy,wx=wrap(cx,cells),wy=wrap(cy,cells);
+  const pebble=stones[wy*cells+wx];
+  if(!pebble.on)continue;
+  const px=xx-(cx+pebble.x),py=yy-(cy+pebble.y);
+  const a=Math.abs(px*pebble.c-py*pebble.s),b=Math.abs(px*pebble.s+py*pebble.c)*.68;
+  const d=(Math.max(a,b)+.36*Math.min(a,b))*pebble.invSize;
+  if(d<closest){closest=d;tone=pebble.tone;}
+ }
+ const stone=1-fade(.69,1.22,closest), pit=(1-fade(1,1.38,closest))-stone;
+ const stoneTone=15+(tone-.45)*61;
+ const lum=(dust-.50)*23+(packed-.50)*18+(micro-.5)*16+stone*stoneTone-pit*13;
+ out[0]=200+lum;out[1]=183+lum*.95;out[2]=148+lum*.91+stone*7;
+ out[3]=72+stone*101-pit*18+dust*32+micro*13;
+}
+function settPixel(u,v,x,y,out){
+ // Granite setts measure around 14 cm across a row and 20 cm along the road.
+ // Stagger the bond; hand-dressed corners and widths differ from sett to sett.
+ const uy=v*24+.10*noise(u,v,7,31)+.032*noise(u,v,34,32);
+ const ry=Math.floor(uy), yPart=uy-ry, row=wrap(ry,24);
+ const {rowShift,widthScale}=settBands[row];
+ const ux=u*32+rowShift+.20*noise(u,v,14,34);
+ const rx=Math.floor(ux), xPart=ux-rx, col=wrap(rx,32);
+ const dim=.08*(grain(col,row,36)-.5)*widthScale;
+ const dx=Math.abs(xPart-.5+dim),dy=Math.abs(yPart-.5);
+ const rounded=Math.max(dx,dy)+.23*Math.max(0,Math.min(dx,dy)-.25);
+ const edge=.465+(grain(col,row,51)-.5)*.032+.043*(noise(u,v,53,85)-.5);
+ const face=1-fade(edge-.068,edge+.014,rounded);
+ const cap=face*fade(0,1,1-Math.hypot(dx,dy)*.72);
+ const fleck=grain(x,y,57)-.5, mineral=noise(u,v,101,110)-.5;
+ const stone=grain(col,row,61)-.5, hue=grain(col,row,68)-.5;
+ const macro=noise(u,v,5,45)-.5;
+ const mortar=81+macro*15+fleck*16;
+ const lum=132+34*stone+16*macro+13*fleck+24*mineral+6*cap;
+ out[0]=mortar+(lum+hue*20-mortar)*face;
+ out[1]=mortar+(lum+hue*6-1-mortar)*face;
+ out[2]=mortar-4+(lum-hue*16-1-mortar)*face;
+ out[3]=45+face*(120+24*stone+20*cap+16*mineral)+fleck*10;
+}
+function texturePair(THREE,shadePixel,anisotropy,size){
+ const [color,height]=Array.from({length:2},()=>document.createElement('canvas'));
+ color.width=color.height=height.width=height.height=size;
+ const colorContext=color.getContext('2d'),heightContext=height.getContext('2d');
+ const ci=colorContext.createImageData(size,size),bi=heightContext.createImageData(size,size);
+ const sample=new Float32Array(4);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=(y*size+x)*4;
+  shadePixel(x/size,1-y/size,x,y,sample);
+  ci.data[i]=sample[0];ci.data[i+1]=sample[1];ci.data[i+2]=sample[2];ci.data[i+3]=255;
+  bi.data[i]=bi.data[i+1]=bi.data[i+2]=sample[3];bi.data[i+3]=255;
+ }
+ colorContext.putImageData(ci,0,0);heightContext.putImageData(bi,0,0);
+ return [color,height].map((image,index)=>{
+  const tex=new THREE.CanvasTexture(image);
+  tex.colorSpace=index===0?THREE.SRGBColorSpace:THREE.NoColorSpace;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.anisotropy=Math.min(8,anisotropy);
+  return tex;
+ });
+}
+const vertHeader='attribute vec4 aRoadDressing; varying vec4 vRoadDressing; varying vec2 vRoadWorld;';
+const fragHeader=`
+varying vec4 vRoadDressing;
+varying vec2 vRoadWorld;
+uniform sampler2D gravelAlbedo, gravelBump, settAlbedo, settBump;
+uniform float localRoadDetail;
+float regionalHash(vec2 xy){
+ vec3 p=fract(vec3(xy.xyx)*.1031);
+ p+=dot(p,p.yzx+33.33);
+ return fract((p.x+p.y)*p.z);
+}
+float regionalCloud(vec2 xy){
+ vec2 cell=floor(xy),f=fract(xy);
+ f=f*f*(3.-2.*f);
+ return mix(mix(regionalHash(cell),regionalHash(cell+vec2(1.,0.)),f.x),
+  mix(regionalHash(cell+vec2(0.,1.)),regionalHash(cell+vec2(1.,1.)),f.x),f.y);
+}
+vec3 dressedNormal(vec3 surf,vec3 base,float heightField){
+ vec3 dx=dFdx(surf),dy=dFdy(surf);
+ vec3 a=cross(dy,base), b=cross(base,dx);
+ float det=dot(dx,a);
+ return normalize(abs(det)*base-sign(det)*(dFdx(heightField)*a+dFdy(heightField)*b)+base*1e-8);
+}
+`;
+const fragColor=`
+#include <color_fragment>
+float dressing=vRoadDressing.z, finish=vRoadDressing.w;
+vec2 regionalUV=vec2(0.);
+if (finish>.5) {
+ vec2 axis=vRoadDressing.xy;
+ if(finish<1.5){
+  // World-locked gravel never stretches in corners. Compacted wheel
+  // tracks follow the road, wander a little and fade in and out.
+  regionalUV=vRoadWorld/vec2(${gravelSize.join(',')});
+  vec3 limestone=texture2D(gravelAlbedo,regionalUV).rgb;
+  float drift=.12*sin(axis.y*.081)+.07*sin(axis.y*.32);
+  vec2 wheel=(axis.xx-vec2(2.,4.9)-drift)/vec2(.53,.56);
+  float tread=exp(-wheel.x*wheel.x)+exp(-wheel.y*wheel.y);
+  float gravelClusters=regionalCloud(vRoadWorld*.43);
+  float lane=tread*(.46+.33*regionalCloud(vec2(axis.y*.085,1.3)));
+  float edge=smoothstep(.05,.70,min(axis.x,7.-axis.x)+.22*(gravelClusters-.5));
+  vec3 packedDust=vec3(.554,.467,.329)*(.89+.22*gravelClusters);
+  limestone=mix(limestone,packedDust,lane*.63);
+  limestone*=.94+.08*edge+.13*(regionalCloud(vRoadWorld*.095)-.5);
+  limestone=mix(limestone,limestone*vec3(.77,.74,.68),(1.-edge)*.45);
+  diffuseColor.rgb=mix(diffuseColor.rgb,limestone,dressing);
+ }else{
+  regionalUV=axis/vec2(${settSize.join(',')});
+  vec3 granite=texture2D(settAlbedo,regionalUV).rgb;
+  // Large patches vary independently from the metre-scale pattern.
+  float patina=sin(vRoadWorld.x*.19+vRoadWorld.y*.13)*sin(vRoadWorld.y*.092-vRoadWorld.x*.12);
+  granite*=.97+.19*patina;
+  diffuseColor.rgb=mix(diffuseColor.rgb,granite,dressing);
+ }
+}
+`;
+const fragNormal=`
+vec3 unpaintedRoadNormal=normal;
+#include <normal_fragment_maps>
+float roadHeight=0.;
+if (finish>.5 && localRoadDetail>.3) {
+ if(finish<1.5)roadHeight=.008*texture2D(gravelBump,regionalUV).r;
+ else roadHeight=.023*texture2D(settBump,regionalUV).r;
+}
+if(finish>.5){
+ vec3 base=mix(normal,unpaintedRoadNormal,dressing);
+ // Ordinary surfaces keep their existing asphalt normals. The bump field is
+ // filtered by the texture mip chain, so distant setts won't shimmer.
+ normal=dressedNormal(-vViewPosition,base,roadHeight*dressing);
+}
+`;
+export function installWorldRoadDressing(THREE,material,{anisotropy=4,detail=30}={}){
+ const previous=material.onBeforeCompile, oldKey=material.customProgramCacheKey?.();
+ const localRoadDetail={value:Math.max(0,Math.min(1,detail/100))};
+ let maps;
+ material.onBeforeCompile=function(shader,renderer){
+  previous.call(this,shader,renderer);
+  maps??=[texturePair(THREE,gravelPixel,anisotropy,1024),texturePair(THREE,settPixel,anisotropy,512)];
+  const [[gravelAlbedo,gravelBump],[settAlbedo,settBump]]=maps;
+  Object.assign(shader.uniforms,{gravelAlbedo:{value:gravelAlbedo},gravelBump:{value:gravelBump},settAlbedo:{value:settAlbedo},settBump:{value:settBump},localRoadDetail});
+  shader.vertexShader=vertHeader+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   vRoadDressing=aRoadDressing;
+   vRoadWorld=position.xz;
+  `);
+  shader.fragmentShader=fragHeader+shader.fragmentShader
+   .replace('#include <color_fragment>',fragColor)
+   .replace('#include <normal_fragment_maps>',fragNormal)
+   .replace('#include <roughnessmap_fragment>',`
+    #include <roughnessmap_fragment>
+    roughnessFactor=mix(roughnessFactor, finish<1.5?.96:.81,dressing);
+   `);
+ };
+ material.customProgramCacheKey=()=>oldKey+'|regional-pavement-v1';
+ return {setDetail(value){localRoadDetail.value=Math.max(0,Math.min(1,value/100));}};
+}
