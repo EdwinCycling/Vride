@@ -1841,6 +1841,7 @@ import { planRouteSetPieces, mountRouteSetPieces } from './assets/ride-regional-
 import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=2';
 import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=3';
 import { normalizeRideTime } from './assets/ride-time.js?v=2';
+import { saharaDuneRelief, saharaRidingGround } from './assets/sahara-dunes.js';
 import { windCanyonVergeWidth } from './assets/wind-canyon-verge.js';
 import { alpineVergeWidth, installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=2';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
@@ -3510,7 +3511,7 @@ function baseH(x, z) {
     const desert = smooth(5200,5550,-x) * smooth(2050,2300,z);
     if(desert>0) {
       const farMountains=220*Math.exp(-(((x+10300)/1100)**2+((z-5700)/1200)**2)) + 150*Math.exp(-(((x+7800)/950)**2+((z-6500)/1100)**2));
-      height = height*(1-desert) + desert*(8 + 14*(.5+.5*Math.sin(x/180+Math.sin(z/270))) + farMountains);
+      height = height*(1-desert) + desert*(8 + saharaDuneRelief(x,z) + farMountains);
     }
     if (worldTrailField) {
       const woodlandRise = Math.exp(-(((x - worldTrailField.centerX) / worldTrailField.radiusX) ** 2 + ((z - worldTrailField.centerZ) / worldTrailField.radiusZ) ** 2) * 0.72);
@@ -3557,8 +3558,7 @@ function terrainH(x, z) {
   }
   if (!n) return b;
   if (WORLD_ROUTE && n.kind === 'sand') {
-    const blend=smooth(18,110,n.d);
-    return (n.y - .12)*(1-blend) + b*blend;
+    return saharaRidingGround(n.y,n.d,b);
   }
   if (WORLD_ROUTE && (n.kind==='wind'||n.kind==='trail')) return b;
   const k = real ? smooth(6, 34, n.d) : WORLD_ROUTE ? smooth(18, 110, n.d) : smooth(9, 62, n.d);
@@ -3791,8 +3791,9 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
       float nearGrain=1.-smoothstep(.26,2.4,fwidth(phase));
       float grain=dot(texture2D(uSand,vMapUv*.61).rgb,vec3(.30,.58,.12));
       float drift=.5+.5*sin(axis*.034+.73*sin(sandP.y*.017));
+      float duneBands=.5+.5*cos(axis*.014+1.2*sin(dot(sandP,vec2(-.572,.82))*.015));
       vec3 sand=mix(vec3(.32,.23,.123),vec3(.56,.423,.244),drift*.41+clamp(grain*1.115,0.,.59));
-      sand*=1.+(.085*sin(phase)+.027*sin(2.*phase-.56))*nearGrain;
+      sand*=mix(.88,1.10,duneBands)*(1.+(.111*sin(phase)+.036*sin(2.*phase-.56))*nearGrain);
       gc=mix(gc,sand,desert);
     }
     rockAmt *= 1. - desert; snowAmt *= 1. - desert;
