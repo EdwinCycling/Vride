@@ -1,6 +1,6 @@
 
 const assets={
-  feed:{file:'bidonaanreiker',dimension:'y',size:1.75,rot:0,animated:'feed'},
+  feed:{file:'bidonaanreiker',assetVersion:3,dimension:'y',size:1.75,rot:0,animated:'feed'},
   spectator:{file:'toeschouwer',dimension:'y',size:1.74,rot:0,animated:'cheer'},
   hare:{file:'haas',dimension:'z',size:.59,rot:0},
   buzzard:{file:'buizerd',dimension:'x',size:1.23,rot:0,air:true},
@@ -16,7 +16,7 @@ export function createDetailedRoadsideModels(T,loaded){
     loaders ||= Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')])
       .then(([{GLTFLoader},{clone}])=>({loader:new GLTFLoader(),clone}));
     loaders.then(async({loader,clone})=>{
-      if(!downloads.has(spec.file))downloads.set(spec.file,loader.loadAsync(new URL('./roadside-models/'+spec.file+'.glb?v=2',import.meta.url).href));
+      if(!downloads.has(spec.file))downloads.set(spec.file,loader.loadAsync(new URL('./roadside-models/'+spec.file+'.glb?v='+(spec.assetVersion||2),import.meta.url).href));
       const glb=await downloads.get(spec.file);
       const shell=new T.Group(); shell.rotation.y=spec.rot; shell.add(glb.scene);shell.updateMatrixWorld(true);
       const box=new T.Box3().setFromObject(shell), size=box.getSize(new T.Vector3()), center=box.getCenter(new T.Vector3());

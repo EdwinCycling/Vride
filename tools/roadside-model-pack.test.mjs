@@ -10,12 +10,18 @@ test('The detailed roadside pack is self-contained with matching animations and 
     const b=fs.readFileSync(new URL(name+'.glb',directory));
     assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(4),2);
     assert.equal(b.readUInt32LE(8),b.length);
-    assert.ok(b.length<950_000,name);
+    assert.ok(b.length<(name==='bidonaanreiker'?1_050_000:950_000),name);
     total+=b.length;
     const glb=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
     assert.ok(glb.buffers.every(data=>!data.uri),name);
     assert.ok((glb.images||[]).every(data=>!data.uri),name);
     for(const clip of clips)assert.ok(glb.animations.some(a=>a.name===clip&&a.channels.length),name+' '+clip);
+    if(name==='bidonaanreiker'){
+      for(const clip of clips.slice(1)){
+        const paths=glb.animations.find(a=>a.name===clip).channels.map(c=>c.target.path);
+        assert.ok(paths.includes('rotation')&&paths.includes('translation'),clip);
+      }
+    }
     if(name==='toeschouwer')assert.ok(glb.nodes.every(n=>!/bottle/i.test(n.name||'')));
   }
   assert.ok(total<3_000_000);
