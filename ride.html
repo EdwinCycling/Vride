@@ -1507,7 +1507,7 @@
   <span id="rideGpxMapTitle">Route position</span>
   <div id="rideGpxMapCanvas"></div>
 </aside>
-<aside id="rideTimeClock" aria-label="Ride time and light" hidden><span class="ride-clock-icon" aria-hidden="true">☀</span> <time>12:00</time></aside>
+<aside id="rideTimeClock" aria-label="Time and light" hidden><span class="ride-clock-icon" aria-hidden="true"></span> <time></time></aside>
 <div id="metrics"></div>
 <aside id="zoneHud" aria-label="Heart-rate and power training zones" hidden><div class="zone-hud-row" id="hrZoneHud"></div><div class="zone-hud-row" id="powerZoneHud"></div></aside>
 <div id="riderGreeting" class="rider-greeting" hidden></div>
@@ -1837,6 +1837,8 @@ import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets
 import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landmarks.js?v=2';
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=7';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=1';
+import { planRouteSetPieces, mountRouteSetPieces } from './assets/ride-regional-sets.js?v=2';
+import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=1';
 import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=2';
 import { normalizeRideTime } from './assets/ride-time.js?v=1';
 import { installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=1';
@@ -3820,6 +3822,10 @@ if (WORLD_ROUTE) {
 }
 scene.add(terrain);
 if (WORLD_ROUTE) {
+  const alpineSupportMaterial=terrainMat.clone();
+  alpineSupportMaterial.onBeforeCompile=terrainMat.onBeforeCompile;
+  alpineSupportMaterial.normalMap=null;
+  addSteepRockProjection(alpineSupportMaterial);
   const supportSegments = new Map(worldRouteGraph.segments.filter(segment=>segment.sharedRoad).map(segment=>[segment.id,segment]));
   const supports = buildStelvioRoadSupports({samples:worldRouteSamples,index:worldRoadIndex,groundHeight:meshH,pavementVisible:(a,b)=>{
     const segment=supportSegments.get(a.segmentId), shared=segment?.sharedRoad;
@@ -3844,7 +3850,7 @@ if (WORLD_ROUTE) {
     geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
     geometry.setAttribute('aMix',new THREE.BufferAttribute(mix,2));
     geometry.setAttribute('aShade',new THREE.BufferAttribute(shade,1));
-    const mesh = new THREE.Mesh(geometry,terrainMat);
+    const mesh = new THREE.Mesh(geometry,/^stelvio-/.test(support.segmentId)?alpineSupportMaterial:terrainMat);
     mesh.name = `Earth and stone road support · ${support.segmentId}`;
     mesh.receiveShadow = true;
     scene.add(mesh);
@@ -3880,6 +3886,10 @@ const leuvenLandmarksLayer = leuvenNeighborhood ? mountLeuvenLandmarks(THREE,sce
  planLeuvenLandmarks(worldRouteSamples,nearRoad,meshH,leuvenNeighborhood),meshH,
  localTestParams?.get('audit')==='leuven' ? result=>document.documentElement.dataset.leuvenLandmarks=JSON.stringify(result) : null) : null;
 leuvenLandmarksLayer?.setDetail(settings.graphicsDetail);
+const regionalSetLayer=WORLD_ROUTE&&!XMAS ? mountRouteSetPieces(THREE,scene,
+ planRouteSetPieces({samples:worldRouteSamples,ground:meshH,near:nearRoad,shore:worldShorelineZ,isWater:(x,z)=>z>worldShorelineZ(x)+25||pinePondContains(x,z,2)}),
+ localTestParams?.get('audit')==='regional'?r=>document.documentElement.dataset.regionalSets=JSON.stringify(r):null) : null;
+regionalSetLayer?.setDetail(settings.graphicsDetail);
 if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven'){
  const lpts=worldRouteSamples.filter(p=>p.segmentId==='leuven-city-route');
  const probes=[45,535].map(q=>{
@@ -6319,6 +6329,7 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
   nextHabitatLayer?.setDetail(detail);
   leuvenNeighborhoodLayer?.setDetail(detail);
   leuvenLandmarksLayer?.setDetail(detail);
+  regionalSetLayer?.setDetail(detail);
   mountainPassSeries?.setDetail(detail);
   trackVisuals?.setDetail(detail);
   for(const mesh of fieldArtTargets){
@@ -10383,8 +10394,8 @@ const roadsideLife = createRoadsideLife(THREE,{
 });
 let wildlifeSurfaceCache;
 function crossingRoadHeight(station,lateral){
- if(wildlifeSurfaceCache?.station!==station)
-  wildlifeSurfaceCache={station,center:sampleRoadContact(station,0,{})};
+ if(wildlifeSurfaceCache?.station!==station||wildlifeSurfaceCache?.runtime!==worldRouteRuntime)
+  wildlifeSurfaceCache={station,runtime:worldRouteRuntime,center:sampleRoadContact(station,0,{})};
  const center=wildlifeSurfaceCache.center;
  if(!center)return undefined;
  return worldRideSurface.heightAt(center,center.x-center.tz*lateral,center.z+center.tx*lateral,center.y);
@@ -11121,6 +11132,7 @@ function tick() {
   nextHabitatLayer?.update(camera.position.x,camera.position.z);
   leuvenNeighborhoodLayer?.update(camera.position.x,camera.position.z);
   leuvenLandmarksLayer?.update(camera.position.x,camera.position.z);
+  regionalSetLayer?.update(pose.p,uTime.value);
   if (worldTreeLodChunks.length) {
     const maxTreeDistSq = activeGraphicsProfile.worldTreeRadius * activeGraphicsProfile.worldTreeRadius;
     for (const chunk of worldTreeLodChunks) {

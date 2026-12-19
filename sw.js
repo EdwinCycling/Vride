@@ -1,6 +1,6 @@
-const CACHE = 'icsa-shell-v172';
+const CACHE = 'icsa-shell-v175';
 const SHELL = [
-  '/assets/ride-time.js?v=1', '/assets/ride-time-scene.js?v=2', '/assets/alpine-valley-relief.js?v=1', '/assets/stelvio-snow.js?v=1', '/assets/leuven-landmarks.js?v=2',
+  '/assets/ride-regional-sets.js?v=2', '/assets/ride-time.js?v=1', '/assets/ride-time-scene.js?v=2', '/assets/alpine-valley-relief.js?v=1', '/assets/stelvio-snow.js?v=1', '/assets/ride-rock-projection.js?v=1', '/assets/leuven-landmarks.js?v=2',
   '/assets/leuven-house-design.js?v=1',
   '/assets/leuven-distant-skirts.js?v=1',
   '/assets/leuven-neighborhood.js?v=7', '/assets/leuven-streets/klokgevel-Lite.glb', '/assets/leuven-streets/wegwijzer-Lite.glb',
