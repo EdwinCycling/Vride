@@ -1826,7 +1826,7 @@ import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastE
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
-import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=3';
+import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=4';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=2';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -3834,7 +3834,19 @@ if(regionCuts)mountCuts(THREE,scene,terrainMat,regionCuts);
 const leuvenNeighborhood = WORLD_ROUTE && !XMAS ? planLeuvenNeighborhood({samples:worldRouteSamples,nearest:nearRoad,ground:meshH}) : null;
 const leuvenNeighborhoodLayer = leuvenNeighborhood ? mountLeuvenNeighborhood(THREE,scene,leuvenNeighborhood,meshH) : null;
 leuvenNeighborhoodLayer?.setDetail(settings.graphicsDetail);
-if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven') document.documentElement.dataset.leuven=JSON.stringify({houses:leuvenNeighborhood.buildings.length,branches:leuvenNeighborhood.branches,lamps:leuvenNeighborhood.lamps.length,squares:leuvenNeighborhood.squares.length,animals:leuvenNeighborhood.animals.map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z}))});
+if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven'){
+ const lpts=worldRouteSamples.filter(p=>p.segmentId==='leuven-city-route');
+ const probes=[45,535].map(q=>{
+  const p=lpts.find(v=>v.segmentProgressMeters>=q);
+  if(!p)return null;
+  const rays=[-.6,0,.4].map(a=>{const tx=p.tx*Math.cos(a)-p.tz*Math.sin(a),tz=p.tx*Math.sin(a)+p.tz*Math.cos(a);
+    return Array.from({length:101},(_,i)=>{const d=i*25,x=p.x+tx*d,z=p.z+tz*d;return [d,+meshH(x,z).toFixed(1),+baseH(x,z).toFixed(1)];});
+  });
+  return {station:q,start:[p.x,p.z,p.y],rays};
+ });
+ document.documentElement.dataset.leuvenGround=JSON.stringify(probes);
+ document.documentElement.dataset.leuven=JSON.stringify({houses:leuvenNeighborhood.buildings.length,branches:leuvenNeighborhood.branches,lamps:leuvenNeighborhood.lamps.length,squares:leuvenNeighborhood.squares.length,animals:leuvenNeighborhood.animals.map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z}))});
+}
 let nextHabitatLayer = null;
 if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
   const localRoute = WORLD_ROUTE ? worldRouteGraph.segments : [{id:'alpine-valley-woods',kind:'foothills',lengthMeters:LEN,mapPoints:P.map(p=>[p.x,p.z])}];

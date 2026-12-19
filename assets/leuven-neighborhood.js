@@ -32,6 +32,11 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
  const road=samples.filter(p=>p.segmentId==='leuven-city-route');
  const buildings=[],strips=[],signs=[],branches=[],animals=[],lamps=[],squares=[];
  const clear=(x,z,gap=5)=>((nearest(x,z,24)?.d)??24)>=gap;
+ const project=(p,a,b)=>{
+  const dx=b.x-a.x,dz=b.z-a.z,q=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+  const x=a.x+q*dx,z=a.z+q*dz;return {x,z,y:a.y+q*(b.y-a.y),d:Math.hypot(p.x-x,p.z-z),q};
+ };
+ const toward=(p,n,d,t=0)=>({x:p.x+d*n.x+t*p.tx,z:p.z+d*n.z+t*p.tz});
  if(road.length<60)return {buildings,strips,signs,branches,animals,lamps,squares};
  const normal=(p,side)=>({x:-p.tz*side,z:p.tx*side});
  const offset=(p,n,d)=>({x:p.x+n.x*d,z:p.z+n.z*d});
@@ -61,11 +66,11 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
   }
   for(const verge of [side,-side]){
    // Walkway stays outside the playable edge and breaks at the side-street mouth.
-   let walkway=[];
-   const flush=()=>{if(walkway.length>=3)strips.push({kind:'walk',slices:walkway});walkway=[];};
+   let walkway=[];const frontage=[];
+   const flush=()=>{if(walkway.length>=3){strips.push({kind:'walk',slices:walkway});for(let i=1;i<walkway.length;i++)frontage.push([walkway[i-1][1],walkway[i][1]]);}walkway=[];};
    for(const p of road.filter(p=>p.segmentProgressMeters>=a&&p.segmentProgressMeters<=b)){
     if(verge===side && branchStation!==null && Math.abs(p.segmentProgressMeters-branchStation)<5.5){flush();continue;}
-    const n=normal(p,verge), slice=[3.95,5.2].map(m=>{const s=offset(p,n,m);return {...s,y:ground(s.x,s.z)+.065};});
+    const n=normal(p,verge), slice=[4.02,5.2].map(m=>{const s=offset(p,n,m);return {...s,y:ground(s.x,s.z)+.065};});
     if(slice.some(v=>!clear(v.x,v.z,3.95))||walkway.length&&Math.abs(slice[0].y-walkway.at(-1)[0].y)>1.3){flush();continue;}
     walkway.push(slice);
    }
@@ -79,13 +84,32 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
      if(clear(patio.x,patio.z,7.1))squares.push({...patio,y:ground(patio.x,patio.z),yaw:Math.atan2(-n.x,-n.z)});
      continue;
     }
-    const center=offset(p,n,10.75+(style%4)*.67),height=[4.1,5.4,5.7,6.1,4.7,5.3][style], corners=[];
-    for(const f of [-1,1])for(const v of [-1,1])corners.push({x:center.x+f*p.tx*(width/2+.5)+v*n.x*(depth/2+.5),z:center.z+f*p.tz*(width/2+.5)+v*n.z*(depth/2+.5)});
-    if(corners.some(c=>!clear(c.x,c.z,6.65)))continue;
-    const ys=corners.map(v=>ground(v.x,v.z)),y=Math.min(...ys);
-    if(!Number.isFinite(y)||Math.max(...ys)-y>2.25)continue;
+    const setback=7.65,center=offset(p,n,setback+depth/2),height=[4.1,5.4,5.7,6.1,4.7,5.3][style];
+    const front=[-1,1].map(s=>toward(p,n,setback,s*(width/2+.12)));
+    const back=[-1,1].map(s=>toward(p,n,setback+depth,s*(width/2+.12)));
+    const mid=toward(p,n,setback+depth*.5);
+    const doorway=toward(p,n,setback-.075,-verge*width*.24);
+    const frontagePoint=frontage.map(([a,b])=>project(doorway,a,b)).sort((a,b)=>a.d-b.d)[0];
+    if(!frontagePoint||frontagePoint.d<1.6||frontagePoint.d>3.4)continue;
+    const directionDot=((frontagePoint.x-doorway.x)*-n.x+(frontagePoint.z-doorway.z)*-n.z)/frontagePoint.d;
+    if(directionDot<.9)continue;
+    const corners=[...front,...back];
+    const edgeSamples=[...corners,doorway,mid];
+    // Consume nearest() immediately: the route index deliberately reuses its result.
+    if(!edgeSamples.every((v,i)=>{
+      const near=nearest(v.x,v.z,24);
+      return near&&near.d>=(i<2?6.95:6.8)&&(i>=2||near.d<=8.35)&&
+        samples[near.i]?.segmentId===p.segmentId&&Math.abs(near.segmentProgressMeters-p.segmentProgressMeters)<17;
+    }))continue;
+    if(branches.some(q=>Math.hypot(q.x-center.x,q.z-center.z)<18))continue;
+    const ys=edgeSamples.map(v=>ground(v.x,v.z)), low=Math.min(...ys),high=Math.max(...ys);
+    if(!Number.isFinite(low)||high-low>.64||Math.abs(ys[0]-ys[1])>.36)continue;
+    const y=high+.04,stepHeight=y+(.08)-frontagePoint.y;
+    if(stepHeight<-.28||stepHeight>Math.min(.59,frontagePoint.d*.22))continue;
+    const approach=[{...frontagePoint},{x:(frontagePoint.x+doorway.x)*.5,z:(frontagePoint.z+doorway.z)*.5,y:(frontagePoint.y+y)*.5+.02},{...doorway,y:y+.065}];
+    if(approach.some(q=>q.y-ground(q.x,q.z)>.41||q.y-ground(q.x,q.z)<.015))continue;
     if(buildings.some(q=>Math.hypot(q.x-center.x,q.z-center.z)<(q.width+width)/2+1.55))continue;
-    buildings.push({...center,y,width,depth,height,yaw:Math.atan2(-n.x,-n.z),station:p.segmentProgressMeters,palette:buildings.length%6,featured:style===3,style});
+    buildings.push({...center,y,foundationLow:low-.04,width,depth,height,yaw:Math.atan2(-n.x,-n.z),station:p.segmentProgressMeters,front,back,doorway,approach,palette:buildings.length%6,featured:style===3,style});
    }
   }
   for(const d of [a+26,a+79,a+132]){
@@ -138,11 +162,12 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
  }
  const poles=[],nearBuildings=[];
  for(const a of plan.buildings){
-  const g=new T.Group(), fine=new T.Group();g.position.set(a.x,a.y-.12,a.z);g.rotation.y=a.yaw;base.add(g);g.add(fine);poles.push(fine);nearBuildings.push(g);
+  const g=new T.Group(), fine=new T.Group();g.position.set(a.x,a.y,a.z);g.rotation.y=a.yaw;base.add(g);g.add(fine);poles.push(fine);nearBuildings.push(g);
   const {width:w,depth:d,height:h,palette:i,style}=a,front=d/2;
   const trim=style===4 ? material('#dad1be') : stone;
   box(g,walls[i],0,h/2,.01,w,h,d);
-  box(g,stone,0,.24,.02,w+.15,.48,d+.13);
+  const plinth=.12+Math.max(0,a.y-a.foundationLow);
+  box(g,stone,0,.12-plinth/2,.02,w+.11,plinth,d+.1);
   const slope=[.40,.56,.47,.54,.36,.48][style],span=d/2+.21, rise=Math.tan(slope)*span/2;
   for(const s of [-1,1]){
    const q=box(g,roof[i%3],0,h+rise,s*span/2,w+.42,.16,span/Math.cos(slope));q.rotation.x=s*slope;
@@ -178,6 +203,19 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
    paving.fillRect(col*32+(row%2)*16+1,row*16+1,30.5,14.6);
   }
   const tex=new T.CanvasTexture(paverCanvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;walkMaterial.map=tex;
+ }
+ // Small paths connect visible street-side doors to the outer pavement edge.
+ const entryPositions=[],entryIndices=[];
+ for(const a of plan.buildings){
+  const first=a.approach[0],last=a.approach.at(-1),d=Math.hypot(last.x-first.x,last.z-first.z)||1;
+  const nx=-(last.z-first.z)/d*.42,nz=(last.x-first.x)/d*.42,offset=entryPositions.length/3;
+  for(const p of a.approach)entryPositions.push(p.x-nx,p.y+.006,p.z-nz,p.x+nx,p.y+.006,p.z+nz);
+  for(let i=0;i<2;i++){const j=offset+i*2;entryIndices.push(j,j+2,j+1,j+1,j+2,j+3);}
+ }
+ if(entryIndices.length){
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(entryPositions,3));g.setIndex(entryIndices);g.computeVertexNormals();
+  const mat=material('#928879');mat.side=T.DoubleSide;
+  const m=new T.Mesh(g,mat);m.receiveShadow=true;base.add(m);
  }
  for(const s of plan.strips){
   const positions=[],indices=[],uv=[];

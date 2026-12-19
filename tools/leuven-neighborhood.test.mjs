@@ -21,6 +21,19 @@ test('Leuven streetscape joins the road without replacing it, all builds stay se
  assert.ok(plan.animals.every(a=>nearest(a.x,a.z)?.d>=7));
  assert.ok(plan.animals.every(a=>plan.buildings.every(b=>Math.hypot(a.x-b.x,a.z-b.z)>=9)));
  assert.ok(plan.buildings.every(o=>nearest(o.x,o.z)?.d>=10));
+ for(const b of plan.buildings){
+  const frontDirection={x:Math.sin(b.yaw),z:Math.cos(b.yaw)};
+  const [walk,mid,door]=b.approach;
+  const dx=walk.x-door.x,dz=walk.z-door.z,dist=Math.hypot(dx,dz);
+  assert.ok((dx*frontDirection.x+dz*frontDirection.z)/dist>=.9,'door faces the walking approach');
+  assert.ok(dist>=1.6&&dist<=3.4);
+  assert.ok(nearest(walk.x,walk.z).d>=4.8&&nearest(walk.x,walk.z).d<=5.4,'actual pavement end');
+  assert.ok(b.front.every(v=>{const n=nearest(v.x,v.z);return n.d>=6.95&&n.d<=8.35;}),'actual front corner setbacks');
+  assert.ok([...b.front,...b.back].every(v=>nearest(v.x,v.z).d>=6.8),'body does not sit on the sidewalk');
+  assert.ok(b.y-b.foundationLow<=.73);
+  assert.ok(Math.max(Math.abs(mid.y-walk.y),Math.abs(door.y-mid.y))<=.38);
+ }
+
  for(const b of plan.strips.filter(s=>s.kind==='branch')){
    assert.ok(b.slices[0].every(p=>nearest(p.x,p.z)?.d>=3.43&&nearest(p.x,p.z)?.d<4.2));
    assert.ok(b.slices.slice(1).flat().every(p=>nearest(p.x,p.z,24)?.d>=4.6||!nearest(p.x,p.z,24)));
