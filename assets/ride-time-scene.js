@@ -1,4 +1,10 @@
 import { normalizeRideTime, routeSkyLocation, rideSkyClock, formatRideClock, approximateSky, skyBlend, skyVector } from './ride-time.js?v=2';
+// Shared rider rig uses +Z forward. Keep both lenses next to the bike hardware.
+export const opponentBikeLights=Object.freeze({
+ radius:.026,
+ front:Object.freeze({y:.922,z:.518,color:0xfff0ce}),
+ rear:Object.freeze({y:.937,z:-.426,color:0xff5055})
+});
 export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,renderer,readout}){
  const originalDir=sunDir.clone(),originalSky=hemi.color.clone(),originalGround=hemi.groundColor.clone();
  const moon=new T.Mesh(new T.PlaneGeometry(10.2,10.2),new T.ShaderMaterial({
@@ -68,14 +74,14 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   }
   return blend;
  }
- const markersGeo=new T.SphereGeometry(.056,8,6);
- const markersFront=new T.MeshBasicMaterial({color:0xfff0ce,toneMapped:false});
- const markersRear=new T.MeshBasicMaterial({color:0xff292f,toneMapped:false});
+ const markersGeo=new T.SphereGeometry(opponentBikeLights.radius,8,6);
+ const markersFront=new T.MeshBasicMaterial({color:opponentBikeLights.front.color,toneMapped:false});
+ const markersRear=new T.MeshBasicMaterial({color:opponentBikeLights.rear.color,toneMapped:false});
  function bike(root){
   const pair=new T.Group();pair.visible=false;pair.name='Ride time opponent lights';
   const front=new T.Mesh(markersGeo,markersFront),rear=new T.Mesh(markersGeo,markersRear);
-  front.position.set(0,.99,.65);front.scale.set(1.05,.64,1.10);
-  rear.position.set(0,1.04,-.65);rear.scale.set(1.18,.66,.80);
+  front.name='Opponent cockpit headlight';front.position.set(0,opponentBikeLights.front.y,opponentBikeLights.front.z);front.scale.set(1.14,.65,1.08);
+  rear.name='Opponent under-saddle taillight';rear.position.set(0,opponentBikeLights.rear.y,opponentBikeLights.rear.z);rear.scale.set(1.15,.85,.66);
   pair.add(front,rear);root.add(pair);return pair;
  }
  return {step,bike};
