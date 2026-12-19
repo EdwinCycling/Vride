@@ -1826,7 +1826,7 @@ import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastE
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
 import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
-import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=4';
+import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=5';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=2';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -3845,7 +3845,7 @@ if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven'){
   return {station:q,start:[p.x,p.z,p.y],rays};
  });
  document.documentElement.dataset.leuvenGround=JSON.stringify(probes);
- document.documentElement.dataset.leuven=JSON.stringify({houses:leuvenNeighborhood.buildings.length,branches:leuvenNeighborhood.branches,lamps:leuvenNeighborhood.lamps.length,squares:leuvenNeighborhood.squares.length,animals:leuvenNeighborhood.animals.map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z}))});
+ document.documentElement.dataset.leuven=JSON.stringify({houses:leuvenNeighborhood.buildings.length,branches:leuvenNeighborhood.branches,lamps:leuvenNeighborhood.lamps.length,squares:leuvenNeighborhood.squares.length,places:[...leuvenNeighborhood.villageNodes,...leuvenNeighborhood.secondary].map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z})),animals:leuvenNeighborhood.animals.map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z}))});
 }
 let nextHabitatLayer = null;
 if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {

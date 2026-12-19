@@ -30,14 +30,14 @@ export function softenLeuvenTerrain({heights,gridSize,worldSize,samples,nearest}
 // First Leuven streetscape. The trainer route is read-only: side lanes are visual.
 export function planLeuvenNeighborhood({samples,nearest,ground}) {
  const road=samples.filter(p=>p.segmentId==='leuven-city-route');
- const buildings=[],strips=[],signs=[],branches=[],animals=[],lamps=[],squares=[];
+ const buildings=[],strips=[],signs=[],branches=[],animals=[],lamps=[],squares=[],villageNodes=[],secondary=[];
  const clear=(x,z,gap=5)=>((nearest(x,z,24)?.d)??24)>=gap;
  const project=(p,a,b)=>{
   const dx=b.x-a.x,dz=b.z-a.z,q=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)));
   const x=a.x+q*dx,z=a.z+q*dz;return {x,z,y:a.y+q*(b.y-a.y),d:Math.hypot(p.x-x,p.z-z),q};
  };
  const toward=(p,n,d,t=0)=>({x:p.x+d*n.x+t*p.tx,z:p.z+d*n.z+t*p.tz});
- if(road.length<60)return {buildings,strips,signs,branches,animals,lamps,squares};
+ if(road.length<60)return {buildings,strips,signs,branches,animals,lamps,squares,villageNodes,secondary};
  const normal=(p,side)=>({x:-p.tz*side,z:p.tx*side});
  const offset=(p,n,d)=>({x:p.x+n.x*d,z:p.z+n.z*d});
  const closest=d=>road.reduce((best,p)=>Math.abs(p.segmentProgressMeters-d)<Math.abs(best.segmentProgressMeters-d)?p:best,road[0]);
@@ -58,7 +58,7 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
    }
    if(slices.some((slice,j)=>slice.some(v=>!clear(v.x,v.z,j===0?3.43:Math.min(5.3,3.8+j*.8))||!Number.isFinite(v.y))))continue;
    if(slices.some((s,j)=>j>0&&Math.abs((s[0].y+s[1].y-slices[j-1][0].y-slices[j-1][1].y)/2)>1.8))continue;
-   strips.push({kind:'branch',slices});branches.push({station:p.segmentProgressMeters,x:p.x,z:p.z});
+   strips.push({kind:'branch',slices});branches.push({station:p.segmentProgressMeters,x:p.x,z:p.z,tx:p.tx,tz:p.tz,nx:n.x,nz:n.z});
    const s=offset(p,n,7.15);s.x+=p.tx*3.6;s.z+=p.tz*3.6;
    signs.push({...s,y:ground(s.x,s.z),yaw:Math.atan2(-n.x,-n.z)});
    if(clear(s.x,s.z,6))lamps.push({...s,y:ground(s.x,s.z),yaw:Math.atan2(-n.x,-n.z)});
@@ -118,6 +118,36 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
    const s=offset(p,n,5.95);if(clear(s.x,s.z,5.6))lamps.push({...s,y:ground(s.x,s.z),yaw:Math.atan2(-n.x,-n.z)});
   }
  }
+ // Three readable places, all accessed from the existing side-street axis.
+ const source=branches.find(b=>b.station>=400&&b.station<800)||branches[0];
+ const next=branches.find(b=>b.station>=900)||branches[1];
+ function site(b,{along,lateral,across,depth,kind}){
+  if(!b)return null;
+  const side=Math.sign(lateral),foot=(l,t)=>({x:b.x+b.nx*l+b.tx*t,z:b.z+b.nz*l+b.tz*t});
+  const center=foot(along,lateral);
+  const corners=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([u,v])=>foot(along+across*u/2,lateral+depth*v/2));
+  if(corners.some(p=>!clear(p.x,p.z,9)))return null;
+  const ys=corners.map(v=>ground(v.x,v.z)),hi=Math.max(...ys),low=Math.min(...ys);
+  if(!Number.isFinite(hi)||hi-low>(kind==='plaza'?1.1:.82))return null;
+  if(buildings.some(a=>Math.hypot(a.x-center.x,a.z-center.z)<(Math.max(across,depth)+a.width)/2+.6))return null;
+  const door=foot(along,lateral-side*depth/2),path=foot(along,side*2.35);
+  const y=hi+.04, gap=Math.hypot(door.x-path.x,door.z-path.z);
+  path.y=ground(path.x,path.z)+.065;
+  if(!Number.isFinite(path.y)||gap<.65||gap>8||Math.abs(y-path.y)>1.05)return null;
+  return {...center,kind,station:b.station,y,width:across,depth,yaw:Math.atan2(-b.tx*side,-b.tz*side),
+    foundationLow:low-.04,corners,doorway:door,approach:[path,{x:(path.x+door.x)/2,z:(path.z+door.z)/2,y:(path.y+y)/2+.03},{...door,y:y+.065}]};
+ }
+ const select=(b,config)=>[1,-1].map(side=>site(b,{...config,lateral:config.lateral*side})).find(Boolean);
+ const plaza=select(source,{along:15.5,lateral:7.65,across:8.2,depth:7.2,kind:'plaza'});
+ if(plaza)villageNodes.push(plaza);
+ const workshop=select(source,{along:29,lateral:10.1,across:8,depth:10,kind:'workshop'});
+ if(workshop)villageNodes.push(workshop);
+ if(next){
+  for(const [i,d] of [15.8,23.1,30.4].entries()){
+   const second=site(next,{along:d,lateral:7.25,across:5.7,depth:6,kind:'second-row'});
+   if(second)secondary.push({...second,height:4.7+(i%2)*.72,palette:(i+2)%6,style:i===1?4:2,featured:false});
+  }
+ }
  // Small herds stay in open verge patches, not the dwellings or side-street mouths.
  for(const site of [{a:260,b:418,side:1,kind:'dwerggeit',size:.78},{a:705,b:900,side:-1,kind:'konijn-wildkleur',size:.33}]){
   for(let d=site.a+16;d<site.b && !animals.some(a=>a.kind===site.kind);d+=14){
@@ -135,7 +165,7 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
    }
   }
  }
- return {buildings,strips,signs,branches,animals,lamps,squares};
+ return {buildings,strips,signs,branches,animals,lamps,squares,villageNodes,secondary};
 }
 export function mountLeuvenNeighborhood(T,scene,plan,ground) {
  const base=new T.Group();base.name='Leuven — rijhuizen, voetpaden en zijstraten';scene.add(base);
@@ -161,7 +191,7 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
   const q=new T.Mesh(geo,mat);q.position.set(x,y,z);q.scale.set(w,h,d);q.receiveShadow=true;group.add(q);return q;
  }
  const poles=[],nearBuildings=[];
- for(const a of plan.buildings){
+ for(const a of [...plan.buildings,...plan.secondary]){
   const g=new T.Group(), fine=new T.Group();g.position.set(a.x,a.y,a.z);g.rotation.y=a.yaw;base.add(g);g.add(fine);poles.push(fine);nearBuildings.push(g);
   const {width:w,depth:d,height:h,palette:i,style}=a,front=d/2;
   const trim=style===4 ? material('#dad1be') : stone;
@@ -206,7 +236,7 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
  }
  // Small paths connect visible street-side doors to the outer pavement edge.
  const entryPositions=[],entryIndices=[];
- for(const a of plan.buildings){
+ for(const a of [...plan.buildings,...plan.secondary,...plan.villageNodes]){
   const first=a.approach[0],last=a.approach.at(-1),d=Math.hypot(last.x-first.x,last.z-first.z)||1;
   const nx=-(last.z-first.z)/d*.42,nz=(last.x-first.x)/d*.42,offset=entryPositions.length/3;
   for(const p of a.approach)entryPositions.push(p.x-nx,p.y+.006,p.z-nz,p.x+nx,p.y+.006,p.z+nz);
@@ -256,12 +286,46 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
   box(g,hedge,0,.53,-1.62,3.9,.95,.43);
   box(g,hedge,-1.74,.44,.03,.43,.75,2.6);
  }
+ const workshopObjects=[];
+ for(const a of plan.villageNodes){
+  const g=new T.Group(),{width:w,depth:d}=a;
+  g.position.set(a.x,a.y,a.z);g.rotation.y=a.yaw;base.add(g);nearBuildings.push(g);
+  if(a.kind==='plaza'){
+   const points=a.corners.map(p=>[p.x,(ground?.(p.x,p.z)??a.y)+.07,p.z]).flat();
+   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+   geometry.setAttribute('uv',new T.Float32BufferAttribute([0,0,0,3,4,0,4,3],2));geometry.setIndex([0,2,1,1,2,3]);geometry.computeVertexNormals();
+   const stoneMat=walkMaterial.clone();stoneMat.side=T.DoubleSide;
+   const square=new T.Mesh(geometry,stoneMat);square.receiveShadow=true;base.add(square);
+   g.position.y=ground?.(a.x,a.z)??a.y;
+   box(g,hedge,-w*.44,.5,-d*.39,.56,.8,1.8);
+   box(g,stone,w*.24,.23,-d*.21,1.75,.39,1.75);
+   // A compact paver square remains recognisable even without fine props.
+   const plinth=box(g,edgeMaterial,w*.24,.56,-d*.21,.65,.42,.65);
+   plinth.rotation.y=.35;
+  }else if(a.kind==='workshop'){
+   const h=3.65,front=d/2;
+   box(g,walls[3],0,h/2,0,w,h,d);
+   box(g,stone,0,.06,0,w+.1,.18,d+.1);
+   box(g,roof[0],0,h+.25,0,w+.32,.42,d+.34);
+   box(g,door,0,1.3,front+.045,2.1,2.5,.1);
+   for(const z of [-2.7,2.7])for(const x of [-1,1]){
+    box(g,stone,x*2.56,2.12,z,1.45,1.54,.15);
+   }
+   for(const x of [-1,1]){
+    box(g,glass,x*2.62,2.075,front+.053,1.34,1.28,.074);
+    box(g,metal,x*2.62,2.075,front+.097,.034,1.27,.022);
+   }
+   box(g,stone,0,3.10,front+.066,w*.86,.11,.14);
+   box(g,walls[1],w*.37,h+.85,-d*.29,.63,2.3,.65);
+   workshopObjects.push({g,a});
+  }
+ }
  let added=false,wanted=0;
  const importModels=async()=>{
   if(added)return;added=true;
   const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
   const loader=new GLTFLoader();
-  for(const [name,places] of [['klokgevel',Object.values(facade.userData)],['wegwijzer',plan.signs],['lantaarn',plan.lamps],['bank',plan.squares]]){
+  for(const [name,places] of [['klokgevel',Object.values(facade.userData)],['wegwijzer',plan.signs],['lantaarn',plan.lamps],['bank',[...plan.squares,...plan.villageNodes.filter(a=>a.kind==='plaza').map(a=>({...a,x:a.x-1.6,z:a.z-1.3,y:(ground?.(a.x-1.6,a.z-1.3)??a.y)+.08}))]],['laadpoort',workshopObjects],['zaagtand',workshopObjects]]){
    try {
     if(!places.length)continue;
     const {scene:model}=await loader.loadAsync(new URL('./leuven-streets/'+name+'-Lite.glb',import.meta.url).href);
@@ -271,6 +335,17 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
       const clone=model.clone(true);clone.scale.set(a.width/7.2,1.07,0.82);clone.position.set(0,a.height-1.25,a.depth/2+.11);g.add(clone);templates.push(clone);
      }
      details.userData.facades=templates;for(const m of templates)m.visible=wanted>=65;
+    }else if(name==='laadpoort'||name==='zaagtand'){
+     model.updateMatrixWorld(true);
+     const bounds=new T.Box3().setFromObject(model),sz=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3());
+     if(sz.x<=0||sz.y<=0||sz.z<=0)continue;
+     const mounted=details.userData.industry ||= [];
+     for(const {g,a} of places){
+      const clone=model.clone(true), roof=name==='zaagtand';
+      const scale=roof?[a.width*.76/sz.x,1.13/sz.y,a.depth*.72/sz.z]:[2.25/sz.x,2.55/sz.y,.32/sz.z];
+      clone.scale.set(...scale);clone.position.set(-c.x*scale[0],(roof?3.99:.075)-bounds.min.y*scale[1],(roof?0:a.depth/2+.18)-c.z*scale[2]);
+      g.add(clone);clone.visible=wanted>=65;mounted.push(clone);
+     }
     }else{
      model.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(model),h=bounds.max.y-bounds.min.y;
      for(const a of places){
@@ -332,7 +407,7 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
   }
  },setDetail(detail){
   wanted=detail;base.visible=detail>=19;details.visible=detail>=65;for(const p of poles)p.visible=detail>=48;
-  for(const m of details.userData.facades||[])m.visible=detail>=65;
+  for(const m of [...(details.userData.facades||[]),...(details.userData.industry||[])])m.visible=detail>=65;
   if(detail>=65)importModels().catch(()=>{});
   fauna.visible=detail>=48;fence.visible=detail>=48;if(detail>=48)importAnimals().catch(()=>{});
  }};

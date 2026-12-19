@@ -17,6 +17,15 @@ test('Leuven streetscape joins the road without replacing it, all builds stay se
  assert.ok(plan.buildings.length>=30);
  assert.ok(plan.branches.length>=2);
  assert.ok(plan.lamps.length>=6&&plan.squares.length>=3);
+ assert.deepEqual(plan.villageNodes.map(a=>a.kind),['plaza','workshop']);
+ assert.ok(plan.secondary.length>=2);
+ for(const a of [...plan.secondary,...plan.villageNodes]){
+  assert.ok(a.corners.every(c=>nearest(c.x,c.z).d>=9),'stays behind main road');
+  const [lane,,door]=a.approach,dx=lane.x-door.x,dz=lane.z-door.z;
+  assert.ok((dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw))/Math.hypot(dx,dz)>.95,'door/access follow the side street');
+  assert.ok(plan.branches.some(b=>Math.abs(a.station-b.station)<.01));
+ }
+
  assert.deepEqual([...new Set(plan.animals.map(a=>a.kind))],['dwerggeit','konijn-wildkleur']);
  assert.ok(plan.animals.every(a=>nearest(a.x,a.z)?.d>=7));
  assert.ok(plan.animals.every(a=>plan.buildings.every(b=>Math.hypot(a.x-b.x,a.z-b.z)>=9)));
