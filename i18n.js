@@ -24,14 +24,25 @@
   const textState = new WeakMap();
   const attributeState = new WeakMap();
   const normalize = value => value.replace(/\s+/g, ' ').trim();
-  const translate = (source, variables = {}) => {
-    if (language === 'en') return source.replace(/\{(\w+)\}/g, (match, key) => variables[key] ?? match);
-    const dictionary = messages[language] || {};
-    let result = dictionary[source] || source;
-    if (result === source) for (const [template, translated] of Object.entries(dictionary)) {
+  const emptyDictionary = {};
+  const dynamicTemplates = new WeakMap();
+  function templatesFor(dictionary) {
+    if (dynamicTemplates.has(dictionary)) return dynamicTemplates.get(dictionary);
+    const templates = [];
+    for (const [template, translated] of Object.entries(dictionary)) {
       if (!template.includes('{')) continue;
       const parts = template.split(/\{[^}]+\}/g);
       const pattern = new RegExp(`^${parts.map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('([\\s\\S]*?)')}$`);
+      templates.push({ pattern, translated });
+    }
+    dynamicTemplates.set(dictionary, templates);
+    return templates;
+  }
+  const translate = (source, variables = {}) => {
+    if (language === 'en') return source.replace(/\{(\w+)\}/g, (match, key) => variables[key] ?? match);
+    const dictionary = messages[language] || emptyDictionary;
+    let result = dictionary[source] || source;
+    if (result === source) for (const { pattern, translated } of templatesFor(dictionary)) {
       const match = source.match(pattern);
       if (!match) continue;
       let index = 1;
