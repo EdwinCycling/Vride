@@ -1819,7 +1819,8 @@ import { KPI_FAMILY_ORDER, compactKpiLabel, kpiIcon } from './assets/ride-kpi-la
 import { createRideEnergy, updateRideEnergy, estimateRideKcal, rideHourRate, rideDisplayFormat } from './assets/ride-metric-preferences.js?v=1';
 import { mountRideHistory } from './assets/ride-history-ui.js?v=3';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife } from './assets/ride-roadside-life.js?v=6';
+import { createRoadsideLife } from './assets/ride-roadside-life.js?v=8';
+import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { previewRideCorner, trimRideCornerSpeed } from './assets/ride-cornering.js?v=1';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=4';
@@ -10369,6 +10370,30 @@ const roadsideLife = createRoadsideLife(THREE,{
   roadClearance:(x,z)=>nearRoad(x,z,16)?.d ?? Infinity,
   isWater:(x,z)=>WORLD_ROUTE && pinePondContains(x,z,1)
 });
+let wildlifeSurfaceCache;
+function crossingRoadHeight(station,lateral){
+ if(wildlifeSurfaceCache?.station!==station)
+  wildlifeSurfaceCache={station,center:sampleRoadContact(station,0,{})};
+ const center=wildlifeSurfaceCache.center;
+ if(!center)return undefined;
+ return worldRideSurface.heightAt(center,center.x-center.tz*lateral,center.z+center.tx*lateral,center.y);
+}
+const wildlifeSegments = new Map((WORLD_ROUTE?worldRouteGraph.segments:[]).map(edge=>[edge.id,edge]));
+function wildlifeRegion(id){
+ if(/stelvio|alpine/.test(id))return 'alpine';
+ if(/pine|forest/.test(id))return 'woodland';
+ if(/coast|bay/.test(id))return 'coastal';
+ return 'flat';
+}
+function crossingOnWorld(ride,paused){
+ if(!WORLD_ROUTE||!ride||worldSelectedTrial||worldRaceStarted||window.vrideWorldRaceConfig?.enabled||onlineRiderModels.size||(window.vrideOtherRiders||[]).length)return undefined;
+ return {routeKey:worldRouteChoice.routeId||worldRouteChoice.startId+':'+worldRouteChoice.direction,
+   movingForward:st.v>=1,paused,speedMps:st.v,surfaceY:crossingRoadHeight,
+   canUse:({station,center,before,after})=>canUseWorldWildlifeCrossing({center,before,after,
+    segmentLength:wildlifeSegments.get(center.id)?.lengthMeters,
+    pacerNear:pacerSession.riders.some(r=>!r.pending&&!r.finished&&Math.abs(Number(r.routeS)-station)<58),
+    liveRider:onlineRiderModels.size>0,joinNear:!!(center.junctionProbe||before.junctionProbe||after.junctionProbe)})};
+}
 let lean = 0, phase = 0, huT = 0, first = true, playerBike = null;
 function updateVisiblePlayerBike() {
   const active=cameraViewIndex>=2 && !!window.icsaActivity;
@@ -11110,8 +11135,9 @@ function tick() {
   mountainPassSeries?.update(pose.p,camera,uTime.value);
   const ride = window.icsaActivity;
   roadsideLife.update({rideId:ride?.id,position:WORLD_ROUTE?st.s:st.dist,detail:settings.graphicsDetail,time:uTime.value,
+    region:wildlifeRegion(WORLD_ROUTE?worldRouteRuntime.getState().segmentId??'':''),crossing:crossingOnWorld(ride,paused),
     maxMeters:worldSelectedTrial?.distanceMeters ?? (WORLD_ROUTE || LOOP_ROUTE ? Infinity : LEN)});
-  if(testTrainerEnabled) document.documentElement.dataset.roadsideLife = String(roadsideLife.visibleActors());
+  if(testTrainerEnabled){document.documentElement.dataset.roadsideLife = String(roadsideLife.visibleActors());document.documentElement.dataset.wildlifeCrossing=String(roadsideLife.crossingActive());if(localTestParams?.get('audit')==='wildlife')document.documentElement.dataset.wildlifeAudit=JSON.stringify(roadsideLife.audit());}
   if (!activeGraphicsProfile.composerEnabled || !composer) renderer.render(scene, camera); else composer.render();
   if (first && window.__ICSA_BOOT) {
     window.__ICSA_BOOT.firstRenderDurationMs = Math.round(performance.now() - renderStartedAt);

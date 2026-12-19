@@ -1,4 +1,5 @@
-import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=5';
+import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=6';
+import { crossingCandidates, validateWildlifeCrossing, wildlifeCrossingPose, wildlifeFlyoverPose, WILDLIFE_CROSSING, WILDLIFE_FLYOVER_SECONDS } from './ride-wildlife-crossing.js?v=2';
 export const ROADSIDE_LIFE_SPACING = 340;
 function randomOf(...keys) {
   let n=2166136261;
@@ -11,14 +12,16 @@ function randomOf(...keys) {
   };
 }
 
-export function planRoadsideLife(rideId,cell) {
+export function planRoadsideLife(rideId,cell,region='') {
   if(cell<0)return null;
   const r=randomOf(rideId,cell), position=cell*ROADSIDE_LIFE_SPACING+64+r()*195, chance=r(), side=r()<.5?-1:1;
   const firstFeedCell=2+Math.floor(randomOf(rideId,'first-feed')()*4);
   const kind=cell===0?'fans':cell===1?'wildlife':cell===firstFeedCell||chance<.12?'feed':chance<.40?'fans':chance<.72?'wildlife':null;
   if(!kind)return null;
   const count=kind==='feed'?1+Math.floor(r()*3):kind==='fans'?2+Math.floor(r()*7):1+Math.floor(r()*5);
-  return {cell,position,kind,count,side,species:['sheep','hare','bird'][Math.floor(r()*3)]};
+  const regional={alpine:['sheep','bird','bird','hare'],flat:['hare','sheep','bird','hare'],coastal:['bird','bird','hare'],woodland:['hare','hare','bird','sheep']};
+  const species=regional[region]??['sheep','hare','bird'];
+  return {cell,position,kind,count,side,species:species[Math.floor(r()*species.length)]};
 }
 
 export function roadsideLifeBudget(detail) {
@@ -36,7 +39,10 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     bird:new T.SphereGeometry(1,6,4)
   };
   const materials=new Map(), active=new Map();
-  let activeRide=null,lastPosition=Infinity,lastDetail=null,dirtyModels=false;
+  let activeRide=null,lastPosition=Infinity,lastDetail=null,lastRegion=null,dirtyModels=false;
+  let crossingRide=null,crossingRoute=null,activeCrossing=null,lastProbe=-Infinity;
+  const seenCrossings=new Set();
+  function clearCrossing(){if(!activeCrossing)return;root.remove(activeCrossing.actor.body);activeCrossing.actor.dispose?.();activeCrossing=null;}
   const detailed=createDetailedRoadsideModels(T,()=>{dirtyModels=true;});
   function drop(entry){root.remove(entry.group);for(const actor of entry.actors)actor.dispose?.();}
   function material(color){
@@ -104,12 +110,12 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     const bodyScale=.86+r()*.27;body.scale.setScalar(bodyScale);
     return {body,animate(t){skull.rotation.x=Math.sin(t*1.8)*.26;legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(t*3+i*Math.PI)*.26;});}};
   }
-  function pickSpot(progress,side,offset,drift,playerPosition){
+  function pickSpot(progress,side,offset,drift,playerPosition,maxDrop=4){
     const road=roadAt(progress, playerPosition);
     if(!road || road.kind==='deck')return null;
     const x=road.x-road.tz*side*offset+road.tx*drift,z=road.z+road.tx*side*offset+road.tz*drift;
     const y=groundAt(x,z);
-    if(!Number.isFinite(y)||Math.abs(road.y-y)>4||isWater(x,z)||roadClearance(x,z)<4.4)return null;
+    if(!Number.isFinite(y)||Math.abs(road.y-y)>maxDrop||isWater(x,z)||roadClearance(x,z)<4.4)return null;
     return {x,z,y,yaw:Math.atan2(road.x-x,road.z-z),tx:road.tx,tz:road.tz,side};
   }
   function mount(plan,budget,rideId,playerPosition,detail) {
@@ -120,9 +126,10 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       const side=i===0||r()>.26?plan.side:-plan.side;
       const distance=feed?5.0:wildlife?(bird?8:11)+r()*11:5.7+r()*3.2;
       const at=plan.position+(i-(count-1)/2)*(wildlife?3.5:1.55)+(r()-.5)*.8;
-      const spot=pickSpot(at,side,distance,(r()-.5)*2,playerPosition) || pickSpot(at,-side,distance+1,(r()-.5)*2,playerPosition);
+      const drift=(r()-.5)*2, maxDrop=wildlife?4:1.35;
+      const spot=pickSpot(at,side,distance,drift,playerPosition,maxDrop) || pickSpot(at,-side,distance,drift,playerPosition,maxDrop) || (!wildlife&&([5.4,6.1,7.1,8.4].flatMap(gap=>[side,-side].map(s=>pickSpot(at,s,gap,drift,playerPosition,maxDrop))).find(Boolean)));
       if(!spot)continue;
-      const key=feed?'feed':bird?(i%2===0?'buzzard':'kestrel'):wildlife?plan.species==='hare'?'hare':null:'spectator';
+      const key=feed?'feed':bird?(i%2===0?'buzzard':'kestrel'):wildlife?plan.species==='hare'?'hare':null:((i+(plan.kind==='feed'?1:plan.cell))%2===0?'clap':'wave');
       const richer=key&&detail>=65&&i<3?detailed.mount(key):null;
       const actor=richer??(wildlife?animal(rideId+':'+plan.cell+':'+i,plan.species):person(rideId+':'+plan.cell+':'+i,feed));
       actor.body.position.set(spot.x,spot.y,spot.z);actor.body.rotation.y=spot.yaw;
@@ -131,25 +138,55 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     root.add(group);return {group,actors};
   }
   return {
-    update({rideId,position,detail,time,maxMeters=Infinity}){
-      if(rideId!==activeRide || detail!==lastDetail || dirtyModels){
+    update({rideId,position,detail,time,maxMeters=Infinity,region='',crossing}){
+      if(crossingRide!==rideId){seenCrossings.clear();crossingRide=rideId;lastProbe=-Infinity;clearCrossing();}
+      if(crossingRoute!==crossing?.routeKey){crossingRoute=crossing?.routeKey;lastProbe=-Infinity;clearCrossing();}
+      if(!crossing||crossing.paused||!crossing.movingForward)clearCrossing();
+      if(rideId!==activeRide || detail!==lastDetail || region!==lastRegion || dirtyModels){
         dirtyModels=false; for(const entry of active.values()) drop(entry);
-        active.clear();activeRide=rideId;lastDetail=detail;lastPosition=Infinity;
+        active.clear();activeRide=rideId;lastDetail=detail;lastRegion=region;lastPosition=Infinity;
       }
       root.visible=!!rideId;
       if(!rideId)return;
       const budget=roadsideLifeBudget(detail);
-      if(detail>=65) for(const key of ['feed','spectator','hare','buzzard','kestrel']) detailed.request(key);
+      if(detail>=65) for(const key of ['feed','clap','wave','hare','buzzard','kestrel']) detailed.request(key);
       if(Math.abs(position-lastPosition)>4){
         lastPosition=position;
         const want=new Set();
         for(let cell=Math.floor((position-budget.rear)/ROADSIDE_LIFE_SPACING);cell<=Math.floor((position+budget.ahead)/ROADSIDE_LIFE_SPACING);cell++){
-          const plan=planRoadsideLife(rideId,cell);
+          const plan=planRoadsideLife(rideId,cell,region);
           if(!plan||plan.position<position-budget.rear||plan.position>position+budget.ahead||plan.position>=maxMeters-12)continue;
           want.add(cell);
           if(!active.has(cell))active.set(cell,mount(plan,budget,rideId,position,detail));
         }
         for(const [cell,entry] of active)if(!want.has(cell)){drop(entry);active.delete(cell);}
+      }
+      if(crossing?.routeKey&&!crossing.paused&&crossing.movingForward&&Number.isFinite(time)){
+        const limits=WILDLIFE_CROSSING;
+        const standingActors=[...active.values()].reduce((count,entry)=>count+entry.actors.length,0);
+        if(activeCrossing&&standingActors>=budget.maxActors)clearCrossing();
+        if(!activeCrossing&&standingActors<budget.maxActors&&Math.abs(position-lastProbe)>=4){
+          lastProbe=position;
+          for(const plan of crossingCandidates(rideId,crossing.routeKey,position)){
+            if(seenCrossings.has(plan.key))continue;
+            const surface=validateWildlifeCrossing(plan,{...crossing,position,maxMeters,roadAt,groundAt,roadClearance,isWater});
+            if(!surface)continue;
+            const species=plan.type==='bird'?'bird':'hare';
+            if(species==='bird' && ![0,.25,.5,.75,1].every(phase=>wildlifeFlyoverPose(plan,phase,{roadAt,groundAt,position})))continue;
+            const actor=(detail>=65?detailed.mount(species==='bird'?'kestrel':'hare'):null)??animal(plan.key,species);
+            actor.body.name=species==='bird'?'Visual bird flyover':'Visual hare crossing';root.add(actor.body);
+            seenCrossings.add(plan.key);activeCrossing={actor,plan,surface,start:time};break;
+          }
+        }
+        if(activeCrossing){
+          const {actor,plan,surface,start}=activeCrossing,bird=plan.type==='bird',phase=(time-start)/(bird?WILDLIFE_FLYOVER_SECONDS:limits.duration);
+          if(phase<0||phase>=1||(!bird&&plan.station-position<=limits.clearance)||!Number.isFinite(crossing.speedMps)||crossing.speedMps>limits.maxSpeed)clearCrossing();
+          else{
+            const p=bird?wildlifeFlyoverPose(plan,phase,{roadAt,groundAt,position}):wildlifeCrossingPose(plan,phase,surface);
+            if(!p)clearCrossing();
+            else{actor.body.position.set(p.x,p.y,p.z);actor.body.rotation.y=p.yaw;const flap=bird?Math.max(0,1-Math.abs(phase-.22)/.10)+Math.max(0,1-Math.abs(phase-.70)/.10):0;actor.animate(bird?flap*.16:(time-start)*1.8,1);}
+          }
+        }
       }
       for(const entry of active.values())for(const actor of entry.actors){
         const {body,spot}=actor,t=time+actor.wave,near=Math.max(0,1-Math.abs(actor.at-position)/23);
@@ -170,6 +207,8 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
         }
       }
     },
-    visibleActors:()=>[...active.values()].reduce((sum,entry)=>sum+entry.actors.length,0),
+    visibleActors:()=>[...active.values()].reduce((sum,entry)=>sum+entry.actors.length,Number(!!activeCrossing)),
+    crossingActive:()=>!!activeCrossing,
+    audit:()=>({models:[...active.values()].flatMap(e=>e.actors.map(x=>x.body.name||'procedural')),crossing:activeCrossing?.plan.type??null}),
   };
 }

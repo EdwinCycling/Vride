@@ -6,7 +6,7 @@ import {roadsideHighDetailKinds} from '../assets/ride-roadside-models.js';
 const directory=new URL('../assets/roadside-models/',import.meta.url);
 test('The detailed roadside pack is self-contained with matching animations and bounded import sizes',()=>{
   let total=0;
-  for(const [name,clips] of Object.entries({bidonaanreiker:['Handup','Bottle follow','Bottle cap follow','Face reaction'],toeschouwer:['Cheer'],buizerd:['SOAR L','SOAR R'],torenvalk:['HOVER L','HOVER R'],haas:['Hare hop prototype']})){
+  for(const [name,clips] of Object.entries({bidonaanreiker:['Handup','Bottle follow','Bottle cap follow','Face reaction'],'rocketbox-klapper':['Clap','Crowd face'],'rocketbox-zwaaier':['Wave','Crowd face'],buizerd:['SOAR L','SOAR R'],torenvalk:['HOVER L','HOVER R'],haas:['Hare hop prototype']})){
     const b=fs.readFileSync(new URL(name+'.glb',directory));
     assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(4),2);
     assert.equal(b.readUInt32LE(8),b.length);
@@ -26,8 +26,8 @@ test('The detailed roadside pack is self-contained with matching animations and 
         assert.ok(paths.includes('rotation')&&paths.includes('translation'),clip);
       }
     }
-    if(name==='toeschouwer')assert.ok(glb.nodes.every(n=>!/bottle/i.test(n.name||'')));
+    if(name.startsWith('rocketbox-'))assert.ok(glb.nodes.every(n=>!/bottle/i.test(n.name||'')));
   }
-  assert.ok(total<3_000_000);
-  assert.deepEqual(roadsideHighDetailKinds,['feed','spectator','hare','buzzard','kestrel']);
+  assert.ok(total<4_400_000);
+  assert.deepEqual(roadsideHighDetailKinds,['feed','clap','wave','hare','buzzard','kestrel']);
 });

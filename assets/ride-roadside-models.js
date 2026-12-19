@@ -1,7 +1,8 @@
 
 const assets={
-  feed:{file:'bidonaanreiker',assetVersion:5,dimension:'y',size:1.75,rot:0,animated:'feed'},
-  spectator:{file:'toeschouwer',dimension:'y',size:1.74,rot:0,animated:'cheer'},
+  feed:{file:'bidonaanreiker',assetVersion:6,dimension:'y',size:1.75,rot:0,animated:'feed'},
+  clap:{file:'rocketbox-klapper',dimension:'y',size:1.69,rot:0,animated:'crowd'},
+  wave:{file:'rocketbox-zwaaier',dimension:'y',size:1.79,rot:0,animated:'crowd'},
   hare:{file:'haas',dimension:'z',size:.59,rot:0},
   buzzard:{file:'buizerd',dimension:'x',size:1.23,rot:0,air:true},
   kestrel:{file:'torenvalk',dimension:'x',size:.73,rot:0,air:true}
@@ -33,7 +34,8 @@ export function createDetailedRoadsideModels(T,loaded){
     if(spec.animated==='cheer')model.traverse(object=>{if(/^Bottle (body|lid)/i.test(object.name))object.visible=false;});
     orient.rotation.y=spec.rot; orient.add(model);
     position.add(orient); position.position.set(-center.x,spec.air?-center.y:-bottom,-center.z);body.add(position);body.scale.setScalar(scale);
-    const clips=glb.animations.filter(clip=>clip.duration>0&&(spec.animated!=='cheer'||/cheer/i.test(clip.name))), mixer=clips.length ? new T.AnimationMixer(model) : null;
+    body.name='vRide roadside '+key;
+    const clips=glb.animations.filter(clip=>clip.duration>0&&(spec.animated!=='crowd'||/^(Clap|Wave|Crowd face)$/.test(clip.name))), mixer=clips.length ? new T.AnimationMixer(model) : null;
     const duration=Math.max(0,...clips.map(clip=>clip.duration));
     if(mixer)for(const clip of clips)mixer.clipAction(clip).play();
     const trails=spec.animated==='feed';
