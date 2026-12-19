@@ -45,6 +45,13 @@ function clearFootprint(index, anchors, shape) {
  return true;
 }
 const offset=(p,d,y)=>({x:p.x-p.tz*d,y,z:p.z+p.tx*d});
+// Undulating shelves share pavement and terrain contact points with the old
+// profile. Vary their phase along the road, not their footprint near hairpins.
+export function alpineRetainingProfile(t,phase,strength){
+  if(t<=0||t>=1||strength<=0)return t;
+  const envelope=Math.sin(Math.PI*t);
+  return t+Math.min(1,strength)*envelope*(.052*Math.sin(Math.PI*4*t+phase)+.014*Math.sin(Math.PI*2*t-phase*.65));
+}
 function sidesAt(p,groundHeight,index) {
  return [-1,1].map(side=>{
    const top=p.y+.015, edge=offset(p,side*3.65,top);
@@ -74,7 +81,10 @@ function sidesAt(p,groundHeight,index) {
    const stone=gap>2.3 && reach<Math.min(gap*.74,28);
    const rings=[edge];
    for(const t of [.13,.29,.45,.62,.77,.89]) {
-     const f=stone?t:.45*t+.55*t*t*(3-2*t);
+     const wall=ALPINE_IDS.has(p.segmentId)&&p.y>=800?clamp((gap-4)/13,0,1)*clamp((p.y-800)/60,0,1):0;
+     const phase=p.x*.044-p.z*.031+Math.sin(p.z*.062)*.9+side*.8;
+     const band=alpineRetainingProfile(t,phase,wall*(stone?1:.70));
+     const f=stone?band:.45*band+.55*band*band*(3-2*band);
      const rock=.50+.24*Math.sin(p.x*.095+p.z*.047+t*5)+.19*Math.sin(p.z*.122-p.x*.06+t*7);
      const relief=stone?0:Math.min(1.05+3.65*deep,reach*.075)*Math.sin(t*Math.PI)*(rock-.4);
      rings.push(offset(p,side*(3.65+t*reach),top+(toe.y-top)*f+relief));
