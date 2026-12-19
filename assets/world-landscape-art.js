@@ -37,14 +37,20 @@ export function landscapeZoneWeight(bounds, x, z) {
 export function makeFieldMap(THREE, canvas2d) {
   const [canvas, ctx] = canvas2d(512, 512);
   const rows = [0, 55, 144, 212, 286, 357, 446, 512];
-  ctx.fillStyle = '#6f855c'; ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = '#87956c'; ctx.fillRect(0, 0, 512, 512);
   for (let row = 0; row < rows.length - 1; row++) {
     let x = -24;
     for (let k = 0; x < 516; k++) {
       const w = Math.round(41 + 82 * noise(row, k, 1)), y = rows[row] + 1, h = rows[row + 1] - y - 1;
       const palette = ['#9abb82', '#819f70', '#a5b67b', '#a1af7b', '#b7ac76', '#b5c78b', '#8ba878'];
       ctx.fillStyle = palette[Math.floor(palette.length * noise(row, k, 2))];
-      ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+      // A low-contrast headland rather than outlining every field.
+      ctx.globalAlpha=.46;
+      ctx.fillRect(x+1,y+1,w-2,h-2);
+      ctx.globalAlpha=.62;
+      ctx.fillRect(x+2,y+2,w-4,h-4);
+      ctx.globalAlpha=1;
+      ctx.fillRect(x+3,y+3,w-6,h-6);
       ctx.save(); ctx.beginPath(); ctx.rect(x + 1, y + 1, w - 2, h - 2); ctx.clip();
       ctx.strokeStyle = noise(row, k, 3) < .5 ? '#365829' : '#f2e6a3';
       ctx.globalAlpha = .12 + noise(row, k, 4) * .18; ctx.lineWidth = 1.15;
@@ -78,6 +84,8 @@ export function patchLandscapeShader(shader, THREE, fieldMap, zones, enabled) {
     float f1 = vrideFieldsAt(fieldPosition, uVrideFieldZones[1]);
     float f2 = vrideFieldsAt(fieldPosition, uVrideFieldZones[2]);
     float fieldPresence = max(f0, max(f1, f2));
+    vec3 fieldNormal=normalize(cross(dFdx(vTerrainWorld),dFdy(vTerrainWorld)));
+    float cultivatedSlope=smoothstep(.64,.94,abs(fieldNormal.y));
     if(fieldPresence > 0.0 && vTerrainDist < 3250.0) {
       vec2 p = mat2(.934, -.357, .357, .934) * fieldPosition;
       // Field margins follow broad natural swells instead of a repeating Cartesian quilt.
@@ -89,7 +97,7 @@ export function patchLandscapeShader(shader, THREE, fieldMap, zones, enabled) {
       vec3 tone = (parcel - vec3(.57, .64, .45)) * vec3(1.95, 1.64, 1.82) + vec3(.99,1.06,.96);
       tone *= mix(vec3(1.02, .99, .95), vec3(1.25, 1.08, .83), italy);
       float faded = (1.0 - smoothstep(1600.0, 3250.0, vTerrainDist))
-        * (1.0 - smoothstep(.30, .58, vMix.x)) * fieldPresence;
+        * (1.0 - smoothstep(.30, .58, vMix.x)) * fieldPresence * mix(.30,1.,cultivatedSlope);
       gc *= mix(vec3(1.0), tone, faded);
     }`);
 }
@@ -131,7 +139,7 @@ export function planLandscapeProps({ segments, nearRoad, groundHeight, detail = 
     const start = result.length;
     candidateSegment=segment.id;
     if (biome==='flanders') {
-      for (const [j,position] of [0.026,.176,.438,.671,.905].entries()) {
+      for (const [j,position] of [0.026,.157,.176,.438,.671,.905].entries()) {
         const m=segment.lengthMeters*position+23,c=sample(m/segment.lengthMeters);
         const a=sample((m-10)/segment.lengthMeters),b=sample((m+10)/segment.lengthMeters), len=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
         const tx=(b[0]-a[0])/len,tz=(b[1]-a[1])/len,yaw=Math.atan2(-tz,tx);
