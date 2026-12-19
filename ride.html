@@ -1894,13 +1894,15 @@ import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
 import { analyzeRidePower, buildActivityProfile, renderActivityProfileSvg } from './assets/activity-analysis-chart.js?v=2';
 import { renderRideDetail } from './assets/activity-detail-dashboard.js?v=1';
-import { createRideDiagnostics } from './assets/ride-diagnostics.js?v=1';
+import { createRideDiagnostics } from './assets/ride-diagnostics.js?v=2';
+import { createFramePacingReport } from './assets/ride-frame-pacing.js?v=1';
 
 window.__ICSA_BOOT?.setProgress('module-imports-ready', 7, 'Loading cycling engine');
 const V3 = THREE.Vector3;
 const $ = id => document.getElementById(id);
 const rideDiagnostics=createRideDiagnostics({storage:sessionStorage,version:window.VRIDE_VERSION});
 const traceRide=(event,data={})=>rideDiagnostics.add(event,data);
+const framePacing=createFramePacingReport();
 const traceRoute=search=>{const params=new URLSearchParams(search);return params.get('route')||params.get('trial')||params.get('course')||'valley';};
 traceRide('page-open',{route:traceRoute(location.search)});
 $('rideDiagnosticToggle').addEventListener('toggle',()=>{
@@ -10264,7 +10266,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   $('chooseExportFolder').onclick=async()=>{try{if(!window.showDirectoryPicker)throw new Error('Folder access is not supported in this browser. Downloads remain available.');const handle=await window.showDirectoryPicker({mode:'readwrite'});await setFolder(handle);$('exportFolderStatus').textContent=`Export folder selected: ${handle.name}`;}catch(err){if(err.name!=='AbortError')$('exportFolderStatus').textContent=err.message}};
   const prefs=exportPrefs();$('autoSyncStrava').checked=!!prefs.stravaAutomatic;$('autoSyncStrava').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),stravaAutomatic:e.target.checked}));};$('autoExportActivities').checked=!!prefs.automatic;$('autoExportActivities').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),automatic:e.target.checked}));};
   getFolder().then(handle=>{if(handle)$('exportFolderStatus').textContent=`Export folder selected: ${handle.name} (permission may need renewal)`}).catch(()=>{});
-  setInterval(()=>{if(!activity)return;snap();if(!activity.paused){const now=performance.now(),running=elapsed+(now-segment)/1000;activity.samples=telemetry.samples.filter((_,i)=>i%5===0).slice(-2500).map(x=>({elapsed:Math.max(0,Math.round(x.elapsed||0)),distanceMeters:Math.round(x.distanceMeters||0),power:x.power,speed:x.speed,cadence:x.cadence,heartRate:x.heartRate,grade:x.grade,...(x.virtualSaharaOffset?{virtualSaharaOffset:x.virtualSaharaOffset,elevation:x.elevation}:{})}));activity.durationSeconds=running;try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}}},5000);
+  setInterval(()=>{if(!activity)return;const checkpointAt=performance.now();snap();if(!activity.paused){const now=performance.now(),running=elapsed+(now-segment)/1000;activity.samples=telemetry.samples.filter((_,i)=>i%5===0).slice(-2500).map(x=>({elapsed:Math.max(0,Math.round(x.elapsed||0)),distanceMeters:Math.round(x.distanceMeters||0),power:x.power,speed:x.speed,cadence:x.cadence,heartRate:x.heartRate,grade:x.grade,...(x.virtualSaharaOffset?{virtualSaharaOffset:x.virtualSaharaOffset,elevation:x.elevation}:{})}));activity.durationSeconds=running;try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}framePacing.snapshot(checkpointAt,performance.now());}},5000);
   addEventListener('pagehide',snap);
   window.icsaElapsed=()=>elapsed+(activity&&!activity.paused?(performance.now()-segment)/1000:0);
   window.vrideCompanionGetSnapshot = () => {
@@ -10941,7 +10943,7 @@ function drawOnlineRiders() {
 }
 
 let fpsFrameCount = 0, fpsAccumTime = 0, windHudRefreshAt = 0;
-let frameWindowStart = 0, frameWindow = [];
+let recordingFramePacing = false;
 function tick() {
   const rawDt = clock.getDelta();
   const dt = Math.min(rawDt, 0.05);
@@ -10963,15 +10965,12 @@ function tick() {
     currentFps = null;
   }
   const frameNow=performance.now();
-  if (window.icsaActivity && !paused && !document.hidden) {
-    if (!frameWindowStart) frameWindowStart = frameNow;
-    if (rawDt > 0 && rawDt < 1) frameWindow.push(rawDt * 1000);
-    if (frameNow - frameWindowStart >= 10000 && frameWindow.length) {
-      frameWindow.sort((a,b)=>a-b);
-      traceRide('frame-timing',{frames:frameWindow.length,frameP95:frameWindow[Math.floor(frameWindow.length*.95)],worstFrame:frameWindow.at(-1)});
-      frameWindow=[];frameWindowStart=frameNow;
-    }
-  } else if (frameWindowStart) { frameWindowStart=0;frameWindow=[]; }
+  const recordPacing=!!window.icsaActivity&&!paused&&!document.hidden;
+  if(recordPacing){
+    const summary=framePacing.record({now:frameNow,delta:rawDt*1000,at:Math.round(st.dist)});
+    if(summary)traceRide('frame-timing',summary);
+  }else if(recordingFramePacing)framePacing.reset();
+  recordingFramePacing=recordPacing;
   if(frameNow>=windHudRefreshAt){windHudRefreshAt=frameNow+90;updateWindVisual();}
   if(windMarkers.length){
    const ref=worldRouteRuntime.sampleSurfaceAt(st.s),dir=ref?.id==='windy-canyon'?ref.direction:(worldRouteChoice.direction==='reverse'?-1:1);
@@ -11209,7 +11208,9 @@ function tick() {
     region:wildlifeRegion(WORLD_ROUTE?worldRouteRuntime.getState().segmentId??'':''),crossing:crossingOnWorld(ride,paused),
     maxMeters:worldSelectedTrial?.distanceMeters ?? (WORLD_ROUTE || LOOP_ROUTE ? Infinity : LEN)});
   if(testTrainerEnabled){document.documentElement.dataset.roadsideLife = String(roadsideLife.visibleActors());document.documentElement.dataset.wildlifeCrossing=String(roadsideLife.crossingActive());if(localTestParams?.get('audit')==='wildlife')document.documentElement.dataset.wildlifeAudit=JSON.stringify(roadsideLife.audit());}
+  const frameRenderAt=recordPacing?performance.now():0;
   if (!activeGraphicsProfile.composerEnabled || !composer) renderer.render(scene, camera); else composer.render();
+  const frameHudAt=recordPacing?performance.now():0;
   if (first && window.__ICSA_BOOT) {
     window.__ICSA_BOOT.firstRenderDurationMs = Math.round(performance.now() - renderStartedAt);
     window.__ICSA_BOOT.firstFrameAt = performance.now();
@@ -11217,6 +11218,7 @@ function tick() {
   }
   drawRideElevationProfile();
   updateRideGpxMap();
+  if(recordPacing)framePacing.endFrame(frameRenderAt-frameNow,frameHudAt-frameRenderAt,performance.now()-frameHudAt);
   if (first) { first = false; $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 900); }
   requestAnimationFrame(tick);
 }
