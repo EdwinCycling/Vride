@@ -10,7 +10,7 @@ test('race route picker keeps closed road circuits including the windy road', ()
   assert.deepEqual(eligible, [
     'track-one', 'coast-short', 'coast-long', 'windy-ride', 'coast-greenfell', 'windy-greenfell',
     'greenfell', 'bay-hills', 'stelvio', 'stelvio-two', 'stelvio-three', 'all-climbs', 'stelvio-pienza-xl', 'leuven-city',
-    'tuesday-group-ride-flanders', 'tuesday-group-ride-border', 'pienza', 'lowlands-duo',
+    'tuesday-group-ride-flanders', 'tuesday-group-ride-border', 'pienza', 'pienza-reverse', 'lowlands-duo',
     'borderlands-pienza-duo', 'four-gpx-grand-tour', 'coast-gpx-grand-tour', 'total-all'
   ]);
 });

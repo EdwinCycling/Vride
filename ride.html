@@ -1837,7 +1837,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createOneKmOvalCurve, createLapTimingState, updateLapTiming, getLapTimingSnapshot, formatLapTime } from './assets/track-lap-engine.js';
 import { createOneKmTrackVisuals, TRACK_SURFACE_WIDTH_METERS } from './assets/one-km-track-scene.js';
 import { mountTrackLapHud, renderOneKmTrackPreview } from './assets/track-lap-ui.js';
-import { getPienzaClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=1';
+import { getPienzaClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=2';
 import { mountClimbEventHud } from './assets/climb-event-ui.js?v=2';
 import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions } from './assets/mountain-pass.js';
 import { mountRaceHud } from './assets/race-hud.js?v=2';
@@ -1853,7 +1853,7 @@ import { roadsideCandidates } from './assets/world-roadside.js?v=2';
 import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=2';
 import { windyCanyonWind, windMarkerPose, windScreenFlow } from './assets/world-windy.js?v=3';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas } from './assets/world-atlas-picker.js?v=1';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=24';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=25';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline } from './assets/world-coast.js?v=2';
 import { buildStelvioRoadSupports } from './assets/stelvio-road-support.js?v=1';
@@ -7994,7 +7994,7 @@ function chooseWorldCircuit(routeId,{focusRoute=true}={}) {
   renderWorldRouteComparison();
 }
 let worldRaceEnabled = false, worldRaceDifficulty = 'around';
-const worldGpxCircuitIds = new Set(['leuven-city', 'tuesday-group-ride-flanders', 'tuesday-group-ride-border', 'pienza']);
+const worldGpxCircuitIds = new Set(['leuven-city', 'tuesday-group-ride-flanders', 'tuesday-group-ride-border', 'pienza', 'pienza-reverse']);
 let worldCircuitCatalog = [], worldCircuitCategory = 'all', worldCircuitSearchTerm = '', worldCircuitDifficulty = 'all';
 const worldCircuitCategoryOptions = [
   ['all', 'All routes'], ['free', 'Free start'], ['flat', 'Flat routes'], ['hills', 'Hills'],
@@ -10371,7 +10371,8 @@ function worldClimbKilometerMarker(climb, segment, distanceMeters) {
       sampler = worldRouteRuntimeModule.createElevationProfileSampler(profile);
       worldElevationSamplers?.set(profile, sampler);
     }
-    averageGradePercent = (sampler(intervalEnd) - sampler(intervalStart)) / Math.max(1, intervalEnd - intervalStart) * 100;
+    const foot = Number(climb.startMeters) || 0;
+    averageGradePercent = (sampler(foot + intervalEnd) - sampler(foot + intervalStart)) / Math.max(1, intervalEnd - intervalStart) * 100;
   } else {
     averageGradePercent = (Number(climb.ascentMeters) || 0) / length * 100;
   }
@@ -10388,6 +10389,12 @@ function worldClimbKilometerMarker(climb, segment, distanceMeters) {
   };
 }
 
+const pienzaOrientedProfiles=new WeakMap();
+function pienzaReverseProfile(segment){
+  if(!pienzaOrientedProfiles.has(segment))pienzaOrientedProfiles.set(segment,{...segment,to:segment.from,elevationProfile:segment.elevationProfile.map(([d,h])=>[segment.lengthMeters-d,h]).reverse()});
+  return pienzaOrientedProfiles.get(segment);
+}
+
 function updateWorldClimbDisplay(force = false) {
   if (WORLD_ROUTE) {
     if (!climbEventHud) return;
@@ -10397,11 +10404,11 @@ function updateWorldClimbDisplay(force = false) {
     const currentSegment = worldRouteGraph.segments.find(item => item.id === state.segmentId);
     if(state.segmentId==='pienza-route'){
       if(!pienzaTracker||pienzaAttemptRide!==activity){
-        pienzaTracker=createClimbTracker(getPienzaClimbs(currentSegment));pienzaAttemptRide=activity;pienzaLastClimb=null;
+        pienzaTracker=createClimbTracker([...getPienzaClimbs(currentSegment),...getPienzaClimbs(currentSegment,'reverse')]);pienzaAttemptRide=activity;pienzaLastClimb=null;
       }
       const lapSize=worldSelectedCircuit?.distanceMeters;
       const lap=lapSize>0?Math.floor(state.progressMeters/lapSize)+1:1;
-      const direction=state.direction==='forward'&&state.fromNodeId===currentSegment.from&&state.toNodeId===currentSegment.to?'forward':'reverse';
+      const direction=state.fromNodeId===currentSegment.from&&state.toNodeId===currentSegment.to?'forward':'reverse';
       const wall=(Date.now()-Date.parse(activity.startedAt))/1000;
       const result=pienzaTracker.tick({progressMeters:state.segmentProgressMeters,elapsedSeconds:wall,direction,lap,segmentId:state.segmentId});
       const now=performance.now();
@@ -10417,7 +10424,7 @@ function updateWorldClimbDisplay(force = false) {
       const attempt=result.active, ahead=result.upcoming, climb=attempt?.climb||ahead;
       if(climb){
         const position=attempt?.distanceMeters??0;
-        climbEventHud.render({name:climb.name,category:'GPX',categoryLabel:'CLIMB',totalDistanceMeters:climb.lengthMeters,expectedAscentMeters:climb.ascentMeters,elapsedSeconds:attempt?.elapsedSeconds??0,progress:position/climb.lengthMeters,gainMeters:climb.ascentMeters*position/climb.lengthMeters,distanceMeters:position,power:telemetry.live.power,heartRate:telemetry.live.heartRate,cadence:telemetry.live.cadence,speed:telemetry.live.speed,grade:telemetry.live.grade,upcomingMeters:ahead?.distanceMeters},attempt?worldClimbKilometerMarker(climb,currentSegment,position):null);
+        climbEventHud.render({name:climb.name,category:'GPX',categoryLabel:'CLIMB',totalDistanceMeters:climb.lengthMeters,expectedAscentMeters:climb.ascentMeters,elapsedSeconds:attempt?.elapsedSeconds??0,progress:position/climb.lengthMeters,gainMeters:climb.ascentMeters*position/climb.lengthMeters,distanceMeters:position,power:telemetry.live.power,heartRate:telemetry.live.heartRate,cadence:telemetry.live.cadence,speed:telemetry.live.speed,grade:telemetry.live.grade,upcomingMeters:ahead?.distanceMeters},attempt?worldClimbKilometerMarker(climb,direction==='reverse'?pienzaReverseProfile(currentSegment):currentSegment,position):null);
       }else climbEventHud.render(pienzaLastClimb?.until>now?pienzaLastClimb.data:null);
       return;
     }

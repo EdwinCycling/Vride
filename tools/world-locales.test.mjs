@@ -63,10 +63,10 @@ function missingTranslations(sources, language) {
 }
 
 test('every world circuit, start, road label and junction has NL and DE text', () => {
-  assert.equal(WORLD_CIRCUITS.length, 27);
+  assert.equal(WORLD_CIRCUITS.length, 28);
   assert.equal(WORLD_CIRCUITS.filter(route => route.category === 'big').length, 10);
   assert.equal(WORLD_MAP_START_OPTIONS.length, 13);
-  assert.equal(new Set(worldMapStrings).size, 213);
+  assert.equal(new Set(worldMapStrings).size, 215);
   for (const language of localeNames) assert.deepEqual(missingTranslations(worldMapStrings, language), []);
 });
 
