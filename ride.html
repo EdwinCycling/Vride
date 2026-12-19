@@ -1829,6 +1829,7 @@ import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets
 import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landmarks.js?v=2';
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=6';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=1';
+import { installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=1';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=2';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -4272,6 +4273,7 @@ if (WORLD_ROUTE) {
       `);
     };
   }
+  if(!XMAS)installStelvioSnow(worldVergeMaterial,{verge:true});
   // The paint is a choice inside one texture, not a second pavement or draw.
   // Keep the normal/roughness on the unatlased UV set for identical materials.
   const sourceAsphaltWidth=worldAsphaltMap.image.width, sourceAsphaltHeight=worldAsphaltMap.image.height;
@@ -4303,6 +4305,7 @@ if (WORLD_ROUTE) {
   worldJunctionRoadMaterial.roughnessMap = originalWet;
   worldJunctionRoadMaterial.polygonOffsetFactor = -2.5;
   worldJunctionRoadMaterial.needsUpdate = true;
+  if(!XMAS)installStelvioSnow(worldRoadMaterial);
   const worldSeamClippers=new Map(), worldLayouts=new Map(), worldAprons=new Map();
   const roadFrameAt = (layout,ratio) => {const row=layout.row(ratio);return [row.a,row.b];};
   const buildGraphRoadRun = (layout, fromRatio, toRatio, material, steps, unpainted) => {
@@ -4339,6 +4342,7 @@ if (WORLD_ROUTE) {
       for(let i=0;i<arr.length;i+=2)arr[i]=(offset+arr[i]*(sourceAsphaltWidth-1))/(atlasStride*2);
       geometry.setAttribute('uv',new THREE.BufferAttribute(arr,2));
       geometry.setAttribute('uv1',new THREE.BufferAttribute(allUvs,2));
+      geometry.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(segment.id,allPositions,allUvs,unpainted||XMAS),2));
     }else geometry.setAttribute('uv',new THREE.BufferAttribute(allUvs,2));
     geometry.setIndex(new THREE.BufferAttribute(Uint32Array.from(indices), 1));
     geometry.computeVertexNormals();
@@ -4748,7 +4752,7 @@ function makeWorldVergeRibbon(position,groundAt,segment,from,to,roadIndex) {
     }
   }
   if(!inds.length)return null;
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(inds);g.computeVertexNormals();return g;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(segment.id,p,u,XMAS),2));g.setIndex(inds);g.computeVertexNormals();return g;
 }
 function shoulderTex() {
   const [c, g] = canvas2d(512, 512);
