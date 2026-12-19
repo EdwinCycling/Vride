@@ -153,7 +153,7 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     }
 
     if (route === 'upload' && request.method === 'POST') {
-      const { id, name, tcx } = await readJson(request);
+      const { id, name, tcx, virtualRoute } = await readJson(request);
       if (typeof id !== 'string' || !RIDE_ID_PATTERN.test(id) || !validTcx(tcx)) {
         return json({ error: 'Invalid ride upload.' }, 400);
       }
@@ -171,7 +171,10 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       }
       const form = new FormData();
       form.set('file', new Blob([tcx], { type: 'application/vnd.garmin.tcx+xml' }), 'ride.tcx');
-      form.set('data_type', 'tcx'); form.set('sport_type', 'VirtualRide'); form.set('trainer', '1');
+      form.set('data_type', 'tcx'); form.set('sport_type', 'VirtualRide');
+      const mappedSahara = virtualRoute === 'sahara-dunes-v1' && (tcx.match(/<Position><LatitudeDegrees>/g)?.length || 0) >= 2;
+      if (mappedSahara) form.set('description', 'vRide Sahara Dunes. Virtual route; map coordinates are simulated, not the rider\'s physical location.');
+      else form.set('trainer', '1');
       form.set('external_id', `vride-${uid}-${id}`); form.set('name', String(name || 'VRide').slice(0, 120));
       let response;
       try { response = await fetchImpl('https://www.strava.com/api/v3/uploads', {

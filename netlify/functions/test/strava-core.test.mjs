@@ -133,3 +133,24 @@ test('a denied OAuth callback redirects without connecting an account', async ()
   assert.equal((await handler(request('complete', { method: 'POST', token: 'valid', body: { state } }))).status, 400);
 });
 
+
+test('mapped Sahara TCX is sent as VirtualRide, without the indoor flag that hides maps', async () => {
+  const store = createStore();
+  store.connections.set('firebase-user-1', { accessToken:'token',expiresAt:2_000_000_000,scope:'activity:write' });
+  const calls=[];
+  const handler=createStravaHandler({verifyIdToken:auth,store,config,now:()=>1_700_000_000_000,fetchImpl:async(url,{body})=>{
+    calls.push({url,body});return Response.json({id:calls.length,status:'Processing'});
+  }});
+  const trackPoint='<Trackpoint><Position><LatitudeDegrees>31.10</LatitudeDegrees><LongitudeDegrees>-3.97</LongitudeDegrees></Position></Trackpoint>';
+  const mappedTcx=tcx.replace('</TrainingCenterDatabase>',trackPoint.repeat(2)+'</TrainingCenterDatabase>');
+  const upload=(id,xml,virtualRoute)=>handler(request('upload',{method:'POST',token:'valid',body:{id,tcx:xml,virtualRoute}}));
+  assert.equal((await upload('ride-sahara', mappedTcx, 'sahara-dunes-v1')).status,200);
+  assert.equal((await upload('ride-old', tcx, 'sahara-dunes-v1')).status,200);
+  assert.equal((await upload('ride-other',tcx)).status,200);
+  assert.equal(calls[0].url,'https://www.strava.com/api/v3/uploads');
+  assert.equal(calls[0].body.get('sport_type'),'VirtualRide');
+  assert.equal(calls[0].body.get('trainer'),null);
+  assert.match(calls[0].body.get('description'),/coordinates are simulated/);
+  assert.equal(await calls[0].body.get('file').text(),mappedTcx);
+  for(const {body} of calls.slice(1))assert.equal(body.get('trainer'),'1');
+});

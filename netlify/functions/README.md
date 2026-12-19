@@ -11,6 +11,8 @@ This Netlify Function provides the Strava OAuth and ride-upload API used by the 
 - `POST /api/strava/disconnect` — removes the server-side token and upload records. The user must separately revoke Vride in Strava.
 - `POST /api/strava/upload` and `GET /api/strava/upload-status?id=...` — upload/check a TCX ride with `activity:write` scope.
 
+New Sahara Dunes circuit rides can include the recorded shape as virtual GPS in the Strava-only TCX payload. This is a fixed map placement in the desert, not the trainer location. The upload is labelled VirtualRide without the map-hiding trainer flag. Local file exports, old rides and other routes are unchanged.
+
 All API calls except the Strava redirect callback require a valid, non-revoked Firebase ID token. State values are random, only their SHA-256 hashes are stored, they expire after ten minutes, and completion consumes them once. The callback authorization code and access/refresh tokens are never returned to the browser.
 
 ## Netlify runtime configuration
