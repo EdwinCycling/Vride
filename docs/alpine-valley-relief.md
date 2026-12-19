@@ -1,0 +1,7 @@
+# Alpine Valley relief pilot on the Stelvio world terrain
+
+The standalone Alpine Valley profile uses 420 m FBM and 300 m/75 m ridged layers. The vRide world now applies a centred, capped version of these landforms within 1.3 km of the `stelvio-ai-climb` and `stelvio-ridge-continuation` edges. Reaching the peak does not add a second mountain: only the local visual relief is transferred. Begin the blend 160 m from these edges and keep at least 120 m clear of every sampled road. Leave rural/urban/water lowlands and unrelated terrain alone; paint, existing tree scatter, rock and lighting continue through the existing renderer and terrain worker.
+
+This affects the shared renderer for Stelvio world rides and on the corresponding section of the timed routes. GPS, direction, distance, trainer gradient, elapsed time, rider pose and road geometry remain unchanged. No new per-frame terrain cost; the extra bounded boot pass changes terrain vertices before the existing road fitting.
+
+In a local test preview use `?course=world&route=stelvio&audit=alpine` or `?course=world&trial=tt-stelvio-pass&audit=alpine`. The latter uses the exact same relief for this section (also shared by Coast to Stelvio and Remco Coast to Stelvio). Inspect `document.documentElement.dataset.alpineRelief` for edge IDs, run time, capped displacement and profile probes at stations 2.0, 7.2 and 13.7 km. Each probe value is [lateral metres, terrain before import, terrain after import, final fitted terrain]. Compare POV at those same edge stations across world route and TT.

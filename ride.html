@@ -1828,6 +1828,7 @@ import { makeOpenSky } from './assets/landscape-sky.js?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=1';
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=6';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=1';
+import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=2';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -3563,6 +3564,7 @@ for (let iz = 0; iz < TW; iz++) for (let ix = 0; ix < TW; ix++) {
   H[k] = h; tPos.set([x, h, z], k * 3); tUv.set([x / 4, z / 4], k * 2);
   if (ix === TG && iz % 8 === 7) { reportBootProgress('terrain-grid', 30 + 10 * iz / TG, 'Calculating route terrain'); await yieldBoot(); }
 }
+let alpineReliefBefore=null,alpineReliefAfter=null,alpineReliefAudit=null;
 if (WORLD_ROUTE) {
   const alpineSegments = worldRouteGraph.segments.filter(segment => segment.id === 'stelvio-ai-climb' || segment.id === 'stelvio-ridge-continuation');
   for (const segment of alpineSegments) {
@@ -3584,6 +3586,14 @@ if (WORLD_ROUTE) {
         if (shoulder > H[index]) H[index] = shoulder;
       }
     }
+  }
+  if(!XMAS){
+    if(localTestParams?.get('audit')==='alpine')alpineReliefBefore=H.slice();
+    const t=performance.now();
+    const relief=applyAlpineValleyRelief({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples,nearest:nearRoad,noise:{fbm,ridged},
+      protectedLand:(x,z,road,d)=>z>worldShorelineZ(x)-35 || pineWaterHabitatProtection(x,z)>.03 || (d<475&&/leuven|city|urban/.test(road?.segmentId||''))});
+    if(alpineReliefBefore)alpineReliefAfter=H.slice();
+    alpineReliefAudit={...relief,milliseconds:+(performance.now()-t).toFixed(1),activeEdges:selectedWorldItinerary()?.legs?.map(a=>a.edgeId)||[]};
   }
   for (let index = 0; index < H.length; index++) tPos[index * 3 + 1] = H[index];
 }
@@ -3647,6 +3657,20 @@ if (WORLD_ROUTE) {
   for(let index=0;index<H.length;index++) tPos[index*3+1]=H[index];
 }
 worldRenderedGround = meshH;
+if(alpineReliefBefore&&alpineReliefAudit){
+  const pts=worldRouteSamples.filter(p=>p.segmentId==='stelvio-ai-climb');
+  const probes=[2000,7200,13700].map(m=>{
+    const p=pts.reduce((a,b)=>Math.abs(a.segmentProgressMeters-m)<Math.abs(b.segmentProgressMeters-m)?a:b,pts[0]);
+    if(!p)return null;
+    return {station:+p.segmentProgressMeters.toFixed(1),x:p.x,z:p.z,opticalRoadY:p.y,
+      ground:[-1200,-850,-540,-320,-160,0,160,320,540,850,1200].map(d=>{
+       const x=p.x-p.tz*d,z=p.z+p.tx*d;
+       return [d,+terrainHeightAt(alpineReliefBefore,TG,TS,x,z).toFixed(1),+terrainHeightAt(alpineReliefAfter,TG,TS,x,z).toFixed(1),+meshH(x,z).toFixed(1)];
+      })};
+  });
+  document.documentElement.dataset.alpineRelief=JSON.stringify({...alpineReliefAudit,probes});
+}
+
 const tGeo = new THREE.BufferGeometry();
 tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
 tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
