@@ -32,6 +32,12 @@ export function planRouteSetPieces({samples,ground,near,shore,isWater}){
  }
  return all;
 }
+export function regionalModelScale(size,length,kind){
+ const footprint=Math.max(size.x,size.z),h=size.y;
+ if(!(footprint>0)||!(h>0)||!(length>0))return 0;
+ const scale=length/footprint;
+ return kind==='coast-ferry'?scale:Math.min(scale,(kind==='flanders-shed'?3.35:2.85)/h);
+}
 export function mountRouteSetPieces(T,scene,sites,report){
  const root=new T.Group();scene.add(root);root.name='Regional route landmarks';
  const visible=new Map(),progress=new Map(),problems=[];
@@ -46,8 +52,8 @@ export function mountRouteSetPieces(T,scene,sites,report){
    const g=new T.Group(),{scene:model}=await loader.loadAsync(new URL('./regional-streets/'+site.asset+'.glb',import.meta.url).href);
    model.updateMatrixWorld(true);
    const bounds=new T.Box3().setFromObject(model),sz=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3());
-   const size=Math.max(sz.x,sz.z),scale=site.target/size;
-   if(!Number.isFinite(scale))throw new Error('Empty model');
+   const scale=regionalModelScale(sz,site.target,site.kind);
+   if(!Number.isFinite(scale)||scale<=0)throw new Error('Empty model');
    model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
    g.name=site.kind;g.add(model);
    if(site.kind==='coast-ferry'&&sz.x>sz.z)g.rotation.y=site.yaw-Math.PI/2;
