@@ -42,3 +42,37 @@
 @media (max-width:415px) {.history-days.history-year {grid-template-columns:repeat(2,minmax(0,1fr));}.history-filters label:first-child{grid-column:1/-1;}}
 
 #launcherActivityHistory[hidden],#historyCalendar[hidden],#historyClearDay[hidden]{display:none!important}
+
+/* Calendar views are wider than the compact trip list. */
+#rideHistoryDialog.history-spacious{box-sizing:border-box;width:min(1440px,96vw);max-width:96vw;height:min(960px,94dvh);max-height:94dvh;background:#151a17;color:#edf2eb;border-color:#3a453c;color-scheme:dark;--agenda-pad:clamp(12px,2.1vw,26px);padding:var(--agenda-pad)}
+#rideHistoryDialog.history-spacious .history-head{top:calc(-1 * var(--agenda-pad));margin-top:calc(-1 * var(--agenda-pad));padding-top:var(--agenda-pad);background:#151a17}
+.history-spacious :is(.history-count,.history-filters label,.history-day-label,.history-notice){color:#aab8a9}
+.history-spacious :is(.history-period,.history-controls button,.history-calendar-head button,.history-filters input,.history-filters select){color:#e8ede7;background:#232c25;border-color:#3b4a3e}
+.history-spacious :is(.history-period-badge,.history-period-foot){color:#b6c6b5}
+.history-spacious .history-view-toggle [aria-pressed=true]{background:#d4ee96;color:#182319}
+.history-spacious .history-calendar-head{padding:9px 0;margin:3px 0 7px;border-top:1px solid #354337}
+#historyCalendarMonth{font:800 clamp(16px,2.3vw,26px)/1.2 system-ui;text-transform:capitalize}
+.history-spacious .history-days{gap:1px;padding:1px;background:#354337;border-radius:12px;overflow:hidden}
+.history-spacious .history-day-label{background:#242d26;padding:9px 2px}
+.history-spacious .history-day-cell{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-width:0;min-height:clamp(94px,12vh,138px);padding:7px;gap:4px;background:#1f2721;color:#e8eee8;border:0;border-radius:0}
+.history-spacious .history-day-cell.outside-month{background:#1a201b;color:#7a877b}
+.history-spacious .history-day-cell.has-rides{background:#242f26;cursor:default}
+.history-day-number{display:grid;place-items:center;align-self:flex-end;height:22px;min-width:22px;font-variant-numeric:tabular-nums}
+.is-today>.history-day-number{border-radius:50%;background:#d4ee96;color:#1b261a}
+.history-spacious .history-ride-chip,.history-spacious .history-more{min-width:0;max-width:100%;margin:0;text-align:left;background:#344934;border:0;border-left:3px solid #9cbe65;border-radius:5px;padding:4px 5px;color:#eef8e9;cursor:pointer;font:700 11px/1.2 system-ui}
+.history-chip-route{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-spacious .history-ride-chip small{color:#c7dcc2;font-size:10px}
+.history-spacious .history-more{align-self:flex-start;background:#283329;border:0;color:#d4ee96}
+.history-spacious button:focus-visible{outline:2px solid #d4ee96;outline-offset:1px}
+.history-spacious .history-year{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0;background:none;overflow:visible}
+.history-spacious .history-mini{min-width:0;padding:10px;margin:0;border:1px solid #3b4a3e;border-radius:12px;background:#212a23;color:#eef3ec;text-align:left;cursor:pointer}
+.history-spacious .history-mini:hover{border-color:#b1cc78;background:#29342b}
+.history-mini-head{display:grid;gap:3px;margin-bottom:8px;text-transform:capitalize}
+.history-mini-head small{color:#bdd1b7;white-space:normal}
+.history-mini-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;font:700 10px/1 system-ui}
+.history-mini-label{color:#9eaf9f;padding:4px 0}
+.history-mini-date{display:grid;place-items:center;min-height:21px;border-radius:7px;color:#dce7dc}
+.history-mini-date.has-rides{background:#455d36;color:#ecf5ce}
+.history-mini-date.is-today{outline:1px solid #d6ef98}
+@media(max-width:900px){.history-spacious .history-year{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:620px){.history-spacious .history-year{grid-template-columns:repeat(2,minmax(0,1fr));}.history-spacious .history-day-cell{min-height:82px;padding:3px;gap:3px;}.history-spacious .history-ride-chip{font-size:9px;padding:3px 2px;border-left-width:2px;}.history-spacious .history-ride-chip small{font-size:8px;}.history-day-number{height:19px;min-width:19px;}}

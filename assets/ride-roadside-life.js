@@ -1,3 +1,4 @@
+import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=1';
 export const ROADSIDE_LIFE_SPACING = 340;
 function randomOf(...keys) {
   let n=2166136261;
@@ -35,7 +36,9 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     bird:new T.SphereGeometry(1,6,4)
   };
   const materials=new Map(), active=new Map();
-  let activeRide=null,lastPosition=Infinity,lastDetail=null;
+  let activeRide=null,lastPosition=Infinity,lastDetail=null,dirtyModels=false;
+  const detailed=createDetailedRoadsideModels(T,()=>{dirtyModels=true;});
+  function drop(entry){root.remove(entry.group);for(const actor of entry.actors)actor.dispose?.();}
   function material(color){
     if(!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color,roughness:.89}));
     return materials.get(color);
@@ -109,7 +112,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     if(!Number.isFinite(y)||Math.abs(road.y-y)>4||isWater(x,z)||roadClearance(x,z)<4.4)return null;
     return {x,z,y,yaw:Math.atan2(road.x-x,road.z-z),tx:road.tx,tz:road.tz,side};
   }
-  function mount(plan,budget,rideId,playerPosition) {
+  function mount(plan,budget,rideId,playerPosition,detail) {
     const group=new T.Group(),actors=[], r=randomOf(rideId,plan.cell,'placement');
     const count=Math.min(plan.count,budget.maxActors);
     for(let i=0;i<count;i++){
@@ -119,21 +122,24 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       const at=plan.position+(i-(count-1)/2)*(wildlife?3.5:1.55)+(r()-.5)*.8;
       const spot=pickSpot(at,side,distance,(r()-.5)*2,playerPosition) || pickSpot(at,-side,distance+1,(r()-.5)*2,playerPosition);
       if(!spot)continue;
-      const actor=wildlife?animal(rideId+':'+plan.cell+':'+i,plan.species):person(rideId+':'+plan.cell+':'+i,feed);
+      const key=feed?'feed':bird?(i%2===0?'buzzard':'kestrel'):wildlife?plan.species==='hare'?'hare':null:'spectator';
+      const richer=key&&detail>=65&&i<3?detailed.mount(key):null;
+      const actor=richer??(wildlife?animal(rideId+':'+plan.cell+':'+i,plan.species):person(rideId+':'+plan.cell+':'+i,feed));
       actor.body.position.set(spot.x,spot.y,spot.z);actor.body.rotation.y=spot.yaw;
-      group.add(actor.body);actors.push({...actor,spot,at,bird,usesGround:wildlife&&!bird,feed,wave:r()*6.28});
+      group.add(actor.body);actors.push({...actor,spot,at,bird,kestrel:!!richer&&key==='kestrel',usesGround:wildlife&&!bird,feed,wave:r()*6.28});
     }
     root.add(group);return {group,actors};
   }
   return {
     update({rideId,position,detail,time,maxMeters=Infinity}){
-      if(rideId!==activeRide || detail!==lastDetail){
-        for(const entry of active.values()) root.remove(entry.group);
+      if(rideId!==activeRide || detail!==lastDetail || dirtyModels){
+        dirtyModels=false; for(const entry of active.values()) drop(entry);
         active.clear();activeRide=rideId;lastDetail=detail;lastPosition=Infinity;
       }
       root.visible=!!rideId;
       if(!rideId)return;
       const budget=roadsideLifeBudget(detail);
+      if(detail>=65) for(const key of ['feed','spectator','hare','buzzard','kestrel']) detailed.request(key);
       if(Math.abs(position-lastPosition)>4){
         lastPosition=position;
         const want=new Set();
@@ -141,16 +147,22 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
           const plan=planRoadsideLife(rideId,cell);
           if(!plan||plan.position<position-budget.rear||plan.position>position+budget.ahead||plan.position>=maxMeters-12)continue;
           want.add(cell);
-          if(!active.has(cell))active.set(cell,mount(plan,budget,rideId,position));
+          if(!active.has(cell))active.set(cell,mount(plan,budget,rideId,position,detail));
         }
-        for(const [cell,entry] of active)if(!want.has(cell)){root.remove(entry.group);active.delete(cell);}
+        for(const [cell,entry] of active)if(!want.has(cell)){drop(entry);active.delete(cell);}
       }
       for(const entry of active.values())for(const actor of entry.actors){
         const {body,spot}=actor,t=time+actor.wave,near=Math.max(0,1-Math.abs(actor.at-position)/23);
         actor.animate(t,near);
         if(actor.bird){
-          body.position.set(spot.x+Math.sin(t*.51)*4,spot.y+6+Math.sin(t*.82)*.85,spot.z+Math.cos(t*.51)*4);
-          body.rotation.y=Math.atan2(Math.cos(t*.51),-Math.sin(t*.51));
+          if(actor.kestrel){
+            body.position.set(spot.x+Math.sin(t*1.1)*.52,spot.y+7.5+Math.sin(t*2.7)*.21,spot.z+Math.cos(t*.89)*.48);
+            body.rotation.y=spot.yaw;
+          }else{
+            const radius=actor.detailModel?9:4;
+            body.position.set(spot.x+Math.sin(t*.51)*radius,spot.y+(actor.detailModel?11:6)+Math.sin(t*.82)*.85,spot.z+Math.cos(t*.51)*radius);
+            body.rotation.y=Math.atan2(Math.cos(t*.51),-Math.sin(t*.51));
+          }
         }else if(actor.usesGround){
           const drift=Math.sin(t*.44)*1.5, away=1.1*(1+Math.cos(t*.48)),x=spot.x+spot.tx*drift-spot.tz*spot.side*away,z=spot.z+spot.tz*drift+spot.tx*spot.side*away;
           const ground=groundAt(x,z);

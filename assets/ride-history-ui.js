@@ -1,4 +1,4 @@
-import {RIDE_PERIODS,filterRideHistory,summarizeRideHistory,rideCalendarDays} from './ride-history-data.js?v=1';
+import {localDayKey,RIDE_PERIODS,filterRideHistory,summarizeRideHistory,rideCalendarDays} from './ride-history-data.js?v=1';
 const periodLabels={week:'This week',month:'This month',year:'This year',previousYear:'Previous year'};
 export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language,display,onCount=()=>{}}) {
   const view=id=>dialog.querySelector('#'+id);
@@ -59,31 +59,58 @@ export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language
     list.hidden=mode!=='list';calendar.hidden=mode==='list';
     const filtered=filterRideHistory(matching,{period:period.value,day},now);
     view('historyCount').textContent=t('{count} rides',{count:n(mode==='list'?filtered.length:matching.length)});
+    dialog.classList.toggle('history-spacious',mode!=='list');
+    const daysRoot=view('historyCalendarDays');
+    const selected=filterRideHistory(matching,{period:period.value},now);
+    const byDay=new Map();
+    for(const ride of selected){const k=localDayKey(ride.startedAt); if(k)(byDay.get(k)??byDay.set(k,[]).get(k)).push(ride);}
+    const today=localDayKey(now);
+    const weekdays=(cls,style)=>Array.from({length:7},(_,i)=>el('span',cls,new Date(2026,0,5+i).toLocaleDateString(language(),{weekday:style})));
+    const focusGrid=()=>requestAnimationFrame(()=>daysRoot.querySelector('button')?.focus());
+    const showDay=d=>{day=d.key;mode='list';render();list.querySelector('.recent-ride')?.focus();};
     if(mode==='year'){
-      view('historyCalendarMonth').textContent=String(anchor.getFullYear());
-      view('historyCalendarDays').classList.add('history-year');
-      view('historyCalendarDays').replaceChildren(...Array.from({length:12},(_,month)=>{
-        const start=new Date(anchor.getFullYear(),month,1),end=new Date(anchor.getFullYear(),month+1,1);
-        const m=summarizeRideHistory(matching.filter(ride=>{const time=+new Date(ride.startedAt);return time>=+start&&time<+end;}));
-        const b=button('history-period',null,()=>{anchor=start;mode='calendar';render();});
-        b.append(el('strong','history-period-head',start.toLocaleDateString(language(),{month:'long'})),
-          el('span','history-period-metric',km(m.distance)),el('span','history-period-badge',t('{count} rides',{count:n(m.count)})));
-        return b;
+      const year=anchor.getFullYear();
+      view('historyCalendarMonth').textContent=String(year);
+      daysRoot.classList.add('history-year');
+      daysRoot.replaceChildren(...Array.from({length:12},(_,month)=>{
+        const start=new Date(year,month,1), title=start.toLocaleDateString(language(),{month:'long'});
+        const days=rideCalendarDays(year,month,selected);
+        const m=summarizeRideHistory(days.flatMap(d=>d.inMonth?(byDay.get(d.key)||[]):[]));
+        const count=t('{count} rides',{count:n(m.count)});
+        const b=button('history-mini',null,()=>{anchor=start;mode='calendar';render();focusGrid();});
+        b.setAttribute('aria-label',title+' '+year+' · '+count+' · '+km(m.distance));
+        const head=el('span','history-mini-head');head.append(el('strong','',title),el('small','',count+' · '+km(m.distance)));
+        const grid=el('span','history-mini-grid');grid.setAttribute('aria-hidden','true');
+        grid.append(...weekdays('history-mini-label','narrow'),...days.map(d=>{
+          const mark=el('span','history-mini-date'+(d.inMonth&&d.count?' has-rides':'')+(d.key===today?' is-today':''),d.inMonth?n(d.date.getDate()):'');
+          return mark;
+        }));
+        b.append(head,grid);return b;
       }));
       return;
     }
     if(mode==='calendar'){
-      view('historyCalendarDays').classList.remove('history-year');
+      daysRoot.classList.remove('history-year');
       view('historyCalendarMonth').textContent=anchor.toLocaleDateString(language(),{month:'long',year:'numeric'});
-      const heads=Array.from({length:7},(_,i)=>el('span','history-day-label',new Date(2026,0,5+i).toLocaleDateString(language(),{weekday:'short'})));
-      const days=rideCalendarDays(anchor.getFullYear(),anchor.getMonth(),matching).map(d=>{
-        const b=button('history-day'+(d.count&&d.inMonth?' has-rides':''),null,()=>{day=d.key;period.value='';mode='list';render();});
-        b.disabled=!d.inMonth||!d.count;b.append(el('span','',n(d.date.getDate())));
-        if(d.inMonth&&d.count)b.append(el('small','',n(d.count)));
-        b.setAttribute('aria-label',d.date.toLocaleDateString(language(),{dateStyle:'full'})+' · '+t('{count} rides',{count:n(d.count)}));
-        return b;
+      const rows=rideCalendarDays(anchor.getFullYear(),anchor.getMonth(),selected).map(d=>{
+        const cell=el('div','history-day history-day-cell'+(!d.inMonth?' outside-month':'')+(d.key===today?' is-today':'')+(d.inMonth&&d.count?' has-rides':''));
+        const dayLabel=d.date.toLocaleDateString(language(),{dateStyle:'full'});
+        const nr=el('span','history-day-number',n(d.date.getDate()));nr.title=dayLabel;
+        if(d.key===today)nr.setAttribute('aria-current','date');
+        cell.append(nr);
+        if(!d.inMonth)return cell;
+        const rides=byDay.get(d.key)||[];
+        for(const ride of rides.slice(0,2)){
+          const title=ride.routeName||t('Ride'), distance=km(Number(ride.distanceMeters)||0);
+          const card=button('history-ride-chip',null,()=>openRide(ride));
+          card.title=title+' · '+distance;
+          card.setAttribute('aria-label',dayLabel+' · '+card.title);
+          card.append(el('span','history-chip-route',title),el('small','',distance));cell.append(card);
+        }
+        if(rides.length>2){const more=button('history-more','+'+n(rides.length-2),()=>showDay(d));more.setAttribute('aria-label',dayLabel+' · '+t('{count} rides',{count:n(rides.length)}));cell.append(more);}
+        return cell;
       });
-      view('historyCalendarDays').replaceChildren(...heads,...days);
+      daysRoot.replaceChildren(...weekdays('history-day-label','short'),...rows);
       return;
     }
     if(!filtered.length){list.replaceChildren(el('p','activity-save-status',t(all.length?'No rides match these filters.':'No saved rides yet. Finish a ride and it will appear here.')));return;}
