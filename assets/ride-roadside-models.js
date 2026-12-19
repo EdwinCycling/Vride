@@ -1,6 +1,6 @@
 
 const assets={
-  feed:{file:'bidonaanreiker',assetVersion:3,dimension:'y',size:1.75,rot:0,animated:'feed'},
+  feed:{file:'bidonaanreiker',assetVersion:4,dimension:'y',size:1.75,rot:0,animated:'feed'},
   spectator:{file:'toeschouwer',dimension:'y',size:1.74,rot:0,animated:'cheer'},
   hare:{file:'haas',dimension:'z',size:.59,rot:0},
   buzzard:{file:'buizerd',dimension:'x',size:1.23,rot:0,air:true},
