@@ -1,6 +1,6 @@
 // Approximate celestial display for scenery, not an astronomical almanac.
 const rad=Math.PI/180,deg=180/Math.PI,day=86400000;
-export const normalizeRideTime=value=>value==='real'||value==='virtual'?value:'standard';
+export const normalizeRideTime=value=>value==='real'||value==='virtual'||value==='dark'?value:'standard';
 const regions={
  stelvio:{lat:46.53,lon:10.45,timezone:'Europe/Rome'},
  pienza:{lat:43.08,lon:11.68,timezone:'Europe/Rome'},
@@ -17,6 +17,7 @@ export function routeSkyLocation(route){
 export function rideSkyClock(mode,elapsed,now,loc){
  mode=normalizeRideTime(mode);
  if(mode==='standard')return null;
+ if(mode==='dark')return {mode};
  now=Number.isFinite(now)?now:Date.now();
  if(mode==='real')return {mode,utc:now,timezone:loc.timezone};
  const s=Math.max(0,Number(elapsed)||0),h=(12+s/150)%24;
@@ -26,7 +27,7 @@ export function rideSkyClock(mode,elapsed,now,loc){
 }
 const formatters=new Map();
 export function formatRideClock(clock){
- if(!clock)return '';
+ if(!clock||clock.mode==='dark')return '';
  if(clock.mode==='virtual'){
   const total=Math.floor(clock.hours*60+1e-8)%1440;
   return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
@@ -44,6 +45,7 @@ function horizontal(object,t,lat){
   azimuth:(180+atan2(sin(h),cos(h)*sin(lat)-Math.tan(d)*cos(lat))*deg+360)%360};
 }
 export function approximateSky(clock,loc){
+ if(clock.mode==='dark')return {sun:{altitude:-48,azimuth:245},moon:{altitude:29,azimuth:144,phase:.42,waxing:true}};
  const n=(clock.utc-Date.UTC(2000,0,1,12))/day, e=23.4393*rad;
  const sideral=(280.46061837+360.98564736629*n+loc.lon)*rad, lat=loc.lat*rad;
  const m=(357.5291+.98560028*n)*rad;

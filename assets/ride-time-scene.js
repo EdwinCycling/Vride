@@ -1,4 +1,4 @@
-import { normalizeRideTime, routeSkyLocation, rideSkyClock, formatRideClock, approximateSky, skyBlend, skyVector } from './ride-time.js?v=1';
+import { normalizeRideTime, routeSkyLocation, rideSkyClock, formatRideClock, approximateSky, skyBlend, skyVector } from './ride-time.js?v=2';
 export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,renderer,readout}){
  const originalDir=sunDir.clone(),originalSky=hemi.color.clone(),originalGround=hemi.groundColor.clone();
  const moon=new T.Mesh(new T.PlaneGeometry(10.2,10.2),new T.ShaderMaterial({
@@ -36,7 +36,8 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   const b=cached;
   blend=skyBlend(b.sun.altitude);
   oldMode=mode;
-  readout.hidden=false;const label=formatRideClock(b.clock);
+  const dark=mode==='dark';
+  readout.hidden=dark;const label=formatRideClock(b.clock);
   if(lastLabel!==label){readout.querySelector('time').textContent=label;lastLabel=label;}
   const phase=readout.querySelector('.ride-clock-icon');
   const icon=blend.night>.48?'☾':blend.day>.8?'☀':'◐';if(phase.textContent!==icon)phase.textContent=icon;
@@ -44,7 +45,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   sunDir.fromArray(skyVector(Math.max(-6,b.sun.altitude),b.sun.azimuth));
   sky.material.uniforms.sunPosition.value.copy(sunDir);
   sun.intensity=weather.sun*blend.day;sun.color.lerp(duskTint,blend.twilight*.55);
-  hemi.intensity=weather.hemi*(.20+.80*blend.day);
+  hemi.intensity=weather.hemi*(dark?.10:(.20+.80*blend.day));
   hemi.color.copy(originalSky).lerp(skyTint,blend.night*.76);hemi.groundColor.copy(originalGround).lerp(groundTint,blend.night*.80);
   scene.fog.color.copy(dayFog.fromArray(weather.fogCol)).lerp(nightFog,blend.night*.93);
   const warmth=blend.twilight*(1-weather.dome)*.58;
@@ -52,7 +53,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   skyUniforms.uZ.value.lerp(vz,blend.night);
   skyUniforms.uA.value=Math.max(skyUniforms.uA.value,blend.night*.997,warmth*.55);
   skyUniforms.uPaint.value=0;
-  renderer.toneMappingExposure=weather.expo*(1-.45*blend.night);
+  renderer.toneMappingExposure=weather.expo*(dark?.43:(1-.45*blend.night));
   moon.visible=b.moon.altitude>2&&blend.day<.80&&weather.dome<.76;
   if(moon.visible){
    moon.position.copy(camera.position).addScaledVector(moonDirection.fromArray(skyVector(b.moon.altitude,b.moon.azimuth)),660);
@@ -61,7 +62,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   }
   lamp.visible=blend.lamp>.02;
   if(lamp.visible){
-   lamp.intensity=390*blend.lamp;
+   lamp.intensity=(dark?540:390)*blend.lamp;
    lamp.position.set(pose.x+pose.tx*.80,pose.y+.97,pose.z+pose.tz*.80);
    lamp.target.position.set(roadAhead?.x??pose.x+pose.tx*22,(roadAhead?.y??pose.y)-.10,roadAhead?.z??pose.z+pose.tz*22);
   }

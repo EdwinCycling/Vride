@@ -22,3 +22,14 @@ test('celestial position and light level vary through noon, dusk, night and dawn
  assert.equal(skyBlend(a[2].sun.altitude).night,1);
  assert.ok(skyBlend(-5).night<skyBlend(-10).night);
 });
+
+test('Dark Night is fixed across regions, dates and elapsed time and has no clock',()=>{
+ const first=rideSkyClock('dark',0,at,loc), other=routeSkyLocation('sahara');
+ const later=rideSkyClock('dark',5000,Date.UTC(2030,7,30),other);
+ assert.deepEqual(first,later);
+ assert.equal(formatRideClock(first),'');
+ const a=approximateSky(first,loc);
+ assert.deepEqual(a,approximateSky(later,other));
+ assert.deepEqual(skyBlend(a.sun.altitude),{day:0,night:1,twilight:0,lamp:1});
+ assert.ok(a.moon.altitude>0);
+});
