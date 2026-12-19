@@ -39,8 +39,8 @@ export function mountLeuvenLandmarks(T,scene,sites,ground,onStatus){
  const root=new T.Group();root.name='Leuven – vaste herkenningspunten';scene.add(root);
  const mounted=new Map();
  const stone=new T.MeshStandardMaterial({color:0x9e8a6c,roughness:.89});
- const bank=new T.MeshStandardMaterial({color:0x5d6333,roughness:.96});
- const water=new T.MeshStandardMaterial({color:0x36554d,roughness:.27,metalness:.08});
+ const bank=new T.MeshStandardMaterial({color:0x65543a,roughness:.98,side:T.DoubleSide});
+ const water=new T.MeshStandardMaterial({color:0x3d5d52,roughness:.29,metalness:.08,side:T.DoubleSide,vertexColors:true});
  const geo=new T.BoxGeometry();
  function box(g,m,x,y,z,w,h,d){
   const q=new T.Mesh(geo,m);q.position.set(x,y,z);q.scale.set(w,h,d);q.receiveShadow=true;g.add(q);return q;
@@ -73,20 +73,47 @@ export function mountLeuvenLandmarks(T,scene,sites,ground,onStatus){
      box(g,stone,0,-dy/2+.033,-.36,12.76,dy,22.64);
     }
     if(a.kind==='brug'){
-     // Channel sits below the bridge deck, with grass banks and stone abutments.
-     // It is scenery on a side lot, never the main road or its physics.
-     const bottom=-(a.y-a.low)-.25;
-     box(g,water,0,.065,0,4.46,.06,14.4);
+     // Narrow brook with soft, irregular ends; no flat raised garden platform.
+     const rows=[[-8.9,-1.7,.03],[-7.8,-1.32,.42],[-6.3,-1.14,1.05],[-4.8,-.81,1.36],[-3.4,-.49,1.57],[-2.2,-.12,1.94],[-1.20,.04,2.13],[0,0,2.08],[1.3,-.08,1.99],[2.5,-.05,1.77],[4,.20,1.58],[5.3,.46,1.32],[6.8,.89,.93],[8.2,1.51,.45],[9.2,1.88,.03]];
+     const c=Math.cos(a.yaw),s=Math.sin(a.yaw);
+     const cross=([z,cx,w],side)=>cx+side*w;
+     const h=(x,z)=>{const v=ground?.(a.x+x*c+z*s,a.z-x*s+z*c);return Number.isFinite(v)?v-a.y:0;};
+     function ribbon(rowPoints,mat,color){
+      const ps=[],is=[],cs=[];
+      for(let i=0;i<rows.length;i++)for(let j=0;j<rowPoints(i).length;j++){
+       const q=rowPoints(i)[j];ps.push(...q);
+       if(color)cs.push(...color(i,j));
+      }
+      const n=rowPoints(0).length;
+      for(let i=0;i<rows.length-1;i++)for(let j=0;j<n-1;j++){
+       const p=i*n+j;is.push(p,p+n,p+1,p+1,p+n,p+n+1);
+      }
+      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(ps,3));geo.setIndex(is);
+      if(color)geo.setAttribute('color',new T.Float32BufferAttribute(cs,3));
+      geo.computeVertexNormals();const obj=new T.Mesh(geo,mat);obj.receiveShadow=true;g.add(obj);
+     }
+     ribbon(i=>{const [z,cx,w]=rows[i];return [[cx-w,.052,z],[cx,.053,z],[cx+w,.052,z]];},water,(i,j)=>{
+      const f=(j===1?.86:.68)+.085*Math.sin(1.47*i+j*4);return [f*.83,f,f*.90];
+     });
      for(const side of [-1,1]){
-      const top=.54,h=top-bottom;
-      box(g,stone,side*2.35,bottom+h/2,0,.30,h,14.7);
-      box(g,bank,side*4.74,bottom+h/2,0,4.55,h,14.7);
-      for(let i=0;i<5;i++){
-       const f=i/5, hh=1.86-f*1.29;
-       box(g,stone,side*(4.33+i*.49),(.55+hh)/2,0,.49,hh-.55,2.52);
+      ribbon(i=>{
+       const [z,,w]=rows[i], inner=cross(rows[i],side), crest=inner+side*Math.min(.47,.11+w*.24), edge=inner+side*Math.min(1.32,.18+w*.47);
+       return [[inner,.047,z],[crest,Math.max(h(crest,z)+.06,.08+w*.055),z],[edge,h(edge,z)-.06,z]];
+      },bank);
+      for(let i=1;i<rows.length-1;i++){
+       const [z,,w]=rows[i], x=cross(rows[i],side)+side*(.08+.2*Math.abs(Math.sin(i*3.1+side)));
+       const height=.15+.17*Math.abs(Math.cos(i*1.7+side));
+       if(i%3!==0||Math.abs(z)<2){
+        const q=box(g,stone,x,Math.max(h(x,z),.07)+height*.42,z,.42+w*.095,height,.59+.26*Math.sin(i*2.7));
+        q.rotation.y=Math.sin(i*1.6+side)*.49;
+       }
+      }
+      for(let i=0;i<6;i++){
+       const x=side*(4.33+i*.46), height=1.98-i*.286, floor=h(x,0)-.07;
+       if(height<=floor)continue;
+       box(g,i%2?stone:bank,x,(height+floor)/2,0,.49,height-floor,2.48-i*.06);
       }
      }
-     for(const side of [-1,1])box(g,stone,0,.38,side*7.24,4.55,.65,.34);
     }
     root.add(g);mounted.set(a,g);refresh();
    }catch(error){failures.push({kind:a.kind,message:String(error)});}
