@@ -48,10 +48,17 @@ test('the separate trainer button also loads the final route before opening Blue
   const elems={routeTransition:{hidden:true},bt:{click:()=>events.push('pair')}};
   const ctx={bike:{dev:null},$:id=>elems[id] ||= {addEventListener:(_name,fn)=>ctx.click=fn},
     loadSelectedRideBeforePairing:()=>{events.push('route');return true;}};
-  runInNewContext(block("$('landingTrainer').addEventListener", 'const keepLocalTestTrainer'),ctx);
+  runInNewContext(block("$('landingTrainer').addEventListener", 'function keepLocalTestTrainer'),ctx);
   ctx.click();
   assert.deepEqual(events,['route']);
   ctx.loadSelectedRideBeforePairing=()=>false;
   ctx.click();
   assert.deepEqual(events,['route','pair']);
+});
+
+test('local simulator can resolve an initial route before the helper source is reached',()=>{
+  const helper=block('function keepLocalTestTrainer(', '// Compare what the world');
+  const run=enabled=>runInNewContext("const result = keepLocalTestTrainer('?course=world&route=leuven-city');\n"+helper+'\nresult;', {URLSearchParams,testTrainerEnabled:enabled});
+  assert.equal(run(true),'?course=world&route=leuven-city&testTrainer=1');
+  assert.equal(run(false),'?course=world&route=leuven-city');
 });

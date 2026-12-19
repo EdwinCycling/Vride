@@ -9114,12 +9114,12 @@ $('landingTrainer').addEventListener('click', () => {
   if (!bike.dev?.gatt?.connected && loadSelectedRideBeforePairing()) return;
   $('bt').click();
 });
-const keepLocalTestTrainer = search => {
+function keepLocalTestTrainer(search) {
   if (!testTrainerEnabled) return search;
   const params = new URLSearchParams(search.replace(/^\?/, ''));
   params.set('testTrainer', '1');
   return `?${params.toString()}`;
-};
+}
 // Compare what the world actually loads, not the order/presence of default URL parameters.
 function sameRideSelection(loadedSearch, targetSearch) {
   function identity(search) {
