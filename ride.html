@@ -1271,6 +1271,7 @@
           <button class="route-card" data-route="time-trial" aria-haspopup="dialog" aria-controls="timeTrialDialog">
             <strong data-i18n="Time Trials">Time Trials</strong><span data-i18n="14 preset courses + build your own">14 preset courses + build your own</span><span id="timeTrialSelectionMeta" data-i18n="Flat coast roads to alpine climbs">Flat coast roads to alpine climbs</span>
           </button>
+          <button class="route-card" data-route="gardena"><strong>Corvara → Passo Gardena west</strong><span>10.638 km · Colfosco · SS243</span><small>Open ride · not the full Sellaronda</small></button>
           <button class="route-card" data-route="leckhampton">
             <strong>Leckhampton</strong><span>11.9 km · England</span><span>LiDAR terrain</span>
           </button>
@@ -2255,7 +2256,12 @@ const localTestPowerValue = localTestParams?.get('testPowerWatts');
 const localTestPowerOverride = localTestPowerValue !== null && Number.isFinite(Number(localTestPowerValue)) ? Math.max(0, Math.min(2000, Number(localTestPowerValue))) : null;
 const localTestSpeedValue = Number(localTestParams?.get('testSpeedKmh'));
 const localTestSpeedMps = Number.isFinite(localTestSpeedValue) && localTestSpeedValue > 0 ? Math.min(360, localTestSpeedValue) / 3.6 : null;
-const COURSE = ['leckhampton', 'custom', 'surface-lab', 'live', 'track', 'world-tuesday', 'world'].includes(COURSE_PARAM) ? COURSE_PARAM : 'valley';
+const COURSE = ['gardena', 'leckhampton', 'custom', 'surface-lab', 'live', 'track', 'world-tuesday', 'world'].includes(COURSE_PARAM) ? COURSE_PARAM : 'valley';
+const GARDENA = COURSE === 'gardena';
+const gardenaModule = GARDENA ? await import('./assets/gardena/route-data.mjs') : null;
+const gardenaSpline = GARDENA ? await import('./assets/gardena/road-spline.mjs') : null;
+const gardenaSupports = GARDENA ? await import('./assets/gardena/route-shoulders.mjs') : null;
+const gardenaSurfaceFreeze = GARDENA ? (await import('./assets/gardena/survey-support.mjs')).support : null;
 const SURFACE_LAB = COURSE === 'surface-lab';
 const LIVE_ROUTE = COURSE === 'live';
 const TRACK_ROUTE = COURSE === 'track';
@@ -2576,9 +2582,12 @@ if (COURSE !== 'valley' && !CUSTOM_COURSE && !LIVE_ROUTE && !TRACK_ROUTE && !WOR
   const addScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('missing ' + src)); document.head.append(s); });
   const DATA = 3;          // bump when the course files change, so browsers don't reuse an old copy
   const baseCourse = SURFACE_LAB ? 'leckhampton' : COURSE;
-  await addScript(`assets/${baseCourse}.js?v=${DATA}`);
-  await addScript(`assets/${baseCourse}_osm.js?v=${DATA}`).catch(() => {});          // buildings, woods and hedges are optional
-  real = window.RIDE_COURSES[baseCourse];
+  if (GARDENA) real = { ...gardenaModule.route };
+  else {
+    await addScript(`assets/${baseCourse}.js?v=${DATA}`);
+    await addScript(`assets/${baseCourse}_osm.js?v=${DATA}`).catch(() => {});
+    real = window.RIDE_COURSES[baseCourse];
+  }
   real.osm = real.osm || { buildings: [], trees: [], lines: [], woods: '', credit: '' };
   const wb = Uint8Array.from(atob(real.osm.woods), c => c.charCodeAt(0));
   real.wood = (x, z) => {                 // is this spot mapped as woodland?
@@ -2586,13 +2595,24 @@ if (COURSE !== 'valley' && !CUSTOM_COURSE && !LIVE_ROUTE && !TRACK_ROUTE && !WOR
     if (ix < 0 || iz < 0 || ix > g || iz > g) return false;
     const i = iz * (g + 1) + ix; return ((wb[i >> 3] >> (i & 7)) & 1) === 1;
   };
+  if (GARDENA) {
+  const raw = Uint8Array.from(atob(real.demF32), c => c.charCodeAt(0));
+  real.h = new Float32Array(raw.buffer);     // surveyed ground heights, metres
+  } else {
   const raw = Uint8Array.from(atob(real.dem), c => c.charCodeAt(0)), q = new Uint16Array(raw.buffer);
   real.h = Float32Array.from(q, v => real.demMin + v / 65535 * (real.demMax - real.demMin));     // surveyed ground heights, metres
+  }
   $('credit').textContent = real.credit + ' ' + real.osm.credit;
 }
-$('course').textContent = COURSE === 'leckhampton' ? 'Course: Leckhampton' : COURSE === 'custom' ? 'Course: Custom GPX' : SURFACE_LAB ? 'Course: NEO Surface Lab' : LIVE_ROUTE ? 'Course: Terrain Profile Route' : TRACK_ROUTE ? 'Course: 1 km Athletics Track' : WORLD_TUESDAY ? 'Course: World Map · Tuesday Hill Loop' : WORLD_ROUTE ? 'Course: Tidefold Coast World' : 'Course: Valley';
+$('course').textContent = GARDENA ? 'Course: Passo Gardena west' : COURSE === 'leckhampton' ? 'Course: Leckhampton' : COURSE === 'custom' ? 'Course: Custom GPX' : SURFACE_LAB ? 'Course: NEO Surface Lab' : LIVE_ROUTE ? 'Course: Terrain Profile Route' : TRACK_ROUTE ? 'Course: 1 km Athletics Track' : WORLD_TUESDAY ? 'Course: World Map · Tuesday Hill Loop' : WORLD_ROUTE ? 'Course: Tidefold Coast World' : 'Course: Valley';
 $('course').addEventListener('click', () => { location.search = COURSE === 'valley' ? '?course=leckhampton' : ''; });
 function demH(x, z) {                 // the real ground under a point
+  if (real.terrainRect) {
+    const {nx,nz,step,x0,z0}=real.terrainRect,w=nx+1;
+    const fx=Math.max(0,Math.min(nx-1e-6,(x-x0)/step)),fz=Math.max(0,Math.min(nz-1e-6,(z-z0)/step));
+    const ix=Math.floor(fx),iz=Math.floor(fz),u=fx-ix,v=fz-iz,h=real.h,k=iz*w+ix;
+    return (h[k]*(1-u)+h[k+1]*u)*(1-v)+(h[k+w]*(1-u)+h[k+w+1]*u)*v;
+  }
   const g = real.cells, w = g + 1, f = v => Math.min(g - 1e-6, Math.max(0, (v + real.size / 2) / (real.size / g)));
   const fx = f(x), fz = f(z), ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz, h = real.h;
   return (h[iz * w + ix] * (1 - u) + h[iz * w + ix + 1] * u) * (1 - v) + (h[(iz + 1) * w + ix] * (1 - u) + h[(iz + 1) * w + ix + 1] * u) * v;
@@ -2619,16 +2639,17 @@ else if (!TRACK_ROUTE) for (let i = 0; i < 22; i++) {
   const y = LIVE_ROUTE ? 40 + 16 * Math.sin(a * 2 + liveRouteSeed) + 4 * Math.sin(a * 5 + liveRouteSeed * 1.2) : 40 + 16 * Math.sin(a * 2 + 1) + 4 * Math.sin(a * 5);
   ctrl.push(new V3(Math.cos(a) * r, y, Math.sin(a) * r));
 }
-const LOOP_ROUTE = !WORLD_ROUTE && (COURSE !== 'custom' || customRouteIsLoop);
+const LOOP_ROUTE = !(COURSE === 'gardena') && !WORLD_ROUTE && (COURSE !== 'custom' || customRouteIsLoop);
 const curve = TRACK_ROUTE ? createOneKmOvalCurve(THREE) : new THREE.CatmullRomCurve3(ctrl, LOOP_ROUTE, 'centripetal');
 curve.arcLengthDivisions = Math.max(4000, ctrl.length * 12);
-const LEN = WORLD_ROUTE ? worldRouteRuntime.getState().segmentLengthMeters : curve.getLength();
-const N = Math.max(2, Math.floor(LEN / (WORLD_ROUTE ? 3 : 1.5)));
-const P = WORLD_ROUTE
+const joined = (COURSE === 'gardena') ? gardenaSpline.gardenaJoinedRoad(THREE, ctrl) : null;
+const LEN = joined ? joined.length : WORLD_ROUTE ? worldRouteRuntime.getState().segmentLengthMeters : curve.getLength();
+const N = joined ? joined.points.length : Math.max(2, Math.floor(LEN / (WORLD_ROUTE ? 3 : 1.5)));
+const P = joined ? joined.points : WORLD_ROUTE
   ? Array.from({ length: N }, (_, i) => { const sample = worldRouteRuntime.sampleAt(LEN * i / (N - 1)); return new V3(sample.x, sample.y, sample.z); })
   : LOOP_ROUTE ? curve.getSpacedPoints(N).slice(0, N) : curve.getSpacedPoints(N - 1);
-const T = P.map((_, i) => new V3().subVectors(P[LOOP_ROUTE ? (i + 1) % N : Math.min(N - 1, i + 1)], P[LOOP_ROUTE ? (i - 1 + N) % N : Math.max(0, i - 1)]).normalize());
-const R = T.map(t => new V3(-t.z, 0, t.x).normalize());
+const T = joined ? joined.tangents : P.map((_, i) => new V3().subVectors(P[LOOP_ROUTE ? (i + 1) % N : Math.min(N - 1, i + 1)], P[LOOP_ROUTE ? (i - 1 + N) % N : Math.max(0, i - 1)]).normalize());
+const R = joined ? joined.rights : T.map(t => new V3(-t.z, 0, t.x).normalize());
 const trackVisuals = TRACK_ROUTE ? createOneKmTrackVisuals(THREE, curve) : null;
 let mountainPassSeries = null; // Only the two rides with registered climb timing receive event scenery.
 
@@ -2651,6 +2672,8 @@ function applyLivePointProfile() {
 applyLivePointProfile();
 
 const standaloneGradeAt = !WORLD_ROUTE && createStandaloneGradeSampler(P, LEN, { loop: LOOP_ROUTE });
+const gardenaOldGrade = (COURSE === 'gardena') ? createStandaloneGradeSampler(P.slice(0,joined.baseRows),joined.baseLen,{loop:false}) : null;
+const gradeAtCourseStation = s => (COURSE === 'gardena') ? (s<=joined.baseLen ? gardenaOldGrade(s) : standaloneGradeAt(joined.atRow(s)/(N-1)*LEN)) : standaloneGradeAt(s);
 
 // On unribboned dunes the rendered sand is the riding surface. Keep terrain-derived
 // wheel/camera height separate from the recorded grade used by physics and FTMS.
@@ -2670,7 +2693,7 @@ function at(s, out) {
     out.r.set(-out.t.z, 0, out.t.x).normalize();
     return out;
   }
-  const f = LOOP_ROUTE ? (((s % LEN) + LEN) % LEN) / LEN * N : Math.max(0, Math.min(N - 1, s / LEN * (N - 1)));
+  const f = LOOP_ROUTE ? (((s % LEN) + LEN) % LEN) / LEN * N : Math.max(0, Math.min(N - 1, (joined ? joined.atRow(s) : s / LEN * (N - 1))));
   const i = LOOP_ROUTE ? Math.floor(f) % N : Math.min(N - 1, Math.floor(f)), j = LOOP_ROUTE ? (i + 1) % N : Math.min(N - 1, i + 1), k = f - Math.floor(f);
   out.p.lerpVectors(P[i], P[j], k);
   out.elevationMeters = out.p.y;
@@ -3583,14 +3606,18 @@ const sceneQuality = Math.max(0.45, Math.min(1, sceneCores / 8, sceneMemory / 8)
 const worldRouteExtent = WORLD_ROUTE ? worldRouteSamples.reduce((extent, point) => Math.max(extent, Math.abs(point.x), Math.abs(point.z)), 0) : 0;
 const TS = real ? real.size : WORLD_ROUTE ? Math.max(16000, Math.ceil((worldRouteExtent + 2000) * 2 / 2000) * 2000) : 3200;
 const terrainMaxGrid = real ? real.cells : WORLD_ROUTE ? Math.min(900, Math.round(760 + sceneQuality * 100)) : 192;
-const TG = Math.max(2, Math.round(terrainMaxGrid * activeGraphicsProfile.terrainDensity)), TC = TS / TG, TW = TG + 1;
+const rect = GARDENA ? real.terrainRect : null;
+const TG = rect?.nx ?? Math.max(2, Math.round(terrainMaxGrid * activeGraphicsProfile.terrainDensity));
+const TZ = rect?.nz ?? TG, TC = rect?.step ?? TS / TG, TW = TG + 1, TH = TZ + 1;
+const X0 = rect?.x0 ?? -TS/2, Z0 = rect?.z0 ?? -TS/2;
+if (GARDENA && real.h.length!==TW*TH) throw Error('Incorrect rectangular survey raster');
 reportBootProgress('terrain-grid', 30, 'Calculating route terrain');
-const H = new Float32Array(TW * TW);
-const tPos = new Float32Array(TW * TW * 3), tUv = new Float32Array(TW * TW * 2), tCol = new Float32Array(TW * TW * 3);
-for (let iz = 0; iz < TW; iz++) for (let ix = 0; ix < TW; ix++) {
-  const x = -TS / 2 + ix * TC, z = -TS / 2 + iz * TC, k = iz * TW + ix, h = terrainH(x, z);
+const H = new Float32Array(TW * TH);
+const tPos = new Float32Array(TW * TH * 3), tUv = new Float32Array(TW * TH * 2), tCol = new Float32Array(TW * TH * 3);
+for (let iz = 0; iz < TH; iz++) for (let ix = 0; ix < TW; ix++) {
+  const x=X0+ix*TC,z=Z0+iz*TC,k=iz*TW+ix,h=terrainH(x,z);
   H[k] = h; tPos.set([x, h, z], k * 3); tUv.set([x / 4, z / 4], k * 2);
-  if (ix === TG && iz % 8 === 7) { reportBootProgress('terrain-grid', 30 + 10 * iz / TG, 'Calculating route terrain'); await yieldBoot(); }
+  if (ix === TG && iz % 8 === 7) { reportBootProgress('terrain-grid', 30 + 10 * iz / TZ, 'Calculating route terrain'); await yieldBoot(); }
 }
 let alpineReliefBefore=null,alpineReliefAfter=null,alpineReliefAudit=null;
 if (WORLD_ROUTE) {
@@ -3629,19 +3656,46 @@ if (WORLD_ROUTE) {
 // the sourced LiDAR course. The athletics track already sits on a flat bed.
 function alignStandaloneGround() {
   if (WORLD_ROUTE || TRACK_ROUTE) return;
+  if (GARDENA) {
+  // Existing square roadbed fitter uses the same row stride. Supply translated
+  // coordinates and the virtual square; all road cells are inside real retained rows.
+  if(P.some(p=>p.x<X0+32||p.x>X0+TG*TC-32||p.z<Z0+32||p.z>Z0+TZ*TC-32)) throw Error('Road outside surveyed rectangle');
+  const virtualSize=TG*TC, vo=-virtualSize/2;
+  const fitP=P.map(p=>({x:p.x+vo-X0,y:p.y,z:p.z+vo-Z0}));
+  fitStandaloneRoadbed(H,TG,virtualSize,fitP,R,{loop:LOOP_ROUTE});
+  } else {
   fitStandaloneRoadbed(H,TG,TS,P,R,{loop:LOOP_ROUTE});
+  }
   for(let k=0;k<H.length;k++)tPos[k*3+1]=H[k];
 }
 alignStandaloneGround();
-const tIdx = new Uint32Array(TG * TG * 6);
-for (let iz = 0, q = 0; iz < TG; iz++) for (let ix = 0; ix < TG; ix++) {
+if (GARDENA) {
+// Restore the exact surveyed-engine reference height on every old support node.
+// The old and extension consume the same geometric lattice, including shared cells.
+const oldGround=gardenaSurfaceFreeze;
+const unb64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+const pinnedIndices=new Uint32Array(unb64(oldGround.rows).buffer);
+const pinnedValues=new Float32Array(unb64(oldGround.level).buffer);
+const pinnedWeights=unb64(oldGround.weight);
+let totalPinned=0;
+for(let i=0;i<pinnedIndices.length;i++){
+ const k=pinnedIndices[i],w=pinnedWeights[i];
+ if(k>=H.length)throw Error('Old terrain pin outside shared grid');
+ if(w===255){H[k]=pinnedValues[i];totalPinned++;}
+ else H[k]+=(pinnedValues[i]-H[k])*(w/255);
+ tPos[k*3+1]=H[k];
+}
+if(totalPinned!==oldGround.coreCount)throw Error('Incomplete old terrain pinning');
+}
+const tIdx = new Uint32Array(TG * TZ * 6);
+for (let iz = 0, q = 0; iz < TZ; iz++) for (let ix = 0; ix < TG; ix++) {
   const a = iz * TW + ix, b = a + TW, c = b + 1, d = a + 1;
   tIdx[q++] = a; tIdx[q++] = b; tIdx[q++] = d; tIdx[q++] = b; tIdx[q++] = c; tIdx[q++] = d;
 }
 // Exact height of the rendered base mesh; scenery uses this shared reference.
 function meshH(x, z) {
-  const fx = (x + TS / 2) / TC, fz = (z + TS / 2) / TC;
-  const ix = Math.min(TG - 1, Math.max(0, Math.floor(fx))), iz = Math.min(TG - 1, Math.max(0, Math.floor(fz)));
+  const fx=(x-X0)/TC,fz=(z-Z0)/TC;
+  const ix = Math.min(TG - 1, Math.max(0, Math.floor(fx))), iz = Math.min(TZ - 1, Math.max(0, Math.floor(fz)));
   const u = Math.max(0, Math.min(1, fx - ix)), v = Math.max(0, Math.min(1, fz - iz));
   const a=H[iz*TW+ix], b=H[(iz+1)*TW+ix], c=H[(iz+1)*TW+ix+1], d=H[iz*TW+ix+1];
   return u+v<=1 ? a+(d-a)*u+(b-a)*v : c+(b-c)*(1-u)+(d-c)*(1-v);
@@ -3694,6 +3748,14 @@ if (WORLD_ROUTE) {
   for(let index=0;index<H.length;index++) tPos[index*3+1]=H[index];
 }
 worldRenderedGround = meshH;
+let colfosco = null;
+if (GARDENA) {
+  const {mountColfoscoScenery}=await import('./assets/gardena/colfosco-scenery.mjs');
+  const response=await fetch('./assets/gardena/colfosco-source.json');
+  if(!response.ok) throw Error('Could not load Colfosco scenery');
+  colfosco=mountColfoscoScenery({THREE,scene,meshH,data:await response.json()});
+  addEventListener('pagehide',e=>{if(!e.persisted)colfosco.dispose();});
+}
 if(alpineReliefBefore&&alpineReliefAudit){
   const pts=worldRouteSamples.filter(p=>p.segmentId==='stelvio-ai-climb');
   const probes=[2000,7200,13700].map(m=>{
@@ -3715,22 +3777,24 @@ tGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
 tGeo.computeVertexNormals();
 {
   const nrm = tGeo.attributes.normal.array, col = new THREE.Color();
-  const gA = new THREE.Color(0.8, 0.95, 0.7), gB = new THREE.Color(1.3, 1.15, 0.75), white = new THREE.Color(1, 1, 1), tMix = new Float32Array(TW * TW * 2);
-  for (let iz = 0; iz < TW; iz++) for (let ix = 0; ix < TW; ix++) {
+const gA = GARDENA ? new THREE.Color(0.72, 0.67, 0.57) : new THREE.Color(0.8, 0.95, 0.7);
+const gB = GARDENA ? new THREE.Color(0.90, 0.82, 0.68) : new THREE.Color(1.3, 1.15, 0.75);
+const white = new THREE.Color(1,1,1), tMix = new Float32Array(TW*TH*2);
+  for (let iz = 0; iz < TH; iz++) for (let ix = 0; ix < TW; ix++) {
     const k = iz * TW + ix;
     const x = tPos[k * 3], h = tPos[k * 3 + 1], z = tPos[k * 3 + 2], ny = nrm[k * 3 + 1];
-    const rk = smooth(0.86, 0.66, ny), snowline = WORLD_ROUTE ? smooth(800, 1200, h) : smooth(330, 430, h), sn = XMAS ? smooth(0.42, 0.72, ny) * 1.25 : snowline * smooth(0.5, 0.75, ny);
+    const rk = smooth(0.86, 0.66, ny), snowline = GARDENA ? 0 : WORLD_ROUTE ? smooth(800, 1200, h) : smooth(330, 430, h), sn = XMAS ? smooth(0.42, 0.72, ny) * 1.25 : snowline * smooth(0.5, 0.75, ny);
     col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))).lerp(white, rk);   // tint the grass, leave rock alone
     if (WORLD_ROUTE && x < -5350 && z > 2100) col.setRGB(1.2,1.0,.69);
     if (WORLD_ROUTE) col.lerp(new THREE.Color(1.2, 1.08, 0.82), (1 - smooth(5, 72, Math.abs(worldShorelineZ(x) - z))) * (1 - rk));
     if (XMAS) { const d = 0.9 + 0.2 * fbm(x / 30, z / 30, 3); col.setRGB(d, d, d * 1.04); }          // drifts: faint light and shade across the snow
     tCol.set([col.r, col.g, col.b], k * 3); tMix.set([rk, sn], k * 2);
-    if (ix === TG && iz % 8 === 7) { reportBootProgress('terrain-colors', 40 + 12 * iz / TG, 'Shaping the landscape'); await yieldBoot(); }
+    if (ix === TG && iz % 8 === 7) { reportBootProgress('terrain-colors', 40 + 12 * iz / TZ, 'Shaping the landscape'); await yieldBoot(); }
   }
   tGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
   tGeo.setAttribute('aMix', new THREE.BufferAttribute(tMix, 2));
   // World terrain lighting is prepared asynchronously; the first frame uses neutral light.
-  const shade = new Float32Array(TW * TW); shade.fill(1);
+  const shade = new Float32Array(TW * TH); shade.fill(1);
   tGeo.setAttribute('aShade', new THREE.BufferAttribute(shade, 1));
   if (WORLD_ROUTE && worldTerrainWorker) {
     requestAnimationFrame(()=>{
@@ -3752,23 +3816,23 @@ tGeo.computeVertexNormals();
   } else if (!WORLD_ROUTE) {
   // Relief that reads from far away: gullies darker, crests lighter, and ridges casting long shadows across distant slopes.
 
-  for (let iz = 0; iz < TW; iz++) {
+  for (let iz = 0; iz < TH; iz++) {
   for (let ix = 0; ix < TW; ix++) {
     const k = iz * TW + ix, x = tPos[k * 3], h = H[k], z = tPos[k * 3 + 2];
-    const around = H[iz * TW + Math.max(ix - 1, 0)] + H[iz * TW + Math.min(ix + 1, TG)] + H[Math.max(iz - 1, 0) * TW + ix] + H[Math.min(iz + 1, TG) * TW + ix];
+    const around = H[iz * TW + Math.max(ix - 1, 0)] + H[iz * TW + Math.min(ix + 1, TG)] + H[Math.max(iz - 1, 0) * TW + ix] + H[Math.min(iz + 1, TZ) * TW + ix];
     const cav = Math.min(1.2, Math.max(0.6, 1 - (around - 4 * h) * 0.06));
     tCol[k * 3] *= cav; tCol[k * 3 + 1] *= cav; tCol[k * 3 + 2] *= cav;
     let lit = 1, far = smooth(450, 650, Math.hypot(x, z));
     if (real) { const nr = nearRoad(x, z); far = smooth(120, 220, nr ? nr.d : 999); }       // on a real course the road goes everywhere: bake wherever the live shadows can't reach
     if (far > 0) for (let t = WORLD_ROUTE ? 42 : 28; t < (WORLD_ROUTE ? 1050 : 1400); t += WORLD_ROUTE ? 42 : 28) { // walk toward the sun; does a ridge get in the way?
       const px = x + sunDir.x * t, pz = z + sunDir.z * t;
-      if (Math.abs(px) > TS / 2 || Math.abs(pz) > TS / 2) break;
+      if (px<X0 || pz<Z0 || px>X0+TG*TC || pz>Z0+TZ*TC) break;
       lit = Math.min(lit, (h + 3 + sunDir.y * t - meshH(px, pz)) / t * 10);
       if (lit <= 0) { lit = 0; break; }
     }
     shade[k] = 1 - far * 0.58 * (1 - lit);
   }
-  if (iz % 8 === 7) { reportBootProgress('terrain-lighting', 52 + 11 * iz / TG, 'Lighting the landscape'); await yieldBoot(); }
+  if (iz % 8 === 7) { reportBootProgress('terrain-lighting', 52 + 11 * iz / TZ, 'Lighting the landscape'); await yieldBoot(); }
   }
   }
 
@@ -3825,22 +3889,22 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
 };
 // Share the terrain attributes across spatial tiles, so only visible terrain is drawn.
 let terrain;
-if (WORLD_ROUTE) {
+if (WORLD_ROUTE || GARDENA) {
   terrain = new THREE.Group();
   const tileSize=48;
-  for(let z0=0;z0<TG;z0+=tileSize) for(let x0=0;x0<TG;x0+=tileSize) {
-    const x1=Math.min(TG,x0+tileSize),z1=Math.min(TG,z0+tileSize);
+  for(let z0=0;z0<TZ;z0+=tileSize) for(let x0=0;x0<TG;x0+=tileSize) {
+    const x1=Math.min(TG,x0+tileSize),z1=Math.min(TZ,z0+tileSize);
     const indices=new Uint32Array((x1-x0)*(z1-z0)*6); let write=0,minY=Infinity,maxY=-Infinity;
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const h=H[z*TW+x];minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
     for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
     const geo=new THREE.BufferGeometry();
     for(const name of ['position','normal','uv','color','aMix','aShade']) geo.setAttribute(name,tGeo.getAttribute(name));
     geo.setIndex(new THREE.BufferAttribute(indices,1));
-    const cx=-TS/2+(x0+x1)*TC/2,cz=-TS/2+(z0+z1)*TC/2,cy=(minY+maxY)/2;
+    const cx=X0+(x0+x1)*TC/2,cz=Z0+(z0+z1)*TC/2,cy=(minY+maxY)/2;
     geo.boundingSphere=new THREE.Sphere(new V3(cx,cy,cz),Math.hypot((x1-x0)*TC/2,(maxY-minY)/2,(z1-z0)*TC/2)+3);
     const tile=new THREE.Mesh(geo,terrainMat); tile.receiveShadow=true;tile.castShadow=true;terrain.add(tile);
   }
-  camera.far=5000; camera.updateProjectionMatrix();
+  if (WORLD_ROUTE) { camera.far=5000; camera.updateProjectionMatrix(); }
 } else {
   terrain=new THREE.Mesh(tGeo,terrainMat); terrain.receiveShadow=true; terrain.castShadow=true;
 }
@@ -4180,6 +4244,12 @@ const standaloneRideSurface=WORLD_ROUTE?null:createRibbonRideSurface([{from:0,to
   return {a:[Math.fround(p.x-r.x*w),Math.fround(p.y),Math.fround(p.z-r.z*w)],
     b:[Math.fround(p.x+r.x*w),Math.fround(p.y),Math.fround(p.z+r.z*w)],aLane:-w,bLane:w};
 },{cacheRows:false,wraps:LOOP_ROUTE});
+const oldSurfSteps=joined ? joined.baseRows-1 : 0;
+const preservedRideSurface=GARDENA ? createRibbonRideSurface([{from:0,to:1,steps:oldSurfSteps}],ratio=>{
+ const i=Math.round(ratio*oldSurfSteps)%joined.baseRows,p=P[i],r=R[i],w=roadHalfWidth;
+ return {a:[Math.fround(p.x-r.x*w),Math.fround(p.y),Math.fround(p.z-r.z*w)],
+   b:[Math.fround(p.x+r.x*w),Math.fround(p.y),Math.fround(p.z+r.z*w)],aLane:-w,bLane:w};
+},{cacheRows:false,wraps:false}) : null;
 let worldRideSurface;
 if (WORLD_TUESDAY) {
   const localRows=P.map(p=>({x:p.x,y:p.y,z:p.z,segmentId:'tuesday',kind:'road'}));
@@ -4188,14 +4258,16 @@ if (WORLD_TUESDAY) {
     ...mountainTuesdayOptions(WORLD_TUESDAY_DATA,LEN,P,T,meshH,makeRoadIndex(localRows))});
 }
 
-const roadRatio=s=>LOOP_ROUTE?((s%LEN)+LEN)%LEN/LEN:Math.max(0,Math.min(1,s/LEN));
+const roadRatio=s=>LOOP_ROUTE?((s%LEN)+LEN)%LEN/LEN:Math.max(0,Math.min(1,(joined ? joined.atRow(s)/(N-1) : s/LEN)));
 function sampleRoadContact(progress,lane,out,ref){
   if(WORLD_ROUTE)return worldRideSurface?.sample(ref??worldRouteRuntime.sampleSurfaceAt(progress),lane,out);
-  const ratio=roadRatio(progress);
-  const contact=standaloneRideSurface.sample(ratio,lane,.30,out);
+  const old=GARDENA && progress<=joined.baseLen;
+  const ratio=old?Math.max(0,Math.min(1,progress/joined.baseLen)):roadRatio(progress);
+  const contact=(old?preservedRideSurface:standaloneRideSurface).sample(ratio,lane,.30,out);
   if(contact)contact.ratio=ratio;
   return contact;
 }
+if (GARDENA) gardenaSupports.gardenaShoulders(THREE,scene,sampleRoadContact,meshH);
 const riderRoadContact={}, riderBikePose={};
 function placeRiderOnRoad(model, progress, lane, ref){
   let fitted=false;
@@ -4215,7 +4287,7 @@ function placeRiderOnRoad(model, progress, lane, ref){
     const center=LOOP_ROUTE?progress:Math.max((.025-BICYCLE_REAR_AXLE_Z)*scale,Math.min(LEN-(BICYCLE_FRONT_AXLE_Z+.025)*scale,progress));
     for(const candidate of [lane,lane*.5,0]){
       const contact=sampleRoadContact(center,candidate,riderRoadContact);
-      if(contact && placeBicycleOnRoad(contact,(x,z,y)=>standaloneRideSurface.heightAt(contact.ratio,x,z,y),scale,bike).grounded){fitted=true;break;}
+      if(contact && placeBicycleOnRoad(contact,(x,z,y)=>(GARDENA && center<=joined.baseLen?preservedRideSurface:standaloneRideSurface).heightAt(contact.ratio,x,z,y),scale,bike).grounded){fitted=true;break;}
     }
   }
   if(!fitted){model.root.visible=false;return false;}
@@ -4886,7 +4958,7 @@ const chunks = [];
     mesh.frustumCulled = false; mesh.receiveShadow = true; scene.add(mesh);
     return mesh;
   };
-  if (!XMAS && !WORLD_ROUTE) for (let c0 = 0; c0 + PER <= N; c0 += PER) chunks.push({ c: P[c0 + PER / 2], mesh: null, build: () => build(c0) });
+  if (!GARDENA && !XMAS && !WORLD_ROUTE) for (let c0 = 0; c0 + PER <= N; c0 += PER) chunks.push({ c: P[c0 + PER / 2], mesh: null, build: () => build(c0) });
 }
 
 /* ---------- streamed roadside reflectors ---------- */
@@ -4939,7 +5011,7 @@ if (WORLD_ROUTE) {
 
 /* ---------- 19th-century touches (real courses): sheep on the hill, hay stooks in the vale ---------- */
 const stamps = [];       // patches where the meadow is grazed short or cut to stubble
-if (real) {
+if (real && !GARDENA) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   const open = (x, z) => Math.abs(x) < TS / 2 - 60 && Math.abs(z) < TS / 2 - 60 && !real.wood(x, z);
   const slopeAt = (x, z) => Math.hypot(demH(x + 10, z) - demH(x - 10, z), demH(x, z + 10) - demH(x, z - 10)) / 20;
@@ -5008,9 +5080,9 @@ if (real) {
 reportBootProgress('meadow', 78, 'Growing the meadow');
 let updateWorldMeadowMask=()=>{};
 let refreshLiveMeadowHeights=()=>{};
-if (!XMAS) {
-  const data = new Float32Array(TW * TW * 4), mix = tGeo.attributes.aMix.array;
-  for (let k = 0; k < TW * TW; k++) {             // per terrain vertex: height, distance to road, rock/snow, dryness
+if (!GARDENA && !XMAS) {
+  const data = new Float32Array(TW * TH * 4), mix = tGeo.attributes.aMix.array;
+  for (let k = 0; k < TW * TH; k++) {             // per terrain vertex: height, distance to road, rock/snow, dryness
     const nr = nearRoadApprox(tPos[k * 3], tPos[k * 3 + 2]);
     const managedField = landscapeArt ? Math.max(...landscapeZones.map(zone => landscapeZoneWeight(zone,tPos[k*3],tPos[k*3+2]))) * (nr ? smooth(10,26,nr.d) : 1) : 0;
     const desertGround = WORLD_ROUTE && (nr?.kind === 'sand' || (nr?.kind === 'trail' && nr.d < 4.5) || (tPos[k * 3] < -5200 && tPos[k * 3 + 2] > 2050));
@@ -5881,7 +5953,7 @@ function rebuildLiveRoute() {
   if (!LIVE_ROUTE) return;
   const oldGround = H.slice();
   applyLivePointProfile();
-  for (let iz = 0; iz < TW; iz++) for (let ix = 0; ix < TW; ix++) {
+  for (let iz = 0; iz < TH; iz++) for (let ix = 0; ix < TW; ix++) {
     const x = -TS / 2 + ix * TC, z = -TS / 2 + iz * TC, k = iz * TW + ix;
     const height = terrainH(x, z);
     H[k] = height;
@@ -6442,7 +6514,8 @@ addEventListener('resize', () => {
 });
 
 /* ---------- input: keys, slider, smart trainer ---------- */
-const START = real && !WORLD_TUESDAY ? 850 : 0; // Leckhampton starts below its hill; the virtual loop starts at its climb line.
+const START = real && !WORLD_TUESDAY && !GARDENA ? 850 : 0; // Leckhampton starts below its hill; the virtual loop starts at its climb line.
+let completeGardenaCourse = () => {};
 const st = { s: START, v: 0, power: 0, target: 0, dist: 0, trainer: false };
 window.ride = st; st.haze = hazeCol; st.built = st0;
 
@@ -6647,7 +6720,7 @@ const selectedRouteLabel = () => {
     if (circuit) return translate(circuit.name);
   }
   if (selectedRoute === 'custom') return customSaved?.name || window.ICSA_I18N?.t('Imported route') || 'Imported route';
-  const source = selectedRoute === 'leckhampton' ? 'Leckhampton'
+  const source = selectedRoute === 'gardena' ? 'Corvara → Passo Gardena west' : selectedRoute === 'leckhampton' ? 'Leckhampton'
     : selectedRoute === 'live' ? `${translate('Terrain Profile Route')} · ${translate(LIVE_PROFILES[liveProfileKey].name)}`
       : selectedRoute === 'surface-lab' ? 'NEO Surface Lab'
         : selectedRoute === 'track' ? '1 km Athletics Track'
@@ -7180,6 +7253,14 @@ function zoneDistributionMarkup(type) {
   const percentages = data?.percentages || definitions.map(() => 0);
   return `<div class="metric-zone-distribution"><div class="metric-zone-bar">${definitions.map((zone,index) => `<i style="width:${percentages[index]}%;background:${zone.color}" title="${zone.short}: ${data?.total ? fmtTime(data.durations[index]) : '—'} · ${Math.round(percentages[index])}%"></i>`).join('')}</div><div class="metric-zone-values">${definitions.map((zone,index) => `<span title="${zone.short}: ${data?.total ? fmtTime(data.durations[index]) : '—'} · ${Math.round(percentages[index])}%"><i style="background:${zone.color}"></i>${zone.short} ${data?.total ? fmtTime(data.durations[index]) : '—'} · ${Math.round(percentages[index])}%</span>`).join('')}</div></div>`;
 }
+function liveMeasuredPower(now = performance.now()) {
+  return now - telemetry.wattsAt <= 2600 && bike.dev?.gatt?.connected ? telemetry.live.power : null;
+}
+let gardenaTerminalMetrics = null;
+function currentKilometerSample() {
+  if (window.icsaActivity?.openCourseFinished && gardenaTerminalMetrics) return gardenaTerminalMetrics;
+  return {power: liveMeasuredPower(), speed: telemetry.live.speed, heartRate: telemetry.live.heartRate, elevation: telemetry.live.elevation};
+}
 function lastKilometerMetrics() {
   const samples = telemetry.samples;
   if (!window.icsaActivity || !samples.length || !Number.isFinite(st.dist) || st.dist < 1000) return null;
@@ -7187,8 +7268,7 @@ function lastKilometerMetrics() {
   const points = samples.map(sample => ({ ...sample }));
   const last = points.at(-1);
   if (!last || st.dist > last.distanceMeters || elapsed > last.elapsed + 0.01) points.push({
-    elapsed, distanceMeters: st.dist, power: measuredPower, speed: telemetry.live.speed,
-    heartRate: telemetry.live.heartRate, elevation: telemetry.live.elevation
+    elapsed, distanceMeters: st.dist, ...currentKilometerSample()
   });
   const target = st.dist - 1000;
   if (points[0].distanceMeters > target) return null;
@@ -7230,7 +7310,7 @@ function kilometerSplitMetrics() {
   const elapsed = window.icsaElapsed?.() ?? 0, points = telemetry.samples.map(sample => ({ ...sample }));
   const latest = points.at(-1);
   if (Math.abs(st.dist - latest.distanceMeters) > 0.01 || elapsed > latest.elapsed + 0.01) points.push({
-    elapsed, distanceMeters: st.dist, power: telemetry.live.power, speed: telemetry.live.speed, heartRate: telemetry.live.heartRate
+    elapsed, distanceMeters: st.dist, ...currentKilometerSample()
   });
   if (points[0].distanceMeters < 2 && points[0].elapsed < 2) points.unshift({ ...points[0], elapsed: 0, distanceMeters: 0 });
   const atDistance = distance => {
@@ -7711,7 +7791,7 @@ let grade = 0;
 setInterval(() => {
   const now = performance.now(), dt = Math.max(0.001, (now - telemetry.lastTick) / 1000);
   telemetry.lastTick = now;
-  const measuredPower = now - telemetry.wattsAt <= 2600 && bike.dev?.gatt?.connected ? telemetry.live.power : null;
+  const measuredPower = liveMeasuredPower(now);
   const measuredHeart = now - telemetry.hrAt <= 3200 ? telemetry.live.heartRate : null;
   const activeEnergy = window.icsaActivity && !window.icsaActivity.paused;
   updateRideEnergy(telemetry.rideEnergy, activeEnergy ? measuredPower : null, activeEnergy ? measuredHeart : null, activeEnergy && telemetry.rideEnergy.lastActive ? dt : 0, window.icsaActivity?.analysisThresholds?.heartRate);
@@ -8922,7 +9002,7 @@ function drawRideElevationProfile(force = false) {
   const px = pad + progress * (w - pad * 2), py = h - pad - ((elevations[Math.round(progress * (count - 1))] ?? lo) - lo) / span * (h - pad * 2);
   ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1; ctx.stroke();
   ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2); ctx.fillStyle='#fff'; ctx.fill(); ctx.strokeStyle='#17151d'; ctx.lineWidth=2; ctx.stroke();
-  const profileRouteName = selectedWorldItinerary()?.name || (COURSE === 'custom' ? customSaved?.name || 'GPX route' : WORLD_TUESDAY ? 'World Map · Tuesday Hill Loop' : WORLD_ROUTE ? 'Tidefold Coast · World Map' : COURSE === 'leckhampton' ? 'Leckhampton Hill' : LIVE_ROUTE ? `Terrain Profile Route · ${LIVE_PROFILES[liveProfileKey].name}` : SURFACE_LAB ? 'NEO Surface Lab' : TRACK_ROUTE ? '1 km Athletics Track' : 'Alpine Valley');
+  const profileRouteName = (GARDENA ? real.name : null) || selectedWorldItinerary()?.name || (COURSE === 'custom' ? customSaved?.name || 'GPX route' : WORLD_TUESDAY ? 'World Map · Tuesday Hill Loop' : WORLD_ROUTE ? 'Tidefold Coast · World Map' : COURSE === 'leckhampton' ? 'Leckhampton Hill' : LIVE_ROUTE ? `Terrain Profile Route · ${LIVE_PROFILES[liveProfileKey].name}` : SURFACE_LAB ? 'NEO Surface Lab' : TRACK_ROUTE ? '1 km Athletics Track' : 'Alpine Valley');
   const profileTitle = window.ICSA_I18N?.t(profileRouteName) || profileRouteName;
   $('rideProfileTitle').textContent = profileTitle;
   $('rideProfilePanel').setAttribute('aria-label', `Route elevation profile for ${profileTitle}`);
@@ -8979,6 +9059,27 @@ async function showRouteDetails(routeKey) {
     $('detailGrade').textContent = 'Profile follows each road';
     drawElevationProfile([0, 8, 24, 0, 0, 100, 120, 100, 415, 100]);
     $('routeNote').textContent = 'Choose a start and direction on the map. Stop pedaling in the decision zone shown on the sign to take a right branch; the left branch is automatic.';
+    return;
+  }
+  if (routeKey === 'gardena') {
+    const {route,summary}=await import('./assets/gardena/route-data.mjs');
+    if (selectedRoute !== 'gardena') return;
+    const points=route.road;
+    const xs=points.map(p=>p[0]), zs=points.map(p=>p[2]);
+    const minX=Math.min(...xs), minZ=Math.min(...zs);
+    const scale=Math.min(570 / (Math.max(...xs)-minX),125 / (Math.max(...zs)-minZ));
+    const routePath=points.map(p=>[15+(p[0]-minX)*scale,15+(p[2]-minZ)*scale].join(',')).join(' ');
+    $('routeMap').innerHTML=`<svg viewBox="0 0 600 155" role="img" aria-label="Corvara to Passo Gardena route outline"><polyline fill="none" stroke="#f05632" stroke-width="3" points="${routePath}"/></svg>`;
+    $('detailDistance').textContent=summary.displayDistance;
+    $('detailClimb').textContent='~601 m';
+    $('detailRange').textContent='1,524–2,123 m';
+    $('detailGrade').textContent='Variable';
+    drawElevationProfile(points.map(p=>p[1]));
+    $('routeNote').textContent='Corvara via Colfosco to the western side of Passo Gardena. Open ride; not the complete Sellaronda.';
+    const source = document.createElement('a');
+    source.href = './assets/gardena/SOURCES.md';
+    source.textContent = 'Sources and licences';
+    $('routeNote').append(' ', source);
     return;
   }
   if (routeKey === 'track') {
@@ -9942,7 +10043,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   window.vrideGetWorldTimeTrialRecords = course => worldTimeTrialModule?.getWorldTimeTrialRecords(activities, course) || new Map();
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let activity=null, activityResult=null, elapsed=0, segment=0, companionRideEnded=false;
-  const snap=()=>{if(!activity)return;const now=performance.now();if(!activity.paused)elapsed+=(now-segment)/1000;segment=now;activity.durationSeconds=elapsed;activity.distanceMeters=Math.round(st.dist);try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}};
+  const snap=(checkpoint=true)=>{if(!activity)return;const now=performance.now();if(!activity.paused)elapsed+=(now-segment)/1000;segment=now;activity.durationSeconds=elapsed;activity.distanceMeters=Math.round(st.dist);if(!checkpoint||activity.openCourseFinished)return;try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}};
   const format=(value,unit,digits=0)=>displayFormat().withUnit(value,unit,digits);
   const powerPeakCache = new WeakMap();
   function drawChart(a) {
@@ -10085,7 +10186,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     chooseWindDirection();
     activity = {
       id: `ride-${Date.now()}`, startedAt: new Date().toISOString(),
-      routeName: COURSE === 'custom' ? (customSaved?.name || 'GPX route') : WORLD_TUESDAY ? 'World Map · Tuesday Hill Loop' : WORLD_ROUTE ? (selectedWorldItinerary()?.name || 'Tidefold Coast · World Map') : COURSE === 'leckhampton' ? 'Leckhampton Hill' : COURSE === 'live' ? `Terrain Profile Route · ${LIVE_PROFILES[liveProfileKey].name}` : TRACK_ROUTE ? '1 km Athletics Track' : 'Alpine Valley',
+      routeName: GARDENA ? real.name : COURSE === 'custom' ? (customSaved?.name || 'GPX route') : WORLD_TUESDAY ? 'World Map · Tuesday Hill Loop' : WORLD_ROUTE ? (selectedWorldItinerary()?.name || 'Tidefold Coast · World Map') : COURSE === 'leckhampton' ? 'Leckhampton Hill' : COURSE === 'live' ? `Terrain Profile Route · ${LIVE_PROFILES[liveProfileKey].name}` : TRACK_ROUTE ? '1 km Athletics Track' : 'Alpine Valley',
       samples: [], distanceMeters: 0, durationSeconds: 0, ascentMeters: 0, descentMeters: 0,
       analysisThresholds: { power: zoneThresholds('power'), heartRate: zoneThresholds('hr') },
       maxElevationMeters: Number.isFinite(telemetry.live.elevation) ? telemetry.live.elevation : null,
@@ -10130,10 +10231,15 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
     setCameraView(0);
     $('cameraMode').hidden = false;
     $('pauseRide').hidden = $('endRide').hidden = false;
+    if (GARDENA) {
+      gardenaTerminalMetrics = null;
+      $('endRideTitle').textContent = rideUiText('End this ride?');
+      $('cancelEndRide').textContent = rideUiText('Keep riding');
+    }
     $('showAllMetrics').hidden = false;
     if (worldSelectedTrial) { $('timeTrialHudName').textContent = window.ICSA_I18N?.t(worldSelectedTrial.name) || worldSelectedTrial.name; $('timeTrialHudKind').textContent = worldTranslate('TIME TRIAL · START → FINISH · {category}', { category: worldTranslate(worldSelectedTrial.category === 'flat' ? 'Flat' : worldSelectedTrial.category === 'hilly' ? 'Hilly' : 'Mountain') }); $('timeTrialHud').hidden = false; updateWorldRouteDisplay(); }
   };
-  $('pauseRide').onclick=()=>{if(!activity)return;if(activity.paused){activity.pausedSeconds=(activity.pausedSeconds||0)+(Date.now()-(activity.pausedAt||Date.now()))/1000;activity.paused=false;activity.pausedAt=null;segment=performance.now()}else{snap();activity.paused=true;activity.pausedAt=Date.now();st.v=0;st.target=0;st.power=0}updateRideActionLabels();snap()};
+  $('pauseRide').onclick=()=>{if(!activity||activity.openCourseFinished)return;if(activity.paused){activity.pausedSeconds=(activity.pausedSeconds||0)+(Date.now()-(activity.pausedAt||Date.now()))/1000;activity.paused=false;activity.pausedAt=null;segment=performance.now()}else{snap();activity.paused=true;activity.pausedAt=Date.now();st.v=0;st.target=0;st.power=0}updateRideActionLabels();snap()};
   if (WORLD_ROUTE) {
     const turnButton = $('turnWorldAround'), language = window.ICSA_I18N?.language || 'en';
     turnButton.hidden = !!worldRouteChoice.routeId;
@@ -10152,12 +10258,12 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   $('endRide').onclick=()=>activity&&$('endRideDialog').showModal();$('cancelEndRide').onclick=()=>$('endRideDialog').close();
   function finishRide(save) {
     if (!activity) return;
-    $('endRideDialog').close(); snap();
+    $('endRideDialog').close(); snap(!activity.openCourseFinished);
     const raceResult = finishWorldRaceSession();
     if (raceResult) activity.raceResult = raceResult;
     if (activity.paused && activity.pausedAt) activity.pausedSeconds = (activity.pausedSeconds || 0) + (Date.now() - activity.pausedAt) / 1000;
     updateTrackLapDisplay(true);
-    activity.endedAt = new Date().toISOString();
+    if (!activity.openCourseFinished) activity.endedAt = new Date().toISOString();
     if (activity.timeTrial) {
       const trial = activity.timeTrial, finished = worldRouteRuntime?.getState().finished === true;
       const priorRecord = window.vrideGetWorldTimeTrialRecords(worldSelectedTrial).get(trial.routeId);
@@ -10214,6 +10320,30 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   }
   $('confirmEndRide').onclick = () => finishRide(true);
   $('endRideWithoutSave').onclick = () => finishRide(false);
+  completeGardenaCourse = () => {
+    if (!GARDENA || !activity || activity.openCourseFinished || st.s < LEN) return;
+    snap(false);
+    const at = performance.now();
+    gardenaTerminalMetrics = {
+      power: liveMeasuredPower(at), speed: 0,
+      heartRate: at - telemetry.hrAt <= 3200 ? telemetry.live.heartRate : null,
+      elevation: telemetry.live.elevation
+    };
+    activity.openCourseFinished = true;
+    activity.paused = true;
+    activity.pausedAt = null;
+    activity.endedAt = new Date().toISOString();
+    st.v = st.target = st.power = 0;
+    stopPacerSession();
+    $('pauseRide').hidden = true;
+    $('endRideTitle').textContent = rideUiText('Finish reached');
+    $('cancelEndRide').textContent = rideUiText('Back to cockpit');
+    const dialog = $('endRideDialog');
+    if (!dialog.open) dialog.showModal();
+    // Existing serialized FTMS and Tacx loops now allow only neutral load;
+    // an already in-flight write completes before the next neutral command.
+    void sendGrade();
+  };
   window.vrideCompleteTimeTrial = () => {
     if (!activity?.timeTrial || activity.timeTrial.status !== 'running' || worldRouteRuntime?.getState().finished !== true) return false;
     finishRide(true);
@@ -10269,7 +10399,7 @@ if (navigator.bluetooth?.getDevices) setTimeout(async () => {
   $('chooseExportFolder').onclick=async()=>{try{if(!window.showDirectoryPicker)throw new Error('Folder access is not supported in this browser. Downloads remain available.');const handle=await window.showDirectoryPicker({mode:'readwrite'});await setFolder(handle);$('exportFolderStatus').textContent=`Export folder selected: ${handle.name}`;}catch(err){if(err.name!=='AbortError')$('exportFolderStatus').textContent=err.message}};
   const prefs=exportPrefs();$('autoSyncStrava').checked=!!prefs.stravaAutomatic;$('autoSyncStrava').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),stravaAutomatic:e.target.checked}));};$('autoExportActivities').checked=!!prefs.automatic;$('autoExportActivities').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),automatic:e.target.checked}));};
   getFolder().then(handle=>{if(handle)$('exportFolderStatus').textContent=`Export folder selected: ${handle.name} (permission may need renewal)`}).catch(()=>{});
-  setInterval(()=>{if(!activity)return;const checkpointAt=performance.now();snap();if(!activity.paused){const now=performance.now(),running=elapsed+(now-segment)/1000;activity.samples=telemetry.samples.filter((_,i)=>i%5===0).slice(-2500).map(x=>({elapsed:Math.max(0,Math.round(x.elapsed||0)),distanceMeters:Math.round(x.distanceMeters||0),power:x.power,speed:x.speed,cadence:x.cadence,heartRate:x.heartRate,grade:x.grade,...(x.virtualSaharaOffset?{virtualSaharaOffset:x.virtualSaharaOffset,elevation:x.elevation}:{})}));activity.durationSeconds=running;try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}framePacing.snapshot(checkpointAt,performance.now());}},5000);
+  setInterval(()=>{if(!activity||activity.openCourseFinished)return;const checkpointAt=performance.now();snap();if(!activity.paused){const now=performance.now(),running=elapsed+(now-segment)/1000;activity.samples=telemetry.samples.filter((_,i)=>i%5===0).slice(-2500).map(x=>({elapsed:Math.max(0,Math.round(x.elapsed||0)),distanceMeters:Math.round(x.distanceMeters||0),power:x.power,speed:x.speed,cadence:x.cadence,heartRate:x.heartRate,grade:x.grade,...(x.virtualSaharaOffset?{virtualSaharaOffset:x.virtualSaharaOffset,elevation:x.elevation}:{})}));activity.durationSeconds=running;try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}framePacing.snapshot(checkpointAt,performance.now());}},5000);
   addEventListener('pagehide',snap);
   window.icsaElapsed=()=>elapsed+(activity&&!activity.paused?(performance.now()-segment)/1000:0);
   window.vrideCompanionGetSnapshot = () => {
@@ -11010,7 +11140,7 @@ function tick() {
   }
   const rollingGradePercent = WORLD_ROUTE
     ? sampleRideGrade(worldElevationAtRideProgress, st.s, { endMeters: worldSelectedTrial?.distanceMeters ?? Infinity })
-    : standaloneGradeAt(st.s);
+    : gradeAtCourseStation(st.s);
   const raceGradeRatio = rollingGradePercent / 100;
   updateWorldRaceSimulation(dt, paused, raceGradeRatio);
   const v = st.v, wind = windComponentsMps();
@@ -11045,11 +11175,17 @@ function tick() {
         window.vrideCompleteTimeTrial?.();
       }
     } else if (LOOP_ROUTE) st.s = (st.s + st.v * dt) % LEN;
+    else if (GARDENA) {
+      const next = gardenaModule.advanceOpenCourse(st.s, st.v * dt, LEN);
+      st.s = next.position; st.dist += next.advance;
+      if (next.finished) completeGardenaCourse();
+    }
     else { st.s = Math.min(LEN, st.s + st.v * dt); if (st.s >= LEN) st.v = 0; }
-    if (!WORLD_ROUTE) st.dist += st.v * dt;
+    if (!WORLD_ROUTE && !GARDENA) st.dist += st.v * dt;
     grade += (rollingGradePercent - grade) * Math.min(1, dt * 2);
   }
   if (!bikeAdvancing) st.target = st.power = 0;
+  if (GARDENA && st.s>=LEN) st.v=st.target=0;
   telemetry.live.speed = st.v * 3.6;
   updatePacerSimulation(dt, paused);
   updateWorldRaceActors(dt, paused);
@@ -11212,6 +11348,7 @@ function tick() {
     maxMeters:worldSelectedTrial?.distanceMeters ?? (WORLD_ROUTE || LOOP_ROUTE ? Infinity : LEN)});
   if(testTrainerEnabled){document.documentElement.dataset.roadsideLife = String(roadsideLife.visibleActors());document.documentElement.dataset.wildlifeCrossing=String(roadsideLife.crossingActive());if(localTestParams?.get('audit')==='wildlife')document.documentElement.dataset.wildlifeAudit=JSON.stringify(roadsideLife.audit());}
   const frameRenderAt=recordPacing?performance.now():0;
+  colfosco?.updateLOD(camera.position.x,camera.position.z);
   if (!activeGraphicsProfile.composerEnabled || !composer) renderer.render(scene, camera); else composer.render();
   const frameHudAt=recordPacing?performance.now():0;
   if (first && window.__ICSA_BOOT) {
