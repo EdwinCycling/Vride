@@ -30,3 +30,46 @@
 
 #landing .launcher-entry--training{background:radial-gradient(ellipse at 98% 0%,#565c8e 0,transparent 58%),linear-gradient(125deg,#2c2d49,#3d405f);border-color:#7a7cae}
 #landing .launcher-entry--training .launcher-entry-icon,#landing .launcher-entry--training .launcher-entry-meta{color:#d2c7ff}
+
+/* Strava sync status tile and Settings tile (same card system as the product tiles). */
+#landing .launcher-entry[hidden]{display:none}
+#landing .launcher-entry--strava{background:radial-gradient(ellipse at 98% 0%,#9a4a22 0,transparent 58%),linear-gradient(125deg,#3a1f14,#5e2f1c);border-color:#a9673f}
+#landing .launcher-entry--strava .launcher-entry-icon,#landing .launcher-entry--strava .launcher-entry-meta{color:#ffb98c}
+#landing .launcher-entry--settings{background:radial-gradient(ellipse at 98% 0%,#4f5d68 0,transparent 58%),linear-gradient(125deg,#262c31,#3a444c);border-color:#76848f}
+#landing .launcher-entry--settings .launcher-entry-icon,#landing .launcher-entry--settings .launcher-entry-meta{color:#cfe0ec}
+#landing .launcher-entry-status{display:flex;align-items:center;gap:8px}
+#landing .strava-home-dot{flex:none;width:9px;height:9px;border-radius:50%;background:#9ad36a;box-shadow:0 0 0 3px #9ad36a2e}
+#landing .launcher-entry--strava[data-state=running] .strava-home-dot{background:#ffb347;animation:stravaHomePulse 1.1s ease-in-out infinite}
+#landing .launcher-entry--strava[data-state=waiting] .strava-home-dot{background:#ffd24a}
+#landing .launcher-entry--strava[data-state=error] .strava-home-dot{background:#ff6b5a;box-shadow:0 0 0 3px #ff6b5a33}
+#landing .launcher-entry--strava[data-state=disabled] .strava-home-dot{background:#c9c2b8}
+#landing .launcher-entry-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
+#landing .launcher-entry-action{margin:0;padding:6px 14px;border:1px solid #ffffff55;border-radius:999px;background:#fc4c02;color:#fff;font:inherit;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:none;cursor:pointer}
+#landing .launcher-entry-action:hover:not(:disabled){background:#ff6a2b}
+#landing .launcher-entry-action:disabled{opacity:.7;cursor:progress}
+#landing .launcher-entry-action:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#landing .launcher-entry-error{font-size:11px;line-height:1.35;color:#ffd0c8;overflow-wrap:anywhere}
+@keyframes stravaHomePulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){#landing .launcher-entry--strava[data-state=running] .strava-home-dot{animation:none}}
+#stravaSyncDialog{width:min(94vw,640px);max-height:90vh;padding:0;border:1px solid #a9673f;border-radius:20px;background:#22150f;color:#fbefe7;overflow:auto;box-shadow:0 12px 60px #0009}
+#stravaSyncDialog::backdrop{background:#120b08b8}
+#stravaSyncDialog .strava-sync-dialog-head{display:flex;justify-content:space-between;gap:16px;padding:20px 22px 8px}
+#stravaSyncDialog small{color:#ffb98c;font-weight:700;letter-spacing:.08em}
+#stravaSyncDialog h2{margin:2px 0 6px;font-size:26px}
+#stravaSyncDialog p{margin:0;color:#f3dccd}
+#stravaSyncDialog .strava-sync-close{align-self:start;width:34px;height:34px;border:1px solid #ffffff42;border-radius:50%;background:transparent;color:#fff;font-size:20px;cursor:pointer}
+#stravaSyncDialog .strava-sync-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 22px}
+#stravaSyncDialog .strava-sync-stats div{padding:10px 12px;border:1px solid #ffffff22;border-radius:12px;background:#ffffff0d}
+#stravaSyncDialog dt{font-size:11px;color:#ffb98c;font-weight:700}
+#stravaSyncDialog dd{margin:4px 0 0;font-size:15px;font-weight:650;overflow-wrap:anywhere}
+#stravaSyncDialog .strava-sync-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 22px}
+#stravaSyncDialog .strava-sync-controls button,#stravaSyncDialog .strava-sync-debug button{padding:8px 14px;border:1px solid #ffffff42;border-radius:999px;background:#ffffff14;color:#fff;font:inherit;font-size:13px;cursor:pointer}
+#stravaSyncDialog .strava-sync-controls .strava-sync-primary{background:#fc4c02;border-color:#fc4c02;font-weight:700}
+#stravaSyncDialog button:disabled{opacity:.55;cursor:not-allowed}
+#stravaSyncDialog select{padding:6px 8px;border-radius:8px}
+#stravaSyncDialog .strava-sync-error{margin:4px 22px;padding:10px 12px;border-radius:10px;background:#5a1d16;color:#ffd9d2;font-size:13px}
+#stravaSyncDialog .strava-sync-error[hidden]{display:none}
+#stravaSyncDialog .strava-sync-debug{margin:12px 22px 20px}
+#stravaSyncDialog .strava-sync-debug summary{cursor:pointer;font-weight:700}
+.strava-sync-debug pre{max-height:260px;overflow:auto;margin:8px 0;padding:10px;border-radius:10px;background:#0000004d;font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){#stravaSyncDialog .strava-sync-stats{grid-template-columns:minmax(0,1fr)}}

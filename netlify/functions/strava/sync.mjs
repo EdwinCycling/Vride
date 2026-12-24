@@ -109,81 +109,165 @@ function retryFromLimits(limits, response, at) {
 const noStore = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const reply = (body, status = 200) => Response.json(body, { status, headers: noStore });
 
-export function createSyncPageHandler({ store, fetchImpl, tokenFor, now = Date.now }) {
+/** Default wall-clock budget per invocation; stays well below Netlify's 10 s function limit. */
+export const SYNC_TIME_BUDGET_MS = 7000;
+const HEADER_BATCH = 50;
+
+/** Error text for debug output with any credential-looking fragment removed. */
+export function safeErrorText(error) {
+  const raw = String(error?.message || error || 'Unknown error');
+  return raw.replace(/Bearer\s+[^\s"']+/gi, 'Bearer [redacted]')
+    .replace(/\b(access_token|refresh_token|client_secret|code|token)(["'=:\s]+)[^\s&"',}]+/gi, '$1$2[redacted]')
+    .replace(/[A-Za-z0-9_-]{32,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, '[redacted-jwt]')
+    .slice(0, 300);
+}
+
+/**
+ * One Strava list page per request. Debug data (phase, counts, page, last
+ * activity ID, Strava status and rate-limit headers, elapsed time) is returned
+ * with every response; it never contains tokens or secrets.
+ * When the time budget runs out while saving, the checkpoint is not advanced and
+ * the response says `partial: true, hasMore: true`; the next request re-reads the
+ * same page and already saved rides count as existing (idempotent resume).
+ */
+export function createSyncPageHandler({ store, fetchImpl, tokenFor, now = Date.now, clock = Date.now, budgetMs = SYNC_TIME_BUDGET_MS }) {
   return async function syncPage(uid, body) {
-    const at = now();
-    const connection = await store.getConnection(uid);
-    if (!connection?.athlete?.id || connection.syncConsentVersion !== SYNC_CONSENT ||
-        !String(connection.scope || '').split(/[ ,]+/).includes('activity:read_all'))
-      return reply({ error: 'Enable Strava ride sync first.' }, 403);
-    const request = parseSyncRequest(body, at);
-    if (!request) return reply({ error: 'Invalid sync request.' }, 400);
-    const athleteId = String(connection.athlete.id), consentAt = connection.syncConsentAt;
-    const state = await store.getSyncState(uid, athleteId, consentAt);
-    // One rate-limit pause for all modes: never call Strava again before it ends.
-    if (state.retryAt > at) return reply({ error: 'Strava rate limit reached. Resume after the waiting period.', retryAt: state.retryAt, mode: request.mode }, 429);
-    const checkpoint = await store.getSyncCheckpoint(uid, request.key, { athleteId, consentAt, page: 1, ...syncWindow(request, state, at) });
-    const { page, before } = checkpoint, after = checkpoint.after ?? null;
-    if (!Number.isSafeInteger(page) || page < 1 || page > 10000 || !Number.isSafeInteger(before) || before <= 0 ||
-        before > Math.floor(at / 1000) || (after !== null && (!Number.isSafeInteger(after) || after < 0 || after >= before)))
-      return reply({ error: 'Invalid sync page.' }, 400);
-    let token;
-    try { token = await tokenFor(); }
-    catch (error) {
-      if (!(error instanceof StravaRevokedError)) throw error;
-      await store.disableSync(uid);
-      return reply({ error: 'Strava access was withdrawn. Reconnect Strava to sync again.', revoked: true }, 401);
+    const at = now(), t0 = clock();
+    const debug = { phase: 'connection', mode: null, year: null, page: null, before: null, after: null, rows: 0, cycling: 0,
+      added: 0, existing: 0, review: 0, skipped: 0, deleted: 0, failed: 0, batches: 0, firstActivityId: null, lastActivityId: null,
+      lastSavedActivityId: null, stravaStatus: null, rateLimit: null, partial: false, budgetMs, elapsedMs: 0 };
+    const out = (payload, status = 200) => { debug.elapsedMs = clock() - t0; return reply({ ...payload, debug }, status); };
+    try {
+      const connection = await store.getConnection(uid);
+      if (!connection?.athlete?.id || connection.syncConsentVersion !== SYNC_CONSENT ||
+          !String(connection.scope || '').split(/[ ,]+/).includes('activity:read_all'))
+        return out({ error: 'Enable Strava ride sync first.' }, 403);
+      debug.phase = 'validate';
+      const request = parseSyncRequest(body, at);
+      if (!request) return out({ error: 'Invalid sync request.' }, 400);
+      debug.mode = request.mode; debug.year = request.year;
+      const athleteId = String(connection.athlete.id), consentAt = connection.syncConsentAt;
+      debug.phase = 'sync-state';
+      const state = await store.getSyncState(uid, athleteId, consentAt);
+      // One rate-limit pause for all modes: never call Strava again before it ends.
+      if (state.retryAt > at) return out({ error: 'Strava rate limit reached. Resume after the waiting period.', retryAt: state.retryAt, mode: request.mode }, 429);
+      debug.phase = 'checkpoint';
+      const checkpoint = await store.getSyncCheckpoint(uid, request.key, { athleteId, consentAt, page: 1, ...syncWindow(request, state, at) });
+      const { page, before } = checkpoint, after = checkpoint.after ?? null;
+      debug.page = page; debug.before = before; debug.after = after;
+      if (!Number.isSafeInteger(page) || page < 1 || page > 10000 || !Number.isSafeInteger(before) || before <= 0 ||
+          before > Math.floor(at / 1000) || (after !== null && (!Number.isSafeInteger(after) || after < 0 || after >= before)))
+        return out({ error: 'Invalid sync page.' }, 400);
+      debug.phase = 'token';
+      let token;
+      try { token = await tokenFor(); }
+      catch (error) {
+        if (!(error instanceof StravaRevokedError)) throw error;
+        await store.disableSync(uid);
+        return out({ error: 'Strava access was withdrawn. Reconnect Strava to sync again.', revoked: true }, 401);
+      }
+      debug.phase = 'strava-list';
+      let response;
+      try { response = await fetchStravaActivitiesPage(token, page, before, fetchImpl, after); }
+      catch (error) {
+        debug.error = { phase: 'strava-list', name: error?.name || 'Error', message: safeErrorText(error), timeout: error?.name === 'TimeoutError' || error?.name === 'AbortError' };
+        return out({ error: 'Strava did not answer in time. Sync can resume.', hasMore: true }, 504);
+      }
+      token = null;
+      const limits = extractRateLimits(response.headers);
+      debug.stravaStatus = response.status; debug.rateLimit = limits;
+      if (response.status === 429) {
+        // Never retried automatically; the checkpoint stays where it was.
+        const retryAt = retryFromLimits(limits, response, at);
+        await store.deferSync(uid, retryAt);
+        return out({ error: 'Strava rate limit reached. Sync can resume later.', retryAt, mode: request.mode }, 429);
+      }
+      if (response.status === 401) {
+        await store.disableSync(uid);
+        return out({ error: 'Strava access was withdrawn. Reconnect Strava to sync again.', revoked: true }, 401);
+      }
+      if (!response.ok) return out({ error: 'Strava could not be read (HTTP ' + response.status + '). Reconnect if access was withdrawn.' }, 502);
+      debug.phase = 'strava-parse';
+      const rows = parseStravaJson(await response.text());
+      if (!Array.isArray(rows) || rows.length > PAGE_SIZE) throw Error('Invalid Strava page.');
+      debug.rows = rows.length;
+      if (rows.length) { debug.firstActivityId = idString(rows[0]?.id); debug.lastActivityId = idString(rows[rows.length - 1]?.id); }
+      debug.phase = 'permission-check';
+      const current = await store.getConnection(uid);
+      if (current?.syncConsentVersion !== SYNC_CONSENT || String(current.athlete?.id) !== athleteId ||
+          current.syncConsentAt !== consentAt) return out({ error: 'Strava sync permission changed.' }, 403);
+      // Rides uploaded from vRide to Strava are already in the owner's vRide history.
+      debug.phase = 'upload-mappings';
+      const uploaded = new Set(await store.getAllUploadedActivityIds(uid));
+      const plans = new Map();
+      let latestStartMs = null, skipped = 0;
+      debug.phase = 'plan';
+      for (const row of rows) {
+        const plan = planApiRide(row, athleteId);
+        if (!plan) { skipped++; continue; }
+        latestStartMs = Math.max(latestStartMs ?? 0, plan.header.startEpochMs);
+        if (uploaded.has(plan.header.externalId) || String(row.external_id || '').startsWith('vride-' + uid + '-')) { skipped++; continue; }
+        plans.set(plan.id, plan.header);
+      }
+      debug.skipped = skipped; debug.cycling = plans.size;
+      let added = 0, review = 0, existing = 0, deleted = 0; const years = new Set();
+      const entries = Array.from(plans);
+      // Resume inside a page after a time-budget stop, but only when the page
+      // still lines up with the saved boundary; otherwise start over (dedupe-safe).
+      const offset = Number.isSafeInteger(checkpoint.offset) && checkpoint.offset > 0 && checkpoint.offset < entries.length &&
+        entries[checkpoint.offset - 1]?.[1].externalId === checkpoint.offsetId ? checkpoint.offset : 0;
+      debug.resumeOffset = offset;
+      debug.phase = 'firestore-write';
+      for (let i = offset; i < entries.length; i += HEADER_BATCH) {
+        // Always save at least one batch so every request makes progress.
+        if (i > offset && clock() - t0 > budgetMs) {
+          debug.partial = true;
+          if (typeof store.setSyncCheckpointOffset === 'function') await store.setSyncCheckpointOffset(uid, checkpoint, i, entries[i - 1][1].externalId);
+          break;
+        }
+        const batch = entries.slice(i, i + HEADER_BATCH);
+        let saved;
+        try { saved = await store.saveSyncHeaders(uid, batch, consentAt); }
+        catch (error) {
+          debug.failed = entries.length - i;
+          Object.assign(debug, { added, existing, review, deleted });
+          debug.error = { phase: 'firestore-write', name: error?.name || 'Error', message: safeErrorText(error), batchStart: i };
+          return out({ error: 'Saving rides failed. Sync can resume; saved rides stay saved.', added, review, existing, years: [...years], hasMore: true }, 500);
+        }
+        added += saved.added; review += saved.review; existing += saved.existing || 0; deleted += saved.deleted || 0;
+        for (const year of saved.years) years.add(year);
+        debug.batches++; debug.lastSavedActivityId = batch[batch.length - 1][1].externalId;
+        Object.assign(debug, { added, existing, review, deleted });
+      }
+      const planYears = Array.from(plans.values(), h => h.calendarYear);
+      const firstYear = planYears.length ? Math.min(...planYears) : null;
+      if (debug.partial) {
+        // Checkpoint stays on this page; the client calls again right away.
+        return out({ mode: request.mode, year: request.year, added, review, existing, deleted, skipped,
+          years: [...years], firstYear, done: false, partial: true, hasMore: true, retryAt: null, rateLimit: limits });
+      }
+      const done = rows.length < PAGE_SIZE;
+      debug.phase = 'checkpoint-advance';
+      await store.advanceSync(uid, checkpoint, { done, firstYear, latestStartMs, mode: request.mode, year: request.year, at });
+      const nextState = await store.getSyncState(uid, athleteId, consentAt);
+      let retryAt = null;
+      const dailyFull = limits.readLimitDaily !== null && limits.readUsageDaily !== null && limits.readUsageDaily >= limits.readLimitDaily;
+      const shortFull = limits.readLimit15Min !== null && limits.readUsage15Min !== null && limits.readUsage15Min >= limits.readLimit15Min;
+      if (!done && (dailyFull || shortFull)) {
+        retryAt = dailyFull ? (Math.floor(at / DAY_MS) + 1) * DAY_MS : (Math.floor(at / 900000) + 1) * 900000;
+        await store.deferSync(uid, retryAt);
+      }
+      debug.phase = 'done';
+      return out({ mode: request.mode, year: request.year, added, review, existing, deleted, skipped,
+        years: [...years], firstYear: Number.isInteger(nextState.firstYear) ? nextState.firstYear : firstYear,
+        done, hasMore: !done, retryAt, rateLimit: limits });
+    } catch (error) {
+      if (error instanceof StravaRevokedError) {
+        try { await store.disableSync(uid); } catch {}
+        return out({ error: 'Strava access was withdrawn. Reconnect Strava to sync again.', revoked: true }, 401);
+      }
+      debug.error = { phase: debug.phase, name: error?.name || 'Error', message: safeErrorText(error) };
+      return out({ error: 'Strava sync failed during ' + debug.phase + '. Sync can resume.', added: debug.added, review: debug.review, existing: debug.existing, hasMore: true }, 500);
     }
-    const response = await fetchStravaActivitiesPage(token, page, before, fetchImpl, after);
-    const limits = extractRateLimits(response.headers);
-    if (response.status === 429) {
-      // Never retried automatically; the checkpoint stays where it was.
-      const retryAt = retryFromLimits(limits, response, at);
-      await store.deferSync(uid, retryAt);
-      return reply({ error: 'Strava rate limit reached. Sync can resume later.', retryAt, mode: request.mode }, 429);
-    }
-    if (response.status === 401) {
-      await store.disableSync(uid);
-      return reply({ error: 'Strava access was withdrawn. Reconnect Strava to sync again.', revoked: true }, 401);
-    }
-    if (!response.ok) return reply({ error: 'Strava could not be read. Reconnect if access was withdrawn.' }, 502);
-    const rows = parseStravaJson(await response.text());
-    if (!Array.isArray(rows) || rows.length > PAGE_SIZE) throw Error('Invalid Strava page.');
-    const current = await store.getConnection(uid);
-    if (current?.syncConsentVersion !== SYNC_CONSENT || String(current.athlete?.id) !== athleteId ||
-        current.syncConsentAt !== consentAt) return reply({ error: 'Strava sync permission changed.' }, 403);
-    // Rides uploaded from vRide to Strava are already in the owner's vRide history.
-    const uploaded = new Set(await store.getAllUploadedActivityIds(uid));
-    const plans = new Map();
-    let latestStartMs = null, skipped = 0;
-    for (const row of rows) {
-      const plan = planApiRide(row, athleteId);
-      if (!plan) { skipped++; continue; }
-      latestStartMs = Math.max(latestStartMs ?? 0, plan.header.startEpochMs);
-      if (uploaded.has(plan.header.externalId) || String(row.external_id || '').startsWith('vride-' + uid + '-')) { skipped++; continue; }
-      plans.set(plan.id, plan.header);
-    }
-    let added = 0, review = 0, existing = 0, deleted = 0; const years = new Set();
-    const entries = Array.from(plans);
-    for (let i = 0; i < entries.length; i += 50) {
-      const saved = await store.saveSyncHeaders(uid, entries.slice(i, i + 50), consentAt);
-      added += saved.added; review += saved.review; existing += saved.existing || 0; deleted += saved.deleted || 0;
-      for (const year of saved.years) years.add(year);
-    }
-    const done = rows.length < PAGE_SIZE;
-    const planYears = Array.from(plans.values(), h => h.calendarYear);
-    const firstYear = planYears.length ? Math.min(...planYears) : null;
-    await store.advanceSync(uid, checkpoint, { done, firstYear, latestStartMs, mode: request.mode, year: request.year, at });
-    const nextState = await store.getSyncState(uid, athleteId, consentAt);
-    let retryAt = null;
-    const dailyFull = limits.readLimitDaily !== null && limits.readUsageDaily !== null && limits.readUsageDaily >= limits.readLimitDaily;
-    const shortFull = limits.readLimit15Min !== null && limits.readUsage15Min !== null && limits.readUsage15Min >= limits.readLimit15Min;
-    if (!done && (dailyFull || shortFull)) {
-      retryAt = dailyFull ? (Math.floor(at / DAY_MS) + 1) * DAY_MS : (Math.floor(at / 900000) + 1) * 900000;
-      await store.deferSync(uid, retryAt);
-    }
-    return reply({ mode: request.mode, year: request.year, added, review, existing, deleted, skipped,
-      years: [...years], firstYear: Number.isInteger(nextState.firstYear) ? nextState.firstYear : firstYear,
-      done, retryAt, rateLimit: limits });
   };
 }

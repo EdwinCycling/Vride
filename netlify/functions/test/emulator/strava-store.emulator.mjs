@@ -48,6 +48,17 @@ assert.equal((await store.getSyncState('ownerA', '42', 1)).retryAt, 123456);
 assert.equal(state.retryAt, 0);
 pass('checkpoint advance is idempotent; rate-limit pause only grows');
 
+const cp2 = await store.getSyncCheckpoint('ownerA', 'full', { athleteId: '42', consentAt: 1, page: 1, before: 1766570000, after: null });
+await store.setSyncCheckpointOffset('ownerA', cp2, 50, '1050');
+let resumed = await store.getSyncCheckpoint('ownerA', 'full', { athleteId: '42', consentAt: 1, page: 1, before: 1766570000, after: null });
+assert.equal(resumed.offset, 50); assert.equal(resumed.offsetId, '1050');
+await store.setSyncCheckpointOffset('ownerA', { ...cp2, page: 1 }, 99, '1099');
+assert.equal((await db.doc('stravaSyncProgress/ownerA/checkpoints/full').get()).data().offset, 50, 'stale page cannot record an offset');
+await store.advanceSync('ownerA', resumed, { done: false, firstYear: 2024, latestStartMs: 5, mode: 'full', at: 1 });
+const advanced = (await db.doc('stravaSyncProgress/ownerA/checkpoints/full').get()).data();
+assert.equal(advanced.page, 3); assert.equal('offset' in advanced, false); assert.equal('offsetId' in advanced, false);
+pass('intra-page resume offset is page-scoped and cleared when the page advances');
+
 await store.deleteConnection('ownerA');
 assert.equal((await db.doc('stravaConnections/ownerA').get()).exists, false);
 assert.equal((await db.doc('stravaSyncProgress/ownerA').get()).exists, false);

@@ -227,6 +227,16 @@ export function createStore(db) {
         tx.set(ref,value);return {...value,key};
       });
     },
+    async setSyncCheckpointOffset(uid,checkpoint,offset,offsetId) {
+      if(!SYNC_KEY.test(checkpoint?.key)||!Number.isSafeInteger(offset)||offset<1||!/^[1-9]\d{0,29}$/.test(String(offsetId)))throw Error('Invalid sync offset.');
+      const cref=syncStateRef(uid).collection('checkpoints').doc(checkpoint.key);
+      await db.runTransaction(async tx=>{
+        const c=await tx.get(cref),old=c.exists?c.data():null;
+        // Only the same page of the same scan may record intra-page progress.
+        if(!old||old.consentAt!==checkpoint.consentAt||old.before!==checkpoint.before||old.page!==checkpoint.page)return;
+        tx.update(cref,{offset,offsetId:String(offsetId)});
+      });
+    },
     async getSyncSummary(uid) {
       const s=await syncStateRef(uid).get();
       if(!s.exists)return null;const v=s.data();
@@ -250,7 +260,7 @@ export function createStore(db) {
         const [s,c]=await tx.getAll(ref,cref),state=s.exists?s.data():{},old=c.exists?c.data():null;
         // A concurrent request already advanced this page: do not move twice.
         if(!old||old.consentAt!==checkpoint.consentAt||old.before!==checkpoint.before||old.page!==checkpoint.page)return;
-        if(done)tx.delete(cref);else tx.update(cref,{page:checkpoint.page+1});
+        if(done)tx.delete(cref);else tx.update(cref,{page:checkpoint.page+1,offset:FieldValue.delete(),offsetId:FieldValue.delete()});
         const years=[state.firstYear,firstYear].filter(Number.isInteger);
         const update={retryAt:0,firstYear:years.length?Math.min(...years):null};
         if(Number.isSafeInteger(latestStartMs))update.latestStartMs=Math.max(state.latestStartMs||0,latestStartMs);

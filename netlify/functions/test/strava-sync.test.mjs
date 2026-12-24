@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createStravaHandler} from '../strava/core.mjs';
-import {createSyncPageHandler,parseStravaJson,parseSyncRequest,planApiRide,syncWindow,yearStartMs,SYNC_CONSENT} from '../strava/sync.mjs';
-import {createStravaSync,syncResultMessage} from '../../../assets/strava-sync.mjs';
+import {createSyncPageHandler,safeErrorText,parseStravaJson,parseSyncRequest,planApiRide,syncWindow,yearStartMs,SYNC_CONSENT} from '../strava/sync.mjs';
+import {createStravaSync,syncResultMessage,syncErrorSummary,stravaTileModel,formatSyncDebug} from '../../../assets/strava-sync.mjs';
 import {buildSummaryIndex} from '../../../assets/analytics-summary.mjs';
 
 const now=()=>Date.UTC(2026,11,24,12);
@@ -17,7 +17,8 @@ function store(){
     async getSyncCheckpoint(uid,key,initial){if(!checkpoints.has(key))checkpoints.set(key,{...initial,key});return {...checkpoints.get(key)};},
     async getAllUploadedActivityIds(){return [];},
     async saveSyncHeaders(uid,entries){let added=0,existing=0;const years=[];for(const [id,h] of entries){if(headers.has(uid+id)){existing++;continue;}headers.set(uid+id,h);added++;years.push(h.calendarYear);}return {added,existing,years,review:0};},
-    async advanceSync(uid,c,{done,firstYear,latestStartMs}){if(done)checkpoints.delete(c.key);else checkpoints.set(c.key,{...c,page:c.page+1});if(Number.isInteger(firstYear))state.firstYear=state.firstYear===null?firstYear:Math.min(state.firstYear,firstYear);if(latestStartMs)state.latestStartMs=Math.max(state.latestStartMs||0,latestStartMs);state.retryAt=0;},
+    async advanceSync(uid,c,{done,firstYear,latestStartMs}){if(done)checkpoints.delete(c.key);else checkpoints.set(c.key,{...c,page:c.page+1,offset:undefined,offsetId:undefined});if(Number.isInteger(firstYear))state.firstYear=state.firstYear===null?firstYear:Math.min(state.firstYear,firstYear);if(latestStartMs)state.latestStartMs=Math.max(state.latestStartMs||0,latestStartMs);state.retryAt=0;},
+    async setSyncCheckpointOffset(uid,c,offset,offsetId){const old=checkpoints.get(c.key);if(old&&old.page===c.page)checkpoints.set(c.key,{...old,offset,offsetId});},
     async deferSync(uid,retryAt){state.retryAt=Math.max(state.retryAt,retryAt);},
     async disableSync(){this.disabled++;}
   };
@@ -119,4 +120,62 @@ test('client reports revoked access without retrying',async()=>{
   let calls=0;const notices=[];
   const sync=createStravaSync({getOwner:()=> 'owner',request:async()=>{calls++;return Response.json({revoked:true},{status:401});},notify:n=>notices.push(n)});
   await sync.run({manual:true,mode:'full'});assert.equal(calls,1);assert.equal(notices[0].status,'revoked');
+});
+
+test('time budget stops between batches without advancing the checkpoint; next call resumes idempotently',async()=>{
+  const s=store();let t=0;const rows=Array.from({length:120},(_,i)=>ride(String(1000+i)));
+  const realSave=s.saveSyncHeaders.bind(s);s.saveSyncHeaders=async(uid,entries,c)=>{t+=5000;return realSave(uid,entries,c);};
+  const handler=createSyncPageHandler({store:s,now,clock:()=>t,budgetMs:7000,tokenFor:async()=> 'secret-token',fetchImpl:async()=>Response.json(rows)});
+  const first=await (await handler('owner',{mode:'full'})).json();
+  assert.equal(first.partial,true);assert.equal(first.hasMore,true);assert.equal(first.done,false);assert.equal(first.added,100);
+  assert.equal(first.debug.phase,'firestore-write');assert.equal(first.debug.batches,2);assert.equal(first.debug.lastSavedActivityId,'1099');
+  assert.equal(s.checkpoints.get('full').page,1);
+  const later=[];let added=first.added;
+  for(let i=0;i<5;i++){t=0;const next=await (await handler('owner',{mode:'full'})).json();later.push(next);added+=next.added;if(next.done)break;}
+  assert.equal(later.at(-1).done,true);assert.equal(added,120);assert.equal(s.headers.size,120);assert.equal(later.length,1);assert.equal(later[0].debug.resumeOffset,100);assert.equal(later[0].added,20);assert.equal(later[0].existing,0);
+  assert.doesNotMatch(JSON.stringify([first,...later]),/secret-token/);
+});
+test('a failing database write returns structured debug data without credentials',async()=>{
+  const s=store();s.saveSyncHeaders=async()=>{throw Error('DEADLINE_EXCEEDED Bearer abc.def access_token=xyz');};
+  const handler=createSyncPageHandler({store:s,now,tokenFor:async()=> 'tok',fetchImpl:async()=>new Response(JSON.stringify([ride('77')]),{headers:{'X-ReadRateLimit-Limit':'100,1000','X-ReadRateLimit-Usage':'5,50'}})});
+  const r=await handler('owner',{mode:'year',year:2020});assert.equal(r.status,500);const j=await r.json();
+  assert.equal(j.debug.error.phase,'firestore-write');assert.equal(j.debug.stravaStatus,200);assert.equal(j.debug.rateLimit.readUsage15Min,5);
+  assert.equal(j.debug.lastActivityId,'77');assert.equal(j.debug.failed,1);assert.ok(Number.isFinite(j.debug.elapsedMs));
+  assert.doesNotMatch(JSON.stringify(j),/abc\.def|xyz/);assert.match(j.debug.error.message,/DEADLINE_EXCEEDED/);
+  assert.equal(safeErrorText('refresh_token: "r1" client_secret=s2'),'refresh_token: "[redacted]" client_secret=[redacted]');
+});
+test('client follows partial batches, retries transient gateway timeouts and reports debug data',async()=>{
+  const replies=[()=>Response.json({added:50,review:0,existing:0,years:[2026],done:false,partial:true,hasMore:true,debug:{page:1,lastSavedActivityId:'9'}}),
+    ()=>new Response('<html>Task timed out</html>',{status:502}),
+    ()=>Response.json({added:66,review:0,existing:50,years:[2026],done:false,debug:{page:1}}),
+    ()=>Response.json({added:0,review:0,existing:0,years:[],done:true,debug:{page:2}})];
+  let calls=0;const notices=[],progress=[],slept=[];
+  const sync=createStravaSync({getOwner:()=> 'owner',request:async()=>replies[calls++](),notify:n=>notices.push(n),progress:p=>progress.push(p),sleep:async ms=>slept.push(ms)});
+  await sync.run({manual:true,mode:'year',year:2026});
+  assert.equal(calls,4);assert.equal(notices.length,1);assert.equal(notices[0].status,'done');assert.equal(notices[0].added,116);
+  const d=notices[0].debug;assert.equal(d.retries,1);assert.equal(d.partialBatches,1);assert.equal(d.pages,2);assert.equal(d.requests,4);assert.equal(d.lastPage,2);assert.equal(d.error,null);
+  assert.ok(progress.some(p=>p.status==='retrying'));assert.deepEqual(slept,[1500]);
+});
+test('client gives up after repeated failures with phase and status in debug',async()=>{
+  let calls=0;const notices=[];
+  const sync=createStravaSync({getOwner:()=> 'owner',request:async()=>{calls++;return Response.json({error:'x',added:calls===1?116:0,hasMore:true,debug:{phase:'firestore-write',error:{phase:'firestore-write',message:'DEADLINE_EXCEEDED'}}},{status:500});},notify:n=>notices.push(n),sleep:async()=>{}});
+  await sync.run({manual:true,mode:'year',year:2026});
+  assert.equal(calls,4);assert.equal(notices[0].status,'error');assert.equal(notices[0].added,116);
+  assert.equal(notices[0].debug.error.phase,'firestore-write');assert.equal(notices[0].debug.error.httpStatus,500);
+  assert.match(syncErrorSummary(notices[0].debug,true),/opslaan in database · HTTP 500 · DEADLINE_EXCEEDED/);
+  assert.match(syncResultMessage(notices[0],true),/Al opgeslagen: 116/);
+});
+
+test('home tile is hidden without a Strava connection and summarizes sync state otherwise',()=>{
+  assert.equal(stravaTileModel({status:null}).visible,false);
+  assert.equal(stravaTileModel({status:{connected:false,syncEnabled:false}}).visible,false);
+  const off=stravaTileModel({status:{connected:true,syncEnabled:false},counts:{strava:0,total:5}});
+  assert.equal(off.visible,true);assert.equal(off.state,'disabled');assert.equal(off.action,'Sync inschakelen');
+  const err=stravaTileModel({status:{connected:true,syncEnabled:true},counts:{strava:116,total:121},last:{status:'error',added:116,mode:'year',year:2026,resume:{mode:'year',year:2026}}});
+  assert.equal(err.state,'error');assert.match(err.meta,/116 Strava-ritten opgeslagen/);assert.equal(err.action,'Sync hervatten (2026)');assert.deepEqual(err.resume,{mode:'year',year:2026});
+  const run=stravaTileModel({status:{connected:true,syncEnabled:true},running:true,live:{status:'running',added:40}});
+  assert.equal(run.state,'running');assert.equal(run.actionDisabled,true);assert.match(run.line,/40 nieuw/);
+  const wait=stravaTileModel({status:{connected:true,syncEnabled:true,syncRetryAt:Date.now()+60000}});assert.equal(wait.state,'waiting');
+  const text=formatSyncDebug({status:'error',added:116,mode:'year',year:2026,at:Date.now(),debug:{requests:4,retries:3,lastHttpStatus:502,lastPage:2,lastActivityId:'99',error:{phase:'client-response',httpStatus:502,message:'HTTP 502 without JSON body (possible function timeout).'},server:{phase:'strava-list',budgetMs:7000},rateLimit:{readUsage15Min:12,readLimit15Min:100}}},true);
+  assert.match(text,/Laatste pagina: 2/);assert.match(text,/laatste activiteit-ID: 99/);assert.match(text,/read 15 min 12\/100/);assert.match(text,/serverantwoord · HTTP 502/);
 });
