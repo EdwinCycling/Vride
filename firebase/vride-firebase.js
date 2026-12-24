@@ -6,7 +6,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, getDocFromServer, setDoc, deleteDoc, collection, getDocsFromServer, query, where, orderBy, documentId, limit, startAfter,
-  runTransaction, serverTimestamp as firestoreTimestamp,
+  runTransaction, serverTimestamp as firestoreTimestamp, getCountFromServer,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import {
   getDatabase, ref, onValue, onChildAdded, onChildChanged, onChildRemoved,
@@ -42,6 +42,14 @@ export function getOwnerNativeEvidence(uid = auth.currentUser?.uid) {
 }
 export function getDurableRideArchive(uid = auth.currentUser?.uid) {
   return createDurableRideArchive({db:firestore,owner:uid,getOwner:()=>auth.currentUser?.uid,sdk:{doc,collection,getDocFromServer,getDocsFromServer,query,where,orderBy,documentId,limit,startAfter,runTransaction,serverTimestamp:firestoreTimestamp}});
+}
+/** Owner archive ride counts (aggregation queries; no ride documents are downloaded). */
+export async function countDurableArchiveRides(uid = auth.currentUser?.uid) {
+  if(!uid||uid!==auth.currentUser?.uid)throw Error('Own signed-in account required.');
+  const rides=collection(firestore,'users',uid,'rideArchive');
+  const [total,strava]=await Promise.all([getCountFromServer(rides),getCountFromServer(query(rides,where('source','==','strava-api')))]);
+  if(uid!==auth.currentUser?.uid)throw Error('Account changed.');
+  return {total:total.data().count,strava:strava.data().count};
 }
 export function getDurableGpsServices(uid=auth.currentUser?.uid) {
   if(!uid||uid!==auth.currentUser?.uid||auth.currentUser?.isAnonymous)throw Error('Own signed-in account required for GPS archive.');
@@ -136,7 +144,7 @@ export async function saveUserProfile(patch, uid = auth.currentUser?.uid) {
 
 // The local app and server use a common token provider. Do not persist or log ID tokens.
 if (typeof window !== 'undefined') {
-  window.vrideFirebaseAuth = Object.freeze({ auth, getIdToken, authorizedFetch, getUserProfile, saveUserProfile, onAuthStateChanged, signOutUser, hasCloudRide, getDurableRideArchive, deleteDurableArchiveRide, getOwnerTrainingPlan, getOwnerNativeEvidence, getDurableGpsServices, deleteDurableOriginalGps });
+  window.vrideFirebaseAuth = Object.freeze({ auth, getIdToken, authorizedFetch, getUserProfile, saveUserProfile, onAuthStateChanged, signOutUser, hasCloudRide, getDurableRideArchive, countDurableArchiveRides, deleteDurableArchiveRide, getOwnerTrainingPlan, getOwnerNativeEvidence, getDurableGpsServices, deleteDurableOriginalGps });
 }
 
 const LEGACY_KEYS = Object.freeze([

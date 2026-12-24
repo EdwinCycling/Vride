@@ -10,11 +10,9 @@
     "These rides are no longer counted. Retry only the previously requested deletion.": "Deze ritten tellen niet meer mee. Probeer alleen de eerder gevraagde verwijdering opnieuw.",
     "This year vs last year to date": "Dit jaar vs vorig jaar tot vandaag",
     "The year-to-date shortcut uses the same calendar cutoff and ride filters for both years. February 29 is matched to February 28 in a non-leap year.": "De snelkeuze gebruikt dezelfde kalenderdatum en ritfilters voor beide jaren. 29 februari wordt in een niet-schrikkeljaar met 28 februari vergeleken.",
-
     "Your original ride archive 2026": "Eigen ritarchief 2026",
     "Check for new own original rides when opening vRide": "Automatisch nieuwe eigen originele ritten controleren bij openen",
     "Waiting for an approved owner-original source. No rides are being fetched or saved.": "Wacht op een goedgekeurde bron voor eigen originele ritten. Er worden nu geen ritten opgehaald of opgeslagen.",
-
     "Indoor trainer · cadence animation": "Indoortrainer · animatie op cadans",
     "Trainer speed": "Trainersnelheid",
     "Target distance": "Doelafstand",
@@ -2748,7 +2746,10 @@
     "Municipality": "Gemeente",
     "Netherlands": "Nederland",
     "Too close to a BAG boundary or overlapping polygons; no place name is assigned.": "Te dicht bij een BAG-grens of overlappende grenzen; er wordt geen plaatsnaam gekozen.",
-    "Dutch BAG place boundaries are a 23 Dec 2026 public snapshot, not historical boundaries or exact street addresses. Near a boundary or outside covered areas, no place name is guessed.": "Nederlandse BAG-woonplaatsgrenzen zijn een openbare momentopname van 23 december 2026, geen historische grenzen of exacte straatadressen. Bij een grens of buiten het dekkingsgebied wordt geen plaatsnaam gegokt."
+    "Dutch BAG place boundaries are a 23 Dec 2026 public snapshot, not historical boundaries or exact street addresses. Near a boundary or outside covered areas, no place name is guessed.": "Nederlandse BAG-woonplaatsgrenzen zijn een openbare momentopname van 23 december 2026, geen historische grenzen of exacte straatadressen. Bij een grens of buiten het dekkingsgebied wordt geen plaatsnaam gegokt.",
+    "Strava sync": "Strava-sync",
+    "Devices, Strava, preferences and account.": "Apparaten, Strava, voorkeuren en account.",
+    "Trainer, heart rate, display and sync": "Trainer, hartslag, weergave en sync"
   },
   "de": {
     "Back to": "Zurück zu",
@@ -2761,11 +2762,9 @@
     "These rides are no longer counted. Retry only the previously requested deletion.": "Diese Fahrten werden nicht mehr gezählt. Wiederhole nur den zuvor angeforderten Löschvorgang.",
     "This year vs last year to date": "Dieses Jahr vs. Vorjahr bis heute",
     "The year-to-date shortcut uses the same calendar cutoff and ride filters for both years. February 29 is matched to February 28 in a non-leap year.": "Die Schnellauswahl nutzt dasselbe Kalenderdatum und dieselben Fahrtfilter für beide Jahre. Der 29. Februar entspricht in einem Nichtschaltjahr dem 28. Februar.",
-
     "Your original ride archive 2026": "Eigenes Fahrtenarchiv 2026",
     "Check for new own original rides when opening vRide": "Beim Öffnen von vRide nach neuen eigenen Originalfahrten suchen",
     "Waiting for an approved owner-original source. No rides are being fetched or saved.": "Warten auf eine zugelassene Quelle eigener Originalfahrten. Es werden keine Fahrten abgerufen oder gespeichert.",
-
     "Indoor trainer · cadence animation": "Rollentrainer · Trittfrequenzanimation",
     "Trainer speed": "Trainergeschwindigkeit",
     "Target distance": "Zieldistanz",
@@ -5487,6 +5486,9 @@
     "Municipality": "Gemeinde",
     "Netherlands": "Niederlande",
     "Too close to a BAG boundary or overlapping polygons; no place name is assigned.": "Zu nah an einer BAG-Grenze oder überlappende Grenzen; kein Ortsname wird zugeordnet.",
-    "Dutch BAG place boundaries are a 23 Dec 2026 public snapshot, not historical boundaries or exact street addresses. Near a boundary or outside covered areas, no place name is guessed.": "Niederländische BAG-Ortsgrenzen sind eine öffentliche Momentaufnahme vom 23. Dezember 2026, keine historischen Grenzen oder genaue Straßenadressen. Nahe einer Grenze oder außerhalb der Abdeckung wird kein Ortsname geraten."
+    "Dutch BAG place boundaries are a 23 Dec 2026 public snapshot, not historical boundaries or exact street addresses. Near a boundary or outside covered areas, no place name is guessed.": "Niederländische BAG-Ortsgrenzen sind eine öffentliche Momentaufnahme vom 23. Dezember 2026, keine historischen Grenzen oder genaue Straßenadressen. Nahe einer Grenze oder außerhalb der Abdeckung wird kein Ortsname geraten.",
+    "Strava sync": "Strava-Sync",
+    "Devices, Strava, preferences and account.": "Geräte, Strava, Einstellungen und Konto.",
+    "Trainer, heart rate, display and sync": "Trainer, Herzfrequenz, Anzeige und Sync"
   }
 }
