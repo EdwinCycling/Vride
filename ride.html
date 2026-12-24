@@ -1979,6 +1979,7 @@ import { normalizeRideTime } from './assets/ride-time.js?v=2';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from './assets/strava-sahara.js?v=1';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
+import { createStravaSync } from './assets/strava-sync.mjs?v=1';
 import {createOwnerOriginalImportJob,createOwnerOriginalControlStore} from './assets/owner-original-import-job.mjs?v=1';
 import {createOwnerOriginalArchiveAdapter} from './assets/owner-original-archive-adapter.mjs?v=1';
 import {approvedOwnerOriginalSource} from './assets/owner-original-source-registry.mjs?v=1';
@@ -8486,6 +8487,74 @@ const stravaPreview=createStravaPreviewClient({
   getRides:()=>JSON.parse(localStorage.getItem('icsa-activities-v1')||'[]'),
   authorizedFetch:(...args)=>window.vrideFirebaseAuth.authorizedFetch(...args),display:displayStravaPreview
 });
+let stravaSyncFirstYear=null, stravaSyncToastTimer=0;
+const syncText=(nl,en)=>window.ICSA_I18N?.language==='nl'?nl:en;
+const syncPanel=document.createElement('div');
+syncPanel.className='settings-group';
+syncPanel.hidden=true;
+syncPanel.innerHTML='<h4></h4><p class="device-note"></p><button type="button" data-sync="enable"></button><button type="button" data-sync="run" hidden></button><button type="button" data-sync="disable" hidden></button><button type="button" data-sync="review" hidden></button><p class="device-note" role="status"></p><ul></ul>';
+$('stravaSettings').append(syncPanel);
+const syncButton=kind=>syncPanel.querySelector('[data-sync="'+kind+'"]');
+const syncMessage=syncPanel.querySelector('[role="status"]');
+function syncLabels(){
+  syncPanel.querySelector('h4').textContent=syncText('Strava-ritsync','Strava ride sync');
+  syncPanel.querySelector('p').textContent=syncText('Met je toestemming slaat vRide je eigen fietsritten en samenvattende gegevens op in je account. Bij het openen wordt op nieuwe ritten gecontroleerd. Ook privéritten worden meegenomen.','With your permission, vRide saves your own cycling rides and summaries in your account. It checks for new rides when opened, including private rides.');
+  syncButton('enable').textContent=syncText('Strava-sync inschakelen','Enable Strava sync');
+  syncButton('run').textContent=syncText('Sync nu uitvoeren','Sync now');
+  syncButton('disable').textContent=syncText('Sync uitschakelen','Disable sync');
+  syncButton('review').textContent=syncText('Gemarkeerde ritten bekijken','View rides marked for review');
+}
+syncLabels();document.addEventListener('icsa:languagechange',syncLabels);
+const syncToast=document.createElement('div');syncToast.className='welcome-toast';syncToast.setAttribute('role','status');syncToast.setAttribute('aria-live','polite');syncToast.hidden=true;document.body.append(syncToast);
+const stravaSync=createStravaSync({
+  getOwner:()=>window.vrideAccountUid||null,
+  request:(...args)=>window.vrideFirebaseAuth.authorizedFetch(...args),
+  refresh:years=>archiveHistory.refreshLoadedYears(years),
+  notify:result=>{
+    if(Number.isInteger(result.firstYear))stravaSyncFirstYear=stravaSyncFirstYear===null?result.firstYear:Math.min(stravaSyncFirstYear,result.firstYear);
+    const n=result.added||0;
+    let message=syncText('Strava bijgewerkt: '+n+' ritten toegevoegd.','Strava updated: '+n+' rides added.');
+    if(n===1)message=syncText('Strava bijgewerkt: 1 rit toegevoegd.','Strava updated: 1 ride added.');
+    if(result.status==='waiting')message=syncText('Strava-sync gepauzeerd door de limiet. Probeer later opnieuw.','Strava sync paused at the rate limit. Try again later.');
+    if(result.status==='paused')message=syncText('Strava-sync gepauzeerd. Hervat via Instellingen.','Strava sync paused. Resume in Settings.');
+    if(result.status==='error'||result.status==='refresh-error')message=syncText('Strava-sync kon niet volledig worden afgerond. Probeer opnieuw.','Strava sync could not finish. Try again.');
+    if(result.review)message+=syncText(' Gewijzigde ritten ter controle gemarkeerd: ',' Changed rides marked for review: ')+result.review;
+    syncMessage.textContent=message;syncToast.textContent=message;syncToast.hidden=false;syncToast.classList.add('show');
+    clearTimeout(stravaSyncToastTimer);stravaSyncToastTimer=setTimeout(()=>{syncToast.classList.remove('show');syncToast.hidden=true;},5500);
+  }
+});
+function updateStravaSync(state){
+  if(Number.isInteger(state?.syncFirstYear))stravaSyncFirstYear=state.syncFirstYear;
+  const enabled=state?.syncEnabled===true;
+  syncPanel.hidden=!state?.configured;syncButton('enable').hidden=enabled;
+  syncButton('run').hidden=!enabled;syncButton('disable').hidden=!enabled;
+  syncButton('review').hidden=!enabled;
+  if(enabled&&window.vrideCloudStatus?.state==='ready'&&sessionStorage.getItem('vride-firebase-ready')===window.vrideAccountUid)
+    void stravaSync.run();
+}
+syncButton('enable').onclick=async()=>{
+  const button=syncButton('enable');button.disabled=true;
+  try{const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/start-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consentVersion:'strava-own-ride-sync-v1'})});
+    const data=await response.json();if(!response.ok||!data.url)throw Error();
+    sessionStorage.setItem('vride-strava-return','/ride.html');location.assign(data.url);
+  }catch{syncMessage.textContent=syncText('Strava-autorisatie kon niet worden gestart.','Could not start Strava authorization.');button.disabled=false;}
+};
+syncButton('run').onclick=()=>void stravaSync.run({manual:true});
+syncButton('review').onclick=async()=>{
+  const list=syncPanel.querySelector('ul');list.replaceChildren();
+  try{const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/sync-reviews');const data=await response.json();if(!response.ok||!Array.isArray(data.reviews))throw Error();
+    for(const row of data.reviews){const match=/^strava-export-([1-9]\d{0,29})$/.exec(row.id);if(!match)continue;
+      const li=document.createElement('li'),a=document.createElement('a');a.href='https://www.strava.com/activities/'+match[1];a.target='_blank';a.rel='noopener noreferrer';a.textContent=match[1];li.append(a);list.append(li);}
+    syncMessage.textContent=list.childElementCount?syncText('Controleer deze ritten op Strava.','Review these rides on Strava.'):syncText('Geen gemarkeerde ritten.','No rides marked for review.');
+  }catch{syncMessage.textContent=syncText('Controlelijst kon niet worden geladen.','Could not load review list.');}
+};
+syncButton('disable').onclick=async()=>{
+  const button=syncButton('disable');button.disabled=true;
+  try{const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/disable-sync',{method:'POST'});if(!response.ok)throw Error();stravaSync.reset();await refreshStravaSettingsStatus();}
+  catch{syncMessage.textContent=syncText('Sync kon niet worden uitgeschakeld.','Could not disable sync.');}
+  finally{button.disabled=false;}
+};
+window.addEventListener('vride-auth-state-changing',()=>{stravaSync.reset();stravaSyncFirstYear=null;syncToast.hidden=true;syncToast.textContent='';});
 const stravaIntroDialog=mountStravaPreviewIntro({dialog:$('stravaPreviewIntroDialog'),language:()=>window.ICSA_I18N?.language||'en',onChoice:choice=>{const action=stravaPreviewIntro.choose(choice);if(action==='connect')$('connectStravaSettings').click();if(action==='enable')$('enableStravaPreviewSettings').click();}});
 const stravaPreviewIntro=createStravaPreviewIntroController({getOwner:()=>window.vrideAccountUid||null,storage:localStorage,disabled:()=>PRIVATE_SOURCE_QA||testTrainerEnabled,getStatus:()=>refreshStravaSettingsStatus(),showIntro:stravaIntroDialog.show,hideIntro:stravaIntroDialog.hide,checkPreview:state=>{stravaPreviewOwner=window.vrideAccountUid||null;return stravaPreview.check(state);},clearPreview:()=>stravaPreview.clear()});
 window.addEventListener('vride-auth-state-changing',()=>{stravaStatusGeneration++;stravaStartupOwner=null;stravaPreviewOwner=null;stravaPreviewIntro.reset();});
@@ -8502,6 +8571,7 @@ async function refreshStravaSettingsStatus(callbackResult = '') {
     const state = await response.json();
     if(uid!==window.vrideAccountUid||generation!==stravaStatusGeneration)return null;
     if (!response.ok) throw new Error(state.error || stravaSettingsT('Could not check your Strava connection.'));
+    updateStravaSync(state);
     const available=!!(state.configured&&state.connected&&state.previewAvailable);$('stravaPreviewSettings').hidden=!available;$('enableStravaPreviewSettings').hidden=!available||state.previewConsented;$('disableStravaPreviewSettings').hidden=!available||!state.previewConsented;$('stravaPreviewControls').hidden=!available||!state.previewConsented;
     stravaPreviewIntro.update(uid,state);
     const connected = !!state.connected, configured = !!state.configured;
@@ -8549,7 +8619,7 @@ $('disconnectStravaSettings').addEventListener('click', async () => {
   const button = $('disconnectStravaSettings'), status = $('stravaConnectionStatus');
   button.disabled = true; status.textContent = stravaSettingsT('Disconnecting Strava…');
   try {
-    const response = await window.vrideFirebaseAuth.authorizedFetch('/api/strava/disconnect', { method:'POST' });
+    const response = await window.vrideFirebaseAuth.authorizedFetch('/api/strava/deauthorize', { method:'POST' });
     if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.error || stravaSettingsT('Could not disconnect Strava.')); }
     stravaPreviewIntro.revoke();await refreshStravaSettingsStatus();
   } catch (error) {
@@ -12465,7 +12535,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   let historyOpenedFor = null;
   let historyResultOpen = false;
   let analysisWorkspace=null,analysisResultOpen=false,analysisHistoryReturn=false;
-  const archiveHistory=createArchiveHistory({getOwner:()=>window.vrideAccountUid??null,getArchive:async owner=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.getDurableRideArchive)throw Error('Account database is unavailable.');return window.vrideFirebaseAuth.getDurableRideArchive(owner);},deleteArchive:async(id,uid)=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.deleteDurableArchiveRide)throw Error('Account archive deletion unavailable.');return window.vrideFirebaseAuth.deleteDurableArchiveRide(id,uid);}});
+  const archiveHistory=createArchiveHistory({getEarliestYear:()=>stravaSyncFirstYear,getOwner:()=>window.vrideAccountUid??null,getArchive:async owner=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.getDurableRideArchive)throw Error('Account database is unavailable.');return window.vrideFirebaseAuth.getDurableRideArchive(owner);},deleteArchive:async(id,uid)=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.deleteDurableArchiveRide)throw Error('Account archive deletion unavailable.');return window.vrideFirebaseAuth.deleteDurableArchiveRide(id,uid);}});
   let historyOpenGeneration=0;
   window.addEventListener('vride-auth-state-changing',()=>{archiveHistory.reset();historyOpenGeneration++;historyResultOpen=false;if($('deleteRideDialog').open)$('deleteRideDialog').close('cancel');$('launcherActivityHistory').replaceChildren();if($('rideHistoryDialog').open)$('rideHistoryDialog').close();if(activityResult?.archiveStored&&$('activityResultsDialog').open&&!$('analysisWorkspaceDialog').contains($('activityResultsDialog')))$('activityResultsDialog').close();});
   function localHistoryRows() {

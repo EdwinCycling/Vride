@@ -1,0 +1,19 @@
+{
+  "name": "vride",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node tools/build-netlify.cjs"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^4.17.25",
+    "@types/node": "^22.20.8",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.4.2",
+    "express": "^4.22.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

@@ -3,7 +3,7 @@ import {filterSummaries,nextDay} from './analytics-summary.mjs';
 export const ADVANCED_ANALYSIS_PAGES=Object.freeze([{id:'timespan',label:'Shortest period'},{id:'efforts',label:'Recorded best efforts'},{id:'compare',label:'Compare periods'},{id:'trends',label:'Weekly & monthly trends'}]);
 const LABEL={distanceMeters:'Distance',movingSeconds:'Moving time',ascentMeters:'Elevation gain',activeDays:'Active days',sessions:'Rides',averageSpeedKmh:'Average speed',averagePower:'Average power',averageHeartRate:'Average heart rate'};
 const TYPE=[['','All ride types'],['vride','vRide'],['indoor','Other indoor'],['outdoor','Outdoor']];
-const SOURCE_LABEL={'vride':'vRide','native':'vRide','strava-export':'Own Strava archive','rouvy-export':'Own Rouvy archive'};
+const SOURCE_LABEL={'vride':'vRide','native':'vRide','strava-export':'Own Strava archive','strava-api':'Strava sync','rouvy-export':'Own Rouvy archive'};
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 function el(tag,cls='',str=null){const n=document.createElement(tag);if(cls)n.className=cls;if(str!==null)n.textContent=String(str);return n;}
 function btn(text,fn){const b=el('button','a2-button',text);b.type='button';b.onclick=fn;return b;}

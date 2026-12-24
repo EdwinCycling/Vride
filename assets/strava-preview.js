@@ -1,6 +1,7 @@
 // Temporary owner-only display. API results never enter the ride archive or browser persistence.
+const isStravaArchive=r=>r?.source==='strava-export'||r?.source==='strava-api';
 export function archiveCutoffSeconds(rows){
-  const dates=(Array.isArray(rows)?rows:[]).filter(r=>r?.source==='strava-export').map(r=>Date.parse(r.startedAt||'')).filter(n=>Number.isFinite(n)&&n>0);
+  const dates=(Array.isArray(rows)?rows:[]).filter(isStravaArchive).map(r=>Date.parse(r.startedAt||'')).filter(n=>Number.isFinite(n)&&n>0);
   return dates.length?Math.floor(dates.reduce((a,b)=>Math.max(a,b))/1000):null;
 }
 export const PREVIEW_DISPLAY_TTL_MS=15*60*1000;
@@ -11,8 +12,8 @@ export function previewArchiveRange(rows,year,now=Date.now()){
   if(!Number.isInteger(year)||year<1900||year>new Date(now).getUTCFullYear())return null;
   const start=Date.UTC(year,0,1),end=Math.min(Date.UTC(year+1,0,1),now);
   const selected=(Array.isArray(rows)?rows:[]).filter(r=>inRange(r,start,end));
-  const excludeIds=[...new Set(selected.filter(r=>r?.source==='strava-export').map(exactArchiveId).filter(Boolean))];
-  const nativeRideIds=[...new Set(selected.filter(r=>r?.source!=='strava-export').map(r=>String(r.id??'')).filter(id=>/^[a-zA-Z0-9_-]{1,100}$/.test(id)&&!id.startsWith('strava-export-')))];
+  const excludeIds=[...new Set(selected.filter(isStravaArchive).map(exactArchiveId).filter(Boolean))];
+  const nativeRideIds=[...new Set(selected.filter(r=>!isStravaArchive(r)).map(r=>String(r.id??'')).filter(id=>/^[a-zA-Z0-9_-]{1,100}$/.test(id)&&!id.startsWith('strava-export-')))];
   if(excludeIds.length>MAX_ARCHIVE_IDS||nativeRideIds.length>MAX_NATIVE_IDS||end<=start)return null;
   return {after:start/1000-1,before:Math.floor(end/1000),excludeIds,...(nativeRideIds.length?{nativeRideIds}:{})};
 }
@@ -26,7 +27,7 @@ async function readArchiveRows(archive,year,now,assertActive){
     do{assertActive();if(++pages>MAX_ARCHIVE_PAGES)throw Error('Archive bound exceeded');
       const page=await archive.listYear(indexedYear,{pageSize:150,cursor});assertActive();
       if(!page||!Array.isArray(page.rides)||page.rides.length>150||!('cursor' in page))throw Error('Invalid archive page');
-      for(const row of page.rides){if(!inRange(row,start,end))continue;if(row.source!=='strava-export'||!exactArchiveId(row))throw Error('Invalid archive ID');const id=exactArchiveId(row);if(!seenIds.has(id)){seenIds.add(id);rows.push(row);}if(rows.length>MAX_ARCHIVE_IDS)throw Error('Archive bound exceeded');}
+      for(const row of page.rides){if(!inRange(row,start,end))continue;if(!isStravaArchive(row)||!exactArchiveId(row))throw Error('Invalid archive ID');const id=exactArchiveId(row);if(!seenIds.has(id)){seenIds.add(id);rows.push(row);}if(rows.length>MAX_ARCHIVE_IDS)throw Error('Archive bound exceeded');}
       cursor=page.cursor;if(cursor!==null){if(!Number.isFinite(cursor?.startEpochMs)||typeof cursor.id!=='string'||!cursor.id)throw Error('Invalid archive cursor');const key=JSON.stringify([cursor.startEpochMs,cursor.id]);if(seen.has(key))throw Error('Archive pagination repeated');seen.add(key);if(cursor.startEpochMs<start)break;}
     }while(cursor);
   }
@@ -49,7 +50,7 @@ export function createStravaPreviewClient({getRides,getOwner=()=>null,getArchive
     let range;
     try{
       const year=Number(rangeYear()),at=now(),local=getRides();if(!Array.isArray(local))throw Error('Local archive unavailable');
-      let rows=local;if(getArchive){if(!owner)throw Error('Archive owner unavailable');const start=Date.UTC(year,0,1),end=Math.min(Date.UTC(year+1,0,1),at);if(local.some(r=>r?.source==='strava-export'&&inRange(r,start,end)&&!exactArchiveId(r)))throw Error('Local archive IDs incomplete');const archive=await getArchive(owner);assertActive();rows=[...local,...await readArchiveRows(archive,year,at,assertActive)];assertActive();}
+      let rows=local;if(getArchive){if(!owner)throw Error('Archive owner unavailable');const start=Date.UTC(year,0,1),end=Math.min(Date.UTC(year+1,0,1),at);if(local.some(r=>isStravaArchive(r)&&inRange(r,start,end)&&!exactArchiveId(r)))throw Error('Local archive IDs incomplete');const archive=await getArchive(owner);assertActive();rows=[...local,...await readArchiveRows(archive,year,at,assertActive)];assertActive();}
       range=previewArchiveRange(rows,year,at);if(!range){display({status:'invalidRange'});if(id===generation)controller=null;return;}
     }catch{if(active())display({status:'archiveError',lastSuccessfulAt});if(id===generation)controller=null;return;}
     try{
