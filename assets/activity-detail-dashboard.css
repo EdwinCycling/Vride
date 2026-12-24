@@ -38,6 +38,8 @@
 .detail-efforts {display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
 .detail-efforts button {display:grid;text-align:left;gap:3px;padding:6px 7px;font-size:12px;}
 .detail-efforts small {font-size:10px;}
+.detail-load {background:#24483d;color:#fff;border:1px solid #24483d;border-radius:9px;padding:9px 14px;font:inherit;font-weight:650;cursor:pointer;}
+.detail-load:disabled {opacity:.65;cursor:wait;}
 .detail-table {overflow:auto}
 .detail-table table {border-collapse:collapse;width:100%;font-size:12px;}
 .detail-table th,.detail-table td {text-align:right;padding:5px 4px;border-bottom:1px solid #edf0e9;}

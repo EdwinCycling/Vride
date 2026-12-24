@@ -1,7 +1,7 @@
 import {readActivityStorage,ACTIVITY_STORAGE_KEY,isStravaImport} from './strava-history-store.mjs?v=1';
 const SOURCE='user-supplied-strava-original-file',safePick=(row,keys)=>Object.fromEntries(keys.filter(k=>row?.[k]!==undefined).map(k=>[k,row[k]]));
 const channels={distanceMeters:[0,1e7],power:[0,5000],speed:[0,216],cadence:[0,300],heartRate:[1,300],elevation:[-1000,10000]};
-export const canAttachStravaOriginal=activity=>isStravaImport(activity)&&activity?.source==='strava-export'&&/^\d+$/.test(String(activity.stravaActivityId||''))&&activity.id===`strava-export-${activity.stravaActivityId}`&&Array.isArray(activity.samples)&&activity.samples.length===0&&!activity.stravaOriginalDetails;
+export const canAttachStravaOriginal=activity=>isStravaImport(activity)&&['strava-export','strava-api'].includes(activity?.source)&&/^[1-9]\d{0,29}$/.test(String(activity.stravaActivityId||''))&&activity.id===`strava-export-${activity.stravaActivityId}`&&Array.isArray(activity.samples)&&activity.samples.length===0&&!activity.stravaOriginalDetails;
 export function addOriginalDetailToRide(activity,plan){
  if(!canAttachStravaOriginal(activity)||plan?.targetId!==activity.id||plan.status!=='ready'||plan.sourceKind!==SOURCE||plan.summaryPreserved!==true||plan.sourceDetails?.geometryRetained!==false||plan.sourceDetails?.summaryPreserved!==true||!['gpx','tcx','fit'].includes(plan.sourceDetails?.format)||!Array.isArray(plan.samples)||plan.samples.length<2||plan.samples.length>80000||plan.sourceDetails.sampleCount!==plan.samples.length)throw Error('Original file is not a confirmed match to this summary, or details already exist. Nothing saved.');
  const first=Date.parse(plan.samples[0]?.recordedAt),samples=[];let prior=-Infinity,previousSegment=-1;
@@ -12,7 +12,7 @@ export function addOriginalDetailToRide(activity,plan){
  // The CSV summary is retained verbatim; only validated real measurements and
  // location-free provenance are attached. No filename, XML, lat/lon, grade or
  // new summary metrics are persisted. Missing sensor values remain null.
- return {...activity,samples,stravaExport:{...activity.stravaExport,detailsAvailable:true,summaryOnly:false},stravaOriginalDetails:details};
+ return {...activity,samples,...(activity.source==='strava-api'?{stravaApi:{...activity.stravaApi,summaryOnly:false}}:{stravaExport:{...activity.stravaExport,detailsAvailable:true,summaryOnly:false}}),stravaOriginalDetails:details};
 }
 export function estimateOriginalDetailStorage(rides,activity,plan){const updated=addOriginalDetailToRide(activity,plan),json=JSON.stringify(rides.map(r=>r?.id===activity.id?updated:r)),estimatedBytes=json.length*2;return {estimatedBytes,fits:estimatedBytes<=5*1024*1024&&new TextEncoder().encode(json).byteLength<=8*1024*1024};}
 export function commitStravaOriginalDetails({storage,owner,getOwner,targetId,planFor,key=ACTIVITY_STORAGE_KEY}){

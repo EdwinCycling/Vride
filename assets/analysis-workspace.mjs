@@ -1,4 +1,4 @@
-import {recordedClimbs} from './analysis-recorded-climbs.mjs?v=1';
+import {recordedClimbs} from './analysis-recorded-climbs.mjs?v=2';
 import {mountClimbingAnalysis} from './analysis-climbing-density.mjs';
 import {mountGearUsage} from './analysis-gear-usage.mjs';
 import {mountSensorDistribution} from './analysis-sensor-distributions.mjs';
@@ -13,7 +13,7 @@ import {loadFixedBagPlaces} from './history-bag-place-index.mjs';
 import {mountOrangeList,mountSkc} from './analysis-orange-lists.mjs';
 import {mountIndiana} from './analysis-indiana-ui.mjs';
 import {loadIndianaHistory} from './analysis-indiana-model.mjs';
-import {mountAdvancedAnalysis,ADVANCED_ANALYSIS_PAGES} from './analysis-advanced.mjs?v=4';
+import {mountAdvancedAnalysis,ADVANCED_ANALYSIS_PAGES} from './analysis-advanced.mjs?v=5';
 import {buildSummaryIndex,filterSummaries,summaryTotals,rankSummaries,eddington,nextDay,localDateKey,calendarSeries} from './analytics-summary.mjs';
 import {resolveAnalysisPeriod,archiveYearsForPeriod,archiveErrorCode,findRideRows,findRangeFromInput,paginateAnalysisRows,buildAnalysisView,FIND_METRICS,TYPES,canonicalFindPreset,rawFindRanges,calendarBuckets,activityGranularity,adjacentMonth} from './analysis-workspace-model.mjs?v=2';
 

@@ -62,3 +62,25 @@ De geopende OrangeStats-projecteditor is alleen gelezen. De relevante code in `C
 - `checkIndianaJones` verwerkt gedecodeerde Strava-polylines van buitenritten, rondt punten naar rastervakmiddens van 0,05° en telt een vak eenmaal per rit. De score gebruikt eerdere bezoeken en de teamindicatie. `setValuesSnake` zoekt verbonden vakken. Vride telt ook vakken die tussen oorspronkelijke GPS-punten worden gekruist en verwerkt bekende ritten chronologisch. De uitkomsten kunnen daardoor afwijken.
 - De Apps Script-regel en de werkbladtabel verschillen bij latere solobezoeken. Indiana Jones laat de gekozen puntenregels zien. Het volledige eigen GPS-archief is nog niet live doorgerekend.
 - `OrangeHill` vraagt afstand, hoogte, snelheid, hartslag, vermogen, helling en coördinaten op. De code begint bij 3% helling en kan nabije stukken samenvoegen. Vride toont nu gemeten aaneengesloten segmenten volgens eigen minimumgrenzen. Herkenning en koppeling van dezelfde heuvel over meerdere ritten vraagt aanvullend onderzoek.
+
+## Gedeelde ritdetails
+
+Open een rit via Analyse → Zoek een rit → Gegevens in detail. Dezelfde pagina
+wordt gebruikt voor vRide- en Strava-ritten. Bij een Strava-samenvatting kan
+de eigenaar via Laad Strava-meetpunten de beschikbare streams voor die ene
+weergave ophalen. Daarvoor moet Strava-ritsynchronisatie zijn gekoppeld.
+De streams worden niet automatisch opgeslagen. Een passend eigen origineel
+GPX-, TCX- of FIT-bestand kan na controle afzonderlijk worden toegevoegd.
+De oorspronkelijke samenvatting blijft behouden.
+
+Met voldoende meetpunten toont de pagina profielen, tijd in zones,
+vermogensintervallen, snelste afstandsintervallen, kilometertijden en
+beklimmingen. De helling voor Strava wordt zo nodig voor de weergave uit
+afstand en hoogte berekend. Strava-vermogen zonder bevestigde vermogensmeter
+wordt uitgesloten. Ontbrekende metingen en onderbrekingen leveren geen
+volledige intervallen op. SKC blijft gebaseerd op de beschikbare tijden.
+
+OrangeStats toont daarnaast weer, plaats en Indiana Jones op de ritpagina.
+In Vride staan deze analyses in de aparte tabbladen Ritweer & plaatsen en
+Indiana Jones. Zij vereisen hun eigen locatie- of GPS-gegevens. De
+Strava-meetpunten voor deze detailweergave bevatten geen GPS-coördinaten.

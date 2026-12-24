@@ -13,6 +13,21 @@ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Obje
 const stable=x=>JSON.stringify(canonical(x));
 function safeScalar(v){if(v!==null&&typeof v!=='number'&&typeof v!=='string'&&typeof v!=='boolean')fail('Unexpected private data in normalized field.');if(typeof v==='number'&&!Number.isFinite(v))fail('Invalid numeric field.');if(typeof v==='string'&&v.length>4096)fail('Normalized text exceeds limit.');return v;}
 function safeMap(o){for(const [k,v] of Object.entries(o)){if(v&&typeof v==='object'&&!Array.isArray(v))safeMap(v);else if(Array.isArray(v)){if(v.length>100)fail('Unexpected array in summary.');v.forEach(safeScalar);}else safeScalar(v);}return o;}
+function encodeRecordedSamples(samples){
+ const chunks=[];let current=[],currentBytes=2,total=0,prior=-Infinity,previousSegment=-1,first=Date.parse(samples[0]?.recordedAt);
+ for(const row of samples){
+  const t=Date.parse(row?.recordedAt),elapsed=row?.elapsed,segment=row?.segment;
+  if(!iso.test(row?.recordedAt)||!Number.isFinite(t)||t<=prior||!Number.isFinite(elapsed)||elapsed<0||Math.abs(elapsed-(t-first)/1000)>.001||!Number.isSafeInteger(segment)||segment<0||segment<previousSegment)fail('Invalid original recorded timestamp; no archive write.');
+  prior=t;previousSegment=segment;const sample={recordedAt:new Date(t).toISOString(),elapsed,segment};
+  for(const [k,[min,max]] of Object.entries(channels)){const v=row[k];if(v!=null&&(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max))fail('Invalid original recorded metric; no archive write.');sample[k]=v??null;}
+  const json=stable(sample),bytes=size(json)+1;
+  if(currentBytes+bytes>MAX_CHUNK){const value='['+current.join(',')+']';chunks.push({index:chunks.length,value,sampleCount:current.length});total+=size(value);current=[];currentBytes=2;}
+  current.push(json);currentBytes+=bytes;
+ }
+ if(current.length){const value='['+current.join(',')+']';chunks.push({index:chunks.length,value,sampleCount:current.length});total+=size(value);}
+ if(total>MAX_DETAILS||chunks.length>44||samples.length>MAX_SAMPLES)fail('Original recorded details exceed safe atomic limit; legacy unchanged.');
+ return chunks;
+}
 export async function planDurableRide(activity,{ownDataConfirmed=false,migrationId=''}={}){
  if(!ownDataConfirmed||activity?.source!=='strava-export'||activity.stravaExport?.sourceKind!==ARCHIVE_SOURCE||!validId(activity.id)||activity.id!==`strava-export-${activity.stravaActivityId}`||typeof activity.stravaActivityId!=='string'||!Array.isArray(activity.samples))fail('Only explicitly confirmed own archive exports can be saved.');
  if(migrationId!==''&&!/^[a-f0-9]{64}$/.test(migrationId))fail('Invalid migration ID.');
@@ -43,20 +58,26 @@ export async function planDurableRide(activity,{ownDataConfirmed=false,migration
  if(summary.stravaOriginalDetails){for(const [k,v] of Object.entries(summary.stravaOriginalDetails))if(!['coverage','validation'].includes(k))safeScalar(v);Object.values(summary.stravaOriginalDetails.coverage).forEach(safeScalar);Object.values(summary.stravaOriginalDetails.validation).forEach(safeScalar);}
  safeMap(summary);
  const summaryJson=stable(summary);if(size(summaryJson)>MAX_SUMMARY)fail('Summary exceeds archive size limit.');
- const chunks=[];let current=[],currentBytes=2,total=0,prior=-Infinity,previousSegment=-1,first=Date.parse(activity.samples[0]?.recordedAt);
- for(const row of activity.samples){
-  const t=Date.parse(row?.recordedAt),elapsed=row?.elapsed,segment=row?.segment;
-  if(!iso.test(row?.recordedAt)||!Number.isFinite(t)||t<=prior||!Number.isFinite(elapsed)||elapsed<0||Math.abs(elapsed-(t-first)/1000)>.001||!Number.isSafeInteger(segment)||segment<0||segment<previousSegment)fail('Invalid original recorded timestamp; no archive write.');
-  prior=t;previousSegment=segment;const sample={recordedAt:new Date(t).toISOString(),elapsed,segment};
-  for(const [k,[min,max]] of Object.entries(channels)){const v=row[k];if(v!=null&&(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max))fail('Invalid original recorded metric; no archive write.');sample[k]=v??null;}
-  const json=stable(sample),bytes=size(json)+1;
-  if(currentBytes+bytes>MAX_CHUNK){const text='['+current.join(',')+']';chunks.push({index:chunks.length,value:text,sampleCount:current.length});total+=size(text);current=[];currentBytes=2;}
-  current.push(json);currentBytes+=bytes;
- }
- if(current.length){const value='['+current.join(',')+']';chunks.push({index:chunks.length,value,sampleCount:current.length});total+=size(value);}
- if(total>MAX_DETAILS||chunks.length>44)fail('Original recorded details exceed safe atomic limit; legacy unchanged.');
+ const chunks=encodeRecordedSamples(activity.samples);
  const chunkHashes=await Promise.all(chunks.map(c=>digest(c.value))),payloadHash=await digest(summaryJson+'\n'+chunkHashes.join('\n'));
  return {id:activity.id,header:{schemaVersion:1,source:ARCHIVE_SOURCE,externalId:activity.stravaActivityId,rideType:activity.rideType,calendarYear,startEpochMs:started,summaryJson,sampleCount:activity.samples.length,chunkCount:chunks.length,payloadHash,migrationId},chunks:chunks.map((c,i)=>({...c,sha256:chunkHashes[i]}))};
+}
+export async function planOriginalDetailAttachment(activity){
+ if(activity?.source!=='strava-api'){
+  const prepared=await planDurableRide(activity,{ownDataConfirmed:true});
+  return {...prepared,detail:JSON.parse(prepared.header.summaryJson).stravaOriginalDetails};
+ }
+ const d=activity.stravaOriginalDetails;
+ if(!validId(activity.id)||activity.id!==`strava-export-${activity.stravaActivityId}`||typeof activity.stravaActivityId!=='string'||
+    !Array.isArray(activity.samples)||activity.samples.length<2||!d||d.sourceKind!==DETAIL_SOURCE||
+    !['gpx','tcx','fit'].includes(d.format)||d.geometryRetained!==false||d.summaryPreserved!==true||d.sampleCount!==activity.samples.length)
+  fail('Unverified original file details; no archive write.');
+ const chunks=encodeRecordedSamples(activity.samples);
+ const detail=pick(d,['format','sourceKind','recordedStart','recordedEnd','fileStart','sampleClock','sampleCount','recordedDurationSeconds','fileDistanceMeters','distanceBasis','gpxDistanceDerived','geometryRetained','summaryPreserved']);
+ detail.coverage=Object.fromEntries(Object.keys(channels).map(k=>[k,activity.samples.filter(s=>s[k]!=null).length]));
+ detail.validation=pick(d.validation,['startDifferenceSeconds','durationDifferenceSeconds','distanceDifferenceMeters']);
+ safeMap(detail);
+ return {chunks:await Promise.all(chunks.map(async c=>({...c,sha256:await digest(c.value)}))),header:{sampleCount:activity.samples.length,chunkCount:chunks.length},detail};
 }
 export function createDurableRideArchive({db,sdk,owner,getOwner}){
  const {doc,collection,getDocFromServer,getDocsFromServer,query,where,orderBy,documentId,limit,startAfter,runTransaction,serverTimestamp}=sdk;
@@ -128,7 +149,7 @@ export function createDurableRideArchive({db,sdk,owner,getOwner}){
    const docSnap=await getDocFromServer(manifestRef(id));assertOwner();if(!docSnap.exists())fail('Archive attachment manifest incomplete.');
    const m=docSnap.data(),details=await readChunks(i=>detailChunkRef(id,i),m.chunkCount);
    if(m.state!=='ready'||m.source!==DETAIL_SOURCE||m.basePayloadHash!==h.payloadHash||m.sampleCount!==h.attachedSampleCount||details.values.length!==m.sampleCount||m.detailHash!==h.attachedDetailHash||await digest(h.payloadHash+'\n'+m.detailJson+'\n'+details.hashes.join('\n'))!==m.detailHash)fail('Archive attachment integrity failed.');
-   return {...base,stravaExport:{...base.stravaExport,detailsAvailable:true,summaryOnly:false},stravaOriginalDetails:JSON.parse(m.detailJson),samples:details.values};
+   return {...base,...(base.source==='strava-api'?{stravaApi:{...base.stravaApi,summaryOnly:false}}:{stravaExport:{...base.stravaExport,detailsAvailable:true,summaryOnly:false}}),stravaOriginalDetails:JSON.parse(m.detailJson),samples:details.values};
   }
   return {...base,samples:initial.values};
  }
@@ -147,7 +168,8 @@ export function createDurableRideArchive({db,sdk,owner,getOwner}){
   const durations=[base.elapsedSeconds,base.movingSeconds,base.durationSeconds].filter(n=>Number.isFinite(n)&&n>0);
   if(!durations.some(n=>Math.abs(n-span)<=Math.max(10,Math.min(120,n*.05))))fail('Original recorded duration differs from selected archive ride.');
   if(d.fileDistanceMeters!=null&&(!Number.isFinite(d.fileDistanceMeters)||Math.abs(d.fileDistanceMeters-base.distanceMeters)>Math.max(50,Math.min(500,base.distanceMeters*.03))))fail('Original recorded distance differs from selected archive ride.');
-  const prepared=await planDurableRide(updated,{ownDataConfirmed:true}),detail=JSON.parse(prepared.header.summaryJson).stravaOriginalDetails,detailJson=stable(detail),hashes=prepared.chunks.map(c=>c.sha256),detailHash=await digest(h.payloadHash+'\n'+detailJson+'\n'+hashes.join('\n'));
+  const prepared=await planOriginalDetailAttachment(updated),detail=prepared.detail;
+  const detailJson=stable(detail),hashes=prepared.chunks.map(c=>c.sha256),detailHash=await digest(h.payloadHash+'\n'+detailJson+'\n'+hashes.join('\n'));
   const manifest={schemaVersion:1,source:DETAIL_SOURCE,format:detail.format,detailJson,sampleCount:prepared.header.sampleCount,chunkCount:prepared.header.chunkCount,basePayloadHash:h.payloadHash,detailHash};
   const sameManifest=m=>!!m&&Object.keys(manifest).every(k=>m[k]===manifest[k]);
   const sameChunks=(snaps,group)=>snaps.every((snap,i)=>snap.exists()&&Object.keys(group[i]).every(k=>snap.data()[k]===group[i][k]));

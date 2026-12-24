@@ -1,4 +1,6 @@
-import { analyzeRidePower } from './activity-analysis-chart.js?v=3';
+import { bestRecordedDistance, bestRecordedPower } from './analytics-efforts.mjs?v=1';
+import { recordedClimbs } from './analysis-recorded-climbs.mjs?v=2';
+import { scoreSkc } from './analytics-summary.mjs';
 
 export const detailMetrics = [
   ['power','Power','W','#d84930'], ['speed','Speed','km/h','#32794c'],
@@ -9,6 +11,24 @@ export const detailNumber = value => value == null || value === '' || !Number.is
 const seconds = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const colors=['#7c909c','#4276a4','#458659','#b3831b','#cf7135','#c74939','#8b51a2'];
 const esc = s => String(s).replace(/[&<>"']/g, x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
+// Display-only trailing slope from recorded elevation and distance. Never
+// interpolate across missing points, distance resets or recording gaps.
+export function withStravaDisplayGrade(samples){
+ if(!Array.isArray(samples))return [];
+ let run=[],left=0,previous=null;
+ return samples.map(p=>{
+  const valid=Number.isFinite(p?.elapsed)&&Number.isFinite(p.distanceMeters)&&p.distanceMeters>=0&&Number.isFinite(p.elevation);
+  if(!valid){run=[];left=0;previous=null;return p;}
+  const dt=previous?p.elapsed-previous.elapsed:0,dx=previous?p.distanceMeters-previous.distanceMeters:0;
+  if(previous&&(dt<=0||dt>15||dx<0||dx>dt*55||(p.segment??null)!==(previous.segment??null))){run=[];left=0;}
+  run.push(p);previous=p;
+  while(left+1<run.length&&run[left+1].distanceMeters<=p.distanceMeters-30)left++;
+  const span=p.distanceMeters-run[left].distanceMeters;
+  if(Number.isFinite(p.grade)||span<30)return p;
+  const grade=100*(p.elevation-run[left].elevation)/span;
+  return {...p,grade:Math.abs(grade)<=50?grade:null};
+ });
+}
 export function summarizeDetail(samples, thresholds = [], heartThresholds = []) {
   const rows=(Array.isArray(samples)?samples:[]).filter(s=>detailNumber(s?.elapsed)>=0 && detailNumber(s?.elapsed)!==null)
     .map(s=>({...s,elapsed:Number(s.elapsed)})).sort((a,b)=>a.elapsed-b.elapsed);
@@ -83,10 +103,17 @@ export function renderRideSummary(activity, {t,format}){
   const totals=group('Ride totals',[['Distance',v(d.distanceKm,'km',2)],['Duration',d.durationSeconds===null?missing:summaryTime(d.durationSeconds)],['Elevation gain',v(d.ascentMeters,'m')],['Estimated calories',v(d.calories,'kcal',0,'~')]]);
   const effort=group('Recorded effort',[['Average power',v(d.averagePower,'W')],['Maximum power',v(d.maximumPower,'W')],['Average heart rate',v(d.averageHeartRate,'bpm')],['Average cadence',v(d.averageCadence,'rpm')],['Work',v(d.workKj,'kJ',1)]]);
   const intensity=d.intensity? t(d.intensity.kind==='power'?'Most recorded power time: {zones} ({percentage}% of recorded time)':'Most recorded heart-rate time: {zones} ({percentage}% of recorded time)',{zones:d.intensity.zones.map(z=>`Z${z}`).join(' / '),percentage:d.intensity.percentage}):t('Intensity cannot be determined from the recorded zones.');
-  const imported=activity.source==='strava-api' ? `<p>${esc(t('Strava activity: summary data only.'))}</p>` : activity.source==='strava-export' ? `<p>${esc(t(activity.stravaOriginalDetails?'Imported Strava activity: original recorded details attached. CSV summary metrics retained where available.':'Imported Strava activity: summary data only.'))}</p>` : '';
+  const imported=['strava-api','strava-export'].includes(activity.source)?`<p>${esc(t(activity.stravaLiveDetails?'Strava measurements are loaded for this view only. Stream resolution may differ from the original recording.':activity.stravaOriginalDetails?'Imported Strava activity: original recorded details attached. CSV summary metrics retained where available.':activity.source==='strava-api'?'Strava activity: summary data only.':'Imported Strava activity: summary data only.'))}</p>`:'';
   return `<article class="ride-summary"><h3>${esc(t('Ride summary'))}</h3>${imported}<div class="ride-summary-groups">${totals}${effort}</div><p class="ride-summary-intensity"><strong>${esc(t('Intensity'))}:</strong> ${esc(intensity)}</p></article>`;
 }
 function panel(title,body){return `<article class="detail-card"><h4>${esc(title)}</h4>${body}</article>`;}
+function skcPanel(activity,t){
+  const score=scoreSkc({type:activity.rideType,movingSeconds:activity.movingSeconds,elapsedSeconds:activity.elapsedSeconds});
+  if(activity.rideType!=='outdoor')return '';
+  const n=v=>new Intl.NumberFormat(globalThis.document?.documentElement?.lang||'en',{maximumFractionDigits:1}).format(v);
+  const body=score.eligible?`<p>Stevie <strong>${n(score.steviePoints)}</strong> · On Par <strong>${n(score.onParPoints)}</strong> · ${esc(t('Stop ratio'))} <strong>${n(score.pauseRatioPercent)}%</strong></p><p class="detail-muted">${esc(t('Based on elapsed and moving time. This does not establish a café visit.'))}</p>`:`<p class="detail-muted">${esc(t('Missing or invalid times receive no score.'))}</p>`;
+  return panel('SKC',body);
+}
 function bars(rows,t, empty, denom=0){
   if(!rows.some(r=>r[1]>0))return `<p class="detail-muted">${esc(t(empty))}</p>`;
   const max=denom||Math.max(1,...rows.map(r=>r[1]));
@@ -106,13 +133,24 @@ function line(rows,key,color,unit,end,t){
   }
   return `<div class="detail-trace"><svg viewBox="0 0 595 122" preserveAspectRatio="none" role="img" aria-label="${esc(unit)}"><path class="detail-gridlines" d="M55,12H580 M55,54H580 M55,96H580"/><text x="0" y="16">${esc(max.toFixed(1))}</text><text x="0" y="58">${esc(mid.toFixed(1))}</text><text x="0" y="100">${esc(min.toFixed(1))}</text><text x="55" y="116">0:00</text><text x="580" y="116" text-anchor="end">${seconds(end)}</text><path d="${path.join(' ')}" fill="none" stroke="${color}" stroke-width="2.1" vector-effect="non-scaling-stroke"/><line data-detail-cursor x1="55" x2="55" y1="8" y2="100" stroke="#1b2b29" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg></div>`;
 }
-export function renderRideDetail(root, activity, { t, thresholds=[], heartThresholds=[], referenceLabel='' }){
-  const d=summarizeDetail(activity.samples,thresholds,heartThresholds);
-  if(!d.rows.length){ root.innerHTML=`<p class="detail-muted">${esc(t('No detailed samples were saved for this ride.'))}</p>`;return;}
+export function renderRideDetail(root, activity, { t, thresholds=[], heartThresholds=[], referenceLabel='', onLoadStrava=null }){
+  const strava=['strava-api','strava-export'].includes(activity.source);
+  const deriveGrade=strava&&Array.isArray(activity.samples)&&!activity.samples.some(p=>Number.isFinite(p?.grade));
+  const d=summarizeDetail(deriveGrade?withStravaDisplayGrade(activity.samples):activity.samples,thresholds,heartThresholds);
+  if(d.rows.length<2){
+    root.innerHTML=panel(t('Detailed analysis'),`<p class="detail-muted">${esc(t('This ride has summary data only. Recorded time-series are needed for profiles, zones, splits and interval records.'))}</p>${onLoadStrava?`<button type="button" class="detail-load" data-load-strava>${esc(t('Load Strava measurements'))}</button><p class="detail-muted" data-load-status role="status">${esc(t('Loads measurements for this ride from your connected Strava account for this view only.'))}</p>`:''}${strava?`<p class="detail-muted">${esc(t('For a Strava ride, add its matching original GPX, TCX or FIT file using the button below the overview.'))}</p>`:''}`)+skcPanel(activity,t);
+    const button=root.querySelector('[data-load-strava]'),status=root.querySelector('[data-load-status]');
+    if(button&&status)button.onclick=async()=>{button.disabled=true;status.textContent=t('Loading Strava measurements…');try{await onLoadStrava();}catch(error){if(!button.isConnected)return;button.disabled=false;status.textContent=t(error?.status===429?'Strava rate limit reached. Try again later.':error?.status===403||error?.status===401?'Enable Strava ride sync and reconnect if needed.':error?.status===404||error?.status===503?'Strava service is unavailable here. Check the connection or use the Netlify functions.':'Strava measurements could not be loaded or did not match this ride.');}};
+    return;
+  }
   const end=Math.max(d.rows.at(-1).elapsed,detailNumber(activity.durationSeconds)||0);
-  const curve=analyzeRidePower(d.rows,end,[5,15,30,60,120,300,600,1200,1800,3600]).bestEfforts;
-  const efforts=curve.filter(Boolean);
+  const efforts=bestRecordedPower(activity.samples,[5,15,30,60,120,300,600,1200,1800,3600]).efforts.map(e=>e.best).filter(Boolean);
   const effortButtons=efforts.length?`<div class="detail-efforts">${efforts.map(e=>`<button type="button" data-effort="${e.startSeconds}"><small>${seconds(e.durationSeconds)}</small><strong>${Math.round(e.averageWatts)} W</strong><small>${seconds(e.startSeconds)} – ${seconds(e.endSeconds)}</small></button>`).join('')}</div>`:'';
+  const distanceEfforts=bestRecordedDistance(activity.samples).efforts.map(e=>e.best).filter(Boolean);
+  const number=(n,digits=1)=>new Intl.NumberFormat(globalThis.document?.documentElement?.lang||'en',{maximumFractionDigits:digits}).format(n);
+  const distanceButtons=distanceEfforts.length?`<div class="detail-efforts">${distanceEfforts.map(e=>`<button type="button" data-effort="${e.startSeconds}"><small>${number(e.distanceMeters/1000,3)} km</small><strong>${seconds(e.timeSeconds)}</strong><small>${number(e.averageSpeedKmh)} km/h</small></button>`).join('')}</div>`:`<p class="detail-muted">${esc(t('No complete recorded distance intervals'))}</p>`;
+  let climbs=[];try{climbs=recordedClimbs(activity);}catch{}
+  const climbButtons=climbs.length?`<div class="detail-efforts">${climbs.slice(0,20).map(c=>`<button type="button" data-effort="${c.start}"><strong>${number(c.gain,0)} m · ${number(c.grade)}%</strong><small>${number(c.distance/1000,2)} km</small><small>${seconds(c.start)} – ${seconds(c.end)}</small></button>`).join('')}</div>`:`<p class="detail-muted">${esc(t('No qualifying recorded climbs'))}</p>`;
   const timeline=detailMetrics.map(([key,label,unit,color])=>panel(`${t(label)} · ${unit}`,line(d.rows,key,color,unit,end,t))).join('');
   const zoneRows=(values, limits, total, unit)=>values.map((n,i)=>{
     const hi=limits[i],lo=limits[i-1];
@@ -121,6 +159,9 @@ export function renderRideDetail(root, activity, { t, thresholds=[], heartThresh
   });
   const statTable=d.splits.length?`<div class="detail-table"><table><thead><tr><th>km</th><th>${esc(t('Distance'))}</th><th>${esc(t('Time'))}</th><th>${esc(t('Average power'))}</th><th>${esc(t('Elevation gain'))}</th></tr></thead><tbody>${d.splits.map(q=>`<tr><th>${q.km}</th><td>${Math.round(q.distance)} m</td><td>${seconds(q.time)}</td><td>${q.powerTime?`${Math.round(q.work/q.powerTime)} W`:'–'}</td><td>${q.climb.toFixed(1)} m</td></tr>`).join('')}</tbody></table></div>`:`<p class="detail-muted">${esc(t('Not enough recorded samples for this metric'))}</p>`;
   root.innerHTML=`<div class="detail-scrub"><label for="analysisScrubber">${esc(t('Inspect a moment'))}</label><output id="analysisMoment"></output><input id="analysisScrubber" type="range" min="0" max="${Math.max(1,Math.ceil(end))}" step="1" value="0"><div id="analysisMomentValues"></div></div><div class="detail-layout">${timeline}</div><div class="detail-layout">${panel(t('Best efforts'),bars(efforts.map(e=>[seconds(e.durationSeconds),e.averageWatts,'#d84930',`${Math.round(e.averageWatts)} W`]),t,'No complete recorded power intervals')+effortButtons)}${panel(t('Power distribution'),bars(d.bins.map(([w,s])=>[`${w}–${w+24} W`,s,'#477c61',seconds(s)]),t,'No recorded power samples'))}${panel(t('Power zones'),`<p class="detail-muted">${esc(referenceLabel)}</p>`+bars(zoneRows(d.powerZones,thresholds,d.recorded,'W'),t,'No recorded power samples',d.recorded))}${panel(t('Heart-rate zones'),bars(zoneRows(d.hrZones,heartThresholds,d.hrRecorded,'bpm'),t,'No heart-rate sensor data',d.hrRecorded))}${panel(t('Climbing and descent'),bars([[t('Climbing'),d.climbing,'#b36327',seconds(d.climbing)],[t('Flat'),Math.max(0,d.gradeRecorded-d.climbing-d.descending),'#51734e',seconds(Math.max(0,d.gradeRecorded-d.climbing-d.descending))],[t('Descending'),d.descending,'#3477b8',seconds(d.descending)]],t,'No recorded grade samples',d.gradeRecorded))}${panel(t('Kilometre splits'),statTable)}</div>`;
+  root.insertAdjacentHTML('beforeend',`<div class="detail-layout">${panel(t('Fastest distance intervals'),distanceButtons)}${panel(t('Recorded climbs'),climbButtons)}${skcPanel(activity,t)}</div>`);
+  if(deriveGrade&&d.gradeRecorded>0)root.insertAdjacentHTML('afterbegin',`<p class="detail-muted">${esc(t('Gradient is calculated from recorded elevation over at least the preceding 30 m.'))}</p>`);
+  if(activity.stravaLiveDetails)root.insertAdjacentHTML('afterbegin',`<p class="detail-muted">${esc(t('Strava measurements are loaded for this view only. Stream resolution may differ from the original recording.'))}</p>`);
   const range=root.querySelector('input'), output=root.querySelector('output'), values=root.querySelector('#analysisMomentValues');
   const update=()=>{
     const point=+range.value;

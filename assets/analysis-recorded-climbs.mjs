@@ -1,4 +1,4 @@
-import {recordedEffortSource} from './analysis-advanced-model.mjs?v=2';
+import {recordedEffortSource} from './analysis-advanced-model.mjs?v=3';
 
 /** Detect climbs on continuous recorded distance/elevation samples only.
  * A 10 m descent ends a climb. No interpolation across recording gaps. */

@@ -1249,7 +1249,7 @@
 } }
 </script>
 <link rel="stylesheet" href="/assets/ride-climb-detail.css?v=2">
-<link rel="stylesheet" href="/assets/activity-detail-dashboard.css?v=4">
+<link rel="stylesheet" href="/assets/activity-detail-dashboard.css?v=5">
 <link rel="stylesheet" href="/assets/ride-history.css?v=4">
 <link rel="stylesheet" href="/assets/analysis-workspace.css?v=7">
 <link rel="stylesheet" href="/assets/history-enrichment-ui.css?v=2">
@@ -1884,7 +1884,7 @@
   <span id="loadingStage">The landscape is being prepared for your ride</span>
 </div>
 
-<script src="/i18n.js?v=26"></script>
+<script src="/i18n.js?v=28"></script>
 <script>
 (() => {
   const box = document.getElementById('loading');
@@ -1967,12 +1967,12 @@ import { mountRideHistory } from './assets/ride-history-ui.js?v=7';
 import { mountStravaHistoryImport } from './assets/strava-history-import-ui.mjs?v=2';
 import { isStravaImport, canUploadRide } from './assets/strava-history-store.mjs?v=1';
 import { planStravaExportImport } from './assets/strava-export-import.mjs?v=2';
-import { planStravaOriginalDetails } from './assets/strava-original-details.mjs?v=3';
+import { planStravaOriginalDetails } from './assets/strava-original-details.mjs?v=4';
 import {createArchiveHistory} from './assets/durable-history-controller.mjs';
 import {SENSOR_EVIDENCE_RELEASE_ENABLED} from './assets/native-sensor-evidence.mjs';
 import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './assets/native-evidence-live-bridge.mjs';
-import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=2';
-import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=3';
+import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
+import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
 import { createRoadsideLife } from './assets/ride-roadside-life.js?v=11';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
@@ -2075,7 +2075,7 @@ import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
 import { analyzeRidePower, buildActivityProfile, renderActivityProfileSvg, rideDateContext } from './assets/activity-analysis-chart.js?v=4';
-import { renderRideDetail, renderRideSummary, recordedOverviewMetric } from './assets/activity-detail-dashboard.js?v=3';
+import { renderRideDetail, renderRideSummary, recordedOverviewMetric } from './assets/activity-detail-dashboard.js?v=6';
 import { createRideDiagnostics } from './assets/ride-diagnostics.js?v=2';
 import { createFramePacingReport } from './assets/ride-frame-pacing.js?v=1';
 
@@ -12297,7 +12297,18 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     const recorded = activityResult.analysisThresholds;
     renderRideDetail($('analysisDetailPanel'), activityResult, {
       t, thresholds: recorded?.power || zoneThresholds('power'), heartThresholds: recorded?.heartRate || zoneThresholds('hr'),
-      referenceLabel: recorded ? t('Zones use the settings recorded at ride start.') : t(activityResult.stravaOriginalDetails?'Imported original: zones use current settings. Original thresholds were not provided.':'Older ride: zones use your current settings.')
+      referenceLabel: recorded ? t('Zones use the settings recorded at ride start.') : t(activityResult.stravaOriginalDetails||activityResult.stravaLiveDetails?'Imported original: zones use current settings. Original thresholds were not provided.':'Older ride: zones use your current settings.'),
+      onLoadStrava: !PRIVATE_SOURCE_QA&&['strava-api','strava-export'].includes(activityResult.source)&&window.vrideFirebaseAuth?.authorizedFetch ? async()=>{
+        const target=activityResult,uid=window.vrideAccountUid,id=String(target.stravaActivityId||'');
+        if(!uid||!/^[1-9]\d{0,29}$/.test(id))throw Error('Strava activity unavailable.');
+        const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/activities/'+id+'?streams=1');
+        if(!response.ok){const error=Error('Strava request failed.');error.status=response.status;throw error;}
+        let data;
+        try{data=await response.json();}catch{const error=Error('Strava service unavailable.');error.status=503;throw error;}
+        const {attachStravaLiveStreams}=await import('./assets/strava-live-details.mjs?v=1');
+        if(uid!==window.vrideAccountUid||activityResult!==target||!$('activityResultsDialog').open)throw Error('Ride selection changed.');
+        const full=attachStravaLiveStreams(target,data);showResult(full,true,false);selectAnalysisTab(true);
+      }:null
     });
   }
   for (const [id, detail] of [['analysisOverviewTab', false], ['analysisDetailTab', true]]) {
@@ -12314,9 +12325,9 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     const t = (source, values = {}) => window.ICSA_I18N?.t(source, values) || source.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
     activityResult = a;
     selectAnalysisTab(false);
-    $('attachStravaOriginal').hidden=PRIVATE_SOURCE_QA||!saved||!canAttachStravaOriginal(a);
+    $('attachStravaOriginal').hidden=PRIVATE_SOURCE_QA||!saved||!(canAttachStravaOriginal(a)||!!a.stravaLiveDetails);
     $('stravaOriginalAttached').hidden=!a.stravaOriginalDetails;
-    if(a.stravaOriginalDetails){const c=a.stravaOriginalDetails.coverage||{};$('activityXAxis').value=c.distanceMeters>=2?'distance':'time';$('activityYAxis').value=['power','speed','heartRate','cadence','elevation'].find(k=>c[k]>=2)||'power';}
+    if(a.stravaOriginalDetails||a.stravaLiveDetails){const c=a.stravaOriginalDetails?.coverage||a.stravaLiveDetails?.coverage||{};$('activityXAxis').value=c.distanceMeters>=2||c.distance>=2?'distance':'time';$('activityYAxis').value=['power','speed','heartRate','cadence','elevation'].find(k=>c[k]>=2)||'power';}
     $('syncStrava').hidden = PRIVATE_SOURCE_QA || !saved || !canUploadRide(a);
     $('exportStrava').hidden=PRIVATE_SOURCE_QA||isStravaImport(a);$('openStravaUpload').hidden=PRIVATE_SOURCE_QA||isStravaImport(a);if(PRIVATE_SOURCE_QA||isStravaImport(a))$('exportGpx').hidden=true;
     $('syncStrava').disabled = false;
@@ -12787,7 +12798,13 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
       refreshHistoryRows();let cloudConfirmed=false;if(window.vrideFlushCloudStorage){try{const sync=await window.vrideFlushCloudStorage([ACTIVITY_KEY]);cloudConfirmed=!!sync?.ok&&!!sync.saved?.includes(ACTIVITY_KEY)&&window.vrideAccountUid===owner;}catch{}}
       return {...result,cloudConfirmed};
     },onAttached:result=>{if(activityResult?.id!==result.activity.id||!$('activityResultsDialog').open)return;showResult(result.activity,true,false);$('activitySaveStatus').textContent=historyT(result.activity.archiveStored?'Original recorded details saved in your account database.':result.cloudConfirmed?'Original recorded details saved on this device and account.':'Original recorded details saved on this device. Account sync not confirmed.');}});
-  $('attachStravaOriginal').onclick=()=>stravaOriginalDetail.open();
+  $('attachStravaOriginal').onclick=()=>{
+    if(activityResult?.stravaLiveDetails){
+      const {stravaLiveDetails,...summary}=activityResult;
+      showResult({...summary,samples:[]},true,false);
+    }
+    stravaOriginalDetail.open();
+  };
   $('openStravaHistoryImport').onclick=()=>stravaHistoryImport.open();
   // Archive-only job: compiled source registry intentionally empty until a specific
   // owner-original adapter has been reviewed. No provider API or fallback.
@@ -12809,7 +12826,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   window.addEventListener('vride-cloud-status',checkRememberedStravaOnLauncher);checkRememberedStravaOnLauncher();
   async function openAnalysisWorkspace(options={}){
     const uid=window.vrideAccountUid??null;if(!uid)return;
-    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=15');if(uid!==(window.vrideAccountUid??null))return;
+    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=16');if(uid!==(window.vrideAccountUid??null))return;
       analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,getGpsServices:uid=>window.vrideFirebaseAuth?.getDurableGpsServices?.(uid),
         supportedYears:()=>archiveHistory.supportedYears(),discoverYears:()=>archiveHistory.discoverYears(),loadYears:years=>PRIVATE_SOURCE_QA?Promise.resolve([]):archiveHistory.loadYears(years),display:displayFormat,t:historyT,language:()=>window.ICSA_I18N?.language||'en',
         readFavorites:()=>JSON.parse(localStorage.getItem('vride-analysis-favorites-v1')||'null'),writeFavorites:values=>localStorage.setItem('vride-analysis-favorites-v1',JSON.stringify(values)),readPresets:()=>JSON.parse(localStorage.getItem('vride-analysis-presets-v1')||'[]'),writePresets:values=>localStorage.setItem('vride-analysis-presets-v1',JSON.stringify(values)),

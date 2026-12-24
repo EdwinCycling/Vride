@@ -271,7 +271,11 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
         const streams=await fetchStravaActivityDetailAndStreams(token,detailId,fetchImpl);
         if(streams.status===429)return json({error:'Strava rate limit reached.'},429);
         if(!streams.ok&&streams.status!==404)return json({error:'Strava streams unavailable.'},502);
-        return json({activity,streams:streams.ok?sanitizeStravaStreams(await streams.json()):{},rateLimit:extractRateLimits(streams.headers)});
+        const measurements=streams.ok?sanitizeStravaStreams(await streams.json()):{};
+        // Strava can supply estimated watts without a power meter. Zone and
+        // interval analyses require a confirmed device measurement.
+        if(raw.device_watts!==true)delete measurements.watts;
+        return json({activity,streams:measurements,rateLimit:extractRateLimits(streams.headers)});
       }
       return json(detailId?{activity,rateLimit:extractRateLimits(response.headers)}:{activities:Array.isArray(raw)?raw.map(safe).filter(Boolean):[],rateLimit:extractRateLimits(response.headers)});
     }
