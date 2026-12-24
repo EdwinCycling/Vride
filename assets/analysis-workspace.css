@@ -195,3 +195,12 @@
 #analysisWorkspaceDialog .aw-calendar-markers{display:flex;justify-content:center;gap:4px;min-height:8px}
 #analysisWorkspaceDialog .aw-calendar-markers .aw-dot{width:7px;height:7px}
 @media(max-width:760px){#analysisWorkspaceDialog .aw-calendar-grid{gap:3px!important}#analysisWorkspaceDialog .aw-calendar-day{min-height:49px;gap:4px;padding:5px 1px!important;font-size:11px}#analysisWorkspaceDialog .aw-calendar-markers{gap:2px}}
+/* Shared ride filters show their selected state with both color and a marker. */
+#analysisWorkspaceDialog .aw-type-chip{border:1px solid #aebbb7;background:#f4f6f5;color:#42534e;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+#analysisWorkspaceDialog .aw-type-chip::before{content:"";width:12px;height:12px;border:1.5px solid currentColor;border-radius:50%;box-sizing:border-box;flex:none}
+#analysisWorkspaceDialog .aw-type-chip[aria-pressed="true"][data-type="vride"]{background:#087568;border-color:#087568;color:#fff}
+#analysisWorkspaceDialog .aw-type-chip[aria-pressed="true"][data-type="indoor"]{background:#315f85;border-color:#315f85;color:#fff}
+#analysisWorkspaceDialog .aw-type-chip[aria-pressed="true"][data-type="outdoor"]{background:#a84910;border-color:#a84910;color:#fff}
+#analysisWorkspaceDialog .aw-type-chip[aria-pressed="true"]::before{content:"✓";font-size:10px;font-weight:800;line-height:10px;text-align:center}
+#analysisWorkspaceDialog .aw-type-chip:hover{filter:brightness(.94)}
+#analysisWorkspaceDialog .aw-type-chip:focus-visible{outline:2px solid #1669a2;outline-offset:3px}
