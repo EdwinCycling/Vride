@@ -9,6 +9,15 @@ export const FIND_METRICS=Object.freeze([
  {key:'averageHeartRate',label:'Average heart rate',unit:'bpm',scale:1,step:1}
 ]);
 export const TYPES=['vride','indoor','outdoor'];
+export function activityGranularity({start,end}){
+ const days=(Date.parse(end)-Date.parse(start))/86400000;
+ if(!Number.isFinite(days)||days<=0)throw RangeError('Choose a valid period.');
+ return days<=31?'day':days<=180?'week':'month';
+}
+export function adjacentMonth(month,step,months){
+ const i=months.indexOf(month);
+ return i<0?null:months[i+step]??null;
+}
 const rangeOf=(start,end)=>{let years=[];for(let y=+start.slice(0,4);y<=+nextDay(end,-1).slice(0,4);y++)years.push(y);if(start>=end||years.length>30)throw RangeError('Choose a valid period of at most 30 years.');return {start,end,years};};
 // Archive years use the source timezone, which can differ from the display zone.
 export function archiveYearsForPeriod({years,start,end}){if(!years.length)return [];const result=[...years],first=years[0],last=years.at(-1),lastDay=nextDay(end,-1);
@@ -31,7 +40,7 @@ export function findRangeFromInput(key,minText,maxText,units='metric'){
  const min=parse(minText),max=parse(maxText);if(min!==null&&max!==null&&min>max)throw RangeError('Minimum must not exceed maximum.');return {min,max};
 }
 export function findRideRows(rows,{query='',routeName='',gearId='',ranges={},sort='recent'}={}){
- const lowered=String(query||'').trim().toLocaleLowerCase();let filtered=rows.filter(r=>(!lowered||r.routeName.toLocaleLowerCase().includes(lowered))&&(!routeName||r.routeName===routeName)&&(!gearId||r.gearId===gearId));
+ const lowered=String(query||'').normalize('NFC').trim().toLocaleLowerCase();let filtered=rows.filter(r=>(!lowered||r.routeName.normalize('NFC').toLocaleLowerCase().includes(lowered))&&(!routeName||r.routeName===routeName)&&(!gearId||r.gearId===gearId));
  for(const [key,range] of Object.entries(ranges)){if(!FIND_METRICS.some(x=>x.key===key))throw RangeError('Unknown ride filter.');const {min=null,max=null}=range||{};if(min!==null&&(!Number.isFinite(min)||min<0)||max!==null&&(!Number.isFinite(max)||max<0)||min!==null&&max!==null&&min>max)throw RangeError('Invalid ride range.');if(min!==null||max!==null)filtered=thresholdSummaries(filtered,key,{min,max});}
  const byRecent=(a,b)=>b.startedAt.localeCompare(a.startedAt)||a.id.localeCompare(b.id);
  const byField=(key,ascending=false)=>(a,b)=>{const aKnown=Number.isFinite(a[key]),bKnown=Number.isFinite(b[key]);if(aKnown!==bKnown)return aKnown?-1:1;if(!aKnown)return byRecent(a,b);return (ascending?a[key]-b[key]:b[key]-a[key])||byRecent(a,b);};

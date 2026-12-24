@@ -1251,10 +1251,10 @@
 <link rel="stylesheet" href="/assets/ride-climb-detail.css?v=2">
 <link rel="stylesheet" href="/assets/activity-detail-dashboard.css?v=4">
 <link rel="stylesheet" href="/assets/ride-history.css?v=4">
-<link rel="stylesheet" href="/assets/analysis-workspace.css?v=4">
-<link rel="stylesheet" href="/assets/history-enrichment-ui.css">
+<link rel="stylesheet" href="/assets/analysis-workspace.css?v=6">
+<link rel="stylesheet" href="/assets/history-enrichment-ui.css?v=2">
 <link rel="stylesheet" href="/assets/strava-preview-intro.css?v=1">
-<link rel="stylesheet" href="/assets/analysis-advanced.css?v=1">
+<link rel="stylesheet" href="/assets/analysis-advanced.css?v=2">
 <link rel="stylesheet" href="/assets/explore-workspace.css?v=1">
 <link rel="stylesheet" href="/assets/explore-private-map.css?v=2">
 <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css">
@@ -1862,7 +1862,7 @@
   </div>
   <footer class="analysis-bottom"><div class="activity-dialog-actions"><button class="strava-export" id="syncStrava" type="button">Upload to Strava</button><button id="exportStrava" type="button">Export TCX for Strava</button><button id="exportGpx" type="button">Export GPX</button><button id="attachStravaOriginal" type="button" hidden>Add original GPX/TCX/FIT details</button><span id="stravaOriginalAttached" class="strava-original-attached" hidden>Original recorded details attached</span><a id="openStravaUpload" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer">Open Strava upload ↗</a></div>
   <p class="activity-save-status" id="stravaSyncStatus" role="status"></p>
-  <p class="activity-save-status" id="activitySaveStatus" role="status">Saved automatically in this browser.</p>
+  <p class="activity-save-status" id="activitySaveStatus" role="status"></p>
   <p class="activity-save-status" id="nativeMeasuredEvidenceStatus" role="status" hidden></p><button id="retryNativeMeasuredEvidence" type="button" hidden>Retry saving measurements</button>
   </footer>
 </dialog>
@@ -2073,7 +2073,7 @@ import { shapeRegionalRidges } from './assets/world-regional-ridges.js?v=1';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
-import { analyzeRidePower, buildActivityProfile, renderActivityProfileSvg } from './assets/activity-analysis-chart.js?v=3';
+import { analyzeRidePower, buildActivityProfile, renderActivityProfileSvg, rideDateContext } from './assets/activity-analysis-chart.js?v=4';
 import { renderRideDetail, renderRideSummary, recordedOverviewMetric } from './assets/activity-detail-dashboard.js?v=3';
 import { createRideDiagnostics } from './assets/ride-diagnostics.js?v=2';
 import { createFramePacingReport } from './assets/ride-frame-pacing.js?v=1';
@@ -12247,7 +12247,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
       ? `<span><i class="activity-legend-key interval"></i>${escapeHtml(t(power.featured.durationSeconds === 1200 ? 'Best 20-minute average: {value} W' : 'Best 5-minute average: {value} W', { value:Math.round(power.featured.averageWatts) }))} · ${escapeHtml(formatLapTime(power.featured.startSeconds))}–${escapeHtml(formatLapTime(power.featured.endSeconds))}</span>`
       : `<span><i class="activity-legend-key interval"></i>${escapeHtml(t('No complete 5-minute power window'))}</span>`;
     const marked = power.featured ? `<span>${escapeHtml(t('Highlighted interval shows where this power average occurred.'))}</span>` : '';
-    $('activityChartLegend').innerHTML = [currentPeak, peakPower, featured, marked].filter(Boolean).join('');
+    const measured=profile.rows.filter(p=>p.x!=null&&p.y!=null).length;$('activityChart').style.display=measured<2?'none':'';const missing=measured<2?'<span>'+escapeHtml(document.documentElement.lang.startsWith('nl')?'Geen ritprofiel beschikbaar voor deze meetwaarde. Deze rit bevat alleen samenvattingen of onvoldoende opgenomen meetpunten.':'No profile is available for this metric. The ride has summary data or insufficient recorded samples.')+'</span>':'';$('activityChartLegend').innerHTML=[missing,currentPeak,peakPower,featured,marked].filter(Boolean).join('');
   }
   let renderedDetail = null, renderedDetailLanguage = '';
   function selectAnalysisTab(detail) {
@@ -12309,8 +12309,8 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
       ['Work per hour',format(rideHourRate(a.workKj,a.durationSeconds,a.rideEnergy?.covered),'kJ/h')],
       ['Estimated calories per hour',format(rideHourRate(a.calories,a.durationSeconds,a.rideEnergy?.covered),'kcal/h')]
     ];
-    $('activityResultTitle').textContent = 'Ride analysis';
-    $('activityResultMeta').textContent = `${a.timeTrial?.routeName ? t(a.timeTrial.routeName) : a.routeName} · ${displayFormat().date(a.startedAt,true)}`;
+    $('activityResultTitle').textContent = t('Ride analysis');
+    const context=rideDateContext(a.startedAt);const nl=document.documentElement.lang.startsWith('nl');const seasons=nl?{winter:'winter',spring:'lente',summer:'zomer',autumn:'herfst'}:{winter:'winter',spring:'spring',summer:'summer',autumn:'autumn'};const age=context&&context.days>=0?(nl?context.days+' dagen · '+context.months+' maanden · '+context.years+' jaar geleden · '+seasons[context.season]+' (noordelijk seizoen)':context.days+' days · '+context.months+' months · '+context.years+' years ago · '+seasons[context.season]+' (northern season)'):'';$('activityResultMeta').textContent=[a.timeTrial?.routeName?t(a.timeTrial.routeName):a.routeName,displayFormat().date(a.startedAt,true),age].filter(Boolean).join(' · ');
     $('activityResultStats').innerHTML = stats.map(([key, value]) => `<div class="activity-stat"><span>${escapeHtml(key)}</span><b>${escapeHtml(value)}</b></div>`).join('');
 
     const lapTimes = Array.isArray(a.lapTimesSeconds) ? a.lapTimesSeconds : [];
@@ -12349,13 +12349,13 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     }).join('');
     $('activityAnalysisNotes').innerHTML = `${renderRideSummary(a,{t,format})}${trialSection}${raceSection}${lapSection}${climbSection}${climbRankings}${energyInfo}`;
     $('exportGpx').hidden = PRIVATE_SOURCE_QA||isStravaImport(a)||!(a.gpxRoutePoints?.length);
-    $('activitySaveStatus').textContent = t(a.archiveStored ? (a.legacyDetailsAvailable?'Summary saved in your account database. Original details are in your previous saved history.':'Saved in your account database.') : saved ? 'Saved automatically on this device.' : 'This ride was not saved.');
+    $('activitySaveStatus').textContent = saved ? '' : t('This ride was not saved.');
     refreshNativeEvidenceState(a,saved);
     // A fresh save reports its own flush result; reopening reads account storage.
     if (!a.archiveStored && verifyCloud && a.endedAt && window.vrideFirebaseAuth?.hasCloudRide) {
       window.vrideFirebaseAuth.hasCloudRide(a.id).then(found => {
         if (activityResult?.id === a.id) $('activitySaveStatus').textContent = t(found
-          ? 'Saved on this device and in your account.' : 'Saved on this device. Account sync was not confirmed.');
+          ? '' : 'Saved on this device. Account sync was not confirmed.');
       }).catch(() => {});
     }
     if(!$('activityResultsDialog').open)$('activityResultsDialog').showModal();
@@ -12778,7 +12778,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   window.addEventListener('vride-cloud-status',checkRememberedStravaOnLauncher);checkRememberedStravaOnLauncher();
   async function openAnalysisWorkspace(options={}){
     const uid=window.vrideAccountUid??null;if(!uid)return;
-    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=8');if(uid!==(window.vrideAccountUid??null))return;
+    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=14');if(uid!==(window.vrideAccountUid??null))return;
       analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,getGpsServices:uid=>window.vrideFirebaseAuth?.getDurableGpsServices?.(uid),
         supportedYears:()=>archiveHistory.supportedYears(),discoverYears:()=>archiveHistory.discoverYears(),loadYears:years=>PRIVATE_SOURCE_QA?Promise.resolve([]):archiveHistory.loadYears(years),display:displayFormat,t:historyT,language:()=>window.ICSA_I18N?.language||'en',
         readFavorites:()=>JSON.parse(localStorage.getItem('vride-analysis-favorites-v1')||'null'),writeFavorites:values=>localStorage.setItem('vride-analysis-favorites-v1',JSON.stringify(values)),readPresets:()=>JSON.parse(localStorage.getItem('vride-analysis-presets-v1')||'[]'),writePresets:values=>localStorage.setItem('vride-analysis-presets-v1',JSON.stringify(values)),

@@ -1,4 +1,4 @@
-@import url("./analysis-advanced.css");
+@import url("./analysis-advanced.css?v=2");
 /* Native analysis workspace: compact product pages, not an endlessly growing sheet. */
 #analysisWorkspaceDialog{--aw-ink:#202a24;--aw-muted:#69756d;--aw-line:#e4e6df;--aw-bg:#f3f5ef;--aw-card:#fff;--aw-green:#305f48;--aw-lime:#b5da78;--aw-blue:#648ea9;--aw-orange:#cf824f;position:fixed;inset:0;width:min(1510px,96vw);height:min(940px,94dvh);max-width:96vw;max-height:94dvh;margin:auto;padding:0;overflow:hidden;border:1px solid #d5dad0;border-radius:22px;background:var(--aw-bg);color:var(--aw-ink);box-shadow:0 32px 90px #0f20154d;font:inherit;text-align:left}
 #analysisWorkspaceDialog::backdrop{background:#121c16a8;backdrop-filter:blur(7px)}
@@ -204,3 +204,35 @@
 #analysisWorkspaceDialog .aw-type-chip[aria-pressed="true"]::before{content:"✓";font-size:10px;font-weight:800;line-height:10px;text-align:center}
 #analysisWorkspaceDialog .aw-type-chip:hover{filter:brightness(.94)}
 #analysisWorkspaceDialog .aw-type-chip:focus-visible{outline:2px solid #1669a2;outline-offset:3px}
+
+#analysisWorkspaceDialog .aw-coverage-row{grid-template-columns:minmax(105px,145px) minmax(0,1fr) max-content;gap:12px}
+#analysisWorkspaceDialog .aw-coverage-row b{white-space:nowrap;min-width:76px;font-variant-numeric:tabular-nums}
+#analysisWorkspaceDialog .aw-chart-scroll{max-height:620px;overflow:auto;padding-right:10px;scrollbar-width:thin}
+#analysisWorkspaceDialog .aw-year-charts{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+#analysisWorkspaceDialog .aw-progress-details{margin-top:14px}
+#analysisWorkspaceDialog .aw-forecast-row{display:grid;grid-template-columns:minmax(100px,1fr) auto minmax(70px,1fr) auto minmax(70px,1fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--aw-line);font-size:12px}
+#analysisWorkspaceDialog .aw-calendar-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+#analysisWorkspaceDialog .aw-calendar-nav,#analysisWorkspaceDialog .aw-calendar-picker{min-height:44px;border:1px solid #699788;border-radius:9px;padding:8px 13px;background:#e6f3ed;color:#174e40;font-weight:700}
+#analysisWorkspaceDialog .aw-calendar-nav{display:inline-flex;align-items:center;gap:8px}
+#analysisWorkspaceDialog .aw-calendar-arrow{font-size:25px;line-height:1}
+#analysisWorkspaceDialog .aw-calendar-picker{background:#fff;min-width:155px}
+#analysisWorkspaceDialog .aw-calendar-day{background:#e8eeeb;border-color:#a6bcb2;color:#25483d}
+#analysisWorkspaceDialog .aw-calendar-day[data-has-rides="true"]{background:#c9e8d9;border-color:#47977c;color:#104536}
+#analysisWorkspaceDialog .aw-calendar-day[aria-pressed="true"]{background:#116e5d;color:#fff;border-color:#116e5d}
+#analysisWorkspaceDialog .aw-hist-row{grid-template-columns:minmax(115px,165px) minmax(0,1fr) 42px;gap:12px;font-size:12px;font-variant-numeric:tabular-nums}
+#analysisWorkspaceDialog .aw-sidebar-foot button{background:transparent;border:0;color:#d4e7df;padding:4px 0;text-align:left;font-size:12px}
+#analysisWorkspaceDialog .aw-privacy-dialog{max-width:min(460px,90vw);border:1px solid #a7c3b6;border-radius:14px;padding:22px;color:#23483c;background:white}
+#analysisWorkspaceDialog .aw-privacy-dialog::backdrop{background:#18352b66}
+#analysisWorkspaceDialog .aw-embedded-result{color:#243f37}
+#analysisWorkspaceDialog .aw-embedded-result .activity-head{border-bottom:2px solid #168477;padding-bottom:14px}
+#analysisWorkspaceDialog .aw-embedded-result .activity-head h2{font-size:clamp(26px,3vw,40px);font-weight:750;color:#174b3e}
+#analysisWorkspaceDialog .aw-embedded-result .activity-stat{background:#edf5f1;border:1px solid #c4d9ce;border-radius:11px}
+#analysisWorkspaceDialog .aw-embedded-result .activity-stat b{color:#174b3e;font-weight:750}
+#analysisWorkspaceDialog .aw-query-field{min-width:0;display:grid;align-content:start;gap:4px}
+#analysisWorkspaceDialog .aw-emoji-picker{font-size:12px;color:#24564e;position:relative}
+#analysisWorkspaceDialog .aw-emoji-picker summary{cursor:pointer;width:max-content;font-weight:650;padding:4px 0}
+#analysisWorkspaceDialog .aw-emoji-options{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border:1px solid #c5d9d0;border-radius:8px;background:#f4f9f6}
+#analysisWorkspaceDialog .aw-emoji-button{border:1px solid #c5d9d0;background:white;border-radius:6px;padding:4px 7px;font-size:17px;cursor:pointer}
+#analysisWorkspaceDialog .aw-emoji-button:hover,#analysisWorkspaceDialog .aw-emoji-button:focus-visible{background:#d9ece3;border-color:#14776b}
+#analysisWorkspaceDialog .aw-inline-retry{border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 6px}
+@media(max-width:600px){#analysisWorkspaceDialog .aw-coverage-row{grid-template-columns:90px minmax(0,1fr) max-content;gap:5px}#analysisWorkspaceDialog .aw-coverage-row b{min-width:58px}#analysisWorkspaceDialog .aw-calendar-nav span:not(.aw-calendar-arrow){display:none}#analysisWorkspaceDialog .aw-hist-row{grid-template-columns:95px minmax(0,1fr) 32px;gap:5px}}

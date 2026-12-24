@@ -180,3 +180,12 @@ export function renderActivityProfileSvg(profile, ariaLabel = 'Ride profile', la
     : '';
   return `<svg id="activityChart" class="activity-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${escapeText(ariaLabel)}">${intervalRect}${grids}<line class="activity-axis-line" x1="${left}" y1="${top + plotHeight}" x2="${left + plotWidth}" y2="${top + plotHeight}"/><line class="activity-axis-line" x1="${left}" y1="${top}" x2="${left}" y2="${top + plotHeight}"/><path class="activity-series-line" d="${line}" stroke="${series.color}"/>${peakMarker}${empty}<text class="activity-axis-title activity-y-axis-title" x="20" y="${top + plotHeight / 2}" text-anchor="middle" transform="rotate(-90 20 ${top + plotHeight / 2})">${escapeText(labels[series.label] || series.label)} (${series.unit})</text><text class="activity-axis-title" x="${left + plotWidth / 2}" y="${height - 8}" text-anchor="middle">${escapeText(labels[xAxis === 'time' ? 'Time' : 'Distance'] || (xAxis === 'time' ? 'Time' : 'Distance'))}</text></svg>`;
 }
+/** Calendar context in the viewer's time zone. Seasons use the northern meteorological calendar. */
+export function rideDateContext(startedAt,now=new Date(),timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone){
+ const dateKey=d=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d),get=k=>parts.find(p=>p.type===k).value;return get('year')+'-'+get('month')+'-'+get('day');};
+ const start=new Date(startedAt);if(!Number.isFinite(+start)||!Number.isFinite(+now))return null;
+ const a=dateKey(start),b=dateKey(now),days=Math.round((Date.parse(b)-Date.parse(a))/86400000);
+ const [ay,am,ad]=a.split('-').map(Number),[by,bm,bd]=b.split('-').map(Number);
+ const months=Math.max(0,(by-ay)*12+bm-am-(bd<ad?1:0));
+ return {days,months,years:Math.floor(months/12),season:['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][am-1]};
+}

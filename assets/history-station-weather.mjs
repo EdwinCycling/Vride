@@ -12,7 +12,7 @@ const STATUS=Object.freeze(['known','calm','variable','missing']);
 const validProvider=p=>Object.hasOwn(STATION_PROVIDERS,p);
 function stationId(provider,id){
  // The identifier is a public station ID, not arbitrary text or a URL.
- if(!validProvider(provider)||typeof id!=='string'||(provider==='KNMI'?!/^\d{3}$/.test(id):provider==='DWD'?!/^\d{5}$/.test(id):!/^[A-Z0-9]{11}$/.test(id)))throw new Error('Invalid public station ID');return id;
+ if(!validProvider(provider)||typeof id!=='string'||(provider==='KNMI'?!/^\d{3}$/.test(id):provider==='DWD'?!/^\d{5}$/.test(id):!/^[A-Z0-9]{2}[A-Z0-9-]{9}$/.test(id)))throw new Error('Invalid public station ID');return id;
 }
 const text=(v,max=120)=>typeof v==='string'&&v.trim()&&v.length<=max&&!/[\x00-\x1f]/.test(v)?v.trim():null;
 const nullableNum=(v,lo,hi)=>finiteCoordinate(v,lo,hi)?v:null;

@@ -27,6 +27,15 @@ export function recentSensorSeries(rows,metric){
  if(!['averagePower','averageHeartRate'].includes(metric))throw new RangeError('Unsupported sensor metric');
  return [...rows].sort((a,b)=>a.startedAt.localeCompare(b.startedAt)||a.id.localeCompare(b.id)).slice(-100).map(row=>({id:row.id,day:row.day,routeName:row.routeName||'',value:isNumber(row[metric])&&row[metric]>=0&&(metric!=='averageHeartRate'||row[metric]>0)?row[metric]:null}));
 }
+export function sensorMonthlySeries(rows,metric){
+ if(!['averagePower','averageHeartRate'].includes(metric))throw RangeError('Unsupported sensor metric');
+ const months=new Map();
+ for(const r of rows){
+  const month=r.day.slice(0,7);if(!months.has(month))months.set(month,[]);
+  if(isNumber(r[metric])&&r[metric]>=0&&(metric!=='averageHeartRate'||r[metric]>0))months.get(month).push(r[metric]);
+ }
+ return [...months].sort(([a],[b])=>a.localeCompare(b)).map(([month,values])=>({month,count:values.length,mean:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,min:values.length?Math.min(...values):null,max:values.length?Math.max(...values):null}));
+}
 const SVG='http://www.w3.org/2000/svg';
 const W=600,H=300,box={x:83,y:22,r:582,b:244};
 const en={distanceMeters:'Distance',movingSeconds:'Moving time',ascentMeters:'Elevation gain',sessions:'Rides',activeDays:'Active days'};
@@ -35,16 +44,22 @@ function make(doc,tag,cls='',str=null){const a=doc.createElement(tag);if(cls)a.c
 function shape(doc,root,tag,attrs,text=null){const a=doc.createElementNS(SVG,tag);for(const[k,v]of Object.entries(attrs))a.setAttribute(k,v);if(text!==null)a.textContent=String(text);root.append(a);return a;}
 function canvas(doc,label){const svg=doc.createElementNS(SVG,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label',label);svg.style.cssText='display:block;width:100%;height:auto;max-height:380px';return svg;}
 function maxAxis(values,count=false){const max=Math.max(0,...values.filter(isNumber));if(count)return Math.max(4,Math.ceil(max/4)*4);if(!max)return 1;const raw=max/4,p=10**Math.floor(Math.log10(raw));const step=(raw/p<=1?1:raw/p<=2?2:raw/p<=2.5?2.5:raw/p<=5?5:10)*p;return step*Math.ceil(max/step);}
-function grid(doc,svg,max,metric,format){for(let i=0;i<=4;i++){const y=box.b-(box.b-box.y)*i/4;shape(doc,svg,'line',{x1:box.x,x2:box.r,y1:y,y2:y,stroke:i===0?'#99b3a8':'#e0eae5','stroke-width':i===0?1.5:1});shape(doc,svg,'text',{x:box.x-10,y:y+4,'text-anchor':'end',fill:'#557066','font-size':15},format(metric,max*i/4));}}
+function grid(doc,svg,max,metric,format){const seen=new Set();for(let i=0;i<=4;i++){const y=box.b-(box.b-box.y)*i/4;shape(doc,svg,'line',{x1:box.x,x2:box.r,y1:y,y2:y,stroke:i===0?'#99b3a8':'#e0eae5','stroke-width':i===0?1.5:1});const label=format(metric,max*i/4);if(!seen.has(label)){seen.add(label);shape(doc,svg,'text',{x:box.x-10,y:y+4,'text-anchor':'end',fill:'#557066','font-size':15},label);}}}
 const title=(doc,node,s)=>shape(doc,node,'title',{},s);
 function labels(doc,svg,x,y,label){shape(doc,svg,'text',{x,y,'text-anchor':'middle',fill:'#536e64','font-size':15},label);}
+// Keep chart labels short. Exact durations remain available in the tooltips and table.
+export function compactDuration(seconds,axisMax,lang='en'){
+ const [divisor,unit]=axisMax>=3600?[3600,'h']:axisMax>=60?[60,'min']:[1,'s'];
+ return new Intl.NumberFormat(lang,{maximumFractionDigits:1}).format(seconds/divisor)+' '+unit;
+}
+function fitsSlot(label,slot){return String(label).length*8.5<=slot-8;}
 function chartBars(doc,buckets,k,format,lang,labelFor,label){
- const svg=canvas(doc,label),max=maxAxis(buckets.map(x=>x.total),countMetric(k));grid(doc,svg,max,k,format);const slot=(box.r-box.x)/Math.max(1,buckets.length),bw=Math.min(45,slot*.68),h=v=>(box.b-box.y)*v/max;
+ const svg=canvas(doc,label),max=maxAxis(buckets.map(x=>x.total),countMetric(k)),chartFormat=k==='movingSeconds'?(_,v)=>compactDuration(v,max,lang):k==='distanceMeters'?(_,v)=>new Intl.NumberFormat(lang,{maximumFractionDigits:0}).format(v/1000)+' km':format;grid(doc,svg,max,k,chartFormat);const slot=(box.r-box.x)/Math.max(1,buckets.length),bw=Math.min(45,slot*.68),h=v=>(box.b-box.y)*v/max;
  const sparse=Math.max(1,Math.ceil(buckets.length/8));for(const[i,row]of buckets.entries()){
   const x=box.x+slot*(i+.5);if(isNumber(row.total)){
    if(countMetric(k)){const rect=shape(doc,svg,'rect',{x:x-bw/2,y:box.b-h(row.total),width:bw,height:Math.max(h(row.total),row.total===0?2:0),rx:3,fill:'#168477'});title(doc,rect,`${labelFor(row.key)}: ${format(k,row.total)} (${row.sessions})`);}
    else{let y=box.b;for(const t of TYPES){const v=row.types[t];if(!isNumber(v)||v===0)continue;const size=h(v);const rect=shape(doc,svg,'rect',{x:x-bw/2,y:y-size,width:bw,height:size,rx:2,fill:COLORS[t]});title(doc,rect,`${labelFor(row.key)} · ${t}: ${format(k,v)}`);y-=size;}if(row.total===0)shape(doc,svg,'circle',{cx:x,cy:box.b-2,r:3,fill:'#168477'});}
-   if(buckets.length<=8&&row.total>0)labels(doc,svg,x,Math.max(15,box.b-h(row.total)-7),format(k,row.total));
+   if(buckets.length<=8&&row.total>0){const label=chartFormat(k,row.total);if(fitsSlot(label,slot))labels(doc,svg,x,Math.max(15,box.b-h(row.total)-7),label);}
   }else shape(doc,svg,'text',{x,y:box.b-7,'text-anchor':'middle',fill:'#91a99f','font-size':14},'–');
   if(i%sparse===0||i===buckets.length-1)labels(doc,svg,x,box.b+23,labelFor(row.key));
  }
@@ -61,6 +76,12 @@ export function mountDashboardCharts({host,rows,period,format,language='en',pane
  select.onchange=update;update();return {main,days};
 }
 export function mountRecentSensorChart({host,rows,metric,format,language='en',panel}){
- const doc=host.ownerDocument,values=recentSensorSeries(rows,metric),label=metric==='averagePower'?word(language,'Gemiddeld vermogen per rit','Average power by ride'):word(language,'Gemiddelde hartslag per rit','Average heart rate by ride'),p=panel(label,word(language,'Laatste maximaal 100 ritten in de geselecteerde periode. Ontbrekende metingen zijn onderbrekingen.','Last up to 100 rides in the selected period. Missing measurements are gaps.'));host.append(p);
- const valid=values.filter(r=>isNumber(r.value));if(!valid.length){p.append(noValues(doc,language));return p;}const svg=canvas(doc,label),max=maxAxis(valid.map(r=>r.value));grid(doc,svg,max,metric,format);const x=i=>box.x+(box.r-box.x)*(values.length===1?.5:i/(values.length-1)),y=v=>box.b-(box.b-box.y)*v/max;let path='',active=false;const color=metric==='averagePower'?'#168477':'#cf6d2e';values.forEach((v,i)=>{if(!isNumber(v.value)){active=false;return;}path+=(active?'L':'M')+x(i).toFixed(2)+' '+y(v.value).toFixed(2)+' ';active=true;});shape(doc,svg,'path',{d:path,stroke:color,fill:'none','stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'});values.forEach((r,i)=>{if(!isNumber(r.value))return;const c=shape(doc,svg,'circle',{cx:x(i),cy:y(r.value),r:values.length>40?2.5:4,fill:color});title(doc,c,`${r.day} · ${r.routeName} · ${format(metric,r.value)}`);});for(const i of [...new Set([0,Math.floor((values.length-1)/2),values.length-1])])labels(doc,svg,x(i),box.b+23,values[i].day.slice(5));p.append(svg,make(doc,'small','aw-muted',`${valid.length}/${values.length} ${word(language,'ritten gemeten','rides measured')}`));return p;
+ const doc=host.ownerDocument,values=sensorMonthlySeries(rows,metric),label=metric==='averagePower'?word(language,'Vermogen per maand','Power by month'):word(language,'Hartslag per maand','Heart rate by month'),p=panel(label,word(language,'Gemiddelde per rit, gegroepeerd per maand. De band toont minimum en maximum.','Ride averages grouped by month. The band shows minimum and maximum.'));host.append(p);
+ const valid=values.filter(r=>isNumber(r.mean));if(!valid.length){p.append(noValues(doc,language));return p;}
+ const svg=canvas(doc,label),max=maxAxis(valid.map(r=>r.max));grid(doc,svg,max,metric,format);
+ const ordinal=m=>Number(m.slice(0,4))*12+Number(m.slice(5,7))-1,first=ordinal(values[0].month),last=ordinal(values.at(-1).month),x=m=>box.x+(box.r-box.x)*(last===first?.5:(ordinal(m)-first)/(last-first)),y=v=>box.b-(box.b-box.y)*v/max,color=metric==='averagePower'?'#168477':'#bd5929';
+ const segments=[];let segment=[];for(const r of values){if(!isNumber(r.mean)){if(segment.length)segments.push(segment);segment=[];continue;}if(segment.length&&ordinal(r.month)!==ordinal(segment.at(-1).month)+1){segments.push(segment);segment=[];}segment.push(r);}if(segment.length)segments.push(segment);
+ for(const seg of segments){const upper=seg.map(r=>x(r.month)+' '+y(r.max)),lower=[...seg].reverse().map(r=>x(r.month)+' '+y(r.min));if(seg.length>1)shape(doc,svg,'path',{d:'M'+upper.join(' L')+' L'+lower.join(' L')+' Z',fill:color,opacity:.18});let d=seg.map((r,i)=>(i?'L':'M')+x(r.month)+' '+y(r.mean)).join(' ');shape(doc,svg,'path',{d,stroke:color,fill:'none','stroke-width':3,'stroke-linejoin':'round'});for(const r of seg){const range=shape(doc,svg,'line',{x1:x(r.month),x2:x(r.month),y1:y(r.min),y2:y(r.max),stroke:color,'stroke-width':4,opacity:.35});const dot=shape(doc,svg,'circle',{cx:x(r.month),cy:y(r.mean),r:4,fill:color,stroke:'#fff','stroke-width':1});const detail=r.month+' · '+format(metric,r.mean)+' · '+r.count+' '+word(language,'ritten','rides');title(doc,range,detail);title(doc,dot,detail);}}
+ const ticks=[...new Set(Array.from({length:Math.min(5,values.length)},(_,i)=>Math.round(i*(values.length-1)/Math.max(1,Math.min(5,values.length)-1))))];for(const i of ticks)labels(doc,svg,x(values[i].month),box.b+23,values[i].month);
+ p.append(svg,make(doc,'small','aw-muted',word(language,'Lijn: maandgemiddelde · band: spreiding','Line: monthly mean · band: range')));return p;
 }

@@ -1,4 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {decodeOwnerOriginalGps,readOwnerOriginalGpsFile,MAX_ORIGINAL_GPS_BYTES} from '../assets/explore-original-gps.mjs';
+import {weatherRideChoices,readLocalWeatherCheckpoints} from '../assets/history-weather-owner-gps.mjs';
 const date='2026-07-04T10:00:00Z',epoch=631065600000,ts=(Date.parse(date)-epoch)/1000;
 const crc=bytes=>{let c=0;for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=c&1?(c>>>1)^0xa001:c>>>1;}return c};
 function n(v,size,little=true){const a=new Uint8Array(size),d=new DataView(a.buffer);if(size===1)d.setUint8(0,v);else if(size===2)d.setUint16(0,v,little);else d.setUint32(0,v,little);return [...a]}
@@ -20,3 +21,21 @@ test('FIT strict malformed, indoor/virtual, noncycling, timestamp, duplicate ses
 test('own consent, selected owner, API provenance, mismatching activity rejected',()=>{for(const over of [{ownerDataConfirmed:false},{confirmedMapping:false},{ownerId:'B'},{selectedActivityId:'other'},{activity:{...activity,source:'strava-api'}},{activity:{...activity,rideType:'indoor'}},{activity:{...activity,startedAt:'2026-07-05T10:00:00Z'}},{activity:{...activity,elapsedSeconds:1000}},{activity:{...activity,distanceMeters:1000}}])assert.throws(()=>decode(makeFit(),over));});
 test('read local File no filename or raw fields, owner change prevents result',async()=>{const file=new File([makeFit()],'private.fit');let owner='owner-A';let p=await readOwnerOriginalGpsFile({...opts,file,getOwner:()=>owner});assert.equal(p.format,'fit');assert.ok(!JSON.stringify(p).includes('private.fit'));await assert.rejects(()=>readOwnerOriginalGpsFile({...opts,file,getOwner:()=> 'B'}));let calls=0;await assert.rejects(()=>readOwnerOriginalGpsFile({...opts,file,getOwner:()=>++calls===1?'owner-A':'B'}));await assert.rejects(()=>readOwnerOriginalGpsFile({...opts,file:new File(['x'],'activities.csv'),getOwner:()=>owner}));});
 test('hard max bytes before arrayBuffer',async()=>{assert.throws(()=>decode(new Uint8Array(MAX_ORIGINAL_GPS_BYTES+1)));let file=new File([new Uint8Array(MAX_ORIGINAL_GPS_BYTES+1)],'large.fit');await assert.rejects(()=>readOwnerOriginalGpsFile({...opts,file,getOwner:()=> 'owner-A'}));});
+test('synced summaries can match a confirmed local original for weather only',async()=>{
+ const row={...activity,source:'strava-api',type:'outdoor',day:'2026-07-04'};
+ assert.throws(()=>decode(makeFit(),{activity:row}));
+ assert.equal(decode(makeFit(),{activity:row,localWeatherSummaryOnly:true}).ride.source,'user-original-fit');
+ const file=new File([makeFit()],'private.fit'),args={file,row,owner:'owner-A',getOwner:()=> 'owner-A',confirmed:true};
+ const points=await readLocalWeatherCheckpoints(args);
+ assert.equal(points.rideId,row.id);assert.equal(points.checkpoints.length,3);
+ assert.ok(!JSON.stringify(points).includes(file.name));
+ await assert.rejects(()=>readLocalWeatherCheckpoints({...args,confirmed:false}));
+ await assert.rejects(()=>readLocalWeatherCheckpoints({...args,getOwner:()=> 'owner-B'}));
+ await assert.rejects(()=>readLocalWeatherCheckpoints({...args,row:{...row,startedAt:'2026-07-05T10:00:00Z'}}));
+});
+test('weather choices distinguish saved GPS from outdoor summaries',()=>{
+ const rows=[{id:'strava-export-1',source:'strava-api',type:'outdoor',day:'2026-01-02'},
+  {id:'strava-export-2',source:'strava-export',type:'outdoor',day:'2026-01-01'},
+  {id:'strava-export-3',source:'strava-api',type:'indoor',day:'2026-01-03'}];
+ assert.deepEqual(weatherRideChoices(rows,[{id:'strava-export-2'}]).map(r=>[r.id,r.hasActualCheckpoints]),[['strava-export-1',false],['strava-export-2',true]]);
+});
