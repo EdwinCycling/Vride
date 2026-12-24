@@ -21,7 +21,7 @@ const PAGES=[
  ...ADVANCED_ANALYSIS_PAGES.map(p=>({...p,group:p.id==='efforts'?'Records':'Overview',icon:'•'})),
  {id:'roadmap',label:'Data & roadmap',group:'Overview',icon:'◈'}
 ];
-const TYPE_LABEL={vride:'vRide',indoor:'Other indoor',outdoor:'Outdoor'},SOURCE_LABEL={vride:'vRide',native:'vRide','strava-export':'Own Strava archive','rouvy-export':'Own Rouvy archive'};
+const TYPE_LABEL={vride:'vRide',indoor:'Other indoor',outdoor:'Outdoor'},SOURCE_LABEL={vride:'vRide',native:'vRide','strava-export':'Own Strava archive','strava-api':'Strava sync','rouvy-export':'Own Rouvy archive'};
 const KEY_GROUP=['Overview','Rides','Performance','Records','Equipment'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const metricLabel={distanceMeters:'Distance',movingSeconds:'Moving time',ascentMeters:'Elevation gain',averageSpeedKmh:'Average speed',averagePower:'Average power',averageHeartRate:'Average heart rate',workKj:'Work',calories:'Calories'};

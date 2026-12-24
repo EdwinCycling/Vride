@@ -3,6 +3,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { createHash, randomUUID } from 'node:crypto';
 import { createStravaHandler, uploadPreviewActivityId } from './strava/core.mjs';
+import { getRedirectUri } from './strava/oauthHelpers.mjs';
 
 let appPromise;
 const FIREBASE_PROJECT_ID = 'vride-a18fa';
@@ -60,7 +61,7 @@ function createStore(db) {
         const value = snapshot.data();
         if (value.uid !== uid || !value.callbackReceived || value.expiresAt.toMillis() <= now || value.consumed) return null;
         transaction.update(ref, { consumed: true, callbackCode: null });
-        return { code: value.callbackCode, scope: value.callbackScope || '', denied: Boolean(value.denied),previewOptIn:Boolean(value.previewOptIn),expectedAthleteId:value.expectedAthleteId||null };
+        return { code: value.callbackCode, scope: value.callbackScope || '', denied: Boolean(value.denied),previewOptIn:Boolean(value.previewOptIn),syncOptIn:Boolean(value.syncOptIn),expectedAthleteId:value.expectedAthleteId||null };
       });
     },
     async getConnection(uid) {
@@ -150,6 +151,84 @@ function createStore(db) {
       }
       return [...mapped];
     },
+    async getAllUploadedActivityIds(uid) {
+      const result = await db.collection(uploadCollection).where('uid','==',uid).get();
+      return result.docs.map(s=>uploadPreviewActivityId(s.data(),uid,s.data().rideId)).filter(Boolean);
+    },
+    async saveSyncHeaders(uid, entries, consentAt) {
+      if(entries.length>50)throw Error('Sync batch too large.');
+      return db.runTransaction(async tx=>{
+        const connection=await tx.get(connectionRef(uid));
+        if(!connection.exists||connection.data().syncConsentAt!==consentAt||
+          connection.data().syncConsentVersion!=='strava-own-ride-sync-v1')throw Error('Sync permission changed.');
+        const refs=entries.map(([id])=>db.collection('users').doc(uid).collection('rideArchive').doc(id));
+        const deleted=entries.map(([id])=>db.collection('users').doc(uid).collection('rideArchiveDeleted').doc(id));
+        const snapshots=await tx.getAll(...refs,...deleted);
+        const docs=new Map(snapshots.map(s=>[s.ref.path,s]));
+        let added=0,review=0;const years=new Set();
+        for(let i=0;i<entries.length;i++){
+          if(docs.get(deleted[i].path)?.exists)continue;
+          if(docs.get(refs[i].path)?.exists){
+            const prior=docs.get(refs[i].path).data(), next=entries[i][1];
+            const oldRide=JSON.parse(prior.summaryJson),newRide=JSON.parse(next.summaryJson);
+            const changed=prior.source==='strava-api'?prior.payloadHash!==next.payloadHash:
+              ['distanceMeters','movingSeconds','elapsedSeconds','ascentMeters'].some(k=>
+                Number.isFinite(oldRide[k])&&Number.isFinite(newRide[k])&&Math.abs(oldRide[k]-newRide[k])>1) ||
+              Math.abs(Date.parse(oldRide.startedAt)-Date.parse(newRide.startedAt))>1000;
+            if(changed){
+              tx.set(db.collection('users').doc(uid).collection('stravaSyncReviews').doc(entries[i][0]),
+                {existingHash:prior.payloadHash,observedHash:next.payloadHash,updatedAt:FieldValue.serverTimestamp()});review++;
+            }
+            continue;
+          }
+          tx.create(refs[i],{...entries[i][1],createdAt:FieldValue.serverTimestamp()});added++;years.add(entries[i][1].calendarYear);
+        }
+        return {added,review,years:[...years]};
+      });
+    },
+    async getSyncProgress(uid,athleteId,consentAt) {
+      const ref=db.collection('stravaSyncProgress').doc(uid);
+      return db.runTransaction(async tx=>{
+        const snap=await tx.get(ref),p=snap.exists?snap.data():null;
+        if(p&&String(p.athleteId)===String(athleteId)&&p.consentAt===consentAt)return p;
+        const initial={athleteId:String(athleteId),consentAt,page:1,before:Math.floor(Date.now()/1000),retryAt:0,firstYear:null};
+        tx.set(ref,initial);return initial;
+      });
+    },
+    async getSyncSummary(uid) {
+      const s=await db.collection('stravaSyncProgress').doc(uid).get();
+      return s.exists?{firstYear:s.data().firstYear,lastCompletedAt:s.data().lastCompletedAt||null}:null;
+    },
+    async getSyncReviews(uid) {
+      const s=await db.collection('users').doc(uid).collection('stravaSyncReviews').limit(100).get();
+      return s.docs.map(d=>({id:d.id})).filter(d=>/^strava-export-[1-9]\d{0,29}$/.test(d.id));
+    },
+    async deferSync(uid,p,retryAt) {
+      const ref=db.collection('stravaSyncProgress').doc(uid);
+      await db.runTransaction(async tx=>{
+        const s=await tx.get(ref), old=s.exists?s.data():null;
+        if(!old||old.consentAt!==p.consentAt||old.before!==p.before||old.page!==p.page)return;
+        tx.set(ref,{...p,retryAt});
+      });
+    },
+    async advanceSync(uid,p,done,firstYear) {
+      const ref=db.collection('stravaSyncProgress').doc(uid);
+      await db.runTransaction(async tx=>{
+        const s=await tx.get(ref), old=s.exists?s.data():null;
+        if(!old||old.consentAt!==p.consentAt||old.before!==p.before||old.page!==p.page)return;
+        const years=[old?.firstYear,p.firstYear,firstYear].filter(Number.isInteger);
+        const earliest=years.length?Math.min(...years):null;
+        tx.set(ref,{...p,page:done?1:p.page+1,before:done?Math.floor(Date.now()/1000):p.before,
+          retryAt:0,firstYear:earliest,...(done?{lastCompletedAt:Date.now()}: {})});
+      });
+    },
+    async disableSync(uid) {
+      const ref=connectionRef(uid);
+      await db.runTransaction(async tx=>{
+        const snapshot=await tx.get(ref);
+        if(snapshot.exists)tx.update(ref,{syncConsentAt:FieldValue.delete(),syncConsentVersion:FieldValue.delete()});
+      });
+    },
     async getUpload(uid, id) {
       const snapshot = await uploadRef(uid, id).get();
       return snapshot.exists ? snapshot.data().value : null;
@@ -171,13 +250,14 @@ function createStore(db) {
 function configFromEnvironment() {
   const clientId = Netlify.env.get('STRAVA_CLIENT_ID') || '';
   const clientSecret = Netlify.env.get('STRAVA_CLIENT_SECRET') || '';
-  const callbackUrl = Netlify.env.get('STRAVA_CALLBACK_URL') || '';
-  const appOrigin = Netlify.env.get('APP_ORIGIN') || '';
+  const appOrigin = Netlify.env.get('APP_ORIGIN') || (Netlify.env.get('APP_URL') || '').replace(/\/$/,'');
+  let callbackUrl = Netlify.env.get('STRAVA_CALLBACK_URL') || '';
+  if(!callbackUrl&&appOrigin)try{callbackUrl=getRedirectUri(appOrigin);}catch{return { clientId, clientSecret };}
   let callback, app;
   try { callback = new URL(callbackUrl); app = new URL(appOrigin); } catch { return { clientId, clientSecret }; }
   if (appOrigin !== app.origin || !['https:', 'http:'].includes(app.protocol) ||
       callback.origin !== app.origin || callback.protocol !== app.protocol ||
-      callback.pathname !== '/api/strava/callback') return { clientId, clientSecret };
+      !['/api/strava/callback','/auth/callback','/auth/callback/'].includes(callback.pathname)) return { clientId, clientSecret };
   if (app.protocol === 'http:' && app.hostname !== 'localhost' && app.hostname !== '127.0.0.1') {
     return { clientId, clientSecret };
   }
@@ -204,7 +284,7 @@ export default async function handler(request) {
 }
 
 export const config = {
-  path: '/api/strava/*',
+  path: ['/api/strava/*','/api/auth/*','/auth/callback','/auth/callback/'],
   method: ['GET', 'POST'],
   rateLimit: { action: 'rate_limit', aggregateBy: ['ip', 'domain'], windowSize: 60, windowLimit: 30 },
 };
