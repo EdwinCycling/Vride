@@ -1,8 +1,33 @@
 import {LEGACY_EXPLORER_RULES,connectedLegacyTiles} from './analytics-explorer.mjs';
 import {localDateKey,nextDay} from './analytics-summary.mjs';
+import {decodeStravaPolyline} from './strava-map-geometry.mjs';
+import {legacyTile} from './explore-owner-geometry.mjs';
 
 const tilePattern=/^T:(0|-?[1-9]\d{0,3}):(0|-?[1-9]\d{0,3})$/;
 function validTile(id){const m=typeof id==='string'&&tilePattern.exec(id);return !!m&&+m[1]>=-1702&&+m[1]<=1701&&+m[2]>=-3600&&+m[2]<3600;}
+
+/** Merge the owner-authorized, session-only Strava map feed with original GPS.
+ * Only returned polyline vertices count. Original indexed routes take priority. */
+export function mergeStravaIndianaHistory(base,feed,summaries,{untilDay,timezone='Europe/Amsterdam',cache=new Map()}={}){
+ nextDay(untilDay,0);
+ const byId=new Map(summaries.filter(r=>r.type==='outdoor'&&['strava-api','strava-export'].includes(r.source)).map(r=>[r.id,r]));
+ const rides=base.rides.slice(),seen=new Set(rides.map(r=>r.id));let stravaIndexed=0;
+ for(const item of feed){
+  const row=byId.get(item?.id),time=Date.parse(item?.startedAt),expected=Date.parse(row?.startedAt);
+  if(!row||seen.has(row.id)||!Number.isFinite(time)||!Number.isFinite(expected)||Math.abs(time-expected)>120000||typeof item.polyline!=='string')continue;
+  const day=localDateKey(row.startedAt,timezone);if(!day||day>=untilDay)continue;
+  let entry=cache.get(row.id);
+  if(!entry||entry.line!==item.polyline){
+   const points=decodeStravaPolyline(item.polyline);let tileIds=[];
+   try{tileIds=[...new Set(points.map(([lat,lon])=>legacyTile(lat,lon)))];}catch{continue;}
+   entry={line:item.polyline,tileIds};if(cache.size>=20000&&!cache.has(row.id))cache.delete(cache.keys().next().value);cache.set(row.id,entry);
+  }
+  if(!entry.tileIds.length)continue;
+  rides.push({id:row.id,startEpochMs:expected,day,tileIds:entry.tileIds,source:'strava-summary-polyline',groupSize:item.groupSize});
+  seen.add(row.id);stravaIndexed++;
+ }
+ return {...base,rides,coverage:{...base.coverage,indexed:rides.length,stravaIndexed}};
+}
 /** Bound the number of Leaflet rectangles while preserving the full analysis. */
 export function indianaMapCells(visits,newTiles,limit=12000){
  if(!(visits instanceof Map)||!(newTiles instanceof Set)||!Number.isSafeInteger(limit)||limit<1||limit>12000)throw RangeError('Invalid map selection');
@@ -73,7 +98,7 @@ export function analyzeIndiana(rides,{start,end,selectedIds=null,metadata=new Ma
   for(const r of group)for(const id of r.tiles)shared.set(id,(shared.get(id)??0)+1);
   for(const r of group){
    const selected=r.day>=start&&r.day<end&&(!selectedIds||selectedIds.has(r.id));
-   const meta=metadata.get(r.id),recorded=Number.isSafeInteger(meta?.groupSize)&&meta.groupSize>0?meta.groupSize:null;
+   const meta=metadata.get(r.id),group=meta?.groupSize??r.groupSize,recorded=Number.isSafeInteger(group)&&group>0?group:null;
    const groupSize=overrides.has(r.id)?overrides.get(r.id):recorded??defaultGroup;
    let tenths=0,fresh=0,ambiguous=false,freshAmbiguous=false;
    for(const id of r.tiles){const prior=allVisits.get(id)??0;if(!prior)fresh++;if(shared.get(id)>1){ambiguous=true;if(!prior)freshAmbiguous=true;}if(groupSize!=null)tenths+=indianaPointsTenths(prior,groupSize,variant);

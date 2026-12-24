@@ -1,23 +1,34 @@
-import {analyzeIndiana,indianaMapCells,summarizeIndiana} from './analysis-indiana-model.mjs?v=2';
+import {analyzeIndiana,indianaMapCells,summarizeIndiana} from './analysis-indiana-model.mjs?v=4';
 import {loadIndianaCountryLookup} from './indiana-countries.mjs?v=2';
 import {mountGeographicBasemap} from './geo-basemap.mjs';
+import {sortRecordRows,nextRecordSort,sortableHeading} from './analysis-table-sort.mjs';
 const el=(tag,cls='',value=null)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==null)n.textContent=String(value);return n;};
 const button=(label,fn)=>{const b=el('button','aw-button aw-secondary',label);b.type='button';b.onclick=fn;return b;};
 const select=(items,value,change)=>{const s=el('select','aw-list-select');for(const [k,l] of items){const o=el('option','',l);o.value=k;s.append(o);}s.value=value;s.onchange=()=>change(s.value);return s;};
 const field=(label,control)=>{const f=el('label','aw-list-field');f.append(el('span','',label),control);return f;};
 
-function overviewTable(title,description,headers,rows,empty,limit=25,moreLabel='Show more'){
+function overviewTable(title,description,headers,rows,empty,limit=25,moreLabel='Show more',language='en',sortValues=null){
  const section=el('section','aw-indiana-summary');if(title)section.append(el('h4','',title));if(description)section.append(el('p','aw-muted',description));
  if(!rows.length){section.append(el('p','aw-empty',empty));return section;}
  const scroll=el('div','aw-indiana-table-scroll'),table=el('table','aw-indiana-table');
- const head=el('thead'),hr=el('tr'),body=el('tbody');for(const h of headers){const th=el('th','',h);th.scope='col';hr.append(th);}head.append(hr);table.append(head,body);scroll.append(table);section.append(scroll);
- let shown=0;const more=button('↓',()=>draw());
- function draw(){
-  const end=Math.min(rows.length,shown+limit);
-  for(const row of rows.slice(shown,end)){const tr=el('tr');for(const value of row){const td=el('td');if(value instanceof Node)td.append(value);else td.textContent=String(value);tr.append(td);}body.append(tr);}
-  shown=end;if(shown>=rows.length)more.remove();else more.textContent=moreLabel+' · '+shown+'/'+rows.length;
+ const head=el('thead'),hr=el('tr'),body=el('tbody');head.append(hr);table.append(head,body);scroll.append(table);section.append(scroll);
+ const entries=rows.map((cells,i)=>({cells,values:sortValues?.[i]??cells.map(v=>v instanceof Node?v.textContent:v)}));
+ let shown=0,sort=null,ordered=entries;const more=button('↓',()=>draw());
+ function headings(){
+  hr.replaceChildren();
+  headers.forEach((label,i)=>hr.append(sortableHeading({label,key:String(i),sort,sortLabel:language.startsWith('nl')?'Sorteer op':'Sort by',onSort:key=>{
+   const col=Number(key),numeric=entries.some(r=>typeof r.values[col]==='number');
+   sort=nextRecordSort(sort,key,numeric?'descending':'ascending');
+   ordered=sortRecordRows(entries,r=>r.values[col],sort.direction,language);shown=0;body.replaceChildren();headings();draw();
+   hr.querySelector('[data-sort-key="'+key+'"]')?.focus();
+  }})));
  }
- draw();if(shown<rows.length)section.append(more);
+ function draw(){
+  const end=Math.min(ordered.length,shown+limit);
+  for(const {cells:row} of ordered.slice(shown,end)){const tr=el('tr');for(const value of row){const td=el('td');if(value instanceof Node)td.append(value);else td.textContent=String(value);tr.append(td);}body.append(tr);}
+  shown=end;if(shown>=rows.length)more.remove();else{more.textContent=moreLabel+' · '+shown+'/'+rows.length;section.append(more);}
+ }
+ headings();draw();
  return section;
 }
 
@@ -33,32 +44,34 @@ function renderOverviews({data,history,t,n,language,panel,openRide,countryRetry}
   const link=el('button','aw-ride-link',b.best.name||b.best.day);link.type='button';link.onclick=()=>openRide(b.best.id);
   const wrap=el('span','aw-indiana-best');wrap.append(link,el('small','',b.best.day+' · '+n(b.best.points,1)+' pt'+(b.bestTies>1?' · '+b.bestTies+' '+t('gedeeld','tied'):'')));return wrap;
  };
- const more=t('Meer tonen','Show more'),add=(...args)=>grid.append(overviewTable(...args,25,more));
+ const more=t('Meer tonen','Show more'),add=(title,desc,headers,rows,empty,values)=>grid.append(overviewTable(title,desc,headers,rows,empty,25,more,language,values));
  add(t('Totaal tegels per jaar','Total tiles per year'),t('Uniek bezocht in het jaar en cumulatief binnen de selectie.','Unique tiles visited in each year and cumulatively within the selection.'),
-  [t('Jaar','Year'),t('Uniek','Unique'),t('Cumulatief','Cumulative')],summaries.years.map(b=>[b.key,n(b.uniqueTiles),n(b.cumulativeTiles)]),empty);
+  [t('Jaar','Year'),t('Uniek','Unique'),t('Cumulatief','Cumulative')],summaries.years.map(b=>[b.key,n(b.uniqueTiles),n(b.cumulativeTiles)]),empty,summaries.years.map(b=>[b.key,b.uniqueTiles,b.cumulativeTiles]));
  add(t('Nieuwe tegels per jaar','New tiles per year'),t('Tegels die in de beschikbare geschiedenis voor het eerst in dit jaar zijn bezocht.','Tiles first visited in this year in the available history.'),
-  [t('Jaar','Year'),t('Nieuw','New')],summaries.years.map(b=>[b.key,n(b.newTiles)]),empty);
+  [t('Jaar','Year'),t('Nieuw','New')],summaries.years.map(b=>[b.key,n(b.newTiles)]),empty,summaries.years.map(b=>[b.key,b.newTiles]));
  add(t('Explorerpunten per jaar','Explorer points per year'),t('Bekende punten en aantal ritten met een berekenbare score.','Known points and number of rides with a calculable score.'),
-  [t('Jaar','Year'),t('Punten','Points'),t('Ritten met score','Scored rides')],summaries.years.map(b=>[b.key,points(b),coverage(b)]),empty);
+  [t('Jaar','Year'),t('Punten','Points'),t('Ritten met score','Scored rides')],summaries.years.map(b=>[b.key,points(b),coverage(b)]),empty,summaries.years.map(b=>[b.key,b.scored?b.knownTenths/10:null,b.scored]));
  add(t('Beste rit per jaar','Best ride per year'),t('Hoogste berekende explorerpunten per rit.','Highest calculated explorer points per ride.'),
-  [t('Jaar','Year'),t('Rit','Ride')],summaries.years.map(b=>[b.key,rideLink(b)]),empty);
+  [t('Jaar','Year'),t('Rit','Ride')],summaries.years.map(b=>[b.key,rideLink(b)]),empty,summaries.years.map(b=>[b.key,b.best?.points??null]));
  const adventurous=summaries.mostAdventurous;
  add(t('Avontuurlijkste maand','Most adventurous month'),t('Maand met de meeste bekende explorerpunten. Bij ontbrekende scores is de rangschikking voorlopig.','Month with the most known explorer points. Missing scores make the ranking provisional.'),
-  [t('Maand','Month'),t('Punten','Points'),t('Ritten met score','Scored rides')],adventurous.map(b=>[monthName(b.key),points(b),coverage(b)]),empty);
+  [t('Maand','Month'),t('Punten','Points'),t('Ritten met score','Scored rides')],adventurous.map(b=>[monthName(b.key),points(b),coverage(b)]),empty,adventurous.map(b=>[b.key,b.scored?b.knownTenths/10:null,b.scored]));
  add(t('Beste rit per maand','Best ride per month'),t('De hoogst scorende rit van iedere kalendermaand.','Highest-scoring ride in each calendar month.'),
-  [t('Maand','Month'),t('Rit','Ride')],summaries.months.map(b=>[monthName(b.key),rideLink(b)]),empty);
+  [t('Maand','Month'),t('Rit','Ride')],summaries.months.map(b=>[monthName(b.key),rideLink(b)]),empty,summaries.months.map(b=>[b.key,b.best?.points??null]));
  const days=Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(language,{weekday:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2024,0,1+i,12))));
  add(t('Punten per weekdag','Points by weekday'),t('Punten van ritten op de lokale weekdag.','Points from rides on the local weekday.'),
-  [t('Weekdag','Weekday'),t('Punten','Points'),t('Ritten met score','Scored rides')],summaries.weekdays.map((b,i)=>[days[i],b.rides?points(b):n(0)+' pt',coverage(b)]),empty);
+  [t('Weekdag','Weekday'),t('Punten','Points'),t('Ritten met score','Scored rides')],summaries.weekdays.map((b,i)=>[days[i],b.rides?points(b):n(0)+' pt',coverage(b)]),empty,summaries.weekdays.map((b,i)=>[String(i+1),b.scored?b.knownTenths/10:null,b.scored]));
  const countrySection=el('section','aw-indiana-summary');countrySection.append(el('h4','',t('Punten per land','Points by country')),
   el('p','aw-muted',t('Lokale, vereenvoudigde landsgrenzen. Tegels bij een grens of kust blijven onverdeeld.','Local generalized country boundaries. Tiles near a border or coast remain unassigned.')));
  if(data.countryPoints===null){countrySection.append(el('p','aw-empty',t('Landsgrenzen konden niet worden geladen.','Country boundaries could not be loaded.')),button(t('Probeer opnieuw','Try again'),countryRetry));}
  else if(!data.scored)countrySection.append(el('p','aw-empty',t('Geen ritten met een berekenbare score.','No rides have a calculable score.')));
  else{
   let names;try{names=new Intl.DisplayNames([language],{type:'region'});}catch{}
-  const rows=[...data.countryPoints].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([code,score])=>[names?.of(code)??code,n(score,1)+' pt']);
+  const countries=[...data.countryPoints].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([code,score])=>[names?.of(code)??code,score]);
+  const rows=countries.map(([name,score])=>[name,n(score,1)+' pt']);
   if(data.unassignedCountryPoints>0)rows.push([t('Onbekend / grens of kust','Unknown / border or coast'),n(data.unassignedCountryPoints,1)+' pt']);
-  const table=overviewTable('','',[t('Land','Country'),t('Punten','Points')],rows,empty,25,more);countrySection.append(table);
+  const values=countries.slice();if(data.unassignedCountryPoints>0)values.push([null,data.unassignedCountryPoints]);
+  const table=overviewTable('','',[t('Land','Country'),t('Punten','Points')],rows,empty,25,more,language,values);countrySection.append(table);
  }
  grid.append(countrySection);box.append(grid);return box;
 }
@@ -95,7 +108,7 @@ function drawGrid(canvas,data,layer,inspect,t){
   inspect.textContent=found?`${found.c.id} · ${found.c.count} ${t('bezoeken in selectie','visits in selection')}`:t('Geen tegel geselecteerd.','No tile selected.');};
 }
 
-export function mountIndiana({host,rows,period,state,language='en',panel,openRide,loadHistory,getOwner}){
+export function mountIndiana({host,rows,period,state,language='en',panel,openRide,loadHistory,getOwner,stravaFeedState,backgroundState,enableStravaRoutes}){
  const t=(nl,en)=>language.startsWith('nl')?nl:en,n=(v,d=0)=>v==null?'—':new Intl.NumberFormat(language,{maximumFractionDigits:d}).format(v);
  const mapLabels={
   'Geographic map':'Geografische kaart','Real streets and places, with your ride overlays shown locally.':'Echte straten en plaatsen; ritgegevens worden lokaal getekend.',
@@ -113,16 +126,32 @@ export function mountIndiana({host,rows,period,state,language='en',panel,openRid
  const notice=el('p','aw-muted',t('De score gebruikt eerder bewaarde GPS-ritten. Ontbrekende eerdere routes beïnvloeden de uitkomst. GPS blijft in je eigen account.','Scores use earlier saved GPS rides. Missing earlier routes affect the result. GPS stays in your own account.'));
  box.append(notice);
  const status=el('p','aw-muted');status.setAttribute('role','status');
- const output=el('div'),action=button(t('Bereken uit eigen GPS-archief','Calculate from own GPS archive'),async()=>{
-  const uid=getOwner();if(!uid)return;action.disabled=true;status.textContent=t('GPS-indices controleren…','Checking GPS indices…');
-  try{const history=await loadHistory(progress=>{if(box.isConnected&&getOwner()===uid)status.textContent=`${n(progress.indexed)} / ${n(progress.gpsRides)} ${t('GPS-ritten gecontroleerd','GPS rides checked')}`;},()=>box.isConnected);
-   if(!box.isConnected||getOwner()!==uid)return;state.history=history;state.until=period.end;
-   await getCountries(uid);
-   if(!box.isConnected||getOwner()!==uid)return;status.textContent='';render();
-  }catch{if(box.isConnected&&getOwner()===uid)status.textContent=t('Het GPS-archief kon niet volledig worden gelezen. Probeer opnieuw.','The GPS archive could not be fully read. Try again.');}
-  finally{action.disabled=false;}
- });
- box.append(action,status,el('p','aw-muted',t('Berekenen leest de compacte tegelindices van bewaarde buitenritten tot het einde van de selectie. Bewaar ontbrekende originele bestanden via Ontdekken & Routeplanner → Mijn GPS-historie.','Calculation reads compact tile indices for saved outdoor rides through the selected period. Save original files in Explore & Route planner → My GPS history.')),output);
+ const output=el('div'),feed=stravaFeedState;
+ const sourceStatus=el('p','aw-muted',feed?.enabled?
+  t('Eigen Strava-routes worden tijdens het gebruik van de app op de achtergrond verwerkt.','Your Strava routes are processed in the background while the app is open.'):
+  t('Voor Strava-routes is de Strava-routekaart nodig. De kaart gebruikt de door Strava gedeelde routepunten.','Strava routes require the Strava route map. It uses route points shared by Strava.'));
+ box.append(sourceStatus,status);
+ if(backgroundState?.phase==='running')box.append(el('p','aw-muted',t('Indiana Jones wordt op de achtergrond berekend.','Indiana Jones is being calculated in the background.')));
+ if(backgroundState?.phase==='ready')box.append(el('p','aw-muted',n(backgroundState.indexed)+' '+t('Strava-ritten op de achtergrond geïndexeerd','Strava rides indexed in the background')+' · '+n(backgroundState.scored)+' '+t('met score','scored')));
+ if(backgroundState?.phase==='error')box.append(el('p','aw-muted',t('De achtergrondindex is niet beschikbaar. De analyse probeert de beschikbare routes lokaal te verwerken.','The background index is unavailable. The analysis will try to process the available routes locally.')));
+ if(feed?.enabled&&['loading','waiting','error','access'].includes(feed.phase)){
+  box.append(el('p','aw-muted',feed.message||t('Strava-routes worden opgehaald.','Fetching Strava routes.')));
+ }
+ if(!feed?.enabled&&feed?.canEnable&&enableStravaRoutes){
+  box.append(button(t('Strava-routekaart inschakelen','Enable Strava route map'),async()=>{
+   try{status.textContent=t('Routekaart inschakelen…','Enabling route map…');await enableStravaRoutes();}
+   catch{status.textContent=t('De Strava-routekaart kon niet worden ingeschakeld.','The Strava route map could not be enabled.');}
+  }),el('p','aw-muted',t('Hiermee geef je toestemming om eigen Strava-routepunten in de app te gebruiken voor de kaart en Indiana Jones. De punten blijven in deze sessie.','This permits your own Strava route points to be used in the app for the map and Indiana Jones. Points remain in this session.')));
+ }
+ box.append(el('p','aw-muted',t('Originele GPS-indices krijgen voorrang. Voor Strava tellen uitsluitend de gedeelde polylinepunten.','Original GPS indices take priority. For Strava only shared polyline points count.')),output);
+ async function refreshHistory(){
+  const uid=getOwner();if(!uid||disposed)return;status.textContent=t('Ritten en tegels op de achtergrond controleren…','Checking rides and tiles in the background…');
+  try{const history=await loadHistory(progress=>{if(!disposed&&box.isConnected&&getOwner()===uid)status.textContent=n(progress.indexed)+' / '+n(progress.gpsRides)+' '+t('GPS-ritten gecontroleerd','GPS rides checked');},()=>!disposed&&box.isConnected);
+   if(disposed||!box.isConnected||getOwner()!==uid)return;state.history=history;state.until=period.end;
+   await getCountries(uid);if(disposed||!box.isConnected||getOwner()!==uid)return;status.textContent='';render();
+  }catch{if(!disposed&&box.isConnected&&getOwner()===uid){status.textContent=t('De GPS-geschiedenis kon niet volledig worden gelezen.','The GPS history could not be fully read.');status.append(button(t('Opnieuw proberen','Retry'),refreshHistory));}}
+ }
+ void refreshHistory();
  async function getCountries(uid){
   try{const lookup=await loadIndianaCountryLookup();if(box.isConnected&&getOwner()===uid)state.countryLookup=lookup;}
   catch{if(box.isConnected&&getOwner()===uid)state.countryLookup=null;}
@@ -135,10 +164,10 @@ export function mountIndiana({host,rows,period,state,language='en',panel,openRid
  }
  function render(){
   clearMap();output.replaceChildren();
-  if(!state.history||state.until<period.end){output.append(el('p','aw-empty',t('Bereken eerst de GPS-historie voor deze periode.','Calculate GPS history for this period first.')));return;}
+  if(!state.history||state.until!==period.end){output.append(el('p','aw-empty',t('De GPS-geschiedenis wordt geladen.','Loading GPS history.')));return;}
   const coverage=state.history.coverage;
-  if(coverage.missing||coverage.unavailable)output.append(el('p','aw-muted',t('De geschiedenis is onvolledig. Scores en nieuwe tegels zijn voorlopig.','History is incomplete. Scores and new tiles are provisional.')));
-  output.append(el('p','aw-muted',`${n(coverage.indexed)}/${n(coverage.gpsRides)} ${t('bewaarde GPS-ritten geïndexeerd','saved GPS rides indexed')} · ${n(coverage.missing)} ${t('zonder index','without index')} · ${n(coverage.unavailable)} ${t('niet beschikbaar','unavailable')}`));
+  if(coverage.missing||coverage.unavailable||coverage.originalUnavailable||coverage.summariesIncomplete||stravaFeedState?.enabled&&stravaFeedState.phase!=='ready')output.append(el('p','aw-muted',t('De geschiedenis is onvolledig. Scores en nieuwe tegels zijn voorlopig.','History is incomplete. Scores and new tiles are provisional.')));
+  output.append(el('p','aw-muted',`${n(coverage.indexed)} ${t('ritten met tegelgegevens','rides with tile data')} · ${n(coverage.stravaIndexed||0)} ${t('via Strava-routepunten','from Strava route points')} · ${n(coverage.missing)} ${t('zonder oorspronkelijke index','without original index')} · ${n(coverage.unavailable)} ${t('niet beschikbaar','unavailable')}`));
   const controls=el('div','aw-list-controls');
   const groupOptions=[['',t('Onbekend','Unknown')],['1',t('Solo','Solo')],['2',t('Groep','Group')]];
   controls.append(field(t('Aanname voor ontbrekende groepsgrootte','Assumption for missing group size'),select(groupOptions,state.defaultGroup==null?'':String(state.defaultGroup),v=>{state.defaultGroup=v?Number(v):null;render();})),

@@ -42,7 +42,11 @@ export function planApiRide(row, athleteId) {
       maximumSpeedKmh:number(row.max_speed) === null ? null : row.max_speed * 3.6,
       averageCadence:number(row.average_cadence) || null, maximumCadence:null,
       averageHeartRate:checked.averageHeartRate>0?checked.averageHeartRate:null, maximumHeartRate:checked.maxHeartRate>0?checked.maxHeartRate:null,
-      weightedAveragePower:measured(row,row.weighted_average_watts)},
+      weightedAveragePower:measured(row,row.weighted_average_watts),
+      ...(number(row.suffer_score)!==null?{sufferScore:number(row.suffer_score)}:{}),
+      ...(number(row.pr_count)!==null?{prCount:number(row.pr_count)}:{}),
+      ...(number(row.kudos_count)!==null?{kudosCount:number(row.kudos_count)}:{})},
+    ...(Number.isSafeInteger(row.athlete_count)&&row.athlete_count>0?{groupSize:row.athlete_count}:{}),
     stravaApi: {sportType:kind, summaryOnly:true, powerEstimated: row.device_watts !== true && number(row.average_watts) !== null}
   };
   const summaryJson = stable(summary);

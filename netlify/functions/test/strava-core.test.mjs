@@ -56,6 +56,16 @@ test('only accepts valid Firebase bearer tokens on protected endpoints', async (
   assert.equal((await handler(request('status', { token: 'valid' }))).status, 200);
 });
 
+test('activity detail preserves the Strava daily rate-limit retry window',async()=>{
+  const store=createStore(),at=Date.UTC(2026,11,24,12);
+  store.connections.set('firebase-user-1',{accessToken:'test-token',expiresAt:9_999_999_999,
+    scope:'activity:read_all',syncConsentVersion:'strava-own-ride-sync-v1',athlete:{id:'42'}});
+  const handler=createStravaHandler({verifyIdToken:auth,store,config,now:()=>at,fetchImpl:async()=>
+    new Response('',{status:429,headers:{'X-ReadRateLimit-Limit':'100,1000','X-ReadRateLimit-Usage':'40,1000'}})});
+  const response=await handler(request('activities/123',{token:'valid'}));
+  assert.equal(response.status,429);assert.equal(response.headers.get('Retry-After'),'43200');
+});
+
 test('OAuth state is random, hashed at rest and bound to the authenticated Firebase user', async () => {
   const store = createStore();
   let now = 10_000;

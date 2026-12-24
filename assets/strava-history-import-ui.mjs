@@ -1,4 +1,4 @@
-import {planStravaExportImport} from './strava-export-import.mjs?v=1';
+import {planStravaExportImport} from './strava-export-import.mjs?v=3';
 const DB='vride-strava-export-files-v1',STORE='owner-files',MAX_FILE=25*1024*1024;
 const fileFingerprint=file=>`${file.lastModified}:${file.size}`;
 export async function changedRememberedFile(record){if(!record?.handle||!record.options?.ownDataConfirmed||typeof record.handle.queryPermission!=='function'||await record.handle.queryPermission({mode:'read'})!=='granted')return null;const file=await record.handle.getFile(),fingerprint=fileFingerprint(file);return fingerprint===record.fingerprint?null:{file,fingerprint};}

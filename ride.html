@@ -1251,7 +1251,7 @@
 <link rel="stylesheet" href="/assets/ride-climb-detail.css?v=2">
 <link rel="stylesheet" href="/assets/activity-detail-dashboard.css?v=5">
 <link rel="stylesheet" href="/assets/ride-history.css?v=4">
-<link rel="stylesheet" href="/assets/analysis-workspace.css?v=11">
+<link rel="stylesheet" href="/assets/analysis-workspace.css?v=12">
 <link rel="stylesheet" href="/assets/history-enrichment-ui.css?v=2">
 <link rel="stylesheet" href="/assets/strava-preview-intro.css?v=1">
 <link rel="stylesheet" href="/assets/analysis-advanced.css?v=2">
@@ -1999,6 +1999,7 @@ import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from '
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
 import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=5';
 import {createStravaMapFeed,createStravaMapUpdater,STRAVA_MAP_CONSENT} from './assets/strava-map-feed.mjs';
+import {createIndianaBackground} from './assets/indiana-background.mjs';
 import {createOwnerOriginalImportJob,createOwnerOriginalControlStore} from './assets/owner-original-import-job.mjs?v=1';
 import {createOwnerOriginalArchiveAdapter} from './assets/owner-original-archive-adapter.mjs?v=1';
 import {approvedOwnerOriginalSource} from './assets/owner-original-source-registry.mjs?v=1';
@@ -12707,6 +12708,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   }
   function refreshHistoryRows(){const current=localHistoryRows();activities.splice(0,activities.length,...current);return archiveHistory.merged(current);}
   loadStravaMapArchive=async()=>{if(PRIVATE_SOURCE_QA||testTrainerEnabled)throw Error('Archive unavailable.');const years=await archiveHistory.discoverYears();await archiveHistory.loadYears(years);return refreshHistoryRows();};
+  const indianaBackground=createIndianaBackground({feed:stravaMapFeed,getOwner:()=>window.vrideAccountUid??null,getRows:()=>refreshHistoryRows()});
   async function deleteHistoryRide(id,selectedRide) {
     const uid=window.vrideAccountUid ?? null;
     if(activity || uid!==historyOpenedFor || !selectedRide || selectedRide.id!==id) return 'Could not remove this ride.';
@@ -12826,9 +12828,27 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   window.addEventListener('vride-cloud-status',checkRememberedStravaOnLauncher);checkRememberedStravaOnLauncher();
   async function openAnalysisWorkspace(options={}){
     const uid=window.vrideAccountUid??null;if(!uid)return;
-    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=26');if(uid!==(window.vrideAccountUid??null))return;
+    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=27');if(uid!==(window.vrideAccountUid??null))return;
       let localEnvironment=null;
-      analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,getGpsServices:uid=>{try{return window.vrideFirebaseAuth?.getDurableGpsServices?.(uid)||null;}catch{return null;}},
+      analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,stravaMapFeed,indianaBackground,getGpsServices:uid=>{try{return window.vrideFirebaseAuth?.getDurableGpsServices?.(uid)||null;}catch{return null;}},
+        requestStravaSummaries:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:async(page,uid,signal)=>{
+          if(!uid||uid!==window.vrideAccountUid||signal.aborted||!Number.isSafeInteger(page)||page<1||page>10000)throw Error('Strava account unavailable.');
+          const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/activities?page='+page,{signal});
+          if(uid!==window.vrideAccountUid||signal.aborted)throw Error('Account changed or request stopped.');
+          const retry=Number(response.headers.get('Retry-After')),retryAt=retry>0?Date.now()+retry*1000:undefined;
+          if(!response.ok)return {ok:false,status:response.status,retryAt};
+          const data=await response.json();if(uid!==window.vrideAccountUid||signal.aborted)throw Error('Account changed or request stopped.');
+          return {ok:true,status:response.status,data};
+        },
+        requestStravaSummaryDetail:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:async(id,uid,signal)=>{
+          if(!uid||uid!==window.vrideAccountUid||signal.aborted||!/^[1-9]\d{0,29}$/.test(id))throw Error('Strava account unavailable.');
+          const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/activities/'+id,{signal});
+          if(uid!==window.vrideAccountUid||signal.aborted)throw Error('Account changed or request stopped.');
+          const retry=Number(response.headers.get('Retry-After')),retryAt=retry>0?Date.now()+retry*1000:undefined;
+          if(!response.ok)return {ok:false,status:response.status,retryAt};
+          const data=await response.json();if(uid!==window.vrideAccountUid||signal.aborted)throw Error('Account changed or request stopped.');
+          return {ok:true,status:response.status,data};
+        },
         requestEnvironment:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:async(path,body,signal)=>{
           const owner=window.vrideAccountUid??null;if(!owner||signal?.aborted)throw Error("Account unavailable.");
           if(localEnvironment)return localEnvironment.request(path,body,signal);

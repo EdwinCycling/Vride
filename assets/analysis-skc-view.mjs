@@ -1,5 +1,6 @@
 import {skcOverview} from './analysis-skc-model.mjs';
 import {SKC_RULES} from './analytics-summary.mjs';
+import {sortRecordRows,nextRecordSort,sortableHeading,mobileSortControls} from './analysis-table-sort.mjs';
 
 /** SKC uses the same filtered ride summaries as the rest of Analyse. */
 export function mountSkcDashboard({host,rows,language='en',panel,format,openRide,state={}}) {
@@ -75,6 +76,7 @@ export function mountSkcDashboard({host,rows,language='en',panel,format,openRide
   const rankings=addPanel(t('Ranglijsten','Rankings'),t('Maximaal 100 ritten per lijst binnen de gedeelde filters.','Up to 100 rides per list within the shared filters.'),'skc-rankings');
   const tabs=el('div','skc-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label',t('Kies ranglijst','Choose ranking'));
   const tableHost=el('div','skc-table-host');let selected=['stevie','onpar','recent'].includes(state.ranking)?state.ranking:'stevie',rankPage=0;
+  const sortByList={stevie:{key:'stevie',direction:'descending'},onpar:{key:'onpar',direction:'descending'},recent:{key:'day',direction:'descending'},detail:{key:'day',direction:'descending'}};
   state.ranking=selected;
   const choices=[['stevie',t('Top Stevie','Top Stevie')],['onpar',t('Top On Par','Top On Par')],['recent',t('Recente ritten','Recent rides')]];
   const tabButtons=new Map();
@@ -83,7 +85,7 @@ export function mountSkcDashboard({host,rows,language='en',panel,format,openRide
   const th=(label)=>{const n=el('th','',label);n.scope='col';return n;};
   const rideLink=r=>{const b=button(r.routeName||t('Rit','Ride'),()=>openRide?.(r.id),'aw-ride-link');return b;};
   const stopMinutes=r=>r.score?.eligible?number((r.elapsedSeconds-r.movingSeconds)/60,1)+' min':'—';
-  function renderTable(target,items,{rank=false,detail=false,page=0,onPage}={}){
+  function renderTable(target,items,{rank=false,detail=false,page=0,onPage,onSort}={}){
     target.replaceChildren();
     if(!items.length){target.append(empty(t('Geen passende ritten in deze selectie.','No matching rides in this selection.')));return;}
     const size=20,pages=Math.ceil(items.length/size),current=Math.min(page,pages-1);
@@ -91,14 +93,18 @@ export function mountSkcDashboard({host,rows,language='en',panel,format,openRide
     const table=el('table','skc-table'),thead=el('thead'),head=el('tr'),body=el('tbody');
     const split=detail||selected==='recent';
     const stevieLabel=t('Stevie-punten','Stevie points'),onParLabel=t('On Par-punten','On Par points');
-    const headings=[...(rank?[t('Rang','Rank')]:[]),t('Datum','Date'),t('Rit','Ride'),...(split?[stevieLabel,onParLabel]:[selected==='stevie'?stevieLabel:onParLabel]),t('Beweegtijd','Moving time'),t('Stop','Stop'),t('Stopratio','Stop ratio')];
-    head.append(...headings.map(th));thead.append(head);table.append(thead,body);
-    for(const r of items.slice(current*size,(current+1)*size)){
+    const columns=[...(rank?[['rank',t('Rang','Rank')]]:[]),['day',t('Datum','Date')],['route',t('Rit','Ride')],...(split?[['stevie',stevieLabel],['onpar',onParLabel]]:[[selected,selected==='stevie'?stevieLabel:onParLabel]]),['moving',t('Beweegtijd','Moving time')],['stop',t('Stop','Stop')],['ratio',t('Stopratio','Stop ratio')]];
+    const sort=sortByList[detail?'detail':selected],value=(r,k)=>({rank:r.rank,day:r.startedAt,route:r.routeName,stevie:r.score?.eligible?r.score.steviePoints:null,onpar:r.score?.eligible?r.score.onParPoints:null,moving:r.movingSeconds,stop:r.score?.eligible?r.elapsedSeconds-r.movingSeconds:null,ratio:r.score?.eligible?r.score.pauseRatioPercent:null})[k];
+    const changeSort=(key,mobile=false)=>{sortByList[detail?'detail':selected]=nextRecordSort(sort,key,['route','rank'].includes(key)?'ascending':'descending');onSort();target.querySelector(mobile?'.aw-mobile-sort-select':'[data-sort-key="'+key+'"]')?.focus();};
+    const headings=columns.map(([,label])=>label);
+    head.append(...columns.map(([key,label])=>sortableHeading({key,label,sort,onSort:changeSort,sortLabel:t('Sorteer op','Sort by')})));thead.append(head);table.append(thead,body);
+    const ordered=sortRecordRows(items,r=>value(r,sort.key),sort.direction,language);
+    for(const r of ordered.slice(current*size,(current+1)*size)){
       const tr=el('tr'),values=[...(rank?[number(r.rank)]:[]),date(r.day),rideLink(r),...(split?[r.score?.eligible?number(r.score.steviePoints,1):'—',r.score?.eligible?number(r.score.onParPoints,1):'—']:[r.score?.eligible?number(selected==='stevie'?r.score.steviePoints:r.score.onParPoints,1):'—']),moving(r.movingSeconds),stopMinutes(r),percent(r.score?.eligible?r.score.pauseRatioPercent:null)];
       values.forEach((value,i)=>{const cell=el('td',i===0&&rank?'skc-rank':'');cell.dataset.label=headings[i];if(typeof value==='object')cell.append(value);else cell.textContent=value;tr.append(cell);});body.append(tr);
       if(detail&&!r.score?.eligible){tr.classList.add('skc-unmeasured');tr.title=t('Tijden ontbreken of zijn ongeldig','Times are missing or invalid');}
     }
-    wrap.append(table);target.append(wrap);
+    wrap.append(mobileSortControls({columns,sort,onSort:changeSort,sortLabel:t('Sorteer op','Sort by'),ascendingLabel:t('Oplopend','Ascending'),descendingLabel:t('Aflopend','Descending')}),table);target.append(wrap);
     if(pages>1){
       const changePage=p=>{onPage(p);const region=target.querySelector('.skc-table-scroll');if(region){region.focus({preventScroll:true});const pane=region.closest('.aw-scroll');if(pane)pane.scrollTop+=region.getBoundingClientRect().top-pane.getBoundingClientRect().top-10;}};
       const nav=el('div','skc-pagination'),prev=button(t('Vorige','Previous'),()=>changePage(current-1)),next=button(t('Volgende','Next'),()=>changePage(current+1));
@@ -108,12 +114,12 @@ export function mountSkcDashboard({host,rows,language='en',panel,format,openRide
   function drawRanks(){
     for(const [key,b] of tabButtons)b.setAttribute('aria-pressed',String(key===selected));
     const data=selected==='stevie'?overview.topStevie:selected==='onpar'?overview.topOnPar:overview.recent;
-    renderTable(tableHost,data,{rank:selected!=='recent',page:rankPage,onPage:p=>{rankPage=p;drawRanks();}});
+    renderTable(tableHost,data,{rank:selected!=='recent',page:rankPage,onPage:p=>{rankPage=p;drawRanks();},onSort:()=>{rankPage=0;drawRanks();}});
   }
   drawRanks();
   const detail=addPanel(t('SKC per rit','SKC per ride'),t('Alle buitenritten in de selectie. Een streep betekent dat een geldige tijdmeting ontbreekt.','All outdoor rides in the selection. A dash means a valid time measurement is missing.'),'skc-details');
   const detailHost=el('div','skc-table-host');detail.append(detailHost);let detailPage=0;
-  const drawDetails=()=>renderTable(detailHost,overview.rides,{detail:true,page:detailPage,onPage:p=>{detailPage=p;drawDetails();}});drawDetails();
+  const drawDetails=()=>renderTable(detailHost,overview.rides,{detail:true,page:detailPage,onPage:p=>{detailPage=p;drawDetails();},onSort:()=>{detailPage=0;drawDetails();}});drawDetails();
   const rules=el('details','skc-rules'),summary=el('summary','',t('Scoregrenzen uit OrangeStats','OrangeStats scoring thresholds'));rules.append(summary);
   const ruleWrap=el('div','skc-table-scroll');ruleWrap.tabIndex=0;ruleWrap.setAttribute('aria-label',t('Tabel met scoregrenzen','Scoring threshold table'));
   const ruleTable=el('table','skc-table'),ruleHead=el('thead'),ruleRow=el('tr'),ruleBody=el('tbody');

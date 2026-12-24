@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lokale analyseproef</title><link rel="stylesheet" href="/assets/analysis-workspace.css">
+<link rel="stylesheet" href="/assets/analysis-skc.css">
+<link rel="stylesheet" href="/assets/analysis-advanced.css"></head>
+<body><h1>Lokale analyseproef</h1><p>Alle ritten zijn fictief.</p><button id="open">Open analyse</button>
+<dialog id="analysisWorkspaceDialog"></dialog>
+<script type="module">
+import {mountAnalysisWorkspace} from '/assets/analysis-workspace.mjs?v=27';
+import {createIndianaBackground} from '/assets/indiana-background.mjs';
+const rides=[
+ {id:'strava-export-101',source:'strava-api',rideType:'outdoor',routeName:'Polderronde',startedAt:'2026-06-01T10:00:00Z',distanceMeters:25000,movingSeconds:3600,ascentMeters:100,groupSize:1,summaryMetrics:{averageSpeedKmh:25,averageHeartRate:130}},
+ {id:'strava-export-102',source:'strava-api',rideType:'outdoor',routeName:'Duinrit',startedAt:'2026-07-01T10:00:00Z',distanceMeters:30000,movingSeconds:4000,ascentMeters:200,groupSize:3,summaryMetrics:{averageSpeedKmh:27,averageHeartRate:140}},
+ {id:'strava-export-103',source:'strava-api',rideType:'indoor',routeName:'Indoor training',startedAt:'2026-08-01T10:00:00Z',distanceMeters:20000,movingSeconds:3000,ascentMeters:750,summaryMetrics:{averageSpeedKmh:24}}
+];
+const routes=rides.slice(0,2).map(r=>({id:r.id,startedAt:r.startedAt,polyline:'_p~iF~ps|U_ulLnnqC_mqNvxq`@',groupSize:r.groupSize}));
+const snapshot=()=>({enabled:true,canEnable:true,phase:'ready',revision:1});
+const feed={snapshot,subscribe(fn){fn(snapshot());return ()=>{};},getRidesForOwner:()=>routes};
+const background=createIndianaBackground({feed,getOwner:()=> 'fixture-owner',getRows:()=>rides,getTimezone:()=> 'Europe/Amsterdam',now:()=>new Date('2026-12-24T12:00:00Z')});
+const display=()=>({locale:'nl-NL',preferences:{rideUnitFormat:'metric'},
+ number:(n,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n),
+ date:v=>new Date(v).toLocaleDateString('nl-NL'),withUnit:(n,u,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n)+' '+u});
+const scores=rides.map((r,i)=>({...r,rideType:r.rideType,source:'strava-api',summaryMetrics:{...r.summaryMetrics,sufferScore:[120,null,170][i]}}));
+const workspace=mountAnalysisWorkspace({dialog:document.querySelector('dialog'),getOwner:()=> 'fixture-owner',
+ getRides:()=>rides,loadYears:async()=>[],supportedYears:()=>[2026],discoverYears:async()=>[2026],
+ readRide:async id=>rides.find(r=>r.id===id),openRide:(r,host)=>{host.textContent=r.routeName;return()=>{};},
+ requestStravaSummaries:async()=>({ok:true,status:200,data:{activities:scores,hasMore:false}}),
+ requestStravaSummaryDetail:async id=>{const r=scores.find(r=>r.id==='strava-export-'+id);return {ok:true,status:200,data:{activity:{...r,summaryMetrics:{...r.summaryMetrics,sufferScore:220}}}};},
+ requestStravaStreams:async id=>{const r=rides.find(r=>r.id==='strava-export-'+id),time=Array.from({length:121},(_,i)=>i);
+  return {ok:true,status:200,data:{activity:{...r,stravaActivityId:id},streams:{time,distance:time.map(i=>i*10),watts:time.map(()=>180),heartrate:time.map(()=>140)}}};},
+ stravaMapFeed:feed,indianaBackground:background,display,language:()=> 'nl',timezone:()=> 'Europe/Amsterdam',
+ now:()=>new Date('2026-12-24T12:00:00Z')});
+document.querySelector('#open').onclick=async()=>{await workspace.open();workspace.navigate('top10');};
+</script></body></html>

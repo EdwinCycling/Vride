@@ -79,7 +79,8 @@ export function createStravaMapFeed({getOwner,request,getArchiveRows,now=Date.no
           for(const row of data.rides){
             if(!validId(row?.id))continue;
             if(!allowed.has(row.id)||!Number.isFinite(Date.parse(row.startedAt))||!decodeStravaPolyline(row.polyline).length){if(rides.delete(row.id))revision++;continue;}
-            rides.set(row.id,{id:row.id,startedAt:row.startedAt,name:String(row.name||'Strava-rit').slice(0,200),polyline:row.polyline});
+            rides.set(row.id,{id:row.id,startedAt:row.startedAt,name:String(row.name||'Strava-rit').slice(0,200),polyline:row.polyline,
+              ...(Number.isSafeInteger(row.groupSize)&&row.groupSize>0?{groupSize:row.groupSize}:{})});
             revision++;
           }
           message='Strava-pagina '+job.page+' verwerkt';emit();
@@ -106,7 +107,8 @@ export function createStravaMapFeed({getOwner,request,getArchiveRows,now=Date.no
     if(phase==='ready'&&lastBefore!==null&&Math.floor(now()/1000)-lastBefore>=900)void refresh();
   }
   function subscribe(listener){listeners.add(listener);listener(snapshot());return()=>listeners.delete(listener);}
-  return {configure,reset,refresh,refreshArchive,resume,setEnabled,subscribe,snapshot};
+  return {configure,reset,refresh,refreshArchive,resume,setEnabled,subscribe,snapshot,
+    getRidesForOwner:uid=>uid&&owner===uid&&getOwner()===uid&&status?.mapEnabled?[...rides.values()]:[]};
 }
 
 /** Check for new rides while the app is open, only after map consent. */

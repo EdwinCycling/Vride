@@ -1,4 +1,13 @@
 import {localDateKey,nextDay,filterSummaries,summaryTotals,aggregateSummaries,thresholdSummaries} from './analytics-summary.mjs';
+import {sortRecordRows} from './analysis-table-sort.mjs';
+
+// Each pair contains the first-click order and its reverse.
+export const RIDE_TABLE_SORTS=Object.freeze({
+ startedAt:['recent','oldest'],routeName:['route','routeDesc'],type:['type','typeDesc'],
+ distanceMeters:['distance','distanceAsc'],movingSeconds:['time','timeAsc'],
+ ascentMeters:['elevation','elevationAsc'],averageSpeedKmh:['speed','speedAsc'],
+ averagePower:['power','powerAsc'],averageHeartRate:['heart','heartAsc'],gearId:['gear','gearDesc']
+});
 
 export const FIND_METRICS=Object.freeze([
  {key:'distanceMeters',label:'Distance',unit:'km',us:'mi',scale:1000,usScale:1609.344,step:.1},
@@ -45,6 +54,10 @@ export function findRideRows(rows,{query='',routeName='',gearId='',ranges={},sor
  const byRecent=(a,b)=>b.startedAt.localeCompare(a.startedAt)||a.id.localeCompare(b.id);
  const byField=(key,ascending=false)=>(a,b)=>{const aKnown=Number.isFinite(a[key]),bKnown=Number.isFinite(b[key]);if(aKnown!==bKnown)return aKnown?-1:1;if(!aKnown)return byRecent(a,b);return (ascending?a[key]-b[key]:b[key]-a[key])||byRecent(a,b);};
  const order={recent:byRecent,oldest:(a,b)=>a.startedAt.localeCompare(b.startedAt)||a.id.localeCompare(b.id),distance:byField('distanceMeters'),time:byField('movingSeconds'),elevation:byField('ascentMeters'),speed:byField('averageSpeedKmh'),power:byField('averagePower'),heart:byField('averageHeartRate'),distanceAsc:byField('distanceMeters',true),timeAsc:byField('movingSeconds',true),elevationAsc:byField('ascentMeters',true),speedAsc:byField('averageSpeedKmh',true),powerAsc:byField('averagePower',true),heartAsc:byField('averageHeartRate',true)};
+ for(const [key,pair] of Object.entries(RIDE_TABLE_SORTS))if(['routeName','type','gearId'].includes(key)&&(sort===pair[0]||sort===pair[1])){
+  filtered.sort(byRecent);
+  return sortRecordRows(filtered,key,sort===pair[0]?'ascending':'descending');
+ }
  if(!order[sort])throw RangeError('Unknown ride sort.');return filtered.slice().sort(order[sort]);
 }
 export function paginateAnalysisRows(rows,page=1,pageSize=30){if(!Number.isInteger(pageSize)||pageSize<1||pageSize>100)throw RangeError('Invalid page size.');const pages=Math.max(1,Math.ceil(rows.length/pageSize));page=Math.max(1,Math.min(pages,Number.isInteger(page)?page:1));return {rows:rows.slice((page-1)*pageSize,page*pageSize),page,pages,total:rows.length};}

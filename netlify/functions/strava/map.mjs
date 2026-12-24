@@ -30,7 +30,8 @@ export function mapActivity(row, athleteId) {
   const raw=row.map?.summary_polyline;
   const polyline=typeof raw==='string'&&raw.length>0&&raw.length<=24000&&/^[\x3f-\x7e]+$/.test(raw)?raw:null;
   return {id:'strava-export-'+id,startedAt:new Date(started).toISOString(),
-    name:String(row.name||'Strava-rit').slice(0,200),polyline};
+    name:String(row.name||'Strava-rit').slice(0,200),polyline,
+    ...(Number.isSafeInteger(row.athlete_count)&&row.athlete_count>0?{groupSize:row.athlete_count}:{})};
 }
 
 export function mapRetryAt(limits, response, now) {

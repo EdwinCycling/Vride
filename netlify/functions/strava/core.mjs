@@ -264,7 +264,14 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       const endpoint=new URL('https://www.strava.com/api/v3/'+(detailId?'activities/'+detailId:'athlete/activities'));
       if(!detailId){const page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(page)||page<1||page>10000)return json({error:'Invalid page.'},400);endpoint.search=new URLSearchParams({page:String(page),per_page:'200'});}
       const response=await fetchImpl(endpoint,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});
-      if(!response.ok)return json({error:'Strava request failed.'},response.status===429?429:502);
+      if(response.status===429){
+        const limits=extractRateLimits(response.headers),at=now(),daily=Number.isFinite(limits.readLimitDaily)&&Number.isFinite(limits.readUsageDaily)&&limits.readUsageDaily>=limits.readLimitDaily;
+        const header=response.headers.get('Retry-After'),seconds=header&&Number.isFinite(Number(header))?Number(header):(Date.parse(header||'')-at)/1000;
+        const retryAfter=Math.ceil(Math.max(1,Number.isFinite(seconds)&&seconds>0?seconds:daily?((Math.floor(at/86400000)+1)*86400000-at)/1000:900));
+        return json({error:'Strava rate limit reached.'},429,{'Retry-After':String(retryAfter)});
+      }
+      if(detailId&&response.status===404)return json({error:'Own activity unavailable.'},404);
+      if(!response.ok)return json({error:'Strava request failed.'},502);
       const raw=parseStravaJson(await response.text());
       const safe=row=>{const p=planApiRide(row,c.athlete.id);return p?JSON.parse(p.header.summaryJson):null;};
       const activity=detailId?safe(raw):null;
@@ -283,7 +290,7 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
         if(raw.device_watts!==true)delete measurements.watts;
         return json({activity,streams:measurements,rateLimit:extractRateLimits(streams.headers)});
       }
-      return json(detailId?{activity,rateLimit:extractRateLimits(response.headers)}:{activities:Array.isArray(raw)?raw.map(safe).filter(Boolean):[],rateLimit:extractRateLimits(response.headers)});
+      return json(detailId?{activity,rateLimit:extractRateLimits(response.headers)}:{activities:Array.isArray(raw)?raw.map(safe).filter(Boolean):[],hasMore:Array.isArray(raw)&&raw.length===200,rateLimit:extractRateLimits(response.headers)});
     }
     if (route === 'sync-page' && request.method === 'POST') {
       const body=await readJson(request,4096);
