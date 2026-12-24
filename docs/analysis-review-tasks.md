@@ -40,3 +40,19 @@
 ## Uitgangspunten
 
 Geen meetwaarden of GPS-punten verzinnen. Analyses blijven binnen het eigen account. Externe weerverzoeken vereisen een afzonderlijke keuze en toestemming. Gedeelde periode- en rittypefilters blijven behouden.
+
+## Aanvullende review en OrangeStats, 24 december 2026
+
+- [x] Activiteit per kalenderperiode standaard op nieuwste datum sorteren en een sortering op hoogste waarde aanbieden.
+- [x] Het roadmap-paneel verwijderen. Datadekking blijft op de eigen pagina.
+- [x] Volledige ritgeschiedenis hernoemen naar Ritten beheren. Zoeken en metriekfilters blijven bij Zoek een rit, verwijderen staat bij Ritten beheren.
+- [x] Ruimte rond de sensorkeuze Aantal ritten / Aandeel per type toevoegen.
+- [x] Bij Klimrecords en Gemeten beste prestaties de dekking van originele detailreeksen tonen. Klimrijkste hele ritten krijgen een aparte lijst op basis van samenvattingen.
+- [x] Top 10, Speedy 100, Max en SKC toevoegen onder Analyse. De gedeelde periode- en rittypefilters blijven gelden.
+- [x] Indiana Jones toevoegen met eigen GPS-indices, chronologische bezoeken, puntenregels, tegelweergave en verbonden gebieden. Groepsgrootte blijft onbekend zonder registratie of expliciete aanname.
+- [x] OrangeStats Apps Script alleen-lezen bekeken voor weer, omgekeerde geocodering, Indiana Jones en OrangeHill. Verschillen en vervolgwerk staan in [de audit](orangestats-vride-audit.md).
+- [x] Lokale browsercontrole van de nieuwe tabs, ritbeheer, gedeelde filters en sortering uitgevoerd. De accountweergave liet 1.757 ritten zien.
+- [ ] Originele GPS-indices van het volledige eigen account in de live omgeving controleren. De geïndexeerde GPS-dekking en de werkelijke Indiana-uitkomst zijn nog niet vastgesteld.
+- [ ] Historische groepsgrootte, PR's, kudos, suffer score, gewicht en complete weerswaarden uit de oorspronkelijke bronnen verifiëren en waar gewenst in een expliciete import opnemen.
+- [ ] OrangeHill-herkenning, herhaalde klimsegmenten en de Excel/Apps Script-regels vergelijken op dezelfde oorspronkelijke ritbestanden.
+- [ ] Productie publiceren en live synchronisatie controleren na afzonderlijke toestemming.

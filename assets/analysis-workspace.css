@@ -236,3 +236,12 @@
 #analysisWorkspaceDialog .aw-emoji-button:hover,#analysisWorkspaceDialog .aw-emoji-button:focus-visible{background:#d9ece3;border-color:#14776b}
 #analysisWorkspaceDialog .aw-inline-retry{border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 6px}
 @media(max-width:600px){#analysisWorkspaceDialog .aw-coverage-row{grid-template-columns:90px minmax(0,1fr) max-content;gap:5px}#analysisWorkspaceDialog .aw-coverage-row b{min-width:58px}#analysisWorkspaceDialog .aw-calendar-nav span:not(.aw-calendar-arrow){display:none}#analysisWorkspaceDialog .aw-hist-row{grid-template-columns:95px minmax(0,1fr) 32px;gap:5px}}
+#analysisWorkspaceDialog .aw-list-controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}
+#analysisWorkspaceDialog .aw-list-field{display:grid;gap:5px;max-width:100%;font-size:13px;font-weight:650;color:#315b50;margin:8px 0}
+#analysisWorkspaceDialog .aw-list-select{min-height:38px;max-width:100%;padding:7px 10px;border:1px solid #aac5ba;border-radius:8px;background:#fff;color:#21473c;font:inherit}
+#analysisWorkspaceDialog .aw-sensor-controls{margin:18px 0 10px}
+#analysisWorkspaceDialog .aw-skc-stevie{background:#168477}
+#analysisWorkspaceDialog .aw-skc-onpar{background:#557fa8}
+#analysisWorkspaceDialog .aw-indiana-map{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;background:#153830;border:1px solid #315b50;border-radius:10px;cursor:crosshair}
+#analysisWorkspaceDialog .aw-indiana-row{display:grid;grid-template-columns:minmax(120px,2fr) minmax(80px,1fr) minmax(100px,1fr) minmax(55px,.6fr) minmax(90px,1fr);align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #dce8e1;font-size:13px}
+@media(max-width:760px){#analysisWorkspaceDialog .aw-indiana-row{grid-template-columns:1fr 1fr}#analysisWorkspaceDialog .aw-list-controls{align-items:stretch}}

@@ -31,10 +31,11 @@ export function scoreExplorerSequence(rides,{sourceKind}={}){ownSynthetic(source
 /** Iterative four-neighbor connected-components. Unlike old indexOf>0,
  * membership uses Set, so index zero participates. No diagonal connections.
  * Equal largest components tie on lexicographically smallest tile ID. */
-export function largestSnake(tileIds,{sourceKind}={}){ownSynthetic(sourceKind);const visited=tileset(tileIds,MAX_TOTAL_TILES),remaining=new Set(visited),componentSizes=[];let largest=[],largestMin=null;
+export function connectedLegacyTiles(tileIds,{wrapLongitude=false}={}){const visited=tileset(tileIds,MAX_TOTAL_TILES),remaining=new Set(visited),componentSizes=[];let largest=[],largestMin=null;
  for(const seed of visited){if(!remaining.has(seed))continue;remaining.delete(seed);const queue=[seed];let min=seed;
-   for(let head=0;head<queue.length;head++){const id=queue[head], [r,c]=parseTile(id);if(id<min)min=id;for(const n of [`T:${r-1}:${c}`,`T:${r+1}:${c}`,`T:${r}:${c-1}`,`T:${r}:${c+1}`]){if(remaining.delete(n))queue.push(n);}}
+   for(let head=0;head<queue.length;head++){const id=queue[head], [r,c]=parseTile(id);if(id<min)min=id;const west=wrapLongitude&&c===-3600?3599:c-1,east=wrapLongitude&&c===3599?-3600:c+1;for(const n of [`T:${r-1}:${c}`,`T:${r+1}:${c}`,`T:${r}:${west}`,`T:${r}:${east}`]){if(remaining.delete(n))queue.push(n);}}
    componentSizes.push(queue.length);if(queue.length>largest.length||queue.length===largest.length&&(largestMin===null||min<largestMin)){largest=queue;largestMin=min;}
  }
- return {sourceKind,grid:'abstract-cardinal-0.05-degree-spacing',uniqueTiles:visited.size,componentCount:componentSizes.length,componentSizes:componentSizes.sort((a,b)=>b-a),largestSize:largest.length,largestTileIds:largest.sort()};
+ return {grid:'cardinal-0.05-degree-spacing',uniqueTiles:visited.size,componentCount:componentSizes.length,componentSizes:componentSizes.sort((a,b)=>b-a),largestSize:largest.length,largestTileIds:largest.sort()};
 }
+export function largestSnake(tileIds,{sourceKind}={}){ownSynthetic(sourceKind);return {...connectedLegacyTiles(tileIds),sourceKind,grid:'abstract-cardinal-0.05-degree-spacing'};}

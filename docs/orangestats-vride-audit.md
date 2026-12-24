@@ -33,15 +33,15 @@ De vergelijking gebruikte lokaal berekende 64-bits hashes van de Strava-ID's. De
 | TrainingLog, Totals, Year, YearProgress, Month view, Indoor/Outdoor, Last rides | Dashboard, kalender, totalen, trends, jaarvoortgang, prognose | Gegevensdekking kan verschillen. Prognose is een schatting op basis van verstreken kalenderdagen. |
 | Eddington | Eigen tab Eddington | Afstand en tijd, ritten of dagen, met expliciete definitie. |
 | TimeSpan | Kortste periode | Gebaseerd op gemeten waarden binnen de selectie. |
-| SKC | Scoringmodel aanwezig | Niet alle benodigde stop-/verstreken tijden zijn beschikbaar voor alle ritten. |
-| Indiana Jones | Explorer en kaartfuncties | Vereist originele GPS-geometrie; raster- en slangscore uit het sheet zijn niet automatisch equivalent. |
+| SKC | Eigen tab SKC onder Prestaties, met jaar-, maand- en weekdagoverzicht en scoregrenzen | Gebruikt verstreken tijd en beweegtijd voor buitenritten. Ontbrekende of ongeldige tijden krijgen geen score. |
+| Indiana Jones | Eigen tab onder Records, met lokale tegelkaart, bezoekhistorie, puntenregels en grootste verbonden gebied | Vereist geverifieerde eigen GPS-indices. Ontbrekende groepsgrootte en gelijktijdige overlappende ritten blijven ongescoord. Zie de scriptvergelijking hieronder. |
 | Weather, Find Ride, Speedy100 | Weerpagina, zoekfunctie, records | KNMI/DWD en optionele NOAA GHCNh-stationsmetingen. ERA5-waarden zijn schattingen. Volledige wind-, regen- en luchtdrukhistorie per rit ontbreekt. |
 | Gear | Materiaaloverzicht | Alleen expliciete materiaal-ID's; namen, onderhoud en historische koppelingen kunnen ontbreken. |
 | Geo, Map | Explorer, plaatsinformatie | GPS en locatiebronnen nodig; plaatsgrenzen zijn actuele snapshots. Geen volledige wereldwijde historische plaatscatalogus. |
 | RDF, Siblings | Zoeken en Explorer | Routevergelijking op echte geometrie en eigen RDF-definitie zijn niet volledig gelijk aan het sheet. |
 | Goals, Mountains | Jaarprognose en klimanalyses | Persoonlijke doelen, voortgang tegen doelen en aparte indoor-/outdoordoelen ontbreken. |
 | Heart beat, Watt | Hartslag, vermogen, verdelingen | Eigen configureerbare zones en historische zonegrenzen ontbreken in de analyse. Ritsamenvattingen geven geen tijd-in-zone. |
-| Top 10, Max | Samenvattingsrecords en verdeling | Niet alle sheetcategorieën of weersrecords zijn geïmplementeerd. |
+| Top 10, Speedy100, Max | Eigen tabs onder Records, met selecteerbare meetwaarden, buitenritten op snelheid en instelbare Max-grenzen | PR's, kudos, suffer en W/kg zijn alleen beschikbaar als de bron ze bevat. Weerrecords staan niet in Speedy 100 en worden via Ritweer & plaatsen opgezocht. |
 | Compare | Periodevergelijking | Vergelijking van drie individuele ritten met eigen KOM-referenties ontbreekt. |
 | Sorted data indoor, Sorted data outdoor | Records per type en metriek | Eigen ranglijsten per metriek beschikbaar; niet alle extra sheetvelden beschikbaar. |
 
@@ -52,3 +52,13 @@ De vergelijking gebruikte lokaal berekende 64-bits hashes van de Strava-ID's. De
 - Voor gemeten klim- en intervalrecords zijn originele hoogte-, afstand- en tijdreeksen nodig. Voor GPS-kaarten en weerlocaties is een afzonderlijk bewaarde originele GPS-route nodig.
 - Voor persoonlijke zones, GEF, doelen en onderhoud zijn gebruikersinstellingen en historische wijzigingen nodig. Gebruik geen geschat gewicht of ongedocumenteerde zones als gemeten data.
 - De optionele [NOAA-stationszoeker](analysis-weather-noaa.md) heeft wereldwijde maar onvolledige dekking. ERA5 biedt aanvullende modelwaarden wanneer een geschikte stationsmeting ontbreekt.
+
+## Apps Script gecontroleerd op 24 december 2026
+
+De geopende OrangeStats-projecteditor is alleen gelezen. De relevante code in `Code.gs`, `CodeExtra.gs` en de kaartweergave in `IndianaJones.html` zijn vergeleken met de Vride-methoden.
+
+- `getWeatherActivityData` gebruikt een locatie langs de opgeslagen route voor een nabijgelegen station en weer bij de ritdatum. Vride gebruikt start, midden en einde, beschikbare stationsmetingen en optionele NOAA/ERA5-bronnen. Een ERA5-waarde is een modelschatting.
+- `FindReverseGeo` gebruikt externe omgekeerde geocodering voor plaats, regio en land. Vride gebruikt voor Nederlandse plaatsen lokale BAG-grenzen. Wereldwijde historische plaatsnamen zijn hiermee onvolledig.
+- `checkIndianaJones` verwerkt gedecodeerde Strava-polylines van buitenritten, rondt punten naar rastervakmiddens van 0,05° en telt een vak eenmaal per rit. De score gebruikt eerdere bezoeken en de teamindicatie. `setValuesSnake` zoekt verbonden vakken. Vride telt ook vakken die tussen oorspronkelijke GPS-punten worden gekruist en verwerkt bekende ritten chronologisch. De uitkomsten kunnen daardoor afwijken.
+- De Apps Script-regel en de werkbladtabel verschillen bij latere solobezoeken. Indiana Jones laat de gekozen puntenregels zien. Het volledige eigen GPS-archief is nog niet live doorgerekend.
+- `OrangeHill` vraagt afstand, hoogte, snelheid, hartslag, vermogen, helling en coördinaten op. De code begint bij 3% helling en kan nabije stukken samenvoegen. Vride toont nu gemeten aaneengesloten segmenten volgens eigen minimumgrenzen. Herkenning en koppeling van dezelfde heuvel over meerdere ritten vraagt aanvullend onderzoek.
