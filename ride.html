@@ -1271,7 +1271,7 @@
 #rideTimeClock[data-phase=night]{background:#141e40;color:#eff4ff}
 @media(max-width:600px){#rideTimeClock{top:48px;left:50%;padding:3px 8px;font-size:12px}}
 </style>
-<link rel="stylesheet" href="/assets/landing-primary.css?v=3">
+<link rel="stylesheet" href="/assets/landing-primary.css?v=4">
 <link rel="stylesheet" href="/assets/indoor-preparation.css?v=2">
 </head>
 <body>
@@ -1313,7 +1313,8 @@
       </button>
       <div id="stravaHomeTile" class="launcher-entry launcher-entry--strava" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="stravaSyncDialog" data-state="idle" hidden>
         <span class="launcher-entry-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M16 4 6 24h6l4-8 4 8h6L16 4zM24 24l-3 6h-5l8 6 8-6h-5l-3-6"/></svg></span>
-        <span class="launcher-entry-copy"><strong class="launcher-entry-title" data-i18n="Strava sync">Strava sync</strong><span class="launcher-entry-desc launcher-entry-status"><i class="strava-home-dot" aria-hidden="true"></i><span id="stravaHomeLine">Connected</span></span><span class="launcher-entry-meta" id="stravaHomeMeta"></span><span class="launcher-entry-actions"><button id="stravaHomeSync" class="launcher-entry-action" type="button">Sync now</button><span id="stravaHomeError" class="launcher-entry-error" hidden></span></span></span>
+        <span class="launcher-entry-copy strava-cockpit"><strong class="launcher-entry-title" data-i18n="Strava sync">Strava sync</strong><span class="strava-cockpit-status"><span class="strava-badge"><i class="strava-home-dot" aria-hidden="true"></i><span id="stravaHomeBadge">Connected</span></span><span id="stravaHomeWhen" class="strava-when"></span></span><span class="strava-cockpit-count"><strong id="stravaHomeCount"></strong><span id="stravaHomeFresh" class="strava-fresh"></span></span><span id="stravaHomeError" class="launcher-entry-error" hidden></span></span>
+        <span class="launcher-entry-actions"><button id="stravaHomeSync" class="launcher-entry-action" type="button">Sync now</button></span>
         <span class="launcher-entry-arrow" aria-hidden="true">›</span>
       </div>
       <button id="openSettingsTile" class="launcher-entry launcher-entry--settings" type="button" aria-haspopup="dialog" aria-controls="settingsOverlay">
@@ -1996,7 +1997,7 @@ import { normalizeRideTime } from './assets/ride-time.js?v=2';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from './assets/strava-sahara.js?v=1';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
-import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=3';
+import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=4';
 import {createOwnerOriginalImportJob,createOwnerOriginalControlStore} from './assets/owner-original-import-job.mjs?v=1';
 import {createOwnerOriginalArchiveAdapter} from './assets/owner-original-archive-adapter.mjs?v=1';
 import {approvedOwnerOriginalSource} from './assets/owner-original-source-registry.mjs?v=1';
@@ -8589,6 +8590,9 @@ syncButton('disable').onclick=async()=>{
 };
 window.addEventListener('vride-auth-state-changing',()=>{stravaSync.reset();stravaSyncFirstYear=null;syncToast.hidden=true;syncToast.textContent='';});
 function stravaHomeKey(){const uid=window.vrideAccountUid||null;return uid?'vride-strava-sync-last:'+uid:null;}
+// Last known tile status per owner, so the tile shows immediately on the next visit.
+function cacheStravaHomeStatus(state){const uid=window.vrideAccountUid||null;if(!uid)return;try{if(state?.connected)localStorage.setItem('vride-strava-home-status:'+uid,JSON.stringify({connected:true,syncEnabled:state.syncEnabled===true,syncLastCompletedAt:state.syncLastCompletedAt||null,stravaRideCount:Number.isSafeInteger(state.stravaRideCount)?state.stravaRideCount:null,archiveRideCount:Number.isSafeInteger(state.archiveRideCount)?state.archiveRideCount:null}));else localStorage.removeItem('vride-strava-home-status:'+uid);}catch{}}
+function primeStravaHome(){const uid=window.vrideAccountUid||null;if(!uid||stravaHomeStatus||PRIVATE_SOURCE_QA)return;try{const cached=JSON.parse(localStorage.getItem('vride-strava-home-status:'+uid)||'null');if(cached?.connected!==true)return;stravaHomeStatus={...cached,cached:true};loadStravaHomeLast();renderStravaHome();}catch{}}
 function loadStravaHomeLast(){const key=stravaHomeKey();try{const v=key?JSON.parse(localStorage.getItem(key)||'null'):null;stravaHomeLast=v&&typeof v==='object'?v:null;}catch{stravaHomeLast=null;}}
 function recordStravaSyncResult(result){
   stravaHomeLive=null;
@@ -8601,6 +8605,8 @@ function recordStravaSyncResult(result){
   }
   const key=stravaHomeKey();if(key)try{localStorage.setItem(key,JSON.stringify(stravaHomeLast));}catch{}
   window.dispatchEvent(new CustomEvent('vride-archive-changed'));renderStravaHome();
+  // Exact server-side counts (and status) after every finished run.
+  if(result.status!=='revoked')setTimeout(()=>void refreshStravaSettingsStatus(),300);
 }
 function fillStravaDialogYears(){const source=syncButton('year'),target=$('stravaSyncDialogYear'),previous=target.value||source.value||'all';target.replaceChildren(...[...source.options].map(o=>new Option(o.textContent,o.value)));target.value=[...target.options].some(o=>o.value===previous)?previous:'all';}
 function stravaHomeLabels(){
@@ -8619,13 +8625,13 @@ function renderStravaHome(){
   const debugText=formatSyncDebug(stravaHomeLast,nl);syncPanel.querySelector('[data-sync="debug"] pre').textContent=debugText;
   tile.hidden=!model.visible;
   if(!model.visible){if(dialog.open)dialog.close();return;}
-  tile.dataset.state=model.state;$('stravaHomeLine').textContent=model.line;$('stravaHomeMeta').textContent=model.meta;
+  tile.dataset.state=model.state;$('stravaHomeBadge').textContent=model.badge;$('stravaHomeWhen').textContent=model.when;$('stravaHomeCount').textContent=model.count;$('stravaHomeFresh').textContent=model.fresh;$('stravaHomeFresh').hidden=!model.fresh;
   const action=$('stravaHomeSync');action.textContent=model.action;action.disabled=model.actionDisabled;
   const err=model.state==='error'&&stravaHomeLast?.debug?syncErrorSummary(stravaHomeLast.debug,nl):'';
-  $('stravaHomeError').textContent=err;$('stravaHomeError').hidden=!err;
+  $('stravaHomeError').textContent=err;$('stravaHomeError').hidden=!err;tile.title=err;
   $('stravaSyncDialogLine').textContent=model.line;
-  $('stravaSyncStatStrava').textContent=Number.isSafeInteger(stravaHomeCounts?.strava)?String(stravaHomeCounts.strava):'–';
-  $('stravaSyncStatTotal').textContent=Number.isSafeInteger(stravaHomeCounts?.total)?String(stravaHomeCounts.total):'–';
+  $('stravaSyncStatStrava').textContent=model.strava===null?'–':String(model.strava);
+  $('stravaSyncStatTotal').textContent=model.total===null?'–':String(model.total);
   $('stravaSyncStatLast').textContent=stravaHomeLast?syncResultMessage(stravaHomeLast,nl):'–';
   $('stravaSyncDialogError').textContent=err;$('stravaSyncDialogError').hidden=!err;$('stravaSyncDialogDebug').textContent=debugText;
   const enabled=stravaHomeStatus?.syncEnabled===true;
@@ -8659,7 +8665,7 @@ $('stravaSyncDialog').addEventListener('click',event=>{
 window.addEventListener('vride-archive-counts',event=>{if(event.detail?.uid!==(window.vrideAccountUid||null))return;stravaHomeCounts={total:event.detail.total,strava:event.detail.strava};renderStravaHome();});
 window.addEventListener('vride-auth-state-changing',()=>{stravaHomeStatus=null;stravaHomeLive=null;stravaHomeLast=null;stravaHomeCounts=null;renderStravaHome();});
 document.addEventListener('icsa:languagechange',stravaHomeLabels);
-stravaHomeLabels();
+stravaHomeLabels();primeStravaHome();window.addEventListener('vride-cloud-status',primeStravaHome);
 
 const stravaIntroDialog=mountStravaPreviewIntro({dialog:$('stravaPreviewIntroDialog'),language:()=>window.ICSA_I18N?.language||'en',onChoice:choice=>{const action=stravaPreviewIntro.choose(choice);if(action==='connect')$('connectStravaSettings').click();if(action==='enable')$('enableStravaPreviewSettings').click();}});
 const stravaPreviewIntro=createStravaPreviewIntroController({getOwner:()=>window.vrideAccountUid||null,storage:localStorage,disabled:()=>PRIVATE_SOURCE_QA||testTrainerEnabled,getStatus:()=>refreshStravaSettingsStatus(),showIntro:stravaIntroDialog.show,hideIntro:stravaIntroDialog.hide,checkPreview:state=>{stravaPreviewOwner=window.vrideAccountUid||null;return stravaPreview.check(state);},clearPreview:()=>stravaPreview.clear()});
@@ -8677,7 +8683,8 @@ async function refreshStravaSettingsStatus(callbackResult = '') {
     const state = await response.json();
     if(uid!==window.vrideAccountUid||generation!==stravaStatusGeneration)return null;
     if (!response.ok) throw new Error(state.error || stravaSettingsT('Could not check your Strava connection.'));
-    stravaHomeStatus=state;loadStravaHomeLast();
+    stravaHomeStatus=state;loadStravaHomeLast();cacheStravaHomeStatus(state);
+    if(Number.isSafeInteger(state.archiveRideCount)&&Number.isSafeInteger(state.stravaRideCount))window.dispatchEvent(new CustomEvent('vride-archive-counts',{detail:{uid,total:state.archiveRideCount,strava:state.stravaRideCount,source:'server'}}));
     updateStravaSync(state);renderStravaHome();
     const available=!!(state.configured&&state.connected&&state.previewAvailable);$('stravaPreviewSettings').hidden=!available;$('enableStravaPreviewSettings').hidden=!available||state.previewConsented;$('disableStravaPreviewSettings').hidden=!available||!state.previewConsented;$('stravaPreviewControls').hidden=!available||!state.previewConsented;
     stravaPreviewIntro.update(uid,state);
@@ -12719,6 +12726,8 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   const scheduleArchiveCounts=()=>{clearTimeout(archiveCountTimer);archiveCountTimer=setTimeout(()=>void refreshArchiveCounts(),500);};
   window.addEventListener('vride-archive-changed',scheduleArchiveCounts);window.addEventListener('vride-cloud-status',scheduleArchiveCounts);
   window.addEventListener('vride-auth-state-changing',()=>{archiveCounts=null;archiveCountGen++;});
+  // Exact counts from the server status (Firebase Admin) are used as soon as they arrive.
+  window.addEventListener('vride-archive-counts',event=>{const d=event.detail;if(d?.source!=='server'||d.uid!==(window.vrideAccountUid??null)||!Number.isSafeInteger(d.total))return;archiveCounts={total:d.total,strava:d.strava};if(!$('rideHistoryDialog').open)$('recentRideCount').textContent=landingRideCount();});
   scheduleArchiveCounts();
   function renderActivityHistory() { if($('rideHistoryDialog').open)historyUI.render(); else $('recentRideCount').textContent=landingRideCount(); }
   renderActivityHistory();

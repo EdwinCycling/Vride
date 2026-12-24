@@ -258,3 +258,16 @@ test('stored Strava rides feed calendar and analysis alongside vRide rides; miss
   assert.equal(totals.sensorCoverage.averageHeartRate, 1); assert.equal(totals.sensorMean.averagePower, 205);
   assert.equal(aggregateSummaries(index.rows, { period: 'year' })[0].metrics.distanceMeters, 80000);
 });
+
+test('status returns exact server-side archive counts for the home tiles', async () => {
+  const s = setup();
+  await s.connect('tok-A');
+  let status = (await s.api('/api/strava/status', 'tok-A')).json;
+  assert.equal(status.stravaRideCount, 0); assert.equal(status.archiveRideCount, 0);
+  s.strava.activities.push(activity('201', '2026-11-01T08:00:00Z'), activity('202', '2026-11-02T08:00:00Z'));
+  await s.sync('tok-A', { mode: 'year', year: 2026 });
+  s.db.docs.set('users/ownerA/rideArchive/strava-export-999', { source: 'user-supplied-strava-bulk-export', calendarYear: 2025 });
+  status = (await s.api('/api/strava/status', 'tok-A')).json;
+  assert.equal(status.stravaRideCount, 2); assert.equal(status.archiveRideCount, 3);
+  assert.equal((await s.api('/api/strava/status', 'tok-B')).json.archiveRideCount, 0);
+});

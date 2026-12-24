@@ -57,6 +57,7 @@ export function createFakeFirestore() {
     const q = {
       where: (field, op, value) => { if (op !== '==') throw Error('Only == supported'); return query(path, [...filters, [field, value]], max); },
       limit: n => query(path, filters, n),
+      count: () => ({ get: async () => { const s = await q.get(); return { data: () => ({ count: s.size }) }; } }),
       get: async () => {
         const out = [];
         for (const [p, data] of [...docs].sort(([a], [b]) => a.localeCompare(b))) {

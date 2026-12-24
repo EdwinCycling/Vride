@@ -211,7 +211,9 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     if (route === 'status' && request.method === 'GET') {
       const connection = await store.getConnection(uid);
       const progress=connection?.syncConsentVersion===SYNC_CONSENT&&store.getSyncSummary?await store.getSyncSummary(uid):null;
-      return json({ connected: Boolean(connection), athlete: connection?.athlete || null,
+      let counts=null;
+      if(typeof store.getArchiveCounts==='function')try{counts=await store.getArchiveCounts(uid);}catch{counts=null;}
+      return json({ connected: Boolean(connection),archiveRideCount:Number.isSafeInteger(counts?.total)?counts.total:null,stravaRideCount:Number.isSafeInteger(counts?.strava)?counts.strava:null, athlete: connection?.athlete || null,
         scope: connection?.scope || null, configured: configured(),syncAvailable:syncAvailable(),syncEnabled:syncAvailable()&&connection?.syncConsentVersion===SYNC_CONSENT&&hasScope(connection.scope,'activity:read_all'),syncFirstYear:progress?.firstYear||null,syncCompletedYears:progress?.completedYears||[],syncLastCompletedAt:progress?.lastCompletedAt||null,syncRetryAt:progress?.retryAt>now()?progress.retryAt:null,previewAvailable:previewEnabled(),previewConsented:previewEnabled()&&consented(connection),...(previewEnabled()&&consented(connection)?{previewLastSuccessfulAt:connection.previewLastSuccessfulAt||null,previewNextCheckAt:connection.previewNotBefore||null}:{}) });
     }
     if(route==='logout'&&request.method==='POST')return json({signedOut:true});
