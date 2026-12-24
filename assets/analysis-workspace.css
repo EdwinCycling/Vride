@@ -245,3 +245,17 @@
 #analysisWorkspaceDialog .aw-indiana-map{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;background:#153830;border:1px solid #315b50;border-radius:10px;cursor:crosshair}
 #analysisWorkspaceDialog .aw-indiana-row{display:grid;grid-template-columns:minmax(120px,2fr) minmax(80px,1fr) minmax(100px,1fr) minmax(55px,.6fr) minmax(90px,1fr);align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #dce8e1;font-size:13px}
 @media(max-width:760px){#analysisWorkspaceDialog .aw-indiana-row{grid-template-columns:1fr 1fr}#analysisWorkspaceDialog .aw-list-controls{align-items:stretch}}
+#analysisWorkspaceDialog .aw-indiana-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px;align-items:start}
+#analysisWorkspaceDialog .aw-indiana-summary{min-width:0;border:1px solid #c9ded4;background:#f5faf7;border-radius:12px;padding:14px}
+#analysisWorkspaceDialog .aw-indiana-summary h4{margin:0 0 5px;color:#175b4d;font-size:16px}
+#analysisWorkspaceDialog .aw-indiana-summary>.aw-muted{margin:0 0 10px;line-height:1.45}
+#analysisWorkspaceDialog .aw-indiana-summary .aw-indiana-summary{padding:0;border:0;background:transparent}
+#analysisWorkspaceDialog .aw-indiana-table-scroll{overflow:auto;max-height:420px;scrollbar-width:thin}
+#analysisWorkspaceDialog .aw-indiana-table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;color:#24483e}
+#analysisWorkspaceDialog .aw-indiana-table th,#analysisWorkspaceDialog .aw-indiana-table td{padding:8px 7px;text-align:left;border-bottom:1px solid #d5e5dd;vertical-align:top}
+#analysisWorkspaceDialog .aw-indiana-table th{position:sticky;top:0;background:#dcece3;color:#235747;font-weight:700;z-index:1}
+#analysisWorkspaceDialog .aw-indiana-table tbody tr:nth-child(even){background:#eaf3ed}
+#analysisWorkspaceDialog .aw-indiana-best{display:grid;gap:3px}
+#analysisWorkspaceDialog .aw-indiana-best small{color:#48685c}
+#analysisWorkspaceDialog .aw-indiana-summary>.aw-button{margin-top:8px}
+@media(max-width:850px){#analysisWorkspaceDialog .aw-indiana-summary-grid{grid-template-columns:minmax(0,1fr)}}

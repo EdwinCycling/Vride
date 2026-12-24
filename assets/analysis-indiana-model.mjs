@@ -60,11 +60,12 @@ export async function loadIndianaHistory({service,years,owner,getOwner,untilDay,
 
 /** Scores follow chronological visits across all supplied history. Equal-time
  * rides sharing a tile have an ambiguous order and receive no point score. */
-export function analyzeIndiana(rides,{start,end,selectedIds=null,metadata=new Map(),overrides=new Map(),defaultGroup=null,variant='script'}={}){
+export function analyzeIndiana(rides,{start,end,selectedIds=null,metadata=new Map(),overrides=new Map(),defaultGroup=null,variant='script',countryForTile=null}={}){
  if(!Array.isArray(rides)||!start||!end||start>=end||!['script','sheet'].includes(variant))throw RangeError('Invalid Indiana selection');
  const ids=new Set(),sorted=rides.slice().sort((a,b)=>a.startEpochMs-b.startEpochMs||a.id.localeCompare(b.id));
  for(const r of sorted){if(ids.has(r.id)||!Number.isSafeInteger(r.startEpochMs)||!Array.isArray(r.tileIds)||r.tileIds.some(id=>!validTile(id)))throw Error('Invalid Indiana ride');ids.add(r.id);}
  const allVisits=new Map(),periodVisits=new Map(),newTiles=new Set(),results=[];
+ const countryTenths=countryForTile?new Map():null;let unassignedTenths=0;
  let knownTenths=0,scored=0;
  for(let i=0;i<sorted.length;){
   let j=i+1;while(j<sorted.length&&sorted[j].startEpochMs===sorted[i].startEpochMs)j++;
@@ -78,7 +79,12 @@ export function analyzeIndiana(rides,{start,end,selectedIds=null,metadata=new Ma
    for(const id of r.tiles){const prior=allVisits.get(id)??0;if(!prior)fresh++;if(shared.get(id)>1){ambiguous=true;if(!prior)freshAmbiguous=true;}if(groupSize!=null)tenths+=indianaPointsTenths(prior,groupSize,variant);
     if(selected){periodVisits.set(id,(periodVisits.get(id)??0)+1);if(!prior)newTiles.add(id);}
    }
-   if(selected){const points=groupSize==null||ambiguous?null:tenths/10;if(points!==null){knownTenths+=tenths;scored++;}
+   if(selected){const points=groupSize==null||ambiguous?null:tenths/10;if(points!==null){knownTenths+=tenths;scored++;
+     if(countryTenths)for(const id of r.tiles){
+      const score=indianaPointsTenths(allVisits.get(id)??0,groupSize,variant),code=countryForTile(id);
+      if(code)countryTenths.set(code,(countryTenths.get(code)??0)+score);else unassignedTenths+=score;
+     }
+    }
     results.push({id:r.id,day:r.day,startEpochMs:r.startEpochMs,name:meta?.routeName??'',groupSize:groupSize??null,recordedGroup:recorded,
      tileCount:r.tiles.size,newTiles:freshAmbiguous?null:fresh,points,ambiguous});}
   }
@@ -88,5 +94,45 @@ export function analyzeIndiana(rides,{start,end,selectedIds=null,metadata=new Ma
  const snake=connectedLegacyTiles([...periodVisits.keys()],{wrapLongitude:true});
  return {rides:results,visits:periodVisits,newTiles,snake:new Set(snake.largestTileIds),components:snake.componentCount,
   uniqueTiles:periodVisits.size,scored,unscored:results.length-scored,knownPoints:scored?knownTenths/10:null,
-  totalPoints:scored&&scored===results.length?knownTenths/10:null};
+  totalPoints:scored&&scored===results.length?knownTenths/10:null,
+  countryPoints:countryTenths?new Map([...countryTenths].map(([code,score])=>[code,score/10])):null,
+  unassignedCountryPoints:countryTenths?unassignedTenths/10:null};
+}
+
+/** Calendar summaries use the same scored rides and first-ever tiles as the
+ * main analysis. A tile is counted once per year, and only once as new. */
+export function summarizeIndiana(data,historyRides){
+ const history=new Map(historyRides.map(r=>[r.id,r])),years=new Map(),months=new Map();
+ const weekdays=Array.from({length:7},(_,i)=>({key:i,rides:0,scored:0,knownTenths:0}));
+ const assignedNew=new Set();
+ const bucket=(map,key)=>{
+  if(!map.has(key))map.set(key,{key,rides:0,scored:0,knownTenths:0,newTiles:0,best:null,bestTies:0,tiles:new Set()});
+  return map.get(key);
+ };
+ function add(b,r){
+  b.rides++;
+  if(r.points==null)return;
+  b.scored++;b.knownTenths+=Math.round(r.points*10);
+  if('best' in b){
+   if(!b.best||r.points>b.best.points){b.best=r;b.bestTies=1;}
+   else if(r.points===b.best.points)b.bestTies++;
+  }
+ }
+ for(const r of data.rides){
+  const original=history.get(r.id);if(!original)throw Error('Missing Indiana ride');
+  const year=bucket(years,r.day.slice(0,4)),month=bucket(months,r.day.slice(0,7));
+  add(year,r);add(month,r);
+  const day=(new Date(r.day+'T12:00:00Z').getUTCDay()+6)%7;add(weekdays[day],r);
+  for(const id of new Set(original.tileIds)){
+   year.tiles.add(id);
+   if(data.newTiles.has(id)&&!assignedNew.has(id)){assignedNew.add(id);year.newTiles++;month.newTiles++;}
+  }
+ }
+ const orderedYears=[...years.values()].sort((a,b)=>a.key.localeCompare(b.key)),cumulative=new Set();
+ for(const year of orderedYears){for(const id of year.tiles)cumulative.add(id);year.uniqueTiles=year.tiles.size;year.cumulativeTiles=cumulative.size;delete year.tiles;}
+ const orderedMonths=[...months.values()].sort((a,b)=>a.key.localeCompare(b.key));
+ for(const month of orderedMonths)delete month.tiles;
+ const rankedMonths=orderedMonths.filter(m=>m.scored>0).slice().sort((a,b)=>b.knownTenths-a.knownTenths||a.key.localeCompare(b.key));
+ const mostAdventurous=rankedMonths.length?rankedMonths.filter(m=>m.knownTenths===rankedMonths[0].knownTenths):[];
+ return {years:orderedYears.reverse(),months:orderedMonths.reverse(),weekdays,mostAdventurous};
 }

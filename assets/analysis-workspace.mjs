@@ -11,8 +11,8 @@ import {listWeatherCandidates,originalWeatherCheckpoints,weatherRideChoices,read
 import {loadFixedPublicWeather} from './history-weather-public-archive.mjs';
 import {loadFixedBagPlaces} from './history-bag-place-index.mjs';
 import {mountOrangeList,mountSkc} from './analysis-orange-lists.mjs';
-import {mountIndiana} from './analysis-indiana-ui.mjs';
-import {loadIndianaHistory} from './analysis-indiana-model.mjs';
+import {mountIndiana} from './analysis-indiana-ui.mjs?v=2';
+import {loadIndianaHistory} from './analysis-indiana-model.mjs?v=2';
 import {mountAdvancedAnalysis,ADVANCED_ANALYSIS_PAGES} from './analysis-advanced.mjs?v=5';
 import {buildSummaryIndex,filterSummaries,summaryTotals,rankSummaries,eddington,nextDay,localDateKey,calendarSeries} from './analytics-summary.mjs';
 import {resolveAnalysisPeriod,archiveYearsForPeriod,archiveErrorCode,findRideRows,findRangeFromInput,paginateAnalysisRows,buildAnalysisView,FIND_METRICS,TYPES,canonicalFindPreset,rawFindRanges,calendarBuckets,activityGranularity,adjacentMonth} from './analysis-workspace-model.mjs?v=2';

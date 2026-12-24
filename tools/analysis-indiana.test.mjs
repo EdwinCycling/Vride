@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {indianaPointsTenths,loadIndianaHistory,analyzeIndiana,indianaMapCells} from '../assets/analysis-indiana-model.mjs';
+import {indianaPointsTenths,loadIndianaHistory,analyzeIndiana,indianaMapCells,summarizeIndiana} from '../assets/analysis-indiana-model.mjs';
 import {connectedLegacyTiles} from '../assets/analytics-explorer.mjs';
 
 const tile='T:1040:100';
@@ -41,6 +41,39 @@ test('unknown group and ambiguous equal-start visits are not scored',()=>{
  assert.equal(result.rides[2].newTiles,0);
  assert.equal(result.totalPoints,null);
  assert.throws(()=>analyzeIndiana([...rides,rides[0]],selection));
+});
+
+test('calendar summaries retain historical visits and split points by tile country',()=>{
+ const [a,b,c,d,e]=[0,1,2,3,4].map(i=>'T:100:'+i);
+ const rides=[
+  ride('old','2025-12-01','10:00:00',[a]),
+  ride('excluded','2026-01-01','10:00:00',[a,b]),
+  ride('feb','2026-02-01','10:00:00',[b,c,c]),
+  ride('mar','2026-03-01','10:00:00',[c,d]),
+  ride('next','2027-01-01','10:00:00',[d,e])
+ ];
+ const codes=new Map([[a,'NL'],[b,'NL'],[c,'BE'],[e,'NL']]);
+ const data=analyzeIndiana(rides,{start:'2026-01-01',end:'2028-01-01',
+  selectedIds:new Set(['feb','mar','next']),defaultGroup:1,countryForTile:id=>codes.get(id)??null});
+ assert.equal(data.totalPoints,102);
+ assert.deepEqual([...data.countryPoints].sort(),[['BE',34],['NL',34]]);
+ assert.equal(data.unassignedCountryPoints,34);
+ const summary=summarizeIndiana(data,rides);
+ assert.deepEqual(summary.years.map(y=>[y.key,y.uniqueTiles,y.cumulativeTiles,y.newTiles,y.knownTenths,y.bestTies]),
+  [['2027',2,4,1,340,1],['2026',3,3,2,680,2]]);
+ assert.deepEqual(summary.months.map(m=>[m.key,m.newTiles,m.best.id]),[['2027-01',1,'next'],['2026-03',1,'mar'],['2026-02',1,'feb']]);
+ assert.equal(summary.mostAdventurous.length,3);
+ assert.equal(summary.weekdays.reduce((sum,b)=>sum+b.knownTenths,0),1020);
+});
+
+test('summaries and country totals do not invent scores for unknown groups or simultaneous rides',()=>{
+ const rides=[ride('a','2026-02-01','10:00:00'),ride('b','2026-02-01','10:00:00'),
+  ride('c','2026-02-02','10:00:00',['T:1040:101'])];
+ const data=analyzeIndiana(rides,{...selection,countryForTile:()=> 'NL'});
+ const summary=summarizeIndiana(data,rides);
+ assert.equal(data.countryPoints.size,0);assert.equal(data.unassignedCountryPoints,0);
+ assert.equal(summary.years[0].newTiles,2);assert.equal(summary.years[0].best,null);
+ assert.equal(summary.mostAdventurous.length,0);
 });
 
 test('geographic components connect across the antimeridian only when requested',()=>{
