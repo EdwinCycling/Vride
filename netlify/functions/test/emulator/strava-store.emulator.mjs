@@ -39,6 +39,10 @@ const b = await store.saveSyncHeaders('ownerB', entries(['2001']), 1);
 assert.equal(b.added, 1); assert.equal((await archive('ownerA')).length, 4);
 pass('owner B writes only below users/ownerB');
 
+assert.deepEqual(await store.getArchiveCounts('ownerA'), { total: 4, strava: 3 });
+assert.deepEqual(await store.getArchiveCounts('ownerB'), { total: 1, strava: 1 });
+pass('archive counts are exact and owner-scoped (aggregation queries)');
+
 const state = await store.getSyncState('ownerA', '42', 1);
 const cp = await store.getSyncCheckpoint('ownerA', 'full', { athleteId: '42', consentAt: 1, page: 1, before: 1766570000, after: null });
 await Promise.all([store.advanceSync('ownerA', cp, { done: false, firstYear: 2024, latestStartMs: 5, mode: 'full', at: 1 }), store.advanceSync('ownerA', cp, { done: false, firstYear: 2023, latestStartMs: 9, mode: 'full', at: 1 })]);

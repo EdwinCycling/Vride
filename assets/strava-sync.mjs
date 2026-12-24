@@ -124,26 +124,34 @@ const fmtTime=(ms,nl)=>{try{return new Date(ms).toLocaleString(nl?'nl-NL':'en-GB
 const pair=(u,l)=>u===null||u===undefined||l===null||l===undefined?'–':u+'/'+l;
 
 /**
- * Text and state for the Strava home tile. Hidden unless Strava is connected.
- * `status` is /api/strava/status, `last` the last final sync result, `live` the
- * running progress and `counts` the owner archive counts ({total,strava}).
+ * Cockpit text and state for the Strava home tile. Hidden unless Strava is connected.
+ * `status` is /api/strava/status (it carries exact server-side archive counts),
+ * `last` the last final sync result, `live` the running progress and `counts`
+ * optional client-side archive counts ({total,strava}). Never shows a "counting" state.
  */
 export function stravaTileModel({status=null,running=false,live=null,last=null,counts=null,nl=true,now=Date.now()}={}){
   const t=(a,b)=>nl?a:b;
   if(status?.connected!==true)return {visible:false};
-  const enabled=status.syncEnabled===true,ridesText=Number.isSafeInteger(counts?.strava)?t(counts.strava+(counts.strava===1?' Strava-rit':' Strava-ritten')+' opgeslagen',counts.strava+(counts.strava===1?' Strava ride':' Strava rides')+' saved'):t('Ritten tellen…','Counting rides…');
-  let state='idle',line,action=t('Sync nu','Sync now');
+  const enabled=status.syncEnabled===true;
+  const strava=Number.isSafeInteger(counts?.strava)?counts.strava:Number.isSafeInteger(status.stravaRideCount)?status.stravaRideCount:null;
+  const total=Number.isSafeInteger(counts?.total)?counts.total:Number.isSafeInteger(status.archiveRideCount)?status.archiveRideCount:null;
+  const countText=strava===null?'':t(strava+(strava===1?' Strava-rit':' Strava-ritten'),strava+(strava===1?' Strava ride':' Strava rides'));
   const retryAt=Number.isFinite(status.syncRetryAt)&&status.syncRetryAt>now?status.syncRetryAt:last?.status==='waiting'&&Number.isFinite(last.retryAt)&&last.retryAt>now?last.retryAt:null;
-  if(running){state='running';action=t('Bezig…','Syncing…');const n=live?.added||0;
-    line=live?.status==='retrying'?t('Opnieuw proberen ('+live.attempt+'/3) · '+n+' opgeslagen','Retrying ('+live.attempt+'/3) · '+n+' saved'):t('Bezig met synchroniseren · '+n+' nieuw opgeslagen','Syncing · '+n+' new saved');}
-  else if(!enabled){state='disabled';action=t('Sync inschakelen','Enable sync');line=t('Verbonden · ritsync staat nog uit','Connected · ride sync is off');}
-  else if(retryAt){state='waiting';line=t('Strava-limiet: pauze tot '+fmtTime(retryAt,true),'Strava limit: paused until '+fmtTime(retryAt,false));}
-  else if(last&&(last.status==='error'||last.status==='refresh-error')){state='error';line=t('Laatste sync niet afgerond','Last sync did not finish')+(last.added?t(' · '+last.added+' opgeslagen',' · '+last.added+' saved'):'');}
-  else if(last?.status==='revoked'){state='error';line=t('Strava-toegang ingetrokken','Strava access withdrawn');}
-  else{const at=last?.at||status.syncLastCompletedAt;line=t('Verbonden','Connected')+(at?t(' · laatste sync '+fmtTime(at,true),' · last sync '+fmtTime(at,false)):'');}
-  const fresh=last&&Number.isSafeInteger(last.added)&&!running?(last.added===0?t('geen nieuwe ritten','no new rides'):'+'+last.added+t(' nieuw',' new')):null;
+  const lastAt=Math.max(Number(last?.checkedAt)||0,Number(last?.at)||0,Number(status.syncLastCompletedAt)||0)||null;
+  let state='idle',badge=t('Verbonden','Connected'),when=lastAt?t('laatste sync ','last sync ')+fmtTime(lastAt,nl):t('nog niet gesynchroniseerd','not synced yet'),action=t('Sync nu','Sync now'),fresh='';
+  if(status.cached&&!running){when=t('Status ophalen…','Fetching status…');}
+  if(running){state='running';const batch=(live?.debug?.pages||0)+(live?.debug?.partialBatches||0)+1,mode=live?.mode;
+    badge=live?.status==='retrying'?t('Opnieuw proberen '+live.attempt+'/3','Retrying '+live.attempt+'/3'):mode==='incremental'?t('Controleren','Checking'):t('Synchroniseren','Syncing');
+    when=live?.status==='retrying'?t('tijdelijke fout, wacht even…','temporary error, waiting…'):mode==='incremental'?t('Controleren op nieuwe ritten…','Checking for new rides…'):t('Synchroniseren ('+(mode==='year'?live.year:'alle jaren')+' · batch '+batch+')…','Syncing ('+(mode==='year'?live.year:'all years')+' · batch '+batch+')…');
+    action=t('Bezig…','Syncing…');fresh=(live?.added||0)>0?'+'+live.added+t(' nieuw opgeslagen',' new saved'):mode==='incremental'?'':t('Ritten opslaan…','Saving rides…');}
+  else if(!enabled){state='disabled';badge=t('Sync uit','Sync off');when=t('Strava verbonden','Strava connected');action=t('Sync inschakelen','Enable sync');}
+  else if(retryAt){state='waiting';badge=t('Strava-limiet','Strava limit');when=t('pauze tot ','paused until ')+fmtTime(retryAt,nl);}
+  else if(last?.status==='revoked'){state='error';badge=t('Toegang ingetrokken','Access withdrawn');}
+  else if(last&&(last.status==='error'||last.status==='refresh-error'||last.status==='paused')){state='error';badge=t('Niet afgerond','Not finished');}
+  if(!running&&last&&Number.isSafeInteger(last.added))fresh=last.added===0?(state==='idle'?t('Bijgewerkt','Up to date'):''):'+'+last.added+t(' nieuw',' new');
   if(!running&&enabled&&last?.resume)action=t('Sync hervatten','Resume sync')+(last.resume.year?' ('+last.resume.year+')':'');
-  return {visible:true,state,line,meta:ridesText+(fresh?' · '+fresh:''),action,actionDisabled:running,resume:!running&&enabled&&last?.resume?last.resume:null};
+  return {visible:true,state,badge,when,count:countText,fresh,strava,total,
+    line:badge+(when?' · '+when:''),meta:[countText,fresh].filter(Boolean).join(' · '),action,actionDisabled:running,resume:!running&&enabled&&last?.resume?last.resume:null};
 }
 
 /** Multi-line debug report for the "laatste sync-details" panel. Never contains tokens. */

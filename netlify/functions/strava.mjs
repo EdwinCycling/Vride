@@ -237,6 +237,12 @@ export function createStore(db) {
         tx.update(cref,{offset,offsetId:String(offsetId)});
       });
     },
+    async getArchiveCounts(uid) {
+      // Aggregation queries: exact counts without reading ride documents.
+      const rides=userRef(uid).collection('rideArchive');
+      const [total,strava]=await Promise.all([rides.count().get(),rides.where('source','==','strava-api').count().get()]);
+      return {total:total.data().count,strava:strava.data().count};
+    },
     async getSyncSummary(uid) {
       const s=await syncStateRef(uid).get();
       if(!s.exists)return null;const v=s.data();
