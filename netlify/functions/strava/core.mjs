@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { createSyncPageHandler, SYNC_CONSENT, parseStravaJson, planApiRide } from './sync.mjs';
+import { createSyncPageHandler, SYNC_CONSENT, StravaRevokedError, parseStravaJson, planApiRide } from './sync.mjs';
 import { isAllowedRequestOrigin, needsTokenRefresh } from './oauthHelpers.mjs';
 import { fetchStravaActivityDetailAndStreams, sanitizeStravaStreams, extractRateLimits } from './stravaApi.mjs';
 
@@ -63,6 +63,8 @@ async function accessToken({ uid, store, config, fetchImpl, now }) {
         body: JSON.stringify({ client_id: config.clientId, client_secret: config.clientSecret,
           grant_type: 'refresh_token', refresh_token: refreshToken }),
       });
+      // 400/401 on refresh means the athlete revoked access or the grant is invalid.
+      if (response.status === 400 || response.status === 401) throw new StravaRevokedError('Strava access was withdrawn. Reconnect Strava.');
       if (!response.ok) throw new Error('Could not refresh Strava access. Reconnect Strava.');
       const result = await response.json();
       if (!result.access_token || !result.refresh_token || !Number.isFinite(result.expires_at)) {
@@ -88,6 +90,8 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
   if (!verifyIdToken || !store || !config) throw new TypeError('Missing Strava handler dependency.');
   const configured = () => Boolean(config.clientId && config.clientSecret && config.callbackUrl && config.appOrigin);
   const previewEnabled = () => configured() && config.readPreviewEnabled === true;
+  // Persistent ride sync is an explicit server-side switch (STRAVA_SYNC_ENABLED=true).
+  const syncAvailable = () => configured() && config.syncEnabled === true;
   const previewDisabled = () => json({error:'Strava new-ride preview is not enabled.'},403);
   const retryResponse = retryAfter => json({error:'Strava preview is rate limited. Try again later.',retryAfter},429,{'Retry-After':String(retryAfter)});
 
@@ -129,6 +133,9 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     if (!uid) return json({ error: 'Sign in first.' }, 401);
     if (['start-sync','sync-page','activities','activity-detail'].includes(route) &&
         identity.firebase?.sign_in_provider==='anonymous') return json({error:'Sign in with an account first.'},401);
+
+    if (['start-sync','sync-page','activities','activity-detail'].includes(route) && !syncAvailable())
+      return json({error:'Strava ride sync is not enabled on this server.'},403);
 
     if ((route === 'start' || route === 'start-preview' || route === 'start-sync') &&
         (request.method === 'POST'||(path==='/api/auth/url'&&request.method==='GET'))) {
@@ -205,15 +212,20 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       const connection = await store.getConnection(uid);
       const progress=connection?.syncConsentVersion===SYNC_CONSENT&&store.getSyncSummary?await store.getSyncSummary(uid):null;
       return json({ connected: Boolean(connection), athlete: connection?.athlete || null,
-        scope: connection?.scope || null, configured: configured(),syncEnabled:connection?.syncConsentVersion===SYNC_CONSENT&&hasScope(connection.scope,'activity:read_all'),syncFirstYear:progress?.firstYear||null,previewAvailable:previewEnabled(),previewConsented:previewEnabled()&&consented(connection),...(previewEnabled()&&consented(connection)?{previewLastSuccessfulAt:connection.previewLastSuccessfulAt||null,previewNextCheckAt:connection.previewNotBefore||null}:{}) });
+        scope: connection?.scope || null, configured: configured(),syncAvailable:syncAvailable(),syncEnabled:syncAvailable()&&connection?.syncConsentVersion===SYNC_CONSENT&&hasScope(connection.scope,'activity:read_all'),syncFirstYear:progress?.firstYear||null,syncCompletedYears:progress?.completedYears||[],syncLastCompletedAt:progress?.lastCompletedAt||null,syncRetryAt:progress?.retryAt>now()?progress.retryAt:null,previewAvailable:previewEnabled(),previewConsented:previewEnabled()&&consented(connection),...(previewEnabled()&&consented(connection)?{previewLastSuccessfulAt:connection.previewLastSuccessfulAt||null,previewNextCheckAt:connection.previewNotBefore||null}:{}) });
     }
     if(route==='logout'&&request.method==='POST')return json({signedOut:true});
     if(route==='deauthorize'&&request.method==='POST'){
-      const token=await accessToken({uid,store,config,fetchImpl,now});
-      const response=await fetchImpl('https://www.strava.com/oauth/revoke',{method:'POST',
-        headers:{Authorization:'Basic '+Buffer.from(config.clientId+':'+config.clientSecret).toString('base64'),
-          'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token}),signal:AbortSignal.timeout(10000)});
-      if(!response.ok)return json({error:'Strava could not revoke access.'},502);
+      if(!await store.getConnection(uid))return json({connected:false});
+      let token=null;
+      try{token=await accessToken({uid,store,config,fetchImpl,now});}
+      catch(error){if(!(error instanceof StravaRevokedError))throw error;}
+      if(token){
+        // Strava's documented revocation endpoint. Tokens never leave the server.
+        const response=await fetchImpl('https://www.strava.com/oauth/deauthorize',{method:'POST',
+          headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({access_token:token}),signal:AbortSignal.timeout(10000)});
+        if(!response.ok&&response.status!==401)return json({error:'Strava could not revoke access.'},502);
+      }
       await store.deleteConnection(uid);return json({connected:false});
     }
     if((route==='activities'||route==='activity-detail')&&request.method==='GET'){

@@ -5,6 +5,8 @@ export const SYNC_CONSENT = 'strava-own-ride-sync-v1';
 const cycling = new Set(['Ride','VirtualRide','MountainBikeRide','GravelRide','EBikeRide','EMountainBikeRide','Handcycle','Velomobile']);
 const hash = text => createHash('sha256').update(text).digest('hex');
 const number = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
+// Strava estimates power without a meter. Only measured power is sensor data; otherwise null.
+const measured = (row, v) => row?.device_watts === true ? number(v) : null;
 const idString = v => typeof v === 'string' && /^[1-9]\d{0,29}$/.test(v) ? v : Number.isSafeInteger(v)&&v>0 ? String(v) : null;
 // Preserve the original decimal representation of Strava IDs before JS rounds them.
 export function parseStravaJson(text) {
@@ -35,13 +37,13 @@ export function planApiRide(row, athleteId) {
     pausedSeconds: elapsed === null ? null : elapsed - moving,
     ascentMeters: number(row.total_elevation_gain), descentMeters: null, maxElevationMeters: typeof row.elev_high === 'number' && Number.isFinite(row.elev_high) ? row.elev_high : null,
     workKj: number(row.kilojoules), calories: number(row.calories), samples: [],
-    summaryMetrics: {averagePower:number(row.average_watts), maximumPower:number(row.max_watts),
+    summaryMetrics: {averagePower:measured(row,row.average_watts), maximumPower:measured(row,row.max_watts),
       averageSpeedKmh:number(row.average_speed) === null ? null : row.average_speed * 3.6,
       maximumSpeedKmh:number(row.max_speed) === null ? null : row.max_speed * 3.6,
-      averageCadence:number(row.average_cadence), maximumCadence:null,
+      averageCadence:number(row.average_cadence) || null, maximumCadence:null,
       averageHeartRate:checked.averageHeartRate>0?checked.averageHeartRate:null, maximumHeartRate:checked.maxHeartRate>0?checked.maxHeartRate:null,
-      weightedAveragePower:number(row.weighted_average_watts)},
-    stravaApi: {sportType:kind, summaryOnly:true}
+      weightedAveragePower:measured(row,row.weighted_average_watts)},
+    stravaApi: {sportType:kind, summaryOnly:true, powerEstimated: row.device_watts !== true && number(row.average_watts) !== null}
   };
   const summaryJson = stable(summary);
   return {id:summary.id, header:{schemaVersion:1,source:'strava-api',externalId:id,rideType:summary.rideType,
@@ -49,62 +51,139 @@ export function planApiRide(row, athleteId) {
     startEpochMs:start,summaryJson,sampleCount:0,chunkCount:0,payloadHash:hash(summaryJson+'\n'),migrationId:''}};
 }
 
-export function createSyncPageHandler({store,fetchImpl,tokenFor,now=Date.now}) {
+export const SYNC_ZONE = 'Europe/Amsterdam';
+export const SYNC_MODES = new Set(['full','year','incremental']);
+const DAY_MS = 86400000, OVERLAP_MS = 2 * DAY_MS, PAGE_SIZE = 200;
+export class StravaRevokedError extends Error {}
+
+/** Local midnight on 1 January in the archive zone, as epoch milliseconds. */
+export function yearStartMs(year, timeZone = SYNC_ZONE) {
+  const guess = Date.UTC(year, 0, 1);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23',
+    year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+    .formatToParts(new Date(guess)).map(p => [p.type, p.value]));
+  const local = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute));
+  return guess - (local - guess);
+}
+export const currentYear = (at, timeZone = SYNC_ZONE) =>
+  Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone }).format(new Date(at)));
+
+/**
+ * Validates the requested scan. `full` scans every activity, `year` one calendar
+ * year and `incremental` (startup) only rides after the last synced ride.
+ */
+export function parseSyncRequest(body, at) {
+  const mode = body?.mode === undefined ? 'full' : body.mode;
+  if (!SYNC_MODES.has(mode)) return null;
+  if (mode !== 'year') return body?.year === undefined || body?.year === null ? { mode, key: mode, year: null } : null;
+  const year = body?.year;
+  if (!Number.isInteger(year) || year < 2000 || year > currentYear(at)) return null;
+  return { mode, key: 'year-' + year, year };
+}
+
+/** The Strava window (epoch seconds) for a new checkpoint. */
+export function syncWindow(request, state, at) {
+  const nowSec = Math.floor(at / 1000);
+  if (request.mode === 'year') {
+    const after = Math.floor(yearStartMs(request.year) / 1000) - 1;
+    const before = Math.min(Math.floor(yearStartMs(request.year + 1) / 1000), nowSec);
+    return { after, before };
+  }
+  if (request.mode === 'incremental') {
+    // Small overlap so late uploads near the watermark are seen; IDs dedupe them.
+    const mark = Number.isSafeInteger(state?.latestStartMs) && state.latestStartMs > 0
+      ? state.latestStartMs - OVERLAP_MS : yearStartMs(currentYear(at));
+    return { after: Math.max(0, Math.min(Math.floor(mark / 1000), nowSec - 1)), before: nowSec };
+  }
+  return { after: null, before: nowSec };
+}
+
+function retryFromLimits(limits, response, at) {
+  const daily = limits.readLimitDaily !== null && limits.readUsageDaily !== null && limits.readUsageDaily >= limits.readLimitDaily;
+  const nextQuarter = (Math.floor(at / 900000) + 1) * 900000;
+  const nextDay = (Math.floor(at / DAY_MS) + 1) * DAY_MS;
+  const retryHeader = Number(response?.headers?.get('Retry-After'));
+  return Math.max(daily ? nextDay : nextQuarter, Number.isFinite(retryHeader) && retryHeader > 0 ? at + retryHeader * 1000 : 0);
+}
+
+const noStore = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+const reply = (body, status = 200) => Response.json(body, { status, headers: noStore });
+
+export function createSyncPageHandler({ store, fetchImpl, tokenFor, now = Date.now }) {
   return async function syncPage(uid, body) {
+    const at = now();
     const connection = await store.getConnection(uid);
     if (!connection?.athlete?.id || connection.syncConsentVersion !== SYNC_CONSENT ||
         !String(connection.scope || '').split(/[ ,]+/).includes('activity:read_all'))
-      return Response.json({error:'Enable Strava ride sync first.'},{status:403});
-    const progress=await store.getSyncProgress(uid,connection.athlete.id,connection.syncConsentAt);
-    if(progress.retryAt>now())return Response.json({error:'Strava rate limit reached. Resume after the waiting period.',retryAt:progress.retryAt},{status:429});
-    const {page,before}=progress;
-    if (!Number.isSafeInteger(page) || page < 1 || page > 10000 || !Number.isSafeInteger(before) ||
-        before <= 0 || before > Math.floor(now()/1000))
-      return Response.json({error:'Invalid sync page.'},{status:400});
-    const token = await tokenFor();
-    const response = await fetchStravaActivitiesPage(token,page,before,fetchImpl);
-    const limits=extractRateLimits(response.headers);
-    if (response.status === 429) {
-      const retryHeader=Number(response.headers.get('Retry-After'));
-      const daily=limits.readLimitDaily!==null&&limits.readUsageDaily!==null&&limits.readUsageDaily>=limits.readLimitDaily;
-      const nextQuarter=(Math.floor(now()/900000)+1)*900000;
-      const nextDay=(Math.floor(now()/86400000)+1)*86400000;
-      const retryAt=Math.max(daily?nextDay:nextQuarter,Number.isFinite(retryHeader)&&retryHeader>0?now()+retryHeader*1000:0);
-      await store.deferSync(uid,progress,retryAt);
-      return Response.json({error:'Strava rate limit reached. Sync can resume later.',retryAt},{status:429});
+      return reply({ error: 'Enable Strava ride sync first.' }, 403);
+    const request = parseSyncRequest(body, at);
+    if (!request) return reply({ error: 'Invalid sync request.' }, 400);
+    const athleteId = String(connection.athlete.id), consentAt = connection.syncConsentAt;
+    const state = await store.getSyncState(uid, athleteId, consentAt);
+    // One rate-limit pause for all modes: never call Strava again before it ends.
+    if (state.retryAt > at) return reply({ error: 'Strava rate limit reached. Resume after the waiting period.', retryAt: state.retryAt, mode: request.mode }, 429);
+    const checkpoint = await store.getSyncCheckpoint(uid, request.key, { athleteId, consentAt, page: 1, ...syncWindow(request, state, at) });
+    const { page, before } = checkpoint, after = checkpoint.after ?? null;
+    if (!Number.isSafeInteger(page) || page < 1 || page > 10000 || !Number.isSafeInteger(before) || before <= 0 ||
+        before > Math.floor(at / 1000) || (after !== null && (!Number.isSafeInteger(after) || after < 0 || after >= before)))
+      return reply({ error: 'Invalid sync page.' }, 400);
+    let token;
+    try { token = await tokenFor(); }
+    catch (error) {
+      if (!(error instanceof StravaRevokedError)) throw error;
+      await store.disableSync(uid);
+      return reply({ error: 'Strava access was withdrawn. Reconnect Strava to sync again.', revoked: true }, 401);
     }
-    if (!response.ok) return Response.json({error:'Strava could not be read. Reconnect if access was withdrawn.'},{status:502});
+    const response = await fetchStravaActivitiesPage(token, page, before, fetchImpl, after);
+    const limits = extractRateLimits(response.headers);
+    if (response.status === 429) {
+      // Never retried automatically; the checkpoint stays where it was.
+      const retryAt = retryFromLimits(limits, response, at);
+      await store.deferSync(uid, retryAt);
+      return reply({ error: 'Strava rate limit reached. Sync can resume later.', retryAt, mode: request.mode }, 429);
+    }
+    if (response.status === 401) {
+      await store.disableSync(uid);
+      return reply({ error: 'Strava access was withdrawn. Reconnect Strava to sync again.', revoked: true }, 401);
+    }
+    if (!response.ok) return reply({ error: 'Strava could not be read. Reconnect if access was withdrawn.' }, 502);
     const rows = parseStravaJson(await response.text());
-    if (!Array.isArray(rows) || rows.length > 200) throw Error('Invalid Strava page.');
+    if (!Array.isArray(rows) || rows.length > PAGE_SIZE) throw Error('Invalid Strava page.');
     const current = await store.getConnection(uid);
-    if (current?.syncConsentVersion !== SYNC_CONSENT || current.athlete?.id !== connection.athlete.id ||
-        current.syncConsentAt !== connection.syncConsentAt) return Response.json({error:'Strava sync permission changed.'},{status:403});
+    if (current?.syncConsentVersion !== SYNC_CONSENT || String(current.athlete?.id) !== athleteId ||
+        current.syncConsentAt !== consentAt) return reply({ error: 'Strava sync permission changed.' }, 403);
+    // Rides uploaded from vRide to Strava are already in the owner's vRide history.
     const uploaded = new Set(await store.getAllUploadedActivityIds(uid));
     const plans = new Map();
+    let latestStartMs = null, skipped = 0;
     for (const row of rows) {
-      const plan = planApiRide(row, connection.athlete.id);
-      if (!plan || uploaded.has(plan.header.externalId) || String(row.external_id || '').startsWith('vride-'+uid+'-')) continue;
-      plans.set(plan.id,plan.header);
+      const plan = planApiRide(row, athleteId);
+      if (!plan) { skipped++; continue; }
+      latestStartMs = Math.max(latestStartMs ?? 0, plan.header.startEpochMs);
+      if (uploaded.has(plan.header.externalId) || String(row.external_id || '').startsWith('vride-' + uid + '-')) { skipped++; continue; }
+      plans.set(plan.id, plan.header);
     }
-    let added=0,review=0;const years=new Set();
-    for (const group of Array.from(plans).reduce((a,p,i)=>(i%50===0&&a.push([]),a[a.length-1].push(p),a),[]))
-    {
-      const saved=await store.saveSyncHeaders(uid,group,connection.syncConsentAt);
-      added+=saved.added;review+=saved.review;for(const year of saved.years)years.add(year);
+    let added = 0, review = 0, existing = 0, deleted = 0; const years = new Set();
+    const entries = Array.from(plans);
+    for (let i = 0; i < entries.length; i += 50) {
+      const saved = await store.saveSyncHeaders(uid, entries.slice(i, i + 50), consentAt);
+      added += saved.added; review += saved.review; existing += saved.existing || 0; deleted += saved.deleted || 0;
+      for (const year of saved.years) years.add(year);
     }
-    const done=rows.length<200;
-    const allYears=Array.from(plans.values(),h=>h.calendarYear);
-    if(Number.isInteger(progress.firstYear))allYears.push(progress.firstYear);
-    const firstYear=allYears.length?Math.min(...allYears):null;
-    await store.advanceSync(uid,progress,done,firstYear);
-    const dailyFull=limits.readLimitDaily!==null&&limits.readUsageDaily!==null&&limits.readUsageDaily>=limits.readLimitDaily;
-    const shortFull=limits.readLimit15Min!==null&&limits.readUsage15Min!==null&&limits.readUsage15Min>=limits.readLimit15Min;
-    let retryAt=null;
-    if(!done&&(dailyFull||shortFull)){
-      retryAt=dailyFull?(Math.floor(now()/86400000)+1)*86400000:(Math.floor(now()/900000)+1)*900000;
-      const next=await store.getSyncProgress(uid,connection.athlete.id,connection.syncConsentAt);
-      await store.deferSync(uid,next,retryAt);
+    const done = rows.length < PAGE_SIZE;
+    const planYears = Array.from(plans.values(), h => h.calendarYear);
+    const firstYear = planYears.length ? Math.min(...planYears) : null;
+    await store.advanceSync(uid, checkpoint, { done, firstYear, latestStartMs, mode: request.mode, year: request.year, at });
+    const nextState = await store.getSyncState(uid, athleteId, consentAt);
+    let retryAt = null;
+    const dailyFull = limits.readLimitDaily !== null && limits.readUsageDaily !== null && limits.readUsageDaily >= limits.readLimitDaily;
+    const shortFull = limits.readLimit15Min !== null && limits.readUsage15Min !== null && limits.readUsage15Min >= limits.readLimit15Min;
+    if (!done && (dailyFull || shortFull)) {
+      retryAt = dailyFull ? (Math.floor(at / DAY_MS) + 1) * DAY_MS : (Math.floor(at / 900000) + 1) * 900000;
+      await store.deferSync(uid, retryAt);
     }
-    return Response.json({added,review,years:[...years],firstYear,done,retryAt,rateLimit:limits},{headers:{'Cache-Control':'no-store'}});
+    return reply({ mode: request.mode, year: request.year, added, review, existing, deleted, skipped,
+      years: [...years], firstYear: Number.isInteger(nextState.firstYear) ? nextState.firstYear : firstYear,
+      done, retryAt, rateLimit: limits });
   };
 }

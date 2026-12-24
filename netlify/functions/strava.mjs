@@ -25,8 +25,15 @@ function getAdminApp() {
 const stateCollection = 'stravaOAuthStates';
 const connectionCollection = 'stravaConnections';
 const uploadCollection = 'stravaUploads';
+const syncCollection = 'stravaSyncProgress';
+const SYNC_CONSENT = 'strava-own-ride-sync-v1';
+const ARCHIVE_ID = /^strava-export-[1-9]\d{0,29}$/;
+const SYNC_KEY = /^(full|incremental|year-\d{4})$/;
+const UID = /^[A-Za-z0-9_-]{1,128}$/;
 
-function createStore(db) {
+export function createStore(db) {
+  const userRef = uid => { if (!UID.test(uid)) throw new Error('Invalid owner.'); return db.collection('users').doc(uid); };
+  const syncStateRef = uid => { if (!UID.test(uid)) throw new Error('Invalid owner.'); return db.collection(syncCollection).doc(uid); };
   const stateRef = id => db.collection(stateCollection).doc(id);
   const connectionRef = uid => db.collection(connectionCollection).doc(uid);
   const uploadRef = (uid, id) => db.collection(uploadCollection).doc(
@@ -130,6 +137,7 @@ function createStore(db) {
     },
     async deleteConnection(uid) {
       await connectionRef(uid).delete();
+      await this.clearSyncState(uid);
       while (true) {
         const uploads = await db.collection(uploadCollection).where('uid', '==', uid).limit(450).get();
         if (uploads.empty) break;
@@ -156,70 +164,99 @@ function createStore(db) {
       return result.docs.map(s=>uploadPreviewActivityId(s.data(),uid,s.data().rideId)).filter(Boolean);
     },
     async saveSyncHeaders(uid, entries, consentAt) {
-      if(entries.length>50)throw Error('Sync batch too large.');
+      if(!Array.isArray(entries)||entries.length>50)throw Error('Sync batch too large.');
+      userRef(uid);if(!entries.length)return {added:0,review:0,existing:0,deleted:0,years:[]};
       return db.runTransaction(async tx=>{
-        const connection=await tx.get(connectionRef(uid));
+        // All reads first (Firestore transaction rule), all paths below this owner only.
+        const user=userRef(uid);
+        const refs=entries.map(([id])=>{if(!ARCHIVE_ID.test(id))throw Error('Invalid archive ID.');return user.collection('rideArchive').doc(id);});
+        const deleted=entries.map(([id])=>user.collection('rideArchiveDeleted').doc(id));
+        const [connection,...snapshots]=await tx.getAll(connectionRef(uid),...refs,...deleted);
         if(!connection.exists||connection.data().syncConsentAt!==consentAt||
-          connection.data().syncConsentVersion!=='strava-own-ride-sync-v1')throw Error('Sync permission changed.');
-        const refs=entries.map(([id])=>db.collection('users').doc(uid).collection('rideArchive').doc(id));
-        const deleted=entries.map(([id])=>db.collection('users').doc(uid).collection('rideArchiveDeleted').doc(id));
-        const snapshots=await tx.getAll(...refs,...deleted);
+          connection.data().syncConsentVersion!==SYNC_CONSENT)throw Error('Sync permission changed.');
         const docs=new Map(snapshots.map(s=>[s.ref.path,s]));
-        let added=0,review=0;const years=new Set();
+        let added=0,review=0,existing=0,skippedDeleted=0;const years=new Set();
         for(let i=0;i<entries.length;i++){
-          if(docs.get(deleted[i].path)?.exists)continue;
-          if(docs.get(refs[i].path)?.exists){
-            const prior=docs.get(refs[i].path).data(), next=entries[i][1];
-            const oldRide=JSON.parse(prior.summaryJson),newRide=JSON.parse(next.summaryJson);
-            const changed=prior.source==='strava-api'?prior.payloadHash!==next.payloadHash:
+          const [id,next]=entries[i];
+          if(next.source!=='strava-api'||id!=='strava-export-'+next.externalId)throw Error('Invalid sync header.');
+          // Intentionally deleted rides stay deleted; tombstones are never cleared.
+          if(docs.get(deleted[i].path)?.exists){skippedDeleted++;continue;}
+          const prior=docs.get(refs[i].path);
+          if(prior?.exists){
+            // Existing rides (own exports or earlier syncs) are never overwritten or deleted.
+            existing++;
+            const old=prior.data();let oldRide=null;
+            try{oldRide=JSON.parse(old.summaryJson);}catch{}
+            const newRide=JSON.parse(next.summaryJson);
+            const changed=old.source==='strava-api'?old.payloadHash!==next.payloadHash:!oldRide||
               ['distanceMeters','movingSeconds','elapsedSeconds','ascentMeters'].some(k=>
                 Number.isFinite(oldRide[k])&&Number.isFinite(newRide[k])&&Math.abs(oldRide[k]-newRide[k])>1) ||
               Math.abs(Date.parse(oldRide.startedAt)-Date.parse(newRide.startedAt))>1000;
             if(changed){
-              tx.set(db.collection('users').doc(uid).collection('stravaSyncReviews').doc(entries[i][0]),
-                {existingHash:prior.payloadHash,observedHash:next.payloadHash,updatedAt:FieldValue.serverTimestamp()});review++;
+              tx.set(user.collection('stravaSyncReviews').doc(id),
+                {existingHash:old.payloadHash||null,observedHash:next.payloadHash,updatedAt:FieldValue.serverTimestamp()});review++;
             }
             continue;
           }
-          tx.create(refs[i],{...entries[i][1],createdAt:FieldValue.serverTimestamp()});added++;years.add(entries[i][1].calendarYear);
+          // createdAt is the import date. Header shape matches the owner archive schema.
+          tx.create(refs[i],{schemaVersion:next.schemaVersion,source:'strava-api',externalId:next.externalId,
+            rideType:next.rideType,calendarYear:next.calendarYear,startEpochMs:next.startEpochMs,summaryJson:next.summaryJson,
+            sampleCount:0,chunkCount:0,payloadHash:next.payloadHash,migrationId:'',createdAt:FieldValue.serverTimestamp()});
+          added++;years.add(next.calendarYear);
         }
-        return {added,review,years:[...years]};
+        return {added,review,existing,deleted:skippedDeleted,years:[...years]};
       });
     },
-    async getSyncProgress(uid,athleteId,consentAt) {
-      const ref=db.collection('stravaSyncProgress').doc(uid);
+    async getSyncState(uid,athleteId,consentAt) {
+      const ref=syncStateRef(uid);
       return db.runTransaction(async tx=>{
-        const snap=await tx.get(ref),p=snap.exists?snap.data():null;
-        if(p&&String(p.athleteId)===String(athleteId)&&p.consentAt===consentAt)return p;
-        const initial={athleteId:String(athleteId),consentAt,page:1,before:Math.floor(Date.now()/1000),retryAt:0,firstYear:null};
+        const snap=await tx.get(ref),s=snap.exists?snap.data():null;
+        if(s&&String(s.athleteId)===String(athleteId)&&s.consentAt===consentAt)return {retryAt:0,firstYear:null,latestStartMs:null,completedYears:[],lastCompletedAt:null,...s};
+        // Another Strava account or a new consent starts a fresh scan state.
+        const initial={athleteId:String(athleteId),consentAt,retryAt:Math.max(0,s?.retryAt||0),firstYear:null,latestStartMs:null,completedYears:[],lastCompletedAt:null};
         tx.set(ref,initial);return initial;
       });
     },
-    async getSyncSummary(uid) {
-      const s=await db.collection('stravaSyncProgress').doc(uid).get();
-      return s.exists?{firstYear:s.data().firstYear,lastCompletedAt:s.data().lastCompletedAt||null}:null;
-    },
-    async getSyncReviews(uid) {
-      const s=await db.collection('users').doc(uid).collection('stravaSyncReviews').limit(100).get();
-      return s.docs.map(d=>({id:d.id})).filter(d=>/^strava-export-[1-9]\d{0,29}$/.test(d.id));
-    },
-    async deferSync(uid,p,retryAt) {
-      const ref=db.collection('stravaSyncProgress').doc(uid);
-      await db.runTransaction(async tx=>{
-        const s=await tx.get(ref), old=s.exists?s.data():null;
-        if(!old||old.consentAt!==p.consentAt||old.before!==p.before||old.page!==p.page)return;
-        tx.set(ref,{...p,retryAt});
+    async getSyncCheckpoint(uid,key,initial) {
+      if(!SYNC_KEY.test(key))throw Error('Invalid sync key.');
+      const ref=syncStateRef(uid).collection('checkpoints').doc(key);
+      return db.runTransaction(async tx=>{
+        const snap=await tx.get(ref),c=snap.exists?snap.data():null;
+        if(c&&String(c.athleteId)===String(initial.athleteId)&&c.consentAt===initial.consentAt)return {...c,key};
+        const value={athleteId:String(initial.athleteId),consentAt:initial.consentAt,page:initial.page,before:initial.before,after:initial.after??null};
+        tx.set(ref,value);return {...value,key};
       });
     },
-    async advanceSync(uid,p,done,firstYear) {
-      const ref=db.collection('stravaSyncProgress').doc(uid);
+    async getSyncSummary(uid) {
+      const s=await syncStateRef(uid).get();
+      if(!s.exists)return null;const v=s.data();
+      return {firstYear:Number.isInteger(v.firstYear)?v.firstYear:null,lastCompletedAt:v.lastCompletedAt||null,
+        completedYears:Array.isArray(v.completedYears)?v.completedYears.filter(Number.isInteger):[],retryAt:v.retryAt||0};
+    },
+    async getSyncReviews(uid) {
+      const s=await userRef(uid).collection('stravaSyncReviews').limit(100).get();
+      return s.docs.map(d=>({id:d.id})).filter(d=>ARCHIVE_ID.test(d.id));
+    },
+    async deferSync(uid,retryAt) {
+      const ref=syncStateRef(uid);
       await db.runTransaction(async tx=>{
-        const s=await tx.get(ref), old=s.exists?s.data():null;
-        if(!old||old.consentAt!==p.consentAt||old.before!==p.before||old.page!==p.page)return;
-        const years=[old?.firstYear,p.firstYear,firstYear].filter(Number.isInteger);
-        const earliest=years.length?Math.min(...years):null;
-        tx.set(ref,{...p,page:done?1:p.page+1,before:done?Math.floor(Date.now()/1000):p.before,
-          retryAt:0,firstYear:earliest,...(done?{lastCompletedAt:Date.now()}: {})});
+        const s=await tx.get(ref);
+        tx.set(ref,{retryAt:Math.max(s.exists?s.data().retryAt||0:0,retryAt)},{merge:true});
+      });
+    },
+    async advanceSync(uid,checkpoint,{done,firstYear,latestStartMs,mode,year,at}) {
+      const ref=syncStateRef(uid),cref=ref.collection('checkpoints').doc(checkpoint.key);
+      await db.runTransaction(async tx=>{
+        const [s,c]=await tx.getAll(ref,cref),state=s.exists?s.data():{},old=c.exists?c.data():null;
+        // A concurrent request already advanced this page: do not move twice.
+        if(!old||old.consentAt!==checkpoint.consentAt||old.before!==checkpoint.before||old.page!==checkpoint.page)return;
+        if(done)tx.delete(cref);else tx.update(cref,{page:checkpoint.page+1});
+        const years=[state.firstYear,firstYear].filter(Number.isInteger);
+        const update={retryAt:0,firstYear:years.length?Math.min(...years):null};
+        if(Number.isSafeInteger(latestStartMs))update.latestStartMs=Math.max(state.latestStartMs||0,latestStartMs);
+        if(done&&mode==='year'&&Number.isInteger(year))update.completedYears=[...new Set([...(state.completedYears||[]),year])].sort((x,y)=>x-y);
+        if(done&&mode!=='year')update.lastCompletedAt=at;
+        tx.set(ref,update,{merge:true});
       });
     },
     async disableSync(uid) {
@@ -228,6 +265,12 @@ function createStore(db) {
         const snapshot=await tx.get(ref);
         if(snapshot.exists)tx.update(ref,{syncConsentAt:FieldValue.delete(),syncConsentVersion:FieldValue.delete()});
       });
+    },
+    async clearSyncState(uid) {
+      // Scan bookkeeping only; synced rides in the owner's archive are kept.
+      const ref=syncStateRef(uid);
+      while(true){const page=await ref.collection('checkpoints').limit(450).get();if(page.empty)break;const batch=db.batch();page.docs.forEach(d=>batch.delete(d.ref));await batch.commit();}
+      await ref.delete();
     },
     async getUpload(uid, id) {
       const snapshot = await uploadRef(uid, id).get();
@@ -261,7 +304,7 @@ function configFromEnvironment() {
   if (app.protocol === 'http:' && app.hostname !== 'localhost' && app.hostname !== '127.0.0.1') {
     return { clientId, clientSecret };
   }
-  return { clientId, clientSecret, callbackUrl: callback.toString(), appOrigin: app.origin,readPreviewEnabled:Netlify.env.get('STRAVA_READ_PREVIEW_ENABLED')==='true' };
+  return { clientId, clientSecret, callbackUrl: callback.toString(), appOrigin: app.origin,readPreviewEnabled:Netlify.env.get('STRAVA_READ_PREVIEW_ENABLED')==='true',syncEnabled:Netlify.env.get('STRAVA_SYNC_ENABLED')==='true' };
 }
 
 export default async function handler(request) {

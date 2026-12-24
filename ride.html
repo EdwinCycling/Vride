@@ -1979,7 +1979,7 @@ import { normalizeRideTime } from './assets/ride-time.js?v=2';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from './assets/strava-sahara.js?v=1';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
-import { createStravaSync } from './assets/strava-sync.mjs?v=1';
+import { createStravaSync, syncResultMessage } from './assets/strava-sync.mjs?v=2';
 import {createOwnerOriginalImportJob,createOwnerOriginalControlStore} from './assets/owner-original-import-job.mjs?v=1';
 import {createOwnerOriginalArchiveAdapter} from './assets/owner-original-archive-adapter.mjs?v=1';
 import {approvedOwnerOriginalSource} from './assets/owner-original-source-registry.mjs?v=1';
@@ -8492,7 +8492,7 @@ const syncText=(nl,en)=>window.ICSA_I18N?.language==='nl'?nl:en;
 const syncPanel=document.createElement('div');
 syncPanel.className='settings-group';
 syncPanel.hidden=true;
-syncPanel.innerHTML='<h4></h4><p class="device-note"></p><button type="button" data-sync="enable"></button><button type="button" data-sync="run" hidden></button><button type="button" data-sync="disable" hidden></button><button type="button" data-sync="review" hidden></button><p class="device-note" role="status"></p><ul></ul>';
+syncPanel.innerHTML='<h4></h4><p class="device-note"></p><button type="button" data-sync="enable"></button><label data-sync="year-label" hidden><span></span> <select data-sync="year"></select></label><button type="button" data-sync="run" hidden></button><button type="button" data-sync="disable" hidden></button><button type="button" data-sync="review" hidden></button><p class="device-note" role="status"></p><ul></ul>';
 $('stravaSettings').append(syncPanel);
 const syncButton=kind=>syncPanel.querySelector('[data-sync="'+kind+'"]');
 const syncMessage=syncPanel.querySelector('[role="status"]');
@@ -8500,9 +8500,19 @@ function syncLabels(){
   syncPanel.querySelector('h4').textContent=syncText('Strava-ritsync','Strava ride sync');
   syncPanel.querySelector('p').textContent=syncText('Met je toestemming slaat vRide je eigen fietsritten en samenvattende gegevens op in je account. Bij het openen wordt op nieuwe ritten gecontroleerd. Ook privéritten worden meegenomen.','With your permission, vRide saves your own cycling rides and summaries in your account. It checks for new rides when opened, including private rides.');
   syncButton('enable').textContent=syncText('Strava-sync inschakelen','Enable Strava sync');
-  syncButton('run').textContent=syncText('Sync nu uitvoeren','Sync now');
+  syncButton('run').textContent=syncText('Ritten synchroniseren','Sync rides');
+  syncButton('year-label').querySelector('span').textContent=syncText('Periode','Period');
+  fillSyncYears();
   syncButton('disable').textContent=syncText('Sync uitschakelen','Disable sync');
   syncButton('review').textContent=syncText('Gemarkeerde ritten bekijken','View rides marked for review');
+}
+let stravaSyncCompletedYears=[];
+function fillSyncYears(){
+  // "Alle jaren" scans the full history; a year scans only that calendar year.
+  const select=syncButton('year'),previous=select.value||'all',year=Number(new Intl.DateTimeFormat('en',{year:'numeric',timeZone:'Europe/Amsterdam'}).format(new Date()));
+  const options=[new Option(syncText('Alle jaren','All years'),'all')];
+  for(let y=year;y>=2009;y--)options.push(new Option(y+(stravaSyncCompletedYears.includes(y)?' ✓':''),String(y)));
+  select.replaceChildren(...options);select.value=[...select.options].some(o=>o.value===previous)?previous:'all';
 }
 syncLabels();document.addEventListener('icsa:languagechange',syncLabels);
 const syncToast=document.createElement('div');syncToast.className='welcome-toast';syncToast.setAttribute('role','status');syncToast.setAttribute('aria-live','polite');syncToast.hidden=true;document.body.append(syncToast);
@@ -8512,13 +8522,8 @@ const stravaSync=createStravaSync({
   refresh:years=>archiveHistory.refreshLoadedYears(years),
   notify:result=>{
     if(Number.isInteger(result.firstYear))stravaSyncFirstYear=stravaSyncFirstYear===null?result.firstYear:Math.min(stravaSyncFirstYear,result.firstYear);
-    const n=result.added||0;
-    let message=syncText('Strava bijgewerkt: '+n+' ritten toegevoegd.','Strava updated: '+n+' rides added.');
-    if(n===1)message=syncText('Strava bijgewerkt: 1 rit toegevoegd.','Strava updated: 1 ride added.');
-    if(result.status==='waiting')message=syncText('Strava-sync gepauzeerd door de limiet. Probeer later opnieuw.','Strava sync paused at the rate limit. Try again later.');
-    if(result.status==='paused')message=syncText('Strava-sync gepauzeerd. Hervat via Instellingen.','Strava sync paused. Resume in Settings.');
-    if(result.status==='error'||result.status==='refresh-error')message=syncText('Strava-sync kon niet volledig worden afgerond. Probeer opnieuw.','Strava sync could not finish. Try again.');
-    if(result.review)message+=syncText(' Gewijzigde ritten ter controle gemarkeerd: ',' Changed rides marked for review: ')+result.review;
+    const message=syncResultMessage(result,window.ICSA_I18N?.language==='nl');
+    if(result.mode==='year'&&result.status==='done'&&!stravaSyncCompletedYears.includes(result.year)){stravaSyncCompletedYears.push(result.year);fillSyncYears();}
     syncMessage.textContent=message;syncToast.textContent=message;syncToast.hidden=false;syncToast.classList.add('show');
     clearTimeout(stravaSyncToastTimer);stravaSyncToastTimer=setTimeout(()=>{syncToast.classList.remove('show');syncToast.hidden=true;},5500);
   }
@@ -8526,11 +8531,13 @@ const stravaSync=createStravaSync({
 function updateStravaSync(state){
   if(Number.isInteger(state?.syncFirstYear))stravaSyncFirstYear=state.syncFirstYear;
   const enabled=state?.syncEnabled===true;
-  syncPanel.hidden=!state?.configured;syncButton('enable').hidden=enabled;
-  syncButton('run').hidden=!enabled;syncButton('disable').hidden=!enabled;
+  syncButton('enable').hidden=enabled;
+  if(Array.isArray(state?.syncCompletedYears)){stravaSyncCompletedYears=state.syncCompletedYears.filter(Number.isInteger);fillSyncYears();}
+  syncPanel.hidden=!state?.configured||state?.syncAvailable!==true;
+  syncButton('run').hidden=!enabled;syncButton('year-label').hidden=!enabled;syncButton('disable').hidden=!enabled;
   syncButton('review').hidden=!enabled;
   if(enabled&&window.vrideCloudStatus?.state==='ready'&&sessionStorage.getItem('vride-firebase-ready')===window.vrideAccountUid)
-    void stravaSync.run();
+    void stravaSync.run({mode:'incremental'});
 }
 syncButton('enable').onclick=async()=>{
   const button=syncButton('enable');button.disabled=true;
@@ -8539,7 +8546,12 @@ syncButton('enable').onclick=async()=>{
     sessionStorage.setItem('vride-strava-return','/ride.html');location.assign(data.url);
   }catch{syncMessage.textContent=syncText('Strava-autorisatie kon niet worden gestart.','Could not start Strava authorization.');button.disabled=false;}
 };
-syncButton('run').onclick=()=>void stravaSync.run({manual:true});
+syncButton('run').onclick=()=>{
+  if(stravaSync.isRunning())return;
+  const value=syncButton('year').value,selection=value==='all'?{mode:'full'}:{mode:'year',year:Number(value)};
+  syncButton('run').disabled=true;syncMessage.textContent=syncText('Strava-sync bezig…','Strava sync in progress…');
+  void stravaSync.run({manual:true,...selection}).finally(()=>{syncButton('run').disabled=false;});
+};
 syncButton('review').onclick=async()=>{
   const list=syncPanel.querySelector('ul');list.replaceChildren();
   try{const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/sync-reviews');const data=await response.json();if(!response.ok||!Array.isArray(data.reviews))throw Error();
