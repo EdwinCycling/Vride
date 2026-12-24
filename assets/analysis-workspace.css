@@ -259,3 +259,19 @@
 #analysisWorkspaceDialog .aw-indiana-best small{color:#48685c}
 #analysisWorkspaceDialog .aw-indiana-summary>.aw-button{margin-top:8px}
 @media(max-width:850px){#analysisWorkspaceDialog .aw-indiana-summary-grid{grid-template-columns:minmax(0,1fr)}}
+/* Geographic and Strava session analysis */
+.aw-geo-panel .aw-geo-info{margin:12px 0;padding:10px 12px;border:1px solid #c9dcd4;border-radius:10px;background:#f2f7f4}
+.aw-geo-info summary{cursor:pointer;font-weight:650;color:#23483d}
+.aw-geo-info p{max-width:80ch;line-height:1.5}
+.aw-geo-credit{display:inline-block;margin:4px 14px 4px 0;color:#086b60;text-decoration:underline}
+.aw-geo-controls,.aw-geo-view{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.aw-geo-consent{display:flex;align-items:flex-start;gap:9px;line-height:1.45;max-width:75ch;color:#24463d}
+.aw-geo-controls .aw-geo-consent{flex-basis:100%}
+.aw-geo-consent input{width:18px;height:18px;accent-color:#08786b;flex:none;margin-top:1px}
+.aw-geo-view input,.aw-geo-view select,.aw-geo-panel>select{border:1px solid #aebfb7;border-radius:8px;padding:9px 12px;background:#fff;color:#183b32;font:inherit;min-height:40px}
+.aw-geo-view input{flex:1;min-width:160px}
+.aw-geo-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 8px;border-bottom:1px solid #d6e1db}
+.aw-geo-row>div:first-child{min-width:0;flex:1}
+.aw-geo-row small{display:block;line-height:1.5;margin-top:4px;overflow-wrap:anywhere}
+.aw-geo-related{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:600px){.aw-geo-row{align-items:flex-start}.aw-geo-controls .aw-button{flex:1}}

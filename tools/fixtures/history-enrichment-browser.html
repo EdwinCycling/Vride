@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<title>Vride test · geografie en Strava</title>
+<link rel="stylesheet" href="../../assets/analysis-workspace.css?v=9">
+<body>
+<h1>Synthetische historieproef</h1>
+<button id="open">Open analyse</button>
+<dialog id="analysisWorkspaceDialog"></dialog>
+<script type="module">
+import {mountAnalysisWorkspace} from '../../assets/analysis-workspace.mjs?v=18';
+const uid='fixture-owner',year=new Date().getFullYear(),start=year+'-05-01T10:00:00Z',hash='a'.repeat(64);
+const rides=[1,2,3,4].map((n)=>({id:'strava-export-'+n,stravaActivityId:String(n),source:'strava-export',
+ rideType:'outdoor',routeName:['Parijs proefrit','Amsterdam proefrit','Londen proefrit','Strava proefrit'][n-1],
+ startedAt:start,distanceMeters:1200,movingSeconds:120,elapsedSeconds:120,ascentMeters:120}));
+const gps={
+ listYear:async y=>({rides:y===year?rides.slice(0,3).map(r=>({id:r.id,sourceGpsHash:hash,gpsPointCount:3})):[],cursor:null}),
+ readOriginalGpsIdentity:async()=>hash,
+ readOriginalGps:async id=>{const [lat,lon]=[[48.8566,2.3522],[52.37,4.89],[51.5074,-.1278]][+id.slice(14)-1];
+  return {id,ownerId:uid,source:'user-original-gpx',rideType:'outdoor',sourceGpsHash:hash,
+   segments:[[{lat,lon,recordedAt:1000},{lat:lat+.001,lon,recordedAt:2000},{lat:lat+.002,lon,recordedAt:3000}]]};}
+};
+const display=()=>({locale:'nl-NL',preferences:{rideUnitFormat:'metric'},
+ number:(n,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n),
+ date:v=>new Date(v).toLocaleDateString('nl-NL'),withUnit:(n,u,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n)+' '+u});
+const workspace=mountAnalysisWorkspace({dialog:document.querySelector('dialog'),getOwner:()=>uid,
+ getRides:async()=>rides,loadYears:async()=>[],supportedYears:()=>[year],discoverYears:async()=>[year],
+ getGpsServices:()=>({gps}),readRide:async id=>rides.find(r=>r.id===id),
+ openRide:(r,host)=>{host.textContent=r.routeName;return()=>{};},display,language:()=> 'nl',timezone:()=> 'Europe/Amsterdam',
+ requestStravaPlaces:async id=>({ok:true,status:200,data:{activity:{...rides.find(r=>r.stravaActivityId===id),source:'strava-api'},
+  locations:[{kind:'start',latitude:48.8566,longitude:2.3522,sourceKind:'strava-owner-api'}]}}),
+ requestStravaStreams:async id=>{const ride=rides.find(r=>r.stravaActivityId===id),time=Array.from({length:121},(_,i)=>i);
+  return {ok:true,status:200,data:{activity:{...ride,source:'strava-api'},streams:{time,distance:time.map(i=>i*10),
+   altitude:time,watts:time.map(()=>200),heartrate:time.map(()=>130),cadence:time.map(()=>85)}}};}
+});
+document.querySelector('#open').onclick=()=>workspace.open();
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import {analyzeIndiana,indianaMapCells,summarizeIndiana} from './analysis-indiana-model.mjs?v=2';
-import {loadIndianaCountryLookup} from './indiana-countries.mjs?v=1';
+import {loadIndianaCountryLookup} from './indiana-countries.mjs?v=2';
 import {mountGeographicBasemap} from './geo-basemap.mjs';
 const el=(tag,cls='',value=null)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==null)n.textContent=String(value);return n;};
 const button=(label,fn)=>{const b=el('button','aw-button aw-secondary',label);b.type='button';b.onclick=fn;return b;};

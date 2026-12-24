@@ -14,10 +14,10 @@ function secureXml(xml){if(typeof xml!=='string'||!xml.length||xml.length>MAX_OR
 function auth(opts){
  if(opts?.sourceKind!==SOURCE||opts.ownerDataConfirmed!==true||opts.confirmedMapping!==true||typeof opts.ownerId!=='string'||!opts.ownerId.trim())fail('Explicit own original GPS and activity match confirmation required');
  const a=opts.activity;if(!a||a.ownerId!==opts.ownerId||typeof a.id!=='string'||!a.id||a.id!==opts.selectedActivityId||a.rideType!=='outdoor'||a.virtual===true)fail('Selected own outdoor archive activity required');
- // A synced summary may identify the target of a locally selected original
- // file for weather only. Its API coordinates are never read or retained.
- const weatherTarget=opts.localWeatherSummaryOnly===true&&a.source==='strava-api'&&/^strava-export-[1-9]\d{0,29}$/.test(a.id);
- if(!weatherTarget&&(a.sourceKind==='strava-api'||!['strava-export','user-original','user-original-gpx','user-original-tcx','user-original-fit'].includes(a.source)))fail('Unsupported selected archive provenance');
+ // A synced summary may identify a locally selected original file with
+ // explicit caller approval. API coordinates are never read or retained.
+ const summaryTarget=(opts.localWeatherSummaryOnly===true||opts.localOriginalSummaryTarget===true)&&a.source==='strava-api'&&/^strava-export-[1-9]\d{0,29}$/.test(a.id);
+ if(!summaryTarget&&(a.sourceKind==='strava-api'||!['strava-export','user-original','user-original-gpx','user-original-tcx','user-original-fit'].includes(a.source)))fail('Unsupported selected archive provenance');
  return a;
 }
 function outputPoint(lat,lon,t,elevation){return lat===null||lon===null||t===null?null:{lat,lon,recordedAt:t,elevationMeters:elevation?.elevationMeters??null,elevationSource:elevation?.elevationSource??null};}

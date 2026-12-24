@@ -50,11 +50,11 @@ function nearRing(x, y, ring) {
   return false;
 }
 
-/** Create a cached lookup. An unassigned tile returns null, including borders,
- * disputed areas without an ISO code, oceans and overlapping country shapes. */
-export function createIndianaCountryLookup(countries) {
+/** Approximate country at a WGS84 point. Borders, coasts, overlaps and
+ * unclassified areas remain unknown. The function does not retain coordinates. */
+export function createCountryBoundaryLookup(countries) {
   if (!Array.isArray(countries) || !countries.length) throw Error('Invalid country dataset');
-  const bins = new Map(), cache = new Map();
+  const bins = new Map();
   for (const [code, polygons] of countries) {
     if ((code !== null && !/^[A-Z]{2}$/.test(code)) || !Array.isArray(polygons)) throw Error('Invalid country');
     for (const polygon of polygons) {
@@ -81,13 +81,8 @@ export function createIndianaCountryLookup(countries) {
       }
     }
   }
-  return tile => {
-    if (cache.has(tile)) return cache.get(tile);
-    const match = typeof tile === 'string' && /^T:(0|-?[1-9]\d{0,3}):(0|-?[1-9]\d{0,3})$/.exec(tile);
-    if (!match) return null;
-    const row = Number(match[1]), col = Number(match[2]);
-    if (row < -1702 || row > 1701 || col < -3600 || col >= 3600) return null;
-    const lat = (row + .5) / 20, lon = (col + .5) / 20;
+  return (lat, lon) => {
+    if (!Number.isFinite(lat) || Math.abs(lat) > 85 || !Number.isFinite(lon) || Math.abs(lon) > 180) return null;
     const key = Math.floor((lat + 90) / BIN_DEGREES) * LON_BINS + mod(Math.floor((lon + 180) / BIN_DEGREES), LON_BINS);
     const found = new Set();
     let uncertain = false;
@@ -98,9 +93,20 @@ export function createIndianaCountryLookup(countries) {
       if (!shape.code || rings.some(ring => nearRing(x, lat, ring))) uncertain = true;
       found.add(shape.code);
     }
-    const result = !uncertain && found.size === 1 ? [...found][0] : null;
-    cache.set(tile, result);
-    return result;
+    return !uncertain && found.size === 1 ? [...found][0] : null;
+  };
+}
+
+/** Cache only coarse explorer tile IDs, never original GPS coordinates. */
+export function createIndianaCountryLookup(countries) {
+  const atPoint=createCountryBoundaryLookup(countries),cache=new Map();
+  return tile=>{
+    if(cache.has(tile))return cache.get(tile);
+    const match=typeof tile==='string'&&/^T:(0|-?[1-9]\d{0,3}):(0|-?[1-9]\d{0,3})$/.exec(tile);
+    if(!match)return null;
+    const row=Number(match[1]),col=Number(match[2]);
+    if(row < -1702 || row > 1701 || col < -3600 || col >= 3600)return null;
+    const result=atPoint((row+.5)/20,(col+.5)/20);cache.set(tile,result);return result;
   };
 }
 

@@ -33,6 +33,14 @@ test('synced summaries can match a confirmed local original for weather only',as
  await assert.rejects(()=>readLocalWeatherCheckpoints({...args,getOwner:()=> 'owner-B'}));
  await assert.rejects(()=>readLocalWeatherCheckpoints({...args,row:{...row,startedAt:'2026-07-05T10:00:00Z'}}));
 });
+
+test('a synced summary can identify an explicitly selected original file without supplying GPS',()=>{
+ const row={...activity,source:'strava-api'};
+ assert.throws(()=>decode(makeFit(),{activity:row}));
+ const result=decode(makeFit(),{activity:row,localOriginalSummaryTarget:true});
+ assert.equal(result.ride.source,'user-original-fit');
+ assert.equal(result.sourceKind,'user-supplied-original-gps');
+});
 test('weather choices distinguish saved GPS from outdoor summaries',()=>{
  const rows=[{id:'strava-export-1',source:'strava-api',type:'outdoor',day:'2026-01-02'},
   {id:'strava-export-2',source:'strava-export',type:'outdoor',day:'2026-01-01'},

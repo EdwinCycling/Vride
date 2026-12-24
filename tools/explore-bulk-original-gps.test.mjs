@@ -1,6 +1,13 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {buildBulkGpsSummaryIndex,matchBulkGpsMetadata,planBulkOriginalGps} from '../assets/explore-bulk-original-gps.mjs';
 const date='2026-07-04T10:00:00Z';const summary=(id,over={})=>({id,ownerId:'A',source:'strava-export',rideType:'outdoor',startedAt:date,elapsedSeconds:30,distanceMeters:50,...over});
 const options={ownerId:'A',getOwner:()=> 'A',sourceKind:'user-supplied-original-gps',ownDataConfirmed:true,ownerDataConfirmed:true,allowAutomaticUniqueMatch:true};
+
+test('synced summaries are eligible only with explicit original-file matching enabled',()=>{
+ const rows=[summary('strava-export-1',{source:'strava-api'}),summary('other',{source:'strava-api'})];
+ assert.equal(buildBulkGpsSummaryIndex(rows,'A').rows.length,0);
+ const index=buildBulkGpsSummaryIndex(rows,'A',{allowStravaSummaryTarget:true});
+ assert.equal(index.rows.length,1);assert.equal(index.rows[0].activity.source,'strava-api');
+});
 test('unique, no match, ambiguous, not ranking by closest',()=>{let index=buildBulkGpsSummaryIndex([summary('1'),summary('2',{startedAt:'2026-07-04T10:00:30Z'})],'A');assert.equal(matchBulkGpsMetadata(index,{startMs:Date.parse(date),durations:[30],distanceMeters:50}).status,'ambiguous');assert.equal(matchBulkGpsMetadata(index,{startMs:Date.parse(date)-1e6,durations:[30],distanceMeters:50}).status,'no-match');index=buildBulkGpsSummaryIndex([summary('1'),summary('2',{distanceMeters:1000})],'A');assert.equal(matchBulkGpsMetadata(index,{startMs:Date.parse(date),durations:[30],distanceMeters:50}).candidates[0].id,'1')});
 test('wrong owner and duplicate summaries reject, virtual and API excluded',()=>{assert.throws(()=>buildBulkGpsSummaryIndex([summary('1'),summary('1')],'A'));assert.throws(()=>buildBulkGpsSummaryIndex([summary('1',{ownerId:'B'})],'A'));assert.equal(buildBulkGpsSummaryIndex([summary('1',{source:'strava-api'}),summary('2',{rideType:'indoor'})],'A').rows.length,0)});
 test('large summary set efficient binary lookup',()=>{const rows=Array.from({length:10000},(_,i)=>summary('r'+i,{startedAt:new Date(Date.parse(date)+i*86400000).toISOString()}));const index=buildBulkGpsSummaryIndex(rows,'A');assert.equal(matchBulkGpsMetadata(index,{startMs:Date.parse(rows[9999].startedAt),durations:[30],distanceMeters:50}).candidates[0].id,'r9999')});

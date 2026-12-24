@@ -56,3 +56,14 @@ Geen meetwaarden of GPS-punten verzinnen. Analyses blijven binnen het eigen acco
 - [ ] Historische groepsgrootte, PR's, kudos, suffer score, gewicht en complete weerswaarden uit de oorspronkelijke bronnen verifiëren en waar gewenst in een expliciete import opnemen.
 - [ ] OrangeHill-herkenning, herhaalde klimsegmenten en de Excel/Apps Script-regels vergelijken op dezelfde oorspronkelijke ritbestanden.
 - [ ] Productie publiceren en live synchronisatie controleren na afzonderlijke toestemming.
+
+## Geografie en uitgebreide verwerking
+
+- [x] Lokale reverse geocoding met BAG, GeoNames en Natural Earth toevoegen aan Geografie & plaatsen.
+- [x] Achtergrondberekening voor gekoppelde originele GPS, met accountgebonden lokale labels, broncontrole en wisfunctie.
+- [x] Tijdelijke plaatsbepaling voor de start en finish van één eigen Strava-rit toevoegen.
+- [x] Eigen originele bestanden ook eenduidig koppelen aan gesynchroniseerde Strava-samenvattingen voor het GPS-archief.
+- [x] Uitgebreide Strava-meetreeksen in begrensde reeksen verwerken voor vermogens-, afstands- en klimoverzichten.
+- [x] Gerichte tests en synthetische browsercontrole uitvoeren.
+- [ ] Werkelijke GPS-dekking en live Strava-verbinding controleren in het eigen account.
+- [ ] Herhaalde heuvels over meerdere ritten herkennen en losse klimsegmenten vergelijken met OrangeStats.

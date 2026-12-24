@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "snapshotDate": "2026-12-24",
+  "provider": "GeoNames",
+  "license": "CC-BY-4.0",
+  "source": "https://download.geonames.org/export/dump/cities500.zip",
+  "sourceHashes": {
+    "cities500.zip": "7dfc2a1911bfb80b4f6b0d943860b00178be4dfc1fd16a694f69992a48582c07",
+    "countryInfo.txt": "79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04",
+    "admin1CodesASCII.txt": "f8f097f17c62ce2d751a235be3cae5ca5d099c5794d8eab3afb0385f08f05813"
+  },
+  "attribution": "GeoNames (geonames.org)",
+  "places": 237769,
+  "plainBytes": 11885086,
+  "compressedBytes": 3661434,
+  "plainSha256": "7a2ff7ec28d11f3beff45b1974553b70beb742b762d86ad829646a03d8c6edaa",
+  "compressedSha256": "d76fd41eccadbe5fef37c1dc48807288d34d58eb75c844d135302a4e946dd402"
+}

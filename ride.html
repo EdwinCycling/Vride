@@ -1251,7 +1251,7 @@
 <link rel="stylesheet" href="/assets/ride-climb-detail.css?v=2">
 <link rel="stylesheet" href="/assets/activity-detail-dashboard.css?v=5">
 <link rel="stylesheet" href="/assets/ride-history.css?v=4">
-<link rel="stylesheet" href="/assets/analysis-workspace.css?v=8">
+<link rel="stylesheet" href="/assets/analysis-workspace.css?v=9">
 <link rel="stylesheet" href="/assets/history-enrichment-ui.css?v=2">
 <link rel="stylesheet" href="/assets/strava-preview-intro.css?v=1">
 <link rel="stylesheet" href="/assets/analysis-advanced.css?v=2">
@@ -12826,8 +12826,28 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   window.addEventListener('vride-cloud-status',checkRememberedStravaOnLauncher);checkRememberedStravaOnLauncher();
   async function openAnalysisWorkspace(options={}){
     const uid=window.vrideAccountUid??null;if(!uid)return;
-    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=17');if(uid!==(window.vrideAccountUid??null))return;
-      analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,getGpsServices:uid=>window.vrideFirebaseAuth?.getDurableGpsServices?.(uid),
+    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=18');if(uid!==(window.vrideAccountUid??null))return;
+      analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,getGpsServices:uid=>{try{return window.vrideFirebaseAuth?.getDurableGpsServices?.(uid)||null;}catch{return null;}},
+        requestStravaPlaces:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:async(id,uid,signal)=>{
+          if(!uid||uid!==window.vrideAccountUid||!/^[1-9]\d{0,29}$/.test(id))throw Error('Strava account unavailable.');
+          const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/activities/'+id+'?places=1',{signal});
+          if(uid!==window.vrideAccountUid||signal.aborted)throw Error('Account changed or request stopped.');
+          if(!response.ok)return {ok:false,status:response.status};
+          const data=await response.json();
+          if(uid!==window.vrideAccountUid||signal.aborted)throw Error('Account changed or request stopped.');
+          return {ok:true,status:response.status,data};
+        },
+        requestStravaStreams:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:async(id,uid,signal)=>{
+          if(!uid||uid!==window.vrideAccountUid||!/^[1-9]\d{0,29}$/.test(id))throw Error('Strava account unavailable.');
+          const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/activities/'+id+'?streams=1',{signal});
+          if(uid!==window.vrideAccountUid||signal.aborted)throw Error('Account changed or request stopped.');
+          const retry=response.headers.get('Retry-After'),seconds=retry&&Number(retry);
+          const retryAt=seconds&&Number.isFinite(seconds)?Date.now()+seconds*1000:undefined;
+          if(!response.ok)return {ok:false,status:response.status,retryAt};
+          const data=await response.json();
+          if(uid!==window.vrideAccountUid||signal.aborted)throw Error('Account changed or request stopped.');
+          return {ok:true,status:response.status,data};
+        },
         supportedYears:()=>archiveHistory.supportedYears(),discoverYears:()=>archiveHistory.discoverYears(),loadYears:years=>PRIVATE_SOURCE_QA?Promise.resolve([]):archiveHistory.loadYears(years),display:displayFormat,t:historyT,language:()=>window.ICSA_I18N?.language||'en',
         readFavorites:()=>JSON.parse(localStorage.getItem('vride-analysis-favorites-v1')||'null'),writeFavorites:values=>localStorage.setItem('vride-analysis-favorites-v1',JSON.stringify(values)),readPresets:()=>JSON.parse(localStorage.getItem('vride-analysis-presets-v1')||'[]'),writePresets:values=>localStorage.setItem('vride-analysis-presets-v1',JSON.stringify(values)),
         readRide:async(id,uid)=>{if(!uid||uid!==(window.vrideAccountUid??null))throw Error("Account changed");const ride=refreshHistoryRows().find(x=>x.id===id);if(!ride)throw Error("Ride unavailable");const full=await archiveHistory.readRide(ride,localHistoryRows());if(uid!==(window.vrideAccountUid??null))throw Error("Account changed");return full;},

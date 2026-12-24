@@ -3,6 +3,7 @@ import { createSyncPageHandler, SYNC_CONSENT, StravaRevokedError, parseStravaJso
 import { isAllowedRequestOrigin, needsTokenRefresh } from './oauthHelpers.mjs';
 import { fetchStravaActivityDetailAndStreams, sanitizeStravaStreams, extractRateLimits } from './stravaApi.mjs';
 import { MAP_CONSENT, validMapConsent, fetchMapPage } from './map.mjs';
+import { stravaActivityCheckpoints } from '../../../assets/history-strava-geo-policy.mjs';
 
 export const STATE_TTL_MS = 10 * 60 * 1000;
 export const MAX_TCX_CHARS = 900_000;
@@ -267,6 +268,11 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       const raw=parseStravaJson(await response.text());
       const safe=row=>{const p=planApiRide(row,c.athlete.id);return p?JSON.parse(p.header.summaryJson):null;};
       const activity=detailId?safe(raw):null;
+      if(detailId&&url.searchParams.get('places')==='1'){
+        if(!activity||activity.id!=='strava-export-'+detailId||activity.rideType!=='outdoor')return json({error:'Own outdoor activity unavailable.'},404);
+        // The selected activity only. This response is never cached or saved.
+        return json({activity,locations:stravaActivityCheckpoints(raw),rateLimit:extractRateLimits(response.headers)});
+      }
       if(detailId&&activity&&url.searchParams.get('streams')==='1'){
         const streams=await fetchStravaActivityDetailAndStreams(token,detailId,fetchImpl);
         if(streams.status===429)return json({error:'Strava rate limit reached.'},429);
