@@ -8,3 +8,16 @@
 #exploreWorkspaceDialog .vx-hub [data-action=close-private]{display:none}
 
 .vp-explore .vp-geo-host{margin:0 0 16px;min-width:0}.vp-explore .vp-map-content>.vx-empty{margin:8px 0;padding:16px;max-width:none}.vp-explore .vp-map-content>.vx-empty h2{font-size:17px}.vp-explore .geo-basemap{color:#253c2e}.vp-explore .geo-basemap p{color:#627969}.vp-explore .geo-basemap .gm-toolbar select{width:auto;min-height:36px;margin:0;padding:8px 11px;background:#eff5eb;color:#345e44;border-color:#c8d8c8}.vp-explore .geo-basemap .gm-button{min-height:36px;padding:8px 11px}.vp-explore .vp-schematic{margin:12px 0}.vp-explore .vp-schematic summary{cursor:pointer;color:#a9bec3;font-size:12px}.vp-explore .gm-map .leaflet-control-zoom a{color:#345e44}.vp-explore .geo-basemap .gm-map{height:clamp(360px,60vh,650px)}@media(max-width:650px){.vp-explore .geo-basemap .gm-toolbar select{width:100%}.vp-explore .geo-basemap .gm-map{height:52vh;min-height:320px}}
+.vs-ride-map .vs-map-status{margin:12px 0;padding:13px 15px;border-radius:10px;background:#1a3b43;border:1px solid #47737a;color:#e5f5f4;font-weight:650}
+.vs-map-actions,.vs-map-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.vs-map-actions .vs-map-button{font:inherit;font-weight:650;color:#fff;background:#316c62;border:1px solid #65a69a;border-radius:9px;padding:10px 15px;cursor:pointer}
+.vs-map-actions .vs-map-button:disabled{opacity:.6;cursor:wait}
+.vs-map-help{color:#b4cbd0;font-size:13px;line-height:1.55;margin:9px 0 15px}
+.vs-map-controls{margin:12px 0;align-items:stretch}
+.vs-map-controls label{display:grid;gap:3px;flex:1 1 155px;color:#d4e5e6;font-size:13px}
+.vs-map-controls label:last-child{flex:2 1 240px}
+.vs-map-controls input,.vs-map-controls select{width:100%;min-width:0;min-height:42px;padding:8px 10px;border:1px solid #52817e;border-radius:8px;background:#102831;color:#e9f4f4;font:inherit}
+.vs-original-details{margin:16px 0;border:1px solid #39565e;border-radius:10px;padding:12px;color:#b4cbd0}
+.vs-original-details>summary{cursor:pointer;font-size:13px;font-weight:600}
+.vs-original-details[open]>summary{margin-bottom:12px}
+.vs-ride-map [hidden]{display:none!important}

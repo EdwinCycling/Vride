@@ -1,6 +1,8 @@
-const CACHE = 'icsa-shell-v267';
+const CACHE = 'icsa-shell-v268';
 const SHELL = [
-  '/assets/strava-sync.mjs?v=4',
+  '/assets/explore-hub.mjs?v=5', '/assets/explore-private-map.css?v=3',
+  '/assets/strava-map-feed.mjs', '/assets/strava-map-geometry.mjs', '/assets/strava-ride-map.mjs',
+  '/assets/strava-sync.mjs?v=5',
   '/assets/route-eta.mjs?v=1', '/assets/route-library.mjs?v=9', '/assets/route-library-data.mjs?v=3',
   '/assets/route-library-marmotte.json?v=1', '/assets/route-library.css?v=5',
   '/assets/world-regional-ridges.js?v=1',

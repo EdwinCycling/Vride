@@ -17,14 +17,14 @@ const clip=(v,n=300)=>typeof v==='string'?v.slice(0,n):v;
 export function createStravaSync({getOwner,request,notify=()=>{},progress=()=>{},refresh=async()=>{},sleep=ms=>new Promise(r=>setTimeout(r,ms)),clock=()=>Date.now()}) {
   let running=null,attemptedOwner=null,generation=0;
   function reset(){generation++;running=null;attemptedOwner=null;}
-  async function run({manual=false,mode=manual?'full':'incremental',year=null}={}) {
+  async function run({manual=false,background=false,shouldContinue=()=>true,mode=manual?'full':'incremental',year=null}={}) {
     const owner=getOwner();
-    if(!owner||running||(!manual&&attemptedOwner===owner))return;
+    if(!owner||running||(!manual&&!background&&attemptedOwner===owner))return;
     if(!SYNC_MODES.includes(mode)||(mode==='year'&&!Number.isInteger(year)))throw TypeError('Invalid Strava sync selection');
     attemptedOwner=owner;const gen=generation;
-    const active=()=>owner===getOwner()&&gen===generation;
+    const active=()=>owner===getOwner()&&gen===generation&&shouldContinue();
     const body=JSON.stringify(mode==='year'?{mode,year}:{mode});
-    const base={mode,year:mode==='year'?year:null,startup:!manual};
+    const base={mode,year:mode==='year'?year:null,startup:!manual,...(background?{background:true}:{})};
     const startedAt=clock();
     const debug={startedAt,finishedAt:null,elapsedMs:0,requests:0,pages:0,partialBatches:0,retries:0,lastHttpStatus:null,
       added:0,existing:0,review:0,skipped:0,deleted:0,failed:0,lastPage:null,lastActivityId:null,rateLimit:null,server:null,error:null};

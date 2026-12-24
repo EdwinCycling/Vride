@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createSyncPageHandler, SYNC_CONSENT, StravaRevokedError, parseStravaJson, planApiRide } from './sync.mjs';
 import { isAllowedRequestOrigin, needsTokenRefresh } from './oauthHelpers.mjs';
 import { fetchStravaActivityDetailAndStreams, sanitizeStravaStreams, extractRateLimits } from './stravaApi.mjs';
+import { MAP_CONSENT, validMapConsent, fetchMapPage } from './map.mjs';
 
 export const STATE_TTL_MS = 10 * 60 * 1000;
 export const MAX_TCX_CHARS = 900_000;
@@ -102,7 +103,7 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     if(path==='/api/auth/url')route='start';
     const detailId=/^\/api\/strava\/activities\/([1-9]\d{0,29})$/.exec(path)?.[1];
     if(detailId)route='activity-detail';
-    if ((route==='logout'||route==='deauthorize') && request.method==='POST' &&
+    if (['logout','deauthorize','enable-map','disable-map'].includes(route) && request.method==='POST' &&
         !isAllowedRequestOrigin(request.headers.get('origin'),config.appOrigin)) return json({error:'Origin not allowed.'},403);
 
     if (route === 'callback' && request.method === 'GET') {
@@ -131,10 +132,10 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     try { identity=await verifyIdToken(bearer, true);uid=identity.uid; }
     catch { return json({ error: 'Sign in first.' }, 401); }
     if (!uid) return json({ error: 'Sign in first.' }, 401);
-    if (['start-sync','sync-page','activities','activity-detail'].includes(route) &&
+    if (['start-sync','sync-page','activities','activity-detail','map-page','enable-map','disable-map'].includes(route) &&
         identity.firebase?.sign_in_provider==='anonymous') return json({error:'Sign in with an account first.'},401);
 
-    if (['start-sync','sync-page','activities','activity-detail'].includes(route) && !syncAvailable())
+    if (['start-sync','sync-page','activities','activity-detail','map-page','enable-map','disable-map'].includes(route) && !syncAvailable())
       return json({error:'Strava is not configured.'},503);
 
     if ((route === 'start' || route === 'start-preview' || route === 'start-sync') &&
@@ -142,12 +143,15 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       if (!configured()) return json({ error: 'Strava is not configured.' }, 503);
       const preview = route === 'start-preview';
       const sync = route === 'start-sync';
-      let expectedAthleteId = null;
+      let expectedAthleteId = null, mapOptIn=false, keepWrite=false;
       if (sync) {
         const body = await readJson(request,4096);
         if (body.consentVersion !== SYNC_CONSENT) return json({error:'Explicit ride sync consent is required.'},400);
+        if(body.mapConsentVersion!==undefined&&body.mapConsentVersion!==MAP_CONSENT)return json({error:'Invalid map consent.'},400);
+        mapOptIn=body.mapConsentVersion===MAP_CONSENT;
         const existing = await store.getConnection(uid);
         expectedAthleteId = existing?.athlete?.id ? String(existing.athlete.id) : null;
+        keepWrite=hasScope(existing?.scope,'activity:write');
       }
       if (preview) {
         if (!previewEnabled()) return previewDisabled();
@@ -160,11 +164,12 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       const state = randomBytes(32).toString('hex');
       const stateId = hash(state);
       await store.createState(stateId, { uid, expiresAt: now() + STATE_TTL_MS, callbackReceived: false,
-        ...(preview?{previewOptIn:true,expectedAthleteId}:{}), ...(sync?{syncOptIn:true,expectedAthleteId}:{}) });
+        ...(preview?{previewOptIn:true,expectedAthleteId}:{}), ...(sync?{syncOptIn:true,expectedAthleteId,...(mapOptIn?{mapOptIn:true}:{})}:{}) });
       const authorization = new URL('https://www.strava.com/oauth/authorize');
       authorization.search = new URLSearchParams({ client_id: String(config.clientId),
         redirect_uri: config.callbackUrl, response_type: 'code', approval_prompt: preview||sync?'force':'auto',
-        scope: sync?'read,activity:write,activity:read_all':preview?'read,activity:write,activity:read':'read,activity:write', state }).toString();
+        scope: sync?(mapOptIn?['read','activity:read_all',...(keepWrite?['activity:write']:[])].join(','):'read,activity:write,activity:read_all'):
+          preview?'read,activity:write,activity:read':'read,activity:write', state }).toString();
       return json({ url: authorization.toString() });
     }
 
@@ -204,7 +209,8 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
         athlete: token.athlete ? { id: token.athlete.id, firstname: token.athlete.firstname || '',
           lastname: token.athlete.lastname || '' } : null,
         ...(previewConsented?{previewConsentAt:now(),previewConsentVersion:PREVIEW_CONSENT}:{}),
-        ...(pending.syncOptIn?{syncConsentAt:now(),syncConsentVersion:SYNC_CONSENT}:{}) });
+        ...(pending.syncOptIn?{syncConsentAt:now(),syncConsentVersion:SYNC_CONSENT,
+          ...(pending.mapOptIn?{mapConsentAt:now(),mapConsentVersion:MAP_CONSENT}:{})}:{}) });
       return json({ connected: true, ...(pending.previewOptIn?{previewConsented}:{}), ...(pending.syncOptIn?{syncEnabled:true}:{}) });
     }
 
@@ -214,7 +220,27 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       let counts=null;
       if(typeof store.getArchiveCounts==='function')try{counts=await store.getArchiveCounts(uid);}catch{counts=null;}
       return json({ connected: Boolean(connection),archiveRideCount:Number.isSafeInteger(counts?.total)?counts.total:null,stravaRideCount:Number.isSafeInteger(counts?.strava)?counts.strava:null, athlete: connection?.athlete || null,
-        scope: connection?.scope || null, configured: configured(),syncAvailable:syncAvailable(),syncEnabled:syncAvailable()&&connection?.syncConsentVersion===SYNC_CONSENT&&hasScope(connection.scope,'activity:read_all'),syncFirstYear:progress?.firstYear||null,syncCompletedYears:progress?.completedYears||[],syncLastCompletedAt:progress?.lastCompletedAt||null,syncRetryAt:progress?.retryAt>now()?progress.retryAt:null,previewAvailable:previewEnabled(),previewConsented:previewEnabled()&&consented(connection),...(previewEnabled()&&consented(connection)?{previewLastSuccessfulAt:connection.previewLastSuccessfulAt||null,previewNextCheckAt:connection.previewNotBefore||null}:{}) });
+        scope: connection?.scope || null, configured: configured(),syncAvailable:syncAvailable(),syncEnabled:syncAvailable()&&connection?.syncConsentVersion===SYNC_CONSENT&&hasScope(connection.scope,'activity:read_all'),mapEnabled:validMapConsent(connection,SYNC_CONSENT),syncFirstYear:progress?.firstYear||null,syncCompletedYears:progress?.completedYears||[],syncLastCompletedAt:progress?.lastCompletedAt||null,syncRetryAt:progress?.retryAt>now()?progress.retryAt:null,previewAvailable:previewEnabled(),previewConsented:previewEnabled()&&consented(connection),...(previewEnabled()&&consented(connection)?{previewLastSuccessfulAt:connection.previewLastSuccessfulAt||null,previewNextCheckAt:connection.previewNotBefore||null}:{}) });
+    }
+    if(['enable-map','disable-map'].includes(route)&&request.method==='POST'){
+      const body=await readJson(request,4096);
+      if(body.consentVersion!==MAP_CONSENT||typeof store.setMapConsent!=='function')return json({error:'Map consent required.'},400);
+      const enabled=route==='enable-map';
+      if(!await store.setMapConsent(uid,enabled,MAP_CONSENT,now(),SYNC_CONSENT))return json({error:'Enable Strava ride sync first.'},403);
+      return json({mapEnabled:enabled});
+    }
+    if(route==='map-page'&&request.method==='GET'){
+      const connection=await store.getConnection(uid);
+      if(!validMapConsent(connection,SYNC_CONSENT))return json({error:'Enable the Strava route map first.'},403);
+        let token;
+        try{token=await accessToken({uid,store,config,fetchImpl,now});}
+        catch(error){if(error instanceof StravaRevokedError)return json({error:'Reconnect Strava.'},401);throw error;}
+      const response=await fetchMapPage({params:url.searchParams,now:now(),connection,token,fetchImpl});
+      // Recheck permission after the network request, including account changes.
+      const current=await store.getConnection(uid);
+      if(!validMapConsent(current,SYNC_CONSENT)||current.mapConsentAt!==connection.mapConsentAt||
+          String(current.athlete.id)!==String(connection.athlete.id))return json({error:'Map permission changed.'},403);
+      return response;
     }
     if(route==='logout'&&request.method==='POST')return json({signedOut:true});
     if(route==='deauthorize'&&request.method==='POST'){

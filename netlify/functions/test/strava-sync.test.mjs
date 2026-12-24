@@ -116,6 +116,21 @@ test('client startup runs one incremental check per owner; manual year sync send
   assert.match(syncResultMessage({status:'revoked',added:0},true),/ingetrokken/);
   assert.match(syncResultMessage({status:'waiting',added:4},true),/limiet.*Al opgeslagen: 4/);
 });
+
+test('explicit background checks may run after the startup check',async()=>{
+  const notices=[];let calls=0;
+  const sync=createStravaSync({getOwner:()=> 'owner',request:async()=>{calls++;return Response.json({added:0,years:[],done:true});},notify:n=>notices.push(n)});
+  await sync.run();await sync.run({background:true,mode:'incremental'});await sync.run();
+  assert.equal(calls,2);assert.equal(notices[1].background,true);assert.equal(notices[1].status,'done');
+});
+
+test('a stopped background check does not follow another page',async()=>{
+  let enabled=true,calls=0;const notices=[];
+  const sync=createStravaSync({getOwner:()=> 'owner',request:async()=>{
+    calls++;enabled=false;return Response.json({added:0,years:[],done:false});},notify:n=>notices.push(n)});
+  await sync.run({background:true,shouldContinue:()=>enabled});
+  assert.equal(calls,1);assert.equal(notices.length,0);
+});
 test('client reports revoked access without retrying',async()=>{
   let calls=0;const notices=[];
   const sync=createStravaSync({getOwner:()=> 'owner',request:async()=>{calls++;return Response.json({revoked:true},{status:401});},notify:n=>notices.push(n)});

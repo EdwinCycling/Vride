@@ -34,6 +34,9 @@ const server = http.createServer(async (req, res) => {
   if (session && session.expires < Date.now()) { sessions.delete(token); return json(res, 401, { error:'Session expired' }); }
   if (url.pathname.startsWith('/api/')) {
    if (req.method !== 'GET' && req.headers.origin !== `http://localhost:${server.address().port}` && req.headers.origin !== `http://127.0.0.1:${server.address().port}`) return json(res, 403, { error:'Invalid origin' });
+   // The Firebase-backed Strava sync runs in Netlify Functions.
+   if (url.pathname === '/api/strava/status' && req.method === 'GET') return json(res, 503, {
+    code:'LOCAL_NETLIFY_REQUIRED', error:'Start deze app met Netlify Dev om de Strava-koppeling te controleren.' });
    if (url.pathname === '/api/login' && req.method === 'POST') {
     const { username, password: pass } = await readBody(req), user = users[username];
     const candidate = user && typeof pass === 'string' ? crypto.scryptSync(pass, user.salt, 64) : null;

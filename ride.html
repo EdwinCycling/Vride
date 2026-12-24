@@ -1256,7 +1256,7 @@
 <link rel="stylesheet" href="/assets/strava-preview-intro.css?v=1">
 <link rel="stylesheet" href="/assets/analysis-advanced.css?v=2">
 <link rel="stylesheet" href="/assets/explore-workspace.css?v=1">
-<link rel="stylesheet" href="/assets/explore-private-map.css?v=2">
+<link rel="stylesheet" href="/assets/explore-private-map.css?v=3">
 <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="/assets/geo-basemap.css?v=1">
 <link rel="stylesheet" href="/assets/outdoor-route-creator-panel.css?v=2">
@@ -1997,7 +1997,8 @@ import { normalizeRideTime } from './assets/ride-time.js?v=2';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from './assets/strava-sahara.js?v=1';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
-import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=4';
+import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=5';
+import {createStravaMapFeed,createStravaMapUpdater,STRAVA_MAP_CONSENT} from './assets/strava-map-feed.mjs';
 import {createOwnerOriginalImportJob,createOwnerOriginalControlStore} from './assets/owner-original-import-job.mjs?v=1';
 import {createOwnerOriginalArchiveAdapter} from './assets/owner-original-archive-adapter.mjs?v=1';
 import {approvedOwnerOriginalSource} from './assets/owner-original-source-registry.mjs?v=1';
@@ -8536,6 +8537,23 @@ function fillSyncYears(){
 }
 syncLabels();document.addEventListener('icsa:languagechange',syncLabels);
 const syncToast=document.createElement('div');syncToast.className='welcome-toast';syncToast.setAttribute('role','status');syncToast.setAttribute('aria-live','polite');syncToast.hidden=true;document.body.append(syncToast);
+// Strava route geometry stays in memory and is cleared on account changes.
+let loadStravaMapArchive=async()=>{throw Error('Archive unavailable.');};
+const stravaMapFeed=createStravaMapFeed({
+  getOwner:()=>window.vrideAccountUid||null,
+  request:(...args)=>window.vrideFirebaseAuth.authorizedFetch(...args),
+  getArchiveRows:()=>loadStravaMapArchive()
+});
+let stravaMapArchiveTimer=0;
+window.addEventListener('vride-archive-changed',()=>{clearTimeout(stravaMapArchiveTimer);stravaMapArchiveTimer=setTimeout(()=>void stravaMapFeed.refreshArchive(),1000);});
+window.addEventListener('vride-auth-state-changing',()=>{clearTimeout(stravaMapArchiveTimer);stravaMapFeed.reset();});
+window.addEventListener('pagehide',()=>stravaMapFeed.reset());
+async function connectStravaMap(){
+  const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/start-sync',{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({consentVersion:'strava-own-ride-sync-v1',mapConsentVersion:STRAVA_MAP_CONSENT})});
+  const data=await response.json();if(!response.ok||!data.url)throw Error('Strava-koppeling kan niet worden gestart.');
+  sessionStorage.setItem('vride-strava-return','/ride.html');location.assign(data.url);
+}
 // Strava home tile + popup state (owner-scoped; reset on account change).
 let stravaHomeStatus=null,stravaHomeLive=null,stravaHomeLast=null,stravaHomeCounts=null;
 const stravaSync=createStravaSync({
@@ -8544,6 +8562,7 @@ const stravaSync=createStravaSync({
   refresh:years=>refreshStravaArchive(years),
   progress:p=>{stravaHomeLive=p;renderStravaHome();if(p.status==='running'&&p.added>0)window.dispatchEvent(new CustomEvent('vride-archive-changed'));},
   notify:result=>{
+    if(result.background&&result.status==='done'&&!result.added&&!result.review)return;
     if(Number.isInteger(result.firstYear))stravaSyncFirstYear=stravaSyncFirstYear===null?result.firstYear:Math.min(stravaSyncFirstYear,result.firstYear);
     const nl=window.ICSA_I18N?.language==='nl';let message=syncResultMessage(result,nl);
     if(result.status==='error'||result.status==='refresh-error'){const why=syncErrorSummary(result.debug,nl);if(why)message+=' ('+why+')';}
@@ -8553,7 +8572,13 @@ const stravaSync=createStravaSync({
     clearTimeout(stravaSyncToastTimer);stravaSyncToastTimer=setTimeout(()=>{syncToast.classList.remove('show');syncToast.hidden=true;},5500);
   }
 });
+const stravaMapUpdater=createStravaMapUpdater({feed:stravaMapFeed,getOwner:()=>window.vrideAccountUid||null,
+  isOnline:()=>navigator.onLine,syncArchive:()=>stravaSync.run({background:true,mode:'incremental',
+    shouldContinue:()=>stravaMapFeed.snapshot().enabled})});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void stravaMapUpdater.resume();});
+window.addEventListener('online',()=>void stravaMapUpdater.resume());
 function updateStravaSync(state){
+  stravaMapFeed.configure(state);
   if(Number.isInteger(state?.syncFirstYear))stravaSyncFirstYear=state.syncFirstYear;
   const enabled=state?.syncEnabled===true;
   syncButton('enable').hidden=enabled;
@@ -8683,7 +8708,12 @@ async function refreshStravaSettingsStatus(callbackResult = '') {
     const response = await window.vrideFirebaseAuth.authorizedFetch('/api/strava/status');
     const state = await response.json();
     if(uid!==window.vrideAccountUid||generation!==stravaStatusGeneration)return null;
-    if (!response.ok) throw new Error(state.error || stravaSettingsT('Could not check your Strava connection.'));
+    if (!response.ok) {
+      const localLegacy= ['localhost','127.0.0.1'].includes(location.hostname) &&
+        (state.code==='LOCAL_NETLIFY_REQUIRED'||(response.status===401&&state.error==='Sign in first'));
+      const error=new Error(localLegacy?'Start deze app met Netlify Dev om de Strava-koppeling te controleren.':state.error || stravaSettingsT('Could not check your Strava connection.'));
+      error.localLegacy=localLegacy;throw error;
+    }
     stravaHomeStatus=state;loadStravaHomeLast();cacheStravaHomeStatus(state);
     if(Number.isSafeInteger(state.archiveRideCount)&&Number.isSafeInteger(state.stravaRideCount))window.dispatchEvent(new CustomEvent('vride-archive-counts',{detail:{uid,total:state.archiveRideCount,strava:state.stravaRideCount,source:'server'}}));
     updateStravaSync(state);renderStravaHome();
@@ -8699,7 +8729,7 @@ async function refreshStravaSettingsStatus(callbackResult = '') {
     return state;
   } catch (error) {
     if(uid!==window.vrideAccountUid||generation!==stravaStatusGeneration)return null;
-    stravaPreviewIntro.update(uid,null);stravaHomeStatus=null;renderStravaHome();
+    stravaPreviewIntro.update(uid,null);stravaMapFeed.configure(error.localLegacy?{localRuntime:true}:null);stravaHomeStatus=null;renderStravaHome();
     connect.hidden = false; disconnect.hidden = true; connect.disabled = false;
     $('stravaPreviewSettings').hidden=true;stravaPreview.clear();
     status.textContent = error.message || stravaSettingsT('Could not check the Strava connection.');return null;
@@ -12652,7 +12682,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   let historyResultOpen = false;
   let analysisWorkspace=null,analysisResultOpen=false,analysisHistoryReturn=false;
   const archiveHistory=createArchiveHistory({getEarliestYear:()=>stravaSyncFirstYear,getOwner:()=>window.vrideAccountUid??null,getArchive:async owner=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.getDurableRideArchive)throw Error('Account database is unavailable.');return window.vrideFirebaseAuth.getDurableRideArchive(owner);},deleteArchive:async(id,uid)=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.deleteDurableArchiveRide)throw Error('Account archive deletion unavailable.');return window.vrideFirebaseAuth.deleteDurableArchiveRide(id,uid);}});
-  refreshStravaArchive=async years=>{await archiveHistory.refreshLoadedYears(years);analysisWorkspace?.invalidate();};
+  refreshStravaArchive=async years=>{await archiveHistory.refreshLoadedYears(years);analysisWorkspace?.invalidate();void stravaMapFeed.refresh();};
   let historyOpenGeneration=0;
   window.addEventListener('vride-auth-state-changing',()=>{archiveHistory.reset();historyOpenGeneration++;historyResultOpen=false;if($('deleteRideDialog').open)$('deleteRideDialog').close('cancel');$('launcherActivityHistory').replaceChildren();if($('rideHistoryDialog').open)$('rideHistoryDialog').close();if(activityResult?.archiveStored&&$('activityResultsDialog').open&&!$('analysisWorkspaceDialog').contains($('activityResultsDialog')))$('activityResultsDialog').close();});
   function localHistoryRows() {
@@ -12665,12 +12695,13 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     return current;
   }
   function refreshHistoryRows(){const current=localHistoryRows();activities.splice(0,activities.length,...current);return archiveHistory.merged(current);}
+  loadStravaMapArchive=async()=>{if(PRIVATE_SOURCE_QA||testTrainerEnabled)throw Error('Archive unavailable.');const years=await archiveHistory.discoverYears();await archiveHistory.loadYears(years);return refreshHistoryRows();};
   async function deleteHistoryRide(id,selectedRide) {
     const uid=window.vrideAccountUid ?? null;
     if(activity || uid!==historyOpenedFor || !selectedRide || selectedRide.id!==id) return 'Could not remove this ride.';
     const archived=selectedRide.archiveStored||selectedRide.archiveDeletedPending;
     if(archived){
-      try{await archiveHistory.deleteRide(id,uid);archiveHistory.markPendingCleanup(selectedRide);}catch{return 'Account archive deletion could not be confirmed. Retry safely.';}
+      try{await archiveHistory.deleteRide(id,uid);archiveHistory.markPendingCleanup(selectedRide);void stravaMapFeed.refreshArchive();}catch{return 'Account archive deletion could not be confirmed. Retry safely.';}
       if(uid!==window.vrideAccountUid)return 'Account changed after database deletion. Retry previous-copy cleanup.';
     }
     if(!archived&&/^ride-\d{13}$/.test(id)&&(selectedRide.nativeMeasurementExpected||evidenceQueue.has(id))){
@@ -12798,7 +12829,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   window.addEventListener('vride-auth-state-changing',resetTrainingWorkspace);
   window.addEventListener('vride-cloud-status',event=>{if(trainingWorkspaceOwner&&event.detail?.state==='error')resetTrainingWorkspace();});
   let exploreWorkspace=null, exploreOpening=false;
-  $('openExploreWorkspace').onclick=async()=>{if(exploreOpening||$('exploreWorkspaceDialog').open)return;exploreOpening=true;const d=$('exploreWorkspaceDialog');try{const ownerId=window.vrideAccountUid??null;const {mountExploreHub}=await import('./assets/explore-hub.mjs?v=4');if(ownerId!==(window.vrideAccountUid??null))return;exploreWorkspace=mountExploreHub(d,{ownerId,getOwner:()=>window.vrideAccountUid??null,allowOfflineOsmRegion:QA_OFFLINE_OSM,allowOwnerOriginalGpx:!!ownerId,initialMode:'menu',allowSyntheticPreview:QA_OFFLINE_OSM,listActivities:async()=>{if(!ownerId||ownerId!==(window.vrideAccountUid??null))throw Error('Account changed');if(!PRIVATE_SOURCE_QA)await archiveHistory.loadYears(archiveHistory.supportedYears());if(ownerId!==(window.vrideAccountUid??null))throw Error('Account changed');return refreshHistoryRows();},onClose:()=>d.close()});d.showModal();}catch(e){exploreWorkspace?.destroy();exploreWorkspace=null;console.warn('Explore workspace unavailable:',e.message);}finally{exploreOpening=false;}};
+  $('openExploreWorkspace').onclick=async()=>{if(exploreOpening||$('exploreWorkspaceDialog').open)return;exploreOpening=true;const d=$('exploreWorkspaceDialog');try{const ownerId=window.vrideAccountUid??null;const {mountExploreHub}=await import('./assets/explore-hub.mjs?v=5');if(ownerId!==(window.vrideAccountUid??null))return;exploreWorkspace=mountExploreHub(d,{ownerId,getOwner:()=>window.vrideAccountUid??null,allowOfflineOsmRegion:QA_OFFLINE_OSM,allowOwnerOriginalGpx:!!ownerId,initialMode:'map',allowSyntheticPreview:QA_OFFLINE_OSM,stravaMapFeed,connectStravaMap,checkStravaMap:()=>refreshStravaSettingsStatus(),listActivities:async()=>{if(!ownerId||ownerId!==(window.vrideAccountUid??null))throw Error('Account changed');if(!PRIVATE_SOURCE_QA)await archiveHistory.loadYears(archiveHistory.supportedYears());if(ownerId!==(window.vrideAccountUid??null))throw Error('Account changed');return refreshHistoryRows();},onClose:()=>d.close()});d.showModal();}catch(e){exploreWorkspace?.destroy();exploreWorkspace=null;console.warn('Explore workspace unavailable:',e.message);}finally{exploreOpening=false;}};
   $('exploreWorkspaceDialog').addEventListener('close',()=>{exploreWorkspace?.destroy();exploreWorkspace=null;});
   window.addEventListener('vride-auth-state-changing',()=>{if($('exploreWorkspaceDialog').open)$('exploreWorkspaceDialog').close();});
   $('openRideHistory').onclick=()=>{void openAnalysisWorkspace().catch(error=>{console.warn('Analysis workspace could not open:',error.message);historyOpenedFor=window.vrideAccountUid??null;historyUI.open();void stravaPreviewIntro.maybeShow(()=>$('rideHistoryDialog').open);});};
