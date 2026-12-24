@@ -90,8 +90,8 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
   if (!verifyIdToken || !store || !config) throw new TypeError('Missing Strava handler dependency.');
   const configured = () => Boolean(config.clientId && config.clientSecret && config.callbackUrl && config.appOrigin);
   const previewEnabled = () => configured() && config.readPreviewEnabled === true;
-  // Persistent ride sync is an explicit server-side switch (STRAVA_SYNC_ENABLED=true).
-  const syncAvailable = () => configured() && config.syncEnabled === true;
+  // Ride sync saves the owner's own Strava rides in their archive; on whenever Strava is configured.
+  const syncAvailable = () => configured();
   const previewDisabled = () => json({error:'Strava new-ride preview is not enabled.'},403);
   const retryResponse = retryAfter => json({error:'Strava preview is rate limited. Try again later.',retryAfter},429,{'Retry-After':String(retryAfter)});
 
@@ -135,7 +135,7 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
         identity.firebase?.sign_in_provider==='anonymous') return json({error:'Sign in with an account first.'},401);
 
     if (['start-sync','sync-page','activities','activity-detail'].includes(route) && !syncAvailable())
-      return json({error:'Strava ride sync is not enabled on this server.'},403);
+      return json({error:'Strava is not configured.'},503);
 
     if ((route === 'start' || route === 'start-preview' || route === 'start-sync') &&
         (request.method === 'POST'||(path==='/api/auth/url'&&request.method==='GET'))) {

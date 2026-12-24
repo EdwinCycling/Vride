@@ -104,7 +104,8 @@ service cloud.firestore {
       allow list, delete: if false;
     }
 
-    // Owner-supplied export archive; API preview/cache never writes here.
+    // Owner ride archive: own Strava bulk exports (created here by the owner's client)
+    // and Strava ride sync (source 'strava-api', written server-side by Netlify Functions).
     match /users/{uid}/rideArchive/{id} {
       allow read: if signedInAs(uid);
       allow create: if signedInAs(uid)
@@ -165,7 +166,7 @@ service cloud.firestore {
         allow create: if signedInAs(uid) && manifestId == 'original'
           && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id))
           && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.rideType == 'outdoor'
-          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.source == 'user-supplied-strava-bulk-export'
+          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.source in ['user-supplied-strava-bulk-export','strava-api']
           && !('gpsHash' in get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data)
           && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
           && request.resource.data.keys().hasOnly(['schemaVersion','source','format','pointCount','segmentCount','chunkCount','byteLength','basePayloadHash','baseGpsGeneration','gpsHash','firstRecordedMs','lastRecordedMs','state','createdAt'])
@@ -236,7 +237,7 @@ service cloud.firestore {
         allow create: if signedInAs(uid) && manifestId == 'original'
           && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id))
           && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.rideType == 'outdoor'
-          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.source == 'user-supplied-strava-bulk-export'
+          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.source in ['user-supplied-strava-bulk-export','strava-api']
           && 'gpsHash' in get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data
           && !('gpsDerivedHash' in get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data)
           && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))

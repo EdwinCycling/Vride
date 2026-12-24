@@ -23,7 +23,7 @@ function store(){
   };
 }
 const call=(path,method='GET',origin,token)=>new Request('https://ride.example'+path,{method,headers:{...(origin?{Origin:origin}:{}),...(token?{Authorization:'Bearer '+token}:{})}});
-const config={clientId:'test',clientSecret:'test',callbackUrl:'https://ride.example/api/strava/callback',appOrigin:'https://ride.example',syncEnabled:true};
+const config={clientId:'test',clientSecret:'test',callbackUrl:'https://ride.example/api/strava/callback',appOrigin:'https://ride.example'};
 test('protected activity endpoint and origin checks',async()=>{
   const handler=createStravaHandler({verifyIdToken:async()=>{throw Error();},store:store(),config,now});
   assert.equal((await handler(call('/api/strava/activities'))).status,401);
