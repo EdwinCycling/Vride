@@ -304,7 +304,7 @@ function configFromEnvironment() {
   if (app.protocol === 'http:' && app.hostname !== 'localhost' && app.hostname !== '127.0.0.1') {
     return { clientId, clientSecret };
   }
-  return { clientId, clientSecret, callbackUrl: callback.toString(), appOrigin: app.origin,readPreviewEnabled:Netlify.env.get('STRAVA_READ_PREVIEW_ENABLED')==='true',syncEnabled:Netlify.env.get('STRAVA_SYNC_ENABLED')==='true' };
+  return { clientId, clientSecret, callbackUrl: callback.toString(), appOrigin: app.origin,readPreviewEnabled:Netlify.env.get('STRAVA_READ_PREVIEW_ENABLED')==='true' };
 }
 
 export default async function handler(request) {

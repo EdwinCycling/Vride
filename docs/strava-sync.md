@@ -36,19 +36,15 @@ saved stay in the archive and can be deleted per ride.
 
 Netlify Functions use `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`,
 `APP_ORIGIN` and `STRAVA_CALLBACK_URL`. Firebase Admin uses the existing
-server-only `FIREBASE_SERVICE_ACCOUNT_JSON`. Persistent sync additionally needs
-`STRAVA_SYNC_ENABLED=true`; without it the sync panel stays hidden and the sync
-routes answer 403. Keep all credentials in Netlify's environment variables.
+server-only `FIREBASE_SERVICE_ACCOUNT_JSON`. Sync is available as soon as these
+are configured; no extra switch is needed. Keep all credentials in Netlify's
+environment variables.
 Tokens are only stored in `stravaConnections` (Admin SDK); Firestore rules deny
 all browser access to the Strava server collections.
 
 For the documented production origin, the existing callback route is
 `https://vride-cycling.netlify.app/api/strava/callback`. The Strava settings page
 asks for the authorization callback domain, `vride-cycling.netlify.app`.
-
-Strava's API agreement (https://www.strava.com/legal/api_policy) restricts
-storing Strava API data. Check that it allows this use before setting
-`STRAVA_SYNC_ENABLED=true`.
 
 ## Development
 

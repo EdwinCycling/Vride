@@ -12,7 +12,7 @@ import { buildSummaryIndex, calendarSeries, aggregateSummaries, summaryTotals } 
 
 const T0 = Date.UTC(2026, 11, 24, 11);
 const config = { clientId: '777', clientSecret: 'server-secret', callbackUrl: 'https://ride.example/api/strava/callback',
-  appOrigin: 'https://ride.example', syncEnabled: true };
+  appOrigin: 'https://ride.example' };
 const identities = { 'tok-A': 'ownerA', 'tok-B': 'ownerB' };
 const verifyIdToken = async token => { if (!identities[token]) throw Error('bad'); return { uid: identities[token], firebase: { sign_in_provider: 'password' } }; };
 const activity = (id, start, extra = {}) => ({ id, athlete: { id: extra.athlete ?? 42 }, sport_type: 'Ride', start_date: start,
@@ -95,11 +95,13 @@ test('OAuth keeps tokens server-side; status and sync responses never expose the
     assert.match(rules, new RegExp('match /' + c + '/\\{document=\\*\\*\\} \\{ allow read, write: if false; \\}'), c);
 });
 
-test('sync is refused when the server switch is off', async () => {
+test('sync is available by default when Strava is configured; unconfigured Strava stores nothing', async () => {
+  const s = setup();
+  assert.equal((await s.api('/api/strava/status', 'tok-A')).json.syncAvailable, true);
   const db = createFakeFirestore();
-  const handler = createStravaHandler({ verifyIdToken, store: createStore(db), config: { ...config, syncEnabled: false }, fetchImpl: stravaServer().fetch, now: () => T0 });
+  const handler = createStravaHandler({ verifyIdToken, store: createStore(db), config: { ...config, clientSecret: '' }, fetchImpl: stravaServer().fetch, now: () => T0 });
   for (const path of ['/api/strava/start-sync', '/api/strava/sync-page'])
-    assert.equal((await handler(new Request('https://ride.example' + path, { method: 'POST', headers: { Authorization: 'Bearer tok-A' }, body: '{}' }))).status, 403);
+    assert.equal((await handler(new Request('https://ride.example' + path, { method: 'POST', headers: { Authorization: 'Bearer tok-A' }, body: '{}' }))).status, 503);
   assert.equal(db.docs.size, 0);
 });
 

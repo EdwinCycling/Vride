@@ -28,13 +28,12 @@
    branch. Follow AGENTS.md for the integrated change. Verify the final diff
    before committing and pushing the integration branch.
 
-## Production gate
+## Status
 
-Strava's API policy sections 5.5 and 6.2 restrict persistent API archives.
-Obtain applicable written permission before enabling or deploying this
-permanent sync. Do not treat OAuth consent as Strava's permission. Do not
-deploy, change production configuration or run a real-account sync as part
-of this merge without explicit authorization.
+Integrated on `main`. The owner (Edwin Dingjan) authorized syncing his own
+Strava rides, saving them in his owner archive and reading them back in the
+analysis and calendar views. Sync is enabled by default once the Strava
+variables below are configured; there is no separate release switch.
 
 The existing Netlify variables are `STRAVA_CLIENT_ID`,
 `STRAVA_CLIENT_SECRET`, `APP_ORIGIN`, `STRAVA_CALLBACK_URL` and
