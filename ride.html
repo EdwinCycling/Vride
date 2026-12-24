@@ -1251,7 +1251,7 @@
 <link rel="stylesheet" href="/assets/ride-climb-detail.css?v=2">
 <link rel="stylesheet" href="/assets/activity-detail-dashboard.css?v=5">
 <link rel="stylesheet" href="/assets/ride-history.css?v=4">
-<link rel="stylesheet" href="/assets/analysis-workspace.css?v=9">
+<link rel="stylesheet" href="/assets/analysis-workspace.css?v=10">
 <link rel="stylesheet" href="/assets/history-enrichment-ui.css?v=2">
 <link rel="stylesheet" href="/assets/strava-preview-intro.css?v=1">
 <link rel="stylesheet" href="/assets/analysis-advanced.css?v=2">
@@ -12826,8 +12826,23 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   window.addEventListener('vride-cloud-status',checkRememberedStravaOnLauncher);checkRememberedStravaOnLauncher();
   async function openAnalysisWorkspace(options={}){
     const uid=window.vrideAccountUid??null;if(!uid)return;
-    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=18');if(uid!==(window.vrideAccountUid??null))return;
+    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=25');if(uid!==(window.vrideAccountUid??null))return;
+      let localEnvironment=null;
       analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,getGpsServices:uid=>{try{return window.vrideFirebaseAuth?.getDurableGpsServices?.(uid)||null;}catch{return null;}},
+        requestEnvironment:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:async(path,body,signal)=>{
+          const owner=window.vrideAccountUid??null;if(!owner||signal?.aborted)throw Error("Account unavailable.");
+          if(localEnvironment)return localEnvironment.request(path,body,signal);
+          const response=await window.vrideFirebaseAuth.authorizedFetch('/api/ride-environment'+(path||''),{method:body?'POST':'GET',signal,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+          const loopback=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+          if(loopback&&!body&&([401,404,405,501,503].includes(response.status)||(response.ok&&!response.headers.get('content-type')?.includes('application/json')))){
+            const {createLocalRideEnvironment}=await import('./assets/ride-environment-local.mjs?v=3');
+            if(owner!==window.vrideAccountUid||signal?.aborted)throw Error("Account changed.");
+            localEnvironment??=createLocalRideEnvironment({getOwner:()=>window.vrideAccountUid??null,getRows:refreshHistoryRows,getGpsServices:uid=>window.vrideFirebaseAuth.getDurableGpsServices(uid)});
+            return localEnvironment.request(path,body,signal);
+          }
+          if(!response.ok||owner!==window.vrideAccountUid||signal?.aborted)throw Error("Environment unavailable.");
+          const data=await response.json();if(owner!==window.vrideAccountUid||signal?.aborted)throw Error("Account changed.");return data;
+        },
         requestStravaPlaces:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:async(id,uid,signal)=>{
           if(!uid||uid!==window.vrideAccountUid||!/^[1-9]\d{0,29}$/.test(id))throw Error('Strava account unavailable.');
           const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/activities/'+id+'?places=1',{signal});

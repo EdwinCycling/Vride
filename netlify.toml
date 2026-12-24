@@ -3,6 +3,14 @@
   publish = "output/netlify-public"
   functions = "netlify/functions"
 
+[functions."ride-environment-scheduled"]
+  included_files = [
+    "assets/geo-public/geonames-cities500-20261224.json.gz",
+    "assets/geo-public/ne-countries-50m-v1.json",
+    "assets/geo-public/bag-woonplaatsen-20261223.json",
+    "assets/geo-public/bag-woonplaatsen-20261223.json.gz"
+  ]
+
 [[redirects]]
   from = "/remote"
   to = "/remote.html"

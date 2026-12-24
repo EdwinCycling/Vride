@@ -20,6 +20,8 @@ export function createArchiveDeleteStore(db,serverTimestamp){
  return async (uid,id)=>{
   if(!UID.test(uid)||!ID.test(id))throw Error('Invalid archive identifier.');
   const user=db.collection('users').doc(uid),ride=user.collection('rideArchive').doc(id),marker=user.collection('rideArchiveDeleted').doc(id);
+  const environment=db.collection('vrideEnvironmentJobs').doc(uid).collection('rides').doc(id);
+  const annotation=db.collection('vrideEnvironmentJobs').doc(uid).collection('annotations').doc(id);
   const children=['rideArchiveChunks','rideArchiveDetailChunks','detailManifests','gpsManifests','gpsChunks','gpsDerivedManifests','gpsDerivedChunks'].map(name=>ride.collection(name));
   const result=await db.runTransaction(async tx=>{
    // Enumerate actual children, not just manifest counts, so incomplete/orphaned
@@ -30,13 +32,14 @@ export function createArchiveDeleteStore(db,serverTimestamp){
    // A selected ID may be deleted even if its own detail manifest is incomplete.
    // Nothing outside this exact owner's selected document tree is modified.
    for(const child of docs)tx.delete(child.ref);
+   tx.delete(environment);tx.delete(annotation);
    if(header.exists)tx.delete(ride);
    if(!tombstone.exists)tx.create(marker,{schemaVersion:1,deletedAt:serverTimestamp()});
    return {deleted:true,alreadyDeleted:tombstone.exists&&!header.exists&&!docs.length};
   });
   if(!result.deleted)return result;
-  const [header,tombstone,...lists]=await Promise.all([ride.get(),marker.get(),...children.map(c=>c.limit(1).get())]);
-  if(header.exists||!tombstone.exists||lists.some(s=>!s.empty))throw Error('Archive erasure could not be verified.');
+  const [header,tombstone,env,legacy,...lists]=await Promise.all([ride.get(),marker.get(),environment.get(),annotation.get(),...children.map(c=>c.limit(1).get())]);
+  if(header.exists||!tombstone.exists||env.exists||legacy.exists||lists.some(s=>!s.empty))throw Error('Archive erasure could not be verified.');
   return result;
  };
 }
