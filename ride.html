@@ -8506,6 +8506,7 @@ const stravaPreview=createStravaPreviewClient({
   authorizedFetch:(...args)=>window.vrideFirebaseAuth.authorizedFetch(...args),display:displayStravaPreview
 });
 let stravaSyncFirstYear=null, stravaSyncToastTimer=0;
+let refreshStravaArchive=async()=>{throw Error('Ride archive is not ready.');};
 const syncText=(nl,en)=>window.ICSA_I18N?.language==='nl'?nl:en;
 const syncPanel=document.createElement('div');
 syncPanel.className='settings-group';
@@ -8540,7 +8541,7 @@ let stravaHomeStatus=null,stravaHomeLive=null,stravaHomeLast=null,stravaHomeCoun
 const stravaSync=createStravaSync({
   getOwner:()=>window.vrideAccountUid||null,
   request:(...args)=>window.vrideFirebaseAuth.authorizedFetch(...args),
-  refresh:years=>archiveHistory.refreshLoadedYears(years),
+  refresh:years=>refreshStravaArchive(years),
   progress:p=>{stravaHomeLive=p;renderStravaHome();if(p.status==='running'&&p.added>0)window.dispatchEvent(new CustomEvent('vride-archive-changed'));},
   notify:result=>{
     if(Number.isInteger(result.firstYear))stravaSyncFirstYear=stravaSyncFirstYear===null?result.firstYear:Math.min(stravaSyncFirstYear,result.firstYear);
@@ -12651,6 +12652,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   let historyResultOpen = false;
   let analysisWorkspace=null,analysisResultOpen=false,analysisHistoryReturn=false;
   const archiveHistory=createArchiveHistory({getEarliestYear:()=>stravaSyncFirstYear,getOwner:()=>window.vrideAccountUid??null,getArchive:async owner=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.getDurableRideArchive)throw Error('Account database is unavailable.');return window.vrideFirebaseAuth.getDurableRideArchive(owner);},deleteArchive:async(id,uid)=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.deleteDurableArchiveRide)throw Error('Account archive deletion unavailable.');return window.vrideFirebaseAuth.deleteDurableArchiveRide(id,uid);}});
+  refreshStravaArchive=async years=>{await archiveHistory.refreshLoadedYears(years);analysisWorkspace?.invalidate();};
   let historyOpenGeneration=0;
   window.addEventListener('vride-auth-state-changing',()=>{archiveHistory.reset();historyOpenGeneration++;historyResultOpen=false;if($('deleteRideDialog').open)$('deleteRideDialog').close('cancel');$('launcherActivityHistory').replaceChildren();if($('rideHistoryDialog').open)$('rideHistoryDialog').close();if(activityResult?.archiveStored&&$('activityResultsDialog').open&&!$('analysisWorkspaceDialog').contains($('activityResultsDialog')))$('activityResultsDialog').close();});
   function localHistoryRows() {
@@ -12776,9 +12778,9 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   window.addEventListener('vride-cloud-status',checkRememberedStravaOnLauncher);checkRememberedStravaOnLauncher();
   async function openAnalysisWorkspace(options={}){
     const uid=window.vrideAccountUid??null;if(!uid)return;
-    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=6');if(uid!==(window.vrideAccountUid??null))return;
+    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=7');if(uid!==(window.vrideAccountUid??null))return;
       analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,getGpsServices:uid=>window.vrideFirebaseAuth?.getDurableGpsServices?.(uid),
-        supportedYears:()=>archiveHistory.supportedYears(),loadYears:years=>PRIVATE_SOURCE_QA?Promise.resolve([]):archiveHistory.loadYears(years),display:displayFormat,t:historyT,language:()=>window.ICSA_I18N?.language||'en',
+        supportedYears:()=>archiveHistory.supportedYears(),discoverYears:()=>archiveHistory.discoverYears(),loadYears:years=>PRIVATE_SOURCE_QA?Promise.resolve([]):archiveHistory.loadYears(years),display:displayFormat,t:historyT,language:()=>window.ICSA_I18N?.language||'en',
         readFavorites:()=>JSON.parse(localStorage.getItem('vride-analysis-favorites-v1')||'null'),writeFavorites:values=>localStorage.setItem('vride-analysis-favorites-v1',JSON.stringify(values)),readPresets:()=>JSON.parse(localStorage.getItem('vride-analysis-presets-v1')||'[]'),writePresets:values=>localStorage.setItem('vride-analysis-presets-v1',JSON.stringify(values)),
         readRide:async(id,uid)=>{if(!uid||uid!==(window.vrideAccountUid??null))throw Error("Account changed");const ride=refreshHistoryRows().find(x=>x.id===id);if(!ride)throw Error("Ride unavailable");const full=await archiveHistory.readRide(ride,localHistoryRows());if(uid!==(window.vrideAccountUid??null))throw Error("Account changed");return full;},
         requestDelete:(id,trigger,feedback)=>{const uid=window.vrideAccountUid??null;if(!uid||!$('analysisWorkspaceDialog').open)return;const ride=refreshHistoryRows().find(x=>x.id===id);if(!ride)return;historyOpenedFor=uid;historyUI.askDelete(ride,trigger,message=>{if(uid===window.vrideAccountUid&&$('analysisWorkspaceDialog').open)feedback(message);});},

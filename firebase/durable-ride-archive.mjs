@@ -213,5 +213,9 @@ export function createDurableRideArchive({db,sdk,owner,getOwner}){
   await runTransaction(db,async tx=>{assertOwner();const ref=migrationRef(migrationId),existing=await tx.get(ref);assertOwner();if(getLegacyRaw()!==legacyRaw)fail('Legacy history changed before cutover.');if(!existing.exists())tx.set(ref,{schemaVersion:1,migrationId,recordCount:prepared.length,committedAt:serverTimestamp()});});
   assertOwner();return {migrationId,visible:true,imported:prepared.length,added,legacyUntouched:true,alreadyComplete:false};
  }
- return Object.freeze({saveRide,saveRides,listYear,readRide,migrateLegacy,listDeletedIds,attachOriginalDetails});
+ async function earliestYear(){
+  assertOwner();const page=await getDocsFromServer(query(collection(db,'users',owner,'rideArchive'),orderBy('calendarYear','asc'),limit(1)));assertOwner();
+  const year=page.docs[0]?.data().calendarYear;return Number.isInteger(year)&&year>=1900&&year<=9999?year:null;
+ }
+ return Object.freeze({saveRide,saveRides,listYear,readRide,migrateLegacy,listDeletedIds,attachOriginalDetails,earliestYear});
 }

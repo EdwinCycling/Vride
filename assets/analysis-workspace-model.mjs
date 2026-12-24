@@ -10,6 +10,11 @@ export const FIND_METRICS=Object.freeze([
 ]);
 export const TYPES=['vride','indoor','outdoor'];
 const rangeOf=(start,end)=>{let years=[];for(let y=+start.slice(0,4);y<=+nextDay(end,-1).slice(0,4);y++)years.push(y);if(start>=end||years.length>30)throw RangeError('Choose a valid period of at most 30 years.');return {start,end,years};};
+// Archive years use the source timezone, which can differ from the display zone.
+export function archiveYearsForPeriod({years,start,end}){if(!years.length)return [];const result=[...years],first=years[0],last=years.at(-1),lastDay=nextDay(end,-1);
+ if(start.slice(5)<='01-02')result.unshift(first-1);if(lastDay.slice(5)>='12-30')result.push(last+1);return result.filter(y=>y>=1900&&y<=9999);}
+// Only expose known Firestore error codes; exception messages can contain URLs.
+export function archiveErrorCode(error){const code=String(error?.code||'').replace(/^firestore\//,'');return ['permission-denied','failed-precondition','unavailable','unauthenticated','deadline-exceeded','resource-exhausted'].includes(code)?code:'archive-read-error';}
 export function resolveAnalysisPeriod(preset,{now=new Date(),timezone='Europe/Amsterdam',supportedYears=[],start=null,end=null}={}){
  const today=localDateKey(now.toISOString(),timezone),year=+today.slice(0,4),tomorrow=nextDay(today);
  if(preset==='year')return rangeOf(`${year}-01-01`,tomorrow);

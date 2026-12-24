@@ -2,7 +2,25 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {buildSummaryIndex,filterSummaries,summaryTotals} from '../assets/analytics-summary.mjs';
 import {resolveAnalysisPeriod,findRideRows,findRangeFromInput,paginateAnalysisRows,buildAnalysisView} from '../assets/analysis-workspace-model.mjs';
+import {archiveYearsForPeriod,archiveErrorCode} from '../assets/analysis-workspace-model.mjs';
 const NOW=new Date('2026-12-23T12:00:00Z'),timeZone='Europe/Amsterdam';
+test('archive year reads include timezone boundaries and diagnostics never expose raw errors',()=>{
+ assert.deepEqual(archiveYearsForPeriod({years:[2026],start:'2026-01-01',end:'2026-12-24'}),[2025,2026]);
+ assert.deepEqual(archiveYearsForPeriod({years:[2025],start:'2025-01-01',end:'2026-01-01'}),[2024,2025,2026]);
+ assert.deepEqual(archiveYearsForPeriod({years:[2026],start:'2026-05-01',end:'2026-06-01'}),[2026]);
+ assert.equal(archiveErrorCode({code:'firestore/failed-precondition'}),'failed-precondition');
+ assert.equal(archiveErrorCode({message:'private data'}),'archive-read-error');
+});
+test('1760 mixed rides remain consistent across years, sources, types and metric filters',()=>{
+ const input=Array.from({length:1760},(_,i)=>({id:`ride-${i}`,source:i<5?'vride':'strava-api',rideType:i%2?'indoor':'outdoor',startedAt:`${2010+i%17}-06-15T12:00:00Z`,routeName:`Route ${i}`,distanceMeters:1000*(i%100),movingSeconds:3600,summaryMetrics:{averagePower:i%3===0?null:150}}));
+ const index=buildSummaryIndex(input,{timezone:timeZone});assert.equal(index.rows.length,1760);
+ for(let year=2010;year<=2026;year++)for(const type of ['vride','indoor','outdoor'])for(const source of ['vride','strava-api']){
+  const expected=input.filter(r=>r.startedAt.startsWith(String(year))&&r.source===source&&(r.source==='vride'?'vride':r.rideType)===type&&r.distanceMeters>=20000&&r.distanceMeters<=50000);
+  const selected=filterSummaries(index,{start:`${year}-01-01`,end:`${year+1}-01-01`,types:[type],sources:[source]});
+  const found=findRideRows(selected,{ranges:{distanceMeters:{min:20000,max:50000}}});
+  assert.equal(found.length,expected.length);assert.equal(summaryTotals(found).metrics.distanceMeters,expected.length?expected.reduce((n,r)=>n+r.distanceMeters,0):null);
+ }
+});
 const make=(id,day,type='outdoor',extra={})=>({id,source:type==='vride'?'vride':'strava-export',rideType:type,startedAt:day+'T12:00:00Z',routeName:'Route '+id,distanceMeters:50000,movingSeconds:7200,ascentMeters:300,gearId:'Bike A',summaryMetrics:{averageSpeedKmh:25,averagePower:190,averageHeartRate:130},...extra});
 const rows=buildSummaryIndex([make('a','2026-12-01'),make('b','2026-12-01','vride',{distanceMeters:0,gearId:null,summaryMetrics:{averagePower:0}}),make('c','2025-12-31','indoor',{movingSeconds:null,ascentMeters:null}),make('d','2026-12-23','indoor',{distanceMeters:60000,gearId:'Bike B',summaryMetrics:{}})],{timezone:timeZone}).rows;
 test('current and prior years, current month, explicit available decade and inclusive custom dates',()=>{assert.deepEqual(resolveAnalysisPeriod('year',{now:NOW,timezone:timeZone}),{start:'2026-01-01',end:'2026-12-24',years:[2026]});assert.deepEqual(resolveAnalysisPeriod('previous',{now:NOW,timezone:timeZone}),{start:'2025-01-01',end:'2026-01-01',years:[2025]});assert.deepEqual(resolveAnalysisPeriod('month',{now:NOW,timezone:timeZone}),{start:'2026-12-01',end:'2026-12-24',years:[2026]});assert.deepEqual(resolveAnalysisPeriod('custom',{now:NOW,timezone:timeZone,start:'2025-12-31',end:'2026-01-01'}),{start:'2025-12-31',end:'2026-01-02',years:[2025,2026]});assert.throws(()=>resolveAnalysisPeriod('custom',{now:NOW,timezone:timeZone,start:'2026-12-02',end:'2026-12-01'}));assert.equal(resolveAnalysisPeriod('all',{now:NOW,timezone:timeZone,supportedYears:[2026,2025,2024]}).start,'2024-01-01')});
