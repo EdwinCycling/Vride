@@ -1,10 +1,10 @@
 /** Owner-scoped in-memory history cache; never stored locally, no API preview. */
-export function createArchiveHistory({getOwner,getArchive,deleteArchive,onChange=()=>{},now=()=>new Date()}){
+export function createArchiveHistory({getOwner,getArchive,deleteArchive,onChange=()=>{},now=()=>new Date(),getEarliestYear=()=>null}){
  let owner=null,generation=0;const years=new Map(),pending=new Map(),deletedIds=new Set(),attachedCounts=new Map(),pendingCleanup=new Map();
  function reset(){owner=getOwner();generation++;years.clear();pending.clear();deletedIds.clear();attachedCounts.clear();pendingCleanup.clear();}
  function sync(){if(owner!==getOwner())reset();}
  const currentYear=()=>now().getFullYear();
- const supportedYears=()=>Array.from({length:10},(_,i)=>currentYear()-i);
+ const supportedYears=()=>{const year=currentYear(),first=getEarliestYear(),count=Number.isInteger(first)&&first>=1900&&first<=year?Math.max(10,year-first+1):10;return Array.from({length:count},(_,i)=>year-i);};
  function assertOwner(uid,gen){if(!uid||uid!==getOwner()||gen!==generation)throw Error('Account changed while loading history.');}
  async function loadYear(year,{force=false}={}){
   sync();const uid=owner,gen=generation;if(!uid)return [];
@@ -19,6 +19,7 @@ export function createArchiveHistory({getOwner,getArchive,deleteArchive,onChange
   })();pending.set(year,promise);try{return await promise;}finally{if(generation===gen&&pending.get(year)===promise)pending.delete(year);}
  }
  async function loadYears(values,{force=false}={}){sync();const uid=owner,gen=generation;if(!uid)return [];const unique=[...new Set(values.filter(Number.isInteger))];for(let i=0;i<unique.length;i+=2){assertOwner(uid,gen);await Promise.all(unique.slice(i,i+2).map(y=>loadYear(y,{force})));}assertOwner(uid,gen);await refreshDeleted();return rows();}
+ async function refreshLoadedYears(values){sync();const loaded=values.filter(y=>years.has(y));if(loaded.length)await loadYears(loaded,{force:true});}
  async function refreshDeleted(){sync();const uid=owner,gen=generation;if(!uid)return [];const store=await getArchive(uid);assertOwner(uid,gen);if(typeof store.listDeletedIds!=='function')return [];const ids=await store.listDeletedIds();assertOwner(uid,gen);for(const id of ids)deletedIds.add(id);return ids;}
  function deletedComparisonRows(){sync();return [...deletedIds].map(id=>({id,stravaActivityId:id.slice('strava-export-'.length),source:'archive-deleted'}));}
  function rows(){sync();return [...years.values()].flat().filter(r=>!deletedIds.has(r.id)).map(r=>attachedCounts.has(r.id)?{...r,archiveDetailCount:attachedCounts.get(r.id)}:r);}
@@ -41,5 +42,5 @@ export function createArchiveHistory({getOwner,getArchive,deleteArchive,onChange
  function completeCleanup(id){sync();pendingCleanup.delete(id);}
  async function deleteRide(id,uid){sync();const gen=generation;assertOwner(uid,gen);if(typeof deleteArchive!=='function')throw Error('Account archive deletion service unavailable.');const result=await deleteArchive(id,uid);assertOwner(uid,gen);if(result?.deleted!==true)throw Error('Account archive deletion could not be confirmed.');deletedIds.add(id);attachedCounts.delete(id);for(const [year,rides] of years)years.set(year,rides.filter(r=>r.id!==id));return result;}
  async function attachOriginalDetails(id,plan,uid){sync();const gen=generation;assertOwner(uid,gen);const store=await getArchive(uid);assertOwner(uid,gen);const result=await store.attachOriginalDetails(id,plan,{ownDataConfirmed:true});assertOwner(uid,gen);attachedCounts.set(id,result.samples);const activity=await store.readRide(id);assertOwner(uid,gen);if(!activity)throw Error('Archive was changed after attachment.');return {activity:{...activity,archiveStored:true},samples:result.samples,cloudConfirmed:true};}
- return {reset,loadYear,loadYears,rows,merged,readRide,saveRides,deleteRide,markPendingCleanup,completeCleanup,attachOriginalDetails,deletedComparisonRows,supportedYears,currentYear};
+ return {reset,loadYear,loadYears,refreshLoadedYears,rows,merged,readRide,saveRides,deleteRide,markPendingCleanup,completeCleanup,attachOriginalDetails,deletedComparisonRows,supportedYears,currentYear};
 }

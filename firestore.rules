@@ -446,6 +446,9 @@ service cloud.firestore {
     match /stravaOAuthStates/{document=**} { allow read, write: if false; }
     match /stravaConnections/{document=**} { allow read, write: if false; }
     match /stravaUploads/{document=**} { allow read, write: if false; }
+    // Strava sync checkpoints and rate-limit state: Netlify Functions (Admin SDK) only.
+    match /stravaSyncProgress/{document=**} { allow read, write: if false; }
+    match /users/{uid}/stravaSyncReviews/{document=**} { allow read, write: if false; }
 
     match /{document=**} { allow read, write: if false; }
   }

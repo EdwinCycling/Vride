@@ -46,7 +46,7 @@ export function summarizeDetail(samples, thresholds = [], heartThresholds = []) 
 const exportMetricKeys = new Set(['averagePower','maximumPower','averageSpeedKmh','maximumSpeedKmh','averageCadence','maximumCadence','averageHeartRate','maximumHeartRate','weightedAveragePower']);
 // A user-supplied Strava bulk export can contain genuine summary metrics but no samples.
 export function recordedOverviewMetric(activity,key){
-  if(activity?.source!=='strava-export'||!exportMetricKeys.has(key))return null;
+  if(!['strava-export','strava-api'].includes(activity?.source)||!exportMetricKeys.has(key))return null;
   const n=activity.summaryMetrics?.[key];
   return typeof n==='number'&&Number.isFinite(n)&&n>=0&&(!key.endsWith('HeartRate')||n>0)?n:null;
 }
@@ -83,7 +83,7 @@ export function renderRideSummary(activity, {t,format}){
   const totals=group('Ride totals',[['Distance',v(d.distanceKm,'km',2)],['Duration',d.durationSeconds===null?missing:summaryTime(d.durationSeconds)],['Elevation gain',v(d.ascentMeters,'m')],['Estimated calories',v(d.calories,'kcal',0,'~')]]);
   const effort=group('Recorded effort',[['Average power',v(d.averagePower,'W')],['Maximum power',v(d.maximumPower,'W')],['Average heart rate',v(d.averageHeartRate,'bpm')],['Average cadence',v(d.averageCadence,'rpm')],['Work',v(d.workKj,'kJ',1)]]);
   const intensity=d.intensity? t(d.intensity.kind==='power'?'Most recorded power time: {zones} ({percentage}% of recorded time)':'Most recorded heart-rate time: {zones} ({percentage}% of recorded time)',{zones:d.intensity.zones.map(z=>`Z${z}`).join(' / '),percentage:d.intensity.percentage}):t('Intensity cannot be determined from the recorded zones.');
-  const imported=activity.source==='strava-export' ? `<p>${esc(t(activity.stravaOriginalDetails?'Imported Strava activity: original recorded details attached. CSV summary metrics retained where available.':'Imported Strava activity: summary data only.'))}</p>` : '';
+  const imported=activity.source==='strava-api' ? `<p>${esc(t('Strava activity: summary data only.'))}</p>` : activity.source==='strava-export' ? `<p>${esc(t(activity.stravaOriginalDetails?'Imported Strava activity: original recorded details attached. CSV summary metrics retained where available.':'Imported Strava activity: summary data only.'))}</p>` : '';
   return `<article class="ride-summary"><h3>${esc(t('Ride summary'))}</h3>${imported}<div class="ride-summary-groups">${totals}${effort}</div><p class="ride-summary-intensity"><strong>${esc(t('Intensity'))}:</strong> ${esc(intensity)}</p></article>`;
 }
 function panel(title,body){return `<article class="detail-card"><h4>${esc(title)}</h4>${body}</article>`;}
