@@ -107,7 +107,7 @@ export function trailEdgeWidths(station) {
 // rendered elevation only; the true GPX and FTMS profiles remain unchanged.
 export function connectPienzaRoadSurface(segments,heightAt){
   const link=segments.find(s=>s.id==='pienza-close'), original=segments.find(s=>s.id==='pienza-route');
-  if(!link||!original || link.from!==original.to || link.to!==original.from)return;
+  if(!link||!original || link.pienzaAuthoredLoop || link.from!==original.to || link.to!==original.from)return;
   const target=createPolylineSampler(link.mapPoints), ox=link.mapPoints[0][0],oz=link.mapPoints[0][1];
   const own=createPolylineSampler(original.mapPoints), neighbours=[];
   const start=heightAt(link.elevationProfile,0);
@@ -163,7 +163,8 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   const width=physicalTrail?1.3:track?9:sand?6.2:7;
   const closed=segment.from===segment.to, shared=segment.sharedRoad;
   const polyline=createPolylineSampler(points);
-  const xyAt=ratio=>{const p=shared?.sample(ratio);return p?[p.x,p.z]:polyline(ratio);};
+  const nativeAt=ratio=>segment.nativePoseAt?.(ratio*segment.lengthMeters);
+  const xyAt=ratio=>{const p=nativeAt(ratio)??shared?.sample(ratio);return p?[p.x,p.z]:polyline(ratio);};
   function row(ratio){
     const [x,z]=xyAt(ratio);
     const tangentDelta=2/Math.max(4,mapLength);
@@ -171,7 +172,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
     if(closed){if(before<0)before+=1;if(after>1)after-=1;}
     const [px,pz]=xyAt(clamp(before)), [nx,nz]=xyAt(clamp(after));
     const dx=nx-px,dz=nz-pz,length=Math.hypot(dx,dz)||1, rx=-dz/length,rz=dx/length;
-    const y=(segment.surfaceElevation?.(ratio)??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters))+WORLD_ROAD_LIFT;
+    const y=(nativeAt(ratio)?.y??segment.surfaceElevation?.(ratio)??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters))+WORLD_ROAD_LIFT;
     let aLane=width/2,bLane=-width/2;
     if(physicalTrail){
       const station=ratio*segment.lengthMeters;

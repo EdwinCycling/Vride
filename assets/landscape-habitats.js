@@ -3,7 +3,7 @@
 import {createPolylineSampler,worldSceneryProfile} from './world-scenery.js?v=7';
 const FAMILIES={
  flanders:[['willow','oak','pollard'],['umbels','hedge','grass'],1.15],
- borderlands:[['oak','spruce','pollard'],['hedge','umbels','stone'],.97],
+ borderlands:[['oak','oak','spruce','larch','pollard'],['hedge','umbels','grass','stone'],1.13],
  tuscan:[['cypress','cypress','oak'],['grass','stone','umbels'],1.04],
  coastal:[['willow','oak'],['marram','marram','grass'],.80],
  sand:[[],['marram','stone'],.44],
@@ -101,7 +101,7 @@ export function planHabitatStations({segments,nearRoad,groundHeight,water=()=>fa
  // Hard global cap without privileging early segments or cutting routes off at an arbitrary station.
  return all.length<=maxCount?all:all.sort((a,b)=>a.rank-b.rank).slice(0,maxCount);
 }
-export function mountHabitatLayer(THREE,scene,texture,spots){
+export function mountHabitatLayer(THREE,scene,texture,spots,{registerTree=null}={}){
  if(!texture||!spots.length)return{setDetail(){},update(){},chunks:0,spots:0};
  const groups=new Map();
  for(const p of spots){
@@ -130,8 +130,10 @@ export function mountHabitatLayer(THREE,scene,texture,spots){
   const cx=(g.gx+.5)*g.cell,cz=(g.gz+.5)*g.cell;
   for(let i=0;i<n;i++){const p=items[i], t=.86+.19*rand(p.x*3,p.z*5,32), cooler=p.type==='larch'?.95:1;
     q.setFromAxisAngle(axis,p.rotation); mesh.setMatrixAt(i,m.compose(v.set(p.x,p.y,p.z),q,sc.set(p.width,p.height,p.width)));
-    mesh.setColorAt(i,tint.setRGB(t*cooler,t*(.98+.07*rand(i,9,38)),t*(.86+.11*rand(i,9,46))));
+    const dry=p.biome==='sand'||p.biome==='canyon',sand=p.biome==='sand';
+    mesh.setColorAt(i,tint.setRGB(t*cooler*(sand?1.14:dry?1.06:1),t*(.98+.07*rand(i,9,38))*(sand?.92:1),t*(.86+.11*rand(i,9,46))*(sand?.67:dry?.90:1)));
     crop.set(cardBounds(p.type),i*4);
+    if(p.range==='tall'&&registerTree)registerTree(mesh,i,p,m);
   }
   geometry.setAttribute('aHabitatCrop',new THREE.InstancedBufferAttribute(crop,4));
   mesh.name='Habitat '+g.range;mesh.receiveShadow=true;mesh.castShadow=false;mesh.visible=false;

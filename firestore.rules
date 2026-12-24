@@ -82,6 +82,302 @@ service cloud.firestore {
       }
     }
 
+    // Owner-only plan, bounded JSON snapshot; revision retained even for empty plan.
+    match /users/{uid}/trainingPlan/current {
+      function validTrainingPlan() {
+        return request.resource.data.keys().hasOnly(['schemaVersion','revision','value','byteLength','count','updatedAt'])
+          && request.resource.data.keys().hasAll(['schemaVersion','revision','value','byteLength','count','updatedAt'])
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.revision is int
+          && request.resource.data.revision >= 1 && request.resource.data.revision <= 2147483647
+          && request.resource.data.value is string
+          && request.resource.data.value.size() >= 2 && request.resource.data.value.size() <= 196608
+          && request.resource.data.byteLength is int
+          && request.resource.data.byteLength >= 2 && request.resource.data.byteLength <= 524288
+          && request.resource.data.count is int
+          && request.resource.data.count >= 0 && request.resource.data.count <= 5000
+          && request.resource.data.updatedAt == request.time;
+      }
+      allow get: if signedInAs(uid);
+      allow create: if signedInAs(uid) && validTrainingPlan() && request.resource.data.revision == 1;
+      allow update: if signedInAs(uid) && validTrainingPlan() && request.resource.data.revision == resource.data.revision + 1;
+      allow list, delete: if false;
+    }
+
+    // Owner-supplied export archive; API preview/cache never writes here.
+    match /users/{uid}/rideArchive/{id} {
+      allow read: if signedInAs(uid);
+      allow create: if signedInAs(uid)
+        && id.matches('^strava-export-[1-9][0-9]{0,29}$')
+        && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+        && request.resource.data.keys().hasOnly(['schemaVersion','source','externalId','rideType','calendarYear','startEpochMs','summaryJson','sampleCount','chunkCount','payloadHash','migrationId','createdAt'])
+        && request.resource.data.keys().hasAll(['schemaVersion','source','externalId','rideType','calendarYear','startEpochMs','summaryJson','sampleCount','chunkCount','payloadHash','migrationId','createdAt'])
+        && request.resource.data.schemaVersion == 1
+        && request.resource.data.source == 'user-supplied-strava-bulk-export'
+        && request.resource.data.externalId is string
+        && id == 'strava-export-' + request.resource.data.externalId
+        && request.resource.data.rideType in ['indoor','outdoor']
+        && request.resource.data.calendarYear is int
+        && request.resource.data.calendarYear >= 1900 && request.resource.data.calendarYear <= 9999
+        && request.resource.data.startEpochMs is int
+        && request.resource.data.summaryJson is string && request.resource.data.summaryJson.size() <= 65536
+        && request.resource.data.sampleCount is int && request.resource.data.sampleCount >= 0 && request.resource.data.sampleCount <= 80000
+        && request.resource.data.chunkCount is int && request.resource.data.chunkCount >= 0 && request.resource.data.chunkCount <= 44
+        && ((request.resource.data.sampleCount == 0 && request.resource.data.chunkCount == 0)
+          || (request.resource.data.sampleCount >= 2 && request.resource.data.chunkCount > 0))
+        && request.resource.data.payloadHash is string && request.resource.data.payloadHash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.migrationId is string
+        && (request.resource.data.migrationId == '' || request.resource.data.migrationId.matches('^[a-f0-9]{64}$'))
+        && request.resource.data.createdAt == request.time;
+      // A one-time detail projection only; original summary/payload hash remain immutable.
+      allow update: if signedInAs(uid)
+        && resource.data.sampleCount == 0 && resource.data.chunkCount == 0
+        && !('attachedSampleCount' in resource.data)
+        && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attachedSampleCount','attachedDetailHash'])
+        && request.resource.data.attachedSampleCount is int
+        && request.resource.data.attachedSampleCount >= 2 && request.resource.data.attachedSampleCount <= 80000
+        && request.resource.data.attachedDetailHash is string && request.resource.data.attachedDetailHash.matches('^[a-f0-9]{64}$')
+        && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/detailManifests/original)
+        && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/detailManifests/original).data.state == 'staging'
+        && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/detailManifests/original).data.state == 'ready'
+        && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/detailManifests/original).data.sampleCount == request.resource.data.attachedSampleCount
+        && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/detailManifests/original).data.detailHash == request.resource.data.attachedDetailHash;
+      // Independently activated owner-only original GPS. No immutable summary or
+      // telemetry mutation; staging remains absent from archive index.
+      allow update: if signedInAs(uid)
+        && resource.data.rideType == 'outdoor'
+        && !('gpsPointCount' in resource.data) && !('gpsHash' in resource.data)
+        && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gpsPointCount','gpsHash'])
+        && request.resource.data.gpsPointCount is int
+        && request.resource.data.gpsPointCount >= 2 && request.resource.data.gpsPointCount <= 80000
+        && request.resource.data.gpsHash is string && request.resource.data.gpsHash.matches('^[a-f0-9]{64}$')
+        && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsManifests/original).data.state == 'staging'
+        && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsManifests/original).data.state == 'ready'
+        && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsManifests/original).data.pointCount == request.resource.data.gpsPointCount
+        && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsManifests/original).data.gpsHash == request.resource.data.gpsHash;
+
+      match /gpsManifests/{manifestId} {
+        allow get: if signedInAs(uid) && manifestId == 'original'
+          && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id));
+        allow list: if false;
+        allow create: if signedInAs(uid) && manifestId == 'original'
+          && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id))
+          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.rideType == 'outdoor'
+          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.source == 'user-supplied-strava-bulk-export'
+          && !('gpsHash' in get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data)
+          && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+          && request.resource.data.keys().hasOnly(['schemaVersion','source','format','pointCount','segmentCount','chunkCount','byteLength','basePayloadHash','baseGpsGeneration','gpsHash','firstRecordedMs','lastRecordedMs','state','createdAt'])
+          && request.resource.data.keys().hasAll(['schemaVersion','source','format','pointCount','segmentCount','chunkCount','byteLength','basePayloadHash','baseGpsGeneration','gpsHash','firstRecordedMs','lastRecordedMs','state','createdAt'])
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.source == 'user-supplied-original-gps'
+          && request.resource.data.format in ['gpx','tcx','fit']
+          && request.resource.data.pointCount is int && request.resource.data.pointCount >= 2 && request.resource.data.pointCount <= 80000
+          && request.resource.data.segmentCount is int && request.resource.data.segmentCount >= 1 && request.resource.data.segmentCount <= request.resource.data.pointCount / 2
+          && request.resource.data.chunkCount is int && request.resource.data.chunkCount >= 1 && request.resource.data.chunkCount <= 44
+          && request.resource.data.byteLength is int && request.resource.data.byteLength >= 2 && request.resource.data.byteLength <= 8388608
+          && request.resource.data.firstRecordedMs is int && request.resource.data.lastRecordedMs is int
+          && request.resource.data.firstRecordedMs >= 0 && request.resource.data.lastRecordedMs > request.resource.data.firstRecordedMs
+          && request.resource.data.lastRecordedMs <= request.resource.data.firstRecordedMs + 604800000
+          && request.resource.data.basePayloadHash == get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.payloadHash
+          && request.resource.data.baseGpsGeneration is int && request.resource.data.baseGpsGeneration >= 0
+          && request.resource.data.baseGpsGeneration <= 2147483647
+          && request.resource.data.baseGpsGeneration == get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.get('gpsEraseGeneration',0)
+          && request.resource.data.gpsHash is string && request.resource.data.gpsHash.matches('^[a-f0-9]{64}$')
+          && request.resource.data.state == 'staging' && request.resource.data.createdAt == request.time;
+        allow update: if signedInAs(uid) && manifestId == 'original'
+          && resource.data.state == 'staging' && request.resource.data.state == 'ready'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+          && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+          && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.gpsPointCount == resource.data.pointCount
+          && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.gpsHash == resource.data.gpsHash;
+        allow delete: if false;
+      }
+      match /gpsChunks/{chunkId} {
+        allow get: if signedInAs(uid)
+          && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsManifests/original)
+          && chunkId.matches('^(0|[1-9]|[1-3][0-9]|4[0-3])$');
+        allow list: if false;
+        allow create: if signedInAs(uid)
+          && chunkId.matches('^(0|[1-9]|[1-3][0-9]|4[0-3])$')
+          && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id))
+          && !('gpsHash' in get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data)
+          && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsManifests/original).data.state == 'staging'
+          && request.resource.data.keys().hasOnly(['index','value','pointCount','sha256'])
+          && request.resource.data.keys().hasAll(['index','value','pointCount','sha256'])
+          && request.resource.data.index is int && request.resource.data.index >= 0
+          && request.resource.data.index < get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsManifests/original).data.chunkCount
+          && request.resource.data.pointCount is int && request.resource.data.pointCount >= 1 && request.resource.data.pointCount <= 80000
+          && request.resource.data.value is string && request.resource.data.value.size() <= 196608
+          && request.resource.data.sha256 is string && request.resource.data.sha256.matches('^[a-f0-9]{64}$');
+        allow update, delete: if false;
+      }
+
+
+      // Derived private location index is pinned to a single ready GPS source.
+      allow update: if signedInAs(uid)
+        && resource.data.rideType == 'outdoor'
+        && 'gpsHash' in resource.data && !('gpsDerivedHash' in resource.data)
+        && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gpsDerivedHash','gpsDerivedSourceHash'])
+        && request.resource.data.gpsDerivedSourceHash == resource.data.gpsHash
+        && request.resource.data.gpsDerivedHash is string && request.resource.data.gpsDerivedHash.matches('^[a-f0-9]{64}$')
+        && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsDerivedManifests/original).data.state == 'staging'
+        && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsDerivedManifests/original).data.state == 'ready'
+        && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsDerivedManifests/original).data.sourceGpsHash == resource.data.gpsHash
+        && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsDerivedManifests/original).data.derivedHash == request.resource.data.gpsDerivedHash;
+
+      match /gpsDerivedManifests/{manifestId} {
+        allow get: if signedInAs(uid) && manifestId == 'original'
+          && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id));
+        allow list: if false;
+        allow create: if signedInAs(uid) && manifestId == 'original'
+          && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id))
+          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.rideType == 'outdoor'
+          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.source == 'user-supplied-strava-bulk-export'
+          && 'gpsHash' in get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data
+          && !('gpsDerivedHash' in get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data)
+          && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+          && request.resource.data.keys().hasOnly(['schemaVersion','source','algorithm','sourceGpsHash','sourceGpsGeneration','pointCount','entryCount','z14Count','legacyCount','heatCount','chunkCount','byteLength','derivedHash','state','createdAt'])
+          && request.resource.data.keys().hasAll(['schemaVersion','source','algorithm','sourceGpsHash','sourceGpsGeneration','pointCount','entryCount','z14Count','legacyCount','heatCount','chunkCount','byteLength','derivedHash','state','createdAt'])
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.source == 'owner-original-gps-derived-v1'
+          && request.resource.data.algorithm == 'wm-z14-legacy05-z17-heat20-v1'
+          && request.resource.data.sourceGpsHash == get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.gpsHash
+          && request.resource.data.sourceGpsGeneration is int
+          && request.resource.data.sourceGpsGeneration == get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.get('gpsEraseGeneration',0)
+          && request.resource.data.pointCount == get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.gpsPointCount
+          && request.resource.data.entryCount is int && request.resource.data.entryCount >= 3 && request.resource.data.entryCount <= 200000
+          && request.resource.data.z14Count is int && request.resource.data.z14Count >= 1
+          && request.resource.data.legacyCount is int && request.resource.data.legacyCount >= 1
+          && request.resource.data.heatCount is int && request.resource.data.heatCount >= 1
+          && request.resource.data.entryCount == request.resource.data.z14Count + request.resource.data.legacyCount + request.resource.data.heatCount
+          && request.resource.data.chunkCount is int && request.resource.data.chunkCount >= 1 && request.resource.data.chunkCount <= 12
+          && request.resource.data.byteLength is int && request.resource.data.byteLength >= 2 && request.resource.data.byteLength <= 2097152
+          && request.resource.data.derivedHash is string && request.resource.data.derivedHash.matches('^[a-f0-9]{64}$')
+          && request.resource.data.state == 'staging' && request.resource.data.createdAt == request.time;
+        allow update: if signedInAs(uid) && manifestId == 'original'
+          && resource.data.state == 'staging' && request.resource.data.state == 'ready'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+          && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+          && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.gpsHash == resource.data.sourceGpsHash
+          && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.gpsDerivedSourceHash == resource.data.sourceGpsHash
+          && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.gpsDerivedHash == resource.data.derivedHash;
+        allow delete: if false;
+      }
+      match /gpsDerivedChunks/{chunkId} {
+        allow get: if signedInAs(uid)
+          && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsDerivedManifests/original)
+          && chunkId.matches('^(0|[1-9]|1[01])$');
+        allow list: if false;
+        allow create: if signedInAs(uid)
+          && chunkId.matches('^(0|[1-9]|1[01])$')
+          && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id))
+          && !('gpsDerivedHash' in get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data)
+          && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsDerivedManifests/original).data.state == 'staging'
+          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsDerivedManifests/original).data.sourceGpsHash == get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.gpsHash
+          && request.resource.data.keys().hasOnly(['index','value','entryCount','sha256'])
+          && request.resource.data.keys().hasAll(['index','value','entryCount','sha256'])
+          && request.resource.data.index is int && request.resource.data.index >= 0
+          && request.resource.data.index < get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/gpsDerivedManifests/original).data.chunkCount
+          && request.resource.data.entryCount is int && request.resource.data.entryCount >= 1 && request.resource.data.entryCount <= 200000
+          && request.resource.data.value is string && request.resource.data.value.size() <= 196608
+          && request.resource.data.sha256 is string && request.resource.data.sha256.matches('^[a-f0-9]{64}$');
+        allow update, delete: if false;
+      }
+
+      // Full erasure is server-only to prevent owner-created orphan detail rows.
+      allow delete: if false;
+
+      match /rideArchiveChunks/{chunkId} {
+        allow read: if signedInAs(uid) && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id));
+        allow create: if signedInAs(uid)
+          && chunkId.matches('^(0|[1-9]|[1-3][0-9]|4[0-3])$')
+          && !exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id))
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id))
+          && request.resource.data.keys().hasOnly(['index','value','sampleCount','sha256'])
+          && request.resource.data.keys().hasAll(['index','value','sampleCount','sha256'])
+          && request.resource.data.index is int
+          && request.resource.data.index >= 0
+          && request.resource.data.index < getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.chunkCount
+          && request.resource.data.sampleCount is int && request.resource.data.sampleCount > 0
+          && request.resource.data.sampleCount <= 80000
+          && request.resource.data.value is string && request.resource.data.value.size() <= 196608
+          && request.resource.data.sha256 is string && request.resource.data.sha256.matches('^[a-f0-9]{64}$');
+        allow update, delete: if false;
+      }
+      match /detailManifests/{manifestId} {
+        allow read: if signedInAs(uid) && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id));
+        allow create: if signedInAs(uid) && manifestId == 'original'
+          && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id))
+          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.sampleCount == 0
+          && !('attachedSampleCount' in get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data)
+          && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+          && request.resource.data.keys().hasOnly(['schemaVersion','source','format','detailJson','sampleCount','chunkCount','basePayloadHash','detailHash','state','createdAt'])
+          && request.resource.data.keys().hasAll(['schemaVersion','source','format','detailJson','sampleCount','chunkCount','basePayloadHash','detailHash','state','createdAt'])
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.state == 'staging'
+          && request.resource.data.source == 'user-supplied-strava-original-file'
+          && request.resource.data.format in ['gpx','tcx','fit']
+          && request.resource.data.detailJson is string && request.resource.data.detailJson.size() <= 65536
+          && request.resource.data.sampleCount is int && request.resource.data.sampleCount >= 2 && request.resource.data.sampleCount <= 80000
+          && request.resource.data.chunkCount is int && request.resource.data.chunkCount >= 1 && request.resource.data.chunkCount <= 44
+          && request.resource.data.basePayloadHash == get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.payloadHash
+          && request.resource.data.detailHash is string && request.resource.data.detailHash.matches('^[a-f0-9]{64}$')
+          && !('attachedSampleCount' in getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if signedInAs(uid) && manifestId == 'original'
+          && resource.data.state == 'staging' && request.resource.data.state == 'ready'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+          && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+          && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.attachedSampleCount == resource.data.sampleCount
+          && getAfter(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data.attachedDetailHash == resource.data.detailHash;
+        allow delete: if false;
+      }
+
+      match /rideArchiveDetailChunks/{chunkId} {
+        allow read: if signedInAs(uid)
+          && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/detailManifests/original);
+        allow create: if signedInAs(uid)
+          && chunkId.matches('^(0|[1-9]|[1-3][0-9]|4[0-3])$')
+          && exists(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id))
+          && !('attachedSampleCount' in get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)).data)
+          && !exists(/databases/$(database)/documents/users/$(uid)/rideArchiveDeleted/$(id))
+          && get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/detailManifests/original).data.state == 'staging'
+          && request.resource.data.keys().hasOnly(['index','value','sampleCount','sha256'])
+          && request.resource.data.keys().hasAll(['index','value','sampleCount','sha256'])
+          && request.resource.data.index is int && request.resource.data.index >= 0
+          && request.resource.data.index < get(/databases/$(database)/documents/users/$(uid)/rideArchive/$(id)/detailManifests/original).data.chunkCount
+          && request.resource.data.sampleCount is int && request.resource.data.sampleCount > 0 && request.resource.data.sampleCount <= 80000
+          && request.resource.data.value is string && request.resource.data.value.size() <= 196608
+          && request.resource.data.sha256 is string && request.resource.data.sha256.matches('^[a-f0-9]{64}$');
+        allow update, delete: if false;
+      }
+    }
+
+    match /users/{uid}/rideArchiveDeleted/{id} {
+      // Minimal ID-only marker is written by authenticated server delete, never client.
+      allow read: if signedInAs(uid);
+      allow write: if false;
+    }
+
+    match /users/{uid}/rideArchiveMigrations/{migrationId} {
+      allow read: if signedInAs(uid);
+      allow create: if signedInAs(uid)
+        && migrationId.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['schemaVersion','migrationId','recordCount','committedAt'])
+        && request.resource.data.keys().hasAll(['schemaVersion','migrationId','recordCount','committedAt'])
+        && request.resource.data.schemaVersion == 1
+        && request.resource.data.migrationId == migrationId
+        && request.resource.data.recordCount is int && request.resource.data.recordCount >= 0
+        && request.resource.data.recordCount <= 100000
+        && request.resource.data.committedAt == request.time;
+      allow update, delete: if false;
+    }
+
     match /users/{uid}/profile/preferences {
       allow read: if signedInAs(uid);
       allow create, update: if signedInAs(uid)
@@ -93,6 +389,57 @@ service cloud.firestore {
           || request.resource.data.language in ['en', 'nl', 'de'])
         && request.resource.data.updatedAt == request.time;
       allow delete: if signedInAs(uid);
+    }
+
+    // New native ride measurement evidence; separate from ride history and external API data.
+    match /users/{uid}/nativeMeasuredEvidence/{id} {
+      function validNativeId() { return id.matches('^ride-[0-9]{13}$'); }
+      function validNativeManifest() {
+        return request.resource.data.keys().hasOnly(['schemaVersion','method','rideId','startedAt','byteLength','chunkCount','observationCount','activeDurationSeconds','payloadHash','state','createdAt'])
+          && request.resource.data.keys().hasAll(['schemaVersion','method','rideId','startedAt','byteLength','chunkCount','observationCount','activeDurationSeconds','payloadHash','state','createdAt'])
+          && request.resource.data.schemaVersion == 1 && request.resource.data.method == 'vride-measured-observed-second-v1'
+          && request.resource.data.rideId == id && request.resource.data.startedAt is string && request.resource.data.startedAt.size() == 24
+          && request.resource.data.byteLength is int && request.resource.data.byteLength > 0 && request.resource.data.byteLength <= 6291456
+          && request.resource.data.chunkCount is int && request.resource.data.chunkCount > 0 && request.resource.data.chunkCount <= 64
+          && request.resource.data.observationCount is int && request.resource.data.observationCount >= 0 && request.resource.data.observationCount <= 86400
+          && request.resource.data.activeDurationSeconds is int && request.resource.data.activeDurationSeconds > 0 && request.resource.data.activeDurationSeconds <= 86400
+          && request.resource.data.payloadHash is string && request.resource.data.payloadHash.matches('^[a-f0-9]{64}$')
+          && request.resource.data.state == 'staging' && request.resource.data.createdAt == request.time;
+      }
+      function validNativeTombstone() {
+        return request.resource.data.keys().hasOnly(['schemaVersion','state','deletedAt'])
+          && request.resource.data.keys().hasAll(['schemaVersion','state','deletedAt'])
+          && request.resource.data.schemaVersion == 1 && request.resource.data.state == 'deleted'
+          && request.resource.data.deletedAt == request.time;
+      }
+      allow get: if signedInAs(uid) && validNativeId();
+      allow create: if signedInAs(uid) && validNativeId() && (validNativeManifest() || validNativeTombstone());
+      allow update: if signedInAs(uid) && validNativeId() && (
+        (resource.data.state == 'staging' && request.resource.data.state == 'ready'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','committedAt'])
+          && request.resource.data.committedAt == request.time)
+        || (resource.data.state in ['staging','ready'] && request.resource.data.state == 'deleting'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','deletionStartedAt'])
+          && request.resource.data.deletionStartedAt == request.time)
+        || (resource.data.state == 'deleting' && validNativeTombstone())
+      );
+      allow list, delete: if false;
+      match /chunks/{chunkId} {
+        function parentEvidence() { return get(/databases/$(database)/documents/users/$(uid)/nativeMeasuredEvidence/$(id)); }
+        function validChunkId() { return chunkId.matches('^(0|[1-9]|[1-5][0-9]|6[0-3])$'); }
+        allow read: if signedInAs(uid) && validNativeId();
+        allow create: if signedInAs(uid) && validNativeId() && validChunkId()
+          && parentEvidence().data.state == 'staging'
+          && request.resource.data.keys().hasOnly(['index','value','sha256'])
+          && request.resource.data.keys().hasAll(['index','value','sha256'])
+          && request.resource.data.index is int && request.resource.data.index == int(chunkId)
+          && request.resource.data.index < parentEvidence().data.chunkCount
+          && request.resource.data.value is string && request.resource.data.value.size() > 0 && request.resource.data.value.size() <= 184320
+          && request.resource.data.sha256 is string && request.resource.data.sha256.matches('^[a-f0-9]{64}$');
+        allow update: if false;
+        allow delete: if signedInAs(uid) && validNativeId() && validChunkId()
+          && parentEvidence().data.state in ['deleting','deleted'];
+      }
     }
 
     // OAuth state and Strava tokens are server-only Admin SDK data.

@@ -1,0 +1,16 @@
+import {mountExploreWithPrivateMap} from './explore-private-map.mjs';
+import {mountOutdoorRouteCreator} from './outdoor-route-creator-panel.mjs';
+import {mountDurableGpsPanel} from './explore-durable-gps-panel.mjs';
+export function mountExploreHub(container,{ownerId,getOwner,listActivities,onClose,allowSyntheticPreview=true,gpsServices}={}){
+ const doc=container.ownerDocument,root=doc.createElement('section'),nav=doc.createElement('nav'),mapHost=doc.createElement('div'),creatorHost=doc.createElement('div'),archiveHost=doc.createElement('div');root.className='vx-hub';nav.className='vx-hub-nav';nav.setAttribute('aria-label','Ontdekken en routeplanning');creatorHost.hidden=true;archiveHost.hidden=true;
+ const button=(label,action)=>{const b=doc.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b};
+ let creator=null,creatorNode=null,archive=null,closed=false;
+ function hideArchive(){archive?.destroy();archive=null;archiveHost.hidden=true;}
+ function hideCreator(){if(creatorNode){creator?.destroy();creatorNode.remove();creatorNode=null;creator=null;}}
+ const showMap=()=>{container.scrollTop=0;hideCreator();hideArchive();mapHost.hidden=false;creatorHost.hidden=true;mapButton.setAttribute('aria-pressed','true');planButton.setAttribute('aria-pressed','false');archiveButton.setAttribute('aria-pressed','false');};
+ const showCreator=()=>{if(!creatorHost.hidden)return;container.scrollTop=0;hideArchive();mapHost.hidden=true;creatorHost.hidden=false;mapButton.setAttribute('aria-pressed','false');planButton.setAttribute('aria-pressed','true');archiveButton.setAttribute('aria-pressed','false');creatorNode=doc.createElement('div');creatorHost.append(creatorNode);creator=mountOutdoorRouteCreator(creatorNode,{priorRoutes:map.getLoadedRoutes?.()??[],getLoadedGeometries:map.getLoadedGeometries,ownerId,getOwner,providerAvailable:false,allowSyntheticPreview});};
+ const showArchive=()=>{if(!archiveHost.hidden)return;if(!doc.querySelector('link[data-vride-gps-panel]')){const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./explore-durable-gps-panel.css',import.meta.url).href;link.dataset.vrideGpsPanel='true';doc.head.append(link);}container.scrollTop=0;hideCreator();mapHost.hidden=true;creatorHost.hidden=true;archiveHost.hidden=false;mapButton.setAttribute('aria-pressed','false');planButton.setAttribute('aria-pressed','false');archiveButton.setAttribute('aria-pressed','true');let svc=gpsServices;try{svc??=window.vrideFirebaseAuth?.getDurableGpsServices?.(ownerId);}catch{}archive=mountDurableGpsPanel(archiveHost,{ownerId,getOwner,listActivities,getLoadedOriginals:map.getLoadedOriginals,services:svc});};
+ const mapButton=button('Heatmap & Explorer',showMap),planButton=button('Routecreator',showCreator),archiveButton=button('Mijn GPS-historie',showArchive),back=button('Terug',()=>onClose?.());mapButton.setAttribute('aria-pressed','true');planButton.setAttribute('aria-pressed','false');archiveButton.setAttribute('aria-pressed','false');nav.append(mapButton,planButton,archiveButton,back);root.append(nav,mapHost,creatorHost,archiveHost);container.replaceChildren(root);
+ const map=mountExploreWithPrivateMap(mapHost,{ownerId,getOwner,listActivities,onClose});
+ return {destroy(){if(closed)return;closed=true;hideCreator();hideArchive();map.destroy();root.remove();}};
+}

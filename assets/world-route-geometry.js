@@ -1,5 +1,5 @@
-import {fanTangent} from './world-junctions.js?v=2';
-import {shapeWorldConnectorCurves} from './world-connector-curves.js?v=1';
+import {fanTangent} from './world-junctions.js?v=4';
+import {shapeWorldConnectorCurves} from './world-connector-curves.js?v=3';
 
 // Production ride/mesh audit, metres along the original recording. Only these
 // measured GPS stair-steps receive virtual height samples; never edit GPX data.
@@ -243,6 +243,7 @@ function junctionFlowDirections(graph, controlsById) {
   const segments = new Map(graph.segments.map(segment => [segment.id, segment]));
   const directions = new Map();
   for (const junction of mergeJunctionRecords(graph.junctions).values()) {
+    if(junction.preserveOriginalGeometry) continue;
     const explicit = Array.isArray(junction.flowDirection)
       ? normalizeVector(junction.flowDirection.map(Number))
       : null;
@@ -486,6 +487,7 @@ export function buildWorldRouteGeometry(graph, {
   const junctionFlows = junctionFlowDirections(graph, controlsById);
   const segments = graph.segments.map(segment => {
     let controls = controlsById.get(segment.id);
+    if(segment.geometryNativeExact)return {...segment,mapPoints:controls};
     if (segment.from !== segment.to) {
       const startFlow = junctionFlows.get(segment.from), endFlow = junctionFlows.get(segment.to);
       const startFan=fanTangent(segment.from,segment.id,true),endFan=fanTangent(segment.to,segment.id,false);
@@ -511,7 +513,7 @@ export function buildWorldRouteGeometry(graph, {
   // Continue the recorded heading first, curve around that pass, then join
   // the existing link. Keep both anchors and the GPX/virtual ride distance.
   const pienzaClose=segments.find(segment=>segment.id==='pienza-close');
-  if(pienzaClose && pienzaClose.from==='pienza-finish' && routePolylineLength(pienzaClose.mapPoints)>600){
+  if(pienzaClose && pienzaClose.from==='pienza-finish' && !pienzaClose.pienzaAuthoredLoop && routePolylineLength(pienzaClose.mapPoints)>600){
     const old=pienzaClose.mapPoints,total=routePolylineLength(old),origin=old[0];
     const routeOut=[[-.35,15],[7,32],[29,40],[52,28],[64,6],[66,-34],[57,-85],[45,-130]];
     const controls=[origin,...routeOut.map(([x,z])=>[origin[0]+x,origin[1]+z]),pointAtDistance(old,180),pointAtDistance(old,200)];

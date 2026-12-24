@@ -1,0 +1,27 @@
+{
+  "provider": "KNMI",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "KNMI",
+    "stationId": "260",
+    "stationName": "De Bilt",
+    "latitude": 52.101,
+    "longitude": 5.177,
+    "elevationM": 2,
+    "coverageStart": "2021-01-01T00:00:00Z",
+    "coverageEndExclusive": "2026-12-22T00:00:00Z"
+  },
+  "stationLocationSource": "https://cdn.knmi.nl/system/data_center_publications/files/000/072/465/original/WR26-01.pdf",
+  "sourceUrl": "https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_260_2021-2030.zip",
+  "sourceSha256": "ab029477af5451de57cce83607c37bc67c0dac410e827f946563ce37e3fd4cd7",
+  "asset": "knmi-260-2021-2030.csv.gz",
+  "sha256": "e47df6b8c9258353570ec2a7043f71e047d7dcbd1f66baf83289ba90e7d1573e",
+  "plainSha256": "747d332ae7a5bad732bcb095a5d02e6eafe899bbb891112c6a29529711b9c7b6",
+  "compressedBytes": 293305,
+  "plainBytes": 1678760,
+  "rowCount": 52344,
+  "firstDay": "2021-01-01",
+  "lastDay": "2026-12-21",
+  "dayCount": 2181
+}

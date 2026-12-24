@@ -1,8 +1,8 @@
 // A few authored route fans. All bearings point out from the existing node in
 // world X/Z; the logical graph, choice order, official distance and GPS remain.
 const FANS=Object.freeze({
-  'bay-junction': { radius:6.4, arms:{ 'coast-west':-176,'windy-canyon':-99,'bay-to-coast-start':-137,'hill-to-bay':-51,'coast-east':22,'coast-to-track':70 } },
-  'track-alpine-junction': { radius:6.1, arms:{ 'coast-to-track':66,'alpine-fork-to-track':-108,'alpine-junction-to-stelvio-gate':177,'stelvio-valley-return':6,'alpine-junction-to-gpx-gateway':-150 } },
+  'bay-junction': { radius:6.4, arms:{ 'coast-west':-176,'windy-canyon':-99,'bay-to-coast-start':-137,'hill-to-bay':-51,'coast-east':22,'coast-to-track':70,'bay-to-pienza-high':154 } },
+  'track-alpine-junction': { radius:6.1, arms:{ 'coast-to-track':66,'alpine-fork-to-track':-108,'alpine-junction-to-stelvio-gate':177,'stelvio-valley-return':6 } },
   'hill-gate': { radius:6.1, arms:{ 'stelvio-gate-to-hill':7,'greenfell-descent':-34,'pine-trailhead-to-hill':113,'hill-to-bay':156 } },
   'pine-trailhead': { radius:4.7, arms:{ 'east-bay-to-pine-trailhead':14,'pine-trailhead-to-hill':148 } },
   'coast-start': { radius:5.5, arms:{ 'coast-west':-27,'bay-to-coast-start':-69 } },
@@ -128,16 +128,6 @@ export function createJunctionDeckClipper(hub){
     return ranges.some(({p:poly,b})=>overlap([x,z,x,z],b)&&contains(poly,p))?plane:undefined;
   }
   return {own,clip,height};
-}
-
-// The left shoulder of the short Pienza departure touches an existing
-// recorded road just beyond the shared apron. The recorded owner stays put;
-// it owns the small touched area and also provides the actual tyre support.
-export function connectOwnedPienzaApproach(layouts,clippers){
-  const link=layouts.get('pienza-to-leuven'),owner=clippers.get('pienza-route');
-  if(!link||!owner?.forConnector)return;
-  const owned=ratio=>ratio*link.segment.lengthMeters>=6&&ratio*link.segment.lengthMeters<=31;
-  clippers.set(link.segment.id,owner.forConnector(owned));
 }
 
 // Only a few rows of each joined branch are considered. Earlier branches own

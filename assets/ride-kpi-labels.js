@@ -44,6 +44,7 @@ export function compactKpiLabel(key, fallback, language = 'en') {
   const powerWindow = /^(ftp)(5m|20m)(Pct)?$/.exec(key);
   if (powerWindow) return 'FTP ' + powerWindow[2] + ' ' + (powerWindow[3] ? '%' : 'W');
   return ({
+    etaMinutes:'ETA min', routeDistancePct:words.dist + ' %', routeAscentPct:words.climb + ' %', routeEtaPct:'ETA %',
     fps:'FPS', grade:words.grade + ' %', avgGrade:words.average + ' ' + words.grade,
     elevation:'Alt. m', maxElevation:words.max + ' alt. m', totalAscent:words.climb + ' m', totalDescent:words.descent + ' m',
     distance:words.dist + ' km', elapsed:words.time, totalTime:words.elapsed, wattsKg:'W/kg',

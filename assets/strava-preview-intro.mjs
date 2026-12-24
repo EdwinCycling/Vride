@@ -1,0 +1,34 @@
+const MARKERS=new Set(['declined','connect-pending','enable-pending','enabled']);
+const key=uid=>'vride-strava-preview-intro-v1:'+encodeURIComponent(uid);
+const authoritative=s=>s?.configured===true&&s?.connected===true&&s?.previewAvailable===true&&s?.previewConsented===true;
+/** Persist only one UI decision per owner on this browser. Never persist provider data, pass consent, or activate preview from this marker. */
+export function createStravaPreviewIntroController({getOwner,storage,checkPreview,clearPreview,showIntro,hideIntro,getStatus,disabled=()=>false}={}){
+ const memory=new Map(),attempted=new Set(),shown=new Set();let statusOwner=null,state=null,openOwner=null,generation=0;
+ function marker(uid){if(memory.has(uid))return memory.get(uid);let v=null;try{v=storage?.getItem(key(uid));}catch{}if(MARKERS.has(v)){memory.set(uid,v);return v;}return null;}
+ function setMarker(uid,value){if(!uid||!MARKERS.has(value))return;memory.set(uid,value);try{storage?.setItem(key(uid),value);}catch{}}
+ function hide(){if(openOwner!==null){openOwner=null;hideIntro?.();}}
+ function reset(){generation++;statusOwner=null;state=null;hide();clearPreview?.();}
+ function update(uid,next){if(!uid||uid!==getOwner()||disabled())return false;if(statusOwner!==uid){statusOwner=uid;state=null;clearPreview?.();}state=next??null;
+  if(authoritative(state)){setMarker(uid,'enabled');hide();if(!attempted.has(uid)){attempted.add(uid);void checkPreview?.(state);}return true;}
+  clearPreview?.();if(marker(uid)==='enabled')setMarker(uid,'declined'); // withdrawn/disabled is not a new opt-in
+  return true;
+ }
+ function revoke(){const uid=getOwner();if(uid)setMarker(uid,'declined');reset();}
+ async function maybeShow(viewStillOpen=()=>true){const uid=getOwner();if(!uid||disabled()||shown.has(uid)||openOwner!==null)return false;const token=generation;let m=marker(uid);
+  if(m==='declined'||m==='enable-pending')return false;
+  if(statusOwner!==uid||!state){const next=await getStatus?.();if(token!==generation||uid!==getOwner()||!viewStillOpen())return false;if(next)update(uid,next);}
+  if(token!==generation||uid!==getOwner()||!viewStillOpen()||authoritative(state)||shown.has(uid)||openOwner!==null)return false;
+  m=marker(uid);if(m==='declined'||m==='enable-pending'||(m==='connect-pending'&&!state?.connected))return false;
+  const available=state?.configured===true&&state?.previewAvailable===true;openOwner=uid;shown.add(uid);showIntro?.({owner:uid,available,connected:state?.connected===true,statusKnown:!!state});return true;
+ }
+ function choose(choice){const uid=openOwner;if(!uid||uid!==getOwner())return null;let action=null;if(choice==='connect'&&state?.configured===true&&state?.previewAvailable===true&&state.connected!==true){setMarker(uid,'connect-pending');action='connect';}else if(choice==='enable'&&state?.configured===true&&state?.previewAvailable===true&&state.connected===true&&!authoritative(state)){setMarker(uid,'enable-pending');action='enable';}else if(choice==='decline'){setMarker(uid,'declined');action='decline';}else return null;hide();return action;}
+ return {update,maybeShow,choose,reset,revoke};
+}
+const COPY={nl:{title:'Je ritten op Strava bekijken?',intro:'Standaard staat deze koppeling uit. Je kiest zelf of vRide bij het openen eenmalig kijkt welke fietsritten van dit jaar nog ontbreken.',read:'Alleen tijdelijke aantallen, datums en rittypes van ritten die zichtbaar zijn voor Iedereen of Volgers. Deze gegevens komen niet in je permanente ritarchief, analyses of kalender.',privacy:'Geen wachtwoord of Strava-token in je browser. Je kunt de toestemming altijd intrekken via Instellingen of bij Strava. Automatisch uploaden van je vRide-ritten blijft een aparte instelling en staat standaard uit.',original:'Je eigen vRide-ritten blijven in je account. Eigen originele ritbestanden kunnen afzonderlijk worden toegevoegd; dat is geen verplichte stap voor deze preview.',connect:'Verbind eerst je Strava-account. Daarna kun je afzonderlijk toestemming voor de tijdelijke leespreview geven.',enable:'Je Strava-account is verbonden. Voor deze optionele leespreview is nog aparte toestemming nodig.',unavailable:'Deze functie is nu niet beschikbaar. Je kunt later in Instellingen kijken.',connectLabel:'Strava verbinden',enableLabel:'Leespreview inschakelen',decline:'Niet nu'},en:{title:'See your rides on Strava?',intro:'This connection is off by default. You choose whether vRide checks once when opened for missing cycling rides from the current year.',read:'Only temporary counts, dates and ride types visible to Everyone or Followers. They are not added to your permanent ride archive, analytics or calendar.',privacy:'No password or Strava token in your browser. Withdraw permission anytime in Settings or Strava. Automatically uploading your vRide rides remains a separate setting and is off by default.',original:'Your own vRide rides remain in your account. Your own original ride files can be added separately; this is not required for this preview.',connect:'First connect your Strava account. You can then give separate permission for the temporary read preview.',enable:'Your Strava account is connected. This optional read preview still requires separate permission.',unavailable:'This feature is currently unavailable. Check Settings later.',connectLabel:'Connect Strava',enableLabel:'Enable read preview',decline:'Not now'}};
+/** Actual dialog uses safe static strings only, and closes without opting in when Escape is used. */
+export function mountStravaPreviewIntro({dialog,language=()=> 'en',onChoice}={}){
+ const doc=dialog.ownerDocument;let shown=false;dialog.setAttribute('aria-labelledby','stravaIntroTitle');dialog.classList.add('strava-intro');
+ function show({available,connected}){const c=COPY[language()==='nl'?'nl':'en'];dialog.replaceChildren();const h=doc.createElement('h2');h.id='stravaIntroTitle';h.textContent=c.title;dialog.append(h);for(const content of [c.intro,c.read,c.privacy,c.original,available?(connected?c.enable:c.connect):c.unavailable]){const p=doc.createElement('p');p.textContent=content;dialog.append(p);}const controls=doc.createElement('div');controls.className='strava-intro-actions';const b=(label,choice,primary=false)=>{const x=doc.createElement('button');x.type='button';x.dataset.choice=choice;x.textContent=label;if(primary)x.className='primary';x.onclick=()=>onChoice(choice);return x;};if(available)controls.append(b(connected?c.enableLabel:c.connectLabel,connected?'enable':'connect',true));const no=b(c.decline,'decline');no.autofocus=true;controls.append(no);dialog.append(controls);if(!dialog.open){dialog.showModal();shown=true;no.focus();}}
+ function hide(){shown=false;if(dialog.open)dialog.close();dialog.replaceChildren();}
+ dialog.addEventListener('cancel',e=>{e.preventDefault();if(shown)onChoice('decline');});return {show,hide};
+}

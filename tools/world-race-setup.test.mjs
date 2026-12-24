@@ -8,6 +8,9 @@ const circuitById = new Map(WORLD_CIRCUITS.map(circuit => [circuit.id, circuit])
 test('race route picker keeps closed road circuits including the windy road', () => {
   const eligible = WORLD_CIRCUITS.filter(circuit => isWorldRoadCircuit(WORLD_MAP_GRAPH, circuit)).map(circuit => circuit.id);
   assert.deepEqual(eligible, [
+    'mountain-of-death','mountain-of-death-reverse',
+    'alpine-valley','alpine-valley-reverse','greenfell-alpine-valley','greenfell-alpine-valley-reverse',
+    'leckhampton','leckhampton-reverse','alpine-valley-leckhampton','alpine-valley-leckhampton-reverse',
     'track-one', 'coast-short', 'coast-long', 'windy-ride', 'coast-greenfell', 'windy-greenfell',
     'greenfell', 'bay-hills', 'stelvio', 'stelvio-two', 'stelvio-three', 'all-climbs', 'stelvio-pienza-xl', 'leuven-city',
     'tuesday-group-ride-flanders', 'tuesday-group-ride-border', 'pienza', 'pienza-reverse', 'lowlands-duo',

@@ -19,9 +19,9 @@ export function planRoadsideLife(rideId,cell,region='') {
   const kind=cell===0?'fans':cell===1?'wildlife':cell===firstFeedCell||chance<.12?'feed':chance<.40?'fans':chance<.72?'wildlife':null;
   if(!kind)return null;
   const count=kind==='feed'?1+Math.floor(r()*3):kind==='fans'?2+Math.floor(r()*7):1+Math.floor(r()*5);
-  const regional={alpine:['sheep','bird','bird','hare'],flat:['hare','sheep','bird','hare'],coastal:['bird','bird','hare'],woodland:['hare','hare','bird','sheep']};
+  const regional={alpine:['sheep','bird','bird','hare'],flat:['hare','sheep','bird','hare'],coastal:['bird','bird','hare'],woodland:['hare','hare','bird','sheep'],desert:['bird','bird','hare'],canyon:['hare','bird','bird','sheep']};
   const species=regional[region]??['sheep','hare','bird'];
-  return {cell,position,kind,count,side,species:species[Math.floor(r()*species.length)]};
+  return {cell,position,kind,count,side,species:cell===1&&region==='desert'?'bird':species[Math.floor(r()*species.length)]};
 }
 
 export function findNearbyBidonSpot(at,maxMeters,pick){
@@ -50,7 +50,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     bird:new T.SphereGeometry(1,6,4)
   };
   const materials=new Map(), active=new Map();
-  let activeRide=null,lastPosition=Infinity,lastDetail=null,lastRegion=null,dirtyModels=false;
+  let activeRide=null,lastPosition=Infinity,lastDetail=null,lastRegion=null,lastSurfaceKey=null,dirtyModels=false;
   let crossingRide=null,crossingRoute=null,activeCrossing=null,lastProbe=-Infinity;
   const seenCrossings=new Set();
   function clearCrossing(){if(!activeCrossing)return;root.remove(activeCrossing.actor.body);activeCrossing.actor.dispose?.();activeCrossing=null;}
@@ -167,13 +167,13 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     root.add(group);return {group,actors};
   }
   return {
-    update({rideId,position,detail,time,maxMeters=Infinity,region='',crossing}){
+    update({rideId,position,detail,time,maxMeters=Infinity,region='',crossing,surfaceKey=null}){
       if(crossingRide!==rideId){seenCrossings.clear();crossingRide=rideId;lastProbe=-Infinity;clearCrossing();}
       if(crossingRoute!==crossing?.routeKey){crossingRoute=crossing?.routeKey;lastProbe=-Infinity;clearCrossing();}
       if(!crossing||crossing.paused||!crossing.movingForward)clearCrossing();
-      if(rideId!==activeRide || detail!==lastDetail || region!==lastRegion || dirtyModels){
+      if(rideId!==activeRide || detail!==lastDetail || region!==lastRegion || surfaceKey!==lastSurfaceKey || dirtyModels){
         dirtyModels=false; for(const entry of active.values()) drop(entry);
-        active.clear();activeRide=rideId;lastDetail=detail;lastRegion=region;lastPosition=Infinity;
+        active.clear();activeRide=rideId;lastDetail=detail;lastRegion=region;lastSurfaceKey=surfaceKey;lastPosition=Infinity;
       }
       root.visible=!!rideId;
       if(!rideId)return;

@@ -1,12 +1,17 @@
+import {rideHistoryKind} from './strava-history-store.mjs?v=1';
 import {localDayKey,RIDE_PERIODS,filterRideHistory,summarizeRideHistory,rideCalendarDays} from './ride-history-data.js?v=1';
 const periodLabels={week:'This week',month:'This month',year:'This year',previousYear:'Previous year'};
-export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language,display,onCount=()=>{}}) {
+export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language,display,onCount=()=>{},archiveYears=()=>[],loadArchiveYears=async()=>{}}) {
   const view=id=>dialog.querySelector('#'+id);
   const el=(kind,cls,text)=>{const a=document.createElement(kind);if(cls)a.className=cls;if(text!=null)a.textContent=text;return a;};
   const button=(cls,text,click)=>{const b=el('button',cls,text);b.type='button';b.onclick=click;return b;};
-  const route=view('historyRoute'), period=view('historyPeriod'), query=view('historyQuery');
+  const route=view('historyRoute'), period=view('historyPeriod'), query=view('historyQuery'), kind=view('historyRideKind'), yearSelect=view('historyYearSelect');
   const list=view('launcherActivityHistory'),calendar=view('historyCalendar'),notice=view('historyNotice'),removeDialog=document.getElementById('deleteRideDialog');
-  let day='', mode='list', anchor=new Date(), candidate=null, priorFocus=null;
+  let day='', mode='list', anchor=new Date(), candidate=null, priorFocus=null, request=0;
+  const nowYear=()=>new Date().getFullYear();
+  async function loadSelection(){const token=++request;const selected=yearSelect.value?Number(yearSelect.value):null;let needed=[nowYear(),nowYear()-1];if(mode!=='list')needed.push(anchor.getFullYear());else if(selected)needed.push(selected);else if(!period.value)needed.push(...archiveYears());notice.textContent=t('Loading account ride history…');try{await loadArchiveYears([...new Set(needed)]);if(token===request&&dialog.open){render();notice.textContent='';}}catch(e){if(token===request&&dialog.open){render();notice.textContent=t('Account archive could not be loaded. Local and native rides remain available.');}}}
+  const kinds={vride:'vRide',outdoor:'Outdoor',indoor:'Indoor'};
+  const badge=ride=>{const k=rideHistoryKind(ride);const b=el('span','history-kind history-kind-'+k,t(kinds[k]));b.setAttribute('data-kind',k);return b;};
   const n=(v,d=0)=>display?.().number(v,d) ?? new Intl.NumberFormat(language(),{maximumFractionDigits:d,minimumFractionDigits:d}).format(v);
   const bits=(m)=>Math.round(Math.max(0,m)/60);
   const hours=value=>{let m=bits(value);return (m>=60 ? n(Math.floor(m/60))+' h ' : '') + n(m%60)+' min';};
@@ -21,6 +26,7 @@ export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language
   function askDelete(ride,from){
     candidate=ride; priorFocus=from;
     document.getElementById('deleteRideWhich').textContent=String(ride.routeName||t('Ride'))+' · '+date(ride.startedAt);
+    document.getElementById('deleteRideHint').textContent=t(ride.archiveStored||ride.archiveDeletedPending?'This permanently removes the account archive ride and any matching previous saved copy. It will not be imported again automatically. Your Strava activity will not be removed.':'Only this ride will be removed from vRide. An uploaded Strava activity will not be removed.');
     removeDialog.returnValue='';
     removeDialog.showModal();
   }
@@ -31,20 +37,24 @@ export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language
     const ride=candidate; candidate=null;
     removeDialog.close('remove');
     notice.textContent=t('Removing selected ride…');
-    try{const state=await deleteRide(ride.id);render();notice.textContent=t(state);}
+    try{const state=await deleteRide(ride.id,ride);render();notice.textContent=t(state);}
     catch{notice.textContent=t('Could not remove this ride.');}
     view('historyListMode').focus();
   };
   function render() {
-    const all=getRides();
+    const rowsAll=getRides(),cleanupOnly=rowsAll.filter(a=>a.archiveDeleteRetryOnly),all=rowsAll.filter(a=>!a.archiveDeleteRetryOnly);
     onCount(all.length);
     options(route,[...new Set(all.map(a=>String(a.routeName||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,language())),'All routes');
     options(period,RIDE_PERIODS,'All periods',id=>t(periodLabels[id]));
+    options(kind,['vride','outdoor','indoor'],'All ride types',id=>t(kinds[id]));
+    const years=[...new Set([new Date().getFullYear(),new Date().getFullYear()-1,...archiveYears(),...all.map(a=>new Date(a.startedAt).getFullYear()).filter(Number.isFinite)])].sort((a,b)=>b-a).map(String);
+    options(yearSelect,years,'All years');
     const optionsNow={route:route.value,query:query.value}, now=new Date();
-    const matching=filterRideHistory(all,optionsNow,now);
+    const totalsMatching=filterRideHistory(all.filter(a=>!kind.value||rideHistoryKind(a)===kind.value),optionsNow,now);
+    const matching=totalsMatching.filter(a=>!yearSelect.value||String(new Date(a.startedAt).getFullYear())===yearSelect.value);
     view('historyTotals').replaceChildren(...RIDE_PERIODS.map(id=>{
-      const m=summarizeRideHistory(filterRideHistory(matching,{period:id},now));
-      const b=button('history-period',null,()=>{day='';period.value=period.value===id?'':id;mode='list';render();});
+      const m=summarizeRideHistory(filterRideHistory(totalsMatching,{period:id},now));
+      const b=button('history-period',null,()=>{day='';period.value=period.value===id?'':id;if(period.value)yearSelect.value='';mode='list';render();loadSelection();});
       b.setAttribute('aria-pressed',String(!day&&period.value===id));
       const header=el('span','history-period-head');header.append(el('span','',t(periodLabels[id])),el('span','history-period-badge',t('{count} rides',{count:n(m.count)})));
       const foot=el('span','history-period-foot'), height=el('span','',ascent(m.withAscent||!m.count?m.ascent:null));
@@ -83,7 +93,7 @@ export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language
         const grid=el('span','history-mini-grid');grid.setAttribute('aria-hidden','true');
         grid.append(...weekdays('history-mini-label','narrow'),...days.map(d=>{
           const mark=el('span','history-mini-date'+(d.inMonth&&d.count?' has-rides':'')+(d.key===today?' is-today':''),d.inMonth?n(d.date.getDate()):'');
-          return mark;
+          if(d.inMonth&&d.count){const ks=[...new Set((byDay.get(d.key)||[]).map(rideHistoryKind))];mark.setAttribute('data-kinds',ks.join(' '));mark.title=ks.map(k=>t(kinds[k])).join(', ');if(ks.length===1)mark.setAttribute('data-kind',ks[0]);} return mark;
         }));
         b.append(head,grid);return b;
       }));
@@ -105,7 +115,7 @@ export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language
           const card=button('history-ride-chip',null,()=>openRide(ride));
           card.title=title+' · '+distance;
           card.setAttribute('aria-label',dayLabel+' · '+card.title);
-          card.append(el('span','history-chip-route',title),el('small','',distance));cell.append(card);
+          const rideKind=rideHistoryKind(ride);card.setAttribute('data-kind',rideKind);card.title=title+' · '+distance+' · '+t(kinds[rideKind]);card.setAttribute('aria-label',dayLabel+' · '+card.title);card.append(el('span','history-chip-route',title),el('small','',distance+' · '+t(kinds[rideKind])));cell.append(card);
         }
         if(rides.length>2){const more=button('history-more','+'+n(rides.length-2),()=>showDay(d));more.setAttribute('aria-label',dayLabel+' · '+t('{count} rides',{count:n(rides.length)}));cell.append(more);}
         return cell;
@@ -113,25 +123,26 @@ export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language
       daysRoot.replaceChildren(...weekdays('history-day-label','short'),...rows);
       return;
     }
-    if(!filtered.length){list.replaceChildren(el('p','activity-save-status',t(all.length?'No rides match these filters.':'No saved rides yet. Finish a ride and it will appear here.')));return;}
-    list.replaceChildren(...filtered.map(ride=>{
-      const row=el('div','history-row'), main=button('recent-ride',null,()=>openRide(ride));
-      const title=el('span','history-title');title.append(el('strong','',ride.routeName||t('Ride')),el('small','',date(ride.startedAt)));
+    if(!filtered.length&&!cleanupOnly.length){list.replaceChildren(el('p','activity-save-status',t(all.length?'No rides match these filters.':'No saved rides yet. Finish a ride and it will appear here.')));return;}
+    list.replaceChildren(...[...filtered,...cleanupOnly].map(ride=>{
+      const row=el('div','history-row'), main=button('recent-ride',null,()=>openRide(ride));if(ride.archiveDeleteRetryOnly){main.disabled=true;main.title=t('Archive deleted; previous-copy cleanup remains.');}
+      const title=el('span','history-title');title.append(el('strong','',ride.routeName||t('Ride')),el('small','',date(ride.startedAt)),badge(ride));
       const values=el('span','history-readings');
       values.append(el('span','',km(Number(ride.distanceMeters)||0)),el('span','',ascent(ride.ascentMeters)),el('span','',hours(Number(ride.durationSeconds)||0)));
       const remove=button('history-remove',t('Delete'),()=>askDelete(ride,remove));
+      if(ride.archiveDeletedPending)remove.textContent=t('Retry deletion');
       remove.setAttribute('aria-label',t('Delete ride')+' · '+String(ride.routeName||t('Ride'))+' · '+date(ride.startedAt));
       main.append(title,values);row.append(main,remove);return row;
     }));
   }
-  view('historyListMode').onclick=()=>{mode='list';render();};
-  view('historyCalendarMode').onclick=()=>{mode='calendar';render();};
-  view('historyYearMode').onclick=()=>{mode='year';render();};
+  view('historyListMode').onclick=()=>{mode='list';render();loadSelection();};
+  view('historyCalendarMode').onclick=()=>{mode='calendar';render();loadSelection();};
+  view('historyYearMode').onclick=()=>{mode='year';render();loadSelection();};
   view('historyClearDay').onclick=()=>{day='';render();};
-  query.oninput=render; route.onchange=render;
-  period.onchange=()=>{day=''; mode='list';render();};
-  view('historyMonthPrev').onclick=()=>{anchor=new Date(anchor.getFullYear(),anchor.getMonth()-(mode==='year'?12:1),1);render();};
-  view('historyMonthNext').onclick=()=>{anchor=new Date(anchor.getFullYear(),anchor.getMonth()+(mode==='year'?12:1),1);render();};
+  query.oninput=render; route.onchange=render;kind.onchange=()=>{day='';render();};yearSelect.onchange=()=>{day='';period.value='';if(yearSelect.value)anchor=new Date(Number(yearSelect.value),anchor.getMonth(),1);render();loadSelection();};
+  period.onchange=()=>{day='';if(period.value)yearSelect.value='';mode='list';render();loadSelection();};
+  view('historyMonthPrev').onclick=()=>{anchor=new Date(anchor.getFullYear(),anchor.getMonth()-(mode==='year'?12:1),1);if(yearSelect.value!==String(anchor.getFullYear()))yearSelect.value='';render();loadSelection();};
+  view('historyMonthNext').onclick=()=>{anchor=new Date(anchor.getFullYear(),anchor.getMonth()+(mode==='year'?12:1),1);if(yearSelect.value!==String(anchor.getFullYear()))yearSelect.value='';render();loadSelection();};
   document.addEventListener('icsa:languagechange',()=>{if(dialog.open)render();});
-  return {render,open(){notice.textContent='';render();dialog.showModal();}};
+  return {render,loadSelection,open(){notice.textContent='';render();if(!yearSelect.value&&!period.value&&mode==='list')yearSelect.value=String(nowYear());render();dialog.showModal();loadSelection();}};
 }

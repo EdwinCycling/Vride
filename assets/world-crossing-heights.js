@@ -10,14 +10,11 @@ const blend = (a,b,t)=>a+(b-a)*t;
  * "plateau" is the interval independently checked against the road geometry;
  * the surrounding "span" eases the optical shape back to the original profile. */
 export const WORLD_AT_GRADE_CONNECTIONS = Object.freeze([
-  { id:'tuesday-border-close', pair:'tuesday-border-route', side:'start', span:[7,76], plateau:[19,45], maxDelta:1.9 },
-  { id:'pienza-to-leuven', pair:'pienza-route', side:'start', span:[0,65], plateau:[3,34], targetWindow:[8220,8320], maxDelta:2.65, vertex:true },
-  { id:'pienza-to-leuven', pair:'leuven-city-route', side:'end', span:[0,72], plateau:[3,25], target:'start', targetLength:76, maxDelta:1.65 },
+  { id:'tuesday-border-close', pair:'tuesday-border-route', side:'start', span:[0,76], plateau:[4,45], maxDelta:1.9 },
   { id:'tuesday-flanders-close', pair:'tuesday-flanders-route', side:'start', span:[3,61], plateau:[11,34], maxDelta:1.6 },
   { id:'hill-to-bay', pair:'greenfell-climb', side:'start', span:[0,66], plateau:[2,23], target:'start', targetLength:76, maxDelta:1.8 },
   { id:'stelvio-gate-to-hill', pair:'greenfell-descent', side:'end', span:[0,62], plateau:[3,24], target:'end', targetLength:75, maxDelta:1.25 },
   { id:'coast-to-track', pair:'stelvio-valley-return', side:'end', span:[0,42], plateau:[3,18], target:'end', targetLength:65, maxDelta:1.05 },
-  { id:'alpine-fork-to-track', pair:'alpine-junction-to-gpx-gateway', side:'start', span:[0,44], plateau:[3,20], target:'start', targetLength:65, maxDelta:1.05 },
   { id:'hill-to-bay', pair:'coast-east', side:'end', span:[0,53], plateau:[2,19], target:'start', targetLength:62, maxDelta:1.24 },
   { id:'east-bay-to-pine-trailhead', pair:'pine-hollow-mtb', side:'end', span:[0,52], plateau:[3,19], target:'start', targetLength:70, maxDelta:1.12 },
   { id:'pienza-close', pair:'pienza-route', side:'end', span:[0,29], plateau:[2,8], target:'start', targetLength:43, maxDelta:1.10, vertex:true },
@@ -27,7 +24,6 @@ export const WORLD_AT_GRADE_CONNECTIONS = Object.freeze([
   { id:'bay-to-coast-start', pair:'coast-west', side:'start', span:[0,43], plateau:[4,21], target:'end', targetLength:62, maxDelta:.77 },
   { id:'windy-canyon', pair:'coast-west', side:'end', span:[0,52], plateau:[3,26], target:'end', targetLength:65, maxDelta:.78 },
   { id:'tuesday-flanders-access', pair:'tuesday-flanders-route', side:'end', span:[0,25], plateau:[2,8], target:'start', targetLength:35, maxDelta:.72 },
-  { id:'alpine-junction-to-gpx-gateway', pair:'pienza-route', side:'end', span:[0,27], plateau:[2,8], targetWindow:[8240,8310], maxDelta:.85 },
 ]);
 
 function surfaceAccess(edge, heightAt) {

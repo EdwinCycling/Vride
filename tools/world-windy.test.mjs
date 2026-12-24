@@ -30,12 +30,62 @@ test('screen wind reverses side with rider heading, and headwind/tailwind are no
  const mixed=windScreenFlow(315,0);
  assert.ok(mixed.x>.7 && mixed.y>.7);
 });
-test('halve moving wind streaks while preserving roadside wind objects and speed', async()=>{
+test('keep light wind subtle, with three extra screen streaks in moderate wind only', async()=>{
  const {readFileSync}=await import('node:fs');
  const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
  const tags=ride.match(/<div id="windStreaks" [^\n]*<\/div>/)?.[0].match(/<i /g);
- assert.equal(tags?.length,7);
+ const overlay=ride.match(/<div id="windStreaks" [^\n]*<\/div>/)?.[0];
+ assert.equal(tags?.length,10);
+ assert.equal(overlay?.match(/class="windStreakExtra"/g)?.length,3);
+ assert.match(ride, /#windStreaks:not\(\.livelier\) \.windStreakExtra\s*\{ display:none; \}/);
+ assert.match(ride, /const livelier = level >= 3;/);
+ assert.match(ride, /0\.09 \+ level \* 0\.017 \+ \(livelier \? 0\.065 : 0\)/);
+ assert.match(ride, /level > 0 && landing.classList.contains\('hidden'\) && !window.icsaActivity\?\.paused/);
  assert.match(ride,/ratios: \[\.015,\.12,\.22,\.32,\.42,\.52,\.62,\.72,\.82,\.92\]/); // one sign plus nine active vanes
  assert.match(ride,/ratios: \[\.12,\.38,\.64,\.88\]/);
  assert.match(ride,/WIND_MPS = \[0, 1, 3, 5, 7, 10, 12, 15\]/);
+});
+
+test('Windkloof keeps its preset even with wind off; ordinary sections stay calm', async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+ const block=ride.slice(ride.indexOf('function windComponentsMps('),ride.indexOf('function updateWindVisual()'));
+ const settings={windBeaufort:0};
+ let segmentId='windy-canyon';
+ const wind=runInNewContext(block+'\nwindComponentsMps',{settings,WORLD_ROUTE:true,st:{s:1000},
+   worldRouteRuntime:{sampleAt:()=>({segmentId,segmentProgressMeters:1000})},updateWindDirection(){},windyCanyonWind,
+   WIND_MPS:[0,1,3,5,7],windGustFactor:()=>1,WIND_SOURCE:{north:[0,-1]},windState:{direction:'north'},
+   mkPose:()=>({t:{x:0,z:-1}}),at(){}});
+ const forced=windyCanyonWind(1000);
+ assert.equal(forced.beaufort,5);
+ assert.equal(wind().along,forced.along);
+ assert.equal(wind().across,forced.across);
+ settings.windBeaufort=4;
+ assert.equal(wind().along,forced.along);
+ segmentId='bay-to-coast-start';
+ assert.equal(wind().along,7);
+ settings.windBeaufort=0;
+ assert.equal(wind().along,0);
+ assert.equal(wind().across,0);
+ const visual=ride.slice(ride.indexOf('function updateWindVisual()'),ride.indexOf('function updateWindVisual()')+650);
+ assert.match(visual,/const canyonWind = canyonSample/);
+ assert.match(ride,/windMarkerPose\(retracing&&marker.canyon/);
+});
+
+test('visual wind projects depth as outward/inward diagonal motion without changing lateral direction', async()=>{
+ const {windStreakProjection, windScreenFlow}=await import('../assets/world-windy.js');
+ const nearLeft=windStreakProjection(windScreenFlow(0,0),-1),nearRight=windStreakProjection(windScreenFlow(0,0),1);
+ assert.ok(nearLeft.x<0&&nearRight.x>0&&nearLeft.y>0&&nearRight.y>0);
+ for(const p of [nearLeft,nearRight])assert.ok(Math.abs(p.y)<Math.abs(p.x)*.5);
+ const tail=windStreakProjection(windScreenFlow(0,180),-1);assert.ok(tail.x>0&&tail.y<0);
+ for(const side of [-1,1]){const p=windStreakProjection(windScreenFlow(270,0),side);assert.equal(p.x,1);assert.equal(p.y,0);}
+});
+test('heading-up wind compass relative bearing and continuity',async()=>{
+ const {windHeadingUp,unwrapWindAngle}=await import('../assets/world-windy.js');
+ assert.deepEqual(windHeadingUp(0,0),{cardinalAngle:0,sourceAngle:0});
+ assert.deepEqual(windHeadingUp(0,90),{cardinalAngle:-90,sourceAngle:-90});
+ assert.deepEqual(windHeadingUp(180,180),{cardinalAngle:-180,sourceAngle:0});
+ assert.equal(unwrapWindAngle(-359,-1),-361); // exact equivalent to previous angle, not a spin
+ assert.equal(unwrapWindAngle(359,1),361);
 });

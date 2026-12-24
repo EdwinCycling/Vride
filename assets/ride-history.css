@@ -76,3 +76,29 @@
 .history-mini-date.is-today{outline:1px solid #d6ef98}
 @media(max-width:900px){.history-spacious .history-year{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(max-width:620px){.history-spacious .history-year{grid-template-columns:repeat(2,minmax(0,1fr));}.history-spacious .history-day-cell{min-height:82px;padding:3px;gap:3px;}.history-spacious .history-ride-chip{font-size:9px;padding:3px 2px;border-left-width:2px;}.history-spacious .history-ride-chip small{font-size:8px;}.history-day-number{height:19px;min-width:19px;}}
+.history-filters{grid-template-columns:repeat(5,minmax(0,1fr))}
+.history-kind-legend{display:flex;gap:7px;flex-wrap:wrap;margin:5px 0 9px}
+.history-kind{display:inline-flex;align-items:center;width:fit-content;padding:3px 7px;border-radius:20px;gap:4px;font:700 10px/1.2 system-ui;background:#ecf0e2;color:#33532a;border:1px solid #c8d6b3}
+.history-kind::before{content:'';height:7px;width:7px;border-radius:50%;background:#76a950}
+.history-kind-outdoor{background:#e5f1fc;color:#195c91;border-color:#bad9ef}.history-kind-outdoor::before{background:#238ac2}
+.history-kind-indoor{background:#fff0df;color:#84470f;border-color:#f1d0a6}.history-kind-indoor::before{background:#ed8e32}
+.history-spacious .history-ride-chip[data-kind=outdoor]{background:#244759;border-left-color:#5ac2fa}.history-spacious .history-ride-chip[data-kind=indoor]{background:#5a402c;border-left-color:#efa34e}
+.history-spacious .history-mini-date[data-kind=outdoor]{background:#205173}.history-spacious .history-mini-date[data-kind=indoor]{background:#745028}
+.history-spacious .history-mini-date[data-kinds*=' ']{background:linear-gradient(125deg,#507a36 0 33%,#205173 33% 66%,#745028 66%)}
+.history-title .history-kind{margin-top:5px}.history-import-button{background:#fc4c02!important;border-color:#eb4805!important;color:#fff!important}
+#stravaHistoryImportDialog{box-sizing:border-box;width:min(760px,95vw);max-height:92dvh;overflow:auto;background:#f7f6f1;color:#262b25;padding:clamp(15px,3vw,26px)}
+.strava-import-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;margin:12px 0;align-items:start}
+.strava-import-fields>label,.strava-import-unit-grid>label{display:grid;gap:5px;font:700 12px system-ui;min-width:0}
+.strava-import-fields :is(input:not([type=checkbox]),select){width:100%;min-height:36px;box-sizing:border-box;padding:6px;border:1px solid #c5cfc0;border-radius:8px;font:500 13px system-ui;background:#fff;color:#252c23}
+.strava-import-fields>div,.strava-import-fields>details,.strava-import-fields>.strava-import-ack{grid-column:1/-1}
+.strava-import-fields>.strava-import-ack{display:flex;align-items:flex-start;font-weight:600;gap:8px;padding:8px;background:#edeee5;border-radius:8px}
+.strava-import-ack[hidden]{display:none!important}.strava-import-fields details{padding:10px;border:1px solid #d5dacd;border-radius:10px;background:#fff}
+.strava-import-unit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.strava-import-preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.strava-import-preview article{background:#fff;border:1px solid #dae1d3;border-radius:8px;padding:10px;display:grid;gap:4px;font:700 12px system-ui}.strava-import-preview article strong{font:800 21px system-ui}
+#stravaImportProgress{width:100%;margin-top:9px;accent-color:#fc4c02}.activity-dialog #stravaImportPreviewButton,.activity-dialog #stravaImportRememberFile,.activity-dialog #stravaImportForgetFile{border:1px solid #c6d0c0;border-radius:8px;background:#fff;color:#253127;padding:8px 11px;font:700 12px system-ui;cursor:pointer}
+@media (max-width:740px){.history-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.strava-import-unit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.strava-import-preview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.strava-import-preset{display:grid;gap:4px;padding:11px;background:#eef3e7;border:1px solid #d5e0cb;border-radius:9px;color:#31412a;font:700 12px system-ui}.strava-import-preset small{font-weight:500;line-height:1.45}
+#stravaHistoryToast{position:fixed;right:18px;bottom:18px;z-index:10000;max-width:min(360px,calc(100vw - 36px));padding:12px 15px;border-radius:10px;background:#28352b;color:#f1f8ed;border:1px solid #718a65;box-shadow:0 6px 24px #0004;font:650 13px/1.35 system-ui}#stravaHistoryToast[hidden]{display:none!important}
+#rideHistoryDialog.history-spacious .history-filters :is(input,select){background:#232c25!important;color:#e8ede7!important;border-color:#3b4a3e!important;color-scheme:dark}#rideHistoryDialog.history-spacious .history-filters input::placeholder{color:#aab8a9}
+#stravaOriginalDetailDialog{box-sizing:border-box;width:min(760px,95vw);max-height:92dvh;overflow:auto;background:#f7f6f1;color:#262b25;padding:clamp(15px,3vw,26px)}
+.strava-original-fields{display:grid;gap:12px;margin:12px 0}.strava-original-fields>label{display:grid;gap:5px;font:700 12px system-ui}.strava-original-fields input[type=file]{padding:8px;border:1px solid #c5cfc0;border-radius:8px;background:#fff;color:#252c23;width:100%;box-sizing:border-box}.strava-original-fields .strava-import-ack{display:flex;align-items:flex-start;gap:8px;padding:8px;background:#edeee5;border-radius:8px;font-weight:600}.strava-original-fields .strava-import-ack[hidden]{display:none!important}.strava-original-attached{padding:5px 8px;border-radius:8px;background:#e3efda;color:#36532e;font:700 12px system-ui}.strava-original-attached[hidden],#attachStravaOriginal[hidden]{display:none!important}#stravaOriginalProgress{width:100%;margin-top:9px;accent-color:#fc4c02}

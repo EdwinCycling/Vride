@@ -100,28 +100,32 @@ test('old reverse station and canonical remote station select one physical route
   near(deck.remoteReference({...packet,position:10}).ratio,.2);
 });
 
-test('Pienza leaves the old shared asphalt smoothly on a synthetic closure without changing the GPX or distance',async()=>{
+test('Pienza authored roads preserve their two exact joins, profile and pavement tangents',async()=>{
   const {WORLD_MAP_GRAPH}=await import('../assets/world-map-graph.js');
   const {buildWorldRouteGeometry}=await import('../assets/world-route-geometry.js');
   const {connectPienzaRoadSurface,createWorldRoadLayout}=await import('../assets/ride-surface.js');
-  const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH), seed=WORLD_MAP_GRAPH.segments.find(s=>s.id==='pienza-close');
+  const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH);
   const route=graph.segments.find(s=>s.id==='pienza-route'), close=graph.segments.find(s=>s.id==='pienza-close');
-  assert.equal(close.lengthMeters,seed.lengthMeters);assert.deepEqual(close.elevationProfile,seed.elevationProfile);
-  assert.deepEqual(close.mapPoints[0],route.mapPoints.at(-1));assert.deepEqual(close.mapPoints.at(-1),route.mapPoints[0]);
-  const tip=route.mapPoints.at(-1), before=route.mapPoints.at(-2), after=close.mapPoints[1];
-  const a=[tip[0]-before[0],tip[1]-before[1]], b=[after[0]-tip[0],after[1]-tip[1]];
-  assert.ok((a[0]*b[0]+a[1]*b[1])/(Math.hypot(...a)*Math.hypot(...b))>.9);
   const linear=(p,m)=> {const k=p.findIndex(v=>v[0]>=m);if(k<=0)return p[Math.max(0,k)][1];const [s,h]=p[k-1],[t,y]=p[k];return h+(y-h)*(m-s)/(t-s);};
   connectPienzaRoadSurface(graph.segments,linear);
-  const layout=createWorldRoadLayout(close,linear);
-  assert.ok(layout.xyAt(.03)[1]>tip[1]+24,'new link continues beyond GPX finish before turning');
-  near(close.surfaceElevation(.8),linear(seed.elevationProfile,seed.lengthMeters*.8));
+  for(const [a,b] of [[route,close],[close,route]]){
+    const seed=WORLD_MAP_GRAPH.segments.find(s=>s.id===a.id);
+    assert.equal(a.lengthMeters,seed.lengthMeters);assert.deepEqual(a.elevationProfile,seed.elevationProfile);
+    assert.deepEqual(a.mapPoints.at(-1),b.mapPoints[0]);
+    const tip=a.mapPoints.at(-1),before=a.mapPoints.at(-2),after=b.mapPoints[1];
+    const v=[tip[0]-before[0],tip[1]-before[1]],w=[after[0]-tip[0],after[1]-tip[1]];
+    assert.ok((v[0]*w[0]+v[1]*w[1])/(Math.hypot(...v)*Math.hypot(...w))>.9,a.id+' to '+b.id+' tangent');
+    const layout=createWorldRoadLayout(a,linear);
+    assert.ok(layout.xyAt(.8).every(Number.isFinite));
+    near(linear(a.elevationProfile,a.lengthMeters),linear(b.elevationProfile,0));
+  }
+  assert.equal(close.pienzaAuthoredLoop,true);
 });
 
 test('rendered road modules are included in the offline shell',()=>{
   const cache=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
   const assets=ride+readFileSync(new URL('../assets/world-route-geometry.js',import.meta.url),'utf8');
-  for(const name of ['ride-surface.js?v=4','pine-stream.js?v=3','world-cut-banks.js?v=4','world-coast.js?v=5','world-windy.js?v=3','world-connector-detours.js?v=1','world-crossing-heights.js?v=2','world-crossing-bridge.js?v=1','world-route-runtime.js?v=20','world-route-geometry.js?v=16','world-junctions.js?v=2','world-connector-curves.js?v=1','road-corridor.js?v=6','world-roadbed.js?v=2']){
+  for(const name of ['ride-surface.js?v=6','pine-stream.js?v=3','world-cut-banks.js?v=4','world-coast.js?v=5','world-windy.js?v=4','world-connector-detours.js?v=3','world-crossing-heights.js?v=4','world-crossing-bridge.js?v=2','world-route-runtime.js?v=23','world-route-geometry.js?v=20','world-junctions.js?v=4','world-connector-curves.js?v=3','road-corridor.js?v=7','world-roadbed.js?v=3']){
     assert.ok(assets.includes(name)&&cache.includes(name),name);
   }
 });

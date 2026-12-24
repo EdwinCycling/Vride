@@ -1,0 +1,16 @@
+{
+  "provider": "KNMI",
+  "sourceUrl": "https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_260_2011-2020.zip",
+  "sourceSha256": "3e343fbe8d8964ab2273981747701e2d21beec5cfa2e2e5535c881710c6ac94b",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "stationId": "260",
+  "days": [
+    {
+      "day": "2019-01-01",
+      "path": "knmi-260-20190101.csv",
+      "sha256": "34a511443463a41e258894da041a7ca7b6ae9fc8dff1c9d33af34ba6a6a734f1",
+      "rowCount": 24
+    }
+  ]
+}

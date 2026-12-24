@@ -1,0 +1,27 @@
+{
+  "provider": "KNMI",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "KNMI",
+    "stationId": "380",
+    "stationName": "Maastricht Airport",
+    "latitude": 50.906,
+    "longitude": 5.762,
+    "elevationM": 114.3,
+    "coverageStart": "2021-01-01T00:00:00Z",
+    "coverageEndExclusive": "2026-12-22T00:00:00Z"
+  },
+  "stationLocationSource": "https://www.daggegevens.knmi.nl/klimatologie/uurgegevens",
+  "sourceUrl": "https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_380_2021-2030.zip",
+  "sourceSha256": "59b46e98de19b33c367c3e5e247586d1997e24b85754d9079f9bbc473bbaa2e6",
+  "asset": "knmi-380-2021-2030.csv.gz",
+  "sha256": "783ff941cc8b5142258c6baaa8766da8ceee4de35550f27fdca22f9c7a53eae6",
+  "plainSha256": "877ffbd5d1e94fa30863fd1c26dd015582d660d494d9401993eb2dcb7262246b",
+  "compressedBytes": 294041,
+  "plainBytes": 1679406,
+  "rowCount": 52344,
+  "firstDay": "2021-01-01",
+  "lastDay": "2026-12-21",
+  "dayCount": 2181
+}

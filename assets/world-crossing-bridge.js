@@ -2,17 +2,36 @@
 // This scenery is not a new ride surface: both asphalt ribbons, their original
 // grade layers, the support-height query, and the graph remain unchanged.
 const UPPER='tuesday-border-close', LOWER='tuesday-border-route';
-const FROM=3625.55, TO=3641.65, LOWER_STATION=17572.77, THICKNESS=.38;
+const THICKNESS=.38;
+const cross=(x,z,u,v)=>x*v-z*u;
 const clamp=x=>Math.max(0,Math.min(1,x));
 function blend(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t);}
 function band(a,b,step){const n=Math.max(1,Math.ceil((b-a)/step));return Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);}
 
 export function buildBorderlandsBridge(layouts,groundHeight){
   const upper=layouts.get(UPPER),lower=layouts.get(LOWER);
-  if(!upper||!lower||upper.segment.lengthMeters<TO||lower.segment.lengthMeters<LOWER_STATION+28)return null;
+  if(!upper||!lower||upper.segment.lengthMeters<300||lower.segment.lengthMeters<17730)return null;
   const rowAt=(layout,m)=>layout.row(m/layout.segment.lengthMeters);
   const roadPoint=(m,lane)=>{const {a,b}=rowAt(upper,m);return blend(b,a,.5+lane/upper.width).slice(0,3);};
-  const lowerLine=band(LOWER_STATION-28,LOWER_STATION+28,.4).map(m=>{const {a,b}=rowAt(lower,m);return blend(a,b,.5);});
+  // Find the actual crossing on the revised synthetic approach. Never locate
+  // the bridge by visual guess or reuse an old fixed deck station. Bound the
+  // search to the certified crossing zone; reject ambiguous intersections.
+  const lowerSamples=band(17490,17620,.65).map(m=>{const {a,b}=rowAt(lower,m);return {m,p:blend(a,b,.5)};});
+  const upperSamples=band(upper.segment.lengthMeters-260,upper.segment.lengthMeters,.65).map(m=>({m,p:roadPoint(m,0)}));
+  const crossings=[];
+  for(let i=1;i<upperSamples.length;i++)for(let j=1;j<lowerSamples.length;j++){
+    const A=upperSamples[i-1],B=upperSamples[i],C=lowerSamples[j-1],D=lowerSamples[j];
+    const vx=B.p[0]-A.p[0],vz=B.p[2]-A.p[2],ux=D.p[0]-C.p[0],uz=D.p[2]-C.p[2],det=cross(vx,vz,ux,uz);
+    if(Math.abs(det)<1e-8)continue;
+    const dx=C.p[0]-A.p[0],dz=C.p[2]-A.p[2],t=cross(dx,dz,ux,uz)/det,q=cross(dx,dz,vx,vz)/det;
+    if(t<0||t>=1||q<0||q>=1)continue;
+    const angle=Math.abs(det)/(Math.hypot(vx,vz)*Math.hypot(ux,uz));
+    if(angle<.55)continue;
+    crossings.push({upper:A.m+(B.m-A.m)*t,lower:C.m+(D.m-C.m)*q,angle});
+  }
+  if(crossings.length!==1)return null;
+  const crossing=crossings[0];
+  const lowerLine=band(crossing.lower-35,crossing.lower+35,.4).map(m=>{const {a,b}=rowAt(lower,m);return blend(a,b,.5);});
   function lowerAt(p){
     let distance=Infinity,y=Infinity;
     for(let i=1;i<lowerLine.length;i++){
@@ -24,17 +43,24 @@ export function buildBorderlandsBridge(layouts,groundHeight){
     return {distance,y};
   }
   const edge=upper.width*.5, shoulder=edge+.11;
-  let headroom=Infinity;
-  for(const m of band(FROM,TO,.38))for(const lane of band(-shoulder,shoulder,.35)){
-    const p=roadPoint(m,lane),under=lowerAt(p);
-    if(under.distance<=lower.width/2+.18)headroom=Math.min(headroom,p[1]-THICKNESS-under.y);
+  let headroom=Infinity,supports,FROM,TO;
+  // Enlarge a deck only if the full lower pavement plus its shoulder stays
+  // clear of abutments and the deck never enters the start/finish apron.
+  for(const span of [16.1,18,20,22,25,28,32]){
+    const from=crossing.upper-span/2,to=crossing.upper+span/2;
+    if(from<5||to>upper.segment.lengthMeters-5)continue;
+    let clearance=Infinity;
+    for(const m of band(from,to,.38))for(const lane of band(-shoulder,shoulder,.35)){
+      const p=roadPoint(m,lane),under=lowerAt(p);
+      if(under.distance<=lower.width/2+.18)clearance=Math.min(clearance,p[1]-THICKNESS-under.y);
+    }
+    const probes=[[from+.2,from+1.7],[to-1.6,to-.15]].map(([from,to])=>({from,to,
+      clearance:Math.min(...band(from,to,.28).flatMap(m=>band(-shoulder,shoulder,.28).map(lane=>lowerAt(roadPoint(m,lane)).distance)))-.15
+    }));
+    if(!Number.isFinite(clearance)||clearance<4.0||probes.some(s=>s.clearance<lower.width/2+1.15))continue;
+    FROM=from;TO=to;headroom=clearance;supports=probes;break;
   }
-  // Abutments are beyond the *full* lower pavement and a shoulder, not just
-  // the lower centreline. Reject the model if either approach changes later.
-  const supports=[[3625.75,3627.25],[3640.05,3641.50]].map(([from,to])=>({from,to,
-    clearance:Math.min(...band(from,to,.28).flatMap(m=>band(-shoulder,shoulder,.28).map(lane=>lowerAt(roadPoint(m,lane)).distance)))-.15
-  }));
-  if(!Number.isFinite(headroom)||headroom<4.0||supports.some(s=>s.clearance<lower.width/2+1.15))return null;
+  if(!supports)return null;
 
   function solid(meters,l,r,top,bottom){
     const vertices=[],segments=meters.map(m=>[l,r].map(lane=>{
@@ -63,5 +89,5 @@ export function buildBorderlandsBridge(layouts,groundHeight){
     for(const m of band(FROM+.28,TO-.28,2.52))track.push(...solid([m-.08,m+.08],left,right,y=>y+.54,y=>y-.16));
     return track;
   });
-  return {deck,abutments,parapets,headroom,supports};
+  return {deck,abutments,parapets,headroom,supports,crossing,from:FROM,to:TO};
 }

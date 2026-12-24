@@ -10,7 +10,20 @@ const files = ['index.html', 'ride.html', 'account.html', 'remote.html',
   'account-bootstrap.js', 'account-ui.js', 'i18n.js', 'locales.json',
   'controls.css', 'world-atlas.css', 'manifest.webmanifest', 'sw.js', 'version.js'];
 for (const file of files) fs.copyFileSync(path.join(root, file), path.join(destination, file));
-fs.cpSync(path.join(root, 'assets'), path.join(destination, 'assets'), {recursive: true});
+// Survey QA data is confined to the loopback test app, never the public build.
+const privateRoutes = new Set([
+  ...['pordoi','hoek-f1','bourg','telegraphe','croix'].map(id=>path.join(root,'assets',id)),
+  path.join(root,'assets','france-native-qa'),
+  path.join(root,'assets','sella-native-qa'),
+  path.join(root,'assets','sella-climb-source-study'),
+  path.join(root,'assets','sella'),
+  ...['colfosco-forest.mjs','colfosco-forest-types.json','colfosco-forest.test.mjs'].map(id=>path.join(root,'assets','gardena',id)),
+  ...['gardena-terrace-material-study.mjs','gardena-terrace-material-study.test.mjs'].map(id=>path.join(root,'assets','gardena',id)),
+  ...['gardena-dtm-2p5m-5000.f32','gardena-dtm-2p5m-5000.json','gardena-fine-terrain-study.mjs','gardena-fine-terrain-study.test.mjs','gardena-dtm-2p5m-2500.f32','gardena-dtm-2p5m-3500.f32','gardena-dtm-2p5m-6500.f32','gardena-dtm-2p5m-9500.f32','gardena-fine-terrain-stream.mjs','gardena-fine-tiles-2p5m.json'].map(id=>path.join(root,'assets','gardena',id))
+]);
+fs.cpSync(path.join(root, 'assets'), path.join(destination, 'assets'), {
+  recursive: true, filter: source => !privateRoutes.has(source)
+});
 const clientDir = path.join(root, 'firebase');
 if (fs.existsSync(clientDir)) {
   fs.mkdirSync(path.join(destination, 'firebase'), {recursive:true});

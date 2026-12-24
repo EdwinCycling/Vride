@@ -54,16 +54,6 @@ test('surveyed support is selective and never emitted for a deduplicated interva
   assert.equal(support(primary,()=>19.85).length,0);
 });
 
-test('Eastern Ridge gains support only in the observed shelf and never on the athletics track',()=>{
-  const ridge=stations('alpine-junction-to-gpx-gateway',{last:360}).map(p=>({...p,segmentProgressMeters:p.segmentProgressMeters+700}));
-  const track=stations('track-loop',{z:()=>9,y:0,last:360});
-  const result=support([...ridge,...track]);
-  const pts=vertices(result);
-  assert.ok(pts.length>0);
-  assert.ok(result.every(r=>r.segmentId==='alpine-junction-to-gpx-gateway'&&r.from>=740&&r.to<=1040));
-  assert.ok(pts.every(([,y,z])=>!(y>0&&z>=9-4.1&&z<=9+4.1)));
-});
-
 test('deep Alpine wall gets a broad broken shoulder where the adjacent road corridor is empty',()=>{
  const top=stations('stelvio-ai-climb',{y:150});
  const ground=(x,z)=>55+Math.abs(z)*.11;
@@ -80,4 +70,10 @@ test('transition from an ordinary shoulder into a deep wall keeps a valid triang
  const result=support(top,(x,z)=>55-Math.min(55,(60-x)*.82));
  assert.ok(result[0].supported>=20);
  assert.ok(result[0].positions.every(Number.isFinite));
+});
+test('synthetic Tuscany uses shallow road support, with unrelated roads protected',()=>{
+ const road=stations('pienza-close',{y:4});const lower=stations('foreign',{y:0,z:()=>10});
+ const sets=support([...road,...lower]);assert.ok(sets.length>0&&sets.every(s=>s.segmentId==='pienza-close'));
+ assert.ok(sets.every(s=>s.supported>0));assert.ok(vertices(sets).every(([,y,z])=>!(y>0&&z>=10-4.1&&z<=10+4.1)));
+ assert.ok(vertices(sets).some(([,y,z])=>y<0&&z<-3.65));
 });

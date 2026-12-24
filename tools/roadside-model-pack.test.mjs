@@ -6,7 +6,7 @@ import {roadsideHighDetailKinds} from '../assets/ride-roadside-models.js';
 const directory=new URL('../assets/roadside-models/',import.meta.url);
 test('The detailed roadside pack is self-contained with matching animations and bounded import sizes',()=>{
   let total=0;
-  for(const [name,clips] of Object.entries({bidonaanreiker:['Handup','Bottle follow','Bottle cap follow','Face reaction'],'rocketbox-klapper':['Clap','Crowd face'],'rocketbox-zwaaier':['Wave','Crowd face'],buizerd:['SOAR L','SOAR R'],torenvalk:['HOVER L','HOVER R'],haas:['Hare hop prototype']})){
+  for(const [name,clips] of Object.entries({toeschouwer:['Cheer'],bidonaanreiker:['Handup','Bottle follow','Bottle cap follow','Face reaction'],'rocketbox-klapper':['Clap','Crowd face'],'rocketbox-zwaaier':['Wave','Crowd face'],buizerd:['SOAR L','SOAR R'],torenvalk:['HOVER L','HOVER R'],haas:['Hare hop prototype']})){
     const b=fs.readFileSync(new URL(name+'.glb',directory));
     assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(4),2);
     assert.equal(b.readUInt32LE(8),b.length);
@@ -16,6 +16,11 @@ test('The detailed roadside pack is self-contained with matching animations and 
     assert.ok(glb.buffers.every(data=>!data.uri),name);
     assert.ok((glb.images||[]).every(data=>!data.uri),name);
     for(const clip of clips)assert.ok(glb.animations.some(a=>a.name===clip&&a.channels.length),name+' '+clip);
+    if(name==='toeschouwer'){
+      assert.ok(glb.meshes.length>=8,'MakeHuman spectator retains a multi-part detailed body mesh');
+      const attribution=fs.readFileSync(new URL('ATTRIBUTION.md',directory),'utf8');
+      assert.match(attribution,/MakeHuman Community/i);assert.match(attribution,/CC0 1\.0/i);
+    }
     if(name==='bidonaanreiker'){
       assert.match(glb.asset.extras.licenseText,/Copyright \(c\) 2020 Microsoft/i);
       const face=glb.animations.find(a=>a.name==='Face reaction');
@@ -28,6 +33,6 @@ test('The detailed roadside pack is self-contained with matching animations and 
     }
     if(name.startsWith('rocketbox-'))assert.ok(glb.nodes.every(n=>!/bottle/i.test(n.name||'')));
   }
-  assert.ok(total<4_400_000);
-  assert.deepEqual(roadsideHighDetailKinds,['feed','clap','wave','hare','buzzard','kestrel']);
+  assert.ok(total<4_600_000);
+  assert.deepEqual(roadsideHighDetailKinds,['feed','spectator','clap','wave','hare','buzzard','kestrel']);
 });

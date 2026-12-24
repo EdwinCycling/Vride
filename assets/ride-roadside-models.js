@@ -1,6 +1,8 @@
+import {batchRigidBirdMeshes} from './ride-bird-batching.js';
 
 const assets={
   feed:{file:'bidonaanreiker',assetVersion:6,dimension:'y',size:1.75,rot:0,animated:'feed'},
+  spectator:{file:'toeschouwer',dimension:'y',size:1.72,rot:0,animated:'cheer'},
   clap:{file:'rocketbox-klapper',dimension:'y',size:1.69,rot:0,animated:'crowd'},
   wave:{file:'rocketbox-zwaaier',dimension:'y',size:1.79,rot:0,animated:'crowd'},
   hare:{file:'haas',dimension:'z',size:.59,rot:0},
@@ -19,6 +21,7 @@ export function createDetailedRoadsideModels(T,loaded){
     loaders.then(async({loader,clone})=>{
       if(!downloads.has(spec.file))downloads.set(spec.file,loader.loadAsync(new URL('./roadside-models/'+spec.file+'.glb?v='+(spec.assetVersion||2),import.meta.url).href));
       const glb=await downloads.get(spec.file);
+      if(spec.air&&['buzzard','kestrel'].includes(key)){const {mergeGeometries}=await import('three/addons/utils/BufferGeometryUtils.js');glb.scene.userData.rideBirdBatchAudit=batchRigidBirdMeshes(T,glb.scene,glb.animations,mergeGeometries);}
       const shell=new T.Group(); shell.rotation.y=spec.rot; shell.add(glb.scene);shell.updateMatrixWorld(true);
       const box=new T.Box3().setFromObject(shell), size=box.getSize(new T.Vector3()), center=box.getCenter(new T.Vector3());
       if(!Number.isFinite(size[spec.dimension])||size[spec.dimension]<=0)return;

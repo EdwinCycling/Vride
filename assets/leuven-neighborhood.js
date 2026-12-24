@@ -168,7 +168,7 @@ export function planLeuvenNeighborhood({samples,nearest,ground}) {
  }
  return {buildings,strips,signs,branches,animals,lamps,squares,villageNodes,secondary};
 }
-export function mountLeuvenNeighborhood(T,scene,plan,ground) {
+export function mountLeuvenNeighborhood(T,scene,plan,ground,renderer=null,camera=null) {
  const base=new T.Group();base.name='Leuven — rijhuizen, voetpaden en zijstraten';scene.add(base);
  const facade=new T.Group(),details=new T.Group();base.add(facade,details);
  const material=(color,roughness=.88)=>new T.MeshStandardMaterial({color,roughness});
@@ -362,7 +362,8 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
    workshopObjects.push({g,a});
   }
  }
- let added=false,wanted=0;
+ let added=false,wanted=0,modelLoadPromise=null,animalLoadPromise=null;
+ const prewarmInstances=[];
  const importModels=async()=>{
   if(added)return;added=true;
   const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
@@ -387,6 +388,7 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
       const scale=roof?[a.width*.76/sz.x,1.13/sz.y,a.depth*.72/sz.z]:[2.25/sz.x,2.55/sz.y,.32/sz.z];
       clone.scale.set(...scale);clone.position.set(-c.x*scale[0],(roof?3.99:.075)-bounds.min.y*scale[1],(roof?0:a.depth/2+.18)-c.z*scale[2]);
       g.add(clone);clone.visible=wanted>=65;mounted.push(clone);
+      if(name==='laadpoort')prewarmInstances.push({name,model:clone,skeleton:false});
      }
     }else{
      model.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(model),h=bounds.max.y-bounds.min.y;
@@ -410,10 +412,11 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
   for(const y of [.32,.64])box(g,door,0,y,0,.10,.12,l+.13);
  }
  const fauna=new T.Group();fauna.name='Leuven — originele SleutelStad-dieren';base.add(fauna);
- const animals=[];let requestedAnimals=false;
+ const animals=[];let requestedAnimals=false,skeletonClone=null;
  async function importAnimals(){
   if(requestedAnimals||!plan.animals.length)return;requestedAnimals=true;
   const [{GLTFLoader},{clone}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]);
+  skeletonClone=clone;
   const loader=new GLTFLoader();
   for(const kind of new Set(plan.animals.map(a=>a.kind))){
    try{
@@ -424,6 +427,7 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
     for(const a of plan.animals.filter(a=>a.kind===kind)){
      const actor=new T.Group(),model=clone(glb.scene),scale=a.size/h;
      actor.name=kind;actor.position.set(a.x,a.y,a.z);actor.rotation.y=a.yaw;actor.scale.setScalar(scale);model.position.y-=bounds.min.y;actor.add(model);fauna.add(actor);actor.visible=false;
+     if(kind==='dwerggeit')prewarmInstances.push({name:kind,model:actor,skeleton:true});
      const clip=glb.animations.find(c=>kind==='dwerggeit'?/Stap$/.test(c.name):/Rust$/.test(c.name));
      const mixer=clip?new T.AnimationMixer(model):null;if(mixer)mixer.clipAction(clip).play();
      animals.push({...a,actor,mixer,index:animals.length});
@@ -431,7 +435,44 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
    }catch{/* Wildlife is additive; failed models never block opening a ride. */}
   }
  }
- return {setNight(v){warmGlass.emissiveIntensity=1.30*v;},update(x,z){
+ const ensureModels=()=>modelLoadPromise??=(importModels().catch(()=>{}));
+ const ensureAnimals=()=>animalLoadPromise??=(importAnimals().catch(()=>{}));
+ async function prewarmRouteDetail({signal=null,deadlineMs=5000}={}){
+  if(!renderer||!camera)return {skipped:'renderer-or-camera-unavailable'};
+  const started=performance.now();
+  if(signal?.aborted)return {skipped:'cancelled-before-assets'};
+  await Promise.all([ensureModels(),ensureAnimals()]);
+  if(signal?.aborted)return {skipped:'cancelled-after-assets'};
+  // Do not begin shader compilation if the asset stage already exceeded the
+  // boot budget. Compilation itself is not cancellable in WebGL.
+  if(performance.now()-started>deadlineMs)return {skipped:'asset-budget-exceeded',elapsedMs:+(performance.now()-started).toFixed(1)};
+  if(!prewarmInstances.length)return {skipped:'no-target-instances',elapsedMs:+(performance.now()-started).toFixed(1)};
+  const stage=new T.Scene();stage.environment=scene.environment;stage.fog=scene.fog;
+  scene.traverse(o=>{if(o.isLight)stage.add(o.clone());});
+  // Compile the actual high-detail lighting signature (one directional sun,
+  // one spot/headlamp, one hemisphere) in this temporary scene. The live scene
+  // lights and their intensity are never touched; this also covers a time-mode
+  // transition whose first visible object would otherwise need a new variant.
+  let dir=stage.children.find(o=>o.isDirectionalLight),spot=stage.children.find(o=>o.isSpotLight),hemi=stage.children.find(o=>o.isHemisphereLight);
+  if(!dir){dir=new T.DirectionalLight(0xffffff,1);stage.add(dir);}else dir.intensity=Math.max(dir.intensity,1);
+  if(!spot){spot=new T.SpotLight(0xffedc8,1,45,.29,.72,1.33);stage.add(spot);}else spot.intensity=Math.max(spot.intensity,1);
+  if(!hemi){hemi=new T.HemisphereLight(0xa9b8ee,0x6b563a,1);stage.add(hemi);}
+  const forward=camera.getWorldDirection(new T.Vector3());
+  for(const item of prewarmInstances){
+   const clone=item.skeleton&&skeletonClone?skeletonClone(item.model):item.model.clone(true);
+   clone.position.copy(camera.position).addScaledVector(forward,10);
+   clone.traverse(o=>{o.visible=true;if(o.isMesh)o.frustumCulled=false;});stage.add(clone);
+  }
+  const before=renderer.info.programs?.length||0;
+  if(typeof renderer.compileAsync==='function')await renderer.compileAsync(stage,camera);else renderer.compile(stage,camera);
+  const previousTarget=renderer.getRenderTarget?.()||null,uploadTarget=new T.WebGLRenderTarget(16,16,{depthBuffer:true,stencilBuffer:false});
+  try{stage.updateMatrixWorld(true);camera.updateMatrixWorld(true);renderer.setRenderTarget(uploadTarget);renderer.render(stage,camera);}
+  finally{renderer.setRenderTarget(previousTarget);uploadTarget.dispose();}
+  const keys=(renderer.info.programs||[]).map(p=>p.cacheKey||p.programCacheKey||p.name||'').filter(k=>k.startsWith('physical,STANDARD'));
+  const audit={targets:prewarmInstances.map(x=>x.name),instances:prewarmInstances.length,programsAdded:(renderer.info.programs?.length||0)-before,programsTotal:renderer.info.programs?.length||0,durationMs:+(performance.now()-started).toFixed(1),qaLightCounts:stage.children.reduce((a,o)=>{if(o.isDirectionalLight)a.dir++;if(o.isSpotLight)a.spot++;if(o.isHemisphereLight)a.hemi++;return a;},{dir:0,spot:0,hemi:0}),compiledPhysicalVariants:keys.map(k=>{const p=k.split(',');return {dir:+p[37]||0,spot:+p[39]||0,skinning:(+p[54]&16)!==0,tail:p.slice(-5).join(',')};}).filter(k=>k.dir===1&&k.spot===1)};
+  stage.clear();return audit;
+ }
+ return {prewarmRouteDetail,setNight(v){warmGlass.emissiveIntensity=1.30*v;},update(x,z){
   const r=wanted>=65?200:135;
   for(const m of nearBuildings)m.visible=(m.position.x-x)**2+(m.position.z-z)**2<r*r;
   const t=performance.now()/1000;
@@ -450,8 +491,8 @@ export function mountLeuvenNeighborhood(T,scene,plan,ground) {
  },setDetail(detail){
   wanted=detail;base.visible=detail>=19;details.visible=detail>=65;for(const p of poles)p.visible=detail>=48;
   for(const m of [...(details.userData.facades||[]),...(details.userData.industry||[])])m.visible=detail>=65;
-  if(detail>=65)importModels().catch(()=>{});
-  fauna.visible=detail>=48;fence.visible=detail>=48;if(detail>=48)importAnimals().catch(()=>{});
+  if(detail>=65)ensureModels();
+  fauna.visible=detail>=48;fence.visible=detail>=48;if(detail>=48)ensureAnimals();
  }};
 }
 

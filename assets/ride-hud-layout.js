@@ -19,7 +19,7 @@ export function mountRideHudLayout() {
   const groups = {
     controls: ['#ctl', '#rideActionRow'],
     info: ['#metrics', '#zoneHud', '.race-hud', '#timeTrialHud', '#trackLapHud', '#windRose', '#climbKmMarker'],
-    center: ['#routeStartPrompt', '#pedalStartPrompt', '#worldCircuitHud', '#welcomeToast', '#riderGreeting'],
+    center: ['#routeStartPrompt', '#rideTimeClock', '#worldCircuitHud', '#welcomeToast', '#riderGreeting'],
     route: ['#junctionSign', '#surfaceStatus', '#liveRouteStatus', '#climbEventHud', '#rideGpxMap', '#pacerPanel', '#onlineRidersPanel'],
     footer: ['#rideProfilePanel', '#consentBanner', '#credit']
   };

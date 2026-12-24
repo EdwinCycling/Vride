@@ -32,14 +32,25 @@ test('all fourteen trials are connected, finite routes with graph-derived distan
   assert.deepEqual(trials.find(route => route.id === 'tt-borderlands-epic').legs.map(leg => leg.edgeId), ['tuesday-border-route']);
 });
 
+test('Remco Flanders-Pienza trial uses the new low gateway and both Pienza climb legs', () => {
+  const trial = trials.find(route => route.id === 'tt-remco-flanders-pienza');
+  assert.ok(trial);
+  assert.equal(trial.finishNodeId, 'pienza-finish');
+  assert.deepEqual(trial.legs.slice(-6).map(leg => leg.edgeId), [
+    'tuesday-border-route', 'border-finish-to-pienza-low', 'border-pienza-common-tail', 'border-pienza-entry-south', 'pienza-close', 'pienza-route'
+  ]);
+  assert.ok(!trial.legs.some(leg => leg.edgeId === 'tuesday-border-to-pienza'));
+  assert.ok(!trial.closed);
+});
+
 test('Remco challenges are finite 50–100 km routes with unique roads and distinct endpoints', () => {
   const challenges = trials.filter(route => route.challengeTier === 'remco');
   assert.equal(challenges.length, 4);
   assert.deepEqual(challenges.map(route => [route.id, Number(route.distanceMeters.toFixed(3)), Math.round(route.ascentMeters)]), [
     ['tt-remco-flanders-borderlands', 59893, 1114],
     ['tt-remco-coast-stelvio', 66864, 1802],
-    ['tt-remco-coast-stelvio-valley', 83213, 1801],
-    ['tt-remco-flanders-pienza', 83120, 1929],
+    ['tt-remco-coast-stelvio-valley', 85908.631, 1801],
+    ['tt-remco-flanders-pienza', 88419.691, 1523],
   ]);
   for (const route of challenges) {
     assert.ok(route.distanceMeters >= 50000 && route.distanceMeters <= 100000, `${route.id}: ${route.distanceMeters}`);
@@ -70,6 +81,17 @@ test('personal time trials hit the requested distance exactly and approximate th
   assert.equal(finish.state.progressMeters, 50000);
   assert.equal(finish.state.finished, true);
   assert.deepEqual(finish.events.filter(event => event.type === 'route-finished').map(event => event.progressMeters), [50000]);
+});
+
+test('personal time-trial ascent measures a reverse partial final road from its real endpoint',()=>{
+  const small={nodes:[{id:'a',elevationMeters:0},{id:'b',elevationMeters:0},{id:'c',elevationMeters:100}],segments:[
+    {id:'flat',from:'a',to:'b',lengthMeters:4000,kind:'connector',mapPoints:[[0,0],[4000,0]],elevationProfile:[[0,0],[4000,0]]},
+    {id:'up-reverse',from:'c',to:'b',lengthMeters:3000,kind:'connector',mapPoints:[[0,0],[3000,0]],elevationProfile:[[0,100],[3000,0]]}
+  ]};
+  const route=generatePersonalWorldTimeTrial(small,5000,33.3);
+  assert.deepEqual(route.legs.map(leg=>[leg.edgeId,leg.reverse]),[['flat',false],['up-reverse',true]]);
+  assert.equal(route.legs.at(-1).routeLengthMeters,1000);
+  assert.ok(Math.abs(route.ascentMeters-33.3333333333)<1e-6,`actual ascent: ${route.ascentMeters}`);
 });
 
 test('personal time-trial requests validate targets and report when the mapped network is too short', () => {

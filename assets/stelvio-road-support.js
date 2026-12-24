@@ -3,12 +3,11 @@
 // burying its lower neighbour. These local solids use the actual road line and
 // reach the base ground, independent of graphics quality and trainer elevation.
 const ALPINE_IDS = new Set(['stelvio-ai-climb', 'stelvio-ridge-continuation', 'stelvio-valley-return']);
+// Authored Tuscan roads and gateways need ordinary screened supports, not Alpine walls.
+const TUSCAN_IDS = new Set(['pienza-route','pienza-close','border-finish-to-pienza-low','border-start-to-pienza-low']);
 // A confirmed exposed shelf on the recorded Borderlands pavement, not the synthetic closure.
 const REPORTED_GAPS = new Map([
- ['tuesday-border-route', [906, 994]],
- // Independent Eastern Ridge Road, seen above the World Map athletics loop.
- // Support only its measured ridge, not other synthetic connectors/loop closures.
- ['alpine-junction-to-gpx-gateway', [740, 1040]]
+ ['tuesday-border-route', [906, 994]]
 ]);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -94,11 +93,12 @@ function sidesAt(p,groundHeight,index) {
  });
 }
 
-export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVisible=()=>true}) {
- const result=[];
+export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVisible=()=>true,additionalIds=[],minGapOverrides={},subMeterContactIds=[]}) {
+ const result=[],extraIds=new Set(additionalIds),subMeterIds=new Set(subMeterContactIds);
  let points=[], activeId=null;
  const finish=()=>{
   if(points.length<2){points=[];return;}
+  const minGap=Math.max(subMeterIds.has(activeId)?.15:.4,Number(minGapOverrides[activeId])||.4);
   const plan=points.map(p=>sidesAt(p,groundHeight,index));
   for(let start=0; start<points.length-1;start+=100){
     const verts=[],uv=[],indices=[],stoneWeights=[],vertexIds=new Map();
@@ -118,7 +118,6 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
     for(let i=start;i<end;i++){
       const p=points[i],q=points[i+1], anchors=[p,q], pairs=[plan[i],plan[i+1]];
       if(horizontal(p,q)<1e-5 || !pavementVisible(p,q))continue;
-      const minGap=.40;
       let any=false;
       for(let k=0;k<2;k++){
         const a=pairs[0][k],b=pairs[1][k];
@@ -151,7 +150,7 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
  for(const point of samples){
    if(activeId!==point.segmentId){finish();activeId=point.segmentId;}
    const gap=REPORTED_GAPS.get(activeId);
-   if(ALPINE_IDS.has(activeId)||(gap&&point.segmentProgressMeters>=gap[0]&&point.segmentProgressMeters<=gap[1]))points.push(point);
+   if(ALPINE_IDS.has(activeId)||TUSCAN_IDS.has(activeId)||extraIds.has(activeId)||(gap&&point.segmentProgressMeters>=gap[0]&&point.segmentProgressMeters<=gap[1]))points.push(point);
  }
  finish();
  return result;

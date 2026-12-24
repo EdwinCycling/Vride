@@ -1,0 +1,27 @@
+{
+  "provider": "KNMI",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "KNMI",
+    "stationId": "344",
+    "stationName": "Rotterdam Airport",
+    "latitude": 51.962,
+    "longitude": 4.447,
+    "elevationM": -4.3,
+    "coverageStart": "2011-01-01T00:00:00Z",
+    "coverageEndExclusive": "2021-01-01T00:00:00Z"
+  },
+  "stationLocationSource": "https://www.daggegevens.knmi.nl/klimatologie/uurgegevens",
+  "sourceUrl": "https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_344_2011-2020.zip",
+  "sourceSha256": "144924d9f2344a339cb9f5609dc131e130b8b9e4318cc0a0d02fbd30bc3c46cb",
+  "asset": "knmi-344-2011-2020.csv.gz",
+  "sha256": "3ad278dd7c012b6baba10e76b73ff4ce0ac20c64348f679a083585a6aa6890f0",
+  "plainSha256": "a84cf51c8f37112c53e2f9729be2bbcdd5e81c7c63530a76c39851893cc29f28",
+  "compressedBytes": 497129,
+  "plainBytes": 2814761,
+  "rowCount": 87672,
+  "firstDay": "2011-01-01",
+  "lastDay": "2020-12-31",
+  "dayCount": 3653
+}

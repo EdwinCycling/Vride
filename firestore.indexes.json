@@ -1,0 +1,20 @@
+{
+  "indexes": [
+    {"collectionGroup":"rideArchive","queryScope":"COLLECTION","fields":[{"fieldPath":"calendarYear","order":"ASCENDING"},{"fieldPath":"startEpochMs","order":"DESCENDING"},{"fieldPath":"__name__","order":"DESCENDING"}]}
+  ],
+  "fieldOverrides":[
+    {"collectionGroup":"rideArchive","fieldPath":"summaryJson","indexes":[]},
+    {"collectionGroup":"rideArchive","fieldPath":"payloadHash","indexes":[]},
+    {"collectionGroup":"rideArchiveChunks","fieldPath":"value","indexes":[]},
+    {"collectionGroup":"rideArchiveDetailChunks","fieldPath":"value","indexes":[]},
+    {"collectionGroup":"detailManifests","fieldPath":"detailJson","indexes":[]},
+    {"collectionGroup":"gpsChunks","fieldPath":"value","indexes":[]},
+    {"collectionGroup":"rideArchive","fieldPath":"gpsHash","indexes":[]},
+    {"collectionGroup":"gpsManifests","fieldPath":"gpsHash","indexes":[]},
+    {"collectionGroup":"gpsDerivedChunks","fieldPath":"value","indexes":[]},
+    {"collectionGroup":"rideArchive","fieldPath":"gpsDerivedHash","indexes":[]},
+    {"collectionGroup":"rideArchive","fieldPath":"gpsDerivedSourceHash","indexes":[]},
+    {"collectionGroup":"gpsDerivedManifests","fieldPath":"sourceGpsHash","indexes":[]},
+    {"collectionGroup":"gpsDerivedManifests","fieldPath":"derivedHash","indexes":[]}
+  ]
+}

@@ -2,7 +2,7 @@ import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { createHash, randomUUID } from 'node:crypto';
-import { createStravaHandler } from './strava/core.mjs';
+import { createStravaHandler, uploadPreviewActivityId } from './strava/core.mjs';
 
 let appPromise;
 const FIREBASE_PROJECT_ID = 'vride-a18fa';
@@ -60,7 +60,7 @@ function createStore(db) {
         const value = snapshot.data();
         if (value.uid !== uid || !value.callbackReceived || value.expiresAt.toMillis() <= now || value.consumed) return null;
         transaction.update(ref, { consumed: true, callbackCode: null });
-        return { code: value.callbackCode, scope: value.callbackScope || '', denied: Boolean(value.denied) };
+        return { code: value.callbackCode, scope: value.callbackScope || '', denied: Boolean(value.denied),previewOptIn:Boolean(value.previewOptIn),expectedAthleteId:value.expectedAthleteId||null };
       });
     },
     async getConnection(uid) {
@@ -106,6 +106,27 @@ function createStore(db) {
         throw error;
       }
     },
+    async reservePreview(uid, now, consentAt) {
+      const ref=connectionRef(uid);
+      return db.runTransaction(async tx=>{
+        const snapshot=await tx.get(ref);if(!snapshot.exists)return {allowed:false,retryAfter:900};
+        const data=snapshot.data();if(data.previewConsentAt!==consentAt)return {allowed:false,retryAfter:900};
+        if(data.previewNotBefore>now)return {allowed:false,retryAfter:Math.ceil((data.previewNotBefore-now)/1000)};
+        tx.update(ref,{previewNotBefore:now+900000});return {allowed:true};
+      });
+    },
+    async deferPreview(uid, notBefore, consentAt) {
+      const ref=connectionRef(uid);
+      await db.runTransaction(async tx=>{const snapshot=await tx.get(ref);if(snapshot.exists&&snapshot.data().previewConsentAt===consentAt)tx.update(ref,{previewNotBefore:Math.max(snapshot.data().previewNotBefore||0,notBefore)});});
+    },
+    async recordPreviewSuccess(uid, finishedAt, expectedConsentAt) {
+      const ref=connectionRef(uid);
+      return db.runTransaction(async tx=>{const snapshot=await tx.get(ref);if(!snapshot.exists||snapshot.data().previewConsentAt!==expectedConsentAt)return false;tx.update(ref,{previewLastSuccessfulAt:finishedAt});return true;});
+    },
+    async disablePreview(uid, expectedConsentAt) {
+      const ref=connectionRef(uid);
+      await db.runTransaction(async tx=>{const snapshot=await tx.get(ref);if(snapshot.exists&&(expectedConsentAt===undefined||snapshot.data().previewConsentAt===expectedConsentAt))tx.update(ref,{previewConsentAt:FieldValue.delete(),previewConsentVersion:FieldValue.delete(),previewNotBefore:FieldValue.delete(),previewLastSuccessfulAt:FieldValue.delete()});});
+    },
     async deleteConnection(uid) {
       await connectionRef(uid).delete();
       while (true) {
@@ -115,6 +136,19 @@ function createStore(db) {
         uploads.docs.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
       }
+    },
+    async getUploadedActivityIds(uid, rideIds) {
+      const mapped=new Set();
+      // Direct hashed document paths only, never query other owners or expose raw records.
+      for(let offset=0;offset<rideIds.length;offset+=200){
+        const ids=rideIds.slice(offset,offset+200),refs=ids.map(id=>uploadRef(uid,id));
+        const snapshots=await db.getAll(...refs),byPath=new Map(snapshots.map(s=>[s.ref.path,s]));
+        for(const [i,id] of ids.entries()){
+          const snap=byPath.get(refs[i].path);if(!snap?.exists)continue;
+          const activityId=uploadPreviewActivityId(snap.data(),uid,id);if(activityId)mapped.add(activityId);
+        }
+      }
+      return [...mapped];
     },
     async getUpload(uid, id) {
       const snapshot = await uploadRef(uid, id).get();
@@ -147,7 +181,7 @@ function configFromEnvironment() {
   if (app.protocol === 'http:' && app.hostname !== 'localhost' && app.hostname !== '127.0.0.1') {
     return { clientId, clientSecret };
   }
-  return { clientId, clientSecret, callbackUrl: callback.toString(), appOrigin: app.origin };
+  return { clientId, clientSecret, callbackUrl: callback.toString(), appOrigin: app.origin,readPreviewEnabled:Netlify.env.get('STRAVA_READ_PREVIEW_ENABLED')==='true' };
 }
 
 export default async function handler(request) {

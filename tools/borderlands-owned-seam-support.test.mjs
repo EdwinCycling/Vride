@@ -1,0 +1,10 @@
+import {readFileSync} from 'node:fs';import {runInNewContext} from 'node:vm';import assert from 'node:assert/strict';import test from 'node:test';
+import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';import {createElevationProfileSampler} from '../assets/world-route-runtime.js';import {createSharedRoadCorridor,sharedRoadOptionsFor} from '../assets/road-corridor.js';
+test('partial shared-road support is authorized only at the measured Borderlands seam while it still owns the original road',()=>{
+ const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),segment=graph.segments.find(e=>e.id==='tuesday-border-route'),h=createElevationProfileSampler(segment.elevationProfile),shared=createSharedRoadCorridor(segment.mapPoints,ratio=>h(ratio*segment.lengthMeters),sharedRoadOptionsFor(segment));
+ assert.ok(shared.ribbonScale(17600/segment.lengthMeters)<.98);assert.equal(shared.pavementOwnerAt(17600/segment.lengthMeters).ratio,17600/segment.lengthMeters);
+ const source=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),line=source.match(/if\(a\.segmentId==='tuesday-border-route'&&\[a\.segmentProgressMeters,b\.segmentProgressMeters\]\.every\(distance=>\{[^\n]+?\}\)\)return true;/)?.[0];assert.ok(line);
+ const evaluate=(id,m,n,owner=shared)=>runInNewContext(`(()=>{${line}return false;})()`,{a:{segmentId:id,segmentProgressMeters:m},b:{segmentProgressMeters:n},segment,shared:owner,Math});
+ assert.equal(evaluate('tuesday-border-route',17600,17605),true);assert.equal(evaluate('tuesday-border-route',17590,17600),false);assert.equal(evaluate('tuesday-border-route',17640,17650),false);assert.equal(evaluate('pienza-route',17600,17605),false);assert.equal(evaluate('tuesday-border-route',17600,17605,{pavementOwnerAt:()=>({ratio:.0001})}),false);
+ assert.match(source,/return \[a\.segmentProgressMeters,b\.segmentProgressMeters\]\.every\(distance=>shared\.ribbonScale\(distance\/segment\.lengthMeters\)>\.98\);/);
+});

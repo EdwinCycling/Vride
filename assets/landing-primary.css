@@ -1,0 +1,32 @@
+/* The product destinations have equal visual weight and remain native buttons. */
+#landing .launcher-entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 16px}
+#landing .launcher-entry{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) 32px;align-items:center;gap:18px;min-height:170px;width:100%;margin:0;padding:24px;overflow:hidden;text-align:left;text-transform:none;letter-spacing:normal;color:#f7fbf4;border:1px solid #ffffff25;border-radius:20px;box-shadow:0 12px 30px #17201716;cursor:pointer;font:inherit;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+#landing .launcher-entry--ride{background:radial-gradient(ellipse at 98% 0%,#345d4b 0,transparent 58%),linear-gradient(125deg,#18372d,#214838);border-color:#64816a}
+#landing .launcher-entry--analysis{background:radial-gradient(ellipse at 98% 0%,#7b573b 0,transparent 58%),linear-gradient(125deg,#382c24,#61432e);border-color:#8f725b}
+#landing .launcher-entry:hover{transform:translateY(-3px);box-shadow:0 16px 34px #181d182d;border-color:#e1e9c2}
+#landing .launcher-entry:focus-visible,#landing .landing-ride-setup>summary:focus-visible{outline:3px solid #f05632;outline-offset:3px}
+#landing .launcher-entry-icon{display:grid;place-items:center;min-width:0;width:64px;height:64px;border:1px solid #ffffff42;border-radius:18px;background:#ffffff13;color:#e5efaf}
+#landing .launcher-entry--analysis .launcher-entry-icon{color:#ffd096}
+#landing .launcher-entry-icon svg{width:37px;height:37px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#landing .launcher-entry-copy{display:grid;gap:6px;min-width:0}
+#landing .launcher-entry-title{display:block;color:#fff;font-size:clamp(23px,3vw,34px);line-height:1.05;font-weight:650;letter-spacing:-.03em}
+#landing .launcher-entry-desc{display:block;font-size:13px;font-weight:450;line-height:1.45;color:#f5f4e8d9;max-width:38ch;overflow-wrap:anywhere}
+#landing .launcher-entry-meta{display:block;color:#d9ec9e;font-size:11px;font-weight:700;letter-spacing:.03em}
+#landing .launcher-entry--analysis .launcher-entry-meta{color:#ffd096}
+#landing .launcher-entry-arrow{display:grid;place-items:center;justify-self:end;width:32px;height:32px;border:1px solid #ffffff42;border-radius:50%;font-size:20px;color:#fff}
+#landing .landing-ride-setup{border:1px solid #deddd5;border-radius:17px;background:#fffefa;overflow:clip;box-shadow:0 8px 24px #1718160b}
+#landing .landing-ride-setup>summary{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:15px 19px;cursor:pointer;color:#292d24;font-size:13px;font-weight:700;list-style:none}
+#landing .landing-ride-setup>summary::-webkit-details-marker{display:none}
+#landing .landing-ride-setup>summary::after{content:'+';font-size:20px;font-weight:400;color:#65734d}
+#landing .landing-ride-setup[open]>summary::after{content:'−'}
+#landing .landing-ride-setup[open]>.launcher-grid{padding:0 10px 10px}
+@media(max-width:760px){#landing .launcher-entries{grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:12px}#landing .launcher-entry{min-height:120px;padding:17px 15px;gap:13px;grid-template-columns:52px minmax(0,1fr) 27px;border-radius:16px}#landing .launcher-entry-icon{width:52px;height:52px;border-radius:15px}#landing .launcher-entry-icon svg{width:31px;height:31px}#landing .launcher-entry-title{font-size:26px}#landing .launcher-entry-desc{font-size:12px}#landing .launcher-entry-arrow{width:27px;height:27px;font-size:17px}#landing .landing-ride-setup>summary{padding:13px 15px}}
+@media(prefers-reduced-motion:reduce){#landing .launcher-entry{transition:none}#landing .launcher-entry:hover{transform:none}}
+
+#landing .launcher-entry--explore{background:radial-gradient(ellipse at 98% 0%,#32646b 0,transparent 58%),linear-gradient(125deg,#18333e,#235162);border-color:#5c8897}
+#landing .launcher-entry--explore .launcher-entry-icon,#landing .launcher-entry--explore .launcher-entry-meta{color:#99eeec}
+#exploreWorkspaceDialog{width:min(97vw,1500px);max-width:97vw;max-height:95vh;padding:0;border:1px solid #40646b;border-radius:20px;background:#10292e;color:white;overflow:auto;box-shadow:0 12px 80px #0008}
+#exploreWorkspaceDialog::backdrop{background:#131e21b8}
+
+#landing .launcher-entry--training{background:radial-gradient(ellipse at 98% 0%,#565c8e 0,transparent 58%),linear-gradient(125deg,#2c2d49,#3d405f);border-color:#7a7cae}
+#landing .launcher-entry--training .launcher-entry-icon,#landing .launcher-entry--training .launcher-entry-meta{color:#d2c7ff}

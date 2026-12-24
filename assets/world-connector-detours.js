@@ -13,7 +13,6 @@ const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
 const smooth = x => { x=clamp(x);return x*x*(3-2*x); };
 
 const TARGETS = Object.freeze([
-  { id:'pienza-to-leuven', termini:['start','end'], terminalReach:150, regional:true },
   { id:'tuesday-flanders-close', termini:['start','end'], terminalReach:124, body:true },
   { id:'tuesday-border-close', termini:['start','end'], terminalReach:145, body:true },
   { id:'leuven-city-close', termini:[], terminalReach:0, localLoop:true }
@@ -206,6 +205,26 @@ function regionalPienza(points,subject,clearance){
   return best;
 }
 
+// The synthetic Borderlands closing link must enter/leave the recorded road
+// tangent, not snap through a 75/115 degree corner. Preserve the recorded
+// trajectory, its logical station and both exact graph endpoints. These two
+// independently measured cubics only replace the connector end approaches.
+export function shapeBorderlandsConnectorTermini(points,recorded){
+  if(!recorded?.sharedRoad||points.length<2)return points;
+  const length=routePolylineLength(points);if(length<600)return points;
+  const sample=createPolylineSampler(points),norm=(a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],n=Math.hypot(dx,dz)||1;return [dx/n,dz/n];};
+  const tangent=r=>norm(sample(clamp(r-2/length)),sample(clamp(r+2/length)));
+  const rec=r=>{const p=recorded.sharedRoad.sample(r);return [p.x,p.z];};
+  const inT=norm(rec(1-2/recorded.lengthMeters),rec(1)),outT=norm(rec(0),rec(2/recorded.lengthMeters));
+  const add=(a,b,f)=>[a[0]+b[0]*f,a[1]+b[1]*f];
+  const bez=(a,b,c,d,t)=>[0,1].map(k=>(1-t)**3*a[k]+3*(1-t)**2*t*b[k]+3*(1-t)*t*t*c[k]+t*t*t*d[k]);
+  const build=(a,d,ta,td,ha,hb,reach)=>{const b=add(a,ta,ha),c=add(d,td,-hb),n=Math.ceil((reach+ha+hb)/1.2);return Array.from({length:n+1},(_,i)=>bez(a,b,c,d,i/n));};
+  const from=65,to=length-230,first=build(points[0],sample(from/length),inT,tangent(from/length),15,60,from),last=build(sample(to/length),points.at(-1),tangent(to/length),outT,60,25,length-to);
+  let station=0;const middle=[];for(let i=0;i<points.length;i++){if(i)station+=distance(points[i-1],points[i]);if(station>from+.00001&&station<to-.00001)middle.push(points[i]);}
+  const result=first.concat(middle,last);result[0]=points[0];result[result.length-1]=points.at(-1);
+  return result;
+}
+
 export function applyWorldConnectorDetours(graph){
   const reports=[];
   for(const target of TARGETS){
@@ -219,7 +238,15 @@ export function applyWorldConnectorDetours(graph){
     if(target.body||target.localLoop)points=bodyTrials(points,segment,clear,target.localLoop);
     const after=score(points,segment,clear);
     if(points!==original && after.cost<=before.cost+1e-6)segment.mapPoints=points;
-    reports.push({id:segment.id,changed:segment.mapPoints!==original,before,after:segment.mapPoints!==original?after:before,
+    if(target.id==='tuesday-border-close'){
+      const shaped=shapeBorderlandsConnectorTermini(segment.mapPoints,graph.segments.find(e=>e.id==='tuesday-border-route'));
+      const check=score(shaped,segment,clear);
+      // Reject newly conflicting third-party roads if a later world-map edit
+      // changes this junction. The two measured Borderlands contacts are
+      // handled separately by the at-grade surface and the verified bridge.
+      if(check.cost<=before.cost+1e-6&&Object.keys(check.owners).every(id=>id==='tuesday-border-route'))segment.mapPoints=shaped;
+    }
+    reports.push({id:segment.id,changed:segment.mapPoints!==original,before,after:segment.mapPoints!==original?score(segment.mapPoints,segment,clear):before,
       originalLength:routePolylineLength(original),drawnLength:routePolylineLength(segment.mapPoints)});
   }
   return reports;

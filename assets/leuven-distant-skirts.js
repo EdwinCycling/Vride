@@ -2,7 +2,6 @@
 // trainer grade, and authored bridge meshes are deliberately not written.
 export const LEUVEN_DISTANT_SKIRTS = Object.freeze([
   Object.freeze({id:'stelvio-valley-return',from:6500,to:9450,reach:1120,grade:.275,transition:460}),
-  Object.freeze({id:'pienza-to-leuven',from:3920,to:6670,reach:890,grade:.254,transition:420}),
 ]);
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 export function blendLeuvenDistantSkirts({heights,gridSize,worldSize,samples,nearest,protectedWater=()=>false,

@@ -26,9 +26,12 @@
 .detail-trace svg {width:100%;height:118px;display:block;}
 .detail-trace text {font:11px system-ui;fill:#495c51;}
 .detail-gridlines {stroke:#dbe4db;fill:none;stroke-width:1;}
-.detail-bars {list-style:none;padding:0;display:grid;gap:6px;margin:0;font-size:12px}
-.detail-bars li {display:grid;grid-template-columns:minmax(76px,.95fr) minmax(30px,1fr) minmax(52px,auto);align-items:center;gap:7px}
-.detail-bars meter {width:100%;height:13px}
+.detail-bars {list-style:none;padding:0;display:grid;grid-template-columns:minmax(0,.95fr) minmax(24px,1fr) minmax(9ch,max-content);gap:6px 7px;margin:0;font-size:12px}
+.detail-bars li {display:grid;grid-column:1/-1;grid-template-columns:minmax(0,.95fr) minmax(24px,1fr) 13ch;align-items:center;gap:7px;min-width:0}
+@supports (grid-template-columns:subgrid){.detail-bars li{grid-template-columns:subgrid}}
+.detail-bars li>span {min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.detail-bars strong {text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.detail-bars meter {display:block;width:100%;min-width:0;height:13px}
 .detail-bars meter::-webkit-meter-bar {background:#e8ece8;border:0;border-radius:5px}
 .detail-bars meter::-webkit-meter-optimum-value {background:var(--bar);border-radius:5px}
 .detail-bars meter::-moz-meter-bar {background:var(--bar)}
@@ -39,3 +42,14 @@
 .detail-table table {border-collapse:collapse;width:100%;font-size:12px;}
 .detail-table th,.detail-table td {text-align:right;padding:5px 4px;border-bottom:1px solid #edf0e9;}
 @media (max-width:620px){.detail-layout{grid-template-columns:1fr}.detail-trace svg{height:105px}#activityResultsDialog .analysis-top{padding-top:7px}}
+
+#activityResultsDialog .activity-analysis .ride-summary {grid-column:1/-1}
+.ride-summary-groups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ride-summary-group {min-width:0}
+.ride-summary-group h4 {font-size:12px;margin:3px 0 7px;font-weight:750;color:inherit}
+.ride-summary-group dl {margin:0;display:grid;gap:5px}
+.ride-summary-group dl>div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px;align-items:baseline;font-size:12px}
+.ride-summary-group dt {min-width:0;overflow-wrap:anywhere}
+.ride-summary-group dd {margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#activityResultsDialog .ride-summary-intensity {border-top:1px solid #929c9330;margin-top:12px;padding-top:10px}
+@media (max-width:520px){.ride-summary-groups{grid-template-columns:1fr;gap:12px}}

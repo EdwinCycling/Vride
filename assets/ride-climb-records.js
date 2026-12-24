@@ -1,5 +1,6 @@
+import { createElevationProfileSampler } from './world-route-runtime.js?v=22';
 const PIENZA_FOOTPRINTS = [
-  {id:'pienza-1',name:'La Balza della Val d’Orcia',foot:[5100,6100],top:[8000,8900]},
+  {id:'pienza-1',name:'La Balza della Val d\u2019Orcia',foot:[5100,6100],top:[8000,8900]},
   {id:'pienza-2',name:'La Rampa dei Cipressi',foot:[13400,14200],top:[15000,15700]}
 ];
 const PIENZA_REVERSE_FOOTPRINTS = [
@@ -8,11 +9,27 @@ const PIENZA_REVERSE_FOOTPRINTS = [
   {id:'pienza-r3',name:'La Salita delle Crete',foot:[10700,11200],top:[14000,14600]}
 ];
 export function getPienzaClimbs(segment,direction='forward') {
-  if (segment?.id !== 'pienza-route' || !Array.isArray(segment.elevationProfile)) return [];
+  if (!['pienza-route','pienza-close'].includes(segment?.id) || !Array.isArray(segment.elevationProfile)) return [];
   if(!['forward','reverse'].includes(direction))return [];
   const profile=direction==='reverse'
     ? segment.elevationProfile.map(([d,y])=>[segment.lengthMeters-d,y]).reverse()
     : segment.elevationProfile;
+  if(Array.isArray(segment.pienzaClimbRecords)){
+    const sampler=createElevationProfileSampler(profile);
+    return segment.pienzaClimbRecords.filter(record=>record?.direction===direction).flatMap(record=>{
+      const {id,name,profileNamespace='pienza-authored-v2'}=record;
+      const startMeters=Number(record.startMeters),summitMeters=Number(record.summitMeters);
+      if(!Number.isFinite(startMeters)||!Number.isFinite(summitMeters)||startMeters<0||summitMeters>segment.lengthMeters||summitMeters<=startMeters)return [];
+      const startElevationMeters=sampler(startMeters),summitElevationMeters=sampler(summitMeters);
+      if(!(summitElevationMeters>startElevationMeters))return [];
+      let fp=2166136261;
+      for(const c of JSON.stringify(profile.filter(([d])=>d>=startMeters&&d<=summitMeters)))fp=Math.imul(fp^c.charCodeAt(0),16777619)>>>0;
+      return [{id,name,direction,segmentId:segment.id,startMeters,summitMeters,lengthMeters:summitMeters-startMeters,
+        ascentMeters:Math.round((summitElevationMeters-startElevationMeters)*10)/10,summitElevationMeters,
+        ...(Number.isInteger(record.category)&&record.category>=1&&record.category<=4?{category:record.category,categoryStatus:record.categoryStatus==='provisional'?'provisional':undefined}:{}),
+        profileKey:[profileNamespace,id,direction,startMeters,summitMeters,fp.toString(16)].join(':')}];
+    });
+  }
   const extremum=([l,h],sign)=>profile.filter(([d,y])=>d>=l&&d<=h&&Number.isFinite(y))
     .reduce((acc,p)=>!acc||sign*p[1]>sign*acc[1]?p:acc,null);
   return (direction==='reverse'?PIENZA_REVERSE_FOOTPRINTS:PIENZA_FOOTPRINTS).flatMap(({id,name,foot,top})=>{
@@ -27,6 +44,23 @@ export function getPienzaClimbs(segment,direction='forward') {
       profileKey:[id,direction,startMeters,summitMeters,fp.toString(16)].join(':')}];
   });
 }
+// Authored connector climb: timing gates are set inside the rounded foot and crest
+// so a normal streamed entry/exit has samples either side of both boundaries.
+// This is a virtual connector, not one of the recorded Pienza GPX climbs.
+export function getConnectorClimbs(segment,direction='forward') {
+  if(segment?.id!=='border-pienza-common-tail'||segment.kind!=='gpx-connector'||direction!=='forward'||!Array.isArray(segment.elevationProfile))return [];
+  const startMeters=25,summitMeters=segment.lengthMeters-25,profile=segment.elevationProfile;
+  if(!Number.isFinite(summitMeters)||summitMeters<=startMeters)return [];
+  const sample=createElevationProfileSampler(profile),startElevationMeters=sample(startMeters),summitElevationMeters=sample(summitMeters);
+  if(!(summitElevationMeters>startElevationMeters))return [];
+  const timingProfile=[[startMeters,startElevationMeters],...profile.filter(([d])=>d>startMeters&&d<summitMeters),[summitMeters,summitElevationMeters]];
+  let fp=2166136261;
+  for(const c of JSON.stringify(timingProfile))fp=Math.imul(fp^c.charCodeAt(0),16777619)>>>0;
+  const id='poggio-della-toscana';
+  return [{id,name:'Poggio della Toscana',direction,segmentId:segment.id,startMeters,summitMeters,lengthMeters:summitMeters-startMeters,
+    ascentMeters:Math.round((summitElevationMeters-startElevationMeters)*10)/10,summitElevationMeters,category:4,categoryStatus:'provisional',sourceKind:'authored-virtual',
+    profileKey:['virtual-connector-v1',id,segment.id,direction,startMeters,summitMeters,fp.toString(16)].join(':')}];
+}
 export function createClimbTracker(climbs,{previewMeters=200,maxStepMeters=100}={}) {
   let prev=null,attempt=null;
   const reset=()=>{prev=null;attempt=null;};
@@ -39,15 +73,17 @@ export function createClimbTracker(climbs,{previewMeters=200,maxStepMeters=100}=
     const contiguous=same&&dx>=0&&dx<=maxStepMeters&&t>=prev.elapsedSeconds;
     if(!contiguous)attempt=null;
     const within=climbs.filter(c=>c.segmentId===segmentId&&(c.direction||'forward')===direction);
-    const cross=bound=>prev.elapsedSeconds+(t-prev.elapsedSeconds)*(bound-prev.progressMeters)/dx;
+    const fraction=bound=>(bound-prev.progressMeters)/dx;
+    const cross=bound=>prev.elapsedSeconds+(t-prev.elapsedSeconds)*fraction(bound);
+    const sampleCross=bound=>Number.isFinite(prev?.sampleElapsedSeconds)&&Number.isFinite(next.sampleElapsedSeconds)?prev.sampleElapsedSeconds+(next.sampleElapsedSeconds-prev.sampleElapsedSeconds)*fraction(bound):null;
     if(contiguous&&dx>0&&!attempt){
       const c=within.find(x=>prev.progressMeters<=x.startMeters&&d>x.startMeters);
-      if(c)attempt={climb:c,lap,startedElapsed:cross(c.startMeters)};
+      if(c)attempt={climb:c,lap,startedElapsed:cross(c.startMeters),sampleStartedElapsed:sampleCross(c.startMeters)};
     }
     let finished=null;
     if(attempt&&contiguous&&dx>0&&prev.progressMeters<attempt.climb.summitMeters&&d>=attempt.climb.summitMeters){
       const {climb,startedElapsed}=attempt, endedElapsed=cross(climb.summitMeters);
-      if(endedElapsed>startedElapsed)finished={...climb,climbId:climb.id,lap,complete:true,direction,elapsedSeconds:endedElapsed-startedElapsed,startedElapsed,endedElapsed};
+      if(endedElapsed>startedElapsed)finished={...climb,climbId:climb.id,lap,complete:true,direction,elapsedSeconds:endedElapsed-startedElapsed,startedElapsed,endedElapsed,sampleStartedElapsed:attempt.sampleStartedElapsed,sampleEndedElapsed:sampleCross(climb.summitMeters)};
       attempt=null;
     }
     const active=attempt?{...attempt,distanceMeters:d-attempt.climb.startMeters,elapsedSeconds:t-attempt.startedElapsed}:null;

@@ -1,7 +1,22 @@
+import {climbProgressMetrics} from './climb-telemetry.mjs?v=1';
 const formatTime = seconds => {
   const safe = Math.max(0, Math.floor(Number(seconds) || 0));
   return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
 };
+
+// A summit result occupies the climb rail briefly, then gives the minimap back.
+// A repeated render of the same completed attempt must not restart its timer.
+export function createClimbHudPresentation(summaryMs=8500) {
+  let lastComplete=null, shownUntil=0;
+  return (data,now)=>{
+    if(data?.complete){
+      if(data!==lastComplete){lastComplete=data;shownUntil=now+summaryMs;}
+      if(now>=shownUntil) data=null;
+    }else{lastComplete=null;shownUntil=0;}
+    const active=!!data&&!data.complete&&!Number.isFinite(data.upcomingMeters);
+    return {data,active,occupies:active||!!data?.complete};
+  };
+}
 
 export function mountClimbEventHud(display) {
   const fmt=(value,unit,digits=0)=>display?.().withUnit(value,unit,digits) ?? (Number.isFinite(value)?value.toFixed(digits)+' '+unit:'-');
@@ -34,16 +49,17 @@ export function mountClimbEventHud(display) {
     .climb-event-meta{display:block;margin-top:2px;color:#c4c5bc;font-size:10px}
     .climb-event-details{margin-top:7px}
     #climbEventHud:not(.expanded) .climb-event-details{display:none}
-    #climbEventHud.expanded{z-index:31!important}
+    #climbEventHud.expanded{z-index:31!important;max-height:none;overflow:visible}
+    #climbEventHud:not(.expanded) .climb-event-time{font-size:25px;margin:6px 0 5px}#climbEventHud:not(.expanded) .climb-event-progress{margin-bottom:2px}
     .climb-event-time{display:block;margin:9px 0 7px;color:#fff;font-size:31px;font-variant-numeric:tabular-nums;font-weight:800;line-height:1}
     .climb-event-progress{height:4px;margin:0 0 9px;overflow:hidden;border-radius:5px;background:#ffffff20}
     .climb-event-progress i{display:block;width:0;height:100%;border-radius:5px;background:#d4f268;transition:width .25s linear}
-    .climb-event-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .climb-event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.climb-event-progress-labels{display:flex;justify-content:space-between;font-size:10px;font-weight:700;color:#d4f268;margin:4px 0}.climb-event-value strong{color:#d4f268}.climb-event-value b{overflow:hidden;text-overflow:ellipsis}
     .climb-event-value{min-width:0;padding:6px 7px;border-radius:7px;background:#ffffff0c}
     .climb-event-value span{display:block;color:#bcbeb5;font-size:9px;letter-spacing:.04em;text-transform:uppercase}
     .climb-event-value b{display:block;margin-top:2px;color:#fff;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
     .climb-event-value small{display:block;margin-top:1px;color:#d4f268;font-size:9px}
-    @media(max-width:900px){#climbEventHud{top:202px;left:12px;right:auto;width:min(320px,calc(100vw - min(250px,43vw,32vh) - 48px));padding:9px 10px}.climb-event-title{margin-top:2px;font-size:14px}.climb-event-meta{font-size:9px}.climb-event-toggle{width:24px;height:24px}.climb-event-details{margin-top:8px}#climbEventHud.expanded{max-height:calc(100dvh - 230px);overflow:auto}#climbKmMarker{display:none!important}body.junction-sign-visible #climbEventHud{display:none!important}}
+    @media(max-width:900px){#climbEventHud{top:202px;left:12px;right:auto;width:min(320px,calc(100vw - min(250px,43vw,32vh) - 48px));padding:9px 10px}.climb-event-title{margin-top:2px;font-size:14px}.climb-event-meta{font-size:9px}.climb-event-toggle{width:24px;height:24px}.climb-event-details{margin-top:8px}#climbEventHud.expanded{max-height:none;overflow:visible}#climbKmMarker{display:none!important}body.junction-sign-visible #climbEventHud{display:none!important}}
     @media(max-height:700px) and (max-width:900px){#climbEventHud{top:166px}}
     @media(max-width:480px){#climbEventHud{display:none!important}}
   `;
@@ -56,22 +72,25 @@ export function mountClimbEventHud(display) {
     <div class="climb-event-head"><div class="climb-event-head-copy"><span id="climbEventCategory">CLIMB</span><span class="climb-event-state" id="climbEventState">Ready</span></div><button class="climb-event-toggle" id="toggleClimbDetails" type="button" aria-controls="climbEventDetails" aria-expanded="true" aria-label="Collapse climb details">−</button></div>
     <strong class="climb-event-title" id="climbEventTitle"></strong>
     <span class="climb-event-meta" id="climbEventMeta"></span>
-    <div class="climb-event-details" id="climbEventDetails">
     <strong class="climb-event-time" id="climbEventTime">00:00</strong>
-    <div class="climb-event-progress" aria-hidden="true"><i id="climbEventProgress"></i></div>
+    <div class="climb-event-progress-labels"><span data-i18n="Distance progress">Distance progress</span><strong id="climbEventDistancePct">0%</strong></div><div class="climb-event-progress" aria-hidden="true"><i id="climbEventProgress"></i></div>
+    <div class="climb-event-details" id="climbEventDetails">
     <div class="climb-event-grid">
-      <div class="climb-event-value"><span>Power</span><b id="climbEventPower">—</b><small id="climbEventPowerAvg">Avg —</small></div>
-      <div class="climb-event-value"><span>Heart rate</span><b id="climbEventHeartRate">—</b><small id="climbEventHeartRateAvg">Avg —</small></div>
-      <div class="climb-event-value"><span>Cadence</span><b id="climbEventCadence">—</b><small id="climbEventCadenceAvg">Avg —</small></div>
-      <div class="climb-event-value"><span>Speed</span><b id="climbEventSpeed">—</b><small id="climbEventSpeedAvg">Avg —</small></div>
-      <div class="climb-event-value"><span>Gradient</span><b id="climbEventGrade">—</b><small id="climbEventGain">0 m gained</small></div>
-      <div class="climb-event-value"><span>Distance</span><b id="climbEventDistance">0.0 km</b><small id="climbEventRemaining">0.0 km left</small></div>
-      <div class="climb-event-value"><span>Peak</span><b id="climbEventMaxPower">—</b><small id="climbEventMaxHr">—</small></div>
+      <div class="climb-event-value"><span data-i18n="Avg power">Avg power</span><b id="climbEventPowerAvg">-</b></div>
+      <div class="climb-event-value"><span data-i18n="Avg HR">Avg HR</span><b id="climbEventHeartRateAvg">-</b></div>
+      <div class="climb-event-value"><span data-i18n="Avg cadence">Avg cadence</span><b id="climbEventCadenceAvg">-</b></div>
+      <div class="climb-event-value"><span data-i18n="Avg speed">Avg speed</span><b id="climbEventSpeedAvg">-</b></div>
+      <div class="climb-event-value"><span data-i18n="Distance completed">Distance completed</span><b id="climbEventDistance">-</b></div>
+      <div class="climb-event-value"><span data-i18n="Distance remaining">Distance remaining</span><b id="climbEventRemaining">-</b></div>
+      <div class="climb-event-value"><span data-i18n="Climbed">Climbed</span><b id="climbEventGain">-</b></div>
+      <div class="climb-event-value"><span data-i18n="Ascent remaining">Ascent remaining</span><b id="climbEventAscentRemaining">-</b></div>
+      <div class="climb-event-value"><span data-i18n="Climb elevation progress">Climb elevation progress</span><b id="climbEventElevationPct">-</b></div>
+      <div class="climb-event-value"><span data-i18n="ETA">ETA</span><b id="climbEventETA">-</b></div>
     </div></div>`;
   const toggle = panel.querySelector('#toggleClimbDetails');
-  const compactLayout = window.matchMedia('(max-width: 900px)');
+  const compactLayout = window.matchMedia('(max-width: 1200px), (max-height: 800px)');
   const syncExpandedState = () => {
-    const expanded = !compactLayout.matches;
+    const expanded = document.body.classList.contains('climb-active') || !compactLayout.matches;
     panel.classList.toggle('expanded', expanded);
     toggle.setAttribute('aria-expanded', String(expanded));
     toggle.setAttribute('aria-label', expanded ? 'Collapse climb details' : 'Expand climb details');
@@ -111,8 +130,18 @@ export function mountClimbEventHud(display) {
     set('climbKmSummit', `Summit ${fmt(data.summitElevationMeters,'m')}`);
   }
 
+  let wasActive=false;
+  const presentation=createClimbHudPresentation();
   function render(data, kilometerData = null) {
-    renderKilometer(kilometerData);
+    // The full climb panel is the sole source of climb statistics. The
+    // separate kilometre card used to duplicate it in the left rail.
+    renderKilometer(null);
+    const state=presentation(data,performance.now());
+    data=state.data;const active=state.active;
+    document.body.classList.toggle('climb-active',active);
+    document.body.classList.toggle('climb-card-occupies',state.occupies);
+    if(active&&!wasActive){panel.classList.add('expanded');toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','Collapse climb details');toggle.textContent='-';}
+    wasActive=active;
     if (!data) { panel.hidden = true; return; }
     panel.hidden = false;
     set('climbEventCategory', `${data.categoryLabel || 'CLIMB'} · ${data.category || '—'}`);
@@ -121,20 +150,20 @@ export function mountClimbEventHud(display) {
     set('climbEventMeta', `${fmt(data.totalDistanceMeters / 1000,'km',1)} · +${fmt(data.expectedAscentMeters,'m')}`);
     set('climbEventTime', formatTime(data.elapsedSeconds));
     document.getElementById('climbEventProgress').style.width = `${Math.max(0, Math.min(100, data.progress * 100))}%`;
-    set('climbEventPower', Number.isFinite(data.power) ? `${Math.round(data.power)} W` : '—');
-    set('climbEventPowerAvg', `Avg ${Number.isFinite(data.averagePower) ? `${Math.round(data.averagePower)} W` : '—'}`);
-    set('climbEventHeartRate', Number.isFinite(data.heartRate) ? `${Math.round(data.heartRate)} bpm` : '—');
-    set('climbEventHeartRateAvg', `Avg ${Number.isFinite(data.averageHeartRate) ? `${Math.round(data.averageHeartRate)} bpm` : '—'}`);
-    set('climbEventCadence', Number.isFinite(data.cadence) ? `${Math.round(data.cadence)} rpm` : '—');
-    set('climbEventCadenceAvg', `Avg ${Number.isFinite(data.averageCadence) ? `${Math.round(data.averageCadence)} rpm` : '—'}`);
-    set('climbEventSpeed', Number.isFinite(data.speed) ? `${fmt(data.speed,'km/h',1)}` : '—');
-    set('climbEventSpeedAvg', `Avg ${Number.isFinite(data.averageSpeed) ? `${fmt(data.averageSpeed,'km/h',1)}` : '—'}`);
-    set('climbEventGrade', Number.isFinite(data.grade) ? `${data.grade >= 0 ? '+' : ''}${decimal(data.grade)}%` : '—');
-    set('climbEventGain', `${fmt(Math.max(0,data.gainMeters),'m')} gained`);
-    set('climbEventDistance', `${fmt(data.distanceMeters/1000,'km',1)}`);
-    set('climbEventRemaining', `${fmt(Math.max(0,data.totalDistanceMeters-data.distanceMeters)/1000,'km',1)} left`);
-    set('climbEventMaxPower', Number.isFinite(data.maximumPower) ? `${Math.round(data.maximumPower)} W` : '—');
-    set('climbEventMaxHr', Number.isFinite(data.maximumHeartRate) ? `Peak ${Math.round(data.maximumHeartRate)} bpm` : 'Peak —');
+    const metrics=climbProgressMetrics(data),f=(v,unit,digits=0)=>Number.isFinite(v)?fmt(v,unit,digits):'-';
+    const percent=v=>Number.isFinite(v)?decimal(v,0)+'%':'-';
+    set('climbEventPowerAvg',f(data.averagePower,'W'));
+    set('climbEventHeartRateAvg',f(data.averageHeartRate,'bpm'));
+    set('climbEventCadenceAvg',f(data.averageCadence,'rpm'));
+    set('climbEventSpeedAvg',f(data.averageSpeed,'km/h',1));
+    set('climbEventDistance',f(metrics.distance===null?null:metrics.distance/1000,'km',1));
+    set('climbEventRemaining',f(metrics.remaining===null?null:metrics.remaining/1000,'km',1));
+    set('climbEventGain',f(metrics.climbed,'m'));
+    set('climbEventAscentRemaining',f(metrics.elevationRemaining,'m'));
+    set('climbEventDistancePct',percent(metrics.percent));
+    set('climbEventElevationPct',percent(metrics.elevationPercent));
+    set('climbEventETA',Number.isFinite(metrics.etaSeconds)?formatTime(metrics.etaSeconds):'-');
+
   }
 
   return { panel, kmMarker, render };

@@ -1,7 +1,9 @@
 const SERIES = Object.freeze({
   power: { label: 'Power', unit: 'W', color: '#e94f32', step: 50 },
   speed: { label: 'Speed', unit: 'km/h', color: '#568b26', step: 5 },
-  heartRate: { label: 'Heart rate', unit: 'bpm', color: '#3477b8', step: 10 }
+  heartRate: { label: 'Heart rate', unit: 'bpm', color: '#3477b8', step: 10 },
+  cadence: {label:'Cadence',unit:'rpm',color:'#7956b0',step:10},
+  elevation:{label:'Elevation',unit:'m',color:'#277dae',step:20}
 });
 
 const finite = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
@@ -10,7 +12,7 @@ const escapeText = value => String(value).replace(/[&<>"']/g, character => ({ '&
 
 function powerSegments(samples) {
   const rows = (Array.isArray(samples) ? samples : [])
-    .map(sample => ({ time: number(sample?.elapsed), power: number(sample?.power) }))
+    .map(sample => ({ time: number(sample?.elapsed), power: number(sample?.power), segment: sample?.segment ?? null }))
     .filter(sample => sample.time !== null)
     .sort((left, right) => left.time - right.time);
   const segments = [];
@@ -25,7 +27,7 @@ function powerSegments(samples) {
       continue;
     }
     const previous = segment.at(-1);
-    if (previous && row.time - previous.time > 15) finishSegment();
+    if (previous && (row.time - previous.time > 15 || row.segment !== previous.segment)) finishSegment();
     const sameTime = segment.at(-1);
     if (sameTime?.time === row.time) segment[segment.length - 1] = row;
     else segment.push(row);
@@ -37,29 +39,17 @@ function powerSegments(samples) {
 function bestAverage(segments, durationSeconds) {
   let best = null;
   for (const segment of segments) {
-    for (let index = 0; index < segment.length - 1; index++) {
-      const start = segment[index].time;
-      const end = start + durationSeconds;
-      if (end > segment.at(-1).time + 1e-6) break;
-
-      let cursor = start;
-      let cursorPower = segment[index].power;
-      let sampleIndex = index;
-      let area = 0;
-      while (cursor < end - 1e-6) {
-        const next = segment[sampleIndex + 1];
-        if (!next) { area = NaN; break; }
-        const nextTime = Math.min(end, next.time);
-        const fraction = (nextTime - segment[sampleIndex].time) / (next.time - segment[sampleIndex].time);
-        const nextPower = segment[sampleIndex].power + (next.power - segment[sampleIndex].power) * fraction;
-        area += (cursorPower + nextPower) * 0.5 * (nextTime - cursor);
-        cursor = nextTime;
-        cursorPower = nextPower;
-        if (cursor >= next.time - 1e-6) sampleIndex++;
-      }
-      if (!Number.isFinite(area)) continue;
-      const averageWatts = area / durationSeconds;
-      if (!best || averageWatts > best.averageWatts) best = { averageWatts, startSeconds: start, endSeconds: end, durationSeconds };
+    // Prefix trapezoid integrals make historical 1 Hz originals practical:
+    // one monotone end pointer per effort window, no fabricated samples.
+    const area = new Float64Array(segment.length);
+    for (let i=1;i<segment.length;i++) area[i]=area[i-1]+(segment[i-1].power+segment[i].power)*.5*(segment[i].time-segment[i-1].time);
+    let next=1;
+    for(let i=0;i<segment.length-1;i++){
+      const start=segment[i].time,end=start+durationSeconds;if(end>segment.at(-1).time+1e-6)break;
+      next=Math.max(next,i+1);while(next<segment.length-1&&segment[next].time<end)next++;
+      const a=segment[next-1],b=segment[next],dt=Math.max(0,Math.min(end,b.time)-a.time),p=a.power+(b.power-a.power)*dt/(b.time-a.time);
+      const averageWatts=(area[next-1]-area[i]+(a.power+p)*.5*dt)/durationSeconds;
+      if(Number.isFinite(averageWatts)&&(!best||averageWatts>best.averageWatts+1e-9))best={averageWatts,startSeconds:start,endSeconds:end,durationSeconds};
     }
   }
   return best;
@@ -113,7 +103,7 @@ export function buildActivityProfile(samples, { xAxis = 'distance', yAxis = 'pow
   const rows = (Array.isArray(samples) ? samples : []).map(sample => ({
     x: axisValue(sample, x),
     y: number(sample?.[y]),
-    elapsed: number(sample?.elapsed)
+    elapsed: number(sample?.elapsed), segment: sample?.segment ?? null
   }));
   const valid = rows.filter(point => point.x !== null && point.y !== null);
   const xMax = Math.max(1, ...rows.map(point => point.x ?? 0));
@@ -122,7 +112,7 @@ export function buildActivityProfile(samples, { xAxis = 'distance', yAxis = 'pow
   const rawMax = values.length ? Math.max(...values) : 1;
   const span = Math.max(1, rawMax - rawMin);
   const step = SERIES[y].step;
-  const yMin = y === 'heartRate' ? Math.max(0, Math.floor((rawMin - span * 0.12) / step) * step) : 0;
+  const yMin = y==='elevation'?Math.floor((rawMin-span*.12)/step)*step:y === 'heartRate' ? Math.max(0, Math.floor((rawMin - span * 0.12) / step) * step) : 0;
   const yMax = Math.max(yMin + step, Math.ceil((rawMax + Math.max(span * 0.12, step)) / step) * step);
   const intervalStart = powerWindow?.startSeconds == null ? null : interpolateAxisAtTime(samples, powerWindow.startSeconds, x);
   const intervalEnd = powerWindow?.endSeconds == null ? null : interpolateAxisAtTime(samples, powerWindow.endSeconds, x);
@@ -171,12 +161,13 @@ export function renderActivityProfileSvg(profile, ariaLabel = 'Ride profile', la
     const x = left + plotWidth * ratio;
     return `<line class="activity-gridline" x1="${left}" y1="${y.toFixed(1)}" x2="${(left + plotWidth).toFixed(1)}" y2="${y.toFixed(1)}"/><text class="activity-axis-tick" x="${left - 12}" y="${(y + 4).toFixed(1)}" text-anchor="end">${yLabel(yValue)}</text><line class="activity-gridline activity-gridline-x" x1="${x.toFixed(1)}" y1="${top}" x2="${x.toFixed(1)}" y2="${(top + plotHeight).toFixed(1)}"/><text class="activity-axis-tick" x="${x.toFixed(1)}" y="${height - 32}" text-anchor="middle">${xLabel(xValue)}</text>`;
   }).join('');
-  let line = '', connected = false;
+  let line = '', connected = false, previous=null;
   for (const point of rows) {
-    if (point.x == null || point.y == null) { connected = false; continue; }
+    if (point.x == null || point.y == null) { connected = false; previous=null; continue; }
+    if(previous&&(point.segment!==previous.segment||point.elapsed-previous.elapsed>15))connected=false;
     const command = `${connected ? 'L' : 'M'}${px(point.x).toFixed(1)} ${py(point.y).toFixed(1)}`;
     line += `${line ? ' ' : ''}${command}`;
-    connected = true;
+    connected = true;previous=point;
   }
   const intervalRect = interval && interval.end > interval.start
     ? `<rect class="activity-peak-window" x="${px(interval.start).toFixed(1)}" y="${top}" width="${Math.max(1, px(interval.end) - px(interval.start)).toFixed(1)}" height="${plotHeight}" rx="4"/>`

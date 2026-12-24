@@ -1,0 +1,49 @@
+import {planStravaExportImport} from './strava-export-import.mjs?v=1';
+const DB='vride-strava-export-files-v1',STORE='owner-files',MAX_FILE=25*1024*1024;
+const fileFingerprint=file=>`${file.lastModified}:${file.size}`;
+export async function changedRememberedFile(record){if(!record?.handle||!record.options?.ownDataConfirmed||typeof record.handle.queryPermission!=='function'||await record.handle.queryPermission({mode:'read'})!=='granted')return null;const file=await record.handle.getFile(),fingerprint=fileFingerprint(file);return fingerprint===record.fingerprint?null:{file,fingerprint};}
+function rememberedDb(){return new Promise((resolve,reject)=>{if(!globalThis.indexedDB){reject(Error('File remembering is unavailable in this browser.'));return;}const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE);};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function fileRecord(owner,operation,value){if(!owner)throw Error('Sign in before choosing a reusable file.');const db=await rememberedDb();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,operation==='get'?'readonly':'readwrite'),st=tx.objectStore(STORE),r=operation==='get'?st.get(owner):operation==='put'?st.put(value,owner):st.delete(owner);let result;r.onsuccess=()=>{result=r.result};r.onerror=()=>reject(r.error);tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Remembered file operation aborted'));});}finally{db.close();}}
+const escapeError=e=>e?.message||'Import could not be completed.';
+export function createRememberedBackgroundChecker({getOwner,canRun,readRecord,writeRecord,readFile,commit,refresh,notify,onError=()=>{}}){
+ const launcherOwners=new Set();let pending=false;
+ return async function check({launcher=false}={}){const owner=getOwner();if(!owner||pending||!canRun(launcher)||(launcher&&launcherOwners.has(owner)))return;if(launcher)launcherOwners.add(owner);pending=true;try{
+  const record=await readRecord(owner);if(!record?.options?.ownDataConfirmed||owner!==getOwner()||!canRun(launcher))return;
+  const changed=await changedRememberedFile(record);if(!changed||owner!==getOwner()||!canRun(launcher))return;
+  const csv=await readFile(changed.file);if(owner!==getOwner()||!canRun(launcher))return;
+  const result=await commit({csv,options:record.options,owner});if(owner!==getOwner())return;refresh();await writeRecord(owner,{...record,fingerprint:changed.fingerprint});
+  if(result.added)notify(`${result.added} new Strava rides added.${result.result.counts.review?' Some rows need review.':''}${!result.cloudConfirmed?' Account sync not confirmed.':''}`);
+  else if(!launcher&&result.result.counts.review)notify('Changed CSV has ambiguous rows. No rides added.');
+ }catch(error){if(owner===getOwner())onError(error,launcher);}finally{pending=false;}};
+}
+
+export function mountStravaHistoryImport({dialog,historyDialog,getOwner,getRides,commit,canImport,launcherReady=()=>false,refresh,notify,t=s=>s,language=()=> 'en'}){
+ const $=id=>dialog.querySelector('#'+id),input=$('stravaImportFile'),remember=$('stravaImportRememberFile'),forget=$('stravaImportForgetFile'),auto=$('stravaImportAutoCheck'),own=$('stravaImportOwnData'),previewButton=$('stravaImportPreviewButton'),save=$('stravaImportCommit'),status=$('stravaImportStatus'),progress=$('stravaImportProgress'),cards=$('stravaImportPreview');
+ const timeZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+ let owner=null,handle=null,file=null,prepared=null,revision=0,busy=false;
+ function setBusy(v){busy=v;progress.hidden=!v;previewButton.disabled=v;save.disabled=v||!prepared?.plan.imports.length;remember.disabled=v;input.disabled=v;}
+ function invalidate(){revision++;prepared=null;save.disabled=true;cards.replaceChildren();}
+ function inputs(){const distance=$('stravaImportDistance').value;return {sourceKind:'user-supplied-strava-bulk-export',ownDataConfirmed:own.checked,sourceTimeZone:$('stravaImportTimeZone').value.trim(),yearTimeZone:timeZone(),selection:$('stravaImportYears').value,units:{distance:distance.startsWith('dual-')?{display:distance.slice(5),detail:'m'}:distance||undefined,elapsedTime:$('stravaImportTimeUnit').value||undefined,movingTime:$('stravaImportTimeUnit').value||undefined,elevation:$('stravaImportElevation').value||undefined,speed:$('stravaImportSpeed').value||undefined,work:$('stravaImportWork').value||undefined,calories:'kcal'},decimalSeparator:$('stravaImportDecimal').value,dateOrder:$('stravaImportDateOrder').value||undefined};}
+ function restoreOptions(x){if(!x)return;for(const [id,value] of [['stravaImportYears',x.selection],['stravaImportTimeZone',x.sourceTimeZone],['stravaImportDistance',typeof x.units?.distance==='object'?`dual-${x.units.distance.display}`:x.units?.distance],['stravaImportElevation',x.units?.elevation],['stravaImportSpeed',x.units?.speed],['stravaImportWork',x.units?.work],['stravaImportDateOrder',x.dateOrder||''],['stravaImportTimeUnit',x.units?.elapsedTime||''],['stravaImportDecimal',x.decimalSeparator||'.']])if(value!=null)$(id).value=value;own.checked=!!x.ownDataConfirmed;}
+ function showPlan(plan){cards.replaceChildren(...[['New rides',plan.counts.imports],['Duplicates',plan.counts.duplicates],['Needs review',plan.counts.review],['Skipped',plan.counts.skipped]].map(([label,count])=>{const a=document.createElement('article'),h=document.createElement('span'),n=document.createElement('strong');h.textContent=t(label);n.textContent=String(count??0);a.append(h,n);return a;}));}
+ function checked(){return !!owner&&owner===getOwner()&&canImport();}
+ async function readFile(f){if(!f||!Number.isFinite(f.size)||f.size>MAX_FILE)throw Error('Choose an activities.csv file smaller than 25 MB.');return f.text();}
+ async function preview(){if(busy)return;invalidate();if(!checked()){status.textContent=t('Sign in and finish any active ride before importing.');return;}if(!own.checked){status.textContent=t('Confirm this is your own export before importing.');return;}const token=revision;setBusy(true);status.textContent=t('Reading the CSV and comparing saved rides…');try{
+  const chosen=handle?await handle.getFile():file;if(!chosen)throw Error('Choose an activities.csv file.');const csv=await readFile(chosen),opts=inputs();if(!checked()||token!==revision||!dialog.open)return;
+  const existingActivities=await getRides(opts);if(!checked()||token!==revision||!dialog.open)return;const plan=planStravaExportImport({...opts,csv,existingActivities,now:new Date()});prepared={csv,opts,plan};showPlan(plan);status.textContent=t(plan.counts.review?'Ambiguous rides are not imported. Review them in the source file.':'Preview ready. Only new cycling rides will be added directly to your account database.')+(plan.meta?.omittedMetrics?.length?' '+t('Metrics omitted because units are unknown:')+' '+plan.meta.omittedMetrics.join(', '):'');
+ }catch(e){if(token===revision)status.textContent=t(escapeError(e));}finally{if(token===revision)setBusy(false);else setBusy(false);}}
+ async function finalize(){if(busy||!prepared||!checked())return;const p=prepared;setBusy(true);status.textContent=t('Adding new rides and saving to your account…');try{
+  const result=await commit({csv:p.csv,options:p.opts,owner});if(owner!==getOwner())return;refresh();showPlan(result.result);prepared=null;status.textContent=t(`${result.added} new rides added. ${result.result.counts.review} need review and were not imported. ${result.cloudConfirmed?'Saved directly to your account database.':'Account database save was not confirmed.'}${result.refreshConfirmed===false?' History refresh pending; reopen history.':''}`);notify(`${result.added} new Strava rides added.`);
+
+ }catch(e){status.textContent=t(escapeError(e));}finally{setBusy(false);}}
+ input.onchange=()=>{file=input.files?.[0]||null;handle=null;own.checked=false;auto.checked=false;$('stravaImportRememberLabel').hidden=true;invalidate();status.textContent=file?t('Ready to preview CSV.'):'';};
+ remember.hidden=true;remember.onclick=null;auto.checked=false;
+ forget.onclick=async()=>{if(!checked())return;try{await fileRecord(owner,'delete');handle=null;file=null;input.value='';auto.checked=false;forget.hidden=true;$('stravaImportRememberLabel').hidden=true;$('stravaImportRememberStatus').textContent=t('Remembered file removed; saved rides are unchanged.');invalidate();}catch(e){status.textContent=t(escapeError(e));}};
+ dialog.querySelectorAll('select,input:not([type=file])').forEach(e=>e.addEventListener('change',()=>{invalidate();status.textContent=t('Options changed. Preview the import again.');}));
+ previewButton.onclick=preview;save.onclick=finalize;$('closeStravaHistoryImport').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{revision++;prepared=null;file=null;handle=null;input.value='';});
+ window.addEventListener('vride-auth-state-changing',()=>{revision++;owner=null;prepared=null;if(dialog.open)dialog.close();});
+ async function open(){owner=getOwner();if(!checked()){notify(t('Sign in and finish any active ride before importing.'));return;}invalidate();status.textContent='';handle=null;file=null;own.checked=false;auto.checked=false;$('stravaImportRememberLabel').hidden=true;remember.hidden=true;forget.hidden=true;$('stravaImportRememberStatus').textContent='';dialog.showModal();const token=revision;try{const r=await fileRecord(owner,'get');if(!r||!checked()||token!==revision||!dialog.open)return;forget.hidden=false;$('stravaImportRememberStatus').textContent=t('A previously remembered file is not accessed automatically. You may forget it.');}catch{} }
+ const backgroundCheck=async()=>{}; // Explicit file selection only. No startup or periodic CSV reads.
+
+ return {open,backgroundCheck};
+}

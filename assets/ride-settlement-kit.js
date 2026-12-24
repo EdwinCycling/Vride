@@ -1,22 +1,75 @@
 import { GABLE_PROFILES, leuvenHouseDesign } from './leuven-house-design.js?v=1';
+import { civicArchetype, buildingPalette } from './settlement-architecture-variation.js?v=1';
 
 // Regional composition follows shared road sections; each appearance therefore
 // remains the same in solo, reverse, time trials and combination rides.
 export const SETTLEMENT_ZONES=Object.freeze([
  ['pienza-route',.10,'italy','hamlet'],['pienza-route',.46,'italy','farm'],['pienza-route',.76,'italy','village'],
  ['pienza-close',.47,'italy','farm'],['tuesday-flanders-route',.30,'lowlands','farm'],
- ['tuesday-flanders-route',.66,'lowlands','village'],['tuesday-border-route',.38,'lowlands','farm'],
+ ['tuesday-flanders-route',.66,'lowlands','village'],['tuesday-border-route',.38,'borderlands','farm'],
  ['leuven-to-tuesday-flanders',.60,'lowlands','industry'],
  ['coast-west',.53,'lowlands','village'],['coast-west',.37,'lowlands','industry'],['coast-east',.20,'lowlands','industry'],
  ['coast-to-track',.55,'paris','village'],['east-bay-to-pine-trailhead',.30,'paris','hamlet'],
  ['greenfell-climb',.36,'lowlands','farm'],['greenfell-descent',.64,'lowlands','farm'],
- ['pine-trailhead-to-hill',.24,'lowlands','farm']
+ ['pine-trailhead-to-hill',.24,'lowlands','farm'],
+ // Only the first traversal gets settlement stations; later GPX passes reuse
+ // the same physical road and see its buildings again rather than duplicating them.
+ ['tuesday-border-route',.09,'borderlands','hamlet'],
+ ['tuesday-border-route',.23,'borderlands','farm'],
+ ['tuesday-border-route',.49,'borderlands','village'],
+ ['tuesday-border-close',.44,'borderlands','farm']
 ]);
-const palette={italy:[0xc8876e,0xd3a778,0xbfa482,0xc3a490],lowlands:[0xa66855,0xb58a65,0x93634d,0x8c5848],paris:[0xd6c4a6,0xc8b79c,0xbbb2a4,0xd9cbb4]};
-const widthByKind={house:6.1,barn:9.2,works:12.9,tower:4.7,square:6};
-const depthByKind={house:6,barn:7.3,works:8.8,tower:4.7,square:6};
+// Connection rides are actual scenery regions, not empty transfer roads. Keep
+// placement tied to the physical edge, never to the selected itinerary or direction.
+const CONNECTOR_SCENES=Object.freeze({
+  'coast-to-track':[[.24,'lowlands','farm'],[.82,'lowlands','hamlet']],
+  'alpine-junction-to-stelvio-gate':[[.46,'borderlands','farm']],
+  'stelvio-gate-to-hill':[[.42,'lowlands','farm']],
+  'east-bay-to-pine-trailhead':[[.73,'lowlands','farm']],
+  'pine-trailhead-to-hill':[[.73,'lowlands','hamlet']],
+  'hill-to-bay':[[.46,'lowlands','village']],
+  'bay-to-coast-start':[[.26,'lowlands','hamlet'],[.72,'lowlands','farm']],
+  'leuven-to-tuesday-flanders':[[.22,'lowlands','hamlet']],
+  'tuesday-flanders-to-border':[[.30,'lowlands','farm'],[.71,'borderlands','village']],
+  'border-finish-to-pienza-low':[[.24,'borderlands','farm'],[.72,'italy','hamlet']],
+  // The retired long eastern gateway is now a 429m junction stub, too short for a settlement.
+  // Transfer its farm to the outbound road and the Italian hamlet to the shared trunk.
+  'border-start-outbound-to-pienza':[[.24,'borderlands','farm'],[.67,'borderlands','hamlet']],
+  'border-pienza-common-north':[[.18,'borderlands','farm'],[.44,'borderlands','hamlet'],[.71,'italy','farm'],[.90,'italy','hamlet']],
+  'border-pienza-common-tail':[], // steep ridge: open landscape, no manufactured flat village site
+  'border-pienza-entry-south':[[.31,'italy','village']],
+  'border-pienza-return-south':[[.72,'italy','farm']],
+  'border-return-north-branch':[[.42,'borderlands','farm']],
+  'bay-to-pienza-high':[[.16,'lowlands','farm'],[.43,'borderlands','hamlet'],[.66,'italy','farm'],[.86,'italy','village']],
+  'tuesday-border-to-pienza':[[.32,'borderlands','farm'],[.72,'italy','hamlet']],
+  'pienza-to-leuven':[[.28,'italy','farm'],[.72,'lowlands','hamlet']],
+  'alpine-junction-to-gpx-gateway':[[.27,'borderlands','farm'],[.73,'italy','hamlet']]
+});
+export function connectorSettlementZones(segments,existing=SETTLEMENT_ZONES){
+  const out=[];
+  for(const s of segments||[]){
+    if(!['connector','gpx-connector'].includes(s.kind)||s.from===s.to||s.logicalOnly||s.id.endsWith('-close')||s.lengthMeters<1500)continue;
+    const existingFractions=existing.filter(r=>r[0]===s.id).map(r=>r[1]);
+    const style=/pienza|toscana|italy/i.test(s.id)?'italy':/border|stelvio/i.test(s.id)?'borderlands':'lowlands';
+    const choices=CONNECTOR_SCENES[s.id]??[[.50,style,'farm']];
+    for(const [fraction,regionalStyle,type] of choices){
+      // A village needs approach/departure space. Existing settlements win over new optional sites.
+      if(Math.min(fraction,1-fraction)*s.lengthMeters<350||existingFractions.some(f=>Math.abs(f-fraction)*s.lengthMeters<950))continue;
+      if(out.some(([id,f])=>id===s.id&&Math.abs(f-fraction)*s.lengthMeters<950))continue;
+      out.push([s.id,fraction,regionalStyle,type]);
+    }
+  }
+  return out;
+}
+
+const palette={italy:[0xc8876e,0xd3a778,0xbfa482,0xc3a490],lowlands:[0xa66855,0xb58a65,0x93634d,0x8c5848],paris:[0xd6c4a6,0xc8b79c,0xbbb2a4,0xd9cbb4],borderlands:[0xa59c86,0x8e8d80,0xb1a58f,0x998e7c]};
+const widthByKind={house:6.1,barn:9.2,works:12.9,tower:4.7,square:6,civic:8.2};
+const depthByKind={house:6,barn:7.3,works:8.8,tower:4.7,square:6,civic:7.2};
 function place(p,side,out,along=0){return{x:p.x-p.tz*side*out+p.tx*along,z:p.z+p.tx*side*out+p.tz*along};}
-export function planSettlementKit({samples,ground,near,isWater,zones=SETTLEMENT_ZONES}){
+// Append the newly softened valley after all old and connector settlements, so
+// their deterministic side/architecture indices never change.
+export const PIENZA_VALLEY_HAMLET=Object.freeze(['pienza-route',.30,'italy','hamlet']);
+export function planSettlementKit({samples,ground,near,isWater,segments,zones=segments?[...SETTLEMENT_ZONES,...connectorSettlementZones(segments),PIENZA_VALLEY_HAMLET]:[...SETTLEMENT_ZONES,PIENZA_VALLEY_HAMLET]}){
  const byId=new Map(),placed=[],sets=[];
  for(const point of samples){
   if(!byId.has(point.segmentId))byId.set(point.segmentId,[]);
@@ -56,8 +109,36 @@ export function planSettlementKit({samples,ground,near,isWater,zones=SETTLEMENT_
    if(best?.objects.length===roles.length)break;
   }
   if(best?.objects.length>=2&&(type!=='industry'||best.objects.some(o=>o.kind==='works'))&&(type!=='farm'||best.objects.some(o=>o.kind==='barn'))){
+   if(type==='village'){
+    // Keep the existing settlement layout. Place a civic landmark visibly across
+    // the road first, on the same physical station and independently screened lot.
+    // If that terrain is unsuitable, try the exposed end of the house row rather
+    // than hide it behind another building. Signed across is relative to the village side.
+    const w=8.2,d=7.2,margin=.55,radius=Math.hypot(w/2+margin,d/2+margin);let civic=null;
+    const p=line.find(q=>q.segmentProgressMeters===best.station);
+    if(p)for(const [across,along] of [[-18,8],[-22,8],[-26,8],[-20,-12],[-24,22],[19,-48],[22,52],[24,-48],[24,52],[38,-8]]){
+     const sign=Math.sign(across),side=best.side*sign,dist=Math.abs(across),center=place(p,side,dist,along);
+     const footprint=[[0,0],[-w/2-margin,-d/2-margin],[w/2+margin,-d/2-margin],[-w/2-margin,d/2+margin],[w/2+margin,d/2+margin]].map(([u,v])=>place(p,side,dist+v,along+u));
+     if(footprint.some(q=>isWater(q.x,q.z)||((near(q.x,q.z,26)?.d)??26)<7.2))continue;
+     // Floor uses actual lot corners; the margin is tested for clearance and nearby slope.
+     const corners=[[0,0],[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].map(([u,v])=>place(p,side,dist+v,along+u));
+     const heights=corners.map(q=>ground(q.x,q.z));
+     // A narrow retaining-wall foundation follows the true terrain perimeter in
+     // the building's own coordinates. It is not a flat floating platform.
+     const fw=6.75,fd=6.25,ring=[];
+     const cornersLocal=[[-fw/2,-fd/2],[fw/2,-fd/2],[fw/2,fd/2],[-fw/2,fd/2]];
+     for(let i=0;i<4;i++){const a=cornersLocal[i],b=cornersLocal[(i+1)%4],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.45);
+      for(let j=0;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n,q=place(p,side,dist-z,along-x*side);ring.push({x,z,ground:ground(q.x,q.z)});}}
+     const supported=ring.map(q=>q.ground),floor=Math.max(...heights,...supported),base=Math.min(...heights,...supported);
+     if(![...heights,...supported].every(Number.isFinite)||floor-base>1.55||Math.abs(heights[0]-p.y)>6.25||footprint.some(q=>!Number.isFinite(ground(q.x,q.z))||Math.abs(ground(q.x,q.z)-floor)>2.0))continue;
+     const foundation={w:fw,d:fd,ring:ring.map(q=>({...q,bottom:q.ground-floor-.065}))};
+     if([...placed,...best.objects].some(q=>Math.hypot(q.x-center.x,q.z-center.z)<(q.radius??Math.hypot(q.w/2,q.d/2))+radius+1.5))continue;
+     civic={...center,y:floor,base,w,d,radius,kind:'civic',style,variety:(z+best.objects.length)%4,along,across,station:best.station,foundation,yaw:Math.atan2(p.tz*side,-p.tx*side)};break;
+    }
+    if(civic){best.objects.push(civic);placed.push(civic);}
+   }
    best.yard=planSettlementYard(best,{ground,near,isWater});
-   sets.push(best);placed.push(...best.objects);
+   sets.push(best);placed.push(...best.objects.filter(o=>o.kind!=='civic'));
   }
  }
  return sets;
@@ -89,6 +170,10 @@ export function planSettlementYard(site,{ground,near,isWater}){
  const front=homes.filter(o=>o.across<=Math.min(...homes.map(x=>x.across))+7);
  const square=site.objects.find(o=>o.kind==='square');
  const works=site.objects.find(o=>o.kind==='works');
+ const civic=site.objects.find(o=>o.kind==='civic');
+ if(civic){const sign=Math.sign(civic.across),edge=civic.across-sign*(civic.d/2+.24),verge=sign*7.7;
+  path([civic.along,edge],[civic.along,verge],1.45,'civic-entry',civic);
+ }
  if(works){
   const v=works.across-works.d/2-.16;
   path([works.along-works.w*.43,v-1.6],[works.along+works.w*.43,v-1.6],3.05,'loading',works);
@@ -128,7 +213,7 @@ export function planSettlementYard(site,{ground,near,isWater}){
   for(const side of [-1,1]){
    const u1=door+side*.78,u2=o.along+side*o.w*.47,v=includeBorder;
    const count=3+o.variety;
-   const mode=site.style==='italy'?'wall':site.style==='paris'?'rail':'hedge';
+   const mode=(site.style==='italy'||site.style==='borderlands')?'wall':site.style==='paris'?'rail':'hedge';
    for(let j=0;j<count;j++){
     const u=u1+(u2-u1)*j/(count-1),q=local(u,v),h=ground(q.x,q.z);
     if(clear(q,5.8)&&!overlaps(u,v,o)&&Number.isFinite(h))
@@ -154,11 +239,32 @@ export function mountSettlementKit(T,scene,sets,report){
  const prism=new T.BufferGeometry();
  prism.setAttribute('position',new T.Float32BufferAttribute([-0.5,0,-0.5, .5,0,-.5, 0,1,-.5, -.5,0,.5, .5,0,.5, 0,1,.5],3));
  prism.setIndex([2,1,0,3,4,5,2,0,3,3,5,2,1,2,5,5,4,1,0,1,4,4,3,0]);prism.computeVertexNormals();
+ const hipRoof=new T.BufferGeometry();hipRoof.setAttribute('position',new T.Float32BufferAttribute([-.5,0,-.5,.5,0,-.5,.5,0,.5,-.5,0,.5,0,1,-.28,0,1,.28],3));hipRoof.setIndex([0,1,4,1,2,5,1,5,4,2,3,5,3,0,4,3,4,5]);hipRoof.computeVertexNormals();
  function shape(g,geo,material,x,y,z,w,h,d){
   const m=new T.Mesh(geo,color(material));m.scale.set(w,h,d);m.position.set(x,y,z);m.receiveShadow=true;g.add(m);return m;
  }
  const cube=(g,c,x,y,z,w,h,d)=>shape(g,box,c,x,y,z,w,h,d);
- const inspect=()=>report?.({planned:sets.map(({id,type,style,station,objects,yard})=>({id,type,style,station,count:objects.length,kinds:objects.map(o=>o.kind),paths:yard.paths.map(p=>p.kind),gardens:yard.plants.length})),models:[...loads],active:[...stored].filter(([,g])=>g.visible).map(([z])=>z.id+':'+z.type),problems:errors.slice()});
+ let stoneTexture;const stoneMats=new Map();
+ function stoneMaterial(c){
+  if(!stoneTexture){
+   stoneTexture=new T.TextureLoader().load(new URL('./borderlands-masonry.webp',import.meta.url).href);
+   stoneTexture.wrapS=stoneTexture.wrapT=T.RepeatWrapping;stoneTexture.repeat.set(2,1.65);
+   stoneTexture.colorSpace=T.SRGBColorSpace;stoneTexture.anisotropy=4;
+  }
+  if(!stoneMats.has(c))stoneMats.set(c,new T.MeshStandardMaterial({color:c,map:stoneTexture,roughness:.96,bumpMap:stoneTexture,bumpScale:.043}));
+  return stoneMats.get(c);
+ }
+ function stoneWalls(g,c,w,h,d){const mesh=new T.Mesh(box,stoneMaterial(c));mesh.scale.set(w,h,d);mesh.position.y=h/2;mesh.receiveShadow=true;g.add(mesh);}
+ function civicBase(g,o){
+  const {w,d,ring}=o.foundation,verts=[],uv=[],ix=[];let along=0;
+  for(let i=0;i<=ring.length;i++){const q=ring[i%ring.length],prev=ring[(i+ring.length-1)%ring.length];if(i)along+=Math.hypot(q.x-prev.x,q.z-prev.z);
+   verts.push(q.x,0,q.z,q.x,q.bottom,q.z);uv.push(along/3,0,along/3,q.bottom/1.4);
+   if(i){const a=(i-1)*2,b=i*2;ix.push(a,b,a+1,b,b+1,a+1);}}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
+  const mesh=new T.Mesh(geo,stoneMaterial(o.style==='borderlands'?0x99978c:0xb4a38d));mesh.receiveShadow=true;g.add(mesh);cube(g,0xaaa18e,0,-.035,0,w,.07,d);
+ }
+
+ const inspect=()=>report?.({planned:sets.map(({id,type,style,station,objects,yard})=>({id,type,style,station,count:objects.length,kinds:objects.map(o=>o.kind),paths:yard.paths.map(p=>p.kind),gardens:yard.plants.length,civics:objects.filter(o=>o.kind==='civic').map(o=>({x:o.x,z:o.z,y:o.y,across:o.across,station:o.station,archetype:civicArchetype({id,style,station}),samples:o.foundation?.ring.length??0,foundationMaxDepth:Math.max(...(o.foundation?.ring.map(q=>-q.bottom)??[0])),foundationEmbedMin:Math.min(...(o.foundation?.ring.map(q=>q.ground-o.y-q.bottom)??[0]))}))})),models:[...loads],active:[...stored].filter(([,g])=>g.visible).map(([z])=>z.id+':'+z.type),problems:errors.slice()});
  let loader;
  function insert(parent,filename,{x=0,y=0,z=0,w,h,d}){
   if(!modelCache.has(filename)){
@@ -179,7 +285,7 @@ export function mountSettlementKit(T,scene,sets,report){
  }
  function buildYards(site,g){
   const {paths,plants,fences}=site.yard;
-  const stoneBy={lowlands:[0x86715d,0x897761],italy:[0xc4a981,0x9d8b72],paris:[0x948b82,0x7d7772]};
+  const stoneBy={lowlands:[0x86715d,0x897761],italy:[0xc4a981,0x9d8b72],paris:[0x948b82,0x7d7772],borderlands:[0x969185,0x8a867b]};
   const verts=[],colors=[],ix=[],paint=new T.Color(),widthFor=f=>f.mode==='rail'?.15:f.mode==='wall'?.47:.52;
   for(const p of paths){
    const base=verts.length/3, main=stoneBy[site.style][p.kind==='service'||p.kind==='loading'?1:0];
@@ -199,7 +305,7 @@ export function mountSettlementKit(T,scene,sets,report){
   }
   for(const f of fences){
    const w=widthFor(f),h=f.mode==='rail'?.51:f.mode==='wall'?.34:.53+(f.tone%3)*.06;
-   const m=cube(g,f.mode==='rail'?0x494540:f.mode==='wall'?0x93806b:0x4d612f,f.x,f.y+h/2,f.z,w,h,f.mode==='rail'?.09:.45);
+   const m=cube(g,f.mode==='rail'?0x494540:f.mode==='wall'?(site.style==='borderlands'?0x827c6e:0x93806b):0x4d612f,f.x,f.y+h/2,f.z,w,h,f.mode==='rail'?.09:.45);
    m.rotation.y=f.yaw;
    if(f.mode==='rail'){
     const bar=cube(g,0x494540,f.x,f.y+.48,f.z,.48,.042,.08);bar.rotation.y=f.yaw;
@@ -215,49 +321,155 @@ export function mountSettlementKit(T,scene,sets,report){
    }
   }
  }
- function build(o){
+ function build(o,site){
   const g=new T.Group();g.name=o.style+' '+o.kind;g.position.set(o.x,o.y,o.z);g.rotation.y=o.yaw;
   const {w,d,style,kind,variety:v}=o;
-  const body=palette[style][v],roof=style==='paris'?0x58626b:style==='italy'?0x925941:[0x623b36,0x62433a,0x4c4947,0x815345][v];
+  const selected=buildingPalette(style,v,kind),body=selected.wall,roof=selected.roof;
   const baseDepth=Math.max(.16,o.y-o.base+.12);
-  cube(g,0x8f8475,0,-baseDepth/2,0,w,baseDepth,d);
+  if(kind==='civic'&&o.foundation)civicBase(g,o);else cube(g,0x8f8475,0,-baseDepth/2,0,w,baseDepth,d);
   if(kind==='square'){
-   cube(g,0x9a8b76,0,.04,0,w+.12,.09,d+.12);
-   cube(g,0x756348,-1.7,.32,.6,1.9,.15,.46);
+   cube(g,0x9a8b76,0,.04,0,w-.12,.09,d-.12);
+   cube(g,0x756348,-1.65,.32,.6,1.5,.15,.40);
    for(const dx of [-2.4,-1])cube(g,0x554733,dx,.17,.6,.11,.34,.29);
-   cube(g,0xa69680,1.1,.19,-1.10,1.2,.36,.95);return g;
+   cube(g,0xa69680,1.1,.19,-1.10,1.0,.36,.80);return g;
+  }
+  if(kind==='civic'){
+   const type=civicArchetype(site);let wallFront;
+   if(type==='duomo-facade'){
+    // A real volumetric nave behind the authentic Sleutelstad Italian façade.
+    // The frontage is kept inside the screened 8.2×7.2m civic lot.
+    cube(g,0xbca88e,0,2.14,-.28,5.25,4.28,5.35);
+    shape(g,prism,0x956447,0,4.28,-.28,5.62,1.34,5.62);
+    insert(g,'variation/como.duomo',{x:0,y:0,z:2.56,w:5.25,h:6.54,d:.74});
+    for(const side of [-1,1])for(const z of [-1.72,.05]){
+      cube(g,0xe3d1b3,side*2.65,2.40,z,.08,1.75,.65);
+      cube(g,0x555f60,side*2.70,2.40,z,.06,1.55,.47);
+    }
+   }else if(type==='loggia'){
+    cube(g,0xbba27e,0,1.62,-.25,5.25,3.24,4.35);
+    insert(g,'variation/como.loggia',{x:0,y:.02,z:2.05,w:4.8,h:4.6,d:.75});
+    shape(g,prism,0x985e43,0,3.24,-.25,5.55,1.05,4.65);
+   }else if(type==='chapel'||type==='stone-chapel'){
+    const stone=type==='stone-chapel'?0x9a9585:0xbba987,slate=type==='stone-chapel'?0x4e5658:0x684b3e;
+    const bodyWidth=5.18,bodyDepth=5.55,front=bodyDepth/2;
+    stoneWalls(g,stone,bodyWidth,3.88,bodyDepth);
+    shape(g,prism,slate,0,3.88,0,5.56,1.28,5.92);
+    // A prominent square bell tower and a recognizable high steeple.
+    const tower=new T.Group();tower.position.set(-1.85,0,1.5);stoneWalls(tower,stone,1.80,8.26,1.86);g.add(tower);
+    for(const level of [3.80,6.12,8.27])cube(g,0xbfb4a1,-1.85,level,1.5,1.94,.13,2.0);
+    cube(g,0x514b44,-1.85,6.99,2.45,.75,1.21,.06);
+    for(const side of [-1,1])cube(g,0x514b44,-1.85+side*.92,6.99,1.5,.06,1.21,.72);
+    shape(g,hipRoof,slate,-1.85,8.26,1.5,2.02,1.48,2.08);
+    cube(g,0xe4d6bb,-1.85,10.03,1.5,.13,.62,.13);cube(g,0xe4d6bb,-1.85,10.03,1.5,.42,.13,.13);
+    cube(g,0x4d4036,0,1.13,front+.04,1.20,2.26,.10);
+    cube(g,0xbfb095,0,2.36,front+.07,1.6,.24,.14);
+    for(const x of [-.77,.77])cube(g,0xc0b29d,x,1.16,front+.08,.15,2.34,.19);
+    cube(g,0xa69b85,0,.09,front+.23,1.65,.18,.43);
+    for(const side of [-1,1])for(const z of [-1.45,.25]){
+      cube(g,0xd7cfb9,side*(bodyWidth/2+.025),2.04,z,.08,1.55,.60);
+      cube(g,0xc8bca7,side*(bodyWidth/2+.08),2.88,z,.14,.12,.76);
+      cube(g,0x536061,side*(bodyWidth/2+.078),2.04,z,.045,1.32,.42);
+    }
+   }else{
+    // Reading room / library: attached entry, broad windows, explicit sign.
+    const front=2.45;
+    if(style==='borderlands')stoneWalls(g,0xb3ada0,6.35,3.90,4.90);else cube(g,style==='paris'?0xc9bca5:0xd0bea0,0,1.95,0,6.35,3.90,4.90);
+    shape(g,hipRoof,style==='paris'?0x5a6369:0x694e40,0,3.90,0,6.65,1.05,5.25);
+    insert(g,'variation/entree-Lite',{x:0,y:.08,z:front+.09,w:2.4,h:3.05,d:.38});
+    for(const x of [-2.05,2.05]){cube(g,0xe5d6bd,x,2.05,front+.03,1.40,1.58,.10);cube(g,0x52636a,x,2.05,front+.09,1.13,1.31,.035);cube(g,0xdcccaf,x,2.05,front+.13,.055,1.30,.04);}
+    cube(g,0x484441,0,3.45,front+.08,3.45,.45,.12);
+    if(typeof document!=='undefined'){
+      const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#484441';ctx.fillRect(0,0,512,96);ctx.fillStyle='#f0e2c7';ctx.font='bold 43px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(style==='paris'?'BIBLIOTHÈQUE':style==='italy'?'BIBLIOTECA':'BIBLIOTHEEK',256,48);
+      const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+      const sign=new T.Mesh(new T.PlaneGeometry(3.28,.40),new T.MeshStandardMaterial({map:texture,roughness:.8}));sign.position.set(0,3.45,front+.145);g.add(sign);
+    }
+   }
+   return g;
   }
   if(kind==='tower'){insert(g,'como.campanile',{y:0,w:4.2,h:11.5,d:4.2});return g;}
   if(kind==='works'){
-   cube(g,0x8c6658,0,2.4,0,w,4.8,d);
-   for(const x of [-4.7,0,4.7])insert(g,'zaagtand-Lite',{x,y:4.8,z:0,w:4.8,h:1.5,d:10.15});
-   insert(g,'schoorsteen-Lite',{x:w*.33,y:0,z:-d*.30,w:1.25,h:12,d:1.25});
-   for(const x of [-4.2,4.2])cube(g,0x41494b,x,1.55,d/2+.055,2.7,2.65,.13);
-   for(const x of [-5,-2.5,0,2.5,5])cube(g,0x788589,x,3.8,d/2+.07,1.48,.67,.15);
+   const modern=v%2===0,wh=modern?4.30:4.85;
+   if(modern){
+    // Modern shed, glazed centre and flat corrugated roof; same guarded lot.
+    cube(g,0xa2a39b,0,wh/2,0,w,wh,d);
+    cube(g,0x5f6869,0,wh+.12,0,w+.18,.24,d+.18);
+    for(const x of [-w*.31,0,w*.31])insert(g,x===0?'variation/glas-Lite':'variation/laadpoort-Lite',{x,y:.03,z:d/2+.06,w:Math.min(3.0,w*.24),h:x===0?3.65:2.72,d:.15});
+    for(const x of [-w*.44,w*.44])insert(g,'variation/wand-Lite',{x,y:.02,z:d/2+.04,w:.82,h:wh-.22,d:.12});
+    for(const x of [-w*.32,w*.32])cube(g,0x596668,x,wh+.30,-d*.20,2.05,.34,1.35);
+    // A row of industrial corner rails / facade seams.
+    for(let i=0;i<=10;i++)cube(g,0x737b77,-w*.46+i*w*.092,wh-.48,d/2+.13,.045,.72,.05);
+   }else{
+    // Older brick works with a sawtooth and visible chimney.
+    stoneWalls(g,0xb17960,w,wh,d);
+    const bays=3,bayW=(w-.65)/bays;
+    for(let i=0;i<bays;i++){const x=-w/2+bayW/2+.32+i*bayW;insert(g,'zaagtand-Lite',{x,y:wh,z:0,w:bayW-.18,h:1.55,d:d-.34});}
+    insert(g,'schoorsteen-Lite',{x:w*.32,y:0,z:-d*.30,w:1.25,h:12,d:1.25});
+    for(const x of [-w*.31,w*.31])insert(g,'variation/laadpoort-Lite',{x,y:.02,z:d/2+.06,w:2.4,h:2.65,d:.15});
+    for(const x of [-3.7,0,3.7]){cube(g,0xd2c3ad,x,3.80,d/2+.035,1.25,.78,.08);cube(g,0x607079,x,3.80,d/2+.09,1.00,.55,.05);}
+   }
    return g;
   }
   const barn=kind==='barn';
-  const h=barn?3.1:style==='paris'?7.2+v*.49:style==='italy'?5.6+v*.52:4.6+v*.37;
+  const h=barn?[2.75,3.12,3.85,3.20][v]:style==='paris'?[7.2,8.25,6.9,8.85][v]:style==='italy'?[5.0,6.35,7.15,5.55][v]:[3.35,5.05,6.20,4.35][v];
   const wallZ=d/2;
-  cube(g,barn?0x816756:body,0,h/2,0,w,h,d);
+  if(style==='borderlands')stoneWalls(g,barn?0xa9a399:body,w,h,d);
+  else cube(g,barn?[0x806454,0x8d5544,0xa5aaa0,0x6f7264][v]:body,0,h/2,0,w,h,d);
   if(style==='paris'&&!barn){
    for(const x of [-w*.245,w*.245]){
-    insert(g,v%2?'paris.etalage':'paris.luik',{x,y:.04,z:wallZ+.18,w:w*.50,h:2.55,d:.53});
-    for(let n=1;n<3;n++)insert(g,'paris.luik',{x,y:2.45+(n-1)*(h-2.45)/2,z:wallZ+.18,w:w*.50,h:(h-2.45)/2,d:.55});
+    const storefront=v%2===0&&x<0;
+    insert(g,storefront?'paris.etalage':(v%2?'paris.luik':'variation/paris.entree'),{x,y:.04,z:wallZ+.18,w:w*.50,h:2.55,d:.53});
+    for(let n=1;n<3;n++){
+     const upper=2.45+(n-1)*(h-2.45)/2;
+     const balcony=(n===2&&x>0&&v===0);
+     insert(g,balcony?'variation/paris.balkon':'paris.luik',{x,y:upper,z:wallZ+.10,w:w*.50,h:(h-2.45)/2,d:balcony?.62:.55});
+    }
+    if(storefront&&v===0)insert(g,'variation/paris.luifel',{x,y:0,z:wallZ+.10,w:w*.50,h:3.2,d:.48});
    }
    insert(g,'paris.mansarde',{y:h,z:0,w:w+.33,h:1.88,d:d+.24});
   }else if(style==='italy'&&!barn){
    insert(g,['como.rosa','como.sole','como.corte'][v%3],{y:0,z:wallZ+.35,w:w+.08,h:h+.12,d:1});
    shape(g,prism,roof,0,h,0,w+.36,1.53,d+.36);
   }else{
-   shape(g,prism,roof,0,h,0,w+.36,barn?1.65:1.80,d+.38);
-   if(!barn){
+   const roofGeo=(barn&&v%2===1)||(!barn&&((style==='lowlands'&&v===3)||(style==='borderlands'&&v===2)))?hipRoof:prism;
+   shape(g,roofGeo,roof,0,h,0,w+.20,barn?[1.45,1.65,.85,1.95][v]:[2.15,1.6,2.0,1.25][v],d+.20);
+   if(!barn&&style!=='borderlands'){
     const motif=leuvenHouseDesign(v,v,1),s=new T.Shape();
     GABLE_PROFILES[motif.profile].forEach(([x,y],i)=>{if(!i)s.moveTo(x*w,y*1.63);else s.lineTo(x*w,y*1.63);});s.closePath();
     const crown=new T.Mesh(new T.ShapeGeometry(s),color(body));crown.position.set(0,h,wallZ+.05);g.add(crown);
    }
    cube(g,barn?0x50443a:0x594637,barn?0:.34,1.06,wallZ+.055,barn?2.45:1.01,2.11,.12);
-   if(!barn)for(const y of [1.50,h-.94])for(const x of [-w*.29,w*.29]){
+   if(barn){
+    if(v===2)insert(g,'variation/laadpoort-Lite',{x:0,y:.02,z:wallZ+.11,w:3.40,h:2.65,d:.13});
+    else{for(const x of [-2.5,-1.6,1.6,2.5])cube(g,0x776a57,x,1.30,wallZ+.105,.045,2.45,.04);
+     for(const x of [-.8,0,.8])cube(g,0xa3937b,x,1.05,wallZ+.13,.075,2.02,.04);}
+    if(v===0)cube(g,0x5d5547,0,h-.3,wallZ+.05,1.25,.42,.09);
+   }
+   if(style==='borderlands'){
+    // Stone lintels, alternating corner quoins and shallow masonry courses.
+    // Batch-friendly small architectural details; none extends to the road.
+    const trim=0xc0b29a;
+    for(const side of [-1,1])for(let i=0;i<Math.floor(h/.44);i++){
+     const q=i%2?.32:.48;cube(g,trim,side*(w/2-q/2),i*.44+.21,wallZ+.018,q,.41,.035);
+    }
+    const doorX=barn?0:.34;cube(g,trim,doorX,2.20,wallZ+.08,barn?2.78:1.38,.22,.21);
+    if(barn){
+     for(const dx of [-.8,0,.8])cube(g,0x786754,dx,1.05,wallZ+.125,.035,2.02,.04);
+     cube(g,0x6a5a49,0,1.55,wallZ+.13,2.38,.10,.045);
+    }else{
+     const chimneyX=(v%2?-1:1)*w*.36;
+     cube(g,body,chimneyX,h+1.6,-d*.20,.58,2.65,.62);
+     cube(g,trim,chimneyX,h+2.86,-d*.20,.78,.15,.82);
+     cube(g,0x6c5a4f,chimneyX,h+3.00,-d*.20,.31,.32,.34);
+     for(const x of [-w*.29,w*.29])for(const y of (h<4?[1.55]:[1.50,h-.94])){
+      cube(g,trim,x,y+.66,wallZ+.12,1.22,.14,.23);
+      cube(g,trim,x,y-.66,wallZ+.15,1.20,.12,.27);
+     }
+    }
+   }
+
+   if(!barn)for(const y of (h<4?[1.55]:[1.50,h-.94]))for(const x of [-w*.29,w*.29]){
     cube(g,0xd3c5aa,x,y,wallZ+.064,1.08,1.23,.12);
     cube(g,0x445661,x,y,wallZ+.135,.83,1.00,.04);
     cube(g,0xe1d6bc,x,y,wallZ+.16,.043,.99,.035);
@@ -265,7 +477,7 @@ export function mountSettlementKit(T,scene,sets,report){
   }
   if(!barn)for(const side of [-1,1]){
    const timber=style==='italy'?0x566a62:style==='paris'?0xb3a99a:0xdfcfb7;
-   for(const z of [-d*.20,d*.22])for(const y of [1.32,h-.98]){
+   for(const z of [-d*.20,d*.22])for(const y of (h<4?[1.45]:[1.32,h-.98])){
     cube(g,timber,side*(w/2+.033),y,z,.085,1.12,.98);
     cube(g,0x434a4b,side*(w/2+.089),y,z,.031,.89,.73);
    }
@@ -281,7 +493,7 @@ export function mountSettlementKit(T,scene,sets,report){
    const active=Math.hypot(position.x-site.x,position.z-site.z)<drawDistance;
    if(active&&!stored.has(site)){
     const g=new T.Group();g.name=site.style+' '+site.type+' '+site.id;
-    buildYards(site,g);for(const o of site.objects)g.add(build(o));root.add(g);stored.set(site,g);
+    buildYards(site,g);for(const o of site.objects)g.add(build(o,site));root.add(g);stored.set(site,g);
    }
    const g=stored.get(site);if(g)g.visible=active;
   }

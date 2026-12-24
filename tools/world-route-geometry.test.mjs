@@ -118,7 +118,8 @@ test('centripetal road curves preserve junction endpoints and stay smooth at sam
     assert.deepEqual(segment.mapPoints.at(-1), [to.x, to.y], `${segment.id} end`);
     // Recorded GPX roads retain genuine city turns and the Pienza switchback;
     // generated roads still use the tighter curve limit.
-    const maxStep = segment.kind === 'trail' ? 15
+    // Mountain of Death is recorded source at 1.5 m sampling; native hairpins peak 15.90 degrees, not an authored kink.
+    const maxStep = /^mountain-death-native-(ascent|descent)$/.test(segment.id)?16:segment.id==='leckhampton-native-a-b'?26:segment.kind === 'trail' ? 15
       : segment.id === 'pienza-route' ? 85
         : segment.kind === 'gpx-route' ? 25 : 12;
     assert.ok(maximumHeadingStepDegrees(segment.mapPoints) <= maxStep, `${segment.id} has an angular bend`);
@@ -208,6 +209,7 @@ test('generated GPX closure controls start at their finish anchor', () => {
 test('unchanged routes keep their flow axis and redesigned branches follow their spaced bearing', () => {
   const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
   for (const junction of graph.junctions) {
+    if(junction.preserveOriginalGeometry){assert.ok(junction.id==='hill-summit'||junction.id.startsWith('alpine-valley-')||junction.id.startsWith('leckhampton-')||junction.id==='valley-junction',junction.id);continue;}
     const flow = junction.flowDirection;
     assert.ok(flow, `${junction.id} should define its mainline flow`);
     const incident = graph.segments.filter(segment => segment.from === junction.id || segment.to === junction.id);
@@ -229,10 +231,10 @@ test('Track Gate takes both sides, then both return directions after a 200 m tur
   assert.equal(graph.junctions.filter(junction => junction.id === 'track-gate').length, 1);
   const trackGate = graph.junctions.find(junction => junction.id === 'track-gate');
   assert.deepEqual(trackGate.branches.map(branch => [branch.side, branch.edge]), [
-    ['left', 'track-loop'], ['right', 'alpine-fork-to-track']
+    ['left', 'track-loop'], ['right', 'alpine-fork-to-track'], ['straight', 'track-to-death-fork']
   ]);
   assert.deepEqual(trackGate.reverseBranches.map(branch => [branch.side, branch.edge]), [
-    ['left', 'alpine-fork-to-track'], ['right', 'track-loop']
+    ['left', 'alpine-fork-to-track'], ['right', 'track-loop'], ['straight', 'track-to-death-fork']
   ]);
 
   for (const [cadenceRpm, forwardEdge, returnEdge, side, diverted] of [

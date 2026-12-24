@@ -176,8 +176,13 @@ test('ride FTMS pipeline uses confirmed opcodes, treats timeouts as uncertain, a
   ctx.window.icsaActivity.paused = false;
   ctx.grade = -12;
   await step(); assert.equal(last().grade, -.45);
+  ctx.windComponentsMps = () => ({ along: -3, across: 0 });
+  await step(); assert.equal(last().wind, -3); assert.ok(last().grade < 0);
+  ctx.windComponentsMps = () => ({ along: 0, across: 0 });
+  await step(); assert.equal(last().wind, 0); assert.ok(last().grade < 0);
+  ctx.windComponentsMps = () => ({ along: 3, across: 0 });
   ctx.HILLS = 0;
-  await step(); neutral();
+  await step(); assert.deepEqual(last(), {opcode:0x11,size:7,grade:0,wind:3,crr:40});
   ctx.HILLS = 1;
   await step(); assert.equal(last().grade, -.45);
   ctx.window.icsaActivity = null;
@@ -216,6 +221,7 @@ test('Leckhampton and NEO remove the isolated ~78% negative spike while preservi
   const { runInNewContext } = await import('node:vm');
   const THREE = await import('../assets/vendor/three/0.160.0/build/three.module.js');
   const { createOneKmOvalCurve } = await import('../assets/track-lap-engine.js');
+  const {smoothStationGrade}=await import('../assets/bounded-source-ribbon.mjs');
   const html = readFileSync(new URL('../ride.html', import.meta.url), 'utf8');
   const between = (start,end) => {
     const a=html.indexOf(start),b=html.indexOf(end,a+start.length);
@@ -223,8 +229,8 @@ test('Leckhampton and NEO remove the isolated ~78% negative spike while preservi
   };
   const ctx = {window:{}};
   runInNewContext(readFileSync(new URL('../assets/leckhampton.js',import.meta.url),'utf8'),ctx);
-  const generate = new Function('THREE','createOneKmOvalCurve','createStandaloneGradeSampler','route','real',
-    `const TRACK_ROUTE=route==='track',LIVE_ROUTE=!TRACK_ROUTE&&!real&&route!=='valley',WORLD_ROUTE=false,COURSE=route,customRouteIsLoop=false,settings={liveProfile:route},V3=THREE.Vector3;const Math=Object.create(globalThis.Math);Math.random=()=>.24;`+
+  const generate = new Function('THREE','createOneKmOvalCurve','createStandaloneGradeSampler','smoothStationGrade','route','real',
+    `const TRACK_ROUTE=route==='track',LIVE_ROUTE=!TRACK_ROUTE&&!real&&route!=='valley',WORLD_ROUTE=false,COURSE=route,FINITE_COURSE=false,PORDOI=false,HOEK_F1=false,BOURG=false,TELEGRAPHE=false,CROIX=false,FRANCE_QA=false,QA_SELLA=false,QA_NOORDWIJK=false,customRouteIsLoop=false,settings={liveProfile:route},V3=THREE.Vector3;const Math=Object.create(globalThis.Math);Math.random=()=>.24;`+
     between('const smooth =','const canvas2d =')+
     between('const LIVE_PROFILES =','const SURFACES =')+
     between('const liveRouteSeed =','const trackVisuals =')+
@@ -233,7 +239,7 @@ test('Leckhampton and NEO remove the isolated ~78% negative spike while preservi
       const old=T.map(t=>t.y*100), next=P.map((_,i)=>standaloneGradeAt(i*LEN/N));
       return {len:LEN,unchanged:P.every((p,i)=>p.y===original[i]),old,next};`);
   for (const route of ['leckhampton','surface-lab','track','valley','flat','rolling','short','up3','up5','up7','up9','down3','down5','down7','down9']) {
-    const result = generate(THREE,createOneKmOvalCurve,createStandaloneGradeSampler,route, ['leckhampton','surface-lab'].includes(route)?ctx.window.RIDE_COURSES.leckhampton:null);
+    const result = generate(THREE,createOneKmOvalCurve,createStandaloneGradeSampler,smoothStationGrade,route, ['leckhampton','surface-lab'].includes(route)?ctx.window.RIDE_COURSES.leckhampton:null);
     const {old,next,len,unchanged}=result;
     const minOld=Math.min(...old), minNew=Math.min(...next), maxNew=Math.max(...next);
     assert.ok(unchanged && next.every(Number.isFinite));

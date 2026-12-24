@@ -27,14 +27,21 @@ export function sharedRoadOptionsFor(segment) {
   })),
     // The second Pienza pass runs alongside its departure. Welding the
     // clipped corners to two different heights produced vertical needles.
-    weldlessRanges: segment.id==='pienza-route' ? [[8210/recorded.length,8360/recorded.length],...(forward?[[15170/recorded.length,15390/recorded.length]]:[])] : [],
-    noLevelSeamRanges:forward?[[15170/recorded.length,15390/recorded.length]]:[]
+    weldlessRanges: segment.id==='pienza-route' ? [[8210/recorded.length,8360/recorded.length],...(forward?[[15170/recorded.length,15390/recorded.length]]:[])] : segment.id==='tuesday-border-route'?[[17578/recorded.length,17648/recorded.length]]:[],
+    closeClipRanges:segment.id==='tuesday-border-route'?[[17578/recorded.length,17648/recorded.length]]:[],
+    noLevelSeamRanges:forward?[[15170/recorded.length,15390/recorded.length]]:[],
+    // The verified Borderlands replay enters a distinct approach below the
+    // owner road. Keep them separated until their elevations agree, then
+    // merge at grade. No change to measured GPX/trainer elevation samples.
+    smoothSeamWindows:segment.id==='tuesday-border-route'?[[17578/recorded.length,17648/recorded.length]]:[],
+    entryTransitionMeters:segment.id==='tuesday-border-route'?52:24,
+    lateralSeamWindows:segment.id==='tuesday-border-route'?[[17578/recorded.length,17599/recorded.length,17618/recorded.length,17648/recorded.length,7.5,17624/recorded.length]]:[]
   };
 }
 
 export function createSharedRoadCorridor(points, heightAt, {
   sampleStep = 3, maxSeparation = 7.5, maxHeightDifference = 3,
-  minParallelRun = 84, minRevisitDistance = 150, transitionMeters = 24, calibratedReplays = [], weldlessRanges = [], noLevelSeamRanges = []
+  minParallelRun = 84, minRevisitDistance = 150, transitionMeters = 24, calibratedReplays = [], weldlessRanges = [], noLevelSeamRanges = [], smoothSeamWindows = [], closeClipRanges = [], entryTransitionMeters = transitionMeters, lateralSeamWindows = []
 } = {}) {
   const edges = [], buckets = new Map(), cellSize = 12;
   const key = (x, z) => `${x}:${z}`;
@@ -205,24 +212,49 @@ export function createSharedRoadCorridor(points, heightAt, {
     const lo=m[a-1], hi=m[a], t=clamp((d-lo.d)/(hi.d-lo.d),0,1);
     return {ratio:(lo.station+(hi.station-lo.station)*t)/length,direction:lo.direction};
   }
-  function sample(ratio, depth=0) {
+  function sampleRaw(ratio, depth=0) {
     ratio=clamp(ratio,0,1);
     const d=ratio*length, point=levelSeam(d,pointAt(d)), match=depth<8 ? rangeAt(ratio) : null;
     if (!match) return point;
-    const base=sample(matchedStation(match,d).ratio,depth+1);
+    const base=sampleRaw(matchedStation(match,d).ratio,depth+1);
     // Keep exact graph endpoints: synthetic loop/connector nodes have independent
     // anchors. Everywhere else fade while the second ribbon tapers to zero.
-    const blend=smoothstep(clamp(Math.min(d-loEdge(match), hiEdge(match)-d)/transitionMeters,0,1));
+    const blend=smoothstep(clamp(Math.min((d-loEdge(match))/entryTransitionMeters,(hiEdge(match)-d)/transitionMeters),0,1));
     return {x:point.x+(base.x-point.x)*blend,z:point.z+(base.z-point.z)*blend,
       y:point.y+(base.y-point.y)*blend,tx:point.tx,tz:point.tz};
   }
   const loEdge = range => range.from*length, hiEdge = range => range.to*length;
-  const fade = transitionMeters/length;
+  function sample(ratio) {
+    const p=sampleRaw(ratio);
+    // Only a certified replay may replace a known optical entrance step.
+    // Cubic Hermite matches endpoint heights AND slopes; the narrow
+    // Borderlands entrance also delays its horizontal merge until at grade.
+    // Preserve recorded profiles and the lower bridge clearance.
+    if(!verifiedReplays.length)return p;
+    const window=smoothSeamWindows.find(([a,b])=>ratio>a&&ratio<b&&ranges.some(r=>r.from>a&&r.from<b));
+    if(!window)return p;
+    const lateral=lateralSeamWindows.find(([a,,,b])=>ratio>=a&&ratio<=b);
+    let shift=0,y;
+    if(lateral){
+      const [lo,full,hold,hi,amount,join]=lateral;
+      shift=amount*smoothstep(clamp((ratio-lo)/(full-lo),0,1))*smoothstep(clamp((hi-ratio)/(hi-hold),0,1));
+      const owned=q=>{const r=rangeAt(q);return r?sampleRaw(matchedStation(r,q*length).ratio).y:sampleRaw(q).y;};
+      const h=1/length,t=clamp((ratio-lo)/(join-lo),0,1),y0=sampleRaw(lo).y,y1=owned(join),m0=(y0-sampleRaw(lo-h).y)*(join-lo)/h,m1=(owned(join+h)-y1)*(join-lo)/h;
+      y=ratio>=join?owned(ratio):(2*t*t*t-3*t*t+1)*y0+(t*t*t-2*t*t+t)*m0+(-2*t*t*t+3*t*t)*y1+(t*t*t-t*t)*m1;
+    }else{
+      const [a,b]=window,h=1/length,t=(ratio-a)/(b-a),y0=sampleRaw(a).y,y1=sampleRaw(b).y;
+      const m0=(sampleRaw(a).y-sampleRaw(a-h).y)*(b-a)/h,m1=(sampleRaw(b+h).y-sampleRaw(b).y)*(b-a)/h;
+      y=(2*t*t*t-3*t*t+1)*y0+(t*t*t-2*t*t+t)*m0+(-2*t*t*t+3*t*t)*y1+(t*t*t-t*t)*m1;
+    }
+    return {...p,x:p.x+.22*shift,z:p.z+.9755*shift,y};
+  }
+
+  const fade = transitionMeters/length, entryFade=entryTransitionMeters/length;
   function pavementRanges(from,to) {
     const visible=[];
     let cursor=from;
     for(const range of ranges) {
-      const start=range.from+fade, end=range.to-fade;
+      const start=range.from+entryFade, end=range.to-fade;
       if(end<=cursor || start>=to) continue;
       if(start>cursor) visible.push({from:cursor,to:Math.min(start,to)});
       cursor=Math.max(cursor,end);
@@ -232,22 +264,25 @@ export function createSharedRoadCorridor(points, heightAt, {
   }
   function pavementOwnerAt(ratio, depth=0) {
     const match=depth<8?rangeAt(ratio):null;
-    if (!match || ratio<match.from+fade-1e-9 || ratio>match.to-fade+1e-9) return {ratio,direction:1};
+    if (!match || ratio<match.from+entryFade-1e-9 || ratio>match.to-fade+1e-9) return {ratio,direction:1};
     const next=matchedStation(match,ratio*length), owner=pavementOwnerAt(next.ratio,depth+1);
     return {ratio:owner.ratio,direction:owner.direction*next.direction};
   }
   function isSeam(ratio) {
-    return ranges.some(r=>Math.min(Math.abs(ratio-r.from),Math.abs(ratio-r.to))<fade*1.9);
+    return ranges.some(r=>Math.abs(ratio-r.from)<entryFade*1.9||Math.abs(ratio-r.to)<fade*1.9);
   }
   const junctionPaintRanges = ranges.flatMap(r=>{
     const a=r.matches[0], b=r.matches.at(-1), fade=transitionMeters;
-    return [[a.d-8,a.d+fade+2],[b.d-fade-2,b.d+8],
+    return [[a.d-8,a.d+entryTransitionMeters+2],[b.d-fade-2,b.d+8],
       [a.station-6,a.station+16],[b.station-16,b.station+6]].map(([from,to])=>[clamp(from/length,0,1),clamp(to/length,0,1)]);
   });
-  return {length,sample,pavementRanges,pavementOwnerAt,isSeam,junctionPaintRanges,weldAt:ratio=>!weldlessRanges.some(([a,b])=>ratio>=a&&ratio<=b),ranges:ranges.map(({from,to})=>({from,to})),
+  return {length,sample,pavementRanges,pavementOwnerAt,isSeam,junctionPaintRanges,weldAt:ratio=>!weldlessRanges.some(([a,b])=>ratio>=a&&ratio<=b),
+    // Do not trim a rising approach against the earlier road while it is
+    // still below that road; only at matched pavement height (8 cm).
+    clipToleranceAt:ratio=>closeClipRanges.some(([a,b])=>ratio>=a&&ratio<=b)?.08:3.25,ranges:ranges.map(({from,to})=>({from,to})),
     ribbonScale(ratio) {
       const r=rangeAt(ratio);
-      return r ? 1-smoothstep(clamp(Math.min(ratio*length-loEdge(r),hiEdge(r)-ratio*length)/transitionMeters,0,1)) : 1;
+      return r ? 1-smoothstep(clamp(Math.min((ratio*length-loEdge(r))/entryTransitionMeters,(hiEdge(r)-ratio*length)/transitionMeters),0,1)) : 1;
     }};
 }
 
@@ -355,7 +390,7 @@ export function makeRoadSeamClipper(corridor, roadPieces, edgesAt) {
       return height;
     },
     clip(ratio,triangle) {
-      return renderClip(ratio,triangle,corridor.isSeam,(current,owner)=>(current-owner)*corridor.length>=80,corridor.weldAt?.(ratio)!==false);
+      return renderClip(ratio,triangle,corridor.isSeam,(current,owner)=>(current-owner)*corridor.length>=80,corridor.weldAt?.(ratio)!==false,corridor.clipToleranceAt?.(ratio)??3.25);
     },
     forConnector(isSeam) {
       return {

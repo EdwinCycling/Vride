@@ -80,12 +80,38 @@ function distance2(x,z,e){
   const px=x-e.a[0],pz=z-e.a[1],t=clamp((px*e.dx+pz*e.dz)/e.sq,0,1);
   return (px-t*e.dx)**2+(pz-t*e.dz)**2;
 }
+function profileHeightAt(segment,mapDistance,mapLength,ascendingFiniteStations=false){
+  if(typeof segment.surfaceElevation==='function'&&mapLength>EPS)return segment.surfaceElevation(clamp(mapDistance/mapLength,0,1));
+  const profile=segment.elevationProfile;
+  if(!Array.isArray(profile)||profile.length<2||!Number.isFinite(segment.lengthMeters)||mapLength<=EPS)return undefined;
+  const station=clamp(mapDistance/mapLength,0,1)*segment.lengthMeters;
+  // NaN never matched any row in the previous scan; preserve its exact fallback.
+  if(Number.isNaN(station))return profile.at(-1)?.[1];
+  // Invalid, unsorted or nonfinite station inputs retain the original linear semantics.
+  if(!ascendingFiniteStations||!Number.isFinite(station)){
+    for(let i=1;i<profile.length;i++){
+      const [nextM,nextY]=profile[i],[prevM,prevY]=profile[i-1];
+      if(station<=nextM){const span=nextM-prevM,t=span>EPS?clamp((station-prevM)/span,0,1):0;return prevY+(nextY-prevY)*t;}
+    }
+    return profile.at(-1)?.[1];
+  }
+  // Find the first bracketing row, including duplicates.
+  let lo=1,hi=profile.length-1;
+  if(station>profile[hi][0])return profile[hi][1];
+  while(lo<hi){const mid=(lo+hi)>>1;if(station<=profile[mid][0])hi=mid;else lo=mid+1;}
+  const [nextM,nextY]=profile[lo],[prevM,prevY]=profile[lo-1];
+  const span=nextM-prevM,t=span>EPS?clamp((station-prevM)/span,0,1):0;
+  return prevY+(nextY-prevY)*t;
+}
 function makeRoadIndex(segments){
   const bins=new Map(),key=(x,z)=>`${x}:${z}`,floor=x=>Math.floor(x/CELL);
-  const active=new Map();
+  const active=new Map(),mapLengths=new Map(),ascendingProfiles=new Map();
   const add=s=>{
     if(s.logicalOnly || !Array.isArray(s.mapPoints))return;
     active.set(s.id,s);
+    const profile=s.elevationProfile;
+    ascendingProfiles.set(s.id,Array.isArray(profile)&&profile.every((p,i)=>Number.isFinite(p?.[0])&&(!i||p[0]>=profile[i-1][0])));
+    mapLengths.set(s.id,line(s.mapPoints).length);
     let station=0;
     for(let i=1;i<s.mapPoints.length;i++){
       const a=s.mapPoints[i-1],b=s.mapPoints[i],dx=b[0]-a[0],dz=b[1]-a[1],sq=dx*dx+dz*dz;
@@ -100,10 +126,15 @@ function makeRoadIndex(segments){
   segments.forEach(add);
   const nearest=(p,s,m,radius)=>{
     const [x,z]=p;let best=radius*radius;
+    const currentY=profileHeightAt(s,m,mapLengths.get(s.id),ascendingProfiles.get(s.id));
     for(let i=floor(x-radius);i<=floor(x+radius);i++)for(let j=floor(z-radius);j<=floor(z+radius);j++)for(const e of bins.get(key(i,j))||[]){
       if(active.get(e.id)!==e.owner)continue;
       if(e.id===s.id&&Math.abs(m-e.m)<125)continue;
-      best=Math.min(best,distance2(x,z,e));
+      const d2=distance2(x,z,e);if(d2>=best)continue;
+      const otherY=profileHeightAt(e.owner,e.m,mapLengths.get(e.id),ascendingProfiles.get(e.id));
+      // A 2D near-pass is a collision only on the same road level. A well-separated overpass must not veto an unrelated bend.
+      if(Number.isFinite(currentY)&&Number.isFinite(otherY)&&Math.abs(currentY-otherY)>6)continue;
+      best=Math.min(best,d2);
     }
     return Math.sqrt(best);
   };

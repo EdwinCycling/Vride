@@ -19,7 +19,7 @@ test('same Alpine Valley scales, existing graph profiles and trials remain uncha
   if(!map.has(profile))map.set(profile,createElevationProfileSampler(profile));
   return map.get(profile)(d);
  });
- const extent=Math.max(16000,Math.ceil((Math.max(...samples.map(s=>Math.max(Math.abs(s.x),Math.abs(s.z))))+2000)*2/2000)*2000);
+ const extent=Math.max(16000,Math.ceil((samples.reduce((max,s)=>Math.max(max,Math.abs(s.x),Math.abs(s.z)),0)+2000)*2/2000)*2000);
  const gridSize=760, height=new Float32Array((gridSize+1)**2).fill(380), before=height.slice(), index=makeRoadIndex(samples);
  const stamp=performance.now(), stats=applyAlpineValleyRelief({
   heights:height,gridSize,worldSize:extent,samples,nearest:index.nearest,noise:terrainNoise,

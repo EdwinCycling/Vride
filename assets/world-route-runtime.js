@@ -53,22 +53,36 @@ export function createElevationProfileSampler(profile) {
     const w1 = 2 * rightSpan + leftSpan, w2 = rightSpan + 2 * leftSpan;
     return (w1 + w2) / (w1 / before + w2 / after);
   });
+  // Normalized route profiles are ordered and stable for the sampler's lifetime.
+  // Use the *first* matching upper bracket, including duplicate chainages. Keep
+  // the existing linear search semantics for legacy/malformed, unordered data.
+  const ordered = profile.every((p,i)=>Number.isFinite(p[0]) && (!i || p[0]>=profile[i-1][0]));
   return distanceMeters => {
     if (distanceMeters <= profile[0][0]) return profile[0][1];
-    for (let index = 1; index < profile.length; index++) {
-      const next = profile[index], previous = profile[index - 1];
-      if (distanceMeters <= next[0]) {
-        const span = next[0] - previous[0];
-        if (span <= EPSILON) return next[1];
-        const t = (distanceMeters - previous[0]) / span, t2 = t * t, t3 = t2 * t;
-        const value = (2 * t3 - 3 * t2 + 1) * previous[1]
-          + (t3 - 2 * t2 + t) * span * slopes[index - 1]
-          + (-2 * t3 + 3 * t2) * next[1]
-          + (t3 - t2) * span * slopes[index];
-        return Math.max(Math.min(previous[1], next[1]), Math.min(Math.max(previous[1], next[1]), value));
+    let index = 1;
+    if (ordered) {
+      // A NaN query matched no element in the old loop, so it returns the tail.
+      if (!(distanceMeters <= profile.at(-1)[0])) return profile.at(-1)[1];
+      let lo = 1, hi = profile.length - 1;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (distanceMeters <= profile[mid][0]) hi = mid;
+        else lo = mid + 1;
       }
+      index = lo;
+    } else {
+      while (index < profile.length && !(distanceMeters <= profile[index][0])) index++;
     }
-    return profile.at(-1)[1];
+    if (index >= profile.length) return profile.at(-1)[1];
+    const next = profile[index], previous = profile[index - 1];
+    const span = next[0] - previous[0];
+    if (span <= EPSILON) return next[1];
+    const t = (distanceMeters - previous[0]) / span, t2 = t * t, t3 = t2 * t;
+    const value = (2 * t3 - 3 * t2 + 1) * previous[1]
+      + (t3 - 2 * t2 + t) * span * slopes[index - 1]
+      + (-2 * t3 + 3 * t2) * next[1]
+      + (t3 - t2) * span * slopes[index];
+    return Math.max(Math.min(previous[1], next[1]), Math.min(Math.max(previous[1], next[1]), value));
   };
 }
 
@@ -140,7 +154,7 @@ export function createWorldRouteRuntime({
       const ratio = point[0] / segment.lengthMeters;
       point[1] += startOffset + (endOffset - startOffset) * ratio;
     }
-    segment.sampleElevation = createElevationProfileSampler(profile);
+    segment.sampleElevation = segment.nativePoseAt ? m=>segment.nativePoseAt(m).y : createElevationProfileSampler(profile);
   }
   for (const [nodeId, edgeIds] of incident) {
     if (!edgeIds.length) throw new Error(`Node "${nodeId}" is disconnected from every segment`);
@@ -170,9 +184,12 @@ export function createWorldRouteRuntime({
     }
   }
 
-  function orientSegment(segment, fromNodeId) {
+  function orientSegment(segment, fromNodeId, planned = null) {
     if (segment.from === segment.to) {
-      const reversed = direction === 'reverse';
+      // A closed edge has identical endpoints. Explicit reversed circuit legs
+      // work with the usual forward runtime, and the existing global reverse
+      // request still reverses closed edges of a forward itinerary.
+      const reversed = planned?.reverse === true || direction === 'reverse';
       return { fromNodeId, toNodeId: fromNodeId, reversed };
     }
     if (segment.from === fromNodeId) return { fromNodeId, toNodeId: segment.to, reversed: false };
@@ -180,16 +197,34 @@ export function createWorldRouteRuntime({
     throw new Error(`Segment "${segment.id}" is disconnected from node "${fromNodeId}"`);
   }
 
-  function branchesAt(nodeId) {
+  // Track Gate's authored left/right and reverse branches must remain stable for
+  // the synthetic starting approach and temporary retrace legs. Only the two
+  // genuine access-road arrivals need geometric selection for Mountain of Death.
+  function useNativeDynamicJunction(nodeId, previousEdgeId) {
+    if (!junctions.get(nodeId)?.nativeDynamicJunction || !previousEdgeId) return false;
+    return nodeId !== 'track-gate' || ['alpine-fork-to-track','track-to-death-fork'].includes(previousEdgeId);
+  }
+  function branchesAt(nodeId, previousEdgeId=null) {
     const junction = junctions.get(nodeId);
+    if(useNativeDynamicJunction(nodeId,previousEdgeId)){
+      const outVector=edge=>{const points=edge.from===nodeId?edge.points:[...edge.points].reverse(),a=points[0],b=points[Math.min(5,points.length-1)];return [b[0]-a[0],b[1]-a[1]];};
+      const incoming=segments.get(previousEdgeId);if(incoming&&incident.get(nodeId).includes(previousEdgeId)){
+        const v=outVector(incoming),heading=Math.atan2(-v[1],-v[0]),choices=incident.get(nodeId).filter(id=>id!==previousEdgeId).map(id=>{const e=segments.get(id),w=outVector(e),a=Math.atan2(Math.sin(Math.atan2(w[1],w[0])-heading),Math.cos(Math.atan2(w[1],w[0])-heading));return {edge:id,label:e.name,angle:a,default:false};}).sort((a,b)=>a.angle-b.angle);
+        if(choices.length===2){choices[0].side='left';choices[1].side='right';if(Math.abs(choices[0].angle)<.25)choices[0].side='straight';else if(Math.abs(choices[1].angle)<.25)choices[1].side='straight';}
+        else choices.forEach((b,i)=>b.side=i===0?'left':i===1?'straight':'right');
+        const preferred=(nodeId==='track-gate'&&previousEdgeId==='alpine-fork-to-track'?choices.find(b=>b.edge==='track-loop'):nodeId==='hill-summit'?choices.find(b=>b.edge==='greenfell-descent')??choices.find(b=>b.edge==='greenfell-climb'):nodeId==='valley-junction'?(previousEdgeId==='greenfell-valley-link'?choices.find(b=>b.edge==='valley-link-to-a'):choices.find(b=>b.edge==='greenfell-valley-link')):incoming.nativeRouteSection?choices.find(b=>segments.get(b.edge).nativeRouteSection):null)??choices.reduce((a,b)=>Math.abs(a.angle)<Math.abs(b.angle)?a:b);
+        if(preferred)preferred.default=true;return choices;
+      }
+    }
     const branches = direction === 'reverse' && junction?.reverseBranches?.length
       ? junction.reverseBranches
       : (junction?.branches || []);
     return branches.filter(branch => incident.get(nodeId).includes(branch.edge));
   }
 
-  function selectBranch(nodeId, cadenceStoppedMs = 0) {
-    const branches = branchesAt(nodeId);
+  function selectBranch(nodeId, cadenceStoppedMs = 0, previousEdgeId=null) {
+    const branches = branchesAt(nodeId,previousEdgeId);
+    if(useNativeDynamicJunction(nodeId,previousEdgeId)&&branches.length){const paused=cadenceStoppedMs>=control.pauseDurationMs&&control.pauseDurationMs>0,selected=branches.find(b=>paused?!b.default:b.default)||branches[0];return {edgeId:selected.edge,side:selected.side,diverted:paused};}
     const side = cadenceStoppedMs >= control.pauseDurationMs && control.pauseDurationMs > 0
       ? control.cadencePauseSide
       : control.defaultSide;
@@ -221,10 +256,10 @@ export function createWorldRouteRuntime({
 
   function chooseNextEdge(nodeId, previousEdgeId, cadenceStoppedMs, requestedSide = null) {
     if (requestedSide) {
-      const requested = branchesAt(nodeId).find(branch => branch.side === requestedSide);
+      const requested = branchesAt(nodeId,previousEdgeId).find(branch => branch.side === requestedSide);
       if (requested) return { edgeId: requested.edge, side: requested.side, diverted: false };
     }
-    const selected = selectBranch(nodeId, cadenceStoppedMs);
+    const selected = selectBranch(nodeId, cadenceStoppedMs,previousEdgeId);
     if (selected) return selected;
     const edges = incident.get(nodeId);
     const onward = edges.filter(edgeId => edgeId !== previousEdgeId);
@@ -239,9 +274,9 @@ export function createWorldRouteRuntime({
 
   function makeLeg(edgeId, fromNodeId, globalStartMeters, planIndex = null) {
     const segment = segments.get(edgeId);
-    const oriented = orientSegment(segment, fromNodeId);
-    const points = oriented.reversed ? [...segment.points].reverse() : segment.points;
     const planned = planIndex === null ? null : plannedLegs?.[planIndex];
+    const oriented = orientSegment(segment, fromNodeId, planned);
+    const points = oriented.reversed ? [...segment.points].reverse() : segment.points;
     const lengthMeters = planned?.routeLengthMeters === undefined ? segment.lengthMeters : Number(planned.routeLengthMeters);
     return { edgeId, segment, ...oriented, lengthMeters, points, samplePosition: createPolylineSampler(points), startMeters: globalStartMeters, planIndex, announced: false, cadenceStoppedMs: 0, chosenBranch: null, remoteBranchSelection: null };
   }
@@ -251,11 +286,13 @@ export function createWorldRouteRuntime({
     const canonicalProgress = leg.reversed ? leg.segment.lengthMeters - local : local;
     const elevation = leg.segment.sampleElevation(canonicalProgress);
     const shared = leg.segment.sharedRoad?.sample(canonicalProgress / leg.segment.lengthMeters);
-    const [x, z] = shared ? [shared.x, shared.z] : leg.samplePosition(local / leg.segment.lengthMeters);
+    const native=leg.segment.nativePoseAt?.(canonicalProgress);
+    const [x, z] = native ? [native.x,native.z] : shared ? [shared.x, shared.z] : leg.samplePosition(local / leg.segment.lengthMeters);
     // Rider and pavement share a visual surface; grade and activity elevation
     // continue to follow the recorded profile, not the deduplicated visual mesh.
     const surfaceKind = leg.segment.kind;
-    return { x, y: shared?.y ?? elevation, z, segmentId: leg.edgeId, segmentProgressMeters: local, elevationMeters: elevation,
+    return { x, y: native?.y ?? shared?.y ?? elevation, z, segmentId: leg.edgeId, segmentProgressMeters: local, elevationMeters: elevation,
+      ...(native?{nativeGradePercent:leg.segment.nativeGradeAt(canonicalProgress)*(leg.reversed?-1:1)}:{}),
       ...(surfaceKind ? {surfaceKind} : {}) };
   }
 
@@ -393,8 +430,8 @@ export function createWorldRouteRuntime({
         insideDecisionStrip: inDecisionStrip,
         cadenceStoppedMs: currentLeg.cadenceStoppedMs,
         chosenBranch: currentLeg.chosenBranch,
-        choices: plannedLegs ? [] : branchesAt(currentLeg.toNodeId).map(branch => ({
-          direction: branch.side, edgeId: branch.edge,
+        choices: plannedLegs ? [] : branchesAt(currentLeg.toNodeId,currentLeg.edgeId).map(branch => ({
+          direction: branch.side, edgeId: branch.edge, default:branch.default===true,
           label: branch.label || segments.get(branch.edge)?.name || branch.edge
         }))
       } : null
@@ -501,7 +538,11 @@ export function createWorldRouteRuntime({
     nodes.set(turnNodeId, { id: turnNodeId, x: start.x, y: start.z, elevationMeters: start.y });
     incident.set(turnNodeId, []);
     const segment = { id, from: turnNodeId, to: previousNodeId, lengthMeters: local, kind: start.surfaceKind, mapPoints, points: mapPoints, elevationProfile, profile: elevationProfile, sampleElevation: createElevationProfileSampler(elevationProfile), surfaceRetrace: { parent: retrace, start: local } };
-    if (retrace.segment.sharedRoad) {
+    if (retrace.segment.nativePoseAt) {
+      segment.nativePoseAt=distance=>sampleLeg(retrace,local-distance);
+      segment.nativeGradeAt=distance=>-sampleLeg(retrace,local-distance).nativeGradePercent;
+      segment.sampleElevation=distance=>segment.nativePoseAt(distance).elevationMeters;
+    } else if (retrace.segment.sharedRoad) {
       // Evaluate the parent leg's path directly instead of cutting curves on
       // the turnaround's 25-metre sampled profile.
       segment.sharedRoad = { sample: ratio => sampleLeg(retrace, local * (1 - ratio)) };
@@ -519,7 +560,7 @@ export function createWorldRouteRuntime({
     const state = getState();
     const junction = state.junction;
     if (plannedLegs || !junction?.announced || junction.id !== junctionId || !['left', 'straight', 'right'].includes(side)) return false;
-    const branch = branchesAt(junctionId).find(option => option.side === side);
+    const branch = branchesAt(junctionId,currentLeg.edgeId).find(option => option.side === side);
     if (!branch) return false;
     currentLeg.remoteBranchSelection = { side, edgeId: branch.edge };
     return { junctionId, side, edgeId: branch.edge, label: branch.label || segments.get(branch.edge)?.name || branch.edge };

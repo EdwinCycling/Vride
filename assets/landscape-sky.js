@@ -1,5 +1,9 @@
 /** A single periodic directional atlas in place of expensive stacked noise in fair skies.
  * Baked depth (R), sun-facing relief (G), wisps (B); no fixed sun or photographic ground. */
+export function openSkyStrength(wx,night=0){
+ const sunlit=Math.max(0,Math.min(1,1-wx.dome*1.22))*Math.max(0,1-wx.paint);
+ return sunlit*(1-Math.max(0,Math.min(1,Number(night)||0)));
+}
 export async function makeOpenSky(THREE,scene,sunDir){
  let texture;
  try{texture=await new THREE.TextureLoader().loadAsync(new URL('./vride-cloudbanks.webp?v=1',import.meta.url).href);}
@@ -34,6 +38,7 @@ export async function makeOpenSky(THREE,scene,sunDir){
   }`
  }));
  layer.frustumCulled=false;layer.renderOrder=1;layer.name='Weather-lit horizon and cloudbanks';scene.add(layer);
- return{update(farm,wx,time){u.uStrength.value=Math.max(0,Math.min(1,1-wx.dome*1.22))*Math.max(0,1-wx.paint);
-  u.uClock.value=time;u.uFarm.value=farm;layer.visible=u.uStrength.value>.015;return u.uStrength.value;}};
+ let lastWx={dome:0,paint:0},night=0;
+ function applyStrength(){u.uStrength.value=openSkyStrength(lastWx,night);layer.visible=u.uStrength.value>.015;return u.uStrength.value;}
+ return{update(farm,wx,time){lastWx=wx;u.uClock.value=time;u.uFarm.value=farm;return applyStrength();},setNight(value){night=value;return applyStrength();}};
 }

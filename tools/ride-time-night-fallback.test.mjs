@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
+import {createRideTimeScene} from '../assets/ride-time-scene.js';
+test('deep night disables daylight fallback and restores standard sky',()=>{
+ const scene=new T.Scene();scene.fog=new T.FogExp2(0x7799aa,.0007);const originalBackground=new T.Color(0x7799aa);scene.background=originalBackground;
+ const camera=new T.PerspectiveCamera(),sun=new T.DirectionalLight(),hemi=new T.HemisphereLight(),sunDir=new T.Vector3(1,.5,0),sky={visible:true,material:{uniforms:{sunPosition:{value:sunDir.clone()}}}};
+ const readout={hidden:true,dataset:{},querySelector(){return {textContent:''};}},renderer={toneMappingExposure:1};
+ const skyUniforms={uH:{value:new T.Vector3(.5,.6,.7)},uZ:{value:new T.Vector3(.1,.2,.3)},uA:{value:0},uPaint:{value:0}};
+ const weather={sun:10,hemi:2.2,fogCol:[.5,.6,.7],dome:0,expo:1};
+ const fx=createRideTimeScene(T,{scene,camera,sky,dome:null,sun,sunDir,hemi,renderer,readout});
+ const base={elapsed:0,route:'leuven',pose:{x:0,y:0,z:0,tx:1,tz:0},weather,skyUniforms,renderAt:1000,now:Date.UTC(2026,11,22,12)};
+ const lamp=scene.children.find(o=>o.name==='Ride time bicycle headlamp');assert.ok(lamp.visible);assert.equal(lamp.intensity,0);
+ const lights=fx.step({...base,mode:'dark'});assert.equal(lights.night,1);assert.equal(sky.visible,false);assert.equal(scene.background.getHex(),0x02050a);assert.ok(lamp.visible&&lamp.intensity>0);
+ fx.step({...base,mode:'standard'});assert.equal(sky.visible,true);assert.equal(scene.background,originalBackground);assert.ok(lamp.visible);assert.equal(lamp.intensity,0);
+ const noon=fx.step({...base,mode:'virtual',elapsed:0,renderAt:1400});assert.equal(noon.day,1);assert.equal(lamp.intensity,0);assert.ok(lamp.visible);
+ const midnight=fx.step({...base,mode:'virtual',elapsed:1800,renderAt:1800});assert.equal(midnight.night,1);assert.ok(lamp.visible&&lamp.intensity>0);
+ fx.step({...base,mode:'real',now:Date.UTC(2026,5,21,12),renderAt:2200});assert.equal(lamp.intensity,0);assert.ok(lamp.visible);
+ fx.step({...base,mode:'standard',renderAt:2600});assert.equal(lamp.intensity,0);assert.equal(scene.background,originalBackground);
+});

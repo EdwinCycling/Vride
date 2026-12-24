@@ -33,7 +33,7 @@ test('both beach/pond exclusions and steep terrain reject plots instead of flatt
 test('default styles attach to the same edge IDs as the world circuits and loads use shipped GLB files',()=>{
  const edges=new Set(WORLD_MAP_GRAPH.segments.map(s=>s.id));
  const circuitEdges=new Set(WORLD_CIRCUITS.flatMap(r=>r.edges.map(e=>e.replace(/^-/,'').split('@')[0])));
- assert.deepEqual(new Set(SETTLEMENT_ZONES.map(z=>z[2])),new Set(['lowlands','italy','paris']));
+ assert.deepEqual(new Set(SETTLEMENT_ZONES.map(z=>z[2])),new Set(['lowlands','italy','paris','borderlands']));
  for(const [id] of SETTLEMENT_ZONES){assert.ok(edges.has(id),id);assert.ok(circuitEdges.has(id),id);}
  for(const file of ['paris.luik','paris.mansarde','paris.etalage','como.sole','como.rosa','como.corte','como.campanile','schoorsteen-Lite','zaagtand-Lite']){
   const data=readFileSync(new URL('../assets/settlement-kit/'+file+'.glb',import.meta.url));
@@ -59,4 +59,15 @@ test('a water strip prevents a connecting entrance but leaves dry yards buildabl
  assert.ok(village.yard.paths.some(p=>p.kind==='walk'));
  assert.ok(!village.yard.paths.some(p=>p.kind==='entry'));
  assert.ok(village.yard.paths.flatMap(p=>p.sections.flat()).every(q=>!wet(q.x,q.z)));
+});
+
+
+test('Borderlands settlement variety is on physical first-pass roads, with safe dry yards and stone walls',()=>{
+ const zones=SETTLEMENT_ZONES.filter(z=>z[2]==='borderlands');
+ assert.equal(zones.length,5);
+ assert.ok(zones.filter(([id])=>id==='tuesday-border-route').every(([,f])=>f<.5818));
+ assert.deepEqual(new Set(zones.map(z=>z[3])),new Set(['farm','hamlet','village']));
+ const [site]=planSettlementKit({...dry,samples:line('tuesday-border-route'),zones:[['tuesday-border-route',.49,'borderlands','village']]});
+ assert.ok(site.yard.fences.some(f=>f.mode==='wall'));
+ assert.ok(site.objects.every(o=>Math.abs(o.z)-o.d/2>5));
 });

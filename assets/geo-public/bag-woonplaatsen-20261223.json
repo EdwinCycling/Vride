@@ -1,0 +1,43 @@
+{
+  "source": "https://api.pdok.nl/kadaster/bag/ogc/v2/collections/woonplaats/items",
+  "license": "PDM-1.0",
+  "snapshotDate": "2026-12-23",
+  "pageCount": 9,
+  "featureCount": 2503,
+  "sourceFeatureCount": 2623,
+  "rawVertices": 1887522,
+  "simplifiedVertices": 143202,
+  "droppedDegeneratePolygons": 0,
+  "toleranceDegrees": 0.00018,
+  "quantization": 100000,
+  "uncertaintyMeters": 100,
+  "pageHashes": [
+    "fdeda1f5fa214d7dde4e9c3cb9c1464ecfd4edf9082f2183da823c4525f78d38",
+    "bb222d0c922baf9825660eeb7ee05f94c3d4ddbc3cee47dd055fb320ec4eba79",
+    "944f698c48428b059834d14368fcdc363c9c12338f3a9275fcbf5abdb736315d",
+    "c9052f7a01a3c3462a223fb8c7e5f9fe139c41bb04aedf947ff7c8f1bb771687",
+    "871093bc2410179667def674795a854eae56df489566fcb74c2841a1990830c9",
+    "5f235e421362960ea29c570d8d2d394e86ee429d4df017b5fed11d6bdee1d2da",
+    "36a34bc8ba77a98b916f53f9aad9f2552a98f5dd49a46dd86bffe458eacd0cdb",
+    "793e292f83f55e4b35a0cc4a55a9ef6d8edf29ada3c3f361d9c9f8a193af248e",
+    "b21902f5d7c7b59f6de86e1d3b088b673e255f9790f24ecd6113b5bc944fe15c"
+  ],
+  "sourceTimes": [
+    "2026-12-23T10:02:17Z",
+    "2026-12-23T10:02:29Z",
+    "2026-12-23T10:02:54Z",
+    "2026-12-23T10:03:19Z",
+    "2026-12-23T10:03:34Z",
+    "2026-12-23T10:03:48Z",
+    "2026-12-23T10:04:09Z",
+    "2026-12-23T10:04:39Z",
+    "2026-12-23T10:04:51Z"
+  ],
+  "sha256": "379ab69af09d04f9810414bb9aa370e4d5f9f64bcd4a4c0e41e030201d054696",
+  "plainSha256": "00580f0cb1bac4092fb3d759a6767310d1bf58d34a3f8b94fb6c13e22204f0d5",
+  "compressedBytes": 523528,
+  "plainBytes": 1312649,
+  "licenseSource": "https://api.pdok.nl/kadaster/bag/ogc/v2?f=html",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "attribution": "Kadaster (LV-BAG) / PDOK"
+}

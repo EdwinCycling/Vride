@@ -5,6 +5,7 @@ import { buildWorldRouteGeometry, routePolylineLength } from '../assets/world-ro
 import { WORLD_GPX_ROUTES } from '../assets/world-gpx-route-data.js';
 import { WORLD_MAP_GRAPH } from '../assets/world-map-graph.js';
 import { createElevationProfileSampler, createWorldRouteRuntime } from '../assets/world-route-runtime.js';
+import { createWorldRoadLayout } from '../assets/ride-surface.js';
 
 test('multi-lap Vlaanderen shares one physical road while keeping the route source and distance untouched', () => {
   const segments = buildWorldRouteGeometry(WORLD_MAP_GRAPH).segments.filter(s=>s.kind==='gpx-route');
@@ -32,7 +33,7 @@ test('multi-lap Vlaanderen shares one physical road while keeping the route sour
   }
   assert.ok(removed['tuesday-flanders-route']>10_500,JSON.stringify(removed));
   assert.ok(removed['tuesday-border-route']>3_000,JSON.stringify(removed));
-  assert.ok(removed['pienza-route']>2_000,JSON.stringify(removed));
+  assert.equal(removed['pienza-route'],0,'new authored Pienza must not reuse overlapping pavement');
   assert.ok(removed['leuven-city-route']<310,JSON.stringify(removed));
 });
 
@@ -148,4 +149,63 @@ test('Borderlands certifies a whole forward replay and rejects a vertically sepa
   assert.equal(stacked.ranges.length,0);
   const signedDrift=createSharedRoadCorridor(bridge,r=>r<phase?100:r<(1+phase)/2?92:108,replay);
   assert.ok(signedDrift.ranges.length>0,'same alignment is allowed only with road-like signed drift evidence');
+});
+
+test('Borderlands shared-pavement entrance has no metre-scale vertical wall after the overpass',()=>{
+  const edge=buildWorldRouteGeometry(WORLD_MAP_GRAPH).segments.find(r=>r.id==='tuesday-border-route');
+  const elevation=createElevationProfileSampler(edge.elevationProfile);
+  const c=createSharedRoadCorridor(edge.mapPoints,r=>elevation(r*edge.lengthMeters),sharedRoadOptionsFor(edge));
+  const prior=c.sample(17578/edge.lengthMeters),next=c.sample(17648/edge.lengthMeters);
+  assert.ok(Math.abs(prior.y-elevation(17578))<.03,'preserve underpass approach clearance');
+  assert.ok(Math.abs(next.y-c.sample(c.pavementOwnerAt(17648/edge.lengthMeters).ratio).y)<.12);
+  for(let m=17579;m<=17648;m++){
+    const a=c.sample((m-1)/edge.lengthMeters),b=c.sample(m/edge.lengthMeters);
+    assert.ok(Math.abs(b.y-a.y)<.22,`vertical step at ${m}: ${b.y-a.y} m`);
+  }
+});
+
+
+test('Borderlands replay seam triangles and the tyre support both remain gradual after clipping',()=>{
+ const edge=buildWorldRouteGeometry(WORLD_MAP_GRAPH).segments.find(r=>r.id==='tuesday-border-route');
+ const elevation=createElevationProfileSampler(edge.elevationProfile);const heightAt=(_profile,m)=>elevation(m);
+ edge.sharedRoad=createSharedRoadCorridor(edge.mapPoints,r=>elevation(r*edge.lengthMeters),sharedRoadOptionsFor(edge));
+ const layout=createWorldRoadLayout(edge,heightAt), pieces=layout.chunks.flatMap(c=>c.runs);
+ const row=r=>{const p=layout.row(r);return[p.a,p.b]},clip=makeRoadSeamClipper(edge.sharedRoad,pieces,row);
+ for(const piece of pieces){
+  if(piece.to*edge.lengthMeters<17578||piece.from*edge.lengthMeters>17650)continue;
+  let a=row(piece.from);
+  for(let i=1;i<=piece.steps;i++){
+   const r=piece.from+(piece.to-piece.from)*i/piece.steps,b=row(r),m=r*edge.lengthMeters;
+   if(m>=17578&&m<=17650)for(const tri of [[a[0],a[1],b[0]],[a[1],b[1],b[0]]])for(const poly of clip.clip(r,tri)){
+    for(let k=0;k<poly.length;k++){
+     const p=poly[k],q=poly[(k+1)%poly.length],gap=Math.hypot(p[0]-q[0],p[2]-q[2]);
+     assert.ok(Math.abs(p[1]-q[1])<=.23*gap+.006,`steep clipped triangle at ${m}`);
+    }
+   }
+   a=b;
+  }
+ }
+ let prev;
+ for(let m=17578;m<=17650;m++){
+  const [a,b]=row(m/edge.lengthMeters),x=(a[0]+b[0])/2,z=(a[2]+b[2])/2,y=(a[1]+b[1])/2;
+  const ground=clip.surfaceHeight(x,z,y);
+  assert.ok(Number.isFinite(ground),`missing tyre surface at ${m}`);
+  assert.ok(Math.abs(ground-y)<.15,`wrong road ownership at ${m}`);
+  if(prev!==undefined)assert.ok(Math.abs(ground-prev)<.23,`step at ${m}`);
+  prev=ground;
+ }
+});
+
+
+test('Borderlands approach stays physically separated until the two road heights agree',()=>{
+ const edge=buildWorldRouteGeometry(WORLD_MAP_GRAPH).segments.find(r=>r.id==='tuesday-border-route');
+ const elevation=createElevationProfileSampler(edge.elevationProfile);const length=edge.lengthMeters;
+ const c=createSharedRoadCorridor(edge.mapPoints,r=>elevation(r*length),sharedRoadOptionsFor(edge));
+ const owner=Array.from({length:401},(_,i)=>c.sample((i*.25)/length));
+ for(let m=17578;m<=17648;m+=.5){
+  const p=c.sample(m/length);let d=Infinity,y;
+  for(let i=1;i<owner.length;i++){const a=owner[i-1],b=owner[i],x=b.x-a.x,z=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z)));const gap=Math.hypot(p.x-a.x-x*t,p.z-a.z-z*t);if(gap<d){d=gap;y=a.y+t*(b.y-a.y);}}
+  if(d<7.5)assert.ok(Math.abs(y-p.y)<.045,`overlapping asphalt at ${m}: ${d}m horizontal / ${y-p.y}m vertical`);
+ }
+ assert.ok(c.pavementOwnerAt(17650/length).ratio<.01,'fully joined the earlier road');
 });

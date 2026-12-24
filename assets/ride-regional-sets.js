@@ -15,6 +15,7 @@ export function planRouteSetPieces({samples,ground,near,shore,isWater}){
    }
   }
  };
+ lay('wind-shelter','windy-canyon',1220,1450,[18,22,28,34],4.3,'schuilhuis',5.2);
  lay('mtb-hut','pine-hollow-mtb',4220,4520,[17,21,26,34],4.3,'schuilhuis',5.9);
  lay('flanders-shed','tuesday-flanders-access',52,480,[25,29,39,46],6.3,'schuilstal',9.4);
  const alpine=samples.filter(p=>p.segmentId==='stelvio-ridge-continuation');
@@ -38,6 +39,20 @@ export function regionalModelScale(size,length,kind){
  const scale=length/footprint;
  return kind==='coast-ferry'?scale:Math.min(scale,(kind==='flanders-shed'?3.35:2.85)/h);
 }
+// A wind shelter should look like weathered outdoor timber, not fresh painted
+// playground furniture. Clone only the mounted variant materials; retain GLB.
+export function weatherWindShelterMaterials(T,model){
+ const cache=new Map();
+ const material=m=>{
+  if(!m?.color)return m;if(cache.has(m))return cache.get(m);
+  const n=m.clone(),name=m.name||'';
+  if(/^Lariks/i.test(name)){const c=m.color,L=.26*c.r+.54*c.g+.20*c.b;n.color.lerp(new T.Color(L*.88,L*.76,L*.61),.65).multiplyScalar(.82);n.roughness=.96;}
+  else if(/Grachtgroen/i.test(name)){n.color.setRGB(.055,.058,.050);n.roughness=.92;}
+  else if(/Beslag/i.test(name)){n.color.setRGB(.045,.044,.039);n.roughness=.73;}
+  cache.set(m,n);return n;
+ };
+ model.traverse(o=>{if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(material):material(o.material);});
+}
 export function mountRouteSetPieces(T,scene,sites,report){
  const root=new T.Group();scene.add(root);root.name='Regional route landmarks';
  const visible=new Map(),progress=new Map(),problems=[];
@@ -54,6 +69,7 @@ export function mountRouteSetPieces(T,scene,sites,report){
    const bounds=new T.Box3().setFromObject(model),sz=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3());
    const scale=regionalModelScale(sz,site.target,site.kind);
    if(!Number.isFinite(scale)||scale<=0)throw new Error('Empty model');
+   if(site.kind==='wind-shelter')weatherWindShelterMaterials(T,model);
    model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
    g.name=site.kind;g.add(model);
    if(site.kind==='coast-ferry'&&sz.x>sz.z)g.rotation.y=site.yaw-Math.PI/2;

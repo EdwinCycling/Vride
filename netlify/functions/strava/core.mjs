@@ -4,10 +4,21 @@ export const STATE_TTL_MS = 10 * 60 * 1000;
 export const MAX_TCX_CHARS = 900_000;
 const STATE_PATTERN = /^[a-f0-9]{64}$/;
 const RIDE_ID_PATTERN = /^[a-zA-Z0-9_-]{1,100}$/;
+export function uploadPreviewActivityId(doc,uid,rideId){
+  if(!doc||doc.uid!==uid||doc.rideId!==rideId||doc.value?.error||!doc.value?.activityId)return null;
+  const value=doc.value.activityId;if(typeof value==='number'&&!Number.isSafeInteger(value))return null;
+  const id=String(value);return /^[1-9]\d{0,19}$/.test(id)?id:null;
+}
+const PREVIEW_CONSENT = 'strava-read-preview-v2', PREVIEW_COOLDOWN_MS = 15 * 60 * 1000, PREVIEW_PAGE_SIZE = 200, PREVIEW_MAX_PAGES = 2;
+const cyclingTypes = new Set(['Ride','VirtualRide','MountainBikeRide','GravelRide','EBikeRide','EMountainBikeRide','Handcycle','Velomobile']);
+const hasScope=(scope,name)=>String(scope||'').split(/[ ,]+/).includes(name);
+const canRead=scope=>hasScope(scope,'activity:read')||hasScope(scope,'activity:read_all');
+const consented=connection=>Boolean(connection&&connection.previewConsentVersion===PREVIEW_CONSENT&&Number.isFinite(connection.previewConsentAt)&&connection.previewConsentAt>0&&canRead(connection.scope));
+const cooldownSeconds=(value,now)=>{const number=Number(value),seconds=value&&Number.isFinite(number)?number:(Date.parse(value||'')-now)/1000;return Math.ceil(Math.max(PREVIEW_COOLDOWN_MS/1000,Math.min(86400,Number.isFinite(seconds)?seconds:0)));};
 const hash = value => createHash('sha256').update(value).digest('hex');
-const json = (body, status = 200) => Response.json(body, {
+const json = (body, status = 200, headers = {}) => Response.json(body, {
   status,
-  headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+  headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers },
 });
 
 export function validTcx(value) {
@@ -73,6 +84,9 @@ async function accessToken({ uid, store, config, fetchImpl, now }) {
 export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = fetch, now = Date.now }) {
   if (!verifyIdToken || !store || !config) throw new TypeError('Missing Strava handler dependency.');
   const configured = () => Boolean(config.clientId && config.clientSecret && config.callbackUrl && config.appOrigin);
+  const previewEnabled = () => configured() && config.readPreviewEnabled === true;
+  const previewDisabled = () => json({error:'Strava new-ride preview is not enabled.'},403);
+  const retryResponse = retryAfter => json({error:'Strava preview is rate limited. Try again later.',retryAfter},429,{'Retry-After':String(retryAfter)});
 
   return async function handler(request) {
     const url = new URL(request.url);
@@ -105,15 +119,26 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     catch { return json({ error: 'Sign in first.' }, 401); }
     if (!uid) return json({ error: 'Sign in first.' }, 401);
 
-    if (route === 'start' && request.method === 'POST') {
+    if ((route === 'start' || route === 'start-preview') && request.method === 'POST') {
       if (!configured()) return json({ error: 'Strava is not configured.' }, 503);
+      const preview = route === 'start-preview';
+      let expectedAthleteId = null;
+      if (preview) {
+        if (!previewEnabled()) return previewDisabled();
+        const body = await readJson(request,4096);
+        if (body.consentVersion !== PREVIEW_CONSENT) return json({error:'Explicit preview consent is required.'},400);
+        const existing = await store.getConnection(uid);
+        if (!existing?.athlete?.id || !hasScope(existing.scope,'activity:write')) return json({error:'Connect Strava for activity uploads first.'},400);
+        expectedAthleteId = String(existing.athlete.id);
+      }
       const state = randomBytes(32).toString('hex');
       const stateId = hash(state);
-      await store.createState(stateId, { uid, expiresAt: now() + STATE_TTL_MS, callbackReceived: false });
+      await store.createState(stateId, { uid, expiresAt: now() + STATE_TTL_MS, callbackReceived: false,
+        ...(preview?{previewOptIn:true,expectedAthleteId}:{}) });
       const authorization = new URL('https://www.strava.com/oauth/authorize');
       authorization.search = new URLSearchParams({ client_id: String(config.clientId),
-        redirect_uri: config.callbackUrl, response_type: 'code', approval_prompt: 'auto',
-        scope: 'read,activity:write', state }).toString();
+        redirect_uri: config.callbackUrl, response_type: 'code', approval_prompt: preview?'force':'auto',
+        scope: preview?'read,activity:write,activity:read':'read,activity:write', state }).toString();
       return json({ url: authorization.toString() });
     }
 
@@ -125,6 +150,11 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       const pending = await store.consumeState(hash(state), uid, now());
       if (!pending) return json({ error: 'Strava authorization expired or already used.' }, 400);
       if (pending.denied || !pending.code) return json({ error: 'Strava authorization was cancelled.' }, 400);
+      if(pending.previewOptIn){
+        if(!previewEnabled())return previewDisabled();
+        const existing=await store.getConnection(uid);
+        if(!existing?.athlete?.id||String(existing.athlete.id)!==pending.expectedAthleteId||!hasScope(existing.scope,'activity:write'))return json({error:'Connect the same Strava account before enabling preview.'},400);
+      }
       const response = await fetchImpl('https://www.strava.com/oauth/token', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ client_id: config.clientId, client_secret: config.clientSecret,
@@ -135,21 +165,74 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       if (!token.access_token || !token.refresh_token || !Number.isFinite(token.expires_at)) {
         return json({ error: 'Strava returned an invalid token response.' }, 502);
       }
+      const scope = pending.previewOptIn && typeof token.scope==='string' && token.scope.trim() ? token.scope : pending.scope || String(token.scope || '');
+      if (pending.previewOptIn && (String(token.athlete?.id||'')!==pending.expectedAthleteId || !hasScope(scope,'activity:write'))) {
+        return json({error:'Preview approval must use your connected Strava account and retain upload permission.'},400);
+      }
+      const previewConsented=Boolean(pending.previewOptIn&&previewEnabled()&&canRead(scope));
       await store.saveConnection(uid, { accessToken: token.access_token, refreshToken: token.refresh_token,
-        expiresAt: token.expires_at, scope: pending.scope || String(token.scope || ''),
+        expiresAt: token.expires_at, scope,
         athlete: token.athlete ? { id: token.athlete.id, firstname: token.athlete.firstname || '',
-          lastname: token.athlete.lastname || '' } : null });
-      return json({ connected: true });
+          lastname: token.athlete.lastname || '' } : null,
+        ...(previewConsented?{previewConsentAt:now(),previewConsentVersion:PREVIEW_CONSENT}:{}) });
+      return json({ connected: true, ...(pending.previewOptIn?{previewConsented}:{}) });
     }
 
     if (route === 'status' && request.method === 'GET') {
       const connection = await store.getConnection(uid);
       return json({ connected: Boolean(connection), athlete: connection?.athlete || null,
-        scope: connection?.scope || null, configured: configured() });
+        scope: connection?.scope || null, configured: configured(),previewAvailable:previewEnabled(),previewConsented:previewEnabled()&&consented(connection),...(previewEnabled()&&consented(connection)?{previewLastSuccessfulAt:connection.previewLastSuccessfulAt||null,previewNextCheckAt:connection.previewNotBefore||null}:{}) });
     }
     if (route === 'disconnect' && request.method === 'POST') {
       await store.deleteConnection(uid);
       return json({ connected: false });
+    }
+
+    if (route === 'disable-preview' && request.method === 'POST') {
+      if (typeof store.disablePreview !== 'function') return json({error:'Could not disable Strava preview.'},503);
+      await store.disablePreview(uid); // No activity data have ever been stored; preserve upload credentials.
+      return json({previewConsented:false});
+    }
+
+    if (route === 'recent-preview' && request.method === 'POST') {
+      if (!previewEnabled()) return previewDisabled();
+      const body=await readJson(request,180000),after=body.after,before=body.before??Math.floor(now()/1000),excludeIds=body.excludeIds??[],nativeRideIds=body.nativeRideIds??[];
+      if(!Number.isSafeInteger(after)||!Number.isSafeInteger(before)||after<=0||after>=before||before>now()/1000||before-after>367*86400||!Array.isArray(excludeIds)||excludeIds.length>2000||excludeIds.some(id=>typeof id!=='string'||!/^\d{1,20}$/.test(id))||!Array.isArray(nativeRideIds)||nativeRideIds.length>1000||nativeRideIds.some(id=>typeof id!=='string'||!RIDE_ID_PATTERN.test(id)||id.startsWith('strava-export-')))return json({error:'A valid bounded preview range is required.'},400);
+      const excluded=new Set(excludeIds);
+      const connection=await store.getConnection(uid);
+      if (!consented(connection)||!connection.athlete?.id) return json({error:'Authorize Strava activity preview first.'},403);
+      if(typeof store.reservePreview!=='function'||typeof store.deferPreview!=='function')return json({error:'Strava preview is unavailable.'},503);
+      const reserved=await store.reservePreview(uid,now(),connection.previewConsentAt);
+      if(!reserved.allowed)return retryResponse(reserved.retryAfter||PREVIEW_COOLDOWN_MS/1000);
+      if(nativeRideIds.length){
+        if(typeof store.getUploadedActivityIds!=='function')return json({error:'Could not check the ride archive upload mappings. No preview performed.'},503);
+        try{const ids=await store.getUploadedActivityIds(uid,[...new Set(nativeRideIds)]);if(!Array.isArray(ids)||ids.length>nativeRideIds.length||ids.some(id=>typeof id!=='string'||!/^\d{1,20}$/.test(id)))throw Error('Invalid upload mappings');for(const id of ids)excluded.add(id);}
+        catch{return json({error:'Could not check the ride archive upload mappings. No preview performed.'},503);}
+      }
+      let token;
+      try{token=await accessToken({uid,store,config,fetchImpl,now});}catch{return json({error:'Could not access Strava. Reconnect before trying again.'},400);}
+      // Owner endpoint only; bounded pagination; no raw records are written to storage.
+      const seen=new Set(),recent=[];let complete=false;
+      for(let page=1;page<=PREVIEW_MAX_PAGES;page++){
+        const authorized=await store.getConnection(uid);if(!consented(authorized)||authorized.previewConsentAt!==connection.previewConsentAt)return json({error:'Strava preview authorization was withdrawn.'},403);
+        const endpoint=new URL('https://www.strava.com/api/v3/athlete/activities');endpoint.search=new URLSearchParams({after:String(after),before:String(before),page:String(page),per_page:String(PREVIEW_PAGE_SIZE)}).toString();
+        let response;try{response=await fetchImpl(endpoint.toString(),{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(10000)});}catch{return json({error:'Could not check Strava. Try again later.'},502);}
+        if(response.status===429){const retryAfter=cooldownSeconds(response.headers.get('Retry-After'),now());await store.deferPreview(uid,now()+retryAfter*1000,connection.previewConsentAt);return retryResponse(retryAfter);}
+        if(response.status===401||response.status===403){await store.disablePreview(uid,connection.previewConsentAt);return json({error:'Strava preview authorization was withdrawn.'},403);}
+        if(!response.ok)return json({error:'Could not check Strava. Try again later.'},502);
+        const rows=await response.json().catch(()=>null);if(!Array.isArray(rows)||rows.length>PREVIEW_PAGE_SIZE)return json({error:'Unexpected Strava response.'},502);
+        for(const row of rows){
+          if(row?.athlete?.id!=null&&String(row.athlete.id)!==String(connection.athlete.id))continue;
+          const kind=row?.sport_type||row?.type,started=Date.parse(row?.start_date||''),id=String(row?.id??'');
+          if(!cyclingTypes.has(kind)||!Number.isFinite(started)||started<=after*1000||started>=before*1000||!id||seen.has(id)||excluded.has(id))continue;
+          seen.add(id);recent.push({startedAt:new Date(started).toISOString(),sportType:kind});
+        }
+        if(rows.length<PREVIEW_PAGE_SIZE){complete=true;break;}
+      }
+      const current=await store.getConnection(uid);if(!consented(current)||current.previewConsentAt!==connection.previewConsentAt)return json({error:'Strava preview authorization was withdrawn.'},403);
+      if(typeof store.recordPreviewSuccess==='function'&&!await store.recordPreviewSuccess(uid,now(),connection.previewConsentAt))return json({error:'Strava preview authorization was withdrawn.'},403);
+      recent.sort((a,b)=>b.startedAt.localeCompare(a.startedAt));
+      return json({count:recent.length,complete,activities:recent.slice(0,20)});
     }
 
     if (route === 'upload' && request.method === 'POST') {

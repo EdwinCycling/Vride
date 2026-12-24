@@ -134,6 +134,7 @@ body.all-metrics-open #rideHudDock { display: none !important; }
   #rideHudDock #rideProfilePanel { grid-column: 2; grid-row: 1; }
 }
 #rideHudDock #worldCircuitHud { width: fit-content !important; white-space: normal; text-align: center; }
+#rideHudDock #rideTimeClock { width: fit-content !important; max-width: 100% !important; align-self: center; pointer-events: none; }
 #rideHudDock #surfaceStatus { width: fit-content !important; overflow-wrap: anywhere; }
 @media (max-height: 520px) {
   /* Keep the actions available in a single bar even in very short windows. */
@@ -266,4 +267,41 @@ body.clean #rideHudDock .race-hud:not([hidden]) { display: none !important; }
   #rideHudDock #metrics:not(.sidebar) .metric-group-title {
     display:flex; grid-column:1/-1; margin:0; line-height:1.2; font-size:10px; letter-spacing:.06em;
   }
+}
+
+
+/* One scrolling container per rail. Never nest a second KPI scrollbar. */
+#rideHudDock .ride-dock-info #metrics,
+#rideHudDock .ride-dock-info #metrics.sidebar,
+#rideHudDock .ride-dock-info #metrics:not(.sidebar),
+body.world-race-active #rideHudDock .ride-dock-info #metrics:not(.sidebar) {
+  flex:none; width:100% !important; max-height:none !important; overflow:visible !important;
+}
+#rideHudDock .ride-dock-info {overflow-x:hidden;overflow-y:auto;}
+@media(min-width:1350px){
+ #rideHudDock {--ride-info-width:clamp(355px,27vw,400px);}
+ #rideHudDock .ride-dock-body {grid-template-columns:minmax(0,var(--ride-info-width)) minmax(0,1fr) minmax(0,var(--ride-side-width));}
+ #rideHudDock #rideProfilePanel:not([hidden]) {grid-template-columns:var(--ride-info-width) minmax(0,1fr) var(--ride-side-width);}
+ #rideHudDock #metrics:not(.sidebar) .metric-group {grid-template-columns:repeat(4,minmax(0,1fr));}
+ #rideHudDock #metrics:not(.sidebar) .metric-zone {grid-column:1/-1;}
+}
+/* The climb replaces the minimap temporarily. Keep a single climb card;
+   secondary riders remain available unless a short screen would clip it. */
+body.climb-card-occupies:not(.world-race-active) #rideHudDock #rideGpxMap,
+body.climb-card-occupies:not(.world-race-active) #rideHudDock #climbKmMarker {display:none!important;}
+body.climb-card-occupies:not(.world-race-active) #rideHudDock #climbEventHud.expanded {max-height:none!important;overflow:visible!important;}
+body.climb-card-occupies:not(.world-race-active) #rideHudDock .ride-dock-route {overflow-x:hidden;}
+body.climb-card-occupies:not(.world-race-active) #rideHudDock #onlineRidersPanel {display:none!important;}
+@media(max-height:820px){
+ body.climb-card-occupies:not(.world-race-active) #rideHudDock #pacerPanel {display:none!important;}
+ body.climb-card-occupies:not(.world-race-active) #rideHudDock #climbEventHud .climb-event-value {padding:4px 6px;}
+}
+@media(max-width:480px){body.climb-card-occupies:not(.world-race-active) #rideHudDock #climbEventHud:not([hidden]) {display:block!important;}}
+
+/* On a wide screen the ordinary grid is four across, even if the body
+   container also has vertical room. Grouped sidebar remains a separate mode. */
+@media (min-width:1350px) {
+ #rideHudDock #metrics:not(.sidebar) {grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+ #rideHudDock #metrics:not(.sidebar) .metric-group {display:contents;}
+ #rideHudDock #metrics:not(.sidebar) .metric-group-title {display:none;}
 }

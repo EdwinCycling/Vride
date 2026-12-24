@@ -17,12 +17,15 @@ const index=makeRoadIndex(makeRoadSamples(g.segments,height)),frameAt=(id,s)=>la
 const data=planPassFurniture(g,frameAt,{clear}),summits=data.filter(e=>e.kind==='summit');
 
 test('only signed timed climbs + the actual first descending edges; no humps, repeated itineraries or imaginary climbs',()=>{
-  assert.equal(data.length,10);
-  assert.deepEqual(summits.map(e=>[e.id,e.station,e.stats.height]),[['greenfell-climb',6800,415],['stelvio-ai-climb',13920,1274]]);
-  assert.deepEqual(data.filter(e=>e.kind==='approach').map(e=>e.remaining),[250,250]);
+  assert.equal(data.length,15);
+  const timed=eventDescriptors(g).filter(e=>e.kind==='summit');
+  assert.deepEqual(timed.map(e=>[e.id,e.station,e.stats.height]),[['greenfell-climb',6800,415],['stelvio-ai-climb',13920,1274],['mountain-death-native-ascent',6800,417]]);
+  assert.deepEqual(summits.map(e=>[e.id,e.stats.height]),[['greenfell-climb',415],['stelvio-ai-climb',1274],['mountain-death-native-ascent',417]]);
+  for(const arch of summits){const timer=timed.find(e=>e.id===arch.id);assert.ok([0,3,7,12,18,24,36].includes(timer.station-arch.station),'physical arch may move back only to a screened safe offset; timer stays unchanged');}
+  assert.deepEqual(data.filter(e=>e.kind==='approach').map(e=>e.remaining),[250,250,250]);
   const down=data.filter(e=>e.kind==='descent').map(e=>[e.id,e.dir,+e.stats.km.toFixed(3),e.stats.gain]);
-  assert.deepEqual(down,[['greenfell-climb',-1,6.8,315],['greenfell-descent',1,6.994,315],['stelvio-ai-climb',-1,13.92,1174],['stelvio-ridge-continuation',1,5.449,447]]);
-  assert.equal(eventDescriptors({...g,segments:[...g.segments,...g.segments.filter(s=>s.climb)]}).length,10);
+  assert.deepEqual(down,[['greenfell-climb',-1,6.8,315],['greenfell-descent',1,6.994,315],['stelvio-ai-climb',-1,13.92,1174],['stelvio-ridge-continuation',1,5.449,447],['mountain-death-native-ascent',-1,6.8,315],['mountain-death-native-descent',1,6.6,316]]);
+  assert.equal(eventDescriptors({...g,segments:[...g.segments,...g.segments.filter(s=>s.climb)]}).length,15);
   assert.deepEqual(planPassFurniture({nodes:[],segments:[{id:'rolling',lengthMeters:950}]},()=>null),[]);
 });
 test('pavement clearance for both towers, all board corners and all twelve temporary platforms (including reverse routes)',()=>{

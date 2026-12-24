@@ -1,4 +1,4 @@
-import { compileWorldCircuit } from './world-circuits.js?v=24';
+import { compileWorldCircuit } from './world-circuits.js?v=28';
 
 export const WORLD_TIME_TRIALS = Object.freeze([
   { id: 'tt-coast-sprint', name: 'Coast Sprint', category: 'flat', terrainType: 'coastal', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Bay Junction', edges: ['coast-west'] },
@@ -11,10 +11,10 @@ export const WORLD_TIME_TRIALS = Object.freeze([
   { id: 'tt-greenfell-summit', name: 'Greenfell Summit', category: 'mountain', terrainType: 'greenfell-climb', start: 'hill-gate', startLabel: 'Hill Gate', finishLabel: 'Greenfell summit', edges: ['greenfell-climb'] },
   { id: 'tt-stelvio-pass', name: 'Stelvio Pass', category: 'mountain', terrainType: 'alpine-climb', start: 'stelvio-gate', startLabel: 'Stelvio Gate', finishLabel: 'Stelvio Pass', edges: ['stelvio-ai-climb'] },
   { id: 'tt-coast-to-stelvio', name: 'Coast to Stelvio', category: 'mountain', terrainType: 'coast-greenfell-stelvio', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Stelvio Pass', edges: ['coast-west', 'coast-east', 'east-bay-to-pine-trailhead', 'pine-trailhead-to-hill', '-stelvio-gate-to-hill', 'stelvio-ai-climb'] },
-  { id: 'tt-remco-flanders-borderlands', name: 'Flanders to Borderlands', category: 'hilly', challengeTier: 'remco', terrainType: 'flanders-borderlands', start: 'tuesday-flanders-start', startLabel: 'Flanders start', finishLabel: 'Borderlands start', edges: ['tuesday-flanders-route', 'tuesday-flanders-close', '-tuesday-flanders-access', 'tuesday-flanders-to-border', 'tuesday-border-route', 'tuesday-border-close'] },
+  { id: 'tt-remco-flanders-borderlands', name: 'Flanders to Borderlands', category: 'hilly', challengeTier: 'remco', terrainType: 'flanders-borderlands', start: 'tuesday-flanders-start', startLabel: 'Flanders start', finishLabel: 'Borderlands start', edges: ['tuesday-flanders-route', 'tuesday-flanders-close', '-tuesday-flanders-access', 'tuesday-flanders-to-border', 'flanders-ridge-to-border-start', 'tuesday-border-route', 'tuesday-border-close'] },
   { id: 'tt-remco-coast-stelvio', name: 'Coast to Stelvio · Greenfell', category: 'mountain', challengeTier: 'remco', terrainType: 'coast-greenfell-stelvio', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Stelvio Pass', edges: ['windy-canyon', 'coast-east', 'east-bay-to-pine-trailhead', 'pine-trailhead-to-hill', 'greenfell-climb', 'greenfell-descent', 'hill-to-bay', 'coast-to-track', 'alpine-junction-to-stelvio-gate', 'stelvio-ai-climb'] },
   { id: 'tt-remco-coast-stelvio-valley', name: 'Coast to Stelvio · Valley Finish', category: 'mountain', challengeTier: 'remco', terrainType: 'coast-greenfell-stelvio-descent', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Track Alpine Junction', edges: ['windy-canyon', 'coast-east', 'east-bay-to-pine-trailhead', 'pine-trailhead-to-hill', 'greenfell-climb', 'greenfell-descent', 'hill-to-bay', 'coast-to-track', 'alpine-junction-to-stelvio-gate', 'stelvio-ai-climb', 'stelvio-ridge-continuation', 'stelvio-valley-return'] },
-  { id: 'tt-remco-flanders-pienza', name: 'Flanders, Borderlands & Pienza', category: 'mountain', challengeTier: 'remco', terrainType: 'flanders-borderlands-pienza', start: 'tuesday-flanders-start', startLabel: 'Flanders start', finishLabel: 'Pienza start', edges: ['tuesday-flanders-route', 'tuesday-flanders-close', '-tuesday-flanders-access', 'tuesday-flanders-to-border', 'tuesday-border-route', 'tuesday-border-close', 'tuesday-border-to-pienza', 'pienza-route', 'pienza-close'] }
+  { id: 'tt-remco-flanders-pienza', name: 'Flanders, Borderlands & Pienza', category: 'mountain', challengeTier: 'remco', terrainType: 'flanders-borderlands-pienza', start: 'tuesday-flanders-start', startLabel: 'Flanders start', finishLabel: 'Pienza finish', edges: ['tuesday-flanders-route', 'tuesday-flanders-close', '-tuesday-flanders-access', 'tuesday-flanders-to-border', 'flanders-ridge-to-border-start', 'tuesday-border-route', 'border-finish-to-pienza-low', 'border-pienza-common-tail', 'border-pienza-entry-south', 'pienza-close', 'pienza-route'] }
 ]);
 
 /** Translation source labels keyed by stable terrain IDs; route records keep only the IDs. */
@@ -120,7 +120,9 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
         const heightAtGrid = leg.sampleRecordedElevation(reverse ? edge.lengthMeters - samples[low] : samples[low]);
         return cumulative[low] + Math.max(0, heightAtTarget - heightAtGrid);
       };
-      profileCache.set(key, { edge, from, to, reverse, ascentAt, ascentMeters: cumulative.at(-1) });
+      const routeStartElevation=leg.sampleRecordedElevation(reverse?edge.lengthMeters:0);
+      const routeEndElevation=leg.sampleRecordedElevation(reverse?0:edge.lengthMeters);
+      profileCache.set(key, { edge, from, to, reverse, ascentAt, ascentMeters: cumulative.at(-1), startElevation:routeStartElevation, endElevation:routeEndElevation });
       directedEdgesByNode.get(from)?.push(profileCache.get(key));
     }
   }
@@ -137,7 +139,8 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
         const remaining = targetDistance - state.distance;
         const routeLength = Math.min(directed.edge.lengthMeters, remaining);
         const edgeAscent = directed.ascentAt(routeLength);
-        const totalAscent = state.ascent + edgeAscent;
+        const transitionAscent=state.edges.length?Math.max(0,directed.startElevation-state.endElevation):0;
+        const totalAscent = state.ascent + edgeAscent + transitionAscent;
         const edgeToken = `${directed.reverse ? '-' : ''}${directed.edge.id}`;
         const edges = [...state.edges, edgeToken];
         if (routeLength >= remaining - 1e-6 && directed.to !== state.start) {
@@ -150,10 +153,10 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
         if (routeLength <= 0 || routeLength >= remaining) continue;
         const used = new Set(state.used); used.add(directed.edge.id);
         const distance = state.distance + directed.edge.lengthMeters;
-        const ascent = state.ascent + directed.ascentMeters;
+        const ascent = state.ascent + directed.ascentMeters + transitionAscent;
         const ratePenalty = Math.abs(ascent / distance - desiredAscentRate) / Math.max(0.025, desiredAscentRate + 0.025);
         const progressPenalty = (targetDistance - distance) / targetDistance;
-        next.push({ start: state.start, at: directed.to, edges, used, distance, ascent, score: ratePenalty + progressPenalty * 0.16 });
+        next.push({ start: state.start, at: directed.to, edges, used, distance, ascent, endElevation:directed.endElevation, score: ratePenalty + progressPenalty * 0.16 });
       }
     }
     const perNode = new Map();
@@ -178,12 +181,13 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
     lengthMeters: best.finalLengthMeters,
     routeLengthMeters: best.finalLengthMeters,
     sampleElevation: distance => lastProfileLeg.sampleElevation(lastProfileLeg.reverse ? lastProfileLeg.edge.lengthMeters - distance : distance),
+    sampleRecordedElevation: distance => lastProfileLeg.sampleRecordedElevation(lastProfileLeg.reverse ? lastProfileLeg.edge.lengthMeters - distance : distance),
     reverse: false
   });
   const elevationAt = progress => {
     const leg = profileLegs.find(item => progress <= item.startMeters + item.lengthMeters) || profileLegs.at(-1);
     const local = Math.min(leg.lengthMeters, Math.max(0, progress - leg.startMeters));
-    return leg.sampleRecordedElevation(leg.reverse ? leg.lengthMeters - local : local);
+    return leg.sampleRecordedElevation(leg.reverse ? leg.edge.lengthMeters - local : local);
   };
   let ascentMeters = 0, previous = elevationAt(0);
   const distanceMeters = targetDistance;

@@ -47,3 +47,11 @@ test('wildlife moves off-road; no animals placed in water or on a bridge',()=>{
   assert.equal(f.life.visibleActors(),0);
  }
 });
+
+test('native streamed ground arriving later remounts eligible actors without moving the rider',()=>{
+ let loaded=false;const {life}=fixture({groundAt:()=>loaded?0:NaN});
+ const p=planRoadsideLife('streamed',0);const args={rideId:'streamed',position:p.position-30,detail:100,time:0};
+ life.update({...args,surfaceKey:null});assert.equal(life.visibleActors(),0);
+ loaded=true;life.update({...args,surfaceKey:'tile-a'});assert.ok(life.visibleActors()>0);
+ loaded=false;life.update({...args,surfaceKey:'tile-b'});assert.equal(life.visibleActors(),0);
+});

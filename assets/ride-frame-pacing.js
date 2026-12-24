@@ -26,8 +26,8 @@ export function createFramePacingReport({windowMs=10000}={}){
   const result={frames:n,frameP50:nth(.50),frameP95:nth(.95),frameP99:nth(.99),worstFrame:worst,
     slowFrames25:long25,slowFrames50:long50,worstAtMeters:worstAt,
     precedingSceneMs:atWorst.scene,precedingRenderMs:atWorst.render,precedingHudMs:atWorst.hud,
-    maxCheckpointMs:snapshotMs,slowCheckpointFrames:snapshotFrames};
+    maxCheckpointMs:snapshotMs,slowCheckpointFrames:snapshotFrames,...(atWorst.gpu?{precedingGpuCallMs:atWorst.gpu.drawMs,precedingLodMs:atWorst.gpu.lodMs,precedingGeometryDelta:atWorst.gpu.geometryDelta,precedingTextureDelta:atWorst.gpu.textureDelta,precedingProgramDelta:atWorst.gpu.programDelta,precedingDrawCalls:atWorst.gpu.drawCalls,precedingTriangles:atWorst.gpu.triangles}: {})};
   reset();start=now;return result;
  }
- return {record,snapshot,reset,endFrame(scene,render,hud){prior={scene,render,hud};}};
+ return {record,snapshot,reset,endFrame(scene,render,hud,gpu){prior={scene,render,hud,gpu};}};
 }

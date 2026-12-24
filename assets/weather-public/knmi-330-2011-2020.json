@@ -1,0 +1,27 @@
+{
+  "provider": "KNMI",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "KNMI",
+    "stationId": "330",
+    "stationName": "Hoek van Holland",
+    "latitude": 51.992,
+    "longitude": 4.122,
+    "elevationM": 11.9,
+    "coverageStart": "2011-01-01T00:00:00Z",
+    "coverageEndExclusive": "2021-01-01T00:00:00Z"
+  },
+  "stationLocationSource": "https://www.daggegevens.knmi.nl/klimatologie/uurgegevens",
+  "sourceUrl": "https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_330_2011-2020.zip",
+  "sourceSha256": "52a9a5858dafabeef54c97ab311e8ee1b3085740b13001679c48967f87560d07",
+  "asset": "knmi-330-2011-2020.csv.gz",
+  "sha256": "cfb10a7039850410c86c108d526da316e6db62d5cdc4da711aa853a70ffe27a9",
+  "plainSha256": "0090bec6a6aef35e1ce35124e070c382d3c8a4833cc1af0d2f23e354000a06d3",
+  "compressedBytes": 488437,
+  "plainBytes": 2654890,
+  "rowCount": 87672,
+  "firstDay": "2011-01-01",
+  "lastDay": "2020-12-31",
+  "dayCount": 3653
+}

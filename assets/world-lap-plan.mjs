@@ -1,0 +1,48 @@
+import {normalizeCircuitLapGoal} from './world-circuit-lap-hud.js';
+
+export const normalizeLapEndMode = value => value === 'stop' ? 'stop' : 'continue';
+
+// The route compiler is the sole authority: only longer released circuits
+// starting along the exact same directed legs, and immediately departing the
+// shared finish onto another edge. No new links or automatic substitutions.
+export function circuitContinuationIds(graph, definitions, compile, routeId) {
+  const base=definitions.find(item=>item.id===routeId);
+  if(!base) return [];
+  let original;
+  try { original=compile(graph,base); } catch { return []; }
+  if(!original.closed || !original.legs.length) return [];
+  const seen=new Set();
+  return definitions.flatMap(candidate=>{
+    if(candidate===base || candidate.start!==base.start || candidate.edges.length<=base.edges.length) return [];
+    if (!base.edges.every((edge,i)=>edge===candidate.edges[i])) return [];
+    const spell=edge=>edge.replace(/^-/,'');
+    if(original.legs.some(leg=>leg.edgeId===spell(candidate.edges[base.edges.length]))) return [];
+    let attached;
+    try { attached=compile(graph,candidate); } catch { return []; }
+    if(!attached.closed || attached.distanceMeters<=original.distanceMeters ||
+       attached.legs[original.legs.length]?.fromNodeId!==original.finishNodeId) return [];
+    const key=candidate.edges.join('|');
+    if(seen.has(key)) return [];
+    seen.add(key);
+    return [candidate.id];
+  });
+}
+
+export function establishLapStop({mode,goal,lapLength,progress=0}) {
+  if(normalizeLapEndMode(mode)!=='stop' || !Number.isFinite(lapLength) || lapLength<=0 ||
+    !Number.isFinite(progress) || progress<0) return null;
+  const nearestLine=Math.round(progress/lapLength)*lapLength;
+  const atLine=Math.abs(progress-nearestLine)<=1e-6;
+  // A partial approach after a manual restart isn't a completed lap.
+  const nextAnchor=atLine ? nearestLine : Math.ceil(progress/lapLength)*lapLength;
+  return {finishProgress:nextAnchor+normalizeCircuitLapGoal(goal)*lapLength, stopped:false};
+}
+
+export function limitLapAdvance(plan,progress,requested) {
+  const amount=Number(requested), step=Number.isFinite(amount) ? Math.max(0,amount) : 0;
+  if(!plan) return {distance:step,reached:false};
+  if(plan.stopped) return {distance:0,reached:false};
+  if(!Number.isFinite(progress)) return {distance:0,reached:false};
+  const remaining=Math.max(0,plan.finishProgress-progress);
+  return {distance:Math.min(step,remaining),reached:step>=remaining};
+}

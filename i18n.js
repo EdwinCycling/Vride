@@ -118,7 +118,7 @@
   });
   window.ICSA_I18N = { get language() { return language; }, setLanguage, t: translate };
   document.dispatchEvent(new CustomEvent('icsa:i18n-ready'));
-  fetch('/locales.json?v=15', { cache: 'no-cache' })
+  fetch('/locales.json?v=29', { cache: 'no-cache' })
     .then(response => response.ok ? response.json() : Promise.reject(new Error('Translations unavailable')))
     .then(dictionary => {
       messages = dictionary;

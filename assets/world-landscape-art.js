@@ -232,7 +232,7 @@ export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atl
     const h = Math.sin(p.rot), c = Math.cos(p.rot);
     groupMap.get(key).items.push([p.x+(c*ox+h*oz)*p.scale,p.y+oy*p.scale,p.z+(-h*ox+c*oz)*p.scale,
       sx*p.scale,sy*p.scale,sz*p.scale,p.rot+twist,tint,direction,tile,
-      p.kind==='farm'?.08:noise(Math.round(p.x*19),Math.round(p.z*37),92)]);
+      p.kind==='farm'?.08:noise(Math.round(p.x*19),Math.round(p.z*37),92),p.biome]);
   };
   const trunk = new THREE.CylinderGeometry(.63, 1, 1, 6, 1, true);
   const leaf = new THREE.IcosahedronGeometry(1, 1);
@@ -306,6 +306,7 @@ export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atl
     if(part==='photo') mesh.customDepthMaterial=photo.depth;
     mesh.name='Landscape '+part;
     mesh.userData.scenicRanks=Float32Array.from(items,item=>item[10]);
+    if(part==='photo')mesh.userData.nearTreeSources=items.map((item,index)=>({index,biome:item[11],tile:item[9]})).filter(row=>row.tile<3);
     items.forEach(([x,y,z,sx,sy,sz,r,tint,d],i)=>{
       quat.setFromAxisAngle(axis,r);
       if(d)quat.multiply(localQ.setFromUnitVectors(axis,twigAxis.set(...d).normalize()));
@@ -402,7 +403,7 @@ export function landscapeStationOrder(length,step) {
   }).filter(p=>p.m<length-24);
 }
 
-function makeBroadleafCards(THREE, canvas2d) {
+export function makeBroadleafCards(THREE, canvas2d) {
   const pos=[],nrm=[],uv=[],idx=[];
   const quad = corners => {
     const start=pos.length/3;
@@ -422,6 +423,7 @@ function makeBroadleafCards(THREE, canvas2d) {
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
+  if(!canvas2d)return [g,new THREE.MeshStandardMaterial({color:0x71804b,roughness:.95,side:THREE.DoubleSide})];
   const [canvas,c]=canvas2d(256,256);
   const clusters=[[124,105,68,55],[82,139,47,38],[157,133,61,44],[176,95,46,36],[107,160,50,37],[124,66,51,43],[150,173,39,35]];
   for(let k=0;k<clusters.length;k++) {

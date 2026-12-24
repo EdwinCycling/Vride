@@ -5,7 +5,7 @@ import {
   setPersistence, browserLocalPersistence,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, getDocFromServer, setDoc, deleteDoc,
+  getFirestore, doc, getDoc, getDocFromServer, setDoc, deleteDoc, collection, getDocsFromServer, query, where, orderBy, documentId, limit, startAfter,
   runTransaction, serverTimestamp as firestoreTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import {
@@ -13,6 +13,11 @@ import {
   set, remove, onDisconnect,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './config.js';
+import { createDurableRideArchive } from './durable-ride-archive.mjs';
+import { createDurableOwnerGpsArchive } from './durable-owner-gps.mjs';
+import { createDurableDerivedGpsIndex } from './durable-derived-gps.mjs';
+import { createOwnerTrainingPlanStore } from './owner-training-plan.mjs';
+import { createOwnerNativeEvidenceStore } from './owner-native-measured-evidence.mjs';
 import { nextRevision, planStartupSync } from './storage-policy.mjs';
 import { createCloudStorageWatcher } from './cloud-storage-watcher.mjs';
 import { MAX_LOGIN_AGE_MS, loginSessionExpiresAt } from './session-policy.mjs';
@@ -21,6 +26,35 @@ export const SDK_VERSION = '13.4.0';
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const firestore = getFirestore(app);
+export function getOwnerTrainingPlan(uid = auth.currentUser?.uid) {
+  return createOwnerTrainingPlanStore({db:firestore,sdk:{doc,getDocFromServer,runTransaction,serverTimestamp:firestoreTimestamp},owner:uid,getOwner:()=>auth.currentUser?.uid});
+}
+
+export function getOwnerNativeEvidence(uid = auth.currentUser?.uid) {
+  return createOwnerNativeEvidenceStore({db:firestore,sdk:{doc,collection,getDocFromServer,getDocsFromServer,runTransaction,serverTimestamp:firestoreTimestamp},owner:uid,getOwner:()=>auth.currentUser?.uid});
+}
+export function getDurableRideArchive(uid = auth.currentUser?.uid) {
+  return createDurableRideArchive({db:firestore,owner:uid,getOwner:()=>auth.currentUser?.uid,sdk:{doc,collection,getDocFromServer,getDocsFromServer,query,where,orderBy,documentId,limit,startAfter,runTransaction,serverTimestamp:firestoreTimestamp}});
+}
+export function getDurableGpsServices(uid=auth.currentUser?.uid) {
+  if(!uid||uid!==auth.currentUser?.uid||auth.currentUser?.isAnonymous)throw Error('Own signed-in account required for GPS archive.');
+  const scope={db:firestore,owner:uid,getOwner:()=>auth.currentUser?.uid,sdk:{doc,collection,getDocFromServer,getDocsFromServer,query,where,orderBy,documentId,limit,startAfter,runTransaction,serverTimestamp:firestoreTimestamp}};
+  return Object.freeze({gps:createDurableOwnerGpsArchive(scope),derived:createDurableDerivedGpsIndex(scope),erase:(id,options)=>deleteDurableOriginalGps(id,uid,options)});
+}
+export async function deleteDurableOriginalGps(id,uid=auth.currentUser?.uid,{confirmed=false}={}) {
+  if(confirmed!==true||!uid||uid!==auth.currentUser?.uid||auth.currentUser?.isAnonymous||!/^strava-export-[1-9]\d{0,29}$/.test(id))throw Error('Explicit own original GPS erasure confirmation required.');
+  const response=await authorizedFetch('/api/ride-archive/gps-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,confirmed:true})});
+  if(uid!==auth.currentUser?.uid)throw Error('Account changed while deleting GPS.');
+  const result=await response.json();if(!response.ok||result.deleted!==true)throw Error('Original GPS erasure could not be confirmed.');
+  return result;
+}
+export async function deleteDurableArchiveRide(id,uid=auth.currentUser?.uid) {
+  if(!uid||uid!==auth.currentUser?.uid||!/^strava-export-[1-9]\d{0,29}$/.test(id))throw Error('Account or selected archive ride changed.');
+  const response=await authorizedFetch('/api/ride-archive/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,confirmed:true})});
+  if(uid!==auth.currentUser?.uid)throw Error('Account changed while deleting.');
+  const result=await response.json();if(!response.ok||result.deleted!==true)throw Error('Account archive deletion could not be confirmed. Retry safely.');
+  return result;
+}
 export const database = getDatabase(app);
 export const databaseSdk = Object.freeze({ ref, onValue, onChildAdded, onChildChanged, onChildRemoved, set, remove, onDisconnect });
 
@@ -95,7 +129,7 @@ export async function saveUserProfile(patch, uid = auth.currentUser?.uid) {
 
 // The local app and server use a common token provider. Do not persist or log ID tokens.
 if (typeof window !== 'undefined') {
-  window.vrideFirebaseAuth = Object.freeze({ auth, getIdToken, authorizedFetch, getUserProfile, saveUserProfile, onAuthStateChanged, signOutUser, hasCloudRide });
+  window.vrideFirebaseAuth = Object.freeze({ auth, getIdToken, authorizedFetch, getUserProfile, saveUserProfile, onAuthStateChanged, signOutUser, hasCloudRide, getDurableRideArchive, deleteDurableArchiveRide, getOwnerTrainingPlan, getOwnerNativeEvidence, getDurableGpsServices, deleteDurableOriginalGps });
 }
 
 const LEGACY_KEYS = Object.freeze([

@@ -6,30 +6,49 @@ function signedCurvature(a, b, c) {
   if (left < 1 || right < 1) return 0;
   return Math.atan2(ax * bz - az * bx, ax * bx + az * bz) / ((left + right) / 2);
 }
-
+const clip=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const smoothstep=(a,b,x)=>{const t=clip((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 export function previewRideCorner(sample, station, speed) {
-  const grip = 3.2, planningBrake = 1.65, stride = 6;
+  const grip = 3.2, planningBrake = .65, stride = 6;
   let limit = Infinity, hereSum = 0, hereCount = 0, ahead = 0;
-  const look = Math.max(30, Math.min(115, Math.max(0, speed) * 4.7));
+  // Net planning deceleration is conservative on a steep descent, where
+  // gravity consumes part of the virtual brake's actual per-frame trim.
+  // Longer speed-dependent lookahead begins the speed envelope earlier.
+  const look = Math.max(55, Math.min(195, Math.max(0, speed) * 9 + 30));
   let a = sample(station - stride), b = sample(station);
   for (let distance = 0; distance <= look; distance += stride) {
     const c = sample(station + distance + stride);
     const curve = signedCurvature(a, b, c);
     a = b; b = c;
     if (distance <= stride) { hereSum += curve; hereCount++; }
-    else if (distance <= 30 && Math.abs(curve) > Math.abs(ahead)) ahead = curve;
-    // Ignore gentle bends; project a comfortable later speed back along the entry.
+    else if (distance <= 36 && Math.abs(curve) > Math.abs(ahead)) ahead = curve;
     if (Math.abs(curve) < .008) continue;
     const atBend = Math.max(3.2, Math.sqrt(grip / Math.abs(curve)));
     limit = Math.min(limit, Math.sqrt(atBend ** 2 + 2 * planningBrake * Math.max(0, distance - stride)));
   }
   const here = hereSum / Math.max(1, hereCount);
-  // curve sign is measured in world x/z; the road's lateral axis is (-tz, tx).
-  const amount = Math.abs(here) > .006 ? here * 27 : -ahead * 10;
-  return { maxSpeed: limit, lateralMeters: Math.max(-.55, Math.min(.55, amount)) };
+  // Smoothly transfer from outside anticipation to inside as the measured
+  // bend arrives; no threshold jump between opposing lateral targets.
+  const blend=smoothstep(.003,.018,Math.abs(here));
+  const inside=clip(here*27,-.55,.55),outside=clip(-ahead*10,-.55,.55);
+  return { maxSpeed: limit, lateralMeters: inside*blend+outside*(1-blend), curvature:here,aheadCurvature:ahead };
 }
-
-export function trimRideCornerSpeed(speed, limit, dt) {
-  if (!(speed > limit)) return speed;
-  return speed - Math.min(speed - limit, Math.max(0, dt) * Math.min(2.6, .9 + .55 * (speed - limit)));
+export function trimRideCornerSpeed(speed, limit, dt, naturalAcceleration = 0) {
+  if (!(speed > limit) || !Number.isFinite(speed) || !Number.isFinite(limit) || !Number.isFinite(dt) || dt<=0) return speed;
+  // The actual unbraked frame acceleration already includes gravity, power,
+  // rolling and aero forces. Leaving it uncompensated makes the old trim stall
+  // near its target on a steep descent. Request a modest NET deceleration and
+  // compensate that measured acceleration, never the grade or trainer itself.
+  const excess=speed-limit;
+  const natural=Number.isFinite(naturalAcceleration)?clip(naturalAcceleration,-2,2):0;
+  const trim=clip(natural+.85+.65*excess,0,2.6);
+  return speed-Math.min(excess,dt*trim);
+}
+/** Lateral response bound in metres/s, independent of render frame rate. Road
+ * clearance and other riders still override the resulting visual race line. */
+export function stepRideCornerOffset(current,target,dt){
+  if(!Number.isFinite(current)||!Number.isFinite(target)||!Number.isFinite(dt)||dt<=0)return Number.isFinite(current)?current:0;
+  const elapsed=Math.min(dt,.1),delta=clip(target,-.55,.55)-clip(current,-.55,.55);
+  const desired=delta*(-Math.expm1(-elapsed/.32));
+  return clip(current+clip(desired,-.78*elapsed,.78*elapsed),-.55,.55);
 }

@@ -1,0 +1,27 @@
+{
+  "provider": "KNMI",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "KNMI",
+    "stationId": "240",
+    "stationName": "Schiphol Airport",
+    "latitude": 52.318,
+    "longitude": 4.79,
+    "elevationM": -3.3,
+    "coverageStart": "2011-01-01T00:00:00Z",
+    "coverageEndExclusive": "2021-01-01T00:00:00Z"
+  },
+  "stationLocationSource": "https://www.daggegevens.knmi.nl/klimatologie/uurgegevens",
+  "sourceUrl": "https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_240_2011-2020.zip",
+  "sourceSha256": "bed80577c61c5e928aa6d12868ab6c151cbe783b23e27806b37df90de0144398",
+  "asset": "knmi-240-2011-2020.csv.gz",
+  "sha256": "1f632cc59149b44e17f463381dc11a9e17b266dc2de3200ba1a4febca4d3f181",
+  "plainSha256": "2ca72b18326a1a2799fbd424b747137e6db858a03051e62f3d9057e93a108db4",
+  "compressedBytes": 500009,
+  "plainBytes": 2817944,
+  "rowCount": 87672,
+  "firstDay": "2011-01-01",
+  "lastDay": "2020-12-31",
+  "dayCount": 3653
+}

@@ -1,0 +1,105 @@
+# Byte-for-byte provenance checked even on Windows checkouts.
+assets/hoek-f1/coast-route.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/coast-measured-terrain.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/bourg/retained-prefix-data.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/bourg/first-hairpin-patch.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/bourg/separated-arm-tile.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/bourg/huez-road-support.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/bourg/bourg-source-terrain.json -text whitespace=-trailing-space,-cr-at-eol
+assets/telegraphe/telegraphe-road-data.js -text whitespace=-trailing-space,-cr-at-eol
+assets/telegraphe/telegraphe-support.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/telegraphe/candidate-manifest.json -text whitespace=-trailing-space,-cr-at-eol
+assets/telegraphe/telegraphe-entourage-source-v1.json -text whitespace=-trailing-space,-cr-at-eol
+assets/telegraphe/telegraphe-entourage-v1.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Molenslag-direct-native-route-proof.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Molenslag-direct-native-terrain.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Molenslag-m320-650-native-extension.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Molenslag-m320-650-native-terrain.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Molenslag-m650-1234-stereo-verified-native-extension.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Molenslag-m650-1234-stereo-verified-native-terrain.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Molenslag-m1234-1308-classified-native-extension-exact-metadata.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Molenslag-m1234-1308-classified-native-terrain.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Schelpendaal-first-paved-turn-m28-source.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Schelpendaal-m28-396-classified-native-extension.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Schelpendaal-m28-396-native-terrain.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/Schelpendaal-m30-four-campaigns-observed-ground-proof.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Noord-9_911-measured-shoulders.json.gz -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Noord-all-classified.json.gz -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Noord-long-exact-source.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-600955164-classified-proof.json.gz -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-600955164-exact-measured-shoulders.json.gz -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-600955164-exact-source.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-coast-context-native.json.gz -text
+assets/hoek-f1/F1-coast-context-native-v2.json.gz -text
+assets/hoek-f1/F1-60095516[13]-complete-* -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-BGT-natural-duin-palette.json.gz -text
+assets/hoek-f1/F1-600955162-designated-end-* -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Kijkduin-virtual-link-through-island-source.json -text
+assets/hoek-f1/F1-Kijkduin-broad-render-grid.json.gz -text
+assets/croix/corridor.json.gz -text
+assets/croix/terrain.bin -text
+assets/hoek-f1/F1-Kijkduin-broad-render-grid-with-decor.json.gz -text
+assets/hoek-f1/F1-Kijkduin-Deltaplein-north-324-source.json.gz -text
+assets/bourg/d211-forest-points.json -text whitespace=-trailing-space,-cr-at-eol
+assets/telegraphe/telegraphe-vegetation-coverage-v1.json -text whitespace=-trailing-space,-cr-at-eol
+assets/telegraphe/telegraphe-vegetation-polygons-v1.json -text whitespace=-trailing-space,-cr-at-eol
+assets/hoek-f1/F1-Kijkduin-3dbag-lod22-buildings.json.gz -text
+assets/gardena/gardena-dtm-2p5m-*.f32 -text
+
+# Private coastal source datasets are byte-pinned by the local QA loader.
+tools/private-coast-qa/*.json -text whitespace=-trailing-space,-cr-at-eol
+tools/private-coast-qa/*.csv -text whitespace=-trailing-space,-cr-at-eol
+tools/private-coast-qa/coast-dtm-grid/* -text whitespace=-trailing-space,-cr-at-eol
+
+assets/france-native-qa/official-water-feature-subset.geojson -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/reservoir-levels-evidence.json -text whitespace=-trailing-space,-cr-at-eol
+
+# Source-only route corrections, retain exact source hashes.
+assets/france-native-qa/fr-la-marmotte-croix-de-fer-st-michel-corrected-candidate.geojson -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/fr-la-marmotte-glandon-st-michel-corrected-candidate.geojson -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/france-huez-rifnel-road-candidate.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/france-huez-rifnel-road-profile-20m-candidate.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/france-huez-rifnel-terrain-prefetch-coverage.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/france-st-michel-chainage-rebase-map.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/france-st-michel-retrace-correction-candidate.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/approach-extension-terrain-tiles/approach-tile-1840-12597.f32le -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/source-evidence/official-road-alpe-huez-upper-bbox.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/source-evidence/official-road-loop-gpx-corridor-wfs.json -text whitespace=-trailing-space,-cr-at-eol
+
+# Source-only exact correction and bounded building evidence.
+assets/france-native-qa/france-glandon-retrace-correction-candidate.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/france-croix-avenue-loop-correction-candidate.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/france-correction-source-edge-audit-v3.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/source-evidence/official-road-loop-croix-wfs.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/source-evidence/official-road-loop-glandon-wfs.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/official-marmotte-gpx-endpoint-audit.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/bourg-prefix-building-overlay.json -text whitespace=-trailing-space,-cr-at-eol
+# QA source audit exact bytes; original agent evidence profile differs from active canonical chainage after later corrections.
+assets/france-native-qa/grade-review-20261222/france-grade-holds-source-audit-v1.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/grade-review-20261222/france-grade-holds-source-audit-v1.md -text whitespace=-trailing-space,-cr-at-eol
+
+# Private exact Sellaronda source evidence.
+assets/sella-native-qa/**/*.bin -text
+assets/sella-native-qa/**/*.tif -text
+assets/sella-native-qa/**/*.json -text whitespace=-trailing-space,-cr-at-eol
+assets/sella-native-qa/**/*.csv -text whitespace=-trailing-space,-cr-at-eol
+# Preserve original source-side README and XML evidence bytes.
+assets/sella-climb-source-study/README.md -text whitespace=-trailing-space,-cr-at-eol
+assets/sella-climb-source-study/*.json -text whitespace=-trailing-space,-cr-at-eol
+assets/sella-native-qa/fine-2p5m/describe-coverage-current.xml -text whitespace=-trailing-space,-cr-at-eol
+# Exact 1m terrain source and audit; byte-pinned private QA only.
+assets/france-native-qa/source-evidence/glandon-active-route-*.bil32 -text
+assets/france-native-qa/glandon-active-route-*.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/france-visual-base-axis-audit.json -text whitespace=-trailing-space,-cr-at-eol
+
+# Exact new official IGN LiDAR-HD private QA sources
+assets/france-native-qa/source-evidence/*-1m.bil32 -text
+assets/france-native-qa/source-evidence/*-1m-comparison.json -text whitespace=-trailing-space,-cr-at-eol
+
+assets/france-native-qa/huez-rifnel-building-source-overlay-verified.json -text whitespace=-trailing-space,-cr-at-eol
+
+# Exact private byte-pinned candidates; Windows must not convert LF into CRLF.
+assets/hoek-f1/F1-Kijkduin-dune-gap-recovery-*.private.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/huez-independent-ign-av-de-brandes-source-qa.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/huez-independent-ign-finish-buildings-candidate.json -text whitespace=-trailing-space,-cr-at-eol
+assets/france-native-qa/source-evidence/huez-independent-finish-buildings-wfs.json -text whitespace=-trailing-space,-cr-at-eol

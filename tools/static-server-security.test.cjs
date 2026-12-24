@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const { once } = require('node:events');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -24,8 +25,11 @@ test('local server serves browser modules but not backend and private files', as
       assert.equal((await fetch(base + target)).status, 404, target);
     }
   } finally {
-    child.kill();
-    await new Promise(resolve => child.once('exit', resolve));
+    if (child.exitCode === null && child.signalCode === null) {
+      const exited = once(child, 'exit');
+      child.kill();
+      await exited;
+    }
     fs.rmSync(dir, {recursive:true, force:true});
   }
 });

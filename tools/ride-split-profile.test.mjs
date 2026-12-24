@@ -18,3 +18,13 @@ test('ride and cached shell use the same split-layout stylesheet version',()=>{
  assert.ok(expected);
  assert.ok(sw.includes(expected));
 });
+
+test('docked clock and time-render modules remain in the versioned offline shell',()=>{
+ const dock=readFileSync(new URL('../assets/ride-hud-layout.js',import.meta.url),'utf8');
+ assert.match(dock,/center: \[[^\]]*'#rideTimeClock'[^\]]*'#worldCircuitHud'/);
+ assert.match(css,/#rideHudDock #rideTimeClock\s*\{[^}]*width: fit-content !important/);
+ for(const name of ['ride-hud-layout.css','ride-hud-layout.js','ride-time-scene.js','landscape-sky.js']){
+  const expected=page.match(new RegExp(`assets/${name.replace(/\./g,'\\.')}\\?v=\\d+`))?.[0];
+  assert.ok(expected,name);assert.ok(sw.includes(expected),`cached shell missing ${expected}`);
+ }
+});

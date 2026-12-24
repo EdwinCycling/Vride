@@ -28,9 +28,12 @@ export function encodeTacxUserConfiguration({
   const riderWeight = clamp(finite(riderWeightKg, 75), 0, 655.34);
   const bicycleWeight = clamp(finite(bicycleWeightKg, 5), 0, 50);
   const wheelCircumference = clamp(finite(wheelCircumferenceMm, 2100), 0, 2540);
-  const wheelDiameterM = wheelCircumference / (Math.PI * 1000);
-  const wheelDiameterRounded = Math.round(wheelDiameterM * 100) / 100;
-  const wheelDiameterOffset = Math.round((wheelDiameterM - wheelDiameterRounded) / 0.001);
+  // The low nibble is a non-negative millimetre offset to the whole centimetre.
+  // Round the full diameter once, then split it; a negative offset would borrow
+  // from the adjacent bike-weight nibble and corrupt both physical parameters.
+  const wheelDiameterMm = Math.round(wheelCircumference / Math.PI);
+  const wheelDiameterCm = Math.floor(wheelDiameterMm / 10);
+  const wheelDiameterOffset = wheelDiameterMm % 10;
   const bicycleWeightRaw = Math.floor(bicycleWeight / 0.05);
   const ratio = clamp(finite(gearRatio, 1), 0.03, 7.65);
   const riderWeightRaw = Math.floor(riderWeight / 0.01);
@@ -40,9 +43,9 @@ export function encodeTacxUserConfiguration({
     riderWeightRaw & 0xFF,
     (riderWeightRaw >> 8) & 0xFF,
     0xFF,
-    (wheelDiameterOffset + ((bicycleWeightRaw & 0x0F) << 4)) & 0xFF,
+    (wheelDiameterOffset & 0x0F) | ((bicycleWeightRaw & 0x0F) << 4),
     ((bicycleWeightRaw >> 4) & 0xFF) | ((bicycleWeightRaw >> 8) << 4),
-    Math.round(wheelDiameterRounded / 0.01),
+    wheelDiameterCm,
     Math.floor(ratio / 0.03)
   ]);
   return encodeTacxFecFrame(dataPage);

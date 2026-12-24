@@ -1,4 +1,4 @@
-import { analyzeRidePower } from './activity-analysis-chart.js?v=2';
+import { analyzeRidePower } from './activity-analysis-chart.js?v=3';
 
 export const detailMetrics = [
   ['power','Power','W','#d84930'], ['speed','Speed','km/h','#32794c'],
@@ -16,7 +16,7 @@ export function summarizeDetail(samples, thresholds = [], heartThresholds = []) 
   let recorded=0, hrRecorded=0, climbing=0, descending=0, gradeRecorded=0;
   for(let i=1;i<rows.length;i++){
     const a=rows[i-1], b=rows[i], dt=b.elapsed-a.elapsed;
-    if(!(dt>0&&dt<=15))continue;
+    if(!(dt>0&&dt<=15)||(a.segment??null)!==(b.segment??null))continue;
     const w=detailNumber(a.power), hr=detailNumber(a.heartRate), grade=detailNumber(a.grade), distance=detailNumber(a.distanceMeters);
     if(w!==null&&w>=0){
       recorded+=dt;
@@ -43,6 +43,49 @@ export function summarizeDetail(samples, thresholds = [], heartThresholds = []) 
   }
   return {rows,powerZones,hrZones,recorded,hrRecorded,bins:[...bins].sort((a,b)=>a[0]-b[0]),splits:[...buckets.values()].sort((a,b)=>a.km-b.km),climbing,descending,gradeRecorded};
 }
+const exportMetricKeys = new Set(['averagePower','maximumPower','averageSpeedKmh','maximumSpeedKmh','averageCadence','maximumCadence','averageHeartRate','maximumHeartRate','weightedAveragePower']);
+// A user-supplied Strava bulk export can contain genuine summary metrics but no samples.
+export function recordedOverviewMetric(activity,key){
+  if(activity?.source!=='strava-export'||!exportMetricKeys.has(key))return null;
+  const n=activity.summaryMetrics?.[key];
+  return typeof n==='number'&&Number.isFinite(n)&&n>=0&&(!key.endsWith('HeartRate')||n>0)?n:null;
+}
+// Use only the metrics actually captured in this ride. Keep zero power/cadence,
+// but a zero heart-rate sample represents no active sensor reading.
+export function summarizeRideOverview(activity = {}) {
+  const valid=(value,positive=false)=>{
+    const n=typeof value==='boolean'||(typeof value==='string'&&!value.trim())?null:detailNumber(value);return n!==null&&n>=0&&(!positive||n>0)?n:null;
+  };
+  const rows=Array.isArray(activity.samples)?activity.samples:[];
+  const values=(key,positive=false)=>rows.map(r=>valid(r?.[key],positive)).filter(n=>n!==null);
+  const avg=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
+  const max=xs=>xs.length?xs.reduce((a,b)=>Math.max(a,b)):null;
+  const watts=values('power'),hr=values('heartRate',true),cadence=values('cadence');
+  const limits=xs=>Array.isArray(xs)&&xs.length>0&&xs.every((v,i)=>Number.isFinite(v)&&v>0&&(!i||v>xs[i-1]))?xs:null;
+  const power=limits(activity.analysisThresholds?.power),heart=limits(activity.analysisThresholds?.heartRate);
+  const zones=summarizeDetail(rows,power||[],heart||[]);
+  const dominant=(kind,values,total)=>{
+    const best=Math.max(...values);
+    return total>0&&best>0?{kind,zones:values.flatMap((v,i)=>Math.abs(v-best)<1e-6?[i+1]:[]),percentage:Math.round(best/total*100)}:null;
+  };
+  let intensity=power?dominant('power',zones.powerZones,zones.recorded):null;
+  if(!intensity&&heart)intensity=dominant('heartRate',zones.hrZones,zones.hrRecorded);
+  const metres=valid(activity.distanceMeters);
+  return {distanceKm:metres===null?null:metres/1000,durationSeconds:valid(activity.durationSeconds),ascentMeters:valid(activity.ascentMeters),
+    calories:valid(activity.calories),workKj:valid(activity.workKj),averagePower:recordedOverviewMetric(activity,'averagePower')??avg(watts),maximumPower:recordedOverviewMetric(activity,'maximumPower')??max(watts),
+    averageHeartRate:recordedOverviewMetric(activity,'averageHeartRate')??avg(hr),averageCadence:recordedOverviewMetric(activity,'averageCadence')??avg(cadence),intensity};
+}
+const summaryTime=n=>{const whole=Math.floor(n);return `${Math.floor(whole/3600)}:${String(Math.floor(whole/60)%60).padStart(2,'0')}:${String(whole%60).padStart(2,'0')}`;};
+export function renderRideSummary(activity, {t,format}){
+  const d=summarizeRideOverview(activity),missing=t('Not recorded');
+  const v=(n,unit,digits=0,prefix='')=>n===null?missing:prefix+format(n,unit,digits);
+  const group=(title,rows)=>`<section class="ride-summary-group"><h4>${esc(t(title))}</h4><dl>${rows.map(([key,value])=>`<div><dt>${esc(t(key))}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>`;
+  const totals=group('Ride totals',[['Distance',v(d.distanceKm,'km',2)],['Duration',d.durationSeconds===null?missing:summaryTime(d.durationSeconds)],['Elevation gain',v(d.ascentMeters,'m')],['Estimated calories',v(d.calories,'kcal',0,'~')]]);
+  const effort=group('Recorded effort',[['Average power',v(d.averagePower,'W')],['Maximum power',v(d.maximumPower,'W')],['Average heart rate',v(d.averageHeartRate,'bpm')],['Average cadence',v(d.averageCadence,'rpm')],['Work',v(d.workKj,'kJ',1)]]);
+  const intensity=d.intensity? t(d.intensity.kind==='power'?'Most recorded power time: {zones} ({percentage}% of recorded time)':'Most recorded heart-rate time: {zones} ({percentage}% of recorded time)',{zones:d.intensity.zones.map(z=>`Z${z}`).join(' / '),percentage:d.intensity.percentage}):t('Intensity cannot be determined from the recorded zones.');
+  const imported=activity.source==='strava-export' ? `<p>${esc(t(activity.stravaOriginalDetails?'Imported Strava activity: original recorded details attached. CSV summary metrics retained where available.':'Imported Strava activity: summary data only.'))}</p>` : '';
+  return `<article class="ride-summary"><h3>${esc(t('Ride summary'))}</h3>${imported}<div class="ride-summary-groups">${totals}${effort}</div><p class="ride-summary-intensity"><strong>${esc(t('Intensity'))}:</strong> ${esc(intensity)}</p></article>`;
+}
 function panel(title,body){return `<article class="detail-card"><h4>${esc(title)}</h4>${body}</article>`;}
 function bars(rows,t, empty, denom=0){
   if(!rows.some(r=>r[1]>0))return `<p class="detail-muted">${esc(t(empty))}</p>`;
@@ -54,12 +97,12 @@ function line(rows,key,color,unit,end,t){
   if(values.length<2)return `<p class="detail-muted">${esc(t('Not enough recorded samples for this metric'))}</p>`;
   const min=Math.min(...values),max=Math.max(...values),span=Math.max(1,max-min),mid=(min+max)/2;
   const x = n=>55+Math.min(1,n/Math.max(1,end))*525, y=n=>12+(max-n)/span*84;
-  let prior=null; const path=[];
+  let prior=null,priorSegment=null; const path=[];
   for(const s of rows){
     const value=detailNumber(s[key]);
-    if(value===null||(key==='heartRate'&&value<=0)){prior=null;continue;}
-    path.push(`${prior!==null && s.elapsed-prior<=15?'L':'M'}${x(s.elapsed).toFixed(2)},${y(value).toFixed(2)}`);
-    prior=s.elapsed;
+    if(value===null||(key==='heartRate'&&value<=0)){prior=null;priorSegment=null;continue;}
+    path.push(`${prior!==null && s.elapsed-prior<=15 && (s.segment??null)===priorSegment?'L':'M'}${x(s.elapsed).toFixed(2)},${y(value).toFixed(2)}`);
+    prior=s.elapsed;priorSegment=s.segment??null;
   }
   return `<div class="detail-trace"><svg viewBox="0 0 595 122" preserveAspectRatio="none" role="img" aria-label="${esc(unit)}"><path class="detail-gridlines" d="M55,12H580 M55,54H580 M55,96H580"/><text x="0" y="16">${esc(max.toFixed(1))}</text><text x="0" y="58">${esc(mid.toFixed(1))}</text><text x="0" y="100">${esc(min.toFixed(1))}</text><text x="55" y="116">0:00</text><text x="580" y="116" text-anchor="end">${seconds(end)}</text><path d="${path.join(' ')}" fill="none" stroke="${color}" stroke-width="2.1" vector-effect="non-scaling-stroke"/><line data-detail-cursor x1="55" x2="55" y1="8" y2="100" stroke="#1b2b29" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg></div>`;
 }

@@ -24,11 +24,11 @@ test('Pienza changes lap only at the actual start line, including the closure ro
   assert.equal(circuitLapCheckpoint(beforeHalf,halfway).type,'half');
   assert.equal(circuitLapCheckpoint(halfway,halfway),null);
   r.advance(c.distanceMeters-r.getState().progressMeters-1);
-  assert.equal(r.getState().segmentId,'pienza-close');
+  assert.equal(r.getState().segmentId,c.legs.at(-1).edgeId);
   assert.equal(snapshot().lap,1);
   const beforeFinish = snapshot();
   r.advance(1);
-  assert.equal(r.getState().segmentId,'pienza-route');
+  assert.equal(r.getState().segmentId,c.legs[0].edgeId);
   const finish = snapshot();
   assert.deepEqual(circuitLapCheckpoint(beforeFinish,finish),{type:'finish',lap:1,next:2});
   assert.equal(finish.distance,0);

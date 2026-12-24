@@ -36,5 +36,7 @@ test('groups expand only when the dock body has sufficient room',()=>{
   assert.match(css,/\.ride-dock-body \{ container: ride-kpi-space \/ size;/);
   assert.match(css,/@container ride-kpi-space \(min-height: 430px\) and \(min-width: 760px\)/);
   assert.match(css,/\.metric-group \{ display: contents; \}/);
-  assert.ok(read('sw.js').includes('/assets/ride-kpi-labels.js?v=1'));
+  const imported=read('ride.html').match(/from '\.([\/]assets\/ride-kpi-labels\.js\?v=\d+)'/)?.[1];
+  assert.ok(imported,'vRide imports versioned KPI labels');
+  assert.ok(read('sw.js').includes(imported),'service worker precaches the exact imported label URL');
 });

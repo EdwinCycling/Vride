@@ -7,6 +7,7 @@ export const opponentBikeLights=Object.freeze({
 });
 export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,renderer,readout}){
  const originalDir=sunDir.clone(),originalSky=hemi.color.clone(),originalGround=hemi.groundColor.clone();
+ const originalBackground=scene.background,originalSkyVisible=sky.visible,deepNightBackground=new T.Color(0x02050a);
  const moon=new T.Mesh(new T.PlaneGeometry(10.2,10.2),new T.ShaderMaterial({
   uniforms:{phase:{value:.65},signSide:{value:1},opacity:{value:1}},
   transparent:true,depthWrite:false,vertexShader:'varying vec2 p; void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -20,13 +21,16 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
  }));
  moon.name='Ride time moon';moon.visible=false;moon.renderOrder=10;scene.add(moon);
  const lamp=new T.SpotLight(0xffedc8,0,45,.29,.72,1.33);
- lamp.name='Ride time bicycle headlamp';lamp.visible=false;scene.add(lamp,lamp.target);
+ // Keep the spotlight in the renderer's light list. Toggling visibility
+ // recompiles every affected material on first night use; zero intensity is off.
+ lamp.name='Ride time bicycle headlamp';lamp.visible=true;scene.add(lamp,lamp.target);
  const duskTint=new T.Color(0xffad74), moonDirection=new T.Vector3(), dayFog=new T.Color(),nightFog=new T.Color(0x263953),skyTint=new T.Color(0x627fa0),groundTint=new T.Color(0x303743);
  const duskHorizon=new T.Vector3(.58,.30,.15);
  const vh=new T.Vector3(.025,.047,.085),vz=new T.Vector3(.008,.015,.037);
  let oldMode='standard', cacheAt=-Infinity, cached, cachedId, cachedMode, lastLabel='',blend={night:0,lamp:0,day:1};
  function reset(){
-  moon.visible=false;lamp.visible=false;sunDir.copy(originalDir);
+  moon.visible=false;lamp.intensity=0;sunDir.copy(originalDir);
+  sky.visible=originalSkyVisible;scene.background=originalBackground;
   sky.material.uniforms.sunPosition.value.copy(originalDir);
   hemi.color.copy(originalSky);hemi.groundColor.copy(originalGround);
   blend={night:0,lamp:0,day:1};
@@ -43,6 +47,9 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   blend=skyBlend(b.sun.altitude);
   oldMode=mode;
   const dark=mode==='dark';
+  // At deep night the daylight Sky shader is not a valid fallback under the
+  // weather dome. Disable it explicitly; a missing dome fragment stays dark.
+  const deepNight=blend.night>=.995;sky.visible=originalSkyVisible&&!deepNight;scene.background=deepNight?deepNightBackground:originalBackground;
   readout.hidden=dark;const label=formatRideClock(b.clock);
   if(lastLabel!==label){readout.querySelector('time').textContent=label;lastLabel=label;}
   const phase=readout.querySelector('.ride-clock-icon');
@@ -66,9 +73,8 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
    moon.quaternion.copy(camera.quaternion);
    moon.material.uniforms.phase.value=b.moon.phase;moon.material.uniforms.signSide.value=b.moon.waxing?1:-1;moon.material.uniforms.opacity.value=(1-blend.day)*(1-weather.dome*.85);
   }
-  lamp.visible=blend.lamp>.02;
-  if(lamp.visible){
-   lamp.intensity=(dark?540:390)*blend.lamp;
+  lamp.intensity=blend.lamp>.02?(dark?540:390)*blend.lamp:0;
+  if(lamp.intensity>0){
    lamp.position.set(pose.x+pose.tx*.80,pose.y+.97,pose.z+pose.tz*.80);
    lamp.target.position.set(roadAhead?.x??pose.x+pose.tx*22,(roadAhead?.y??pose.y)-.10,roadAhead?.z??pose.z+pose.tz*22);
   }
