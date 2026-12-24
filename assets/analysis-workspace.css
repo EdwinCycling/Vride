@@ -1,3 +1,4 @@
+@import url("./analysis-skc.css?v=1");
 @import url("./analysis-advanced.css?v=2");
 /* Native analysis workspace: compact product pages, not an endlessly growing sheet. */
 #analysisWorkspaceDialog{--aw-ink:#202a24;--aw-muted:#69756d;--aw-line:#e4e6df;--aw-bg:#f3f5ef;--aw-card:#fff;--aw-green:#305f48;--aw-lime:#b5da78;--aw-blue:#648ea9;--aw-orange:#cf824f;position:fixed;inset:0;width:min(1510px,96vw);height:min(940px,94dvh);max-width:96vw;max-height:94dvh;margin:auto;padding:0;overflow:hidden;border:1px solid #d5dad0;border-radius:22px;background:var(--aw-bg);color:var(--aw-ink);box-shadow:0 32px 90px #0f20154d;font:inherit;text-align:left}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKC lokale browserproef</title>
+<link rel="stylesheet" href="/assets/analysis-workspace.css?v=11">
+</head>
+<body>
+<h1>Lokale SKC browserproef</h1>
+<button id="open">Open analyse</button>
+<dialog id="analysisWorkspaceDialog"></dialog>
+<script type="module">
+import {mountAnalysisWorkspace} from '/assets/analysis-workspace.mjs?v=26';
+const rides=[];
+for(let year=2013;year<=2026;year++)for(let i=0;i<36;i++){
+ const day=String(i%28+1).padStart(2,'0'), month=String(i%12+1).padStart(2,'0');
+ const movingSeconds=(1+i%6)*3600+(i%4)*420;
+ rides.push({id:'synthetic-'+year+'-'+i,source:'strava-export',rideType:'outdoor',
+  routeName:['Ronde langs de dijk','Duinrit met vrienden','Polderronde','Zondagsrit'][i%4]+' '+(i+1),
+  startedAt:year+'-'+month+'-'+day+'T10:00:00Z',distanceMeters:movingSeconds*7,
+  movingSeconds,elapsedSeconds:i%13===0?null:movingSeconds+Math.round(movingSeconds*(i%9)/100)});
+}
+const display=()=>({locale:'nl-NL',preferences:{rideUnitFormat:'metric'},
+ number:(n,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n),
+ date:v=>new Date(v).toLocaleDateString('nl-NL'),withUnit:(n,u,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n)+' '+u});
+const years=Array.from({length:14},(_,i)=>2013+i);
+const workspace=mountAnalysisWorkspace({dialog:document.querySelector('dialog'),getOwner:()=> 'synthetic-owner',
+ getRides:async()=>rides,loadYears:async()=>[],supportedYears:()=>years,discoverYears:async()=>years,
+ readRide:async id=>rides.find(r=>r.id===id),openRide:(r,host)=>{host.textContent=r.routeName;return()=>{};},
+ display,language:()=> 'nl',timezone:()=> 'Europe/Amsterdam',now:()=>new Date('2026-12-24T12:00:00Z')});
+document.querySelector('#open').onclick=async()=>{await workspace.open();workspace.navigate('skc');};
+</script>
+</body>
+</html>

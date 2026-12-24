@@ -1,0 +1,92 @@
+/* SKC uses the Analyse palette and typography. */
+#analysisWorkspaceDialog .skc-dashboard {
+  --skc-ink:#18392f; --skc-muted:#526b60; --skc-line:#d4e3db;
+  --skc-teal:#168477; --skc-teal-ink:#126457;
+  --skc-amber:#d58a32; --skc-amber-ink:#80470f;
+  display:grid; gap:14px; min-width:0; color:var(--skc-ink);
+  font-variant-numeric:tabular-nums; container-type:inline-size;
+}
+#analysisWorkspaceDialog .skc-panel {min-width:0;margin:0}
+#analysisWorkspaceDialog .skc-panel .aw-panel-head {display:block;margin-bottom:14px}
+#analysisWorkspaceDialog .skc-panel .aw-panel-head p {margin:5px 0 0}
+#analysisWorkspaceDialog .skc-hero {background:linear-gradient(125deg,#f7fcf8,#fff 70%);border-top:3px solid var(--skc-teal)}
+#analysisWorkspaceDialog .skc-hero .aw-panel-head h3 {font-size:clamp(25px,3vw,38px);line-height:1.05;letter-spacing:-.045em;color:var(--skc-ink)}
+#analysisWorkspaceDialog .skc-hero .aw-panel-head p {max-width:76ch;line-height:1.55}
+#analysisWorkspaceDialog .skc-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#analysisWorkspaceDialog .skc-metric {display:grid;align-content:start;gap:4px;min-width:0;padding:14px 15px;border:1px solid var(--skc-line);border-top:3px solid #89a79b;border-radius:11px;background:#fff}
+#analysisWorkspaceDialog .skc-metric.skc-stevie {border-top-color:var(--skc-teal);background:#f0f8f4}
+#analysisWorkspaceDialog .skc-metric.skc-onpar {border-top-color:var(--skc-amber);background:#fff8ed}
+#analysisWorkspaceDialog .skc-metric-label {font-size:12px;font-weight:720;color:var(--skc-muted)}
+#analysisWorkspaceDialog .skc-metric-value {font-size:clamp(24px,3vw,40px);line-height:1.12;letter-spacing:-.045em;color:var(--skc-ink);overflow-wrap:anywhere}
+#analysisWorkspaceDialog .skc-stevie .skc-metric-value {color:var(--skc-teal-ink)}
+#analysisWorkspaceDialog .skc-onpar .skc-metric-value {color:var(--skc-amber-ink)}
+#analysisWorkspaceDialog .skc-metric-note,#analysisWorkspaceDialog .skc-coverage {color:var(--skc-muted);font-size:12px;line-height:1.45}
+#analysisWorkspaceDialog .skc-coverage {margin:10px 0 0}
+#analysisWorkspaceDialog .skc-chart-controls {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:14px}
+#analysisWorkspaceDialog .skc-field {display:grid;gap:4px;font-size:12px;font-weight:680;color:var(--skc-muted)}
+#analysisWorkspaceDialog .skc-legend {display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;font-weight:650}
+#analysisWorkspaceDialog .skc-key {display:inline-flex;align-items:center;gap:6px;color:var(--skc-ink)}
+#analysisWorkspaceDialog .skc-key::before {content:"";width:11px;height:11px;border-radius:3px;background:var(--skc-teal)}
+#analysisWorkspaceDialog .skc-key.skc-onpar::before {background:var(--skc-amber)}
+#analysisWorkspaceDialog .skc-chart {min-width:0}
+#analysisWorkspaceDialog :is(.skc-chart-head,.skc-chart-row) {display:grid;grid-template-columns:minmax(74px,110px) minmax(100px,1fr) minmax(186px,228px);gap:10px;align-items:center}
+#analysisWorkspaceDialog .skc-chart-head {padding:8px 0;border-bottom:1px solid var(--skc-line);color:var(--skc-muted);font-size:11px;font-weight:650}
+#analysisWorkspaceDialog .skc-axis {display:flex;justify-content:space-between;gap:2px;white-space:nowrap;font-size:10px}
+#analysisWorkspaceDialog .skc-chart-scroll {max-height:490px;overflow:auto;scrollbar-width:thin}
+#analysisWorkspaceDialog .skc-chart-row {min-height:44px;padding:7px 0;border-bottom:1px solid #e7eee9}
+#analysisWorkspaceDialog .skc-period-label {font-size:13px;font-weight:700;overflow-wrap:anywhere}
+#analysisWorkspaceDialog .skc-track {display:flex;position:relative;overflow:hidden;height:23px;border-left:1px solid #a6bcb1;border-radius:0 4px 4px 0;background-color:#f1f5f2;background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - 1px),#cbdad1 calc(25% - 1px),#cbdad1 25%)}
+#analysisWorkspaceDialog .skc-track i {display:block;flex:none;height:100%}
+#analysisWorkspaceDialog .skc-seg-stevie {background:var(--skc-teal)}
+#analysisWorkspaceDialog .skc-seg-onpar {background:var(--skc-amber)}
+#analysisWorkspaceDialog .skc-track-empty {align-self:center;padding:0 6px;font-size:10px;color:var(--skc-muted);white-space:nowrap}
+#analysisWorkspaceDialog .skc-chart-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:right}
+#analysisWorkspaceDialog .skc-stat strong {font-size:13px;color:var(--skc-ink)}
+#analysisWorkspaceDialog .skc-stat small {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#analysisWorkspaceDialog .skc-chart-unit {margin:9px 0 0;color:var(--skc-muted);font-size:11px;line-height:1.5}
+#analysisWorkspaceDialog .skc-tabs {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#analysisWorkspaceDialog .skc-tab {border:1px solid #bad0c4;border-radius:8px;background:#f7faf8;color:#31594c;padding:8px 12px;min-height:36px;font:inherit;font-weight:670;cursor:pointer}
+#analysisWorkspaceDialog .skc-tab[aria-pressed=true] {background:#e2f1e8;border-color:#76a992;color:#174e3c;box-shadow:inset 0 -2px #168477}
+#analysisWorkspaceDialog .skc-tab:hover {border-color:var(--skc-teal)}
+#analysisWorkspaceDialog .skc-table-scroll {overflow:auto;max-width:100%;border:1px solid var(--skc-line);border-radius:10px;scrollbar-width:thin}
+#analysisWorkspaceDialog .skc-table {width:100%;border-collapse:collapse;font-size:13px;color:var(--skc-ink);text-align:left}
+#analysisWorkspaceDialog .skc-table th {background:#e7f0ea;color:#31594c;font-size:11px;font-weight:720;white-space:nowrap}
+#analysisWorkspaceDialog .skc-table :is(th,td) {padding:9px 10px;border-bottom:1px solid #e0eae3;vertical-align:top}
+#analysisWorkspaceDialog .skc-table tr:last-child td {border-bottom:0}
+#analysisWorkspaceDialog .skc-table tbody tr:nth-child(even) {background:#f7faf8}
+#analysisWorkspaceDialog .skc-table .aw-ride-link {text-align:left;overflow-wrap:anywhere;white-space:normal}
+#analysisWorkspaceDialog .skc-rank {font-weight:750;color:var(--skc-teal-ink)}
+#analysisWorkspaceDialog .skc-unmeasured {color:var(--skc-muted)}
+#analysisWorkspaceDialog .skc-pagination {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:10px;color:var(--skc-muted);font-size:12px}
+#analysisWorkspaceDialog .skc-pagination button:disabled {opacity:.55;cursor:not-allowed}
+#analysisWorkspaceDialog .skc-rules {margin-top:16px;border:1px solid var(--skc-line);border-radius:10px;background:#f5f9f6;padding:10px 12px}
+#analysisWorkspaceDialog .skc-rules summary {color:#31594c;font-size:13px;font-weight:700;cursor:pointer}
+#analysisWorkspaceDialog .skc-rules[open] summary {margin-bottom:10px}
+#analysisWorkspaceDialog .skc-empty {padding:17px;border:1px dashed #b8cdbf;border-radius:10px;background:#f6faf7;color:var(--skc-muted);font-size:13px}
+#analysisWorkspaceDialog .skc-dashboard :is(button,select,summary,[tabindex]):focus-visible {outline:2px solid #ab571f;outline-offset:3px}
+@container (max-width:680px) {
+  #analysisWorkspaceDialog :is(.skc-chart-head,.skc-chart-row) {grid-template-columns:minmax(60px,95px) minmax(100px,1fr);gap:5px 8px}
+  #analysisWorkspaceDialog .skc-stat-head {display:none}
+  #analysisWorkspaceDialog .skc-chart-stats {grid-column:1/-1;text-align:left;gap:10px}
+  #analysisWorkspaceDialog .skc-stat {display:flex;gap:5px;align-items:baseline}
+  #analysisWorkspaceDialog .skc-stat small {position:static;width:auto;height:auto;clip-path:none;overflow:visible;color:var(--skc-muted);font-size:10px}
+}
+@container (max-width:620px) {
+  #analysisWorkspaceDialog .skc-table-host .skc-table,
+  #analysisWorkspaceDialog .skc-table-host .skc-table tbody {display:block;width:100%}
+  #analysisWorkspaceDialog .skc-table-host .skc-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #analysisWorkspaceDialog .skc-table-host .skc-table tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 9px;padding:9px;border-bottom:1px solid var(--skc-line)}
+  #analysisWorkspaceDialog .skc-table-host .skc-table td {display:grid;gap:2px;padding:3px;border:0;overflow-wrap:anywhere}
+  #analysisWorkspaceDialog .skc-table-host .skc-table td::before {content:attr(data-label);font-size:10px;color:var(--skc-muted);font-weight:650}
+  #analysisWorkspaceDialog .skc-table-host .skc-table td:has(.aw-ride-link) {grid-column:1/-1;order:-1}
+  #analysisWorkspaceDialog .skc-table-host .skc-table td:has(.aw-ride-link)::before {display:none}
+  #analysisWorkspaceDialog .skc-rules {padding:9px 7px}
+  #analysisWorkspaceDialog .skc-rules .skc-table {table-layout:fixed;font-size:12px}
+  #analysisWorkspaceDialog .skc-rules .skc-table :is(th,td) {padding:6px 3px;white-space:normal;overflow-wrap:anywhere}
+  #analysisWorkspaceDialog .skc-rules .skc-table th {font-size:10px}
+}
+@container (max-width:480px) {
+  #analysisWorkspaceDialog .skc-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #analysisWorkspaceDialog .skc-metric {padding:10px}
+  #analysisWorkspaceDialog .skc-metric.skc-ratio {grid-column:1/-1}
+}

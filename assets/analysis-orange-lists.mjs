@@ -1,4 +1,4 @@
-import {scoreSkc,SKC_RULES} from './analytics-summary.mjs';
+import {skcOverview} from './analysis-skc-model.mjs';
 
 const TYPES=['vride','indoor','outdoor'];
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
@@ -34,16 +34,13 @@ export function speedy100(rows){
  const result=orangeRank(rows,'averageSpeedKmh',{types:['outdoor'],limit:100,positive:true});
  return {...result,rows:result.rows.map(r=>({...r,speedDistance:finite(r.distanceMeters)?r.averageSpeedKmh*r.distanceMeters/1000:null}))};
 }
+// Kept for callers that use the compact period shape.
 export function skcPeriods(rows,period='year'){
- if(!['year','month','weekday'].includes(period))throw RangeError('Invalid SKC period');
- const groups=new Map();
- for(const r of rows.filter(r=>r.type==='outdoor')){
-  const key=period==='year'?r.day.slice(0,4):period==='month'?r.day.slice(0,7):String((new Date(r.day+'T00:00:00Z').getUTCDay()+6)%7);
-  if(!groups.has(key))groups.set(key,{key,scope:0,measured:0,stevie:0,onPar:0,ratioSum:0});
-  const g=groups.get(key),s=scoreSkc(r);g.scope++;
-  if(s.eligible){g.measured++;g.stevie+=s.steviePoints;g.onPar+=s.onParPoints;g.ratioSum+=s.pauseRatioPercent;}
- }
- return [...groups.values()].sort((a,b)=>a.key.localeCompare(b.key)).map(g=>({...g,stevie:g.measured?g.stevie:null,onPar:g.measured?g.onPar:null,averageRatio:g.measured?g.ratioSum/g.measured:null}));
+ return skcOverview(rows,{period}).groups.map(g=>({
+  key:g.key,scope:g.scope,measured:g.eligible,stevie:g.steviePoints,
+  onPar:g.onParPoints,averageRatio:g.averagePauseRatioPercent,
+  ratioSum:g.averagePauseRatioPercent===null?0:g.averagePauseRatioPercent*g.eligible
+ }));
 }
 const el=(tag,cls='',value=null)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==null)n.textContent=String(value);return n;};
 const btn=(label,fn)=>{const b=el('button','aw-button aw-secondary',label);b.type='button';b.onclick=fn;return b;};
@@ -110,23 +107,4 @@ export function mountOrangeList({kind,host,rows,language='en',panel,format,openR
   const count=eligibleIds.filter(r=>speedyIds.has(r.id)).length;extra.append(el('p','aw-muted',`${n(count)} ${t('ritten met beschikbare detailreeksen binnen de gedeelde filters','rides with available detail series within shared filters')}`));action.disabled=!count;extra.append(action,output);host.append(extra);
  }
  return box;
-}
-
-export function mountSkc({host,rows,language='en',panel,format,openRide}){
- const t=(nl,en)=>language.startsWith('nl')?nl:en,n=(v,d=0)=>finite(v)?new Intl.NumberFormat(language,{maximumFractionDigits:d}).format(v):'—';
- const box=panel('SKC',t('Stoptijdscore voor buitenritten op basis van verstreken tijd en beweegtijd. De score zegt niets over een cafébezoek.','Stop-time score for outdoor rides using elapsed and moving time. The score does not establish a café visit.'));
- host.append(box);const outdoors=rows.filter(r=>r.type==='outdoor'),scored=outdoors.map(r=>({...r,score:scoreSkc(r)})),known=scored.filter(r=>r.score.eligible);
- const total=known.reduce((a,r)=>[a[0]+r.score.steviePoints,a[1]+r.score.onParPoints,a[2]+r.score.pauseRatioPercent],[0,0,0]);
- const cards=el('div','aw-type-breakdown');for(const [label,val] of [['Stevie',known.length?n(total[0],1):'—'],['On Par',known.length?n(total[1],1):'—'],[t('Gemiddelde stoptijd','Average stop ratio'),known.length?n(total[2]/known.length,1)+'%':'—']]){const c=el('article','aw-type-card');c.append(el('span','',label),el('strong','',val));cards.append(c);}box.append(cards,el('p','aw-muted',`${n(known.length)}/${n(outdoors.length)} ${t('buitenritten met beide tijden','outdoor rides with both times')}`));
- const group=selector([['year',t('Jaar','Year')],['month',t('Maand','Month')],['weekday',t('Weekdag','Weekday')]],'year'),body=el('div');box.append(field(t('Groeperen per','Group by'),group),body);
- function render(){body.replaceChildren();const groups=skcPeriods(rows,group.value);if(!groups.length){body.append(el('p','aw-empty',t('Geen buitenritten in deze selectie.','No outdoor rides in this selection.')));return;}
-  const max=Math.max(1,...groups.map(g=>(g.stevie??0)+(g.onPar??0)));
-  for(const g of groups.slice().reverse()){const row=el('div','aw-chart-row'),track=el('div','aw-bar-track');for(const [v,cls] of [[g.stevie,'aw-skc-stevie'],[g.onPar,'aw-skc-onpar']])if(v){const b=el('i','aw-bar '+cls);b.style.width=100*v/max+'%';track.append(b);}row.append(el('span','aw-chart-key',group.value==='weekday'?new Intl.DateTimeFormat(language,{weekday:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,0,5+Number(g.key)))):g.key),track,el('strong','aw-bar-value',g.measured?`${n(g.stevie,1)} / ${n(g.onPar,1)}`:'—'));body.append(row);}
-  body.append(el('p','aw-muted',t('Stevie / On Par · groen en blauw','Stevie / On Par · green and blue')));
- }group.onchange=render;render();
- const detail=panel(t('SKC per rit','SKC per ride'),t('Ontbrekende of ongeldige tijden krijgen geen score.','Missing or invalid times receive no score.'));host.append(detail);
- const sorted=scored.sort((a,b)=>b.startedAt.localeCompare(a.startedAt));let page=0;
- const list=el('div');detail.append(list);
- const draw=()=>{list.replaceChildren();if(!sorted.length){list.append(el('p','aw-empty',t('Geen buitenritten.','No outdoor rides.')));return;}const pages=Math.ceil(sorted.length/25);list.append(table([t('Rit','Ride'),t('Datum','Date'),t('Stoptijd %','Stop ratio %'),'Stevie','On Par'],sorted.slice(page*25,(page+1)*25).map(r=>{const b=el('button','aw-ride-link',r.routeName||t('Rit','Ride'));b.type='button';b.onclick=()=>openRide(r.id);return [b,r.day,r.score.eligible?n(r.score.pauseRatioPercent,1):'—',r.score.eligible?n(r.score.steviePoints,1):'—',r.score.eligible?n(r.score.onParPoints,1):'—'];})));if(pages>1){const nav=el('div','aw-pagination'),a=btn(t('Vorige','Previous'),()=>{page--;draw();}),b=btn(t('Volgende','Next'),()=>{page++;draw();});a.disabled=!page;b.disabled=page===pages-1;nav.append(a,el('span','',`${page+1}/${pages}`),b);list.append(nav);}};draw();
- const rules=el('details','aw-chart-values');rules.append(el('summary','',t('Scoregrenzen uit OrangeStats','OrangeStats scoring thresholds')),table([t('Hele uren','Whole hours'),'Stevie < %',t('Punten','Points'),'On Par < %',t('Punten','Points')],SKC_RULES.map(([h,a,b,c,d])=>[h,a,b,c,d])),el('p','aw-muted',t('Vanaf 10 uur geldt de laatste rij. De grens is strikt kleiner dan.','The last row applies from 10 hours. Thresholds use strict less than.')));box.append(rules);
 }
