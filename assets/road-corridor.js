@@ -8,6 +8,13 @@ const smoothstep = x => x * x * (3 - 2 * x);
 // trajectories, not individual camera positions. Each is rechecked below
 // against the current geometry before relaxing the ordinary bridge guard.
 const REPLAY_CERTIFICATES = {
+  // The late Leuven pass follows the early road in the same direction. 98
+  // 1.5m witnesses: 2.16ÔÇô4.79m lateral drift, -0.10ÔÇô0.00m level difference,
+  // 15258.01ÔÇô15258.53m station offset. This is only a same-grade pavement
+  // certificate: the GPX, logical stations and separate closure are untouched.
+  'leuven-city-route': {length:15409,rules:[
+    {from:15264,to:15409,phase:15258.25,tolerance:4,direction:1,height:.16,gap:5.5,confidence:5.1,sameLevel:true}
+  ]},
   'tuesday-border-route': {length:30240,rules:[
     {from:17590,to:30240,phase:17570,tolerance:65,direction:1,height:14,gap:6,confidence:4.7}
   ]},
@@ -95,7 +102,9 @@ export function createSharedRoadCorridor(points, heightAt, {
     // immediately preceding pass, which has already passed the sign-change
     // check against its canonical road. Otherwise require both signs: a
     // bridge consistently above its parallel path is never a certificate.
-    if(good/witnesses>=.86 && (rule.requires || (minBias< -2 && maxBias>2)))verifiedReplays.push(rule);
+    // A short same-level certificate is stricter, not a bypass of the bridge guard:
+    // require 93% independently matched witnesses within 16 cm of actual height.
+    if(rule.sameLevel ? good/witnesses>=.93 && Math.max(Math.abs(minBias),Math.abs(maxBias))<=.16 : good/witnesses>=.86 && (rule.requires || (minBias< -2 && maxBias>2)))verifiedReplays.push(rule);
   }
   const stationCount = Math.ceil(length/sampleStep);
   const step = length/stationCount, raw = [];
@@ -135,10 +144,13 @@ export function createSharedRoadCorridor(points, heightAt, {
   const ranges = [];
   let run = [];
   const save = () => {
+    const sameLevel=run.length>1 && run.at(-1).d-run[0].d>=110 && run.filter(match=>match.calibrated?.sameLevel).length/run.length>=.90 &&
+      run.every(match=>match.direction===1&&Math.abs(heightAt(match.station/length)-heightAt(match.d/length))<=.16);
     if (run.length>1 && run.at(-1).d-run[0].d >= minParallelRun &&
         run.length/(1+run.at(-1).i-run[0].i)>=.82 &&
         (run.filter(match=>match.separation<2.8).length/run.length>=.72 ||
-         (run.at(-1).d-run[0].d>=250 && run.filter(match=>match.calibrated).length/run.length>=.90))) {
+         (run.at(-1).d-run[0].d>=250 && run.filter(match=>match.calibrated).length/run.length>=.90) ||
+         sameLevel)) {
       // Smooth the matched *station offset*, not the world position: the
       // rider still stays exactly on the first pavement through sharp bends.
       // It also prevents projection onto adjoining source pieces from creating

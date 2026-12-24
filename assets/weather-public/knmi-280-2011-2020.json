@@ -1,0 +1,27 @@
+{
+  "provider": "KNMI",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "KNMI",
+    "stationId": "280",
+    "stationName": "Groningen Airport Eelde",
+    "latitude": 53.125,
+    "longitude": 6.585,
+    "elevationM": 5.2,
+    "coverageStart": "2011-01-01T00:00:00Z",
+    "coverageEndExclusive": "2021-01-01T00:00:00Z"
+  },
+  "stationLocationSource": "https://www.daggegevens.knmi.nl/klimatologie/uurgegevens?stns=235:280:290:310&vars=T&start=2020010101&end=2020010124",
+  "sourceUrl": "https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_280_2011-2020.zip",
+  "sourceSha256": "6c6dc1166a681e5e15c81f5cb22a2c877b23161ba12a2fb1e8ac7cef5b672c8b",
+  "asset": "knmi-280-2011-2020.csv.gz",
+  "sha256": "e6df46d66d822b6a19903d7d94436677e5b030e2ba25f7d802664cf0a5f29caf",
+  "plainSha256": "d9aebc13a4111d33594a2f688cf1615c20e10e6f24205e361a8c19a5da6f404d",
+  "compressedBytes": 495786,
+  "plainBytes": 2809735,
+  "rowCount": 87672,
+  "firstDay": "2011-01-01",
+  "lastDay": "2020-12-31",
+  "dayCount": 3653
+}

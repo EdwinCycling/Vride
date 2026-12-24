@@ -4,6 +4,7 @@ import {HOUR_MS,DAY_MS,parseUtcInstant,validateUtcDay,coordinatePair,finiteCoord
 // consent, and passes forward only station IDs and calendar dates, never ride GPS.
 export const STATION_PROVIDERS=Object.freeze({
  KNMI:Object.freeze({label:'KNMI hourly ground-station observations',url:'https://www.knmi.nl/nederland-nu/klimatologie/uurgegevens',license:'CC-BY-4.0',licenseUrl:'https://dataplatform.knmi.nl/dataset/hourly-in-situ-meteorological-observations-validated-1-0'}),
+ DWD:Object.freeze({label:'DWD CDC historical archive (adapted; QN 3 or 10)',url:'https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/',license:'CC-BY-4.0',licenseUrl:'https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.pdf'}),
  NOAA_GHCNH:Object.freeze({label:'NOAA NCEI Global Historical Climatology Network-hourly v1',url:'https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly',license:'CC0-1.0',citation:'Menne et al. (2023), GHCNh, subset used, NOAA NCEI, https://doi.org/10.25921/jp3d-3v19'})
 });
 const DEFAULT_RULES=Object.freeze({maxDistanceKm:60,maxElevationDeltaM:500,maxTimeOffsetMinutes:60,maxStationsPerCheckpoint:3,allowProvisional:false,preferNearestStation:false});
@@ -11,7 +12,7 @@ const STATUS=Object.freeze(['known','calm','variable','missing']);
 const validProvider=p=>Object.hasOwn(STATION_PROVIDERS,p);
 function stationId(provider,id){
  // The identifier is a public station ID, not arbitrary text or a URL.
- if(!validProvider(provider)||typeof id!=='string'||(provider==='KNMI'?!/^\d{3}$/.test(id):!/^[A-Z0-9]{11}$/.test(id)))throw new Error('Invalid public station ID');return id;
+ if(!validProvider(provider)||typeof id!=='string'||(provider==='KNMI'?!/^\d{3}$/.test(id):provider==='DWD'?!/^\d{5}$/.test(id):!/^[A-Z0-9]{11}$/.test(id)))throw new Error('Invalid public station ID');return id;
 }
 const text=(v,max=120)=>typeof v==='string'&&v.trim()&&v.length<=max&&!/[\x00-\x1f]/.test(v)?v.trim():null;
 const nullableNum=(v,lo,hi)=>finiteCoordinate(v,lo,hi)?v:null;
@@ -105,6 +106,18 @@ export function parseKnmiHourlyAscii(txt,{datasetQuality}={}){
  return {observations,rejectedRows,attribution:STATION_PROVIDERS.KNMI};
 }
 
+// DWD historical-only fixed normalized source rows. QN 3 (automatic checks and
+// corrections), QN 10 (complete quality checks/corrections) accepted; other
+// quality levels, missing cells and -999 are unknown. Row time is UTC (not CET).
+export function parseDwdFixedHourly(text){
+ const l=text.split('\n');if(l.shift()!=='STATION,UTC,QN_T,T,QN_W,F,D,QN_R,R1')throw Error('Invalid DWD public archive header');const observations=[];let rejectedRows=0;
+ const accepted=(q,v,lo,hi)=>['3','10'].includes(q)?parseDecimalCell(v,lo,hi):null;
+ for(const row of l){if(!row)continue;try{const cells=row.split(',');if(cells.length!==9)throw Error('Invalid DWD row');const [id,ts,qt,t,qw,w,d,qr,r]=cells;stationId('DWD',id);const m=ts.match(/^(\d{4})(\d{2})(\d{2})([01]\d|2[0-3])$/);if(!m)throw Error('Invalid DWD UTC timestamp');const observedAt=new Date(validateUtcDay(`${m[1]}-${m[2]}-${m[3]}`)+Number(m[4])*HOUR_MS).toISOString();const speed=accepted(qw,w,0,100),direction=accepted(qw,d,0,360),amount=accepted(qr,r,0,1000);
+ observations.push({provider:'DWD',recordSchema:'dwd-hourly-fixed-v1',stationId:id,observedAt,datasetQuality:'validated',source:'DWD CDC hourly historical station observations (adapted)',temperatureC:accepted(qt,t,-90,65),measurementContext:{temperatureHeightM:null,windAveragingMinutes:60,phenomenaPeriodMinutes:null},phenomena:{rainObserved:null,snowObserved:null},...windFields(speed,direction,direction!==null&&direction>0?'known':'missing'),precipitation:precipitationFields(amount,60)});
+ }catch{rejectedRows++;}}
+ return {observations,rejectedRows,attribution:STATION_PROVIDERS.DWD};
+}
+
 // GHCNh has heterogeneous sources/quality codes. This contract accepts only an
 // already decoded row with explicit SI units and explicit per-element QC policy.
 // A raw PSV/parquet decoder must be validated against the official versioned
@@ -142,6 +155,8 @@ export function planStationArchiveRequests({ride,stations,stationCatalog,approva
  for(const point of points.filter(p=>checkpointKinds.includes(p.kind))){
   let requestedStations=0;
   for(const {station:s} of stationCandidates(point,catalog,policy)){
+   // DWD evidence is loaded only as a fixed complete local pack, never queried by ride date.
+   if(s.provider==='DWD')continue;
    let needsRequest=false;
    const offset=policy.maxTimeOffsetMinutes*60000;
    // KNMI HH=24 belongs to the previous reported calendar day. Include a one
@@ -159,7 +174,7 @@ export function planStationArchiveRequests({ride,stations,stationCatalog,approva
  return [...requests.values()];
 }
 function sanitizedObservation(row){
- if(!validProvider(row?.provider)||!['validated','provisional'].includes(row.datasetQuality)||row.recordSchema!==(row.provider==='KNMI'?'knmi-hourly-ascii-v1':'ghcnh-v1-verified-SI'))throw new Error('Unverified station observation');
+ if(!validProvider(row?.provider)||!['validated','provisional'].includes(row.datasetQuality)||row.recordSchema!==(row.provider==='KNMI'?'knmi-hourly-ascii-v1':row.provider==='DWD'?'dwd-hourly-fixed-v1':'ghcnh-v1-verified-SI'))throw new Error('Unverified station observation');
  const provider=row.provider,id=stationId(provider,row.stationId),observedAt=new Date(parseUtcInstant(row.observedAt)).toISOString();
  const temp=nullableNum(row.temperatureC,-90,65),windSpeed=nullableNum(row.windSpeedMps,0,100),dir=nullableNum(row.windFromDeg,0,360),status=STATUS.includes(row.windDirectionStatus)?row.windDirectionStatus:'missing';
  const p=row.precipitation;let precipitation=null;

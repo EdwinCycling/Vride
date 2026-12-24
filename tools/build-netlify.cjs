@@ -16,6 +16,8 @@ const privateRoutes = new Set([
   path.join(root,'assets','france-native-qa'),
   path.join(root,'assets','sella-native-qa'),
   path.join(root,'assets','sella-climb-source-study'),
+  path.join(root,'assets','osm-regions'), // private regional routing QA, pending ODbL source offer
+  ...['outdoor-offline-region-panel.mjs','osm-broad-region.mjs','osm-adjacent-region.mjs','outdoor-ahn-ground-profile.mjs','outdoor-regional-forecast.mjs','osm-target-roundtrips.mjs','outdoor-local-route-store.mjs','offline-region-map.mjs'].map(id=>path.join(root,'assets',id)), // private OSM feature code stays out too; user GPX module independent
   path.join(root,'assets','sella'),
   ...['colfosco-forest.mjs','colfosco-forest-types.json','colfosco-forest.test.mjs'].map(id=>path.join(root,'assets','gardena',id)),
   ...['gardena-terrace-material-study.mjs','gardena-terrace-material-study.test.mjs'].map(id=>path.join(root,'assets','gardena',id)),

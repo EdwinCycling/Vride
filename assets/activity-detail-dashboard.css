@@ -53,3 +53,13 @@
 .ride-summary-group dd {margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 #activityResultsDialog .ride-summary-intensity {border-top:1px solid #929c9330;margin-top:12px;padding-top:10px}
 @media (max-width:520px){.ride-summary-groups{grid-template-columns:1fr;gap:12px}}
+
+/* Embedded view stays on the analysis workspace's single scroll surface. */
+#analysisWorkspaceDialog #activityResultsDialog.aw-embedded-result{position:static;inset:auto;width:100%;height:auto;max-width:100%;max-height:none;min-width:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:var(--aw-card);color:var(--aw-ink);overflow:visible}
+#analysisWorkspaceDialog #activityResultsDialog.aw-embedded-result[open]{display:block}
+#analysisWorkspaceDialog #activityResultsDialog.aw-embedded-result :is(.analysis-top,.analysis-bottom,.analysis-scroll){padding:12px 0;background:var(--aw-card);border-color:var(--aw-line);overflow:visible}
+#analysisWorkspaceDialog #activityResultsDialog.aw-embedded-result .analysis-tabs button[aria-selected="true"]{background:var(--aw-green);color:#fff;border-color:var(--aw-green)}
+#analysisWorkspaceDialog #activityResultsDialog.aw-embedded-result .activity-dialog-actions .strava-export{color:#fff}
+#analysisWorkspaceDialog #activityResultsDialog.aw-embedded-result .activity-head{gap:7px}
+
+#analysisWorkspaceDialog #activityResultsDialog.aw-embedded-result #closeActivityResults{display:none}

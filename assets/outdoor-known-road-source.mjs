@@ -14,13 +14,13 @@ export function buildLoadedKnownGeometryBundle({ownerId,getOwner,loadedRecords=[
  for(const loaded of loadedRecords){
    const ride=loaded?.ride;
    if(loaded?.sourceKind!==SOURCE||loaded.persistence!=='none'||!valid(loaded.validation?.startDifferenceSeconds,0,120)||!valid(loaded.validation?.durationDifferenceSeconds,0,120)||!accepted.has(ride?.source)||ride.ownerId!==ownerId||ride.rideType!=='outdoor'||ride.virtual===true||!safeId(ride.id)||seen.has(ride.id)||!Array.isArray(ride.segments)){omitted++;continue;}
-   seen.add(ride.id);const segments=[];
+   seen.add(ride.id);const segments=[],spans=[];let sourcePointCount=0;
    for(const rawSegment of ride.segments){
      if(!Array.isArray(rawSegment))continue;
-     let points=[],previousAt=null;
-     const flush=()=>{if(points.length>1&&points.some((p,i)=>i>0&&distance(points[i-1],p)>0.01))segments.push({points,direction:'observed-forward'});points=[];previousAt=null;};
+     let points=[],previousAt=null,firstAt=null;
+     const flush=()=>{if(points.length>1&&points.some((p,i)=>i>0&&distance(points[i-1],p)>0.01)){segments.push({points,direction:'observed-forward'});spans.push((previousAt-firstAt)/1000);}points=[];previousAt=null;firstAt=null;};
      for(const pt of rawSegment){
-       if(++total>200000)throw new RangeError('Te veel tijdelijke GPS-punten; open minder ritten.');
+       sourcePointCount++;if(++total>200000)throw new RangeError('Te veel tijdelijke GPS-punten; open minder ritten.');
        const time=instant(pt?.recordedAt),lon=pt?.lon,lat=pt?.lat,ele=validatedOriginalElevation(pt,ride.source);
        if(time===null||!valid(lon,-180,180)||!valid(lat,-90,90)){flush();continue;}
        const p=[lon,lat,valid(ele,-12000,10000)?ele:null];
@@ -28,13 +28,13 @@ export function buildLoadedKnownGeometryBundle({ownerId,getOwner,loadedRecords=[
          const m=distance(points.at(-1),p),dt=(time-previousAt)/1000;
          if(dt<=0||dt>120||m>250||m/dt*3.6>120)flush();
        }
-       points.push(p);previousAt=time;
+       if(!points.length)firstAt=time;points.push(p);previousAt=time;
      }flush();
    }
    if(!segments.length){omitted++;continue;}
    const summary=catalog.find(c=>c.id===ride.id),name=String(summary?.routeName??'Originele buitenrit').slice(0,200);
    tracks.push({id:ride.id,source:'owner-original-file',permission:true,world:'outdoor',segments});
-   metadata.push({id:ride.id,name,source:'owner-original-file',permission:true,world:'outdoor',distanceKm:valid(summary?.distanceMeters,0,2e6)?summary.distanceMeters/1000:null});
+   metadata.push({id:ride.id,name,source:'owner-original-file',permission:true,world:'outdoor',distanceKm:valid(summary?.distanceMeters,0,2e6)?summary.distanceMeters/1000:null,recordedSpanSeconds:ride.segments.length===1&&segments.length===1&&segments[0].points.length===sourcePointCount&&valid(spans[0],.001,7*86400)?spans[0]:null,recordedSpanPointCount:segments.length===1&&segments[0].points.length===sourcePointCount?sourcePointCount:null});
  }
  if(getOwner()!==ownerId)return null;
  return {ownerId,sourceKind:SOURCE,ownerDataConfirmed:true,persistence:'none',revision,tracks,metadata,omitted};

@@ -1,19 +1,22 @@
+import {NATIVE_SENSOR_EVIDENCE_METHOD} from '../assets/native-sensor-evidence.mjs';
 import {measuredEvidenceToActivity} from '../assets/measured-power-evidence.mjs';
-const CHUNK=180*1024,MAX_BYTES=6*1024*1024,MAX_CHUNKS=64,BATCH=5,SCHEMA=1,METHOD='vride-measured-observed-second-v1';
+const CHUNK=180*1024,MAX_BYTES=6*1024*1024,MAX_V2_BYTES=10*1024*1024,MAX_CHUNKS=64,BATCH=5,SCHEMA=1,METHOD='vride-measured-observed-second-v1';
 const encoder=new TextEncoder();const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
+const versionOk=e=>e?.schemaVersion===1&&e.method===METHOD||e?.schemaVersion===2&&e.method===NATIVE_SENSOR_EVIDENCE_METHOD;
+const maxBytes=e=>e.schemaVersion===2?MAX_V2_BYTES:MAX_BYTES;
 const validId=id=>typeof id==='string'&&/^ride-\d{13}$/.test(id);
 const fail=m=>{throw Error(m);};const same=(a,b)=>a&&Object.keys(b).every(k=>a[k]===b[k]);
 export async function planNativeMeasuredEvidence(id,evidence){
- if(!validId(id)||evidence?.method!==METHOD||evidence.finalized!==true)fail('Only finalized new native measured evidence is supported.');
+ if(!validId(id)||!versionOk(evidence)||evidence.finalized!==true)fail('Only finalized new native measured evidence is supported.');
  const adapted=measuredEvidenceToActivity(evidence);if(Math.abs(Date.parse(adapted.startedAt)-Number(id.slice(5)))>1000)fail('Measured evidence does not belong to selected ride.');
  // Only the recorder schema may be retained. No raw device metadata, location, user names or original samples.
- const projected={schemaVersion:SCHEMA,method:METHOD,startedAt:adapted.startedAt,activeSpansMs:evidence.activeSpansMs.map(s=>s.slice()),observations:evidence.observations.map(r=>r.slice()),finalized:true,elapsedMs:evidence.elapsedMs};
- const payload=JSON.stringify(projected),byteLength=encoder.encode(payload).byteLength;if(byteLength>MAX_BYTES||payload.length!==byteLength)fail('Measured evidence exceeds safe ASCII payload bounds.');
+ const projected={schemaVersion:evidence.schemaVersion,method:evidence.method,startedAt:adapted.startedAt,activeSpansMs:evidence.activeSpansMs.map(s=>s.slice()),observations:evidence.observations.map(r=>r.slice()),finalized:true,elapsedMs:evidence.elapsedMs,...(evidence.schemaVersion===2?{sensors:{heartRate:evidence.sensors.heartRate.map(r=>r.slice()),cadence:evidence.sensors.cadence.map(r=>r.slice())}}:{})};
+ const payload=JSON.stringify(projected),byteLength=encoder.encode(payload).byteLength;if(byteLength>maxBytes(evidence)||payload.length!==byteLength)fail('Measured evidence exceeds safe ASCII payload bounds.');
  const chunks=[];for(let i=0;i<payload.length;i+=CHUNK){const value=payload.slice(i,i+CHUNK);chunks.push({index:chunks.length,value,sha256:await digest(value)});}if(!chunks.length||chunks.length>MAX_CHUNKS)fail('Measured evidence chunk count outside bounds.');
- const header={schemaVersion:SCHEMA,method:METHOD,rideId:id,startedAt:adapted.startedAt,byteLength,chunkCount:chunks.length,observationCount:projected.observations.length,activeDurationSeconds:adapted.activeDurationSeconds,payloadHash:await digest(payload)};
+ const header={schemaVersion:evidence.schemaVersion,method:evidence.method,rideId:id,startedAt:adapted.startedAt,byteLength,chunkCount:chunks.length,observationCount:projected.observations.length,activeDurationSeconds:adapted.activeDurationSeconds,payloadHash:await digest(payload)};
  return {header,chunks};
 }
-function checkedHeader(id,h){if(!h||h.schemaVersion!==SCHEMA||h.method!==METHOD||h.rideId!==id||!Number.isInteger(h.byteLength)||h.byteLength<1||h.byteLength>MAX_BYTES||!Number.isInteger(h.chunkCount)||h.chunkCount<1||h.chunkCount>MAX_CHUNKS||!Number.isInteger(h.observationCount)||h.observationCount<0||h.observationCount>86400||!Number.isInteger(h.activeDurationSeconds)||h.activeDurationSeconds<1||h.activeDurationSeconds>86400||!/^\d{4}-\d{2}-\d{2}T/.test(h.startedAt)||!(/^[a-f0-9]{64}$/).test(h.payloadHash)||!['staging','ready','deleting'].includes(h.state))fail('Invalid evidence manifest.');return h;}
+function checkedHeader(id,h){if(!h||!versionOk(h)||h.rideId!==id||!Number.isInteger(h.byteLength)||h.byteLength<1||h.byteLength>maxBytes(h)||!Number.isInteger(h.chunkCount)||h.chunkCount<1||h.chunkCount>MAX_CHUNKS||!Number.isInteger(h.observationCount)||h.observationCount<0||h.observationCount>86400||!Number.isInteger(h.activeDurationSeconds)||h.activeDurationSeconds<1||h.activeDurationSeconds>86400||!/^\d{4}-\d{2}-\d{2}T/.test(h.startedAt)||!(/^[a-f0-9]{64}$/).test(h.payloadHash)||!['staging','ready','deleting'].includes(h.state))fail('Invalid evidence manifest.');return h;}
 export function createOwnerNativeEvidenceStore({db,sdk,owner,getOwner}={}){
  if(typeof owner!=='string'||!owner||owner.length>128||owner.includes('/')||typeof getOwner!=='function'||!db||!sdk)fail('Authenticated owner and Firestore adapter required.');
  const ref=id=>sdk.doc(db,'users',owner,'nativeMeasuredEvidence',id),chunk=(id,i)=>sdk.doc(db,'users',owner,'nativeMeasuredEvidence',id,'chunks',String(i)),col=id=>sdk.collection(db,'users',owner,'nativeMeasuredEvidence',id,'chunks');

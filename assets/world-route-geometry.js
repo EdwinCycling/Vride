@@ -374,7 +374,11 @@ export function createWorldRouteStartApproach(graph, {
       return { segment, points, alignment: tangent[0] * outgoingTangent[0] + tangent[1] * outgoingTangent[1] };
     })
     .sort((a, b) => b.alignment - a.alignment)[0];
-  const hasAlignedIncoming = incoming && incoming.alignment >= 0.65;
+  // The track gate is a real outward selection junction. Keep its explicit
+  // forward roll-in on the Alpine connector so all three choices still arrive
+  // at the gate after rounding the approach away from the track's pavement.
+  const trackGateRollIn = direction === 'forward' && startNodeId === 'track-gate' && incoming?.segment.id === 'alpine-fork-to-track';
+  const hasAlignedIncoming = incoming && (incoming.alignment >= 0.65 || trackGateRollIn);
   const source = hasAlignedIncoming ? incoming.segment : firstSegment;
   const points = hasAlignedIncoming ? incoming.points : firstPoints;
   const totalLength = routePolylineLength(points);

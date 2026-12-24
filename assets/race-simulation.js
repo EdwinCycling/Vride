@@ -153,10 +153,10 @@ function cyclicDelta(fromMeters, toMeters, courseLengthMeters) {
 const leeOffset = windFromRight => clamp(finite(windFromRight, 0) * -.060, -.48, .48);
 const passing = motion => motion?.mode === 'move-out' || motion?.mode === 'pass';
 
-function draftFactorFor(rider, riders, courseLengthMeters, laneOverrides = null, draftingStrength = 1, windFromRight = 0) {
+function draftStateFor(rider, riders, courseLengthMeters, laneOverrides = null, draftingStrength = 1, windFromRight = 0) {
   // The wake weakens sideways and fades continuously with the gap. A passing
   // rider progressively loses shelter instead of hitting a binary watts step.
-  let shelter = 0;
+  let shelter = 0, riderId = null, gapMeters = null;
   for (const other of riders) {
     if (other.id === rider.id || other.finished) continue;
     const lateral = laneOverrides?.get(other.id) ?? other.lateralMeters;
@@ -167,10 +167,17 @@ function draftFactorFor(rider, riders, courseLengthMeters, laneOverrides = null,
     const longitudinal = gap < 4 ? .42 - .04 * (gap - .5) / 3.5
       : gap < 8 ? .38 - .09 * (gap - 4) / 4 : .29 * (16 - gap) / 8;
     const lateralShelter = 1 - (sideGap / 1.08) ** 2;
-    shelter = Math.max(shelter, longitudinal * lateralShelter);
+    const candidate = longitudinal * lateralShelter;
+    if (candidate > shelter || (candidate === shelter && candidate > 0 && gap < gapMeters)) {
+      shelter = candidate; riderId = other.id; gapMeters = gap;
+    }
   }
   const strength = clamp(finite(draftingStrength, 1), 0.75, 1.25);
-  return clamp(1 - shelter * strength, 0.4, 1);
+  return { factor: clamp(1 - shelter * strength, 0.4, 1), riderId, gapMeters };
+}
+
+function draftFactorFor(...args) {
+  return draftStateFor(...args).factor;
 }
 
 function powerForSpeed(speedMps, rider, grade, draftFactor, windAlongMps = 0) {
@@ -436,7 +443,13 @@ function chooseLanes(simulation, dt) {
       st.lastCommitAt = now;
       setPackMode(st, 'move-out', blockedAhead.other, passed.x, now, PACK_MIN_COMMIT_SECONDS);
     } else if (imminentPlayer && now - st.lastCommitAt > 2.4) {
-      const evade = passCorridor(rider, player, live, length, plans);
+      // A faster automatic rider behind is responsible for moving out. If a
+      // safe pass exists, don't have the lead rider swerve into that same
+      // corridor on this front-to-back planning step. Manual steering and
+      // boxed approaches still use the existing swept-path yield check.
+      const playerCanPass = simulation.playerLaneRequest === null &&
+        passCorridor(player, rider, live, length, plans);
+      const evade = playerCanPass ? null : passCorridor(rider, player, live, length, plans);
       if (evade) {
         st.lastCommitAt = now;
         setPackMode(st, 'yield', player, evade.x, now, 2.4);
@@ -663,6 +676,7 @@ export function createRaceSimulation({
     paused: false,
     finished: false,
     playerDraftFactor: 1,
+    playerDraft: { factor: 1, riderId: null, gapMeters: null },
     ...settings,
     activeAttackerCount: 0,
     positionById: new Map(),
@@ -742,7 +756,6 @@ export function stepRaceSimulation(simulation, {
   });
   constrainRaceMotion(pending, simulation.courseLengthMeters, dt, startDistanceById, startLateralById);
   for (const rider of simulation.riders) rider.lane = Math.round(rider.lateralMeters / LANE_WIDTH_METERS);
-  simulation.playerDraftFactor = draftFactorFor(player, simulation.riders, simulation.courseLengthMeters, null, simulation.draftingStrength, simulation.crosswindById.get(player.id));
   for (const entry of pending) {
     const { rider, powerWatts, speedMps } = entry;
     if (entry.frozen) continue;
@@ -784,6 +797,11 @@ export function stepRaceSimulation(simulation, {
     }
     if (!corrected) break;
   }
+  // Publish one authoritative post-motion wake snapshot: the same current cyclist
+  // and physical gap drive the HUD and next resistance/speed step.
+  simulation.playerDraft = player.finished ? { factor: 1, riderId: null, gapMeters: null }
+    : draftStateFor(player, simulation.riders, simulation.courseLengthMeters, null, simulation.draftingStrength, simulation.crosswindById.get(player.id));
+  simulation.playerDraftFactor = player.draftFactor = simulation.playerDraft.factor;
   simulation.elapsedSeconds += dt;
   simulation.finished = player.finished;
   simulation.paused = false;

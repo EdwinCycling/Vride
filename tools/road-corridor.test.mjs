@@ -209,3 +209,21 @@ test('Borderlands approach stays physically separated until the two road heights
  }
  assert.ok(c.pavementOwnerAt(17650/length).ratio<.01,'fully joined the earlier road');
 });
+
+
+import {WORLD_CIRCUITS,compileWorldCircuit} from '../assets/world-circuits.js';
+import crypto from 'node:crypto';
+test('short certified level Leuven replay owns one carriageway without changing source distance, elevation or route selection',()=>{
+ const full=buildWorldRouteGeometry(WORLD_MAP_GRAPH),road=full.segments.find(e=>e.id==='leuven-city-route'),L=road.lengthMeters,source=crypto.createHash('sha256').update(JSON.stringify([road.mapPoints,road.elevationProfile])).digest('hex');assert.equal(source,'8daaed1fe91bac932f1d715adc32e12d32afa880ed5ddc0b129ed26c1e1ca325');assert.equal(L,15409);
+ const routes=WORLD_CIRCUITS.filter(r=>['leuven-city','lowlands-duo','four-gpx-grand-tour','total-all'].includes(r.id)),fingerprint=()=>routes.map(r=>{const c=compileWorldCircuit(full,r);return {distance:c.distanceMeters,ascent:c.ascentMeters,legs:c.legs,finish:c.finishNodeId,closed:c.closed};});const before=fingerprint(),climbs=JSON.stringify(road.climbs??[]);
+ const graph={...full,segments:[road],nodes:full.nodes.filter(n=>[road.from,road.to].includes(n.id)),junctions:[]};let old=createWorldRouteRuntime({graph,startNodeId:road.from});const heights=Array.from({length:Math.ceil(L)+1},(_,m)=>old.sampleAt(Math.min(L-.0001,m)).elevationMeters);
+ const h=createElevationProfileSampler(road.elevationProfile),c=createSharedRoadCorridor(road.mapPoints,r=>h(r*L),sharedRoadOptionsFor(road));assert.equal(c.ranges.length,1);const band=c.ranges[0];assert.ok(band.from*L>=15250&&band.from*L<=15264);assert.ok(band.to*L>=15408);assert.equal(c.pavementRanges(15290/L,15380/L).length,0);assert.ok(c.ribbonScale(0)>.999&&c.ribbonScale(1)>.999);
+ for(let m=15290;m<=15380;m+=5){const r=m/L,o=c.pavementOwnerAt(r),p=c.sample(r),q=c.sample(o.ratio);assert.ok(Math.abs((m-o.ratio*L)-15258.25)<1);assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<1e-8);assert.ok(Math.abs(p.y-q.y)<1e-8);}
+ // The certificate is invalid if the supposed same-level passage has different altitude; ordinary bridge guard still applies.
+ const raised=createSharedRoadCorridor(road.mapPoints,r=>h(r*L)+(r*L>15240?1:0),sharedRoadOptionsFor(road));assert.equal(raised.ranges.length,0);
+ road.sharedRoad=c;assert.deepEqual(fingerprint(),before);assert.equal(JSON.stringify(road.climbs??[]),climbs);assert.equal(crypto.createHash('sha256').update(JSON.stringify([road.mapPoints,road.elevationProfile])).digest('hex'),source);
+ const f=createWorldRouteRuntime({graph,startNodeId:road.from}),r=createWorldRouteRuntime({graph,startNodeId:road.to,direction:'reverse'});for(let m=0;m<L;m++){const p=f.sampleAt(m);assert.equal(p.elevationMeters,heights[m],`recorded elevation ${m}`);if(m>=15245){const q=r.sampleAt(L-m);assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<1e-6);assert.ok(Math.abs(p.elevationMeters-q.elevationMeters)<1e-8);}}
+ // Ground surface is a full 7m carriageway at both seams and through deduplicated centre/edges.
+ const layout=createWorldRoadLayout(road,(p,d)=>h(d)),ranges=c.pavementRanges(0,1).map(r=>({...r,steps:Math.ceil((r.to-r.from)*L/2.5)})),row=r=>{const x=layout.row(r);return [x.a,x.b];},clip=makeRoadSeamClipper(c,ranges,row);
+ for(let m=15245;m<=15404;m+=2){const [a,b]=row(m/L);for(let t of [.01,.25,.5,.75,.99]){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t,ground=clip.surfaceHeight(x,z,y);assert.ok(Number.isFinite(ground),`missing tyre surface ${m}/${t}`);assert.ok(Math.abs(ground-y)<.15,`wrong road ownership ${m}/${t}`);}}
+});

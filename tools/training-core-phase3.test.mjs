@@ -107,3 +107,10 @@ test('forged compiled workout cannot trigger disproportionate loop or wrong targ
  const fake={durationSeconds:600,intervals:[{kind:'steady',startSecond:0,endSecond:1e9,durationSeconds:1e9,fromPercentFtp:60,toPercentFtp:60}]};
  assert.throws(()=>estimatedWorkoutLoad(fake,200));assert.throws(()=>workoutTargetAt(fake,0,200));
 });
+import {detectedThresholdEfforts} from '../assets/training-power-core.mjs';
+test('threshold blocks stop exactly at every below-threshold, missing, pause and source boundary; no guessed FTP',()=>{
+ const s=(start,watts,source='power-meter')=>({startSecond:start,durationSeconds:watts.length,source,watts});const f=(w,n)=>Array(n).fill(w);
+ const activity={startedAt:'2026-12-22T10:00:00Z',activeDurationSeconds:185,ftpTimeline:compileFtpTimeline([{effectiveAt:'2026-12-01T00:00:00Z',watts:250}]),segments:[s(0,[...f(250,30),249,...f(300,29),null,...f(260,30)]),s(100,f(270,30)),s(130,f(280,30),'smart-trainer-measured'),s(160,f(500,20),'simulation'),s(200,f(250,14))]};
+ const d=detectedThresholdEfforts(activity);assert.equal(d.total,4);assert.deepEqual(d.blocks.map(x=>[x.startSecond,x.endSecondExclusive,x.durationSeconds,x.averageWatts,x.peakWatts]),[[0,30,30,250,250],[61,91,30,260,260],[100,130,30,270,270],[130,160,30,280,280]]);assert.equal(d.thresholdWatts,250);assert.equal(d.blocks[0].percentFtp,100);assert.equal(detectedThresholdEfforts(activity,{maxShown:2}).blocks.length,2);assert.equal(detectedThresholdEfforts(activity,{maxShown:2}).total,4);
+ const unknown=detectedThresholdEfforts({...activity,ftpTimeline:[]});assert.equal(unknown.total,null);assert.deepEqual(unknown.blocks,[]);
+});

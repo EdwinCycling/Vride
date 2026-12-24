@@ -7,7 +7,7 @@ export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language
   const button=(cls,text,click)=>{const b=el('button',cls,text);b.type='button';b.onclick=click;return b;};
   const route=view('historyRoute'), period=view('historyPeriod'), query=view('historyQuery'), kind=view('historyRideKind'), yearSelect=view('historyYearSelect');
   const list=view('launcherActivityHistory'),calendar=view('historyCalendar'),notice=view('historyNotice'),removeDialog=document.getElementById('deleteRideDialog');
-  let day='', mode='list', anchor=new Date(), candidate=null, priorFocus=null, request=0;
+  let day='', mode='list', anchor=new Date(), candidate=null, priorFocus=null, deleteFeedback=null, request=0;
   const nowYear=()=>new Date().getFullYear();
   async function loadSelection(){const token=++request;const selected=yearSelect.value?Number(yearSelect.value):null;let needed=[nowYear(),nowYear()-1];if(mode!=='list')needed.push(anchor.getFullYear());else if(selected)needed.push(selected);else if(!period.value)needed.push(...archiveYears());notice.textContent=t('Loading account ride history…');try{await loadArchiveYears([...new Set(needed)]);if(token===request&&dialog.open){render();notice.textContent='';}}catch(e){if(token===request&&dialog.open){render();notice.textContent=t('Account archive could not be loaded. Local and native rides remain available.');}}}
   const kinds={vride:'vRide',outdoor:'Outdoor',indoor:'Indoor'};
@@ -23,8 +23,8 @@ export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language
     select.replaceChildren(new Option(t(label),''),...items.map(key=>new Option(format(key),key)));
     select.value=items.includes(was)?was:'';
   }
-  function askDelete(ride,from){
-    candidate=ride; priorFocus=from;
+  function askDelete(ride,from,feedback=null){
+    candidate=ride; priorFocus=from;deleteFeedback=feedback;
     document.getElementById('deleteRideWhich').textContent=String(ride.routeName||t('Ride'))+' · '+date(ride.startedAt);
     document.getElementById('deleteRideHint').textContent=t(ride.archiveStored||ride.archiveDeletedPending?'This permanently removes the account archive ride and any matching previous saved copy. It will not be imported again automatically. Your Strava activity will not be removed.':'Only this ride will be removed from vRide. An uploaded Strava activity will not be removed.');
     removeDialog.returnValue='';
@@ -34,12 +34,12 @@ export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language
   document.getElementById('cancelDeleteRide').onclick=()=>removeDialog.close('cancel');
   document.getElementById('confirmDeleteRide').onclick=async()=>{
     if(!candidate)return;
-    const ride=candidate; candidate=null;
+    const ride=candidate,feedback=deleteFeedback,focus=priorFocus; candidate=null;deleteFeedback=null;
     removeDialog.close('remove');
     notice.textContent=t('Removing selected ride…');
-    try{const state=await deleteRide(ride.id,ride);render();notice.textContent=t(state);}
-    catch{notice.textContent=t('Could not remove this ride.');}
-    view('historyListMode').focus();
+    try{const state=await deleteRide(ride.id,ride);if(feedback)feedback(state);else{render();notice.textContent=t(state);}}
+    catch{if(feedback)feedback('Could not remove this ride.');else notice.textContent=t('Could not remove this ride.');}
+    if(feedback)focus?.focus();else view('historyListMode').focus();
   };
   function render() {
     const rowsAll=getRides(),cleanupOnly=rowsAll.filter(a=>a.archiveDeleteRetryOnly),all=rowsAll.filter(a=>!a.archiveDeleteRetryOnly);
@@ -144,5 +144,5 @@ export function mountRideHistory({dialog,getRides,openRide,deleteRide,t,language
   view('historyMonthPrev').onclick=()=>{anchor=new Date(anchor.getFullYear(),anchor.getMonth()-(mode==='year'?12:1),1);if(yearSelect.value!==String(anchor.getFullYear()))yearSelect.value='';render();loadSelection();};
   view('historyMonthNext').onclick=()=>{anchor=new Date(anchor.getFullYear(),anchor.getMonth()+(mode==='year'?12:1),1);if(yearSelect.value!==String(anchor.getFullYear()))yearSelect.value='';render();loadSelection();};
   document.addEventListener('icsa:languagechange',()=>{if(dialog.open)render();});
-  return {render,loadSelection,open(){notice.textContent='';render();if(!yearSelect.value&&!period.value&&mode==='list')yearSelect.value=String(nowYear());render();dialog.showModal();loadSelection();}};
+  return {render,loadSelection,askDelete,open(){notice.textContent='';render();if(!yearSelect.value&&!period.value&&mode==='list')yearSelect.value=String(nowYear());render();dialog.showModal();loadSelection();}};
 }

@@ -416,3 +416,9 @@
 .lap-goal-picker small {font-size:10px;line-height:1.35;}
 #routeStartPrompt #cockpitLapGoalPicker {grid-column:1 / -1;margin:4px 0 0;}
 #routeStartPrompt #cockpitLapGoalPicker span {color:inherit;font-size:inherit;}
+
+.atlas-destination-picker .atlas-pan{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 11px;background:#fbfaf4;color:#40574b;border-top:1px solid #d5dacd;font:650 12px system-ui,sans-serif}
+.atlas-destination-picker .atlas-pan small{display:block;color:#54685b;font-weight:400;font-size:10px}
+.atlas-destination-picker .atlas-pan button{font-size:20px;line-height:1}
+#worldAtlasCanvas.atlas-pannable .world-atlas{cursor:grab}
+#worldAtlasCanvas.atlas-dragging .world-atlas{cursor:grabbing;user-select:none}

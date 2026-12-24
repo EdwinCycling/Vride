@@ -8,3 +8,27 @@ export function warmupMetric(v,unit,precision=0,lang='en'){return n(v)===null?'â
 export function validWarmupCadence(value){return typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=240?value:null;}
 export function warmupCadenceFreshnessMs(cadence,source){const rpm=validWarmupCadence(cadence);return source==='Cycling Power crank'&&rpm>0?Math.max(3200,Math.min(65000,60000/rpm+1200)):3200;}
 export function createWarmupCadencePhase(){let angle=0,last=null,rpm=0,expiry=-Infinity;const advance=(to)=>{if(last!==null){angle=(angle+Math.max(0,Math.min(to,expiry)-last)*rpm*.006)%360;}last=to;};return {update({now,cadence,validUntil=Infinity,sampleAt=now,motion=true}={}){if(!Number.isFinite(now)||(last!==null&&now<last))return angle;const next=motion?(validWarmupCadence(cadence)??0):0;const until=Number.isFinite(validUntil)||validUntil===Infinity?validUntil:-Infinity;const transition=last===null?now:Math.min(now,Math.max(last,Number.isFinite(sampleAt)?sampleAt:now));advance(transition);rpm=next;expiry=until;advance(now);return angle;},reset(){angle=0;last=null;rpm=0;expiry=-Infinity;}};}
+
+/** Warm-up UI only: a qualifying effort needs real advancing packet times, not
+ * render frames holding the last watt value. Connection tokens are opaque and
+ * reset the proof on each actual subscription (even the same physical trainer). */
+export function createWarmupPowerGate(){
+ const FRESH_MS=2600,HOLD_MS=2000;let connection=null,latest=null,threshold=null,since=null;
+ return {
+  connect(token){connection=token??null;latest=null;since=null;},
+  arm(watts){threshold=Number.isFinite(watts)&&watts>0?watts:null;since=null;},
+  disarm(){threshold=null;since=null;},
+  observe({connection:token,at,watts}={}){
+   if(!connection||token!==connection||!Number.isFinite(at)||at<0||latest&&at<latest.at)return false;
+   if(!Number.isFinite(watts)){latest=null;since=null;return false;}
+   const gap=latest?at-latest.at:Infinity;latest={at,watts};
+   if(threshold===null||watts<threshold)since=null;
+   else if(since===null||gap>FRESH_MS)since=at;
+   return true;
+  },
+  read({connection:token,now}={}){
+   if(!connection||token!==connection||!Number.isFinite(now)||!latest||now<latest.at||now-latest.at>FRESH_MS)return {watts:null,ready:false};
+   return {watts:Math.max(0,latest.watts),ready:threshold!==null&&since!==null&&latest.at-since>=HOLD_MS};
+  }
+ };
+}

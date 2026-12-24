@@ -4,7 +4,7 @@ from pathlib import Path
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--source',required=True,type=Path);p.add_argument('--manifest',required=True,type=Path);p.add_argument('--output',required=True,type=Path);a=p.parse_args()
- m=json.loads(a.manifest.read_text(encoding='utf8'));station=m['station']['stationId'];assert station in {'240','260','330','344','380'} and m['provider']=='KNMI' and m['license']=='CC-BY-4.0';assert a.source.stat().st_size<=5_000_000
+ m=json.loads(a.manifest.read_text(encoding='utf8'));station=m['station']['stationId'];assert station in {'235','240','260','280','290','310','330','344','380'} and m['provider']=='KNMI' and m['license']=='CC-BY-4.0';assert a.source.stat().st_size<=5_000_000
  raw=a.source.read_bytes();assert hashlib.sha256(raw).hexdigest()==m['sourceSha256'];filename=m['sourceUrl'].rsplit('/',1)[1][:-4]
  with zipfile.ZipFile(io.BytesIO(raw)) as z:
   members=z.infolist();assert len(members)==1 and members[0].filename==filename+'.txt' and members[0].file_size<20_000_000 and not members[0].flag_bits&1

@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readKnownRoadActiveControls} from '../assets/outdoor-known-road-panel.mjs';
+test('hidden stale distance or tolerance does not block operations without distance goal',()=>{for(const op of ['repeat','edit','combine','turnaround'])assert.deepEqual(readKnownRoadActiveControls(op,{speed:'25',target:'999',tolerance:'99'}),{speedKmh:25,targetKm:null,tolerancePct:null});assert.throws(()=>readKnownRoadActiveControls('loop',{speed:'25',target:'999',tolerance:'99'}),/rondelengte/);});
+test('active controls retain actual validation: valid speed, real target, explicit zero tolerance',()=>{assert.deepEqual(readKnownRoadActiveControls('loop',{speed:'25',target:'50',tolerance:'0'}),{speedKmh:25,targetKm:50,tolerancePct:0});for(const speed of ['',NaN,0,101])assert.throws(()=>readKnownRoadActiveControls('repeat',{speed}),/snelheid/);assert.throws(()=>readKnownRoadActiveControls('loop',{speed:'25',target:'50',tolerance:''}),/tolerantie/);});

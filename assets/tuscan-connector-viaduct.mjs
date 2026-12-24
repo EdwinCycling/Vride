@@ -10,6 +10,11 @@ export const PIENZA_CLOSE_CROSSING=PIENZA_CLOSE_CROSSINGS[0];
 // The unmodified recorded Borderlands source crosses itself at a genuine
 // twelve-metre grade separation. Preserve both road heights.
 export const BORDERLANDS_SOURCE_CROSSING={upper:'tuesday-border-route',lower:'tuesday-border-route',range:[15775,15850],lowerRange:[16350,16410]};
+// Native ray evidence: virtual upper Bay gateway at2050.976m crosses
+// virtual Coast-to-Alpine at2109.424m, 34.55m grade separation. The
+// exposed trench extends from about1980ÔÇô2200m. Carry the upper pavement
+// with piers outside every lower road; this is fictional infrastructure.
+export const BAY_COAST_VIADUCT={upper:'bay-to-pienza-high',lower:'coast-to-track',range:[1980,2200],lowerRange:[2060,2160]};
 const clamp=v=>Math.max(0,Math.min(1,v));
 function distanceTo(a,b,x,z){const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1));return {distance:Math.hypot(x-a.x-t*dx,z-a.z-t*dz),y:a.y+(b.y-a.y)*t};}
 const o=(p,d,a=0)=>({x:p.x-p.tz*d+p.tx*a,z:p.z+p.tx*d+p.tz*a});

@@ -1,0 +1,57 @@
+{
+  "provider": "DWD",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "DWD",
+    "stationId": "01443",
+    "stationName": "Freiburg",
+    "latitude": 48.0232,
+    "longitude": 7.8343,
+    "elevationM": 236.46,
+    "coverageStart": "2011-01-01T00:00:00Z",
+    "coverageEndExclusive": "2026-01-01T00:00:00Z"
+  },
+  "asset": "dwd-01443-2011-2025.csv.gz",
+  "sha256": "06ef980105d5f1faa4cdc4cc199e318e263eca1eee2c8ccbc66eab6afb5bd87d",
+  "plainSha256": "11fa785105cbe2af7b83c5d7656f089784818b5333766dceb9d1ba00eccc2956",
+  "compressedBytes": 948378,
+  "plainBytes": 5317903,
+  "rowCount": 131466,
+  "firstDay": "2011-01-01",
+  "lastDay": "2025-12-31",
+  "sources": [
+    {
+      "qualityCounts": {
+        "3": 131451
+      },
+      "geographyEntry": "Metadaten_Geographie_01443.txt",
+      "product": "TU",
+      "sourceRows": 131451,
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/air_temperature/historical/stundenwerte_TU_01443_19510101_20251231_hist.zip",
+      "sha256": "9420f9cb475de2e85d1892b6075909285b6c3f68a949648906f09416a682e557"
+    },
+    {
+      "qualityCounts": {
+        "10": 130160,
+        "3": 744
+      },
+      "geographyEntry": "Metadaten_Geographie_01443.txt",
+      "product": "FF",
+      "sourceRows": 130904,
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/wind/historical/stundenwerte_FF_01443_19550101_20251231_hist.zip",
+      "sha256": "c9295654f371d0d2009cd84910781ef28b0be0913ff6653e617573611644d59a"
+    },
+    {
+      "qualityCounts": {
+        "1": 2040,
+        "3": 129112
+      },
+      "geographyEntry": "Metadaten_Geographie_01443.txt",
+      "product": "RR",
+      "sourceRows": 131152,
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/precipitation/historical/stundenwerte_RR_01443_19950901_20251231_hist.zip",
+      "sha256": "91b7d7010cf59385dfc4fd69fee52bdbbdc4d2cc0613a26b3e1413d90dfd7530"
+    }
+  ]
+}

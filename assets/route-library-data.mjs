@@ -56,6 +56,7 @@ function seriesRoute(fields,sample) {
 }
 export function worldLibraryRoutes({graph,definitions,compile,summarize,translate=x=>x}){
  return definitions.flatMap(definition=>{
+  if(definition.catalogHidden)return []; // Retain graph definition for saved rides; hide only its catalogue card.
   let route;try{route=compile(graph,definition,{includeProfileLegs:true});}catch{return [];}
   const legs=route.profileLegs;
   if(!legs?.length||!(route.distanceMeters>0))return [];

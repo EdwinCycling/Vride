@@ -1,6 +1,6 @@
 .race-hud{position:fixed;z-index:8;top:64px;bottom:150px;left:18px;box-sizing:border-box;width:min(286px,calc(100vw - 36px));max-height:none;overflow:auto;padding:13px;border:1px solid #ffffff35;border-radius:14px;color:#f7f5ee;background:linear-gradient(145deg,#171a18ed,#101311e8);box-shadow:0 10px 34px #0006;backdrop-filter:blur(8px);font:12px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 body.metrics-sidebar .race-hud{left:200px}
-.race-hud[hidden],body.clean .race-hud{display:none!important}
+.race-hud[hidden],.race-hud [hidden],body.clean .race-hud{display:none!important}
 .race-hud__header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .race-hud__eyebrow{color:#d4f268;font-size:9px;font-weight:850;letter-spacing:.14em}
 .race-hud__status{color:#c5c8bd;font-size:10px}

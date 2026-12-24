@@ -90,3 +90,6 @@
 .rl-eta-ribbon.rl-eta-unknown{color:#f8fcfb;background:#254552;border-color:#587986}
 .rl-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:680px){.rl-results-options{width:100%;justify-content:space-between;margin:0 0 4px}.rl-sort-select{min-height:44px}.rl-eta-ribbon{right:-35px;width:134px;top:18px}}
+
+/* Live lap goal totals are separate from one-lap route metadata. */
+.rl-goal-total{margin-top:10px;padding:10px;border:1px solid #587b80;border-radius:8px;background:#132d36;color:#edf9f7}.rl-goal-total>b{display:block;font-size:13px;margin-bottom:8px}.rl-goal-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.rl-goal-metrics span{display:grid;gap:3px;min-width:0;padding:7px;background:#0d232b;border-radius:6px}.rl-goal-metrics strong{font-size:13px;color:#c1fa8a;overflow-wrap:anywhere}.rl-goal-metrics small{font-size:11px;color:#bbd1d1}.rl-goal-total .rl-plan-note{margin-top:7px}.rl-goal-metrics>span:nth-child(3){min-width:0}@media(max-width:410px){.rl-goal-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.rl-goal-metrics>span:last-child{grid-column:1/-1}}

@@ -1,0 +1,27 @@
+{
+  "provider": "KNMI",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "KNMI",
+    "stationId": "235",
+    "stationName": "De Kooy Airport",
+    "latitude": 52.928,
+    "longitude": 4.781,
+    "elevationM": 1.2,
+    "coverageStart": "2021-01-01T00:00:00Z",
+    "coverageEndExclusive": "2026-12-23T00:00:00Z"
+  },
+  "stationLocationSource": "https://www.daggegevens.knmi.nl/klimatologie/uurgegevens?stns=235:280:290:310&vars=T&start=2020010101&end=2020010124",
+  "sourceUrl": "https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_235_2021-2030.zip",
+  "sourceSha256": "d21752ca5d0a34797635b4f230b1cf36d022b222eca72096d66a592d09060926",
+  "asset": "knmi-235-2021-2030.csv.gz",
+  "sha256": "f0407186e69d7f4e1656bd1d856d9506a286bb02a585ab61d4ec8b198a375cc2",
+  "plainSha256": "4ba0e93c1a4ed068a09ee7ada5e9eaed906f72c1db2ee6e78596b6404e9ab2a2",
+  "compressedBytes": 292944,
+  "plainBytes": 1683393,
+  "rowCount": 52368,
+  "firstDay": "2021-01-01",
+  "lastDay": "2026-12-22",
+  "dayCount": 2182
+}

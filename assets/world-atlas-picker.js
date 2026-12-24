@@ -53,3 +53,10 @@ export function zoomWorldAtlas(view, factor) {
     width, height,
   ];
 }
+
+/** Translate the visible map frame without changing its zoom or crossing atlas bounds. */
+export function panWorldAtlas(view, dx, dy) {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return [...view];
+  const [x,y,width,height]=view;
+  return [clamp(x+dx,ATLAS_WIDTH-width),clamp(y+dy,ATLAS_HEIGHT-height),width,height];
+}

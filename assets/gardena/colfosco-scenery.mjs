@@ -89,7 +89,7 @@ function* buildColfoscoScenery({THREE,scene,meshH,data,extraFacadeDetail=false,t
   const id=Math.floor(item.st/125);
   if(!chunks.has(id))chunks.set(id,{b:factory(),h:factory(),cx:0,cz:0,n:0});
   const ch=chunks.get(id),G=ch.b,H=ch.h;ch.cx+=cc[0];ch.cz+=cc[1];ch.n++;types.add(item.kind);
-  const wood=col(item.timber), plaster=col(item.wall),stone=col(item.kind==='render-stone'?'#9b8e7c':'#756f66'),glass=col('#253744'),sill=col('#cec0a2'),red=col('#a34f42');
+  const wood=col(item.timber), plaster=col(item.wall),stone=col(item.vernacularMasonry?item.wall:item.kind==='render-stone'?'#9b8e7c':'#756f66'),glass=col('#253744'),sill=col('#cec0a2'),red=col('#a34f42');
   const bounded=THREE.ShapeUtils.isClockWise(p.map(q=>new THREE.Vector2(...q)));
   for(let i=0;i<p.length;i++){
     const j=(i+1)%p.length,a=p[i],b=p[j],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(len<.2)continue;
@@ -123,14 +123,14 @@ function* buildColfoscoScenery({THREE,scene,meshH,data,extraFacadeDetail=false,t
     const cut=[...new Set(knots)].sort((a,b)=>a-b);
     for(let d=1;d<cut.length;d++){
       const s0=cut[d-1],s1=cut[d],j0=[a[0]+s0*dx,a[1]+s0*dz],j1=[a[0]+s1*dx,a[1]+s1*dz];
-      quad(G,vec(j0,eave),vec(j1,eave),vec(j1,roofY(j1)),vec(j0,roofY(j0)),item.kind==='hotel'||item.kind==='church'?plaster:wood);
+      quad(G,vec(j0,eave),vec(j1,eave),vec(j1,roofY(j1)),vec(j0,roofY(j0)),item.vernacularMasonry||item.kind==='hotel'||item.kind==='church'?plaster:wood);
     }
     pad(0,1,eave-.15,eave+.045,.10,wood,G);
     if(len<2.1)continue;
     if(item.kind==='church'){
       // Restrained tall arched window panels on vertical wall planes, no residential balconies/shutters.
       const count=Math.max(1,Math.min(3,Math.floor(len/3.5)));
-      for(let j=0;j<count;j++){const c=(j+1)/(count+1),hw=Math.min(.46/len,.10),lo=base+1.7,hi=eave-1.6;
+      for(let j=0;j<count;j++){const c=(j+1)/(count+1),hw=Math.min(.46/len,.10),lo=base+(item.chapelDetail?1.2:1.7),hi=eave-(item.chapelDetail?.85:1.6);
        pad(c-hw-.09/len,c+hw+.09/len,lo-.08,hi,.045,sill,G);pad(c-hw,c+hw,lo,hi,.07,glass,G);
        for(let a=0;a<8;a++){const f=a*Math.PI/8,t=(a+1)*Math.PI/8;tri(G,wall(c,hi,.071),wall(c+hw*Math.cos(f),hi+.46*Math.sin(f),.071),wall(c+hw*Math.cos(t),hi+.46*Math.sin(t),.071),glass);}
       }
@@ -223,14 +223,41 @@ function* buildColfoscoScenery({THREE,scene,meshH,data,extraFacadeDetail=false,t
     if(band<eave){
       for(let y=band+.34;y<eave-.05;y+=.42)pad(.01,.99,y,y+.026,.025,shade(item.timber,.71));
     }else if(item.kind==='render-stone'){
-      for(let y=base+.5;y<base+1.75;y+=.36)pad(.01,.99,y,y+.024,.022,shade(item.wall,.71));
+      const top=item.vernacularMasonry?Math.min(eave-.2,base+3.1):base+1.75;
+      for(let y=base+.5;y<top;y+=.36)pad(.01,.99,y,y+.024,.022,shade(item.wall,item.vernacularMasonry?.88:.71));
     }
   }
   for(const facet of item.facets){
     const c=facet.reduce((s,p)=>s+cross(p)[1],0)/facet.length;
     roofTri(G,facet,roofY,shade(item.roofColor,c>0?.83:1.04));
   }
-  if(item.kind==='church'&&item.bellTower){
+  if(item.kind==='church'&&!item.bellTower)stat.representativeChurches.push({osmId:item.osmId,physicalTowerAsserted:false,visualOnly:true,placement:'representative masonry and gable over mapped footprint; no tower asserted'});
+  if(item.kind==='church'&&item.bellTower?.spireStyle==='steep-gabled-chapel'){
+    const t=item.bellTower,h=t.half,b0=eave-1.6,b1=eave+t.shaftHeightAboveEaveM,top=b1+t.spireHeightM;
+    const pt=(a,b,y)=>[t.center[0]+a*t.u[0]+b*t.v[0],y,t.center[1]+a*t.u[1]+b*t.v[1]],corners=[[-h,-h],[h,-h],[h,h],[-h,h]],trim=col('#eceae0'),dark=col('#514d44');
+    for(let i=0;i<4;i++){const a=corners[i],b=corners[(i+1)%4],dx=b[0]-a[0],dz=b[1]-a[1],nn=[dz/(2*h),-dx/(2*h)],face=(f,y,o=.035)=>pt(a[0]+f*dx+nn[0]*o,a[1]+f*dz+nn[1]*o,y),panel=(f0,f1,y0,y1,c,o=.035)=>quad(G,face(f0,y0,o),face(f1,y0,o),face(f1,y1,o),face(f0,y1,o),c);
+      quad(G,pt(...a,b0),pt(...b,b0),pt(...b,b1),pt(...a,b1),plaster);
+      panel(.28,.72,b1-1.55,b1-.68,trim);panel(.34,.66,b1-1.43,b1-.68,dark,.055);
+      for(let j=0;j<12;j++){const v=j*Math.PI/12,w=(j+1)*Math.PI/12;tri(G,face(.5,b1-.68,.035),face(.5+.22*Math.cos(v),b1-.68+.41*Math.sin(v),.035),face(.5+.22*Math.cos(w),b1-.68+.41*Math.sin(w),.035),trim);tri(G,face(.5,b1-.68,.055),face(.5+.16*Math.cos(v),b1-.68+.29*Math.sin(v),.055),face(.5+.16*Math.cos(w),b1-.68+.29*Math.sin(w),.055),dark);}
+    }
+    const roofCol=col(item.roofColor);tri(G,pt(-h,-h,b1),pt(h,-h,b1),pt(0,-h,top),plaster);tri(G,pt(-h,h,b1),pt(0,h,top),pt(h,h,b1),plaster);quad(G,pt(-h,-h,b1),pt(0,-h,top),pt(0,h,top),pt(-h,h,b1),roofCol);quad(G,pt(h,-h,b1),pt(h,h,b1),pt(0,h,top),pt(0,-h,top),shade(item.roofColor,.83));
+    stat.representativeChurches.push({osmId:item.osmId,physicalTowerAsserted:false,visualOnly:true,placement:t.placement,towerTopM:top,spireStyle:t.spireStyle,architecturalSource:t.architecturalSource,photoReference:t.photoReference});
+  }
+  else if(item.kind==='church'&&item.bellTower?.spireStyle==='bulbous'){
+    const t=item.bellTower,h=t.half,b0=eave-1.6,b1=eave+t.shaftHeightAboveEaveM,top=b1+4;
+    const pt=(a,b,y)=>[t.center[0]+a*t.u[0]+b*t.v[0],y,t.center[1]+a*t.u[1]+b*t.v[1]],corners=[[-h,-h],[h,-h],[h,h],[-h,h]],trim=col('#aaa89d'),band=col('#bcb7aa'),dark=col('#353b3a');
+    for(let i=0;i<4;i++){const a=corners[i],b=corners[(i+1)%4],dx=b[0]-a[0],dz=b[1]-a[1],nn=[dz/(2*h),-dx/(2*h)],face=(f,y,o=.035)=>pt(a[0]+f*dx+nn[0]*o,a[1]+f*dz+nn[1]*o,y),panel=(f0,f1,y0,y1,c,o=.035)=>quad(G,face(f0,y0,o),face(f1,y0,o),face(f1,y1,o),face(f0,y1,o),c);
+      quad(G,pt(...a,b0),pt(...b,b0),pt(...b,b1),pt(...a,b1),plaster);
+      for(let y=b0+.1,k=0;y<b1-.5;y+=.84,k++){const w=k%2?.13:.20;panel(0,w,y,Math.min(y+.72,b1),trim);panel(1-w,1,y,Math.min(y+.72,b1),trim);}
+      for(const y of [b1-10.1,b1-5.8,b1-.35])panel(0,1,y,y+.2,band,.055);
+      for(const y of [b1-8.0,b1-3.1]){panel(.31,.69,y-.88,y+.48,trim,.045);tri(G,face(.31,y+.48,.045),face(.69,y+.48,.045),face(.5,y+1.12,.045),trim);panel(.37,.63,y-.75,y+.43,dark,.061);tri(G,face(.37,y+.43,.061),face(.63,y+.43,.061),face(.5,y+.93,.061),dark);}
+      panel(.41,.59,b1-11.95,b1-10.85,dark,.05);
+    }
+    const ring=(r,y,j)=>pt(r*Math.cos(j*Math.PI/12),r*Math.sin(j*Math.PI/12),b1+y);
+    for(let k=1;k<t.spireRings.length;k++){const [ya,ra]=t.spireRings[k-1],[yb,rb]=t.spireRings[k];for(let j=0;j<24;j++){const c=shade(item.roofColor,j%3===0?.73:.88);if(rb===0)tri(G,ring(ra,ya,j),ring(0,yb,j),ring(ra,ya,j+1),c);else quad(G,ring(ra,ya,j),ring(rb,yb,j),ring(rb,yb,j+1),ring(ra,ya,j+1),c);}}
+    stat.representativeChurches.push({osmId:item.osmId,physicalTowerAsserted:false,visualOnly:true,placement:t.placement,towerTopM:top,spireStyle:t.spireStyle,architecturalSource:t.architecturalSource});
+  }
+  else if(item.kind==='church'&&item.bellTower){
     const t=item.bellTower,h=t.half,b0=eave-1.5,b1=eave+4.9,top=eave+8.8;
     const pt=(a,b,y)=>[t.center[0]+a*t.u[0]+b*t.v[0],y,t.center[1]+a*t.u[1]+b*t.v[1]];
     const corners=[[-h,-h],[h,-h],[h,h],[-h,h]];

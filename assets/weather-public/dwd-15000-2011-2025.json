@@ -1,0 +1,57 @@
+{
+  "provider": "DWD",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "DWD",
+    "stationId": "15000",
+    "stationName": "Aachen-Orsbach",
+    "latitude": 50.7983,
+    "longitude": 6.0244,
+    "elevationM": 231.03,
+    "coverageStart": "2011-04-01T00:00:00Z",
+    "coverageEndExclusive": "2026-01-01T00:00:00Z"
+  },
+  "asset": "dwd-15000-2011-2025.csv.gz",
+  "sha256": "b323a1a4d5b776553019429e75a53c460c674a8222c6355c8c3dc1fd4c98c5e1",
+  "plainSha256": "b2e1c884152c8e0f385150d32378907b51ebf55b16401f3891e31634fe08edb2",
+  "compressedBytes": 931233,
+  "plainBytes": 5227714,
+  "rowCount": 129336,
+  "firstDay": "2011-04-01",
+  "lastDay": "2025-12-31",
+  "sources": [
+    {
+      "qualityCounts": {
+        "3": 129336
+      },
+      "geographyEntry": "Metadaten_Geographie_15000.txt",
+      "product": "TU",
+      "sourceRows": 129336,
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/air_temperature/historical/stundenwerte_TU_15000_20110401_20251231_hist.zip",
+      "sha256": "11dfa1edd883ecbc1ffc0b7dd6273aa6513cd612b265e9848261b14118b00c88"
+    },
+    {
+      "qualityCounts": {
+        "10": 128378,
+        "3": 744
+      },
+      "geographyEntry": "Metadaten_Geographie_15000.txt",
+      "product": "FF",
+      "sourceRows": 129122,
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/wind/historical/stundenwerte_FF_15000_20110401_20251231_hist.zip",
+      "sha256": "55f99eec57ac6ac4b697c7557227b8ad68771ebe3456c503b6098529f100578b"
+    },
+    {
+      "qualityCounts": {
+        "1": 2040,
+        "3": 127296
+      },
+      "geographyEntry": "Metadaten_Geographie_15000.txt",
+      "product": "RR",
+      "sourceRows": 129336,
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/precipitation/historical/stundenwerte_RR_15000_20110401_20251231_hist.zip",
+      "sha256": "3b7df4ca1b707f54a720706d8443095c49f2c53dbeecef4ef622de1febc861ac"
+    }
+  ]
+}

@@ -181,3 +181,24 @@ test('resets a frozen HUD for another race on the same page', () => {
   assert.equal(hud.render({ position: 8, started: true }), true);
   assert.equal(hud.panel.querySelector('[data-field="rank"]').textContent, '8');
 });
+
+test('native world HUD names the cyclist producing the draft and hides the panel immediately when no actual wake remains',async()=>{
+ const {createRaceSimulation,stepRaceSimulation,getRaceStandings}=await import('../assets/race-simulation.js');
+ const r=createRaceSimulation({seed:401,courseLengthMeters:2500,aiCount:2,attackIntensity:0});
+ const [player,offset,aligned]=r.riders;
+ Object.assign(player,{distanceMeters:500,lateralMeters:0,speedMps:8});
+ Object.assign(offset,{distanceMeters:503,lateralMeters:2.5,speedMps:8});
+ Object.assign(aligned,{distanceMeters:508,lateralMeters:0,speedMps:8});
+ const hud=mount(),native=rideSource.slice(rideSource.indexOf('function updateWorldRaceHud('),rideSource.indexOf('function beginWorldRaceSession('));
+ assert.ok(native.includes('raceHud.render'));
+ assert.match(stylesheet,/\.race-hud \[hidden\][^{}]*\{display:none!important\}/); // Flex/block rules must not override hidden draft state.
+ const render=new Function('worldRaceSimulation','raceHud','getRaceStandings','worldSelectedCircuit','worldRaceStarted',native+'\nreturn updateWorldRaceHud();');
+ function tick(targetLateralMeters){stepRaceSimulation(r,{dtSeconds:.1,playerState:{distanceMeters:player.distanceMeters+.8,speedMps:8,powerWatts:240,targetLateralMeters}});render(r,hud,getRaceStandings,{distanceMeters:2500},true);}
+ tick(0);assert.equal(hud.panel.querySelector('[data-field="draft"]').hidden,false);
+ assert.equal(hud.panel.querySelector('[data-field="draft-title"]').textContent,`In het wiel van ${aligned.name}`);
+ assert.match(hud.panel.querySelector('[data-field="draft-detail"]').textContent,/8 m voor je/);
+ assert.equal(hud.panel.querySelector('[data-field="draft-percent"]').textContent,`${Math.round((1-r.playerDraftFactor)*100)}% minder luchtweerstand`);
+ offset.finished=true;
+ for(let tickNo=0;tickNo<30&&r.playerDraftFactor<1;tickNo++)tick(-2);
+ assert.equal(r.playerDraftFactor,1);assert.equal(hud.panel.querySelector('[data-field="draft"]').hidden,true);
+});

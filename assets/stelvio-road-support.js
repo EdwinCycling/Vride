@@ -2,13 +2,56 @@
 // The continent-scale grid is too coarse to raise a high hairpin without
 // burying its lower neighbour. These local solids use the actual road line and
 // reach the base ground, independent of graphics quality and trainer elevation.
+import {trailEdgeWidths} from './ride-surface.js';
 const ALPINE_IDS = new Set(['stelvio-ai-climb', 'stelvio-ridge-continuation', 'stelvio-valley-return']);
 // Authored Tuscan roads and gateways need ordinary screened supports, not Alpine walls.
 const TUSCAN_IDS = new Set(['pienza-route','pienza-close','border-finish-to-pienza-low','border-start-to-pienza-low']);
-// A confirmed exposed shelf on the recorded Borderlands pavement, not the synthetic closure.
+// Confirmed exposed shelves: original Borderlands pavement and the three short virtual Flanders gateway approaches.
 const REPORTED_GAPS = new Map([
- ['tuesday-border-route', [906, 994]]
+ ['tuesday-border-route', [906, 994]],
+ // Both dry gate approaches are native-verified; leave the rural middle untouched.
+ ['leuven-to-tuesday-flanders', [[0,120],[4424,4544]]],
+ ['tuesday-flanders-access', [0,120]],
+ ['tuesday-flanders-to-border', [0,120]],
+ // Both the dry Bay and Pienza ends of this virtual link are verified.
+ // Virtual crossing: earth approaches outside the certified viaduct, which
+ // ride.html excludes from this support builder, and the dry lower road.
+ ['bay-to-pienza-high', [[0,120],[1830,2270],[19288,19408]]],
+ // Three dry middle checkpoints near the existing settlement approaches are native-verified.
+ ['coast-to-track', [[0,120],[2020,2250],[5020,5110],[7500,7600],[9084,9204]]],
+ ['alpine-junction-to-stelvio-gate', [0,120]],
+ ['east-bay-to-pine-trailhead', [2380,2500]],
+ // Both Pine and Hill dry gate approaches, without filling the connecting valley.
+ ['pine-trailhead-to-hill', [[0,120],[4680,4800]]],
+ ['hill-to-bay', [0,120]],
+ ['stelvio-gate-to-hill', [2680,2800]],
+ // Existing source-backed Greenfell Hill gate and summit pavement sits above dry ground,
+ // including the transition from grounded fictional approaches. Preserve its geometry.
+ ['greenfell-climb', [[0,120],[6740,6800]]],
+ ['greenfell-descent', [[0,60],[6874,6994]]],
+ ['pine-hollow-mtb', [[0,120],[14880,15000]]],
+ // Native road-contact checks: both dry coastal gateway approaches, no mid-route terrain fill.
+ ['coast-west', [[0,120],[3080,3200]]],
+ // Existing 145m fictional Leuven closure: dry land contact only; geometry held.
+ ['leuven-city-close', [0,145]],
+ // Only physical owner at Leuven gate, plus the distinct pre-replay approach.
+ // The certified logical replay gets support from its existing physical ribbon.
+ ['leuven-city-route', [[0,165],[15220,15282],[15386,15409]]]
 ]);
+// The virtual north Valley-Leck road already has normal supports along its
+// length; lower the gap threshold only on the two native-verified dry approaches.
+const REPORTED_LOW_GAPS = new Map([['valley-north-leck-link', [[0,120],[6859.33,6979.34]]]]);
+
+// A transitioning replay may still physically own a clipped part of its road.
+// This is limited to the two verified Leuven seam ranges; no fully deduplicated
+// station can regain earth support of its own. Actual asphalt clipping is untouched.
+export function leuvenPartialPavementOwnsSupport(segment,station){
+ const L=segment?.lengthMeters,shared=segment?.sharedRoad;
+ if(segment?.id!== 'leuven-city-route'||L!==15409||shared?.ranges?.length!==1)return false;
+ if(!((station>=15248&&station<=15282)||(station>=15386&&station<=15409)))return false;
+ const ratio=station/L;
+ return shared.ribbonScale(ratio)>.01&&Math.abs(shared.pavementOwnerAt(ratio).ratio-ratio)<1e-8;
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const projected=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
@@ -52,8 +95,11 @@ export function alpineRetainingProfile(t,phase,strength){
   return t+Math.min(1,strength)*envelope*(.052*Math.sin(Math.PI*4*t+phase)+.014*Math.sin(Math.PI*2*t-phase*.65));
 }
 function sidesAt(p,groundHeight,index) {
+ // The 9 m athletics track needs its own full-width skirt; ordinary road/Alpine geometry retains its existing 7 m envelope.
  return [-1,1].map(side=>{
-   const top=p.y+.015, edge=offset(p,side*3.65,top);
+   // The narrow MTB approach follows its own rough, asymmetric dirt edge instead of the road-width skirt.
+   const halfWidth=p.kind==='trail'?trailEdgeWidths(p.segmentProgressMeters)[side>0?0:1]+.15:p.kind==='track'?4.65:3.65;
+   const top=p.y+.015, edge=offset(p,side*halfWidth,top);
    const gap=top-groundHeight(edge.x,edge.z);
    // Broaden only the deep upper-Alpine faces. Keep the nose tucked into
    // the road edge and merge the toe back into the real terrain. Constraints
@@ -65,7 +111,7 @@ function sidesAt(p,groundHeight,index) {
    if(gap>1 && maxReach>2){
      // Setbacks are selected before emitting any triangles. A second, exact
      // footprint test below guards the span between stations on tight bends.
-     const clear = meters=>clearFootprint(index,[p],[edge,offset(p,side*(3.65+meters),top)]);
+     const clear = meters=>clearFootprint(index,[p],[edge,offset(p,side*(halfWidth+meters),top)]);
      if(!clear(reach)){
        let lo=0,hi=reach;
        for(let step=0;step<7;step++){
@@ -75,7 +121,7 @@ function sidesAt(p,groundHeight,index) {
        reach=Math.max(0,lo-.05);
      }
    }
-   const toe=offset(p,side*(3.65+reach),top);
+   const toe=offset(p,side*(halfWidth+reach),top);
    toe.y=Math.min(top-.60,groundHeight(toe.x,toe.z)-.38);
    const stone=gap>2.3 && reach<Math.min(gap*.74,28);
    const rings=[edge];
@@ -86,7 +132,7 @@ function sidesAt(p,groundHeight,index) {
      const f=stone?band:.45*band+.55*band*band*(3-2*band);
      const rock=.50+.24*Math.sin(p.x*.095+p.z*.047+t*5)+.19*Math.sin(p.z*.122-p.x*.06+t*7);
      const relief=stone?0:Math.min(1.05+3.65*deep,reach*.075)*Math.sin(t*Math.PI)*(rock-.4);
-     rings.push(offset(p,side*(3.65+t*reach),top+(toe.y-top)*f+relief));
+     rings.push(offset(p,side*(halfWidth+t*reach),top+(toe.y-top)*f+relief));
    }
    rings.push(toe);
    return {edge,rings,gap,stone};
@@ -98,7 +144,7 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
  let points=[], activeId=null;
  const finish=()=>{
   if(points.length<2){points=[];return;}
-  const minGap=Math.max(subMeterIds.has(activeId)?.15:.4,Number(minGapOverrides[activeId])||.4);
+  const baseMinGap=Math.max(subMeterIds.has(activeId)?.15:.4,Number(minGapOverrides[activeId])||.4),lowGapRanges=REPORTED_LOW_GAPS.get(activeId)??[];
   const plan=points.map(p=>sidesAt(p,groundHeight,index));
   for(let start=0; start<points.length-1;start+=100){
     const verts=[],uv=[],indices=[],stoneWeights=[],vertexIds=new Map();
@@ -118,6 +164,7 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
     for(let i=start;i<end;i++){
       const p=points[i],q=points[i+1], anchors=[p,q], pairs=[plan[i],plan[i+1]];
       if(horizontal(p,q)<1e-5 || !pavementVisible(p,q))continue;
+      const minGap=lowGapRanges.some(([from,to])=>p.segmentProgressMeters>=from&&q.segmentProgressMeters<=to)?.15:baseMinGap;
       let any=false;
       for(let k=0;k<2;k++){
         const a=pairs[0][k],b=pairs[1][k];
@@ -149,8 +196,9 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
  };
  for(const point of samples){
    if(activeId!==point.segmentId){finish();activeId=point.segmentId;}
-   const gap=REPORTED_GAPS.get(activeId);
-   if(ALPINE_IDS.has(activeId)||TUSCAN_IDS.has(activeId)||extraIds.has(activeId)||(gap&&point.segmentProgressMeters>=gap[0]&&point.segmentProgressMeters<=gap[1]))points.push(point);
+   const gap=REPORTED_GAPS.get(activeId),ranges=gap?(Array.isArray(gap[0])?gap:[gap]):[];
+   if(ALPINE_IDS.has(activeId)||TUSCAN_IDS.has(activeId)||extraIds.has(activeId)||ranges.some(([from,to])=>point.segmentProgressMeters>=from&&point.segmentProgressMeters<=to))points.push(point);
+   else if(points.length)finish(); // Do not span disjoint approach ranges with a synthetic support deck.
  }
  finish();
  return result;

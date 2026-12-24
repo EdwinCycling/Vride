@@ -1,0 +1,27 @@
+{
+  "provider": "KNMI",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "KNMI",
+    "stationId": "290",
+    "stationName": "Twenthe Airport",
+    "latitude": 52.274,
+    "longitude": 6.891,
+    "elevationM": 34.8,
+    "coverageStart": "2021-01-01T00:00:00Z",
+    "coverageEndExclusive": "2026-12-23T00:00:00Z"
+  },
+  "stationLocationSource": "https://www.daggegevens.knmi.nl/klimatologie/uurgegevens?stns=235:280:290:310&vars=T&start=2020010101&end=2020010124",
+  "sourceUrl": "https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_290_2021-2030.zip",
+  "sourceSha256": "da9851f1de4ba965dcf3aad89e13fd7565eb7b069322fd68765253956c788254",
+  "asset": "knmi-290-2021-2030.csv.gz",
+  "sha256": "ebb8613efcf36950b8bf1191af74c12a5a6d6cc8ff277924ae57cfe728d15f1d",
+  "plainSha256": "693ee42095a37b385e64d9694ffc06aa47d80e14b50e0fdd40348f1d95def1b5",
+  "compressedBytes": 294797,
+  "plainBytes": 1673872,
+  "rowCount": 52368,
+  "firstDay": "2021-01-01",
+  "lastDay": "2026-12-22",
+  "dayCount": 2182
+}

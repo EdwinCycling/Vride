@@ -2,16 +2,21 @@
 // world X/Z; the logical graph, choice order, official distance and GPS remain.
 const FANS=Object.freeze({
   'bay-junction': { radius:6.4, arms:{ 'coast-west':-176,'windy-canyon':-99,'bay-to-coast-start':-137,'hill-to-bay':-51,'coast-east':22,'coast-to-track':70,'bay-to-pienza-high':154 } },
-  'track-alpine-junction': { radius:6.1, arms:{ 'coast-to-track':66,'alpine-fork-to-track':-108,'alpine-junction-to-stelvio-gate':177,'stelvio-valley-return':6 } },
+  // Only the fictional Alpine connector takes the rounded outward arm; the
+  // track oval and the Mountain of Death approach retain their own alignments.
+  'track-gate': { radius:6.4, flat:8, blend:20, arms:{ 'alpine-fork-to-track':-5 } },
+  // Balance the fictional coast arm: keep the track through-line shallow,
+  // and avoid a near-turnback from the unchanged valley-return carriageway.
+  'track-alpine-junction': { radius:6.1, arms:{ 'coast-to-track':94,'alpine-fork-to-track':-108,'alpine-junction-to-stelvio-gate':177,'stelvio-valley-return':6 } },
   'hill-gate': { radius:6.1, arms:{ 'stelvio-gate-to-hill':7,'greenfell-descent':-34,'pine-trailhead-to-hill':113,'hill-to-bay':156 } },
   'pine-trailhead': { radius:4.7, arms:{ 'east-bay-to-pine-trailhead':14,'pine-trailhead-to-hill':148 } },
   'coast-start': { radius:5.5, arms:{ 'coast-west':-27,'bay-to-coast-start':-69 } },
   'tuesday-flanders-start': {radius:5,flat:8,blend:70,arms:{}},
-  'tuesday-flanders-junction': {radius:5,arms:{}},
+  'tuesday-flanders-junction': {radius:5,arms:{'leuven-to-tuesday-flanders':-145,'tuesday-flanders-access':130}},
   'tuesday-border-start': {radius:5.1,flat:8,blend:12.5,arms:{}},
   // Beyond one small apron, a returning recorded Pienza arm has its own
   // elevation. Restore the crossing correction before reaching that arm.
-  'pienza-start': {radius:6.3,flat:6.8,blend:10.4,arms:{}}
+  'pienza-start': {radius:6.3,flat:6.8,blend:10.4,arms:{'bay-to-pienza-high':-119}}
 });
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};

@@ -61,7 +61,13 @@ test('production catalogue reuses original circuits and time trials plus exact G
  const {worldLibraryRoutes}=await import('../assets/route-library-data.mjs');
  const circuits=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit});
  const trials=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_TIME_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
- assert.equal(circuits.length,38);
+ assert.equal(circuits.length,37);
+ assert.ok(circuits.some(r=>r.id==='mountain-of-death'));
+ assert.ok(!circuits.some(r=>r.id==='mountain-of-death-reverse'));
+ assert.ok(WORLD_CIRCUITS.some(r=>r.id==='mountain-of-death-reverse'));
+ assert.equal(circuits.find(r=>r.id==='windy-ride').name,'Windkloof – tegenwind (4–7 Bft)');
+ assert.equal(circuits.find(r=>r.id==='windy-greenfell').name,'Windkloof & Greenfell – tegenwind (4–7 Bft)');
+ assert.match(circuits.find(r=>r.id==='windy-greenfell').description,/10 km.*tegenwind/);
  assert.equal(trials.length,14);
  assert.ok(trials.every(route=>route.type==='time-trial'&&route.id.startsWith('tt-')));
  assert.ok(circuits.every(route=>route.originKey==='world-circuit'));
@@ -70,7 +76,7 @@ test('production catalogue reuses original circuits and time trials plus exact G
  assert.match(code,/gardenaGeometry.gardenaJoinedRoad\(THREE/);
  assert.match(code,/route.startable===false \|\| route.originKey==='climb'\)return/);
  assert.match(code,/estimateRideEta\(\{profile:route.profile,distanceMeters:route.distanceMeters/);
- assert.match(code,/if\(purpose==='start'\)\{[\s\S]{1,480}\$\('startRide'\)\.click\(\);/);
+ const selectBody=code.slice(code.indexOf('async function applyRouteLibrarySelection'),code.indexOf('async function openRouteLibrary'));assert.match(selectBody,/await openIndoorPreparation\(active,\{\.\.\.options,origin:\{kind:'library',routeId:route\.id\}\}\)/);assert.doesNotMatch(selectBody,/\$\('startRide'\)\.click\(\)/);
 });
 
 test('catalogue adapter never launches a stale selection on bad or unapplied IDs',async()=>{
@@ -83,22 +89,23 @@ test('catalogue adapter never launches a stale selection on bad or unapplied IDs
    commitCircuitGoal:x=>log.push(['rounds',x.value]),setLapEndSelection:(id,mode)=>{if(mode==='stop')log.push(['stop',id]);},
    chooseWorldCircuit:id=>{if(apply)ctx.worldMapCircuitId=id;},saveWorldMapChoice:()=>{if(save)ctx.selectedRoute='world';return save;},
    routeCards:card?['gardena','pordoi'].map(id=>({dataset:{route:id},click:()=>{if(apply)ctx.selectedRoute=id;}})):[],
-   $:()=>({click:()=>log.push('normal-start')})};
+   getLibraryRoutes:async()=>[route],openIndoorPreparation:async()=>log.push('normal-stage'),
+   $:()=>({click:()=>log.push('unexpected-start')})};
   await runInNewContext(code.slice(start,end)+";applyRouteLibrarySelection(route,'start',options);",ctx);
   return log;
  };
  assert.deepEqual(await simulate({type:'standalone',id:'unknown'}),[]);
  assert.deepEqual(await simulate({type:'standalone',id:'gardena'},{card:false}),[]);
  assert.deepEqual(await simulate({type:'standalone',id:'gardena'},{apply:false}),[]);
- assert.deepEqual(await simulate({type:'standalone',id:'gardena'}),['normal-start']);
+ assert.deepEqual(await simulate({type:'standalone',id:'gardena'}),['normal-stage']);
  assert.deepEqual(await simulate({type:'standalone',id:'pordoi'}),[]);
- assert.deepEqual(await simulate({type:'standalone',id:'pordoi'},{qa:true}),['normal-start']);
+ assert.deepEqual(await simulate({type:'standalone',id:'pordoi'},{qa:true}),['normal-stage']);
  assert.deepEqual(await simulate({type:'circuit',originKey:'world-circuit',id:'unknown'}),[]);
  assert.deepEqual(await simulate({type:'circuit',originKey:'world-circuit',id:'pienza'},{apply:false}),[]);
  assert.deepEqual(await simulate({type:'circuit',originKey:'world-circuit',id:'pienza'},{save:false}),[]);
- assert.deepEqual(await simulate({type:'circuit',originKey:'world-circuit',id:'pienza'}),['normal-start']);
+ assert.deepEqual(await simulate({type:'circuit',originKey:'world-circuit',id:'pienza'}),['normal-stage']);
  assert.deepEqual(await simulate({type:'circuit',originKey:'world-circuit',id:'pienza'},{options:{combineRouteId:'imaginary'}}),[]);
- assert.deepEqual(await simulate({type:'circuit',originKey:'world-circuit',id:'pienza',rideOptions:{canSetRoundGoal:true}},{options:{roundGoal:3,afterGoal:'stop'}}),[['rounds',3],['stop','pienza'],'normal-start']);
+ assert.deepEqual(await simulate({type:'circuit',originKey:'world-circuit',id:'pienza',rideOptions:{canSetRoundGoal:true}},{options:{roundGoal:3,afterGoal:'stop'}}),[['rounds',3],['stop','pienza'],'normal-stage']);
 });
 
 test('quick filters reuse real duration thresholds and surveyed orientation without replacing other inputs',async()=>{
@@ -203,15 +210,16 @@ test('quick pre-start toggles reuse runtime controls and cannot enable a peloton
    openWorldMapDialog:async()=>{},clearPendingRideStart:()=>{},worldMapCircuitId:'before',worldRouteSummaryById:new Map([['r',{}]]),
    chooseWorldCircuit:id=>{if(matched)ctx.worldMapCircuitId=id;},saveWorldMapChoice:()=>{events.push(['race',race.checked]);return true;},selectedRoute:'world',
    applyLibraryQuickRideSettings:values=>events.push(['settings',values]),setLapEndSelection:()=>{},
-   $:id=>id==='worldRaceEnabled'?race:{click:()=>events.push('start')}};
+   getLibraryRoutes:async()=>[ctx.route],openIndoorPreparation:async()=>events.push('stage'),
+   $:id=>id==='worldRaceEnabled'?race:{click:()=>events.push('unexpected-start')}};
   await runInNewContext(js.slice(start,end)+";applyRouteLibrarySelection(route,'start',options);",ctx);
   return events;
  }
  const quickSettings={weather:'rain',windBeaufort:4,worldWindFrom:'west',peloton:true,pacers:null};
- assert.deepEqual(await launch({quickSettings}),[['race',true],['settings',quickSettings],'start']);
- assert.deepEqual(await launch({allowed:false,quickSettings}),[['race',false],['settings',quickSettings],'start']);
+ assert.deepEqual(await launch({quickSettings}),[['race',true],['settings',quickSettings],'stage']);
+ assert.deepEqual(await launch({allowed:false,quickSettings}),[['race',false],['settings',quickSettings],'stage']);
  assert.deepEqual(await launch({matched:false,quickSettings}),[]);
- assert.deepEqual(await launch({}),[['race',false],'start']);
+ assert.deepEqual(await launch({}),[['race',false],'stage']);
  const apply=js.slice(js.indexOf('function applyLibraryQuickRideSettings'),start);
  const settings={weather:'golden',windBeaufort:0,worldWindFrom:'north',pacersEnabled:true,pacers:[{enabled:true,watts:225},{enabled:false,watts:375}]};
  const calls=[];

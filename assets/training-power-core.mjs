@@ -97,6 +97,19 @@ export function bestMeasuredEfforts(activity,durations=[5,15,30,60,120,300,600,1
  return windows.map(a=>({durationSeconds:a.durationSeconds,watts:a.best,startSecond:a.startSecond,status:a.best===null?'missing':active===measuredSeconds?'observed-complete':'observed-partial',coverage:measuredSeconds/active}));
 }
 
+/** Strict detected ≥100% FTP blocks, at least 30 actual consecutive measured bins.
+ * These are observed power-threshold spans, not inferred workout/lap boundaries.
+ * Stop at any below-threshold bin, explicit segment boundary or missing/untrusted bin.
+ */
+export function detectedThresholdEfforts(activity,{minSeconds=30,percentFtp=100,maxShown=40}={}){
+ if(!Number.isInteger(minSeconds)||minSeconds<1||minSeconds>3600||!positive(percentFtp,500)||!Number.isInteger(maxShown)||maxShown<1||maxShown>200)throw RangeError('Invalid effort detection policy');
+ const ftp=ftpAt(activity.ftpTimeline??[],activity.startedAt),limit=ftp?ftp.watts*percentFtp/100:null;
+ let start=null,last=null,count=0,sum=0,peak=0,total=0;const blocks=[];
+ const finish=()=>{if(count>=minSeconds){total++;if(blocks.length<maxShown)blocks.push({startSecond:start,endSecondExclusive:last+1,durationSeconds:count,averageWatts:sum/count,peakWatts:peak,percentFtp:100*(sum/count)/ftp.watts});}start=last=null;count=0;sum=peak=0;};
+ const {active,measuredSeconds}=visit(activity,(w,t)=>{if(limit===null||w<limit){finish();return;}if(last!==null&&t!==last+1)finish();if(start===null)start=t;last=t;count++;sum+=w;peak=Math.max(peak,w);},finish);finish();
+ return {ftpWatts:ftp?.watts??null,thresholdWatts:limit,minSeconds,percentFtp,coverage:measuredSeconds/active,total:ftp&&measuredSeconds?total:null,blocks};
+}
+
 /** Individual source observations; one actual observation per elapsed whole-second bin.
  * Caller supplies pause/active spans and offsets from same monotonic clock. No resampling,
  * last-known hold or repeated value expansion. Multiple observations in one bin are ambiguous,

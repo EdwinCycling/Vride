@@ -128,3 +128,57 @@ test('30 riders keep safe swept road margins with a measured player at varying p
     assert.ok(passes>=8 && returnCount>=4,`${seed} transitions ${passes}/${returnCount}`);
   }
 });
+
+test('player draft uses the strongest actual wake and final visible gap, not nearest rider or stale pre-step geometry',()=>{
+ const r=race({aiCount:2}),[player,offset,aligned]=r.riders;
+ Object.assign(player,{distanceMeters:500,lateralMeters:0,speedMps:8});
+ Object.assign(offset,{distanceMeters:503,lateralMeters:2.5,speedMps:8});
+ Object.assign(aligned,{distanceMeters:508,lateralMeters:0,speedMps:8});
+ measured(r,.1,8,0);
+ assert.ok(gap(r,player,offset)<gap(r,player,aligned));
+ assert.equal(r.playerDraft.riderId,aligned.id);
+ near(r.playerDraft.gapMeters,gap(r,player,aligned));
+ near(r.playerDraftFactor,getRaceDraftFactor(player,r.riders,r.courseLengthMeters));
+ near(r.playerDraftFactor,r.playerDraft.factor);near(player.draftFactor,r.playerDraft.factor);
+ assert.ok(r.playerDraftFactor<.8);
+ offset.finished=true;
+ let last=r.playerDraftFactor;
+ for(let tick=0;tick<27;tick++){
+  measured(r,.1,8,-2.0);
+  near(r.playerDraftFactor,getRaceDraftFactor(player,r.riders,r.courseLengthMeters));
+  if(r.playerDraftFactor===1){assert.equal(r.playerDraft.riderId,null);assert.equal(r.playerDraft.gapMeters,null);break;}
+  assert.ok(r.playerDraftFactor>=last-.01,'exiting the wheel must not gain shelter');last=r.playerDraftFactor;
+ }
+ assert.equal(r.playerDraftFactor,1);
+});
+
+test('automatic player approach and acceleration completes a pass without lead AI occupying the same corridor',()=>{
+ for(const side of [-1,1]){
+ const r=race(),[player,leader]=r.riders;
+ Object.assign(player,{distanceMeters:500,lateralMeters:side*.83,speedMps:8,passSide:side});
+ Object.assign(leader,{distanceMeters:506,lateralMeters:0,speedMps:8,profile:{...leader.profile,ftpWatts:230}});
+ const modes=new Set();let exposed=false,past=false;
+ for(let tick=0;tick<280;tick++){
+  const speed=tick<70?8:Math.min(13,8+(tick-70)*.1),power=tick<70?180:450;
+  const before=player.lateralMeters,progress=player.distanceMeters+speed*.1;
+  stepRaceSimulation(r,{dtSeconds:.1,playerState:{distanceMeters:progress,speedMps:speed,powerWatts:power}});
+  near(player.distanceMeters,progress);near(player.speedMps,speed);near(player.powerWatts,power);clearance(r);
+  assert.ok(Math.abs(player.lateralMeters-before)<=.065001);modes.add(player.packMotion.mode);
+  if(['move-out','pass'].includes(player.packMotion.mode))assert.ok(Math.abs(leader.lateralMeters)<.05,'lead must hold its clear line');
+  if(player.packMotion.mode==='pass'&&r.playerDraftFactor===1&&Math.sign(player.lateralMeters)===side)exposed=true;
+  if(gap(r,leader,player)>5.2)past=true;
+ }
+ for(const mode of ['seek','hold','move-out','pass','return'])assert.ok(modes.has(mode),`missing ${mode}; ${[...modes]}`);
+ assert.ok(past&&exposed,'must safely pass with no own-wheel draft in the outside lane');
+ }
+});
+
+test('automatic player does not commit through boxed flanks',()=>{
+ const r=race({aiCount:3}),[player,lead,left,right]=r.riders;
+ Object.assign(player,{distanceMeters:500,lateralMeters:0,speedMps:9});
+ Object.assign(lead,{distanceMeters:506,lateralMeters:0,speedMps:7});
+ for(const [side,rider] of [[-1,left],[1,right]])Object.assign(rider,{distanceMeters:504,lateralMeters:side*1.35,speedMps:9});
+ measured(r,.1,9,null);clearance(r);
+ assert.ok(!['move-out','pass'].includes(player.packMotion.mode));
+ assert.ok(Math.abs(player.lateralMeters)<=.065001);
+});

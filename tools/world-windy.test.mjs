@@ -89,3 +89,22 @@ test('heading-up wind compass relative bearing and continuity',async()=>{
  assert.equal(unwrapWindAngle(-359,-1),-361); // exact equivalent to previous angle, not a spin
  assert.equal(unwrapWindAngle(359,1),361);
 });
+
+test('all oblique source headings avoid near-vertical streaks and fade smoothly at perspective cancellation',async()=>{
+ const {windStreakProjection,windScreenFlow}=await import('../assets/world-windy.js');
+ const cancelBearing=Math.atan(.64)*180/Math.PI;
+ for(const angle of [cancelBearing,360-cancelBearing,180-cancelBearing,180+cancelBearing]){
+  const flow=windScreenFlow(angle,0),projections=[-1,1].map(side=>windStreakProjection(flow,side));
+  const cancelled=projections.reduce((a,b)=>Math.abs(a.x)<Math.abs(b.x)?a:b),moving=projections.find(p=>p!==cancelled);
+  assert.ok(Math.abs(cancelled.x)<1e-8&&Math.abs(cancelled.y)<1e-8);
+  assert.ok(cancelled.visibility<1e-8);assert.ok(moving.visibility>.95);
+ }
+ for(let heading=0;heading<360;heading+=.5)for(const side of [-1,1]){
+  const flow=windScreenFlow(heading,0),p=windStreakProjection(flow,side);
+  assert.ok(Math.abs(p.y)<=.45*Math.abs(p.x)+1e-10,`near vertical at ${heading}° lane ${side}`);
+  assert.ok(p.visibility>=0&&p.visibility<=1);
+  assert.ok(p.y===0||Math.sign(p.y)===Math.sign(flow.y));
+  const next=windStreakProjection(windScreenFlow(heading+.01,0),side);
+  assert.ok(Math.abs(next.visibility-p.visibility)<.003,'visibility must not flicker at cancellation');
+ }
+});

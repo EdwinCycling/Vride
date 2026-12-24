@@ -4,7 +4,7 @@ export function mountRaceHud({ root = document.body } = {}) {
     stylesheet = document.createElement('link');
     stylesheet.id = 'raceHudStylesheet';
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = '/assets/race-hud.css?v=1';
+    stylesheet.href = '/assets/race-hud.css?v=2';
     document.head.append(stylesheet);
   }
   const panel = document.createElement('aside');

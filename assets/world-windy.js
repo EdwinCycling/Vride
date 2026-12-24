@@ -31,8 +31,15 @@ export function windScreenFlow(sourceBearing, riderBearing) {
 
 /** Perspective-only streak movement. Depth fans out towards the rider (or inwards for tailwind); crosswind remains lateral. */
 export function windStreakProjection(flow,lane=1){
- const side=lane<0?-1:1, x=flow.x+side*.64*flow.y,y=.24*flow.y;
- return {x,y,angle:Math.atan2(y,x)*180/Math.PI};
+ const side=lane<0?-1:1, projectedX=flow.x+side*.64*flow.y;
+ // A perspective fan can cancel the lateral movement on one lane at an
+ // oblique bearing. Never turn that cancellation into a vertical rain-like
+ // streak: retain horizontal sign, limit the depth angle, and fade smoothly
+ // until that lane has directional movement again. The other lane continues.
+ const x=Math.abs(projectedX)<1e-8?0:projectedX;
+ const y=Math.sign(flow.y)*Math.min(Math.abs(.24*flow.y),.45*Math.abs(x));
+ const u=Math.min(1,Math.abs(x)/.18),visibility=u*u*(3-2*u);
+ return {x,y,angle:x===0?0:Math.atan2(y,x)*180/Math.PI,visibility};
 }
 export function windHeadingUp(source,heading){return {cardinalAngle:-heading||0,sourceAngle:source-heading};}
 export function unwrapWindAngle(previous,next){return previous+(((next-previous+180)%360+360)%360-180);}

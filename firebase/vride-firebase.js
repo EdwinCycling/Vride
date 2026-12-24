@@ -16,6 +16,7 @@ import { firebaseConfig } from './config.js';
 import { createDurableRideArchive } from './durable-ride-archive.mjs';
 import { createDurableOwnerGpsArchive } from './durable-owner-gps.mjs';
 import { createDurableDerivedGpsIndex } from './durable-derived-gps.mjs';
+import { createOwnerFtpHistoryStore } from './owner-ftp-history.mjs';
 import { createOwnerTrainingPlanStore } from './owner-training-plan.mjs';
 import { createOwnerNativeEvidenceStore } from './owner-native-measured-evidence.mjs';
 import { nextRevision, planStartupSync } from './storage-policy.mjs';
@@ -27,7 +28,13 @@ export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const firestore = getFirestore(app);
 export function getOwnerTrainingPlan(uid = auth.currentUser?.uid) {
+  if(!uid||uid!==auth.currentUser?.uid||auth.currentUser?.isAnonymous)throw Error('Own signed-in account required for training plan.');
   return createOwnerTrainingPlanStore({db:firestore,sdk:{doc,getDocFromServer,runTransaction,serverTimestamp:firestoreTimestamp},owner:uid,getOwner:()=>auth.currentUser?.uid});
+}
+
+export function getOwnerFtpHistory(uid = auth.currentUser?.uid) {
+  if(!uid||uid!==auth.currentUser?.uid||auth.currentUser?.isAnonymous)throw Error('Own signed-in account required for FTP history.');
+  return createOwnerFtpHistoryStore({db:firestore,sdk:{doc,collection,query,orderBy,documentId,limit,getDocsFromServer,runTransaction,serverTimestamp:firestoreTimestamp},owner:uid,getOwner:()=>auth.currentUser?.isAnonymous?null:auth.currentUser?.uid});
 }
 
 export function getOwnerNativeEvidence(uid = auth.currentUser?.uid) {

@@ -1,0 +1,57 @@
+{
+  "provider": "DWD",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "DWD",
+    "stationId": "01550",
+    "stationName": "Garmisch-Partenkirchen",
+    "latitude": 47.483,
+    "longitude": 11.0621,
+    "elevationM": 719.25,
+    "coverageStart": "2011-01-01T00:00:00Z",
+    "coverageEndExclusive": "2026-01-01T00:00:00Z"
+  },
+  "asset": "dwd-01550-2011-2025.csv.gz",
+  "sha256": "f003bb0fb7c4bfa94e940af6cd467247ac51e03b732fd57cc6a7f8a43e5f46b6",
+  "plainSha256": "b0fcea2ce78de2cbb3f534d744e4c8554fbfcb49426b04dc79ceb85fbc534a38",
+  "compressedBytes": 923423,
+  "plainBytes": 5290653,
+  "rowCount": 131434,
+  "firstDay": "2011-01-01",
+  "lastDay": "2025-12-31",
+  "sources": [
+    {
+      "qualityCounts": {
+        "3": 131418
+      },
+      "geographyEntry": "Metadaten_Geographie_01550.txt",
+      "product": "TU",
+      "sourceRows": 131418,
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/air_temperature/historical/stundenwerte_TU_01550_19480101_20251231_hist.zip",
+      "sha256": "e643ae8b57ea43137892a587691fb209a80afb6f297da105c9ae6da45d434b69"
+    },
+    {
+      "qualityCounts": {
+        "10": 129504,
+        "3": 744
+      },
+      "geographyEntry": "Metadaten_Geographie_01550.txt",
+      "product": "FF",
+      "sourceRows": 130248,
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/wind/historical/stundenwerte_FF_01550_19690101_20251231_hist.zip",
+      "sha256": "10485cc8415a12b58a3cf2dbba157acf62d517d99a27192b5612bede69433604"
+    },
+    {
+      "qualityCounts": {
+        "1": 2040,
+        "3": 129356
+      },
+      "geographyEntry": "Metadaten_Geographie_01550.txt",
+      "product": "RR",
+      "sourceRows": 131396,
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/precipitation/historical/stundenwerte_RR_01550_19950901_20251231_hist.zip",
+      "sha256": "b84cf3d324774e048b5f12602924dc7b548993548bf266b5210b3f3dfee13595"
+    }
+  ]
+}

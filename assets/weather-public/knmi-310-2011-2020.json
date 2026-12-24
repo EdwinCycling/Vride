@@ -1,0 +1,27 @@
+{
+  "provider": "KNMI",
+  "license": "CC-BY-4.0",
+  "datasetQuality": "validated",
+  "station": {
+    "provider": "KNMI",
+    "stationId": "310",
+    "stationName": "Vlissingen",
+    "latitude": 51.442,
+    "longitude": 3.596,
+    "elevationM": 8.0,
+    "coverageStart": "2011-01-01T00:00:00Z",
+    "coverageEndExclusive": "2021-01-01T00:00:00Z"
+  },
+  "stationLocationSource": "https://www.daggegevens.knmi.nl/klimatologie/uurgegevens?stns=235:280:290:310&vars=T&start=2020010101&end=2020010124",
+  "sourceUrl": "https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_310_2011-2020.zip",
+  "sourceSha256": "c6b7d0c6ed43df40796121b9b895738eac6a57f0963e6fd46431bef48636342d",
+  "asset": "knmi-310-2011-2020.csv.gz",
+  "sha256": "dbc0c25ac0a6e422495cf51389f9ffb8f8b1bbfd475067d88eab4a2ca72e2490",
+  "plainSha256": "7a818185a4faf628ed1550abe9a0bbdcaa2930c4e29ed6996931019c5a31b88d",
+  "compressedBytes": 494705,
+  "plainBytes": 2826969,
+  "rowCount": 87672,
+  "firstDay": "2011-01-01",
+  "lastDay": "2020-12-31",
+  "dayCount": 3653
+}
