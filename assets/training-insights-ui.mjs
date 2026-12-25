@@ -1,4 +1,5 @@
 import {buildTrainingInsights} from './training-insights-model.mjs';
+import {monthlyActivityComparison,shiftMonth} from './training-insights-monthly.mjs';
 
 // Training charts use measured values only. The view owns transient controls and
 // cancels detail requests when its scope or account changes.
@@ -38,6 +39,13 @@ const WORDS={
  types:['Rittypen','Ride types','Fahrtarten'],vride:['vRide','vRide','vRide'],indoor:['Overig indoor','Other indoor','Sonstige Indoor'],
  outdoor:['Outdoor','Outdoor','Outdoor'],compare:['Vergelijk met vorige periode','Compare with previous period','Mit Vorzeitraum vergleichen'],
  progress:['Voortgang','Progress','Fortschritt'],progressHint:['Waarden per kalenderperiode. Lichte balken zijn onvolledig. Ontbrekende metingen tellen niet als nul.','Values by calendar period. Light bars are incomplete. Missing measurements do not count as zero.','Werte je Kalenderzeitraum. Helle Balken sind unvollständig. Fehlende Messungen zählen nicht als null.'],
+ monthlyTitle:['Maandelijkse activiteiten','Monthly activities','Monatliche Aktivitäten'],
+ monthlyCompare:['Maand vergelijken','Compare months','Monate vergleichen'],
+ monthlyHint:['Cumulatieve waarden per kalenderdag. De vorige maand loopt tot het maandeinde. De gekozen periode begrenst de huidige lijn.','Cumulative values by calendar day. The previous month runs to its end. The selected period bounds the current line.','Kumulative Werte je Kalendertag. Der Vormonat läuft bis zum Monatsende. Der gewählte Zeitraum begrenzt die aktuelle Linie.'],
+ month:['Maand','Month','Monat'],monthPrevious:['Vorige maand','Previous month','Vorheriger Monat'],monthNext:['Volgende maand','Next month','Nächster Monat'],
+ selectedMonth:['Gekozen maand','Selected month','Gewählter Monat'],priorMonth:['Vorige maand','Previous month','Vormonat'],allTypes:['Alle geselecteerde rittypen','All selected ride types','Alle gewählten Fahrtarten'],
+ monthlyPartial:['Ontbrekende metingen kunnen de totalen onvolledig maken.','Missing measurements may make totals incomplete.','Fehlende Messungen können Summen unvollständig machen.'],
+ monthlyDays:['Dag van de maand','Day of month','Tag des Monats'],
  previous:['Vorige periode','Previous period','Vorzeitraum'],change:['Verschil','Change','Veränderung'],measured:['Gemeten','Measured','Gemessen'],
  ofRides:['ritten met meting','rides measured','Fahrten gemessen'],incomplete:['De beschikbare geschiedenis kan onvolledig zijn.','Available history may be incomplete.','Der verfügbare Verlauf kann unvollständig sein.'],
  load:['Weekbelasting','Weekly load','Wochenbelastung'],loadHint:['Lichte balken missen metingen. Het bereik is het 25e–75e percentiel van maximaal 12 eerdere vergelijkbare weekdelen, met minimaal 4 weken. FTP geldt op de ritdatum.','Light bars have missing measurements. The range is the 25th–75th percentile of up to 12 earlier comparable week portions, with at least 4 weeks. FTP is applied on the ride date.','Helle Balken haben fehlende Messungen. Der Bereich ist das 25.–75. Perzentil von bis zu 12 früheren vergleichbaren Wochenabschnitten, mindestens 4 Wochen. FTP gilt am Fahrtag.'],
@@ -102,7 +110,7 @@ const WORDS={
 };
 let chartId=0;
 
-export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setAutoLoad,getOwner,language,units,openRide,initialState=null}){
+export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setAutoLoad,getOwner,language,units,openRide,initialState=null,monthlyOnly=false}){
  if(!host||typeof getData!=='function'||typeof getOwner!=='function')throw new TypeError('Training insights requires a host and account data.');
  const doc=host.ownerDocument,styleUrl=new URL('./training-insights.css',import.meta.url).href;
  if(![...doc.querySelectorAll('link[rel="stylesheet"]')].some(l=>l.href===styleUrl)){
@@ -112,7 +120,7 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
  const initialOwner=getOwner();let useInitialState=true;
  let destroyed=false,owner=null,state=null,request=null,requestNo=0,loaded=new Map(),loadState={phase:'idle'},progressNode=null,observers=[],lastData=null,lastModel=null,lastScope='',retryTimer=null;
  let autoKey='',autoCheck=null,autoAllowed=false,autoPaused=false;
- const defaultState=()=>({range:'12w',metric:'distance',types:[...TYPES],customStart:'',customEnd:'',compare:true,maxHeartRate:null,loadMode:'auto'});
+ const defaultState=()=>({range:'12w',metric:'distance',types:[...TYPES],customStart:'',customEnd:'',compare:true,maxHeartRate:null,loadMode:'auto',month:'',monthMetric:'time'});
  const lang=()=>{const l=typeof language==='function'?language():language||lastData?.language||doc.documentElement?.lang||'nl';return String(l).slice(0,2);};
  const tr=k=>WORDS[k]?.[lang()==='en'?1:lang()==='de'?2:0]||k;
  const num=(v,d=1)=>finite(v)?new Intl.NumberFormat(lang(),{maximumFractionDigits:d}).format(v):'—';
@@ -205,14 +213,14 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
   const s=make(doc,'div','ti-stat '+tone);s.append(make(doc,'span','ti-stat-label',label),make(doc,'strong','ti-stat-value',value));
   if(note)s.append(make(doc,'span','ti-stat-note',note));return s;
  }
- function chart(host,{points,series,xText,xShort,yText,yLabel,kind='line',xNumber=null,extraText=()=>'',actions=[],xLabel=tr('period')}){
+ function chart(host,{points,series,xText,xShort,yText,yLabel,kind='line',step=false,xNumber=null,initialIndex=null,extraText=()=>'',actions=[],xLabel=tr('period')}){
   if(!points.length||!points.some(p=>series.some(s=>finite(p[s.key])))){host.append(make(doc,'p','ti-empty',tr('noData')));return;}
   const wrap=make(doc,'div','ti-chart'),area=make(doc,'div','ti-plot-area'),legend=make(doc,'div','ti-legend');
   for(const s of series){const item=make(doc,'span','ti-legend-item'),dot=make(doc,'i','ti-dot');dot.style.background=s.color;item.append(dot,doc.createTextNode(s.label));legend.append(item);}
   wrap.append(make(doc,'div','ti-axis-label',yLabel),area,legend);
   const controls=make(doc,'div','ti-point-controls'),label=make(doc,'label','ti-point-label',tr('point')),slider=make(doc,'input','ti-slider');
   slider.type='range';slider.min='0';slider.max=String(points.length-1);slider.step='1';
-  let selected=points.length-1;
+  let selected=Number.isInteger(initialIndex)&&initialIndex>=0&&initialIndex<points.length?initialIndex:points.length-1;
   while(selected>0&&!series.some(s=>finite(points[selected][s.key])))selected--;
   slider.value=String(selected);label.append(slider);
   const output=make(doc,'output','ti-point-output'),actionSlot=make(doc,'div','ti-point-action');controls.append(label,output,actionSlot);wrap.append(controls);host.append(wrap);
@@ -261,7 +269,7 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
      }
     }else{
      let d='',pen=false;
-     for(let i=0;i<points.length;i++){const v=points[i][s.key];if(!finite(v)){pen=false;continue;}d+=(pen?' L':' M')+xs[i]+' '+y(v);pen=true;}
+     for(let i=0;i<points.length;i++){const v=points[i][s.key];if(!finite(v)){pen=false;continue;}d+=pen&&step?' H'+xs[i]+' V'+y(v):(pen?' L':' M')+xs[i]+' '+y(v);pen=true;}
      if(d)svg(doc,svgEl,'path',{d,fill:'none',stroke:s.color,'stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round',...(s.dash?{'stroke-dasharray':s.dash}:{})});
      for(let i=0;i<points.length;i++)if(finite(points[i][s.key])&&
       (points.length<=30||!finite(points[i-1]?.[s.key])||!finite(points[i+1]?.[s.key])))
@@ -317,6 +325,49 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
    extraText:p=>num(p.measuredCount,0)+' / '+num(p.rideCount,0)+' '+tr('ofRides')+
     (state.compare&&p.previousStart?' · '+tr('previous')+' '+date(p.previousStart)+' – '+date(p.previousEnd):'')});
   return s;
+ }
+ function monthlySection(data,scope){
+  const s=section(tr(monthlyOnly?'monthlyCompare':'monthlyTitle'),tr('monthlyHint'),'ti-monthly-section');
+  let m;try{m=monthlyActivityComparison({rows:data.rows||[],scope,asOfDay:data.asOfDay,month:state.month,metric:state.monthMetric,types:selectedTypes(data),archiveComplete:data.archiveComplete});}
+  catch{s.append(make(doc,'p','ti-empty',tr('noData')));return s;}
+  const monthLabel=month=>new Intl.DateTimeFormat(lang(),{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));
+  const controls=make(doc,'div','ti-month-controls'),nav=make(doc,'div','ti-month-nav');
+  const choose=focusKey(make(doc,'select','ti-select'),'month');
+  for(const month of m.months){const o=make(doc,'option','',monthLabel(month));o.value=month;choose.append(o);}choose.value=m.selected;
+  choose.addEventListener('change',()=>change(()=>{state.month=choose.value;},{cancel:false,key:'month'}));
+  const move=(amount)=>change(()=>{state.month=shiftMonth(m.selected,amount);},{cancel:false,key:'month'});
+  const prev=btn('‹','ti-secondary',()=>move(-1)),next=btn('›','ti-secondary',()=>move(1));
+  prev.setAttribute('aria-label',tr('monthPrevious'));prev.title=tr('monthPrevious');prev.disabled=m.selected===m.firstMonth;
+  next.setAttribute('aria-label',tr('monthNext'));next.title=tr('monthNext');next.disabled=m.selected===m.lastMonth;
+  choose.setAttribute('aria-label',tr('month'));nav.append(prev,choose,next);
+  const monthField=make(doc,'div','ti-field');monthField.append(make(doc,'span','ti-field-label',tr('month')),nav);controls.append(monthField);
+  const metric=make(doc,'fieldset','ti-fieldset'),buttons=make(doc,'div','ti-segments');metric.append(make(doc,'legend','ti-field-label',tr('metric')));
+  for(const k of METRICS){const b=focusKey(btn(tr(k),'ti-segment',()=>change(()=>{state.monthMetric=k;},{cancel:false,key:'month-metric-'+k})),'month-metric-'+k);b.setAttribute('aria-pressed',String(state.monthMetric===k));buttons.append(b);}
+  metric.append(buttons);controls.append(metric);s.append(controls);
+  s.append(make(doc,'p','ti-month-caption',tr('selectedMonth')+' · '+date(m.currentStart)+' – '+date(m.currentEnd)+'  |  '+tr('priorMonth')+' · '+monthLabel(m.previous)));
+  if(data.archiveComplete===false)s.append(make(doc,'p','ti-warning',tr('monthlyPartial')));
+  const grid=make(doc,'div','ti-month-grid');
+  for(const g of m.groups){
+   const card=make(doc,'section','ti-month-card ti-month-'+g.type),head=make(doc,'div','ti-month-card-head');
+   head.append(make(doc,'h4','ti-subtitle',tr(g.type==='all'?'allTypes':g.type)),make(doc,'span','ti-month-tag',monthLabel(m.selected)));card.append(head);
+   const stats=make(doc,'div','ti-month-stats');
+   for(const k of ['time','distance','elevation','rides']){
+    const a=g.totals[k],item=make(doc,'div','ti-month-stat'),v=k==='time'?duration(a.value):metricText(k,a.value);
+    item.append(make(doc,'span','',tr(k)),make(doc,'strong','',v));
+    if(!a.complete)item.append(make(doc,'small','',num(a.measuredCount,0)+' / '+num(a.rideCount,0)+' '+tr('ofRides')));
+    stats.append(item);
+   }card.append(stats);
+   const k=state.monthMetric,points=g.points,latest=points.findLastIndex(p=>p.currentDay!==null&&p.current!==null);
+   const prior=g.priorTotals[k],priorValue=k==='time'?duration(prior.value):metricText(k,prior.value);
+   card.append(make(doc,'p','ti-month-prior',tr('priorMonth')+' · '+tr(k)+' '+priorValue+(prior.complete?'':' · '+tr('monthlyPartial'))));
+   chart(card,{points,series:[{key:'current',label:tr('selectedMonth'),color:COLORS.primary,completeKey:'currentComplete'},
+    {key:'previous',label:tr('priorMonth'),color:COLORS.previous,completeKey:'previousComplete'}],step:true,initialIndex:latest,
+    xText:p=>tr('day')+' '+num(p.dayNumber,0),xShort:p=>num(p.dayNumber,0),xLabel:tr('monthlyDays'),
+    yText:v=>k==='time'?(finite(v)?num(v/3600,1)+' h':'—'):metricText(k,v),yLabel:tr(k)+(metricUnit(k)?' ('+metricUnit(k)+')':''),
+    extraText:p=>[p.currentDay?date(p.currentDay):'',p.previousDay?date(p.previousDay):'',(p.currentDay&&!p.currentComplete)||(p.previousDay&&!p.previousComplete)?tr('monthlyPartial'):''].filter(Boolean).join(' · ')});
+   grid.append(card);
+  }
+  s.append(grid);return s;
  }
  function loadSection(model){
   const s=section(tr('load'),tr('loadHint')+' '+tr('estimate'),'ti-load-section'),l=model.load;
@@ -525,6 +576,8 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
     if(Array.isArray(initialState.types))state.types=TYPES.filter(t=>initialState.types.includes(t));
     if(typeof initialState.compare==='boolean')state.compare=initialState.compare;
     if(LOAD_MODES.includes(initialState.loadMode))state.loadMode=initialState.loadMode;
+    if(typeof initialState.month==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(initialState.month))state.month=initialState.month;
+    if(METRICS.includes(initialState.monthMetric))state.monthMetric=initialState.monthMetric;
     if(Number.isInteger(initialState.maxHeartRate)&&initialState.maxHeartRate>=80&&initialState.maxHeartRate<=240)state.maxHeartRate=initialState.maxHeartRate;
     if(dayValid(initialState.customStart))state.customStart=initialState.customStart;
     if(dayValid(initialState.customEnd))state.customEnd=initialState.customEnd;
@@ -532,6 +585,10 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
    useInitialState=false;
   }
   if(!scopeBounds(data)&&state.range==='all')state.range='12w';
+  if(monthlyOnly){
+   const scope=scopeBounds(data)?data.scope:{start:data.asOfDay.slice(0,4)+'-01-01',end:shiftDay(data.asOfDay,1)};
+   root.append(monthlySection(data,scope));return;
+  }
   let model;
   try{model=modelFor(data);}catch{
    root.append(make(doc,'p','ti-empty',tr('invalid')));return;
@@ -541,7 +598,7 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
   if(data.ftpUnavailable)root.append(make(doc,'p','ti-warning',tr('ftpHint')));
   if(!selectedTypes(data).length){root.append(make(doc,'p','ti-empty',tr('chooseType')));return;}
   root.append(progressSection(model),detailPanel());
-  const middle=make(doc,'div','ti-middle');middle.append(loadSection(model),balanceSection(model));root.append(middle,zoneSection(model),profileSection(model));
+  const middle=make(doc,'div','ti-middle');middle.append(loadSection(model),balanceSection(model));root.append(middle,zoneSection(model),profileSection(model),monthlySection(data,{start:model.range.start,end:shiftDay(model.range.end,1)}));
   if(focus){let target=root.querySelector('[data-ti-focus="'+focus+'"]');if(target?.disabled&&focus==='load')target=progressNode;if(target&&!target.disabled)target.focus({preventScroll:true});}
  }
  render();

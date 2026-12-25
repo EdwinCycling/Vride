@@ -88,6 +88,21 @@
 .training-insights .ti-balance-status[data-status="detraining"]{background:#e8eff7;border-color:#acc0d7;color:#385778}
 .training-insights .ti-balance-status[data-status="building"]{background:#f8edda;border-color:#dabf92;color:#704817}
 .training-insights .ti-balance-status[data-status="highAcute"]{background:#f9e8e1;border-color:#d5a496;color:#803d29}
+.training-insights .ti-month-controls,.training-insights .ti-month-nav,.training-insights .ti-month-card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.training-insights .ti-month-controls{justify-content:space-between;margin:12px 0}
+.training-insights .ti-month-nav{gap:5px}
+.training-insights .ti-month-nav .ti-secondary{font-size:23px;line-height:1;min-width:37px;min-height:37px;padding:3px 9px}
+.training-insights .ti-month-caption{font-size:13px;font-weight:650;color:#426353;margin:9px 0}
+.training-insights .ti-month-prior{font-size:12px;font-weight:650;color:#506a83}
+.training-insights .ti-month-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:12px}
+.training-insights .ti-month-card{display:grid;gap:11px;min-width:0;padding:16px;border:1px solid var(--ti-line);border-radius:13px;background:#f7faf7}
+.training-insights .ti-month-all{grid-column:1/-1;background:#edf6ef;border-color:#b9d6c3}
+.training-insights .ti-month-card-head{justify-content:space-between}
+.training-insights .ti-month-tag{border-radius:20px;padding:3px 9px;background:#e1eee3;color:#315b45;font-size:11px;font-weight:700}
+.training-insights .ti-month-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.training-insights .ti-month-stat{display:grid;align-content:start;gap:2px;min-width:0;padding:7px 8px;border:1px solid #d5e5d8;border-radius:8px;background:#fff}
+.training-insights .ti-month-stat span,.training-insights .ti-month-stat small{color:#526b60;font-size:11px}
+.training-insights .ti-month-stat strong{color:#174e3c;font-size:clamp(14px,2.1cqw,20px);line-height:1.2;overflow-wrap:anywhere}
 .training-insights .ti-chart{display:grid;gap:7px;min-width:0}
 .training-insights .ti-axis-label{font-size:11px;color:#426353;font-weight:750;letter-spacing:.025em}
 .training-insights .ti-plot-area{min-width:0;width:100%;overflow:hidden}
@@ -146,8 +161,11 @@
 @container (max-width:760px){
  .training-insights .ti-middle,.training-insights .ti-zone-grid{grid-template-columns:minmax(0,1fr)}
  .training-insights .ti-profile-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .training-insights .ti-month-grid{grid-template-columns:minmax(0,1fr)}
 }
 @container (max-width:480px){
+ .training-insights .ti-month-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .training-insights .ti-month-card{padding:10px}
  .training-insights .ti-toolbar,.training-insights .ti-section{padding:12px}
  .training-insights .ti-hero{padding:18px 15px;border-radius:12px}
  .training-insights .ti-point-controls{grid-template-columns:minmax(0,1fr)}
