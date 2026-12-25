@@ -1,5 +1,8 @@
-const CACHE = 'icsa-shell-v317';
+const CACHE = 'icsa-shell-v318';
 const SHELL = [
+  '/assets/world-junctions.js?v=5', '/assets/ride-surface.js?v=11', '/assets/world-route-geometry.js?v=22', '/assets/world-roadbed.js?v=4',
+  '/assets/native-valley-terrain.mjs?v=2', '/assets/native-leckhampton-terrain.mjs?v=2', '/assets/native-junction-roadbed.mjs',
+  '/assets/regional-woodland.mjs?v=1',
   '/assets/analysis-calendar-week.mjs', '/assets/analysis-ride-comparison.mjs', '/assets/training-insights-monthly.mjs',
   '/assets/beta-route-preview.mjs',
   '/assets/route-scenery-clearance.js?v=2',

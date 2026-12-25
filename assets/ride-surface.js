@@ -4,7 +4,7 @@ import { createPolylineSampler, worldRoadStep } from './world-scenery.js?v=7';
 import { splitRoadRange } from './world-road-streaming.js?v=1';
 import { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_WHEELBASE, BICYCLE_TIRE_RADIUS } from './bicycle-dimensions.js?v=1';
 export { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_TIRE_RADIUS, bicycleProbeStations } from './bicycle-dimensions.js?v=1';
-import { pointOnStreetFan } from './world-junctions.js?v=1';
+import { pointOnStreetFan } from './world-junctions.js?v=5';
 
 const clamp = (v, min=0, max=1) => Math.min(max, Math.max(min, v));
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -182,7 +182,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
     const [px,pz]=xyAt(clamp(before)), [nx,nz]=xyAt(clamp(after));
     const dx=nx-px,dz=nz-pz,length=Math.hypot(dx,dz)||1;
     let rx=-dz/length,rz=dx/length;
-    const y=(nativeAt(ratio)?.y??segment.surfaceElevation?.(ratio)??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters))+WORLD_ROAD_LIFT;
+    const y=(segment.surfaceElevation?.(ratio)??nativeAt(ratio)?.y??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters))+WORLD_ROAD_LIFT;
     let aLane=width/2,bLane=-width/2;
     if(physicalTrail){
       const station=ratio*segment.lengthMeters;

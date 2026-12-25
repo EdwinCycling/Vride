@@ -1,4 +1,4 @@
-import {fanTangent} from './world-junctions.js?v=4';
+import {fanTangent} from './world-junctions.js?v=5';
 import {shapeWorldConnectorCurves} from './world-connector-curves.js?v=3';
 
 // Production ride/mesh audit, metres along the original recording. Only these

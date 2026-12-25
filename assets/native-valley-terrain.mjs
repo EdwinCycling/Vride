@@ -1,7 +1,8 @@
-import {VALLEY_NATIVE,VALLEY_FRAME,VALLEY_SIZE,VALLEY_CONNECTOR_IDS} from './native-valley-world.mjs';
+import {VALLEY_NATIVE,VALLEY_NATIVE_EDGES,VALLEY_FRAME,VALLEY_SIZE,VALLEY_CONNECTOR_IDS} from './native-valley-world.mjs';
 import {LECK_CONNECTOR_IDS} from './native-leckhampton-world.mjs';
 import {nativeValleyBaseHeight} from './native-loop-region.mjs';
 import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
+import {fitNativeJunctionRoadbeds} from './native-junction-roadbed.mjs';
 import {makeRoadIndex} from './world-roadbed.js?v=3';
 const HALF=VALLEY_SIZE/2,GRID=192,STEP=VALLEY_SIZE/GRID,W=GRID+1;
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
@@ -29,6 +30,7 @@ export function buildNativeValleyTerrain({THREE,noise,sunDir,coarseHeightAt,coar
  }
  // Same original closed ribbon support, with separate physical connector strips.
  const fit=fitStandaloneRoadbed(heights,GRID,VALLEY_SIZE,P,R,{loop:true});
+ fitNativeJunctionRoadbeds(heights,GRID,VALLEY_SIZE,worldSamples,VALLEY_NATIVE_EDGES.map(e=>e.id),VALLEY_FRAME);
  for(const id of connectorIds){let local=connectors.filter(p=>p.segmentId===id).map(p=>VALLEY_FRAME.toLocal(p));let points=local.filter(p=>Math.abs(p.x)<HALF+40&&Math.abs(p.z)<HALF+40);if(points.length>1){let rights=points.map(p=>({x:-p.tz,z:p.tx}));fitStandaloneRoadbed(heights,GRID,VALLEY_SIZE,points,rights,{loop:false,clearance:.075});}}
  const localHeight=(x,z)=>{if(Math.abs(x)>HALF+1e-6||Math.abs(z)>HALF+1e-6)return null;const fx=Math.max(0,Math.min(GRID,(x+HALF)/STEP)),fz=Math.max(0,Math.min(GRID,(z+HALF)/STEP)),i=Math.min(GRID-1,Math.floor(fx)),j=Math.min(GRID-1,Math.floor(fz)),u=fx-i,v=fz-j,k=j*W+i,a=heights[k],b=heights[k+W],c=heights[k+W+1],d=heights[k+1];return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);};
  const heightAt=(x,z)=>{const p=VALLEY_FRAME.toLocal({x,z});return localHeight(p.x,p.z);};

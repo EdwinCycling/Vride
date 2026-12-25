@@ -9,7 +9,11 @@ export function makeRoadSamples(segments,heightAt,maxStep=4,opticalFrame=(s,r)=>
  for(const seg of segments){
   if(seg.logicalOnly||seg.mapPoints.length<2)continue;
   if(seg.nativeStationSamples && seg.nativePoseAt){
-    for(const [m] of seg.nativeStationSamples){const p=seg.nativePoseAt(m),n=Math.hypot(p.tx,p.tz)||1;out.push({x:p.x,y:p.y,z:p.z,tx:p.tx/n,tz:p.tz/n,kind:seg.kind,segmentId:seg.id,segmentProgressMeters:m});}
+    for(const [m] of seg.nativeStationSamples){const p=seg.nativePoseAt(m),n=Math.hypot(p.tx,p.tz)||1;
+      // The measured plan remains intact. Terrain must follow the rendered
+      // pavement elevation where a native road shares a level junction.
+      const y=seg.surfaceElevation?.(m/seg.lengthMeters)??p.y;
+      out.push({x:p.x,y,z:p.z,tx:p.tx/n,tz:p.tz/n,kind:seg.kind,segmentId:seg.id,segmentProgressMeters:m});}
     continue;
   }
   const pts=seg.mapPoints,cum=new Float64Array(pts.length);

@@ -1,6 +1,7 @@
 import {LECK_NATIVE,LECK_RIDE_EDGES,LECK_FRAME,LECK_SIZE,LECK_CONNECTOR_IDS,LECK_EDGE_IDS} from './native-leckhampton-world.mjs';
 import {createLeckhamptonTerrain} from './native-loop-region.mjs';
 import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
+import {fitNativeJunctionRoadbeds} from './native-junction-roadbed.mjs';
 import {makeRoadIndex} from './world-roadbed.js?v=3';
 const HALF=LECK_SIZE/2,GRID=620,STEP=10,W=GRID+1;
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
@@ -27,6 +28,7 @@ export function buildNativeLeckTerrain({THREE,data,survey=createLeckhamptonTerra
   heights[k]=h;
  }
  const fit=fitStandaloneRoadbed(heights,GRID,LECK_SIZE,P,R,{loop:true});
+ fitNativeJunctionRoadbeds(heights,GRID,LECK_SIZE,worldSamples,LECK_EDGE_IDS,LECK_FRAME);
  for(const id of LECK_CONNECTOR_IDS){let points=connectors.filter(p=>p.segmentId===id).map(p=>LECK_FRAME.toLocal(p)).filter(p=>Math.max(Math.abs(p.x),Math.abs(p.z))<=HALF+30);if(points.length>1)fitStandaloneRoadbed(heights,GRID,LECK_SIZE,points,points.map(p=>({x:-p.tz,z:p.tx})),{loop:false,clearance:.075});}
  const localHeight=(x,z)=>{if(Math.max(Math.abs(x),Math.abs(z))>HALF+1e-6)return null;const fx=Math.max(0,Math.min(GRID,(x+HALF)/STEP)),fz=Math.max(0,Math.min(GRID,(z+HALF)/STEP)),i=Math.min(GRID-1,Math.floor(fx)),j=Math.min(GRID-1,Math.floor(fz)),u=fx-i,v=fz-j,k=j*W+i,a=heights[k],b=heights[k+W],c=heights[k+W+1],d=heights[k+1];return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);};
  const heightAt=(x,z)=>{const p=LECK_FRAME.toLocal({x,z});return localHeight(p.x,p.z);};

@@ -9,14 +9,14 @@ import { createElevationProfileSampler } from '../assets/world-route-runtime.js'
 import { createSharedRoadCorridor,sharedRoadOptionsFor,makeRoadSeamClipper } from '../assets/road-corridor.js';
 import {connectBorderlandsRoadSurface,connectPienzaRoadSurface,createWorldRoadLayout,createWorldRideSurface,roadApronHeight,triangleHeightAt,createCoastSandApproach} from '../assets/ride-surface.js';
 import { connectWorldCrossingHeights } from '../assets/world-crossing-heights.js';
-import {connectStreetFanLevels,mergeStreetFanPavement,connectOwnedPienzaApproach} from '../assets/world-junctions.js';
+import {connectStreetFanLevels,mergeStreetFanPavement} from '../assets/world-junctions.js';
 import {applyWorldConnectorDetours} from '../assets/world-connector-detours.js';
 import { routePolylineLength } from '../assets/world-route-geometry.js';
 const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
 const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH), elevation=new WeakMap();
 const heightAt=(profile,station)=>{if(!elevation.has(profile))elevation.set(profile,createElevationProfileSampler(profile));return elevation.get(profile)(station);};
 runInNewContext(page.match(/function harmonizeWorldRouteElevations\(graph\) \{[\s\S]*?\n\}/)[0]+';harmonizeWorldRouteElevations(graph);',{graph});
-for(const segment of graph.segments.filter(s=>s.kind==='gpx-route')){
+for(const segment of graph.segments.filter(s=>s.kind==='gpx-route'&&!s.nativeRouteSection)){
   const corridor=createSharedRoadCorridor(segment.mapPoints,r=>heightAt(segment.elevationProfile,r*segment.lengthMeters),sharedRoadOptionsFor(segment));
   if(corridor.ranges.length)segment.sharedRoad=corridor;
 }
@@ -37,6 +37,7 @@ const apronNodes=new Map([...junctions,...gpxNodes,...streetFanHubs.keys(),'hill
 const layouts=new Map(),clippers=new Map();
 const frame=new Function(`return (${page.match(/function worldPolylineFrameAt\(points, ratio\) \{[\s\S]*?\n\}/)[0]})`)();
 for(const leg of graph.segments){
+  if(leg.logicalOnly)continue;
   const len=routePolylineLength(leg.mapPoints), clear=id=>junctions.has(id)||streetFanHubs.has(id)?24:gpxNodes.has(id)?16:0;
   const from=Math.min(.49,clear(leg.from)/len),to=1-Math.min(.49,clear(leg.to)/len);
   const marks=['trail','track'].includes(leg.kind)?[]:[...(from>0?[[0,from]]:[]),...(to<1?[[to,1]]:[])];
@@ -52,7 +53,6 @@ for(const leg of graph.segments){
 }
 // Sand is normally measured from the real rendered terrain (checked separately
 // in Chromium); an inclined test plane here checks lateral/axle geometry only.
-connectOwnedPienzaApproach(layouts,clippers);
 mergeStreetFanPavement(layouts,streetFanHubs,clippers);
 const aprons=new Map([...apronNodes].map(([id,a])=>[id,streetFanHubs.get(id)??{x:a.node.x,y:roadApronHeight(layouts,a.node,a.y,a.radius),z:a.node.y,radius:a.radius}]));
 const coast=graph.nodes.find(n=>n.id==='coast-start');
@@ -111,7 +111,8 @@ for(const [id,layout] of layouts){
       for(const t of bucket) {
         if(id===t.id||center.x<t.minX-EPS||center.x>t.maxX+EPS||center.z<t.minZ-EPS||center.z>t.maxZ+EPS) continue;
         const y=triangleHeightAt(t.a,t.b,t.c,center.x,center.z),delta=y-center.y;
-        if(!Number.isFinite(y)||delta<.1||delta>1.65)continue;
+        // Include the rider's head and bars, not only the wheel contact plane.
+        if(!Number.isFinite(y)||delta<.1||delta>2.8)continue;
         if(delta>=(seen.get(t.id)?.delta??-Infinity))seen.set(t.id,{delta,otherM:t.station,otherY:y});
       }
       for(const [foreign,{delta,otherM,otherY}] of seen){
@@ -145,3 +146,5 @@ for(const [key,all] of refPairs){
 }
 const ordered=groups.sort((a,b)=>(b.lanes.includes(0)-a.lanes.includes(0))||b.max.delta-a.max.delta);
 for(const c of ordered)console.log(JSON.stringify(c));
+console.log('foreign pavement clusters',ordered.length);
+if(process.argv.includes('--assert')&&ordered.length)process.exitCode=1;

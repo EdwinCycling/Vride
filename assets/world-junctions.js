@@ -1,7 +1,11 @@
 // A few authored route fans. All bearings point out from the existing node in
 // world X/Z; the logical graph, choice order, official distance and GPS remain.
 const FANS=Object.freeze({
-  'bay-junction': { radius:6.4, arms:{ 'coast-west':-176,'windy-canyon':-99,'bay-to-coast-start':-137,'hill-to-bay':-51,'coast-east':22,'coast-to-track':70,'bay-to-pienza-high':154 } },
+  'bay-junction': { radius:6.4,
+    // The Pienza access passes close to East Coast before separating. Keep
+    // that shared fork at grade, then ease the climb in over the next 250 m.
+    approaches:{'bay-to-pienza-high':{flat:150,blend:400}},
+    arms:{ 'coast-west':-176,'windy-canyon':-99,'bay-to-coast-start':-137,'hill-to-bay':-51,'coast-east':22,'coast-to-track':70,'bay-to-pienza-high':154 } },
   // Only the fictional Alpine connector takes the rounded outward arm; the
   // track oval and the Mountain of Death approach retain their own alignments.
   'track-gate': { radius:6.4, flat:8, blend:20, arms:{ 'alpine-fork-to-track':-5 } },
@@ -11,6 +15,10 @@ const FANS=Object.freeze({
   'hill-gate': { radius:6.1, arms:{ 'stelvio-gate-to-hill':7,'greenfell-descent':-34,'pine-trailhead-to-hill':113,'hill-to-bay':156 } },
   'pine-trailhead': { radius:4.7, arms:{ 'east-bay-to-pine-trailhead':14,'pine-trailhead-to-hill':148 } },
   'coast-start': { radius:5.5, arms:{ 'coast-west':-27,'bay-to-coast-start':-69 } },
+  // The measured native loops keep their plan geometry. Their access roads
+  // share a short, level pavement at these two closely spaced forks.
+  'alpine-valley-a': { radius:5.5, flat:19, blend:39, arms:{} },
+  'leckhampton-b': { radius:5.5, flat:22, blend:44, arms:{} },
   'tuesday-flanders-start': {radius:5,flat:8,blend:70,arms:{}},
   'tuesday-flanders-junction': {radius:5,arms:{'leuven-to-tuesday-flanders':-145,'tuesday-flanders-access':130}},
   'tuesday-border-start': {radius:5.1,flat:8,blend:12.5,arms:{}},
@@ -49,7 +57,7 @@ export function connectStreetFanLevels(graph,heightAt){
       const a=i/28*2*Math.PI,x=Math.cos(a),z=Math.sin(a);
       return [Math.fround(node.x+x*config.radius),y,Math.fround(node.y+z*config.radius),.5+x*.43,.5+z*.43];
     });
-    hubs.set(node.id,{id:node.id,x:node.x,y,z:node.y,radius:config.radius,flat:config.flat??19,blend:config.blend??39,patch});
+    hubs.set(node.id,{id:node.id,x:node.x,y,z:node.y,radius:config.radius,flat:config.flat??19,blend:config.blend??39,approaches:config.approaches??{},patch});
   }
   for(const segment of graph.segments){
     const start=hubs.get(segment.from),end=hubs.get(segment.to);
@@ -60,8 +68,9 @@ export function connectStreetFanLevels(graph,heightAt){
     const total=along.at(-1),shared=segment.sharedRoad,oldHeight=segment.surfaceElevation,oldVertex=segment.surfaceVertexElevation;
     const blendAt=(ratio)=>{
       const distance=ratio*total;
-      if(start&&distance<start.blend)return [start,1-smooth((distance-start.flat)/(start.blend-start.flat))];
-      if(end&&total-distance<end.blend)return [end,1-smooth((total-distance-end.flat)/(end.blend-end.flat))];
+      const startShape=start?.approaches[segment.id]??start,endShape=end?.approaches[segment.id]??end;
+      if(start&&distance<startShape.blend)return [start,1-smooth((distance-startShape.flat)/(startShape.blend-startShape.flat))];
+      if(end&&total-distance<endShape.blend)return [end,1-smooth((total-distance-endShape.flat)/(endShape.blend-endShape.flat))];
       // Two later laps cross the very same Flemish start pavement. They are
       // clipped to the original owner's triangles, so ease toward its physical
       // height before the clip edge, just as when riding out from the gate.
@@ -76,7 +85,7 @@ export function connectStreetFanLevels(graph,heightAt){
       return null;
     };
     segment.surfaceElevation=ratio=>{
-      const base=oldHeight?.(ratio)??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters);
+      const base=oldHeight?.(ratio)??segment.nativePoseAt?.(ratio*segment.lengthMeters)?.y??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters);
       const influence=blendAt(ratio);
       return influence?base+(influence[0].y-LIFT-base)*influence[1]:base;
     };
@@ -145,15 +154,18 @@ export function mergeStreetFanPavement(layouts,hubs,existing){
     // At Pine the thin trail remains dirt outside the common asphalt.
     incident.sort((a,b)=>(a.kind==='trail')-(b.kind==='trail'));
     const owner=createJunctionDeckClipper(hub), added=[];
+    // Include all arms in the ownership pass wherever an extended level
+    // approach may overlap them. Non-planar triangles remain untouched.
+    const rangeM=Math.max(hub.flat,...Object.values(hub.approaches??{}).map(a=>a.flat))+6;
     for(const layout of incident){
       const {id,from,to}=layout.segment;
-      const range=(hub.flat+6)/Math.max(1,layout.mapLength);
+      const range=rangeM/Math.max(1,layout.mapLength);
       const near=ratio=>(from===hub.id&&ratio<=range)||(to===hub.id&&ratio>=1-range);
       // Freeze preceding ownership for this arm; it must not clip itself.
       const earlier=createJunctionDeckClipper(hub);
       for(const polygon of added)earlier.own(polygon);
       if(!rules.has(id))rules.set(id,[]);
-      rules.get(id).push({near,clip:earlier.clip,owner,hub});
+      rules.get(id).push({near,clip:earlier.clip,owner,hub,rangeM});
       const input=existing.get(id);
       for(const run of layout.chunks.flatMap(c=>c.runs)){
         const span=(run.to-run.from)/run.steps;
@@ -183,8 +195,8 @@ export function mergeStreetFanPavement(layouts,hubs,existing){
       clip:(ratio,tri)=>matches.filter(({near})=>near(ratio)).reduce((pieces,rule)=>pieces.flatMap(rule.clip),old?.clip(ratio,tri)??[tri]),
       surfaceHeight:(x,z,y)=>{
         let best=old?.surfaceHeight(x,z,y);
-        for(const {hub,owner} of matches){
-          if(Math.hypot(x-hub.x,z-hub.z)>hub.flat+5||Math.abs(y-hub.y)>.13)continue;
+        for(const {hub,owner,rangeM} of matches){
+          if(Math.hypot(x-hub.x,z-hub.z)>rangeM||Math.abs(y-hub.y)>.13)continue;
           const next=owner.height(x,z);
           if(next!==undefined&&(best===undefined||Math.abs(y-next)<Math.abs(y-best)))best=next;
         }

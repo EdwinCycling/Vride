@@ -2062,6 +2062,7 @@ import { shapeStelvioShoulder } from './assets/stelvio-shoulder-terrain.mjs?v=1'
 import { buildStelvioLimestoneMask, patchStelvioLimestone } from './assets/stelvio-limestone.mjs?v=1';
 import { sampleSmoothTerrain, blendSmoothTerrain, patchWorldTerrainCut } from './assets/world-terrain-smoothing.mjs?v=1';
 import { planAlpineGroves } from './assets/alpine-woodland.mjs?v=1';
+import { planRegionalWoodland, planRegionalFieldMargins } from './assets/regional-woodland.mjs?v=1';
 import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from './assets/strava-sahara.js?v=1';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
 import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=11';
@@ -2084,10 +2085,10 @@ import { windCanyonVergeWidth } from './assets/wind-canyon-verge.js';
 import { alpineVergeWidth, installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=2';
 import { installWorldRoadDressing, roadDressing, roadDressingAttribute } from './assets/world-road-materials.js?v=2';
 import { VALLEY_FRAME, VALLEY_EDGE_IDS, VALLEY_CONNECTOR_IDS } from './assets/native-valley-world.mjs';
-import { nativeValleyContains, valleyRegionBase, buildNativeValleyTerrain } from './assets/native-valley-terrain.mjs';
+import { nativeValleyContains, valleyRegionBase, buildNativeValleyTerrain } from './assets/native-valley-terrain.mjs?v=2';
 import { LECK_FRAME, LECK_EDGE_IDS, LECK_CONNECTOR_IDS } from './assets/native-leckhampton-world.mjs';
 import { createLeckhamptonTerrain } from './assets/native-loop-region.mjs';
-import { nativeLeckContains, leckRegionBase, buildNativeLeckTerrain } from './assets/native-leckhampton-terrain.mjs';
+import { nativeLeckContains, leckRegionBase, buildNativeLeckTerrain } from './assets/native-leckhampton-terrain.mjs?v=2';
 import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs';
 import {blendDetachedBayPienzaRelief} from './assets/bay-pienza-landscape.mjs';
 import {softenTuscanGatewayEscarpment} from './assets/tuscan-gateway-escarpment.mjs?v=1';
@@ -2141,13 +2142,13 @@ import { planStelvioGuardrailRun } from './assets/stelvio-guardrail.mjs?v=1';
 import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=2';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround, terrainHeightAt } from './assets/world-mountain-terrain.js?v=9';
 import { BORDERLANDS_CONNECTOR_IDS } from './assets/borderlands-pienza-links.js?v=1';
-import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=3';
+import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=4';
 import { makeRoadRibbonClearance, roadsideCrownFactor } from './assets/route-scenery-clearance.js?v=2';
-import { connectStreetFanLevels, mergeStreetFanPavement } from './assets/world-junctions.js?v=4';
+import { connectStreetFanLevels, mergeStreetFanPavement } from './assets/world-junctions.js?v=5';
 import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=3';
 import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=4';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
-import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, tyreHeightOnRibbon, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=10';
+import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, tyreHeightOnRibbon, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=11';
 import { shapeRegionalRidges } from './assets/world-regional-ridges.js?v=1';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=4';
@@ -2719,7 +2720,7 @@ let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=44');
   worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=25');
-  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=21');
+  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=22');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
   worldTimeTrialModule = await import('./assets/world-time-trials.js?v=8');
@@ -5056,7 +5057,13 @@ if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven'){
  document.documentElement.dataset.leuvenSkirt=JSON.stringify(leuvenSkirtAudit);
  document.documentElement.dataset.leuven=JSON.stringify({houses:leuvenNeighborhood.buildings.length,facades:leuvenNeighborhood.buildings.filter(a=>a.station<1200).map(a=>({m:+a.station.toFixed(1),kind:a.design.profile,roof:a.design.roof,stories:a.design.stories,x:a.x,z:a.z})),branches:leuvenNeighborhood.branches,lamps:leuvenNeighborhood.lamps.length,squares:leuvenNeighborhood.squares.length,places:[...leuvenNeighborhood.villageNodes,...leuvenNeighborhood.secondary].map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z})),animals:leuvenNeighborhood.animals.map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z}))});
 }
-let nextHabitatLayer = null;
+let nextHabitatLayer = null, regionalWoodlandLayer=null, worldHabitatTexture=null, worldHabitatPlacements=[], regionalFieldMarginMeshes=[];
+function updateRegionalFieldMargins(x,z){
+  for(const mesh of regionalFieldMarginMeshes){
+    const b=mesh.boundingSphere,dx=b.center.x-x,dz=b.center.z-z;
+    mesh.visible=dx*dx+dz*dz<(500+b.radius)**2;
+  }
+}
 let tuscanScreeLayer=null;
 if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
   const localRoute = WORLD_ROUTE ? worldRouteGraph.segments : [{id:'alpine-valley-woods',kind:'foothills',lengthMeters:LEN,mapPoints:P.map(p=>[p.x,p.z])}];
@@ -5075,6 +5082,7 @@ if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
   };
   const habitatMap=await habitatTexture(THREE);
   if(habitatMap){
+   worldHabitatTexture=habitatMap;
    let placements=planHabitatStations({segments:localRoute,nearRoad:lookup,groundHeight:meshH,water:(x,z)=>WORLD_ROUTE && pinePondContains(x,z,2)});
    if(drySceneryPlan)placements=placements.filter(p=>p.edge!=='sahara-dunes'&&p.edge!=='windy-canyon');
    const cuts=WORLD_ROUTE?pineCuts(worldRouteSamples,meshH,nearRoad,pineBridges.filter(b=>!bridgeBanks.water.has(b.at))):null;
@@ -5106,6 +5114,7 @@ if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
     if(testTrainerEnabled&&localTestParams?.get('audit')==='tuscan-scree')window.__qaTuscanScree=()=>({placements:scree,...tuscanScreeLayer?.stats()});
     if(testTrainerEnabled&&localTestParams?.get('audit')==='tuscan-gateway')window.__qaTuscanGateway=()=>gatewayPlantings;
    }
+   worldHabitatPlacements=placements;
    nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
   }
 }
@@ -7028,6 +7037,25 @@ reportBootProgress('trees', 84, 'Planting trees');
     }
     if(testTrainerEnabled&&localTestParams?.get('audit')==='alpine')document.documentElement.dataset.alpineGroves=String(groves.length);
   }
+  if(WORLD_ROUTE&&!XMAS&&worldHabitatTexture){
+    const occupied=[...spots,...worldHabitatPlacements,...sharedLandscapeOccupancy,...settlementFootprints];
+    const protectedLand=(x,z)=>z>worldShorelineZ(x)-100||pinePondContains(x,z,20)||pineNearBridge(x,z,14)||
+      nativeValleyTerrain&&nativeValleyContains(x,z,20)||nativeLeckTerrain&&nativeLeckContains(x,z,20);
+    const woodland=planRegionalWoodland({segments:worldRouteGraph.segments,nearest:nearRoad,ground:meshH,existing:occupied,protectedLand});
+    regionalWoodlandLayer=mountHabitatLayer(THREE,scene,worldHabitatTexture,woodland,
+      {registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
+    regionalWoodlandLayer.setDetail(settings.graphicsDetail);
+    const margins=planRegionalFieldMargins({segments:worldRouteGraph.segments,nearest:nearRoad,ground:meshH,
+      existing:[...occupied,...woodland],protectedLand});
+    regionalFieldMarginMeshes=addLandscapeMeshes(THREE,scene,margins,canvas2d,100);
+    for(const mesh of regionalFieldMarginMeshes){
+      mesh.name='Regional field margin '+mesh.name;mesh.visible=false;
+      mesh.castShadow=activeGraphicsProfile.treeShadowsEnabled;fieldArtTargets.push(mesh);treeCastShadowTargets.push(mesh);
+    }
+    if(testTrainerEnabled&&localTestParams?.get('audit')==='woodland')document.documentElement.dataset.regionalWoodland=JSON.stringify(
+      woodland.reduce((counts,p)=>(counts[p.edge]=(counts[p.edge]??0)+1,counts),{}));
+    if(testTrainerEnabled&&localTestParams?.get('audit')==='woodland')window.__qaRegionalMargins=()=>margins;
+  }
   const makeOrganicCluster = (makeBase, parts) => {
     const geos = parts.map(({ offset, scale, rot = [0, 0, 0], tint }) => {
       const g = makeBase();
@@ -7999,6 +8027,7 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
   settings.worldGraphics = detail >= 60 ? 'quality' : 'performance';
   const profile = graphicsProfile(detail, { devicePixelRatio: window.devicePixelRatio || 1, worldRoute: WORLD_ROUTE });
   nextHabitatLayer?.setDetail(detail);
+  regionalWoodlandLayer?.setDetail(detail);
   dryStoneLayer?.setDetail(detail);
   tuscanScreeLayer?.setDetail(detail);
   dryPalmKit?.setDetail(detail);
@@ -10205,7 +10234,7 @@ async function openTimeTrialDialog() {
   $('timeTrialDialog').showModal();
   try {
     const [map, geometry, catalog] = await Promise.all([
-      import('./assets/world-map-graph.js?v=44'), import('./assets/world-route-geometry.js?v=21'),
+      import('./assets/world-map-graph.js?v=44'), import('./assets/world-route-geometry.js?v=22'),
       import('./assets/world-time-trials.js?v=8')
     ]);
     worldTimeTrialModule = catalog;
@@ -14324,6 +14353,8 @@ function tick() {
     else if (c.mesh && d2 > chunkUnloadSq) { scene.remove(c.mesh); c.mesh.dispose(); c.mesh = null; }
   }
   nextHabitatLayer?.update(camera.position.x,camera.position.z);
+  regionalWoodlandLayer?.update(camera.position.x,camera.position.z);
+  updateRegionalFieldMargins(camera.position.x,camera.position.z);
   dryStoneLayer?.update(camera.position.x,camera.position.z);
   tuscanScreeLayer?.update(camera.position.x,camera.position.z);
   leuvenNeighborhoodLayer?.update(camera.position.x,camera.position.z);
