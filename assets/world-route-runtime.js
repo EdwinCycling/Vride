@@ -1,3 +1,4 @@
+import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
 import { createPolylineSampler } from './world-scenery.js?v=5';
 
 const DEFAULT_CADENCE_CONTROL = Object.freeze({
@@ -319,6 +320,23 @@ export function createWorldRouteRuntime({
   } else if (finite) {
     throw new Error('A finite route requires a planned itinerary');
   }
+  // Opt in only to this exact closed two-edge Windkloof plan; other
+  // circuits, free routes and any temporary retrace use the old geometry.
+  const windForward=plannedLegs?.length===2&&startNodeId==='coast-start'&&plannedLegs[0].edgeId==='windy-canyon'&&plannedLegs[1].edgeId==='bay-to-coast-start';
+  const windReverse=plannedLegs?.length===2&&startNodeId==='coast-start'&&plannedLegs[0].edgeId==='bay-to-coast-start'&&plannedLegs[1].edgeId==='windy-canyon';
+  const canyon=segments.get('windy-canyon'),windReturn=segments.get('bay-to-coast-start');
+  let windTurn=null;
+  if((windForward||windReverse)&&!finite&&canyon?.lengthMeters===10000&&windReturn?.lengthMeters===4100){
+    const cAt=createPolylineSampler(canyon.points),rAt=createPolylineSampler(windReturn.points);
+    windTurn=createWindBayTrajectory(m=>cAt(m/canyon.lengthMeters),m=>rAt(m/windReturn.lengthMeters),canyon.lengthMeters,windReturn.lengthMeters);
+  }
+  function windTurnAt(progress,leg){
+    if(!windTurn||leg.segment.surfaceRetrace||!plannedDistanceMeters)return null;
+    const lap=progress%plannedDistanceMeters,join=windReverse?windReturn.lengthMeters:canyon.lengthMeters;
+    const expected=lap<=join?(windReverse?'bay-to-coast-start':'windy-canyon'):(windReverse?'windy-canyon':'bay-to-coast-start');
+    if(leg.edgeId!==expected&&Math.abs(lap-join)>EPSILON)return null;
+    return windTurn.sample(lap-join,windReverse);
+  }
   let routeFinished = false;
   let currentLeg = makeLeg(plannedLegs ? plannedLegs[0].edgeId : chooseInitialEdge(startNodeId, true), startNodeId, 0, 0);
   const completedLegs = [];
@@ -366,7 +384,9 @@ export function createWorldRouteRuntime({
     if (!Number.isFinite(target) || target < 0) throw new Error('progressMeters must be a non-negative finite number');
     const routeProgress = finite ? Math.min(target, plannedDistanceMeters) : target;
     const leg = legForProgress(routeProgress);
-    return sampleLeg(leg, routeProgress - leg.startMeters);
+    const result=sampleLeg(leg,routeProgress-leg.startMeters);
+    const turn=windTurnAt(routeProgress,leg);
+    return turn?{...result,x:turn.x,z:turn.z}:result;
   }
 
   function surfaceForLeg(leg, localProgressMeters) {
@@ -391,6 +411,7 @@ export function createWorldRouteRuntime({
     const progress=finite?Math.min(target,plannedDistanceMeters):target;
     const leg=legForProgress(progress,true);
     const ref=surfaceForLeg(leg,progress-leg.startMeters);
+    const turn=windTurnAt(progress,leg);if(turn)ref.windTurn=turn;
     if(ref.id==='track-loop' && !finite && plannedLegs?.length===1)ref.keepLapLane=true;
     return ref;
   }

@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
+import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
+import {WORLD_CIRCUITS,compileWorldCircuit} from '../assets/world-circuits.js';
+import {createWorldRouteRuntime,createElevationProfileSampler} from '../assets/world-route-runtime.js';
+import {connectStreetFanLevels} from '../assets/world-junctions.js';
+import {createWorldRoadLayout,createWorldRideSurface} from '../assets/ride-surface.js';
+const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH);
+const f=compileWorldCircuit(graph,WORLD_CIRCUITS.find(c=>c.id==='windy-ride'));
+const b=compileWorldCircuit(graph,{id:'reverse-qa',name:'QA',start:'coast-start',edges:['-bay-to-coast-start','-windy-canyon']});
+const runtime=c=>createWorldRouteRuntime({graph,startNodeId:c.start,itinerary:c.legs});
+const forward=runtime(f),reverse=runtime(b);
+const norm=p=>Math.hypot(p.tx,p.tz);
+test('only fixed two-leg Windkloof gets an 11m each side rounded optical trajectory, retaining exact distance and profile',()=>{
+ assert.equal(f.distanceMeters,14100);
+ const fr=forward.sampleSurfaceAt(10000),rr=reverse.sampleSurfaceAt(4100);
+ assert.ok(fr.windTurn);assert.ok(rr.windTurn);
+ assert.ok(Math.hypot(fr.windTurn.x-rr.windTurn.x,fr.windTurn.z-rr.windTurn.z)<1e-8);
+ assert.ok(Math.hypot(fr.windTurn.tx+rr.windTurn.tx,fr.windTurn.tz+rr.windTurn.tz)<1e-8);
+ assert.equal(forward.sampleSurfaceAt(9988).windTurn,undefined);
+ assert.equal(forward.sampleSurfaceAt(10012).windTurn,undefined);
+ const free=createWorldRouteRuntime({graph,startNodeId:'coast-start'});
+ assert.equal(free.sampleSurfaceAt(10000).windTurn,undefined);
+ const other=runtime(compileWorldCircuit(graph,WORLD_CIRCUITS.find(c=>c.id==='windy-greenfell')));
+ assert.equal(other.sampleSurfaceAt(10000).windTurn,undefined);
+ for(let m=-11;m<=11;m+=.25){const p=forward.sampleSurfaceAt(10000+m).windTurn,q=reverse.sampleSurfaceAt(4100-m).windTurn;assert.ok(p&&q);assert.ok(norm(p)>.999);assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<1e-8);assert.ok(Math.hypot(p.tx+q.tx,p.tz+q.tz)<1e-8);assert.ok(Math.abs(forward.sampleAt(10000+m).elevationMeters-reverse.sampleAt(4100-m).elevationMeters)<1e-8);}
+ forward.advance(14100); assert.equal(forward.getState().progressMeters,14100);
+});
+test('existing rendered strips and junction fan support rounded optical trajectory and both bicycle tyres',()=>{
+ const samplers=new WeakMap();const height=(p,m)=>{if(!samplers.has(p))samplers.set(p,createElevationProfileSampler(p));return samplers.get(p)(m)};
+ const hubs=connectStreetFanLevels(graph,height);
+ const layouts=new Map(graph.segments.filter(s=>s.id==='windy-canyon'||s.id==='bay-to-coast-start').map(e=>[e.id,createWorldRoadLayout(e,height)]));
+ const surface=createWorldRideSurface(layouts,{aprons:hubs});
+ for(const [r,join] of [[forward,10000],[reverse,4100]])for(let m=-11;m<=11;m+=.5){const ref=r.sampleSurfaceAt(join+m);for(const lane of [-1,0,1]){const p=surface.sample(ref,lane,{});assert.ok(p&&p.windTurn,join+m);assert.ok(Number.isFinite(surface.heightAt(p,p.x,p.z,p.y)));const bike={};const fitted=surface.fitBicycle(ref,lane,1,bike);assert.ok(fitted,JSON.stringify({m,lane,bike}));}}
+});
+import {previewRideCorner} from '../assets/ride-cornering.js';
+test('rounded approach uses existing speed envelope before the tight turn, not an instant steering snap',()=>{
+ const frame=m=>forward.sampleAt(Math.max(0,m));
+ const curve=previewRideCorner(frame,9995,25/3.6),approach=previewRideCorner(frame,9970,25/3.6);
+ assert.ok(curve.maxSpeed*3.6>=11&&curve.maxSpeed*3.6<=14,curve);
+ assert.ok(approach.maxSpeed*3.6<25 && approach.maxSpeed>curve.maxSpeed,approach);
+ const points=Array.from({length:89},(_,i)=>forward.sampleSurfaceAt(9989+i*.25).windTurn);
+ let minRadius=Infinity,maxAngle=0;
+ for(let i=1;i<points.length-1;i++){const a=points[i-1],p=points[i],b=points[i+1];
+  const d1=Math.hypot(p.x-a.x,p.z-a.z),d2=Math.hypot(b.x-p.x,b.z-p.z),d3=Math.hypot(b.x-a.x,b.z-a.z);
+  const cross=Math.abs((p.x-a.x)*(b.z-a.z)-(p.z-a.z)*(b.x-a.x));
+  if(cross>1e-8)minRadius=Math.min(minRadius,d1*d2*d3/(2*cross));
+  maxAngle=Math.max(maxAngle,Math.abs(Math.atan2(a.tx*p.tz-a.tz*p.tx,a.tx*p.tx+a.tz*p.tz))*180/Math.PI);
+ }
+ assert.ok(minRadius>3,minRadius);assert.ok(maxAngle<8,maxAngle);
+});
+test('none of the other named circuits activates the Windkloof-only optical turn',()=>{
+ for(const c of WORLD_CIRCUITS.filter(c=>c.id!=='windy-ride')){
+  const plan=compileWorldCircuit(graph,c),r=runtime(plan);
+  for(let i=0;i<=100;i++)assert.equal(r.sampleSurfaceAt(plan.distanceMeters*i/100).windTurn,undefined,c.id);
+ }
+});

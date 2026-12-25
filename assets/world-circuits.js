@@ -1,4 +1,4 @@
-import { createElevationProfileSampler } from './world-route-runtime.js?v=23';
+import { createElevationProfileSampler } from './world-route-runtime.js?v=24';
 import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=44';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */

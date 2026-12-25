@@ -347,9 +347,30 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     return y;
   };
   const sandGround=(id,x,z)=>Math.max(groundHeight(x,z),sandApproaches.get(id)?.heightAt(x,z)??-Infinity);
+  function windTurnHeight(turn,x,z,referenceY){
+    let best;
+    for(const ref of turn.refs){
+      const layout=layouts.get(ref.id),ribbon=ribbons.get(ref.id),clipper=clippers.get(ref.id);
+      if(!layout||!ribbon)continue;
+      let y=ribbon.heightAt(ref.ratio,x,z,referenceY);
+      if(clipper)y=nearbyHeight(y,clipper.surfaceHeight(x,z,referenceY),referenceY);
+      const apron=apronHeight(layout,ref.ratio,x,z);
+      if(apron!==undefined)y=Math.max(y??-Infinity,apron);
+      best=nearbyHeight(best,y,referenceY);
+    }
+    return best;
+  }
   function sample(ref,lane,out={}) {
     const layout=layouts.get(ref.id);
     if (!layout) return null;
+    if(ref.windTurn){
+      const t=ref.windTurn,offset=(Number(lane)||0)*t.laneFactor;
+      const x=t.x-t.tz*offset,z=t.z+t.tx*offset,y=windTurnHeight(t,x,z,WORLD_ROAD_LIFT);
+      if(Number.isFinite(y))return Object.assign(out,{x,y,z,tx:t.tx,tz:t.tz,lane:offset,laneAvailable:1,id:ref.id,ratio:ref.ratio,ownerRatio:ref.ratio,kind:layout.kind,junctionProbe:0,windTurn:t});
+      // The physical strips, not the proposed curve, own contact.
+      // An unexpectedly changed mesh falls back to the existing ride line.
+    }
+    delete out.windTurn;
     const {ratio,direction}=ref, ribbon=ribbons.get(ref.id), clipper=clippers.get(ref.id);
     const deck=layout.decks.find(d=>ratio>=d.from&&ratio<=d.to);
     const owner=layout.segment.sharedRoad?.pavementOwnerAt(ratio);
@@ -386,6 +407,7 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     return out;
   }
   function heightAt(center,x,z,referenceY){
+    if(center.windTurn)return windTurnHeight(center.windTurn,x,z,referenceY);
     const layout=layouts.get(center.id), clipper=clippers.get(center.id);
     if(!layout)return undefined;
     if(layout.kind==='sand')return Math.max(sandGround(center.id,x,z),apronHeight(layout,center.ratio,x,z)??-Infinity);
