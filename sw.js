@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v300';
+const CACHE = 'icsa-shell-v301';
 const SHELL = [
   '/assets/world-circuits.js?v=34', '/assets/hill-junction-trajectory.mjs', '/assets/ride-surface.js?v=8', '/assets/world-route-runtime.js?v=25',
   '/assets/dry-regional-scenery.js?v=3',
