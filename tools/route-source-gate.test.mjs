@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {join} from 'node:path';
 import {auditRouteSources} from './route-source-gate.mjs';
 
 const dir=new URL('../docs/route-candidates/',import.meta.url);
@@ -67,4 +68,23 @@ test('malformed candidate files and unknown source manifests fail closed with fi
  result=auditRouteSources(files);assert.equal(result.valid,false);assert.ok(route(result,'telegraphe-north-ign').errors.length);
  files=load();files['pordoi-unrecognized-source.json']=Buffer.from('{}');
  result=auditRouteSources(files);assert.equal(result.valid,false);assert.ok(result.unhandled.includes('pordoi-unrecognized-source.json'));
+});
+
+// Optional actual source artifacts are supplied by the research branch; never synthetic route fixtures.
+const optionalDir=process.env.VRIDE_GATE_OPTIONAL_DIR;
+const ribbonFiles=()=>optionalDir?Object.fromEntries(readdirSync(optionalDir).filter(n=>n.endsWith('.json')).map(n=>[n,readFileSync(join(optionalDir,n))])):load();
+const hasRibbon=Boolean(ribbonFiles()['pordoi-native-qa-ribbon.json']);
+test('bounded native ribbon, DTM and index are attributable research, not road activation',{skip:!hasRibbon},()=>{
+ const report=auditRouteSources(ribbonFiles());assert.equal(report.valid,true);assert.equal(report.releaseReady,false);
+ const s=route(report,'sellaronda');assert.equal(s.status,'HOLD');assert.ok(held(s,'NATIVE_RIBBON_NOT_RELEASED'));
+ assert.equal(s.metrics.nativeRibbon.lengthM,810);assert.equal(s.metrics.nativeRibbon.topologyNodeCount,71);assert.equal(s.metrics.nativeRibbon.groundCellCount,79445);
+ assert.equal(s.metrics.sourceIndex.pordoiIndexedTileCount,11);assert.equal(s.metrics.sourceIndex.pordoiDownloadedTileCount,2);
+});
+test('ribbon cannot acquire unsourced Z or bridge a held section',{skip:!hasRibbon},()=>{
+ let s=route(auditRouteSources(alter(ribbonFiles(),'pordoi-native-qa-ribbon.json',r=>{r.originalAdjacentTopologyNodes[0].roadZ=2150;r.hold.publicActivation=true;r.candidateAtGradeSamples[0].projectedChainageM=31380})),'sellaronda');
+ assert.ok(code(s,'RIBBON_TOPOLOGY_INVALID'));assert.ok(code(s,'UNSUPPORTED_APPROVAL'));assert.ok(code(s,'MEASURED_EVIDENCE_INVALID'));
+});
+test('DTM and index cannot be corrupted or reclassified as measured road',{skip:!hasRibbon},()=>{
+ let s=route(auditRouteSources(alter(ribbonFiles(),'pordoi-ribbon-dtm-source.json',g=>{g.tiles[0].data=g.tiles[0].data.replace(/^./,'A');g.expectedCellCount++})),'sellaronda');assert.ok(code(s,'RIBBON_DTM_INVALID'));
+ s=route(auditRouteSources(alter(ribbonFiles(),'sellaronda-pat-laz-coverage-index.json',g=>{g.pordoiWestApproach.downloadedTileCount=11;g.bolzanoCoveragePolygonsOnly[0].pointCloudDownloaded=true})),'sellaronda');assert.ok(code(s,'COVERAGE_INDEX_INVALID'));
 });
