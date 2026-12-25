@@ -103,3 +103,15 @@ test('separately licensed OSM alignment cross-check does not replace IGN road or
  const files=alter(ribbonFiles(),'telegraphe-5594-alignment-crosscheck.json',d=>{d.sourceRoadUnchanged=false;d.publicCatalogue=true;d.independentOSM.sourceOffer='sellaronda-osm-source.json'});f=route(auditRouteSources(files),'telegraphe-north-ign');assert.ok(code(f,'UNSUPPORTED_APPROVAL'));assert.ok(code(f,'SOURCE_PROVENANCE_INVALID'));
  const noOffer=ribbonFiles();delete noOffer['osm-5594/way-159410310-source.json'];f=route(auditRouteSources(noOffer),'telegraphe-north-ign');assert.ok(code(f,'MISSING_ARTIFACT'));
 });
+
+test('tracked Pordoi review manifests accept checkout line endings only',{skip:!hasMiddle},()=>{
+ const files=ribbonFiles(),names=['pordoi-corridor-review-window.json','pordoi-middle-review-window.json'];
+ for(const name of names)files[name]=Buffer.from(files[name].toString('utf8').replace(/\r\n/g,'\n'));
+ assert.equal(auditRouteSources(files).valid,true,'canonical LF manifests');
+ for(const name of names)files[name]=Buffer.from(files[name].toString('utf8').replace(/\n/g,'\r\n'));
+ assert.equal(auditRouteSources(files).valid,true,'Windows CRLF checkout must match canonical LF manifests');
+ for(const name of names){const changed={...files,[name]:Buffer.from(files[name].toString('utf8').replace('visually-reviewed-source-window-not-activation','visually-reviewed-source-window-not-activation '))};assert.ok(code(route(auditRouteSources(changed),'sellaronda'),'SOURCE_HASH_MISMATCH'),`content mutation must fail: ${name}`);}
+});
+test('raw source pins retain exact byte hashes without checkout normalization',()=>{
+ const files=load(),name='telegraphe-north-ign.json';const text=files[name].toString('utf8');files[name]=Buffer.from(text.includes('\r\n')?text.replace(/\r\n/g,'\n'):text.replace(/\n/g,'\r\n'));assert.ok(code(route(auditRouteSources(files),'telegraphe-north-ign'),'SOURCE_HASH_MISMATCH'));
+});

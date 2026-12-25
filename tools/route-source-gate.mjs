@@ -24,7 +24,10 @@ function hold(r,code,message){r.holds.push({code,message});}
 function expect(r,condition,code,message){if(!condition)problem(r,code,message);return Boolean(condition);}
 function finish(r){if(r.errors.length)r.status='INVALID';return r;}
 function read(r,docs,name,required=true){const d=docs[name];if(!d){if(required)problem(r,'MISSING_ARTIFACT',`Missing ${name}`);return null;}if(d.error||!d.data||typeof d.data!=='object'||Array.isArray(d.data)){problem(r,'INVALID_JSON',`${name}: ${d.error??"Expected JSON object"}`);return null;}return d.data;}
-function sourceHash(r,docs,filename,expected,layer){expect(r,docHash(docs[filename]?.bytes,expected),'SOURCE_HASH_MISMATCH',`${layer}: source artifact ${filename} does not match pinned SHA-256`);}
+// Git can check these two tracked text manifests out as CRLF; the pinned
+// manifest convention is LF. All other source artifacts retain exact bytes.
+function trackedManifestBytes(bytes){if(!(bytes instanceof Uint8Array))return bytes;const out=Buffer.alloc(bytes.length);let length=0;for(let i=0;i<bytes.length;i++){if(bytes[i]===13&&bytes[i+1]===10)continue;out[length++]=bytes[i];}return out.subarray(0,length);}
+function sourceHash(r,docs,filename,expected,layer){const bytes=docs[filename]?.bytes;const pinned=[N.pordoiWindow,N.pordoiMiddleWindow].includes(filename)?trackedManifestBytes(bytes):bytes;expect(r,docHash(pinned,expected),'SOURCE_HASH_MISMATCH',`${layer}: source artifact ${filename} does not match pinned SHA-256`);}
 function forbidApproval(r,d,label){for(const k of ['runtimeEligible','trainerEligible','publicCatalogue','measuredContactSurfaceEligible'])if(own(d,k)&&d[k]!==false)problem(r,'UNSUPPORTED_APPROVAL',`${label}: ${k} must stay false; review data does not certify activation`);}
 function requireHeld(r,d,label){forbidApproval(r,d,label);expect(r,nonempty(d.status)&&/hold|review|not-startable/i.test(d.status),'UNSUPPORTED_APPROVAL',`${label}: explicit HOLD/developer-review status required`);}
 function validPins(pins){return Array.isArray(pins)&&pins.length>0&&pins.every(p=>nonempty(p.file)&&hash(p.sha256)&&https(p.url)&&nonempty(p.timestamp??p.timestampUtc??p.retrievedAtUtc??p.retrievedAt??p.retrievalTimestampUtc));}
