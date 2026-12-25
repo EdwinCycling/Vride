@@ -1449,7 +1449,7 @@
         <dialog class="activity-dialog world-map-dialog atlas-destination-picker" id="worldMapDialog" aria-labelledby="worldMapTitle">
           <header class="activity-head world-map-head"><div><span class="activity-eyebrow" data-i18n="ICSA cycling · one connected world">ICSA cycling · one connected world</span><h2 id="worldMapTitle" data-i18n="Tidefold World Routes">Tidefold World Routes</h2><p data-i18n="Explore the connected Tidefold network, choose a curated circuit or start freely.">Explore the connected Tidefold network, choose a curated circuit or start freely.</p></div><button id="atlasOpenRouteLibrary" class="secondary" type="button" data-i18n="Routes">Routes</button><button class="activity-close" id="closeWorldMap" type="button" data-i18n="Close">Close</button></header>
           <section class="atlas-featured" aria-labelledby="worldFeaturedTitle">
-            <h3 id="worldFeaturedTitle" data-i18n="Standalone routes">Standalone routes</h3>
+            <h3 id="worldFeaturedTitle" data-i18n="Choose a world circuit">Choose a world circuit</h3>
             <div class="atlas-featured-grid" id="worldFeaturedRoutes"></div>
           </section>
           <div class="world-map-layout">
@@ -11232,7 +11232,7 @@ async function getLibraryRoutes() {
   const gardenaJoined=gardenaGeometry.gardenaJoinedRoad(THREE,gardena.route.road.map(p=>new THREE.Vector3(...p)));
   const distance=gardenaJoined.length;
   const open=data.standaloneLibraryRoute({id:'gardena',name:'Corvara naar Passo Gardena (west)',description:'Via Colfosco en over de Passo Gardena, tot het open eindpunt op de westelijke afdaling. Niet de volledige Sellaronda.',distanceMeters:distance,road:gardena.route.road,region:'Dolomieten',source:'Losse bergrit',sampleElevation:s=>gardenaGeometry.gardenaElevationAtStation(gardenaJoined,s)});
-  const valley={id:'valley',name:'Alpine Valley',description:'Vrij rijden op de gegenereerde 3D-route. Geen vooraf vastgelegde afstand of duur voor een vrije rit.',region:'Virtuele route',source:'Vrij rijden',type:'standalone',surface:'road'};
+  const valley={id:'valley',name:'Alpine Valley – vrij rijden (losse rit)',description:'Losse virtuele rijmodus, niet aangesloten op de Wereldkaart. Geen vooraf vastgelegde afstand of duur. Kies Alpine Valley bij de Wereldkaart voor de verbonden ronde.',region:'Virtuele route',source:'Vrij rijden',type:'standalone',surface:'road'};
   const french=QA_SECTIONS?await fetch('./assets/route-library-marmotte.json?v=1').then(response=>response.ok?response.json():null).then(bundle=>data.normalizeClimbLibrary(bundle)).catch(()=>[]):[];
   const qa = [];
   if (QA_SECTIONS) {
