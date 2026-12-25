@@ -67,10 +67,24 @@ export async function loadBetaRouteRows({fetcher=globalThis.fetch}={}){
  const rows=bundles.flat(),counts=new Map();for(const r of rows)counts.set(r.id,(counts.get(r.id)??0)+1);return rows.filter(r=>counts.get(r.id)===1);
 }
 export function betaRouteGroups(rows){
- const recommended=[],ordinary=[],full=[],segments=[],combinations=[];
- for(const row of rows){if(row.originKey!=='beta-preview')ordinary.push(row);else if(row.recommended&&row.betaKind==='full')recommended.push(row);else if(row.betaKind==='segment')segments.push(row);else if(row.betaKind==='combination')combinations.push(row);else full.push(row);}
- return [{key:'recommended',label:'Aanbevolen · volledige routes',rows:recommended},{key:'ordinary',label:'Bestaande ritten',rows:ordinary},{key:'full',label:'Alle volledige bronroutes',rows:full},{key:'segments',label:'Klimmen en trajecten',rows:segments},{key:'combinations',label:'Aansluitende combinaties',rows:combinations}].filter(g=>g.rows.length);
+ // Display taxonomy only: preserve every existing catalogue ID and the original
+ // type/origin used for normal trainer, lap, ETA and route-restore behavior.
+ const recommended=[],ordinary=[],full=[],segments=[],combinations=[],trials=[];
+ for(const row of rows){
+  if(row.originKey==='beta-preview'){
+   if(row.recommended&&row.betaKind==='full')recommended.push(row);
+   else if(row.betaKind==='segment')segments.push(row);
+   else if(row.betaKind==='combination')combinations.push(row);
+   else full.push(row);
+  }else if(row.type==='time-trial'||row.originKey==='time-trial')trials.push(row);
+  else if(row.type==='collection')combinations.push(row);
+  else if(row.startable!==false&&(row.type==='circuit'||row.durationPerLap===true))recommended.push(row);
+  else if(row.type==='climb'||row.type==='segment'||row.id==='gardena')segments.push(row);
+  else ordinary.push(row);
+ }
+ return [{key:'recommended',label:'Aanbevolen · volledige routes',rows:recommended},{key:'full',label:'Andere volledige bronroutes',rows:full},{key:'ordinary',label:'Vrij rijden en losse ritten',rows:ordinary},{key:'segments',label:'Klimmen en trajecten',rows:segments},{key:'combinations',label:'Combinatieroutes',rows:combinations},{key:'trials',label:'Tijdritten',rows:trials}].filter(g=>g.rows.length);
 }
+
 const VIEWERS={coast:()=>import('./beta-route-packages/coast/viewer.mjs'),sellaronda:()=>import('./beta-route-packages/sellaronda/viewer.mjs'),france:()=>import('./beta-route-packages/france/viewer.mjs')};
 async function verifyBytes(body,descriptor,crypto=globalThis.crypto){
  if(body.byteLength!==descriptor.byteLength)fail('onjuiste bestandsgrootte');

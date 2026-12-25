@@ -27,3 +27,22 @@ test('only fixed viewer and exact source bytes are used; mismatch never mounts',
 test('missing or malformed public package leaves ordinary catalogue usable; no remote URL',async()=>{
  const seen=[];const rows=await loadBetaRouteRows({fetcher:async u=>{seen.push(u.pathname);return u.pathname.includes('/coast/')?new Response(JSON.stringify(bundle())):new Response('no',{status:404});}});assert.equal(rows.length,1);assert.equal(seen.length,3);assert.ok(seen.every(s=>s.includes('/beta-route-packages/')));
 });
+test('actual vRide catalogue taxonomy retains all 36 circuits, 14 time trials and standalone entries once',async()=>{
+ const {WORLD_CIRCUITS,compileWorldCircuit}=await import('../assets/world-circuits.js');
+ const {WORLD_MAP_GRAPH}=await import('../assets/world-map-graph.js');
+ const {summarizeWorldCircuit}=await import('../assets/world-route-comparison.js');
+ const {WORLD_TIME_TRIALS,compileWorldTimeTrial}=await import('../assets/world-time-trials.js');
+ const {worldLibraryRoutes}=await import('../assets/route-library-data.mjs');
+ const circuits=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit});
+ const trials=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_TIME_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
+ const ordinary=[...circuits,...trials,{id:'gardena',type:'standalone',distanceMeters:10000},{id:'valley',type:'standalone'}];
+ const beta=validateBetaPackage(bundle(),'coast').routes;const rows=[...beta,...ordinary],groups=betaRouteGroups(rows),flat=groups.flatMap(g=>g.rows);
+ assert.equal(circuits.length,36);assert.equal(trials.length,14);assert.equal(ordinary.length,52);assert.equal(flat.length,53);assert.equal(new Set(flat.map(r=>r.id)).size,53);
+ for(const row of rows)assert.equal(flat.find(r=>r.id===row.id),row,'identity/metrics/startability retained');
+ const by=key=>groups.find(g=>g.key===key).rows.map(r=>r.id);
+ for(const id of ['beta-coast-test','pine-mtb','pienza','pienza-reverse','track-one','alpine-valley','alpine-valley-reverse','mountain-of-death','leckhampton'])assert.ok(by('recommended').includes(id),id);
+ assert.ok(by('ordinary').includes('valley'));assert.ok(by('segments').includes('gardena'));
+ for(const id of ['total-all','borderlands-pienza-duo','stelvio-pienza-xl','alpine-valley-leckhampton'])assert.ok(by('combinations').includes(id),id);
+ assert.deepEqual(by('trials'),trials.map(r=>r.id));assert.equal(by('recommended').length,circuits.filter(r=>r.type==='circuit').length+1);
+ assert.ok(!flat.some(r=>r.id==='mountain-of-death-reverse'||r.id==='four-gpx-grand-tour'));
+});
