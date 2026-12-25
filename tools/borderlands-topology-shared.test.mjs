@@ -27,7 +27,10 @@ test('new joined Tuscan corridor replaces only the obsolete flying bridge/valley
  assert.equal(buildTuscanViaducts({samples,index:makeRoadIndex(samples),groundHeight:()=>100}).length,0,'retired crossings cannot emit ghost viaducts');
 });
 test('all newly authored road branches receive the existing screened support policy, without removing source/older support IDs',()=>{
- const source=readFileSync(new URL('../ride.html',import.meta.url),'utf8');assert.match(source,/additionalIds:\[\.\.\.deathConnectorIds,\.\.\.borderlandsSupportIds,'windy-canyon',WIND_RETURN_CONNECTOR,\.\.\.BORDERLANDS_CONNECTOR_IDS,\.\.\.VALLEY_CONNECTOR_IDS,\.\.\.VALLEY_EDGE_IDS,\.\.\.LECK_CONNECTOR_IDS,\.\.\.LECK_EDGE_IDS\]/);
+ const source=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+ const supportList=source.match(/additionalIds:\[([^\]]*)\]/)?.[1];assert.ok(supportList,'screened support IDs wired into runtime');
+ const supportIds=new Set(supportList.split(',').map(id=>id.trim()));
+ for(const id of ["'track-loop'","'alpine-fork-to-track'",'...deathConnectorIds','...borderlandsSupportIds',"'windy-canyon'",'WIND_RETURN_CONNECTOR','...BORDERLANDS_CONNECTOR_IDS','...VALLEY_CONNECTOR_IDS','...VALLEY_EDGE_IDS','...LECK_CONNECTOR_IDS','...LECK_EDGE_IDS'])assert.ok(supportIds.has(id),`missing screened support ID/group ${id}`);
  assert.match(source,/const borderlandsSupportIds=\['tuesday-border-route','tuesday-border-close'\]/);
  const ids=['stelvio-ai-climb','pienza-close','windy-canyon','tuesday-border-route','tuesday-border-close',...BORDERLANDS_CONNECTOR_IDS],samples=ids.flatMap((id,n)=>Array.from({length:11},(_,i)=>({x:i*3,y:9,z:n*100,tx:1,tz:0,kind:'gpx-connector',segmentId:id,segmentProgressMeters:i*3})));
  const supports=buildStelvioRoadSupports({samples,index:makeRoadIndex(samples),groundHeight:()=>4,additionalIds:['windy-canyon','tuesday-border-route','tuesday-border-close',...BORDERLANDS_CONNECTOR_IDS]});
