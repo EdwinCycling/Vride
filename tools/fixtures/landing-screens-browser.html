@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vride schermproef met fictieve gegevens</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/analysis-workspace.css">
+  <link rel="stylesheet" href="/assets/analysis-ride-insights.css">
+  <link rel="stylesheet" href="/assets/training-ui.css">
+  <style>
+    body { font: 16px system-ui, sans-serif; background: #e8efed; color: #173b34; margin: 2rem; }
+    button { font: inherit; margin: .25rem; }
+  </style>
+</head>
+<body>
+  <h1>Vride schermproef</h1>
+  <p>Uitsluitend fictieve ritten en instellingen. Er wordt niets opgeslagen of opgehaald bij een account.</p>
+  <button id="dashboard">Analyse dashboard</button>
+  <button id="trends">Analyse trends</button>
+  <button id="training">Training overzicht</button>
+  <button id="performance">Training prestaties</button>
+  <dialog id="analysisWorkspaceDialog"></dialog>
+  <script type="module">
+    import {mountAnalysisWorkspace} from '/assets/analysis-workspace.mjs';
+    import {createTrainingPanel} from '/assets/training-ui.mjs';
+    import {calendarDay, shiftDay} from '/assets/training-ui-model.mjs';
+    import {rideDisplayFormat} from '/assets/ride-metric-preferences.js';
+    const translations=(await fetch('/locales.json').then(r=>r.json())).nl;
+    const anchor=new Date('2026-12-24T12:00:00Z');
+    const routes=['Polderronde','Duinroute','Rondje Delft','Dijk en wind','Boslus','Kustreeks'];
+    const rides=Array.from({length:420},(_,i)=>{
+      const day=new Date(anchor.getTime()-Math.floor(i*4.05)*86400000);
+      day.setUTCHours(9,i%50,0,0);
+      const type=i%7===0?'indoor':i%31===0?'vride':'outdoor';
+      const distance=type==='vride'?20000:27000+(i*1377)%69000;
+      const speed=22+(i*7%83)/10;
+      const moving=Math.round(distance/1000/speed*3600);
+      return {id:'sample-'+i,source:type==='vride'?'vride':type==='indoor'?'strava-api':'strava-export',
+        rideType:type==='vride'?'indoor':type,routeName:routes[i%routes.length]+(type==='indoor'?' indoor':''),
+        startedAt:day.toISOString(),distanceMeters:distance,movingSeconds:moving,elapsedSeconds:moving+180,
+        ascentMeters:60+(i*37)%600,workKj:Math.round(moving*(130+i%65)/1000),
+        summaryMetrics:{averageSpeedKmh:speed,averagePower:i%4===0?null:145+(i*11)%95,
+          averageHeartRate:i%6===0?null:112+(i*7)%46,averageCadence:75+i%21}};
+    });
+    const format=rideDisplayFormat({rideUnitFormat:'metric'},'nl');
+    const display=()=>format;
+    const years=[2022,2023,2024,2025,2026];
+    const workspace=mountAnalysisWorkspace({dialog:document.querySelector('dialog'),getOwner:()=> 'synthetic-owner',
+      getRides:()=>rides,loadYears:async()=>[],supportedYears:()=>years,discoverYears:async()=>years,
+      readRide:async id=>rides.find(r=>r.id===id),openRide:(r,host)=>{host.textContent='Voorbeeldrit · '+r.routeName;return()=>{};},
+      display,t:x=>translations[x]||x,language:()=> 'nl',timezone:()=> 'Europe/Amsterdam',now:()=>anchor});
+    const today=calendarDay(),monday=shiftDay(today,-((new Date(today+'T12:00:00Z').getUTCDay()+6)%7));
+    const step=(durationSeconds,percentFtp)=>({kind:'steady',durationSeconds,percentFtp});
+    let plan=[
+      {id:'a',name:'Rustige duur',day:monday,steps:[step(3600,65)]},
+      {id:'b',name:'Drempelblokken',day:shiftDay(monday,2),steps:[step(600,60),{kind:'repeat',count:4,steps:[step(480,100),step(180,50)]},step(600,55)]},
+      {id:'c',name:'Lange duur',day:shiftDay(monday,5),steps:[step(7200,65)]}];
+    const measuredActivities=[],evidenceDays=[];
+    for(let offset=-89,i=0;offset<=0;offset+=3,i++){
+      const day=shiftDay(today,offset),duration=i%4===0?3600:2400;
+      const watts=Array.from({length:duration},(_,s)=>Math.round(160+(i%5)*8+20*Math.sin(s/45)+10*Math.sin(s/12)));
+      measuredActivities.push({id:'sample-'+i,day,activity:{startedAt:day+'T10:00:00Z',activeDurationSeconds:duration,
+        segments:[{source:'power-meter',startSecond:0,durationSeconds:duration,watts}],
+        provenance:{method:'vride-measured-observed-second-v2',finalized:true,completeForDailyLoad:true},
+        sensorSummary:{heartRate:{measuredSeconds:duration,observedMean:130+i%12,observedMin:110,observedMax:155}}}});
+      evidenceDays.push({day,candidates:1,accepted:1,unavailable:0,rejected:0,limited:0});
+    }
+    const training=createTrainingPanel({host:document.body,loadPlan:async()=>structuredClone(plan),
+      savePlan:async next=>{plan=structuredClone(next);},
+      loadTrainingData:async()=>({asOfDay:today,measuredActivities,evidenceDays,ftpTimeline:[{effectiveAt:'2020-01-01T00:00:00Z',watts:240}]}),
+      allowSessionFtp:()=>true});
+    document.querySelector('#dashboard').onclick=()=>workspace.open();
+    document.querySelector('#trends').onclick=async()=>{await workspace.open();workspace.navigate('totals');};
+    document.querySelector('#training').onclick=()=>training.open();
+    document.querySelector('#performance').onclick=async()=>{
+      await training.open();document.querySelector('.vt-panel [data-act="tab"][data-id="performance"]')?.click();
+    };
+  </script>
+</body>
+</html>
