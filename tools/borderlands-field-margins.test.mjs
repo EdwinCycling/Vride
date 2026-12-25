@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeRoadIndex} from '../assets/world-roadbed.js';
+import {planBorderlandsFieldMargins} from '../assets/borderlands-field-margins.mjs';
+const samples=[];
+for(const [id,z] of [['tuesday-border-route',0],['tuesday-border-close',220],['other',32]])for(let m=0;m<850;m+=3)samples.push({segmentId:id,x:m,z,y:100,tx:1,tz:0,kind:'road',segmentProgressMeters:m});
+const index=makeRoadIndex(samples),ground=(x,z)=>100+.08*Math.sin(x*.05)+.08*Math.sin(z*.05);
+const occupied=[{x:380,z:-16,radius:8},{x:390,z:200,radius:6}],water=(x,z)=>x>440&&x<480;
+const site=(id,station,side,type)=>({id,station,side,type,style:'borderlands',objects:[],yard:{paths:[],plants:[],fences:[]}});
+const sites=[site('tuesday-border-route',420,1,'village'),site('tuesday-border-close',400,1,'farm'),site('other',300,-1,'farm')];
+const args={samples,sites,nearest:index.nearest,ground,water,occupied};
+test('adds bounded deterministic broken field margins and varied trees only along supported Borderlands settlements',()=>{const p=planBorderlandsFieldMargins(args);assert.deepEqual(p,planBorderlandsFieldMargins(args));assert.ok(p.length>25&&p.length<=140,p.length);assert.deepEqual(new Set(p.map(x=>x.edge)),new Set(['tuesday-border-route','tuesday-border-close']));assert.ok(p.some(x=>x.type==='hedge'));assert.ok(p.some(x=>x.type==='oak')&&p.some(x=>x.type==='pollard'));assert.ok(p.every(x=>x.rank>=.05&&x.rank<=.75&&x.biome==='borderlands'));});
+test('leaves dry rooted plants outside all roads, existing structures and other vegetation',()=>{const a=planBorderlandsFieldMargins(args);for(const p of a){assert.ok(index.nearest(p.x,p.z,55).d-p.radius>=8);assert.ok(occupied.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=p.radius+o.radius+.5));assert.ok(p.y<=ground(p.x,p.z));assert.ok([[0,0],[p.radius,0],[-p.radius,0],[0,p.radius],[0,-p.radius]].every(([dx,dz])=>!water(p.x+dx,p.z+dz)));}assert.deepEqual(planBorderlandsFieldMargins({...args,ground:()=>NaN}),[]);assert.deepEqual(planBorderlandsFieldMargins({...args,water:()=>true}),[]);assert.deepEqual(planBorderlandsFieldMargins({...args,ground:(x,z)=>100+x+z}),[]);});
+test('the existing habitat atlas owns rendering and the candidate is cached offline',async()=>{const fs=await import('node:fs/promises');const ride=await fs.readFile(new URL('../ride.html',import.meta.url),'utf8'),sw=await fs.readFile(new URL('../sw.js',import.meta.url),'utf8');assert.ok(ride.includes("from './assets/borderlands-field-margins.mjs?v=1'"));assert.ok(ride.includes('placements.push(...fieldMargins)'));assert.ok(sw.includes('/assets/borderlands-field-margins.mjs?v=1'));});

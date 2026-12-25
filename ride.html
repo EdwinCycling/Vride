@@ -2005,6 +2005,7 @@ import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets
 import { makeOpenSky } from './assets/landscape-sky.js?v=2';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=4';
 import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
+import { planBorderlandsFieldMargins } from './assets/borderlands-field-margins.mjs?v=1';
 import { coastalGroundMask, buildCoastalGroundTexture, patchCoastalGroundShading } from './assets/coastal-ground.mjs?v=1';
 import { buildCoastalReliefTerrain } from './assets/coastal-relief.mjs?v=1';
 import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=11';
@@ -5023,6 +5024,11 @@ if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
     const coastalPlants=planCoastalMarram({samples:worldRouteSamples,nearest:nearRoad,ground:meshH,shore:worldShorelineZ,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:[...settlementFootprints,...placements],relief:(x,z)=>coastalReliefTerrain?.deltaAt(x,z)??0,sandWeight:(x,z)=>coastalGroundMask(x,z,{shore:worldShorelineZ,ground:meshH,nearest:nearRoad,relief:(x,z)=>coastalReliefTerrain?.deltaAt(x,z)??0,water:(u,v)=>coastDryWaterMask?.(u,v)||pinePondContains(u,v,3)})});
     placements.push(...coastalPlants);
     if(testTrainerEnabled&&localTestParams?.get('audit')==='coastal-habitat')window.__qaCoastalHabitat=()=>({count:coastalPlants.length,byEdge:coastalPlants.reduce((n,p)=>(n[p.edge]=(n[p.edge]||0)+1,n),{}),plants:coastalPlants});
+   }
+   if(WORLD_ROUTE&&settlementCreek&&!XMAS){
+    const fieldMargins=planBorderlandsFieldMargins({samples:worldRouteSamples,sites:settlementSites,nearest:nearRoad,ground:meshH,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:[...settlementFootprints,...placements]});
+    placements.push(...fieldMargins);
+    if(testTrainerEnabled&&localTestParams?.get('audit')==='borderlands-field')window.__qaBorderField=()=>fieldMargins;
    }
    nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
   }
