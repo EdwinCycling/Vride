@@ -25,6 +25,11 @@ function etaRibbon(r) {
  return '<span class="rl-eta-ribbon'+(value===null?' rl-eta-unknown':'')+'"'+(value===null?'':' data-rl-eta="'+value+'"')+'><span class="rl-sr-only">'+(value===null?'':'Geschatte duur: ')+'</span>'+escape(text)+'</span>';
 }
 const readable=(key,v)=>maps[key]?.[v]||'Onbekend';
+export function betaCardLabels(route){
+ if(route?.originKey!=='beta-preview')return null;
+ const kind={full:'Volledige route',segment:'Traject',combination:'Combinatie'}[route.betaKind]||'Bronroute';
+ return {kind,availability:route.betaPreviews?.length?'3D beschikbaar':'Bronkaart beschikbaar'};
+}
 const bounds=[['Afstand','minDistance','maxDistance','km'],['Klimmeters','minAscent','maxAscent','m'],['Steilste stijging','minGrade','maxGrade','%']];
 const fields={collection:'Collectie',q:'Zoekterm',minDistance:'Afstand vanaf',maxDistance:'Afstand tot',minAscent:'Klimmeters vanaf',maxAscent:'Klimmeters tot',minGrade:'Helling vanaf',maxGrade:'Helling tot',duration:'Duur',terrain:'Terrein',surface:'Ondergrond',type:'Rittype',direction:'Richting'};
 const quickGroups=[
@@ -130,7 +135,7 @@ function betaMap(r){
 function betaDetail(r){
  const options=r.betaPreviews?.map(p=>'<button type="button" class="rl-primary" data-rl-preview="'+escape(p.id)+'">Bekijk in 3D · '+escape(p.label)+'</button>').join('');
  const covered=r.coverage?.map(c=>'<div class="rl-beta-coverage"><strong>'+number(c.fromM/1000,2)+'–'+number(c.toM/1000,2)+' km</strong><span>'+escape(c.status==='visual'?'Visueel':'Nog in aanleg')+' · '+escape(c.reason)+'</span></div>').join('');
- return '<section class="rl-panel rl-beta-info"><h4>Beta · route in aanleg</h4><p>Bekijk de volledige bronkaart en de beschikbare 3D-beelden. Dit is geen volledige trainingsrit: er wordt geen trainer gekoppeld, weerstand ingesteld of activiteit opgeslagen. Onzekere verbindingen worden niet ingevuld.</p><div class="rl-beta-actions">'+(options||'<p>3D-beelden volgen; de bronkaart is nu beschikbaar.</p>')+'</div><div class="rl-beta-viewer" data-rl-preview-host hidden></div><h4>Dekking</h4>'+covered+'<h4>Bronnen</h4><ul>'+r.betaSources.map(s=>'<li>'+escape(s.product)+' · '+escape(s.license)+' · '+escape(s.attribution)+' <a href="'+escape(s.sourceOffer)+'" target="_blank" rel="noopener noreferrer">Bron</a></li>').join('')+'</ul>'+(r.betaSourceOffer?'<p><a href="/assets/beta-route-packages/'+escape(r.betaPackage)+'/'+escape(r.betaSourceOffer)+'" target="_blank" rel="noopener noreferrer">Machineleesbaar bronaanbod</a></p>':'')+'</section>';
+ return '<section class="rl-panel rl-beta-info"><h4>Beta · route in aanleg</h4><p>Bekijk de volledige bronkaart en de beschikbare 3D-beelden. Dit is geen volledige trainingsrit: er wordt geen trainer gekoppeld, weerstand ingesteld of activiteit opgeslagen. Onzekere verbindingen worden niet ingevuld.</p><div class="rl-beta-actions">'+(options||'<p>3D-beelden volgen; de bronkaart is nu beschikbaar.</p>')+'</div><div class="rl-beta-viewer" data-rl-preview-host aria-busy="false" hidden></div><h4>Dekking</h4>'+covered+'<h4>Bronnen</h4><ul>'+r.betaSources.map(s=>'<li>'+escape(s.product)+' · '+escape(s.license)+' · '+escape(s.attribution)+' <a href="'+escape(s.sourceOffer)+'" target="_blank" rel="noopener noreferrer">Bron</a></li>').join('')+'</ul>'+(r.betaSourceOffer?'<p><a href="/assets/beta-route-packages/'+escape(r.betaPackage)+'/'+escape(r.betaSourceOffer)+'" target="_blank" rel="noopener noreferrer">Machineleesbaar bronaanbod</a></p>':'')+'</section>';
 }
 function miniMap(route){if(route.originKey==='beta-preview')return betaMap(route);
  const pts=route.map?.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]))||[];
@@ -181,7 +186,7 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
  dialog.setAttribute('aria-labelledby','rl-title');
  const el=s=>dialog.querySelector(s), form=el('form'), results=el('.rl-grid'), deck=el('.rl-discover'), detail=el('.rl-detail'), browse=el('.rl-content'), chipbox=el('.rl-chips');
  let routes=[],current=null,chosen=null,climb=null,prevTop=0,previousCard=null,rideSetup={},quickSetup={},quickOpen=false,previewAbort=null,previewDispose=null;
- function closePreview(){previewAbort?.abort();previewAbort=null;try{previewDispose?.();}finally{previewDispose=null;}const host=detail.querySelector('[data-rl-preview-host]');if(host){host.replaceChildren();host.hidden=true;}}
+ function closePreview(){previewAbort?.abort();previewAbort=null;try{previewDispose?.();}finally{previewDispose=null;}const host=detail.querySelector('[data-rl-preview-host]');if(host){host.replaceChildren();host.hidden=true;host.setAttribute('aria-busy','false');}}
  dialog.addEventListener('close',closePreview);
  function filters(){return Object.fromEntries(new FormData(form));}
  function render(){
@@ -196,7 +201,7 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
 
   el('.rl-count').textContent=rows.length+' '+(rows.length===1?'route':'routes');
   chipbox.innerHTML=Object.entries(f).filter(([,v])=>v!=='').map(([key,v])=>'<button type="button" data-rl-clear="'+key+'" class="rl-chip" aria-label="'+escape(fields[key]+' wissen')+'">'+escape(fields[key]+': '+(maps[key]?.[v]??v))+' ×</button>').join('');
-  const card=r=>'<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'"'+(chosen===r.id?' aria-current="true"':'')+'><span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||r.source)+' · '+escape(readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong><span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span></span></button>';
+  const card=r=>{const beta=betaCardLabels(r);return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'"'+(chosen===r.id?' aria-current="true"':'')+'><span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||r.source)+' · '+escape(beta?.kind??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong><span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span></button>';};
   const betaGroups=betaRouteGroups(rows);
   results.innerHTML=rows.length?betaGroups.map(g=>'<h4 class="rl-group-heading">'+escape(g.label)+'</h4>'+g.rows.map(card).join('')).join(''):'<p class="rl-empty">Geen routes met deze filters. Probeer een ruimer bereik of wis je filters.</p>';
  }
@@ -291,9 +296,9 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
   if(button.dataset.rlView){form.elements.type.value=button.dataset.rlView==='climb'?'climb':'';if(button.dataset.rlView==='all')form.elements.direction.value='';render();return;}
   if(button.dataset.rlRoute){prevTop=browse.scrollTop;previousCard=button.dataset.rlRoute;climb=null;showDetail(previousCard);return;}
   if(button.dataset.rlPreview){
-   if(current?.originKey!=='beta-preview')return;closePreview();const route=current,host=detail.querySelector('[data-rl-preview-host]'),abort=new AbortController();previewAbort=abort;host.hidden=false;host.textContent='3D-beelden worden geladen…';
-   try{const dispose=await mountBetaPreview({host,route,previewId:button.dataset.rlPreview,signal:abort.signal,onExit:()=>{if(previewAbort===abort)closePreview();}});if(abort.signal.aborted||previewAbort!==abort){dispose();return;}previewDispose=dispose;host.scrollIntoView({block:'start'});}
-   catch(error){if(!abort.signal.aborted)host.textContent='De 3D-preview kon niet worden geopend. De volledige bronkaart blijft beschikbaar.';}return;
+   if(current?.originKey!=='beta-preview')return;closePreview();const route=current,host=detail.querySelector('[data-rl-preview-host]'),abort=new AbortController();previewAbort=abort;host.hidden=false;host.setAttribute('aria-busy','true');host.innerHTML='<p class="rl-beta-loading" role="status">3D-beelden worden geladen…</p>';
+   try{const dispose=await mountBetaPreview({host,route,previewId:button.dataset.rlPreview,signal:abort.signal,onExit:()=>{if(previewAbort===abort){closePreview();button.focus({preventScroll:true});}}});if(abort.signal.aborted||previewAbort!==abort){dispose();return;}previewDispose=dispose;host.setAttribute('aria-busy','false');host.scrollIntoView({block:'start'});}
+   catch(error){if(!abort.signal.aborted){host.setAttribute('aria-busy','false');host.textContent='De 3D-preview kon niet worden geopend. De volledige bronkaart blijft beschikbaar.';}}return;
   }
   if(button.dataset.rlClimb!==undefined){
    const next=Number(button.dataset.rlClimb);climb=climb===next?null:next;

@@ -47,3 +47,11 @@ test('actual vRide catalogue taxonomy retains all 36 circuits, 14 time trials an
  assert.deepEqual(by('trials'),trials.map(r=>r.id));assert.equal(by('recommended').length,circuits.filter(r=>r.type==='circuit').length+1);
  assert.ok(!flat.some(r=>r.id==='mountain-of-death-reverse'||r.id==='four-gpx-grand-tour'));
 });
+test('beta cards state actual full/section/combo distinction and 3D availability; ordinary cards untouched',async()=>{
+ const {betaCardLabels}=await import('../assets/route-library.mjs');
+ assert.equal(betaCardLabels({type:'circuit',id:'pienza'}),null);
+ const [r]=validateBetaPackage(bundle(),'coast').routes;
+ assert.deepEqual(betaCardLabels(r),{kind:'Volledige route',availability:'3D beschikbaar'});
+ assert.deepEqual(betaCardLabels({...r,betaKind:'segment',betaPreviews:[]}),{kind:'Traject',availability:'Bronkaart beschikbaar'});
+ assert.equal(betaCardLabels({...r,betaKind:'combination'}).kind,'Combinatie');
+});

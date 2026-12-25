@@ -95,3 +95,17 @@
 .rl-goal-total{margin-top:10px;padding:10px;border:1px solid #587b80;border-radius:8px;background:#132d36;color:#edf9f7}.rl-goal-total>b{display:block;font-size:13px;margin-bottom:8px}.rl-goal-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.rl-goal-metrics span{display:grid;gap:3px;min-width:0;padding:7px;background:#0d232b;border-radius:6px}.rl-goal-metrics strong{font-size:13px;color:#c1fa8a;overflow-wrap:anywhere}.rl-goal-metrics small{font-size:11px;color:#bbd1d1}.rl-goal-total .rl-plan-note{margin-top:7px}.rl-goal-metrics>span:nth-child(3){min-width:0}@media(max-width:410px){.rl-goal-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.rl-goal-metrics>span:last-child{grid-column:1/-1}}
 
 .rl-group-heading{grid-column:1/-1;margin:18px 0 2px;color:inherit;font-size:1.04rem;}.rl-beta-coverage{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid rgba(148,163,184,.25)}.rl-beta-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.rl-beta-viewer{min-height:320px;max-width:100%;margin:12px 0;overflow:hidden}.rl-beta-viewer[hidden]{display:none}.rl-beta-info ul{padding-left:22px}.rl-beta-info li{margin:8px 0;overflow-wrap:anywhere}.rl-beta-info a{color:inherit;text-decoration:underline;}
+
+/* Beta uses the same vRide controls, not browser-default white widgets. */
+.rl-card-body .rl-beta-card-badge{align-self:flex-start;border-radius:999px;padding:4px 9px;background:#1a3b45;color:#d4ede5;border:1px solid #44707a;font-size:.7rem;line-height:1.2;font-weight:650;margin-top:3px;white-space:normal;}
+.rl-beta-loading{margin:0;min-height:180px;display:flex;align-items:center;justify-content:center;gap:12px;color:#d7e9ef;background:#142b36;border-radius:10px;font-weight:600;}
+.rl-beta-loading:before{content:'';width:18px;height:18px;border:2px solid #416878;border-top-color:#bce879;border-radius:50%;animation:rl-beta-spin 1s linear infinite;}
+@keyframes rl-beta-spin{to{transform:rotate(360deg);}}
+@media (prefers-reduced-motion:reduce){.rl-beta-loading:before{animation:none;}}
+.rl-beta-viewer button{font:600 .85rem system-ui,sans-serif;line-height:1.15;min-height:32px;padding:7px 12px;color:#e8f4f4;background:#1c3947;border:1px solid #577b89;border-radius:7px;cursor:pointer;white-space:nowrap;}
+.rl-beta-viewer button:hover{background:#294f5b;border-color:#bce879;}
+.rl-beta-viewer button:focus-visible,.rl-beta-viewer input[type=range]:focus-visible{outline:2px solid #bce879;outline-offset:3px;}
+.rl-beta-viewer input[type=range]{accent-color:#bce879;min-width:100px;max-width:100%;height:28px;cursor:pointer;}
+.rl-beta-viewer details{padding:9px 10px;background:#17323f;border:1px solid #456979;border-radius:8px;line-height:1.45;}
+.rl-beta-viewer summary{cursor:pointer;font-weight:650;}
+@media(max-width:600px){.rl-beta-viewer button{min-height:40px;padding:8px 10px;}.rl-beta-viewer input[type=range]{min-width:90px;}.rl-card-body .rl-beta-card-badge{font-size:.68rem;}}
