@@ -129,9 +129,18 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     if(getStatus()?.syncEnabled!==true)return;
     if(now()>=due)void cycle({reason:'resume'});
   }
-  async function cycle({reason='manual',force=false}={}){
-    const uid=getOwner();if(!uid||uid!==owner)return;
-    if(running)return running;
+  /** Bind the signed-in owner when start() has not (yet) run or a reset cleared it. */
+  function bindOwner(){
+    const uid=getOwner();if(!uid)return null;
+    if(owner!==uid){reset();owner=uid;}
+    return uid;
+  }
+  async function cycle({reason='manual',force=false,index:indexRequest=null}={}){
+    // A manual click must never be a silent no-op: bind the owner here instead of
+    // depending on an earlier start() (which an auth event or reset may have undone).
+    const uid=reason==='manual'||reason==='full-check'?bindOwner():getOwner();
+    if(!uid||uid!==owner)return {status:'inactive'};
+    if(running)return {status:'busy',phase:state.phase};
     const g=generation;
     const job=(async()=>{
       const status=getStatus();
@@ -139,15 +148,17 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       if(!isOnline()){publish(uid,g,{phase:'error',error:'offline',message:'Geen internetverbinding. Wordt automatisch hervat.'});schedule(uid,g,now()+60000);return;}
       clearTimers();controller=new AbortController();const signal=controller.signal;
       // Phase 1: index (new + recently changed rides; tombstoned rides stay deleted).
-      publish(uid,g,{phase:'indexing',processed:0,remaining:null,reason});
+      const scan=indexRequest?.mode==='full'||indexRequest?.mode==='year'?indexRequest.mode:'incremental';
+      const scanYear=scan==='year'&&Number.isInteger(indexRequest?.year)?indexRequest.year:null;
+      publish(uid,g,{phase:'indexing',processed:0,remaining:null,reason,scan,scanYear});
       let index;
-      try{index=await runIndex(uid,{shouldContinue:()=>active(uid,g)});}catch(error){index={status:'error',message:clip(error?.message)};}
+      try{index=await runIndex(uid,{shouldContinue:()=>active(uid,g),mode:scan,year:scanYear});}catch(error){index={status:'error',message:clip(error?.message)};}
       if(!active(uid,g))return;
       if(index?.status==='revoked'||index?.status==='disabled'){
         publish(uid,g,{phase:index.status==='disabled'?'disabled':'error',error:index.status,
           message:index.status==='revoked'?'Strava-toegang is verlopen of ingetrokken. Koppel Strava opnieuw via Instellingen.':''});return;}
       if(index?.status==='waiting'){const at=Number.isFinite(index.retryAt)&&index.retryAt>now()?index.retryAt:nextStravaWindow(now());
-        publish(uid,g,{phase:'waiting',stage:'indexing',retryAt:at,processed:0,remaining:null});schedule(uid,g,at);return;}
+        publish(uid,g,{phase:'waiting',stage:'indexing',retryAt:at,processed:0,remaining:null,scan,scanYear});schedule(uid,g,at);return;}
       const indexAdded=Number.isSafeInteger(index?.added)?index.added:0,indexUpdated=Number.isSafeInteger(index?.updated)?index.updated:0;
       try{onIndexed(uid,index);}catch{}
       // Phase 2+3: details, then calculation per ride.
@@ -168,7 +179,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       if(purge.length){try{await store.remove(uid,purge);}catch{}for(const id of purge)results.delete(id);}
       const pending=candidates.filter(r=>force||!fresh.has(r.id)).sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt)));
       let processed=0,unavailable=0;
-      const progress=(phase,extra={})=>publish(uid,g,{phase,processed,remaining:pending.length-processed,total:pending.length,unavailable,added:indexAdded,updated:indexUpdated,cached:fresh.size,...extra});
+      const progress=(phase,extra={})=>publish(uid,g,{phase,scan,scanYear,processed,remaining:pending.length-processed,total:pending.length,unavailable,added:indexAdded,updated:indexUpdated,cached:fresh.size,...extra});
       for(const row of pending){
         if(!active(uid,g)||signal.aborted)return;
         progress('details',{current:row.routeName?clip(row.routeName,80):null});
@@ -225,6 +236,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     })();
     running=job;
     try{await job;}finally{if(running===job){running=null;controller=null;}}
+    return active(uid,g)?{status:state.phase,phase:state.phase,error:state.error??null,retryAt:state.retryAt??null,added:state.added??0,updated:state.updated??0,processed:state.processed??0}:{status:'inactive'};
   }
   async function disable(){
     const uid=owner;if(!uid)return;
@@ -241,20 +253,31 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     subscribe(fn){listeners.add(fn);fn({...state});return()=>listeners.delete(fn);}};
 }
 
-/** Dutch/English tile text for the automatic processor. Never invents a total. */
-export function autoSyncTileText(s,nl=true,fmt=ms=>new Date(ms).toLocaleTimeString(nl?'nl-NL':'en-GB',{hour:'2-digit',minute:'2-digit'})){
+/** Dutch/English tile text for the automatic processor. Never invents a total.
+ * `live` is the running index progress ({mode,year,added,updated,debug}) so the
+ * indexing phase can show the batch/page and what was saved so far. */
+export function autoSyncTileText(s,nl=true,fmt=ms=>new Date(ms).toLocaleTimeString(nl?'nl-NL':'en-GB',{hour:'2-digit',minute:'2-digit'}),live=null){
   const t=(a,b)=>nl?a:b;if(!s||!s.phase||s.phase==='idle')return null;
   const counts=()=>{const parts=[];if(Number.isSafeInteger(s.processed))parts.push(s.processed+t(' verwerkt',' processed'));
     if(Number.isSafeInteger(s.remaining))parts.push(s.remaining+t(' resterend',' remaining'));return parts.join(' · ');};
+  const changes=()=>{const parts=[];if(s.added)parts.push('+'+s.added+t(' nieuw',' new'));if(s.updated)parts.push(s.updated+t(' bijgewerkt',' updated'));return parts.join(' · ');};
+  const ride=()=>s.current?t('rit ','ride ')+'“'+s.current+'”':'';
+  const scanText=()=>s.scan==='full'?t('volledige controle alle jaren','full check all years'):s.scan==='year'?t('controle jaar ','check year ')+(s.scanYear??''):t('nieuwe + gewijzigde ritten (14 dagen)','new + changed rides (14 days)');
   const pct=Number.isSafeInteger(s.total)&&s.total>0&&Number.isSafeInteger(s.processed)?Math.min(100,Math.round(s.processed/s.total*100)):null;
   switch(s.phase){
-    case 'indexing':return {state:'running',badge:t('Indexeren','Indexing'),when:t('Nieuwe en gewijzigde ritten controleren…','Checking new and changed rides…'),progress:null};
-    case 'details':return {state:'running',badge:t('Details ophalen','Fetching details'),when:(s.retrying?t('Netwerk, opnieuw '+s.retrying+'/3 · ','Network, retry '+s.retrying+'/3 · '):'')+counts(),progress:pct};
-    case 'calculating':return {state:'running',badge:t('Berekenen','Calculating'),when:counts(),progress:pct};
+    case 'indexing':{const batch=live&&live.debug?(live.debug.pages||0)+(live.debug.partialBatches||0)+1:null;
+      const got=[];if(live?.added)got.push('+'+live.added+t(' nieuw',' new'));if(live?.updated)got.push(live.updated+t(' bijgewerkt',' updated'));
+      return {state:'running',badge:s.scan==='full'||s.scan==='year'?t('Volledige sync-check','Full sync check'):t('Indexeren','Indexing'),
+        when:t('Stap 1/3 · ','Step 1/3 · ')+scanText()+(batch?t(' · batch ',' · batch ')+batch:'')+'…',fresh:got.join(' · '),progress:null};}
+    case 'details':return {state:'running',badge:t('Details ophalen','Fetching details'),
+      when:(s.retrying?t('Netwerk, opnieuw '+s.retrying+'/3 · ','Network, retry '+s.retrying+'/3 · '):t('Stap 2/3 · ','Step 2/3 · '))+[ride(),counts()].filter(Boolean).join(' · ')+(pct!==null?' · '+pct+'%':''),fresh:changes(),progress:pct};
+    case 'calculating':return {state:'running',badge:t('Berekenen','Calculating'),
+      when:t('Stap 3/3 · streams, plaats en weer','Step 3/3 · streams, places and weather')+(ride()?' · '+ride():'')+(counts()?' · '+counts():''),fresh:changes(),progress:pct};
     case 'waiting':return {state:'waiting',badge:t('Strava-pauze','Strava pause'),when:t('API-limiet · hervat om ','API limit · resumes at ')+(Number.isFinite(s.retryAt)?fmt(s.retryAt):'–')+(counts()?' · '+counts():''),progress:pct};
     case 'done':{const extra=[];if(s.added)extra.push('+'+s.added+t(' nieuw',' new'));if(s.updated)extra.push(s.updated+t(' bijgewerkt',' updated'));
       if(s.unavailable)extra.push(s.unavailable+t(' zonder meetreeks',' without streams'));
-      return {state:'idle',badge:t('Bijgewerkt','Up to date'),when:t('klaar om ','done at ')+(Number.isFinite(s.lastCompletedAt)?fmt(s.lastCompletedAt):'–')+(s.processed?' · '+s.processed+t(' verwerkt',' processed'):''),fresh:extra.join(' · '),progress:null};}
+      const scope=s.scan==='full'?t('volledige controle','full check'):s.scan==='year'?t('controle ','check ')+(s.scanYear??''):'';
+      return {state:'idle',badge:t('Bijgewerkt','Up to date'),when:(scope?scope+' · ':'')+t('klaar om ','done at ')+(Number.isFinite(s.lastCompletedAt)?fmt(s.lastCompletedAt):'–')+(s.processed?' · '+s.processed+t(' verwerkt',' processed'):''),fresh:extra.join(' · '),progress:null};}
     case 'error':{const why={offline:t('Geen internet · wordt automatisch hervat','Offline · resumes automatically'),
       revoked:t('Strava-toegang verlopen · koppel opnieuw in Instellingen','Strava access expired · reconnect in Settings'),
       access:t('Strava-toegang verlopen · koppel opnieuw in Instellingen','Strava access expired · reconnect in Settings'),

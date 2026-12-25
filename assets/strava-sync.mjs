@@ -1,4 +1,4 @@
-import {autoSyncTileText} from './strava-auto-sync.mjs?v=1';
+import {autoSyncTileText} from './strava-auto-sync.mjs?v=2';
 /**
  * Strava ride sync client. The server owns tokens, the resumable checkpoint and
  * all database writes; this module only paces page requests and reports results.
@@ -133,7 +133,7 @@ const pair=(u,l)=>u===null||u===undefined||l===null||l===undefined?'–':u+'/'+l
  * `last` the last final sync result, `live` the running progress and `counts`
  * optional client-side archive counts ({total,strava}). Never shows a "counting" state.
  */
-export function stravaTileModel({status=null,running=false,live=null,last=null,counts=null,auto=null,nl=true,now=Date.now()}={}){
+export function stravaTileModel({status=null,running=false,live=null,last=null,counts=null,auto=null,starting=null,nl=true,now=Date.now()}={}){
   const t=(a,b)=>nl?a:b;
   if(status?.connected!==true)return {visible:false};
   const enabled=status.syncEnabled===true;
@@ -156,12 +156,15 @@ export function stravaTileModel({status=null,running=false,live=null,last=null,c
   if(!running&&enabled&&last?.resume)action=t('Sync hervatten','Resume sync')+(last.resume.year?' ('+last.resume.year+')':'');
   // Automatic background processing (indexeren → details ophalen → berekenen) drives the tile when no manual run is active.
   let progress=null,autoBusy=false;
-  const a=!running&&enabled?autoSyncTileText(auto,nl):null;
+  const a=!running&&enabled?autoSyncTileText(auto,nl,undefined,live):null;
   if(a){state=a.state;badge=a.badge;when=a.when;progress=a.progress;autoBusy=a.state==='running';
     if(a.fresh!==undefined)fresh=a.fresh||(state==='idle'?t('Bijgewerkt','Up to date'):'');else if(autoBusy)fresh='';
     if(autoBusy)action=t('Bezig…','Working…');}
+  // Immediate click feedback: shown from the moment "Sync nu" is pressed until the processor reports a phase.
+  if(starting&&enabled&&!running&&!autoBusy){state='running';badge=starting.full?t('Volledige sync-check','Full sync check'):t('Starten','Starting');
+    when=starting.text||t('Sync wordt gestart…','Starting sync…');action=t('Bezig…','Working…');progress=progress??0;fresh='';}
   return {visible:true,state,badge,when,count:countText,fresh,strava,total,progress,
-    line:badge+(when?' · '+when:''),meta:[countText,fresh].filter(Boolean).join(' · '),action,actionDisabled:running||autoBusy,resume:!running&&enabled&&last?.resume?last.resume:null};
+    line:badge+(when?' · '+when:''),meta:[countText,fresh].filter(Boolean).join(' · '),action,actionDisabled:running||autoBusy||Boolean(starting&&enabled),resume:!running&&enabled&&last?.resume?last.resume:null};
 }
 
 /** Multi-line debug report for the "laatste sync-details" panel. Never contains tokens. */
