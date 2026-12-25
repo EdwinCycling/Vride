@@ -52,7 +52,6 @@ export function mountAdvancedAnalysis({container,getIndex,getSharedFilter,getOwn
   const controls=el('div','a2-controls a2-efforts-controls'),result=el('div','a2-result');
   const search=el('input');search.type='search';search.placeholder=tr('Zoek ritnaam of datum…','Search ride name or date…');
   const selected=select([['',tr('Kies een rit','Choose a ride')]],'');
-  const action=btn(tr('Analyseer geselecteerde rit','Analyse selected ride'),run);action.disabled=true;
   const status=el('p','a2-coverage');status.setAttribute('role','status');
   function options(){
    const q=search.value.trim().toLocaleLowerCase(),matches=choices.filter(r=>!q||(r.routeName+' '+r.day).toLocaleLowerCase().includes(q));
@@ -62,16 +61,15 @@ export function mountAdvancedAnalysis({container,getIndex,getSharedFilter,getOwn
    for(const r of matches.slice(0,100))add(r.id,(r.routeName||r.id)+' · '+r.day+(local.has(r.id)?'':' · Strava'));
    if(previous&&matches.some(r=>r.id===previous)&&!matches.slice(0,100).some(r=>r.id===previous)){const r=byId.get(previous);add(r.id,(r.routeName||r.id)+' · '+r.day);}
    selected.value=matches.some(r=>r.id===previous)?previous:'';
-   action.disabled=!selected.value;
    status.textContent=matches.length>100?tr('Eerste 100 van ','First 100 of ')+n(matches.length)+tr(' resultaten. Verfijn je zoekopdracht.',' matches. Refine your search.'):'';
   }
   search.oninput=options;
-  selected.onchange=()=>{generation++;effortController?.abort();action.disabled=!selected.value;state.selectedRide=selected.value;result.replaceChildren();};
+  selected.onchange=()=>{generation++;effortController?.abort();state.selectedRide=selected.value;result.replaceChildren();if(selected.value)void run();};
   async function run(){
    const id=selected.value,uid=owner;if(!id||!current())return;
    const gen=++generation;effortController?.abort();const controller=effortController=new AbortController();
    const valid=()=>!controller.signal.aborted&&gen===generation&&getOwner()===uid&&owner===uid&&container.isConnected;
-   action.disabled=true;message(result,tr('Gemeten gegevens worden opgehaald…','Reading recorded samples…'));
+   message(result,tr('Gemeten gegevens worden opgehaald…','Reading recorded samples…'));
    try{
     let ride;
     if(local.has(id))ride=await readRide(id,uid);
@@ -98,12 +96,10 @@ export function mountAdvancedAnalysis({container,getIndex,getSharedFilter,getOwn
     distance.append(dg,el('p','a2-coverage',tr('Gemeten punten','Recorded samples')+': '+data.distance.coverage.validSamples+'/'+data.distance.coverage.inputSamples));
     result.append(power,distance);drawRanking();
    }catch(e){if(valid())message(result,e.message||'Could not read reliable recorded details.','warning');}
-   finally{if(valid())action.disabled=!selected.value;}
   }
-  controls.append(labeled(tr('Zoek een rit','Find a ride'),search),labeled(tr('Gemeten rit','Recorded ride'),selected),action);
-  box.append(controls,status,el('p','a2-description',tr('Voor een Strava-rit haalt de knop de eigen meetreeks op. Samenvattingen alleen zijn onvoldoende.','For a Strava ride the button fetches your own recorded stream. Summaries alone are insufficient.')),result);
+  controls.append(labeled(tr('Zoek een rit','Find a ride'),search),labeled(tr('Gemeten rit','Recorded ride'),selected));
+  box.append(controls,status,el('p','a2-description',tr('Na het kiezen van een rit worden beschikbare meetreeksen automatisch opgehaald.','Available measurements load automatically when you choose a ride.')),result);
   if(remote.length&&typeof requestStravaStreams!=='function')box.append(el('p','a2-message warning',tr('Koppel Strava om metingen op te halen.','Connect Strava to fetch measurements.')));
-  if(typeof navigate==='function'&&remote.length)box.append(btn(tr('Verwerk Strava-ritten in batches','Process Strava rides in batches'),()=>navigate('strava-analysis')));
   const ranking=el('section','a2-effort-group'),rankResult=el('div');let rankSort={key:'value',direction:'descending'};
   const rankMetric=select([['power60',tr('Vermogen 1 min','Power 1 min')],['power1200',tr('Vermogen 20 min','Power 20 min')],['power3600',tr('Vermogen 60 min','Power 60 min')],
    ...[1000,1609.344,10000,16093.44,30000].map(d=>['distance'+d,d===1609.344?'1 mi':d===16093.44?'10 mi':d/1000+' km'])],'power60');
@@ -114,7 +110,7 @@ export function mountAdvancedAnalysis({container,getIndex,getSharedFilter,getOwn
    const metric=rankMetric.value,dist=metric.startsWith('distance'),target=Number(metric.slice(dist?8:5));
    const values=[...all.values()].map(r=>({...r,value:dist?r.distance?.find(x=>x.distanceMeters===target)?.seconds:r.power?.find(x=>x.durationSeconds===target)?.watts})).filter(r=>finite(r.value));
    const ranked=sortRecordRows(values,'value',dist?'ascending':'descending').slice(0,10);
-   if(!ranked.length){rankResult.append(el('p','a2-message info',tr('Bereken een rit of verwerk Strava-ritten in batches om hier gemeten records te vergelijken.','Analyse a ride or process Strava batches to compare recorded results here.')));return;}
+   if(!ranked.length){rankResult.append(el('p','a2-message info',tr('Kies een rit om de beschikbare gemeten prestaties hier te vergelijken.','Choose a ride to compare its recorded efforts here.')));return;}
    const ordered=sortRecordRows(ranked,rankSort.key,rankSort.direction),table=el('table','a2-table'),head=el('thead'),hr=el('tr'),body=el('tbody');
    const columns=[['routeName',tr('Rit','Ride')],['day',tr('Datum','Date')],['value',tr('Waarde','Value')]];
    const changeSort=(k,mobile=false)=>{rankSort=nextRecordSort(rankSort,k,k==='value'?(dist?'ascending':'descending'):'ascending');drawRanking();rankResult.querySelector(mobile?'.aw-mobile-sort-select':'[data-sort-key="'+k+'"]')?.focus();};
@@ -126,7 +122,7 @@ export function mountAdvancedAnalysis({container,getIndex,getSharedFilter,getOwn
   }
   rankMetric.onchange=()=>{rankSort={key:'value',direction:rankMetric.value.startsWith('distance')?'ascending':'descending'};drawRanking();};
   if(state.selectedRide&&choices.some(r=>r.id===state.selectedRide)){search.value=byId.get(state.selectedRide)?.routeName||'';}
-  options();if(state.selectedRide&&choices.some(r=>r.id===state.selectedRide)){selected.value=state.selectedRide;action.disabled=false;}
+  options();if(state.selectedRide&&choices.some(r=>r.id===state.selectedRide)){selected.value=state.selectedRide;void run();}
   drawRanking();
  }
  function comparePage(){const box=section('Compare two periods','Each period has its own date, ride type and source. Totals and differences are calculated from observed records only.');container.append(box);const shared=getSharedFilter(),timezone=getIndex().timezone??'Europe/Amsterdam',initial=matchedYearToDatePeriods(now(),timezone,{type:shared.types?.length===1?shared.types[0]:'',source:shared.sources?.length===1?shared.sources[0]:''}),today=initial.b.end;const saved=state.comparison||initial;

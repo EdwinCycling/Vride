@@ -280,7 +280,7 @@ export function createStore(db) {
       await db.runTransaction(async tx=>{
         const snapshot=await tx.get(ref);
         if(snapshot.exists)tx.update(ref,{syncConsentAt:FieldValue.delete(),syncConsentVersion:FieldValue.delete(),
-          mapConsentAt:FieldValue.delete(),mapConsentVersion:FieldValue.delete()});
+          mapConsentAt:FieldValue.delete(),mapConsentVersion:FieldValue.delete(),detailConsentAt:FieldValue.delete(),detailConsentVersion:FieldValue.delete()});
       });
     },
     async setMapConsent(uid,enabled,version,at,syncVersion) {
@@ -292,6 +292,18 @@ export function createStore(db) {
           !String(c.scope||'').split(/[ ,]+/).includes('activity:read_all')))return false;
         tx.update(ref,enabled?{mapConsentAt:at,mapConsentVersion:version}:
           {mapConsentAt:FieldValue.delete(),mapConsentVersion:FieldValue.delete()});
+        return true;
+      });
+    },
+    async setDetailConsent(uid,enabled,version,at,syncVersion) {
+      const ref=connectionRef(uid);
+      return db.runTransaction(async tx=>{
+        const snapshot=await tx.get(ref);if(!snapshot.exists)return false;
+        const c=snapshot.data();
+        if(enabled&&(!c.athlete?.id||c.syncConsentVersion!==syncVersion||
+          !String(c.scope||'').split(/[ ,]+/).includes('activity:read_all')))return false;
+        tx.update(ref,enabled?{detailConsentAt:at,detailConsentVersion:version}:
+          {detailConsentAt:FieldValue.delete(),detailConsentVersion:FieldValue.delete()});
         return true;
       });
     },

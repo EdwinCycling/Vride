@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vride plaats- en weerproef</title>
+  <link rel="stylesheet" href="/assets/analysis-workspace.css">
+</head>
+<body>
+  <button id="open">Open fictieve rit</button>
+  <dialog id="analysisWorkspaceDialog">
+    <div class="aw-shell">
+      <details class="aw-sidebar" open><summary>Analysepagina’s</summary><div class="aw-side-inner"><div class="aw-brand">
+        <span class="aw-brand-mark">◫</span><div><b>vRide</b><small>Analyseomgeving</small></div>
+      </div><nav id="awNav" aria-label="Fictieve analysepagina’s"><div class="aw-nav-group">
+        <h3>Ritten</h3><div class="aw-nav-row"><button class="aw-nav-link">Zoek een rit</button></div>
+        <div class="aw-nav-row"><button class="aw-nav-link" aria-current="page">Ritweer &amp; plaatsen</button></div>
+      </div></nav></div></details>
+      <div class="aw-body">
+        <header class="aw-header"><div><div class="aw-kicker">Fictieve browserproef</div><h2>Ritweer &amp; plaatsen</h2></div>
+          <button class="aw-close" id="close">Sluiten ×</button></header>
+        <div class="aw-scroll"><main id="awPage"></main></div>
+      </div>
+    </div>
+  </dialog>
+  <script type="module">
+    import {mountStravaRidePlaces} from '/assets/strava-ride-enrichment-ui.mjs';
+    import {createStravaStationWeather} from '/assets/strava-station-weather-client.mjs';
+    import {createReverseGeoManager} from '/assets/history-reverse-geo-manager.mjs?v=1';
+    const owner='synthetic-fixture';
+    const ride={id:'strava-export-123',stravaActivityId:'123',source:'strava-api',rideType:'outdoor',
+      startedAt:'2025-06-01T10:00:00.000Z',distanceMeters:45000};
+    const start=Date.parse(ride.startedAt);
+    const locations=[
+      {kind:'start',latitude:51.92,longitude:4.48,at:start},
+      {kind:'midpoint',latitude:52.02,longitude:4.52,at:start+3600000},
+      {kind:'end',latitude:51.92,longitude:4.48,at:start+7200000}
+    ].map(p=>({...p,sourceKind:'strava-owner-api'}));
+    const request=async()=>({ok:true,status:200,data:{activity:{...ride,stravaDetailMetadata:{
+      gearName:'Fictieve fiets',gearId:'b123',averageTemperatureC:18,minimumElevationM:-2}},locations}});
+    const geo=createReverseGeoManager({getOwner:()=>owner}),weather=createStravaStationWeather();
+    const missing=new URLSearchParams(location.search).has('missing');
+    const dialog=document.querySelector('dialog'),host=document.querySelector('main');
+    let dispose=()=>{};
+    function open(){dialog.showModal();dispose=mountStravaRidePlaces({host,ride,owner,getOwner:()=>owner,request,
+      lookup:(o,p)=>geo.lookupStravaOnce(o,p),stationWeather:missing?{request:async()=>({checkpoints:locations.map(p=>({kind:p.kind,status:'missing'}))})}:weather,locale:'nl-NL'});}
+    document.querySelector('#open').onclick=open;
+    document.querySelectorAll('#awNav button').forEach(button=>button.onclick=()=>{
+      document.querySelector('.aw-sidebar').open=false;
+    });
+    document.querySelector('#close').onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>{dispose();weather.reset();geo.reset();});
+    if(innerWidth<=850)document.querySelector('.aw-sidebar').open=false;
+    open();
+  </script>
+</body>
+</html>

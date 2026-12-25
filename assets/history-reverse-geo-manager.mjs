@@ -1,5 +1,5 @@
 import {createReverseGeoStore} from './history-reverse-geo-store.mjs';
-import {createReverseGeoWorkerClient,currentReverseGeoRecord,listReverseGeoCandidates,runReverseGeoBatch} from './history-reverse-geo-job.mjs?v=1';
+import {createReverseGeoWorkerClient,currentReverseGeoRecord,listReverseGeoCandidates,runReverseGeoBatch} from './history-reverse-geo-job.mjs?v=2';
 
 /** A single local job per workspace. Closing the analysis view leaves it
  * running while the account and browser tab remain active. */

@@ -29,6 +29,13 @@ export async function decodePublicKnmiArchive(manifest,compressed){
 let publicCache=null;
 export async function loadFixedPublicWeather(ride,{readPublicAsset=fetch}={}){
  const {points}=normalizeThreeCheckpoints(ride,{localLocationUse:true,stationArchiveLookup:true});
+ return loadFixedPublicWeatherForTimes(points.map(p=>p.atMs),{readPublicAsset});
+}
+/** Load the same fixed public files for every request. Only timestamps are used
+ * locally to select observations after the public files have been verified. */
+export async function loadFixedPublicWeatherForTimes(times,{readPublicAsset=fetch}={}){
+ if(!Array.isArray(times)||!times.length||times.length>3||times.some(t=>!Number.isSafeInteger(t)||t<Date.UTC(1900,0,1)||t>Date.UTC(9999,0,1)))throw Error('Invalid weather timestamps');
+ const points=times.map(atMs=>({atMs}));
  if(!publicCache){const task=(async()=>{const options={credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'};const packs=[];
   // Fixed ALL station/date packs, same request pattern for every ride. Limit
   // decompression to one pack at a time; each exact byte bound is pinned above.

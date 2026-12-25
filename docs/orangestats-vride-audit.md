@@ -2,6 +2,8 @@
 
 Bron is het alleen-lezen gecontroleerde [OrangeStats](https://docs.google.com/spreadsheets/d/1fuXLw733yi2yN3dfqPzSeL96HLuFVykPBC6NA6seYV0/edit), versie zichtbaar op 24 december 2026. De tabbladen en hun koppen/voorbeeldrijen zijn bekeken.
 
+De tabel beschrijft de eerdere vergelijking. Voor de huidige automatische weergave van Strava-details, plaats- en weerkolommen en formules, zie [Strava-ritdetails, plaatsen en weer](strava-detail-enrichment.md).
+
 ## Vergelijking van rit-ID's
 
 De kolom Strava ID in RawData bevat 1.770 unieke fietsritten, 1.100 Ride en 670 VirtualRide. Van de geladen Vride-accountgegevens komen 1.755 Strava-ID's overeen. Er zijn geen extra Strava-ID's in het geladen account gevonden. De 1.757 getoonde Vride-ritten bevatten daarnaast twee vRide-ritten.
@@ -66,12 +68,11 @@ De geopende OrangeStats-projecteditor is alleen gelezen. De relevante code in `C
 ## Gedeelde ritdetails
 
 Open een rit via Analyse → Zoek een rit → Gegevens in detail. Dezelfde pagina
-wordt gebruikt voor vRide- en Strava-ritten. Bij een Strava-samenvatting kan
-de eigenaar via Laad Strava-meetpunten de beschikbare streams voor die ene
-weergave ophalen. Daarvoor moet Strava-ritsynchronisatie zijn gekoppeld.
-De streams worden niet automatisch opgeslagen. Een passend eigen origineel
-GPX-, TCX- of FIT-bestand kan na controle afzonderlijk worden toegevoegd.
-De oorspronkelijke samenvatting blijft behouden.
+wordt gebruikt voor vRide- en Strava-ritten. Na toestemming voor uitgebreide
+Strava-ritdetails vraagt vRide de beschikbare meetpunten automatisch op voor
+de geopende rit. Strava-ritsynchronisatie moet gekoppeld zijn. De meetpunten
+worden voor deze weergave gebruikt en niet extra opgeslagen. De oorspronkelijke
+samenvatting blijft behouden.
 
 Met voldoende meetpunten toont de pagina profielen, tijd in zones,
 vermogensintervallen, snelste afstandsintervallen, kilometertijden en
@@ -82,7 +83,8 @@ volledige intervallen op. SKC blijft gebaseerd op de beschikbare tijden.
 
 OrangeStats toont daarnaast weer, plaats en Indiana Jones op de ritpagina.
 In Vride staan deze analyses in de aparte tabbladen Ritweer & plaatsen,
-Geografie & plaatsen en Indiana Jones. Een geopende Strava-buitenrit kan
-op verzoek tijdelijk de beschikbare start- en eindplaats tonen. Voor
-opgeslagen geografische overzichten zijn gekoppelde originele GPS-bestanden
-nodig. De Strava-meetreeksen bevatten geen GPS-coördinaten.
+Geografie & plaatsen en Indiana Jones. Een geopende Strava-buitenrit toont
+automatisch de beschikbare start-, midden- en eindplaats en nabije openbare
+stationsmetingen. Een middenpunt verschijnt alleen wanneer een passend
+tijdgebonden Strava-punt beschikbaar is. Zie [ritverrijking](strava-detail-enrichment.md)
+voor de kolommen, formules, dekking en opslaggrenzen.

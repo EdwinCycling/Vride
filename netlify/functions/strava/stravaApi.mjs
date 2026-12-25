@@ -7,7 +7,7 @@
  * Safeguards:
  * - Strict allowlisted host: https://www.strava.com/api/v3
  * - Validates activity IDs as positive decimal strings (never raw paths)
- * - Explicitly excludes `latlng` streams and strips GPS/polyline fields
+ * - Excludes `latlng` by default; callers must explicitly request locations
  * - Reads and exposes Strava rate-limit headers safely
  * - Keeps API and user-supplied export provenance distinct
  */
@@ -61,7 +61,7 @@ export function extractRateLimits(headers) {
     };
 }
 // Server-only requests. Callers must normalize the response before returning
-// or storing it. The stream allowlist deliberately excludes latlng.
+// or storing it. Location samples are opt-in and must be reduced to checkpoints.
 // `after` (epoch seconds, exclusive) narrows the window for year and startup checks.
 export async function fetchStravaActivitiesPage(token, page, before, fetchImpl = fetch, after = null) {
     if (!Number.isSafeInteger(page) || page < 1 || page > 10000 || !Number.isSafeInteger(before) || before < 1)
@@ -72,11 +72,12 @@ export async function fetchStravaActivitiesPage(token, page, before, fetchImpl =
     url.search = new URLSearchParams({ page: String(page), before: String(before), ...(after !== null ? { after: String(after) } : {}), per_page: '200' }).toString();
     return fetchImpl(url, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
 }
-export async function fetchStravaActivityDetailAndStreams(token, id, fetchImpl = fetch) {
+export async function fetchStravaActivityDetailAndStreams(token, id, fetchImpl = fetch, includeLocation = false) {
     if (!DECIMAL_ID_PATTERN.test(id))
         throw Error('Invalid activity ID.');
     const url = new URL(STRAVA_API_BASE + '/activities/' + id + '/streams');
-    url.search = new URLSearchParams({ keys: 'time,distance,altitude,velocity_smooth,heartrate,cadence,watts', key_by_type: 'true' }).toString();
+    const keys = 'time,distance,altitude,velocity_smooth,heartrate,cadence,watts' + (includeLocation ? ',latlng' : '');
+    url.search = new URLSearchParams({ keys, key_by_type: 'true' }).toString();
     return fetchImpl(url, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
 }
 export function sanitizeStravaStreams(raw) {

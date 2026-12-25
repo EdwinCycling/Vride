@@ -21,6 +21,19 @@ test('only actual valid start and finish points are returned and matched to the 
  assert.throws(()=>stravaOwnerLocation({...locations[0],sourceKind:'user-original-file'},{stravaOwnerPlaceUse:true}),/consent/);
 });
 
+test('midpoint uses a nearby time-aligned location and rejects gaps or malformed streams',()=>{
+ const activity={...raw,start_date:ride.startedAt,elapsed_time:600};
+ const streams={time:{data:[0,280,300,320,600]},latlng:{data:[[48,2],[50,3],[51,4],[52,5],[52,4]]}};
+ const points=stravaActivityCheckpoints(activity,streams);
+ assert.deepEqual(points.map(p=>p.kind),['start','midpoint','end']);
+ assert.equal(points[1].latitude,51);assert.equal(points[1].at,Date.parse(ride.startedAt)+300000);
+ assert.equal(points[2].at,Date.parse(ride.startedAt)+600000);
+ assert.equal(matchedStravaCheckpoints(ride,{activity:remote,locations:points}).length,3);
+ assert.equal(stravaActivityCheckpoints(activity,{time:{data:[0,1,600]},latlng:{data:[[48,2],[50,3],[52,4]]}}).length,2);
+ assert.equal(stravaActivityCheckpoints(activity,{...streams,time:{data:[0,300,280,320,600]}}).length,2);
+ assert.equal(stravaActivityCheckpoints(activity,{...streams,latlng:{data:[]}}).length,2);
+});
+
 test('temporary Strava places use the public index without weakening original GPS or weather policy',async()=>{
  const index=await loadFixedReverseGeo({readPublicAsset:async url=>new Response(await readFile(url))});
  const points=stravaActivityCheckpoints(raw),approval={stravaOwnerPlaceUse:true};
@@ -35,7 +48,7 @@ test('places endpoint checks authenticated owner and consent and never returns r
  const handler=createStravaHandler({verifyIdToken:async token=>{if(token!=='owner')throw Error();return {uid:'owner'};},
   config:{clientId:'test',clientSecret:'test',callbackUrl:'https://example.test/callback',appOrigin:'https://example.test'},
   now:()=>Date.UTC(2026,0,1),store:{getConnection:async()=>({athlete:{id:'42'},scope:'activity:read_all',
-   syncConsentVersion:consent?SYNC_CONSENT:null,accessToken:'test',expiresAt:2000000000})},
+   syncConsentVersion:consent?SYNC_CONSENT:null,detailConsentVersion:'strava-own-selected-details-v1',detailConsentAt:1,accessToken:'test',expiresAt:2000000000})},
   fetchImpl:async()=>{calls++;return Response.json({id:'1234',athlete:{id:athlete},sport_type:'Ride',
    start_date:ride.startedAt,distance:10000,moving_time:600,elapsed_time:600,...raw,map:{summary_polyline:'private'}});}});
  const request=token=>new Request('https://example.test/api/strava/activities/1234?places=1',{headers:{authorization:'Bearer '+token}});

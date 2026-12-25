@@ -92,7 +92,7 @@ export async function runReverseGeoBatch({owner,getOwner,candidates,service,stor
 
 /** Worker keeps the public index and original points off the UI thread. */
 export function createReverseGeoWorkerClient({WorkerClass=Worker}={}){
- const worker=new WorkerClass(new URL('./history-reverse-geo-worker.mjs?v=1',import.meta.url),{type:'module'});
+ const worker=new WorkerClass(new URL('./history-reverse-geo-worker.mjs?v=2',import.meta.url),{type:'module'});
  let serial=0,closed=false;const pending=new Map();
  const unavailable=()=>Object.assign(Error('Geo worker unavailable'),{fatal:true});
  const rejectAll=()=>{for(const p of pending.values())p.reject(unavailable());pending.clear();};

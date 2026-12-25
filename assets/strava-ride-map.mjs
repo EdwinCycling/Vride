@@ -31,7 +31,7 @@ export function mountStravaRideMap(host,{ownerId,getOwner,feed,connect,checkStat
   const mapHost=el('div','vp-geo-host'),note=el('p','vs-map-help');
   root.append(head,status,actions,help,controls,mapHost,note);host.replaceChildren(root);
   let disposed=false,geo=null,geoPromise=null,geoGeneration=0,latest=null,selected='',selectedYear='',cache=new Map(),lastRevision=-1,
-    renderedRevision=-1,viewReady=false,renderTimer=null,busy=false;
+    renderedRevision=-1,viewReady=false,renderTimer=null,busy=false,focusSelected=false;
   const alive=()=>!disposed&&getOwner()===ownerId;
   const button=(label,action)=>{const b=el('button','vs-map-button',label);b.type='button';b.onclick=async()=>{
     if(busy||!alive())return;busy=true;b.disabled=true;
@@ -72,7 +72,7 @@ export function mountStravaRideMap(host,{ownerId,getOwner,feed,connect,checkStat
     const generation=geoGeneration,target=el('div');mapHost.replaceChildren(target);
     geoPromise=mountGeographicBasemap({container:target,getOwner,t:tr,initialMode:'private',compact:true,
       defaultLayers:['routes','heat']}).then(m=>{
-        if(!alive()||generation!==geoGeneration){m.destroy();return;}geo=m;draw();
+        if(!alive()||generation!==geoGeneration){m.destroy();return;}geo=m;draw({focus:focusSelected});focusSelected=false;
       }).catch(()=>{if(alive()&&generation===geoGeneration){geoPromise=null;note.textContent='Kaartbibliotheek kon niet worden geladen.';}});
   }
   function clearGeo(){
@@ -113,5 +113,12 @@ export function mountStravaRideMap(host,{ownerId,getOwner,feed,connect,checkStat
   year.onchange=()=>{selectedYear=year.value;selected='';selectors();viewReady=false;draw({focus:true});};
   ride.onchange=()=>{selected=ride.value;draw({focus:true});};
   const unsubscribe=feed.subscribe(render);
-  return {destroy(){disposed=true;unsubscribe();if(renderTimer)clearTimeout(renderTimer);clearGeo();cache.clear();root.remove();}};
+  return {
+    showRide(id){
+      if(!alive()||!latest?.rides?.some(r=>r.id===id))return false;
+      search.value='';selectedYear='';selected=id;selectors();viewReady=false;focusSelected=!geo;
+      ensureGeo();draw({focus:true});return true;
+    },
+    destroy(){disposed=true;unsubscribe();if(renderTimer)clearTimeout(renderTimer);clearGeo();cache.clear();root.remove();}
+  };
 }

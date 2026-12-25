@@ -1,24 +1,28 @@
 # Geografie en uitgebreide Strava-analyse
 
+De huidige Strava-weergave vraagt voor de gekozen eigen rit automatisch beschikbare locaties op en bepaalt plaatsen en nabijgelegen stationsweer lokaal. Extra gegevens blijven tijdelijk in het geheugen. Zie [Strava-ritdetails, plaatsen en weer](strava-detail-enrichment.md). De onderstaande instructies beschrijven de eerdere lokale GPS-werkwijze.
+
+## Eerdere lokale werkwijze
+
 ## Gebruik
 
 - Open **Analyse → Geografie & plaatsen**. Kies de periode en rittypefilters bovenaan. **Bereken plaatsen** verwerkt de beschikbare gekoppelde originele GPS-ritten. De pagina toont ritten, landen, regio’s en plaatsen, met zoekveld en paginering.
 - De automatische optie start ontbrekende berekeningen bij het openen van een selectie. De taak loopt lokaal door zolang de app in het actieve account open is. Stoppen, uitloggen of het sluiten van het browsertabblad beëindigt de taak. Opgeslagen labels blijven beschikbaar. **Wis lokale plaatsgegevens** schakelt de automatische optie uit en verwijdert de labels voor dit account op dit apparaat.
 - Koppel eigen originele GPX-, TCX- of FIT-bestanden via **Ontdekken → GPS-archief beheren**. De batchcontrole kan bestanden ook eenduidig koppelen aan gesynchroniseerde Strava-samenvattingen. Alleen het lokale originele bestand levert GPS. Bevestig afzonderlijk wanneer je de gekoppelde bestanden in het eigen account wilt bewaren.
-- Open een Strava-buitenrit zonder lokaal plaatslabel en kies **Laad plaatsen van deze Strava-rit**. De app vraagt de beschikbare start- en eindlocatie voor die ene eigen rit op bij Strava. Het resultaat is tijdelijk en wordt gewist wanneer je de rit verlaat. Strava kan locaties weglaten.
-- Open **Analyse → Uitgebreide Strava-analyse** voor vermogensrecords, afstandsrecords en klimoverzichten. Geef toestemming en start een reeks van maximaal 25 ritten. De verwerking loopt op de achtergrond zolang de app open blijft. Resultaten blijven alleen in de huidige sessie. Start zelf de volgende reeks. De app stopt bij een Strava-limiet of ontbrekende toestemming.
+- Voor de huidige Strava-weergave open je een eigen buitenrit via **Geografie & plaatsen** of **Ritweer & plaatsen**. De app vraagt beschikbare locaties en meetpunten automatisch op na toestemming. Strava kan locaties weglaten.
+- Vermogensrecords, afstandsrecords en klimoverzichten vragen beschikbare meetreeksen op voor de gekozen rit.
 
 ## Gegevens en grenzen
 
 Bij opgeslagen originele GPS selecteert de app echte meetpunten bij start, midden en einde. Alleen de afgeleide plaatslabels en een controlewaarde van de bron worden per account in IndexedDB opgeslagen. Bij een gewijzigde bron wordt opnieuw gerekend. De locatie zelf wordt niet naar een geocoder gestuurd.
 
-De tijdelijke Strava-weergave gebruikt uitsluitend de start- en eindcoördinaten uit het geauthenticeerde detail van de gekozen eigen rit. De server controleert de eigenaar en synchronisatietoestemming. De app slaat deze locaties en labels niet op en voegt ze niet samen in een geografisch archief. Ze worden ook niet gebruikt voor weeropvragen of originele GPS-kaarten.
+De tijdelijke Strava-weergave gebruikt beschikbare start-, midden- en eindcoördinaten van de gekozen eigen rit. De server controleert de eigenaar en toestemming. De app slaat deze locaties en labels niet op. Weerstations worden lokaal geselecteerd uit vaste openbare bestanden.
 
 De uitgebreide analyse vraagt tijd, afstand, hoogte, snelheid, hartslag, cadans en bevestigd gemeten vermogen op. De berekening gebruikt aaneengesloten meetpunten. Klimoverzichten tonen de beschikbare tijdgewogen sensormetingen per klim. Geschat Strava-vermogen en ontbrekende meetpunten tellen niet mee. De app bewaart geen ruwe meetreeksen of GPS in deze sessieresultaten.
 
 De OrangeStats-code gebruikt voor OrangeHill ook helling en coördinaten en kan nabije stukken samenvoegen. Vride gebruikt de bestaande methode voor aaneengesloten klimsegmenten. Het koppelen van dezelfde heuvel over meerdere ritten en het samenvoegen van losse segmenten zijn nog niet geïmplementeerd. De resultaten kunnen daardoor verschillen.
 
-De scheiding tussen tijdelijke Strava-gegevens en opgeslagen eigen originele bestanden volgt de [Strava API-policy](https://www.strava.com/legal/api_policy). Achtergrondverwerking gebeurt met toestemming en houdt rekening met de door Strava gerapporteerde limieten. Een tijdelijk Strava-resultaat is geen bewijs van een oorspronkelijk GPS-bestand.
+De [Strava API-policy](https://www.strava.com/legal/api_policy) beperkt opslag, bulkverwerking en analyses. Een tijdelijk Strava-resultaat is geen bewijs van een oorspronkelijk GPS-bestand.
 
 ## Openbare plaatsbronnen
 

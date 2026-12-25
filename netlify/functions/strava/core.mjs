@@ -4,6 +4,9 @@ import { isAllowedRequestOrigin, needsTokenRefresh } from './oauthHelpers.mjs';
 import { fetchStravaActivityDetailAndStreams, sanitizeStravaStreams, extractRateLimits } from './stravaApi.mjs';
 import { MAP_CONSENT, validMapConsent, fetchMapPage } from './map.mjs';
 import { stravaActivityCheckpoints } from '../../../assets/history-strava-geo-policy.mjs';
+import { fetchStravaLocationStreams } from './location-streams.mjs';
+import { selectedStravaMetadata } from './selected-metadata.mjs';
+import { DETAIL_CONSENT, validDetailConsent } from './detail-consent.mjs';
 
 export const STATE_TTL_MS = 10 * 60 * 1000;
 export const MAX_TCX_CHARS = 900_000;
@@ -104,7 +107,7 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     if(path==='/api/auth/url')route='start';
     const detailId=/^\/api\/strava\/activities\/([1-9]\d{0,29})$/.exec(path)?.[1];
     if(detailId)route='activity-detail';
-    if (['logout','deauthorize','enable-map','disable-map'].includes(route) && request.method==='POST' &&
+    if (['logout','deauthorize','enable-map','disable-map','detail-consent'].includes(route) && request.method==='POST' &&
         !isAllowedRequestOrigin(request.headers.get('origin'),config.appOrigin)) return json({error:'Origin not allowed.'},403);
 
     if (route === 'callback' && request.method === 'GET') {
@@ -133,10 +136,10 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     try { identity=await verifyIdToken(bearer, true);uid=identity.uid; }
     catch { return json({ error: 'Sign in first.' }, 401); }
     if (!uid) return json({ error: 'Sign in first.' }, 401);
-    if (['start-sync','sync-page','activities','activity-detail','map-page','enable-map','disable-map'].includes(route) &&
+    if (['start-sync','sync-page','activities','activity-detail','map-page','enable-map','disable-map','detail-consent'].includes(route) &&
         identity.firebase?.sign_in_provider==='anonymous') return json({error:'Sign in with an account first.'},401);
 
-    if (['start-sync','sync-page','activities','activity-detail','map-page','enable-map','disable-map'].includes(route) && !syncAvailable())
+    if (['start-sync','sync-page','activities','activity-detail','map-page','enable-map','disable-map','detail-consent'].includes(route) && !syncAvailable())
       return json({error:'Strava is not configured.'},503);
 
     if ((route === 'start' || route === 'start-preview' || route === 'start-sync') &&
@@ -223,6 +226,15 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       return json({ connected: Boolean(connection),archiveRideCount:Number.isSafeInteger(counts?.total)?counts.total:null,stravaRideCount:Number.isSafeInteger(counts?.strava)?counts.strava:null, athlete: connection?.athlete || null,
         scope: connection?.scope || null, configured: configured(),syncAvailable:syncAvailable(),syncEnabled:syncAvailable()&&connection?.syncConsentVersion===SYNC_CONSENT&&hasScope(connection.scope,'activity:read_all'),mapEnabled:validMapConsent(connection,SYNC_CONSENT),syncFirstYear:progress?.firstYear||null,syncCompletedYears:progress?.completedYears||[],syncLastCompletedAt:progress?.lastCompletedAt||null,syncRetryAt:progress?.retryAt>now()?progress.retryAt:null,previewAvailable:previewEnabled(),previewConsented:previewEnabled()&&consented(connection),...(previewEnabled()&&consented(connection)?{previewLastSuccessfulAt:connection.previewLastSuccessfulAt||null,previewNextCheckAt:connection.previewNotBefore||null}:{}) });
     }
+    if(route==='detail-consent'&&['GET','POST'].includes(request.method)){
+      const connection=await store.getConnection(uid);
+      if(request.method==='GET')return json({enabled:validDetailConsent(connection,SYNC_CONSENT),
+        canEnable:Boolean(connection?.syncConsentVersion===SYNC_CONSENT&&hasScope(connection.scope,'activity:read_all'))});
+      const body=await readJson(request,4096);
+      if(body.consentVersion!==DETAIL_CONSENT||typeof body.enabled!=='boolean'||typeof store.setDetailConsent!=='function')return json({error:'Detail consent required.'},400);
+      if(!await store.setDetailConsent(uid,body.enabled,DETAIL_CONSENT,now(),SYNC_CONSENT))return json({error:'Enable Strava ride sync first.'},403);
+      return json({enabled:body.enabled});
+    }
     if(['enable-map','disable-map'].includes(route)&&request.method==='POST'){
       const body=await readJson(request,4096);
       if(body.consentVersion!==MAP_CONSENT||typeof store.setMapConsent!=='function')return json({error:'Map consent required.'},400);
@@ -260,6 +272,9 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     if((route==='activities'||route==='activity-detail')&&request.method==='GET'){
       const c=await store.getConnection(uid);
       if(c?.syncConsentVersion!==SYNC_CONSENT||!hasScope(c.scope,'activity:read_all'))return json({error:'Enable ride sync first.'},403);
+      const withPlaces=detailId&&url.searchParams.get('places')==='1';
+      const withEnrichment=detailId&&url.searchParams.get('enrichment')==='1';
+      if((withPlaces||withEnrichment)&&!validDetailConsent(c,SYNC_CONSENT))return json({error:'Allow extended ride details first.'},403);
       const token=await accessToken({uid,store,config,fetchImpl,now});
       const endpoint=new URL('https://www.strava.com/api/v3/'+(detailId?'activities/'+detailId:'athlete/activities'));
       if(!detailId){const page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(page)||page<1||page>10000)return json({error:'Invalid page.'},400);endpoint.search=new URLSearchParams({page:String(page),per_page:'200'});}
@@ -275,20 +290,36 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       const raw=parseStravaJson(await response.text());
       const safe=row=>{const p=planApiRide(row,c.athlete.id);return p?JSON.parse(p.header.summaryJson):null;};
       const activity=detailId?safe(raw):null;
-      if(detailId&&url.searchParams.get('places')==='1'){
+      if(activity&&withEnrichment)activity.stravaDetailMetadata=selectedStravaMetadata(raw);
+      const withStreams=detailId&&url.searchParams.get('streams')==='1';
+      const stillAuthorized=async()=>{
+        const current=await store.getConnection(uid);
+        return current?.syncConsentVersion===SYNC_CONSENT&&current.syncConsentAt===c.syncConsentAt&&
+          hasScope(current.scope,'activity:read_all')&&String(current.athlete?.id)===String(c.athlete?.id)&&
+          (!(withPlaces||withEnrichment)||validDetailConsent(current,SYNC_CONSENT)&&current.detailConsentAt===c.detailConsentAt);
+      };
+      if(withPlaces&&!withStreams){
         if(!activity||activity.id!=='strava-export-'+detailId||activity.rideType!=='outdoor')return json({error:'Own outdoor activity unavailable.'},404);
-        // The selected activity only. This response is never cached or saved.
-        return json({activity,locations:stravaActivityCheckpoints(raw),rateLimit:extractRateLimits(response.headers)});
+        // Location streams remain server-side. Return only up to three
+        // checkpoints for this selected owner's ride, without persistence.
+        let locations=null;
+        try{locations=await fetchStravaLocationStreams(token,detailId,fetchImpl);}catch{}
+        if(!await stillAuthorized())return json({error:'Strava permission changed.'},403);
+        return json({activity,locations:stravaActivityCheckpoints(raw,locations),rateLimit:extractRateLimits(response.headers)});
       }
-      if(detailId&&activity&&url.searchParams.get('streams')==='1'){
-        const streams=await fetchStravaActivityDetailAndStreams(token,detailId,fetchImpl);
+      if(withStreams&&!activity)return json({error:'Own activity unavailable.'},404);
+      if(withStreams&&activity){
+        const includeLocation=Boolean(withPlaces&&activity.rideType==='outdoor');
+        const streams=await fetchStravaActivityDetailAndStreams(token,detailId,fetchImpl,includeLocation);
         if(streams.status===429)return json({error:'Strava rate limit reached.'},429);
         if(!streams.ok&&streams.status!==404)return json({error:'Strava streams unavailable.'},502);
-        const measurements=streams.ok?sanitizeStravaStreams(await streams.json()):{};
+        const rawStreams=streams.ok?await streams.json():null;
+        const measurements=sanitizeStravaStreams(rawStreams);
+        if(!await stillAuthorized())return json({error:'Strava permission changed.'},403);
         // Strava can supply estimated watts without a power meter. Zone and
         // interval analyses require a confirmed device measurement.
         if(raw.device_watts!==true)delete measurements.watts;
-        return json({activity,streams:measurements,rateLimit:extractRateLimits(streams.headers)});
+        return json({activity,streams:measurements,...(withPlaces?{locations:includeLocation?stravaActivityCheckpoints(raw,rawStreams):[]}:{}),rateLimit:extractRateLimits(streams.headers)});
       }
       return json(detailId?{activity,rateLimit:extractRateLimits(response.headers)}:{activities:Array.isArray(raw)?raw.map(safe).filter(Boolean):[],hasMore:Array.isArray(raw)&&raw.length===200,rateLimit:extractRateLimits(response.headers)});
     }

@@ -57,10 +57,10 @@ test('display slope uses recorded distance and elevation and stops at gaps',()=>
  assert.equal(graded[1].grade,4);assert.equal(graded[2].grade,undefined);
  assert.equal(graded[3].grade,10);assert.equal(samples[1].grade,undefined);
 });
-test('detail view offers loading for summaries and renders measured intervals without saving streams',()=>{
+test('detail view shows automatic loading status and renders measured intervals without saving streams',()=>{
  const root={innerHTML:'',insertAdjacentHTML(){},querySelector:()=>null};
- renderRideDetail(root,ride,{t:s=>s,onLoadStrava:()=>{}});
- assert.match(root.innerHTML,/data-load-strava/);assert.match(root.innerHTML,/SKC/);
+ renderRideDetail(root,ride,{t:s=>s,stravaLoadStatus:'Loading automatically'});
+ assert.match(root.innerHTML,/data-strava-load-status/);assert.doesNotMatch(root.innerHTML,/data-load-strava|GPX|TCX|FIT/);assert.match(root.innerHTML,/SKC/);
  const full=attachStravaLiveStreams(ride,response),parts=[];
  const range={value:'0',addEventListener(){},focus(){}},output={},values={};
  Object.assign(root,{insertAdjacentHTML:(position,html)=>parts.push(html),querySelector:s=>s==='input'?range:s==='output'?output:values,querySelectorAll:()=>[]});
@@ -111,7 +111,7 @@ test('stream endpoint enforces owner and consent and removes estimated watts',as
    Response.json({id:'1234',athlete:{id:athlete},sport_type:'Ride',start_date:ride.startedAt,distance:10000,moving_time:590,elapsed_time:600,device_watts:device});}});
  const request=token=>new Request('https://example.test/api/strava/activities/1234?streams=1',{headers:{authorization:'Bearer '+token}});
  assert.equal((await handler(request('other'))).status,401);consent=false;assert.equal((await handler(request('owner'))).status,403);
- consent=true;athlete='43';assert.equal((await (await handler(request('owner'))).json()).activity,null);assert.equal(calls.length,1);
+ consent=true;athlete='43';assert.equal((await handler(request('owner'))).status,404);assert.equal(calls.length,1);
  athlete='42';let data=await (await handler(request('owner'))).json();assert.equal(data.streams.watts,undefined);
  device=true;data=await (await handler(request('owner'))).json();assert.deepEqual(data.streams.watts,[100,120]);
 });

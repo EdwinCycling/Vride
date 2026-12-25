@@ -1,4 +1,5 @@
 import {HOUR_MS,DAY_MS,parseUtcInstant,validateUtcDay,coordinatePair,finiteCoordinate,normalizeThreeCheckpoints,distanceKm,unitSphere,chordSquared,meteorologicalWindVector,normalizeFromDegrees,vectorDirection} from './history-enrichment-policy.mjs';
+import {stravaOwnerLocation} from './history-strava-geo-policy.mjs';
 
 // No fetch or storage here. Caller loads official, versioned station files after
 // consent, and passes forward only station IDs and calendar dates, never ride GPS.
@@ -211,7 +212,24 @@ function observationsInWindow(records,from,to){
 }
 function metricsMissing(obs){return [obs.temperatureC===null?'temperature':null,obs.windSpeedMps===null?'wind-speed':null,obs.windSpeedMps>0&&obs.windDirectionStatus==='missing'?'wind-direction':null,obs.precipitation===null?'precipitation':null].filter(Boolean);}
 export function selectStationWeatherForRide({ride,stations,stationCatalog,observations,observationStore,approval,rules}){
- const {points,midpointDefinition}=normalizeThreeCheckpoints(ride,approval),catalog=asCatalog(stations,stationCatalog),policy=rulesWith(rules),decoded=asObservationStore(observations,observationStore);
+ const {points,midpointDefinition}=normalizeThreeCheckpoints(ride,approval);
+ return selectStationWeatherForPoints({points,midpointDefinition,stations,stationCatalog,observations,observationStore,rules});
+}
+/** Use only the selected owner's time-aligned Strava checkpoints. No location
+ * is sent to a station provider and no missing midpoint is inferred. */
+export function selectStravaStationWeather({locations,stations,stationCatalog,observations,observationStore,rules}){
+ if(!Array.isArray(locations)||!locations.length||locations.length>3)throw Error('Invalid Strava weather checkpoints');
+ const order=['start','midpoint','end'];let previous=-1,previousKind=-1;
+ const points=locations.map(location=>{
+  const p=stravaOwnerLocation(location,{stravaOwnerPlaceUse:true}),kind=order.indexOf(p.kind);
+  if(kind<=previousKind||!Number.isSafeInteger(p.at)||p.at<=previous)throw Error('Invalid Strava weather timestamps');
+  previous=p.at;previousKind=kind;return {...p,atMs:p.at,elevationM:null};
+ });
+ if(points.at(-1).atMs-points[0].atMs>14*DAY_MS)throw Error('Strava weather window too large');
+ return selectStationWeatherForPoints({points,midpointDefinition:'elapsed-time-route-sample',stations,stationCatalog,observations,observationStore,rules});
+}
+function selectStationWeatherForPoints({points,midpointDefinition,stations,stationCatalog,observations,observationStore,rules}){
+ const catalog=asCatalog(stations,stationCatalog),policy=rulesWith(rules),decoded=asObservationStore(observations,observationStore);
  const checkpoints=points.map(point=>{
   const candidates=stationCandidates(point,catalog,policy),qualifying=[];
   for(const c of candidates){const s=c.station;
@@ -229,7 +247,7 @@ export function selectStationWeatherForRide({ride,stations,stationCatalog,observ
   if(!top)return {...base,status:'missing',reason:candidates.length?'no-quality-observation-within-policy':'no-station-within-coverage-distance-elevation',station:null,observation:null};
   const {c,obs,missing,timeDeltaMinutes}=top,s=c.station;
   return {...base,status:missing.length?'partial':'observed',missing,
-   station:{provider:s.provider,id:s.stationId,name:s.stationName,distanceKm:point.sourceKind==='user-original-file'?Math.round(c.distance*10)/10:Math.round(c.distance),distanceBasis:point.sourceKind==='user-original-file'?'original-file-location':'confirmed-coarse-location',elevationM:s.elevationM,elevationDifferenceM:c.elevationDelta===null?null:Math.round(c.elevationDelta)},
+   station:{provider:s.provider,id:s.stationId,name:s.stationName,distanceKm:point.sourceKind==='user-original-file'?Math.round(c.distance*10)/10:Math.round(c.distance),distanceBasis:point.sourceKind==='user-original-file'?'original-file-location':point.sourceKind==='strava-owner-api'?'strava-shared-location':'confirmed-coarse-location',elevationM:s.elevationM,elevationDifferenceM:c.elevationDelta===null?null:Math.round(c.elevationDelta)},
    observation:{observedAt:obs.observedAt,timeOffsetMinutes:Math.round(timeDeltaMinutes*10)/10,datasetQuality:obs.datasetQuality,temperatureC:obs.temperatureC,windSpeedMps:obs.windSpeedMps,windFromDeg:obs.windFromDeg,windDirectionStatus:obs.windDirectionStatus,windVector:obs.windVector,precipitation:obs.precipitation,phenomena:obs.phenomena,measurementContext:obs.measurementContext},
    attribution:STATION_PROVIDERS[s.provider]};
  });

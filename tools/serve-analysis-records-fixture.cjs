@@ -2,12 +2,13 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),assets=path.join(root,'assets')+path.sep;
 const mime={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8',
- '.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'};
+ '.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.gz':'application/gzip'};
 http.createServer((req,res)=>{
  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
  let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);}catch{res.writeHead(400);res.end();return;}
  let file=null;
  if(pathname==='/analysis-records-browser.html')file=path.join(__dirname,'fixtures','analysis-records-browser.html');
+ else if(pathname==='/strava-enrichment-browser.html')file=path.join(__dirname,'fixtures','strava-enrichment-browser.html');
  else if(pathname.startsWith('/assets/')&&!pathname.split('/').some(p=>p.startsWith('.'))){
   const candidate=path.resolve(root,'.'+pathname);
   if(candidate.startsWith(assets)&&mime[path.extname(candidate)])file=candidate;
@@ -15,4 +16,4 @@ http.createServer((req,res)=>{
  if(!file){res.writeHead(404);res.end();return;}
  fs.readFile(file,(error,data)=>{if(error){res.writeHead(404);res.end();return;}
   res.writeHead(200,{'Content-Type':mime[path.extname(file)],'Cache-Control':'no-store'});res.end(req.method==='HEAD'?undefined:data);});
-}).listen(8793,'127.0.0.1',()=>console.log('Synthetic test: http://127.0.0.1:8793/analysis-records-browser.html'));
+}).listen(Number(process.env.PORT)||8793,'127.0.0.1',()=>console.log('Synthetic browser fixture ready.'));

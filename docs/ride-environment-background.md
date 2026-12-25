@@ -1,6 +1,10 @@
 # Ritweer en plaatsen
 
-De pagina **Analyse → Ritweer & plaatsen** toont de achtergrondtaak en de opgeslagen kolommen per Strava-buitenrit. Met **Automatisch bijwerken** schakelt de eigenaar de taak voor het hele eigen archief in. De taak loopt op Netlify elke vijf minuten, bewaart zijn voortgang en controleert het archief na afronding opnieuw. Pauzeren stopt nieuwe verwerking. Wissen verwijdert de opgeslagen verrijking en de OrangeStats-invoer.
+De huidige pagina **Analyse → Ritweer & plaatsen** toont beschikbare plaatsen en weer voor de gekozen eigen rit. De extra gegevens blijven tijdelijk in het geheugen. Eerder ingeschakelde achtergrondtaken zijn op deze pagina te pauzeren of te wissen. Zie [Strava-ritdetails, plaatsen en weer](strava-detail-enrichment.md) voor de huidige werking en grenzen.
+
+## Eerdere achtergrondimplementatie
+
+De onderstaande beschrijving documenteert de eerdere taak en historische invoer.
 
 ## Vergelijking met OrangeStats
 
@@ -8,7 +12,7 @@ In het gekoppelde Apps Script zijn de tijdgestuurde triggers `getWeatherActivity
 
 `getStravaActivityData` kiest het middelste punt uit de beschikbare coördinaten. `getWeatherActivityData` zoekt via Meteostat een station en gebruikt een afgerond uur rond de helft van de beweegtijd. De functie schrijft de uurwaarde vanaf kolom AM naar RawData en verwerkt maximaal negen kandidaten per uitvoering. `FindReverseGeo` roept `callCityAPI` op, dat `geo-info.co` gebruikt, en schrijft plaats, stad, gebied en land in afzonderlijke kolommen. De functie beperkt een uitvoering tot elf geslaagde opvragen en roept daarna `DeepDiveRide` aan.
 
-Vride gebruikt het werkelijke tijdsmidden van het originele bestand, een lokale plaatsindex en historische ERA5-modelwaarden. De bestaande OrangeStats-kolommen blijven apart herkenbaar, zodat stationmetingen en modelschattingen niet door elkaar raken.
+De eerdere achtergrondimplementatie gebruikte het tijdsmidden van een origineel bestand, een lokale plaatsindex en historische ERA5-modelwaarden. De nieuwe geselecteerde Strava-weergave gebruikt openbare stationsmetingen en toont eventuele oudere opgeslagen waarden afzonderlijk.
 
 ## Herkomst
 

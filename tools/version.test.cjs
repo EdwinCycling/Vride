@@ -25,12 +25,15 @@ test('new ride shell caches the matching immutable UI and ETA assets', () => {
  const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
  const dict=fs.readFileSync(path.join(root,'i18n.js'),'utf8');
  assert.match(sw,/const CACHE = 'icsa-shell-v\d+'/);
- for(const asset of ['assets/strava-sync.mjs?v=5','assets/ride-kpi-labels.js?v=2','assets/world-atlas-picker.js?v=6','assets/route-eta.mjs?v=1','assets/route-library-data.mjs?v=3','assets/route-library.mjs?v=9','assets/route-library-marmotte.json?v=1','assets/route-library.css?v=5','i18n.js?v=28','assets/landing-primary.css?v=4','assets/indoor-preparation.css?v=2','assets/indoor-preparation.mjs?v=2','assets/analysis-workspace.css?v=11','assets/analysis-workspace.mjs?v=26','assets/explore-workspace.css?v=1','assets/training-ui.css?v=6','assets/training-ui.mjs?v=9','assets/owner-training-data.mjs?v=3','assets/analysis-advanced.css?v=2','assets/explore-hub.mjs?v=6','assets/explore-private-map.css?v=4','assets/outdoor-route-creator-panel.css?v=2','assets/geo-basemap.css?v=1','assets/vendor/leaflet/leaflet.css','assets/strava-preview-intro.css?v=1','assets/strava-preview-intro.mjs?v=1','assets/tacx-fec.mjs?v=2','assets/ride-cornering.js?v=3','assets/cockpit-effort-motion.mjs','assets/ride-hud-layout.js?v=4','assets/warmup-cockpit.mjs?v=3','assets/outside-weather.mjs','assets/near-tree-lod.mjs?v=2','assets/world-landscape-art.js?v=5','assets/landscape-habitats.js?v=4']){
+ for(const asset of ['assets/strava-sync.mjs?v=5','assets/ride-kpi-labels.js?v=2','assets/world-atlas-picker.js?v=6','assets/route-eta.mjs?v=1','assets/route-library-data.mjs?v=3','assets/route-library.mjs?v=9','assets/route-library-marmotte.json?v=1','assets/route-library.css?v=5','i18n.js?v=28','assets/landing-primary.css?v=4','assets/indoor-preparation.css?v=2','assets/indoor-preparation.mjs?v=2','assets/analysis-workspace.css?v=13','assets/analysis-workspace.mjs?v=28','assets/explore-workspace.css?v=1','assets/training-ui.css?v=6','assets/training-ui.mjs?v=9','assets/owner-training-data.mjs?v=3','assets/analysis-advanced.css?v=2','assets/explore-hub.mjs?v=7','assets/explore-private-map.css?v=5','assets/outdoor-route-creator-panel.css?v=2','assets/geo-basemap.css?v=1','assets/vendor/leaflet/leaflet.css','assets/strava-preview-intro.css?v=1','assets/strava-preview-intro.mjs?v=1','assets/tacx-fec.mjs?v=2','assets/ride-cornering.js?v=3','assets/cockpit-effort-motion.mjs','assets/ride-hud-layout.js?v=4','assets/warmup-cockpit.mjs?v=3','assets/outside-weather.mjs','assets/near-tree-lod.mjs?v=2','assets/world-landscape-art.js?v=5','assets/landscape-habitats.js?v=4']){
   assert.ok(sw.includes('/'+asset),asset);
   assert.ok(route.includes('/'+asset),asset);
   assert.ok(fs.existsSync(path.join(root,asset.split('?')[0])),asset);
  }
- const hub=fs.readFileSync(path.join(root,'assets/explore-hub.mjs'),'utf8');const map=fs.readFileSync(path.join(root,'assets/explore-private-map.mjs'),'utf8');for(const asset of ['explore-private-map.mjs','outdoor-route-creator-panel.mjs','explore-workspace.mjs','explore-original-gps.mjs','explore-owner-geometry.mjs']){assert.ok((hub+map).includes('./'+asset),asset);assert.ok(sw.includes('/assets/'+asset+"'"),asset);assert.ok(fs.existsSync(path.join(root,'assets',asset)),asset);}
+ const hub=fs.readFileSync(path.join(root,'assets/explore-hub.mjs'),'utf8');const map=fs.readFileSync(path.join(root,'assets/explore-private-map.mjs'),'utf8');
+ for(const asset of ['strava-ride-map.mjs','outdoor-route-creator-panel.mjs'])assert.ok(hub.includes('./'+asset),asset);
+ for(const asset of ['explore-workspace.mjs','explore-original-gps.mjs','explore-owner-geometry.mjs']){assert.ok(map.includes('./'+asset),asset);assert.ok(sw.includes('/assets/'+asset+"'"),asset);assert.ok(fs.existsSync(path.join(root,'assets',asset)),asset);}
+ for(const asset of ['strava-enrichment-columns.mjs','strava-ride-enrichment-ui.mjs','strava-selected-details.mjs','strava-detail-consent.mjs','strava-station-weather-client.mjs','strava-station-weather-worker.mjs?v=1']){assert.ok(sw.includes('/assets/'+asset),asset);assert.ok(fs.existsSync(path.join(root,'assets',asset.split('?')[0])),asset);}
  assert.ok(dict.includes('/locales.json?v=35'));
  assert.ok(sw.includes('/locales.json?v=35'));
  assert.ok(sw.includes('/assets/training-session-ftp.mjs'));
@@ -42,11 +45,11 @@ test('SKC dashboard and its dependencies are available offline', () => {
  const workspace=fs.readFileSync(path.join(root,'assets/analysis-workspace.mjs'),'utf8');
  const css=fs.readFileSync(path.join(root,'assets/analysis-workspace.css'),'utf8');
  const view=fs.readFileSync(path.join(root,'assets/analysis-skc-view.mjs'),'utf8');
- for(const asset of ['analysis-skc.css?v=1','analysis-skc-view.mjs?v=1','analysis-skc-model.mjs']){
+ for(const asset of ['analysis-skc.css?v=1','analysis-skc-view.mjs?v=2','analysis-skc-model.mjs']){
   assert.ok(sw.includes('/assets/'+asset),asset);
   assert.ok(fs.existsSync(path.join(root,'assets',asset.split('?')[0])),asset);
  }
  assert.ok(css.includes('./analysis-skc.css?v=1'));
- assert.ok(workspace.includes('./analysis-skc-view.mjs?v=1'));
+ assert.ok(workspace.includes('./analysis-skc-view.mjs?v=2'));
  assert.ok(view.includes('./analysis-skc-model.mjs'));
 });

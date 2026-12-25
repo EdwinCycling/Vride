@@ -105,36 +105,3 @@ export function mountReverseGeoRide({host,record,locale='nl'}){
  box.append(el('small','aw-muted',nl?'BAG / GeoNames · plaatsen zijn waar nodig benaderd.':'BAG / GeoNames · places are approximate where applicable.'));
  host.append(box);
 }
-
-
-/** Explicit, one-ride lookup. No API locations or derived labels are saved. */
-export function mountStravaRidePlaces({host,ride,owner,getOwner,request,lookup,locale='nl'}){
- if(typeof request!=='function'||typeof lookup!=='function'||!['strava-api','strava-export'].includes(ride?.source)||
-  ride.rideType!=='outdoor'||!/^strava-export-[1-9]\d{0,29}$/.test(ride.id))return ()=>{};
- const nl=locale.startsWith('nl'),tr=(a,b)=>nl?a:b,box=el('section','aw-panel aw-geo-panel');
- box.append(el('h3','',tr('Plaatsen uit Strava','Places from Strava')),
-  el('p','aw-muted',tr('Vraag voor deze rit de beschikbare start- en eindlocatie op bij Strava. Plaatsnamen worden op dit apparaat berekend en niet opgeslagen.','Request the available start and finish locations for this ride from Strava. Place names are calculated on this device and are not saved.')));
- const output=el('div','aw-geo-results'),status=el('p','aw-muted');status.setAttribute('role','status');
- let controller=null,disposed=false;
- const valid=()=>!disposed&&host.isConnected&&getOwner()===owner;
- const clear=btn(tr('Wis weergave','Clear view'),()=>{controller?.abort();output.replaceChildren();status.textContent='';load.disabled=false;clear.disabled=true;});
- const load=btn(tr('Laad plaatsen van deze Strava-rit','Load places for this Strava ride'),async()=>{
-  if(!valid())return;controller?.abort();controller=new AbortController();const signal=controller.signal;
-  load.disabled=true;clear.disabled=true;output.replaceChildren();status.textContent=tr('Plaatsen ophalen…','Loading places…');
-  try{
-   const response=await request(ride.id.slice(14),owner,signal);
-   if(!valid()||signal.aborted)return;
-   if(!response.ok)throw Error('Strava unavailable');
-   const points=matchedStravaCheckpoints(ride,response.data);
-   if(!points.length){status.textContent=tr('Strava heeft voor deze rit geen bruikbare locaties teruggegeven.','Strava returned no usable locations for this ride.');return;}
-   const labels=await lookup(owner,points);
-   if(!valid()||signal.aborted||!labels)return;
-   if(labels.length!==points.length)throw Error('Invalid place results');
-   for(const label of labels){const row=el('div','aw-geo-row');row.append(el('strong','',kinds[label.kind]?.[nl?0:1]||label.kind),el('span','',geoLabelText(label,locale)));output.append(row);}
-   status.textContent=tr('Tijdelijke weergave · BAG / GeoNames. Plaatsen kunnen benaderd zijn.','Temporary view · BAG / GeoNames. Places may be approximate.');clear.disabled=false;
-  }catch{if(valid()&&!signal.aborted)status.textContent=tr('Plaatsen konden niet worden geladen. Controleer de Strava-koppeling en probeer opnieuw.','Could not load places. Check the Strava connection and try again.');}
-  finally{if(valid()&&!signal.aborted)load.disabled=false;}
- });
- clear.disabled=true;box.append(load,clear,status,output);host.append(box);
- return ()=>{disposed=true;controller?.abort();output.replaceChildren();box.remove();};
-}

@@ -133,14 +133,12 @@ function line(rows,key,color,unit,end,t){
   }
   return `<div class="detail-trace"><svg viewBox="0 0 595 122" preserveAspectRatio="none" role="img" aria-label="${esc(unit)}"><path class="detail-gridlines" d="M55,12H580 M55,54H580 M55,96H580"/><text x="0" y="16">${esc(max.toFixed(1))}</text><text x="0" y="58">${esc(mid.toFixed(1))}</text><text x="0" y="100">${esc(min.toFixed(1))}</text><text x="55" y="116">0:00</text><text x="580" y="116" text-anchor="end">${seconds(end)}</text><path d="${path.join(' ')}" fill="none" stroke="${color}" stroke-width="2.1" vector-effect="non-scaling-stroke"/><line data-detail-cursor x1="55" x2="55" y1="8" y2="100" stroke="#1b2b29" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg></div>`;
 }
-export function renderRideDetail(root, activity, { t, thresholds=[], heartThresholds=[], referenceLabel='', onLoadStrava=null }){
+export function renderRideDetail(root, activity, { t, thresholds=[], heartThresholds=[], referenceLabel='', stravaLoadStatus='' }){
   const strava=['strava-api','strava-export'].includes(activity.source);
   const deriveGrade=strava&&Array.isArray(activity.samples)&&!activity.samples.some(p=>Number.isFinite(p?.grade));
   const d=summarizeDetail(deriveGrade?withStravaDisplayGrade(activity.samples):activity.samples,thresholds,heartThresholds);
   if(d.rows.length<2){
-    root.innerHTML=panel(t('Detailed analysis'),`<p class="detail-muted">${esc(t('This ride has summary data only. Recorded time-series are needed for profiles, zones, splits and interval records.'))}</p>${onLoadStrava?`<button type="button" class="detail-load" data-load-strava>${esc(t('Load Strava measurements'))}</button><p class="detail-muted" data-load-status role="status">${esc(t('Loads measurements for this ride from your connected Strava account for this view only.'))}</p>`:''}${strava?`<p class="detail-muted">${esc(t('For a Strava ride, add its matching original GPX, TCX or FIT file using the button below the overview.'))}</p>`:''}`)+skcPanel(activity,t);
-    const button=root.querySelector('[data-load-strava]'),status=root.querySelector('[data-load-status]');
-    if(button&&status)button.onclick=async()=>{button.disabled=true;status.textContent=t('Loading Strava measurements…');try{await onLoadStrava();}catch(error){if(!button.isConnected)return;button.disabled=false;status.textContent=t(error?.status===429?'Strava rate limit reached. Try again later.':error?.status===403||error?.status===401?'Enable Strava ride sync and reconnect if needed.':error?.status===404||error?.status===503?'Strava service is unavailable here. Check the connection or use the Netlify functions.':'Strava measurements could not be loaded or did not match this ride.');}};
+    root.innerHTML=panel(t('Detailed analysis'),`<p class="detail-muted">${esc(t('This ride has summary data only. Recorded time-series are needed for profiles, zones, splits and interval records.'))}</p>${stravaLoadStatus?`<p class="detail-muted" data-strava-load-status role="status">${esc(stravaLoadStatus)}</p>`:''}`)+skcPanel(activity,t);
     return;
   }
   const end=Math.max(d.rows.at(-1).elapsed,detailNumber(activity.durationSeconds)||0);

@@ -151,3 +151,12 @@
  #exploreWorkspaceDialog .vx-hub-nav-group:last-child{flex-basis:100%;align-items:center}
  #exploreWorkspaceDialog .vx-hub-nav-group:last-child h3{display:block;flex-basis:100%;margin:1px 2px 0;color:#c0d8cf;font-size:10px}
 }
+
+#exploreWorkspaceDialog .vx-hub-explanation{display:grid;gap:12px;max-width:760px;padding:22px;background:#fff;border:1px solid var(--vx-line);border-radius:14px;color:var(--vx-ink)}
+#exploreWorkspaceDialog .vx-hub-explanation h3,#exploreWorkspaceDialog .vx-hub-explanation p{margin:0}
+#exploreWorkspaceDialog .vx-hub-explanation p{color:var(--vx-muted);line-height:1.55}
+#exploreWorkspaceDialog .vx-hub-explanation .vx-hub-nav-help{margin:0;color:var(--vx-muted);font-size:13px}
+#exploreWorkspaceDialog .vx-hub-route-field{display:grid;gap:5px;font-size:13px;font-weight:700;color:var(--vx-ink)}
+#exploreWorkspaceDialog .vx-hub-route-field :is(input,select){box-sizing:border-box;width:100%;min-height:42px;padding:8px 10px;border:1px solid #aebfb7;border-radius:8px;background:#fff;color:var(--vx-ink);font:inherit;font-weight:500}
+#exploreWorkspaceDialog .vx-hub-explanation .vx-hub-link{width:fit-content;background:var(--vx-green);color:#fff;padding:9px 16px}
+#exploreWorkspaceDialog .vx-hub-explanation :focus-visible{outline:2px solid var(--vx-green);outline-offset:3px}
