@@ -2044,6 +2044,7 @@ import { createLeckhamptonTerrain } from './assets/native-loop-region.mjs';
 import { nativeLeckContains, leckRegionBase, buildNativeLeckTerrain } from './assets/native-leckhampton-terrain.mjs';
 import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs';
 import {blendDetachedBayPienzaRelief} from './assets/bay-pienza-landscape.mjs';
+import {softenTuscanGatewayEscarpment} from './assets/tuscan-gateway-escarpment.mjs?v=1';
 import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs';
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
@@ -4206,6 +4207,10 @@ if (WORLD_ROUTE) {
     leuvenSkirtAudit=blendLeuvenDistantSkirts({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples,nearest:nearRoad,protectedWater:(x,z)=>pineWaterHabitatProtection(x,z)>.03});
   }
   if(!XMAS&&worldRouteGraph.segments.some(segment=>segment.bayPienzaReview?.id==='bay-to-pienza-high')){const stamp=performance.now(),relief=blendDetachedBayPienzaRelief({heights:H,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples,protectedLand:(x,z)=>z>worldShorelineZ(x)-90||pineWaterHabitatProtection(x,z)>.03});if(testTrainerEnabled)document.documentElement.dataset.bayPienzaLandscape=JSON.stringify({...relief,milliseconds:+(performance.now()-stamp).toFixed(1)});}
+  if(!XMAS&&worldRouteGraph.segments.some(segment=>segment.bayPienzaReview?.id==='bay-to-pienza-high')){
+    const stamp=performance.now(),cliff=softenTuscanGatewayEscarpment({heights:H,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples,nearest:nearRoad,protectedLand:(x,z)=>z>worldShorelineZ(x)-90||pineWaterHabitatProtection(x,z)>.03});
+    if(testTrainerEnabled&&localTestParams?.get('audit')==='tuscan-cliff'){const proof={...cliff,milliseconds:+(performance.now()-stamp).toFixed(1)};window.__qaTuscanCliff=()=>proof;}
+  }
   if (localTestParams?.get('audit')==='roadbed') {
     document.documentElement.dataset.roadbedAudit = JSON.stringify(auditRoadbed({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples}));
   }
