@@ -28,14 +28,14 @@ const privateRoutes = new Set([
 const crypto = require('node:crypto');
 const betaRoot=path.join(root,'assets','beta-route-packages');
 const betaAllowed=new Set([betaRoot]);
-const betaRuntime=Object.freeze({coast:['viewer.mjs'],sellaronda:['viewer.mjs'],france:['viewer.mjs','bounded-source-edge-seam.mjs','exact-road-footprint-clip.mjs','huez-scene.mjs']});
+const betaRuntime=Object.freeze({coast:['viewer.mjs'],sellaronda:['viewer.mjs'],france:['viewer.mjs','bounded-source-edge-seam.mjs','exact-road-footprint-clip.mjs','huez-scene.mjs','scene/huez-church.mjs','scene/huez-dutch-crowd.mjs','croix/summit-monument.mjs','sella/sella-roof-facets.mjs']});
 for(const [id,modules] of Object.entries(betaRuntime)){
  const dir=path.join(betaRoot,id),manifestPath=path.join(dir,'manifest.json');
  if(!fs.existsSync(manifestPath))continue;
  const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
  if(manifest.schema!=='vride.route-beta-preview.v1'||manifest.packageId!==id||!['trainer','saveRide','worldConnection','fullRoute'].every(k=>manifest.gates?.[k]===false)||!Array.isArray(manifest.previews))throw Error('Unsafe beta manifest '+id);
  betaAllowed.add(dir);betaAllowed.add(manifestPath);
- for(const mod of modules){const p=path.join(dir,mod);if(fs.existsSync(p))betaAllowed.add(p);else if(manifest.previews.length)throw Error('Missing reviewed beta viewer module '+id+'/'+mod);}
+ for(const mod of modules){const p=path.join(dir,mod);if(fs.existsSync(p)){betaAllowed.add(p);for(let parent=path.dirname(p);parent!==dir;parent=path.dirname(parent))betaAllowed.add(parent);}else if(manifest.previews.length)throw Error('Missing reviewed beta viewer module '+id+'/'+mod);}
  const items=[];for(const preview of manifest.previews){if(!Array.isArray(preview.assets)||preview.assets.reduce((n,a)=>n+a.byteLength,0)>8*1024*1024)throw Error('Oversize beta preview '+id);items.push(...preview.assets);}
  if(manifest.sourceOfferArtifact)items.push(manifest.sourceOfferArtifact);
  for(const asset of items){if(!/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:json|f32|bin|webp|jpg|jpeg|png|glb|gz)$/i.test(asset.url))throw Error('Unsafe beta asset/path');const p=path.join(dir,asset.url),bytes=fs.readFileSync(p);if(bytes.byteLength!==asset.byteLength||bytes.byteLength>8*1024*1024||crypto.createHash('sha256').update(bytes).digest('hex')!==asset.sha256.toLowerCase())throw Error('Beta asset integrity '+id+'/'+asset.url);betaAllowed.add(p);}
