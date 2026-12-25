@@ -1,7 +1,7 @@
 """Offline audit: raw-integer LAS point reconstruction, holds, and adjacency."""
-import hashlib,json,pathlib,unittest,statistics
+import hashlib,json,pathlib,unittest,statistics,tempfile
 import numpy as np
-from sellaronda_pordoi_corridor_proof import grade_fit
+from sellaronda_pordoi_corridor_proof import grade_fit,tracked_manifest_sha256
 ROOT=pathlib.Path(__file__).resolve().parents[1];D=ROOT/'docs'/'route-candidates'
 def load(name):return json.loads((D/name).read_text(encoding='utf-8-sig'))
 class CorridorProof(unittest.TestCase):
@@ -10,9 +10,15 @@ class CorridorProof(unittest.TestCase):
  def xyz(self,ref):
   name,i=ref;t=self.source['tiles'][name];raw=t['selectedRawIntegerPointsByOrdinal'][str(i)];self.assertEqual(raw[3],2);return np.array([a*b+c for a,b,c in zip(raw[:3],t['scaleXYZ'],t['offsetXYZ'])])
  def test_manifest_and_source_integrity(self):
-  self.assertEqual(self.proof['visualReviewManifestSHA256'],hashlib.sha256((D/'pordoi-corridor-review-window.json').read_bytes()).hexdigest());self.assertEqual(self.proof['orthophotoSourceSHA256'],self.review['orthophotoSha256']);self.assertEqual(self.source['license'],'CC BY 4.0');self.assertEqual(sum(len(t['selectedRawIntegerPointsByOrdinal']) for t in self.source['tiles'].values()),3596)
+  self.assertEqual(self.proof['visualReviewManifestSHA256'],tracked_manifest_sha256(D/'pordoi-corridor-review-window.json'));self.assertEqual(self.proof['orthophotoSourceSHA256'],self.review['orthophotoSha256']);self.assertEqual(self.source['license'],'CC BY 4.0');self.assertEqual(sum(len(t['selectedRawIntegerPointsByOrdinal']) for t in self.source['tiles'].values()),3596)
   for tile in self.source['tiles'].values():
    self.assertEqual(tile['pointCountWholeTile'],sum(tile['classHistogram'].values()));self.assertTrue(all(len(p)==4 and p[3]==2 and all(isinstance(v,int) for v in p) for p in tile['selectedRawIntegerPointsByOrdinal'].values()))
+ def test_tracked_manifest_hash_is_line_ending_neutral(self):
+  tracked=(D/'pordoi-corridor-review-window.json').read_bytes().replace(b'\r\n',b'\n'); expected=self.proof['visualReviewManifestSHA256']
+  with tempfile.TemporaryDirectory() as d:
+   p=pathlib.Path(d)/'review.json'
+   for data in (tracked,tracked.replace(b'\n',b'\r\n')):
+    p.write_bytes(data);self.assertEqual(tracked_manifest_sha256(p),expected)
  def test_reconstruct_measurements_without_raw_files(self):
   for s in self.proof['sections']:
    center=np.array(s['axisXY']);t=np.array(s['tangentXY']);n=np.array(s['normalXY']);pts=np.asarray([self.xyz(ref) for ref in s['centralAllClass2Refs']]);self.assertTrue(np.all(abs((pts[:,:2]-center)@t)<=2.500001));self.assertTrue(np.all(abs((pts[:,:2]-center)@n)<=1.200001));self.assertEqual(sum(s['orthophotoGridMask'])/25,s['orthophotoGridRoadlikeFraction']); self.assertTrue(set(map(tuple,s['centralRoadlikeClass2Refs'])).issubset(set(map(tuple,s['centralAllClass2Refs']))))
