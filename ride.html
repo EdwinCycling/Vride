@@ -1984,6 +1984,9 @@ import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastE
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
 import { makeOpenSky } from './assets/landscape-sky.js?v=2';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=4';
+import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
+import { coastalGroundMask, buildCoastalGroundTexture, patchCoastalGroundShading } from './assets/coastal-ground.mjs?v=1';
+import { buildCoastalReliefTerrain } from './assets/coastal-relief.mjs?v=1';
 import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=9';
 import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landmarks.js?v=2';
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=7';
@@ -4093,7 +4096,7 @@ for(let i=0;i<pinnedIndices.length;i++){
 if(totalPinned!==oldGround.coreCount)throw Error('Incomplete old terrain pinning');
 }
 const bourgTiles = BOURG ? bourgModule.makeBourgTiles(THREE,bourgContext,baseMeshH) : [];
-let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null,flandersCorridorTerrain=null;
+let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null,flandersCorridorTerrain=null,coastalReliefTerrain=null,coastDryWaterMask=null;
 let tuesdaySpiralTerrain=WORLD_TUESDAY?(await import('./assets/tuesday-spiral-terrain.mjs')).buildTuesdaySpiralTerrain({THREE,points:P,rights:R,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},coarseHeightAt:baseMeshH,fbm}):null;
 if(tuesdaySpiralTerrain&&testTrainerEnabled)document.documentElement.dataset.tuesdaySpiralTerrain=JSON.stringify(tuesdaySpiralTerrain.audit);
 const tIdx = new Uint32Array(TG * TZ * 6);
@@ -4111,6 +4114,7 @@ function meshH(x,z){
  if(nativeValleyTerrain){const y=nativeValleyTerrain.heightAt(x,z);if(y!==null)return y;}
  if(nativeLeckTerrain){const y=nativeLeckTerrain.heightAt(x,z);if(y!==null)return y;}
  if(flandersCorridorTerrain){const y=flandersCorridorTerrain.heightAt(x,z);if(y!==null)return y;}
+ if(coastalReliefTerrain){const y=coastalReliefTerrain.heightAt(x,z);if(y!==null)return y;}
  if(QA_SELLA)return sellaUrbanTerrainAt(x,z)??sellaFineTerrainAt(x,z)??sellaQa.terrainAt(x,z);
  for(const tile of bourgTiles){const y=tile.height(x,z);if(y!==null)return y;}
  return baseMeshH(x,z);
@@ -4189,6 +4193,9 @@ if(WORLD_ROUTE&&!XMAS){
  if(testTrainerEnabled)document.documentElement.dataset.nativeLeckTerrain=JSON.stringify(nativeLeckTerrain.audit);
  flandersCorridorTerrain=buildFlandersCorridorTerrain({THREE,noise:{fbm},coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples});
  if(flandersCorridorTerrain&&testTrainerEnabled)document.documentElement.dataset.flandersCorridorTerrain=JSON.stringify(flandersCorridorTerrain.audit);
+ coastDryWaterMask=coastalCreekMask(worldRouteSamples,nearRoad);
+ coastalReliefTerrain=buildCoastalReliefTerrain({THREE,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},samples:worldRouteSamples,shore:worldShorelineZ,nearest:nearRoad,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,8)||coastDryWaterMask(x,z)});
+ if(coastalReliefTerrain&&testTrainerEnabled&&localTestParams?.get('audit')==='coastal-habitat')document.documentElement.dataset.coastalRelief=JSON.stringify(coastalReliefTerrain.audit);
 }
 if(WORLD_ROUTE&&!XMAS){
  const native=await import('./assets/native-mountain-death-world.mjs');const points=native.DEATH_NATIVE.samples.map(p=>native.DEATH_FRAME.toWorld(p));
@@ -4275,6 +4282,7 @@ const white = new THREE.Color(1,1,1), tMix = new Float32Array(TW*TH*2);
         shade.set(result.shade);
         for(let k=0;k<result.cavity.length;k++) {const f=result.cavity[k];tCol[k*3]*=f;tCol[k*3+1]*=f;tCol[k*3+2]*=f;}
         tGeo.attributes.aShade.needsUpdate=true;tGeo.attributes.color.needsUpdate=true;
+        coastalReliefTerrain?.refresh(tGeo);
       }).catch(()=>{}).finally(()=>lightingWorker.terminate());
     });
   } else if (!WORLD_ROUTE) {
@@ -4318,6 +4326,8 @@ const landscapeArt = WORLD_ROUTE && !XMAS;
 const landscapeZones = landscapeArt ? makeLandscapeZones(worldRouteGraph.segments) : [];
 const landscapeFields = landscapeArt ? makeFieldMap(THREE, canvas2d) : null;
 const canyonRockVisualEnabled={value:1};
+const coastalGroundEnabled={value:1};
+const coastalGroundTexture=WORLD_ROUTE&&!XMAS?buildCoastalGroundTexture({samples:worldRouteSamples,shore:worldShorelineZ,ground:meshH,nearest:nearRoad,relief:(x,z)=>coastalReliefTerrain?.deltaAt(x,z)??0,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||coastDryWaterMask?.(x,z)}):null;
 terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
   s.uniforms.uBourgSnowGuard = {value:(BOURG || TELEGRAPHE || CROIX || FRANCE_QA) && !XMAS ? 1 : 0};
   s.uniforms.uRock = { value: rockMap }; s.uniforms.uSand = { value: imgTex(imgGravel,true) }; s.uniforms.uSunAmt = uSunAmt; s.uniforms.uHazeCol = { value: hazeCol };
@@ -4356,6 +4366,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
   if (WORLD_ROUTE && !XMAS) patchSaharaDuneShading(s,THREE,worldRouteSamples);
   if (landscapeArt) patchLandscapeShader(s, THREE, landscapeFields, landscapeZones, true);
   if (WORLD_ROUTE && !XMAS) patchWindCanyonRockShading(s,THREE,worldRouteSamples,canyonRockVisualEnabled);
+  if(coastalGroundTexture)patchCoastalGroundShading(s,THREE,coastalGroundTexture,coastalGroundEnabled);
 };
 // Share the terrain attributes across spatial tiles, so only visible terrain is drawn.
 if(BOURG)bourgRockfaceDetailModule.applyBourgRockfaceDetail(terrainMat);
@@ -4372,7 +4383,7 @@ if (FRANCE_QA) {
     const x1=Math.min(TG,x0+tileSize),z1=Math.min(TZ,z0+tileSize);
     const indices=new Uint32Array((x1-x0)*(z1-z0)*6); let write=0,minY=Infinity,maxY=-Infinity;
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const h=H[z*TW+x];minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
-    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
+    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
     const geo=new THREE.BufferGeometry();
     for(const name of ['position','normal','uv','color','aMix','aShade']) geo.setAttribute(name,tGeo.getAttribute(name));
     geo.setIndex(new THREE.BufferAttribute(indices.subarray(0,write),1));
@@ -4385,6 +4396,7 @@ if (FRANCE_QA) {
   terrain=new THREE.Mesh(tGeo,terrainMat); terrain.receiveShadow=true; terrain.castShadow=true;
 }
 if(tuesdaySpiralTerrain)terrain.add(tuesdaySpiralTerrain.mesh(terrainMat));
+if(coastalReliefTerrain)coastalReliefTerrain.mount(terrain,terrainMat,tGeo);
 terrain.visible = !PORDOI && !HOEK_F1;
 let updateGardenaFineStream=()=>{};
 if(GARDENA&&QA_GARDENA_FINE_STREAM){
@@ -4924,7 +4936,7 @@ const regionalSetLayer=WORLD_ROUTE&&!XMAS ? mountRouteSetPieces(THREE,scene,
  planRouteSetPieces({samples:worldRouteSamples,ground:meshH,near:nearRoad,shore:worldShorelineZ,isWater:(x,z)=>z>worldShorelineZ(x)+25||pinePondContains(x,z,2)}),
  localTestParams?.get('audit')==='regional'?r=>document.documentElement.dataset.regionalSets=JSON.stringify(r):null) : null;
 regionalSetLayer?.setDetail(settings.graphicsDetail);
-const settlementCreek=WORLD_ROUTE&&!XMAS?coastalCreekMask(worldRouteSamples,nearRoad):null;
+const settlementCreek=WORLD_ROUTE&&!XMAS?(coastDryWaterMask??coastalCreekMask(worldRouteSamples,nearRoad)):null;
 const settlementSites=settlementCreek?planSettlementKit({
  segments:worldRouteGraph.segments,samples:worldRouteSamples,ground:meshH,near:nearRoad,isWater:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z)
 }):[];
@@ -4982,6 +4994,11 @@ if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
    }
    if(regionCuts)placements.push(...regionCuts.plants);
    if(drySceneryPlan)placements.push(...drySceneryPlan.plants);
+   if(WORLD_ROUTE){
+    const coastalPlants=planCoastalMarram({samples:worldRouteSamples,nearest:nearRoad,ground:meshH,shore:worldShorelineZ,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:[...settlementFootprints,...placements],relief:(x,z)=>coastalReliefTerrain?.deltaAt(x,z)??0,sandWeight:(x,z)=>coastalGroundMask(x,z,{shore:worldShorelineZ,ground:meshH,nearest:nearRoad,relief:(x,z)=>coastalReliefTerrain?.deltaAt(x,z)??0,water:(u,v)=>coastDryWaterMask?.(u,v)||pinePondContains(u,v,3)})});
+    placements.push(...coastalPlants);
+    if(testTrainerEnabled&&localTestParams?.get('audit')==='coastal-habitat')window.__qaCoastalHabitat=()=>({count:coastalPlants.length,byEdge:coastalPlants.reduce((n,p)=>(n[p.edge]=(n[p.edge]||0)+1,n),{}),plants:coastalPlants});
+   }
    nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
   }
 }
@@ -5031,7 +5048,7 @@ if (WORLD_ROUTE) {
   }
   updateWorldTerrainDetail = (x,z) => {
     if(!Number.isFinite(x)||!Number.isFinite(z)) return;
-    if(tuesdaySpiralTerrain&&x>=tuesdaySpiralTerrain.ox-cfg.halfSize&&x<=tuesdaySpiralTerrain.ox+tuesdaySpiralTerrain.size+cfg.halfSize&&z>=tuesdaySpiralTerrain.oz-cfg.halfSize&&z<=tuesdaySpiralTerrain.oz+tuesdaySpiralTerrain.size+cfg.halfSize||nativeValleyTerrain&&nativeValleyContains(x,z,cfg.halfSize+150)||nativeLeckTerrain&&nativeLeckContains(x,z,cfg.halfSize+150)||flandersCorridorTerrain&&x>=flandersCorridorTerrain.hole.x0-cfg.halfSize&&x<=flandersCorridorTerrain.hole.x1+cfg.halfSize&&z>=flandersCorridorTerrain.hole.z0-cfg.halfSize&&z<=flandersCorridorTerrain.hole.z1+cfg.halfSize){if(detailMesh)detailMesh.visible=false;detailCenter=null;return;}
+    if(tuesdaySpiralTerrain&&x>=tuesdaySpiralTerrain.ox-cfg.halfSize&&x<=tuesdaySpiralTerrain.ox+tuesdaySpiralTerrain.size+cfg.halfSize&&z>=tuesdaySpiralTerrain.oz-cfg.halfSize&&z<=tuesdaySpiralTerrain.oz+tuesdaySpiralTerrain.size+cfg.halfSize||nativeValleyTerrain&&nativeValleyContains(x,z,cfg.halfSize+150)||nativeLeckTerrain&&nativeLeckContains(x,z,cfg.halfSize+150)||flandersCorridorTerrain&&x>=flandersCorridorTerrain.hole.x0-cfg.halfSize&&x<=flandersCorridorTerrain.hole.x1+cfg.halfSize&&z>=flandersCorridorTerrain.hole.z0-cfg.halfSize&&z<=flandersCorridorTerrain.hole.z1+cfg.halfSize||coastalReliefTerrain&&x>=coastalReliefTerrain.hole.x0-cfg.halfSize&&x<=coastalReliefTerrain.hole.x1+cfg.halfSize&&z>=coastalReliefTerrain.hole.z0-cfg.halfSize&&z<=coastalReliefTerrain.hole.z1+cfg.halfSize){if(detailMesh)detailMesh.visible=false;detailCenter=null;return;}
     if(detailMesh)detailMesh.visible=true;
     const now=performance.now();
     if(detailCenter && Math.hypot(x-detailCenter.x,z-detailCenter.z)<cfg.updateDistance) return;
