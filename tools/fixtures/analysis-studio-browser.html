@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analysewerkplaats · synthetische proef</title>
+<link rel="stylesheet" href="/assets/analysis-workspace.css">
+<link rel="stylesheet" href="/assets/analysis-skc.css">
+<link rel="stylesheet" href="/assets/analysis-advanced.css">
+<link rel="stylesheet" href="/assets/analysis-ride-insights.css">
+</head><body><h1>Analysewerkplaats</h1><p>Lokale proef met 1.760 fictieve ritten.</p>
+<button id="open">Open analyse</button><dialog id="analysisWorkspaceDialog"></dialog>
+<script type="module">
+import {mountAnalysisWorkspace} from '/assets/analysis-workspace.mjs?v=29';
+const translations=await fetch('/locales.json').then(r=>r.json()).then(data=>data.nl);
+const years=Array.from({length:15},(_,i)=>2012+i);
+const rides=Array.from({length:1760},(_,i)=>{
+ const year=2012+Math.min(14,Math.floor(i/118));
+ const day=(i%118)*3+1;
+ const date=new Date(Date.UTC(year,0,Math.min(day,350),10,i%60));
+ const type=i%7===0?'indoor':i%37===0?'vride':'outdoor';
+ const distance=type==='vride'?20000:18000+(i*1377)%112000;
+ const speed=19+(i%140)/10;
+ const moving=Math.round(distance/1000/speed*3600);
+ const source=type==='vride'?'vride':i%3===0?'strava-export':'strava-api';
+ return {id:`fixture-${i}`,source,rideType:type==='vride'?'indoor':type,
+  routeName:`${type==='outdoor'?'Polderronde':type==='indoor'?'Indoor training':'vRide rondje'} ${i+1}`,
+  startedAt:date.toISOString(),distanceMeters:distance,movingSeconds:moving,
+  elapsedSeconds:moving+120+(i%12)*60,ascentMeters:(i*17)%850,workKj:Math.round(moving*(110+i%110)/1000),
+  summaryMetrics:{averageSpeedKmh:speed,averagePower:i%3===0?null:110+i%160,
+   averageHeartRate:i%5===0?null:105+i%65,averageCadence:i%4===0?null:70+i%30}};
+});
+const display=()=>({locale:'nl-NL',preferences:{rideUnitFormat:'metric'},
+ number:(n,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n),
+ date:v=>new Date(v).toLocaleDateString('nl-NL'),
+ withUnit:(n,u,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n)+' '+u});
+const workspace=mountAnalysisWorkspace({dialog:document.querySelector('dialog'),getOwner:()=> 'fixture-owner',
+ getRides:()=>rides,loadYears:async()=>[],supportedYears:()=>years,discoverYears:async()=>years,
+ readRide:async id=>rides.find(r=>r.id===id),
+ openRide:(r,host)=>{host.textContent='Fictieve ritdetails · '+r.routeName;return()=>{};},
+ display,t:x=>translations[x]||x,language:()=> 'nl',timezone:()=> 'Europe/Amsterdam',now:()=>new Date('2026-12-24T12:00:00Z')});
+document.querySelector('#open').onclick=()=>workspace.open();
+</script></body></html>

@@ -343,3 +343,79 @@
 .strava-detail-consent>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .strava-detail-consent button{padding:9px 14px;border:1px solid #8eac9a;border-radius:8px;background:#fff;color:#214234;font:inherit;font-weight:650;cursor:pointer}
 .strava-detail-consent button:first-child{background:#176b56;color:white;border-color:#176b56}
+
+/* Navigation, shared filters and contextual explanations */
+#analysisWorkspaceDialog .aw-page-title{display:flex;align-items:center;gap:10px;min-width:0}
+#analysisWorkspaceDialog .aw-page-title h2{min-width:0}
+#analysisWorkspaceDialog .aw-page-title h2:focus{outline:none}
+#analysisWorkspaceDialog #awPageHelp{display:flex;align-items:center}
+#analysisWorkspaceDialog .aw-nav-group{margin:0 0 7px}
+#analysisWorkspaceDialog .aw-nav-group-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;padding:8px 9px;border-radius:7px;color:#b9d1c7;font-size:10px;font-weight:750;letter-spacing:.11em;text-transform:uppercase}
+#analysisWorkspaceDialog .aw-nav-group-heading::-webkit-details-marker{display:none}
+#analysisWorkspaceDialog .aw-nav-group-heading span::before{content:"▸";display:inline-block;width:15px;letter-spacing:0}
+#analysisWorkspaceDialog .aw-nav-group[open]>.aw-nav-group-heading span::before{content:"▾"}
+#analysisWorkspaceDialog .aw-nav-group-heading small{font-size:10px;letter-spacing:0;background:#ffffff16;color:#d0e4dc;padding:2px 6px;border-radius:99px}
+#analysisWorkspaceDialog .aw-nav-group-heading:hover{background:#ffffff10;color:#fff}
+#analysisWorkspaceDialog .aw-help{position:relative;display:inline-block;flex:none;line-height:1}
+#analysisWorkspaceDialog .aw-help>summary{display:grid;place-items:center;list-style:none;cursor:pointer;width:23px;height:23px;border:1px solid #9db8ac;border-radius:50%;background:#eef6f1;color:#276052;font-size:14px;font-weight:750;line-height:1}
+#analysisWorkspaceDialog .aw-help>summary::-webkit-details-marker{display:none}
+#analysisWorkspaceDialog .aw-help[open]>summary,#analysisWorkspaceDialog .aw-help>summary:hover{background:#176e60;border-color:#176e60;color:#fff}
+#analysisWorkspaceDialog .aw-help-content{position:absolute;z-index:15;right:0;top:calc(100% + 7px);width:min(310px,72vw);box-sizing:border-box;margin:0!important;padding:12px 14px;border:1px solid #b2c9bd;border-radius:10px;background:#fff;color:#25453b!important;box-shadow:0 8px 25px #143d332b;font-size:13px!important;font-weight:500;line-height:1.5!important;letter-spacing:0;text-align:left;white-space:normal}
+#analysisWorkspaceDialog .aw-page-title .aw-help-content{left:0;right:auto}
+#analysisWorkspaceDialog .aw-reset-scope{border:1px solid #abc4b7;border-radius:8px;background:#f0f7f2;color:#245747;padding:5px 9px;font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+#analysisWorkspaceDialog .aw-reset-scope:disabled{background:transparent;color:#73857b;border-color:#dbe5df;cursor:default}
+#analysisWorkspaceDialog .aw-type-line>small{flex:1 0 auto;text-align:right}
+#analysisWorkspaceDialog .aw-filter-note{grid-column:1/-1;margin:0;color:#526b60;font-size:11px;line-height:1.4;border-top:1px solid #e3ebe5;padding-top:7px}
+#analysisWorkspaceDialog .aw-panel-head:has(>.aw-help)>.aw-help{margin-left:auto}
+#analysisWorkspaceDialog .aw-chart-head:has(>.aw-help){grid-template-columns:minmax(0,1fr) auto auto}
+#analysisWorkspaceDialog .aw-chart-head:has(>.aw-help)>.aw-help{grid-column:3;grid-row:1;margin-left:0}
+#analysisWorkspaceDialog .aw-chart-head:has(>.aw-help)>p{grid-column:1/-1}
+#analysisWorkspaceDialog .aw-quick-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#analysisWorkspaceDialog .aw-quick{transition:background .15s,border-color .15s,box-shadow .15s}
+#analysisWorkspaceDialog .aw-quick:hover{background:#edf6f0;border-color:#7cab94;box-shadow:0 3px 10px #174c3914}
+#analysisWorkspaceDialog .aw-kpi{border-top:3px solid #188474;background:linear-gradient(155deg,#fff 60%,#f1f8f3)}
+#analysisWorkspaceDialog .aw-kpi:nth-child(3n+2){border-top-color:#547fa7}
+#analysisWorkspaceDialog .aw-kpi:nth-child(3n){border-top-color:#c96c32}
+#analysisWorkspaceDialog :focus-visible{outline:3px solid #1682b4;outline-offset:3px}
+
+/* Keep the headline value and its unit together at ordinary desktop widths. */
+@media(min-width:851px) and (max-width:1699px){
+ #analysisWorkspaceDialog .aw-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+#analysisWorkspaceDialog .aw-kpi-value{white-space:nowrap;overflow-wrap:normal;font-size:clamp(20px,1.8vw,30px)}
+@media(max-width:550px){
+ #analysisWorkspaceDialog .aw-kpi-value{font-size:clamp(17px,4.7vw,22px)}
+}
+
+/* Chart drill-through keeps native controls usable on narrow screens. */
+#analysisWorkspaceDialog .aw-chart-hit{cursor:pointer;transition:fill .12s}
+#analysisWorkspaceDialog .aw-chart-hit:hover{fill:#14776b20}
+#analysisWorkspaceDialog .aw-chart-hit:focus-visible{outline:none;stroke:#1682b4;stroke-width:3}
+#analysisWorkspaceDialog .aw-chart-drill{margin-top:12px;padding-top:10px;border-top:1px solid #d5e4db}
+#analysisWorkspaceDialog .aw-chart-drill>summary{cursor:pointer;color:#19695b;font-size:13px;font-weight:700;width:fit-content;padding:3px 0}
+#analysisWorkspaceDialog .aw-chart-drill-controls{display:flex;align-items:end;gap:8px;margin:12px 0}
+#analysisWorkspaceDialog .aw-chart-drill-controls label{display:grid;gap:5px;flex:1;min-width:0;font-size:12px;font-weight:650;color:#31584a}
+#analysisWorkspaceDialog .aw-chart-drill-controls select{width:100%;max-width:100%;min-height:37px;border:1px solid #a9c2b5;border-radius:8px;background:#fff;color:#21473c;font:inherit;padding:5px 8px}
+#analysisWorkspaceDialog .aw-chart-drill-list{display:grid;border:1px solid #d6e5dc;border-radius:9px;overflow:hidden}
+#analysisWorkspaceDialog .aw-chart-drill-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 10px;background:#f9fbf9;border-bottom:1px solid #dce8df;font-variant-numeric:tabular-nums}
+#analysisWorkspaceDialog .aw-chart-drill-row:nth-child(even){background:#eff6f1}
+#analysisWorkspaceDialog .aw-chart-drill-row:last-child{border-bottom:0}
+#analysisWorkspaceDialog .aw-chart-drill-row .aw-ride-link{text-align:left;overflow-wrap:anywhere;white-space:normal;min-width:0}
+#analysisWorkspaceDialog .aw-chart-drill-row .aw-muted{margin:0;white-space:nowrap}
+#analysisWorkspaceDialog .aw-chart-drill-pagination{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:10px}
+#analysisWorkspaceDialog .aw-chart-drill-pagination button{min-height:34px}
+#analysisWorkspaceDialog .aw-chart-drill-pagination button:disabled{opacity:.55;cursor:default}
+@media(max-width:850px){
+ #analysisWorkspaceDialog .aw-nav-group{margin-bottom:3px}
+ #analysisWorkspaceDialog .aw-quick-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+ #analysisWorkspaceDialog .aw-type-line>small{text-align:left}
+ #analysisWorkspaceDialog .aw-sidebar-foot{display:block;padding:4px 8px}
+}
+@media(max-width:600px){
+ #analysisWorkspaceDialog .aw-help-content{position:fixed;top:50%;left:50%!important;right:auto;transform:translate(-50%,-50%);width:min(310px,calc(100vw - 32px))}
+ #analysisWorkspaceDialog .aw-chart-panel svg text[text-anchor="middle"]{font-size:18px}
+ #analysisWorkspaceDialog .aw-chart-drill-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+ #analysisWorkspaceDialog .aw-chart-drill-row .aw-ride-link{grid-column:1/-1}
+ #analysisWorkspaceDialog .aw-chart-drill-row .aw-muted:last-child{text-align:right}
+ #analysisWorkspaceDialog .aw-quick{min-height:70px;padding:10px}
+}
