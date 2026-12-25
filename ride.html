@@ -5302,8 +5302,15 @@ if (WORLD_TUESDAY) {
 if(WORLD_TUESDAY||WORLD_ROUTE){
  const native=await import('./assets/native-mountain-death-world.mjs');const flagMod=await import('./assets/mountain-death-flags.mjs');
  const localIndex=WORLD_TUESDAY?makeRoadIndex([...P,P[0]].map(p=>({x:p.x,y:p.y,z:p.z,segmentId:'death',kind:'road'}))):worldRoadIndex;
- const flags=flagMod.mountDeathSummitFlags(THREE,scene,{frameAt:m=>WORLD_TUESDAY?native.DEATH_NATIVE.sample(m):native.DEATH_FRAME.toWorld(native.DEATH_NATIVE.sample(m)),ground:meshH,nearest:(x,z,r)=>localIndex.nearest(x,z,r),canvas2d});
- if(testTrainerEnabled)document.documentElement.dataset.mountainDeathFlags=String(flags.count);
+ const frameAtDeath=m=>WORLD_TUESDAY?native.DEATH_NATIVE.sample(m):native.DEATH_FRAME.toWorld(native.DEATH_NATIVE.sample(m));
+ const nearestDeath=(x,z,r)=>localIndex.nearest(x,z,r);
+ const flags=flagMod.mountDeathSummitFlags(THREE,scene,{frameAt:frameAtDeath,ground:meshH,nearest:nearestDeath,canvas2d});
+ // Low-budget real 3D outcrops and alpine vegetation grounded on the same
+ // existing spiral terrain. No changes to the route or its height profile.
+ const deathScenery=await import('./assets/mountain-death-scenery.mjs');
+ const deathPlan=deathScenery.mountainScreeOnly(deathScenery.planMountainDeathScenery({frameAt:frameAtDeath,ground:meshH,nearest:nearestDeath,length:native.DEATH_NATIVE.lengthM,detail:settings.graphicsDetail,occupied:flags.slots,isWater:(x,z)=>WORLD_ROUTE&&(z>worldShorelineZ(x)+14||pinePondContains(x,z,3))}));
+ const deathLayer=deathScenery.mountMountainDeathScenery(THREE,scene,deathPlan,{rockTexture:rockMap});
+ if(testTrainerEnabled){document.documentElement.dataset.mountainDeathFlags=String(flags.count);document.documentElement.dataset.mountainDeathScenery=JSON.stringify(deathLayer.audit);}
 }
 const roadRatio=s=>LOOP_ROUTE?renderRowAtStation(s)/N:Math.max(0,Math.min(1,renderRowAtStation(s)/(N-1)));
 function sampleRoadContact(progress,lane,out,ref){

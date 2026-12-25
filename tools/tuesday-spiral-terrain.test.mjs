@@ -18,3 +18,14 @@ const ground=(x,z)=>100+.015*x+.03*z,terrain=buildTuesdaySpiralTerrain({THREE,po
 test('Native spiral exact length, 11 successively shorter source ramps, physically closed',()=>{assert.ok(Math.abs(loop.lengthM-13789.780857694075)<1e-8);assert.deepEqual(loop.sample(0),loop.sample(loop.lengthM));assert.equal(WORLD_TUESDAY_LOOP.climbs[0].summitMeters,6800);assert.equal(WORLD_TUESDAY_LOOP.sourceProfile.maxMeters,416.8);let count=0,lengths=[],start=null;for(let s=25;s<6800;s+=5){const grade=(loop.sample(s+25).y-loop.sample(s-25).y)*2;if(grade>=4&&start===null)start=s;if(grade<4&&start!==null){if(s-start>=40){count++;lengths.push(s-start);}start=null;}}assert.equal(count,11);assert.ok(lengths.every((v,i)=>!i||v<lengths[i-1]));});
 test('Fine terrain gives support and no intrusion at all sampled native road centers and edges',()=>{const before=JSON.stringify(road);for(let i=0;i<N;i++){const p=pts[i],r=rights[i];for(const d of [-3.45,0,3.45]){const h=terrain.heightAt(p.x+r.x*d,p.z+r.z*d),gap=p.y-h;assert.ok(gap>=.04&&gap<.25,`${i} ${d} gap ${gap}`);}}assert.equal(JSON.stringify(road),before);});
 test('Patch boundary matches the coarse terrain and is absent beyond it',()=>{const {ox,oz,size}=terrain;for(let j=0;j<=100;j++){const v=size*j/100;for(const [x,z] of [[ox+v,oz],[ox+v,oz+size],[ox,oz+v],[ox+size,oz+v]])assert.ok(Math.abs(terrain.heightAt(x,z)-ground(x,z))<1e-4);}assert.equal(terrain.heightAt(ox-1,oz),null);assert.ok(terrain.audit.vertices<400000);});
+import {planMountainDeathScenery} from '../assets/mountain-death-scenery.mjs';
+import {makeRoadIndex} from '../assets/world-roadbed.js';
+test('Mountain scenery also grounds on the actual source-aligned spiral terrain, not just a synthetic flat fixture',()=>{
+ const samples=pts.map((p,i)=>({...p,segmentId:'death',kind:'road',segmentProgressMeters:i}));samples.push({...samples[0],segmentProgressMeters:samples.length});
+ const idx=makeRoadIndex(samples),nearest=(x,z,r)=>idx.nearest(x,z,r),ground=(x,z)=>terrain.heightAt(x,z);
+ const plan=planMountainDeathScenery({frameAt:m=>loop.sample(m),length:loop.lengthM,ground,nearest,detail:35});
+ assert.ok(plan.rocks.length>100&&plan.grasses.length>50);assert.ok(plan.rocks.some(r=>r.kind==='outcrop'));assert.ok(plan.rocks.some(r=>r.snow));
+ for(const rock of plan.rocks)for(const p of rock.base){assert.ok(p[1]<ground(p[0],p[2]));assert.ok(nearest(p[0],p[2],38).d>=5.2);}
+ for(const grass of plan.grasses)for(const blade of grass.blades)for(const p of blade.base)assert.ok(p[1]<ground(p[0],p[2]));
+ for(const station of [1000,3500,6700,6805,8000])assert.ok(plan.rocks.some(r=>Math.abs(r.station-station)<65),station);
+});
