@@ -2054,8 +2054,8 @@ import { normalizeRideTime } from './assets/ride-time.js?v=2';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from './assets/strava-sahara.js?v=1';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
-import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=8';
-import { createStravaAutoSync, createIdbAutoStore, enrichmentBreakdown, enrichmentTileLine } from './assets/strava-auto-sync.mjs?v=3';
+import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=9';
+import { createStravaAutoSync, createIdbAutoStore, enrichmentBreakdown, enrichmentTileLine } from './assets/strava-auto-sync.mjs?v=4';
 import {createStravaMapFeed,STRAVA_MAP_CONSENT} from './assets/strava-map-feed.mjs';
 import {createIndianaBackground} from './assets/indiana-background.mjs';
 import {createOwnerOriginalImportJob,createOwnerOriginalControlStore} from './assets/owner-original-import-job.mjs?v=1';
@@ -13177,7 +13177,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   window.addEventListener('vride-cloud-status',checkRememberedStravaOnLauncher);checkRememberedStravaOnLauncher();
   async function openAnalysisWorkspace(options={}){
     const uid=window.vrideAccountUid??null;if(!uid)return;
-    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=35');if(uid!==(window.vrideAccountUid??null))return;
+    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=36');if(uid!==(window.vrideAccountUid??null))return;
       const insightsSource=await getTrainingInsightsSource();if(uid!==(window.vrideAccountUid??null))return;
       let localEnvironment=null;
       analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,getStravaAutoResults:uid=>stravaAutoSync.getResults(uid),stravaMapFeed,indianaBackground,manageStravaDetails,insightsSource,getGpsServices:uid=>{try{return window.vrideFirebaseAuth?.getDurableGpsServices?.(uid)||null;}catch{return null;}},

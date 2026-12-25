@@ -1,7 +1,7 @@
-import {runStravaAnalysisBatch} from './strava-stream-analysis.mjs?v=1';
+import {runStravaAnalysisBatch} from './strava-stream-analysis.mjs?v=2';
 
 function createWorker(){
- const worker=new Worker(new URL('./strava-stream-analysis-worker.mjs?v=1',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./strava-stream-analysis-worker.mjs?v=2',import.meta.url),{type:'module'});
  let id=0,closed=false;const pending=new Map();
  const unavailable=()=>Object.assign(Error('Analysis worker unavailable'),{fatal:true});
  const close=()=>{closed=true;worker.terminate();for(const p of pending.values())p.reject(unavailable());pending.clear();};

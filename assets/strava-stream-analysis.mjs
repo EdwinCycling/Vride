@@ -4,9 +4,14 @@ import {analyzeRecordedEfforts} from './analytics-efforts.mjs';
 
 export const STRAVA_ANALYSIS_BATCH_LIMIT=25;
 export const STRAVA_POWER_DURATIONS=Object.freeze([5,15,30,60,300,1200,3600]);
+// Analysis index rows carry `type`; raw archive rows (Firestore rideArchive via
+// archiveHistory, as used by the home-page background sync) carry `rideType`.
+export const stravaRideType=r=>!r?undefined:['indoor','outdoor'].includes(r.type)?r.type:r.rideType;
 export const stravaAnalysisCandidate=r=>!!r&&['strava-export','strava-api'].includes(r.source)&&
- /^strava-export-[1-9]\d{0,29}$/.test(r.id)&&['indoor','outdoor'].includes(r.type)&&
+ /^strava-export-[1-9]\d{0,29}$/.test(r.id)&&['indoor','outdoor'].includes(stravaRideType(r))&&
  Number.isFinite(r.distanceMeters)&&r.distanceMeters>0&&Number.isFinite(r.movingSeconds)&&r.movingSeconds>0;
+/** Same row with the analysis `type` filled in from `rideType` when needed. */
+export const stravaAnalysisRow=r=>r&&r.type!==stravaRideType(r)?{...r,type:stravaRideType(r)}:r;
 
 /** Time-weighted observed sensor values within an actual recorded climb.
  * Missing channels and recording gaps do not contribute to the denominator. */
@@ -31,10 +36,10 @@ export function summarizeClimbSensors(samples,climb){
  * the single-ride view. The returned model contains derived values only. */
 export function summarizeStravaStreams(row,response){
  if(!stravaAnalysisCandidate(row))throw Error('Own Strava ride required');
- const ride=attachStravaLiveStreams({...row,rideType:row.type,stravaActivityId:row.id.slice(14),
+ const ride=attachStravaLiveStreams({...row,rideType:stravaRideType(row),stravaActivityId:row.id.slice(14),
   durationSeconds:row.movingSeconds},response);
  const efforts=analyzeRecordedEfforts(ride.samples,{powerDurations:STRAVA_POWER_DURATIONS});
- const allClimbs=row.type==='outdoor'?recordedClimbs(ride).map(c=>({...c,...summarizeClimbSensors(ride.samples,c)})):[];
+ const allClimbs=stravaRideType(row)==='outdoor'?recordedClimbs(ride).map(c=>({...c,...summarizeClimbSensors(ride.samples,c)})):[];
  // Preserve the best candidates for each ranking, including climbs that
  // would fall outside the gain-only top 20.
  const chosen=new Set();
@@ -42,7 +47,7 @@ export function summarizeStravaStreams(row,response){
   for(const c of allClimbs.filter(c=>Number.isFinite(c[key])).sort((a,b)=>b[key]-a[key]).slice(0,20))chosen.add(c);
  }
  const climbs=allClimbs.filter(c=>chosen.has(c));
- return {id:row.id,day:row.day,routeName:row.routeName,type:row.type,
+ return {id:row.id,day:row.day,routeName:row.routeName,type:stravaRideType(row),
   source:'strava-owner-streams',sampleCount:ride.samples.length,coverage:ride.stravaLiveDetails.coverage,
   power:efforts.power.efforts.map(e=>({durationSeconds:e.durationSeconds,watts:e.best?.averageWatts??null})),
   distance:efforts.distance.efforts.map(e=>({distanceMeters:e.distanceMeters,seconds:e.best?.timeSeconds??null})),
