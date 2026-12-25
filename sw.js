@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v294';
+const CACHE = 'icsa-shell-v295';
 const SHELL = [
   '/assets/tuscan-gateway-escarpment.mjs?v=1',
   '/assets/tuscan-gateway-plantings.mjs?v=1',
