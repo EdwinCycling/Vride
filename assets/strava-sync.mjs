@@ -1,3 +1,4 @@
+import {autoSyncTileText} from './strava-auto-sync.mjs?v=1';
 /**
  * Strava ride sync client. The server owns tokens, the resumable checkpoint and
  * all database writes; this module only paces page requests and reports results.
@@ -25,13 +26,13 @@ export function createStravaSync({getOwner,request,notify=()=>{},progress=()=>{}
     const active=()=>owner===getOwner()&&gen===generation&&shouldContinue();
     const body=JSON.stringify(mode==='year'?{mode,year}:{mode});
     const base={mode,year:mode==='year'?year:null,startup:!manual,...(background?{background:true}:{})};
-    const startedAt=clock();
+    const startedAt=clock();let final=null;
     const debug={startedAt,finishedAt:null,elapsedMs:0,requests:0,pages:0,partialBatches:0,retries:0,lastHttpStatus:null,
       added:0,existing:0,review:0,skipped:0,deleted:0,failed:0,lastPage:null,lastActivityId:null,rateLimit:null,server:null,error:null};
     const task=(async()=>{
-      let added=0,review=0,existing=0,firstYear=null;const years=new Set();
+      let added=0,updated=0,review=0,existing=0,firstYear=null;const years=new Set();
       const snapshot=()=>{debug.elapsedMs=clock()-startedAt;Object.assign(debug,{added,existing,review});return {...debug,error:debug.error&&{...debug.error}};};
-      const report=(status,extra={})=>{debug.finishedAt=clock();notify({...base,status,added,review,existing,firstYear,...extra,debug:snapshot()});};
+      const report=(status,extra={})=>{debug.finishedAt=clock();final={...base,status,added,updated,review,existing,firstYear,...extra,debug:snapshot()};notify(final);};
       const absorb=data=>{
         const d=data&&typeof data.debug==='object'&&data.debug?data.debug:null;
         if(d){debug.server={...d,error:d.error?{...d.error,message:clip(d.error.message)}:null};
@@ -41,6 +42,7 @@ export function createStravaSync({getOwner,request,notify=()=>{},progress=()=>{}
           debug.skipped+=Number.isSafeInteger(d.skipped)?d.skipped:0;debug.deleted+=Number.isSafeInteger(d.deleted)?d.deleted:0;
           if(Number.isSafeInteger(d.failed)&&d.failed>0)debug.failed=d.failed;}
         if(Number.isSafeInteger(data?.added)&&data.added>0){added+=data.added;}
+        if(Number.isSafeInteger(data?.updated))updated+=data.updated;
         if(Number.isSafeInteger(data?.review))review+=data.review;
         if(Number.isSafeInteger(data?.existing))existing+=data.existing;
         if(Number.isInteger(data?.firstYear))firstYear=firstYear===null?data.firstYear:Math.min(firstYear,data.firstYear);
@@ -92,6 +94,7 @@ export function createStravaSync({getOwner,request,notify=()=>{},progress=()=>{}
     running=task;
     progress({...base,status:'running',added:0,debug:{...debug}});
     try{await task;}finally{if(running===task)running=null;}
+    return final;
   }
   return {run,reset,isRunning:()=>Boolean(running)};
 }
@@ -109,6 +112,7 @@ export function syncResultMessage(result,nl=true){
   else if(result.startup)message=n===0?t('Strava gecontroleerd: geen nieuwe ritten.','Strava checked: no new rides.'):n===1?t('Strava: 1 nieuwe rit opgeslagen.','Strava: 1 new ride saved.'):t('Strava: '+n+' nieuwe ritten opgeslagen.','Strava: '+n+' new rides saved.');
   else message=n===1?t('Strava-sync klaar'+scope+': 1 rit toegevoegd.','Strava sync done'+scope+': 1 ride added.'):t('Strava-sync klaar'+scope+': '+n+' ritten toegevoegd.','Strava sync done'+scope+': '+n+' rides added.');
   if(n>0&&result.status!=='done'&&result.status!=='refresh-error')message+=t(' Al opgeslagen: '+n+'.',' Saved so far: '+n+'.');
+  if(result.updated)message+=t(' Bijgewerkt vanuit Strava: ',' Updated from Strava: ')+result.updated+'.';
   if(result.review)message+=t(' Gewijzigde ritten ter controle gemarkeerd: ',' Changed rides marked for review: ')+result.review;
   return message;
 }
@@ -129,7 +133,7 @@ const pair=(u,l)=>u===null||u===undefined||l===null||l===undefined?'–':u+'/'+l
  * `last` the last final sync result, `live` the running progress and `counts`
  * optional client-side archive counts ({total,strava}). Never shows a "counting" state.
  */
-export function stravaTileModel({status=null,running=false,live=null,last=null,counts=null,nl=true,now=Date.now()}={}){
+export function stravaTileModel({status=null,running=false,live=null,last=null,counts=null,auto=null,nl=true,now=Date.now()}={}){
   const t=(a,b)=>nl?a:b;
   if(status?.connected!==true)return {visible:false};
   const enabled=status.syncEnabled===true;
@@ -150,8 +154,14 @@ export function stravaTileModel({status=null,running=false,live=null,last=null,c
   else if(last&&(last.status==='error'||last.status==='refresh-error'||last.status==='paused')){state='error';badge=t('Niet afgerond','Not finished');}
   if(!running&&last&&Number.isSafeInteger(last.added))fresh=last.added===0?(state==='idle'?t('Bijgewerkt','Up to date'):''):'+'+last.added+t(' nieuw',' new');
   if(!running&&enabled&&last?.resume)action=t('Sync hervatten','Resume sync')+(last.resume.year?' ('+last.resume.year+')':'');
-  return {visible:true,state,badge,when,count:countText,fresh,strava,total,
-    line:badge+(when?' · '+when:''),meta:[countText,fresh].filter(Boolean).join(' · '),action,actionDisabled:running,resume:!running&&enabled&&last?.resume?last.resume:null};
+  // Automatic background processing (indexeren → details ophalen → berekenen) drives the tile when no manual run is active.
+  let progress=null,autoBusy=false;
+  const a=!running&&enabled?autoSyncTileText(auto,nl):null;
+  if(a){state=a.state;badge=a.badge;when=a.when;progress=a.progress;autoBusy=a.state==='running';
+    if(a.fresh!==undefined)fresh=a.fresh||(state==='idle'?t('Bijgewerkt','Up to date'):'');else if(autoBusy)fresh='';
+    if(autoBusy)action=t('Bezig…','Working…');}
+  return {visible:true,state,badge,when,count:countText,fresh,strava,total,progress,
+    line:badge+(when?' · '+when:''),meta:[countText,fresh].filter(Boolean).join(' · '),action,actionDisabled:running||autoBusy,resume:!running&&enabled&&last?.resume?last.resume:null};
 }
 
 /** Multi-line debug report for the "laatste sync-details" panel. Never contains tokens. */

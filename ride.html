@@ -1284,7 +1284,7 @@
 #rideTimeClock[data-phase=night]{background:#141e40;color:#eff4ff}
 @media(max-width:600px){#rideTimeClock{top:48px;left:50%;padding:3px 8px;font-size:12px}}
 </style>
-<link rel="stylesheet" href="/assets/landing-primary.css?v=4">
+<link rel="stylesheet" href="/assets/landing-primary.css?v=5">
 <link rel="stylesheet" href="/assets/indoor-preparation.css?v=2">
 </head>
 <body>
@@ -1326,7 +1326,7 @@
       </button>
       <div id="stravaHomeTile" class="launcher-entry launcher-entry--strava" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="stravaSyncDialog" data-state="idle" hidden>
         <span class="launcher-entry-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M16 4 6 24h6l4-8 4 8h6L16 4zM24 24l-3 6h-5l8 6 8-6h-5l-3-6"/></svg></span>
-        <span class="launcher-entry-copy strava-cockpit"><strong class="launcher-entry-title" data-i18n="Strava sync">Strava sync</strong><span class="strava-cockpit-status"><span class="strava-badge"><i class="strava-home-dot" aria-hidden="true"></i><span id="stravaHomeBadge">Connected</span></span><span id="stravaHomeWhen" class="strava-when"></span></span><span class="strava-cockpit-count"><strong id="stravaHomeCount"></strong><span id="stravaHomeFresh" class="strava-fresh"></span></span><span id="stravaHomeError" class="launcher-entry-error" hidden></span></span>
+        <span class="launcher-entry-copy strava-cockpit"><strong class="launcher-entry-title" data-i18n="Strava sync">Strava sync</strong><span class="strava-cockpit-status"><span class="strava-badge"><i class="strava-home-dot" aria-hidden="true"></i><span id="stravaHomeBadge">Connected</span></span><span id="stravaHomeWhen" class="strava-when"></span></span><span class="strava-cockpit-count"><strong id="stravaHomeCount"></strong><span id="stravaHomeFresh" class="strava-fresh"></span></span><span id="stravaHomeError" class="launcher-entry-error" hidden></span><span id="stravaHomeProgress" class="strava-home-progress" aria-hidden="true" hidden></span></span>
         <span class="launcher-entry-actions"><button id="stravaHomeSync" class="launcher-entry-action" type="button">Sync now</button></span>
         <span class="launcher-entry-arrow" aria-hidden="true">›</span>
       </div>
@@ -2024,8 +2024,9 @@ import { normalizeRideTime } from './assets/ride-time.js?v=2';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from './assets/strava-sahara.js?v=1';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
-import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=5';
-import {createStravaMapFeed,createStravaMapUpdater,STRAVA_MAP_CONSENT} from './assets/strava-map-feed.mjs';
+import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=6';
+import { createStravaAutoSync, createIdbAutoStore } from './assets/strava-auto-sync.mjs?v=1';
+import {createStravaMapFeed,STRAVA_MAP_CONSENT} from './assets/strava-map-feed.mjs';
 import {createIndianaBackground} from './assets/indiana-background.mjs';
 import {createOwnerOriginalImportJob,createOwnerOriginalControlStore} from './assets/owner-original-import-job.mjs?v=1';
 import {createOwnerOriginalArchiveAdapter} from './assets/owner-original-archive-adapter.mjs?v=1';
@@ -8643,7 +8644,7 @@ const stravaSync=createStravaSync({
   refresh:years=>refreshStravaArchive(years),
   progress:p=>{stravaHomeLive=p;renderStravaHome();if(p.status==='running'&&p.added>0)window.dispatchEvent(new CustomEvent('vride-archive-changed'));},
   notify:result=>{
-    if(result.background&&result.status==='done'&&!result.added&&!result.review)return;
+    if(result.background&&result.status==='done'&&!result.added&&!result.review&&!result.updated)return;
     if(Number.isInteger(result.firstYear))stravaSyncFirstYear=stravaSyncFirstYear===null?result.firstYear:Math.min(stravaSyncFirstYear,result.firstYear);
     const nl=window.ICSA_I18N?.language==='nl';let message=syncResultMessage(result,nl);
     if(result.status==='error'||result.status==='refresh-error'){const why=syncErrorSummary(result.debug,nl);if(why)message+=' ('+why+')';}
@@ -8653,11 +8654,46 @@ const stravaSync=createStravaSync({
     clearTimeout(stravaSyncToastTimer);stravaSyncToastTimer=setTimeout(()=>{syncToast.classList.remove('show');syncToast.hidden=true;},5500);
   }
 });
-const stravaMapUpdater=createStravaMapUpdater({feed:stravaMapFeed,getOwner:()=>window.vrideAccountUid||null,
-  isOnline:()=>navigator.onLine,syncArchive:()=>stravaSync.run({background:true,mode:'incremental',
-    shouldContinue:()=>stravaMapFeed.snapshot().enabled})});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void stravaMapUpdater.resume();});
-window.addEventListener('online',()=>void stravaMapUpdater.resume());
+// Automatic Strava processing: one toggle (Strava sync) covers index, details, streams, places and weather.
+// Runs at startup/sign-in and every 15 minutes while the app is open, on every page, independent of the map.
+let stravaAutoGeo=null,stravaAutoWeather=null;
+const stravaAutoHooks={listRides:async()=>{throw Error('Archive unavailable.');},onResults:()=>{},
+  // Local place labels (bundled public catalogues) and public station weather, same code as the ride view.
+  lookupPlaces:async(uid,points)=>{const {createReverseGeoManager}=await import('./assets/history-reverse-geo-manager.mjs?v=2');
+    stravaAutoGeo||=createReverseGeoManager({getOwner:()=>window.vrideAccountUid??null});return stravaAutoGeo.lookupStravaOnce(uid,points);},
+  lookupWeather:async(points,signal)=>{const {createStravaStationWeather}=await import('./assets/strava-station-weather-client.mjs');
+    stravaAutoWeather||=createStravaStationWeather();return stravaAutoWeather.request(points,{signal});}};
+let stravaAutoStartedFor=null;
+const stravaAutoSync=createStravaAutoSync({
+  getOwner:()=>window.vrideAccountUid||null,
+  getStatus:()=>stravaHomeStatus,
+  isOnline:()=>navigator.onLine,
+  store:createIdbAutoStore(),
+  runIndex:(uid,{shouldContinue})=>stravaSync.run({background:true,mode:'incremental',shouldContinue}),
+  listRides:uid=>stravaAutoHooks.listRides(uid),
+  fetchDetails:async(id,uid,signal)=>{
+    if(!uid||uid!==window.vrideAccountUid||signal.aborted||!window.vrideFirebaseAuth?.authorizedFetch)throw Error('Strava account unavailable.');
+    const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/activities/'+id+'?streams=1&places=1&enrichment=1',{signal});
+    if(uid!==window.vrideAccountUid||signal.aborted)throw Error('Account changed or request stopped.');
+    const seconds=Number(response.headers.get('Retry-After')),retryAt=seconds>0?Date.now()+seconds*1000:undefined;
+    const data=response.ok?await response.json():undefined;
+    return {ok:response.ok,status:response.status,data,retryAt};
+  },
+  lookupPlaces:(uid,points,signal)=>stravaAutoHooks.lookupPlaces?stravaAutoHooks.lookupPlaces(uid,points,signal):null,
+  lookupWeather:(points,signal)=>stravaAutoHooks.lookupWeather?stravaAutoHooks.lookupWeather(points,signal):null,
+  onIndexed:()=>{if(stravaMapFeed.snapshot().enabled)void stravaMapFeed.refresh({queueIfRunning:false});},
+  onResults:uid=>{stravaAutoHooks.onResults(uid);window.dispatchEvent(new CustomEvent('vride-strava-auto-results',{detail:{uid}}));}
+});
+stravaAutoSync.subscribe(()=>renderStravaHome());
+function ensureStravaAutoSync(state){
+  const uid=window.vrideAccountUid||null;
+  if(!uid||PRIVATE_SOURCE_QA||testTrainerEnabled||window.vrideCloudStatus?.state!=='ready'||sessionStorage.getItem('vride-firebase-ready')!==uid)return;
+  if(state?.syncEnabled===true){if(stravaAutoStartedFor!==uid){stravaAutoStartedFor=uid;void stravaAutoSync.start();}}
+  else if(state?.connected){stravaAutoStartedFor=null;void stravaAutoSync.start();}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')stravaAutoSync.resume();});
+window.addEventListener('online',()=>stravaAutoSync.resume());
+window.addEventListener('vride-auth-state-changing',()=>{stravaAutoStartedFor=null;stravaAutoSync.reset();stravaAutoGeo?.reset();stravaAutoWeather?.reset();});
 function updateStravaSync(state){
   stravaMapFeed.configure(state);
   if(Number.isInteger(state?.syncFirstYear))stravaSyncFirstYear=state.syncFirstYear;
@@ -8667,8 +8703,7 @@ function updateStravaSync(state){
   syncPanel.hidden=!state?.configured||state?.syncAvailable!==true;
   syncButton('run').hidden=!enabled;syncButton('year-label').hidden=!enabled;syncButton('disable').hidden=!enabled;
   syncButton('review').hidden=!enabled;
-  if(enabled&&window.vrideCloudStatus?.state==='ready'&&sessionStorage.getItem('vride-firebase-ready')===window.vrideAccountUid)
-    void stravaSync.run({mode:'incremental'});
+  ensureStravaAutoSync(state);
 }
 syncButton('enable').onclick=async()=>{
   const button=syncButton('enable');button.disabled=true;
@@ -8691,7 +8726,7 @@ syncButton('review').onclick=async()=>{
 };
 syncButton('disable').onclick=async()=>{
   const button=syncButton('disable');button.disabled=true;
-  try{const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/disable-sync',{method:'POST'});if(!response.ok)throw Error();stravaSync.reset();await refreshStravaSettingsStatus();}
+  try{const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/disable-sync',{method:'POST'});if(!response.ok)throw Error();stravaSync.reset();await stravaAutoSync.disable();stravaAutoStartedFor=null;await refreshStravaSettingsStatus();}
   catch{syncMessage.textContent=syncText('Sync kon niet worden uitgeschakeld.','Could not disable sync.');}
   finally{button.disabled=false;}
 };
@@ -8727,13 +8762,14 @@ function stravaHomeLabels(){
   fillStravaDialogYears();renderStravaHome();
 }
 function renderStravaHome(){
-  const nl=window.ICSA_I18N?.language==='nl',tile=$('stravaHomeTile'),dialog=$('stravaSyncDialog'),running=stravaSync.isRunning();
-  const model=stravaTileModel({status:stravaHomeStatus,running,live:stravaHomeLive,last:stravaHomeLast,counts:stravaHomeCounts,nl});
+  const nl=window.ICSA_I18N?.language==='nl',tile=$('stravaHomeTile'),dialog=$('stravaSyncDialog'),running=stravaSync.isRunning()&&!stravaAutoSync.isRunning();
+  const model=stravaTileModel({status:stravaHomeStatus,running,live:stravaHomeLive,last:stravaHomeLast,counts:stravaHomeCounts,auto:stravaAutoSync.snapshotFor(window.vrideAccountUid||null),nl});
   const debugText=formatSyncDebug(stravaHomeLast,nl);syncPanel.querySelector('[data-sync="debug"] pre').textContent=debugText;
   tile.hidden=!model.visible;
   if(!model.visible){if(dialog.open)dialog.close();return;}
   tile.dataset.state=model.state;$('stravaHomeBadge').textContent=model.badge;$('stravaHomeWhen').textContent=model.when;$('stravaHomeCount').textContent=model.count;$('stravaHomeFresh').textContent=model.fresh;$('stravaHomeFresh').hidden=!model.fresh;
   const action=$('stravaHomeSync');action.textContent=model.action;action.disabled=model.actionDisabled;
+  const bar=$('stravaHomeProgress');bar.hidden=model.progress===null||model.progress===undefined;if(!bar.hidden)bar.style.setProperty('--strava-progress',model.progress+'%');
   const err=model.state==='error'&&stravaHomeLast?.debug?syncErrorSummary(stravaHomeLast.debug,nl):'';
   $('stravaHomeError').textContent=err;$('stravaHomeError').hidden=!err;tile.title=err;
   $('stravaSyncDialogLine').textContent=model.line;
@@ -8746,7 +8782,7 @@ function renderStravaHome(){
   $('stravaSyncDialogYear').disabled=running||!enabled;
 }
 function startStravaSync(selection){
-  if(stravaSync.isRunning()||stravaHomeStatus?.syncEnabled!==true)return;
+  if(stravaSync.isRunning()||stravaAutoSync.isRunning()||stravaHomeStatus?.syncEnabled!==true)return;
   syncButton('run').disabled=true;syncMessage.textContent=syncText('Strava-sync bezig…','Strava sync in progress…');
   const task=stravaSync.run({manual:true,...selection}).finally(()=>{syncButton('run').disabled=false;renderStravaHome();});
   renderStravaHome();return task;
@@ -8758,14 +8794,15 @@ $('stravaHomeSync').addEventListener('click',event=>{
   event.stopPropagation();
   if(stravaHomeStatus?.syncEnabled!==true){syncButton('enable').click();return;}
   const model=stravaTileModel({status:stravaHomeStatus,last:stravaHomeLast,counts:stravaHomeCounts});
-  void startStravaSync(model.resume?(model.resume.mode==='year'?{mode:'year',year:model.resume.year}:{mode:'full'}):{mode:'incremental'});
+  if(model.resume)void startStravaSync(model.resume.mode==='year'?{mode:'year',year:model.resume.year}:{mode:'full'});
+  else void stravaAutoSync.cycle({reason:'manual'});
 });
 $('stravaSyncDialog').addEventListener('click',event=>{
   const dialog=$('stravaSyncDialog');if(event.target===dialog){dialog.close();return;}
   const kind=event.target.closest('[data-strava-dialog]')?.dataset.stravaDialog;
   if(kind==='close')dialog.close();
   else if(kind==='run'){const value=$('stravaSyncDialogYear').value;void startStravaSync(value==='all'?{mode:'full'}:{mode:'year',year:Number(value)});}
-  else if(kind==='new')void startStravaSync({mode:'incremental'});
+  else if(kind==='new')void stravaAutoSync.cycle({reason:'manual'});
   else if(kind==='settings'){dialog.close();activeSettingsTab='devices';openSettings();requestAnimationFrame(()=>$('stravaSettings').scrollIntoView({block:'start',behavior:'smooth'}));}
   else if(kind==='copy'){const text=$('stravaSyncDialogDebug').textContent;navigator.clipboard?.writeText(text).then(()=>{event.target.textContent=syncText('Gekopieerd','Copied');setTimeout(stravaHomeLabels,1500);}).catch(()=>{});}
 });
@@ -12877,6 +12914,8 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     return current;
   }
   function refreshHistoryRows(){const current=localHistoryRows();activities.splice(0,activities.length,...current);return archiveHistory.merged(current);}
+  stravaAutoHooks.listRides=async uid=>{if(PRIVATE_SOURCE_QA||testTrainerEnabled)throw Error('Archive unavailable.');const years=await archiveHistory.discoverYears();await archiveHistory.loadYears(years);
+    if(uid!==window.vrideAccountUid)throw Error('Account changed.');return refreshHistoryRows();};
   loadStravaMapArchive=async()=>{if(PRIVATE_SOURCE_QA||testTrainerEnabled)throw Error('Archive unavailable.');const years=await archiveHistory.discoverYears();await archiveHistory.loadYears(years);return refreshHistoryRows();};
   const indianaBackground=createIndianaBackground({feed:stravaMapFeed,getOwner:()=>window.vrideAccountUid??null,getRows:()=>refreshHistoryRows()});
   async function deleteHistoryRide(id,selectedRide) {
@@ -13001,7 +13040,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=35');if(uid!==(window.vrideAccountUid??null))return;
       const insightsSource=await getTrainingInsightsSource();if(uid!==(window.vrideAccountUid??null))return;
       let localEnvironment=null;
-      analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,stravaMapFeed,indianaBackground,manageStravaDetails,insightsSource,getGpsServices:uid=>{try{return window.vrideFirebaseAuth?.getDurableGpsServices?.(uid)||null;}catch{return null;}},
+      analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,getStravaAutoResults:uid=>stravaAutoSync.getResults(uid),stravaMapFeed,indianaBackground,manageStravaDetails,insightsSource,getGpsServices:uid=>{try{return window.vrideFirebaseAuth?.getDurableGpsServices?.(uid)||null;}catch{return null;}},
         requestStravaSummaries:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:async(page,uid,signal)=>{
           if(!uid||uid!==window.vrideAccountUid||signal.aborted||!Number.isSafeInteger(page)||page<1||page>10000)throw Error('Strava account unavailable.');
           const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/activities?page='+page,{signal});

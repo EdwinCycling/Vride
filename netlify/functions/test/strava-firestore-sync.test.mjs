@@ -139,11 +139,15 @@ test('full sync stores owner rides once; repeat, export duplicates, tombstones a
   const repeat = await s.sync('tok-A', { mode: 'full' });
   assert.equal(repeat.json.added, 0); assert.equal(repeat.json.existing, 3);
   assert.equal(s.archive('ownerA').length, 3); assert.equal(deletes(), 0);
-  // A changed Strava activity is flagged for review, never overwritten.
+  // A changed Strava-sourced activity is reconciled in place (no duplicate, no review flag).
   s.strava.activities[0].distance = 45000;
   const changed = await s.sync('tok-A', { mode: 'full' });
-  assert.equal(changed.json.review, 1); assert.equal(JSON.parse(s.db.docs.get('users/ownerA/rideArchive/strava-export-101').summaryJson).distanceMeters, 30000);
-  assert.deepEqual((await s.api('/api/strava/sync-reviews', 'tok-A')).json.reviews, [{ id: 'strava-export-101' }]);
+  assert.equal(changed.json.updated, 1); assert.equal(changed.json.review, 0);
+  assert.equal(JSON.parse(s.db.docs.get('users/ownerA/rideArchive/strava-export-101').summaryJson).distanceMeters, 45000);
+  assert.equal(s.archive('ownerA').length, 3);
+  assert.deepEqual((await s.api('/api/strava/sync-reviews', 'tok-A')).json.reviews, []);
+  const again = await s.sync('tok-A', { mode: 'full' });
+  assert.equal(again.json.updated, 0, 'an unchanged ride is not rewritten again');
 });
 
 test('owner isolation: another account never sees or writes the first owner\'s rides or tokens', async () => {
@@ -186,7 +190,7 @@ test('year selection and startup check store only new rides of the selected wind
   const fresh = await s.sync('tok-A', { mode: 'incremental' });
   assert.equal(fresh.json.added, 1);
   const lastUrl = s.strava.calls.filter(u => u.pathname.endsWith('/activities')).at(-1);
-  assert.equal(lastUrl.searchParams.get('after'), String(Math.floor((Date.parse('2026-12-10T08:00:00Z') - 2 * 86400000) / 1000)));
+  assert.equal(lastUrl.searchParams.get('after'), String(Math.floor((Date.parse('2026-12-10T08:00:00Z') - 14 * 86400000) / 1000)));
   assert.equal(s.archive('ownerA').length, 5);
 });
 

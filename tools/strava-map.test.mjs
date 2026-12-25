@@ -22,7 +22,9 @@ test('Strava route map accepts only own outdoor cycling summaries',()=>{
   assert.equal(mapActivity(row('2',{map:{summary_polyline:null}}),'42').polyline,null);
   assert.equal(mapActivity(row('2',{map:{summary_polyline:'x'.repeat(24001)}}),'42').polyline,null);
   assert.equal(validMapConsent(connection(),SYNC_CONSENT),true);
-  assert.equal(validMapConsent({...connection(),mapConsentAt:0},SYNC_CONSENT),false);
+  // The single Strava sync toggle covers the own-route map; no separate map opt-in.
+  assert.equal(validMapConsent({...connection(),mapConsentAt:0,mapConsentVersion:null},SYNC_CONSENT),true);
+  assert.equal(validMapConsent({...connection(),syncConsentVersion:null},SYNC_CONSENT),false);
   assert.equal(validMapConsent({...connection(),scope:'activity:read'},SYNC_CONSENT),false);
 });
 
@@ -42,26 +44,29 @@ test('map pages validate windows and honor Strava rate limits',async()=>{
   assert.equal(limited.status,429);assert.equal((await limited.json()).retryAt,Date.UTC(2026,11,25));
 });
 
-test('protected map endpoints require owner consent and recheck it after fetching',async()=>{
+test('protected map endpoints require Strava sync and recheck access after fetching',async()=>{
   let conn=connection(),calls=0,changeDuringFetch=false;
   const store={getConnection:async()=>conn&&structuredClone(conn),
     setMapConsent:async(_uid,on,version,at)=>{if(!conn)return false;
       conn=on?{...conn,mapConsentVersion:version,mapConsentAt:at}:{...conn,mapConsentAt:0};return true;}};
   const handler=createStravaHandler({verifyIdToken:async token=>{if(token!=='owner')throw Error();return {uid:'ownerA'};},
     store,now:()=>NOW,config:{clientId:'test',clientSecret:'test',callbackUrl:'https://ride.example/api/strava/callback',appOrigin:'https://ride.example'},
-    fetchImpl:async()=>{calls++;if(changeDuringFetch)conn.mapConsentAt=0;return response([row()]);}});
+    fetchImpl:async()=>{calls++;if(changeDuringFetch)conn.scope='read';return response([row()]);}});
   const req=(path,method='GET',origin='https://ride.example',body)=>new Request('https://ride.example/api/strava/'+path,
     {method,headers:{Authorization:'Bearer owner',Origin:origin,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   const page='map-page?before='+NOW/1000;
   assert.equal((await handler(req(page))).status,200);assert.equal(calls,1);
   changeDuringFetch=true;assert.equal((await handler(req(page))).status,403);
   assert.equal((await handler(req(page))).status,403);assert.equal(calls,2);
+  changeDuringFetch=false;conn.scope='activity:read_all';
   assert.equal((await handler(req('enable-map','POST','https://other.example',{consentVersion:MAP_CONSENT}))).status,403);
   assert.equal((await handler(req('enable-map','POST','https://ride.example',{consentVersion:'wrong'}))).status,400);
   assert.equal((await handler(req('enable-map','POST','https://ride.example',{consentVersion:MAP_CONSENT}))).status,200);
   assert.equal(validMapConsent(conn,SYNC_CONSENT),true);
   assert.equal((await handler(req('disable-map','POST','https://ride.example',{consentVersion:MAP_CONSENT}))).status,200);
-  assert.equal(validMapConsent(conn,SYNC_CONSENT),false);
+  // Map access follows Strava sync itself; only disabling sync or revoking scope stops it.
+  assert.equal(validMapConsent(conn,SYNC_CONSENT),true);
+  assert.equal(validMapConsent({...conn,syncConsentVersion:null},SYNC_CONSENT),false);
 });
 
 test('new Strava authorization carries explicit map consent through OAuth',async()=>{

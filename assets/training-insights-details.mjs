@@ -113,7 +113,8 @@ export function createTrainingInsightsSource({getOwner,getRides,discoverYears,lo
   const optedIn=preference(uid);if(optedIn===false)return false;
   const kinds=new Set(data.rows.filter(r=>r.day>=startDay&&r.day<=endDay&&allowed.has(r.type)).map(r=>detailKind(r,readEvidence,requestStravaStreams)).filter(Boolean));
   if(!kinds.has('strava'))return kinds.has('native');
-  if(optedIn!==true||typeof canAutoLoadDetails!=='function')return false;
+  // Strava sync on = automatic details; only an explicit stop in this view pauses it.
+  if(typeof canAutoLoadDetails!=='function')return false;
   const enabled=await canAutoLoadDetails(uid,signal);
   return !!uid&&getOwner()===uid&&!signal?.aborted&&enabled===true;
  }

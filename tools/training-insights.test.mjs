@@ -157,15 +157,15 @@ test('snapshot marks incomplete archives and clears owner-scoped data on account
  assert.equal(await source.getSnapshot(),a);owner='two';const b=await source.getSnapshot();assert.notEqual(b,a);assert.equal(loads,2);
 });
 
-test('background loading requires a browser opt-in and current Strava permission',async()=>{
+test('background loading follows Strava sync and stops only on an explicit stop',async()=>{
  let owner='one',allowed=true;const stored=new Map();
  const raw={id:'strava-export-1',source:'strava-api',rideType:'outdoor',startedAt:'2026-12-03T12:00:00Z',distanceMeters:1000,movingSeconds:30};
  const source=createTrainingInsightsSource({getOwner:()=>owner,getRides:()=>[raw],discoverYears:async()=>[2026],loadYears:async()=>[],
   requestStravaStreams:async()=>{},canAutoLoadDetails:async()=>allowed,preferenceStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},now:()=>new Date('2026-12-25T12:00:00Z')});
  const range={startDay:'2026-12-01',endDay:'2026-12-25',types:['outdoor']};
- assert.equal(await source.canAutoLoad(range),false);assert.equal(source.setAutoLoad(true),true);assert.equal(await source.canAutoLoad(range),true);
+ assert.equal(await source.canAutoLoad(range),true);assert.equal(source.setAutoLoad(true),true);assert.equal(await source.canAutoLoad(range),true);
  allowed=false;assert.equal(await source.canAutoLoad(range),false);allowed=true;
- owner='two';assert.equal(await source.canAutoLoad(range),false);owner='one';assert.equal(await source.canAutoLoad(range),true);
+ owner='two';assert.equal(await source.canAutoLoad(range),true);owner='one';assert.equal(await source.canAutoLoad(range),true);
  source.setAutoLoad(false);source.reset();assert.equal(await source.canAutoLoad(range),false);
  const abort=new AbortController();abort.abort();await assert.rejects(source.canAutoLoad({...range,signal:abort.signal}));
 });
