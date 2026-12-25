@@ -1,5 +1,10 @@
-const CACHE = 'icsa-shell-v318';
+const CACHE = 'icsa-shell-v319';
 const SHELL = [
+  '/assets/ride-surface.js?v=12', '/assets/world-cut-banks.js?v=5',
+  '/assets/pine-pond-placement.mjs?v=1',
+  '/assets/world-road-contact-audit.mjs?v=1',
+  '/assets/flanders-corridor-terrain.mjs?v=2',
+  '/assets/regional-woodland.mjs?v=2',
   '/assets/world-junctions.js?v=5', '/assets/ride-surface.js?v=11', '/assets/world-route-geometry.js?v=22', '/assets/world-roadbed.js?v=4',
   '/assets/native-valley-terrain.mjs?v=2', '/assets/native-leckhampton-terrain.mjs?v=2', '/assets/native-junction-roadbed.mjs',
   '/assets/regional-woodland.mjs?v=1',
@@ -8,7 +13,7 @@ const SHELL = [
   '/assets/route-scenery-clearance.js?v=2',
   '/assets/world-circuits.js?v=34', '/assets/hill-junction-trajectory.mjs', '/assets/ride-surface.js?v=8', '/assets/ride-surface.js?v=10', '/assets/world-route-runtime.js?v=25',
   '/assets/dry-regional-scenery.js?v=3',
-  '/assets/stelvio-road-support.js?v=12',
+  '/assets/stelvio-road-support.js?v=12', '/assets/stelvio-road-support.js?v=13',
   '/assets/stelvio-shoulder-terrain.mjs?v=1',
   '/assets/stelvio-limestone.mjs?v=1',
   '/assets/world-terrain-smoothing.mjs?v=1',

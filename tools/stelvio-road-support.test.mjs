@@ -7,6 +7,48 @@ const stations=(id,{x=n=>n,y=20,z=n=>0,t=0,last=60}={}) => Array.from({length:Ma
 const support=(samples,groundHeight=()=>0)=>buildStelvioRoadSupports({samples,index:makeRoadIndex(samples),groundHeight});
 const vertices=sets=>sets.flatMap(s=>Array.from({length:s.positions.length/3},(_,i)=>Array.from(s.positions.slice(i*3,i*3+3))));
 
+test('unreviewed dry roads receive bounded earth support without filling water or deep drops',()=>{
+ const road=stations('ordinary-road',{y:8});
+ const options={samples:road,index:makeRoadIndex(road),groundHeight:()=>0,dryLandAt:()=>true};
+ assert.equal(buildStelvioRoadSupports({...options,dryLandAt:null}).length,0);
+ const dry=buildStelvioRoadSupports(options);
+ assert.equal(dry[0].supported,20);
+ assert.ok(vertices(dry).some(([,y,z])=>y<0&&Math.abs(z)>4));
+ assert.equal(buildStelvioRoadSupports({...options,groundHeight:()=>-40}).length,0);
+ assert.equal(buildStelvioRoadSupports({...options,dryLandAt:()=>false}).length,0);
+ const creek=buildStelvioRoadSupports({...options,dryLandAt:(x,z)=>Math.abs(z)<5||Math.abs(z)>12});
+ assert.ok(vertices(creek).every(([, ,z])=>Math.abs(z)<5||Math.abs(z)>12));
+ assert.equal(buildStelvioRoadSupports({...options,pavementVisible:()=>false}).length,0);
+});
+
+test('ordinary dry roads retain a sloped bank through a 27 metre gap',()=>{
+ const road=stations('ordinary-road',{y:27});
+ const result=buildStelvioRoadSupports({samples:road,index:makeRoadIndex(road),groundHeight:()=>0,dryLandAt:()=>true});
+ assert.equal(result[0].supported,20);
+ assert.ok(vertices(result).some(([,y,z])=>y<0&&Math.abs(z)>35));
+});
+
+test('authored deep trail slopes widen gradually and still respect water and other roads',()=>{
+ const trail=stations('authored-trail',{y:90}).map(p=>({...p,kind:'trail'}));
+ const options={samples:trail,index:makeRoadIndex(trail),groundHeight:()=>0,dryLandAt:()=>true};
+ const result=buildStelvioRoadSupports(options),pts=vertices(result);
+ assert.ok(pts.some(([,y,z])=>y<0&&Math.abs(z)>100));
+ assert.ok(pts.every(([,y])=>y<=90.05));
+ assert.equal(buildStelvioRoadSupports({...options,groundHeight:()=>-100}).length,0);
+ const creek=buildStelvioRoadSupports({...options,dryLandAt:(x,z)=>Math.abs(z)<18});
+ assert.ok(vertices(creek).every(([, ,z])=>Math.abs(z)<18));
+});
+
+test('automatic slopes retain safe parts of faces beside a lower crossing',()=>{
+ const upper=stations('authored-road',{y:15}).map(p=>({...p,kind:'connector'}));
+ const lower=stations('lower',{x:()=>30,y:0,z:v=>v-30,t:Math.PI/2});
+ const samples=[...upper,...lower],result=buildStelvioRoadSupports({samples,index:makeRoadIndex(samples),
+  groundHeight:()=>0,dryLandAt:()=>true});
+ const pts=vertices(result.filter(s=>s.segmentId==='authored-road'));
+ assert.ok(pts.some(([x,y,z])=>y>0&&Math.abs(x-30)>4.15&&Math.abs(x-30)<7&&Math.abs(z)>6));
+ assert.ok(pts.every(([x,y,z])=>!(y>0&&Math.abs(x-30)<4.15&&Math.abs(z)<30)));
+});
+
 test('elevated road gets a continuous shaded crown, sloped faces and toes below the world ground',()=>{
   const results=support(stations('stelvio-ai-climb'));
   assert.equal(results.length,1);

@@ -1,6 +1,17 @@
 # Routekwaliteit 25 december 2026
 
-Versie `1.20261225.35`. De wereldwegen zijn lokaal bijgewerkt. De 30 bronroutes hieronder blijven in aanleg en zijn nog niet vrijgegeven voor rijden, trainerbesturing of ritopslag.
+Versie `1.20261225.36`. De wereldwegen zijn lokaal bijgewerkt. De 30 bronroutes hieronder blijven in aanleg en zijn nog niet vrijgegeven voor rijden, trainerbesturing of ritopslag.
+
+## Aanvulling voor versie 1.20261225.36
+
+- De wereldwegen krijgen op droge, vrijliggende stukken aanvullende bermen. De bestaande wegprofielen, kruisende wegen en aangewezen viaducten blijven behouden. Diepe hellingen worden begrensd en waar mogelijk geleidelijk verbreed.
+- In Vlaanderen is een tweede afgebakend terreinvenster rond de steile zone bij kilometer 8 toegevoegd. Het bestaande venster blijft staan. Er zijn extra loofhoutgroepen en veldhagen gepland met afstand tot wegen, bestaande objecten en beschermd water. De terreinvensters zijn synthetisch en veranderen de routegegevens niet.
+- De controle hieronder gebruikt de fysieke rijvlakken, het werkelijk getekende terrein en de steunmeshes. Start op localhost een wereldrit met `testTrainer=1&audit=physical-contact`. Zodra de rijscène klaar is, geeft `await __vrideAuditWorldRoadContact('tuesday-flanders-route', 4)` de metingen voor dat wegdeel. De lijst `__vrideAuditWorldRoadContact.ids` bevat de controleerbare weggedeelten. Zand en logische herhalingen vallen buiten deze meting.
+- Een verhoogd wegpunt zonder aangetroffen steunvlak of goedgekeurd viaduct blijft als `uncovered` vermeld. Die uitkomst vraagt beoordeling van de betreffende plek. Een steekproef bewijst geen volledige vrijgave van een bronroute.
+- De Pine-vijver lag over een andere haarspeldbocht. De vijver blijft behouden en krijgt een vrije plek op droge grond. De houten bruggen en hun aanlopen gebruiken nu dezelfde geïnterpoleerde hoogte als het rijvlak.
+- In Chrome zijn 55 fysieke wegdelen met maximaal 4 m tussen de meetstations onderzocht. De 391.503 rijvlakmetingen vonden geen ontbrekend wegdek of terreinpenetratie. Van de 25.491 verhoogde middellijnpunten hadden er 25.044 een steunvlak en 447 een brug. Er bleven nul ongedekte meetpunten over. Bij gedeelde meshgrenzen geldt een horizontale tolerantie van 2 cm.
+- De 30 bron-GPX-sporen zijn opnieuw op continuïteit gecontroleerd. De kaart bevat nog vier onderbrekingen boven de kaartdrempel. De bronroutes blijven op HOLD totdat hun fysieke wegdek en bruggen zijn geverifieerd.
+- De oudere headless controle `tools/audit-world-roadbed.mjs` stopt bij gewijzigde terreincode. Voor de huidige fysieke controle is daarom de hierboven beschreven Chrome-meting gebruikt.
 
 ## Gecontroleerde wereldwegen
 

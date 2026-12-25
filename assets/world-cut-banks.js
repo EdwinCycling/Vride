@@ -1,4 +1,5 @@
 import { pineBend } from './pine-stream.js?v=3';
+import { WORLD_ROAD_LIFT, WOOD_DECK_LIFT, woodApproachWeight } from './ride-surface.js?v=12';
 
 // Additive dressing only. Source road samples, mesh heights and contact data remain read-only.
 const sat=x=>Math.max(0,Math.min(1,x));
@@ -97,6 +98,7 @@ export function pineBridgeBanks(samples,ground,nearest,bridges){
   const n=Math.hypot(p.tx,p.tz)||1;p.tx/=n;p.tz/=n;return p;};
  for(const b of bridges){
   const m=b.at*length,mid=at(m),span=b.streamWidthMeters/2;
+  const deckY=(Number.isFinite(b.roadY)?b.roadY:mid.y)+WOOD_DECK_LIFT;
   const deep=[-20,-10,0,10,20].some(v=>{const a=at(m+v);return a.y-ground(a.x,a.z)>3;});
   if(!deep)continue;
   const level=u=>mid.y-b.waterDropMeters-.12*(1+u)-.19*u*u+.035*Math.sin(5*u);
@@ -114,11 +116,15 @@ export function pineBridgeBanks(samples,ground,nearest,bridges){
     const shelf=3+stream*12+1.35*Math.sin(.108*v+.14*d)*(1-stream);
     const mix=end*(1-fade((D-shelf)/(35-shelf))),rock=fade((D-shelf)/6);
     const rough=(.38*Math.sin(.27*v+.47*d)+.16*Math.sin(v*.73-d*.31)+.14*noise(Math.floor(v*5),d*7))*fade((D-2)/5);
-    const top=p.y-.31-.038*D+rough*(1-.65*stream);
+    // The rendered trail rises onto the flat wooden deck. Carry that same
+    // transition into the bank, including the short approach outside the deck.
+    const baseY=p.y+WORLD_ROAD_LIFT, weight=woodApproachWeight(Math.max(0,av-b.deckLengthMeters/2));
+    const surfaceY=baseY+(deckY-baseY)*weight*(1-fade((D-1.6)/4));
+    const top=surfaceY-.31-.038*D+rough*(1-.65*stream);
     const bed=level(u)-.19+.5*fade((channel-.43)/1.06);
     const creek=fade((2.85-channel)/1.55)*fade((span+.8-D)/1.5);
     const target=top+(bed-top)*creek;
-    const h=safe?Math.min(D<1.8?p.y-.28:Infinity,g-.22+mix*Math.max(0,target-g+.22)):g-.35;
+    const h=safe?Math.min(D<1.8?surfaceY-.28:Infinity,g-.22+mix*Math.max(0,target-g+.22)):g-.35;
     row.push(position.length/3);position.push(x,h,z);uv.push(v*.27,(d+(h-p.y)*.38*Math.sign(d))*.26);
     color.push(.86,.92,.73);aMix.push(sat(.17+.77*rock+.56*creek+.15*Math.sin(v*.31+d*.44)),0);aShade.push(.82+.1*Math.sin(.23*v+.7*d));
     if(D>=2.1&&D<=7&&av>2.5&&av<78&&safe&&h>g+.15&&noise(v*7,d*13)<.24){

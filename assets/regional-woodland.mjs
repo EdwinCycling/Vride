@@ -7,14 +7,17 @@ const REGIONS={
  'stelvio-gate-to-hill':'hill','greenfell-valley-link':'hill',
  'valley-link-to-a':'valley','valley-b-to-link':'valley',
  'valley-north-leck-link':'cotswold','leck-south-valley-link':'cotswold',
- 'bay-to-pienza-high':'tuscany'
+ 'bay-to-pienza-high':'tuscany',
+ 'tuesday-flanders-route':'flanders','tuesday-flanders-close':'flanders',
+ 'tuesday-flanders-access':'flanders','leuven-to-tuesday-flanders':'flanders'
 };
-const FORMS={oak:[6.9,7.4],spruce:[6.1,10.8],larch:[4.4,9.5],cypress:[1.9,10.6]};
+const FORMS={oak:[6.9,7.4],willow:[6.9,7.1],pollard:[4.7,4.65],spruce:[6.1,10.8],larch:[4.4,9.5],cypress:[1.9,10.6]};
 const PROFILES={
  hill:{step:175,offset:[35,145],spread:24,trees:9,types:['oak','oak','spruce']},
  valley:{step:195,offset:[35,155],spread:28,trees:10,types:['oak','spruce','larch']},
  cotswold:{step:165,offset:[28,115],spread:22,trees:9,types:['oak','oak','oak','larch']},
- tuscany:{step:220,offset:[30,130],spread:22,trees:7,types:['oak','oak','cypress']}
+ tuscany:{step:220,offset:[30,130],spread:22,trees:7,types:['oak','oak','cypress']},
+ flanders:{step:175,offset:[28,125],spread:23,trees:8,types:['oak','oak','willow','pollard']}
 };
 const hash=s=>[...s].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261);
 function random(a,b,c=0){
@@ -96,7 +99,7 @@ export function planRegionalFieldMargins({segments,nearest,ground,existing=[],pr
  }
  for(const s of segments){
   const region=REGIONS[s.id];
-  if(!['hill','valley','cotswold'].includes(region)||s.logicalOnly||s.mapPoints?.length<2)continue;
+  if(!['hill','valley','cotswold','flanders'].includes(region)||s.logicalOnly||s.mapPoints?.length<2)continue;
   const at=createPolylineSampler(s.mapPoints),L=s.lengthMeters,salt=hash(s.id)^0x4ab312;
   if(!(L>100))continue;
   for(let m=75,patch=0;m<L-55;patch++,m+=300+random(salt,patch,1)*200){
@@ -119,7 +122,7 @@ export function planRegionalFieldMargins({segments,nearest,ground,existing=[],pr
     if(!heights.every(Number.isFinite)||heights[0]<2||heights[0]>650)continue;
     const low=Math.min(...heights),high=Math.max(...heights);if(high-low>.65)continue;
     const turn=slant+Math.cos(t*Math.PI)*bow*Math.PI/length+Math.cos(t*5.2)*3.64/length;
-    const item={kind:'hedge',x,y:low-.06,z,scale,rot:-Math.atan2(tz+tx*side*turn,tx-tz*side*turn),biome:'borderlands',
+    const item={kind:'hedge',x,y:low-.06,z,scale,rot:-Math.atan2(tz+tx*side*turn,tx-tz*side*turn),biome:region==='flanders'?'flanders':'borderlands',
      radius,edge:s.id,group,station,rank:random(salt,patch,130+j)};
     result.push(item);
     // Adjacent shrubs meet, while unrelated objects and other rows remain clear.

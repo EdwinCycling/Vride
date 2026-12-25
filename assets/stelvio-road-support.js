@@ -115,6 +115,20 @@ function clearFootprint(index, anchors, shape) {
  return true;
 }
 const offset=(p,d,y)=>({x:p.x-p.tz*d,y,z:p.z+p.tx*d});
+// Test the whole projected face, including its interior, before placing new
+// earth. A dry center alone does not establish that the toe avoids a creek.
+function dryFace(face,landAt){
+ const [a,b,c]=face;
+ if(!landAt((a.x+b.x+c.x)/3,(a.z+b.z+c.z)/3))return false;
+ for(let i=0;i<3;i++){
+  const p=face[i],q=face[(i+1)%3],n=Math.max(1,Math.ceil(horizontal(p,q)/3));
+  for(let j=0;j<=n;j++){
+   const t=j/n;
+   if(!landAt(p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t))return false;
+  }
+ }
+ return true;
+}
 // Undulating shelves share pavement and terrain contact points with the old
 // profile. Vary their phase along the road, not their footprint near hairpins.
 export function alpineRetainingProfile(t,phase,strength){
@@ -134,7 +148,16 @@ function sidesAt(p,groundHeight,index) {
    // below still shrink the profile aggressively above another road.
    const w=ALPINE_IDS.has(p.segmentId)?clamp((gap-26)/28,0,1):0, deep=w*w*(3-2*w);
    const spread=.93+.08*Math.sin(p.x*.017+p.z*.013+side*.8)+.065*Math.sin(p.x*.041-p.z*.031);
-   const standardReach=clamp(gap*1.35,0,29), maxReach=standardReach*(1-deep)+clamp(gap*1.95*spread,23,68)*deep;
+   const standardReach=clamp(gap*1.35,0,29);
+   let maxReach=standardReach*(1-deep)+clamp(gap*1.95*spread,23,68)*deep;
+   // Authored trail and connector valleys need a wider, irregular slope when
+   // the coarse terrain lies far below the road. Fade into that shape so the
+   // shoulder has no sudden change at the shallow/deep threshold.
+   if(p.automaticSupport&&p.deepDrySupport){
+     const t=clamp((gap-12)/20,0,1),blend=t*t*(3-2*t);
+     const wide=clamp(gap*1.9*spread,29,220);
+     maxReach+=(wide-maxReach)*blend;
+   }
    let reach=maxReach;
    if(gap>1 && maxReach>2){
      // Setbacks are selected before emitting any triangles. A second, exact
@@ -151,7 +174,7 @@ function sidesAt(p,groundHeight,index) {
    }
    const toe=offset(p,side*(halfWidth+reach),top);
    toe.y=Math.min(top-.60,groundHeight(toe.x,toe.z)-.38);
-   const stone=gap>2.3 && reach<Math.min(gap*.74,28);
+   const stone=gap>2.3 && reach<(p.automaticSupport&&p.deepDrySupport?gap*.74:Math.min(gap*.74,28));
    const rings=[edge];
    for(const t of [.13,.29,.45,.62,.77,.89]) {
      const wall=ALPINE_IDS.has(p.segmentId)&&p.y>=800?clamp((gap-4)/13,0,1)*clamp((p.y-800)/60,0,1):0;
@@ -167,7 +190,7 @@ function sidesAt(p,groundHeight,index) {
  });
 }
 
-export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVisible=()=>true,additionalIds=[],minGapOverrides={},subMeterContactIds=[],acceptedCrossings=[],bayPienzaReview=false}) {
+export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVisible=()=>true,additionalIds=[],minGapOverrides={},subMeterContactIds=[],acceptedCrossings=[],bayPienzaReview=false,dryLandAt=null}) {
  const accepted=acceptedCrossings.filter(acceptedBridge),approachRanges=bridgeApproachRanges(accepted,bayPienzaReview);
  const earthAllowed=(p,q)=>pavementVisible(p,q)&&!accepted.some(v=>p.segmentId===v.segmentId&&p.segmentProgressMeters>=v.from&&q.segmentProgressMeters<=v.to);
  const result=[],extraIds=new Set(additionalIds),subMeterIds=new Set(subMeterContactIds);
@@ -178,6 +201,15 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
   const plan=points.map(p=>sidesAt(p,groundHeight,index));
   for(let start=0; start<points.length-1;start+=100){
     const verts=[],uv=[],indices=[],stoneWeights=[],vertexIds=new Map();
+    const midpointCache=new WeakMap();
+    const midpoint=(a,b)=>{
+      let row=midpointCache.get(a);if(!row){row=new WeakMap();midpointCache.set(a,row);}
+      if(row.has(b))return row.get(b);
+      const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2};
+      row.set(b,m);
+      let reverse=midpointCache.get(b);if(!reverse){reverse=new WeakMap();midpointCache.set(b,reverse);}
+      reverse.set(a,m);return m;
+    };
     let omitted=0, supported=0;
     const end=Math.min(start+100,points.length-1);
     const add=(a,b,c,stone)=>{
@@ -195,6 +227,18 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
       const p=points[i],q=points[i+1], anchors=[p,q], pairs=[plan[i],plan[i+1]];
       if(horizontal(p,q)<1e-5 || !earthAllowed(p,q))continue;
       const minGap=lowGapRanges.some(([from,to])=>p.segmentProgressMeters>=from&&q.segmentProgressMeters<=to)?.15:baseMinGap;
+      const automatic=p.automaticSupport||q.automaticSupport;
+      const faceAllowed=face=>clearFootprint(index,anchors,face)&&(!automatic||dryFace(face,dryLandAt));
+      const emitFace=(a,b,c,stone,depth=0)=>{
+        if(faceAllowed([a,b,c])){add(a,b,c,stone);return true;}
+        if(!automatic||depth>=5)return false;
+        // Clip a long slope locally around roads and water. Dropping its whole
+        // triangle leaves a visible gap many metres wide at a narrow crossing.
+        const edges=[[a,b,c],[b,c,a],[c,a,b]].sort((u,v)=>horizontal(v[0],v[1])-horizontal(u[0],u[1]));
+        const [u,v,w]=edges[0];if(horizontal(u,v)<3.5)return false;
+        const m=midpoint(u,v),left=emitFace(u,m,w,stone,depth+1),right=emitFace(m,v,w,stone,depth+1);
+        return left||right;
+      };
       let any=false;
       for(let k=0;k<2;k++){
         const a=pairs[0][k],b=pairs[1][k];
@@ -207,7 +251,7 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
         // On this edge the top and the rock face share vertices. When a real
         // projected crossing exists, there must NOT be a land-filled face on the lower asphalt.
         for(const face of faces){
-          if(clearFootprint(index,anchors,face)){add(...face,stone);any=true;}
+          if(emitFace(...face,stone))any=true;
         }
       }
       if(any){
@@ -216,18 +260,31 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
         // top shoulder and carry the deck's full width where there is solid ground/walls.
         const [l,r]=pairs[0],[nl,nr]=pairs[1];
         for(const face of [[l.edge,r.edge,nl.edge],[r.edge,nr.edge,nl.edge]]) {
-          if(clearFootprint(index,anchors,face))add(...face,false);
+          emitFace(...face,false);
         }
       } else if(pairs.flat().some(p=>p.gap>=minGap)) omitted++;
     }
-    if(verts.length)result.push({segmentId:activeId,from:points[start].segmentProgressMeters,to:points[end].segmentProgressMeters,positions:new Float32Array(verts),stoneWeights:new Uint8Array(stoneWeights),uv:new Float32Array(uv),indices:new Uint16Array(indices),omitted,supported});
+    if(verts.length){
+      const Index=verts.length/3>65535?Uint32Array:Uint16Array;
+      result.push({segmentId:activeId,from:points[start].segmentProgressMeters,to:points[end].segmentProgressMeters,positions:new Float32Array(verts),stoneWeights:new Uint8Array(stoneWeights),uv:new Float32Array(uv),indices:new Index(indices),omitted,supported});
+    }
   }
   points=[];
  };
  for(const point of samples){
    if(activeId!==point.segmentId){finish();activeId=point.segmentId;}
    const gap=approachRanges.get(activeId)??(activeId===BAY_PIENZA_REVIEW.id&&bayPienzaReview?[[0,120],[1830,2270],...bayReviewRanges]:REPORTED_GAPS.get(activeId)),ranges=gap?(Array.isArray(gap[0])?gap:[gap]):[];
-   if(ALPINE_IDS.has(activeId)||TUSCAN_IDS.has(activeId)||extraIds.has(activeId)||ranges.some(([from,to])=>point.segmentProgressMeters>=from&&point.segmentProgressMeters<=to))points.push(point);
+   const explicit=ALPINE_IDS.has(activeId)||TUSCAN_IDS.has(activeId)||extraIds.has(activeId)||ranges.some(([from,to])=>point.segmentProgressMeters>=from&&point.segmentProgressMeters<=to);
+   // Fill bounded dry embankments only. Large drops need a designed crossing,
+   // and deduplicated pavement and accepted viaducts remain protected below.
+   let automatic=false,deepDrySupport=false;
+   if(!explicit&&dryLandAt&&point.kind!=='sand'&&dryLandAt(point.x,point.z)){
+    const gap=point.y+.015-groundHeight(point.x,point.z);
+    const authoredDeep=['trail','connector','gpx-connector'].includes(point.kind);
+    deepDrySupport=authoredDeep||gap>12;
+    automatic=Number.isFinite(gap)&&gap>=.8&&gap<=(authoredDeep?160:40);
+   }
+   if(explicit||automatic)points.push(automatic?{...point,automaticSupport:true,deepDrySupport}:point);
    else if(points.length)finish(); // Do not span disjoint approach ranges with a synthetic support deck.
  }
  finish();

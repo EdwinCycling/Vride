@@ -42,3 +42,12 @@ test('field boundaries have open entrances and leave roads, structures and steep
  assert.ok(restricted.length>0&&restricted.every(p=>p.x>=1000&&Math.hypot(p.x-first.x,p.z-first.z)>=p.radius+12+.65));
  assert.deepEqual(planRegionalFieldMargins({...input,ground:(x,z)=>120+x*.8}),[]);
 });
+
+test('Flanders receives broadleaf copses and field hedges along its route and closure',()=>{
+ const input={segments:[segment('tuesday-flanders-route'),segment('native')],nearest,ground};
+ const trees=planRegionalWoodland(input),margins=planRegionalFieldMargins(input);
+ assert.ok(trees.length>20&&margins.length>20);
+ assert.ok(trees.every(p=>p.biome==='flanders'&&['oak','willow','pollard'].includes(p.type)&&Math.abs(p.z)>=12+p.radius));
+ assert.ok(margins.every(p=>p.biome==='flanders'&&p.edge==='tuesday-flanders-route'&&Math.abs(p.z)>=9+p.radius));
+ assert.deepEqual(trees,planRegionalWoodland(input));
+});

@@ -12,6 +12,8 @@ const smooth = t => { const x=clamp(t); return x*x*(3-2*x); };
 const EPS=1e-7;
 export const WORLD_ROAD_LIFT = .12;
 export const WOOD_DECK_LIFT = .24;
+export const WOOD_APPROACH_METERS = 5.5;
+export const woodApproachWeight = distance => 1-smooth(distance/WOOD_APPROACH_METERS);
 const TIRE_SURFACE_GAP = .008;
 
 export function triangleHeightAt(a,b,c,x,z) {
@@ -198,7 +200,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
     for(const deck of decks){
       const offset=Math.max(deck.from-ratio,ratio-deck.to,0)*mapLength;
       if(offset>=woodApproachMeters)continue;
-      const weight=1-smooth(offset/woodApproachMeters);
+      const weight=woodApproachWeight(offset);
       const along=(ratio-deck.at)*mapLength;
       x=lerp(x,deck.x+deck.tx*along,weight);
       z=lerp(z,deck.z+deck.tz*along,weight);
@@ -216,13 +218,13 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
     for(const deck of decks){
       const offset=Math.max(deck.from-ratio,ratio-deck.to,0)*mapLength;
       if(offset>=woodApproachMeters)continue;
-      const weight=1-smooth(offset/woodApproachMeters);
+      const weight=woodApproachWeight(offset);
       edgeA=lerp(edgeA,deck.y,weight);edgeB=lerp(edgeB,deck.y,weight);
     }
     return {a:[Math.fround(ax),Math.fround(edgeA),Math.fround(az),0,v],b:[Math.fround(bx),Math.fround(edgeB),Math.fround(bz),1,v],aLane,bLane};
   }
   // Rendered/contact ramp only. Recorded grade and trainer settings are separate.
-  const woodApproachMeters=5.5;
+  const woodApproachMeters=WOOD_APPROACH_METERS;
   const decks=bridges.map(bridge=>({ ...bridge,
     deckWidthMeters:bridge.deckWidthMeters||2.55,approachMeters:woodApproachMeters,
     from:clamp(bridge.at-bridge.deckLengthMeters/(2*Math.max(1,mapLength))),
