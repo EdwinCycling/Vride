@@ -12,6 +12,7 @@ http.createServer((req,res)=>{
  else if(pathname==='/analysis-parity-browser.html')file=path.join(__dirname,'fixtures','analysis-parity-browser.html');
  else if(pathname==='/analysis-parity-workspace-browser.html')file=path.join(__dirname,'fixtures','analysis-parity-workspace-browser.html');
  else if(pathname==='/training-studio-browser.html')file=path.join(__dirname,'fixtures','training-studio-browser.html');
+ else if(pathname==='/training-insights-browser.html')file=path.join(__dirname,'fixtures','training-insights-browser.html');
  else if(pathname==='/landing-screens-browser.html')file=path.join(__dirname,'fixtures','landing-screens-browser.html');
  else if(pathname==='/locales.json')file=path.join(root,'locales.json');
  else if(pathname==='/strava-enrichment-browser.html')file=path.join(__dirname,'fixtures','strava-enrichment-browser.html');

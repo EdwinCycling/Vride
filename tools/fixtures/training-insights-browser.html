@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trainingsinzichten · lokale proef</title>
+<link rel="stylesheet" href="/assets/analysis-workspace.css"><link rel="stylesheet" href="/assets/analysis-advanced.css">
+<link rel="stylesheet" href="/assets/analysis-parity.css"><link rel="stylesheet" href="/assets/analysis-ride-insights.css">
+<link rel="stylesheet" href="/assets/training-ui.css"></head><body>
+<h1>Lokale proef</h1><p>Alle ritten in deze proef zijn fictief.</p>
+<button id="analysis">Open analyse</button><button id="training">Open training</button>
+<dialog id="analysisWorkspaceDialog"></dialog><div id="trainingHost"></div>
+<script type="module">
+import {mountAnalysisWorkspace} from '/assets/analysis-workspace.mjs?v=32';
+import {createTrainingPanel} from '/assets/training-ui.mjs?v=12';
+import {createTrainingInsightsSource} from '/assets/training-insights-details.mjs';
+import {nextDay} from '/assets/analytics-summary.mjs';
+const today='2026-12-25',owner=()=> 'synthetic-owner';
+const rides=Array.from({length:44},(_,i)=>{
+ const day=nextDay(today,-i*3),id='strava-export-'+(9000+i),distance=22000+(i%7)*4300;
+ return {id,source:'strava-api',rideType:i%4===0?'indoor':'outdoor',startedAt:day+'T10:00:00.000Z',routeName:'Proefrit '+(i+1),
+  distanceMeters:distance,movingSeconds:3600,elapsedSeconds:3600,ascentMeters:60+(i%6)*45,
+  summaryMetrics:{averagePower:140+i%25,weightedAveragePower:155+i%25,averageHeartRate:125+i%23,sufferScore:35+i%7*9}};
+});
+const source=createTrainingInsightsSource({getOwner:owner,getRides:()=>rides,discoverYears:async()=>[2026],loadYears:async()=>[],wait:async()=>{},
+ canAutoLoadDetails:async()=>true,
+ loadFtp:async()=>[{effectiveAt:'2026-01-01T00:00:00.000Z',watts:200}],now:()=>new Date(today+'T12:00:00Z'),timezone:()=> 'Europe/Amsterdam',
+ requestStravaStreams:async(id)=>{
+  const r=rides.find(x=>x.id==='strava-export-'+id),time=Array.from({length:361},(_,i)=>i*10);
+  return {ok:true,status:200,data:{activity:{...r,stravaActivityId:id},streams:{time,distance:time.map(t=>t/3600*r.distanceMeters),heartrate:time.map((_,i)=>130+Math.round(15*Math.sin(i/15))),watts:time.map((_,i)=>160+Math.round(20*Math.sin(i/12)))}}};
+ }});
+const display=()=>({locale:'nl-NL',preferences:{rideUnitFormat:'metric'},number:(n,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n),
+ date:v=>new Date(v).toLocaleDateString('nl-NL'),withUnit:(n,u,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n)+' '+u});
+const workspace=mountAnalysisWorkspace({dialog:document.querySelector('#analysisWorkspaceDialog'),getOwner:owner,getRides:()=>rides,loadYears:async()=>[],
+ supportedYears:()=>[2026],discoverYears:async()=>[2026],insightsSource:source,readRide:async id=>rides.find(r=>r.id===id),openRide:(r,host)=>{host.textContent=r.routeName;return()=>{};},
+ display,language:()=> 'nl',timezone:()=> 'Europe/Amsterdam',now:()=>new Date(today+'T12:00:00Z')});
+const training=createTrainingPanel({host:document.querySelector('#trainingHost'),insightsSource:source,allowSessionFtp:()=>true,
+ loadTrainingData:async()=>({asOfDay:today}),ftpStore:{loadTimeline:async()=>[{effectiveAt:'2026-01-01T00:00:00.000Z',watts:200}]}});
+document.querySelector('#analysis').onclick=()=>workspace.open();document.querySelector('#training').onclick=()=>training.open();
+</script></body></html>
