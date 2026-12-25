@@ -1,0 +1,513 @@
+{
+  "status": "local-review-only-coverage-index-not-measurement",
+  "license": "CC BY 4.0, Provincia Autonoma di Trento / Servizio Geologico, LAZ tile index; derived original OSM station spans ODbL 1.0; Bolzano coverage polygon metrics CC0",
+  "indexUrl": "https://siat.provincia.tn.it/geoserver/wfs?service=WFS&version=1.0.0&request=GetFeature&typeName=stem%3Ainqlid2014_laz&outputFormat=application%2Fjson&srsName=EPSG%3A25832&bbox=710390%2C5150480%2C722620%2C5160360%2CEPSG%3A25832&maxFeatures=650",
+  "indexSha256": "f9b2155df51120c52be2ed06a66d378db4390cf84597f700e0a12e61c9a703fe",
+  "indexMatches": 168,
+  "projectedRingM": 51607.003,
+  "patTileIndexCoveredRingM": 13659.018,
+  "patTileIndexIntersectionCount": 24,
+  "ringTileSpans": [
+    {
+      "tile": "5h711551540",
+      "bounds": [
+        711500.0,
+        5154000.0,
+        712000.0,
+        5154500.0
+      ],
+      "ringIntersectionM": 1037.262,
+      "projectedSpans": [
+        [
+          18801.439,
+          19838.701
+        ]
+      ]
+    },
+    {
+      "tile": "5h712051540",
+      "bounds": [
+        712000.0,
+        5154000.0,
+        712500.0,
+        5154500.0
+      ],
+      "ringIntersectionM": 610.934,
+      "projectedSpans": [
+        [
+          19838.701,
+          20449.635
+        ]
+      ]
+    },
+    {
+      "tile": "5h712551540",
+      "bounds": [
+        712500.0,
+        5154000.0,
+        713000.0,
+        5154500.0
+      ],
+      "ringIntersectionM": 162.213,
+      "projectedSpans": [
+        [
+          20449.635,
+          20611.848
+        ]
+      ]
+    },
+    {
+      "tile": "5h712551535",
+      "bounds": [
+        712500.0,
+        5153500.0,
+        713000.0,
+        5154000.0
+      ],
+      "ringIntersectionM": 919.169,
+      "projectedSpans": [
+        [
+          20611.848,
+          21531.017
+        ]
+      ]
+    },
+    {
+      "tile": "5h713051535",
+      "bounds": [
+        713000.0,
+        5153500.0,
+        713500.0,
+        5154000.0
+      ],
+      "ringIntersectionM": 572.23,
+      "projectedSpans": [
+        [
+          21531.017,
+          22103.247
+        ]
+      ]
+    },
+    {
+      "tile": "5h713051540",
+      "bounds": [
+        713000.0,
+        5154000.0,
+        713500.0,
+        5154500.0
+      ],
+      "ringIntersectionM": 101.527,
+      "projectedSpans": [
+        [
+          22103.247,
+          22204.775
+        ]
+      ]
+    },
+    {
+      "tile": "5h713551540",
+      "bounds": [
+        713500.0,
+        5154000.0,
+        714000.0,
+        5154500.0
+      ],
+      "ringIntersectionM": 689.287,
+      "projectedSpans": [
+        [
+          22204.775,
+          22894.061
+        ]
+      ]
+    },
+    {
+      "tile": "5h713551535",
+      "bounds": [
+        713500.0,
+        5153500.0,
+        714000.0,
+        5154000.0
+      ],
+      "ringIntersectionM": 1388.553,
+      "projectedSpans": [
+        [
+          22894.061,
+          23821.621
+        ],
+        [
+          24041.981,
+          24502.973
+        ]
+      ]
+    },
+    {
+      "tile": "5h713551530",
+      "bounds": [
+        713500.0,
+        5153000.0,
+        714000.0,
+        5153500.0
+      ],
+      "ringIntersectionM": 220.36,
+      "projectedSpans": [
+        [
+          23821.621,
+          24041.981
+        ]
+      ]
+    },
+    {
+      "tile": "5h714051535",
+      "bounds": [
+        714000.0,
+        5153500.0,
+        714500.0,
+        5154000.0
+      ],
+      "ringIntersectionM": 408.497,
+      "projectedSpans": [
+        [
+          24502.973,
+          24911.47
+        ]
+      ]
+    },
+    {
+      "tile": "5h714051530",
+      "bounds": [
+        714000.0,
+        5153000.0,
+        714500.0,
+        5153500.0
+      ],
+      "ringIntersectionM": 532.662,
+      "projectedSpans": [
+        [
+          24911.47,
+          25444.133
+        ]
+      ]
+    },
+    {
+      "tile": "5h714051525",
+      "bounds": [
+        714000.0,
+        5152500.0,
+        714500.0,
+        5153000.0
+      ],
+      "ringIntersectionM": 116.47,
+      "projectedSpans": [
+        [
+          25444.133,
+          25560.603
+        ]
+      ]
+    },
+    {
+      "tile": "5h713551525",
+      "bounds": [
+        713500.0,
+        5152500.0,
+        714000.0,
+        5153000.0
+      ],
+      "ringIntersectionM": 699.995,
+      "projectedSpans": [
+        [
+          25560.603,
+          26260.598
+        ]
+      ]
+    },
+    {
+      "tile": "5h713551520",
+      "bounds": [
+        713500.0,
+        5152000.0,
+        714000.0,
+        5152500.0
+      ],
+      "ringIntersectionM": 528.595,
+      "projectedSpans": [
+        [
+          26260.598,
+          26789.193
+        ]
+      ]
+    },
+    {
+      "tile": "5h713551515",
+      "bounds": [
+        713500.0,
+        5151500.0,
+        714000.0,
+        5152000.0
+      ],
+      "ringIntersectionM": 727.41,
+      "projectedSpans": [
+        [
+          26789.193,
+          27379.713
+        ],
+        [
+          27767.735,
+          27904.625
+        ]
+      ]
+    },
+    {
+      "tile": "5h713551510",
+      "bounds": [
+        713500.0,
+        5151000.0,
+        714000.0,
+        5151500.0
+      ],
+      "ringIntersectionM": 187.394,
+      "projectedSpans": [
+        [
+          27379.713,
+          27543.338
+        ],
+        [
+          27743.966,
+          27767.735
+        ]
+      ]
+    },
+    {
+      "tile": "5h714051510",
+      "bounds": [
+        714000.0,
+        5151000.0,
+        714500.0,
+        5151500.0
+      ],
+      "ringIntersectionM": 200.628,
+      "projectedSpans": [
+        [
+          27543.338,
+          27743.966
+        ]
+      ]
+    },
+    {
+      "tile": "5h714051515",
+      "bounds": [
+        714000.0,
+        5151500.0,
+        714500.0,
+        5152000.0
+      ],
+      "ringIntersectionM": 609.214,
+      "projectedSpans": [
+        [
+          27904.625,
+          28513.839
+        ]
+      ]
+    },
+    {
+      "tile": "5h714051520",
+      "bounds": [
+        714000.0,
+        5152000.0,
+        714500.0,
+        5152500.0
+      ],
+      "ringIntersectionM": 959.542,
+      "projectedSpans": [
+        [
+          28513.839,
+          29473.381
+        ]
+      ]
+    },
+    {
+      "tile": "5h714551520",
+      "bounds": [
+        714500.0,
+        5152000.0,
+        715000.0,
+        5152500.0
+      ],
+      "ringIntersectionM": 434.177,
+      "projectedSpans": [
+        [
+          29473.381,
+          29673.838
+        ],
+        [
+          30454.71,
+          30688.43
+        ]
+      ]
+    },
+    {
+      "tile": "5h714551515",
+      "bounds": [
+        714500.0,
+        5151500.0,
+        715000.0,
+        5152000.0
+      ],
+      "ringIntersectionM": 780.872,
+      "projectedSpans": [
+        [
+          29673.838,
+          30454.71
+        ]
+      ]
+    },
+    {
+      "tile": "5h715051520",
+      "bounds": [
+        715000.0,
+        5152000.0,
+        715500.0,
+        5152500.0
+      ],
+      "ringIntersectionM": 1163.114,
+      "projectedSpans": [
+        [
+          30688.43,
+          31624.734
+        ],
+        [
+          31625.296,
+          31852.106
+        ]
+      ]
+    },
+    {
+      "tile": "5h715551520",
+      "bounds": [
+        715500.0,
+        5152000.0,
+        716000.0,
+        5152500.0
+      ],
+      "ringIntersectionM": 527.33,
+      "projectedSpans": [
+        [
+          31624.734,
+          31625.296
+        ],
+        [
+          31852.106,
+          32378.874
+        ]
+      ]
+    },
+    {
+      "tile": "5h715551515",
+      "bounds": [
+        715500.0,
+        5151500.0,
+        716000.0,
+        5152000.0
+      ],
+      "ringIntersectionM": 81.583,
+      "projectedSpans": [
+        [
+          32378.874,
+          32460.457
+        ]
+      ]
+    }
+  ],
+  "pordoiWestApproach": {
+    "startOsmNode": 263277976,
+    "endOsmNode": 3564946399,
+    "projectedStationStart": 25777.283,
+    "projectedStationEnd": 32220.092,
+    "lengthM": 6442.809,
+    "patIndexedLengthM": 6442.809,
+    "tileCount": 11,
+    "downloadedTileCount": 2,
+    "remainingTileNames": [
+      "5h713551510",
+      "5h714051510",
+      "5h713551515",
+      "5h714051515",
+      "5h714551515",
+      "5h713551520",
+      "5h714051520",
+      "5h714551520",
+      "5h713551525"
+    ],
+    "tiles": [
+      {
+        "tile": "5h713551510",
+        "approachIntersectionM": 187.394,
+        "downloadedAndReviewed": false
+      },
+      {
+        "tile": "5h714051510",
+        "approachIntersectionM": 200.628,
+        "downloadedAndReviewed": false
+      },
+      {
+        "tile": "5h713551515",
+        "approachIntersectionM": 727.41,
+        "downloadedAndReviewed": false
+      },
+      {
+        "tile": "5h714051515",
+        "approachIntersectionM": 609.214,
+        "downloadedAndReviewed": false
+      },
+      {
+        "tile": "5h714551515",
+        "approachIntersectionM": 780.872,
+        "downloadedAndReviewed": false
+      },
+      {
+        "tile": "5h713551520",
+        "approachIntersectionM": 528.595,
+        "downloadedAndReviewed": false
+      },
+      {
+        "tile": "5h714051520",
+        "approachIntersectionM": 959.542,
+        "downloadedAndReviewed": false
+      },
+      {
+        "tile": "5h714551520",
+        "approachIntersectionM": 434.177,
+        "downloadedAndReviewed": false
+      },
+      {
+        "tile": "5h715051520",
+        "approachIntersectionM": 1163.114,
+        "downloadedAndReviewed": true
+      },
+      {
+        "tile": "5h715551520",
+        "approachIntersectionM": 368.548,
+        "downloadedAndReviewed": true
+      },
+      {
+        "tile": "5h713551525",
+        "approachIntersectionM": 483.315,
+        "downloadedAndReviewed": false
+      }
+    ]
+  },
+  "bolzanoCoveragePolygonsOnly": [
+    {
+      "source": "bz-dolomiti-coverage.json",
+      "coveragePolygonRingIntersectionM": 106.095,
+      "sha256": "c8a35f066402d3d91094ac95cf2bfed2d6924bb45d4c787346474697121a9fa5",
+      "pointCloudDownloaded": false
+    },
+    {
+      "source": "bz-solar-coverage.json",
+      "coveragePolygonRingIntersectionM": 5841.878,
+      "sha256": "ca81ac9878f4d9be471ea5acf62f938ab7be15d5229fd313888533abcbc7e72c",
+      "pointCloudDownloaded": false
+    }
+  ],
+  "warning": "Index/footprint overlap is source availability only; no road-Z, not all tiles actually acquired or visually reviewed; Veneto unavailable; no arbitrary download paths/tokens exported."
+}
