@@ -25,7 +25,7 @@ test('new ride shell caches the matching immutable UI and ETA assets', () => {
  const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
  const dict=fs.readFileSync(path.join(root,'i18n.js'),'utf8');
  assert.match(sw,/const CACHE = 'icsa-shell-v\d+'/);
- for(const asset of ['assets/strava-sync.mjs?v=7','assets/ride-kpi-labels.js?v=2','assets/world-atlas-picker.js?v=6','assets/route-eta.mjs?v=1','assets/route-library-data.mjs?v=5','assets/gardena/road-spline.mjs?v=2','assets/route-library.mjs?v=11','assets/route-library-marmotte.json?v=1','assets/route-library.css?v=7','i18n.js?v=28','assets/landing-primary.css?v=6','assets/indoor-preparation.css?v=2','assets/indoor-preparation.mjs?v=2','assets/analysis-workspace.css?v=16','assets/analysis-workspace.mjs?v=35','assets/analysis-ride-insights.css?v=1','assets/analysis-parity.css?v=1','assets/explore-workspace.css?v=1','assets/training-ui.css?v=7','assets/training-ui.mjs?v=12','assets/owner-training-data.mjs?v=3','assets/analysis-advanced.css?v=2','assets/explore-hub.mjs?v=7','assets/explore-private-map.css?v=5','assets/outdoor-route-creator-panel.css?v=2','assets/geo-basemap.css?v=1','assets/vendor/leaflet/leaflet.css','assets/strava-preview-intro.css?v=1','assets/strava-preview-intro.mjs?v=1','assets/tacx-fec.mjs?v=2','assets/ride-cornering.js?v=3','assets/cockpit-effort-motion.mjs','assets/ride-hud-layout.js?v=4','assets/warmup-cockpit.mjs?v=4','assets/world-lap-plan.mjs?v=3','assets/outside-weather.mjs','assets/near-tree-lod.mjs?v=4','assets/ride-roadside-life.js?v=14','assets/mountain-pass.js?v=1','assets/stelvio-guardrail.mjs?v=1','assets/tuscan-cliff-shading.mjs?v=1','assets/tuscan-scree.mjs?v=1','assets/world-landscape-art.js?v=5','assets/landscape-habitats.js?v=4']){
+ for(const asset of ['assets/strava-sync.mjs?v=11','assets/ride-kpi-labels.js?v=2','assets/world-atlas-picker.js?v=6','assets/route-eta.mjs?v=1','assets/route-library-data.mjs?v=5','assets/gardena/road-spline.mjs?v=2','assets/route-library.mjs?v=11','assets/route-library-marmotte.json?v=1','assets/route-library.css?v=7','i18n.js?v=28','assets/landing-primary.css?v=9','assets/indoor-preparation.css?v=2','assets/indoor-preparation.mjs?v=2','assets/analysis-workspace.css?v=16','assets/analysis-workspace.mjs?v=36','assets/analysis-ride-insights.css?v=1','assets/analysis-parity.css?v=1','assets/explore-workspace.css?v=1','assets/training-ui.css?v=7','assets/training-ui.mjs?v=13','assets/owner-training-data.mjs?v=3','assets/analysis-advanced.css?v=2','assets/explore-hub.mjs?v=7','assets/explore-private-map.css?v=5','assets/outdoor-route-creator-panel.css?v=2','assets/geo-basemap.css?v=1','assets/vendor/leaflet/leaflet.css','assets/strava-preview-intro.css?v=1','assets/strava-preview-intro.mjs?v=1','assets/tacx-fec.mjs?v=2','assets/ride-cornering.js?v=3','assets/cockpit-effort-motion.mjs','assets/ride-hud-layout.js?v=4','assets/warmup-cockpit.mjs?v=4','assets/world-lap-plan.mjs?v=3','assets/outside-weather.mjs','assets/near-tree-lod.mjs?v=4','assets/world-landscape-art.js?v=5','assets/landscape-habitats.js?v=4']){
   assert.ok(sw.includes('/'+asset),asset);
   assert.ok(route.includes('/'+asset),asset);
   assert.ok(fs.existsSync(path.join(root,asset.split('?')[0])),asset);
@@ -38,7 +38,7 @@ test('new ride shell caches the matching immutable UI and ETA assets', () => {
  assert.ok(sw.includes('/locales.json?v=35'));
  assert.ok(sw.includes('/assets/training-session-ftp.mjs'));
  const training=fs.readFileSync(path.join(root,'assets/training-ui.mjs'),'utf8');
- assert.ok(training.includes('./training-ui-model.mjs?v=2'));
+ assert.ok(training.includes('./training-ui-model.mjs?v=3'));
  const trainingModel=fs.readFileSync(path.join(root,'assets/training-ui-model.mjs'),'utf8');
  for(const asset of ['training-studio-analytics.mjs','training-ride-metrics.mjs']){assert.ok(trainingModel.includes('./'+asset),asset);assert.ok(sw.includes('/assets/'+asset),asset);assert.ok(fs.existsSync(path.join(root,'assets',asset)),asset);}
  for(const asset of ['world-circuits.js?v=34','world-route-runtime.js?v=25','ride-surface.js?v=10']){assert.ok(route.includes('/assets/'+asset),asset);assert.ok(sw.includes('/assets/'+asset),asset);}
@@ -46,7 +46,7 @@ test('new ride shell caches the matching immutable UI and ETA assets', () => {
  assert.ok(sw.includes('/assets/hill-junction-trajectory.mjs'));
  assert.ok(sw.includes('/assets/training-ride-metrics.mjs'));
  const apWorkspace=fs.readFileSync(path.join(root,'assets/analysis-workspace.mjs'),'utf8');
- for(const asset of ['analysis-advanced.mjs?v=8','analysis-parity-view.mjs','analysis-power-profile-loader.mjs']){assert.ok(apWorkspace.includes('./'+asset),asset);assert.ok(sw.includes('/assets/'+asset),asset);assert.ok(fs.existsSync(path.join(root,'assets',asset.split('?')[0])),asset);}
+ for(const asset of ['analysis-advanced.mjs?v=9','analysis-parity-view.mjs','analysis-power-profile-loader.mjs']){assert.ok(apWorkspace.includes('./'+asset),asset);assert.ok(sw.includes('/assets/'+asset),asset);assert.ok(fs.existsSync(path.join(root,'assets',asset.split('?')[0])),asset);}
  assert.ok(sw.includes('/assets/analysis-parity-model.mjs'));
 });
 
@@ -85,4 +85,12 @@ test('training timelines and ride comparison dependencies are cached',()=>{
  for(const asset of ['analysis-calendar-week.mjs','analysis-ride-comparison.mjs','training-insights-monthly.mjs','training-insights-model.mjs','training-insights-ui.mjs','training-insights.css']){assert.ok(sw.includes('/assets/'+asset+"'"),asset);assert.ok(fs.existsSync(path.join(root,'assets',asset)),asset);}
  for(const asset of ['analysis-calendar-week.mjs','analysis-ride-comparison.mjs'])assert.ok(workspace.includes('./'+asset),asset);
  assert.ok(ui.includes('./training-insights-monthly.mjs'));
+});
+
+test('route contact and scenery corrections are cached',()=>{
+ const root=path.resolve(__dirname,'..'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+ for(const asset of ['ride-surface.js?v=10','route-scenery-clearance.js?v=2','stelvio-guardrail.mjs?v=1','stelvio-shoulder-terrain.mjs?v=1','stelvio-limestone.mjs?v=1','world-terrain-smoothing.mjs?v=1','alpine-woodland.mjs?v=1']){
+  assert.ok(sw.includes('/assets/'+asset),asset);
+  assert.ok(fs.existsSync(path.join(root,'assets',asset.split('?')[0])),asset);
+ }
 });

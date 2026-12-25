@@ -3,8 +3,9 @@ import {analyseMeasuredPower,bestMeasuredEfforts} from './training-power-core.mj
 import {attachStravaLiveStreams} from './strava-live-details.mjs';
 import {bestRecordedPower} from './analytics-efforts.mjs';
 import {INSIGHT_DURATIONS} from './training-insights-model.mjs';
-import {nextStravaWindow} from './strava-stream-analysis.mjs?v=1';
+import {nextStravaWindow} from './strava-stream-analysis.mjs?v=2';
 import {buildSummaryIndex,localDateKey,nextDay} from './analytics-summary.mjs';
+import {stravaInsightActivities,stravaResultMap} from './training-strava-enrichment.mjs';
 
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 function detailKind(row,readEvidence,requestStravaStreams){
@@ -79,7 +80,7 @@ export function createTrainingInsightDetailsLoader({getOwner,readEvidence,reques
 
 /** Shared owner-scoped snapshot for Analyse and the Training studio. Archive
  * summaries are loaded once, while detail reads remain explicit and bounded. */
-export function createTrainingInsightsSource({getOwner,getRides,discoverYears,loadYears,loadFtp,readEvidence,requestStravaStreams,canAutoLoadDetails,preferenceStorage,wait,timezone=()=> 'Europe/Amsterdam',now=()=>new Date()}={}){
+export function createTrainingInsightsSource({getOwner,getRides,discoverYears,loadYears,loadFtp,readEvidence,requestStravaStreams,canAutoLoadDetails,preferenceStorage,wait,getStravaAutoResults=null,timezone=()=> 'Europe/Amsterdam',now=()=>new Date()}={}){
  if(![getOwner,getRides,discoverYears,loadYears].every(f=>typeof f==='function'))throw TypeError('Accountarchief vereist.');
  const details=createTrainingInsightDetailsLoader({getOwner,readEvidence,requestStravaStreams,wait});
  let owner=null,revision=0,pending=null,snapshot=null;const preferences=new Map();
@@ -100,13 +101,32 @@ export function createTrainingInsightsSource({getOwner,getRides,discoverYears,lo
     if(typeof loadFtp==='function'){try{ftpTimeline=await loadFtp(uid);guard();if(!Array.isArray(ftpTimeline))throw Error();}catch{guard();ftpTimeline=[];ftpUnavailable=true;}}
     else ftpUnavailable=true;
     const first=index.rows.reduce((d,r)=>r.day<d?r.day:d,asOfDay+'');
-    const result={rows:index.rows,asOfDay,ftpTimeline,ftpUnavailable,archiveComplete,measuredActivities:[],scope:{start:first,end:nextDay(asOfDay)}};
+    // Durably stored Strava enrichment (Firestore-backed) feeds the power profile right away.
+    let measuredActivities=[];
+    if(typeof getStravaAutoResults==='function'){try{measuredActivities=stravaInsightActivities(index.rows,getStravaAutoResults(uid));}catch{measuredActivities=[];}}
+    guard();
+    const result={rows:index.rows,asOfDay,ftpTimeline,ftpUnavailable,archiveComplete,measuredActivities,scope:{start:first,end:nextDay(asOfDay)}};
     guard();snapshot=result;return result;
    })();pending=task;void task.finally(()=>{if(pending===task)pending=null;}).catch(()=>{});
   }
   const value=snapshot??await pending;guard();if(signal?.aborted)throw Error('Weergave gestopt.');return value;
  }
- async function loadDetails(options){const data=await getSnapshot({signal:options?.signal});return details.load({...options,rows:data.rows});}
+ const storedResults=uid=>{if(typeof getStravaAutoResults!=='function')return [];try{const v=getStravaAutoResults(uid);return Array.isArray(v)?v:[];}catch{return [];}};
+ async function loadDetails(options){
+  const data=await getSnapshot({signal:options?.signal});
+  const uid=getOwner(),stored=stravaResultMap(storedResults(uid));
+  // Rides whose derived Strava result is already stored durably are not fetched live again.
+  const rows=data.rows.filter(r=>!stored.has(r.id));
+  const live=await details.load({...options,rows});
+  if(uid!==getOwner())throw Error('Account gewijzigd.');
+  const allowed=new Set(options?.types??['vride','indoor','outdoor']);
+  const inScope=r=>(typeof options?.startDay!=='string'||r.day>=options.startDay)&&(typeof options?.endDay!=='string'||r.day<=options.endDay)&&allowed.has(r.type);
+  const persisted=stravaInsightActivities(data.rows.filter(inScope),storedResults(uid));
+  const persistedIds=new Set(persisted.map(a=>a.id));
+  const skipped=(options?.rows??data.rows).filter(r=>stored.has(r.id)&&inScope(r)).length;
+  return {...live,completed:(live.completed??0)+skipped,total:(live.total??0)+skipped,persisted:persisted.length,
+   activities:[...persisted,...(live.activities||[]).filter(a=>!persistedIds.has(a.id))]};
+ }
  async function canAutoLoad({startDay,endDay,types,signal}={}){
   const uid=getOwner(),data=await getSnapshot({signal}),allowed=new Set(types??['vride','indoor','outdoor']);
   if(!uid||getOwner()!==uid||signal?.aborted)return false;

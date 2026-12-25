@@ -1,5 +1,5 @@
 import {addSessionFtp,mergeSessionFtp} from './training-session-ftp.mjs';
-import {buildTrainingView,normalizePlan,makeWorkoutSteps,stepsToRows,calendarDay,shiftDay} from './training-ui-model.mjs?v=2';
+import {buildTrainingView,normalizePlan,makeWorkoutSteps,stepsToRows,calendarDay,shiftDay} from './training-ui-model.mjs?v=3';
 import {compileWorkout,estimatedWorkoutLoad} from './training-planning-core.mjs';
 import {mountTrainingInsights} from './training-insights-ui.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -212,5 +212,11 @@ export function createTrainingPanel({host,loadPlan,savePlan,loadTrainingData,ftp
   await Promise.all([planTask,dataTask,ftpTask]);
  }
  function close(){if(!opened)return;opened=false;++gen;stopInsights();root.close();root.innerHTML='';draft=null;data={};cachedView=null;cachedKeys=null;ftpForm={day:'',watts:'',save:false};effortRideId=null;progressionDuration=300;sessionFtp=[];durableFtp=[];ftpAvailable=false;ftpError='';focusBefore?.focus?.();onClose?.();}
- return {open,close,isOpen:()=>opened};
+ /** Reload measured/Strava data and insights while the panel stays open (e.g. new stored Strava enrichment). */
+ async function refresh(){
+  if(!opened)return;const token=gen,current=()=>token===gen&&opened;
+  if(typeof loadTrainingData==='function'){try{const value=await loadTrainingData();if(!current())return;data=value??{};}catch{if(!current())return;}}
+  if(!current())return;cachedView=null;cachedKeys=null;render(true);
+ }
+ return {open,close,refresh,isOpen:()=>opened};
 }

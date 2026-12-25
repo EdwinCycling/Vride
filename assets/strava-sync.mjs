@@ -1,4 +1,4 @@
-import {autoSyncTileText} from './strava-auto-sync.mjs?v=2';
+import {autoSyncTileText,enrichmentTileLine} from './strava-auto-sync.mjs?v=6';
 /**
  * Strava ride sync client. The server owns tokens, the resumable checkpoint and
  * all database writes; this module only paces page requests and reports results.
@@ -164,7 +164,8 @@ export function stravaTileModel({status=null,running=false,live=null,last=null,c
   if(starting&&enabled&&!running&&!autoBusy){state='running';badge=starting.full?t('Volledige sync-check','Full sync check'):t('Starten','Starting');
     when=starting.text||t('Sync wordt gestart…','Starting sync…');action=t('Bezig…','Working…');progress=progress??0;fresh='';}
   return {visible:true,state,badge,when,count:countText,fresh,strava,total,progress,
-    line:badge+(when?' · '+when:''),meta:[countText,fresh].filter(Boolean).join(' · '),action,actionDisabled:running||autoBusy||Boolean(starting&&enabled),resume:!running&&enabled&&last?.resume?last.resume:null};
+    line:badge+(when?' · '+when:''),meta:[countText,fresh].filter(Boolean).join(' · '),action,actionDisabled:running||autoBusy||Boolean(starting&&enabled),resume:!running&&enabled&&last?.resume?last.resume:null,
+    enrichment:enabled&&auto?.coverage?.known?enrichmentTileLine(auto.coverage,auto.phase,nl):'',enrichmentPending:enabled&&auto?.coverage?.known?auto.coverage.pending:null};
 }
 
 /** Multi-line debug report for the "laatste sync-details" panel. Never contains tokens. */

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {createStravaAutoSync,createMemoryAutoStore,autoSyncTileText,rideFingerprint,compactCheckpoints,AUTO_SYNC_INTERVAL_MS,DETAIL_CACHE_TTL_MS} from '../assets/strava-auto-sync.mjs';
 import {stravaTileModel} from '../assets/strava-sync.mjs';
 
@@ -48,7 +49,7 @@ test('new and updated rides are processed; deleted rides are purged from the cac
   assert.equal((await h.store.list('ownerA')).find(e=>e.id==='strava-export-1').fingerprint,rideFingerprint(h.rows[0]));
 });
 
-test('missing sensors stay null, 404 rides are not retried before the cache window, long and duplicate IDs are exact',async()=>{
+test('missing sensors stay null, 404 rides are not retried (no 7-day expiry), long and duplicate IDs are exact',async()=>{
   const long='9007199254740993';
   const h=harness({rows:[row(1),row(1),row(long),row(4)],respond:(id,r)=>id==='4'?{ok:false,status:404}:detail(r,{streams:{time,heartrate:time.map(()=>150)}})});
   await h.sync.start();
@@ -59,7 +60,12 @@ test('missing sensors stay null, 404 rides are not retried before the cache wind
   assert.equal(entries.find(e=>e.id==='strava-export-4').unavailable,true);
   assert.equal(h.sync.state.unavailable,1);
   await h.sync.cycle();assert.equal(h.fetched.length,3,'unavailable ride is not refetched every cycle');
-  h.clock.t+=DETAIL_CACHE_TTL_MS+1;await h.sync.cycle();assert.equal(h.fetched.length,6,'expired cache (7 days) is refreshed');
+  // No time-based expiry: even long after 7 days nothing is fetched again while the ride is unchanged.
+  h.clock.t+=400*24*60*60*1000;await h.sync.cycle();assert.equal(h.fetched.length,3,'checked rides stay valid permanently');
+  assert.equal((await h.store.list('ownerA')).length,3,'nothing is purged because of age');
+  // A changed ride (other fingerprint) is fetched again.
+  h.rows=h.rows.map(r=>r.id==='strava-export-4'?{...r,distanceMeters:r.distanceMeters+50}:r);
+  await h.sync.cycle();assert.equal(h.fetched.length,4,'changed ride is re-checked');
 });
 
 test('periodic 15-minute sync runs without any map consent or map state',async()=>{
@@ -68,7 +74,7 @@ test('periodic 15-minute sync runs without any map consent or map state',async()
   await h.fire();assert.equal(h.indexCalls,2);assert.equal(h.sync.state.phase,'done');
   assert.equal(h.timers.length,1,'next interval re-armed');
   // ride.html wires the processor directly; the map-bound updater is no longer used for sync.
-  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
   assert.match(html,/createStravaAutoSync\(/);assert.doesNotMatch(html,/createStravaMapUpdater\(/);
   assert.doesNotMatch(html.match(/function ensureStravaAutoSync[\s\S]*?\n}\n/)[0],/map/i);
 });
@@ -153,6 +159,18 @@ test('checkpoint columns keep places and weather but never coordinates',()=>{
   assert.equal(compactCheckpoints([],null,null),null);
 });
 
+test('checkpoint columns read weather from the station lookup result object ({checkpoints:[...]})',()=>{
+  const points=[{kind:'start',latitude:52.1,longitude:5.1},{kind:'end',latitude:52.2,longitude:5.2}];
+  const weather={kind:'nearest-station-observations',notOnBikeSensors:true,checkpoints:[
+    {kind:'start',status:'observed',observation:{temperatureC:7,windSpeedMps:5,observedAt:'2026-12-01T08:00:00Z'},station:{id:'260',name:'De Bilt',distanceKm:3}},
+    {kind:'end',status:'observed',observation:{temperatureC:8,windSpeedMps:4},station:{id:'260',name:'De Bilt',distanceKm:4}}]};
+  const cols=compactCheckpoints(points,[{kind:'start',place:{name:'Utrecht',source:'BAG'}}],weather);
+  assert.equal(cols[0].temperatureC,7);assert.equal(cols[0].weatherStationName,'De Bilt');assert.equal(cols[0].geoPlace,'Utrecht');
+  assert.equal(cols[1].temperatureC,8);
+  assert.equal(compactCheckpoints(points,null,{kind:'nearest-station-observations',checkpoints:[]})[0].temperatureC,null);
+  assert.equal(compactCheckpoints(points,null,null)[0].temperatureC,null);
+});
+
 test('manual "Sync nu" before start() or after a reset binds the owner and runs instead of doing nothing',async()=>{
   const h=harness();
   const first=await h.sync.cycle({reason:'manual'});
@@ -192,7 +210,7 @@ test('full sync check scans all years (or one year) instead of the 14-day increm
 });
 
 test('ride.html gives immediate feedback for Sync nu, shows settings status and a full check button',()=>{
-  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
   assert.match(html,/void requestStravaAutoCycle\(\{reason:'manual'\}\)/);
   assert.match(html,/data-strava-dialog="full"/);
   assert.match(html,/id="stravaFullCheckSettings"/);
@@ -201,4 +219,268 @@ test('ride.html gives immediate feedback for Sync nu, shows settings status and 
   assert.ok(render.indexOf('renderStravaSettingsStatus(model,auto)')<render.indexOf('if(!model.visible)'),'settings status renders before the hidden-tile return');
   const css=readFileSync(new URL('../assets/landing-primary.css',import.meta.url),'utf8');
   assert.match(css,/#landing \.launcher-entry--strava \.launcher-entry-error\{display:block/);
+});
+
+test('synchronous subscribe on boot renders the Strava home tile without a TDZ ReferenceError',()=>{
+  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
+  const start=html.indexOf('let stravaHomeStatus=null,stravaHomeLive=null');
+  const subscribe='stravaAutoSync.subscribe(()=>renderStravaHome());';
+  const subscribeAt=html.indexOf(subscribe);
+  const renderAt=html.indexOf('function renderStravaHome(){');
+  const settingsAt=html.indexOf('function renderStravaSettingsStatus(model,auto){');
+  assert.ok(start>0&&subscribeAt>start&&renderAt>0&&settingsAt>0,'Strava home boot code is present');
+  const renderEnd=html.indexOf('\n}\n',renderAt)+2,settingsEnd=html.indexOf('\n}\n',settingsAt)+2;
+  // Replay the real top-level order from ride.html: the Strava home state declarations and the
+  // subscribe() call (which invokes its listener synchronously), then the real render functions.
+  // Declarations are taken from the whole file, so a declaration placed after subscribe() is replayed after it.
+  const lines=[...html.split('\n').filter(line=>/^let stravaHome(Status|Starting)=/.test(line)).map(line=>({line,at:html.indexOf(line)})),{line:subscribe,at:subscribeAt}].sort((a,b)=>a.at-b.at).map(entry=>entry.line);
+  assert.equal(lines.filter(line=>line.startsWith('let ')).length,2,'both Strava home state declarations found');
+  assert.ok(lines.includes(subscribe));
+  const element=()=>({hidden:false,disabled:false,textContent:'',title:'',dataset:{},style:{setProperty(){}},open:false,close(){},querySelector:()=>element(),setAttribute(){}});
+  const elements=new Map();
+  let calls=0;
+  const context={
+    window:{vrideAccountUid:null,ICSA_I18N:{language:'nl'}},
+    document:{querySelector:()=>element(),querySelectorAll:()=>[]},
+    $:id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id);},
+    syncPanel:{querySelector:()=>({textContent:''})},
+    stravaTileModel:()=>({visible:false,state:'idle',badge:'',when:'',count:'',fresh:'',action:'',actionDisabled:false,progress:null,line:'',strava:null,total:null}),
+    formatSyncDebug:()=>'',syncErrorSummary:()=>'',syncResultMessage:()=>'',syncText:(nl,en)=>nl,
+    stravaSync:{isRunning:()=>false},
+    stravaAutoSync:{isRunning:()=>false,snapshotFor:()=>({owner:null,phase:'idle'}),subscribe(fn){calls++;fn({phase:'idle'});return()=>{};}},
+  };
+  const source=lines.join('\n')+'\n'+html.slice(settingsAt,settingsEnd)+'\n'+html.slice(renderAt,renderEnd);
+  assert.doesNotThrow(()=>runInNewContext(source,context),'subscribe() on boot must not read Strava home state before initialization');
+  assert.equal(calls,1);
+});
+
+test('enrichment coverage counts real details, geo and weather from the loaded archive and detail cache',async()=>{
+  const {enrichmentCoverage}=await import('../assets/strava-auto-sync.mjs');
+  const rows=[row(1),row(2),row(3),row(4,{type:'indoor'}),row(5),row(5),{...row(6),distanceMeters:0}];
+  const place=[{kind:'start',geoPlace:'Utrecht',geoCity:'Utrecht',temperatureC:7,weatherStationId:'260'}];
+  const noWeather=[{kind:'start',geoPlace:'Arnhem',temperatureC:null,weatherStationId:null}];
+  const entry=(r,extra={})=>({owner:'ownerA',id:r.id,fingerprint:rideFingerprint(r),fetchedAt:START,expiresAt:START+DETAIL_CACHE_TTL_MS,...extra});
+  const entries=[
+    entry(rows[0],{analysis:{id:rows[0].id},checkpoints:place}),
+    entry(rows[1],{analysis:{id:rows[1].id},checkpoints:noWeather}),
+    entry(rows[2],{unavailable:true,analysis:null,checkpoints:null}),
+    entry(rows[3],{analysis:{id:rows[3].id},checkpoints:null}),
+    entry(rows[4],{analysis:{id:rows[4].id},checkpoints:place,expiresAt:START-8*24*60*60*1000}), // old 7-day expiry passed: still counted
+    {...entry(rows[0]),owner:'ownerB',id:rows[4].id}
+  ];
+  const c=enrichmentCoverage(rows,entries,{owner:'ownerA',now:START});
+  assert.equal(c.total,5,'duplicate rows count once; ineligible rides are excluded');
+  assert.equal(c.outdoor,4);assert.equal(c.indoor,1);
+  assert.equal(c.checked,5);assert.equal(c.details,4);assert.equal(c.unavailable,1);assert.equal(c.pending,0);
+  assert.equal(c.geo,3);assert.equal(c.weather,2);
+  assert.equal(c.outdoorPending,0);assert.equal(c.geoMissing,1);assert.equal(c.weatherMissing,2);
+  // Counting does not depend on the clock any more.
+  assert.equal(enrichmentCoverage(rows,entries,{owner:'ownerA',now:START+900*24*60*60*1000}).checked,5);
+  assert.equal(enrichmentCoverage(null,entries),null,'unknown archive -> no invented numbers');
+  // Changed ride (fingerprint mismatch) is pending again.
+  const changed=enrichmentCoverage([row(1,{distanceMeters:1500})],entries,{owner:'ownerA',now:START});
+  assert.equal(changed.pending,1);assert.equal(changed.details,0);
+});
+
+test('tile line and popup breakdown show coverage, remaining rides and Strava-limit pause',async()=>{
+  const {enrichmentTileLine,enrichmentBreakdown}=await import('../assets/strava-auto-sync.mjs');
+  const c={known:true,total:1755,outdoor:1700,indoor:55,checked:1600,details:1580,unavailable:20,pending:155,geo:1500,weather:1400,geoMissing:45,weatherMissing:145,outdoorPending:150};
+  assert.equal(enrichmentTileLine(c,'done'),'Details & streams: 1.580/1.755 · Geo: 1.500 · Weer: 1.400');
+  assert.equal(enrichmentTileLine(c,'details'),'Details & streams: 1.580 klaar (155 te gaan) · Geo: 1.500 · Weer: 1.400');
+  assert.match(enrichmentTileLine(c,'waiting',false),/1,580 done \(155 to go\) · Geo: 1,500 · Weather: 1,400/);
+  assert.equal(enrichmentTileLine(null,'done'),'');
+  const paused=enrichmentBreakdown(c,{phase:'waiting',retryAt:START},true,()=>'15:00');
+  assert.equal(paused.rows.length,3);
+  assert.equal(paused.rows[0].value,'1.580 / 1.755 ritten');assert.match(paused.rows[0].note,/155 nog te gaan · 20 zonder bruikbare meetreeks/);
+  assert.equal(paused.rows[1].label,'Kaart & geo');assert.equal(paused.rows[1].value,'1.500 / 1.700 ritten');
+  assert.match(paused.rows[2].note,/150 buitenritten nog te controleren · 145 gecontroleerd zonder weer · 55 binnenritten zonder GPS/);
+  assert.match(paused.status,/gepauzeerd door de Strava-limiet tot 15:00 · 155 ritten te gaan/);assert.equal(paused.kind,'warn');
+  const finished=enrichmentBreakdown({...c,checked:1755,details:1735,pending:0,outdoorPending:0},{phase:'done'});
+  assert.match(finished.status,/Alle 1\.755 Strava-ritten zijn gecontroleerd/);assert.equal(finished.kind,'ok');
+  assert.equal(enrichmentBreakdown(null,{phase:'idle'}).known,false);
+  const tile=stravaTileModel({status:{connected:true,syncEnabled:true},auto:{owner:'a',phase:'done',coverage:c}});
+  assert.match(tile.enrichment,/Details & streams: 1\.580\/1\.755/);assert.equal(tile.enrichmentPending,155);
+  assert.equal(stravaTileModel({status:{connected:true,syncEnabled:false},auto:{owner:'a',phase:'disabled',coverage:c}}).enrichment,'');
+});
+
+test('processor publishes real coverage at startup, during details and when done',async()=>{
+  const rows=[row(1),row(2),row(3)];
+  const locations=[{kind:'start',latitude:52.1,longitude:5.1}];
+  const store=createMemoryAutoStore();
+  const sync=createStravaAutoSync({getOwner:()=> 'ownerA',getStatus:()=>({syncEnabled:true}),runIndex:async()=>({status:'done'}),
+    listRides:async()=>rows,fetchDetails:async(id)=>detail(rows.find(x=>x.id==='strava-export-'+id),{locations}),
+    lookupPlaces:async()=>[{kind:'start',place:{name:'Utrecht'}}],lookupWeather:async()=>[{kind:'start',observation:{temperatureC:8},station:{id:'260'}}],
+    store,checkpoints:memoryStorage(),now:()=>START,sleep:async()=>{},pace:0,setTimer:()=>1,clearTimer:()=>{}});
+  const seen=[];sync.subscribe(s=>seen.push(s.coverage));
+  await sync.start();
+  const c=sync.snapshotFor('ownerA').coverage;
+  assert.equal(c.total,3);assert.equal(c.details,3);assert.equal(c.pending,0);assert.equal(c.geo,3);assert.equal(c.weather,3);
+  assert.ok(seen.some(x=>x&&x.pending===3),'coverage before processing shows all rides pending');
+  assert.equal(sync.snapshotFor('ownerB').coverage,undefined,'other owner sees no coverage');
+  sync.reset();assert.equal(sync.state.coverage,null);
+  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
+  for(const id of ['stravaHomeEnrich','stravaSyncEnrich','stravaSyncEnrichStatus','stravaEnrichDetails','stravaEnrichGeo','stravaEnrichWeather'])assert.match(html,new RegExp('id="'+id+'"'));
+  assert.match(html,/tile\.dataset\.busy=/);
+});
+
+test('real Firestore rideArchive rows (rideType, no type) from the home page are enrichment candidates',async()=>{
+  const {planApiRide}=await import('../netlify/functions/strava/sync.mjs');
+  const {createArchiveHistory}=await import('../assets/durable-history-controller.mjs');
+  const {stravaAnalysisCandidate}=await import('../assets/strava-stream-analysis.mjs');
+  const {enrichmentCoverage}=await import('../assets/strava-auto-sync.mjs');
+  // Exactly what netlify/functions/strava/sync.mjs writes into users/{uid}/rideArchive/{id}.summaryJson.
+  const api=(id,sport,extra={})=>JSON.parse(planApiRide({id,athlete:{id:42},name:'Rit '+id,sport_type:sport,type:sport,
+    start_date:'2025-06-0'+String(id).slice(-1)+'T07:00:00Z',distance:32000,moving_time:4000,elapsed_time:4200,total_elevation_gain:120,...extra},'42').header.summaryJson);
+  const stored={'2025':[api(101,'Ride'),api(102,'VirtualRide'),api(103,'GravelRide')],
+    '2019':[api(104,'Ride',{start_date:'2019-04-02T07:00:00Z'})],
+    // Older own Strava export stored in the same archive: also rideType, source strava-export.
+    '2018':[{id:'strava-export-105',source:'strava-export',stravaActivityId:'105',rideType:'outdoor',startedAt:'2018-05-01T07:00:00.000Z',
+      routeName:'Export',distanceMeters:25000,durationSeconds:3600,movingSeconds:3600,elapsedSeconds:3700,samples:[]}]};
+  for(const list of Object.values(stored))for(const r of list){assert.equal(r.type,undefined,'archive rows have no analysis `type`');assert.ok(['indoor','outdoor'].includes(r.rideType));}
+  // Same path as stravaAutoHooks.listRides in ride.html: discoverYears -> loadYears -> merged(local rows), without opening Analysis.
+  const archiveHistory=createArchiveHistory({getOwner:()=>'ownerA',now:()=>new Date(2026,11,25),
+    getArchive:async()=>({earliestYear:async()=>2018,listDeletedIds:async()=>[],
+      listYear:async year=>({rides:(stored[year]||[]).map(r=>({...r,samples:[],archiveDetailCount:0})),cursor:null})})});
+  const years=await archiveHistory.discoverYears();
+  await archiveHistory.loadYears(years);
+  const rows=archiveHistory.merged([]);
+  assert.equal(rows.length,5);
+  assert.equal(rows.filter(stravaAnalysisCandidate).length,5,'every real Strava archive ride is eligible');
+
+  const c=enrichmentCoverage(rows,[],{owner:'ownerA',now:START});
+  assert.equal(c.total,5,'coverage total must not be 0/0 for archive rows');assert.equal(c.outdoor,4);assert.equal(c.indoor,1);assert.equal(c.pending,5);
+
+  // The processor itself must pick them up and treat outdoor rides as outdoor (GPS places + weather).
+  const locations=[{kind:'start',latitude:52.1,longitude:5.1}];
+  const fetched=[],placeCalls=[];
+  const sync=createStravaAutoSync({getOwner:()=>'ownerA',getStatus:()=>({syncEnabled:true}),runIndex:async()=>({status:'done'}),
+    listRides:async()=>rows,fetchDetails:async id=>{fetched.push(id);const r=rows.find(x=>x.id==='strava-export-'+id);return detail({...r,type:r.rideType},{locations});},
+    lookupPlaces:async(uid,pts)=>{placeCalls.push(pts);return [{kind:'start',place:{name:'Utrecht'}}];},
+    lookupWeather:async()=>[{kind:'start',observation:{temperatureC:8},station:{id:'260'}}],
+    store:createMemoryAutoStore(),checkpoints:memoryStorage(),now:()=>START,sleep:async()=>{},pace:0,setTimer:()=>1,clearTimer:()=>{}});
+  await sync.start();
+  assert.deepEqual(fetched.sort(),['101','102','103','104','105']);
+  const done=sync.snapshotFor('ownerA');
+  assert.equal(done.phase,'done');
+  assert.equal(done.coverage.total,5);assert.equal(done.coverage.checked,5);assert.equal(done.coverage.pending,0);
+  assert.equal(placeCalls.length,4,'outdoor archive rides get places; the indoor VirtualRide does not');
+  assert.equal(done.coverage.geo,4);assert.equal(done.coverage.weather,4);
+  const results=sync.getResults('ownerA');
+  assert.equal(results.length,5);assert.ok(results.every(x=>['indoor','outdoor'].includes(x.type)),'analysis results carry the ride type');
+});
+
+// ---- Durable Firestore persistence of the derived enrichment ----
+import {createDurableAutoStore,createCloudEnrichmentClient,toCloudEnrichment} from '../assets/strava-auto-sync.mjs';
+
+/** In-memory stand-in for Firestore behind /api/strava/enrichment, keyed per owner. */
+function fakeCloud({fail=false,pageSize=250}={}){
+  const data=new Map();const calls={list:0,save:0};
+  const owner=o=>{if(!data.has(o))data.set(o,new Map());return data.get(o);};
+  return {data,calls,fail,
+    async list(o,cursor){calls.list++;if(this.fail)throw Error('offline');
+      const ids=[...owner(o).keys()].sort();const start=cursor?ids.findIndex(id=>id>cursor):-0;
+      const slice=start<0?[]:ids.slice(start,start+pageSize);
+      return {entries:slice.map(id=>structuredClone(owner(o).get(id))),nextCursor:start>=0&&start+pageSize<ids.length?slice.at(-1):null};},
+    async save(o,{entries=[],deleted=[]}){calls.save++;if(this.fail)throw Error('offline');
+      for(const e of entries){const old=owner(o).get(e.id);if(old&&old.checkedAt>e.checkedAt)continue;owner(o).set(e.id,structuredClone(e));}
+      for(const id of deleted)owner(o).delete(id);return {saved:entries.length};}};
+}
+const settle=()=>new Promise(r=>setTimeout(r,5));
+
+test('newly enriched rides are written to IndexedDB and to Firestore (durable, no expiry)',async()=>{
+  const cloud=fakeCloud(),local=createMemoryAutoStore();
+  const store=createDurableAutoStore({local,cloud});
+  const h=harness({store});await h.sync.start();await store.flush('ownerA');
+  assert.deepEqual(h.fetched.sort(),['1','2']);
+  const remote=[...cloud.data.get('ownerA').values()];
+  assert.equal(remote.length,2);
+  for(const e of remote){assert.equal('expiresAt' in e,false);assert.ok(e.fingerprint);assert.ok(e.result);assert.equal('owner' in e,false);}
+  assert.equal((await local.list('ownerA')).length,2,'local cache kept as well');
+});
+
+test('another device (empty local cache) hydrates from Firestore and does not refetch from Strava',async()=>{
+  const cloud=fakeCloud();
+  const first=createDurableAutoStore({local:createMemoryAutoStore(),cloud});
+  const a=harness({store:first});await a.sync.start();await first.flush('ownerA');
+  assert.equal(a.fetched.length,2);
+  // Device B / cleared browser cache: fresh local store, same account in Firestore.
+  const second=createDurableAutoStore({local:createMemoryAutoStore(),cloud});
+  const b=harness({store:second,clock:{t:START+60*24*60*60*1000}});await b.sync.start();
+  assert.deepEqual(b.fetched,[],'rides enriched on device A are reused on device B, even months later');
+  assert.equal(b.sync.getResults('ownerA').length,2);
+  assert.equal(b.sync.snapshotFor('ownerA').coverage.checked,2);
+});
+
+test('closing mid-sync resumes from what is already saved in Firestore',async()=>{
+  const cloud=fakeCloud();
+  let release;const gate=new Promise(r=>release=r);
+  const storeA=createDurableAutoStore({local:createMemoryAutoStore(),cloud});
+  const a=harness({rows:[row(1),row(2),row(3)],store:storeA,respond:async(id,r)=>{if(id==='2')await gate;return detail(r);}});
+  const run=a.sync.start();
+  // Wait until the newest ride (3) is saved durably, while ride 2 is still in flight.
+  for(let i=0;i<50&&(cloud.data.get('ownerA')?.size||0)<1;i++)await settle();
+  assert.equal(cloud.data.get('ownerA').size,1);
+  a.owner=null;a.sync.reset();release();await run; // browser closed
+  const storeB=createDurableAutoStore({local:createMemoryAutoStore(),cloud});
+  const b=harness({rows:[row(1),row(2),row(3)],store:storeB});await b.sync.start();
+  assert.equal(b.fetched.includes('3'),false,'already saved ride is not fetched again');
+  assert.deepEqual(b.fetched.sort(),['1','2']);
+  await storeB.flush('ownerA');
+  assert.equal(cloud.data.get('ownerA').size,3);
+});
+
+test('fingerprint change re-enriches and replaces the Firestore entry; deleted rides are removed durably',async()=>{
+  const cloud=fakeCloud();
+  const store=createDurableAutoStore({local:createMemoryAutoStore(),cloud});
+  const h=harness({store});await h.sync.start();await store.flush('ownerA');
+  h.rows=[row(1,{distanceMeters:1234}),row(2)];
+  await h.sync.cycle();await store.flush('ownerA');
+  assert.deepEqual(h.fetched.slice(2),['1']);
+  assert.equal(cloud.data.get('ownerA').get('strava-export-1').fingerprint,rideFingerprint(h.rows[0]));
+  h.rows=[row(1,{distanceMeters:1234})];
+  await h.sync.cycle();await store.flush('ownerA');
+  assert.deepEqual([...cloud.data.get('ownerA').keys()],['strava-export-1'],'deleted ride purged from Firestore');
+});
+
+test('local entries from before Firestore persistence are uploaded on startup; cloud failures keep the local cache working',async()=>{
+  const cloud=fakeCloud();
+  const local=createMemoryAutoStore();
+  const legacy=harness({store:local});await legacy.sync.start(); // old version: local only
+  assert.equal(cloud.data.size,0);
+  const store=createDurableAutoStore({local,cloud});
+  const h=harness({store});await h.sync.start();await store.flush('ownerA');
+  assert.deepEqual(h.fetched,[],'legacy local results reused');
+  assert.equal(cloud.data.get('ownerA').size,2,'legacy local results uploaded to Firestore');
+
+  const broken=fakeCloud({fail:true});
+  const offlineStore=createDurableAutoStore({local:createMemoryAutoStore(),cloud:broken});
+  const o=harness({store:offlineStore});await o.sync.start();await offlineStore.flush('ownerA');
+  assert.equal(o.sync.state.phase,'done');assert.equal(o.fetched.length,2);
+  assert.equal((await offlineStore.local.list('ownerA')).length,2);
+  assert.equal(offlineStore.pending('ownerA'),2,'unsaved cloud writes stay queued for retry');
+  broken.fail=false;await offlineStore.list('ownerA');await offlineStore.flush('ownerA');
+  assert.equal(broken.data.get('ownerA').size,2,'retried after the connection returns');
+});
+
+test('durable store keeps owners separate and the cloud client uses the authenticated endpoints',async()=>{
+  const cloud=fakeCloud();
+  const store=createDurableAutoStore({local:createMemoryAutoStore(),cloud});
+  await store.list('ownerA');
+  await store.put('ownerA',{owner:'ownerA',id:'strava-export-1',fingerprint:'f',fetchedAt:START,analysis:{id:'strava-export-1'},checkpoints:[{kind:'start',latitude:52,longitude:5,geoPlace:'Utrecht'}]});
+  await store.flush('ownerA');
+  await assert.rejects(store.put('ownerB',{owner:'ownerA',id:'strava-export-1',fingerprint:'f',fetchedAt:START}));
+  assert.deepEqual(await store.list('ownerB'),[]);
+  assert.equal(cloud.data.get('ownerB')?.size??0,0);
+  const saved=cloud.data.get('ownerA').get('strava-export-1');
+  assert.equal(JSON.stringify(saved).includes('latitude'),false,'coordinates are never uploaded');
+  assert.equal(saved.checkpoints[0].geoPlace,'Utrecht');
+  assert.equal(toCloudEnrichment({id:'bad',fingerprint:'f',fetchedAt:START}),null);
+
+  const seen=[];
+  const client=createCloudEnrichmentClient({authorizedFetch:async(path,options)=>{seen.push([path,options.method]);return {ok:true,json:async()=>({entries:[],nextCursor:null})};}});
+  await client.list('ownerA',null);await client.save('ownerA',{entries:[]});
+  assert.deepEqual(seen,[['/api/strava/enrichment','GET'],['/api/strava/enrichment','POST']]);
+  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
+  assert.match(html,/createDurableAutoStore\(\{local:createIdbAutoStore\(\)/);
+  assert.doesNotMatch(html,/7 dagen geldig|valid for 7 days/);
 });
