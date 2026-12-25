@@ -175,7 +175,7 @@ export function createStore(db) {
         if(!connection.exists||connection.data().syncConsentAt!==consentAt||
           connection.data().syncConsentVersion!==SYNC_CONSENT)throw Error('Sync permission changed.');
         const docs=new Map(snapshots.map(s=>[s.ref.path,s]));
-        let added=0,review=0,existing=0,skippedDeleted=0;const years=new Set();
+        let added=0,updated=0,review=0,existing=0,skippedDeleted=0;const years=new Set();
         for(let i=0;i<entries.length;i++){
           const [id,next]=entries[i];
           if(next.source!=='strava-api'||id!=='strava-export-'+next.externalId)throw Error('Invalid sync header.');
@@ -183,7 +183,8 @@ export function createStore(db) {
           if(docs.get(deleted[i].path)?.exists){skippedDeleted++;continue;}
           const prior=docs.get(refs[i].path);
           if(prior?.exists){
-            // Existing rides (own exports or earlier syncs) are never overwritten or deleted.
+            // Strava-sourced rides are reconciled in place when Strava changed them.
+            // Own exports and original vRide rides are never overwritten; changes go to review.
             existing++;
             const old=prior.data();let oldRide=null;
             try{oldRide=JSON.parse(old.summaryJson);}catch{}
@@ -192,7 +193,14 @@ export function createStore(db) {
               ['distanceMeters','movingSeconds','elapsedSeconds','ascentMeters'].some(k=>
                 Number.isFinite(oldRide[k])&&Number.isFinite(newRide[k])&&Math.abs(oldRide[k]-newRide[k])>1) ||
               Math.abs(Date.parse(oldRide.startedAt)-Date.parse(newRide.startedAt))>1000;
-            if(changed){
+            if(changed&&old.source==='strava-api'&&oldRide&&old.externalId===next.externalId){
+              // Keep enrichment fields added later; Strava summary fields take the new values.
+              const merged={...oldRide,...newRide};
+              tx.update(refs[i],{rideType:next.rideType,calendarYear:next.calendarYear,startEpochMs:next.startEpochMs,
+                summaryJson:JSON.stringify(merged),payloadHash:next.payloadHash,updatedAt:FieldValue.serverTimestamp()});
+              tx.delete(user.collection('stravaSyncReviews').doc(id));
+              updated++;existing--;years.add(next.calendarYear);if(Number.isInteger(old.calendarYear))years.add(old.calendarYear);
+            }else if(changed){
               tx.set(user.collection('stravaSyncReviews').doc(id),
                 {existingHash:old.payloadHash||null,observedHash:next.payloadHash,updatedAt:FieldValue.serverTimestamp()});review++;
             }
@@ -204,7 +212,7 @@ export function createStore(db) {
             sampleCount:0,chunkCount:0,payloadHash:next.payloadHash,migrationId:'',createdAt:FieldValue.serverTimestamp()});
           added++;years.add(next.calendarYear);
         }
-        return {added,review,existing,deleted:skippedDeleted,years:[...years]};
+        return {added,updated,review,existing,deleted:skippedDeleted,years:[...years]};
       });
     },
     async getSyncState(uid,athleteId,consentAt) {

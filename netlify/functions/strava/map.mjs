@@ -8,8 +8,8 @@ const reply = (body, status=200) => Response.json(body, {status, headers:{'Cache
 
 export function validMapConsent(connection, syncVersion) {
   return Boolean(connection?.athlete?.id && connection.syncConsentVersion===syncVersion &&
-    String(connection.scope||'').split(/[ ,]+/).includes('activity:read_all') &&
-    connection.mapConsentVersion===MAP_CONSENT && Number.isFinite(connection.mapConsentAt) && connection.mapConsentAt>0);
+    String(connection.scope||'').split(/[ ,]+/).includes('activity:read_all'));
+  // The single Strava sync toggle covers the own-route map. No separate map opt-in.
 }
 
 export function parseMapWindow(params, now) {

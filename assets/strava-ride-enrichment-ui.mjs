@@ -28,9 +28,7 @@ export function mountStravaRidePlaces({host,ride,owner,getOwner,request,lookup,s
  const output=el('div','aw-checkpoint-grid'),meta=el('div'),raw=el('div'),status=el('p','aw-muted');
  status.setAttribute('role','status');
  box.append(el('p','aw-checkpoint-kicker',tr('Strava · ritgegevens','Strava · ride data')),
-  el('h3','',tr('Plaatsen & ritweer','Places & ride weather')),status,output,
-  el('p','aw-muted',tr('Weer van nabijgelegen openbare stations. De dekking van KNMI en DWD is beperkt.',
-   'Weather from nearby public stations. KNMI and DWD coverage is limited.')),meta,raw);host.append(box);
+  el('h3','',tr('Plaatsen & ritweer','Places & ride weather')),status,output,meta,raw);host.append(box);
  const controller=new AbortController();let disposed=false,points=[],labels=[],observations=[],placesState='loading',weatherState='loading';
  const valid=()=>!disposed&&!controller.signal.aborted&&host.isConnected&&getOwner()===owner;
  const name=kind=>kinds[kind]?.[nl?0:1]||kind;
@@ -40,9 +38,7 @@ export function mountStravaRidePlaces({host,ride,owner,getOwner,request,lookup,s
   raw.replaceChildren();
   if(!labels.length&&!observations.length)return;
   const details=el('details','aw-env-info'),table=el('table','aw-table'),head=el('thead'),body=el('tbody'),header=el('tr');
-  details.append(el('summary','',tr('Bekijk berekende en ruwe kolommen','View calculated and raw columns')),
-   el('p','aw-muted',tr('Per meetpunt. Een streep betekent dat de bron geen waarde levert. Bft en gevoelstemperatuur worden lokaal berekend.',
-    'Per checkpoint. A dash means the source provides no value. Beaufort and wind chill are calculated locally.')));
+  details.append(el('summary','',tr('Bekijk berekende en ruwe kolommen','View calculated and raw columns')));
   header.append(el('th','',tr('Veld','Field')));
   for(const p of points)header.append(el('th','',name(p.kind)));
   head.append(header);table.append(head,body);
@@ -67,9 +63,7 @@ export function mountStravaRidePlaces({host,ride,owner,getOwner,request,lookup,s
    mobile.append(item);
    body.append(row);
   }
-  const wrap=el('div','aw-table-wrap aw-checkpoint-raw-table');wrap.append(table);details.append(wrap,mobile,
-   el('p','aw-muted',tr('OrangeStats gebruikt afgeronde temperatuur en windsnelheid voor de windformules. De standaard-Bft kan afwijken van de OrangeStats-tabel. Coördinaten en berekende kolommen zijn alleen in deze weergave beschikbaar.',
-    'OrangeStats uses rounded temperature and wind speed in its formulas. Standard Beaufort may differ from the OrangeStats table. Coordinates and calculated columns are available only in this view.')));raw.append(details);
+  const wrap=el('div','aw-table-wrap aw-checkpoint-raw-table');wrap.append(table);details.append(wrap,mobile);raw.append(details);
  }
  function drawMetadata(metadata){
   if(!metadata||typeof metadata!=='object')return;

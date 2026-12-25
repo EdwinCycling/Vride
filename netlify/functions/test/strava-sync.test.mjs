@@ -64,7 +64,7 @@ test('sync request validation and year/incremental windows',()=>{
   const y=syncWindow({mode:'year',year:2021},{},at);assert.equal(y.after,Math.floor(Date.parse('2020-12-31T23:00:00Z')/1000)-1);assert.equal(y.before,Math.floor(Date.parse('2021-12-31T23:00:00Z')/1000));
   const current=syncWindow({mode:'year',year:2026},{},at);assert.equal(current.before,Math.floor(at/1000));
   const first=syncWindow({mode:'incremental'},{latestStartMs:null},at);assert.equal(first.after,Math.floor(Date.parse('2025-12-31T23:00:00Z')/1000));
-  const later=syncWindow({mode:'incremental'},{latestStartMs:Date.parse('2026-12-20T08:00:00Z')},at);assert.equal(later.after,Math.floor(Date.parse('2026-12-18T08:00:00Z')/1000));
+  const later=syncWindow({mode:'incremental'},{latestStartMs:Date.parse('2026-12-20T08:00:00Z')},at);assert.equal(later.after,Math.floor(Date.parse('2026-12-06T08:00:00Z')/1000));
   assert.equal(syncWindow({mode:'full'},{},at).after,null);
 });
 test('repeating a page adds no duplicate records',async()=>{
@@ -79,7 +79,7 @@ test('year and incremental modes send Strava after/before windows',async()=>{
   const year=await (await handler('owner',{mode:'year',year:2021})).json();
   assert.equal(year.added,1);assert.deepEqual(year.years,[2021]);assert.equal(urls[0].searchParams.get('after'),String(Math.floor(yearStartMs(2021)/1000)-1));
   await handler('owner',{mode:'incremental'});
-  assert.equal(urls[1].searchParams.get('after'),String(Math.floor((Date.parse('2021-06-01T08:00:00Z')-2*86400000)/1000)));
+  assert.equal(urls[1].searchParams.get('after'),String(Math.floor((Date.parse('2021-06-01T08:00:00Z')-14*86400000)/1000)));
   assert.equal((await handler('owner',{mode:'year',year:1999})).status,400);
 });
 test('429 preserves checkpoint and defers without polling',async()=>{

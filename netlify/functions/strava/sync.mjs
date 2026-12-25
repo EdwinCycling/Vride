@@ -57,7 +57,8 @@ export function planApiRide(row, athleteId) {
 
 export const SYNC_ZONE = 'Europe/Amsterdam';
 export const SYNC_MODES = new Set(['full','year','incremental']);
-const DAY_MS = 86400000, OVERLAP_MS = 2 * DAY_MS, PAGE_SIZE = 200;
+// Incremental checks re-read the last 14 days so renamed/edited recent rides are reconciled.
+const DAY_MS = 86400000, OVERLAP_MS = 14 * DAY_MS, PAGE_SIZE = 200;
 export class StravaRevokedError extends Error {}
 
 /** Local midnight on 1 January in the archive zone, as epoch milliseconds. */
@@ -138,7 +139,7 @@ export function createSyncPageHandler({ store, fetchImpl, tokenFor, now = Date.n
   return async function syncPage(uid, body) {
     const at = now(), t0 = clock();
     const debug = { phase: 'connection', mode: null, year: null, page: null, before: null, after: null, rows: 0, cycling: 0,
-      added: 0, existing: 0, review: 0, skipped: 0, deleted: 0, failed: 0, batches: 0, firstActivityId: null, lastActivityId: null,
+      added: 0, updated: 0, existing: 0, review: 0, skipped: 0, deleted: 0, failed: 0, batches: 0, firstActivityId: null, lastActivityId: null,
       lastSavedActivityId: null, stravaStatus: null, rateLimit: null, partial: false, budgetMs, elapsedMs: 0 };
     const out = (payload, status = 200) => { debug.elapsedMs = clock() - t0; return reply({ ...payload, debug }, status); };
     try {
@@ -214,7 +215,7 @@ export function createSyncPageHandler({ store, fetchImpl, tokenFor, now = Date.n
         plans.set(plan.id, plan.header);
       }
       debug.skipped = skipped; debug.cycling = plans.size;
-      let added = 0, review = 0, existing = 0, deleted = 0; const years = new Set();
+      let added = 0, updated = 0, review = 0, existing = 0, deleted = 0; const years = new Set();
       const entries = Array.from(plans);
       // Resume inside a page after a time-budget stop, but only when the page
       // still lines up with the saved boundary; otherwise start over (dedupe-safe).
@@ -234,20 +235,20 @@ export function createSyncPageHandler({ store, fetchImpl, tokenFor, now = Date.n
         try { saved = await store.saveSyncHeaders(uid, batch, consentAt); }
         catch (error) {
           debug.failed = entries.length - i;
-          Object.assign(debug, { added, existing, review, deleted });
+          Object.assign(debug, { added, updated, existing, review, deleted });
           debug.error = { phase: 'firestore-write', name: error?.name || 'Error', message: safeErrorText(error), batchStart: i };
           return out({ error: 'Saving rides failed. Sync can resume; saved rides stay saved.', added, review, existing, years: [...years], hasMore: true }, 500);
         }
-        added += saved.added; review += saved.review; existing += saved.existing || 0; deleted += saved.deleted || 0;
+        added += saved.added; updated += saved.updated || 0; review += saved.review; existing += saved.existing || 0; deleted += saved.deleted || 0;
         for (const year of saved.years) years.add(year);
         debug.batches++; debug.lastSavedActivityId = batch[batch.length - 1][1].externalId;
-        Object.assign(debug, { added, existing, review, deleted });
+        Object.assign(debug, { added, updated, existing, review, deleted });
       }
       const planYears = Array.from(plans.values(), h => h.calendarYear);
       const firstYear = planYears.length ? Math.min(...planYears) : null;
       if (debug.partial) {
         // Checkpoint stays on this page; the client calls again right away.
-        return out({ mode: request.mode, year: request.year, added, review, existing, deleted, skipped,
+        return out({ mode: request.mode, year: request.year, added, updated, review, existing, deleted, skipped,
           years: [...years], firstYear, done: false, partial: true, hasMore: true, retryAt: null, rateLimit: limits });
       }
       const done = rows.length < PAGE_SIZE;
@@ -262,7 +263,7 @@ export function createSyncPageHandler({ store, fetchImpl, tokenFor, now = Date.n
         await store.deferSync(uid, retryAt);
       }
       debug.phase = 'done';
-      return out({ mode: request.mode, year: request.year, added, review, existing, deleted, skipped,
+      return out({ mode: request.mode, year: request.year, added, updated, review, existing, deleted, skipped,
         years: [...years], firstYear: Number.isInteger(nextState.firstYear) ? nextState.firstYear : firstYear,
         done, hasMore: !done, retryAt, rateLimit: limits });
     } catch (error) {

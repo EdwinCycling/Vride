@@ -108,11 +108,12 @@ test('stream endpoint enforces owner and consent and removes estimated watts',as
   config:{clientId:'test',clientSecret:'test',callbackUrl:'https://example.test/callback',appOrigin:'https://example.test'},now:()=>now,
   store:{getConnection:async()=>({athlete:{id:'42'},scope:'activity:read_all',syncConsentVersion:consent?SYNC_CONSENT:null,
    detailConsentVersion:detailConsent?'strava-own-selected-details-v1':null,detailConsentAt:detailConsent?now:null,accessToken:'test',expiresAt:now/1000+3600})},
-  fetchImpl:async url=>{calls.push(String(url));if(String(url).includes('/streams')&&revokeOnStream)detailConsent=false;return String(url).includes('/streams')?Response.json({time:{data:[0,1]},watts:{data:[100,120]}}):
+  fetchImpl:async url=>{calls.push(String(url));if(String(url).includes('/streams')&&revokeOnStream)consent=false;return String(url).includes('/streams')?Response.json({time:{data:[0,1]},watts:{data:[100,120]}}):
    Response.json({id:'1234',athlete:{id:athlete},sport_type:'Ride',start_date:ride.startedAt,distance:10000,moving_time:590,elapsed_time:600,device_watts:device});}});
  const request=token=>new Request('https://example.test/api/strava/activities/1234?streams=1',{headers:{authorization:'Bearer '+token}});
  assert.equal((await handler(request('other'))).status,401);consent=false;assert.equal((await handler(request('owner'))).status,403);
- consent=true;detailConsent=false;assert.equal((await handler(request('owner'))).status,403);assert.equal(calls.length,0);detailConsent=true;
+ // Strava sync alone covers streams: no separate detail permission.
+ consent=true;detailConsent=false;assert.equal(calls.length,0);
  consent=true;athlete='43';assert.equal((await handler(request('owner'))).status,404);assert.equal(calls.length,1);
  athlete='42';let data=await (await handler(request('owner'))).json();assert.equal(data.streams.watts,undefined);
  device=true;data=await (await handler(request('owner'))).json();assert.deepEqual(data.streams.watts,[100,120]);

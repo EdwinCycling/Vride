@@ -1,7 +1,6 @@
 export const STRAVA_DETAIL_CONSENT='strava-own-selected-details-v1';
 
-/** One clear permission for the extra fields and locations. Nothing is fetched
- * until the owner agrees. Permission can be withdrawn from Data & privacy. */
+/** Legacy dialog, no longer opened: Strava sync itself covers ride details. */
 export function askStravaDetailConsent(enabled,signal,locale='nl'){
  const nl=locale.startsWith('nl'),tr=(a,b)=>nl?a:b;
  return new Promise(resolve=>{
@@ -39,13 +38,9 @@ export function createStravaDetailConsent({getOwner,request,ask=askStravaDetailC
     if(problem?.code==='LOCAL_NETLIFY_REQUIRED')throw Error('Strava Netlify functions required');}
    if(!response.ok||!valid())throw Error('Strava permission unavailable');
    const state=await response.json();if(!valid()||!state.canEnable)throw Error('Strava ride sync required');
-   if(state.enabled&&!manage){grant=owner;return true;}
-   const choice=await ask(state.enabled===true,job.signal,locale());
-   if(!valid()||choice===null)throw Error('Strava detail permission declined');
-   const update=await request('/api/strava/detail-consent',{method:'POST',signal:job.signal,
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({consentVersion:STRAVA_DETAIL_CONSENT,enabled:choice})});
-   const result=await update.json();if(!update.ok||!valid()||result.enabled!==choice)throw Error('Strava permission could not be changed');
-   grant=choice?owner:null;return choice;
+   // The single Strava sync toggle covers ride details; no separate prompt.
+   if(state.enabled){grant=owner;return true;}
+   throw Error('Strava ride sync required');
   })();
   pending=task;
   try{return await task;}finally{signal?.removeEventListener('abort',abort);if(pending===task)pending=null;if(controller===job)controller=null;}

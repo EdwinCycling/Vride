@@ -82,3 +82,4 @@
 #stravaSyncDialog .strava-sync-debug summary{cursor:pointer;font-weight:700}
 .strava-sync-debug pre{max-height:260px;overflow:auto;margin:8px 0;padding:10px;border-radius:10px;background:#0000004d;font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:760px){#stravaSyncDialog .strava-sync-stats{grid-template-columns:minmax(0,1fr)}}
+#landing .strava-home-progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#fc5200 var(--strava-progress,0%),#ffffff1f 0);pointer-events:none}
