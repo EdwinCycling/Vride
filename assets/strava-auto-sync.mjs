@@ -43,6 +43,102 @@ export function compactCheckpoints(points,labels,observations){
   });
 }
 
+const hasText=v=>typeof v==='string'&&v.trim()!=='';
+/** A stored checkpoint set has a place label (kaart/geo) when any checkpoint names a place. */
+export const checkpointsHavePlace=cps=>Array.isArray(cps)&&cps.some(c=>c&&(hasText(c.geoPlace)||hasText(c.geoCity)||hasText(c.geoCountry)));
+/** A stored checkpoint set has weather when any checkpoint carries a station observation. */
+export const checkpointsHaveWeather=cps=>Array.isArray(cps)&&cps.some(c=>c&&(Number.isFinite(c.temperatureC)||Number.isFinite(c.windSpeedKmh)||hasText(c.weatherStationId)||hasText(c.weatherObservedAt)||c.precipitationTrace===true||Number.isFinite(c.precipitationMm)));
+
+/**
+ * Real enrichment coverage of the loaded archive, counted from the owner's detail cache.
+ * Only cache entries that the processor itself would reuse count as checked: same owner,
+ * ride still in the archive, same ride fingerprint and not expired (7-day Strava cache rule).
+ * - total: Strava rides eligible for details (same rule as the processor)
+ * - checked: eligible rides with a reusable cache entry (details fetched)
+ * - details: checked rides with usable streams/analysis
+ * - unavailable: checked rides without usable streams (retried after the cache expires)
+ * - pending: eligible rides not checked yet (still queued)
+ * - outdoor: eligible outdoor rides (only these can have GPS, places and weather)
+ * - geo / weather: rides whose stored checkpoints have a place label / station weather
+ * - geoMissing / weatherMissing: checked outdoor rides without a place / weather
+ * Returns null when the archive rows are unknown, so the UI never shows invented numbers.
+ */
+export function enrichmentCoverage(rows,entries,{owner=null,now=Date.now()}={}){
+  if(!Array.isArray(rows))return null;
+  const candidates=[...new Map(rows.filter(stravaAnalysisCandidate).map(r=>[r.id,r])).values()];
+  const byId=new Map(candidates.map(r=>[r.id,r]));
+  const fresh=new Map();
+  for(const e of Array.isArray(entries)?entries:[]){
+    if(!e||(owner!==null&&e.owner!==owner))continue;
+    const row=byId.get(e.id);
+    if(!row||!(e.expiresAt>now)||e.fingerprint!==rideFingerprint(row))continue;
+    fresh.set(e.id,e);
+  }
+  const c={known:true,total:candidates.length,outdoor:0,checked:0,details:0,unavailable:0,pending:0,
+    geo:0,weather:0,geoMissing:0,weatherMissing:0,outdoorPending:0,indoor:0,computedAt:now};
+  for(const row of candidates){
+    const outdoor=row.type==='outdoor';
+    if(outdoor)c.outdoor++;else c.indoor++;
+    const e=fresh.get(row.id);
+    if(!e){c.pending++;if(outdoor)c.outdoorPending++;continue;}
+    c.checked++;
+    if(e.analysis&&!e.unavailable)c.details++;else c.unavailable++;
+    const place=checkpointsHavePlace(e.checkpoints),weather=checkpointsHaveWeather(e.checkpoints);
+    if(place)c.geo++;
+    if(weather)c.weather++;
+    if(outdoor&&!place)c.geoMissing++;
+    if(outdoor&&!weather)c.weatherMissing++;
+  }
+  return c;
+}
+
+const fmtCount=(n,nl)=>Number(n||0).toLocaleString(nl?'nl-NL':'en-GB');
+
+/** Compact single line for the Strava home tile. Empty when coverage is unknown. */
+export function enrichmentTileLine(c,phase='idle',nl=true){
+  if(!c?.known)return '';
+  const t=(a,b)=>nl?a:b,n=v=>fmtCount(v,nl),busy=['indexing','details','calculating','waiting'].includes(phase);
+  const details=busy&&c.pending>0
+    ?t('Details & streams: '+n(c.details)+' klaar ('+n(c.pending)+' te gaan)','Details & streams: '+n(c.details)+' done ('+n(c.pending)+' to go)')
+    :t('Details & streams: '+n(c.details)+'/'+n(c.total),'Details & streams: '+n(c.details)+'/'+n(c.total));
+  return details+' · '+t('Geo: ','Geo: ')+n(c.geo)+' · '+t('Weer: ','Weather: ')+n(c.weather);
+}
+
+/** Popup breakdown rows for Details & streams, Kaart & geo and Weer, plus an overall status line. */
+export function enrichmentBreakdown(c,state={},nl=true,fmt=ms=>new Date(ms).toLocaleTimeString(nl?'nl-NL':'en-GB',{hour:'2-digit',minute:'2-digit'})){
+  const t=(a,b)=>nl?a:b,n=v=>fmtCount(v,nl);
+  if(!c?.known)return {known:false,status:t('Verrijking wordt geteld zodra je ritten geladen zijn.','Enrichment is counted once your rides are loaded.'),rows:[]};
+  const phase=state?.phase||'idle',pct=(a,b)=>b>0?Math.max(0,Math.min(100,Math.round(a/b*100))):0;
+  const rides=(x,y)=>n(x)+' / '+n(y)+t(' ritten',' rides');
+  const join=parts=>parts.filter(Boolean).join(' · ');
+  const detailsNote=join([
+    c.pending>0?n(c.pending)+t(' nog te gaan',' still to go'):'',
+    c.unavailable>0?n(c.unavailable)+t(' zonder bruikbare meetreeks',' without usable streams'):'',
+    c.pending===0&&c.unavailable===0?t('alle ritten gecontroleerd','all rides checked'):'']);
+  const outdoorNote=(missing,label)=>join([
+    c.outdoorPending>0?n(c.outdoorPending)+t(' buitenritten nog te controleren',' outdoor rides still to check'):'',
+    missing>0?n(missing)+' '+label:'',
+    c.indoor>0?n(c.indoor)+t(' binnenritten zonder GPS',' indoor rides without GPS'):'']);
+  const rows=[
+    {key:'details',label:t('Details & streams','Details & streams'),value:rides(c.details,c.total),note:detailsNote,percent:pct(c.details,c.total),complete:c.pending===0},
+    {key:'geo',label:t('Kaart & geo','Map & geo'),value:rides(c.geo,c.outdoor),note:outdoorNote(c.geoMissing,t('gecontroleerd zonder plaats','checked without a place')),percent:pct(c.geo,c.outdoor),complete:c.outdoorPending===0},
+    {key:'weather',label:t('Weer','Weather'),value:rides(c.weather,c.outdoor),note:outdoorNote(c.weatherMissing,t('gecontroleerd zonder weer','checked without weather')),percent:pct(c.weather,c.outdoor),complete:c.outdoorPending===0}
+  ];
+  let status,kind='idle';
+  if(phase==='disabled'){status=t('Automatische Strava-sync staat uit.','Automatic Strava sync is off.');kind='warn';}
+  else if(c.pending>0){
+    if(phase==='waiting'){status=t('Achtergrondverrijking gepauzeerd door de Strava-limiet tot ','Background enrichment paused by the Strava limit until ')+(Number.isFinite(state?.retryAt)?fmt(state.retryAt):'–')+t(' · ',' · ')+n(c.pending)+t(' ritten te gaan. Daarna gaat het automatisch verder.',' rides to go. It continues automatically afterwards.');kind='warn';}
+    else if(phase==='error'){status=t('Achtergrondverrijking tijdelijk gestopt · ','Background enrichment temporarily stopped · ')+n(c.pending)+t(' ritten te gaan. Wordt automatisch hervat.',' rides to go. It resumes automatically.');kind='warn';}
+    else if(['indexing','details','calculating'].includes(phase)){status=t('Achtergrondverrijking bezig · ','Background enrichment running · ')+n(c.pending)+t(' van ',' of ')+n(c.total)+t(' ritten nog te controleren.',' rides still to check.');kind='running';}
+    else {status=n(c.pending)+t(' ritten nog niet gecontroleerd op details, streams, kaart, geo en weer.',' rides not yet checked for details, streams, map, geo and weather.');kind='warn';}
+  }else{
+    status=t('Alle ','All ')+n(c.total)+t(' Strava-ritten zijn gecontroleerd op details, streams, kaart, geo en weer.',' Strava rides have been checked for details, streams, map, geo and weather.');
+    if(c.unavailable>0)status+=' '+n(c.unavailable)+t(' zonder bruikbare meetreeks (opnieuw gecontroleerd na 7 dagen).',' without usable streams (checked again after 7 days).');
+    kind='ok';
+  }
+  return {known:true,status,kind,rows};
+}
+
 /** Memory store (tests, fallback when IndexedDB is unavailable). */
 export function createMemoryAutoStore(){
   const data=new Map();const key=(o,id)=>o+'\u0000'+id;
@@ -84,15 +180,17 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
   interval=AUTO_SYNC_INTERVAL_MS,pace=1500,ttl=DETAIL_CACHE_TTL_MS}){
   let owner=null,generation=0,running=null,timer=null,due=0,controller=null,results=new Map();
   let state={owner:null,phase:'idle'};const listeners=new Set();
+  let coverage=null,coverageRows=null;
   const ckKey=uid=>'vride-strava-auto:'+uid;
   const readCheckpoint=uid=>{try{const v=JSON.parse(checkpoints?.getItem(ckKey(uid))||'null');return v&&typeof v==='object'&&v.owner===uid?v:null;}catch{return null;}};
   const writeCheckpoint=(uid,v)=>{try{checkpoints?.setItem(ckKey(uid),JSON.stringify({...v,owner:uid,savedAt:now()}));}catch{}};
   const active=(uid,g)=>!!uid&&uid===owner&&uid===getOwner()&&g===generation;
+  const view=()=>({...state,coverage:state.owner?coverage:null});
   function publish(uid,g,next){
     if(!active(uid,g))return;
     state={owner:uid,...next,updatedAt:now()};
     if(['waiting','done','error','disabled'].includes(state.phase))writeCheckpoint(uid,state);
-    for(const fn of listeners)fn({...state});
+    for(const fn of listeners)fn(view());
   }
   function clearTimers(){if(timer!==null)clearTimer(timer);timer=null;}
   function schedule(uid,g,at){
@@ -100,14 +198,26 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     timer=setTimer(()=>{timer=null;if(active(uid,g))void cycle({reason:'timer'});},Math.min(2147483647,Math.max(1000,at-now())));
   }
   function reset(){
-    generation++;controller?.abort();controller=null;clearTimers();running=null;owner=null;due=0;results=new Map();
-    state={owner:null,phase:'idle'};for(const fn of listeners)fn({...state});
+    generation++;controller?.abort();controller=null;clearTimers();running=null;owner=null;due=0;results=new Map();coverage=null;coverageRows=null;
+    state={owner:null,phase:'idle'};for(const fn of listeners)fn(view());
   }
   async function loadResults(uid,g){
     const entries=await store.list(uid);if(!active(uid,g))return;
     results=new Map(entries.filter(e=>e.owner===uid&&e.analysis&&!e.unavailable).map(e=>[e.id,{...e.analysis,checkpoints:e.checkpoints??null,metadata:e.metadata??null}]));
     onResults(uid);
   }
+  /** Recount enrichment coverage from the loaded archive and the owner's detail cache. */
+  async function refreshCoverage(uid,g,rows=undefined){
+    if(!active(uid,g))return;
+    if(rows===undefined){try{rows=await listRides(uid);}catch{rows=null;}}
+    if(!active(uid,g))return;
+    if(!Array.isArray(rows))return;
+    coverageRows=rows;
+    let entries=[];try{entries=await store.list(uid);}catch{entries=[];}
+    if(!active(uid,g))return;
+    coverage=enrichmentCoverage(rows,entries,{owner:uid,now:now()});
+  }
+  function publishCoverage(uid,g){if(active(uid,g))for(const fn of listeners)fn(view());}
   /** Start for the signed-in owner (startup / sign-in). Resumes a saved rate-limit pause. */
   async function start(){
     const uid=getOwner();if(!uid)return reset();
@@ -116,6 +226,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     const status=getStatus();
     if(status?.syncEnabled!==true){clearTimers();publish(uid,g,{phase:'disabled'});return;}
     try{await loadResults(uid,g);}catch{}
+    await refreshCoverage(uid,g);publishCoverage(uid,g);
     const saved=readCheckpoint(uid);
     if(saved?.phase==='waiting'&&Number.isFinite(saved.retryAt)&&saved.retryAt>now()){
       publish(uid,g,{phase:'waiting',retryAt:saved.retryAt,processed:saved.processed??0,remaining:saved.remaining??null,resumed:true});
@@ -144,7 +255,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     const g=generation;
     const job=(async()=>{
       const status=getStatus();
-      if(status?.syncEnabled!==true){clearTimers();publish(uid,g,{phase:'disabled'});return;}
+      if(status?.syncEnabled!==true){clearTimers();coverage=null;coverageRows=null;publish(uid,g,{phase:'disabled'});return;}
       if(!isOnline()){publish(uid,g,{phase:'error',error:'offline',message:'Geen internetverbinding. Wordt automatisch hervat.'});schedule(uid,g,now()+60000);return;}
       clearTimers();controller=new AbortController();const signal=controller.signal;
       // Phase 1: index (new + recently changed rides; tombstoned rides stay deleted).
@@ -165,7 +276,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       let rows;
       try{rows=await listRides(uid);}catch{rows=null;}
       if(!active(uid,g))return;
-      if(!Array.isArray(rows)){publish(uid,g,{phase:'error',error:'archive',message:'Ritarchief kon niet worden gelezen. Wordt automatisch opnieuw geprobeerd.',added:indexAdded,updated:indexUpdated});schedule(uid,g,now()+interval);return;}
+      if(!Array.isArray(rows)){coverage=null;coverageRows=null;publish(uid,g,{phase:'error',error:'archive',message:'Ritarchief kon niet worden gelezen. Wordt automatisch opnieuw geprobeerd.',added:indexAdded,updated:indexUpdated});schedule(uid,g,now()+interval);return;}
       const candidates=[...new Map(rows.filter(stravaAnalysisCandidate).map(r=>[r.id,r])).values()];
       const byId=new Map(candidates.map(r=>[r.id,r]));
       let entries=[];try{entries=await store.list(uid);}catch{}
@@ -177,6 +288,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
         if(!byId.has(e.id)||!(e.expiresAt>t))purge.push(e.id);else if(e.fingerprint===rideFingerprint(byId.get(e.id)))fresh.set(e.id,e);else purge.push(e.id);
       }
       if(purge.length){try{await store.remove(uid,purge);}catch{}for(const id of purge)results.delete(id);}
+      await refreshCoverage(uid,g,rows);publishCoverage(uid,g);
       const pending=candidates.filter(r=>force||!fresh.has(r.id)).sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt)));
       let processed=0,unavailable=0;
       const progress=(phase,extra={})=>publish(uid,g,{phase,scan,scanYear,processed,remaining:pending.length-processed,total:pending.length,unavailable,added:indexAdded,updated:indexUpdated,cached:fresh.size,...extra});
@@ -225,12 +337,14 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
         if(entry.analysis)results.set(entry.id,{...entry.analysis,checkpoints:entry.checkpoints,metadata:entry.metadata});
         processed++;
         const limit=nearLimit(response?.data?.rateLimit);
+        if(processed%5===0||processed===pending.length||limit){await refreshCoverage(uid,g,rows);publishCoverage(uid,g);}
         if(limit){const at=nextStravaWindow(now(),limit==='daily');progress('waiting',{stage:'details',retryAt:at});onResults(uid);schedule(uid,g,at);return;}
         if(processed%5===0)onResults(uid);
         if(processed<pending.length)await sleep(pace);
       }
       if(!active(uid,g))return;
       onResults(uid);
+      await refreshCoverage(uid,g,rows);
       progress('done',{lastCompletedAt:now()});
       schedule(uid,g,now()+interval);
     })();
@@ -242,13 +356,16 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     const uid=owner;if(!uid)return;
     generation++;controller?.abort();clearTimers();running=null;results=new Map();
     try{await store.clear(uid);}catch{}
+    coverage=null;coverageRows=null;
     try{checkpoints?.removeItem(ckKey(uid));}catch{}
-    if(uid===getOwner()){state={owner:uid,phase:'disabled',updatedAt:now()};for(const fn of listeners)fn({...state});}
+    if(uid===getOwner()){state={owner:uid,phase:'disabled',updatedAt:now()};for(const fn of listeners)fn(view());}
   }
   return {start,resume,cycle,reset,disable,
     isRunning:()=>Boolean(running),
-    get state(){return {...state};},
-    snapshotFor:uid=>uid&&state.owner===uid&&getOwner()===uid?{...state}:{owner:null,phase:'idle'},
+    get state(){return view();},
+    snapshotFor:uid=>uid&&state.owner===uid&&getOwner()===uid?view():{owner:null,phase:'idle'},
+    /** Recount coverage on demand (e.g. when the popup opens). */
+    async refreshCoverage(){const uid=owner;if(!uid)return null;const g=generation;await refreshCoverage(uid,g);publishCoverage(uid,g);return coverage;},
     getResults:uid=>uid&&uid===owner&&uid===getOwner()?[...results.values()]:[],
     subscribe(fn){listeners.add(fn);fn({...state});return()=>listeners.delete(fn);}};
 }

@@ -1302,7 +1302,7 @@
 #rideTimeClock[data-phase=night]{background:#141e40;color:#eff4ff}
 @media(max-width:600px){#rideTimeClock{top:48px;left:50%;padding:3px 8px;font-size:12px}}
 </style>
-<link rel="stylesheet" href="/assets/landing-primary.css?v=6">
+<link rel="stylesheet" href="/assets/landing-primary.css?v=7">
 <link rel="stylesheet" href="/assets/indoor-preparation.css?v=2">
 </head>
 <body>
@@ -1345,7 +1345,7 @@
       </button>
       <div id="stravaHomeTile" class="launcher-entry launcher-entry--strava" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="stravaSyncDialog" data-state="idle" hidden>
         <span class="launcher-entry-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M16 4 6 24h6l4-8 4 8h6L16 4zM24 24l-3 6h-5l8 6 8-6h-5l-3-6"/></svg></span>
-        <span class="launcher-entry-copy strava-cockpit"><strong class="launcher-entry-title" data-i18n="Strava sync">Strava sync</strong><span class="strava-cockpit-status"><span class="strava-badge"><i class="strava-home-dot" aria-hidden="true"></i><span id="stravaHomeBadge">Connected</span></span><span id="stravaHomeWhen" class="strava-when"></span></span><span class="strava-cockpit-count"><strong id="stravaHomeCount"></strong><span id="stravaHomeFresh" class="strava-fresh"></span></span><span id="stravaHomeError" class="launcher-entry-error" hidden></span><span id="stravaHomeProgress" class="strava-home-progress" aria-hidden="true" hidden></span></span>
+        <span class="launcher-entry-copy strava-cockpit"><strong class="launcher-entry-title" data-i18n="Strava sync">Strava sync</strong><span class="strava-cockpit-status"><span class="strava-badge"><i class="strava-home-dot" aria-hidden="true"></i><span id="stravaHomeBadge">Connected</span></span><span id="stravaHomeWhen" class="strava-when"></span></span><span class="strava-cockpit-count"><strong id="stravaHomeCount"></strong><span id="stravaHomeFresh" class="strava-fresh"></span></span><span id="stravaHomeEnrich" class="strava-home-enrich" hidden></span><span id="stravaHomeError" class="launcher-entry-error" hidden></span><span id="stravaHomeProgress" class="strava-home-progress" aria-hidden="true" hidden></span></span>
         <span class="launcher-entry-actions"><button id="stravaHomeSync" class="launcher-entry-action" type="button">Sync now</button></span>
         <span class="launcher-entry-arrow" aria-hidden="true">›</span>
       </div>
@@ -1664,6 +1664,16 @@
 <dialog id="stravaSyncDialog" class="strava-sync-dialog" aria-labelledby="stravaSyncDialogTitle">
   <header class="strava-sync-dialog-head"><div><small>STRAVA</small><h2 id="stravaSyncDialogTitle">Strava sync</h2><p id="stravaSyncDialogLine" role="status" aria-live="polite"></p></div><button type="button" class="strava-sync-close" data-strava-dialog="close" aria-label="Close">×</button></header>
   <dl class="strava-sync-stats"><div><dt data-strava-label="strava">Strava rides</dt><dd id="stravaSyncStatStrava">–</dd></div><div><dt data-strava-label="total">All saved rides</dt><dd id="stravaSyncStatTotal">–</dd></div><div><dt data-strava-label="last">Last sync</dt><dd id="stravaSyncStatLast">–</dd></div></dl>
+  <section class="strava-sync-enrich" id="stravaSyncEnrich" aria-labelledby="stravaSyncEnrichTitle" hidden>
+    <h3 id="stravaSyncEnrichTitle">Enrichment of existing rides</h3>
+    <p class="strava-sync-enrich-status" id="stravaSyncEnrichStatus" role="status" aria-live="polite"></p>
+    <div class="strava-sync-enrich-grid">
+      <div data-enrich="details"><strong id="stravaEnrichDetailsLabel">Details &amp; streams</strong><span id="stravaEnrichDetails" class="strava-sync-enrich-value">–</span><small id="stravaEnrichDetailsNote"></small><i class="strava-sync-enrich-bar" id="stravaEnrichDetailsBar" aria-hidden="true"></i></div>
+      <div data-enrich="geo"><strong id="stravaEnrichGeoLabel">Map &amp; geo</strong><span id="stravaEnrichGeo" class="strava-sync-enrich-value">–</span><small id="stravaEnrichGeoNote"></small><i class="strava-sync-enrich-bar" id="stravaEnrichGeoBar" aria-hidden="true"></i></div>
+      <div data-enrich="weather"><strong id="stravaEnrichWeatherLabel">Weather</strong><span id="stravaEnrichWeather" class="strava-sync-enrich-value">–</span><small id="stravaEnrichWeatherNote"></small><i class="strava-sync-enrich-bar" id="stravaEnrichWeatherBar" aria-hidden="true"></i></div>
+    </div>
+    <p class="strava-sync-enrich-foot" id="stravaSyncEnrichFoot"></p>
+  </section>
   <div class="strava-sync-controls"><label><span data-strava-label="period">Period</span> <select id="stravaSyncDialogYear"></select></label><button type="button" class="strava-sync-primary" data-strava-dialog="run">Sync</button><button type="button" data-strava-dialog="new">Fetch new rides</button><button type="button" data-strava-dialog="full" title="Checks all rides (or the selected year), including names changed later in Strava">Full sync check</button><button type="button" data-strava-dialog="settings">Strava settings</button></div>
   <p class="strava-sync-notice" id="stravaSyncDialogNotice" role="status" aria-live="polite" hidden></p>
   <p class="strava-sync-error" id="stravaSyncDialogError" hidden></p>
@@ -2044,8 +2054,8 @@ import { normalizeRideTime } from './assets/ride-time.js?v=2';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from './assets/strava-sahara.js?v=1';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
-import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=7';
-import { createStravaAutoSync, createIdbAutoStore } from './assets/strava-auto-sync.mjs?v=2';
+import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=8';
+import { createStravaAutoSync, createIdbAutoStore, enrichmentBreakdown, enrichmentTileLine } from './assets/strava-auto-sync.mjs?v=3';
 import {createStravaMapFeed,STRAVA_MAP_CONSENT} from './assets/strava-map-feed.mjs';
 import {createIndianaBackground} from './assets/indiana-background.mjs';
 import {createOwnerOriginalImportJob,createOwnerOriginalControlStore} from './assets/owner-original-import-job.mjs?v=1';
@@ -8800,6 +8810,8 @@ function stravaHomeLabels(){
   document.querySelector('[data-strava-dialog="close"]').setAttribute('aria-label',syncText('Sluiten','Close'));
   syncPanel.querySelector('[data-sync="debug"] summary').textContent=syncText('Debug / laatste sync-details','Debug / last sync details');
   $('stravaHomeTile').setAttribute('aria-label',syncText('Strava-sync: status en details','Strava sync: status and details'));
+  $('stravaSyncEnrichTitle').textContent=syncText('Verrijking van bestaande ritten','Enrichment of existing rides');
+  $('stravaSyncEnrichFoot').textContent=syncText('Details & streams = ritten met opgehaalde meetreeksen (vermogen, hartslag, cadans, hoogte). Kaart & geo en weer tellen buitenritten met een opgeslagen plaats of stationsweer. Geteld uit de detailcache van dit apparaat (7 dagen geldig).','Details & streams = rides with fetched streams (power, heart rate, cadence, altitude). Map & geo and weather count outdoor rides with a stored place or station weather. Counted from this device\'s detail cache (valid for 7 days).');
   fillStravaDialogYears();renderStravaHome();
 }
 // Click feedback for "Sync nu" / "Volledige sync-check": the tile, popup and settings
@@ -8860,6 +8872,24 @@ function renderStravaSettingsStatus(model,auto){
   const full=$('stravaFullCheckSettings');if(full){full.hidden=!connected||!enabled;full.disabled=model.actionDisabled||stravaAutoSync.isRunning()||stravaSync.isRunning();}
   const note=$('stravaSettingsNotice');if(note){note.textContent=stravaHomeNotice?.text||'';note.hidden=!stravaHomeNotice?.text;note.dataset.kind=stravaHomeNotice?.kind||'info';}
 }
+function renderStravaEnrichment(auto,enabled){
+  const nl=window.ICSA_I18N?.language==='nl',coverage=enabled?auto?.coverage:null;
+  const tileLine=$('stravaHomeEnrich'),box=$('stravaSyncEnrich');
+  const line=coverage?.known?enrichmentTileLine(coverage,auto?.phase,nl):'';
+  tileLine.textContent=line;tileLine.hidden=!line;
+  if(!enabled){box.hidden=true;return;}
+  box.hidden=false;
+  const b=enrichmentBreakdown(coverage,auto||{},nl);
+  const status=$('stravaSyncEnrichStatus');status.textContent=b.status;status.dataset.kind=b.kind||'idle';
+  for(const key of ['details','geo','weather']){
+    const cap=key[0].toUpperCase()+key.slice(1),row=b.rows.find(r=>r.key===key);
+    $('stravaEnrich'+cap+'Label').textContent=row?row.label:{details:'Details & streams',geo:syncText('Kaart & geo','Map & geo'),weather:syncText('Weer','Weather')}[key];
+    $('stravaEnrich'+cap).textContent=row?row.value:'–';
+    $('stravaEnrich'+cap+'Note').textContent=row?.note||'';
+    const bar=$('stravaEnrich'+cap+'Bar');bar.hidden=!row;if(row)bar.style.setProperty('--enrich-progress',row.percent+'%');
+    bar.parentElement.dataset.complete=row?.complete?'yes':'no';
+  }
+}
 function renderStravaHome(){
   const nl=window.ICSA_I18N?.language==='nl',tile=$('stravaHomeTile'),dialog=$('stravaSyncDialog'),running=stravaSync.isRunning()&&!stravaAutoSync.isRunning();
   const auto=stravaAutoSync.snapshotFor(window.vrideAccountUid||null);
@@ -8868,11 +8898,15 @@ function renderStravaHome(){
   renderStravaSettingsStatus(model,auto);
   tile.hidden=!model.visible;
   if(!model.visible){if(dialog.open)dialog.close();return;}
-  tile.dataset.state=model.state;$('stravaHomeBadge').textContent=model.badge;$('stravaHomeWhen').textContent=model.when;$('stravaHomeCount').textContent=model.count;$('stravaHomeFresh').textContent=model.fresh;$('stravaHomeFresh').hidden=!model.fresh;
+  tile.dataset.state=model.state;
+  // While the background processor works, waits or still has rides to enrich, the tile may grow so the details stay readable.
+  tile.dataset.busy=(model.state==='running'||model.state==='waiting'||(Number.isSafeInteger(model.enrichmentPending)&&model.enrichmentPending>0))?'yes':'no';
+  $('stravaHomeBadge').textContent=model.badge;$('stravaHomeWhen').textContent=model.when;$('stravaHomeCount').textContent=model.count;$('stravaHomeFresh').textContent=model.fresh;$('stravaHomeFresh').hidden=!model.fresh;
   const action=$('stravaHomeSync');action.textContent=model.action;action.disabled=model.actionDisabled;
   const bar=$('stravaHomeProgress');bar.hidden=model.progress===null||model.progress===undefined;if(!bar.hidden)bar.style.setProperty('--strava-progress',model.progress+'%');
   const err=model.state==='error'&&stravaHomeLast?.debug?syncErrorSummary(stravaHomeLast.debug,nl):'';
   const tileNote=stravaHomeNotice?.text&&stravaHomeNotice.kind!=='info'?stravaHomeNotice.text:err;
+  renderStravaEnrichment(auto,stravaHomeStatus?.syncEnabled===true);
   const tileErr=$('stravaHomeError');tileErr.textContent=tileNote;tileErr.hidden=!tileNote;tileErr.dataset.kind=stravaHomeNotice?.text&&stravaHomeNotice.kind!=='info'?stravaHomeNotice.kind:'error';tile.title=tileNote;
   $('stravaSyncDialogLine').textContent=model.line;
   $('stravaSyncStatStrava').textContent=model.strava===null?'–':String(model.strava);
@@ -8891,7 +8925,7 @@ function startStravaSync(selection){
   const task=stravaSync.run({manual:true,...selection}).finally(()=>{syncButton('run').disabled=false;renderStravaHome();});
   renderStravaHome();return task;
 }
-function openStravaSyncDialog(){const dialog=$('stravaSyncDialog');fillStravaDialogYears();renderStravaHome();window.dispatchEvent(new CustomEvent('vride-archive-changed'));if(!dialog.open)dialog.showModal();}
+function openStravaSyncDialog(){const dialog=$('stravaSyncDialog');fillStravaDialogYears();renderStravaHome();if(!stravaAutoSync.isRunning())void stravaAutoSync.refreshCoverage?.();window.dispatchEvent(new CustomEvent('vride-archive-changed'));if(!dialog.open)dialog.showModal();}
 $('stravaHomeTile').addEventListener('click',event=>{if(event.target.closest('#stravaHomeSync'))return;openStravaSyncDialog();});
 $('stravaHomeTile').addEventListener('keydown',event=>{if(event.target!==event.currentTarget||(event.key!=='Enter'&&event.key!==' '))return;event.preventDefault();openStravaSyncDialog();});
 $('stravaHomeSync').addEventListener('click',event=>{

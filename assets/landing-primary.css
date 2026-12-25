@@ -106,3 +106,28 @@
 .strava-state-line:empty{display:none}
 #stravaFullCheckSettings{justify-self:start}
 #stravaSettingsNotice{margin:0}
+
+/* Strava enrichment coverage: compact line on the home tile, breakdown card in the popup. */
+#landing .strava-home-enrich{display:block;min-width:0;font-size:11px;line-height:1.3;font-weight:700;letter-spacing:.02em;color:#ffe0c7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#landing .strava-home-enrich[hidden]{display:none}
+#landing .launcher-entry--strava[data-busy=yes]{padding-top:28px;padding-bottom:28px}
+#landing .launcher-entry--strava[data-busy=yes] .strava-home-enrich{white-space:normal;overflow:visible;text-overflow:clip;font-size:13px;line-height:1.45;color:#fff;padding:6px 10px;border-radius:10px;background:#00000033;border:1px solid #ffffff2e}
+#landing .launcher-entry--strava[data-busy=yes] .strava-cockpit-status,#landing .launcher-entry--strava[data-busy=yes] .strava-when{white-space:normal;overflow:visible;text-overflow:clip}
+#stravaSyncDialog .strava-sync-enrich{margin:12px 22px;padding:12px 14px;border:1px solid #ffb98c55;border-radius:14px;background:#ffffff0a}
+#stravaSyncDialog .strava-sync-enrich[hidden]{display:none}
+#stravaSyncDialog .strava-sync-enrich h3{margin:0 0 6px;font-size:15px;color:#fff}
+#stravaSyncDialog .strava-sync-enrich-status{margin:0 0 10px;font-size:13px;line-height:1.4;color:#f3dccd}
+#stravaSyncDialog .strava-sync-enrich-status[data-kind=ok]{color:#b9efaa}
+#stravaSyncDialog .strava-sync-enrich-status[data-kind=warn]{color:#ffe3a1}
+#stravaSyncDialog .strava-sync-enrich-status[data-kind=running]{color:#ffd0a8}
+#stravaSyncDialog .strava-sync-enrich-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#stravaSyncDialog .strava-sync-enrich-grid>div{display:grid;gap:3px;align-content:start;padding:9px 11px;border:1px solid #ffffff22;border-radius:12px;background:#00000026}
+#stravaSyncDialog .strava-sync-enrich-grid strong{font-size:11px;color:#ffb98c;letter-spacing:.02em}
+#stravaSyncDialog .strava-sync-enrich-value{font-size:16px;font-weight:700;color:#fff}
+#stravaSyncDialog .strava-sync-enrich-grid small{font-size:11px;line-height:1.35;color:#f3dccdbf}
+#stravaSyncDialog .strava-sync-enrich-grid small:empty{display:none}
+#stravaSyncDialog .strava-sync-enrich-bar{display:block;height:5px;margin-top:4px;border-radius:999px;background:linear-gradient(90deg,#fc7a3a var(--enrich-progress,0%),#ffffff1f 0)}
+#stravaSyncDialog .strava-sync-enrich-grid>div[data-complete=yes] .strava-sync-enrich-bar{background:linear-gradient(90deg,#7ccf6a var(--enrich-progress,0%),#ffffff1f 0)}
+#stravaSyncDialog .strava-sync-enrich-bar[hidden]{display:none}
+#stravaSyncDialog .strava-sync-enrich-foot{margin:9px 0 0;font-size:11px;line-height:1.4;color:#f3dccd99}
+@media(max-width:760px){#stravaSyncDialog .strava-sync-enrich-grid{grid-template-columns:minmax(0,1fr)}#landing .launcher-entry--strava[data-busy=yes]{padding-top:18px;padding-bottom:18px}}
