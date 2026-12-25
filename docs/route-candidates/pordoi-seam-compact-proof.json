@@ -1,0 +1,113 @@
+{
+  "status": "local-render-diagnostic-HOLD-summary",
+  "runtimeEligible": false,
+  "trainerEligible": false,
+  "publicCatalogue": false,
+  "sourceRoadElevationsChanged": false,
+  "sourceGroundElevationsChanged": false,
+  "sourceFullPavementWidth": null,
+  "stationWindow": [
+    31390,
+    32200
+  ],
+  "measuredLateralLimitM": 1.2,
+  "heldStationIds": [
+    31441,
+    31448,
+    31449,
+    31450,
+    31452,
+    31453,
+    31454,
+    31455,
+    31456,
+    31457,
+    31911,
+    31912,
+    31913,
+    31914,
+    31915,
+    32016,
+    32017,
+    32018,
+    32019,
+    32135
+  ],
+  "narrowedStationIds": [
+    31439,
+    31440,
+    31447
+  ],
+  "heldLinkStartStations": [
+    31440,
+    31441,
+    31447,
+    31448,
+    31449,
+    31450,
+    31451,
+    31452,
+    31453,
+    31454,
+    31455,
+    31456,
+    31457,
+    31910,
+    31911,
+    31912,
+    31913,
+    31914,
+    31915,
+    32015,
+    32016,
+    32017,
+    32018,
+    32019,
+    32134,
+    32135
+  ],
+  "stats": {
+    "sourceCells": 371970,
+    "supportedLinks": 784,
+    "heldLinks": 26,
+    "footprintAreaM2": 1879.744159642929,
+    "clippedTerrainAreaM2": 1879.7441596429194,
+    "maxOutsideSourcePlaneDeltaM": 1.1323209037072957e-10,
+    "maxSeamVerticalDeltaM": 0.18466246417074217,
+    "originalIntersectedTriangles": 18066,
+    "clippedResidualTriangles": 10646,
+    "roadTriangles": 1568,
+    "skirtsTriangles": 38608,
+    "sourceRoadElevationsChanged": false,
+    "sourceGroundElevationsChanged": false
+  },
+  "immutableSourceManifestHashes": {
+    "pordoi-seam-dtm-context.json": "71ea9fc3cf77cfbb402b1c614e664116f57e6dcf8f29d7de94e7b34a73dc1212",
+    "pordoi-seam-pavement-support.json": "f8d199c9a4d431d896176eebe7e226901103c8d550fadca77ff755f2a3e0dd5a",
+    "pordoi-native-qa-ribbon.json": "6cfb3ce09dc9fcfb7cf65a1efd5463b4c9210e77e57ae60f72f02f8a173cd5d7",
+    "pordoi-corridor-source-check.json": "6359da34480bc5cf19a7424620b6f17235597ed2107c6a133ea50fa481595862"
+  },
+  "generatedLocallyNotDistributed": [
+    "pordoi-seam-dtm-context.json",
+    "pordoi-seam-pavement-support.json",
+    "pordoi-seam-render-overlay.json"
+  ],
+  "sourceDTM": {
+    "attribution": "Provincia Autonoma di Trento / Servizio Geologico, PAT 2014/2018 DTM, p_TN:79c6cdf0-c73a-46ba-870c-704bf4e27ac3",
+    "license": "CC BY 4.0",
+    "sourceTileHashes": [
+      {
+        "tile": "5h715051520",
+        "sourceSha256": "433d66c95d1441b662d6ef32fe43e34cba67e14b1e6512dd75f31471ab8efcee"
+      },
+      {
+        "tile": "5h715551520",
+        "sourceSha256": "835daf49fd21ec469929a19c716ecfae883f622a87b36c291531debb257c6f01"
+      }
+    ],
+    "expectedCellCount": 371970,
+    "nodataCellCount": 0
+  },
+  "browserResultFile": "pordoi-seam-browser-result.json",
+  "caveat": "Compact facts only; three larger reproducible local intermediates are deliberately not distributed. Original source checks, visual mask and local browser evidence do not certify ride contact, full pavement widths or release."
+}

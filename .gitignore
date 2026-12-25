@@ -15,3 +15,8 @@ output/
 node_modules/
 .netlify/
 *-debug.log
+
+# Pordoi diagnostic regenerated locally; do not distribute generated source-context or render mesh.
+/docs/route-candidates/pordoi-seam-dtm-context.json
+/docs/route-candidates/pordoi-seam-pavement-support.json
+/docs/route-candidates/pordoi-seam-render-overlay.json

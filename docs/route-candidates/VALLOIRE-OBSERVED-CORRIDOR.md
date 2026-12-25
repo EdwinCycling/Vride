@@ -20,3 +20,5 @@ Reproduce compact measurements (raw pinned source snapshots outside Git; require
 python tools/build-valloire-observed-corridor.py <galibier-public-sources> docs/route-candidates/galibier-north-ign-topology.json docs/route-candidates/valloire-observed-corridor.json
 node --test tools/valloire-observed-corridor.test.mjs
 ```
+
+The `lidar-index` metadata entry preserves the exact public URL and SHA-256, but its exact retrieval timestamp was not recorded. Other Valloire acquisition jobs are individually timestamped; do not infer an exact timestamp for this one from adjacent records.

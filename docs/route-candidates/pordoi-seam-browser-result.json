@@ -1,0 +1,190 @@
+{
+  "status": "local-render-only-visual-hold",
+  "browserVersion": "158.0.8127.110",
+  "threeVersion": "0.160.0",
+  "errors": [],
+  "stats": {
+    "overlay": {
+      "sourceCells": 371970,
+      "supportedLinks": 784,
+      "heldLinks": 26,
+      "footprintAreaM2": 1879.744159642929,
+      "clippedTerrainAreaM2": 1879.7441596429194,
+      "maxOutsideSourcePlaneDeltaM": 1.1323209037072957e-10,
+      "maxSeamVerticalDeltaM": 0.18466246417074217,
+      "originalIntersectedTriangles": 18066,
+      "clippedResidualTriangles": 10646,
+      "roadTriangles": 1568,
+      "skirtsTriangles": 38608,
+      "sourceRoadElevationsChanged": false,
+      "sourceGroundElevationsChanged": false
+    },
+    "sourceCells": 371970,
+    "terrainTriangles": 721826,
+    "renderedRoadTriangles": 1568,
+    "baselineComparisonRoadTriangles": 3240,
+    "comparisonSamples": 2433,
+    "missingComparisonSamples": 0,
+    "belowGroundOver2cm": 544,
+    "aboveGroundOver2cm": 936,
+    "belowGroundOver5cm": 147,
+    "aboveGroundOver5cm": 330,
+    "maxAbsDeltaM": 0.163375429633561,
+    "belowGroundOver25cm": 0,
+    "aboveGroundOver25cm": 0,
+    "over50cm": 0,
+    "largestDeltaSamples": [
+      {
+        "station": 31924,
+        "offset": -1.2,
+        "delta": -0.163375429633561
+      },
+      {
+        "station": 31887,
+        "offset": 0,
+        "delta": 0.15475439434521832
+      },
+      {
+        "station": 31567,
+        "offset": 1.2,
+        "delta": 0.15152035433948186
+      },
+      {
+        "station": 32184,
+        "offset": 1.2,
+        "delta": 0.15078131513109838
+      },
+      {
+        "station": 31455,
+        "offset": -1.2,
+        "delta": 0.15046543733387807
+      },
+      {
+        "station": 31943,
+        "offset": -1.2,
+        "delta": 0.14998406793665708
+      },
+      {
+        "station": 31422,
+        "offset": -1.2,
+        "delta": 0.14676031868157224
+      },
+      {
+        "station": 31865,
+        "offset": 1.2,
+        "delta": 0.13635003124136347
+      }
+    ],
+    "nativeContactProbes": [
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 3.2212127365482957e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 1.0538750387922846e-06
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 3.2006870043232993e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 1.2186722884166556e-06
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 7.822634913168258e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 2.8463637846698475e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 9.498226205550964e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 1.1324295456915934e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 1.3016421007705503e-06
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 2.0282543999883274e-06
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 1.0365953073687706e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 7.761278055795628e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 4.289333332962997e-08
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 6.475051321785941e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 4.160319519996847e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 2.832431533761337e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 5.785603462982181e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 1.6711859984752664e-07
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 5.762950650023413e-08
+      },
+      {
+        "terrainHits": 0,
+        "roadHits": 1,
+        "roadErrorM": 1.5046514647565346e-06
+      }
+    ]
+  },
+  "screenshots": {
+    "forward-contact-markers.png": "e403c1eb80f064a9ae173c073084b12db77d2df3829ad04ab0c8de2d484e05f7",
+    "forward-entry.png": "bc56ba3224613e6d6e2db3dc15ff2108da682b4965245f40554ee70ee484ab53",
+    "forward-hairpin.png": "8bb512df6428e51f8f2c37fc28623c2881b0f4d2cedc2f6ac0a8a1e1837f0a77",
+    "held-link.png": "fd1a652a5d68baf07162212eaba8939e9823cdf31c96761359703f148faaf416",
+    "overview.png": "f3adeb25f764a0b49fa4971e64b36fa5092b9fa11f091bb9a3962b9b42619c25",
+    "reverse-entry.png": "c15ac9462bdbfcf09bbfa432331964e9ede91254b059e864baf4bdc590cce3d6",
+    "reverse-hairpin.png": "12cfa2cc4105feb86e5b7f17af878509ea76580437b1bf381025d284d13b18e3"
+  }
+}

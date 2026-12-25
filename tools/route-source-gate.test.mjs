@@ -115,3 +115,21 @@ test('tracked Pordoi review manifests accept checkout line endings only',{skip:!
 test('raw source pins retain exact byte hashes without checkout normalization',()=>{
  const files=load(),name='telegraphe-north-ign.json';const text=files[name].toString('utf8');files[name]=Buffer.from(text.includes('\r\n')?text.replace(/\r\n/g,'\n'):text.replace(/\n/g,'\r\n'));assert.ok(code(route(auditRouteSources(files),'telegraphe-north-ign'),'SOURCE_HASH_MISMATCH'));
 });
+
+test('new Galibier and bridge evidence cannot approve original discontinuities or clearance',()=>{
+ const files=load();const g='galibier-north-ign-topology.json';if(!files[g])return;
+ let r=route(auditRouteSources(files),'telegraphe-north-ign');assert.equal(r.metrics.galibierNorth.forward.heldZSeams,4);assert.equal(r.metrics.galibierNorth.reverse.heldZSeams,3);assert.ok(held(r,'SOURCE_TIMESTAMP_UNKNOWN'));
+ r=route(auditRouteSources(alter(load(),g,d=>d.orientations[0].unresolvedZSeams.pop())),'telegraphe-north-ign');assert.ok(code(r,'ROAD_JOIN_INVALID'));
+ const bridge='telegraphe-2309936-pavement-review.json';r=route(auditRouteSources(alter(load(),bridge,d=>d.lowerContext.clearanceVerified=true)),'telegraphe-north-ign');assert.ok(code(r,'SOURCE_PROVENANCE_INVALID'));
+});
+test('alternative visual corroboration must independently hold changed terrain dates',()=>{
+ const files=load(),name='pordoi-agea2023-corridor-source-check.json';if(!files[name])return;
+ let r=route(auditRouteSources(files),'sellaronda');assert.equal(r.metrics.agea2023.temporalHold,46);assert.ok(held(r,'TEMPORAL_TERRAIN_MISMATCH'));
+ r=route(auditRouteSources(alter(load(),name,d=>{const s=d.sections.find(s=>s.stationProjectedM===28900);s.candidateAtGradeSurfaceZ=s.fit?.z??2000;s.holdReasons=[];})),'sellaronda');assert.ok(code(r,'MEASURED_EVIDENCE_INVALID'));
+});
+
+test('compact Pordoi render proof cannot clip held links or certify source road and terrain',()=>{
+ const files=load(),name='pordoi-seam-compact-proof.json';if(!files[name])return;
+ let r=route(auditRouteSources(files),'sellaronda');assert.equal(r.metrics.pordoiSeam.heldLinks,26);assert.ok(held(r,'RENDER_ONLY_SEAM_HELD'));
+ r=route(auditRouteSources(alter(load(),name,x=>x.heldLinkStartStations.pop())),'sellaronda');assert.ok(code(r,'MEASURED_EVIDENCE_INVALID'));
+});
