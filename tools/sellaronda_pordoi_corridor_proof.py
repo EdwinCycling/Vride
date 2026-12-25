@@ -4,7 +4,7 @@ Uses a manually reviewed orthophoto window, published LAS class-2 returns,
 independent official 2-D road axis, and explicit holds. Never mutates original
 road coordinates, interpolates rejected road-Z, or supplies trainer grade.
 """
-import argparse,hashlib,json,math,pathlib,sqlite3
+import argparse,hashlib,json,math,pathlib,sqlite3,re
 import laspy,numpy as np,rasterio
 from PIL import Image
 from pyproj import Transformer
@@ -40,8 +40,8 @@ class Orthophoto:
 
 def grade_fit(du,dv,z):
  """Robust observed-plane statistic; does not modify any measurement."""
- A=np.c_[np.ones(len(z)),du,dv]; zz=z-np.median(z); good=np.ones(len(z),dtype=bool)
  if len(z)<MIN_POINTS:return None
+ A=np.c_[np.ones(len(z)),du,dv]; zz=z-np.median(z); good=np.ones(len(z),dtype=bool)
  for _ in range(3):
   if good.sum()<MIN_POINTS:return None
   coef=np.linalg.lstsq(A[good],zz[good],rcond=None)[0];res=zz-A@coef;med=np.median(res[good]);mad=np.median(abs(res[good]-med)); keep=abs(res-med)<=max(.09,3*1.4826*mad)
@@ -58,6 +58,8 @@ def run(raw,out,manifest=None):
  assert pathlib.Path(orthophoto).name==orthophoto and all(pathlib.Path(t).name==t for t in tiles)
  assert hashlib.sha256((raw/orthophoto).read_bytes()).hexdigest()==review['orthophotoSha256'],'different orthophoto requires independent visual review'
  assert end>start and (end-start)%step==0 and 5<=step<=15 and refs_pat and review['orthophotoObservation']
+ prefix=review.get('outputPrefix','pordoi-corridor');assert re.fullmatch(r'[a-z0-9-]+',prefix)
+ manual_holds=review.get('manualHoldSpans',[]);assert all(start<=h['fromStation']<=h['toStation']<=end and h['reason'] for h in manual_holds)
  src=json.loads((out/'sellaronda-osm-source.json').read_text()); candidate=json.loads((out/'sellaronda-candidate.json').read_text()); route=candidate['directions'][direction]; nodes={n['id']:n for n in src['elements'] if n['type']=='node'};t=Transformer.from_crs(4326,SOURCE_EPSG,always_xy=True); loc={i:t.transform(nodes[i]['lon'],nodes[i]['lat']) for i in route['nodeIds']};line=LineString([loc[i] for i in route['nodeIds']]);section=substring(line,start,end);boundary=box(*ortho_bounds)
  assert boundary.covers(section),'source route outside orthophoto coverage'; ortho=Orthophoto(raw/orthophoto,ortho_bounds)
  assert ortho.dx==ortho.dy==.5,'source ortho grid expected 0.5m'
@@ -102,6 +104,8 @@ def run(raw,out,manifest=None):
   if axis_gap>MAX_AXIS_GAP:reasons.append('pat-axis-gap')
   if structure_gap<MIN_STRUCTURE_BUFFER:reasons.append('mapped-structure-buffer')
   if fraction<MIN_PIXELS:reasons.append('orthophoto-mask-low-confidence')
+  for h in manual_holds:
+   if h['fromStation']<=st<=h['toStation']:reasons.append('manual-visual-hold:'+h['reason'])
   if fit is None:reasons.append('insufficient-robust-measurements')
   else:
    if fit['extentDu']<3 or fit['extentDv']<1 or fit['condition']>10:reasons.append('measurement-spread-insufficient')
@@ -137,10 +141,10 @@ def run(raw,out,manifest=None):
  # Robust 30–50m grade statistics only for fully supported adjacent links, no smoothing/adjustment of measured heights.
  for i,f in enumerate(sections):
   nearby=links[max(0,i-2):min(len(links),i+3)];f['robustNearbyGradeFraction']=round(float(np.median([l['observedGradeFraction'] for l in nearby])),6) if len(nearby)>=3 and all(not l['holdReasons'] for l in nearby) else None
- proof={'status':'local-review-only-not-road-profile','meaning':'Measured class2 candidate at-grade road surfaces in independently visually checked orthophoto window, not certified road class/Z or interpolated runtime road profile. Null means unsupported.','visualReviewManifestSHA256':tracked_manifest_sha256(manifest),'visualReviewManifest':manifest.name,'routeDirection':direction,'officialPatRoadRefs':refs_pat,'sourceOffer':'pordoi-corridor-lidar-source.json','roadGeometryLicense':'ODbL-1.0, OpenStreetMap contributors; sellaronda-osm-source.json','officialReferenceLicense':'CC BY 4.0, Provincia Autonoma di Trento / SIAT','pointAndGroundLicense':'CC BY 4.0, Provincia Autonoma di Trento / Servizio Geologico','stationing':'EPSG25832 projected chainage, not total geodetic ring mileage','reviewWindow':[start,end],'samplingStepM':step,'orthophotoBounds':list(ortho_bounds),'orthophotoSourceSHA256':sha(orthophoto),'orthophotoResolutionM':ortho.dx,'orthophotoPavementLikeThreshold':{'meanMin':150,'meanMax':245,'satMax':.32,'minimumCentralFraction':MIN_PIXELS,'meaning':'visually corroborated spectral confidence, not surveyed road polygon'},'thresholds':{'maxPatAxisGapM':MAX_AXIS_GAP,'structureBufferM':MIN_STRUCTURE_BUFFER,'minPoints':MIN_POINTS,'maxLocalGrade':MAX_LOCAL_GRADE,'maxCrossSlope':MAX_CROSS_SLOPE,'maxResidualP95':MAX_RESIDUAL_P95,'maxAdjacentGradeJump':MAX_CONSECUTIVE_GRADE_JUMP},'unsupported':{'bridgeTunnelZ':None,'outsideReviewWindowZ':None,'routeRemainingOutsideWindowM':round(route['distanceMeters']-(end-start),1)},'acceptedSectionCount':sum(s['candidateAtGradeSurfaceZ'] is not None for s in sections),'supportedRuns':runs,'longestSupportedAdjacentRunM':max([b-a for a,b in runs],default=0),'sections':sections,'adjacentLinks':links}
+ proof={'status':'local-review-only-not-road-profile','meaning':'Measured class2 candidate at-grade road surfaces in independently visually checked orthophoto window, not certified road class/Z or interpolated runtime road profile. Null means unsupported.','visualReviewManifestSHA256':tracked_manifest_sha256(manifest),'visualReviewManifest':manifest.name,'routeDirection':direction,'officialPatRoadRefs':refs_pat,'sourceOffer':prefix+'-lidar-source.json','roadGeometryLicense':'ODbL-1.0, OpenStreetMap contributors; sellaronda-osm-source.json','officialReferenceLicense':'CC BY 4.0, Provincia Autonoma di Trento / SIAT','pointAndGroundLicense':'CC BY 4.0, Provincia Autonoma di Trento / Servizio Geologico','stationing':'EPSG25832 projected chainage, not total geodetic ring mileage','reviewWindow':[start,end],'samplingStepM':step,'orthophotoBounds':list(ortho_bounds),'orthophotoSourceSHA256':sha(orthophoto),'orthophotoResolutionM':ortho.dx,'orthophotoPavementLikeThreshold':{'meanMin':150,'meanMax':245,'satMax':.32,'minimumCentralFraction':MIN_PIXELS,'meaning':'visually corroborated spectral confidence, not surveyed road polygon'},'thresholds':{'maxPatAxisGapM':MAX_AXIS_GAP,'structureBufferM':MIN_STRUCTURE_BUFFER,'minPoints':MIN_POINTS,'maxLocalGrade':MAX_LOCAL_GRADE,'maxCrossSlope':MAX_CROSS_SLOPE,'maxResidualP95':MAX_RESIDUAL_P95,'maxAdjacentGradeJump':MAX_CONSECUTIVE_GRADE_JUMP},'unsupported':{'bridgeTunnelZ':None,'outsideReviewWindowZ':None,'routeRemainingOutsideWindowM':round(route['distanceMeters']-(end-start),1)},'acceptedSectionCount':sum(s['candidateAtGradeSurfaceZ'] is not None for s in sections),'supportedRuns':runs,'longestSupportedAdjacentRunM':max([b-a for a,b in runs],default=0),'sections':sections,'adjacentLinks':links}
  source={'license':'CC BY 4.0','attribution':'Provincia Autonoma di Trento / Servizio Geologico, LiDAR dato grezzo PAT 2014/2018, p_TN:427eccce-b315-4316-adc6-c99ac2324c96','crs':'EPSG:25832 / ITALGEO2005 orthometric vertical datum per raw metadata','tiles':source_tiles}
- for f,o in [('pordoi-corridor-lidar-source.json',source),('pordoi-corridor-source-check.json',proof)]: (out/f).write_text(json.dumps(o,separators=(',',':'),ensure_ascii=True)+'\n',encoding='utf-8')
+ for f,o in [(prefix+'-lidar-source.json',source),(prefix+'-source-check.json',proof)]: (out/f).write_text(json.dumps(o,separators=(',',':'),ensure_ascii=True)+'\n',encoding='utf-8')
  print('accepted',proof['acceptedSectionCount'],'/',len(sections),'runs',runs,'longest',proof['longestSupportedAdjacentRunM'],'selected raw points',sum(len(t['selectedRawIntegerPointsByOrdinal']) for t in source_tiles.values()))
- print('section holds',[(s['stationProjectedM'],s['holdReasons'],s['patAxisGapM'],s['orthophotoGridRoadlikeFraction'],s['fit']) for s in sections if s['holdReasons']]);print('link holds',[(l['fromStation'],l['holdReasons'],l['observedGradeFraction']) for l in links if l['holdReasons']]);return proof
+ print('section holds',[(s['stationProjectedM'],s['holdReasons'],s['patAxisGapM'],s['orthophotoGridRoadlikeFraction']) for s in sections if s['holdReasons']]);print('link holds',[(l['fromStation'],l['holdReasons'],l['observedGradeFraction']) for l in links if l['holdReasons']]);return proof
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('--raw',type=pathlib.Path,required=True);p.add_argument('--out',type=pathlib.Path,required=True);p.add_argument('--manifest',type=pathlib.Path);a=p.parse_args();run(a.raw,a.out,a.manifest)

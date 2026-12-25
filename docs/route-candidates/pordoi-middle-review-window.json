@@ -1,0 +1,17 @@
+{
+  "status": "visually-reviewed-source-window-not-activation",
+  "route": "Sellaronda / Pordoi western middle approach",
+  "routeDirection": "counterclockwise",
+  "stationing": "EPSG:25832 projected chainage, not whole-ring geodesic distance",
+  "reviewWindow": [28520, 30850],
+  "samplingStepM": 10,
+  "tiles": ["5h714051520", "5h714551520", "5h714551515", "5h715051520"],
+  "orthophoto": "pordoi-middle-ortho.png",
+  "orthophotoSha256": "51cebb625a13ead689a71a4ebdf1d9faefc7522f6ccfb4777dbcd1a2c32a0930",
+  "orthophotoBounds": [714100, 5151750, 715200, 5152350],
+  "orthophotoObservation": "Official PAT 2015 orthophoto, inspected source axis + PAT SS48 line overlay on forested middle approach. Actual road traverses wooded switchbacks with many dark tree shadows, occluded patches, hairpins, building/hotel shadows and visible parked/road vehicles. Do not recover occluded road from DTM. Pavement-like pixel mask must remain conservative; manual visible occlusion holds also enforced. No inference beyond reviewed window.",
+  "officialPatRoadRefs": ["SS 48"],
+  "outputPrefix": "pordoi-middle-corridor",
+  "manualHoldSpans": [],
+  "reviewedSources": ["Original OSM four-pass source offer", "PAT SS48 native 2D", "PAT 2014/2018 LAZ classified returns", "PAT 2014/2018 0.5m DTM", "PAT 2015 orthophoto visual corridor"]
+}

@@ -1,0 +1,24 @@
+# Pordoi western middle approach: measured source proof with visible holds
+
+**Review-only. No grade/terrain/route release or activation.** The same independent source pipeline is applied to an additional 2.330km projected window 28,520–30,850m on Pordoi's western approach. Three more exact official PAT LAZ+0.5m DTM tiles downloaded in one bounded 26,620,044-byte public STEM archive (`5h714051520`, `5h714551520`, `5h714551515`); previous `5h715051520` overlaps this window. All four raw tiles kept outside Git. Actual PAT raw data CC BY4.0, metadata, source URLs and precision as [prior proof](pordoi-road-z-proof.md). Actual 2015 PAT orthophoto visual source 2,200×1,200 pixels, 0.5m rendered grid, independently inspected with original OSM path and native PAT SS48 line overlay. Orthophoto source not redistributed.
+
+## Result: deliberate holds, not fake continuity
+
+Forest shadows, roadside trees/vehicles and building shadows obscure many parts of the real road. Overlay of accepted green versus held red stations confirms the gate accepts points on visually discernible paved stretches and rejects shadowed sections. Do not recover road Z for occluded sections from DTM. No threshold relaxed to improve score. Across this 2.330km window at 10m spacing:
+
+- 100 of 234 sections accepted as measured at-grade road-surface hypotheses; 134 **null**. 130 low orthophoto confidence, 101 too few suitable robust measurements (overlapping); five insufficient planar measurement spread, three official PAT axis gaps >3m, one cross-slope outlier, one excessive excluded returns. These holds are not failures to hide; they are source quality gates.
+- 710m in 15 supported adjacent runs, longest only 230m. No connections through the 162 missing-section adjacent links, no inferred grade jump or continuous profile. Accepted Z 2,002.112–2,150.959m; supported observed grades 1.95–9.08%, median 7.48%; max consecutive measured grade change 3.48 percentage points, PAT axis max 2.890m, fit inlier residual P95 max 0.131m. These are local source-derived statistics, not approved trainer grades.
+- 6,253 selected actual raw-integer LAS class2 observations retained separately from OSM road and DTM. DTM used only for ground comparison; no bridge/tunnel heights produced. Previous upper corridor 1.310km supported with explicit 30860 and 31380 holds remains intact. Across both independent windows totaling 3.670km reviewed, 2.020km of measured adjacent supported intervals; **not** 2.020km uninterrupted ride. The previous 810m ribbon remains the longest continuous measured interval.
+
+## Reproduction / provenance
+
+`pordoi-middle-review-window.json`: reviewed source window, exact orthophoto hash, PAT source road references and downloaded LAZ tile names. Updated generic proof tool accepts an output prefix so it does not overwrite previous proof, and optional explicitly documented manual visual hold spans for future windows. `pordoi-middle-corridor-lidar-source.json`: separate CC BY4.0 original raw point records; `pordoi-middle-corridor-source-check.json`: nullable road hypotheses, observed grade metrics, hold reasons, separate ground cells, source hashes and independent OSM/official PAT source attribution. Both remain outside the public allowlisted build.
+
+Actual visual source request (no image included in repo): `https://siat.provincia.tn.it/geoserver/wms?service=WMS&version=1.1.1&request=GetMap&layers=stem%3Aecw-rgb-2015&styles=&srs=EPSG%3A25832&bbox=714100%2C5151750%2C715200%2C5152350&width=2200&height=1200&format=image%2Fpng`. Same actual PAT 2014/2018 official raw tile index and download action as prior narrow proof. Orthophoto was reviewed but not used to invent a surveyed road polygon. Source class2 is measured ground, not dedicated roadway class; source survey ±0.25m vertical (95%), ±0.5m planimetric. Original PAT SS48 axis only 2D; 2015 image and raw LAS visual/measurement cross-check adds confidence on narrow visible asphalt, not certainty on entire road. OSM path remains original ODbL 1.0; PAT material independently CC BY4.0.
+
+```
+python tools/sellaronda_pordoi_corridor_proof.py --raw <raw-directory> --out docs/route-candidates --manifest docs/route-candidates/pordoi-middle-review-window.json
+python tools/sellaronda_pordoi_middle_proof_test.py
+```
+
+Source input `<tile>.laz`, `<tile>_DTM.asc` for four named tiles, `pordoi-middle-ortho.png`, `viabilita_gestione_pat.gpkg`. Previous `pordoi-corridor` output untouched. Offline test reconstructs raw point fit, section holds and adjacent null grades. Actual remaining 6 Pordoi west approach index tiles not yet downloaded: `5h713551510`, `5h714051510`, `5h713551515`, `5h714051515`, `5h713551520`, `5h713551525`. Need independent visible road evidence for shaded/occluded sections (another licensed imagery date, or actual authoritative road-surface survey). No generic terrain ground replacement. No Netlify runtime changes, version bump, publish or browser ride performed.
