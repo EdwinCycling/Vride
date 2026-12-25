@@ -44,7 +44,9 @@ const REPORTED_GAPS = new Map([
 ]);
 // The virtual north Valley-Leck road already has normal supports along its
 // length; lower the gap threshold only on the two native-verified dry approaches.
-const REPORTED_LOW_GAPS = new Map([['valley-north-leck-link', [[0,120],[6859.33,6979.34]]]]);
+// The reviewed authored north approach length is 7003.215784m. Keep the
+// same last 120m endpoint support interval after the +23.884738m geometry change.
+const REPORTED_LOW_GAPS = new Map([['valley-north-leck-link', [[0,120],[6883.21,7003.22]]]]);
 
 // Expand only an already verified dry approach to a successfully built bridge.
 // A planned or rejected crossing is not permission to fill its exposed valley.

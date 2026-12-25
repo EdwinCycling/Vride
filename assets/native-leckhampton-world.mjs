@@ -10,13 +10,13 @@ const map=([x,z])=>[130+(x+11800)/54,65+(z+8200)/54];
 const ap=LECK_NATIVE_EDGES[0].sampleAt(0),bp=LECK_NATIVE_EDGES[1].sampleAt(0),va=VALLEY_NATIVE_EDGES[0].sampleAt(0),vb=VALLEY_NATIVE_EDGES[1].sampleAt(0);
 const node=(id,name,p,kind='junction')=>({id,name,kind,x:map([p.x,p.z])[0],y:map([p.x,p.z])[1],elevationMeters:p.y,worldPosition:[p.x,p.z]});
 export const LECK_NODES=[node('leckhampton-a','Leckhampton — start/finish',ap,'start'),node('leckhampton-b','Leckhampton — eastern gate',bp)];
-function link({id,name,from,to,a,b,controls,atlasStart,atlasEnd,startGrade=0,endGrade=0,gradeKnots,spacingMeters=3}){
+function link({id,name,from,to,a,b,controls,atlasStart,atlasEnd,startGrade=0,endGrade=0,gradeKnots,stationReferenceLength=null,spacingMeters=3}){
  const points=[[a.x,a.z],...controls,[b.x,b.z]],curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal');curve.arcLengthDivisions=4000;
  const L=curve.getLength(),n=Math.ceil(L/spacingMeters),path=curve.getSpacedPoints(n).map(p=>[p.x,p.z]),coords=path.map(([x,z])=>[x-a.x,z-a.z]);
  const mapped=path.filter((_,i)=>i%20===0||i===path.length-1).map(map);if(atlasStart)mapped[0]=atlasStart;if(atlasEnd)mapped[mapped.length-1]=atlasEnd;
  const R=Math.min(180,L*.18),g0=startGrade/100,g1=endGrade/100,gm=(b.y-a.y-.5*R*(g0+g1))/(L-R);
  const rise=d=>d<=R?g0*d+.5*(gm-g0)*d*d/R:d>=L-R?(b.y-a.y)-g1*(L-d)-.5*(gm-g1)*(L-d)**2/R:.5*R*(g0+gm)+(d-R)*gm;
- const count=Math.ceil(L/10),elevationProfile=gradeKnots?[[0,a.y],...gradeKnots,[L,b.y]]:Array.from({length:count+1},(_,i)=>{const d=L*i/count;return [d,i===count?b.y:a.y+rise(d)];});
+ const count=Math.ceil(L/10),stationShift=Number.isFinite(stationReferenceLength)?L-stationReferenceLength:0,elevationProfile=gradeKnots?[[0,a.y],...gradeKnots.map(([m,y])=>[m+stationShift,y]),[L,b.y]]:Array.from({length:count+1},(_,i)=>{const d=L*i/count;return [d,i===count?b.y:a.y+rise(d)];});
  return {id,name,kind:'gpx-connector',from,to,lengthMeters:L,geometryPoints:coords,geometryPointSpacingMeters:spacingMeters,geometryNativeExact:true,geometryExtension:true,junctionFlowStart:false,junctionFlowEnd:false,landscape:'Virtual Cotswold country approach',source:'Authored virtual connection, not GPS.',mapPoints:mapped,elevationProfile,profileBaseMeters:a.y};
 }
 const nativeSegments=LECK_RIDE_EDGES.map(e=>{const origin=e.sampleAt(0),pts=e.stationSamples.map(([m,x,y,z])=>[x,z]);return {id:e.id,name:'Leckhampton Hill',kind:'gpx-route',from:e.from,to:e.to,lengthMeters:e.lengthM,source:e===LECK_CORRECTED_EDGE?'Original measured route plus explicitly authored 151.47m bypass of repeated turnback':'Original measured Leckhampton route',...(e===LECK_CORRECTED_EDGE?{authoredCorrection:LECK_CORRECTION_AUDIT}:{}),landscape:'Cotswold LiDAR landscape',nativeRouteSection:true,nativeRegion:'leckhampton',geometryNativeExact:true,geometryExtension:true,junctionFlowStart:false,junctionFlowEnd:false,geometryPoints:pts.map(([x,z])=>[x-origin.x,z-origin.z]),geometryPointSpacingMeters:1.5,mapPoints:pts.filter((_,i)=>i%16===0||i===pts.length-1).map(map),elevationProfile:e.stationSamples.map(([m,x,y,z])=>[m,y]),profileBaseMeters:origin.y,nativePoseAt:e.sampleAt,nativeGradeAt:e.gradeAt,nativeStationSamples:e.stationSamples};});
@@ -132,8 +132,11 @@ const SOUTH_GATE_GRADE_KNOTS=[[10,83.87211297169708],
  [4400,68],
  [5600,58],
  [5900,va.y]];
+// The authored north arm now leaves the existing Valley-B fork through the free
+// southeast wedge. Preserve original native loops; move grade knots by the actual
+// new path-length difference so their downstream world placement stays stable.
 export const LECK_GRAPH_SEGMENTS=[...nativeSegments,
- link({id:'valley-north-leck-link',name:'Alpine Valley – Cotswold north road',from:'alpine-valley-b',to:'leckhampton-a',a:vb,b:ap,atlasStart:valMap(vb),controls:[[-4530,-8400],[-4600,-8580],[-4850,-8800],[-5500,-9040],[-6300,-9290],[-7300,-9470],[-8500,-9470],[-9350,-9440],[-10000,-9380],[-10610,-9240],[-10915,-9110],[-11000,-9040]],startGrade:0,endGrade:LECK_NATIVE.gradeAt(0),gradeKnots:[[100,vb.y],[1100,65],[2800,78],[4400,70],[4800,68],[5100,67],[5400,68],[5700,72],[6000,75],[6300,81],[6600,86],[6900,96.5]]}),
+ link({id:'valley-north-leck-link',name:'Alpine Valley – Cotswold north road',from:'alpine-valley-b',to:'leckhampton-a',a:vb,b:ap,atlasStart:valMap(vb),controls:[[-4500,-8380],[-4515,-8430],[-4600,-8580],[-4850,-8800],[-5500,-9040],[-6300,-9290],[-7300,-9470],[-8500,-9470],[-9350,-9440],[-10000,-9380],[-10610,-9240],[-10915,-9110],[-11000,-9040]],startGrade:0,endGrade:LECK_NATIVE.gradeAt(0),stationReferenceLength:6979.331046205077,gradeKnots:[[100,vb.y],[1100,65],[2800,78],[4400,70],[4800,68],[5100,67],[5400,68],[5700,72],[6000,75],[6300,81],[6600,86],[6900,96.5]]}),
  link({id:'leck-south-valley-link',name:'Cotswold – Alpine Valley south road',from:'leckhampton-b',to:'alpine-valley-a',a:bp,b:va,atlasEnd:valMap(va),controls:SOUTH_GATE_CONTROLS,startGrade:0,endGrade:0,gradeKnots:SOUTH_GATE_GRADE_KNOTS,spacingMeters:1.4})];
 export function addNativeLeckhamptonGraph(graph){
  graph.nodes.push(...LECK_NODES);graph.segments.push(...LECK_GRAPH_SEGMENTS);graph.startSegments['leckhampton-a']=LECK_EDGE_IDS[0];graph.startSegments['leckhampton-b']=LECK_EDGE_IDS[1];
