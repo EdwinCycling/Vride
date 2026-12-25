@@ -1,0 +1,650 @@
+{
+  "schema": "vride-public-source-observed-corridor-v1",
+  "status": "HOLD",
+  "publicCatalogue": false,
+  "trainerEligible": false,
+  "sourceRoadUnchanged": true,
+  "topologySha256": "742ba30771b78f74ed2a374efad301bfa0331a02203a47c4427f99640fca46dc",
+  "sourceJobs": [
+    {
+      "file": "galibier7132-fine-mnt.bil32",
+      "url": "https://data.geopf.fr/wms-r/wms?service=WMS&version=1.3.0&request=GetMap&layers=IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&styles=&crs=EPSG%3A2154&format=image%2Fx-bil%3Bbits%3D32&bbox=968675%2C6455850%2C968780%2C6455980&width=105&height=130",
+      "sha256": "230800c9ca9168d6688e10c6ba576049156a9a2bc89ff56dda6c13226c63323f",
+      "retrievedAtUtc": "2026-12-25T08:29:02.870488+00:00"
+    },
+    {
+      "file": "galibier7132-ortho.png",
+      "url": "https://data.geopf.fr/wms-r/wms?service=WMS&version=1.3.0&request=GetMap&layers=ORTHOIMAGERY.ORTHOPHOTOS&styles=&crs=EPSG%3A2154&format=image%2Fpng&bbox=968675%2C6455850%2C968780%2C6455980&width=525&height=650",
+      "sha256": "87744908cd8bb6f652b0d0e5549f01b7e8382481102f1f4c39b9b8682331d607",
+      "retrievedAtUtc": "2026-12-25T08:29:03.640568+00:00"
+    },
+    {
+      "file": "galibier7132-trueortho.png",
+      "url": "https://data.geopf.fr/wms-r/wms?service=WMS&version=1.3.0&request=GetMap&layers=ORTHOIMAGERY.ORTHOPHOTOS.ORTHO-EXPRESS.2024&styles=&crs=EPSG%3A2154&format=image%2Fpng&bbox=968675%2C6455850%2C968780%2C6455980&width=525&height=650",
+      "sha256": "0e7e89679872ac72f7ab918859b5e42cccbd99f4c46f29432f3669979fd6fbb8",
+      "retrievedAtUtc": "2026-12-25T08:29:04.365908+00:00"
+    },
+    {
+      "file": "galibier7132-construction_lineaire.json",
+      "url": "https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3%3Aconstruction_lineaire&outputFormat=application%2Fjson&srsName=EPSG%3A2154&bbox=968675%2C6455850%2C968780%2C6455980%2CEPSG%3A2154&count=100",
+      "sha256": "6edc277075321eccab55212329d1bd13d59b6aaff296177648868ef87af02ae3",
+      "retrievedAtUtc": "2026-12-25T08:29:04.514153+00:00",
+      "numberMatched": 2
+    },
+    {
+      "file": "galibier7132-troncon_hydrographique.json",
+      "url": "https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3%3Atroncon_hydrographique&outputFormat=application%2Fjson&srsName=EPSG%3A2154&bbox=968675%2C6455850%2C968780%2C6455980%2CEPSG%3A2154&count=100",
+      "sha256": "feac513bf32e21c719f58da5a122d0979b64969825ba11d8a279758ca8b7f846",
+      "retrievedAtUtc": "2026-12-25T08:29:04.644381+00:00",
+      "numberMatched": 3
+    },
+    {
+      "file": "galibier7132-metadata.json",
+      "url": "https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=IGNF_LIDAR-HD_METADONNEE%3Ametadata&outputFormat=application%2Fjson&srsName=EPSG%3A2154&bbox=968675%2C6455850%2C968780%2C6455980%2CEPSG%3A2154&count=100",
+      "sha256": "60ba08e178500c834a9b54d77936adc0c3b1c2e1023ea34a916a9b1c2d150066",
+      "retrievedAtUtc": "2026-12-25T08:29:04.775945+00:00",
+      "numberMatched": 1
+    },
+    {
+      "file": "galibier7132-copc.npz",
+      "url": "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_QM_2025-02-20/LHD_FXX_0968_6456_PTS_LAMB93_IGN69.copc.laz",
+      "sha256": "6bb258c73ad4abe6386d664a6f5d3989c07bb45b18afe0e8e5be1f83a12107e8",
+      "retrievedAtUtc": "2026-12-25T08:29:32.290152+00:00"
+    }
+  ],
+  "seamOriginal": {
+    "stationM": 7132.617605042458,
+    "edgeBefore": "troncon_de_route.2310340",
+    "edgeAfter": "troncon_de_route.15871489",
+    "xy": [
+      968721.99979406,
+      6455911.30475128
+    ],
+    "endZM": 1544.1,
+    "startZM": 1548.5,
+    "deltaM": 4.400000000000091,
+    "interpolationPermitted": false
+  },
+  "seamObserved": {
+    "stationM": 7132.617605042458,
+    "edgeId": "troncon_de_route.2310340",
+    "originalInterpolatedZ": 1544.1,
+    "class": 2,
+    "pointCount": 68,
+    "observedMedianZ": 1550.25,
+    "p90MinusP10M": 0.056,
+    "fineGroundM": 1550.3115,
+    "residualM": 6.15
+  },
+  "fineMntFinitePixels": 13650,
+  "measurementRadiusM": 0.8,
+  "observationStepM": 2,
+  "observations": [
+    {
+      "stationM": 7080,
+      "edgeId": "troncon_de_route.16854272",
+      "originalInterpolatedZ": 1544.45,
+      "class": 2,
+      "pointCount": 70,
+      "observedMedianZ": 1548.23,
+      "p90MinusP10M": 0.102,
+      "fineGroundM": 1548.3414,
+      "residualM": 3.78
+    },
+    {
+      "stationM": 7082,
+      "edgeId": "troncon_de_route.16854272",
+      "originalInterpolatedZ": 1544.7251,
+      "class": 2,
+      "pointCount": 69,
+      "observedMedianZ": 1548.34,
+      "p90MinusP10M": 0.13,
+      "fineGroundM": 1548.4615,
+      "residualM": 3.6149
+    },
+    {
+      "stationM": 7084,
+      "edgeId": "troncon_de_route.16854272",
+      "originalInterpolatedZ": 1545.0002,
+      "class": 2,
+      "pointCount": 69,
+      "observedMedianZ": 1548.45,
+      "p90MinusP10M": 0.13,
+      "fineGroundM": 1548.5745,
+      "residualM": 3.4498
+    },
+    {
+      "stationM": 7086,
+      "edgeId": "troncon_de_route.16854272",
+      "originalInterpolatedZ": 1545.2753,
+      "class": 2,
+      "pointCount": 78,
+      "observedMedianZ": 1548.57,
+      "p90MinusP10M": 0.116,
+      "fineGroundM": 1548.675,
+      "residualM": 3.2947
+    },
+    {
+      "stationM": 7088,
+      "edgeId": "troncon_de_route.16854272",
+      "originalInterpolatedZ": 1545.5505,
+      "class": 2,
+      "pointCount": 66,
+      "observedMedianZ": 1548.68,
+      "p90MinusP10M": 0.13,
+      "fineGroundM": 1548.7505,
+      "residualM": 3.1295
+    },
+    {
+      "stationM": 7090,
+      "edgeId": "troncon_de_route.16854272",
+      "originalInterpolatedZ": 1545.7973,
+      "class": 2,
+      "pointCount": 76,
+      "observedMedianZ": 1548.74,
+      "p90MinusP10M": 0.075,
+      "fineGroundM": 1548.8181,
+      "residualM": 2.9427
+    },
+    {
+      "stationM": 7092,
+      "edgeId": "troncon_de_route.16854272",
+      "originalInterpolatedZ": 1546.0378,
+      "class": 2,
+      "pointCount": 84,
+      "observedMedianZ": 1548.84,
+      "p90MinusP10M": 0.077,
+      "fineGroundM": 1548.9216,
+      "residualM": 2.8022
+    },
+    {
+      "stationM": 7094,
+      "edgeId": "troncon_de_route.16854272",
+      "originalInterpolatedZ": 1546.2784,
+      "class": 2,
+      "pointCount": 72,
+      "observedMedianZ": 1548.93,
+      "p90MinusP10M": 0.089,
+      "fineGroundM": 1549.0061,
+      "residualM": 2.6516
+    },
+    {
+      "stationM": 7096,
+      "edgeId": "troncon_de_route.16854272",
+      "originalInterpolatedZ": 1546.519,
+      "class": 2,
+      "pointCount": 70,
+      "observedMedianZ": 1549.01,
+      "p90MinusP10M": 0.091,
+      "fineGroundM": 1549.0801,
+      "residualM": 2.491
+    },
+    {
+      "stationM": 7098,
+      "edgeId": "troncon_de_route.16854272",
+      "originalInterpolatedZ": 1546.7596,
+      "class": 2,
+      "pointCount": 76,
+      "observedMedianZ": 1549.07,
+      "p90MinusP10M": 0.07,
+      "fineGroundM": 1549.1357,
+      "residualM": 2.3104
+    },
+    {
+      "stationM": 7100,
+      "edgeId": "troncon_de_route.2310300",
+      "originalInterpolatedZ": 1547.0158,
+      "class": 2,
+      "pointCount": 63,
+      "observedMedianZ": 1549.13,
+      "p90MinusP10M": 0.096,
+      "fineGroundM": 1549.209,
+      "residualM": 2.1142
+    },
+    {
+      "stationM": 7102,
+      "edgeId": "troncon_de_route.2310300",
+      "originalInterpolatedZ": 1547.2941,
+      "class": 2,
+      "pointCount": 68,
+      "observedMedianZ": 1549.19,
+      "p90MinusP10M": 0.09,
+      "fineGroundM": 1549.2762,
+      "residualM": 1.8959
+    },
+    {
+      "stationM": 7104,
+      "edgeId": "troncon_de_route.2310300",
+      "originalInterpolatedZ": 1547.5724,
+      "class": 2,
+      "pointCount": 70,
+      "observedMedianZ": 1549.27,
+      "p90MinusP10M": 0.08,
+      "fineGroundM": 1549.3408,
+      "residualM": 1.6976
+    },
+    {
+      "stationM": 7106,
+      "edgeId": "troncon_de_route.2310300",
+      "originalInterpolatedZ": 1547.8507,
+      "class": 2,
+      "pointCount": 68,
+      "observedMedianZ": 1549.34,
+      "p90MinusP10M": 0.09,
+      "fineGroundM": 1549.4165,
+      "residualM": 1.4893
+    },
+    {
+      "stationM": 7108,
+      "edgeId": "troncon_de_route.2310324",
+      "originalInterpolatedZ": 1547.9094,
+      "class": 2,
+      "pointCount": 76,
+      "observedMedianZ": 1549.41,
+      "p90MinusP10M": 0.09,
+      "fineGroundM": 1549.502,
+      "residualM": 1.5006
+    },
+    {
+      "stationM": 7110,
+      "edgeId": "troncon_de_route.2310324",
+      "originalInterpolatedZ": 1547.714,
+      "class": 2,
+      "pointCount": 68,
+      "observedMedianZ": 1549.49,
+      "p90MinusP10M": 0.09,
+      "fineGroundM": 1548.1453,
+      "residualM": 1.776
+    },
+    {
+      "stationM": 7112,
+      "edgeId": "troncon_de_route.2310324",
+      "originalInterpolatedZ": 1547.5186,
+      "class": 17,
+      "pointCount": 73,
+      "observedMedianZ": 1549.58,
+      "p90MinusP10M": 0.088,
+      "fineGroundM": 1543.8772,
+      "residualM": 2.0614
+    },
+    {
+      "stationM": 7114,
+      "edgeId": "troncon_de_route.2310324",
+      "originalInterpolatedZ": 1547.3231,
+      "class": 17,
+      "pointCount": 66,
+      "observedMedianZ": 1549.64,
+      "p90MinusP10M": 0.085,
+      "fineGroundM": 1543.1501,
+      "residualM": 2.3169
+    },
+    {
+      "stationM": 7116,
+      "edgeId": "troncon_de_route.2310324",
+      "originalInterpolatedZ": 1547.1277,
+      "class": 17,
+      "pointCount": 64,
+      "observedMedianZ": 1549.72,
+      "p90MinusP10M": 0.08,
+      "fineGroundM": 1542.8877,
+      "residualM": 2.5923
+    },
+    {
+      "stationM": 7118,
+      "edgeId": "troncon_de_route.2310324",
+      "originalInterpolatedZ": 1546.9323,
+      "class": 17,
+      "pointCount": 64,
+      "observedMedianZ": 1549.8,
+      "p90MinusP10M": 0.087,
+      "fineGroundM": 1542.9087,
+      "residualM": 2.8677
+    },
+    {
+      "stationM": 7120,
+      "edgeId": "troncon_de_route.2310324",
+      "originalInterpolatedZ": 1546.7368,
+      "class": 17,
+      "pointCount": 90,
+      "observedMedianZ": 1549.86,
+      "p90MinusP10M": 0.09,
+      "fineGroundM": 1543.0583,
+      "residualM": 3.1232
+    },
+    {
+      "stationM": 7122,
+      "edgeId": "troncon_de_route.2310324",
+      "originalInterpolatedZ": 1546.5414,
+      "class": 17,
+      "pointCount": 71,
+      "observedMedianZ": 1549.93,
+      "p90MinusP10M": 0.08,
+      "fineGroundM": 1545.0435,
+      "residualM": 3.3886
+    },
+    {
+      "stationM": 7124,
+      "edgeId": "troncon_de_route.2310324",
+      "originalInterpolatedZ": 1546.3459,
+      "class": 17,
+      "pointCount": 62,
+      "observedMedianZ": 1549.99,
+      "p90MinusP10M": 0.09,
+      "fineGroundM": 1549.2607,
+      "residualM": 3.6441
+    },
+    {
+      "stationM": 7126,
+      "edgeId": "troncon_de_route.2310324",
+      "originalInterpolatedZ": 1546.1505,
+      "class": 2,
+      "pointCount": 82,
+      "observedMedianZ": 1550.04,
+      "p90MinusP10M": 0.079,
+      "fineGroundM": 1550.1074,
+      "residualM": 3.8895
+    },
+    {
+      "stationM": 7128,
+      "edgeId": "troncon_de_route.2310340",
+      "originalInterpolatedZ": 1545.6138,
+      "class": 2,
+      "pointCount": 69,
+      "observedMedianZ": 1550.11,
+      "p90MinusP10M": 0.09,
+      "fineGroundM": 1550.1626,
+      "residualM": 4.4962
+    },
+    {
+      "stationM": 7130,
+      "edgeId": "troncon_de_route.2310340",
+      "originalInterpolatedZ": 1544.9581,
+      "class": 2,
+      "pointCount": 67,
+      "observedMedianZ": 1550.16,
+      "p90MinusP10M": 0.078,
+      "fineGroundM": 1550.2246,
+      "residualM": 5.2019
+    },
+    {
+      "stationM": 7132,
+      "edgeId": "troncon_de_route.2310340",
+      "originalInterpolatedZ": 1544.3025,
+      "class": 2,
+      "pointCount": 75,
+      "observedMedianZ": 1550.23,
+      "p90MinusP10M": 0.066,
+      "fineGroundM": 1550.2961,
+      "residualM": 5.9275
+    },
+    {
+      "stationM": 7134,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.4594,
+      "class": 2,
+      "pointCount": 83,
+      "observedMedianZ": 1550.3,
+      "p90MinusP10M": 0.09,
+      "fineGroundM": 1550.3905,
+      "residualM": 1.8406
+    },
+    {
+      "stationM": 7136,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.4006,
+      "class": 2,
+      "pointCount": 71,
+      "observedMedianZ": 1550.36,
+      "p90MinusP10M": 0.08,
+      "fineGroundM": 1550.4468,
+      "residualM": 1.9594
+    },
+    {
+      "stationM": 7138,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.3418,
+      "class": 2,
+      "pointCount": 69,
+      "observedMedianZ": 1550.43,
+      "p90MinusP10M": 0.082,
+      "fineGroundM": 1550.5142,
+      "residualM": 2.0882
+    },
+    {
+      "stationM": 7140,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.283,
+      "class": 2,
+      "pointCount": 71,
+      "observedMedianZ": 1550.5,
+      "p90MinusP10M": 0.09,
+      "fineGroundM": 1550.6057,
+      "residualM": 2.217
+    },
+    {
+      "stationM": 7142,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.2242,
+      "class": 2,
+      "pointCount": 70,
+      "observedMedianZ": 1550.56,
+      "p90MinusP10M": 0.091,
+      "fineGroundM": 1550.6145,
+      "residualM": 2.3358
+    },
+    {
+      "stationM": 7144,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.1654,
+      "class": 2,
+      "pointCount": 73,
+      "observedMedianZ": 1550.62,
+      "p90MinusP10M": 0.1,
+      "fineGroundM": 1550.6873,
+      "residualM": 2.4546
+    },
+    {
+      "stationM": 7146,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.1065,
+      "class": 2,
+      "pointCount": 65,
+      "observedMedianZ": 1550.67,
+      "p90MinusP10M": 0.086,
+      "fineGroundM": 1550.7166,
+      "residualM": 2.5635
+    },
+    {
+      "stationM": 7148,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.0477,
+      "class": 2,
+      "pointCount": 73,
+      "observedMedianZ": 1550.73,
+      "p90MinusP10M": 0.078,
+      "fineGroundM": 1550.8083,
+      "residualM": 2.6823
+    },
+    {
+      "stationM": 7150,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1547.9971,
+      "class": 2,
+      "pointCount": 90,
+      "observedMedianZ": 1550.78,
+      "p90MinusP10M": 0.08,
+      "fineGroundM": 1550.8541,
+      "residualM": 2.7829
+    },
+    {
+      "stationM": 7152,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1547.9817,
+      "class": 2,
+      "pointCount": 71,
+      "observedMedianZ": 1550.84,
+      "p90MinusP10M": 0.1,
+      "fineGroundM": 1550.8792,
+      "residualM": 2.8583
+    },
+    {
+      "stationM": 7154,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1547.9663,
+      "class": 2,
+      "pointCount": 80,
+      "observedMedianZ": 1550.88,
+      "p90MinusP10M": 0.091,
+      "fineGroundM": 1550.9412,
+      "residualM": 2.9137
+    },
+    {
+      "stationM": 7156,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1547.9509,
+      "class": 2,
+      "pointCount": 87,
+      "observedMedianZ": 1550.94,
+      "p90MinusP10M": 0.104,
+      "fineGroundM": 1550.9795,
+      "residualM": 2.9891
+    },
+    {
+      "stationM": 7158,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1547.9355,
+      "class": 2,
+      "pointCount": 67,
+      "observedMedianZ": 1550.99,
+      "p90MinusP10M": 0.108,
+      "fineGroundM": 1551.064,
+      "residualM": 3.0545
+    },
+    {
+      "stationM": 7160,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1547.9201,
+      "class": 2,
+      "pointCount": 70,
+      "observedMedianZ": 1551.07,
+      "p90MinusP10M": 0.111,
+      "fineGroundM": 1551.104,
+      "residualM": 3.1499
+    },
+    {
+      "stationM": 7162,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1547.9047,
+      "class": 2,
+      "pointCount": 60,
+      "observedMedianZ": 1551.145,
+      "p90MinusP10M": 0.09,
+      "fineGroundM": 1551.1919,
+      "residualM": 3.2403
+    },
+    {
+      "stationM": 7164,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1547.9295,
+      "class": 2,
+      "pointCount": 59,
+      "observedMedianZ": 1551.21,
+      "p90MinusP10M": 0.08,
+      "fineGroundM": 1551.2505,
+      "residualM": 3.2805
+    },
+    {
+      "stationM": 7166,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1547.972,
+      "class": 2,
+      "pointCount": 45,
+      "observedMedianZ": 1551.27,
+      "p90MinusP10M": 0.09,
+      "fineGroundM": 1551.3214,
+      "residualM": 3.298
+    },
+    {
+      "stationM": 7168,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.0144,
+      "class": 2,
+      "pointCount": 40,
+      "observedMedianZ": 1551.33,
+      "p90MinusP10M": 0.061,
+      "fineGroundM": 1551.3782,
+      "residualM": 3.3156
+    },
+    {
+      "stationM": 7170,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.0569,
+      "class": 2,
+      "pointCount": 57,
+      "observedMedianZ": 1551.4,
+      "p90MinusP10M": 0.08,
+      "fineGroundM": 1551.4473,
+      "residualM": 3.3431
+    },
+    {
+      "stationM": 7172,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.0993,
+      "class": 2,
+      "pointCount": 43,
+      "observedMedianZ": 1551.46,
+      "p90MinusP10M": 0.07,
+      "fineGroundM": 1551.5237,
+      "residualM": 3.3607
+    },
+    {
+      "stationM": 7174,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.1563,
+      "class": 2,
+      "pointCount": 49,
+      "observedMedianZ": 1551.53,
+      "p90MinusP10M": 0.076,
+      "fineGroundM": 1551.5923,
+      "residualM": 3.3737
+    },
+    {
+      "stationM": 7176,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.2136,
+      "class": 2,
+      "pointCount": 65,
+      "observedMedianZ": 1551.58,
+      "p90MinusP10M": 0.096,
+      "fineGroundM": 1551.6492,
+      "residualM": 3.3664
+    },
+    {
+      "stationM": 7178,
+      "edgeId": "troncon_de_route.15871489",
+      "originalInterpolatedZ": 1548.2709,
+      "class": 2,
+      "pointCount": 74,
+      "observedMedianZ": 1551.64,
+      "p90MinusP10M": 0.06,
+      "fineGroundM": 1551.7092,
+      "residualM": 3.3691
+    }
+  ],
+  "observedAdjacentStationGradeRangePct": [
+    2.0,
+    6.0
+  ],
+  "independentBridge": {
+    "structureId": "construction_lineaire.118418",
+    "roadEdgeId": "troncon_de_route.2310324",
+    "nearbySeparateFootbridge": "construction_lineaire.895788",
+    "underDeckClearanceVerified": false
+  },
+  "holds": [
+    "observed class2 may include other surfaces; current ortho and 2024 ortho corroborate road corridor",
+    "exact end joins and remaining route seams unverified",
+    "class17 samples confirm top, not bridge support or underdeck clearance",
+    "full native route verification not performed"
+  ]
+}
