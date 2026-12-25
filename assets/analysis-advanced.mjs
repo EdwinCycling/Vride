@@ -134,5 +134,5 @@ export function mountAdvancedAnalysis({container,getIndex,getSharedFilter,getOwn
  function show(id){generation++;effortController?.abort();const uid=getOwner();if(!uid){container.replaceChildren();return;}if(owner!==uid){owner=uid;state={metric:'distanceMeters',threshold:100,trend:'week',trendMetric:'distanceMeters',comparison:null,selectedRide:'',effortResults:new Map()};}page=id;container.classList.add('analysis-advanced');container.replaceChildren();if(id==='timespan')timeSpanPage();else if(id==='efforts')effortPage();else if(id==='compare')comparePage();else if(id==='trends')trendPage();else throw RangeError('Unknown advanced analysis page.');}
  function destroy(){generation++;effortController?.abort();owner=null;state.effortResults.clear();container.replaceChildren();}
  function suspend(){generation++;effortController?.abort();container.replaceChildren();}
- return {show,refresh:()=>show(page),suspend,destroy};
+ return {show,refresh:()=>show(page),suspend,destroy,getEffortResults:()=>current()?[...state.effortResults.values()]:[]};
 }

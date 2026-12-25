@@ -3,7 +3,7 @@
 export function createSelectedStravaDetails({getOwner, fetchDetails}) {
   const pending = new Map();
   function get(id, owner, signal, mode = 'full') {
-    if (!owner || getOwner() !== owner || !/^[1-9]\d{0,29}$/.test(id) || signal?.aborted || !['full','places'].includes(mode))
+    if (!owner || getOwner() !== owner || !/^[1-9]\d{0,29}$/.test(id) || signal?.aborted || !['full','places','measurements'].includes(mode))
       return Promise.reject(Error('Strava account or request unavailable'));
     const key = owner + ':' + id + ':' + mode;
     let task = pending.get(key);

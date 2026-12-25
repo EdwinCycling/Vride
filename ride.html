@@ -1267,6 +1267,7 @@
 <link rel="stylesheet" href="/assets/history-enrichment-ui.css?v=2">
 <link rel="stylesheet" href="/assets/strava-preview-intro.css?v=1">
 <link rel="stylesheet" href="/assets/analysis-advanced.css?v=2">
+ <link rel="stylesheet" href="/assets/analysis-parity.css?v=1">
 <link rel="stylesheet" href="/assets/explore-workspace.css?v=1">
 <link rel="stylesheet" href="/assets/explore-private-map.css?v=5">
 <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css">
@@ -2097,7 +2098,7 @@ import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
 import { analyzeRidePower, buildActivityProfile, renderActivityProfileSvg, rideDateContext } from './assets/activity-analysis-chart.js?v=4';
-import { createSelectedStravaDetails } from './assets/strava-selected-details.mjs';
+ import { createSelectedStravaDetails } from './assets/strava-selected-details.mjs?v=2';
 import { createStravaDetailConsent } from './assets/strava-detail-consent.mjs';
 import { renderRideDetail, renderRideSummary, recordedOverviewMetric } from './assets/activity-detail-dashboard.js?v=7';
 import { createRideDiagnostics } from './assets/ride-diagnostics.js?v=2';
@@ -12315,7 +12316,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     if(!uid||uid!==window.vrideAccountUid||signal.aborted||!window.vrideFirebaseAuth?.authorizedFetch)throw Error('Strava account unavailable.');
     await stravaDetailConsent.ensure(uid,signal);
     if(uid!==window.vrideAccountUid||signal.aborted)throw Error('Strava account unavailable.');
-    const query=mode==='places'?'?places=1&enrichment=1':'?streams=1&places=1&enrichment=1';
+    const query=mode==='places'?'?places=1&enrichment=1':mode==='measurements'?'?streams=1':'?streams=1&places=1&enrichment=1';
     const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/activities/'+id+query,{signal});
     const seconds=Number(response.headers.get('Retry-After')),retryAt=seconds>0?Date.now()+seconds*1000:undefined;
     if(uid!==window.vrideAccountUid||signal.aborted)throw Error('Account changed or request stopped.');
@@ -12909,7 +12910,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   window.addEventListener('vride-cloud-status',checkRememberedStravaOnLauncher);checkRememberedStravaOnLauncher();
   async function openAnalysisWorkspace(options={}){
     const uid=window.vrideAccountUid??null;if(!uid)return;
-    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=30');if(uid!==(window.vrideAccountUid??null))return;
+    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=31');if(uid!==(window.vrideAccountUid??null))return;
       let localEnvironment=null;
       analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,stravaMapFeed,indianaBackground,manageStravaDetails,getGpsServices:uid=>{try{return window.vrideFirebaseAuth?.getDurableGpsServices?.(uid)||null;}catch{return null;}},
         requestStravaSummaries:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:async(page,uid,signal)=>{
@@ -12945,7 +12946,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
           const data=await response.json();if(owner!==window.vrideAccountUid||signal?.aborted)throw Error("Account changed.");return data;
         },
         requestStravaPlaces:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:(id,uid,signal,includeDetails=false)=>selectedStravaDetails.get(id,uid,signal,includeDetails?'full':'places'),
-        requestStravaStreams:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:(id,uid,signal)=>selectedStravaDetails.get(id,uid,signal,'full'),
+        requestStravaStreams:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:(id,uid,signal,mode='full')=>selectedStravaDetails.get(id,uid,signal,mode),
         supportedYears:()=>archiveHistory.supportedYears(),discoverYears:()=>archiveHistory.discoverYears(),loadYears:years=>PRIVATE_SOURCE_QA?Promise.resolve([]):archiveHistory.loadYears(years),display:displayFormat,t:historyT,language:()=>window.ICSA_I18N?.language||'en',
         readFavorites:()=>JSON.parse(localStorage.getItem('vride-analysis-favorites-v1')||'null'),writeFavorites:values=>localStorage.setItem('vride-analysis-favorites-v1',JSON.stringify(values)),readPresets:()=>JSON.parse(localStorage.getItem('vride-analysis-presets-v1')||'[]'),writePresets:values=>localStorage.setItem('vride-analysis-presets-v1',JSON.stringify(values)),
         readRide:async(id,uid)=>{if(!uid||uid!==(window.vrideAccountUid??null))throw Error("Account changed");const ride=refreshHistoryRows().find(x=>x.id===id);if(!ride)throw Error("Ride unavailable");const full=await archiveHistory.readRide(ride,localHistoryRows());if(uid!==(window.vrideAccountUid??null))throw Error("Account changed");return full;},
@@ -12960,7 +12961,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   let trainingWorkspace=null, trainingGeneration=0, trainingOpening=false,trainingWorkspaceOwner=null;
   const trainingContext=generation=>({accountUid:window.vrideAccountUid??null,user:window.vrideFirebaseAuth?.auth?.currentUser,cloudState:window.vrideCloudStatus?.state,readyUid:sessionStorage.getItem('vride-firebase-ready'),privateQa:PRIVATE_SOURCE_QA,testTrainer:testTrainerEnabled,generationCurrent:generation===trainingGeneration,firebase:window.vrideFirebaseAuth});
   function resetTrainingWorkspace(){++trainingGeneration;trainingWorkspace?.close();trainingWorkspace=null;trainingWorkspaceOwner=null;$('trainingWorkspaceHost').replaceChildren();}
-  $('openTrainingWorkspace').onclick=async()=>{if(trainingOpening||trainingWorkspace?.isOpen())return;trainingOpening=true;const generation=trainingGeneration;try{const [{createTrainingPanel},{createOwnerTrainingDataLoader},{createTrainingLaunchScope,resolveTrainingOwner}]=await Promise.all([import('./assets/training-ui.mjs?v=10'),import('./assets/owner-training-data.mjs?v=3'),import('./assets/owner-training-launcher.mjs')]);if(generation!==trainingGeneration)return;const owner=resolveTrainingOwner(trainingContext(generation));if(trainingWorkspace&&trainingWorkspaceOwner!==owner){trainingWorkspace.close();trainingWorkspace=null;$('trainingWorkspaceHost').replaceChildren();}if(!trainingWorkspace){const scope=createTrainingLaunchScope({getContext:()=>trainingContext(generation),createOwnerTrainingDataLoader,listNativeRides:()=>localHistoryRows()});trainingWorkspaceOwner=scope.owner;trainingWorkspace=createTrainingPanel({host:$('trainingWorkspaceHost'),...scope});}await trainingWorkspace.open();}catch(e){console.warn('Training workspace unavailable:',e.message);}finally{trainingOpening=false;}};
+  $('openTrainingWorkspace').onclick=async()=>{if(trainingOpening||trainingWorkspace?.isOpen())return;trainingOpening=true;const generation=trainingGeneration;try{const [{createTrainingPanel},{createOwnerTrainingDataLoader},{createTrainingLaunchScope,resolveTrainingOwner}]=await Promise.all([import('./assets/training-ui.mjs?v=11'),import('./assets/owner-training-data.mjs?v=3'),import('./assets/owner-training-launcher.mjs')]);if(generation!==trainingGeneration)return;const owner=resolveTrainingOwner(trainingContext(generation));if(trainingWorkspace&&trainingWorkspaceOwner!==owner){trainingWorkspace.close();trainingWorkspace=null;$('trainingWorkspaceHost').replaceChildren();}if(!trainingWorkspace){const scope=createTrainingLaunchScope({getContext:()=>trainingContext(generation),createOwnerTrainingDataLoader,listNativeRides:()=>localHistoryRows()});trainingWorkspaceOwner=scope.owner;trainingWorkspace=createTrainingPanel({host:$('trainingWorkspaceHost'),...scope});}await trainingWorkspace.open();}catch(e){console.warn('Training workspace unavailable:',e.message);}finally{trainingOpening=false;}};
   window.addEventListener('vride-auth-state-changing',resetTrainingWorkspace);
   window.addEventListener('vride-cloud-status',event=>{if(trainingWorkspaceOwner&&event.detail?.state==='error')resetTrainingWorkspace();});
   let exploreWorkspace=null, exploreOpening=false;

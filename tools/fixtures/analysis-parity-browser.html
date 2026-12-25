@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analyseproef · synthetische ritten</title>
+<link rel="stylesheet" href="/assets/analysis-workspace.css">
+<link rel="stylesheet" href="/assets/analysis-parity.css">
+<style>body{margin:0;background:#e8eee8;color:#223c2c;font:15px system-ui} .fixture{max-width:1450px;margin:auto;padding:20px;box-sizing:border-box}.fixture-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.fixture-nav button,.fixture-nav select{font:inherit;padding:9px 13px;border:1px solid #b8cdbb;border-radius:8px;background:white;color:#234332}.fixture-nav button[aria-current=page]{background:#28563a;color:white}dialog{border:1px solid #b8cdbb;border-radius:12px;padding:24px}</style>
+</head><body><main class="fixture"><nav class="fixture-nav" aria-label="Proefnavigatie">
+<button data-page="goals">Trainingsdoelen</button><button data-page="matched">Vergelijkbare ritten</button>
+<button data-page="power-profile">Vermogensprofiel</button><label>Periode <select id="scope"><option value="year">Dit jaar</option><option value="month">Deze maand</option></select></label>
+</nav><div id="view"></div></main><dialog id="ride"><p id="ride-name"></p><button id="close">Sluiten</button></dialog>
+<script type="module">
+import {mountAnalysisParity} from '/assets/analysis-parity-view.mjs';
+import {PROFILE_SECONDS} from '/assets/analysis-parity-model.mjs';
+const rows=Array.from({length:80},(_,i)=>({id:'ride-'+i,day:`2026-${String(12-Math.floor(i/7)).padStart(2,'0')}-${String(24-i%7*3).padStart(2,'0')}`,
+ startedAt:`2026-12-24T10:00:00Z`,routeName:['Polderronde','Duinrit','Lange dijk'][i%3],type:'outdoor',source:'vride',
+ distanceMeters:40000+i%3*13000+i%5*60,movingSeconds:5400+i*20,ascentMeters:85+i%5*5,
+ averageSpeedKmh:25+i%5*.3,averagePower:i%4?160+i%9*4:null,averageHeartRate:120+i%12}));
+const results=new Map(),state={},host=document.querySelector('#view');let page='goals',cleanup=()=>{};
+const scope=()=>document.querySelector('#scope').value;
+function render(){cleanup();host.replaceChildren();const period=scope()==='year'?{start:'2026-01-01',end:'2026-12-25'}:{start:'2026-12-01',end:'2026-12-25'};
+ const selected=rows.filter(r=>r.day>=period.start&&r.day<period.end);
+ document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-current',b.dataset.page===page?'page':'false'));
+ cleanup=mountAnalysisParity({host,page,rows:selected,period,asOfDay:'2026-12-24',archivePartial:false,owner:'fixture-owner',getOwner:()=> 'fixture-owner',state,
+  effortResults:[...results.values()],eligibleCount:selected.length,language:'nl',navigate:p=>{if(p==='efforts'){document.querySelector('#ride-name').textContent='Gemeten prestaties';document.querySelector('#ride').showModal();}else{page=p;render();}},
+  openRide:id=>{document.querySelector('#ride-name').textContent=rows.find(r=>r.id===id)?.routeName||id;document.querySelector('#ride').showModal();},
+  loadProfile:async({signal,onProgress,retryFailed})=>{const pending=selected.filter(r=>!results.has(r.id));
+   const status=()=>({completed:selected.filter(r=>results.has(r.id)).length,total:selected.length,failed:0,rateLimited:false,authRequired:false});
+   onProgress(status());for(const r of pending.slice(0,25)){if(signal.aborted)throw Error('Gestopt');
+    results.set(r.id,{...r,power:PROFILE_SECONDS.map((durationSeconds,i)=>({durationSeconds,watts:Math.round((510-i*47)*(1-r.distanceMeters/1e6))}))});
+    onProgress(status());await new Promise(resolve=>setTimeout(resolve,18));}return status();}
+ });}
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.page;render();});
+document.querySelector('#scope').onchange=render;document.querySelector('#close').onclick=()=>document.querySelector('#ride').close();render();
+</script></body></html>

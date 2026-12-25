@@ -274,7 +274,8 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       if(c?.syncConsentVersion!==SYNC_CONSENT||!hasScope(c.scope,'activity:read_all'))return json({error:'Enable ride sync first.'},403);
       const withPlaces=detailId&&url.searchParams.get('places')==='1';
       const withEnrichment=detailId&&url.searchParams.get('enrichment')==='1';
-      if((withPlaces||withEnrichment)&&!validDetailConsent(c,SYNC_CONSENT))return json({error:'Allow extended ride details first.'},403);
+      const withStreams=detailId&&url.searchParams.get('streams')==='1';
+      if((withPlaces||withEnrichment||withStreams)&&!validDetailConsent(c,SYNC_CONSENT))return json({error:'Allow extended ride details first.'},403);
       const token=await accessToken({uid,store,config,fetchImpl,now});
       const endpoint=new URL('https://www.strava.com/api/v3/'+(detailId?'activities/'+detailId:'athlete/activities'));
       if(!detailId){const page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(page)||page<1||page>10000)return json({error:'Invalid page.'},400);endpoint.search=new URLSearchParams({page:String(page),per_page:'200'});}
@@ -291,12 +292,11 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       const safe=row=>{const p=planApiRide(row,c.athlete.id);return p?JSON.parse(p.header.summaryJson):null;};
       const activity=detailId?safe(raw):null;
       if(activity&&withEnrichment)activity.stravaDetailMetadata=selectedStravaMetadata(raw);
-      const withStreams=detailId&&url.searchParams.get('streams')==='1';
       const stillAuthorized=async()=>{
         const current=await store.getConnection(uid);
         return current?.syncConsentVersion===SYNC_CONSENT&&current.syncConsentAt===c.syncConsentAt&&
           hasScope(current.scope,'activity:read_all')&&String(current.athlete?.id)===String(c.athlete?.id)&&
-          (!(withPlaces||withEnrichment)||validDetailConsent(current,SYNC_CONSENT)&&current.detailConsentAt===c.detailConsentAt);
+          (!(withPlaces||withEnrichment||withStreams)||validDetailConsent(current,SYNC_CONSENT)&&current.detailConsentAt===c.detailConsentAt);
       };
       if(withPlaces&&!withStreams){
         if(!activity||activity.id!=='strava-export-'+detailId||activity.rideType!=='outdoor')return json({error:'Own outdoor activity unavailable.'},404);
