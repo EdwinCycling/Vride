@@ -9,6 +9,7 @@ http.createServer((req,res)=>{
  let file=null;
  if(pathname==='/analysis-records-browser.html')file=path.join(__dirname,'fixtures','analysis-records-browser.html');
  else if(pathname==='/analysis-studio-browser.html')file=path.join(__dirname,'fixtures','analysis-studio-browser.html');
+ else if(pathname==='/training-studio-browser.html')file=path.join(__dirname,'fixtures','training-studio-browser.html');
  else if(pathname==='/locales.json')file=path.join(root,'locales.json');
  else if(pathname==='/strava-enrichment-browser.html')file=path.join(__dirname,'fixtures','strava-enrichment-browser.html');
  else if(pathname.startsWith('/assets/')&&!pathname.split('/').some(p=>p.startsWith('.'))){

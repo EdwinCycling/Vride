@@ -1,5 +1,7 @@
 import {compileWorkout,estimatedWorkoutLoad,weeklyPlanActual,dailyMeasuredLoads,fitnessSeries} from './training-planning-core.mjs';
 import {compileFtpTimeline,ftpAt,analyseMeasuredPower,bestMeasuredEfforts,measuredPowerZones,detectedThresholdEfforts} from './training-power-core.mjs';
+import {deriveRideTrainingMetrics} from './training-ride-metrics.mjs';
+import {buildTrainingStudioSeries} from './training-studio-analytics.mjs';
 // Explicit, fixed display bands in % of the owner-entered FTP at ride start.
 // This is an analytical grouping, not a physiological threshold estimate.
 export const DISPLAY_POWER_BANDS=Object.freeze([
@@ -36,7 +38,7 @@ function observedRideDrilldown(valid,wantedId){
  const options=available.map(r=>({id:r.id,day:r.day,startedAt:r.source.startedAt,measuredSeconds:r.analysis.measuredSeconds,status:r.analysis.status}));
  const selected=available.find(r=>r.id===wantedId)??null;if(!selected)return {options,selected:null};
  const a=selected.analysis;
- return {options,selected:{id:selected.id,day:selected.day,startedAt:selected.source.startedAt,activeSeconds:a.activeDurationSeconds,measuredSeconds:a.measuredSeconds,coverage:a.coverage,ftpWatts:a.ftpWatts,status:a.status,curve:bestMeasuredEfforts(selected.source,rideCurveDurations),threshold:detectedThresholdEfforts(selected.source)}};
+ return {options,selected:{id:selected.id,day:selected.day,startedAt:selected.source.startedAt,activeSeconds:a.activeDurationSeconds,measuredSeconds:a.measuredSeconds,coverage:a.coverage,ftpWatts:a.ftpWatts,status:a.status,metrics:deriveRideTrainingMetrics(a,selected.source),curve:bestMeasuredEfforts(selected.source,rideCurveDurations),threshold:detectedThresholdEfforts(selected.source)}};
 }
 function observedSensors(rows){
  const activeSeconds=rows.reduce((sum,r)=>sum+r.analysis.activeDurationSeconds,0);if(!activeSeconds)return null;
@@ -77,7 +79,8 @@ export function buildTrainingView({plan=[],weekContaining,asOfDay,ftpTimeline=[]
  const weekComparison=observedWeekComparison(valid,weekly,asOfDay,evidenceDays);
  const rideDrilldown=observedRideDrilldown(valid,selectedEffortRideId);
  const powerProgression=observedPowerProgression(valid,weekly,asOfDay,evidenceDays,progressionDuration);
- return {weekly,observedWeek,powerZones,sensorWeek,weekComparison,rideDrilldown,powerProgression,ftp,workouts,records:[...records.values()],trend,trendError,measuredCount:valid.filter(x=>x.analysis.measuredSeconds>0).length,invalid,coverageLabel};
+ const studioSeries=buildTrainingStudioSeries({workouts,valid,weekly,asOfDay,evidenceDays});
+ return {weekly,observedWeek,powerZones,sensorWeek,weekComparison,rideDrilldown,powerProgression,studioSeries,ftp,workouts,records:[...records.values()],trend,trendError,measuredCount:valid.filter(x=>x.analysis.measuredSeconds>0).length,invalid,coverageLabel};
 }
 export function makeWorkoutSteps(rows){
  return rows.map(r=>{const min=Number(r.minutes),seconds=Math.round(min*60);if(!Number.isFinite(min)||min<=0||Math.abs(seconds-min*60)>1e-6)throw new Error('Duur moet positief zijn en hele seconden bevatten.');

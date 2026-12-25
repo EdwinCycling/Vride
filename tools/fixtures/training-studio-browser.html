@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trainingscentrum testgegevens</title>
+  <link rel="stylesheet" href="/assets/training-ui.css">
+  <style>
+    body { font: 16px system-ui, sans-serif; background: #e8efed; color: #173b34; margin: 2rem; }
+    a { color: #135c52; }
+    button { font: inherit; }
+  </style>
+</head>
+<body>
+  <h1>Trainingscentrum testomgeving</h1>
+  <p>Alle ritten en instellingen op deze pagina zijn synthetisch en blijven in het geheugen.</p>
+  <button id="open">Open trainingscentrum</button>
+  <p><a href="?">Voorbeeld</a> · <a href="?empty">Zonder ritten</a> · <a href="?noftp">Zonder FTP</a> · <a href="?failure">Laadfout</a></p>
+  <script type="module">
+    import {createTrainingPanel} from '/assets/training-ui.mjs';
+    import {calendarDay, shiftDay} from '/assets/training-ui-model.mjs';
+    const mode = new URLSearchParams(location.search);
+    const today = calendarDay();
+    const monday = shiftDay(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7));
+    const step = (durationSeconds, percentFtp) => ({kind: 'steady', durationSeconds, percentFtp});
+    let plan = mode.has('empty') ? [] : [
+      {id:'plan-a', name:'Rustige duur', day:monday, steps:[step(3600,65)]},
+      {id:'plan-b', name:'Drempelblokken', day:shiftDay(monday,2), steps:[step(600,60), {kind:'repeat',count:4,steps:[step(480,100),step(180,50)]},step(600,55)]},
+      {id:'plan-c', name:'Lange duur', day:shiftDay(monday,5), steps:[step(7200,65)]},
+      {id:'plan-d', name:'Herstelrit', day:shiftDay(monday,8), steps:[step(2400,50)]}
+    ];
+    const measuredActivities = [], evidenceDays = [];
+    if (!mode.has('empty')) {
+      for (let offset = -54, i = 0; offset <= 0; offset += 3, i++) {
+        const day = shiftDay(today,offset), duration = i % 4 === 0 ? 3600 : 2400;
+        const watts = Array.from({length:duration}, (_,s) => Math.round(160 + (i % 5) * 8 + 20 * Math.sin(s / 45) + 10 * Math.sin(s / 12)));
+        measuredActivities.push({id:'ride-'+i, day, activity:{
+          startedAt:day+'T10:00:00Z', activeDurationSeconds:duration,
+          segments:[{source:'power-meter',startSecond:0,durationSeconds:duration,watts}],
+          ...(i % 3 === 0 ? {
+            provenance:{method:'vride-measured-observed-second-v2',finalized:true,completeForDailyLoad:true},
+            sensorSummary:{heartRate:{measuredSeconds:duration,observedMean:130+i%12,observedMin:110,observedMax:155}}
+          } : {})
+        }});
+        evidenceDays.push({day,candidates:1,accepted:1,unavailable:0,rejected:0,limited:0});
+      }
+    }
+    const panel = createTrainingPanel({
+      host:document.body,
+      loadPlan:async () => structuredClone(plan),
+      savePlan:async next => {plan = structuredClone(next);},
+      loadTrainingData:async () => {
+        if (mode.has('failure')) throw Error('Synthetische laadfout');
+        return {asOfDay:today, measuredActivities, evidenceDays, ftpTimeline:mode.has('noftp') || mode.has('empty') ? [] : [{effectiveAt:'2020-01-01T00:00:00Z',watts:240}]};
+      },
+      allowSessionFtp:() => true
+    });
+    document.querySelector('#open').addEventListener('click', () => panel.open());
+  </script>
+</body>
+</html>
