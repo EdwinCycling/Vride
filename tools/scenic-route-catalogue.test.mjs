@@ -21,7 +21,7 @@ const sources=(await Promise.all(['coast','sellaronda','france'].map(async id=>v
 const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH);
 
 test('all curated world circuits and point-to-point routes connect and run in both directions',()=>{
- assert.equal(SCENIC_WORLD_CIRCUITS.length,18);assert.equal(SCENIC_WORLD_POINTS.length,32);
+ assert.equal(SCENIC_WORLD_CIRCUITS.length,18);assert.equal(SCENIC_WORLD_POINTS.length,34);
  for(const d of SCENIC_WORLD_CIRCUITS){
   const c=compileWorldCircuit(graph,d),ride=createWorldRouteRuntime({graph,startNodeId:c.start,itinerary:c.legs});
   assert(c.closed);ride.advance(c.distanceMeters+1);assert.equal(ride.getState().fromNodeId,c.start);

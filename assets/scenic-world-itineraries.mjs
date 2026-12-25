@@ -6,8 +6,7 @@ function circuit(id,name,start,edges,description){
  circuits.push({id:'scenic-'+id,name,start,edges,category:'combined',description,catalogueKind:'combination'},
   {id:'scenic-'+id+'-return',name:name+' · tegenrichting',start,edges:reverseWorldLegs(edges),category:'combined',description,catalogueKind:'combination'});
 }
-function point(id,name,start,end,startLabel,finishLabel,edges,kind='point-to-point'){
- const category=kind==='climb'?'mountain':'hilly';
+function point(id,name,start,end,startLabel,finishLabel,edges,kind='point-to-point',category=kind==='climb'?'mountain':'hilly'){
  if(!['greenfell','stelvio'].includes(id))points.push({id:'tt-scenic-'+id,name,start,startLabel,finishLabel,edges,category,terrainType:'personal-mixed',catalogueKind:kind});
  points.push({id:'tt-scenic-'+id+'-return',name:finishLabel+' → '+startLabel,start:end,startLabel:finishLabel,finishLabel:startLabel,
    edges:reverseWorldLegs(edges),category,terrainType:'personal-mixed',catalogueKind:kind==='climb'?'descent':kind});
@@ -58,6 +57,9 @@ point('coast-pine','Kust naar Pine Hollow','coast-start','pine-trailhead','Kust'
 point('coast-greenfell','Kust naar Greenfell','coast-start','hill-summit','Kust','Greenfell top',['coast-west','-hill-to-bay','greenfell-climb']);
 point('pine-stelvio','Pine Hollow naar Stelvio','pine-trailhead','stelvio-pass','Pine Hollow','Stelvio pas',['pine-trailhead-to-hill',...toStelvio]);
 point('greenfell-stelvio','Greenfell naar Stelvio','hill-summit','stelvio-pass','Greenfell top','Stelvio pas',['greenfell-descent',...toStelvio]);
+point('stelvio-coast','Stelvio naar de kust · via de dalweg','stelvio-pass','coast-start','Stelvio pas','Kust',
+ ['stelvio-ridge-continuation','stelvio-valley-return','alpine-junction-to-stelvio-gate','stelvio-gate-to-hill',
+  '-pine-trailhead-to-hill','-east-bay-to-pine-trailhead','-coast-east','bay-to-coast-start'],'point-to-point','mountain');
 point('greenfell-valley','Greenfell naar Alpine Valley','hill-summit','alpine-valley-b','Greenfell top','Alpine Valley noord',['greenfell-valley-link','valley-link-to-a','alpine-valley-native-a-b']);
 point('valley-leckhampton','Alpine Valley naar Leckhampton','alpine-valley-b','leckhampton-b','Alpine Valley noord','Leckhampton oost',['valley-north-leck-link','leckhampton-native-a-b']);
 point('death-stelvio','Mountain of Death naar Stelvio','mountain-death-b','stelvio-pass','Mountain of Death top','Stelvio pas',

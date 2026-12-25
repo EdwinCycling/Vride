@@ -10,7 +10,7 @@ const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
 const trials = compileAllWorldTimeTrials(graph);
 
 test('all trials are connected, finite routes with graph-derived distance and ascent', () => {
-  assert.equal(trials.length, 46);
+ assert.equal(trials.length, 48);
   assert.deepEqual(Object.fromEntries(['flat', 'hilly', 'mountain'].map(category => [category, trials.filter(route => route.category === category && !route.challengeTier && !route.id.startsWith('tt-scenic-') && !['tt-greenfell-summit','tt-stelvio-pass'].includes(route.id)).length])), { flat: 3, hilly: 4, mountain: 1 });
   assert.equal(new Set(trials.map(route => route.id)).size, trials.length);
   for (const route of trials) {
