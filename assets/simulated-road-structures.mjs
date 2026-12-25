@@ -1,0 +1,209 @@
+// Virtual structures are designed from the rendered ground, not from claims
+// about real bridges. The pavement remains the shared ride surface.
+export function planSimulatedBridges(points,ground){
+ const gaps=Float32Array.from(points,p=>Math.max(0,p.y-ground(p.x,p.z)));
+ const bridge=new Uint8Array(points.length);
+ for(let i=0;i<points.length;i++)if(gaps[i]>7){
+  for(let j=Math.max(0,i-2);j<=Math.min(points.length-1,i+2);j++)bridge[j]=1;
+ }
+ // Join very short breaks so that a deck never has a one-row gap.
+ for(let i=1;i<bridge.length-2;i++){
+  if(bridge[i-1]&&!bridge[i]&&(bridge[i+1]||bridge[i+2]))bridge[i]=1;
+ }
+ return {gaps,bridge};
+}
+export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters){
+ const result={left:new Float32Array(points.length),right:new Float32Array(points.length)};
+ for(const [name,sign] of [['left',-1],['right',1]]){
+  const widths=result[name];
+  for(let i=0;i<points.length;i++){
+   const p=points[i],r=rights[i],x=p.x+r.x*sign*4.05,z=p.z+r.z*sign*4.05;
+   const rise=Math.max(0,ground(x,z)-p.y);
+   let width=4.05+Math.min(14,rise*1.35);
+   const station=i/(points.length-1);
+   while(width>4.06){
+    const near=nearest(p.x+r.x*sign*width,p.z+r.z*sign*width,width+2);
+    if(!near||Math.abs(near.segmentProgressMeters-station*lengthMeters)<40||near.d>width*.90)break;
+    width=Math.max(4.05,width*.72);
+   }
+   widths[i]=width;
+  }
+  // Limit changes in the cut slope width without widening into another road.
+  for(let i=1;i<widths.length;i++)widths[i]=Math.min(widths[i],widths[i-1]+2.5);
+  for(let i=widths.length-2;i>=0;i--)widths[i]=Math.min(widths[i],widths[i+1]+2.5);
+ }
+ return result;
+}
+export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
+ const slabs=[],rails=[],columns=[],right=new THREE.Vector3(),forward=new THREE.Vector3(),up=new THREE.Vector3();
+ const matrix=new THREE.Matrix4(),rotation=new THREE.Quaternion(),position=new THREE.Vector3(),scale=new THREE.Vector3();
+ const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
+ function box(list,a,b,width,height){
+  forward.subVectors(b,a);const length=forward.length();if(length<1e-5)return;
+  forward.multiplyScalar(1/length);right.set(forward.z,0,-forward.x).normalize();up.crossVectors(forward,right).normalize();
+  matrix.makeBasis(right,up,forward);rotation.setFromRotationMatrix(matrix);
+  position.copy(a).add(b).multiplyScalar(.5);scale.set(width,height,length+.08);
+  list.push(new THREE.Matrix4().compose(position,rotation,scale));
+ }
+ function vertical(list,x,z,low,high,width){
+  if(high<=low)return;
+  list.push(new THREE.Matrix4().makeScale(width,high-low,width).setPosition(x,(high+low)/2,z));
+ }
+ const side=(p,r,d,y)=>vec(p.x+r.x*d,p.y+y,p.z+r.z*d);
+ for(let i=0;i<points.length-1;i++){
+  if(!bridge[i]&&!bridge[i+1])continue;
+  const a=points[i],b=points[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+  const r={x:-dz/len,z:dx/len};
+  box(slabs,vec(a.x,a.y-.47,a.z),vec(b.x,b.y-.47,b.z),7.65,.65);
+  for(const s of [-1,1]){
+   for(const h of [.48,.91])box(rails,side(a,r,s*3.72,h),side(b,r,s*3.72,h),.09,.10);
+   const steps=Math.max(1,Math.ceil(len/4));
+   for(let j=0;j<steps;j++){
+    const t=j/steps,x=a.x+dx*t+r.x*s*3.72,z=a.z+dz*t+r.z*s*3.72,y=a.y+(b.y-a.y)*t;
+    vertical(rails,x,z,y-.12,y+1,.085);
+   }
+  }
+  if(i%3===0){
+   const floor=ground(a.x,a.z)-.5;
+   if(a.y-.8-floor>1){
+    vertical(columns,a.x,a.z,floor,a.y-.72,1.35);
+    box(columns,side(a,r,-3.1,-.85),side(a,r,3.1,-.85),.95,.62);
+   }
+  }
+ }
+ const geo=new THREE.BoxGeometry(1,1,1),group=new THREE.Group();group.name='Virtual viaducts';scene.add(group);
+ for(const [list,color] of [[slabs,0x77756b],[rails,0x747c7a],[columns,0x838071]]){
+  if(!list.length)continue;
+  const mesh=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,roughness:.88}),list.length);
+  list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
+ }
+ return {group,slabs:slabs.length};
+}
+
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false}={}){
+ const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
+ const outer=4.05,inner=3.48,edge=(i,offset)=>({
+  x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
+ });
+ const rim=(i,side)=>edge(i,side*(side<0?(widths?.left[i]??outer):(widths?.right[i]??outer)));
+ const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
+ const tunnel=new Uint8Array(points.length);
+ for(let i=0;i<points.length;i++){
+  const a=edge(i,-outer),b=edge(i,outer);
+  if(ground(a.x,a.z)>a.y+6&&ground(b.x,b.z)>b.y+6)tunnel[i]=1;
+ }
+ // A covered section needs a sustained depth on both sides.
+ for(let i=0;i<tunnel.length;){
+  if(!tunnel[i]){i++;continue;}
+  let j=i+1;while(j<tunnel.length&&tunnel[j])j++;
+  if(j-i<4)tunnel.fill(0,i,j);i=j;
+ }
+ const rock=terrainMaterial?terrainMaterial.clone():new THREE.MeshStandardMaterial({map:rockMap||null,color:0xa2a298,roughness:1});
+ rock.side=THREE.DoubleSide;
+ if(terrainMaterial){
+  // The terrain shader is extended later in scene initialization. Forward to
+  // its final shader so both surfaces retain the same rock and grass treatment.
+  rock.onBeforeCompile=function(shader,renderer){terrainMaterial.onBeforeCompile.call(this,shader,renderer);};
+  rock.customProgramCacheKey=()=>terrainMaterial.customProgramCacheKey()+'-virtual-cut';
+ }
+ const gravel=new THREE.MeshStandardMaterial({map:gravelMap||null,color:0xb7ad96,roughness:1,side:THREE.DoubleSide});
+ const roof=new THREE.MeshStandardMaterial({map:rockMap||null,color:0x625e55,roughness:1,side:THREE.DoubleSide});
+ // Root small grass clumps on the actual cut triangles, keeping them clear of
+ // pavement and steep exposed rock. The shared geometry is instanced by chunk.
+ const blades=[],bladeColors=[],grassChunks=[],grassColor=new THREE.Color(0x758349),tipColor=new THREE.Color(0xa6a45e);
+ const random=(a,b)=>{let n=Math.imul(a+1,0x9e3779b1)^Math.imul(b+11,0x85ebca77);n=Math.imul(n^(n>>>16),0x21f0aaad);return ((n^(n>>>15))>>>0)/4294967296;};
+ for(let i=0;i<7;i++){
+  const angle=i*2.39996,dx=Math.cos(angle),dz=Math.sin(angle),x=dx*random(i,1)*.12,z=dz*random(i,1)*.12;
+  const h=.19+random(i,2)*.27,tx=-dz*.026,tz=dx*.026,bend=.07+random(i,3)*.10;
+  const a=[x-tx,0,z-tz],b=[x+tx,0,z+tz],c=[x+dx*bend*.35,h*.60,z+dz*bend*.35],d=[x+dx*bend,h,z+dz*bend];
+  for(const [p,col] of [[a,grassColor],[b,grassColor],[c,tipColor],[a,grassColor],[c,tipColor],[d,tipColor]]){
+   blades.push(...p);bladeColors.push(col.r,col.g,col.b);
+  }
+ }
+ const grassGeo=new THREE.BufferGeometry();grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));
+ grassGeo.setAttribute('color',new THREE.Float32BufferAttribute(bladeColors,3));grassGeo.computeVertexNormals();
+ const grassMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1});
+ const dummy=new THREE.Object3D(),tint=new THREE.Color();
+ function smoothNormals(g){
+  const p=g.attributes.position,n=g.attributes.normal,shared=new Map();
+  for(let i=0;i<p.count;i++){
+   const key=p.getX(i)+','+p.getY(i)+','+p.getZ(i);let item=shared.get(key);
+   if(!item){item={x:0,y:0,z:0,ids:[]};shared.set(key,item);}
+   item.x+=n.getX(i);item.y+=n.getY(i);item.z+=n.getZ(i);item.ids.push(i);
+  }
+  for(const a of shared.values()){const d=Math.hypot(a.x,a.y,a.z)||1;for(const i of a.ids)n.setXYZ(i,a.x/d,a.y/d,a.z/d);}
+ }
+ let cutCount=0,tunnelCount=0,faceId=0;
+ for(let start=0;start<points.length-1;start+=160){
+  const end=Math.min(points.length-1,start+160),buffers={wall:[],shoulder:[],roof:[]},uvs={wall:[],shoulder:[],roof:[]},cover=[];
+  function grassOnFace(a,b,c,seed){
+   const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z;
+   const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,area2=Math.hypot(nx,ny,nz);
+   if(area2<.1||Math.abs(ny)/area2<.78)return;
+   const count=Math.min(10,Math.floor(area2*.032+random(seed,1)));
+   for(let j=0;j<count;j++){
+    const u=Math.sqrt(random(seed,j*4+2)),v=random(seed,j*4+3),x=a.x*(1-u)+b.x*u*(1-v)+c.x*u*v,
+      y=a.y*(1-u)+b.y*u*(1-v)+c.y*u*v,z=a.z*(1-u)+b.z*u*(1-v)+c.z*u*v;
+    if(y>2250||(coastal&&y<.7))continue;
+    cover.push({x,y:y-.035,z,angle:random(seed,j*4+4)*Math.PI*2,scale:.65+random(seed,j*4+5)*.8});
+   }
+  }
+  function quad(type,a,b,c,d,vertical=false){
+   for(const p of [a,b,c,b,d,c]){
+    buffers[type].push(p.x,p.y,p.z);
+    uvs[type].push(vertical?(p.x+p.z)/4:p.x/4,vertical?p.y/4:p.z/4);
+   }
+   if(type==='wall'){grassOnFace(a,b,c,faceId++);grassOnFace(b,d,c,faceId++);}
+  }
+  for(let i=start;i<end;i++){
+   for(const side of [-1,1]){
+    const a=rim(i,side),b=rim(i+1,side),ia=edge(i,side*inner),ib=edge(i+1,side*inner);
+    const ba=edge(i,side*outer),bb=edge(i+1,side*outer);
+    quad('shoulder',{...ia,y:ia.y-.012},{...ib,y:ib.y-.012},{...ba,y:ba.y-.07},{...bb,y:bb.y-.07});
+    for(let n=0;n<3;n++){
+     const t0=n/3,t1=(n+1)/3,p0=lerp(ba,a,t0),q0=lerp(bb,b,t0),p1=lerp(ba,a,t1),q1=lerp(bb,b,t1);
+     const gp=ground(a.x,a.z)+.025,gq=ground(b.x,b.z)+.025;
+     const y=(base,top,t)=>base.y-.075+(top-base.y+.075)*Math.pow(t,.83);
+     p0.y=y(ba,gp,t0);q0.y=y(bb,gq,t0);p1.y=y(ba,gp,t1);q1.y=y(bb,gq,t1);
+     if(gp>ba.y-.075||gq>bb.y-.075||Math.hypot(a.x-ba.x,a.z-ba.z)>.1||Math.hypot(b.x-bb.x,b.z-bb.z)>.1){
+      quad('wall',p0,q0,p1,q1,Math.hypot(a.x-ba.x,a.z-ba.z)<.1);cutCount++;
+     }
+    }
+   }
+   if(tunnel[i]&&tunnel[i+1]){
+    const a=edge(i,-outer),b=edge(i,outer),c=edge(i+1,-outer),d=edge(i+1,outer);
+    for(const p of [a,b,c,d])p.y+=4.8;
+    quad('roof',a,c,b,d);tunnelCount++;
+    if(!tunnel[i-1])quad('roof',{...a,y:a.y-.5},{...b,y:b.y-.5},a,b,true);
+    if(!tunnel[i+2])quad('roof',{...c,y:c.y-.5},{...d,y:d.y-.5},c,d,true);
+   }
+  }
+  for(const [type,mat] of [['wall',rock],['shoulder',gravel],['roof',roof]]){
+   if(!buffers[type].length)continue;
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(buffers[type],3));
+   g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs[type],2));g.computeVertexNormals();g.computeBoundingSphere();
+   if(type==='wall'&&terrainAppearance){
+    smoothNormals(g);
+    const p=g.attributes.position,n=g.attributes.normal,count=p.count,colors=new Float32Array(count*3),mix=new Float32Array(count*2),shade=new Float32Array(count),sand=new Float32Array(count),sample=new Float32Array(7);
+    for(let i=0;i<count;i++){
+     const x=p.getX(i),z=p.getZ(i),ny=Math.abs(n.getY(i));terrainAppearance(x,z,sample);
+     const t=Math.max(0,Math.min(1,(.86-ny)/.20)),steep=t*t*(3-2*t);
+     colors.set(sample.subarray(0,3),i*3);mix.set([Math.max(sample[3],steep),sample[4]],i*2);
+     shade[i]=sample[5];sand[i]=sample[6];g.attributes.uv.setXY(i,x/4,z/4);
+    }
+    g.setAttribute('color',new THREE.BufferAttribute(colors,3));g.setAttribute('aMix',new THREE.BufferAttribute(mix,2));
+    g.setAttribute('aShade',new THREE.BufferAttribute(shade,1));g.setAttribute('aSimSand',new THREE.BufferAttribute(sand,1));
+   }
+   const mesh=new THREE.Mesh(g,mat);mesh.receiveShadow=true;mesh.castShadow=type!=='shoulder';group.add(mesh);
+  }
+  if(cover.length){
+   const mesh=new THREE.InstancedMesh(grassGeo,grassMat,cover.length);
+   cover.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.y=p.angle;dummy.scale.setScalar(p.scale);dummy.updateMatrix();
+    mesh.setMatrixAt(i,dummy.matrix);tint.setScalar(.79+.24*random(i,start));mesh.setColorAt(i,tint);});
+   mesh.name='Virtual rooted grass';mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
+   grassChunks.push({mesh,x:mesh.boundingSphere.center.x,z:mesh.boundingSphere.center.z,r:mesh.boundingSphere.radius});
+  }
+ }
+ const update=(x,z)=>{for(const c of grassChunks)c.mesh.visible=Math.hypot(c.x-x,c.z-z)<450+c.r;};
+ return {group,cutCount,tunnelCount,update};
+}

@@ -27,6 +27,10 @@ const privateRoutes = new Set([
 // Only reviewed, declared basenames with exact hash/length may ship; no raw dumps.
 const crypto = require('node:crypto');
 const betaRoot=path.join(root,'assets','beta-route-packages');
+const simulatedRoot=path.join(root,'assets','simulated-routes');
+const simulatedAllowed=new Set(['index.json','coast.json','sellaronda.json','france.json','NOTICE.md'].map(name=>path.join(simulatedRoot,name)));
+const simulatedTest=path.join(root,'assets','simulated-routes.test.mjs');
+for(const file of simulatedAllowed)if(!fs.statSync(file).isFile())throw Error('Missing reviewed simulation asset '+path.basename(file));
 const betaAllowed=new Set([betaRoot]);
 const betaRuntime=Object.freeze({coast:['viewer.mjs'],sellaronda:['viewer.mjs','pordoi-scenery.mjs','bz-scenery.mjs'],france:['viewer.mjs','bounded-source-edge-seam.mjs','bounded-far-source-terrain.mjs','exact-road-footprint-clip.mjs','huez-scene.mjs','scene/huez-church.mjs','scene/huez-dutch-crowd.mjs','croix/summit-monument.mjs','sella/sella-roof-facets.mjs']});
 for(const [id,modules] of Object.entries(betaRuntime)){
@@ -41,7 +45,9 @@ for(const [id,modules] of Object.entries(betaRuntime)){
  for(const asset of items){if(!/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:json|f32|bin|webp|jpg|jpeg|png|glb|gz)$/i.test(asset.url))throw Error('Unsafe beta asset/path');const p=path.join(dir,asset.url),bytes=fs.readFileSync(p);if(bytes.byteLength!==asset.byteLength||bytes.byteLength>8*1024*1024||crypto.createHash('sha256').update(bytes).digest('hex')!==asset.sha256.toLowerCase())throw Error('Beta asset integrity '+id+'/'+asset.url);betaAllowed.add(p);}
 }
 fs.cpSync(path.join(root, 'assets'), path.join(destination, 'assets'), {
-  recursive: true, filter: source => !privateRoutes.has(source) && (!source.startsWith(betaRoot+path.sep)||betaAllowed.has(source))
+  recursive: true, filter: source => !privateRoutes.has(source) && source!==simulatedTest
+    && (!source.startsWith(betaRoot+path.sep)||betaAllowed.has(source))
+    && (!source.startsWith(simulatedRoot+path.sep)||simulatedAllowed.has(source))
 });
 const clientDir = path.join(root, 'firebase');
 if (fs.existsSync(clientDir)) {

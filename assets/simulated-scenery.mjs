@@ -1,0 +1,139 @@
+// Representative vegetation and rock for virtual courses. All positions are
+// grounded on the rendered terrain and kept outside the road footprint.
+const rand=(a,b,c=0)=>{
+ let n=Math.imul(a|0,0x9e3779b1)^Math.imul(b|0,0x85ebca77)^Math.imul(c|0,0xc2b2ae3d);
+ n=Math.imul(n^(n>>>16),0x21f0aaad);n=Math.imul(n^(n>>>15),0x735a2d97);
+ return ((n^(n>>>15))>>>0)/4294967296;
+};
+export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,clearance=()=>true}){
+ const group=new THREE.Group();group.name='Virtual roadside landscape';scene.add(group);
+ const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+ const colorize=(geometry,color)=>{
+  const g=geometry.index?geometry.toNonIndexed():geometry;
+  for(const key of Object.keys(g.attributes))if(!['position','normal'].includes(key))g.deleteAttribute(key);
+  const col=new THREE.Color(color),colors=new Float32Array(g.attributes.position.count*3);
+  for(let i=0;i<colors.length;i+=3)colors.set([col.r,col.g,col.b],i);
+  g.setAttribute('color',new THREE.BufferAttribute(colors,3));return g;
+ };
+ const beam=(a,b,r1,r2,color)=>{
+  const p=new THREE.Vector3(...a),q=new THREE.Vector3(...b),v=q.clone().sub(p);
+  const g=new THREE.CylinderGeometry(r2,r1,v.length(),6,1);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize()));
+  g.translate(...p.add(q).multiplyScalar(.5).toArray());return colorize(g,color);
+ };
+ const crown=(x,y,z,sx,sy,sz,color,seed)=>{
+  const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const x0=p.getX(i),y0=p.getY(i),z0=p.getZ(i);
+   const f=.88+.22*rand(Math.round(x0*901),Math.round(z0*907),seed+Math.round(y0*701));
+   p.setXYZ(i,x+x0*sx*f,y+y0*sy*f,z+z0*sz*f);
+  }
+  g.computeVertexNormals();return colorize(g,color);
+ };
+ const broad=[beam([0,-.25,0],[.13,5.8,0],.28,.10,0x66513b)];
+ for(let i=0;i<7;i++){
+  const a=i*2.39996,x=Math.cos(a)*(1.3+rand(i,3)*1.1),z=Math.sin(a)*(1.3+rand(i,4)*1.1),y=5.1+rand(i,5)*2.1;
+  broad.push(beam([0,2.7+i*.22,0],[x,y,z],.12,.035,0x70583d));
+  broad.push(crown(x,y,z,1.55,1.65,1.55,[0x658442,0x52753b,0x758b43][i%3],i));
+ }
+ broad.push(crown(0,7.1,0,1.9,1.75,1.9,0x708d48,77));
+ const pine=[beam([0,-.25,0],[0,9.3,0],.22,.05,0x705239)];
+ for(let i=0;i<6;i++){
+  const radius=2.35-i*.31,g=new THREE.ConeGeometry(radius,2.6-i*.12,9,2);
+  g.rotateY(i*.61);g.translate(Math.sin(i*2)*.12,3.0+i*1.14,Math.cos(i*2)*.12);
+  pine.push(colorize(g,[0x42633a,0x4d7041,0x3f6038][i%3]));
+ }
+ const rock=colorize(new THREE.DodecahedronGeometry(1,0),0x827b6b);
+ const shrub=[crown(-.35,.55,0,.8,.65,.78,0x697b3e,91),crown(.4,.65,.15,.78,.72,.72,0x768347,92)];
+ const box=(x,y,z,sx,sy,sz,color,rx=0)=>{
+  const g=new THREE.BoxGeometry(sx,sy,sz);g.rotateX(rx);g.translate(x,y,z);return colorize(g,color);
+ };
+ // Small representative dwellings with foundations, pitched roofs and windows.
+ const house=[box(0,-.8,0,7.2,2,5.2,0x746e60),box(0,1.9,0,7,3.5,5,0xb7a58b),
+  box(0,3.95,-1.27,7.7,.22,3.35,0x62584e,-.57),box(0,3.95,1.27,7.7,.22,3.35,0x62584e,.57),
+  box(2.2,4.7,0,.6,1.5,.65,0x82745f),box(0,1.05,2.53,.85,2.0,.10,0x65523b)];
+ for(const x of [-2.3,2.3])for(const z of [-2.53,2.53]){
+  house.push(box(x,2.0,z,1.12,1.20,.12,0x675441));
+  house.push(box(x,2.0,z+Math.sign(z)*.07,.88,.94,.06,0x65818a));
+ }
+ for(const x of [-3.5,3.5]){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute([x,3.56,-2.5,x,3.56,2.5,x,5.25,0],3));
+  g.computeVertexNormals();house.push(colorize(g,0xb7a58b));
+ }
+ const geometries={broad:mergeGeometries(broad),pine:mergeGeometries(pine),rock,shrub:mergeGeometries(shrub),house:mergeGeometries(house)};
+ if(Object.values(geometries).some(g=>!g))throw Error('Virtuele landschapsgeometrie ontbreekt');
+ const tiles=new Map(),occupied=new Map(),cell=420,limit=points.length;
+ const occupancyKey=(x,z)=>Math.floor(x/20)+':'+Math.floor(z/20);
+ function reserveHouse(x,z){
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+   const k=occupancyKey(x+a*20,z+b*20);if(!occupied.has(k))occupied.set(k,[]);
+   occupied.get(k).push({x,z});
+  }
+ }
+ function place(type,x,z,scale,seed){
+  if(nearest(x,z,type==='house'?20:7)||!clearance(x,z))return;
+  if((occupied.get(occupancyKey(x,z))??[]).some(p=>Math.hypot(p.x-x,p.z-z)<(type==='house'?14:8)))return;
+  const y=ground(x,z);if(!Number.isFinite(y))return;
+  const slope=Math.hypot(ground(x+4,z)-ground(x-4,z),ground(x,z+4)-ground(x,z-4))/8;
+  if(slope>(type==='house'?.17:type==='rock'?2:.68))return;
+  if(region==='coast'&&y<.7&&type!=='rock')return;
+  if(type==='house'){if(y>1700)return;reserveHouse(x,z);}
+  const tx=Math.floor(x/cell),tz=Math.floor(z/cell),key=tx+':'+tz;
+  if(!tiles.has(key))tiles.set(key,{x:(tx+.5)*cell,z:(tz+.5)*cell,types:{}});
+  const types=tiles.get(key).types;
+  (types[type]??=[]).push({x,y,z,scale,angle:rand(seed,17)*Math.PI*2,tint:.82+.28*rand(seed,21)});
+ }
+ // Scattered small settlements provide scale without claiming mapped buildings.
+ for(let i=20;i<limit;i+=65+Math.floor(rand(i,41)*75)){
+  const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(limit-1,i+1)];
+  const len=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=-(b.z-a.z)/len,nz=(b.x-a.x)/len,side=rand(i,42)<.5?-1:1;
+  const off=side*(30+rand(i,43)*60),cx=p.x+nx*off,cz=p.z+nz*off;
+  for(let k=0;k<1+Math.floor(rand(i,44)*3);k++){
+   const a=rand(i,k,45)*Math.PI*2,r=k*17;
+   place('house',cx+Math.cos(a)*r,cz+Math.sin(a)*r,.78+rand(i,k,46)*.30,i*29+k);
+  }
+ }
+ // Cluster spacing and side vary with the station to avoid a regular avenue.
+ for(let i=0;i<limit;i+=7+Math.floor(rand(i,34)*7)){
+  const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(limit-1,i+1)];
+  const d=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=-(b.z-a.z)/d,nz=(b.x-a.x)/d;
+  const side=rand(i,1)<.5?-1:1,off=side*(15+rand(i,2)*150);
+  const cx=p.x+nx*off,cz=p.z+nz*off,alt=ground(cx,cz);
+  const treeLine=region==='coast'?300:2150;
+  const forest=alt<treeLine&&rand(i,3)<(region==='coast'?.62:.78);
+  const count=forest?3+Math.floor(rand(i,4)*7):2+Math.floor(rand(i,4)*4);
+  for(let k=0;k<count;k++){
+   const angle=rand(i,k,5)*Math.PI*2,r=Math.sqrt(rand(i,k,6))*(forest?22:14);
+   const x=cx+Math.cos(angle)*r,z=cz+Math.sin(angle)*r;
+   const kind=forest?(region==='coast'||alt<850&&rand(i,k,7)<.3?'broad':'pine'):(alt>1800?'rock':'shrub');
+   place(kind,x,z,kind==='rock'?.55+rand(i,k,8)*2.1: .63+rand(i,k,8)*.70,i*17+k);
+  }
+  const near=side*(12+rand(i,9)*22);
+  place(alt>1800?'rock':'shrub',p.x+nx*near,p.z+nz*near,.35+rand(i,10)*.65,i*19);
+ }
+ const dummy=new THREE.Object3D(),tint=new THREE.Color(),chunks=[];
+ for(const tile of tiles.values()){
+  const chunk=new THREE.Group();chunk.position.set(tile.x,0,tile.z);
+  for(const [type,items] of Object.entries(tile.types)){
+   const mesh=new THREE.InstancedMesh(geometries[type],material,items.length);
+   items.forEach((p,i)=>{
+    dummy.position.set(p.x-tile.x,p.y-.10,p.z-tile.z);dummy.rotation.set(0,p.angle,0);
+    if(type==='rock')dummy.scale.set(p.scale*1.5,p.scale*.85,p.scale);
+    else dummy.scale.setScalar(p.scale);
+    dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);tint.setRGB(p.tint,p.tint,p.tint);mesh.setColorAt(i,tint);
+   });
+   mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.castShadow=detail>=55&&type!=='shrub';
+   mesh.computeBoundingSphere();chunk.add(mesh);
+  }
+  group.add(chunk);chunks.push({chunk,x:tile.x,z:tile.z});
+ }
+ let lastX=Infinity,lastZ=Infinity;
+ function update(x,z){
+  if(Math.hypot(x-lastX,z-lastZ)<80)return;
+  lastX=x;lastZ=z;
+  const radius=detail>=65?1900:1200;
+  for(const item of chunks)item.chunk.visible=Math.hypot(item.x-x,item.z-z)<radius+cell;
+ }
+ return {group,update,stats:{chunks:chunks.length,representative:true}};
+}

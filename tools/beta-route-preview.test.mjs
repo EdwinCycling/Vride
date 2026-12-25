@@ -36,7 +36,8 @@ test('actual vRide catalogue taxonomy retains all 36 circuits, 14 time trials an
  const circuits=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit});
  const trials=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_TIME_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
  const ordinary=[...circuits,...trials,{id:'gardena',type:'standalone',distanceMeters:10000}];
- const code=(await import('node:fs')).readFileSync(new URL('../ride.html',import.meta.url),'utf8');assert.match(code,/libraryRows=\[\.\.\.beta,\.\.\.completeQA,\.\.\.qa,open,\.\.\.base,\.\.\.timeTrials,\.\.\.french\]/); // public baseline omits the unused standalone Valley variable; its real circuit is present
+ const code=(await import('node:fs')).readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+ assert.match(code,/libraryRows=\[\.\.\.simulations,\.\.\.beta,\.\.\.completeQA,\.\.\.qa,open,\.\.\.base,\.\.\.timeTrials,\.\.\.french\]/);
  const beta=validateBetaPackage(bundle(),'coast').routes;const rows=[...beta,...ordinary],groups=betaRouteGroups(rows),flat=groups.flatMap(g=>g.rows);
  assert.equal(circuits.length,36);assert.equal(trials.length,14);assert.equal(ordinary.length,51);assert.equal(flat.length,52);assert.equal(new Set(flat.map(r=>r.id)).size,52);
  for(const row of rows)assert.equal(flat.find(r=>r.id===row.id),row,'identity/metrics/startability retained');
