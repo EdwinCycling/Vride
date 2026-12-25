@@ -75,6 +75,7 @@ export async function mountBetaPreview({host,route,previewId,onExit,signal,fetch
  for(const item of descriptor.assets){if(signal?.aborted)throw new DOMException('Aborted','AbortError');const response=await fetcher(new URL('./beta-route-packages/'+route.betaPackage+'/'+item.url,import.meta.url),{credentials:'same-origin',signal});if(!response.ok)fail('bestand ontbreekt');assets.push({...item,verifiedBytes:await verifyBytes(await response.arrayBuffer(),item,crypto)});}
  if(signal?.aborted)throw new DOMException('Aborted','AbortError');
  const module=await viewers[route.betaPackage]();if(signal?.aborted)throw new DOMException('Aborted','AbortError');if(typeof module.mount!=='function')fail('3D-viewer ontbreekt');
+ host.replaceChildren?.();
  const result=await module.mount({host,preview:{...descriptor,assets},direction:route.betaDirection,onExit});
  const dispose=typeof result==='function'?result:result?.dispose;if(typeof dispose!=='function')fail('viewer heeft geen cleanup');
  if(signal?.aborted){dispose();throw new DOMException('Aborted','AbortError');}return dispose;
