@@ -9,6 +9,8 @@ http.createServer((req,res)=>{
  let file=null;
  if(pathname==='/analysis-records-browser.html')file=path.join(__dirname,'fixtures','analysis-records-browser.html');
  else if(pathname==='/analysis-studio-browser.html')file=path.join(__dirname,'fixtures','analysis-studio-browser.html');
+ else if(pathname==='/analysis-parity-browser.html')file=path.join(__dirname,'fixtures','analysis-parity-browser.html');
+ else if(pathname==='/analysis-parity-workspace-browser.html')file=path.join(__dirname,'fixtures','analysis-parity-workspace-browser.html');
  else if(pathname==='/training-studio-browser.html')file=path.join(__dirname,'fixtures','training-studio-browser.html');
  else if(pathname==='/locales.json')file=path.join(root,'locales.json');
  else if(pathname==='/strava-enrichment-browser.html')file=path.join(__dirname,'fixtures','strava-enrichment-browser.html');

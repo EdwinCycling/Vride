@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analysewerkplaats · synthetische integratieproef</title>
+<link rel="stylesheet" href="/assets/analysis-workspace.css">
+<link rel="stylesheet" href="/assets/analysis-advanced.css">
+<link rel="stylesheet" href="/assets/analysis-parity.css">
+<link rel="stylesheet" href="/assets/analysis-ride-insights.css">
+</head><body><h1>Analysewerkplaats</h1><p>Lokale integratieproef met fictieve ritten.</p>
+<button id="open">Open analyse</button><dialog id="analysisWorkspaceDialog"></dialog>
+<script type="module">
+import {mountAnalysisWorkspace} from '/assets/analysis-workspace.mjs?v=31';
+const translations=await fetch('/locales.json').then(r=>r.json()).then(data=>data.nl);
+const rides=Array.from({length:12},(_,i)=>{
+ const startedAt=new Date(Date.UTC(2026,11,24-i,10)).toISOString(),native=i>3;
+ const id=native?'ride-'+Date.parse(startedAt):'strava-export-'+(12300+i);
+ return {id,source:native?'vride':'strava-api',rideType:native?'indoor':'outdoor',startedAt,
+  routeName:native?'Indoor rondje':'Polderronde',distanceMeters:40000+i*30,movingSeconds:5400,elapsedSeconds:5700,
+  ascentMeters:90,summaryMetrics:{averageSpeedKmh:26.7,averagePower:180+i,averageHeartRate:135+i},
+  ...(native?{samples:Array.from({length:70},(_,elapsed)=>({elapsed,power:200+i}))}:{})};
+});
+const display=()=>({locale:'nl-NL',preferences:{rideUnitFormat:'metric'},number:(n,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n),
+ date:v=>new Date(v).toLocaleDateString('nl-NL'),withUnit:(n,u,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n)+' '+u});
+const workspace=mountAnalysisWorkspace({dialog:document.querySelector('dialog'),getOwner:()=> 'fixture-owner',getRides:()=>rides,
+ loadYears:async()=>[],supportedYears:()=>[2026],discoverYears:async()=>[2026],readRide:async id=>rides.find(r=>r.id===id),
+ requestStravaStreams:async(id,uid,signal,mode)=>{
+  if(signal?.aborted||mode!=='measurements'&&mode!=='full')throw Error('Ongeldige proefaanvraag');
+  const r=rides.find(r=>r.id==='strava-export-'+id),time=Array.from({length:70},(_,i)=>i);
+  return {ok:true,status:200,data:{activity:{...r,source:'strava-api',stravaActivityId:id},streams:{time,watts:time.map(()=>225)}}};
+ },openRide:(r,host)=>{host.textContent='Fictieve ritdetails · '+r.routeName;return()=>{};},display,t:x=>translations[x]||x,
+ language:()=> 'nl',timezone:()=> 'Europe/Amsterdam',now:()=>new Date('2026-12-24T12:00:00Z')});
+document.querySelector('#open').onclick=()=>workspace.open();
+</script></body></html>

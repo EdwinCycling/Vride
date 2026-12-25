@@ -1,0 +1,278 @@
+/* Personal training analysis. Scoped to keep the workspace controls independent. */
+.ap-root {
+ --ap-ink:#223c2c;
+ --ap-muted:#526b59;
+ --ap-line:#d8e3d6;
+ --ap-surface:#fff;
+ --ap-soft:#f3f7ef;
+ --ap-green:#386746;
+ --ap-bright:#6f9e54;
+ --ap-amber:#855221;
+ display:grid;
+ gap:16px;
+ min-width:0;
+ color:var(--ap-ink);
+ font-family:inherit;
+ font-size:14px;
+ line-height:1.5;
+}
+.ap-root *, .ap-root *::before, .ap-root *::after {box-sizing:border-box}
+.ap-root [hidden] {display:none!important}
+.ap-root h3,.ap-root h4,.ap-root p {margin:0}
+.ap-root h4 {font-size:18px;line-height:1.25;color:var(--ap-ink);font-weight:740;letter-spacing:-.025em}
+.ap-root .ap-intro {
+ position:relative;
+ overflow:hidden;
+ display:grid;
+ gap:5px;
+ padding:23px 24px;
+ border:1px solid #c9dbc6;
+ border-radius:16px;
+ background:linear-gradient(112deg,#eef5e5 0%,#f8fbf2 63%,#e0edd7 100%);
+}
+.ap-root .ap-intro::after {
+ content:"";
+ position:absolute;
+ width:190px;height:190px;
+ border:1px solid #a6c49466;
+ border-radius:50%;
+ right:-45px;top:-105px;
+ box-shadow:0 0 0 14px #b5cda533,0 0 0 30px #b5cda52a,0 0 0 48px #b5cda522;
+ pointer-events:none;
+}
+.ap-root .ap-intro > * {position:relative;z-index:1}
+.ap-root .ap-eyebrow {
+ color:#4c7150;
+ font-size:10px;
+ font-weight:800;
+ letter-spacing:.12em;
+ line-height:1.3;
+ text-transform:uppercase;
+}
+.ap-root .ap-title {
+ color:#213c29;
+ font-size:clamp(24px,3vw,34px);
+ line-height:1.08;
+ font-weight:760;
+ letter-spacing:-.045em;
+}
+.ap-root .ap-lead {max-width:70ch;color:#46614d;font-size:14px;line-height:1.5}
+.ap-root .ap-section,.ap-root .ap-form,.ap-root .ap-goal-card {
+ min-width:0;
+ border:1px solid var(--ap-line);
+ border-radius:14px;
+ padding:18px;
+ background:var(--ap-surface);
+ box-shadow:0 3px 12px #223a2410;
+}
+.ap-root .ap-section,.ap-root .ap-form {display:grid;gap:14px}
+.ap-root .ap-toolbar,.ap-root .ap-card-top,.ap-root .ap-actions,.ap-root .ap-goal-foot,.ap-root .ap-goal-values {
+ display:flex;gap:9px 14px;align-items:center;flex-wrap:wrap;
+}
+.ap-root .ap-toolbar,.ap-root .ap-card-top,.ap-root .ap-goal-foot {justify-content:space-between}
+.ap-root .ap-muted,.ap-root .ap-goal-foot {
+ color:var(--ap-muted);
+ font-size:12px;
+ line-height:1.45;
+}
+.ap-root .ap-toolbar {padding:2px 0}
+.ap-root .ap-form {background:#f8fbf5;border-color:#aec6a8}
+.ap-root .ap-form-fields,.ap-root .ap-match-inputs {
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:12px;
+ align-items:end;
+}
+.ap-root .ap-match-inputs {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.ap-root .ap-field {display:grid;gap:5px;min-width:0;color:#435d49;font-size:12px;font-weight:700}
+#analysisWorkspaceDialog .ap-root .ap-field input,
+#analysisWorkspaceDialog .ap-root .ap-field select,
+.ap-root .ap-field input,.ap-root .ap-field select {
+ min-width:0;
+ width:100%;
+ min-height:40px;
+ padding:8px 10px;
+ border:1px solid #aebfae;
+ border-radius:8px;
+ background:#fff;
+ color:#213a29;
+ font:inherit;
+ font-size:14px;
+}
+#analysisWorkspaceDialog .ap-root .ap-button,.ap-root .ap-button {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ min-height:38px;
+ padding:8px 13px;
+ border:1px solid #a9bea9;
+ border-radius:8px;
+ background:#fff;
+ color:#345c3d;
+ font-family:inherit;
+ font-size:13px;
+ font-weight:700;
+ line-height:1.2;
+ text-align:center;
+ cursor:pointer;
+ white-space:normal;
+}
+#analysisWorkspaceDialog .ap-root .ap-button.primary,.ap-root .ap-button.primary {
+ background:#345f40;color:#fff;border-color:#345f40;
+}
+#analysisWorkspaceDialog .ap-root .ap-button.quiet,.ap-root .ap-button.quiet {
+ background:transparent;border-color:transparent;color:#47644b;
+}
+#analysisWorkspaceDialog .ap-root .ap-button.link,.ap-root .ap-button.link {
+ min-height:30px;padding:3px 0;background:transparent;border:0;color:#296540;text-align:left;
+ justify-content:flex-start;text-decoration:underline;text-underline-offset:3px;
+}
+.ap-root .ap-button:hover:not(:disabled) {border-color:#638d63;background:#edf5e7}
+.ap-root .ap-button.primary:hover:not(:disabled) {background:#254b32;color:#fff}
+.ap-root .ap-button:disabled {opacity:.55;cursor:not-allowed}
+.ap-root :is(button,input,select):focus-visible {
+ outline:3px solid #587b31;
+ outline-offset:3px;
+}
+.ap-root .ap-empty {
+ display:grid;gap:5px;
+ padding:22px;
+ border:1px dashed #a8bda5;
+ border-radius:12px;
+ color:#4b6250;
+ background:#f6f9f2;
+}
+.ap-root .ap-empty p {font-size:14px}
+.ap-root .ap-notice {
+ padding:9px 12px;
+ border:1px solid #cbdcc5;
+ border-radius:9px;
+ background:#f0f7eb;
+ color:#415b43;
+ font-size:12px;
+ line-height:1.45;
+}
+.ap-root .ap-notice.warning {background:#fff5e7;color:var(--ap-amber);border-color:#e4c69f}
+.ap-root .ap-goal-list {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:13px;
+}
+.ap-root .ap-goal-card {display:grid;align-content:start;gap:13px}
+.ap-root .ap-card-top > div:first-child {display:grid;gap:4px;min-width:0}
+.ap-root .ap-goal-values {gap:5px 8px;align-items:baseline}
+.ap-root .ap-big {
+ font-size:clamp(23px,3vw,34px);line-height:1.05;letter-spacing:-.045em;color:#2d623d;font-weight:770;
+}
+.ap-root .ap-percent {
+ margin-left:auto;
+ font-size:14px;
+ color:#3e6e44;
+ font-variant-numeric:tabular-nums;
+}
+.ap-root .ap-track {
+ width:100%;height:12px;
+ overflow:hidden;
+ background:#e5ece1;
+ border-radius:5px;
+}
+.ap-root .ap-track i {
+ display:block;height:100%;
+ background:linear-gradient(90deg,#4b8051,#85a954);
+ border-radius:5px;
+}
+.ap-root .ap-goal-foot {align-items:baseline}
+.ap-root .ap-reference {
+ display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;
+ padding:14px 17px;
+ border-left:4px solid #6f9c50;
+ border-radius:8px;
+ background:#eaf3e3;
+}
+.ap-root .ap-reference .ap-eyebrow {width:100%}
+.ap-root .ap-reference strong {flex:1;overflow-wrap:anywhere}
+.ap-root .ap-match-list {
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));
+ gap:8px;
+}
+#analysisWorkspaceDialog .ap-root .ap-button.match,.ap-root .ap-button.match {
+ min-width:0;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ text-align:left;
+ padding:10px 12px;
+ background:#f8faf5;
+ border-color:#d6e0d1;
+}
+#analysisWorkspaceDialog .ap-root .ap-button.match[aria-pressed=true],
+.ap-root .ap-button.match[aria-pressed=true] {
+ border-color:#638b5b;
+ background:#e9f2df;
+ box-shadow:inset 3px 0 #668e4d;
+}
+.ap-root .ap-match-details {display:grid;gap:3px;min-width:0}
+.ap-root .ap-match-details strong {overflow-wrap:anywhere}
+.ap-root .ap-match-details small {font-size:11px;color:var(--ap-muted);font-weight:550}
+.ap-root .ap-match-tag {font-size:10px;color:#516b52;font-weight:700;white-space:nowrap}
+.ap-root .ap-table-wrap {overflow:auto;max-width:100%;border:1px solid #dce5d8;border-radius:9px}
+.ap-root .ap-table {
+ width:100%;
+ border-collapse:collapse;
+ text-align:left;
+ font-size:13px;
+ font-variant-numeric:tabular-nums;
+}
+.ap-root .ap-table th,.ap-root .ap-table td {
+ padding:10px 11px;
+ border-bottom:1px solid #e6ece2;
+ vertical-align:top;
+}
+.ap-root .ap-table thead th {
+ background:#eff5eb;
+ color:#415e46;
+ font-size:11px;
+ font-weight:750;
+ white-space:nowrap;
+}
+.ap-root .ap-table tbody th {font-weight:700;color:#35503c}
+.ap-root .ap-table tbody tr:last-child > * {border-bottom:0}
+.ap-root .ap-table td small {display:block}
+.ap-root .ap-number {font-weight:750;color:#315d3b;white-space:nowrap}
+.ap-root .ap-chart-wrap {
+ min-width:0;
+ overflow:hidden;
+ border:1px solid #dce5d8;
+ border-radius:11px;
+ background:#fbfcf9;
+}
+.ap-root .ap-chart-wrap .ap-empty {
+ min-height:110px;
+ border:0;
+ border-radius:0;
+ align-content:center;
+ background:#f6f9f2;
+}
+.ap-root .ap-compare-focus:focus-visible {outline:3px solid #587b31;outline-offset:3px}
+.ap-root .ap-chart {display:block;width:100%;height:auto;overflow:visible}
+.ap-root .ap-gridline {stroke:#dbe5d8;stroke-width:1}
+.ap-root .ap-vgrid {stroke:#e3eae0;stroke-width:1;stroke-dasharray:3 4}
+.ap-root .ap-baseline {stroke:#aabdad;stroke-width:1.2}
+.ap-root .ap-axis {fill:#506757;font:600 12px inherit;font-family:inherit;font-size:12px;font-weight:600}
+.ap-root .ap-area {fill:#82a866;opacity:.16}
+.ap-root .ap-curve {fill:none;stroke:#39704a;stroke-width:2.7;stroke-linejoin:round;stroke-linecap:round}
+.ap-root .ap-point {fill:#457a4c;stroke:#fff;stroke-width:2}
+@media(max-width:650px) {
+ .ap-root {gap:12px}
+ .ap-root .ap-intro {padding:17px}
+ .ap-root .ap-section,.ap-root .ap-form,.ap-root .ap-goal-card {padding:13px}
+ .ap-root .ap-form-fields,.ap-root .ap-match-inputs {grid-template-columns:1fr}
+ .ap-root .ap-card-top {align-items:flex-start}
+ .ap-root .ap-actions {gap:6px}
+ .ap-root .ap-table {font-size:12px}
+ .ap-root .ap-table th,.ap-root .ap-table td {padding:8px 7px}
+ .ap-root .ap-match-tag {white-space:normal}
+}
+@media(prefers-reduced-motion:reduce) {
+ .ap-root * {scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
