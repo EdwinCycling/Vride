@@ -7,7 +7,8 @@ import {join} from 'node:path';
 import {auditRouteSources} from './route-source-gate.mjs';
 
 const dir=new URL('../docs/route-candidates/',import.meta.url);
-const load=()=>Object.fromEntries(readdirSync(dir).filter(n=>n.endsWith('.json')).map(n=>[n,readFileSync(new URL(n,dir))]));
+const readCandidates=root=>Object.fromEntries(readdirSync(root,{recursive:true}).map(n=>n.replaceAll('\\','/')).filter(n=>n.endsWith('.json')).map(n=>[n,readFileSync(join(root,n))]));
+const load=()=>readCandidates(fileURLToPath(dir));
 function alter(files,name,fn){const x=JSON.parse(files[name]);fn(x);files[name]=Buffer.from(JSON.stringify(x)+'\n');return files;}
 const route=(report,id)=>report.routes.find(r=>r.id===id);
 const code=(r,key)=>r.errors.some(e=>e.code===key);
@@ -72,7 +73,7 @@ test('malformed candidate files and unknown source manifests fail closed with fi
 
 // Optional actual source artifacts are supplied by the research branch; never synthetic route fixtures.
 const optionalDir=process.env.VRIDE_GATE_OPTIONAL_DIR;
-const ribbonFiles=()=>optionalDir?Object.fromEntries(readdirSync(optionalDir).filter(n=>n.endsWith('.json')).map(n=>[n,readFileSync(join(optionalDir,n))])):load();
+const ribbonFiles=()=>optionalDir?readCandidates(optionalDir):load();
 const hasRibbon=Boolean(ribbonFiles()['pordoi-native-qa-ribbon.json']);
 test('bounded native ribbon, DTM and index are attributable research, not road activation',{skip:!hasRibbon},()=>{
  const report=auditRouteSources(ribbonFiles());assert.equal(report.valid,true);assert.equal(report.releaseReady,false);
@@ -87,4 +88,18 @@ test('ribbon cannot acquire unsourced Z or bridge a held section',{skip:!hasRibb
 test('DTM and index cannot be corrupted or reclassified as measured road',{skip:!hasRibbon},()=>{
  let s=route(auditRouteSources(alter(ribbonFiles(),'pordoi-ribbon-dtm-source.json',g=>{g.tiles[0].data=g.tiles[0].data.replace(/^./,'A');g.expectedCellCount++})),'sellaronda');assert.ok(code(s,'RIBBON_DTM_INVALID'));
  s=route(auditRouteSources(alter(ribbonFiles(),'sellaronda-pat-laz-coverage-index.json',g=>{g.pordoiWestApproach.downloadedTileCount=11;g.bolzanoCoveragePolygonsOnly[0].pointCloudDownloaded=true})),'sellaronda');assert.ok(code(s,'COVERAGE_INDEX_INVALID'));
+});
+
+const hasMiddle=Boolean(ribbonFiles()['pordoi-middle-corridor-source-check.json']);
+const hasAlignment=Boolean(ribbonFiles()['telegraphe-5594-alignment-crosscheck.json']);
+test('middle corridor retains 134 null sections and no unmeasured links across two separate windows',{skip:!hasMiddle},()=>{
+ const report=auditRouteSources(ribbonFiles()),s=route(report,'sellaronda');assert.equal(report.valid,true);assert.equal(s.status,'HOLD');
+ const m=s.metrics['pordoi-middle-corridor-source-check.json'];assert.equal(m.sectionCount,234);assert.equal(m.acceptedMeasuredAtGradeSections,100);assert.equal(m.totalSupportedRunMeters,710);assert.equal(m.longestSupportedRunMeters,230);
+ const bad=alter(ribbonFiles(),'pordoi-middle-corridor-source-check.json',d=>{const s=d.sections.find(s=>s.candidateAtGradeSurfaceZ===null);s.candidateAtGradeSurfaceZ=s.groundDTM.groundZ;});assert.ok(code(route(auditRouteSources(bad),'sellaronda'),'MEASURED_EVIDENCE_INVALID'));
+ const shared=alter(ribbonFiles(),'pordoi-middle-corridor-lidar-source.json',d=>{d.tiles['5h715051520'].sha256LAZ='0'.repeat(64);});assert.ok(code(route(auditRouteSources(shared),'sellaronda'),'SOURCE_HASH_MISMATCH'));
+});
+test('separately licensed OSM alignment cross-check does not replace IGN road or approve 5594m',{skip:!hasAlignment},()=>{
+ let report=auditRouteSources(ribbonFiles()),f=route(report,'telegraphe-north-ign');assert.equal(report.valid,true);assert.equal(f.status,'HOLD');assert.ok(held(f,'ALIGNMENT_SOURCE_CONFLICT'));assert.equal(f.metrics.independentAlignment.osmNodeCount,262);assert.equal(f.metrics.independentAlignment.sourceStationM,5594.323229478725);
+ const files=alter(ribbonFiles(),'telegraphe-5594-alignment-crosscheck.json',d=>{d.sourceRoadUnchanged=false;d.publicCatalogue=true;d.independentOSM.sourceOffer='sellaronda-osm-source.json'});f=route(auditRouteSources(files),'telegraphe-north-ign');assert.ok(code(f,'UNSUPPORTED_APPROVAL'));assert.ok(code(f,'SOURCE_PROVENANCE_INVALID'));
+ const noOffer=ribbonFiles();delete noOffer['osm-5594/way-159410310-source.json'];f=route(auditRouteSources(noOffer),'telegraphe-north-ign');assert.ok(code(f,'MISSING_ARTIFACT'));
 });
