@@ -1,5 +1,6 @@
-const CACHE = 'icsa-shell-v291';
+const CACHE = 'icsa-shell-v292';
 const SHELL = [
+  '/assets/coastal-habitat.mjs?v=1', '/assets/coastal-ground.mjs?v=1', '/assets/coastal-relief.mjs?v=1',
   '/assets/borderlands-roof.mjs?v=1',
   '/assets/bay-pienza-reroute.mjs', '/assets/bay-pienza-landscape.mjs',
   '/assets/landing-vride.css?v=1',
