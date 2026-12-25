@@ -1,3 +1,7 @@
+import {BAY_PIENZA_REVIEW} from './bay-pienza-reroute.mjs';
+const bayDetourRange=[BAY_PIENZA_REVIEW.fromStation-120,BAY_PIENZA_REVIEW.toStation+BAY_PIENZA_REVIEW.deltaMeters+120];
+const baySuffixRange=[19288+BAY_PIENZA_REVIEW.deltaMeters,19408+BAY_PIENZA_REVIEW.deltaMeters];
+const bayReviewRanges=[bayDetourRange,baySuffixRange],bayLegacyRanges=[[19288,19408]];
 // Exposed mountain roads need earth or a retaining wall under the pavement.
 // The continent-scale grid is too coarse to raise a high hairpin without
 // burying its lower neighbour. These local solids use the actual road line and
@@ -16,7 +20,7 @@ const REPORTED_GAPS = new Map([
  // Both the dry Bay and Pienza ends of this virtual link are verified.
  // Virtual crossing: earth approaches outside the certified viaduct, which
  // ride.html excludes from this support builder, and the dry lower road.
- ['bay-to-pienza-high', [[0,120],[1830,2270],[19288,19408]]],
+ ['bay-to-pienza-high', [[0,120],[1830,2270],...bayLegacyRanges]],
  // Three dry middle checkpoints near the existing settlement approaches are native-verified.
  ['coast-to-track', [[0,120],[2020,2250],[5020,5110],[7500,7600],[9084,9204]]],
  ['alpine-junction-to-stelvio-gate', [0,120]],
@@ -49,7 +53,7 @@ function acceptedBridge(v) {
     Number.isFinite(v.headroom) && v.headroom>=4.2 && Number.isFinite(v.maxUnsupportedSpan) &&
     v.maxUnsupportedSpan>0 && v.maxUnsupportedSpan<=60 && v.deck?.length>0 && v.piers?.length>0;
 }
-function bridgeApproachRanges(accepted) {
+function bridgeApproachRanges(accepted,bayPienzaReview) {
   const matches=(certificationId,segmentId,from,to)=>accepted.some(v=>
     v.certificationId===certificationId && v.segmentId===segmentId && v.from>=from && v.from<=from+5 && v.to<=to && v.to>=to-5);
   const ranges=new Map();
@@ -58,7 +62,7 @@ function bridgeApproachRanges(accepted) {
     ranges.set('leuven-city-route',[[0,165],[10650,10930],[11140,11530],[15220,15282],[15386,15409]]);
   }
   if(matches('bay-east-coast','bay-to-pienza-high',120,950)){
-    ranges.set('bay-to-pienza-high',[[0,2270],[19288,19408]]);
+    ranges.set('bay-to-pienza-high',[[0,2270],...(bayPienzaReview?bayReviewRanges:bayLegacyRanges)]);
     ranges.set('coast-east',[500,1230]);
   }
   return ranges;
@@ -161,8 +165,8 @@ function sidesAt(p,groundHeight,index) {
  });
 }
 
-export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVisible=()=>true,additionalIds=[],minGapOverrides={},subMeterContactIds=[],acceptedCrossings=[]}) {
- const accepted=acceptedCrossings.filter(acceptedBridge),approachRanges=bridgeApproachRanges(accepted);
+export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVisible=()=>true,additionalIds=[],minGapOverrides={},subMeterContactIds=[],acceptedCrossings=[],bayPienzaReview=false}) {
+ const accepted=acceptedCrossings.filter(acceptedBridge),approachRanges=bridgeApproachRanges(accepted,bayPienzaReview);
  const earthAllowed=(p,q)=>pavementVisible(p,q)&&!accepted.some(v=>p.segmentId===v.segmentId&&p.segmentProgressMeters>=v.from&&q.segmentProgressMeters<=v.to);
  const result=[],extraIds=new Set(additionalIds),subMeterIds=new Set(subMeterContactIds);
  let points=[], activeId=null;
@@ -220,7 +224,7 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
  };
  for(const point of samples){
    if(activeId!==point.segmentId){finish();activeId=point.segmentId;}
-   const gap=approachRanges.get(activeId)??REPORTED_GAPS.get(activeId),ranges=gap?(Array.isArray(gap[0])?gap:[gap]):[];
+   const gap=approachRanges.get(activeId)??(activeId===BAY_PIENZA_REVIEW.id&&bayPienzaReview?[[0,120],[1830,2270],...bayReviewRanges]:REPORTED_GAPS.get(activeId)),ranges=gap?(Array.isArray(gap[0])?gap:[gap]):[];
    if(ALPINE_IDS.has(activeId)||TUSCAN_IDS.has(activeId)||extraIds.has(activeId)||ranges.some(([from,to])=>point.segmentProgressMeters>=from&&point.segmentProgressMeters<=to))points.push(point);
    else if(points.length)finish(); // Do not span disjoint approach ranges with a synthetic support deck.
  }

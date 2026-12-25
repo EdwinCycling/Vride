@@ -49,3 +49,13 @@ test('Bay ground extension requires an accepted oblique bridge; lower Coast stay
   assertSupport(expanded,'coast-east',[540,580,620,651.829,680,720,760,810,850,900,930,950,980,1020,1080,1100,1150,1200]);
   assertNoSupport(expanded,'bay-to-pienza-high',[150,250,350,450,500,580,620,660,690,716.29,740,780,820,860,900,1990,2050,2180]);
 });
+
+test('new detached Bay corridor receives only bounded dry earth support; original bridges remain gated',()=>{
+ const road=samples.filter(p=>p.segmentId==='bay-to-pienza-high');
+ const detour=road.filter(p=>p.segmentProgressMeters>=10400&&p.segmentProgressMeters<=16700);
+ const ground=(x,z)=>(index.nearest(x,z,24)?.y??250)-2;
+ const args={samples:detour,index,groundHeight:ground,bayPienzaReview:true,subMeterContactIds:['bay-to-pienza-high'],minGapOverrides:{'bay-to-pienza-high':.15}};
+ const chunks=buildStelvioRoadSupports(args);assertSupport(chunks,'bay-to-pienza-high',[10480,11200,13400,15100,16580]);
+ const denied=buildStelvioRoadSupports({...args,pavementVisible:()=>false});assertNoSupport(denied,'bay-to-pienza-high',[10480,11200,13400,15100,16580]);
+ const old=buildStelvioRoadSupports({...args,bayPienzaReview:false});assertNoSupport(old,'bay-to-pienza-high',[10480,11200,13400,15100,16580]);
+});

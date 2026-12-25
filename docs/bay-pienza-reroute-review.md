@@ -1,0 +1,24 @@
+# Review candidate: fictional Bay to Pienza gateway reroute
+
+Status: isolated candidate, not production release. The Bay-to-Pienza high gateway is a fictional inter-world road, not an actual Strava route, elevation survey or geographical road. All other edge IDs, nodes, source profiles and recorded routes stay unchanged. This design must not be used to claim a measured Dutch/Flemish landscape.
+
+## Why
+The source-traced Flanders road around 6.722 km has a virtual-world elevation of about 104 m; the separately authored Bay-to-Pienza gateway runs within about 11 m in plan at about 326 m high. The previous terrain workaround makes a high, abrupt artificial cliff and in the reverse view the unrelated high gateway is visibly unsupported. A purely terrain-only experiment improved slope statistics but not the visual defect. Instead, move only the fictional high gateway to a southern/eastern bypass around the Flanders source corridor.
+
+## Measured change
+- Original connector logical length: 19,408 m; candidate 20,861.95185164447 m (+1,453.95185164447 m).
+- Original connector physical centreline 19,426.251423237234 m; candidate 20,881.57058169389 m. The existing physical-to-logical conversion is kept identical, so there is no silent global rescaling of retained stations.
+- Retain original geometry until exact 10,500 m; reconnect original geometry at legacy 15,100 m (new 16,553.95185164447 m). Preserve original anchor elevations. The old suffix is translated only in station, not physically moved or steepened. The new local climb has a gradual cubic rise and about 1.84% average; adjacent old slope about 2.43%.
+- Original certified early Bay viaduct ranges (120–950 m and 1980–2200 m) remain unchanged, as do the other world's bridge ranges. Existing end support 19,288–19,408 m is translated by the exact new delta so it retains the same final physical 120 m.
+- Stelvio & Toscane XL traverses this link both ways: adds 2,907.90370328894 m (roughly 2.91 km). No change to Flanders circuit distance or elevation data. Catalogue/profile and ETA must use the new lengths. Atlas remains a schematic virtual world map, not a geographical recreation.
+
+## Review gates
+1. Source routes and all other 55 route geometries/profile bytes, junctions and nodes match prior geometry. Exact retain/translated station check and bridge-prefix digest preserve all certified stations.
+2. New path passes all exposed real routes safely in horizontal geometry and has no competing lower-road crossing. Test both directions, joins, grade, route compile and end station.
+3. Native browser Flanders 198 F/R asphalt rays and same fixed station/direction pictures; native new connector road/ground contact, no water/float/penetration, exact existing bridge support and route picker ETA. Don't approve solely from clean theoretical geometry; native visual and clearance must be reviewed.
+4. No live trainer, no saved test rides, no private source files, no deployment. This candidate remains isolated until integrated with the current builder's changes and explicitly reviewed.
+
+## Native local review results
+The full renderer pipeline test compares all road XYZ samples before/after, including junction and closure adjustments: all non-Bay samples identical. On Chrome, six fixed views in each review direction show the lower Flanders valley no longer has the floating gateway overhead; remaining cliffs become a more gradual synthetic hillside, still not a claimed Flemish reconstruction or a final visual score of 9. Native 198 Flanders asphalt/terrain probes unchanged. The new dry gateway roadbed uses a bounded earth support range only when the detour marker is present; 204 actual mesh support rays measure a clearance of 0.10475–0.10522 m with no water or terrain penetration. All 8 existing certified bridge headrooms/spans unchanged within floating precision. The new terrain blend is regional, bounded and road/water-guarded; P95 terrain slope near the test corridor reduced 2.179 to 0.928, with roughly 264 ms extra terrain generation in the tested browser. The visuals still need scenery/plant/building enrichment along the fictional high gateway.
+
+Actual XL route selection in isolated native Chrome: catalogue and runtime both 153,292.85779294343 m. The one-lap stop goal warm-up shows 153.3 km and approximately 7:22 h from the current route model; catalogue estimate about 7:21:53 h and runtime warm-up about 7:22:40 h (estimates are not guaranteed arrival times). Actual simulator advanced through the new gateway at 10.6, 13.5 and 16.0 km in both directions, with the correct road owner, reverse surface direction and increasing route-distance percentage/remaining ETA. The checkpoints were reached via a local accelerated test fixture; its on-screen elapsed times/climb records are NOT authentic rider performances. Anonymous local emulator only, all test rides discarded and no external writes.

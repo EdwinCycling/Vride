@@ -1,3 +1,4 @@
+import {BAY_PIENZA_REVIEW,bayPienzaReviewProfile} from './bay-pienza-reroute.mjs';
 import {addNativeMountainDeathGraph,DEATH_NODES} from './native-mountain-death-world.mjs';
 import { addNativeLeckhamptonGraph, LECK_NODES } from './native-leckhampton-world.mjs';
 import { addNativeValleyGraph, VALLEY_NODES } from './native-valley-world.mjs';
@@ -126,7 +127,7 @@ const GPX_REGION_LINKS = [
   { from:'tuesday-border-start', to:'border-grand-return-junction', id:'border-start-to-pienza-low', name:'Borderlands eastern return fork' },
   { from:'border-grand-return-junction', to:'border-pienza-north-junction', id:'border-return-north-branch', name:'Borderlands northern return road' },
   { from:'border-grand-return-junction', to:'flanders-grand-junction', id:'border-grand-return-to-flanders', name:'Grand Tour country-road return' },
-  { from: 'bay-junction', to: 'pienza-start', id: 'bay-to-pienza-high', name: 'Bay to Pienza - high gateway', runtimeMapControls: [[524.58,303.04],[600,345],[700,400],[850,480],[1052.08,595.54],[1082.08,593.04],[1100,560],[1140,520],[1190,500],[1240,500],[1280,520],[1290,550],[1299.58,600.54]], displayMapControls: [[340,350],[525,455],[1245,655],[1300,600]] },
+  { from: 'bay-junction', to: 'pienza-start', id: 'bay-to-pienza-high', name: 'Bay to Pienza - high gateway', runtimeMapControls: [[524.58,303.04],[600,345],[700,400],[850,480],[1052.08,595.54],[1082.08,593.04],[1100,560],[1140,520],[1190,500],[1240,500],[1280,520],[1290,550],[1299.58,600.54]], displayMapControls: [[340,350],[525,455],[980,644],[1108,684],[1245,655],[1300,600]] },
 ].map(({ from, to, id, name, runtimeMapControls, displayMapControls, displayScale, bends }) => {
   const a = GPX_LINK_NODES.find(node => node.id === from), b = GPX_LINK_NODES.find(node => node.id === to);
   const authoredWorldPoints=borderlandsConnectorPolyline(id);
@@ -142,11 +143,12 @@ const GPX_REGION_LINKS = [
   mapPoints[0] = [a.x, a.y]; mapPoints[mapPoints.length - 1] = [b.x, b.y];
   const lengthMeters = Math.round(roadLength(geometryPoints));
   const fromHeight = Number(a.elevationMeters ?? 0), toHeight = Number(b.elevationMeters ?? 0);
-  return { id, name, kind: 'gpx-connector', from, to, lengthMeters, landscape: 'Rolling countryside road', profileBaseMeters: fromHeight,
+  const bayReview=id===BAY_PIENZA_REVIEW.id?BAY_PIENZA_REVIEW:null;
+  return { id, name, kind: 'gpx-connector', from, to, lengthMeters:bayReview?.lengthMeters??lengthMeters, ...(bayReview?{bayPienzaReview:bayReview}:{}), landscape: 'Rolling countryside road', profileBaseMeters: fromHeight,
     source: 'Authored virtual world-map connection between complete route networks; not recorded GPX geometry.',
     geometryPoints, ...(authoredWorldPoints ? {junctionFlowStart:false,junctionFlowEnd:false} : {}), geometryPointSpacingMeters: Math.max(20, lengthMeters / Math.max(1, geometryPoints.length - 1)),
-    mapPoints, mapLabel: { x: mapPoints[Math.floor(mapPoints.length / 2)][0], y: mapPoints[Math.floor(mapPoints.length / 2)][1] - 10, text: name + ' · ' + (lengthMeters / 1000).toFixed(1) + ' km' },
-    elevationProfile: id==='border-pienza-common-tail' ? [[0,250],[80,251.2],[200,257],[1100,345],[1500,371],[lengthMeters,375]]
+    mapPoints, mapLabel: { x: mapPoints[Math.floor(mapPoints.length / 2)][0], y: mapPoints[Math.floor(mapPoints.length / 2)][1] - 10, text: name + ' · ' + ((bayReview?.lengthMeters??lengthMeters) / 1000).toFixed(1) + ' km' },
+    elevationProfile: bayReview?bayPienzaReviewProfile(fromHeight,toHeight):id==='border-pienza-common-tail' ? [[0,250],[80,251.2],[200,257],[1100,345],[1500,371],[lengthMeters,375]]
       : ['border-pienza-entry-south','border-pienza-return-south'].includes(id) ? [[0,375],[100,375.3],[500,373],[lengthMeters-500,322],[lengthMeters-100,319.2],[lengthMeters,319]]
       : id==='border-grand-return-to-flanders' ? [[0,fromHeight],[40,fromHeight-.14],[100,fromHeight-1.6],[lengthMeters-100,toHeight+4.08],[lengthMeters,toHeight]] : [[0, fromHeight], [lengthMeters, toHeight]] };
 });
