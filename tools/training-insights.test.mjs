@@ -46,6 +46,48 @@ test('relative effort and power load remain separate scales',()=>{
  assert.equal(missing.load.current,null);assert.equal(missing.load.weeks[0].knownLoad,42);assert.equal(missing.balance.basis,'relative');
 });
 
+test('weekly ranges compare the same weekdays using only earlier complete weeks',()=>{
+ const day='2026-03-04',rows=[row(day,'current',{sufferScore:25}),row('2026-03-06','fri',{sufferScore:5})];
+ for(let i=1;i<=4;i++){
+  rows.push(row(nextDay(day,-7*i),'wed'+i,{sufferScore:i*10}));
+  rows.push(row(nextDay(day,-7*i-2),'mon'+i,{sufferScore:1000}));
+ }
+ rows.push(row('2026-03-07','future',{sufferScore:9999}));
+ const opts={asOfDay:'2026-03-06',range:'custom',customStart:day,customEnd:'2026-03-06',rows,loadMode:'relative',archiveComplete:true};
+ const w=buildTrainingInsights(opts).load.weeks[0];
+ assert.equal(w.load,30);assert.equal(w.referenceWeeks,4);assert.deepEqual(w.reference,{low:17.5,high:32.5});assert.equal(w.status,'within');
+ rows.push(row(nextDay(day,-21),'missing',{sufferScore:null}));
+ const broken=buildTrainingInsights(opts).load.weeks[0];assert.equal(broken.referenceWeeks,3);assert.equal(broken.reference,null);
+});
+
+test('zone history groups calendar periods without turning missing time into measured time',()=>{
+ const rows=[row('2026-12-02','a'),row('2026-12-08','b'),row('2026-12-09','unloaded')];
+ const activities=[{id:'a',day:'2026-12-02',activity:{activeDurationSeconds:3600,zoneBasis:'stream-interval-estimate',
+  powerSamples:[{value:100,seconds:60},{value:170,seconds:120},{value:250,seconds:180}],
+  heartRateSamples:[{value:110,seconds:30},{value:150,seconds:60},{value:180,seconds:90}]}}];
+ const opts={asOfDay:'2026-12-10',range:'custom',customStart:'2026-12-02',customEnd:'2026-12-10',rows,activities,ftpTimeline:ftp,maxHeartRate:200,archiveComplete:true};
+ const weekly=buildTrainingInsights({...opts,zoneGrouping:'week'}).zoneHistory;
+ assert.equal(weekly.grouping,'week');assert.deepEqual(weekly.periods.map(p=>[p.start,p.end]),[['2026-12-02','2026-12-06'],['2026-12-07','2026-12-10']]);
+ assert.deepEqual(weekly.periods[0].power.seconds,[60,120,180]);assert.equal(weekly.periods[0].power.unknownSeconds,3240);
+ assert.deepEqual(weekly.periods[0].heart.seconds,[30,60,90]);assert.equal(weekly.periods[0].heart.estimated,true);
+ assert.equal(weekly.periods[1].power.measuredSeconds,0);assert.equal(weekly.periods[1].power.unknownSeconds,7200);
+ const monthly=buildTrainingInsights({...opts,zoneGrouping:'month'}).zoneHistory;
+ assert.equal(monthly.periods.length,1);assert.equal(monthly.periods[0].power.measuredSeconds,360);
+ assert.throws(()=>buildTrainingInsights({...opts,zoneGrouping:'day'}));
+});
+
+test('power comparison windows stay inside the selected dates',()=>{
+ const rows=[row('2026-10-01','old'),row('2026-11-25','middle'),row('2026-12-20','recent')];
+ const activities=rows.map((r,i)=>({id:r.id,day:r.day,activity:{powerEfforts:[{durationSeconds:60,watts:300-i*20}]}}));
+ const opts={rows,activities,asOfDay:'2026-12-25',range:'custom',customStart:'2026-09-01',customEnd:'2026-12-25',archiveComplete:true};
+ const four=buildTrainingInsights({...opts,profileWeeks:4}).profile.points.find(p=>p.seconds===60);
+ const twelve=buildTrainingInsights({...opts,profileWeeks:12}).profile.points.find(p=>p.seconds===60);
+ assert.equal(four.all,300);assert.equal(four.recent,260);assert.equal(twelve.recent,280);
+ const custom=buildTrainingInsights({...opts,profileStart:'2026-11-01',profileEnd:'2026-11-30'}).profile;
+ assert.equal(custom.points.find(p=>p.seconds===60).recent,280);
+ assert.throws(()=>buildTrainingInsights({...opts,profileStart:'2026-12-20',profileEnd:'2026-11-01'}));
+});
+
 test('balance needs a warm-up and restarts after missing loads',()=>{
  const rows=Array.from({length:100},(_,i)=>row(nextDay('2026-09-17',i),'r'+i));
  const v=buildTrainingInsights({rows,asOfDay:'2026-12-25',range:'12w',ftpTimeline:ftp,archiveComplete:true});

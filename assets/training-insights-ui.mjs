@@ -62,7 +62,7 @@ const WORDS={
  range:['Gebruikelijk bereik','Typical range','Üblicher Bereich'],
  balance:['Trainingsbalans','Training balance','Trainingsbalance'],
  balanceHint:['Fitness en vermoeidheid gebruiken exponentiële gemiddelden over 42 en 7 dagen. Vorm geldt vóór de dag. Een lege archiefdag telt als 0 geregistreerd en bewijst geen rust. Ontbrekende belasting onderbreekt de lijn.','Fitness and fatigue use exponential averages over 42 and 7 days. Form is calculated before the day. An empty archive day means 0 recorded and does not prove rest. Missing load interrupts the line.','Fitness und Ermüdung nutzen exponentielle Mittel über 42 und 7 Tage. Form gilt vor dem Tag. Ein leerer Archivetag bedeutet 0 erfasst und belegt keine Ruhe. Fehlende Belastung unterbricht die Linie.'],
- fitness:['Fitness','Fitness','Fitness'],fatigue:['Vermoeidheid','Fatigue','Ermüdung'],form:['Vorm','Form','Form'],
+ fitness:['Conditie','Fitness','Fitness'],fatigue:['Vermoeidheid','Fatigue','Ermüdung'],form:['Vorm','Form','Form'],
  detraining:['Afbouw','Detraining','Abbau'],fresh:['Uitgerust','Fresh','Erholt'],balanced:['In balans','Balanced','Im Gleichgewicht'],
  building:['Opbouw','Building','Aufbau'],highAcute:['Hoge recente belasting','High recent load','Hohe jüngste Belastung'],
  balanceStatusHint:['Indicatie op basis van vorm gedeeld door fitness aan het begin van de dag. Grenzen zijn −60%, −15%, +20% en +60%. Dit is geen medische beoordeling.','Indicative form divided by fitness at the start of the day. Boundaries are −60%, −15%, +20% and +60%. This is not a medical assessment.','Indikation aus Form geteilt durch Fitness zu Tagesbeginn. Grenzen sind −60%, −15%, +20% und +60%. Dies ist keine medizinische Bewertung.'],
@@ -106,7 +106,17 @@ const WORDS={
  estimate:['Berekende indicatie','Calculated estimate','Berechneter Hinweis'],
  selectDate:['Datumpunten','Dates','Datumspunkte'],account:['Meld je aan om je trainingsinzichten te bekijken.','Sign in to view your training insights.','Melde dich an, um Trainingsdaten zu sehen.'],
  invalid:['De gekozen periode is niet geldig.','The selected period is invalid.','Der gewählte Zeitraum ist ungültig.'],
- day:['Dag','Day','Tag'],week:['Week','Week','Woche'],value:['Waarde','Value','Wert']
+ day:['Dag','Day','Tag'],week:['Week','Week','Woche'],value:['Waarde','Value','Wert'],
+ streamEstimate:['De tijd per zone is geschat uit de beschikbare meetintervallen.','Time in each zone is estimated from available sample intervals.','Die Zeit je Zone wird aus verfügbaren Messintervallen geschätzt.'],
+ balanceView:['Conditie en vorm','Fitness and form','Fitness und Form'],balanceViewHint:['Gesynchroniseerde dagreeksen. Conditie en vermoeidheid zijn waarden na de dag; vorm geldt vóór die dag.','Synchronized daily series. Fitness and fatigue are end-of-day values; form applies before that day.','Synchronisierte Tagesreihen. Fitness und Ermüdung gelten nach dem Tag, Form davor.'],
+ formUnit:['Vorm weergeven','Form display','Form anzeigen'],formPercent:['% van conditie','% of fitness','% der Fitness'],formPoints:['Belastingspunten','Load points','Belastungspunkte'],
+ percentClip:['De grafiek begrenst de weergave op ±100%. De geselecteerde waarde toont het werkelijke percentage.','The chart display is limited to ±100%. The selected value shows the actual percentage.','Die Grafik ist auf ±100% begrenzt. Der ausgewählte Wert zeigt den tatsächlichen Prozentsatz.'],
+ dailyLoad:['Dagbelasting','Daily load','Tagesbelastung'],showLoad:['Toon dagbelasting','Show daily load','Tagesbelastung anzeigen'],selectDay:['Selecteer een dag','Select a day','Tag auswählen'],
+ formBands:['Vormbanden','Form bands','Formbereiche'],bandHint:['Gekleurde banden zijn indicatieve grenzen op basis van vorm / conditie.','Coloured bands are indicative thresholds based on form / fitness.','Farbige Bereiche sind indikative Grenzen aus Form / Fitness.'],
+ profileWindow:['Vergelijkingsvenster','Comparison window','Vergleichszeitraum'],last4:['Laatste 4 weken','Last 4 weeks','Letzte 4 Wochen'],last8:['Laatste 8 weken','Last 8 weeks','Letzte 8 Wochen'],last12:['Laatste 12 weken','Last 12 weeks','Letzte 12 Wochen'],last26:['Laatste 26 weken','Last 26 weeks','Letzte 26 Wochen'],last52:['Laatste 52 weken','Last 52 weeks','Letzte 52 Wochen'],
+ zoneHistory:['Intensiteit door de tijd','Intensity over time','Intensität im Zeitverlauf'],zoneHistoryHint:['Verdeling van gemeten tijd over lage, middelhoge en hoge zones. Onbekende tijd blijft apart.','Recorded time split into low, middle and high zones. Unknown time remains separate.','Gemessene Zeit in niedrigen, mittleren und hohen Zonen. Unbekannte Zeit bleibt getrennt.'],
+ lowZone:['Laag','Low','Niedrig'],middleZone:['Midden','Middle','Mittel'],highZone:['Hoog','High','Hoch'],zoneBandHint:['Vermogen Z1–Z2 / Z3–Z4 / Z5–Z7. Hartslag Z1–Z2 / Z3 / Z4–Z5.','Power Z1–Z2 / Z3–Z4 / Z5–Z7. Heart rate Z1–Z2 / Z3 / Z4–Z5.','Leistung Z1–Z2 / Z3–Z4 / Z5–Z7. Herzfrequenz Z1–Z2 / Z3 / Z4–Z5.'],
+ monthGroup:['Per maand','By month','Pro Monat'],weekGroup:['Per week','By week','Pro Woche'],grouping:['Groepering','Grouping','Gruppierung'],noMeasured:['Geen gemeten tijd','No recorded time','Keine gemessene Zeit'],referenceBand:['Gebruikelijk bereik per weekdeel','Typical range per week portion','Üblicher Bereich je Wochenabschnitt']
 };
 let chartId=0;
 
@@ -120,7 +130,7 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
  const initialOwner=getOwner();let useInitialState=true;
  let destroyed=false,owner=null,state=null,request=null,requestNo=0,loaded=new Map(),loadState={phase:'idle'},progressNode=null,observers=[],lastData=null,lastModel=null,lastScope='',retryTimer=null;
  let autoKey='',autoCheck=null,autoAllowed=false,autoPaused=false;
- const defaultState=()=>({range:'12w',metric:'distance',types:[...TYPES],customStart:'',customEnd:'',compare:true,maxHeartRate:null,loadMode:'auto',month:'',monthMetric:'time'});
+ const defaultState=()=>({range:'12w',metric:'distance',types:[...TYPES],customStart:'',customEnd:'',compare:true,maxHeartRate:null,loadMode:'auto',month:'',monthMetric:'time',formUnit:'percent',showDailyLoad:true,balanceDay:'',profileWeeks:8,zoneKind:'power',zoneGrouping:'auto',zoneDay:''});
  const lang=()=>{const l=typeof language==='function'?language():language||lastData?.language||doc.documentElement?.lang||'nl';return String(l).slice(0,2);};
  const tr=k=>WORDS[k]?.[lang()==='en'?1:lang()==='de'?2:0]||k;
  const num=(v,d=1)=>finite(v)?new Intl.NumberFormat(lang(),{maximumFractionDigits:d}).format(v):'—';
@@ -157,7 +167,7 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
   if(bounds&&customStart&&customEnd){customStart=clampDate(customStart,bounds);customEnd=clampDate(customEnd,bounds);}
   const activities=new Map();
   for(const a of [...(data.measuredActivities||[]),...loaded.values()])if(a?.id!=null&&dayValid(a.day)&&a.activity)activities.set(String(a.id),a);
-  return buildTrainingInsights({rows:data.rows||[],asOfDay:data.asOfDay,range,scope:bounds?data.scope:null,metric:state.metric,types:selectedTypes(data),ftpTimeline:data.ftpTimeline||[],activities:[...activities.values()],maxHeartRate:state.maxHeartRate,archiveComplete:data.archiveComplete,customStart,customEnd,loadMode:state.loadMode});
+  return buildTrainingInsights({rows:data.rows||[],asOfDay:data.asOfDay,range,scope:bounds?data.scope:null,metric:state.metric,types:selectedTypes(data),ftpTimeline:data.ftpTimeline||[],activities:[...activities.values()],maxHeartRate:state.maxHeartRate,archiveComplete:data.archiveComplete,customStart,customEnd,loadMode:state.loadMode,profileWeeks:state.profileWeeks,zoneGrouping:state.zoneGrouping});
  }
  function change(fn,{cancel=true,key=null}={}){if(cancel)stopRequest();fn();render(key);}
  function pickOptions(values,selected,onChange,key,labels={}){
@@ -213,34 +223,40 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
   const s=make(doc,'div','ti-stat '+tone);s.append(make(doc,'span','ti-stat-label',label),make(doc,'strong','ti-stat-value',value));
   if(note)s.append(make(doc,'span','ti-stat-note',note));return s;
  }
- function chart(host,{points,series,xText,xShort,yText,yLabel,kind='line',step=false,xNumber=null,initialIndex=null,extraText=()=>'',actions=[],xLabel=tr('period')}){
+ function chart(host,{points,series,xText,xShort,yText,yLabel,kind='line',step=false,xNumber=null,initialIndex=null,extraText=()=>'',actions=[],xLabel=tr('period'),
+  referenceBand=null,horizontalBands=[],axisBounds=null,sharedSelection=null,hideControls=false,valueText=(v)=>yText(v)}){
   if(!points.length||!points.some(p=>series.some(s=>finite(p[s.key])))){host.append(make(doc,'p','ti-empty',tr('noData')));return;}
   const wrap=make(doc,'div','ti-chart'),area=make(doc,'div','ti-plot-area'),legend=make(doc,'div','ti-legend');
   for(const s of series){const item=make(doc,'span','ti-legend-item'),dot=make(doc,'i','ti-dot');dot.style.background=s.color;item.append(dot,doc.createTextNode(s.label));legend.append(item);}
+  if(referenceBand){const item=make(doc,'span','ti-legend-item'),dot=make(doc,'i','ti-band-swatch');item.append(dot,doc.createTextNode(referenceBand.label));legend.append(item);}
   wrap.append(make(doc,'div','ti-axis-label',yLabel),area,legend);
   const controls=make(doc,'div','ti-point-controls'),label=make(doc,'label','ti-point-label',tr('point')),slider=make(doc,'input','ti-slider');
   slider.type='range';slider.min='0';slider.max=String(points.length-1);slider.step='1';
-  let selected=Number.isInteger(initialIndex)&&initialIndex>=0&&initialIndex<points.length?initialIndex:points.length-1;
-  while(selected>0&&!series.some(s=>finite(points[selected][s.key])))selected--;
+  let selected=sharedSelection?sharedSelection.index:Number.isInteger(initialIndex)&&initialIndex>=0&&initialIndex<points.length?initialIndex:points.length-1;
+  if(!sharedSelection)while(selected>0&&!series.some(s=>finite(points[selected][s.key])))selected--;
   slider.value=String(selected);label.append(slider);
-  const output=make(doc,'output','ti-point-output'),actionSlot=make(doc,'div','ti-point-action');controls.append(label,output,actionSlot);wrap.append(controls);host.append(wrap);
+  const output=make(doc,'output','ti-point-output'),actionSlot=make(doc,'div','ti-point-action');controls.append(label,output,actionSlot);if(!hideControls)wrap.append(controls);host.append(wrap);
   let currentWidth=0,marker=null,xs=[],dimensions=null;
-  const describe=p=>[xText(p),...series.map(s=>s.label+' '+yText(p[s.key])),extraText(p)].filter(Boolean).join(' · ');
-  const select=i=>{
+  const describe=p=>[xText(p),...series.map(s=>s.label+' '+valueText(p[s.key],p,s)),extraText(p),
+   referenceBand&&finite(p[referenceBand.low])&&finite(p[referenceBand.high])?referenceBand.label+' '+yText(p[referenceBand.low])+' – '+yText(p[referenceBand.high]):''].filter(Boolean).join(' · ');
+  const select=(i,broadcast=true)=>{
    selected=Math.max(0,Math.min(points.length-1,Number(i)||0));slider.value=String(selected);
    const p=points[selected],description=describe(p);output.textContent=description;slider.setAttribute('aria-valuetext',description);actionSlot.replaceChildren();
+   if(sharedSelection&&broadcast&&sharedSelection.index!==selected){sharedSelection.index=selected;for(const listener of sharedSelection.listeners)if(listener!==select)listener(selected,false);sharedSelection.onChange?.(selected);}
    if(typeof openRide==='function')for(const a of actions)if(p[a.idKey])actionSlot.append(btn(tr(a.label),'ti-link',()=>openRide(p[a.idKey])));
    if(marker&&dimensions){
     marker.replaceChildren();const x=xs[selected];svg(doc,marker,'line',{x1:x,x2:x,y1:dimensions.top,y2:dimensions.bottom,stroke:'#36584c','stroke-dasharray':'3 4','stroke-width':1});
     for(const s of series)if(finite(p[s.key]))svg(doc,marker,'circle',{cx:x,cy:dimensions.y(p[s.key]),r:s.markerFill?5:3,fill:s.markerFill||s.color,stroke:s.markerFill?s.color:'#fff','stroke-width':2});
    }
   };
+  sharedSelection?.listeners.add(select);
   function draw(){
    const width=Math.max(260,Math.round(area.clientWidth||560));if(width===currentWidth)return;currentWidth=width;area.replaceChildren();
    const height=width<420?228:260,left=width<420?49:58,right=width-13,top=13,bottom=height-34;
-   const axis=niceAxis(points.flatMap(p=>series.map(s=>p[s.key]))),y=v=>bottom-(v-axis.low)/(axis.high-axis.low)*(bottom-top);
+   const axis=axisBounds||niceAxis(points.flatMap(p=>[...series.map(s=>p[s.key]),...(referenceBand?[p[referenceBand.low],p[referenceBand.high]]:[])])),y=v=>bottom-(v-axis.low)/(axis.high-axis.low)*(bottom-top);
    const svgEl=svg(doc,area,'svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':yLabel,'class':'ti-svg'});
    svg(doc,svgEl,'title',{},yLabel);
+   for(const band of horizontalBands){const lo=Math.max(axis.low,band.low),hi=Math.min(axis.high,band.high);if(hi>lo)svg(doc,svgEl,'rect',{x:left,y:y(hi),width:right-left,height:y(lo)-y(hi),fill:band.color});}
    for(const tick of axis.ticks){
     const py=y(tick);svg(doc,svgEl,'line',{x1:left,x2:right,y1:py,y2:py,stroke:tick===0?'#99b3a5':'#e0eae3','stroke-width':1});
     svg(doc,svgEl,'text',{x:left-7,y:py+4,'text-anchor':'end',class:'ti-tick'},axisNumber(tick));
@@ -250,6 +266,10 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
    const minX=logValues.length?Math.min(...logValues):0,maxX=logValues.length?Math.max(...logValues):1;
    const slot=(right-left)/Math.max(1,points.length);
    xs=points.map((_,i)=>vals?left+(right-left)*(maxX===minX?.5:(Math.log1p(Math.max(0,vals[i]||0))-minX)/(maxX-minX)):kind==='bar'?left+slot*(i+.5):left+(right-left)*(points.length===1?.5:i/(points.length-1)));
+   if(referenceBand&&kind==='bar')for(let i=0;i<points.length;i++){
+    const lo=points[i][referenceBand.low],hi=points[i][referenceBand.high];if(!finite(lo)||!finite(hi))continue;
+    svg(doc,svgEl,'rect',{x:xs[i]-slot*.47,y:y(hi),width:slot*.94,height:Math.max(1,y(lo)-y(hi)),fill:'#a9c8b3',opacity:.65,rx:Math.min(3,slot/4)});
+   }
    const tickCount=Math.min(points.length,width<420?4:6),tickIndices=new Set(Array.from({length:tickCount},(_,i)=>Math.round(i*(points.length-1)/Math.max(1,tickCount-1))));
    for(const i of tickIndices){
     const anchor=i===0?'start':i===points.length-1?'end':'middle';
@@ -276,7 +296,7 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
       svg(doc,svgEl,'circle',{cx:xs[i],cy:y(points[i][s.key]),r:s.markerFill?4:2.5,fill:s.markerFill||s.color,stroke:s.markerFill?s.color:'none','stroke-width':1.5});
     }
    }
-   marker=svg(doc,svgEl,'g',{'pointer-events':'none'});dimensions={top,bottom,y};select(selected);
+   marker=svg(doc,svgEl,'g',{'pointer-events':'none'});dimensions={top,bottom,y};select(selected,false);
    svgEl.addEventListener('click',e=>{
     const rect=svgEl.getBoundingClientRect(),px=(e.clientX-rect.left)*width/Math.max(1,rect.width);
     let best=0;for(let i=1;i<xs.length;i++)if(Math.abs(xs[i]-px)<Math.abs(xs[best]-px))best=i;select(best);
@@ -293,7 +313,7 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
    const t=make(doc,'table','ti-table'),head=make(doc,'thead'),hr=make(doc,'tr');
    hr.append(make(doc,'th','',xLabel));for(const s of series)hr.append(make(doc,'th','',s.label));head.append(hr);t.append(head);
    const body=make(doc,'tbody');for(const p of points.slice(page*pageSize,(page+1)*pageSize)){
-    const row=make(doc,'tr');row.append(make(doc,'th','',xText(p)));for(const s of series)row.append(make(doc,'td','',yText(p[s.key])));body.append(row);
+    const row=make(doc,'tr');row.append(make(doc,'th','',xText(p)));for(const s of series)row.append(make(doc,'td','',valueText(p[s.key],p,s)));body.append(row);
    }t.append(body);tableHost.append(t);
    if(pages>1){const nav=make(doc,'div','ti-table-nav');const prev=btn(tr('previousPage'),'ti-secondary',()=>{page--;drawTable();});prev.disabled=page===0;
     const next=btn(tr('nextPage'),'ti-secondary',()=>{page++;drawTable();});next.disabled=page===pages-1;nav.append(prev,make(doc,'span','',page+1+' / '+pages),next);tableHost.append(nav);}
@@ -377,14 +397,15 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
   stats.append(stat(tr('current'),num(l.current,1),tr(l.status||'unknown'),'ti-stat-primary'));
   if(l.range)stats.append(stat(tr('range'),num(l.range.low,0)+' – '+num(l.range.high,0),tr('estimate'),'ti-stat-compare'));
   s.append(stats);
-  const points=l.weeks.map(w=>({...w,value:w.complete?w.load:w.knownLoad}));
+  const points=l.weeks.map(w=>({...w,value:w.complete?w.load:w.knownLoad,low:w.reference?.low??null,high:w.reference?.high??null}));
   chart(s,{points,series:[{key:'value',label:tr('known'),color:COLORS.load}],kind:'bar',
+   referenceBand:{low:'low',high:'high',label:tr('referenceBand')},
    xText:w=>date(w.start)+' – '+date(w.end),xShort:w=>shortDate(w.start),yText:v=>num(v,1),yLabel:tr('known')+' · '+basisText(l.basis),
-   extraText:w=>num(w.measuredCount,0)+' / '+num(w.rideCount,0)+' '+tr('ofRides')+(w.complete?'':' · '+tr('partial'))});
+   extraText:w=>num(w.measuredCount,0)+' / '+num(w.rideCount,0)+' '+tr('ofRides')+' · '+num(w.referenceWeeks,0)+' '+tr('week')+(w.complete?'':' · '+tr('partial'))});
   return s;
  }
  function balanceSection(model){
-  const s=section(tr('balance'),tr('balanceHint')+' '+tr('estimate'),'ti-balance-section'),b=model.balance;
+  const s=section(tr('balanceView'),tr('balanceViewHint')+' '+tr('balanceHint')+' '+tr('estimate'),'ti-balance-section'),b=model.balance;
   s.append(basisBadge(b.basis));
   if(b.latest){
    const stats=make(doc,'div','ti-balance-stats');
@@ -396,8 +417,44 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
     s.append(make(doc,'p','ti-zone-note',tr('balanceStatusHint')));
    }
   }
-  chart(s,{points:b.points,series:['fitness','fatigue','form'].map(k=>({key:k,label:tr(k),color:COLORS[k]})),
-   xText:p=>date(p.day),xShort:p=>shortDate(p.day),yText:v=>num(v,1),yLabel:tr('balance')});
+  const controls=make(doc,'div','ti-balance-controls'),mode=make(doc,'fieldset','ti-fieldset'),segments=make(doc,'div','ti-segments');
+  mode.append(make(doc,'legend','ti-field-label',tr('formUnit')));
+  for(const [key,label] of [['percent','formPercent'],['points','formPoints']]){
+   const button=focusKey(btn(tr(label),'ti-segment',()=>change(()=>{state.formUnit=key;},{cancel:false,key:'form-'+key})),'form-'+key);
+   button.setAttribute('aria-pressed',String(state.formUnit===key));segments.append(button);
+  }
+  mode.append(segments);controls.append(mode);
+  const show=make(doc,'label','ti-check'),check=focusKey(make(doc,'input'),'show-daily-load');check.type='checkbox';check.checked=state.showDailyLoad;
+  check.addEventListener('change',()=>change(()=>{state.showDailyLoad=check.checked;},{cancel:false,key:'show-daily-load'}));show.append(check,doc.createTextNode(tr('showLoad')));controls.append(show);s.append(controls);
+  if(!b.points.length){s.append(make(doc,'p','ti-empty',tr('noData')));return s;}
+  let index=b.points.findIndex(p=>p.day===state.balanceDay);if(index<0)index=b.points.length-1;
+  const cursor=make(doc,'div','ti-balance-cursor'),label=make(doc,'label','ti-point-label',tr('selectDay')),slider=focusKey(make(doc,'input','ti-slider'),'balance-day');
+  slider.type='range';slider.min='0';slider.max=String(b.points.length-1);slider.step='1';label.append(slider);
+  const output=make(doc,'output','ti-point-output');cursor.append(label,output);s.append(cursor);
+  const percent=state.formUnit==='percent',formatPoints=v=>num(v,1),formatPercent=v=>finite(v)?num(v,1)+'%':'—';
+  const points=b.points.map(p=>({...p,formDisplay:percent&&finite(p.formRatio)?Math.max(-100,Math.min(100,p.formRatio*100)):percent?null:p.form}));
+  const group={index,listeners:new Set(),onChange:i=>describe(i)};
+  function describe(i){const p=points[i];state.balanceDay=p.day;slider.value=String(i);
+   const parts=[date(p.day),tr('fitness')+' '+formatPoints(p.fitness),tr('fatigue')+' '+formatPoints(p.fatigue),
+    tr('form')+' '+(percent?formatPercent(finite(p.formRatio)?100*p.formRatio:null):formatPoints(p.form)),tr('dailyLoad')+' '+formatPoints(p.load)];
+   output.textContent=parts.join(' · ');slider.setAttribute('aria-valuetext',output.textContent);
+  }
+  slider.addEventListener('input',()=>{group.index=Number(slider.value);for(const select of group.listeners)select(group.index,false);describe(group.index);});
+  describe(index);
+  const common={points,sharedSelection:group,hideControls:true,xText:p=>date(p.day),xShort:p=>shortDate(p.day)};
+  function lane(title){const el=make(doc,'div','ti-balance-lane');el.append(make(doc,'h4','ti-subtitle',title));s.append(el);return el;}
+  chart(lane(tr('fitness')+' / '+tr('fatigue')),{...common,series:['fitness','fatigue'].map(k=>({key:k,label:tr(k),color:COLORS[k]})),yText:formatPoints,yLabel:basisText(b.basis)});
+  const formLane=lane(tr('form')+' · '+tr(percent?'formPercent':'formPoints'));
+  const bands=percent?[
+   {low:-100,high:-60,color:'#f7dfda'},{low:-60,high:-15,color:'#fbeddc'},{low:-15,high:20,color:'#e4f2e7'},
+   {low:20,high:60,color:'#e4eff7'},{low:60,high:100,color:'#edf1f4'}]:[];
+  chart(formLane,{...common,series:[{key:'formDisplay',label:tr('form'),color:COLORS.form}],
+   yText:percent?formatPercent:formatPoints,yLabel:tr(percent?'formPercent':'formPoints'),
+   valueText:(v,p)=>percent?formatPercent(finite(p.formRatio)?100*p.formRatio:null):formatPoints(v),horizontalBands:bands,
+   axisBounds:percent?{low:-100,high:100,ticks:[-100,-60,-15,0,20,60,100]}:null});
+  if(percent)formLane.append(make(doc,'p','ti-zone-note',tr('bandHint')+' '+tr('percentClip')));
+  if(state.showDailyLoad)chart(lane(tr('dailyLoad')),{...common,series:[{key:'load',label:tr('dailyLoad'),color:COLORS.load}],
+   kind:points.length<=180?'bar':'line',yText:formatPoints,yLabel:basisText(b.basis)});
   return s;
  }
  function basisText(basis){return tr(basis==='relative'?'basisRelative':basis==='power'?'basisPower':'basisUnknown');}
@@ -448,11 +505,61 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
   }
   s.append(layout);return s;
  }
+ function zoneHistorySection(model){
+  const s=section(tr('zoneHistory'),tr('zoneHistoryHint'),'ti-zone-history'),history=model.zoneHistory;
+  const controls=make(doc,'div','ti-balance-controls'),kind=make(doc,'fieldset','ti-fieldset'),segments=make(doc,'div','ti-segments');
+  kind.append(make(doc,'legend','ti-field-label',tr('metric')));
+  for(const key of ['power','heart']){
+   const b=focusKey(btn(tr(key),'ti-segment',()=>change(()=>{state.zoneKind=key;},{cancel:false,key:'zone-'+key})),'zone-'+key);
+   b.setAttribute('aria-pressed',String(state.zoneKind===key));segments.append(b);
+  }
+  kind.append(segments);controls.append(kind);
+  const group=pickOptions(['auto','week','month'],state.zoneGrouping,v=>change(()=>{state.zoneGrouping=v;state.zoneDay='';},{cancel:false,key:'zone-group'}),'zone-group',{week:'weekGroup',month:'monthGroup'});
+  controls.append(field(tr('grouping'),group));s.append(controls,make(doc,'p','ti-zone-note',tr('zoneBandHint')));
+  const periods=history.periods;
+  if(!periods.some(p=>p[state.zoneKind]?.measuredSeconds>0)){
+   s.append(make(doc,'p','ti-empty',tr(state.zoneKind==='heart'&&!state.maxHeartRate?'hrHint':state.zoneKind==='power'?'ftpHint':'noMeasured')));return s;
+  }
+  const plot=make(doc,'div','ti-zone-history-plot'),nav=make(doc,'div','ti-table-nav'),detail=make(doc,'div','ti-zone-history-detail');s.append(plot,nav,detail);
+  const names=['lowZone','middleZone','highZone'],colors=['#24846e','#d29a37','#b94d3b'];
+  const legend=make(doc,'div','ti-legend');
+  for(let i=0;i<4;i++){const item=make(doc,'span','ti-legend-item'),dot=make(doc,'i','ti-dot');dot.style.background=colors[i]||'#b9c9c0';item.append(dot,doc.createTextNode(tr(i<3?names[i]:'unknownTime')));legend.append(item);}
+  s.append(legend);
+  const pageSize=24,pages=Math.ceil(periods.length/pageSize);
+  let selected=periods.findIndex(p=>p.start===state.zoneDay);if(selected<0)selected=periods.findLastIndex(p=>p[state.zoneKind]?.measuredSeconds>0);
+  let page=Math.floor(selected/pageSize);
+  function draw(){
+   plot.replaceChildren();nav.replaceChildren();detail.replaceChildren();
+   const axis=make(doc,'div','ti-zone-history-axis');for(const v of [100,75,50,25,0])axis.append(make(doc,'span','',v+'%'));
+   const scroller=make(doc,'div','ti-zone-history-scroll'),columns=make(doc,'div','ti-zone-history-columns');
+   for(let i=page*pageSize;i<Math.min(periods.length,(page+1)*pageSize);i++){
+    const p=periods[i],z=p[state.zoneKind],total=z?(z.measuredSeconds+z.unknownSeconds):0;
+    const b=btn('','ti-zone-history-column',()=>{selected=i;state.zoneDay=p.start;draw();});
+    b.setAttribute('aria-pressed',String(i===selected));b.setAttribute('aria-label',date(p.start)+' – '+date(p.end)+' · '+(z?duration(z.measuredSeconds):tr('noMeasured')));
+    const stack=make(doc,'span','ti-zone-history-stack');
+    if(total>0&&z.measuredSeconds>0){for(let j=0;j<4;j++){
+     const secs=j<3?z.seconds[j]:z.unknownSeconds,part=make(doc,'i');part.style.height=(100*secs/total)+'%';part.style.background=colors[j]||'#b9c9c0';stack.append(part);
+    }}
+    b.append(stack,make(doc,'span','ti-zone-history-label',shortDate(p.start)));columns.append(b);
+   }
+   scroller.append(columns);plot.append(axis,scroller);
+   if(pages>1){const prev=btn(tr('previousPage'),'ti-secondary',()=>{page--;selected=page*pageSize;state.zoneDay=periods[selected].start;draw();});prev.disabled=page===0;
+    const next=btn(tr('nextPage'),'ti-secondary',()=>{page++;selected=page*pageSize;state.zoneDay=periods[selected].start;draw();});next.disabled=page===pages-1;nav.append(prev,make(doc,'span','',page+1+' / '+pages),next);}
+   const p=periods[selected],z=p?.[state.zoneKind];if(!p||!z){detail.append(make(doc,'p','ti-zone-note',tr('noMeasured')));return;}
+   detail.append(make(doc,'strong','',date(p.start)+' – '+date(p.end)));
+   if(!z.measuredSeconds){detail.append(make(doc,'p','ti-zone-note',tr('noMeasured')));return;}
+   const stats=make(doc,'div','ti-stats');for(let i=0;i<3;i++)stats.append(stat(tr(names[i]),duration(z.seconds[i]),z.measuredSeconds?num(100*z.seconds[i]/z.measuredSeconds,1)+'%':'—'));
+   stats.append(stat(tr('unknownTime'),duration(z.unknownSeconds)));detail.append(stats,make(doc,'p','ti-zone-note',num(z.rideCount,0)+' / '+num(p.rideCount,0)+' '+tr('zoneRides')+(z.estimated?' · '+tr('estimate'):'')));
+  }
+  draw();return s;
+ }
  function profileSection(model){
   const s=section(tr('profile'),tr('profileHint')+' '+tr('all')+'.','ti-profile-section'),p=model.profile;
+  const window=pickOptions([4,8,12,26,52],state.profileWeeks,v=>change(()=>{state.profileWeeks=Number(v);},{cancel:false,key:'profile-window'}),'profile-window',{'4':'last4','8':'last8','12':'last12','26':'last26','52':'last52'});
+  s.append(field(tr('profileWindow'),window),make(doc,'p','ti-zone-note',date(p.recentStart)+' – '+date(p.recentEnd)));
   if(finite(p.activityCount)&&finite(p.selectedRideCount))s.append(make(doc,'p','ti-zone-note',num(p.activityCount,0)+' / '+num(p.selectedRideCount,0)+' '+tr('profileCoverage')));
   if(p.estimated)s.append(make(doc,'p','ti-zone-note',tr('profileEstimate')));
-  chart(s,{points:p.points,series:[{key:'recent',label:tr('recent'),color:COLORS.recent,dash:'6 4',layer:1,markerFill:'#fff'},{key:'all',label:tr('all'),color:COLORS.all}],
+  chart(s,{points:p.points,series:[{key:'recent',label:tr('profileWindow'),color:COLORS.recent,dash:'6 4',layer:1,markerFill:'#fff'},{key:'all',label:tr('all'),color:COLORS.all}],
    xText:x=>duration(x.seconds),xShort:x=>x.seconds>=60?num(x.seconds/60,x.seconds%60?1:0)+'m':num(x.seconds,0)+'s',
    xNumber:x=>x.seconds,yText:v=>finite(v)?num(v,0)+' W':'—',yLabel:tr('power')+' (W)',xLabel:tr('duration'),
    actions:[{idKey:'recentRideId',label:'openRecentRide'},{idKey:'rideId',label:'openAllRide'}]});
@@ -576,6 +683,13 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
     if(Array.isArray(initialState.types))state.types=TYPES.filter(t=>initialState.types.includes(t));
     if(typeof initialState.compare==='boolean')state.compare=initialState.compare;
     if(LOAD_MODES.includes(initialState.loadMode))state.loadMode=initialState.loadMode;
+    if(['percent','points'].includes(initialState.formUnit))state.formUnit=initialState.formUnit;
+    if(typeof initialState.showDailyLoad==='boolean')state.showDailyLoad=initialState.showDailyLoad;
+    if(dayValid(initialState.balanceDay))state.balanceDay=initialState.balanceDay;
+    if([4,8,12,26,52].includes(initialState.profileWeeks))state.profileWeeks=initialState.profileWeeks;
+    if(['power','heart'].includes(initialState.zoneKind))state.zoneKind=initialState.zoneKind;
+    if(['auto','week','month'].includes(initialState.zoneGrouping))state.zoneGrouping=initialState.zoneGrouping;
+    if(dayValid(initialState.zoneDay))state.zoneDay=initialState.zoneDay;
     if(typeof initialState.month==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(initialState.month))state.month=initialState.month;
     if(METRICS.includes(initialState.monthMetric))state.monthMetric=initialState.monthMetric;
     if(Number.isInteger(initialState.maxHeartRate)&&initialState.maxHeartRate>=80&&initialState.maxHeartRate<=240)state.maxHeartRate=initialState.maxHeartRate;
@@ -598,7 +712,7 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
   if(data.ftpUnavailable)root.append(make(doc,'p','ti-warning',tr('ftpHint')));
   if(!selectedTypes(data).length){root.append(make(doc,'p','ti-empty',tr('chooseType')));return;}
   root.append(progressSection(model),detailPanel());
-  const middle=make(doc,'div','ti-middle');middle.append(loadSection(model),balanceSection(model));root.append(middle,zoneSection(model),profileSection(model),monthlySection(data,{start:model.range.start,end:shiftDay(model.range.end,1)}));
+  root.append(balanceSection(model),loadSection(model),zoneSection(model),zoneHistorySection(model),profileSection(model),monthlySection(data,{start:model.range.start,end:shiftDay(model.range.end,1)}));
   if(focus){let target=root.querySelector('[data-ti-focus="'+focus+'"]');if(target?.disabled&&focus==='load')target=progressNode;if(target&&!target.disabled)target.focus({preventScroll:true});}
  }
  render();
