@@ -8,6 +8,8 @@ http.createServer((req,res)=>{
  let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);}catch{res.writeHead(400);res.end();return;}
  let file=null;
  if(pathname==='/analysis-records-browser.html')file=path.join(__dirname,'fixtures','analysis-records-browser.html');
+ else if(pathname==='/analysis-studio-browser.html')file=path.join(__dirname,'fixtures','analysis-studio-browser.html');
+ else if(pathname==='/locales.json')file=path.join(root,'locales.json');
  else if(pathname==='/strava-enrichment-browser.html')file=path.join(__dirname,'fixtures','strava-enrichment-browser.html');
  else if(pathname.startsWith('/assets/')&&!pathname.split('/').some(p=>p.startsWith('.'))){
   const candidate=path.resolve(root,'.'+pathname);
