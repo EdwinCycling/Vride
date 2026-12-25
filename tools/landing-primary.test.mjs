@@ -19,7 +19,7 @@ test('Strava sync and Settings tiles follow the four product tiles in the same c
 });
 test('bottom row uses the same grid and height as the product tiles; Strava cockpit uses server counts',()=>{
   const css=readFileSync(new URL('../assets/landing-primary.css',import.meta.url),'utf8');
-  assert.match(css,/#landing \.launcher-entries\{grid-auto-rows:1fr\}/);assert.match(css,/#landing \.launcher-entry\{box-sizing:border-box;min-width:0\}/);
+  assert.match(css,/#landing \.launcher-entries\{grid-auto-rows:auto;align-items:start\}/);assert.match(css,/#landing \.launcher-entry\{box-sizing:border-box;min-width:0\}/);
   assert.match(css,/launcher-entry--strava\{grid-template-columns:64px minmax\(0,1fr\) auto 32px;/);
   const tile=html.slice(html.indexOf('id="stravaHomeTile"'),html.indexOf('id="openSettingsTile"'));
   assert.match(tile,/<\/span>\s*<span class="launcher-entry-actions"><button id="stravaHomeSync"[^>]*>[^<]*<\/button><\/span>\s*<span class="launcher-entry-arrow"/);

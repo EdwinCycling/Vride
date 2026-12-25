@@ -159,6 +159,18 @@ test('checkpoint columns keep places and weather but never coordinates',()=>{
   assert.equal(compactCheckpoints([],null,null),null);
 });
 
+test('checkpoint columns read weather from the station lookup result object ({checkpoints:[...]})',()=>{
+  const points=[{kind:'start',latitude:52.1,longitude:5.1},{kind:'end',latitude:52.2,longitude:5.2}];
+  const weather={kind:'nearest-station-observations',notOnBikeSensors:true,checkpoints:[
+    {kind:'start',status:'observed',observation:{temperatureC:7,windSpeedMps:5,observedAt:'2026-12-01T08:00:00Z'},station:{id:'260',name:'De Bilt',distanceKm:3}},
+    {kind:'end',status:'observed',observation:{temperatureC:8,windSpeedMps:4},station:{id:'260',name:'De Bilt',distanceKm:4}}]};
+  const cols=compactCheckpoints(points,[{kind:'start',place:{name:'Utrecht',source:'BAG'}}],weather);
+  assert.equal(cols[0].temperatureC,7);assert.equal(cols[0].weatherStationName,'De Bilt');assert.equal(cols[0].geoPlace,'Utrecht');
+  assert.equal(cols[1].temperatureC,8);
+  assert.equal(compactCheckpoints(points,null,{kind:'nearest-station-observations',checkpoints:[]})[0].temperatureC,null);
+  assert.equal(compactCheckpoints(points,null,null)[0].temperatureC,null);
+});
+
 test('manual "Sync nu" before start() or after a reset binds the owner and runs instead of doing nothing',async()=>{
   const h=harness();
   const first=await h.sync.cycle({reason:'manual'});

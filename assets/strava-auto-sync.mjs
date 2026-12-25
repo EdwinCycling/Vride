@@ -38,10 +38,12 @@ const clip=(v,n=200)=>String(v??'').slice(0,n);
  * Values the source does not provide stay null; nothing is estimated here. */
 export function compactCheckpoints(points,labels,observations){
   if(!Array.isArray(points)||!points.length)return null;
+  // lookupWeather resolves to {kind:'nearest-station-observations',checkpoints:[...]}, not a bare array.
+  const obsList=Array.isArray(observations)?observations:(Array.isArray(observations?.checkpoints)?observations.checkpoints:null);
   return points.slice(0,3).map(p=>{
     const kind=clip(p?.kind,20)||null;
     const columns=stravaCheckpointColumns(Array.isArray(labels)?labels.find(l=>l?.kind===p?.kind):null,
-      Array.isArray(observations)?observations.find(o=>o?.kind===p?.kind):null,null);
+      obsList?obsList.find(o=>o?.kind===p?.kind):null,null);
     delete columns.latitude;delete columns.longitude;
     return {kind,...columns};
   });
