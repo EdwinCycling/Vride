@@ -131,3 +131,24 @@
 #stravaSyncDialog .strava-sync-enrich-bar[hidden]{display:none}
 #stravaSyncDialog .strava-sync-enrich-foot{margin:9px 0 0;font-size:11px;line-height:1.4;color:#f3dccd99}
 @media(max-width:760px){#stravaSyncDialog .strava-sync-enrich-grid{grid-template-columns:minmax(0,1fr)}#landing .launcher-entry--strava[data-busy=yes]{padding-top:18px;padding-bottom:18px}}
+
+/* "Strava not synced yet" prompt on Analyse / Training, styled like the Strava sync dialog. */
+#stravaUnsyncedDialog{width:min(94vw,520px);max-height:90vh;padding:0;border:1px solid #a9673f;border-radius:20px;background:#22150f;color:#fbefe7;overflow:auto;box-shadow:0 12px 60px #0009}
+#stravaUnsyncedDialog::backdrop{background:#120b08b8}
+#stravaUnsyncedDialog .strava-sync-dialog-head{display:flex;justify-content:space-between;gap:16px;padding:20px 22px 4px}
+#stravaUnsyncedDialog small{color:#ffb98c;font-weight:700;letter-spacing:.08em}
+#stravaUnsyncedDialog h2{margin:2px 0 6px;font-size:24px}
+#stravaUnsyncedDialog .strava-unsynced-body{margin:4px 22px 6px;color:#f3dccd;font-size:15px;line-height:1.5}
+#stravaUnsyncedDialog .strava-sync-close{align-self:start;width:34px;height:34px;border:1px solid #ffffff42;border-radius:50%;background:transparent;color:#fff;font-size:20px;cursor:pointer}
+#stravaUnsyncedDialog .strava-unsynced-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:14px 22px 20px}
+#stravaUnsyncedDialog .strava-unsynced-actions button{min-height:42px;padding:9px 16px;border:1px solid #ffffff42;border-radius:999px;background:#ffffff14;color:#fff;font:inherit;font-size:14px;cursor:pointer}
+#stravaUnsyncedDialog .strava-unsynced-actions .strava-sync-primary{background:#fc4c02;border-color:#fc4c02;font-weight:700}
+#stravaUnsyncedDialog button:focus-visible{outline:3px solid #ffd2b8;outline-offset:2px}
+@media(max-width:480px){#stravaUnsyncedDialog .strava-unsynced-actions{display:grid}#stravaUnsyncedDialog .strava-unsynced-actions button{width:100%}}
+/* Stable Strava tile while it updates: reserve two lines for the live status and enrichment text and
+   use fixed-width digits, so changing ride names and counts do not shift the tile (and the grid) up and down. */
+#landing .launcher-entry--strava .strava-cockpit-status,#landing .launcher-entry--strava .strava-cockpit-count,#landing .launcher-entry--strava .strava-home-enrich,#landing .launcher-entry--strava .launcher-entry-error{font-variant-numeric:tabular-nums}
+#landing .launcher-entry--strava[data-busy=yes] .strava-cockpit-status{min-height:calc(2 * 1.35em + 6px);align-content:flex-start}
+#landing .launcher-entry--strava[data-busy=yes] .strava-cockpit-count{min-height:1.4em}
+#landing .launcher-entry--strava[data-busy=yes] .strava-home-enrich:not([hidden]){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:calc(2 * 1.45em + 12px + 2px)}
+#landing .launcher-entry--strava[data-busy=yes] .launcher-entry-error:not([hidden]){min-height:1.3em}
