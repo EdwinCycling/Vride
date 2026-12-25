@@ -1977,7 +1977,7 @@ import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
 import { createRoadsideLife } from './assets/ride-roadside-life.js?v=11';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
-import { circuitContinuationIds, establishLapStop, limitLapAdvance, normalizeLapEndMode } from './assets/world-lap-plan.mjs?v=1';
+import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=2';
 import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset } from './assets/ride-cornering.js?v=3';
 import { createCockpitEffortMotion } from './assets/cockpit-effort-motion.mjs';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=4';
@@ -2034,7 +2034,7 @@ import { createOneKmOvalCurve, createLapTimingState, updateLapTiming, getLapTimi
 import { createOneKmTrackVisuals, TRACK_SURFACE_WIDTH_METERS } from './assets/one-km-track-scene.js';
 import { mountTrackLapHud, renderOneKmTrackPreview } from './assets/track-lap-ui.js';
 import { createOutsideWeather,normalizeOutsidePreference,OUTSIDE_WEATHER_SOURCE } from './assets/outside-weather.mjs';
-import { warmupPlan,formatWarmupFinish,warmupLabel,warmupMetric,createWarmupCadencePhase,validWarmupCadence,warmupCadenceFreshnessMs,createWarmupPowerGate } from './assets/warmup-cockpit.mjs?v=3';
+import { warmupPlan,formatWarmupFinish,warmupLabel,warmupMetric,createWarmupCadencePhase,validWarmupCadence,warmupCadenceFreshnessMs,createWarmupPowerGate } from './assets/warmup-cockpit.mjs?v=4';
 import { getPienzaClimbs, getConnectorClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=4';
 import { mountClimbEventHud } from './assets/climb-event-ui.js?v=4';
 import { summarizeClimbTelemetry, resolveClimbResultMetrics, routeMapZoom, climbHeightGained } from './assets/climb-telemetry.mjs?v=1';
@@ -8113,17 +8113,21 @@ for(const id of ['worldMapDialog','timeTrialDialog','gpxImportDialog','indoorRid
 $('indoorGpxHost').append($('creator'));$('creator').classList.add('open');$('indoorTerrainHost').append($('terrainProfilePicker'));$('terrainProfilePicker').hidden=false;$('indoorWindHost').append($('landingWindLevel').closest('.wind-settings'));$('indoorWindHost').querySelector('small')?.remove();
 let selectedTimeTrialId = new URLSearchParams(location.search).get('trial') || '';
 const LAP_GOAL_SESSION_KEY='vride-lap-goal', LAP_END_SESSION_KEY='vride-lap-end';
-function setLapEndSelection(routeId, mode) {
-  try { sessionStorage.setItem(LAP_END_SESSION_KEY,JSON.stringify({routeId,mode:normalizeLapEndMode(mode)})); } catch {}
+let rememberedLapSelection = null;
+function setLapEndSelection(routeId, mode, goalEnabled=true) {
+  rememberedLapSelection = createLapPlanSelection(routeId,mode,goalEnabled);
+  try { sessionStorage.setItem(LAP_END_SESSION_KEY,JSON.stringify(rememberedLapSelection)); } catch {}
 }
-function readLapEndSelection() {
+function readLapSelection({consume=false}={}) {
   const activeId=worldSelectedCircuit?.id || COURSE;
-  try {
-    const selection=JSON.parse(sessionStorage.getItem(LAP_END_SESSION_KEY)||'null');
-    if(selection?.routeId!==activeId) return 'continue';
-    sessionStorage.removeItem(LAP_END_SESSION_KEY);
-    return normalizeLapEndMode(selection.mode);
-  } catch { return 'continue'; }
+  let stored=null;
+  try { stored=JSON.parse(sessionStorage.getItem(LAP_END_SESSION_KEY)||'null'); } catch {}
+  const matchingStored=stored?.routeId===activeId;
+  const choice=matchingStored?stored:rememberedLapSelection?.routeId===activeId?rememberedLapSelection:null;
+  const selection=resolveLapPlanSelection(activeId,choice,readCircuitGoal());
+  if(selection.matched)rememberedLapSelection=choice;
+  if(consume&&matchingStored)try { sessionStorage.removeItem(LAP_END_SESSION_KEY); } catch {}
+  return selection;
 }
 let activeLapStop = null;
 function readCircuitGoal() {
@@ -8195,7 +8199,7 @@ function updateRouteStartPrompt() {
   if (!connected && settings.startWhenPedaling) {
     $('routeStartStatus').textContent += ' ' + rideUiText('Pedal start after pairing: {watts} W for 2 seconds.').replace('{watts}', settings.startPedalWatts);
   }
-  updateLapGoalPicker('cockpitLapGoalPicker', !!activeLapLength());
+  updateLapGoalPicker('cockpitLapGoalPicker', !!activeLapLength()&&readLapSelection().goalEnabled);
   const action = $('routeStartAction');
   action.textContent = rideUiText(connected ? 'Start ride' : 'Connect trainer');
   action.disabled = !connected && (!navigator.bluetooth || bike.busyJoin);
@@ -9069,6 +9073,7 @@ const ETA_METRIC_FIELDS = {etaMinutes:'etaSeconds',routeDistancePct:'distancePct
 let etaHudActivity = null, etaHudTracker = null, etaHudQuality = 'unknown', etaHudStartStation = 0;
 function etaHudPlan(activity) {
   const itinerary = WORLD_ROUTE ? selectedWorldItinerary() : null;
+  if(activity.lapGoalEnabled===false&&(worldSelectedCircuit||(!WORLD_ROUTE&&LOOP_ROUTE)))return null; // explicitly unbounded loop
   const span = WORLD_ROUTE ? null : rideEtaDrivenSpan({length:LEN,start:etaHudStartStation,loop:LOOP_ROUTE});
   const length = WORLD_ROUTE ? itinerary?.distanceMeters : span?.distanceMeters;
   if (!Number.isFinite(length) || length <= 0) return null; // free rides and already-ended open paths have no target
@@ -9646,13 +9651,13 @@ function renderWarmupCockpit(){
  if(now-warmupRefreshAt<250&&warmupDisplayedKey.startsWith(lang+'|'))return;warmupRefreshAt=now;
  const fresh=connected&&now-telemetry.wattsAt<=2600, hr=now-telemetry.hrAt<=3200?telemetry.live.heartRate:null,speed=fresh&&telemetry.sources.trainerSpeed?telemetry.live.trainerSpeed:null;
  $('warmupCadence').textContent=warmupMetric(cadence,'rpm',0,lang);$('warmupHeartRate').textContent=warmupMetric(hr,'bpm',0,lang);$('warmupSpeed').textContent=warmupMetric(speed,'km/h',1,lang);
- const laps=activeLapLength()?readCircuitGoal():null, routeId=worldSelectedCircuit?.id||COURSE;let lapMode='continue';try{const selection=JSON.parse(sessionStorage.getItem(LAP_END_SESSION_KEY)||'null');if(selection?.routeId===routeId)lapMode=normalizeLapEndMode(selection.mode);}catch{}
- const free=WORLD_ROUTE&&!selectedWorldItinerary(), incomplete=FRANCE_QA||QA_SELLA||(COURSE==='custom'&&real?.gpxElevationAvailable===false), mode=worldSelectedTrial?'tt':laps?lapMode:'open';
+ const lapPlan=readLapSelection(),hasLaps=!!activeLapLength(),unbounded=hasLaps&&!lapPlan.goalEnabled,laps=hasLaps?lapPlan.goal:null,routeId=worldSelectedCircuit?.id||COURSE,lapMode=lapPlan.mode;
+ const free=WORLD_ROUTE&&!selectedWorldItinerary(), incomplete=FRANCE_QA||QA_SELLA||(COURSE==='custom'&&real?.gpxElevationAvailable===false), mode=worldSelectedTrial?'tt':unbounded?'unbounded':laps?lapMode:'open';
  const key=JSON.stringify([routeId,laps,mode,settings.ftp,settings.weight,settings.targetPowerW,settings.weather,settings.windBeaufort,settings.worldWindFrom,settings.rideTimeMode,HILLS,settings.pacersEnabled,free,incomplete]);
- if(key!==warmupPlanKey){warmupPlanKey=key;warmupPlanData=warmupPlan({free,incomplete,laps,mode,eta:free||incomplete?null:etaHudPlan({lapGoal:laps||1}),climbs:free||incomplete?[]:warmupSelectedClimbs()});}
+ if(key!==warmupPlanKey){warmupPlanKey=key;warmupPlanData=warmupPlan({free,incomplete,unbounded,laps,mode,eta:free||incomplete||unbounded?null:etaHudPlan({lapGoal:laps||1,lapGoalEnabled:!unbounded}),climbs:free||incomplete?[]:warmupSelectedClimbs()});}
  const data=warmupPlanData,displayKey=lang+'|'+key;
- if(displayKey!==warmupDisplayedKey){warmupDisplayedKey=displayKey;for(const e of pedalStartPrompt.querySelectorAll('[data-warmup-label]'))e.textContent=tr(e.dataset.warmupLabel);$('warmupRouteName').textContent=free?(worldRouteRuntimeGraph.nodes.find(n=>n.id===worldRouteChoice.startId)?.label||tr('Free ride')):selectedRouteLabel();$('warmupRouteMode').textContent=free?tr('Free ride'):mode==='tt'?tr('Time trial'):laps?`${tr('Laps')}: ${laps} · ${tr(mode==='stop'?'Stop after goal':'Continue after goal')}`:tr('Open route');
- $('warmupRouteDetails').hidden=free||incomplete;$('warmupRouteDetails').style.display=free||incomplete?'none':'grid';$('warmupDistance').textContent=warmupMetric(data.distanceMeters===null?null:data.distanceMeters/1000,'km',1,lang);$('warmupAscent').textContent=warmupMetric(data.ascentMeters,'m',0,lang);$('warmupDuration').textContent=data.estimatedSeconds===null?'—':fmtTime(data.estimatedSeconds);$('warmupPlanNote').textContent=free?tr('No fixed target'):incomplete?tr('Source incomplete'):tr('Goal estimate, not guaranteed finish');
+ if(displayKey!==warmupDisplayedKey){warmupDisplayedKey=displayKey;for(const e of pedalStartPrompt.querySelectorAll('[data-warmup-label]'))e.textContent=tr(e.dataset.warmupLabel);$('warmupRouteName').textContent=free?(worldRouteRuntimeGraph.nodes.find(n=>n.id===worldRouteChoice.startId)?.label||tr('Free ride')):selectedRouteLabel();$('warmupRouteMode').textContent=free?tr('Free ride'):mode==='tt'?tr('Time trial'):unbounded?tr('Unlimited laps'):laps?`${tr('Laps')}: ${laps} · ${tr(mode==='stop'?'Stop after goal':'Continue after goal')}`:tr('Open route');
+ $('warmupRouteDetails').hidden=free||incomplete||unbounded;$('warmupRouteDetails').style.display=free||incomplete||unbounded?'none':'grid';pedalStartPrompt.querySelector('[data-warmup-label="Finish if starting now"]').textContent=tr(mode==='continue'?'Target time if starting now':'Finish if starting now');$('warmupDistance').textContent=warmupMetric(data.distanceMeters===null?null:data.distanceMeters/1000,'km',1,lang);$('warmupAscent').textContent=warmupMetric(data.ascentMeters,'m',0,lang);$('warmupDuration').textContent=data.estimatedSeconds===null?'—':fmtTime(data.estimatedSeconds);$('warmupPlanNote').textContent=free||unbounded?tr('No fixed target'):incomplete?tr('Source incomplete'):tr('Goal estimate, not guaranteed finish');
  $('warmupClimbPanel').hidden=free||incomplete;const list=$('warmupClimbList');list.replaceChildren();if(!data.climbs.length)list.textContent=tr('No verified climb list');else for(const c of data.climbs){const item=document.createElement('span'),category=document.createElement('i');item.textContent=c.name+' ';category.textContent=`Cat. ${c.category}${c.status==='provisional'?'*':''}`;item.append(category);list.append(item);}
  $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(({golden:'Golden',overcast:'Overcast',rain:'Rain',mist:'Mist',starry:'Starry',random:'Random once',cycling:'Changing every 1–10 min'})[settings.weather]||settings.weather)} · ${tr('Wind')}: ${settings.windBeaufort} Bft ${settings.windBeaufort?tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(settings.pacersEnabled===false?'Off':'On')}`;
  }
@@ -11277,7 +11282,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
   if(purpose==='settings'){activeSettingsTab='ride';openSettings({refreshStrava:false});return;}
   if(route.rideOptions?.canSetRoundGoal && options.roundGoal != null) commitCircuitGoal({value:options.roundGoal});
   const routeId = options.combineRouteId || route.id;
-  setLapEndSelection(routeId,route.rideOptions?.canSetRoundGoal ? options.afterGoal : 'continue');
+  setLapEndSelection(routeId,route.rideOptions?.canSetRoundGoal ? options.afterGoal : 'continue',route.rideOptions?.canSetRoundGoal===true&&options.roundGoal!=null);
   const active=(await getLibraryRoutes()).find(r=>r.id===routeId)||route;
   await openIndoorPreparation(active,{...options,origin:{kind:'library',routeId:route.id}});
 }
@@ -11314,8 +11319,8 @@ async function openIndoorPreparationFromWorld(){const routeId=worldMapCircuitId;
 function openIndoorExtraRoutes(){const dialog=$('indoorExtraRoutesDialog');$('terrainProfilePicker').hidden=false;$('indoorChooseCustomGpx').disabled=!savedGpxRoutes.length;renderGpxLibrary();if(!dialog.open)dialog.showModal();}
 $('closeIndoorExtra').onclick=()=>{$('indoorExtraRoutesDialog').close();void openRouteLibrary();};
 $('indoorChooseTrial').onclick=()=>{$('indoorExtraRoutesDialog').close();void openTimeTrialDialog();};
-$('indoorChooseTerrain').onclick=()=>{selectedRoute='live';routeCards.forEach(c=>c.classList.toggle('selected',c.dataset.route==='live'));setLiveProfile($('landingLiveProfile').value);$('indoorExtraRoutesDialog').close();void openIndoorPreparation({name:'Terreinprofiel · '+$('landingLiveProfile').selectedOptions[0].textContent,type:'standalone',distanceMeters:3000,rideOptions:{canSetRoundGoal:true}},{origin:{kind:'extra'}});};
-$('indoorChooseCustomGpx').onclick=()=>{const route=editingGpxRoute||savedGpxRoutes[0];if(!route)return;localStorage.setItem('vride-custom-route',JSON.stringify(route));selectedRoute='custom';$('indoorExtraRoutesDialog').close();void openIndoorPreparation({name:route.name,distanceMeters:route.distanceKm*1000,ascentMeters:route.ascent,type:'standalone',rideOptions:{canSetRoundGoal:route.loop===true}},{origin:{kind:'extra'}});};
+$('indoorChooseTerrain').onclick=()=>{selectedRoute='live';setLapEndSelection('live','continue',false);routeCards.forEach(c=>c.classList.toggle('selected',c.dataset.route==='live'));setLiveProfile($('landingLiveProfile').value);$('indoorExtraRoutesDialog').close();void openIndoorPreparation({name:'Terreinprofiel · '+$('landingLiveProfile').selectedOptions[0].textContent,type:'standalone',distanceMeters:3000,rideOptions:{canSetRoundGoal:true}},{origin:{kind:'extra'}});};
+$('indoorChooseCustomGpx').onclick=()=>{const route=editingGpxRoute||savedGpxRoutes[0];if(!route)return;localStorage.setItem('vride-custom-route',JSON.stringify(route));selectedRoute='custom';setLapEndSelection('custom','continue',false);$('indoorExtraRoutesDialog').close();void openIndoorPreparation({name:route.name,distanceMeters:route.distanceKm*1000,ascentMeters:route.ascent,type:'standalone',rideOptions:{canSetRoundGoal:route.loop===true}},{origin:{kind:'extra'}});};
 $('closeIndoorSetup').onclick=()=>{indoorPreparationGeneration++;clearPendingRideStart();$('indoorRideSetupDialog').close();};
 $('indoorBackToRoutes').onclick=()=>{const previous=indoorPreparationReturn;indoorPreparationReturn=null;indoorPreparationGeneration++;clearPendingRideStart();$('indoorRideSetupDialog').close();if(previous?.kind==='world'){void openWorldMapDialog();return;}if(previous?.kind==='trial'){void openTimeTrialDialog();return;}if(previous?.kind==='extra'){openIndoorExtraRoutes();return;}if(previous?.routeId){void openRouteLibrary(previous.routeId,previous);return;}void openRouteLibrary();};
 $('indoorRideSetupDialog').addEventListener('close',()=>{$('startRide').disabled=false;});
@@ -11463,7 +11468,7 @@ function keepLocalTestTrainer(search) {
   if (testTrainerEnabled) {
     params.set('testTrainer', '1');
     // Keep only the existing loopback trainer fixture options across normal navigation.
-    for(const key of ['testSpeedKmh','testCadence','testPowerWatts','audit','debug','qaWeather']){
+    for(const key of ['testSpeedKmh','testCadence','testPowerWatts','testWarmup','audit','debug','qaWeather']){
       const value=localTestParams.get(key);
       if(value!==null)params.set(key,value);
     }
@@ -12491,10 +12496,12 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     };
     const lapLength = activeLapLength();
     if (lapLength) {
-      activity.lapGoal = readCircuitGoal();
-      activity.lapEndMode = readLapEndSelection();
+      const lapPlan=readLapSelection({consume:true});
+      activity.lapGoalEnabled=lapPlan.goalEnabled;
+      if(lapPlan.goalEnabled)activity.lapGoal=lapPlan.goal;
+      activity.lapEndMode=lapPlan.mode;
     }
-    activeLapStop = establishLapStop({mode:activity.lapEndMode,goal:activity.lapGoal,lapLength,
+    activeLapStop = establishLapStop({mode:activity.lapEndMode,goal:activity.lapGoal,goalEnabled:activity.lapGoalEnabled,lapLength,
       progress:WORLD_ROUTE ? worldRouteRuntime.getState().progressMeters : st.dist});
     routeMapVisibleSeconds=0;routeMapLastVisibleAt=null;routeMapLeafletZoom=false;
     etaHudStartStation = st.s;
@@ -13431,11 +13438,11 @@ function renderCircuitLapProgress(progressMeters, lapLength, name, now) {
   const km = meters => (meters / 1000).toLocaleString(window.ICSA_I18N?.language || 'en',
     { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const caption = worldTranslate('Lap {lap}', { lap: window.icsaActivity?.lapGoalFinished ? window.icsaActivity.lapGoal : current.lap });
-  const goal = window.icsaActivity?.lapGoal ?? readCircuitGoal();
+  const goal = window.icsaActivity?window.icsaActivity.lapGoalEnabled===false?null:window.icsaActivity.lapGoal??readCircuitGoal():readLapSelection().goal;
   const stoppedOnGoal = !!window.icsaActivity?.lapGoalFinished;
-  const goalText = stoppedOnGoal || current.lap > goal ? worldTranslate('Lap goal reached') : worldTranslate('Goal: {laps} laps', { laps: goal });
+  const goalText = goal===null?'':stoppedOnGoal || current.lap > goal ? worldTranslate('Lap goal reached') : worldTranslate('Goal: {laps} laps', { laps: goal });
   panel.hidden = false;
-  $('worldCircuitProgress').textContent = `${worldTranslate(name)} · ${caption} · ${km(stoppedOnGoal ? lapLength : current.distance)} / ${km(lapLength)} km · ${goalText}`;
+  $('worldCircuitProgress').textContent = `${worldTranslate(name)} · ${caption} · ${km(stoppedOnGoal ? lapLength : current.distance)} / ${km(lapLength)} km${goalText?' · '+goalText:''}`;
   const activity = window.icsaActivity;
   if (activity !== circuitLapDisplayActivity) {
     circuitLapDisplayActivity = activity; circuitLapPrevious = null; circuitLapNoticeEnds = 0; circuitLapStartSeconds = 0;
@@ -13453,7 +13460,7 @@ function renderCircuitLapProgress(progressMeters, lapLength, name, now) {
       notice.textContent = worldTranslate('Halfway through lap {lap} · {distance} km to go', { lap: event.lap, distance: km(lapLength / 2) });
     } else {
       notice.textContent = worldTranslate('Lap {lap} complete in {time} · Lap {next} starts', { lap: event.lap, time: formatLapTime(Math.max(0, elapsed - circuitLapStartSeconds)), next: event.next });
-      if (circuitLapGoalReached(event,goal)) notice.textContent += ' · ' + worldTranslate('Lap goal reached. Keep riding!');
+      if (goal!==null&&circuitLapGoalReached(event,goal)) notice.textContent += ' · ' + worldTranslate('Lap goal reached. Keep riding!');
       circuitLapStartSeconds = elapsed;
     }
     circuitLapNoticeEnds = now + 6500;
