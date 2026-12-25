@@ -1252,7 +1252,7 @@
 </style>
 <link rel="stylesheet" href="/controls.css">
 <link rel="stylesheet" href="/world-atlas.css?v=12">
-<link rel="stylesheet" href="/assets/route-library.css?v=5">
+<link rel="stylesheet" href="/assets/route-library.css?v=6">
 <script type="importmap">
 { "imports": {
   "three": "/assets/vendor/three/0.160.0/build/three.module.js",
@@ -11248,7 +11248,7 @@ let coastalLibraryMap=null;
 async function getLibraryRoutes() {
   if(libraryRows)return estimatedLibraryRows(libraryRows);
   const [map,data,gardena,trials,gardenaGeometry]=await Promise.all([
-    import('./assets/world-map-graph.js?v=44'), import('./assets/route-library-data.mjs?v=4'),
+    import('./assets/world-map-graph.js?v=44'), import('./assets/route-library-data.mjs?v=5'),
     import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=8'), import('./assets/gardena/road-spline.mjs?v=2')
   ]);
   const graph=map.WORLD_MAP_GRAPH;
@@ -11288,12 +11288,14 @@ async function getLibraryRoutes() {
       const rows=await Promise.all(['forward','reverse'].map(direction=>native.loadSellaNativeQa({direction}).then(route=>sellaLibraryQA.sellaQaLibraryRow(route,evidence))));completeQA.push(...rows);
     }catch(error){console.warn('Sella route QA library unavailable',error);}
   }
-  libraryRows=[...completeQA,...qa,open,...base,...timeTrials,...french].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
+  const beta=await import('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows()).catch(()=>[]);
+  libraryRows=[...beta,...completeQA,...qa,open,...base,...timeTrials,...french].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
   return estimatedLibraryRows(libraryRows);
 }
 async function estimatedLibraryRows(rows){
  const rider=rideEtaPowerInputs(settings, DEFAULT_SETTINGS);
  return rows.map(route=>{
+  if(route.originKey==='beta-preview')return route;
   const {estimatedSeconds,estimateQuality}=estimateRideEta({profile:route.profile,distanceMeters:route.distanceMeters,surface:route.surface,direction:1,laps:1,routeType:route.routeType,...rider});
   return {...route,estimatedSeconds,estimateQuality};
  });
@@ -11363,7 +11365,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
   await openIndoorPreparation(active,{...options,origin:{kind:'library',routeId:route.id}});
 }
 async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null){
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=9');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=10');
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getQuickRideDefaults:libraryQuickRideDefaults,
   renderRouteMap:r=>QA_COAST_BOULEVARD&&r.id==='hoek-f1-molenslag-bypass'?coastalLibraryMap:null,
   onMap:async preferred=>{await openWorldMapDialog();if(preferred&&worldRouteSummaryById.has(preferred))chooseWorldCircuit(preferred);},

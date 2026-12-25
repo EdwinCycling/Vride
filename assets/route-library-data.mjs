@@ -8,8 +8,8 @@ export function inclineSeries(distance,sample,count=Math.max(2,Math.min(900,1+Ma
 }
 const DUTCH_COAST=new Set(['hoek-f1','hoek-f1-molenslag-bypass']);
 export const ROUTE_COLLECTIONS=Object.freeze([
- {id:'dutch-coast',name:'Nederlandse kust',matches:r=>DUTCH_COAST.has(r.id)},
- {id:'alps',name:'Alpen',matches:r=>['Dolomieten','Franse Alpen'].includes(r.region)},
+ {id:'dutch-coast',name:'Nederlandse kust',matches:r=>DUTCH_COAST.has(r.id)||r.betaPackage==='coast'},
+ {id:'alps',name:'Alpen',matches:r=>['Dolomieten','Franse Alpen'].includes(r.region)||['sellaronda','france'].includes(r.betaPackage)},
  {id:'off-road',name:'Gravel en MTB',matches:r=>r.surface==='mixed'||r.surface==='trail'},
  {id:'short',name:'Korter dan 30 min',matches:r=>Number.isFinite(r.estimatedSeconds)&&r.estimatedSeconds<1800}
 ]);

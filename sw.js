@@ -1,5 +1,6 @@
 const CACHE = 'icsa-shell-v303';
 const SHELL = [
+  '/assets/beta-route-preview.mjs',
   '/assets/world-circuits.js?v=34', '/assets/hill-junction-trajectory.mjs', '/assets/ride-surface.js?v=8', '/assets/ride-surface.js?v=9', '/assets/world-route-runtime.js?v=25',
   '/assets/dry-regional-scenery.js?v=3',
   '/assets/stelvio-road-support.js?v=12',
@@ -22,8 +23,8 @@ const SHELL = [
   '/assets/explore-hub.mjs?v=7', '/assets/explore-private-map.css?v=5',
   '/assets/strava-map-feed.mjs?v=2', '/assets/strava-map-geometry.mjs', '/assets/strava-ride-map.mjs',
   '/assets/strava-sync.mjs?v=5',
-  '/assets/route-eta.mjs?v=1', '/assets/route-library.mjs?v=9', '/assets/route-library-data.mjs?v=4', '/assets/gardena/road-spline.mjs?v=2',
-  '/assets/route-library-marmotte.json?v=1', '/assets/route-library.css?v=5',
+  '/assets/route-eta.mjs?v=1', '/assets/route-library.mjs?v=10', '/assets/route-library-data.mjs?v=5', '/assets/gardena/road-spline.mjs?v=2',
+  '/assets/route-library-marmotte.json?v=1', '/assets/route-library.css?v=6',
   '/assets/world-regional-ridges.js?v=1',
   '/assets/ride-regional-sets.js?v=4', '/assets/ride-time.js?v=2', '/assets/ride-time-scene.js?v=5', '/assets/sahara-dunes.js', '/assets/wind-canyon-verge.js', '/assets/wind-canyon-bedding.js?v=1', '/assets/wind-canyon-rock-shading.js?v=1', '/assets/stelvio-rock-relief.js', '/assets/alpine-valley-relief.js?v=1', '/assets/native-loop-region.mjs', '/assets/native-valley-terrain.mjs', '/assets/native-valley-world.mjs', '/assets/native-valley-signs.mjs', '/assets/leckhampton-native-road.mjs', '/assets/native-leckhampton-source.mjs', '/assets/native-leckhampton-world.mjs', '/assets/native-leckhampton-correction.mjs', '/assets/native-leckhampton-terrain.mjs', '/assets/flanders-corridor-terrain.mjs', '/assets/native-leckhampton-scenery.mjs', '/assets/leckhampton.js?v=3', '/assets/leckhampton_osm.js?v=3', '/assets/stelvio-snow.js?v=2', '/assets/ride-rock-projection.js?v=5', '/assets/leuven-landmarks.js?v=2',
   '/assets/leuven-house-design.js?v=1',
