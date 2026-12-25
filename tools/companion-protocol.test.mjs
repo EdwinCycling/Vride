@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCommandValidator } from '../firebase/companion-protocol.mjs';
+import { createCommandValidator, executeCompanionCommand } from '../firebase/companion-protocol.mjs';
 
 const id = '12345678-1234-4234-8234-123456789abc';
 const command = { id, sequence: 1, sentAt: 10000, type: 'pause' };
@@ -29,4 +29,24 @@ test('end commands must choose whether to save, and a reloaded controller keeps 
   assert.equal(validate({ ...end, sequence: 4 }, { phase: 'riding' }, 10000), false);
   assert.equal(validate({ ...end, sequence: 5, save: undefined }, { phase: 'riding' }, 10000), false);
   assert.equal(validate({ ...end, sequence: 5 }, { phase: 'riding' }, 10000), true);
+});
+
+test('acknowledges controls only when the desktop performs them', () => {
+  let phase = 'ready', saved, direction;
+  const actions = {
+    start: () => (phase = 'riding', true),
+    togglePause: () => { phase = phase === 'riding' ? 'paused' : 'riding'; },
+    getPhase: () => phase,
+    finish: save => (saved = save, phase = 'ended', true),
+    chooseDirection: (choice, junction) => (direction = [choice, junction], true)
+  };
+  for (const command of [{ type: 'start' }, { type: 'pause' }, { type: 'resume' },
+    { type: 'direction', direction: 'right', junctionId: 'fork' }, { type: 'end', save: false }]) {
+    assert.equal(executeCompanionCommand(command, actions).accepted, true);
+  }
+  assert.equal(phase, 'ended');
+  assert.equal(saved, false);
+  assert.deepEqual(direction, ['right', 'fork']);
+  assert.equal(executeCompanionCommand({ type: 'pause' }, actions).accepted, false);
+  assert.equal(executeCompanionCommand({ type: 'start' }, { start: () => { throw Error('failed'); } }).accepted, false);
 });
