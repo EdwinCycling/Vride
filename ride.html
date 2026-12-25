@@ -2083,6 +2083,7 @@ import { shapeStelvioValleyBedding } from './assets/stelvio-valley-bedding.mjs?v
 import { softenStelvioReturnCliffs } from './assets/stelvio-return-cliffs.js?v=1';
 import { shapePienzaHills, createPienzaRegion, shapeTuscanConnectorValley, shapePienzaValleyShoulders } from './assets/pienza-hills-bedding.mjs?v=3';
 import { buildTuscanViaducts, PIENZA_CLOSE_CROSSINGS, BORDERLANDS_SOURCE_CROSSING, BAY_COAST_VIADUCT, COAST_LEUVEN_VIADUCTS, BAY_EAST_COAST_VIADUCT, BORDERLANDS_CLOSURE_CROSSING } from './assets/tuscan-connector-viaduct.mjs?v=3';
+import { createViaductMaterials, decorateViaductGeometry } from './assets/viaduct-surface.mjs?v=1';
 import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=2';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround, terrainHeightAt } from './assets/world-mountain-terrain.js?v=9';
 import { BORDERLANDS_CONNECTOR_IDS } from './assets/borderlands-pienza-links.js?v=1';
@@ -4849,9 +4850,11 @@ if (WORLD_ROUTE) {
   addSteepRockProjection(alpineSupportMaterial);
   const supportSegments = new Map(worldRouteGraph.segments.filter(segment=>segment.sharedRoad).map(segment=>[segment.id,segment]));
   const tuscanViaducts=buildTuscanViaducts({samples:worldRouteSamples,index:worldRoadIndex,groundHeight:meshH,portalFootAllowed:(x,z)=>z<=worldShorelineZ(x)+14&&!pinePondContains(x,z,3)&&!pineNearBridge(x,z,4),additionalCrossings:[...PIENZA_CLOSE_CROSSINGS,BORDERLANDS_SOURCE_CROSSING,BAY_COAST_VIADUCT,...COAST_LEUVEN_VIADUCTS,BAY_EAST_COAST_VIADUCT,BORDERLANDS_CLOSURE_CROSSING]});
-  for(const bridge of tuscanViaducts)for(const [part,color] of [['deck',0x777a76],['piers',0x9b9587],['parapets',0xb6b8ad]]){
+  const viaductMaterials=createViaductMaterials(THREE);
+  for(const bridge of tuscanViaducts)for(const part of ['deck','piers','parapets']){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(bridge[part]),3));geo.computeVertexNormals();
-    const structure=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.88,side:THREE.DoubleSide}));structure.name=`Tuscan gateway viaduct ${part}`;structure.castShadow=true;structure.receiveShadow=true;scene.add(structure);
+    decorateViaductGeometry(THREE,geo,part);
+    const structure=new THREE.Mesh(geo,viaductMaterials[part]);structure.name=`Tuscan gateway viaduct ${part}`;structure.castShadow=true;structure.receiveShadow=true;scene.add(structure);
   }
   if(testTrainerEnabled)document.documentElement.dataset.tuscanViaducts=JSON.stringify(tuscanViaducts.map(({segmentId,certificationId,from,to,pierCenters,maxUnsupportedSpan,headroom,portalBents,deckDepth})=>({segmentId,certificationId,from,to,pierCenters,maxUnsupportedSpan,headroom,portalBents,deckDepth})));
   const deathConnectorIds=['track-to-death-fork','death-fork-to-a','death-c-to-fork'];
