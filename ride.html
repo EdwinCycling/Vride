@@ -1170,30 +1170,30 @@
   @media(min-width:761px){
     #onlineRidersPanel{max-height:min(18vh,180px)!important}
     #pacerPanel{top:calc(76px + min(250px,28vw,35vh) + 12px + min(18vh,180px) + 8px);right:20px;max-height:min(20vh,210px)}
-    body:has(#onlineRidersPanel.is-collapsed) #pacerPanel{top:calc(76px + min(250px,28vw,35vh) + 12px + 44px + 8px);max-height:max(48px,min(210px,calc(100dvh - 76px - min(250px,28vw,35vh) - 12px - 44px - 16px - 56px - 112px)))}
+    body:has(#onlineRidersPanel.is-collapsed:not([hidden])) #pacerPanel{top:calc(76px + min(250px,28vw,35vh) + 12px + 44px + 8px);max-height:max(48px,min(210px,calc(100dvh - 76px - min(250px,28vw,35vh) - 12px - 44px - 16px - 56px - 112px)))}
   }
   @media(min-width:761px) and (max-height:840px){
     #onlineRidersPanel{max-height:min(14vh,100px)!important}
     #pacerPanel{top:calc(76px + min(250px,28vw,35vh) + 12px + min(14vh,100px) + 8px);max-height:max(48px,calc(100dvh - 76px - min(250px,28vw,35vh) - 12px - min(14vh,100px) - 24px - 220px))}
-    body:has(#onlineRidersPanel.is-collapsed) #pacerPanel{top:calc(76px + min(250px,28vw,35vh) + 12px + 44px + 8px);max-height:max(48px,min(210px,calc(100dvh - 76px - min(250px,28vw,35vh) - 12px - 44px - 16px - 56px - 112px)))}
+    body:has(#onlineRidersPanel.is-collapsed:not([hidden])) #pacerPanel{top:calc(76px + min(250px,28vw,35vh) + 12px + 44px + 8px);max-height:max(48px,min(210px,calc(100dvh - 76px - min(250px,28vw,35vh) - 12px - 44px - 16px - 56px - 112px)))}
   }
   @media(min-width:521px) and (max-width:760px){
     #onlineRidersPanel{max-height:min(12vh,110px)!important}
     #pacerPanel{top:calc(48px + min(205px,43vw,32vh) + 12px + min(12vh,110px) + 10px);max-height:max(48px,min(130px,calc(100dvh - 30vh - 20px - 112px - 48px - min(205px,43vw,32vh) - 12px - min(12vh,110px) - 18px)))}
-    body:has(#onlineRidersPanel.is-collapsed) #pacerPanel{top:calc(48px + min(205px,43vw,32vh) + 12px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 30vh - 20px - 112px - 48px - min(205px,43vw,32vh) - 12px - 42px - 16px)))}
+    body:has(#onlineRidersPanel.is-collapsed:not([hidden])) #pacerPanel{top:calc(48px + min(205px,43vw,32vh) + 12px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 30vh - 20px - 112px - 48px - min(205px,43vw,32vh) - 12px - 42px - 16px)))}
   }
   @media(max-width:520px){
-    body:has(#onlineRidersPanel.is-collapsed) #pacerPanel{top:calc(48px + min(205px,43vw,32vh) + 12px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 30dvh - 20px - 100px - 48px - min(205px,43vw,32vh) - 12px - 42px - 16px)))}
+    body:has(#onlineRidersPanel.is-collapsed:not([hidden])) #pacerPanel{top:calc(48px + min(205px,43vw,32vh) + 12px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 30dvh - 20px - 100px - 48px - min(205px,43vw,32vh) - 12px - 42px - 16px)))}
   }
   @media(max-width:480px) and (max-height:700px){
-    body:has(#onlineRidersPanel.is-collapsed) #pacerPanel{top:calc(104px + min(205px,43vw,26vh) + 12px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 104px - min(205px,43vw,26vh) - 12px - 42px - 16px - min(20vh,120px) - 16px - min(10vh,60px)))}
+    body:has(#onlineRidersPanel.is-collapsed:not([hidden])) #pacerPanel{top:calc(104px + min(205px,43vw,26vh) + 12px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 104px - min(205px,43vw,26vh) - 12px - 42px - 16px - min(20vh,120px) - 16px - min(10vh,60px)))}
   }
   @media(min-width:481px) and (max-width:520px){
     #windRose{box-sizing:border-box;width:min(280px,calc(100vw - min(205px,43vw,32vh) - 38px))}
     #onlineRidersPanel{max-height:min(12vh,90px)!important}
     #pacerPanel{top:calc(48px + min(205px,43vw,32vh) + 12px + min(12vh,90px) + 8px);box-sizing:border-box;width:calc(min(205px,43vw,32vh) + 6px);max-height:max(48px,min(120px,calc(100dvh - 30vh - 20px - 112px - 48px - min(205px,43vw,32vh) - 12px - min(12vh,90px) - 16px)))}
     #rideProfilePanel,#rideProfilePanel:not(.profile-collapsed){left:auto;right:12px;width:calc(min(205px,43vw,32vh) + 6px)}
-    body:has(#onlineRidersPanel.is-collapsed) #pacerPanel{top:calc(48px + min(205px,43vw,32vh) + 12px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 30vh - 20px - 112px - 48px - min(205px,43vw,32vh) - 12px - 42px - 16px)))}
+    body:has(#onlineRidersPanel.is-collapsed:not([hidden])) #pacerPanel{top:calc(48px + min(205px,43vw,32vh) + 12px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 30vh - 20px - 112px - 48px - min(205px,43vw,32vh) - 12px - 42px - 16px)))}
   }
   @media(min-width:481px) and (max-width:520px) and (max-height:700px){
     #rideGpxMap{top:40px;width:min(150px,40vw,24vh)}
@@ -1205,12 +1205,12 @@
     #rideProfilePanel,#rideProfilePanel:not(.profile-collapsed){bottom:calc(min(20vh,120px) + 16px);max-height:min(10vh,60px)}
     #rideProfilePanel #rideProfileCanvas{height:28px}
     #rideActionRow{top:calc(210px + min(28vh,110px) + 8px)}
-    body:has(#onlineRidersPanel.is-collapsed) #pacerPanel{top:calc(40px + min(150px,40vw,24vh) + 10px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 40px - min(150px,40vw,24vh) - 68px - min(20vh,120px) - 16px - min(10vh,60px)))}
+    body:has(#onlineRidersPanel.is-collapsed:not([hidden])) #pacerPanel{top:calc(40px + min(150px,40vw,24vh) + 10px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 40px - min(150px,40vw,24vh) - 68px - min(20vh,120px) - 16px - min(10vh,60px)))}
   }
   @media(min-width:521px) and (max-width:760px) and (max-height:700px){
     #timeTrialHud{top:210px;max-height:min(28vh,120px)}
     #rideActionRow{top:calc(210px + min(28vh,120px) + 8px)}
-    body:has(#onlineRidersPanel.is-collapsed) #pacerPanel{top:calc(40px + min(150px,40vw,24vh) + 10px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 40px - min(150px,40vw,24vh) - 68px - min(20vh,120px) - 16px - min(10vh,60px)))}
+    body:has(#onlineRidersPanel.is-collapsed:not([hidden])) #pacerPanel{top:calc(40px + min(150px,40vw,24vh) + 10px + 42px + 8px);max-height:max(48px,min(180px,calc(100dvh - 40px - min(150px,40vw,24vh) - 68px - min(20vh,120px) - 16px - min(10vh,60px)))}
   }
 
   /* Keep the ride HUD in two lanes on compact screens, with no panel collisions. */
@@ -1274,7 +1274,7 @@
 <link rel="stylesheet" href="/assets/geo-basemap.css?v=1">
 <link rel="stylesheet" href="/assets/outdoor-route-creator-panel.css?v=2">
 <link rel="stylesheet" href="/assets/training-ui.css?v=7">
-<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=9">
+<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=10">
 <link rel="stylesheet" href="/assets/ride-bike-settings.css?v=1">
 <link rel="stylesheet" href="/assets/ride-race-steer-ui.css?v=1">
 <script type="module" src="/assets/ride-hud-layout.js?v=4"></script>
@@ -1701,7 +1701,7 @@
           <div class="settings-group"><h3>Training profile</h3><label>FTP watts <input id="ftpSetting" type="number" min="50" max="800" step="5"></label><label>Body weight kg <input id="weightSetting" type="number" min="30" max="250" step="0.1"></label></div>
           <div class="settings-group"><h3>Heart-rate zones</h3><p class="device-note">Optional estimate: max HR = 220 − age. This is a rough formula; use a tested value when you have one. Zone boundaries remain editable.</p><label>Max heart rate (bpm) <input id="maxHrSetting" type="number" min="80" max="240" step="1"></label><div id="hrZoneInputs" class="zone-inputs"></div></div>
           <div class="settings-group"><h3>Power zones</h3><p class="device-note">Default boundaries follow these % FTP bands and recalculate with FTP. Custom watt limits stay fixed; edit them below.</p><div id="powerZoneInputs" class="zone-inputs"></div><label><input id="showZonesSetting" type="checkbox"> Show heart-rate and power zones while riding</label><p class="device-note">Two compact colored zone bars appear in the ride view when enabled.</p></div>
-          <div class="settings-group"><h3>Privacy</h3><label><input id="externalConsent" type="checkbox"> Allow external map tiles and route libraries</label><p class="device-note">ICSA does not set analytics or advertising cookies. External map services receive ordinary network requests, such as your IP address, when maps are enabled.</p></div>
+          <div class="settings-group"><h3>Privacy</h3><label><input id="externalConsent" type="checkbox"> Allow external map tiles and route libraries</label><button id="openLiveSharingSettings" type="button" data-i18n="Account and live sharing">Account and live sharing</button><p class="device-note">ICSA does not set analytics or advertising cookies. External map services receive ordinary network requests, such as your IP address, when maps are enabled.</p></div>
         </div>
       </section>
       <section class="settings-tab-panel" id="panelClothing" role="tabpanel" aria-labelledby="tabClothing" data-settings-panel="clothing" hidden>
@@ -9372,6 +9372,10 @@ $('closeSettingsWithoutSync').onclick = () => {
   settingsOverlay.classList.remove('open');
   showAppToast(settingsSyncText('Closed without syncing; your local and account copies are unchanged.'));
 };
+$('openLiveSharingSettings').onclick = () => {
+  if (typeof window.vrideOpenLiveSharing === 'function') window.vrideOpenLiveSharing();
+  else setSettingsCloudStatus('Account sync is not ready yet. Please wait and try again.');
+};
 $('reviewCloudConflicts').onclick = () => {
   if (typeof window.vrideOpenCloudSync === 'function') window.vrideOpenCloudSync();
   else setSettingsCloudStatus('Account sync is not ready yet. Please wait and try again.');
@@ -12546,6 +12550,10 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     loadSelectedStravaDetails(a);
     requestAnimationFrame(() => {if(activityResult===a)drawChart(a);});
   }
+  function setLiveRideHudActive(active) {
+    window.vrideLiveRideActive = active === true;
+    window.dispatchEvent(new CustomEvent('vride-live-ride-state'));
+  }
   window.beginIcsActivity = () => {
     if (!bike.dev || activity) return;
     waitingForPedalStart = false;
@@ -12600,6 +12608,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     telemetry.samples = [];
     telemetry.rideEnergy = createRideEnergy();
     window.icsaActivity = activity;
+    setLiveRideHudActive(COURSE !== 'custom' && COURSE !== 'live' && !PRIVATE_SOURCE_QA);
     nativeEvidenceCapture.begin(activity,segment);
     updateRideActionLabels();
     updateRouteStartPrompt();
@@ -12678,7 +12687,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     if(!PRIVATE_SOURCE_QA){try { localStorage.removeItem(ACTIVE_KEY); } catch {}}
     const done = activity;
     traceRide('ride-ended',{saved:save,elapsed:done.durationSeconds});
-    activeLapStop = null; activity = null; window.icsaActivity = null; window.vrideCompleteTimeTrial = null; companionRideEnded = true; stopPacerSession();
+    activeLapStop = null; activity = null; window.icsaActivity = null; setLiveRideHudActive(false); window.vrideCompleteTimeTrial = null; companionRideEnded = true; stopPacerSession();
     updateRideActionLabels();
     updateRouteStartPrompt();
     $('cameraMode').hidden = true;
@@ -12715,6 +12724,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
       elevation: telemetry.live.elevation
     };
     activity.openCourseFinished = true;
+    setLiveRideHudActive(false);
     activity.paused = true;
     activity.pausedAt = null;
     activity.endedAt = new Date().toISOString();

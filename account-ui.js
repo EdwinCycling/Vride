@@ -23,9 +23,13 @@
     </dialog>`;
   const landing = document.getElementById('landing');
   const landingHero = landing?.querySelector('.launcher-head');
+  const launcherVisible = () => !landing || !landing.classList.contains('hidden');
+  let renderHudVisibility = () => { box.hidden = !launcherVisible(); };
+  window.vrideOtherRiders = [];
   const placeAccountPanel = () => {
-    const host = landing && landingHero && !landing.classList.contains('hidden') ? landingHero : document.body;
+    const host = landingHero && launcherVisible() ? landingHero : document.body;
     if (box.parentElement !== host) host.appendChild(box);
+    renderHudVisibility();
   };
   placeAccountPanel();
   if (landing && landingHero) new MutationObserver(placeAccountPanel).observe(landing, { attributes: true, attributeFilter: ['class'] });
@@ -44,6 +48,26 @@
   const shareDetails = box.querySelector('#vr-share-details');
   const conflicts = box.querySelector('#vr-conflicts');
   const accountDetails = box.querySelector('details');
+  const accountUser = box.querySelector('#vr-user');
+  const signOutButton = box.querySelector('#vr-out');
+  const accountSlot = document.createElement('div');
+  accountDetails.before(accountSlot);
+  accountSlot.append(accountDetails);
+  // Manual account/sync choices remain available even while an empty live HUD
+  // is genuinely hidden, including when a climb occupies the normal dock.
+  const accountDialog = document.createElement('dialog');
+  accountDialog.id = 'vr-account-dialog';
+  accountDialog.setAttribute('aria-labelledby', 'vr-account-dialog-title');
+  accountDialog.style.cssText = 'width:min(440px,calc(100vw - 32px));max-height:80vh;overflow:auto;border:1px solid #69736b;border-radius:12px;background:#202622;color:#fff;padding:16px;box-shadow:0 12px 40px #0008';
+  accountDialog.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 id="vr-account-dialog-title" data-i18n="Account and live sharing" style="margin:0;font:600 17px system-ui">Account and live sharing</h2><button id="vr-close-account" data-i18n="Close" type="button">Close</button></div><div id="vr-account-dialog-body"></div>';
+  document.body.append(accountDialog);
+  let accountWasOpen = false;
+  accountDialog.querySelector('#vr-close-account').addEventListener('click', () => accountDialog.close());
+  accountDialog.addEventListener('close', () => {
+    accountSlot.append(accountDetails);
+    accountDetails.open = accountWasOpen;
+    renderHudVisibility();
+  });
   const collapseKey = 'vride-live-riders-collapsed-v1';
   function setCollapsed(collapsed, persist = true) {
     box.classList.toggle('is-collapsed', collapsed);
@@ -62,14 +86,25 @@
   collapsedCount.textContent = '—';
   collapseButton.addEventListener('click', () => setCollapsed(!box.classList.contains('is-collapsed')));
   box.querySelector('#vr-close-riders').addEventListener('click', () => ridersDialog.close());
+  const openAccountDialog = () => {
+    if (!accountDialog.open) {
+      accountWasOpen = accountDetails.open;
+      accountDialog.querySelector('#vr-account-dialog-title').textContent = window.ICSA_I18N?.t('Account and live sharing') || 'Account and live sharing';
+      accountDialog.querySelector('#vr-close-account').textContent = window.ICSA_I18N?.t('Close') || 'Close';
+      accountDialog.querySelector('#vr-account-dialog-body').append(accountDetails);
+      accountDetails.open = true;
+      accountDialog.showModal();
+    }
+  };
+  window.vrideOpenLiveSharing = openAccountDialog;
   window.vrideOpenCloudSync = () => {
     document.getElementById('settingsOverlay')?.classList.remove('open');
-    setCollapsed(false);
+    openAccountDialog();
     accountDetails.open = true;
     (conflicts.childElementCount ? conflicts : message).scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
 
-  import('./firebase/vride-firebase.js').then(async firebase => {
+  Promise.all([import('./firebase/vride-firebase.js'), import('./assets/live-riders-hud-policy.mjs')]).then(async ([firebase, { liveRidersHudState }]) => {
     const { auth, onAuthStateChanged, signOutUser, resolveStorageConflict, database, databaseSdk } = firebase;
     const { createRealtimePresence } = await import('./firebase/realtime-presence.mjs');
     const presence = createRealtimePresence({ database, auth, databaseSdk });
@@ -79,6 +114,7 @@
     let uid = null;
     let firstName = '';
     let stopPresence = null;
+    let presenceGeneration = 0;
     let connectionKnown = false;
     let firebaseConnected = false;
     let ridersLoaded = false;
@@ -138,7 +174,16 @@
       renderRiderDialog();
       if (!ridersDialog.open) ridersDialog.showModal();
     });
-    function stop() { if (stopPresence) { stopPresence(); stopPresence = null; } }
+    function stop() {
+      presenceGeneration++;
+      if (stopPresence) { stopPresence(); stopPresence = null; }
+      connectionKnown = false;
+      firebaseConnected = false;
+      ridersLoaded = false;
+      liveStatusError = false;
+      currentRiders = [];
+      renderLiveStatus();
+    }
     function renderCollapsedCount() {
       if (!selectedSharing() || !connectionKnown || !firebaseConnected || !ridersLoaded || liveStatusError) {
         collapsedCount.textContent = '—';
@@ -147,7 +192,11 @@
       collapsedCount.textContent = currentRiders.length === 1 ? '1 rider' : `${currentRiders.length} riders`;
     }
     function renderLiveStatus() {
-      window.vrideOtherRiders = currentRiders;
+      const state = liveRidersHudState({launcherVisible:launcherVisible(),rideActive:window.vrideLiveRideActive===true,uid,
+        sharing:selectedSharing(),connectionKnown,connected:firebaseConnected,rosterLoaded:ridersLoaded,error:liveStatusError,riders:currentRiders});
+      window.vrideOtherRiders = state.riders;
+      box.hidden = !state.visible;
+      if (box.hidden && ridersDialog.open) ridersDialog.close();
       renderCollapsedCount();
       showRidersButton.hidden = !selectedSharing();
       const setListText = text => {
@@ -188,6 +237,9 @@
       }
       setListText(currentRiders.length === 1 ? '1 rider riding now' : `${currentRiders.length} riders riding now`);
     }
+    renderHudVisibility = renderLiveStatus;
+    window.addEventListener('vride-live-ride-state', renderLiveStatus);
+    renderLiveStatus();
     function updateSharingStatus() {
       const enabled = selectedSharing();
       shareState.textContent = enabled ? 'Live sharing is on' : 'Live sharing is off';
@@ -197,12 +249,8 @@
     function start() {
       stop();
       updateSharingStatus();
-      connectionKnown = false;
-      firebaseConnected = false;
-      ridersLoaded = false;
-      liveStatusError = false;
-      currentRiders = [];
       if (!uid || !selectedSharing()) { renderLiveStatus(); return; }
+      const generation = presenceGeneration;
       try {
         stopPresence = presence.start({
           getRideState: () => {
@@ -216,21 +264,26 @@
           },
           isSharingEnabled: selectedSharing,
           onConnection: connected => {
+            if (generation !== presenceGeneration) return;
             connectionKnown = true;
             firebaseConnected = connected === true;
             ridersLoaded = false;
             liveStatusError = false;
-            if (!firebaseConnected) currentRiders = [];
+            currentRiders = [];
             renderLiveStatus();
           },
           onRiders: riders => {
-            currentRiders = riders;
+            if (generation !== presenceGeneration || !firebaseConnected) return;
+            currentRiders = Array.isArray(riders) ? riders : [];
             ridersLoaded = true;
             liveStatusError = false;
             renderLiveStatus();
           },
           onError: error => {
+            if (generation !== presenceGeneration) return;
             liveStatusError = true;
+            ridersLoaded = false;
+            currentRiders = [];
             message.textContent = error?.message || 'Could not update live sharing.';
             renderLiveStatus();
           },
@@ -279,15 +332,15 @@
     onAuthStateChanged(auth, user => {
       uid = user?.uid || null;
       if (!uid) { stop(); location.replace('/'); return; }
-      box.querySelector('#vr-user').textContent = user.displayName || user.email || 'Google account';
+      accountUser.textContent = user.displayName || user.email || 'Google account';
       firstName = String(user.displayName || '').trim().split(/\s+/)[0].slice(0, 32);
       sharing.checked = localStorage.getItem(consentKey) === '1';
       shareDetails.checked = localStorage.getItem(detailsConsentKey(uid)) === '1';
       renderConflicts();
       start();
-    }, error => { shareState.textContent = 'Sharing status unavailable'; connection.textContent = 'Live connection: Could not be confirmed'; list.textContent = 'Sign-in status is unavailable.'; message.textContent = error?.message || ''; });
+    }, error => { uid = null; stop(); shareState.textContent = 'Sharing status unavailable'; connection.textContent = 'Live connection: Could not be confirmed'; list.textContent = 'Sign-in status is unavailable.'; message.textContent = error?.message || ''; });
 
-    window.addEventListener('vride-auth-state-changing', () => { stop(); uid = null; });
+    window.addEventListener('vride-auth-state-changing', () => { uid = null; sharing.checked = false; stop(); if (accountDialog.open) accountDialog.close(); });
 
     sharing.addEventListener('change', async () => {
       localStorage.setItem(consentKey, sharing.checked ? '1' : '0');
@@ -306,7 +359,7 @@
       start();
       message.textContent = translate('Live name and power sharing preference saved on this browser.');
     });
-    box.querySelector('#vr-out').addEventListener('click', async event => {
+    signOutButton.addEventListener('click', async event => {
       event.currentTarget.disabled = true;
       stop();
       try {
@@ -328,6 +381,9 @@
     });
     completeStravaOAuthReturn().catch(error => { message.textContent = error?.message || 'Strava callback failed.'; });
   }).catch(error => {
+    window.vrideOtherRiders = [];
+    renderHudVisibility = () => { box.hidden = !launcherVisible(); };
+    renderHudVisibility();
     shareState.textContent = 'Sharing status unavailable';
     connection.textContent = 'Live connection: Could not be confirmed';
     list.textContent = 'Firebase could not be loaded.';

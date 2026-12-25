@@ -305,3 +305,6 @@ body.climb-card-occupies:not(.world-race-active) #rideHudDock #onlineRidersPanel
  #rideHudDock #metrics:not(.sidebar) .metric-group {display:contents;}
  #rideHudDock #metrics:not(.sidebar) .metric-group-title {display:none;}
 }
+
+/* A missing live roster takes no dock space; account controls use their own dialog. */
+#onlineRidersPanel[hidden] { display: none !important; }
