@@ -73,3 +73,35 @@
   .vr-hero-copy .actions .btn{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.vr-landing-hero *, .vr-overview *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Product screenshots retain their full aspect ratio and open at native size. */
+.vr-product-preview{padding:80px 0 88px;background:#e8e7df;border-top:1px solid #d5d4cb}
+.vr-preview-head{display:grid;grid-template-columns:1fr .65fr;align-items:end;gap:40px;margin-bottom:32px}
+.vr-preview-head .title{margin:12px 0 0}
+.vr-preview-head p{margin:0 0 3px;color:#50534b;max-width:480px;font-size:16px}
+.vr-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 22px}
+.vr-preview-figure{margin:0;min-width:0}
+.vr-preview-image{display:block;overflow:hidden;border:1px solid #b9bdb0;border-radius:8px;background:#f7f5f0;box-shadow:0 5px 16px #22282012;line-height:0}
+.vr-preview-image img{display:block;width:100%;height:auto;background:#f7f5f0}
+.vr-preview-image:hover{border-color:#697a45}
+.vr-preview-image:focus-visible,.vr-preview-figure a:focus-visible,.vr-faq-group summary:focus-visible{outline:3px solid #b63e21;outline-offset:4px}
+.vr-preview-figure figcaption{padding:15px 2px 0}
+.vr-preview-figure figcaption small{color:#8f341f;font:700 12px var(--body);letter-spacing:.11em;text-transform:uppercase}
+.vr-preview-figure h3{margin:4px 0 3px;font:700 clamp(25px,3vw,37px)/1 var(--display);text-transform:uppercase}
+.vr-preview-figure p{margin:0;color:#50534b;font-size:14px;line-height:1.55}
+.vr-preview-figure figcaption a{display:inline-block;margin-top:8px;color:#84331e;font-size:13px;font-weight:700;text-underline-offset:3px}
+.vr-faq-group{padding:4px 0 20px;scroll-margin-top:24px}
+.vr-faq-group+.vr-faq-group{padding-top:16px}
+.vr-faq-group h3,.vr-faq-general-heading{margin:0 0 10px;color:#8f341f;font:700 27px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.vr-faq-general-heading{margin-top:16px}
+.vr-faq-group summary{font-size:15px}
+.vr-faq-group details p{font-size:14px;line-height:1.55}
+.vr-faq-nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.vr-faq-nav a{padding:7px 10px;border:1px solid #d5d4cb;border-radius:4px;color:#84331e;font-size:13px;font-weight:700;text-decoration:none}
+.vr-faq-nav a:hover{text-decoration:underline}
+@media(max-width:760px){
+  .vr-product-preview{padding:54px 0 60px}
+  .vr-preview-head,.vr-preview-grid{grid-template-columns:1fr;gap:16px}
+  .vr-preview-grid{gap:26px}
+  .vr-preview-figure figcaption{padding-top:10px}
+}

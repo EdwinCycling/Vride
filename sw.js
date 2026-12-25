@@ -1,6 +1,8 @@
-const CACHE = 'icsa-shell-v289';
+const CACHE = 'icsa-shell-v290';
 const SHELL = [
-  '/assets/landing-vride.css?v=1',
+  '/assets/landing-vride.css?v=2',
+  '/assets/landing-screens/analysis-dashboard.webp', '/assets/landing-screens/analysis-trends.webp',
+  '/assets/landing-screens/training-overview.webp', '/assets/landing-screens/training-performance.webp',
   '/assets/companion-pair-url.mjs', '/assets/vendor/qrcode/qr-code.mjs',
   '/assets/analysis-skc.css?v=1', '/assets/analysis-skc-view.mjs?v=2', '/assets/analysis-skc-model.mjs',
   '/assets/strava-enrichment-columns.mjs', '/assets/strava-ride-enrichment-ui.mjs', '/assets/strava-selected-details.mjs?v=2', '/assets/strava-detail-consent.mjs', '/assets/strava-station-weather-client.mjs', '/assets/strava-station-weather-worker.mjs?v=1',
