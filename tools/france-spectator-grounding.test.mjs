@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import * as THREE from '../assets/vendor/three/0.160.0/build/three.module.js';import {groundDetailedCrowdActor} from '../assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs';
+function avatar(){const body=new THREE.Group(),g=new THREE.BoxGeometry(.4,1.7,.3),m=new THREE.Mesh(g,new THREE.MeshBasicMaterial());m.position.y=.85;body.add(m);return {body};}
+const p={x:4,y:100,z:5,yaw:0,offset:6.1,footGround:[100,100.02]};
+test('detailed crowd accepts actual terrain contact and rejects impossible supports',()=>{const m=avatar(),a=groundDetailedCrowdActor(THREE,m,p,(x,z)=>100+.05*(x-4));assert.ok(a&&a.samples>=4&&a.maxGapM<=.12&&a.maxBurialM<=.12&&a.actualRoadMarginM>5);assert.equal(groundDetailedCrowdActor(THREE,avatar(),p,()=>101),null);assert.equal(groundDetailedCrowdActor(THREE,avatar(),{...p,offset:5},()=>100),null);assert.equal(groundDetailedCrowdActor(THREE,avatar(),p,()=>null),null);});

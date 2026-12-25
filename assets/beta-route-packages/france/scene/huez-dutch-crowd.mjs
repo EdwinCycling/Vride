@@ -26,6 +26,12 @@ export function dutchBendCrowdPlan({route,landmark,terrainAt,clearanceAt,buildin
  const flagCount=Math.min(21,Math.floor(actors.length/12)),flags=Array.from({length:flagCount},(_,i)=>actors[Math.min(actors.length-1,Math.floor((i+.5)*actors.length/flagCount))]);
  return {anchorM,actors,flags,visualOnly:true,collision:false,authoredCrowd:true};
 }
+// Reuse existing Rocketbox avatar geometry, checking the actual lowest shoe vertices
+// against the same source terrain as the authored anchor. No pose/foot IK invented.
+export function groundDetailedCrowdActor(THREE,model,p,terrainAt){
+ if(typeof terrainAt!=='function'||!model?.body||!Number.isFinite(p.y)||!Array.isArray(p.footGround)||!p.footGround.every(Number.isFinite)||p.offset<6)return null;
+ const body=model.body;body.position.set(p.x,p.y,p.z);body.rotation.y=p.yaw;body.updateMatrixWorld(true);const v=new THREE.Vector3();let minY=Infinity,rad=0;const points=[];body.traverse(o=>{if(!o.isMesh||o.visible===false||!o.geometry?.attributes?.position)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){if(typeof o.getVertexPosition==='function')o.getVertexPosition(i,v);else v.fromBufferAttribute(a,i);v.applyMatrix4(o.matrixWorld);if(!Number.isFinite(v.y))continue;minY=Math.min(minY,v.y);rad=Math.max(rad,Math.hypot(v.x-p.x,v.z-p.z));points.push([v.x,v.y,v.z]);}});if(!Number.isFinite(minY)||rad>.95||p.offset-rad<5)return null;const feet=points.filter(v=>v[1]<=minY+.055).map(v=>({y:v[1],ground:terrainAt(v[0],v[2])}));if(feet.length<4||feet.some(q=>!Number.isFinite(q.ground)))return null;const deltas=feet.map(q=>q.ground-q.y).sort((a,b)=>a-b),shift=deltas[Math.floor(deltas.length/2)];if(!Number.isFinite(shift)||Math.abs(shift)>.25)return null;const maxGap=Math.max(...deltas.map(d=>shift-d)),maxBurial=Math.max(...deltas.map(d=>d-shift));if(maxGap>.12||maxBurial>.12)return null;body.position.y=p.y+shift;body.updateMatrixWorld(true);return {samples:feet.length,maxGapM:maxGap,maxBurialM:maxBurial,rootAdjustmentM:shift,actualRoadMarginM:p.offset-rad,visualOnly:true};
+}
 export function mountDutchBendCrowd(THREE,scene,plan){
  const group=new THREE.Group();group.name='Authored crowd — Dutch bend 7';scene.add(group);const n=plan.actors.length,mat=new THREE.MeshStandardMaterial({roughness:.88});
  const bodyGeo=new THREE.CapsuleGeometry(.23,.44,3,7),headGeo=new THREE.SphereGeometry(.13,9,7),limbGeo=new THREE.CapsuleGeometry(.068,.37,2,6),shoeGeo=new THREE.BoxGeometry(.145,.095,.25),flagGeo=new THREE.PlaneGeometry(.72,.15),poleGeo=new THREE.CylinderGeometry(.018,.018,2.7,6);
@@ -40,18 +46,19 @@ export function mountDutchBendCrowd(THREE,scene,plan){
  plan.flags.forEach((p,i)=>{const yaw=p.yaw+.55;put(poles,i,p.x,p.y+1.35,p.z,yaw);poles.setColorAt(i,color.setHex(0xa6a7a5));for(let k=0;k<3;k++){put(flags,i*3+k,p.x+.38*Math.cos(yaw),p.y+2.55-k*.15,p.z-.38*Math.sin(yaw),yaw);flags.setColorAt(i*3+k,color.setHex([0xae1c28,0xffffff,0x21468b][k]));}});
  for(const o of [body,heads,legs,arms,shoes,poles,flags]){o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;o.computeBoundingSphere();}
  const richGroup=new THREE.Group(),richActors=new Map(),available={clap:[],wave:[]};group.add(richGroup);
- const stats={people:n,flags:plan.flags.length,highDetailPeople:0,groundedFallbackShoes:2*n,visualOnly:true,collision:false,authored:true};
- let richManager=null,lastRichStation=Infinity;
+ const stats={people:n,flags:plan.flags.length,highDetailPeople:0,groundedFallbackShoes:2*n,richFootContacts:0,richMaxGapM:0,richMaxBurialM:0,richMinRoadMarginM:null,richRejected:0,visualOnly:true,collision:false,authored:true};
+ let richManager=null,lastRichStation=Infinity,lastGroundTime=-Infinity;
  function hide(i){m.makeScale(0,0,0);body.setMatrixAt(i,m);heads.setMatrixAt(i,m);for(let j=0;j<2;j++){legs.setMatrixAt(i*2+j,m);arms.setMatrixAt(i*2+j,m);shoes.setMatrixAt(i*2+j,m);}}
  function drop(i){const q=richActors.get(i);if(!q)return;q.model.body.visible=false;available[q.kind].push(q.model);richActors.delete(i);placeActor(plan.actors[i],i);}
  function updateNearby(station,detailed){
   richManager=detailed;lastRichStation=station;
-  const nearest=detailed?plan.actors.map((p,i)=>({p,i,dist:p.stationM-station})).filter(q=>q.dist>=-5&&q.dist<75).sort((a,b)=>Math.abs(a.dist-20)+a.p.offset*.8-(Math.abs(b.dist-20)+b.p.offset*.8)).slice(0,18):[];
+  const nearest=detailed?plan.actors.map((p,i)=>({p,i,dist:p.stationM-station})).filter(q=>q.dist>=-8&&q.dist<55).sort((a,b)=>Math.abs(a.dist-20)+a.p.offset*.8-(Math.abs(b.dist-20)+b.p.offset*.8)).slice(0,18):[];
   const want=new Set(nearest.map(q=>q.i));for(const i of [...richActors.keys()])if(!want.has(i))drop(i);
   for(const {p,i} of nearest){if(richActors.has(i))continue;const kind=i%2?'wave':'clap',model=available[kind].pop()??detailed.mount(kind);if(!model)continue;
-   model.body.visible=true;model.body.position.set(p.x,p.y,p.z);model.body.rotation.y=p.yaw;if(model.body.parent!==richGroup)richGroup.add(model.body);richActors.set(i,{model,origin:p,kind});hide(i);
+   model.body.visible=true;if(model.body.parent!==richGroup)richGroup.add(model.body);model.animate(rand(p.seed)*2,.5);const audit=groundDetailedCrowdActor(THREE,model,p,plan.terrainAt);if(!audit){model.body.visible=false;available[kind].push(model);stats.richRejected++;continue;}richActors.set(i,{model,origin:p,kind,audit});hide(i);
   }
-  stats.highDetailPeople=richActors.size;for(const o of [body,heads,legs,arms,shoes])o.instanceMatrix.needsUpdate=true;
+  refreshStats();
  }
- return {group,stats,updateNearby,animate(time,station){if(richManager&&Math.abs(station-lastRichStation)>8)updateNearby(station,richManager);for(const {model,origin} of richActors.values())model.animate(time+rand(origin.seed)*6,Math.max(0,1-Math.abs(origin.stationM-station)/23));},dispose(){for(const i of [...richActors.keys()])drop(i);for(const q of [...available.clap,...available.wave]){richGroup.remove(q.body);q.dispose?.();}scene.remove(group);for(const g of [bodyGeo,headGeo,limbGeo,shoeGeo,flagGeo,poleGeo])g.dispose();mat.dispose();flags.material.dispose();}};
+ function refreshStats(){const audits=[...richActors.values()].map(q=>q.audit);stats.highDetailPeople=audits.length;stats.groundedFallbackShoes=2*(n-audits.length);stats.richFootContacts=audits.reduce((a,q)=>a+q.samples,0);stats.richMaxGapM=Math.max(0,...audits.map(q=>q.maxGapM));stats.richMaxBurialM=Math.max(0,...audits.map(q=>q.maxBurialM));stats.richMinRoadMarginM=audits.length?Math.min(...audits.map(q=>q.actualRoadMarginM)):null;for(const o of [body,heads,legs,arms,shoes])o.instanceMatrix.needsUpdate=true;} return {group,stats,updateNearby,animate(time,station){if(richManager&&Math.abs(station-lastRichStation)>8)updateNearby(station,richManager);const groundNow=Math.abs(time-lastGroundTime)>.5;if(groundNow)lastGroundTime=time;for(const [i,q] of richActors){q.model.animate(time+rand(q.origin.seed)*6,Math.max(0,1-Math.abs(q.origin.stationM-station)/23));if(groundNow){const audit=groundDetailedCrowdActor(THREE,q.model,q.origin,plan.terrainAt);if(audit)q.audit=audit;else{drop(i);stats.richRejected++;}}}if(groundNow)refreshStats();},dispose(){for(const i of [...richActors.keys()])drop(i);for(const q of [...available.clap,...available.wave]){richGroup.remove(q.body);q.dispose?.();}scene.remove(group);for(const g of [bodyGeo,headGeo,limbGeo,shoeGeo,flagGeo,poleGeo])g.dispose();mat.dispose();flags.material.dispose();}};
 }
+
