@@ -1,5 +1,6 @@
 import { GABLE_PROFILES, leuvenHouseDesign } from './leuven-house-design.js?v=1';
 import { civicArchetype, buildingPalette } from './settlement-architecture-variation.js?v=1';
+import { createBorderlandsSlateMaterial, decorateBorderlandsRoof } from './borderlands-roof.mjs?v=1';
 
 // Regional composition follows shared road sections; each appearance therefore
 // remains the same in solo, reverse, time trials and combination rides.
@@ -244,17 +245,30 @@ export function mountSettlementKit(T,scene,sets,report){
   const m=new T.Mesh(geo,color(material));m.scale.set(w,h,d);m.position.set(x,y,z);m.receiveShadow=true;g.add(m);return m;
  }
  const cube=(g,c,x,y,z,w,h,d)=>shape(g,box,c,x,y,z,w,h,d);
- let stoneTexture;const stoneMats=new Map();
+ let stoneTexture,stoneReady=false;const stoneMats=new Map();
+ function applyStoneTexture(mat){mat.map=stoneTexture;mat.bumpMap=stoneTexture;mat.needsUpdate=true;}
  function stoneMaterial(c){
   if(!stoneTexture){
-   stoneTexture=new T.TextureLoader().load(new URL('./borderlands-masonry.webp',import.meta.url).href);
+   // Until the existing image arrives, preserve the building's stone color instead
+   // of assigning an incomplete black GPU texture. Failed loads retain that fallback.
+   stoneTexture=new T.TextureLoader().load(new URL('./borderlands-masonry.webp',import.meta.url).href,()=>{
+    stoneReady=true;for(const mat of stoneMats.values())applyStoneTexture(mat);
+   },undefined,()=>{errors.push('Borderlands masonry texture unavailable; using wall color');inspect();});
    stoneTexture.wrapS=stoneTexture.wrapT=T.RepeatWrapping;stoneTexture.repeat.set(2,1.65);
    stoneTexture.colorSpace=T.SRGBColorSpace;stoneTexture.anisotropy=4;
   }
-  if(!stoneMats.has(c))stoneMats.set(c,new T.MeshStandardMaterial({color:c,map:stoneTexture,roughness:.96,bumpMap:stoneTexture,bumpScale:.043}));
+  if(!stoneMats.has(c)){const mat=new T.MeshStandardMaterial({color:c,roughness:.96,bumpScale:.043});if(stoneReady)applyStoneTexture(mat);stoneMats.set(c,mat);}
   return stoneMats.get(c);
  }
  function stoneWalls(g,c,w,h,d){const mesh=new T.Mesh(box,stoneMaterial(c));mesh.scale.set(w,h,d);mesh.position.y=h/2;mesh.receiveShadow=true;g.add(mesh);}
+ const roofGeometries=new Map(),slateMats=new Map();let slateMap;
+ function borderlandsRoof(g,original,roof,wall,w,h,d,wallHeight){
+  const hip=original===hipRoof,key=[hip,w,h,d,wallHeight].join(':');
+  if(!roofGeometries.has(key))roofGeometries.set(key,decorateBorderlandsRoof(T,original,{width:w,height:h,depth:d,wallHeight,hip}));
+  if(!slateMats.has(roof)){const mat=createBorderlandsSlateMaterial(T,roof,slateMap);slateMap=mat.map;slateMats.set(roof,mat);}
+  const mesh=new T.Mesh(roofGeometries.get(key),[slateMats.get(roof),stoneMaterial(wall)]);
+  mesh.name='Borderlands slate and stone gables';mesh.scale.set(w,h,d);mesh.position.y=wallHeight;mesh.receiveShadow=true;g.add(mesh);
+ }
  function civicBase(g,o){
   const {w,d,ring}=o.foundation,verts=[],uv=[],ix=[];let along=0;
   for(let i=0;i<=ring.length;i++){const q=ring[i%ring.length],prev=ring[(i+ring.length-1)%ring.length];if(i)along+=Math.hypot(q.x-prev.x,q.z-prev.z);
@@ -433,7 +447,9 @@ export function mountSettlementKit(T,scene,sets,report){
    shape(g,prism,roof,0,h,0,w+.36,1.53,d+.36);
   }else{
    const roofGeo=(barn&&v%2===1)||(!barn&&((style==='lowlands'&&v===3)||(style==='borderlands'&&v===2)))?hipRoof:prism;
-   shape(g,roofGeo,roof,0,h,0,w+.20,barn?[1.45,1.65,.85,1.95][v]:[2.15,1.6,2.0,1.25][v],d+.20);
+   const roofHeight=barn?[1.45,1.65,.85,1.95][v]:[2.15,1.6,2.0,1.25][v];
+   if(style==='borderlands'&&['tuesday-border-route','tuesday-border-close'].includes(site.id))borderlandsRoof(g,roofGeo,roof,barn?0xa9a399:body,w+.20,roofHeight,d+.20,h);
+   else shape(g,roofGeo,roof,0,h,0,w+.20,roofHeight,d+.20);
    if(!barn&&style!=='borderlands'){
     const motif=leuvenHouseDesign(v,v,1),s=new T.Shape();
     GABLE_PROFILES[motif.profile].forEach(([x,y],i)=>{if(!i)s.moveTo(x*w,y*1.63);else s.lineTo(x*w,y*1.63);});s.closePath();
