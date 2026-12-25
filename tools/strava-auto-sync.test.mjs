@@ -236,3 +236,70 @@ test('synchronous subscribe on boot renders the Strava home tile without a TDZ R
   assert.doesNotThrow(()=>runInNewContext(source,context),'subscribe() on boot must not read Strava home state before initialization');
   assert.equal(calls,1);
 });
+
+test('enrichment coverage counts real details, geo and weather from the loaded archive and detail cache',async()=>{
+  const {enrichmentCoverage}=await import('../assets/strava-auto-sync.mjs');
+  const rows=[row(1),row(2),row(3),row(4,{type:'indoor'}),row(5),row(5),{...row(6),distanceMeters:0}];
+  const place=[{kind:'start',geoPlace:'Utrecht',geoCity:'Utrecht',temperatureC:7,weatherStationId:'260'}];
+  const noWeather=[{kind:'start',geoPlace:'Arnhem',temperatureC:null,weatherStationId:null}];
+  const entry=(r,extra={})=>({owner:'ownerA',id:r.id,fingerprint:rideFingerprint(r),fetchedAt:START,expiresAt:START+DETAIL_CACHE_TTL_MS,...extra});
+  const entries=[
+    entry(rows[0],{analysis:{id:rows[0].id},checkpoints:place}),
+    entry(rows[1],{analysis:{id:rows[1].id},checkpoints:noWeather}),
+    entry(rows[2],{unavailable:true,analysis:null,checkpoints:null}),
+    entry(rows[3],{analysis:{id:rows[3].id},checkpoints:null}),
+    entry(rows[4],{analysis:{id:rows[4].id},checkpoints:place,expiresAt:START-1}), // expired: not counted
+    {...entry(rows[0]),owner:'ownerB',id:rows[4].id}
+  ];
+  const c=enrichmentCoverage(rows,entries,{owner:'ownerA',now:START});
+  assert.equal(c.total,5,'duplicate rows count once; ineligible rides are excluded');
+  assert.equal(c.outdoor,4);assert.equal(c.indoor,1);
+  assert.equal(c.checked,4);assert.equal(c.details,3);assert.equal(c.unavailable,1);assert.equal(c.pending,1);
+  assert.equal(c.geo,2);assert.equal(c.weather,1);
+  assert.equal(c.outdoorPending,1);assert.equal(c.geoMissing,1);assert.equal(c.weatherMissing,2);
+  assert.equal(enrichmentCoverage(null,entries),null,'unknown archive -> no invented numbers');
+  // Changed ride (fingerprint mismatch) is pending again.
+  const changed=enrichmentCoverage([row(1,{distanceMeters:1500})],entries,{owner:'ownerA',now:START});
+  assert.equal(changed.pending,1);assert.equal(changed.details,0);
+});
+
+test('tile line and popup breakdown show coverage, remaining rides and Strava-limit pause',async()=>{
+  const {enrichmentTileLine,enrichmentBreakdown}=await import('../assets/strava-auto-sync.mjs');
+  const c={known:true,total:1755,outdoor:1700,indoor:55,checked:1600,details:1580,unavailable:20,pending:155,geo:1500,weather:1400,geoMissing:45,weatherMissing:145,outdoorPending:150};
+  assert.equal(enrichmentTileLine(c,'done'),'Details & streams: 1.580/1.755 · Geo: 1.500 · Weer: 1.400');
+  assert.equal(enrichmentTileLine(c,'details'),'Details & streams: 1.580 klaar (155 te gaan) · Geo: 1.500 · Weer: 1.400');
+  assert.match(enrichmentTileLine(c,'waiting',false),/1,580 done \(155 to go\) · Geo: 1,500 · Weather: 1,400/);
+  assert.equal(enrichmentTileLine(null,'done'),'');
+  const paused=enrichmentBreakdown(c,{phase:'waiting',retryAt:START},true,()=>'15:00');
+  assert.equal(paused.rows.length,3);
+  assert.equal(paused.rows[0].value,'1.580 / 1.755 ritten');assert.match(paused.rows[0].note,/155 nog te gaan · 20 zonder bruikbare meetreeks/);
+  assert.equal(paused.rows[1].label,'Kaart & geo');assert.equal(paused.rows[1].value,'1.500 / 1.700 ritten');
+  assert.match(paused.rows[2].note,/150 buitenritten nog te controleren · 145 gecontroleerd zonder weer · 55 binnenritten zonder GPS/);
+  assert.match(paused.status,/gepauzeerd door de Strava-limiet tot 15:00 · 155 ritten te gaan/);assert.equal(paused.kind,'warn');
+  const finished=enrichmentBreakdown({...c,checked:1755,details:1735,pending:0,outdoorPending:0},{phase:'done'});
+  assert.match(finished.status,/Alle 1\.755 Strava-ritten zijn gecontroleerd/);assert.equal(finished.kind,'ok');
+  assert.equal(enrichmentBreakdown(null,{phase:'idle'}).known,false);
+  const tile=stravaTileModel({status:{connected:true,syncEnabled:true},auto:{owner:'a',phase:'done',coverage:c}});
+  assert.match(tile.enrichment,/Details & streams: 1\.580\/1\.755/);assert.equal(tile.enrichmentPending,155);
+  assert.equal(stravaTileModel({status:{connected:true,syncEnabled:false},auto:{owner:'a',phase:'disabled',coverage:c}}).enrichment,'');
+});
+
+test('processor publishes real coverage at startup, during details and when done',async()=>{
+  const rows=[row(1),row(2),row(3)];
+  const locations=[{kind:'start',latitude:52.1,longitude:5.1}];
+  const store=createMemoryAutoStore();
+  const sync=createStravaAutoSync({getOwner:()=> 'ownerA',getStatus:()=>({syncEnabled:true}),runIndex:async()=>({status:'done'}),
+    listRides:async()=>rows,fetchDetails:async(id)=>detail(rows.find(x=>x.id==='strava-export-'+id),{locations}),
+    lookupPlaces:async()=>[{kind:'start',place:{name:'Utrecht'}}],lookupWeather:async()=>[{kind:'start',observation:{temperatureC:8},station:{id:'260'}}],
+    store,checkpoints:memoryStorage(),now:()=>START,sleep:async()=>{},pace:0,setTimer:()=>1,clearTimer:()=>{}});
+  const seen=[];sync.subscribe(s=>seen.push(s.coverage));
+  await sync.start();
+  const c=sync.snapshotFor('ownerA').coverage;
+  assert.equal(c.total,3);assert.equal(c.details,3);assert.equal(c.pending,0);assert.equal(c.geo,3);assert.equal(c.weather,3);
+  assert.ok(seen.some(x=>x&&x.pending===3),'coverage before processing shows all rides pending');
+  assert.equal(sync.snapshotFor('ownerB').coverage,undefined,'other owner sees no coverage');
+  sync.reset();assert.equal(sync.state.coverage,null);
+  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+  for(const id of ['stravaHomeEnrich','stravaSyncEnrich','stravaSyncEnrichStatus','stravaEnrichDetails','stravaEnrichGeo','stravaEnrichWeather'])assert.match(html,new RegExp('id="'+id+'"'));
+  assert.match(html,/tile\.dataset\.busy=/);
+});
