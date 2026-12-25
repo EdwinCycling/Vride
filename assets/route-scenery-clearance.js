@@ -1,3 +1,11 @@
+// Only narrow low branches that sweep into the cycling corridor. Keep the
+// trunk, tree height and distant canopy in their original positions.
+export function roadsideCrownFactor(road,baseY,lowBranchY,topY,radius,halfWidth) {
+  if (!road || !(radius>0) || baseY+lowBranchY>road.y+3.1 || baseY+topY<road.y) return 1;
+  const space=road.d-halfWidth-.15;
+  return Math.min(1,Math.max(0,space/radius));
+}
+
 // Visual scenery placement guard. A grass instance is rejected if its footprint
 // intersects the swept native road ribbon. This is placement-only: no road,
 // terrain, rider, or physics geometry is changed.

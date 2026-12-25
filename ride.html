@@ -2101,11 +2101,12 @@ import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=2';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround, terrainHeightAt } from './assets/world-mountain-terrain.js?v=9';
 import { BORDERLANDS_CONNECTOR_IDS } from './assets/borderlands-pienza-links.js?v=1';
 import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=3';
+import { makeRoadRibbonClearance, roadsideCrownFactor } from './assets/route-scenery-clearance.js?v=2';
 import { connectStreetFanLevels, mergeStreetFanPavement } from './assets/world-junctions.js?v=4';
 import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=3';
 import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=4';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
-import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=9';
+import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, tyreHeightOnRibbon, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=10';
 import { shapeRegionalRidges } from './assets/world-regional-ridges.js?v=1';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
@@ -5278,7 +5279,11 @@ if (WORLD_ROUTE) {
 }
 const asphaltNormal = imgTex(imgAsphaltN); asphaltNormal.repeat.set(7 / 3, 4);
 const roadHalfWidth = CROIX ? 2 : TELEGRAPHE ? telegrapheModule.TELEGRAPHE_WIDTH : PORDOI ? 2 : HOEK_F1 ? hoekModule.HOEK_F1_WIDTH : TRACK_ROUTE ? TRACK_SURFACE_WIDTH_METERS / 2 : 3.5;
-const qaSellaGrassClearance=QA_SELLA ? (await import('./assets/route-scenery-clearance.js')).makeRoadRibbonClearance(P.map(p=>({x:p.x,z:p.z})),{halfWidth:roadHalfWidth,bladeRadius:.5,margin:.2,closed:LOOP_ROUTE}) : null;
+// A tuft can lean 21 cm in X and 12.6 cm in Z before instance scaling.
+const grassSwingPadding=Math.hypot(.21,.126)+.05-.2;
+const grassClearance = !FINITE_COURSE && !XMAS && !WORLD_ROUTE
+  ? makeRoadRibbonClearance(P,{halfWidth:roadHalfWidth,bladeRadius:.5,margin:.2+grassSwingPadding,closed:LOOP_ROUTE})
+  : null;
 const coastRenderStations=QA_NOORDWIJK&&smoothSourceRibbon?P.map((_,i)=>hoekSurvey.stations.stationAtRow(smoothSourceRibbon.sourceRowAt(i))):null;
 const galibierRoadWidthFn=FRANCE_QA&&franceGalibierSouthTerrainRequested?(await import('./assets/france-native-qa/france-galibier-source-verge.mjs')).galibierRoadHalfWidthAtStation:null;
 const infernetWidthFn=infernetData&&infernetWidthAtStation?station=>infernetWidthAtStation(infernetData,station,roadHalfWidth):null;
@@ -5356,23 +5361,8 @@ if(TELEGRAPHE){
  if(telegrapheEntourage)addEventListener('pagehide',event=>{if(!event.persisted)telegrapheEntourage.dispose();});
 }
 function nativeStandaloneTyreHeight(surface,ratio,center,x,z,y) {
-  const localHeight=surface.heightAt(ratio,x,z,y);
-  if (Number.isFinite(localHeight) || !(SCHELPENDAAL || CROIX)) return localHeight;
-  if (CROIX) {
-    // At higher source density, the axle can be more than four rows away.
-    const back=surface.heightAt(roadRatio(center-.65),x,z,y);
-    const front=surface.heightAt(roadRatio(center+.65),x,z,y);
-    return Number.isFinite(back) && (!Number.isFinite(front) || Math.abs(back-y)<=Math.abs(front-y)) ? back : front;
-  }
-  const section=hoekSurvey.variant;
-  const within=(a,b)=>center>=a-1 && center<=b+1;
-  if (!within(section.turnStart,section.turnExit) && !within(section.f1Start,section.f1ArcExit) && !within(section.kijkduinStart,section.kijkduinEnd)) return localHeight;
-  // The measured turn has rows every 15 cm; the stock +/-4-row search
-  // can be shorter than the physical axle offsets. Stay on this ribbon
-  // while probing one real wheel-length step in each direction.
-  const behind=surface.heightAt(roadRatio(center-.7),x,z,y);
-  const ahead=surface.heightAt(roadRatio(center+.7),x,z,y);
-  return Number.isFinite(behind) && (!Number.isFinite(ahead) || Math.abs(behind-y)<=Math.abs(ahead-y)) ? behind : ahead;
+  if (GARDENA && center<=joined.baseLen) return surface.heightAt(ratio,x,z,y);
+  return tyreHeightOnRibbon(surface,ratio,center,roadRatio,x,z,y);
 }
 const riderRoadContact={}, riderBikePose={};
 function placeRiderOnRoad(model, progress, lane, ref){
@@ -6351,14 +6341,17 @@ const chunks = [];
     for (let k = 0; k < instanceCount; k++) {
       const i = c0 + Math.floor(rnd() * PER), side = rnd() < 0.5 ? -1 : 1, d = vergeStart + Math.pow(rnd(), 1.6) * 12.5, j = (rnd() - 0.5) * 1.5;
       const x = P[i].x + R[i].x * side * d + T[i].x * j, z = P[i].z + R[i].z * side * d + T[i].z * j;
-      if(QA_SELLA && qaSellaGrassClearance.blocks(x,z))continue;
+      // Keep the existing random sequence for the original Sella exclusions.
+      if(QA_SELLA && grassClearance.blocks(x,z,-grassSwingPadding))continue;
       let y = meshH(x, z);
       // Source-terrain Sella grass must follow the actual rendered ground, not the road-edge height.
       if (!QA_SELLA && d < 6.8) y = Math.max(y, P[i].y + T[i].y * j - 0.72 * (d - 3.5) / 3.3);
       const tall = WORLD_ROUTE && !worldStartOnForestTrail ? 0.08 + rnd() * 0.2 : 0.28 + rnd() * 0.5 + (d > 5 ? rnd() * 0.25 : 0);
       ps.set(x, y - 0.03, z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set((0.5 + rnd() * 0.5) * worldGrassScale, tall, (0.5 + rnd() * 0.5) * worldGrassScale);
+      col.setHSL(0.19 + rnd() * 0.07, 0.25 + rnd() * 0.25, 0.5 + rnd() * 0.25);
+      if(!Number.isFinite(y) || grassClearance.blocks(x,z))continue;
       mesh.setMatrixAt(placed, m4.compose(ps, q, sc));
-      mesh.setColorAt(placed, col.setHSL(0.19 + rnd() * 0.07, 0.25 + rnd() * 0.25, 0.5 + rnd() * 0.25));
+      mesh.setColorAt(placed, col);
       placed++;
     }
     mesh.count=placed;
@@ -6914,6 +6907,13 @@ reportBootProgress('trees', 84, 'Planting trees');
     if (!treeGroups.has(key)) treeGroups.set(key, []); treeGroups.get(key).push(spot);
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
+  const treeRoadIndex=worldRoadIndex ?? (treeGroups.size ? makeRoadIndex(LOOP_ROUTE?[...P,P[0]]:P) : null);
+  let crownRadius=0,lowestBranch=Infinity,crownTop=0;
+  for(let i=0;i<pos.length;i+=3){
+    lowestBranch=Math.min(lowestBranch,pos[i+1]);
+    crownTop=Math.max(crownTop,pos[i+1]);
+    crownRadius=Math.max(crownRadius,Math.hypot(pos[i],pos[i+2])+Math.hypot(.022,.016)*pos[i+1]);
+  }
   for (const group of treeGroups.values()) {
     const fol = new THREE.InstancedMesh(folGeo, folMat, group.length);
     const trunk = new THREE.InstancedMesh(trunkGeo, trunkMat, group.length);
@@ -6923,7 +6923,12 @@ reportBootProgress('trees', 84, 'Planting trees');
     sumX += x; sumY += y; sumZ += z;
     const s = Number.isFinite(scaleOverride) ? scaleOverride : 0.9 + rnd() * 0.9;
     ps.set(x, y - 0.3, z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));
-    m4.compose(ps, q, sc); fol.setMatrixAt(i, m4); trunk.setMatrixAt(i, m4);
+    trunk.setMatrixAt(i, m4.compose(ps,q,sc));
+    const road=treeRoadIndex.nearest(x,z,18);
+    const halfWidth=WORLD_ROUTE ? (road?.kind==='trail'?1.15:road?.kind==='track'?4.5:3.5) : roadHalfWidth;
+    const trim=roadsideCrownFactor(road,ps.y,lowestBranch*s,crownTop*s,crownRadius*Math.max(sc.x,sc.z),halfWidth);
+    sc.x*=trim;sc.z*=trim;
+    fol.setMatrixAt(i,m4.compose(ps,q,sc));
     if(!XMAS){const r=WORLD_ROUTE?nearRoadApprox(x,z):null,seg=r?worldRouteGraph.segments.find(e=>e.id===worldRouteSamples[r.i]?.segmentId):null;nearTreeLOD.registerGeneric(fol,trunk,i,m4,{sourceKind:real?'broadleaf':'pine',biome:seg?worldSceneryProfile(seg).biome:'',region:seg?.id|| (real?'english':'valley')});}
     if (XMAS && xl.p.length < 110000 * 3) {            // fairy lights wound round the trees beside the road
       const nr = nearRoad(x, z);

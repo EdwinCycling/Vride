@@ -125,7 +125,7 @@ test('Pienza authored roads preserve their two exact joins, profile and pavement
 test('rendered road modules are included in the offline shell',()=>{
   const cache=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
   const assets=ride+readFileSync(new URL('../assets/world-route-geometry.js',import.meta.url),'utf8');
-  for(const name of ['ride-surface.js?v=9','pine-stream.js?v=3','world-cut-banks.js?v=4','world-coast.js?v=6','world-windy.js?v=6','world-connector-detours.js?v=3','world-crossing-heights.js?v=4','world-crossing-bridge.js?v=2','world-route-runtime.js?v=25','world-route-geometry.js?v=21','world-junctions.js?v=4','world-connector-curves.js?v=3','road-corridor.js?v=7','world-roadbed.js?v=3']){
+  for(const name of ['ride-surface.js?v=10','pine-stream.js?v=3','world-cut-banks.js?v=4','world-coast.js?v=6','world-windy.js?v=6','world-connector-detours.js?v=3','world-crossing-heights.js?v=4','world-crossing-bridge.js?v=2','world-route-runtime.js?v=25','world-route-geometry.js?v=21','world-junctions.js?v=4','world-connector-curves.js?v=3','road-corridor.js?v=7','world-roadbed.js?v=3']){
     assert.ok(assets.includes(name)&&cache.includes(name),name);
   }
 });
@@ -176,4 +176,36 @@ test('wooden deck meets both approaches at equal ride height without touching gr
  }
  near(road.row(.3).a[1],30+.3*m*.1+.12,.00002);
  assert.equal(JSON.stringify(s.elevationProfile),profile);
+});
+
+test('curved trail joins a straight deck without a lateral step or lost tyre in either direction',async()=>{
+  const {createWorldRoadLayout,createWorldRideSurface}=await import('../assets/ride-surface.js');
+  const leg={id:'bend',kind:'trail',from:'a',to:'b',lengthMeters:100,mapPoints:[[-6,0],[0,50],[-6,100]]};
+  const bridge={at:.5,x:0,z:50,tx:0,tz:1,deckWidthMeters:2.55,deckLengthMeters:6};
+  const layout=createWorldRoadLayout(leg,()=>50,{bridges:[bridge]});
+  const surface=createWorldRideSurface(new Map([[leg.id,layout]]));
+  const [deck]=layout.decks;
+  for(const ratio of [deck.from,deck.to])for(const direction of [1,-1])for(const lane of [-1.75,0,1.75]){
+    let prior;
+    for(let i=-35;i<=35;i++){
+      const ref={id:leg.id,ratio:ratio+direction*i*.025/layout.mapLength,direction};
+      const p=surface.sample(ref,lane,{});
+      assert.ok(surface.fitBicycle(ref,lane,1,{}));
+      if(prior)assert.ok(Math.hypot(p.x-prior.x,p.y-prior.y,p.z-prior.z)<.06);
+      prior=p;
+    }
+  }
+});
+
+test('dense road samples still support both axles without filling a missing surface',async()=>{
+  const {createRibbonRideSurface,tyreHeightOnRibbon,placeBicycleOnRoad}=await import('../assets/ride-surface.js');
+  const road=createRibbonRideSurface([{from:0,to:1,steps:400}],ratio=>({
+    a:[-2,ratio,ratio*10],b:[2,ratio,ratio*10],aLane:-2,bLane:2
+  }));
+  const center=road.sample(.5,0,.3,{});
+  const height=(x,z,y)=>tyreHeightOnRibbon(road,.5,5,s=>s/10,x,z,y);
+  assert.equal(road.heightAt(.5,0,5.63,.5),undefined);
+  assert.ok(placeBicycleOnRoad(center,height,1,{}).grounded);
+  assert.equal(height(3,5,.5),undefined);
+  assert.equal(height(0,8,.5),undefined);
 });

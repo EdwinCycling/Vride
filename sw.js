@@ -1,8 +1,9 @@
-const CACHE = 'icsa-shell-v309';
+const CACHE = 'icsa-shell-v310';
 const SHELL = [
   '/assets/analysis-calendar-week.mjs', '/assets/analysis-ride-comparison.mjs', '/assets/training-insights-monthly.mjs',
   '/assets/beta-route-preview.mjs',
-  '/assets/world-circuits.js?v=34', '/assets/hill-junction-trajectory.mjs', '/assets/ride-surface.js?v=8', '/assets/ride-surface.js?v=9', '/assets/world-route-runtime.js?v=25',
+  '/assets/route-scenery-clearance.js?v=2',
+  '/assets/world-circuits.js?v=34', '/assets/hill-junction-trajectory.mjs', '/assets/ride-surface.js?v=8', '/assets/ride-surface.js?v=10', '/assets/world-route-runtime.js?v=25',
   '/assets/dry-regional-scenery.js?v=3',
   '/assets/stelvio-road-support.js?v=12',
   '/assets/world-circuits.js?v=32', '/assets/world-circuits.js?v=33', '/assets/world-lap-plan.mjs?v=3',

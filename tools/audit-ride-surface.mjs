@@ -10,14 +10,14 @@ import { createElevationProfileSampler,createWorldRouteRuntime } from '../assets
 import { createSharedRoadCorridor,sharedRoadOptionsFor,makeRoadSeamClipper } from '../assets/road-corridor.js';
 import {connectBorderlandsRoadSurface,connectPienzaRoadSurface,createCoastSandApproach,createWorldRoadLayout,createWorldRideSurface,roadApronHeight,BICYCLE_REAR_AXLE_Z,BICYCLE_FRONT_AXLE_Z,BICYCLE_TIRE_RADIUS,bicycleProbeStations} from '../assets/ride-surface.js';
 import {connectWorldCrossingHeights} from '../assets/world-crossing-heights.js';
-import {connectStreetFanLevels,mergeStreetFanPavement,connectOwnedPienzaApproach} from '../assets/world-junctions.js';
+import {connectStreetFanLevels,mergeStreetFanPavement} from '../assets/world-junctions.js';
 import {applyWorldConnectorDetours} from '../assets/world-connector-detours.js';
 import { routePolylineLength } from '../assets/world-route-geometry.js';
 const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
 const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH), elevation=new WeakMap();
 const heightAt=(profile,station)=>{if(!elevation.has(profile))elevation.set(profile,createElevationProfileSampler(profile));return elevation.get(profile)(station);};
 runInNewContext(page.match(/function harmonizeWorldRouteElevations\(graph\) \{[\s\S]*?\n\}/)[0]+';harmonizeWorldRouteElevations(graph);',{graph});
-for(const segment of graph.segments.filter(s=>s.kind==='gpx-route')){
+for(const segment of graph.segments.filter(s=>s.kind==='gpx-route'&&!s.nativeRouteSection)){
   const corridor=createSharedRoadCorridor(segment.mapPoints,r=>heightAt(segment.elevationProfile,r*segment.lengthMeters),sharedRoadOptionsFor(segment));
   if(corridor.ranges.length)segment.sharedRoad=corridor;
 }
@@ -53,7 +53,6 @@ for(const leg of graph.segments){
 }
 // Sand is normally measured from the real rendered terrain (checked separately
 // in Chromium); an inclined test plane here checks lateral/axle geometry only.
-connectOwnedPienzaApproach(layouts,clippers);
 mergeStreetFanPavement(layouts,streetFanHubs,clippers);
 const aprons=new Map([...apronNodes].map(([id,a])=>[id,streetFanHubs.get(id)??{x:a.node.x,y:roadApronHeight(layouts,a.node,a.y,a.radius),z:a.node.y,radius:a.radius}]));
 const coast=graph.nodes.find(n=>n.id==='coast-start');

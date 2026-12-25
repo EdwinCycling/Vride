@@ -175,12 +175,13 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   const nativeAt=ratio=>segment.nativePoseAt?.(ratio*segment.lengthMeters);
   const xyAt=ratio=>{const p=nativeAt(ratio)??shared?.sample(ratio);return p?[p.x,p.z]:polyline(ratio);};
   function row(ratio){
-    const [x,z]=xyAt(ratio);
+    let [x,z]=xyAt(ratio);
     const tangentDelta=2/Math.max(4,mapLength);
     let before=ratio-tangentDelta, after=ratio+tangentDelta;
     if(closed){if(before<0)before+=1;if(after>1)after-=1;}
     const [px,pz]=xyAt(clamp(before)), [nx,nz]=xyAt(clamp(after));
-    const dx=nx-px,dz=nz-pz,length=Math.hypot(dx,dz)||1, rx=-dz/length,rz=dx/length;
+    const dx=nx-px,dz=nz-pz,length=Math.hypot(dx,dz)||1;
+    let rx=-dz/length,rz=dx/length;
     const y=(nativeAt(ratio)?.y??segment.surfaceElevation?.(ratio)??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters))+WORLD_ROAD_LIFT;
     let aLane=width/2,bLane=-width/2;
     if(physicalTrail){
@@ -192,6 +193,22 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
       aLane=lerp(left,left0,nearEnd);bLane=-lerp(right,right0,nearEnd);
     }
     const v=ratio*mapLength*.1;
+    // The wooden deck is a straight span, even when the original trail
+    // curves underneath. Meet the physical end beam squarely on both sides.
+    for(const deck of decks){
+      const offset=Math.max(deck.from-ratio,ratio-deck.to,0)*mapLength;
+      if(offset>=woodApproachMeters)continue;
+      const weight=1-smooth(offset/woodApproachMeters);
+      const along=(ratio-deck.at)*mapLength;
+      x=lerp(x,deck.x+deck.tx*along,weight);
+      z=lerp(z,deck.z+deck.tz*along,weight);
+      rx=lerp(rx,-deck.tz,weight);rz=lerp(rz,deck.tx,weight);
+      const norm=Math.hypot(rx,rz)||1;
+      rx/=norm;rz/=norm;
+      const edge=deck.deckWidthMeters/2;
+      aLane=lerp(aLane,Math.min(edge,width/2),weight);
+      bLane=lerp(bLane,-Math.min(edge,width/2),weight);
+    }
     const ax=x+rx*aLane,az=z+rz*aLane,bx=x+rx*bLane,bz=z+rz*bLane;
     const ya=segment.surfaceVertexElevation?.(ratio,ax,az,y)??y;
     const yb=segment.surfaceVertexElevation?.(ratio,bx,bz,y)??y;
@@ -207,6 +224,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   // Rendered/contact ramp only. Recorded grade and trainer settings are separate.
   const woodApproachMeters=5.5;
   const decks=bridges.map(bridge=>({ ...bridge,
+    deckWidthMeters:bridge.deckWidthMeters||2.55,approachMeters:woodApproachMeters,
     from:clamp(bridge.at-bridge.deckLengthMeters/(2*Math.max(1,mapLength))),
     to:clamp(bridge.at+bridge.deckLengthMeters/(2*Math.max(1,mapLength))),
     y:heightAt(segment.elevationProfile,bridge.at*segment.lengthMeters)+WOOD_DECK_LIFT
@@ -231,6 +249,22 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
     if(runs.length)chunks.push({...chunk,runs});
   }
   return {segment,kind:segment.kind,width,mapLength,row,xyAt,chunks,decks,closed};
+}
+
+// A densely surveyed turn can have dozens of mesh rows between the
+// bicycle centre and an axle. Only probe the current road, within one
+// wheelbase. Missing triangles remain missing, never use nearby terrain.
+export function tyreHeightOnRibbon(surface,ratio,station,ratioAt,x,z,y){
+  const direct=surface.heightAt(ratio,x,z,y);
+  if(Number.isFinite(direct))return direct;
+  for(const distance of [.6,.3,.9,.15,.45,.75,1.05]){
+    const back=surface.heightAt(ratioAt(station-distance),x,z,y);
+    const front=surface.heightAt(ratioAt(station+distance),x,z,y);
+    if(Number.isFinite(back)&&Number.isFinite(front))return Math.abs(back-y)<=Math.abs(front-y)?back:front;
+    if(Number.isFinite(back))return back;
+    if(Number.isFinite(front))return front;
+  }
+  return direct;
 }
 
 export function placeBicycleOnRoad(center,heightAt,scale=1,out={}) {
@@ -394,7 +428,13 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     const opticalRatio=owner?.ratio??ratio, opticalDirection=direction*(owner?.direction??1);
     const scale=ref.keepLapLane||(!aprons.has(layout.segment.from)&&!aprons.has(layout.segment.to)) ? 1
       : smooth(Math.min(ratio,1-ratio)*layout.mapLength/7);
-    const laneInTravel=(Number(lane)||0)*(ref.laneFactor??1)*scale;
+    let laneInTravel=(Number(lane)||0)*(ref.laneFactor??1)*scale;
+    for(const span of layout.decks){
+      const gap=Math.max(span.from-ratio,ratio-span.to,0)*layout.mapLength;
+      if(gap<span.approachMeters){
+        laneInTravel=lerp(clamp(laneInTravel,-.20,.20),laneInTravel,smooth(gap/span.approachMeters));
+      }
+    }
     let sampled;
     if(layout.kind==='sand'){
       const [x,z]=layout.xyAt(ratio), row=layout.row(ratio);
