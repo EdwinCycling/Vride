@@ -1,0 +1,321 @@
+{
+  "schema": "vride.real-road-observed-deck-candidate.v1",
+  "id": "telegraphe-2307460-observed-deck-only",
+  "status": "HOLD-observed-deck-only-no-runtime",
+  "bridgeId": "troncon_de_route.2307460",
+  "sourceEvidenceSha256": "82c8871d2d07d74572e2eb1769705018003fded8ee50cc738a7a040ba580914a",
+  "sourceRoadUnchanged": true,
+  "runtimeEligible": false,
+  "trainerEligible": false,
+  "interpolationOrExtrapolationPermitted": false,
+  "confidence": {
+    "coverageStations": 12,
+    "minimumDeckPointCount": 123,
+    "maximumP10P90SpreadM": 0.14699999999993452,
+    "observedSlopeRangePercent": [
+      2.0783871121357254,
+      4.1567742242774814
+    ],
+    "maxAbsoluteAdjacentDeltaChangeM": 0.02545454545463599
+  },
+  "proposedDeckSamples": [
+    {
+      "stationM": 379.9379422327008,
+      "originalRoadZM": 734.8,
+      "proposedDeckZM": 732.73,
+      "deltaM": -2.0699999999999363,
+      "deckPointCount": 155,
+      "p10ZM": 732.6800000000001,
+      "p90ZM": 732.8000000000001,
+      "p10p90SpreadM": 0.12000000000000455
+    },
+    {
+      "stationM": 381.8625115184899,
+      "originalRoadZM": 734.8545454545454,
+      "proposedDeckZM": 732.8000000000001,
+      "deltaM": -2.0545454545452912,
+      "deckPointCount": 151,
+      "p10ZM": 732.74,
+      "p90ZM": 732.85,
+      "p10p90SpreadM": 0.11000000000001364
+    },
+    {
+      "stationM": 383.78708080427896,
+      "originalRoadZM": 734.9090909090909,
+      "proposedDeckZM": 732.87,
+      "deltaM": -2.0390909090908735,
+      "deckPointCount": 146,
+      "p10ZM": 732.8000000000001,
+      "p90ZM": 732.9350000000001,
+      "p10p90SpreadM": 0.1349999999999909
+    },
+    {
+      "stationM": 385.7116500900681,
+      "originalRoadZM": 734.9636363636363,
+      "proposedDeckZM": 732.95,
+      "deltaM": -2.0136363636362375,
+      "deckPointCount": 151,
+      "p10ZM": 732.9,
+      "p90ZM": 733.01,
+      "p10p90SpreadM": 0.11000000000001364
+    },
+    {
+      "stationM": 387.6362193758572,
+      "originalRoadZM": 735.0181818181818,
+      "proposedDeckZM": 733.01,
+      "deltaM": -2.0081818181818107,
+      "deckPointCount": 144,
+      "p10ZM": 732.9430000000001,
+      "p90ZM": 733.09,
+      "p10p90SpreadM": 0.14699999999993452
+    },
+    {
+      "stationM": 389.56078866164626,
+      "originalRoadZM": 735.0727272727272,
+      "proposedDeckZM": 733.09,
+      "deltaM": -1.9827272727271747,
+      "deckPointCount": 123,
+      "p10ZM": 733.02,
+      "p90ZM": 733.14,
+      "p10p90SpreadM": 0.12000000000000455
+    },
+    {
+      "stationM": 391.4853579474354,
+      "originalRoadZM": 735.1272727272727,
+      "proposedDeckZM": 733.15,
+      "deltaM": -1.977272727272748,
+      "deckPointCount": 125,
+      "p10ZM": 733.07,
+      "p90ZM": 733.2,
+      "p10p90SpreadM": 0.12999999999999545
+    },
+    {
+      "stationM": 393.40992723322444,
+      "originalRoadZM": 735.1818181818181,
+      "proposedDeckZM": 733.2,
+      "deltaM": -1.9818181818180847,
+      "deckPointCount": 129,
+      "p10ZM": 733.15,
+      "p90ZM": 733.26,
+      "p10p90SpreadM": 0.11000000000001364
+    },
+    {
+      "stationM": 395.33449651901356,
+      "originalRoadZM": 735.2363636363636,
+      "proposedDeckZM": 733.25,
+      "deltaM": -1.9863636363636488,
+      "deckPointCount": 141,
+      "p10ZM": 733.19,
+      "p90ZM": 733.32,
+      "p10p90SpreadM": 0.12999999999999545
+    },
+    {
+      "stationM": 397.2590658048027,
+      "originalRoadZM": 735.290909090909,
+      "proposedDeckZM": 733.3100000000001,
+      "deltaM": -1.9809090909089946,
+      "deckPointCount": 152,
+      "p10ZM": 733.24,
+      "p90ZM": 733.36,
+      "p10p90SpreadM": 0.12000000000000455
+    },
+    {
+      "stationM": 399.18363509059174,
+      "originalRoadZM": 735.3454545454546,
+      "proposedDeckZM": 733.37,
+      "deltaM": -1.9754545454545678,
+      "deckPointCount": 145,
+      "p10ZM": 733.3000000000001,
+      "p90ZM": 733.42,
+      "p10p90SpreadM": 0.11999999999989086
+    },
+    {
+      "stationM": 401.10820437638085,
+      "originalRoadZM": 735.4,
+      "proposedDeckZM": 733.41,
+      "deltaM": -1.990000000000009,
+      "deckPointCount": 154,
+      "p10ZM": 733.36,
+      "p90ZM": 733.48,
+      "p10p90SpreadM": 0.12000000000000455
+    }
+  ],
+  "observedLocalSteps": [
+    {
+      "fromM": 379.9379422327008,
+      "toM": 381.8625115184899,
+      "observedLocalSlopePercent": 3.637177446243427,
+      "deltaChangeM": 0.015454545454645086
+    },
+    {
+      "fromM": 381.8625115184899,
+      "toM": 383.78708080427896,
+      "observedLocalSlopePercent": 3.637177446237627,
+      "deltaChangeM": 0.015454545454417712
+    },
+    {
+      "fromM": 383.78708080427896,
+      "toM": 385.7116500900681,
+      "observedLocalSlopePercent": 4.156774224277358,
+      "deltaChangeM": 0.02545454545463599
+    },
+    {
+      "fromM": 385.7116500900681,
+      "toM": 387.6362193758572,
+      "observedLocalSlopePercent": 3.1175806682035883,
+      "deltaChangeM": 0.005454545454426807
+    },
+    {
+      "fromM": 387.6362193758572,
+      "toM": 389.56078866164626,
+      "observedLocalSlopePercent": 4.1567742242774814,
+      "deltaChangeM": 0.02545454545463599
+    },
+    {
+      "fromM": 389.56078866164626,
+      "toM": 391.4853579474354,
+      "observedLocalSlopePercent": 3.1175806682035883,
+      "deltaChangeM": 0.005454545454426807
+    },
+    {
+      "fromM": 391.4853579474354,
+      "toM": 393.40992723322444,
+      "observedLocalSlopePercent": 2.597983890175641,
+      "deltaChangeM": -0.0045454545453367245
+    },
+    {
+      "fromM": 393.40992723322444,
+      "toM": 395.33449651901356,
+      "observedLocalSlopePercent": 2.597983890169657,
+      "deltaChangeM": -0.004545454545564098
+    },
+    {
+      "fromM": 395.33449651901356,
+      "toM": 397.2590658048027,
+      "observedLocalSlopePercent": 3.1175806682094955,
+      "deltaChangeM": 0.0054545454546541805
+    },
+    {
+      "fromM": 397.2590658048027,
+      "toM": 399.18363509059174,
+      "observedLocalSlopePercent": 3.1175806682036806,
+      "deltaChangeM": 0.005454545454426807
+    },
+    {
+      "fromM": 399.18363509059174,
+      "toM": 401.10820437638085,
+      "observedLocalSlopePercent": 2.0783871121357254,
+      "deltaChangeM": -0.014545454545441316
+    }
+  ],
+  "approachObservationsOnly": [
+    {
+      "stationM": 371.9379422327008,
+      "originalRoadZM": 733.7147520872975,
+      "classifiedDeckMedianZM": null,
+      "classifiedDeckPointCount": 0,
+      "classifiedGroundMedianZM": 732.46,
+      "classifiedGroundPointCount": 160,
+      "proposedCorrectionZM": null
+    },
+    {
+      "stationM": 373.9379422327008,
+      "originalRoadZM": 733.9756486253299,
+      "classifiedDeckMedianZM": 732.5500000000001,
+      "classifiedDeckPointCount": 50,
+      "classifiedGroundMedianZM": 732.51,
+      "classifiedGroundPointCount": 110,
+      "proposedCorrectionZM": null
+    },
+    {
+      "stationM": 375.9379422327008,
+      "originalRoadZM": 734.2365451633623,
+      "classifiedDeckMedianZM": 732.6,
+      "classifiedDeckPointCount": 155,
+      "classifiedGroundMedianZM": 732.57,
+      "classifiedGroundPointCount": 2,
+      "proposedCorrectionZM": null
+    },
+    {
+      "stationM": 377.9379422327008,
+      "originalRoadZM": 734.4974417013947,
+      "classifiedDeckMedianZM": 732.66,
+      "classifiedDeckPointCount": 161,
+      "classifiedGroundMedianZM": null,
+      "classifiedGroundPointCount": 0,
+      "proposedCorrectionZM": null
+    },
+    {
+      "stationM": 379.9379422327008,
+      "originalRoadZM": 734.8,
+      "classifiedDeckMedianZM": 732.73,
+      "classifiedDeckPointCount": 155,
+      "classifiedGroundMedianZM": null,
+      "classifiedGroundPointCount": 0,
+      "proposedCorrectionZM": null
+    },
+    {
+      "stationM": 401.10820437638085,
+      "originalRoadZM": 735.4,
+      "classifiedDeckMedianZM": 733.41,
+      "classifiedDeckPointCount": 154,
+      "classifiedGroundMedianZM": null,
+      "classifiedGroundPointCount": 0,
+      "proposedCorrectionZM": null
+    },
+    {
+      "stationM": 403.10820437638085,
+      "originalRoadZM": 735.284876712432,
+      "classifiedDeckMedianZM": 733.48,
+      "classifiedDeckPointCount": 160,
+      "classifiedGroundMedianZM": null,
+      "classifiedGroundPointCount": 0,
+      "proposedCorrectionZM": null
+    },
+    {
+      "stationM": 405.10820437638085,
+      "originalRoadZM": 735.1697534248642,
+      "classifiedDeckMedianZM": 733.5500000000001,
+      "classifiedDeckPointCount": 133,
+      "classifiedGroundMedianZM": 733.59,
+      "classifiedGroundPointCount": 8,
+      "proposedCorrectionZM": null
+    },
+    {
+      "stationM": 407.10820437638085,
+      "originalRoadZM": 735.0546301372963,
+      "classifiedDeckMedianZM": 733.62,
+      "classifiedDeckPointCount": 62,
+      "classifiedGroundMedianZM": 733.63,
+      "classifiedGroundPointCount": 63,
+      "proposedCorrectionZM": null
+    },
+    {
+      "stationM": 409.10820437638085,
+      "originalRoadZM": 734.9395068497283,
+      "classifiedDeckMedianZM": 733.69,
+      "classifiedDeckPointCount": 14,
+      "classifiedGroundMedianZM": 733.73,
+      "classifiedGroundPointCount": 119,
+      "proposedCorrectionZM": null
+    }
+  ],
+  "transitionGate": {
+    "passed": false,
+    "startAbsoluteJoinDifferenceM": 2.0699999999999363,
+    "endAbsoluteJoinDifferenceM": 1.990000000000009,
+    "reason": "Original road outside mapped bridge stays intact. A direct replacement would jump about two metres at both joins; independent class17 extends into approaches but continuous asphalt alignment is not yet demonstrated. No class2 ground substitution or invented transition ramp."
+  },
+  "holdOtherFeatures": [
+    "2307579: incomplete start deck observation, residual within original source-Z precision",
+    "2309837: incomplete coverage and mixed residual",
+    "2309859: incomplete coverage and unresolved positive residual",
+    "2309936: no class17 deck observations",
+    "5594m at-grade: class2 height disagreement without asphalt evidence"
+  ],
+  "requiredBeforeActivation": [
+    "Independent approach road-surface and XY alignment evidence; no artificial discontinuities.",
+    "Actual supported bridge geometry and clearance, native F/R verification.",
+    "Review separately derived profile, no original road edits; trainer grade only after source acceptance."
+  ]
+}

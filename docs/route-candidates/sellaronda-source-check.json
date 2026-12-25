@@ -1,0 +1,414 @@
+{
+  "ground": {
+    "coveredRoadNodes": 3598,
+    "noDataRoadNodes": 0,
+    "uniqueGroundCells": 2804,
+    "minGroundM": 1521.10400390625,
+    "maxGroundM": 2246.527099609375,
+    "counterclockwise": {
+      "rawPositiveGroundDeltaM": 2441.4,
+      "rawPositiveGroundDeltaWarning": "not climbing meters; noisy 10m ground samples"
+    },
+    "clockwise": {
+      "rawPositiveGroundDeltaM": 2439.5,
+      "rawPositiveGroundDeltaWarning": "not climbing meters; noisy 10m ground samples"
+    }
+  },
+  "officialRoadProximity": {
+    "samples": 3598,
+    "bolzanoWithin15m": 1894,
+    "trentoWithin15m": 939,
+    "combinedWithin15m": 2820,
+    "combinedWithin30m": 2822,
+    "warning": "distance is to official 2-D same-network state road sources; Veneto official source unavailable; not coverage certification"
+  },
+  "structures": {
+    "counterclockwise": {
+      "edgeCount": 25,
+      "wayIds": [
+        32548149,
+        42153289,
+        42160916,
+        42208928,
+        119032704,
+        159838263,
+        227186469,
+        253333859,
+        297698421,
+        305773756,
+        315054361,
+        468099383,
+        686608915,
+        758704737,
+        758704740,
+        758704742,
+        761775641,
+        960201261,
+        960201263,
+        960201265,
+        1303306454
+      ]
+    },
+    "clockwise": {
+      "edgeCount": 25,
+      "wayIds": [
+        32548149,
+        42153289,
+        42160916,
+        42208928,
+        119032704,
+        159838263,
+        227186469,
+        253333859,
+        297698421,
+        305773756,
+        315054361,
+        468099383,
+        686608915,
+        758704737,
+        758704740,
+        758704742,
+        761775641,
+        960201261,
+        960201263,
+        960201265,
+        1303306454
+      ]
+    }
+  },
+  "rawOfficialInputHashes": {
+    "tin-sella.tif": "9b42c019c7f96e2c7bcf313f566984ef9e83944648fcb28104b1ef88d851e2e6",
+    "bz-roads.json": "3610055a47ec0457d43a90bde3504cfcdf6ce5598b5b331c6a7d14990ef06312",
+    "bz-bridges.json": "852b232615ea430814cf7f5cde63cc8d5be0e2da8ddb924c0b4703acb8b22434",
+    "viabilita_gestione_pat.gpkg": "49b74561ebec349f9c80d8609e6c5720f9aadf7fad7fdf6899a7a932a8c8c4b9"
+  },
+  "bolzanoBridgeCorroboration": [
+    {
+      "officialId": 4049358,
+      "roadCode": "S.S.242",
+      "stationKm": 27.405,
+      "maxSpanM": 5.9,
+      "nearestOsmBridgeWay": 686608915,
+      "distanceM": 0.12
+    },
+    {
+      "officialId": 4049545,
+      "roadCode": "S.S.242",
+      "stationKm": 27.45,
+      "maxSpanM": 5,
+      "nearestOsmBridgeWay": 960201263,
+      "distanceM": 0.4
+    },
+    {
+      "officialId": 4049219,
+      "roadCode": "S.S.242",
+      "stationKm": 26.973,
+      "maxSpanM": 3,
+      "nearestOsmBridgeWay": 960201265,
+      "distanceM": 18.55
+    },
+    {
+      "officialId": 4049681,
+      "roadCode": "S.S.242",
+      "stationKm": 26.943,
+      "maxSpanM": 10.06,
+      "nearestOsmBridgeWay": 960201265,
+      "distanceM": 0.58
+    },
+    {
+      "officialId": 4048748,
+      "roadCode": "S.S.242",
+      "stationKm": 26.788,
+      "maxSpanM": 10.15,
+      "nearestOsmBridgeWay": 758704742,
+      "distanceM": 2.59
+    },
+    {
+      "officialId": 4048456,
+      "roadCode": "S.S.242",
+      "stationKm": 26.691,
+      "maxSpanM": 2.25,
+      "nearestOsmBridgeWay": 758704740,
+      "distanceM": 0.07
+    },
+    {
+      "officialId": 4049430,
+      "roadCode": "S.S.242",
+      "stationKm": 26.36,
+      "maxSpanM": 3,
+      "nearestOsmBridgeWay": 758704737,
+      "distanceM": 0.0
+    },
+    {
+      "officialId": 4048681,
+      "roadCode": "S.S.244",
+      "stationKm": 35.752,
+      "maxSpanM": 7.2,
+      "nearestOsmBridgeWay": 761775641,
+      "distanceM": 8.35
+    },
+    {
+      "officialId": 4048750,
+      "roadCode": "S.S.243",
+      "stationKm": 3.119,
+      "maxSpanM": 3,
+      "nearestOsmBridgeWay": 159838263,
+      "distanceM": 4.88
+    },
+    {
+      "officialId": 4048546,
+      "roadCode": "S.S.244",
+      "stationKm": 33.613,
+      "maxSpanM": 7,
+      "nearestOsmBridgeWay": 227186469,
+      "distanceM": 0.76
+    },
+    {
+      "officialId": 4048972,
+      "roadCode": "S.S.243",
+      "stationKm": 5.75,
+      "maxSpanM": 11,
+      "nearestOsmBridgeWay": 32548149,
+      "distanceM": 0.0
+    },
+    {
+      "officialId": 4048771,
+      "roadCode": "S.S.243",
+      "stationKm": 14.731,
+      "maxSpanM": 4.4,
+      "nearestOsmBridgeWay": 42160916,
+      "distanceM": 0.0
+    },
+    {
+      "officialId": 4048657,
+      "roadCode": "S.S.243",
+      "stationKm": 14.26,
+      "maxSpanM": 3.5,
+      "nearestOsmBridgeWay": 1303306454,
+      "distanceM": 2.79
+    },
+    {
+      "officialId": 4048766,
+      "roadCode": "S.S.243",
+      "stationKm": 14.243,
+      "maxSpanM": 10,
+      "nearestOsmBridgeWay": 1303306454,
+      "distanceM": 0.0
+    },
+    {
+      "officialId": 4048439,
+      "roadCode": "S.S.243",
+      "stationKm": 14.2,
+      "maxSpanM": 11,
+      "nearestOsmBridgeWay": 1303306454,
+      "distanceM": 1.37
+    },
+    {
+      "officialId": 4049905,
+      "roadCode": "S.S.243",
+      "stationKm": 14.958,
+      "maxSpanM": 23,
+      "nearestOsmBridgeWay": 42208928,
+      "distanceM": 0.0
+    },
+    {
+      "officialId": 4049552,
+      "roadCode": "S.S.243",
+      "stationKm": 12.673,
+      "maxSpanM": 5.5,
+      "nearestOsmBridgeWay": 42153289,
+      "distanceM": 2.72
+    }
+  ],
+  "villages": [
+    {
+      "osmNodeId": 287629655,
+      "name": "Calfosch - Kolfuschg - Colfosco",
+      "place": "village",
+      "nearestRoadNode": 278485032,
+      "distanceMeters": 146.0
+    },
+    {
+      "osmNodeId": 304300272,
+      "name": "Arabba",
+      "place": "village",
+      "nearestRoadNode": 3335951668,
+      "distanceMeters": 8.2
+    },
+    {
+      "osmNodeId": 335690096,
+      "name": "Varda",
+      "place": "hamlet",
+      "nearestRoadNode": 631901902,
+      "distanceMeters": 30.9
+    },
+    {
+      "osmNodeId": 335691571,
+      "name": "Pallua",
+      "place": "hamlet",
+      "nearestRoadNode": 797449686,
+      "distanceMeters": 70.6
+    },
+    {
+      "osmNodeId": 524274529,
+      "name": "Pescosta",
+      "place": "hamlet",
+      "nearestRoadNode": 3743851925,
+      "distanceMeters": 415.8
+    },
+    {
+      "osmNodeId": 524274593,
+      "name": "La Poza - La Pozza",
+      "place": "hamlet",
+      "nearestRoadNode": 524556943,
+      "distanceMeters": 134.1
+    },
+    {
+      "osmNodeId": 524274598,
+      "name": "R\u00f6n",
+      "place": "hamlet",
+      "nearestRoadNode": 10095584588,
+      "distanceMeters": 81.4
+    },
+    {
+      "osmNodeId": 524274605,
+      "name": "Pec\u00ebi",
+      "place": "hamlet",
+      "nearestRoadNode": 524556938,
+      "distanceMeters": 36.6
+    },
+    {
+      "osmNodeId": 524274626,
+      "name": "Costa",
+      "place": "hamlet",
+      "nearestRoadNode": 523340225,
+      "distanceMeters": 322.0
+    },
+    {
+      "osmNodeId": 524274632,
+      "name": "Ruac",
+      "place": "hamlet",
+      "nearestRoadNode": 245803635,
+      "distanceMeters": 315.1
+    },
+    {
+      "osmNodeId": 524274635,
+      "name": "Surar\u00f9",
+      "place": "hamlet",
+      "nearestRoadNode": 525612319,
+      "distanceMeters": 299.1
+    },
+    {
+      "osmNodeId": 524274638,
+      "name": "Merscia",
+      "place": "hamlet",
+      "nearestRoadNode": 7098621529,
+      "distanceMeters": 415.9
+    },
+    {
+      "osmNodeId": 524274643,
+      "name": "Segh",
+      "place": "hamlet",
+      "nearestRoadNode": 523340333,
+      "distanceMeters": 257.7
+    },
+    {
+      "osmNodeId": 524274646,
+      "name": "Sor\u00e1",
+      "place": "hamlet",
+      "nearestRoadNode": 523340194,
+      "distanceMeters": 167.1
+    },
+    {
+      "osmNodeId": 524274691,
+      "name": "la flu",
+      "place": "hamlet",
+      "nearestRoadNode": 7098411596,
+      "distanceMeters": 242.0
+    },
+    {
+      "osmNodeId": 524274696,
+      "name": "Plan",
+      "place": "hamlet",
+      "nearestRoadNode": 245803569,
+      "distanceMeters": 271.8
+    },
+    {
+      "osmNodeId": 524274702,
+      "name": "Plaza",
+      "place": "hamlet",
+      "nearestRoadNode": 245803569,
+      "distanceMeters": 413.3
+    },
+    {
+      "osmNodeId": 524274708,
+      "name": "Arlara",
+      "place": "hamlet",
+      "nearestRoadNode": 631887540,
+      "distanceMeters": 278.9
+    },
+    {
+      "osmNodeId": 524301402,
+      "name": "Sci\u00fcz",
+      "place": "hamlet",
+      "nearestRoadNode": 245803556,
+      "distanceMeters": 359.1
+    },
+    {
+      "osmNodeId": 525843348,
+      "name": "Corvara - Corvara in Badia",
+      "place": "village",
+      "nearestRoadNode": 525843339,
+      "distanceMeters": 40.1
+    },
+    {
+      "osmNodeId": 1623822122,
+      "name": "Lalega",
+      "place": "hamlet",
+      "nearestRoadNode": 2348051844,
+      "distanceMeters": 556.0
+    },
+    {
+      "osmNodeId": 5108604162,
+      "name": "Pont de Vauz",
+      "place": "hamlet",
+      "nearestRoadNode": 366038900,
+      "distanceMeters": 7.1
+    },
+    {
+      "osmNodeId": 5951644383,
+      "name": "Col",
+      "place": "hamlet",
+      "nearestRoadNode": 7098411596,
+      "distanceMeters": 298.6
+    },
+    {
+      "osmNodeId": 5951644384,
+      "name": "Burj\u00e9",
+      "place": "hamlet",
+      "nearestRoadNode": 631887520,
+      "distanceMeters": 240.9
+    },
+    {
+      "osmNodeId": 6349662795,
+      "name": "Plan de Gralba",
+      "place": "hamlet",
+      "nearestRoadNode": 521921129,
+      "distanceMeters": 366.0
+    },
+    {
+      "osmNodeId": 11385516395,
+      "name": "Pecol",
+      "place": "hamlet",
+      "nearestRoadNode": 173757482,
+      "distanceMeters": 31.9
+    },
+    {
+      "osmNodeId": 14492182575,
+      "name": "Pian de Frataces",
+      "place": "hamlet",
+      "nearestRoadNode": 11385516384,
+      "distanceMeters": 364.3
+    }
+  ]
+}
