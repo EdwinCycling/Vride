@@ -1,5 +1,6 @@
 const CACHE = 'icsa-shell-v293';
 const SHELL = [
+  '/assets/tuscan-gateway-plantings.mjs?v=1',
   '/assets/borderlands-field-margins.mjs?v=1',
   '/assets/borderlands-window.mjs?v=1',
   '/assets/coastal-habitat.mjs?v=1', '/assets/coastal-ground.mjs?v=1', '/assets/coastal-relief.mjs?v=1',

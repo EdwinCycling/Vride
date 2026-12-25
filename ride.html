@@ -2006,6 +2006,7 @@ import { makeOpenSky } from './assets/landscape-sky.js?v=2';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=4';
 import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
 import { planBorderlandsFieldMargins } from './assets/borderlands-field-margins.mjs?v=1';
+import { planTuscanGatewayPlantings } from './assets/tuscan-gateway-plantings.mjs?v=1';
 import { coastalGroundMask, buildCoastalGroundTexture, patchCoastalGroundShading } from './assets/coastal-ground.mjs?v=1';
 import { buildCoastalReliefTerrain } from './assets/coastal-relief.mjs?v=1';
 import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=11';
@@ -4929,12 +4930,13 @@ const openLandscapeWeather = !XMAS;
 const openSky = openLandscapeWeather ? await makeOpenSky(THREE, scene, sunDir) : null;
 const worldSkyHorizon = WORLD_ROUTE && !openSky ? createHorizonLayer(THREE, scene.fog) : null;
 if (worldSkyHorizon) scene.add(worldSkyHorizon.layer);
-let sharedLandscapeAtlas=null;
+let sharedLandscapeAtlas=null, sharedLandscapeOccupancy=[];
 if (landscapeArt) {
   const landscapeProps = planLandscapeProps({
     segments: worldRouteGraph.segments, nearRoad, groundHeight: meshH,
     detail: 100,
   }).filter(p=>!nativeLeckTerrain||!nativeLeckContains(p.x,p.z));
+  sharedLandscapeOccupancy=landscapeProps;
   const landscapeAtlas = sharedLandscapeAtlas=await loadLandscapeAtlas(THREE);
   const landscapeMeshes = addLandscapeMeshes(THREE, scene, landscapeProps, canvas2d, 100, landscapeAtlas);
   for (const mesh of landscapeMeshes) {
@@ -5029,6 +5031,11 @@ if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
     const fieldMargins=planBorderlandsFieldMargins({samples:worldRouteSamples,sites:settlementSites,nearest:nearRoad,ground:meshH,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:[...settlementFootprints,...placements]});
     placements.push(...fieldMargins);
     if(testTrainerEnabled&&localTestParams?.get('audit')==='borderlands-field')window.__qaBorderField=()=>fieldMargins;
+   }
+   if(WORLD_ROUTE&&settlementCreek&&!XMAS){
+    const gatewayPlantings=planTuscanGatewayPlantings({samples:worldRouteSamples,sites:settlementSites,nearest:nearRoad,ground:meshH,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:[...settlementFootprints,...sharedLandscapeOccupancy,...placements]});
+    placements.push(...gatewayPlantings);
+    if(testTrainerEnabled&&localTestParams?.get('audit')==='tuscan-gateway')window.__qaTuscanGateway=()=>gatewayPlantings;
    }
    nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
   }
