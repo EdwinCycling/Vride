@@ -4,6 +4,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { createHash, randomUUID } from 'node:crypto';
 import { createStravaHandler, uploadPreviewActivityId } from './strava/core.mjs';
 import { getRedirectUri } from './strava/oauthHelpers.mjs';
+import { createEnrichmentStore } from './strava/enrichment.mjs';
 
 let appPromise;
 const FIREBASE_PROJECT_ID = 'vride-a18fa';
@@ -39,6 +40,7 @@ export function createStore(db) {
   const uploadRef = (uid, id) => db.collection(uploadCollection).doc(
     createHash('sha256').update(`${uid}\0${id}`).digest('hex'));
   return {
+    ...createEnrichmentStore(db, userRef),
     async getState(id) {
       const snapshot = await stateRef(id).get();
       if (!snapshot.exists) return null;
@@ -138,6 +140,8 @@ export function createStore(db) {
     async deleteConnection(uid) {
       await connectionRef(uid).delete();
       await this.clearSyncState(uid);
+      // Strava disconnected: the derived Strava enrichment of this owner is removed too.
+      await this.clearEnrichment(uid);
       while (true) {
         const uploads = await db.collection(uploadCollection).where('uid', '==', uid).limit(450).get();
         if (uploads.empty) break;

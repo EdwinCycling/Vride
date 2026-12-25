@@ -7,6 +7,7 @@ import { stravaActivityCheckpoints } from '../../../assets/history-strava-geo-po
 import { fetchStravaLocationStreams } from './location-streams.mjs';
 import { selectedStravaMetadata } from './selected-metadata.mjs';
 import { DETAIL_CONSENT, validDetailConsent } from './detail-consent.mjs';
+import { normalizeEnrichmentEntry, ENRICHMENT_MAX_SAVE, ENRICHMENT_RIDE_ID, ENRICHMENT_PAGE_SIZE } from './enrichment.mjs';
 
 export const STATE_TTL_MS = 10 * 60 * 1000;
 export const MAX_TCX_CHARS = 900_000;
@@ -335,6 +336,33 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     if(route==='sync-reviews'&&request.method==='GET'){
       if(!store.getSyncReviews)return json({error:'Reviews unavailable.'},503);
       return json({reviews:await store.getSyncReviews(uid)});
+    }
+    if (route === 'enrichment' && (request.method === 'GET' || request.method === 'POST')) {
+      // Durable per-ride enrichment of the signed-in owner only (uid from the verified token).
+      if (identity.firebase?.sign_in_provider === 'anonymous') return json({ error: 'Sign in with an account first.' }, 401);
+      if (request.method === 'GET') {
+        if (typeof store.listEnrichment !== 'function') return json({ error: 'Enrichment storage unavailable.' }, 503);
+        const cursor = url.searchParams.get('cursor');
+        if (cursor !== null && !ENRICHMENT_RIDE_ID.test(cursor)) return json({ error: 'Invalid cursor.' }, 400);
+        const limitParam = Number(url.searchParams.get('limit'));
+        const limit = Number.isSafeInteger(limitParam) && limitParam > 0 ? Math.min(limitParam, ENRICHMENT_PAGE_SIZE) : ENRICHMENT_PAGE_SIZE;
+        const page = await store.listEnrichment(uid, { cursor, limit });
+        return json({ entries: page.entries, nextCursor: page.nextCursor ?? null });
+      }
+      if (!isAllowedRequestOrigin(request.headers.get('origin'), config.appOrigin)) return json({ error: 'Origin not allowed.' }, 403);
+      if (typeof store.saveEnrichment !== 'function') return json({ error: 'Enrichment storage unavailable.' }, 503);
+      let body;
+      try { body = await readJson(request, 3_000_000); } catch { return json({ error: 'Invalid enrichment request.' }, 400); }
+      const rawEntries = Array.isArray(body?.entries) ? body.entries : [];
+      const rawDeleted = Array.isArray(body?.deleted) ? body.deleted : [];
+      if (rawEntries.length > ENRICHMENT_MAX_SAVE || rawDeleted.length > 400) return json({ error: 'Enrichment batch too large.' }, 413);
+      const entries = rawEntries.map(normalizeEnrichmentEntry);
+      if (entries.some(e => e === null)) return json({ error: 'Invalid enrichment entry.' }, 400);
+      const deleted = rawDeleted.filter(id => typeof id === 'string' && ENRICHMENT_RIDE_ID.test(id));
+      if (deleted.length !== rawDeleted.length) return json({ error: 'Invalid ride ID.' }, 400);
+      const result = entries.length ? await store.saveEnrichment(uid, entries) : { saved: 0, kept: 0 };
+      const removed = deleted.length && typeof store.deleteEnrichment === 'function' ? await store.deleteEnrichment(uid, deleted) : 0;
+      return json({ saved: result.saved, kept: result.kept, deleted: removed });
     }
     if (route === 'disconnect' && request.method === 'POST') {
       await store.deleteConnection(uid);
