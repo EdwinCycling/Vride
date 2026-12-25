@@ -21,6 +21,7 @@ test('only fixed viewer and exact source bytes are used; mismatch never mounts',
  const args={host,route:row,previewId:'window',crypto:webcrypto,fetcher:async url=>{assert.match(url.pathname,/beta-route-packages\/coast\/window\.json$/);return new Response(bytes);},viewers:{coast:async()=>({mount:async options=>{seen.push(options);assert.deepEqual(options.preview.assets[0].verifiedBytes,bytes);assert.equal(options.direction,'forward');return{dispose(){disposed=true;}};}})}};
  const dispose=await mountBetaPreview(args);assert.equal(seen.length,1);dispose();assert.equal(disposed,true);
  await assert.rejects(mountBetaPreview({...args,fetcher:async()=>new Response(new Uint8Array(bytes.length))}),/beschadigd/);assert.equal(seen.length,1);
+ await assert.rejects(mountBetaPreview({...args,fetcher:async()=>new Response(new Uint8Array(bytes.length+1))}),/bestand te groot/);assert.equal(seen.length,1);
  await assert.rejects(mountBetaPreview({...args,route:{...row,startable:true}}),/geen previewroute/);
 });
 test('missing or malformed public package leaves ordinary catalogue usable; no remote URL',async()=>{

@@ -50,10 +50,18 @@ export function validateBetaPackage(value,packageId){
  if(new Set(routes.map(r=>r.id)).size!==routes.length)fail('dubbele routekaart');
  return {routes,previews,sources};
 }
+async function boundedBody(response,limit){
+ // Never allocate/retain an unbounded response if a file is missing or stale.
+ if(!response.body?.getReader){const data=await response.arrayBuffer();if(data.byteLength>limit)fail('bestand te groot');return data;}
+ const reader=response.body.getReader(),chunks=[];let total=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>limit){await reader.cancel();fail('bestand te groot');}chunks.push(value);}}
+ finally{reader.releaseLock();}
+ const bytes=new Uint8Array(total);let at=0;for(const value of chunks){bytes.set(value,at);at+=value.byteLength;}return bytes.buffer;
+}
 export async function loadBetaRouteRows({fetcher=globalThis.fetch}={}){
  const bundles=await Promise.all(BETA_PACKAGES.map(async id=>{
   try{const response=await fetcher(new URL('./beta-route-packages/'+id+'/manifest.json',import.meta.url),{credentials:'same-origin',cache:'no-cache'});if(!response.ok)return [];
-   const content=await response.arrayBuffer();if(content.byteLength>MAX_MANIFEST)fail('manifest te groot');return validateBetaPackage(JSON.parse(new TextDecoder().decode(content)),id).routes;
+   const content=await boundedBody(response,MAX_MANIFEST);return validateBetaPackage(JSON.parse(new TextDecoder().decode(content)),id).routes;
   }catch{return [];}
  }));
  const rows=bundles.flat(),counts=new Map();for(const r of rows)counts.set(r.id,(counts.get(r.id)??0)+1);return rows.filter(r=>counts.get(r.id)===1);
@@ -72,7 +80,7 @@ export async function mountBetaPreview({host,route,previewId,onExit,signal,fetch
  if(!host||route?.originKey!=='beta-preview'||route.startable!==false||!BETA_PACKAGES.includes(route.betaPackage)||!['forward','reverse'].includes(route.betaDirection))fail('geen previewroute');
  const preview=route.betaPreviews?.find(p=>p.id===previewId&&['both',route.betaDirection].includes(p.direction));if(!preview)fail('preview bestaat niet');
  const descriptor=parsePreview(preview),assets=[];
- for(const item of descriptor.assets){if(signal?.aborted)throw new DOMException('Aborted','AbortError');const response=await fetcher(new URL('./beta-route-packages/'+route.betaPackage+'/'+item.url,import.meta.url),{credentials:'same-origin',signal});if(!response.ok)fail('bestand ontbreekt');assets.push({...item,verifiedBytes:await verifyBytes(await response.arrayBuffer(),item,crypto)});}
+ for(const item of descriptor.assets){if(signal?.aborted)throw new DOMException('Aborted','AbortError');const response=await fetcher(new URL('./beta-route-packages/'+route.betaPackage+'/'+item.url,import.meta.url),{credentials:'same-origin',signal});if(!response.ok)fail('bestand ontbreekt');assets.push({...item,verifiedBytes:await verifyBytes(await boundedBody(response,item.byteLength),item,crypto)});}
  if(signal?.aborted)throw new DOMException('Aborted','AbortError');
  const module=await viewers[route.betaPackage]();if(signal?.aborted)throw new DOMException('Aborted','AbortError');if(typeof module.mount!=='function')fail('3D-viewer ontbreekt');
  host.replaceChildren?.();
