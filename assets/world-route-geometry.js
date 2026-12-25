@@ -197,6 +197,23 @@ function slicePolyline(points, startDistance, endDistance) {
   return result;
 }
 
+// Local fictional Bay–Pienza detour. The original source roads and both shared
+// endpoints are not modified. Keep the existing connector's physical/logical
+// conversion exactly: unchanged prefix stations and translated suffix stations
+// retain their old geometry, rather than globally redistributing the distance.
+export function designBayPienzaDetour(oldPoints,oldLength,{fromStation=10500,toStation=15100}={}){
+ const physical=routePolylineLength(oldPoints),scale=physical/oldLength,from=fromStation*scale,to=toStation*scale;
+ const start=pointAtDistance(oldPoints,from),end=pointAtDistance(oldPoints,to);
+ const controls=[pointAtDistance(oldPoints,from-150),start,pointAtDistance(oldPoints,from+80),[7400,6575],[7575,6900],[7650,7440],[7900,7730],[8350,7880],[8800,7910],[9570,7780],[9650,7180],[9750,6500],[9880,6000],[10210,5665],pointAtDistance(oldPoints,to-80),end,pointAtDistance(oldPoints,to+150)];
+ const spline=smoothRoutePolyline(controls,{maxPointSpacingMeters:3});
+ const at=p=>spline.findIndex(q=>distance(p,q)<1e-8),i=at(start),j=at(end);
+ if(i<0||j<=i)throw new Error('Bay–Pienza detour lost its original anchors');
+ const local=spline.slice(i,j+1);local[0]=start;local[local.length-1]=end;
+ const points=[...slicePolyline(oldPoints,0,from).slice(0,-1),...local,...slicePolyline(oldPoints,to,physical).slice(1)];
+ const newPhysical=routePolylineLength(points),lengthMeters=newPhysical/scale;
+ return {points,local,physical,newPhysical,lengthMeters,delta:lengthMeters-oldLength,fromStation,toStation,localPhysical:routePolylineLength(local),originalPhysical:to-from};
+}
+
 function endpointTangent(points, atStart) {
   const indices = atStart
     ? Array.from({ length: points.length - 1 }, (_, index) => index + 1)
@@ -437,6 +454,10 @@ export function buildWorldRouteGeometry(graph, {
   maxPointSpacingMeters = 3,
   junctionBlendMeters = 40
 } = {}) {
+  const bayReview=graph.segments.find(segment=>segment.bayPienzaReview?.id===segment.id);
+  if(bayReview){const r=bayReview.bayPienzaReview;const heights=[bayReview.elevationProfile[0][1],bayReview.elevationProfile.at(-1)[1]];
+    graph={...graph,segments:graph.segments.map(segment=>segment!==bayReview?segment:{...segment,lengthMeters:r.baseLengthMeters,elevationProfile:[[0,heights[0]],[r.baseLengthMeters,heights[1]]],bayPienzaReview:undefined})};
+  }
   const hillGate = graph.nodes.find(node => node.id === 'hill-gate');
   if (!hillGate) throw new Error('World route geometry needs a hill-gate node');
   const hillOrigin = [(hillGate.x - 500) * mapScale, (hillGate.y - 250) * mapScale];
@@ -523,7 +544,7 @@ export function buildWorldRouteGeometry(graph, {
     const controls=[origin,...routeOut.map(([x,z])=>[origin[0]+x,origin[1]+z]),pointAtDistance(old,180),pointAtDistance(old,200)];
     pienzaClose.mapPoints=[...smoothRoutePolyline(controls,{maxPointSpacingMeters}).slice(0,-1),...slicePolyline(old,200,total)];
   }
-  return shapeWorldConnectorCurves({
+  const shaped=shapeWorldConnectorCurves({
     ...graph,
     nodes,
     segments,
@@ -532,5 +553,10 @@ export function buildWorldRouteGeometry(graph, {
       ...(junctionFlows.has(junction.id) ? { flowDirection: junctionFlows.get(junction.id) } : {})
     }))
   },{measure:false}).graph;
+  if(!bayReview)return shaped;
+  const original=shaped.segments.find(segment=>segment.id===bayReview.id),r=bayReview.bayPienzaReview;
+  const detour=designBayPienzaDetour(original.mapPoints,r.baseLengthMeters,r);
+  if(Math.abs(detour.physical-r.baseMapLengthMeters)>1e-6||Math.abs(detour.lengthMeters-r.lengthMeters)>1e-6)throw new Error('Review Bay–Pienza original geometry changed; regenerate measured connector before release');
+  return {...shaped,segments:shaped.segments.map(segment=>segment!==original?segment:{...segment,mapPoints:detour.points,lengthMeters:r.lengthMeters,elevationProfile:bayReview.elevationProfile,bayPienzaReview:r,mapLabel:bayReview.mapLabel})};
 }
 
