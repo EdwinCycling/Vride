@@ -2059,8 +2059,8 @@ import { normalizeRideTime } from './assets/ride-time.js?v=2';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from './assets/strava-sahara.js?v=1';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
-import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=9';
-import { createStravaAutoSync, createIdbAutoStore, enrichmentBreakdown, enrichmentTileLine } from './assets/strava-auto-sync.mjs?v=4';
+import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=10';
+import { createStravaAutoSync, createIdbAutoStore, createDurableAutoStore, createCloudEnrichmentClient, enrichmentBreakdown, enrichmentTileLine } from './assets/strava-auto-sync.mjs?v=5';
 import {createStravaMapFeed,STRAVA_MAP_CONSENT} from './assets/strava-map-feed.mjs';
 import {createIndianaBackground} from './assets/indiana-background.mjs';
 import {createOwnerOriginalImportJob,createOwnerOriginalControlStore} from './assets/owner-original-import-job.mjs?v=1';
@@ -8707,7 +8707,10 @@ const stravaAutoSync=createStravaAutoSync({
   getOwner:()=>window.vrideAccountUid||null,
   getStatus:()=>stravaHomeStatus,
   isOnline:()=>navigator.onLine,
-  store:createIdbAutoStore(),
+  // IndexedDB stays the fast local cache; Firestore (via /api/strava/enrichment) keeps the
+  // derived enrichment permanently per account, so other devices do not refetch from Strava.
+  store:createDurableAutoStore({local:createIdbAutoStore(),cloud:createCloudEnrichmentClient({
+    authorizedFetch:(path,options)=>{const auth=window.vrideFirebaseAuth;if(!auth?.authorizedFetch)return Promise.reject(Error('Sign in first.'));return auth.authorizedFetch(path,options);}})}),
   runIndex:(uid,{shouldContinue,mode='incremental',year=null})=>mode==='incremental'?stravaSync.run({background:true,mode:'incremental',shouldContinue}):stravaSync.run({manual:true,background:true,mode,year:mode==='year'?year:null,shouldContinue}),
   listRides:uid=>stravaAutoHooks.listRides(uid),
   fetchDetails:async(id,uid,signal)=>{
@@ -8817,7 +8820,7 @@ function stravaHomeLabels(){
   syncPanel.querySelector('[data-sync="debug"] summary').textContent=syncText('Debug / laatste sync-details','Debug / last sync details');
   $('stravaHomeTile').setAttribute('aria-label',syncText('Strava-sync: status en details','Strava sync: status and details'));
   $('stravaSyncEnrichTitle').textContent=syncText('Verrijking van bestaande ritten','Enrichment of existing rides');
-  $('stravaSyncEnrichFoot').textContent=syncText('Details & streams = ritten met opgehaalde meetreeksen (vermogen, hartslag, cadans, hoogte). Kaart & geo en weer tellen buitenritten met een opgeslagen plaats of stationsweer. Geteld uit de detailcache van dit apparaat (7 dagen geldig).','Details & streams = rides with fetched streams (power, heart rate, cadence, altitude). Map & geo and weather count outdoor rides with a stored place or station weather. Counted from this device\'s detail cache (valid for 7 days).');
+  $('stravaSyncEnrichFoot').textContent=syncText('Details & streams = ritten met opgehaalde meetreeksen (vermogen, hartslag, cadans, hoogte). Kaart & geo en weer tellen buitenritten met een opgeslagen plaats of stationsweer. Blijvend opgeslagen in je account (Firestore), zonder vervaldatum.','Details & streams = rides with fetched streams (power, heart rate, cadence, altitude). Map & geo and weather count outdoor rides with a stored place or station weather. Stored permanently in your account (Firestore), without an expiry date.');
   fillStravaDialogYears();renderStravaHome();
 }
 // Click feedback for "Sync nu" / "Volledige sync-check": the tile, popup and settings

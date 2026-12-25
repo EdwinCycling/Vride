@@ -13,13 +13,17 @@ import {stravaCheckpointColumns} from './strava-enrichment-columns.mjs';
  * and keep running on every page of the open app. Progress is owner-scoped: a logout
  * or account switch aborts work and clears the published state.
  *
- * Storage follows the Strava cache rule: per-ride detail results are kept under the
- * owner's key for at most DETAIL_CACHE_TTL_MS (7 days) and then refreshed; rides that
- * disappear from the archive are purged. Raw streams and coordinates are never stored.
- * Tokens stay on the server; this module only calls the authenticated app endpoints.
+ * Storage: per-ride derived results are kept permanently under the owner's key, locally
+ * (IndexedDB, fast cache) and durably in Firestore (users/{uid}/stravaEnrichment) through
+ * the authenticated /api/strava/enrichment endpoints. There is no time-based expiry: an
+ * entry stays valid until the ride fingerprint changes, the ride disappears from the
+ * archive, or Strava is disconnected. Rides that disappear from the archive are purged.
+ * Raw streams and coordinates are never stored. Tokens stay on the server; this module
+ * only calls the authenticated app endpoints.
  */
 export const AUTO_SYNC_INTERVAL_MS=15*60*1000;
-export const DETAIL_CACHE_TTL_MS=7*24*60*60*1000;
+/** @deprecated No expiry any more; kept only so older imports do not break. */
+export const DETAIL_CACHE_TTL_MS=Infinity;
 export const MAX_NETWORK_RETRIES=3;
 export const AUTO_PHASES=Object.freeze(['idle','indexing','details','calculating','waiting','done','error','disabled']);
 const RATE_MARGIN=4;
@@ -52,11 +56,11 @@ export const checkpointsHaveWeather=cps=>Array.isArray(cps)&&cps.some(c=>c&&(Num
 /**
  * Real enrichment coverage of the loaded archive, counted from the owner's detail cache.
  * Only cache entries that the processor itself would reuse count as checked: same owner,
- * ride still in the archive, same ride fingerprint and not expired (7-day Strava cache rule).
+ * ride still in the archive and same ride fingerprint (no time-based expiry).
  * - total: Strava rides eligible for details (same rule as the processor)
  * - checked: eligible rides with a reusable cache entry (details fetched)
  * - details: checked rides with usable streams/analysis
- * - unavailable: checked rides without usable streams (retried after the cache expires)
+ * - unavailable: checked rides without usable streams (kept; checked again only when the ride changes)
  * - pending: eligible rides not checked yet (still queued)
  * - outdoor: eligible outdoor rides (only these can have GPS, places and weather)
  * - geo / weather: rides whose stored checkpoints have a place label / station weather
@@ -71,7 +75,7 @@ export function enrichmentCoverage(rows,entries,{owner=null,now=Date.now()}={}){
   for(const e of Array.isArray(entries)?entries:[]){
     if(!e||(owner!==null&&e.owner!==owner))continue;
     const row=byId.get(e.id);
-    if(!row||!(e.expiresAt>now)||e.fingerprint!==rideFingerprint(row))continue;
+    if(!row||e.fingerprint!==rideFingerprint(row))continue;
     fresh.set(e.id,e);
   }
   const c={known:true,total:candidates.length,outdoor:0,checked:0,details:0,unavailable:0,pending:0,
@@ -133,7 +137,7 @@ export function enrichmentBreakdown(c,state={},nl=true,fmt=ms=>new Date(ms).toLo
     else {status=n(c.pending)+t(' ritten nog niet gecontroleerd op details, streams, kaart, geo en weer.',' rides not yet checked for details, streams, map, geo and weather.');kind='warn';}
   }else{
     status=t('Alle ','All ')+n(c.total)+t(' Strava-ritten zijn gecontroleerd op details, streams, kaart, geo en weer.',' Strava rides have been checked for details, streams, map, geo and weather.');
-    if(c.unavailable>0)status+=' '+n(c.unavailable)+t(' zonder bruikbare meetreeks (opnieuw gecontroleerd na 7 dagen).',' without usable streams (checked again after 7 days).');
+    if(c.unavailable>0)status+=' '+n(c.unavailable)+t(' zonder bruikbare meetreeks.',' without usable streams.');
     kind='ok';
   }
   return {known:true,status,kind,rows};
@@ -167,6 +171,158 @@ export function createIdbAutoStore({indexedDB=globalThis.indexedDB,name='vride-s
   };
 }
 
+const ENRICHMENT_ID=/^strava-export-[1-9]\d{0,29}$/;
+const FORBIDDEN_KEYS=new Set(['latitude','longitude','lat','lng','lon','latlng','streams','samples','polyline','coordinates','accessToken','refreshToken']);
+function stripForbidden(value,depth=0){
+  if(depth>8)return null;
+  if(value===null||typeof value==='string'||typeof value==='boolean')return value;
+  if(typeof value==='number')return Number.isFinite(value)?value:null;
+  if(Array.isArray(value))return value.slice(0,500).map(v=>stripForbidden(v,depth+1)??null);
+  if(value&&typeof value==='object'){const out={};for(const [k,v] of Object.entries(value)){if(FORBIDDEN_KEYS.has(k)||v===undefined||typeof v==='function')continue;out[k]=stripForbidden(v,depth+1);}return out;}
+  return null;
+}
+const checkedTime=e=>Number.isFinite(e?.fetchedAt)?e.fetchedAt:Number.isFinite(e?.checkedAt)?e.checkedAt:0;
+
+/** Local cache entry -> compact Firestore payload (derived data only, no coordinates/streams/tokens). */
+export function toCloudEnrichment(e){
+  if(!e||!ENRICHMENT_ID.test(String(e.id??''))||typeof e.fingerprint!=='string'||!e.fingerprint)return null;
+  const checkedAt=checkedTime(e);if(!(checkedAt>0))return null;
+  return {id:e.id,fingerprint:e.fingerprint,checkedAt,unavailable:e.unavailable===true,reason:typeof e.reason==='string'?e.reason:null,
+    result:e.analysis&&typeof e.analysis==='object'?stripForbidden(e.analysis):null,
+    checkpoints:Array.isArray(e.checkpoints)?e.checkpoints.slice(0,3).map(c=>c&&typeof c==='object'?stripForbidden(c):null):null,
+    metadata:e.metadata&&typeof e.metadata==='object'?stripForbidden(e.metadata):null};
+}
+/** Firestore payload -> local cache entry for this owner. Never carries an expiry. */
+export function fromCloudEnrichment(owner,c){
+  if(!owner||!c||!ENRICHMENT_ID.test(String(c.id??''))||typeof c.fingerprint!=='string'||!Number.isFinite(c.checkedAt))return null;
+  return {owner,id:c.id,fingerprint:c.fingerprint,fetchedAt:c.checkedAt,unavailable:c.unavailable===true,reason:typeof c.reason==='string'?c.reason:null,
+    analysis:c.result&&typeof c.result==='object'?c.result:null,checkpoints:Array.isArray(c.checkpoints)?c.checkpoints:null,
+    metadata:c.metadata&&typeof c.metadata==='object'?c.metadata:null,cloud:true};
+}
+
+/**
+ * Authenticated client for the durable enrichment endpoints. The server takes the
+ * owner from the verified Firebase ID token; nothing here names another account.
+ */
+export function createCloudEnrichmentClient({authorizedFetch}={}){
+  if(typeof authorizedFetch!=='function')return null;
+  return {
+    async list(owner,cursor){
+      const q=cursor?'?cursor='+encodeURIComponent(cursor):'';
+      const res=await authorizedFetch('/api/strava/enrichment'+q,{method:'GET'});
+      if(!res?.ok)throw Error('Enrichment load failed ('+(res?.status??'network')+').');
+      const data=await res.json();
+      return {entries:Array.isArray(data?.entries)?data.entries:[],nextCursor:typeof data?.nextCursor==='string'?data.nextCursor:null};
+    },
+    async save(owner,{entries=[],deleted=[]}={}){
+      const headers={'Content-Type':'application/json'};
+      const res=await authorizedFetch('/api/strava/enrichment',{method:'POST',headers,body:JSON.stringify({entries,deleted})});
+      if(!res?.ok)throw Error('Enrichment save failed ('+(res?.status??'network')+').');
+      return res.json().catch(()=>({}));
+    }
+  };
+}
+
+/**
+ * Durable store: IndexedDB (or memory) as fast local cache plus Firestore through
+ * the cloud client. list() hydrates once per owner from Firestore and uploads local
+ * entries that Firestore does not have yet (e.g. enriched before this feature, or
+ * saved while offline). put()/remove() write locally first, then queue the cloud
+ * write in small batches. Cloud failures never block the local cache.
+ */
+export function createDurableAutoStore({local=createIdbAutoStore(),cloud=null,batchSize=25,maxPages=40}={}){
+  if(!cloud)return local;
+  const hydrated=new Set(),hydrating=new Map();
+  const pendingPuts=new Map(),pendingDeletes=new Map(); // owner -> Map(id -> entry) / Set(id)
+  const flushing=new Map();
+  const putsFor=o=>{if(!pendingPuts.has(o))pendingPuts.set(o,new Map());return pendingPuts.get(o);};
+  const delsFor=o=>{if(!pendingDeletes.has(o))pendingDeletes.set(o,new Set());return pendingDeletes.get(o);};
+  async function hydrate(owner){
+    if(hydrated.has(owner))return;
+    if(hydrating.has(owner))return hydrating.get(owner);
+    const job=(async()=>{
+      const remote=[];let cursor=null;
+      for(let page=0;page<maxPages;page++){
+        const r=await cloud.list(owner,cursor);remote.push(...r.entries);
+        cursor=r.nextCursor;if(!cursor)break;
+      }
+      const localEntries=(await local.list(owner)).filter(e=>e.owner===owner);
+      const localById=new Map(localEntries.map(e=>[e.id,e]));
+      const remoteIds=new Set();
+      for(const c of remote){
+        const entry=fromCloudEnrichment(owner,c);if(!entry)continue;
+        remoteIds.add(entry.id);
+        const mine=localById.get(entry.id);
+        if(!mine){await local.put(owner,entry);continue;}
+        if(mine.fingerprint===entry.fingerprint){
+          // Same ride version: keep whichever side has the usable analysis / newer check.
+          if(!mine.analysis&&entry.analysis)await local.put(owner,entry);
+          else if(checkedTime(mine)>checkedTime(entry)||(mine.analysis&&!entry.analysis)){const p=toCloudEnrichment(mine);if(p)putsFor(owner).set(mine.id,p);}
+          continue;
+        }
+        if(checkedTime(mine)>checkedTime(entry)){const p=toCloudEnrichment(mine);if(p)putsFor(owner).set(mine.id,p);}
+        else await local.put(owner,entry);
+      }
+      // Local entries not in Firestore yet: upload them so other devices get them too.
+      for(const mine of localEntries){
+        if(remoteIds.has(mine.id)||!ENRICHMENT_ID.test(String(mine.id??'')))continue;
+        const p=toCloudEnrichment(mine);if(p)putsFor(owner).set(mine.id,p);
+      }
+      hydrated.add(owner);
+    })().finally(()=>hydrating.delete(owner));
+    hydrating.set(owner,job);
+    return job;
+  }
+  async function flush(owner){
+    if(flushing.has(owner))return flushing.get(owner);
+    const job=(async()=>{
+      while((pendingPuts.get(owner)?.size||0)+(pendingDeletes.get(owner)?.size||0)>0){
+        const puts=[...(pendingPuts.get(owner)?.values()||[])].slice(0,batchSize);
+        const dels=[...(pendingDeletes.get(owner)||[])].slice(0,400);
+        for(const p of puts)pendingPuts.get(owner).delete(p.id);
+        for(const id of dels)pendingDeletes.get(owner).delete(id);
+        try{await cloud.save(owner,{entries:puts,deleted:dels});}
+        catch{
+          // Keep for a later retry (next put/list/flush); local cache already has the data.
+          for(const p of puts)if(!pendingPuts.get(owner).has(p.id)&&!pendingDeletes.get(owner)?.has(p.id))putsFor(owner).set(p.id,p);
+          for(const id of dels)if(!pendingPuts.get(owner)?.has(id))delsFor(owner).add(id);
+          return false;
+        }
+      }
+      return true;
+    })().finally(()=>flushing.delete(owner));
+    flushing.set(owner,job);
+    return job;
+  }
+  return {
+    async list(owner){
+      try{await hydrate(owner);}catch{/* offline or endpoint unavailable: use the local cache */}
+      if((pendingPuts.get(owner)?.size||0)+(pendingDeletes.get(owner)?.size||0)>0)void flush(owner);
+      return local.list(owner);
+    },
+    async put(owner,entry){
+      if(entry.owner!==owner)throw Error('Owner mismatch');
+      await local.put(owner,entry);
+      const p=toCloudEnrichment(entry);
+      if(p){putsFor(owner).set(p.id,p);pendingDeletes.get(owner)?.delete(p.id);void flush(owner);}
+    },
+    async remove(owner,ids){
+      await local.remove(owner,ids);
+      for(const id of ids){if(!ENRICHMENT_ID.test(String(id)))continue;delsFor(owner).add(id);pendingPuts.get(owner)?.delete(id);}
+      void flush(owner);
+    },
+    async clear(owner){
+      // Turning automatic sync off clears this device's cache only; the durable
+      // Firestore copy stays so re-enabling (or another device) does not refetch.
+      await local.clear(owner);hydrated.delete(owner);
+    },
+    /** Wait for queued cloud writes of this owner (tests, page hide). */
+    flush,
+    pending:owner=>(pendingPuts.get(owner)?.size||0)+(pendingDeletes.get(owner)?.size||0),
+    local
+  };
+}
+
 function nearLimit(rate){
   const f=Number.isFinite;
   const daily=f(rate?.readLimitDaily)&&f(rate?.readUsageDaily)&&rate.readUsageDaily>=rate.readLimitDaily-RATE_MARGIN;
@@ -177,7 +333,7 @@ function nearLimit(rate){
 export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetchDetails,analyze=summarizeStravaStreams,
   lookupPlaces=null,lookupWeather=null,store=createMemoryAutoStore(),checkpoints=globalThis.localStorage,isOnline=()=>true,
   onResults=()=>{},onIndexed=()=>{},now=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms)),setTimer=setTimeout,clearTimer=clearTimeout,
-  interval=AUTO_SYNC_INTERVAL_MS,pace=1500,ttl=DETAIL_CACHE_TTL_MS}){
+  interval=AUTO_SYNC_INTERVAL_MS,pace=1500}){
   let owner=null,generation=0,running=null,timer=null,due=0,controller=null,results=new Map();
   let state={owner:null,phase:'idle'};const listeners=new Set();
   let coverage=null,coverageRows=null;
@@ -284,8 +440,8 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       const t=now(),fresh=new Map();const purge=[];
       for(const e of entries){
         if(e.owner!==uid)continue;
-        // Purge deleted rides and expired cache entries (Strava cache rule).
-        if(!byId.has(e.id)||!(e.expiresAt>t))purge.push(e.id);else if(e.fingerprint===rideFingerprint(byId.get(e.id)))fresh.set(e.id,e);else purge.push(e.id);
+        // Purge deleted rides; a changed ride (other fingerprint) is fetched again. No time-based expiry.
+        if(!byId.has(e.id))purge.push(e.id);else if(e.fingerprint===rideFingerprint(byId.get(e.id)))fresh.set(e.id,e);else purge.push(e.id);
       }
       if(purge.length){try{await store.remove(uid,purge);}catch{}for(const id of purge)results.delete(id);}
       await refreshCoverage(uid,g,rows);publishCoverage(uid,g);
@@ -310,10 +466,10 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
         if(response?.status===401||response?.status===403){progress('error',{error:'access',message:'Strava-toegang is verlopen of ingetrokken. Koppel Strava opnieuw via Instellingen.'});return;}
         if(response&&!response.ok&&response.status!==404&&response.status>=500){
           progress('error',{error:'server',message:'Strava-details tijdelijk niet beschikbaar. Wordt automatisch hervat.'});schedule(uid,g,now()+5*60000);return;}
-        const base={owner:uid,id:row.id,fingerprint:rideFingerprint(row),fetchedAt:now(),expiresAt:now()+ttl};
+        const base={owner:uid,id:row.id,fingerprint:rideFingerprint(row),fetchedAt:now()};
         let entry;
         if(!response?.ok||!response.data?.activity||!response.data?.streams){
-          // Missing streams/sensors: keep the gap explicit; no endless retries before the TTL.
+          // Missing streams/sensors: keep the gap explicit; no endless retries.
           entry={...base,unavailable:true,reason:response?.status===404?'not-found':'no-streams',analysis:null,checkpoints:null,
             metadata:response?.data?.activity?.stravaDetailMetadata??null};unavailable++;
         }else{

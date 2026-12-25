@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v313';
+const CACHE = 'icsa-shell-v314';
 const SHELL = [
   '/assets/analysis-calendar-week.mjs', '/assets/analysis-ride-comparison.mjs', '/assets/training-insights-monthly.mjs',
   '/assets/beta-route-preview.mjs',
@@ -23,7 +23,7 @@ const SHELL = [
   '/assets/strava-live-details.mjs?v=1', '/assets/history-strava-geo-policy.mjs', '/assets/analytics-efforts.mjs?v=1',
   '/assets/explore-hub.mjs?v=7', '/assets/explore-private-map.css?v=5',
   '/assets/strava-map-feed.mjs?v=2', '/assets/strava-map-geometry.mjs', '/assets/strava-ride-map.mjs',
-  '/assets/strava-sync.mjs?v=9', '/assets/strava-auto-sync.mjs?v=4',
+  '/assets/strava-sync.mjs?v=10', '/assets/strava-auto-sync.mjs?v=5',
   '/assets/route-eta.mjs?v=1', '/assets/route-library.mjs?v=11', '/assets/route-library-data.mjs?v=5', '/assets/gardena/road-spline.mjs?v=2',
   '/assets/route-library-marmotte.json?v=1', '/assets/route-library.css?v=7',
   '/assets/world-regional-ridges.js?v=1',
