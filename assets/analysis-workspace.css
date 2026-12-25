@@ -367,6 +367,31 @@
 #analysisWorkspaceDialog .aw-type-line>small{flex:1 0 auto;text-align:right}
 #analysisWorkspaceDialog .aw-filter-note{grid-column:1/-1;margin:0;color:#526b60;font-size:11px;line-height:1.4;border-top:1px solid #e3ebe5;padding-top:7px}
 #analysisWorkspaceDialog .aw-panel-head:has(>.aw-help)>.aw-help{margin-left:auto}
+
+#analysisWorkspaceDialog .aw-ride-compare,#analysisWorkspaceDialog .aw-compare-results{display:grid;gap:14px;min-width:0}
+#analysisWorkspaceDialog .aw-ride-compare-panel{display:grid;gap:12px;min-width:0}
+#analysisWorkspaceDialog .aw-ride-compare-panel h3{margin:0;color:#183e35;font-size:19px;letter-spacing:-.025em}
+#analysisWorkspaceDialog .aw-compare-controls{display:flex;align-items:end;gap:9px;flex-wrap:wrap}
+#analysisWorkspaceDialog .aw-compare-field{display:grid;gap:4px;flex:1;min-width:140px;color:#425e50;font-size:12px;font-weight:700}
+#analysisWorkspaceDialog .aw-compare-field :is(input,select){width:100%;min-height:39px;border:1px solid #c7d9cc;border-radius:8px;background:#fff;color:#203e34;padding:7px 10px;font:inherit}
+#analysisWorkspaceDialog .aw-compare-selected{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px}
+#analysisWorkspaceDialog .aw-compare-card{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:11px;border:1px solid #d5e4d7;border-radius:10px;background:#f3f8f2;min-width:0}
+#analysisWorkspaceDialog .aw-compare-card-head{display:flex;align-items:center;gap:7px;flex:1 0 100%;min-width:0}
+#analysisWorkspaceDialog .aw-compare-swatch{display:block;width:11px;height:11px;flex:none;border-radius:50%}
+#analysisWorkspaceDialog .aw-compare-card .aw-muted{flex:1 0 100%}
+#analysisWorkspaceDialog .aw-compare-card button[aria-pressed=true]{background:#e0efe2;border-color:#76a984;color:#205438}
+#analysisWorkspaceDialog .aw-compare-bar-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(70px,2fr) minmax(70px,auto);align-items:center;gap:10px;font-size:13px;color:#345342}
+#analysisWorkspaceDialog .aw-compare-bar-name{overflow-wrap:anywhere;font-weight:650}
+#analysisWorkspaceDialog .aw-compare-track{height:14px;border-radius:5px;background:#e4ece4;overflow:hidden}
+#analysisWorkspaceDialog .aw-compare-track i{height:100%;display:block;border-radius:5px}
+#analysisWorkspaceDialog .aw-compare-bar-value{display:grid;text-align:right;font-weight:700}
+#analysisWorkspaceDialog .aw-compare-bar-value small{font-weight:500;color:#526b60;font-size:11px}
+#analysisWorkspaceDialog .aw-compare-table-wrap{overflow:auto}
+#analysisWorkspaceDialog .aw-compare-table{width:100%;border-collapse:collapse;font-size:12px;color:#29473a}
+#analysisWorkspaceDialog .aw-compare-table :is(th,td){padding:9px;border-bottom:1px solid #dce8df;text-align:right;white-space:nowrap}
+#analysisWorkspaceDialog .aw-compare-table th:first-child{text-align:left}
+#analysisWorkspaceDialog .aw-compare-table thead{background:#eaf3ec}
+@media(max-width:600px){#analysisWorkspaceDialog .aw-compare-bar-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}#analysisWorkspaceDialog .aw-compare-track{grid-column:1/-1;grid-row:auto}#analysisWorkspaceDialog .aw-compare-bar-value{grid-column:2;grid-row:auto}}
 #analysisWorkspaceDialog .aw-chart-head:has(>.aw-help){grid-template-columns:minmax(0,1fr) auto auto}
 #analysisWorkspaceDialog .aw-chart-head:has(>.aw-help)>.aw-help{grid-column:3;grid-row:1;margin-left:0}
 #analysisWorkspaceDialog .aw-chart-head:has(>.aw-help)>p{grid-column:1/-1}
@@ -433,3 +458,24 @@
   #analysisWorkspaceDialog .aw-chart-compact{display:block}
  }
 }
+
+#analysisWorkspaceDialog .aw-calendar-week{margin:18px 0;padding:16px;border:1px solid #b9d1c7;border-radius:14px;background:#f2f8f5;color:#20463a}
+#analysisWorkspaceDialog .aw-calendar-week-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#analysisWorkspaceDialog .aw-calendar-week-head h4{margin:0;font-size:18px}
+#analysisWorkspaceDialog .aw-calendar-week-nav{display:flex;gap:6px;margin-left:auto}
+#analysisWorkspaceDialog .aw-calendar-week-nav button{min-width:40px;min-height:38px;font-size:23px;line-height:1;padding:3px 10px}
+#analysisWorkspaceDialog .aw-calendar-week-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}
+#analysisWorkspaceDialog .aw-calendar-week-stat{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid #d5e4dc;border-radius:9px;background:#fff}
+#analysisWorkspaceDialog .aw-calendar-week-stat span,#analysisWorkspaceDialog .aw-calendar-week-stat small{font-size:12px;color:#49675b}
+#analysisWorkspaceDialog .aw-calendar-week-stat strong{font-size:19px;color:#164d3d}
+#analysisWorkspaceDialog .aw-calendar-week-select{min-height:38px;padding:5px 10px;border:1px solid #90b4a4;border-radius:8px;background:#fff;color:#20463a}
+#analysisWorkspaceDialog .aw-calendar-week-plot{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-items:end;margin-top:12px}
+#analysisWorkspaceDialog .aw-calendar-week-column{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:5px 2px;border:1px solid transparent;border-radius:7px;background:transparent;color:#20463a;font-size:12px}
+#analysisWorkspaceDialog .aw-calendar-week-column[aria-pressed="true"],#analysisWorkspaceDialog .aw-calendar-week-column:hover:not(:disabled){background:#dceee4;border-color:#72a990}
+#analysisWorkspaceDialog .aw-calendar-week-column:focus-visible{outline:2px solid #116e5d;outline-offset:1px}
+#analysisWorkspaceDialog .aw-calendar-week-column:disabled{opacity:.45}
+#analysisWorkspaceDialog .aw-calendar-week-column small{font-size:11px;text-align:center;overflow-wrap:anywhere}
+#analysisWorkspaceDialog .aw-calendar-week-track{height:110px;width:75%;max-width:55px;display:flex;align-items:flex-end;background:#e1eae5;border-bottom:1px solid #8faa9c;border-radius:5px 5px 0 0;overflow:hidden}
+#analysisWorkspaceDialog .aw-calendar-week-track i{display:block;width:100%;background:#167c68;border-radius:4px 4px 0 0}
+#analysisWorkspaceDialog .aw-calendar-week-track i.aw-calendar-week-partial{background:repeating-linear-gradient(135deg,#588e7c 0 4px,#8db4a4 4px 8px)}
+@media(max-width:600px){#analysisWorkspaceDialog .aw-calendar-week{padding:9px}#analysisWorkspaceDialog .aw-calendar-week-plot{gap:1px}#analysisWorkspaceDialog .aw-calendar-week-column{font-size:10px;padding:4px 1px}#analysisWorkspaceDialog .aw-calendar-week-column small{font-size:9px}}

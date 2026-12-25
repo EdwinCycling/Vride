@@ -66,16 +66,26 @@ function activityLoad(row,activity,timeline,basis){
 }
 function quantile(values,p){const a=values.slice().sort((x,y)=>x-y),i=(a.length-1)*p,lo=Math.floor(i);return a[lo]+(a[Math.ceil(i)]-a[lo])*(i-lo);}
 function loadSeries(rows,loads,range,complete){
- const end=range.end,first=monday(range.start),last=monday(end),weeks=[];
- function part(start,stop){const group=rows.filter(r=>r.day>=start&&r.day<=stop),known=group.map(r=>loads.get(r.id)).filter(x=>x!==null&&x!==undefined);
+ const end=range.end,first=monday(range.start),weeks=[],byWeek=new Map();
+ let firstRecorded=null;
+ for(const r of rows){const key=monday(r.day),group=byWeek.get(key)??[];group.push(r);byWeek.set(key,group);if(!firstRecorded||r.day<firstRecorded)firstRecorded=r.day;}
+ function part(start,stop){const group=(byWeek.get(monday(start))??[]).filter(r=>r.day>=start&&r.day<=stop),known=group.map(r=>loads.get(r.id)).filter(x=>x!==null&&x!==undefined);
   const knownLoad=known.reduce((a,b)=>a+b,0),isComplete=complete&&known.length===group.length;
   return {start,end:stop,load:isComplete?knownLoad:null,knownLoad:known.length?knownLoad:isComplete?0:null,rideCount:group.length,measuredCount:known.length,complete:isComplete};}
- for(let d=first;d<=last;d=nextDay(d,7))weeks.push(part([d,range.start].sort().at(-1),[nextDay(d,6),end].sort()[0]));
- const lastWeek=weeks.at(-1),history=[],firstRecorded=rows.reduce((d,r)=>!d||r.day<d?r.day:d,null);
- for(let i=12;i>=1;i--){const start=nextDay(lastWeek.start,-7*i),stop=nextDay(lastWeek.end,-7*i),w=part(start,stop);if(firstRecorded&&start>=firstRecorded&&w.complete)history.push(w.load);}
- const bounds=history.length>=4?{low:quantile(history,.25),high:quantile(history,.75)}:null,current=weeks.at(-1)?.load??null;
- const status=current===null||!bounds?'unknown':current<bounds.low?'below':current>bounds.high?'above':'within';
- return {weeks,current,range:bounds,status,referenceWeeks:history.length};
+ for(let d=first;d<=end;d=nextDay(d,7)){
+  const start=[d,range.start].sort().at(-1),stop=[nextDay(d,6),end].sort()[0],w=part(start,stop),history=[];
+  // Compare identical weekdays, including partial first and last weeks. Never
+  // use the selected week itself or future weeks to establish its range.
+  for(let i=1;i<=12;i++){
+   const from=nextDay(start,-7*i),to=nextDay(stop,-7*i),previous=part(from,to);
+   if(firstRecorded&&from>=firstRecorded&&previous.complete)history.push(previous.load);
+  }
+  const reference=history.length>=4?{low:quantile(history,.25),high:quantile(history,.75)}:null;
+  const status=w.load===null||!reference?'unknown':w.load<reference.low?'below':w.load>reference.high?'above':'within';
+  weeks.push({...w,weekStart:d,reference,referenceWeeks:history.length,status});
+ }
+ const latest=weeks.at(-1);
+ return {weeks,current:latest?.load??null,range:latest?.reference??null,status:latest?.status??'unknown',referenceWeeks:latest?.referenceWeeks??0};
 }
 function balanceSeries(rows,loads,range,complete){
  if(!complete)return {points:[],latest:null,availableDays:0};
@@ -114,27 +124,47 @@ function zoneSeries(activities,rows,timeline,maxHeartRate){
  for(const z of [hr,power])if(z){for(const b of z.bands)b.percent=z.measuredSeconds?100*b.seconds/z.measuredSeconds:0;}
  return {heartRate:hr,power};
 }
+function zoneHistory(activities,rows,timeline,maxHeartRate,range,grouping){
+ const length=dayNumber(range.end)-dayNumber(range.start)+1,monthly=grouping==='month'||(grouping!=='week'&&length>182);
+ const groups=new Map(),evidence=new Map(activities.map(a=>[a.id,a]));
+ function bucket(day){return monthly?day.slice(0,7)+'-01':monday(day);}
+ for(const r of rows){const key=bucket(r.day),group=groups.get(key)??[];group.push(r);groups.set(key,group);}
+ const periods=[];
+ for(let d=range.start;d<=range.end;){
+  const key=bucket(d),next=monthly?(()=>{const t=new Date(key+'T00:00:00Z');t.setUTCMonth(t.getUTCMonth()+1);return t.toISOString().slice(0,10);})():nextDay(key,7);
+  const end=[nextDay(next,-1),range.end].sort()[0],group=groups.get(key)??[];
+  const zone=zoneSeries(group.map(r=>evidence.get(r.id)).filter(Boolean),group,timeline,maxHeartRate);
+  const combine=(z,split)=>{
+   if(!z)return null;
+   const bands=[0,0,0];for(let i=0;i<z.bands.length;i++)bands[i<split[0]?0:i<split[1]?1:2]+=z.bands[i].seconds;
+   return {seconds:bands,measuredSeconds:z.measuredSeconds,unknownSeconds:z.unknownSeconds,estimated:z.estimated,
+    rideCount:z.rideCount,unloadedRideCount:z.unloadedRideCount,unknownDurationRideCount:z.unknownDurationRideCount};
+  };
+  periods.push({start:d,end,rideCount:group.length,power:combine(zone.power,[2,4]),heart:combine(zone.heartRate,[2,3])});d=next;
+ }
+ return {periods,grouping:monthly?'month':'week'};
+}
 const effortCache=new WeakMap();
 function efforts(a){if(!a||typeof a!=='object')return [];if(Array.isArray(a.powerEfforts))return a.powerEfforts;
  if(effortCache.has(a))return effortCache.get(a);let result=[];
  try{result=bestMeasuredEfforts({...a,ftpTimeline:[]},INSIGHT_DURATIONS);}catch{}effortCache.set(a,result);return result;}
-function powerProfile(activities,range,selectedRideCount){
- const recentStart=nextDay(range.end,-55),points=INSIGHT_DURATIONS.map(seconds=>({seconds,recent:null,all:null,rideId:null,recentRideId:null}));let activityCount=0;
+function powerProfile(activities,range,selectedRideCount,window){
+ const recentStart=window.start,recentEnd=window.end,points=INSIGHT_DURATIONS.map(seconds=>({seconds,recent:null,all:null,rideId:null,recentRideId:null}));let activityCount=0;
  for(const a of activities){if(a.day<range.start||a.day>range.end)continue;const es=efforts(a.activity);if(!es.some(e=>number(e.watts)!==null))continue;activityCount++;
-  for(const p of points){const e=es.find(x=>x.durationSeconds===p.seconds),w=number(e?.watts);if(w===null)continue;if(p.all===null||w>p.all){p.all=w;p.rideId=a.id;}if(a.day>=recentStart&&(p.recent===null||w>p.recent)){p.recent=w;p.recentRideId=a.id;}}
+  for(const p of points){const e=es.find(x=>x.durationSeconds===p.seconds),w=number(e?.watts);if(w===null)continue;if(p.all===null||w>p.all){p.all=w;p.rideId=a.id;}if(a.day>=recentStart&&a.day<=recentEnd&&(p.recent===null||w>p.recent)){p.recent=w;p.recentRideId=a.id;}}
  }
  const categories=[['sprint',15],['attack',60],['climb',1200],['endurance',3600]].map(([id,seconds])=>{
   const p=points.find(p=>p.seconds===seconds);return {id,seconds,recent:p.recent,all:p.all,ratio:p.all>0&&p.recent!==null?100*p.recent/p.all:null,recentRideId:p.recentRideId,rideId:p.rideId};
  });
- return {points,categories,recentStart,activityCount,selectedRideCount,loadedRideCount:activities.length,
+ return {points,categories,recentStart,recentEnd,activityCount,selectedRideCount,loadedRideCount:activities.length,
   estimated:activities.some(a=>a.activity?.zoneBasis==='stream-interval-estimate')};
 }
 
 /** Local analysis of authorized summary rows and validated per-ride evidence.
  * Load and balance are estimates based on power and effective-dated FTP.
  * Missing data is never converted into a training session or a rest claim. */
-export function buildTrainingInsights({rows=[],asOfDay,range='12w',metric='distance',types=TYPES,ftpTimeline=[],activities=[],maxHeartRate=null,loadMode='auto',archiveComplete=false,scope=null,customStart,customEnd}={}){
- if(!Array.isArray(rows)||!Array.isArray(activities)||!Array.isArray(types)||!['distance','elevation','time','rides'].includes(metric)||!['auto','relative','power'].includes(loadMode))throw TypeError('Ongeldige analyse-invoer.');
+export function buildTrainingInsights({rows=[],asOfDay,range='12w',metric='distance',types=TYPES,ftpTimeline=[],activities=[],maxHeartRate=null,loadMode='auto',archiveComplete=false,scope=null,customStart,customEnd,profileWeeks=8,profileStart,profileEnd,zoneGrouping='auto'}={}){
+ if(!Array.isArray(rows)||!Array.isArray(activities)||!Array.isArray(types)||!['distance','elevation','time','rides'].includes(metric)||!['auto','relative','power'].includes(loadMode)||!['auto','week','month'].includes(zoneGrouping))throw TypeError('Ongeldige analyse-invoer.');
  const selected=insightRange({asOfDay,range,scope,customStart,customEnd}),allowed=new Set(types.filter(t=>TYPES.includes(t)));
  const scoped=rows.filter(r=>r&&allowed.has(r.type)&&typeof r.day==='string'&&r.day<=selected.end),ids=new Set(scoped.map(r=>r.id));
  const evidence=activities.filter(a=>a&&ids.has(a.id)),byId=new Map(evidence.map(a=>[a.id,a.activity]));
@@ -145,8 +175,13 @@ export function buildTrainingInsights({rows=[],asOfDay,range='12w',metric='dista
  const basis=loadMode==='auto'?(relativeCount>0&&relativeCount>=powerCount?'relative':'power'):loadMode;
  for(const r of scoped)loads.set(r.id,activityLoad(r,byId.get(r.id),timeline,basis));
  const load=loadSeries(scoped,loads,selected,archiveComplete),balance=balanceSeries(scoped,loads,selected,archiveComplete);
+ const windowEnd=profileEnd?(dayNumber(profileEnd),[selected.end,profileEnd].sort()[0]):selected.end;
+ const requestedStart=profileStart?(dayNumber(profileStart),profileStart):nextDay(windowEnd,-7*([4,8,12,26,52].includes(profileWeeks)?profileWeeks:8)+1);
+ const windowStart=[selected.start,requestedStart].sort().at(-1);
+ if(windowStart>windowEnd)throw RangeError('Ongeldig vermogensvenster.');
  return {range:selected,progress:progressSeries(scoped,selected,metric,archiveComplete),
   load:{...load,basis},balance:{...balance,basis},
   zones:zoneSeries(evidence.filter(a=>inRangeIds.has(a.id)),inRange,timeline,maxHeartRate),
-  profile:powerProfile(evidence.filter(a=>inRangeIds.has(a.id)),selected,inRange.length)};
+  zoneHistory:zoneHistory(evidence.filter(a=>inRangeIds.has(a.id)),inRange,timeline,maxHeartRate,selected,zoneGrouping),
+  profile:powerProfile(evidence.filter(a=>inRangeIds.has(a.id)),selected,inRange.length,{start:windowStart,end:windowEnd})};
 }
