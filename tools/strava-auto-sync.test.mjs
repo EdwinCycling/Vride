@@ -152,3 +152,53 @@ test('checkpoint columns keep places and weather but never coordinates',()=>{
   assert.equal('latitude' in cols[0],false);assert.equal('longitude' in cols[0],false);
   assert.equal(compactCheckpoints([],null,null),null);
 });
+
+test('manual "Sync nu" before start() or after a reset binds the owner and runs instead of doing nothing',async()=>{
+  const h=harness();
+  const first=await h.sync.cycle({reason:'manual'});
+  assert.equal(h.indexCalls,1,'manual cycle runs even though start() never ran');
+  assert.equal(first.status,'done');assert.equal(h.sync.state.owner,'ownerA');
+  h.sync.reset();assert.equal(h.sync.state.owner,null);
+  const again=await h.sync.cycle({reason:'manual'});
+  assert.equal(h.indexCalls,2,'manual cycle runs again after an auth reset');
+  assert.equal(again.status,'done');
+  // Timer/startup cycles still require the owner to be bound by start().
+  h.sync.reset();await h.sync.cycle({reason:'timer'});assert.equal(h.indexCalls,2);
+  const signedOut=harness();signedOut.owner=null;
+  assert.equal((await signedOut.sync.cycle({reason:'manual'})).status,'inactive');assert.equal(signedOut.indexCalls,0);
+});
+
+test('manual cycle reports busy instead of silently returning while a cycle runs',async()=>{
+  let release;const gate=new Promise(r=>release=r);
+  const h=harness({index:async()=>{await gate;return {status:'done',added:0};}});
+  const run=h.sync.cycle({reason:'manual'});await new Promise(r=>setTimeout(r,5));
+  assert.equal((await h.sync.cycle({reason:'manual'})).status,'busy');
+  release();assert.equal((await run).status,'done');assert.equal(h.indexCalls,1);
+});
+
+test('full sync check scans all years (or one year) instead of the 14-day incremental window',async()=>{
+  const calls=[];
+  const h=harness({index:async(uid,opts)=>{calls.push({mode:opts.mode,year:opts.year});return {status:'done',added:0,updated:3};}});
+  const full=await h.sync.cycle({reason:'full-check',index:{mode:'full'}});
+  assert.deepEqual(calls.at(-1),{mode:'full',year:null});assert.equal(full.status,'done');assert.equal(full.updated,3);
+  assert.equal(h.sync.state.scan,'full');
+  await h.sync.cycle({reason:'full-check',index:{mode:'year',year:2024}});
+  assert.deepEqual(calls.at(-1),{mode:'year',year:2024});
+  await h.sync.cycle({reason:'manual'});
+  assert.deepEqual(calls.at(-1),{mode:'incremental',year:null});
+  const tile=autoSyncTileText({phase:'indexing',scan:'full'});assert.equal(tile.badge,'Volledige sync-check');assert.match(tile.when,/alle jaren/);
+  const details=autoSyncTileText({phase:'details',processed:3,remaining:7,total:10,current:'Avondrit',added:2});
+  assert.match(details.when,/Stap 2\/3 · rit “Avondrit” · 3 verwerkt · 7 resterend/);
+});
+
+test('ride.html gives immediate feedback for Sync nu, shows settings status and a full check button',()=>{
+  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+  assert.match(html,/void requestStravaAutoCycle\(\{reason:'manual'\}\)/);
+  assert.match(html,/data-strava-dialog="full"/);
+  assert.match(html,/id="stravaFullCheckSettings"/);
+  for(const id of ['stravaSettingsState','stravaStateConnected','stravaStateAuto','stravaStateAutoDetail','stravaStateSyncLine','stravaSettingsNotice','stravaSyncDialogNotice'])assert.match(html,new RegExp('id="'+id+'"'));
+  const render=html.match(/function renderStravaHome\(\)\{[\s\S]*?\n\}/)[0];
+  assert.ok(render.indexOf('renderStravaSettingsStatus(model,auto)')<render.indexOf('if(!model.visible)'),'settings status renders before the hidden-tile return');
+  const css=readFileSync(new URL('../assets/landing-primary.css',import.meta.url),'utf8');
+  assert.match(css,/#landing \.launcher-entry--strava \.launcher-entry-error\{display:block/);
+});
