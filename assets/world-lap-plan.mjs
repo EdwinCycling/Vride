@@ -2,6 +2,23 @@ import {normalizeCircuitLapGoal} from './world-circuit-lap-hud.js';
 
 export const normalizeLapEndMode = value => value === 'stop' ? 'stop' : 'continue';
 
+/** An explicit no-goal choice applies only to its chosen route. Older choices keep a finite goal. */
+export function resolveLapPlanSelection(activeId, stored, defaultGoal) {
+  const matched = !!stored && typeof activeId === 'string' && activeId !== '' && stored.routeId === activeId;
+  const goalEnabled = !(matched && stored.goalEnabled === false);
+  return {
+    goalEnabled,
+    goal: goalEnabled ? normalizeCircuitLapGoal(defaultGoal) : null,
+    mode: goalEnabled && matched ? normalizeLapEndMode(stored.mode) : 'continue',
+    matched
+  };
+}
+
+export function createLapPlanSelection(routeId, mode, goalEnabled = true) {
+  const explicitGoal = goalEnabled !== false;
+  return {routeId, goalEnabled: explicitGoal, mode: explicitGoal ? normalizeLapEndMode(mode) : 'continue'};
+}
+
 // The route compiler is the sole authority: only longer released circuits
 // starting along the exact same directed legs, and immediately departing the
 // shared finish onto another edge. No new links or automatic substitutions.
@@ -28,8 +45,8 @@ export function circuitContinuationIds(graph, definitions, compile, routeId) {
   });
 }
 
-export function establishLapStop({mode,goal,lapLength,progress=0}) {
-  if(normalizeLapEndMode(mode)!=='stop' || !Number.isFinite(lapLength) || lapLength<=0 ||
+export function establishLapStop({mode,goal,goalEnabled=true,lapLength,progress=0}) {
+  if(goalEnabled===false || normalizeLapEndMode(mode)!=='stop' || !Number.isFinite(lapLength) || lapLength<=0 ||
     !Number.isFinite(progress) || progress<0) return null;
   const nearestLine=Math.round(progress/lapLength)*lapLength;
   const atLine=Math.abs(progress-nearestLine)<=1e-6;
