@@ -1,4 +1,5 @@
 import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=6';
+import { createSheepVisualKit } from './sheep-visual-kit.mjs?v=1';
 import { crossingCandidates, validateWildlifeCrossing, wildlifeCrossingPose, wildlifeFlyoverPose, WILDLIFE_CROSSING, WILDLIFE_FLYOVER_SECONDS } from './ride-wildlife-crossing.js?v=2';
 export const ROADSIDE_LIFE_SPACING = 340;
 function randomOf(...keys) {
@@ -55,6 +56,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
   const seenCrossings=new Set();
   function clearCrossing(){if(!activeCrossing)return;root.remove(activeCrossing.actor.body);activeCrossing.actor.dispose?.();activeCrossing=null;}
   const detailed=createDetailedRoadsideModels(T,()=>{dirtyModels=true;});
+  const sheepVisuals=createSheepVisualKit(T);
   function drop(entry){root.remove(entry.group);for(const actor of entry.actors)actor.dispose?.();}
   function material(color){
     if(!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color,roughness:.89}));
@@ -97,7 +99,9 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     }};
   }
   function animal(seed,species){
-    const r=randomOf(seed), body=new T.Group();
+    const r=randomOf(seed);
+    if(species==='sheep')return sheepVisuals.mount(r);
+    const body=new T.Group();
     if(species==='bird'){
       const shade=r()<.45?0x3c3935:0x6f685c;
       part(body,'bird',shade,0,0,0,.11,.08,.23);
