@@ -42,5 +42,5 @@ test('ride.html wires the prompt into Analyse and Training and opens Strava sett
     "vride-strava-home-status","sessionStorage.setItem(key,'1')","activeSettingsTab='devices';openSettings();requestAnimationFrame(()=>$('stravaSettings')?.scrollIntoView",
     'trainingWorkspace.close()','PRIVATE_SOURCE_QA||testTrainerEnabled){stravaUnsyncedPending=null'])assert.ok(s.includes(t),t);
   const css=await readFile(new URL('../assets/landing-primary.css',import.meta.url),'utf8');assert.ok(css.includes('#stravaUnsyncedDialog'));
-  assert.ok(s.includes('/assets/landing-primary.css?v=8'));
+  assert.ok(s.includes('/assets/landing-primary.css?v=9'));
 });
