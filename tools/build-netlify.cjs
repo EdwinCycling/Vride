@@ -28,7 +28,7 @@ const privateRoutes = new Set([
 const crypto = require('node:crypto');
 const betaRoot=path.join(root,'assets','beta-route-packages');
 const betaAllowed=new Set([betaRoot]);
-const betaRuntime=Object.freeze({coast:['viewer.mjs'],sellaronda:['viewer.mjs'],france:['viewer.mjs','bounded-source-edge-seam.mjs','exact-road-footprint-clip.mjs','huez-scene.mjs','scene/huez-church.mjs','scene/huez-dutch-crowd.mjs','croix/summit-monument.mjs','sella/sella-roof-facets.mjs']});
+const betaRuntime=Object.freeze({coast:['viewer.mjs'],sellaronda:['viewer.mjs'],france:['viewer.mjs','bounded-source-edge-seam.mjs','bounded-far-source-terrain.mjs','exact-road-footprint-clip.mjs','huez-scene.mjs','scene/huez-church.mjs','scene/huez-dutch-crowd.mjs','croix/summit-monument.mjs','sella/sella-roof-facets.mjs']});
 for(const [id,modules] of Object.entries(betaRuntime)){
  const dir=path.join(betaRoot,id),manifestPath=path.join(dir,'manifest.json');
  if(!fs.existsSync(manifestPath))continue;
