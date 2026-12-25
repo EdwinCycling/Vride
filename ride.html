@@ -993,6 +993,21 @@
     margin:0; border:1px solid #ffffff35!important; border-radius:13px!important; background:#101714df!important;
     box-shadow:0 12px 30px #0005!important; backdrop-filter:blur(10px)!important;
   }
+  /* Version badge directly under the Live riders panel in the home hero, right-aligned. */
+  .launcher-head { grid-template-rows:auto auto; align-content:center; row-gap:8px; }
+  .launcher-head > div:first-child { grid-column:1; grid-row:1 / span 2; align-self:center; }
+  .launcher-head #onlineRidersPanel { grid-column:2; grid-row:1; align-self:end; }
+  .launcher-head .launcher-version {
+    grid-column:2; grid-row:2; justify-self:end; align-self:start;
+    display:inline-flex; align-items:center; gap:6px; margin:0; padding:4px 11px;
+    border:1px solid #ffffff35; border-radius:999px; background:#101714df; color:#fff;
+    box-shadow:0 8px 20px #0004; backdrop-filter:blur(10px);
+    font-size:11px; font-weight:650; letter-spacing:.02em; line-height:1.3; white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .launcher-head .launcher-version-label { color:#d9e3dcb3; font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  .launcher-head .launcher-version b { font-weight:700; }
+  .launcher-head .launcher-version:not(:has([data-vride-version]:not(:empty))) { visibility:hidden; }
   #onlineRidersPanel #vr-riders,#onlineRidersPanel #vr-user,#onlineRidersPanel #vr-message { overflow-wrap:anywhere; }
   #onlineRidersPanel button { max-width:100%; }
   @media(max-width:1000px) {
@@ -1009,6 +1024,9 @@
     .launcher-head::before { background:linear-gradient(0deg,rgba(13,19,17,.95) 0%,rgba(13,19,17,.78) 44%,rgba(13,19,17,.05) 100%),linear-gradient(90deg,#10161249,transparent 70%); }
     .launcher-head > div { max-width:100%; }
     .launcher-head #onlineRidersPanel { width:100%!important; max-width:none!important; padding:10px!important; font-size:12px!important; line-height:1.35!important; }
+    .launcher-head > div:first-child { grid-column:1; grid-row:1; }
+    .launcher-head #onlineRidersPanel { grid-column:1; grid-row:2; }
+    .launcher-head .launcher-version { grid-column:1; grid-row:3; }
     .launcher h1 { font-size:clamp(32px,8vw,48px); }
     .launcher-subtitle { max-width:500px; font-size:12px; }
     .launcher-grid { grid-template-columns:minmax(0,1fr); gap:11px; }
@@ -1302,6 +1320,7 @@
         <p id="welcomeGreeting" class="welcome-greeting" hidden></p>
         <p class="launcher-subtitle" data-i18n="Ride beyond the room. Find your rhythm in a world built for indoor cycling.">Ride beyond the room. Find your rhythm in a world built for indoor cycling.</p>
       </div>
+      <p class="launcher-version" title="vRide"><span class="launcher-version-label" data-i18n="Version">Version</span><b data-vride-version></b></p>
     </div>
     <div class="launcher-entries" role="group" aria-label="Main destinations">
       <button id="openRouteLibrary" class="launcher-entry launcher-entry--ride" type="button" aria-haspopup="dialog" aria-controls="routeLibraryDialog">
@@ -8688,6 +8707,8 @@ const stravaAutoSync=createStravaAutoSync({
   onIndexed:()=>{if(stravaMapFeed.snapshot().enabled)void stravaMapFeed.refresh({queueIfRunning:false});},
   onResults:uid=>{stravaAutoHooks.onResults(uid);window.dispatchEvent(new CustomEvent('vride-strava-auto-results',{detail:{uid}}));}
 });
+// Declared before subscribe(): subscribe() calls renderStravaHome() synchronously, which reads these.
+let stravaHomeStarting=null,stravaHomeNotice=null,stravaHomeNoticeTimer=0;
 stravaAutoSync.subscribe(()=>renderStravaHome());
 function ensureStravaAutoSync(state){
   const uid=window.vrideAccountUid||null;
@@ -8783,7 +8804,6 @@ function stravaHomeLabels(){
 }
 // Click feedback for "Sync nu" / "Volledige sync-check": the tile, popup and settings
 // show immediately that something started, and always report how it ended.
-let stravaHomeStarting=null,stravaHomeNotice=null,stravaHomeNoticeTimer=0;
 function showStravaSyncToast(message){
   if(!message)return;
   syncToast.textContent=message;syncToast.hidden=false;syncToast.classList.add('show');

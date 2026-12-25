@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v309';
+const CACHE = 'icsa-shell-v310';
 const SHELL = [
   '/assets/analysis-calendar-week.mjs', '/assets/analysis-ride-comparison.mjs', '/assets/training-insights-monthly.mjs',
   '/assets/beta-route-preview.mjs',

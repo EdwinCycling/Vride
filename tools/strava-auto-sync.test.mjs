@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {createStravaAutoSync,createMemoryAutoStore,autoSyncTileText,rideFingerprint,compactCheckpoints,AUTO_SYNC_INTERVAL_MS,DETAIL_CACHE_TTL_MS} from '../assets/strava-auto-sync.mjs';
 import {stravaTileModel} from '../assets/strava-sync.mjs';
 
@@ -201,4 +202,37 @@ test('ride.html gives immediate feedback for Sync nu, shows settings status and 
   assert.ok(render.indexOf('renderStravaSettingsStatus(model,auto)')<render.indexOf('if(!model.visible)'),'settings status renders before the hidden-tile return');
   const css=readFileSync(new URL('../assets/landing-primary.css',import.meta.url),'utf8');
   assert.match(css,/#landing \.launcher-entry--strava \.launcher-entry-error\{display:block/);
+});
+
+test('synchronous subscribe on boot renders the Strava home tile without a TDZ ReferenceError',()=>{
+  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+  const start=html.indexOf('let stravaHomeStatus=null,stravaHomeLive=null');
+  const subscribe='stravaAutoSync.subscribe(()=>renderStravaHome());';
+  const subscribeAt=html.indexOf(subscribe);
+  const renderAt=html.indexOf('function renderStravaHome(){');
+  const settingsAt=html.indexOf('function renderStravaSettingsStatus(model,auto){');
+  assert.ok(start>0&&subscribeAt>start&&renderAt>0&&settingsAt>0,'Strava home boot code is present');
+  const renderEnd=html.indexOf('\n}\n',renderAt)+2,settingsEnd=html.indexOf('\n}\n',settingsAt)+2;
+  // Replay the real top-level order from ride.html: the Strava home state declarations and the
+  // subscribe() call (which invokes its listener synchronously), then the real render functions.
+  // Declarations are taken from the whole file, so a declaration placed after subscribe() is replayed after it.
+  const lines=[...html.split('\n').filter(line=>/^let stravaHome(Status|Starting)=/.test(line)).map(line=>({line,at:html.indexOf(line)})),{line:subscribe,at:subscribeAt}].sort((a,b)=>a.at-b.at).map(entry=>entry.line);
+  assert.equal(lines.filter(line=>line.startsWith('let ')).length,2,'both Strava home state declarations found');
+  assert.ok(lines.includes(subscribe));
+  const element=()=>({hidden:false,disabled:false,textContent:'',title:'',dataset:{},style:{setProperty(){}},open:false,close(){},querySelector:()=>element(),setAttribute(){}});
+  const elements=new Map();
+  let calls=0;
+  const context={
+    window:{vrideAccountUid:null,ICSA_I18N:{language:'nl'}},
+    document:{querySelector:()=>element(),querySelectorAll:()=>[]},
+    $:id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id);},
+    syncPanel:{querySelector:()=>({textContent:''})},
+    stravaTileModel:()=>({visible:false,state:'idle',badge:'',when:'',count:'',fresh:'',action:'',actionDisabled:false,progress:null,line:'',strava:null,total:null}),
+    formatSyncDebug:()=>'',syncErrorSummary:()=>'',syncResultMessage:()=>'',syncText:(nl,en)=>nl,
+    stravaSync:{isRunning:()=>false},
+    stravaAutoSync:{isRunning:()=>false,snapshotFor:()=>({owner:null,phase:'idle'}),subscribe(fn){calls++;fn({phase:'idle'});return()=>{};}},
+  };
+  const source=lines.join('\n')+'\n'+html.slice(settingsAt,settingsEnd)+'\n'+html.slice(renderAt,renderEnd);
+  assert.doesNotThrow(()=>runInNewContext(source,context),'subscribe() on boot must not read Strava home state before initialization');
+  assert.equal(calls,1);
 });
