@@ -32,8 +32,9 @@ test('Atlas entry keeps native route selection, normal start and no standalone g
 test('connected featured circuits are labelled as world circuits, not standalone rides',()=>{
  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
  assert.match(html,/<h3 id="worldFeaturedTitle" data-i18n="Choose a world circuit">Choose a world circuit<\/h3>/);
- assert.match(html,/const valley=\{id:'valley',name:'Alpine Valley \u2013 vrij rijden \(losse rit\)'/);
- assert.match(html,/Losse virtuele rijmodus, niet aangesloten op de Wereldkaart/);
+ assert.match(html,/<strong>Alpine Valley<\/strong><span>Standalone 3D demo course<\/span><span>Free ride \(not connected to the World Map\)<\/span>/);
+ assert.match(html,/id="indoorExtraRoutesDialog"[\s\S]{0,800}Losse GPX- en terreinritten zijn niet aangesloten op de Wereldkaart/);
+ assert.doesNotMatch(html,/libraryRows=\[[^\]]*\bvalley\b[^\]]*\]/);
  assert.match(html,/Niet de volledige Sellaronda\./);
  assert.match(html,/const french=QA_SECTIONS\?/);
 });

@@ -1341,7 +1341,7 @@
         <div class="panel-title"><span class="route-heading"><span>Choose a route</span><span class="route-version"><span class="route-version-label" data-i18n="Version">Version</span><b data-vride-version></b></span></span><span><button class="secondary" id="openCreator">Import GPX</button></span></div>
         <div class="route-list">
           <button class="route-card" data-route="" hidden>
-            <strong>Alpine Valley</strong><span>3D demo course</span><span>Free ride</span>
+            <strong>Alpine Valley</strong><span>Standalone 3D demo course</span><span>Free ride (not connected to the World Map)</span>
           </button>
           <button class="route-card world-map-card" data-route="world-map" aria-haspopup="dialog" aria-controls="worldMapDialog">
             <strong>World Map</strong><span id="worldMapDistanceStats"></span><span id="worldMapAscentStats"></span><span id="worldMapSelectionMeta">Choose where and which way to start</span>
@@ -1535,7 +1535,7 @@
         </div>
         </section>
       </dialog>
-      <dialog id="indoorExtraRoutesDialog" class="indoor-ride-setup" aria-labelledby="indoorExtraTitle"><header class="indoor-setup-head"><div><small>INDOOR RIDE · STAP 1 VAN 3</small><h2 id="indoorExtraTitle">Meer ritopties</h2><p>Kies een tijdrit of gebruik een eigen routebestand.</p></div><button id="closeIndoorExtra" type="button" class="indoor-secondary">Terug</button></header><section class="panel"><button id="indoorChooseTrial" type="button" class="secondary wide">Tijdrit kiezen of maken</button><div id="indoorGpxHost"></div><button id="indoorChooseCustomGpx" type="button" class="primary wide">Verder met gekozen GPX</button><div id="indoorTerrainHost"></div><button id="indoorChooseTerrain" type="button" class="secondary wide">Rijd gekozen terreinprofiel</button></section></dialog>
+      <dialog id="indoorExtraRoutesDialog" class="indoor-ride-setup" aria-labelledby="indoorExtraTitle"><header class="indoor-setup-head"><div><small>INDOOR RIDE · STAP 1 VAN 3</small><h2 id="indoorExtraTitle">Meer ritopties</h2><p>Kies een tijdrit of een losse GPX- of terreinrit. Losse GPX- en terreinritten zijn niet aangesloten op de Wereldkaart.</p></div><button id="closeIndoorExtra" type="button" class="indoor-secondary">Terug</button></header><section class="panel"><button id="indoorChooseTrial" type="button" class="secondary wide">Tijdrit kiezen of maken</button><div id="indoorGpxHost"></div><button id="indoorChooseCustomGpx" type="button" class="primary wide">Verder met gekozen GPX</button><div id="indoorTerrainHost"></div><button id="indoorChooseTerrain" type="button" class="secondary wide">Rijd gekozen terreinprofiel</button></section></dialog>
     </div>
     </details>
   </div>
@@ -11232,7 +11232,7 @@ async function getLibraryRoutes() {
   const gardenaJoined=gardenaGeometry.gardenaJoinedRoad(THREE,gardena.route.road.map(p=>new THREE.Vector3(...p)));
   const distance=gardenaJoined.length;
   const open=data.standaloneLibraryRoute({id:'gardena',name:'Corvara naar Passo Gardena (west)',description:'Via Colfosco en over de Passo Gardena, tot het open eindpunt op de westelijke afdaling. Niet de volledige Sellaronda.',distanceMeters:distance,road:gardena.route.road,region:'Dolomieten',source:'Losse bergrit',sampleElevation:s=>gardenaGeometry.gardenaElevationAtStation(gardenaJoined,s)});
-  const valley={id:'valley',name:'Alpine Valley – vrij rijden (losse rit)',description:'Losse virtuele rijmodus, niet aangesloten op de Wereldkaart. Geen vooraf vastgelegde afstand of duur. Kies Alpine Valley bij de Wereldkaart voor de verbonden ronde.',region:'Virtuele route',source:'Vrij rijden',type:'standalone',surface:'road'};
+  const valley={id:'valley',name:'Alpine Valley',description:'Vrij rijden op de gegenereerde 3D-route. Geen vooraf vastgelegde afstand of duur voor een vrije rit.',region:'Virtuele route',source:'Vrij rijden',type:'standalone',surface:'road'};
   const french=QA_SECTIONS?await fetch('./assets/route-library-marmotte.json?v=1').then(response=>response.ok?response.json():null).then(bundle=>data.normalizeClimbLibrary(bundle)).catch(()=>[]):[];
   const qa = [];
   if (QA_SECTIONS) {
