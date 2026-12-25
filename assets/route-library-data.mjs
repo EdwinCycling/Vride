@@ -74,7 +74,7 @@ export function worldLibraryRoutes({graph,definitions,compile,summarize,translat
   return [seriesRoute({id:route.id,name:translate(route.name??route.id),description:route.description?translate(route.description):'',region:'Tidefold',distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:route.type==='time-trial'?'time-trial':'world-circuit',type:route.type==='time-trial'?'time-trial':route.category==='big'||route.category==='combined'?'collection':'circuit',source:'Wereldkaart',surface:summary.surface,climbs,map,durationPerLap:route.type!=='time-trial'},position)];
  });
 }
-export function standaloneLibraryRoute({id,name,description,distanceMeters,road,region,surface='road',source='Losse rit'}){
+export function standaloneLibraryRoute({id,name,description,distanceMeters,road,region,surface='road',source='Losse rit',sampleElevation}){
  if(!finite(distanceMeters)||distanceMeters<=0||!Array.isArray(road)||road.length<2)
   return {id,name,description,region,distanceMeters:finite(distanceMeters)?distanceMeters:null,source,type:'standalone',surface};
  let station=0;
@@ -82,7 +82,7 @@ export function standaloneLibraryRoute({id,name,description,distanceMeters,road,
   if(i)station+=Math.hypot(x-road[i-1][0],y-road[i-1][1],z-road[i-1][2]);
   return [station,y];
  });
- const sample=d=>{
+ const sample=typeof sampleElevation==='function'?sampleElevation:d=>{
   const target=d/distanceMeters*station;
   let left=0,right=pts.length-1;
   while(right-left>1){const mid=(left+right)>>1;if(pts[mid][0]<target)left=mid;else right=mid;}

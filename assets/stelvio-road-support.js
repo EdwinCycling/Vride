@@ -42,6 +42,28 @@ const REPORTED_GAPS = new Map([
 // length; lower the gap threshold only on the two native-verified dry approaches.
 const REPORTED_LOW_GAPS = new Map([['valley-north-leck-link', [[0,120],[6859.33,6979.34]]]]);
 
+// Expand only an already verified dry approach to a successfully built bridge.
+// A planned or rejected crossing is not permission to fill its exposed valley.
+function acceptedBridge(v) {
+  return typeof v?.segmentId==='string' && Number.isFinite(v.from) && Number.isFinite(v.to) && v.to>v.from &&
+    Number.isFinite(v.headroom) && v.headroom>=4.2 && Number.isFinite(v.maxUnsupportedSpan) &&
+    v.maxUnsupportedSpan>0 && v.maxUnsupportedSpan<=60 && v.deck?.length>0 && v.piers?.length>0;
+}
+function bridgeApproachRanges(accepted) {
+  const matches=(certificationId,segmentId,from,to)=>accepted.some(v=>
+    v.certificationId===certificationId && v.segmentId===segmentId && v.from>=from && v.from<=from+5 && v.to<=to && v.to>=to-5);
+  const ranges=new Map();
+  if(matches('coast-leuven-1','coast-to-track',8080,8340)&&matches('coast-leuven-2','coast-to-track',8590,8780)){
+    ranges.set('coast-to-track',[[0,120],[2020,2250],[5020,5110],[7500,7600],[7950,9040],[9084,9204]]);
+    ranges.set('leuven-city-route',[[0,165],[10650,10930],[11140,11530],[15220,15282],[15386,15409]]);
+  }
+  if(matches('bay-east-coast','bay-to-pienza-high',120,950)){
+    ranges.set('bay-to-pienza-high',[[0,2270],[19288,19408]]);
+    ranges.set('coast-east',[500,1230]);
+  }
+  return ranges;
+}
+
 // A transitioning replay may still physically own a clipped part of its road.
 // This is limited to the two verified Leuven seam ranges; no fully deduplicated
 // station can regain earth support of its own. Actual asphalt clipping is untouched.
@@ -139,7 +161,9 @@ function sidesAt(p,groundHeight,index) {
  });
 }
 
-export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVisible=()=>true,additionalIds=[],minGapOverrides={},subMeterContactIds=[]}) {
+export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVisible=()=>true,additionalIds=[],minGapOverrides={},subMeterContactIds=[],acceptedCrossings=[]}) {
+ const accepted=acceptedCrossings.filter(acceptedBridge),approachRanges=bridgeApproachRanges(accepted);
+ const earthAllowed=(p,q)=>pavementVisible(p,q)&&!accepted.some(v=>p.segmentId===v.segmentId&&p.segmentProgressMeters>=v.from&&q.segmentProgressMeters<=v.to);
  const result=[],extraIds=new Set(additionalIds),subMeterIds=new Set(subMeterContactIds);
  let points=[], activeId=null;
  const finish=()=>{
@@ -163,7 +187,7 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
     };
     for(let i=start;i<end;i++){
       const p=points[i],q=points[i+1], anchors=[p,q], pairs=[plan[i],plan[i+1]];
-      if(horizontal(p,q)<1e-5 || !pavementVisible(p,q))continue;
+      if(horizontal(p,q)<1e-5 || !earthAllowed(p,q))continue;
       const minGap=lowGapRanges.some(([from,to])=>p.segmentProgressMeters>=from&&q.segmentProgressMeters<=to)?.15:baseMinGap;
       let any=false;
       for(let k=0;k<2;k++){
@@ -196,7 +220,7 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
  };
  for(const point of samples){
    if(activeId!==point.segmentId){finish();activeId=point.segmentId;}
-   const gap=REPORTED_GAPS.get(activeId),ranges=gap?(Array.isArray(gap[0])?gap:[gap]):[];
+   const gap=approachRanges.get(activeId)??REPORTED_GAPS.get(activeId),ranges=gap?(Array.isArray(gap[0])?gap:[gap]):[];
    if(ALPINE_IDS.has(activeId)||TUSCAN_IDS.has(activeId)||extraIds.has(activeId)||ranges.some(([from,to])=>point.segmentProgressMeters>=from&&point.segmentProgressMeters<=to))points.push(point);
    else if(points.length)finish(); // Do not span disjoint approach ranges with a synthetic support deck.
  }

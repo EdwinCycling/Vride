@@ -2057,12 +2057,12 @@ import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState } from 
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=6';
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=30';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
-import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=5';
-import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport } from './assets/stelvio-road-support.js?v=9';
+import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=6';
+import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport } from './assets/stelvio-road-support.js?v=10';
 import { shapeStelvioValleyBedding } from './assets/stelvio-valley-bedding.mjs?v=1';
 import { softenStelvioReturnCliffs } from './assets/stelvio-return-cliffs.js?v=1';
 import { shapePienzaHills, createPienzaRegion, shapeTuscanConnectorValley, shapePienzaValleyShoulders } from './assets/pienza-hills-bedding.mjs?v=3';
-import { buildTuscanViaducts, PIENZA_CLOSE_CROSSINGS, BORDERLANDS_SOURCE_CROSSING, BAY_COAST_VIADUCT } from './assets/tuscan-connector-viaduct.mjs?v=2';
+import { buildTuscanViaducts, PIENZA_CLOSE_CROSSINGS, BORDERLANDS_SOURCE_CROSSING, BAY_COAST_VIADUCT, COAST_LEUVEN_VIADUCTS, BAY_EAST_COAST_VIADUCT, BORDERLANDS_CLOSURE_CROSSING } from './assets/tuscan-connector-viaduct.mjs?v=3';
 import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=2';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround, terrainHeightAt } from './assets/world-mountain-terrain.js?v=9';
 import { BORDERLANDS_CONNECTOR_IDS } from './assets/borderlands-pienza-links.js?v=1';
@@ -2578,7 +2578,7 @@ $('franceRouteWeatherSetting').checked=franceRouteWeatherEnabled;
 $('franceRouteWeatherSetting').onchange=event=>{franceRouteWeatherEnabled=FRANCE_QA&&event.target.checked;franceWeatherUserOverride=false;};
 if(FRANCE_QA)window.vrideFranceQA=Object.freeze({get route(){return franceRouteRuntime.routeId;},get variant(){return franceVariant;},get direction(){return franceDirection;},get state(){return franceRouteState;},get climbs(){return franceRouteRuntime.climbs;},top3:(climbId)=>{const key=franceRouteRuntime.climbs.find(c=>c.id===climbId)?.profileKey;return key?franceRouteRuntime.top3(climbId,window.vrideRankClimbs?.(key,null)??[]):[];}});
 const gardenaModule = GARDENA || HOEK_F1 || BOURG || TELEGRAPHE || CROIX || FRANCE_QA ? await import('./assets/gardena/route-data.mjs') : null;
-const gardenaSpline = GARDENA ? await import('./assets/gardena/road-spline.mjs') : null;
+const gardenaSpline = GARDENA ? await import('./assets/gardena/road-spline.mjs?v=2') : null;
 const gardenaSupports = GARDENA ? await import('./assets/gardena/route-shoulders.mjs') : null;
 const gardenaSurfaceFreeze = GARDENA ? (await import('./assets/gardena/survey-support.mjs')).support : null;
 const SURFACE_LAB = COURSE === 'surface-lab';
@@ -4828,15 +4828,15 @@ if (WORLD_ROUTE) {
   alpineSupportMaterial.normalMap=null;
   addSteepRockProjection(alpineSupportMaterial);
   const supportSegments = new Map(worldRouteGraph.segments.filter(segment=>segment.sharedRoad).map(segment=>[segment.id,segment]));
-  const tuscanViaducts=buildTuscanViaducts({samples:worldRouteSamples,index:worldRoadIndex,groundHeight:meshH,additionalCrossings:[...PIENZA_CLOSE_CROSSINGS,BORDERLANDS_SOURCE_CROSSING,BAY_COAST_VIADUCT]});
+  const tuscanViaducts=buildTuscanViaducts({samples:worldRouteSamples,index:worldRoadIndex,groundHeight:meshH,portalFootAllowed:(x,z)=>z<=worldShorelineZ(x)+14&&!pinePondContains(x,z,3)&&!pineNearBridge(x,z,4),additionalCrossings:[...PIENZA_CLOSE_CROSSINGS,BORDERLANDS_SOURCE_CROSSING,BAY_COAST_VIADUCT,...COAST_LEUVEN_VIADUCTS,BAY_EAST_COAST_VIADUCT,BORDERLANDS_CLOSURE_CROSSING]});
   for(const bridge of tuscanViaducts)for(const [part,color] of [['deck',0x777a76],['piers',0x9b9587],['parapets',0xb6b8ad]]){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(bridge[part]),3));geo.computeVertexNormals();
     const structure=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.88,side:THREE.DoubleSide}));structure.name=`Tuscan gateway viaduct ${part}`;structure.castShadow=true;structure.receiveShadow=true;scene.add(structure);
   }
-  if(testTrainerEnabled)document.documentElement.dataset.tuscanViaducts=JSON.stringify(tuscanViaducts.map(({segmentId,from,to,pierCenters,maxUnsupportedSpan,headroom})=>({segmentId,from,to,pierCenters,maxUnsupportedSpan,headroom})));
+  if(testTrainerEnabled)document.documentElement.dataset.tuscanViaducts=JSON.stringify(tuscanViaducts.map(({segmentId,certificationId,from,to,pierCenters,maxUnsupportedSpan,headroom,portalBents,deckDepth})=>({segmentId,certificationId,from,to,pierCenters,maxUnsupportedSpan,headroom,portalBents,deckDepth})));
   const deathConnectorIds=['track-to-death-fork','death-fork-to-a','death-c-to-fork'];
   const borderlandsSupportIds=['tuesday-border-route','tuesday-border-close'];
-  const supports = buildStelvioRoadSupports({samples:worldRouteSamples,index:worldRoadIndex,groundHeight:meshH,subMeterContactIds:[...deathConnectorIds,'leck-south-valley-link','alpine-fork-to-track','track-loop','leuven-to-tuesday-flanders','tuesday-flanders-access','tuesday-flanders-to-border','bay-to-pienza-high','east-bay-to-pine-trailhead','pine-trailhead-to-hill','pine-hollow-mtb','coast-west'],additionalIds:['track-loop','alpine-fork-to-track',...deathConnectorIds,...borderlandsSupportIds,'windy-canyon',WIND_RETURN_CONNECTOR,...BORDERLANDS_CONNECTOR_IDS,...VALLEY_CONNECTOR_IDS,...VALLEY_EDGE_IDS,...LECK_CONNECTOR_IDS,...LECK_EDGE_IDS],minGapOverrides:{...Object.fromEntries(borderlandsSupportIds.map(id=>[id,.4])),...Object.fromEntries(deathConnectorIds.map(id=>[id,.15])),...Object.fromEntries(BORDERLANDS_CONNECTOR_IDS.map(id=>[id,1.65])),...Object.fromEntries([...VALLEY_CONNECTOR_IDS,...VALLEY_EDGE_IDS,...LECK_CONNECTOR_IDS,...LECK_EDGE_IDS].map(id=>[id,.80])),'leck-south-valley-link':.15,'alpine-fork-to-track':.15,'track-loop':.15,'leuven-to-tuesday-flanders':.15,'tuesday-flanders-access':.15,'tuesday-flanders-to-border':.15,'bay-to-pienza-high':.15,'east-bay-to-pine-trailhead':.15,'pine-trailhead-to-hill':.15,'pine-hollow-mtb':.15,'coast-west':.15},pavementVisible:(a,b)=>{
+  const supports = buildStelvioRoadSupports({samples:worldRouteSamples,index:worldRoadIndex,groundHeight:meshH,acceptedCrossings:tuscanViaducts,subMeterContactIds:[...deathConnectorIds,'leck-south-valley-link','alpine-fork-to-track','track-loop','leuven-to-tuesday-flanders','tuesday-flanders-access','tuesday-flanders-to-border','bay-to-pienza-high','east-bay-to-pine-trailhead','pine-trailhead-to-hill','pine-hollow-mtb','coast-west'],additionalIds:['track-loop','alpine-fork-to-track',...deathConnectorIds,...borderlandsSupportIds,'windy-canyon',WIND_RETURN_CONNECTOR,...BORDERLANDS_CONNECTOR_IDS,...VALLEY_CONNECTOR_IDS,...VALLEY_EDGE_IDS,...LECK_CONNECTOR_IDS,...LECK_EDGE_IDS],minGapOverrides:{...Object.fromEntries(borderlandsSupportIds.map(id=>[id,.4])),...Object.fromEntries(deathConnectorIds.map(id=>[id,.15])),...Object.fromEntries(BORDERLANDS_CONNECTOR_IDS.map(id=>[id,1.65])),...Object.fromEntries([...VALLEY_CONNECTOR_IDS,...VALLEY_EDGE_IDS,...LECK_CONNECTOR_IDS,...LECK_EDGE_IDS].map(id=>[id,.80])),'leck-south-valley-link':.15,'alpine-fork-to-track':.15,'track-loop':.15,'leuven-to-tuesday-flanders':.15,'tuesday-flanders-access':.15,'tuesday-flanders-to-border':.15,'bay-to-pienza-high':.15,'east-bay-to-pine-trailhead':.15,'pine-trailhead-to-hill':.15,'pine-hollow-mtb':.15,'coast-west':.15},pavementVisible:(a,b)=>{
     if(tuscanViaducts.some(v=>a.segmentId===v.segmentId&&a.segmentProgressMeters>=v.from&&b.segmentProgressMeters<=v.to))return false;
     if(!dryConnectorSupportAllowed(a,b,{groundHeight:meshH,isForbidden:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||pineNearBridge(x,z,4)}))return false;
     const segment=supportSegments.get(a.segmentId), shared=segment?.sharedRoad;
@@ -11173,16 +11173,17 @@ let coastalLibraryMap=null;
 async function getLibraryRoutes() {
   if(libraryRows)return estimatedLibraryRows(libraryRows);
   const [map,data,gardena,trials,gardenaGeometry]=await Promise.all([
-    import('./assets/world-map-graph.js?v=43'), import('./assets/route-library-data.mjs?v=3'),
-    import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=8'), import('./assets/gardena/road-spline.mjs')
+    import('./assets/world-map-graph.js?v=43'), import('./assets/route-library-data.mjs?v=4'),
+    import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=8'), import('./assets/gardena/road-spline.mjs?v=2')
   ]);
   const graph=map.WORLD_MAP_GRAPH;
   const base=data.worldLibraryRoutes({graph,definitions:WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit,translate:worldTranslate}).map(route=>({
     ...route,...(route.id.startsWith('leckhampton')?{region:'Engeland',source:'LiDAR/OSM + 151 m ontworpen correctie'}:{}),rideOptions:{canSetRoundGoal:true,canUsePeloton:isWorldRoadCircuit(graph,WORLD_CIRCUITS.find(definition=>definition.id===route.id)),connectionIds:circuitContinuationIds(graph,WORLD_CIRCUITS,compileWorldCircuit,route.id)}
   }));
   const timeTrials=data.worldLibraryRoutes({graph,definitions:trials.WORLD_TIME_TRIALS,compile:(g,d)=>trials.compileWorldTimeTrial(g,d),summarize:summarizeWorldCircuit,translate:worldTranslate});
-  const distance=gardenaGeometry.gardenaJoinedRoad(THREE,gardena.route.road.map(p=>new THREE.Vector3(...p))).length;
-  const open=data.standaloneLibraryRoute({id:'gardena',name:'Corvara naar Passo Gardena (west)',description:'Via Colfosco en over de Passo Gardena, tot het open eindpunt op de westelijke afdaling. Niet de volledige Sellaronda.',distanceMeters:distance,road:gardena.route.road,region:'Dolomieten',source:'Losse bergrit'});
+  const gardenaJoined=gardenaGeometry.gardenaJoinedRoad(THREE,gardena.route.road.map(p=>new THREE.Vector3(...p)));
+  const distance=gardenaJoined.length;
+  const open=data.standaloneLibraryRoute({id:'gardena',name:'Corvara naar Passo Gardena (west)',description:'Via Colfosco en over de Passo Gardena, tot het open eindpunt op de westelijke afdaling. Niet de volledige Sellaronda.',distanceMeters:distance,road:gardena.route.road,region:'Dolomieten',source:'Losse bergrit',sampleElevation:s=>gardenaGeometry.gardenaElevationAtStation(gardenaJoined,s)});
   const valley={id:'valley',name:'Alpine Valley',description:'Vrij rijden op de gegenereerde 3D-route. Geen vooraf vastgelegde afstand of duur voor een vrije rit.',region:'Virtuele route',source:'Vrij rijden',type:'standalone',surface:'road'};
   const french=QA_SECTIONS?await fetch('./assets/route-library-marmotte.json?v=1').then(response=>response.ok?response.json():null).then(bundle=>data.normalizeClimbLibrary(bundle)).catch(()=>[]):[];
   const qa = [];

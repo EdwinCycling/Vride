@@ -14,3 +14,9 @@ export function gardenaJoinedRoad(THREE,ctrl){
  const atRow=s=>s<=baseLen?Math.max(0,Math.min(steps[0],s/baseLen*steps[0])):steps[0]+Math.min(steps[1],(s-baseLen)/extendLen*steps[1]);
  return {points,tangents,rights,atRow,length:baseLen+extendLen,baseLen,baseRows:steps[0]+1};
 }
+
+// The ride samples the joined road by this exact station-to-row mapping.
+export function gardenaElevationAtStation(joined,station){
+ const row=joined.atRow(Math.max(0,Math.min(joined.length,station))),i=Math.floor(row),j=Math.min(joined.points.length-1,i+1);
+ return joined.points[i].y+(joined.points[j].y-joined.points[i].y)*(row-i);
+}
