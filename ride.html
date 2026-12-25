@@ -2083,7 +2083,7 @@ import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCree
 import { windyCanyonWind, windMarkerPose, windScreenFlow, windStreakProjection, windHeadingUp, unwrapWindAngle, windRouteSummary } from './assets/world-windy.js?v=6';
 import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState } from './assets/indoor-preparation.mjs?v=2';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=6';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=33';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=34';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=6';
 import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport } from './assets/stelvio-road-support.js?v=12';
@@ -2100,7 +2100,7 @@ import { connectStreetFanLevels, mergeStreetFanPavement } from './assets/world-j
 import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=3';
 import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=4';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
-import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=7';
+import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=8';
 import { shapeRegionalRidges } from './assets/world-regional-ridges.js?v=1';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=3';
@@ -2670,7 +2670,7 @@ function harmonizeWorldRouteElevations(graph) {
 let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=44');
-  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=24');
+  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=25');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=21');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
@@ -10144,7 +10144,7 @@ try {
 } catch {}
 async function openWorldMapDialog({renderOnly=false}={}) {
   worldMapUi ||= await import('./assets/world-map-graph.js?v=44');
-  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=24');
+  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=25');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
   const routeSelect=$('worldCircuitSelect');

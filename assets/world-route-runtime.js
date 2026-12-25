@@ -1,4 +1,5 @@
 import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
+import {createHillGateTrajectory} from './hill-junction-trajectory.mjs';
 import { createPolylineSampler } from './world-scenery.js?v=5';
 
 const DEFAULT_CADENCE_CONTROL = Object.freeze({
@@ -337,6 +338,35 @@ export function createWorldRouteRuntime({
     if(leg.edgeId!==expected&&Math.abs(lap-join)>EPSILON)return null;
     return windTurn.sample(lap-join,windReverse);
   }
+  // The checked Hill Gate pair is traversed by planned combined rides. Do
+  // not affect the other three arms, race branches, free rides or retraces.
+  let hillTurn=null;const hillJoins=[];
+  const hillDescent=segments.get('greenfell-descent'),hillOutbound=segments.get('stelvio-gate-to-hill');
+  if(plannedLegs&&hillDescent?.lengthMeters===6994&&hillOutbound?.lengthMeters===2800){
+    let station=0;
+    for(let i=0;i<plannedLegs.length-1;i++){
+      const a=plannedLegs[i],b=plannedLegs[i+1];
+      station+=a.routeLengthMeters??segments.get(a.edgeId).lengthMeters;
+      const forward=a.edgeId==='greenfell-descent'&&a.fromNodeId==='hill-summit'&&b.edgeId==='stelvio-gate-to-hill'&&b.fromNodeId==='hill-gate';
+      const reversed=a.edgeId==='stelvio-gate-to-hill'&&a.fromNodeId==='stelvio-gate'&&b.edgeId==='greenfell-descent'&&b.fromNodeId==='hill-gate';
+      if((forward||reversed)&&b.routeLengthMeters===undefined)hillJoins.push({station,a,b,reversed});
+    }
+    if(hillJoins.length){
+      const descent=createPolylineSampler(hillDescent.points),outbound=createPolylineSampler([...hillOutbound.points].reverse());
+      hillTurn=createHillGateTrajectory(m=>descent(m/hillDescent.lengthMeters),m=>outbound(m/hillOutbound.lengthMeters),hillDescent.lengthMeters,hillOutbound.lengthMeters);
+    }
+  }
+  function hillTurnAt(progress,leg){
+    if(!hillTurn||leg.segment.surfaceRetrace||!plannedDistanceMeters)return null;
+    const lap=finite?progress:progress%plannedDistanceMeters;
+    for(const j of hillJoins){
+      const offset=lap-j.station;if(Math.abs(offset)>hillTurn.halfRange+EPSILON)continue;
+      const expected=offset<=0?j.a:j.b;
+      if(Math.abs(offset)>EPSILON&&(leg.edgeId!==expected.edgeId||leg.fromNodeId!==expected.fromNodeId))continue;
+      return hillTurn.sample(offset,j.reversed);
+    }
+    return null;
+  }
   let routeFinished = false;
   let currentLeg = makeLeg(plannedLegs ? plannedLegs[0].edgeId : chooseInitialEdge(startNodeId, true), startNodeId, 0, 0);
   const completedLegs = [];
@@ -385,7 +415,7 @@ export function createWorldRouteRuntime({
     const routeProgress = finite ? Math.min(target, plannedDistanceMeters) : target;
     const leg = legForProgress(routeProgress);
     const result=sampleLeg(leg,routeProgress-leg.startMeters);
-    const turn=windTurnAt(routeProgress,leg);
+    const turn=windTurnAt(routeProgress,leg)??hillTurnAt(routeProgress,leg);
     return turn?{...result,x:turn.x,z:turn.z}:result;
   }
 
@@ -412,6 +442,7 @@ export function createWorldRouteRuntime({
     const leg=legForProgress(progress,true);
     const ref=surfaceForLeg(leg,progress-leg.startMeters);
     const turn=windTurnAt(progress,leg);if(turn)ref.windTurn=turn;
+    const hill=hillTurnAt(progress,leg);if(hill)ref.hillTurn=hill;
     if(ref.id==='track-loop' && !finite && plannedLegs?.length===1)ref.keepLapLane=true;
     return ref;
   }

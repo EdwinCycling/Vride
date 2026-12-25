@@ -41,8 +41,9 @@ test('new ride shell caches the matching immutable UI and ETA assets', () => {
  assert.ok(training.includes('./training-ui-model.mjs?v=2'));
  const trainingModel=fs.readFileSync(path.join(root,'assets/training-ui-model.mjs'),'utf8');
  for(const asset of ['training-studio-analytics.mjs','training-ride-metrics.mjs']){assert.ok(trainingModel.includes('./'+asset),asset);assert.ok(sw.includes('/assets/'+asset),asset);assert.ok(fs.existsSync(path.join(root,'assets',asset)),asset);}
- for(const asset of ['world-circuits.js?v=33','world-route-runtime.js?v=24','ride-surface.js?v=7']){assert.ok(route.includes('/assets/'+asset),asset);assert.ok(sw.includes('/assets/'+asset),asset);}
+ for(const asset of ['world-circuits.js?v=34','world-route-runtime.js?v=25','ride-surface.js?v=8']){assert.ok(route.includes('/assets/'+asset),asset);assert.ok(sw.includes('/assets/'+asset),asset);}
  assert.ok(sw.includes('/assets/wind-junction-trajectory.mjs'));
+ assert.ok(sw.includes('/assets/hill-junction-trajectory.mjs'));
  assert.ok(sw.includes('/assets/training-ride-metrics.mjs'));
 });
 

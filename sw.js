@@ -1,5 +1,6 @@
 const CACHE = 'icsa-shell-v300';
 const SHELL = [
+  '/assets/world-circuits.js?v=34', '/assets/hill-junction-trajectory.mjs', '/assets/ride-surface.js?v=8', '/assets/world-route-runtime.js?v=25',
   '/assets/dry-regional-scenery.js?v=3',
   '/assets/stelvio-road-support.js?v=12',
   '/assets/world-circuits.js?v=32', '/assets/world-circuits.js?v=33', '/assets/world-lap-plan.mjs?v=3',

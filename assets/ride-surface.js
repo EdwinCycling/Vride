@@ -363,6 +363,7 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
   function sample(ref,lane,out={}) {
     const layout=layouts.get(ref.id);
     if (!layout) return null;
+    delete out.hillTurn;
     if(ref.windTurn){
       const t=ref.windTurn,offset=(Number(lane)||0)*t.laneFactor;
       const x=t.x-t.tz*offset,z=t.z+t.tx*offset,y=windTurnHeight(t,x,z,WORLD_ROAD_LIFT);
@@ -371,6 +372,13 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
       // An unexpectedly changed mesh falls back to the existing ride line.
     }
     delete out.windTurn;
+    if(ref.hillTurn){
+      const t=ref.hillTurn,offset=(Number(lane)||0)*t.laneFactor;
+      const x=t.x-t.tz*offset,z=t.z+t.tx*offset,referenceY=aprons.get('hill-gate')?.y;
+      const y=Number.isFinite(referenceY)?windTurnHeight(t,x,z,referenceY):undefined;
+      if(Number.isFinite(y))return Object.assign(out,{x,y,z,tx:t.tx,tz:t.tz,lane:offset,laneAvailable:1,id:ref.id,ratio:ref.ratio,ownerRatio:ref.ratio,kind:layout.kind,junctionProbe:0,hillTurn:t});
+      // Existing paved contact wins; never fabricate the fan if a mesh is absent.
+    }
     const {ratio,direction}=ref, ribbon=ribbons.get(ref.id), clipper=clippers.get(ref.id);
     const deck=layout.decks.find(d=>ratio>=d.from&&ratio<=d.to);
     const owner=layout.segment.sharedRoad?.pavementOwnerAt(ratio);
@@ -408,6 +416,7 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
   }
   function heightAt(center,x,z,referenceY){
     if(center.windTurn)return windTurnHeight(center.windTurn,x,z,referenceY);
+    if(center.hillTurn)return windTurnHeight(center.hillTurn,x,z,referenceY);
     const layout=layouts.get(center.id), clipper=clippers.get(center.id);
     if(!layout)return undefined;
     if(layout.kind==='sand')return Math.max(sandGround(center.id,x,z),apronHeight(layout,center.ratio,x,z)??-Infinity);
