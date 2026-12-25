@@ -17,3 +17,14 @@ test('existing shared support builder creates real land contact under the return
  assert.ok(support.length);assert.equal(JSON.stringify(samples),before);
  const xyz=[...support[0].positions];assert.ok(xyz.some((v,i)=>i%3===1&&v<0));assert.ok(xyz.some((v,i)=>i%3===1&&v>1.4));assert.ok(xyz.every((v,i)=>i%3!==0||v<=20.01||v>=29.99));
 });
+test('north Valley–Leck connector cannot fill forbidden footprint and permits verified dry earth',()=>{
+ const id='valley-north-leck-link',north=samples.map(p=>({...p,segmentId:id,y:.72,segmentProgressMeters:p.segmentProgressMeters+140}));
+ assert.equal(dryConnectorSupportAllowed(north[0],north[1],{groundHeight}),true);
+ assert.equal(dryConnectorSupportAllowed(north[0],north[1],{groundHeight,isForbidden:(x,z)=>x>1&&x<4&&Math.abs(z)<1}),false);
+ assert.equal(dryConnectorSupportAllowed(north[0],north[1],{groundHeight,isForbidden:(x,z)=>z>4.5}),false);
+ const before=JSON.stringify(north),opts={samples:north,index:makeRoadIndex(north),groundHeight,additionalIds:[id],pavementVisible:(a,b)=>dryConnectorSupportAllowed(a,b,{groundHeight,isForbidden:(x,z)=>x>21&&x<29})};
+ assert.equal(buildStelvioRoadSupports({...opts,minGapOverrides:{[id]:.80}}).length,0);
+ const support=buildStelvioRoadSupports({...opts,subMeterContactIds:[id],minGapOverrides:{[id]:.15}});
+ assert.ok(support.length);assert.equal(JSON.stringify(north),before);
+ assert.ok([...support[0].positions].every((v,i)=>i%3!==0||v<=20.01||v>=29.99));
+});

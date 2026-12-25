@@ -1,5 +1,6 @@
-const CACHE = 'icsa-shell-v297';
+const CACHE = 'icsa-shell-v298';
 const SHELL = [
+  '/assets/dry-regional-scenery.js?v=3',
   '/assets/stelvio-road-support.js?v=12',
   '/assets/world-circuits.js?v=32', '/assets/world-lap-plan.mjs?v=3',
   '/assets/analysis-ride-insights.css?v=1', '/assets/analysis-ride-insights.mjs?v=1', '/assets/analysis-ride-insights-model.mjs',

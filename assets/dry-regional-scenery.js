@@ -106,8 +106,10 @@ export function mountDryRegionalRocks(THREE,scene,texture,rocks){
 // The existing canyon returns over the coast connector. Its thin pavement must
 // have dry earth underneath, but never fill a water/bridge crossing to achieve it.
 export const WIND_RETURN_CONNECTOR='bay-to-coast-start';
+// The independent authored Valley connector is also eligible only on proven dry ground.
+const DRY_CONTACT_CONNECTORS=new Set([WIND_RETURN_CONNECTOR,'valley-north-leck-link']);
 export function dryConnectorSupportAllowed(a,b,{groundHeight,isForbidden=()=>false}){
- if(a.segmentId!==WIND_RETURN_CONNECTOR||b.segmentId!==WIND_RETURN_CONNECTOR)return true;
+ if(!DRY_CONTACT_CONNECTORS.has(a.segmentId)||a.segmentId!==b.segmentId)return true;
  const mid={x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,z:(a.z+b.z)*.5,tx:(a.tx+b.tx)*.5,tz:(a.tz+b.tz)*.5};
  const norm=Math.hypot(mid.tx,mid.tz)||1;mid.tx/=norm;mid.tz/=norm;
  for(const p of [a,mid,b]){
