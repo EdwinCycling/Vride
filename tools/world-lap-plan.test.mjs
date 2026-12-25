@@ -10,7 +10,7 @@ const options=id=>circuitContinuationIds(graph,WORLD_CIRCUITS,compileWorldCircui
 const compile=id=>compileWorldCircuit(graph,WORLD_CIRCUITS.find(item=>item.id===id));
 const runtime=route=>createWorldRouteRuntime({graph,startNodeId:route.start,itinerary:route.legs});
 test('only same-direction graph-proven existing continuations',()=>{
-  assert.deepEqual(options('leuven-city'),['lowlands-duo','four-gpx-grand-tour']);
+  assert.deepEqual(options('leuven-city'),['lowlands-duo','total-all']);
   assert.ok(options('tuesday-group-ride-flanders').includes('coast-gpx-grand-tour'));
   assert.ok(options('tuesday-group-ride-border').includes('borderlands-pienza-duo'));
   for(const id of ['hoek-f1','bourg-d211','pordoi','tt-coast-sprint','unknown','pienza-reverse']) assert.deepEqual(options(id),[]);

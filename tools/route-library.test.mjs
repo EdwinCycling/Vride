@@ -61,7 +61,10 @@ test('production catalogue reuses original circuits and time trials plus exact G
  const {worldLibraryRoutes}=await import('../assets/route-library-data.mjs');
  const circuits=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit});
  const trials=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_TIME_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
- assert.equal(circuits.length,37);
+ assert.equal(circuits.length,36);
+ assert.ok(circuits.some(r=>r.id==='total-all'));
+ assert.ok(!circuits.some(r=>r.id==='four-gpx-grand-tour'));
+ assert.ok(WORLD_CIRCUITS.some(r=>r.id==='four-gpx-grand-tour'));
  assert.ok(circuits.some(r=>r.id==='mountain-of-death'));
  assert.ok(!circuits.some(r=>r.id==='mountain-of-death-reverse'));
  assert.ok(WORLD_CIRCUITS.some(r=>r.id==='mountain-of-death-reverse'));

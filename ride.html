@@ -1998,7 +1998,7 @@ import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
 import { createRoadsideLife } from './assets/ride-roadside-life.js?v=11';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
-import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=2';
+import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=3';
 import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset } from './assets/ride-cornering.js?v=3';
 import { createCockpitEffortMotion } from './assets/cockpit-effort-motion.mjs';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=4';
@@ -2083,7 +2083,7 @@ import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCree
 import { windyCanyonWind, windMarkerPose, windScreenFlow, windStreakProjection, windHeadingUp, unwrapWindAngle, windRouteSummary } from './assets/world-windy.js?v=6';
 import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState } from './assets/indoor-preparation.mjs?v=2';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=6';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig } from './assets/world-circuits.js?v=31';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=32';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=6';
 import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport } from './assets/stelvio-road-support.js?v=11';
@@ -10150,7 +10150,7 @@ async function openWorldMapDialog({renderOnly=false}={}) {
   const routeSelect=$('worldCircuitSelect');
   const circuitGroups=[['flat','Flat routes'],['hills','Hills'],['mountain','Mountain routes'],['combined','Combined routes'],['big','ISCA Grand Tours']];
   const availableCircuits=WORLD_CIRCUITS.filter(route=>!route.catalogHidden&&isWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,route));
-  if(WORLD_CIRCUITS.find(route=>route.id===worldMapCircuitId)?.catalogHidden)worldMapCircuitId='mountain-of-death';
+  worldMapCircuitId=canonicalWorldCatalogueId(worldMapCircuitId);
   const routeSummaries=availableCircuits.map(route=>summarizeWorldCircuit(compileWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,route),worldMapUi.WORLD_MAP_GRAPH));
   worldCircuitCatalog=routeSummaries;
   worldRouteSummaryById=new Map(routeSummaries.map(route=>[route.id,route]));
@@ -11361,7 +11361,8 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   onMap:async preferred=>{await openWorldMapDialog();if(preferred&&worldRouteSummaryById.has(preferred))chooseWorldCircuit(preferred);},
   onExtra:()=>openIndoorExtraRoutes(),
   onSelect:(r,options)=>applyRouteLibrarySelection(r,'select',options),onSettings:(r,options)=>applyRouteLibrarySelection(r,'settings',options),onStart:(r,options)=>applyRouteLibrarySelection(r,'start',options)});
- return routeLibrary.open(preferred,{restore});
+ const restored=restore?{...restore,combineRouteId:canonicalWorldCatalogueId(restore.combineRouteId)}:null;
+ return routeLibrary.open(canonicalWorldCatalogueId(preferred),{restore:restored});
 }
 const indoorNumber=(x,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(x);
 function indoorTime(s){if(!Number.isFinite(s))return 'Onbekend';const minutes=Math.round(s/60);return minutes>=60?`${Math.floor(minutes/60)} u ${minutes%60} min`:`${minutes} min`;}

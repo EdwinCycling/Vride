@@ -30,7 +30,7 @@ export function circuitContinuationIds(graph, definitions, compile, routeId) {
   if(!original.closed || !original.legs.length) return [];
   const seen=new Set();
   return definitions.flatMap(candidate=>{
-    if(candidate===base || candidate.start!==base.start || candidate.edges.length<=base.edges.length) return [];
+    if(candidate.catalogHidden||candidate===base || candidate.start!==base.start || candidate.edges.length<=base.edges.length) return [];
     if (!base.edges.every((edge,i)=>edge===candidate.edges[i])) return [];
     const spell=edge=>edge.replace(/^-/,'');
     if(original.legs.some(leg=>leg.edgeId===spell(candidate.edges[base.edges.length]))) return [];
