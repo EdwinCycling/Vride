@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {validateBetaPackage} from './beta-route-preview.mjs';
 import {loadSimulatedRoute,loadSimulatedRouteRows,validateSimulatedIndex} from './simulated-routes.mjs';
+import {SIMULATED_EXTRA_ROUTES} from './simulated-route-catalogue.mjs';
 import {planSimulatedBridges,planSimulatedCutWidths} from './simulated-road-structures.mjs';
 import {planSimulatedSea} from './simulated-coast.mjs';
 import {makeSimulatedTerrainAppearance} from './simulated-terrain-cut.mjs';
@@ -18,11 +19,11 @@ const index=validateSimulatedIndex(await read(new URL('index.json',simulationRoo
 
 test('all 30 source routes have distinct rideable virtual counterparts and retain their HOLD gates',async()=>{
  const rows=await loadSimulatedRouteRows(sources,{fetcher});
- assert.equal(sources.length,30);assert.equal(rows.length,30);
- assert.equal(new Set(rows.map(r=>r.id)).size,30);
+ assert.equal(sources.length,30);assert.equal(rows.length,30+SIMULATED_EXTRA_ROUTES.length);
+ assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
  assert(sources.every(r=>r.startable===false));
  assert(rows.every(r=>r.startable&&r.originKey==='simulated-route'&&r.profile.length>=2));
- assert(rows.every(r=>sources.some(source=>source.id===r.sourceId&&source.mapParts===r.mapParts)));
+ assert(index.routes.every(r=>rows.some(row=>row.id===r.id&&sources.some(source=>source.id===row.sourceId&&source.mapParts===row.mapParts))));
  await assert.rejects(loadSimulatedRoute('sim-unknown',{fetcher}),/Onbekende/);
  await assert.rejects(loadSimulatedRoute('../private',{fetcher}),/Onbekende/);
 });

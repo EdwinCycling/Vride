@@ -1,3 +1,5 @@
+import {catalogueKindOf,landscapeAssessment,worldLandscapeFeatures} from './route-landscape-rating.mjs';
+
 export const normalizeSearch = value => String(value??'').toLocaleLowerCase('nl').normalize('NFD').replace(/\p{Diacritic}/gu,'');
 const finite = Number.isFinite;
 export function inclineSeries(distance,sample,count=Math.max(2,Math.min(900,1+Math.ceil(distance/50)))) {
@@ -29,8 +31,10 @@ export function filterLibraryRoutes(routes,filters={}) {
  function num(value) { return value===undefined||String(value).trim()==='' ? null : Number(value); }
  const collection=ROUTE_COLLECTIONS.find(group=>group.id===filters.collection);
  return routes.filter(r=>{
+  if(filters.view&&catalogueKindOf(r)!==filters.view)return false;
+  if(filters.scenery){const stars=landscapeAssessment(r).stars;if(stars===null||stars<Number(filters.scenery))return false;}
   if(filters.collection&&(!collection||!collection.matches(r)))return false;
-  if(q && !normalizeSearch([r.name,r.description,r.region].join(' ')).includes(q))return false;
+  if(q && !normalizeSearch([r.name,r.description,r.region,...landscapeAssessment(r).features].join(' ')).includes(q))return false;
   for(const [key,minKey,maxKey,scale] of bounds){
    const min=num(filters[minKey]),max=num(filters[maxKey]),v=r[key];
    if(min!==null&&(!finite(min)||!finite(v)||v<min*scale))return false;
@@ -63,7 +67,7 @@ export function worldLibraryRoutes({graph,definitions,compile,summarize,translat
   const summary=summarize(route,graph);
   const position=d=>{
    const leg=legs.find(l=>d<=l.startMeters+l.lengthMeters)||legs.at(-1);
-   const p=Math.max(0,Math.min(leg.lengthMeters,d-leg.startMeters));return leg.sampleRecordedElevation(leg.reverse?leg.lengthMeters-p:p);
+   const p=Math.max(0,Math.min(leg.lengthMeters,d-leg.startMeters));const sample=route.catalogueKind?leg.sampleElevation:leg.sampleRecordedElevation;return sample(leg.reverse?leg.lengthMeters-p:p);
   };
   const climbs=legs.flatMap(leg=>{
    const c=leg.edge.climb, direction=leg.reverse?'reverse':'forward';
@@ -71,7 +75,7 @@ export function worldLibraryRoutes({graph,definitions,compile,summarize,translat
    return c&&!leg.reverse&&finite(c.startMeters)&&finite(c.summitMeters)&&c.summitMeters<=leg.lengthMeters?[{name:c.name,category:c.category,start:leg.startMeters+c.startMeters,end:leg.startMeters+c.summitMeters}]:[];
   });
   const map=legs.flatMap(leg=>{const points=leg.edge.mapPoints??[];return leg.reverse?[...points].reverse():points;});
-  return [seriesRoute({id:route.id,name:translate(route.name??route.id),description:route.description?translate(route.description):'',region:'Tidefold',distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:route.type==='time-trial'?'time-trial':'world-circuit',type:route.type==='time-trial'?'time-trial':route.category==='big'||route.category==='combined'?'collection':'circuit',source:'Wereldkaart',surface:summary.surface,climbs,map,durationPerLap:route.type!=='time-trial'},position)];
+  return [seriesRoute({id:route.id,name:translate(route.name??route.id),description:route.description?translate(route.description):'',region:'Tidefold',distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:route.type==='time-trial'?'time-trial':'world-circuit',type:route.type==='time-trial'?'time-trial':route.category==='big'||route.category==='combined'?'collection':'circuit',catalogueKind:route.catalogueKind, startLabel:route.startLabel,finishLabel:route.finishLabel,source:'Wereldkaart',surface:summary.surface,climbs,map,landscapeLegs:legs.map(l=>({lengthMeters:l.lengthMeters,features:worldLandscapeFeatures(l.edge)})),durationPerLap:route.type!=='time-trial'},position)];
  });
 }
 export function standaloneLibraryRoute({id,name,description,distanceMeters,road,region,surface='road',source='Losse rit',sampleElevation}){

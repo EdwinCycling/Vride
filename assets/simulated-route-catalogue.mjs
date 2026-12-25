@@ -1,0 +1,45 @@
+// Each leg refers to an existing virtual road. Opposite directions use the
+// separately generated source where available. No connection between regions
+// is inferred. All joins are checked against the actual road coordinates.
+const pairs=[
+ ['coast-hoeken-noordwijk','coast-noordwijk-hoeken'],
+ ['coast-hoeken-scheveningen','coast-scheveningen-hoeken'],
+ ['coast-scheveningen-noordwijk','coast-noordwijk-scheveningen'],
+ ['sellaronda-forward','sellaronda-reverse'],
+ ['sella-gardena-sella-forward','sella-sella-gardena-reverse'],
+ ['sella-sella-pordoi-forward','sella-pordoi-sella-reverse'],
+ ['sella-pordoi-campolongo-forward','sella-campolongo-pordoi-reverse'],
+ ['sella-campolongo-gardena-forward','sella-gardena-campolongo-reverse'],
+ ...['glandon-north','croix-east','galibier-north','telegraphe-north','huez-classic-rifnel','summit-connector']
+  .map(id=>[id+'-forward',id+'-reverse'])
+];
+const opposite=new Map(pairs.flatMap(([a,b])=>[['sim-'+a,'sim-'+b],['sim-'+b,'sim-'+a]]));
+export function reverseSimulatedLegs(legs){
+ return [...legs].reverse().map(leg=>leg.startsWith('-')?leg.slice(1):opposite.get(leg)??'-'+leg);
+}
+const sellaNames=['Gardena','Sella','Pordoi','Campolongo'];
+const sellaLegs=['sella-gardena-sella-forward','sella-sella-pordoi-forward','sella-pordoi-campolongo-forward','sella-campolongo-gardena-forward'];
+const extras=[];
+function addPair(id,region,names,legs,description){
+ const name=names.join(' → '),reverseName=[...names].reverse().join(' → ');
+ extras.push({id:'sim-combo-'+id,region,name,legs,description},
+  {id:'sim-combo-'+id+'-return',region,name:reverseName,legs:reverseSimulatedLegs(legs),description});
+}
+for(const length of [2,3])for(let start=0;start<4;start++){
+ const names=Array.from({length:length+1},(_,i)=>sellaNames[(start+i)%4]);
+ const legs=Array.from({length},(_,i)=>'sim-'+sellaLegs[(start+i)%4]);
+ const slug=names.map(n=>n.toLowerCase()).join('-');
+ addPair('sella-'+slug,'sellaronda',names,legs,'Combinatie van aansluitende passen in de Dolomieten.');
+}
+addPair('telegraphe-galibier','france',['Télégraphe','Galibier'],
+ ['sim-telegraphe-north-forward','sim-galibier-north-forward'],'Van de noordzijde van Télégraphe door naar Galibier.');
+addPair('glandon-croix','france',['Glandon','Croix de Fer'],
+ ['sim-glandon-north-forward','sim-summit-connector-forward','sim-croix-east-reverse'],'Via de verbinding tussen Glandon en Croix de Fer.');
+for(const [id,label] of [['glandon','Glandon'],['croix','Croix de Fer']]){
+ addPair('marmotte-'+id+'-huez','france',['Bourg via '+label,'voet Alpe d’Huez'],
+  ['sim-marmotte-'+id,'sim-huez-classic-rifnel-reverse'],'La Marmotte-variant met de afdaling van Alpe d’Huez als vervolg.');
+ extras.push({id:'sim-reverse-marmotte-'+id,region:'france',name:'Alpe d’Huez → Bourg via '+label,
+  legs:['-sim-marmotte-'+id],description:'Virtuele terugrichting van de volledige Marmotte-variant.'});
+}
+export const SIMULATED_EXTRA_ROUTES=Object.freeze(extras.map(r=>Object.freeze({...r,legs:Object.freeze(r.legs)})));
+export function simulatedExtraRoute(id){return SIMULATED_EXTRA_ROUTES.find(r=>r.id===id)??null;}

@@ -1,3 +1,4 @@
+import {catalogueKindOf} from './route-landscape-rating.mjs';
 // Named route previews use independently attributed public source packages.
 // This is intentionally separate from routes that may drive a trainer or save an activity.
 export const BETA_PACKAGES=Object.freeze(['coast','sellaronda','france']);
@@ -69,21 +70,27 @@ export async function loadBetaRouteRows({fetcher=globalThis.fetch}={}){
 export function betaRouteGroups(rows){
  // Display taxonomy only: preserve every existing catalogue ID and the original
  // type/origin used for normal trainer, lap, ETA and route-restore behavior.
- const simulated=[],recommended=[],ordinary=[],full=[],segments=[],combinations=[],trials=[];
+ const simulated=[],simClimbs=[],simDescents=[],simCombos=[],simPoints=[],points=[],recommended=[],ordinary=[],full=[],segments=[],combinations=[],trials=[];
  for(const row of rows){
-  if(row.originKey==='simulated-route')simulated.push(row);
+  if(row.originKey==='simulated-route'){
+   const kind=catalogueKindOf(row);
+   (kind==='climb'?simClimbs:kind==='descent'?simDescents:kind==='combination'?simCombos:kind==='point-to-point'?simPoints:simulated).push(row);
+  }
   else if(row.originKey==='beta-preview'){
    if(row.recommended&&row.betaKind==='full')recommended.push(row);
    else if(row.betaKind==='segment')segments.push(row);
    else if(row.betaKind==='combination')combinations.push(row);
    else full.push(row);
-  }else if(row.type==='time-trial'||row.originKey==='time-trial')trials.push(row);
+  }else if(row.catalogueKind==='climb')simClimbs.push(row);
+  else if(row.catalogueKind==='descent')simDescents.push(row);
+  else if(row.catalogueKind==='point-to-point')points.push(row);
+  else if(row.type==='time-trial'||row.originKey==='time-trial')trials.push(row);
   else if(row.type==='collection')combinations.push(row);
   else if(row.startable!==false&&(row.type==='circuit'||row.durationPerLap===true))recommended.push(row);
   else if(row.type==='climb'||row.type==='segment'||row.id==='gardena')segments.push(row);
   else ordinary.push(row);
  }
- return [{key:'simulated',label:'Virtuele rijroutes',rows:simulated},{key:'recommended',label:'Aanbevolen · volledige routes',rows:recommended},{key:'full',label:'Andere volledige bronroutes',rows:full},{key:'ordinary',label:'Vrij rijden en losse ritten',rows:ordinary},{key:'segments',label:'Klimmen en trajecten',rows:segments},{key:'combinations',label:'Combinatieroutes',rows:combinations},{key:'trials',label:'Tijdritten',rows:trials}].filter(g=>g.rows.length);
+ return [{key:'simulated',label:'Volledige virtuele routes',rows:simulated},{key:'virtual-combos',label:'Combinaties',rows:simCombos},{key:'virtual-climbs',label:'Afzonderlijke klimmen',rows:simClimbs},{key:'virtual-descents',label:'Afdalingen',rows:simDescents},{key:'virtual-points',label:'Trajecten van A naar B',rows:simPoints},{key:'points',label:'Trajecten van A naar B · getimed',rows:points},{key:'recommended',label:'Aanbevolen · volledige routes',rows:recommended},{key:'full',label:'Andere volledige bronroutes',rows:full},{key:'ordinary',label:'Vrij rijden en losse ritten',rows:ordinary},{key:'segments',label:'Klimmen en trajecten',rows:segments},{key:'combinations',label:'Combinatieroutes',rows:combinations},{key:'trials',label:'Tijdritten',rows:trials}].filter(g=>g.rows.length);
 }
 
 const VIEWERS={coast:()=>import('./beta-route-packages/coast/viewer.mjs'),sellaronda:()=>import('./beta-route-packages/sellaronda/viewer.mjs'),france:()=>import('./beta-route-packages/france/viewer.mjs')};

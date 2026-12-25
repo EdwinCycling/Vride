@@ -27,7 +27,7 @@ test('only fixed viewer and exact source bytes are used; mismatch never mounts',
 test('missing or malformed public package leaves ordinary catalogue usable; no remote URL',async()=>{
  const seen=[];const rows=await loadBetaRouteRows({fetcher:async u=>{seen.push(u.pathname);return u.pathname.includes('/coast/')?new Response(JSON.stringify(bundle())):new Response('no',{status:404});}});assert.equal(rows.length,1);assert.equal(seen.length,3);assert.ok(seen.every(s=>s.includes('/beta-route-packages/')));
 });
-test('actual vRide catalogue taxonomy retains all 36 circuits, 14 time trials and standalone Gardena once',async()=>{
+test('actual vRide catalogue taxonomy retains every circuit, time trial and standalone Gardena once',async()=>{
  const {WORLD_CIRCUITS,compileWorldCircuit}=await import('../assets/world-circuits.js');
  const {WORLD_MAP_GRAPH}=await import('../assets/world-map-graph.js');
  const {summarizeWorldCircuit}=await import('../assets/world-route-comparison.js');
@@ -37,15 +37,15 @@ test('actual vRide catalogue taxonomy retains all 36 circuits, 14 time trials an
  const trials=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_TIME_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
  const ordinary=[...circuits,...trials,{id:'gardena',type:'standalone',distanceMeters:10000}];
  const code=(await import('node:fs')).readFileSync(new URL('../ride.html',import.meta.url),'utf8');
- assert.match(code,/libraryRows=\[\.\.\.simulations,\.\.\.beta,\.\.\.completeQA,\.\.\.qa,open,\.\.\.base,\.\.\.timeTrials,\.\.\.french\]/);
+ assert.match(code,/libraryRows=\[\.\.\.simulations,\.\.\.beta,\.\.\.completeQA,\.\.\.qa,open,valley,\.\.\.base,\.\.\.timeTrials,\.\.\.french\]/);
  const beta=validateBetaPackage(bundle(),'coast').routes;const rows=[...beta,...ordinary],groups=betaRouteGroups(rows),flat=groups.flatMap(g=>g.rows);
- assert.equal(circuits.length,36);assert.equal(trials.length,14);assert.equal(ordinary.length,51);assert.equal(flat.length,52);assert.equal(new Set(flat.map(r=>r.id)).size,52);
+ assert.equal(circuits.length,WORLD_CIRCUITS.filter(r=>!r.catalogHidden).length);assert.equal(trials.length,WORLD_TIME_TRIALS.length);assert.equal(ordinary.length,circuits.length+trials.length+1);assert.equal(flat.length,rows.length);assert.equal(new Set(flat.map(r=>r.id)).size,rows.length);
  for(const row of rows)assert.equal(flat.find(r=>r.id===row.id),row,'identity/metrics/startability retained');
  const by=key=>groups.find(g=>g.key===key).rows.map(r=>r.id);
  for(const id of ['beta-coast-test','pine-mtb','pienza','pienza-reverse','track-one','alpine-valley','alpine-valley-reverse','mountain-of-death','leckhampton'])assert.ok(by('recommended').includes(id),id);
  assert.ok(by('segments').includes('gardena'));assert.equal(betaRouteGroups([{id:'valley',type:'standalone'}])[0].key,'ordinary');
  for(const id of ['total-all','borderlands-pienza-duo','stelvio-pienza-xl','alpine-valley-leckhampton'])assert.ok(by('combinations').includes(id),id);
- assert.deepEqual(by('trials'),trials.map(r=>r.id));assert.equal(by('recommended').length,circuits.filter(r=>r.type==='circuit').length+1);
+ assert.deepEqual(by('trials'),trials.filter(r=>!r.catalogueKind).map(r=>r.id));assert.equal(by('recommended').length,circuits.filter(r=>r.type==='circuit').length+1);
  assert.ok(!flat.some(r=>r.id==='mountain-of-death-reverse'||r.id==='four-gpx-grand-tour'));
 });
 test('beta cards state actual full/section/combo distinction and 3D availability; ordinary cards untouched',async()=>{

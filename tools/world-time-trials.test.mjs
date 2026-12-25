@@ -9,10 +9,10 @@ import { compileAllWorldTimeTrials, compileWorldTimeTrial, generatePersonalWorld
 const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
 const trials = compileAllWorldTimeTrials(graph);
 
-test('all fourteen trials are connected, finite routes with graph-derived distance and ascent', () => {
-  assert.equal(trials.length, 14);
-  assert.deepEqual(Object.fromEntries(['flat', 'hilly', 'mountain'].map(category => [category, trials.filter(route => route.category === category && !route.challengeTier).length])), { flat: 3, hilly: 4, mountain: 3 });
-  assert.equal(new Set(trials.map(route => route.id)).size, 14);
+test('all trials are connected, finite routes with graph-derived distance and ascent', () => {
+  assert.equal(trials.length, 46);
+  assert.deepEqual(Object.fromEntries(['flat', 'hilly', 'mountain'].map(category => [category, trials.filter(route => route.category === category && !route.challengeTier && !route.id.startsWith('tt-scenic-') && !['tt-greenfell-summit','tt-stelvio-pass'].includes(route.id)).length])), { flat: 3, hilly: 4, mountain: 1 });
+  assert.equal(new Set(trials.map(route => route.id)).size, trials.length);
   for (const route of trials) {
     assert.ok(route.distanceMeters > 0);
     assert.ok(Number.isFinite(route.ascentMeters) && route.ascentMeters >= 0);

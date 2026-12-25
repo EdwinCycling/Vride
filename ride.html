@@ -1270,7 +1270,7 @@
 </style>
 <link rel="stylesheet" href="/controls.css">
 <link rel="stylesheet" href="/world-atlas.css?v=12">
-<link rel="stylesheet" href="/assets/route-library.css?v=7">
+<link rel="stylesheet" href="/assets/route-library.css?v=8">
 <script type="importmap">
 { "imports": {
   "three": "/assets/vendor/three/0.160.0/build/three.module.js",
@@ -2129,7 +2129,7 @@ import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCree
 import { windyCanyonWind, windMarkerPose, windScreenFlow, windStreakProjection, windHeadingUp, unwrapWindAngle, windRouteSummary } from './assets/world-windy.js?v=6';
 import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState } from './assets/indoor-preparation.mjs?v=2';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=6';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=34';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=35';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=6';
 import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport } from './assets/stelvio-road-support.js?v=13';
@@ -2724,7 +2724,7 @@ if (WORLD_ROUTE) {
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=22');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
-  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=8');
+  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=9');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
   // Use the same centripetal curves as the original LiDAR course renderer.
   // The runtime, pavement mesh and terrain clearance now share this one road line.
@@ -2926,7 +2926,7 @@ if (WORLD_TUESDAY) {
   real.wood = () => false;
 } else if (CUSTOM_COURSE) {
   if (SIM_ROUTE) {
-    const simulation = await import('./assets/simulated-routes.mjs');
+    const simulation = await import('./assets/simulated-routes.mjs?v=2');
     real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
     $('credit').textContent = real.credit;
     const notice=document.createElement('a');notice.href='./assets/simulated-routes/NOTICE.md';
@@ -10318,7 +10318,7 @@ async function openTimeTrialDialog() {
   try {
     const [map, geometry, catalog] = await Promise.all([
       import('./assets/world-map-graph.js?v=44'), import('./assets/world-route-geometry.js?v=22'),
-      import('./assets/world-time-trials.js?v=8')
+      import('./assets/world-time-trials.js?v=9')
     ]);
     worldTimeTrialModule = catalog;
     const graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);
@@ -11643,8 +11643,8 @@ let coastalLibraryMap=null;
 async function getLibraryRoutes() {
   if(libraryRows)return estimatedLibraryRows(libraryRows);
   const [map,data,gardena,trials,gardenaGeometry]=await Promise.all([
-    import('./assets/world-map-graph.js?v=44'), import('./assets/route-library-data.mjs?v=5'),
-    import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=8'), import('./assets/gardena/road-spline.mjs?v=2')
+    import('./assets/world-map-graph.js?v=44'), import('./assets/route-library-data.mjs?v=6'),
+    import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=9'), import('./assets/gardena/road-spline.mjs?v=2')
   ]);
   const graph=map.WORLD_MAP_GRAPH;
   const base=data.worldLibraryRoutes({graph,definitions:WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit,translate:worldTranslate}).map(route=>({
@@ -11684,8 +11684,8 @@ async function getLibraryRoutes() {
     }catch(error){console.warn('Sella route QA library unavailable',error);}
   }
   const beta=await import('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows()).catch(()=>[]);
-  const simulations=await import('./assets/simulated-routes.mjs').then(m=>m.loadSimulatedRouteRows(beta)).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
-  libraryRows=[...simulations,...beta,...completeQA,...qa,open,...base,...timeTrials,...french].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
+  const simulations=await import('./assets/simulated-routes.mjs?v=2').then(m=>m.loadSimulatedRouteRows(beta)).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
+  libraryRows=[...simulations,...beta,...completeQA,...qa,open,valley,...base,...timeTrials,...french].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
   return estimatedLibraryRows(libraryRows);
 }
 async function estimatedLibraryRows(rows){
@@ -11769,7 +11769,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
   await openIndoorPreparation(active,{...options,origin:{kind:'library',routeId:route.id}});
 }
 async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null){
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=12');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=13');
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getQuickRideDefaults:libraryQuickRideDefaults,
   renderRouteMap:r=>QA_COAST_BOULEVARD&&r.id==='hoek-f1-molenslag-bypass'?coastalLibraryMap:null,
   onMap:async preferred=>{await openWorldMapDialog();if(preferred&&worldRouteSummaryById.has(preferred))chooseWorldCircuit(preferred);},

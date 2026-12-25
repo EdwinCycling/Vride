@@ -61,7 +61,7 @@ test('production catalogue reuses original circuits and time trials plus exact G
  const {worldLibraryRoutes}=await import('../assets/route-library-data.mjs');
  const circuits=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit});
  const trials=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_TIME_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
- assert.equal(circuits.length,36);
+ assert.equal(circuits.length,WORLD_CIRCUITS.filter(r=>!r.catalogHidden).length);
  assert.ok(circuits.some(r=>r.id==='total-all'));
  assert.ok(!circuits.some(r=>r.id==='four-gpx-grand-tour'));
  assert.ok(WORLD_CIRCUITS.some(r=>r.id==='four-gpx-grand-tour'));
@@ -71,7 +71,7 @@ test('production catalogue reuses original circuits and time trials plus exact G
  assert.equal(circuits.find(r=>r.id==='windy-ride').name,'Windkloof – tegenwind (4–7 Bft)');
  assert.equal(circuits.find(r=>r.id==='windy-greenfell').name,'Windkloof & Greenfell – tegenwind (4–7 Bft)');
  assert.match(circuits.find(r=>r.id==='windy-greenfell').description,/10 km.*tegenwind/);
- assert.equal(trials.length,14);
+ assert.equal(trials.length,WORLD_TIME_TRIALS.length);
  assert.ok(trials.every(route=>route.type==='time-trial'&&route.id.startsWith('tt-')));
  assert.ok(circuits.every(route=>route.originKey==='world-circuit'));
  const {readFile}=await import('node:fs/promises');

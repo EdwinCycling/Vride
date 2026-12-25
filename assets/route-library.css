@@ -109,3 +109,7 @@
 .rl-beta-viewer details{padding:9px 10px;background:#17323f;border:1px solid #456979;border-radius:8px;line-height:1.45;}
 .rl-beta-viewer summary{cursor:pointer;font-weight:650;}
 @media(max-width:600px){.rl-beta-viewer button{min-height:40px;padding:8px 10px;}.rl-beta-viewer input[type=range]{min-width:90px;}.rl-card-body .rl-beta-card-badge{font-size:.68rem;}}
+.rl-landscape-rating{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px}
+.rl-landscape-stars{color:#f3ca69;letter-spacing:.07em;font-size:16px;line-height:1.2;white-space:nowrap}
+.rl-landscape-detail{margin-top:12px}.rl-landscape-detail h4{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.rl-landscape-detail p+p{margin-top:8px}.rl-landscape-unknown{color:#bdcfce;font-size:11px}

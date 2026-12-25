@@ -1,5 +1,6 @@
 import { createElevationProfileSampler } from './world-route-runtime.js?v=25';
 import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=44';
+import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */
 const NETWORK_ROADS=WORLD_MAP_GRAPH.segments.filter(segment=>!['trail','sand'].includes(segment.kind));
@@ -59,7 +60,8 @@ export const WORLD_CIRCUITS = [
  {id:'borderlands-pienza-duo',name:'Borderlands & Toscane · Duo',category:'big',start:'tuesday-border-start',description:'Een complete Borderlands-lus, daarna de Pienza-lus via een aparte heen- en terugweg met gedeelde Toscana-landweg.',edges:['tuesday-border-route','tuesday-border-close','border-start-outbound-to-pienza','border-pienza-common-north','border-pienza-common-tail','border-pienza-entry-south','pienza-close','pienza-route','-border-pienza-return-south','-border-pienza-common-tail','-border-pienza-common-north','-border-return-north-branch','-border-start-to-pienza-low']},
  {id:'four-gpx-grand-tour',catalogHidden:true,catalogReplacementId:'total-all',name:'Vier GPX-regio’s · Grand Tour',category:'combined',start:'leuven-city-start',description:'Alle vier GPX-rondes en hun lusafsluitingen, verbonden via vier kronkelende landwegen.',edges:TOTAL_ALL_EDGES},
  {id:'coast-gpx-grand-tour',name:'Total Big',category:'big',start:'tuesday-flanders-start',description:'Vlaanderens Mooiste en Borderlands, via de kronkelende verbindingsweg heen en terug: circa 64 km.',edges:TOTAL_BIG_EDGES},
- {id:'total-all',name:'Total All',category:'big',start:'leuven-city-start',description:"Alle vier GPX-regio's in één volledige ronde, verbonden via de lussen en landwegen. Total Medium blijft de aparte kust-, Sahara-, MTB- en Alpenronde.",edges:TOTAL_ALL_EDGES}
+ {id:'total-all',name:'Total All · Leuven tot Toscane',category:'big',start:'leuven-city-start',description:"Alle vier GPX-regio's in één volledige ronde, verbonden via de lussen en landwegen. Total Medium blijft de aparte kust-, Sahara-, MTB- en Alpenronde.",edges:TOTAL_ALL_EDGES},
+ ...SCENIC_WORLD_CIRCUITS
 ];
 const WORLD_ROAD_CIRCUIT_KINDS = new Set(['coast', 'connector', 'wind', 'track', 'gpx-climb', 'gpx-descent', 'gpx-route', 'gpx-connector']);
 // Catalogue aliases only. Direct ride links, saved IDs and source itineraries remain intact.
@@ -110,7 +112,8 @@ export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfil
  const elevationAt=progress=>{
   const leg=runtimeLegs.find(item=>progress<=item.startMeters+item.lengthMeters)||runtimeLegs.at(-1);
   const local=Math.max(0,Math.min(leg.lengthMeters,progress-leg.startMeters));
-  return leg.sampleRecordedElevation(leg.reverse?leg.lengthMeters-local:local);
+  const sample=circuit.catalogueKind?leg.sampleElevation:leg.sampleRecordedElevation;
+  return sample(leg.reverse?leg.lengthMeters-local:local);
  };
  let ascentMeters=0,previous=elevationAt(0);
  for(let progress=25;progress<distanceMeters;progress+=25){const current=elevationAt(progress);ascentMeters+=Math.max(0,current-previous);previous=current;}
