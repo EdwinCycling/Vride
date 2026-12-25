@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v299';
+const CACHE = 'icsa-shell-v300';
 const SHELL = [
   '/assets/dry-regional-scenery.js?v=3',
   '/assets/stelvio-road-support.js?v=12',
