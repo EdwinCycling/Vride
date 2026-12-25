@@ -1,0 +1,15 @@
+{
+  "status": "visually-reviewed-source-window-not-activation",
+  "route": "Sellaronda / Pordoi west approach",
+  "routeDirection": "counterclockwise",
+  "stationing": "EPSG:25832 projected chainage, not whole-ring geodesic distance",
+  "reviewWindow": [30860, 32200],
+  "samplingStepM": 10,
+  "tiles": ["5h715051520", "5h715551520"],
+  "orthophoto": "pordoi-west-ortho.png",
+  "orthophotoSha256": "94a21aa4360d306be1f111978a2cb726cb4f8247fff2744d876a35623c527e59",
+  "orthophotoBounds": [715000, 5152000, 716000, 5152500],
+  "orthophotoObservation": "Official PAT 2015 orthophoto, inspected source axis and independent PAT SS48 line overlay: visible paved switchbacks and approach up to station 32200. The car at 31380 and steep cross-slope at 30860 are explicit measured holds; east of reviewed window no claims. Spectral pavement-like support is a conservative proxy, not authoritative road polygon, and does not permit occluded points.",
+  "officialPatRoadRefs": ["SS 48"],
+  "reviewedSources": ["Original OSM four-pass source offer", "PAT SS48 native 2D", "PAT 2014/2018 LAZ classified returns", "PAT 2014/2018 0.5m DTM", "PAT 2015 orthophoto visual corridor"]
+}
