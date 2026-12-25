@@ -2,7 +2,7 @@ import {PROFILE_SECONDS} from './analysis-parity-model.mjs';
 import {bestRecordedPower} from './analytics-efforts.mjs';
 import {recordedEffortSource} from './analysis-advanced-model.mjs?v=3';
 import {attachStravaLiveStreams} from './strava-live-details.mjs?v=1';
-import {stravaAnalysisCandidate,nextStravaWindow} from './strava-stream-analysis.mjs?v=1';
+import {stravaAnalysisCandidate,nextStravaWindow} from './strava-stream-analysis.mjs?v=2';
 
 /** Process a bounded batch of the current owner's rides. Raw streams never leave memory. */
 export async function runPowerProfileBatch({rows,results,owner,getOwner,hasLocalDetails,readRide,

@@ -303,3 +303,49 @@ test('processor publishes real coverage at startup, during details and when done
   for(const id of ['stravaHomeEnrich','stravaSyncEnrich','stravaSyncEnrichStatus','stravaEnrichDetails','stravaEnrichGeo','stravaEnrichWeather'])assert.match(html,new RegExp('id="'+id+'"'));
   assert.match(html,/tile\.dataset\.busy=/);
 });
+
+test('real Firestore rideArchive rows (rideType, no type) from the home page are enrichment candidates',async()=>{
+  const {planApiRide}=await import('../netlify/functions/strava/sync.mjs');
+  const {createArchiveHistory}=await import('../assets/durable-history-controller.mjs');
+  const {stravaAnalysisCandidate}=await import('../assets/strava-stream-analysis.mjs');
+  const {enrichmentCoverage}=await import('../assets/strava-auto-sync.mjs');
+  // Exactly what netlify/functions/strava/sync.mjs writes into users/{uid}/rideArchive/{id}.summaryJson.
+  const api=(id,sport,extra={})=>JSON.parse(planApiRide({id,athlete:{id:42},name:'Rit '+id,sport_type:sport,type:sport,
+    start_date:'2025-06-0'+String(id).slice(-1)+'T07:00:00Z',distance:32000,moving_time:4000,elapsed_time:4200,total_elevation_gain:120,...extra},'42').header.summaryJson);
+  const stored={'2025':[api(101,'Ride'),api(102,'VirtualRide'),api(103,'GravelRide')],
+    '2019':[api(104,'Ride',{start_date:'2019-04-02T07:00:00Z'})],
+    // Older own Strava export stored in the same archive: also rideType, source strava-export.
+    '2018':[{id:'strava-export-105',source:'strava-export',stravaActivityId:'105',rideType:'outdoor',startedAt:'2018-05-01T07:00:00.000Z',
+      routeName:'Export',distanceMeters:25000,durationSeconds:3600,movingSeconds:3600,elapsedSeconds:3700,samples:[]}]};
+  for(const list of Object.values(stored))for(const r of list){assert.equal(r.type,undefined,'archive rows have no analysis `type`');assert.ok(['indoor','outdoor'].includes(r.rideType));}
+  // Same path as stravaAutoHooks.listRides in ride.html: discoverYears -> loadYears -> merged(local rows), without opening Analysis.
+  const archiveHistory=createArchiveHistory({getOwner:()=>'ownerA',now:()=>new Date(2026,11,25),
+    getArchive:async()=>({earliestYear:async()=>2018,listDeletedIds:async()=>[],
+      listYear:async year=>({rides:(stored[year]||[]).map(r=>({...r,samples:[],archiveDetailCount:0})),cursor:null})})});
+  const years=await archiveHistory.discoverYears();
+  await archiveHistory.loadYears(years);
+  const rows=archiveHistory.merged([]);
+  assert.equal(rows.length,5);
+  assert.equal(rows.filter(stravaAnalysisCandidate).length,5,'every real Strava archive ride is eligible');
+
+  const c=enrichmentCoverage(rows,[],{owner:'ownerA',now:START});
+  assert.equal(c.total,5,'coverage total must not be 0/0 for archive rows');assert.equal(c.outdoor,4);assert.equal(c.indoor,1);assert.equal(c.pending,5);
+
+  // The processor itself must pick them up and treat outdoor rides as outdoor (GPS places + weather).
+  const locations=[{kind:'start',latitude:52.1,longitude:5.1}];
+  const fetched=[],placeCalls=[];
+  const sync=createStravaAutoSync({getOwner:()=>'ownerA',getStatus:()=>({syncEnabled:true}),runIndex:async()=>({status:'done'}),
+    listRides:async()=>rows,fetchDetails:async id=>{fetched.push(id);const r=rows.find(x=>x.id==='strava-export-'+id);return detail({...r,type:r.rideType},{locations});},
+    lookupPlaces:async(uid,pts)=>{placeCalls.push(pts);return [{kind:'start',place:{name:'Utrecht'}}];},
+    lookupWeather:async()=>[{kind:'start',observation:{temperatureC:8},station:{id:'260'}}],
+    store:createMemoryAutoStore(),checkpoints:memoryStorage(),now:()=>START,sleep:async()=>{},pace:0,setTimer:()=>1,clearTimer:()=>{}});
+  await sync.start();
+  assert.deepEqual(fetched.sort(),['101','102','103','104','105']);
+  const done=sync.snapshotFor('ownerA');
+  assert.equal(done.phase,'done');
+  assert.equal(done.coverage.total,5);assert.equal(done.coverage.checked,5);assert.equal(done.coverage.pending,0);
+  assert.equal(placeCalls.length,4,'outdoor archive rides get places; the indoor VirtualRide does not');
+  assert.equal(done.coverage.geo,4);assert.equal(done.coverage.weather,4);
+  const results=sync.getResults('ownerA');
+  assert.equal(results.length,5);assert.ok(results.every(x=>['indoor','outdoor'].includes(x.type)),'analysis results carry the ride type');
+});

@@ -1,4 +1,4 @@
-import {stravaAnalysisCandidate,STRAVA_ANALYSIS_BATCH_LIMIT,STRAVA_POWER_DURATIONS} from './strava-stream-analysis.mjs?v=1';
+import {stravaAnalysisCandidate,STRAVA_ANALYSIS_BATCH_LIMIT,STRAVA_POWER_DURATIONS} from './strava-stream-analysis.mjs?v=2';
 const el=(tag,cls='',value='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!=='')n.textContent=value;return n;};
 const btn=(value,fn)=>{const b=el('button','aw-button aw-secondary',value);b.type='button';b.onclick=fn;return b;};
 export function mountStravaAnalysisPage({host,manager,owner,rows,alive,locale='nl',openRide,available}){

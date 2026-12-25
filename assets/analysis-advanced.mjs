@@ -1,7 +1,7 @@
 import {timeSpanQuery,compareHistoricalPeriods,comparisonYears,matchedYearToDatePeriods,recordedRideEfforts,trendPeriods,ADVANCED_METRICS,highestComparisonSide} from './analysis-advanced-model.mjs?v=3';
 import {filterSummaries,nextDay} from './analytics-summary.mjs';
 import {attachStravaLiveStreams} from './strava-live-details.mjs';
-import {stravaAnalysisCandidate} from './strava-stream-analysis.mjs';
+import {stravaAnalysisCandidate} from './strava-stream-analysis.mjs?v=2';
 import {sortRecordRows,nextRecordSort,sortableHeading,mobileSortControls,sortableDataTable} from './analysis-table-sort.mjs';
 export const ADVANCED_ANALYSIS_PAGES=Object.freeze([{id:'timespan',label:'Shortest period'},{id:'efforts',label:'Recorded best efforts'},{id:'compare',label:'Compare periods'},{id:'trends',label:'Weekly & monthly trends'}]);
 const LABEL={distanceMeters:'Distance',movingSeconds:'Moving time',ascentMeters:'Elevation gain',activeDays:'Active days',sessions:'Rides',averageSpeedKmh:'Average speed',averagePower:'Average power',averageHeartRate:'Average heart rate'};

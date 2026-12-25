@@ -3,7 +3,7 @@ import {analyseMeasuredPower,bestMeasuredEfforts} from './training-power-core.mj
 import {attachStravaLiveStreams} from './strava-live-details.mjs';
 import {bestRecordedPower} from './analytics-efforts.mjs';
 import {INSIGHT_DURATIONS} from './training-insights-model.mjs';
-import {nextStravaWindow} from './strava-stream-analysis.mjs?v=1';
+import {nextStravaWindow} from './strava-stream-analysis.mjs?v=2';
 import {buildSummaryIndex,localDateKey,nextDay} from './analytics-summary.mjs';
 
 const finite=x=>typeof x==='number'&&Number.isFinite(x);

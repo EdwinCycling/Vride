@@ -1,4 +1,4 @@
-import {stravaAnalysisCandidate,summarizeStravaStreams,nextStravaWindow} from './strava-stream-analysis.mjs?v=1';
+import {stravaAnalysisCandidate,stravaAnalysisRow,stravaRideType,summarizeStravaStreams,nextStravaWindow} from './strava-stream-analysis.mjs?v=2';
 import {stravaCheckpointColumns} from './strava-enrichment-columns.mjs';
 
 /**
@@ -65,7 +65,7 @@ export const checkpointsHaveWeather=cps=>Array.isArray(cps)&&cps.some(c=>c&&(Num
  */
 export function enrichmentCoverage(rows,entries,{owner=null,now=Date.now()}={}){
   if(!Array.isArray(rows))return null;
-  const candidates=[...new Map(rows.filter(stravaAnalysisCandidate).map(r=>[r.id,r])).values()];
+  const candidates=[...new Map(rows.filter(stravaAnalysisCandidate).map(stravaAnalysisRow).map(r=>[r.id,r])).values()];
   const byId=new Map(candidates.map(r=>[r.id,r]));
   const fresh=new Map();
   for(const e of Array.isArray(entries)?entries:[]){
@@ -77,7 +77,7 @@ export function enrichmentCoverage(rows,entries,{owner=null,now=Date.now()}={}){
   const c={known:true,total:candidates.length,outdoor:0,checked:0,details:0,unavailable:0,pending:0,
     geo:0,weather:0,geoMissing:0,weatherMissing:0,outdoorPending:0,indoor:0,computedAt:now};
   for(const row of candidates){
-    const outdoor=row.type==='outdoor';
+    const outdoor=stravaRideType(row)==='outdoor';
     if(outdoor)c.outdoor++;else c.indoor++;
     const e=fresh.get(row.id);
     if(!e){c.pending++;if(outdoor)c.outdoorPending++;continue;}
@@ -277,7 +277,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       try{rows=await listRides(uid);}catch{rows=null;}
       if(!active(uid,g))return;
       if(!Array.isArray(rows)){coverage=null;coverageRows=null;publish(uid,g,{phase:'error',error:'archive',message:'Ritarchief kon niet worden gelezen. Wordt automatisch opnieuw geprobeerd.',added:indexAdded,updated:indexUpdated});schedule(uid,g,now()+interval);return;}
-      const candidates=[...new Map(rows.filter(stravaAnalysisCandidate).map(r=>[r.id,r])).values()];
+      const candidates=[...new Map(rows.filter(stravaAnalysisCandidate).map(stravaAnalysisRow).map(r=>[r.id,r])).values()];
       const byId=new Map(candidates.map(r=>[r.id,r]));
       let entries=[];try{entries=await store.list(uid);}catch{}
       if(!active(uid,g))return;
@@ -321,7 +321,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
           let analysis=null;
           try{analysis=await analyze(row,response.data);}catch{analysis=null;}
           if(!active(uid,g))return;
-          const locations=Array.isArray(response.data.locations)&&row.type==='outdoor'?response.data.locations:[];
+          const locations=Array.isArray(response.data.locations)&&stravaRideType(row)==='outdoor'?response.data.locations:[];
           let labels=null,observations=null;
           if(locations.length&&lookupPlaces){try{labels=await lookupPlaces(uid,locations,signal);}catch{labels=null;}}
           if(!active(uid,g))return;
