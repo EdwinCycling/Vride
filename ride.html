@@ -2017,6 +2017,7 @@ import { nativeValleyContains, valleyRegionBase, buildNativeValleyTerrain } from
 import { LECK_FRAME, LECK_EDGE_IDS, LECK_CONNECTOR_IDS } from './assets/native-leckhampton-world.mjs';
 import { createLeckhamptonTerrain } from './assets/native-loop-region.mjs';
 import { nativeLeckContains, leckRegionBase, buildNativeLeckTerrain } from './assets/native-leckhampton-terrain.mjs';
+import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs';
 import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs';
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
@@ -4092,7 +4093,7 @@ for(let i=0;i<pinnedIndices.length;i++){
 if(totalPinned!==oldGround.coreCount)throw Error('Incomplete old terrain pinning');
 }
 const bourgTiles = BOURG ? bourgModule.makeBourgTiles(THREE,bourgContext,baseMeshH) : [];
-let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null;
+let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null,flandersCorridorTerrain=null;
 let tuesdaySpiralTerrain=WORLD_TUESDAY?(await import('./assets/tuesday-spiral-terrain.mjs')).buildTuesdaySpiralTerrain({THREE,points:P,rights:R,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},coarseHeightAt:baseMeshH,fbm}):null;
 if(tuesdaySpiralTerrain&&testTrainerEnabled)document.documentElement.dataset.tuesdaySpiralTerrain=JSON.stringify(tuesdaySpiralTerrain.audit);
 const tIdx = new Uint32Array(TG * TZ * 6);
@@ -4109,6 +4110,7 @@ function meshH(x,z){
  if(tuesdaySpiralTerrain){const y=tuesdaySpiralTerrain.heightAt(x,z);if(y!==null)return y;}
  if(nativeValleyTerrain){const y=nativeValleyTerrain.heightAt(x,z);if(y!==null)return y;}
  if(nativeLeckTerrain){const y=nativeLeckTerrain.heightAt(x,z);if(y!==null)return y;}
+ if(flandersCorridorTerrain){const y=flandersCorridorTerrain.heightAt(x,z);if(y!==null)return y;}
  if(QA_SELLA)return sellaUrbanTerrainAt(x,z)??sellaFineTerrainAt(x,z)??sellaQa.terrainAt(x,z);
  for(const tile of bourgTiles){const y=tile.height(x,z);if(y!==null)return y;}
  return baseMeshH(x,z);
@@ -4185,6 +4187,8 @@ if(WORLD_ROUTE&&!XMAS){
  if(testTrainerEnabled)document.documentElement.dataset.nativeValleyTerrain=JSON.stringify(nativeValleyTerrain.audit);
  nativeLeckTerrain=buildNativeLeckTerrain({THREE,data:leckWorldData,survey:leckWorldSurvey,noise:{fbm},coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples});
  if(testTrainerEnabled)document.documentElement.dataset.nativeLeckTerrain=JSON.stringify(nativeLeckTerrain.audit);
+ flandersCorridorTerrain=buildFlandersCorridorTerrain({THREE,noise:{fbm},coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples});
+ if(flandersCorridorTerrain&&testTrainerEnabled)document.documentElement.dataset.flandersCorridorTerrain=JSON.stringify(flandersCorridorTerrain.audit);
 }
 if(WORLD_ROUTE&&!XMAS){
  const native=await import('./assets/native-mountain-death-world.mjs');const points=native.DEATH_NATIVE.samples.map(p=>native.DEATH_FRAME.toWorld(p));
@@ -4368,7 +4372,7 @@ if (FRANCE_QA) {
     const x1=Math.min(TG,x0+tileSize),z1=Math.min(TZ,z0+tileSize);
     const indices=new Uint32Array((x1-x0)*(z1-z0)*6); let write=0,minY=Infinity,maxY=-Infinity;
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const h=H[z*TW+x];minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
-    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
+    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
     const geo=new THREE.BufferGeometry();
     for(const name of ['position','normal','uv','color','aMix','aShade']) geo.setAttribute(name,tGeo.getAttribute(name));
     geo.setIndex(new THREE.BufferAttribute(indices.subarray(0,write),1));
@@ -4405,6 +4409,7 @@ if(GARDENA&&QA_GARDENA_FINE_STREAM){
 scene.add(terrain);
 if(nativeValleyTerrain)nativeValleyTerrain.mount(scene,terrainMat);
 if(nativeLeckTerrain)nativeLeckTerrain.mount(scene,terrainMat);
+if(flandersCorridorTerrain)flandersCorridorTerrain.mount(scene,terrainMat);
 if(QA_SELLA){
   const meta=await fetch('./assets/sella-native-qa/fine-2p5m/manifest.json').then(r=>{if(!r.ok)throw Error('Missing private Sella fine DTM manifest');return r.json()});
   const fine=await import('./assets/sella-native-qa/sella-fine-terrain-study.mjs');
@@ -5026,7 +5031,7 @@ if (WORLD_ROUTE) {
   }
   updateWorldTerrainDetail = (x,z) => {
     if(!Number.isFinite(x)||!Number.isFinite(z)) return;
-    if(tuesdaySpiralTerrain&&x>=tuesdaySpiralTerrain.ox-cfg.halfSize&&x<=tuesdaySpiralTerrain.ox+tuesdaySpiralTerrain.size+cfg.halfSize&&z>=tuesdaySpiralTerrain.oz-cfg.halfSize&&z<=tuesdaySpiralTerrain.oz+tuesdaySpiralTerrain.size+cfg.halfSize||nativeValleyTerrain&&nativeValleyContains(x,z,cfg.halfSize+150)||nativeLeckTerrain&&nativeLeckContains(x,z,cfg.halfSize+150)){if(detailMesh)detailMesh.visible=false;detailCenter=null;return;}
+    if(tuesdaySpiralTerrain&&x>=tuesdaySpiralTerrain.ox-cfg.halfSize&&x<=tuesdaySpiralTerrain.ox+tuesdaySpiralTerrain.size+cfg.halfSize&&z>=tuesdaySpiralTerrain.oz-cfg.halfSize&&z<=tuesdaySpiralTerrain.oz+tuesdaySpiralTerrain.size+cfg.halfSize||nativeValleyTerrain&&nativeValleyContains(x,z,cfg.halfSize+150)||nativeLeckTerrain&&nativeLeckContains(x,z,cfg.halfSize+150)||flandersCorridorTerrain&&x>=flandersCorridorTerrain.hole.x0-cfg.halfSize&&x<=flandersCorridorTerrain.hole.x1+cfg.halfSize&&z>=flandersCorridorTerrain.hole.z0-cfg.halfSize&&z<=flandersCorridorTerrain.hole.z1+cfg.halfSize){if(detailMesh)detailMesh.visible=false;detailCenter=null;return;}
     if(detailMesh)detailMesh.visible=true;
     const now=performance.now();
     if(detailCenter && Math.hypot(x-detailCenter.x,z-detailCenter.z)<cfg.updateDistance) return;

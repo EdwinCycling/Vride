@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildFlandersCorridorField} from '../assets/flanders-corridor-terrain.mjs';
+const chain=(id,y,z)=>Array.from({length:501},(_,i)=>({x:8700+i*2.4,z,y,segmentId:id,kind:'gpx-route',segmentProgressMeters:i*2.4,tx:1,tz:0}));
+test('bounded synthetic terrain restores the measured Flanders road without moving source or foreign levels',()=>{
+ const samples=[...chain('tuesday-flanders-route',103.5,6630),...chain('bay-to-pienza-high',326,6641),...chain('test-lower-route',8,6670)];
+ const before=JSON.stringify(samples),base=()=>-25,field=buildFlandersCorridorField({coarseHeightAt:base,coarseGrid:{x0:-20000,z0:-20000,step:40,nx:1000,nz:1000},worldSamples:samples});
+ assert.ok(field);assert.equal(JSON.stringify(samples),before);for(const m of [9200,9250,9277,9300,9350])for(const d of [-3.25,0,3.25]){const h=field.heightAt(m,6630+d);assert.ok(h<103.5 && h>103.35,`${m}/${d}: ${h}`);}
+ assert.ok(field.heightAt(9277,6670)<8);assert.ok(field.heightAt(9277,6641)<326);assert.equal(field.heightAt(field.hole.x0,6630),-25);assert.equal(field.heightAt(field.hole.x0-1,6630),null);assert.ok(field.audit.changed>0);assert.ok(field.audit.maxRaise<129);
+});
+test('fine tile matches coarse boundary on nonconstant planar terrain and avoids a new floating edge',()=>{
+ const samples=chain('tuesday-flanders-route',103.5,6630),base=(x,z)=>-25+(x-9277)*.026+(z-6630)*.014;
+ const field=buildFlandersCorridorField({coarseHeightAt:base,coarseGrid:{x0:-19300,z0:-19300,step:43,nx:1000,nz:1000},worldSamples:samples});
+ for(let t=0;t<=20;t++){let f=t/20,x=field.hole.x0+(field.hole.x1-field.hole.x0)*f,z=field.hole.z0+(field.hole.z1-field.hole.z0)*f;for(const [a,b] of [[x,field.hole.z0],[x,field.hole.z1],[field.hole.x0,z],[field.hole.x1,z]])assert.ok(Math.abs(field.heightAt(a,b)-base(a,b))<.00002);}
+ assert.ok(field.step<=3.5);assert.ok(field.grid<350);
+});
+
+test('world renderer mounts the same bounded terrain field it uses for surface sampling and excludes the coarse tile',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+ assert.ok(ride.includes("import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs'"));
+ assert.ok(ride.includes('flandersCorridorTerrain=buildFlandersCorridorTerrain({THREE,noise:{fbm},coarseHeightAt:baseMeshH'));
+ assert.ok(ride.includes('flandersCorridorTerrain.heightAt(x,z)'));
+ assert.ok(ride.includes('flandersCorridorTerrain?.hole.contains(x,z)'));
+ assert.ok(ride.includes('flandersCorridorTerrain.mount(scene,terrainMat)'));
+ assert.ok(sw.includes('/assets/flanders-corridor-terrain.mjs'));
+});
