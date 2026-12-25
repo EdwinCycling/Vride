@@ -43,3 +43,15 @@ export function windStreakProjection(flow,lane=1){
 }
 export function windHeadingUp(source,heading){return {cardinalAngle:-heading||0,sourceAngle:source-heading};}
 export function unwrapWindAngle(previous,next){return previous+(((next-previous+180)%360+360)%360-180);}
+
+/** A planned ride may include the forced canyon even with global wind off. */
+export function windRouteSummary({itinerary=null,globalText='',language='en',free=false}={}){
+ const words={
+  nl:{fixed:'Windkloof: vast 4–7 Bft tegenwind',elsewhere:'Elders',ifFree:'Bij Windkloof: vast 4–7 Bft tegenwind'},
+  de:{fixed:'Schlucht: fester Gegenwind 4–7 Bft',elsewhere:'Sonst',ifFree:'In der Schlucht: fester Gegenwind 4–7 Bft'},
+  en:{fixed:'Fixed canyon headwind: 4–7 Bft',elsewhere:'Elsewhere',ifFree:'In the canyon: fixed headwind 4–7 Bft'}
+ }[language]??{fixed:'Fixed canyon headwind: 4–7 Bft',elsewhere:'Elsewhere',ifFree:'In the canyon: fixed headwind 4–7 Bft'};
+ const ids=(itinerary?.legs??itinerary?.edges??[]).map(leg=>typeof leg==='string'?leg.replace(/^-/,''):leg.edgeId);
+ if(ids.includes('windy-canyon')) return ids.some(id=>id!=='windy-canyon')?`${words.fixed} · ${words.elsewhere}: ${globalText}`:words.fixed;
+ return free?`${globalText} · ${words.ifFree}`:globalText;
+}
