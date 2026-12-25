@@ -1,12 +1,12 @@
 """Offline audit of shadow/occlusion-heavy Pordoi middle corridor."""
 import collections,hashlib,json,pathlib,unittest
 import numpy as np
-from sellaronda_pordoi_corridor_proof import grade_fit
+from sellaronda_pordoi_corridor_proof import grade_fit,tracked_manifest_sha256
 ROOT=pathlib.Path(__file__).resolve().parents[1];D=ROOT/'docs'/'route-candidates'
 def load(name):return json.loads((D/name).read_text(encoding='utf-8-sig'))
 class MiddleProof(unittest.TestCase):
  def test_actual_raw_measurements_and_holds(self):
-  src=load('pordoi-middle-corridor-lidar-source.json');p=load('pordoi-middle-corridor-source-check.json');self.assertEqual(src['license'],'CC BY 4.0');self.assertEqual(sum(len(t['selectedRawIntegerPointsByOrdinal']) for t in src['tiles'].values()),6253);self.assertEqual(p['visualReviewManifestSHA256'],hashlib.sha256((D/'pordoi-middle-review-window.json').read_bytes().replace(b'\r\n',b'\n')).hexdigest());self.assertEqual(len(p['sections']),234)
+  src=load('pordoi-middle-corridor-lidar-source.json');p=load('pordoi-middle-corridor-source-check.json');self.assertEqual(src['license'],'CC BY 4.0');self.assertEqual(sum(len(t['selectedRawIntegerPointsByOrdinal']) for t in src['tiles'].values()),6253);self.assertEqual(p['visualReviewManifestSHA256'],tracked_manifest_sha256(D/'pordoi-middle-review-window.json'));self.assertEqual(len(p['sections']),234)
   def xyz(ref):
    name,i=ref;t=src['tiles'][name];v=t['selectedRawIntegerPointsByOrdinal'][str(i)];self.assertEqual(v[3],2);return np.array([a*b+c for a,b,c in zip(v[:3],t['scaleXYZ'],t['offsetXYZ'])])
   for s in p['sections']:

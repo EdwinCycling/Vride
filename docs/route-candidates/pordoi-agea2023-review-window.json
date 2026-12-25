@@ -1,0 +1,19 @@
+{
+  "status": "visually-reviewed-source-window-not-activation",
+  "route": "Sellaronda / Pordoi western middle approach — independent newer-image evidence",
+  "routeDirection": "counterclockwise",
+  "stationing": "EPSG:25832 projected chainage, not whole-ring geodesic distance",
+  "reviewWindow": [28520, 30850],
+  "samplingStepM": 10,
+  "tiles": ["5h714051520", "5h714551520", "5h714551515", "5h715051520"],
+  "orthophoto": "pordoi-middle-agea2023-reprojected.png",
+  "orthophotoSha256": "f41c8faca4f4477ad91fe88dcf375213ad7a998593160baf1584d38a8b210995",
+  "orthophotoBounds": [714100, 5151750, 715200, 5152350],
+  "orthophotoObservation": "Official AGEA 2023 public WMTS level 18, 84 source tiles, nearest-neighbor projected to PAT EPSG25832 visual grid. Independently inspected alongside PAT 2015 orthophoto and original OSM/PAT road axes. Less shadow, clear grey asphalt; calibration using 100 independently accepted prior 2015 source stations (center median RGB 181/179/172, mean 171.6–184.0 p10–p90, saturation .03–.07 p10–p90). Conservative stricter neutral asphalt threshold mean 150–220, saturation <=0.16. Major later construction/excavation visible around stations 28900–29350: hold entire interval for temporal terrain mismatch, even where road looks paved. No old 2015 holds replaced; this is separate second-date visual corroboration candidate for unchanged apparent road, not current road-Z/terrain certification.",
+  "orthophotoPixelThreshold": {"meanMin": 150, "meanMax": 220, "satMax": 0.16},
+  "officialPatRoadRefs": ["SS 48"],
+  "outputPrefix": "pordoi-agea2023-corridor",
+  "reuseSourceOffer": "pordoi-middle-corridor-lidar-source.json",
+  "manualHoldSpans": [{"fromStation": 28900, "toStation": 29350, "reason": "later-excavation-temporal-terrain-mismatch"}],
+  "reviewedSources": ["Original OSM four-pass source offer", "PAT SS48 native 2D", "PAT 2014/2018 LAZ classified returns", "PAT 2014/2018 0.5m DTM", "PAT 2015 orthophoto earlier visual proof", "AGEA 2023 public WMTS independent alternate visual evidence"]
+}
