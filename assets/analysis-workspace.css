@@ -413,9 +413,23 @@
 }
 @media(max-width:600px){
  #analysisWorkspaceDialog .aw-help-content{position:fixed;top:50%;left:50%!important;right:auto;transform:translate(-50%,-50%);width:min(310px,calc(100vw - 32px))}
- #analysisWorkspaceDialog .aw-chart-panel svg text[text-anchor="middle"]{font-size:18px}
  #analysisWorkspaceDialog .aw-chart-drill-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
  #analysisWorkspaceDialog .aw-chart-drill-row .aw-ride-link{grid-column:1/-1}
  #analysisWorkspaceDialog .aw-chart-drill-row .aw-muted:last-child{text-align:right}
  #analysisWorkspaceDialog .aw-quick{min-height:70px;padding:10px}
+}
+/* The compact plot has its own viewBox and fewer ticks. Size by panel width
+   so narrow desktop columns get the same readable chart as a phone. */
+#analysisWorkspaceDialog .aw-chart-panel{container-type:inline-size}
+#analysisWorkspaceDialog .aw-chart-svg{display:block}
+#analysisWorkspaceDialog .aw-chart-compact{display:none}
+@container (max-width:470px){
+ #analysisWorkspaceDialog .aw-chart-wide{display:none}
+ #analysisWorkspaceDialog .aw-chart-compact{display:block}
+}
+@supports not (container-type:inline-size){
+ @media(max-width:850px){
+  #analysisWorkspaceDialog .aw-chart-wide{display:none}
+  #analysisWorkspaceDialog .aw-chart-compact{display:block}
+ }
 }
