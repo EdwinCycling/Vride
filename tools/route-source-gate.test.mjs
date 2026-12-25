@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {execFileSync,spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {auditRouteSources} from './route-source-gate.mjs';
+
+const dir=new URL('../docs/route-candidates/',import.meta.url);
+const load=()=>Object.fromEntries(readdirSync(dir).filter(n=>n.endsWith('.json')).map(n=>[n,readFileSync(new URL(n,dir))]));
+function alter(files,name,fn){const x=JSON.parse(files[name]);fn(x);files[name]=Buffer.from(JSON.stringify(x)+'\n');return files;}
+const route=(report,id)=>report.routes.find(r=>r.id===id);
+const code=(r,key)=>r.errors.some(e=>e.code===key);
+const held=(r,key)=>r.holds.some(e=>e.code===key);
+
+test('current real public candidates are valid research, never release-ready',()=>{
+ const files=load(),before=Object.fromEntries(Object.entries(files).map(([k,v])=>[k,v.toString('base64')]));
+ const result=auditRouteSources(files);
+ assert.equal(result.valid,true);assert.equal(result.releaseReady,false);
+ const s=route(result,'sellaronda'),f=route(result,'telegraphe-north-ign');
+ assert.equal(s.status,'HOLD');assert.equal(f.status,'HOLD');assert.equal(s.runtimeEligible,false);assert.equal(f.trainerEligible,false);
+ assert.equal(s.metrics.directions.counterclockwise.distanceMeters,51597.90);assert.equal(s.metrics.directions.clockwise.distanceMeters,51514.16);
+ assert.equal(s.metrics.rigidWayCount,21);assert.ok(held(s,'ROAD_Z_MISSING'));assert.ok(held(s,'TURN_RESTRICTIONS_UNCHECKED'));
+ assert.equal(f.metrics.structureCount,5);assert.ok(held(f,'BRIDGE_CLEARANCE_UNVERIFIED'));assert.ok(held(f,'AT_GRADE_OCCLUDED'));assert.ok(held(f,'APPROACH_JOIN_UNRESOLVED'));
+ assert.ok(f.metrics.rawRoadGrade.maxAbsoluteLocalPercent>0);assert.ok(f.metrics.rawRoadGrade.maxAbsolute100mPercent>13);
+ assert.ok(held(f,'NATIVE_VISUAL_TRAINER_UNVERIFIED'));assert.deepEqual(Object.fromEntries(Object.entries(files).map(([k,v])=>[k,v.toString('base64')])),before);
+});
+test('Sella refuses an altered directed edge or unclosed lap',()=>{
+ const files=alter(load(),'sellaronda-candidate.json',d=>{d.directions.clockwise.nodeIds[1]=d.directions.clockwise.nodeIds[2];});
+ let r=route(auditRouteSources(files),'sellaronda');assert.ok(code(r,'DIRECTED_EDGE_INVALID'));
+ const open=alter(load(),'sellaronda-candidate.json',d=>{d.directions.counterclockwise.nodeIds.pop();d.directions.counterclockwise.edgeWayIds.pop();});
+ r=route(auditRouteSources(open),'sellaronda');assert.ok(code(r,'LOOP_NOT_CLOSED'));
+});
+test('Sella rejects wrong-way use on an actual one-way source segment',()=>{
+ const files=load(),c=JSON.parse(files['sellaronda-candidate.json']),source=JSON.parse(files['sellaronda-osm-source.json']);
+ const d=c.directions.counterclockwise;const ix=d.edgeWayIds.findIndex(id=>{const w=source.elements.find(x=>x.type==='way'&&x.id===id);return w?.tags.oneway==='yes'});assert.ok(ix>=0);
+ const bad=alter(files,'sellaronda-osm-source.json',s=>{const w=s.elements.find(x=>x.type==='way'&&x.id===d.edgeWayIds[ix]);w.tags['oneway:bicycle']='-1';});
+ assert.ok(code(route(auditRouteSources(bad),'sellaronda'),'DIRECTED_EDGE_INVALID'));
+});
+test('Sella requires actual structure metadata, complete source and independent terrain',()=>{
+ let r=route(auditRouteSources(alter(load(),'sellaronda-candidate.json',d=>{d.directions.clockwise.rigidStructures.pop()})),'sellaronda');assert.ok(code(r,'STRUCTURE_COVERAGE_INVALID'));
+ r=route(auditRouteSources(alter(load(),'sellaronda-osm-source.json',d=>{d.license='unknown';d.elements=d.elements.slice(1)})),'sellaronda');assert.ok(code(r,'SOURCE_PROVENANCE_INVALID'));assert.ok(code(r,'DIRECTED_EDGE_INVALID')||code(r,'SOURCE_GRAPH_INCOMPLETE'));
+ r=route(auditRouteSources(alter(load(),'sellaronda-ground-cells.json',d=>{d.kind='road profile';d.samplesRowColMeters[0][2]=null})),'sellaronda');assert.ok(code(r,'GROUND_ROAD_MIXED'));
+});
+test('France checks source joins and reverse legality, with diagnostics from raw coordinates',()=>{
+ let r=route(auditRouteSources(alter(load(),'telegraphe-north-ign.json',d=>{d.edges[1].startVertex++;d.edges[1].twoWay=false;d.vertices[2][0]=d.vertices[1][0]})),'telegraphe-north-ign');assert.ok(code(r,'ROAD_JOIN_INVALID'));assert.ok(code(r,'REVERSE_NOT_PERMITTED'));assert.ok(code(r,'STATION_INVALID'));
+ r=route(auditRouteSources(alter(load(),'telegraphe-north-ign.json',d=>{d.vertices[10][3]+=20})),'telegraphe-north-ign');assert.ok(r.metrics.rawRoadGrade.maxAbsoluteLocalPercent>100);assert.ok(held(r,'RAW_GRADE_OUTLIER'));
+});
+test('France rejects terrain substitution and mismatched or falsely approved measured layers',()=>{
+ let r=route(auditRouteSources(alter(load(),'telegraphe-north-ign.json',d=>{d.terrain.kind='road-Z';d.terrain.samples=d.vertices.map(p=>p[3])})),'telegraphe-north-ign');assert.ok(code(r,'GROUND_ROAD_MIXED'));assert.ok(code(r,'SOURCE_HASH_MISMATCH'));
+ r=route(auditRouteSources(alter(load(),'telegraphe-north-lidar-bridge-gates.json',d=>{d.bridgeGates[0].clearanceVerified=true;d.bridgeGates.pop()})),'telegraphe-north-ign');assert.ok(code(r,'STRUCTURE_COVERAGE_INVALID'));assert.ok(code(r,'UNSUPPORTED_APPROVAL'));
+ r=route(auditRouteSources(alter(load(),'telegraphe-2307460-pavement-corridor.json',d=>{d.samples[4].selectedClass=2;d.samples[4].groundCorroboratedXY.count=0;d.joinGate.passed=true;d.trainerEligible=true})),'telegraphe-north-ign');assert.ok(code(r,'MEASURED_EVIDENCE_INVALID'));assert.ok(code(r,'UNSUPPORTED_APPROVAL'));
+});
+test('unknown or missing route data is held and cannot produce a positive release result',()=>{
+ const files=load();delete files['sellaronda-osm-source.json'];files['future-road.json']=Buffer.from('{"runtimeEligible":true}');
+ const result=auditRouteSources(files);assert.equal(result.valid,false);assert.equal(result.releaseReady,false);assert.ok(code(route(result,'sellaronda'),'MISSING_ARTIFACT'));assert.ok(result.unhandled.includes('future-road.json'));
+});
+test('CLI returns success for valid held review, not for explicit ready requirement',()=>{
+ const file=fileURLToPath(new URL('./route-source-gate.mjs',import.meta.url));
+ const json=JSON.parse(execFileSync(process.execPath,[file,'--json'],{encoding:'utf8'})); assert.equal(json.valid,true);assert.equal(json.releaseReady,false);
+ const strict=spawnSync(process.execPath,[file,'--require-ready'],{encoding:'utf8'});assert.equal(strict.status,2);assert.match(strict.stdout,/HOLD/);
+});
+
+test('malformed candidate files and unknown source manifests fail closed with file-specific errors',()=>{
+ let files=load(); files['sellaronda-candidate.json']=Buffer.from('null');
+ let result=auditRouteSources(files);assert.equal(result.valid,false);assert.ok(code(route(result,'sellaronda'),'INVALID_JSON'));
+ files=load();files['telegraphe-north-ign.json']=Buffer.from('{"vertices":[null],"edges":[null]}');
+ result=auditRouteSources(files);assert.equal(result.valid,false);assert.ok(route(result,'telegraphe-north-ign').errors.length);
+ files=load();files['pordoi-unrecognized-source.json']=Buffer.from('{}');
+ result=auditRouteSources(files);assert.equal(result.valid,false);assert.ok(result.unhandled.includes('pordoi-unrecognized-source.json'));
+});

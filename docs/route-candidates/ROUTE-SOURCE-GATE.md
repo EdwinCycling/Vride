@@ -1,0 +1,16 @@
+# Real-road research gate (developer-only, fail closed)
+
+Run from the repository root:
+
+```sh
+node tools/route-source-gate.mjs
+node tools/route-source-gate.mjs --json
+node tools/route-source-gate.mjs --dir docs/route-candidates --require-ready
+node --test tools/route-source-gate.test.mjs
+```
+
+Exit `0` means the recognized source artifacts form consistent **review-only research**, never a ride approval. Exit `1` means invalid, missing, or unknown artifact(s). Exit `2` with `--require-ready` means research is structurally valid but release remains held. The validator is read-only and has no runtime import, remote calls, deployment, source rewrites, interpolation, or path around the existing private-route exclusions. The CLI intentionally cannot certify an activation; a future approved schema would need explicit independent native forward/reverse contact/clearance, grade continuity, visual and actual trainer verification plus public license/source attribution review.
+
+It checks current Sellaronda and Télégraphe artifact names against their original source graph, source fingerprints and independent measured layers, reports missing sections and raw grade outliers, and keeps source road Z, bare-earth DTM, measured class2 pavement candidates and class17 deck observations distinct. Sella OSM way-direction adjacency is not a full legal route inspection: turn restriction relations are not in the selected source graph. The exact geodetic/CRS and raw snapshot checks remain in the companion Python and per-source tests, e.g. `sellaronda_source_proof_test.py`. The approximate distance/grade diagnostics are not trainer grades. Optional newer Pordoi cross-section and corridor data plus Télégraphe compatible-join overlay remain independently gated, and unknown artifacts fail closed until the developer explicitly supports their actual source schema.
+
+`docs/route-candidates/` and `tools/` are excluded from the public Netlify build by the current allowlist. Preserve all original source artifacts and the machine-readable ODbL source offer; the research gate is not a license grant or substitute for the applicable licensing requirements.
