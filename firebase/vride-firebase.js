@@ -144,7 +144,7 @@ export async function saveUserProfile(patch, uid = auth.currentUser?.uid) {
 
 // The local app and server use a common token provider. Do not persist or log ID tokens.
 if (typeof window !== 'undefined') {
-  window.vrideFirebaseAuth = Object.freeze({ auth, getIdToken, authorizedFetch, getUserProfile, saveUserProfile, onAuthStateChanged, signOutUser, hasCloudRide, getDurableRideArchive, countDurableArchiveRides, deleteDurableArchiveRide, getOwnerTrainingPlan, getOwnerNativeEvidence, getDurableGpsServices, deleteDurableOriginalGps });
+  window.vrideFirebaseAuth = Object.freeze({ auth, getIdToken, authorizedFetch, getUserProfile, saveUserProfile, onAuthStateChanged, signOutUser, hasCloudRide, getDurableRideArchive, countDurableArchiveRides, deleteDurableArchiveRide, getOwnerTrainingPlan, getOwnerFtpHistory, getOwnerNativeEvidence, getDurableGpsServices, deleteDurableOriginalGps });
 }
 
 const LEGACY_KEYS = Object.freeze([

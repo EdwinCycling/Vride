@@ -10,8 +10,8 @@ export function askStravaDetailConsent(enabled,signal,locale='nl'){
   const title=document.createElement('h2');title.textContent=tr('Uitgebreide Strava-ritdetails','Extended Strava ride details');
   title.id='stravaDetailConsentTitle';dialog.setAttribute('aria-labelledby',title.id);
   const p=document.createElement('p');p.textContent=tr(
-   'Bij het openen van een eigen Strava-rit haalt vRide beschikbare meetpunten, ritgegevens en locaties bij start, midden en einde op. Plaatsen en nabijgelegen stationsweer worden op dit apparaat berekend met openbare bestanden. De extra gegevens worden niet bewaard.',
-   'When you open your own Strava ride, vRide requests available measurements, ride details and start, middle and finish locations. Places and nearby station weather are calculated on this device using public files. The extra data is not saved.');
+   'Bij het openen van een eigen Strava-rit haalt vRide beschikbare meetpunten, ritgegevens en locaties bij start, midden en einde op. Als je automatisch ophalen voor training inschakelt, vraagt vRide meetpunten voor de gekozen perioden op. Je kunt dit in het trainingsscherm stoppen. Plaatsen en stationsweer worden lokaal berekend. De extra gegevens worden niet bewaard.',
+   'When you open your own Strava ride, vRide requests available measurements, ride details and start, middle and finish locations. If you enable automatic training loading, vRide requests samples for the selected periods. You can stop this in the training view. Places and station weather are calculated locally. The extra data is not saved.');
   const note=document.createElement('p');note.textContent=tr('Je kunt deze toestemming intrekken via Analyse → Data & privacy.','You can withdraw permission via Analysis → Data & privacy.');
   const actions=document.createElement('div'),allow=document.createElement('button'),cancel=document.createElement('button');
   allow.type=cancel.type='button';allow.textContent=enabled?tr('Trek toestemming in','Withdraw permission'):tr('Sta ritdetails toe','Allow ride details');
@@ -50,6 +50,19 @@ export function createStravaDetailConsent({getOwner,request,ask=askStravaDetailC
   pending=task;
   try{return await task;}finally{signal?.removeEventListener('abort',abort);if(pending===task)pending=null;if(controller===job)controller=null;}
  }
- return {ensure:(owner,signal)=>run(owner,signal,false),manage:(owner,signal)=>run(owner,signal,true),reset,
+ // Read-only check for background views. Never opens a consent dialog or
+ // changes permissions, and never accepts a response for a different owner.
+ async function isEnabled(owner,signal){
+  if(!owner||getOwner()!==owner||signal?.aborted)return false;
+  if(grant===owner)return true;
+  try{
+   const response=await request('/api/strava/detail-consent',{signal});
+   if(!response.ok||getOwner()!==owner||signal?.aborted)return false;
+   const state=await response.json();
+   if(getOwner()!==owner||signal?.aborted||!state.canEnable||state.enabled!==true)return false;
+   grant=owner;return true;
+  }catch{return false;}
+ }
+ return {ensure:(owner,signal)=>run(owner,signal,false),manage:(owner,signal)=>run(owner,signal,true),isEnabled,reset,
   invalidate(){grant=null;}};
 }

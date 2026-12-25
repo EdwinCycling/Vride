@@ -40,3 +40,13 @@ test('local static server reports the missing Netlify functions accurately',asyn
   {code:'LOCAL_NETLIFY_REQUIRED'},{status:503})});
  await assert.rejects(client.ensure('owner'),/Netlify functions required/);
 });
+
+test('background permission checks are read-only and scoped to the current owner',async()=>{
+ let owner='one',enabled=false,requests=0;
+ const client=createStravaDetailConsent({getOwner:()=>owner,ask:async()=>{throw Error('Unexpected consent dialog');},request:async(_path,options)=>{
+  assert.notEqual(options?.method,'POST');requests++;return Response.json({enabled,canEnable:true});}});
+ assert.equal(await client.isEnabled('one'),false);enabled=true;assert.equal(await client.isEnabled('one'),true);
+ assert.equal(await client.isEnabled('other'),false);const abort=new AbortController();abort.abort();
+ assert.equal(await client.isEnabled('one',abort.signal),false);assert.equal(requests,2);
+ owner='two';assert.equal(await client.isEnabled('one'),false);client.reset();
+});

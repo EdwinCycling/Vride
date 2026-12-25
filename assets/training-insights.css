@@ -1,0 +1,162 @@
+/* Training studio. The palette and components are scoped to this view so it
+   can be mounted in the workspace or in the training centre. */
+.training-insights{
+ --ti-ink:#19392f;--ti-muted:#526b60;--ti-line:#d4e3d9;--ti-surface:#fff;
+ --ti-soft:#f1f7f2;--ti-green:#147969;--ti-deep:#123e35;--ti-orange:#ad5424;
+ display:grid;gap:15px;min-width:0;color:var(--ti-ink);font:500 14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+ container-type:inline-size;font-variant-numeric:tabular-nums;
+}
+.training-insights *{box-sizing:border-box}
+.training-insights :is(h2,h3,h4,p){margin:0}
+.training-insights button,.training-insights input,.training-insights select{font:inherit;letter-spacing:normal;text-transform:none}
+.training-insights button{cursor:pointer}
+.training-insights button:disabled{opacity:.55;cursor:not-allowed}
+.training-insights :focus-visible{outline:3px solid #197aa6!important;outline-offset:3px}
+.training-insights .ti-hero{
+ display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
+ position:relative;overflow:hidden;padding:clamp(20px,4cqw,35px);border-radius:16px;
+ color:#f5fff7;border:1px solid #24584a;
+ background:
+  repeating-radial-gradient(ellipse at 94% 125%,transparent 0 15px,#a8d5b713 16px 17px,transparent 18px 29px),
+  linear-gradient(120deg,#123b32 0%,#175548 72%,#205c4e 100%);
+ box-shadow:0 6px 18px #153d301c
+}
+.training-insights .ti-hero-copy,.training-insights .ti-date-pill{position:relative}
+.training-insights .ti-kicker{color:#b9e8c8;font-size:11px;font-weight:800;letter-spacing:.15em}
+.training-insights .ti-title{font-size:clamp(27px,4.7cqw,43px);line-height:1.13;font-weight:760;letter-spacing:-.045em;color:#fff;margin:3px 0 6px}
+.training-insights .ti-intro{max-width:62ch;color:#dceee2;font-size:14px;line-height:1.5}
+.training-insights .ti-date-pill{border:1px solid #9dc9aa60;background:#ffffff13;color:#eefbf1;border-radius:8px;padding:7px 11px;font-size:12px;white-space:normal}
+.training-insights .ti-toolbar,.training-insights .ti-section,.training-insights .ti-detail-panel{
+ min-width:0;border:1px solid var(--ti-line);border-radius:15px;background:var(--ti-surface);
+ box-shadow:0 3px 13px #214a3510
+}
+.training-insights .ti-toolbar{display:grid;gap:13px;padding:16px 18px;background:linear-gradient(180deg,#fff,#f8fbf8)}
+.training-insights .ti-toolbar-top{display:flex;align-items:flex-end;gap:14px 22px;flex-wrap:wrap}
+.training-insights .ti-field{display:grid;gap:5px;min-width:0}
+.training-insights .ti-field-label{font-size:12px;color:#3b5d4e;font-weight:750}
+.training-insights .ti-fieldset{border:0;padding:0;margin:0;min-width:0}
+.training-insights .ti-fieldset legend{margin:0 0 5px;padding:0}
+.training-insights .ti-select,.training-insights .ti-input{
+ min-height:40px;padding:7px 11px;border:1px solid #aebfb4;border-radius:8px;
+ color:#1e4033;background:#fff;max-width:100%;min-width:0
+}
+.training-insights .ti-select{min-width:156px}
+.training-insights .ti-segments{display:flex;gap:5px;flex-wrap:wrap}
+.training-insights .ti-segment,.training-insights .ti-type,.training-insights .ti-secondary,.training-insights .ti-action{
+ min-height:38px;border:1px solid #bbcec1;border-radius:8px;padding:7px 12px;
+ background:#fff;color:#294a3b;font-weight:680;line-height:1.3
+}
+.training-insights .ti-segment:hover,.training-insights .ti-type:hover,.training-insights .ti-secondary:hover{background:#e8f3eb;border-color:#789f88}
+.training-insights .ti-segment[aria-pressed=true],.training-insights .ti-action{background:#146b59;border-color:#146b59;color:#fff}
+.training-insights .ti-action:hover{background:#0e5849}
+/* The analysis workspace has a high-specificity button reset. Keep the
+   insight controls legible when this view is mounted inside that dialog. */
+#analysisWorkspaceDialog .training-insights .ti-action,
+#analysisWorkspaceDialog .training-insights .ti-segment[aria-pressed=true]{color:#fff}
+#analysisWorkspaceDialog .training-insights .ti-type-vride[aria-pressed=true]{color:#176550}
+#analysisWorkspaceDialog .training-insights .ti-type-indoor[aria-pressed=true]{color:#365d84}
+#analysisWorkspaceDialog .training-insights .ti-type-outdoor[aria-pressed=true]{color:#8e421c}
+.training-insights .ti-type{display:inline-flex;align-items:center;gap:7px}
+.training-insights .ti-type::before{content:"";width:10px;height:10px;flex:none;border-radius:50%;border:1.5px solid currentColor}
+.training-insights .ti-type[aria-pressed=true]::before{background:currentColor}
+.training-insights .ti-type-hint{display:block;color:var(--ti-muted);font-size:11px;margin-top:5px}
+.training-insights .ti-type-vride[aria-pressed=true]{color:#176550;border-color:#72ad93;background:#e4f3e7}
+.training-insights .ti-type-indoor[aria-pressed=true]{color:#365d84;border-color:#8faece;background:#e7eff8}
+.training-insights .ti-type-outdoor[aria-pressed=true]{color:#8e421c;border-color:#d6a17f;background:#f9eee2}
+.training-insights .ti-check{display:flex;align-items:center;gap:8px;color:#385748;font-weight:620;font-size:13px;width:fit-content}
+.training-insights .ti-check input{width:18px;height:18px;accent-color:var(--ti-green)}
+.training-insights .ti-custom,.training-insights .ti-hr-form{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap}
+.training-insights .ti-error{color:#963d22;font-size:12px;flex-basis:100%}
+.training-insights .ti-error:empty{display:none}
+.training-insights .ti-section{padding:clamp(15px,2.4cqw,24px);display:grid;align-content:start;gap:13px}
+.training-insights .ti-section-title,.training-insights .ti-detail-title{font-size:clamp(19px,2.4cqw,26px);font-weight:750;line-height:1.2;letter-spacing:-.035em;color:var(--ti-ink)}
+.training-insights .ti-section-head{padding-bottom:10px;border-bottom:1px solid #e1ebe3}
+.training-insights .ti-description{margin-top:5px;color:var(--ti-muted);font-size:13px;line-height:1.5}
+.training-insights .ti-stats,.training-insights .ti-balance-stats{display:flex;flex-wrap:wrap;gap:9px}
+.training-insights .ti-stat{display:grid;align-content:center;gap:2px;min-width:105px;padding:10px 13px;border:1px solid #d5e5d8;border-radius:10px;background:#f4f8f4;flex:0 1 auto}
+.training-insights .ti-stat-primary{border-color:#a6cbb6;background:#eaf5ec}
+.training-insights .ti-stat-label{color:#486253;font-size:11px;font-weight:730}
+.training-insights .ti-stat-value{font-size:clamp(20px,3cqw,29px);font-weight:750;line-height:1.15;letter-spacing:-.035em;color:#174e3c}
+.training-insights .ti-stat-note{font-size:11px;color:#526b60;line-height:1.4}
+.training-insights .ti-basis{width:fit-content;padding:5px 9px;border-radius:6px;border:1px solid #bfd4c6;background:#edf5ee;color:#315b45;font-size:12px;font-weight:700}
+.training-insights .ti-load-section .ti-field{width:fit-content}
+.training-insights .ti-middle{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:15px;align-items:start}
+.training-insights .ti-fitness .ti-stat-value{color:#147969}
+.training-insights .ti-fatigue .ti-stat-value{color:#a64e20}
+.training-insights .ti-form .ti-stat-value{color:#496e9c}
+.training-insights .ti-balance-status{width:fit-content;padding:6px 11px;border:1px solid #a9c5b5;border-radius:8px;background:#e4f2e7;color:#23543c;font-size:13px;font-weight:750}
+.training-insights .ti-balance-status[data-status="detraining"]{background:#e8eff7;border-color:#acc0d7;color:#385778}
+.training-insights .ti-balance-status[data-status="building"]{background:#f8edda;border-color:#dabf92;color:#704817}
+.training-insights .ti-balance-status[data-status="highAcute"]{background:#f9e8e1;border-color:#d5a496;color:#803d29}
+.training-insights .ti-chart{display:grid;gap:7px;min-width:0}
+.training-insights .ti-axis-label{font-size:11px;color:#426353;font-weight:750;letter-spacing:.025em}
+.training-insights .ti-plot-area{min-width:0;width:100%;overflow:hidden}
+.training-insights .ti-svg{display:block;width:100%;height:auto;overflow:visible;cursor:crosshair}
+.training-insights .ti-svg .ti-tick{fill:#4b665a;font-size:12px;font-family:inherit}
+.training-insights .ti-legend{display:flex;flex-wrap:wrap;gap:7px 16px;align-items:center}
+.training-insights .ti-legend-item{display:inline-flex;align-items:center;gap:6px;color:#425c4e;font-size:12px;font-weight:600}
+.training-insights .ti-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.training-insights .ti-point-controls{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:9px 10px;background:#f2f7f3;border:1px solid #dfebe1;border-radius:9px}
+.training-insights .ti-point-label{display:grid;gap:2px;font-size:11px;font-weight:700;color:#496455}
+.training-insights .ti-slider{width:100%;accent-color:var(--ti-green);min-width:70px;margin:0}
+.training-insights .ti-point-output{font-size:12px;color:#365343;overflow-wrap:anywhere}
+.training-insights .ti-point-action{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-end}
+.training-insights .ti-point-action:empty{display:none}
+.training-insights .ti-link{border:0;background:transparent;color:#116c59;text-decoration:underline;text-underline-offset:2px;font-size:12px;font-weight:700;padding:3px}
+.training-insights .ti-table-details{border-top:1px solid #dce8df;padding-top:7px}
+.training-insights .ti-table-details summary{cursor:pointer;color:#196a57;font-size:12px;font-weight:720;width:fit-content;padding:3px 0}
+.training-insights .ti-table-host{overflow:auto}
+.training-insights .ti-table{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0;color:#315043}
+.training-insights .ti-table :is(th,td){text-align:right;padding:6px 8px;border-bottom:1px solid #dce8df;white-space:nowrap}
+.training-insights .ti-table th:first-child{text-align:left}
+.training-insights .ti-table thead{background:#eaf3ec}
+.training-insights .ti-table-nav{display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:12px}
+.training-insights .ti-table-nav button{min-height:30px;padding:4px 8px}
+.training-insights .ti-zone-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.training-insights .ti-zone-block{display:grid;align-content:start;gap:9px;min-width:0;border:1px solid #dce8df;background:#f7faf7;border-radius:11px;padding:13px}
+.training-insights .ti-subtitle{font-size:16px;color:#214737;font-weight:740}
+.training-insights .ti-zone-stack{height:13px;display:flex;overflow:hidden;border-radius:5px;background:#e0eae2}
+.training-insights .ti-zone-stack i{display:block;height:100%}
+.training-insights .ti-zone-list{display:grid;gap:0}
+.training-insights .ti-zone-row{display:grid;grid-template-columns:10px 1fr auto 47px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #e0eae2;color:#385344;font-size:12px}
+.training-insights .ti-zone-name{display:grid;gap:1px;min-width:0}
+.training-insights .ti-zone-name small{font-size:10px;color:#526b60;white-space:nowrap}
+.training-insights .ti-zone-percent{text-align:right;font-weight:700}
+.training-insights .ti-zone-note{font-size:11px;color:#536c5e;line-height:1.45}
+.training-insights .ti-profile-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.training-insights .ti-profile-card-title{grid-column:1/-1;color:#345543;font-size:13px;font-weight:750}
+.training-insights .ti-profile-card{min-width:0;padding:11px;border:1px solid #d5e4d8;border-radius:10px;background:#f4f8f4;display:grid;gap:4px}
+.training-insights .ti-profile-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:5px;padding-bottom:5px;margin-bottom:3px;border-bottom:1px solid #dce8df;color:#244b36}
+.training-insights .ti-profile-duration{font-size:11px;color:#4f6b59;font-weight:650}
+.training-insights .ti-profile-card-row{display:flex;justify-content:space-between;gap:5px;align-items:baseline;font-size:11px;color:#4b6555}
+.training-insights .ti-profile-card-row strong{color:#204832;white-space:nowrap;font-size:12px}
+.training-insights .ti-hr-form .ti-input{width:110px}
+.training-insights .ti-empty,.training-insights .ti-warning{
+ padding:13px 15px;border:1px dashed #bdcec1;border-radius:9px;background:#f4f8f4;
+ color:#50685a;font-size:13px;line-height:1.5
+}
+.training-insights .ti-warning{background:#fff5e8;border:1px solid #dfbc93;color:#794820}
+.training-insights .ti-detail-panel{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 19px;background:#eef6ef;border-color:#c5ddca}
+.training-insights .ti-detail-title{font-size:18px}
+.training-insights .ti-detail-copy{flex:1;min-width:180px}
+.training-insights .ti-detail-actions{display:flex;gap:8px;flex-wrap:wrap}
+.training-insights .ti-load-status{flex:1 0 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#365444;font-size:12px}
+.training-insights .ti-load-status:empty{display:none}
+.training-insights .ti-progress-meter{height:8px;min-width:110px;accent-color:var(--ti-green)}
+@container (max-width:760px){
+ .training-insights .ti-middle,.training-insights .ti-zone-grid{grid-template-columns:minmax(0,1fr)}
+ .training-insights .ti-profile-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:480px){
+ .training-insights .ti-toolbar,.training-insights .ti-section{padding:12px}
+ .training-insights .ti-hero{padding:18px 15px;border-radius:12px}
+ .training-insights .ti-point-controls{grid-template-columns:minmax(0,1fr)}
+ .training-insights .ti-point-label{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+ .training-insights .ti-stat{min-width:80px;padding:8px 10px}
+ .training-insights .ti-select{width:100%}
+ .training-insights .ti-field{width:auto}
+ .training-insights .ti-segment,.training-insights .ti-type{padding:6px 9px;min-height:35px;font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .training-insights :is(.ti-segment,.ti-type,.ti-action,.ti-secondary){transition:background-color .15s,border-color .15s}
+}
