@@ -103,3 +103,19 @@ test('sign and arch bases follow the actual sloping bank; a rendered retaining b
  assert.ok(boxes.some(b=>Math.abs(b.min.y-(-1.55+.016-.19/2))<.001));
  assert.ok(boxes.some(b=>b.min.y< -1.6&&b.max.y>2.4),'the post must enter the footing and connect to the actual high sign');
 });
+
+test('summit humans use existing deck anchors and nearest shared ready model budget; no low-tier or unprepared mount',()=>{
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(),mounted=[],disposed=[];let ready=false;const library={isHumanPrepared:(key,mode)=>ready&&mode==='screen',mountPreparedHuman(key,mode){assert.ok(ready&&mode==='screen');const body=new T.Group();body.name='vRide roadside '+key;mounted.push(body);return {body,animate(){},dispose(){disposed.push(body);}};}};
+ const TT={...T,TextureLoader:class {load(url,done){done();return new T.Texture();}}};
+ const series=createPassSeries(TT,{scene,graph:g,frameAt,clear,detail:35});series.setHumanModels(library);const event=series.plan.find(x=>x.kind==='summit');camera.position.set(event.f.x,event.f.y+1.5,event.f.z);series.update(event.f,camera,0,'screen');assert.equal(series.humanCount(),0);assert.equal(mounted.length,0);
+ const anchors=[];scene.traverse(o=>{if(o.name==='Summit spectator anchor')anchors.push(o);});assert.ok(anchors.length>=2);const original=anchors.map(o=>[o.uuid,...o.position.toArray()]);assert.ok(anchors.every(o=>Math.abs(o.position.x)>5.3));ready=true;series.update(event.f,camera,.2,'screen');assert.equal(series.humanCount(),1);assert.equal(mounted.length,1);assert.deepEqual(anchors.map(o=>[o.uuid,...o.position.toArray()]),original);
+ const active=anchors.find(p=>p.children.includes(mounted[0]));assert.ok(active&&active.visible);assert.equal(active.rotation.y,active.position.x>0?-Math.PI/2:Math.PI/2);assert.equal(active.position.y,-.006);series.update(event.f,camera,1,'composer');assert.equal(series.humanCount(),0);assert.equal(mounted[0].visible,false);
+ assert.ok(active.visible && active.children.some(c=>c.isMesh && c.visible), 'atlas fills in until composer model is ready');
+ series.setDetail(20);series.update(event.f,camera,2,'screen');assert.equal(series.humanCount(),0);assert.ok(disposed.includes(mounted[0]));assert.deepEqual(anchors.map(o=>[o.uuid,...o.position.toArray()]),original);
+});
+test('high-tier summit keeps existing distant atlas, nearby real people replace the same planes only while inside cap',()=>{
+ class FakeLoader{load(url,done){const texture=new T.Texture();done(texture);return texture;}}
+ const TT={...T,TextureLoader:FakeLoader},scene=new T.Scene(),camera=new T.PerspectiveCamera(),models=[];
+ const series=createPassSeries(TT,{scene,graph:g,frameAt,clear,detail:80});series.setHumanModels({isHumanPrepared:()=>true,mountPreparedHuman(key){const body=new T.Group();body.name='vRide roadside '+key;models.push(body);return {body,animate(){},dispose(){}};}});const event=series.plan.find(x=>x.kind==='summit');const far={x:event.f.x+event.f.tx*77,z:event.f.z+event.f.tz*77};camera.position.set(far.x,event.f.y+1.5,far.z);series.update(far,camera,0,'composer');assert.equal(series.humanCount(),0);assert.equal(models.length,0);const anchors=[];scene.traverse(o=>{if(o.name==='Summit spectator anchor')anchors.push(o);});assert.ok(anchors.length>=2&&anchors.some(p=>p.visible&&p.children.some(m=>m.isMesh&&m.visible)));
+ camera.position.set(event.f.x,event.f.y+1.5,event.f.z);for(let i=0;i<6;i++)series.update(event.f,camera,1+i*.2,'composer');assert.equal(series.humanCount(),Math.min(4,anchors.length));assert.ok(anchors.filter(p=>p.children.some(m=>m.name.startsWith('vRide roadside')&&m.visible)).every(p=>p.children.filter(m=>m.isMesh).every(m=>!m.visible)));series.update(far,camera,3,'composer');assert.equal(series.humanCount(),0);assert.ok(anchors.some(p=>p.visible&&p.children.some(m=>m.isMesh&&m.visible)));
+});

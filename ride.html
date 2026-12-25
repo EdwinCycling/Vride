@@ -1996,7 +1996,7 @@ import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './asset
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife } from './assets/ride-roadside-life.js?v=12';
+import { createRoadsideLife } from './assets/ride-roadside-life.js?v=14';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=3';
@@ -2009,6 +2009,7 @@ import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets
 import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
 import { planBorderlandsFieldMargins } from './assets/borderlands-field-margins.mjs?v=1';
 import { planTuscanGatewayPlantings } from './assets/tuscan-gateway-plantings.mjs?v=1';
+import { planTuscanScree,mountTuscanScree } from './assets/tuscan-scree.mjs?v=1';
 import { coastalGroundMask, buildCoastalGroundTexture, patchCoastalGroundShading } from './assets/coastal-ground.mjs?v=1';
 import { buildCoastalReliefTerrain } from './assets/coastal-relief.mjs?v=1';
 import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=11';
@@ -2035,6 +2036,7 @@ import {mountOwnerOriginalImportControls} from './assets/owner-original-import-u
 import {createStravaPreviewIntroController,mountStravaPreviewIntro} from './assets/strava-preview-intro.mjs?v=1';
 import { patchSaharaDuneShading } from './assets/sahara-dune-shading.js?v=2';
 import { patchWindCanyonRockShading } from './assets/wind-canyon-rock-shading.js?v=1';
+import { patchTuscanCliffShading } from './assets/tuscan-cliff-shading.mjs?v=1';
 import { saharaDuneRelief, saharaRidingGround } from './assets/sahara-dunes.js';
 import { shapeWindCanyonBedding } from './assets/wind-canyon-bedding.js?v=1';
 import { windCanyonVergeWidth } from './assets/wind-canyon-verge.js';
@@ -2051,7 +2053,7 @@ import {softenTuscanGatewayEscarpment} from './assets/tuscan-gateway-escarpment.
 import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs';
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
-import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=2';
+import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=4';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=5';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -2068,7 +2070,7 @@ import { warmupPlan,formatWarmupFinish,warmupLabel,warmupMetric,createWarmupCade
 import { getPienzaClimbs, getConnectorClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=4';
 import { mountClimbEventHud } from './assets/climb-event-ui.js?v=4';
 import { summarizeClimbTelemetry, resolveClimbResultMetrics, routeMapZoom, climbHeightGained } from './assets/climb-telemetry.mjs?v=1';
-import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions } from './assets/mountain-pass.js';
+import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGroundSampler } from './assets/mountain-pass.js?v=1';
 import { mountRaceHud } from './assets/race-hud.js?v=3';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=1';
 import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=7';
@@ -2094,6 +2096,7 @@ import { softenStelvioReturnCliffs } from './assets/stelvio-return-cliffs.js?v=1
 import { shapePienzaHills, createPienzaRegion, shapeTuscanConnectorValley, shapePienzaValleyShoulders } from './assets/pienza-hills-bedding.mjs?v=3';
 import { buildTuscanViaducts, PIENZA_CLOSE_CROSSINGS, BORDERLANDS_SOURCE_CROSSING, BAY_COAST_VIADUCT, COAST_LEUVEN_VIADUCTS, BAY_EAST_COAST_VIADUCT, BORDERLANDS_CLOSURE_CROSSING } from './assets/tuscan-connector-viaduct.mjs?v=3';
 import { createViaductMaterials, decorateViaductGeometry } from './assets/viaduct-surface.mjs?v=1';
+import { planStelvioGuardrailRun } from './assets/stelvio-guardrail.mjs?v=1';
 import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=2';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround, terrainHeightAt } from './assets/world-mountain-terrain.js?v=9';
 import { BORDERLANDS_CONNECTOR_IDS } from './assets/borderlands-pienza-links.js?v=1';
@@ -2386,6 +2389,7 @@ $('c').addEventListener('webglcontextlost', e => {
 });
 
 const scene = new THREE.Scene();
+let roadsideLife=null;
 const nearTreeLOD=createNearTreeLayer(THREE,scene,{canvas2d,detail:new URLSearchParams(location.search).get('theme')==='christmas'?0:settings.graphicsDetail,shadows:activeGraphicsProfile.treeShadowsEnabled});
 const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.05, 9000);
 scene.add(camera);
@@ -4361,6 +4365,7 @@ const landscapeFields = landscapeArt ? makeFieldMap(THREE, canvas2d) : null;
 const canyonRockVisualEnabled={value:1};
 const coastalGroundEnabled={value:1};
 const coastalGroundTexture=WORLD_ROUTE&&!XMAS?buildCoastalGroundTexture({samples:worldRouteSamples,shore:worldShorelineZ,ground:meshH,nearest:nearRoad,relief:(x,z)=>coastalReliefTerrain?.deltaAt(x,z)??0,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||coastDryWaterMask?.(x,z)}):null;
+const tuscanCliffVisualEnabled={value:1};
 terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
   s.uniforms.uBourgSnowGuard = {value:(BOURG || TELEGRAPHE || CROIX || FRANCE_QA) && !XMAS ? 1 : 0};
   s.uniforms.uRock = { value: rockMap }; s.uniforms.uSand = { value: imgTex(imgGravel,true) }; s.uniforms.uSunAmt = uSunAmt; s.uniforms.uHazeCol = { value: hazeCol };
@@ -4399,6 +4404,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
   if (WORLD_ROUTE && !XMAS) patchSaharaDuneShading(s,THREE,worldRouteSamples);
   if (landscapeArt) patchLandscapeShader(s, THREE, landscapeFields, landscapeZones, true);
   if (WORLD_ROUTE && !XMAS) patchWindCanyonRockShading(s,THREE,worldRouteSamples,canyonRockVisualEnabled);
+  if(WORLD_ROUTE&&!XMAS&&worldRouteGraph.segments.some(segment=>segment.bayPienzaReview?.id==='bay-to-pienza-high'))patchTuscanCliffShading(s,tuscanCliffVisualEnabled);
   if(coastalGroundTexture)patchCoastalGroundShading(s,THREE,coastalGroundTexture,coastalGroundEnabled);
 };
 // Share the terrain attributes across spatial tiles, so only visible terrain is drawn.
@@ -5002,6 +5008,7 @@ if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven'){
  document.documentElement.dataset.leuven=JSON.stringify({houses:leuvenNeighborhood.buildings.length,facades:leuvenNeighborhood.buildings.filter(a=>a.station<1200).map(a=>({m:+a.station.toFixed(1),kind:a.design.profile,roof:a.design.roof,stories:a.design.stories,x:a.x,z:a.z})),branches:leuvenNeighborhood.branches,lamps:leuvenNeighborhood.lamps.length,squares:leuvenNeighborhood.squares.length,places:[...leuvenNeighborhood.villageNodes,...leuvenNeighborhood.secondary].map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z})),animals:leuvenNeighborhood.animals.map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z}))});
 }
 let nextHabitatLayer = null;
+let tuscanScreeLayer=null;
 if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
   const localRoute = WORLD_ROUTE ? worldRouteGraph.segments : [{id:'alpine-valley-woods',kind:'foothills',lengthMeters:LEN,mapPoints:P.map(p=>[p.x,p.z])}];
   // The standalone world has mapped road points: use the adjacent projected chords, not just
@@ -5043,6 +5050,11 @@ if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
    if(WORLD_ROUTE&&settlementCreek&&!XMAS){
     const gatewayPlantings=planTuscanGatewayPlantings({samples:worldRouteSamples,sites:settlementSites,nearest:nearRoad,ground:meshH,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:[...settlementFootprints,...sharedLandscapeOccupancy,...placements]});
     placements.push(...gatewayPlantings);
+    const screeWater=(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z);
+    const scree=planTuscanScree({samples:worldRouteSamples,nearest:nearRoad,ground:meshH,water:screeWater,occupied:[...settlementFootprints,...sharedLandscapeOccupancy,...placements,...(drySceneryPlan?.rocks??[])]});
+    tuscanScreeLayer=mountTuscanScree(THREE,scene,scree,rockMap);
+    tuscanScreeLayer?.setDetail(settings.graphicsDetail);
+    if(testTrainerEnabled&&localTestParams?.get('audit')==='tuscan-scree')window.__qaTuscanScree=()=>({placements:scree,...tuscanScreeLayer?.stats()});
     if(testTrainerEnabled&&localTestParams?.get('audit')==='tuscan-gateway')window.__qaTuscanGateway=()=>gatewayPlantings;
    }
    nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
@@ -7226,6 +7238,8 @@ reportBootProgress('trees', 84, 'Planting trees');
   } else if (WORLD_ROUTE) {
     // Scenic alpine/coastal timber huts & alpine guard rails on World Route
     const worldHuts = [], guardSpots = [];
+    // The visible shoulders include the support triangles above the bare terrain.
+    const guardGround = passGroundSampler(THREE, scene, meshH);
     for (const segment of worldRouteGraph.segments) {
       if (segment.logicalOnly || segment.kind === 'trail' || segment.kind === 'sand' || segment.kind === 'track') continue;
       const sample = createPolylineSampler(segment.mapPoints);
@@ -7242,13 +7256,13 @@ reportBootProgress('trees', 84, 'Planting trees');
         worldHuts.push([hx, hz, hy, Math.atan2(-dz / length, dx / length), slope]);
       }
       if (alpine) {
-        for (let ratio = 0.06; ratio < 0.94 && guardSpots.length < 48; ratio += 0.032) {
-          const p = sample(ratio), before = sample(Math.max(0, ratio - 0.001)), after = sample(Math.min(1, ratio + 0.001));
-          const dx = after[0] - before[0], dz = after[1] - before[1], length = Math.hypot(dx, dz) || 1;
-          const side = Math.round(ratio * 100) % 2 === 0 ? 1 : -1;
-          const gx = p[0] - dz / length * 4.65 * side, gz = p[1] + dx / length * 4.65 * side, gy = meshH(gx, gz);
-          const nr = nearRoad(gx, gz);
-          if (nr && nr.d > 3.9 && Math.abs(gy - nr.y) < 1.2) guardSpots.push([gx, gy, gz, Math.atan2(-dz / length, dx / length)]);
+        for (let ratio = 0.06; ratio < 0.94 && guardSpots.length < 432; ratio += 0.032) {
+          const p=sample(ratio), nr=nearRoad(p[0],p[1],8);
+          if (!nr || nr.d>.7 || worldRouteSamples[nr.i]?.segmentId!==segment.id) continue;
+          const a=worldRouteSamples[nr.i],b=worldRouteSamples[nr.i+1];
+          if (!a || !b || b.segmentId !== segment.id) continue;
+          const panels=planStelvioGuardrailRun({segmentId:segment.id,station:nr.segmentProgressMeters,center:{x:nr.x,y:nr.y,z:nr.z,tx:b.x-a.x,tz:b.z-a.z},index:worldRoadIndex,groundHeight:guardGround});
+          guardSpots.push(...panels);
         }
       }
     }
@@ -7267,13 +7281,25 @@ reportBootProgress('trees', 84, 'Planting trees');
       sceneryLodTargets.push({ mesh: walls, maxCount: worldHuts.length, kind: 'prop' }, { mesh: roofs, maxCount: worldHuts.length, kind: 'prop' });
     }
     if (guardSpots.length) {
-      const guards = new THREE.InstancedMesh(makeFenceSegmentGeo(), new THREE.MeshStandardMaterial({ color: 0x6f5a44, roughness: 0.94 }), guardSpots.length);
-      guardSpots.forEach(([x, y, z, yaw], idx) => {
-        q.setFromAxisAngle(up, yaw);
-        guards.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.05, z), q, sc.set(1.1, 0.92, 1)));
+      // Contiguous metal panels follow the slope, each with two separately grounded posts.
+      const profile=[[-.16,-.05],[-.10,.08],[0,-.045],[.10,.08],[.16,-.05]],verts=[];
+      for(let j=1;j<profile.length;j++){
+        const [ya,za]=profile[j-1],[yb,zb]=profile[j];
+        verts.push(-.5,ya,za,.5,ya,za,.5,yb,zb,-.5,ya,za,.5,yb,zb,-.5,yb,zb);
+      }
+      const beamGeo=new THREE.BufferGeometry();beamGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));beamGeo.computeVertexNormals();
+      const guards=new THREE.InstancedMesh(beamGeo,new THREE.MeshStandardMaterial({color:0x9da5a6,roughness:.7,metalness:.35,side:THREE.DoubleSide}),guardSpots.length);
+      const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.11,1.02,.12).translate(0,.39,0),new THREE.MeshStandardMaterial({color:0x929999,roughness:.82,metalness:.22}),guardSpots.length*2);
+      const beamDirection=new V3(),beamRight=new V3(),beamUp=new V3(),beamBasis=new THREE.Matrix4();
+      guardSpots.forEach(({a,b,feet,side},idx)=>{
+        const start=side===1?a:b,end=side===1?b:a;
+        beamDirection.set(end.x-start.x,end.y-start.y,end.z-start.z);const length=beamDirection.length();beamDirection.normalize();beamRight.crossVectors(beamDirection,up).normalize();beamUp.crossVectors(beamRight,beamDirection).normalize();q.setFromRotationMatrix(beamBasis.makeBasis(beamDirection,beamUp,beamRight));
+        guards.setMatrixAt(idx,m4.compose(ps.set((a.x+b.x)/2,(a.y+b.y)/2+.77,(a.z+b.z)/2),q,sc.set(length,1,1)));
+        feet.forEach((foot,i)=>{q.setFromAxisAngle(up,Math.atan2(-(b.z-a.z),b.x-a.x));posts.setMatrixAt(idx*2+i,m4.compose(ps.set(foot.x,foot.y,foot.z),q,sc.set(1,1,1)));});
       });
-      guards.castShadow = true; guards.receiveShadow = true; guards.frustumCulled = false; guards.userData.maxInstanceCount = guardSpots.length;
-      scene.add(guards); sceneryLodTargets.push({ mesh: guards, maxCount: guardSpots.length, kind: 'prop' });
+      guards.name='Stelvio visual galvanized roadside beams';posts.name='Stelvio rooted roadside posts';
+      for(const m of [guards,posts]){m.castShadow=true;m.receiveShadow=true;m.computeBoundingSphere();m.userData.maxInstanceCount=m.count;scene.add(m);sceneryLodTargets.push({mesh:m,maxCount:m.count,kind:'prop',groupSize:m===posts?2:1});}
+      if(testTrainerEnabled)document.documentElement.dataset.stelvioGuardrails=JSON.stringify(guardSpots);
     }
   }
 }
@@ -7896,6 +7922,7 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
   const profile = graphicsProfile(detail, { devicePixelRatio: window.devicePixelRatio || 1, worldRoute: WORLD_ROUTE });
   nextHabitatLayer?.setDetail(detail);
   dryStoneLayer?.setDetail(detail);
+  tuscanScreeLayer?.setDetail(detail);
   dryPalmKit?.setDetail(detail);
   for(const material of regionalRoadDressing.values())material.setDetail(detail);
   leuvenNeighborhoodLayer?.setDetail(detail);
@@ -7963,7 +7990,8 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
 
   for (const target of sceneryLodTargets) {
     const density = target.kind === 'prop' ? profile.propDensity : profile.sceneryDensity;
-    target.mesh.count = Math.max(0, Math.min(target.maxCount, Math.round(target.maxCount * density)));
+    const groupSize = target.groupSize ?? 1;
+    target.mesh.count = Math.max(0, Math.min(target.maxCount, groupSize * Math.round(target.maxCount / groupSize * density)));
   }
   if (meadowMesh && meadowMaxCount > 0) {
     meadowMesh.geometry.instanceCount = Math.max(0, Math.min(meadowMaxCount, Math.round(meadowMaxCount * profile.meadowDensity)));
@@ -9472,6 +9500,10 @@ $('graphicsDetailSetting').oninput = event => {
 $('graphicsDetailSetting').onchange = event => {
   applyGraphicsDetail(event.target.value, { commitShadowMap: true });
   saveSettings();
+  if(!window.icsaActivity || window.icsaActivity.paused) {
+    void warmNearbyTrees();
+    void warmRoadsideHumans().catch(()=>{});
+  }
 };
 $('detailLevel').onchange = event => { settings.detail = event.target.value; saveSettings(); renderMetricChoices(); renderMetrics(); };
 $('handlebarMetricCount').onchange = event => {
@@ -9834,6 +9866,7 @@ function startActivityOrWaitForPedaling() {
   warmupPowerGate.arm(pedalStartThresholdWatts);
   pedalStartWaitingSince = performance.now();
   waitingForPedalStart = true;
+  void warmRoadsideHumans().catch(()=>{});
   traceRide('pedal-wait',{threshold:pedalStartThresholdWatts});
   renderPedalStartPrompt();
   return true;
@@ -12664,7 +12697,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     $('showAllMetrics').hidden = false;
     if (worldSelectedTrial) { $('timeTrialHudName').textContent = window.ICSA_I18N?.t(worldSelectedTrial.name) || worldSelectedTrial.name; $('timeTrialHudKind').textContent = worldTranslate('TIME TRIAL · START → FINISH · {category}', { category: worldTranslate(worldSelectedTrial.category === 'flat' ? 'Flat' : worldSelectedTrial.category === 'hilly' ? 'Hilly' : 'Mountain') }); $('timeTrialHud').hidden = false; updateWorldRouteDisplay(); }
   };
-  $('pauseRide').onclick=()=>{if(!activity||activity.openCourseFinished)return;if(activity.paused){activity.pausedSeconds=(activity.pausedSeconds||0)+(Date.now()-(activity.pausedAt||Date.now()))/1000;activity.paused=false;activity.pausedAt=null;segment=performance.now();nativeEvidenceCapture.resume(segment)}else{snap();nativeEvidenceCapture.pause(segment);activity.paused=true;activity.pausedAt=Date.now();st.v=0;st.target=0;st.power=0}updateRideActionLabels();snap()};
+  $('pauseRide').onclick=()=>{if(!activity||activity.openCourseFinished)return;if(activity.paused){activity.pausedSeconds=(activity.pausedSeconds||0)+(Date.now()-(activity.pausedAt||Date.now()))/1000;activity.paused=false;activity.pausedAt=null;segment=performance.now();nativeEvidenceCapture.resume(segment)}else{snap();nativeEvidenceCapture.pause(segment);activity.paused=true;activity.pausedAt=Date.now();st.v=0;st.target=0;st.power=0;void warmRoadsideHumans().catch(()=>{})}updateRideActionLabels();snap()};
   if (WORLD_ROUTE) {
     const turnButton = $('turnWorldAround'), language = window.ICSA_I18N?.language || 'en';
     turnButton.hidden = !!worldRouteChoice.routeId;
@@ -13178,7 +13211,7 @@ function rideCornerPoint(meters) {
   const a = P[index % N], b = P[LOOP_ROUTE ? (index + 1) % N : Math.min(N - 1, index + 1)], t = fraction - index;
   return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
 }
-const roadsideLife = createRoadsideLife(THREE,{
+roadsideLife = createRoadsideLife(THREE,{
   scene,
   roadAt:(distance, position)=>{
     if(FRANCE_QA){
@@ -13194,6 +13227,22 @@ const roadsideLife = createRoadsideLife(THREE,{
   roadClearance:(x,z)=>nearRoad(x,z,16)?.d ?? Infinity,
   isWater:(x,z)=>WORLD_ROUTE && pinePondContains(x,z,1)
 });
+mountainPassSeries?.setHumanModels(roadsideLife);
+// Only the existing three real people models, prepared before moving. Keep
+// ordinary fallback actors if a model or its exact graphics pipeline isn't ready.
+function warmNearbyTrees(){
+  if (XMAS || settings.graphicsDetail < 35) return;
+  const target = activeGraphicsProfile.composerEnabled && composer ? composer.readBuffer : null;
+  return nearTreeLOD.preparePrograms(renderer, camera, settings.graphicsDetail, target).catch(() => false);
+}
+async function warmRoadsideHumans(){
+ if(!roadsideLife||XMAS||settings.graphicsDetail<35||window.icsaActivity&&!window.icsaActivity.paused)return {skipped:true};
+ const target=activeGraphicsProfile.composerEnabled&&composer?composer.readBuffer:null;
+ const result=await roadsideLife.prepareHumans(renderer,camera,settings.graphicsDetail,target,{deadlineMs:window.icsaActivity?.paused ? 6500 : 2000,canCompile:()=>!window.icsaActivity||window.icsaActivity.paused});
+ if(testTrainerEnabled&&localTestParams?.get('audit')==='human-lod')document.documentElement.dataset.roadsideHumanWarmup=JSON.stringify(result);
+ return result;
+}
+
 let wildlifeSurfaceCache;
 function crossingRoadHeight(station,lateral){
  if(wildlifeSurfaceCache?.station!==station||wildlifeSurfaceCache?.runtime!==worldRouteRuntime)
@@ -14015,6 +14064,7 @@ function tick() {
   }
   nextHabitatLayer?.update(camera.position.x,camera.position.z);
   dryStoneLayer?.update(camera.position.x,camera.position.z);
+  tuscanScreeLayer?.update(camera.position.x,camera.position.z);
   leuvenNeighborhoodLayer?.update(camera.position.x,camera.position.z);
   leuvenLandmarksLayer?.update(camera.position.x,camera.position.z);
   regionalSetLayer?.update(pose.p,uTime.value);
@@ -14061,11 +14111,12 @@ function tick() {
 
   if (first) reportBootProgress('first-render', 98, 'Rendering the ride scene');
   const renderStartedAt = performance.now();
-  mountainPassSeries?.update(pose.p,camera,uTime.value);
+  const humanPipeline=activeGraphicsProfile.composerEnabled&&composer?'composer':'screen';
+  const summitHumanCount=mountainPassSeries?.update(pose.p,camera,uTime.value,humanPipeline)??0;
   franceSceneryLayer?.animate(uTime.value,st.s);
   const ride = window.icsaActivity;
   roadsideLife.update({rideId:ride?.id,position:WORLD_ROUTE||FRANCE_QA?st.s:st.dist,detail:settings.graphicsDetail,time:uTime.value,
-    region:FRANCE_QA?'alpine':wildlifeRegion(WORLD_ROUTE?worldRouteRuntime.getState().segmentId??'':''),crossing:crossingOnWorld(ride,paused),surfaceKey:FRANCE_QA?franceTerrainKey():null,
+    region:FRANCE_QA?'alpine':wildlifeRegion(WORLD_ROUTE?worldRouteRuntime.getState().segmentId??'':''),crossing:crossingOnWorld(ride,paused),surfaceKey:FRANCE_QA?franceTerrainKey():null,humanPipeline,humanReservation:summitHumanCount,
     maxMeters:worldSelectedTrial?.distanceMeters ?? (WORLD_ROUTE || LOOP_ROUTE ? Infinity : LEN)});
   if(testTrainerEnabled){document.documentElement.dataset.roadsideLife = String(roadsideLife.visibleActors());document.documentElement.dataset.wildlifeCrossing=String(roadsideLife.crossingActive());if(localTestParams?.get('audit')==='wildlife')document.documentElement.dataset.wildlifeAudit=JSON.stringify(roadsideLife.audit());}
   const frameRenderAt=recordPacing?performance.now():0;
@@ -14135,6 +14186,10 @@ function lightOpponent(model,lamp){
  if(model.rideLights)model.rideLights.visible=lamp>.08&&model.root.visible;
 }
 
+// All ride-state and start activity dependencies are initialized before this optional await.
+// A rider who starts during preload keeps the existing fallback and never waits on model compilation.
+if (COURSE_PARAM || WORLD_ROUTE) void warmNearbyTrees();
+if(!XMAS&&(COURSE_PARAM||WORLD_ROUTE)&&settings.graphicsDetail>=35){reportBootProgress('nearby-people',97,'Preparing nearby spectators');await warmRoadsideHumans();}
 restoreStravaSettingsReturn();
 initRideGpxMap();
 tick();

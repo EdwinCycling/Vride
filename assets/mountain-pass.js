@@ -1,5 +1,6 @@
 import {planPassFurniture,layoutFrame,standalonePassGraph,vergeClearance} from './mountain-pass-plan.js';
 import {createPassWorkshop} from './mountain-pass-art.js';
+import {humanLodPolicy,selectNearbyHumans} from './roadside-human-lod.mjs?v=2';
 export function passDetail(n){
   const level=Math.min(100,Math.max(0,Number(n)||0));
   return {range:128+1.12*level,trim:level>=25,people:level>=62,peopleRange:53+.65*level};
@@ -23,55 +24,76 @@ export function passGroundSampler(T,scene,base){
 }
 export function createPassSeries(T,{scene,graph,frameAt,ground,clear,language,detail=65}){
   const plan=planPassFurniture(graph,frameAt,{ground:passGroundSampler(T,scene,ground),clear}),art=createPassWorkshop(T,language),made=new Map();
-  let lod=passDetail(detail),lastX=1e10,lastZ=1e10,dirty=true,t=0,atlas=null,material=null,atlasOK=false;
-  const geometryByVariant=new Map(),normal=new T.Vector3(),eye=new T.Vector3();
-  function installPeople(assembly){
+  let lod=passDetail(detail),level=detail,lastX=1e10,lastZ=1e10,dirty=true,t=0,atlas=null,material=null,atlasOK=false,humans=null,humanCount=0,lastMount=-Infinity;
+  const geometryByVariant=new Map(),normal=new T.Vector3(),eye=new T.Vector3(),active=new Set();
+  function ensurePeople(assembly){
     if(assembly.people || !assembly.fans.length)return;
+    assembly.people=assembly.fans.map(spec=>{
+      const pivot=new T.Group();pivot.position.set(...spec.position);pivot.name='Summit spectator anchor';spec.root.add(pivot);
+      pivot.getWorldPosition(eye);
+      return {pivot,spec,spot:{x:eye.x,z:eye.z},human:{key:spec.variant%2?'wave':'clap',enabled:false},model:null,rich:null,phase:spec.phase};
+    });
+  }
+  function installAtlas(assembly){
+    ensurePeople(assembly);if(!assembly.people?.length)return;
     if(!atlas){
-      // Original photographed-style RGBA atlas, requested only at a visible summit on higher detail tiers.
+      // Original photographed-style RGBA atlas only at visible summits/high detail.
       atlas=new T.TextureLoader().load(new URL('./mountain-pass-spectators.webp',import.meta.url).href,()=>{atlasOK=true;dirty=true;},undefined,()=>{atlasOK=false;});
       atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4;
       material=new T.MeshBasicMaterial({map:atlas,alphaTest:.60,side:T.DoubleSide,toneMapped:true,color:0xefefed});material.shadowSide=T.FrontSide;
     }
-    assembly.people=assembly.fans.map(spec=>{
+    for(const p of assembly.people){if(p.model)continue;const spec=p.spec;
       let geometry=geometryByVariant.get(spec.variant);
       const h=[1.80,1.93,1.84,1.88][spec.variant];
       if(!geometry){geometry=new T.PlaneGeometry(h*384/1024,h);
         geometry.translate(0,h*(.5-(1024-984)/1024),0);
         const uv=geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,(uv.getX(i)+spec.variant)/4);
         geometryByVariant.set(spec.variant,geometry);}
-      const pivot=new T.Group();pivot.position.set(...spec.position);spec.root.add(pivot);
-      const model=new T.Mesh(geometry,material);model.scale.x=spec.mirror?-1:1;model.receiveShadow=false;model.castShadow=true;pivot.add(model);
-      return {pivot,model,phase:spec.phase};
-    });
+      const model=new T.Mesh(geometry,material);model.scale.x=spec.mirror?-1:1;model.receiveShadow=false;model.castShadow=true;p.pivot.add(model);p.model=model;
+    }
   }
-  const active=new Set();
-  function setDetail(value){lod=passDetail(value);dirty=true;}
-  function update(position,cam,time=0){
+  function dropRich(p){if(!p.rich)return;p.pivot.remove(p.rich.body);p.rich.dispose?.();p.rich=null;p.human.enabled=false;}
+  function setHumanModels(value){humans=value;dirty=true;}
+  function setDetail(value){level=value;lod=passDetail(value);dirty=true;}
+  function update(position,cam,time=0,pipeline='screen'){
     t=time;
-    const dist=Math.hypot(position.x-lastX,position.z-lastZ);
+    const policy=humanLodPolicy(level),dist=Math.hypot(position.x-lastX,position.z-lastZ);
     if(dirty||dist>2.8){
       lastX=position.x;lastZ=position.z;dirty=false;active.clear();
       for(const entry of plan){
         const d=Math.hypot(entry.f.x-position.x,entry.f.z-position.z);
         let a=made.get(entry);
-        if(d>lod.range){if(a)a.group.visible=false;continue;}
+        if(d>lod.range){if(a){a.group.visible=false;for(const p of a.people??[])dropRich(p);}continue;}
         if(!a){a=art.build(entry);scene.add(a.group);made.set(entry,a);}
         a.group.visible=true;a.trim.visible=lod.trim;
-        if(lod.people&&d<lod.peopleRange&&a.fans.length){installPeople(a);if(atlasOK)active.add(a);}
-        for(const p of a.people??[])p.pivot.visible=active.has(a);
+        if(a.fans.length&&((lod.people&&d<lod.peopleRange)||(policy.cap>0&&d<policy.release+20))){ensurePeople(a);active.add(a);if(d<lod.peopleRange)installAtlas(a);}
+        for(const p of a.people??[]){if(!active.has(a)){dropRich(p);p.pivot.visible=false;}}
       }
     }
-    if(!cam||!active.size)return;
-    for(const a of active)for(const p of a.people){
-      // Cylindrical billboards keep their feet planted and face the moving viewer, not a tilted view-plane;
-      // a very slight shift of the shoulders reads as a living crowd rather than synchronized flapping cards.
+    humanCount=0;if(!cam||!active.size)return humanCount;
+    const candidates=[...active].flatMap(a=>a.people??[]),want=new Set(selectNearbyHumans(candidates,position,level,key=>humans?.isHumanPrepared(key,pipeline)===true));
+    for(const p of candidates)if(p.human.enabled&&!want.has(p)){p.human.enabled=false;if(p.rich)p.rich.body.visible=false;}
+    let mountedNew=false;
+    for(const p of want){if(p.human.enabled)continue;if(!p.rich){if(mountedNew||time>=lastMount&&time-lastMount<.12)continue;const model=humans?.mountPreparedHuman(p.human.key,pipeline);if(!model)continue;p.rich=model;p.pivot.add(model.body);mountedNew=true;lastMount=time;}
+      p.human.enabled=true;p.rich.body.visible=true;
+    }
+    for(const a of active)for(const p of a.people??[]){
+      if(p.human.enabled){humanCount++;p.pivot.visible=true;if(p.model)p.model.visible=false;
+        // Exact road-facing yaw on the existing guarded deck, never a camera-facing body.
+        p.pivot.rotation.y=p.spec.position[0]>0?-Math.PI/2:Math.PI/2;p.rich.animate(t+p.phase,Math.max(0,1-Math.hypot(p.spot.x-position.x,p.spot.z-position.z)/23));continue;}
+      if(p.rich&&Math.hypot(p.spot.x-position.x,p.spot.z-position.z)>policy.release+12)dropRich(p);
+      // Leave the photographed crowd in place while the new shader pipeline prepares.
+      const distance = Math.hypot(p.spot.x-position.x,p.spot.z-position.z);
+      const showAtlas = atlasOK && p.model && distance < (lod.people ? lod.peopleRange + 12 : policy.radius);
+      p.pivot.visible=!!showAtlas;if(!showAtlas)continue;p.model.visible=true;
+      // Existing distant cylindrical billboard with exact rooted foot and original movement.
       p.pivot.getWorldPosition(eye);normal.set(cam.position.x-eye.x,0,cam.position.z-eye.z);
       p.pivot.rotation.y=Math.atan2(normal.x,normal.z)-a.group.rotation.y-p.pivot.parent.rotation.y;
       p.model.rotation.z=Math.sin(t*.92+p.phase)*.0085;
     }
+    return humanCount;
   }
-  return {plan,update,setDetail};
+  return {plan,update,setDetail,setHumanModels,humanCount:()=>humanCount};
 }
 export function mountainWorldOptions(graph,layouts,roadIndex,ground){
   return {graph,ground,clear:(x,z,r)=>vergeClearance(roadIndex,x,z,r),frameAt:(id,s)=>layoutFrame(layouts.get(id),s)};

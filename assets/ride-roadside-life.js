@@ -1,4 +1,5 @@
-import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=6';
+import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=7';
+import { HUMAN_MODEL_KEYS,humanLodPolicy,selectNearbyHumans } from './roadside-human-lod.mjs?v=2';
 import { createSheepVisualKit } from './sheep-visual-kit.mjs?v=1';
 import { crossingCandidates, validateWildlifeCrossing, wildlifeCrossingPose, wildlifeFlyoverPose, WILDLIFE_CROSSING, WILDLIFE_FLYOVER_SECONDS } from './ride-wildlife-crossing.js?v=2';
 export const ROADSIDE_LIFE_SPACING = 340;
@@ -41,7 +42,7 @@ export function roadsideLifeBudget(detail) {
   return d<25?{maxActors:3,rear:24,ahead:145}:d<65?{maxActors:6,rear:36,ahead:215}:{maxActors:9,rear:45,ahead:275};
 }
 
-export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>Infinity,isWater=()=>false}) {
+export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>Infinity,isWater=()=>false,modelLibrary=null}) {
   const root=new T.Group(); root.name='Animated roadside life'; scene.add(root);
   const clothes=[0x963c41,0x34637b,0xdbbc80,0x4c5c43,0x45495f,0x713f68,0x36676a,0xe09564];
   const skins=[0xe9bb91,0x9b6551,0xc58b66,0xb5774e];
@@ -51,11 +52,11 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     bird:new T.SphereGeometry(1,6,4)
   };
   const materials=new Map(), active=new Map();
-  let activeRide=null,lastPosition=Infinity,lastDetail=null,lastRegion=null,lastSurfaceKey=null,dirtyModels=false;
+  let activeRide=null,lastPosition=Infinity,lastDetail=null,lastRegion=null,lastSurfaceKey=null,dirtyModels=false,lastHumanMountAt=-Infinity,humanWarmPromise=null;
   let crossingRide=null,crossingRoute=null,activeCrossing=null,lastProbe=-Infinity;
   const seenCrossings=new Set();
   function clearCrossing(){if(!activeCrossing)return;root.remove(activeCrossing.actor.body);activeCrossing.actor.dispose?.();activeCrossing=null;}
-  const detailed=createDetailedRoadsideModels(T,()=>{dirtyModels=true;});
+  const detailed=modelLibrary??createDetailedRoadsideModels(T,key=>{if(!HUMAN_MODEL_KEYS.includes(key))dirtyModels=true;});
   const sheepVisuals=createSheepVisualKit(T);
   function drop(entry){root.remove(entry.group);for(const actor of entry.actors)actor.dispose?.();}
   function material(color){
@@ -97,6 +98,32 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       arm.rotation.z=feed?.28:.28+Math.sin(t*1.75)*.45;
       if(feed)arm.rotation.y=Math.sin(t*1.3)*.10;
     }};
+  }
+  function humanActor(seed,feed,key){
+    const base=person(seed,feed),fallback=base.body.children.map(child=>({child,visible:child.visible}));
+    const h={key,enabled:false,rich:null,fallback};base.body.name='Procedural roadside person';
+    return {body:base.body,human:h,animate(t,near){if(h.enabled){base.body.rotation.z=0;h.rich.animate(t,near);}else base.animate(t,near);},dispose(){h.rich?.dispose?.();}};
+  }
+  function showHuman(actor,enabled){const h=actor.human;if(!h||h.enabled===enabled)return;
+    if(enabled&&!h.rich){const model=detailed.mount(h.key);if(!model)return;h.rich=model;actor.body.add(model.body);}
+    if(!h.rich)return;h.enabled=enabled;for(const {child,visible} of h.fallback)child.visible=enabled?false:visible;h.rich.body.visible=enabled;
+    actor.body.name=enabled?h.rich.body.name:'Procedural roadside person';
+  }
+  function updateHumans(position,detail,pipeline,time,reserved=0){
+    const actors=[...active.values()].flatMap(entry=>entry.actors).filter(actor=>actor.human);if(!actors.length)return;
+    const origin=roadAt(position,position),wanted=new Set(selectNearbyHumans(actors,origin,detail,key=>detailed.isPrepared?.(key,pipeline)===true,humanLodPolicy(detail).cap-reserved));
+    for(const actor of actors)if(actor.human.enabled&&!wanted.has(actor))showHuman(actor,false);
+    // One new skeletal clone per update; already-mounted variants switch without allocating.
+    let mountedNew=false;for(const actor of wanted){if(actor.human.enabled)continue;if(!actor.human.rich&&(mountedNew||time>=lastHumanMountAt&&time-lastHumanMountAt<.12))continue;const wasMissing=!actor.human.rich;showHuman(actor,true);if(wasMissing&&actor.human.rich){mountedNew=true;lastHumanMountAt=time;}}
+  }
+  async function prepareHumans(renderer,camera,detail,target=null,{deadlineMs=2000,canCompile=()=>true}={}){
+    if(humanWarmPromise)return humanWarmPromise;
+    const policy=humanLodPolicy(detail);if(!policy.cap||!detailed.prepare||!renderer?.compileAsync)return {prepared:[],skipped:true};
+    humanWarmPromise=(async()=>{const start=performance.now(),ok=()=>performance.now()-start<deadlineMs&&canCompile(),prepared=[];
+    // Cell zero always has fans; feeder is an existing deterministic later task.
+    // Stage only these three person assets, not the animal set, and only while loading.
+    for(const key of HUMAN_MODEL_KEYS){if(!ok())break;const remaining=Math.max(1,deadlineMs-(performance.now()-start));let timer;const ready=await Promise.race([detailed.prepare(key,renderer,camera,scene,target,ok),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),remaining);})]);clearTimeout(timer);if(ready)prepared.push(key);}
+    return {prepared,elapsedMs:performance.now()-start};})();try{return await humanWarmPromise;}finally{humanWarmPromise=null;}
   }
   function animal(seed,species){
     const r=randomOf(seed);
@@ -163,26 +190,29 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       }
       if(!spot)continue;
       const key=feed?'feed':bird?(i%2===0?'buzzard':'kestrel'):wildlife?plan.species==='hare'?'hare':null:((i+(plan.kind==='feed'?1:plan.cell))%2===0?'clap':'wave');
-      const richer=key&&detail>=65&&i<3?detailed.mount(key):null;
-      const actor=richer??(wildlife?animal(rideId+':'+plan.cell+':'+i,plan.species):person(rideId+':'+plan.cell+':'+i,feed));
+      const richer=wildlife&&key&&detail>=65&&i<3?detailed.mount(key):null;
+      const seed=rideId+':'+plan.cell+':'+i;const actor=wildlife?(richer??animal(seed,plan.species)):humanActor(seed,feed,key);
       actor.body.position.set(spot.x,spot.y,spot.z);actor.body.rotation.y=spot.yaw;
       group.add(actor.body);actors.push({...actor,spot,at,bird,kestrel:!!richer&&key==='kestrel',usesGround:wildlife&&!bird,feed,wave:r()*6.28});
     }
     root.add(group);return {group,actors};
   }
   return {
-    update({rideId,position,detail,time,maxMeters=Infinity,region='',crossing,surfaceKey=null}){
+    prepareHumans,
+    isHumanPrepared:(key,pipeline)=>HUMAN_MODEL_KEYS.includes(key)&&detailed.isPrepared?.(key,pipeline)===true,
+    mountPreparedHuman:(key,pipeline)=>HUMAN_MODEL_KEYS.includes(key)&&detailed.isPrepared?.(key,pipeline)===true?detailed.mount(key):null,
+    update({rideId,position,detail,time,maxMeters=Infinity,region='',crossing,surfaceKey=null,humanPipeline=Number(detail)>=55?'composer':'screen',humanReservation=0}){
       if(crossingRide!==rideId){seenCrossings.clear();crossingRide=rideId;lastProbe=-Infinity;clearCrossing();}
       if(crossingRoute!==crossing?.routeKey){crossingRoute=crossing?.routeKey;lastProbe=-Infinity;clearCrossing();}
       if(!crossing||crossing.paused||!crossing.movingForward)clearCrossing();
       if(rideId!==activeRide || detail!==lastDetail || region!==lastRegion || surfaceKey!==lastSurfaceKey || dirtyModels){
         dirtyModels=false; for(const entry of active.values()) drop(entry);
-        active.clear();activeRide=rideId;lastDetail=detail;lastRegion=region;lastSurfaceKey=surfaceKey;lastPosition=Infinity;
+        active.clear();activeRide=rideId;lastDetail=detail;lastRegion=region;lastSurfaceKey=surfaceKey;lastPosition=Infinity;lastHumanMountAt=-Infinity;
       }
       root.visible=!!rideId;
       if(!rideId)return;
       const budget=roadsideLifeBudget(detail);
-      if(detail>=65) for(const key of ['feed','clap','wave','hare','buzzard','kestrel']) detailed.request(key);
+      if(detail>=65) for(const key of ['hare','buzzard','kestrel']) detailed.request(key);
       if(Math.abs(position-lastPosition)>4){
         lastPosition=position;
         const want=new Set();
@@ -194,6 +224,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
         }
         for(const [cell,entry] of active)if(!want.has(cell)){drop(entry);active.delete(cell);}
       }
+      updateHumans(position,detail,humanPipeline,time,humanReservation);
       if(crossing?.routeKey&&!crossing.paused&&crossing.movingForward&&Number.isFinite(time)){
         const limits=WILDLIFE_CROSSING;
         const standingActors=[...active.values()].reduce((count,entry)=>count+entry.actors.length,0);
@@ -242,6 +273,6 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     },
     visibleActors:()=>[...active.values()].reduce((sum,entry)=>sum+entry.actors.length,Number(!!activeCrossing)),
     crossingActive:()=>!!activeCrossing,
-    audit:()=>({models:[...active.values()].flatMap(e=>e.actors.map(x=>x.body.name||'procedural')),bidonStations:[...active.values()].flatMap(e=>e.actors.filter(a=>a.feed).map(a=>Math.round(a.at))),crossing:activeCrossing?.plan.type??null}),
+    audit:()=>({models:[...active.values()].flatMap(e=>e.actors.map(x=>x.body.name||'procedural')),bidonStations:[...active.values()].flatMap(e=>e.actors.filter(a=>a.feed).map(a=>Math.round(a.at))),crossing:activeCrossing?.plan.type??null,humanDetailed:[...active.values()].flatMap(e=>e.actors).filter(a=>a.human?.enabled).length}),
   };
 }
