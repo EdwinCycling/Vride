@@ -23,7 +23,7 @@ test('roof materials share one texture and do not grow the geometry',()=>{
 });
 test('wired only to ordinary Borderlands roof shapes, cache versions current, stone material has an async color fallback',()=>{
  const module=readFileSync(new URL('../assets/ride-settlement-kit.js',import.meta.url),'utf8'),ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- assert.match(module,/if\(style==='borderlands'&&\['tuesday-border-route','tuesday-border-close'\]\.includes\(site\.id\)\)borderlandsRoof\(/);assert.match(module,/stoneReady/);assert.match(ride,/ride-settlement-kit\.js\?v=10/);assert.match(sw,/ride-settlement-kit\.js\?v=10/);assert.match(sw,/borderlands-roof\.mjs\?v=1/);
+ assert.match(module,/if\(style==='borderlands'&&\['tuesday-border-route','tuesday-border-close'\]\.includes\(site\.id\)\)borderlandsRoof\(/);assert.match(module,/stoneReady/);const v=ride.match(/ride-settlement-kit\.js\?v=(\d+)/)?.[1];assert.ok(Number(v)>=10);assert.ok(sw.includes(`ride-settlement-kit.js?v=${v}`));assert.match(sw,/borderlands-roof\.mjs\?v=1/);
 });
 import {planSettlementKit,mountSettlementKit} from '../assets/ride-settlement-kit.js';
 test('native material construction has nonblack stone fallback during async loading and reuses texture after load',()=>{

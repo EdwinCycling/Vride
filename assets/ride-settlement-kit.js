@@ -1,6 +1,7 @@
 import { GABLE_PROFILES, leuvenHouseDesign } from './leuven-house-design.js?v=1';
 import { civicArchetype, buildingPalette } from './settlement-architecture-variation.js?v=1';
 import { createBorderlandsSlateMaterial, decorateBorderlandsRoof } from './borderlands-roof.mjs?v=1';
+import { createBorderlandsWindowMaterial } from './borderlands-window.mjs?v=1';
 
 // Regional composition follows shared road sections; each appearance therefore
 // remains the same in solo, reverse, time trials and combination rides.
@@ -245,6 +246,11 @@ export function mountSettlementKit(T,scene,sets,report){
   const m=new T.Mesh(geo,color(material));m.scale.set(w,h,d);m.position.set(x,y,z);m.receiveShadow=true;g.add(m);return m;
  }
  const cube=(g,c,x,y,z,w,h,d)=>shape(g,box,c,x,y,z,w,h,d);
+ let borderlandsGlass;
+ function borderlandsWindow(g,x,y,z,w,h,d){
+  borderlandsGlass??=createBorderlandsWindowMaterial(T);
+  const mesh=new T.Mesh(box,borderlandsGlass);mesh.name='Borderlands divided window glass';mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.receiveShadow=true;g.add(mesh);
+ }
  let stoneTexture,stoneReady=false;const stoneMats=new Map();
  function applyStoneTexture(mat){mat.map=stoneTexture;mat.bumpMap=stoneTexture;mat.needsUpdate=true;}
  function stoneMaterial(c){
@@ -426,6 +432,7 @@ export function mountSettlementKit(T,scene,sets,report){
    return g;
   }
   const barn=kind==='barn';
+  const detailedWindow=style==='borderlands'&&['tuesday-border-route','tuesday-border-close'].includes(site.id);
   const h=barn?[2.75,3.12,3.85,3.20][v]:style==='paris'?[7.2,8.25,6.9,8.85][v]:style==='italy'?[5.0,6.35,7.15,5.55][v]:[3.35,5.05,6.20,4.35][v];
   const wallZ=d/2;
   if(style==='borderlands')stoneWalls(g,barn?0xa9a399:body,w,h,d);
@@ -487,7 +494,8 @@ export function mountSettlementKit(T,scene,sets,report){
 
    if(!barn)for(const y of (h<4?[1.55]:[1.50,h-.94]))for(const x of [-w*.29,w*.29]){
     cube(g,0xd3c5aa,x,y,wallZ+.064,1.08,1.23,.12);
-    cube(g,0x445661,x,y,wallZ+.135,.83,1.00,.04);
+    if(detailedWindow)borderlandsWindow(g,x,y,wallZ+.135,.83,1.00,.04);
+    else cube(g,0x445661,x,y,wallZ+.135,.83,1.00,.04);
     cube(g,0xe1d6bc,x,y,wallZ+.16,.043,.99,.035);
    }
   }
@@ -495,7 +503,8 @@ export function mountSettlementKit(T,scene,sets,report){
    const timber=style==='italy'?0x566a62:style==='paris'?0xb3a99a:0xdfcfb7;
    for(const z of [-d*.20,d*.22])for(const y of (h<4?[1.45]:[1.32,h-.98])){
     cube(g,timber,side*(w/2+.033),y,z,.085,1.12,.98);
-    cube(g,0x434a4b,side*(w/2+.089),y,z,.031,.89,.73);
+    if(detailedWindow)borderlandsWindow(g,side*(w/2+.089),y,z,.031,.89,.73);
+    else cube(g,0x434a4b,side*(w/2+.089),y,z,.031,.89,.73);
    }
   }
   return g;
