@@ -1,0 +1,14 @@
+import pathlib,json,hashlib,base64,zlib,numpy as np
+w=pathlib.Path(__file__).resolve().parents[1];p=w/'assets/beta-route-packages/sellaronda';m=json.loads((p/'manifest.json').read_text(encoding="utf-8"));assert m['schema']=='vride.route-beta-preview.v1' and m['publicSafeVisualOnly'] and not any(m['gates'].values());assert set(r['direction'] for r in m['routes'])=={'forward','reverse'} and len(m['previews'])==8
+for direction in ['forward','reverse']:
+ full=next(r for r in m['routes'] if r['direction']==direction and r['kind']=='full');segments=[r for r in m['routes'] if r['direction']==direction and r['kind']=='segment'];assert len(segments)==4 and abs(sum(r['distanceMeters'] for r in segments)-full['distanceMeters'])<.05;assert all(i in {w['id'] for w in m['previews']} for r in segments for i in r['previewIds'])
+for win in m['previews']:
+ assert win['status']=='visual';size=0
+ for d in win['assets']:
+  f=p/d['url'];assert f.resolve().is_relative_to(p.resolve());b=f.read_bytes();assert len(b)==d['byteLength'] and hashlib.sha256(b).hexdigest()==d['sha256'];size+=len(b)
+ assert size==win['byteLength'] and size<=8*1024*1024;print(win['id'],size)
+for id in ['pordoi1330','pordoi280']:
+ a=json.loads((p/(id+'.json')).read_text(encoding="utf-8"));assert not a['roadPhysicsEnabled'] and not a['fullPavementWidthKnown'] and len(a['candidatePoseCenters'])==a['finiteLengthM']+1 and a['sourceHeldOutside']==30860
+ for v in a['parts'].values():assert len(zlib.decompress(base64.b64decode(v['positions'])))==v['vertexCount']*12 and v['sourceToRenderFloat32MaxErrorM']<.0002
+r=json.loads((p/'ring-landscape.json').read_text(encoding="utf-8"));assert r['roadZ'] is None and not r['roadPhysicsEnabled'] and r['sourceDateMaskCounts']['0']==0 and len(r['groundContextSampleStations'])==2581
+assert (p/'osm-source-offer.json').exists();print('Package verified, no runtime ride/trainer gates')
