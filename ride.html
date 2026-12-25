@@ -374,11 +374,22 @@
   .companion-pair-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,220px); align-items:center; gap:16px; }
   .companion-qr-panel { display:grid; justify-items:center; gap:10px; }
   .companion-qr-panel[hidden] { display:none; }
+  #companionRenewQr[hidden] { display:none!important; }
   .companion-qr-panel img { display:block; width:min(100%,220px); aspect-ratio:1; padding:8px; border-radius:12px; background:white; image-rendering:pixelated; }
   .companion-qr-panel button { min-height:38px; padding:0 12px; border:1px solid #ffffff30; border-radius:999px; color:#fff; background:#ffffff0d; cursor:pointer; }
   .companion-pair-status { color:#d0c4b5; font-size:13px; line-height:1.5; }
   .companion-pair-status.is-error { color:#ff9aa0; }
   .companion-pair-status.is-success { color:#8ee2b1; }
+  .companion-inline { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:12px; padding:12px; border:1px solid #c5d8ca; border-radius:14px; background:#edf5ef; color:#204336; }
+  .companion-inline img { width:142px; height:142px; padding:6px; box-sizing:border-box; background:#fff; border-radius:10px; image-rendering:pixelated; }
+  .companion-inline img[hidden],.companion-inline button[hidden] { display:none!important; }
+  .companion-inline:not(:has(img:not([hidden]))) { grid-template-columns:1fr; }
+  .companion-inline h3,.companion-inline p { margin:0 0 5px; }
+  .companion-inline h3 { font-size:15px; font-weight:750; }
+  .companion-inline p { font-size:12px; line-height:1.45; }
+  .companion-inline button { min-height:36px; width:auto; padding:6px 12px; border:1px solid #7ba58b; border-radius:9px; color:#17452e; background:#fff; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+  .pedal-start-prompt .companion-inline { background:#243c37; border-color:#466458; color:#e4f2e8; }
+  @media(max-width:480px){ .companion-inline img {width:112px;height:112px;} }
   #companionPairButton.is-connected { border-color:#74d69b; color:#d4ffe3; }
   .activity-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:22px; }
   .activity-head h2 { margin:4px 0 7px; font-size:clamp(25px,4vw,36px); font-weight:400; }
@@ -1496,6 +1507,7 @@
       <dialog id="indoorRideSetupDialog" class="indoor-ride-setup" aria-labelledby="indoorSetupTitle">
         <header class="indoor-setup-head"><div><small>INDOOR RIDE · STAP 3 VAN 3</small><h2 id="indoorSetupTitle">Apparaten en starten</h2><p>Koppel je trainer en eventueel je hartslagsensor. Start pas wanneer jij klaar bent.</p></div><button type="button" class="indoor-secondary" id="closeIndoorSetup">Sluiten</button></header>
         <section class="indoor-route-summary" aria-live="polite"><h3 id="indoorSummaryName">Gekozen route</h3><p id="indoorSummaryMode"></p><div id="indoorSummaryMetrics"></div><p id="indoorSummarySettings"></p></section>
+        <div data-companion-pair-host></div>
         <details id="indoorQuickRideOptions" class="indoor-quick-ride"><summary>Ritinstellingen aanpassen</summary><div class="indoor-quick-grid"><label>Weer<select id="indoorWeather"><option value="golden">Gouden uur</option><option value="overcast">Bewolkt</option><option value="rain">Regen</option><option value="mist">Mist</option><option value="random">Willekeurig</option><option value="cycling">Afwisselend</option></select></label><div id="indoorWindHost"></div><label class="indoor-quick-check"><input type="checkbox" id="indoorPacers"> Pacers</label><p id="indoorPacersNote" class="device-note" hidden></p></div><p class="device-note">De Windkloof behoudt zijn vaste wind; windrichting volgt op andere routes de werkelijk gereden richting.</p></details>
         <section class="panel indoor-device-panel">
         <div class="panel-title"><span>Trainer &amp; sensoren</span><span class="device-note" id="trainerConnectionStatus">Trainer not connected</span></div>
@@ -1653,6 +1665,7 @@
     </div>
     <span id="pedalStartMessage" role="status" aria-live="polite"></span>
     <button id="pedalStartNow" type="button" data-warmup-label="Start now">Start now</button>
+    <div data-companion-pair-host></div>
   </div>
   <div class="warmup-route"><span class="warmup-route-kicker" data-warmup-label="Selected route">Selected route</span><strong id="warmupRouteName"></strong><span id="warmupRouteMode" class="warmup-note"></span><div class="warmup-detail-grid" id="warmupRouteDetails"><span><small data-warmup-label="Target distance">Target distance</small><b id="warmupDistance">—</b></span><span><small data-warmup-label="Elevation gain">Elevation gain</small><b id="warmupAscent">—</b></span><span><small data-warmup-label="Estimated duration">Estimated duration</small><b id="warmupDuration">—</b></span><span><small data-warmup-label="Finish if starting now">Finish if starting now</small><b id="warmupFinish">—</b></span></div><div class="warmup-note" id="warmupPlanNote"></div><div class="warmup-climbs" id="warmupClimbPanel"><strong data-warmup-label="Categorized climbs">Categorized climbs</strong><div id="warmupClimbList"></div></div><div class="warmup-settings" id="warmupSettings"></div><div id="warmupOutsideWeather" class="warmup-settings" hidden></div></div>
 </div>
@@ -1822,6 +1835,13 @@
   <div class="activity-head"><div><div class="activity-eyebrow">Ride control</div><h2 id="endRideTitle">End this ride?</h2><p>You can save this ride locally or end without saving. The full analysis will open either way.</p></div></div>
   <div class="activity-dialog-actions"><button id="cancelEndRide" type="button">Keep riding</button><button id="endRideWithoutSave" type="button">End without saving</button><button class="strava-export" id="confirmEndRide" type="button">End and save</button></div>
 </dialog>
+<template id="companionInlineTemplate">
+  <section class="companion-inline" aria-label="Telefoon verbinden">
+    <img data-companion-inline-qr alt="Eenmalige QR-code om je telefoon met deze rit te verbinden" hidden>
+    <div><h3>Telefoon verbinden</h3><p data-companion-inline-status role="status" aria-live="polite">Koppeling voorbereiden…</p>
+      <button type="button" data-companion-inline-action>Toon QR-code</button></div>
+  </section>
+</template>
 <dialog class="activity-dialog companion-pair-dialog" id="companionDialog" aria-labelledby="companionTitle">
   <div class="activity-head">
     <div><div class="activity-eyebrow">vRide Remote</div><h2 id="companionTitle">Verbind je telefoon</h2>
@@ -1835,7 +1855,7 @@
     </div>
     <div class="companion-pair-status" id="companionDesktopStatus" role="status" aria-live="polite">Firebase start op…</div>
   </div>
-  <div class="activity-dialog-actions"><button id="companionDisconnect" type="button" disabled>Verbinding verbreken</button></div>
+  <div class="activity-dialog-actions"><button id="companionRenewQr" type="button" hidden>Nieuwe QR-code</button><button id="companionDisconnect" type="button" disabled>Verbinding verbreken</button></div>
 </dialog>
 <dialog class="activity-dialog" id="activityResultsDialog" aria-labelledby="activityResultTitle">
   <div class="analysis-top"><div class="activity-head"><div><div class="activity-eyebrow" id="activityResultEyebrow">Activity analysis · Saved locally</div><h2 id="activityResultTitle">Ride complete</h2><p id="activityResultMeta"></p></div><button class="activity-close" id="closeActivityResults" type="button" aria-label="Close activity analysis">Close</button></div>
@@ -9710,6 +9730,12 @@ function startActivityNow(trigger = 'button') {
   traceRide('ride-started',{trigger:typeof trigger==='string'?trigger:'button',route:traceRoute(location.search)});
   return true;
 }
+window.vrideCompanionStartRide = () => {
+  if (!window.vrideCompanionGetSnapshot?.().canStart) return false;
+  if (!waitingForPedalStart) $('startRide').click();
+  if (waitingForPedalStart) return startActivityNow('companion');
+  return !!window.icsaActivity;
+};
 function startActivityOrWaitForPedaling() {
   if (!bike.dev || typeof window.beginIcsActivity !== 'function') return false;
   if (waitingForPedalStart || window.icsaActivity) { renderPedalStartPrompt(); return true; }
@@ -12620,7 +12646,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
         : 'Saved on this device. Account sync was not confirmed.');if(finalNativeEvidence&&result?.ok&&result.saved?.includes(ACTIVITY_KEY))void evidenceQueue.save(done.id);})
         .catch(() => setStatus('Saved on this device. Account sync was not confirmed.'));
     }
-    window.vrideCompanionRevoke?.();
+    window.vrideCompanionRideFinished?.();
     if (save) { exportAuto(done); if (exportPrefs().stravaAutomatic) syncStrava(done); }
   }
   $('confirmEndRide').onclick = () => finishRide(true);

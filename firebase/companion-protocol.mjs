@@ -22,3 +22,22 @@ export function createCommandValidator(initialSequence = 0) {
     return true;
   };
 }
+
+/** Execute an already validated command before acknowledging it to the phone. */
+export function executeCompanionCommand(command, actions) {
+  let accepted = false;
+  try {
+    if (command.type === 'start') accepted = !!actions.start?.();
+    else if (command.type === 'pause' || command.type === 'resume') {
+      actions.togglePause?.();
+      accepted = actions.getPhase?.() === (command.type === 'pause' ? 'paused' : 'riding');
+    } else if (command.type === 'end') accepted = !!actions.finish?.(command.save);
+    else if (command.type === 'direction') accepted = !!actions.chooseDirection?.(command.direction, command.junctionId);
+  } catch { accepted = false; }
+  return {
+    accepted,
+    message: accepted ? 'Bediening uitgevoerd.' : command.type === 'direction'
+      ? 'Dit routepunt is inmiddels voorbij. Kies bij het volgende punt.'
+      : 'De computer kon deze bediening niet uitvoeren.'
+  };
+}
