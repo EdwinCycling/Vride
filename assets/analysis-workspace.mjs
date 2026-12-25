@@ -7,7 +7,7 @@ import {mountGearUsage} from './analysis-gear-usage.mjs';
 import {mountSensorDistribution} from './analysis-sensor-distributions.mjs';
 import {mountEddingtonRecords,mountRecordDistribution} from './analysis-eddington-charts.mjs?v=2';
 import {mountObservedYearCharts,mountYearForecast} from './analysis-year-charts.mjs?v=2';
-import {mountDashboardCharts,mountRecentSensorChart} from './analysis-dashboard-charts.mjs?v=3';
+import {mountDashboardCharts,mountRecentSensorChart} from './analysis-dashboard-charts.mjs?v=4';
 import {mountRideInsights} from './analysis-ride-insights.mjs?v=1';
 import {mountRideEnvironmentSummary} from './ride-environment-ui.mjs?v=7';
 import {mountOrangeList} from './analysis-orange-lists.mjs?v=2';

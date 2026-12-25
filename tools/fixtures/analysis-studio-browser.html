@@ -8,7 +8,7 @@
 </head><body><h1>Analysewerkplaats</h1><p>Lokale proef met 1.760 fictieve ritten.</p>
 <button id="open">Open analyse</button><dialog id="analysisWorkspaceDialog"></dialog>
 <script type="module">
-import {mountAnalysisWorkspace} from '/assets/analysis-workspace.mjs?v=29';
+import {mountAnalysisWorkspace} from '/assets/analysis-workspace.mjs?v=30';
 const translations=await fetch('/locales.json').then(r=>r.json()).then(data=>data.nl);
 const years=Array.from({length:15},(_,i)=>2012+i);
 const rides=Array.from({length:1760},(_,i)=>{
