@@ -4,9 +4,9 @@ Zelfstandige overdracht voor de bouwer. Dit document bundelt de gewenste werking
 
 ## 1. Basis en samenwerking
 
-- Repository `EdwinCycling/Vride`. De gecontroleerde codebasis is `origin/feature/intervals-insights-20261225`, codecommit `e5a99958857bccb7ead382b0c41b79cc6e6214cc`, zichtbare versie `1.20261225.24`.
-- De overdracht staat op dezelfde branch. Bij controle stond `main` op `02fae91dfba96c382874815c02ac319ffad7e7dd` en toonde Netlify `1.20261225.23`. Controleer deze waarden opnieuw voor je begint.
-- Haal de actuele remote refs op. Bekijk actieve worktrees, wijzigingen en nieuwere integraties. Werk op een eigen branch of worktree en behoud wijzigingen van andere bouwers. Gebruik de nieuwste geïntegreerde basis wanneer deze de genoemde code al bevat.
+- Repository `EdwinCycling/Vride`. Gebruik `origin/main` als enige gedeelde integratie- en testbasis. Deze overdracht hoort bij de analysecode met zichtbare versie `1.20261225.24`, codecommit `e5a99958857bccb7ead382b0c41b79cc6e6214cc`.
+- Eddy werkt aan routes en terrein. De analyse-, training- en Strava-bouwer gebruikt dezelfde basis. Haal de actuele remote refs op, controleer actieve worktrees en wijzigingen en stem overlappende bestanden af. Gebruik tijdelijke werkbranches en integreer gecontroleerd in `main`.
+- De eerdere `feature/intervals-insights-20261225` was de aanleverbranch voor deze code. De gecontroleerde vorige `main` was `02fae91dfba96c382874815c02ac319ffad7e7dd` met Netlify `1.20261225.23`. Controleer de huidige GitHub- en Netlify-versies na integratie.
 - Volg `AGENTS.md`. Verhoog bij een afgeronde gebruikerswijziging eenmaal de versie met `node tools/bump-version.cjs`. Controleer de service-worker-cache en de zichtbare versie.
 
 ## 2. Gewenste gebruikerservaring
