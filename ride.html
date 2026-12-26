@@ -6481,6 +6481,10 @@ for(const material of riderRoadMaterials)material.onBeforeCompile = s => {
   if(typeof b4EdgeFade!=='undefined'&&typeof croixB3ApronMaterial!=='undefined'&&b4EdgeFade&&material===croixB3ApronMaterial)b4EdgeFade.patchBourgB4EdgeShader(s);
 };
 
+// Standalone simulated asphalt uses the same weather-dependent roughness as world asphalt.
+// Wrap the native rain-normal hook only after it has been assigned; surveyed roads and track remain unchanged.
+if(SIM_ROUTE&&!WORLD_ROUTE&&!TRACK_ROUTE&&riderRoadMaterials.includes(nativeRoadMaterial))registerWorldAsphalt(nativeRoadMaterial);
+
 // Build two continuous gritted verges from the *same* edge vertices as the asphalt.
 // This ties the road visually into coarse terrain instead of leaving a floating ribbon.
 function makeWorldVergeRibbon(position,groundAt,segment,from,to,roadIndex) {
