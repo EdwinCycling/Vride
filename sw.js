@@ -1,6 +1,6 @@
-const CACHE = 'icsa-shell-v321';
+const CACHE = 'icsa-shell-v322';
 const SHELL = [
-  '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-routes.mjs?v=2',
+  '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-routes.mjs?v=3', '/assets/simulated-road-structures.mjs?v=2',
   '/assets/ride-surface.js?v=12', '/assets/world-cut-banks.js?v=5',
   '/assets/pine-pond-placement.mjs?v=1',
   '/assets/world-road-contact-audit.mjs?v=1',
