@@ -1,0 +1,38 @@
+{
+  "tile": "85000_466000",
+  "officialSource": "https://fsn1.your-objectstorage.com/hwh-ahn/AHN6/01_LAZ/AHN6_2026_C_85000_466000.LAZ",
+  "finalURL": "https://fsn1.your-objectstorage.com/hwh-ahn/AHN6/01_LAZ/AHN6_2026_C_85000_466000.LAZ",
+  "contentLength": 120829671,
+  "acceptRanges": "bytes",
+  "contentType": "application/vnd.laszip",
+  "status": "HOLD metadata only, no whole point source acquisition",
+  "rangeStatus": 206,
+  "rangeContentRange": "bytes 0-16383/120829671",
+  "rangeSHA256": "49283e14c3b5b5b4c72c043c29291915e22a0af11c59a0a76a2b98660b3fbb5c",
+  "rangeBytes": 16384,
+  "LASVersion": [
+    1,
+    4
+  ],
+  "pointFormat": 7,
+  "headerBytes": 375,
+  "pointOffsetBytes": 1800,
+  "vlrCount": 2,
+  "VLRs": [
+    {
+      "user": "LASF_Projection",
+      "recordId": 2112,
+      "length": 1271,
+      "description": "OGC Transformation Record"
+    },
+    {
+      "user": "laszip encoded",
+      "recordId": 22204,
+      "length": 46,
+      "description": "http://laszip.org"
+    }
+  ],
+  "COPCFound": false,
+  "rangeSpatialReadSupported": false,
+  "conclusion": "No COPC spatial index in LAS VLR header; whole point source would be needed without verified alternate spatial service. HOLD; no unbounded LAZ download."
+}

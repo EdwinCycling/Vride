@@ -1,0 +1,121 @@
+{
+  "key": "north-segment32512-0",
+  "cpuMountAndProbeMs": 11999.3078,
+  "stats": {
+    "held": true,
+    "tileCount": 47,
+    "sharedSourceNormals": true,
+    "observedLowScrubInstances": 2195,
+    "nearObservedScrub": 1239,
+    "farStaticObservedScrub": 956,
+    "scrubChunkCount": 104,
+    "maxScrubChunkInstances": 135,
+    "scrubRootContactMaxM": 9.526189899133897e-7,
+    "scrubShoulderClearanceMinM": 0.307384231975226,
+    "sourceContactChecks": 6485,
+    "sourceContactMaxM": 0.0001176368412707518,
+    "originalTriangles": 755027,
+    "retainedTriangles": 734291,
+    "clippedTriangles": 15791,
+    "invalidTrianglesOmitted": 567661,
+    "cutCells": 11392,
+    "clippedAreaM2": 294.0164729356766,
+    "cutAreaM2": 2297.9835270643234,
+    "expectedFullRibbonAreaM2": 2297.977296948433,
+    "sourcePavementTriangles": 5184,
+    "sourceShoulderTriangles": 5184,
+    "sourceShoulderOwnership": {
+      "materialOwnership": true,
+      "sourceOwnerKinds": [
+        "cyclewayInset",
+        "dune",
+        "semiPavedFootpath"
+      ],
+      "parentTriangles": 5184,
+      "meshTriangles": 24972,
+      "collapsedFloatTriangles": 20,
+      "parentAreaM2": 337.05253183841705,
+      "exactPartitionAreaM2": 337.0525318384564,
+      "floatAreaM2": 337.05244171619415,
+      "maxParentResidualM2": 1.776347124948785e-11,
+      "maxFloatParentResidualM2": 0.00012612342834472656,
+      "maxPlaneErrorM": 5.329070518200751e-15,
+      "maxOutsideBarycentric": 1.1243661557358564e-10,
+      "maxDuplicateY": 0.000003814697265625
+    },
+    "semanticCoverReview": {
+      "sourceYear": 2026,
+      "classificationBlockM": 2,
+      "noPhototexture": true,
+      "cyclewayBaseSRGB": [
+        148,
+        150,
+        144
+      ],
+      "semiPavedBaseSRGB": [
+        205,
+        202,
+        188
+      ],
+      "interpolatedSourceColors": true
+    },
+    "staticTerrainReview": {
+      "nativeTriangles": 899475,
+      "adaptiveTriangles": 755027,
+      "coarseBlocks4": 7006,
+      "coarseBlocks8": 337,
+      "farCoarseBlocks": 5158,
+      "protectedRoots": 2251,
+      "uniqueProtectedRoots": 2195,
+      "protectedRootRejects": 798,
+      "maxHeightErrorM": 0.07499933242797852,
+      "maxColorError": 24,
+      "minInterpolatedNormalDot": 0.9800168710867039,
+      "minimumCoarseRoadClearanceM": 24.00377701409017,
+      "staticNoPop": true
+    },
+    "sourcePavementAreaM2": 1960.9247651100159,
+    "waterSurfaces": 0,
+    "buildingSurfaces": 0,
+    "syntheticRails": 0
+  },
+  "sharedNormalPairs": 58088,
+  "minSharedNormalDot": 0.9999999285260819,
+  "maxSharedYDiff": 0.000186920166015625,
+  "ownershipSharedNormalPairs": 14363,
+  "minOwnershipNormalDot": 0.9999999381094589,
+  "cutCoverageDifferenceM2": 0.00623011589050293,
+  "forward": {
+    "routeId": "review-only-north-segment32512-0-forward-coast-ahn6-bgt-source-core-v1-2dc70def",
+    "geometryRevision": "coast-ahn6-bgt-source-core-v1-2dc70def",
+    "distanceMeters": 647.9529354482343,
+    "ascentMeters": 5.949276699924737,
+    "rawAscentDiagnosticM": 6.902039527893066,
+    "estimatedSeconds": 86.28486556277612,
+    "minGradePct": -3.0096830136916366,
+    "maxGradePct": 3.295461313362106,
+    "reviewOnly": true,
+    "trainerAllowed": false
+  },
+  "reverse": {
+    "routeId": "review-only-north-segment32512-0-reverse-coast-ahn6-bgt-source-core-v1-2dc70def",
+    "geometryRevision": "coast-ahn6-bgt-source-core-v1-2dc70def",
+    "distanceMeters": 647.9529354482343,
+    "ascentMeters": 2.5985162400248347,
+    "rawAscentDiagnosticM": 3.551279067993164,
+    "estimatedSeconds": 72.3269828908396,
+    "minGradePct": -3.295461313362127,
+    "maxGradePct": 3.009683013691612,
+    "reviewOnly": true,
+    "trainerAllowed": false
+  },
+  "directionChecks": {
+    "maxGradeInverseError": 1.532107773982716e-14,
+    "maxContactErrorM": 3.730349362740526e-14,
+    "maxLanePositionDeltaM": 3.552713678800501e-15,
+    "tests": 6485
+  },
+  "meshCount": 169,
+  "allVertices": 855394,
+  "triangles": 1075486
+}

@@ -1,0 +1,6301 @@
+{
+  "status": "HOLD_SAME_YEAR_COARSE_ACTUAL_SOURCE_NO_FILL",
+  "sourceURL": "https://fsn1.your-objectstorage.com/hwh-ahn/AHN6/02b_DTM_5m/AHN6_2026_M5_85000_466000.TIF",
+  "bytes": 92413,
+  "sha256": "23037cbea2de052d271644ae36c3a36d3e54e04699915f859e16efdda4d4bc93",
+  "sourceCRS": "EPSG:7415",
+  "sourceResolutionM": 5.0,
+  "nativeCurrentResolutionM": 0.5,
+  "missingNativeCells": 29016,
+  "coarseFiniteAtMissing": 26851,
+  "coarseOverlapNativeCells": 463941,
+  "coarseVsNativeOverlapAbsMedP95MaxM": [
+    0.08736219406127699,
+    0.37840795516967773,
+    1.6174580574035513
+  ],
+  "eligibleNaturalOffPathCurrentDSMCells": 25183,
+  "acceptedSmallEnclosedComponents": 448,
+  "acceptedCoarseCandidateCells": 677,
+  "acceptedCoarseCandidateAreaM2": 169.25,
+  "rejectedComponentReasons": {
+    "openROIedge": 115,
+    "boundaryCoarseMismatch": 5329,
+    "missingDirectCoarseOrNaturalSourceOrDSM": 646
+  },
+  "components": [
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0366618156433125,
+        0.05684891700744393,
+        0.060394668579098365
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.248019218444826,
+        0.248019218444826
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.010213422775275482,
+        0.021628122329692887,
+        0.022117185592628985
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2079294681549193,
+        0.2079294681549193
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.041017818450928445,
+        0.0640073490142857,
+        0.06665296554566247
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.14893999099729704,
+        0.14893999099729704
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03502991199492378,
+        0.06799717426300383,
+        0.0711014270782524
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17463164329529235,
+        0.17463164329529235
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03429875373840208,
+        0.03750306606292755,
+        0.03803935050964391
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.10971217155456436,
+        0.10971217155456436
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02213211059570419,
+        0.02944801330566076,
+        0.029757690429683237
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.10483541488647674,
+        0.10483541488647674
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03896040916442711,
+        0.04422051906585684,
+        0.04499135017394984
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.08896126747131561,
+        0.08896126747131561
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04323368072509748,
+        0.056037225723269565,
+        0.05798649787903187
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.08838324546813858,
+        0.08838324546813858
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.05041313171387074,
+        0.06565773487091242,
+        0.0685027599334731
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19745745658874192,
+        0.2209112644195521
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04180345535278018,
+        0.04734330177307031,
+        0.04742283821105886
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.12852568626404093,
+        0.12852568626404093
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.038874626159669745,
+        0.07125110626220632,
+        0.07159953117370499
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1339561939239502,
+        0.16326136589050222
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.028745913505552778,
+        0.04168510675430585,
+        0.042908000946049185
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3974345207214398,
+        0.3974345207214398
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.014240550994868428,
+        0.06136786460875798,
+        0.06923856735228817
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1759974479675357,
+        0.1759974479675357
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.013543224334716442,
+        0.03765762329101773,
+        0.041344165802005506
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.09444513320922177,
+        0.09444513320922177
+      ]
+    },
+    {
+      "cells": 4,
+      "areaM2": 1.0,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.023616266250612306,
+        0.05340121269226223,
+        0.05404882431030522
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.1302580833435005,
+        1.5329690933227589
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.019282150268557174,
+        0.03391366958618018,
+        0.0344815254211408
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.7247463226318338,
+        1.7247463226318338
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02423467636108434,
+        0.06537688255310384,
+        0.06989927291870401
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.5675153732299858,
+        1.5675153732299858
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.020204305648801935,
+        0.038457012176511096,
+        0.04091405868529918
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.8721501350402843,
+        0.8881899356842045
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.061962604522706854,
+        0.06927207946777596,
+        0.06989927291870401
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.4501338958740266,
+        1.4501338958740266
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04174504280090385,
+        0.06689639568328552,
+        0.07091374397277406
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.3781410694122265,
+        1.3781410694122265
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.015207099914550604,
+        0.0366536521911616,
+        0.039420318603514914
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.13744544982910334,
+        0.13744544982910334
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.026800417900084916,
+        0.04900438070297221,
+        0.05265555381774867
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.06695361137390243,
+        0.06695361137390243
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04785132408141912,
+        0.06936549663543302,
+        0.0710440158843948
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.9554028987884529,
+        0.9554028987884529
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0320501327514604,
+        0.053435621261593,
+        0.05362024307250657
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.16030702590942703,
+        0.16030702590942703
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05205826759338539,
+        0.05905125141143817,
+        0.0594814777374264
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19989943504333674,
+        0.19989943504333674
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03787441253662127,
+        0.06361623764038198,
+        0.06683797836303818
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1354592323303212,
+        0.1354592323303212
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03213875293731849,
+        0.05734409809112603,
+        0.059677648544312234
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.155167818069458,
+        0.155167818069458
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.020217227935790838,
+        0.04552587509155116,
+        0.049544095993040216
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11606717109680176,
+        0.11606717109680176
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.01626005172729439,
+        0.02199433803558319,
+        0.022755956649779918
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1280849933624264,
+        0.1280849933624264
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.045379877090457654,
+        0.06628303527832058,
+        0.06984677314758336
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15818953514098943,
+        0.1821205615997279
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.059906005859376776,
+        0.071163768768311,
+        0.07177748680114782
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.18279700279235733,
+        0.18279700279235733
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.030448913574219638,
+        0.07457373619079498,
+        0.08150081634521378
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2089647293090806,
+        0.2089647293090806
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03538904190063441,
+        0.04477383136749404,
+        0.04507622718811177
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15268864631653045,
+        0.15268864631653045
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.018161106109617187,
+        0.06198737621307204,
+        0.065245485305784
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1214026927947991,
+        0.14339137077331365
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.05838308334350639,
+        0.07358136177063068,
+        0.0749609947204597
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3651373863220222,
+        0.3786562919616703
+      ]
+    },
+    {
+      "cells": 6,
+      "areaM2": 1.5,
+      "boundaryCells": 10,
+      "boundaryAbsMedP95MaxM": [
+        0.0333860158920265,
+        0.06729526996612217,
+        0.07029337882995179
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.22807626724243235,
+        1.269230890274054
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.01670126914977832,
+        0.069302415847776,
+        0.077730703353879
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.632298421859744,
+        1.632298421859744
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05238046646118111,
+        0.06829816341400256,
+        0.07076964378357076
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.09706206321716238,
+        0.09706206321716238
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04001846313475799,
+        0.07402055978773933,
+        0.07795796394347043
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3126430511474627,
+        0.3126430511474627
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.014560604095461116,
+        0.05303287506102938,
+        0.0562151908874462
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.3031734466552667,
+        1.3286076545715275
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03374147415160422,
+        0.04930826187133039,
+        0.05190601348876278
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.27899703979491264,
+        0.27899703979491264
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.011878681182865947,
+        0.027426042556758467,
+        0.02832832336425284
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.933404159545896,
+        0.933404159545896
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05350873470306361,
+        0.0730825877189674,
+        0.0756628513336235
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11422314643860254,
+        0.11422314643860254
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04823722839355593,
+        0.06205092906950984,
+        0.063106632232655
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3826901435852079,
+        0.3826901435852079
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03943626880645912,
+        0.055427343845367086,
+        0.05823035240173269
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2721134662628195,
+        0.2721134662628195
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03459596633910955,
+        0.045123920440672906,
+        0.045130443572997336
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.7790121078491197,
+        0.7790121078491197
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.03308634757995588,
+        0.07038739204406655,
+        0.07793502807617081
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3877465248107921,
+        1.4138206481933615
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.033560705184934925,
+        0.07334485054016111,
+        0.07964682579040527
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1217658519744873,
+        0.1217658519744873
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.020080280303956144,
+        0.04787060260772583,
+        0.05192437171935893
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2168193340301503,
+        0.2168193340301503
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03900365829467756,
+        0.05802725791931253,
+        0.06078262329101669
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.23509788513183594,
+        0.23509788513183594
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.022761535644527875,
+        0.05471960067748592,
+        0.06003074645995632
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.6712150573730433,
+        1.6712150573730433
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03679742813110831,
+        0.04883096456527091,
+        0.05084886550902468
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.434768009185797,
+        1.434768009185797
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.0247522354125973,
+        0.06919267177582,
+        0.07154350280761967
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2682043075561502,
+        0.29054918289184783
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0351635217666626,
+        0.040925898551942286,
+        0.04189906120300435
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.0585693836212169,
+        1.0585693836212169
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04241459369659406,
+        0.05221877574920519,
+        0.053519010543821466
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.28071103096008265,
+        0.28071103096008265
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.027859306335448863,
+        0.062217750549316164,
+        0.0669748306274407
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2862099647521994,
+        0.2862099647521994
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.031639909744260564,
+        0.05775705814361752,
+        0.062099790573123315
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.08808712959289089,
+        0.08808712959289089
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.041084909439080164,
+        0.0520183300971949,
+        0.052035903930660155
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2119158267974921,
+        0.2119158267974921
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.008697032928467685,
+        0.0515333366393979,
+        0.05852556228636807
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.8620573043823132,
+        0.8620573043823132
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.03264679908752477,
+        0.0730633139610295,
+        0.07767515182495188
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19595570564269948,
+        0.2139925479888909
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.027105808258054864,
+        0.06093735694885378,
+        0.06331729888916193
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19323110580444336,
+        0.19323110580444336
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.039681434631347656,
+        0.07187848091125487,
+        0.07571554183959961
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.18083429336547852,
+        0.18083429336547852
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03635478019714178,
+        0.0643632173538175,
+        0.0673148632049525
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2540214061737043,
+        0.2540214061737043
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.031148052215576705,
+        0.061237897872924295,
+        0.06550188064575124
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.154638481140136,
+        0.154638481140136
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0358911514282223,
+        0.058107266426086115,
+        0.060443019866943004
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17532272338867116,
+        0.17532272338867116
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04620599746704279,
+        0.05083074569702051,
+        0.05103230476379217
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.16598248481750666,
+        0.16598248481750666
+      ]
+    },
+    {
+      "cells": 5,
+      "areaM2": 1.25,
+      "boundaryCells": 9,
+      "boundaryAbsMedP95MaxM": [
+        0.03456215858459899,
+        0.07133605003357103,
+        0.0769013881683378
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.21637959480285396,
+        0.8874136447906444
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.023511886596679688,
+        0.03679394721984827,
+        0.03821144104003871
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2559863090515133,
+        0.2559863090515133
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.045258712768550424,
+        0.06954077243804999,
+        0.07377896308899068
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.29859929084777903,
+        0.29859929084777903
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.047131204605102006,
+        0.054456591606138895,
+        0.05467295646667303
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.10986180305480886,
+        0.10986180305480886
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02698888778686559,
+        0.05531213521957436,
+        0.06029348373413157
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15640025138854874,
+        0.15640025138854874
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.025915980339049405,
+        0.045508711338043725,
+        0.04783616065979146
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.12630028724670694,
+        0.12630028724670694
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.030064582824708808,
+        0.0717154264450044,
+        0.08186602592467906
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.31924567222595,
+        0.34139738082885884
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.03434090614318208,
+        0.0654360866546593,
+        0.07564587593078365
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3526477336883591,
+        0.3850175380706844
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.015295553207397283,
+        0.02816436290740851,
+        0.029160642623899946
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15677905082702814,
+        0.15677905082702814
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.046847057342529475,
+        0.06777587413787653,
+        0.06892447471618368
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.16484246253967072,
+        0.16484246253967072
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.01808576583862287,
+        0.028718643188475296,
+        0.030376577377317915
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.18458695411682058,
+        0.18458695411682058
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03225049972534322,
+        0.047800025939941725,
+        0.048558712005615234
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1304703712463393,
+        0.1304703712463393
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.021358442306508962,
+        0.051551966667174196,
+        0.05596842765808141
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.22056670188903027,
+        0.22056670188903027
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03775672912597727,
+        0.049017763137816674,
+        0.04902191162109304
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17697391510009908,
+        0.17697391510009908
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.026542091369623932,
+        0.05650624275207931,
+        0.05977659225464471
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17440147399902983,
+        0.17440147399902983
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02649831771850497,
+        0.03537854194640992,
+        0.036661052703856
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11964159011840891,
+        0.11964159011840891
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.044440460205077414,
+        0.05047276496887214,
+        0.051723289489746804
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.14998378753662145,
+        0.4325605392456051
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05864775180816739,
+        0.06668637037277189,
+        0.06776456832885636
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.20966539382934357,
+        0.20966539382934357
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.032922601699828746,
+        0.0644340991973884,
+        0.06880254745483505
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17501325607299734,
+        0.8756590843200698
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03855342864990163,
+        0.06790387153625364,
+        0.07116990089416397
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1186368465423584,
+        0.1186368465423584
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.010034275054935371,
+        0.0179201984405581,
+        0.018536949157722304
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1764649391174391,
+        0.1764649391174391
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.06449704170226678,
+        0.07253603458404587,
+        0.07378897666931294
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.21575303077697505,
+        0.21575303077697505
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03850469589233452,
+        0.059744729995726324,
+        0.06280293464660502
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.269910478591921,
+        1.269910478591921
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05173711776733381,
+        0.07401366710662645,
+        0.07467303276061799
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2509769916534417,
+        0.2509769916534417
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.010534000396729581,
+        0.048503227233883256,
+        0.054124879837031514
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.4131453990936294,
+        1.4131453990936294
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.056088900566098054,
+        0.05957567214965742,
+        0.06008253097534144
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15813989639281978,
+        0.15813989639281978
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02086782455444336,
+        0.04321855545044108,
+        0.04605374336242818
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.20959792137146138,
+        0.20959792137146138
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04253273010253977,
+        0.07305740356445332,
+        0.07656264305114746
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.1673374652862556,
+        2.1673374652862556
+      ]
+    },
+    {
+      "cells": 7,
+      "areaM2": 1.75,
+      "boundaryCells": 10,
+      "boundaryAbsMedP95MaxM": [
+        0.03530292510986399,
+        0.05863697052002007,
+        0.06313209533691477
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.10059413909912074,
+        0.6330581665039059
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04696612358093333,
+        0.06222189426421778,
+        0.06319708824157289
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2512492656707792,
+        0.2512492656707792
+      ]
+    },
+    {
+      "cells": 6,
+      "areaM2": 1.5,
+      "boundaryCells": 10,
+      "boundaryAbsMedP95MaxM": [
+        0.014386558532715199,
+        0.03484221458435072,
+        0.03968572616576971
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1373908996582056,
+        0.33502321243286204
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.038456726074217684,
+        0.05744058609008764,
+        0.05934963226318324
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2443198204040531,
+        0.2443198204040531
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.03398704528808594,
+        0.055531539916992036,
+        0.05934963226318324
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.22515211105346644,
+        0.5151813507080103
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.01908736228942942,
+        0.07012448310852193,
+        0.08099751472473393
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.716163778305054,
+        1.84699501991272
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.044979667663572975,
+        0.05611659049987656,
+        0.0575653553009019
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.32648596763610627,
+        0.32648596763610627
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.029058361053466264,
+        0.07105565071105885,
+        0.0752603530883782
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2401531219482429,
+        0.2401531219482429
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04690170288086026,
+        0.05444800615310905,
+        0.05484623908996866
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19165630340575923,
+        0.19165630340575923
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.02550172805786044,
+        0.04345552921295148,
+        0.047722816467285156
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3225192070007328,
+        0.37102556228637695
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05402975082397621,
+        0.06958646297454818,
+        0.07095170021057129
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1589191913604715,
+        0.1589191913604715
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04600257873535174,
+        0.07065388679504182,
+        0.07470054626464595
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1692521095275854,
+        0.1692521095275854
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02424068450927752,
+        0.038310127258298715,
+        0.03937597274780025
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.39724082946777095,
+        0.39724082946777095
+      ]
+    },
+    {
+      "cells": 5,
+      "areaM2": 1.25,
+      "boundaryCells": 9,
+      "boundaryAbsMedP95MaxM": [
+        0.03485941886902033,
+        0.06128462791442892,
+        0.06615729331970321
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.49268765449523855,
+        2.429518651962283
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.031474113464357245,
+        0.06267925739288341,
+        0.06732282638549769
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.34248218536377095,
+        0.34248218536377095
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.023788046836852317,
+        0.07131296157837336,
+        0.07657604217529901
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.16345663070678285,
+        0.16345663070678285
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.04136438369750817,
+        0.06789064407348366,
+        0.07123918533324947
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.18175840377807617,
+        0.2024990081787088
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03177084922790563,
+        0.057376532554627775,
+        0.05830798149109029
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.0632044315338138,
+        1.0632044315338138
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.029330205917358576,
+        0.06492517471313465,
+        0.06856393814086914
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15977058410644673,
+        0.15977058410644673
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.027553129196167703,
+        0.06770577430725133,
+        0.06939682960510396
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15557503700256348,
+        1.9897705554962144
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.014560222625732422,
+        0.0600041389465339,
+        0.06559686660766673
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.417247104644776,
+        1.417247104644776
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04043254852294975,
+        0.05968472480773936,
+        0.06130409240722656
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19765605926513707,
+        0.19765605926513707
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.018493986129761275,
+        0.05951799869537274,
+        0.06565585136413432
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17433896064758514,
+        0.17433896064758514
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04704170227050586,
+        0.057924520969390866,
+        0.05886125564575195
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.032674264907838,
+        1.032674264907838
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03569574356079119,
+        0.05524833917617843,
+        0.05823388099670446
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.9034261703491229,
+        0.9034261703491229
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.017106580734255417,
+        0.04391364097595271,
+        0.04725279808044469
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.09114356040954341,
+        0.09114356040954341
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.023011493682864703,
+        0.07076947689056448,
+        0.07752513885498047
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.584993648529055,
+        2.584993648529055
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03205194473266637,
+        0.04819409847259601,
+        0.04963440895080673
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.7783964633941647,
+        0.7783964633941647
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.030431890487670366,
+        0.047620272636414725,
+        0.049388742446900835
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.14260458946228027,
+        0.14260458946228027
+      ]
+    },
+    {
+      "cells": 4,
+      "areaM2": 1.0,
+      "boundaryCells": 9,
+      "boundaryAbsMedP95MaxM": [
+        0.021545267105105737,
+        0.0660058689117413,
+        0.07545723915099956
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15801606178283478,
+        0.33898406028747274
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.006468105316163708,
+        0.01921979904174726,
+        0.021310234069822798
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.20590677261352575,
+        0.20590677261352575
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.045383930206305045,
+        0.06672449111938272,
+        0.06715812683105149
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.24535837173462305,
+        2.9706826210021937
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.016030693054199574,
+        0.031566605567931824,
+        0.034001207351684215
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.5449059963226315,
+        0.5449059963226315
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03943789005279541,
+        0.055469293594355304,
+        0.05716218948363583
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.13264331817626207,
+        0.13264331817626207
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.033168411254887786,
+        0.0635739517211821,
+        0.06404833793639142
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2987654209137087,
+        0.36695847511292357
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04750280380249006,
+        0.07169151306152308,
+        0.07477269172668422
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2593399524688724,
+        0.2593399524688724
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03900880813598917,
+        0.07108426570892225,
+        0.07542848587035955
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1853489875793457,
+        0.1853489875793457
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05133757591247523,
+        0.07442323207855184,
+        0.07477269172668422
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2406644344329827,
+        0.2406644344329827
+      ]
+    },
+    {
+      "cells": 4,
+      "areaM2": 1.0,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.034616065025321774,
+        0.06720907449721895,
+        0.0679996967315617
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19825325012206285,
+        0.4163043975829943
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.019554042816162465,
+        0.05130925178527831,
+        0.05675148963928223
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.9701930522918705,
+        1.9701930522918705
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.0628957748413086,
+        0.06680922508239684,
+        0.06703329086303711
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.4108509063720671,
+        0.5466692924499519
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.018206405639649148,
+        0.024918255805973198,
+        0.026083135604862306
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15685963630676092,
+        0.15685963630676092
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.031351041793826084,
+        0.058208549022676415,
+        0.06209220886230682
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.08989863395690634,
+        0.08989863395690634
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.049971294403078126,
+        0.06866173744201723,
+        0.06885113716125524
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.07746882438659242,
+        0.07746882438659242
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03156805038451971,
+        0.062067041397089705,
+        0.06639671325683061
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11049623489379634,
+        0.11049623489379634
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03394198417663574,
+        0.05981450557708578,
+        0.06294035911559881
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.22110819816589355,
+        0.22110819816589355
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.044935798645020064,
+        0.05174800395965642,
+        0.05251889228820872
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1226508617401123,
+        0.1226508617401123
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.034490776062012785,
+        0.05423109531402197,
+        0.05555596351623038
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19215722084045161,
+        0.19215722084045161
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.01444103717803813,
+        0.0380649328231808,
+        0.044130754470824485
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17036452293396032,
+        0.21723246574401855
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0424654483795166,
+        0.06605875968933228,
+        0.06806702613830673
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3253905773162842,
+        0.3253905773162842
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.06425318717956863,
+        0.07104916572570907,
+        0.07145562171935893
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.5916242122650193,
+        0.7704182147979743
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.028959798812866033,
+        0.04477195262909062,
+        0.04620013236999654
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.22964615821838485,
+        0.22964615821838485
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02497520446777557,
+        0.035059609413148604,
+        0.0360620975494399
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1034332752227769,
+        0.1034332752227769
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.02569866180419922,
+        0.04388284683227672,
+        0.04630284309387456
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1062678813934319,
+        0.22715115547179998
+      ]
+    },
+    {
+      "cells": 6,
+      "areaM2": 1.5,
+      "boundaryCells": 11,
+      "boundaryAbsMedP95MaxM": [
+        0.035257101058958185,
+        0.06852245330810547,
+        0.07235169410705566
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.13551640510558904,
+        0.6270353794097883
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.04511041641234925,
+        0.0731395959854102,
+        0.0763943195342982
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1260766506195079,
+        0.22254862785339213
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.026174545288083273,
+        0.048831176757815516,
+        0.051096391677861064
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15928750038147044,
+        0.15928750038147044
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03280153274536879,
+        0.07097270965576694,
+        0.07448029518127974
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.23321166038512509,
+        0.23321166038512509
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.04573187828063929,
+        0.0685176181793242,
+        0.07277064323425542
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.18406977653503453,
+        0.27238869667053045
+      ]
+    },
+    {
+      "cells": 8,
+      "areaM2": 2.0,
+      "boundaryCells": 12,
+      "boundaryAbsMedP95MaxM": [
+        0.03406062126159615,
+        0.06968332767486504,
+        0.06978230476379288
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.22468810081482005,
+        0.6032181262969978
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.018441581726072798,
+        0.03356340885162279,
+        0.03501725196838379
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19236683845520375,
+        0.19236683845520375
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05173754692077637,
+        0.06107962131500395,
+        0.06147837638855158
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.37323784828186213,
+        0.37323784828186213
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.056334686279296164,
+        0.07125687599182022,
+        0.07334713935851944
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17715458869933975,
+        0.17715458869933975
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04586634635925346,
+        0.04782583713531672,
+        0.04816651344299494
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.237633371353148,
+        0.237633371353148
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.034240198135376154,
+        0.06274178028106592,
+        0.06782622337341238
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.08865704536438201,
+        0.2673020839691169
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02847371101379359,
+        0.04300826549529848,
+        0.04390320777892853
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1140271663665775,
+        0.1140271663665775
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.024276828765868785,
+        0.0323592042922975,
+        0.03340020179748571
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.24050269126892232,
+        0.24050269126892232
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.038302135467529475,
+        0.07389398574829106,
+        0.07666254043579102
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.20780248641967702,
+        0.20780248641967702
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.02173466682434011,
+        0.04050286293029791,
+        0.04541907310485804
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.36246666908264125,
+        1.0574170589447025
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.03950014114379918,
+        0.05933348178863465,
+        0.06757636070251394
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19805064201354838,
+        0.958999586105346
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02886247634887784,
+        0.043370752334591596,
+        0.0458912849426234
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3152330398559542,
+        0.3152330398559542
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.01312212944030744,
+        0.05709193706512455,
+        0.06446194648742676
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.21712317466735875,
+        0.21712317466735875
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.03349914550781197,
+        0.05191195011138827,
+        0.05407624244689835
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.9154222011566162,
+        1.0134206295013417
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0412755012512207,
+        0.05256859779357814,
+        0.05407624244689835
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.09594922065734934,
+        0.09594922065734934
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04613823890686053,
+        0.06331408977508328,
+        0.06555171012878169
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1860447406768806,
+        0.1860447406768806
+      ]
+    },
+    {
+      "cells": 6,
+      "areaM2": 1.5,
+      "boundaryCells": 11,
+      "boundaryAbsMedP95MaxM": [
+        0.030073785781860707,
+        0.06875886917114293,
+        0.07102484703063894
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1540238857269305,
+        0.2967079639434811
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.029439067840576705,
+        0.07460224628448531,
+        0.07580704689025985
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11236128807067836,
+        0.20825934410095215
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.021113491058344813,
+        0.0708909893035935,
+        0.07902936935425409
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.27637739181519194,
+        0.27637739181519194
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0552212715148972,
+        0.07314129590988143,
+        0.07563095092773331
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.09886422157286923,
+        0.09886422157286923
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02495353221893204,
+        0.06193231821060045,
+        0.06717128753662038
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.12111186981201882,
+        0.12111186981201882
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.022433662414555577,
+        0.06196521759033764,
+        0.06886806488037678
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.30467491149901704,
+        0.30467491149901704
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.026206874847412465,
+        0.055638132095337314,
+        0.05937829017639196
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.169962930679322,
+        0.169962930679322
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.06464767456054599,
+        0.0708556079864537,
+        0.07153558731079457
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.6081562042236239,
+        0.6081562042236239
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0184056758880633,
+        0.03540638923644987,
+        0.03664398193359375
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.29301276206970606,
+        0.29301276206970606
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.020984268188477095,
+        0.07246237754821648,
+        0.07936367988586213
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1712297439575199,
+        0.1712297439575199
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.04445357322692711,
+        0.0606927871704106,
+        0.06188397407531809
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11587624549865616,
+        0.21612076759338095
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.026330947875979227,
+        0.051445569992069895,
+        0.05517654418945739
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11423044204711985,
+        0.11423044204711985
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.031897640228273794,
+        0.06330873489379964,
+        0.06707172393798899
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.18354377746582173,
+        0.18354377746582173
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0575913906097405,
+        0.06624302387237764,
+        0.06649060249328897
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.25611586570739675,
+        0.25611586570739675
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.036422824859623226,
+        0.07395243644714433,
+        0.08022165298461914
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15220308303833008,
+        0.15220308303833008
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.013748741149902877,
+        0.03353877067566281,
+        0.036557292938237396
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.23674678802490234,
+        0.23674678802490234
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.039351439476029704,
+        0.057696170806879804,
+        0.0599466800689612
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17285542488096617,
+        0.17285542488096617
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.015455698966978737,
+        0.0639558148383977,
+        0.07161011695860608
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2962646007537746,
+        0.2962646007537746
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03463907241821129,
+        0.0696277618408203,
+        0.07291364669799805
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.09246349334716797,
+        0.09246349334716797
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.019954299926761898,
+        0.04564058303833035,
+        0.05014672279357768
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1594735622405956,
+        0.1594735622405956
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04938788414001838,
+        0.07160544872283818,
+        0.07484059333801163
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.18921599388121813,
+        0.18921599388121813
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.0135971069336005,
+        0.04378547668456889,
+        0.04828577041625337
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.18706407546997994,
+        0.22684106826782724
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03032855987548544,
+        0.05750749111175688,
+        0.05824828147888361
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.23214764595032022,
+        0.23214764595032022
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04217348098754403,
+        0.053543334007268226,
+        0.05496058464050968
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.14609875679017037,
+        0.14609875679017037
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.040999102592468084,
+        0.07206530809402335,
+        0.07393836975097479
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1705074310302752,
+        0.1705074310302752
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.033591270446777344,
+        0.04533823966979895,
+        0.04721498489379883
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.21178026199341105,
+        0.21178026199341105
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.029574251174924626,
+        0.05997652053832362,
+        0.06425766944884614
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.12144932746887882,
+        0.12144932746887882
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04331798553466726,
+        0.07220240592956512,
+        0.07728681564331019
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.26394824981689347,
+        0.26394824981689347
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05653824806212704,
+        0.06952163219451375,
+        0.07067933082580069
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2002374172210608,
+        0.2002374172210608
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.06136484146118182,
+        0.06952814102173689,
+        0.07042398452759713
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17566232681273775,
+        0.17566232681273775
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.032762956619267314,
+        0.0436367273330684,
+        0.0449485778808576
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1766238212585538,
+        0.1766238212585538
+      ]
+    },
+    {
+      "cells": 4,
+      "areaM2": 1.0,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.017118358612060014,
+        0.07049267768859656,
+        0.0775229454040467
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2793828010559025,
+        0.5852955818176326
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04805002212524734,
+        0.06933954238892186,
+        0.07116684913635929
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2231010913848852,
+        0.2231010913848852
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.031195950508116965,
+        0.06755961179733444,
+        0.07361607551574956
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.18031277656554678,
+        0.18031277656554678
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.01886444091796946,
+        0.04340451955795288,
+        0.04631781578063965
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.21089701652526927,
+        0.3448098659515395
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.020434522628788088,
+        0.06002935886383599,
+        0.06530232429505034
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1856229305267334,
+        0.1856229305267334
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.020481967926011535,
+        0.07063540935516721,
+        0.07926621437073322
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.13939776420592054,
+        0.13939776420592054
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.008385038375851472,
+        0.06886802673340175,
+        0.07926621437073322
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17422833442688201,
+        0.17422833442688201
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05101699829101314,
+        0.06976479530334466,
+        0.07287836074829102
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2511872291564963,
+        0.2511872291564963
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.021626746654513695,
+        0.051474815607071185,
+        0.05386042594909668
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.26827678680420064,
+        0.26827678680420064
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04800872802734535,
+        0.06243247032165433,
+        0.06244983673095561
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17715854644775142,
+        0.17715854644775142
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.038745784759523616,
+        0.0652264595031733,
+        0.06599407196044815
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.10050401687622035,
+        0.10050401687622035
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.014898204803464932,
+        0.018108906745916007,
+        0.018655419349676627
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1306979417800802,
+        0.1306979417800802
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03276655673980011,
+        0.04221162319183427,
+        0.042229819297792126
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.3340162992477342,
+        1.3340162992477342
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04186592102050657,
+        0.06601957321167093,
+        0.06703872680664169
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1983157157897928,
+        0.1983157157897928
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.053258466720581765,
+        0.06059524536132042,
+        0.06110610961913121
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.10494990348816469,
+        0.10494990348816469
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02883450984954372,
+        0.04683481216431384,
+        0.04960100650788135
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1539946794509719,
+        0.1539946794509719
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.019099783897396527,
+        0.05613822221756134,
+        0.06150701045990381
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3075376749038856,
+        0.3075376749038856
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.019030237197875444,
+        0.06120514869689675,
+        0.06619396209716477
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.13223819732665731,
+        0.18046579360961523
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.038150477409357286,
+        0.06688035249711413,
+        0.06736600399018933
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.0633809804916403,
+        1.0633809804916403
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.031639623641968484,
+        0.05556177139282256,
+        0.05851883888244558
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19616198539734242,
+        0.19616198539734242
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04222247600555473,
+        0.06440507411956999,
+        0.06660053730011217
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.31684277057648025,
+        0.31684277057648025
+      ]
+    },
+    {
+      "cells": 4,
+      "areaM2": 1.0,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.028525710105894664,
+        0.06651150465011164,
+        0.06808645725249818
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1767203569412219,
+        0.46791121959686155
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.059900689125061746,
+        0.061773840188979225,
+        0.06202464103698624
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.25828711986541997,
+        0.25828711986541997
+      ]
+    },
+    {
+      "cells": 11,
+      "areaM2": 2.75,
+      "boundaryCells": 16,
+      "boundaryAbsMedP95MaxM": [
+        0.029274880886074328,
+        0.07456985712051045,
+        0.07567310333251687
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19515550136565984,
+        0.5519062995910717
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.055938959121704546,
+        0.07366693973540972,
+        0.07567310333251687
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.14627637863159038,
+        0.14627637863159038
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.031398582458496804,
+        0.06754340648650901,
+        0.07220654487609579
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1576224803924582,
+        0.1576224803924582
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.033886170387268155,
+        0.06111145973205611,
+        0.06448469161987358
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.29210033416747994,
+        0.29210033416747994
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04243389368057393,
+        0.052943663597105,
+        0.05464429855346431
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11487755775451536,
+        0.11487755775451536
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.023481035232538527,
+        0.032177581787106564,
+        0.033667659759518465
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15415344238281836,
+        0.15415344238281836
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03474130630492489,
+        0.05316853523254505,
+        0.054890441894534625
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.20650873184204777,
+        0.20650873184204777
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.035814428329462356,
+        0.05531555175781859,
+        0.05741634368897408
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1766694068908734,
+        0.1766694068908734
+      ]
+    },
+    {
+      "cells": 4,
+      "areaM2": 1.0,
+      "boundaryCells": 9,
+      "boundaryAbsMedP95MaxM": [
+        0.008460187911988548,
+        0.06506670475006081,
+        0.08276846408843852
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1425078630447425,
+        0.42878358364105207
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03892788887023624,
+        0.06264039039611279,
+        0.06569497585296169
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.16515324115753138,
+        0.16515324115753138
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02624721527099627,
+        0.050897200107573724,
+        0.05278832912444997
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1726052045822124,
+        0.1726052045822124
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02538616657257009,
+        0.04898649930954048,
+        0.05259282588958847
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.9384808778762839,
+        0.9384808778762839
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.01778591871261659,
+        0.02408270239829897,
+        0.024829339981077503
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1841453075408923,
+        0.1841453075408923
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.03591139316558678,
+        0.06795981884002815,
+        0.06887700557708865
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.7061521291732777,
+        0.955424427986145
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.039765453338620915,
+        0.0653443527221646,
+        0.06838693618774094
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2075922966003354,
+        0.2075922966003354
+      ]
+    },
+    {
+      "cells": 4,
+      "areaM2": 1.0,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.028452849388124868,
+        0.04481517553329163,
+        0.05004975795745459
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.29978959560393914,
+        0.3881846666336024
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03311209678649929,
+        0.06007821559905929,
+        0.06412291526794345
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.38404603004455495,
+        0.38404603004455495
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.01877090930938774,
+        0.06961095571517906,
+        0.07846863269805837
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.4982292890548701,
+        0.4982292890548701
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04407536983489857,
+        0.059078242778776775,
+        0.05968079566955442
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.20782170295715297,
+        0.20782170295715297
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0499617934226988,
+        0.0670844650268548,
+        0.0700958490371697
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.25968377590179426,
+        0.25968377590179426
+      ]
+    },
+    {
+      "cells": 5,
+      "areaM2": 1.25,
+      "boundaryCells": 11,
+      "boundaryAbsMedP95MaxM": [
+        0.02744610309600848,
+        0.0534873723983762,
+        0.05948283672332799
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2591239690780629,
+        0.7518303632736201
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.024154734611511408,
+        0.06784528255462655,
+        0.07410128116607684
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.8177478551864636,
+        0.8177478551864636
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.045188903808594194,
+        0.053880109786988095,
+        0.05480806827545237
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3394747495651247,
+        0.3394747495651247
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.020869636535646663,
+        0.03613318443298787,
+        0.036590862274174185
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.4873699188232443,
+        0.4873699188232443
+      ]
+    },
+    {
+      "cells": 4,
+      "areaM2": 1.0,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.0303833127021802,
+        0.06984941482543801,
+        0.070044112205502
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2538102388381942,
+        0.3487904787063547
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03258960247039688,
+        0.06793847084045147,
+        0.06970951557159122
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1573818445205699,
+        0.1573818445205699
+      ]
+    },
+    {
+      "cells": 7,
+      "areaM2": 1.75,
+      "boundaryCells": 10,
+      "boundaryAbsMedP95MaxM": [
+        0.03203287124633647,
+        0.04636319160461255,
+        0.04737110137939027
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.24586830139160298,
+        0.45732612609862855
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.026362538337706187,
+        0.03949008464813555,
+        0.041391921043399726
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1357021570205692,
+        0.1357021570205692
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.026362538337706187,
+        0.035628519058225325,
+        0.03684890270232888
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.31509702205657586,
+        0.31509702205657586
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.03444471359252921,
+        0.06954991817474254,
+        0.07191367149352867
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.261760950088501,
+        0.28900818824768226
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.018069410324095703,
+        0.02659740924834963,
+        0.0277588844299288
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.12609491348266744,
+        0.12609491348266744
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.041308331489560146,
+        0.06316046476364727,
+        0.06630113124848158
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.5120367288589467,
+        0.5120367288589467
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.028357458114617096,
+        0.04393854618072472,
+        0.04544377326965332
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19346203804015438,
+        0.19346203804015438
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.027108407020565828,
+        0.0745887875556952,
+        0.08886504173278809
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.385038089752193,
+        0.984585952758783
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.049454450607298917,
+        0.06962846755981417,
+        0.07236909866332919
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1489541530609122,
+        0.1489541530609122
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03751375675201585,
+        0.07249768972396951,
+        0.07626962661743253
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.8174849510192868,
+        0.8174849510192868
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03253624439239111,
+        0.07475958824157683,
+        0.08165602684021067
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.24839291572571476,
+        0.24839291572571476
+      ]
+    },
+    {
+      "cells": 4,
+      "areaM2": 1.0,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.032531452178955256,
+        0.06614957332611286,
+        0.07096199989319274
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.8593480587005606,
+        1.326829910278322
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03591470718383949,
+        0.07302053451537843,
+        0.07585005760192587
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.29316868782044025,
+        0.29316868782044025
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03517048358917396,
+        0.055760591030115325,
+        0.056655311584465906
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.31307220458984375,
+        0.31307220458984375
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.025485944747925426,
+        0.0325410270690917,
+        0.033352899551391424
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.696525239944461,
+        1.696525239944461
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.013332939147947087,
+        0.0585803985595703,
+        0.06568431854248047
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11657047271728338,
+        0.11657047271728338
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.02026877403259464,
+        0.04794106483459393,
+        0.05423898696899343
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.4102354049682617,
+        2.5384978294372544
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03939057588577688,
+        0.05665940403938254,
+        0.05819852352142263
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.8185036420822165,
+        0.8185036420822165
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.01940445899962917,
+        0.05444108009338872,
+        0.05512509346008976
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2500248432159431,
+        0.36369528770446635
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02102673053740478,
+        0.028180756568900907,
+        0.029235100746147324
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19215505123138588,
+        0.19215505123138588
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.027762198448175734,
+        0.06810593366622916,
+        0.07145602703094589
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.4051657915115321,
+        0.4051657915115321
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02820928096771258,
+        0.04983539104461649,
+        0.05267755985259992
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2883967161178589,
+        0.2883967161178589
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02321628332138026,
+        0.06065096378326399,
+        0.06589961051940918
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3518332481384281,
+        0.3518332481384281
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.039811038970948065,
+        0.059044165611266394,
+        0.06120734214782608
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2493842124938963,
+        0.2493842124938963
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.06177601814269895,
+        0.06956392049789901,
+        0.07051742076874401
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3187329053878747,
+        0.3187329053878747
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05671133995056277,
+        0.05994637966155425,
+        0.060215330123893906
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1209606647491519,
+        0.1209606647491519
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.039738464355467684,
+        0.06820675849913353,
+        0.07089643478392027
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15698947906494176,
+        0.15698947906494176
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.017848873138419208,
+        0.06976451873778602,
+        0.07837419509887056
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3059006690979089,
+        0.3059006690979089
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.06462883949278986,
+        0.07446825504302312,
+        0.07473349571227494
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.27643847465516025,
+        0.3524749279022448
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04911928176880043,
+        0.06789838790894111,
+        0.06948871612549468
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.24001712799072994,
+        0.24001712799072994
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04545909166335882,
+        0.0580850839614893,
+        0.05876901149750058
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2682220697403004,
+        0.2682220697403004
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.052949094772338334,
+        0.06240939617156966,
+        0.06309084892272843
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1392545223236059,
+        0.1392545223236059
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.01275687217712651,
+        0.059584856033329886,
+        0.06757769584656259
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.16064896583556987,
+        0.16064896583556987
+      ]
+    },
+    {
+      "cells": 4,
+      "areaM2": 1.0,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.01795996427535762,
+        0.07389103174209408,
+        0.07662081718444824
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2764419078826901,
+        0.41189155578612535
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02157940864563468,
+        0.07198534011841458,
+        0.08037943840027495
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17370429039001145,
+        0.17370429039001145
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05205669403076296,
+        0.069637985229493,
+        0.07140855789184641
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.13268680572509695,
+        0.13268680572509695
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04173531532288166,
+        0.04677576541899997,
+        0.04757494926451855
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3001580715179486,
+        0.3001580715179486
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.048901319503791285,
+        0.07077459812164494,
+        0.07257800102233958
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.7794155597686867,
+        0.7794155597686867
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.032929563522349437,
+        0.06417667984960848,
+        0.06739394664762699
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.34602017402646723,
+        0.34602017402646723
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.025744438171383166,
+        0.045323810577391384,
+        0.04650278091430593
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.099244594573971,
+        1.099244594573971
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.028174495697024238,
+        0.0728041934967093,
+        0.08031506538391753
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.6900249481201222,
+        0.6900249481201222
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04060359001158975,
+        0.06632527828216944,
+        0.06834425926209065
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.7480631351471008,
+        0.7480631351471008
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.03185262680053835,
+        0.05520839691162038,
+        0.05646352767944318
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.7207375526428237,
+        0.7856368064880357
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.023151278495783245,
+        0.05124728679657382,
+        0.05216467380524481
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2846971750259435,
+        0.36985504627227783
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0506382465362476,
+        0.06681823730468901,
+        0.0676000118255633
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.14672989845276696,
+        0.14672989845276696
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.018509912490845437,
+        0.06549542903900026,
+        0.0715146064758283
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19706373214721662,
+        0.19706373214721662
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.052584552764887604,
+        0.07480068922043114,
+        0.07783880233765039
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.24540276527404004,
+        0.24540276527404004
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.024123191833496094,
+        0.03203930735588214,
+        0.03327429294586359
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.07097797393798722,
+        0.07097797393798722
+      ]
+    },
+    {
+      "cells": 5,
+      "areaM2": 1.25,
+      "boundaryCells": 9,
+      "boundaryAbsMedP95MaxM": [
+        0.010300493240357866,
+        0.0713660907745389,
+        0.07295336723328028
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1781861305236987,
+        0.5383231639862096
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.036433959007269756,
+        0.07125725746155148,
+        0.0767328977584878
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1695658922195431,
+        0.1695658922195431
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02749116420745823,
+        0.040841403007508555,
+        0.04239127635955953
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.20238392353057932,
+        0.20238392353057932
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.021070289611815785,
+        0.0394711160659801,
+        0.04239127635955953
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.20358369350433492,
+        0.20358369350433492
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02421306371688914,
+        0.048964776992798636,
+        0.052231478691101785
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2862397909164427,
+        0.2862397909164427
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05484571456909171,
+        0.06924550056457494,
+        0.07031855583190882
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.181513786315917,
+        1.181513786315917
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.026929712295530983,
+        0.05095282077789163,
+        0.051733922958372425
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.1780550956726055,
+        1.1780550956726055
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04423320293426558,
+        0.06081876039505025,
+        0.06240112781524676
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1783276319503777,
+        0.1783276319503777
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.019932413101196644,
+        0.07103759050369274,
+        0.07852041721343994
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.5455417871475223,
+        1.5455417871475223
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03710918426513565,
+        0.07010239362716697,
+        0.07043459415435827
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.4408413648605345,
+        1.4408413648605345
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03694720268249485,
+        0.06813879013061505,
+        0.07307426929473859
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.21274774074554426,
+        0.21274774074554426
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03517254590988106,
+        0.049847285747528405,
+        0.051892566680908914
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17327425479888703,
+        0.17327425479888703
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.025875854492187322,
+        0.061626921892165794,
+        0.0672554731369015
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.9077602863311762,
+        0.9077602863311762
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.024840819835663108,
+        0.06014289855957067,
+        0.06352882385253977
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.7743235588073745,
+        1.0162991523742688
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0157817840576171,
+        0.029565939903259505,
+        0.03089661598205584
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.9179951190948481,
+        0.9179951190948481
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.011758470535277787,
+        0.02463232517242253,
+        0.025230836868284534
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.0686058044433615,
+        1.0686058044433615
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.00707111358642587,
+        0.0329641890525821,
+        0.0374810934066776
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.6069526910781864,
+        0.6069526910781864
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.041024160385133346,
+        0.04509504318237334,
+        0.04536008834838867
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.3271898269653306,
+        1.3271898269653306
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.027940487861632946,
+        0.04589895963668877,
+        0.048885703086853916
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.26565597057342405,
+        0.26565597057342405
+      ]
+    },
+    {
+      "cells": 5,
+      "areaM2": 1.25,
+      "boundaryCells": 9,
+      "boundaryAbsMedP95MaxM": [
+        0.028431653976441318,
+        0.073254556655883,
+        0.07796998023986745
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1354805469512943,
+        1.827397489547729
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.026432228088379084,
+        0.06032109737396246,
+        0.06470973491668719
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.6944801092147834,
+        1.6944801092147834
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.012260007858275301,
+        0.051252884864807134,
+        0.05724389553070086
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.2229860544204705,
+        2.2229860544204705
+      ]
+    },
+    {
+      "cells": 5,
+      "areaM2": 1.25,
+      "boundaryCells": 9,
+      "boundaryAbsMedP95MaxM": [
+        0.018856692314149548,
+        0.044848127365111345,
+        0.049161148071287464
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15467467308044203,
+        0.5101175546646131
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.03205847740173251,
+        0.06197689056396633,
+        0.06341891288757573
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.22243332862853737,
+        2.146982336044309
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.010387134552002575,
+        0.07023010730743444,
+        0.08029665946960485
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.0251373767852794,
+        2.0251373767852794
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04802787303924605,
+        0.057167510986328995,
+        0.057333993911743875
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.712883424758912,
+        2.712883424758912
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.042960381507874956,
+        0.07390519380569716,
+        0.08097653388977388
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.5171752929687514,
+        2.654492521286012
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05482885837555118,
+        0.06601907253265468,
+        0.06607899665832573
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.22507090568542587,
+        0.22507090568542587
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03772919178008971,
+        0.057571153640746026,
+        0.06070165634155167
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.7531702518463135,
+        2.7531702518463135
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04536848068237331,
+        0.05986294031143111,
+        0.06070165634155167
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.747571659088134,
+        2.747571659088134
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.029106092453003107,
+        0.05484612464904694,
+        0.05889945030212296
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.7358842372894294,
+        1.7358842372894294
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03471689224243191,
+        0.06450987815856955,
+        0.06791729927063006
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.774092054367065,
+        2.774092054367065
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.02530789375304998,
+        0.05997951507568331,
+        0.060614633560180486
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.606130361557007,
+        2.910219430923461
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.029255580902100675,
+        0.04313673019409361,
+        0.04505696296692108
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.9782660007476807,
+        2.9782660007476807
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.026931595802309083,
+        0.0638464164733893,
+        0.06628768444061439
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.7231958150863624,
+        1.8303693056106587
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.047732019424437944,
+        0.05977148056030321,
+        0.0607799053192144
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.0241384983062742,
+        2.0241384983062742
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03379044532776154,
+        0.04741552352904942,
+        0.0495123386383014
+      ],
+      "aboveGroundSupportMinMaxM": [
+        2.3345232486724896,
+        2.3345232486724896
+      ]
+    },
+    {
+      "cells": 5,
+      "areaM2": 1.25,
+      "boundaryCells": 9,
+      "boundaryAbsMedP95MaxM": [
+        0.021460890769958496,
+        0.049311585426330316,
+        0.049842381477355424
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.5526354074478137,
+        2.1156343698501567
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.045905649662018266,
+        0.06571615338325532,
+        0.06811330318450981
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.6061109304428092,
+        2.558111834526062
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.028200101852418058,
+        0.04057473421096858,
+        0.04179739952087402
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.5923079013824442,
+        1.5923079013824442
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03978650569916109,
+        0.053059104681012846,
+        0.054834938049313386
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.5180863618850733,
+        0.5180863618850733
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.03585040569305509,
+        0.04880944490432526,
+        0.05022790431976176
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.177776837348941,
+        1.3997744321823138
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.008880949020385387,
+        0.01357101917266843,
+        0.014011144638061523
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.12736244201660174,
+        0.12736244201660174
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.033488655090331054,
+        0.0401415205001812,
+        0.04080085754394336
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.5858226299285887,
+        0.5858226299285887
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.024054431915283114,
+        0.0374963140487683,
+        0.03846750259399556
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.45194563865661586,
+        0.45194563865661586
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04244294166564089,
+        0.055218057632447776,
+        0.05607519149780593
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.25836544036865483,
+        0.25836544036865483
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.042724406719199415,
+        0.05406062722205256,
+        0.055368161201467814
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.10885531902314938,
+        0.10885531902314938
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03151144981384446,
+        0.05157806396484398,
+        0.05480504035949707
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.34867796897888237,
+        0.34867796897888237
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.01756638288498058,
+        0.049572348594667526,
+        0.05549817085266273
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1304155349731424,
+        0.19361832141876079
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.017898225784303,
+        0.029315605163572876,
+        0.02969245910644336
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.21134381294250648,
+        0.21134381294250648
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05496230125427415,
+        0.06684473514557436,
+        0.06698579788208647
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19328255653381543,
+        0.19328255653381543
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.038066196441651545,
+        0.07269217491149912,
+        0.07805526256561279
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.10486218929290736,
+        0.10486218929290736
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.030041670799255904,
+        0.05699856281280424,
+        0.060337376594542746
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.37489459514617796,
+        0.8232012510299658
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.011729729175568693,
+        0.03702546358108383,
+        0.04068279266357333
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2911742687225338,
+        0.3866660118103038
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.053471815586090266,
+        0.06285400986671075,
+        0.06342899799346569
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.533553338050841,
+        1.8370872020721416
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.016645693778991166,
+        0.0743892168998715,
+        0.0825152158737179
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1389255285263058,
+        0.1389255285263058
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.011605024337766778,
+        0.05479509830474839,
+        0.06191682815551758
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17766618728637606,
+        0.17766618728637606
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0298836231231685,
+        0.06771545052528445,
+        0.07395269870758181
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.1736379146575917,
+        1.1736379146575917
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.028385770320891623,
+        0.07070484638214042,
+        0.07813353538513113
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.4812942504882809,
+        0.4812942504882809
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.041675615310669656,
+        0.06914872169494721,
+        0.07448058128357005
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.25906119346618617,
+        0.36271796226501607
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.017353367805478914,
+        0.03021811962127545,
+        0.0316698312759387
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1861690282821673,
+        0.1861690282821673
+      ]
+    },
+    {
+      "cells": 7,
+      "areaM2": 1.75,
+      "boundaryCells": 11,
+      "boundaryAbsMedP95MaxM": [
+        0.04456098079681414,
+        0.06585586071014449,
+        0.07413351535797119
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.4798694372177126,
+        1.2578235387802144
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0032012462615953474,
+        0.012236475944518951,
+        0.013600182533264338
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3169454813003547,
+        0.3169454813003547
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.024561166763306108,
+        0.07176077365875422,
+        0.08581471443176447
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.12265992164611816,
+        0.34397053718566717
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.037025547027587535,
+        0.06241296768188613,
+        0.06288037300110005
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2515107631683353,
+        0.2515107631683353
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.058719396591185635,
+        0.06998718738555869,
+        0.07153158187866193
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.5825026035308838,
+        0.5825026035308838
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.033233547210693715,
+        0.05633379936218201,
+        0.05727524757385183
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2017632007598884,
+        0.2017632007598884
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03160893917083918,
+        0.044155539274218905,
+        0.04615097045898775
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2687910795211774,
+        0.2687910795211774
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.013092017173766735,
+        0.06841792821884247,
+        0.0773298501968398
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.23859188556671107,
+        0.23859188556671107
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.017209529876708984,
+        0.02431497573852539,
+        0.025317907333374023
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11802506446838379,
+        0.11802506446838379
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.021524143218995206,
+        0.03327293872833685,
+        0.03344020843506357
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.13326721191405966,
+        0.13326721191405966
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.028022408485413486,
+        0.04073385000228669,
+        0.04264459609984961
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.3124966144561778,
+        0.3671498298645055
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.008144617080688477,
+        0.028958592414855027,
+        0.03152151107788015
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.13391923904418945,
+        0.13391923904418945
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04010081291198864,
+        0.04587412834167472,
+        0.04599308967590332
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.7108532905578633,
+        0.7108532905578633
+      ]
+    },
+    {
+      "cells": 5,
+      "areaM2": 1.25,
+      "boundaryCells": 9,
+      "boundaryAbsMedP95MaxM": [
+        0.020895338058469548,
+        0.040034914016722566,
+        0.04038910865783585
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.24294009208679057,
+        0.392112207412719
+      ]
+    },
+    {
+      "cells": 6,
+      "areaM2": 1.5,
+      "boundaryCells": 11,
+      "boundaryAbsMedP95MaxM": [
+        0.031385135650634055,
+        0.07410111427307076,
+        0.07703075408935511
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.14745674133300746,
+        0.19538917541503942
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.021993923187255682,
+        0.04113417625427295,
+        0.04285459518432688
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1685983657836907,
+        0.1685983657836907
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.012157487869259853,
+        0.0622043180465705,
+        0.07069401741027992
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.16515169143677078,
+        0.16515169143677078
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04114727973938059,
+        0.07171250820160062,
+        0.07541236877441548
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.16967067718506001,
+        0.16967067718506001
+      ]
+    },
+    {
+      "cells": 12,
+      "areaM2": 3.0,
+      "boundaryCells": 16,
+      "boundaryAbsMedP95MaxM": [
+        0.03754813671112078,
+        0.06694035530090381,
+        0.06725234985351758
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1857221603393544,
+        0.9538566589355506
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.025081384181975253,
+        0.03767978191375531,
+        0.03938930034637256
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1740565061569228,
+        0.1740565061569228
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.015050029754640981,
+        0.026548290252683147,
+        0.02764692306518235
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.08245325088500799,
+        0.08245325088500799
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.025370264053344194,
+        0.04806407094001619,
+        0.04974226951598926
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15537588596343888,
+        0.15928080081939466
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03577096462249796,
+        0.04847514271736442,
+        0.04967827796936364
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2135556697845451,
+        0.2135556697845451
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.036558675765995474,
+        0.05776600122452002,
+        0.06113121509552233
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2232762098312424,
+        0.2232762098312424
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.039913654327392134,
+        0.05233493804931619,
+        0.05358850955963135
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.0850035429000853,
+        1.0850035429000853
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02897877693176154,
+        0.034657711982727955,
+        0.03532772064209144
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2685164451599098,
+        0.2685164451599098
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.030783677101134277,
+        0.06688457727432051,
+        0.06969366073608096
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2621508598327651,
+        0.730198240280151
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.041957712173460227,
+        0.06077083468437396,
+        0.06087298393249796
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2240334272384663,
+        0.2240334272384663
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05269784927369159,
+        0.06608832359314931,
+        0.06740436553956108
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.8053346633911254,
+        0.8053346633911254
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.035933637619021574,
+        0.0488360548019382,
+        0.05031075477599778
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.6075386524200486,
+        0.6075386524200486
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.019108533859251597,
+        0.03818035602569489,
+        0.039633083343504794
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11845908164977814,
+        0.11845908164977814
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.0275398731231693,
+        0.06049607992172179,
+        0.062223029136657004
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.24591186046600377,
+        0.3568471670150757
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05895357131958612,
+        0.06624629020690857,
+        0.06747627258300604
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2659273147583008,
+        0.2659273147583008
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0319502830505356,
+        0.06851697921753276,
+        0.0746166229248093
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.32513303756713974,
+        0.32513303756713974
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.01217305660247936,
+        0.04327017545700119,
+        0.048658204078674494
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.10297310352325617,
+        0.10297310352325617
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.026215648651118695,
+        0.042278079986574374,
+        0.04374732971191708
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.37023105621337926,
+        0.37023105621337926
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.024073553085326438,
+        0.0476145327091209,
+        0.04950325489044083
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1701364040374731,
+        0.1701364040374731
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02369470596313228,
+        0.03610756397247234,
+        0.03737764358520401
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.14739398956298455,
+        0.14739398956298455
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.05146608352661186,
+        0.07402005195617933,
+        0.07785267829895304
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.05151495933532502,
+        0.17667870521545304
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04558286666869815,
+        0.07373885154722916,
+        0.078215265274034
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19708113670349903,
+        0.19708113670349903
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.013932538032531916,
+        0.04710100889205967,
+        0.051571393013000844
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.209173321723938,
+        0.209173321723938
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.040009355545045366,
+        0.060619449615478646,
+        0.06075477600097656
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17129921913146884,
+        0.17129921913146884
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.031174278259279653,
+        0.05793837547301911,
+        0.06144576072692409
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.1837450504302982,
+        0.1837450504302982
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.03648538589476846,
+        0.054153561592100274,
+        0.05608057975768865
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.4545853137969953,
+        0.8037927150726318
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.021746766567229514,
+        0.03186826229095434,
+        0.0318931102752682
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.16125674247741628,
+        0.16125674247741628
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.008119308948522086,
+        0.011477953195571988,
+        0.011766076087949884
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11412928104400422,
+        0.11412928104400422
+      ]
+    },
+    {
+      "cells": 8,
+      "areaM2": 2.0,
+      "boundaryCells": 12,
+      "boundaryAbsMedP95MaxM": [
+        0.046699595451351605,
+        0.07074609041214702,
+        0.07505316734314249
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.33289313316345215,
+        0.9399298667907594
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05193233489990767,
+        0.07469198465348494,
+        0.0767377376556535
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.369973182678228,
+        0.369973182678228
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.030350828170775834,
+        0.06144667625427153,
+        0.06405172348022337
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.18446831703186017,
+        0.18446831703186017
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.042447710037231356,
+        0.06873839378356748,
+        0.0733486175537088
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.21256499290466202,
+        0.21256499290466202
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02298326492309677,
+        0.05874329566955313,
+        0.06391696929931356
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19789552688598633,
+        0.19789552688598633
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.027166366577149326,
+        0.0668958663940442,
+        0.07235813140869318
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.21484899520874023,
+        0.21484899520874023
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.043901443481443536,
+        0.07260803222656341,
+        0.07573490142822337
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.11058893203735032,
+        0.11058893203735032
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.05506763458252051,
+        0.07123979330063035,
+        0.07246766090393386
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.16597385406493892,
+        0.21151990890502503
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03394646644591992,
+        0.0734166717529281,
+        0.07547769546508665
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.10680866241455256,
+        0.10680866241455256
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0323442935943592,
+        0.04841646671295229,
+        0.050561618804932706
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.10002527236938707,
+        0.10002527236938707
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.028527402877803087,
+        0.07037855386733893,
+        0.07180995941161683
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.20968735218047385,
+        0.2222278356552092
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.037419605255122335,
+        0.07281415939330466,
+        0.07890624999999396
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.66765089035035,
+        0.66765089035035
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.058557271957400125,
+        0.07003628969192523,
+        0.07120621204376221
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.07045967578887691,
+        0.07045967578887691
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.013036584854123845,
+        0.05079394102096567,
+        0.056224942207336426
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.08510348796844713,
+        0.08510348796844713
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.036548328399661045,
+        0.053627490997315244,
+        0.056224942207336426
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.24656689167022972,
+        0.24656689167022972
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02869677543640048,
+        0.03766907691955792,
+        0.03831644058227823
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.03735208511352894,
+        0.03735208511352894
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.039941239356994895,
+        0.05663073778152685,
+        0.05704600811004834
+      ],
+      "aboveGroundSupportMinMaxM": [
+        1.1111952543258719,
+        1.1111952543258719
+      ]
+    },
+    {
+      "cells": 4,
+      "areaM2": 1.0,
+      "boundaryCells": 8,
+      "boundaryAbsMedP95MaxM": [
+        0.027444171905521397,
+        0.060431334972378445,
+        0.06262919902801212
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.18409264087676735,
+        0.2554712057113644
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.0330239295959478,
+        0.04970251083373878,
+        0.05090236663818182
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.7434765815734874,
+        0.7434765815734874
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04830074310302823,
+        0.05480803489685453,
+        0.05549430847168502
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.4349219322204654,
+        0.4349219322204654
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.02971353530883869,
+        0.06847833156585809,
+        0.07494440078735476
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19156627655029101,
+        0.19156627655029101
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.049389076232909446,
+        0.07107112884521473,
+        0.07326507568359375
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.38649988174438477,
+        0.38649988174438477
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04756984710693324,
+        0.06661529541015633,
+        0.06822218894958532
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.23836579322814977,
+        0.23836579322814977
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.046107923984525456,
+        0.06586406111717107,
+        0.06757776737213028
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.219423699378968,
+        0.219423699378968
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.038076591491699396,
+        0.0405097579956041,
+        0.04072084426879741
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.7499832153320334,
+        0.7499832153320334
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.024073314666749113,
+        0.07219790220260547,
+        0.07905001640319753
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.5841829299926751,
+        0.5841829299926751
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.05288069248199623,
+        0.06394859075545911,
+        0.06410250663756933
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.20312542915343812,
+        0.20312542915343812
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.01819579601287913,
+        0.03878798961639801,
+        0.04237539768219456
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.192588210105896,
+        0.192588210105896
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.030694913864136808,
+        0.060131528377532314,
+        0.06527874469756956
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2186575651168825,
+        0.2186575651168825
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.047076511383055575,
+        0.055325026512148545,
+        0.05600218772888521
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2915817260742166,
+        0.2915817260742166
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.05300760269165039,
+        0.07163615226745446,
+        0.07359704971313263
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.4314139366149936,
+        0.579830312728884
+      ]
+    },
+    {
+      "cells": 3,
+      "areaM2": 0.75,
+      "boundaryCells": 7,
+      "boundaryAbsMedP95MaxM": [
+        0.022738027572636987,
+        0.06664875030517692,
+        0.06717400550842356
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.16485266685485467,
+        1.081166315078736
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.01911020278930664,
+        0.060079808235168994,
+        0.06702117919921946
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.15424003601074254,
+        0.15424003601074254
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.017510342597958584,
+        0.03125427484512171,
+        0.032092761993405716
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.35760622024536026,
+        0.35760622024536026
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.042839980125429555,
+        0.06790577650070206,
+        0.07033264636993408
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.23366019725799347,
+        0.23366019725799347
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.024917793273925515,
+        0.04618356227875009,
+        0.04843204021454195
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.12617256641387797,
+        0.19686729907989786
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04555554389953542,
+        0.07270677566528239,
+        0.07316679954528738
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.17721705436706436,
+        0.17721705436706436
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.025317764282227984,
+        0.059076011180869414,
+        0.06260247230528826
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.23470888137817525,
+        0.23470888137817525
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04481778144836435,
+        0.06959414243698352,
+        0.07325580120086883
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.7895270109176673,
+        0.7895270109176673
+      ]
+    },
+    {
+      "cells": 2,
+      "areaM2": 0.5,
+      "boundaryCells": 6,
+      "boundaryAbsMedP95MaxM": [
+        0.03193488121032839,
+        0.06991910934447754,
+        0.07517495155333798
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.19157214164733638,
+        0.28549571037292054
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.04442510604858185,
+        0.05563988685607661,
+        0.056467008590695755
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2048768520355182,
+        0.2048768520355182
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.03768973350525329,
+        0.0600284337997472,
+        0.06211218833923482
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.22133388519286257,
+        0.22133388519286257
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.027463912963878734,
+        0.038142156600938115,
+        0.038866996765118955
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.2485785484313805,
+        0.2485785484313805
+      ]
+    },
+    {
+      "cells": 1,
+      "areaM2": 0.25,
+      "boundaryCells": 4,
+      "boundaryAbsMedP95MaxM": [
+        0.038413608074191696,
+        0.07075789928434756,
+        0.07307612895963889
+      ],
+      "aboveGroundSupportMinMaxM": [
+        0.14981148242951647,
+        0.14981148242951647
+      ]
+    }
+  ],
+  "limitations": "Actual official 5m same-year DTM source, not direct .5m measurement. Small enclosed offpath holes screened only; no source fill or geometry created. 5m source mesh later must be clipped and seam verified, not invented height."
+}

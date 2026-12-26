@@ -1,0 +1,66 @@
+[
+  {
+    "core": 32512,
+    "officialSource": "https://basisdata.nl/hwh-ahn/AHN5/02a_DTM_50cm/2023_M_30EZ2.TIF",
+    "sourceYear": 2023,
+    "boundsRD": [
+      85446.0,
+      466102.0,
+      85926.5,
+      466791.0
+    ],
+    "sourceDateCompared": 2026,
+    "status": "HOLD",
+    "sourceCRS": "EPSG:7415",
+    "overlapCells": 458290,
+    "overlapMedianP95AbsM": [
+      0.024499893188476562,
+      0.1369333267211914
+    ],
+    "signedMedianM": 0.0023326873779296875,
+    "missingCells": 29016,
+    "olderFiniteAtMissing": 17998,
+    "stableNearbyOlderCells": 5450,
+    "stableNearbyOlderAreaM2": 1362.5,
+    "stableNearbyRule": "3m local overlap >=35 direct cells, abs med<=.05m,p95<=.15m,max<=.30m; terrain-era consistency evidence only; no interior change certification",
+    "providerRequests": [
+      {
+        "a": 0,
+        "b": 16383,
+        "status": 206
+      },
+      {
+        "a": 66781184,
+        "b": 67616767,
+        "status": 206
+      },
+      {
+        "a": 72237056,
+        "b": 73121791,
+        "status": 206
+      },
+      {
+        "a": 77774848,
+        "b": 78675967,
+        "status": 206
+      },
+      {
+        "a": 83542016,
+        "b": 84443135,
+        "status": 206
+      },
+      {
+        "a": 89456640,
+        "b": 90374143,
+        "status": 206
+      },
+      {
+        "a": 95666176,
+        "b": 96583679,
+        "status": 206
+      }
+    ],
+    "rangeBytes": 5373952,
+    "providerStopped": null
+  }
+]

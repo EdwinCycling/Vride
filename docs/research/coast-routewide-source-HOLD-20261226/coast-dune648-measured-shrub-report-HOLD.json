@@ -1,0 +1,19 @@
+{
+  "status": "HOLD_SOURCE_SHRUB_CANDIDATE",
+  "actualMeasuredCanopyCells": 3824,
+  "candidateSourceRoots": 354,
+  "representativeDistinctRoots": 312,
+  "nearRoots": 176,
+  "heightMinMedMax": [
+    0.680999755859375,
+    1.5924162864685059,
+    2.498000144958496
+  ],
+  "radiusMinMedMax": [
+    0.4,
+    0.9961174629530396,
+    1.65
+  ],
+  "fullShoulderClearanceMinM": 0.4252220151638586,
+  "limitations": "Representative measured dune shrub canopy envelope from direct AHN6 DSM-DTM .65..2.5m plus active BGT native dune + source olive-cover semantic range; no individual shrub identity/species, no invented roots or heights."
+}

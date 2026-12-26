@@ -1,0 +1,93 @@
+{
+  "schema": "vride.source-semantic-cover-evidence.v1",
+  "status": "HOLD_PRIVATE_SOURCE_CLASSIFICATION",
+  "source": "Official 2026 PDOK RGB aerial WMS",
+  "sourceOnly": true,
+  "sourcePixelResolutionM": 0.25,
+  "aggregatedCellM": 0.5,
+  "requests": [
+    {
+      "status": 200,
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=85446.0%2C466535.0%2C85702.0%2C466791.0&width=1024&height=1024&layers=2026_orthoHR&styles=&format=image%2Fpng",
+      "boundsRD": [
+        85446.0,
+        466535.0,
+        85702.0,
+        466791.0
+      ],
+      "shape": [
+        512,
+        512
+      ],
+      "bytes": 138503,
+      "sha256": "e83f1c82da39a7302df78661d06e45c9c694cdc13ecf686c04916317b9ef988e"
+    },
+    {
+      "status": 200,
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=85702.0%2C466535.0%2C85926.5%2C466791.0&width=898&height=1024&layers=2026_orthoHR&styles=&format=image%2Fpng",
+      "boundsRD": [
+        85702.0,
+        466535.0,
+        85926.5,
+        466791.0
+      ],
+      "shape": [
+        512,
+        449
+      ],
+      "bytes": 159247,
+      "sha256": "1148755a688e5b21285c359e976b38db924dcace358571771e8349b7cec5dd18"
+    },
+    {
+      "status": 200,
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=85446.0%2C466279.0%2C85702.0%2C466535.0&width=1024&height=1024&layers=2026_orthoHR&styles=&format=image%2Fpng",
+      "boundsRD": [
+        85446.0,
+        466279.0,
+        85702.0,
+        466535.0
+      ],
+      "shape": [
+        512,
+        512
+      ],
+      "bytes": 194006,
+      "sha256": "e79cf6a6dd7e2a16067aec5651f64d716c680a1cccd80dffb18f636b3d9c8fc4"
+    },
+    {
+      "status": 200,
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=85702.0%2C466279.0%2C85926.5%2C466535.0&width=898&height=1024&layers=2026_orthoHR&styles=&format=image%2Fpng",
+      "boundsRD": [
+        85702.0,
+        466279.0,
+        85926.5,
+        466535.0
+      ],
+      "shape": [
+        512,
+        449
+      ],
+      "bytes": 168378,
+      "sha256": "4e970050ab47854da07a6c53abeb51b452e9a83b24d99e04b605c651afac948c"
+    },
+    {
+      "status": 200,
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=85446.0%2C466102.0%2C85702.0%2C466279.0&width=1024&height=708&layers=2026_orthoHR&styles=&format=image%2Fpng",
+      "boundsRD": [
+        85446.0,
+        466102.0,
+        85702.0,
+        466279.0
+      ],
+      "shape": [
+        354,
+        512
+      ],
+      "bytes": 119171,
+      "sha256": "410ddcf181ff4a8b36f478c5fa35c386af1883ca0adb0dde420ea55d3ff8e601"
+    }
+  ],
+  "roiNativeCells": 494643,
+  "finiteImageCells": 494643,
+  "rawPhotoNotPublic": true
+}

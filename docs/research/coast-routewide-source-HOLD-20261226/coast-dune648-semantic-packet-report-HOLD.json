@@ -1,0 +1,76 @@
+{
+  "status": "HOLD_SEMANTIC_COLOR_ONLY_NO_GEOMETRY_CHANGE",
+  "sourcePacketSHA256": "875c7152341b56a0dfdfc1bb3a981ce38018384cd3dd4bb29c9edc651cab7459",
+  "outputSHA256": "0cccc371f1027485a32eb06ad81f50d5b3896a83f0aa057aee277d933086432c",
+  "sharedSourceEdgeColorMaxByteDifference": 0,
+  "semanticTiles": 47,
+  "validSemanticTileVertexCount": 472740,
+  "apronRetainedPriorColorVertices": 12241,
+  "exactHeightValidityNormalsUnchanged": true,
+  "exactSourceShoulderOwnershipUnchanged": true,
+  "exactScrubSeedsUnchanged": true,
+  "cutInteriorChangedColor": 8041,
+  "outsideGuardOverrideCount": 0,
+  "classPalette": {
+    "0": [
+      120,
+      118,
+      102
+    ],
+    "1": [
+      83,
+      87,
+      77
+    ],
+    "2": [
+      104,
+      105,
+      92
+    ],
+    "3": [
+      123,
+      124,
+      108
+    ],
+    "4": [
+      139,
+      139,
+      120
+    ],
+    "5": [
+      163,
+      157,
+      139
+    ],
+    "6": [
+      190,
+      181,
+      160
+    ],
+    "7": [
+      211,
+      204,
+      185
+    ],
+    "8": [
+      117,
+      121,
+      102
+    ],
+    "9": [
+      190,
+      181,
+      160
+    ],
+    "10": [
+      205,
+      202,
+      188
+    ],
+    "11": [
+      148,
+      150,
+      144
+    ]
+  }
+}

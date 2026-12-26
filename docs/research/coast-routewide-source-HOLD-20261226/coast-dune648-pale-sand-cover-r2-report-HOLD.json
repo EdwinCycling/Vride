@@ -1,0 +1,112 @@
+{
+  "status": "HOLD_DERIVED_PALE_SAND_COVER_ONLY",
+  "classification": "Native .5m direct photo reflectance >=185 and 2026 measured above-ground -.03..+.18m, active BGT dune and direct current finite terrain; connected supported pale cells, no road/network/permission inference",
+  "nativePaleSupportCells": 26006,
+  "neighborSupportedCells": 25104,
+  "acceptedCoverCells": 23902,
+  "newPaleRefinementCells": 6213,
+  "newPaleRefinementAreaM2": 1553.25,
+  "componentCount": 163,
+  "longestComponents": [
+    {
+      "cells": 3078,
+      "areaM2": 769.5,
+      "roughAxisRatio": 7.791714498852326,
+      "roughLengthM": 532.0736039976892,
+      "newPaleSemanticCells": 1147,
+      "actualSourceOnly": true
+    },
+    {
+      "cells": 1452,
+      "areaM2": 363.0,
+      "roughAxisRatio": 13.395914478969528,
+      "roughLengthM": 249.75929594678786,
+      "newPaleSemanticCells": 464,
+      "actualSourceOnly": true
+    },
+    {
+      "cells": 879,
+      "areaM2": 219.75,
+      "roughAxisRatio": 8.962306165075017,
+      "roughLengthM": 58.38051135591971,
+      "newPaleSemanticCells": 194,
+      "actualSourceOnly": true
+    },
+    {
+      "cells": 747,
+      "areaM2": 186.75,
+      "roughAxisRatio": 4.1545459774206766,
+      "roughLengthM": 41.032778193399636,
+      "newPaleSemanticCells": 154,
+      "actualSourceOnly": true
+    },
+    {
+      "cells": 392,
+      "areaM2": 98.0,
+      "roughAxisRatio": 13.192497742349072,
+      "roughLengthM": 39.27418916685964,
+      "newPaleSemanticCells": 108,
+      "actualSourceOnly": true
+    },
+    {
+      "cells": 2812,
+      "areaM2": 703.0,
+      "roughAxisRatio": 1.250772138931148,
+      "roughLengthM": 34.56882470598523,
+      "newPaleSemanticCells": 365,
+      "actualSourceOnly": true
+    },
+    {
+      "cells": 402,
+      "areaM2": 100.5,
+      "roughAxisRatio": 7.801080930824254,
+      "roughLengthM": 33.2361496626865,
+      "newPaleSemanticCells": 130,
+      "actualSourceOnly": true
+    },
+    {
+      "cells": 754,
+      "areaM2": 188.5,
+      "roughAxisRatio": 3.924663685367851,
+      "roughLengthM": 31.619176296296583,
+      "newPaleSemanticCells": 100,
+      "actualSourceOnly": true
+    },
+    {
+      "cells": 843,
+      "areaM2": 210.75,
+      "roughAxisRatio": 3.0082780310279436,
+      "roughLengthM": 30.37785864185971,
+      "newPaleSemanticCells": 97,
+      "actualSourceOnly": true
+    },
+    {
+      "cells": 799,
+      "areaM2": 199.75,
+      "roughAxisRatio": 2.7897842584853865,
+      "roughLengthM": 25.840351239615163,
+      "newPaleSemanticCells": 93,
+      "actualSourceOnly": true
+    },
+    {
+      "cells": 280,
+      "areaM2": 70.0,
+      "roughAxisRatio": 7.097201699170672,
+      "roughLengthM": 25.399480402133474,
+      "newPaleSemanticCells": 38,
+      "actualSourceOnly": true
+    },
+    {
+      "cells": 404,
+      "areaM2": 101.0,
+      "roughAxisRatio": 2.98071500939913,
+      "roughLengthM": 21.061119738764447,
+      "newPaleSemanticCells": 96,
+      "actualSourceOnly": true
+    }
+  ],
+  "cutInteriorChangedColor": 8054,
+  "cutInteriorMissingExternalColor": 0,
+  "outsideGuardOverrideCount": 0,
+  "rawPhotoNotPublic": true
+}

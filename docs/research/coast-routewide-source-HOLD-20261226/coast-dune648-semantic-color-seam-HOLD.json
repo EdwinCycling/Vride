@@ -1,0 +1,9 @@
+{
+  "status": "Held local CPU actual source color seam comparison only",
+  "semantic": true,
+  "sharedDuneTerrainPairs": 1834,
+  "maxSharedYDiffM": 0.000186920166015625,
+  "maxLinearRGBChannelDiff": 0.00006219744682312012,
+  "over01Pairs": 0,
+  "firstBad": []
+}

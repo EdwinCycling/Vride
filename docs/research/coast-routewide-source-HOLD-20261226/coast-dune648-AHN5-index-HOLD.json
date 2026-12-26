@@ -1,0 +1,10 @@
+{
+  "requestURL": "https://api.ellipsis-drive.com/v3/ogc/features/65945b69-81df-4270-97f0-f029033154c1/collections/01170035-93d3-4a38-b04c-8e7be7a7ca78/items?bbox=4.3701402387132555%2C52.17867244099228%2C4.37730559680915%2C52.18492463067572&limit=10",
+  "properties": [
+    {
+      "AHN": "30EZ2",
+      "DTM": "https://basisdata.nl/hwh-ahn/AHN5/02a_DTM_50cm/2023_M_30EZ2.TIF",
+      "LAZ": "https://basisdata.nl/hwh-ahn/AHN5/01_LAZ/2023_C_30EZ2.LAZ"
+    }
+  ]
+}

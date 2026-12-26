@@ -1,0 +1,277 @@
+{
+  "status": "HOLD_SOURCE_CLASSIFIER_NO_RUNTIME",
+  "sourceResolutionM": 0.5,
+  "semanticBlockM": 2.0,
+  "classification": "Coarse non-photographic brightness band + direct DSM-DTM source height constraints within active BGT; representative palette not aerial texture and no species/access claim",
+  "classCounts": {
+    "0": {
+      "label": "unclassified-held",
+      "areaM2": 0.0,
+      "nativeCells": 0,
+      "finiteTerrainCells": 0,
+      "rawSourceRGBMedian": null,
+      "DSM_DTMp95": null,
+      "representativeSRGB": [
+        120,
+        118,
+        102
+      ]
+    },
+    "1": {
+      "label": "dark dense cover or shade",
+      "areaM2": 3756.75,
+      "nativeCells": 15027,
+      "finiteTerrainCells": 11100,
+      "rawSourceRGBMedian": [
+        88.0,
+        90.0,
+        88.0
+      ],
+      "DSM_DTMp95": 2.3180198669433594,
+      "representativeSRGB": [
+        83,
+        87,
+        77
+      ]
+    },
+    "2": {
+      "label": "dark olive low cover",
+      "areaM2": 24021.0,
+      "nativeCells": 96084,
+      "finiteTerrainCells": 79806,
+      "rawSourceRGBMedian": [
+        109.0,
+        108.0,
+        101.0
+      ],
+      "DSM_DTMp95": 1.5279998779296875,
+      "representativeSRGB": [
+        104,
+        105,
+        92
+      ]
+    },
+    "3": {
+      "label": "predominant low olive-brown cover",
+      "areaM2": 62836.5,
+      "nativeCells": 251346,
+      "finiteTerrainCells": 244183,
+      "rawSourceRGBMedian": [
+        128.0,
+        126.0,
+        112.0
+      ],
+      "DSM_DTMp95": 0.16712217032909393,
+      "representativeSRGB": [
+        123,
+        124,
+        108
+      ]
+    },
+    "4": {
+      "label": "dry sparse low cover",
+      "areaM2": 16520.0,
+      "nativeCells": 66080,
+      "finiteTerrainCells": 65127,
+      "rawSourceRGBMedian": [
+        148.0,
+        143.0,
+        126.0
+      ],
+      "DSM_DTMp95": 0.15166635811328888,
+      "representativeSRGB": [
+        139,
+        139,
+        120
+      ]
+    },
+    "5": {
+      "label": "sand and low cover mix",
+      "areaM2": 5912.0,
+      "nativeCells": 23648,
+      "finiteTerrainCells": 23401,
+      "rawSourceRGBMedian": [
+        179.0,
+        173.0,
+        157.0
+      ],
+      "DSM_DTMp95": 0.15600061416625977,
+      "representativeSRGB": [
+        163,
+        157,
+        139
+      ]
+    },
+    "6": {
+      "label": "pale exposed sandy cover",
+      "areaM2": 4493.0,
+      "nativeCells": 17972,
+      "finiteTerrainCells": 17945,
+      "rawSourceRGBMedian": [
+        203.0,
+        196.0,
+        178.0
+      ],
+      "DSM_DTMp95": 0.11911411583423615,
+      "representativeSRGB": [
+        190,
+        181,
+        160
+      ]
+    },
+    "7": {
+      "label": "bright sandy cover",
+      "areaM2": 1312.25,
+      "nativeCells": 5249,
+      "finiteTerrainCells": 5237,
+      "rawSourceRGBMedian": [
+        222.0,
+        216.0,
+        199.0
+      ],
+      "DSM_DTMp95": 0.12986651062965393,
+      "representativeSRGB": [
+        211,
+        204,
+        185
+      ]
+    },
+    "8": {
+      "label": "BGT grassland",
+      "areaM2": 318.5,
+      "nativeCells": 1274,
+      "finiteTerrainCells": 1059,
+      "rawSourceRGBMedian": [
+        118.0,
+        117.0,
+        105.0
+      ],
+      "DSM_DTMp95": 1.5642201900482178,
+      "representativeSRGB": [
+        117,
+        121,
+        102
+      ]
+    },
+    "9": {
+      "label": "BGT unpaved",
+      "areaM2": 1747.75,
+      "nativeCells": 6991,
+      "finiteTerrainCells": 6800,
+      "rawSourceRGBMedian": [
+        189.0,
+        182.0,
+        164.0
+      ],
+      "DSM_DTMp95": 0.2263469398021698,
+      "representativeSRGB": [
+        190,
+        181,
+        160
+      ]
+    },
+    "10": {
+      "label": "BGT semi-paved footpath",
+      "areaM2": 282.5,
+      "nativeCells": 1130,
+      "finiteTerrainCells": 1127,
+      "rawSourceRGBMedian": [
+        215.5,
+        216.0,
+        205.0
+      ],
+      "DSM_DTMp95": 0.040850162506103516,
+      "representativeSRGB": [
+        205,
+        202,
+        188
+      ]
+    },
+    "11": {
+      "label": "BGT closed cycleway",
+      "areaM2": 2460.5,
+      "nativeCells": 9842,
+      "finiteTerrainCells": 9842,
+      "rawSourceRGBMedian": [
+        160.0,
+        159.0,
+        152.0
+      ],
+      "DSM_DTMp95": 0.03849978372454643,
+      "representativeSRGB": [
+        148,
+        150,
+        144
+      ]
+    }
+  },
+  "sourceRoiCells": 494643,
+  "terrainFiniteCells": 465627,
+  "unknownFiniteCells": 0,
+  "cutInteriorVertices": 9187,
+  "cutInteriorChangedColor": 8041,
+  "cutInteriorMissingExternalColor": 0,
+  "terrainOutsideGuardClassChanged": 0,
+  "palette": {
+    "0": [
+      120,
+      118,
+      102
+    ],
+    "1": [
+      83,
+      87,
+      77
+    ],
+    "2": [
+      104,
+      105,
+      92
+    ],
+    "3": [
+      123,
+      124,
+      108
+    ],
+    "4": [
+      139,
+      139,
+      120
+    ],
+    "5": [
+      163,
+      157,
+      139
+    ],
+    "6": [
+      190,
+      181,
+      160
+    ],
+    "7": [
+      211,
+      204,
+      185
+    ],
+    "8": [
+      117,
+      121,
+      102
+    ],
+    "9": [
+      190,
+      181,
+      160
+    ],
+    "10": [
+      205,
+      202,
+      188
+    ],
+    "11": [
+      148,
+      150,
+      144
+    ]
+  }
+}

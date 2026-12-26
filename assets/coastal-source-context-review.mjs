@@ -4,6 +4,7 @@
 import {cutSimulatedTerrainTile} from './simulated-terrain-cut.mjs';
 import {validateCoastalReviewShoulder} from './coastal-source-shoulder-partition-review.mjs';
 import {makeStaticCoastalReviewTerrainIndices} from './coastal-source-static-terrain-review.mjs';
+import {mountCoastalReviewShrubs} from './coastal-source-shrub-review.mjs';
 const linear=v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);
 function bytes(encoded){if(typeof encoded!=='string')throw Error('Missing local source raster');return Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));}
 function decode(tile){
@@ -33,6 +34,13 @@ function sourceHeightAt(tiles,x,z){
  }
  return undefined;
 }
+function sourceColorAt(tiles,x,z){
+ for(const t of tiles){const u=(x-t.x0)/t.step,v=(z-t.z0)/t.step;
+  if(u<-.00001||v<-.00001||u>t.nx+.00001||v>t.nz+.00001)continue;
+  const i=Math.min(t.nx-1,Math.max(0,Math.floor(u))),j=Math.min(t.nz-1,Math.max(0,Math.floor(v))),f=Math.max(0,Math.min(1,u-i)),g=Math.max(0,Math.min(1,v-j)),k=j*(t.nx+1)+i,a=k,b=k+t.nx+1,c=b+1,d=a+1,ids=f+g<=1?[a,d,b]:[c,b,d],weights=f+g<=1?[1-f-g,f,g]:[f+g-1,1-f,1-g];
+  if(!ids.every(q=>t.valid[q]))continue;const rgb=[0,0,0];for(let q=0;q<3;q++)for(let d=0;d<3;d++)rgb[d]+=linear(t.colors[ids[q]*3+d]/255)*weights[q];return rgb;
+ }return null;
+}
 function sourceNormalAt(tiles,x,z){
  for(const t of tiles){const u=(x-t.x0)/t.step,v=(z-t.z0)/t.step;
   if(u<-.00001||v<-.00001||u>t.nx+.00001||v>t.nz+.00001)continue;
@@ -47,14 +55,14 @@ function ribbonGeo(THREE,triangles,colors=null,normals=null){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  if(colors)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(indices);if(normals)g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));else g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
-function representativePavement(THREE){
+function representativePavement(THREE,base=null){
  const n=256,a=new Uint8Array(n*n*4);
  // Original neutral unmarked cycleway material, not measured surface color or
  // copied orthophoto. Mipmapped/anisotropic so small aggregate does not sparkle.
  for(let z=0;z<n;z++)for(let x=0;x<n;x++){
   const i=z*n+x,k=i*4;let h=(Math.imul(x+19,1103515245)^Math.imul(z+37,2654435761))>>>0;h=Math.imul(h^(h>>>16),0x7feb352d);h=Math.imul(h^(h>>>15),0x846ca68b);h=(h^(h>>>16))>>>0;
   const v=105+h%7-3;
-  a.set([v,v+1,v,255],k);
+  if(base){const grain=h%11-5;const cell=(Math.imul(Math.floor(x/3)+73,1597334677)^Math.imul(Math.floor(z/3)+47,3812015801))>>>0;const aggregate=(cell%5)-2;a.set([...base.map(v=>Math.max(0,Math.min(255,v+grain+aggregate))),255],k);}else a.set([v,v+1,v,255],k);
  }
  const t=new THREE.DataTexture(a,n,n,THREE.RGBAFormat,THREE.UnsignedByteType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;
 }
@@ -123,7 +131,7 @@ export function mountCoastalSourceReviewContext(THREE,scene,plan,document){
    for(const tri of [[a,b,d],[c,d,b]])if(tri.every(i=>t.valid[i]))indices.push(...tri);else invalidCells++;
   }
   const grid={x0:t.x0,z0:t.z0,step:t.step,nx:t.nx,nz:t.nz},cut=plan.cutIndex(grid,{includeShoulders:true});
-  let inputIndices=new Uint32Array(indices);if(section.staticTerrainReview){if(section.staticTerrainReview.schema!=="vride.coastal-static-terrain-review.v1"||section.staticTerrainReview.reviewOnly!==true||!section.shoulderOwnership)throw Error("Unapproved static terrain source review");const adaptive=makeStaticCoastalReviewTerrainIndices(t,plan.road,cut,section.lowScrub?.seeds||[],section.staticTerrainReview.options);if(adaptive.stats.nativeTriangles!==indices.length/3)throw Error("Static terrain native source coverage mismatch");inputIndices=adaptive.indices;staticReports.push(adaptive.stats);for(const rootKey of adaptive.rootKeys)preservedRootKeys.add(rootKey);}
+  let inputIndices=new Uint32Array(indices);if(section.staticTerrainReview){if(section.staticTerrainReview.schema!=="vride.coastal-static-terrain-review.v1"||section.staticTerrainReview.reviewOnly!==true||!section.shoulderOwnership)throw Error("Unapproved static terrain source review");const adaptive=makeStaticCoastalReviewTerrainIndices(t,plan.road,cut,[...(section.lowScrub?.seeds||[]),...(section.tallShrub?.seeds||[])],section.staticTerrainReview.options);if(adaptive.stats.nativeTriangles!==indices.length/3)throw Error("Static terrain native source coverage mismatch");inputIndices=adaptive.indices;staticReports.push(adaptive.stats);for(const rootKey of adaptive.rootKeys)preservedRootKeys.add(rootKey);}
   originalTriangles+=inputIndices.length/3;
   const original=new THREE.BufferGeometry();
   original.setAttribute('position',new THREE.BufferAttribute(positions,3));
@@ -136,16 +144,18 @@ export function mountCoastalSourceReviewContext(THREE,scene,plan,document){
   const terrain=new THREE.Mesh(original,groundMat);terrain.name='Actual finite AHN6 terrain';terrain.receiveShadow=true;group.add(terrain);
   if(result.fragments){const n=result.fragments.attributes.normal.array;for(let i=0;i<n.length;i+=3){const q=Math.hypot(n[i],n[i+1],n[i+2]);if(!(q>1e-8))throw Error('Invalid source cut normal');n[i]/=q;n[i+1]/=q;n[i+2]/=q;}clippedTriangles+=result.fragments.attributes.position.count/3;const a=result.fragments.attributes.position.array;for(let i=0;i<a.length;i+=9)clippedAreaM2+=Math.abs((a[i+3]-a[i])*(a[i+8]-a[i+2])-(a[i+5]-a[i+2])*(a[i+6]-a[i]))*.5;const mesh=new THREE.Mesh(result.fragments,groundMat);mesh.name='Exact coastal ribbon terrain cut fragment';mesh.receiveShadow=true;group.add(mesh);}
  }
- if(staticReports.length){const expectedRoots=new Set((section.lowScrub?.seeds||[]).map(s=>s.x+","+s.z));if(expectedRoots.size!==preservedRootKeys.size||[...expectedRoots].some(x=>!preservedRootKeys.has(x)))throw Error("Static terrain omitted direct source scrub root");}
- const cutAreaM2=(originalTriangles-retainedTriangles)*.125-clippedAreaM2,expectedFullRibbonAreaM2=plan.audit.pavementAreaM2+plan.audit.shoulderAreaM2;if(Math.abs(cutAreaM2-expectedFullRibbonAreaM2)>.05){scene.remove(group);group.traverse(m=>m.geometry?.dispose());groundMat.dispose();throw Error('Missing source terrain under pavement/shoulder '+(cutAreaM2-expectedFullRibbonAreaM2));}const ownership=section.shoulderOwnership?validateCoastalReviewShoulder(plan,section.shoulderOwnership):null,sharedNormal=ownership?(p=>sourceNormalAt(tiles,p[0],p[2])):null;const texture=representativePavement(THREE),pavementMat=new THREE.MeshStandardMaterial({map:texture,roughness:.9,metalness:0,side:THREE.DoubleSide});
+ if(staticReports.length){const expectedRoots=new Set([...(section.lowScrub?.seeds||[]),...(section.tallShrub?.seeds||[])].map(s=>s.x+","+s.z));if(expectedRoots.size!==preservedRootKeys.size||[...expectedRoots].some(x=>!preservedRootKeys.has(x)))throw Error("Static terrain omitted direct source scrub root");}
+ const cutAreaM2=(originalTriangles-retainedTriangles)*.125-clippedAreaM2,expectedFullRibbonAreaM2=plan.audit.pavementAreaM2+plan.audit.shoulderAreaM2;if(Math.abs(cutAreaM2-expectedFullRibbonAreaM2)>.05){scene.remove(group);group.traverse(m=>m.geometry?.dispose());groundMat.dispose();throw Error('Missing source terrain under pavement/shoulder '+(cutAreaM2-expectedFullRibbonAreaM2));}const semantic=section.semanticCoverReview||null;if(semantic&&(semantic.schema!=="vride.coastal-semantic-cover-review.v1"||semantic.reviewOnly!==true||semantic.noPhototexture!==true||semantic.sourceYear!==2026||semantic.classificationBlockM!==2||![semantic.cyclewayBaseSRGB,semantic.semiPavedBaseSRGB].every(x=>Array.isArray(x)&&x.length===3&&x.every(v=>Number.isInteger(v)&&v>=0&&v<=255))||semantic.interpolatedSourceColors!==true||!section.shoulderOwnership))throw Error("Unapproved semantic source material");const ownership=section.shoulderOwnership?validateCoastalReviewShoulder(plan,section.shoulderOwnership):null,sharedNormal=ownership?(p=>sourceNormalAt(tiles,p[0],p[2])):null;const texture=representativePavement(THREE,semantic?.cyclewayBaseSRGB||null),pavementMat=new THREE.MeshStandardMaterial({map:texture,roughness:.9,metalness:0,side:THREE.DoubleSide});
  const asphalt=new THREE.Mesh(ribbonGeo(THREE,plan.pavement,null,sharedNormal),pavementMat);asphalt.name='Exact bounded source cycleway';asphalt.receiveShadow=true;group.add(asphalt);
  if(ownership){
-  const footprintColor=[150,143,125].map(v=>linear(v/255));
-  for(const [kind,tris]of Object.entries(ownership.groups)){const mat=kind==='cyclewayInset'?pavementMat:groundMat,colors=kind==='cyclewayInset'?null:kind==='semiPavedFootpath'?(()=>footprintColor):(p=>colorAt(tiles,p[0],p[2]));const mesh=new THREE.Mesh(ribbonGeo(THREE,tris,colors,sharedNormal),mat);mesh.name='Source-owned shoulder: '+kind;mesh.receiveShadow=true;group.add(mesh);}
+  const footprintColor=(semantic?.semiPavedBaseSRGB||[150,143,125]).map(v=>linear(v/255));
+  for(const [kind,tris]of Object.entries(ownership.groups)){const mat=kind==='cyclewayInset'?pavementMat:groundMat,colors=kind==='cyclewayInset'?null:kind==='semiPavedFootpath'?(()=>footprintColor):(p=>semantic?sourceColorAt(tiles,p[0],p[2]):colorAt(tiles,p[0],p[2]));const mesh=new THREE.Mesh(ribbonGeo(THREE,tris,colors,sharedNormal),mat);mesh.name='Source-owned shoulder: '+kind;mesh.receiveShadow=true;group.add(mesh);}
  }else{const shoulder=new THREE.Mesh(ribbonGeo(THREE,plan.shoulders,p=>colorAt(tiles,p[0],p[2])),groundMat);shoulder.name='Same source shoulder sampler';shoulder.receiveShadow=true;group.add(shoulder);}
- const scrub=sourceScrub(THREE,group,plan,tiles,section.lowScrub,!!section.staticTerrainReview);return {group,stats:{held:true,tileCount:tiles.length,sharedSourceNormals:true,observedLowScrubInstances:scrub.count,nearObservedScrub:scrub.nearCount??scrub.count,farStaticObservedScrub:scrub.farCount??0,scrubChunkCount:scrub.chunkCount??0,maxScrubChunkInstances:scrub.maxChunkInstances??0,scrubRootContactMaxM:scrub.maxContactErrorM,scrubShoulderClearanceMinM:scrub.minClearanceM,sourceContactChecks,sourceContactMaxM,originalTriangles,retainedTriangles,clippedTriangles,invalidTrianglesOmitted:invalidCells,cutCells,clippedAreaM2,cutAreaM2,expectedFullRibbonAreaM2,
-  sourcePavementTriangles:plan.pavement.length,sourceShoulderTriangles:plan.shoulders.length,sourceShoulderOwnership:ownership?.stats||null,staticTerrainReview:staticReports.length?{nativeTriangles:staticReports.reduce((n,x)=>n+x.nativeTriangles,0),adaptiveTriangles:staticReports.reduce((n,x)=>n+x.adaptiveTriangles,0),coarseBlocks4:staticReports.reduce((n,x)=>n+x.coarseBlocks4,0),coarseBlocks8:staticReports.reduce((n,x)=>n+x.coarseBlocks8,0),farCoarseBlocks:staticReports.reduce((n,x)=>n+x.farCoarseBlocks,0),protectedRoots:staticReports.reduce((n,x)=>n+x.protectedRoots,0),uniqueProtectedRoots:preservedRootKeys.size,protectedRootRejects:staticReports.reduce((n,x)=>n+x.protectedRootRejects,0),maxHeightErrorM:Math.max(...staticReports.map(x=>x.maxHeightErrorM)),maxColorError:Math.max(...staticReports.map(x=>x.maxColorError)),minInterpolatedNormalDot:Math.min(...staticReports.map(x=>x.minInterpolatedNormalDot)),minimumCoarseRoadClearanceM:Math.min(...staticReports.map(x=>x.minimumCoarseRoadClearanceM??Infinity)),staticNoPop:true}:null,sourcePavementAreaM2:plan.audit.pavementAreaM2,waterSurfaces:0,buildingSurfaces:0,syntheticRails:0},dispose(){scene.remove(group);group.traverse(m=>m.geometry?.dispose());groundMat.dispose();pavementMat.dispose();texture.dispose();scrub.dispose();}};
+ const scrub=sourceScrub(THREE,group,plan,tiles,section.lowScrub,!!section.staticTerrainReview);if(section.tallShrub&&!semantic)throw Error("Measured tall shrub review requires semantic source context");const shrubs=mountCoastalReviewShrubs(THREE,group,plan,section.tallShrub,(x,z)=>sourceHeightAt(tiles,x,z),{staticSource:!!section.staticTerrainReview});return {group,stats:{held:true,tileCount:tiles.length,sharedSourceNormals:true,observedLowScrubInstances:scrub.count,observedTallShrubInstances:shrubs.count,tallShrubChunks:shrubs.chunkCount??0,tallShrubRootContactMaxM:shrubs.maxContactErrorM,tallShrubShoulderClearanceMinM:shrubs.minClearanceM,nearObservedScrub:scrub.nearCount??scrub.count,farStaticObservedScrub:scrub.farCount??0,scrubChunkCount:scrub.chunkCount??0,maxScrubChunkInstances:scrub.maxChunkInstances??0,scrubRootContactMaxM:scrub.maxContactErrorM,scrubShoulderClearanceMinM:scrub.minClearanceM,sourceContactChecks,sourceContactMaxM,originalTriangles,retainedTriangles,clippedTriangles,invalidTrianglesOmitted:invalidCells,cutCells,clippedAreaM2,cutAreaM2,expectedFullRibbonAreaM2,
+  sourcePavementTriangles:plan.pavement.length,sourceShoulderTriangles:plan.shoulders.length,sourceShoulderOwnership:ownership?.stats||null,semanticCoverReview:semantic?{sourceYear:semantic.sourceYear,classificationBlockM:semantic.classificationBlockM,noPhototexture:true,cyclewayBaseSRGB:semantic.cyclewayBaseSRGB,semiPavedBaseSRGB:semantic.semiPavedBaseSRGB,interpolatedSourceColors:true}:null,staticTerrainReview:staticReports.length?{nativeTriangles:staticReports.reduce((n,x)=>n+x.nativeTriangles,0),adaptiveTriangles:staticReports.reduce((n,x)=>n+x.adaptiveTriangles,0),coarseBlocks4:staticReports.reduce((n,x)=>n+x.coarseBlocks4,0),coarseBlocks8:staticReports.reduce((n,x)=>n+x.coarseBlocks8,0),farCoarseBlocks:staticReports.reduce((n,x)=>n+x.farCoarseBlocks,0),protectedRoots:staticReports.reduce((n,x)=>n+x.protectedRoots,0),uniqueProtectedRoots:preservedRootKeys.size,protectedRootRejects:staticReports.reduce((n,x)=>n+x.protectedRootRejects,0),maxHeightErrorM:Math.max(...staticReports.map(x=>x.maxHeightErrorM)),maxColorError:Math.max(...staticReports.map(x=>x.maxColorError)),minInterpolatedNormalDot:Math.min(...staticReports.map(x=>x.minInterpolatedNormalDot)),minimumCoarseRoadClearanceM:Math.min(...staticReports.map(x=>x.minimumCoarseRoadClearanceM??Infinity)),staticNoPop:true}:null,sourcePavementAreaM2:plan.audit.pavementAreaM2,waterSurfaces:0,buildingSurfaces:0,syntheticRails:0},dispose(){scene.remove(group);group.traverse(m=>m.geometry?.dispose());groundMat.dispose();pavementMat.dispose();texture.dispose();scrub.dispose();shrubs.dispose();}};
 }
+
+
 
 
 
