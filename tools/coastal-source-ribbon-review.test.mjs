@@ -115,3 +115,5 @@ test('coherent review course explicit geometry revision, canonical grade/ETA/dis
   }
  }
 });
+
+test('mixed source labels remain explicit and require review opt-in, never mislabel as asphalt',()=>{const d=structuredClone(document);d.sections[0].surface='source_mixed_paving_corrected_virtual_review_only';assert.throws(()=>makeCoastalSourceRibbonWindow(d,d.sections[0].key));const p=makeCoastalSourceRibbonWindow(d,d.sections[0].key,{mixedSourceReview:true});assert.equal(p.sourceSurface,d.sections[0].surface);assert(p.held&&!p.trainerAllowed);});

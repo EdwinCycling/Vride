@@ -1,0 +1,749 @@
+[
+  {
+    "station": 13040,
+    "sourceMidpointFailed": [],
+    "attempts": [
+      {
+        "win": 3,
+        "sourceStation": [
+          12960,
+          13070
+        ],
+        "maxSourceDeviationM": 0.1407053786599233,
+        "maxHeadingStepDeg": 2.5894503052085267,
+        "oldHeadingStepDeg": 6.900513586010924,
+        "lengthM": 110.04788848018379,
+        "oldLengthM": 109.99195884168472,
+        "deltaLengthM": 0.05592963849906596,
+        "maxMidpointResidualM": 0.032003102747597045,
+        "widthMinMaxM": [
+          2.8796980697011287,
+          3.216590572814157
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 221,
+        "sourceGradeMinMaxPct": [
+          -3.9813918879254118,
+          6.217764201608489
+        ]
+      },
+      {
+        "win": 4,
+        "sourceStation": [
+          12960,
+          13070
+        ],
+        "maxSourceDeviationM": 0.14334429673892096,
+        "maxHeadingStepDeg": 1.7406641992851175,
+        "oldHeadingStepDeg": 6.900513586010924,
+        "lengthM": 110.0444507889973,
+        "oldLengthM": 109.99195884168472,
+        "deltaLengthM": 0.052491947312574894,
+        "maxMidpointResidualM": 0.032003102747597045,
+        "widthMinMaxM": [
+          2.8797054029671907,
+          3.2165841793625716
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 221,
+        "sourceGradeMinMaxPct": [
+          -3.9841390386371245,
+          6.215917692503403
+        ]
+      },
+      {
+        "win": 5,
+        "sourceStation": [
+          12960,
+          13070
+        ],
+        "maxSourceDeviationM": 0.14185541168195911,
+        "maxHeadingStepDeg": 1.3485067713758745,
+        "oldHeadingStepDeg": 6.900513586010924,
+        "lengthM": 110.04268432888074,
+        "oldLengthM": 109.99195884168472,
+        "deltaLengthM": 0.05072548719601855,
+        "maxMidpointResidualM": 0.039570106944686954,
+        "widthMinMaxM": [
+          2.879710042334384,
+          3.2165782701454377
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 221,
+        "sourceGradeMinMaxPct": [
+          -3.987171735515993,
+          6.216373398845754
+        ]
+      },
+      {
+        "win": 6,
+        "sourceStation": [
+          12960,
+          13070
+        ],
+        "maxSourceDeviationM": 0.1378223357381839,
+        "maxHeadingStepDeg": 1.283181006895446,
+        "oldHeadingStepDeg": 6.900513586010924,
+        "lengthM": 110.04134039898557,
+        "oldLengthM": 109.99195884168472,
+        "deltaLengthM": 0.04938155730084759,
+        "maxMidpointResidualM": 0.04618304725572614,
+        "widthMinMaxM": [
+          2.87971321343959,
+          3.216547499048108
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 221,
+        "sourceGradeMinMaxPct": [
+          -3.990348370427377,
+          6.208231386291274
+        ]
+      },
+      {
+        "win": 7,
+        "sourceStation": [
+          12960,
+          13070
+        ],
+        "maxSourceDeviationM": 0.13311037631678316,
+        "maxHeadingStepDeg": 1.1985535108207988,
+        "oldHeadingStepDeg": 6.900513586010924,
+        "lengthM": 110.039862545316,
+        "oldLengthM": 109.99195884168472,
+        "deltaLengthM": 0.047903703631277494,
+        "maxMidpointResidualM": 0.050881869666173654,
+        "widthMinMaxM": [
+          2.879715836983939,
+          3.216505672987431
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 221,
+        "sourceGradeMinMaxPct": [
+          -3.9934999217249967,
+          6.197206325281712
+        ]
+      },
+      {
+        "win": 8,
+        "sourceStation": [
+          12960,
+          13070
+        ],
+        "maxSourceDeviationM": 0.12812127546728533,
+        "maxHeadingStepDeg": 1.1455948010203323,
+        "oldHeadingStepDeg": 6.900513586010924,
+        "lengthM": 110.03811906029229,
+        "oldLengthM": 109.99195884168472,
+        "deltaLengthM": 0.046160218607568027,
+        "maxMidpointResidualM": 0.05488987154427125,
+        "widthMinMaxM": [
+          2.8797322094068143,
+          3.2164835841081088
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 221,
+        "sourceGradeMinMaxPct": [
+          -3.995428677040813,
+          6.1877349787335945
+        ]
+      },
+      {
+        "win": 9,
+        "sourceStation": [
+          12960,
+          13070
+        ],
+        "maxSourceDeviationM": 0.12254947850565279,
+        "maxHeadingStepDeg": 1.1015327059427902,
+        "oldHeadingStepDeg": 6.900513586010924,
+        "lengthM": 110.03602377070143,
+        "oldLengthM": 109.99195884168472,
+        "deltaLengthM": 0.044064929016712995,
+        "maxMidpointResidualM": 0.05884192926006155,
+        "widthMinMaxM": [
+          2.879750979641397,
+          3.216471949682766
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 221,
+        "sourceGradeMinMaxPct": [
+          -3.9952321335354313,
+          6.179800986785544
+        ]
+      },
+      {
+        "win": 10,
+        "sourceStation": [
+          12960,
+          13070
+        ],
+        "maxSourceDeviationM": 0.12002459850369046,
+        "maxHeadingStepDeg": 1.0806963985508282,
+        "oldHeadingStepDeg": 6.900513586010924,
+        "lengthM": 110.03347726595308,
+        "oldLengthM": 109.99195884168472,
+        "deltaLengthM": 0.04151842426836083,
+        "maxMidpointResidualM": 0.062137237643593815,
+        "widthMinMaxM": [
+          2.879767924112568,
+          3.216473305670058
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 221,
+        "sourceGradeMinMaxPct": [
+          -3.993346919909868,
+          6.176523137511047
+        ]
+      }
+    ],
+    "accepted": {
+      "win": 10,
+      "sourceStation": [
+        12960,
+        13070
+      ],
+      "maxSourceDeviationM": 0.12002459850369046,
+      "maxHeadingStepDeg": 1.0806963985508282,
+      "oldHeadingStepDeg": 6.900513586010924,
+      "lengthM": 110.03347726595308,
+      "oldLengthM": 109.99195884168472,
+      "deltaLengthM": 0.04151842426836083,
+      "maxMidpointResidualM": 0.062137237643593815,
+      "widthMinMaxM": [
+        2.879767924112568,
+        3.216473305670058
+      ],
+      "bad": [],
+      "pavementOutsideM2": 0.0,
+      "otherWayOverlapM2": 0.0,
+      "invalidPanels": 0,
+      "sourceContactRows": 221,
+      "sourceGradeMinMaxPct": [
+        -3.993346919909868,
+        6.176523137511047
+      ]
+    }
+  },
+  {
+    "station": 13369,
+    "sourceMidpointFailed": [],
+    "attempts": [
+      {
+        "win": 3,
+        "sourceStation": [
+          13339,
+          13441
+        ],
+        "maxSourceDeviationM": 0.739240619755055,
+        "maxHeadingStepDeg": 1.4931545290147035,
+        "oldHeadingStepDeg": 13.647479278399938,
+        "lengthM": 101.68999332020229,
+        "oldLengthM": 101.926607114381,
+        "deltaLengthM": -0.23661379417870876,
+        "maxMidpointResidualM": 0.023301224137473854,
+        "widthMinMaxM": [
+          3.2092452325936307,
+          3.4848919509252467
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 205,
+        "sourceGradeMinMaxPct": [
+          -2.784135602312432,
+          3.7241790728582913
+        ]
+      },
+      {
+        "win": 4,
+        "sourceStation": [
+          13339,
+          13441
+        ],
+        "maxSourceDeviationM": 0.7382636245963972,
+        "maxHeadingStepDeg": 1.2281593072035129,
+        "oldHeadingStepDeg": 13.647479278399938,
+        "lengthM": 101.68918664308086,
+        "oldLengthM": 101.926607114381,
+        "deltaLengthM": -0.23742047130014043,
+        "maxMidpointResidualM": 0.03691739763603008,
+        "widthMinMaxM": [
+          3.209256324498563,
+          3.484762651273483
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 205,
+        "sourceGradeMinMaxPct": [
+          -2.784135602231963,
+          3.7228218708126093
+        ]
+      },
+      {
+        "win": 5,
+        "sourceStation": [
+          13339,
+          13441
+        ],
+        "maxSourceDeviationM": 0.7384525856772823,
+        "maxHeadingStepDeg": 1.0527410163735995,
+        "oldHeadingStepDeg": 13.647479278399938,
+        "lengthM": 101.6884445394632,
+        "oldLengthM": 101.926607114381,
+        "deltaLengthM": -0.23816257491779425,
+        "maxMidpointResidualM": 0.04917925268590379,
+        "widthMinMaxM": [
+          3.209241546141349,
+          3.48462245190221
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 205,
+        "sourceGradeMinMaxPct": [
+          -2.784135602466442,
+          3.721219433206713
+        ]
+      },
+      {
+        "win": 6,
+        "sourceStation": [
+          13339,
+          13441
+        ],
+        "maxSourceDeviationM": 0.7397437483644659,
+        "maxHeadingStepDeg": 0.9523470617418509,
+        "oldHeadingStepDeg": 13.647479278399938,
+        "lengthM": 101.68770274797618,
+        "oldLengthM": 101.926607114381,
+        "deltaLengthM": -0.2389043664048245,
+        "maxMidpointResidualM": 0.0594000716468485,
+        "widthMinMaxM": [
+          3.209251315608728,
+          3.4845309582690023
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 205,
+        "sourceGradeMinMaxPct": [
+          -2.784135602687421,
+          3.7196950203755463
+        ]
+      },
+      {
+        "win": 7,
+        "sourceStation": [
+          13339,
+          13441
+        ],
+        "maxSourceDeviationM": 0.7417359697369821,
+        "maxHeadingStepDeg": 0.8771045689523714,
+        "oldHeadingStepDeg": 13.647479278399938,
+        "lengthM": 101.68690723207081,
+        "oldLengthM": 101.926607114381,
+        "deltaLengthM": -0.23969988231019101,
+        "maxMidpointResidualM": 0.06760089467913415,
+        "widthMinMaxM": [
+          3.2092694888872635,
+          3.4845715163334923
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 205,
+        "sourceGradeMinMaxPct": [
+          -2.7841356021472308,
+          3.7183249595974743
+        ]
+      },
+      {
+        "win": 8,
+        "sourceStation": [
+          13339,
+          13441
+        ],
+        "maxSourceDeviationM": 0.7436683258789312,
+        "maxHeadingStepDeg": 0.83691672767352,
+        "oldHeadingStepDeg": 13.647479278399938,
+        "lengthM": 101.6859788973274,
+        "oldLengthM": 101.926607114381,
+        "deltaLengthM": -0.24062821705359738,
+        "maxMidpointResidualM": 0.07409640090295397,
+        "widthMinMaxM": [
+          3.2093143128102515,
+          3.4846528151142175
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 205,
+        "sourceGradeMinMaxPct": [
+          -2.7841355932118006,
+          3.717252616001865
+        ]
+      },
+      {
+        "win": 9,
+        "sourceStation": [
+          13339,
+          13441
+        ],
+        "maxSourceDeviationM": 0.7456147692136094,
+        "maxHeadingStepDeg": 0.8199478584231364,
+        "oldHeadingStepDeg": 13.647479278399938,
+        "lengthM": 101.68482497166445,
+        "oldLengthM": 101.926607114381,
+        "deltaLengthM": -0.24178214271654497,
+        "maxMidpointResidualM": 0.08186213167192914,
+        "widthMinMaxM": [
+          3.209427360791228,
+          3.484762150297808
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 205,
+        "sourceGradeMinMaxPct": [
+          -2.7841355712503457,
+          3.7164964277883072
+        ]
+      },
+      {
+        "win": 10,
+        "sourceStation": [
+          13339,
+          13441
+        ],
+        "maxSourceDeviationM": 0.7476146804454821,
+        "maxHeadingStepDeg": 0.8119694385484467,
+        "oldHeadingStepDeg": 13.647479278399938,
+        "lengthM": 101.68337204802765,
+        "oldLengthM": 101.926607114381,
+        "deltaLengthM": -0.2432350663533498,
+        "maxMidpointResidualM": 0.08882357768686797,
+        "widthMinMaxM": [
+          3.2094106131268547,
+          3.484892376565024
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 205,
+        "sourceGradeMinMaxPct": [
+          -2.784135547596911,
+          3.716094911701795
+        ]
+      }
+    ],
+    "accepted": {
+      "win": 10,
+      "sourceStation": [
+        13339,
+        13441
+      ],
+      "maxSourceDeviationM": 0.7476146804454821,
+      "maxHeadingStepDeg": 0.8119694385484467,
+      "oldHeadingStepDeg": 13.647479278399938,
+      "lengthM": 101.68337204802765,
+      "oldLengthM": 101.926607114381,
+      "deltaLengthM": -0.2432350663533498,
+      "maxMidpointResidualM": 0.08882357768686797,
+      "widthMinMaxM": [
+        3.2094106131268547,
+        3.484892376565024
+      ],
+      "bad": [],
+      "pavementOutsideM2": 0.0,
+      "otherWayOverlapM2": 0.0,
+      "invalidPanels": 0,
+      "sourceContactRows": 205,
+      "sourceGradeMinMaxPct": [
+        -2.784135547596911,
+        3.716094911701795
+      ]
+    }
+  },
+  {
+    "station": 13727,
+    "sourceMidpointFailed": [],
+    "attempts": [
+      {
+        "win": 3,
+        "sourceStation": [
+          13697,
+          13732
+        ],
+        "maxSourceDeviationM": 0.047955567944091684,
+        "maxHeadingStepDeg": 2.651879004003867,
+        "oldHeadingStepDeg": 3.4039671623181826,
+        "lengthM": 34.99979199276968,
+        "oldLengthM": 34.99856866369837,
+        "deltaLengthM": 0.0012233290713083989,
+        "maxMidpointResidualM": 0.05032660498273313,
+        "widthMinMaxM": [
+          2.8674167835488165,
+          3.119312641121021
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 71,
+        "sourceGradeMinMaxPct": [
+          -3.9596737463529763,
+          -1.5073332741060597
+        ]
+      },
+      {
+        "win": 4,
+        "sourceStation": [
+          13697,
+          13732
+        ],
+        "maxSourceDeviationM": 0.04781380716250618,
+        "maxHeadingStepDeg": 2.5980179261574454,
+        "oldHeadingStepDeg": 3.4039671623181826,
+        "lengthM": 34.99964971728706,
+        "oldLengthM": 34.99856866369837,
+        "deltaLengthM": 0.001081053588691816,
+        "maxMidpointResidualM": 0.05078748351901253,
+        "widthMinMaxM": [
+          2.867502555982525,
+          3.1193126037654517
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 71,
+        "sourceGradeMinMaxPct": [
+          -3.959651969051059,
+          -1.5114262008404822
+        ]
+      },
+      {
+        "win": 5,
+        "sourceStation": [
+          13697,
+          13732
+        ],
+        "maxSourceDeviationM": 0.048002136614402,
+        "maxHeadingStepDeg": 2.537397027324666,
+        "oldHeadingStepDeg": 3.4039671623181826,
+        "lengthM": 34.99946959825089,
+        "oldLengthM": 34.99856866369837,
+        "deltaLengthM": 0.0009009345525186063,
+        "maxMidpointResidualM": 0.05126902964819187,
+        "widthMinMaxM": [
+          2.867621882959889,
+          3.119312562106201
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 71,
+        "sourceGradeMinMaxPct": [
+          -3.959607734960713,
+          -1.5197348386962517
+        ]
+      },
+      {
+        "win": 6,
+        "sourceStation": [
+          13697,
+          13732
+        ],
+        "maxSourceDeviationM": 0.0496417556614413,
+        "maxHeadingStepDeg": 2.5298013199062113,
+        "oldHeadingStepDeg": 3.4039671623181826,
+        "lengthM": 34.999291834609764,
+        "oldLengthM": 34.99856866369837,
+        "deltaLengthM": 0.0007231709113924012,
+        "maxMidpointResidualM": 0.05180971557319899,
+        "widthMinMaxM": [
+          2.8677565001877987,
+          3.119312499037515
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 71,
+        "sourceGradeMinMaxPct": [
+          -3.9595624760060844,
+          -1.5305650491905354
+        ]
+      },
+      {
+        "win": 7,
+        "sourceStation": [
+          13697,
+          13732
+        ],
+        "maxSourceDeviationM": 0.05261398381014765,
+        "maxHeadingStepDeg": 2.518724291471914,
+        "oldHeadingStepDeg": 3.4039671623181826,
+        "lengthM": 34.999101975535886,
+        "oldLengthM": 34.99856866369837,
+        "deltaLengthM": 0.000533311837514816,
+        "maxMidpointResidualM": 0.052387864783120464,
+        "widthMinMaxM": [
+          2.867875916673767,
+          3.119312439400692
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 71,
+        "sourceGradeMinMaxPct": [
+          -3.95952890444331,
+          -1.542620930849381
+        ]
+      },
+      {
+        "win": 8,
+        "sourceStation": [
+          13697,
+          13732
+        ],
+        "maxSourceDeviationM": 0.05587784634686157,
+        "maxHeadingStepDeg": 2.509085680699634,
+        "oldHeadingStepDeg": 3.4039671623181826,
+        "lengthM": 34.99888619840481,
+        "oldLengthM": 34.99856866369837,
+        "deltaLengthM": 0.00031753470643991477,
+        "maxMidpointResidualM": 0.05297039921410816,
+        "widthMinMaxM": [
+          2.867990016683442,
+          3.119312402329849
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 71,
+        "sourceGradeMinMaxPct": [
+          -3.959502233259471,
+          -1.5565254896490188
+        ]
+      },
+      {
+        "win": 9,
+        "sourceStation": [
+          13697,
+          13732
+        ],
+        "maxSourceDeviationM": 0.058968282786627906,
+        "maxHeadingStepDeg": 2.501010390500166,
+        "oldHeadingStepDeg": 3.4039671623181826,
+        "lengthM": 34.99863826714936,
+        "oldLengthM": 34.99856866369837,
+        "deltaLengthM": 6.960345098860898e-05,
+        "maxMidpointResidualM": 0.05353007909331479,
+        "widthMinMaxM": [
+          2.868103947645394,
+          3.1193123749480476
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 71,
+        "sourceGradeMinMaxPct": [
+          -3.959502315339769,
+          -1.567825567791914
+        ]
+      },
+      {
+        "win": 10,
+        "sourceStation": [
+          13697,
+          13732
+        ],
+        "maxSourceDeviationM": 0.06225822143252984,
+        "maxHeadingStepDeg": 2.494135298394696,
+        "oldHeadingStepDeg": 3.4039671623181826,
+        "lengthM": 34.99835738334488,
+        "oldLengthM": 34.99856866369837,
+        "deltaLengthM": -0.0002112803534899399,
+        "maxMidpointResidualM": 0.05404898077518857,
+        "widthMinMaxM": [
+          2.8682208964554174,
+          3.119312333540572
+        ],
+        "bad": [],
+        "pavementOutsideM2": 0.0,
+        "otherWayOverlapM2": 0.0,
+        "invalidPanels": 0,
+        "sourceContactRows": 71,
+        "sourceGradeMinMaxPct": [
+          -3.959583122448329,
+          -1.578907030805432
+        ]
+      }
+    ],
+    "accepted": {
+      "win": 10,
+      "sourceStation": [
+        13697,
+        13732
+      ],
+      "maxSourceDeviationM": 0.06225822143252984,
+      "maxHeadingStepDeg": 2.494135298394696,
+      "oldHeadingStepDeg": 3.4039671623181826,
+      "lengthM": 34.99835738334488,
+      "oldLengthM": 34.99856866369837,
+      "deltaLengthM": -0.0002112803534899399,
+      "maxMidpointResidualM": 0.05404898077518857,
+      "widthMinMaxM": [
+        2.8682208964554174,
+        3.119312333540572
+      ],
+      "bad": [],
+      "pavementOutsideM2": 0.0,
+      "otherWayOverlapM2": 0.0,
+      "invalidPanels": 0,
+      "sourceContactRows": 71,
+      "sourceGradeMinMaxPct": [
+        -3.959583122448329,
+        -1.578907030805432
+      ]
+    }
+  }
+]

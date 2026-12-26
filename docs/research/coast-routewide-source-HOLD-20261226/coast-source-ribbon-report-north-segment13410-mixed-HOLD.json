@@ -1,0 +1,57 @@
+[
+  {
+    "insetMinMaxM": [
+      0.01,
+      0.025
+    ],
+    "key": "north-segment13410-mixed",
+    "requestedM": [
+      13410,
+      13732
+    ],
+    "sourceRows": 645,
+    "heldRows": [],
+    "sourceSHA256": "e90e9344d0599dd5fc3674c694774ebfd516bfb94b85bdfa5724ca5a53349fe7",
+    "BGTsha256": {
+      "75000_454000-wegdeel-0.json": "9fae3b98d4c58a5138b82315ce76dcbc97e60b86710dcbf46cd51c998d856b78",
+      "75000_454000-wegdeel-1.json": "11b510a1b0b158d9540f19dd9d906a9d68a919cdd9e246380eed068ec02117a8",
+      "75000_454000-wegdeel-2.json": "98dcbdc1eb5039b2d5a38c220541166894757eebc863f7cce243c0b348a4b8bf"
+    },
+    "datum": "Inverse of RD New + Amersfoort to ETRS89 (9) + Inverse of ETRS89 to NAP height (2) + ETRS89 to WGS 84 (1) + WGS 84 to EGM2008 height (1) + axis order change (2D)",
+    "groups": [
+      {
+        "key": "north-segment13410-mixed-0",
+        "rows": 645,
+        "stationM": [
+          13410.0,
+          13732.0
+        ],
+        "lengthM": 321.98072882770975,
+        "widthMinMedP95MaxM": [
+          2.752580689722974,
+          2.993829265918515,
+          3.342761319629991,
+          3.4387653543485026
+        ],
+        "surfaceGroundDeltaM": [
+          1.1336709349052398e-11,
+          0.0028932091188451636,
+          0.012726712421464639,
+          0.0399855249772898
+        ],
+        "nonFiniteGroundProbes": 0,
+        "sourceFootprintOutsideM2": 0.0,
+        "physicalWidthMinMedP95MaxM": [
+          2.772580689722974,
+          3.013829265918515,
+          3.362761319629991,
+          3.458765354348502
+        ],
+        "ribbonAreaM2": 979.2893904058178,
+        "maxSegmentOutsideM2": 0.0,
+        "maxHeadingStepDeg": 9.843898207982118,
+        "axisSimple": true
+      }
+    ]
+  }
+]

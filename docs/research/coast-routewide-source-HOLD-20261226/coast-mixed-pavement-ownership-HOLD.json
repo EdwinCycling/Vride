@@ -1,0 +1,97 @@
+[
+  {
+    "file": "coast-source-ribbon-north-segment12936-mixed-HOLD.json",
+    "status": "HOLD_EXACT_MIXED_PAVING_SOURCE",
+    "F": [
+      12936.0,
+      13408.0
+    ],
+    "R": [
+      29019.620756069467,
+      28547.62073404353
+    ],
+    "sourceContinuousRdDistanceMaxM": 0.011462567612981256,
+    "reverseMonotonic": true,
+    "parentPavementTriangles": 3776,
+    "ownershipTriangleCount": {
+      "open verharding": 401,
+      "gesloten verharding": 3383
+    },
+    "sourceOwnerAreasM2": {
+      "open verharding": 151.5841909672839,
+      "gesloten verharding": 1310.7804088566625
+    },
+    "originalPavementAreaM2": 1462.3645998239517,
+    "clippedPavementAreaM2": 1462.3645998239463,
+    "areaResidualM2": -5.4569682106375694e-12,
+    "worstParentTriangleResidualM2": 9.510614518148941e-12,
+    "maxParentOverlapM2": 5.551115123125783e-17,
+    "maxParentGapM2": 6.59738930153253e-12,
+    "mixedPavementCrossSectionStations": [
+      12985.0,
+      12985.5
+    ]
+  },
+  {
+    "file": "coast-source-ribbon-north-segment13410-mixed-HOLD.json",
+    "status": "HOLD_EXACT_MIXED_PAVING_SOURCE",
+    "F": [
+      13410.0,
+      13732.0
+    ],
+    "R": [
+      28545.621021734463,
+      28223.620805595227
+    ],
+    "sourceContinuousRdDistanceMaxM": 0.0498416289060649,
+    "reverseMonotonic": true,
+    "parentPavementTriangles": 2576,
+    "ownershipTriangleCount": {
+      "gesloten verharding": 2576
+    },
+    "sourceOwnerAreasM2": {
+      "gesloten verharding": 979.2884747385979
+    },
+    "originalPavementAreaM2": 979.2884747385979,
+    "clippedPavementAreaM2": 979.2884747385979,
+    "areaResidualM2": 0.0,
+    "worstParentTriangleResidualM2": 0,
+    "maxParentOverlapM2": 0,
+    "maxParentGapM2": 0,
+    "mixedPavementCrossSectionStations": []
+  },
+  {
+    "file": "coast-source-ribbon-north-segment27066-mixed-HOLD.json",
+    "status": "HOLD_EXACT_MIXED_PAVING_SOURCE",
+    "F": [
+      27066.0,
+      28064.0
+    ],
+    "R": [
+      15034.104193221201,
+      14036.10427972679
+    ],
+    "sourceContinuousRdDistanceMaxM": 0.005097554386296808,
+    "reverseMonotonic": true,
+    "parentPavementTriangles": 7984,
+    "ownershipTriangleCount": {
+      "open verharding": 6743,
+      "gesloten verharding": 1261
+    },
+    "sourceOwnerAreasM2": {
+      "open verharding": 2597.041685355133,
+      "gesloten verharding": 466.9693891282615
+    },
+    "originalPavementAreaM2": 3064.0110744833946,
+    "clippedPavementAreaM2": 3064.011074483394,
+    "areaResidualM2": -4.547473508864641e-13,
+    "worstParentTriangleResidualM2": 2.9539037882386765e-11,
+    "maxParentOverlapM2": 5.551115123125783e-17,
+    "maxParentGapM2": 1.524291803889355e-11,
+    "mixedPavementCrossSectionStations": [
+      27407.5,
+      27408.0,
+      27564.0
+    ]
+  }
+]

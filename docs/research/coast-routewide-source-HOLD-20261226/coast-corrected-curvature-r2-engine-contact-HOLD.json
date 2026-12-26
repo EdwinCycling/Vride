@@ -1,0 +1,40 @@
+{
+  "key": "north-segment12936-13732-corrected-r2-0",
+  "surface": "source_mixed_paving_corrected_virtual_review_only",
+  "held": true,
+  "probes": 7965,
+  "maxContactErrorM": 3.108624468950438e-14,
+  "maxInverseGradeError": 1.554312234475219e-14,
+  "maxLanePositionDeltaM": 5.329070518200751e-15,
+  "maxHeadingStepDeg": 2.5064016806718934,
+  "minArea": 0.057014524936676025,
+  "expectedCutM2": 2861.0075204968452,
+  "cutAreaM2": 2861.0073016285896,
+  "cutResidualM2": -0.00021886825561523438,
+  "forward": {
+    "routeId": "review-only-north-segment12936-13732-corrected-r2-0-forward-coast-ahn6-bgt-source-core-v1-55405330",
+    "geometryRevision": "coast-ahn6-bgt-source-core-v1-55405330",
+    "distanceMeters": 795.711553022474,
+    "ascentMeters": 6.89073608059065,
+    "gradeMinMax": [
+      -3.6152648401904095,
+      4.88981155928776
+    ],
+    "trainerAllowed": false,
+    "startable": false,
+    "rankingAllowed": false
+  },
+  "reverse": {
+    "routeId": "review-only-north-segment12936-13732-corrected-r2-0-reverse-coast-ahn6-bgt-source-core-v1-55405330",
+    "geometryRevision": "coast-ahn6-bgt-source-core-v1-55405330",
+    "distanceMeters": 795.711553022474,
+    "ascentMeters": 6.2508044018186775,
+    "gradeMinMax": [
+      -4.8898115592877565,
+      3.6152648401903695
+    ],
+    "trainerAllowed": false,
+    "startable": false,
+    "rankingAllowed": false
+  }
+}

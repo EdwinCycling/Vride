@@ -1,0 +1,789 @@
+{
+  "northbound": {
+    "groups": 174,
+    "coveredM": 27060.0,
+    "longest": [
+      {
+        "start": 2704.0,
+        "end": 3868.0,
+        "length": 1164.0,
+        "rows": 292,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 29940.0,
+        "end": 31012.0,
+        "length": 1072.0,
+        "rows": 269,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 27028.0,
+        "end": 28064.0,
+        "length": 1036.0,
+        "rows": 260,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          27408.0,
+          27568.0
+        ]
+      },
+      {
+        "start": 23860.0,
+        "end": 24684.0,
+        "length": 824.0,
+        "rows": 207,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 32512.0,
+        "end": 33320.0,
+        "length": 808.0,
+        "rows": 203,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 12936.0,
+        "end": 13732.0,
+        "length": 796.0,
+        "rows": 200,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          12988.0
+        ]
+      },
+      {
+        "start": 25764.0,
+        "end": 26540.0,
+        "length": 776.0,
+        "rows": 195,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 7032.0,
+        "end": 7680.0,
+        "length": 648.0,
+        "rows": 163,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 22936.0,
+        "end": 23572.0,
+        "length": 636.0,
+        "rows": 160,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 13996.0,
+        "end": 14600.0,
+        "length": 604.0,
+        "rows": 152,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 14620.0,
+        "end": 15188.0,
+        "length": 568.0,
+        "rows": 143,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 24700.0,
+        "end": 25188.0,
+        "length": 488.0,
+        "rows": 123,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 33536.0,
+        "end": 33964.0,
+        "length": 428.0,
+        "rows": 108,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 19520.0,
+        "end": 19932.0,
+        "length": 412.0,
+        "rows": 104,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 25204.0,
+        "end": 25596.0,
+        "length": 392.0,
+        "rows": 99,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 8552.0,
+        "end": 8936.0,
+        "length": 384.0,
+        "rows": 97,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 11128.0,
+        "end": 11500.0,
+        "length": 372.0,
+        "rows": 94,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 3888.0,
+        "end": 4256.0,
+        "length": 368.0,
+        "rows": 93,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 38116.0,
+        "end": 38480.0,
+        "length": 364.0,
+        "rows": 92,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 29196.0,
+        "end": 29540.0,
+        "length": 344.0,
+        "rows": 87,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 37072.0,
+        "end": 37416.0,
+        "length": 344.0,
+        "rows": 87,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 7692.0,
+        "end": 8028.0,
+        "length": 336.0,
+        "rows": 85,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 12536.0,
+        "end": 12864.0,
+        "length": 328.0,
+        "rows": 83,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          12860.0,
+          12864.0
+        ]
+      },
+      {
+        "start": 31744.0,
+        "end": 32052.0,
+        "length": 308.0,
+        "rows": 78,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 26584.0,
+        "end": 26888.0,
+        "length": 304.0,
+        "rows": 77,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 6192.0,
+        "end": 6468.0,
+        "length": 276.0,
+        "rows": 70,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 16380.0,
+        "end": 16648.0,
+        "length": 268.0,
+        "rows": 68,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 1104.0,
+        "end": 1360.0,
+        "length": 256.0,
+        "rows": 65,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 852.0,
+        "end": 1096.0,
+        "length": 244.0,
+        "rows": 62,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 12080.0,
+        "end": 12316.0,
+        "length": 236.0,
+        "rows": 60,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      }
+    ],
+    "mixedGroups": [
+      {
+        "start": 27028.0,
+        "end": 28064.0,
+        "length": 1036.0,
+        "rows": 260,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          27408.0,
+          27568.0
+        ]
+      },
+      {
+        "start": 12936.0,
+        "end": 13732.0,
+        "length": 796.0,
+        "rows": 200,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          12988.0
+        ]
+      },
+      {
+        "start": 12536.0,
+        "end": 12864.0,
+        "length": 328.0,
+        "rows": 83,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          12860.0,
+          12864.0
+        ]
+      },
+      {
+        "start": 13740.0,
+        "end": 13780.0,
+        "length": 40.0,
+        "rows": 11,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          13772.0,
+          13776.0
+        ]
+      },
+      {
+        "start": 20336.0,
+        "end": 20360.0,
+        "length": 24.0,
+        "rows": 7,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          20360.0
+        ]
+      }
+    ]
+  },
+  "southbound": {
+    "groups": 168,
+    "coveredM": 26696.0,
+    "longest": [
+      {
+        "start": 14036.0,
+        "end": 15072.0,
+        "length": 1036.0,
+        "rows": 260,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          14536.0,
+          14696.0
+        ]
+      },
+      {
+        "start": 38420.0,
+        "end": 39252.0,
+        "length": 832.0,
+        "rows": 209,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 17420.0,
+        "end": 18240.0,
+        "length": 820.0,
+        "rows": 206,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 8780.0,
+        "end": 9588.0,
+        "length": 808.0,
+        "rows": 203,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 28224.0,
+        "end": 29020.0,
+        "length": 796.0,
+        "rows": 200,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          28972.0
+        ]
+      },
+      {
+        "start": 15560.0,
+        "end": 16336.0,
+        "length": 776.0,
+        "rows": 195,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 11088.0,
+        "end": 11836.0,
+        "length": 748.0,
+        "rows": 188,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 34276.0,
+        "end": 34924.0,
+        "length": 648.0,
+        "rows": 163,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 18528.0,
+        "end": 19164.0,
+        "length": 636.0,
+        "rows": 160,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 32808.0,
+        "end": 33404.0,
+        "length": 596.0,
+        "rows": 150,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 16916.0,
+        "end": 17400.0,
+        "length": 484.0,
+        "rows": 122,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 21992.0,
+        "end": 22436.0,
+        "length": 444.0,
+        "rows": 112,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 15080.0,
+        "end": 15516.0,
+        "length": 436.0,
+        "rows": 110,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 32004.0,
+        "end": 32424.0,
+        "length": 420.0,
+        "rows": 106,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 8172.0,
+        "end": 8564.0,
+        "length": 392.0,
+        "rows": 99,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 16504.0,
+        "end": 16896.0,
+        "length": 392.0,
+        "rows": 99,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 29044.0,
+        "end": 29420.0,
+        "length": 376.0,
+        "rows": 95,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          29092.0,
+          29100.0
+        ]
+      },
+      {
+        "start": 27588.0,
+        "end": 27956.0,
+        "length": 368.0,
+        "rows": 93,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 3620.0,
+        "end": 3984.0,
+        "length": 364.0,
+        "rows": 92,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 29520.0,
+        "end": 29876.0,
+        "length": 356.0,
+        "rows": 90,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 4684.0,
+        "end": 5028.0,
+        "length": 344.0,
+        "rows": 87,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 12560.0,
+        "end": 12904.0,
+        "length": 344.0,
+        "rows": 87,
+        "surfaces": [
+          "open verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 33928.0,
+        "end": 34264.0,
+        "length": 336.0,
+        "rows": 85,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 30504.0,
+        "end": 30828.0,
+        "length": 324.0,
+        "rows": 82,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 38088.0,
+        "end": 38412.0,
+        "length": 324.0,
+        "rows": 82,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 11844.0,
+        "end": 12160.0,
+        "length": 316.0,
+        "rows": 80,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 10052.0,
+        "end": 10356.0,
+        "length": 304.0,
+        "rows": 77,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 26768.0,
+        "end": 27056.0,
+        "length": 288.0,
+        "rows": 73,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 31640.0,
+        "end": 31924.0,
+        "length": 284.0,
+        "rows": 72,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      },
+      {
+        "start": 35488.0,
+        "end": 35764.0,
+        "length": 276.0,
+        "rows": 70,
+        "surfaces": [
+          "gesloten verharding"
+        ],
+        "surfaceChangeStations": []
+      }
+    ],
+    "mixedGroups": [
+      {
+        "start": 14036.0,
+        "end": 15072.0,
+        "length": 1036.0,
+        "rows": 260,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          14536.0,
+          14696.0
+        ]
+      },
+      {
+        "start": 28224.0,
+        "end": 29020.0,
+        "length": 796.0,
+        "rows": 200,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          28972.0
+        ]
+      },
+      {
+        "start": 29044.0,
+        "end": 29420.0,
+        "length": 376.0,
+        "rows": 95,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          29092.0,
+          29100.0
+        ]
+      },
+      {
+        "start": 28036.0,
+        "end": 28216.0,
+        "length": 180.0,
+        "rows": 46,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          28184.0,
+          28188.0
+        ]
+      },
+      {
+        "start": 30024.0,
+        "end": 30068.0,
+        "length": 44.0,
+        "rows": 12,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          30036.0
+        ]
+      },
+      {
+        "start": 21596.0,
+        "end": 21620.0,
+        "length": 24.0,
+        "rows": 7,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          21600.0
+        ]
+      }
+    ]
+  }
+}

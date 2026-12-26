@@ -15,10 +15,10 @@ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const dot2=(x,z,a,b)=>x*a+z*b;
 const area=(a,b,c)=>Math.abs((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]))*.5;
 
-export function makeCoastalSourceRibbonWindow(document,key){
+export function makeCoastalSourceRibbonWindow(document,key,{mixedSourceReview=false}={}){
  if(document?.schema!=='vride.coastal-source-ribbon-review.v1'||document.status!=='HOLD_NO_RUNTIME')throw Error('Coastal source review evidence required');
  const section=document.sections?.find(s=>s.key===key);
- if(!section||section.published!==false||section.trainerAllowed!==false||section.surface!=='gesloten verharding'||!Array.isArray(section.rows)||section.rows.length<4)throw Error('No approved bounded review source');
+ if(!section||section.published!==false||section.trainerAllowed!==false||(section.surface!=='gesloten verharding'&&!(mixedSourceReview===true&&['source_mixed_paving_review_only','source_mixed_paving_corrected_virtual_review_only'].includes(section.surface)))||!Array.isArray(section.rows)||section.rows.length<4)throw Error('No approved bounded review source');
  const rows=section.rows.map((v,i)=>{
   if(!Array.isArray(v)||v.length!==20||!v.every(Number.isFinite)||i&&Math.abs(v[0]-section.rows[i-1][0]-.5)>EPS)throw Error('Source gap, no interpolation allowed');
   const [s,left,right,physicalLeft,physicalRight]=v;
@@ -82,7 +82,7 @@ export function makeCoastalSourceRibbonWindow(document,key){
   const s=sectionsAt(stations.rowAtStation(distance)/last);
   return {leftEdge:s.leftEdge,rightEdge:s.rightEdge,leftShoulder:s.leftShoulder,rightShoulder:s.rightShoulder,physicalLeft:s.physicalLeft,physicalRight:s.physicalRight};
  };
- return {key,held:true,published:false,trainerAllowed:false,rows,road,stations,exactDistance,sectionsAt,sampleAtStation,heightAtStation,pavement,shoulders,cutIndex,rails,measuredRailExclusionAt,
+ return {key,sourceSurface:section.surface,held:true,published:false,trainerAllowed:false,rows,road,stations,exactDistance,sectionsAt,sampleAtStation,heightAtStation,pavement,shoulders,cutIndex,rails,measuredRailExclusionAt,
  audit:{pavementAreaM2:pavement.reduce((v,t)=>v+area(...t),0),shoulderAreaM2:shoulders.reduce((v,t)=>v+area(...t),0),pavementTriangles:pavement.length,shoulderTriangles:shoulders.length,sourceStationRange:[rows[0].s,rows.at(-1).s],bridgeCount:0,syntheticRails:rails.panels.length}};
 }
 
@@ -117,3 +117,4 @@ export function makeCoastalReviewCourse(plan,{reverse=false,targetPowerW,riderMa
   estimatedSeconds:eta.estimatedSeconds,etaModel:eta.estimateQuality,gradeWindowM:24,minGradePct:Math.min(...grade24),maxGradePct:Math.max(...grade24),
   elevationAt:stations.elevationAt,gradeAt:stations.gradeAt,sourceStationRange:plan.audit.sourceStationRange,climbGates,road,stations};
 }
+

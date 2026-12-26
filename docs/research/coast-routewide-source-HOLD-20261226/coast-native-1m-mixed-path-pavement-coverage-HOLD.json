@@ -1,0 +1,268 @@
+{
+  "northbound": {
+    "sourceLengthM": 42100.104112927365,
+    "samples": 1834,
+    "qualifiedRows": 1833,
+    "groups": 3,
+    "coveredLenMConservative": 1830.0,
+    "selections": [
+      {
+        "start": 27028.0,
+        "end": 28064.0,
+        "length": 1036.0,
+        "rows": 260,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          27408.0,
+          27568.0
+        ]
+      },
+      {
+        "start": 12936.0,
+        "end": 13732.0,
+        "length": 796.0,
+        "rows": 200,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          12988.0
+        ]
+      }
+    ],
+    "longest": [
+      {
+        "start": 27066.0,
+        "end": 28064.0,
+        "length": 998.0,
+        "rows": 999,
+        "surface": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "widthMinMedMax": [
+          2.7978698442097585,
+          3.1043047781584536,
+          3.620193690835623
+        ],
+        "rawGradeMinMedMax": [
+          -4.117078721503078,
+          -0.2681852984427069,
+          2.9933040497236973
+        ],
+        "tiles": [
+          "83000_462000"
+        ],
+        "rawDeltaMedian": 0.008243562796407033,
+        "startXY": [
+          83413.02803900973,
+          462029.2900005817
+        ],
+        "endXY": [
+          83996.43741557434,
+          462796.78717612784
+        ]
+      },
+      {
+        "start": 12936.0,
+        "end": 13732.0,
+        "length": 796.0,
+        "rows": 797,
+        "surface": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "widthMinMedMax": [
+          2.77258443800962,
+          3.009593338644791,
+          3.5084748193920836
+        ],
+        "rawGradeMinMedMax": [
+          -3.682849869405365,
+          0.12591859626972735,
+          4.98918896444696
+        ],
+        "tiles": [
+          "75000_454000"
+        ],
+        "rawDeltaMedian": -0.0001997664136990096,
+        "startXY": [
+          75372.09008614236,
+          454345.4800883648
+        ],
+        "endXY": [
+          75793.91113729127,
+          454995.9753104053
+        ]
+      },
+      {
+        "start": 27028.0,
+        "end": 27064.0,
+        "length": 36.0,
+        "rows": 37,
+        "surface": [
+          "open verharding"
+        ],
+        "widthMinMedMax": [
+          3.359015161174162,
+          3.628389244892336,
+          3.696177879464702
+        ],
+        "rawGradeMinMedMax": [
+          -1.7194927733497778,
+          -0.701717945857192,
+          1.0683271382712523
+        ],
+        "tiles": [
+          "83000_462000"
+        ],
+        "rawDeltaMedian": 0.001659811322262783,
+        "startXY": [
+          83386.55534672442,
+          462002.0346928671
+        ],
+        "endXY": [
+          83411.65677801993,
+          462027.8347395919
+        ]
+      }
+    ]
+  },
+  "southbound": {
+    "sourceLengthM": 41955.62089246984,
+    "samples": 1834,
+    "qualifiedRows": 1833,
+    "groups": 3,
+    "coveredLenMConservative": 1830.0,
+    "selections": [
+      {
+        "start": 14036.0,
+        "end": 15072.0,
+        "length": 1036.0,
+        "rows": 260,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          14536.0,
+          14696.0
+        ]
+      },
+      {
+        "start": 28224.0,
+        "end": 29020.0,
+        "length": 796.0,
+        "rows": 200,
+        "surfaces": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "surfaceChangeStations": [
+          28972.0
+        ]
+      }
+    ],
+    "longest": [
+      {
+        "start": 14036.0,
+        "end": 15034.0,
+        "length": 998.0,
+        "rows": 999,
+        "surface": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "widthMinMedMax": [
+          2.7982997451172515,
+          3.1040662076510515,
+          3.619766837519609
+        ],
+        "rawGradeMinMedMax": [
+          -3.002949636039629,
+          0.26315005633172905,
+          4.105269776826792
+        ],
+        "tiles": [
+          "83000_462000"
+        ],
+        "rawDeltaMedian": 0.00810211436918884,
+        "startXY": [
+          83996.53372003215,
+          462796.82673904026
+        ],
+        "endXY": [
+          83413.09946047791,
+          462029.36579479283
+        ]
+      },
+      {
+        "start": 28224.0,
+        "end": 29020.0,
+        "length": 796.0,
+        "rows": 797,
+        "surface": [
+          "gesloten verharding",
+          "open verharding"
+        ],
+        "widthMinMedMax": [
+          2.7754247617751764,
+          3.0090415460605637,
+          3.649295829928941
+        ],
+        "rawGradeMinMedMax": [
+          -4.99476111882827,
+          -0.1343574079353882,
+          3.6561810123467793
+        ],
+        "tiles": [
+          "75000_454000"
+        ],
+        "rawDeltaMedian": 6.0000684985794805e-05,
+        "startXY": [
+          75793.72615732829,
+          454995.64443775115
+        ],
+        "endXY": [
+          75371.81813985041,
+          454345.2159525404
+        ]
+      },
+      {
+        "start": 15036.0,
+        "end": 15072.0,
+        "length": 36.0,
+        "rows": 37,
+        "surface": [
+          "open verharding"
+        ],
+        "widthMinMedMax": [
+          3.358841745035516,
+          3.627962994782286,
+          3.6976950650401714
+        ],
+        "rawGradeMinMedMax": [
+          -1.041752266945597,
+          0.7055723998800545,
+          1.7106512606284063
+        ],
+        "tiles": [
+          "83000_462000"
+        ],
+        "rawDeltaMedian": 0.0008790592772287553,
+        "startXY": [
+          83411.72809537516,
+          462027.91042969015
+        ],
+        "endXY": [
+          83386.62968335455,
+          462002.10757191625
+        ]
+      }
+    ]
+  }
+}

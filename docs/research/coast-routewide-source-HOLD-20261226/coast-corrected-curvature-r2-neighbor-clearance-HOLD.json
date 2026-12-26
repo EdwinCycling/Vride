@@ -1,0 +1,83 @@
+[
+  {
+    "file": "coast-source-ribbon-north-segment12936-13732-corrected-r2-HOLD.json",
+    "F": [
+      12936.0,
+      13732.0
+    ],
+    "R": [
+      29019.620892826104,
+      28223.620892966195
+    ],
+    "sourceContinuousRdDistanceMaxM": 0.8066032400809338,
+    "sourceContinuousRdDistanceP95M": 0.050656007967080086,
+    "reverseMonotonic": true,
+    "reverseSourceLengthM": 795.9999998599087,
+    "neighborClearance": {
+      "wegdeel": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 235.39136302553925,
+        "intersectingFeatures": 9,
+        "features": [
+          {
+            "function": "voetpad",
+            "surface": "half verhard",
+            "shoulderOverlapM2": 51.46192776104291
+          },
+          {
+            "function": "voetpad",
+            "surface": "half verhard",
+            "shoulderOverlapM2": 12.343467173569856
+          },
+          {
+            "function": "ruiterpad",
+            "surface": "onverhard",
+            "shoulderOverlapM2": 36.62550761045513
+          },
+          {
+            "function": "voetpad",
+            "surface": "half verhard",
+            "shoulderOverlapM2": 51.25389574224037
+          },
+          {
+            "function": "voetpad",
+            "surface": "open verharding",
+            "shoulderOverlapM2": 42.41672793204946
+          },
+          {
+            "function": "voetpad",
+            "surface": "open verharding",
+            "shoulderOverlapM2": 0.3693058330794281
+          },
+          {
+            "function": "voetpad",
+            "surface": "open verharding",
+            "shoulderOverlapM2": 38.06795110817719
+          },
+          {
+            "function": "ruiterpad",
+            "surface": "onverhard",
+            "shoulderOverlapM2": 0.7229575415878701
+          },
+          {
+            "function": "voetpad",
+            "surface": "open verharding",
+            "shoulderOverlapM2": 2.129622323327205
+          }
+        ]
+      },
+      "waterdeel": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 0.0,
+        "intersectingFeatures": 0,
+        "features": []
+      },
+      "pand": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 0.0,
+        "intersectingFeatures": 0,
+        "features": []
+      }
+    }
+  }
+]

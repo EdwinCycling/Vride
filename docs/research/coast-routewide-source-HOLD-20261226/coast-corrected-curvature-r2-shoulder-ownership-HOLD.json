@@ -1,0 +1,17 @@
+[
+  {
+    "file": "coast-source-ribbon-north-segment12936-13732-corrected-r2-HOLD.json",
+    "shoulderAreaM2": 414.1397929695885,
+    "sourceOwnershipAreasM2": {
+      "wegdeel|voetpad|half verhard": 115.05929067689858,
+      "wegdeel|fietspad|gesloten verharding": 15.28612976270875,
+      "wegdeel|ruiterpad|onverhard": 37.348465152040774,
+      "wegdeel|voetpad|open verharding": 82.98360719662054,
+      "wegdeel|fietspad|open verharding": 0.9942404933612208,
+      "begroeidterreindeel|None|duin": 162.4680596881754
+    },
+    "missingOwnershipM2": 1.5469232665654697e-11,
+    "overlapOwnershipM2": -1.9269918993813917e-10,
+    "policy": "Exact paved ownership stays separate; source nature material only where BGT supports it; conflicts and missing ownership HOLD; no layer copied across shared edges."
+  }
+]

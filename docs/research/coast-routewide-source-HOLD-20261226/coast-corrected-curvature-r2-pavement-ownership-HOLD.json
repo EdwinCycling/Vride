@@ -1,0 +1,34 @@
+[
+  {
+    "file": "coast-source-ribbon-north-segment12936-13732-corrected-r2-HOLD.json",
+    "status": "HOLD_EXACT_MIXED_PAVING_SOURCE",
+    "F": [
+      12936.0,
+      13732.0
+    ],
+    "R": [
+      29019.620756069467,
+      28223.620805595227
+    ],
+    "sourceContinuousRdDistanceMaxM": 0.8065280626303493,
+    "reverseMonotonic": true,
+    "parentPavementTriangles": 6368,
+    "ownershipTriangleCount": {
+      "open verharding": 402,
+      "gesloten verharding": 5974
+    },
+    "sourceOwnerAreasM2": {
+      "open verharding": 151.58573103825316,
+      "gesloten verharding": 2295.2807807834906
+    },
+    "originalPavementAreaM2": 2446.866511821747,
+    "clippedPavementAreaM2": 2446.8665118217436,
+    "areaResidualM2": -3.183231456205249e-12,
+    "worstParentTriangleResidualM2": 1.4850343177386094e-12,
+    "maxParentOverlapM2": 0,
+    "maxParentGapM2": 2.383870878475136e-12,
+    "mixedPavementCrossSectionStations": [
+      12985.5
+    ]
+  }
+]
