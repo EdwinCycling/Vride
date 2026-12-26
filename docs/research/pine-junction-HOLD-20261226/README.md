@@ -77,3 +77,38 @@ Local non-user-data QA evidence (not runtime assets):
 `vride-pine-orientation28-audit.mjs/.json`,
 `vride-pine-junction-dense28.mjs/.json`,
 `vride-pine-turnfit28-audit.py/.json`. Only compact results kept here.
+
+## Follow-up: bounded authored apron proposal (conditional CPU, HOLD)
+
+Since Pine is fictional, a small new trail apron was screened as a potential
+repair rather than merely reversing its steep technical loop. Reused the exact
+prior 1,156 pavement triangles, road owner polygons, endpoint tangents and
+existing physical approach height profiles. Recomputed all curve arc lengths
+with vector norm per consecutive XY displacement (not norm across candidates).
+A 1.7m riding ribbon, min radius 6m, zero foreign pavement overlap outside the
+existing apron, added area <=50m², and all unsupported points <=20m from node
+were required. Strict physical length change <=3% or 1.5m: of 4,768 Bay→MTB
+and 3,946 MTB→Hill simple, foreign-clear candidates, **zero** passed local apron
+limits. Do not treat this bounded discrete search as an impossibility proof.
+
+A separate relaxed diagnostic (length difference <=20% or 20m) yielded
+9,996 / 8,479 simple candidates, 9,899 / 8,454 foreign-clear, and only 26 / 181
+small-apron fits. Conditional vertical profile screening of all 26 entry
+proposals found no acceptable entry; the least steep still reaches 7.855%
+(8m grade), adjacent 2m grade step 1.513pp, versus entry guards 6% and 1pp.
+It shortens the approach by 13.391m, radius6.313m, added8.414m² within13.038m,
+with 3.75m unsupported centre path. The exit has 50 conditional profile fits;
+best envelope radius6.001m, length change −11.449m, added7.786m² within15.010m,
+max8m grade5.519%, adjacent step1.095pp and same3.75m unsupported centre.
+These are interpolated missing surface profiles, **not measured or actual
+mesh-ground contact**. No complete pair passes the strict fit, and no new
+pavement has been added. Exact runtime terrain includes iterative roadbed and
+route-dependent placement, so naive height approximation cannot certify new
+support. A future alternative must use an exact physical ground/mesh, shared
+continuous road surface, consistent route identity/metrics, and actual normal
+movement F/R. Preserve all originals and hold the authored apron.
+
+Compact local QA artifacts: `vride-pine-fictional-apron28-pilot.py/.json`,
+`vride-pine-fictional-apron28-relaxed-pilot.py/.json`,
+`vride-pine-fictional-apron28-grade-detail.py/.json` (corrected norm, not prior
+provisional output). No raw user or source data added to repository.
