@@ -83,7 +83,7 @@ export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
  return {group,slabs:slabs.length};
 }
 
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false}={}){
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
@@ -156,7 +156,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
     buffers[type].push(p.x,p.y,p.z);
     uvs[type].push(vertical?(p.x+p.z)/4:p.x/4,vertical?p.y/4:p.z/4);
    }
-   if(type==='wall'){grassOnFace(a,b,c,faceId++);grassOnFace(b,d,c,faceId++);}
+   if(type==='wall'){grassOnFace(a,b,c,faceId);onCutFace?.(a,b,c,faceId++);grassOnFace(b,d,c,faceId);onCutFace?.(b,d,c,faceId++);}
   }
   for(let i=start;i<end;i++){
    for(const side of [-1,1]){
@@ -197,7 +197,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
     g.setAttribute('color',new THREE.BufferAttribute(colors,3));g.setAttribute('aMix',new THREE.BufferAttribute(mix,2));
     g.setAttribute('aShade',new THREE.BufferAttribute(shade,1));g.setAttribute('aSimSand',new THREE.BufferAttribute(sand,1));
    }
-   const mesh=new THREE.Mesh(g,mat);mesh.receiveShadow=true;mesh.castShadow=type!=='shoulder';group.add(mesh);
+   const mesh=new THREE.Mesh(g,mat);if(type==='wall')mesh.name='Virtual rendered cut wall';mesh.receiveShadow=true;mesh.castShadow=type!=='shoulder';group.add(mesh);
   }
   if(cover.length){
    const mesh=new THREE.InstancedMesh(grassGeo,grassMat,cover.length);

@@ -128,3 +128,15 @@ independently authored retaining walls, submerged floors, two small
 representative moored boats, bollards and modest paving. These are not surveyed
 water infrastructure, real boat positions or the complete Scheveningen harbour.
 Reproduce with `node tools/build-simulated-coast-water.mjs --check`.
+
+## Northern coastal dune visual context
+
+`simulated-dune-source.mjs` adapts the verified public, held `Noordelijk duingebied`
+preview (`coast-northbound-36894`): only horizontal representative plant anchors
+and normalized user-project vegetation shapes (Edwin/vRide MIT), plus Kadaster /
+BGT via PDOK CC0 1.0 scene context. Source stems, foliage and plant positions are
+illustrative, not surveyed species. Additional deterministic tufts are authored
+representative infill. Local dry-ground sand coloration and rooted slope grass
+follow the existing simulated DEM/cut mesh; no source elevations, source road,
+water levels or measured dune survey are imported. Reproduce the compact source
+with `node tools/build-simulated-dune-context.mjs --check`.

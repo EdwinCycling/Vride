@@ -57,3 +57,16 @@ Still open: verified full harbour basin and actual bridge/underpass context,
 Kurhaus/pier source models and continuous dunes/beach/boulevard differentiation.
 Do not treat this bounded scene, illustrative water level or existing preview
 roads as a real survey, full geographic replica or release of the HOLD source.
+
+### Final high-detail and existing harbour regression
+
+Final .08 forward detail 75 (after paving and water-shading adjustment) also
+passed 192 water/floor/terrain, 243 road and 474 apron rays, zero missing or
+buried samples, max apron height error 0.00913 m, 186.68 m² paving at the finer
+render terrain grid, 16 nearby landscape centers with zero overlap. Both boats'
+hulls/masts visible from the chosen normal saddle view. Existing .04 harbour
+browser harness repeated on .08 F/R: exactly two retained source buildings
+`source-harbour-2`/`source-harbour-3` and the authored direction-facing sign in
+both directions; minimum building-to-road clearance 25.329/25.315 m, foundation
+max 0.372 m, sign and foundation ground error 0, sign visible at 17.71/17.74 m,
+no JavaScript errors. No production ride, account or trainer contacted.

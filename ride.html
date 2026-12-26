@@ -4329,12 +4329,14 @@ if(alpineReliefBefore&&alpineReliefAudit){
 const terrainSnowlineAt = h => SIM_ROUTE ? (real.simulation.region==='coast'?0:smooth(2350,2750,h)) : QA_SELLA ? smooth(2580, 2720, h) : CROIX ? smooth(2180, 2500, h) : BOURG || TELEGRAPHE ? smooth(1700, 2200, h) : GARDENA ? 0 : WORLD_ROUTE ? smooth(800, 1200, h) : smooth(330, 430, h);
 const simulatedCoast=SIM_COAST?await import('./assets/simulated-coast.mjs'):null;
 const simulatedSea=SIM_COAST?simulatedCoast.planSimulatedSea(H,TW,TC):null;
+const duneModule=SIM_COAST?await import('./assets/simulated-dune-context.mjs?v=1'):null;
+const duneCover=duneModule?.planSimulatedDuneCover({origin:real.terrainOriginEPSG28992,road:real.road,stations:real.stations,sea:simulatedSea,heights:H,grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ}});
 const tGeo = new THREE.BufferGeometry();
 tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
 tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
 tGeo.setIndex(new THREE.BufferAttribute(BOURG ? tIdx.subarray(0,baseTerrainIndexCount) : tIdx, 1));
 tGeo.computeVertexNormals();
-if(simulatedSea)tGeo.setAttribute('aSimSand',new THREE.BufferAttribute(simulatedSea.sand,1));
+if(simulatedSea)tGeo.setAttribute('aSimSand',new THREE.BufferAttribute(duneCover?.sand??simulatedSea.sand,1));
 {
   const nrm = tGeo.attributes.normal.array, col = new THREE.Color();
 const gA = GARDENA ? new THREE.Color(0.72, 0.67, 0.57) : new THREE.Color(0.8, 0.95, 0.7);
@@ -4345,6 +4347,9 @@ const white = new THREE.Color(1,1,1), tMix = new Float32Array(TW*TH*2);
     const x = tPos[k * 3], h = tPos[k * 3 + 1], z = tPos[k * 3 + 2], ny = nrm[k * 3 + 1];
     const rk = smooth(0.86, 0.66, ny), snowline = terrainSnowlineAt(h), sn = XMAS ? smooth(0.42, 0.72, ny) * 1.25 : snowline * smooth(0.5, 0.75, ny);
     col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))).lerp(white, rk);   // tint the grass, leave rock alone
+    // The local dune mask supplies its own pale sand colour; avoid tinting
+    // covered dry sand green with the ordinary meadow vertex colours.
+    if(duneCover)col.lerp(white,smooth(.08,.75,duneCover.sand[k]-simulatedSea.sand[k])*.90);
     if (WORLD_ROUTE && x < -5350 && z > 2100) col.setRGB(1.2,1.0,.69);
     if (WORLD_ROUTE) col.lerp(new THREE.Color(1.2, 1.08, 0.82), (1 - smooth(5, 72, Math.abs(worldShorelineZ(x) - z))) * (1 - rk));
     if (XMAS) { const d = 0.9 + 0.2 * fbm(x / 30, z / 30, 3); col.setRGB(d, d, d * 1.04); }          // drifts: faint light and shade across the snow
@@ -4423,11 +4428,12 @@ const coastalGroundTexture=WORLD_ROUTE&&!XMAS?buildCoastalGroundTexture({samples
 const tuscanCliffVisualEnabled={value:1};
 terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
   s.uniforms.uBourgSnowGuard = {value:(BOURG || TELEGRAPHE || CROIX || FRANCE_QA) && !XMAS ? 1 : 0};
+  if(SIM_COAST)s.uniforms.uDuneCenter={value:new THREE.Vector2(...(duneCover?.center??[1e9,1e9]))};
   s.uniforms.uRock = { value: rockMap }; s.uniforms.uSand = { value: imgTex(imgGravel,true) }; s.uniforms.uSunAmt = uSunAmt; s.uniforms.uHazeCol = { value: hazeCol };
   s.vertexShader = (SIM_COAST?'attribute float aSimSand; varying float vSimSand;\n':'')+'attribute vec2 aMix; attribute float aShade; varying vec2 vMix; varying float vShade; varying vec3 vTerrainWorld; varying float vTerrainDist;\n' + s.vertexShader
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n vMix = aMix; vShade = aShade; vTerrainWorld = (modelMatrix * vec4(position,1.)).xyz;'+(SIM_COAST?' vSimSand=aSimSand;':''))
     .replace('#include <project_vertex>', '#include <project_vertex>\n vTerrainDist = length(mvPosition.xyz);');
-  s.fragmentShader = (SIM_COAST?'varying float vSimSand;\n':'')+'uniform sampler2D uRock; uniform sampler2D uSand; uniform float uSunAmt, uBourgSnowGuard; uniform vec3 uHazeCol; varying vec2 vMix; varying float vShade; varying vec3 vTerrainWorld; varying float vTerrainDist;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+  s.fragmentShader = (SIM_COAST?'varying float vSimSand; uniform vec2 uDuneCenter;\n':'')+'uniform sampler2D uRock; uniform sampler2D uSand; uniform float uSunAmt, uBourgSnowGuard; uniform vec3 uHazeCol; varying vec2 vMix; varying float vShade; varying vec3 vTerrainWorld; varying float vTerrainDist;\n' + s.fragmentShader.replace('#include <map_fragment>', `
     vec3 gc = mix(texture2D(map, vMapUv).rgb, texture2D(map, vMapUv * 0.137).rgb, 0.15);
     gc = mix(gc, vec3(gc.g * 0.63, gc.g * 1.20, gc.g * 0.47), 0.40);                       // lean the bare ground toward the grass colour, so the meadow's edge doesn't show
     vec3 r1 = texture2D(uRock, vMapUv * 0.3).rgb, r2 = texture2D(uRock, vMapUv * 0.041).rgb, r3 = texture2D(uRock, vMapUv * 0.009).rgb;
@@ -4448,8 +4454,11 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
       float grain=dot(texture2D(uSand,vMapUv*.61).rgb,vec3(.30,.58,.12));
       float drift=.5+.5*sin(axis*.034+.73*sin(sandP.y*.017));
       float duneBands=.5+.5*cos(axis*.014+1.2*sin(dot(sandP,vec2(-.572,.82))*.015));
+      float duneLocal=${SIM_COAST?'1.-smoothstep(80.,160.,distance(sandP,uDuneCenter))':'0.'};
       vec3 sand=mix(vec3(.32,.23,.123),vec3(.56,.423,.244),drift*.41+clamp(grain*1.115,0.,.59));
-      sand*=mix(.88,1.10,duneBands)*(1.+(.111*sin(phase)+.036*sin(2.*phase-.56))*nearGrain);
+      vec3 duneSand=mix(vec3(.52,.43,.28),vec3(.77,.68,.48),drift*.36+clamp(grain*.83,0.,.60));
+      sand=mix(sand,duneSand,duneLocal);
+      sand*=mix(mix(.88,1.10,duneBands),mix(.96,1.04,duneBands),duneLocal)*(1.+mix(1.,.53,duneLocal)*(.111*sin(phase)+.036*sin(2.*phase-.56))*nearGrain);
       gc=mix(gc,sand,desert);
     }
     ${WORLD_ROUTE&&!XMAS?`
@@ -4477,7 +4486,7 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs'):null;
-const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=3'):null;
+const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=4'):null;
 const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
   const horizontal=Math.hypot(T[i].x,T[i].z)||1;
   return {x:p.x,y:p.y,z:p.z,tx:T[i].x/horizontal,tz:T[i].z/horizontal,
@@ -5046,8 +5055,9 @@ if(SIM_ROUTE){
   }
   const bridges=structures.mountSimulatedBridges(THREE,scene,rows,meshH,plan.bridge);
   const terrainAppearance=simulatedTerrainCut.makeSimulatedTerrainAppearance(tGeo,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ});
+  const duneFacePlan=duneCover?duneModule.createSimulatedDuneFacePlants({cover:duneCover,nearest:index.nearest,detail:settings.graphicsDetail}):null;
   const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,
-    terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST});
+    terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,onCutFace:duneFacePlan?.onFace});
   const outsideCut=(x,z,padding)=>{
     if(harbourWaterPlan?.excludes(x,z,Math.max(8,padding)))return false;
     const near=index.nearest(x,z,24);if(!near)return true;
@@ -5064,15 +5074,19 @@ if(SIM_ROUTE){
   const pordoiModule=real.terrainOriginEPSG25832?await import('./assets/simulated-pordoi.mjs?v=1'):null;
   const pordoiPlan=pordoiModule?.planSimulatedPordoi({origin:real.terrainOriginEPSG25832,road:real.road,stations:simulatedStations,nearest:index.nearest,ground:meshH,clearance:outsideCut});
   const pordoi=pordoiPlan?pordoiModule.mountSimulatedPordoi(THREE,scene,pordoiPlan):null;
+  const duneGrassPlan=duneCover?duneModule.planSimulatedDuneGrass({cover:duneCover,ground:meshH,nearest:index.nearest,clearance:outsideCut,detail:settings.graphicsDetail}):null;
+  if(duneGrassPlan&&duneFacePlan){duneGrassPlan.stats.cutPlants=duneFacePlan.plants.length;duneGrassPlan.plants.push(...duneFacePlan.plants);}
+  const duneGrass=duneGrassPlan?duneModule.mountSimulatedDuneGrass(THREE,scene,duneGrassPlan):null;
   const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:P,nearest:index.nearest,ground:meshH,
-    region:real.simulation.region,detail:settings.graphicsDetail,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!pordoiPlan?.excludes(x,z)});
-  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);pordoi?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
+    region:real.simulation.region,detail:settings.graphicsDetail,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!pordoiPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
+  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);pordoi?.update(x,z);duneGrass?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
   if(testTrainerEnabled&&huezPlan)window.vrideSimulatedHuezVisualQa=()=>({anchorM:huezPlan.anchorM,center:huezPlan.center,stats:huez.stats(),actors:huezPlan.actors.map(({x,y,z,offset,footGround})=>({x,y,z,offset,footGround})),church:huezPlan.church?{ring:huezPlan.church.ring,grounds:huezPlan.church.grounds,roofMin:huezPlan.church.roofMin}:null});
   if(testTrainerEnabled&&pordoiPlan)window.vrideSimulatedPordoiVisualQa=()=>({anchorM:pordoiPlan.anchorM,center:pordoiPlan.center,bounds:pordoiPlan.bounds,stats:pordoi.stats,stationShiftM:pordoiPlan.stationShiftM,stationMinRoofGroundM:pordoiPlan.stationMinRoofGroundM,stationMinRoadM:pordoiPlan.stationMinRoadM,stationMaxHeightM:pordoiPlan.stationMaxHeightM,rocks:pordoiPlan.rocks,sign:pordoiPlan.sign});
+  if(testTrainerEnabled&&duneCover)window.vrideSimulatedDuneQa=()=>({anchorM:duneCover.anchorM,center:duneCover.center,anchorDistanceM:duneCover.anchorDistanceM,changedCells:duneCover.changedCells,maxCover:duneCover.maxCover,stats:duneGrassPlan.stats,plants:duneGrassPlan.plants});
   if(testTrainerEnabled&&harbourPlan)window.vrideSimulatedHarbourVisualQa=()=>({anchorM:harbourPlan.anchorM,center:harbourPlan.center,stats:harbour.stats,buildings:harbourPlan.buildings.map(({id,bounds,maxFoundationM,positions,foundation})=>({id,bounds,maxFoundationM,positions,foundation})),sign:harbourPlan.sign});
   if(testTrainerEnabled)document.documentElement.dataset.simulatedRouteAudit=JSON.stringify({
     id:SIM_ROUTE_ID,rows:N,bridgeRows:plan.bridge.reduce((a,b)=>a+b,0),bridgeSlabs:bridges.slabs,
-    supportChunks:supports.length,sceneryChunks:landscape.stats.chunks,cutFaces:cuts.cutCount,tunnelRows:cuts.tunnelCount,huez:huez?.stats()??null,harbour:harbour?.stats??null,harbourWater:harbourWaterPlan?.stats??null,pordoi:pordoi?.stats??null});
+    supportChunks:supports.length,sceneryChunks:landscape.stats.chunks,cutFaces:cuts.cutCount,tunnelRows:cuts.tunnelCount,huez:huez?.stats()??null,harbour:harbour?.stats??null,harbourWater:harbourWaterPlan?.stats??null,dune:duneGrassPlan?.stats??null,pordoi:pordoi?.stats??null});
 }
 if((WORLD_ROUTE||SIM_ROUTE||(GARDENA&&QA_COLFOSCO_FOREST))&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:!SIM_ROUTE});
 if(GARDENA&&QA_GARDENA_TERRACE&&!XMAS){const {applyGardenaTerraceMaterial}=await import('./assets/gardena/gardena-terrace-material-study.mjs');applyGardenaTerraceMaterial(terrainMat,{strength:.6});if(testTrainerEnabled)document.documentElement.dataset.gardenaTerraceStudy='enabled';}
