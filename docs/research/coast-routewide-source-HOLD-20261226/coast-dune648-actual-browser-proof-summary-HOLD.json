@@ -1,0 +1,729 @@
+{
+  "status": "Actual native browser proof, held local source only",
+  "contexts": [
+    {
+      "mode": "native",
+      "direction": "F",
+      "pageErrors": [],
+      "pavementRays": 3,
+      "maxPavementErrorM": 0,
+      "ownershipRays": 18,
+      "maxOwnershipErrorM": 6.408219319276043e-05,
+      "ownershipHitKinds": [
+        "Source-owned shoulder: dune",
+        "Source-owned shoulder: semiPavedFootpath"
+      ],
+      "cameraPoses": [
+        {
+          "distance": 167.96351649109687,
+          "crown": [
+            6535.537109375,
+            6.36362886428833,
+            -6836.58154296875
+          ],
+          "grade": 0.8741870721709954,
+          "eye": [
+            6535.537109375,
+            8.01362886428833,
+            -6836.58154296875
+          ],
+          "mesh": {
+            "frame": 2,
+            "calls": 29,
+            "triangles": 848839,
+            "points": 0,
+            "lines": 0
+          }
+        },
+        {
+          "distance": 481.9536359451505,
+          "crown": [
+            6717.6162109375,
+            10.864630699157715,
+            -7063.77294921875
+          ],
+          "grade": -1.3217319846340263,
+          "eye": [
+            6717.6162109375,
+            12.514630699157715,
+            -7063.77294921875
+          ],
+          "mesh": {
+            "frame": 3,
+            "calls": 25,
+            "triangles": 736933,
+            "points": 0,
+            "lines": 0
+          }
+        },
+        {
+          "distance": 547.9535947576366,
+          "crown": [
+            6752.857421875,
+            10.6044921875,
+            -7119.5595703125
+          ],
+          "grade": -0.3270190903677935,
+          "eye": [
+            6752.857421875,
+            12.2544921875,
+            -7119.5595703125
+          ],
+          "mesh": {
+            "frame": 4,
+            "calls": 17,
+            "triangles": 640872,
+            "points": 0,
+            "lines": 0
+          }
+        }
+      ],
+      "renderBenchMs": [
+        0.6000000238418579,
+        0.3999999761581421,
+        0.30000001192092896
+      ],
+      "motionMeshes": [
+        {
+          "frame": 9,
+          "calls": 25,
+          "triangles": 736933,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 10,
+          "calls": 25,
+          "triangles": 736933,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 11,
+          "calls": 25,
+          "triangles": 736933,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 12,
+          "calls": 25,
+          "triangles": 736933,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 13,
+          "calls": 25,
+          "triangles": 736933,
+          "points": 0,
+          "lines": 0
+        }
+      ]
+    },
+    {
+      "mode": "static",
+      "direction": "F",
+      "pageErrors": [],
+      "pavementRays": 3,
+      "maxPavementErrorM": 0,
+      "ownershipRays": 18,
+      "maxOwnershipErrorM": 6.408219319276043e-05,
+      "ownershipHitKinds": [
+        "Source-owned shoulder: dune",
+        "Source-owned shoulder: semiPavedFootpath"
+      ],
+      "cameraPoses": [
+        {
+          "distance": 167.96351649109687,
+          "crown": [
+            6535.537109375,
+            6.36362886428833,
+            -6836.58154296875
+          ],
+          "grade": 0.8741870721709954,
+          "eye": [
+            6535.537109375,
+            8.01362886428833,
+            -6836.58154296875
+          ],
+          "mesh": {
+            "frame": 2,
+            "calls": 67,
+            "triangles": 570519,
+            "points": 0,
+            "lines": 0
+          }
+        },
+        {
+          "distance": 481.9536359451505,
+          "crown": [
+            6717.6162109375,
+            10.864630699157715,
+            -7063.77294921875
+          ],
+          "grade": -1.3217319846340263,
+          "eye": [
+            6717.6162109375,
+            12.514630699157715,
+            -7063.77294921875
+          ],
+          "mesh": {
+            "frame": 3,
+            "calls": 56,
+            "triangles": 384829,
+            "points": 0,
+            "lines": 0
+          }
+        },
+        {
+          "distance": 547.9535947576366,
+          "crown": [
+            6752.857421875,
+            10.6044921875,
+            -7119.5595703125
+          ],
+          "grade": -0.3270190903677935,
+          "eye": [
+            6752.857421875,
+            12.2544921875,
+            -7119.5595703125
+          ],
+          "mesh": {
+            "frame": 4,
+            "calls": 37,
+            "triangles": 234000,
+            "points": 0,
+            "lines": 0
+          }
+        }
+      ],
+      "renderBenchMs": [
+        0.5,
+        0.800000011920929,
+        0.699999988079071
+      ],
+      "motionMeshes": [
+        {
+          "frame": 9,
+          "calls": 56,
+          "triangles": 384829,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 10,
+          "calls": 55,
+          "triangles": 366013,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 11,
+          "calls": 55,
+          "triangles": 366013,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 12,
+          "calls": 55,
+          "triangles": 366013,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 13,
+          "calls": 55,
+          "triangles": 366013,
+          "points": 0,
+          "lines": 0
+        }
+      ]
+    },
+    {
+      "mode": "native",
+      "direction": "R",
+      "pageErrors": [],
+      "pavementRays": 3,
+      "maxPavementErrorM": 0,
+      "ownershipRays": 18,
+      "maxOwnershipErrorM": 6.408219319276043e-05,
+      "ownershipHitKinds": [
+        "Source-owned shoulder: dune",
+        "Source-owned shoulder: semiPavedFootpath"
+      ],
+      "cameraPoses": [
+        {
+          "distance": 479.9894189571374,
+          "crown": [
+            6535.537109375,
+            6.36362886428833,
+            -6836.58154296875
+          ],
+          "grade": -0.8741870721709954,
+          "eye": [
+            6535.537109375,
+            8.01362886428833,
+            -6836.58154296875
+          ],
+          "mesh": {
+            "frame": 2,
+            "calls": 23,
+            "triangles": 765141,
+            "points": 0,
+            "lines": 0
+          }
+        },
+        {
+          "distance": 165.99929950308376,
+          "crown": [
+            6717.6162109375,
+            10.864630699157715,
+            -7063.77294921875
+          ],
+          "grade": 1.3217319846340263,
+          "eye": [
+            6717.6162109375,
+            12.514630699157715,
+            -7063.77294921875
+          ],
+          "mesh": {
+            "frame": 3,
+            "calls": 31,
+            "triangles": 859732,
+            "points": 0,
+            "lines": 0
+          }
+        },
+        {
+          "distance": 99.9993406905977,
+          "crown": [
+            6752.857421875,
+            10.6044921875,
+            -7119.5595703125
+          ],
+          "grade": 0.3270190903677935,
+          "eye": [
+            6752.857421875,
+            12.2544921875,
+            -7119.5595703125
+          ],
+          "mesh": {
+            "frame": 4,
+            "calls": 31,
+            "triangles": 826263,
+            "points": 0,
+            "lines": 0
+          }
+        }
+      ],
+      "renderBenchMs": [
+        0.40000003576278687,
+        0.7000000476837158,
+        0.7000000476837158
+      ],
+      "motionMeshes": [
+        {
+          "frame": 9,
+          "calls": 31,
+          "triangles": 859732,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 10,
+          "calls": 31,
+          "triangles": 859732,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 11,
+          "calls": 32,
+          "triangles": 889393,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 12,
+          "calls": 31,
+          "triangles": 889297,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 13,
+          "calls": 31,
+          "triangles": 889297,
+          "points": 0,
+          "lines": 0
+        }
+      ]
+    },
+    {
+      "mode": "static",
+      "direction": "R",
+      "pageErrors": [],
+      "pavementRays": 3,
+      "maxPavementErrorM": 0,
+      "ownershipRays": 18,
+      "maxOwnershipErrorM": 6.408219319276043e-05,
+      "ownershipHitKinds": [
+        "Source-owned shoulder: dune",
+        "Source-owned shoulder: semiPavedFootpath"
+      ],
+      "cameraPoses": [
+        {
+          "distance": 479.9894189571374,
+          "crown": [
+            6535.537109375,
+            6.36362886428833,
+            -6836.58154296875
+          ],
+          "grade": -0.8741870721709954,
+          "eye": [
+            6535.537109375,
+            8.01362886428833,
+            -6836.58154296875
+          ],
+          "mesh": {
+            "frame": 2,
+            "calls": 49,
+            "triangles": 370313,
+            "points": 0,
+            "lines": 0
+          }
+        },
+        {
+          "distance": 165.99929950308376,
+          "crown": [
+            6717.6162109375,
+            10.864630699157715,
+            -7063.77294921875
+          ],
+          "grade": 1.3217319846340263,
+          "eye": [
+            6717.6162109375,
+            12.514630699157715,
+            -7063.77294921875
+          ],
+          "mesh": {
+            "frame": 3,
+            "calls": 69,
+            "triangles": 584068,
+            "points": 0,
+            "lines": 0
+          }
+        },
+        {
+          "distance": 99.9993406905977,
+          "crown": [
+            6752.857421875,
+            10.6044921875,
+            -7119.5595703125
+          ],
+          "grade": 0.3270190903677935,
+          "eye": [
+            6752.857421875,
+            12.2544921875,
+            -7119.5595703125
+          ],
+          "mesh": {
+            "frame": 4,
+            "calls": 66,
+            "triangles": 515415,
+            "points": 0,
+            "lines": 0
+          }
+        }
+      ],
+      "renderBenchMs": [
+        0.699999988079071,
+        0.800000011920929,
+        0.8999999761581421
+      ],
+      "motionMeshes": [
+        {
+          "frame": 9,
+          "calls": 69,
+          "triangles": 584068,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 10,
+          "calls": 69,
+          "triangles": 584068,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 11,
+          "calls": 70,
+          "triangles": 611553,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 12,
+          "calls": 68,
+          "triangles": 603969,
+          "points": 0,
+          "lines": 0
+        },
+        {
+          "frame": 13,
+          "calls": 68,
+          "triangles": 603969,
+          "points": 0,
+          "lines": 0
+        }
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "direction": "F",
+      "site": 0,
+      "meanMaxChannelAbs": 0.0196575502571295,
+      "p95MaxChannelAbs": 0.0,
+      "p99MaxChannelAbs": 0.0,
+      "pixelsOver16Pct": 0.010635811126694717,
+      "pixelsOver32Pct": 0.0022206638616175784
+    },
+    {
+      "direction": "F",
+      "site": 1,
+      "meanMaxChannelAbs": 0.041040205703599814,
+      "p95MaxChannelAbs": 0.0,
+      "p99MaxChannelAbs": 1.0,
+      "pixelsOver16Pct": 0.0237260402057036,
+      "pixelsOver32Pct": 0.005610098176718092
+    },
+    {
+      "direction": "F",
+      "site": 2,
+      "meanMaxChannelAbs": 0.017736091631603553,
+      "p95MaxChannelAbs": 0.0,
+      "p99MaxChannelAbs": 0.0,
+      "pixelsOver16Pct": 0.011804581580177652,
+      "pixelsOver32Pct": 0.001986909770920991
+    },
+    {
+      "direction": "R",
+      "site": 0,
+      "meanMaxChannelAbs": 0.0230820476858345,
+      "p95MaxChannelAbs": 0.0,
+      "p99MaxChannelAbs": 0.0,
+      "pixelsOver16Pct": 0.023609163160355304,
+      "pixelsOver32Pct": 0.006778868630201028
+    },
+    {
+      "direction": "R",
+      "site": 1,
+      "meanMaxChannelAbs": 0.0005025712949976624,
+      "p95MaxChannelAbs": 0.0,
+      "p99MaxChannelAbs": 0.0,
+      "pixelsOver16Pct": 0.0,
+      "pixelsOver32Pct": 0.0
+    },
+    {
+      "direction": "R",
+      "site": 2,
+      "meanMaxChannelAbs": 0.042053529686769515,
+      "p95MaxChannelAbs": 0.0,
+      "p99MaxChannelAbs": 1.0,
+      "pixelsOver16Pct": 0.022323515661524074,
+      "pixelsOver32Pct": 0.005610098176718092
+    }
+  ],
+  "motionComparisons": [
+    {
+      "direction": "F",
+      "step": 1,
+      "p95DifferenceOfMotion": 0.0,
+      "p99DifferenceOfMotion": 1.0,
+      "pixelsOver16Pct": 0.040205703599813
+    },
+    {
+      "direction": "F",
+      "step": 2,
+      "p95DifferenceOfMotion": 0.0,
+      "p99DifferenceOfMotion": 1.0,
+      "pixelsOver16Pct": 0.042309490416082285
+    },
+    {
+      "direction": "F",
+      "step": 3,
+      "p95DifferenceOfMotion": 0.0,
+      "p99DifferenceOfMotion": 1.0,
+      "pixelsOver16Pct": 0.04184198223468911
+    },
+    {
+      "direction": "F",
+      "step": 4,
+      "p95DifferenceOfMotion": 0.0,
+      "p99DifferenceOfMotion": 1.0,
+      "pixelsOver16Pct": 0.043010752688172046
+    },
+    {
+      "direction": "R",
+      "step": 1,
+      "p95DifferenceOfMotion": 0.0,
+      "p99DifferenceOfMotion": 0.0,
+      "pixelsOver16Pct": 0.0
+    },
+    {
+      "direction": "R",
+      "step": 2,
+      "p95DifferenceOfMotion": 0.0,
+      "p99DifferenceOfMotion": 0.0,
+      "pixelsOver16Pct": 0.0
+    },
+    {
+      "direction": "R",
+      "step": 3,
+      "p95DifferenceOfMotion": 0.0,
+      "p99DifferenceOfMotion": 0.0,
+      "pixelsOver16Pct": 0.0
+    },
+    {
+      "direction": "R",
+      "step": 4,
+      "p95DifferenceOfMotion": 0.0,
+      "p99DifferenceOfMotion": 0.0,
+      "pixelsOver16Pct": 0.0
+    }
+  ],
+  "frames": [
+    {
+      "file": "native-F-0.png",
+      "sha256": "1bf2fd728e00d780c4e54465756e2d926dc4067c4af1feb86537adaf3c20bdb4"
+    },
+    {
+      "file": "native-F-1.png",
+      "sha256": "2d80014b20676e977b7191e527d3830ebac81bb54780e39d3099d7347b98a776"
+    },
+    {
+      "file": "native-F-2.png",
+      "sha256": "7e3d20ea7e099ded3f81819e25ecafa19820a92668a60d4e875ada4d316e9426"
+    },
+    {
+      "file": "native-F-motion-0.png",
+      "sha256": "2d80014b20676e977b7191e527d3830ebac81bb54780e39d3099d7347b98a776"
+    },
+    {
+      "file": "native-F-motion-1.png",
+      "sha256": "0cf41675a5b38b301404b39a5a714d2d8019d417f54f8907d6ac5548beb0c73d"
+    },
+    {
+      "file": "native-F-motion-2.png",
+      "sha256": "62f18c1e2cce8f01fc0d0361fd784090c2d6ef016e641288d35a4bf0f7b44ab5"
+    },
+    {
+      "file": "native-F-motion-3.png",
+      "sha256": "e62ae4ebdc1b8aa026efd48ff4289fed246e42899449de061e377ecad6f74317"
+    },
+    {
+      "file": "native-F-motion-4.png",
+      "sha256": "68e65be0f688ee81f51495b281c2b7da75c89f8925095c662e669bea006349fb"
+    },
+    {
+      "file": "native-R-0.png",
+      "sha256": "35f83b9be018430505d417da04bf1fd19105f6f90a45c215dac55984046e87df"
+    },
+    {
+      "file": "native-R-1.png",
+      "sha256": "1865f9f7973fa0fd0f8e63aa4022c5cf5423049d7b8dc856e968c735c0c269e6"
+    },
+    {
+      "file": "native-R-2.png",
+      "sha256": "c6fe33bdb0284381934d46ccc7c36f81d800ed1f16ba1e5fee230616d35f8aeb"
+    },
+    {
+      "file": "native-R-motion-0.png",
+      "sha256": "1865f9f7973fa0fd0f8e63aa4022c5cf5423049d7b8dc856e968c735c0c269e6"
+    },
+    {
+      "file": "native-R-motion-1.png",
+      "sha256": "21a469aae46a154f16c772f1891b8c446f0eb71e0c29b4c62d67c78f9aadd7f6"
+    },
+    {
+      "file": "native-R-motion-2.png",
+      "sha256": "296f32a44bb5c5db330faf207a5ffec2c08939d0b76b76bf15f6e46f45276318"
+    },
+    {
+      "file": "native-R-motion-3.png",
+      "sha256": "800d5b1a64d96350a947dedd8ce4536e05418f56c65ac22223ab9887d8047660"
+    },
+    {
+      "file": "native-R-motion-4.png",
+      "sha256": "9bbc70fd7cc5f9296862cc6942898897cf9bcfa22e0dcda3aac9f7f8f2331b30"
+    },
+    {
+      "file": "static-F-0.png",
+      "sha256": "1e03c9f8a44673ebb198ac291143a0cda49eebb392d4f990dfa6649f8ffb87eb"
+    },
+    {
+      "file": "static-F-1.png",
+      "sha256": "21121f9eb49dc97cefb977e0504ea5a6108448f136c93f95dcd83e558183deea"
+    },
+    {
+      "file": "static-F-2.png",
+      "sha256": "a9e6d00cd8d604bd5e1d7b57c30a7bef7e482923b2b396fdbbc3c81bb9cafd59"
+    },
+    {
+      "file": "static-F-motion-0.png",
+      "sha256": "21121f9eb49dc97cefb977e0504ea5a6108448f136c93f95dcd83e558183deea"
+    },
+    {
+      "file": "static-F-motion-1.png",
+      "sha256": "0f3df0b0a8bca438fb8e6dae6aaab373ee0dd1671995019dfc2ec84c16ff8f95"
+    },
+    {
+      "file": "static-F-motion-2.png",
+      "sha256": "65f488613e498a96d067c086f2cb96d9e74e740100b0437219a52048f5f58625"
+    },
+    {
+      "file": "static-F-motion-3.png",
+      "sha256": "6ae7dd6d08e97a2273a6c742102733fcc3c42dba3c363b27bab5d2514c0b41ee"
+    },
+    {
+      "file": "static-F-motion-4.png",
+      "sha256": "77deebb93f2fe8e5d327a5007b2e5e7a6fe373e14748f1cb217d8209d44bc31a"
+    },
+    {
+      "file": "static-R-0.png",
+      "sha256": "32034fd389209dc76c34059bc46a5e47e34e6f2f71ccfb201be83f0704369de2"
+    },
+    {
+      "file": "static-R-1.png",
+      "sha256": "8034f7b87b0d15ee9c120288fbeab38bbb1c450af527cde95bb8a74b2cfdca71"
+    },
+    {
+      "file": "static-R-2.png",
+      "sha256": "3e0a92d66ce08e2c7fabac05aaf06292e3d22c6b961ef14356ceda59ad6905f9"
+    },
+    {
+      "file": "static-R-motion-0.png",
+      "sha256": "8034f7b87b0d15ee9c120288fbeab38bbb1c450af527cde95bb8a74b2cfdca71"
+    },
+    {
+      "file": "static-R-motion-1.png",
+      "sha256": "7145af09d37d86d390125049d4a56b90e85b13322bc9f5cf91c6115df6b04b48"
+    },
+    {
+      "file": "static-R-motion-2.png",
+      "sha256": "5ddb211b243164124f7c4dc5e0bdb8675a0727c0c708db88ab36cc28d858f65e"
+    },
+    {
+      "file": "static-R-motion-3.png",
+      "sha256": "31780b428c32d04a6e7c7bab47bd2318cf4ac086465659beb8b577dff2d3c104"
+    },
+    {
+      "file": "static-R-motion-4.png",
+      "sha256": "a8ceb260eeb4212d4f09cb3ecae70c9ac52399d476d49d73d4c464a08783da99"
+    }
+  ]
+}
