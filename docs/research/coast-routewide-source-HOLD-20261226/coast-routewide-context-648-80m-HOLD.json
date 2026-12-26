@@ -1,0 +1,106 @@
+[
+  {
+    "sourceRange": [
+      32512,
+      33160
+    ],
+    "tile": "85000_466000",
+    "sourceMosaicTiles": [
+      "85000_466000"
+    ],
+    "gridBounds": [
+      85446.0,
+      466102.0,
+      85926.5,
+      466791.0
+    ],
+    "classesM2": {
+      "begroeidterreindeel:duin": 118850.3605086166,
+      "begroeidterreindeel:grasland overig": 317.3234033595575,
+      "onbegroeidterreindeel:onverhard": 1749.5539740084319,
+      "wegdeel:half verhard": 282.4908382933799,
+      "wegdeel:gesloten verharding": 2461.1055988773846
+    },
+    "stats": {
+      "begroeidterreindeel:duin": {
+        "cells": 475406,
+        "dtmDsmFinite": 446799,
+        "dsmFinite": 475383,
+        "dsmHeightP05MedianP95": [
+          5.9079999923706055,
+          10.418000221252441,
+          15.534899902343716
+        ],
+        "aboveGroundP05MedianP95": [
+          0.009199142456054688,
+          0.04166603088378906,
+          0.4370002746582031
+        ]
+      },
+      "begroeidterreindeel:grasland overig": {
+        "cells": 1274,
+        "dtmDsmFinite": 1059,
+        "dsmFinite": 1274,
+        "dsmHeightP05MedianP95": [
+          8.4009503364563,
+          9.775499820709229,
+          12.349300289154051
+        ],
+        "aboveGroundP05MedianP95": [
+          0.010489940643310547,
+          0.048666954040527344,
+          1.5642201423645017
+        ]
+      },
+      "onbegroeidterreindeel:onverhard": {
+        "cells": 6991,
+        "dtmDsmFinite": 6800,
+        "dsmFinite": 6991,
+        "dsmHeightP05MedianP95": [
+          4.57450008392334,
+          6.255000114440918,
+          15.918000221252441
+        ],
+        "aboveGroundP05MedianP95": [
+          0.011199951171875,
+          0.03818202018737793,
+          0.2263469457626341
+        ]
+      },
+      "wegdeel:half verhard": {
+        "cells": 1130,
+        "dtmDsmFinite": 1127,
+        "dsmFinite": 1130,
+        "dsmHeightP05MedianP95": [
+          8.919449853897095,
+          9.54099988937378,
+          10.956000328063965
+        ],
+        "aboveGroundP05MedianP95": [
+          0.005999565124511719,
+          0.018499374389648438,
+          0.040850162506103516
+        ]
+      },
+      "wegdeel:gesloten verharding": {
+        "cells": 9842,
+        "dtmDsmFinite": 9842,
+        "dsmFinite": 9842,
+        "dsmHeightP05MedianP95": [
+          5.745999813079834,
+          8.350000381469727,
+          11.108900213241576
+        ],
+        "aboveGroundP05MedianP95": [
+          0.006000041961669922,
+          0.018375158309936523,
+          0.03849978446960449
+        ]
+      }
+    },
+    "roiAreaM2": 123660.83432315502,
+    "rawCells": 494643,
+    "dtmFinite": 465627,
+    "dsmFinite": 494620
+  }
+]
