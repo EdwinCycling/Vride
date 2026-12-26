@@ -2202,7 +2202,7 @@ const DEFAULT_SETTINGS = {
   graphicsDetail: DEFAULT_GRAPHICS_DETAIL,
   worldGraphics: DEFAULT_GRAPHICS_DETAIL >= 60 ? 'quality' : 'performance',
   kit: 'visma-2026', bikeModel: 'madone', bikePaint: 'ruby', sound: false, detail: 'advanced', window: 10, ftp: 220, weight: 75, wheel: 2100, firstName: '',
-  metricsSidebar: false, weather: 'golden', rideTimeMode: 'standard', liveProfile: 'rolling', lanePosition: 'center', windBeaufort: 1, windDirection: 'headwind', worldWindFrom: 'north',
+  metricsSidebar: false, weather: 'golden', telegrapheRainScenario:null, rideTimeMode: 'standard', liveProfile: 'rolling', lanePosition: 'center', windBeaufort: 1, windDirection: 'headwind', worldWindFrom: 'north',
   worldRaceFieldSize: 30, worldRacePredictability: 0.5, worldRaceRiderTypeEmphasis: 'balanced', worldRaceDraftingStrength: 1, worldRaceAttackIntensity: 0.5,
   externalConsent: true, elevationCard: true, metrics: ['power', 'avgPower', 'speed', 'cadence', 'heartRate', 'grade', 'elapsed', 'distance'],
   handlebarCount: 2, handlebarMetrics: ['speed', 'power', 'elevation', 'best1m'],
@@ -2988,6 +2988,12 @@ if (WORLD_TUESDAY) {
   }
 }
 const SIM_COAST=SIM_ROUTE&&real?.simulation.region==='coast';
+const simulatedTelegrapheModule=SIM_ROUTE&&real?.terrainOriginEPSG2154?await import('./assets/simulated-telegraphe-rain.mjs?v=1'):null;
+const simulatedTelegrapheZone=simulatedTelegrapheModule?.planSimulatedTelegrapheRain({origin:real.terrainOriginEPSG2154,road:real.road,stations:real.stations});
+let simulatedTelegrapheEnabled=!!simulatedTelegrapheZone&&simulatedTelegrapheModule.telegrapheScenarioEnabled(settings.telegrapheRainScenario,settings.weather);
+function selectSimulatedTelegrapheRain(enabled){settings.telegrapheRainScenario=!!enabled;simulatedTelegrapheEnabled=!!simulatedTelegrapheZone&&simulatedTelegrapheModule.telegrapheScenarioEnabled(settings.telegrapheRainScenario,settings.weather);if(simulatedTelegrapheZone)$('telegrapheRainSetting').checked=simulatedTelegrapheEnabled;saveSettings();}
+function overrideSimulatedWeatherByUser(){if(settings.telegrapheRainScenario!==false||simulatedTelegrapheEnabled)selectSimulatedTelegrapheRain(false);}
+if(simulatedTelegrapheZone){const control=$('telegrapheRainControl'),lang=window.ICSA_I18N?.language||'en';control.hidden=false;control.querySelector('span').textContent=lang==='nl'?'Télégraphe-regenscenario (virtueel)':lang==='de'?'Télégraphe-Regenszenario (virtuell)':'Télégraphe rain preset (virtual)';control.title=lang==='nl'?'Vooraf ingesteld, geen live weer. Zet uit of kies zelf het weer.':lang==='de'?'Voreingestellt, kein Live-Wetter. Ausschalten oder Wetter selbst wählen.':'Preset scenario, not live weather. Uncheck or choose your weather to turn it off.';$('telegrapheRainSetting').checked=simulatedTelegrapheEnabled;$('telegrapheRainSetting').onchange=event=>selectSimulatedTelegrapheRain(event.target.checked);}
 if (COURSE !== 'valley' && !CUSTOM_COURSE && !LIVE_ROUTE && !TRACK_ROUTE && !WORLD_TUESDAY && !WORLD_ROUTE) {
   reportBootProgress('course-data', 29, SURFACE_LAB ? 'Building NEO Surface Lab…' : 'Building Leckhampton Hill…');
   const addScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('missing ' + src)); document.head.append(s); });
@@ -7886,7 +7892,7 @@ WEATHER.snow = { sun: 5, sunCol: [1, 0.64, 0.46], hemi: 2.5, fog: 0.0015, fogCol
 for (const k in WEATHER) WEATHER[k].snow ??= 0;
 const wx = JSON.parse(JSON.stringify(WEATHER.golden));
 let visualWx=wx,telegrapheRainAmount=0,telegrapheAuditAt=0;
-const telegrapheBlendedWeather={};
+const telegrapheBlendedWeather={},simulatedTelegrapheBlendedWeather={};let simulatedTelegrapheRainAmount=0;
 let wxTarget = WEATHER.golden;
 function setWeather(name, instant) {
   if (!WEATHER[name]) return;
@@ -7918,9 +7924,10 @@ function stepWeather(dt) {
   }
   telegrapheRainAmount=TELEGRAPHE ? telegrapheModule.telegrapheVirtualRain(telegrapheRoute,st.s,telegrapheRainOptedIn) : 0;
   franceRouteState=FRANCE_QA?franceRouteRuntime.stateAt(st.s,{routeWeatherEnabled:franceRouteWeatherEnabled,userOverride:franceWeatherUserOverride}):null;
+  simulatedTelegrapheRainAmount=simulatedTelegrapheEnabled&&settings.weather!=='off'?simulatedTelegrapheZone.amountAt(st.s):0;
   const franceRainAmount=FRANCE_QA&&!franceWeatherUserOverride?franceRouteState.rainStrength:0;
   visualWx=FRANCE_QA&&franceRainAmount>0 ? telegrapheModule.virtualRainWeather(telegrapheBlendedWeather,wx,WEATHER.rain,franceRainAmount)
-    : TELEGRAPHE ? telegrapheModule.virtualRainWeather(telegrapheBlendedWeather,wx,WEATHER.rain,telegrapheRainAmount) : wx;
+    : TELEGRAPHE ? telegrapheModule.virtualRainWeather(telegrapheBlendedWeather,wx,WEATHER.rain,telegrapheRainAmount) : simulatedTelegrapheRainAmount>0?simulatedTelegrapheModule.blendTelegrapheScenarioRain(simulatedTelegrapheBlendedWeather,wx,WEATHER.rain,simulatedTelegrapheRainAmount):wx;
   sun.intensity = visualWx.sun; sun.color.setRGB(visualWx.sunCol[0], visualWx.sunCol[1], visualWx.sunCol[2], THREE.SRGBColorSpace);
   hemi.intensity = visualWx.hemi;
   scene.fog.density = visualWx.fog; scene.fog.color.fromArray(visualWx.fogCol);
@@ -7946,7 +7953,7 @@ function stepWeather(dt) {
   for(const material of riderRoadMaterials){material.roughness=visualWx.rough;material.color.setScalar(visualWx.tint);}     // wet tarmac: darker and glossier
   renderer.toneMappingExposure = visualWx.expo;
 }
-document.querySelectorAll('#wx button').forEach(b => b.addEventListener('click', () => {if(TELEGRAPHE)selectTelegrapheRain(false);overrideFranceRouteWeatherByUser();setWeather(b.dataset.w);}));
+document.querySelectorAll('#wx button').forEach(b => b.addEventListener('click', () => {if(TELEGRAPHE)selectTelegrapheRain(false);overrideFranceRouteWeatherByUser();overrideSimulatedWeatherByUser();setWeather(b.dataset.w);}));
 function applyWeatherMode(mode, instant = false, persist = true) {
   clearTimeout(weatherTimer);
   if (persist) {
@@ -7979,7 +7986,7 @@ if (XMAS) {
   const resumeWeather = (LAB && settings.weather === 'starry') || ['overcast','rain','mist','random','cycling'].includes(settings.weather);
   if (resumeWeather) applyWeatherMode(settings.weather, true, false);
 }
-addEventListener('keydown', e => { const n = ['golden', 'overcast', 'rain', 'mist', LAB && 'starry'][+e.key - 1]; if (n) {if(TELEGRAPHE)selectTelegrapheRain(false);overrideFranceRouteWeatherByUser();setWeather(n);} });
+addEventListener('keydown', e => { const n = ['golden', 'overcast', 'rain', 'mist', LAB && 'starry'][+e.key - 1]; if (n) {if(TELEGRAPHE)selectTelegrapheRain(false);overrideFranceRouteWeatherByUser();overrideSimulatedWeatherByUser();setWeather(n);} });
 
 /* ---------- cockpit ---------- */
 reportBootProgress('cockpit', 94, 'Preparing the handlebar display');
@@ -8282,7 +8289,7 @@ if(QA_SELLA){window.vrideSeekSella=meters=>{st.s=((Number(meters)||0)%LEN+LEN)%L
 
 
 st.goNear = (x, z) => { let b = 0, bd = 1e12; for (let i = 0; i < N; i++) { const d = (P[i].x - x) ** 2 + (P[i].z - z) ** 2; if (d < bd) { bd = d; b = i; } } const raw=smoothSourceRibbon?smoothSourceRibbon.sourceRowAt(b):b;const measuredStation=SIM_ROUTE?simulatedStations.stationAtRow(b):QA_SELLA?sellaQa.stationAtRow(raw):QA_NOORDWIJK?hoekSurvey.stations.stationAtRow(raw):FRANCE_QA&&smoothSourceRibbon&&franceRoute.visualStationAtRow?franceRoute.visualStationAtRow(raw):FRANCE_QA?(()=>{const a=Math.floor(raw),q=Math.min(franceRoute.profile.length-1,a+1),t=raw-a;return franceRoute.profile[a].s_m+(franceRoute.profile[q].s_m-franceRoute.profile[a].s_m)*t;})():b*LEN/N;st.s = Math.max(0, measuredStation - 60); return Math.round(Math.sqrt(bd)); };   // for checking: ride to the road nearest a point
-st.weather = (n, i) => {if(TELEGRAPHE)selectTelegrapheRain(false);overrideFranceRouteWeatherByUser();return setWeather(n, i);};
+st.weather = (n, i) => {if(TELEGRAPHE)selectTelegrapheRain(false);overrideFranceRouteWeatherByUser();overrideSimulatedWeatherByUser();return setWeather(n, i);};
 const setTarget = w => {
   if (!bike.dev) return;
   st.target = Math.min(900, Math.max(0, w));
@@ -9907,7 +9914,7 @@ $('startPedalWatts').onchange = event => {
   saveSettings();
 };
 $('soundSetting').onchange = event => setSound(event.target.checked);
-$('weatherMode').onchange = event => {if(TELEGRAPHE)selectTelegrapheRain(false);overrideFranceRouteWeatherByUser();applyWeatherMode(event.target.value);};
+$('weatherMode').onchange = event => {if(TELEGRAPHE)selectTelegrapheRain(false);overrideFranceRouteWeatherByUser();overrideSimulatedWeatherByUser();applyWeatherMode(event.target.value);};
 document.getElementById('rideTimeMode').onchange = event => { settings.rideTimeMode = normalizeRideTime(event.target.value); saveSettings(); };
 $('windLevel').onchange = $('landingWindLevel').onchange = event => setWindSetting('windBeaufort', event.target.value);
 $('windCompass').onchange = $('landingWindCompass').onchange = event => setWindSetting('worldWindFrom', event.target.value);
@@ -10018,6 +10025,8 @@ $('resetSettings').onclick = () => {
   renderMetrics();
   setSound(settings.sound);
   applyWeatherMode(settings.weather, true);
+  simulatedTelegrapheEnabled=!!simulatedTelegrapheZone&&simulatedTelegrapheModule.telegrapheScenarioEnabled(settings.telegrapheRainScenario,settings.weather);
+  if(simulatedTelegrapheZone)$('telegrapheRainSetting').checked=simulatedTelegrapheEnabled;
   liveProfileKey = settings.liveProfile;
   $('landingLiveProfile').value = liveProfileKey;
   setHills(50);
@@ -10161,13 +10170,13 @@ function renderWarmupCockpit(){
  $('warmupCadence').textContent=warmupMetric(cadence,'rpm',0,lang);$('warmupHeartRate').textContent=warmupMetric(hr,'bpm',0,lang);$('warmupSpeed').textContent=warmupMetric(speed,'km/h',1,lang);
  const lapPlan=readLapSelection(),hasLaps=!!activeLapLength(),unbounded=hasLaps&&!lapPlan.goalEnabled,laps=hasLaps?lapPlan.goal:null,routeId=worldSelectedCircuit?.id||SIM_ROUTE_ID||COURSE,lapMode=lapPlan.mode;
  const free=WORLD_ROUTE&&!selectedWorldItinerary(), incomplete=FRANCE_QA||QA_SELLA||(COURSE==='custom'&&real?.gpxElevationAvailable===false), mode=worldSelectedTrial?'tt':unbounded?'unbounded':laps?lapMode:'open';
- const key=JSON.stringify([routeId,laps,mode,settings.ftp,settings.weight,settings.targetPowerW,settings.weather,settings.windBeaufort,settings.worldWindFrom,settings.rideTimeMode,HILLS,settings.pacersEnabled,free,incomplete]);
+ const key=JSON.stringify([routeId,laps,mode,settings.ftp,settings.weight,settings.targetPowerW,settings.weather,simulatedTelegrapheEnabled,settings.windBeaufort,settings.worldWindFrom,settings.rideTimeMode,HILLS,settings.pacersEnabled,free,incomplete]);
  if(key!==warmupPlanKey){warmupPlanKey=key;warmupPlanData=warmupPlan({free,incomplete,unbounded,laps,mode,eta:free||incomplete||unbounded?null:etaHudPlan({lapGoal:laps||1,lapGoalEnabled:!unbounded}),climbs:free||incomplete?[]:warmupSelectedClimbs()});}
  const data=warmupPlanData,displayKey=lang+'|'+key;
  if(displayKey!==warmupDisplayedKey){warmupDisplayedKey=displayKey;for(const e of pedalStartPrompt.querySelectorAll('[data-warmup-label]'))e.textContent=tr(e.dataset.warmupLabel);$('warmupRouteName').textContent=free?(worldRouteRuntimeGraph.nodes.find(n=>n.id===worldRouteChoice.startId)?.label||tr('Free ride')):selectedRouteLabel();$('warmupRouteMode').textContent=free?tr('Free ride'):mode==='tt'?tr('Time trial'):unbounded?tr('Unlimited laps'):laps?`${tr('Laps')}: ${laps} · ${tr(mode==='stop'?'Stop after goal':'Continue after goal')}`:tr('Open route');
  $('warmupRouteDetails').hidden=free||incomplete||unbounded;$('warmupRouteDetails').style.display=free||incomplete||unbounded?'none':'grid';pedalStartPrompt.querySelector('[data-warmup-label="Finish if starting now"]').textContent=tr(mode==='continue'?'Target time if starting now':'Finish if starting now');$('warmupDistance').textContent=warmupMetric(data.distanceMeters===null?null:data.distanceMeters/1000,'km',1,lang);$('warmupAscent').textContent=warmupMetric(data.ascentMeters,'m',0,lang);$('warmupDuration').textContent=data.estimatedSeconds===null?'—':fmtTime(data.estimatedSeconds);$('warmupPlanNote').textContent=free||unbounded?tr('No fixed target'):incomplete?tr('Source incomplete'):tr('Goal estimate, not guaranteed finish');
  $('warmupClimbPanel').hidden=free||incomplete;const list=$('warmupClimbList');list.replaceChildren();if(!data.climbs.length)list.textContent=tr('No verified climb list');else for(const c of data.climbs){const item=document.createElement('span'),category=document.createElement('i');item.textContent=c.name+' ';category.textContent=`Cat. ${c.category}${c.status==='provisional'?'*':c.status==='virtual'?(lang==='nl'?' (virtueel)':' (virtual)'):''}`;item.append(category);list.append(item);}
- $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(({golden:'Golden',overcast:'Overcast',rain:'Rain',mist:'Mist',starry:'Starry',random:'Random once',cycling:'Changing every 1–10 min'})[settings.weather]||settings.weather)} · ${tr('Wind')}: ${windRouteSummary({itinerary:WORLD_ROUTE?selectedWorldItinerary():null,free,language:lang,globalText:`${settings.windBeaufort} Bft${settings.windBeaufort?' '+tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''}`})} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(settings.pacersEnabled===false?'Off':'On')}`;
+ $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(({golden:'Golden',overcast:'Overcast',rain:'Rain',mist:'Mist',starry:'Starry',random:'Random once',cycling:'Changing every 1–10 min'})[settings.weather]||settings.weather)}${simulatedTelegrapheEnabled?(' · '+(lang==='nl'?'Télégraphe-regenscenario':lang==='de'?'Télégraphe-Regenszenario':'Télégraphe rain preset')):''} · ${tr('Wind')}: ${windRouteSummary({itinerary:WORLD_ROUTE?selectedWorldItinerary():null,free,language:lang,globalText:`${settings.windBeaufort} Bft${settings.windBeaufort?' '+tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''}`})} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(settings.pacersEnabled===false?'Off':'On')}`;
  }
  $('warmupFinish').textContent=formatWarmupFinish(data.estimatedSeconds,Date.now(),lang)??'—';renderOutsideWeather();
 }
@@ -11775,7 +11784,7 @@ function applyLibraryQuickRideSettings(values) {
   if(!values)return;
   const {weather,windBeaufort,worldWindFrom,pacers}=values;
   const weatherAllowed=['golden','overcast','rain','mist','random','cycling'].includes(weather)||(LAB&&weather==='starry');
-  if(weatherAllowed&&weather!==settings.weather){if(TELEGRAPHE)selectTelegrapheRain(false);applyWeatherMode(weather);}
+  if(weatherAllowed&&weather!==settings.weather){if(TELEGRAPHE)selectTelegrapheRain(false);overrideSimulatedWeatherByUser();applyWeatherMode(weather);}
   if(Number.isInteger(windBeaufort)&&windBeaufort>=0&&windBeaufort<=7&&windBeaufort!==settings.windBeaufort)setWindSetting('windBeaufort',windBeaufort);
   if(['north','east','south','west','random'].includes(worldWindFrom)&&settings.windBeaufort>0&&worldWindFrom!==settings.worldWindFrom)setWindSetting('worldWindFrom',worldWindFrom);
   if(typeof pacers==='boolean'&&pacers!==(settings.pacersEnabled!==false))setPacersEnabled(pacers);
@@ -11847,7 +11856,7 @@ function indoorRacing(){return selectedRoute==='world'&&!!worldMapCircuitId&&wor
 function indoorPacerState(){return indoorQuickPacerState({racing:indoorRacing(),configured:settings.pacers.some(p=>p.enabled),enabled:settings.pacersEnabled!==false});}
 function syncIndoorQuickSettings(){const weather=$('indoorWeather'),pacers=$('indoorPacers'),note=$('indoorPacersNote'),p=indoorPacerState();if(!weather||!pacers)return;if(LAB&&!weather.querySelector('[value="starry"]')){const o=document.createElement('option');o.value='starry';o.textContent='Sterrennacht';weather.append(o);}if(document.activeElement!==weather)weather.value=settings.weather;if(document.activeElement!==pacers)pacers.checked=p.checked;pacers.disabled=p.disabled;note.hidden=!p.reason;note.textContent=p.reason==='peloton'?'Tijdens een pelotonwedstrijd rijden geen losse pacers mee.':p.reason==='not-configured'?'Schakel eerst een pacerprofiel in bij Instellingen.':'';}
 function updateIndoorSummarySettings(){const weather={golden:'Gouden uur',overcast:'Bewolkt',rain:'Regen',mist:'Mist',random:'Willekeurig',cycling:'Afwisselend',starry:'Sterrenhemel'},p=indoorPacerState();const panel=$('indoorSummarySettings');if(panel)panel.textContent=`Weer: ${weather[settings.weather]||settings.weather} · Wind: ${windRouteSummary({itinerary:selectedRoute==='world'?WORLD_CIRCUITS.find(c=>c.id===worldMapCircuitId):selectedRoute==='time-trial'?selectedTimeTrial:null,free:selectedRoute==='world'&&!worldMapCircuitId,language:'nl',globalText:`${settings.windBeaufort||0} Bft${settings.windBeaufort>0?' · Uit '+({north:'noord',east:'oost',south:'zuid',west:'west',random:'wisselend'}[settings.worldWindFrom]||settings.worldWindFrom):''}`})} · Pacers: ${p.reason==='peloton'?'niet in wedstrijd':p.reason==='not-configured'?'niet ingesteld':p.checked?'aan':'uit'}${selectedRoute==='world'&&worldMapCircuitId?' · Peloton: '+(worldRaceEnabled?'aan':'uit'):''}`;}
-$('indoorWeather').onchange=event=>{applyLibraryQuickRideSettings({weather:event.target.value});updateIndoorSummarySettings();};
+$('indoorWeather').onchange=event=>{overrideSimulatedWeatherByUser();applyLibraryQuickRideSettings({weather:event.target.value});updateIndoorSummarySettings();};
 $('indoorPacers').onchange=event=>{if(!indoorPacerState().disabled)applyLibraryQuickRideSettings({pacers:event.target.checked});syncIndoorQuickSettings();updateIndoorSummarySettings();};
 $('landingWindLevel').addEventListener('change',()=>updateIndoorSummarySettings());$('landingWindCompass').addEventListener('change',()=>updateIndoorSummarySettings());
 
@@ -11999,7 +12008,7 @@ let launchWeather = 0;
 $('landingWeather').addEventListener('click', () => {
   const choices = [...weatherNames.slice(0, LAB ? 5 : 4), 'random', 'cycling'];
   launchWeather = (launchWeather + 1) % choices.length;
-  applyWeatherMode(choices[launchWeather], false);
+  overrideSimulatedWeatherByUser();applyWeatherMode(choices[launchWeather], false);
 });
 $('landingTrainer').addEventListener('click', () => {
   if (!$('routeTransition').hidden) return;
@@ -13619,12 +13628,12 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
 {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $('voice');
   const WORDS = [                      // the first match in what was heard wins
-    ...(XMAS ? [[/\b(snow|snowing|snowy|christmas)\b/, 'Snow', () => setWeather('snow')]] : []),
-    [/\b(rain|raining|rainy|storm|wet|regen|regent|regenachtig)\b/, 'Rain', () => setWeather('rain')],
-    [/\b(mist|misty|fog|foggy|mistig|nebel|neblig)\b/, 'Mist', () => setWeather('mist')],
-    [/\b(overcast|cloud|clouds|cloudy|grey|gray|bewölkt|wolken|wolkig|grau)\b/, 'Overcast', () => setWeather('overcast')],
-    [/\b(golden|sun|sunny|sunshine|sunset|clear|evening|sonne|sonnig|sonnenlicht|abend)\b/, 'Golden', () => setWeather('golden')],
-    ...(LAB ? [[/\b(starry|stars|night|painting|van gogh)\b/, 'Starry', () => setWeather('starry')]] : []),
+    ...(XMAS ? [[/\b(snow|snowing|snowy|christmas)\b/, 'Snow', () => {overrideSimulatedWeatherByUser();setWeather('snow');}]] : []),
+    [/\b(rain|raining|rainy|storm|wet|regen|regent|regenachtig)\b/, 'Rain', () => {overrideSimulatedWeatherByUser();setWeather('rain');}],
+    [/\b(mist|misty|fog|foggy|mistig|nebel|neblig)\b/, 'Mist', () => {overrideSimulatedWeatherByUser();setWeather('mist');}],
+    [/\b(overcast|cloud|clouds|cloudy|grey|gray|bewölkt|wolken|wolkig|grau)\b/, 'Overcast', () => {overrideSimulatedWeatherByUser();setWeather('overcast');}],
+    [/\b(golden|sun|sunny|sunshine|sunset|clear|evening|sonne|sonnig|sonnenlicht|abend)\b/, 'Golden', () => {overrideSimulatedWeatherByUser();setWeather('golden');}],
+    ...(LAB ? [[/\b(starry|stars|night|painting|van gogh)\b/, 'Starry', () => {overrideSimulatedWeatherByUser();setWeather('starry');}]] : []),
     [/\b(hide|hidden|verbergen|ausblenden|verstecken)\b/, 'Info hidden', () => setClean(true)],
     [/\b(show|info|display|tonen|anzeigen|zeigen)\b/, 'Info shown', () => setClean(false)]];
   let rec = null, on = false, last = 0;

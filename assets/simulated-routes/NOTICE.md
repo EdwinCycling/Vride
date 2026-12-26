@@ -156,3 +156,15 @@ Only the mapped horizontal point is transferred; terrain-fitting plinth and
 original representative model are visual only, not a measured survey of the
 monument dimensions/orientation. No source road, elevation, collision,
 trainer behavior or native source release gates change.
+
+## Télégraphe virtual rain scenario
+
+The authored local rain preset is centred at OpenStreetMap pass node 60726578
+(version 9, 2017-09-25, WGS84 45.2026999 N / 6.4446143 E), source
+https://api.openstreetmap.org/api/0.6/node/60726578, OpenStreetMap contributors,
+ODbL 1.0, https://www.openstreetmap.org/copyright. This is a geographically
+anchored virtual scenario, not observed, historic or forecast weather. No
+external weather service, GPS activity, ride data or source road is used.
+The user can turn off the scenario in the existing virtual-weather controls;
+explicitly choosing their own virtual weather overrides it. Wind and trainer
+behavior remain unchanged.
