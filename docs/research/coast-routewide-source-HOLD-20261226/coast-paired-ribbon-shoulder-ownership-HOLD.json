@@ -1,0 +1,38 @@
+[
+  {
+    "file": "coast-source-ribbon-north-segment23860-HOLD.json",
+    "shoulderAreaM2": 426.7014619840705,
+    "sourceOwnershipAreasM2": {
+      "wegdeel|ruiterpad|onverhard": 141.8253455064352,
+      "wegdeel|fietspad|open verharding": 16.720089238794685,
+      "wegdeel|rijbaan lokale weg|onverhard": 2.0308800076714326,
+      "wegdeel|voetpad|half verhard": 139.56278609907125,
+      "wegdeel|voetpad|open verharding": 1.9031640063833384
+    },
+    "missingOwnershipM2": 124.65919712584711,
+    "overlapOwnershipM2": 2.0895640773233026e-10,
+    "policy": "Exact paved ownership stays separate; source nature material only where BGT supports it; conflicts and missing ownership HOLD; no layer copied across shared edges."
+  },
+  {
+    "file": "coast-source-ribbon-north-segment32512-HOLD.json",
+    "shoulderAreaM2": 337.051885729351,
+    "sourceOwnershipAreasM2": {
+      "wegdeel|voetpad|half verhard": 3.6942872866550296,
+      "wegdeel|fietspad|gesloten verharding": 13.014211959649444,
+      "begroeidterreindeel|None|duin": 320.3433864829998
+    },
+    "missingOwnershipM2": 6.288639053941836e-11,
+    "overlapOwnershipM2": -1.688249540165998e-11,
+    "policy": "Exact paved ownership stays separate; source nature material only where BGT supports it; conflicts and missing ownership HOLD; no layer copied across shared edges."
+  },
+  {
+    "file": "coast-source-ribbon-north-segment7032-HOLD.json",
+    "shoulderAreaM2": 336.4412927705769,
+    "sourceOwnershipAreasM2": {
+      "wegdeel|fietspad|gesloten verharding": 12.938481292380402
+    },
+    "missingOwnershipM2": 323.5028114781384,
+    "overlapOwnershipM2": 0.0,
+    "policy": "Exact paved ownership stays separate; source nature material only where BGT supports it; conflicts and missing ownership HOLD; no layer copied across shared edges."
+  }
+]

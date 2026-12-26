@@ -1,0 +1,57 @@
+{
+  "northbound": {
+    "heldStationM": [
+      3537,
+      3821,
+      14313,
+      14753,
+      14754,
+      14755,
+      14895,
+      23051,
+      26330,
+      30303,
+      30349,
+      30389,
+      30390,
+      30391,
+      30595,
+      33161,
+      33162,
+      33166,
+      33318
+    ],
+    "status": "HELD; missing qualified active physical section or direct surface support; no interpolation"
+  },
+  "southbound": {
+    "heldStationM": [
+      8782,
+      8934,
+      8938,
+      8939,
+      11315,
+      11505,
+      11709,
+      11710,
+      11711,
+      11750,
+      11751,
+      11797,
+      15770,
+      19049,
+      21995,
+      22022,
+      22029,
+      22105,
+      32998,
+      32999,
+      33005,
+      33009,
+      33012,
+      33014,
+      33015,
+      33399
+    ],
+    "status": "HELD; missing qualified active physical section or direct surface support; no interpolation"
+  }
+}

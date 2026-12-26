@@ -1,0 +1,328 @@
+{
+  "FsampleRows": 8821,
+  "RsampleRows": 8018,
+  "Fmatched": 6980,
+  "candidatePairedLengthM": 6955,
+  "groups": [
+    {
+      "F": [
+        2704.0,
+        3527.0
+      ],
+      "R": [
+        39252.0,
+        38429.0
+      ],
+      "rows": 824,
+      "lengthM": 823,
+      "medianNearestRDm": 0.37910241217915347,
+      "p95WidthAsymDiffM": 0.026609708360658534,
+      "p95NAPdifferenceM": 0.008527585092463007,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        23860.0,
+        24680.0
+      ],
+      "R": [
+        18240.0,
+        17420.0
+      ],
+      "rows": 821,
+      "lengthM": 820,
+      "medianNearestRDm": 0.1041098039480432,
+      "p95WidthAsymDiffM": 0.005138558196870147,
+      "p95NAPdifferenceM": 0.003581135751812514,
+      "surface": "open verharding"
+    },
+    {
+      "F": [
+        32512.0,
+        33160.0
+      ],
+      "R": [
+        9588.0,
+        8940.0
+      ],
+      "rows": 649,
+      "lengthM": 648,
+      "medianNearestRDm": 0.10411094921339098,
+      "p95WidthAsymDiffM": 0.0037810168455192834,
+      "p95NAPdifferenceM": 0.004599418572648873,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        7032.0,
+        7679.0
+      ],
+      "R": [
+        34924.0,
+        34277.0
+      ],
+      "rows": 648,
+      "lengthM": 647,
+      "medianNearestRDm": 0.37910753014118925,
+      "p95WidthAsymDiffM": 0.005196380101494699,
+      "p95NAPdifferenceM": 0.008377592023528833,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        25764.0,
+        26329.0
+      ],
+      "R": [
+        16336.0,
+        15771.0
+      ],
+      "rows": 566,
+      "lengthM": 565,
+      "medianNearestRDm": 0.10411027244548299,
+      "p95WidthAsymDiffM": 0.003949429208130961,
+      "p95NAPdifferenceM": 0.005022874668078492,
+      "surface": "open verharding"
+    },
+    {
+      "F": [
+        23052.0,
+        23572.0
+      ],
+      "R": [
+        19048.0,
+        18528.0
+      ],
+      "rows": 521,
+      "lengthM": 520,
+      "medianNearestRDm": 0.10411485342385633,
+      "p95WidthAsymDiffM": 0.0017647127072402125,
+      "p95NAPdifferenceM": 0.0030316956830520603,
+      "surface": "open verharding"
+    },
+    {
+      "F": [
+        27568.0,
+        28064.0
+      ],
+      "R": [
+        14532.0,
+        14036.0
+      ],
+      "rows": 497,
+      "lengthM": 496,
+      "medianNearestRDm": 0.10411776848221113,
+      "p95WidthAsymDiffM": 0.004452612342031245,
+      "p95NAPdifferenceM": 0.004183455997690899,
+      "surface": "open verharding"
+    },
+    {
+      "F": [
+        24700.0,
+        25184.0
+      ],
+      "R": [
+        17400.0,
+        16916.0
+      ],
+      "rows": 485,
+      "lengthM": 484,
+      "medianNearestRDm": 0.10411063685175215,
+      "p95WidthAsymDiffM": 0.004544746880464463,
+      "p95NAPdifferenceM": 0.00558527675916984,
+      "surface": "open verharding"
+    },
+    {
+      "F": [
+        12988.0,
+        13408.0
+      ],
+      "R": [
+        28968.0,
+        28548.0
+      ],
+      "rows": 421,
+      "lengthM": 420,
+      "medianNearestRDm": 0.37910753016391896,
+      "p95WidthAsymDiffM": 0.02037907747773926,
+      "p95NAPdifferenceM": 0.019773709280180185,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        13411.0,
+        13731.0
+      ],
+      "R": [
+        28545.0,
+        28225.0
+      ],
+      "rows": 321,
+      "lengthM": 320,
+      "medianNearestRDm": 0.3791075301572945,
+      "p95WidthAsymDiffM": 0.01793751848220282,
+      "p95NAPdifferenceM": 0.013114577386174275,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        30786.0,
+        31012.0
+      ],
+      "R": [
+        11314.0,
+        11088.0
+      ],
+      "rows": 227,
+      "lengthM": 226,
+      "medianNearestRDm": 0.10411136565593831,
+      "p95WidthAsymDiffM": 0.0024591170971693483,
+      "p95NAPdifferenceM": 0.006750515676494472,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        26331.0,
+        26540.0
+      ],
+      "R": [
+        15769.0,
+        15560.0
+      ],
+      "rows": 210,
+      "lengthM": 209,
+      "medianNearestRDm": 0.1041051185791853,
+      "p95WidthAsymDiffM": 0.00678418939641283,
+      "p95NAPdifferenceM": 0.005010085697929245,
+      "surface": "open verharding"
+    },
+    {
+      "F": [
+        30392.0,
+        30594.0
+      ],
+      "R": [
+        11708.0,
+        11506.0
+      ],
+      "rows": 203,
+      "lengthM": 202,
+      "medianNearestRDm": 0.10411053275781255,
+      "p95WidthAsymDiffM": 0.0034032303029739126,
+      "p95NAPdifferenceM": 0.004814483238994959,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        30596.0,
+        30784.0
+      ],
+      "R": [
+        11504.0,
+        11316.0
+      ],
+      "rows": 189,
+      "lengthM": 188,
+      "medianNearestRDm": 0.10410095369154035,
+      "p95WidthAsymDiffM": 0.004914757640583509,
+      "p95NAPdifferenceM": 0.0039216378684646,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        33167.0,
+        33317.0
+      ],
+      "R": [
+        8933.0,
+        8783.0
+      ],
+      "rows": 151,
+      "lengthM": 150,
+      "medianNearestRDm": 0.10410819013847251,
+      "p95WidthAsymDiffM": 0.002191065854728058,
+      "p95NAPdifferenceM": 0.005274764059022274,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        22937.0,
+        23050.0
+      ],
+      "R": [
+        19163.0,
+        19050.0
+      ],
+      "rows": 114,
+      "lengthM": 113,
+      "medianNearestRDm": 0.10410980393302517,
+      "p95WidthAsymDiffM": 0.002885249576736815,
+      "p95NAPdifferenceM": 0.004338488886735313,
+      "surface": "open verharding"
+    },
+    {
+      "F": [
+        30304.0,
+        30348.0
+      ],
+      "R": [
+        11796.0,
+        11752.0
+      ],
+      "rows": 45,
+      "lengthM": 44,
+      "medianNearestRDm": 0.10409564320332285,
+      "p95WidthAsymDiffM": 0.0050454738489178015,
+      "p95NAPdifferenceM": 0.0051427226342298125,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        30265.0,
+        30302.0
+      ],
+      "R": [
+        11835.0,
+        11798.0
+      ],
+      "rows": 38,
+      "lengthM": 37,
+      "medianNearestRDm": 0.10410454594188476,
+      "p95WidthAsymDiffM": 0.002751830067418369,
+      "p95NAPdifferenceM": 0.004737706285919607,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        30351.0,
+        30388.0
+      ],
+      "R": [
+        11749.0,
+        11712.0
+      ],
+      "rows": 38,
+      "lengthM": 37,
+      "medianNearestRDm": 0.10411454092415762,
+      "p95WidthAsymDiffM": 0.0025607299760551645,
+      "p95NAPdifferenceM": 0.005424393408282491,
+      "surface": "gesloten verharding"
+    },
+    {
+      "F": [
+        3529.0,
+        3535.0
+      ],
+      "R": [
+        38427.0,
+        38421.0
+      ],
+      "rows": 7,
+      "lengthM": 6,
+      "medianNearestRDm": 0.37917576335165093,
+      "p95WidthAsymDiffM": 0.13294813492483198,
+      "p95NAPdifferenceM": 0.008440918249353932,
+      "surface": "gesloten verharding"
+    }
+  ]
+}

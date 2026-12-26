@@ -1,0 +1,134 @@
+[
+  {
+    "file": "coast-source-ribbon-north-segment23860-HOLD.json",
+    "F": [
+      23860.0,
+      24680.0
+    ],
+    "R": [
+      18240.10411273487,
+      17420.104113027985
+    ],
+    "sourceContinuousRdDistanceMaxM": 0.007756601208015659,
+    "sourceContinuousRdDistanceP95M": 0.0009107197581705079,
+    "reverseMonotonic": true,
+    "reverseSourceLengthM": 819.9999997068844,
+    "neighborClearance": {
+      "wegdeel": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 285.32217561977734,
+        "intersectingFeatures": 4,
+        "features": [
+          {
+            "function": "ruiterpad",
+            "surface": "onverhard",
+            "shoulderOverlapM2": 141.82534550651525
+          },
+          {
+            "function": "rijbaan lokale weg",
+            "surface": "onverhard",
+            "shoulderOverlapM2": 2.0308800076714326
+          },
+          {
+            "function": "voetpad",
+            "surface": "half verhard",
+            "shoulderOverlapM2": 139.56278609907125
+          },
+          {
+            "function": "voetpad",
+            "surface": "open verharding",
+            "shoulderOverlapM2": 1.9031640063833384
+          }
+        ]
+      },
+      "waterdeel": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 0.0,
+        "intersectingFeatures": 0,
+        "features": []
+      },
+      "pand": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 0.0,
+        "intersectingFeatures": 0,
+        "features": []
+      }
+    }
+  },
+  {
+    "file": "coast-source-ribbon-north-segment32512-HOLD.json",
+    "F": [
+      32512.0,
+      33160.0
+    ],
+    "R": [
+      9588.104113029127,
+      8940.104112588042
+    ],
+    "sourceContinuousRdDistanceMaxM": 0.005742017109930339,
+    "sourceContinuousRdDistanceP95M": 0.0012275293077933466,
+    "reverseMonotonic": true,
+    "reverseSourceLengthM": 648.0000004410849,
+    "neighborClearance": {
+      "wegdeel": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 3.6942872866550327,
+        "intersectingFeatures": 1,
+        "features": [
+          {
+            "function": "voetpad",
+            "surface": "half verhard",
+            "shoulderOverlapM2": 3.6942872866550296
+          }
+        ]
+      },
+      "waterdeel": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 0.0,
+        "intersectingFeatures": 0,
+        "features": []
+      },
+      "pand": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 0.0,
+        "intersectingFeatures": 0,
+        "features": []
+      }
+    }
+  },
+  {
+    "file": "coast-source-ribbon-north-segment7032-HOLD.json",
+    "F": [
+      7032.0,
+      7679.0
+    ],
+    "R": [
+      34923.62089255102,
+      34276.62089310913
+    ],
+    "sourceContinuousRdDistanceMaxM": 0.0039087329789398405,
+    "sourceContinuousRdDistanceP95M": 0.0005701649721196894,
+    "reverseMonotonic": true,
+    "reverseSourceLengthM": 646.9999994418904,
+    "neighborClearance": {
+      "wegdeel": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 0.0,
+        "intersectingFeatures": 0,
+        "features": []
+      },
+      "waterdeel": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 0.0,
+        "intersectingFeatures": 0,
+        "features": []
+      },
+      "pand": {
+        "pavementOverlapM2": 0.0,
+        "fullShoulderOverlapM2": 0.0,
+        "intersectingFeatures": 0,
+        "features": []
+      }
+    }
+  }
+]
