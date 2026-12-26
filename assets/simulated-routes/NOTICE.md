@@ -203,3 +203,19 @@ physical support, grade, road access or navigation safety. Unsupported depth-onl
 floating covers are omitted in the French SIM scope. Closed ancient Chambon
 source candidate is excluded; no claim that the virtual route corresponds to
 an actual legally or safely navigable road.
+
+## Virtual Marmotte Saint-Étienne-de-Cuines correction
+
+`marmotte-glandon-cuines-spur-v2` excludes only the exact unintended reversed
+source spur (`mapParts` 295 and 296, ~146.197 m each). Held IGN beta route and
+its release gates remain byte-unchanged. Source path fingerprint and both
+junction endpoints are checked before correction; no heuristic deletion.
+The current Oisans Tourisme [published itinerary](https://www.oisans.com/equipement/la-marmotte/)
+and its linked public GPX (downloaded for comparison, not copied into the
+application) pass within 0.149 m of the junction and 146.310 m from the spur
+endpoint. [Savoie route authority](https://www.savoie.fr/upload/docs/application/pdf/2026-06/marmotte_granfondo_alpes_28juin206.pdf)
+confirms the D927/D74/D1006 itinerary. Only the virtual simulation, not the
+source road or official event course, is corrected. Regenerated from identical
+Copernicus 30 m DEM and verified against original complete axis and profile
+before writing; no public-source GPX coordinates used. See
+`docs/simulated-marmotte-cuines-source-repair-2026-12-26.md`.

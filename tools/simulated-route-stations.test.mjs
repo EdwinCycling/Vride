@@ -34,7 +34,10 @@ test('all 56 virtual simulations maintain declared distance, invertible stations
 });
 
 test('known Marmotte grade transition samples follow physical chainage rather than uniform rows',async()=>{
- for(const [id,d] of [['sim-combo-marmotte-croix-huez',154762.8],['sim-combo-marmotte-glandon-huez',152332.1]]){
+ // Cuines repair shifted published chainage: match the original 152332.1m
+ // world-coordinate on the corrected axis (horizontal residual <1e-12m).
+ // Preserve the same physical grade transition and assertions, not a stale station.
+ for(const [id,d] of [['sim-combo-marmotte-croix-huez',154762.8],['sim-combo-marmotte-glandon-huez',152044.545]]){
   const {road,simulation,stations:m}=await loadSimulatedRoute(id,{fetcher});const L=simulation.distanceMeters;
   const old=createStandaloneGradeSampler(road.map(([x,y,z])=>({x,y,z})),L);
   assert(old(d)>7);assert(m.gradeAt(d)<-7);assert.equal(m.lengthM,L);

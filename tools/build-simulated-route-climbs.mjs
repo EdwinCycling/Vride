@@ -27,5 +27,15 @@ function equivalent(a,b,key=''){
 }
 if(process.argv.includes('--check')){
  if(!equivalent(await read(target),catalogue))throw Error('Virtual climb catalogue is stale; regenerate with node tools/build-simulated-route-climbs.mjs');
+}else if(process.argv.includes('--repair-marmotte-only')){
+ // A targeted SIM correction must not rewrite unrelated gate fingerprints or
+ // platform-specific floating-point display stations. Refuse any other change.
+ const affected=new Set(['sim-marmotte-glandon','sim-reverse-marmotte-glandon','sim-combo-marmotte-glandon-huez','sim-combo-marmotte-glandon-huez-return']);
+ const prior=await read(target);if(prior.schema!==catalogue.schema||Object.keys(prior.routes).length!==Object.keys(catalogue.routes).length)throw Error('Climb catalogue structure changed');
+ for(const [id,row] of Object.entries(catalogue.routes)){
+  if(affected.has(id)){if(!prior.routes[id])throw Error('Missing prior route '+id);prior.routes[id]=row;}
+  else if(!equivalent(prior.routes[id],row))throw Error('Unrelated climb change '+id);
+ }
+ await writeFile(target,JSON.stringify(prior)+'\n');
 }else await writeFile(target,data);
 console.log(`${Object.keys(catalogue.routes).length} routes, ${Object.values(catalogue.routes).filter(r=>r.climbs.length).length} with climbs, ${Object.values(catalogue.routes).reduce((n,r)=>n+r.climbs.length,0)} gates, ${Buffer.byteLength(data)} bytes`);

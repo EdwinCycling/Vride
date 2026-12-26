@@ -2928,7 +2928,7 @@ if (WORLD_TUESDAY) {
   real.wood = () => false;
 } else if (CUSTOM_COURSE) {
   if (SIM_ROUTE) {
-    const simulation = await import('./assets/simulated-routes.mjs?v=9');
+    const simulation = await import('./assets/simulated-routes.mjs?v=10');
     real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
     customRouteIsLoop=real.loop===true;
     $('credit').textContent = real.credit;
@@ -11767,7 +11767,7 @@ async function getLibraryRoutes() {
     }catch(error){console.warn('Sella route QA library unavailable',error);}
   }
   const beta=await import('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows()).catch(()=>[]);
-  const simulations=await Promise.all([import('./assets/simulated-routes.mjs?v=9'),import('./assets/simulated-continuations.mjs?v=1')]).then(async ([m,continuations])=>continuations.withSimulatedContinuations(await m.loadSimulatedRouteRows(beta))).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
+  const simulations=await Promise.all([import('./assets/simulated-routes.mjs?v=10'),import('./assets/simulated-continuations.mjs?v=1')]).then(async ([m,continuations])=>continuations.withSimulatedContinuations(await m.loadSimulatedRouteRows(beta))).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
   libraryRows=[...simulations,...beta,...completeQA,...qa,open,valley,...base,...timeTrials,...french].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
   return estimatedLibraryRows(libraryRows);
 }
@@ -13075,7 +13075,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
       gpxRoutePoints: COURSE === 'custom' && !SIM_ROUTE ? (customSaved?.points || []) : [],
       gpxRouteDistanceMeters: COURSE === 'custom' && !SIM_ROUTE ? Number(customSaved?.distanceKm || 0) * 1000 : 0,
       gpxLoop: COURSE === 'custom' && !SIM_ROUTE && !!LOOP_ROUTE,
-      ...(SIM_ROUTE ? {simulatedRouteId:SIM_ROUTE_ID} : {})
+      ...(SIM_ROUTE ? {simulatedRouteId:SIM_ROUTE_ID,...(real.simulation.geometryRevision?{simulatedRouteRevision:real.simulation.geometryRevision}:{})} : {})
     };
     if (WORLD_ROUTE && selectedWorldItinerary()?.id === 'sahara') activity.stravaVirtualRoute = SAHARA_VIRTUAL_ROUTE;
     if (worldSelectedTrial) activity.timeTrial = {
