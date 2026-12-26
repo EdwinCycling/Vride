@@ -40,12 +40,17 @@ test('virtual combinations are startable, stay within the same region and have c
   const row=rows.find(r=>r.id===spec.id),course=await loadSimulatedRoute(spec.id,{fetcher});
   assert(row?.startable&&row.profile.length>1);assert(Number.isFinite(row.maxGrade),spec.id+' maximum grade');assert.equal(course.simulation.region,spec.region);
   assert(row.sourceIds.every(id=>sources.some(s=>s.id===id&&s.betaPackage===spec.region)));
-  let length=0;
+  let length=0,ascent=0;
   for(let i=1;i<course.road.length;i++){
    const a=course.road[i-1],b=course.road[i],run=Math.hypot(b[0]-a[0],b[2]-a[2]);
    assert(run>0&&run<8.3,spec.id+' step '+run);assert(Math.abs(b[1]-a[1])/run<.18,spec.id+' grade');length+=run;
+   ascent+=Math.max(0,b[1]-a[1]);
   }
   assert(Math.abs(length/row.distanceMeters-1)<.006,spec.id+' distance');
+  // Legs are quantized and their heights eased over bounded junctions. The
+  // catalogue's total climb must still agree with the actual joined ride.
+  assert.equal(course.simulation.ascentMeters,row.ascentMeters,spec.id+' picker/ride climb');
+  assert(Math.abs(ascent-row.ascentMeters)<3,spec.id+' joined climb: '+ascent+' vs '+row.ascentMeters);
  }
  assert.throws(()=>joinSimulatedRoads([[[0,0,0],[1,0,0]],[[20,0,0],[21,0,0]]]),/sluiten/);
  assert.deepEqual(reverseSimulatedLegs(['sim-marmotte-glandon']),['-sim-marmotte-glandon']);

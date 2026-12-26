@@ -69,7 +69,10 @@ function extraEntry(spec,index){
  if(legs.some(l=>!l.entry||l.entry.region!==spec.region))throw Error('Onbekend combinatiedeel');
  const profiles=legs.map(({entry,reverse})=>{const p=unpack(entry.displayProfile,2);return reverse?p.reverse():p;});
  const distanceMeters=legs.reduce((s,l)=>s+l.entry.distanceMeters,0);
- const ascentMeters=legs.reduce((s,{entry,reverse},i)=>s+(reverse?Math.max(0,entry.ascentMeters+profiles[i][0]-profiles[i].at(-1)):entry.ascentMeters),0);
+ // Uphill when reversing equals forward descent: forward ascent minus the
+ // forward net elevation gain. These profiles already face the ride direction,
+ // so their ending height minus starting height is the reverse net gain.
+ const ascentMeters=legs.reduce((s,{entry,reverse},i)=>s+(reverse?Math.max(0,entry.ascentMeters+profiles[i].at(-1)-profiles[i][0]):entry.ascentMeters),0);
  const sample=d=>{let offset=0;for(let i=0;i<legs.length;i++){
   const length=legs[i].entry.distanceMeters;if(d<=offset+length||i===legs.length-1)return sampleProfile(profiles[i],d-offset,length);offset+=length;
  }};
