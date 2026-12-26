@@ -4544,7 +4544,7 @@ const harbourWaterPlan=harbourWaterModule?.planSimulatedCoastWater({origin:real.
 // The visual harbour pockets are deliberately separated from every road cut.
 // No DEM/profile/physical road-support height is modified.
 if(harbourWaterPlan)harbourWaterModule.addWaterTerrainCuts(simulatedCutIndex,harbourWaterPlan,harbourWaterGrid);
-const grandMaisonWaterModule=SIM_ROUTE&&real.terrainOriginEPSG2154?await import('./assets/simulated-grandmaison-water.mjs?v=1'):null;
+const grandMaisonWaterModule=SIM_ROUTE&&real.terrainOriginEPSG2154?await import('./assets/simulated-grandmaison-water.mjs?v=2'):null;
 const grandMaisonWaterPlan=grandMaisonWaterModule?.planSimulatedGrandMaisonWater({origin:real.terrainOriginEPSG2154,nearest:simulatedRoadIndex.nearest,ground:baseMeshH,grid:harbourWaterGrid,cut:simulatedCutIndex});
 const duneReliefModule=duneCover?await import('./assets/simulated-dune-relief.mjs?v=1'):null;
 if(duneReliefModule)simulatedDuneRelief=duneReliefModule.planSimulatedDuneRelief({cover:duneCover,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex});

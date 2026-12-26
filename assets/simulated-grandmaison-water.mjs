@@ -64,12 +64,45 @@ export function planSimulatedGrandMaisonWater({origin,nearest,ground,grid,cut}){
  const excludes=(x,z,padding=3.5)=>{const p={x,z},key=Math.floor((z-grid.z0)/grid.step)*grid.nx+Math.floor((x-grid.x0)/grid.step);return (cells.get(key)||[]).some(t=>inside(p,t)||t.some((a,i)=>pointSegment(p,a,t[(i+1)%3])<=padding));};
  return {anchor,waterY:WATER,triangles,boundary:actualBoundary,waterPositions,waterShore,wallPositions,excludes,stats:{source:'IGN BD TOPO horizontal footprint / representative virtual water',sourceAreaM2:source.sourceAreaM2,areaM2,triangles:triangles.length,gridStep:grid.step,gridCells:grid.nx,sourceGrid,groundMin,groundMax,minCheckedCutDistanceM:Number.isFinite(minCutDistanceM)?minCutDistanceM:null,minimumCutGuardM:CLEAR,anchorDistanceM:anchor.distanceM,waterY:WATER,visualOnly:true,terrainModified:false,sourceElevationUsed:false}};
 }
+// A reservoir in a deep alpine valley reflects less unobstructed sky than the
+// coastal ocean water shader. Keep its tested uniforms, fog and *stationary*
+// geometry, but use a restrained blue-green water palette and narrower sky
+// contribution. The source ortho is a color/character reference, not a sampled
+// bathymetry, reflection capture or aerial texture. World-space variation is
+// deliberately soft and derivative-filtered to remain stable during motion.
+export function tuneGrandMaisonReservoirFragment(shader){
+ const edits=[
+  ['vec3(.046,.18,.19)','vec3(.018,.075,.105)'],
+  ['vec3(.105,.27,.25)','vec3(.045,.15,.17)'],
+  ['vec3(.238,.365,.303)','vec3(.10,.22,.215)'],
+  ['vec3 wetBed=vec3(.39,.335,.245);','vec3 wetBed=vec3(.26,.26,.20);'],
+  ['float spread=coastNoise(p*.061+vec2(t*.079,t*.14));',`vec2 lakeBroad=p*.0055;
+   float lakeBroadAA=1.-smoothstep(.20,1.1,max(fwidth(lakeBroad.x),fwidth(lakeBroad.y)));
+   float spread=mix(.5,coastNoise(lakeBroad),lakeBroadAA);`],
+  ['float foldDetail=(uSeaDetail>.43)?coastNoise(p*.17-vec2(t*.17,-t*.11)):.5;',`vec2 lakeMid=p*.034;
+   float lakeMidAA=1.-smoothstep(.20,1.0,max(fwidth(lakeMid.x),fwidth(lakeMid.y)));
+   float foldDetail=mix(.5,coastNoise(lakeMid),lakeMidAA*uSeaDetail);`],
+  ['water*=.94+.14*folded;','water*=.89+.24*folded;'],
+  ['vec3 reflected=mix(uSkyCol*.65,uSkyCol*.94,smoothstep(.04,.40,reflect(-V,N).y));','vec3 reflected=mix(uSkyCol*.38,uSkyCol*.68,smoothstep(.04,.40,reflect(-V,N).y))*vec3(.64,.83,.88);'],
+  ['clamp(fresnel*.83+.085,0.,.90)','clamp(fresnel*.40+.035,0.,.46)'],
+  ['+t*.72+.41*sin(p.x*.012)','+t*.18+.41*sin(p.x*.012)'],
+  ['+t*.95+.53*sin(p.y*.026)','+t*.22+.53*sin(p.y*.026)'],
+  ['+t*1.73+.54*sin(p.y*.35)','+t*.31+.54*sin(p.y*.35)'],
+  ['+t*1.34+.42*sin(p.x*.23)','+t*.27+.42*sin(p.x*.23)'],
+  ['pow(mirror,76.)*.62+pow(mirror,13.)*.045','pow(mirror,76.)*.25+pow(mirror,13.)*.025']
+ ];
+ // The shared coastal implementation may evolve. Do not partially apply a
+ // guessed patch or alter its other materials if the exact anchors drift.
+ if(!edits.every(([before])=>shader.fragmentShader.indexOf(before)>=0&&shader.fragmentShader.indexOf(before)===shader.fragmentShader.lastIndexOf(before)))return false;
+ let fragment=shader.fragmentShader;for(const [before,after] of edits)fragment=fragment.replace(before,after);
+ shader.fragmentShader=fragment;return true;
+}
 export function mountSimulatedGrandMaisonWater(THREE,scene,plan,{patchWater}={}){
  if(!plan)return null;
  const group=new THREE.Group();group.name='Grand-Maison source-aligned virtual reservoir';group.userData={visualOnly:true,collision:false};scene.add(group);
  const geo=positions=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.computeVertexNormals();g.computeBoundingSphere();return g;};
  const w=geo(plan.waterPositions);w.setAttribute('aShoreDist',new THREE.Float32BufferAttribute(plan.waterShore,1));w.setAttribute('aOcean',new THREE.Float32BufferAttribute(new Float32Array(plan.waterShore.length),1));
- const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.58,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});if(patchWater)material.onBeforeCompile=patchWater;const water=new THREE.Mesh(w,material);water.name='Grand-Maison representative virtual water surface';water.receiveShadow=true;group.add(water);
+ const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.58,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});if(patchWater){material.onBeforeCompile=shader=>{patchWater(shader);material.userData.reservoirPalette=tuneGrandMaisonReservoirFragment(shader);};material.customProgramCacheKey=()=>"grandmaison-reservoir-water-v1";}const water=new THREE.Mesh(w,material);water.name='Grand-Maison representative virtual water surface';water.receiveShadow=true;group.add(water);
  const wall=new THREE.Mesh(geo(plan.wallPositions),new THREE.MeshStandardMaterial({color:0x435957,roughness:1,side:THREE.DoubleSide}));wall.name='Grand-Maison grounded shoreline skirt';group.add(wall);
  return {group,water,wall,stats:plan.stats};
 }
