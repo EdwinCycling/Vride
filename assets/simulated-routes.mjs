@@ -1,4 +1,5 @@
 import {inclineSeries} from './route-library-data.mjs';
+import {isSimulatedLoopId,closeSimulatedLoop,periodicStation} from './simulated-loop.mjs?v=1';
 import {SIMULATED_EXTRA_ROUTES,simulatedExtraRoute} from './simulated-route-catalogue.mjs';
 import {SIMULATED_CLIMB_LANDMARKS,buildSimulatedClimbGates} from './simulated-climb-gates.mjs?v=1';
 
@@ -42,7 +43,7 @@ function roadFromRegion(region,id){
 // Road points are quantized and smoothed near bends. Their horizontal spacing
 // is not uniform, so row index is not physical distance. Scale cumulative plan
 // distance to the published course length, retaining catalogue/finish metadata.
-export function makeSimulatedStations(road,lengthM){
+export function makeSimulatedStations(road,lengthM,{loop=false}={}){
  if(!Array.isArray(road)||road.length<2||!Number.isFinite(lengthM)||lengthM<=0)throw Error('Invalid simulation stations');
  const last=road.length-1,stations=new Float64Array(road.length);
  for(let i=1;i<=last;i++){
@@ -55,7 +56,7 @@ export function makeSimulatedStations(road,lengthM){
  stations[last]=lengthM;
  const clamp=(n,max)=>Math.max(0,Math.min(max,Number.isFinite(n)?n:0));
  const rowAtStation=distance=>{
-  const s=clamp(distance,lengthM);if(s===lengthM)return last;
+  const s=loop?periodicStation(distance,lengthM):clamp(distance,lengthM);if(s===lengthM)return last;
   let a=0,b=last;
   while(b-a>1){const mid=(a+b)>>1;if(stations[mid]<=s)a=mid;else b=mid;}
   return a+(s-stations[a])/(stations[b]-stations[a]);
@@ -67,7 +68,7 @@ export function makeSimulatedStations(road,lengthM){
  const stationAtRow=r=>atRow(r,i=>stations[i]);
  const elevationAt=s=>atRow(rowAtStation(s),i=>road[i][1]);
  const gradeAt=(s,windowM=24)=>{
-  const d=clamp(s,lengthM),a=Math.max(0,d-windowM/2),b=Math.min(lengthM,d+windowM/2);
+  const d=loop?periodicStation(s,lengthM):clamp(s,lengthM),a=loop?d-windowM/2:Math.max(0,d-windowM/2),b=loop?d+windowM/2:Math.min(lengthM,d+windowM/2);
   return b>a?100*(elevationAt(b)-elevationAt(a))/((b-a)/scale):0;
  };
  return {lengthM,horizontalLengthM,rowAtStation,stationAtRow,elevationAt,gradeAt};
@@ -128,7 +129,9 @@ export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
   road=joinSimulatedRoads(extra.legs.map(({entry,reverse})=>{const r=roadFromRegion(region,entry.id);return reverse?r.reverse():r;}));
   simulation={...spec,distanceMeters:extra.distanceMeters,ascentMeters:extra.ascentMeters};
  }else {road=roadFromRegion(region,id);if(road.length!==entry.count)throw Error('Onvolledige simulatieroute');}
- const stations=makeSimulatedStations(road,simulation.distanceMeters);
+ const loop=isSimulatedLoopId(id),closed=loop?closeSimulatedLoop(road):null;
+ if(closed)road=closed.road;simulation={...simulation,loop};
+ const stations=makeSimulatedStations(road,simulation.distanceMeters,{loop});
  const landmarks=(SIMULATED_CLIMB_LANDMARKS[entry.region]??[]).map(([id,name,referenceId])=>{
   const reference=roadFromRegion(region,referenceId);return {id,name,foot:reference[0],top:reference.at(-1)};
  });
@@ -138,7 +141,7 @@ export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
  const terrainOriginEPSG2154=entry.region==='france'?[938000+region.centerX,6443000-region.centerZ]:null;
  const terrainOriginEPSG28992=entry.region==='coast'?[region.centerX,-region.centerZ]:null;
  const terrainOriginEPSG25832=entry.region==='sellaronda'?[716000+region.centerX,5156000-region.centerZ]:null;
- const real={name:entry.name,simulation,size:region.cells*region.step,cells:region.cells,road,stations,climbs,terrainOriginEPSG2154,terrainOriginEPSG28992,terrainOriginEPSG25832,h:heights,
+ const real={name:entry.name,simulation,loop,loopSeam:closed?.seam??null,size:region.cells*region.step,cells:region.cells,road,stations,climbs,terrainOriginEPSG2154,terrainOriginEPSG28992,terrainOriginEPSG25832,h:heights,
   osm:emptyOSM(),credit:'Virtuele route · Copernicus DEM · kaartbronnen in routebibliotheek'};
  real.wood=()=>false;
  return real;
@@ -158,7 +161,7 @@ export async function loadSimulatedRouteRows(sourceRows,{fetcher=globalThis.fetc
     source:'Gesimuleerde rijroute',description:'Berijdbare simulatie op de bronkaart. Het wegdek, hoogteprofiel en de aankleding zijn virtueel aangevuld. Controleer echte wegen en bruggen afzonderlijk.',
     mapParts:source.mapParts,betaPackage:source.betaPackage,betaSources:source.betaSources,betaSourceOffer:source.betaSourceOffer,
     profile:inclineSeries(entry.distanceMeters,d=>sampleProfile(profile,d,entry.distanceMeters)),climbs:[],
-    rideOptions:{canSetRoundGoal:false,connectionIds:[]}});
+    rideOptions:{canSetRoundGoal:isSimulatedLoopId(entry.id),connectionIds:[]}});
   }
  }
  for(const spec of SIMULATED_EXTRA_ROUTES){

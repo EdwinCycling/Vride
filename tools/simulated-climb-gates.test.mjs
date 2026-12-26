@@ -42,8 +42,8 @@ test('real simulation loader exposes gates to existing ride HUD; measured attemp
  const start=html.indexOf('let simulatedClimbTracker=null'),end=html.indexOf('function updateWorldClimbDisplay(force = false)');
  assert(start>0&&end>start);
  const hud=[],activity={climbResults:[]},st={s:0},window={icsaActivity:activity,ICSA_I18N:{language:'nl'},icsaElapsed:()=>t};let t=0;
- const make=new Function('real','window','st','SIM_ROUTE_ID','simulatedStations','climbEventHud','createClimbTracker','summarizeClimbTelemetry','telemetry',html.slice(start,end)+'return updateSimulatedClimbDisplay;');
- const update=make(real,window,st,id,real.stations,{render:x=>hud.push(x)},createClimbTracker,summarizeClimbTelemetry,{samples:[]});
+ const make=new Function('real','window','st','SIM_ROUTE_ID','simulatedStations','climbEventHud','createClimbTracker','summarizeClimbTelemetry','telemetry','SIM_LOOP','simulatedCompletedLaps',html.slice(start,end)+'return updateSimulatedClimbDisplay;');
+ const update=make(real,window,st,id,real.stations,{render:x=>hud.push(x)},createClimbTracker,summarizeClimbTelemetry,{samples:[]},false,0);
  const tick=(s,elapsed)=>{st.s=s;t=elapsed;update(true);return hud.at(-1);};
  assert.equal(tick(c.startMeters-1,0).categoryLabel,'VIRTUELE KLIM');
  tick(c.startMeters+1,1);assert.equal(activity.climbResults.length,0);

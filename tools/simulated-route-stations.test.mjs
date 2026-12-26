@@ -62,7 +62,7 @@ test('road contact, index and cut clearance use one row and inverse station in b
 
 test('ride runtime uses the simulation-only map for progress, grade, road structures, detail and ETA',async()=>{
  const html=await readFile(new URL('../ride.html',import.meta.url),'utf8');
- for(const phrase of ['SIM_ROUTE ? real.stations : null', 'SIM_ROUTE ? simulatedStations.gradeAt', 'if(SIM_ROUTE)return simulatedStations.rowAtStation(s)', 'if(SIM_ROUTE)return simulatedStations.elevationAt(s)', 'segmentProgressMeters:simulatedStations.stationAtRow(i)', 'LEN,simulatedStations.stationAtRow)', 'Math.round(simulatedStations.rowAtStation(p.segmentProgressMeters))', 'if(SIM_ROUTE)return simulatedStations.elevationAt(driven)', 'SIM_ROUTE?simulatedStations.stationAtRow(b)'])assert(html.includes(phrase),phrase);
+ for(const phrase of ['SIM_ROUTE ? real.stations : null', 'SIM_ROUTE ? simulatedStations.gradeAt', 'if(SIM_ROUTE)return simulatedStations.rowAtStation(s)', 'if(SIM_ROUTE)return simulatedStations.elevationAt(s)', 'segmentProgressMeters:simulatedStations.stationAtRow(i)', 'LEN,simulatedStations.stationAtRow,{loop:SIM_LOOP})', 'Math.round(simulatedStations.rowAtStation(p.segmentProgressMeters))', 'if(SIM_ROUTE)return simulatedStations.elevationAt(driven)', 'SIM_ROUTE?simulatedStations.stationAtRow(b)'])assert(html.includes(phrase),phrase);
  assert(html.includes('renderRowAtStation(s)/(N-1)'),'contact uses mapped rendered row ratio');
  assert(html.includes('fraction = renderRowAtStation(pos)'),'corner preview uses same station map');
  assert(html.includes('sourceElevationAt(distance)??routePolylineElevation'),'climb detail follows shared elevation');

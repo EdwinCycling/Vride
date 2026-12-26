@@ -1,6 +1,6 @@
-const CACHE = 'icsa-shell-v326';
+const CACHE = 'icsa-shell-v327';
 const SHELL = [
-  '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-routes.mjs?v=7', '/assets/simulated-climb-gates.mjs?v=1', '/assets/simulated-road-structures.mjs?v=2',
+  '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-routes.mjs?v=8', '/assets/simulated-loop.mjs?v=1', '/assets/simulated-climb-gates.mjs?v=1', '/assets/simulated-road-structures.mjs?v=3',
   '/assets/simulated-pordoi.mjs?v=1', '/assets/simulated-pordoi-source.mjs?v=1', '/assets/beta-route-packages/sellaronda/pordoi-scenery.mjs',
   '/assets/simulated-coast-harbour.mjs?v=1', '/assets/simulated-coast-harbour-source.mjs?v=1',
   '/assets/simulated-huez-scenery.mjs?v=1', '/assets/simulated-huez-source.mjs?v=1', '/assets/beta-route-packages/france/scene/huez-church.mjs', '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs', '/assets/beta-route-packages/france/sella/sella-roof-facets.mjs', '/assets/beta-route-packages/france/croix/summit-monument.mjs', '/assets/ride-bird-batching.js',
