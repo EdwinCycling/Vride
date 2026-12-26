@@ -20,7 +20,7 @@ import { createOwnerFtpHistoryStore } from './owner-ftp-history.mjs';
 import { createOwnerTrainingPlanStore } from './owner-training-plan.mjs';
 import { createOwnerNativeEvidenceStore } from './owner-native-measured-evidence.mjs';
 import { nextRevision, planStartupSync } from './storage-policy.mjs';
-import { createCloudStorageWatcher } from './cloud-storage-watcher.mjs';
+import { createCloudStorageWatcher, cloudStatusAfterOperation } from './cloud-storage-watcher.mjs';
 import { MAX_LOGIN_AGE_MS, loginSessionExpiresAt } from './session-policy.mjs';
 
 export const SDK_VERSION = '13.4.0';
@@ -322,7 +322,7 @@ export function watchUserStorage(uid) {
     writeValue: (key, value, expectedRevision) => writeCloudValue(uid, key, value, { expectedRevision }),
     saveRevision: (key, revision) => saveRevision(uid, key, revision),
     dispatch: detail => {
-      window.vrideCloudStatus = detail;
+      window.vrideCloudStatus = cloudStatusAfterOperation(window.vrideCloudStatus, detail);
       window.dispatchEvent(new CustomEvent('vride-cloud-status', { detail }));
     },
     subscribe: listener => window.addEventListener('vride-local-storage-changed', listener),

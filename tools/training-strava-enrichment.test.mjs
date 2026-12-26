@@ -24,7 +24,7 @@ test('Training studio uses archive Strava rides plus persisted Strava efforts fr
  assert.equal(activities[0].activity.weightedAveragePowerWatts,205);
  const view=buildTrainingView({asOfDay:'2026-12-25',weekContaining:'2026-12-20',ftpTimeline:[{effectiveAt:'2026-01-01T00:00:00.000Z',watts:250}],measuredActivities:activities,selectedEffortRideId:'strava-export-11'});
  assert.equal(view.invalid,0);
- assert.equal(view.measuredCount,2);
+ assert.equal(view.measuredCount,0);
  assert.equal(view.records.find(r=>r.durationSeconds===300).watts,310);
  assert.equal(view.records.find(r=>r.durationSeconds===300).rideId,'strava-export-11');
  assert.equal(view.rideDrilldown.selected.id,'strava-export-11');
@@ -37,10 +37,10 @@ test('native measured rides keep working next to Strava summary rides',()=>{
  const native={id:'ride-1797750000000',day:'2026-12-20',activity:{startedAt:'2026-12-20T08:00:00.000Z',activeDurationSeconds:3,segments:[{startSecond:0,durationSeconds:3,source:'power-meter',watts:[200,210,220]}]}};
  const view=buildTrainingView({asOfDay:'2026-12-25',weekContaining:'2026-12-20',measuredActivities:[native,...strava]});
  assert.equal(view.invalid,0);
- assert.equal(view.measuredCount,2);
+ assert.equal(view.measuredCount,1);
 });
 
-test('insights source exposes persisted Strava enrichment and loadDetails skips stored rides',async()=>{
+test('insights source exposes persisted efforts and checks legacy rides for missing sensor data',async()=>{
  const rows=[ride('strava-export-11'),ride('strava-export-12')];
  const requested=[];
  const source=createTrainingInsightsSource({getOwner:()=>'owner-a',getRides:async()=>rows,discoverYears:async()=>[2026],loadYears:async()=>{},
@@ -53,7 +53,7 @@ test('insights source exposes persisted Strava enrichment and loadDetails skips 
  const insights=buildTrainingInsights({rows:snapshot.rows,asOfDay:snapshot.asOfDay,activities:snapshot.measuredActivities,archiveComplete:true});
  assert.equal(insights.profile.points.find(p=>p.seconds===300).all,310);
  const details=await source.loadDetails({startDay:'2026-01-01',endDay:'2026-12-25',types:['outdoor']});
- assert.deepEqual(requested,['12']);
+ assert.deepEqual(requested,['11','12']);
  assert.ok(details.activities.some(a=>a.id==='strava-export-11'));
  assert.equal(details.persisted,1);
 });

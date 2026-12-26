@@ -3,6 +3,8 @@
  * Only derived values are used: best power efforts, climbs, place/weather checkpoints
  * and the archive summary (moving time, average / weighted power). No streams. */
 
+import {readTrainingSensors} from './strava-training-sensors.mjs';
+
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const nonneg=x=>finite(x)&&x>=0?x:null;
 export const STRAVA_TRAINING_KIND='strava-enrichment';
@@ -31,11 +33,23 @@ export function stravaInsightActivities(rows,results){
   if(!stravaRow(row)||typeof row.day!=='string')continue;
   const result=byId.get(row.id);if(!result)continue;
   const powerEfforts=effortsOf(result).map(({durationSeconds,watts})=>({durationSeconds,watts}));
-  if(!powerEfforts.some(e=>e.watts!==null))continue;
+  const sensors=readTrainingSensors(result.trainingSensors,row.movingSeconds);
+  if(!sensors&&!powerEfforts.some(e=>e.watts!==null))continue;
   out.push({id:row.id,day:row.day,activity:{startedAt:row.startedAt,activeDurationSeconds:nonneg(row.movingSeconds),
-   zoneBasis:'strava-derived-efforts',kind:STRAVA_TRAINING_KIND,heartRateSamples:[],powerSamples:[],powerEfforts,normalizedPowerWatts:null}});
+   zoneBasis:'stream-interval-estimate',kind:STRAVA_TRAINING_KIND,heartRateSamples:sensors?.heartRate??[],powerSamples:sensors?.power??[],powerEfforts,normalizedPowerWatts:null}});
  }
  return out;
+}
+
+/** Combine stored efforts with newly loaded sensor intervals without discarding either. */
+export function mergeStravaInsightActivities(stored,live){
+ const merged=new Map(stored.map(a=>[a.id,a]));
+ for(const a of live){const prior=merged.get(a.id);if(!prior){merged.set(a.id,a);continue;}
+  const efforts=new Map((prior.activity.powerEfforts??[]).map(e=>[e.durationSeconds,e]));
+  for(const e of a.activity.powerEfforts??[])if(e.watts!==null&&e.watts!==undefined)efforts.set(e.durationSeconds,e);
+  merged.set(a.id,{...a,activity:{...prior.activity,...a.activity,powerEfforts:[...efforts.values()].sort((x,y)=>x.durationSeconds-y.durationSeconds)}});
+ }
+ return [...merged.values()];
 }
 
 /** Training studio activities for every archive Strava ride (summary), enriched with
@@ -51,11 +65,11 @@ export function stravaTrainingActivities(rides,results,{dayOf}={}){
   const sm=ride.summaryMetrics&&typeof ride.summaryMetrics==='object'?ride.summaryMetrics:{};
   const avg=nonneg(sm.averagePower??ride.averagePower),weighted=nonneg(sm.weightedAveragePower??ride.weightedAveragePower);
   const result=byId.get(ride.id),powerEfforts=effortsOf(result);
-  if(avg===null&&weighted===null&&!powerEfforts.some(e=>e.watts!==null))continue;
   const day=typeof dayOf==='function'?dayOf(ride):null;if(typeof day!=='string')continue;
   seen.add(ride.id);
   out.push({id:ride.id,day,activity:{kind:STRAVA_TRAINING_KIND,startedAt:new Date(ride.startedAt).toISOString(),
    activeDurationSeconds:Math.round(seconds),averagePowerWatts:avg,weightedAveragePowerWatts:weighted,powerEfforts,
+   ...(()=>{const s=readTrainingSensors(result?.trainingSensors,seconds);return {powerSamples:s?.power??[],heartRateSamples:s?.heartRate??[]};})(),
    enriched:!!result,type}});
  }
  return out;

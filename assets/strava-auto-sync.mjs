@@ -1,5 +1,7 @@
-import {stravaAnalysisCandidate,stravaAnalysisRow,stravaRideType,summarizeStravaStreams,nextStravaWindow} from './strava-stream-analysis.mjs?v=2';
+import {stravaAnalysisCandidate,stravaAnalysisRow,stravaRideType,summarizeStravaStreams,nextStravaWindow} from './strava-stream-analysis.mjs?v=3';
 import {stravaCheckpointColumns} from './strava-enrichment-columns.mjs';
+import {TRAINING_SENSOR_VERSION,readTrainingSensors} from './strava-training-sensors.mjs';
+export const TRAINING_SENSOR_UPGRADE_BATCH=25;
 
 /**
  * Fully automatic Strava processing while the app is open and Strava sync is on.
@@ -258,8 +260,9 @@ export function createDurableAutoStore({local=createIdbAutoStore(),cloud=null,ba
         if(!mine){await local.put(owner,entry);continue;}
         if(mine.fingerprint===entry.fingerprint){
           // Same ride version: keep whichever side has the usable analysis / newer check.
-          if(!mine.analysis&&entry.analysis)await local.put(owner,entry);
-          else if(checkedTime(mine)>checkedTime(entry)||(mine.analysis&&!entry.analysis)){const p=toCloudEnrichment(mine);if(p)putsFor(owner).set(mine.id,p);}
+          const mineSensors=mine.analysis?.trainingSensors?.version===TRAINING_SENSOR_VERSION,remoteSensors=entry.analysis?.trainingSensors?.version===TRAINING_SENSOR_VERSION;
+          if((!mine.analysis&&entry.analysis)||(!mineSensors&&remoteSensors&&entry.analysis))await local.put(owner,entry);
+          else if((mineSensors&&!remoteSensors)||checkedTime(mine)>checkedTime(entry)||(mine.analysis&&!entry.analysis)){const p=toCloudEnrichment(mine);if(p)putsFor(owner).set(mine.id,p);}
           continue;
         }
         if(checkedTime(mine)>checkedTime(entry)){const p=toCloudEnrichment(mine);if(p)putsFor(owner).set(mine.id,p);}
@@ -447,7 +450,11 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       }
       if(purge.length){try{await store.remove(uid,purge);}catch{}for(const id of purge)results.delete(id);}
       await refreshCoverage(uid,g,rows);publishCoverage(uid,g);
-      const pending=candidates.filter(r=>force||!fresh.has(r.id)).sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt)));
+      const newest=(a,b)=>String(b.startedAt).localeCompare(String(a.startedAt));
+      const missing=candidates.filter(r=>force||!fresh.has(r.id)).sort(newest);
+      // Upgrade older derived results after new rides, in bounded batches under the same sync consent and rate limits.
+      const upgrades=force?[]:candidates.filter(r=>{const e=fresh.get(r.id);return e?.analysis?.source==='strava-owner-streams'&&!e.unavailable&&!readTrainingSensors(e.analysis.trainingSensors,r.movingSeconds);}).sort(newest).slice(0,TRAINING_SENSOR_UPGRADE_BATCH);
+      const pending=[...missing,...upgrades];
       let processed=0,unavailable=0;
       const progress=(phase,extra={})=>publish(uid,g,{phase,scan,scanYear,processed,remaining:pending.length-processed,total:pending.length,unavailable,added:indexAdded,updated:indexUpdated,cached:fresh.size,...extra});
       for(const row of pending){
@@ -469,6 +476,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
         if(response&&!response.ok&&response.status!==404&&response.status>=500){
           progress('error',{error:'server',message:'Strava-details tijdelijk niet beschikbaar. Wordt automatisch hervat.'});schedule(uid,g,now()+5*60000);return;}
         const base={owner:uid,id:row.id,fingerprint:rideFingerprint(row),fetchedAt:now()};
+        const prior=!force?fresh.get(row.id):null;
         let entry;
         if(!response?.ok||!response.data?.activity||!response.data?.streams){
           // Missing streams/sensors: keep the gap explicit; no endless retries.
@@ -489,6 +497,11 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
           entry={...base,unavailable:!analysis,reason:analysis?null:'no-usable-streams',analysis,checkpoints,
             metadata:response.data.activity?.stravaDetailMetadata??null};
           if(!analysis)unavailable++;
+        }
+        if(prior?.analysis){
+          // Preserve existing efforts, place and weather when a legacy stream can no longer be fetched.
+          const trainingSensors=entry.analysis?.trainingSensors??{version:TRAINING_SENSOR_VERSION,heartRate:[],power:[],unavailable:true};
+          entry={...prior,...base,unavailable:false,reason:null,analysis:{...prior.analysis,...(entry.analysis??{}),trainingSensors},checkpoints:prior.checkpoints,metadata:prior.metadata};
         }
         try{await store.put(uid,entry);}catch{}
         if(!active(uid,g))return;

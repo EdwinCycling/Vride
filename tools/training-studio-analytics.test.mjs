@@ -17,8 +17,8 @@ test('calendar windows cross years and aggregate only measured rides through the
  assert.equal(result.days.length,7);assert.equal(result.weeks.length,8);
  assert.equal(result.weeks[0].startDay,'2025-11-17');assert.equal(result.weeks[0].endDay,'2025-11-23');
  assert.equal(result.weeks.at(-1).startDay,'2026-01-05');assert.equal(result.weeks.at(-1).endDay,'2026-01-11');
- assert.deepEqual(result.days[0],{startDay:'2026-01-05',endDay:'2026-01-05',plannedCount:1,plannedSeconds:1200,plannedLoad:20,observedRideCount:2,observedActiveSeconds:1600,observedMeasuredSeconds:1300,observedLoad:18,loadRideCount:1,candidateCount:3});
- assert.deepEqual(result.weeks.at(-1),{startDay:'2026-01-05',endDay:'2026-01-11',plannedCount:2,plannedSeconds:1800,plannedLoad:25,observedRideCount:2,observedActiveSeconds:1600,observedMeasuredSeconds:1300,observedLoad:18,loadRideCount:1,candidateCount:3});
+ assert.deepEqual(result.days[0],{startDay:'2026-01-05',endDay:'2026-01-05',plannedCount:1,plannedSeconds:1200,plannedLoad:20,observedRideCount:2,observedActiveSeconds:1600,observedMeasuredSeconds:1300,observedEstimatedSeconds:null,observedLoad:18,loadRideCount:1,candidateCount:3});
+ assert.deepEqual(result.weeks.at(-1),{startDay:'2026-01-05',endDay:'2026-01-11',plannedCount:2,plannedSeconds:1800,plannedLoad:25,observedRideCount:2,observedActiveSeconds:1600,observedMeasuredSeconds:1300,observedEstimatedSeconds:null,observedLoad:18,loadRideCount:1,candidateCount:3});
  assert.equal(result.days[3].observedRideCount,0);assert.equal(result.days[3].observedLoad,null);assert.equal(result.days[3].candidateCount,null);
 });
 

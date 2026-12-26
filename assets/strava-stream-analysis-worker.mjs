@@ -1,4 +1,4 @@
-import {summarizeStravaStreams} from './strava-stream-analysis.mjs?v=2';
+import {summarizeStravaStreams} from './strava-stream-analysis.mjs?v=3';
 self.onmessage=({data})=>{
  const {requestId,row,response}=data??{};
  try{self.postMessage({requestId,result:summarizeStravaStreams(row,response)});}

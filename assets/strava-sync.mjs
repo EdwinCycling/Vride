@@ -1,4 +1,4 @@
-import {autoSyncTileText,enrichmentTileLine} from './strava-auto-sync.mjs?v=6';
+import {autoSyncTileText,enrichmentTileLine} from './strava-auto-sync.mjs?v=7';
 /**
  * Strava ride sync client. The server owns tokens, the resumable checkpoint and
  * all database writes; this module only paces page requests and reports results.

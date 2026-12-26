@@ -1,5 +1,11 @@
-const CACHE = 'icsa-shell-v324';
+const CACHE = 'icsa-shell-v325';
 const SHELL = [
+  '/assets/strava-sync.mjs?v=12', '/assets/strava-auto-sync.mjs?v=7',
+  '/assets/strava-stream-analysis.mjs', '/assets/strava-stream-analysis.mjs?v=3',
+  '/assets/strava-stream-analysis-manager.mjs?v=3', '/assets/strava-stream-analysis-worker.mjs?v=3',
+  '/assets/strava-training-sensors.mjs', '/assets/training-strava-enrichment.mjs', '/assets/training-strava-enrichment.mjs?v=2',
+  '/assets/training-insights-details.mjs?v=3', '/assets/training-ui.mjs?v=14',
+  '/assets/training-ui-model.mjs?v=4', '/assets/training-studio-analytics.mjs?v=2',
   '/assets/ride-weather.mjs', '/assets/ride-weather-effects.mjs', '/assets/ride-render-guard.mjs',
   '/assets/ride-hud-layout.css?v=12', '/assets/ride-hud-layout.js?v=6',
   '/assets/ride-time.js?v=3', '/assets/ride-time-scene.js?v=6',

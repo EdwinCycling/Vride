@@ -1,3 +1,12 @@
+// Successful per-key operations do not change whether the account is ready.
+export function cloudStatusAfterOperation(previous,operation){
+  if(operation?.state==='saved'||operation?.state==='local-delete'){
+    if(operation.state==='saved'&&previous?.state==='error'&&previous.key===operation.key)return {state:'ready'};
+    return previous;
+  }
+  return operation;
+}
+
 export function createCloudStorageWatcher({
   keys,
   readValue,

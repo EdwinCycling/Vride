@@ -2090,9 +2090,9 @@ import { planAlpineGroves } from './assets/alpine-woodland.mjs?v=1';
 import { planRegionalWoodland, planRegionalFieldMargins } from './assets/regional-woodland.mjs?v=2';
 import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from './assets/strava-sahara.js?v=1';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
-import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=11';
-import { createStravaAutoSync, createIdbAutoStore, createDurableAutoStore, createCloudEnrichmentClient, enrichmentBreakdown, enrichmentTileLine } from './assets/strava-auto-sync.mjs?v=6';
-import { stravaTrainingActivities, storedStravaEnrichmentHtml } from './assets/training-strava-enrichment.mjs?v=1';
+import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=12';
+import { createStravaAutoSync, createIdbAutoStore, createDurableAutoStore, createCloudEnrichmentClient, enrichmentBreakdown, enrichmentTileLine } from './assets/strava-auto-sync.mjs?v=7';
+import { stravaTrainingActivities, storedStravaEnrichmentHtml } from './assets/training-strava-enrichment.mjs?v=2';
 import {createStravaMapFeed,STRAVA_MAP_CONSENT} from './assets/strava-map-feed.mjs';
 import {createIndianaBackground} from './assets/indiana-background.mjs';
 import {createOwnerOriginalImportJob,createOwnerOriginalControlStore} from './assets/owner-original-import-job.mjs?v=1';
@@ -13331,7 +13331,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   let analysisWorkspace=null,analysisResultOpen=false,analysisHistoryReturn=false,trainingInsightsSource=null;
   async function getTrainingInsightsSource(){
     if(PRIVATE_SOURCE_QA||testTrainerEnabled)return null;
-    if(!trainingInsightsSource){const {createTrainingInsightsSource}=await import('./assets/training-insights-details.mjs?v=2');
+    if(!trainingInsightsSource){const {createTrainingInsightsSource}=await import('./assets/training-insights-details.mjs?v=3');
       trainingInsightsSource ||= createTrainingInsightsSource({getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,
         discoverYears:()=>archiveHistory.discoverYears(),loadYears:years=>archiveHistory.loadYears(years),
         loadFtp:uid=>{if(uid!==window.vrideAccountUid)throw Error('Account changed');return window.vrideFirebaseAuth.getOwnerFtpHistory(uid).loadTimeline();},
@@ -13578,30 +13578,40 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     }catch{ /* The existing analysis view reports unavailable ride details. */ }
   }
   const trainingContext=generation=>({accountUid:window.vrideAccountUid??null,user:window.vrideFirebaseAuth?.auth?.currentUser,cloudState:window.vrideCloudStatus?.state,readyUid:sessionStorage.getItem('vride-firebase-ready'),privateQa:PRIVATE_SOURCE_QA,testTrainer:testTrainerEnabled,generationCurrent:generation===trainingGeneration,firebase:window.vrideFirebaseAuth});
-  function resetTrainingWorkspace(){++trainingGeneration;trainingWorkspace?.close();trainingWorkspace=null;trainingWorkspaceOwner=null;$('trainingWorkspaceHost').replaceChildren();}
+  function resetTrainingWorkspace(){nativeTrainingCache=null;++trainingGeneration;trainingWorkspace?.close();trainingWorkspace=null;trainingWorkspaceOwner=null;$('trainingWorkspaceHost').replaceChildren();}
   // Training studio: native measured vRide rides plus every archive Strava ride, enriched with the
   // durably stored (Firestore-backed) Strava efforts from the automatic background sync.
   const trainingLocalDay=value=>{const d=new Date(value);return Number.isFinite(+d)?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:null;};
+  let nativeTrainingCache=null;
   async function loadTrainingStudioData(scope){
-    const uid=scope.owner;let base={};
-    if(typeof scope.loadTrainingData==='function')base=(await scope.loadTrainingData())??{};
+    const uid=scope.owner;let base={},nativeOk=true;
     if(!uid||uid!==(window.vrideAccountUid??null)||PRIVATE_SOURCE_QA||testTrainerEnabled)return base;
+    if(typeof scope.loadTrainingData==='function'){
+      // Strava updates arrive in batches. Reuse the native evidence read while its index is unchanged.
+      const nativeIndex=localHistoryRows().filter(r=>/^ride-\d{13}$/.test(r.id)).map(r=>[r.id,r.startedAt,r.nativeMeasurementExpected,r.durationSeconds,r.archiveDeletedPending]);
+      const key=JSON.stringify([uid,trainingLocalDay(new Date()),nativeIndex]);
+      if(nativeTrainingCache?.key!==key)nativeTrainingCache={key,promise:scope.loadTrainingData()};
+      const entry=nativeTrainingCache;
+      try{base=(await entry.promise)??{};}catch{nativeOk=false;if(nativeTrainingCache===entry)nativeTrainingCache=null;}
+    }
+    if(uid!==(window.vrideAccountUid??null))throw Error('Account changed while loading training data.');
     let strava=[],archiveOk=true;
     try{const years=await archiveHistory.discoverYears();await archiveHistory.loadYears(years);}catch{archiveOk=false;}
     if(uid!==(window.vrideAccountUid??null))throw Error('Account changed while loading training data.');
     try{strava=stravaTrainingActivities(refreshHistoryRows(),stravaAutoSync.getResults(uid),{dayOf:ride=>trainingLocalDay(ride.startedAt)});}
-    catch(e){console.warn('Strava training data unavailable:',e?.message);strava=[];}
+    catch{archiveOk=false;}
     const native=Array.isArray(base.measuredActivities)?base.measuredActivities:[];
-    const ids=new Set(native.map(a=>a?.id));
-    const extra=strava.filter(a=>!ids.has(a.id));
+    const ids=new Set(native.map(a=>a?.id)),extra=strava.filter(a=>!ids.has(a.id));
     const enriched=extra.filter(a=>a.activity?.enriched).length;
-    const note=extra.length?` Daarnaast ${extra.length} Strava-rit(ten) uit je accountarchief, waarvan ${enriched} met opgeslagen Strava-verrijking (beste vermogens). Strava-belasting is een schatting uit gewogen of gemiddeld vermogen en je historische FTP.`:(archiveOk?'':' Het Strava-archief kon niet volledig worden geladen.');
-    return {...base,measuredActivities:[...native,...extra],coverageLabel:[base.coverageLabel,note].filter(Boolean).join('')||null};
+    const notes=[base.coverageLabel,!nativeOk?'vRide-meetreeksen konden niet worden geladen.':null,
+      !archiveOk?'Het Strava-archief kon niet volledig worden geladen.':null,
+      extra.length?extra.length+' Strava-rit(ten) uit het accountarchief, waarvan '+enriched+' met opgeslagen beste inspanningen. Strava-belasting is een schatting uit samenvattingsvermogen en historische FTP.':null];
+    return {...base,measuredActivities:[...native,...extra],coverageLabel:notes.filter(Boolean).join(' ')||null};
   }
-  window.addEventListener('vride-strava-auto-results',event=>{const uid=window.vrideAccountUid??null;if(!uid||event.detail?.uid!==uid)return;trainingInsightsSource?.reset();analysisWorkspace?.invalidate();if(trainingWorkspace?.isOpen())void trainingWorkspace.refresh?.();renderStoredStravaEnrichment(activityResult);});
-  $('openTrainingWorkspace').onclick=async()=>{if(trainingOpening||trainingWorkspace?.isOpen())return;trainingOpening=true;const generation=trainingGeneration;try{const [{createTrainingPanel},{createOwnerTrainingDataLoader},{createTrainingLaunchScope,resolveTrainingOwner}]=await Promise.all([import('./assets/training-ui.mjs?v=13'),import('./assets/owner-training-data.mjs?v=3'),import('./assets/owner-training-launcher.mjs')]);if(generation!==trainingGeneration)return;const owner=resolveTrainingOwner(trainingContext(generation));if(trainingWorkspace&&trainingWorkspaceOwner!==owner){trainingWorkspace.close();trainingWorkspace=null;$('trainingWorkspaceHost').replaceChildren();}if(!trainingWorkspace){const scope=createTrainingLaunchScope({getContext:()=>trainingContext(generation),createOwnerTrainingDataLoader,listNativeRides:()=>localHistoryRows()});const insightsSource=scope.owner?await getTrainingInsightsSource():null;if(generation!==trainingGeneration)return;trainingWorkspaceOwner=scope.owner;trainingWorkspace=createTrainingPanel({host:$('trainingWorkspaceHost'),...scope,loadTrainingData:scope.owner?()=>loadTrainingStudioData(scope):undefined,insightsSource,openInsightRide:openTrainingInsightRide});}await trainingWorkspace.open();if(generation===trainingGeneration&&trainingWorkspace?.isOpen())maybeShowStravaUnsyncedModal('training');}catch(e){console.warn('Training workspace unavailable:',e.message);}finally{trainingOpening=false;}};
+  window.addEventListener('vride-strava-auto-results',event=>{const uid=window.vrideAccountUid??null;if(!uid||event.detail?.uid!==uid)return;trainingInsightsSource?.invalidate();analysisWorkspace?.invalidate();if(trainingWorkspace?.isOpen())void trainingWorkspace.refresh?.();renderStoredStravaEnrichment(activityResult);});
+  $('openTrainingWorkspace').onclick=async()=>{if(trainingOpening||trainingWorkspace?.isOpen())return;trainingOpening=true;const generation=trainingGeneration;try{const [{createTrainingPanel},{createOwnerTrainingDataLoader},{createTrainingLaunchScope,resolveTrainingOwner}]=await Promise.all([import('./assets/training-ui.mjs?v=14'),import('./assets/owner-training-data.mjs?v=3'),import('./assets/owner-training-launcher.mjs')]);if(generation!==trainingGeneration)return;const owner=resolveTrainingOwner(trainingContext(generation));if(trainingWorkspace&&trainingWorkspaceOwner!==owner){trainingWorkspace.close();trainingWorkspace=null;$('trainingWorkspaceHost').replaceChildren();}if(!trainingWorkspace){const scope=createTrainingLaunchScope({getContext:()=>trainingContext(generation),createOwnerTrainingDataLoader,listNativeRides:()=>localHistoryRows()});const insightsSource=scope.owner?await getTrainingInsightsSource():null;if(generation!==trainingGeneration)return;trainingWorkspaceOwner=scope.owner;trainingWorkspace=createTrainingPanel({host:$('trainingWorkspaceHost'),...scope,loadTrainingData:scope.owner?()=>loadTrainingStudioData(scope):undefined,insightsSource,openInsightRide:openTrainingInsightRide});}await trainingWorkspace.open();if(generation===trainingGeneration&&trainingWorkspace?.isOpen())maybeShowStravaUnsyncedModal('training');}catch(e){console.warn('Training workspace unavailable:',e.message);}finally{trainingOpening=false;}};
   window.addEventListener('vride-auth-state-changing',resetTrainingWorkspace);
-  window.addEventListener('vride-cloud-status',event=>{if(trainingWorkspaceOwner&&event.detail?.state==='error')resetTrainingWorkspace();});
+  window.addEventListener('vride-cloud-status',event=>{if(trainingWorkspaceOwner&&['error','conflict'].includes(event.detail?.state))resetTrainingWorkspace();});
   let exploreWorkspace=null, exploreOpening=false;
   $('openExploreWorkspace').onclick=async()=>{if(exploreOpening||$('exploreWorkspaceDialog').open)return;exploreOpening=true;const d=$('exploreWorkspaceDialog');try{const ownerId=window.vrideAccountUid??null;const {mountExploreHub}=await import('./assets/explore-hub.mjs?v=7');if(ownerId!==(window.vrideAccountUid??null))return;exploreWorkspace=mountExploreHub(d,{ownerId,getOwner:()=>window.vrideAccountUid??null,allowOfflineOsmRegion:QA_OFFLINE_OSM,allowOwnerOriginalGpx:!!ownerId,initialMode:'map',allowSyntheticPreview:QA_OFFLINE_OSM,stravaMapFeed,connectStravaMap,checkStravaMap:()=>refreshStravaSettingsStatus(),listActivities:async()=>{if(!ownerId||ownerId!==(window.vrideAccountUid??null))throw Error('Account changed');if(!PRIVATE_SOURCE_QA)await archiveHistory.loadYears(archiveHistory.supportedYears());if(ownerId!==(window.vrideAccountUid??null))throw Error('Account changed');return refreshHistoryRows();},onClose:()=>d.close()});d.showModal();}catch(e){exploreWorkspace?.destroy();exploreWorkspace=null;console.warn('Explore workspace unavailable:',e.message);}finally{exploreOpening=false;}};
   $('exploreWorkspaceDialog').addEventListener('close',()=>{exploreWorkspace?.destroy();exploreWorkspace=null;});
@@ -13609,7 +13619,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   $('openRideHistory').onclick=()=>{void openAnalysisWorkspace().catch(error=>{console.warn('Analysis workspace could not open:',error.message);historyOpenedFor=window.vrideAccountUid??null;historyUI.open();if(!maybeShowStravaUnsyncedModal('analysis'))void stravaPreviewIntro.maybeShow(()=>$('rideHistoryDialog').open&&!$('stravaUnsyncedDialog').open);});};
   $('rideHistoryDialog').addEventListener('close',()=>{if(analysisHistoryReturn&&!historyResultOpen&&!$('activityResultsDialog').open){analysisHistoryReturn=false;void openAnalysisWorkspace({preserve:true,refresh:true});}});
   window.addEventListener('vride-auth-state-changing',()=>{analysisResultOpen=false;analysisHistoryReturn=false;analysisWorkspace?.reset();});
-  window.addEventListener('vride-local-storage-changed',event=>{if(event.detail?.key===ACTIVITY_KEY){trainingInsightsSource?.reset();analysisWorkspace?.invalidate();}});
+  window.addEventListener('vride-local-storage-changed',event=>{if(event.detail?.key===ACTIVITY_KEY){nativeTrainingCache=null;trainingInsightsSource?.reset();analysisWorkspace?.invalidate();if(trainingWorkspace?.isOpen())void trainingWorkspace.refresh();}});
   $('closeRideHistory').onclick=()=>$('rideHistoryDialog').close();
   const id=new URLSearchParams(location.search).get('activity');if(id){const a=activities.find(x=>x.id===id);if(a){$('activityResultsDialog').dataset.activity=a.id;landing.classList.add('hidden');showResult(a)}}
   const originalShowResult=showResult; // retain the selected saved activity for exports
