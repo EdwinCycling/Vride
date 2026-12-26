@@ -1,5 +1,8 @@
 {
   "nl": {
+    "Standing cockpit cue": "Staand fietsen in cockpit",
+    "Always animate": "Altijd animeren",
+    "High power zones raise the bars in POV. Auto follows the device's reduced-motion preference and shows a still cue when reduced motion is enabled.": "Hoge vermogenszones brengen het stuur omhoog in POV. Auto volgt de bewegingsvoorkeur van je apparaat en toont bij verminderde beweging een stilstaand stuur.",
     "Sunny": "Zonnig",
     "Drizzle": "Motregen",
     "Light rain": "Lichte regen",
@@ -2894,6 +2897,9 @@
     "Trainer, heart rate, display and sync": "Trainer, hartslag, weergave en sync"
   },
   "de": {
+    "Standing cockpit cue": "Wiegetritt im Cockpit",
+    "Always animate": "Immer animieren",
+    "High power zones raise the bars in POV. Auto follows the device's reduced-motion preference and shows a still cue when reduced motion is enabled.": "Hohe Leistungszonen heben den Lenker in der Fahreransicht an. Auto folgt der Bewegungseinstellung des Geräts und zeigt bei reduzierter Bewegung einen stillen Lenker.",
     "Sunny": "Sonnig",
     "Drizzle": "Nieselregen",
     "Light rain": "Leichter Regen",

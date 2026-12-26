@@ -1769,6 +1769,7 @@
         <div class="settings-grid">
           <div class="settings-group"><h3>Display &amp; atmosphere</h3><label>Language <select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label><label>Detail level <select id="detailLevel"><option value="basic">Basic</option><option value="advanced">Advanced</option><option value="pro">Pro</option></select></label><label>Power smoothing for derived metrics <select id="metricWindow"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><p class="device-note">The current normalized-power estimate uses only the latest 3–60 power samples. Rolling averages are selected separately for each metric.</p><label>Sound <input id="soundSetting" type="checkbox"></label><label>Weather <select id="weatherMode"><option value="golden">Golden</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="starry">Starry</option><option value="random">Random once</option><option value="cycling">Changing every 1–10 min</option></select></label><label id="telegrapheRainControl" hidden><span>Virtual summit rain (Télégraphe)</span> <input id="telegrapheRainSetting" type="checkbox"></label><label id="franceRouteWeatherControl" hidden><span>France QA route weather zones</span> <input id="franceRouteWeatherSetting" type="checkbox"></label><label><span data-i18n="Time and light">Time and light</span> <select id="rideTimeMode"><option value="standard" data-i18n="Current lighting">Current lighting</option><option value="real" data-i18n="Route local time">Route local time</option><option value="virtual" data-i18n="vRide day">vRide day</option><option value="dark" data-i18n="Dark Night">Dark Night</option></select></label><label>Left metrics sidebar <input id="metricsSidebar" type="checkbox"></label><label>Elevation card during ride <input id="elevationCardSetting" type="checkbox"></label></div>
           <div class="settings-group"><h3 data-outside-label="Outside weather">Outside weather</h3><label><input id="outsideWeatherEnabled" type="checkbox"><span data-outside-label="Allow city weather requests">Allow city weather requests</span></label><label><span data-outside-label="City">City</span> <input id="outsideWeatherCity" type="text" autocomplete="address-level2" maxlength="70" placeholder="Den Haag"></label><label><span data-outside-label="Country code">Country code</span> <input id="outsideWeatherCountry" type="text" autocomplete="country" maxlength="2" placeholder="NL"></label><p class="device-note" data-outside-label="Only city and country are used, never GPS or ride details. Separate from virtual weather.">Only city and country are used, never GPS or ride details. Separate from virtual weather.</p><span id="outsideWeatherSettingsStatus" class="device-note"></span><details id="outsideWeatherSourceDetails" hidden><summary data-outside-label="Weather source details">Weather source details</summary><p class="device-note" id="outsideWeatherSourceNote"></p></details></div>
+          <div class="settings-group"><h3>Standing cockpit cue</h3><select id="standingModeSetting" aria-label="Standing cockpit cue"><option value="auto">Auto</option><option value="on">Always animate</option><option value="off">Off</option></select><p class="device-note">High power zones raise the bars in POV. Auto follows the device's reduced-motion preference and shows a still cue when reduced motion is enabled.</p></div>
           <div class="settings-group"><h3>Ride start</h3><label><input id="startWhenPedaling" type="checkbox"> Start when power reaches a threshold</label><label>Power threshold (W) <input id="startPedalWatts" type="number" min="10" max="500" step="5"></label><p class="device-note">After you press Start ride, recording starts when power stays above this threshold for 2 seconds. You can start manually while waiting.</p></div>
           <div class="settings-group"><h3 data-i18n="Formats and units">Formats and units</h3>
 <label><span data-i18n="Date format">Date format</span><select id="rideDateFormat"><option value="dmy">DD-MM-YYYY</option><option value="ymd">YYYY-MM-DD</option><option value="mdy">MM/DD/YYYY</option></select></label>
@@ -2063,7 +2064,7 @@ import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=3';
 import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset } from './assets/ride-cornering.js?v=3';
-import { createCockpitEffortMotion } from './assets/cockpit-effort-motion.mjs';
+import { createCockpitEffortMotion, isCockpitTelemetryFresh } from './assets/cockpit-effort-motion.mjs?v=2';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=6';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
 import { makeOpenSky } from './assets/landscape-sky.js?v=2';
@@ -2237,7 +2238,7 @@ const DEFAULT_SETTINGS = {
   metricsSidebar: false, weather: 'golden', rideTimeMode: 'standard', liveProfile: 'rolling', lanePosition: 'center', windBeaufort: 1, windDirection: 'headwind', worldWindFrom: 'north',
   worldRaceFieldSize: 30, worldRacePredictability: 0.5, worldRaceRiderTypeEmphasis: 'balanced', worldRaceDraftingStrength: 1, worldRaceAttackIntensity: 0.5,
   externalConsent: true, elevationCard: true, metrics: ['power', 'avgPower', 'speed', 'cadence', 'heartRate', 'grade', 'elapsed', 'distance'],
-  handlebarCount: 2, handlebarMetrics: ['speed', 'power', 'elevation', 'best1m'],
+  standingMode: 'auto', handlebarCount: 2, handlebarMetrics: ['speed', 'power', 'elevation', 'best1m'],
   startWhenPedaling: true, startPedalWatts: 175, startWhenPedalingConfigured: false, outsideWeather: {enabled:false,city:'',country:''},
   birthYear: null, maxHeartRate: 190, maxHrSource: 'default', heartRateZones: null, powerZones: null, showZones: true,
   pacersEnabled: true, pacerPowerPercent: 100,
@@ -2260,6 +2261,7 @@ const loadSettings = () => {
   catch { return { ...DEFAULT_SETTINGS }; }
 };
 let settings = loadSettings();
+settings.standingMode = ['auto','on','off'].includes(settings.standingMode) ? settings.standingMode : 'auto';
 const initialBikeChoice = resolveRideBike(settings.bikeModel, settings.bikePaint);
 settings.bikeModel = initialBikeChoice.modelId; settings.bikePaint = initialBikeChoice.paintId;
 settings.graphicsDetail = migrateGraphicsDetail(settings, HARDWARE_PROFILE);
@@ -8760,6 +8762,7 @@ const openSettings = (options = {}) => {
   $('soundSetting').checked = settings.sound;
   $('weatherMode').value = settings.weather;
   syncOutsideWeatherSettings();
+  $('standingModeSetting').value = settings.standingMode;
   $('startWhenPedaling').checked = settings.startWhenPedaling;
   $('startPedalWatts').value = String(settings.startPedalWatts);
   $('metricsSidebar').checked = settings.metricsSidebar;
@@ -9880,6 +9883,7 @@ $('graphicsDetailSetting').onchange = event => {
   }
 };
 $('detailLevel').onchange = event => { settings.detail = event.target.value; saveSettings(); renderMetricChoices(); renderMetrics(); };
+$('standingModeSetting').onchange = event => { settings.standingMode = ['auto','on','off'].includes(event.target.value) ? event.target.value : 'auto'; saveSettings(); };
 $('handlebarMetricCount').onchange = event => {
   settings.handlebarCount = Math.max(1, Math.min(4, Number(event.target.value) || 2));
   saveSettings(); renderHandlebarChoices();
@@ -14555,8 +14559,10 @@ function tick() {
   const kappa=-(rider.tz*leanPoint.tx-rider.tx*leanPoint.tz)/cameraProbeDistance;
   const targetLean=Math.max(-.1,Math.min(.1,Math.atan(st.v*st.v*kappa/9.81)*.55));
   lean+=(targetLean-lean)*Math.min(1,dt*3);
-  const cockpitPowerFresh=telemetry.trainerPowerSeen&&Number.isFinite(telemetry.live.power)&&performance.now()-telemetry.wattsAt<=2600;
-  const cockpitMotion=cockpitEffortMotion.step({powerWatts:cockpitPowerFresh?telemetry.live.power:null,active:bikeAdvancing,cockpit:cameraViewIndex===0,reducedMotion:cockpitReduceMotion.matches,curvature:kappa,aheadCurvature:rideCornerPreview?.aheadCurvature??0,cornerTrimDecel:actualCornerTrimDecel,speedBeforeTrim:speedBeforeCornerTrim,speedAfterTrim:speedAfterCornerTrim,cadence:telemetry.live.cadence,dt});
+  const cockpitNow=performance.now();
+  const cockpitPowerFresh=telemetry.trainerPowerSeen&&Number.isFinite(telemetry.live.power)&&isCockpitTelemetryFresh(cockpitNow,telemetry.wattsAt,rawDt);
+  const cockpitCadenceFresh=isCockpitTelemetryFresh(cockpitNow,telemetry.warmupCadenceAt,rawDt,warmupCadenceFreshnessMs(telemetry.warmupCadenceSample,telemetry.sources.cadence));
+  const cockpitMotion=cockpitEffortMotion.step({powerWatts:cockpitPowerFresh?telemetry.live.power:null,powerZoneBounds:zoneThresholds('power'),active:bikeAdvancing,cockpit:cameraViewIndex===0,reducedMotion:cockpitReduceMotion.matches,standingMode:settings.standingMode,curvature:kappa,aheadCurvature:rideCornerPreview?.aheadCurvature??0,cornerTrimDecel:actualCornerTrimDecel,speedBeforeTrim:speedBeforeCornerTrim,speedAfterTrim:speedAfterCornerTrim,cadence:cockpitCadenceFresh?telemetry.warmupCadenceSample:null,dt:rawDt});
   rig.position.set(cockpitMotion.positionX,-.33+cockpitMotion.lift,-.5+cockpitMotion.closer);
   rig.rotation.set(0,cockpitMotion.yaw,cockpitMotion.roll);
   for(const lever of cockpitBrakeLevers)lever.rotation.x=-.26*cockpitMotion.brakeLever;
