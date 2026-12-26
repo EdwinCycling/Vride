@@ -1,9 +1,9 @@
 """Export only derived source QA mesh, never raw point cloud/ortho. Local ignored folder."""
 import argparse,pathlib,json,numpy as np,shutil
 from PIL import Image,ImageDraw
-p=argparse.ArgumentParser();p.add_argument('source',type=pathlib.Path);p.add_argument('repo',type=pathlib.Path);p.add_argument('--intervals',nargs='+',default=['west','bend']);args=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('source',type=pathlib.Path);p.add_argument('repo',type=pathlib.Path);p.add_argument('--intervals',nargs='+',default=['west','bend']);p.add_argument('--tag',default='');args=p.parse_args()
 for direction in args.intervals:
- data=np.load(args.source/(direction+'-full-width-source-proof.npz'));meta=json.loads(str(data['metadata']));assert meta['contact']['contactGate'] and meta['outerRawDTMSeamMaxM']<1e-8 and not meta['trainerEligible'];target=args.repo/'.vride-local'/('glandon-full-width-'+direction);target.mkdir(parents=True,exist_ok=True)
+ data=np.load(args.source/(direction+'-full-width-source-proof.npz'));meta=json.loads(str(data['metadata']));assert meta['contact']['contactGate'] and meta['outerRawDTMSeamMaxM']<1e-8 and not meta['trainerEligible'];target=args.repo/'.vride-local'/('glandon-full-width-'+direction+args.tag);target.mkdir(parents=True,exist_ok=True)
  for key,name in [('broad','broad.bin'),('camera','camera.bin')]:np.asarray(data[key],dtype='<f4').tofile(target/name)
  if 'adaptiveVertices' in data.files:
   np.asarray(data['adaptiveVertices'],dtype='<f4').tofile(target/'adaptive.bin');np.asarray(data['adaptiveIndices'],dtype='<u4').tofile(target/'adaptive-indices.bin')
@@ -23,6 +23,7 @@ for direction in args.intervals:
  # boundary vertices at 0.25m sample, every fourth to cover 1m seam.
  n=int(round(1/meta['renderGridM']));boundary=np.r_[fine[0,::n],fine[-1,::n],fine[::n,0],fine[::n,-1]];np.asarray(boundary,dtype='<f4').tofile(target/'seam-rays.bin');meta['seamRayCount']=len(boundary)
  (target/'meta.json').write_text(json.dumps(meta,indent=2));shutil.copyfile(args.repo/'tools'/'glandon-source-full-width-proof-template.html',target/'index.html');print(direction,target)
+
 
 
 
