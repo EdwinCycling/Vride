@@ -2167,7 +2167,7 @@ import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomW
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=36';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=6';
-import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport } from './assets/stelvio-road-support.js?v=13';
+import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport, clearRoadEarthFootprint } from './assets/stelvio-road-support.js?v=14';
 import { placePinePond } from './assets/pine-pond-placement.mjs?v=1';
 import { shapeStelvioValleyBedding } from './assets/stelvio-valley-bedding.mjs?v=1';
 import { softenStelvioReturnCliffs } from './assets/stelvio-return-cliffs.js?v=1';
@@ -4544,7 +4544,7 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs'):null;
-const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=10'):null;
+const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=11'):null;
 const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
   const horizontal=Math.hypot(T[i].x,T[i].z)||1;
   return {x:p.x,y:p.y,z:p.z,tx:T[i].x/horizontal,tz:T[i].z/horizontal,
@@ -5110,9 +5110,16 @@ if(SIM_ROUTE){
   const scenery=await import('./assets/simulated-scenery.mjs?v=2'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
   const plan=structures.planSimulatedBridges(rows,meshH);
   const rowAt=p=>Math.round(simulatedStations.rowAtStation(p.segmentProgressMeters));
+  // Derived cross-slope support is enabled only on the browser-verified Huez route family.
+  const huezEdgeSupport=/^sim-huez-classic-rifnel-(forward|reverse)$/.test(SIM_ROUTE_ID),downhillShoulderFills=new Map(),downhillFillAt=(i,side)=>{
+    if(!huezEdgeSupport)return null;
+    const key=i+':'+side;if(!downhillShoulderFills.has(key))downhillShoulderFills.set(key,structures.planSimulatedDownhillShoulderFill({points:P,rights:R,rows,ground:meshH,bridgePlan:plan,widths:simulatedWidths,index,clearFootprint:clearRoadEarthFootprint},i,side));return downhillShoulderFills.get(key);
+  };
   const supports=buildStelvioRoadSupports({samples:rows,index,groundHeight:meshH,additionalIds:['simulated'],
     subMeterContactIds:['simulated'],pavementVisible:(a,b)=>{
-      const i=rowAt(a),j=rowAt(b);return !plan.bridge[i]&&!plan.bridge[j]&&Math.max(plan.gaps[i],plan.gaps[j])>.15;
+      const i=rowAt(a),j=rowAt(b);if(!huezEdgeSupport)return !plan.bridge[i]&&!plan.bridge[j]&&Math.max(plan.gaps[i],plan.gaps[j])>.15;
+      if(!structures.simulatedEarthSupportSpan(P,R,meshH,plan,i,j))return false;
+      return Math.max(plan.gaps[i],plan.gaps[j])>.15 || (j===i+1&&!!(downhillFillAt(i,-1)||downhillFillAt(i,1)));
     }});
   for(const support of supports){
     const g=new THREE.BufferGeometry(),n=support.positions.length/3;
@@ -5135,7 +5142,7 @@ if(SIM_ROUTE){
   const roofSource=SIM_ROUTE&&real.terrainOriginEPSG2154?await import('./assets/simulated-france-tunnels.mjs?v=1'):null;
   const tunnelSourceGuard=roofSource?.planSimulatedFranceTunnelGuard(real.terrainOriginEPSG2154,P)??null;
   const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{tunnelSourceGuard,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,
-    terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,rimGrid:SIM_ROUTE&&real.terrainOriginEPSG2154?{x0:X0,z0:Z0,step:TC}:null,safeCutNormals:SIM_ROUTE&&(!!real.terrainOriginEPSG25832||!!real.terrainOriginEPSG2154),onCutFace:duneFacePlan?.onFace,cutRoundness:duneCover?(x,z)=>.84*(1-smooth(68,120,Math.hypot(x-duneCover.center[0],z-duneCover.center[1]))):null});
+    terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,fillGrid:huezEdgeSupport?{x0:X0,z0:Z0,step:TC}:null,downhillFill:huezEdgeSupport?downhillFillAt:null,rimGrid:SIM_ROUTE&&real.terrainOriginEPSG2154?{x0:X0,z0:Z0,step:TC}:null,safeCutNormals:SIM_ROUTE&&(!!real.terrainOriginEPSG25832||!!real.terrainOriginEPSG2154),onCutFace:duneFacePlan?.onFace,cutRoundness:duneCover?(x,z)=>.84*(1-smooth(68,120,Math.hypot(x-duneCover.center[0],z-duneCover.center[1]))):null});
   if(testTrainerEnabled)window.__roofStats={retained:cuts.tunnelCount,suppressed:cuts.suppressedRoofRows,names:cuts.sourceTunnelNames,sideGuard:tunnelSourceGuard?.audit?.()??null};
   const outsideCut=(x,z,padding)=>{
     if(harbourWaterPlan?.excludes(x,z,Math.max(8,padding)))return false;
