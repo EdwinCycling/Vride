@@ -27,10 +27,13 @@ def quintic(x,t,y,kind):
     p=a+b*u+c*u**2+D*u**3+E*u**4+F*u**5; dp=(b+2*c*u+3*D*u**2+4*E*u**3+5*F*u**4)/hh; d2=(2*c+6*D*u+12*E*u**2+20*F*u**3)/hh**2
     return p,dp,d2
 
-def main(root):
+def main(root,eastDir=None):
     a=np.load(root/'glandon-source-crown-profile-audit.npz'); q=np.load(root/'glandon-complaint-crown-173084.npz'); m=q['classification']==2; x=np.column_stack([q['x'][m],q['y'][m]]); z=q['z'][m]
     meta=json.load(open(root/'glandon-complaint-crown-survey-visual.json')); assert hashlib.sha256((root/'glandon-complaint-crown-173084.npz').read_bytes()).hexdigest()==meta['sourceCloudSHA256']
-    rs=json.load(open(root/'glandon-complaint-crown-direct-samples.json'))['rows']; ids=np.array([np.argmin(abs(a['station']-r['station']))for r in rs]); ds=a['source_station'][ids]; c0=a['source_coords'][ids]; plane=[]
+    rs=json.load(open(root/'glandon-complaint-crown-direct-samples.json'))['rows']; ids=np.array([np.argmin(abs(a['station']-r['station']))for r in rs])
+    if eastDir:
+        j=json.load(open(eastDir/'glandon-complaint-crown-439838-job.json')); file=eastDir/j['snapshot']; assert j['status']=='success' and not j['rateRestricted'] and hashlib.sha256(file.read_bytes()).hexdigest()==j['snapshotSha256']; east=np.load(file); m=east['classification']==2; x=np.r_[x,np.column_stack([east['x'][m],east['y'][m]])]; z=np.r_[z,east['z'][m]]; ids=np.r_[ids,np.flatnonzero((a['source_station']>6570)&(a['source_station']<6691))]
+    ds=a['source_station'][ids]; c0=a['source_coords'][ids]; plane=[]
     for i in ids:
         n=a['source_normals'][i]; xy=x-a['source_coords'][i]; c=xy@n;l=xy@np.array([n[1],-n[0]]);k=(abs(c)<1.5)&(abs(l)<1.5); A=np.column_stack([np.ones(sum(k)),l[k],c[k]]); v=z[k]; p=np.linalg.lstsq(A,v,rcond=None)[0]; e=v-A@p; spread=np.percentile(e,90)-np.percentile(e,10); assert spread<=.1 and np.all(np.histogram(c[k],bins=np.linspace(-1.5,1.5,7))[0]>=4);plane.append([p[0]+a['datum_shift'][i],p[2],spread])
     plane=np.array(plane); s=np.unique(np.r_[np.linspace(ds[0],ds[-1],int(np.ceil((ds[-1]-ds[0])/.025))+1),ds]); origin=c0[0].copy(); cx,cy=np.round(c0[len(c0)//2]).astype(int); base=round(plane[0,0]); c0=c0-origin; raw=np.column_stack([np.interp(s,ds,c0[:,j]) for j in range(2)]); rawline=LineString(c0); sourceN=np.column_stack([np.interp(s,ds,a['source_normals'][ids,j])for j in range(2)]); results=[]
@@ -43,7 +46,7 @@ def main(root):
             # Conservative nearest-axis bound accounts for 25mm sampling and local speed.
             edge_max=max(float(np.max(rawline.distance(points(e))))for e in edges); bound=edge_max+.025*float(max(speed))*(1+width/2*float(max(abs(curvature))))
             result[str(width)]={'maxEdgeDistanceToSourceChordM':edge_max,'conservativeBoundM':bound,'withinSurveyHalfWidth':bound<=1.5,'simpleStrip':strip.is_valid,'positiveWidthJacobian':bool(np.max(abs(curvature))*width/2<1)}
-        if mode=='quintic-average:0.8':
+        if mode=='quintic-average:0.8' and not eastDir:
             # Measure mismatch to existing C1 source crown ground, not free-air deck.
             # A failing result requires a fresh common source ground/road mesh.
             mesh=np.load(root/'glandon-complaint-crown-survey-visual.npz')['ground']; g=mesh[:,:,1].astype(float)+base
@@ -72,9 +75,11 @@ def main(root):
             A=hraw[iy,ix];B=hraw[iy+1,ix];C=hraw[iy,ix+1];D=hraw[iy+1,ix+1]; ground=np.where(f+v<=1,A+(C-A)*f+(B-A)*v,D+(B-D)*(1-f)+(C-D)*(1-v)).reshape(-1,len(wz)); error=(ground-expected)[inside]
             result['freshCommonGroundContact']={'p95M':float(np.percentile(abs(error),95)),'maxM':float(np.max(abs(error))),'adjustmentP95M':float(np.percentile(abs(adj[fade>0]),95)),'adjustmentMaxM':float(np.max(abs(adj))),'groundNodes':int(hraw.size),'noDeck':True,'nonRidingOnly':True}
         results.append(result)
-    print(json.dumps({'status':'HOLD; source geometry strip screen only, no full-width or grade release','sourceStationRange':ds[[0,-1]].tolist(),'canonicalStationSpanM':float(ds[-1]-ds[0]),'sourceRiseM':float(plane[-1,0]-plane[0,0]),'oldSimGradePct':float((a['sim_y'][ids[-1]]-a['sim_y'][ids[0]])/(a['station'][ids[-1]]-a['station'][ids[0]])*100),'sourceGradePct':float((plane[-1,0]-plane[0,0])/(ds[-1]-ds[0])*100),'sourcePlaneResidualP80MaxM':float(plane[:,2].max()),'sourceCloudSHA256':meta['sourceCloudSHA256'],'results':results},indent=2))
+    print(json.dumps({'status':'HOLD; source geometry strip screen only, no full-width or grade release','sourceStationRange':ds[[0,-1]].tolist(),'canonicalStationSpanM':float(ds[-1]-ds[0]),'sourceRiseM':float(plane[-1,0]-plane[0,0]),'oldSimGradePct':float((a['sim_y'][ids[-1]]-a['sim_y'][ids[0]])/(a['station'][ids[-1]]-a['station'][ids[0]])*100),'sourceGradePct':float((plane[-1,0]-plane[0,0])/(ds[-1]-ds[0])*100),'sourcePlaneResidualP80MaxM':float(plane[:,2].max()),'sourceCloudSHA256':meta['sourceCloudSHA256'],'eastSourceCloudSHA256':j['snapshotSha256'] if eastDir else None,'results':results},indent=2))
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('source',type=pathlib.Path);main(parser.parse_args().source)
+    parser=argparse.ArgumentParser();parser.add_argument('source',type=pathlib.Path);parser.add_argument('--east',type=pathlib.Path);args=parser.parse_args();main(args.source,args.east)
+
+
 
 
 

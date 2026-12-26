@@ -1,9 +1,11 @@
 """Local direct LiDAR full-source-width screen, no acquisition or route writes."""
 import argparse,pathlib,json,numpy as np,hashlib
-p=argparse.ArgumentParser();p.add_argument('source',type=pathlib.Path); root=p.parse_args().source
+p=argparse.ArgumentParser();p.add_argument('source',type=pathlib.Path);p.add_argument('--east',type=pathlib.Path); args=p.parse_args();root=args.source
 a=np.load(root/'glandon-source-crown-profile-audit.npz'); q=np.load(root/'glandon-complaint-crown-173084.npz'); m=q['classification']==2; x=np.column_stack([q['x'][m],q['y'][m]]); z=q['z'][m]
 meta=json.load(open(root/'glandon-complaint-crown-survey-visual.json')); assert hashlib.sha256((root/'glandon-complaint-crown-173084.npz').read_bytes()).hexdigest()==meta['sourceCloudSHA256']
-rs=json.load(open(root/'glandon-complaint-crown-direct-samples.json'))['rows']; ids=np.array([np.argmin(abs(a['station']-r['station']))for r in rs]); features={r['cleabs']:r for r in json.load(open(root/'glandon-bdtopo-feature-match.json'))['matched']}; results=[]
+rs=json.load(open(root/'glandon-complaint-crown-direct-samples.json'))['rows']; ids=np.array([np.argmin(abs(a['station']-r['station']))for r in rs]); feature_rows=json.load(open(root/'glandon-bdtopo-feature-match.json'))['matched']; features={r['cleabs']:r for r in feature_rows};features_by_part={int(r['part']):r['cleabs'] for r in feature_rows}; results=[]
+if args.east:
+ j=json.load(open(args.east/'glandon-complaint-crown-439838-job.json')); file=args.east/j['snapshot']; assert j['status']=='success' and not j['rateRestricted'] and hashlib.sha256(file.read_bytes()).hexdigest()==j['snapshotSha256']; east=np.load(file); m=east['classification']==2; x=np.r_[x,np.column_stack([east['x'][m],east['y'][m]])]; z=np.r_[z,east['z'][m]]; ids=np.flatnonzero((a['source_station']>6570)&(a['source_station']<6691)); rs=[{'roadFeature':features_by_part[int(a['source_feature_part'][i])]} for i in ids]
 for i,r in zip(ids,rs):
  n=a['source_normals'][i];xy=x-a['source_coords'][i];c=xy@n;l=xy@np.array([n[1],-n[0]]); feature=features[r['roadFeature']]; half=feature['widthM']/2; out={'station':float(a['source_station'][i]),'widthM':feature['widthM'],'onGround':feature['onGround'],'planes':{}}
  for h in (1.5,2.2,half,half+.4):
@@ -19,7 +21,9 @@ for i,r in zip(ids,rs):
  # constrained to a shared center Z and longitudinal grade.
  k=(abs(c)<half)&(abs(l)<1.5); A=np.column_stack([np.ones(sum(k)),l[k],np.minimum(0,c[k]),np.maximum(0,c[k])]);v=z[k]; sol=np.linalg.lstsq(A,v,rcond=None)[0];res=v-A@sol; bins=np.histogram(c[k],bins=np.linspace(-half,half,int(np.ceil(2*half/.5))+1))[0]; spread=np.percentile(res,90)-np.percentile(res,10)
  out['sharedCrownTwoPlane']={'spreadP80M':float(spread),'leftCrossfall':float(sol[2]),'rightCrossfall':float(sol[3]),'screenPass':bool(spread<=.1 and min(bins)>=4 and max(abs(sol[2:]))<=.12)}
- results.append(out)
+ out['crownEGM2008']=out['planes']['1.5']['centerZ']+float(a['datum_shift'][i]);out['virtualGradeStationM']=float(a['station'][i]);out['virtualHeightM']=float(a['sim_y'][i]);out['MNTminusCrownM']=float(a['mnt_center_egm2008'][i])-out['crownEGM2008'];out['virtualMinusCrownM']=out['virtualHeightM']-out['crownEGM2008'];results.append(out)
 print(json.dumps({'status':'HOLD; plane alone does not establish road identity or continuous sweep','rows':results},indent=2))
+
+
 
 
