@@ -1,5 +1,7 @@
-const CACHE = 'icsa-shell-v325';
+const CACHE = 'icsa-shell-v326';
 const SHELL = [
+  '/assets/ride-control-center.mjs?v=1', '/assets/ride-control-center.css?v=1',
+  '/assets/quick-pacers.mjs?v=1', '/assets/ride-race-steer-ui.js?v=2',
   '/assets/strava-sync.mjs?v=12', '/assets/strava-auto-sync.mjs?v=7',
   '/assets/strava-stream-analysis.mjs', '/assets/strava-stream-analysis.mjs?v=3',
   '/assets/strava-stream-analysis-manager.mjs?v=3', '/assets/strava-stream-analysis-worker.mjs?v=3',
@@ -7,7 +9,7 @@ const SHELL = [
   '/assets/training-insights-details.mjs?v=3', '/assets/training-ui.mjs?v=14',
   '/assets/training-ui-model.mjs?v=4', '/assets/training-studio-analytics.mjs?v=2',
   '/assets/ride-weather.mjs', '/assets/ride-weather-effects.mjs', '/assets/ride-render-guard.mjs',
-  '/assets/ride-hud-layout.css?v=12', '/assets/ride-hud-layout.js?v=6',
+  '/assets/ride-hud-layout.css?v=12', '/assets/ride-hud-layout.js?v=7',
   '/assets/ride-time.js?v=3', '/assets/ride-time-scene.js?v=6',
   '/assets/ride-climb-detail.js?v=6', '/assets/climb-telemetry.mjs?v=3',
   '/assets/route-library.mjs?v=14', '/assets/route-library-data.mjs?v=7',

@@ -60,7 +60,7 @@ export function mountRideHudLayout() {
     if (!riding) {
       // Restore existing layout on route selection / ride end, including the account panel.
       for (const [node, mark] of placed) {
-        const launcherHead = node.id === 'onlineRidersPanel' && landing.querySelector('.launcher-head');
+        const launcherHead = node.id === 'onlineRidersPanel' && landing.querySelector('#launcherCommunityHost');
         if (launcherHead) launcherHead.append(node);
         else if (mark.parentNode) mark.before(node);
         mark.remove();
@@ -71,6 +71,7 @@ export function mountRideHudLayout() {
     for (const [group, selectors] of Object.entries(groups)) {
       const expected = selectors.map(selector => document.querySelector(selector)).filter(Boolean);
       expected.forEach((node, index) => {
+        if(node.closest('[data-ride-menu-map-host]'))return;
         if (!placed.has(node)) {
           const mark = document.createComment('ride widget: ' + (node.id || node.className));
           node.before(mark);

@@ -48,5 +48,5 @@ export function mountRaceSteeringUI(host, { isActive, actual, waiting=()=>false,
       if(change(event.key==='ArrowLeft'?'left':'right'))event.preventDefault();
     }
   });
-  return {update,reset(){preference.reset();update();},activeTarget:()=>preference.activeTarget()};
+  return {update,change,reset(){preference.reset();update();},activeTarget:()=>preference.activeTarget()};
 }

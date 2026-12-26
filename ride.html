@@ -1300,7 +1300,8 @@
 <link rel="stylesheet" href="/assets/ride-hud-layout.css?v=12">
 <link rel="stylesheet" href="/assets/ride-bike-settings.css?v=1">
 <link rel="stylesheet" href="/assets/ride-race-steer-ui.css?v=1">
-<script type="module" src="/assets/ride-hud-layout.js?v=6"></script>
+<link rel="stylesheet" href="/assets/ride-control-center.css?v=1">
+<script type="module" src="/assets/ride-hud-layout.js?v=7"></script>
 <style>
 #rideTimeClock{display:inline-flex;align-items:center;gap:6px;min-height:32px;box-sizing:border-box;background:rgba(18,30,31,.86);color:#fff7e2;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 11px;font-variant-numeric:tabular-nums;font-weight:650;font-size:13px;pointer-events:none}
 #rideTimeClock .ride-clock-icon{width:16px;height:16px;flex:none}
@@ -1320,14 +1321,15 @@
   <div class="launcher">
     <div class="launcher-head">
       <div>
-        <div class="launcher-kicker">ICSA cycling</div>
+        <div class="launcher-kicker">INDOOR CYCLING STUDIO</div>
         <label class="ride-language-select"><span class="sr-only">Language</span><select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label>
-        <h1><a href="/" aria-label="Indoor Cycling Studio AI home">Indoor Cycling Studio AI</a></h1>
+        <h1><a href="/" aria-label="vRide home">vRide</a></h1>
         <p id="welcomeGreeting" class="welcome-greeting" hidden></p>
         <p class="launcher-subtitle" data-i18n="Ride beyond the room. Find your rhythm in a world built for indoor cycling.">Ride beyond the room. Find your rhythm in a world built for indoor cycling.</p>
       </div>
       <p class="launcher-version" title="vRide"><span class="launcher-version-label" data-i18n="Version">Version</span><b data-vride-version></b></p>
     </div>
+    <div id="rideFinishNotice" class="ride-finish-notice" hidden role="status"><span id="rideFinishMessage"></span><button type="button" id="openLastRideResult"></button><button type="button" id="dismissLastRideResult" aria-label="Sluiten">×</button></div>
     <div class="launcher-entries" role="group" aria-label="Main destinations">
       <button id="openRouteLibrary" class="launcher-entry launcher-entry--ride" type="button" aria-haspopup="dialog" aria-controls="routeLibraryDialog">
         <span class="launcher-entry-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="9" cy="28" r="7"/><circle cx="31" cy="28" r="7"/><path d="M9 28l9-15 9 15h-9l-5-9h15l3 9M15 13h7m4-4h5l2 5"/></svg></span>
@@ -1361,6 +1363,7 @@
         <span class="launcher-entry-arrow" aria-hidden="true">›</span>
       </button>
     </div>
+    <div id="launcherCommunityHost"></div>
     <dialog id="routeLibraryDialog"></dialog>
     <details id="landingRideSetup" class="landing-ride-setup" hidden><summary><span data-i18n="Ride setup & devices">Ride setup &amp; devices</span></summary>
     <div class="launcher-grid">
@@ -1535,7 +1538,7 @@
         <header class="indoor-setup-head"><div><small>INDOOR RIDE · STAP 3 VAN 3</small><h2 id="indoorSetupTitle">Apparaten en starten</h2><p>Koppel je trainer en eventueel je hartslagsensor. Start pas wanneer jij klaar bent.</p></div><button type="button" class="indoor-secondary" id="closeIndoorSetup">Sluiten</button></header>
         <section class="indoor-route-summary" aria-live="polite"><h3 id="indoorSummaryName">Gekozen route</h3><p id="indoorSummaryMode"></p><div id="indoorSummaryMetrics"></div><p id="indoorSummarySettings"></p></section>
         <div data-companion-pair-host></div>
-        <details id="indoorQuickRideOptions" class="indoor-quick-ride"><summary>Ritinstellingen aanpassen</summary><div class="indoor-quick-grid"><label>Weer<select id="indoorWeather"><option value="golden">Gouden uur</option><option value="overcast">Bewolkt</option><option value="rain">Regen</option><option value="mist">Mist</option><option value="random">Willekeurig</option><option value="cycling">Afwisselend</option></select></label><div id="indoorWindHost"></div><label class="indoor-quick-check"><input type="checkbox" id="indoorPacers"> Pacers</label><p id="indoorPacersNote" class="device-note" hidden></p></div><p class="device-note">De Windkloof behoudt zijn vaste wind; windrichting volgt op andere routes de werkelijk gereden richting.</p></details>
+        <details id="indoorQuickRideOptions" class="indoor-quick-ride"><summary>Ritinstellingen aanpassen</summary><div class="indoor-quick-grid"><label>Weer<select id="indoorWeather"><option value="golden">Gouden uur</option><option value="overcast">Bewolkt</option><option value="rain">Regen</option><option value="mist">Mist</option><option value="random">Willekeurig</option><option value="cycling">Afwisselend</option></select></label><div id="indoorWindHost"></div><label class="indoor-quick-check"><input type="checkbox" id="indoorPacers"> Pacers</label><p id="indoorPacersNote" class="device-note" hidden></p></div><div id="indoorQuickPacers"></div><p class="device-note">De Windkloof behoudt zijn vaste wind; windrichting volgt op andere routes de werkelijk gereden richting.</p></details>
         <section class="panel indoor-device-panel">
         <div class="panel-title"><span>Trainer &amp; sensoren</span><span class="device-note" id="trainerConnectionStatus">Trainer not connected</span></div>
         <div class="ride-actions">
@@ -1652,6 +1655,7 @@
 </aside>
 <aside id="pacerPanel" aria-label="Rider and pacer comparison" hidden>
   <div class="pacer-panel-head"><span>RACE POSITION</span><strong id="pacerPanelStatus">PACERS ON</strong></div>
+  <div class="ride-pacer-adjust"><button type="button" data-pacer-adjust="-1" aria-label="Pacers zachter">−</button><output id="pacerAdjustValue">100%</output><button type="button" data-pacer-adjust="1" aria-label="Pacers harder">+</button></div>
   <div id="pacerRows" role="list" aria-label="Rider and pacer comparison"></div>
   <div class="pacer-track" id="pacerTrack" aria-hidden="true">
     <span class="pacer-marker-edge start">START</span><span class="pacer-marker-edge end">FINISH</span>
@@ -1856,7 +1860,8 @@
   <span id="wx" style="display:none"><button data-w="snow">Snow</button><button data-w="golden" class="on">Golden</button><button data-w="overcast">Overcast</button><button data-w="rain">Rain</button><button data-w="mist">Mist</button><button data-w="starry">Starry</button></span>
   <button id="bt" style="display:none">Connect trainer</button>
   <button id="clean" title="Hide everything on screen (H key, or say “hide”). Press H, click, or say “show” to bring it back">Hide info</button>
-  <button id="showAllMetrics" hidden>All metrics</button>
+  <button id="showAllMetrics" type="button" hidden>Ritmenu</button>
+  <div id="rideDirectionControls" role="group" aria-label="Sturen" hidden><button type="button" data-ride-steer="left" aria-label="Links">← Links</button><button type="button" data-ride-steer="right" aria-label="Rechts">Rechts →</button></div>
   <div id="worldCircuitHud" hidden><span id="worldCircuitProgress"></span><strong id="worldCircuitCheckpoint" role="status" hidden></strong></div>
   <section id="timeTrialHud" hidden tabindex="-1" aria-label="Time trial progress" aria-live="polite">
     <header class="time-trial-hud-head"><div><small id="timeTrialHudKind" data-i18n="TIME TRIAL · START → FINISH · {category}">TIME TRIAL · START → FINISH · {category}</small><strong id="timeTrialHudName"></strong></div><span class="time-trial-finite" data-i18n="NO LAPS">NO LAPS</span></header>
@@ -2139,7 +2144,9 @@ import { mountClimbEventHud } from './assets/climb-event-ui.js?v=4';
 import { summarizeClimbTelemetry, resolveClimbResultMetrics, routeMapZoom, routeMapScale, climbHeightGained } from './assets/climb-telemetry.mjs?v=3';
 import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGroundSampler } from './assets/mountain-pass.js?v=1';
 import { mountRaceHud } from './assets/race-hud.js?v=3';
-import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=1';
+import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=2';
+import { mountRideControlCenter, normalizePacerPercent, scaledPacerWatts } from './assets/ride-control-center.mjs?v=1';
+import { quickPacerMarkup, readQuickPacers, changeQuickPacers } from './assets/quick-pacers.mjs?v=1';
 import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=7';
 import {buildPineStream,pineBridgeAbutments} from './assets/pine-stream.js?v=3';
 import { encodeTacxTrackResistance, encodeTacxUserConfiguration } from './assets/tacx-fec.mjs?v=2';
@@ -2233,7 +2240,7 @@ const DEFAULT_SETTINGS = {
   handlebarCount: 2, handlebarMetrics: ['speed', 'power', 'elevation', 'best1m'],
   startWhenPedaling: true, startPedalWatts: 175, startWhenPedalingConfigured: false, outsideWeather: {enabled:false,city:'',country:''},
   birthYear: null, maxHeartRate: 190, maxHrSource: 'default', heartRateZones: null, powerZones: null, showZones: true,
-  pacersEnabled: true,
+  pacersEnabled: true, pacerPowerPercent: 100,
   pacers: [{ id: 'visma-1', name: 'Visma pacer', enabled: true, watts: 225, scale: 1 }]
 };
 const SETTINGS_KEY = 'vride-settings-v1';
@@ -2273,6 +2280,7 @@ function normalizePacerProfiles(value) {
   }));
 }
 settings.pacers = normalizePacerProfiles(settings.pacers);
+settings.pacerPowerPercent = normalizePacerPercent(settings.pacerPowerPercent);
 settings.startWhenPedaling = settings.startWhenPedaling === true;
 settings.startWhenPedalingConfigured = settings.startWhenPedalingConfigured === true;
 settings.startPedalWatts = Math.max(10, Math.min(500, Math.round((Number(settings.startPedalWatts) || 175) / 5) * 5));
@@ -3742,7 +3750,7 @@ function updatePacerSimulation(dt, paused) {
       at(rider.routeS, rider.pose); at(rider.routeS + 4, rider.probe);
       const gradePct = pacerGradePercent(rider.pose);
       const turn = pacerTurnEnvelope(rider);
-      const baseWatts = Math.max(0, Number(config.watts) || 225);
+      const baseWatts = scaledPacerWatts(Number(config.watts) || 225, settings.pacerPowerPercent);
       const target = pacerTargetPower({ baseWatts, gradeMultiplier: pacerGradeMultiplier(gradePct), warmupFactor: pacerWarmupFactor(rider.warmupDistance), gradePct, speed: rider.speed, safeSpeed: turn.safeSpeed, pedalCut: turn.pedalCut, hold: rider.hold });
       if (target === 0) rider.power = 0;
       else rider.power += (target - rider.power) * Math.min(1, dt * 3);
@@ -3806,13 +3814,14 @@ function updatePacerSimulation(dt, paused) {
 }
 function renderPacerHud(force = false) {
   const panel = $('pacerPanel'), host = $('pacerRows'), track = $('pacerTrack');
+  $('pacerAdjustValue').textContent=settings.pacerPowerPercent+'%';
   if (!panel || !host || !track) return;
   const riders = pacerSession.riders.filter(rider => !rider.pending);
   if (!pacerSession.active || !window.icsaActivity || !riders.length) { panel.hidden = true; return; }
   panel.hidden = false; pacerSession.lastHudAt = performance.now();
   host.setAttribute('aria-label', pacerT('Rider and pacer comparison'));
   $('pacerPanelStatus').textContent = window.icsaActivity.paused ? pacerT('PAUSED') : pacerT('PACERS ON');
-  const entries = [{ id: 'you', name: pacerT('YOU'), power: Number(telemetry.live.power ?? st.power), wkg: Number(telemetry.live.power ?? st.power) / Math.max(1, Number(settings.weight) || 75), distance: st.dist, routeS: st.s, you: true }, ...riders.map((rider, index) => ({ id: rider.id, name: rider.config.name, configWatts: rider.config.watts, power: rider.power, wkg: rider.power / Math.max(1, Number(settings.weight) || 75), distance: rider.distance, routeS: rider.routeS, index }))];
+  const entries = [{ id: 'you', name: pacerT('YOU'), power: Number(telemetry.live.power ?? st.power), wkg: Number(telemetry.live.power ?? st.power) / Math.max(1, Number(settings.weight) || 75), distance: st.dist, routeS: st.s, you: true }, ...riders.map((rider, index) => ({ id: rider.id, name: rider.config.name, configWatts: scaledPacerWatts(rider.config.watts, settings.pacerPowerPercent), power: rider.power, wkg: rider.power / Math.max(1, Number(settings.weight) || 75), distance: rider.distance, routeS: rider.routeS, index }))];
   const keep = new Set(entries.map(entry => entry.id));
   for (const row of [...host.children]) if (!keep.has(row.dataset.racerId)) row.remove();
   for (const entry of entries) {
@@ -9875,7 +9884,7 @@ $('handlebarMetricCount').onchange = event => {
   settings.handlebarCount = Math.max(1, Math.min(4, Number(event.target.value) || 2));
   saveSettings(); renderHandlebarChoices();
 };
-$('showAllMetrics').onclick = () => { $('allMetricsOverlay').hidden = false; document.body.classList.add('all-metrics-open'); paginateAllMetrics(true); };
+$('showAllMetrics').onclick = () => rideControlCenter.open('selected');
 $('metricPrev').onclick=()=>{if(metricOverlayPage>0){metricOverlayPage--;paginateAllMetrics();}};
 $('metricNext').onclick=()=>{if(metricOverlayPage<metricOverlayPages.length-1){metricOverlayPage++;paginateAllMetrics();}};
 addEventListener('resize',()=>{if(!$('allMetricsOverlay').hidden)paginateAllMetrics();});
@@ -10036,6 +10045,66 @@ if (settings.externalConsent === null) $('consentBanner').style.display = 'flex'
 renderMetricChoices();
 renderHandlebarChoices();
 renderMetrics();
+function setPacerPowerPercent(value){
+  settings.pacerPowerPercent=normalizePacerPercent(value);saveSettings();
+  $('pacerAdjustValue').textContent=settings.pacerPowerPercent+'%';
+}
+function menuMetricItems(tab){
+  const keys=tab==='computer'?settings.handlebarMetrics.slice(0,settings.handlebarCount):tab==='selected'?settings.metrics:[...metricDefinitions.map(([key])=>key),...['power','speed','cadence','heartRate'].flatMap(key=>[5,20,60,300,600].map(n=>'roll:'+key+':'+n))];
+  return [...new Set(keys)].filter(key=>handlebarMetricKeys.has(key)).map(key=>{
+    const base=key.startsWith('roll:')?key.split(':')[1]:key;
+    const group=ALL_METRIC_GROUPS.find(([,keys])=>keys.has(base))?.[0]||'Ride';
+    const zone=key==='powerZoneTime'?'power':key==='heartZoneTime'?'hr':null;
+    const distribution=zone?zoneDistribution(zone):null;
+    const value=zone?(distribution?.total?distribution.percentages.map(n=>Math.round(n)+'%').join(' · '):'—'):formatMetric(key,metricValue(key));
+    return {key,label:allMetricLabel(key),value,group:window.ICSA_I18N?.t(group)||group};
+  });
+}
+function steerRide(side){
+  if(!window.icsaActivity||window.icsaActivity.paused)return;
+  const nl=window.ICSA_I18N?.language==='nl', name=side==='left'?(nl?'links':'left'):(nl?'rechts':'right');
+  let message;
+  if(worldRaceStarted&&!worldRaceStopped){raceSteering.change(side);message=nl?'Rijpositie '+name:'Road position '+name;}
+  else {
+  const junction=window.vrideCompanionGetSnapshot?.().junction;
+  if(junction){
+    const choice=junction.choices.find(c=>c.direction===side);
+    if(choice&&window.vrideCompanionChooseDirection(side,junction.id))message=(nl?'Afslag gekozen · ':'Turn selected · ')+choice.label;
+    else message=nl?'Geen afslag '+name+' beschikbaar':'No '+name+' turn available';
+  } else {setLanePosition(side);message=nl?'Rijpositie '+name:'Road position '+name;}
+  }
+  if(!$('rideControlCenter').open){
+    let toast=$('rideSteerToast');
+    if(!toast){toast=document.createElement('div');toast.id='rideSteerToast';toast.setAttribute('role','status');document.body.append(toast);}
+    toast.textContent=message;toast.hidden=false;clearTimeout(toast.hideTimer);toast.hideTimer=setTimeout(()=>toast.hidden=true,2200);
+  }
+  return message;
+}
+const rideControlCenter=mountRideControlCenter({
+  getItems:menuMetricItems,getLanguage:()=>String(window.ICSA_I18N?.language||'en').split('-')[0],
+  getPacerPercent:()=>settings.pacerPowerPercent,setPacerPercent:setPacerPowerPercent,steer:steerRide,
+  getJunction:()=>window.vrideCompanionGetSnapshot?.().junction,chooseJunction:(side,id)=>window.vrideCompanionChooseDirection?.(side,id),
+  setMapZoom:level=>{manualRouteMapZoom=level;$('rideGpxMap').dataset.manualZoom=String(level);},refreshMap:()=>{lastRideGpxMapDraw=0;updateRideGpxMap();},
+  endRide:()=>$('endRide').click(),isRiding:()=>!!window.icsaActivity,
+  getClimb:()=>{const profile=readRideClimbProfile(WORLD_ROUTE?worldRouteRuntime.getState():null);
+    const known=gradeSourceKnown&&!!profile;return {profile,currentGrade:known?profile.currentGrade:null,gradeAhead:known?profile.gradeAhead:null,
+      elevation:formatMetric('elevation',metricValue('elevation'))+' '+displayFormat().unit('m'),ascent:formatMetric('totalAscent',metricValue('totalAscent'))+' '+displayFormat().unit('m')};},
+  paintClimb:(canvas,profile)=>paintClimbDetail(canvas,profile,window.ICSA_I18N?.t('No elevation data')||'No elevation data')
+});
+function updateRideMenuLabel(){
+  const language=String(window.ICSA_I18N?.language||'en').split('-')[0];
+  $('showAllMetrics').textContent=({nl:'Ritmenu',de:'Fahrtmenü'})[language]||'Ride menu';
+}
+updateRideMenuLabel();
+document.addEventListener('icsa:languagechange',updateRideMenuLabel);
+document.querySelectorAll('[data-ride-steer]').forEach(b=>b.addEventListener('click',()=>steerRide(b.dataset.rideSteer)));
+document.querySelectorAll('[data-pacer-adjust]').forEach(b=>b.addEventListener('click',()=>setPacerPowerPercent(settings.pacerPowerPercent+Number(b.dataset.pacerAdjust)*5)));
+document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||!window.icsaActivity||worldRaceStarted||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select,button,[contenteditable=true]'))return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();steerRide(e.key==='ArrowLeft'?'left':'right');}});
+let lastRideResultAction=null;
+$('openLastRideResult').onclick=()=>{if(lastRideResultAction)lastRideResultAction();};
+$('dismissLastRideResult').onclick=()=>{$('rideFinishNotice').hidden=true;lastRideResultAction=null;};
+
 setSound(settings.sound);
 $('landingLiveProfile').value = liveProfileKey;
 $('lanePosition').value = settings.lanePosition;
@@ -11069,7 +11138,7 @@ function drawRouteMapPreview(container, points, currentPoint = null) {
   points.forEach((p,i)=>{const [x,y]=xy(p); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke();
   if (currentPoint) { const [x,y]=xy(currentPoint); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x,y,10,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#e97f4b'; ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2); ctx.fill(); }
 }
-let routeMapVisibleSeconds=0,routeMapLastVisibleAt=null;
+let routeMapVisibleSeconds=0,routeMapLastVisibleAt=null,manualRouteMapZoom=0;
 function routeMapCanvas(host,id,width,height){let canvas=host.querySelector('#'+id);if(!canvas){canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.id=id;host.replaceChildren(canvas);}return canvas;}
 function drawLocalGpxMap(point = null) {
   const host = $('rideGpxMapCanvas');
@@ -11078,7 +11147,7 @@ function drawLocalGpxMap(point = null) {
   if (points.length < 2) return;
   const minLat = points.reduce((v,p)=>Math.min(v,p.lat),Infinity), maxLat = points.reduce((v,p)=>Math.max(v,p.lat),-Infinity), minLon = points.reduce((v,p)=>Math.min(v,p.lon),Infinity), maxLon = points.reduce((v,p)=>Math.max(v,p.lon),-Infinity);
   const current = point || rideMapPointAtWorld(pose.p) || rideMapPoint(LEN ? Math.max(0, Math.min(1, st.s / LEN)) : 0);
-  const zoom=routeMapZoom(routeMapVisibleSeconds),pad=36,sx=(canvas.width-pad*2)/Math.max(1e-8,maxLon-minLon),sy=(canvas.height-pad*2)/Math.max(1e-8,maxLat-minLat),scale=Math.min(sx,sy)*routeMapScale(zoom);
+  const zoom=routeMapZoom(routeMapVisibleSeconds),pad=36,sx=(canvas.width-pad*2)/Math.max(1e-8,maxLon-minLon),sy=(canvas.height-pad*2)/Math.max(1e-8,maxLat-minLat),scale=Math.min(sx,sy)*(routeMapScale(zoom)*Math.pow(1.5,manualRouteMapZoom));
   const centerLon=(minLon+maxLon)/2,centerLat=(minLat+maxLat)/2,lon=centerLon+(current?current.lon-centerLon:0)*zoom,lat=centerLat+(current?current.lat-centerLat:0)*zoom;
   const xy=p=>[canvas.width/2+(p.lon-lon)*scale,canvas.height/2-(p.lat-lat)*scale];
   ctx.fillStyle = '#25312e'; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -11113,7 +11182,7 @@ function drawLocalCourseMap() {
   if (!Number.isFinite(minX)) {
     for (const point of mapPoints) { const x=WORLD_ROUTE?point[0]:point.x,z=WORLD_ROUTE?point[1]:point.z; minX=Math.min(minX,x);maxX=Math.max(maxX,x);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z); }
   }
-  const size=canvas.width,zoom=routeMapZoom(routeMapVisibleSeconds);$('rideGpxMap').dataset.mapView=zoom>.5?'zoom':'overview';$('rideGpxMap').dataset.zoom=String(zoom);const scale=Math.min((size-pad*2)/Math.max(1,maxX-minX),(size-pad*2)/Math.max(1,maxZ-minZ))*routeMapScale(zoom);
+  const size=canvas.width,zoom=routeMapZoom(routeMapVisibleSeconds);$('rideGpxMap').dataset.mapView=zoom>.5?'zoom':'overview';$('rideGpxMap').dataset.zoom=String(zoom);const scale=Math.min((size-pad*2)/Math.max(1,maxX-minX),(size-pad*2)/Math.max(1,maxZ-minZ))*(routeMapScale(zoom)*Math.pow(1.5,manualRouteMapZoom));
   const mapCenterX=(minX+maxX)/2,mapCenterZ=(minZ+maxZ)/2,mapFocusX=mapCenterX+(current.x-mapCenterX)*zoom,mapFocusZ=mapCenterZ+(current.z-mapCenterZ)*zoom;
   const xy=(x,z)=>[size/2+(x-mapFocusX)*scale,size/2+(z-mapFocusZ)*scale];
   const background = ctx.createRadialGradient(size*.5,size*.42,20,size*.5,size*.5,size*.72);
@@ -11179,7 +11248,7 @@ async function initRideGpxMap() {
   } catch { rideGpxLeafletMap = null; drawLocalGpxMap(); }
 }
 function updateRideGpxMap() {
-  if ($('rideGpxMap').hidden||(document.body.classList.contains('climb-card-occupies')&&!document.body.classList.contains('world-race-active'))) {routeMapLastVisibleAt=null;return;}
+  if ($('rideGpxMap').hidden||(document.body.classList.contains('climb-card-occupies')&&!document.body.classList.contains('world-race-active')&&!$('rideGpxMap').closest('[data-ride-menu-map-host]'))) {routeMapLastVisibleAt=null;return;}
   const now=performance.now();if(routeMapLastVisibleAt!==null&&!window.icsaActivity?.paused&&window.icsaActivity)routeMapVisibleSeconds+=Math.max(0,(now-routeMapLastVisibleAt)/1000);routeMapLastVisibleAt=now;
   if (now - lastRideGpxMapDraw < 250) return; lastRideGpxMapDraw = now;
   if (COURSE !== 'custom' || SIM_ROUTE) { drawLocalCourseMap(); return; }
@@ -11191,7 +11260,7 @@ function updateRideGpxMap() {
       const bounds=rideGpxPolyline.getBounds(),center=bounds.getCenter();
       const base=rideGpxLeafletMap.getBoundsZoom(bounds,false,[36,36]);
       rideGpxLeafletMap.setView([center.lat+(point.lat-center.lat)*zoom,center.lng+(point.lon-center.lng)*zoom],
-        Math.min(19,base+4*zoom),{animate:false});
+        Math.max(0,Math.min(19,base+4*zoom+manualRouteMapZoom)),{animate:false});
     }
   }else drawLocalGpxMap(point);
 }
@@ -11279,9 +11348,7 @@ function drawElevationProfile(elevations, rawElevations = null) {
   });
   ctx.strokeStyle = '#edb777'; ctx.lineWidth = 1.5; ctx.stroke();
 }
-function updateRideClimbDetail(routeState) {
-  const panel = $('rideProfilePanel'), canvas = $('rideClimbDetailCanvas'), gradeLabel = $('rideClimbGrade');
-  if (panel.classList.contains('profile-collapsed') || !canvas.clientWidth || !canvas.clientHeight) return;
+function readRideClimbProfile(routeState) {
   const unknown = (COURSE === 'custom' && real?.gpxElevationAvailable === false) || (QA_SELLA && !gradeSourceKnown);
   const end = routeState ? climbForecastEnd(routeState) : LOOP_ROUTE ? Infinity : LEN;
   const progress = routeState?.progressMeters ?? st.s;
@@ -11290,15 +11357,17 @@ function updateRideClimbDetail(routeState) {
     elevationAt: QA_SELLA ? sellaQa.dtmAtStation : routeState ? distance => worldRouteRuntime.sampleAt(distance).elevationMeters
       : distance => sourceElevationAt(distance)??routePolylineElevation(P, LEN, distance, LOOP_ROUTE),
   });
-  const currentGrade = unknown || !gradeSourceKnown ? null : profile?.currentGrade;
-  const text = Number.isFinite(currentGrade) ? `${currentGrade >= .05 ? '+' : ''}${(Math.abs(currentGrade)<.05?0:currentGrade).toFixed(1)}%` : '—';
-  if (gradeLabel.textContent !== text) {
-    gradeLabel.textContent = text;
-    gradeLabel.style.setProperty('--climb-grade-color', climbGradeBand(currentGrade).color);
-  }
-  const fallback = window.ICSA_I18N?.t('No elevation data') || 'No elevation data';
-  canvas.dataset.aheadMeters = String(Math.round(profile?.ahead ?? 0));
-  paintClimbDetail(canvas, profile, fallback);
+  return profile;
+}
+function updateRideClimbDetail(routeState) {
+  const panel=$('rideProfilePanel'),canvas=$('rideClimbDetailCanvas'),gradeLabel=$('rideClimbGrade');
+  if(panel.classList.contains('profile-collapsed')||!canvas.clientWidth||!canvas.clientHeight)return;
+  const profile=readRideClimbProfile(routeState);
+  const currentGrade=gradeSourceKnown?profile?.currentGrade:null;
+  const text=Number.isFinite(currentGrade)?(currentGrade>=.05?'+':'')+(Math.abs(currentGrade)<.05?0:currentGrade).toFixed(1)+'%':'-';
+  if(gradeLabel.textContent!==text){gradeLabel.textContent=text;gradeLabel.style.setProperty('--climb-grade-color',climbGradeBand(currentGrade).color);}
+  canvas.dataset.aheadMeters=String(Math.round(profile?.ahead??0));
+  paintClimbDetail(canvas,profile,window.ICSA_I18N?.t('No elevation data')||'No elevation data');
 }
 let rideProfileDrawAt = 0, climbDetailDrawAt = 0, overviewProfileCache = null;
 let courseAscentKey = null, courseAscentValue = null;
@@ -11851,6 +11920,12 @@ function indoorTime(s){if(!Number.isFinite(s))return 'Onbekend';const minutes=Ma
 function refreshIndoorPreparationDevices(){const dialog=$('indoorRideSetupDialog');if(!dialog?.open)return;updateIndoorSummarySettings();syncIndoorQuickSettings();const connected=!!bike.dev?.gatt?.connected;const transitioning=!$('routeTransition').hidden;$('startRide').disabled=!indoorCanStart({connected,transitioning});$('startRide').textContent=connected?'Laad route en warmrijden':'Koppel eerst je trainer';$('indoorStartGuard').textContent=connected?'Klaar om de gekozen route te laden. Je rit begint pas na warmrijden of wanneer je Start kiest.':'Koppel je trainer. Hartslag is optioneel. Er wordt nog geen rit gestart.';}
 function indoorRacing(){return selectedRoute==='world'&&!!worldMapCircuitId&&worldRaceEnabled===true;}
 function indoorPacerState(){return indoorQuickPacerState({racing:indoorRacing(),configured:settings.pacers.some(p=>p.enabled),enabled:settings.pacersEnabled!==false});}
+function renderIndoorQuickPacers(open=false){$('indoorQuickPacers').innerHTML=quickPacerMarkup(settings.pacers,{disabled:indoorRacing(),open});}
+$('indoorQuickPacers').addEventListener('change',e=>{if(!e.target.matches('[data-quick-pacer-field]')||indoorRacing())return;settings.pacers=readQuickPacers($('indoorQuickPacers'));if(e.target.matches('[data-quick-pacer-field=enabled]')&&e.target.checked)settings.pacersEnabled=true;commitPacerProfiles();syncIndoorQuickSettings();updateIndoorSummarySettings();});
+$('indoorQuickPacers').addEventListener('click',e=>{const b=e.target.closest('[data-quick-pacer-add],[data-quick-pacer-remove],[data-quick-pacer-preset]');if(!b||indoorRacing())return;
+ if(b.matches('[data-quick-pacer-preset]'))settings.pacers=[160,170,180].map(w=>({id:'visma-'+w,name:'Pacer '+w+' W',enabled:true,watts:w,scale:1}));
+ else settings.pacers=changeQuickPacers(b,readQuickPacers($('indoorQuickPacers')));
+ settings.pacersEnabled=settings.pacers.some(p=>p.enabled);commitPacerProfiles();renderIndoorQuickPacers(true);syncIndoorQuickSettings();updateIndoorSummarySettings();});
 function syncIndoorQuickSettings(){const weather=$('indoorWeather'),pacers=$('indoorPacers'),note=$('indoorPacersNote'),p=indoorPacerState();if(!weather||!pacers)return;if(LAB&&!weather.querySelector('[value="starry"]')){const o=document.createElement('option');o.value='starry';o.textContent='Sterrennacht';weather.append(o);}if(document.activeElement!==weather)weather.value=settings.weather;if(document.activeElement!==pacers)pacers.checked=p.checked;pacers.disabled=p.disabled;note.hidden=!p.reason;note.textContent=p.reason==='peloton'?'Tijdens een pelotonwedstrijd rijden geen losse pacers mee.':p.reason==='not-configured'?'Schakel eerst een pacerprofiel in bij Instellingen.':'';}
 function updateIndoorSummarySettings(){const weather={golden:'Gouden uur',overcast:'Bewolkt',rain:'Regen',mist:'Mist',random:'Willekeurig',cycling:'Afwisselend',starry:'Sterrenhemel'},p=indoorPacerState();const panel=$('indoorSummarySettings');if(panel)panel.textContent=`Weer: ${weather[settings.weather]||settings.weather} · Wind: ${windRouteSummary({itinerary:selectedRoute==='world'?WORLD_CIRCUITS.find(c=>c.id===worldMapCircuitId):selectedRoute==='time-trial'?selectedTimeTrial:null,free:selectedRoute==='world'&&!worldMapCircuitId,language:'nl',globalText:`${settings.windBeaufort||0} Bft${settings.windBeaufort>0?' · Uit '+({north:'noord',east:'oost',south:'zuid',west:'west',random:'wisselend'}[settings.worldWindFrom]||settings.worldWindFrom):''}`})} · Pacers: ${p.reason==='peloton'?'niet in wedstrijd':p.reason==='not-configured'?'niet ingesteld':p.checked?'aan':'uit'}${selectedRoute==='world'&&worldMapCircuitId?' · Peloton: '+(worldRaceEnabled?'aan':'uit'):''}`;}
 $('indoorWeather').onchange=event=>{applyLibraryQuickRideSettings({weather:event.target.value});updateIndoorSummarySettings();};
@@ -11863,7 +11938,7 @@ async function openIndoorPreparation(route,options={}){
  indoorPreparationReturn={kind:options.origin?.kind||'library',routeId:options.origin?.routeId||route.id||null,roundGoal:options.roundGoal??null,afterGoal:options.afterGoal||'continue',combineRouteId:options.combineRouteId||null};
  const summary=indoorPreparationSummary(route,options);$('indoorSummaryName').textContent=summary.name;const mode=summary.type==='free'?'Vrij rijden · geen vast eindpunt':summary.type==='time-trial'?'Tijdrit · start tot finish':summary.perLap?(summary.roundGoal?`${summary.roundGoal} ${summary.roundGoal===1?'ronde':'rondes'} · ${summary.afterGoal==='stop'?'stop na rondedoel':'doorrijden na rondedoel'}`:'Vrij doorrijden · geen einddoel'):'Route · start tot finish';$('indoorSummaryMode').textContent=mode;
  const metrics=$('indoorSummaryMetrics');metrics.replaceChildren();const tile=(label,value)=>{const a=document.createElement('span'),b=document.createElement('b'),small=document.createElement('small');b.textContent=value;small.textContent=label;a.append(b,small);metrics.append(a);};const dist=x=>Number.isFinite(x)?`${indoorNumber(x/1000,2)} km`:'Onbekend',gain=x=>Number.isFinite(x)?`+${indoorNumber(x)} m`:'Onbekend';if(summary.type!=='free'){tile(summary.perLap?'Per ronde':'Afstand',dist(summary.distanceMeters));tile('Hoogtemeters'+(summary.perLap?' / ronde':''),gain(summary.ascentMeters));tile('Duur (schatting)'+(summary.perLap?' / ronde':''),indoorTime(summary.estimatedSeconds));}if(summary.roundGoal!==null){tile(summary.afterGoal==='stop'?'Geplande afstand':'Tussendoel afstand',dist(summary.plannedDistanceMeters));tile('Geplande klimmeters',gain(summary.plannedAscentMeters));tile('Geschatte tijd tot doel',indoorTime(summary.plannedSeconds));}
- $('indoorQuickRideOptions').open=!options.quickSettings;syncIndoorQuickSettings();updateIndoorSummarySettings();
+ $('indoorQuickRideOptions').open=!options.quickSettings;renderIndoorQuickPacers();syncIndoorQuickSettings();updateIndoorSummarySettings();
  if(!$('indoorRideSetupDialog').open)$('indoorRideSetupDialog').showModal();refreshIndoorPreparationDevices();
 }
 async function openIndoorPreparationFromWorld(){const routeId=worldMapCircuitId;if(routeId){const route=(await getLibraryRoutes()).find(r=>r.id===routeId);if(route){const afterGoal=$('worldLapAfterGoal').value;setLapEndSelection(routeId,afterGoal);return openIndoorPreparation(route,{roundGoal:readCircuitGoal(),afterGoal,origin:{kind:'world'}});}}const point=worldMapUi?.WORLD_MAP_START_OPTIONS.find(r=>r.id===worldMapStartId);return openIndoorPreparation({name:`${point?.label||'Wereldkaart'} · ${worldMapDirection==='reverse'?'terug':'vooruit'}`,type:'free'},{origin:{kind:'world'}});}
@@ -13071,7 +13146,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     }
     activeLapStop = establishLapStop({mode:activity.lapEndMode,goal:activity.lapGoal,goalEnabled:activity.lapGoalEnabled,lapLength,
       progress:WORLD_ROUTE ? worldRouteRuntime.getState().progressMeters : st.dist});
-    routeMapVisibleSeconds=0;routeMapLastVisibleAt=null;
+    routeMapVisibleSeconds=0;routeMapLastVisibleAt=null;manualRouteMapZoom=0;
     etaHudStartStation = st.s;
     trackLapDistanceOrigin = Number(st.dist) || 0;
     trackLapState = TRACK_ROUTE ? createLapTimingState() : null;
@@ -13106,6 +13181,8 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     $('endRideTitle').textContent = rideUiText('End this ride?');
     $('cancelEndRide').textContent = rideUiText('Keep riding');
     $('showAllMetrics').hidden = false;
+    $('rideDirectionControls').hidden=!!raceHud;
+    $('rideFinishNotice').hidden=true;lastRideResultAction=null;
     if (worldSelectedTrial) { $('timeTrialHudName').textContent = window.ICSA_I18N?.t(worldSelectedTrial.name) || worldSelectedTrial.name; $('timeTrialHudKind').textContent = worldTranslate('TIME TRIAL · START → FINISH · {category}', { category: worldTranslate(worldSelectedTrial.category === 'flat' ? 'Flat' : worldSelectedTrial.category === 'hilly' ? 'Hilly' : 'Mountain') }); $('timeTrialHud').hidden = false; updateWorldRouteDisplay(); }
   };
   $('pauseRide').onclick=()=>{if(!activity||activity.openCourseFinished)return;if(activity.paused){activity.pausedSeconds=(activity.pausedSeconds||0)+(Date.now()-(activity.pausedAt||Date.now()))/1000;activity.paused=false;activity.pausedAt=null;segment=performance.now();nativeEvidenceCapture.resume(segment)}else{snap();nativeEvidenceCapture.pause(segment);activity.paused=true;activity.pausedAt=Date.now();st.v=0;st.target=0;st.power=0;void warmRoadsideHumans().catch(()=>{})}updateRideActionLabels();snap()};
@@ -13174,11 +13251,17 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     $('cameraMode').hidden = true;
     setCameraView(0);
     $('pauseRide').hidden = $('endRide').hidden = true;
+    rideControlCenter.close();$('rideDirectionControls').hidden=true;
     $('showAllMetrics').hidden = true; $('allMetricsOverlay').hidden = true;
     $('timeTrialHud').hidden = true;
     document.body.classList.remove('all-metrics-open');
     if(save&&finalNativeEvidence)evidenceQueue.retain(finalNativeEvidence);
-    showResult(done, save, false);
+    landing.classList.remove('hidden');setClean(false);updatePersonalizedGreetings();renderMetrics();showRouteDetails(selectedRoute);
+    const nl=window.ICSA_I18N?.language==='nl';
+    $('rideFinishMessage').textContent=nl?(save?'Rit beëindigd en opgeslagen.':'Rit beëindigd zonder opslaan.'):(save?'Ride ended and saved.':'Ride ended without saving.');
+    $('openLastRideResult').textContent=nl?'Ritoverzicht':'Ride summary';
+    lastRideResultAction=()=>{showResult(done,save,false);$('rideFinishNotice').hidden=true;};
+    $('rideFinishNotice').hidden=false;
     if (save && window.vrideFlushCloudStorage) {
       const t = key => window.ICSA_I18N?.t(key) || key;
       $('activitySaveStatus').textContent = t('Saved locally. Syncing your ride to your account…');
@@ -14077,7 +14160,7 @@ function renderWorldJunctionSign(state, junction) {
       const segment = worldRouteGraph.segments.find(item => item.id === branch.edge);
       const row = document.createElement('div');
       row.className = 'junction-sign-option'; row.dataset.kind = segment?.kind || 'connector';
-      if(record.nativeDynamicJunction&&junction.choices?.length){const choose=()=>{worldRouteRuntime.selectNextBranch(branch.side,junction.id);updateWorldRouteDisplay();};row.setAttribute('role','button');row.tabIndex=0;row.style.cursor='pointer';row.style.pointerEvents='auto';row.addEventListener('click',choose);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});}
+      if(branchOptions.length){const choose=()=>{worldRouteRuntime.selectNextBranch(branch.side,junction.id);updateWorldRouteDisplay();};row.setAttribute('role','button');row.tabIndex=0;row.style.cursor='pointer';row.style.pointerEvents='auto';row.addEventListener('click',choose);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});}
       const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       arrow.classList.add('junction-sign-arrow'); arrow.setAttribute('viewBox', '0 0 34 40'); arrow.setAttribute('aria-hidden', 'true');
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -14093,7 +14176,7 @@ function renderWorldJunctionSign(state, junction) {
       const detail = document.createElement('small'); detail.className = 'junction-sign-route'; detail.textContent = worldRouteSignBranchSummary(segment, junction.id);
       copy.append(top, detail);
       const side = document.createElement('span'); side.className = 'junction-sign-side'; side.textContent = branch.side || 'route';
-      const action = document.createElement('small'); action.textContent = branch.side === defaultSide ? 'KEEP PEDALING' : branch.side === pauseSide ? 'PAUSE TO SELECT' : record.nativeDynamicJunction?'TAP TO SELECT':'';
+      const action = document.createElement('small'); action.textContent = 'TAP TO SELECT';
       side.append(action);
       row.append(arrow, copy, side); options.append(row);
     }
