@@ -24,7 +24,7 @@ def main():
  # The candidate is the actual integration path, not injected source logic.
  # Optional baseline disables only the source guard in the served copy.
  if a.baseline:html=html.replace(guard,'  const tunnelSourceGuard=null;',1)
- start=html.index('if (!activeGraphicsProfile.composerEnabled || !composer)');end=html.index('else composer.render();',start)+len('else composer.render();');needle=html[start:end];html=html.replace(needle,needle+'\n'+PROBE);m=re.search(r'<script type="module">([\s\S]*?)</script>',html);html=html[:m.end(1)]+SEEK+html[m.end(1):]
+ needle='rideRenderGuard.render(activeGraphicsProfile.composerEnabled,composer,frameNow);' if 'rideRenderGuard.render(activeGraphicsProfile.composerEnabled,composer,frameNow);' in html else 'else composer.render();';assert html.count(needle)==1;html=html.replace(needle,needle+'\n'+PROBE);m=re.search(r'<script type="module">([\s\S]*?)</script>',html);html=html[:m.end(1)]+SEEK+html[m.end(1):]
  server=Server(('127.0.0.1',0),functools.partial(Quiet,directory=str(ROOT)));threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}'
  try:
   with sync_playwright() as pw:

@@ -1,6 +1,6 @@
 import {inclineSeries} from './route-library-data.mjs';
 import {isSimulatedLoopId,closeSimulatedLoop,periodicStation} from './simulated-loop.mjs?v=1';
-import {SIMULATED_EXTRA_ROUTES,simulatedExtraRoute} from './simulated-route-catalogue.mjs';
+import {SIMULATED_EXTRA_ROUTES,simulatedExtraRoute,SIMULATED_CLIMB_PARTS,simulatedClimbPart} from './simulated-route-catalogue.mjs';
 import {SIMULATED_CLIMB_LANDMARKS,buildSimulatedClimbGates} from './simulated-climb-gates.mjs?v=1';
 
 const REGIONS=['coast','sellaronda','france'];
@@ -73,6 +73,33 @@ export function makeSimulatedStations(road,lengthM,{loop=false}={}){
  };
  return {lengthM,horizontalLengthM,rowAtStation,stationAtRow,elevationAt,gradeAt};
 }
+export function cropRouteParts(parts,from,to,horizontal){
+ const length=parts.reduce((sum,p)=>sum+p.slice(1).reduce((s,b,i)=>s+horizontal(p[i],b),0),0);
+ const low=length*from,high=length*to,out=[];let station=0;
+ const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ for(const part of parts){
+  let piece=[];
+  for(let i=1;i<part.length;i++){
+   const a=part[i-1],b=part[i],d=horizontal(a,b),end=station+d;
+   if(d>0&&end>low&&station<high){
+    const p=lerp(a,b,Math.max(0,(low-station)/d)),q=lerp(a,b,Math.min(1,(high-station)/d));
+    if(!piece.length)piece.push(p);piece.push(q);
+   }
+   station=end;
+  }
+  if(piece.length>1)out.push(piece);
+ }
+ return out;
+}
+const cleanName=name=>name.replace(/\s*·\s*virtueel/gi,'').replace(/\s*·\s*(heen|terug)$/i,'').trim();
+const partName=(entry,part)=>cleanName(entry.name)+' · '+(part.index+1)+'e stuk';
+function partProfile(entry,part){
+ const profile=unpack(entry.displayProfile,2),start=entry.distanceMeters*part.from,distanceMeters=entry.distanceMeters*(part.to-part.from);
+ const sample=d=>sampleProfile(profile,start+d,entry.distanceMeters);
+ const points=inclineSeries(distanceMeters,sample);
+ const ascentMeters=points.slice(1).reduce((n,p,i)=>n+Math.max(0,p.elevation-points[i].elevation),0);
+ return {distanceMeters,ascentMeters,profile:points};
+}
 // Only tiny, explicitly bounded junctions are joined. Heights are eased over
 // both approaches so a junction cannot create a step in the ride surface.
 export function joinSimulatedRoads(roads){
@@ -126,7 +153,8 @@ function extraEntry(spec,index){
 }
 export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
  if(!ID.test(id))throw Error('Onbekende simulatieroute');
- const index=validateSimulatedIndex(await json('index.json',fetcher)), spec=simulatedExtraRoute(id),entry=spec??index.routes.find(r=>r.id===id);
+ const index=validateSimulatedIndex(await json('index.json',fetcher)), spec=simulatedExtraRoute(id),part=simulatedClimbPart(id);
+ const entry=spec??index.routes.find(r=>r.id===(part?.parentId??id));
  if(!entry)throw Error('Onbekende simulatieroute');
  const region=await json(entry.region+'.json',fetcher);
  if(region.schema!=='vride.simulated-terrain.v1'||region.step!==60||region.terrainScale!==1
@@ -134,12 +162,19 @@ export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
  const heights=unpack(region.terrain,2,1);
  if(heights.length!==(region.cells+1)**2)throw Error('Onvolledig simulatieterrein');
  // Terrain is encoded in whole metres. Profile and axis values use decimetres.
- let road,simulation=entry;
+ let road,simulation={...entry,name:cleanName(entry.name)};
  if(spec){
   const extra=extraEntry(spec,index);
   road=joinSimulatedRoads(extra.legs.map(({entry,reverse})=>{const r=roadFromRegion(region,entry.id);return reverse?r.reverse():r;}));
-  simulation={...spec,distanceMeters:extra.distanceMeters,ascentMeters:extra.ascentMeters,...(extra.geometryRevision?{geometryRevision:extra.geometryRevision}:{})};
- }else {road=roadFromRegion(region,id);if(road.length!==entry.count)throw Error('Onvolledige simulatieroute');}
+  simulation={...spec,name:cleanName(spec.name),distanceMeters:extra.distanceMeters,ascentMeters:extra.ascentMeters,...(extra.geometryRevision?{geometryRevision:extra.geometryRevision}:{})};
+ }else {
+  road=roadFromRegion(region,entry.id);if(road.length!==entry.count)throw Error('Onvolledige simulatieroute');
+  if(part){
+   road=cropRouteParts([road],part.from,part.to,(a,b)=>Math.hypot(b[0]-a[0],b[2]-a[2]))[0];
+   const {distanceMeters,ascentMeters}=partProfile(entry,part);
+   simulation={...entry,id:part.id,name:partName(entry,part),distanceMeters,ascentMeters,count:road.length};
+  }
+ }
  const loop=isSimulatedLoopId(id),closed=loop?closeSimulatedLoop(road):null;
  if(closed)road=closed.road;simulation={...simulation,loop};
  const stations=makeSimulatedStations(road,simulation.distanceMeters,{loop});
@@ -152,7 +187,7 @@ export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
  const terrainOriginEPSG2154=entry.region==='france'?[938000+region.centerX,6443000-region.centerZ]:null;
  const terrainOriginEPSG28992=entry.region==='coast'?[region.centerX,-region.centerZ]:null;
  const terrainOriginEPSG25832=entry.region==='sellaronda'?[716000+region.centerX,5156000-region.centerZ]:null;
- const real={name:entry.name,simulation,loop,loopSeam:closed?.seam??null,size:region.cells*region.step,cells:region.cells,road,stations,climbs,terrainOriginEPSG2154,terrainOriginEPSG28992,terrainOriginEPSG25832,h:heights,
+ const real={name:simulation.name,simulation,loop,loopSeam:closed?.seam??null,size:region.cells*region.step,cells:region.cells,road,stations,climbs,terrainOriginEPSG2154,terrainOriginEPSG28992,terrainOriginEPSG25832,h:heights,
   osm:emptyOSM(),credit:'Virtuele route · Copernicus DEM · kaartbronnen in routebibliotheek'};
  real.wood=()=>false;
  return real;
@@ -185,19 +220,28 @@ export async function loadSimulatedRouteRows(sourceRows,{fetcher=globalThis.fetc
    const source=sources.get(entry.sourceId),profile=unpack(entry.displayProfile,2);
    if(profile.length<2||profile.length>900)throw Error('Onvolledig hoogteprofiel');
    const type=source.direction==='up'?'climb':source.direction==='down'?'descent':source.betaKind==='segment'?'segment':source.betaKind==='combination'?'collection':'standalone';
-   rows.push({...entry,name:source.name.replace(/\s*·\s*(heen|terug)$/i,'').replace(/\s+-\s+/g,' · ')+' · virtueel',region:source.region,terrain:source.terrain,
+   const name=cleanName(source.name).replace(/\s+-\s+/g,' · ')+(source.direction==='down'?' · afdaling':'');
+   const parts=SIMULATED_CLIMB_PARTS.filter(p=>p.parentId===entry.id);
+   rows.push({...entry,name,region:source.region,terrain:source.terrain,
     originKey:'simulated-route',availability:'simulated',startable:true,type,direction:source.direction,catalogueKind:type==='climb'?'climb':type==='descent'?'descent':type==='collection'?'combination':type==='segment'?'point-to-point':'full',surface:'road',
     source:'Gesimuleerde rijroute',description:'Berijdbare simulatie op de bronkaart. Het wegdek, hoogteprofiel en de aankleding zijn virtueel aangevuld. Controleer echte wegen en bruggen afzonderlijk.',
     mapParts:virtualMapParts(source,entry),betaPackage:source.betaPackage,betaSources:source.betaSources,betaSourceOffer:source.betaSourceOffer,
     profile:inclineSeries(entry.distanceMeters,d=>sampleProfile(profile,d,entry.distanceMeters)),climbs:catalogueClimbs(climbCatalogue,entry.id,entry.distanceMeters),
     rideOptions:{canSetRoundGoal:isSimulatedLoopId(entry.id),connectionIds:[]}});
+   const parent=rows.at(-1);
+   for(const part of parts){
+    const stats=partProfile(entry,part);
+    rows.push({...parent,...stats,id:part.id,name:name+' · '+(part.index+1)+'e stuk',
+     mapParts:cropRouteParts(parent.mapParts,part.from,part.to,(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])),
+     climbs:catalogueClimbs(climbCatalogue,part.id,stats.distanceMeters),parentRouteId:entry.id,rideOptions:{canSetRoundGoal:false,connectionIds:[]}});
+   }
   }
  }
  for(const spec of SIMULATED_EXTRA_ROUTES){
   const extra=extraEntry(spec,index),sourceRows=extra.legs.map(({entry})=>sources.get(entry.sourceId));
   const mapParts=sourceRows.flatMap((source,i)=>{const leg=extra.legs[i],parts=virtualMapParts(source,leg.entry);return leg.reverse?[...parts].reverse().map(p=>[...p].reverse()):parts;});
   const type=spec.legs.length>1?'collection':'standalone';
-  rows.push({id:spec.id,name:spec.name+' · virtueel',region:sourceRows[0].region,terrain:sourceRows[0].terrain,
+  rows.push({id:spec.id,name:cleanName(spec.name),region:sourceRows[0].region,terrain:sourceRows[0].terrain,
    originKey:'simulated-route',availability:'simulated',startable:true,type,
    catalogueKind:type==='collection'?'combination':'full',surface:'road',source:'Gesimuleerde rijroute',description:spec.description,
    distanceMeters:extra.distanceMeters,ascentMeters:extra.ascentMeters,...(extra.geometryRevision?{geometryRevision:extra.geometryRevision}:{}),mapParts,sourceId:sourceRows[0].id,

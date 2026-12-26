@@ -54,13 +54,17 @@ export function climbProgressMetrics(data){
 
 
 // The moving ride clock controls the map; it is restored after the climb.
-// Zoom interpolates for the first 0.8 seconds of each 30-second phase.
+// Five depths, then back to the overview. Each step lasts ten seconds.
 export function routeMapZoom(elapsed,transitionSeconds=.8){
  if(!Number.isFinite(elapsed)||elapsed<0)return 0;
- const phase=elapsed%60,fade=t=>{const x=clamp(t/transitionSeconds,0,1);return x*x*(3-2*x);};
- if(phase<30)return elapsed<60?0:1-fade(phase);
- return fade(phase-30);
+ const step=Math.floor(elapsed/10),phase=step%8,within=elapsed%10;
+ const depth=n=>4-Math.abs(4-(n%8));
+ if(step===0)return 0;
+ const t=transitionSeconds>0?clamp(within/transitionSeconds,0,1):1;
+ const smooth=t*t*(3-2*t);
+ return (depth(step-1)+(depth(step)-depth(step-1))*smooth)/4;
 }
+export const routeMapScale = zoom => 2 ** (4 * clamp(Number(zoom)||0,0,1));
 
 
 // Net elevation through the actual oriented climb profile, never a linear

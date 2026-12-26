@@ -1,13 +1,13 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {loadSimulatedRoute} from '../assets/simulated-routes.mjs';
-import {SIMULATED_EXTRA_ROUTES} from '../assets/simulated-route-catalogue.mjs';
+import {SIMULATED_EXTRA_ROUTES,SIMULATED_CLIMB_PARTS} from '../assets/simulated-route-catalogue.mjs';
 const root=new URL('../assets/simulated-routes/',import.meta.url);
 const read=async url=>JSON.parse(await readFile(url,'utf8'));
 const parsed=new Map();
 const fetcher=async url=>({ok:true,json:async()=>{if(!parsed.has(url.href))parsed.set(url.href,await read(url));return parsed.get(url.href);}});
 export async function buildSimulatedClimbCatalogue(){
  const index=await read(new URL('index.json',root)),routes={};
- for(const {id} of [...index.routes,...SIMULATED_EXTRA_ROUTES]){
+ for(const {id} of [...index.routes,...SIMULATED_EXTRA_ROUTES,...SIMULATED_CLIMB_PARTS]){
   const real=await loadSimulatedRoute(id,{fetcher});
   routes[id]={distanceMeters:real.simulation.distanceMeters,climbs:real.climbs.map(c=>({id:c.id,name:c.name,direction:c.direction,start:c.startMeters,end:c.summitMeters,lengthMeters:c.lengthMeters,ascentMeters:c.ascentMeters,category:c.category,categoryStatus:c.categoryStatus,sourceKind:c.sourceKind,profileKey:c.profileKey}))};
  }

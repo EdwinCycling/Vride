@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {validateBetaPackage} from './beta-route-preview.mjs';
 import {loadSimulatedRoute,loadSimulatedRouteRows,validateSimulatedIndex} from './simulated-routes.mjs';
-import {SIMULATED_EXTRA_ROUTES} from './simulated-route-catalogue.mjs';
+import {SIMULATED_EXTRA_ROUTES,SIMULATED_CLIMB_PARTS} from './simulated-route-catalogue.mjs';
 import {planSimulatedBridges,planSimulatedCutWidths} from './simulated-road-structures.mjs';
 import {planSimulatedSea} from './simulated-coast.mjs';
 import {makeSimulatedTerrainAppearance} from './simulated-terrain-cut.mjs';
@@ -19,13 +19,28 @@ const index=validateSimulatedIndex(await read(new URL('index.json',simulationRoo
 
 test('all 30 source routes have distinct rideable virtual counterparts and retain their HOLD gates',async()=>{
  const rows=await loadSimulatedRouteRows(sources,{fetcher});
- assert.equal(sources.length,30);assert.equal(rows.length,30+SIMULATED_EXTRA_ROUTES.length);
+ assert.equal(sources.length,30);assert.equal(rows.length,30+SIMULATED_EXTRA_ROUTES.length+SIMULATED_CLIMB_PARTS.length);
  assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
  assert(sources.every(r=>r.startable===false));
  assert(rows.every(r=>r.startable&&r.originKey==='simulated-route'&&r.profile.length>=2));
  assert(index.routes.every(r=>rows.some(row=>row.id===r.id&&sources.some(source=>source.id===row.sourceId&&(r.geometryRevision?row.mapParts.length===source.mapParts.length-2:source.mapParts===row.mapParts)))));
  await assert.rejects(loadSimulatedRoute('sim-unknown',{fetcher}),/Onbekende/);
  await assert.rejects(loadSimulatedRoute('../private',{fetcher}),/Onbekende/);
+});
+
+test('named long climbs have three adjacent, independently rideable parts',async()=>{
+ const rows=await loadSimulatedRouteRows(sources,{fetcher});
+ for(const part of SIMULATED_CLIMB_PARTS){
+  const parent=rows.find(r=>r.id===part.parentId),row=rows.find(r=>r.id===part.id);
+  const course=await loadSimulatedRoute(part.id,{fetcher});
+  assert(row?.startable&&row.type==='climb'&&row.name.endsWith((part.index+1)+'e stuk'));
+  assert(Math.abs(row.distanceMeters-parent.distanceMeters/3)<1e-6);
+  assert.equal(course.name,row.name);assert(course.road.length>2);
+  if(part.index<2){
+   const next=await loadSimulatedRoute(part.parentId+'-part-'+(part.index+2),{fetcher});
+   assert(Math.hypot(...course.road.at(-1).map((v,i)=>v-next.road[0][i]))<1e-6);
+  }
+ }
 });
 
 test('all virtual roads have continuous, grounded-data-compatible axes and bounded grades',async()=>{

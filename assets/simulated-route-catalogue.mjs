@@ -43,3 +43,9 @@ for(const [id,label] of [['glandon','Glandon'],['croix','Croix de Fer']]){
 }
 export const SIMULATED_EXTRA_ROUTES=Object.freeze(extras.map(r=>Object.freeze({...r,legs:Object.freeze(r.legs)})));
 export function simulatedExtraRoute(id){return SIMULATED_EXTRA_ROUTES.find(r=>r.id===id)??null;}
+// Long, named ascents can also be ridden as three consecutive parts.
+const longAscents=['glandon-north','croix-east','galibier-north','telegraphe-north','huez-classic-rifnel'];
+export const SIMULATED_CLIMB_PARTS=Object.freeze(longAscents.flatMap(name=>
+ [0,1,2].map(index=>Object.freeze({id:'sim-'+name+'-forward-part-'+(index+1),
+  parentId:'sim-'+name+'-forward',index,from:index/3,to:(index+1)/3}))));
+export function simulatedClimbPart(id){return SIMULATED_CLIMB_PARTS.find(p=>p.id===id)??null;}

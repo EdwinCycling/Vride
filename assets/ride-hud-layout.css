@@ -306,5 +306,25 @@ body.climb-card-occupies:not(.world-race-active) #rideHudDock #onlineRidersPanel
  #rideHudDock #metrics:not(.sidebar) .metric-group-title {display:none;}
 }
 
+#rideHudDock .ride-dock-info {overflow:clip;}
+#rideHudDock .ride-dock-info #metrics {
+  display:grid!important;grid-template-columns:repeat(var(--metric-columns,3),minmax(0,1fr))!important;
+  gap:5px!important;align-content:start;overflow:clip!important;
+  flex:none!important;min-height:0!important;max-height:none!important;
+}
+#rideHudDock .ride-dock-info #metrics .metric-group {display:contents!important;}
+#rideHudDock .ride-dock-info #metrics .metric-group-title {display:none!important;}
+#rideHudDock .ride-dock-info #metrics.has-room-for-groups .metric-group-title {
+  display:flex!important;grid-column:1/-1;margin:0;padding:2px 3px;color:#e5efb9;
+  font-size:10px;line-height:1.2;align-items:center;gap:4px;
+}
+#rideHudDock .ride-dock-info #metrics .metric-zone {grid-column:1/-1;}
+#rideHudDock .ride-dock-info #metrics .metric-fit-hidden {display:none!important;}
+#rideHudDock .metric-more {
+  min-height:40px;border:1px solid #ffffff36;border-radius:8px;color:#e4efae;
+  background:#18211dd9;font:700 13px system-ui;cursor:pointer;pointer-events:auto;
+}
+#rideHudDock #ctl #rideTimeClock {position:static;min-height:40px;width:auto;flex:none;}
+
 /* A missing live roster takes no dock space; account controls use their own dialog. */
 #onlineRidersPanel[hidden] { display: none !important; }

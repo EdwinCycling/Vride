@@ -1,4 +1,4 @@
-import { normalizeRideTime, routeSkyLocation, rideSkyClock, formatRideClock, approximateSky, skyBlend, skyVector } from './ride-time.js?v=2';
+import { normalizeRideTime, routeSkyLocation, rideSkyClock, formatRideClock, approximateSky, skyBlend, skyVector } from './ride-time.js?v=3';
 // Shared rider rig uses +Z forward. Keep both lenses next to the bike hardware.
 export const opponentBikeLights=Object.freeze({
  radius:.026,
@@ -27,38 +27,83 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
  const duskTint=new T.Color(0xffad74), moonDirection=new T.Vector3(), dayFog=new T.Color(),nightFog=new T.Color(0x263953),skyTint=new T.Color(0x627fa0),groundTint=new T.Color(0x303743);
  const duskHorizon=new T.Vector3(.58,.30,.15);
  const vh=new T.Vector3(.025,.047,.085),vz=new T.Vector3(.008,.015,.037);
- let oldMode='standard', cacheAt=-Infinity, cached, cachedId, cachedMode, lastLabel='',blend={night:0,lamp:0,day:1};
+ const starGeometry=new T.BufferGeometry(),starPositions=[],starSizes=[];
+ // A fixed celestial sphere keeps stars steady while the rider moves.
+ let seed=38127;
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<2200;i++){
+  const y=.035+.965*random(),a=random()*Math.PI*2,r=Math.sqrt(1-y*y);
+  starPositions.push(700*r*Math.cos(a),700*y,700*r*Math.sin(a));starSizes.push(.8+random()*1.7);
+ }
+ starGeometry.setAttribute('position',new T.Float32BufferAttribute(starPositions,3));
+ starGeometry.setAttribute('aSize',new T.Float32BufferAttribute(starSizes,1));
+ const stars=new T.Points(starGeometry,new T.ShaderMaterial({
+  uniforms:{opacity:{value:0}},transparent:true,depthWrite:false,toneMapped:false,
+  vertexShader:'attribute float aSize; void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=aSize;}',
+  fragmentShader:'uniform float opacity; void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.86,.91,1.,opacity*(1.-smoothstep(.18,.5,d)));}'
+ }));
+ stars.name='Ride time stars';stars.frustumCulled=false;stars.renderOrder=9;stars.visible=false;scene.add(stars);
+ const easedSun=originalDir.clone(),targetSun=new T.Vector3();
+ let oldMode='standard', cacheAt=-Infinity, cached, cachedId, cachedMode, lastLabel='',lastFrame=null,blend={night:0,lamp:0,day:1,twilight:0};
  function reset(){
   moon.visible=false;lamp.intensity=0;sunDir.copy(originalDir);
   sky.visible=originalSkyVisible;scene.background=originalBackground;
   sky.material.uniforms.sunPosition.value.copy(originalDir);
   hemi.color.copy(originalSky);hemi.groundColor.copy(originalGround);
-  blend={night:0,lamp:0,day:1};
+  blend={night:0,lamp:0,day:1,twilight:0};easedSun.copy(originalDir);
  }
  function step({mode,elapsed,route,pose,roadAhead,weather,skyUniforms,renderAt,now=Date.now(),force=false}){
   mode=normalizeRideTime(mode);
-  if(mode==='standard'){if(oldMode!=='standard')reset();oldMode=mode;readout.hidden=true;return blend;}
+  const dt=lastFrame===null?1:Math.max(0,Math.min(.25,(renderAt-lastFrame)/1000));lastFrame=renderAt;
+  const mix=1-Math.exp(-dt/2.5);
+  const fogLamp=Math.max(0,Math.min(1,((weather.fog??0)-.003)/.012));
+  function positionLamp(level,dark=false){
+   lamp.intensity=level>.02?(dark?540:390)*level:0;
+   if(lamp.intensity>0){
+    lamp.position.set(pose.x+pose.tx*.80,pose.y+.97,pose.z+pose.tz*.80);
+    lamp.target.position.set(roadAhead?.x??pose.x+pose.tx*22,(roadAhead?.y??pose.y)-.10,roadAhead?.z??pose.z+pose.tz*22);
+   }
+  }
+  stars.position.copy(camera.position);
+  if(mode==='standard'&&oldMode==='standard'){
+   stars.material.uniforms.opacity.value=(weather.stars||0)*(1-weather.dome*.6);
+   stars.visible=stars.material.uniforms.opacity.value>.01;
+   moon.visible=(weather.stars||0)>.05;
+   if(moon.visible){
+    // The starry weather preset keeps a visible moon in the forward sky.
+    moonDirection.set(.28,.40,-1).normalize().applyQuaternion(camera.quaternion);
+    moon.position.copy(camera.position).addScaledVector(moonDirection,660);
+    moon.quaternion.copy(camera.quaternion);moon.material.uniforms.phase.value=.42;
+    moon.material.uniforms.signSide.value=1;moon.material.uniforms.opacity.value=weather.stars;
+   }
+   blend.lamp=fogLamp;positionLamp(fogLamp);
+   const label=formatRideClock(rideSkyClock('real',elapsed,now,routeSkyLocation(route)));
+   if(lastLabel!==label){readout.querySelector('time').textContent=label;lastLabel=label;}
+   readout.hidden=false;readout.dataset.mode=mode;readout.dataset.phase='day';
+   return blend;
+  }
   const loc=routeSkyLocation(route), id=loc.timezone+loc.lon;
   if(force||mode!==cachedMode||id!==cachedId||renderAt-cacheAt>=400){
-   const clock=rideSkyClock(mode,elapsed,now,loc), bodies=approximateSky(clock,loc);
+   const clock=rideSkyClock(mode==='standard'?'real':mode,elapsed,now,loc), bodies=approximateSky(clock,loc);
    cached={clock,...bodies};cacheAt=renderAt;cachedMode=mode;cachedId=id;
   }
   const b=cached;
-  blend=skyBlend(b.sun.altitude);
-  oldMode=mode;
+  const target=mode==='standard'?{night:0,lamp:0,day:1,twilight:0}:skyBlend(b.sun.altitude);
+  for(const key of Object.keys(target))blend[key]+=(target[key]-blend[key])*mix;
+  if(mode==='standard'&&blend.night<.001&&blend.day>.999){reset();oldMode=mode;return step({mode,elapsed,route,pose,roadAhead,weather,skyUniforms,renderAt,now});}
+  if(mode!=='standard')oldMode=mode;
   const dark=mode==='dark';
   // At deep night the daylight Sky shader is not a valid fallback under the
   // weather dome. Disable it explicitly; a missing dome fragment stays dark.
   const deepNight=blend.night>=.995;sky.visible=originalSkyVisible&&!deepNight;scene.background=deepNight?deepNightBackground:originalBackground;
-  readout.hidden=dark;const label=formatRideClock(b.clock);
+  readout.hidden=false;const label=dark?'00:00':formatRideClock(b.clock);
   if(lastLabel!==label){readout.querySelector('time').textContent=label;lastLabel=label;}
-  const phase=readout.querySelector('.ride-clock-icon');
-  const icon=blend.night>.48?'☾':blend.day>.8?'☀':'◐';if(phase.textContent!==icon)phase.textContent=icon;
   readout.dataset.mode=mode;readout.dataset.phase=blend.night>.65?'night':blend.day>.8?'day':'twilight';
-  sunDir.fromArray(skyVector(Math.max(-6,b.sun.altitude),b.sun.azimuth));
+  targetSun.fromArray(mode==='standard'?originalDir.toArray():skyVector(Math.max(-6,b.sun.altitude),b.sun.azimuth));
+  easedSun.lerp(targetSun,mix).normalize();sunDir.copy(easedSun);
   sky.material.uniforms.sunPosition.value.copy(sunDir);
   sun.intensity=weather.sun*blend.day;sun.color.lerp(duskTint,blend.twilight*.55);
-  hemi.intensity=weather.hemi*(dark?.10:(.20+.80*blend.day));
+  hemi.intensity=weather.hemi*((dark?.10:.20)+(dark?.90:.80)*blend.day);
   hemi.color.copy(originalSky).lerp(skyTint,blend.night*.76);hemi.groundColor.copy(originalGround).lerp(groundTint,blend.night*.80);
   scene.fog.color.copy(dayFog.fromArray(weather.fogCol)).lerp(nightFog,blend.night*.93);
   const warmth=blend.twilight*(1-weather.dome)*.58;
@@ -66,18 +111,16 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   skyUniforms.uZ.value.lerp(vz,blend.night);
   skyUniforms.uA.value=Math.max(skyUniforms.uA.value,blend.night*.997,warmth*.55);
   skyUniforms.uPaint.value=0;
-  renderer.toneMappingExposure=weather.expo*(dark?.43:(1-.45*blend.night));
-  moon.visible=b.moon.altitude>2&&blend.day<.80&&weather.dome<.76;
+  renderer.toneMappingExposure=weather.expo*(1-(dark?.57:.45)*blend.night);
+  stars.material.uniforms.opacity.value=Math.max(blend.night,weather.stars||0)*(1-weather.dome*.72);
+  stars.visible=stars.material.uniforms.opacity.value>.01;
+  moon.visible=b.moon.altitude>2&&blend.night>.03&&weather.dome<.76;
   if(moon.visible){
    moon.position.copy(camera.position).addScaledVector(moonDirection.fromArray(skyVector(b.moon.altitude,b.moon.azimuth)),660);
    moon.quaternion.copy(camera.quaternion);
    moon.material.uniforms.phase.value=b.moon.phase;moon.material.uniforms.signSide.value=b.moon.waxing?1:-1;moon.material.uniforms.opacity.value=(1-blend.day)*(1-weather.dome*.85);
   }
-  lamp.intensity=blend.lamp>.02?(dark?540:390)*blend.lamp:0;
-  if(lamp.intensity>0){
-   lamp.position.set(pose.x+pose.tx*.80,pose.y+.97,pose.z+pose.tz*.80);
-   lamp.target.position.set(roadAhead?.x??pose.x+pose.tx*22,(roadAhead?.y??pose.y)-.10,roadAhead?.z??pose.z+pose.tz*22);
-  }
+  blend.lamp=Math.max(blend.lamp,fogLamp);positionLamp(blend.lamp,dark);
   return blend;
  }
  const markersGeo=new T.SphereGeometry(opponentBikeLights.radius,8,6);

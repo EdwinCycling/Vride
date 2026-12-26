@@ -1,20 +1,21 @@
 export const CLIMB_BEHIND = 25;
 export const CLIMB_AHEAD = 100;
-// Swatches sampled from ROUVY's public Riding Screen route-profile legend.
-const bands = {
-  green: { key: 'green', color: '#71E665' },
-  yellow: { key: 'yellow', color: '#FCCD00' },
-  orange: { key: 'orange', color: '#F78D18' },
-  orangeRed: { key: 'orange-red', color: '#F04C2C' },
-  red: { key: 'red', color: '#E01C36' },
-  magenta: { key: 'magenta', color: '#AF0049' },
-};
+// One distinct colour per percentage point, with a shared green at zero.
+const gradeStops = [
+  [-15, 0x10195f], [-10, 0x1644ae], [-5, 0x168dd1],
+  [0, 0x4bd36b], [3, 0xf2d42c], [6, 0xf68224], [9, 0xe43442],
+  [12, 0xa52088], [15, 0x48066d]
+];
 const unknownGrade = { key: 'unknown', color: '#CFD8E2' };
 export function climbGradeBand(grade) {
   if (!Number.isFinite(grade)) return unknownGrade;
-  const visible = Math.round(grade * 10) / 10;
-  return visible <= .5 ? bands.green : visible < 3 ? bands.yellow : visible < 6 ? bands.orange :
-    visible < 9 ? bands.orangeRed : visible < 12 ? bands.red : bands.magenta;
+  const value = Math.max(-15, Math.min(15, Math.round(grade)));
+  const hi = gradeStops.findIndex(([stop]) => stop >= value);
+  const [b, bc] = gradeStops[hi], [a, ac] = gradeStops[Math.max(0, hi - 1)];
+  const t = b === a ? 0 : (value - a) / (b - a);
+  const channel = shift => Math.round(((ac >> shift) & 255) * (1 - t) + ((bc >> shift) & 255) * t);
+  const color = '#' + [16,8,0].map(s => channel(s).toString(16).padStart(2,'0')).join('');
+  return { key: value === 0 ? 'green' : 'grade-' + value, color };
 }
 
 export function climbForecastEnd(state) {
@@ -72,7 +73,13 @@ export function makeClimbDetail({ progress, elevationAt, start = 0, end = Infini
   }
   const last = points.at(-1);
   const gradeAhead = hi > 0 && last.delta !== null && points.every(p=>p.offset<0 || p.delta!==null) ? 100 * last.delta / hi : null;
-  return { points, segments, gradeAhead, ahead: hi };
+  // The number describes the road under the rider. The 100 m forecast is
+  // useful independently and must not be presented as the current gradient.
+  const left = Math.max(start, progress - 5), right = Math.min(end, progress + 5);
+  const a = elevationAt(left), b = elevationAt(right);
+  const currentGrade = right > left && Number.isFinite(a) && Number.isFinite(b)
+    ? 100 * (b - a) / (right - left) : null;
+  return { points, segments, gradeAhead, currentGrade, ahead: hi };
 }
 
 // A fixed meter scale makes the same gradient look equally steep as the window advances.

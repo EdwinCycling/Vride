@@ -1,5 +1,5 @@
 import {betaRouteGroups,mountBetaPreview} from './beta-route-preview.mjs';
-import {filterLibraryRoutes,routeCollectionRows,ROUTE_COLLECTIONS} from './route-library-data.mjs?v=6';
+import {filterLibraryRoutes,isRideSelectionOption,routeCollectionRows,ROUTE_COLLECTIONS} from './route-library-data.mjs?v=7';
 import {catalogueKindOf,landscapeAssessment,landscapeStars} from './route-landscape-rating.mjs';
 import {resolveSimulatedContinuation,PRECOMPOSED_LABEL} from './simulated-continuations.mjs?v=1';
 
@@ -24,9 +24,7 @@ function landscapeMarkup(route,detail=false){
  const stars='<span class="rl-landscape-stars" aria-label="'+label+'">'+landscapeStars(rating)+'</span>';
  if(!detail)return '<span class="rl-landscape-rating">'+stars+' <span>Landschap</span></span>';
  const relief=score.reliefMeters===null?'hoogteprofiel onbekend':Math.round(score.reliefMeters)+' m hoogteverschil';
- return '<section class="rl-panel rl-landscape-detail"><h4>Landschap '+stars+'</h4><p>'+escape(score.features.join(' · '))+' · '+escape(relief)+'</p><p>'+
-  (score.estimated?'Indicatie op basis van de regio en beschikbare gegevens. ':'Berekend uit de beschreven wegdelen en het hoogteprofiel. ')+
-  'De score weegt natuurlijk landschap voor 30%, afwisseling voor 25%, open uitzicht voor 25% en hoogteverschil voor 20%. Het hoogteverschil telt mee tot 700 m. Dit is een vaste inschatting van de virtuele omgeving.</p></section>';
+ return '<section class="rl-panel rl-landscape-detail"><h4>Landschap '+stars+'</h4><p>'+escape(score.features.join(' · '))+' · '+escape(relief)+'</p></section>';
 }
 function duration(r) {
  const s=seconds(r); if(s===null)return 'Onbekend';
@@ -119,7 +117,7 @@ function rideOptionsMarkup(route,routes,raw){
   '<div class="rl-lap-fields"'+(goalOn?'':' hidden')+'><label>Aantal rondes<input data-rl-goal type="number" min="1" max="99" step="1" required value="'+(Number.isFinite(goal)?goal:2)+'"></label>'+
   '<label>Na je doel<select data-rl-after><option value="continue">Doorrijden</option><option value="stop"'+(raw.afterGoal==='stop'?' selected':'')+'>Rit beëindigen</option></select></label></div><div data-rl-lap-summary role="status" aria-live="polite">'+lapGoalSummaryMarkup(route,routes,raw)+'</div></div></fieldset>';
 }
-const ROUTE_WEATHERS={golden:'Zonnig',overcast:'Bewolkt',rain:'Regen',mist:'Mist',random:'Eenmalig willekeurig',cycling:'Wisselend'};
+const ROUTE_WEATHERS={golden:'Zonnig',overcast:'Bewolkt',drizzle:'Motregen',lightRain:'Lichte regen',rain:'Zware regen',storm:'Onweer',lightHail:'Lichte hagel',hail:'Hagel',heavyHail:'Zware hagel',lightSnow:'Lichte sneeuw',snow:'Sneeuw',heavySnow:'Zware sneeuw',mist:'Mist',cloudRide:'In de wolken',random:'Eenmalig willekeurig',cycling:'Wisselend'};
 const ROUTE_WINDS={north:'Noord',east:'Oost',south:'Zuid',west:'West',random:'Wisselend'};
 export function normalizeQuickRideSettings(raw={},capabilities={}){
  const bft=typeof raw.windBeaufort==='number'||(typeof raw.windBeaufort==='string'&&raw.windBeaufort.trim())?Number(raw.windBeaufort):NaN;
@@ -185,6 +183,16 @@ function collectionArtwork(group){
  return '<svg class="rl-collection-icon" viewBox="0 0 32 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="'+collectionIcons[group.id]+'"/></svg>';
 }
 function tone(g){return g<-.5?'#71bdd8':g<2?'#b8e383':g<5?'#e4cb64':g<8?'#f39755':'#f46b61';}
+function routeSummary(r){
+ const kind=catalogueLabels[catalogueKindOf(r)]||readable('type',r.type);
+ return [kind,r.region].filter(Boolean).join(' · ');
+}
+function routeProfileArt(r){
+ const p=r.profile;if(!p?.length)return '<svg viewBox="0 0 280 136" aria-hidden="true"><path d="M0 115L64 57 105 93 178 24 280 110V136H0Z" fill="#617c69"/></svg>';
+ const lo=Math.min(...p.map(v=>v.elevation)),hi=Math.max(...p.map(v=>v.elevation));
+ const line=p.map(v=>(v.distance/r.distanceMeters*280).toFixed(1)+','+(108-(v.elevation-lo)/Math.max(1,hi-lo)*84).toFixed(1)).join(' ');
+ return '<svg viewBox="0 0 280 136" role="img" aria-label="Hoogteprofiel"><polygon points="0,136 '+line+' 280,136" fill="#4c6f58"/><polyline points="'+line+'" fill="none" stroke="#e9b579" stroke-width="2.5"/></svg>';
+}
 function chart(route,climbIndex){
  const p=route.profile;if(!p?.length)return '<p class="rl-muted">Er is geen hoogteprofiel beschikbaar.</p>';
  const W=800,H=190,x=d=>52+Math.min(route.distanceMeters,Math.max(0,d))/route.distanceMeters*734;
@@ -210,19 +218,20 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
  dialog.addEventListener('close',closePreview);
  function filters(){return Object.fromEntries(new FormData(form));}
  function render(){
-  const f=filters(), rows=orderRoutesByEta(filterLibraryRoutes(routes,f),el('[data-rl-sort]').value);
+  const f=filters(), rows=orderRoutesByEta(filterLibraryRoutes(routes.filter(isRideSelectionOption),f),el('[data-rl-sort]').value);
   dialog.querySelectorAll('[data-rl-view]').forEach(x=>x.setAttribute('aria-pressed',String((f.view||'all')===x.dataset.rlView)));
   dialog.querySelectorAll('[data-rl-quick]').forEach(x=>x.setAttribute('aria-pressed',String(quickRouteFilterPressed(f,x.dataset.rlQuick,x.dataset.rlValue))));
   el('.rl-active').hidden=!Object.values(f).some(Boolean);
-  const collectionDeck=el('.rl-collection-deck'),activeCollection=document.activeElement?.dataset.rlCollection,groups=routeCollectionRows(routes,f);
+  const collectionDeck=el('.rl-collection-deck'),activeCollection=document.activeElement?.dataset.rlCollection,groups=routeCollectionRows(routes.filter(isRideSelectionOption),f);
   el('.rl-collections').hidden=groups.length===0;
   collectionDeck.innerHTML=groups.map(group=>'<button type="button" class="rl-collection" data-rl-collection="'+group.id+'" aria-pressed="'+(f.collection===group.id)+'"'+(group.count===0&&f.collection!==group.id?' aria-disabled="true"':'')+'>'+collectionArtwork(group)+'<strong>'+escape(group.name)+'</strong><span>'+group.count+' '+(group.count===1?'route':'routes')+(group.startableCount<group.count?' · '+group.startableCount+' startbaar':'')+'</span></button>').join('');
   if(activeCollection)collectionDeck.querySelector('[data-rl-collection="'+activeCollection+'"]')?.focus({preventScroll:true});
 
   el('.rl-count').textContent=rows.length+' '+(rows.length===1?'route':'routes');
   chipbox.innerHTML=Object.entries(f).filter(([,v])=>v!=='').map(([key,v])=>'<button type="button" data-rl-clear="'+key+'" class="rl-chip" aria-label="'+escape(fields[key]+' wissen')+'">'+escape(fields[key]+': '+(maps[key]?.[v]??v))+' ×</button>').join('');
-  const card=r=>{const beta=betaCardLabels(r);return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'"'+(chosen===r.id?' aria-current="true"':'')+'><span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||r.source)+' · '+escape(beta?.kind??catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong><span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+landscapeMarkup(r)+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span></button>';};
-  const betaGroups=el('[data-rl-sort]').value==='landscape-desc'?[{label:'Routes op landschapsscore',rows}]:betaRouteGroups(rows);
+  const card=r=>{const beta=betaCardLabels(r);return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'"'+(chosen===r.id?' aria-current="true"':'')+'><span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||'Rit')+' · '+escape(beta?.kind??catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong><span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+landscapeMarkup(r)+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span></button>';};
+  const labels={'Volledige virtuele routes':'Aanbevolen · volledige virtuele ritten','Trajecten van A naar B':'Losse trajecten','Trajecten van A naar B · getimed':'Tijdritten','Aanbevolen · volledige routes':'Aanbevolen ritten','Andere volledige bronroutes':'Volledige ritten'};
+  const betaGroups=el('[data-rl-sort]').value==='landscape-desc'?[{label:'Routes op landschapsscore',rows}]:betaRouteGroups(rows).map(g=>({...g,label:labels[g.label]||g.label})).sort((a,b)=>{const rank=g=>g.key==='simulated'?0:g.key==='recommended'?1:2;return rank(a)-rank(b);});
   results.innerHTML=rows.length?betaGroups.map(g=>'<h4 class="rl-group-heading">'+escape(g.label)+'</h4>'+g.rows.map(card).join('')).join(''):'<p class="rl-empty">Geen routes met deze filters. Probeer een ruimer bereik of wis je filters.</p>';
  }
  function showDetail(id,{focus=true,restore=null}={}){
@@ -238,17 +247,10 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
    detail.insertAdjacentHTML('beforeend',landscapeMarkup(r,true));
    if(focus){browse.scrollTop=0;detail.querySelector('h3').focus();}return;
   }
-  detail.innerHTML='<button type="button" class="rl-minor" data-rl-action="back">← Terug naar resultaten</button><div class="rl-hero"><div><p class="rl-eyebrow">'+escape(r.region||r.source)+' / '+escape(catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+'</p><h3 tabindex="-1">'+escape(r.name)+'</h3><p>'+escape(r.description||'Geen aanvullende routebeschrijving beschikbaar.')+'</p><div class="rl-metrics">'+metrics(r).map(([label,v])=>'<div><strong>'+escape(v)+'</strong><span>'+label+'</span></div>').join('')+'</div>'+rideOptionsMarkup(base,routes,rideSetup)+'<div class="rl-quick-ride-slot">'+renderQuickRide(base)+'</div>'+(r.startable===false?'<p class="rl-unavailable">'+(r.availability==='partial'?'Deelrit · nog niet startbaar':'Kaart-only · nog niet startbaar')+'</p>':'<div class="rl-actions"><button type="button" class="rl-primary" data-rl-action="start">Verder naar apparaten →</button></div>')+'</div><div class="rl-detail-map" data-terrain="'+escape(r.terrain)+'">'+(renderRouteMap?.(r) || cardArt(r))+'</div></div><section class="rl-panel"><h4>Hoogteprofiel</h4><div class="rl-chart-slot">'+chart(r,climb)+'</div></section><div class="rl-subpanels"><section class="rl-panel"><h4>Routekenmerken</h4><dl><div><dt>Terrein</dt><dd>'+escape(readable('terrain',r.terrain))+'</dd></div><div><dt>Ondergrond</dt><dd>'+escape(readable('surface',r.surface))+'</dd></div><div><dt>Duur</dt><dd>'+escape(duration(r))+' '+(seconds(r)!==null?'· '+(r.estimateQuality==='personal'?'op basis van jouw instellingen':'geschat uit het routeprofiel')+(r.durationPerLap?' · per ronde':''):'')+'</dd></div>'+ (r.start&&r.end?'<div><dt>Van → naar</dt><dd>'+escape(r.start)+' → '+escape(r.end)+'</dd></div><div><dt>Bron</dt><dd>IGN BD TOPO · Etalab 2.0</dd></div>':'') +'</dl></section><section class="rl-panel"><h4>Klimsegmenten</h4>'+((r.climbs||[]).length?r.climbs.map((c,i)=>'<button type="button" class="rl-segment" data-rl-climb="'+i+'" aria-pressed="'+(climb===i)+'"><b>'+escape(c.name)+'</b><span>'+number(c.start/1000,2)+'–'+number(c.end/1000,2)+' km'+(c.category?' · '+(c.categoryStatus==='virtual'?'Virtuele cat. ':'Cat. ')+escape(c.category):'')+'</span></button>').join(''):'<p>Nog geen benoemde klimsegmenten beschikbaar.</p>')+'</section>'+(r.startable===false||r.direction==='down'?'':'<section class="rl-panel"><h4>Persoonlijke top 3</h4><p>Geen geverifieerde persoonlijke tijden beschikbaar.</p></section>')+'</div>';
+  detail.innerHTML='<button type="button" class="rl-minor" data-rl-action="back">← Terug naar resultaten</button><div class="rl-hero"><div><p class="rl-eyebrow">'+escape(r.region||r.source)+' / '+escape(catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+'</p><h3 tabindex="-1">'+escape(r.name)+'</h3><p>'+escape(r.description||routeSummary(r))+'</p><div class="rl-metrics">'+metrics(r).map(([label,v])=>'<div><strong>'+escape(v)+'</strong><span>'+label+'</span></div>').join('')+'</div>'+rideOptionsMarkup(base,routes,rideSetup)+'<div class="rl-quick-ride-slot">'+renderQuickRide(base)+'</div>'+(r.startable===false?'<p class="rl-unavailable">'+(r.availability==='partial'?'Deelrit · nog niet startbaar':'Kaart-only · nog niet startbaar')+'</p>':'<div class="rl-actions"><button type="button" class="rl-primary" data-rl-action="start">Verder naar apparaten →</button></div>')+'</div><div class="rl-detail-map" data-terrain="'+escape(r.terrain)+'">'+(renderRouteMap?.(r) || ((r.mapParts?.length||r.map?.length>1)?cardArt(r):routeProfileArt(r)))+'</div></div><section class="rl-panel"><h4>Hoogteprofiel</h4><div class="rl-chart-slot">'+chart(r,climb)+'</div></section><div class="rl-subpanels"><section class="rl-panel"><h4>Routekenmerken</h4><dl><div><dt>Terrein</dt><dd>'+escape(readable('terrain',r.terrain))+'</dd></div><div><dt>Ondergrond</dt><dd>'+escape(readable('surface',r.surface))+'</dd></div><div><dt>Duur</dt><dd>'+escape(duration(r))+' '+(seconds(r)!==null?'· '+(r.estimateQuality==='personal'?'op basis van jouw instellingen':'geschat uit het routeprofiel')+(r.durationPerLap?' · per ronde':''):'')+'</dd></div>'+ (r.start&&r.end?'<div><dt>Van → naar</dt><dd>'+escape(r.start)+' → '+escape(r.end)+'</dd></div><div><dt>Bron</dt><dd>IGN BD TOPO · Etalab 2.0</dd></div>':'') +'</dl></section><section class="rl-panel"><h4>Klimsegmenten</h4>'+((r.climbs||[]).length?r.climbs.map((c,i)=>'<button type="button" class="rl-segment" data-rl-climb="'+i+'" aria-pressed="'+(climb===i)+'"><b>'+escape(c.name)+'</b><span>'+number(c.start/1000,2)+'–'+number(c.end/1000,2)+' km'+(c.category?' · '+(c.categoryStatus==='virtual'?'Virtuele cat. ':'Cat. ')+escape(c.category):'')+'</span></button>').join(''):'<p>Nog geen benoemde klimsegmenten beschikbaar.</p>')+'</section>'+(r.startable===false||r.direction==='down'?'':'<section class="rl-panel"><h4>Persoonlijke top 3</h4><p>Geen geverifieerde persoonlijke tijden beschikbaar.</p></section>')+'</div>';
   detail.insertAdjacentHTML('beforeend',landscapeMarkup(r,true));
   if(r.originKey==='time-trial'&&r.startLabel&&r.finishLabel)detail.insertAdjacentHTML('beforeend','<section class="rl-panel"><h4>Van A naar B</h4><p>'+escape(r.startLabel)+' → '+escape(r.finishLabel)+'</p><p>De rit eindigt en de tijd stopt bij de finish.</p></section>');
   if(r.sourceIds?.length>1){const parts=r.sourceIds.map(id=>routes.find(x=>x.originKey==='simulated-route'&&x.sourceId===id&&!x.sourceIds));if(parts.every(Boolean))detail.insertAdjacentHTML('beforeend','<section class="rl-panel"><h4>Onderdelen van deze combinatie</h4><div class="rl-beta-actions">'+parts.map(p=>'<button type="button" class="rl-minor" data-rl-route="'+escape(p.id)+'">'+escape(p.name)+'</button>').join('')+'</div></section>');}
-  if(r.originKey==='simulated-route'){
-   detail.querySelector('.rl-detail-map').innerHTML=betaMap(r);
-   const source=routes.find(row=>row.id===r.sourceId&&row.originKey==='beta-preview');
-   const previews=source?.betaPreviews??[];
-   detail.insertAdjacentHTML('beforeend','<section class="rl-panel rl-beta-info"><h4>Virtuele rijroute</h4><p>De kaartlijn is als basis gebruikt. Wegdek, hoogteverloop, bruggen en omgeving zijn voor deze trainingsrit gesimuleerd. De route is geen navigatieadvies.</p><p><a href="/assets/simulated-routes/NOTICE.md" target="_blank" rel="noopener noreferrer">Bronnen, licenties en werkwijze</a></p>'+
-    (previews.length?'<h4>Bestaande bronbeelden</h4><p>Bekijk de oorspronkelijke, begrensde bronbeelden afzonderlijk.</p><div class="rl-beta-actions">'+previews.map(p=>'<button type="button" class="rl-minor" data-rl-preview="'+escape(p.id)+'">'+escape(p.label)+'</button>').join('')+'</div><div class="rl-beta-viewer" data-rl-preview-host aria-busy="false" hidden></div>':'')+'</section>');
-  }
   if(focus){browse.scrollTop=0;detail.querySelector('h3').focus();}
  }
  function showResults(){closePreview();current=null;climb=null;deck.hidden=false;detail.hidden=true;el('.rl-top p').textContent='INDOOR RIDE · STAP 1 VAN 3';browse.scrollTop=prevTop;render();[...results.querySelectorAll('button')].find(x=>x.dataset.rlRoute===previousCard)?.focus();}

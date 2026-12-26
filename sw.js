@@ -1,10 +1,16 @@
-const CACHE = 'icsa-shell-v342';
+const CACHE = 'icsa-shell-v343';
 const SHELL = [
-  '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-continuations.mjs?v=1', '/assets/simulated-routes.mjs?v=9', '/assets/simulated-routes.mjs?v=10', '/assets/simulated-routes/climbs.json', '/assets/simulated-loop.mjs?v=1', '/assets/simulated-climb-gates.mjs?v=1', '/assets/simulated-road-structures.mjs?v=6', '/assets/simulated-road-structures.mjs?v=7', '/assets/simulated-road-structures.mjs?v=8', '/assets/simulated-road-structures.mjs?v=9', '/assets/simulated-france-tunnels.mjs?v=1', '/assets/simulated-france-tunnel-source.mjs?v=1', '/assets/simulated-grandmaison-water.mjs?v=1', '/assets/simulated-grandmaison-water-source.mjs?v=1', '/assets/simulated-bridge-rails.mjs?v=1', '/assets/simulated-cut-wall-normals.mjs?v=1',
+  '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-continuations.mjs?v=1', '/assets/simulated-routes.mjs?v=9', '/assets/simulated-routes.mjs?v=10', '/assets/simulated-routes.mjs?v=11', '/assets/simulated-routes/climbs.json', '/assets/simulated-loop.mjs?v=1', '/assets/simulated-climb-gates.mjs?v=1', '/assets/simulated-road-structures.mjs?v=6', '/assets/simulated-road-structures.mjs?v=7', '/assets/simulated-road-structures.mjs?v=8', '/assets/simulated-road-structures.mjs?v=9', '/assets/simulated-road-structures.mjs?v=10', '/assets/simulated-france-tunnels.mjs?v=1', '/assets/simulated-france-tunnel-source.mjs?v=1', '/assets/simulated-grandmaison-water.mjs?v=1', '/assets/simulated-grandmaison-water-source.mjs?v=1', '/assets/simulated-bridge-rails.mjs?v=1', '/assets/simulated-cut-wall-normals.mjs?v=1',
   '/assets/simulated-pordoi.mjs?v=1', '/assets/simulated-pordoi-source.mjs?v=1', '/assets/beta-route-packages/sellaronda/pordoi-scenery.mjs',
   '/assets/simulated-sella-valley.mjs?v=1', '/assets/simulated-sella-valley-source.mjs?v=1', '/assets/simulated-sella-valley-fit.mjs?v=1', '/assets/simulated-sella-conifer.mjs?v=1', '/assets/simulated-scenery.mjs?v=2',
   '/assets/simulated-coast-harbour.mjs?v=1', '/assets/simulated-coast-harbour-source.mjs?v=1', '/assets/simulated-coast-water.mjs?v=1', '/assets/simulated-coast-water-source.mjs?v=1', '/assets/simulated-dune-context.mjs?v=1', '/assets/simulated-dune-source.mjs?v=1', '/assets/simulated-dune-relief.mjs?v=1', '/assets/simulated-dune-relief-source.mjs?v=1',
   '/assets/simulated-telegraphe-rain.mjs?v=1', '/assets/simulated-croix-monument.mjs?v=1', '/assets/simulated-huez-scenery.mjs?v=1', '/assets/simulated-huez-source.mjs?v=1', '/assets/beta-route-packages/france/scene/huez-church.mjs', '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs', '/assets/beta-route-packages/france/sella/sella-roof-facets.mjs', '/assets/beta-route-packages/france/croix/summit-monument.mjs', '/assets/ride-bird-batching.js',
+  '/assets/ride-weather.mjs', '/assets/ride-weather-effects.mjs', '/assets/ride-render-guard.mjs',
+  '/assets/ride-hud-layout.css?v=11', '/assets/ride-hud-layout.js?v=5',
+  '/assets/ride-time.js?v=3', '/assets/ride-time-scene.js?v=6',
+  '/assets/ride-climb-detail.js?v=6', '/assets/climb-telemetry.mjs?v=3',
+  '/assets/route-library.mjs?v=14', '/assets/route-library.mjs?v=16', '/assets/route-library-data.mjs?v=7',
+  '/assets/simulated-routes.mjs?v=3', '/i18n.js?v=29', '/locales.json?v=36',
   '/assets/ride-surface.js?v=12', '/assets/world-cut-banks.js?v=5',
   '/assets/pine-pond-placement.mjs?v=1',
   '/assets/world-road-contact-audit.mjs?v=1',

@@ -7,8 +7,8 @@ const read=async url=>JSON.parse(await readFile(url,'utf8'));
 const cache=new Map();const fetcher=async url=>({ok:true,json:async()=>{if(!cache.has(url.href))cache.set(url.href,await read(url));return cache.get(url.href);}});
 const sources=(await Promise.all(['coast','france','sellaronda'].map(async region=>validateBetaPackage(await read(new URL(`../assets/beta-route-packages/${region}/manifest.json`,import.meta.url)),region).routes))).flat();
 const requests=[];const rows=await loadSimulatedRouteRows(sources,{fetcher:async url=>{requests.push(url.pathname.split('/').at(-1));return fetcher(url);}});
-test('route picker loads only index and compact gate catalogue, no region geometry, 56 routes and 99 gates',()=>{
- assert.deepEqual(requests,['index.json','climbs.json']);assert.equal(rows.length,56);assert.equal(rows.filter(r=>r.climbs.length).length,45);assert.equal(rows.reduce((n,r)=>n+r.climbs.length,0),99);
+test('route picker loads only index and compact gate catalogue, no region geometry, 71 routes and 104 gates',()=>{
+ assert.deepEqual(requests,['index.json','climbs.json']);assert.equal(rows.length,71);assert.equal(rows.filter(r=>r.climbs.length).length,50);assert.equal(rows.reduce((n,r)=>n+r.climbs.length,0),104);
 });
 test('every route-picker gate is exactly the corresponding runtime gate, including fingerprint and direction',async()=>{
  for(const row of rows){const real=await loadSimulatedRoute(row.id,{fetcher});assert.equal(row.distanceMeters,real.simulation.distanceMeters);assert.equal(row.ascentMeters,real.simulation.ascentMeters);
@@ -21,7 +21,7 @@ test('every route-picker gate is exactly the corresponding runtime gate, includi
  }}
 });
 test('missing or invalid compact metadata does not hide a playable route or invent a category',async()=>{
- const unavailable=await loadSimulatedRouteRows(sources,{fetcher:async url=>url.pathname.endsWith('/climbs.json')?{ok:false}:fetcher(url)});assert.equal(unavailable.length,56);assert(unavailable.every(r=>r.startable&&!r.climbs.length));assert.deepEqual(rows.map(r=>({...r,climbs:[]})),unavailable,'all pre-existing route metadata including profiles/ETA inputs stays identical');
+ const unavailable=await loadSimulatedRouteRows(sources,{fetcher:async url=>url.pathname.endsWith('/climbs.json')?{ok:false}:fetcher(url)});assert.equal(unavailable.length,71);assert(unavailable.every(r=>r.startable&&!r.climbs.length));assert.deepEqual(rows.map(r=>({...r,climbs:[]})),unavailable,'all pre-existing route metadata including profiles/ETA inputs stays identical');
  const stale=await loadSimulatedRouteRows(sources,{fetcher:async url=>{if(!url.pathname.endsWith('/climbs.json'))return fetcher(url);const data=structuredClone(await read(url));data.routes['sim-sellaronda-forward'].distanceMeters+=1;data.routes['sim-sellaronda-reverse'].climbs[0].categoryStatus='official';return {ok:true,json:async()=>data};}});assert.equal(stale.find(r=>r.id==='sim-sellaronda-forward').climbs.length,0);assert.equal(stale.find(r=>r.id==='sim-sellaronda-reverse').climbs.length,0);assert.equal(stale.find(r=>r.id==='sim-marmotte-glandon').climbs.length,4);
 });
 

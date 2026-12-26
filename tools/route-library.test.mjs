@@ -226,7 +226,8 @@ test('quick pre-start toggles reuse runtime controls and cannot enable a peloton
  const apply=js.slice(js.indexOf('function applyLibraryQuickRideSettings'),start);
  const settings={weather:'golden',windBeaufort:0,worldWindFrom:'north',pacersEnabled:true,pacers:[{enabled:true,watts:225},{enabled:false,watts:375}]};
  const calls=[];
- const ctx={settings,LAB:false,TELEGRAPHE:false,values:{...quickSettings,pacers:false},
+ const {WEATHER_OPTIONS}=await import('../assets/ride-weather.mjs');
+ const ctx={settings,weatherChoices:WEATHER_OPTIONS.map(([id])=>id),LAB:false,TELEGRAPHE:false,values:{...quickSettings,pacers:false},
   overrideSimulatedWeatherByUser:()=>calls.push(['simWeather','manual']),
   applyWeatherMode:weather=>{calls.push(['weather',weather]);settings.weather=weather;},
   setWindSetting:(key,value)=>{calls.push([key,value]);settings[key]=value;},setPacersEnabled:value=>{calls.push(['pacerMaster',value]);settings.pacersEnabled=value;}};

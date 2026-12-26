@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {loadSimulatedRoute} from '../assets/simulated-routes.mjs';
-import {SIMULATED_EXTRA_ROUTES} from '../assets/simulated-route-catalogue.mjs';
+import {SIMULATED_EXTRA_ROUTES,SIMULATED_CLIMB_PARTS} from '../assets/simulated-route-catalogue.mjs';
 import {SIMULATED_CLIMB_LANDMARKS,buildSimulatedClimbGates,virtualClimbCategory} from '../assets/simulated-climb-gates.mjs';
 import {createClimbTracker,rankPersonalClimbAttempts} from '../assets/ride-climb-records.js';
 import {summarizeClimbTelemetry} from '../assets/climb-telemetry.mjs';
@@ -25,9 +25,9 @@ test('anchored names occur in correct directional order for full simulated mount
  assert.equal(virtualClimbCategory(1000,100),null);assert.equal(virtualClimbCategory(10000,1000),'HC');
 });
 
-test('all 56 virtual routes have ordered non-overlapping, positive-gain gates and deterministic profile keys',async()=>{
+test('all 71 virtual routes have ordered non-overlapping, positive-gain gates and deterministic profile keys',async()=>{
  const index=await fetcher(new URL('../assets/simulated-routes/index.json',import.meta.url)).then(r=>r.json());
- let count=0;const keys=new Set();for(const {id} of [...index.routes,...SIMULATED_EXTRA_ROUTES]){
+ let count=0;const keys=new Set();for(const {id} of [...index.routes,...SIMULATED_EXTRA_ROUTES,...SIMULATED_CLIMB_PARTS]){
   const {road,stations,simulation}=await load(id);const input={routeId:id,road,stations,region:simulation.region,landmarks:landmarks[simulation.region]};const g=buildSimulatedClimbGates(input);
   assert.deepEqual(g,buildSimulatedClimbGates(input));let last=0;
   for(const c of g){assert(c.startMeters>=last);assert(c.summitMeters<=simulation.distanceMeters-1);assert(c.ascentMeters>=120);assert(c.lengthMeters>=1500);assert(c.categoryStatus==='virtual'&&c.sourceKind==='terrain-derived-virtual');assert(Math.abs(stations.elevationAt(c.summitMeters)-stations.elevationAt(c.startMeters)-c.ascentMeters)<.051);assert(!keys.has(c.profileKey));keys.add(c.profileKey);last=c.summitMeters;count++;}

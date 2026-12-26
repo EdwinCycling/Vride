@@ -25,7 +25,7 @@ def main():
  server=Server(('127.0.0.1',0),functools.partial(Quiet,directory=str(ROOT)));threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}'
  html=subprocess.check_output(['git','show',a.baseline_commit+':ride.html'],cwd=ROOT).decode('utf-8') if a.baseline_commit else (ROOT/'ride.html').read_text(encoding='utf-8')
  # Capture inside the real final animation path only, do not replace the renderer.
- needle='else composer.render();';assert html.count(needle)==1;html=html.replace(needle,needle+CAPTURE,1)
+ needle='rideRenderGuard.render(activeGraphicsProfile.composerEnabled,composer,frameNow);' if 'rideRenderGuard.render(activeGraphicsProfile.composerEnabled,composer,frameNow);' in html else 'else composer.render();';assert html.count(needle)==1;html=html.replace(needle,needle+CAPTURE,1)
  m=re.search(r'<script type="module">([\s\S]*?)</script>',html);assert m;html=html[:m.end(1)]+PROBE+html[m.end(1):]
  baseline_data={f'/assets/simulated-routes/{name}':subprocess.check_output(['git','show',f'63c5b90:assets/simulated-routes/{name}'],cwd=ROOT) for name in ['index.json','france.json','climbs.json']} if a.source_baseline else {}
  baseline_sky=subprocess.check_output(['git','show',a.baseline_commit+':assets/landscape-sky.js'],cwd=ROOT) if a.baseline_commit else None

@@ -188,6 +188,8 @@
   body.clean #hud, body.clean #ctl, body.clean #credit { display: none; }
   body.clean { cursor: none; }
   #credit { position: fixed; right: 14px; bottom: 10px; font-size: 10px; letter-spacing: .04em; opacity: .7; text-shadow: 0 1px 6px rgba(0,0,0,.7); max-width: 46vw; text-align: right; }
+  #panelSources #credit {position:static;max-width:none;opacity:1;text-align:left;text-shadow:none;font-size:13px;overflow-wrap:anywhere}
+  body.clean #panelSources #credit {display:block}
   #landing { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px;
     background: radial-gradient(circle at 70% 20%, rgba(236,164,91,.2), transparent 28%), linear-gradient(135deg, rgba(11,10,9,.96), rgba(24,20,16,.94));
     backdrop-filter: blur(14px); overflow: auto; }
@@ -645,6 +647,9 @@
   .all-metrics-header h2 { margin:0; font-size:clamp(20px,1.7vw,30px); font-weight:650; }
   .all-metrics-header p { margin:2px 0 0; color:#d0d2ca; font-size:clamp(10px,.78vw,13px); }
   .all-metrics-header button { min-height:36px; padding:0 15px; border:1px solid #ffffff38; border-radius:999px; color:#fff; background:#ffffff14; font:inherit; font-size:14px; cursor:pointer; }
+  #metricPages {display:flex;align-items:center;gap:6px;margin-left:auto;font-variant-numeric:tabular-nums}
+  #metricPages button {padding:0 12px}
+  #metricPages button:disabled {opacity:.35;cursor:default}
   #allMetricsGroups { display:grid; min-width:0; min-height:0; height:100%; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); align-content:stretch; gap:6px; overflow:hidden; }
   .all-metrics-group { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; padding:6px; border:1px solid #ffffff1b; border-radius:9px; background:#ffffff09; }
   .all-metrics-group h3 { flex:none; margin:0 0 4px; color:#e1edaa; font-size:clamp(11px,.78vw,14px); letter-spacing:.06em; text-transform:uppercase; }
@@ -1292,15 +1297,16 @@
 <link rel="stylesheet" href="/assets/geo-basemap.css?v=1">
 <link rel="stylesheet" href="/assets/outdoor-route-creator-panel.css?v=2">
 <link rel="stylesheet" href="/assets/training-ui.css?v=7">
-<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=10">
+<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=11">
 <link rel="stylesheet" href="/assets/ride-bike-settings.css?v=1">
 <link rel="stylesheet" href="/assets/ride-race-steer-ui.css?v=1">
-<script type="module" src="/assets/ride-hud-layout.js?v=4"></script>
+<script type="module" src="/assets/ride-hud-layout.js?v=5"></script>
 <style>
-#rideTimeClock{position:fixed;z-index:24;left:50%;top:13px;transform:translateX(-50%);background:rgba(18,30,31,.86);color:#fff7e2;border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:4px 11px;font-variant-numeric:tabular-nums;font-weight:650;font-size:13px;pointer-events:none}
+#rideTimeClock{display:inline-flex;align-items:center;gap:6px;min-height:32px;box-sizing:border-box;background:rgba(18,30,31,.86);color:#fff7e2;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 11px;font-variant-numeric:tabular-nums;font-weight:650;font-size:13px;pointer-events:none}
+#rideTimeClock .ride-clock-icon{width:16px;height:16px;flex:none}
 #rideTimeClock[hidden],body.clean #rideTimeClock,#landing:not(.hidden)~#rideTimeClock{display:none}
 #rideTimeClock[data-phase=night]{background:#141e40;color:#eff4ff}
-@media(max-width:600px){#rideTimeClock{top:48px;left:50%;padding:3px 8px;font-size:12px}}
+@media(max-width:600px){#rideTimeClock{padding:3px 8px;font-size:12px}}
 </style>
 <link rel="stylesheet" href="/assets/landing-primary.css?v=9">
 <link rel="stylesheet" href="/assets/indoor-preparation.css?v=2">
@@ -1638,7 +1644,7 @@
       <div class="profile-axis"><strong id="rideProfilePosition" title="Ridden / total distance"></strong></div>
     </div>
     <div class="climb-detail-panel" aria-label="Climb detail">
-      <div class="climb-detail-head"><span>Climb detail</span><strong id="rideClimbGrade" title="Average gradient over the visible road ahead">—</strong></div>
+      <div class="climb-detail-head"><span>Climb detail</span><strong id="rideClimbGrade" title="Current gradient at the rider's position">—</strong></div>
       <canvas id="rideClimbDetailCanvas" role="img" aria-label="Elevation from 25 m behind to 100 m ahead"></canvas>
       <div class="climb-detail-axis" aria-hidden="true"><span>−25 m</span><b>Now</b><span>+100 m</span></div>
     </div>
@@ -1655,7 +1661,6 @@
   <span id="rideGpxMapTitle">Route position</span>
   <div id="rideGpxMapCanvas"></div>
 </aside>
-<aside id="rideTimeClock" aria-label="Time and light" hidden><span class="ride-clock-icon" aria-hidden="true"></span> <time></time></aside>
 <div id="metrics"></div>
 <aside id="zoneHud" aria-label="Heart-rate and power training zones" hidden><div class="zone-hud-row" id="hrZoneHud"></div><div class="zone-hud-row" id="powerZoneHud"></div></aside>
 <div id="riderGreeting" class="rider-greeting" hidden></div>
@@ -1718,6 +1723,7 @@
       <button id="tabPacers" class="settings-tab" role="tab" aria-selected="false" aria-controls="panelPacers" data-settings-tab="pacers">Pacers</button>
       <button id="tabPeloton" class="settings-tab" role="tab" aria-selected="false" aria-controls="panelPeloton" data-settings-tab="peloton">Peloton</button>
       <button id="tabMetrics" class="settings-tab" role="tab" aria-selected="false" aria-controls="panelMetrics" data-settings-tab="metrics">Metrics</button>
+      <button id="tabSources" class="settings-tab" role="tab" aria-selected="false" aria-controls="panelSources" data-settings-tab="sources" data-i18n="Sources and licences">Sources and licences</button>
       <button id="tabExport" class="settings-tab" role="tab" aria-selected="false" aria-controls="panelExport" data-settings-tab="export">Activity export</button>
     </nav>
     <div class="settings-content">
@@ -1812,6 +1818,22 @@
           <div class="settings-group handlebar-settings"><h3>Handlebar display</h3><p class="device-note">Choose 1 to 4 metrics for the bike computer. It remains visible when the rest of the ride HUD is hidden.</p><label>Number of metrics <select id="handlebarMetricCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label><div id="handlebarMetricChoices"></div></div>
         </div>
       </section>
+      <section class="settings-tab-panel" id="panelSources" role="tabpanel" aria-labelledby="tabSources" data-settings-panel="sources" hidden>
+        <div class="settings-grid"><div class="settings-group">
+          <h3 data-i18n="Current route sources">Current route sources</h3>
+          <div id="credit"></div>
+          <p data-i18n="Sources and licences for the current route are listed above.">Sources and licences for the current route are listed above.</p>
+        </div><div class="settings-group">
+          <h3 data-i18n="Maps and terrain">Maps and terrain</h3>
+          <p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · ODbL</a></p>
+          <p><a href="https://www.copernicus.eu/en/access-data/copernicus-services" target="_blank" rel="noopener noreferrer">Copernicus DEM</a></p>
+          <p>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
+          <p>The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+          <p><a href="https://geoservices.ign.fr/" target="_blank" rel="noopener noreferrer">IGN · BD TOPO · Licence Ouverte</a></p>
+          <p><a href="/assets/simulated-routes/NOTICE.md" target="_blank" rel="noopener noreferrer" data-i18n="Virtual route data and licences">Virtual route data and licences</a></p>
+          <p><a href="https://www.esri.com/en-us/legal/terms/full-master-agreement" target="_blank" rel="noopener noreferrer">Esri World Imagery</a> · <a href="https://opentopomap.org/about" target="_blank" rel="noopener noreferrer">OpenTopoMap</a> · <a href="https://www.cyclosm.org/" target="_blank" rel="noopener noreferrer">CyclOSM</a></p>
+        </div></div>
+      </section>
       <section class="settings-tab-panel" id="panelExport" role="tabpanel" aria-labelledby="tabExport" data-settings-panel="export" hidden>
         <div class="settings-grid"><div class="settings-group"><h3>Save ride files</h3><p class="device-note">Choose where TCX and imported-route GPX files should be saved.</p><button id="chooseExportFolder" type="button">Choose export folder</button><label><input id="autoExportActivities" type="checkbox"> Automatically export after each ride</label><label><input id="autoSyncStrava" type="checkbox"> Automatically upload saved rides to Strava</label><p class="device-note">Connect Strava from Account and allow activity uploads. Automatic sync is off by default.</p><p class="device-note" id="exportFolderStatus">Browser download is used unless you choose a folder in a supported browser.</p></div></div>
       </section>
@@ -1827,6 +1849,7 @@
   <div><button id="rejectExternal">No external maps</button><button id="allowExternal">Allow maps</button></div>
 </div>
 <div id="ctl">
+  <span id="rideTimeClock" aria-label="Vride Tijd" hidden><svg class="ride-clock-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span data-i18n="Vride Tijd">Vride Tijd</span> <time></time></span>
   <a class="icsa-home" href="/" aria-label="ICSA Cycling Studio home"><img src="/assets/icsa-logo.svg" alt=""><span>ICSA cycling</span></a>
   <button id="voice" title="Say: rain, mist, overcast, sunny, hide or show">Voice: off</button>
   <button id="course" title="Switch between the invented valley and the real Leckhampton Hill loop">Course</button>
@@ -1865,7 +1888,7 @@
   <button id="routeStartAction" data-i18n="Connect trainer" type="button">Connect trainer</button>
 </aside>
 <section id="allMetricsOverlay" aria-label="All live ride metrics" hidden>
-  <header class="all-metrics-header"><div><h2>All metrics</h2><p>Live metrics grouped by type</p></div><button id="closeAllMetrics" type="button">Close</button></header>
+  <header class="all-metrics-header"><div><h2>All metrics</h2><p>Live metrics grouped by type</p></div><nav id="metricPages" aria-label="Metric pages" hidden><button id="metricPrev" type="button" aria-label="Previous page">‹</button><span id="metricPageNumber"></span><button id="metricNext" type="button" aria-label="Next page">›</button></nav><button id="closeAllMetrics" type="button">Close</button></header>
   <div id="allMetricsGroups"></div>
 </section>
 <dialog class="activity-dialog confirm" id="endRideDialog" aria-labelledby="endRideTitle">
@@ -1932,7 +1955,6 @@
   <div id="stravaOriginalCoverage" class="strava-import-preview" aria-live="polite"></div><progress id="stravaOriginalProgress" aria-label="Reading original measurements" hidden></progress><p id="stravaOriginalStatus" role="status" class="activity-save-status"></p>
   <div class="activity-dialog-actions"><button id="stravaOriginalPreview" type="button">Check file match</button><button id="stravaOriginalCommit" type="button" class="strava-export" disabled>Attach recorded details</button></div>
 </dialog>
-<div id="credit"></div>
 <div id="routeTransition" role="status" aria-live="polite" hidden style="position:fixed;inset:0;z-index:90;background:#151917;color:#fff;align-content:center;text-align:center;padding:24px;font-weight:700"></div>
 <div id="loading" role="status" aria-live="polite">
   <span id="loadingPercent">1%</span>
@@ -1941,7 +1963,7 @@
   <span id="loadingStage">The landscape is being prepared for your ride</span>
 </div>
 
-<script src="/i18n.js?v=28"></script>
+<script src="/i18n.js?v=29"></script>
 <script>
 (() => {
   const box = document.getElementById('loading');
@@ -2037,7 +2059,7 @@ import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeC
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=3';
 import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset } from './assets/ride-cornering.js?v=3';
 import { createCockpitEffortMotion } from './assets/cockpit-effort-motion.mjs';
-import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=4';
+import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=6';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
 import { makeOpenSky } from './assets/landscape-sky.js?v=3';
 import { renderDirectWithDisplayFog } from './assets/simulated-france-atmosphere.mjs?v=1';
@@ -2056,8 +2078,11 @@ import { createDatePalmKit } from './assets/dry-date-palm.js?v=1';
 import { planDryRegionalScenery,mountDryRegionalRocks,dryConnectorSupportAllowed,WIND_RETURN_CONNECTOR } from './assets/dry-regional-scenery.js?v=3';
 import { planRouteSetPieces, mountRouteSetPieces } from './assets/ride-regional-sets.js?v=4';
 import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=5';
-import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=5';
-import { normalizeRideTime } from './assets/ride-time.js?v=2';
+import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=6';
+import { WEATHER_OPTIONS, extendWeatherProfiles, showerVariation } from './assets/ride-weather.mjs';
+import { createRideWeatherEffects } from './assets/ride-weather-effects.mjs';
+import { createRideRenderGuard } from './assets/ride-render-guard.mjs';
+import { normalizeRideTime } from './assets/ride-time.js?v=3';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { shapeStelvioShoulder } from './assets/stelvio-shoulder-terrain.mjs?v=1';
 import { buildStelvioLimestoneMask, patchStelvioLimestone } from './assets/stelvio-limestone.mjs?v=1';
@@ -2112,7 +2137,7 @@ import { createOutsideWeather,normalizeOutsidePreference,OUTSIDE_WEATHER_SOURCE 
 import { warmupPlan,formatWarmupFinish,warmupLabel,warmupMetric,createWarmupCadencePhase,validWarmupCadence,warmupCadenceFreshnessMs,createWarmupPowerGate } from './assets/warmup-cockpit.mjs?v=4';
 import { getPienzaClimbs, getConnectorClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=4';
 import { mountClimbEventHud } from './assets/climb-event-ui.js?v=4';
-import { summarizeClimbTelemetry, resolveClimbResultMetrics, routeMapZoom, climbHeightGained } from './assets/climb-telemetry.mjs?v=1';
+import { summarizeClimbTelemetry, resolveClimbResultMetrics, routeMapZoom, routeMapScale, climbHeightGained } from './assets/climb-telemetry.mjs?v=3';
 import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGroundSampler } from './assets/mountain-pass.js?v=1';
 import { mountRaceHud } from './assets/race-hud.js?v=3';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=1';
@@ -2266,7 +2291,15 @@ if (!['headwind', 'cross-left', 'cross-right', 'tailwind', 'random'].includes(se
 if (!['north', 'east', 'south', 'west', 'random'].includes(settings.worldWindFrom)) settings.worldWindFrom = 'north';
 let audio = null;
 let weatherTimer = 0;
-const weatherChoices = ['golden', 'overcast', 'rain', 'mist'];
+const weatherChoices = WEATHER_OPTIONS.map(([id])=>id);
+const weatherLabel = id => WEATHER_OPTIONS.find(([value])=>value===id)?.[1] ||
+  ({random:'Random once',cycling:'Changing every 1-10 min'})[id] || id;
+for(const id of ['weatherMode','indoorWeather']){
+ const select=$(id);if(!select)continue;
+ select.replaceChildren(...[...WEATHER_OPTIONS,['random','Random once'],['cycling','Changing every 1–10 min']].map(([value,label])=>{
+  const option=document.createElement('option');option.value=value;option.textContent=label;option.dataset.i18n=label;return option;
+ }));
+}
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 if (migrateLegacyFpsMetric) saveSettings();
 if (settings.externalConsent == null) { settings.externalConsent = true; try { saveSettings(); } catch {} }
@@ -2928,7 +2961,7 @@ if (WORLD_TUESDAY) {
   real.wood = () => false;
 } else if (CUSTOM_COURSE) {
   if (SIM_ROUTE) {
-    const simulation = await import('./assets/simulated-routes.mjs?v=10');
+    const simulation = await import('./assets/simulated-routes.mjs?v=11');
     real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
     customRouteIsLoop=real.loop===true;
     $('credit').textContent = real.credit;
@@ -4496,7 +4529,7 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs'):null;
-const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=9'):null;
+const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=10'):null;
 const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
   const horizontal=Math.hypot(T[i].x,T[i].z)||1;
   return {x:p.x,y:p.y,z:p.z,tx:T[i].x/horizontal,tz:T[i].z/horizontal,
@@ -5045,7 +5078,7 @@ if (WORLD_ROUTE) {
   if (localTestParams?.get('audit')==='roadbed') document.documentElement.dataset.stelvioSupports = JSON.stringify(supports.map(s=>({id:s.segmentId,from:s.from,to:s.to,supported:s.supported,omitted:s.omitted})));
   if(testTrainerEnabled)document.documentElement.dataset.deathConnectorSupports=JSON.stringify(supports.filter(s=>deathConnectorIds.includes(s.segmentId)).map(s=>({id:s.segmentId,from:s.from,to:s.to,supported:s.supported,omitted:s.omitted})));
 }
-let updateSimulatedScenery=()=>{};
+let updateSimulatedScenery=()=>{}, simulatedWeatherShelter=()=>false;
 if(SIM_ROUTE){
   const scenery=await import('./assets/simulated-scenery.mjs?v=2'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
   const plan=structures.planSimulatedBridges(rows,meshH);
@@ -5106,6 +5139,7 @@ if(SIM_ROUTE){
   const duneGrassPlan=duneCover?duneModule.planSimulatedDuneGrass({cover:duneCover,ground:meshH,nearest:index.nearest,clearance:outsideCut,detail:settings.graphicsDetail}):null;
   if(duneGrassPlan&&duneFacePlan){duneGrassPlan.stats.cutPlants=duneFacePlan.plants.length;duneGrassPlan.plants.push(...duneFacePlan.plants);}
   const duneGrass=duneGrassPlan?duneModule.mountSimulatedDuneGrass(THREE,scene,duneGrassPlan):null;
+  simulatedWeatherShelter=s=>cuts.isShelteredAt(simulatedStations.rowAtStation(s)/Math.max(1,P.length-1));
   const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:P,nearest:index.nearest,ground:meshH,
     region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
   updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);duneGrass?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
@@ -7846,6 +7880,7 @@ dome.renderOrder = 1; dome.frustumCulled = false; scene.add(dome);
 
 // Rain: short streaks in a box that travels with the rider; they slant against your speed.
 const rainU = { uTime, uRain: { value: 0 }, uVel: { value: new V3() }, uCol: { value: new V3(0.9, 0.95, 1).multiplyScalar(hazeLum) } };
+let weatherPrecipitation=0;
 const rainMesh = (() => {
   const n = 16000, a = new Float32Array(n * 6), e = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { const x = rnd() * 30, y = rnd() * 30, z = rnd() * 30; a.set([x, y, z, x, y, z], i * 6); e[i * 2 + 1] = 1; }
@@ -7859,7 +7894,7 @@ const rainMesh = (() => {
         vec3 p = mod(position + fall * uTime - cameraPosition, 30.) - 15. + cameraPosition;
         p += (fall - uVel) * 0.03 * aEnd;
         vec4 mv = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
-        vA = smoothstep(15., 9., -mv.z) * (1. - aEnd * 0.6);
+        vA = (1.-smoothstep(9., 15., -mv.z)) * (1. - aEnd * 0.6);
       }`,
     fragmentShader: 'uniform vec3 uCol; uniform float uRain; varying float vA; void main(){ gl_FragColor = vec4(uCol, vA * 0.3 * uRain); }'
   }));
@@ -7881,9 +7916,9 @@ const snowMesh = (() => {
         p = mod(p - cameraPosition, 40.) - 20. + cameraPosition;
         vec4 mv = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
         float d = -mv.z; gl_PointSize = clamp(0.05 * uPx / d, 1.3, 9.);
-        vA = smoothstep(20., 13., d) * smoothstep(0.4, 1.6, d);
+        vA = (1.-smoothstep(13.,20.,d)) * smoothstep(0.4, 1.6, d);
       }`,
-    fragmentShader: 'uniform vec3 uCol; uniform float uSnow; varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(uCol, smoothstep(0.5, 0.15, r) * vA * 0.8 * uSnow); }'
+    fragmentShader: 'uniform vec3 uCol; uniform float uSnow; varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(uCol, (1.-smoothstep(0.15,0.5,r)) * vA * 0.8 * uSnow); }'
   }));
   m.frustumCulled = false; m.renderOrder = 3; m.visible = false; scene.add(m);
   return m;
@@ -7906,7 +7941,7 @@ const WEATHER = {
 // Christmas dusk: the last low sun, a blue sky closing in, light snow falling.
 WEATHER.snow = { sun: 5, sunCol: [1, 0.64, 0.46], hemi: 2.5, fog: 0.0015, fogCol: [hz[0] * 0.8, hz[1] * 0.86, hz[2] * 1.05], dome: 0.4, domeH: hz, domeZ: grey(0.26, 0.33, 0.62),
                  cloud: 0.8, cLit: grey(1.7, 1.2, 1.05), cDark: grey(0.34, 0.4, 0.62), mote: 0, rays: 0.8, rain: 0, rough: 0.5, tint: 0.62, ground: 1, paint: 0, expo: 0.38, snow: 1 };
-for (const k in WEATHER) WEATHER[k].snow ??= 0;
+extendWeatherProfiles(WEATHER);
 const wx = JSON.parse(JSON.stringify(WEATHER.golden));
 let visualWx=wx,telegrapheRainAmount=0,telegrapheAuditAt=0;
 const telegrapheBlendedWeather={},simulatedTelegrapheBlendedWeather={};let simulatedTelegrapheRainAmount=0;
@@ -7933,11 +7968,11 @@ function overrideFranceRouteWeatherByUser() {
   $('franceRouteWeatherSetting').checked = false;
 }
 function stepWeather(dt) {
-  const k = Math.min(1, dt * (SCENERY !== null ? 0.07 : 1.2));
+  const k = 1-Math.exp(-dt/(SCENERY !== null ? 10 : 6));
   for (const key in wx) {
     const a = wx[key], b = wxTarget[key];
     if (Array.isArray(a)) for (let i = 0; i < a.length; i++) a[i] += (b[i] - a[i]) * k;
-    else wx[key] += (b - a) * (key === 'dome' ? Math.min(1, dt * (SCENERY !== null ? 0.25 : 4)) : k);      // the cloud lid closes fast, so the sun doesn't linger
+    else wx[key] += (b - a) * k;
   }
   telegrapheRainAmount=TELEGRAPHE ? telegrapheModule.telegrapheVirtualRain(telegrapheRoute,st.s,telegrapheRainOptedIn) : 0;
   franceRouteState=FRANCE_QA?franceRouteRuntime.stateAt(st.s,{routeWeatherEnabled:franceRouteWeatherEnabled,userOverride:franceWeatherUserOverride}):null;
@@ -7964,9 +7999,13 @@ function stepWeather(dt) {
   uCloud.value = visualWx.cloud; uMote.value = visualWx.mote; uLid.value = visualWx.dome; uSunAmt.value = Math.min(1, visualWx.sun / 10);
   uCloudLit.value.fromArray(visualWx.cLit); uCloudDark.value.fromArray(visualWx.cDark); uCloudHaze.value.fromArray(visualWx.fogCol);
   terrainMat.color.setScalar(visualWx.ground);                                          // wet ground is darker
-  rainU.uRain.value = visualWx.rain; rainMesh.visible = visualWx.rain > 0.01;
-  telegrapheEntourage?.setRain(visualWx.rain);
-  uSnow.value = visualWx.snow; snowMesh.visible = visualWx.snow > 0.01;
+  const covered=simulatedWeatherShelter(st.s)||weatherFx.isSheltered(pose.p);
+  const shower=showerVariation(uTime.value);
+  weatherPrecipitation=covered?0:visualWx.rain*shower;
+  rainU.uRain.value = weatherPrecipitation; rainMesh.visible = weatherPrecipitation > 0.01;
+  telegrapheEntourage?.setRain(weatherPrecipitation);
+  uSnow.value = covered?0:visualWx.snow; snowMesh.visible = uSnow.value > 0.01;
+  weatherFx.update(dt,uTime.value,visualWx,covered,pose.p,pose.t);
   for(const material of riderRoadMaterials){material.roughness=visualWx.rough;material.color.setScalar(visualWx.tint);}     // wet tarmac: darker and glossier
   renderer.toneMappingExposure = visualWx.expo;
 }
@@ -7978,7 +8017,7 @@ function applyWeatherMode(mode, instant = false, persist = true) {
     saveSettings();
   }
   $('weatherMode').value = mode;
-  const names = LAB ? [...weatherChoices, 'starry'] : weatherChoices;
+  const names = weatherChoices;
   let name = mode;
   if (mode === 'random' || mode === 'cycling') {
     const previous = wxTarget && Object.keys(WEATHER).find(key => WEATHER[key] === wxTarget);
@@ -7990,19 +8029,14 @@ function applyWeatherMode(mode, instant = false, persist = true) {
     const delay = (60 + Math.random() * 540) * 1000;
     weatherTimer = setTimeout(() => applyWeatherMode('cycling'), delay);
   }
-  $('landingWeather').textContent = `Weather: ${mode === 'cycling' ? 'Changing' : mode === 'random' ? 'Random' : name[0].toUpperCase() + name.slice(1)}`;
+  const translateWeather = key => window.ICSA_I18N?.t(key) || key;
+  $('landingWeather').textContent = `${translateWeather('Weather')}: ${translateWeather(weatherLabel(mode === 'cycling' || mode === 'random' ? mode : name))}`;
 }
-// Starry is still being worked on: it only appears on the local copy, not the hosted site.
 const LAB = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:';
-if (!LAB) document.querySelector('#wx [data-w="starry"]')?.remove();
-if (XMAS) {
-  setWeather('snow', true);
-} else {
-  document.querySelector('#wx [data-w="snow"]')?.remove();
-  // Route selection can navigate to a new scene. Start with the chosen weather, not an unconditional golden sky.
-  const resumeWeather = (LAB && settings.weather === 'starry') || ['overcast','rain','mist','random','cycling'].includes(settings.weather);
-  if (resumeWeather) applyWeatherMode(settings.weather, true, false);
-}
+if (XMAS) setWeather('snow', true);
+// Restore the selected conditions when navigating to a new ride.
+if(!XMAS&&[...weatherChoices,'random','cycling'].includes(settings.weather)&&settings.weather!=='golden')
+ applyWeatherMode(settings.weather,true,false);
 addEventListener('keydown', e => { const n = ['golden', 'overcast', 'rain', 'mist', LAB && 'starry'][+e.key - 1]; if (n) {if(TELEGRAPHE)selectTelegrapheRain(false);overrideFranceRouteWeatherByUser();overrideSimulatedWeatherByUser();setWeather(n);} });
 
 /* ---------- cockpit ---------- */
@@ -9731,6 +9765,7 @@ function allMetricLabel(key) {
   const definition = metricDefinitions.find(([metric]) => metric === key);
   return definition ? `${t(definition[1])}${['zones','time','clock','fps'].includes(definition[2]) ? '' : ` · ${displayFormat().unit(definition[2])}`}` : key;
 }
+let metricOverlaySource=[],metricOverlayPages=[],metricOverlayPage=0;
 function renderAllMetrics() {
   const rolling = ['power','speed','cadence','heartRate'].flatMap(key => [5,20,60,300,600].map(seconds => `roll:${key}:${seconds}`));
   $('allMetricsGroups').innerHTML = ALL_METRIC_GROUPS.map(([title, keys]) => {
@@ -9740,6 +9775,33 @@ function renderAllMetrics() {
       return `<div class="all-metric-row${zoneType ? ' metric-zone-row' : ''}"${zoneType ? ` data-zone-type="${zoneType}"` : ''}><span>${allMetricLabel(key)}</span>${zoneType ? zoneDistributionMarkup(zoneType) : `<b data-all-metric="${key}">${formatMetric(key, metricValue(key))}</b>`}</div>`;
     }).join('')}</div></section>`;
   }).join('');
+  metricOverlaySource=[...$('allMetricsGroups').children].map(n=>n.cloneNode(true));
+}
+function paginateAllMetrics(reset=false){
+ const cols=innerWidth>900?3:innerWidth>540?2:1,rows=innerHeight>650?2:1;
+ const listCols=innerWidth>900?2:1,capacity=Math.max(1,Math.floor((innerHeight-110)/rows/25))*listCols;
+ const groups=[];
+ for(const source of metricOverlaySource){
+  const items=[...source.querySelectorAll('.all-metric-row')];let part=null,used=0;
+  for(const item of items){
+   const cost=item.classList.contains('metric-zone-row')?Math.min(capacity,4):1;
+   if(!part||used+cost>capacity){
+    part=source.cloneNode(false);part.append(source.querySelector('h3').cloneNode(true));
+    part.append(source.querySelector('.all-metrics-list').cloneNode(false));groups.push(part);used=0;
+   }
+   part.querySelector('.all-metrics-list').append(item.cloneNode(true));used+=cost;
+  }
+ }
+ metricOverlayPages=[];
+ for(let i=0;i<groups.length;i+=cols*rows)metricOverlayPages.push(groups.slice(i,i+cols*rows));
+ metricOverlayPage=reset?0:Math.min(metricOverlayPage,Math.max(0,metricOverlayPages.length-1));
+ const grid=$('allMetricsGroups');grid.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
+ grid.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
+ grid.replaceChildren(...(metricOverlayPages[metricOverlayPage]||[]));
+ $('metricPages').hidden=metricOverlayPages.length<=1;
+ $('metricPageNumber').textContent=(metricOverlayPage+1)+' / '+metricOverlayPages.length;
+ $('metricPrev').disabled=metricOverlayPage===0;$('metricNext').disabled=metricOverlayPage>=metricOverlayPages.length-1;
+ updateAllMetrics();
 }
 function updateAllMetrics() {
   // Refresh on open, not every second while the drawer is closed.
@@ -9899,7 +9961,10 @@ $('handlebarMetricCount').onchange = event => {
   settings.handlebarCount = Math.max(1, Math.min(4, Number(event.target.value) || 2));
   saveSettings(); renderHandlebarChoices();
 };
-$('showAllMetrics').onclick = () => { $('allMetricsOverlay').hidden = false; document.body.classList.add('all-metrics-open'); updateAllMetrics(); };
+$('showAllMetrics').onclick = () => { $('allMetricsOverlay').hidden = false; document.body.classList.add('all-metrics-open'); paginateAllMetrics(true); };
+$('metricPrev').onclick=()=>{if(metricOverlayPage>0){metricOverlayPage--;paginateAllMetrics();}};
+$('metricNext').onclick=()=>{if(metricOverlayPage<metricOverlayPages.length-1){metricOverlayPage++;paginateAllMetrics();}};
+addEventListener('resize',()=>{if(!$('allMetricsOverlay').hidden)paginateAllMetrics();});
 $('closeAllMetrics').onclick = () => { $('allMetricsOverlay').hidden = true; document.body.classList.remove('all-metrics-open'); };
 $('toggleRideProfile').onclick = event => {
   const panel = $('rideProfilePanel');
@@ -10193,7 +10258,7 @@ function renderWarmupCockpit(){
  if(displayKey!==warmupDisplayedKey){warmupDisplayedKey=displayKey;for(const e of pedalStartPrompt.querySelectorAll('[data-warmup-label]'))e.textContent=tr(e.dataset.warmupLabel);$('warmupRouteName').textContent=free?(worldRouteRuntimeGraph.nodes.find(n=>n.id===worldRouteChoice.startId)?.label||tr('Free ride')):selectedRouteLabel();$('warmupRouteMode').textContent=free?tr('Free ride'):mode==='tt'?tr('Time trial'):unbounded?tr('Unlimited laps'):laps?`${tr('Laps')}: ${laps} · ${tr(mode==='stop'?'Stop after goal':'Continue after goal')}`:tr('Open route');
  $('warmupRouteDetails').hidden=free||incomplete||unbounded;$('warmupRouteDetails').style.display=free||incomplete||unbounded?'none':'grid';pedalStartPrompt.querySelector('[data-warmup-label="Finish if starting now"]').textContent=tr(mode==='continue'?'Target time if starting now':'Finish if starting now');$('warmupDistance').textContent=warmupMetric(data.distanceMeters===null?null:data.distanceMeters/1000,'km',1,lang);$('warmupAscent').textContent=warmupMetric(data.ascentMeters,'m',0,lang);$('warmupDuration').textContent=data.estimatedSeconds===null?'—':fmtTime(data.estimatedSeconds);$('warmupPlanNote').textContent=free||unbounded?tr('No fixed target'):incomplete?tr('Source incomplete'):tr('Goal estimate, not guaranteed finish');
  $('warmupClimbPanel').hidden=free||incomplete;const list=$('warmupClimbList');list.replaceChildren();if(!data.climbs.length)list.textContent=tr('No verified climb list');else for(const c of data.climbs){const item=document.createElement('span'),category=document.createElement('i');item.textContent=c.name+' ';category.textContent=`Cat. ${c.category}${c.status==='provisional'?'*':c.status==='virtual'?(lang==='nl'?' (virtueel)':' (virtual)'):''}`;item.append(category);list.append(item);}
- $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(({golden:'Golden',overcast:'Overcast',rain:'Rain',mist:'Mist',starry:'Starry',random:'Random once',cycling:'Changing every 1–10 min'})[settings.weather]||settings.weather)}${simulatedTelegrapheEnabled?(' · '+(lang==='nl'?'Télégraphe-regenscenario':lang==='de'?'Télégraphe-Regenszenario':'Télégraphe rain preset')):''} · ${tr('Wind')}: ${windRouteSummary({itinerary:WORLD_ROUTE?selectedWorldItinerary():null,free,language:lang,globalText:`${settings.windBeaufort} Bft${settings.windBeaufort?' '+tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''}`})} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(settings.pacersEnabled===false?'Off':'On')}`;
+ $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(weatherLabel(settings.weather))}${simulatedTelegrapheEnabled?(' · '+(lang==='nl'?'Télégraphe-regenscenario':lang==='de'?'Télégraphe-Regenszenario':'Télégraphe rain preset')):''} · ${tr('Wind')}: ${windRouteSummary({itinerary:WORLD_ROUTE?selectedWorldItinerary():null,free,language:lang,globalText:`${settings.windBeaufort} Bft${settings.windBeaufort?' '+tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''}`})} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(settings.pacersEnabled===false?'Off':'On')}`;
  }
  $('warmupFinish').textContent=formatWarmupFinish(data.estimatedSeconds,Date.now(),lang)??'—';renderOutsideWeather();
 }
@@ -11093,7 +11158,7 @@ function drawRouteMapPreview(container, points, currentPoint = null) {
   points.forEach((p,i)=>{const [x,y]=xy(p); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke();
   if (currentPoint) { const [x,y]=xy(currentPoint); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x,y,10,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#e97f4b'; ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2); ctx.fill(); }
 }
-let routeMapVisibleSeconds=0,routeMapLastVisibleAt=null,routeMapLeafletZoom=false;
+let routeMapVisibleSeconds=0,routeMapLastVisibleAt=null;
 function routeMapCanvas(host,id,width,height){let canvas=host.querySelector('#'+id);if(!canvas){canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.id=id;host.replaceChildren(canvas);}return canvas;}
 function drawLocalGpxMap(point = null) {
   const host = $('rideGpxMapCanvas');
@@ -11102,7 +11167,7 @@ function drawLocalGpxMap(point = null) {
   if (points.length < 2) return;
   const minLat = points.reduce((v,p)=>Math.min(v,p.lat),Infinity), maxLat = points.reduce((v,p)=>Math.max(v,p.lat),-Infinity), minLon = points.reduce((v,p)=>Math.min(v,p.lon),Infinity), maxLon = points.reduce((v,p)=>Math.max(v,p.lon),-Infinity);
   const current = point || rideMapPointAtWorld(pose.p) || rideMapPoint(LEN ? Math.max(0, Math.min(1, st.s / LEN)) : 0);
-  const zoom=routeMapZoom(routeMapVisibleSeconds),pad=36,sx=(canvas.width-pad*2)/Math.max(1e-8,maxLon-minLon),sy=(canvas.height-pad*2)/Math.max(1e-8,maxLat-minLat),scale=Math.min(sx,sy)*(1+zoom*2.2);
+  const zoom=routeMapZoom(routeMapVisibleSeconds),pad=36,sx=(canvas.width-pad*2)/Math.max(1e-8,maxLon-minLon),sy=(canvas.height-pad*2)/Math.max(1e-8,maxLat-minLat),scale=Math.min(sx,sy)*routeMapScale(zoom);
   const centerLon=(minLon+maxLon)/2,centerLat=(minLat+maxLat)/2,lon=centerLon+(current?current.lon-centerLon:0)*zoom,lat=centerLat+(current?current.lat-centerLat:0)*zoom;
   const xy=p=>[canvas.width/2+(p.lon-lon)*scale,canvas.height/2-(p.lat-lat)*scale];
   ctx.fillStyle = '#25312e'; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -11137,7 +11202,7 @@ function drawLocalCourseMap() {
   if (!Number.isFinite(minX)) {
     for (const point of mapPoints) { const x=WORLD_ROUTE?point[0]:point.x,z=WORLD_ROUTE?point[1]:point.z; minX=Math.min(minX,x);maxX=Math.max(maxX,x);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z); }
   }
-  const size=canvas.width,zoom=routeMapZoom(routeMapVisibleSeconds);$('rideGpxMap').dataset.mapView=zoom>.5?'zoom':'overview';const scale=Math.min((size-pad*2)/Math.max(1,maxX-minX),(size-pad*2)/Math.max(1,maxZ-minZ))*(1+zoom*2.2);
+  const size=canvas.width,zoom=routeMapZoom(routeMapVisibleSeconds);$('rideGpxMap').dataset.mapView=zoom>.5?'zoom':'overview';$('rideGpxMap').dataset.zoom=String(zoom);const scale=Math.min((size-pad*2)/Math.max(1,maxX-minX),(size-pad*2)/Math.max(1,maxZ-minZ))*routeMapScale(zoom);
   const mapCenterX=(minX+maxX)/2,mapCenterZ=(minZ+maxZ)/2,mapFocusX=mapCenterX+(current.x-mapCenterX)*zoom,mapFocusZ=mapCenterZ+(current.z-mapCenterZ)*zoom;
   const xy=(x,z)=>[size/2+(x-mapFocusX)*scale,size/2+(z-mapFocusZ)*scale];
   const background = ctx.createRadialGradient(size*.5,size*.42,20,size*.5,size*.5,size*.72);
@@ -11193,8 +11258,8 @@ async function initRideGpxMap() {
     if (settings.externalConsent !== true) { drawLocalGpxMap(); return; }
     const points = real.gpxTrackPoints;
     $('rideGpxMapCanvas').innerHTML = '';
-    rideGpxLeafletMap = L.map('rideGpxMapCanvas', { zoomControl:false, scrollWheelZoom:false, dragging:false, doubleClickZoom:false, boxZoom:false, keyboard:false });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'&copy; OpenStreetMap contributors' }).addTo(rideGpxLeafletMap);
+    rideGpxLeafletMap = L.map('rideGpxMapCanvas', { zoomControl:false, attributionControl:false, zoomSnap:.1, scrollWheelZoom:false, dragging:false, doubleClickZoom:false, boxZoom:false, keyboard:false });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19 }).addTo(rideGpxLeafletMap);
     const latlngs = points.map(p => [p.lat,p.lon]);
     rideGpxPolyline = L.polyline(latlngs,{color:'#edb777',weight:4,opacity:.9}).addTo(rideGpxLeafletMap);
     rideGpxMarker = L.circleMarker(latlngs[0],{radius:7,color:'#fff',weight:2,fillColor:'#e97f4b',fillOpacity:1}).addTo(rideGpxLeafletMap);
@@ -11210,9 +11275,13 @@ function updateRideGpxMap() {
   const point = rideMapPointAtWorld(pose.p) || rideMapPoint(LEN ? (LOOP_ROUTE ? ((st.s % LEN) + LEN) % LEN / LEN : Math.max(0,Math.min(1,st.s/LEN))) : 0); if (!point) return;
   if(rideGpxMarker){
     const latLng=[point.lat,point.lon];rideGpxMarker.setLatLng(latLng);
-    const zoomed=routeMapZoom(routeMapVisibleSeconds)>.5;
-    if(rideGpxLeafletMap&&rideGpxPolyline){if(zoomed&&!routeMapLeafletZoom)rideGpxLeafletMap.setView(latLng,Math.min(17,rideGpxLeafletMap.getZoom()+2),{animate:false});else if(!zoomed&&routeMapLeafletZoom)rideGpxLeafletMap.fitBounds(rideGpxPolyline.getBounds(),{padding:[18,18],animate:false});else if(zoomed)rideGpxLeafletMap.panTo(latLng,{animate:false});}
-    routeMapLeafletZoom=zoomed;
+    const zoom=routeMapZoom(routeMapVisibleSeconds);
+    if(rideGpxLeafletMap&&rideGpxPolyline){
+      const bounds=rideGpxPolyline.getBounds(),center=bounds.getCenter();
+      const base=rideGpxLeafletMap.getBoundsZoom(bounds,false,[36,36]);
+      rideGpxLeafletMap.setView([center.lat+(point.lat-center.lat)*zoom,center.lng+(point.lon-center.lng)*zoom],
+        Math.min(19,base+4*zoom),{animate:false});
+    }
   }else drawLocalGpxMap(point);
 }
 async function loadLeaflet() {
@@ -11310,11 +11379,11 @@ function updateRideClimbDetail(routeState) {
     elevationAt: QA_SELLA ? sellaQa.dtmAtStation : routeState ? distance => worldRouteRuntime.sampleAt(distance).elevationMeters
       : distance => sourceElevationAt(distance)??routePolylineElevation(P, LEN, distance, LOOP_ROUTE),
   });
-  const gradeAhead = profile?.gradeAhead;
-  const text = Number.isFinite(gradeAhead) ? `${gradeAhead >= .05 ? '+' : ''}${(Math.abs(gradeAhead)<.05?0:gradeAhead).toFixed(1)}%` : '—';
+  const currentGrade = unknown || !gradeSourceKnown ? null : profile?.currentGrade;
+  const text = Number.isFinite(currentGrade) ? `${currentGrade >= .05 ? '+' : ''}${(Math.abs(currentGrade)<.05?0:currentGrade).toFixed(1)}%` : '—';
   if (gradeLabel.textContent !== text) {
     gradeLabel.textContent = text;
-    gradeLabel.style.setProperty('--climb-grade-color', climbGradeBand(gradeAhead).color);
+    gradeLabel.style.setProperty('--climb-grade-color', climbGradeBand(currentGrade).color);
   }
   const fallback = window.ICSA_I18N?.t('No elevation data') || 'No elevation data';
   canvas.dataset.aheadMeters = String(Math.round(profile?.ahead ?? 0));
@@ -11731,7 +11800,7 @@ let coastalLibraryMap=null;
 async function getLibraryRoutes() {
   if(libraryRows)return estimatedLibraryRows(libraryRows);
   const [map,data,gardena,trials,gardenaGeometry]=await Promise.all([
-    import('./assets/world-map-graph.js?v=44'), import('./assets/route-library-data.mjs?v=6'),
+    import('./assets/world-map-graph.js?v=44'), import('./assets/route-library-data.mjs?v=7'),
     import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=9'), import('./assets/gardena/road-spline.mjs?v=2')
   ]);
   const graph=map.WORLD_MAP_GRAPH;
@@ -11772,7 +11841,7 @@ async function getLibraryRoutes() {
     }catch(error){console.warn('Sella route QA library unavailable',error);}
   }
   const beta=await import('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows()).catch(()=>[]);
-  const simulations=await Promise.all([import('./assets/simulated-routes.mjs?v=10'),import('./assets/simulated-continuations.mjs?v=1')]).then(async ([m,continuations])=>continuations.withSimulatedContinuations(await m.loadSimulatedRouteRows(beta))).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
+  const simulations=await Promise.all([import('./assets/simulated-routes.mjs?v=11'),import('./assets/simulated-continuations.mjs?v=1')]).then(async ([m,continuations])=>continuations.withSimulatedContinuations(await m.loadSimulatedRouteRows(beta))).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
   libraryRows=[...simulations,...beta,...completeQA,...qa,open,valley,...base,...timeTrials,...french].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
   return estimatedLibraryRows(libraryRows);
 }
@@ -11800,7 +11869,7 @@ function libraryQuickRideDefaults(route) {
 function applyLibraryQuickRideSettings(values) {
   if(!values)return;
   const {weather,windBeaufort,worldWindFrom,pacers}=values;
-  const weatherAllowed=['golden','overcast','rain','mist','random','cycling'].includes(weather)||(LAB&&weather==='starry');
+  const weatherAllowed=[...weatherChoices,'random','cycling'].includes(weather);
   if(weatherAllowed&&weather!==settings.weather){if(TELEGRAPHE)selectTelegrapheRain(false);overrideSimulatedWeatherByUser();applyWeatherMode(weather);}
   if(Number.isInteger(windBeaufort)&&windBeaufort>=0&&windBeaufort<=7&&windBeaufort!==settings.windBeaufort)setWindSetting('windBeaufort',windBeaufort);
   if(['north','east','south','west','random'].includes(worldWindFrom)&&settings.windBeaufort>0&&worldWindFrom!==settings.worldWindFrom)setWindSetting('worldWindFrom',worldWindFrom);
@@ -11864,7 +11933,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
   await openIndoorPreparation(active,{...options,origin:{kind:'library',routeId:route.id}});
 }
 async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null){
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=15');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=16');
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getQuickRideDefaults:libraryQuickRideDefaults,
   renderRouteMap:r=>QA_COAST_BOULEVARD&&r.id==='hoek-f1-molenslag-bypass'?coastalLibraryMap:null,
   onMap:async preferred=>{await openWorldMapDialog();if(preferred&&worldRouteSummaryById.has(preferred))chooseWorldCircuit(preferred);},
@@ -12027,10 +12096,10 @@ const launchSetHills = pct => {
 $('landingHillsLess').onclick = () => launchSetHills(HILLS * 100 - 10);
 $('landingHillsMore').onclick = () => launchSetHills(HILLS * 100 + 10);
 $('landingHillsValue').textContent = HILLS ? `${Math.round(HILLS * 100)}%` : 'Off';
-const weatherNames = ['golden', 'overcast', 'rain', 'mist', 'starry'];
+const weatherNames = weatherChoices;
 let launchWeather = 0;
 $('landingWeather').addEventListener('click', () => {
-  const choices = [...weatherNames.slice(0, LAB ? 5 : 4), 'random', 'cycling'];
+  const choices = [...weatherNames, 'random', 'cycling'];
   launchWeather = (launchWeather + 1) % choices.length;
   overrideSimulatedWeatherByUser();applyWeatherMode(choices[launchWeather], false);
 });
@@ -13099,7 +13168,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     simulatedCompletedLaps=0;simulatedLapAscentBase=0;
     activeLapStop = establishLapStop({mode:activity.lapEndMode,goal:activity.lapGoal,goalEnabled:activity.lapGoalEnabled,lapLength,
       progress:WORLD_ROUTE ? worldRouteRuntime.getState().progressMeters : st.dist});
-    routeMapVisibleSeconds=0;routeMapLastVisibleAt=null;routeMapLeafletZoom=false;
+    routeMapVisibleSeconds=0;routeMapLastVisibleAt=null;
     etaHudStartStation = st.s;
     trackLapDistanceOrigin = Number(st.dist) || 0;
     trackLapState = TRACK_ROUTE ? createLapTimingState() : null;
@@ -14579,10 +14648,10 @@ function tick() {
 
   stepWeather(dt);
   const mode=normalizeRideTime(settings.rideTimeMode);
+  const loc=WORLD_ROUTE ? (worldRouteRuntime.getState().segmentId??'') : SIM_ROUTE ? real.name : COURSE;
+  const lights=rideTimeFx.step({mode,elapsed:window.icsaElapsed?.()??0,route:loc,pose:rider,
+   roadAhead:sampleRoadContact(st.s+25,0,timeRoadPoint),weather:visualWx,skyUniforms:dome.material.uniforms,renderAt:frameNow});
   if(mode!=='standard'||rideTimeWasActive){
-   const loc=WORLD_ROUTE ? (worldRouteRuntime.getState().segmentId??'') : COURSE;
-   const lights=rideTimeFx.step({mode,elapsed:window.icsaElapsed?.()??0,route:loc,pose:rider,
-    roadAhead:sampleRoadContact(st.s+25,0,timeRoadPoint),weather:visualWx,skyUniforms:dome.material.uniforms,renderAt:frameNow});
    // The transparent cloud plane renders after the night dome. Use the same
    // night blend so daytime cloud colours cannot shine through in Dark Night.
    uCloudLit.value.lerp(dome.material.uniforms.uH.value,lights.night*.97);
@@ -14591,10 +14660,7 @@ function tick() {
    uLid.value=Math.max(uLid.value,lights.night*.997);
    uSunAmt.value=Math.min(1,sun.intensity/10);
    if(openSky){const strength=openSky.setNight(lights.night);if(skyCloudPlane)skyCloudPlane.visible=strength<.985;}
-   rideTimeWasActive=mode!=='standard';
-   for(const a of pacerActors.values())lightOpponent(a.model,lights.lamp);
-   for(const a of onlineRiderModels.values())lightOpponent(a,lights.lamp);
-   for(const a of worldRaceActors)lightOpponent(a.model,lights.lamp);
+   rideTimeWasActive=mode!=='standard'||lights.night>.001||lights.lamp>.001;
    leuvenNeighborhoodLayer?.setNight?.(lights.night);
    coastCityBuildingsLayer?.setNight(lights.night);
    coastKatwijkBuildings?.setNight(lights.night);
@@ -14602,6 +14668,9 @@ function tick() {
    stelvioWeatherStation?.update(lights.night);
    if(testTrainerEnabled&&localTestParams?.get('audit')==='time')document.documentElement.dataset.rideTime=JSON.stringify({light:lights,station:!!stelvioWeatherStation,mode});
   }
+  for(const a of pacerActors.values())lightOpponent(a.model,lights.lamp);
+  for(const a of onlineRiderModels.values())lightOpponent(a,lights.lamp);
+  for(const a of worldRaceActors)lightOpponent(a.model,lights.lamp);
   rainU.uVel.value.copy(pose.t).multiplyScalar(st.v);
 
   // sun shadow box travels with the rider, pushed forward into the view
@@ -14644,14 +14713,14 @@ function tick() {
   rays.uniforms.uSunUv.value.set(sunNdc.x * 0.5 + 0.5, sunNdc.y * 0.5 + 0.5);
   rays.uniforms.uAmt.value = (WORLD_ROUTE ? 0.16 : 0.25) * visualWx.rays * activeGraphicsProfile.raysScale * smooth(0.1, 0.6, camera.getWorldDirection(fwd).dot(sunDir));
   lens.uniforms.uSpeed.value = Math.min(1, st.v / 22);
-  lens.uniforms.uTime.value = uTime.value; lens.uniforms.uRain.value = visualWx.rain; lens.uniforms.uPaint.value = visualWx.paint;
+  lens.uniforms.uTime.value = uTime.value; lens.uniforms.uRain.value = weatherPrecipitation; lens.uniforms.uPaint.value = visualWx.paint;
   }
   if (audio) {
     const t = audio.ac.currentTime;
     audio.wind.g.gain.setTargetAtTime(Math.min(0.5, st.v * st.v / 400 * 0.35), t, 0.2);
     audio.wind.f.frequency.setTargetAtTime(300 + st.v * 40, t, 0.2);
     audio.tyre.g.gain.setTargetAtTime(Math.min(0.35, st.v / 15 * 0.25), t, 0.2);
-    audio.rain.g.gain.setTargetAtTime(visualWx.rain * 0.1, t, 0.4);
+    audio.rain.g.gain.setTargetAtTime(weatherPrecipitation * 0.1, t, 0.4);
   }
 
   huT -= dt;
@@ -14709,10 +14778,7 @@ function tick() {
   }
   const gpuAuditEnabled=recordPacing&&testTrainerEnabled&&FRANCE_QA;
   const gpuBefore=gpuAuditEnabled?{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,at:performance.now()}:null;
-  if (!activeGraphicsProfile.composerEnabled || !composer) {
-    if(SIM_ROUTE && real?.terrainOriginEPSG2154) renderDirectWithDisplayFog(THREE,renderer,scene,camera);
-    else renderer.render(scene,camera);
-  } else composer.render();
+  rideRenderGuard.render(activeGraphicsProfile.composerEnabled,composer,frameNow);
   const gpuAudit=gpuBefore?{drawMs:performance.now()-gpuBefore.at,lodMs:gpuBefore.at-frameRenderAt,geometryDelta:renderer.info.memory.geometries-gpuBefore.geometries,textureDelta:renderer.info.memory.textures-gpuBefore.textures,programDelta:(renderer.info.programs?.length??0)-gpuBefore.programs,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}:undefined;
   if (CROIX && first && testTrainerEnabled) {
     const gl=renderer.getContext();
@@ -14735,6 +14801,8 @@ function tick() {
   requestAnimationFrame(tick);
 }
 const rideTimeFx=createRideTimeScene(THREE,{scene,camera,sky,dome,sun,sunDir,hemi,renderer,readout:$('rideTimeClock')});
+const weatherFx=createRideWeatherEffects(THREE,scene,uPx);
+const rideRenderGuard=createRideRenderGuard(THREE,renderer,scene,camera,{renderDirect:()=>{if(SIM_ROUTE && real?.terrainOriginEPSG2154) renderDirectWithDisplayFog(THREE,renderer,scene,camera);else renderer.render(scene,camera);}});
 const stelvioWeatherStation=WORLD_ROUTE?mountWeatherStation(THREE,scene,worldRouteSamples,meshH,nearRoad):null;
 const timeRoadPoint={};
 let rideTimeWasActive=false;
