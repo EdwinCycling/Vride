@@ -238,3 +238,15 @@ See `docs/simulated-sella-spruce-pilot-2026-12-26.md` for source fit, source SHA
 exclusion criteria and limitations. The existing actual mesh determines root
 height. No source road or terrain displacement, individual-tree survey claim,
 new physics, private data, or copyrighted textures are included.
+
+## Glandon N source-relative forest terrain detail
+
+IGN LiDAR HD 1m bare-earth and BD TOPO public hydro/structure snapshots
+(Lambert-93 949250/6466000/950500/6467400), Licence Ouverte 2.0,
+https://www.etalab.gouv.fr/licence-ouverte-open-licence/. Source URL, SHA and
+93 feature mask identities recorded in compact source packet. Relative 5m
+shape samples only, unrecorded altitude reference removed; bounded visual
+fine residual against actual parent terrain cell corners, zero edge delta.
+No absolute source elevation/road/support/native source activation, no
+source water or structures moved, current physical route untouched. IGN ortho
+reference inspected locally only; no photograph is redistributed.
