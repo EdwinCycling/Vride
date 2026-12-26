@@ -1,4 +1,4 @@
-const W=16384, H=131072, MAX_POINTS=20000, MAX_CELLS=12000;
+const W=16384, H=131072, MAX_POINTS=20000, MAX_CELLS=12000, MAX_HEAT_CELLS=60000;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /** Decode the Google-format summary supplied by Strava. Invalid or incomplete
@@ -38,9 +38,35 @@ function sample(points,max=180){
   if(points.length<=max)return points;
   return Array.from({length:max},(_,i)=>points[Math.round(i*(points.length-1)/(max-1))]);
 }
+function worldPoint([lat,lon],w){
+  return [(lon+180)/360*w,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*w];
+}
+function distanceMeters(a,b){
+  const rad=Math.PI/180,dlat=(b[0]-a[0])*rad,dlon=(b[1]-a[1])*rad;
+  const h=Math.sin(dlat/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dlon/2)**2;
+  return 12742000*Math.asin(Math.sqrt(Math.min(1,h)));
+}
+/** Count cells along the supplied line segments. Large gaps can be privacy cuts
+ * and are left disconnected. No new roads or missing locations are inferred. */
+export function routeHeatCells(points){
+  const heat=new Set(),visited=new Set();
+  function add(x,y){
+    const hx=((Math.floor(x)%H)+H)%H,hy=clamp(Math.floor(y),0,H-1);
+    heat.add(hy*H+hx);visited.add(Math.floor(hy/(H/W))*W+Math.floor(hx/(H/W)));
+  }
+  for(let i=0;i<points.length;i++){
+    const [x,y]=worldPoint(points[i],H);add(x,y);
+    if(!i||distanceMeters(points[i-1],points[i])>5000)continue;
+    const [px,py]=worldPoint(points[i-1],H);let dx=x-px;
+    if(dx>H/2)dx-=H;else if(dx< -H/2)dx+=H;
+    const dy=y-py,steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))*2));
+    for(let n=1;n<steps;n++)add(px+dx*n/steps,py+dy*n/steps);
+  }
+  return {h:heat,z:visited};
+}
 /** Use a coarser heat grid for large selections. Each ride counts once per
  * cell, even when several of its points fall in the same coarser cell. */
-export function aggregateStravaHeat(rideCells,maxCells=MAX_CELLS){
+export function aggregateStravaHeat(rideCells,maxCells=MAX_HEAT_CELLS){
   let w=H,scale=1,counts;
   do{
     counts=new Map();
@@ -64,8 +90,7 @@ export function buildStravaMapLayers(rides,{selectedId=null,cache=new Map()}={})
   for(const ride of ordered){
     let item=cache.get(ride.id);
     if(!item||item.line!==ride.polyline){
-      const points=decodeStravaPolyline(ride.polyline),z=new Set(),h=new Set();
-      for(const p of points){const [x,y]=tile(p,W),[hx,hy]=tile(p,H);z.add(y*W+x);h.add(hy*H+hx);}
+      const points=decodeStravaPolyline(ride.polyline),{z,h}=routeHeatCells(points);
       item={line:ride.polyline,points,z,h};cache.set(ride.id,item);
     }
     if(!item.points.length)continue;

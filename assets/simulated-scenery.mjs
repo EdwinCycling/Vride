@@ -5,7 +5,7 @@ const rand=(a,b,c=0)=>{
  n=Math.imul(n^(n>>>16),0x21f0aaad);n=Math.imul(n^(n>>>15),0x735a2d97);
  return ((n^(n>>>15))>>>0)/4294967296;
 };
-export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,clearance=()=>true}){
+export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,pineGeometry=null,clearance=()=>true,sourceForestExcludes=null}){
  const group=new THREE.Group();group.name='Virtual roadside landscape';scene.add(group);
  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
  const colorize=(geometry,color)=>{
@@ -37,8 +37,9 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
   broad.push(crown(x,y,z,1.55,1.65,1.55,[0x658442,0x52753b,0x758b43][i%3],i));
  }
  broad.push(crown(0,7.1,0,1.9,1.75,1.9,0x708d48,77));
- const pine=[beam([0,-.25,0],[0,9.3,0],.22,.05,0x705239)];
- for(let i=0;i<6;i++){
+ const sellaPine=region==='sellaronda'&&typeof pineGeometry==='function'?pineGeometry:null;
+ const pine=sellaPine?null:[beam([0,-.25,0],[0,9.3,0],.22,.05,0x705239)];
+ if(pine)for(let i=0;i<6;i++){
   const radius=2.35-i*.31,g=new THREE.ConeGeometry(radius,2.6-i*.12,9,2);
   g.rotateY(i*.61);g.translate(Math.sin(i*2)*.12,3.0+i*1.14,Math.cos(i*2)*.12);
   pine.push(colorize(g,[0x42633a,0x4d7041,0x3f6038][i%3]));
@@ -61,9 +62,10 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
   g.setAttribute('position',new THREE.Float32BufferAttribute([x,3.56,-2.5,x,3.56,2.5,x,5.25,0],3));
   g.computeVertexNormals();house.push(colorize(g,0xb7a58b));
  }
- const geometries={broad:mergeGeometries(broad),pine:mergeGeometries(pine),rock,shrub:mergeGeometries(shrub),house:mergeGeometries(house)};
+ const geometries={broad:mergeGeometries(broad),pine:sellaPine?sellaPine(THREE,detail):mergeGeometries(pine),rock,shrub:mergeGeometries(shrub),house:mergeGeometries(house)};
  if(Object.values(geometries).some(g=>!g))throw Error('Virtuele landschapsgeometrie ontbreekt');
  const tiles=new Map(),occupied=new Map(),cell=420,limit=points.length;
+ const sourceForestSuppressed={trees:0,houses:0};
  const occupancyKey=(x,z)=>Math.floor(x/20)+':'+Math.floor(z/20);
  function reserveHouse(x,z){
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
@@ -73,6 +75,9 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
  }
  function place(type,x,z,scale,seed){
   if(nearest(x,z,type==='house'?20:7)||!clearance(x,z))return;
+  // New forest owns only its actual placed crown neighbourhood; preserve
+  // all unsupported old trees/buildings elsewhere, no global clearing.
+  if(sourceForestExcludes&&['pine','broad','house'].includes(type)&&sourceForestExcludes(x,z,(type==='house'?5.4:type==='broad'?4.2:2.5)*scale)){sourceForestSuppressed[type==='house'?'houses':'trees']++;return;}
   if((occupied.get(occupancyKey(x,z))??[]).some(p=>Math.hypot(p.x-x,p.z-z)<(type==='house'?14:8)))return;
   const y=ground(x,z);if(!Number.isFinite(y))return;
   const slope=Math.hypot(ground(x+4,z)-ground(x-4,z),ground(x,z+4)-ground(x,z-4))/8;
@@ -116,7 +121,7 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
  for(const tile of tiles.values()){
   const chunk=new THREE.Group();chunk.position.set(tile.x,0,tile.z);
   for(const [type,items] of Object.entries(tile.types)){
-   const mesh=new THREE.InstancedMesh(geometries[type],material,items.length);
+   const mesh=new THREE.InstancedMesh(geometries[type],material,items.length);if(sourceForestExcludes)mesh.userData.sceneryType=type;
    items.forEach((p,i)=>{
     dummy.position.set(p.x-tile.x,p.y-.10,p.z-tile.z);dummy.rotation.set(0,p.angle,0);
     if(type==='rock')dummy.scale.set(p.scale*1.5,p.scale*.85,p.scale);
@@ -135,5 +140,5 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
   const radius=detail>=65?1900:1200;
   for(const item of chunks)item.chunk.visible=Math.hypot(item.x-x,item.z-z)<radius+cell;
  }
- return {group,update,stats:{chunks:chunks.length,representative:true}};
+ return {group,update,stats:{chunks:chunks.length,representative:true,...(sourceForestExcludes?{sourceForestSuppressed}:{})}};
 }

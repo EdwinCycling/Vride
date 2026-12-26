@@ -103,3 +103,6 @@ assets/hoek-f1/F1-Kijkduin-dune-gap-recovery-*.private.json -text whitespace=-tr
 assets/france-native-qa/huez-independent-ign-av-de-brandes-source-qa.json -text whitespace=-trailing-space,-cr-at-eol
 assets/france-native-qa/huez-independent-ign-finish-buildings-candidate.json -text whitespace=-trailing-space,-cr-at-eol
 assets/france-native-qa/source-evidence/huez-independent-finish-buildings-wfs.json -text whitespace=-trailing-space,-cr-at-eol
+
+# Preserve the pinned public country geometry on Windows.
+assets/geo-public/ne-countries-50m-v1.json text eol=lf

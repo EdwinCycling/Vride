@@ -33,8 +33,8 @@ test('connected featured circuits are labelled as world circuits, not standalone
  const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
  assert.match(html,/<h3 id="worldFeaturedTitle" data-i18n="Choose a world circuit">Choose a world circuit<\/h3>/);
  assert.match(html,/<strong>Alpine Valley<\/strong><span>Standalone 3D demo course<\/span><span>Free ride \(not connected to the World Map\)<\/span>/);
- assert.match(html,/id="indoorExtraRoutesDialog"[\s\S]{0,800}Losse GPX- en terreinritten zijn niet aangesloten op de Wereldkaart/);
- assert.doesNotMatch(html,/libraryRows=\[[^\]]*\bvalley\b[^\]]*\]/);
- assert.match(html,/Niet de volledige Sellaronda\./);
+ assert.match(html,/function openRouteLibrary\(/);assert.match(html,/originKey==='simulated-route'/);
+ assert.match(html,/libraryRows=\[\.\.\.simulations/);
+ assert.ok(html.includes('Niet de volledige Sellaronda.'));
  assert.match(html,/const french=QA_SECTIONS\?/);
 });

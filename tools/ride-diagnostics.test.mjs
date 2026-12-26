@@ -33,7 +33,7 @@ test('world selection goes straight to the chosen ride when a trainer is not yet
   assert.deepEqual(path(),['vride-world-map-setup:reverse','close','prepare']);
   assert.deepEqual(path({prepare:false}),['vride-world-map-setup:reverse','close']);
   assert.deepEqual(path({connected:true}),['vride-world-map-setup:reverse','close']);
-  assert.match(h,/if \(now - pedalStartAboveSince >= 2000\) startActivityNow\('pedal-threshold'\)/);
+  assert.match(h,/if \(readWarmupPower\(\)\.ready\) startActivityNow\('pedal-threshold'\)/);
 });
 
 test('frame pacing captures sparse hitches even when the typical frame is near 60 FPS',async()=>{

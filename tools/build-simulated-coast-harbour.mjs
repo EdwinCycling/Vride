@@ -1,0 +1,21 @@
+// Reproduce the compact source-anchored harbour context from the existing
+// reviewed public visual packet. No new external sources or source road/terrain.
+import {readFile,writeFile} from 'node:fs/promises';import {createHash} from 'node:crypto';
+const root=new URL('../assets/beta-route-packages/coast/',import.meta.url),file='coast-northbound-17157.json';
+const [previewRaw,sourceRaw,manifestRaw]=await Promise.all([file,'source-attribution.json','manifest.json'].map(f=>readFile(new URL(f,root))));
+const sha=b=>createHash('sha256').update(b).digest('hex'),preview=JSON.parse(previewRaw),offer=JSON.parse(sourceRaw),manifest=JSON.parse(manifestRaw);
+const approved=manifest.previews.flatMap(p=>p.assets).find(a=>a.url===file),approvedOffer=manifest.sourceOfferArtifact;
+if(approved.sha256!==sha(previewRaw)||approvedOffer.sha256!==sha(sourceRaw)||preview.trainerEligible||preview.saveRide||preview.worldConnection||preview.fullRoute)throw Error('Public held source integrity');
+const a=offer.selectedDerivedHorizontalRouteAxes.directions.northbound,raw=Buffer.from(a.horizontalDeltaI16Base64,'base64');
+let [x,n]=a.firstRDcm;const axis=[[x/100,n/100]],cum=[0];for(let i=0;i<raw.length;i+=4){x+=raw.readInt16LE(i);n+=raw.readInt16LE(i+2);axis.push([x/100,n/100]);const p=axis.at(-1),q=axis.at(-2);cum.push(cum.at(-1)+Math.hypot(p[0]-q[0],p[1]-q[1]));}
+const at=s=>{let l=0,r=cum.length-1;while(r-l>1){let k=(l+r)>>1;if(cum[k]<=s)l=k;else r=k;}let t=(s-cum[l])/(cum[r]-cum[l]);return axis[l].map((v,k)=>v+(axis[r][k]-v)*t);};
+const origins=preview.cameraPath.map(p=>{const [e,n]=at(p.station);return [e-p.p[0],n+p.p[2]];}),origin=origins.reduce((s,p)=>s.map((v,k)=>v+p[k]/origins.length),[0,0]);
+const maxAlignmentResidualM=Math.max(...origins.map(p=>Math.hypot(p[0]-origin[0],p[1]-origin[1])));if(maxAlignmentResidualM>.75)throw Error('Harbour preview alignment');
+const tris=[];let buildingIndex=0;for(const m of preview.meshes.filter(m=>m.kind==='building')){const b=Buffer.from(m.positionF32,'base64'),v=new Float32Array(b.buffer,b.byteOffset,b.byteLength/4),ib=Buffer.from(m.indicesU32,'base64'),ix=new Uint32Array(ib.buffer,ib.byteOffset,ib.byteLength/4),cols=Buffer.from(m.colorU8,'base64');for(let i=0;i<ix.length;i+=3){const ids=[ix[i],ix[i+1],ix[i+2]];tris.push({floor:buildingIndex===0,positions:ids.map(n=>[...v.slice(n*3,n*3+3)].map(v=>Math.round(v*100)/100)),colors:ids.flatMap(n=>[...cols.subarray(n*3,n*3+3)])});}buildingIndex++;}
+const sets=tris.map((_,i)=>i),find=i=>sets[i]===i?i:sets[i]=find(sets[i]),map=new Map(),key=p=>p[0].toFixed(2)+','+p[2].toFixed(2);
+for(let i=0;i<tris.length;i++)for(const p of tris[i].positions){const k=key(p);if(map.has(k))sets[find(i)]=find(map.get(k));else map.set(k,i);}
+const groups={};for(let i=0;i<tris.length;i++)(groups[find(i)]??=[]).push(tris[i]);
+const buildings=Object.values(groups).map((t,i)=>{const edges=new Map();for(const triangle of t.filter(p=>p.floor))for(let j=0;j<3;j++){const a=triangle.positions[j],b=triangle.positions[(j+1)%3],k=[key(a),key(b)].sort().join('|');const e=edges.get(k);if(e)e.count++;else edges.set(k,{count:1,a,b});}return {id:`source-harbour-${i+1}`,triangles:t.flatMap(p=>p.positions.flat()),colors:t.flatMap(p=>p.colors),foundationEdges:[...edges.values()].filter(e=>e.count===1).map(e=>[e.a,e.b])};});
+const data={schema:'vride.simulated-coast-harbour.v1',source:'beta-route-packages/coast/'+file,sourceSha256:sha(previewRaw),sourceOfferSha256:sha(sourceRaw),sourceHeld:true,urbanSource:offer.urbanPreviewAdaptation.source,urbanSourceOffer:offer.urbanPreviewAdaptation.officialSourceOffer,originRD:origin,maxAlignmentResidualM,sourceStationM:preview.station,buildings};
+await writeFile(new URL('../assets/simulated-coast-harbour-source.mjs',import.meta.url),'// Compact public Scheveningen harbour preview building subset.\n// PDOK Kadaster 3D Basisvoorziening 2025 CC BY 4.0; package also credits 3DBAG TU Delft/3DGI.\n// OSM route axes ODbL 1.0. Derived visual geometry, source road/terrain remain held.\nexport const SIMULATED_COAST_HARBOUR_SOURCE='+JSON.stringify(data)+';\n');
+console.log({origin,maxAlignmentResidualM,buildings:buildings.map(b=>({id:b.id,triangles:b.triangles.length/9,foundationEdges:b.foundationEdges.length}))});

@@ -26,7 +26,7 @@ test('only rendered pavement consumes the route-dressing attributes',()=>{
   const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
   assert.match(html,/if\(!finish\)return worldRoadMaterial/);
   assert.match(html,/installWorldRoadDressing\(THREE,material,\{finish/);
-  assert.match(html,/new THREE.BufferAttribute\(roadDressingAttribute\(segment,allUvs,layout.width,layout.mapLength\),4\)/);
+  assert.match(html,/new THREE.BufferAttribute\(roadDressingAttribute\(segment,allUvs,layout.width,layout.mapLength,\{positions:allPositions,junctionCenter:pienzaJunctionCenter\}\),4\)/);
 });
 
 
@@ -66,4 +66,26 @@ test('regional textures defer canvas allocation until the selected material comp
     if(realDocument===undefined)delete globalThis.document;
     else globalThis.document=realDocument;
   }
+});
+test('Pienza shared surface uses one world-locked dusty junction field and tapers back to distinct materials',async()=>{
+ const {pienzaJunctionDressing,PIENZA_JOIN_RADIUS_M}=await import('../assets/world-road-materials.js');
+ const core={id:'pienza-route',to:'pienza-finish'},arm={id:'border-pienza-return-south',to:'pienza-finish'},other={id:'leuven-city-route',to:'pienza-finish'};
+ assert.equal(roadDressing(arm),1);assert.equal(roadDressing(other),0);
+ const center=[13637.74,8437.56];
+ for(const d of [0,2,7,10,12])assert.equal(pienzaJunctionDressing(core,d),pienzaJunctionDressing(arm,d));
+ assert(pienzaJunctionDressing(core,10)>0&&pienzaJunctionDressing(core,10)<.5);
+ assert.equal(pienzaJunctionDressing(core,PIENZA_JOIN_RADIUS_M),1);assert.equal(pienzaJunctionDressing(arm,PIENZA_JOIN_RADIUS_M),0);
+ const u=Float32Array.from([0,8]);const points=Float32Array.from([center[0]+2,319,center[1]+1]);const opts={positions:points,junctionCenter:center};
+ assert.equal(roadDressingAttribute(core,u,7,1000,opts)[2],roadDressingAttribute(arm,u,7,1000,opts)[2]);
+ assert.equal(roadDressingAttribute(other,u,7,1000,opts)[2],0);
+});
+test('near Pienza finish, true gravel cover grows independently of dust; asphalt carryover and other endpoints stay unchanged',async()=>{
+ const {whiteGravelCoverage}=await import('../assets/world-road-materials.js');
+ for(const v of [0,.08,.2,.3])assert.equal(whiteGravelCoverage(v,15),v);
+ assert(whiteGravelCoverage(.5,20)>.6);assert(whiteGravelCoverage(.7,27)>.9);assert.equal(whiteGravelCoverage(1,34),1);
+ for(const v of [.1,.4,.7,1])assert.equal(whiteGravelCoverage(v,35),v);
+ let previous=0;for(let i=0;i<=100;i++){const v=whiteGravelCoverage(i/100,20);assert(v>=previous&&v+1e-12>=i/100&&v<=1);previous=v;}
+ // The two asphalt approach arms never exceed the common .30 dust cover.
+ const {pienzaJunctionDressing}=await import('../assets/world-road-materials.js');const arm={id:'border-pienza-return-south',to:'pienza-finish'};
+ for(let d=0;d<=35;d+=.25){const w=pienzaJunctionDressing(arm,d);assert.equal(whiteGravelCoverage(w,d),w);}
 });

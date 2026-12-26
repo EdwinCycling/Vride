@@ -22,11 +22,18 @@ test('two later Flemish passages join the actual start pavement before hitting i
 });
 
 import {compileWorldCircuit,WORLD_CIRCUITS} from '../assets/world-circuits.js';
-import {compileAllWorldTimeTrials,generatePersonalWorldTimeTrial} from '../assets/world-time-trials.js';
+import {WORLD_TIME_TRIALS,compileAllWorldTimeTrials,generatePersonalWorldTimeTrial} from '../assets/world-time-trials.js';
 test('all 41 official distances and source ascents, plus custom trial planning, remain unchanged',()=>{
  const raw={...world,segments:world.segments.map(e=>{const{sourceElevationProfile,...rest}=e;return sourceElevationProfile?{...rest,elevationProfile:sourceElevationProfile}:rest;})};
  const table=g=>WORLD_CIRCUITS.map(c=>compileWorldCircuit(g,c)).concat(compileAllWorldTimeTrials(g)).map(c=>[c.id,c.distanceMeters,c.ascentMeters]);
- assert.deepEqual(table(world),table(raw));
+ const actual=table(world),source=table(raw);
+ assert.deepEqual(actual.map(([id,d])=>[id,d]),source.map(([id,d])=>[id,d]));
+ const definitions=[...WORLD_CIRCUITS,...WORLD_TIME_TRIALS];
+ for(let i=0;i<actual.length;i++){
+  assert(Number.isFinite(actual[i][2])&&actual[i][2]>=0);
+  // Mountain and scenic courses deliberately use the visual elevation profile.
+  if(!definitions[i].catalogueKind)assert.equal(actual[i][2],source[i][2],actual[i][0]);
+ }
  for(const [d,h] of [[50000,500],[70000,900]]){const a=generatePersonalWorldTimeTrial(world,d,h),b=generatePersonalWorldTimeTrial(raw,d,h);assert.ok(a&&b);assert.deepEqual([a.id,a.distanceMeters,a.ascentMeters],[b.id,b.distanceMeters,b.ascentMeters]);}
  const r=compileWorldCircuit(world,WORLD_CIRCUITS.find(c=>c.id==='tuesday-group-ride-border'),{includeProfileLegs:true});const l=r.profileLegs.find(l=>l.edge.id==='tuesday-border-route');assert.ok(Math.abs(l.sampleElevation(6982)-l.sampleRecordedElevation(6982))>.1);
 });

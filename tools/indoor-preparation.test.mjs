@@ -5,3 +5,5 @@ test('actual route summary, round target and stop/continue differ; unbounded fre
 test('final stage requires actual trainer connection and no route transition',()=>{assert.equal(indoorCanStart({connected:false}),false);assert.equal(indoorCanStart({connected:'true'}),false);assert.equal(indoorCanStart({connected:true,transitioning:true}),false);assert.equal(indoorCanStart({connected:true,transitioning:false}),true);});
 
 test('standalone pacer quick control shows actual availability rather than stale preference',()=>{assert.deepEqual(indoorQuickPacerState({racing:true,configured:true,enabled:true}),{checked:false,disabled:true,reason:'peloton'});assert.deepEqual(indoorQuickPacerState({configured:false,enabled:true}),{checked:false,disabled:true,reason:'not-configured'});assert.deepEqual(indoorQuickPacerState({configured:true,enabled:true}),{checked:true,disabled:false,reason:null});});
+
+test('categorized mountain trials keep their timed preparation after reload',()=>{const r=indoorPreparationSummary({type:'climb',timeTrial:true,distanceMeters:5000});assert.equal(r.type,'time-trial');assert.equal(r.perLap,false);});

@@ -14,7 +14,11 @@ test('race route picker keeps closed road circuits including the windy road', ()
     'track-one', 'coast-short', 'coast-long', 'windy-ride', 'coast-greenfell', 'windy-greenfell',
     'greenfell', 'bay-hills', 'stelvio', 'stelvio-two', 'stelvio-three', 'all-climbs', 'stelvio-pienza-xl', 'leuven-city',
     'tuesday-group-ride-flanders', 'tuesday-group-ride-border', 'pienza', 'pienza-reverse', 'lowlands-duo',
-    'borderlands-pienza-duo', 'four-gpx-grand-tour', 'coast-gpx-grand-tour', 'total-all'
+    'borderlands-pienza-duo', 'four-gpx-grand-tour', 'coast-gpx-grand-tour', 'total-all',
+    'scenic-greenfell-leckhampton','scenic-greenfell-leckhampton-return',
+    'scenic-flanders-border','scenic-flanders-border-return','scenic-leuven-border','scenic-leuven-border-return',
+    'scenic-bay-pienza','scenic-bay-pienza-return','scenic-border-pienza-alternate','scenic-border-pienza-alternate-return',
+    'scenic-border-pienza-alternate-v2','scenic-border-pienza-alternate-v2-return'
   ]);
 });
 

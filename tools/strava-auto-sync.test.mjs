@@ -27,6 +27,25 @@ function harness({rows=[row(1),row(2)],status={syncEnabled:true},respond=null,in
   return h;
 }
 
+test('weather and detail temperature survive missing sensor streams and remain owner scoped',async()=>{
+ const r=row(1),store=createMemoryAutoStore();let owner='ownerA';
+ const sync=createStravaAutoSync({getOwner:()=>owner,getStatus:()=>({syncEnabled:true}),
+  runIndex:async()=>({status:'done'}),listRides:async()=>[r],store,checkpoints:memoryStorage(),
+  fetchDetails:async()=>{const response=detail(r,{streams:null,locations:[{kind:'start',at:START}]});
+   response.data.activity.stravaDetailMetadata={averageTemperatureC:7};return response;},
+  lookupPlaces:async()=>[{kind:'start',place:{name:'Utrecht',source:'BAG'}}],
+  lookupWeather:async()=>({checkpoints:[{kind:'start',observation:{temperatureC:6},station:{name:'De Bilt'}}]}),
+  setTimer:()=>1,clearTimer:()=>{}});
+ await sync.start();
+ assert.equal(sync.getResults(owner).length,0);
+ const [weather]=sync.getWeatherResults(owner);
+ assert.equal(weather.metadata.averageTemperatureC,7);
+ assert.equal(weather.checkpoints[0].temperatureC,6);
+ assert.equal(weather.checkpoints[0].ridePointAt,new Date(START).toISOString());
+ assert.equal((await store.list(owner))[0].checkpoints[0].geoPlace,'Utrecht');
+ owner='ownerB';assert.deepEqual(sync.getWeatherResults('ownerA'),[]);sync.reset();
+});
+
 test('startup with sync off does nothing; sync on runs index, details and calculation',async()=>{
   const off=harness({status:{syncEnabled:false}});await off.sync.start();
   assert.equal(off.sync.state.phase,'disabled');assert.equal(off.indexCalls,0);assert.deepEqual(off.fetched,[]);

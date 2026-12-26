@@ -3,6 +3,7 @@ import { createSyncPageHandler, SYNC_CONSENT, StravaRevokedError, parseStravaJso
 import { isAllowedRequestOrigin, needsTokenRefresh } from './oauthHelpers.mjs';
 import { fetchStravaActivityDetailAndStreams, sanitizeStravaStreams, extractRateLimits } from './stravaApi.mjs';
 import { MAP_CONSENT, validMapConsent, fetchMapPage } from './map.mjs';
+import {SAVED_ROUTES_CONSENT,canReadSavedRoutes,fetchSavedRoutes} from './saved-routes.mjs';
 import { stravaActivityCheckpoints } from '../../../assets/history-strava-geo-policy.mjs';
 import { fetchStravaLocationStreams } from './location-streams.mjs';
 import { selectedStravaMetadata } from './selected-metadata.mjs';
@@ -108,7 +109,7 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     if(path==='/api/auth/url')route='start';
     const detailId=/^\/api\/strava\/activities\/([1-9]\d{0,29})$/.exec(path)?.[1];
     if(detailId)route='activity-detail';
-    if (['logout','deauthorize','enable-map','disable-map','detail-consent'].includes(route) && request.method==='POST' &&
+    if (['logout','deauthorize','start-routes','enable-map','disable-map','detail-consent'].includes(route) && request.method==='POST' &&
         !isAllowedRequestOrigin(request.headers.get('origin'),config.appOrigin)) return json({error:'Origin not allowed.'},403);
 
     if (route === 'callback' && request.method === 'GET') {
@@ -137,11 +138,28 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     try { identity=await verifyIdToken(bearer, true);uid=identity.uid; }
     catch { return json({ error: 'Sign in first.' }, 401); }
     if (!uid) return json({ error: 'Sign in first.' }, 401);
-    if (['start-sync','sync-page','activities','activity-detail','map-page','enable-map','disable-map','detail-consent'].includes(route) &&
+    if (['start-sync','start-routes','saved-routes','saved-route','sync-page','activities','activity-detail','map-page','enable-map','disable-map','detail-consent'].includes(route) &&
         identity.firebase?.sign_in_provider==='anonymous') return json({error:'Sign in with an account first.'},401);
 
-    if (['start-sync','sync-page','activities','activity-detail','map-page','enable-map','disable-map','detail-consent'].includes(route) && !syncAvailable())
+    if (['start-sync','start-routes','saved-routes','saved-route','sync-page','activities','activity-detail','map-page','enable-map','disable-map','detail-consent'].includes(route) && !syncAvailable())
       return json({error:'Strava is not configured.'},503);
+
+    if(route==='start-routes'&&request.method==='POST'){
+      const body=await readJson(request,4096),existing=await store.getConnection(uid);
+      if(body.consentVersion!==SAVED_ROUTES_CONSENT||existing?.syncConsentVersion!==SYNC_CONSENT||
+          !hasScope(existing?.scope,'activity:read_all')||!existing?.athlete?.id)
+        return json({error:'Connect Strava ride sync first.'},403);
+      const state=randomBytes(32).toString('hex');
+      await store.createState(hash(state),{uid,expiresAt:now()+STATE_TTL_MS,callbackReceived:false,
+        routesOptIn:true,expectedAthleteId:String(existing.athlete.id)});
+      const scopes=new Set(String(existing.scope||'').split(/[ ,]+/).filter(s=>
+        ['read','read_all','activity:read','activity:read_all','activity:write','profile:read_all','profile:write'].includes(s)));
+      scopes.add('read');scopes.add('read_all');scopes.add('activity:read_all');
+      const authorization=new URL('https://www.strava.com/oauth/authorize');
+      authorization.search=new URLSearchParams({client_id:String(config.clientId),redirect_uri:config.callbackUrl,
+        response_type:'code',approval_prompt:'force',scope:[...scopes].join(','),state}).toString();
+      return json({url:authorization.toString()});
+    }
 
     if ((route === 'start' || route === 'start-preview' || route === 'start-sync') &&
         (request.method === 'POST'||(path==='/api/auth/url'&&request.method==='GET'))) {
@@ -201,7 +219,15 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       if (!token.access_token || !token.refresh_token || !Number.isFinite(token.expires_at)) {
         return json({ error: 'Strava returned an invalid token response.' }, 502);
       }
-      const scope = (pending.previewOptIn || pending.syncOptIn) && typeof token.scope==='string' && token.scope.trim() ? token.scope : pending.scope || String(token.scope || '');
+      const scope = (pending.previewOptIn || pending.syncOptIn || pending.routesOptIn) && typeof token.scope==='string' && token.scope.trim() ? token.scope : pending.scope || String(token.scope || '');
+      let routeConnection=null;
+      if(pending.routesOptIn){
+        routeConnection=await store.getConnection(uid);
+        if(!routeConnection||String(routeConnection.athlete?.id)!==pending.expectedAthleteId||
+          String(token.athlete?.id)!==pending.expectedAthleteId||routeConnection.syncConsentVersion!==SYNC_CONSENT||
+          !hasScope(scope,'read_all')||!hasScope(scope,'activity:read_all'))
+          return json({error:'Authorize saved routes with the same Strava account and retain ride access.'},400);
+      }
       if (pending.previewOptIn && (String(token.athlete?.id||'')!==pending.expectedAthleteId || !hasScope(scope,'activity:write'))) {
         return json({error:'Preview approval must use your connected Strava account and retain upload permission.'},400);
       }
@@ -209,7 +235,7 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
           (pending.expectedAthleteId && String(token.athlete.id)!==pending.expectedAthleteId)))
         return json({error:'Authorize full activity read access using the same Strava account.'},400);
       const previewConsented=Boolean(pending.previewOptIn&&previewEnabled()&&canRead(scope));
-      await store.saveConnection(uid, { accessToken: token.access_token, refreshToken: token.refresh_token,
+      await store.saveConnection(uid, { ...(routeConnection||{}),accessToken: token.access_token, refreshToken: token.refresh_token,
         expiresAt: token.expires_at, scope,
         athlete: token.athlete ? { id: token.athlete.id, firstname: token.athlete.firstname || '',
           lastname: token.athlete.lastname || '' } : null,
@@ -254,6 +280,23 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       const current=await store.getConnection(uid);
       if(!validMapConsent(current,SYNC_CONSENT)||current.mapConsentAt!==connection.mapConsentAt||
           String(current.athlete.id)!==String(connection.athlete.id))return json({error:'Map permission changed.'},403);
+      return response;
+    }
+    if(['saved-routes','saved-route'].includes(route)&&request.method==='GET'){
+      const connection=await store.getConnection(uid);
+      if(connection?.syncConsentVersion!==SYNC_CONSENT)return json({error:'connect_strava_first'},403);
+      if(!canReadSavedRoutes(connection))return json({error:'route_scope_required'},403);
+      const page=route==='saved-routes'?Number(url.searchParams.get('page')||1):1;
+      const id=route==='saved-route'?url.searchParams.get('id'):null;
+      if(route==='saved-route'&&!/^[1-9]\d{0,29}$/.test(id||''))return json({error:'invalid_request'},400);
+      let token;
+      try{token=await accessToken({uid,store,config,fetchImpl,now});}
+      catch(error){if(error instanceof StravaRevokedError)return json({error:'reconnect_required'},401);throw error;}
+      const response=await fetchSavedRoutes({connection,token,page,id,fetchImpl,now:now()});
+      const current=await store.getConnection(uid);
+      if(current?.syncConsentVersion!==SYNC_CONSENT||!canReadSavedRoutes(current)||
+          String(current.athlete.id)!==String(connection.athlete.id)||current.syncConsentAt!==connection.syncConsentAt)
+        return json({error:'route_access_changed'},403);
       return response;
     }
     if(route==='logout'&&request.method==='POST')return json({signedOut:true});

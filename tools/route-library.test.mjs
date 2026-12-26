@@ -72,7 +72,8 @@ test('production catalogue reuses original circuits and time trials plus exact G
  assert.equal(circuits.find(r=>r.id==='windy-greenfell').name,'Windkloof & Greenfell – tegenwind (4–7 Bft)');
  assert.match(circuits.find(r=>r.id==='windy-greenfell').description,/10 km.*tegenwind/);
  assert.equal(trials.length,WORLD_TIME_TRIALS.length);
- assert.ok(trials.every(route=>route.type==='time-trial'&&route.id.startsWith('tt-')));
+ assert.ok(trials.every(route=>route.id.startsWith('tt-')&&
+  (route.originKey==='world-mountain'?['climb','descent','collection'].includes(route.type):route.type==='time-trial')));
  assert.ok(circuits.every(route=>route.originKey==='world-circuit'));
  const {readFile}=await import('node:fs/promises');
  const code=await readFile(new URL('../ride.html',import.meta.url),'utf8');
@@ -150,21 +151,27 @@ test('collection facets count the same filtered routes, preserve truthful availa
  const rows=[
   road('hoek-f1',{region:'Nederland',estimatedSeconds:1100,map:[[0,0],[1,1]]}),
   road('hoek-f1-molenslag-bypass',{region:'Nederland',estimatedSeconds:1800}),
-  road('gardena',{region:'Dolomieten',estimatedSeconds:2400}),
+  road('gardena',{region:'Dolomieten',estimatedSeconds:2400,betaPackage:'sellaronda',mapParts:[[[0,0],[1,1]]]}),
   road('fake-coast-name',{region:'Nederland',estimatedSeconds:2600}),
   road('telegraphe-map',{region:'Franse Alpen',startable:false}),
   road('bos',{surface:'trail',estimatedSeconds:1799}),
   road('rondje',{surface:'mixed',estimatedSeconds:1770})
  ];
  const groups=routeCollectionRows(rows);
- assert.deepEqual(groups.map(r=>[r.id,r.count,r.startableCount]),[['dutch-coast',2,2],['alps',2,1],['off-road',2,2],['short',3,3]]);
+ assert.deepEqual(groups.map(r=>[r.id,r.count,r.startableCount]),[['dutch-coast',2,2],['alps',2,1],['off-road',2,2],['sellaronda',1,1]]);
  assert.strictEqual(groups[0].representative,rows[0]);
+ assert.strictEqual(groups[3].representative,rows[2]);
  assert.deepEqual(filterLibraryRoutes(rows,{collection:'dutch-coast',duration:'short'}),[rows[0]]);
  const current={collection:'dutch-coast',duration:'short'};
  assert.equal(routeCollectionRows(rows,current).find(r=>r.id==='off-road').count,2);
  assert.equal(routeCollectionRows(rows,current).find(r=>r.id==='alps').count,0);
  assert.deepEqual(filterLibraryRoutes(rows,{collection:'unknown'}),[]);
- assert.deepEqual(routeCollectionRows(rows.slice(2)).map(g=>g.id),['alps','off-road','short']);
+ assert.deepEqual(routeCollectionRows(rows.slice(2)).map(g=>g.id),['alps','off-road','sellaronda']);
+ assert.deepEqual(filterLibraryRoutes(rows,{collection:'sellaronda'}),[rows[2]]);
+ assert.deepEqual(filterLibraryRoutes(rows,{duration:'short'}),[rows[0],rows[5],rows[6]]);
+ assert.equal(routeCollectionRows(rows,{duration:'short'}).some(g=>g.id==='sellaronda'),true);
+ assert.equal(routeCollectionRows(rows,{duration:'short'}).find(g=>g.id==='sellaronda').count,0);
+ assert.deepEqual(filterLibraryRoutes(rows,{collection:'short'}),[]);
 });
 
 test('survey work-in-progress is absent from both ordinary surfaces even with qaRoutes, and only explicit local qaSections can boot it',async()=>{
@@ -228,10 +235,12 @@ test('quick pre-start toggles reuse runtime controls and cannot enable a peloton
  const calls=[];
  const {WEATHER_OPTIONS}=await import('../assets/ride-weather.mjs');
  const ctx={settings,weatherChoices:WEATHER_OPTIONS.map(([id])=>id),LAB:false,TELEGRAPHE:false,values:{...quickSettings,pacers:false},
+  overrideFranceRouteWeatherByUser:()=>{},overrideSimulatedWeatherByUser:()=>calls.push(['simWeather','manual']),
+
   applyWeatherMode:weather=>{calls.push(['weather',weather]);settings.weather=weather;},
   setWindSetting:(key,value)=>{calls.push([key,value]);settings[key]=value;},setPacersEnabled:value=>{calls.push(['pacerMaster',value]);settings.pacersEnabled=value;}};
  runInNewContext(apply+';applyLibraryQuickRideSettings(values);',ctx);
- assert.deepEqual(calls,[['weather','rain'],['windBeaufort',4],['worldWindFrom','west'],['pacerMaster',false]]);
+ assert.deepEqual(calls,[['simWeather','manual'],['weather','rain'],['windBeaufort',4],['worldWindFrom','west'],['pacerMaster',false]]);
  assert.deepEqual(settings.pacers,[{enabled:true,watts:225},{enabled:false,watts:375}]);
 });
 test('sorts rides by exact estimated seconds in both directions, with unknown entries last',async()=>{

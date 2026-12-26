@@ -47,7 +47,10 @@ export function compactCheckpoints(points,labels,observations){
     const columns=stravaCheckpointColumns(Array.isArray(labels)?labels.find(l=>l?.kind===p?.kind):null,
       obsList?obsList.find(o=>o?.kind===p?.kind):null,null);
     delete columns.latitude;delete columns.longitude;
-    return {kind,...columns};
+    // Keep the checkpoint time with its derived weather, without coordinates.
+    const ridePointAt=Number.isSafeInteger(p?.at)&&p.at>0&&p.at<=8640000000000000
+      ?new Date(p.at).toISOString():null;
+    return {kind,ridePointAt,...columns};
   });
 }
 
@@ -339,7 +342,8 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
   lookupPlaces=null,lookupWeather=null,store=createMemoryAutoStore(),checkpoints=globalThis.localStorage,isOnline=()=>true,
   onResults=()=>{},onIndexed=()=>{},now=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms)),setTimer=setTimeout,clearTimer=clearTimeout,
   interval=AUTO_SYNC_INTERVAL_MS,pace=1500}){
-  let owner=null,generation=0,running=null,timer=null,due=0,controller=null,results=new Map();
+  let owner=null,generation=0,running=null,timer=null,due=0,controller=null,results=new Map(),weatherResults=new Map();
+  const weatherEntry=e=>({...(e.analysis||{}),id:e.id,checkpoints:e.checkpoints??null,metadata:e.metadata??null});
   let state={owner:null,phase:'idle'};const listeners=new Set();
   let coverage=null,coverageRows=null;
   const ckKey=uid=>'vride-strava-auto:'+uid;
@@ -359,12 +363,13 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     timer=setTimer(()=>{timer=null;if(active(uid,g))void cycle({reason:'timer'});},Math.min(2147483647,Math.max(1000,at-now())));
   }
   function reset(){
-    generation++;controller?.abort();controller=null;clearTimers();running=null;owner=null;due=0;results=new Map();coverage=null;coverageRows=null;
+    generation++;controller?.abort();controller=null;clearTimers();running=null;owner=null;due=0;results=new Map();weatherResults=new Map();coverage=null;coverageRows=null;
     state={owner:null,phase:'idle'};for(const fn of listeners)fn(view());
   }
   async function loadResults(uid,g){
     const entries=await store.list(uid);if(!active(uid,g))return;
     results=new Map(entries.filter(e=>e.owner===uid&&e.analysis&&!e.unavailable).map(e=>[e.id,{...e.analysis,checkpoints:e.checkpoints??null,metadata:e.metadata??null}]));
+    weatherResults=new Map(entries.filter(e=>e.owner===uid&&(e.analysis||e.checkpoints||e.metadata)).map(e=>[e.id,weatherEntry(e)]));
     onResults(uid);
   }
   /** Recount enrichment coverage from the loaded archive and the owner's detail cache. */
@@ -448,7 +453,8 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
         // Purge deleted rides; a changed ride (other fingerprint) is fetched again. No time-based expiry.
         if(!byId.has(e.id))purge.push(e.id);else if(e.fingerprint===rideFingerprint(byId.get(e.id)))fresh.set(e.id,e);else purge.push(e.id);
       }
-      if(purge.length){try{await store.remove(uid,purge);}catch{}for(const id of purge)results.delete(id);}
+      if(purge.length){try{await store.remove(uid,purge);}catch{}for(const id of purge){results.delete(id);weatherResults.delete(id);}}
+      weatherResults=new Map([...fresh.values()].filter(e=>e.analysis||e.checkpoints||e.metadata).map(e=>[e.id,weatherEntry(e)]));
       await refreshCoverage(uid,g,rows);publishCoverage(uid,g);
       const newest=(a,b)=>String(b.startedAt).localeCompare(String(a.startedAt));
       const missing=candidates.filter(r=>force||!fresh.has(r.id)).sort(newest);
@@ -477,35 +483,28 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
           progress('error',{error:'server',message:'Strava-details tijdelijk niet beschikbaar. Wordt automatisch hervat.'});schedule(uid,g,now()+5*60000);return;}
         const base={owner:uid,id:row.id,fingerprint:rideFingerprint(row),fetchedAt:now()};
         const prior=!force?fresh.get(row.id):null;
-        let entry;
-        if(!response?.ok||!response.data?.activity||!response.data?.streams){
-          // Missing streams/sensors: keep the gap explicit; no endless retries.
-          entry={...base,unavailable:true,reason:response?.status===404?'not-found':'no-streams',analysis:null,checkpoints:null,
-            metadata:response?.data?.activity?.stravaDetailMetadata??null};unavailable++;
-        }else{
+        const hasActivity=Boolean(response?.ok&&response.data?.activity);
+        let analysis=null,labels=null,observations=null;
+        if(hasActivity&&response.data?.streams){
           progress('calculating',{current:row.routeName?clip(row.routeName,80):null});
-          let analysis=null;
           try{analysis=await analyze(row,response.data);}catch{analysis=null;}
-          if(!active(uid,g))return;
-          const locations=Array.isArray(response.data.locations)&&stravaRideType(row)==='outdoor'?response.data.locations:[];
-          let labels=null,observations=null;
-          if(locations.length&&lookupPlaces){try{labels=await lookupPlaces(uid,locations,signal);}catch{labels=null;}}
-          if(!active(uid,g))return;
-          if(locations.length&&lookupWeather){try{observations=await lookupWeather(locations,signal);}catch{observations=null;}}
-          if(!active(uid,g))return;
-          const checkpoints=compactCheckpoints(locations,labels,observations);
-          entry={...base,unavailable:!analysis,reason:analysis?null:'no-usable-streams',analysis,checkpoints,
-            metadata:response.data.activity?.stravaDetailMetadata??null};
-          if(!analysis)unavailable++;
         }
+        if(!active(uid,g))return;
+        const locations=hasActivity&&Array.isArray(response.data.locations)&&stravaRideType(row)==='outdoor'?response.data.locations:[];
+        if(locations.length&&lookupPlaces){try{labels=await lookupPlaces(uid,locations,signal);}catch{labels=null;}}
+        if(!active(uid,g))return;
+        if(locations.length&&lookupWeather){try{observations=await lookupWeather(locations,signal);}catch{observations=null;}}
+        if(!active(uid,g))return;
+        let entry={...base,unavailable:!analysis,reason:analysis?null:response?.status===404?'not-found':hasActivity?'no-usable-streams':'no-streams',analysis,checkpoints:compactCheckpoints(locations,labels,observations),metadata:hasActivity?response.data.activity.stravaDetailMetadata??null:null};
         if(prior?.analysis){
-          // Preserve existing efforts, place and weather when a legacy stream can no longer be fetched.
           const trainingSensors=entry.analysis?.trainingSensors??{version:TRAINING_SENSOR_VERSION,heartRate:[],power:[],unavailable:true};
-          entry={...prior,...base,unavailable:false,reason:null,analysis:{...prior.analysis,...(entry.analysis??{}),trainingSensors},checkpoints:prior.checkpoints,metadata:prior.metadata};
+          entry={...prior,...entry,unavailable:false,reason:null,analysis:{...prior.analysis,...(entry.analysis??{}),trainingSensors},checkpoints:entry.checkpoints??prior.checkpoints,metadata:entry.metadata??prior.metadata};
         }
+        if(entry.unavailable)unavailable++;
         try{await store.put(uid,entry);}catch{}
         if(!active(uid,g))return;
         if(entry.analysis)results.set(entry.id,{...entry.analysis,checkpoints:entry.checkpoints,metadata:entry.metadata});
+        if(entry.analysis||entry.checkpoints||entry.metadata)weatherResults.set(entry.id,weatherEntry(entry));
         processed++;
         const limit=nearLimit(response?.data?.rateLimit);
         if(processed%5===0||processed===pending.length||limit){await refreshCoverage(uid,g,rows);publishCoverage(uid,g);}
@@ -525,7 +524,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
   }
   async function disable(){
     const uid=owner;if(!uid)return;
-    generation++;controller?.abort();clearTimers();running=null;results=new Map();
+    generation++;controller?.abort();clearTimers();running=null;results=new Map();weatherResults=new Map();
     try{await store.clear(uid);}catch{}
     coverage=null;coverageRows=null;
     try{checkpoints?.removeItem(ckKey(uid));}catch{}
@@ -538,6 +537,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     /** Recount coverage on demand (e.g. when the popup opens). */
     async refreshCoverage(){const uid=owner;if(!uid)return null;const g=generation;await refreshCoverage(uid,g);publishCoverage(uid,g);return coverage;},
     getResults:uid=>uid&&uid===owner&&uid===getOwner()?[...results.values()]:[],
+    getWeatherResults:uid=>uid&&uid===owner&&uid===getOwner()?[...weatherResults.values()]:[],
     subscribe(fn){listeners.add(fn);fn({...state});return()=>listeners.delete(fn);}};
 }
 

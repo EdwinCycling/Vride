@@ -4,10 +4,10 @@ import { WORLD_MAP_GRAPH } from '../assets/world-map-graph.js';
 import { buildWorldRouteGeometry } from '../assets/world-route-geometry.js';
 import { createWorldRouteRuntime } from '../assets/world-route-runtime.js';
 import { WORLD_CIRCUITS, compileWorldCircuit } from '../assets/world-circuits.js';
-import { compileAllWorldTimeTrials, compileWorldTimeTrial, generatePersonalWorldTimeTrial, getElapsedTimeAtDistance, getWorldTimeTrialRecords, summarizeTimeTrialSplits } from '../assets/world-time-trials.js';
+import { WORLD_TIME_TRIALS, compileAllWorldTimeTrials, compileWorldTimeTrial, generatePersonalWorldTimeTrial, getElapsedTimeAtDistance, getWorldTimeTrialRecords, summarizeTimeTrialSplits } from '../assets/world-time-trials.js';
 
 const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
-const trials = compileAllWorldTimeTrials(graph);
+const trials = compileAllWorldTimeTrials(graph, WORLD_TIME_TRIALS.filter(r=>!r.id.startsWith('tt-mountain-')));
 
 test('all trials are connected, finite routes with graph-derived distance and ascent', () => {
  assert.equal(trials.length, 48);

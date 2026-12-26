@@ -101,12 +101,12 @@ function inside(p,triangle) {
 }
 const roadHalfWidth=p=>p.kind==='trail'?1.3:p.kind==='track'?4.5:3.5;
 const obstaclePadding=.65;
-function clearFootprint(index, anchors, shape) {
+function clearFootprint(index, anchors, shape, {allLevels=false}={}) {
  const reach=6, top=Math.max(...anchors.map(a=>a.y)), minStation=Math.min(...anchors.map(a=>a.segmentProgressMeters)), maxStation=Math.max(...anchors.map(a=>a.segmentProgressMeters));
  const xs=shape.map(p=>p.x), zs=shape.map(p=>p.z);
  for (const i of index.queryRect(Math.min(...xs)-reach,Math.min(...zs)-reach,Math.max(...xs)+reach,Math.max(...zs)+reach)) {
   const a=index.points[i], b=index.points[i+1];
-  if(a.kind==='sand'||Math.min(a.y,b.y)>top-2.5)continue;
+  if(a.kind==='sand'||(!allLevels&&Math.min(a.y,b.y)>top-2.5))continue;
   if(a.segmentId===anchors[0].segmentId && a.segmentProgressMeters>=minStation-14 && a.segmentProgressMeters<=maxStation+14)continue;
   const clearance=roadHalfWidth(a)+obstaclePadding;
   if(shape.length===3&&(inside(a,shape)||inside(b,shape)))return false;
@@ -114,6 +114,9 @@ function clearFootprint(index, anchors, shape) {
  }
  return true;
 }
+// Reuse the identical lower-road clearance test for a locally derived SIM
+// shoulder fill; no new footprint policy or special exemption is introduced.
+export const clearRoadEarthFootprint=(index,anchors,face,options)=>clearFootprint(index,anchors,face,options);
 const offset=(p,d,y)=>({x:p.x-p.tz*d,y,z:p.z+p.tx*d});
 // Test the whole projected face, including its interior, before placing new
 // earth. A dry center alone does not establish that the toe avoids a creek.

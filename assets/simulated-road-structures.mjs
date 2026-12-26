@@ -1,3 +1,5 @@
+import {smoothSimulatedCutNormals} from './simulated-cut-wall-normals.mjs?v=1';
+import {planSimulatedBridgeRails} from './simulated-bridge-rails.mjs?v=1';
 // Virtual structures are designed from the rendered ground, not from claims
 // about real bridges. The pavement remains the shared ride surface.
 export function planSimulatedBridges(points,ground){
@@ -12,7 +14,37 @@ export function planSimulatedBridges(points,ground){
  }
  return {gaps,bridge};
 }
-export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters){
+// Keep the existing center-supported nonbridge spans, but also let the shared
+// embankment builder examine an exposed cross-slope edge. A mountain road may
+// sit on its center ground while the downhill shoulder hangs above open air.
+// This gate does not emit any geometry: the builder independently verifies
+// its actual 3.65m edge gap and clearFootprint against every lower road.
+export function simulatedEarthSupportSpan(points,rights,ground,bridgePlan,i,j){
+ if(bridgePlan.bridge[i]||bridgePlan.bridge[j])return false;
+ if(Math.max(bridgePlan.gaps[i],bridgePlan.gaps[j])>.15)return true;
+ for(const row of [i,j]){const p=points[row],r=rights[row];if(!p||!r)continue;
+  for(const side of [-1,1]){const y=ground(p.x+r.x*side*3.65,p.z+r.z*side*3.65);if(Number.isFinite(y)&&p.y+.015-y>=.4)return true;}
+ }return false;
+}
+// A newly eligible (previously center-rejected) cross-slope span may have a
+// small unsupported outer shoulder beyond the embankment's 3.65m edge. Join
+// only that exposed strip to actual rendered terrain, with a narrow tapered
+// toe or vertical fallback when the existing lower-road guard permits it.
+export function planSimulatedDownhillShoulderFill({points,rights,rows,ground,bridgePlan,widths,index,clearFootprint},i,side){
+ const j=i+1;if(!points[i]||!points[j]||!rights[i]||!rights[j]||!rows[i]||!rows[j]||typeof clearFootprint!=='function'||bridgePlan.bridge[i]||bridgePlan.bridge[j])return null;
+ if(Math.max(bridgePlan.gaps[i],bridgePlan.gaps[j])>.15||!simulatedEarthSupportSpan(points,rights,ground,bridgePlan,i,j))return null;
+ const edgeWidths=side<0?widths?.left:widths?.right;if(!edgeWidths||edgeWidths[i]>4.06||edgeWidths[j]>4.06)return null;
+ const edge=(row,d)=>({x:Math.fround(points[row].x+rights[row].x*side*d),y:points[row].y-.075,z:Math.fround(points[row].z+rights[row].z*side*d)});
+ const a=edge(i,4.05),b=edge(j,4.05),ga=a.y-ground(a.x,a.z)-.025,gb=b.y-ground(b.x,b.z)-.025;
+ if(!Number.isFinite(ga)||!Number.isFinite(gb)||Math.min(ga,gb)<0||Math.max(ga,gb)<.4)return null;
+ const wa=Math.min(.85,ga*.5),wb=Math.min(.85,gb*.5),anchors=[rows[i],rows[j]];
+ for(const scale of [1,.75,.5,.25,0]){
+  const toeA=edge(i,4.05+wa*scale),toeB=edge(j,4.05+wb*scale);toeA.y=ground(toeA.x,toeA.z)+.025;toeB.y=ground(toeB.x,toeB.z)+.025;
+  if(!Number.isFinite(toeA.y)||!Number.isFinite(toeB.y)||toeA.y>a.y||toeB.y>b.y)continue;
+  if(clearFootprint(index,anchors,[a,b,toeA],{allLevels:true})&&clearFootprint(index,anchors,[b,toeB,toeA],{allLevels:true}))return {toeA,toeB,reachA:wa*scale,reachB:wb*scale,topA:a,topB:b};
+ }return null;
+}
+export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters,stationAtRow=i=>i/(points.length-1)*lengthMeters,{loop=false}={}){
  const result={left:new Float32Array(points.length),right:new Float32Array(points.length)};
  for(const [name,sign] of [['left',-1],['right',1]]){
   const widths=result[name];
@@ -20,21 +52,24 @@ export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters
    const p=points[i],r=rights[i],x=p.x+r.x*sign*4.05,z=p.z+r.z*sign*4.05;
    const rise=Math.max(0,ground(x,z)-p.y);
    let width=4.05+Math.min(14,rise*1.35);
-   const station=i/(points.length-1);
+   const station=stationAtRow(i);
    while(width>4.06){
     const near=nearest(p.x+r.x*sign*width,p.z+r.z*sign*width,width+2);
-    if(!near||Math.abs(near.segmentProgressMeters-station*lengthMeters)<40||near.d>width*.90)break;
+    const gap=near?Math.abs(near.segmentProgressMeters-station):Infinity;
+    if(!near||(loop?Math.min(gap,Math.abs(lengthMeters-gap)):gap)<40||near.d>width*.90)break;
     width=Math.max(4.05,width*.72);
    }
    widths[i]=width;
   }
   // Limit changes in the cut slope width without widening into another road.
+  if(loop)widths[0]=widths[widths.length-1]=Math.min(widths[0],widths.at(-1));
   for(let i=1;i<widths.length;i++)widths[i]=Math.min(widths[i],widths[i-1]+2.5);
   for(let i=widths.length-2;i>=0;i--)widths[i]=Math.min(widths[i],widths[i+1]+2.5);
+  if(loop){widths[0]=widths[widths.length-1]=Math.min(widths[0],widths.at(-1));for(let i=1;i<widths.length;i++)widths[i]=Math.min(widths[i],widths[i-1]+2.5);for(let i=widths.length-2;i>=0;i--)widths[i]=Math.min(widths[i],widths[i+1]+2.5);}
  }
  return result;
 }
-export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
+export function mountSimulatedBridges(THREE,scene,points,ground,bridge,rights){
  const slabs=[],rails=[],columns=[],right=new THREE.Vector3(),forward=new THREE.Vector3(),up=new THREE.Vector3();
  const matrix=new THREE.Matrix4(),rotation=new THREE.Quaternion(),position=new THREE.Vector3(),scale=new THREE.Vector3();
  const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -55,14 +90,6 @@ export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
   const a=points[i],b=points[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
   const r={x:-dz/len,z:dx/len};
   box(slabs,vec(a.x,a.y-.47,a.z),vec(b.x,b.y-.47,b.z),7.65,.65);
-  for(const s of [-1,1]){
-   for(const h of [.48,.91])box(rails,side(a,r,s*3.72,h),side(b,r,s*3.72,h),.09,.10);
-   const steps=Math.max(1,Math.ceil(len/4));
-   for(let j=0;j<steps;j++){
-    const t=j/steps,x=a.x+dx*t+r.x*s*3.72,z=a.z+dz*t+r.z*s*3.72,y=a.y+(b.y-a.y)*t;
-    vertical(rails,x,z,y-.12,y+1,.085);
-   }
-  }
   if(i%3===0){
    const floor=ground(a.x,a.z)-.5;
    if(a.y-.8-floor>1){
@@ -71,6 +98,9 @@ export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
    }
   }
  }
+ const railPlan=planSimulatedBridgeRails(points,bridge,{rights});
+ for(const {a,b} of railPlan.panels)for(const h of [.48,.91])box(rails,vec(a.x,a.y+h,a.z),vec(b.x,b.y+h,b.z),.09,.10);
+ for(const p of railPlan.posts)vertical(rails,p.x,p.z,p.baseY,p.y+1,.085);
  const geo=new THREE.BoxGeometry(1,1,1),group=new THREE.Group();group.name='Virtual viaducts';scene.add(group);
  for(const [list,color] of [[slabs,0x77756b],[rails,0x747c7a],[columns,0x838071]]){
   if(!list.length)continue;
@@ -78,10 +108,35 @@ export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
   if(list===slabs){mesh.name='Virtual bridge deck';mesh.userData.weatherShelter=true;}
   list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
  }
- return {group,slabs:slabs.length};
+ return {group,slabs:slabs.length,railAudit:{panels:railPlan.panels.length,posts:railPlan.posts.length,omitted:railPlan.omitted,proposed:railPlan.proposed}};
 }
 
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false}={}){
+// A local soft-soil cut rounds the toe and crest without moving either
+// boundary; it is never used for ordinary rock, road or support surfaces.
+export function simulatedCutSlopeFraction(t,roundness=0){const u=Math.max(0,Math.min(1,t)),w=Math.max(0,Math.min(1,roundness));return Math.pow(u,.83)*(1-w)+u*u*(3-2*u)*w;}
+// The regular cut terrain has triangles divided along local u+v=1. A road
+// row is not guaranteed to stay inside one triangle. Split the outer rim at
+// every vertical, horizontal and diagonal grid crossing, then sample the
+// same rendered ground. Internal band edge and all road/cut XY are unchanged.
+export function simulatedCutRimSections(innerA,innerB,outerA,outerB,ground,grid){
+ const {x0,z0,step}=grid??{};
+ if(!Number.isFinite(x0)||!Number.isFinite(z0)||!(Number.isFinite(step)&&step>0))return [[innerA,innerB,outerA,outerB]];
+ const ax=(outerA.x-x0)/step,az=(outerA.z-z0)/step,bx=(outerB.x-x0)/step,bz=(outerB.z-z0)/step;
+ if(![ax,az,bx,bz].every(Number.isFinite))return [[innerA,innerB,outerA,outerB]];
+ const t=[0,1],crossings=(a,b)=>{if(Math.abs(a-b)<1e-10)return;for(let n=Math.ceil(Math.min(a,b));n<=Math.floor(Math.max(a,b));n++){const u=(n-a)/(b-a);if(u>1e-7&&u<1-1e-7)t.push(u);}};
+ crossings(ax,bx);crossings(az,bz);crossings(ax+az,bx+bz);t.sort((a,b)=>a-b);
+ const unique=t.filter((v,i)=>!i||v-t[i-1]>1e-7);if(unique.length===2)return [[innerA,innerB,outerA,outerB]];
+ const lerp=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u});
+ const inner=unique.map(u=>u===0?innerA:u===1?innerB:lerp(innerA,innerB,u));
+ const outer=unique.map(u=>{if(u===0)return outerA;if(u===1)return outerB;const p=lerp(outerA,outerB,u),y=ground(p.x,p.z);return {...p,y:y+.025};});
+ if(!outer.every(p=>Number.isFinite(p.y)))return [[innerA,innerB,outerA,outerB]];
+ return inner.slice(0,-1).map((a,i)=>[a,inner[i+1],outer[i],outer[i+1]]);
+}
+export function simulatedCutRimTriangles(innerA,innerB,outerA,outerB,ground,grid){
+ const parts=simulatedCutRimSections(innerA,innerB,outerA,outerB,ground,grid);
+ return [[innerA,innerB,outerA],...parts.map(([,,a,b])=>[innerB,b,a])];
+}
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,downhillFill=null,fillGrid=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
@@ -99,6 +154,11 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
   let j=i+1;while(j<tunnel.length&&tunnel[j])j++;
   if(j-i<4)tunnel.fill(0,i,j);i=j;
  }
+ // A source guard is opt-in. Non-French/native callers retain their original
+ // authored behavior. A French mapped source guard must explicitly identify
+ // the same active named tunnel at both ends and the midpoint of each span.
+ const confirmedRoofs=tunnelSourceGuard?tunnelSourceGuard.selectRoofSpans(tunnel,rights):null;
+ const sourceTunnelNames=new Map();let suppressedRoofRows=0;
  const rock=terrainMaterial?terrainMaterial.clone():new THREE.MeshStandardMaterial({map:rockMap||null,color:0xa2a298,roughness:1});
  rock.side=THREE.DoubleSide;
  if(terrainMaterial){
@@ -134,9 +194,9 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
   }
   for(const a of shared.values()){const d=Math.hypot(a.x,a.y,a.z)||1;for(const i of a.ids)n.setXYZ(i,a.x/d,a.y/d,a.z/d);}
  }
- let cutCount=0,tunnelCount=0,faceId=0;
+ let cutCount=0,tunnelCount=0,faceId=0,roundedCuts=0,derivedFillCount=0;
  for(let start=0;start<points.length-1;start+=160){
-  const end=Math.min(points.length-1,start+160),buffers={wall:[],shoulder:[],roof:[]},uvs={wall:[],shoulder:[],roof:[]},cover=[];
+  const end=Math.min(points.length-1,start+160),buffers={wall:[],shoulder:[],roof:[],fill:[]},uvs={wall:[],shoulder:[],roof:[],fill:[]},cover=[];
   function grassOnFace(a,b,c,seed){
    const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z;
    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,area2=Math.hypot(nx,ny,nz);
@@ -149,42 +209,68 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
     cover.push({x,y:y-.035,z,angle:random(seed,j*4+4)*Math.PI*2,scale:.65+random(seed,j*4+5)*.8});
    }
   }
+  function wallTriangle(a,b,c,vertical=false,type='wall'){
+   for(const p of [a,b,c]){buffers[type].push(p.x,p.y,p.z);uvs[type].push(vertical?(p.x+p.z)/4:p.x/4,vertical?p.y/4:p.z/4);}
+   if(type==='wall'){grassOnFace(a,b,c,faceId);onCutFace?.(a,b,c,faceId++);}
+  }
   function quad(type,a,b,c,d,vertical=false){
    for(const p of [a,b,c,b,d,c]){
     buffers[type].push(p.x,p.y,p.z);
     uvs[type].push(vertical?(p.x+p.z)/4:p.x/4,vertical?p.y/4:p.z/4);
    }
-   if(type==='wall'){grassOnFace(a,b,c,faceId++);grassOnFace(b,d,c,faceId++);}
+   if(type==='wall'){grassOnFace(a,b,c,faceId);onCutFace?.(a,b,c,faceId++);grassOnFace(b,d,c,faceId);onCutFace?.(b,d,c,faceId++);}
   }
   for(let i=start;i<end;i++){
    for(const side of [-1,1]){
-    const a=rim(i,side),b=rim(i+1,side),ia=edge(i,side*inner),ib=edge(i+1,side*inner);
+    const fill=downhillFill?.(i,side)??null,a=fill?.toeA??rim(i,side),b=fill?.toeB??rim(i+1,side),ia=edge(i,side*inner),ib=edge(i+1,side*inner);
+    if(fill)derivedFillCount++;
     const ba=edge(i,side*outer),bb=edge(i+1,side*outer);
     quad('shoulder',{...ia,y:ia.y-.012},{...ib,y:ib.y-.012},{...ba,y:ba.y-.07},{...bb,y:bb.y-.07});
     for(let n=0;n<3;n++){
      const t0=n/3,t1=(n+1)/3,p0=lerp(ba,a,t0),q0=lerp(bb,b,t0),p1=lerp(ba,a,t1),q1=lerp(bb,b,t1);
      const gp=ground(a.x,a.z)+.025,gq=ground(b.x,b.z)+.025;
-     const y=(base,top,t)=>base.y-.075+(top-base.y+.075)*Math.pow(t,.83);
-     p0.y=y(ba,gp,t0);q0.y=y(bb,gq,t0);p1.y=y(ba,gp,t1);q1.y=y(bb,gq,t1);
-     if(gp>ba.y-.075||gq>bb.y-.075||Math.hypot(a.x-ba.x,a.z-ba.z)>.1||Math.hypot(b.x-bb.x,b.z-bb.z)>.1){
-      quad('wall',p0,q0,p1,q1,Math.hypot(a.x-ba.x,a.z-ba.z)<.1);cutCount++;
+     const softA=gp>ba.y+.5&&Math.hypot(a.x-ba.x,a.z-ba.z)>2?(cutRoundness?.(ba.x,ba.z)??0):0,softB=gq>bb.y+.5&&Math.hypot(b.x-bb.x,b.z-bb.z)>2?(cutRoundness?.(bb.x,bb.z)??0):0;
+     const y=(base,top,t,soft)=>base.y-.075+(top-base.y+.075)*simulatedCutSlopeFraction(t,soft);
+     p0.y=y(ba,gp,t0,softA);q0.y=y(bb,gq,t0,softB);p1.y=y(ba,gp,t1,softA);q1.y=y(bb,gq,t1,softB);
+     if(softA>.001||softB>.001)roundedCuts++;
+     if(fill||gp>ba.y-.075||gq>bb.y-.075||Math.hypot(a.x-ba.x,a.z-ba.z)>.1||Math.hypot(b.x-bb.x,b.z-bb.z)>.1){
+      const grid=fill?fillGrid:rimGrid,type=fill?'fill':'wall',faces=n===2&&grid?simulatedCutRimTriangles(p0,q0,p1,q1,ground,grid):null,vertical=Math.hypot(a.x-ba.x,a.z-ba.z)<.1;
+      if(faces&&faces.length>2){
+       // Preserve the original first triangle and fan only the original
+       // second triangle from its inside corner. This is exactly the same
+       // XY triangle union (even for a concave or vertical cut band).
+       for(const [a0,b0,c0] of faces)wallTriangle(a0,b0,c0,vertical,type);
+      }else quad(type,p0,q0,p1,q1,vertical);
+      if(!fill)cutCount++;
      }
     }
    }
-   if(tunnel[i]&&tunnel[i+1]){
+   const sourceRoof=confirmedRoofs?.[i];
+   if(confirmedRoofs&&tunnel[i]&&tunnel[i+1]&&!sourceRoof)suppressedRoofRows++;
+   if(tunnel[i]&&tunnel[i+1]&&(!confirmedRoofs||sourceRoof)){
     const a=edge(i,-outer),b=edge(i,outer),c=edge(i+1,-outer),d=edge(i+1,outer);
     for(const p of [a,b,c,d])p.y+=4.8;
     quad('roof',a,c,b,d);tunnelCount++;
-    if(!tunnel[i-1])quad('roof',{...a,y:a.y-.5},{...b,y:b.y-.5},a,b,true);
-    if(!tunnel[i+2])quad('roof',{...c,y:c.y-.5},{...d,y:d.y-.5},c,d,true);
+    if(sourceRoof){
+     sourceTunnelNames.set(sourceRoof.way,sourceRoof.name);
+     // A representative supported interior, not a reconstruction of actual
+     // tunnel cross-section. The sides meet the existing shoulder outside
+     // pavement and the same retained roof edges; no collision/road change.
+     const floor=p=>({...p,y:p.y-4.8-.075});
+     quad('roof',floor(a),floor(c),a,c,true);
+     quad('roof',floor(b),floor(d),b,d,true);
+    }
+    if(sourceRoof?confirmedRoofs[i-1]?.way!==sourceRoof.way:!tunnel[i-1])quad('roof',{...a,y:a.y-.5},{...b,y:b.y-.5},a,b,true);
+    if(sourceRoof?confirmedRoofs[i+1]?.way!==sourceRoof.way:!tunnel[i+2])quad('roof',{...c,y:c.y-.5},{...d,y:d.y-.5},c,d,true);
    }
   }
-  for(const [type,mat] of [['wall',rock],['shoulder',gravel],['roof',roof]]){
+  for(const [type,mat] of [['wall',rock],['shoulder',gravel],['roof',roof],['fill',rock]]){
    if(!buffers[type].length)continue;
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(buffers[type],3));
    g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs[type],2));g.computeVertexNormals();g.computeBoundingSphere();
-   if(type==='wall'&&terrainAppearance){
-    smoothNormals(g);
+   if((type==='wall'||type==='fill')&&terrainAppearance){
+    if(safeCutNormals)g.attributes.normal.array.set(smoothSimulatedCutNormals(g.attributes.position.array,g.attributes.normal.array));
+    else smoothNormals(g);
     const p=g.attributes.position,n=g.attributes.normal,count=p.count,colors=new Float32Array(count*3),mix=new Float32Array(count*2),shade=new Float32Array(count),sand=new Float32Array(count),sample=new Float32Array(7);
     for(let i=0;i<count;i++){
      const x=p.getX(i),z=p.getZ(i),ny=Math.abs(n.getY(i));terrainAppearance(x,z,sample);
@@ -195,9 +281,8 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
     g.setAttribute('color',new THREE.BufferAttribute(colors,3));g.setAttribute('aMix',new THREE.BufferAttribute(mix,2));
     g.setAttribute('aShade',new THREE.BufferAttribute(shade,1));g.setAttribute('aSimSand',new THREE.BufferAttribute(sand,1));
    }
-   const mesh=new THREE.Mesh(g,mat);mesh.receiveShadow=true;mesh.castShadow=type!=='shoulder';
-   if(type==='roof'){mesh.name='Virtual tunnel ceiling';mesh.userData.weatherShelter=true;}
-   group.add(mesh);
+   const mesh=new THREE.Mesh(g,mat);if(type==='wall')mesh.name='Virtual rendered cut wall';if(type==='fill')mesh.name='Virtual derived downhill shoulder fill';if(type==='roof'&&confirmedRoofs)mesh.name='Virtual source-confirmed tunnel cover and sides';if(type==='roof')mesh.userData.weatherShelter=true;mesh.receiveShadow=true;mesh.castShadow=type!=='shoulder';group.add(mesh);
+
   }
   if(cover.length){
    const mesh=new THREE.InstancedMesh(grassGeo,grassMat,cover.length);
@@ -210,7 +295,8 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
  const update=(x,z)=>{for(const c of grassChunks)c.mesh.visible=Math.hypot(c.x-x,c.z-z)<450+c.r;};
  const isShelteredAt=fraction=>{
   const i=Math.max(0,Math.min(tunnel.length-2,Math.floor(fraction*(tunnel.length-1))));
-  return !!(tunnel[i]&&tunnel[i+1]);
+  return !!(tunnel[i]&&tunnel[i+1]&&(!confirmedRoofs||confirmedRoofs[i]));
  };
- return {group,cutCount,tunnelCount,update,isShelteredAt};
+ return {group,cutCount,tunnelCount,roundedCuts,derivedFillCount,suppressedRoofRows,sourceTunnelNames:[...sourceTunnelNames.entries()],update,isShelteredAt};
+
 }

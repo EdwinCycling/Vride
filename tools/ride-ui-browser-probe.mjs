@@ -25,7 +25,13 @@ const server=http.createServer((req,res)=>{
       .replace(/<script src="\/(?:account-bootstrap|account-ui)\.js"><\/script>/g,'')
       .replace(/<script type="module" src="\/firebase\/companion-desktop\.js"><\/script>/g,'')
       .replace(/tick\(\);\s*\/\/ Open the ordinary picker/,
-      'window.__qaScene={scene,camera,renderer,THREE,rig};tick();\n// Open the ordinary picker'));
+      'window.__qaScene={scene,camera,renderer,THREE,rig};tick();\n// Open the ordinary picker')
+      .replace('async function getLibraryRoutes() {',"async function getLibraryRoutes() { console.log('FLOWTRACE start');")
+      .replace('  const graph=map.WORLD_MAP_GRAPH;',"  console.log('FLOWTRACE imports'); const graph=map.WORLD_MAP_GRAPH;")
+      .replace('  const beta=await import(',"  console.log('FLOWTRACE before beta'); const beta=await import(")
+      .replace('  const simulations=await import(',"  console.log('FLOWTRACE beta done'); const simulations=await import(")
+      .replace('  libraryRows=[...simulations,',"  console.log('FLOWTRACE simulations done'); libraryRows=[...simulations,"));
+
     res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream',
       'Cache-Control':'no-store'}).end(bytes);
   });
@@ -49,12 +55,17 @@ try{
   ws.onmessage=e=>{
     const m=JSON.parse(e.data);
     if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p?.reject(m.error):p?.resolve(m.result);}
+    else if(m.method==='Runtime.consoleAPICalled'&&m.params.args[0]?.value?.startsWith?.('FLOWTRACE'))console.log(m.params.args[0].value);
+    else if(m.method==='Runtime.consoleAPICalled'&&['warning','error'].includes(m.params.type))errors.push('Console: '+m.params.args.map(a=>a.description??a.value).join(' '));
+
     else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text);
     else if(m.method==='Log.entryAdded'&&m.params.entry.level==='error')errors.push(m.params.entry.text);
     else if(m.method==='Network.loadingFailed')errors.push('Network: '+m.params.errorText);
   };
   const send=(method,params={})=>new Promise((resolve,reject)=>{
-    const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));
+    const id=++seq,timeout=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout: '+method));},20000);
+    pending.set(id,{resolve:value=>{clearTimeout(timeout);resolve(value);},reject:error=>{clearTimeout(timeout);reject(error);}});ws.send(JSON.stringify({id,method,params}));
+
   });
   const ev=async expression=>{
     const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
@@ -74,6 +85,34 @@ try{
   }
   if(!ready){console.log('BOOT STATE',await ev('({url:location.href,state:document.readyState,scene:!!window.__qaScene,ride:!!window.ride,boot:window.__ICSA_BOOT,body:document.body?.innerText.slice(0,350),scripts:document.scripts.length})'));throw Error('Not ready '+JSON.stringify(errors));}
   console.log('READY',await ev('({s:window.ride.s,landing:document.getElementById("landing").className})'));
+  if(process.env.PROBE_START_FLOW){
+    const until=async(expression,attempts=60)=>{const deadline=Date.now()+attempts*500;while(Date.now()<deadline){try{if(await ev(expression))return;}catch{}await sleep(500);}const state=await ev('({url:location.href,cards:document.querySelectorAll("[data-rl-route]").length,dialog:document.getElementById("routeLibraryDialog")?.open,dialogText:document.getElementById("routeLibraryDialog")?.innerText.slice(0,1200),detail:document.querySelector(".rl-detail")?.innerText.slice(0,200),body:document.body.innerText.slice(0,200)})').catch(()=>null);throw Error('Timed out: '+expression+' '+JSON.stringify({state,errors:errors.slice(-5)}));};
+    await ev('document.getElementById("openRouteLibrary").click();true');
+    console.log('FLOW library opened');
+    await until('!!document.querySelector(\'[data-rl-route="tt-coast-sprint"]\')',180);
+    await ev('document.querySelector(\'[data-rl-route="tt-coast-sprint"]\').click();true');
+    console.log('FLOW route selected');
+    await until('!!document.querySelector(\'[data-rl-action="start"]\')');
+    await ev('document.querySelector(\'[data-quick-pacer-add]\').click();true');
+    await until('document.querySelectorAll("[data-quick-pacer-id]").length>=2');
+    console.log('FLOW quick pacer added');
+    await ev('document.querySelector(\'[data-rl-action="start"]\').click();true').catch(()=>{});
+    await until('new URLSearchParams(location.search).get("trial")==="tt-coast-sprint" && !!document.getElementById("indoorRideSetupDialog")?.open && !!window.beginIcsActivity');
+    console.log('FLOW route loaded and setup restored');
+    if(await ev('!!window.icsaActivity'))throw Error('Ride started during preparation');
+    const before=await ev('localStorage.getItem("icsa-activities-v1")');
+    await ev('document.getElementById("startRide").click();true');
+    await until('!!window.icsaActivity || !document.getElementById("pedalStartPrompt").hidden');
+    if(!await ev('!!window.icsaActivity'))await ev('document.getElementById("pedalStartNow").click();true');
+    await until('!!window.icsaActivity');
+    await ev('document.getElementById("endRide").click();document.getElementById("endRideWithoutSave").click();true');
+    await until('!window.icsaActivity && !!document.getElementById("activityResultsDialog")?.open');
+    const after=await ev('localStorage.getItem("icsa-activities-v1")');
+    if(before!==after)throw Error('Unsaved test ride changed saved history');
+    console.log('START FLOW PASS: route loaded before pairing, quick pacers, warm-up, ride and end without saving');
+    console.log('ERRORS',JSON.stringify(errors.slice(0,12)));
+  }else{
+
   await ev('document.getElementById("startRide").click()');await sleep(1500);
   const stations=(process.env.PROBE_STATIONS||'0,100,1000,5000').split(',').map(Number);
   for(const s of stations){
@@ -110,4 +149,6 @@ try{
     fs.writeFileSync(path.join(shots,'route-detail.png'),Buffer.from(shot.data,'base64'));
   }
   console.log('ERRORS',JSON.stringify(errors.slice(0,12)));
+  }
+
 }finally{ws?.close();chrome.kill();server.close();}

@@ -42,7 +42,249 @@ The generation procedure is `tools/build-simulated-routes.py` in the Vride
 source repository. Original beta source files and their release gates remain
 unchanged.
 
+## Huez landmark in the virtual ride
+
+The Saint-Ferréol church footprint and tower location at the Dutch bend are
+copied from the existing public, held `france/huez417.json` visual-source packet
+(© IGN, BD TOPO, Open Licence 2.0). The compact subset is
+`assets/simulated-huez-source.mjs` and records its original packet SHA-256.
+Only the mapped footprint/location is transferred; foundation and authored roof
+and tower geometry adapt to the visible simulated terrain. The spectators and
+flags are fictional visual scenery, not surveyed or historical people. Existing
+source-authored crowd anchor candidates are individually screened for simulated
+terrain, cut-slope and road clearance; rejected locations are not moved or filled
+with invented people. Near-detail Rocketbox avatars retain the source licence
+notice in `assets/roadside-models/MICROSOFT-ROCKETBOX-LICENSE.md`.
+No source road/terrain, actual measured height, source release gate, bridge,
+collision, rider physics or navigation certification is changed by this scene.
+
+## Scheveningen harbour virtual context
+
+`assets/simulated-coast-harbour-source.mjs` contains only the building geometry
+of the existing public, held `coast-northbound-17157.json` visual window (the
+source offer identifies PDOK Kadaster 3D Basisvoorziening 2025, CC BY 4.0, for
+the urban adaptation and also credits 3DBAG TU Delft and 3DGI). Its approximate RD New translation is reproduced
+from the public source-offer route axis (OpenStreetMap contributors, ODbL 1.0)
+and the window camera-path correspondence, with maximum local residual <0.60 m.
+The original packet and source-offer SHA-256 values are retained. The geometry
+is placed on the simulated terrain with authored ground skirts and screened
+against the virtual road/cut clearances. Brick/window textures on the source
+building faces are representative artwork, not surveyed façade details. The SCHEVENINGEN HAVEN board is an
+authored place-identification sign, not an actual surveyed sign or official
+cycleway marker. No Kurhaus, pier, specific harbour basin or bridge accuracy
+is implied. The held source window's water geometry lies substantially below
+the coarse generated terrain; integrating that water requires independent
+terrain-cut and bridge/support verification, so it is intentionally omitted.
+
+
+## Sass Pordoi station in the virtual Sellaronda
+
+The existing public visual-only `sellaronda/pordoi1330-scenery.json` and
+`pordoi1330.json` supply the source footprint and representative architectural
+model. Source: Provincia Autonoma di Trento, [Carta Tecnica Provinciale CTP
+2025](https://siatservices.provincia.tn.it/geonetwork/srv/api/records/p_TN:4c97af5d-d4c7-4cca-8b33-5851ea84955f),
+CC BY 4.0, mapped feature 112220. The representative roof derives from
+historical PAT class-6 LiDAR context (2014/2018, CC BY 4.0), not a current
+roof survey. Architectural observations refer to Adert, 17 August 2017,
+[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sass_Pordoi_-_funivia.jpg),
+CC BY-SA 4.0; no original photograph pixels are reused. The footprint EN is
+retained in the virtual EPSG:25832 frame. The authored roof is shifted
+vertically as required by the coarse, independently generated simulated ground;
+wall bases are sampled on that ground, not the held source terrain. The road
+and trainer grade are never changed. The `PASSO PORDOI / FUNIVIA SASS PORDOI`
+board is an authored identification prop, not an actual surveyed road sign.
+Representative exposed-rock points derive from PAT's [Uso del suolo
+silvo-pastorale 2017](https://siatservices.provincia.tn.it/geonetwork/srv/api/records/p_TN:d8c44e17-5ef3-4e2c-8a7e-430669d0bfc1),
+CC BY 4.0, exposed-rock class. Individual rock size, position, appearance and
+ground embedding are representative, not surveyed. Only road/cut-clear,
+terrain-fitting candidates are mounted. `tools/build-simulated-pordoi.mjs`
+extracts this compact subset and retains the original SHA-256 values. No source
+road, ground, bridge deck, current source ride eligibility, or surveyed roof
+height is inferred or released. See the full public package `ATTRIBUTION.md`.
+
 The region JSON files store axes as base64 encoded little-endian signed 32-bit
 XY coordinates in decimetres relative to the region centre. Profiles use signed
 16-bit decimetres. Terrain uses signed 16-bit metres in row-major order with the
 grid spacing specified by `step`. The index maps each virtual course to its source.
+
+## Derived virtual climb catalogue
+
+`climbs.json` contains only the virtual ride loader's public named timing gates,
+not private rider data or surveyed climb certificates. Rebuild whenever the
+simulated route geometry, course joins, or climb algorithm changes:
+`node tools/build-simulated-route-climbs.mjs`. CI can verify exact reproducibility
+with `node tools/build-simulated-route-climbs.mjs --check` and the catalogue tests.
+
+## Scheveningen harbour water (bounded visual subset)
+
+The `simulated-coast-water-source.mjs` data is the XY-only visual footprint from
+our hash-verified, held public Scheveningen preview (`coast-northbound-17157`).
+The source offer credits Kadaster / BGT via PDOK (CC0 1.0); original preview
+water levels are illustrative. No source road, source terrain, actual bridge,
+measured water level or raw BGT dataset is released. The simulation clips two
+safe pockets out of the existing virtual ground, retains the complete road
+corridor, places water at the existing representative sea level, and uses
+independently authored retaining walls, submerged floors, two small
+representative moored boats, bollards and modest paving. These are not surveyed
+water infrastructure, real boat positions or the complete Scheveningen harbour.
+Reproduce with `node tools/build-simulated-coast-water.mjs --check`.
+
+## Northern coastal dune visual context
+
+`simulated-dune-source.mjs` adapts the verified public, held `Noordelijk duingebied`
+preview (`coast-northbound-36894`): only horizontal representative plant anchors
+and normalized user-project vegetation shapes (Edwin/vRide MIT), plus Kadaster /
+BGT via PDOK CC0 1.0 scene context. Source stems, foliage and plant positions are
+illustrative, not surveyed species. Additional deterministic tufts are authored
+representative infill. Local dry-ground sand coloration and rooted slope grass
+follow the existing simulated DEM/cut mesh; no source elevations, source road,
+water levels or measured dune survey are imported. Reproduce the compact source
+with `node tools/build-simulated-dune-context.mjs --check`.
+
+## Croix de Fer summit cross in the virtual ride
+
+The location of the historic wayside cross is OpenStreetMap node 2321104224,
+version 4 (2026-02-10), 45.2277116 N, 6.2030793 E, verified from the official
+public node API https://api.openstreetmap.org/api/0.6/node/2321104224.
+OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright.
+Heritage reference PA73000006: https://pop.culture.gouv.fr/notice/merimee/PA73000006.
+The existing independent vRide 3D model is reused unchanged, with the original
+shape reference Florian Pépellin, “Croix et socle du col de la Croix de Fer.JPG”,
+CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Croix_et_socle_du_col_de_la_Croix_de_Fer.JPG,
+https://creativecommons.org/licenses/by-sa/3.0/. No photograph is redistributed.
+Only the mapped horizontal point is transferred; terrain-fitting plinth and
+original representative model are visual only, not a measured survey of the
+monument dimensions/orientation. No source road, elevation, collision,
+trainer behavior or native source release gates change.
+
+## Télégraphe virtual rain scenario
+
+The authored local rain preset is centred at OpenStreetMap pass node 60726578
+(version 9, 2017-09-25, WGS84 45.2026999 N / 6.4446143 E), source
+https://api.openstreetmap.org/api/0.6/node/60726578, OpenStreetMap contributors,
+ODbL 1.0, https://www.openstreetmap.org/copyright. This is a geographically
+anchored virtual scenario, not observed, historic or forecast weather. No
+external weather service, GPS activity, ride data or source road is used.
+The user can turn off the scenario in the existing virtual-weather controls;
+explicitly choosing their own virtual weather overrides it. Wind and trainer
+behavior remain unchanged.
+
+## Sellaronda source-aligned village and alpine forest context
+
+The existing held public `sellaronda/bz-east-detail.json` and
+`bz-west-detail.json` supply representative architecture on actual mapped
+footprints and representative vegetation constrained by official land-cover.
+Source: Provincia Autonoma di Bolzano, [INSPIRE Buildings](https://data.civis.bz.it/dataset/inspire-edifici-buildings), CC0;
+[Real Land Use Map 1:10,000](https://data.civis.bz.it/dataset/carta-delluso-del-suolo-1-10-000), CC0.
+The original public OSM source offer (OpenStreetMap contributors, ODbL 1.0)
+provides the Gardena/Colfosco/Corvara node identities and horizontal anchors.
+`assets/simulated-sella-valley-source.mjs` stores exact packet/source/offer
+hashes and a bounded subset. Source wall/roof x/z retained; absolute source
+height removed and representative geometry vertically grounded on actual
+virtual terrain with bounded foundation edges. Facades, roof material and
+plant sizes are representative authored models, not individual surveyed
+buildings, tree locations or current heights. The source previews remain held;
+no source road Z, terrain, bridge, ride access, trainer or collision proof is
+transferred. No actual terrain/road/profile or world graph is altered.
+
+## Source-confirmed French representative tunnel cover guard
+
+`assets/simulated-france-tunnel-source.mjs` is a compact horizontal XY source
+subset of IGN BD TOPO underground road lines (`position_par_rapport_au_sol=-1`)
+under Licence Ouverte 2.0 and matching active OpenStreetMap highway tunnel lines
+under ODbL 1.0, queried 2026-12-26. See the packet for exact feature, way, version,
+source query, projected positions, source attribution and source-offer data;
+see `docs/simulated-france-tunnels-2026-12-26.md` for matched and rejected source
+scope. IGN source elevations and any held physical road geometry are omitted.
+Only the existing visual deep-cut cover where both mapped road sources overlap
+and virtual pavement clearance is verified is preserved, with representative
+visual side support. This does not reconstruct measured tunnel portals,
+physical support, grade, road access or navigation safety. Unsupported depth-only
+floating covers are omitted in the French SIM scope. Closed ancient Chambon
+source candidate is excluded; no claim that the virtual route corresponds to
+an actual legally or safely navigable road.
+
+## Virtual Marmotte Saint-Étienne-de-Cuines correction
+
+`marmotte-glandon-cuines-spur-v2` excludes only the exact unintended reversed
+source spur (`mapParts` 295 and 296, ~146.197 m each). Held IGN beta route and
+its release gates remain byte-unchanged. Source path fingerprint and both
+junction endpoints are checked before correction; no heuristic deletion.
+The current Oisans Tourisme [published itinerary](https://www.oisans.com/equipement/la-marmotte/)
+and its linked public GPX (downloaded for comparison, not copied into the
+application) pass within 0.149 m of the junction and 146.310 m from the spur
+endpoint. [Savoie route authority](https://www.savoie.fr/upload/docs/application/pdf/2026-06/marmotte_granfondo_alpes_28juin206.pdf)
+confirms the D927/D74/D1006 itinerary. Only the virtual simulation, not the
+source road or official event course, is corrected. Regenerated from identical
+Copernicus 30 m DEM and verified against original complete axis and profile
+before writing; no public-source GPX coordinates used. See
+`docs/simulated-marmotte-cuines-source-repair-2026-12-26.md`.
+
+## Grand-Maison source-aligned virtual reservoir
+
+IGN BD TOPO public hydrographic surface `SURF_EAU0000002202744238`
+(`surface_hydrographique.937048`, modified 2025-12-04), horizontal XY only.
+IGN, Licence Ouverte 2.0, https://www.etalab.gouv.fr/licence-ouverte-open-licence/.
+Exact mapped footprint clipped against current virtual DEM to avoid false,
+floating or road-overlapping water. Representative virtual lake height is not
+an actual measured water altitude. Source preview, route/terrain elevation,
+road support, trainer/collision, water depth and native access remain unchanged.
+Official IGN ORTHO reference reviewed only; no photograph is redistributed.
+
+Colfosco visual-only spruce pilot: additional bounded representative roots from
+Provincia Autonoma di Bolzano land-use Bosco 31500 / ForestTypes Fi5 (85877)
+and Fi6 (34594), [ForestTypes dataset](https://data.civis.bz.it/dataset/foreste-tipi-forestali-tipologie-forestali), CC0.
+See `docs/simulated-sella-spruce-pilot-2026-12-26.md` for source fit, source SHA256,
+exclusion criteria and limitations. The existing actual mesh determines root
+height. No source road or terrain displacement, individual-tree survey claim,
+new physics, private data, or copyrighted textures are included.
+
+## Glandon N source-relative forest terrain detail
+
+IGN LiDAR HD 1m bare-earth and BD TOPO public hydro/structure snapshots
+(Lambert-93 949250/6466000/950500/6467400), Licence Ouverte 2.0,
+https://www.etalab.gouv.fr/licence-ouverte-open-licence/. Source URL, SHA and
+93 feature mask identities recorded in compact source packet. Relative 5m
+shape samples only, unrecorded altitude reference removed; bounded visual
+fine residual against actual parent terrain cell corners, zero edge delta.
+No absolute source elevation/road/support/native source activation, no
+source water or structures moved, current physical route untouched. IGN ortho
+reference inspected locally only; no photograph is redistributed.
+
+## Glandon N wider source-relative corridor detail
+
+IGN LiDAR HD / BD TOPO, Licence Ouverte 2.0. Thirty official contiguous
+1km² Lambert-93 bare-earth tiles and complete mapped protected-feature
+classes, URL/SHA metadata embedded in compact relative-only packet.
+No raw raster or original absolute elevation distributed. Contiguous 10m
+relative source shape with bounded terrain-only residual, exact shared
+seams and road/cut/water/protected-feature guards; no source-road activation,
+route Z, grade, bridge or terrain-water change. See proof docs.
+
+## Huez far-context source-relative connected terrain detail
+
+IGN LiDAR HD 8m bare-earth WMS derivative / BD TOPO public hydrography and
+mapped structure classes, Lambert-93 936200/6442660/944200/6450660,
+Licence Ouverte 2.0, https://www.etalab.gouv.fr/licence-ouverte-open-licence/.
+Source URL and SHA, 20 complete mapped-feature protection reads and raster
+provenance embedded in compact 16m relative-only source packet.
+Relative altitude reference removed, no raw raster/context photograph
+redistributed. Bounded static connected visual residual preserves external
+seams, road/cut and water/protected-feature masks. No source road/absolute
+height activation or change to current route distance, grade or support.
+See docs/simulated-huez-far-relative-source-2026-12-26.md and connected-terrain
+proof for scope and limitations.
+
+## France representative forest canopy (review candidate)
+
+IGN BD TOPO V3 zone_de_vegetation, Licence Ouverte 2.0:
+https://www.etalab.gouv.fr/licence-ouverte-open-licence/.
+Nine complete official Geoplateforme WFS source reads over previously
+reviewed Glandon/Huez source extents, exact URLs, hashes and class counts
+in compact forest source packet. Source classes distinguish closed conifer,
+closed deciduous, closed mixed, wood and open forest; hedges and scrub are
+not mislabeled as forest. Representative authored anchors inside class
+interiors and mapped hydrography/structure protection, not surveyed
+individual specimens or source absolute altitude. No raw polygon/raster
+or orthophoto redistributed. Existing measured road, terrain and water
+support unchanged. See docs/simulated-france-forest-2026-12-26.md.

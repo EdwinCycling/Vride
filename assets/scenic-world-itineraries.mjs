@@ -50,6 +50,16 @@ circuit('border-pienza-alternate','Borderlands & Pienza · lange verbinding','tu
  ['tuesday-border-route','tuesday-border-close',...borderToPienza,'-pienza-route','-pienza-close',
   '-border-pienza-return-south','-border-pienza-common-tail','-border-pienza-common-north','-border-return-north-branch','-border-start-to-pienza-low'],
  'Borderlands en Toscane met de alternatieve Pienza-aansluiting.');
+// Preserve both legacy route IDs and their exact saved geometry. A separate
+// recommended revision swaps the two existing equal-endpoint south fork arms;
+// it retains the reverse Pienza loop but avoids the two near-turnbacks.
+const previousPienza=circuits.at(-2),previousPienzaReturn=circuits.at(-1);
+Object.assign(previousPienza,{catalogHidden:true,catalogReplacementId:'scenic-border-pienza-alternate-v2'});
+Object.assign(previousPienzaReturn,{catalogHidden:true,catalogReplacementId:'scenic-border-pienza-alternate-v2-return'});
+circuit('border-pienza-alternate-v2','Borderlands & Pienza · lange verbinding','tuesday-border-start',
+ previousPienza.edges.map(edge=>edge==='border-pienza-entry-south'?'border-pienza-return-south':edge==='-border-pienza-return-south'?'-border-pienza-entry-south':edge),
+ 'Borderlands en de Toscaanse lus in tegenrichting, met de vloeiende zuidelijke aansluitingen.');
+
 point('greenfell','Greenfell · klim','hill-gate','hill-summit','Greenfell voet','Greenfell top',['greenfell-climb'],'climb');
 point('stelvio','Stelvio · klim','stelvio-gate','stelvio-pass','Stelvio voet','Stelvio pas',['stelvio-ai-climb'],'climb');
 point('mountain-death','Mountain of Death · klim','mountain-death-a','mountain-death-b','Mountain of Death voet','Mountain of Death top',['mountain-death-native-ascent'],'climb');

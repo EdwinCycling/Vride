@@ -1,0 +1,23 @@
+.vw-report-browser,.vw-report{color:inherit;min-width:0;margin:1rem 0;padding:1rem;border:1px solid #879a9955;border-radius:14px}
+.vw-report-browser h3,.vw-report h3{margin:.1rem 0 .65rem}
+.vw-report-controls{display:flex;flex-wrap:wrap;gap:.75rem;margin:.75rem 0}
+.vw-report-controls label{display:flex;flex:1 1 11rem;flex-direction:column;gap:.3rem;min-width:0;font-size:.9rem}
+.vw-report-controls input,.vw-report-controls select{width:100%;min-width:0;padding:.5rem;border:1px solid #879a99;border-radius:7px;background:inherit;color:inherit}
+.vw-report-cards{margin:.65rem 0}
+.vw-report-cards .aw-checkpoint-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:.65rem}
+.vw-report-cards .aw-checkpoint-card{padding:.8rem;border:1px solid #879a9966;border-radius:10px;background:#819d9910;min-width:0}
+.vw-report-cards h4{margin:0 0 .45rem;font-size:1.04rem}
+.vw-report-cards .aw-checkpoint-time,.vw-report-cards .aw-checkpoint-source,.vw-report-cards .aw-checkpoint-place{margin:.25rem 0;overflow-wrap:anywhere}
+.vw-report-cards .aw-checkpoint-time,.vw-report-cards .aw-checkpoint-source{font-size:.8rem;opacity:.8}
+.vw-report-cards .aw-checkpoint-metrics,.vw-report .aw-env-legacy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .6rem;margin:.7rem 0 0;font-size:.87rem}
+.vw-report-cards dd,.vw-report .aw-env-legacy dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.vw-report summary{cursor:pointer;font-weight:600}.vw-report details{margin:.65rem 0}.vw-report details label{display:block;margin:.5rem 0}
+.vw-report-summary{overflow-x:auto;margin:.75rem 0}.vw-report-summary table,.vw-report .aw-env-columns table{width:100%;border-collapse:collapse;font-size:.88rem}
+.vw-report-summary th,.vw-report-summary td,.vw-report .aw-env-columns td,.vw-report .aw-env-columns th{padding:.45rem;text-align:left;border-bottom:1px solid #879a9944;white-space:nowrap}
+.vw-report .aw-env-columns{overflow-x:auto}.vw-report button,.vw-report-browser button{margin:.25rem 0;padding:.5rem .75rem;border-radius:7px;cursor:pointer}
+.vw-report button:disabled,.vw-report-browser button:disabled{opacity:.55;cursor:default}
+.vw-report .aw-muted,.vw-report-browser .aw-muted{opacity:.8;font-size:.9rem}
+.vw-weather-bands{margin:.8rem 0}.vw-weather-bands h5{font-size:.95rem;margin:.5rem 0}
+.vw-weather-band{display:grid;grid-template-columns:6.5rem minmax(3rem,1fr) 2.5rem;gap:.5rem;align-items:center;font-size:.85rem;margin:.3rem 0}
+.vw-weather-band-track{height:.65rem;background:#879a9933;border-radius:1rem;overflow:hidden}
+.vw-weather-band-bar{display:block;height:100%;background:#269889;border-radius:1rem}

@@ -3,6 +3,7 @@
 Requires numpy, rasterio and pyproj. No raw tiles are written to the repository.
 The output is a simulation. It is not a survey of roads, bridges or access.
 """
+import argparse
 import base64
 import json
 import math
@@ -13,6 +14,7 @@ import rasterio
 from pyproj import Transformer
 from rasterio.transform import from_origin
 from rasterio.warp import reproject, Resampling
+from simulated_route_source_repairs import repair_simulated_source, MARMOTTE_GLANDON_ID
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets/beta-route-packages"
@@ -160,6 +162,58 @@ def bounded_profile(raw, spacing, region):
     return (low+high)/2
 
 
+def build_route(source,terrain,center,cells,region,repair=True):
+    route = repair_simulated_source(source) if repair else source
+    points, distance = route_line(route)
+    length = float(distance[-1])
+    count = math.ceil(length/SAMPLE)+1
+    station = np.linspace(0, length, count)
+    x = np.interp(station, distance, points[:, 0])
+    z = np.interp(station, distance, points[:, 1])
+    raw = bilinear(terrain, x, z, center, cells)
+    heights = bounded_profile(raw, length/(count-1), region)
+    quantized = np.rint(heights*10)/10
+    delta = np.diff(quantized)
+    xy = np.column_stack((x-center[0], z-center[1])) * 10
+    if np.max(np.abs(xy)) >= 2**31:
+        raise ValueError("Route coordinate outside encoded range")
+    xy = np.rint(xy).astype("<i4")
+    runs = np.linalg.norm(np.diff(xy.astype(float)/10, axis=0), axis=1)
+    stats = {"id": "sim-" + route["id"][5:], "sourceId": route["id"], "region": region,
+             "name": route["name"] + " · virtueel",
+             "distanceMeters": round(length, 2),
+             "ascentMeters": round(float(delta[delta > 0].sum()), 1),
+             "maxGrade": round(float(np.max(delta/runs)*100), 2),
+             "count": count}
+    display_count = min(900, max(2, math.ceil(length/100)+1))
+    stats["displayProfile"] = encoded(np.interp(np.linspace(0, length, display_count), station, quantized))
+    if 'geometryRevision' in route:
+        stats['geometryRevision']=route['geometryRevision']
+    return stats,encoded(quantized),base64.b64encode(xy.tobytes()).decode('ascii')
+
+
+def repair_marmotte_only():
+    region='france'
+    routes=json.loads((SOURCE / region / 'manifest.json').read_text(encoding='utf-8'))['routes']
+    source=next(r for r in routes if r['id']==MARMOTTE_GLANDON_ID)
+    terrain,center,cells,tiles=read_terrain(region,routes)
+    region_path=OUTPUT / 'france.json';index_path=OUTPUT / 'index.json'
+    existing=json.loads(region_path.read_text(encoding='utf-8'));index=json.loads(index_path.read_text(encoding='utf-8'))
+    if cells!=existing['cells'] or list(center)!=[existing['centerX'],existing['centerZ']] or tiles!=existing['tiles'] or encoded(terrain[::2,::2].ravel(),1)!=existing['terrain']:
+        raise ValueError('Original DEM fingerprint changed; no targeted repair written')
+    old,oldprofile,oldaxis=build_route(source,terrain,center,cells,region,repair=False)
+    stats,profile,axis=build_route(source,terrain,center,cells,region)
+    rid=stats['id'];position=next(i for i,row in enumerate(index['routes']) if row['id']==rid)
+    entry=index['routes'][position]
+    if entry==stats and existing['profiles'][rid]==profile and existing['axes'][rid]==axis:
+        print('Marmotte spur correction already exactly generated');return
+    if entry!=old or existing['profiles'][rid]!=oldprofile or existing['axes'][rid]!=oldaxis:
+        raise ValueError('Original virtual Marmotte geometry/profile fingerprint changed; no targeted repair written')
+    existing['profiles'][rid]=profile;existing['axes'][rid]=axis;index['routes'][position]=stats
+    write_json(region_path,existing);write_json(index_path,index)
+    print('Marmotte virtual revision:',stats['geometryRevision'],'distance',old['distanceMeters'],'->',stats['distanceMeters'],'ascent',old['ascentMeters'],'->',stats['ascentMeters'])
+
+
 def main():
     OUTPUT.mkdir(exist_ok=True)
     index = []
@@ -169,32 +223,10 @@ def main():
         terrain, center, cells, tiles = read_terrain(region, routes)
         profiles, axes = {}, {}
         for route in routes:
-            points, distance = route_line(route)
-            length = float(distance[-1])
-            count = math.ceil(length/SAMPLE)+1
-            station = np.linspace(0, length, count)
-            x = np.interp(station, distance, points[:, 0])
-            z = np.interp(station, distance, points[:, 1])
-            raw = bilinear(terrain, x, z, center, cells)
-            heights = bounded_profile(raw, length/(count-1), region)
-            quantized = np.rint(heights*10)/10
-            delta = np.diff(quantized)
-            xy = np.column_stack((x-center[0], z-center[1])) * 10
-            if np.max(np.abs(xy)) >= 2**31:
-                raise ValueError("Route coordinate outside encoded range")
-            xy = np.rint(xy).astype("<i4")
-            runs = np.linalg.norm(np.diff(xy.astype(float)/10, axis=0), axis=1)
-            stats = {"id": "sim-" + route["id"][5:], "sourceId": route["id"], "region": region,
-                     "name": route["name"] + " · virtueel",
-                     "distanceMeters": round(length, 2),
-                     "ascentMeters": round(float(delta[delta > 0].sum()), 1),
-                     "maxGrade": round(float(np.max(delta/runs)*100), 2),
-                     "count": count}
-            display_count = min(900, max(2, math.ceil(length/100)+1))
-            stats["displayProfile"] = encoded(np.interp(np.linspace(0, length, display_count), station, quantized))
+            stats,profile,axis=build_route(route,terrain,center,cells,region)
             index.append(stats)
-            profiles[stats["id"]] = encoded(quantized)
-            axes[stats["id"]] = base64.b64encode(xy.tobytes()).decode("ascii")
+            profiles[stats['id']]=profile
+            axes[stats['id']]=axis
         write_json(OUTPUT / f"{region}.json", {"schema": "vride.simulated-terrain.v1",
                    "centerX": float(center[0]), "centerZ": float(center[1]), "cells": cells,
                    "step": STEP, "terrainScale": 1, "terrain": encoded(terrain[::2, ::2].ravel(), 1),
@@ -204,4 +236,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--repair-marmotte-only",action="store_true")
+    if parser.parse_args().repair_marmotte_only:repair_marmotte_only()
+    else:main()

@@ -1,7 +1,11 @@
-import { compileWorldCircuit } from './world-circuits.js?v=35';
-import { SCENIC_WORLD_POINTS } from './scenic-world-itineraries.mjs';
+import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=36';
+import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=44';
+import { worldMountainTrials,withWorldMountainSlice } from './world-mountain-catalogue.mjs';
+export { withWorldMountainSlice };
+import { SCENIC_WORLD_POINTS } from './scenic-world-itineraries.mjs?v=2';
 
-export const WORLD_TIME_TRIALS = Object.freeze([
+
+const BASE_WORLD_TIME_TRIALS = [
   { id: 'tt-coast-sprint', name: 'Coast Sprint', category: 'flat', terrainType: 'coastal', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Bay Junction', edges: ['coast-west'] },
   { id: 'tt-coastline-tempo', name: 'Coastline Tempo', category: 'flat', terrainType: 'coastal', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'East Bay', edges: ['coast-west', 'coast-east'] },
   { id: 'tt-crosswind-coast', name: 'Crosswind Coast', category: 'flat', terrainType: 'wind-exposed', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'East Bay', edges: ['windy-canyon', 'coast-east'] },
@@ -17,7 +21,9 @@ export const WORLD_TIME_TRIALS = Object.freeze([
   { id: 'tt-remco-coast-stelvio-valley', name: 'Coast to Stelvio · Valley Finish', category: 'mountain', challengeTier: 'remco', terrainType: 'coast-greenfell-stelvio-descent', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Track Alpine Junction', edges: ['windy-canyon', 'coast-east', 'east-bay-to-pine-trailhead', 'pine-trailhead-to-hill', 'greenfell-climb', 'greenfell-descent', 'hill-to-bay', 'coast-to-track', 'alpine-junction-to-stelvio-gate', 'stelvio-ai-climb', 'stelvio-ridge-continuation', 'stelvio-valley-return'] },
   { id: 'tt-remco-flanders-pienza', name: 'Flanders, Borderlands & Pienza', category: 'mountain', challengeTier: 'remco', terrainType: 'flanders-borderlands-pienza', start: 'tuesday-flanders-start', startLabel: 'Flanders start', finishLabel: 'Pienza finish', edges: ['tuesday-flanders-route', 'tuesday-flanders-close', '-tuesday-flanders-access', 'tuesday-flanders-to-border', 'flanders-ridge-to-border-start', 'tuesday-border-route', 'border-finish-to-pienza-low', 'border-pienza-common-tail', 'border-pienza-entry-south', 'pienza-close', 'pienza-route'] }
  ,...SCENIC_WORLD_POINTS
-]);
+];
+export const WORLD_TIME_TRIALS=Object.freeze([...BASE_WORLD_TIME_TRIALS,
+ ...worldMountainTrials(WORLD_MAP_GRAPH,[...WORLD_CIRCUITS,...BASE_WORLD_TIME_TRIALS])]);
 
 /** Translation source labels keyed by stable terrain IDs; route records keep only the IDs. */
 export const WORLD_TIME_TRIAL_TERRAIN_LABELS = Object.freeze({
@@ -44,7 +50,7 @@ export function compileWorldTimeTrial(graph, trial) {
       new Set(trial.edges).size !== trial.edges.length) {
     throw new Error('Time trials need a stable ID, category and at least one route edge.');
   }
-  const compiled = compileWorldCircuit(graph, trial, { allowOpen: true, includeProfileLegs: true });
+  const compiled = compileWorldCircuit(withWorldMountainSlice(graph,trial), trial, { allowOpen: true, includeProfileLegs: true });
   if (!Number.isFinite(compiled.distanceMeters) || compiled.distanceMeters <= 0) {
     throw new Error(`Time trial ${trial.id} must have positive distance.`);
   }

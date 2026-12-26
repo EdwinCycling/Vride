@@ -2,6 +2,7 @@ import {addSessionFtp,mergeSessionFtp} from './training-session-ftp.mjs';
 import {buildTrainingView,normalizePlan,makeWorkoutSteps,stepsToRows,calendarDay,shiftDay} from './training-ui-model.mjs?v=4';
 import {compileWorkout,estimatedWorkoutLoad} from './training-planning-core.mjs';
 import {mountTrainingInsights} from './training-insights-ui.mjs';
+import {mountRideWeatherBrowser} from './ride-weather-report-ui.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>v==null?'—':Math.round(v).toLocaleString('nl-NL');
 const time=v=>v==null?'—':`${Math.floor(Math.round(v/60)/60)}u ${String(Math.round(v/60)%60).padStart(2,'0')}m`;
@@ -69,12 +70,12 @@ function powerZoneChart(z){
 const date=(d,options)=>new Intl.DateTimeFormat('nl-NL',{timeZone:'UTC',...options}).format(new Date(d+'T00:00:00Z'));
 const rowDefault=()=>({kind:'steady',minutes:10,from:65,to:50,restMinutes:3,repeats:4});
 function profile(compiled){const w=240,h=60,max=Math.max(120,...compiled.intervals.flatMap(a=>[a.fromPercentFtp,a.toPercentFtp]));return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Gepland vermogensprofiel in procenten FTP"><path d="M0 59H240" stroke="#62798a"/>${compiled.intervals.map(a=>{let x=a.startSecond/compiled.durationSeconds*w,x2=a.endSecond/compiled.durationSeconds*w,y=h-2-a.fromPercentFtp/max*(h-5),y2=h-2-a.toPercentFtp/max*(h-5);return `<path d="M${x} 59V${y}L${x2} ${y2}V59Z" fill="#47c9a0" fill-opacity=".87"/>`;}).join('')}</svg>`;}
-export function createTrainingPanel({host,loadPlan,savePlan,loadTrainingData,ftpStore,insightsSource,openInsightRide,allowSessionFtp=()=>false,onClose}={}){
+export function createTrainingPanel({host,loadPlan,savePlan,loadTrainingData,ftpStore,insightsSource,openInsightRide,weatherAccess,allowSessionFtp=()=>false,onClose}={}){
  if(!host?.ownerDocument)throw new TypeError('Training host required');const doc=host.ownerDocument;
  let plan=[],data={},week=calendarDay(),opened=false,gen=0,refreshNo=0,busy=false,loaded=false,dataLoading=false,ftpLoading=false,planAvailable=true,error='',draft=null,root=null,focusBefore=null,sessionPlan=[],sessionFtp=[],durableFtp=[],ftpAvailable=false,ftpError='',effortRideId=null,progressionDuration=300,activeTab='overview',seriesMetric='duration',cachedView=null,cachedKeys=null,currentFtp=null,ftpForm={day:'',watts:'',save:false};
  const isDurable=typeof loadPlan==='function'&&typeof savePlan==='function';
- let insightView=null,insightController=null,insightFilters=null,insightOwner=null;
- function stopInsights(){if(insightView&&insightOwner===insightsSource?.getOwner())insightFilters=insightView.getState();insightController?.abort();insightController=null;insightView?.destroy();insightView=null;}
+ let insightView=null,weatherView=null,insightController=null,insightFilters=null,insightOwner=null;
+ function stopInsights(){if(insightView&&insightOwner===insightsSource?.getOwner())insightFilters=insightView.getState();insightController?.abort();insightController=null;insightView?.destroy();insightView=null;weatherView?.destroy();weatherView=null;}
  function showInsights(){
   const target=root.querySelector('[data-training-insights]');if(!target)return;
   if(!insightsSource||!allowSessionFtp()){target.textContent='Trainingsinzichten zijn beschikbaar bij een gereed eigen account.';return;}
@@ -84,6 +85,7 @@ export function createTrainingPanel({host,loadPlan,savePlan,loadTrainingData,ftp
    if(ctl.signal.aborted||!opened||activeTab!=='insights'||!allowSessionFtp())return;
    target.replaceChildren();insightView=mountTrainingInsights({host:target,getOwner:insightsSource.getOwner,openRide:openInsightRide,initialState:insightFilters,
      getData:()=>({...snapshot,ftpTimeline:ftpAvailable?mergedFtp():snapshot.ftpTimeline}),loadDetails:options=>insightsSource.loadDetails(options),canAutoLoad:options=>insightsSource.canAutoLoad(options),setAutoLoad:enabled=>insightsSource.setAutoLoad(enabled)});
+   if(weatherAccess)weatherView=mountRideWeatherBrowser({host:target,rows:snapshot.rows,...weatherAccess,openRide:openInsightRide});
   }).catch(()=>{if(!ctl.signal.aborted)target.textContent='Trainingsinzichten konden niet worden geladen. Open dit tabblad opnieuw om het te proberen.';});
  }
  function ensure(){if(root)return;root=doc.createElement('dialog');root.className='vt-panel';root.setAttribute('aria-label','Training');root.setAttribute('lang','nl');host.append(root);root.addEventListener('cancel',e=>{e.preventDefault();close();});root.addEventListener('click',click);root.addEventListener('change',e=>{if(!e.target.closest('.training-insights'))change(e);});root.addEventListener('input',e=>{if(!e.target.closest('.training-insights'))input(e);});root.addEventListener('submit',e=>{if(!e.target.closest('.training-insights'))submit(e);});}

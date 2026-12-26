@@ -23,6 +23,7 @@ export function quickPacerMarkup(profiles, {disabled=false, open=false}={}) {
       <button type="button" data-quick-pacer-remove="${escape(p.id)}" aria-label="Verwijder ${escape(p.name)}">Verwijder</button>
     </div>`).join('')}
     <button type="button" data-quick-pacer-preset>160 / 170 / 180 W</button>
+
     <button type="button" data-quick-pacer-add${rows.length>=5?' disabled':''}>Pacer toevoegen</button>
     </fieldset></details>`;
 }

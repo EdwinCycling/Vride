@@ -12,10 +12,10 @@ function line(type,c){
  const legs=c.profileLegs;
  return {
   type,id:c.id,name:c.name,km:+(c.distanceMeters/1000).toFixed(2),climb:Math.round(c.ascentMeters),
-  biomes:[...new Set(legs.map(l=>terrainOf(l.edgeId)))],
+  biomes:[...new Set(legs.map(l=>terrainOf(l.edge.sourceEdgeId??l.edgeId)))],
   probes:legs.flatMap(l=>fractions.map(f=>{
    const offset=l.lengthMeters*f;
-   return {edge:l.edgeId,reverse:l.reverse,routeMeters:Math.round(l.startMeters+offset),
+   return {edge:l.edge.sourceEdgeId??l.edgeId,reverse:l.reverse,routeMeters:Math.round(l.startMeters+offset),
     elevation:+l.sampleRecordedElevation(l.reverse?l.lengthMeters-offset:offset).toFixed(3)};
   }))
  };

@@ -1,10 +1,15 @@
-import {mountStravaRideMap} from './strava-ride-map.mjs';
+import {mountStravaRideMap} from './strava-ride-map.mjs?v=2';
 import {mountOutdoorRouteCreator} from './outdoor-route-creator-panel.mjs';
+import {mountRideWeatherBrowser} from './ride-weather-report-ui.mjs';
+import {createSavedRoutesClient} from './strava-saved-routes-client.mjs';
+import {mountSavedRoutePlanner} from './strava-saved-route-planner.mjs';
+import {mountStravaWorldMap} from './strava-world-map.mjs';
 
 // Explore uses the owner's connected Strava feed. No file selection or
 // separate GPS archive is required for the map or the route preview.
 export function mountExploreHub(container,{ownerId,getOwner,onClose,allowSyntheticPreview=false,initialMode='map',
-  allowOfflineOsmRegion=false,stravaMapFeed,connectStravaMap,checkStravaMap}={}){
+  allowOfflineOsmRegion=false,stravaMapFeed,connectStravaMap,checkStravaMap,listActivities,weatherAccess,
+  mapFactory=mountStravaRideMap,plannerFactory=mountSavedRoutePlanner}={}){
  const doc=container.ownerDocument,win=doc.defaultView;
  const el=(tag,cls='',text='')=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
  const button=(label,action,cls='')=>{const b=el('button',cls,label);b.type='button';b.onclick=action;return b;};
@@ -16,9 +21,10 @@ export function mountExploreHub(container,{ownerId,getOwner,onClose,allowSynthet
  const body=el('div','vx-hub-body'),header=el('header','vx-hub-header'),heading=el('div'),crumb=el('p','vx-hub-crumb');
  heading.append(el('p','vx-hub-kicker','Je trainingen in beeld'),el('h2','','Ontdekken & Routeplanner'),crumb);
  header.append(heading,button('Sluiten ×',()=>onClose?.(),'vx-hub-close'));
- const content=el('main','vx-hub-content'),mapHost=el('div'),creatorHost=el('div');
- creatorHost.hidden=mapHost.hidden=true;
- let stravaMap=null,creator=null,unsubPlanner=null,closed=false;
+ const content=el('main','vx-hub-content'),mapHost=el('div'),creatorHost=el('div'),extraHost=el('div');
+ creatorHost.hidden=mapHost.hidden=extraHost.hidden=true;
+ let stravaMap=null,publicMap=null,publicPending=null,creator=null,qaCreator=null,unsubPlanner=null,extraView=null,extraToken=0,closed=false;
+ const savedRoutes=createSavedRoutesClient({ownerId,getOwner,request:(...args)=>win.vrideFirebaseAuth.authorizedFetch(...args)});
  const ownerValid=()=>!closed&&typeof getOwner==='function'&&getOwner()===ownerId;
  const buttons=new Map();
  function addNav(key,label,action){
@@ -31,63 +37,53 @@ export function mountExploreHub(container,{ownerId,getOwner,onClose,allowSynthet
   crumb.textContent='Ritten / Ontdekken / '+label;content.scrollTop=0;
  }
  function hideCreator(){
-  unsubPlanner?.();unsubPlanner=null;creator?.destroy();creator=null;creatorHost.replaceChildren();creatorHost.hidden=true;
+  unsubPlanner?.();unsubPlanner=null;creator?.destroy();creator=null;qaCreator?.destroy();qaCreator=null;creatorHost.replaceChildren();creatorHost.hidden=true;
  }
+ function hideExtra(){extraToken++;extraView?.destroy();extraView=null;extraHost.replaceChildren();extraHost.hidden=true;}
  function showMap(){
   if(!ownerValid())return;
-  hideCreator();mapHost.hidden=false;active('map','Strava-rittenkaart');
+  hideExtra();hideCreator();mapHost.hidden=false;active('map','Strava-rittenkaart');
   if(stravaMap)return;
   if(ownerId&&stravaMapFeed){
-   stravaMap=mountStravaRideMap(mapHost,{ownerId,getOwner,feed:stravaMapFeed,connect:connectStravaMap,checkStatus:checkStravaMap});
+   stravaMap=mapFactory(mapHost,{ownerId,getOwner,feed:stravaMapFeed,savedRoutes,connect:connectStravaMap,checkStatus:checkStravaMap});
   }else{
-   const empty=el('section','vx-hub-explanation');
-   empty.append(el('h3','','Je eigen Strava-rittenkaart'),el('p','','Meld je aan bij vRide en koppel Strava om je buitenritten hier te zien.'));
-   mapHost.replaceChildren(empty);
+   if(publicMap||publicPending)return;
+   const empty=el('p','vx-hub-explanation','Meld je aan bij vRide en koppel Strava om je buitenritten te zien.');
+   const mapArea=el('div','swm-root');mapHost.replaceChildren(empty,mapArea);
+   publicPending=mountStravaWorldMap(mapArea).then(m=>{if(closed){m.destroy();return;}publicMap=m;})
+    .catch(()=>{if(!closed)mapArea.textContent='De kaart kon niet worden geladen.';}).finally(()=>{publicPending=null;});
   }
  }
  function showCreator(){
   if(!ownerValid())return;
-  hideCreator();mapHost.hidden=true;creatorHost.hidden=false;active('plan','Routeplanner');
-  const panel=el('section','vx-hub-explanation'),search=el('input'),select=el('select'),status=el('p','vx-hub-nav-help');
-  panel.append(el('h3','','Eerder gereden route bekijken'),
-   el('p','','Kies een eigen Strava-rit om de beschikbare routevorm op de kaart te bekijken.'));
-  const searchLabel=el('label','vx-hub-route-field','Zoek een rit');search.type='search';search.placeholder='Naam van de rit';
-  searchLabel.append(search);
-  const selectLabel=el('label','vx-hub-route-field','Strava-rit');selectLabel.append(select);
-  const open=button('Bekijk op de kaart',()=>{
-   if(!ownerValid()||!select.value)return;
-   const id=select.value;showMap();stravaMap?.showRide(id);
-  },'vx-hub-link');
-  const fill=(snapshot)=>{
-   if(!ownerValid())return;
-   const previous=select.value,q=search.value?.trim().toLocaleLowerCase('nl-NL')||'';
-   const rides=(snapshot?.rides||[]).filter(r=>r.name.toLocaleLowerCase('nl-NL').includes(q))
-    .sort((a,b)=>b.startedAt.localeCompare(a.startedAt));
-   const option=(value,label)=>{const o=el('option','',label);o.value=value;return o;};
-   select.replaceChildren(option('','Kies een rit'),...rides.map(r=>option(r.id,r.startedAt.slice(0,10)+' · '+r.name)));
-   select.value=rides.some(r=>r.id===previous)?previous:'';
-   select.disabled=!rides.length;open.disabled=!select.value;
-   status.textContent=rides.length?new Intl.NumberFormat('nl-NL').format(rides.length)+' routevormen beschikbaar.':
-    snapshot?.phase==='loading'?'Strava-routes worden opgehaald.':'Er zijn nu geen passende Strava-routevormen beschikbaar.';
-  };
-  search.oninput=()=>fill(stravaMapFeed?.snapshot?.());select.onchange=()=>{open.disabled=!select.value;};
-  panel.append(searchLabel,selectLabel,open,status,
-   el('p','vx-hub-nav-help','Een Strava-routevorm kan vereenvoudigd of afgeschermd zijn. Nieuwe wegen plannen vereist een aangesloten routeprovider.'));
-  creatorHost.append(panel);
-  if(stravaMapFeed)unsubPlanner=stravaMapFeed.subscribe(fill);else fill(null);
-  // The local QA route provider remains available for explicitly enabled tests.
+  hideExtra();hideCreator();mapHost.hidden=true;creatorHost.hidden=false;active('plan','Routeplanner');
+  if(!ownerId){creatorHost.append(el('p','vx-hub-explanation','Meld je aan om opgeslagen Strava-routes te plannen.'));return;}
+  creator=plannerFactory(creatorHost,{ownerId,getOwner,savedRoutes,
+   request:(...args)=>win.vrideFirebaseAuth.authorizedFetch(...args),
+   getKnownRides:()=>stravaMapFeed?.getRidesForOwner?.(ownerId)||[]});
+  // The explicitly enabled local QA provider remains available.
   if(allowOfflineOsmRegion&&allowSyntheticPreview){
    const qa=el('div');creatorHost.append(qa);
-   creator=mountOutdoorRouteCreator(qa,{ownerId,getOwner,providerAvailable:false,allowSyntheticPreview:true,
+   qaCreator=mountOutdoorRouteCreator(qa,{ownerId,getOwner,providerAvailable:false,allowSyntheticPreview:true,
     allowOfflineOsmRegion:true,allowOwnerOriginalGpx:false,hideOriginalInputs:true,getLoadedGeometries:()=>null});
   }
  }
+ async function showExtra(mode){
+  if(!ownerValid())return;hideExtra();hideCreator();mapHost.hidden=true;extraHost.hidden=false;
+  active(mode,'Ritweer');const token=extraToken;
+  const live=()=>ownerValid()&&token===extraToken;extraHost.append(el('p','','Ritten laden…'));
+  try{if(!ownerId||!listActivities||!weatherAccess)throw Error();
+   const rows=await listActivities();if(!live())return;extraHost.replaceChildren();
+   extraView=mountRideWeatherBrowser({host:extraHost,rows,...weatherAccess});
+  }catch{if(live())extraHost.replaceChildren(el('p','','Ritten zijn niet beschikbaar voor dit account.'));}
+ }
  addNav('map','Strava-rittenkaart',showMap);addNav('plan','Routeplanner',showCreator);
+ addNav('weather','Ritweer',()=>void showExtra('weather'));
  nav.append(primary);
- side.append(brand,nav);body.append(header,content);content.append(mapHost,creatorHost);root.append(side,body);container.replaceChildren(root);
+ side.append(brand,nav);body.append(header,content);content.append(mapHost,creatorHost,extraHost);root.append(side,body);container.replaceChildren(root);
  function destroy(){
   if(closed)return;closed=true;win.removeEventListener('vride-auth-state-changing',destroy);win.removeEventListener('pagehide',destroy);
-  hideCreator();stravaMap?.destroy();root.remove();
+  hideExtra();hideCreator();stravaMap?.destroy();publicMap?.destroy();savedRoutes.destroy();root.remove();
  }
  win.addEventListener('vride-auth-state-changing',destroy);win.addEventListener('pagehide',destroy);
  if(!initialMode||initialMode==='map')showMap();

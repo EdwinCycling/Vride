@@ -25,7 +25,9 @@ function addPair(id,region,names,legs,description){
  extras.push({id:'sim-combo-'+id,region,name,legs,description},
   {id:'sim-combo-'+id+'-return',region,name:reverseName,legs:reverseSimulatedLegs(legs),description});
 }
-for(const length of [2,3])for(let start=0;start<4;start++){
+for(const length of [2,3,4])for(let start=0;start<4;start++){
+ // The complete Gardena-started round already has its own source route.
+ if(length===4&&start===0)continue;
  const names=Array.from({length:length+1},(_,i)=>sellaNames[(start+i)%4]);
  const legs=Array.from({length},(_,i)=>'sim-'+sellaLegs[(start+i)%4]);
  const slug=names.map(n=>n.toLowerCase()).join('-');
@@ -48,4 +50,31 @@ const longAscents=['glandon-north','croix-east','galibier-north','telegraphe-nor
 export const SIMULATED_CLIMB_PARTS=Object.freeze(longAscents.flatMap(name=>
  [0,1,2].map(index=>Object.freeze({id:'sim-'+name+'-forward-part-'+(index+1),
   parentId:'sim-'+name+'-forward',index,from:index/3,to:(index+1)/3}))));
-export function simulatedClimbPart(id){return SIMULATED_CLIMB_PARTS.find(p=>p.id===id)??null;}
+// Offer halves as well as the existing thirds, in both directions.
+export const SIMULATED_HALF_CLIMBS=Object.freeze(longAscents.flatMap(name=>
+ ['forward','reverse'].flatMap(direction=>[0,1].map(index=>Object.freeze({
+  id:`sim-${name}-${direction}-half-${index+1}`,parentId:`sim-${name}-${direction}`,
+  index,from:index/2,to:(index+1)/2,label:`${index+1}e helft`
+ })))));
+const sellaSummits=[
+ ['gardena-sella-forward','Sella'],['sella-pordoi-forward','Pordoi'],
+ ['pordoi-campolongo-forward','Campolongo'],['campolongo-gardena-forward','Gardena'],
+ ['campolongo-pordoi-reverse','Pordoi'],['pordoi-sella-reverse','Sella'],
+ ['sella-gardena-reverse','Gardena'],['gardena-campolongo-reverse','Campolongo']
+];
+// A pass-to-pass road contains a descent followed by the climb to the next
+// pass. The lowest point of its own profile defines the start of that climb.
+export function simulatedClimbParts(index){
+ const summitParts=sellaSummits.flatMap(([leg,name])=>{
+  const parent=index.routes.find(r=>r.id==='sim-sella-'+leg);if(!parent)return [];
+  const raw=atob(parent.displayProfile),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+  const view=new DataView(bytes.buffer),heights=Array.from({length:bytes.length/2},(_,i)=>view.getInt16(i*2,true)/10);
+  if(heights.length<3)return [];
+  let low=0;for(let i=1;i<heights.length-1;i++)if(heights[i]<heights[low])low=i;
+  if(heights.at(-1)-heights[low]<100||low===0)return [];
+  return [{id:'sim-sella-pass-'+leg,parentId:parent.id,index:0,from:low/(heights.length-1),to:1,
+   name:'Passo '+name+' · klim · '+(leg.endsWith('reverse')?'tegenrichting':'heenrichting')}];
+ });
+ return [...SIMULATED_CLIMB_PARTS,...SIMULATED_HALF_CLIMBS,...summitParts];
+}
+export function simulatedClimbPart(id,index){return simulatedClimbParts(index).find(p=>p.id===id)??null;}

@@ -70,7 +70,7 @@ export function createStore(db) {
         const value = snapshot.data();
         if (value.uid !== uid || !value.callbackReceived || value.expiresAt.toMillis() <= now || value.consumed) return null;
         transaction.update(ref, { consumed: true, callbackCode: null });
-        return { code: value.callbackCode, scope: value.callbackScope || '', denied: Boolean(value.denied),previewOptIn:Boolean(value.previewOptIn),syncOptIn:Boolean(value.syncOptIn),mapOptIn:Boolean(value.mapOptIn),expectedAthleteId:value.expectedAthleteId||null };
+        return { code: value.callbackCode, scope: value.callbackScope || '', denied: Boolean(value.denied),previewOptIn:Boolean(value.previewOptIn),syncOptIn:Boolean(value.syncOptIn),mapOptIn:Boolean(value.mapOptIn),routesOptIn:Boolean(value.routesOptIn),expectedAthleteId:value.expectedAthleteId||null };
       });
     },
     async getConnection(uid) {

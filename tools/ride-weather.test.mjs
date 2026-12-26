@@ -30,3 +30,15 @@ test('ride selection hides short connectors while keeping climbs and time trials
  assert(isRideSelectionOption({id:'trial',type:'time-trial',distanceMeters:2800}));
  assert(!isRideSelectionOption({id:'preview',startable:false,distanceMeters:20000}));
 });
+
+test('render guard routes normal direct and failed composer retries through the supplied regional renderer',async()=>{
+ const {createRideRenderGuard}=await import('../assets/ride-render-guard.mjs');
+ const counts={direct:0,composer:0,raw:0};let dark=false;
+ const gl={drawingBufferWidth:101,drawingBufferHeight:101,isContextLost:()=>false,RGBA:1,UNSIGNED_BYTE:1,readPixels(x,y,w,h,format,type,pixel){const edge=x<=16||x>=84||y>=90;pixel.fill(dark&&!edge?0:80);}};
+ const renderer={getContext:()=>gl,render:()=>{counts.raw++;},setRenderTarget:()=>{},domElement:{addEventListener:()=>{}}};
+ const T={Raycaster:class{},Vector2:class{},Vector3:class{},Box3:class{}};
+ const guard=createRideRenderGuard(T,renderer,{}, {},{renderDirect:()=>{counts.direct++;dark=false;}}),composer={render:()=>{counts.composer++;dark=true;}};
+ guard.render(false,null,0);assert.deepEqual(counts,{direct:1,composer:0,raw:0});
+ guard.render(true,composer,3001);guard.render(true,composer,6002);assert.deepEqual(counts,{direct:2,composer:2,raw:0});
+ guard.render(true,composer,6003);assert.deepEqual(counts,{direct:3,composer:2,raw:0});
+});

@@ -20,40 +20,21 @@ function environment(){
   return {doc,win,listeners,container:doc.createElement('dialog')};
 }
 
-test('exploration opens the Strava map without file imports or GPS archive navigation',()=>{
-  const {doc,container,listeners}=environment();const original=globalThis.document;globalThis.document=doc;
-  let owner='rider',subscriptions=0,unsubscribed=0;
-  const snapshot={phase:'consent',rides:[],revision:0,loaded:0,archiveCount:1};
-  const feed={snapshot:()=>snapshot,subscribe(fn){subscriptions++;fn(snapshot);return ()=>unsubscribed++;}};
-  try{
-    const hub=mountExploreHub(container,{ownerId:'rider',getOwner:()=>owner,stravaMapFeed:feed,listActivities:async()=>[]});
-    const page=key=>container.find(n=>n.dataset.page===key);
-    assert.equal(page('map').getAttribute('aria-current'),'page');assert.equal(subscriptions,1);
-    assert.equal(page('archive'),null);assert.equal(page('original'),null);
-    assert.equal(container.find(n=>n.type==='file'),null);
-    page('plan').onclick();assert.equal(page('plan').getAttribute('aria-current'),'page');assert.equal(subscriptions,2);
-    assert.ok(container.find(n=>n.textContent.includes('Eerder gereden route bekijken')));
-    snapshot.rides=[{id:'strava-export-1',name:'Ronde',startedAt:'2026-01-01'}];
-    owner='other';page('map').onclick();assert.equal(page('plan').getAttribute('aria-current'),'page');
-    owner='rider';page('map').onclick();assert.equal(page('map').getAttribute('aria-current'),'page');
-    hub.destroy();assert.equal(unsubscribed,2);assert.equal(listeners.size,0);
-  }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
+test('exploration opens the owner map and gates navigation on the active account',()=>{
+  const {container,listeners}=environment();let owner='rider',maps=0,plans=0,mapClosed=0,planClosed=0,planOptions;
+  const feed={getRidesForOwner:id=>id==='rider'?[{id:'ride-1'}]:[]};
+  const hub=mountExploreHub(container,{ownerId:'rider',getOwner:()=>owner,stravaMapFeed:feed,
+    mapFactory:(host,opts)=>{maps++;assert.equal(opts.feed,feed);assert.equal(opts.ownerId,'rider');return {destroy(){mapClosed++;}};},
+    plannerFactory:(host,opts)=>{plans++;planOptions=opts;return {destroy(){planClosed++;}};}});
+  const page=key=>container.find(n=>n.dataset.page===key);
+  assert.equal(page('map').getAttribute('aria-current'),'page');assert.equal(maps,1);
+  assert.equal(page('archive'),null);assert.equal(container.find(n=>n.type==='file'),null);
+  page('plan').onclick();assert.equal(plans,1);assert.equal(page('plan').getAttribute('aria-current'),'page');
+  assert.equal(planOptions.ownerId,'rider');assert.deepEqual(planOptions.getKnownRides(),[{id:'ride-1'}]);
+  owner='other';page('map').onclick();assert.equal(page('plan').getAttribute('aria-current'),'page');
+  owner='rider';page('map').onclick();assert.equal(page('map').getAttribute('aria-current'),'page');assert.equal(planClosed,1);
+  hub.destroy();assert.equal(mapClosed,1);assert.equal(listeners.size,0);
 });
-
-test('route preview choices come from the connected owner feed',()=>{
-  const {doc,container}=environment();const original=globalThis.document;globalThis.document=doc;
-  const snapshot={phase:'consent',rides:[],revision:0};
-  let plannerListener;const feed={snapshot:()=>snapshot,subscribe(fn){fn(snapshot);plannerListener=fn;return ()=>{};}};
-  try{
-    const hub=mountExploreHub(container,{ownerId:'rider',getOwner:()=> 'rider',stravaMapFeed:feed});
-    container.find(n=>n.dataset.page==='plan').onclick();
-    snapshot.rides=[{id:'strava-export-1',name:'Ronde',startedAt:'2026-01-01'}];plannerListener(snapshot);
-    const select=container.find(n=>n.tagName==='select'&&n.children.some(o=>o.value==='strava-export-1'));
-    assert.ok(select);assert.equal(select.children[1].textContent,'2026-01-01 · Ronde');
-    assert.equal(container.find(n=>n.type==='file'),null);hub.destroy();
-  }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
-});
-
 test('anonymous exploration does not offer private GPS management',()=>{
   const {container}=environment();const hub=mountExploreHub(container,{ownerId:null,getOwner:()=>null,initialMode:'none'});
   assert.equal(container.find(n=>n.dataset.page==='archive'),null);

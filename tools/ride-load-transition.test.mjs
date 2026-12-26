@@ -230,7 +230,7 @@ test('Leckhampton and NEO remove the isolated ~78% negative spike while preservi
   const ctx = {window:{}};
   runInNewContext(readFileSync(new URL('../assets/leckhampton.js',import.meta.url),'utf8'),ctx);
   const generate = new Function('THREE','createOneKmOvalCurve','createStandaloneGradeSampler','smoothStationGrade','route','real',
-    `const TRACK_ROUTE=route==='track',LIVE_ROUTE=!TRACK_ROUTE&&!real&&route!=='valley',WORLD_ROUTE=false,COURSE=route,FINITE_COURSE=false,PORDOI=false,HOEK_F1=false,BOURG=false,TELEGRAPHE=false,CROIX=false,FRANCE_QA=false,QA_SELLA=false,QA_NOORDWIJK=false,customRouteIsLoop=false,settings={liveProfile:route},V3=THREE.Vector3;const Math=Object.create(globalThis.Math);Math.random=()=>.24;`+
+    `const TRACK_ROUTE=route==='track',LIVE_ROUTE=!TRACK_ROUTE&&!real&&route!=='valley',WORLD_ROUTE=false,SIM_ROUTE=false,COURSE=route,FINITE_COURSE=false,PORDOI=false,HOEK_F1=false,BOURG=false,TELEGRAPHE=false,CROIX=false,FRANCE_QA=false,QA_SELLA=false,QA_NOORDWIJK=false,customRouteIsLoop=false,settings={liveProfile:route},V3=THREE.Vector3;const Math=Object.create(globalThis.Math);Math.random=()=>.24;`+
     between('const smooth =','const canvas2d =')+
     between('const LIVE_PROFILES =','const SURFACES =')+
     between('const liveRouteSeed =','const trackVisuals =')+

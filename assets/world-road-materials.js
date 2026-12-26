@@ -1,22 +1,44 @@
 // Regional pavement is a rendering finish only. Rider contact, grades and
 // rolling resistance remain the responsibility of the existing route runtime.
 const WHITE_GRAVEL=1, PARIS_SETTS=2;
+const PIENZA_CORE=new Set(['pienza-route','pienza-close']),PIENZA_ARMS=new Set(['border-pienza-entry-south','border-pienza-return-south']);
+const pienzaFinish=segment=>segment.from==='pienza-finish'||segment.to==='pienza-finish';
+export const PIENZA_JOIN_RADIUS_M=35;
+// Beyond the shared dust fraction, the white road should read as limestone
+// rather than asphalt with a thin colour wash. Preserve the actual 35 m dust
+// profile and both asphalt-arm weights; alter only visual cover near this hub.
+export function whiteGravelCoverage(d,hubDistance){
+ if(d<=.30||hubDistance>=PIENZA_JOIN_RADIUS_M)return d;
+ const t=clamp((d-.30)/.70);return .30+.70*(1-Math.pow(1-t,2.5));
+}
+// One world-coordinate dusty handover: plain central apron; common dusty road
+// in the immediate shared footprint; then a soft split into asphalt and gravel.
+export function pienzaJunctionDressing(segment,d){
+ if(!pienzaFinish(segment)||(!PIENZA_CORE.has(segment.id)&&!PIENZA_ARMS.has(segment.id)))return 0;
+ const shared=.30*fade(5.5,12,d),split=fade(12,PIENZA_JOIN_RADIUS_M,d);
+ return shared+(PIENZA_CORE.has(segment.id)?1-shared:-shared)*split;
+}
 const clamp=value=>Math.max(0,Math.min(1,value));
 function fade(lo,hi,value){
  const t=clamp((value-lo)/(hi-lo));return t*t*(3-2*t);
 }
 export function roadDressing(segment){
  if(segment.kind==='trail'||segment.kind==='track'||segment.kind==='sand')return 0;
- if(segment.id==='pienza-route'||segment.id==='pienza-close')return WHITE_GRAVEL;
+ if(PIENZA_CORE.has(segment.id)||(PIENZA_ARMS.has(segment.id)&&pienzaFinish(segment)))return WHITE_GRAVEL;
  // Other roads opt in explicitly; a city name is not a pavement specification.
  return segment.roadFinish==='paris-setts'?PARIS_SETTS:0;
 }
-export function roadDressingAttribute(segment, uv, width, length){
+export function roadDressingAttribute(segment, uv, width, length,{positions,junctionCenter}={}){
  const out=new Float32Array(uv.length*2),kind=roadDressing(segment);
  if(!kind)return out;
  for(let i=0;i<uv.length;i+=2){
   const metres=uv[i+1]*10;
-  out.set([uv[i]*width,metres,fade(1,11,Math.min(metres,length-metres)),kind],i*2);
+  let weight=PIENZA_ARMS.has(segment.id)?0:fade(1,11,Math.min(metres,length-metres));
+  if(kind===WHITE_GRAVEL&&pienzaFinish(segment)&&positions&&junctionCenter){
+   const j=i/2*3,d=Math.hypot(positions[j]-junctionCenter[0],positions[j+2]-junctionCenter[1]);
+   if(d<PIENZA_JOIN_RADIUS_M||PIENZA_ARMS.has(segment.id))weight=pienzaJunctionDressing(segment,d);
+  }
+  out.set([uv[i]*width,metres,weight,kind],i*2);
  }
  return out;
 }
@@ -118,6 +140,12 @@ varying vec4 vRoadDressing;
 varying vec2 vRoadWorld;
 uniform sampler2D roadFinishAlbedo, roadFinishBump;
 uniform float localRoadDetail;
+uniform vec2 roadFinishJunctionCenter;
+float whiteGravelVisualCoverage(float d,float hubDistance){
+ if(d<=.30||hubDistance>=35.)return d;
+ float t=clamp((d-.30)/.70,0.,1.);
+ return .30+.70*(1.-pow(1.-t,2.5));
+}
 float regionalHash(vec2 xy){
  vec3 p=fract(vec3(xy.xyx)*.1031);
  p+=dot(p,p.yzx+33.33);
@@ -139,8 +167,9 @@ vec3 dressedNormal(vec3 surf,vec3 base,float heightField){
 const fragColor=`
 #include <color_fragment>
 float dressing=vRoadDressing.z, finish=vRoadDressing.w;
+float surfaceCoverage=(finish>.5&&finish<1.5)?whiteGravelVisualCoverage(dressing,length(vRoadWorld-roadFinishJunctionCenter)):dressing;
 vec2 regionalUV=vec2(0.);
-if (finish>.5) {
+if (finish>.5 && dressing>.0001) {
  vec2 axis=vRoadDressing.xy;
  if(finish<1.5){
   // World-locked gravel never stretches in corners. Compacted wheel
@@ -151,13 +180,15 @@ if (finish>.5) {
   vec2 wheel=(axis.xx-vec2(2.,4.9)-drift)/vec2(.53,.56);
   float tread=exp(-wheel.x*wheel.x)+exp(-wheel.y*wheel.y);
   float gravelClusters=regionalCloud(vRoadWorld*.43);
-  float lane=tread*(.46+.33*regionalCloud(vec2(axis.y*.085,1.3)));
+  float hubDust=1.-smoothstep(12.,35.,length(vRoadWorld-roadFinishJunctionCenter));
+  float lane=tread*(.46+.33*regionalCloud(vec2(axis.y*.085,1.3)))*(1.-hubDust);
   float edge=smoothstep(.05,.70,min(axis.x,7.-axis.x)+.22*(gravelClusters-.5));
+  edge=mix(edge,1.,hubDust);
   vec3 packedDust=vec3(.554,.467,.329)*(.89+.22*gravelClusters);
   limestone=mix(limestone,packedDust,lane*.63);
   limestone*=.94+.08*edge+.13*(regionalCloud(vRoadWorld*.095)-.5);
   limestone=mix(limestone,limestone*vec3(.77,.74,.68),(1.-edge)*.45);
-  diffuseColor.rgb=mix(diffuseColor.rgb,limestone,dressing);
+  diffuseColor.rgb=mix(diffuseColor.rgb,limestone,surfaceCoverage);
  }else{
   regionalUV=axis/vec2(${settSize.join(',')});
   vec3 granite=texture2D(roadFinishAlbedo,regionalUV).rgb;
@@ -172,18 +203,18 @@ const fragNormal=`
 vec3 unpaintedRoadNormal=normal;
 #include <normal_fragment_maps>
 float roadHeight=0.;
-if (finish>.5 && localRoadDetail>.3) {
+if (finish>.5 && dressing>.0001 && localRoadDetail>.3) {
  if(finish<1.5)roadHeight=.008*texture2D(roadFinishBump,regionalUV).r;
  else roadHeight=.023*texture2D(roadFinishBump,regionalUV).r;
 }
-if(finish>.5){
- vec3 base=mix(normal,unpaintedRoadNormal,dressing);
+if(finish>.5 && dressing>.0001){
+ vec3 base=mix(normal,unpaintedRoadNormal,surfaceCoverage);
  // Ordinary surfaces keep their existing asphalt normals. The bump field is
  // filtered by the texture mip chain, so distant setts won't shimmer.
- normal=dressedNormal(-vViewPosition,base,roadHeight*dressing);
+ normal=dressedNormal(-vViewPosition,base,roadHeight*surfaceCoverage);
 }
 `;
-export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,detail=30}={}){
+export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,detail=30,junctionCenter=[1e8,1e8]}={}){
  if(finish!==WHITE_GRAVEL&&finish!==PARIS_SETTS)throw new Error('Unknown regional pavement finish');
  const previous=material.onBeforeCompile, oldKey=material.customProgramCacheKey?.();
  const localRoadDetail={value:Math.max(0,Math.min(1,detail/100))};
@@ -194,7 +225,7 @@ export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,det
     ?texturePair(THREE,gravelPixel,anisotropy,1024)
     :texturePair(THREE,settPixel,anisotropy,512);
   const [roadFinishAlbedo,roadFinishBump]=maps;
-  Object.assign(shader.uniforms,{roadFinishAlbedo:{value:roadFinishAlbedo},roadFinishBump:{value:roadFinishBump},localRoadDetail});
+  Object.assign(shader.uniforms,{roadFinishAlbedo:{value:roadFinishAlbedo},roadFinishBump:{value:roadFinishBump},localRoadDetail,roadFinishJunctionCenter:{value:new THREE.Vector2(...junctionCenter)}});
   shader.vertexShader=vertHeader+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vRoadDressing=aRoadDressing;
@@ -205,9 +236,9 @@ export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,det
    .replace('#include <normal_fragment_maps>',fragNormal)
    .replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    roughnessFactor=mix(roughnessFactor, finish<1.5?.96:.81,dressing);
+    roughnessFactor=mix(roughnessFactor, finish<1.5?.96:.81,surfaceCoverage);
    `);
  };
- material.customProgramCacheKey=()=>oldKey+'|regional-pavement-v2|'+finish;
+ material.customProgramCacheKey=()=>oldKey+'|regional-pavement-v4|'+finish;
  return {setDetail(value){localRoadDetail.value=Math.max(0,Math.min(1,value/100));}};
 }

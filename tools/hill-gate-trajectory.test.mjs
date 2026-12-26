@@ -11,7 +11,7 @@ const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),map=new Map(graph.segments.
 const plan=c=>compileWorldCircuit(graph,c),runtime=c=>createWorldRouteRuntime({graph,startNodeId:c.start,itinerary:c.legs});
 const forward=plan({id:'hill-proof',name:'QA',start:'hill-summit',edges:['greenfell-descent','-stelvio-gate-to-hill','stelvio-gate-to-hill','-greenfell-descent']});
 const rt=runtime(forward),join=6994,reverseJoin=6994+2800*2;
-const named=['all-climbs','ultimate'];
+const named=['all-climbs','scenic-wind-pine-stelvio','ultimate'];
 test('only the exact planned Greenfell descent–Alpine Fork turn receives the optical path, preserving route distance and source profile',()=>{
  assert.equal(forward.distanceMeters,6994*2+2800*2);
  for(const id of named){const c=plan(WORLD_CIRCUITS.find(x=>x.id===id)),r=runtime(c),i=c.legs.findIndex((l,k)=>l.edgeId==='greenfell-descent'&&c.legs[k+1]?.edgeId==='stelvio-gate-to-hill');assert.ok(i>=0,id);const station=c.legs.slice(0,i+1).reduce((s,l)=>s+(l.routeLengthMeters??map.get(l.edgeId).lengthMeters),0);assert.ok(r.sampleSurfaceAt(station).hillTurn,id);assert.equal(r.sampleSurfaceAt(station-12).hillTurn,undefined);assert.equal(r.sampleSurfaceAt(station+12).hillTurn,undefined);}
@@ -36,15 +36,16 @@ test('curvature becomes gradual without shifting signed route gradients or affec
  const frame=m=>rt.sampleAt(Math.max(0,m)),curve=previewRideCorner(frame,join-5,25/3.6),approach=previewRideCorner(frame,join-30,25/3.6);assert.ok(curve.maxSpeed<25/3.6&&approach.maxSpeed>curve.maxSpeed,JSON.stringify({curve,approach}));
  const tt=plan({id:'pine-stelvio-qa',name:'QA',start:'pine-trailhead',edges:['pine-trailhead-to-hill','-stelvio-gate-to-hill','stelvio-gate-to-hill','-pine-trailhead-to-hill']});assert.equal(runtime(tt).sampleSurfaceAt(map.get('pine-trailhead-to-hill').lengthMeters).hillTurn,undefined);
 });
-import {compileAllWorldTimeTrials} from '../assets/world-time-trials.js';
-test('the current published circuit and time-trial catalogue activates exactly the two verified combined plans',()=>{
+import {compileAllWorldTimeTrials,WORLD_TIME_TRIALS,withWorldMountainSlice} from '../assets/world-time-trials.js';
+test('the current published circuit and time-trial catalogue preserves the verified hill turn across all combined plans',()=>{
  const scopes=[];
  for(const c of WORLD_CIRCUITS.map(plan).concat(compileAllWorldTimeTrials(graph))){
-  const r=createWorldRouteRuntime({graph,startNodeId:c.start,itinerary:c.legs,finite:c.type==='time-trial'});let m=0;
-  for(let i=0;i<c.legs.length-1;i++){const l=c.legs[i];m+=l.routeLengthMeters??map.get(l.edgeId).lengthMeters;if(r.sampleSurfaceAt(m).hillTurn)scopes.push([c.id,m,l.edgeId,c.legs[i+1].edgeId]);}
+  const runtimeGraph=withWorldMountainSlice(graph,WORLD_TIME_TRIALS.find(t=>t.id===c.id));const edgeMap=new Map(runtimeGraph.segments.map(e=>[e.id,e]));
+  const r=createWorldRouteRuntime({graph:runtimeGraph,startNodeId:c.start,itinerary:c.legs,finite:c.type==='time-trial'});let m=0;
+  for(let i=0;i<c.legs.length-1;i++){const l=c.legs[i];m+=l.routeLengthMeters??edgeMap.get(l.edgeId).lengthMeters;if(r.sampleSurfaceAt(m).hillTurn)scopes.push([c.id,m,l.edgeId,c.legs[i+1].edgeId]);}
  }
- assert.deepEqual(scopes.map(v=>v[0]).sort(),['all-climbs','ultimate']);
- assert.ok(scopes.every(v=>v[2]==='greenfell-descent'&&v[3]==='stelvio-gate-to-hill'));
+ assert.deepEqual(scopes.map(v=>v[0]).sort(),['all-climbs','scenic-wind-pine-stelvio','scenic-wind-pine-stelvio-return','tt-mountain-combo-4pkaf6','tt-mountain-combo-mw6006','tt-scenic-greenfell-stelvio','tt-scenic-greenfell-stelvio-return','ultimate']);
+ assert.ok(scopes.every(v=>[v[2],v[3]].sort().join('|')===['greenfell-descent','stelvio-gate-to-hill'].sort().join('|')),JSON.stringify(scopes));
  const tt=compileAllWorldTimeTrials(graph).find(c=>c.id==='tt-coast-to-stelvio');
  assert.ok(tt);const t=createWorldRouteRuntime({graph,startNodeId:tt.start,itinerary:tt.legs,finite:true});assert.equal(t.sampleSurfaceAt(16900).hillTurn,undefined);
 });

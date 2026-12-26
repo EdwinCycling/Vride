@@ -1,0 +1,30 @@
+.swm-root{color:#193d32;min-width:0;font:14px/1.45 system-ui,sans-serif}
+.swm-root *{box-sizing:border-box}.swm-root [hidden]{display:none!important}
+.swm-head h1{font-size:clamp(23px,2.4vw,32px);line-height:1.2;margin:0 0 8px;letter-spacing:-.035em}
+.swm-head p,.swm-muted{color:#526b62;margin:4px 0 12px}
+.swm-status{color:#405c50;font-size:13px;margin:6px 0}
+.swm-actions{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.swm-root button{font:inherit;font-weight:650;cursor:pointer;background:#e6f3eb;color:#205449;border:1px solid #afc8b9;border-radius:8px;padding:8px 12px;min-height:38px}
+.swm-root button:disabled{opacity:.55;cursor:default}
+.swm-filters{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.swm-filters label{flex:1 1 125px}.swm-filters label:last-child{flex:2 1 220px}
+.swm-root label:not(.swm-toggle){display:grid;gap:4px;font-size:13px;font-weight:650;color:#315247}
+.swm-root :is(input:not([type=checkbox]),select){width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid #b5c9be;border-radius:8px;background:#fff;color:#193d32;font:inherit}
+.swm-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,275px);gap:14px;align-items:start}
+.swm-host,.swm-map-column{min-width:0}
+.swm-map{height:clamp(360px,61vh,720px);width:100%;background:#e5eee7;border:1px solid #b9cbbf;border-radius:12px;overflow:hidden;position:relative;z-index:0}
+.swm-map .leaflet-control-attribution{font-size:10px;display:block}
+.swm-side{background:#fff;border:1px solid #d5e2d9;border-radius:12px;padding:14px;min-width:0}
+.swm-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;color:#244b3b}
+.swm-root input[type=checkbox]{accent-color:#14776b;width:17px;height:17px;flex:none}
+.swm-side-body,.swm-link-row,.swm-planner-side{display:grid;gap:9px}
+.swm-side-body{border-top:1px solid #d5e2d9;margin-top:12px;padding-top:12px}
+.swm-link-row{border-top:1px solid #d5e2d9;margin-top:4px;padding-top:12px}
+.swm-legend{display:flex;align-items:center;gap:8px;padding:9px 3px;color:#405c50;font-size:12px}
+.swm-gradient{display:block;width:130px;max-width:38%;height:12px;border-radius:6px;background:linear-gradient(90deg,#2069b5,#00a3a6,#ffcd40,#f55724,#a3002d);border:1px solid #809b91}
+.swm-plan-details{display:grid;gap:4px}.swm-plan-details>div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #d5e2d9;padding:5px 0}
+.swm-root :is(button,input,select):focus-visible{outline:2px solid #14776b;outline-offset:2px}
+.swm-actions button[aria-pressed=true],.swm-plan-details button[aria-pressed=true]{background:#176c60;color:#fff;border-color:#176c60}
+.swm-planner-side .swm-side-body[hidden]{display:none!important}
+.swm-planner-side .swm-plan-details{padding:10px 0}
+@media(max-width:850px){.swm-layout{grid-template-columns:minmax(0,1fr)}.swm-map{height:55vh;min-height:320px}}

@@ -4,7 +4,8 @@ export function hasBlackCentre(centre,edges){
  const peak=p=>Math.max(p[0],p[1],p[2]);
  return centre.length>=5&&centre.filter(p=>peak(p)<=4).length>=4&&edges.filter(p=>peak(p)>=24).length>=2;
 }
-export function createRideRenderGuard(T,renderer,scene,camera){
+export function createRideRenderGuard(T,renderer,scene,camera,{renderDirect=()=>renderer.render(scene,camera)}={}){
+
  const gl=renderer.getContext(),pixel=new Uint8Array(4),ray=new T.Raycaster(),ndc=new T.Vector2();
  const box=new T.Box3(),corner=new T.Vector3(),hidden=[];
  let lastCheck=-Infinity,direct=false,failures=0;
@@ -40,16 +41,18 @@ export function createRideRenderGuard(T,renderer,scene,camera){
   return false;
  }
  function render(composerEnabled,composer,now){
-  if(direct||!composerEnabled||!composer)renderer.render(scene,camera);else composer.render();
+  if(direct||!composerEnabled||!composer)renderDirect();else composer.render();
+
   if(gl.isContextLost()||now-lastCheck<3000)return;
   lastCheck=now;
   if(!black()){failures=0;return;}
   failures++;
   if(failures<2)return;
   // Retry the same frame directly. Keep the fallback only when it fixes it.
-  renderer.setRenderTarget(null);renderer.render(scene,camera);
+  renderer.setRenderTarget(null);renderDirect();
   if(!black()){direct=true;return;}
-  if(hideNearOccluder()){direct=true;renderer.render(scene,camera);}
+  if(hideNearOccluder()){direct=true;renderDirect();}
+
  }
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
   direct=false;failures=0;lastCheck=-Infinity;for(const o of hidden)o.visible=true;hidden.length=0;
