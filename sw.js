@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v354';
+const CACHE = 'icsa-shell-v355';
 const SHELL = [
   '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/scenic-world-itineraries.mjs?v=2', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-continuations.mjs?v=1', '/assets/simulated-routes.mjs?v=9', '/assets/simulated-routes.mjs?v=10', '/assets/simulated-routes.mjs?v=11', '/assets/simulated-routes/climbs.json', '/assets/simulated-loop.mjs?v=1', '/assets/simulated-climb-gates.mjs?v=1', '/assets/simulated-road-structures.mjs?v=6', '/assets/simulated-road-structures.mjs?v=7', '/assets/simulated-road-structures.mjs?v=8', '/assets/simulated-road-structures.mjs?v=9', '/assets/simulated-road-structures.mjs?v=10', '/assets/simulated-france-tunnels.mjs?v=1', '/assets/simulated-france-tunnel-source.mjs?v=1', '/assets/simulated-grandmaison-water.mjs?v=1', '/assets/simulated-grandmaison-water.mjs?v=2', '/assets/simulated-grandmaison-water-source.mjs?v=1', '/assets/simulated-glandon-relative-terrain.mjs?v=1', '/assets/simulated-glandon-relative-terrain-source.mjs?v=1', '/assets/simulated-glandon-full-relative-terrain.mjs?v=1', '/assets/simulated-glandon-full-relative-terrain-source.mjs?v=1', '/assets/simulated-bridge-rails.mjs?v=1', '/assets/simulated-cut-wall-normals.mjs?v=1',
   '/assets/simulated-pordoi.mjs?v=1', '/assets/simulated-pordoi-source.mjs?v=1', '/assets/beta-route-packages/sellaronda/pordoi-scenery.mjs',
@@ -86,6 +86,7 @@ const SHELL = [
   '/assets/icons/icon-192.png', '/assets/icons/icon-512.png',
   '/assets/icons/maskable-192.png', '/assets/icons/maskable-512.png'
   '/assets/strava-auto-sync.mjs?v=7', '/assets/strava-stream-analysis-manager.mjs?v=3', '/assets/strava-stream-analysis-worker.mjs?v=3', '/assets/strava-stream-analysis.mjs', '/assets/strava-stream-analysis.mjs?v=3', '/assets/strava-sync.mjs?v=12', '/assets/strava-training-sensors.mjs', '/assets/training-insights-details.mjs?v=3', '/assets/training-strava-enrichment.mjs', '/assets/training-strava-enrichment.mjs?v=2', '/assets/training-studio-analytics.mjs?v=2', '/assets/training-ui-model.mjs?v=4', '/assets/training-ui.mjs?v=14',
+  '/assets/quick-pacers.mjs?v=1', '/assets/ride-control-center.css?v=1', '/assets/ride-control-center.mjs?v=1', '/assets/ride-hud-layout.js?v=7', '/assets/ride-race-steer-ui.js?v=2',
 ];
 
 self.addEventListener('install', event => {

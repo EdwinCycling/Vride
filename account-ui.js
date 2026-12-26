@@ -22,7 +22,7 @@
       <div id="vr-riders-dialog-list" style="display:grid;gap:8px"></div>
     </dialog>`;
   const landing = document.getElementById('landing');
-  const landingHero = landing?.querySelector('.launcher-head');
+  const landingHero = landing?.querySelector('#launcherCommunityHost');
   const launcherVisible = () => !landing || !landing.classList.contains('hidden');
   let renderHudVisibility = () => { box.hidden = !launcherVisible(); };
   window.vrideOtherRiders = [];
