@@ -1,0 +1,258 @@
+{
+  "version": "held isolated .26 source base; old profile not modified",
+  "status": "HOLD source and old visual/trainer mismatch, never merge via arbitrary vertical shift",
+  "out": [
+    {
+      "key": "north-segment32512-0",
+      "id": "sim-coast-hoeken-noordwijk",
+      "sourceStationRange": [
+        32512,
+        33160
+      ],
+      "oldStationRange": [
+        32397.16633620559,
+        33043.109535352545
+      ],
+      "oldMinusSourceHeightMinMedP95MaxM": [
+        -0.37211580926513754,
+        1.252933190734863,
+        1.9700895145041724,
+        2.135940190734864
+      ],
+      "endpointHeightOffsetM": [
+        1.1867010000000002,
+        2.135940190734864
+      ],
+      "oldVsSourceGradeAbsP95Max": [
+        2.6857612688945824,
+        3.216425411340381
+      ],
+      "sourceGradeMinMax": [
+        -2.9338867566105193,
+        3.2954229102701924
+      ],
+      "oldGradeMinMax": [
+        0,
+        1.2516003027745308
+      ],
+      "oldRdOffsetMinMedP95MaxM": [
+        0.0052001676833421315,
+        0.5823076492902353,
+        1.2447276497954245,
+        1.7939151715231598
+      ],
+      "signMismatchCount": 17,
+      "noSeamCertified": true
+    },
+    {
+      "key": "north-segment32512-0",
+      "id": "sim-coast-noordwijk-hoeken",
+      "sourceStationRange": [
+        32512,
+        33160
+      ],
+      "oldStationRange": [
+        9532.264469796486,
+        8886.323567208969
+      ],
+      "oldMinusSourceHeightMinMedP95MaxM": [
+        -0.37211580926513754,
+        1.25877212206366,
+        1.9682612690833174,
+        2.135940190734864
+      ],
+      "endpointHeightOffsetM": [
+        1.1867010000000002,
+        2.135940190734864
+      ],
+      "oldVsSourceGradeAbsP95Max": [
+        2.699747443935083,
+        3.176584582874654
+      ],
+      "sourceGradeMinMax": [
+        -3.2954229102701924,
+        2.9338867566105193
+      ],
+      "oldGradeMinMax": [
+        -1.250310919780527,
+        0
+      ],
+      "oldRdOffsetMinMedP95MaxM": [
+        0.004244262846805135,
+        0.5855791334488386,
+        1.2485275729716543,
+        1.8051106919189064
+      ],
+      "signMismatchCount": 17,
+      "noSeamCertified": true
+    },
+    {
+      "key": "north-segment12936-13732-corrected-r2-0",
+      "id": "sim-coast-hoeken-noordwijk",
+      "sourceStationRange": [
+        12936,
+        13732
+      ],
+      "oldStationRange": [
+        12906.91357323626,
+        13701.575123784993
+      ],
+      "oldMinusSourceHeightMinMedP95MaxM": [
+        -0.7450801869393189,
+        0.08508780926513637,
+        1.7074348092651368,
+        2.0944158092651364
+      ],
+      "endpointHeightOffsetM": [
+        1.4161750000000008,
+        0.4554816061220599
+      ],
+      "oldVsSourceGradeAbsP95Max": [
+        4.203719171536799,
+        5.038146233121073
+      ],
+      "sourceGradeMinMax": [
+        -3.6151585724603827,
+        4.867866589774169
+      ],
+      "oldGradeMinMax": [
+        -1.2502332515296206,
+        0.423025141237261
+      ],
+      "oldRdOffsetMinMedP95MaxM": [
+        0.004494379593556604,
+        0.4028156256201244,
+        1.344919700089777,
+        1.5073553533299866
+      ],
+      "signMismatchCount": 61,
+      "noSeamCertified": true
+    },
+    {
+      "key": "north-segment12936-13732-corrected-r2-0",
+      "id": "sim-coast-noordwijk-hoeken",
+      "sourceStationRange": [
+        12936,
+        13732
+      ],
+      "oldStationRange": [
+        28882.287947785706,
+        28087.623892283915
+      ],
+      "oldMinusSourceHeightMinMedP95MaxM": [
+        -0.7605233814697261,
+        0.08508780926513637,
+        1.7074348092651368,
+        2.0944158092651364
+      ],
+      "endpointHeightOffsetM": [
+        1.4161750000000008,
+        0.4704344339793547
+      ],
+      "oldVsSourceGradeAbsP95Max": [
+        4.203747734134373,
+        5.0381176705235
+      ],
+      "sourceGradeMinMax": [
+        -4.867866589774169,
+        3.6151585724603827
+      ],
+      "oldGradeMinMax": [
+        -0.41955617647638777,
+        1.2505280357419404
+      ],
+      "oldRdOffsetMinMedP95MaxM": [
+        0.000820967706877628,
+        0.3833384734908484,
+        1.312321471401438,
+        1.507317181536363
+      ],
+      "signMismatchCount": 63,
+      "noSeamCertified": true
+    },
+    {
+      "key": "north-segment27066-mixed-0",
+      "id": "sim-coast-hoeken-noordwijk",
+      "sourceStationRange": [
+        27066,
+        28064
+      ],
+      "oldStationRange": [
+        26973.477404288224,
+        27971.403233294863
+      ],
+      "oldMinusSourceHeightMinMedP95MaxM": [
+        -1.1028321907348637,
+        1.8173108092651367,
+        3.1109827007206237,
+        3.2721708092651367
+      ],
+      "endpointHeightOffsetM": [
+        0.4419061907348629,
+        2.279294
+      ],
+      "oldVsSourceGradeAbsP95Max": [
+        2.939902929032042,
+        3.4976687265619253
+      ],
+      "sourceGradeMinMax": [
+        -3.9945318712579225,
+        2.8264958729624827
+      ],
+      "oldGradeMinMax": [
+        -0.8096141011653061,
+        0.8007309806523181
+      ],
+      "oldRdOffsetMinMedP95MaxM": [
+        0.002212216744969085,
+        0.34446171034691364,
+        1.3352644365976047,
+        1.8038683677554244
+      ],
+      "signMismatchCount": 71,
+      "noSeamCertified": true
+    },
+    {
+      "key": "north-segment27066-mixed-0",
+      "id": "sim-coast-noordwijk-hoeken",
+      "sourceStationRange": [
+        27066,
+        28064
+      ],
+      "oldStationRange": [
+        14954.68528497058,
+        13956.833742711417
+      ],
+      "oldMinusSourceHeightMinMedP95MaxM": [
+        -1.1028321907348637,
+        1.8268819046325682,
+        3.114758809265137,
+        3.2721708092651367
+      ],
+      "endpointHeightOffsetM": [
+        0.4419061907348629,
+        2.279294
+      ],
+      "oldVsSourceGradeAbsP95Max": [
+        3.107678848685824,
+        3.4407295862417433
+      ],
+      "sourceGradeMinMax": [
+        -2.8264958729624827,
+        3.9945318712579225
+      ],
+      "oldGradeMinMax": [
+        -0.8132053563271073,
+        0.7969677319912243
+      ],
+      "oldRdOffsetMinMedP95MaxM": [
+        0.003156283572166083,
+        0.32175228713106246,
+        1.3701763834024683,
+        1.736503481838365
+      ],
+      "signMismatchCount": 70,
+      "noSeamCertified": true
+    }
+  ]
+}
