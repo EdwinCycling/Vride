@@ -1,0 +1,110 @@
+{
+  "status": "HOLD isolated non-riding source contact CPU proof",
+  "sourceRows": 61,
+  "sourceGeometryChanged": false,
+  "sourceNAP": true,
+  "physicalWidthMinMedMaxM": [
+    3.4922416745750477,
+    3.764372598496533,
+    3.916632361273511
+  ],
+  "physicalSurfaceAreaM2": 222.51703909612405,
+  "uncoveredSurfaceM2": 0.0,
+  "sourceGridM": 0.5,
+  "clippedPaverPolygons": 26782,
+  "brickAreaM2": 202.89848466221812,
+  "views": [
+    {
+      "dir": "F",
+      "station": 500.0,
+      "camera": [
+        84255.411,
+        463225.312,
+        11.3032
+      ],
+      "look": [
+        84258.131,
+        463239.037,
+        11.89
+      ],
+      "path": "Ganzenhoekweg-source-paving-r2-F-500-HOLD.png"
+    },
+    {
+      "dir": "F",
+      "station": 502.0,
+      "camera": [
+        84255.732,
+        463227.286,
+        11.3962
+      ],
+      "look": [
+        84258.582,
+        463240.985,
+        11.960700000000001
+      ],
+      "path": "Ganzenhoekweg-source-paving-r2-F-502-HOLD.png"
+    },
+    {
+      "dir": "F",
+      "station": 504.0,
+      "camera": [
+        84256.053,
+        463229.26,
+        11.4817
+      ],
+      "look": [
+        84259.033,
+        463242.934,
+        12.0235
+      ],
+      "path": "Ganzenhoekweg-source-paving-r2-F-504-HOLD.png"
+    },
+    {
+      "dir": "R",
+      "station": 524.0,
+      "camera": [
+        84261.199,
+        463248.517,
+        12.2497
+      ],
+      "look": [
+        84257.229,
+        463235.14,
+        11.7317
+      ],
+      "path": "Ganzenhoekweg-source-paving-r2-R-524-HOLD.png"
+    },
+    {
+      "dir": "R",
+      "station": 522.0,
+      "camera": [
+        84260.425,
+        463246.673,
+        12.1486
+      ],
+      "look": [
+        84256.777,
+        463233.192,
+        11.6483
+      ],
+      "path": "Ganzenhoekweg-source-paving-r2-R-522-HOLD.png"
+    },
+    {
+      "dir": "R",
+      "station": 520.0,
+      "camera": [
+        84259.652,
+        463244.828,
+        12.0806
+      ],
+      "look": [
+        84256.374,
+        463231.234,
+        11.5716
+      ],
+      "path": "Ganzenhoekweg-source-paving-r2-R-520-HOLD.png"
+    }
+  ],
+  "sourceTileSHA256": "f14aa59eaf81371d0330ed3047a0a36f79e31db14c1eb4d04c2fb0b395a2f511",
+  "limitations": "No runtime, source profile/geometry untouched, representative original texture not measured brick bond; BGT designation conflicts with direct source Dunea and LF/NWB/OSM; no real-world access assurance; bare source ground only; no inferred off-path terrain or vegetation"
+}
