@@ -4174,7 +4174,7 @@ for(let i=0;i<pinnedIndices.length;i++){
 if(totalPinned!==oldGround.coreCount)throw Error('Incomplete old terrain pinning');
 }
 const bourgTiles = BOURG ? bourgModule.makeBourgTiles(THREE,bourgContext,baseMeshH) : [];
-let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null,flandersCorridorTerrain=null,coastalReliefTerrain=null,coastDryWaterMask=null;
+let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null,flandersCorridorTerrain=null,coastalReliefTerrain=null,simulatedDuneRelief=null,coastDryWaterMask=null;
 let tuesdaySpiralTerrain=WORLD_TUESDAY?(await import('./assets/tuesday-spiral-terrain.mjs')).buildTuesdaySpiralTerrain({THREE,points:P,rights:R,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},coarseHeightAt:baseMeshH,fbm}):null;
 if(tuesdaySpiralTerrain&&testTrainerEnabled)document.documentElement.dataset.tuesdaySpiralTerrain=JSON.stringify(tuesdaySpiralTerrain.audit);
 const tIdx = new Uint32Array(TG * TZ * 6);
@@ -4189,6 +4189,7 @@ for (let iz = 0, q = 0; iz < TZ; iz++) for (let ix = 0; ix < TG; ix++) {
 // Exact height of the rendered base mesh; scenery uses this shared reference.
 const worldSmoothGrid={heights:H,width:TW,height:TH,originX:X0,originZ:Z0,step:TC};
 function meshH(x,z){
+ if(simulatedDuneRelief){const y=simulatedDuneRelief.heightAt(x,z);if(y!==null)return y;}
  if(tuesdaySpiralTerrain){const y=tuesdaySpiralTerrain.heightAt(x,z);if(y!==null)return y;}
  if(nativeValleyTerrain){const y=nativeValleyTerrain.heightAt(x,z);if(y!==null)return y;}
  if(nativeLeckTerrain){const y=nativeLeckTerrain.heightAt(x,z);if(y!==null)return y;}
@@ -4458,6 +4459,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
       vec3 sand=mix(vec3(.32,.23,.123),vec3(.56,.423,.244),drift*.41+clamp(grain*1.115,0.,.59));
       vec3 duneSand=mix(vec3(.52,.43,.28),vec3(.77,.68,.48),drift*.36+clamp(grain*.83,0.,.60));
       sand=mix(sand,duneSand,duneLocal);
+      ${SIM_COAST?'desert=max(desert,duneLocal*smoothstep(.15,.55,vSimSand)*.98);':''}
       sand*=mix(mix(.88,1.10,duneBands),mix(.96,1.04,duneBands),duneLocal)*(1.+mix(1.,.53,duneLocal)*(.111*sin(phase)+.036*sin(2.*phase-.56))*nearGrain);
       gc=mix(gc,sand,desert);
     }
@@ -4472,6 +4474,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
     rockAmt *= 1. - desert; snowAmt *= 1. - desert;
     diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${XMAS ? 'vec3(0.66, 0.70, 0.78)' : FRANCE_QA?'vec3(0.98,0.97,0.95)':'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);
     diffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol * 0.86, 0.10 * smoothstep(380., 2400., vTerrainDist));`);
+  if(SIM_COAST&&duneCover)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(mix(normal,nonPerturbedNormal,(1.-smoothstep(80.,160.,distance(vTerrainWorld.xz,uDuneCenter)))*smoothstep(.15,.55,vSimSand)*.82));').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(.075,.042,.016)*(1.-smoothstep(75.,150.,distance(vTerrainWorld.xz,uDuneCenter)))*smoothstep(.22,.62,vSimSand);');
   if (QA_SELLA && courseParams.get('qaSellaAlpineTexture')==='1') sellaSurfaceVisuals?.patchSellaAlpineTexture(s);
   if (WORLD_ROUTE && !XMAS) patchSaharaDuneShading(s,THREE,worldRouteSamples);
   if (landscapeArt) patchLandscapeShader(s, THREE, landscapeFields, landscapeZones, true);
@@ -4486,7 +4489,7 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs'):null;
-const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=4'):null;
+const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=5'):null;
 const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
   const horizontal=Math.hypot(T[i].x,T[i].z)||1;
   return {x:p.x,y:p.y,z:p.z,tx:T[i].x/horizontal,tz:T[i].z/horizontal,
@@ -4501,6 +4504,8 @@ const harbourWaterPlan=harbourWaterModule?.planSimulatedCoastWater({origin:real.
 // The visual harbour pockets are deliberately separated from every road cut.
 // No DEM/profile/physical road-support height is modified.
 if(harbourWaterPlan)harbourWaterModule.addWaterTerrainCuts(simulatedCutIndex,harbourWaterPlan,harbourWaterGrid);
+const duneReliefModule=duneCover?await import('./assets/simulated-dune-relief.mjs?v=1'):null;
+if(duneReliefModule)simulatedDuneRelief=duneReliefModule.planSimulatedDuneRelief({cover:duneCover,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex});
 if (FRANCE_QA) {
   // The full-route French candidate is streamed around the rider, never allocated as a route-wide raster.
   terrain = new THREE.Group(); terrain.visible=false;
@@ -4511,7 +4516,7 @@ if (FRANCE_QA) {
     const x1=Math.min(TG,x0+tileSize),z1=Math.min(TZ,z0+tileSize);
     const indices=new Uint32Array((x1-x0)*(z1-z0)*6); let write=0,minY=Infinity,maxY=-Infinity;
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const h=H[z*TW+x];minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
-    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
+    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(simulatedDuneRelief?.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
     const geo=new THREE.BufferGeometry();
     for(const name of ['position','normal','uv','color','aMix','aShade']) geo.setAttribute(name,tGeo.getAttribute(name));
     if(simulatedSea)geo.setAttribute('aSimSand',tGeo.getAttribute('aSimSand'));
@@ -4528,6 +4533,7 @@ if (FRANCE_QA) {
 }
 if(tuesdaySpiralTerrain)terrain.add(tuesdaySpiralTerrain.mesh(terrainMat));
 if(coastalReliefTerrain)coastalReliefTerrain.mount(terrain,terrainMat,tGeo);
+if(simulatedDuneRelief)duneReliefModule.mountSimulatedDuneRelief(THREE,terrain,terrainMat,tGeo,simulatedDuneRelief);
 terrain.visible = !PORDOI && !HOEK_F1;
 let updateGardenaFineStream=()=>{};
 if(GARDENA&&QA_GARDENA_FINE_STREAM){
@@ -5057,7 +5063,7 @@ if(SIM_ROUTE){
   const terrainAppearance=simulatedTerrainCut.makeSimulatedTerrainAppearance(tGeo,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ});
   const duneFacePlan=duneCover?duneModule.createSimulatedDuneFacePlants({cover:duneCover,nearest:index.nearest,detail:settings.graphicsDetail}):null;
   const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,
-    terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,onCutFace:duneFacePlan?.onFace});
+    terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,onCutFace:duneFacePlan?.onFace,cutRoundness:duneCover?(x,z)=>.84*(1-smooth(68,120,Math.hypot(x-duneCover.center[0],z-duneCover.center[1]))):null});
   const outsideCut=(x,z,padding)=>{
     if(harbourWaterPlan?.excludes(x,z,Math.max(8,padding)))return false;
     const near=index.nearest(x,z,24);if(!near)return true;
@@ -5082,7 +5088,7 @@ if(SIM_ROUTE){
   updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);pordoi?.update(x,z);duneGrass?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
   if(testTrainerEnabled&&huezPlan)window.vrideSimulatedHuezVisualQa=()=>({anchorM:huezPlan.anchorM,center:huezPlan.center,stats:huez.stats(),actors:huezPlan.actors.map(({x,y,z,offset,footGround})=>({x,y,z,offset,footGround})),church:huezPlan.church?{ring:huezPlan.church.ring,grounds:huezPlan.church.grounds,roofMin:huezPlan.church.roofMin}:null});
   if(testTrainerEnabled&&pordoiPlan)window.vrideSimulatedPordoiVisualQa=()=>({anchorM:pordoiPlan.anchorM,center:pordoiPlan.center,bounds:pordoiPlan.bounds,stats:pordoi.stats,stationShiftM:pordoiPlan.stationShiftM,stationMinRoofGroundM:pordoiPlan.stationMinRoofGroundM,stationMinRoadM:pordoiPlan.stationMinRoadM,stationMaxHeightM:pordoiPlan.stationMaxHeightM,rocks:pordoiPlan.rocks,sign:pordoiPlan.sign});
-  if(testTrainerEnabled&&duneCover)window.vrideSimulatedDuneQa=()=>({anchorM:duneCover.anchorM,center:duneCover.center,anchorDistanceM:duneCover.anchorDistanceM,changedCells:duneCover.changedCells,maxCover:duneCover.maxCover,stats:duneGrassPlan.stats,plants:duneGrassPlan.plants});
+  if(testTrainerEnabled&&duneCover)window.vrideSimulatedDuneQa=()=>({anchorM:duneCover.anchorM,center:duneCover.center,anchorDistanceM:duneCover.anchorDistanceM,changedCells:duneCover.changedCells,maxCover:duneCover.maxCover,relief:simulatedDuneRelief?.stats??null,roundedCuts:cuts.roundedCuts,stats:duneGrassPlan.stats,plants:duneGrassPlan.plants});
   if(testTrainerEnabled&&harbourPlan)window.vrideSimulatedHarbourVisualQa=()=>({anchorM:harbourPlan.anchorM,center:harbourPlan.center,stats:harbour.stats,buildings:harbourPlan.buildings.map(({id,bounds,maxFoundationM,positions,foundation})=>({id,bounds,maxFoundationM,positions,foundation})),sign:harbourPlan.sign});
   if(testTrainerEnabled)document.documentElement.dataset.simulatedRouteAudit=JSON.stringify({
     id:SIM_ROUTE_ID,rows:N,bridgeRows:plan.bridge.reduce((a,b)=>a+b,0),bridgeSlabs:bridges.slabs,

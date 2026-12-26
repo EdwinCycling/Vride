@@ -83,7 +83,10 @@ export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
  return {group,slabs:slabs.length};
 }
 
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null}={}){
+// A local soft-soil cut rounds the toe and crest without moving either
+// boundary; it is never used for ordinary rock, road or support surfaces.
+export function simulatedCutSlopeFraction(t,roundness=0){const u=Math.max(0,Math.min(1,t)),w=Math.max(0,Math.min(1,roundness));return Math.pow(u,.83)*(1-w)+u*u*(3-2*u)*w;}
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
@@ -136,7 +139,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
   }
   for(const a of shared.values()){const d=Math.hypot(a.x,a.y,a.z)||1;for(const i of a.ids)n.setXYZ(i,a.x/d,a.y/d,a.z/d);}
  }
- let cutCount=0,tunnelCount=0,faceId=0;
+ let cutCount=0,tunnelCount=0,faceId=0,roundedCuts=0;
  for(let start=0;start<points.length-1;start+=160){
   const end=Math.min(points.length-1,start+160),buffers={wall:[],shoulder:[],roof:[]},uvs={wall:[],shoulder:[],roof:[]},cover=[];
   function grassOnFace(a,b,c,seed){
@@ -166,8 +169,10 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
     for(let n=0;n<3;n++){
      const t0=n/3,t1=(n+1)/3,p0=lerp(ba,a,t0),q0=lerp(bb,b,t0),p1=lerp(ba,a,t1),q1=lerp(bb,b,t1);
      const gp=ground(a.x,a.z)+.025,gq=ground(b.x,b.z)+.025;
-     const y=(base,top,t)=>base.y-.075+(top-base.y+.075)*Math.pow(t,.83);
-     p0.y=y(ba,gp,t0);q0.y=y(bb,gq,t0);p1.y=y(ba,gp,t1);q1.y=y(bb,gq,t1);
+     const softA=gp>ba.y+.5&&Math.hypot(a.x-ba.x,a.z-ba.z)>2?(cutRoundness?.(ba.x,ba.z)??0):0,softB=gq>bb.y+.5&&Math.hypot(b.x-bb.x,b.z-bb.z)>2?(cutRoundness?.(bb.x,bb.z)??0):0;
+     const y=(base,top,t,soft)=>base.y-.075+(top-base.y+.075)*simulatedCutSlopeFraction(t,soft);
+     p0.y=y(ba,gp,t0,softA);q0.y=y(bb,gq,t0,softB);p1.y=y(ba,gp,t1,softA);q1.y=y(bb,gq,t1,softB);
+     if(softA>.001||softB>.001)roundedCuts++;
      if(gp>ba.y-.075||gq>bb.y-.075||Math.hypot(a.x-ba.x,a.z-ba.z)>.1||Math.hypot(b.x-bb.x,b.z-bb.z)>.1){
       quad('wall',p0,q0,p1,q1,Math.hypot(a.x-ba.x,a.z-ba.z)<.1);cutCount++;
      }
@@ -208,5 +213,5 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
   }
  }
  const update=(x,z)=>{for(const c of grassChunks)c.mesh.visible=Math.hypot(c.x-x,c.z-z)<450+c.r;};
- return {group,cutCount,tunnelCount,update};
+ return {group,cutCount,tunnelCount,roundedCuts,update};
 }
