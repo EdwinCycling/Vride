@@ -2926,7 +2926,7 @@ if (WORLD_TUESDAY) {
   real.wood = () => false;
 } else if (CUSTOM_COURSE) {
   if (SIM_ROUTE) {
-    const simulation = await import('./assets/simulated-routes.mjs?v=3');
+    const simulation = await import('./assets/simulated-routes.mjs?v=4');
     real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
     $('credit').textContent = real.credit;
     const notice=document.createElement('a');notice.href='./assets/simulated-routes/NOTICE.md';
@@ -11691,7 +11691,7 @@ async function getLibraryRoutes() {
     }catch(error){console.warn('Sella route QA library unavailable',error);}
   }
   const beta=await import('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows()).catch(()=>[]);
-  const simulations=await import('./assets/simulated-routes.mjs?v=3').then(m=>m.loadSimulatedRouteRows(beta)).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
+  const simulations=await import('./assets/simulated-routes.mjs?v=4').then(m=>m.loadSimulatedRouteRows(beta)).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
   libraryRows=[...simulations,...beta,...completeQA,...qa,open,valley,...base,...timeTrials,...french].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
   return estimatedLibraryRows(libraryRows);
 }

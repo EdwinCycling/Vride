@@ -1,6 +1,6 @@
 import {inclineSeries} from './route-library-data.mjs';
 import {SIMULATED_EXTRA_ROUTES,simulatedExtraRoute} from './simulated-route-catalogue.mjs';
-import {SIMULATED_CLIMB_LANDMARKS,buildSimulatedClimbGates} from './simulated-climb-gates.mjs';
+import {SIMULATED_CLIMB_LANDMARKS,buildSimulatedClimbGates} from './simulated-climb-gates.mjs?v=1';
 
 const REGIONS=['coast','sellaronda','france'];
 const ID=/^sim-[a-z0-9][a-z0-9-]{0,80}$/;

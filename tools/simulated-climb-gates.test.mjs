@@ -55,6 +55,13 @@ test('real simulation loader exposes gates to existing ride HUD; measured attemp
  assert(html.includes('if(SIM_ROUTE)return real.climbs;'),'warmup uses generated gate list');assert(html.includes('if(st.s>=LEN){updateWorldClimbDisplay(true);completeGardenaCourse();}'),'final gate is processed before ride finish');
 });
 
+test('virtual climbs and loader are versioned together in the offline shell',async()=>{
+ const [html,loader,sw]=await Promise.all(['../ride.html','../assets/simulated-routes.mjs','../sw.js'].map(p=>readFile(new URL(p,import.meta.url),'utf8')));
+ const imports=[...html.matchAll(/import\('\.\/assets\/(simulated-routes\.mjs\?v=\d+)'\)/g)].map(m=>m[1]);
+ assert.equal(imports.length,2);assert.equal(new Set(imports).size,1);assert(sw.includes('/assets/'+imports[0]));
+ const gate=loader.match(/from '\.\/(simulated-climb-gates\.mjs\?v=\d+)'/);assert(gate);assert(sw.includes('/assets/'+gate[1]));
+});
+
 test('a completed named virtual gate is rankable; teleport, wrong segment and incomplete attempts are not',async()=>{
  const [c]=await gates('sim-sellaronda-forward');const tracker=createClimbTracker([c]);const tick=(d,t,segmentId=c.segmentId)=>tracker.tick({progressMeters:d,elapsedSeconds:t,sampleElapsedSeconds:t,direction:'forward',lap:1,segmentId});
  tick(c.startMeters-1,0);assert.equal(tick(c.summitMeters+1,1).finished,null);tracker.reset();
