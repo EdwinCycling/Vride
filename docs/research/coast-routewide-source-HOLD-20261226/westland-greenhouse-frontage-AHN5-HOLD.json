@@ -1,0 +1,739 @@
+[
+  {
+    "BAG": "1783100000006800",
+    "heldStreet": 4,
+    "stableHistoricalCandidates": 2,
+    "rows": [
+      {
+        "station": 180.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 121,
+        "localP95": 0.17100000381469727,
+        "oldMedianNAP": 0.8189583420753479,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 181.5,
+        "oldFinite": 4,
+        "directFinite": 2,
+        "localOverlap": 130,
+        "localP95": 0.17100000381469727,
+        "oldMedianNAP": 0.6304999887943268,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 189.5,
+        "oldFinite": 3,
+        "directFinite": 1,
+        "localOverlap": 111,
+        "localP95": 0.10494998097419739,
+        "oldMedianNAP": 1.2374999523162842,
+        "stableHistoricalCandidate": true
+      },
+      {
+        "station": 190.5,
+        "oldFinite": 4,
+        "directFinite": 1,
+        "localOverlap": 107,
+        "localP95": 0.11349999904632568,
+        "oldMedianNAP": 1.215000033378601,
+        "stableHistoricalCandidate": true
+      }
+    ]
+  },
+  {
+    "BAG": "1783100000046652",
+    "heldStreet": 13,
+    "stableHistoricalCandidates": 0,
+    "rows": [
+      {
+        "station": 185.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 7,
+        "localP95": 0.033181715011596676,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 186.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 0,
+        "localP95": null,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 187.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 0,
+        "localP95": null,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 188.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 0,
+        "localP95": null,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 189.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 0,
+        "localP95": null,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 190.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 0,
+        "localP95": null,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 191.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 0,
+        "localP95": null,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 192.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 3,
+        "localP95": 0.037199974060058594,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 193.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 34,
+        "localP95": 0.04900002479553223,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 199.5,
+        "oldFinite": 1,
+        "directFinite": 1,
+        "localOverlap": 45,
+        "localP95": 0.054000020027160645,
+        "oldMedianNAP": 1.100000023841858,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 200.5,
+        "oldFinite": 1,
+        "directFinite": 1,
+        "localOverlap": 36,
+        "localP95": 0.07700002193450928,
+        "oldMedianNAP": 1.0880000591278076,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 201.5,
+        "oldFinite": 1,
+        "directFinite": 1,
+        "localOverlap": 40,
+        "localP95": 0.07700002193450928,
+        "oldMedianNAP": 1.1169999837875366,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 202.5,
+        "oldFinite": 0,
+        "directFinite": 1,
+        "localOverlap": 54,
+        "localP95": 0.07700002193450928,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      }
+    ]
+  },
+  {
+    "BAG": "1783100000047299",
+    "heldStreet": 16,
+    "stableHistoricalCandidates": 0,
+    "rows": [
+      {
+        "station": 270.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 49,
+        "localP95": 0.13319998979568454,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 271.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 14,
+        "localP95": 0.10249996185302734,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 272.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 6,
+        "localP95": 0.014624983072280884,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 273.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 6,
+        "localP95": 0.019100069999694824,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 274.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 3,
+        "localP95": 0.019786763191223144,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 275.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 12,
+        "localP95": 0.09385001659393306,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 276.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 37,
+        "localP95": 0.12666666507720947,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 285.5,
+        "oldFinite": 2,
+        "directFinite": 0,
+        "localOverlap": 63,
+        "localP95": 0.16070662736892688,
+        "oldMedianNAP": 1.1354999542236328,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 286.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 22,
+        "localP95": 0.16999995708465576,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 287.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 0,
+        "localP95": null,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 288.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 0,
+        "localP95": null,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 289.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 0,
+        "localP95": null,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 290.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 0,
+        "localP95": null,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 291.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 0,
+        "localP95": null,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 292.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 8,
+        "localP95": 0.13086250424385068,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 293.5,
+        "oldFinite": 0,
+        "directFinite": 0,
+        "localOverlap": 64,
+        "localP95": 0.08325004577636719,
+        "oldMedianNAP": null,
+        "stableHistoricalCandidate": false
+      }
+    ]
+  },
+  {
+    "BAG": "1783100000056081",
+    "heldStreet": 44,
+    "stableHistoricalCandidates": 1,
+    "rows": [
+      {
+        "station": 84.5,
+        "oldFinite": 3,
+        "directFinite": 4,
+        "localOverlap": 108,
+        "localP95": 0.10828578472137451,
+        "oldMedianNAP": 1.3250000476837158,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 85.5,
+        "oldFinite": 3,
+        "directFinite": 4,
+        "localOverlap": 105,
+        "localP95": 0.09456007480621335,
+        "oldMedianNAP": 1.350250005722046,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 86.5,
+        "oldFinite": 3,
+        "directFinite": 4,
+        "localOverlap": 102,
+        "localP95": 0.08463222980499249,
+        "oldMedianNAP": 1.374250054359436,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 87.5,
+        "oldFinite": 3,
+        "directFinite": 4,
+        "localOverlap": 101,
+        "localP95": 0.06237494945526123,
+        "oldMedianNAP": 1.4010000228881836,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 88.5,
+        "oldFinite": 2,
+        "directFinite": 4,
+        "localOverlap": 106,
+        "localP95": 0.06237494945526123,
+        "oldMedianNAP": 1.382200002670288,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 89.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 107,
+        "localP95": 0.09570002555847168,
+        "oldMedianNAP": 1.4463332891464233,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 90.5,
+        "oldFinite": 3,
+        "directFinite": 4,
+        "localOverlap": 111,
+        "localP95": 0.09570002555847168,
+        "oldMedianNAP": 1.3615000247955322,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 91.5,
+        "oldFinite": 3,
+        "directFinite": 4,
+        "localOverlap": 111,
+        "localP95": 0.09570002555847168,
+        "oldMedianNAP": 1.3860000371932983,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 92.5,
+        "oldFinite": 3,
+        "directFinite": 4,
+        "localOverlap": 119,
+        "localP95": 0.08677847385406494,
+        "oldMedianNAP": 1.3553333282470703,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 93.5,
+        "oldFinite": 3,
+        "directFinite": 4,
+        "localOverlap": 135,
+        "localP95": 0.08664274215698242,
+        "oldMedianNAP": 1.371000051498413,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 94.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 152,
+        "localP95": 0.08664274215698242,
+        "oldMedianNAP": 1.4131249785423279,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 95.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 157,
+        "localP95": 0.08341658115386963,
+        "oldMedianNAP": 1.4282000064849854,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 96.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 156,
+        "localP95": 0.04811108112335205,
+        "oldMedianNAP": 1.3980833292007446,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 97.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 158,
+        "localP95": 0.05028815865516671,
+        "oldMedianNAP": 1.3975000381469727,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 98.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 149,
+        "localP95": 0.04806668758392334,
+        "oldMedianNAP": 1.3429999947547913,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 99.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 148,
+        "localP95": 0.04800009727478027,
+        "oldMedianNAP": 1.3793750405311584,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 100.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 155,
+        "localP95": 0.04800009727478027,
+        "oldMedianNAP": 1.4102500081062317,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 101.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 170,
+        "localP95": 0.05791713595390319,
+        "oldMedianNAP": 1.3768999576568604,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 102.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 154,
+        "localP95": 0.09724954366683958,
+        "oldMedianNAP": 1.3826250433921814,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 103.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 89,
+        "localP95": 0.10026669502258301,
+        "oldMedianNAP": 1.3601000308990479,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 104.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 139,
+        "localP95": 0.10026669502258301,
+        "oldMedianNAP": 1.4603333473205566,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 105.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 158,
+        "localP95": 0.09632118940353396,
+        "oldMedianNAP": 1.34975004196167,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 106.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 166,
+        "localP95": 0.050758302211761475,
+        "oldMedianNAP": 1.3984999656677246,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 107.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 164,
+        "localP95": 0.05019998550415039,
+        "oldMedianNAP": 1.4053333401679993,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 108.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 165,
+        "localP95": 0.0501028299331665,
+        "oldMedianNAP": 1.3910000324249268,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 109.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 173,
+        "localP95": 0.04275448322296145,
+        "oldMedianNAP": 1.4267500042915344,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 110.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 182,
+        "localP95": 0.048318195343017456,
+        "oldMedianNAP": 1.4363666772842407,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 111.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 167,
+        "localP95": 0.05105721950531006,
+        "oldMedianNAP": 1.4451749920845032,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 112.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 167,
+        "localP95": 0.07756114006042478,
+        "oldMedianNAP": 1.4392499923706055,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 113.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 169,
+        "localP95": 0.09233331680297852,
+        "oldMedianNAP": 1.4024583101272583,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 114.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 169,
+        "localP95": 0.0784444808959961,
+        "oldMedianNAP": 1.4116249680519104,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 115.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 170,
+        "localP95": 0.042266714572906434,
+        "oldMedianNAP": 1.4157500267028809,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 116.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 168,
+        "localP95": 0.041499972343444824,
+        "oldMedianNAP": 1.3868333101272583,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 145.5,
+        "oldFinite": 3,
+        "directFinite": 1,
+        "localOverlap": 110,
+        "localP95": 0.20450007915496826,
+        "oldMedianNAP": 1.2130000591278076,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 180.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 149,
+        "localP95": 0.15096669197082505,
+        "oldMedianNAP": 1.3513750433921814,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 181.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 149,
+        "localP95": 0.16066670417785645,
+        "oldMedianNAP": 1.3601250052452087,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 182.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 154,
+        "localP95": 0.1748332977294922,
+        "oldMedianNAP": 1.3576666712760925,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 183.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 158,
+        "localP95": 0.1748332977294922,
+        "oldMedianNAP": 1.3849999904632568,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 184.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 160,
+        "localP95": 0.07975006103515625,
+        "oldMedianNAP": 1.3773332834243774,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 185.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 143,
+        "localP95": 0.08109996318817139,
+        "oldMedianNAP": 1.3259583711624146,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 186.5,
+        "oldFinite": 4,
+        "directFinite": 2,
+        "localOverlap": 124,
+        "localP95": 0.08124995231628418,
+        "oldMedianNAP": 1.269166648387909,
+        "stableHistoricalCandidate": true
+      },
+      {
+        "station": 189.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 148,
+        "localP95": 0.16274988651275635,
+        "oldMedianNAP": 1.378100037574768,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 190.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 158,
+        "localP95": 0.10317496657371523,
+        "oldMedianNAP": 1.3772249817848206,
+        "stableHistoricalCandidate": false
+      },
+      {
+        "station": 191.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 164,
+        "localP95": 0.11166656017303467,
+        "oldMedianNAP": 1.372124969959259,
+        "stableHistoricalCandidate": false
+      }
+    ]
+  },
+  {
+    "BAG": "1783100000056090",
+    "heldStreet": 1,
+    "stableHistoricalCandidates": 0,
+    "rows": [
+      {
+        "station": 159.5,
+        "oldFinite": 4,
+        "directFinite": 4,
+        "localOverlap": 159,
+        "localP95": 0.3825686275959013,
+        "oldMedianNAP": 1.043416678905487,
+        "stableHistoricalCandidate": false
+      }
+    ]
+  }
+]

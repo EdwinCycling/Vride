@@ -1,0 +1,82 @@
+[
+  {
+    "BAG": "1783100000046652",
+    "officialSource": "https://api.3dbag.nl/collections/pand/items/NL.IMBAG.Pand.1783100000046652",
+    "license": "CC-BY-4.0",
+    "sourceDocs": "https://docs.3dbag.nl/en/delivery/webservices/",
+    "status": 200,
+    "bytes": 6600,
+    "sha256": "3f3a5b8dd8a81983700e40d2cdabfed34bc870e8bbe23a85587e617516b6cce7",
+    "localFile": "1783100000046652.json",
+    "topKeys": [
+      "feature",
+      "id",
+      "links",
+      "metadata"
+    ]
+  },
+  {
+    "BAG": "1783100000047299",
+    "officialSource": "https://api.3dbag.nl/collections/pand/items/NL.IMBAG.Pand.1783100000047299",
+    "license": "CC-BY-4.0",
+    "sourceDocs": "https://docs.3dbag.nl/en/delivery/webservices/",
+    "status": 200,
+    "bytes": 6568,
+    "sha256": "d5011bdad9d9e9c0e47f1e91c23e58da18f6bedb921622bf80edf581cc8b46c6",
+    "localFile": "1783100000047299.json",
+    "topKeys": [
+      "feature",
+      "id",
+      "links",
+      "metadata"
+    ]
+  },
+  {
+    "BAG": "1783100000006800",
+    "officialSource": "https://api.3dbag.nl/collections/pand/items/NL.IMBAG.Pand.1783100000006800",
+    "license": "CC-BY-4.0",
+    "sourceDocs": "https://docs.3dbag.nl/en/delivery/webservices/",
+    "status": 200,
+    "bytes": 6440,
+    "sha256": "12a9932155e18e7ac76df87555ee06472cdcc6720094d73c14043255b98a3399",
+    "localFile": "1783100000006800.json",
+    "topKeys": [
+      "feature",
+      "id",
+      "links",
+      "metadata"
+    ]
+  },
+  {
+    "BAG": "1783100000056090",
+    "officialSource": "https://api.3dbag.nl/collections/pand/items/NL.IMBAG.Pand.1783100000056090",
+    "license": "CC-BY-4.0",
+    "sourceDocs": "https://docs.3dbag.nl/en/delivery/webservices/",
+    "status": 200,
+    "bytes": 7230,
+    "sha256": "7ba52dd1e7f7494f43f1db6d5d0cc10e0e92eb91535394a3fd03ae17824a75ec",
+    "localFile": "1783100000056090.json",
+    "topKeys": [
+      "feature",
+      "id",
+      "links",
+      "metadata"
+    ]
+  },
+  {
+    "BAG": "1783100000056081",
+    "officialSource": "https://api.3dbag.nl/collections/pand/items/NL.IMBAG.Pand.1783100000056081",
+    "license": "CC-BY-4.0",
+    "sourceDocs": "https://docs.3dbag.nl/en/delivery/webservices/",
+    "status": 200,
+    "bytes": 7264,
+    "sha256": "9017786caa193fe61437a043cbf33a0c670b8f9fc3eeb1d0fbc270003a4f63b0",
+    "localFile": "1783100000056081.json",
+    "topKeys": [
+      "feature",
+      "id",
+      "links",
+      "metadata"
+    ]
+  }
+]

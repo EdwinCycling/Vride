@@ -1,0 +1,302 @@
+[
+  {
+    "BAG": "1783100000006800",
+    "officialSource": "https://archive.3dbag.nl/v20250903/api/features/collections/pand/items/NL.IMBAG.Pand.1783100000006800",
+    "sourceMetadata": {
+      "referenceSystem": "https://www.opengis.net/def/crs/EPSG/0/7415"
+    },
+    "activeBGTIoU": 0.9994826665496053,
+    "sourceFootprintM2": 4006.1923829987413,
+    "BGTareaM2": 4005.967633677099,
+    "roadShoulderClearanceM": 15.306926086931895,
+    "baseNAP": 1.2150004806518553,
+    "roofOfficialNAP": 4.699000480651855,
+    "roofDSM2026FinitePct": 100.0,
+    "roofDSM2026NAP": [
+      4.182000160217285,
+      4.39900016784668,
+      4.752999782562256,
+      5.105000019073486,
+      5.271999835968018
+    ],
+    "roofAbsDSMvsOfficialM": [
+      4.76837158203125e-07,
+      0.01999950408935547,
+      0.1960005760192871,
+      0.4069995880126953,
+      0.5729994773864746
+    ],
+    "roofDSMvsOfficialSignedM": [
+      -0.5170001983642578,
+      -0.3000001907348633,
+      0.05399942398071289,
+      0.40599966049194336,
+      0.5729994773864746
+    ],
+    "terrainRingFinitePct": 83.36996336996337,
+    "terrainRingNAP": [
+      0.5333750247955322,
+      1.0060600221157074,
+      1.3199071288108826,
+      1.628028619289398,
+      1.8743749856948853
+    ],
+    "groundBaseDiffAbsM": [
+      4.76837158203125e-07,
+      0.011632990837097169,
+      0.16119998693466187,
+      0.43504339158535,
+      0.681625485420227
+    ],
+    "perimeterLengthM": 273.47667392392435,
+    "perimeterSupportedSamples": 194,
+    "perimeterSignedDeltaM": [
+      -0.6400004925727842,
+      -0.1508546533584593,
+      0.10421380376815814,
+      0.3468297061920168,
+      0.44789954996109027
+    ],
+    "sourceAttribution": "3DBAG (TU Delft / 3D geoinformation), CC-BY 4.0; official AHN6 2026 NAP and active BGT public source"
+  },
+  {
+    "BAG": "1783100000046652",
+    "officialSource": "https://archive.3dbag.nl/v20250903/api/features/collections/pand/items/NL.IMBAG.Pand.1783100000046652",
+    "sourceMetadata": {
+      "referenceSystem": "https://www.opengis.net/def/crs/EPSG/0/7415"
+    },
+    "activeBGTIoU": 0.9997763271578965,
+    "sourceFootprintM2": 12316.792187000636,
+    "BGTareaM2": 12316.829989778973,
+    "roadShoulderClearanceM": 13.311634772921005,
+    "baseNAP": 0.7830002021789554,
+    "roofOfficialNAP": 4.387000202178956,
+    "roofDSM2026FinitePct": 99.90697674418605,
+    "roofDSM2026NAP": [
+      0.9950000047683716,
+      3.9149999618530273,
+      4.328999996185303,
+      4.739999771118164,
+      5.001999855041504
+    ],
+    "roofAbsDSMvsOfficialM": [
+      0.0,
+      0.01699972152709961,
+      0.1960000991821289,
+      0.47300004959106445,
+      3.392000198364258
+    ],
+    "roofDSMvsOfficialSignedM": [
+      -3.392000198364258,
+      -0.4720001220703125,
+      -0.05800008773803711,
+      0.3529996871948242,
+      0.6149997711181641
+    ],
+    "terrainRingFinitePct": 95.77464788732394,
+    "terrainRingNAP": [
+      0.5379999876022339,
+      0.8347885400056839,
+      0.9721009731292725,
+      1.0828452229499816,
+      1.1790000200271606
+    ],
+    "groundBaseDiffAbsM": [
+      0.0007145404815673828,
+      0.05287830233573914,
+      0.18911778926849365,
+      0.29984499216079713,
+      0.3959997892379761
+    ],
+    "perimeterLengthM": 497.48896428057856,
+    "perimeterSupportedSamples": 453,
+    "perimeterSignedDeltaM": [
+      -0.13242876648902924,
+      0.07384979009628265,
+      0.1713450241088864,
+      0.29739728450775116,
+      0.3693331766128537
+    ],
+    "sourceAttribution": "3DBAG (TU Delft / 3D geoinformation), CC-BY 4.0; official AHN6 2026 NAP and active BGT public source"
+  },
+  {
+    "BAG": "1783100000047299",
+    "officialSource": "https://archive.3dbag.nl/v20250903/api/features/collections/pand/items/NL.IMBAG.Pand.1783100000047299",
+    "sourceMetadata": {
+      "referenceSystem": "https://www.opengis.net/def/crs/EPSG/0/7415"
+    },
+    "activeBGTIoU": 0.9998095364872872,
+    "sourceFootprintM2": 8085.347870499832,
+    "BGTareaM2": 8085.483331393234,
+    "roadShoulderClearanceM": 12.77147048007876,
+    "baseNAP": 0.7500002021789554,
+    "roofOfficialNAP": 5.714000202178956,
+    "roofDSM2026FinitePct": 98.32640062394384,
+    "roofDSM2026NAP": [
+      3.7950000762939453,
+      5.260000228881836,
+      5.660999774932861,
+      6.065999984741211,
+      6.257999897003174
+    ],
+    "roofAbsDSMvsOfficialM": [
+      0.0,
+      0.021000385284423828,
+      0.22600030899047852,
+      0.45599994659423826,
+      1.9190001487731934
+    ],
+    "roofDSMvsOfficialSignedM": [
+      -1.9190001487731934,
+      -0.45399999618530273,
+      -0.053000450134277344,
+      0.35199975967407227,
+      0.5439996719360352
+    ],
+    "terrainRingFinitePct": 88.6706258565555,
+    "terrainRingNAP": [
+      0.41850000619888306,
+      0.7414444088935852,
+      0.9821428656578064,
+      1.107866644859314,
+      1.2130000591278076
+    ],
+    "groundBaseDiffAbsM": [
+      0.00016683340072631836,
+      0.02422201633453369,
+      0.2329998016357422,
+      0.35786646604537964,
+      0.4629998803138733
+    ],
+    "perimeterLengthM": 397.7543967300893,
+    "perimeterSupportedSamples": 341,
+    "perimeterSignedDeltaM": [
+      -0.15600022029876737,
+      0.01531232047080966,
+      0.22820684957504245,
+      0.34089980173110934,
+      0.44649974155426
+    ],
+    "sourceAttribution": "3DBAG (TU Delft / 3D geoinformation), CC-BY 4.0; official AHN6 2026 NAP and active BGT public source"
+  },
+  {
+    "BAG": "1783100000056081",
+    "officialSource": "https://archive.3dbag.nl/v20250903/api/features/collections/pand/items/NL.IMBAG.Pand.1783100000056081",
+    "sourceMetadata": {
+      "referenceSystem": "https://www.opengis.net/def/crs/EPSG/0/7415"
+    },
+    "activeBGTIoU": 0.9997274720661073,
+    "sourceFootprintM2": 16815.368686001864,
+    "BGTareaM2": 16815.25761955292,
+    "roadShoulderClearanceM": 15.941083791821264,
+    "baseNAP": 0.8190004806518553,
+    "roofOfficialNAP": 4.769000480651855,
+    "roofDSM2026FinitePct": 96.91084928359645,
+    "roofDSM2026NAP": [
+      1.1100000143051147,
+      4.223400020599366,
+      4.659999847412109,
+      5.070000171661377,
+      5.8979997634887695
+    ],
+    "roofAbsDSMvsOfficialM": [
+      4.76837158203125e-07,
+      0.023999691009521484,
+      0.21499967575073242,
+      0.5460004806518555,
+      3.6590003967285156
+    ],
+    "roofDSMvsOfficialSignedM": [
+      -3.6590003967285156,
+      -0.5456005096435546,
+      -0.10900068283081055,
+      0.30099964141845703,
+      1.1289992332458496
+    ],
+    "terrainRingFinitePct": 91.04620541058176,
+    "terrainRingNAP": [
+      0.3149999976158142,
+      0.45418748855590824,
+      1.0730000734329224,
+      1.422811448574066,
+      1.5185714960098267
+    ],
+    "groundBaseDiffAbsM": [
+      4.76837158203125e-07,
+      0.029820376634597783,
+      0.2792004942893982,
+      0.603810966014862,
+      0.6995710134506226
+    ],
+    "perimeterLengthM": 717.2860312382785,
+    "perimeterSupportedSamples": 669,
+    "perimeterSignedDeltaM": [
+      -0.35318799126148204,
+      -0.20638381350040416,
+      0.2482852954864504,
+      0.5905443568229678,
+      0.6416245718002321
+    ],
+    "sourceAttribution": "3DBAG (TU Delft / 3D geoinformation), CC-BY 4.0; official AHN6 2026 NAP and active BGT public source"
+  },
+  {
+    "BAG": "1783100000056090",
+    "officialSource": "https://archive.3dbag.nl/v20250903/api/features/collections/pand/items/NL.IMBAG.Pand.1783100000056090",
+    "sourceMetadata": {
+      "referenceSystem": "https://www.opengis.net/def/crs/EPSG/0/7415"
+    },
+    "activeBGTIoU": 0.9997217696454691,
+    "sourceFootprintM2": 12341.774289000756,
+    "BGTareaM2": 12341.892962243905,
+    "roadShoulderClearanceM": 17.32386216056408,
+    "baseNAP": 0.7160004806518552,
+    "roofOfficialNAP": 4.381000480651855,
+    "roofDSM2026FinitePct": 99.99364797052658,
+    "roofDSM2026NAP": [
+      3.2190001010894775,
+      3.9489998817443848,
+      4.328000068664551,
+      4.703999996185303,
+      5.877999782562256
+    ],
+    "roofAbsDSMvsOfficialM": [
+      4.76837158203125e-07,
+      0.019000530242919922,
+      0.22299957275390625,
+      0.4360005855560303,
+      1.4969992637634277
+    ],
+    "roofDSMvsOfficialSignedM": [
+      -1.1620004177093506,
+      -0.43200063705444336,
+      -0.053000450134277344,
+      0.3229994773864746,
+      1.4969992637634277
+    ],
+    "terrainRingFinitePct": 88.58678469807145,
+    "terrainRingNAP": [
+      0.30000001192092896,
+      0.5302066713571548,
+      1.0522708892822266,
+      1.3994436621665955,
+      1.5326000452041626
+    ],
+    "groundBaseDiffAbsM": [
+      0.0008186697959899902,
+      0.05718983709812164,
+      0.3416827917098999,
+      0.6834431648254394,
+      0.8165995478630066
+    ],
+    "perimeterLengthM": 540.9432569938537,
+    "perimeterSupportedSamples": 505,
+    "perimeterSignedDeltaM": [
+      -0.17584770739078492,
+      0.028084580898285225,
+      0.32924951791763335,
+      0.6898870277404787,
+      0.793261961936951
+    ],
+    "sourceAttribution": "3DBAG (TU Delft / 3D geoinformation), CC-BY 4.0; official AHN6 2026 NAP and active BGT public source"
+  }
+]
