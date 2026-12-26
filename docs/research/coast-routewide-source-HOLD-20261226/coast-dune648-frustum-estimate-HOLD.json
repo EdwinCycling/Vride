@@ -1,0 +1,125 @@
+{
+  "status": "CPU camera-frustum estimate, not actual GPU draw count or proof",
+  "poses": [
+    {
+      "mode": "native",
+      "reverse": false,
+      "sourceStation": 32680,
+      "expectedVisibleTriangles": 848839,
+      "totalTriangles": 1346126,
+      "expectedDrawMeshes": 29,
+      "expectedVisibleScrubTriangles": 421440,
+      "expectedVisibleScrubMeshes": 1
+    },
+    {
+      "mode": "native",
+      "reverse": false,
+      "sourceStation": 32994,
+      "expectedVisibleTriangles": 736933,
+      "totalTriangles": 1346126,
+      "expectedDrawMeshes": 25,
+      "expectedVisibleScrubTriangles": 421440,
+      "expectedVisibleScrubMeshes": 1
+    },
+    {
+      "mode": "native",
+      "reverse": false,
+      "sourceStation": 33060,
+      "expectedVisibleTriangles": 640872,
+      "totalTriangles": 1346126,
+      "expectedDrawMeshes": 17,
+      "expectedVisibleScrubTriangles": 421440,
+      "expectedVisibleScrubMeshes": 1
+    },
+    {
+      "mode": "native",
+      "reverse": true,
+      "sourceStation": 32680,
+      "expectedVisibleTriangles": 765141,
+      "totalTriangles": 1346126,
+      "expectedDrawMeshes": 23,
+      "expectedVisibleScrubTriangles": 421440,
+      "expectedVisibleScrubMeshes": 1
+    },
+    {
+      "mode": "native",
+      "reverse": true,
+      "sourceStation": 32994,
+      "expectedVisibleTriangles": 859732,
+      "totalTriangles": 1346126,
+      "expectedDrawMeshes": 31,
+      "expectedVisibleScrubTriangles": 421440,
+      "expectedVisibleScrubMeshes": 1
+    },
+    {
+      "mode": "native",
+      "reverse": true,
+      "sourceStation": 33060,
+      "expectedVisibleTriangles": 826263,
+      "totalTriangles": 1346126,
+      "expectedDrawMeshes": 31,
+      "expectedVisibleScrubTriangles": 421440,
+      "expectedVisibleScrubMeshes": 1
+    },
+    {
+      "mode": "static",
+      "reverse": false,
+      "sourceStation": 32680,
+      "expectedVisibleTriangles": 570519,
+      "totalTriangles": 1110974,
+      "expectedDrawMeshes": 67,
+      "expectedVisibleScrubTriangles": 183552,
+      "expectedVisibleScrubMeshes": 39
+    },
+    {
+      "mode": "static",
+      "reverse": false,
+      "sourceStation": 32994,
+      "expectedVisibleTriangles": 384829,
+      "totalTriangles": 1110974,
+      "expectedDrawMeshes": 56,
+      "expectedVisibleScrubTriangles": 105000,
+      "expectedVisibleScrubMeshes": 32
+    },
+    {
+      "mode": "static",
+      "reverse": false,
+      "sourceStation": 33060,
+      "expectedVisibleTriangles": 234000,
+      "totalTriangles": 1110974,
+      "expectedDrawMeshes": 37,
+      "expectedVisibleScrubTriangles": 41160,
+      "expectedVisibleScrubMeshes": 21
+    },
+    {
+      "mode": "static",
+      "reverse": true,
+      "sourceStation": 32680,
+      "expectedVisibleTriangles": 370313,
+      "totalTriangles": 1110974,
+      "expectedDrawMeshes": 49,
+      "expectedVisibleScrubTriangles": 66516,
+      "expectedVisibleScrubMeshes": 27
+    },
+    {
+      "mode": "static",
+      "reverse": true,
+      "sourceStation": 32994,
+      "expectedVisibleTriangles": 584068,
+      "totalTriangles": 1110974,
+      "expectedDrawMeshes": 69,
+      "expectedVisibleScrubTriangles": 186288,
+      "expectedVisibleScrubMeshes": 39
+    },
+    {
+      "mode": "static",
+      "reverse": true,
+      "sourceStation": 33060,
+      "expectedVisibleTriangles": 515415,
+      "totalTriangles": 1110974,
+      "expectedDrawMeshes": 66,
+      "expectedVisibleScrubTriangles": 150144,
+      "expectedVisibleScrubMeshes": 36
+    }
+  ]
+}
