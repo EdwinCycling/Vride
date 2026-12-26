@@ -306,7 +306,7 @@ body.climb-card-occupies:not(.world-race-active) #rideHudDock #onlineRidersPanel
  #rideHudDock #metrics:not(.sidebar) .metric-group-title {display:none;}
 }
 
-#rideHudDock .ride-dock-info {overflow:clip;}
+#rideHudDock .ride-dock-info {overflow:clip;gap:clamp(5px,.7vw,10px);}
 #rideHudDock .ride-dock-info #metrics {
   display:grid!important;grid-template-columns:repeat(var(--metric-columns,3),minmax(0,1fr))!important;
   gap:5px!important;align-content:start;overflow:clip!important;
@@ -314,6 +314,7 @@ body.climb-card-occupies:not(.world-race-active) #rideHudDock #onlineRidersPanel
 }
 #rideHudDock .ride-dock-info #metrics .metric-group {display:contents!important;}
 #rideHudDock .ride-dock-info #metrics .metric-group-title {display:none!important;}
+#rideHudDock .ride-dock-info #metrics.has-room-for-groups {gap:3px!important;}
 #rideHudDock .ride-dock-info #metrics.has-room-for-groups .metric-group-title {
   display:flex!important;grid-column:1/-1;margin:0;padding:2px 3px;color:#e5efb9;
   font-size:10px;line-height:1.2;align-items:center;gap:4px;

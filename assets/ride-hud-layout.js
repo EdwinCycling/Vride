@@ -98,6 +98,7 @@ export function mountRideHudLayout() {
   }).observe(metrics,{childList:true});
   const sizes=new ResizeObserver(scheduleFit);
   sizes.observe(dock.querySelector('.ride-dock-body'));
+  if(metrics)sizes.observe(metrics);
   for(const id of ['windRose','zoneHud','timeTrialHud','trackLapHud']){
     const node=document.getElementById(id);if(node)sizes.observe(node);
   }
