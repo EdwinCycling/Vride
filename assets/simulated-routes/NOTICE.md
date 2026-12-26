@@ -140,3 +140,19 @@ representative infill. Local dry-ground sand coloration and rooted slope grass
 follow the existing simulated DEM/cut mesh; no source elevations, source road,
 water levels or measured dune survey are imported. Reproduce the compact source
 with `node tools/build-simulated-dune-context.mjs --check`.
+
+## Croix de Fer summit cross in the virtual ride
+
+The location of the historic wayside cross is OpenStreetMap node 2321104224,
+version 4 (2026-02-10), 45.2277116 N, 6.2030793 E, verified from the official
+public node API https://api.openstreetmap.org/api/0.6/node/2321104224.
+OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright.
+Heritage reference PA73000006: https://pop.culture.gouv.fr/notice/merimee/PA73000006.
+The existing independent vRide 3D model is reused unchanged, with the original
+shape reference Florian Pépellin, “Croix et socle du col de la Croix de Fer.JPG”,
+CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Croix_et_socle_du_col_de_la_Croix_de_Fer.JPG,
+https://creativecommons.org/licenses/by-sa/3.0/. No photograph is redistributed.
+Only the mapped horizontal point is transferred; terrain-fitting plinth and
+original representative model are visual only, not a measured survey of the
+monument dimensions/orientation. No source road, elevation, collision,
+trainer behavior or native source release gates change.
