@@ -1,0 +1,20 @@
+{
+  "status": "HOLD_EXACT_SHOULDER_MATERIAL_PARTITION_NO_RUNTIME",
+  "sourceSection": "F32512..33160",
+  "parentShoulderTriangleCount": 5184,
+  "clippedTriangleCounts": {
+    "wegdeel|fietspad|gesloten verharding": 12491,
+    "begroeidterreindeel|None|duin": 12405,
+    "wegdeel|voetpad|half verhard": 96
+  },
+  "sourceOwnerAreasM2": {
+    "wegdeel|fietspad|gesloten verharding": 13.01421137010922,
+    "begroeidterreindeel|None|duin": 320.34338649681507,
+    "wegdeel|voetpad|half verhard": 3.6942872866293954
+  },
+  "originalShoulderAreaM2": 337.05188515350346,
+  "clippedShoulderAreaM2": 337.05188515355366,
+  "areaResidualM2": 5.019273885409348e-11,
+  "worstParentTriangleAreaResidualM2": 1.778366343074822e-11,
+  "geometryRule": "each source-owned fragment triangulated inside exact existing source shoulder triangle; heights evaluated by same parent affine triangle; no new height, no shoulder expansion; no render until actual terrain cut/contact and seams tested"
+}
