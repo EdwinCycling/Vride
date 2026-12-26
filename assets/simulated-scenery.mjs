@@ -5,7 +5,7 @@ const rand=(a,b,c=0)=>{
  n=Math.imul(n^(n>>>16),0x21f0aaad);n=Math.imul(n^(n>>>15),0x735a2d97);
  return ((n^(n>>>15))>>>0)/4294967296;
 };
-export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,clearance=()=>true}){
+export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,pineGeometry=null,clearance=()=>true}){
  const group=new THREE.Group();group.name='Virtual roadside landscape';scene.add(group);
  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
  const colorize=(geometry,color)=>{
@@ -37,8 +37,9 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
   broad.push(crown(x,y,z,1.55,1.65,1.55,[0x658442,0x52753b,0x758b43][i%3],i));
  }
  broad.push(crown(0,7.1,0,1.9,1.75,1.9,0x708d48,77));
- const pine=[beam([0,-.25,0],[0,9.3,0],.22,.05,0x705239)];
- for(let i=0;i<6;i++){
+ const sellaPine=region==='sellaronda'&&typeof pineGeometry==='function'?pineGeometry:null;
+ const pine=sellaPine?null:[beam([0,-.25,0],[0,9.3,0],.22,.05,0x705239)];
+ if(pine)for(let i=0;i<6;i++){
   const radius=2.35-i*.31,g=new THREE.ConeGeometry(radius,2.6-i*.12,9,2);
   g.rotateY(i*.61);g.translate(Math.sin(i*2)*.12,3.0+i*1.14,Math.cos(i*2)*.12);
   pine.push(colorize(g,[0x42633a,0x4d7041,0x3f6038][i%3]));
@@ -61,7 +62,7 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
   g.setAttribute('position',new THREE.Float32BufferAttribute([x,3.56,-2.5,x,3.56,2.5,x,5.25,0],3));
   g.computeVertexNormals();house.push(colorize(g,0xb7a58b));
  }
- const geometries={broad:mergeGeometries(broad),pine:mergeGeometries(pine),rock,shrub:mergeGeometries(shrub),house:mergeGeometries(house)};
+ const geometries={broad:mergeGeometries(broad),pine:sellaPine?sellaPine(THREE,detail):mergeGeometries(pine),rock,shrub:mergeGeometries(shrub),house:mergeGeometries(house)};
  if(Object.values(geometries).some(g=>!g))throw Error('Virtuele landschapsgeometrie ontbreekt');
  const tiles=new Map(),occupied=new Map(),cell=420,limit=points.length;
  const occupancyKey=(x,z)=>Math.floor(x/20)+':'+Math.floor(z/20);

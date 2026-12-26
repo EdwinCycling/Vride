@@ -6,6 +6,8 @@ const destination = path.join(root, 'output', 'netlify-public');
 // Route picker gates are a compact projection of the executable virtual courses.
 // Reject stale generated gates before packaging anything for public delivery.
 require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'build-simulated-route-climbs.mjs'), '--check'], { stdio: 'inherit' });
+// Source-aligned Sella village scenery must exactly regenerate from held public BZ packets.
+require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'build-simulated-sella-valley.mjs'), '--check'], { stdio: 'inherit' });
 if (path.dirname(destination) !== path.join(root, 'output')) throw new Error('Invalid output path');
 fs.rmSync(destination, { recursive: true, force: true });
 fs.mkdirSync(destination, { recursive: true });

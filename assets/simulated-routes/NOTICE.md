@@ -168,3 +168,21 @@ external weather service, GPS activity, ride data or source road is used.
 The user can turn off the scenario in the existing virtual-weather controls;
 explicitly choosing their own virtual weather overrides it. Wind and trainer
 behavior remain unchanged.
+
+## Sellaronda source-aligned village and alpine forest context
+
+The existing held public `sellaronda/bz-east-detail.json` and
+`bz-west-detail.json` supply representative architecture on actual mapped
+footprints and representative vegetation constrained by official land-cover.
+Source: Provincia Autonoma di Bolzano, [INSPIRE Buildings](https://data.civis.bz.it/dataset/inspire-edifici-buildings), CC0;
+[Real Land Use Map 1:10,000](https://data.civis.bz.it/dataset/carta-delluso-del-suolo-1-10-000), CC0.
+The original public OSM source offer (OpenStreetMap contributors, ODbL 1.0)
+provides the Gardena/Colfosco/Corvara node identities and horizontal anchors.
+`assets/simulated-sella-valley-source.mjs` stores exact packet/source/offer
+hashes and a bounded subset. Source wall/roof x/z retained; absolute source
+height removed and representative geometry vertically grounded on actual
+virtual terrain with bounded foundation edges. Facades, roof material and
+plant sizes are representative authored models, not individual surveyed
+buildings, tree locations or current heights. The source previews remain held;
+no source road Z, terrain, bridge, ride access, trainer or collision proof is
+transferred. No actual terrain/road/profile or world graph is altered.

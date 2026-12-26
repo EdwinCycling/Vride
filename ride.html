@@ -5044,7 +5044,7 @@ if (WORLD_ROUTE) {
 }
 let updateSimulatedScenery=()=>{};
 if(SIM_ROUTE){
-  const scenery=await import('./assets/simulated-scenery.mjs'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
+  const scenery=await import('./assets/simulated-scenery.mjs?v=2'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
   const plan=structures.planSimulatedBridges(rows,meshH);
   const rowAt=p=>Math.round(simulatedStations.rowAtStation(p.segmentProgressMeters));
   const supports=buildStelvioRoadSupports({samples:rows,index,groundHeight:meshH,additionalIds:['simulated'],
@@ -5089,20 +5089,27 @@ if(SIM_ROUTE){
   const pordoiModule=real.terrainOriginEPSG25832?await import('./assets/simulated-pordoi.mjs?v=1'):null;
   const pordoiPlan=pordoiModule?.planSimulatedPordoi({origin:real.terrainOriginEPSG25832,road:real.road,stations:simulatedStations,nearest:index.nearest,ground:meshH,clearance:outsideCut});
   const pordoi=pordoiPlan?pordoiModule.mountSimulatedPordoi(THREE,scene,pordoiPlan):null;
+  // The held BZ preview supplies only attributed source-aligned visual scenery.
+  // Its road/ground/bridges and all private QA activation gates remain unchanged.
+  const sellaValleyModule=real.terrainOriginEPSG25832?await import('./assets/simulated-sella-valley.mjs?v=1'):null;
+  const sellaValleyPlan=sellaValleyModule?.planSimulatedSellaValley({origin:real.terrainOriginEPSG25832,nearest:index.nearest,ground:meshH,clearance:outsideCut,detail:settings.graphicsDetail});
+  const sellaValley=sellaValleyPlan&&(sellaValleyPlan.buildings.length||sellaValleyPlan.plants.length)?sellaValleyModule.mountSimulatedSellaValley(THREE,scene,sellaValleyPlan,{document,nearTreeLOD}):null;
+  if(sellaValley){$('credit').append(document.createTextNode(' | Provincia Autonoma di Bolzano: INSPIRE Buildings & land use CC0 (representative scenery)'));addEventListener('pagehide',event=>{if(!event.persisted)sellaValley.dispose();});}
   const duneGrassPlan=duneCover?duneModule.planSimulatedDuneGrass({cover:duneCover,ground:meshH,nearest:index.nearest,clearance:outsideCut,detail:settings.graphicsDetail}):null;
   if(duneGrassPlan&&duneFacePlan){duneGrassPlan.stats.cutPlants=duneFacePlan.plants.length;duneGrassPlan.plants.push(...duneFacePlan.plants);}
   const duneGrass=duneGrassPlan?duneModule.mountSimulatedDuneGrass(THREE,scene,duneGrassPlan):null;
   const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:P,nearest:index.nearest,ground:meshH,
-    region:real.simulation.region,detail:settings.graphicsDetail,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!pordoiPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
-  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);duneGrass?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
+    region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
+  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);duneGrass?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
   if(testTrainerEnabled&&huezPlan)window.vrideSimulatedHuezVisualQa=()=>({anchorM:huezPlan.anchorM,center:huezPlan.center,stats:huez.stats(),actors:huezPlan.actors.map(({x,y,z,offset,footGround})=>({x,y,z,offset,footGround})),church:huezPlan.church?{ring:huezPlan.church.ring,grounds:huezPlan.church.grounds,roofMin:huezPlan.church.roofMin}:null});
   if(testTrainerEnabled&&croixMonumentPlan)window.vrideSimulatedCroixMonumentQa=()=>({x:croixMonumentPlan.x,z:croixMonumentPlan.z,anchorM:croixMonumentPlan.anchorM,anchorDistanceM:croixMonumentPlan.anchorDistanceM,baseY:croixMonumentPlan.baseY,groundY:croixMonumentPlan.groundY,ring:croixMonumentPlan.ring,maxFoundationM:croixMonumentPlan.maxFoundationM,sign:croixMonumentPlan.sign,stats:croixMonument.stats});
+  if(testTrainerEnabled&&sellaValley)window.vrideSimulatedSellaValleyQa=()=>({buildings:sellaValleyPlan.buildings,plants:sellaValleyPlan.plants,stats:sellaValley.stats});
   if(testTrainerEnabled&&pordoiPlan)window.vrideSimulatedPordoiVisualQa=()=>({anchorM:pordoiPlan.anchorM,center:pordoiPlan.center,bounds:pordoiPlan.bounds,stats:pordoi.stats,stationShiftM:pordoiPlan.stationShiftM,stationMinRoofGroundM:pordoiPlan.stationMinRoofGroundM,stationMinRoadM:pordoiPlan.stationMinRoadM,stationMaxHeightM:pordoiPlan.stationMaxHeightM,rocks:pordoiPlan.rocks,sign:pordoiPlan.sign});
   if(testTrainerEnabled&&duneCover)window.vrideSimulatedDuneQa=()=>({anchorM:duneCover.anchorM,center:duneCover.center,anchorDistanceM:duneCover.anchorDistanceM,changedCells:duneCover.changedCells,maxCover:duneCover.maxCover,relief:simulatedDuneRelief?.stats??null,roundedCuts:cuts.roundedCuts,stats:duneGrassPlan.stats,plants:duneGrassPlan.plants});
   if(testTrainerEnabled&&harbourPlan)window.vrideSimulatedHarbourVisualQa=()=>({anchorM:harbourPlan.anchorM,center:harbourPlan.center,stats:harbour.stats,buildings:harbourPlan.buildings.map(({id,bounds,maxFoundationM,positions,foundation})=>({id,bounds,maxFoundationM,positions,foundation})),sign:harbourPlan.sign});
   if(testTrainerEnabled)document.documentElement.dataset.simulatedRouteAudit=JSON.stringify({
     id:SIM_ROUTE_ID,rows:N,bridgeRows:plan.bridge.reduce((a,b)=>a+b,0),bridgeSlabs:bridges.slabs,
-    supportChunks:supports.length,sceneryChunks:landscape.stats.chunks,cutFaces:cuts.cutCount,tunnelRows:cuts.tunnelCount,huez:huez?.stats()??null,croix:croixMonument?.stats??null,harbour:harbour?.stats??null,harbourWater:harbourWaterPlan?.stats??null,dune:duneGrassPlan?.stats??null,pordoi:pordoi?.stats??null});
+    supportChunks:supports.length,sceneryChunks:landscape.stats.chunks,cutFaces:cuts.cutCount,tunnelRows:cuts.tunnelCount,huez:huez?.stats()??null,croix:croixMonument?.stats??null,harbour:harbour?.stats??null,harbourWater:harbourWaterPlan?.stats??null,dune:duneGrassPlan?.stats??null,pordoi:pordoi?.stats??null,sellaValley:sellaValley?.stats??null});
 }
 if((WORLD_ROUTE||SIM_ROUTE||(GARDENA&&QA_COLFOSCO_FOREST))&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:!SIM_ROUTE});
 if(GARDENA&&QA_GARDENA_TERRACE&&!XMAS){const {applyGardenaTerraceMaterial}=await import('./assets/gardena/gardena-terrace-material-study.mjs');applyGardenaTerraceMaterial(terrainMat,{strength:.6});if(testTrainerEnabled)document.documentElement.dataset.gardenaTerraceStudy='enabled';}

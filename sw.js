@@ -1,7 +1,8 @@
-const CACHE = 'icsa-shell-v333';
+const CACHE = 'icsa-shell-v334';
 const SHELL = [
   '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-routes.mjs?v=9', '/assets/simulated-routes/climbs.json', '/assets/simulated-loop.mjs?v=1', '/assets/simulated-climb-gates.mjs?v=1', '/assets/simulated-road-structures.mjs?v=5',
   '/assets/simulated-pordoi.mjs?v=1', '/assets/simulated-pordoi-source.mjs?v=1', '/assets/beta-route-packages/sellaronda/pordoi-scenery.mjs',
+  '/assets/simulated-sella-valley.mjs?v=1', '/assets/simulated-sella-valley-source.mjs?v=1', '/assets/simulated-sella-valley-fit.mjs?v=1', '/assets/simulated-sella-conifer.mjs?v=1', '/assets/simulated-scenery.mjs?v=2',
   '/assets/simulated-coast-harbour.mjs?v=1', '/assets/simulated-coast-harbour-source.mjs?v=1', '/assets/simulated-coast-water.mjs?v=1', '/assets/simulated-coast-water-source.mjs?v=1', '/assets/simulated-dune-context.mjs?v=1', '/assets/simulated-dune-source.mjs?v=1', '/assets/simulated-dune-relief.mjs?v=1', '/assets/simulated-dune-relief-source.mjs?v=1',
   '/assets/simulated-telegraphe-rain.mjs?v=1', '/assets/simulated-croix-monument.mjs?v=1', '/assets/simulated-huez-scenery.mjs?v=1', '/assets/simulated-huez-source.mjs?v=1', '/assets/beta-route-packages/france/scene/huez-church.mjs', '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs', '/assets/beta-route-packages/france/sella/sella-roof-facets.mjs', '/assets/beta-route-packages/france/croix/summit-monument.mjs', '/assets/ride-bird-batching.js',
   '/assets/ride-surface.js?v=12', '/assets/world-cut-banks.js?v=5',
