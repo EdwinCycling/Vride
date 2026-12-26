@@ -230,3 +230,11 @@ floating or road-overlapping water. Representative virtual lake height is not
 an actual measured water altitude. Source preview, route/terrain elevation,
 road support, trainer/collision, water depth and native access remain unchanged.
 Official IGN ORTHO reference reviewed only; no photograph is redistributed.
+
+Colfosco visual-only spruce pilot: additional bounded representative roots from
+Provincia Autonoma di Bolzano land-use Bosco 31500 / ForestTypes Fi5 (85877)
+and Fi6 (34594), [ForestTypes dataset](https://data.civis.bz.it/dataset/foreste-tipi-forestali-tipologie-forestali), CC0.
+See `docs/simulated-sella-spruce-pilot-2026-12-26.md` for source fit, source SHA256,
+exclusion criteria and limitations. The existing actual mesh determines root
+height. No source road or terrain displacement, individual-tree survey claim,
+new physics, private data, or copyrighted textures are included.
