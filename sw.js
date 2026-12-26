@@ -1,6 +1,7 @@
-const CACHE = 'icsa-shell-v323';
+const CACHE = 'icsa-shell-v324';
 const SHELL = [
-  '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-routes.mjs?v=4', '/assets/simulated-climb-gates.mjs?v=1', '/assets/simulated-road-structures.mjs?v=2',
+  '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-routes.mjs?v=5', '/assets/simulated-climb-gates.mjs?v=1', '/assets/simulated-road-structures.mjs?v=2',
+  '/assets/simulated-huez-scenery.mjs?v=1', '/assets/simulated-huez-source.mjs?v=1', '/assets/beta-route-packages/france/scene/huez-church.mjs', '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs', '/assets/beta-route-packages/france/sella/sella-roof-facets.mjs', '/assets/beta-route-packages/france/croix/summit-monument.mjs', '/assets/ride-bird-batching.js',
   '/assets/ride-surface.js?v=12', '/assets/world-cut-banks.js?v=5',
   '/assets/pine-pond-placement.mjs?v=1',
   '/assets/world-road-contact-audit.mjs?v=1',

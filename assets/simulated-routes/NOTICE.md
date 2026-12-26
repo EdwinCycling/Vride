@@ -42,6 +42,22 @@ The generation procedure is `tools/build-simulated-routes.py` in the Vride
 source repository. Original beta source files and their release gates remain
 unchanged.
 
+## Huez landmark in the virtual ride
+
+The Saint-Ferréol church footprint and tower location at the Dutch bend are
+copied from the existing public, held `france/huez417.json` visual-source packet
+(© IGN, BD TOPO, Open Licence 2.0). The compact subset is
+`assets/simulated-huez-source.mjs` and records its original packet SHA-256.
+Only the mapped footprint/location is transferred; foundation and authored roof
+and tower geometry adapt to the visible simulated terrain. The spectators and
+flags are fictional visual scenery, not surveyed or historical people. Existing
+source-authored crowd anchor candidates are individually screened for simulated
+terrain, cut-slope and road clearance; rejected locations are not moved or filled
+with invented people. Near-detail Rocketbox avatars retain the source licence
+notice in `assets/roadside-models/MICROSOFT-ROCKETBOX-LICENSE.md`.
+No source road/terrain, actual measured height, source release gate, bridge,
+collision, rider physics or navigation certification is changed by this scene.
+
 The region JSON files store axes as base64 encoded little-endian signed 32-bit
 XY coordinates in decimetres relative to the region centre. Profiles use signed
 16-bit decimetres. Terrain uses signed 16-bit metres in row-major order with the
