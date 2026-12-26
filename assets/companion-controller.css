@@ -180,6 +180,8 @@ button:focus-visible, a:focus-visible, dialog button:focus-visible {
 .action-button { min-height: 62px; padding: 8px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid transparent; border-radius: 15px; font-size: 13px; font-weight: 820; cursor: pointer; touch-action: manipulation; transition: filter .15s ease, transform .12s ease, opacity .15s ease; }
 .action-button:active, .end-action:active, .restart-action:active { transform: scale(.985); }
 .action-button:disabled { opacity: .38; cursor: not-allowed; }
+#googleSignInButton[hidden], #retryPairButton[hidden] { display: none !important; }
+#googleSignInButton, #retryPairButton { margin-top: 12px; background: #d3ef75; color: #172019; }
 .pause-action { color: #241b05; background: var(--remote-amber); box-shadow: 0 8px 21px rgb(255 201 67 / 15%); }
 .resume-action { color: #051d14; background: var(--remote-mint); box-shadow: 0 8px 21px rgb(94 230 174 / 13%); }
 .action-button:not(:disabled):hover { filter: brightness(1.07); }

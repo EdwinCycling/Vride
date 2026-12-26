@@ -7,8 +7,8 @@
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Verbind je telefoon met een vRide-rit voor live gegevens en bediening.">
   <title>vRide Remote</title>
-  <link rel="stylesheet" href="/assets/companion-controller.css">
-  <script type="module" src="/firebase/companion-remote.js"></script>
+  <link rel="stylesheet" href="/assets/companion-controller.css?v=2">
+  <script type="module" src="/firebase/companion-remote.js?v=2"></script>
 </head>
 <body>
   <main class="remote-shell" aria-labelledby="pageTitle">
@@ -30,6 +30,8 @@
       </div>
       <h1 id="pageTitle">vRide-bediening</h1>
       <p id="connectionMessage" class="demo-copy" aria-live="polite">Firebase wordt gestart…</p>
+      <button id="googleSignInButton" class="action-button" type="button" hidden>Aanmelden met Google</button>
+      <button id="retryPairButton" class="action-button" type="button" hidden>Opnieuw koppelen</button>
     </section>
 
     <section class="instrument" aria-label="Live ritgegevens">

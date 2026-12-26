@@ -76,10 +76,8 @@ export const databaseSdk = Object.freeze({ ref, onValue, onChildAdded, onChildCh
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
 
-export async function signInWithGooglePopup() {
-  await setPersistence(auth, browserLocalPersistence);
-  return signInWithPopup(auth, provider);
-}
+// Invoke directly from a click so mobile browsers retain the user gesture.
+export function signInWithGooglePopup() { return signInWithPopup(auth, provider); }
 
 export async function signInWithGoogle() {
   await setPersistence(auth, browserLocalPersistence);

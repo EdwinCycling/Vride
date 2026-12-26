@@ -1,5 +1,5 @@
-import { ref, get, set, onValue, onDisconnect } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
-import { auth, database, completeRedirectSignIn, signInWithGoogle } from './vride-firebase.js';
+import { ref, get, set, remove, onValue, onDisconnect } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+import { auth, database, completeRedirectSignIn, signInWithGooglePopup } from './vride-firebase.js?v=2';
 
 const $ = id => document.getElementById(id);
 const connectionState = $('connectionState');
@@ -22,6 +22,7 @@ let commandPending = null;
 let commandBusy = false;
 let wakeLock = null;
 let wantsWakeLock = false;
+let pairingBusy = false;
 
 function announce(message) { announcement.textContent = message; }
 function setConnection(state, label, message) {
@@ -51,6 +52,8 @@ function isLive() {
 }
 
 function render() {
+  // Keep the sign-in and pairing messages visible while a QR claim is pending.
+  if (!sessionId && sessionStorage.getItem(PENDING_PAIR_KEY)) return;
   const online = navigator.onLine !== false;
   const live = isLive();
   const phase = snapshotValue?.phase;
@@ -198,7 +201,7 @@ function attachSession(id) {
     unsubs.push(onValue(ref(database, `companionSessions/${id}/controllerOnline`), snapshot => {
       if (value) { value = { ...value, controllerOnline: snapshot.val() === true }; render(); }
     }));
-  }).catch(error => { clearSession(''); setConnection('error', 'KOPPELING MISLUKT', error?.message || 'Scan een nieuwe QR-code op de computer.'); });
+  }).catch(error => { clearSession(''); setConnection('error', 'KOPPELING MISLUKT', error?.message || 'Scan een nieuwe QR-code op de computer.'); throw error; });
   return initial;
 }
 
@@ -235,7 +238,7 @@ async function waitForPairing(session, uid) {
         }
       }
     } catch (error) {
-      if (error?.code !== 'PERMISSION_DENIED' && error?.code !== 'database/permission-denied') throw error;
+      if (!String(error?.code || '').toLowerCase().includes('permission')) throw error;
     }
     await new Promise(resolve => setTimeout(resolve, 350));
   }
@@ -244,31 +247,54 @@ async function waitForPairing(session, uid) {
 
 async function pairFromFragment() {
   const pairing = takePairCode();
-  if (!pairing) return null;
-  const { session, token } = pairing;
+  if (!pairing || pairingBusy) return null;
+  await auth.authStateReady?.();
+  if (!auth.currentUser) {
+    setConnection('connecting', 'GOOGLE-AANMELDING', 'Meld aan met hetzelfde Google-account als op de computer.');
+    $('googleSignInButton').hidden = false;
+    return null;
+  }
+  pairingBusy = true;
+  $('googleSignInButton').hidden = true;
+  $('retryPairButton').hidden = true;
   setConnection('connecting', 'KOPPELEN…', 'Tijdelijke Firebase-verbinding maken…');
   try {
-    await auth.authStateReady?.();
-    if (!auth.currentUser) {
-      setConnection('connecting', 'GOOGLE-AANMELDING', 'Meld aan met Google om de QR-koppeling te bevestigen…');
-      await signInWithGoogle();
-      if (!auth.currentUser) return null;
-    }
+    const { session, token } = pairing;
     const uid = auth.currentUser.uid;
-    await set(ref(database, `companionSessions/${session}/claims/${token}`), uid);
+    await set(ref(database, 'companionSessions/' + session + '/claims/' + token), uid);
     setConnection('connecting', 'KOPPELEN…', 'De computer bevestigt de eenmalige QR-code…');
     await waitForPairing(session, uid);
-    sessionStorage.removeItem(PENDING_PAIR_KEY);
     localStorage.setItem(SESSION_KEY, session);
     setConnection('connecting', 'KOPPELEN…', 'Verbinden met de rit op de computer…');
     await attachSession(session);
+    sessionStorage.removeItem(PENDING_PAIR_KEY);
     return session;
   } catch (error) {
-    sessionStorage.removeItem(PENDING_PAIR_KEY);
-    setConnection('error', 'KOPPELING MISLUKT', error?.message || 'Maak een nieuwe QR-code op de computer.');
+    const message = String(error?.code || '').toLowerCase().includes('permission')
+      ? 'De QR-koppeling is geweigerd. Maak op de computer een nieuwe code en scan opnieuw.'
+      : error?.message || 'Maak een nieuwe code op de computer.';
+    setConnection('error', 'KOPPELING MISLUKT', message);
+    $('retryPairButton').hidden = false;
     return null;
-  }
+  } finally { pairingBusy = false; }
 }
+
+$('googleSignInButton').addEventListener('click', async () => {
+  const button = $('googleSignInButton');
+  button.disabled = true;
+  try {
+    await signInWithGooglePopup();
+    await pairFromFragment();
+  } catch (error) {
+    const message = error?.code === 'auth/popup-blocked' || error?.code === 'auth/operation-not-supported-in-this-environment'
+      ? 'Het aanmeldvenster is geblokkeerd. Open de QR-link in Chrome of Safari, of sta pop-ups toe voor vRide en probeer opnieuw.'
+      : error?.code === 'auth/unauthorized-domain'
+        ? 'Dit domein is niet toegestaan voor Google-aanmelding. Open de QR-link op vride-cycling.netlify.app.'
+        : 'Google-aanmelding is niet afgerond. Probeer opnieuw of scan een nieuwe QR-code.';
+    setConnection('error', 'AANMELDING NIET AFGEROND', message);
+  } finally { button.disabled = false; }
+});
+$('retryPairButton').addEventListener('click', () => { void pairFromFragment(); });
 
 $('startButton').addEventListener('click', () => sendCommand('start'));
 $('pauseButton').addEventListener('click', () => sendCommand('pause'));
@@ -326,10 +352,9 @@ setInterval(() => {
 
 async function boot() {
   setConnection('connecting', 'KOPPELEN…', 'Firebase wordt gestart…');
-  await completeRedirectSignIn();
+  try { await completeRedirectSignIn(); } catch { /* Offer explicit sign-in below. */ }
   await auth.authStateReady?.();
-  const pairedFromQr = await pairFromFragment();
-  if (pairedFromQr) return;
+  if (takePairCode()) { await pairFromFragment(); return; }
   if (!auth.currentUser) {
     localStorage.removeItem(SESSION_KEY);
     setConnection('offline', 'NIET VERBONDEN', 'Scan de QR-code in vRide op de computer om met Google aan te melden en te koppelen.');
