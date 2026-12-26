@@ -105,7 +105,7 @@ export function simulatedCutRimTriangles(innerA,innerB,outerA,outerB,ground,grid
  const parts=simulatedCutRimSections(innerA,innerB,outerA,outerB,ground,grid);
  return [[innerA,innerB,outerA],...parts.map(([,,a,b])=>[innerB,b,a])];
 }
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false}={}){
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
@@ -123,6 +123,11 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
   let j=i+1;while(j<tunnel.length&&tunnel[j])j++;
   if(j-i<4)tunnel.fill(0,i,j);i=j;
  }
+ // A source guard is opt-in. Non-French/native callers retain their original
+ // authored behavior. A French mapped source guard must explicitly identify
+ // the same active named tunnel at both ends and the midpoint of each span.
+ const confirmedRoofs=tunnelSourceGuard?tunnelSourceGuard.selectRoofSpans(tunnel,rights):null;
+ const sourceTunnelNames=new Map();let suppressedRoofRows=0;
  const rock=terrainMaterial?terrainMaterial.clone():new THREE.MeshStandardMaterial({map:rockMap||null,color:0xa2a298,roughness:1});
  rock.side=THREE.DoubleSide;
  if(terrainMaterial){
@@ -208,12 +213,23 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
      }
     }
    }
-   if(tunnel[i]&&tunnel[i+1]){
+   const sourceRoof=confirmedRoofs?.[i];
+   if(confirmedRoofs&&tunnel[i]&&tunnel[i+1]&&!sourceRoof)suppressedRoofRows++;
+   if(tunnel[i]&&tunnel[i+1]&&(!confirmedRoofs||sourceRoof)){
     const a=edge(i,-outer),b=edge(i,outer),c=edge(i+1,-outer),d=edge(i+1,outer);
     for(const p of [a,b,c,d])p.y+=4.8;
     quad('roof',a,c,b,d);tunnelCount++;
-    if(!tunnel[i-1])quad('roof',{...a,y:a.y-.5},{...b,y:b.y-.5},a,b,true);
-    if(!tunnel[i+2])quad('roof',{...c,y:c.y-.5},{...d,y:d.y-.5},c,d,true);
+    if(sourceRoof){
+     sourceTunnelNames.set(sourceRoof.way,sourceRoof.name);
+     // A representative supported interior, not a reconstruction of actual
+     // tunnel cross-section. The sides meet the existing shoulder outside
+     // pavement and the same retained roof edges; no collision/road change.
+     const floor=p=>({...p,y:p.y-4.8-.075});
+     quad('roof',floor(a),floor(c),a,c,true);
+     quad('roof',floor(b),floor(d),b,d,true);
+    }
+    if(sourceRoof?confirmedRoofs[i-1]?.way!==sourceRoof.way:!tunnel[i-1])quad('roof',{...a,y:a.y-.5},{...b,y:b.y-.5},a,b,true);
+    if(sourceRoof?confirmedRoofs[i+1]?.way!==sourceRoof.way:!tunnel[i+2])quad('roof',{...c,y:c.y-.5},{...d,y:d.y-.5},c,d,true);
    }
   }
   for(const [type,mat] of [['wall',rock],['shoulder',gravel],['roof',roof]]){
@@ -233,7 +249,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
     g.setAttribute('color',new THREE.BufferAttribute(colors,3));g.setAttribute('aMix',new THREE.BufferAttribute(mix,2));
     g.setAttribute('aShade',new THREE.BufferAttribute(shade,1));g.setAttribute('aSimSand',new THREE.BufferAttribute(sand,1));
    }
-   const mesh=new THREE.Mesh(g,mat);if(type==='wall')mesh.name='Virtual rendered cut wall';mesh.receiveShadow=true;mesh.castShadow=type!=='shoulder';group.add(mesh);
+   const mesh=new THREE.Mesh(g,mat);if(type==='wall')mesh.name='Virtual rendered cut wall';if(type==='roof'&&confirmedRoofs)mesh.name='Virtual source-confirmed tunnel cover and sides';mesh.receiveShadow=true;mesh.castShadow=type!=='shoulder';group.add(mesh);
   }
   if(cover.length){
    const mesh=new THREE.InstancedMesh(grassGeo,grassMat,cover.length);
@@ -244,5 +260,5 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
   }
  }
  const update=(x,z)=>{for(const c of grassChunks)c.mesh.visible=Math.hypot(c.x-x,c.z-z)<450+c.r;};
- return {group,cutCount,tunnelCount,roundedCuts,update};
+ return {group,cutCount,tunnelCount,roundedCuts,suppressedRoofRows,sourceTunnelNames:[...sourceTunnelNames.entries()],update};
 }

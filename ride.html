@@ -4496,7 +4496,7 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs'):null;
-const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=8'):null;
+const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=9'):null;
 const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
   const horizontal=Math.hypot(T[i].x,T[i].z)||1;
   return {x:p.x,y:p.y,z:p.z,tx:T[i].x/horizontal,tz:T[i].z/horizontal,
@@ -5070,8 +5070,11 @@ if(SIM_ROUTE){
   if(testTrainerEnabled)document.documentElement.dataset.simulatedBridgeRails=JSON.stringify(bridges.railAudit);
   const terrainAppearance=simulatedTerrainCut.makeSimulatedTerrainAppearance(tGeo,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ});
   const duneFacePlan=duneCover?duneModule.createSimulatedDuneFacePlants({cover:duneCover,nearest:index.nearest,detail:settings.graphicsDetail}):null;
-  const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,
+  const roofSource=SIM_ROUTE&&real.terrainOriginEPSG2154?await import('./assets/simulated-france-tunnels.mjs?v=1'):null;
+  const tunnelSourceGuard=roofSource?.planSimulatedFranceTunnelGuard(real.terrainOriginEPSG2154,P)??null;
+  const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{tunnelSourceGuard,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,
     terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,rimGrid:SIM_ROUTE&&real.terrainOriginEPSG2154?{x0:X0,z0:Z0,step:TC}:null,safeCutNormals:SIM_ROUTE&&!!real.terrainOriginEPSG25832,onCutFace:duneFacePlan?.onFace,cutRoundness:duneCover?(x,z)=>.84*(1-smooth(68,120,Math.hypot(x-duneCover.center[0],z-duneCover.center[1]))):null});
+  if(testTrainerEnabled)window.__roofStats={retained:cuts.tunnelCount,suppressed:cuts.suppressedRoofRows,names:cuts.sourceTunnelNames,sideGuard:tunnelSourceGuard?.audit?.()??null};
   const outsideCut=(x,z,padding)=>{
     if(harbourWaterPlan?.excludes(x,z,Math.max(8,padding)))return false;
     const near=index.nearest(x,z,24);if(!near)return true;

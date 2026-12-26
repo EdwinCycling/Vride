@@ -186,3 +186,20 @@ plant sizes are representative authored models, not individual surveyed
 buildings, tree locations or current heights. The source previews remain held;
 no source road Z, terrain, bridge, ride access, trainer or collision proof is
 transferred. No actual terrain/road/profile or world graph is altered.
+
+## Source-confirmed French representative tunnel cover guard
+
+`assets/simulated-france-tunnel-source.mjs` is a compact horizontal XY source
+subset of IGN BD TOPO underground road lines (`position_par_rapport_au_sol=-1`)
+under Licence Ouverte 2.0 and matching active OpenStreetMap highway tunnel lines
+under ODbL 1.0, queried 2026-12-26. See the packet for exact feature, way, version,
+source query, projected positions, source attribution and source-offer data;
+see `docs/simulated-france-tunnels-2026-12-26.md` for matched and rejected source
+scope. IGN source elevations and any held physical road geometry are omitted.
+Only the existing visual deep-cut cover where both mapped road sources overlap
+and virtual pavement clearance is verified is preserved, with representative
+visual side support. This does not reconstruct measured tunnel portals,
+physical support, grade, road access or navigation safety. Unsupported depth-only
+floating covers are omitted in the French SIM scope. Closed ancient Chambon
+source candidate is excluded; no claim that the virtual route corresponds to
+an actual legally or safely navigable road.
