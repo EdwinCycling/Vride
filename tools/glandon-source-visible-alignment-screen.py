@@ -135,8 +135,12 @@ if args.ground:
    # Paint actual measured road on fine terrain itself; no offset deck/ribbon.
    lane=((xy[:,None,:]+NN[:,None,:]*np.array([-2.75,2.75])[None,:,None])[inside]);lanexz=np.stack([lane[:,:,0]-x0,y0-lane[:,:,1]],axis=-1).astype('<f4');camera=np.stack([xy[inside,0]-x0,np.interp(st[inside],s,params[:,0])-z0,y0-xy[inside,1]],axis=-1).astype('<f4')
    exportMeta={'status':'HOLD full-width source-only non-riding local proof','interval':args.interval,'sourceStationRange':ss[[0,-1]].tolist(),'canonicalStationSpanM':float(ss[-1]-ss[0]),'correctedCurveLengthM':float(arc[-1]),'measuredDTMGridM':1,'renderGridM':step,'roadWidthM':5.5,'sweepMarginWidthM':6.3,'contact':proof['grids'][-1],'outerRawDTMSeamMaxM':float(seam),'fineRows':int(fine.shape[0]),'fineCols':int(fine.shape[1]),'broadRows':int(broad.shape[0]),'broadCols':int(broad.shape[1]),'coarseHoleIndexBounds':[75,int(75+len(gx)-1),75,int(75+len(gy)-1)],'cameraCount':len(camera),'sourceAcquisition':'September 2021; edition 2025, older visible ortho, 2024 canopy uncertainty','trainerEligible':False}
-   np.savez_compressed(args.export_local/(args.interval+'-full-width-source-proof.npz'),fine=fine,broad=broad,lane=lanexz,camera=camera,cameraStation=st[inside],metadata=json.dumps(exportMeta));proof['exportMeta']=exportMeta
+   extra={} 
+   if args.adaptive_proof:
+    xi=vertexXY[:,0].astype(int);yi=vertexXY[:,1].astype(int);apos=np.column_stack([X[xi]-x0,ground[yi,xi]-z0,y0-Y[yi]]).astype('<f4');extra={'adaptiveVertices':apos,'adaptiveIndices':faces.astype('<u4')};exportMeta['adaptiveMesh']=proof['adaptiveMesh']
+   np.savez_compressed(args.export_local/(args.interval+'-full-width-source-proof.npz'),fine=fine,broad=broad,lane=lanexz,camera=camera,cameraStation=st[inside],metadata=json.dumps(exportMeta),**extra);proof['exportMeta']=exportMeta
 print(json.dumps({'status':'HOLD; geometric feasibility only, canopy/current source and continuous width not proven','observations':obs,'choiceCounts':[len(c)for c in choices],'chosenOffsetsM':offsets.tolist(),'sourceStationSpanM':float(ss[-1]-ss[0]),'correctedCurveLengthM':float(arc[-1]),'fullWidthSimple':poly.is_valid,'minRadiusM':float(1/max(abs(curvature))),'fullWidthPositiveJacobian':bool(max(abs(curvature))*2.75<1),'marginPositiveJacobian':bool(max(abs(curvature))*3.15<1),'knotCrownRiseM':float(sourceZ[-1]-sourceZ[0]),'candidateGradePct':100*float(sourceZ[-1]-sourceZ[0])/float(arc[-1]),'denseRows':len(road),'commonGroundProof':proof,'reverseProof':reverseProof,'fullWidthPass':full,'marginPass':margin,'fullWidthFailures':[v for v in road if not v['planes']['2.75']['pass']],'marginFailures':[v for v in road if not v['planes']['3.15']['pass']]},indent=2))
+
 
 
 

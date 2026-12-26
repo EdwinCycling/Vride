@@ -93,3 +93,7 @@ python tools/glandon-source-visible-alignment-screen.py <source> <east> --interv
 python tools/glandon-source-visible-alignment-screen.py <source> <east> --interval joined-west --curve c2 --offsets -.8 .5 1.3 1.4 -.5 -2.2 -2.2 -2.2 -.5 -1.2 --ground --fine-grid .125 --adaptive-proof
 ```
 Source-era geometry candidate only. No actual browser for longer patches yet; no road beyond observed source, no fictional height/bridge, no history/Strava/route modifications, no runtime, push or live activation.
+
+## Longer local source-only adaptive browser harness prepared (not executed)
+
+Both joined source-era C2 patches exported as local ignored derived meshes. Actual adaptive vertex/index arrays (not full rectangular fine mesh) for dedicated source-only browser: east42,795 vertices/85,350 faces, west39,840/79,450; broad measured1m DTM context has exact boundary seam max0m before Float32. Reference CPU barycentric road/seam ray targets exported separately, no raw source cloud/ortho/browser assets in Git. Actual browser renderer can use `--intervals joined-east joined-west --frames 17` after GPU queue approval, with ~6m source-only camera lookahead and F/R stepped frames. Browser not executed here, no route or trainer.
