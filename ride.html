@@ -5132,7 +5132,7 @@ if(SIM_ROUTE){
   const pordoi=pordoiPlan?pordoiModule.mountSimulatedPordoi(THREE,scene,pordoiPlan):null;
   // The held BZ preview supplies only attributed source-aligned visual scenery.
   // Its road/ground/bridges and all private QA activation gates remain unchanged.
-  const sellaValleyModule=real.terrainOriginEPSG25832?await import('./assets/simulated-sella-valley.mjs?v=1'):null;
+  const sellaValleyModule=real.terrainOriginEPSG25832?await import('./assets/simulated-sella-valley.mjs?v=3'):null;
   const sellaValleyPlan=sellaValleyModule?.planSimulatedSellaValley({origin:real.terrainOriginEPSG25832,nearest:index.nearest,ground:meshH,clearance:outsideCut,detail:settings.graphicsDetail});
   const sellaValley=sellaValleyPlan&&(sellaValleyPlan.buildings.length||sellaValleyPlan.plants.length)?sellaValleyModule.mountSimulatedSellaValley(THREE,scene,sellaValleyPlan,{document,nearTreeLOD}):null;
   if(sellaValley){$('credit').append(document.createTextNode(' | Provincia Autonoma di Bolzano: INSPIRE Buildings & land use CC0 (representative scenery)'));addEventListener('pagehide',event=>{if(!event.persisted)sellaValley.dispose();});}
