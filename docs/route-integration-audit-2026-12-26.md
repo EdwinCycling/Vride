@@ -132,3 +132,48 @@ Maximum visual vs recorded elevation difference 8.44m is the existing shared
 road owner alignment from physical deduplication (trainer retains recorded
 profile); not an uncovered pavement defect. This sampled audit is limited to
 this graphics setting and does not guarantee every centimeter.
+
+## Periodic review after Codex main merge (.22)
+
+Review `e32eb4a3f3642008fe72b06b00c451896a65dbcc`, exact current Codex
+main `93a7fcfe8a7cb7b6822b44b7ba8e62ad7e9dcb60`. The wider local route/scenery/
+terrain/physics/HUD/source-gate run selected **234 tracked files**, not live
+account, API, training history or analysis calls. Node test concurrency 2;
+no browser, trainer, external network requests or production changes in this run.
+Raw results: **1,042 subtests, 1,029 passed, 12 failed, 1 private fixture skipped**.
+The selected test list, TAP log and a current-main failing-file replay remain
+in the local evidence directory (not published):
+
+| Item | SHA-256 |
+|---|---|
+| `vride-periodic22-files.txt` | `aec6ad38bfec90bc93fcf599943a3117f8e10704930445633de8b61049d1bf9f` |
+| `vride-periodic22-full.tap` | `f4cf6aa2a1f37313c3d0f7396a22489864d3b532ddb2d076d1a69e76d058d9d4` |
+| `vride-periodic22-main-failset.tap` | `77c70e595c6bc4a4d0227abcc64f650251ca02ed12af9236131821cc1a1965da` |
+
+Exact current-main detached baseline replay of the ten common failed files:
+**42 subtests, 31 passed, 11 failed**; the same named failures occur in review.
+Ten are the previously documented baseline failures excluding the repaired
+Borderlands extraction fixture. The extra baseline failure is
+`ride-split-profile.test.mjs` asserting the old `center` dock list contains
+`#rideTimeClock`, whereas Codex intentionally changed the layout. No attempt
+was made to repair these 11 known failures. The optional Glandon private source
+coverage fixture remains skipped intentionally.
+
+One review-specific failure is the static runtime assertion in
+`simulated-telegraphe-rain.test.mjs` requiring raw `visualWx.rain` in the
+shader uniform, obsolete after merging the deliberate Codex shower and roof
+shelter behavior. All four scenario tests for geographic fade, F/R pairing,
+source scope and manual precedence passed before any change. The stale static
+assertion is replaced by executing the actual production precipitation slice:
+virtual or geometric cover must yield zero, exposed rain scales by shower,
+clear air remains zero and the visual weather input is never mutated. Original
+source blend, option precedence and cache assertions stay present. Actual `.22`
+normal frames independently measured open D1006 rain 0.869+ and source-confirmed
+Grand Tunnel rain 0, as detailed in `docs/vride-main-review-merge-2026-12-26.md`.
+No runtime code, source asset, version, terrain, route, or other builder's
+assertions are changed. This is a test-only adjustment, not an all-green claim.
+Targeted rerun after the semantic assertion update: all 15/15 weather, regional
+Télégraphe and source-confirmed tunnel tests pass. Pass-equivalent count for the
+periodic run is 1,030/1,042 with 11 explicitly reported baseline failures and one
+private skip; the entire broad suite was not unnecessarily rerun after the
+single test-only adjustment.
