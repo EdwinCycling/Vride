@@ -1,0 +1,1443 @@
+[
+  {
+    "core": 2704,
+    "missingCells": 42053,
+    "eligibleOlderOffpathCells": 9,
+    "acceptedEnclosedComponents": 9,
+    "acceptedHistoricalActualCells": 9,
+    "acceptedHistoricalAreaM2": 2.25,
+    "largestRejectedComponentCells": 7929,
+    "components": [
+      {
+        "cells": 1,
+        "boundsRD": [
+          69839.0,
+          447575.0,
+          69839.5,
+          447575.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.14580011367797852,
+          0.14580011367797852
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          69841.0,
+          447574.5,
+          69841.5,
+          447575.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.2089996337890625,
+          0.2089996337890625
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          69847.5,
+          447572.5,
+          69848.0,
+          447573.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.0970001220703125,
+          0.0970001220703125
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          69857.0,
+          447571.0,
+          69857.5,
+          447571.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.24374961853027344,
+          0.24374961853027344
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          69850.0,
+          447552.0,
+          69850.5,
+          447552.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.12449979782104492,
+          0.12449979782104492
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          69849.0,
+          447551.5,
+          69849.5,
+          447552.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1360001564025879,
+          0.1360001564025879
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          69628.5,
+          447365.0,
+          69629.0,
+          447365.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.21466684341430664,
+          0.21466684341430664
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          69386.0,
+          447087.5,
+          69386.5,
+          447088.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.0616002082824707,
+          0.0616002082824707
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          69376.5,
+          447073.0,
+          69377.0,
+          447073.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.05066680908203125,
+          0.05066680908203125
+        ]
+      }
+    ],
+    "status": "HOLD review-only source-era bounded patches; 2023 direct heights, 2026 current DSM upper bound and stable reference overlap; not exact 2026 terrain; do not inpaint or change direct source"
+  },
+  {
+    "core": 30596,
+    "missingCells": 2125,
+    "eligibleOlderOffpathCells": 166,
+    "acceptedEnclosedComponents": 100,
+    "acceptedHistoricalActualCells": 123,
+    "acceptedHistoricalAreaM2": 30.75,
+    "largestRejectedComponentCells": 227,
+    "components": [
+      {
+        "cells": 1,
+        "boundsRD": [
+          84657.0,
+          464904.5,
+          84657.5,
+          464905.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.02525043487548828,
+          0.02525043487548828
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84663.5,
+          464892.5,
+          84664.0,
+          464893.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.21000003814697266,
+          0.21000003814697266
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84680.0,
+          464891.5,
+          84680.5,
+          464892.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1466665267944336,
+          0.1466665267944336
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84680.5,
+          464891.0,
+          84681.5,
+          464891.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.21250057220458984,
+          0.2846660614013672
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84676.5,
+          464890.5,
+          84677.0,
+          464891.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.07199954986572266,
+          0.07199954986572266
+        ]
+      },
+      {
+        "cells": 4,
+        "boundsRD": [
+          84678.5,
+          464887.0,
+          84680.0,
+          464888.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.020000457763671875,
+          0.162750244140625
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84662.5,
+          464885.5,
+          84663.0,
+          464886.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.14050006866455078,
+          0.14050006866455078
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84702.5,
+          464885.5,
+          84703.0,
+          464886.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.14949989318847656,
+          0.14949989318847656
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84647.0,
+          464884.5,
+          84647.5,
+          464885.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1316661834716797,
+          0.1316661834716797
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84661.0,
+          464884.5,
+          84661.5,
+          464885.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.049500465393066406,
+          0.049500465393066406
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84683.0,
+          464884.0,
+          84683.5,
+          464885.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.09124946594238281,
+          0.1680002212524414
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84645.0,
+          464883.5,
+          84645.5,
+          464884.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.013499259948730469,
+          0.013499259948730469
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84680.0,
+          464883.5,
+          84680.5,
+          464884.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.055800437927246094,
+          0.055800437927246094
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84686.0,
+          464883.5,
+          84686.5,
+          464884.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.2544994354248047,
+          0.2544994354248047
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84640.0,
+          464881.0,
+          84640.5,
+          464881.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.3120002746582031,
+          0.3120002746582031
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84641.0,
+          464880.0,
+          84641.5,
+          464880.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1446666717529297,
+          0.1446666717529297
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84674.0,
+          464880.0,
+          84674.5,
+          464880.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.0924997329711914,
+          0.0924997329711914
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84694.0,
+          464879.5,
+          84694.5,
+          464880.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.05175018310546875,
+          0.14750003814697266
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84640.5,
+          464879.5,
+          84641.0,
+          464880.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.11666679382324219,
+          0.11666679382324219
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84669.0,
+          464879.0,
+          84669.5,
+          464879.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.28100013732910156,
+          0.28100013732910156
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84638.0,
+          464878.5,
+          84638.5,
+          464879.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.10599994659423828,
+          0.10599994659423828
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84642.0,
+          464878.5,
+          84642.5,
+          464879.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.043666839599609375,
+          0.043666839599609375
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84668.5,
+          464877.5,
+          84669.0,
+          464878.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.17224979400634766,
+          0.17224979400634766
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84637.5,
+          464876.5,
+          84638.5,
+          464877.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.08899974822998047,
+          0.1471996307373047
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84645.5,
+          464876.5,
+          84646.0,
+          464877.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.19499969482421875,
+          0.19499969482421875
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84668.5,
+          464876.5,
+          84669.0,
+          464877.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.32525062561035156,
+          0.32525062561035156
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84642.5,
+          464876.0,
+          84643.5,
+          464876.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.21000003814697266,
+          0.23766613006591797
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84672.5,
+          464874.5,
+          84673.0,
+          464875.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.22049999237060547,
+          0.22049999237060547
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84689.5,
+          464874.0,
+          84690.0,
+          464875.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.11574935913085938,
+          0.2917499542236328
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84694.0,
+          464874.0,
+          84694.5,
+          464874.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.17549991607666016,
+          0.17549991607666016
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84670.5,
+          464873.5,
+          84671.0,
+          464874.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.18700027465820312,
+          0.18700027465820312
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84714.5,
+          464872.5,
+          84715.0,
+          464873.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.047332763671875,
+          0.047332763671875
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84639.5,
+          464871.0,
+          84640.5,
+          464871.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.12674999237060547,
+          0.22299957275390625
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84676.5,
+          464871.0,
+          84677.0,
+          464871.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.2930002212524414,
+          0.2930002212524414
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84634.5,
+          464870.0,
+          84635.0,
+          464870.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.12666702270507812,
+          0.12666702270507812
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84651.0,
+          464868.0,
+          84651.5,
+          464868.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.09866714477539062,
+          0.09866714477539062
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84654.5,
+          464867.5,
+          84655.0,
+          464868.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.2585000991821289,
+          0.2585000991821289
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84655.0,
+          464867.0,
+          84655.5,
+          464867.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.27950000762939453,
+          0.27950000762939453
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84712.0,
+          464866.5,
+          84712.5,
+          464867.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.13300037384033203,
+          0.13300037384033203
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84663.0,
+          464866.0,
+          84663.5,
+          464866.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.20833396911621094,
+          0.20833396911621094
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84653.0,
+          464865.5,
+          84653.5,
+          464866.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.2003335952758789,
+          0.2003335952758789
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84664.0,
+          464865.0,
+          84664.5,
+          464865.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.23166751861572266,
+          0.23166751861572266
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84715.0,
+          464865.0,
+          84715.5,
+          464865.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.22424983978271484,
+          0.22424983978271484
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84651.5,
+          464864.5,
+          84652.0,
+          464865.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.31533336639404297,
+          0.31533336639404297
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84714.5,
+          464864.5,
+          84715.0,
+          464865.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1506671905517578,
+          0.1506671905517578
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84656.5,
+          464863.5,
+          84657.0,
+          464864.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1938333511352539,
+          0.1938333511352539
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84631.0,
+          464861.5,
+          84631.5,
+          464862.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.3260002136230469,
+          0.3260002136230469
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84634.5,
+          464861.0,
+          84635.0,
+          464861.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1316671371459961,
+          0.1316671371459961
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84657.5,
+          464861.0,
+          84658.0,
+          464861.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1704998016357422,
+          0.1704998016357422
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84624.5,
+          464859.5,
+          84625.0,
+          464860.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.15380001068115234,
+          0.15380001068115234
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84624.0,
+          464859.0,
+          84624.5,
+          464859.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.18475055694580078,
+          0.18475055694580078
+        ]
+      },
+      {
+        "cells": 3,
+        "boundsRD": [
+          84638.5,
+          464858.5,
+          84640.0,
+          464859.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.28349971771240234,
+          0.33533382415771484
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84694.5,
+          464857.0,
+          84695.0,
+          464857.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.22333335876464844,
+          0.22333335876464844
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84622.5,
+          464855.5,
+          84623.0,
+          464856.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.20750045776367188,
+          0.20750045776367188
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84623.5,
+          464852.5,
+          84624.0,
+          464853.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.2142505645751953,
+          0.2142505645751953
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84619.5,
+          464851.0,
+          84620.0,
+          464851.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.06274986267089844,
+          0.06274986267089844
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84625.0,
+          464850.5,
+          84625.5,
+          464851.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.3237495422363281,
+          0.3237495422363281
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84640.5,
+          464850.0,
+          84641.0,
+          464851.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.13399982452392578,
+          0.14999961853027344
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84624.5,
+          464850.0,
+          84625.0,
+          464850.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1549997329711914,
+          0.1549997329711914
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84628.0,
+          464849.5,
+          84628.5,
+          464850.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.22749996185302734,
+          0.22749996185302734
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84616.0,
+          464848.5,
+          84616.5,
+          464849.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.06400012969970703,
+          0.06400012969970703
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84631.0,
+          464848.5,
+          84631.5,
+          464849.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.2199993133544922,
+          0.2199993133544922
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84686.5,
+          464848.5,
+          84687.0,
+          464849.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.2646665573120117,
+          0.2646665573120117
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84616.5,
+          464848.0,
+          84617.0,
+          464848.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1907501220703125,
+          0.1907501220703125
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84615.0,
+          464845.0,
+          84615.5,
+          464845.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.12524986267089844,
+          0.12524986267089844
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84654.5,
+          464843.5,
+          84655.0,
+          464844.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.16233253479003906,
+          0.16233253479003906
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84683.0,
+          464842.0,
+          84683.5,
+          464842.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.17733383178710938,
+          0.17733383178710938
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84601.5,
+          464841.5,
+          84602.0,
+          464842.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.23600006103515625,
+          0.23600006103515625
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84601.0,
+          464841.0,
+          84601.5,
+          464841.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.2973337173461914,
+          0.2973337173461914
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84651.5,
+          464840.5,
+          84652.0,
+          464841.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.12160015106201172,
+          0.12160015106201172
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84603.0,
+          464839.5,
+          84603.5,
+          464840.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.27900028228759766,
+          0.27900028228759766
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84641.0,
+          464836.5,
+          84641.5,
+          464837.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.15250015258789062,
+          0.1530008316040039
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84602.5,
+          464836.5,
+          84603.0,
+          464837.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.31400012969970703,
+          0.31400012969970703
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84691.5,
+          464835.5,
+          84692.0,
+          464836.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.20600032806396484,
+          0.20600032806396484
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84600.5,
+          464834.0,
+          84601.0,
+          464834.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.31400012969970703,
+          0.31400012969970703
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84638.5,
+          464834.0,
+          84639.0,
+          464834.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.18449974060058594,
+          0.18449974060058594
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84599.0,
+          464832.0,
+          84599.5,
+          464832.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.3274993896484375,
+          0.3274993896484375
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84690.5,
+          464832.0,
+          84691.0,
+          464832.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.06619930267333984,
+          0.06619930267333984
+        ]
+      },
+      {
+        "cells": 7,
+        "boundsRD": [
+          84638.0,
+          464830.0,
+          84640.5,
+          464831.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.23840045928955078,
+          0.3319997787475586
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84640.5,
+          464828.5,
+          84641.0,
+          464829.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.3204002380371094,
+          0.3204002380371094
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84689.0,
+          464823.5,
+          84689.5,
+          464824.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.16866683959960938,
+          0.16866683959960938
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84687.0,
+          464820.0,
+          84687.5,
+          464820.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.22799968719482422,
+          0.22799968719482422
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84626.0,
+          464817.5,
+          84626.5,
+          464818.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1457500457763672,
+          0.19550037384033203
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84600.5,
+          464813.5,
+          84601.0,
+          464814.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.16424942016601562,
+          0.16424942016601562
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84600.5,
+          464809.0,
+          84601.0,
+          464809.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.20166683197021484,
+          0.20166683197021484
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84589.0,
+          464808.5,
+          84589.5,
+          464809.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.13199996948242188,
+          0.13199996948242188
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84610.5,
+          464808.0,
+          84611.0,
+          464808.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.18633365631103516,
+          0.18633365631103516
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84608.5,
+          464806.5,
+          84609.0,
+          464807.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.29600048065185547,
+          0.29600048065185547
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84608.0,
+          464804.5,
+          84608.5,
+          464805.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.32180023193359375,
+          0.32180023193359375
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84607.5,
+          464804.0,
+          84608.0,
+          464804.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.22824954986572266,
+          0.22824954986572266
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84605.0,
+          464803.0,
+          84605.5,
+          464803.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.18124961853027344,
+          0.18124961853027344
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84599.0,
+          464800.0,
+          84599.5,
+          464800.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.2819995880126953,
+          0.2819995880126953
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84590.0,
+          464784.0,
+          84590.5,
+          464784.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1400003433227539,
+          0.1400003433227539
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84589.5,
+          464781.5,
+          84590.0,
+          464782.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.08275032043457031,
+          0.08275032043457031
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84588.5,
+          464777.5,
+          84589.0,
+          464778.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1398000717163086,
+          0.15433311462402344
+        ]
+      },
+      {
+        "cells": 2,
+        "boundsRD": [
+          84591.5,
+          464776.5,
+          84592.0,
+          464777.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.10500049591064453,
+          0.12179946899414062
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84633.0,
+          464774.5,
+          84633.5,
+          464775.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.08440017700195312,
+          0.08440017700195312
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84585.5,
+          464772.0,
+          84586.0,
+          464772.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.1900005340576172,
+          0.1900005340576172
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84641.5,
+          464768.5,
+          84642.0,
+          464769.0
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.16300010681152344,
+          0.16300010681152344
+        ]
+      },
+      {
+        "cells": 1,
+        "boundsRD": [
+          84641.0,
+          464768.0,
+          84641.5,
+          464768.5
+        ],
+        "currentDSMMinusHistoricalDTMMinMax": [
+          0.12299919128417969,
+          0.12299919128417969
+        ]
+      }
+    ],
+    "status": "HOLD review-only source-era bounded patches; 2023 direct heights, 2026 current DSM upper bound and stable reference overlap; not exact 2026 terrain; do not inpaint or change direct source"
+  }
+]

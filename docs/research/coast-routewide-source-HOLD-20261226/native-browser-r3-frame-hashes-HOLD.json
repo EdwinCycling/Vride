@@ -1,0 +1,130 @@
+[
+  {
+    "name": "dune-F-0.png",
+    "sha256": "52bc87cffb2c04b48a1d7c89e0f469cb61854d1f9e2a5e21326af0aa359719f6"
+  },
+  {
+    "name": "dune-F-1.png",
+    "sha256": "7adabf06ca92e7d9ad0da481941aede0eabf3beaf6766c6a942fe84b3d578f02"
+  },
+  {
+    "name": "dune-F-2.png",
+    "sha256": "d28468e9683c9c205c326162dc4162fbbf92c58b649101adb2079abf92a26206"
+  },
+  {
+    "name": "dune-F-motion-0.png",
+    "sha256": "7adabf06ca92e7d9ad0da481941aede0eabf3beaf6766c6a942fe84b3d578f02"
+  },
+  {
+    "name": "dune-F-motion-1.png",
+    "sha256": "e845dd7b305264314a636c8b50fae3e1a85acb9325e7c20fd69317965512667f"
+  },
+  {
+    "name": "dune-F-motion-2.png",
+    "sha256": "7d76dc7a90fac8981f4cd5ee32ec62c09dfbd7418647a14ae37032dc26c977af"
+  },
+  {
+    "name": "dune-F-motion-3.png",
+    "sha256": "898ce4b9aad5b942e1a82f292b8dca91ad8cc7b152664a2172bb16f462e60d59"
+  },
+  {
+    "name": "dune-F-motion-4.png",
+    "sha256": "735919f9ccbce4a6d38bcb4235dd81880232f72192a88e1d9a57fa10575d80eb"
+  },
+  {
+    "name": "dune-R-0.png",
+    "sha256": "5d96933c4620942669555263a83f98d7abdfe1097a6cb190477df9d5c7302b6d"
+  },
+  {
+    "name": "dune-R-1.png",
+    "sha256": "096c616273dd7e7991262bd1bdc5c162973f4257cceebf215ce88809306d8b54"
+  },
+  {
+    "name": "dune-R-2.png",
+    "sha256": "578b6d38373be24712f6b1809058e0f9f38b3b052a5b85aa0da37c339a043eea"
+  },
+  {
+    "name": "dune-R-motion-0.png",
+    "sha256": "096c616273dd7e7991262bd1bdc5c162973f4257cceebf215ce88809306d8b54"
+  },
+  {
+    "name": "dune-R-motion-1.png",
+    "sha256": "1421b5d397dcb41c0e7fa6a9be5dbb7474d705f0339eddcac43294529b71652e"
+  },
+  {
+    "name": "dune-R-motion-2.png",
+    "sha256": "1d3fcaddf450242aed8a0b41eda745bc86d8c204e84f9b5ee3cfe45d7e231629"
+  },
+  {
+    "name": "dune-R-motion-3.png",
+    "sha256": "c62e685b542c50f6090d151856553b9b26bd4125ed538361abcde66dd0556685"
+  },
+  {
+    "name": "dune-R-motion-4.png",
+    "sha256": "4b52ce6882c0bc1f22b903e57ad795e607cd054dbddb3b17e8d11c9e86f73596"
+  },
+  {
+    "name": "westland-F-0.png",
+    "sha256": "4e87b5abdcc2b06b330f7ef1cb7ddc397b48971e8d48114edee37d03328ccdb1"
+  },
+  {
+    "name": "westland-F-1.png",
+    "sha256": "983a50fd3a6c791ff019c70f035a0e7817fd3a38e789543c919f352181b6b06a"
+  },
+  {
+    "name": "westland-F-2.png",
+    "sha256": "e43b83fcda7b0e3855f35a889e70f4461c109b14691af235da48d5d7ed3921c9"
+  },
+  {
+    "name": "westland-F-motion-0.png",
+    "sha256": "983a50fd3a6c791ff019c70f035a0e7817fd3a38e789543c919f352181b6b06a"
+  },
+  {
+    "name": "westland-F-motion-1.png",
+    "sha256": "5cdaf1a270693b847fbc560eb767e7df5f2326ffeaf8d4f5583c36c14e8fc31f"
+  },
+  {
+    "name": "westland-F-motion-2.png",
+    "sha256": "a40c3c0b4ccf21cac85f6dd861b3d262b903629fa9f58a94122e68109a130eb1"
+  },
+  {
+    "name": "westland-F-motion-3.png",
+    "sha256": "a5e225cd7ac4f095cb0e33fe95625ba5a334cb986a9e7c617f42fee13eb3fdd1"
+  },
+  {
+    "name": "westland-F-motion-4.png",
+    "sha256": "04c9fbd1f7b69c75fa7f8a124e314748b7d5eaf00059ee2af66991b6a5b1fdc4"
+  },
+  {
+    "name": "westland-R-0.png",
+    "sha256": "2591c97b8e86a271510922df24fa6e818e534e563260babad03bc781ab162eb7"
+  },
+  {
+    "name": "westland-R-1.png",
+    "sha256": "c390e1674ef05a2491a98d61dafdadb80ed7cbf3f60c90fe99f7ba3a3591a503"
+  },
+  {
+    "name": "westland-R-2.png",
+    "sha256": "01f39f637aff98a56daf80fe021d2dd2025d01b993f8d69276d5dd8e10238fdd"
+  },
+  {
+    "name": "westland-R-motion-0.png",
+    "sha256": "c390e1674ef05a2491a98d61dafdadb80ed7cbf3f60c90fe99f7ba3a3591a503"
+  },
+  {
+    "name": "westland-R-motion-1.png",
+    "sha256": "e84db28972b8f1623238e48dd141ab1717de96abbdcc424afa3a632c5a9e96af"
+  },
+  {
+    "name": "westland-R-motion-2.png",
+    "sha256": "288108fa3aa5219372f640e37dc5b2072d056ba414c51a514dfcba9a5a8f7321"
+  },
+  {
+    "name": "westland-R-motion-3.png",
+    "sha256": "d9379390a6e21441240d5b526fdb5f8e6b7574bfe57ccbf09e25ec9b3e8bc51a"
+  },
+  {
+    "name": "westland-R-motion-4.png",
+    "sha256": "40ed26157e6257b388fc7110eba7de7d4fcbd75b52cd3952610a2f4ee03a594c"
+  }
+]

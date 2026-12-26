@@ -2,6 +2,7 @@
 // input packet is never bundled into the site. No inpainting, water guesses,
 // private route data, or production activation from this entry point.
 import {cutSimulatedTerrainTile} from './simulated-terrain-cut.mjs';
+const linear=v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);
 function bytes(encoded){if(typeof encoded!=='string')throw Error('Missing local source raster');return Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));}
 function decode(tile){
  const {nx,nz,x0,z0,step}=tile;
@@ -17,7 +18,7 @@ function colorAt(tiles,x,z){let best=.81,selected=null;
   const u=(x-t.x0)/t.step,v=(z-t.z0)/t.step;
   if(u<-1.62||v<-1.62||u>t.nx+1.62||v>t.nz+1.62)continue;
   const i=Math.max(0,Math.min(t.nx,Math.round(u))),j=Math.max(0,Math.min(t.nz,Math.round(v))),k=j*(t.nx+1)+i;
-  if(t.valid[k])return Array.from(t.colors.slice(k*3,k*3+3),x=>x/255);for(let z0=Math.max(0,j-1);z0<=Math.min(t.nz,j+1);z0++)for(let x0=Math.max(0,i-1);x0<=Math.min(t.nx,i+1);x0++){const q=z0*(t.nx+1)+x0,d=Math.hypot((u-x0)*t.step,(v-z0)*t.step);if(t.valid[q]&&d<best){best=d;selected=Array.from(t.colors.slice(q*3,q*3+3),x=>x/255);}}
+  if(t.valid[k])return Array.from(t.colors.slice(k*3,k*3+3),x=>linear(x/255));for(let z0=Math.max(0,j-1);z0<=Math.min(t.nz,j+1);z0++)for(let x0=Math.max(0,i-1);x0<=Math.min(t.nx,i+1);x0++){const q=z0*(t.nx+1)+x0,d=Math.hypot((u-x0)*t.step,(v-z0)*t.step);if(t.valid[q]&&d<best){best=d;selected=Array.from(t.colors.slice(q*3,q*3+3),x=>linear(x/255));}}
  }
  return selected;
 }
@@ -41,8 +42,8 @@ function representativePavement(THREE){
  // Original neutral unmarked cycleway material, not measured surface color or
  // copied orthophoto. Mipmapped/anisotropic so small aggregate does not sparkle.
  for(let z=0;z<n;z++)for(let x=0;x<n;x++){
-  const i=z*n+x,h=(Math.imul(x+19,1103515245)^Math.imul(z+37,2654435761))>>>0,k=i*4;
-  const v=118+((h^(h>>>16))%23)-11;
+  const i=z*n+x,k=i*4;let h=(Math.imul(x+19,1103515245)^Math.imul(z+37,2654435761))>>>0;h=Math.imul(h^(h>>>16),0x7feb352d);h=Math.imul(h^(h>>>15),0x846ca68b);h=(h^(h>>>16))>>>0;
+  const v=105+h%7-3;
   a.set([v,v+1,v,255],k);
  }
  const t=new THREE.DataTexture(a,n,n,THREE.RGBAFormat,THREE.UnsignedByteType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;
@@ -57,7 +58,7 @@ function sourceScrub(THREE,group,plan,tiles,pack){
   const u=[Math.cos(angle),Math.sin(angle)],v=[-u[1],u[0]],prev=[];
   for(let i=0;i<5;i++){const t=i/4,r=base+spread*t*t,y=height*t,w=width*(1-.96*t);
    const a=[u[0]*r-v[0]*w,y,u[1]*r-v[1]*w],b=[u[0]*r+v[0]*w,y,u[1]*r+v[1]*w];
-   if(prev.length){p.push(...prev[0],...prev[1],...a,...prev[1],...b,...a);for(let n=0;n<6;n++)col.push(...color);}prev.splice(0,2,a,b);
+   if(prev.length){p.push(...prev[0],...prev[1],...a,...prev[1],...b,...a);for(let n=0;n<6;n++)col.push(...color.map(linear));}prev.splice(0,2,a,b);
   }
  }
  for(let i=0;i<24;i++){
@@ -99,7 +100,7 @@ export function mountCoastalSourceReviewContext(THREE,scene,plan,document){
   const width=t.nx+1,positions=new Float32Array(t.n*3),colors=new Float32Array(t.n*3),indices=[];
   for(let z=0;z<=t.nz;z++)for(let x=0;x<=t.nx;x++){
    const k=z*width+x;positions.set([t.x0+x*t.step,t.h[k],t.z0+z*t.step],3*k);
-   colors.set([t.colors[k*3]/255,t.colors[k*3+1]/255,t.colors[k*3+2]/255],3*k);
+   colors.set([linear(t.colors[k*3]/255),linear(t.colors[k*3+1]/255),linear(t.colors[k*3+2]/255)],3*k);
    if(x===t.nx||z===t.nz)continue;
    const a=k,b=k+width,c=b+1,d=a+1;
    for(const tri of [[a,b,d],[c,d,b]])if(tri.every(i=>t.valid[i]))indices.push(...tri);else invalidCells++;

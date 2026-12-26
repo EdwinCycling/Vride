@@ -1,0 +1,486 @@
+[
+  {
+    "section": "westland",
+    "direction": "F",
+    "api": {
+      "stats": {
+        "held": true,
+        "tileCount": 35,
+        "sharedSourceNormals": true,
+        "observedLowScrubInstances": 0,
+        "scrubRootContactMaxM": 0,
+        "scrubShoulderClearanceMinM": null,
+        "sourceContactChecks": 8055,
+        "sourceContactMaxM": 0.00016963220321564165,
+        "originalTriangles": 437290,
+        "retainedTriangles": 412719,
+        "clippedTriangles": 17564,
+        "invalidTrianglesOmitted": 667606,
+        "cutCells": 14008,
+        "clippedAreaM2": 327.7725248336792,
+        "cutAreaM2": 2743.602475166321,
+        "expectedFullRibbonAreaM2": 2743.615713596344,
+        "sourcePavementTriangles": 6440,
+        "sourceShoulderTriangles": 6440,
+        "sourcePavementAreaM2": 2325.1502270698547,
+        "waterSurfaces": 0,
+        "buildingSurfaces": 0,
+        "syntheticRails": 0
+      },
+      "course": {
+        "id": "review-only-westland-805m-0-forward-coast-ahn6-bgt-source-core-v1-e531762e",
+        "geometryRevision": "coast-ahn6-bgt-source-core-v1-e531762e",
+        "distance": 804.9560075228378,
+        "trainerAllowed": false,
+        "startable": false
+      },
+      "reviewOnly": true
+    },
+    "poses": [
+      {
+        "distance": 145.99188800123918,
+        "crown": [
+          -9631.2685546875,
+          4.625636100769043,
+          12381.80078125
+        ],
+        "grade": -0.3915628356777649,
+        "eye": [
+          -9631.2685546875,
+          6.275636100769043,
+          12381.80078125
+        ],
+        "mesh": {
+          "frame": 2,
+          "calls": 23,
+          "triangles": 185008,
+          "points": 0,
+          "lines": 0
+        }
+      },
+      {
+        "distance": 445.9749872618077,
+        "crown": [
+          -9452.1904296875,
+          4.986790180206299,
+          12145.69921875
+        ],
+        "grade": 0.19144150172792548,
+        "eye": [
+          -9452.1904296875,
+          6.636790180206299,
+          12145.69921875
+        ],
+        "mesh": {
+          "frame": 3,
+          "calls": 20,
+          "triangles": 181734,
+          "points": 0,
+          "lines": 0
+        }
+      },
+      {
+        "distance": 745.9609626734697,
+        "crown": [
+          -9211.1943359375,
+          5.1640400886535645,
+          11968.2822265625
+        ],
+        "grade": -0.24718519152229593,
+        "eye": [
+          -9211.1943359375,
+          6.814040088653565,
+          11968.2822265625
+        ],
+        "mesh": {
+          "frame": 4,
+          "calls": 8,
+          "triangles": 55719,
+          "points": 0,
+          "lines": 0
+        }
+      }
+    ],
+    "raycasts": [
+      {
+        "s": 145.99188800123918,
+        "hit": true,
+        "error": 0
+      },
+      {
+        "s": 445.9749872618077,
+        "hit": true,
+        "error": 0
+      },
+      {
+        "s": 745.9609626734697,
+        "hit": true,
+        "error": 0
+      }
+    ],
+    "pageErrors": []
+  },
+  {
+    "section": "westland",
+    "direction": "R",
+    "api": {
+      "stats": {
+        "held": true,
+        "tileCount": 35,
+        "sharedSourceNormals": true,
+        "observedLowScrubInstances": 0,
+        "scrubRootContactMaxM": 0,
+        "scrubShoulderClearanceMinM": null,
+        "sourceContactChecks": 8055,
+        "sourceContactMaxM": 0.00016963220321564165,
+        "originalTriangles": 437290,
+        "retainedTriangles": 412719,
+        "clippedTriangles": 17564,
+        "invalidTrianglesOmitted": 667606,
+        "cutCells": 14008,
+        "clippedAreaM2": 327.7725248336792,
+        "cutAreaM2": 2743.602475166321,
+        "expectedFullRibbonAreaM2": 2743.615713596344,
+        "sourcePavementTriangles": 6440,
+        "sourceShoulderTriangles": 6440,
+        "sourcePavementAreaM2": 2325.1502270698547,
+        "waterSurfaces": 0,
+        "buildingSurfaces": 0,
+        "syntheticRails": 0
+      },
+      "course": {
+        "id": "review-only-westland-805m-0-reverse-coast-ahn6-bgt-source-core-v1-e531762e",
+        "geometryRevision": "coast-ahn6-bgt-source-core-v1-e531762e",
+        "distance": 804.9560075228378,
+        "trainerAllowed": false,
+        "startable": false
+      },
+      "reviewOnly": true
+    },
+    "poses": [
+      {
+        "distance": 658.9641195215986,
+        "crown": [
+          -9631.2685546875,
+          4.625636100769043,
+          12381.80078125
+        ],
+        "grade": 0.3915628356777649,
+        "eye": [
+          -9631.2685546875,
+          6.275636100769043,
+          12381.80078125
+        ],
+        "mesh": {
+          "frame": 2,
+          "calls": 14,
+          "triangles": 99539,
+          "points": 0,
+          "lines": 0
+        }
+      },
+      {
+        "distance": 358.9810202610301,
+        "crown": [
+          -9452.1904296875,
+          4.986790180206299,
+          12145.69921875
+        ],
+        "grade": -0.19144150172792548,
+        "eye": [
+          -9452.1904296875,
+          6.636790180206299,
+          12145.69921875
+        ],
+        "mesh": {
+          "frame": 3,
+          "calls": 21,
+          "triangles": 183984,
+          "points": 0,
+          "lines": 0
+        }
+      },
+      {
+        "distance": 58.99504484936813,
+        "crown": [
+          -9211.1943359375,
+          5.1640400886535645,
+          11968.2822265625
+        ],
+        "grade": 0.24718519152229593,
+        "eye": [
+          -9211.1943359375,
+          6.814040088653565,
+          11968.2822265625
+        ],
+        "mesh": {
+          "frame": 4,
+          "calls": 22,
+          "triangles": 180499,
+          "points": 0,
+          "lines": 0
+        }
+      }
+    ],
+    "raycasts": [
+      {
+        "s": 658.9641195215986,
+        "hit": true,
+        "error": 0
+      },
+      {
+        "s": 358.9810202610301,
+        "hit": true,
+        "error": 0
+      },
+      {
+        "s": 58.99504484936813,
+        "hit": true,
+        "error": 0
+      }
+    ],
+    "pageErrors": []
+  },
+  {
+    "section": "dune",
+    "direction": "F",
+    "api": {
+      "stats": {
+        "held": true,
+        "tileCount": 19,
+        "sharedSourceNormals": true,
+        "observedLowScrubInstances": 2289,
+        "scrubRootContactMaxM": 9.439441299718965e-07,
+        "scrubShoulderClearanceMinM": 0.5084596423748556,
+        "sourceContactChecks": 4165,
+        "sourceContactMaxM": 0.0001176681531873669,
+        "originalTriangles": 265733,
+        "retainedTriangles": 252447,
+        "clippedTriangles": 9549,
+        "invalidTrianglesOmitted": 262651,
+        "cutCells": 7386,
+        "clippedAreaM2": 183.3990728855133,
+        "cutAreaM2": 1477.3509271144867,
+        "expectedFullRibbonAreaM2": 1477.3514388799667,
+        "sourcePavementTriangles": 3328,
+        "sourceShoulderTriangles": 3328,
+        "sourcePavementAreaM2": 1260.9978631734848,
+        "waterSurfaces": 0,
+        "buildingSurfaces": 0,
+        "syntheticRails": 0
+      },
+      "course": {
+        "id": "review-only-meijendel-dunes-416m-0-forward-coast-ahn6-bgt-source-core-v1-4347f22b",
+        "geometryRevision": "coast-ahn6-bgt-source-core-v1-4347f22b",
+        "distance": 415.969141496265,
+        "trainerAllowed": false,
+        "startable": false
+      },
+      "reviewOnly": true
+    },
+    "poses": [
+      {
+        "distance": 43.99977618206309,
+        "crown": [
+          5593.72021484375,
+          12.959897994995117,
+          -5245.78125
+        ],
+        "grade": -0.1318439872538398,
+        "eye": [
+          5593.72021484375,
+          14.609897994995118,
+          -5245.78125
+        ],
+        "mesh": {
+          "frame": 2,
+          "calls": 12,
+          "triangles": 559638,
+          "points": 0,
+          "lines": 0
+        }
+      },
+      {
+        "distance": 193.97381515466483,
+        "crown": [
+          5606.1103515625,
+          14.25478744506836,
+          -5337.8876953125
+        ],
+        "grade": -0.7604675412332599,
+        "eye": [
+          5606.1103515625,
+          15.90478744506836,
+          -5337.8876953125
+        ],
+        "mesh": {
+          "frame": 3,
+          "calls": 20,
+          "triangles": 618307,
+          "points": 0,
+          "lines": 0
+        }
+      },
+      {
+        "distance": 323.97129904050564,
+        "crown": [
+          5688.177734375,
+          11.001493453979492,
+          -5438.5615234375
+        ],
+        "grade": -2.8147026214966715,
+        "eye": [
+          5688.177734375,
+          12.651493453979493,
+          -5438.5615234375
+        ],
+        "mesh": {
+          "frame": 4,
+          "calls": 12,
+          "triangles": 530198,
+          "points": 0,
+          "lines": 0
+        }
+      }
+    ],
+    "raycasts": [
+      {
+        "s": 43.99977618206309,
+        "hit": true,
+        "error": 0
+      },
+      {
+        "s": 193.97381515466483,
+        "hit": true,
+        "error": 0
+      },
+      {
+        "s": 323.97129904050564,
+        "hit": true,
+        "error": 0
+      }
+    ],
+    "pageErrors": []
+  },
+  {
+    "section": "dune",
+    "direction": "R",
+    "api": {
+      "stats": {
+        "held": true,
+        "tileCount": 19,
+        "sharedSourceNormals": true,
+        "observedLowScrubInstances": 2289,
+        "scrubRootContactMaxM": 9.439441299718965e-07,
+        "scrubShoulderClearanceMinM": 0.5084596423748556,
+        "sourceContactChecks": 4165,
+        "sourceContactMaxM": 0.0001176681531873669,
+        "originalTriangles": 265733,
+        "retainedTriangles": 252447,
+        "clippedTriangles": 9549,
+        "invalidTrianglesOmitted": 262651,
+        "cutCells": 7386,
+        "clippedAreaM2": 183.3990728855133,
+        "cutAreaM2": 1477.3509271144867,
+        "expectedFullRibbonAreaM2": 1477.3514388799667,
+        "sourcePavementTriangles": 3328,
+        "sourceShoulderTriangles": 3328,
+        "sourcePavementAreaM2": 1260.9978631734848,
+        "waterSurfaces": 0,
+        "buildingSurfaces": 0,
+        "syntheticRails": 0
+      },
+      "course": {
+        "id": "review-only-meijendel-dunes-416m-0-reverse-coast-ahn6-bgt-source-core-v1-4347f22b",
+        "geometryRevision": "coast-ahn6-bgt-source-core-v1-4347f22b",
+        "distance": 415.969141496265,
+        "trainerAllowed": false,
+        "startable": false
+      },
+      "reviewOnly": true
+    },
+    "poses": [
+      {
+        "distance": 371.9693653142019,
+        "crown": [
+          5593.72021484375,
+          12.959897994995117,
+          -5245.78125
+        ],
+        "grade": 0.1318439872538398,
+        "eye": [
+          5593.72021484375,
+          14.609897994995118,
+          -5245.78125
+        ],
+        "mesh": {
+          "frame": 2,
+          "calls": 12,
+          "triangles": 517205,
+          "points": 0,
+          "lines": 0
+        }
+      },
+      {
+        "distance": 221.9953263416002,
+        "crown": [
+          5606.1103515625,
+          14.25478744506836,
+          -5337.8876953125
+        ],
+        "grade": 0.7604675412332599,
+        "eye": [
+          5606.1103515625,
+          15.90478744506836,
+          -5337.8876953125
+        ],
+        "mesh": {
+          "frame": 3,
+          "calls": 16,
+          "triangles": 587874,
+          "points": 0,
+          "lines": 0
+        }
+      },
+      {
+        "distance": 91.99784245575938,
+        "crown": [
+          5688.177734375,
+          11.001493453979492,
+          -5438.5615234375
+        ],
+        "grade": 2.8147026214966715,
+        "eye": [
+          5688.177734375,
+          12.651493453979493,
+          -5438.5615234375
+        ],
+        "mesh": {
+          "frame": 4,
+          "calls": 26,
+          "triangles": 674999,
+          "points": 0,
+          "lines": 0
+        }
+      }
+    ],
+    "raycasts": [
+      {
+        "s": 371.9693653142019,
+        "hit": true,
+        "error": 0
+      },
+      {
+        "s": 221.9953263416002,
+        "hit": true,
+        "error": 0
+      },
+      {
+        "s": 91.99784245575938,
+        "hit": true,
+        "error": 0
+      }
+    ],
+    "pageErrors": []
+  }
+]

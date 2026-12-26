@@ -1,0 +1,115 @@
+[
+  {
+    "core": 2704,
+    "officialSource": "https://basisdata.nl/hwh-ahn/AHN5/02a_DTM_50cm/2023_M_37AN2.TIF",
+    "sourceYear": 2023,
+    "boundsRD": [
+      69297.0,
+      446973.0,
+      69919.0,
+      447591.0
+    ],
+    "sourceDateCompared": 2026,
+    "status": "HOLD",
+    "sourceCRS": "EPSG:7415",
+    "overlapCells": 212070,
+    "overlapMedianP95AbsM": [
+      0.021399974822998047,
+      0.10462498664855957
+    ],
+    "signedMedianM": -0.013888835906982422,
+    "missingCells": 42053,
+    "olderFiniteAtMissing": 33196,
+    "stableNearbyOlderCells": 568,
+    "stableNearbyOlderAreaM2": 142.0,
+    "stableNearbyRule": "3m local overlap >=35 direct cells, abs med<=.05m,p95<=.15m,max<=.30m; terrain-era consistency evidence only; no interior change certification",
+    "providerRequests": [
+      {
+        "a": 0,
+        "b": 16383,
+        "status": 206
+      },
+      {
+        "a": 5144576,
+        "b": 6193151,
+        "status": 206
+      },
+      {
+        "a": 6520832,
+        "b": 7585791,
+        "status": 206
+      },
+      {
+        "a": 8077312,
+        "b": 8945663,
+        "status": 206
+      },
+      {
+        "a": 9633792,
+        "b": 10485759,
+        "status": 206
+      },
+      {
+        "a": 11337728,
+        "b": 12009471,
+        "status": 206
+      },
+      {
+        "a": 13041664,
+        "b": 13533183,
+        "status": 206
+      }
+    ],
+    "rangeBytes": 5013504,
+    "providerStopped": null
+  },
+  {
+    "core": 30596,
+    "officialSource": "https://basisdata.nl/hwh-ahn/AHN5/02a_DTM_50cm/2023_M_30EZ1.TIF",
+    "sourceYear": 2023,
+    "boundsRD": [
+      84553.5,
+      464698.5,
+      84839.0,
+      465026.0
+    ],
+    "sourceDateCompared": 2026,
+    "status": "HOLD",
+    "sourceCRS": "EPSG:7415",
+    "overlapCells": 128522,
+    "overlapMedianP95AbsM": [
+      0.021666526794433594,
+      0.14483232498168944
+    ],
+    "signedMedianM": -0.0024352073669433594,
+    "missingCells": 2125,
+    "olderFiniteAtMissing": 1253,
+    "stableNearbyOlderCells": 441,
+    "stableNearbyOlderAreaM2": 110.25,
+    "stableNearbyRule": "3m local overlap >=35 direct cells, abs med<=.05m,p95<=.15m,max<=.30m; terrain-era consistency evidence only; no interior change certification",
+    "providerRequests": [
+      {
+        "a": 0,
+        "b": 16383,
+        "status": 206
+      },
+      {
+        "a": 5095424,
+        "b": 5668863,
+        "status": 206
+      },
+      {
+        "a": 6389760,
+        "b": 6946815,
+        "status": 206
+      },
+      {
+        "a": 7815168,
+        "b": 8372223,
+        "status": 206
+      }
+    ],
+    "rangeBytes": 1703936,
+    "providerStopped": null
+  }
+]
