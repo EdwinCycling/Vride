@@ -1,0 +1,23 @@
+{
+  "status": "HOLD non-riding surveyed crown visual QA; 3m measured strip only; no photoreal claim",
+  "sourceManifestSHA256": "15739d4eb7e6ba6be5d4083fb5c63f52fd9acdf4a3783c1164a7e255fa0462fc",
+  "sourceCloudSHA256": "24a4484b2746ef8ae8c5f44bc5f9ec9546ffd92259e4dd76077a377f44ac2f46",
+  "sourceStationRange": [
+    6471.064030801965,
+    6567.769444659746
+  ],
+  "sourceRoadLengthM": 96.70541385778142,
+  "sourceRiseM": 7.6833064899786905,
+  "groundAdjustmentP95M": 0.09680882836809701,
+  "groundAdjustmentMaxM": 0.8361155008901733,
+  "roadGroundResidualP95M": 0.0012149397737857726,
+  "roadGroundResidualMaxM": 0.009494319277791874,
+  "terrainResolutionM": 1,
+  "terrainNodes": 160801,
+  "roadSurveyWidthM": 3,
+  "renderedProofWidthM": 2.2,
+  "trainerEligible": false,
+  "sourcePlaneResidualP80MaxM": 0.09446635778450627,
+  "horizontalC1MaximumDeviationM": 0.3920574164789748,
+  "verticalC1MaximumDeviationM": 0.011479475660507887
+}

@@ -1,0 +1,188 @@
+{
+  "meta": {
+    "status": "HOLD non-riding surveyed crown visual QA; 3m measured strip only; no photoreal claim",
+    "sourceManifestSHA256": "15739d4eb7e6ba6be5d4083fb5c63f52fd9acdf4a3783c1164a7e255fa0462fc",
+    "sourceCloudSHA256": "24a4484b2746ef8ae8c5f44bc5f9ec9546ffd92259e4dd76077a377f44ac2f46",
+    "sourceStationRange": [
+      6471.064030801965,
+      6567.769444659746
+    ],
+    "sourceRoadLengthM": 96.70541385778142,
+    "sourceRiseM": 7.6833064899786905,
+    "groundAdjustmentP95M": 0.09680882836809701,
+    "groundAdjustmentMaxM": 0.8361155008901733,
+    "roadGroundResidualP95M": 0.0012149397737857726,
+    "roadGroundResidualMaxM": 0.009494319277791874,
+    "terrainResolutionM": 1,
+    "terrainNodes": 160801,
+    "roadSurveyWidthM": 3,
+    "renderedProofWidthM": 2.2,
+    "trainerEligible": false,
+    "sourcePlaneResidualP80MaxM": 0.09446635778450627,
+    "horizontalC1MaximumDeviationM": 0.3920574164789748,
+    "verticalC1MaximumDeviationM": 0.011479475660507887,
+    "grid": 401,
+    "camCount": 181,
+    "actualMeanGradePct": 7.945063449372179,
+    "visualSurface": "Projected survey mask painted directly on the terrain mesh (no independent raised ribbon). Three-meter measured central strip only; no simulated riding."
+  },
+  "errors": [],
+  "poses": [
+    {
+      "index": 81,
+      "reverse": false,
+      "position": [
+        0.4760192632675171,
+        5.478779916763306,
+        -4.236433029174805
+      ],
+      "localGradePct": 6.696705073866828,
+      "screenshot": "F-0.png"
+    },
+    {
+      "index": 82,
+      "reverse": false,
+      "position": [
+        0.4271498918533325,
+        5.513826017379761,
+        -3.739494800567627
+      ],
+      "localGradePct": 6.6951764631590525,
+      "screenshot": "F-1.png"
+    },
+    {
+      "index": 83,
+      "reverse": false,
+      "position": [
+        0.3839889466762543,
+        5.548851137161255,
+        -3.2428622245788574
+      ],
+      "localGradePct": 6.702834555092309,
+      "screenshot": "F-2.png"
+    },
+    {
+      "index": 84,
+      "reverse": false,
+      "position": [
+        0.34728941321372986,
+        5.583805685043335,
+        -2.7467403411865234
+      ],
+      "localGradePct": 6.721291211989386,
+      "screenshot": "F-3.png"
+    },
+    {
+      "index": 85,
+      "reverse": false,
+      "position": [
+        0.31780433654785156,
+        5.618639831542969,
+        -2.2513344287872314
+      ],
+      "localGradePct": 6.748635273775129,
+      "screenshot": "F-4.png"
+    },
+    {
+      "index": 86,
+      "reverse": false,
+      "position": [
+        0.2962867021560669,
+        5.653303985595703,
+        -1.7568496465682983
+      ],
+      "localGradePct": 6.782601049180792,
+      "screenshot": "F-5.png"
+    },
+    {
+      "index": 87,
+      "reverse": false,
+      "position": [
+        0.28348955512046814,
+        5.687748317718506,
+        -1.2634915113449097
+      ],
+      "localGradePct": 6.823314724224813,
+      "screenshot": "F-6.png"
+    },
+    {
+      "index": 81,
+      "reverse": true,
+      "position": [
+        0.4760192632675171,
+        5.478779916763306,
+        -4.236433029174805
+      ],
+      "localGradePct": -6.583365728571376,
+      "screenshot": "R-0.png"
+    },
+    {
+      "index": 80,
+      "reverse": true,
+      "position": [
+        0.5298440456390381,
+        5.443762664794922,
+        -4.733470916748047
+      ],
+      "localGradePct": -6.587351509272057,
+      "screenshot": "R-1.png"
+    },
+    {
+      "index": 79,
+      "reverse": true,
+      "position": [
+        0.5878711342811584,
+        5.408824329376221,
+        -5.230403900146484
+      ],
+      "localGradePct": -6.602463192790695,
+      "screenshot": "R-2.png"
+    },
+    {
+      "index": 78,
+      "reverse": true,
+      "position": [
+        0.6493476629257202,
+        5.374014263153076,
+        -5.727026462554932
+      ],
+      "localGradePct": -6.6273852334172085,
+      "screenshot": "R-3.png"
+    },
+    {
+      "index": 77,
+      "reverse": true,
+      "position": [
+        0.7135205268859863,
+        5.3393825340270995,
+        -6.223133087158203
+      ],
+      "localGradePct": -6.661232366483103,
+      "screenshot": "R-4.png"
+    },
+    {
+      "index": 76,
+      "reverse": true,
+      "position": [
+        0.7796366810798645,
+        5.304978733062744,
+        -6.7185187339782715
+      ],
+      "localGradePct": -6.703568272866825,
+      "screenshot": "R-5.png"
+    },
+    {
+      "index": 75,
+      "reverse": true,
+      "position": [
+        0.8469431400299072,
+        5.270852451324463,
+        -7.212978363037109
+      ],
+      "localGradePct": -6.753939827439775,
+      "screenshot": "R-6.png"
+    }
+  ],
+  "verified": true,
+  "source": "Dedicated local QA proof, not production browser/runtime riding"
+}

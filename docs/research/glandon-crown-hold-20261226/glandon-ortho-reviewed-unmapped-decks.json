@@ -1,0 +1,34 @@
+[
+  {
+    "row": 2025,
+    "station": 16202.822382952028,
+    "window": "window-11",
+    "crownNGF": 1580.3080176707626,
+    "basis": "Ortho2024 confirms raised road deck on mapped axis; class17 robust plane and MNS agree; no horizontal shift toward class2 bank",
+    "directCloud": [
+      "f62e6959db7a696df676716388c975b0534d123bdda13c61e69f936f0d2fc338",
+      "2c74605dd27e2ca708f4cdf9ef256ec5d099164c427a5a5ce9b415c5749de334"
+    ],
+    "orthoSHA256": "84fc24bdaa8357569ef0840c81b09b781083d3fc2109b232b4260c83077f3eef",
+    "orthoURL": "https://data.geopf.fr/wms-r/wms?service=WMS&version=1.3.0&request=GetMap&layers=ORTHOIMAGERY.ORTHOPHOTOS.ORTHO-EXPRESS.2024&styles=&crs=EPSG%3A2154&format=image%2Fpng&bbox=949884%2C6466611%2C949917%2C6466637&width=165&height=130",
+    "crossSlopePct": 1.1967760605245423,
+    "groundDeltaM": 1.9060981189632002,
+    "photoBDTopoDeltaM": -0.10324786027081245
+  },
+  {
+    "row": 2047,
+    "station": 16378.809903927922,
+    "window": "window-12",
+    "crownNGF": 1589.6493228563052,
+    "basis": "Ortho2024 confirms raised road deck on mapped axis; class17 robust plane and MNS agree; no horizontal shift toward class2 bank",
+    "directCloud": [
+      "5301663a5893268ae63833f1d8e29e33ae651ee97bfe5804be8f5b48b964ef42",
+      "792849e476cf141bf3fbad37c570f4450dd86f5cd5843c776976f913955c432e"
+    ],
+    "orthoSHA256": "a6198498d1f43efe4775b86c9216d9c459491aa6e25cfff4797562e4dcb5c0a8",
+    "orthoURL": "https://data.geopf.fr/wms-r/wms?service=WMS&version=1.3.0&request=GetMap&layers=ORTHOIMAGERY.ORTHOPHOTOS.ORTHO-EXPRESS.2024&styles=&crs=EPSG%3A2154&format=image%2Fpng&bbox=949771%2C6466482%2C949804%2C6466508&width=165&height=130",
+    "crossSlopePct": 1.9951847570567223,
+    "groundDeltaM": 2.4330209785578063,
+    "photoBDTopoDeltaM": -0.1506771436947929
+  }
+]
