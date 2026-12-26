@@ -260,3 +260,17 @@ No raw raster or original absolute elevation distributed. Contiguous 10m
 relative source shape with bounded terrain-only residual, exact shared
 seams and road/cut/water/protected-feature guards; no source-road activation,
 route Z, grade, bridge or terrain-water change. See proof docs.
+
+## Huez far-context source-relative connected terrain detail
+
+IGN LiDAR HD 8m bare-earth WMS derivative / BD TOPO public hydrography and
+mapped structure classes, Lambert-93 936200/6442660/944200/6450660,
+Licence Ouverte 2.0, https://www.etalab.gouv.fr/licence-ouverte-open-licence/.
+Source URL and SHA, 20 complete mapped-feature protection reads and raster
+provenance embedded in compact 16m relative-only source packet.
+Relative altitude reference removed, no raw raster/context photograph
+redistributed. Bounded static connected visual residual preserves external
+seams, road/cut and water/protected-feature masks. No source road/absolute
+height activation or change to current route distance, grade or support.
+See docs/simulated-huez-far-relative-source-2026-12-26.md and connected-terrain
+proof for scope and limitations.
