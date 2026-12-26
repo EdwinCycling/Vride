@@ -58,6 +58,24 @@ notice in `assets/roadside-models/MICROSOFT-ROCKETBOX-LICENSE.md`.
 No source road/terrain, actual measured height, source release gate, bridge,
 collision, rider physics or navigation certification is changed by this scene.
 
+## Scheveningen harbour virtual context
+
+`assets/simulated-coast-harbour-source.mjs` contains only the building geometry
+of the existing public, held `coast-northbound-17157.json` visual window (the
+source offer identifies PDOK Kadaster 3D Basisvoorziening 2025, CC BY 4.0, for
+the urban adaptation and also credits 3DBAG TU Delft and 3DGI). Its approximate RD New translation is reproduced
+from the public source-offer route axis (OpenStreetMap contributors, ODbL 1.0)
+and the window camera-path correspondence, with maximum local residual <0.60 m.
+The original packet and source-offer SHA-256 values are retained. The geometry
+is placed on the simulated terrain with authored ground skirts and screened
+against the virtual road/cut clearances. Brick/window textures on the source
+building faces are representative artwork, not surveyed façade details. The SCHEVENINGEN HAVEN board is an
+authored place-identification sign, not an actual surveyed sign or official
+cycleway marker. No Kurhaus, pier, specific harbour basin or bridge accuracy
+is implied. The held source window's water geometry lies substantially below
+the coarse generated terrain; integrating that water requires independent
+terrain-cut and bridge/support verification, so it is intentionally omitted.
+
 The region JSON files store axes as base64 encoded little-endian signed 32-bit
 XY coordinates in decimetres relative to the region centre. Profiles use signed
 16-bit decimetres. Terrain uses signed 16-bit metres in row-major order with the

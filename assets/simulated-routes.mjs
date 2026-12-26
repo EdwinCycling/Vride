@@ -136,7 +136,8 @@ export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
  // The France axes use build-simulated-routes.py's Lambert-93 origin and
  // centre shift. Expose the transform for source-anchored visual landmarks.
  const terrainOriginEPSG2154=entry.region==='france'?[938000+region.centerX,6443000-region.centerZ]:null;
- const real={name:entry.name,simulation,size:region.cells*region.step,cells:region.cells,road,stations,climbs,terrainOriginEPSG2154,h:heights,
+ const terrainOriginEPSG28992=entry.region==='coast'?[region.centerX,-region.centerZ]:null;
+ const real={name:entry.name,simulation,size:region.cells*region.step,cells:region.cells,road,stations,climbs,terrainOriginEPSG2154,terrainOriginEPSG28992,h:heights,
   osm:emptyOSM(),credit:'Virtuele route · Copernicus DEM · kaartbronnen in routebibliotheek'};
  real.wood=()=>false;
  return real;

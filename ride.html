@@ -2926,7 +2926,7 @@ if (WORLD_TUESDAY) {
   real.wood = () => false;
 } else if (CUSTOM_COURSE) {
   if (SIM_ROUTE) {
-    const simulation = await import('./assets/simulated-routes.mjs?v=5');
+    const simulation = await import('./assets/simulated-routes.mjs?v=6');
     real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
     $('credit').textContent = real.credit;
     const notice=document.createElement('a');notice.href='./assets/simulated-routes/NOTICE.md';
@@ -5046,13 +5046,17 @@ if(SIM_ROUTE){
   const huezModule=real.terrainOriginEPSG2154?await import('./assets/simulated-huez-scenery.mjs?v=1'):null;
   const huezPlan=huezModule?.planSimulatedHuezScenery({origin:real.terrainOriginEPSG2154,nearest:index.nearest,ground:meshH,clearance:outsideCut});
   const huez=huezPlan?huezModule.mountSimulatedHuezScenery(THREE,scene,huezPlan,document):null;
+  const harbourModule=real.terrainOriginEPSG28992?await import('./assets/simulated-coast-harbour.mjs?v=1'):null;
+  const harbourPlan=harbourModule?.planSimulatedCoastHarbour({origin:real.terrainOriginEPSG28992,road:real.road,stations:simulatedStations,nearest:index.nearest,ground:meshH,clearance:outsideCut});
+  const harbour=harbourPlan?harbourModule.mountSimulatedCoastHarbour(THREE,scene,harbourPlan,document):null;
   const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:P,nearest:index.nearest,ground:meshH,
-    region:real.simulation.region,detail:settings.graphicsDetail,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)});
-  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);};updateSimulatedScenery(P[0].x,P[0].z);
+    region:real.simulation.region,detail:settings.graphicsDetail,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)});
+  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
   if(testTrainerEnabled&&huezPlan)window.vrideSimulatedHuezVisualQa=()=>({anchorM:huezPlan.anchorM,center:huezPlan.center,stats:huez.stats(),actors:huezPlan.actors.map(({x,y,z,offset,footGround})=>({x,y,z,offset,footGround})),church:huezPlan.church?{ring:huezPlan.church.ring,grounds:huezPlan.church.grounds,roofMin:huezPlan.church.roofMin}:null});
+  if(testTrainerEnabled&&harbourPlan)window.vrideSimulatedHarbourVisualQa=()=>({anchorM:harbourPlan.anchorM,center:harbourPlan.center,stats:harbour.stats,buildings:harbourPlan.buildings.map(({id,bounds,maxFoundationM,positions,foundation})=>({id,bounds,maxFoundationM,positions,foundation})),sign:harbourPlan.sign});
   if(testTrainerEnabled)document.documentElement.dataset.simulatedRouteAudit=JSON.stringify({
     id:SIM_ROUTE_ID,rows:N,bridgeRows:plan.bridge.reduce((a,b)=>a+b,0),bridgeSlabs:bridges.slabs,
-    supportChunks:supports.length,sceneryChunks:landscape.stats.chunks,cutFaces:cuts.cutCount,tunnelRows:cuts.tunnelCount,huez:huez?.stats()??null});
+    supportChunks:supports.length,sceneryChunks:landscape.stats.chunks,cutFaces:cuts.cutCount,tunnelRows:cuts.tunnelCount,huez:huez?.stats()??null,harbour:harbour?.stats??null});
 }
 if((WORLD_ROUTE||SIM_ROUTE||(GARDENA&&QA_COLFOSCO_FOREST))&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:!SIM_ROUTE});
 if(GARDENA&&QA_GARDENA_TERRACE&&!XMAS){const {applyGardenaTerraceMaterial}=await import('./assets/gardena/gardena-terrace-material-study.mjs');applyGardenaTerraceMaterial(terrainMat,{strength:.6});if(testTrainerEnabled)document.documentElement.dataset.gardenaTerraceStudy='enabled';}
@@ -11697,7 +11701,7 @@ async function getLibraryRoutes() {
     }catch(error){console.warn('Sella route QA library unavailable',error);}
   }
   const beta=await import('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows()).catch(()=>[]);
-  const simulations=await import('./assets/simulated-routes.mjs?v=5').then(m=>m.loadSimulatedRouteRows(beta)).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
+  const simulations=await import('./assets/simulated-routes.mjs?v=6').then(m=>m.loadSimulatedRouteRows(beta)).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
   libraryRows=[...simulations,...beta,...completeQA,...qa,open,valley,...base,...timeTrials,...french].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
   return estimatedLibraryRows(libraryRows);
 }
