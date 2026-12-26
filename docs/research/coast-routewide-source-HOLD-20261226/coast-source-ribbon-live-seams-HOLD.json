@@ -1,0 +1,178 @@
+[
+  {
+    "direction": "northbound",
+    "key": "westland-805m-0",
+    "oldPublishedStationRangeM": [
+      2694.6565082300476,
+      3500.013276661384
+    ],
+    "sourceStationRange": [
+      2704.0,
+      3509.0
+    ],
+    "oldMinusTrueElevationMinMedP95MaxM": [
+      -2.97773,
+      -2.7552280000000002,
+      -2.4395979999999997,
+      -2.3647080000000003
+    ],
+    "endpointDeltasM": [
+      -2.5759330778806273,
+      -2.8320479898078688
+    ],
+    "gradeDifferenceP95MaxPct": [
+      0.5225416666666687,
+      0.7895416666666691
+    ],
+    "gradeSignMismatchGe2PctCount": 0,
+    "sourceNewGradeMinMaxPct": [
+      -0.4760125000000004,
+      0.647570833333333
+    ],
+    "oldGradeMinMaxPct": [
+      -0.416666666666667,
+      0.416666666666667
+    ],
+    "sourceCrownRangeM": [
+      4.564708,
+      5.276944
+    ],
+    "oldCrownRangeM": [
+      2.080413922119373,
+      2.4
+    ],
+    "noSeamCertified": true
+  },
+  {
+    "direction": "northbound",
+    "key": "meijendel-dunes-416m-0",
+    "oldPublishedStationRangeM": [
+      30489.107347104404,
+      30902.559233484768
+    ],
+    "sourceStationRange": [
+      30596.0,
+      31012.0
+    ],
+    "oldMinusTrueElevationMinMedP95MaxM": [
+      -2.2617309999999993,
+      -0.7109240000000003,
+      0.33380193508755607,
+      0.3991679999999995
+    ],
+    "endpointDeltasM": [
+      0.28716720423492426,
+      -0.4803309999999996
+    ],
+    "gradeDifferenceP95MaxPct": [
+      4.575414392244391,
+      5.668239147757552
+    ],
+    "gradeSignMismatchGe2PctCount": 0,
+    "sourceNewGradeMinMaxPct": [
+      -6.233287499999999,
+      3.9242916666666723
+    ],
+    "oldGradeMinMaxPct": [
+      -1.2546540834450282,
+      0.0
+    ],
+    "sourceCrownRangeM": [
+      10.800832,
+      14.264316
+    ],
+    "oldCrownRangeM": [
+      10.9,
+      13.456869204234923
+    ],
+    "noSeamCertified": true
+  },
+  {
+    "direction": "southbound",
+    "key": "westland-805m-0",
+    "oldPublishedStationRangeM": [
+      38289.95672328365,
+      39095.27274708589
+    ],
+    "sourceStationRange": [
+      38446.62089246984,
+      39251.62089246984
+    ],
+    "oldMinusTrueElevationMinMedP95MaxM": [
+      -2.97773,
+      -2.7552280000000002,
+      -2.4395979999999997,
+      -2.3647080000000003
+    ],
+    "endpointDeltasM": [
+      -2.828008605010959,
+      -2.5783892986042436
+    ],
+    "gradeDifferenceP95MaxPct": [
+      0.5195859213674381,
+      0.7895416666666691
+    ],
+    "gradeSignMismatchGe2PctCount": 0,
+    "sourceNewGradeMinMaxPct": [
+      -0.647570833333333,
+      0.4760125000000004
+    ],
+    "oldGradeMinMaxPct": [
+      -0.416666666666667,
+      0.416666666666667
+    ],
+    "sourceCrownRangeM": [
+      4.564708,
+      5.276944
+    ],
+    "oldCrownRangeM": [
+      2.0779577013957566,
+      2.4
+    ],
+    "noSeamCertified": true
+  },
+  {
+    "direction": "southbound",
+    "key": "meijendel-dunes-416m-0",
+    "oldPublishedStationRangeM": [
+      11026.879530609245,
+      11440.18373096265
+    ],
+    "sourceStationRange": [
+      11088.365102737473,
+      11504.365102737473
+    ],
+    "oldMinusTrueElevationMinMedP95MaxM": [
+      -2.2617309999999993,
+      -0.7109240000000003,
+      0.3299849422815981,
+      0.3991679999999995
+    ],
+    "endpointDeltasM": [
+      -0.4803309999999996,
+      0.27788598547282284
+    ],
+    "gradeDifferenceP95MaxPct": [
+      4.610112199418454,
+      5.630661081333581
+    ],
+    "gradeSignMismatchGe2PctCount": 0,
+    "sourceNewGradeMinMaxPct": [
+      -3.9242916666666723,
+      6.233287499999999
+    ],
+    "oldGradeMinMaxPct": [
+      0.0,
+      1.2545231774805894
+    ],
+    "sourceCrownRangeM": [
+      10.800832,
+      14.264316
+    ],
+    "oldCrownRangeM": [
+      10.9,
+      13.447587985472822
+    ],
+    "noSeamCertified": true
+  }
+]

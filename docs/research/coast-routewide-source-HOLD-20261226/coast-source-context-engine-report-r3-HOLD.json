@@ -1,0 +1,144 @@
+{
+  "verifiedEngineAssembly": [
+    {
+      "key": "westland-805m-0",
+      "stats": {
+        "held": true,
+        "tileCount": 35,
+        "sharedSourceNormals": true,
+        "observedLowScrubInstances": 0,
+        "scrubRootContactMaxM": 0,
+        "scrubShoulderClearanceMinM": null,
+        "sourceContactChecks": 8055,
+        "sourceContactMaxM": 0.00016963220321564165,
+        "originalTriangles": 437290,
+        "retainedTriangles": 412719,
+        "clippedTriangles": 17564,
+        "invalidTrianglesOmitted": 667606,
+        "cutCells": 14008,
+        "clippedAreaM2": 327.7725248336792,
+        "cutAreaM2": 2743.602475166321,
+        "expectedFullRibbonAreaM2": 2743.615713596344,
+        "sourcePavementTriangles": 6440,
+        "sourceShoulderTriangles": 6440,
+        "sourcePavementAreaM2": 2325.1502270698547,
+        "waterSurfaces": 0,
+        "buildingSurfaces": 0,
+        "syntheticRails": 0
+      },
+      "sharedNormalPairs": 44351,
+      "minSharedNormalDot": 0.9999999373363482,
+      "cutCoverageDifferenceM2": -0.01323843002319336,
+      "forward": {
+        "routeId": "review-only-westland-805m-0-forward-coast-ahn6-bgt-source-core-v1-e531762e",
+        "geometryRevision": "coast-ahn6-bgt-source-core-v1-e531762e",
+        "distanceMeters": 804.9560075228378,
+        "ascentMeters": 1.1137609963738306,
+        "rawAscentDiagnosticM": 3.2767233848571777,
+        "estimatedSeconds": 93.37987950460902,
+        "minGradePct": -0.4759762521259721,
+        "maxGradePct": 0.6475674803187115,
+        "reviewOnly": true,
+        "trainerAllowed": false
+      },
+      "reverse": {
+        "routeId": "review-only-westland-805m-0-reverse-coast-ahn6-bgt-source-core-v1-e531762e",
+        "geometryRevision": "coast-ahn6-bgt-source-core-v1-e531762e",
+        "distanceMeters": 804.9560075228378,
+        "ascentMeters": 0.5775356774651392,
+        "rawAscentDiagnosticM": 2.7404980659484863,
+        "estimatedSeconds": 91.27544577006061,
+        "minGradePct": -0.6475674803187152,
+        "maxGradePct": 0.4759762521259611,
+        "reviewOnly": true,
+        "trainerAllowed": false
+      },
+      "meshCount": 56
+    },
+    {
+      "key": "meijendel-dunes-416m-0",
+      "stats": {
+        "held": true,
+        "tileCount": 19,
+        "sharedSourceNormals": true,
+        "observedLowScrubInstances": 2289,
+        "scrubRootContactMaxM": 9.439441299718965e-07,
+        "scrubShoulderClearanceMinM": 0.5084596423748556,
+        "sourceContactChecks": 4165,
+        "sourceContactMaxM": 0.0001176681531873669,
+        "originalTriangles": 265733,
+        "retainedTriangles": 252447,
+        "clippedTriangles": 9549,
+        "invalidTrianglesOmitted": 262651,
+        "cutCells": 7386,
+        "clippedAreaM2": 183.3990728855133,
+        "cutAreaM2": 1477.3509271144867,
+        "expectedFullRibbonAreaM2": 1477.3514388799667,
+        "sourcePavementTriangles": 3328,
+        "sourceShoulderTriangles": 3328,
+        "sourcePavementAreaM2": 1260.9978631734848,
+        "waterSurfaces": 0,
+        "buildingSurfaces": 0,
+        "syntheticRails": 0
+      },
+      "sharedNormalPairs": 24418,
+      "minSharedNormalDot": 0.9999999309881814,
+      "cutCoverageDifferenceM2": -0.0005117654800415039,
+      "forward": {
+        "routeId": "review-only-meijendel-dunes-416m-0-forward-coast-ahn6-bgt-source-core-v1-4347f22b",
+        "geometryRevision": "coast-ahn6-bgt-source-core-v1-4347f22b",
+        "distanceMeters": 415.969141496265,
+        "ascentMeters": 2.335261471827698,
+        "rawAscentDiagnosticM": 2.759793281555176,
+        "estimatedSeconds": 48.96369232397664,
+        "minGradePct": -6.233272385780405,
+        "maxGradePct": 3.9243316293678348,
+        "reviewOnly": true,
+        "trainerAllowed": false
+      },
+      "reverse": {
+        "routeId": "review-only-meijendel-dunes-416m-0-reverse-coast-ahn6-bgt-source-core-v1-4347f22b",
+        "geometryRevision": "coast-ahn6-bgt-source-core-v1-4347f22b",
+        "distanceMeters": 415.969141496265,
+        "ascentMeters": 4.124632008631897,
+        "rawAscentDiagnosticM": 4.549163818359375,
+        "estimatedSeconds": 57.08024882895958,
+        "minGradePct": -3.924331629367831,
+        "maxGradePct": 6.23327238578047,
+        "reviewOnly": true,
+        "trainerAllowed": false
+      },
+      "meshCount": 32
+    }
+  ],
+  "sourceMosaicRawHashes": {
+    "69000_446000": {
+      "DTMsha256": "82a0bc77f41a4a5917afec0b34702f042996fd877ab6444ef04ae94656566ecd",
+      "DSMsha256": "af1ea0a4c1d40fb6b4564f0a043ee3a5b991fca187a8b9f626bb8d3d9af43605",
+      "DSMurl": "https://fsn1.your-objectstorage.com/hwh-ahn/AHN6/03a_DSM_50cm/AHN6_2026_R_69000_446000.TIF"
+    },
+    "69000_447000": {
+      "DTMsha256": "694b1dcf94c5830a01acd3c2906bff59431a50719674f2defb497a36ce64815b",
+      "DSMsha256": "0290cb001a95f293b7be68c43de7d8736da4d52669ed21a5735bb5d2d6cd9ca7",
+      "DSMurl": "https://fsn1.your-objectstorage.com/hwh-ahn/AHN6/03a_DSM_50cm/AHN6_2026_R_69000_447000.TIF"
+    },
+    "84000_464000": {
+      "DTMsha256": "d9bb904a3de280b02c48070f096767e2252dd38f12898cd0ffcbdf0db7e04279",
+      "DSMsha256": "df2d424fb9e14d34b1d1bb63185bdbbe33e65cb2eaeaa28d16c3391b2af04608",
+      "DSMurl": "https://fsn1.your-objectstorage.com/hwh-ahn/AHN6/03a_DSM_50cm/AHN6_2026_R_84000_464000.TIF"
+    },
+    "84000_465000": {
+      "DTMsha256": "856c3e033c1ac2f0c1ceb387c28e3fe11b5e6ca6518506fed239f408ec732ea4",
+      "DSMsha256": "12cef0188a2ce45af0df594c5cde847bdc8eb947719887bf74d64f12a19d4e19",
+      "DSMurl": "https://fsn1.your-objectstorage.com/hwh-ahn/AHN6/03a_DSM_50cm/AHN6_2026_R_84000_465000.TIF"
+    }
+  },
+  "localContextPacketSha256": "97c315dbdb39f01d912c1b4883d0079dca2836af21492fe96042227211db6c02",
+  "lowScrubSeedPacketSHA256": "aaa55bf467698541feb42ecb264221e863b9ec8f22c6116300b120dd58faff09",
+  "lowScrubCount": 2289,
+  "lowScrubHeightMinMaxM": [
+    0.18000030517578125,
+    0.6476669311523438
+  ],
+  "status": "HOLD review-only, actual Three native engine CPU assembly, no GPU visual or train activation"
+}

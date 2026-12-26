@@ -1,0 +1,62 @@
+[
+  {
+    "station": 2850,
+    "bbox": [
+      69347.511,
+      447047.234,
+      69487.511,
+      447187.234
+    ],
+    "sha256": "5985c730a0a8f7c44e348fa948f5e367fc8e7d689f83e8d6317ae02a4c26f90a",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=69347.511%2C447047.234%2C69487.511%2C447187.234&width=1400&height=1400&layers=2026_orthoHR&styles=&format=image%2Fpng",
+    "sourceOnly": true
+  },
+  {
+    "station": 3150,
+    "bbox": [
+      69526.59,
+      447283.336,
+      69666.59,
+      447423.336
+    ],
+    "sha256": "0fa8613587cf231cb09eeeeaf848e88beb2a3ab1a208705de4334bfc91e66c2d",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=69526.59%2C447283.336%2C69666.59%2C447423.336&width=1400&height=1400&layers=2026_orthoHR&styles=&format=image%2Fpng",
+    "sourceOnly": true
+  },
+  {
+    "station": 3450,
+    "bbox": [
+      69767.586,
+      447460.753,
+      69907.586,
+      447600.753
+    ],
+    "sha256": "7cd3fc827cfcd6078eaa7fc7217234e20f80d221c198513abe3425f56d22b395",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=69767.586%2C447460.753%2C69907.586%2C447600.753&width=1400&height=1400&layers=2026_orthoHR&styles=&format=image%2Fpng",
+    "sourceOnly": true
+  },
+  {
+    "station": 30090,
+    "bbox": [
+      84725.3090494905,
+      464310.2807288203,
+      84865.3090494905,
+      464450.2807288203
+    ],
+    "sha256": "dfd5ad482b0fdbb053720f0d19c821c71a5ac6d8d953124e7d98db0937763bdf",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=84725.3090494905%2C464310.2807288203%2C84865.3090494905%2C464450.2807288203&width=1400&height=1400&layers=2026_orthoHR&styles=&format=image%2Fpng",
+    "sourceOnly": true
+  },
+  {
+    "station": 30790,
+    "bbox": [
+      84584.89012416257,
+      464766.9226544391,
+      84724.89012416257,
+      464906.9226544391
+    ],
+    "sha256": "bb21f3ef9c0753056ed940b2d3f3c2e85541eb08088b48a2deb6ea1ef0528647",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=84584.89012416257%2C464766.9226544391%2C84724.89012416257%2C464906.9226544391&width=1400&height=1400&layers=2026_orthoHR&styles=&format=image%2Fpng",
+    "sourceOnly": true
+  }
+]

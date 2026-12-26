@@ -1,0 +1,320 @@
+[
+  {
+    "key": "westland-805m-0",
+    "tiles": 35,
+    "sourceFiniteVertices": 223731,
+    "sourceRoiVertices": 257594,
+    "directExpandedRoiVertices": 269008,
+    "expandedEdgeApronM": 2,
+    "sourceGlobalSharedNormalField": true,
+    "sourceDatumShiftMinMaxM": [
+      -0.22700935629597296,
+      -0.2264373471273018
+    ],
+    "sourceLandcover": {
+      "begroeidterreindeel:rietland": 274.3840486911286,
+      "begroeidterreindeel:grasland agrarisch": 16310.789681252785,
+      "begroeidterreindeel:groenvoorziening": 11767.460930947402,
+      "begroeidterreindeel:grasland overig": 1613.6008595841838,
+      "begroeidterreindeel:bouwland": 2772.9687658789644,
+      "onbegroeidterreindeel:erf": 6696.536275072263,
+      "onbegroeidterreindeel:open verharding": 31.780497863632313,
+      "waterdeel:waterloop": 319.956597469726,
+      "pand:onbekend": 9680.705406657302,
+      "wegdeel:gesloten verharding": 6110.994087420233
+    },
+    "sourceContext": {
+      "sourceRange": [
+        2704,
+        3509
+      ],
+      "tile": "69000_447000",
+      "sourceMosaicTiles": [
+        "69000_446000",
+        "69000_447000"
+      ],
+      "gridBounds": [
+        69297.0,
+        446973.0,
+        69919.0,
+        447591.0
+      ],
+      "classesM2": {
+        "begroeidterreindeel:rietland": 274.3840486911286,
+        "begroeidterreindeel:grasland agrarisch": 16310.789681252785,
+        "begroeidterreindeel:groenvoorziening": 11767.460930947402,
+        "begroeidterreindeel:grasland overig": 1613.6008595841838,
+        "begroeidterreindeel:bouwland": 2772.9687658789644,
+        "onbegroeidterreindeel:erf": 6696.536275072263,
+        "onbegroeidterreindeel:open verharding": 31.780497863632313,
+        "waterdeel:waterloop": 319.956597469726,
+        "pand:onbekend": 9680.705406657302,
+        "wegdeel:gesloten verharding": 6110.994087420233
+      },
+      "stats": {
+        "begroeidterreindeel:rietland": {
+          "cells": 1107,
+          "dtmDsmFinite": 1107,
+          "dsmFinite": 1107,
+          "dsmHeightP05MedianP95": [
+            1.4900000095367432,
+            1.6390000581741333,
+            1.8489999771118164
+          ],
+          "aboveGroundP05MedianP95": [
+            0.015369665622711182,
+            0.03175008296966553,
+            0.07923507690429688
+          ]
+        },
+        "begroeidterreindeel:grasland agrarisch": {
+          "cells": 65249,
+          "dtmDsmFinite": 65228,
+          "dsmFinite": 65249,
+          "dsmHeightP05MedianP95": [
+            1.9144000053405763,
+            3.006999969482422,
+            4.261000156402588
+          ],
+          "aboveGroundP05MedianP95": [
+            0.014999866485595703,
+            0.032000064849853516,
+            0.0751935839653014
+          ]
+        },
+        "begroeidterreindeel:groenvoorziening": {
+          "cells": 47061,
+          "dtmDsmFinite": 45451,
+          "dsmFinite": 47061,
+          "dsmHeightP05MedianP95": [
+            2.86299991607666,
+            4.218999862670898,
+            5.770999908447266
+          ],
+          "aboveGroundP05MedianP95": [
+            0.013250231742858887,
+            0.03244447708129883,
+            3.6724164485931396
+          ]
+        },
+        "begroeidterreindeel:grasland overig": {
+          "cells": 6450,
+          "dtmDsmFinite": 6320,
+          "dsmFinite": 6450,
+          "dsmHeightP05MedianP95": [
+            1.1959999799728394,
+            2.5399999618530273,
+            5.090550112724303
+          ],
+          "aboveGroundP05MedianP95": [
+            0.01745400428771973,
+            0.05184531211853027,
+            0.905683374404907
+          ]
+        },
+        "begroeidterreindeel:bouwland": {
+          "cells": 11102,
+          "dtmDsmFinite": 11095,
+          "dsmFinite": 11102,
+          "dsmHeightP05MedianP95": [
+            1.0,
+            1.069000005722046,
+            1.2920000553131104
+          ],
+          "aboveGroundP05MedianP95": [
+            0.013000011444091797,
+            0.02488887310028076,
+            0.0494999885559082
+          ]
+        },
+        "onbegroeidterreindeel:erf": {
+          "cells": 26817,
+          "dtmDsmFinite": 25781,
+          "dsmFinite": 26814,
+          "dsmHeightP05MedianP95": [
+            1.0089999437332153,
+            1.3550000190734863,
+            8.921349668502806
+          ],
+          "aboveGroundP05MedianP95": [
+            0.011857151985168457,
+            0.029818296432495117,
+            6.949090957641602
+          ]
+        },
+        "onbegroeidterreindeel:open verharding": {
+          "cells": 127,
+          "dtmDsmFinite": 127,
+          "dsmFinite": 127,
+          "dsmHeightP05MedianP95": [
+            1.0920000076293945,
+            1.1160000562667847,
+            1.1466999769210815
+          ],
+          "aboveGroundP05MedianP95": [
+            0.013011419773101806,
+            0.023333311080932617,
+            0.04126999378204345
+          ]
+        },
+        "waterdeel:waterloop": {
+          "cells": 1283,
+          "dtmDsmFinite": 1010,
+          "dsmFinite": 1061,
+          "dsmHeightP05MedianP95": [
+            0.3700000047683716,
+            0.9459999799728394,
+            8.477999687194824
+          ],
+          "aboveGroundP05MedianP95": [
+            0.01574998497962952,
+            0.13737499713897705,
+            7.808800292015076
+          ]
+        },
+        "pand:onbekend": {
+          "cells": 37908,
+          "dtmDsmFinite": 866,
+          "dsmFinite": 37485,
+          "dsmHeightP05MedianP95": [
+            3.8910000324249268,
+            4.60099983215332,
+            6.02400016784668
+          ],
+          "aboveGroundP05MedianP95": [
+            0.01637500524520874,
+            2.910249948501587,
+            4.867749929428101
+          ]
+        },
+        "wegdeel:gesloten verharding": {
+          "cells": 24456,
+          "dtmDsmFinite": 24450,
+          "dsmFinite": 24456,
+          "dsmHeightP05MedianP95": [
+            1.2760000228881836,
+            4.894999980926514,
+            5.492000102996826
+          ],
+          "aboveGroundP05MedianP95": [
+            0.013625025749206543,
+            0.02685689926147461,
+            0.04837484955787659
+          ]
+        }
+      },
+      "roiAreaM2": 64394.560754036545,
+      "rawCells": 257594,
+      "dtmFinite": 215541,
+      "dsmFinite": 256059
+    }
+  },
+  {
+    "key": "meijendel-dunes-416m-0",
+    "tiles": 19,
+    "sourceFiniteVertices": 136083,
+    "sourceRoiVertices": 131981,
+    "directExpandedRoiVertices": 138324,
+    "expandedEdgeApronM": 2,
+    "sourceGlobalSharedNormalField": true,
+    "sourceDatumShiftMinMaxM": [
+      -0.22537655817787083,
+      -0.22479674325519028
+    ],
+    "sourceLandcover": {
+      "begroeidterreindeel:groenvoorziening": 766.8407213297558,
+      "begroeidterreindeel:duin": 30825.0638519585,
+      "onbegroeidterreindeel:onverhard": 134.29071678600997,
+      "wegdeel:gesloten verharding": 1269.3337571452087
+    },
+    "sourceContext": {
+      "sourceRange": [
+        30596,
+        31012
+      ],
+      "tile": "84000_464000",
+      "sourceMosaicTiles": [
+        "84000_464000",
+        "84000_465000"
+      ],
+      "gridBounds": [
+        84553.5,
+        464698.5,
+        84839.0,
+        465026.0
+      ],
+      "classesM2": {
+        "begroeidterreindeel:groenvoorziening": 766.8407213297558,
+        "begroeidterreindeel:duin": 30825.0638519585,
+        "onbegroeidterreindeel:onverhard": 134.29071678600997,
+        "wegdeel:gesloten verharding": 1269.3337571452087
+      },
+      "stats": {
+        "begroeidterreindeel:groenvoorziening": {
+          "cells": 3071,
+          "dtmDsmFinite": 3071,
+          "dsmFinite": 3071,
+          "dsmHeightP05MedianP95": [
+            11.140999794006348,
+            13.29699993133545,
+            14.585500240325928
+          ],
+          "aboveGroundP05MedianP95": [
+            0.014286518096923828,
+            0.031076431274414062,
+            0.1031503677368164
+          ]
+        },
+        "begroeidterreindeel:duin": {
+          "cells": 123292,
+          "dtmDsmFinite": 121167,
+          "dsmFinite": 123292,
+          "dsmHeightP05MedianP95": [
+            8.220999717712402,
+            12.807000160217285,
+            15.854000091552734
+          ],
+          "aboveGroundP05MedianP95": [
+            0.02144460678100586,
+            0.062000274658203125,
+            0.2592000961303711
+          ]
+        },
+        "onbegroeidterreindeel:onverhard": {
+          "cells": 537,
+          "dtmDsmFinite": 537,
+          "dsmFinite": 537,
+          "dsmHeightP05MedianP95": [
+            12.555599784851074,
+            13.026000022888184,
+            13.55220012664795
+          ],
+          "aboveGroundP05MedianP95": [
+            0.01544952392578125,
+            0.026845932006835938,
+            0.0534433364868164
+          ]
+        },
+        "wegdeel:gesloten verharding": {
+          "cells": 5081,
+          "dtmDsmFinite": 5081,
+          "dsmFinite": 5081,
+          "dsmHeightP05MedianP95": [
+            11.13599967956543,
+            13.263999938964844,
+            14.486000061035156
+          ],
+          "aboveGroundP05MedianP95": [
+            0.011333465576171875,
+            0.020833969116210938,
+            0.037428855895996094
+          ]
+        }
+      },
+      "roiAreaM2": 32995.529047219534,
+      "rawCells": 131981,
+      "dtmFinite": 129856,
+      "dsmFinite": 131981
+    }
+  }
+]

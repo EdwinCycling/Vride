@@ -1,0 +1,28 @@
+[
+  {
+    "key": "westland-805m-0",
+    "pavementOverlapM2": {
+      "wegdeel": 0.0,
+      "waterdeel": 0.0,
+      "pand": 0.0
+    },
+    "shoulderOverlapM2": {
+      "wegdeel": 0.0,
+      "waterdeel": 0.0,
+      "pand": 0.0
+    }
+  },
+  {
+    "key": "meijendel-dunes-416m-0",
+    "pavementOverlapM2": {
+      "wegdeel": 0.0,
+      "waterdeel": 0.0,
+      "pand": 0.0
+    },
+    "shoulderOverlapM2": {
+      "wegdeel": 0.0,
+      "waterdeel": 0.0,
+      "pand": 0.0
+    }
+  }
+]

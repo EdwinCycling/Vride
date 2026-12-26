@@ -1,0 +1,109 @@
+[
+  {
+    "insetMinMaxM": [
+      0.01,
+      0.01
+    ],
+    "key": "westland-805m",
+    "requestedM": [
+      2704,
+      3509
+    ],
+    "sourceRows": 1611,
+    "heldRows": [],
+    "sourceSHA256": "694b1dcf94c5830a01acd3c2906bff59431a50719674f2defb497a36ce64815b",
+    "BGTsha256": {
+      "69000_447000-wegdeel-0.json": "167367ff46af99007bae5778158208d5d9f1d46ca5faa47a6aa8ba8f683f17c1"
+    },
+    "datum": "Inverse of RD New + Amersfoort to ETRS89 (9) + Inverse of ETRS89 to NAP height (2) + ETRS89 to WGS 84 (1) + WGS 84 to EGM2008 height (1) + axis order change (2D)",
+    "groups": [
+      {
+        "key": "westland-805m-0",
+        "rows": 1611,
+        "stationM": [
+          2704.0,
+          3509.0
+        ],
+        "lengthM": 804.9560861114242,
+        "widthMinMedP95MaxM": [
+          2.6103761608143152,
+          2.9257379588946066,
+          3.013137694110154,
+          4.142846020601081
+        ],
+        "surfaceGroundDeltaM": [
+          3.559819106158102e-12,
+          0.008626644161299879,
+          0.02643764049624807,
+          0.05748911856559413
+        ],
+        "nonFiniteGroundProbes": 0,
+        "sourceFootprintOutsideM2": 0.0,
+        "physicalWidthMinMedP95MaxM": [
+          2.6303761608143157,
+          2.9457379588946067,
+          3.033137694110154,
+          4.162846020601081
+        ],
+        "ribbonAreaM2": 2325.1472988518804,
+        "maxSegmentOutsideM2": 0.0,
+        "maxHeadingStepDeg": 7.451222365844328,
+        "axisSimple": true
+      }
+    ]
+  },
+  {
+    "insetMinMaxM": [
+      0.01,
+      0.01
+    ],
+    "key": "meijendel-dunes-416m",
+    "requestedM": [
+      30596,
+      31012
+    ],
+    "sourceRows": 833,
+    "heldRows": [],
+    "sourceSHA256": "d9bb904a3de280b02c48070f096767e2252dd38f12898cd0ffcbdf0db7e04279",
+    "BGTsha256": {
+      "84000_464000-wegdeel-0.json": "f9331997b1492e1a8fb0c7183be80297ce2d0d3908ff126c3d25453561ca96c8",
+      "84000_464000-wegdeel-1.json": "f028d0b681a819ed65d7d56dbdb3dd851aaada963b9fb98d744714f7c76ba92b"
+    },
+    "datum": "Inverse of RD New + Amersfoort to ETRS89 (9) + Inverse of ETRS89 to NAP height (2) + ETRS89 to WGS 84 (1) + WGS 84 to EGM2008 height (1) + axis order change (2D)",
+    "groups": [
+      {
+        "key": "meijendel-dunes-416m-0",
+        "rows": 833,
+        "stationM": [
+          30596.0,
+          31012.0
+        ],
+        "lengthM": 415.96901440304123,
+        "widthMinMedP95MaxM": [
+          2.8170671066548816,
+          3.039702193757665,
+          3.084246897016656,
+          3.1439792426955977
+        ],
+        "surfaceGroundDeltaM": [
+          7.929656931082718e-12,
+          0.0032896932300969794,
+          0.027630495548361722,
+          0.08432028871010466
+        ],
+        "nonFiniteGroundProbes": 0,
+        "sourceFootprintOutsideM2": 0.0,
+        "physicalWidthMinMedP95MaxM": [
+          2.8370671066548816,
+          3.059702193757665,
+          3.104246897016656,
+          3.1639792426955973
+        ],
+        "ribbonAreaM2": 1261.0003968582737,
+        "maxSegmentOutsideM2": 0.0,
+        "maxHeadingStepDeg": 3.5121029234961645,
+        "axisSimple": true
+      }
+    ]
+  }
+]
