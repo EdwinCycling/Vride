@@ -39,12 +39,14 @@ function subtract(poly,triangle){
  }
  return result;
 }
-export function makeSimulatedTerrainCutIndex(points,rights,{x0,z0,step,nx,nz,halfWidth=4.05,widths=null}){
+export function makeSimulatedTerrainCutIndex(points,rights,{x0,z0,step,nx,nz,halfWidth=4.05,widths=null,retainSpan=null}){
  const cells=new Map(),edge=(i,w)=>({x:Math.fround(points[i].x+rights[i].x*w),z:Math.fround(points[i].z+rights[i].z*w)});
  for(let i=0;i<points.length-1;i++){
   const a=edge(i,-(widths?.left[i]??halfWidth)),b=edge(i,widths?.right[i]??halfWidth),
     c=edge(i+1,-(widths?.left[i+1]??halfWidth)),d=edge(i+1,widths?.right[i+1]??halfWidth);
-  for(const tri of [[a,b,c],[b,d,c]]){
+  const triangles=[[a,b,c],[b,d,c]];
+  if(retainSpan?.(i,triangles))continue;
+  for(const tri of triangles){
    if(Math.abs(area(tri))<EPS)continue;
    const minX=Math.max(0,Math.floor((Math.min(...tri.map(p=>p.x))-x0)/step)),maxX=Math.min(nx-1,Math.floor((Math.max(...tri.map(p=>p.x))-x0)/step));
    const minZ=Math.max(0,Math.floor((Math.min(...tri.map(p=>p.z))-z0)/step)),maxZ=Math.min(nz-1,Math.floor((Math.max(...tri.map(p=>p.z))-z0)/step));
