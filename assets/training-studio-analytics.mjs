@@ -17,7 +17,7 @@ export function buildTrainingStudioSeries({workouts=[],valid=[],weekly,asOfDay,e
  const first=selectedStart-49;
  const buckets=Array.from({length:56},(_,i)=>({
   startDay:dayText(first+i),endDay:dayText(first+i),plannedCount:0,plannedSeconds:0,plannedLoad:0,
-  observedRideCount:0,observedActiveSeconds:null,observedMeasuredSeconds:null,observedLoad:null,
+  observedRideCount:0,observedActiveSeconds:null,observedMeasuredSeconds:null,observedEstimatedSeconds:null,observedLoad:null,
   loadRideCount:0,candidateCount:Array.isArray(evidenceDays)&&first+i<=today?0:null
  }));
  const byDay=new Map(buckets.map(b=>[b.startDay,b]));
@@ -31,10 +31,11 @@ export function buildTrainingStudioSeries({workouts=[],valid=[],weekly,asOfDay,e
   else if(b.plannedLoad!==null)b.plannedLoad+=e.estimatedLoad;
  }
  for(const r of valid){
-  const b=byDay.get(r.day);if(!b||r.day>asOfDay||!(r.analysis?.measuredSeconds>0))continue;
+  const b=byDay.get(r.day),summary=r.source?.kind==='strava-enrichment';if(!b||r.day>asOfDay||(!(r.analysis?.measuredSeconds>0)&&!summary))continue;
   b.observedRideCount++;
   b.observedActiveSeconds=(b.observedActiveSeconds??0)+r.analysis.activeDurationSeconds;
-  b.observedMeasuredSeconds=(b.observedMeasuredSeconds??0)+r.analysis.measuredSeconds;
+  if(r.analysis.measuredSeconds>0)b.observedMeasuredSeconds=(b.observedMeasuredSeconds??0)+r.analysis.measuredSeconds;
+  if(summary){const seconds=(r.source.powerSamples??[]).reduce((n,s)=>n+(measuredNumber(s.seconds)?s.seconds:0),0);if(seconds>0)b.observedEstimatedSeconds=(b.observedEstimatedSeconds??0)+seconds;}
   if(measuredNumber(r.load)){b.loadRideCount++;b.observedLoad=(b.observedLoad??0)+r.load;}
  }
  if(Array.isArray(evidenceDays))for(const d of evidenceDays){
@@ -48,7 +49,7 @@ export function buildTrainingStudioSeries({workouts=[],valid=[],weekly,asOfDay,e
   weeks.push({startDay:days[0].startDay,endDay:days[6].endDay,
    plannedCount:sum('plannedCount'),plannedSeconds:sum('plannedSeconds'),plannedLoad:days.some(d=>d.plannedLoad===null)?null:sum('plannedLoad'),
    observedRideCount,observedActiveSeconds:observedRideCount?sum('observedActiveSeconds'):null,
-   observedMeasuredSeconds:observedRideCount?sum('observedMeasuredSeconds'):null,
+   observedMeasuredSeconds:observedRideCount?sum('observedMeasuredSeconds'):null,observedEstimatedSeconds:days.some(d=>d.observedEstimatedSeconds!==null)?sum('observedEstimatedSeconds'):null,
    observedLoad:loadRideCount?sum('observedLoad'):null,loadRideCount,
    candidateCount:candidateDays.length&&Array.isArray(evidenceDays)?sum('candidateCount'):null});
  }

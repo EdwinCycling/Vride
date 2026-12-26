@@ -1,7 +1,7 @@
 import {compileWorkout,estimatedWorkoutLoad,weeklyPlanActual,dailyMeasuredLoads,fitnessSeries} from './training-planning-core.mjs';
 import {compileFtpTimeline,ftpAt,analyseMeasuredPower,bestMeasuredEfforts,measuredPowerZones,detectedThresholdEfforts} from './training-power-core.mjs';
 import {deriveRideTrainingMetrics} from './training-ride-metrics.mjs';
-import {buildTrainingStudioSeries} from './training-studio-analytics.mjs';
+import {buildTrainingStudioSeries} from './training-studio-analytics.mjs?v=2';
 // Explicit, fixed display bands in % of the owner-entered FTP at ride start.
 // This is an analytical grouping, not a physiological threshold estimate.
 export const DISPLAY_POWER_BANDS=Object.freeze([
@@ -10,17 +10,29 @@ export const DISPLAY_POWER_BANDS=Object.freeze([
 function observedZoneDistribution(rows){
  if(!rows.length)return null;
  const bands=DISPLAY_POWER_BANDS.map((z,i)=>({...z,lowerPercentFtp:i?DISPLAY_POWER_BANDS[i-1].upperPercentFtp:0,seconds:0}));
- let activeSeconds=0,measuredSeconds=0,withoutFtpSeconds=0,classifiedRideCount=0;
- for(const row of rows){const a=row.analysis;activeSeconds+=a.activeDurationSeconds;measuredSeconds+=a.measuredSeconds;
+ let activeSeconds=0,measuredSeconds=0,estimatedSeconds=0,estimatedClassifiedSeconds=0,withoutFtpSeconds=0,classifiedRideCount=0;
+ for(const row of rows){
+  const a=row.analysis;activeSeconds+=a.activeDurationSeconds;measuredSeconds+=a.measuredSeconds;
+  if(row.source?.kind===STRAVA_TRAINING_KIND){
+   let counted=0;
+   for(const s of row.source.powerSamples??[]){
+    if(!Number.isFinite(s.value)||!Number.isFinite(s.seconds)||s.seconds<=0||counted+s.seconds>a.activeDurationSeconds+1e-6)continue;
+    counted+=s.seconds;
+    if(a.ftpWatts===null){withoutFtpSeconds+=s.seconds;continue;}
+    const band=bands.find(z=>z.upperPercentFtp===null||s.value/a.ftpWatts*100<z.upperPercentFtp);
+    if(band){band.seconds+=s.seconds;estimatedClassifiedSeconds+=s.seconds;}
+   }
+   estimatedSeconds+=counted;if(counted&&a.ftpWatts!==null)classifiedRideCount++;
+   continue;
+  }
   if(a.ftpWatts===null){withoutFtpSeconds+=a.measuredSeconds;continue;}
   if(!a.measuredSeconds)continue;
-  if(row.source?.kind===STRAVA_TRAINING_KIND)continue; // Strava summaries carry no per-second power for zones.
   const zones=measuredPowerZones(row.source,DISPLAY_POWER_BANDS);classifiedRideCount++;
   zones.zones.forEach((zone,i)=>{bands[i].seconds+=zone.measuredSeconds;});
  }
- const classifiedSeconds=bands.reduce((n,z)=>n+z.seconds,0),unmeasuredSeconds=activeSeconds-measuredSeconds;
+ const classifiedSeconds=bands.reduce((n,z)=>n+z.seconds,0),unmeasuredSeconds=Math.max(0,activeSeconds-measuredSeconds-estimatedSeconds);
  const percent=seconds=>100*seconds/activeSeconds;
- return {rideCount:rows.length,classifiedRideCount,activeSeconds,measuredSeconds,classifiedSeconds,withoutFtpSeconds,unmeasuredSeconds,withoutFtpPercent:percent(withoutFtpSeconds),unmeasuredPercent:percent(unmeasuredSeconds),bands:bands.map(z=>({...z,seconds:classifiedSeconds?z.seconds:null,percentOfLoadedActive:classifiedSeconds?percent(z.seconds):null}))};
+ return {rideCount:rows.length,classifiedRideCount,activeSeconds,measuredSeconds,estimatedSeconds,estimatedClassifiedSeconds,classifiedSeconds,withoutFtpSeconds,unmeasuredSeconds,withoutFtpPercent:percent(withoutFtpSeconds),unmeasuredPercent:percent(unmeasuredSeconds),bands:bands.map(z=>({...z,seconds:classifiedSeconds?z.seconds:null,percentOfLoadedActive:classifiedSeconds?percent(z.seconds):null}))};
 }
 function observedWeekComparison(rows,weekly,asOfDay,evidenceDays){
  // Compare equal calendar weekdays; the current local day may still be in progress.
@@ -35,11 +47,12 @@ function observedWeekComparison(rows,weekly,asOfDay,evidenceDays){
 }
 export const rideCurveDurations=Object.freeze([5,15,30,60,120,300,600,1200,1800,3600]);
 function observedRideDrilldown(valid,wantedId){
- const available=valid.filter(r=>r.analysis.measuredSeconds>0).sort((a,b)=>Date.parse(b.source.startedAt)-Date.parse(a.source.startedAt));
+ const available=valid.filter(r=>r.analysis.measuredSeconds>0||r.source?.kind===STRAVA_TRAINING_KIND&&
+  (r.analysis.averagePowerWatts!==null||r.analysis.stravaWeightedPowerWatts!==null||r.efforts.some(e=>e.watts!==null))).sort((a,b)=>Date.parse(b.source.startedAt)-Date.parse(a.source.startedAt));
  const options=available.map(r=>({id:r.id,day:r.day,startedAt:r.source.startedAt,measuredSeconds:r.analysis.measuredSeconds,status:r.analysis.status}));
  const selected=available.find(r=>r.id===wantedId)??null;if(!selected)return {options,selected:null};
  const a=selected.analysis;
- return {options,selected:{id:selected.id,day:selected.day,startedAt:selected.source.startedAt,activeSeconds:a.activeDurationSeconds,measuredSeconds:a.measuredSeconds,coverage:a.coverage,ftpWatts:a.ftpWatts,status:a.status,metrics:deriveRideTrainingMetrics(a,selected.source),curve:selected.source?.kind===STRAVA_TRAINING_KIND?rideCurveDurations.map(durationSeconds=>({durationSeconds,watts:(Array.isArray(selected.source.powerEfforts)?selected.source.powerEfforts:[]).find(e=>e?.durationSeconds===durationSeconds)?.watts??null,startSecond:null,status:'strava-derived',coverage:null})):bestMeasuredEfforts(selected.source,rideCurveDurations),threshold:selected.source?.kind===STRAVA_TRAINING_KIND?[]:detectedThresholdEfforts(selected.source)}};
+ return {options,selected:{id:selected.id,day:selected.day,startedAt:selected.source.startedAt,activeSeconds:a.activeDurationSeconds,measuredSeconds:a.measuredSeconds,coverage:a.coverage,ftpWatts:a.ftpWatts,status:a.status,metrics:selected.source?.kind===STRAVA_TRAINING_KIND?{averagePowerWatts:a.averagePowerWatts,normalizedPowerWatts:null,heartRateBpm:null,workKj:a.summaryWorkKj,intensityFactor:null,trainingLoad:a.trainingLoad,variabilityIndex:null,efficiencyFactor:null}:deriveRideTrainingMetrics(a,selected.source),curve:selected.source?.kind===STRAVA_TRAINING_KIND?rideCurveDurations.map(durationSeconds=>({durationSeconds,watts:(Array.isArray(selected.source.powerEfforts)?selected.source.powerEfforts:[]).find(e=>e?.durationSeconds===durationSeconds)?.watts??null,startSecond:null,status:'strava-derived',coverage:null})):bestMeasuredEfforts(selected.source,rideCurveDurations),threshold:selected.source?.kind===STRAVA_TRAINING_KIND?null:detectedThresholdEfforts(selected.source)}};
 }
 function observedSensors(rows){
  const activeSeconds=rows.reduce((sum,r)=>sum+r.analysis.activeDurationSeconds,0);if(!activeSeconds)return null;
@@ -52,7 +65,7 @@ function observedPowerProgression(valid,weekly,asOfDay,evidenceDays,requestedDur
  const duration=effortDurations.includes(requestedDuration)?requestedDuration:300;
  const end=asOfDay<weekly.endDay?asOfDay:weekly.endDay;if(end<weekly.startDay)return {duration,windows:[],sameWeekdays:false};
  const windows=[];for(let i=7;i>=0;i--){const from=shiftDay(weekly.startDay,-7*i),to=shiftDay(end,-7*i);
-  const rows=valid.filter(r=>r.day>=from&&r.day<=to&&r.analysis.measuredSeconds>0),eligible=rows.map(r=>({row:r,effort:r.efforts.find(x=>x.durationSeconds===duration)})).filter(x=>x.effort?.watts!==null&&x.effort?.watts!==undefined);
+  const rows=valid.filter(r=>r.day>=from&&r.day<=to&&(r.analysis.measuredSeconds>0||r.source?.kind===STRAVA_TRAINING_KIND&&r.efforts.some(e=>e.watts!==null))),eligible=rows.map(r=>({row:r,effort:r.efforts.find(x=>x.durationSeconds===duration)})).filter(x=>x.effort?.watts!==null&&x.effort?.watts!==undefined);
   // Deterministic tie break prioritizes fully covered source rides, then newest timestamp.
   eligible.sort((a,b)=>b.effort.watts-a.effort.watts||Number(a.effort.status==='observed-partial')-Number(b.effort.status==='observed-partial')||Date.parse(b.row.source.startedAt)-Date.parse(a.row.source.startedAt)||a.row.id.localeCompare(b.row.id));
   const winner=eligible[0];const candidateCount=Array.isArray(evidenceDays)?evidenceDays.filter(d=>d.day>=from&&d.day<=to).reduce((sum,d)=>sum+d.candidates,0):null;
@@ -78,10 +91,10 @@ function stravaSummaryTraining(row,source,timeline){
  const weighted=stravaNum(source.weightedAveragePowerWatts),avg=stravaNum(source.averagePowerWatts),power=weighted??avg;
  const load=ftp&&power!==null?100*active/3600*(power/ftp.watts)**2:null;
  const work=avg!==null?avg*active/1000:null;
- const analysis={method:'strava-summary-estimate-v1',status:'strava-summary',activeDurationSeconds:active,declaredSeconds:active,measuredSeconds:active,coverage:1,
-  averagePowerWatts:avg,observedAveragePowerWatts:avg,workKj:work,observedWorkKj:work,ftpWatts:ftp?.watts??null,ftpEffectiveAt:ftp?.effectiveAt??null,
-  normalizedPowerWatts:weighted,intensityFactor:weighted!==null&&ftp?weighted/ftp.watts:null,trainingLoad:load,
-  normalizedPowerReason:weighted!==null?null:'strava-summary',loadReason:load!==null?null:power===null?'power-unavailable':'ftp-not-set-at-ride-start'};
+ const analysis={method:'strava-summary-estimate-v1',status:'strava-summary',activeDurationSeconds:active,declaredSeconds:active,measuredSeconds:0,coverage:null,
+  averagePowerWatts:avg,observedAveragePowerWatts:null,workKj:null,observedWorkKj:null,summaryWorkKj:work,ftpWatts:ftp?.watts??null,ftpEffectiveAt:ftp?.effectiveAt??null,
+  normalizedPowerWatts:null,stravaWeightedPowerWatts:weighted,intensityFactor:null,trainingLoad:load,
+  normalizedPowerReason:'strava-summary',loadReason:load!==null?null:power===null?'power-unavailable':'ftp-not-set-at-ride-start'};
  const stored=new Map((Array.isArray(source.powerEfforts)?source.powerEfforts:[]).map(e=>[e?.durationSeconds,stravaNum(e?.watts)]));
  const efforts=effortDurations.map(durationSeconds=>({durationSeconds,watts:stored.get(durationSeconds)??null,startSecond:null,status:'strava-derived',coverage:null}));
  return {analysis,efforts};
@@ -91,7 +104,7 @@ export function buildTrainingView({plan=[],weekContaining,asOfDay,ftpTimeline=[]
  const workouts=normalizePlan(plan).map(x=>{const compiled=compileWorkout(x);return {...x,compiled,estimate:estimatedWorkoutLoad(compiled,ftp?.watts??null)};});
  const records=new Map(effortDurations.map(d=>[d,{durationSeconds:d,watts:null}]));const valid=[];let invalid=0;
  for(const row of measuredActivities){try{if(!row.id||shiftDay(row.day,0)!==row.day||row.day>asOfDay)throw new Error('invalid day');if(valid.some(x=>x.id===row.id))throw new Error('duplicate');const source={...row.activity,ftpTimeline:timeline};let analysis,efforts;if(source.kind===STRAVA_TRAINING_KIND){({analysis,efforts}=stravaSummaryTraining(row,source,timeline));}else{analysis=analyseMeasuredPower(source);efforts=bestMeasuredEfforts(source,effortDurations);}for(const e of efforts){const prev=records.get(e.durationSeconds);if(e.watts!==null&&e.watts!==undefined&&(prev.watts===null||e.watts>prev.watts))records.set(e.durationSeconds,{...e,day:row.day,rideId:row.id});}valid.push({id:row.id,day:row.day,durationSeconds:analysis.activeDurationSeconds,load:analysis.trainingLoad,analysis,source,efforts});}catch{invalid++;}}
- const weekly=weeklyPlanActual({weekContaining,asOfDay,planned:workouts.map(w=>({id:w.id,day:w.day,durationSeconds:w.compiled.durationSeconds,estimatedLoad:w.estimate.estimatedLoad})),actual:valid,dayStatus});
+ const weekly=weeklyPlanActual({weekContaining,asOfDay,planned:workouts.map(w=>({id:w.id,day:w.day,durationSeconds:w.compiled.durationSeconds,estimatedLoad:w.estimate.normalizedTargetWatts===null?null:w.estimate.estimatedLoad})),actual:valid,dayStatus});
  const weekRows=valid.filter(r=>r.day>=weekly.startDay&&r.day<=weekly.endDay);
  const observedRows=weekRows.filter(r=>r.analysis.measuredSeconds>0),powerZones=observedZoneDistribution(weekRows),sensorWeek=observedSensors(weekRows);
  const observedWeek=observedRows.length?{rideCount:observedRows.length,seconds:observedRows.reduce((n,r)=>n+r.analysis.measuredSeconds,0),workKj:observedRows.reduce((n,r)=>n+r.analysis.observedWorkKj,0),loadCount:observedRows.filter(r=>r.load!==null).length,knownLoad:observedRows.reduce((n,r)=>n+(r.load??0),0)}:null;

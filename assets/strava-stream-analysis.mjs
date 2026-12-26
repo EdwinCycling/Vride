@@ -1,6 +1,7 @@
 import {attachStravaLiveStreams} from './strava-live-details.mjs?v=1';
 import {recordedClimbs} from './analysis-recorded-climbs.mjs?v=2';
 import {analyzeRecordedEfforts} from './analytics-efforts.mjs';
+import {summarizeTrainingSensors} from './strava-training-sensors.mjs';
 
 export const STRAVA_ANALYSIS_BATCH_LIMIT=25;
 export const STRAVA_POWER_DURATIONS=Object.freeze([5,15,30,60,300,1200,3600]);
@@ -49,6 +50,7 @@ export function summarizeStravaStreams(row,response){
  const climbs=allClimbs.filter(c=>chosen.has(c));
  return {id:row.id,day:row.day,routeName:row.routeName,type:stravaRideType(row),
   source:'strava-owner-streams',sampleCount:ride.samples.length,coverage:ride.stravaLiveDetails.coverage,
+  trainingSensors:summarizeTrainingSensors(ride.samples,row.movingSeconds,{indoor:stravaRideType(row)==='indoor'}),
   power:efforts.power.efforts.map(e=>({durationSeconds:e.durationSeconds,watts:e.best?.averageWatts??null})),
   distance:efforts.distance.efforts.map(e=>({distanceMeters:e.distanceMeters,seconds:e.best?.timeSeconds??null})),
   climbs:climbs.map(c=>({distance:c.distance,gain:c.gain,grade:c.grade,start:c.start,end:c.end,
