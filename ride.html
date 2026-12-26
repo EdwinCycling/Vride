@@ -2927,7 +2927,7 @@ if (WORLD_TUESDAY) {
   real.wood = () => false;
 } else if (CUSTOM_COURSE) {
   if (SIM_ROUTE) {
-    const simulation = await import('./assets/simulated-routes.mjs?v=8');
+    const simulation = await import('./assets/simulated-routes.mjs?v=9');
     real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
     customRouteIsLoop=real.loop===true;
     $('credit').textContent = real.credit;
@@ -11712,7 +11712,7 @@ async function getLibraryRoutes() {
     }catch(error){console.warn('Sella route QA library unavailable',error);}
   }
   const beta=await import('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows()).catch(()=>[]);
-  const simulations=await import('./assets/simulated-routes.mjs?v=8').then(m=>m.loadSimulatedRouteRows(beta)).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
+  const simulations=await import('./assets/simulated-routes.mjs?v=9').then(m=>m.loadSimulatedRouteRows(beta)).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
   libraryRows=[...simulations,...beta,...completeQA,...qa,open,valley,...base,...timeTrials,...french].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
   return estimatedLibraryRows(libraryRows);
 }
@@ -11797,7 +11797,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
   await openIndoorPreparation(active,{...options,origin:{kind:'library',routeId:route.id}});
 }
 async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null){
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=13');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=14');
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getQuickRideDefaults:libraryQuickRideDefaults,
   renderRouteMap:r=>QA_COAST_BOULEVARD&&r.id==='hoek-f1-molenslag-bypass'?coastalLibraryMap:null,
   onMap:async preferred=>{await openWorldMapDialog();if(preferred&&worldRouteSummaryById.has(preferred))chooseWorldCircuit(preferred);},

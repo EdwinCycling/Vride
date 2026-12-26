@@ -106,3 +106,11 @@ The region JSON files store axes as base64 encoded little-endian signed 32-bit
 XY coordinates in decimetres relative to the region centre. Profiles use signed
 16-bit decimetres. Terrain uses signed 16-bit metres in row-major order with the
 grid spacing specified by `step`. The index maps each virtual course to its source.
+
+## Derived virtual climb catalogue
+
+`climbs.json` contains only the virtual ride loader's public named timing gates,
+not private rider data or surveyed climb certificates. Rebuild whenever the
+simulated route geometry, course joins, or climb algorithm changes:
+`node tools/build-simulated-route-climbs.mjs`. CI can verify exact reproducibility
+with `node tools/build-simulated-route-climbs.mjs --check` and the catalogue tests.

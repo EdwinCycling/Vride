@@ -3,6 +3,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const destination = path.join(root, 'output', 'netlify-public');
+// Route picker gates are a compact projection of the executable virtual courses.
+// Reject stale generated gates before packaging anything for public delivery.
+require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'build-simulated-route-climbs.mjs'), '--check'], { stdio: 'inherit' });
 if (path.dirname(destination) !== path.join(root, 'output')) throw new Error('Invalid output path');
 fs.rmSync(destination, { recursive: true, force: true });
 fs.mkdirSync(destination, { recursive: true });
@@ -28,7 +31,7 @@ const privateRoutes = new Set([
 const crypto = require('node:crypto');
 const betaRoot=path.join(root,'assets','beta-route-packages');
 const simulatedRoot=path.join(root,'assets','simulated-routes');
-const simulatedAllowed=new Set(['index.json','coast.json','sellaronda.json','france.json','NOTICE.md'].map(name=>path.join(simulatedRoot,name)));
+const simulatedAllowed=new Set(['index.json','climbs.json','coast.json','sellaronda.json','france.json','NOTICE.md'].map(name=>path.join(simulatedRoot,name)));
 const simulatedTest=path.join(root,'assets','simulated-routes.test.mjs');
 for(const file of simulatedAllowed)if(!fs.statSync(file).isFile())throw Error('Missing reviewed simulation asset '+path.basename(file));
 const betaAllowed=new Set([betaRoot]);

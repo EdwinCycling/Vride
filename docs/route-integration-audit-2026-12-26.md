@@ -119,3 +119,16 @@ pavement; this was a large artificial teleport/loading artifact, not proof of
 a normal cycling defect. Existing true pier geometry was also inspected in
 side-view screenshots. No ride saved and no source release or world graph
 connection invented. Tests are reproducible via `tools/route-integration-browser.py`.
+
+## Borderlands physical contact (existing world circuit)
+
+Actual offline Chrome 158 renderer, detail 35, five lanes at <=8 m spacing:
+**21,190 checks** (18,905 main + 2,285 close), zero missing pavement, zero
+buried pavement, zero uncovered centerline spans above 2.5 m. Main has 520
+earth-supported and 9 bridge centers; close has 128 earth and 6 bridge centers.
+Two accepted bridge headrooms 11.285m / 4.385m; maximum unsupported spans
+24.96m / 28.39m. Last 2 km max grade 0.54%, recorded range -15.59% / +13.23%.
+Maximum visual vs recorded elevation difference 8.44m is the existing shared
+road owner alignment from physical deduplication (trainer retains recorded
+profile); not an uncovered pavement defect. This sampled audit is limited to
+this graphics setting and does not guarantee every centimeter.

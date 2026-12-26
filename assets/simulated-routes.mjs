@@ -146,8 +146,26 @@ export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
  real.wood=()=>false;
  return real;
 }
+// Derived from the exact ride loader by tools/build-simulated-route-climbs.mjs.
+// A missing/stale catalogue must never block the routes themselves. Reject
+// invalid entries rather than displaying timing gates we cannot substantiate.
+function catalogueClimbs(catalogue,id,distanceMeters){
+ if(catalogue?.schema!=='vride.simulated-climb-catalogue.v1')return [];
+ const row=catalogue.routes?.[id];if(row?.distanceMeters!==distanceMeters||!Array.isArray(row.climbs))return [];
+ let last=0;
+ for(const c of row.climbs){
+  if(!c||typeof c.id!=='string'||!c.id.startsWith(id+':')||typeof c.name!=='string'||!c.name||
+   !['forward','reverse'].includes(c.direction)||!Number.isFinite(c.start)||!Number.isFinite(c.end)||c.start<last||c.end<=c.start||c.end>=distanceMeters||
+   !Number.isFinite(c.lengthMeters)||Math.abs(c.lengthMeters-(c.end-c.start))>.001||!Number.isFinite(c.ascentMeters)||c.ascentMeters<120||
+   !['HC',1,2,3,4].includes(c.category)||c.categoryStatus!=='virtual'||c.sourceKind!=='terrain-derived-virtual'||
+   typeof c.profileKey!=='string'||!c.profileKey.startsWith('simulated-climb-v1:'+id+':'))return [];
+  last=c.end;
+ }
+ return row.climbs;
+}
 export async function loadSimulatedRouteRows(sourceRows,{fetcher=globalThis.fetch}={}){
  const index=validateSimulatedIndex(await json('index.json',fetcher));
+ const climbCatalogue=await json('climbs.json',fetcher).catch(()=>null);
  const sources=new Map(sourceRows.map(r=>[r.id,r]));
  if(index.routes.some(r=>sources.get(r.sourceId)?.betaPackage!==r.region))throw Error('Bronkaart voor simulatie ontbreekt');
  const rows=[];
@@ -160,7 +178,7 @@ export async function loadSimulatedRouteRows(sourceRows,{fetcher=globalThis.fetc
     originKey:'simulated-route',availability:'simulated',startable:true,type,direction:source.direction,catalogueKind:type==='climb'?'climb':type==='descent'?'descent':type==='collection'?'combination':type==='segment'?'point-to-point':'full',surface:'road',
     source:'Gesimuleerde rijroute',description:'Berijdbare simulatie op de bronkaart. Het wegdek, hoogteprofiel en de aankleding zijn virtueel aangevuld. Controleer echte wegen en bruggen afzonderlijk.',
     mapParts:source.mapParts,betaPackage:source.betaPackage,betaSources:source.betaSources,betaSourceOffer:source.betaSourceOffer,
-    profile:inclineSeries(entry.distanceMeters,d=>sampleProfile(profile,d,entry.distanceMeters)),climbs:[],
+    profile:inclineSeries(entry.distanceMeters,d=>sampleProfile(profile,d,entry.distanceMeters)),climbs:catalogueClimbs(climbCatalogue,entry.id,entry.distanceMeters),
     rideOptions:{canSetRoundGoal:isSimulatedLoopId(entry.id),connectionIds:[]}});
   }
  }
@@ -173,7 +191,7 @@ export async function loadSimulatedRouteRows(sourceRows,{fetcher=globalThis.fetc
    catalogueKind:type==='collection'?'combination':'full',surface:'road',source:'Gesimuleerde rijroute',description:spec.description,
    distanceMeters:extra.distanceMeters,ascentMeters:extra.ascentMeters,mapParts,sourceId:sourceRows[0].id,
    sourceIds:sourceRows.map(r=>r.id),betaPackage:spec.region,betaSources:sourceRows[0].betaSources,betaSourceOffer:sourceRows[0].betaSourceOffer,
-   profile:inclineSeries(extra.distanceMeters,extra.sample),climbs:[],rideOptions:{canSetRoundGoal:false,connectionIds:[]}});
+   profile:inclineSeries(extra.distanceMeters,extra.sample),climbs:catalogueClimbs(climbCatalogue,spec.id,extra.distanceMeters),rideOptions:{canSetRoundGoal:false,connectionIds:[]}});
  }
  return rows.map(row=>({...row,maxGrade:Math.max(0,...row.profile.map(p=>p.grade).filter(Number.isFinite))}));
 }
