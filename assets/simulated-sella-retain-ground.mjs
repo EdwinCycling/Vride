@@ -37,7 +37,7 @@ export function planSellaGroundRetention({id,points,widths,grid,positions,length
  const reverse=id.endsWith('-reverse'),stats={retainedSpans:0,minClearanceM:null,firstForwardM:null,lastForwardM:null};
  const retainSpan=(i,triangles)=>{
   const a=stationAtRow(i),b=stationAtRow(i+1),lo=reverse?length-b:a,hi=reverse?length-a:b;
-  if(lo<10950||hi>11600||!Number.isFinite(lo)||!Number.isFinite(hi)||![widths.left[i],widths.right[i],widths.left[i+1],widths.right[i+1]].every(v=>Number.isFinite(v)&&v>=4.049&&v<=4.06))return false;
+  if(lo<10900||hi>11600||!Number.isFinite(lo)||!Number.isFinite(hi)||![widths.left[i],widths.right[i],widths.left[i+1],widths.right[i+1]].every(v=>Number.isFinite(v)&&v>=4.049&&v<=4.06))return false;
   const y0=Math.fround(points[i].y),y1=Math.fround(points[i+1].y);
   // Minimum endpoint elevation over both triangles also bounds the narrower
   // crown interpolant irrespective of the changing ribbon diagonal.

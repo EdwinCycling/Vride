@@ -4553,7 +4553,7 @@ const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
 const simulatedRoadIndex=SIM_ROUTE?makeRoadIndex(simulatedRows):null;
 const simulatedWidths=SIM_ROUTE?simulatedStructures.planSimulatedCutWidths(P,R,baseMeshH,simulatedRoadIndex.nearest,LEN,simulatedStations.stationAtRow,{loop:SIM_LOOP}):null;
 const simulatedCutGrid={x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ};
-const sellaRetentionModule=SIM_ROUTE&&real.terrainOriginEPSG25832&&['sim-sellaronda-forward','sim-sellaronda-reverse'].includes(SIM_ROUTE_ID)?await import('./assets/simulated-sella-retain-ground.mjs?v=1'):null;
+const sellaRetentionModule=SIM_ROUTE&&real.terrainOriginEPSG25832&&['sim-sellaronda-forward','sim-sellaronda-reverse'].includes(SIM_ROUTE_ID)?await import('./assets/simulated-sella-retain-ground.mjs?v=2'):null;
 const sellaRetention=sellaRetentionModule?.planSellaGroundRetention({id:SIM_ROUTE_ID,points:P,widths:simulatedWidths,grid:simulatedCutGrid,positions:tPos,length:LEN,stationAtRow:simulatedStations.stationAtRow});
 const simulatedCutIndex=simulatedTerrainCut?.makeSimulatedTerrainCutIndex(P,R,{...simulatedCutGrid,widths:simulatedWidths,retainSpan:sellaRetention?.retainSpan});
 if(testTrainerEnabled&&sellaRetention)document.documentElement.dataset.sellaRetainedGround=JSON.stringify(sellaRetention.stats);
