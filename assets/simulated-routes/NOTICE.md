@@ -250,3 +250,13 @@ fine residual against actual parent terrain cell corners, zero edge delta.
 No absolute source elevation/road/support/native source activation, no
 source water or structures moved, current physical route untouched. IGN ortho
 reference inspected locally only; no photograph is redistributed.
+
+## Glandon N wider source-relative corridor detail
+
+IGN LiDAR HD / BD TOPO, Licence Ouverte 2.0. Thirty official contiguous
+1km² Lambert-93 bare-earth tiles and complete mapped protected-feature
+classes, URL/SHA metadata embedded in compact relative-only packet.
+No raw raster or original absolute elevation distributed. Contiguous 10m
+relative source shape with bounded terrain-only residual, exact shared
+seams and road/cut/water/protected-feature guards; no source-road activation,
+route Z, grade, bridge or terrain-water change. See proof docs.

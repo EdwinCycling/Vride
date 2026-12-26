@@ -4550,7 +4550,10 @@ if(harbourWaterPlan)harbourWaterModule.addWaterTerrainCuts(simulatedCutIndex,har
 const grandMaisonWaterModule=SIM_ROUTE&&real.terrainOriginEPSG2154?await import('./assets/simulated-grandmaison-water.mjs?v=2'):null;
 const grandMaisonWaterPlan=grandMaisonWaterModule?.planSimulatedGrandMaisonWater({origin:real.terrainOriginEPSG2154,nearest:simulatedRoadIndex.nearest,ground:baseMeshH,grid:harbourWaterGrid,cut:simulatedCutIndex});
 const glandonTerrainModule=SIM_ROUTE&&real.terrainOriginEPSG2154?await import('./assets/simulated-glandon-relative-terrain.mjs?v=1'):null;
-if(glandonTerrainModule)simulatedGlandonRelief=glandonTerrainModule.planSimulatedGlandonRelativeTerrain({origin:real.terrainOriginEPSG2154,points:P,ground:baseMeshH,grid:harbourWaterGrid,cut:simulatedCutIndex,detail:settings.graphicsDetail});
+const glandonFullSourceFit=SIM_ROUTE&&real.terrainOriginEPSG2154&&P.some(p=>p.x+real.terrainOriginEPSG2154[0]>=947350&&p.x+real.terrainOriginEPSG2154[0]<=958650&&real.terrainOriginEPSG2154[1]-p.z>=6463350&&real.terrainOriginEPSG2154[1]-p.z<=6478650);
+const glandonFullModule=glandonFullSourceFit?await import('./assets/simulated-glandon-full-relative-terrain.mjs?v=1'):null;
+const glandonFullPlan=glandonFullModule?.planSimulatedGlandonFullRelativeTerrain({origin:real.terrainOriginEPSG2154,points:P,ground:baseMeshH,grid:harbourWaterGrid,cut:simulatedCutIndex,protectedRects:[glandonFullModule.glandonFullWaterBounds(grandMaisonWaterPlan)].filter(Boolean),detail:settings.graphicsDetail})??null;
+if(glandonFullPlan)simulatedGlandonRelief=glandonFullPlan;else if(glandonTerrainModule)simulatedGlandonRelief=glandonTerrainModule.planSimulatedGlandonRelativeTerrain({origin:real.terrainOriginEPSG2154,points:P,ground:baseMeshH,grid:harbourWaterGrid,cut:simulatedCutIndex,detail:settings.graphicsDetail});
 const duneReliefModule=duneCover?await import('./assets/simulated-dune-relief.mjs?v=1'):null;
 if(duneReliefModule)simulatedDuneRelief=duneReliefModule.planSimulatedDuneRelief({cover:duneCover,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex});
 if (FRANCE_QA) {
@@ -4580,8 +4583,8 @@ if (FRANCE_QA) {
 }
 if(tuesdaySpiralTerrain)terrain.add(tuesdaySpiralTerrain.mesh(terrainMat));
 if(coastalReliefTerrain)coastalReliefTerrain.mount(terrain,terrainMat,tGeo);
-const glandonTerrainMount=simulatedGlandonRelief?glandonTerrainModule.mountSimulatedGlandonRelativeTerrain(THREE,terrain,terrainMat,tGeo,simulatedGlandonRelief):null;
-if(glandonTerrainMount){$('credit').append(document.createTextNode(' | IGN LiDAR HD / BD TOPO, Licence Ouverte 2.0 (representative relative terrain detail)'));addEventListener('pagehide',event=>{if(!event.persisted)glandonTerrainMount.mesh.geometry.dispose();});}
+const glandonTerrainMount=glandonFullPlan?glandonFullModule.mountSimulatedGlandonFullRelativeTerrain(THREE,terrain,terrainMat,tGeo,glandonFullPlan):simulatedGlandonRelief?glandonTerrainModule.mountSimulatedGlandonRelativeTerrain(THREE,terrain,terrainMat,tGeo,simulatedGlandonRelief):null;
+if(glandonTerrainMount){$('credit').append(document.createTextNode(' | IGN LiDAR HD / BD TOPO, Licence Ouverte 2.0 (representative relative terrain detail)'));addEventListener('pagehide',event=>{if(!event.persisted)glandonTerrainMount.mesh.traverse(o=>o.geometry?.dispose());});}
 if(simulatedDuneRelief)duneReliefModule.mountSimulatedDuneRelief(THREE,terrain,terrainMat,tGeo,simulatedDuneRelief);
 terrain.visible = !PORDOI && !HOEK_F1;
 let updateGardenaFineStream=()=>{};
