@@ -1,6 +1,6 @@
 import { createElevationProfileSampler } from './world-route-runtime.js?v=25';
 import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=44';
-import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs';
+import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */
 const NETWORK_ROADS=WORLD_MAP_GRAPH.segments.filter(segment=>!['trail','sand'].includes(segment.kind));

@@ -1,5 +1,5 @@
-import { compileWorldCircuit } from './world-circuits.js?v=35';
-import { SCENIC_WORLD_POINTS } from './scenic-world-itineraries.mjs';
+import { compileWorldCircuit } from './world-circuits.js?v=36';
+import { SCENIC_WORLD_POINTS } from './scenic-world-itineraries.mjs?v=2';
 
 export const WORLD_TIME_TRIALS = Object.freeze([
   { id: 'tt-coast-sprint', name: 'Coast Sprint', category: 'flat', terrainType: 'coastal', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Bay Junction', edges: ['coast-west'] },
