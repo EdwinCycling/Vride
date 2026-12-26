@@ -12,7 +12,7 @@ export function planSimulatedBridges(points,ground){
  }
  return {gaps,bridge};
 }
-export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters){
+export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters,stationAtRow=i=>i/(points.length-1)*lengthMeters){
  const result={left:new Float32Array(points.length),right:new Float32Array(points.length)};
  for(const [name,sign] of [['left',-1],['right',1]]){
   const widths=result[name];
@@ -20,10 +20,10 @@ export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters
    const p=points[i],r=rights[i],x=p.x+r.x*sign*4.05,z=p.z+r.z*sign*4.05;
    const rise=Math.max(0,ground(x,z)-p.y);
    let width=4.05+Math.min(14,rise*1.35);
-   const station=i/(points.length-1);
+   const station=stationAtRow(i);
    while(width>4.06){
     const near=nearest(p.x+r.x*sign*width,p.z+r.z*sign*width,width+2);
-    if(!near||Math.abs(near.segmentProgressMeters-station*lengthMeters)<40||near.d>width*.90)break;
+    if(!near||Math.abs(near.segmentProgressMeters-station)<40||near.d>width*.90)break;
     width=Math.max(4.05,width*.72);
    }
    widths[i]=width;

@@ -3104,14 +3104,15 @@ function applyLivePointProfile() {
 }
 applyLivePointProfile();
 
-const standaloneGradeAt = !WORLD_ROUTE && createStandaloneGradeSampler(P, LEN, { loop: LOOP_ROUTE });
+const simulatedStations=SIM_ROUTE ? real.stations : null;
+const standaloneGradeAt = !WORLD_ROUTE && (SIM_ROUTE ? simulatedStations.gradeAt : createStandaloneGradeSampler(P, LEN, { loop: LOOP_ROUTE }));
 const gardenaOldGrade = (COURSE === 'gardena') ? createStandaloneGradeSampler(P.slice(0,joined.baseRows),joined.baseLen,{loop:false}) : null;
 const rawGradeAtCourseStation = s => QA_SELLA ? sellaQa.gradeAt(s) : FRANCE_QA ? franceRoute.gradeAt(s) : CROIX ? croixRoute.gradeAt(s) : HOEK_F1 ? hoekSurvey.stations.gradeAt(s) : BOURG ? bourgRoute.gradeAt(s) : (COURSE === 'gardena') ? (s<=joined.baseLen ? gardenaOldGrade(s) : standaloneGradeAt(joined.atRow(s)/(N-1)*LEN)) : standaloneGradeAt(s);
 
 const gradeAtCourseStation= WORLD_ROUTE?rawGradeAtCourseStation:smoothStationGrade(rawGradeAtCourseStation,{lengthM:LEN,loop:LOOP_ROUTE,windowM:24,gridM:3});
 const rawSourceRowAt=s=>QA_SELLA?sellaQa.rowAt(s):FRANCE_QA?franceRoute.rowAt(s):HOEK_F1?hoekSurvey.stations.rowAt(s):null;
-const sourceElevationAt=s=>{const raw=rawSourceRowAt(s);if(raw===null)return null;const a=Math.floor(raw),b=QA_SELLA?(a+1)%ctrl.length:Math.min(ctrl.length-1,a+1),t=raw-a;if(QA_SELLA)return sellaQa.route.sourceProfileY[a]+(sellaQa.route.sourceProfileY[b]-sellaQa.route.sourceProfileY[a])*t;return ctrl[a].y+(ctrl[b].y-ctrl[a].y)*t;};
-const renderRowAtStation=s=>{const source=smoothSourceRibbon?(FRANCE_QA&&franceRoute.visualRowAt?franceRoute.visualRowAt(s):rawSourceRowAt(s)):null;if(source!==null)return smoothSourceRibbon.renderRowAt(source);if(QA_SELLA)return sellaQa.rowAt(s);return LOOP_ROUTE?((s%LEN)+LEN)%LEN/LEN*N:Math.max(0,Math.min(N-1,FRANCE_QA?franceRoute.rowAt(s):CROIX?croixRoute.rowAt(s):HOEK_F1?hoekSurvey.stations.rowAt(s):BOURG?bourgRoute.rowAt(s):joined?joined.atRow(s):s/LEN*(N-1)));};
+const sourceElevationAt=s=>{if(SIM_ROUTE)return simulatedStations.elevationAt(s);const raw=rawSourceRowAt(s);if(raw===null)return null;const a=Math.floor(raw),b=QA_SELLA?(a+1)%ctrl.length:Math.min(ctrl.length-1,a+1),t=raw-a;if(QA_SELLA)return sellaQa.route.sourceProfileY[a]+(sellaQa.route.sourceProfileY[b]-sellaQa.route.sourceProfileY[a])*t;return ctrl[a].y+(ctrl[b].y-ctrl[a].y)*t;};
+const renderRowAtStation=s=>{if(SIM_ROUTE)return simulatedStations.rowAtStation(s);const source=smoothSourceRibbon?(FRANCE_QA&&franceRoute.visualRowAt?franceRoute.visualRowAt(s):rawSourceRowAt(s)):null;if(source!==null)return smoothSourceRibbon.renderRowAt(source);if(QA_SELLA)return sellaQa.rowAt(s);return LOOP_ROUTE?((s%LEN)+LEN)%LEN/LEN*N:Math.max(0,Math.min(N-1,FRANCE_QA?franceRoute.rowAt(s):CROIX?croixRoute.rowAt(s):HOEK_F1?hoekSurvey.stations.rowAt(s):BOURG?bourgRoute.rowAt(s):joined?joined.atRow(s):s/LEN*(N-1)));};
 // On unribboned dunes the rendered sand is the riding surface. Keep terrain-derived
 // wheel/camera height separate from the recorded grade used by physics and FTMS.
 const isWorldSand = pose => pose?.surfaceKind === 'sand';
@@ -4475,10 +4476,10 @@ const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-struct
 const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
   const horizontal=Math.hypot(T[i].x,T[i].z)||1;
   return {x:p.x,y:p.y,z:p.z,tx:T[i].x/horizontal,tz:T[i].z/horizontal,
-    segmentId:'simulated',segmentProgressMeters:LEN*i/(N-1),kind:'connector'};
+    segmentId:'simulated',segmentProgressMeters:simulatedStations.stationAtRow(i),kind:'connector'};
 }):null;
 const simulatedRoadIndex=SIM_ROUTE?makeRoadIndex(simulatedRows):null;
-const simulatedWidths=SIM_ROUTE?simulatedStructures.planSimulatedCutWidths(P,R,baseMeshH,simulatedRoadIndex.nearest,LEN):null;
+const simulatedWidths=SIM_ROUTE?simulatedStructures.planSimulatedCutWidths(P,R,baseMeshH,simulatedRoadIndex.nearest,LEN,simulatedStations.stationAtRow):null;
 const simulatedCutIndex=simulatedTerrainCut?.makeSimulatedTerrainCutIndex(P,R,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ,widths:simulatedWidths});
 if (FRANCE_QA) {
   // The full-route French candidate is streamed around the rider, never allocated as a route-wide raster.
@@ -5013,7 +5014,7 @@ let updateSimulatedScenery=()=>{};
 if(SIM_ROUTE){
   const scenery=await import('./assets/simulated-scenery.mjs'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
   const plan=structures.planSimulatedBridges(rows,meshH);
-  const rowAt=p=>Math.max(0,Math.min(N-1,Math.round(p.segmentProgressMeters/LEN*(N-1))));
+  const rowAt=p=>Math.round(simulatedStations.rowAtStation(p.segmentProgressMeters));
   const supports=buildStelvioRoadSupports({samples:rows,index,groundHeight:meshH,additionalIds:['simulated'],
     subMeterContactIds:['simulated'],pavementVisible:(a,b)=>{
       const i=rowAt(a),j=rowAt(b);return !plan.bridge[i]&&!plan.bridge[j]&&Math.max(plan.gaps[i],plan.gaps[j])>.15;
@@ -5039,7 +5040,7 @@ if(SIM_ROUTE){
   const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:P,nearest:index.nearest,ground:meshH,
     region:real.simulation.region,detail:settings.graphicsDetail,clearance:(x,z)=>{
       const near=index.nearest(x,z,24);if(!near)return true;
-      const i=Math.max(0,Math.min(N-1,Math.round(near.segmentProgressMeters/LEN*(N-1))));
+      const i=rowAt(near);
       return near.d>(near.side<0?simulatedWidths.left[i]:simulatedWidths.right[i])+3.5;
     }});
   updateSimulatedScenery=(x,z)=>{landscape.update(x,z);cuts.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
@@ -8220,10 +8221,14 @@ if(QA_NOORDWIJK && testTrainerEnabled){
   window.vrideCoastQaPoseAt=s=>{const station=Math.max(0,Math.min(LEN,Number(s)||0)),pose=at(station,mkPose()),row=hoekSurvey.stations.rowAt(station),contact=sampleRoadContact(station,0,{})??pose.p;return {station,row,rd:[hoekSurvey.data.sourceOrigin[0]+pose.p.x,hoekSurvey.data.sourceOrigin[1]-pose.p.z],xyz:[pose.p.x,pose.p.y,pose.p.z],contactXYZ:[contact.x,contact.y,contact.z]};};
   window.vrideCoastQaSetProgress=s=>{st.s=Math.max(0,Math.min(LEN,Number(s)||0));return window.vrideCoastQaPoseAt(st.s);};
 }
+if(SIM_ROUTE&&testTrainerEnabled){
+  // Local read-only QA: contact and render must refer to the same road point.
+  window.vrideSimulatedStationQaAt=s=>{const station=Math.max(0,Math.min(LEN,Number(s)||0)),row=renderRowAtStation(station),pose=at(station,mkPose()),contact=sampleRoadContact(station,0,{});return {station,row,inverseStation:simulatedStations.stationAtRow(row),lengthM:LEN,physicalLengthM:simulatedStations.horizontalLengthM,elevationM:sourceElevationAt(station),xyz:[pose.p.x,pose.p.y,pose.p.z],contactXYZ:contact?[contact.x,contact.y,contact.z]:null,rawGrade:rawGradeAtCourseStation(station),easedGrade:gradeAtCourseStation(station)};};
+}
 if(QA_SELLA){window.vrideSeekSella=meters=>{st.s=((Number(meters)||0)%LEN+LEN)%LEN;const g=gradeAtCourseStation(st.s);gradeSourceKnown=Number.isFinite(g);grade=gradeSourceKnown?g:0;telemetry.live.grade=gradeSourceKnown?grade:null;updateMetricValues();updateSellaScenery(st.s,true);};document.documentElement.dataset.sellaQaGate='local-testTrainer-only; trainer/storage/export disabled';}
 
 
-st.goNear = (x, z) => { let b = 0, bd = 1e12; for (let i = 0; i < N; i++) { const d = (P[i].x - x) ** 2 + (P[i].z - z) ** 2; if (d < bd) { bd = d; b = i; } } const raw=smoothSourceRibbon?smoothSourceRibbon.sourceRowAt(b):b;const measuredStation=QA_SELLA?sellaQa.stationAtRow(raw):QA_NOORDWIJK?hoekSurvey.stations.stationAtRow(raw):FRANCE_QA&&smoothSourceRibbon&&franceRoute.visualStationAtRow?franceRoute.visualStationAtRow(raw):FRANCE_QA?(()=>{const a=Math.floor(raw),q=Math.min(franceRoute.profile.length-1,a+1),t=raw-a;return franceRoute.profile[a].s_m+(franceRoute.profile[q].s_m-franceRoute.profile[a].s_m)*t;})():b*LEN/N;st.s = Math.max(0, measuredStation - 60); return Math.round(Math.sqrt(bd)); };   // for checking: ride to the road nearest a point
+st.goNear = (x, z) => { let b = 0, bd = 1e12; for (let i = 0; i < N; i++) { const d = (P[i].x - x) ** 2 + (P[i].z - z) ** 2; if (d < bd) { bd = d; b = i; } } const raw=smoothSourceRibbon?smoothSourceRibbon.sourceRowAt(b):b;const measuredStation=SIM_ROUTE?simulatedStations.stationAtRow(b):QA_SELLA?sellaQa.stationAtRow(raw):QA_NOORDWIJK?hoekSurvey.stations.stationAtRow(raw):FRANCE_QA&&smoothSourceRibbon&&franceRoute.visualStationAtRow?franceRoute.visualStationAtRow(raw):FRANCE_QA?(()=>{const a=Math.floor(raw),q=Math.min(franceRoute.profile.length-1,a+1),t=raw-a;return franceRoute.profile[a].s_m+(franceRoute.profile[q].s_m-franceRoute.profile[a].s_m)*t;})():b*LEN/N;st.s = Math.max(0, measuredStation - 60); return Math.round(Math.sqrt(bd)); };   // for checking: ride to the road nearest a point
 st.weather = (n, i) => {if(TELEGRAPHE)selectTelegrapheRain(false);overrideFranceRouteWeatherByUser();return setWeather(n, i);};
 const setTarget = w => {
   if (!bike.dev) return;
@@ -9520,6 +9525,7 @@ function etaHudPlan(activity) {
   const profile = missingElevation ? null : sampleRideEtaProfile(length, distance => {
     if (WORLD_ROUTE) return worldRouteRuntime.sampleAt(distance);
     const driven = span.stationAt(distance);
+    if(SIM_ROUTE)return simulatedStations.elevationAt(driven);
     const station = joined ? joined.atRow(driven) / (N - 1) * LEN : driven;
     return routePolylineElevation(P, LEN, station, LOOP_ROUTE);
   });

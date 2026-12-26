@@ -38,6 +38,39 @@ function roadFromRegion(region,id){
  if(profile.length<2||axis.length!==profile.length*2)throw Error('Onvolledige simulatieroute');
  return Array.from(profile,(y,i)=>[axis[i*2],y,axis[i*2+1]]);
 }
+// Road points are quantized and smoothed near bends. Their horizontal spacing
+// is not uniform, so row index is not physical distance. Scale cumulative plan
+// distance to the published course length, retaining catalogue/finish metadata.
+export function makeSimulatedStations(road,lengthM){
+ if(!Array.isArray(road)||road.length<2||!Number.isFinite(lengthM)||lengthM<=0)throw Error('Invalid simulation stations');
+ const last=road.length-1,stations=new Float64Array(road.length);
+ for(let i=1;i<=last;i++){
+  const [x,y,z]=road[i],a=road[i-1],run=Math.hypot(x-a[0],z-a[2]);
+  if(!(run>0)||!Number.isFinite(run)||!Number.isFinite(y)||!Number.isFinite(a[1]))throw Error('Invalid simulation station span');
+  stations[i]=stations[i-1]+run;
+ }
+ const horizontalLengthM=stations[last],scale=lengthM/horizontalLengthM;
+ for(let i=1;i<last;i++)stations[i]*=scale;
+ stations[last]=lengthM;
+ const clamp=(n,max)=>Math.max(0,Math.min(max,Number.isFinite(n)?n:0));
+ const rowAtStation=distance=>{
+  const s=clamp(distance,lengthM);if(s===lengthM)return last;
+  let a=0,b=last;
+  while(b-a>1){const mid=(a+b)>>1;if(stations[mid]<=s)a=mid;else b=mid;}
+  return a+(s-stations[a])/(stations[b]-stations[a]);
+ };
+ const atRow=(row,value)=>{
+  const r=clamp(row,last),a=Math.floor(r),b=Math.min(last,a+1);
+  return value(a)+(value(b)-value(a))*(r-a);
+ };
+ const stationAtRow=r=>atRow(r,i=>stations[i]);
+ const elevationAt=s=>atRow(rowAtStation(s),i=>road[i][1]);
+ const gradeAt=(s,windowM=24)=>{
+  const d=clamp(s,lengthM),a=Math.max(0,d-windowM/2),b=Math.min(lengthM,d+windowM/2);
+  return b>a?100*(elevationAt(b)-elevationAt(a))/((b-a)/scale):0;
+ };
+ return {lengthM,horizontalLengthM,rowAtStation,stationAtRow,elevationAt,gradeAt};
+}
 // Only tiny, explicitly bounded junctions are joined. Heights are eased over
 // both approaches so a junction cannot create a step in the ride surface.
 export function joinSimulatedRoads(roads){
@@ -94,7 +127,7 @@ export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
   road=joinSimulatedRoads(extra.legs.map(({entry,reverse})=>{const r=roadFromRegion(region,entry.id);return reverse?r.reverse():r;}));
   simulation={...spec,distanceMeters:extra.distanceMeters,ascentMeters:extra.ascentMeters};
  }else {road=roadFromRegion(region,id);if(road.length!==entry.count)throw Error('Onvolledige simulatieroute');}
- const real={name:entry.name,simulation,size:region.cells*region.step,cells:region.cells,road,h:heights,
+ const real={name:entry.name,simulation,size:region.cells*region.step,cells:region.cells,road,stations:makeSimulatedStations(road,simulation.distanceMeters),h:heights,
   osm:emptyOSM(),credit:'Virtuele route · Copernicus DEM · kaartbronnen in routebibliotheek'};
  real.wood=()=>false;
  return real;
