@@ -1,3 +1,4 @@
+import {smoothSimulatedCutNormals} from './simulated-cut-wall-normals.mjs?v=1';
 // Virtual structures are designed from the rendered ground, not from claims
 // about real bridges. The pavement remains the shared ride surface.
 export function planSimulatedBridges(points,ground){
@@ -108,7 +109,7 @@ export function simulatedCutRimTriangles(innerA,innerB,outerA,outerB,ground,grid
  const parts=simulatedCutRimSections(innerA,innerB,outerA,outerB,ground,grid);
  return [[innerA,innerB,outerA],...parts.map(([,,a,b])=>[innerB,b,a])];
 }
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null}={}){
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
@@ -224,7 +225,8 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(buffers[type],3));
    g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs[type],2));g.computeVertexNormals();g.computeBoundingSphere();
    if(type==='wall'&&terrainAppearance){
-    smoothNormals(g);
+    if(safeCutNormals)g.attributes.normal.array.set(smoothSimulatedCutNormals(g.attributes.position.array,g.attributes.normal.array));
+    else smoothNormals(g);
     const p=g.attributes.position,n=g.attributes.normal,count=p.count,colors=new Float32Array(count*3),mix=new Float32Array(count*2),shade=new Float32Array(count),sand=new Float32Array(count),sample=new Float32Array(7);
     for(let i=0;i<count;i++){
      const x=p.getX(i),z=p.getZ(i),ny=Math.abs(n.getY(i));terrainAppearance(x,z,sample);
