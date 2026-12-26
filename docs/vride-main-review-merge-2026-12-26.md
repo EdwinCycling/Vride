@@ -51,3 +51,10 @@ new render-guard callback test passed (4/4 weather module), and the combined
 selector/weather checks passed 17/17 after final selector treatment. TypeScript,
 guarded public build and 5/5 build weather checks passed. Browser QA follows
 serially with the actual merged runtime; no deployment approval is implied.
+
+## Latest Codex HUD follow-up
+
+The fresh pre-commit fetch advanced main to `93a7fcfe8a7cb7b6822b44b7ba8e62ad7e9dcb60` (.02). A second normal merge preserves that exact parent and its metric group CSS/ResizeObserver update. The first merge `2b54dc1f6c853f7a8b9f9cf5151917c503d90585` is not pushed independently; this single `.22` release retains review cache343 and includes the HUD v12 CSS/v6 JS cache URLs.
+Final `.02` HUD integration: 31/31 targeted HUD/metric/visibility/ETA/selector/weather/fog tests; TypeScript, guarded build and 5/5 build weather checks all pass. The two HUD asset files exactly match Codex `.02`.
+
+Actual merged final `.22` browser smoke, offline isolated contexts, normal guarded render path (exit 0): real catalogue returned 71 SIM IDs, 15 independently startable thirds, 10 continuation base IDs and 17 weather options. Only one credit element is in Sources, including correct regional source credit. Croix d75 at exact lake retains 1,221,996.742m²/6018 triangles and 94 retained/353 suppressed French roof rows. Rain at open D1006 is 0.869+ and shelter false, while the source-confirmed Grand Tunnel shelter is true and rain exactly zero. Glandon part 2 loads as 6644.79m and d35 direct cloud weather. Sella Colfosco d75 light snow retains all 30 source buildings and 361 source plants (349 LOD registrations) alongside four complete named climbs. Across five frames, 135/135 actual lane contact rays pass with no missing/buried contact, max error 2.274e-13m; no JavaScript/shader/context errors. Evidence folder `vride-merge22-final-smoke-20261226` contains JSON/PNG and `library.json`. This verifies the actual integrated runtime and not a physical trainer or production deployment.
