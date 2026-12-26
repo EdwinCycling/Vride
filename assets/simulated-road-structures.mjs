@@ -75,6 +75,7 @@ export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
  for(const [list,color] of [[slabs,0x77756b],[rails,0x747c7a],[columns,0x838071]]){
   if(!list.length)continue;
   const mesh=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,roughness:.88}),list.length);
+  if(list===slabs){mesh.name='Virtual bridge deck';mesh.userData.weatherShelter=true;}
   list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
  }
  return {group,slabs:slabs.length};
@@ -194,7 +195,9 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
     g.setAttribute('color',new THREE.BufferAttribute(colors,3));g.setAttribute('aMix',new THREE.BufferAttribute(mix,2));
     g.setAttribute('aShade',new THREE.BufferAttribute(shade,1));g.setAttribute('aSimSand',new THREE.BufferAttribute(sand,1));
    }
-   const mesh=new THREE.Mesh(g,mat);mesh.receiveShadow=true;mesh.castShadow=type!=='shoulder';group.add(mesh);
+   const mesh=new THREE.Mesh(g,mat);mesh.receiveShadow=true;mesh.castShadow=type!=='shoulder';
+   if(type==='roof'){mesh.name='Virtual tunnel ceiling';mesh.userData.weatherShelter=true;}
+   group.add(mesh);
   }
   if(cover.length){
    const mesh=new THREE.InstancedMesh(grassGeo,grassMat,cover.length);
@@ -205,5 +208,9 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
   }
  }
  const update=(x,z)=>{for(const c of grassChunks)c.mesh.visible=Math.hypot(c.x-x,c.z-z)<450+c.r;};
- return {group,cutCount,tunnelCount,update};
+ const isShelteredAt=fraction=>{
+  const i=Math.max(0,Math.min(tunnel.length-2,Math.floor(fraction*(tunnel.length-1))));
+  return !!(tunnel[i]&&tunnel[i+1]);
+ };
+ return {group,cutCount,tunnelCount,update,isShelteredAt};
 }

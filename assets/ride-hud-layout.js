@@ -19,10 +19,41 @@ export function mountRideHudLayout() {
   const groups = {
     controls: ['#ctl', '#rideActionRow'],
     info: ['#metrics', '#zoneHud', '.race-hud', '#timeTrialHud', '#trackLapHud', '#windRose', '#climbKmMarker'],
-    center: ['#routeStartPrompt', '#rideTimeClock', '#worldCircuitHud', '#welcomeToast', '#riderGreeting'],
+    center: ['#routeStartPrompt', '#worldCircuitHud', '#welcomeToast', '#riderGreeting'],
     route: ['#junctionSign', '#surfaceStatus', '#liveRouteStatus', '#climbEventHud', '#rideGpxMap', '#pacerPanel', '#onlineRidersPanel'],
-    footer: ['#rideProfilePanel', '#consentBanner', '#credit']
+    footer: ['#rideProfilePanel', '#consentBanner']
   };
+  const metrics=document.getElementById('metrics');
+  let fitQueued=false;
+  function fitMetrics(){
+    fitQueued=false;
+    if(dock.hidden||!metrics||!slots.info.contains(metrics))return;
+    const body=dock.querySelector('.ride-dock-body'),info=slots.info;
+    const bottom=body.getBoundingClientRect().bottom,top=info.getBoundingClientRect().top;
+    const gap=parseFloat(getComputedStyle(info).rowGap)||5;
+    const others=[...info.children].filter(n=>n!==metrics&&getComputedStyle(n).display!=='none'&&!n.hidden);
+    const available=Math.max(0,bottom-top-others.reduce((sum,n)=>sum+n.getBoundingClientRect().height+gap,0)-4);
+    const width=info.clientWidth-4,columns=Math.max(1,Math.min(4,Math.floor(width/78)));
+    const sections=[...metrics.querySelectorAll('.metric-group')];
+    const cells=sections.flatMap(s=>[...s.querySelectorAll('.metric')]);
+    let more=metrics.querySelector('.metric-more');if(more)more.remove();
+    for(const cell of cells)cell.classList.remove('metric-fit-hidden');
+    metrics.style.setProperty('--metric-columns',String(columns));
+    // Measure the actual layout, including the space occupied by other widgets.
+    metrics.classList.add('has-room-for-groups');
+    const tooTall=()=>metrics.getBoundingClientRect().height>available+.5;
+    if(tooTall())metrics.classList.remove('has-room-for-groups');
+    if(tooTall()){
+      more=document.createElement('button');more.type='button';more.className='metric-more';
+      more.title=window.ICSA_I18N?.t('All metrics')||'All metrics';
+      more.onclick=()=>document.getElementById('showAllMetrics')?.click();metrics.append(more);
+      let hidden=0;
+      for(let i=cells.length-1;i>=0&&tooTall();i--){
+        cells[i].classList.add('metric-fit-hidden');more.textContent='+'+(++hidden);
+      }
+    }
+  }
+  function scheduleFit(){if(!fitQueued){fitQueued=true;requestAnimationFrame(fitMetrics);}}
   function update() {
     const riding = landing.classList.contains('hidden');
     dock.hidden = !riding;
@@ -49,6 +80,7 @@ export function mountRideHudLayout() {
         if (slots[group].children[index] !== node) slots[group].insertBefore(node, slots[group].children[index] ?? null);
       });
     }
+    scheduleFit();
   }
   let queued = false;
   function schedule() {
@@ -61,6 +93,15 @@ export function mountRideHudLayout() {
   new MutationObserver(schedule).observe(document.body, { childList: true });
   const launcher = landing.querySelector('.launcher-head');
   if (launcher) new MutationObserver(schedule).observe(launcher, { childList: true });
+  if(metrics)new MutationObserver(records=>{
+    if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>!n.classList?.contains('metric-more'))))scheduleFit();
+  }).observe(metrics,{childList:true});
+  const sizes=new ResizeObserver(scheduleFit);
+  sizes.observe(dock.querySelector('.ride-dock-body'));
+  for(const id of ['windRose','zoneHud','timeTrialHud','trackLapHud']){
+    const node=document.getElementById(id);if(node)sizes.observe(node);
+  }
+  window.addEventListener('resize',scheduleFit);
   update();
 }
 mountRideHudLayout();

@@ -1,6 +1,12 @@
 import {catalogueKindOf,landscapeAssessment,worldLandscapeFeatures} from './route-landscape-rating.mjs';
 
 export const normalizeSearch = value => String(value??'').toLocaleLowerCase('nl').normalize('NFD').replace(/\p{Diacritic}/gu,'');
+export function isRideSelectionOption(route){
+ if(route.startable===false||route.originKey==='beta-preview')return false;
+ const connector=route.type==='segment'||route.catalogueKind==='point-to-point'||/connector|verbinding/i.test(route.id);
+ return !(connector&&route.type!=='time-trial'&&route.type!=='climb'&&route.type!=='descent'&&
+  Number.isFinite(route.distanceMeters)&&route.distanceMeters<5000);
+}
 const finite = Number.isFinite;
 export function inclineSeries(distance,sample,count=Math.max(2,Math.min(900,1+Math.ceil(distance/50)))) {
  return Array.from({length:count},(_,i)=>{

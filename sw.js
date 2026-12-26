@@ -1,5 +1,11 @@
-const CACHE = 'icsa-shell-v321';
+const CACHE = 'icsa-shell-v322';
 const SHELL = [
+  '/assets/ride-weather.mjs', '/assets/ride-weather-effects.mjs', '/assets/ride-render-guard.mjs',
+  '/assets/ride-hud-layout.css?v=11', '/assets/ride-hud-layout.js?v=5',
+  '/assets/ride-time.js?v=3', '/assets/ride-time-scene.js?v=6',
+  '/assets/ride-climb-detail.js?v=6', '/assets/climb-telemetry.mjs?v=3',
+  '/assets/route-library.mjs?v=14', '/assets/route-library-data.mjs?v=7',
+  '/assets/simulated-routes.mjs?v=3', '/i18n.js?v=29', '/locales.json?v=36',
   '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-routes.mjs?v=2',
   '/assets/ride-surface.js?v=12', '/assets/world-cut-banks.js?v=5',
   '/assets/pine-pond-placement.mjs?v=1',

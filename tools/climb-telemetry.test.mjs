@@ -12,7 +12,10 @@ test('historical results recover trustworthy samples without overwriting confirm
 test('distance, height, percentages and ETA are independent and clamped',()=>{let r=climbProgressMetrics({totalDistanceMeters:2000,distanceMeters:500,expectedAscentMeters:160,gainMeters:25,elapsedSeconds:120,averageSpeed:15});assert.equal(r.percent,25);assert.equal(r.remaining,1500);assert.equal(r.elevationRemaining,135);assert.equal(r.elevationPercent,15.625);assert.equal(r.etaSeconds,360);assert.equal(climbProgressMetrics({totalDistanceMeters:2000,distanceMeters:20,expectedAscentMeters:160,gainMeters:0,elapsedSeconds:5}).etaSeconds,null);});
 
 
-test('route map alternates overview and current-position zoom every thirty seconds',()=>{assert.equal(routeMapZoom(0),0);assert.equal(routeMapZoom(29),0);assert.equal(routeMapZoom(31),1);assert.equal(routeMapZoom(59),1);assert.equal(routeMapZoom(61),0);assert.equal(routeMapZoom(91),1);assert.ok(routeMapZoom(30.4)>.4&&routeMapZoom(30.4)<.6);});
+test('route map visits five depths in both directions every ten seconds',()=>{
+ assert.deepEqual([0,11,21,31,41,51,61,71,81].map(t=>routeMapZoom(t)),[0,.25,.5,.75,1,.75,.5,.25,0]);
+ assert.equal(routeMapZoom(9),0);assert.ok(Math.abs(routeMapZoom(10.4)-.125)<1e-8);
+});
 
 
 test('climb elevation percentage uses actual non-linear height, not distance percentage',()=>{const c={startMeters:10,lengthMeters:100,ascentMeters:20};assert.equal(climbHeightGained(c,[[0,99],[10,100],[60,117],[110,120]],50),17);assert.equal(climbHeightGained(c,[{s_m:0,z_m:99},{s_m:10,z_m:100},{s_m:60,z_m:117},{s_m:110,z_m:120}],50),17);});

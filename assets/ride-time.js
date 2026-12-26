@@ -2,6 +2,11 @@
 const rad=Math.PI/180,deg=180/Math.PI,day=86400000;
 export const normalizeRideTime=value=>value==='real'||value==='virtual'||value==='dark'?value:'standard';
 const regions={
+ glandon:{lat:45.23,lon:6.17,timezone:'Europe/Paris'},
+ croix:{lat:45.23,lon:6.16,timezone:'Europe/Paris'},
+ galibier:{lat:45.07,lon:6.41,timezone:'Europe/Paris'},
+ telegraphe:{lat:45.21,lon:6.44,timezone:'Europe/Paris'},
+ huez:{lat:45.09,lon:6.07,timezone:'Europe/Paris'},
  stelvio:{lat:46.53,lon:10.45,timezone:'Europe/Rome'},
  pienza:{lat:43.08,lon:11.68,timezone:'Europe/Rome'},
  leuven:{lat:50.88,lon:4.70,timezone:'Europe/Brussels'},
@@ -11,7 +16,7 @@ const regions={
  default:{lat:51.52,lon:3.58,timezone:'Europe/Amsterdam'}
 };
 export function routeSkyLocation(route){
- const id=String(route??'').toLowerCase();
+ const id=String(route??'').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');
  return regions[Object.keys(regions).find(k=>id.includes(k))]??regions.default;
 }
 export function rideSkyClock(mode,elapsed,now,loc){
