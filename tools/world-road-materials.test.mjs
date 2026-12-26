@@ -79,3 +79,13 @@ test('Pienza shared surface uses one world-locked dusty junction field and taper
  assert.equal(roadDressingAttribute(core,u,7,1000,opts)[2],roadDressingAttribute(arm,u,7,1000,opts)[2]);
  assert.equal(roadDressingAttribute(other,u,7,1000,opts)[2],0);
 });
+test('near Pienza finish, true gravel cover grows independently of dust; asphalt carryover and other endpoints stay unchanged',async()=>{
+ const {whiteGravelCoverage}=await import('../assets/world-road-materials.js');
+ for(const v of [0,.08,.2,.3])assert.equal(whiteGravelCoverage(v,15),v);
+ assert(whiteGravelCoverage(.5,20)>.6);assert(whiteGravelCoverage(.7,27)>.9);assert.equal(whiteGravelCoverage(1,34),1);
+ for(const v of [.1,.4,.7,1])assert.equal(whiteGravelCoverage(v,35),v);
+ let previous=0;for(let i=0;i<=100;i++){const v=whiteGravelCoverage(i/100,20);assert(v>=previous&&v+1e-12>=i/100&&v<=1);previous=v;}
+ // The two asphalt approach arms never exceed the common .30 dust cover.
+ const {pienzaJunctionDressing}=await import('../assets/world-road-materials.js');const arm={id:'border-pienza-return-south',to:'pienza-finish'};
+ for(let d=0;d<=35;d+=.25){const w=pienzaJunctionDressing(arm,d);assert.equal(whiteGravelCoverage(w,d),w);}
+});
