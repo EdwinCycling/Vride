@@ -1,0 +1,455 @@
+{
+  "kurhaus": {
+    "originRDNAP": [
+      79274.908,
+      458908.916,
+      6.708504394531248
+    ],
+    "modelBoundsRD": [
+      79205.35025311279,
+      458838.30950128176,
+      79343.39525128173,
+      458978.06649743655
+    ],
+    "sourceID": "NL.IMBAG.Pand.0518100000205738",
+    "sourceSHA256": "a2475abeef72e8c6a54f74e21eea5356c2b16fd98e9f7210e31b161e3c6cabc9",
+    "assetSHA256": "48b6323a646d10880cac67c23fe14f0e50ca5cc88a43d43759d00681a753a12b",
+    "invalidSolid": true,
+    "collision": false
+  },
+  "pier": {
+    "sourceFootprintBoundsRD": [
+      79104.46404806594,
+      459150.6124426491,
+      79389.71604832249,
+      459434.2824428173
+    ],
+    "sourceAreaM2": 9859.793312241436,
+    "sourceSHA256": "2625a79128a3ff484582f958de515109df8ee434a34b5f82ec70eac7dbe82d2f",
+    "supportCertified": false,
+    "actualClearanceM": null
+  },
+  "stations": [
+    {
+      "direction": "northbound",
+      "landmark": "Kurhaus bbox (conservative, not footprint)",
+      "station": 20784.063930219523,
+      "offset": -80,
+      "roadRD": [
+        79322.88,
+        458750.53500000003
+      ],
+      "sourceRD": [
+        79322.94469434711,
+        458750.5728010263
+      ],
+      "distanceToFootprintM": 87.77450128173223,
+      "bearingRelativeForwardDeg": 12.628323515477035,
+      "nearestRuntimeStation": 20863.34564596791,
+      "minimumRoadDistanceM": 42.64205311138797,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 41.93372937247263
+    },
+    {
+      "direction": "northbound",
+      "landmark": "Kurhaus bbox (conservative, not footprint)",
+      "station": 20823.289243778883,
+      "offset": -40,
+      "roadRD": [
+        79340.88,
+        458780.23500000004
+      ],
+      "sourceRD": [
+        79340.18763641856,
+        458781.029086446
+      ],
+      "distanceToFootprintM": 58.074501281720586,
+      "bearingRelativeForwardDeg": 73.8268348833365,
+      "nearestRuntimeStation": 20863.34564596791,
+      "minimumRoadDistanceM": 42.64205311138797,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 41.93372937247263
+    },
+    {
+      "direction": "northbound",
+      "landmark": "Kurhaus bbox (conservative, not footprint)",
+      "station": 20863.34564596791,
+      "offset": 0,
+      "roadRD": [
+        79371.38,
+        458806.135
+      ],
+      "sourceRD": [
+        79371.32972657739,
+        458806.20699891256
+      ],
+      "distanceToFootprintM": 42.64205311138797,
+      "bearingRelativeForwardDeg": 87.20386183334797,
+      "nearestRuntimeStation": 20863.34564596791,
+      "minimumRoadDistanceM": 42.64205311138797,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 41.93372937247263
+    },
+    {
+      "direction": "northbound",
+      "landmark": "Kurhaus bbox (conservative, not footprint)",
+      "station": 20903.217921268923,
+      "offset": 40,
+      "roadRD": [
+        79395.28,
+        458837.635
+      ],
+      "sourceRD": [
+        79395.26243756403,
+        458837.65130776574
+      ],
+      "distanceToFootprintM": 51.889132788441984,
+      "bearingRelativeForwardDeg": 98.80280923126969,
+      "nearestRuntimeStation": 20863.34564596791,
+      "minimumRoadDistanceM": 42.64205311138797,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 41.93372937247263
+    },
+    {
+      "direction": "northbound",
+      "landmark": "Kurhaus bbox (conservative, not footprint)",
+      "station": 20943.255886925694,
+      "offset": 80,
+      "roadRD": [
+        79422.28,
+        458867.135
+      ],
+      "sourceRD": [
+        79422.50399089792,
+        458866.9292103687
+      ],
+      "distanceToFootprintM": 78.88474871826475,
+      "bearingRelativeForwardDeg": 104.07187983681867,
+      "nearestRuntimeStation": 20863.34564596791,
+      "minimumRoadDistanceM": 42.64205311138797,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 41.93372937247263
+    },
+    {
+      "direction": "northbound",
+      "landmark": "De Pier actual BGT footprint",
+      "station": 21031.303263820966,
+      "offset": -80,
+      "roadRD": [
+        79437.08,
+        458953.135
+      ],
+      "sourceRD": [
+        79437.146000252,
+        458953.12878663104
+      ],
+      "distanceToFootprintM": 206.97219941076568,
+      "bearingRelativeForwardDeg": 46.47800610888332,
+      "nearestRuntimeStation": 21111.355561116834,
+      "minimumRoadDistanceM": 171.77573946143323,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 171.50086280034606
+    },
+    {
+      "direction": "northbound",
+      "landmark": "De Pier actual BGT footprint",
+      "station": 21071.33774795524,
+      "offset": -40,
+      "roadRD": [
+        79455.18,
+        458987.73500000004
+      ],
+      "sourceRD": [
+        79454.97139838782,
+        458987.92752067954
+      ],
+      "distanceToFootprintM": 181.49407248949896,
+      "bearingRelativeForwardDeg": 74.27056017532617,
+      "nearestRuntimeStation": 21111.355561116834,
+      "minimumRoadDistanceM": 171.77573946143323,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 171.50086280034606
+    },
+    {
+      "direction": "northbound",
+      "landmark": "De Pier actual BGT footprint",
+      "station": 21111.355561116834,
+      "offset": 0,
+      "roadRD": [
+        79482.98,
+        459016.43500000006
+      ],
+      "sourceRD": [
+        79482.81988540354,
+        459016.6227054566
+      ],
+      "distanceToFootprintM": 171.77573946143323,
+      "bearingRelativeForwardDeg": 99.28180861723183,
+      "nearestRuntimeStation": 21111.355561116834,
+      "minimumRoadDistanceM": 171.77573946143323,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 171.50086280034606
+    },
+    {
+      "direction": "northbound",
+      "landmark": "De Pier actual BGT footprint",
+      "station": 21150.77529351844,
+      "offset": 40,
+      "roadRD": [
+        79515.88,
+        459020.335
+      ],
+      "sourceRD": [
+        79515.86306405548,
+        459020.31730984774
+      ],
+      "distanceToFootprintM": 191.13842441493833,
+      "bearingRelativeForwardDeg": 159.29497099589588,
+      "nearestRuntimeStation": 21111.355561116834,
+      "minimumRoadDistanceM": 171.77573946143323,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 171.50086280034606
+    },
+    {
+      "direction": "northbound",
+      "landmark": "De Pier actual BGT footprint",
+      "station": 21190.770586610353,
+      "offset": 80,
+      "roadRD": [
+        79547.38,
+        458996.43500000006
+      ],
+      "sourceRD": [
+        79547.33439006605,
+        458996.2630556619
+      ],
+      "distanceToFootprintM": 230.3999358634887,
+      "bearingRelativeForwardDeg": 160.97180757397595,
+      "nearestRuntimeStation": 21111.355561116834,
+      "minimumRoadDistanceM": 171.77573946143323,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 171.50086280034606
+    },
+    {
+      "direction": "southbound",
+      "landmark": "Kurhaus bbox (conservative, not footprint)",
+      "station": 20995.29424597823,
+      "offset": -80,
+      "roadRD": [
+        79393.18,
+        458897.53500000003
+      ],
+      "sourceRD": [
+        79393.09561879287,
+        458897.54361612967
+      ],
+      "distanceToFootprintM": 49.78474871825893,
+      "bearingRelativeForwardDeg": -82.37955350937195,
+      "nearestRuntimeStation": 21075.325576676627,
+      "minimumRoadDistanceM": 9.040325256066579,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 9.031303464857615
+    },
+    {
+      "direction": "southbound",
+      "landmark": "Kurhaus bbox (conservative, not footprint)",
+      "station": 21035.31551038793,
+      "offset": -40,
+      "roadRD": [
+        79377.58,
+        458861.43500000006
+      ],
+      "sourceRD": [
+        79377.65456928978,
+        458861.3645818195
+      ],
+      "distanceToFootprintM": 34.184748718267656,
+      "bearingRelativeForwardDeg": -79.34124315208308,
+      "nearestRuntimeStation": 21075.325576676627,
+      "minimumRoadDistanceM": 9.040325256066579,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 9.031303464857615
+    },
+    {
+      "direction": "southbound",
+      "landmark": "Kurhaus bbox (conservative, not footprint)",
+      "station": 21075.325576676627,
+      "offset": 0,
+      "roadRD": [
+        79350.18,
+        458832.335
+      ],
+      "sourceRD": [
+        79350.17757349821,
+        458832.3372944679
+      ],
+      "distanceToFootprintM": 9.040325256066579,
+      "bearingRelativeForwardDeg": -90.52431355740298,
+      "nearestRuntimeStation": 21075.325576676627,
+      "minimumRoadDistanceM": 9.040325256066579,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 9.031303464857615
+    },
+    {
+      "direction": "southbound",
+      "landmark": "Kurhaus bbox (conservative, not footprint)",
+      "station": 21115.348785586648,
+      "offset": 40,
+      "roadRD": [
+        79321.38,
+        458804.635
+      ],
+      "sourceRD": [
+        79321.11633562577,
+        458804.90497767937
+      ],
+      "distanceToFootprintM": 33.67450128175551,
+      "bearingRelativeForwardDeg": -108.1775846732911,
+      "nearestRuntimeStation": 21075.325576676627,
+      "minimumRoadDistanceM": 9.040325256066579,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 9.031303464857615
+    },
+    {
+      "direction": "southbound",
+      "landmark": "Kurhaus bbox (conservative, not footprint)",
+      "station": 21155.38639108857,
+      "offset": 80,
+      "roadRD": [
+        79291.78,
+        458777.73500000004
+      ],
+      "sourceRD": [
+        79291.5646463978,
+        458777.97799007787
+      ],
+      "distanceToFootprintM": 60.574501281720586,
+      "bearingRelativeForwardDeg": -124.86596582447673,
+      "nearestRuntimeStation": 21075.325576676627,
+      "minimumRoadDistanceM": 9.040325256066579,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 9.031303464857615
+    },
+    {
+      "direction": "southbound",
+      "landmark": "De Pier actual BGT footprint",
+      "station": 20723.515015612807,
+      "offset": -80,
+      "roadRD": [
+        79548.08,
+        459028.53500000003
+      ],
+      "sourceRD": [
+        79547.0524320112,
+        459027.4631823215
+      ],
+      "distanceToFootprintM": 208.99374029174217,
+      "bearingRelativeForwardDeg": -6.889410228527846,
+      "nearestRuntimeStation": 20803.198242944323,
+      "minimumRoadDistanceM": 145.5304291588531,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 144.66226462852336
+    },
+    {
+      "direction": "southbound",
+      "landmark": "De Pier actual BGT footprint",
+      "station": 20763.560748851996,
+      "offset": -40,
+      "roadRD": [
+        79518.38,
+        459055.335
+      ],
+      "sourceRD": [
+        79518.18461192785,
+        459055.1318611348
+      ],
+      "distanceToFootprintM": 169.00789160563141,
+      "bearingRelativeForwardDeg": -11.830701681211828,
+      "nearestRuntimeStation": 20803.198242944323,
+      "minimumRoadDistanceM": 145.5304291588531,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 144.66226462852336
+    },
+    {
+      "direction": "southbound",
+      "landmark": "De Pier actual BGT footprint",
+      "station": 20803.198242944323,
+      "offset": 0,
+      "roadRD": [
+        79486.18,
+        459055.23500000004
+      ],
+      "sourceRD": [
+        79486.01162343279,
+        459055.38524276303
+      ],
+      "distanceToFootprintM": 145.5304291588531,
+      "bearingRelativeForwardDeg": -73.7960998856739,
+      "nearestRuntimeStation": 20803.198242944323,
+      "minimumRoadDistanceM": 145.5304291588531,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 144.66226462852336
+    },
+    {
+      "direction": "southbound",
+      "landmark": "De Pier actual BGT footprint",
+      "station": 20843.269999985223,
+      "offset": 40,
+      "roadRD": [
+        79458.48,
+        459026.335
+      ],
+      "sourceRD": [
+        79457.82470492562,
+        459026.9593372003
+      ],
+      "distanceToFootprintM": 149.4261659490782,
+      "bearingRelativeForwardDeg": -95.45194428492256,
+      "nearestRuntimeStation": 20803.198242944323,
+      "minimumRoadDistanceM": 145.5304291588531,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 144.66226462852336
+    },
+    {
+      "direction": "southbound",
+      "landmark": "De Pier actual BGT footprint",
+      "station": 20883.269421064873,
+      "offset": 80,
+      "roadRD": [
+        79430.78,
+        458997.53500000003
+      ],
+      "sourceRD": [
+        79430.26131694239,
+        458998.0291794079
+      ],
+      "distanceToFootprintM": 162.88565200893157,
+      "bearingRelativeForwardDeg": -101.47582180716905,
+      "nearestRuntimeStation": 20803.198242944323,
+      "minimumRoadDistanceM": 145.5304291588531,
+      "routeLineIntersects": false,
+      "sourceLineIntersects": false,
+      "sourceMinDistanceM": 144.66226462852336
+    }
+  ],
+  "status": "HOLD source placement and visibility only; no model integration"
+}

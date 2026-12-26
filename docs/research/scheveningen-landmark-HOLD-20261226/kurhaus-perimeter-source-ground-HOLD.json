@@ -1,0 +1,18 @@
+{
+  "status": "HOLD active source footprint outside model base support audit",
+  "AHN6SHA256": "9dfcf6f43419ea2c9f968ef33fe9a6fdfb18b38e8499ee7b28ff20890f8b69d1",
+  "rawPerimeterSamples": 296,
+  "finiteSamples": 165,
+  "noData": 131,
+  "groundModelBaseNAP": 6.708504394531248,
+  "groundDifferenceMedianM": 1.9679949722290058,
+  "groundDifferenceAbsP95M": 4.107829376220705,
+  "groundDifferenceAbsMaxM": 5.824745460510256,
+  "groundNAPMinMax": [
+    6.679832935333252,
+    12.533249855041504
+  ],
+  "sourceSolidInvalid": true,
+  "sourceBaseAdjustmentAllowed": false,
+  "contactCertified": false
+}

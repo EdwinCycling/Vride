@@ -1,0 +1,12 @@
+import json,pathlib,hashlib,numpy as np,rasterio,collections
+from shapely.geometry import shape,Point
+from shapely.strtree import STRtree
+from shapely.ops import transform
+from pyproj import Transformer
+rd=Transformer.from_crs(4326,28992,always_xy=True).transform
+r=pathlib.Path('.').resolve();src=r.parent/'vride-testritten-20261221/coast-world-wiring-2e0d4a3-qa-20261223';st=json.load(open(src/'coast-corridor-download-status.json')); tile='84000_463000';p=src/st[tile]['file'];assert hashlib.sha256(p.read_bytes()).hexdigest()==st[tile]['sourceSHA256']; dtm=rasterio.open(p);print('dtm',dtm.crs,dtm.transform,dtm.nodata);b=src/'coast-full-bgt-v13-raw'/f'{tile}-wegdeel-0.json';raw=json.load(open(b));print('BGT props',list(raw['features'][0]['properties']));features=[f for f in raw['features']if f['geometry']];geoms=[transform(rd,shape(f['geometry']))for f in features];tree=STRtree(geoms);print('BGT bounds',geoms[0].bounds)
+for d in ['northbound','southbound']:
+ q=np.load(r/(d+'-runtime-source-audit.npz'));m=np.load(r/(d+'-coast-vertical-datum.npz'));rds=q['sourceXY'];select=np.flatnonzero((rds[:,0]>84050)&(rds[:,0]<84900)&(rds[:,1]>463650)&(rds[:,1]<463990)&(abs(m['heightDifference'])>5));sel=[]
+ for i in select:
+  xy=rds[i];p=Point(*xy);p2=Point(*q['xy'][i]);i1=tree.query(p,predicate='intersects');i2=tree.query(p2,predicate='intersects');props=[features[k]['properties'] for k in i1];pr2=[features[k]['properties']for k in i2];h=float(next(dtm.sample([xy]))[0]);sel.append(dict(station=float(q['station'][i]),sourceStation=float(q['sourceStation'][i]),RD=xy.tolist(),simRD=q['xy'][i].tolist(),sourceNAP=float(q['sourceHeight'][i]),AHN6DTM_NAP=h,SIMHeight=float(q['simY'][i]),datumAdjustedHeightDifference=float(m['heightDifference'][i]),sourceBgt=[{k:v for k,v in x.items()if ('functie' in k.lower() or 'fysiek_voorkomen' in k.lower() or 'verhard' in k.lower() or 'niveau' in k.lower() or 'lokaal' in k.lower())}for x in props],simBgt=[{k:v for k,v in x.items()if ('functie' in k.lower() or 'fysiek_voorkomen' in k.lower() or 'verhard' in k.lower() or 'niveau' in k.lower() or 'lokaal' in k.lower())}for x in pr2]))
+ print(d,'count',len(sel),'sample',json.dumps(sel[len(sel)//2],indent=2));(r/(d+'-worst-dune-bgt-dtm.json')).write_text(json.dumps(sel,indent=2));print(collections.Counter(tuple(str(v) for v in x['sourceBgt']) for x in sel).most_common(4));print('source DTM minus ledger',np.percentile(abs(np.array([x['AHN6DTM_NAP']-x['sourceNAP'] for x in sel])),[50,95,100]))

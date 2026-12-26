@@ -1,0 +1,2004 @@
+[
+  {
+    "direction": "northbound",
+    "route": "sim-coast-hoeken-noordwijk",
+    "sourceLengthM": 42100.104112927365,
+    "publishedLengthM": 41930.03,
+    "sourceLedgerRows": 67459,
+    "runtimeRows": 5243,
+    "nearestSourceLateralM": {
+      "median": 0.43035924842052803,
+      "p95": 1.560222926838099,
+      "max": 1.9780230861021808
+    },
+    "lateralOver1m": 1004,
+    "lateralOver2m": 0,
+    "lateralOver4m": 0,
+    "nearestSourceStationBacktracks": 0,
+    "stationErrorM": {
+      "median": 15.474111908206396,
+      "p95": 28.42589847979034,
+      "max": 32.304093789736726
+    },
+    "validSourceHeightRows": 5242,
+    "absSignedHeightDifferenceM": {
+      "median": 1.2155541560483636,
+      "p95": 3.6136086115718795,
+      "max": 7.119580149785904
+    },
+    "signedHeightDifferenceMedianM": 0.7572564584426908,
+    "heightOver1m": 3009,
+    "heightOver2m": 1608,
+    "heightOver4m": 148,
+    "sourceNAPVsSimHeightNote": "Source datum NAP, virtual DEM datum not assumed identical; do not treat all differences as vertical alignment until datum verified",
+    "sourceGradeDifferencePct": {
+      "median": 0.6563861102826288,
+      "p95": 3.336138228092053,
+      "max": 9.980397885231106
+    },
+    "gradeSignDisagreementsOver2Pct": 0,
+    "runtimeTurnsOver30Deg": 67,
+    "runtimeTurnsOver60Deg": 19,
+    "runtimeTurnsOver90Deg": 2,
+    "maxRuntimeTurnDeg": 128.94041581549337,
+    "runtimeShapeSimple": true,
+    "topLateral": [
+      {
+        "row": 2689,
+        "publishedStation": 21511.06379544691,
+        "sourceStation": 21587.51232957689,
+        "RDxy": [
+          79859.28,
+          458925.135
+        ],
+        "sourceXY": [
+          79859.71231181044,
+          458927.0652025354
+        ],
+        "lateralM": 1.9780230861021808,
+        "simHeightM": 11.8,
+        "sourceHeightNAP": 8.221680918676855,
+        "verticalDifferenceM": 3.578319081323146,
+        "simGrade24mPct": -0.623941374067923,
+        "sourceGrade24mPct": -0.8567943380588453,
+        "turnDeg": 0.0,
+        "provenance": "AHN6-direct-class2"
+      },
+      {
+        "row": 2690,
+        "publishedStation": 21519.07736884949,
+        "sourceStation": 21595.53572174244,
+        "RDxy": [
+          79867.08,
+          458923.335
+        ],
+        "sourceXY": [
+          79867.52961083627,
+          458925.2586229947
+        ],
+        "lateralM": 1.9754683823749686,
+        "simHeightM": 11.8,
+        "sourceHeightNAP": 8.158294918018605,
+        "verticalDifferenceM": 3.641705081981396,
+        "simGrade24mPct": -0.8317844701068186,
+        "sourceGrade24mPct": -0.9166642017541878,
+        "turnDeg": 0.0,
+        "provenance": "AHN6-direct-class2"
+      },
+      {
+        "row": 1398,
+        "publishedStation": 11189.477660642055,
+        "sourceStation": 11205.99149773234,
+        "RDxy": [
+          74377.08,
+          453130.635
+        ],
+        "sourceXY": [
+          74378.49646768239,
+          453129.2800837779
+        ],
+        "lateralM": 1.9601476128494915,
+        "simHeightM": 7.4,
+        "sourceHeightNAP": 5.4062704188637465,
+        "verticalDifferenceM": 1.9937295811362539,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": -0.5434720569039042,
+        "turnDeg": 0.5156836555572203,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1400,
+        "publishedStation": 11205.550238976171,
+        "sourceStation": 11222.046700740002,
+        "RDxy": [
+          74388.18,
+          453142.23500000004
+        ],
+        "sourceXY": [
+          74389.59292400128,
+          453140.8834734712
+        ],
+        "lateralM": 1.9552437678039092,
+        "simHeightM": 7.4,
+        "sourceHeightNAP": 5.351867428145723,
+        "verticalDifferenceM": 2.0481325718542776,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": -0.22787742041280312,
+        "turnDeg": 0.4977394723596992,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2691,
+        "publishedStation": 21527.09094225207,
+        "sourceStation": 21603.54068856697,
+        "RDxy": [
+          79874.88,
+          458921.53500000003
+        ],
+        "sourceXY": [
+          79875.32449046725,
+          458923.43671591685
+        ],
+        "lateralM": 1.9529708660739575,
+        "simHeightM": 11.7,
+        "sourceHeightNAP": 8.066019367323282,
+        "verticalDifferenceM": 3.6339806326767174,
+        "simGrade24mPct": -1.0417474993151377,
+        "sourceGrade24mPct": -1.2364785076284284,
+        "turnDeg": 0.6993503687337153,
+        "provenance": "AHN6-direct-class2"
+      },
+      {
+        "row": 4226,
+        "publishedStation": 33807.23800778307,
+        "sourceStation": 33924.80945314564,
+        "RDxy": [
+          86196.88,
+          467366.23500000004
+        ],
+        "sourceXY": [
+          86195.39678792123,
+          467367.50353664637
+        ],
+        "lateralM": 1.9516924178005963,
+        "simHeightM": 15.2,
+        "sourceHeightNAP": 14.242267248274624,
+        "verticalDifferenceM": 0.9577327517253753,
+        "simGrade24mPct": 0.41666666666667257,
+        "sourceGrade24mPct": -1.7345073825956254,
+        "turnDeg": 0.07144108444007313,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 4210,
+        "publishedStation": 33679.08568948712,
+        "sourceStation": 33796.472095469,
+        "RDxy": [
+          86142.68,
+          467252.835
+        ],
+        "sourceXY": [
+          86140.75629736547,
+          467253.1167544263
+        ],
+        "lateralM": 1.9442266798853014,
+        "simHeightM": 14.5,
+        "sourceHeightNAP": 12.304167286802262,
+        "verticalDifferenceM": 2.1958327131977384,
+        "simGrade24mPct": 0.8326088511496262,
+        "sourceGrade24mPct": 0.44721188662909156,
+        "turnDeg": 0.0,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 888,
+        "publishedStation": 7107.806995328127,
+        "sourceStation": 7116.652559575526,
+        "RDxy": [
+          72067.78,
+          450300.03500000003
+        ],
+        "sourceXY": [
+          72066.69318500922,
+          450301.63762146997
+        ],
+        "lateralM": 1.9363786819942634,
+        "simHeightM": 3.2,
+        "sourceHeightNAP": 3.3818506722004,
+        "verticalDifferenceM": -0.18185067220039963,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.20387384049295001,
+        "turnDeg": 0.0,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3351,
+        "publishedStation": 26805.663353993365,
+        "sourceStation": 26897.9379660977,
+        "RDxy": [
+          83289.58,
+          461917.03500000003
+        ],
+        "sourceXY": [
+          83290.29402899425,
+          461915.23541473
+        ],
+        "lateralM": 1.9360641902646127,
+        "simHeightM": 8.4,
+        "sourceHeightNAP": 5.725910962968121,
+        "verticalDifferenceM": 2.6740890370318793,
+        "simGrade24mPct": -0.4166666666666652,
+        "sourceGrade24mPct": -0.9913283069150588,
+        "turnDeg": 0.35034611992789366,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3220,
+        "publishedStation": 25756.826765158505,
+        "sourceStation": 25848.29654804727,
+        "RDxy": [
+          82612.38,
+          461199.43500000006
+        ],
+        "sourceXY": [
+          82613.818320213,
+          461198.1509232416
+        ],
+        "lateralM": 1.928112589205038,
+        "simHeightM": 5.6,
+        "sourceHeightNAP": 5.093230151429484,
+        "verticalDifferenceM": 0.5067698485705154,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.057742346711497916,
+        "turnDeg": 0.0,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1250,
+        "publishedStation": 10004.578333200388,
+        "sourceStation": 10020.013093195921,
+        "RDxy": [
+          73509.88,
+          452392.03500000003
+        ],
+        "sourceXY": [
+          73508.16726685819,
+          452392.9183448158
+        ],
+        "lateralM": 1.9271099809280352,
+        "simHeightM": 8.1,
+        "sourceHeightNAP": 6.141777776357226,
+        "verticalDifferenceM": 1.9582222236427738,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": -0.37393516882100464,
+        "turnDeg": 0.9704128744603229,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2688,
+        "publishedStation": 21503.050222044316,
+        "sourceStation": 21579.50749831592,
+        "RDxy": [
+          79851.48,
+          458926.93500000006
+        ],
+        "sourceXY": [
+          79851.90100480206,
+          458928.814718565
+        ],
+        "lateralM": 1.9262883809674252,
+        "simHeightM": 11.9,
+        "sourceHeightNAP": 8.286212223329139,
+        "verticalDifferenceM": 3.6137877766708613,
+        "simGrade24mPct": -0.4166666666666652,
+        "sourceGrade24mPct": -0.590328240279514,
+        "turnDeg": 0.0,
+        "provenance": "AHN6-direct-class2"
+      },
+      {
+        "row": 917,
+        "publishedStation": 7340.01527750674,
+        "sourceStation": 7348.768342840321,
+        "RDxy": [
+          72245.98,
+          450447.635
+        ],
+        "sourceXY": [
+          72244.88170587167,
+          450449.2174273657
+        ],
+        "lateralM": 1.9262207454119877,
+        "simHeightM": 3.2,
+        "sourceHeightNAP": 3.6612117040953738,
+        "verticalDifferenceM": -0.4612117040953736,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.07174681027159828,
+        "turnDeg": 1.2074182697257333e-06,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 4413,
+        "publishedStation": 35301.61344858312,
+        "sourceStation": 35429.84315964223,
+        "RDxy": [
+          86877.38,
+          468545.43500000006
+        ],
+        "sourceXY": [
+          86875.68184609314,
+          468546.33696396643
+        ],
+        "lateralM": 1.9228275242573025,
+        "simHeightM": 9.3,
+        "sourceHeightNAP": 9.944958505476718,
+        "verticalDifferenceM": -0.6449585054767173,
+        "simGrade24mPct": -0.8348681715062423,
+        "sourceGrade24mPct": -0.8038208789724463,
+        "turnDeg": 0.3237015248454125,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1399,
+        "publishedStation": 11197.548554690728,
+        "sourceStation": 11214.053879560826,
+        "RDxy": [
+          74382.68,
+          453136.43500000006
+        ],
+        "sourceXY": [
+          74384.06878600223,
+          453135.10693015397
+        ],
+        "lateralM": 1.921586864051753,
+        "simHeightM": 7.4,
+        "sourceHeightNAP": 5.358608736708541,
+        "verticalDifferenceM": 2.0413912632914597,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": -0.4800292612307004,
+        "turnDeg": 0.5156836555572203,
+        "provenance": "existing-private-candidate"
+      }
+    ],
+    "topElevation": [
+      {
+        "row": 3653,
+        "publishedStation": 29223.497976554394,
+        "sourceStation": 29317.01381945709,
+        "RDxy": [
+          84594.98,
+          463828.23500000004
+        ],
+        "sourceXY": [
+          84595.00800009801,
+          463828.1706488976
+        ],
+        "lateralM": 0.0701788420802908,
+        "simHeightM": 16.7,
+        "sourceHeightNAP": 9.580419850214096,
+        "verticalDifferenceM": 7.119580149785904,
+        "simGrade24mPct": 2.9170380799573494,
+        "sourceGrade24mPct": 3.160973291572477,
+        "turnDeg": 3.399356946032732,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3649,
+        "publishedStation": 29191.48006943463,
+        "sourceStation": 29285.01040774301,
+        "RDxy": [
+          84569.48,
+          463808.93500000006
+        ],
+        "sourceXY": [
+          84569.47040406696,
+          463808.94736670004
+        ],
+        "lateralM": 0.01565302524662145,
+        "simHeightM": 15.7,
+        "sourceHeightNAP": 8.603141926593338,
+        "verticalDifferenceM": 7.096858073406661,
+        "simGrade24mPct": 3.118460537736419,
+        "sourceGrade24mPct": 2.963508932173179,
+        "turnDeg": 2.4592631757770222,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3651,
+        "publishedStation": 29207.53887823115,
+        "sourceStation": 29301.052057090506,
+        "RDxy": [
+          84582.18,
+          463818.73500000004
+        ],
+        "sourceXY": [
+          84582.14330705148,
+          463818.782210797
+        ],
+        "lateralM": 0.05979324227144683,
+        "simHeightM": 16.2,
+        "sourceHeightNAP": 9.134269688421817,
+        "verticalDifferenceM": 7.065730311578182,
+        "simGrade24mPct": 3.1202628657919305,
+        "sourceGrade24mPct": 3.084257324805565,
+        "turnDeg": 0.43641207918279,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3650,
+        "publishedStation": 29199.549100754295,
+        "sourceStation": 29293.07055062172,
+        "RDxy": [
+          84575.88,
+          463813.835
+        ],
+        "sourceXY": [
+          84575.83791694113,
+          463813.8892342847
+        ],
+        "lateralM": 0.06864649647317507,
+        "simHeightM": 15.9,
+        "sourceHeightNAP": 8.839609293818196,
+        "verticalDifferenceM": 7.0603907061818045,
+        "simGrade24mPct": 3.114821114575173,
+        "sourceGrade24mPct": 3.1902516312973805,
+        "turnDeg": 0.43641207918279,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3654,
+        "publishedStation": 29231.552090533347,
+        "sourceStation": 29325.069555810023,
+        "RDxy": [
+          84601.78,
+          463832.53500000003
+        ],
+        "sourceXY": [
+          84602.07559141578,
+          463832.0272644469
+        ],
+        "lateralM": 0.5875114271263823,
+        "simHeightM": 16.9,
+        "sourceHeightNAP": 9.84673436951438,
+        "verticalDifferenceM": 7.053265630485619,
+        "simGrade24mPct": 2.7074977016088,
+        "sourceGrade24mPct": 3.642904554423339,
+        "turnDeg": 1.5884301908936231,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3648,
+        "publishedStation": 29183.520451653232,
+        "sourceStation": 29277.05450587829,
+        "RDxy": [
+          84563.38,
+          463803.835
+        ],
+        "sourceXY": [
+          84563.38704428785,
+          463803.8271201285
+        ],
+        "lateralM": 0.010569501718184096,
+        "simHeightM": 15.4,
+        "sourceHeightNAP": 8.351523965507097,
+        "verticalDifferenceM": 7.048476034492904,
+        "simGrade24mPct": 3.122866780791241,
+        "sourceGrade24mPct": 2.4423123203495045,
+        "turnDeg": 1.5573987964673777,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3652,
+        "publishedStation": 29215.607909550818,
+        "sourceStation": 29309.114210189917,
+        "RDxy": [
+          84588.58,
+          463823.635
+        ],
+        "sourceXY": [
+          84588.51616000001,
+          463823.72012
+        ],
+        "lateralM": 0.1063999999954831,
+        "simHeightM": 16.4,
+        "sourceHeightNAP": 9.36575600000048,
+        "verticalDifferenceM": 7.034243999999518,
+        "simGrade24mPct": 3.123574626948322,
+        "sourceGrade24mPct": 2.986969999999234,
+        "turnDeg": 1.731880171264518,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3647,
+        "publishedStation": 29175.506252996227,
+        "sourceStation": 29269.04930222962,
+        "RDxy": [
+          84557.38,
+          463798.53500000003
+        ],
+        "sourceXY": [
+          84557.41847786163,
+          463798.49196479045
+        ],
+        "lateralM": 0.05772846004884483,
+        "simHeightM": 15.2,
+        "sourceHeightNAP": 8.203585256714963,
+        "verticalDifferenceM": 6.996414743285037,
+        "simGrade24mPct": 3.1245069798236487,
+        "sourceGrade24mPct": 1.8765073009930318,
+        "turnDeg": 1.011207567343029,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3655,
+        "publishedStation": 29239.58689529048,
+        "sourceStation": 29333.095274540738,
+        "RDxy": [
+          84608.68,
+          463836.635
+        ],
+        "sourceXY": [
+          84609.00881239913,
+          463836.0702009685
+        ],
+        "lateralM": 0.6535407713736594,
+        "simHeightM": 17.1,
+        "sourceHeightNAP": 10.172319367085974,
+        "verticalDifferenceM": 6.9276806329140275,
+        "simGrade24mPct": 2.4944125773340264,
+        "sourceGrade24mPct": 4.152175405991598,
+        "turnDeg": 0.3686010597794903,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3646,
+        "publishedStation": 29167.499560614953,
+        "sourceStation": 29261.05125570822,
+        "RDxy": [
+          84551.48,
+          463793.135
+        ],
+        "sourceXY": [
+          84551.45593515666,
+          463793.1619555152
+        ],
+        "lateralM": 0.03613469918064539,
+        "simHeightM": 14.9,
+        "sourceHeightNAP": 8.080308173811385,
+        "verticalDifferenceM": 6.819691826188615,
+        "simGrade24mPct": 2.9125015949765505,
+        "sourceGrade24mPct": 1.2746046034684693,
+        "turnDeg": 6.078325343893072,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3656,
+        "publishedStation": 29247.535804072348,
+        "sourceStation": 29341.036215294134,
+        "RDxy": [
+          84615.48,
+          463840.73500000004
+        ],
+        "sourceXY": [
+          84615.86848800495,
+          463840.0697913725
+        ],
+        "lateralM": 0.7703411245252493,
+        "simHeightM": 17.3,
+        "sourceHeightNAP": 10.519590999065132,
+        "verticalDifferenceM": 6.780409000934869,
+        "simGrade24mPct": 2.497114299417502,
+        "sourceGrade24mPct": 4.269034028426984,
+        "turnDeg": 0.24118754415848337,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3645,
+        "publishedStation": 29159.48536195794,
+        "sourceStation": 29252.96671635483,
+        "RDxy": [
+          84546.18,
+          463787.135
+        ],
+        "sourceXY": [
+          84546.13978297838,
+          463787.1613623539
+        ],
+        "lateralM": 0.04808723873589235,
+        "simHeightM": 14.7,
+        "sourceHeightNAP": 7.999890914731772,
+        "verticalDifferenceM": 6.7001090852682275,
+        "simGrade24mPct": 2.914785338511853,
+        "sourceGrade24mPct": 1.4038780607819898,
+        "turnDeg": 8.16167027342613,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3657,
+        "publishedStation": 29255.622204175743,
+        "sourceStation": 29349.14938697348,
+        "RDxy": [
+          84622.38,
+          463844.93500000006
+        ],
+        "sourceXY": [
+          84622.71930612142,
+          463844.4126553471
+        ],
+        "lateralM": 0.622874450043709,
+        "simHeightM": 17.5,
+        "sourceHeightNAP": 10.871415071343208,
+        "verticalDifferenceM": 6.628584928656792,
+        "simGrade24mPct": 2.497375431028296,
+        "sourceGrade24mPct": 4.263246860136831,
+        "turnDeg": 0.24118754446373164,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3644,
+        "publishedStation": 29151.461165856064,
+        "sourceStation": 29244.950931727173,
+        "RDxy": [
+          84541.78,
+          463780.43500000006
+        ],
+        "sourceXY": [
+          84541.74313300243,
+          463780.45916640514
+        ],
+        "lateralM": 0.04408163613922085,
+        "simHeightM": 14.5,
+        "sourceHeightNAP": 7.8824503522826985,
+        "verticalDifferenceM": 6.6175496477173015,
+        "simGrade24mPct": 2.916747568261369,
+        "sourceGrade24mPct": 1.1761313717651618,
+        "turnDeg": 0.3965042548092609,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3694,
+        "publishedStation": 29551.784686429415,
+        "sourceStation": 29645.57069969676,
+        "RDxy": [
+          84819.08,
+          464058.135
+        ],
+        "sourceXY": [
+          84819.1012529759,
+          464058.0991616485
+        ],
+        "lateralM": 0.04166625042890984,
+        "simHeightM": 16.4,
+        "sourceHeightNAP": 9.849945433629925,
+        "verticalDifferenceM": 6.550054566370074,
+        "simGrade24mPct": -1.874377305394755,
+        "sourceGrade24mPct": -1.8420789570201175,
+        "turnDeg": 0.37273680131396186,
+        "provenance": "existing-private-candidate"
+      }
+    ],
+    "topAngle": [
+      {
+        "row": 1493,
+        "publishedStation": 11950.072905060882,
+        "sourceStation": 11966.239991681596,
+        "RDxy": [
+          74894.78,
+          453682.635
+        ],
+        "sourceXY": [
+          74894.83136376149,
+          453682.5859058414
+        ],
+        "lateralM": 0.07105260309466044,
+        "simHeightM": 7.8,
+        "sourceHeightNAP": 4.766602523743082,
+        "verticalDifferenceM": 3.0333974762569182,
+        "simGrade24mPct": 1.6986895545814562,
+        "sourceGrade24mPct": 0.8438695238213612,
+        "turnDeg": 128.94041581549337,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2377,
+        "publishedStation": 19015.486829823243,
+        "sourceStation": 19082.930116859996,
+        "RDxy": [
+          78152.28,
+          457806.43500000006
+        ],
+        "sourceXY": [
+          78152.21919931202,
+          457806.4361287731
+        ],
+        "lateralM": 0.06081116498708743,
+        "simHeightM": 7.1,
+        "sourceHeightNAP": 6.857603926416033,
+        "verticalDifferenceM": 0.24239607358396675,
+        "simGrade24mPct": 0.4166666666666652,
+        "sourceGrade24mPct": -0.24600306894533297,
+        "turnDeg": 93.18938817767753,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3706,
+        "publishedStation": 29647.867178086723,
+        "sourceStation": 29741.695170337236,
+        "RDxy": [
+          84895.08,
+          464115.635
+        ],
+        "sourceXY": [
+          84895.5087837681,
+          464115.314884278
+        ],
+        "lateralM": 0.535097743662031,
+        "simHeightM": 14.9,
+        "sourceHeightNAP": 9.784079363094035,
+        "verticalDifferenceM": 5.115920636905965,
+        "simGrade24mPct": -1.553149772073777,
+        "sourceGrade24mPct": 0.6893266605276634,
+        "turnDeg": 82.73873359560476,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 4604,
+        "publishedStation": 36828.258368433526,
+        "sourceStation": 36965.468450357694,
+        "RDxy": [
+          87687.78,
+          469733.93500000006
+        ],
+        "sourceXY": [
+          87687.15689189702,
+          469733.0064906185
+        ],
+        "lateralM": 1.118209899622843,
+        "simHeightM": 8.9,
+        "sourceHeightNAP": 8.046317860499236,
+        "verticalDifferenceM": 0.8536821395007639,
+        "simGrade24mPct": 1.7384483162231252,
+        "sourceGrade24mPct": 0.652950585948564,
+        "turnDeg": 74.40017155829685,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2851,
+        "publishedStation": 22803.609951818864,
+        "sourceStation": 22889.67206437764,
+        "RDxy": [
+          80953.68,
+          459350.135
+        ],
+        "sourceXY": [
+          80953.81572365048,
+          459350.20492287056
+        ],
+        "lateralM": 0.1526765113783367,
+        "simHeightM": 7.3,
+        "sourceHeightNAP": 6.826337625302213,
+        "verticalDifferenceM": 0.4736623746977866,
+        "simGrade24mPct": 0.20142173069767808,
+        "sourceGrade24mPct": 0.22525706356599043,
+        "turnDeg": 74.26447781049887,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 52,
+        "publishedStation": 415.9367829546099,
+        "sourceStation": 419.7308724510006,
+        "RDxy": [
+          68470.18,
+          445138.335
+        ],
+        "sourceXY": [
+          68471.56227247021,
+          445137.7240174202
+        ],
+        "lateralM": 1.5112831947609875,
+        "simHeightM": 5.2,
+        "sourceHeightNAP": 3.858192617353002,
+        "verticalDifferenceM": 1.3418073826469983,
+        "simGrade24mPct": -0.6477436203752185,
+        "sourceGrade24mPct": 1.0674692389708398,
+        "turnDeg": 73.1247751022104,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2312,
+        "publishedStation": 18497.65519644227,
+        "sourceStation": 18557.809345999613,
+        "RDxy": [
+          78584.48,
+          457627.73500000004
+        ],
+        "sourceXY": [
+          78585.2036748916,
+          457627.8763107955
+        ],
+        "lateralM": 0.737342586350914,
+        "simHeightM": 8.3,
+        "sourceHeightNAP": 7.790800094604492,
+        "verticalDifferenceM": 0.5091999053955085,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.14749964078267416,
+        "turnDeg": 72.7345983969376,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 55,
+        "publishedStation": 439.24814683482356,
+        "sourceStation": 444.54676736458646,
+        "RDxy": [
+          68482.08,
+          445158.23500000004
+        ],
+        "sourceXY": [
+          68482.09578114192,
+          445158.26308399136
+        ],
+        "lateralM": 0.03221420507486075,
+        "simHeightM": 5.0,
+        "sourceHeightNAP": 3.965,
+        "verticalDifferenceM": 1.0350000000000001,
+        "simGrade24mPct": -0.6326902499548556,
+        "sourceGrade24mPct": -0.07467044283865724,
+        "turnDeg": 71.78653059209255,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2296,
+        "publishedStation": 18370.028659994827,
+        "sourceStation": 18426.22400432134,
+        "RDxy": [
+          78505.08,
+          457533.03500000003
+        ],
+        "sourceXY": [
+          78503.82278388209,
+          457532.01545899967
+        ],
+        "lateralM": 1.6186587715032352,
+        "simHeightM": 8.0,
+        "sourceHeightNAP": 6.626635966817307,
+        "verticalDifferenceM": 1.3733640331826926,
+        "simGrade24mPct": 0.22091361486009653,
+        "sourceGrade24mPct": -0.6104171276092529,
+        "turnDeg": 71.70855940429026,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 253,
+        "publishedStation": 2024.4396237021901,
+        "sourceStation": 2030.5184991651672,
+        "RDxy": [
+          69436.78,
+          446409.835
+        ],
+        "sourceXY": [
+          69437.57910158926,
+          446409.3830942737
+        ],
+        "lateralM": 0.9180316636472912,
+        "simHeightM": 2.0,
+        "sourceHeightNAP": 1.4152965091831606,
+        "verticalDifferenceM": 0.5847034908168394,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.002160413188196745,
+        "turnDeg": 70.28729026951565,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 56,
+        "publishedStation": 447.19453375469595,
+        "sourceStation": 454.29267801074565,
+        "RDxy": [
+          68489.58,
+          445155.635
+        ],
+        "sourceXY": [
+          68490.2691434164,
+          445155.12372776464
+        ],
+        "lateralM": 0.8580897080272613,
+        "simHeightM": 5.0,
+        "sourceHeightNAP": 4.016609829838815,
+        "verticalDifferenceM": 0.9833901701611847,
+        "simGrade24mPct": -0.6440444245153701,
+        "sourceGrade24mPct": 0.003963558019918582,
+        "turnDeg": 69.31415523790415,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 5035,
+        "publishedStation": 40275.63436116477,
+        "sourceStation": 40430.562489194504,
+        "RDxy": [
+          89282.88,
+          472623.43500000006
+        ],
+        "sourceXY": [
+          89284.06523120156,
+          472622.829747254
+        ],
+        "lateralM": 1.330828271307498,
+        "simHeightM": 17.9,
+        "sourceHeightNAP": 15.812797128801419,
+        "verticalDifferenceM": 2.0872028711985795,
+        "simGrade24mPct": 0.41666666666667257,
+        "sourceGrade24mPct": 2.4711875062109367,
+        "turnDeg": 67.70851281231943,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 5026,
+        "publishedStation": 40204.674848453345,
+        "sourceStation": 40356.88955760782,
+        "RDxy": [
+          89233.58,
+          472608.835
+        ],
+        "sourceXY": [
+          89234.23179242943,
+          472610.02972599806
+        ],
+        "lateralM": 1.3609568624498845,
+        "simHeightM": 17.6,
+        "sourceHeightNAP": 17.388492490441596,
+        "verticalDifferenceM": 0.21150750955840536,
+        "simGrade24mPct": 0.6289750038134331,
+        "sourceGrade24mPct": -0.40680093969337844,
+        "turnDeg": 65.84779059430305,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 4560,
+        "publishedStation": 36477.96944564031,
+        "sourceStation": 36611.44538902981,
+        "RDxy": [
+          87464.48,
+          469487.73500000004
+        ],
+        "sourceXY": [
+          87464.9058125547,
+          469487.5051579961
+        ],
+        "lateralM": 0.4838839515099017,
+        "simHeightM": 8.7,
+        "sourceHeightNAP": 10.836176970574696,
+        "verticalDifferenceM": -2.136176970574697,
+        "simGrade24mPct": -1.2765248817110757,
+        "sourceGrade24mPct": -0.4804920501986665,
+        "turnDeg": 65.52095901478606,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2850,
+        "publishedStation": 22798.535004604128,
+        "sourceStation": 22880.272522656094,
+        "RDxy": [
+          80951.78,
+          459345.43500000006
+        ],
+        "sourceXY": [
+          80951.79903670271,
+          459345.25630642264
+        ],
+        "lateralM": 0.17970473187763275,
+        "simHeightM": 7.2,
+        "sourceHeightNAP": 6.8072495413283844,
+        "verticalDifferenceM": 0.39275045867161573,
+        "simGrade24mPct": 0.4166666666666652,
+        "sourceGrade24mPct": 0.44863914312398184,
+        "turnDeg": 64.41238242694703,
+        "provenance": "existing-private-candidate"
+      }
+    ],
+    "sourceHoles": [
+      20090.41810948238,
+      20090.91810948238,
+      20091.41810948238,
+      20091.91810948238
+    ]
+  },
+  {
+    "direction": "southbound",
+    "route": "sim-coast-noordwijk-hoeken",
+    "sourceLengthM": 41955.62089246984,
+    "publishedLengthM": 41789.7,
+    "sourceLedgerRows": 67170,
+    "runtimeRows": 5225,
+    "nearestSourceLateralM": {
+      "median": 0.4224830083917507,
+      "p95": 1.539705586178503,
+      "max": 2.038843212394833
+    },
+    "lateralOver1m": 946,
+    "lateralOver2m": 1,
+    "lateralOver4m": 0,
+    "nearestSourceStationBacktracks": 0,
+    "stationErrorM": {
+      "median": 16.652783695397375,
+      "p95": 27.67021858596709,
+      "max": 30.343699383665808
+    },
+    "validSourceHeightRows": 5225,
+    "absSignedHeightDifferenceM": {
+      "median": 1.2135617114209696,
+      "p95": 3.5303749976256937,
+      "max": 7.127905402607258
+    },
+    "signedHeightDifferenceMedianM": 0.753198299782234,
+    "heightOver1m": 2992,
+    "heightOver2m": 1593,
+    "heightOver4m": 146,
+    "sourceNAPVsSimHeightNote": "Source datum NAP, virtual DEM datum not assumed identical; do not treat all differences as vertical alignment until datum verified",
+    "sourceGradeDifferencePct": {
+      "median": 0.6568108077558736,
+      "p95": 3.3187649309513154,
+      "max": 9.98456652335932
+    },
+    "gradeSignDisagreementsOver2Pct": 1,
+    "runtimeTurnsOver30Deg": 62,
+    "runtimeTurnsOver60Deg": 20,
+    "runtimeTurnsOver90Deg": 2,
+    "maxRuntimeTurnDeg": 136.9445021804364,
+    "runtimeShapeSimple": true,
+    "topLateral": [
+      {
+        "row": 2928,
+        "publishedStation": 23417.31023996561,
+        "sourceStation": 23525.26405815008,
+        "RDxy": [
+          78505.38,
+          457534.635
+        ],
+        "sourceXY": [
+          78503.74772903208,
+          457535.85670910287
+        ],
+        "lateralM": 2.038843212394833,
+        "simHeightM": 8.0,
+        "sourceHeightNAP": 6.639100074768066,
+        "verticalDifferenceM": 1.3608999252319336,
+        "simGrade24mPct": -0.2375255178370709,
+        "sourceGrade24mPct": 0.3972793403335155,
+        "turnDeg": 66.13982480864745,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3825,
+        "publishedStation": 30592.11049736697,
+        "sourceStation": 30740.64637313284,
+        "RDxy": [
+          74383.28,
+          453137.135
+        ],
+        "sourceXY": [
+          74384.70503221551,
+          453135.7722685842
+        ],
+        "lateralM": 1.9717387572794958,
+        "simHeightM": 7.4,
+        "sourceHeightNAP": 5.3414,
+        "verticalDifferenceM": 2.0586,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.45873081095192764,
+        "turnDeg": 0.5156836556314311,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3823,
+        "publishedStation": 30576.039019160904,
+        "sourceStation": 30724.5831343866,
+        "RDxy": [
+          74394.38,
+          453148.73500000004
+        ],
+        "sourceXY": [
+          74395.7934521996,
+          453147.3944021448
+        ],
+        "lateralM": 1.9480887377056315,
+        "simHeightM": 7.4,
+        "sourceHeightNAP": 5.345535326371156,
+        "verticalDifferenceM": 2.0544646736288446,
+        "simGrade24mPct": -0.21201151264400586,
+        "sourceGrade24mPct": 0.05401632546159959,
+        "turnDeg": 0.4977394723596992,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1016,
+        "publishedStation": 8123.063369116937,
+        "sourceStation": 8176.113459687817,
+        "RDxy": [
+          86196.38,
+          467365.635
+        ],
+        "sourceXY": [
+          86194.87579333653,
+          467366.8722684343
+        ],
+        "lateralM": 1.947683461191749,
+        "simHeightM": 15.2,
+        "sourceHeightNAP": 14.256970425106337,
+        "verticalDifferenceM": 0.9430295748936626,
+        "simGrade24mPct": -0.41666666666667257,
+        "sourceGrade24mPct": 1.7489241031323284,
+        "turnDeg": 0.5408503244123389,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1032,
+        "publishedStation": 8251.120535987555,
+        "sourceStation": 8304.33872241531,
+        "RDxy": [
+          86142.58,
+          467252.135
+        ],
+        "sourceXY": [
+          86140.65382514671,
+          467252.41711651895
+        ],
+        "lateralM": 1.9467252748390385,
+        "simHeightM": 14.5,
+        "sourceHeightNAP": 12.30593404919461,
+        "verticalDifferenceM": 2.19406595080539,
+        "simGrade24mPct": -0.8326856946402635,
+        "sourceGrade24mPct": -0.4177658467564571,
+        "turnDeg": 0.08924569027759044,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3826,
+        "publishedStation": 30600.111633957007,
+        "sourceStation": 30748.639398105388,
+        "RDxy": [
+          74377.78,
+          453131.335
+        ],
+        "sourceXY": [
+          74379.18069856474,
+          453129.99555534427
+        ],
+        "lateralM": 1.9380579080851092,
+        "simHeightM": 7.4,
+        "sourceHeightNAP": 5.421810276896041,
+        "verticalDifferenceM": 1.9781897231039594,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.4720147008601831,
+        "turnDeg": 0.0,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3824,
+        "publishedStation": 30584.040155750936,
+        "sourceStation": 30732.584188174722,
+        "RDxy": [
+          74388.88,
+          453142.93500000006
+        ],
+        "sourceXY": [
+          74390.27714862685,
+          453141.5989500402
+        ],
+        "lateralM": 1.933146083661949,
+        "simHeightM": 7.4,
+        "sourceHeightNAP": 5.329177456707599,
+        "verticalDifferenceM": 2.070822543292401,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.2075923269625505,
+        "turnDeg": 0.5156836556314311,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1015,
+        "publishedStation": 8115.115634765486,
+        "sourceStation": 8168.088628383633,
+        "RDxy": [
+          86201.58,
+          467371.635
+        ],
+        "sourceXY": [
+          86200.14468486837,
+          467372.9236969192
+        ],
+        "lateralM": 1.9289554885208748,
+        "simHeightM": 15.3,
+        "sourceHeightNAP": 14.10404407057709,
+        "verticalDifferenceM": 1.1959559294229098,
+        "simGrade24mPct": -0.41666666666667257,
+        "sourceGrade24mPct": 1.5429163999368445,
+        "turnDeg": 0.07144108444007313,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 4308,
+        "publishedStation": 34457.57337423694,
+        "sourceStation": 34614.20166426443,
+        "RDxy": [
+          72239.98,
+          450443.43500000006
+        ],
+        "sourceXY": [
+          72238.8648534369,
+          450444.99777045747
+        ],
+        "lateralM": 1.9198446186489224,
+        "simHeightM": 3.2,
+        "sourceHeightNAP": 3.65861356570414,
+        "verticalDifferenceM": -0.4586135657041397,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": -0.034005687101954875,
+        "turnDeg": 0.9998719976791479,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3974,
+        "publishedStation": 31784.96473601985,
+        "sourceStation": 31934.707955051726,
+        "RDxy": [
+          73510.28,
+          452392.835
+        ],
+        "sourceXY": [
+          73508.58050615681,
+          452393.7176798802
+        ],
+        "lateralM": 1.9150464991556027,
+        "simHeightM": 8.1,
+        "sourceHeightNAP": 6.13747322400714,
+        "verticalDifferenceM": 1.9625267759928597,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.3898886347405095,
+        "turnDeg": 0.9704128746526276,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 4306,
+        "publishedStation": 34441.60622453186,
+        "sourceStation": 34598.19004194049,
+        "RDxy": [
+          72253.08,
+          450452.53500000003
+        ],
+        "sourceXY": [
+          72252.01856295363,
+          450454.1265914956
+        ],
+        "lateralM": 1.9130635358338213,
+        "simHeightM": 3.2,
+        "sourceHeightNAP": 3.642751149645133,
+        "verticalDifferenceM": -0.4427511496451326,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": -0.1138697387624658,
+        "turnDeg": 0.5884513673164863,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 4114,
+        "publishedStation": 32905.8335893284,
+        "sourceStation": 33057.2884898055,
+        "RDxy": [
+          72834.28,
+          451526.93500000006
+        ],
+        "sourceXY": [
+          72836.14495983675,
+          451526.563833442
+        ],
+        "lateralM": 1.90153617018155,
+        "simHeightM": 8.1,
+        "sourceHeightNAP": 10.468330985361696,
+        "verticalDifferenceM": -2.3683309853616965,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.22303094994395126,
+        "turnDeg": 0.8664107710049872,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3827,
+        "publishedStation": 30608.11277054704,
+        "sourceStation": 30756.63461384758,
+        "RDxy": [
+          74372.28,
+          453125.53500000003
+        ],
+        "sourceXY": [
+          74373.65182747328,
+          453124.2201894626
+        ],
+        "lateralM": 1.9001677204446288,
+        "simHeightM": 7.4,
+        "sourceHeightNAP": 5.456746065173642,
+        "verticalDifferenceM": 1.943253934826358,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.3578503161362138,
+        "turnDeg": 0.0,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2145,
+        "publishedStation": 17157.37043552344,
+        "sourceStation": 17239.17495384849,
+        "RDxy": [
+          81700.18,
+          460888.635
+        ],
+        "sourceXY": [
+          81700.73878233787,
+          460886.8302840711
+        ],
+        "lateralM": 1.8892425162457516,
+        "simHeightM": 12.1,
+        "sourceHeightNAP": 12.641704466669317,
+        "verticalDifferenceM": -0.5417044666693176,
+        "simGrade24mPct": -1.6660347982988248,
+        "sourceGrade24mPct": -3.2436617037007323,
+        "turnDeg": 0.6829160967312552,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3819,
+        "publishedStation": 30544.106808761982,
+        "sourceStation": 30692.68378113657,
+        "RDxy": [
+          74416.38,
+          453171.835
+        ],
+        "sourceXY": [
+          74417.74963301943,
+          453170.53522694984
+        ],
+        "lateralM": 1.8882014166573997,
+        "simHeightM": 7.5,
+        "sourceHeightNAP": 5.276939654713626,
+        "verticalDifferenceM": 2.223060345286374,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.09107038509395722,
+        "turnDeg": 0.5156836558462892,
+        "provenance": "existing-private-candidate"
+      }
+    ],
+    "topElevation": [
+      {
+        "row": 1593,
+        "publishedStation": 12737.933964122622,
+        "sourceStation": 12816.154944206684,
+        "RDxy": [
+          84568.68,
+          463808.23500000004
+        ],
+        "sourceXY": [
+          84568.63202523932,
+          463808.2968271794
+        ],
+        "lateralM": 0.07825712597739447,
+        "simHeightM": 15.7,
+        "sourceHeightNAP": 8.572094597392741,
+        "verticalDifferenceM": 7.127905402607258,
+        "simGrade24mPct": -2.915182902849274,
+        "sourceGrade24mPct": -2.851933840834997,
+        "turnDeg": 2.5712483700578352,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1592,
+        "publishedStation": 12729.94473352621,
+        "sourceStation": 12808.17381167832,
+        "RDxy": [
+          84574.98,
+          463813.135
+        ],
+        "sourceXY": [
+          84574.93711993672,
+          463813.1902614192
+        ],
+        "lateralM": 0.06994658161991714,
+        "simHeightM": 15.9,
+        "sourceHeightNAP": 8.805547440715333,
+        "verticalDifferenceM": 7.094452559284667,
+        "simGrade24mPct": -2.91286638065762,
+        "sourceGrade24mPct": -3.193840718133867,
+        "turnDeg": 0.0,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1588,
+        "publishedStation": 12697.885096521572,
+        "sourceStation": 12776.113663474362,
+        "RDxy": [
+          84600.88,
+          463831.93500000006
+        ],
+        "sourceXY": [
+          84601.14324352333,
+          463831.4837253886
+        ],
+        "lateralM": 0.5224422719532256,
+        "simHeightM": 16.9,
+        "sourceHeightNAP": 9.807303252734956,
+        "verticalDifferenceM": 7.092696747265043,
+        "simGrade24mPct": -2.9146556475595276,
+        "sourceGrade24mPct": -3.590690966225759,
+        "turnDeg": 1.2198291317717405,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1590,
+        "publishedStation": 12713.887023915226,
+        "sourceStation": 12792.131923190916,
+        "RDxy": [
+          84587.68,
+          463822.93500000006
+        ],
+        "sourceXY": [
+          84587.61021184178,
+          463823.024939062
+        ],
+        "lateralM": 0.11383945666347327,
+        "simHeightM": 16.4,
+        "sourceHeightNAP": 9.332645617076738,
+        "verticalDifferenceM": 7.067354382923261,
+        "simGrade24mPct": -3.1222764186584464,
+        "sourceGrade24mPct": -3.0361175188936476,
+        "turnDeg": 1.1459418443184248,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1594,
+        "publishedStation": 12745.95761098825,
+        "sourceStation": 12824.178865400916,
+        "RDxy": [
+          84562.58,
+          463803.03500000003
+        ],
+        "sourceXY": [
+          84562.54493305307,
+          463803.0742203035
+        ],
+        "lateralM": 0.05261105370211933,
+        "simHeightM": 15.4,
+        "sourceHeightNAP": 8.337607322711742,
+        "verticalDifferenceM": 7.062392677288258,
+        "simGrade24mPct": -3.120484276508062,
+        "sourceGrade24mPct": -2.3986505667874005,
+        "turnDeg": 1.0090015233969551,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1589,
+        "publishedStation": 12705.938659216457,
+        "sourceStation": 12784.154897655926,
+        "RDxy": [
+          84594.08,
+          463827.635
+        ],
+        "sourceXY": [
+          84594.03175805978,
+          463827.74587182753
+        ],
+        "lateralM": 0.12091255904374788,
+        "simHeightM": 16.6,
+        "sourceHeightNAP": 9.550885742283219,
+        "verticalDifferenceM": 7.0491142577167825,
+        "simGrade24mPct": -3.124786139820094,
+        "sourceGrade24mPct": -3.088137817596433,
+        "turnDeg": 3.9852952730201356,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1595,
+        "publishedStation": 12753.971261093264,
+        "sourceStation": 12832.184780860693,
+        "RDxy": [
+          84556.58,
+          463797.73500000004
+        ],
+        "sourceXY": [
+          84556.5763397982,
+          463797.7390943699
+        ],
+        "lateralM": 0.005491897852644343,
+        "simHeightM": 15.2,
+        "sourceHeightNAP": 8.18980321876776,
+        "verticalDifferenceM": 7.0101967812322385,
+        "simGrade24mPct": -3.1225307407066674,
+        "sourceGrade24mPct": -1.8294737565955381,
+        "turnDeg": 1.011207567343029,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1591,
+        "publishedStation": 12721.955502929766,
+        "sourceStation": 12800.192066069656,
+        "RDxy": [
+          84581.28,
+          463818.03500000003
+        ],
+        "sourceXY": [
+          84581.24269896757,
+          463818.08307147736
+        ],
+        "lateralM": 0.06084598550966944,
+        "simHeightM": 16.1,
+        "sourceHeightNAP": 9.092402356709089,
+        "verticalDifferenceM": 7.007597643290913,
+        "simGrade24mPct": -2.9138788931414528,
+        "sourceGrade24mPct": -3.085697534710286,
+        "turnDeg": 0.43641207872847004,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1587,
+        "publishedStation": 12689.936731822805,
+        "sourceStation": 12768.174256450744,
+        "RDxy": [
+          84607.68,
+          463836.03500000003
+        ],
+        "sourceXY": [
+          84608.00189119173,
+          463835.4831865285
+        ],
+        "lateralM": 0.6388364788334602,
+        "simHeightM": 17.1,
+        "sourceHeightNAP": 10.126252158895527,
+        "verticalDifferenceM": 6.973747841104474,
+        "simGrade24mPct": -2.7058972973877125,
+        "sourceGrade24mPct": -4.049937032241821,
+        "turnDeg": 0.24118754446373164,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1596,
+        "publishedStation": 12761.977405436337,
+        "sourceStation": 12840.181906128706,
+        "RDxy": [
+          84550.68,
+          463792.335
+        ],
+        "sourceXY": [
+          84550.61366467013,
+          463792.40919213806
+        ],
+        "lateralM": 0.09952310954917024,
+        "simHeightM": 14.9,
+        "sourceHeightNAP": 8.065606761000783,
+        "verticalDifferenceM": 6.834393238999217,
+        "simGrade24mPct": -3.1281853583205343,
+        "sourceGrade24mPct": -1.277258368658718,
+        "turnDeg": 7.6357241406127,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1586,
+        "publishedStation": 12681.850885213413,
+        "sourceStation": 12760.098668852695,
+        "RDxy": [
+          84614.58,
+          463840.23500000004
+        ],
+        "sourceXY": [
+          84614.97819887644,
+          463839.55101624405
+        ],
+        "lateralM": 0.7914519086256459,
+        "simHeightM": 17.3,
+        "sourceHeightNAP": 10.473889175641963,
+        "verticalDifferenceM": 6.826110824358038,
+        "simGrade24mPct": -2.4972856092417692,
+        "sourceGrade24mPct": -4.272498545113172,
+        "turnDeg": 0.24118754451813235,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1597,
+        "publishedStation": 12769.936478401627,
+        "sourceStation": 12848.218960141792,
+        "RDxy": [
+          84545.58,
+          463786.23500000004
+        ],
+        "sourceXY": [
+          84545.54623228502,
+          463786.25717521
+        ],
+        "lateralM": 0.04039800132585268,
+        "simHeightM": 14.7,
+        "sourceHeightNAP": 7.99024221206326,
+        "verticalDifferenceM": 6.70975778793674,
+        "simGrade24mPct": -3.1272263494490864,
+        "sourceGrade24mPct": -1.3760092169302185,
+        "turnDeg": 6.60427147684806,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1585,
+        "publishedStation": 12673.902520514634,
+        "sourceStation": 12752.118925361285,
+        "RDxy": [
+          84621.38,
+          463844.335
+        ],
+        "sourceXY": [
+          84621.74329664125,
+          463843.7774128474
+        ],
+        "lateralM": 0.6654982211273428,
+        "simHeightM": 17.5,
+        "sourceHeightNAP": 10.817308868809196,
+        "verticalDifferenceM": 6.682691131190804,
+        "simGrade24mPct": -2.4946139195110164,
+        "sourceGrade24mPct": -4.302787334057837,
+        "turnDeg": 0.3686010590616324,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1547,
+        "publishedStation": 12369.693062675206,
+        "sourceStation": 12447.621535564373,
+        "RDxy": [
+          84824.98,
+          464061.73500000004
+        ],
+        "sourceXY": [
+          84825.02100636583,
+          464061.66765493
+        ],
+        "lateralM": 0.0788471971713319,
+        "simHeightM": 16.3,
+        "sourceHeightNAP": 9.729615790884253,
+        "verticalDifferenceM": 6.570384209115748,
+        "simGrade24mPct": 1.6661960344417803,
+        "sourceGrade24mPct": 1.7135684701120961,
+        "turnDeg": 0.9825254057111972,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1584,
+        "publishedStation": 12665.868265719899,
+        "sourceStation": 12744.100350203316,
+        "RDxy": [
+          84628.28,
+          463848.43500000006
+        ],
+        "sourceXY": [
+          84628.46386262363,
+          463848.1522901311
+        ],
+        "lateralM": 0.3372392835696452,
+        "simHeightM": 17.7,
+        "sourceHeightNAP": 11.154590101366107,
+        "verticalDifferenceM": 6.545409898633892,
+        "simGrade24mPct": -2.4970946360470445,
+        "sourceGrade24mPct": -4.2515915821949095,
+        "turnDeg": 4.156424080177745,
+        "provenance": "existing-private-candidate"
+      }
+    ],
+    "topAngle": [
+      {
+        "row": 3731,
+        "publishedStation": 29839.566766213287,
+        "sourceStation": 29988.384815706275,
+        "RDxy": [
+          74895.28,
+          453683.53500000003
+        ],
+        "sourceXY": [
+          74895.51961445836,
+          453683.3059727007
+        ],
+        "lateralM": 0.3314643155649582,
+        "simHeightM": 7.8,
+        "sourceHeightNAP": 4.8133341245522026,
+        "verticalDifferenceM": 2.9866658754477973,
+        "simGrade24mPct": -1.7131601485818309,
+        "sourceGrade24mPct": -0.9246564881772409,
+        "turnDeg": 136.9445021804364,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2391,
+        "publishedStation": 19125.78972923125,
+        "sourceStation": 19212.086465924276,
+        "RDxy": [
+          80954.38,
+          459348.635
+        ],
+        "sourceXY": [
+          80954.57244680803,
+          459348.7341458246
+        ],
+        "lateralM": 0.21648479959884723,
+        "simHeightM": 7.3,
+        "sourceHeightNAP": 6.821921025712995,
+        "verticalDifferenceM": 0.47807897428700485,
+        "simGrade24mPct": -0.19576030502604924,
+        "sourceGrade24mPct": -0.22351981331535375,
+        "turnDeg": 97.49585763984621,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2912,
+        "publishedStation": 23289.548260428382,
+        "sourceStation": 23395.760737172586,
+        "RDxy": [
+          78583.78,
+          457629.135
+        ],
+        "sourceXY": [
+          78584.263844397,
+          457629.65757317474
+        ],
+        "lateralM": 0.7121714143850842,
+        "simHeightM": 8.3,
+        "sourceHeightNAP": 7.79040002822876,
+        "verticalDifferenceM": 0.509599971771241,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": 0.10833342870076497,
+        "turnDeg": 77.33148462497209,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2847,
+        "publishedStation": 22771.90801915768,
+        "sourceStation": 22870.879136999043,
+        "RDxy": [
+          78153.08,
+          457807.93500000006
+        ],
+        "sourceXY": [
+          78152.88586039437,
+          457808.05774115573
+        ],
+        "lateralM": 0.22968582405726384,
+        "simHeightM": 7.1,
+        "sourceHeightNAP": 6.859810056397861,
+        "verticalDifferenceM": 0.24018994360213863,
+        "simGrade24mPct": -0.4166666666666652,
+        "sourceGrade24mPct": 0.044906164317196996,
+        "turnDeg": 74.95851585856299,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 5172,
+        "publishedStation": 41373.802453724486,
+        "sourceStation": 41535.89002001884,
+        "RDxy": [
+          68470.18,
+          445138.335
+        ],
+        "sourceXY": [
+          68471.56227247021,
+          445137.7240174202
+        ],
+        "lateralM": 1.5112831947609875,
+        "simHeightM": 5.2,
+        "sourceHeightNAP": 3.8581926173530023,
+        "verticalDifferenceM": 1.3418073826469978,
+        "simGrade24mPct": 0.6477862872781551,
+        "sourceGrade24mPct": -1.0674692389708362,
+        "turnDeg": 73.1247751022104,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 638,
+        "publishedStation": 5101.8686293179835,
+        "sourceStation": 5135.0252915732235,
+        "RDxy": [
+          87687.98,
+          469733.53500000003
+        ],
+        "sourceXY": [
+          87687.48028672172,
+          469732.78946726356
+        ],
+        "lateralM": 0.8975145801803696,
+        "simHeightM": 8.9,
+        "sourceHeightNAP": 8.037650525079233,
+        "verticalDifferenceM": 0.8623494749207676,
+        "simGrade24mPct": -1.743686199362049,
+        "sourceGrade24mPct": -0.6416895980919138,
+        "turnDeg": 72.87707610983375,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 5169,
+        "publishedStation": 41350.4509359606,
+        "sourceStation": 41510.98696728964,
+        "RDxy": [
+          68482.18,
+          445158.23500000004
+        ],
+        "sourceXY": [
+          68482.17178275713,
+          445158.22037666175
+        ],
+        "lateralM": 0.01677394119809184,
+        "simHeightM": 5.0,
+        "sourceHeightNAP": 3.965,
+        "verticalDifferenceM": 1.0350000000000001,
+        "simGrade24mPct": 0.632345446189253,
+        "sourceGrade24mPct": 0.077938860924102,
+        "turnDeg": 71.78653059209255,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 4971,
+        "publishedStation": 39765.27954605362,
+        "sourceStation": 39924.92821285372,
+        "RDxy": [
+          69436.78,
+          446410.03500000003
+        ],
+        "sourceXY": [
+          69437.66479837113,
+          446409.534631266
+        ],
+        "lateralM": 1.0164826744848785,
+        "simHeightM": 2.0,
+        "sourceHeightNAP": 1.413380524222715,
+        "verticalDifferenceM": 0.5866194757772849,
+        "simGrade24mPct": 0.0,
+        "sourceGrade24mPct": -0.0028861650671378283,
+        "turnDeg": 70.7802265741418,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 3077,
+        "publishedStation": 24607.257545184282,
+        "sourceStation": 24727.335248780168,
+        "RDxy": [
+          78055.48,
+          456672.93500000006
+        ],
+        "sourceXY": [
+          78055.05966276476,
+          456672.6317974321
+        ],
+        "lateralM": 0.5182809938144812,
+        "simHeightM": 7.3,
+        "sourceHeightNAP": 6.645797594069137,
+        "verticalDifferenceM": 0.6542024059308629,
+        "simGrade24mPct": -0.6263645265768947,
+        "sourceGrade24mPct": 0.8048192852393518,
+        "turnDeg": 70.749156077076,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 1536,
+        "publishedStation": 12281.61965546207,
+        "sourceStation": 12359.48911653428,
+        "RDxy": [
+          84894.48,
+          464114.73500000004
+        ],
+        "sourceXY": [
+          84894.86283974952,
+          464114.44954093493
+        ],
+        "lateralM": 0.4775491091704669,
+        "simHeightM": 14.9,
+        "sourceHeightNAP": 9.76313190342232,
+        "verticalDifferenceM": 5.136868096577681,
+        "simGrade24mPct": 1.3286463781997233,
+        "sourceGrade24mPct": -0.7325253736636173,
+        "turnDeg": 70.40807215367397,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 5168,
+        "publishedStation": 41342.50509295117,
+        "sourceStation": 41501.26854912646,
+        "RDxy": [
+          68489.68,
+          445155.635
+        ],
+        "sourceXY": [
+          68490.30464428931,
+          445155.1715793614
+        ],
+        "lateralM": 0.777778359457204,
+        "simHeightM": 5.0,
+        "sourceHeightNAP": 4.015714849849294,
+        "verticalDifferenceM": 0.984285150150706,
+        "simGrade24mPct": 0.6440905004709433,
+        "sourceGrade24mPct": -0.0022233191514102004,
+        "turnDeg": 70.34555539470541,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 2520,
+        "publishedStation": 20155.456538883143,
+        "sourceStation": 20247.607367336896,
+        "RDxy": [
+          80094.68,
+          458883.73500000004
+        ],
+        "sourceXY": [
+          80094.98199229782,
+          458883.2373257995
+        ],
+        "lateralM": 0.5821331100852106,
+        "simHeightM": 7.9,
+        "sourceHeightNAP": 4.206815855896024,
+        "verticalDifferenceM": 3.6931841441039763,
+        "simGrade24mPct": 1.6913996438128518,
+        "sourceGrade24mPct": 0.9281662913959451,
+        "turnDeg": 70.03399110515633,
+        "provenance": "AHN6-direct-class2"
+      },
+      {
+        "row": 3088,
+        "publishedStation": 24694.941231690053,
+        "sourceStation": 24817.52734386562,
+        "RDxy": [
+          78002.38,
+          456742.335
+        ],
+        "sourceXY": [
+          78001.88332817113,
+          456743.31728192436
+        ],
+        "lateralM": 1.1007091734375332,
+        "simHeightM": 6.9,
+        "sourceHeightNAP": 6.633354168329369,
+        "verticalDifferenceM": 0.2666458316706315,
+        "simGrade24mPct": -0.21538291342535118,
+        "sourceGrade24mPct": 0.6979904132647782,
+        "turnDeg": 68.39367425556449,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 682,
+        "publishedStation": 5452.192545419566,
+        "sourceStation": 5489.025365044718,
+        "RDxy": [
+          87464.08,
+          469487.53500000003
+        ],
+        "sourceXY": [
+          87464.73165518456,
+          469487.1825137866
+        ],
+        "lateralM": 0.7408785394527254,
+        "simHeightM": 8.7,
+        "sourceHeightNAP": 10.846059330092995,
+        "verticalDifferenceM": -2.1460593300929958,
+        "simGrade24mPct": 1.277288078121212,
+        "sourceGrade24mPct": 0.4812441140780758,
+        "turnDeg": 67.82604513293319,
+        "provenance": "existing-private-candidate"
+      },
+      {
+        "row": 207,
+        "publishedStation": 1654.346297245683,
+        "sourceStation": 1669.7196624298128,
+        "RDxy": [
+          89282.88,
+          472623.23500000004
+        ],
+        "sourceXY": [
+          89283.98422359444,
+          472622.67111477506
+        ],
+        "lateralM": 1.2398694662977177,
+        "simHeightM": 17.9,
+        "sourceHeightNAP": 15.812263012710568,
+        "verticalDifferenceM": 2.0877369872894302,
+        "simGrade24mPct": -0.41666666666667257,
+        "sourceGrade24mPct": -2.4337251970606286,
+        "turnDeg": 67.1287820340493,
+        "provenance": "existing-private-candidate"
+      }
+    ],
+    "sourceHoles": [
+      21863.681376343393,
+      21864.181376343393,
+      21864.681376343393,
+      21865.181376343393
+    ]
+  }
+]

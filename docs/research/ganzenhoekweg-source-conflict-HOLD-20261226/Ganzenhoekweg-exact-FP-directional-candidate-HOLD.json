@@ -1,0 +1,100 @@
+{
+  "status": "HOLD exact official NWB bidirectional FP candidate geometry, existing geometry independently corroborated by OSM cycleway/LF/2026 ortho but active BGT conflict remains",
+  "sourceNWBTrimmedSHA256": "2489c70585963166f34e800fb706adebb61e704a50e0e2daaf3efe4bc9305596",
+  "directions": [
+    {
+      "direction": "northbound",
+      "status": "HOLD source-derived candidate selection, no reroute invented; mixed access records",
+      "sourceStations": [
+        28104.271175143935,
+        29208.339589756866
+      ],
+      "runtimeStations": [
+        28011.683795724293,
+        29114.88119628652
+      ],
+      "startSourceGapM": 0.0011643884205932774,
+      "endSourceGapM": 0.00042891382846253,
+      "startSourceHeightNAP": 5.362742680367732,
+      "endSourceHeightNAP": 7.81599420433033,
+      "startCandidateDeltaNAP": 0.009257319632268057,
+      "endCandidateDeltaNAP": -0.0025942043303306406,
+      "startTangentDot": 0.9999760769921483,
+      "endTangentDot": 0.9999999935455253,
+      "sourceGeometryArcM": 1104.0215736114271,
+      "candidateGeometryArcM": 1104.0171179313224,
+      "deltaM": -0.004455680104683779,
+      "candidateSourceLateralP50P95MaxM": [
+        0.0004080489661833009,
+        0.0011279131673258545,
+        0.042373242602041734
+      ],
+      "candidateSourceHeightAbsP95MaxM": [
+        0.03538624771942711,
+        0.14843930521267623
+      ],
+      "runtimeArcM": 1095.6819059371621,
+      "runtimePublishedSliceM": 1103.197400562225,
+      "candidateMaxHorizontalSegmentM": 1.001091903870289,
+      "candidateMaxAdjTurnDeg": 11.169238351243202,
+      "runtimeMaxAdjTurnDeg": 19.833377209305404,
+      "source20mGradeMinMaxPct": [
+        -2.8334349831700933,
+        5.275361497437414
+      ],
+      "candidateAscentNAP": 13.224999999999973,
+      "candidateDescentNAP": 10.783599999999973,
+      "candidateIsSimple": true,
+      "allFiniteDTMNAP": true,
+      "actualTrainerEligible": false,
+      "sourceLegalAccessCertified": false
+    },
+    {
+      "direction": "southbound",
+      "status": "HOLD source-derived candidate selection, no reroute invented; mixed access records",
+      "sourceStations": [
+        12891.764523170503,
+        13995.832937783436
+      ],
+      "runtimeStations": [
+        12813.44681664312,
+        13916.557210699219
+      ],
+      "startSourceGapM": 0.00042891382846253,
+      "endSourceGapM": 0.0011643884205932774,
+      "startSourceHeightNAP": 7.81599420433033,
+      "endSourceHeightNAP": 5.362742680367732,
+      "startCandidateDeltaNAP": -0.0025942043303306406,
+      "endCandidateDeltaNAP": 0.009257319632268057,
+      "startTangentDot": 0.9999999855051191,
+      "endTangentDot": 0.9999900622708853,
+      "sourceGeometryArcM": 1104.021573611426,
+      "candidateGeometryArcM": 1104.0171179313188,
+      "deltaM": -0.0044556801071848895,
+      "candidateSourceLateralP50P95MaxM": [
+        0.0004080489661833009,
+        0.0011279131673258545,
+        0.042373242602041734
+      ],
+      "candidateSourceHeightAbsP95MaxM": [
+        0.03538624771942711,
+        0.14843930521267623
+      ],
+      "runtimeArcM": 1095.6654940802746,
+      "runtimePublishedSliceM": 1103.1103940560988,
+      "candidateMaxHorizontalSegmentM": 1.001091903870289,
+      "candidateMaxAdjTurnDeg": 11.169238351243202,
+      "runtimeMaxAdjTurnDeg": 18.011380051867732,
+      "source20mGradeMinMaxPct": [
+        -5.275361497437414,
+        2.8334349831701644
+      ],
+      "candidateAscentNAP": 10.783599999999973,
+      "candidateDescentNAP": 13.224999999999973,
+      "candidateIsSimple": true,
+      "allFiniteDTMNAP": true,
+      "actualTrainerEligible": false,
+      "sourceLegalAccessCertified": false
+    }
+  ]
+}

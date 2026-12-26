@@ -1,0 +1,67 @@
+{
+  "status": "HOLD non-riding exact harbour-area massing visual geometry",
+  "sourceAHN6SHA256": "167b5cb3db69665d76f67756df1c68f0377b1acf0e2116c52a2eb49eba5f7284",
+  "meshSpacingM": 1,
+  "finiteTerrainTriangles": 38868,
+  "terrainNoDataNodes": 18280,
+  "actualMappedCyclewayPaintedAreaM2": 709.5451528694174,
+  "sourceCyclewayMappedAreaM2": 712.8523985091445,
+  "sourceModels": 8,
+  "sourceModelTriangles": 500,
+  "independentSourceTINTriangles": 7557,
+  "remainingUnknownAreaM2": 17884.929598683968,
+  "sourceModelP95SupportRangeM": [
+    0.10223978909526038,
+    0.15713419781560425
+  ],
+  "camera": [
+    {
+      "direction": "northbound",
+      "station": 16844.902508184095,
+      "sourceStation": 16886.271780476025,
+      "cameraRDEGM2008": [
+        77829.3523176885,
+        456813.8126377353,
+        9.456467116462479
+      ],
+      "lookRDEGM2008": [
+        77843.90990743416,
+        456794.7014760927,
+        9.445794536082117
+      ],
+      "actualSourceRoadCrownVsDTM": -0.0005327309496312438,
+      "naturalBearing": -23.435363320403066,
+      "screenshot": "scheveningen-harbour-cluster-CPU-hybrid-F-HOLD.png"
+    },
+    {
+      "direction": "southbound",
+      "station": 24806.592448089934,
+      "sourceStation": 24931.77455027444,
+      "cameraRDEGM2008": [
+        77910.29643071271,
+        456702.77941850555,
+        9.404800006866456
+      ],
+      "lookRDEGM2008": [
+        77896.75509370699,
+        456722.5519989209,
+        9.446135819319773
+      ],
+      "actualSourceRoadCrownVsDTM": -0.04945039749145508,
+      "naturalBearing": 15.299758239904373,
+      "screenshot": "scheveningen-harbour-cluster-CPU-hybrid-R-HOLD.png"
+    }
+  ],
+  "noGPU": true,
+  "sourceBgtSHA256": {
+    "77000_456000-wegdeel-0.json": "e42179f5012ece0733ff7ea96d8fb0060d1b25e4f0ad33c2c5f0ceb89ed78d20",
+    "77000_456000-wegdeel-1.json": "b8fdf3a72aad164cc49fedf48efd31a677573a85dacd2181fe844b62e945c45b",
+    "77000_456000-wegdeel-2.json": "9cf8d99d9a61f25bc2d14664cb5914e7b0299238d9af0a763e219af93bc98968",
+    "77000_456000-wegdeel-3.json": "f31200e637b283d6c35a4b713845f69c51cacc0969113293a431efe944b86d2e",
+    "77000_456000-wegdeel-4.json": "5f5c70fcf99a66c3a9d24e08871fbef0b5e76ec007b327b555376850e891cd21",
+    "77000_456000-wegdeel-5.json": "894d4f6a86e112c85b55bfaa76dbf8c5625aa4e661e8681e99310127f6912cc8",
+    "77000_456000-wegdeel-6.json": "d6341fe6891b92e5b89b2ac467f02355b18ae1465bf213ed890683e1e3e5eb6d",
+    "77000_456000-wegdeel-7.json": "68f359042e27a8e72abeb1c8c264365bb0432d526a323799c074fea79af7aa4a"
+  },
+  "limitations": "Exact source model masses only, no facade or name guessing; nearby unscreened buildings omitted; CPU painter raster proof (not production browser), NoData unfilled and no real trainer/collision/route release"
+}

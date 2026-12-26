@@ -1,0 +1,27 @@
+{
+  "status": "HOLD non-riding source terrain/cycleway diagnostic",
+  "DTM_SHA256": "f14aa59eaf81371d0330ed3047a0a36f79e31db14c1eb4d04c2fb0b395a2f511",
+  "DSM_SHA256": "3cfce299668608751f46612ff4a31e78a126ba2fe2c03506a72593b5b43e4f54",
+  "sourceGridNodeCount": 160000,
+  "gridSpacingM": 0.5,
+  "terrainFiniteNodes": 158560,
+  "terrainNoDataNodes": 1440,
+  "roadNoDataNodes": 0,
+  "forestAreaM2": 38379.99428880091,
+  "landcoverUnionByCategoryM2": {
+    "naaldbos": 12767.14857853887,
+    "duin": 598.7610067480409,
+    "gemengd bos": 25612.845710262038
+  },
+  "observedCanopyNodes": 128658,
+  "observedCanopyHeightP50P95M": [
+    13.593464374542236,
+    20.67001881599426
+  ],
+  "actualCyclewayPolygonAreaM2": 889.9866348262484,
+  "roadRenderMethod": "exact BGT polygon intersected with terrain triangles; same surface height, no independent road mesh",
+  "runtimeChanged": false,
+  "trainerEligible": false,
+  "directRoadDeckCertified": false,
+  "sourceLegalAccessCertified": false
+}

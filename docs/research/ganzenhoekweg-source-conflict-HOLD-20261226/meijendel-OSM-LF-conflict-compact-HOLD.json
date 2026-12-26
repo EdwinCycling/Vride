@@ -1,0 +1,58 @@
+{
+  "status": "HOLD conflicting official surface classification vs mapped cycling relation; access not certified",
+  "sourceOSMSHA256": "18871e79339791e8dbad690df979b20b8a669a1e659f4c105925f6e256dd85ba",
+  "relationId": "13690049",
+  "relationTags": {
+    "colour": "#20abc1",
+    "description": "LF-route langs de complete kustlijn van Nederland.",
+    "distance": "78",
+    "from": "Noordwijk",
+    "name": "LF Kustroute - 08 - Noordwijk - Oostvoorne",
+    "network": "ncn",
+    "operator": "Nederland Fietsland",
+    "ref": "LF-K",
+    "route": "bicycle",
+    "to": "Oostvoorne",
+    "type": "route",
+    "website": "https://www.lfkustroute.nl/",
+    "wikidata": "Q106097253",
+    "wikipedia": "nl:LF Kustroute"
+  },
+  "sourceExistingNWBTrimmedSHA256": "2489c70585963166f34e800fb706adebb61e704a50e0e2daaf3efe4bc9305596",
+  "trimmedNWBFPRowCount": 1106,
+  "trimmedNWBFPDistanceOSM": [
+    0.8057416624250797,
+    2.2506879881122805,
+    2.688501466843474
+  ],
+  "matchedWays": [
+    {
+      "id": "23995846",
+      "relationRole": "",
+      "tags": {
+        "highway": "cycleway",
+        "name": "Ganzenhoekweg",
+        "surface": "paving_stones"
+      },
+      "lengthM": 3725.609585716553
+    }
+  ],
+  "directionsSummary": [
+    {
+      "direction": "northbound",
+      "pointCount": 117,
+      "maxOSMDistanceM": 2.241959989294035,
+      "wayIds": [
+        "23995846"
+      ]
+    },
+    {
+      "direction": "southbound",
+      "pointCount": 117,
+      "maxOSMDistanceM": 2.2544692324157714,
+      "wayIds": [
+        "23995846"
+      ]
+    }
+  ]
+}

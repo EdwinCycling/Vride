@@ -1,0 +1,14 @@
+{
+  "status": "HOLD independent existing source CityJSON TIN clipped into raw raster no-data only",
+  "rawAreaM2": 19434.0,
+  "rawNoDataAreaM2": 21957.0,
+  "sourceModelledTINCoverageM2": 4072.0704016873033,
+  "remainingUnknownAreaM2": 17884.929598683968,
+  "sourceRawOverlapM2": 0.0,
+  "sourceModelTrianglesInROI": 6931,
+  "renderClippedTriangles": 7557,
+  "sourceModelSHA256": "9ceaeb4e949cdf7401fc760f691e7da2df702b5f3f0f47b10d92a3c9bedd4108",
+  "sourceAuthoredGeometry": false,
+  "sourceNoDataFabricated": false,
+  "sourceTerrainRuntimeChanged": false
+}

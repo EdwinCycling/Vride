@@ -1,0 +1,14 @@
+{
+  "file": "meijendel-worst-height-pdok-ortho-reference.jpg",
+  "sha256": "2fcdf20bc66f85cf611e07907572063762e36a2061106a961c416ef4b819067c",
+  "bbox": [
+    84495,
+    463730,
+    84695,
+    463930
+  ],
+  "resolutionM": 0.2,
+  "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=84495%2C463730%2C84695%2C463930&width=1000&height=1000&layers=2026_orthoHR&styles=&format=image%2Fjpeg",
+  "retrievedAtUtc": "2026-12-26T12:47:35.120668+00:00",
+  "referenceOnly": true
+}

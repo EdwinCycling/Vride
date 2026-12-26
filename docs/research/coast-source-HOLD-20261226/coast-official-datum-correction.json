@@ -1,0 +1,265 @@
+[
+  {
+    "direction": "northbound",
+    "transform": "Inverse of RD New + Amersfoort to ETRS89 (9) + Inverse of ETRS89 to NAP height (2) + ETRS89 to WGS 84 (1) + WGS 84 to EGM2008 height (1) + axis order change (2D)",
+    "accuracy": 2.001,
+    "datumShiftMin": -0.22968744433094912,
+    "datumShiftMax": -0.22168878450873564,
+    "absHeightMedian": 1.3648551935149547,
+    "absHeightP95": 3.838520392739653,
+    "absHeightMax": 7.342989558555637,
+    "heightOver1m": 3204,
+    "heightOver2m": 1810,
+    "heightOver4m": 203,
+    "gradeSignDisagreements": [],
+    "worst": [
+      {
+        "station": 29223.497976554394,
+        "sourceStation": 29317.01381945709,
+        "RD": [
+          84595.00800009801,
+          463828.1706488976
+        ],
+        "heightDifference": 7.342989558555637,
+        "simHeight": 16.7,
+        "sourceEGM2008": 9.357010441444363
+      },
+      {
+        "station": 29191.48006943463,
+        "sourceStation": 29285.01040774301,
+        "RD": [
+          84569.47040406696,
+          463808.94736670004
+        ],
+        "heightDifference": 7.320300885839767,
+        "simHeight": 15.7,
+        "sourceEGM2008": 8.379699114160232
+      },
+      {
+        "station": 29207.53887823115,
+        "sourceStation": 29301.052057090506,
+        "RD": [
+          84582.14330705148,
+          463818.782210797
+        ],
+        "heightDifference": 7.289157104209497,
+        "simHeight": 16.2,
+        "sourceEGM2008": 8.910842895790502
+      },
+      {
+        "station": 29199.549100754295,
+        "sourceStation": 29293.07055062172,
+        "RD": [
+          84575.83791694113,
+          463813.8892342847
+        ],
+        "heightDifference": 7.283825486630816,
+        "simHeight": 15.9,
+        "sourceEGM2008": 8.616174513369184
+      },
+      {
+        "station": 29231.552090533347,
+        "sourceStation": 29325.069555810023,
+        "RD": [
+          84602.07559141578,
+          463832.0272644469
+        ],
+        "heightDifference": 7.276663284147325,
+        "simHeight": 16.9,
+        "sourceEGM2008": 9.623336715852673
+      },
+      {
+        "station": 29183.520451653232,
+        "sourceStation": 29277.05450587829,
+        "RD": [
+          84563.38704428785,
+          463803.8271201285
+        ],
+        "heightDifference": 7.271925822047333,
+        "simHeight": 15.4,
+        "sourceEGM2008": 8.128074177952668
+      },
+      {
+        "station": 29215.607909550818,
+        "sourceStation": 29309.114210189917,
+        "RD": [
+          84588.51616000001,
+          463823.72012
+        ],
+        "heightDifference": 7.257662673607669,
+        "simHeight": 16.4,
+        "sourceEGM2008": 9.14233732639233
+      },
+      {
+        "station": 29175.506252996227,
+        "sourceStation": 29269.04930222962,
+        "RD": [
+          84557.41847786163,
+          463798.49196479045
+        ],
+        "heightDifference": 7.219870820216293,
+        "simHeight": 15.2,
+        "sourceEGM2008": 7.980129179783706
+      },
+      {
+        "station": 29239.58689529048,
+        "sourceStation": 29333.095274540738,
+        "RD": [
+          84609.00881239913,
+          463836.0702009685
+        ],
+        "heightDifference": 7.151067154448969,
+        "simHeight": 17.1,
+        "sourceEGM2008": 9.948932845551033
+      },
+      {
+        "station": 29167.499560614953,
+        "sourceStation": 29261.05125570822,
+        "RD": [
+          84551.45593515666,
+          463793.1619555152
+        ],
+        "heightDifference": 7.043154151979904,
+        "simHeight": 14.9,
+        "sourceEGM2008": 7.856845848020097
+      }
+    ]
+  },
+  {
+    "direction": "southbound",
+    "transform": "Inverse of RD New + Amersfoort to ETRS89 (9) + Inverse of ETRS89 to NAP height (2) + ETRS89 to WGS 84 (1) + WGS 84 to EGM2008 height (1) + axis order change (2D)",
+    "accuracy": 2.001,
+    "datumShiftMin": -0.22968817990832946,
+    "datumShiftMax": -0.221688836308779,
+    "absHeightMedian": 1.3569252853705116,
+    "absHeightP95": 3.7532477521496723,
+    "absHeightMax": 7.351349270291525,
+    "heightOver1m": 3190,
+    "heightOver2m": 1793,
+    "heightOver4m": 198,
+    "gradeSignDisagreements": [
+      {
+        "station": 27479.69555020732,
+        "sourceStation": 27613.925964881997,
+        "RD": [
+          76293.70672142894,
+          455248.99841243314
+        ],
+        "simGrade": -2.078068003922754,
+        "sourceGrade": 2.227338132244183
+      }
+    ],
+    "worst": [
+      {
+        "station": 12737.933964122622,
+        "sourceStation": 12816.154944206684,
+        "RD": [
+          84568.63202523932,
+          463808.2968271794
+        ],
+        "heightDifference": 7.351349270291525,
+        "simHeight": 15.7,
+        "sourceEGM2008": 8.348650729708474
+      },
+      {
+        "station": 12729.94473352621,
+        "sourceStation": 12808.17381167832,
+        "RD": [
+          84574.93711993672,
+          463813.1902614192
+        ],
+        "heightDifference": 7.317888478273153,
+        "simHeight": 15.9,
+        "sourceEGM2008": 8.582111521726848
+      },
+      {
+        "station": 12697.885096521572,
+        "sourceStation": 12776.113663474362,
+        "RD": [
+          84601.14324352333,
+          463831.4837253886
+        ],
+        "heightDifference": 7.316095895849584,
+        "simHeight": 16.9,
+        "sourceEGM2008": 9.583904104150415
+      },
+      {
+        "station": 12713.887023915226,
+        "sourceStation": 12792.131923190916,
+        "RD": [
+          84587.61021184178,
+          463823.024939062
+        ],
+        "heightDifference": 7.290774224008883,
+        "simHeight": 16.4,
+        "sourceEGM2008": 9.109225775991115
+      },
+      {
+        "station": 12745.95761098825,
+        "sourceStation": 12824.178865400916,
+        "RD": [
+          84562.54493305307,
+          463803.0742203035
+        ],
+        "heightDifference": 7.285843354003646,
+        "simHeight": 15.4,
+        "sourceEGM2008": 8.114156645996355
+      },
+      {
+        "station": 12705.938659216457,
+        "sourceStation": 12784.154897655926,
+        "RD": [
+          84594.03175805978,
+          463827.74587182753
+        ],
+        "heightDifference": 7.272525466685694,
+        "simHeight": 16.6,
+        "sourceEGM2008": 9.327474533314307
+      },
+      {
+        "station": 12753.971261093264,
+        "sourceStation": 12832.184780860693,
+        "RD": [
+          84556.5763397982,
+          463797.7390943699
+        ],
+        "heightDifference": 7.233653742669858,
+        "simHeight": 15.2,
+        "sourceEGM2008": 7.966346257330141
+      },
+      {
+        "station": 12721.955502929766,
+        "sourceStation": 12800.192066069656,
+        "RD": [
+          84581.24269896757,
+          463818.08307147736
+        ],
+        "heightDifference": 7.2310255784017965,
+        "simHeight": 16.1,
+        "sourceEGM2008": 8.868974421598205
+      },
+      {
+        "station": 12689.936731822805,
+        "sourceStation": 12768.174256450744,
+        "RD": [
+          84608.00189119173,
+          463835.4831865285
+        ],
+        "heightDifference": 7.19713598148744,
+        "simHeight": 17.1,
+        "sourceEGM2008": 9.902864018512561
+      },
+      {
+        "station": 12761.977405436337,
+        "sourceStation": 12840.181906128706,
+        "RD": [
+          84550.61366467013,
+          463792.40919213806
+        ],
+        "heightDifference": 7.057856445046118,
+        "simHeight": 14.9,
+        "sourceEGM2008": 7.842143554953882
+      }
+    ]
+  }
+]

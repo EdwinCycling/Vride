@@ -1,0 +1,43 @@
+{
+  "status": "HOLD non-riding CPU source visualization",
+  "sourceTerrainFiniteTriangles": 77327,
+  "exactPaintedRoadAreaM2": 885.9445499353711,
+  "sourceBGTPolygonAreaM2": 889.9866348262484,
+  "tested120mCyclewayAreaM2": 380.8175485721272,
+  "tested120mRoadUncoveredM2": 0.11380672999883598,
+  "observedCanopyEnvelopeTriangles": 55660,
+  "camera": [
+    {
+      "direction": "F",
+      "camera": [
+        84597.66162707366,
+        463829.53405807825,
+        11.0927857350626
+      ],
+      "look": [
+        84610.65423420611,
+        463837.02953886427,
+        11.6784835516444
+      ],
+      "screenshot": "meijendel-source-CPU-ground-F-HOLD.png"
+    },
+    {
+      "direction": "R",
+      "camera": [
+        84597.66162707366,
+        463829.53405807825,
+        11.0927857350626
+      ],
+      "look": [
+        84585.26218194998,
+        463821.2029867536,
+        10.6762857350626
+      ],
+      "screenshot": "meijendel-source-CPU-ground-R-HOLD.png"
+    }
+  ],
+  "meshSpacingM": 1,
+  "sourceGridSpacingM": 0.5,
+  "noGPU": true,
+  "limitations": "Painter-ordered CPU preview only; observed canopy envelope not tree mesh/photoreal; no inferred terrain through NoData; road is exact BGT clipped against same terrain planes, not direct deck certification; no runtime"
+}

@@ -1,0 +1,57 @@
+{
+  "status": "HOLD physical corridor only: active BGT labels conflict with official cycleway source; no access/road-deck certification",
+  "selectedBgtIDs": {
+    "G0629.80d71de21be10e3be053be020b0aaf0c": {
+      "type": "fietspad",
+      "surface": "open verharding",
+      "plusSurface": "betonstraatstenen"
+    },
+    "G0629.80d71de21c6f0e3be053be020b0aaf0c": {
+      "type": "ruiterpad",
+      "surface": "onverhard",
+      "plusSurface": "zand"
+    },
+    "G0629.80d71de21b5b0e3be053be020b0aaf0c": {
+      "type": "ruiterpad",
+      "surface": "onverhard",
+      "plusSurface": "zand"
+    },
+    "G0629.0f79f4a7bfd94a239414fcbb7b034ff4": {
+      "type": "fietspad",
+      "surface": "open verharding",
+      "plusSurface": null
+    },
+    "G0629.5d7b9b62fdac4e28a138d986302d5c9a": {
+      "type": "fietspad",
+      "surface": "open verharding",
+      "plusSurface": null
+    }
+  },
+  "sourceBgtSHA256": {
+    "84000_462000-wegdeel-0.json": "6cd8d5091c37e61425bd383d705b39c69da2fc847616f6d41a7e2d38b23b53ac",
+    "84000_463000-wegdeel-0.json": "e4b2bfa841cc3f834b262f6dce342501312259435dccfbf89689a55e51f9fc92"
+  },
+  "candidateRows": 1106,
+  "insidePhysPolygonCount": 974,
+  "outsideCount": 132,
+  "crossSectionWidthM_p0_p5_p50_p95_p100": [
+    2.840530966022915,
+    3.077127898591876,
+    3.442181693833309,
+    6.682591219507176,
+    14.115371108380675
+  ],
+  "minimumSideClearanceM_p0_p5_p50": [
+    -0.0037944406125883638,
+    0.23741237438227272,
+    1.1864081585526889
+  ],
+  "crossGroundIncomplete": 132,
+  "completeCrossGround": 974,
+  "crossGroundSpanP95MaxM": [
+    0.17181644439697263,
+    0.4954996109008789
+  ],
+  "polygonLabelConflict": true,
+  "surfaceVisualEvidence": "OSM paving_stones and 2026 PDOK visible grey paved geometry; active BGT says unpaved horse, retain both in evidence; no blanket reclassification"
+}

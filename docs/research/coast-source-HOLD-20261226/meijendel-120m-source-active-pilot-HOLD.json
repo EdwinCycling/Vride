@@ -1,0 +1,33 @@
+{
+  "status": "HOLD non-riding exact AHN6 and BGT open-paving cycle-path visual evidence",
+  "sourceStationRange": [
+    29260.0,
+    29380.0
+  ],
+  "sourceLengthM": 120.0,
+  "runtimeStationRange": [
+    29167.499560614953,
+    29279.60261143774
+  ],
+  "sourceCenterInsideBGT": 241,
+  "rows": 241,
+  "minBoundaryClearanceM": 0.5436039720164119,
+  "bgtCrossWidthMinP95MaxM": [
+    2.8344816989447614,
+    3.5463221715495425,
+    3.642057435226642
+  ],
+  "BGTsourceSHA256": "e4b2bfa841cc3f834b262f6dce342501312259435dccfbf89689a55e51f9fc92",
+  "AHN6SourceSHA256": "f14aa59eaf81371d0330ed3047a0a36f79e31db14c1eb4d04c2fb0b395a2f511",
+  "centerDTMLedgerResidualP95M": 0.02734628761709601,
+  "centerDTMLedgerResidualMaxM": 0.044895656051783916,
+  "measuredSourceRiseM": 4.05789425034745,
+  "simRiseM": 3.200000000000001,
+  "simSourceVerticalDifferenceMinMaxM": [
+    6.447890294378654,
+    7.34358014978587
+  ],
+  "crossProfileP95SpanM": 0.09939956665039062,
+  "exactRoadDeckCertified": false,
+  "sourceLegalAccessCertified": false
+}

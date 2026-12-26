@@ -1,0 +1,13 @@
+import json,pathlib,numpy as np,struct,hashlib
+from shapely.geometry import shape,Point,LineString,box
+r=pathlib.Path('.').resolve();src=r.parent/'vride-coast-directional-native-HOLD-20261225/tools/private-coast-qa/directional-20261225';pier=json.load(open(src/'pier-landmark-original.json'));P=shape(pier['footprintRD']);b=(src/'kurhaus-3dbag-authored-facade-visual-only.glb').read_bytes();n,t=struct.unpack_from('<II',b,12);j=json.loads(b[20:20+n]);ex=j['nodes'][0]['extras'];o=ex['origin_RD_NAP'];xyz=j['accessors'][4];minv,maxv=xyz['min'],xyz['max'];K=box(o[0]+minv[0],o[1]-maxv[2],o[0]+maxv[0],o[1]-minv[2]);har=json.load(open(r/'coast-official-datum-correction.json'));print('kurhaus origin',o,'bounds conservative model bbox',K.bounds,'pier bounds',P.bounds)
+out=[]
+for d in ['northbound','southbound']:
+ q=np.load(r/(d+'-runtime-source-audit.npz'));line=LineString(q['xy']);source=LineString(q['sourceLedger'][:,1:3]);
+ for name,poly in [('Kurhaus bbox (conservative, not footprint)',K),('De Pier actual BGT footprint',P)]:
+  a=np.array([poly.distance(Point(*x))for x in q['xy']]);i=int(np.argmin(a));s=q['station'][i];center=np.array(poly.centroid.coords[0]);
+  for off in [-80,-40,0,40,80]:
+   t=s+off;ii=int(np.argmin(abs(q['station']-t)));va=q['xy'][min(ii+4,len(q['xy'])-1)]-q['xy'][max(0,ii-4)];v=center-q['xy'][ii];bearing=float(np.degrees(np.arctan2(np.cross(va,v),np.dot(va,v))));
+   out.append(dict(direction=d,landmark=name,station=float(q['station'][ii]),offset=off,roadRD=q['xy'][ii].tolist(),sourceRD=q['sourceXY'][ii].tolist(),distanceToFootprintM=float(a[ii]),bearingRelativeForwardDeg=bearing,nearestRuntimeStation=float(s),minimumRoadDistanceM=float(a.min()),routeLineIntersects=bool(line.intersects(poly)),sourceLineIntersects=bool(source.intersects(poly)),sourceMinDistanceM=float(source.distance(poly))))
+  print(d,name,'nearest station',round(s,1),'dist',round(a.min(),2),'actual source dist',round(source.distance(poly),2),'intersect',line.intersects(poly),'bearing',round(out[-3]['bearingRelativeForwardDeg'],1))
+(r/'scheveningen-landmark-location-audit.json').write_text(json.dumps(dict(kurhaus=dict(originRDNAP=o,modelBoundsRD=list(K.bounds),sourceID=ex['source_id'],sourceSHA256=ex['source_sha256'],assetSHA256=hashlib.sha256(b).hexdigest(),invalidSolid=ex['invalid_source_solid'],collision=not ex['no_collision']),pier=dict(sourceFootprintBoundsRD=list(P.bounds),sourceAreaM2=P.area,sourceSHA256=pier['deckSourceSHA256'],supportCertified=pier['supportCertified'],actualClearanceM=pier['clearanceM']),stations=out,status='HOLD source placement and visibility only; no model integration'),indent=2))

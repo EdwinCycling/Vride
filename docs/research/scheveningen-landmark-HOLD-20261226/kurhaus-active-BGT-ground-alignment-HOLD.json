@@ -1,0 +1,104 @@
+{
+  "status": "HOLD Kurhaus visual-only measured footprint comparison",
+  "sourceId": "NL.IMBAG.Pand.0518100000205738",
+  "sourceOriginRDNAP": [
+    79274.908,
+    458908.916,
+    6.708504394531248
+  ],
+  "sourceAssetSHA256": "48b6323a646d10880cac67c23fe14f0e50ca5cc88a43d43759d00681a753a12b",
+  "sourceSHA256": "a2475abeef72e8c6a54f74e21eea5356c2b16fd98e9f7210e31b161e3c6cabc9",
+  "sourceInvalidSolid": true,
+  "actualBGTActiveFootprintAreaM2": 8796.488208589095,
+  "modelGroundCapAreaM2": 8839.226052616597,
+  "footprintOverlapM2": 8697.305205595661,
+  "intersectionOverUnion": 0.9730260890372286,
+  "modelOutsideActiveBGTM2": 141.92084702103404,
+  "activeBGTOutsideModelM2": 99.18300299381659,
+  "modelGroundCentroidRD": [
+    79275.07387964916,
+    458909.18611500075
+  ],
+  "BGTCentroidRD": [
+    79273.8331698671,
+    458908.09450791084
+  ],
+  "centroidSeparationM": 1.6525637059022185,
+  "sourceActiveBgtIds": [
+    "G0518.08d6e6f41ea1653ae0502a0a313c2ff8"
+  ],
+  "historicalExcluded": 7,
+  "sourceBgtSHA256": {
+    "79000_458000-pand-15.json": "861f68a8ac47b2ae0a34cb7a2cde77465e6befd471f68b7ee996cf9e4149f969"
+  },
+  "materials": [
+    {
+      "material": "Ground source cap",
+      "triangles": 163,
+      "bounds": [
+        [
+          79205.35025311279,
+          6.708504394531248,
+          458838.30950128176
+        ],
+        [
+          79343.39525128173,
+          6.708504394531248,
+          458978.06649743655
+        ]
+      ]
+    },
+    {
+      "material": "AUTHORED visual facade motifs - not measured",
+      "triangles": 2472,
+      "bounds": [
+        [
+          79205.35025311279,
+          6.708504394531248,
+          458838.30950128176
+        ],
+        [
+          79343.39525128173,
+          52.262505249023434,
+          458978.06649743655
+        ]
+      ]
+    },
+    {
+      "material": "Authored historic roof slate",
+      "triangles": 2023,
+      "bounds": [
+        [
+          79205.35025311279,
+          8.597504452705381,
+          458838.30950128176
+        ],
+        [
+          79343.39525128173,
+          52.262505249023434,
+          458978.06649743655
+        ]
+      ]
+    }
+  ],
+  "clearance": [
+    {
+      "direction": "northbound",
+      "actualActiveBGTDistanceM": 90.95647729927491,
+      "modelGroundCapDistanceM": 90.8604614904856,
+      "sourceActiveBGTDistanceM": 91.04501029946924,
+      "sourceModelGroundCapDistanceM": 90.94700314554366,
+      "routeBuffer2mIntersectsBGT": false,
+      "routeBuffer2mIntersectsModel": false
+    },
+    {
+      "direction": "southbound",
+      "actualActiveBGTDistanceM": 53.29406041685221,
+      "modelGroundCapDistanceM": 53.1980446080629,
+      "sourceActiveBGTDistanceM": 52.81473551431122,
+      "sourceModelGroundCapDistanceM": 52.71681316490891,
+      "routeBuffer2mIntersectsBGT": false,
+      "routeBuffer2mIntersectsModel": false
+    }
+  ]
+}

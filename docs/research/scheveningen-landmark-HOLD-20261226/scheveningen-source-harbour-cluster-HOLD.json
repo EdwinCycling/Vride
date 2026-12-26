@@ -1,0 +1,341 @@
+{
+  "status": "HOLD potential bounded source-supported harbor row massing; exact active BGT footprint, no integration",
+  "models": [
+    {
+      "id": "NL.IMBAG.Pand.0518100001630462-0",
+      "activeBGTMatch": true,
+      "activeBGTIoU": 0.968599712644942,
+      "activeBGTOutsideModelM2": 0.045228908145783966,
+      "sourceModelGroundOutsideActiveBGTM2": 2.3244102750725557,
+      "sourceSupportP95M": 0.13880023956298826,
+      "actualGroundNAPS": [
+        8.067000000000917,
+        8.067000000000917
+      ],
+      "sourceModelDistanceToMappedWaterM": 149.82143027725635,
+      "sourceModelDistanceToMappedCyclewayM": 23.525328042403974
+    },
+    {
+      "id": "NL.IMBAG.Pand.0518100001630456-0",
+      "activeBGTMatch": true,
+      "activeBGTIoU": 0.9691515492275001,
+      "activeBGTOutsideModelM2": 0.008252688636287196,
+      "sourceModelGroundOutsideActiveBGTM2": 2.319910544922364,
+      "sourceSupportP95M": 0.11625051498413085,
+      "actualGroundNAPS": [
+        8.074000000000524,
+        8.074000000000524
+      ],
+      "sourceModelDistanceToMappedWaterM": 135.24539681451455,
+      "sourceModelDistanceToMappedCyclewayM": 23.53453002552989
+    },
+    {
+      "id": "NL.IMBAG.Pand.0518100001630450-0",
+      "activeBGTMatch": true,
+      "activeBGTIoU": 0.9689257133089446,
+      "activeBGTOutsideModelM2": 0.011865801280229469,
+      "sourceModelGroundOutsideActiveBGTM2": 2.3330061743266066,
+      "sourceSupportP95M": 0.1187140941619873,
+      "actualGroundNAPS": [
+        8.081000000000131,
+        8.081000000000131
+      ],
+      "sourceModelDistanceToMappedWaterM": 121.08010959855584,
+      "sourceModelDistanceToMappedCyclewayM": 23.543145195184533
+    },
+    {
+      "id": "NL.IMBAG.Pand.0518100001630444-0",
+      "activeBGTMatch": true,
+      "activeBGTIoU": 0.9692135444329106,
+      "activeBGTOutsideModelM2": 0.01270948639312551,
+      "sourceModelGroundOutsideActiveBGTM2": 2.33549737938115,
+      "sourceSupportP95M": 0.15713419781560425,
+      "actualGroundNAPS": [
+        8.083000000000538,
+        8.083000000000538
+      ],
+      "sourceModelDistanceToMappedWaterM": 107.1900529711819,
+      "sourceModelDistanceToMappedCyclewayM": 23.55294203053137
+    },
+    {
+      "id": "NL.IMBAG.Pand.0518100001630465-0",
+      "activeBGTMatch": true,
+      "activeBGTIoU": 0.9997071963360581,
+      "activeBGTOutsideModelM2": 0.007810042942638837,
+      "sourceModelGroundOutsideActiveBGTM2": 0.008504439490838985,
+      "sourceSupportP95M": 0.13393980599701294,
+      "actualGroundNAPS": [
+        8.085000000000946,
+        8.085000000000946
+      ],
+      "sourceModelDistanceToMappedWaterM": 155.80689473346905,
+      "sourceModelDistanceToMappedCyclewayM": 26.231241214931863
+    },
+    {
+      "id": "NL.IMBAG.Pand.0518100001630453-0",
+      "activeBGTMatch": true,
+      "activeBGTIoU": 0.9644094179890063,
+      "activeBGTOutsideModelM2": 0.18406959524375913,
+      "sourceModelGroundOutsideActiveBGTM2": 2.311938515637396,
+      "sourceSupportP95M": 0.10869970321655271,
+      "actualGroundNAPS": [
+        8.072000000000116,
+        8.072000000000116
+      ],
+      "sourceModelDistanceToMappedWaterM": 126.34977321803045,
+      "sourceModelDistanceToMappedCyclewayM": 26.255679794216213
+    },
+    {
+      "id": "NL.IMBAG.Pand.0518100001630447-0",
+      "activeBGTMatch": true,
+      "activeBGTIoU": 0.9671099906665159,
+      "activeBGTOutsideModelM2": 0.003624388910714035,
+      "sourceModelGroundOutsideActiveBGTM2": 2.3278602731968356,
+      "sourceSupportP95M": 0.10223978909526038,
+      "actualGroundNAPS": [
+        8.07799999999952,
+        8.07799999999952
+      ],
+      "sourceModelDistanceToMappedWaterM": 112.15968252238285,
+      "sourceModelDistanceToMappedCyclewayM": 26.2640788069973
+    },
+    {
+      "id": "NL.IMBAG.Pand.0518100001630441-0",
+      "activeBGTMatch": true,
+      "activeBGTIoU": 0.9666552577069752,
+      "activeBGTOutsideModelM2": 0.007235074463450011,
+      "sourceModelGroundOutsideActiveBGTM2": 2.3287909365820405,
+      "sourceSupportP95M": 0.10252718080654846,
+      "actualGroundNAPS": [
+        8.074000000000524,
+        8.074000000000524
+      ],
+      "sourceModelDistanceToMappedWaterM": 98.61748840638396,
+      "sourceModelDistanceToMappedCyclewayM": 26.274685364511114
+    }
+  ],
+  "centerRD": [
+    77846.86077956847,
+    456734.35843952943
+  ],
+  "actualWaterDistanceM": 98.61748840638396,
+  "cameraCandidates": [
+    {
+      "direction": "northbound",
+      "station": 16788.860289282668,
+      "sourceStation": 16830.25074451684,
+      "roadRD": [
+        77796.98880311202,
+        456859.4946380447
+      ],
+      "sourceNAP": 8.044497761138555,
+      "bearing": -14.217890940840007,
+      "centerDistance": 134.70813715035746,
+      "distanceToClusterM": 97.47888104610917,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "northbound",
+      "station": 16804.89807637819,
+      "sourceStation": 16846.270947895868,
+      "roadRD": [
+        77806.39931272209,
+        456846.52971516975
+      ],
+      "sourceNAP": 8.03046019821156,
+      "bearing": -16.1502928665271,
+      "centerDistance": 119.24565140136438,
+      "distanceToClusterM": 82.24346691383354,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "northbound",
+      "station": 16828.864124379597,
+      "sourceStation": 16870.223626488754,
+      "roadRD": [
+        77820.45704507764,
+        456827.1364366331
+      ],
+      "sourceNAP": 8.06583746464145,
+      "bearing": -20.005077725026734,
+      "centerDistance": 96.46198184588205,
+      "distanceToClusterM": 60.30057420956953,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "northbound",
+      "station": 16844.902508184095,
+      "sourceStation": 16886.271780476025,
+      "roadRD": [
+        77829.3523176885,
+        456813.8126377353
+      ],
+      "sourceNAP": 8.034467116462478,
+      "bearing": -23.435363320403066,
+      "centerDistance": 81.36040713968595,
+      "distanceToClusterM": 46.673277686497606,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "northbound",
+      "station": 16868.948864889404,
+      "sourceStation": 16910.330513045297,
+      "roadRD": [
+        77843.90990743416,
+        456794.7014760927
+      ],
+      "sourceNAP": 8.023794536082116,
+      "bearing": -34.354697741811805,
+      "centerDistance": 60.41514469093799,
+      "distanceToClusterM": 30.958062762405664,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "northbound",
+      "station": 16884.98665198498,
+      "sourceStation": 16926.35212633089,
+      "roadRD": [
+        77853.30912426696,
+        456781.7286608742
+      ],
+      "sourceNAP": 8.013825200086192,
+      "bearing": -43.68872662319906,
+      "centerDistance": 47.80710218787181,
+      "distanceToClusterM": 25.30328454964129,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "northbound",
+      "station": 16908.973944571302,
+      "sourceStation": 16950.394666241733,
+      "roadRD": [
+        77867.37745001272,
+        456762.3331503788
+      ],
+      "sourceNAP": 8.023698271865467,
+      "bearing": -72.21120335189892,
+      "centerDistance": 34.69176001909705,
+      "distanceToClusterM": 25.595305233598456,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "southbound",
+      "station": 24806.592448089934,
+      "sourceStation": 24931.77455027444,
+      "roadRD": [
+        77910.29643071271,
+        456702.77941850555
+      ],
+      "sourceNAP": 7.982800006866455,
+      "bearing": 15.299758239904373,
+      "centerDistance": 70.86124755408224,
+      "distanceToClusterM": 40.93526432064199,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "southbound",
+      "station": 24822.54883423179,
+      "sourceStation": 24947.710992809512,
+      "roadRD": [
+        77901.07877936344,
+        456715.7796148224
+      ],
+      "sourceNAP": 7.9472999572753915,
+      "bearing": 35.50203556894398,
+      "centerDistance": 57.312862685976164,
+      "distanceToClusterM": 31.533782916112468,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "southbound",
+      "station": 24846.594141691854,
+      "sourceStation": 24971.7669786642,
+      "roadRD": [
+        77887.02295931756,
+        456735.24855675723
+      ],
+      "sourceNAP": 8.0184210232388,
+      "bearing": 55.37842939006846,
+      "centerDistance": 40.17204240361521,
+      "distanceToClusterM": 26.069879708223162,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "southbound",
+      "station": 24862.631427708777,
+      "sourceStation": 24987.787171924785,
+      "roadRD": [
+        77877.6168038555,
+        456748.21662644844
+      ],
+      "sourceNAP": 8.035599708557129,
+      "bearing": 77.94523469870059,
+      "centerDistance": 33.733994347351,
+      "distanceToClusterM": 25.999437686229232,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "southbound",
+      "station": 24886.61648175642,
+      "sourceStation": 25011.7342002325,
+      "roadRD": [
+        77863.68694644114,
+        456767.68081712705
+      ],
+      "sourceNAP": 8.023279360346585,
+      "bearing": 117.34046973972059,
+      "centerDistance": 37.3296228267269,
+      "distanceToClusterM": 25.430438395774672,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "southbound",
+      "station": 24902.7128278496,
+      "sourceStation": 25027.908620160484,
+      "roadRD": [
+        77854.10774169464,
+        456780.62765801913
+      ],
+      "sourceNAP": 8.02006318182183,
+      "bearing": 135.1599525277683,
+      "centerDistance": 46.833311218682276,
+      "distanceToClusterM": 25.212707292176166,
+      "sourceBgtCycleway": true
+    },
+    {
+      "direction": "southbound",
+      "station": 24926.61757869026,
+      "sourceStation": 25051.789457544426,
+      "roadRD": [
+        77840.09829101436,
+        456799.96546665824
+      ],
+      "sourceNAP": 8.025342197359613,
+      "bearing": 149.92295099732036,
+      "centerDistance": 65.95463031602884,
+      "distanceToClusterM": 34.24229913428983,
+      "sourceBgtCycleway": true
+    }
+  ],
+  "sourceBgtSHA256": {
+    "77000_456000-pand-0.json": "1640519ca03a86d343c2b94fa01ceab0527e7e92e2f25755d011456c4bb99ed8",
+    "77000_456000-pand-1.json": "ac97f748ffd474ef67c8e40a2a8c8f7800e2629ce474e598a7ee9697b9bc805c",
+    "77000_456000-pand-2.json": "c80feff6eb234242e265b90b4e78f5923eab9b8ff76246eca5d4b5ee027ef281",
+    "77000_456000-pand-3.json": "73735ff456da88a6b2b3e720f7566c97a07ab2a240600de3645a54136b56bd16",
+    "77000_456000-pand-4.json": "9a90d9df39ca2efd96756b6affdac3f9fd8fb00ba5d7fcd4d54acc3ab4ccc33b",
+    "77000_456000-pand-5.json": "6067048a174366150210644369dbf440209125a3e5160242a518ecce9b682cc0",
+    "77000_456000-pand-6.json": "9b8baa334ede6231fea54fcbf03c2028be27d0b14ed7da83039ccee05d34f300",
+    "77000_456000-pand-7.json": "e02a9f5898bf6627aadf071139765d13675d0208da0c826b7d76f1c05d5ee304",
+    "77000_456000-pand-8.json": "c48b5b69a7a0415d0376aae5497246efb51c660b2b36f9eeae56f6dbc2aafbac",
+    "77000_456000-pand-9.json": "3c4cbdb295dcbb1e569bc52423eb4c7b12640e12dfe07a440605d9c0dd0ce03f",
+    "77000_456000-waterdeel-0.json": "5475a6f68e965c97d45b08e46b0f3a75179c05fd1b69683b42e55235d1262b2d",
+    "77000_456000-wegdeel-0.json": "e42179f5012ece0733ff7ea96d8fb0060d1b25e4f0ad33c2c5f0ceb89ed78d20",
+    "77000_456000-wegdeel-1.json": "b8fdf3a72aad164cc49fedf48efd31a677573a85dacd2181fe844b62e945c45b",
+    "77000_456000-wegdeel-2.json": "9cf8d99d9a61f25bc2d14664cb5914e7b0299238d9af0a763e219af93bc98968",
+    "77000_456000-wegdeel-3.json": "f31200e637b283d6c35a4b713845f69c51cacc0969113293a431efe944b86d2e",
+    "77000_456000-wegdeel-4.json": "5f5c70fcf99a66c3a9d24e08871fbef0b5e76ec007b327b555376850e891cd21",
+    "77000_456000-wegdeel-5.json": "894d4f6a86e112c85b55bfaa76dbf8c5625aa4e661e8681e99310127f6912cc8",
+    "77000_456000-wegdeel-6.json": "d6341fe6891b92e5b89b2ac467f02355b18ae1465bf213ed890683e1e3e5eb6d",
+    "77000_456000-wegdeel-7.json": "68f359042e27a8e72abeb1c8c264365bb0432d526a323799c074fea79af7aa4a"
+  }
+}
