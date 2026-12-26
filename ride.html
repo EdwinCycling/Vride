@@ -4511,6 +4511,8 @@ const harbourWaterPlan=harbourWaterModule?.planSimulatedCoastWater({origin:real.
 // The visual harbour pockets are deliberately separated from every road cut.
 // No DEM/profile/physical road-support height is modified.
 if(harbourWaterPlan)harbourWaterModule.addWaterTerrainCuts(simulatedCutIndex,harbourWaterPlan,harbourWaterGrid);
+const grandMaisonWaterModule=SIM_ROUTE&&real.terrainOriginEPSG2154?await import('./assets/simulated-grandmaison-water.mjs?v=1'):null;
+const grandMaisonWaterPlan=grandMaisonWaterModule?.planSimulatedGrandMaisonWater({origin:real.terrainOriginEPSG2154,nearest:simulatedRoadIndex.nearest,ground:baseMeshH,grid:harbourWaterGrid,cut:simulatedCutIndex});
 const duneReliefModule=duneCover?await import('./assets/simulated-dune-relief.mjs?v=1'):null;
 if(duneReliefModule)simulatedDuneRelief=duneReliefModule.planSimulatedDuneRelief({cover:duneCover,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex});
 if (FRANCE_QA) {
@@ -5077,6 +5079,7 @@ if(SIM_ROUTE){
   if(testTrainerEnabled)window.__roofStats={retained:cuts.tunnelCount,suppressed:cuts.suppressedRoofRows,names:cuts.sourceTunnelNames,sideGuard:tunnelSourceGuard?.audit?.()??null};
   const outsideCut=(x,z,padding)=>{
     if(harbourWaterPlan?.excludes(x,z,Math.max(8,padding)))return false;
+    if(grandMaisonWaterPlan?.excludes(x,z,Math.min(8,Math.max(3.5,padding))))return false;
     const near=index.nearest(x,z,24);if(!near)return true;
     const i=rowAt(near);return near.d>(near.side<0?simulatedWidths.left[i]:simulatedWidths.right[i])+padding;
   };
@@ -5114,7 +5117,7 @@ if(SIM_ROUTE){
   if(testTrainerEnabled&&harbourPlan)window.vrideSimulatedHarbourVisualQa=()=>({anchorM:harbourPlan.anchorM,center:harbourPlan.center,stats:harbour.stats,buildings:harbourPlan.buildings.map(({id,bounds,maxFoundationM,positions,foundation})=>({id,bounds,maxFoundationM,positions,foundation})),sign:harbourPlan.sign});
   if(testTrainerEnabled)document.documentElement.dataset.simulatedRouteAudit=JSON.stringify({
     id:SIM_ROUTE_ID,rows:N,bridgeRows:plan.bridge.reduce((a,b)=>a+b,0),bridgeSlabs:bridges.slabs,
-    supportChunks:supports.length,sceneryChunks:landscape.stats.chunks,cutFaces:cuts.cutCount,tunnelRows:cuts.tunnelCount,huez:huez?.stats()??null,croix:croixMonument?.stats??null,harbour:harbour?.stats??null,harbourWater:harbourWaterPlan?.stats??null,dune:duneGrassPlan?.stats??null,pordoi:pordoi?.stats??null,sellaValley:sellaValley?.stats??null});
+    supportChunks:supports.length,sceneryChunks:landscape.stats.chunks,cutFaces:cuts.cutCount,tunnelRows:cuts.tunnelCount,huez:huez?.stats()??null,croix:croixMonument?.stats??null,harbour:harbour?.stats??null,harbourWater:harbourWaterPlan?.stats??null,grandMaisonWater:grandMaisonWaterPlan?.stats??null,dune:duneGrassPlan?.stats??null,pordoi:pordoi?.stats??null,sellaValley:sellaValley?.stats??null});
 }
 if((WORLD_ROUTE||SIM_ROUTE||(GARDENA&&QA_COLFOSCO_FOREST))&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:!SIM_ROUTE});
 if(GARDENA&&QA_GARDENA_TERRACE&&!XMAS){const {applyGardenaTerraceMaterial}=await import('./assets/gardena/gardena-terrace-material-study.mjs');applyGardenaTerraceMaterial(terrainMat,{strength:.6});if(testTrainerEnabled)document.documentElement.dataset.gardenaTerraceStudy='enabled';}
@@ -6461,6 +6464,8 @@ if(simulatedSea)simulatedCoast.mountSimulatedSea(THREE,scene,simulatedSea,{x0:X0
 const harbourWater=harbourWaterPlan?harbourWaterModule.mountSimulatedCoastWater(THREE,scene,harbourWaterPlan,{document,
   patchWater:shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt,detail:uSeaDetail})}):null;
 if(testTrainerEnabled&&harbourWaterPlan)window.vrideSimulatedHarbourWaterQa=()=>({anchorM:harbourWaterPlan.anchorM,center:harbourWaterPlan.center,stats:harbourWaterPlan.stats,waterY:harbourWaterPlan.waterY,cutters:harbourWaterPlan.cutters,boundary:harbourWaterPlan.boundary,wallContact:harbourWaterPlan.wallContact,boats:harbourWaterPlan.boats,bollards:harbourWaterPlan.bollards,apronPositions:harbourWaterPlan.apronPositions});
+const grandMaisonWater=grandMaisonWaterPlan?grandMaisonWaterModule.mountSimulatedGrandMaisonWater(THREE,scene,grandMaisonWaterPlan,{patchWater:shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt,detail:uSeaDetail})}):null;
+if(grandMaisonWater){$('credit').append(document.createTextNode(' | IGN BD TOPO Hydrographie, Licence Ouverte 2.0 (representative virtual reservoir)'));addEventListener('pagehide',event=>{if(!event.persisted){scene.remove(grandMaisonWater.group);grandMaisonWater.group.traverse(obj=>{obj.geometry?.dispose();obj.material?.dispose();});}});}
 if(QA_GRANDMAISON){
  try{
    const lake=await import('./assets/croix/grandmaison-water.mjs');

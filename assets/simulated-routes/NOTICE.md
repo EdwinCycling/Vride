@@ -219,3 +219,14 @@ source road or official event course, is corrected. Regenerated from identical
 Copernicus 30 m DEM and verified against original complete axis and profile
 before writing; no public-source GPX coordinates used. See
 `docs/simulated-marmotte-cuines-source-repair-2026-12-26.md`.
+
+## Grand-Maison source-aligned virtual reservoir
+
+IGN BD TOPO public hydrographic surface `SURF_EAU0000002202744238`
+(`surface_hydrographique.937048`, modified 2025-12-04), horizontal XY only.
+IGN, Licence Ouverte 2.0, https://www.etalab.gouv.fr/licence-ouverte-open-licence/.
+Exact mapped footprint clipped against current virtual DEM to avoid false,
+floating or road-overlapping water. Representative virtual lake height is not
+an actual measured water altitude. Source preview, route/terrain elevation,
+road support, trainer/collision, water depth and native access remain unchanged.
+Official IGN ORTHO reference reviewed only; no photograph is redistributed.
