@@ -274,3 +274,17 @@ seams, road/cut and water/protected-feature masks. No source road/absolute
 height activation or change to current route distance, grade or support.
 See docs/simulated-huez-far-relative-source-2026-12-26.md and connected-terrain
 proof for scope and limitations.
+
+## France representative forest canopy (review candidate)
+
+IGN BD TOPO V3 zone_de_vegetation, Licence Ouverte 2.0:
+https://www.etalab.gouv.fr/licence-ouverte-open-licence/.
+Nine complete official Geoplateforme WFS source reads over previously
+reviewed Glandon/Huez source extents, exact URLs, hashes and class counts
+in compact forest source packet. Source classes distinguish closed conifer,
+closed deciduous, closed mixed, wood and open forest; hedges and scrub are
+not mislabeled as forest. Representative authored anchors inside class
+interiors and mapped hydrography/structure protection, not surveyed
+individual specimens or source absolute altitude. No raw polygon/raster
+or orthophoto redistributed. Existing measured road, terrain and water
+support unchanged. See docs/simulated-france-forest-2026-12-26.md.

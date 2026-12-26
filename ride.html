@@ -5111,7 +5111,7 @@ if (WORLD_ROUTE) {
 }
 let updateSimulatedScenery=()=>{}, simulatedWeatherShelter=()=>false;
 if(SIM_ROUTE){
-  const scenery=await import('./assets/simulated-scenery.mjs?v=2'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
+  const scenery=await import('./assets/simulated-scenery.mjs?v=3'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
   const plan=structures.planSimulatedBridges(rows,meshH);
   const rowAt=p=>Math.round(simulatedStations.rowAtStation(p.segmentProgressMeters));
   // Derived cross-slope support is enabled only on the browser-verified Huez route family.
@@ -5178,9 +5178,15 @@ if(SIM_ROUTE){
   if(duneGrassPlan&&duneFacePlan){duneGrassPlan.stats.cutPlants=duneFacePlan.plants.length;duneGrassPlan.plants.push(...duneFacePlan.plants);}
   const duneGrass=duneGrassPlan?duneModule.mountSimulatedDuneGrass(THREE,scene,duneGrassPlan):null;
   simulatedWeatherShelter=s=>cuts.isShelteredAt(simulatedStations.rowAtStation(s)/Math.max(1,P.length-1));
-  const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:P,nearest:index.nearest,ground:meshH,
+  const franceForestFit=real.terrainOriginEPSG2154&&P.some(p=>{const e=p.x+real.terrainOriginEPSG2154[0],n=real.terrainOriginEPSG2154[1]-p.z;return (e>=947220&&e<=958780&&n>=6463220&&n<=6478780)||(e>=935420&&e<=944980&&n>=6441880&&n<=6451440);});
+  const franceForestModule=franceForestFit&&(!grandMaisonWaterPlan||glandonFullModule)?await import('./assets/simulated-france-forest.mjs?v=1'):null;
+  const franceForestPlan=franceForestModule?.planSimulatedFranceForest({origin:real.terrainOriginEPSG2154,points:P,ground:meshH,grid:harbourWaterGrid,cut:simulatedCutIndex,protectedRects:[glandonFullModule?.glandonFullWaterBounds(grandMaisonWaterPlan)].filter(Boolean),detail:settings.graphicsDetail,clearance:(x,z,padding)=>outsideCut(x,z,padding)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)})??null;
+  const franceForest=franceForestPlan?franceForestModule.mountSimulatedFranceForest(THREE,scene,franceForestPlan):null;
+  if(franceForest){$('credit').append(document.createTextNode(' | IGN BD TOPO zone_de_vegetation, Licence Ouverte 2.0 (representative trees)'));addEventListener('pagehide',event=>{if(!event.persisted)franceForest.dispose();});}
+  const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:P,nearest:index.nearest,ground:meshH,sourceForestExcludes:franceForestPlan?.excludes??null,
     region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
-  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);duneGrass?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
+  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);franceForest?.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);duneGrass?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
+  if(testTrainerEnabled&&franceForest)window.vrideSimulatedFranceForestQa=()=>({stats:franceForest.stats,regions:franceForestPlan.regions,genericSuppressed:landscape.stats.sourceForestSuppressed});
   if(testTrainerEnabled&&huezPlan)window.vrideSimulatedHuezVisualQa=()=>({anchorM:huezPlan.anchorM,center:huezPlan.center,stats:huez.stats(),actors:huezPlan.actors.map(({x,y,z,offset,footGround})=>({x,y,z,offset,footGround})),church:huezPlan.church?{ring:huezPlan.church.ring,grounds:huezPlan.church.grounds,roofMin:huezPlan.church.roofMin}:null});
   if(testTrainerEnabled&&croixMonumentPlan)window.vrideSimulatedCroixMonumentQa=()=>({x:croixMonumentPlan.x,z:croixMonumentPlan.z,anchorM:croixMonumentPlan.anchorM,anchorDistanceM:croixMonumentPlan.anchorDistanceM,baseY:croixMonumentPlan.baseY,groundY:croixMonumentPlan.groundY,ring:croixMonumentPlan.ring,maxFoundationM:croixMonumentPlan.maxFoundationM,sign:croixMonumentPlan.sign,stats:croixMonument.stats});
   if(testTrainerEnabled&&sellaValley)window.vrideSimulatedSellaValleyQa=()=>({buildings:sellaValleyPlan.buildings,plants:sellaValleyPlan.plants,forestPilot:sellaValleyPlan.forestPilot,stats:sellaValley.stats});
