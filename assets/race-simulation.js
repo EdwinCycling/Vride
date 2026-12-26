@@ -1,3 +1,5 @@
+import { trimRideCornerSpeed } from './ride-cornering.js?v=5';
+
 const DEFAULT_COURSE_LENGTH_METERS = 10000;
 const AIR_DENSITY_KG_M3 = 1.225;
 const ROLLING_RESISTANCE = 0.004;
@@ -701,6 +703,7 @@ export function stepRaceSimulation(simulation, {
   playerState = null,
   grade = 0,
   gradeAt = null,
+  cornerSpeedAt = null,
   windAlongMps = 0,
   crosswindMps = 0,
   paused = simulation?.paused ?? false
@@ -751,7 +754,10 @@ export function stepRaceSimulation(simulation, {
     const powerWatts = trafficPace(rider, simulation, wheelWatts, riderGrade, draftFactor, riderWind);
     const targetSpeedMps = speedForPower(powerWatts, rider, riderGrade, draftFactor, riderWind);
     const acceleration = clamp((targetSpeedMps - rider.speedMps) / Math.max(dt, 0.05), -1.8, 1.2);
-    const speedMps = Math.max(0, rider.speedMps + acceleration * dt);
+    const freeSpeed = Math.max(0, rider.speedMps + acceleration * dt);
+    const cornerLimit = typeof cornerSpeedAt === 'function' ? cornerSpeedAt(rider.distanceMeters, rider) : Infinity;
+    const speedMps = trimRideCornerSpeed(freeSpeed, cornerLimit, dt, (freeSpeed - rider.speedMps) / dt);
+    rider.cornerBraking = speedMps < freeSpeed;
     return { rider, powerWatts, draftFactor, speedMps, grade: riderGrade, windAlongMps: riderWind };
   });
   constrainRaceMotion(pending, simulation.courseLengthMeters, dt, startDistanceById, startLateralById);

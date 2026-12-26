@@ -11,6 +11,7 @@ const smoothstep=(a,b,x)=>{const t=clip((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 export function previewRideCorner(sample, station, speed) {
   const grip = 3.2, planningBrake = .65, stride = 6;
   let limit = Infinity, hereSum = 0, hereCount = 0, ahead = 0;
+  const brakeConstraints = [];
   // Net planning deceleration is conservative on a steep descent, where
   // gravity consumes part of the virtual brake's actual per-frame trim.
   // Longer speed-dependent lookahead begins the speed envelope earlier.
@@ -24,6 +25,7 @@ export function previewRideCorner(sample, station, speed) {
     else if (distance <= 36 && Math.abs(curve) > Math.abs(ahead)) ahead = curve;
     if (Math.abs(curve) < .008) continue;
     const atBend = Math.max(3.2, Math.sqrt(grip / Math.abs(curve)));
+    brakeConstraints.push({ station: station + Math.max(0, distance - stride), targetSpeed: atBend });
     limit = Math.min(limit, Math.sqrt(atBend ** 2 + 2 * planningBrake * Math.max(0, distance - stride)));
   }
   const here = hereSum / Math.max(1, hereCount);
@@ -31,7 +33,7 @@ export function previewRideCorner(sample, station, speed) {
   // bend arrives; no threshold jump between opposing lateral targets.
   const blend=smoothstep(.003,.018,Math.abs(here));
   const inside=clip(here*27,-.55,.55),outside=clip(-ahead*10,-.55,.55);
-  return { maxSpeed: limit, lateralMeters: inside*blend+outside*(1-blend), curvature:here,aheadCurvature:ahead };
+  return { maxSpeed: limit, lateralMeters: inside*blend+outside*(1-blend), curvature:here,aheadCurvature:ahead,brakeConstraints };
 }
 export function trimRideCornerSpeed(speed, limit, dt, naturalAcceleration = 0) {
   if (!(speed > limit) || !Number.isFinite(speed) || !Number.isFinite(limit) || !Number.isFinite(dt) || dt<=0) return speed;
@@ -43,6 +45,28 @@ export function trimRideCornerSpeed(speed, limit, dt, naturalAcceleration = 0) {
   const natural=Number.isFinite(naturalAcceleration)?clip(naturalAcceleration,-2,2):0;
   const trim=clip(natural+.85+.65*excess,0,2.6);
   return speed-Math.min(excess,dt*trim);
+}
+/** Reuse road geometry across nearby riders in a pack. Cache only the geometry;
+ * each rider's limit is evaluated at their own station and speed. */
+export function createSharedCornerLimit(sample) {
+  const cache = new Map(), cell = 6;
+  return station => {
+    if (!Number.isFinite(station)) return Infinity;
+    const bucket = Math.floor(station / cell) * cell;
+    let points = cache.get(bucket);
+    if (!points) {
+      points = previewRideCorner(sample, bucket, 19).brakeConstraints;
+      if (cache.size >= 512) cache.delete(cache.keys().next().value);
+      cache.set(bucket, points);
+    }
+    let limit = Infinity;
+    for (const point of points) {
+      if (point.station < station - cell) continue;
+      const distance = Math.max(0, point.station - station);
+      limit = Math.min(limit, Math.sqrt(point.targetSpeed ** 2 + 2 * .65 * distance));
+    }
+    return limit;
+  };
 }
 /** Lateral response bound in metres/s, independent of render frame rate. Road
  * clearance and other riders still override the resulting visual race line. */

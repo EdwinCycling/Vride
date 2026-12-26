@@ -1812,7 +1812,6 @@
     "Settings conflict detected. Choose a copy before saving again.": "Er is een conflict tussen instellingen gevonden. Kies eerst welke versie je wilt bewaren.",
     "Settings conflict detected. Review sync choices, or close without syncing to keep both copies.": "Er is een instellingenconflict. Bekijk de synchronisatiekeuzes of sluit zonder synchroniseren om beide versies te behouden.",
     "Review sync choices": "Synchronisatiekeuze bekijken",
-    "Account and live sharing": "Account en live delen",
     "Close without syncing": "Sluiten zonder synchroniseren",
     "Closed without syncing; your local and account copies are unchanged.": "Gesloten zonder synchroniseren; je lokale en accountversie zijn ongewijzigd.",
     "Account sync is not ready yet. Please wait and try again.": "Accountsynchronisatie is nog niet klaar. Wacht even en probeer het opnieuw.",
@@ -3014,7 +3013,11 @@
     "Borderlands en Toscane met de alternatieve Pienza-aansluiting.": "Borderlands en Toscane met de alternatieve Pienza-aansluiting.",
     "Borderlands & Pienza · lange verbinding · tegenrichting": "Borderlands & Pienza · lange verbinding · tegenrichting",
     "Borderlands en de Toscaanse lus in tegenrichting, met de vloeiende zuidelijke aansluitingen.": "Borderlands en de Toscaanse lus in tegenrichting, met de vloeiende zuidelijke aansluitingen.",
-    "Bay to Pienza - high gateway · 20.9 km": "Bay to Pienza - high gateway · 20.9 km"
+    "Bay to Pienza - high gateway · 20.9 km": "Bay to Pienza - high gateway · 20.9 km",
+    "Always daylight (12:00)": "Altijd licht (12:00)",
+    "These settings control the virtual riders in World Map races. They sync with your account when signed in and apply to your next race. Your trainer power target stays unchanged.": "Deze instellingen bepalen het gedrag van virtuele rijders in World Map-wedstrijden. Ze synchroniseren met je account als je bent ingelogd en gelden vanaf je volgende wedstrijd. Het wattagedoel van je trainer blijft gelijk.",
+    "Help: Detail level": "Help bij detailniveau",
+    "Help: Power smoothing for derived metrics": "Help bij vermogensmiddeling voor afgeleide metingen"
   },
   "de": {
     "Standing cockpit cue": "Wiegetritt im Cockpit",
@@ -4814,7 +4817,6 @@
     "Settings conflict detected. Choose a copy before saving again.": "Ein Konflikt zwischen den Einstellungen wurde gefunden. Wähle zuerst die Version aus, die erhalten bleiben soll.",
     "Settings conflict detected. Review sync choices, or close without syncing to keep both copies.": "Es gibt einen Einstellungskonflikt. Prüfe die Synchronisierungsoptionen oder schließe ohne Synchronisierung, damit beide Versionen erhalten bleiben.",
     "Review sync choices": "Synchronisierungsauswahl prüfen",
-    "Account and live sharing": "Konto und Live-Freigabe",
     "Close without syncing": "Ohne Synchronisierung schließen",
     "Closed without syncing; your local and account copies are unchanged.": "Ohne Synchronisierung geschlossen; lokale und Konto-Version sind unverändert.",
     "Account sync is not ready yet. Please wait and try again.": "Die Kontosynchronisierung ist noch nicht bereit. Warte kurz und versuche es erneut.",
@@ -6019,6 +6021,10 @@
     "Borderlands en Toscane met de alternatieve Pienza-aansluiting.": "Borderlands und die Toskana mit dem alternativen Pienza-Anschluss.",
     "Borderlands & Pienza · lange verbinding · tegenrichting": "Borderlands & Pienza · lange Verbindung · Gegenrichtung",
     "Borderlands en de Toscaanse lus in tegenrichting, met de vloeiende zuidelijke aansluitingen.": "Borderlands und die Toskana-Runde in Gegenrichtung mit den fließenden südlichen Anschlüssen.",
-    "Bay to Pienza - high gateway · 20.9 km": "Bay to Pienza - high gateway · 20.9 km"
+    "Bay to Pienza - high gateway · 20.9 km": "Bay to Pienza - high gateway · 20.9 km",
+    "Always daylight (12:00)": "Immer Tageslicht (12:00)",
+    "These settings control the virtual riders in World Map races. They sync with your account when signed in and apply to your next race. Your trainer power target stays unchanged.": "Diese Einstellungen steuern virtuelle Fahrer bei World-Map-Rennen. Sie werden bei der Anmeldung mit deinem Konto synchronisiert und gelten ab dem nächsten Rennen. Die Zielleistung deines Trainers bleibt gleich.",
+    "Help: Detail level": "Hilfe zum Detailgrad",
+    "Help: Power smoothing for derived metrics": "Hilfe zur Leistungsglättung für abgeleitete Messwerte"
   }
 }

@@ -1,4 +1,4 @@
-import {mountStravaRideMap} from './strava-ride-map.mjs?v=2';
+import {mountOwnerHeatmap} from './owner-heatmap.mjs';
 import {mountOutdoorRouteCreator} from './outdoor-route-creator-panel.mjs';
 import {mountRideWeatherBrowser} from './ride-weather-report-ui.mjs';
 import {createSavedRoutesClient} from './strava-saved-routes-client.mjs';
@@ -8,8 +8,7 @@ import {mountStravaWorldMap} from './strava-world-map.mjs';
 // Explore uses the owner's connected Strava feed. No file selection or
 // separate GPS archive is required for the map or the route preview.
 export function mountExploreHub(container,{ownerId,getOwner,onClose,allowSyntheticPreview=false,initialMode='map',
-  allowOfflineOsmRegion=false,stravaMapFeed,connectStravaMap,checkStravaMap,listActivities,weatherAccess,
-  mapFactory=mountStravaRideMap,plannerFactory=mountSavedRoutePlanner}={}){
+  allowOfflineOsmRegion=false,stravaMapFeed,connectStravaMap,checkStravaMap,listActivities,weatherAccess,getHeatmapYears,getGpsServices}={}){
  const doc=container.ownerDocument,win=doc.defaultView;
  const el=(tag,cls='',text='')=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
  const button=(label,action,cls='')=>{const b=el('button',cls,label);b.type='button';b.onclick=action;return b;};
@@ -42,10 +41,10 @@ export function mountExploreHub(container,{ownerId,getOwner,onClose,allowSynthet
  function hideExtra(){extraToken++;extraView?.destroy();extraView=null;extraHost.replaceChildren();extraHost.hidden=true;}
  function showMap(){
   if(!ownerValid())return;
-  hideExtra();hideCreator();mapHost.hidden=false;active('map','Strava-rittenkaart');
+  hideExtra();hideCreator();mapHost.hidden=false;active('map','Mijn heatmap');
   if(stravaMap)return;
-  if(ownerId&&stravaMapFeed){
-   stravaMap=mapFactory(mapHost,{ownerId,getOwner,feed:stravaMapFeed,savedRoutes,connect:connectStravaMap,checkStatus:checkStravaMap});
+  if(ownerId){
+   stravaMap=mountOwnerHeatmap(mapHost,{ownerId,getOwner,getYears:getHeatmapYears,getGpsServices});
   }else{
    if(publicMap||publicPending)return;
    const empty=el('p','vx-hub-explanation','Meld je aan bij vRide en koppel Strava om je buitenritten te zien.');
@@ -58,7 +57,7 @@ export function mountExploreHub(container,{ownerId,getOwner,onClose,allowSynthet
   if(!ownerValid())return;
   hideExtra();hideCreator();mapHost.hidden=true;creatorHost.hidden=false;active('plan','Routeplanner');
   if(!ownerId){creatorHost.append(el('p','vx-hub-explanation','Meld je aan om opgeslagen Strava-routes te plannen.'));return;}
-  creator=plannerFactory(creatorHost,{ownerId,getOwner,savedRoutes,
+  creator=mountSavedRoutePlanner(creatorHost,{ownerId,getOwner,savedRoutes,
    request:(...args)=>win.vrideFirebaseAuth.authorizedFetch(...args),
    getKnownRides:()=>stravaMapFeed?.getRidesForOwner?.(ownerId)||[]});
   // The explicitly enabled local QA provider remains available.
@@ -77,7 +76,7 @@ export function mountExploreHub(container,{ownerId,getOwner,onClose,allowSynthet
    extraView=mountRideWeatherBrowser({host:extraHost,rows,...weatherAccess});
   }catch{if(live())extraHost.replaceChildren(el('p','','Ritten zijn niet beschikbaar voor dit account.'));}
  }
- addNav('map','Strava-rittenkaart',showMap);addNav('plan','Routeplanner',showCreator);
+ addNav('map','Mijn heatmap',showMap);addNav('plan','Routeplanner',showCreator);
  addNav('weather','Ritweer',()=>void showExtra('weather'));
  nav.append(primary);
  side.append(brand,nav);body.append(header,content);content.append(mapHost,creatorHost,extraHost);root.append(side,body);container.replaceChildren(root);

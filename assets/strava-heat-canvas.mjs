@@ -1,7 +1,7 @@
 const STOPS=[[32,105,181],[0,163,166],[255,205,64],[245,87,36],[163,0,45]];
 /** A fixed, contrasting scale for the number of rides through a map cell. */
 export function heatColor(count,max){
-  const t=max<=1?0:Math.max(0,Math.min(1,(Math.log1p(Math.max(1,count))-Math.log(2))/(Math.log1p(max)-Math.log(2))));
+  const t=max<=1?Math.max(0,Math.min(1,count/Math.max(max,.000001))):Math.max(0,Math.min(1,Math.log1p(Math.max(0,count))/Math.log1p(max)));
   const v=t*(STOPS.length-1),i=Math.min(STOPS.length-2,Math.floor(v)),f=v-i;
   return STOPS[i].map((c,k)=>Math.round(c+(STOPS[i+1][k]-c)*f));
 }
@@ -10,7 +10,7 @@ export function heatColor(count,max){
 export function mountHeatCanvas(L,map){
   const pane=map.createPane('vride-heat');pane.style.zIndex='350';pane.style.pointerEvents='none';
   const canvas=document.createElement('canvas');canvas.style.position='absolute';canvas.style.pointerEvents='none';pane.append(canvas);
-  let cells=[],maximum=1,visible=true,frame=0,destroyed=false;
+  let cells=[],maximum=0,visible=true,frame=0,destroyed=false;
   function draw(){
     frame=0;if(destroyed)return;
     const size=map.getSize(),dpr=Math.min(globalThis.devicePixelRatio||1,2);
@@ -37,7 +37,7 @@ export function mountHeatCanvas(L,map){
   map.on('moveend zoomend resize viewreset',schedule);schedule();
   return {
     setCells(next){cells=Array.isArray(next)?next.filter(c=>Array.isArray(c?.bounds)&&c.bounds.length===2&&Number.isFinite(c.count)&&c.count>0):[];
-      maximum=cells.reduce((m,c)=>Math.max(m,c.count),1);schedule();},
+      maximum=cells.reduce((m,c)=>Math.max(m,c.count),0);schedule();},
     setVisible(value){visible=Boolean(value);schedule();},
     destroy(){destroyed=true;if(frame)cancelAnimationFrame(frame);map.off('moveend zoomend resize viewreset',schedule);pane.remove();cells=[];}
   };

@@ -4,6 +4,11 @@ import {readFileSync} from 'node:fs';
 const css=readFileSync(new URL('../assets/ride-hud-layout.css',import.meta.url),'utf8');
 const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
 const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+
+test('Hide info also hides the docked metrics grid and sidebar',()=>{
+ assert.match(css,/body\.clean #metrics,\s*body\.clean #metrics\.sidebar,\s*body\.clean #rideHudDock \.ride-dock-info #metrics\s*\{\s*display:\s*none\s*!important/);
+ assert.match(page,/const setClean = hide => document\.body\.classList\.toggle\('clean', hide\)/);
+});
 test('the split elevation profiles leave the middle cockpit column empty on desktop',()=>{
  assert.match(css,/@media\s*\(min-width:\s*901px\)/);
  assert.match(css,/grid-template-columns:var\(--ride-side-width\) minmax\(0,1fr\) var\(--ride-side-width\)/);

@@ -26,7 +26,7 @@ test('ride shell caches the matching UI, route and analysis assets', () => {
  for(const name of names){const esc=name.replace(/[.*+?^\x24{}()|[\]\\]/g,'\\$&');const ref=route.match(new RegExp('assets/'+esc+'(?:\\?v=\\d+)?'))?.[0];assert.ok(ref,name+' on route page');assert.ok(sw.includes('/'+ref),ref+' in offline shell');assert.ok(fs.existsSync(path.join(root,'assets',name)),name);}
  for(const name of ['ride-control-center.mjs','ride-control-center.css','quick-pacers.mjs','ride-race-steer-ui.js','wind-junction-trajectory.mjs','hill-junction-trajectory.mjs','training-ride-metrics.mjs','analysis-parity-model.mjs']){assert.ok(sw.includes('/assets/'+name),name);assert.ok(fs.existsSync(path.join(root,'assets',name)),name);}
  const hub=fs.readFileSync(path.join(root,'assets/explore-hub.mjs'),'utf8');
- for(const name of ['strava-ride-map.mjs','strava-saved-route-planner.mjs'])assert.ok(hub.includes('./'+name),name);
+ for(const name of ['owner-heatmap.mjs','strava-saved-route-planner.mjs'])assert.ok(hub.includes('./'+name),name);
  const training=fs.readFileSync(path.join(root,'assets/training-ui.mjs'),'utf8');assert.ok(training.includes('./training-ui-model.mjs?v=4'));
  const analysis=fs.readFileSync(path.join(root,'assets/analysis-workspace.mjs'),'utf8');
  for(const name of ['analysis-advanced.mjs','analysis-parity-view.mjs','analysis-power-profile-loader.mjs']){assert.ok(analysis.includes('./'+name),name);assert.ok(sw.includes('/assets/'+name),name);}

@@ -63,5 +63,5 @@ test('client loads only on demand and discards results after an account change',
 test('heat fills the supplied segments and leaves long privacy gaps disconnected',()=>{
   const close=routeHeatCells([[52,5],[52.01,5]]),gap=routeHeatCells([[52,5],[53,5]]);
   assert.ok(close.h.size>2);assert.equal(gap.h.size,2);
-  assert.notDeepEqual(heatColor(1,10),heatColor(10,10));assert.deepEqual(heatColor(1,1),heatColor(1,10));
+  assert.notDeepEqual(heatColor(1,10),heatColor(10,10));assert.notDeepEqual(heatColor(1,1),heatColor(1,10));
 });

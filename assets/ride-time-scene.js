@@ -1,4 +1,5 @@
-import { normalizeRideTime, routeSkyLocation, rideSkyClock, formatRideClock, approximateSky, skyBlend, skyVector } from './ride-time.js?v=3';
+import { normalizeRideTime, routeSkyLocation, rideSkyClock, formatRideClock, approximateSky, skyBlend, skyVector, solarPhase } from './ride-time.js?v=5';
+import { createRideMeteors } from './ride-shooting-stars.js';
 // Shared rider rig uses +Z forward. Keep both lenses next to the bike hardware.
 export const opponentBikeLights=Object.freeze({
  radius:.026,
@@ -27,25 +28,31 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
  const duskTint=new T.Color(0xffad74), moonDirection=new T.Vector3(), dayFog=new T.Color(),nightFog=new T.Color(0x263953),skyTint=new T.Color(0x627fa0),groundTint=new T.Color(0x303743);
  const duskHorizon=new T.Vector3(.58,.30,.15);
  const vh=new T.Vector3(.025,.047,.085),vz=new T.Vector3(.008,.015,.037);
- const starGeometry=new T.BufferGeometry(),starPositions=[],starSizes=[];
+ const starGeometry=new T.BufferGeometry(),starPositions=[],starSizes=[],starBrightness=[];
  // A fixed celestial sphere keeps stars steady while the rider moves.
  let seed=38127;
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  for(let i=0;i<2200;i++){
   const y=.035+.965*random(),a=random()*Math.PI*2,r=Math.sqrt(1-y*y);
-  starPositions.push(700*r*Math.cos(a),700*y,700*r*Math.sin(a));starSizes.push(.8+random()*1.7);
+  starPositions.push(700*r*Math.cos(a),700*y,700*r*Math.sin(a));
+  const magnitude=random();
+  starSizes.push(.75+Math.pow(magnitude,3)*2.1+(magnitude>.995?1.8:0));
+  starBrightness.push(.32+.68*magnitude);
  }
  starGeometry.setAttribute('position',new T.Float32BufferAttribute(starPositions,3));
  starGeometry.setAttribute('aSize',new T.Float32BufferAttribute(starSizes,1));
+ starGeometry.setAttribute('aBrightness',new T.Float32BufferAttribute(starBrightness,1));
  const stars=new T.Points(starGeometry,new T.ShaderMaterial({
   uniforms:{opacity:{value:0}},transparent:true,depthWrite:false,toneMapped:false,
-  vertexShader:'attribute float aSize; void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=aSize;}',
-  fragmentShader:'uniform float opacity; void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.86,.91,1.,opacity*(1.-smoothstep(.18,.5,d)));}'
+  vertexShader:'attribute float aSize,aBrightness; varying float brightness; void main(){brightness=aBrightness;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=aSize;}',
+  fragmentShader:'uniform float opacity; varying float brightness; void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.86,.91,1.,opacity*brightness*(1.-smoothstep(.18,.5,d)));}'
  }));
  stars.name='Ride time stars';stars.frustumCulled=false;stars.renderOrder=9;stars.visible=false;scene.add(stars);
+ const meteors=createRideMeteors(T,scene);
  const easedSun=originalDir.clone(),targetSun=new T.Vector3();
  let oldMode='standard', cacheAt=-Infinity, cached, cachedId, cachedMode, lastLabel='',lastFrame=null,blend={night:0,lamp:0,day:1,twilight:0};
  function reset(){
+  meteors.reset();
   moon.visible=false;lamp.intensity=0;sunDir.copy(originalDir);
   sky.visible=originalSkyVisible;scene.background=originalBackground;
   sky.material.uniforms.sunPosition.value.copy(originalDir);
@@ -68,6 +75,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   if(mode==='standard'&&oldMode==='standard'){
    stars.material.uniforms.opacity.value=(weather.stars||0)*(1-weather.dome*.6);
    stars.visible=stars.material.uniforms.opacity.value>.01;
+   meteors.update(renderAt,Math.max(stars.material.uniforms.opacity.value,(weather.stars||0)*.7),camera);
    moon.visible=(weather.stars||0)>.05;
    if(moon.visible){
     // The starry weather preset keeps a visible moon in the forward sky.
@@ -98,7 +106,8 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   const deepNight=blend.night>=.995;sky.visible=originalSkyVisible&&!deepNight;scene.background=deepNight?deepNightBackground:originalBackground;
   readout.hidden=false;const label=dark?'00:00':formatRideClock(b.clock);
   if(lastLabel!==label){readout.querySelector('time').textContent=label;lastLabel=label;}
-  readout.dataset.mode=mode;readout.dataset.phase=blend.night>.65?'night':blend.day>.8?'day':'twilight';
+  readout.dataset.mode=mode;readout.dataset.phase=solarPhase(b.sun);
+  readout.title=({night:'Nacht',dawn:'Ochtendgloren',dusk:'Avondschemering',day:'Dag'})[readout.dataset.phase];
   targetSun.fromArray(mode==='standard'?originalDir.toArray():skyVector(Math.max(-6,b.sun.altitude),b.sun.azimuth));
   easedSun.lerp(targetSun,mix).normalize();sunDir.copy(easedSun);
   sky.material.uniforms.sunPosition.value.copy(sunDir);
@@ -114,6 +123,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   renderer.toneMappingExposure=weather.expo*(1-(dark?.57:.45)*blend.night);
   stars.material.uniforms.opacity.value=Math.max(blend.night,weather.stars||0)*(1-weather.dome*.72);
   stars.visible=stars.material.uniforms.opacity.value>.01;
+  meteors.update(renderAt,Math.max(stars.material.uniforms.opacity.value,(weather.stars||0)*.7),camera);
   moon.visible=b.moon.altitude>2&&blend.night>.03&&weather.dome<.76;
   if(moon.visible){
    moon.position.copy(camera.position).addScaledVector(moonDirection.fromArray(skyVector(b.moon.altitude,b.moon.azimuth)),660);

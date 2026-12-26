@@ -19,7 +19,7 @@ test('Strava sync and Settings tiles follow the four product tiles in the same c
 });
 test('bottom row uses the same grid and height as the product tiles; Strava cockpit uses server counts',()=>{
   const css=readFileSync(new URL('../assets/landing-primary.css',import.meta.url),'utf8');
-  assert.match(css,/#landing \.launcher-entries\{grid-auto-rows:auto;align-items:start\}/);assert.match(css,/#landing \.launcher-entry\{box-sizing:border-box;min-width:0\}/);
+  assert.match(css,/#landing \.launcher-entries\{grid-auto-rows:auto;align-items:stretch\}/);assert.match(css,/#landing \.launcher-entry\{box-sizing:border-box;min-width:0\}/);
   assert.match(css,/launcher-entry--strava\{grid-template-columns:64px minmax\(0,1fr\) auto 32px;/);
   const tile=html.slice(html.indexOf('id="stravaHomeTile"'),html.indexOf('id="openSettingsTile"'));
   assert.match(tile,/<\/span>\s*<span class="launcher-entry-actions"><button id="stravaHomeSync"[^>]*>[^<]*<\/button><\/span>\s*<span class="launcher-entry-arrow"/);
@@ -27,4 +27,14 @@ test('bottom row uses the same grid and height as the product tiles; Strava cock
   assert.doesNotMatch(html,/Ritten tellen/);
   assert.match(html,/state\.archiveRideCount[\s\S]{0,200}source:'server'/);
   assert.match(html,/d\?\.source!=='server'[\s\S]{0,200}landingRideCount\(\)/);
+});
+
+
+test('sync status stays compact and mobile actions have their own row',()=>{
+ const css=readFileSync(new URL('../assets/landing-primary.css',import.meta.url),'utf8');
+ assert.ok(css.includes('launcher-entry--ride{grid-column:1 / -1}'));
+ assert.ok(css.includes('line-clamp:2'));
+ assert.ok(css.includes('launcher-entry-actions{grid-column:2;grid-row:2'));
+ assert.ok(!css.includes('data-busy=yes]{padding-top'));
+ assert.ok(html.includes('landing-primary.css?v=10'));
 });

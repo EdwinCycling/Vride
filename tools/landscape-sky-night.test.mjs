@@ -8,8 +8,13 @@ test('fair-weather cloudbank fades with ambient night, restores daytime, and res
  assert.equal(openSkyStrength(golden,-1),1);assert.equal(openSkyStrength(golden,2),0);
 });
 
-test('periodic cloudbank lookup wraps longitude gradients rather than selecting a full-width mip',async()=>{
- const {readFile}=await import('node:fs/promises'),shader=await readFile(new URL('../assets/landscape-sky.js',import.meta.url),'utf8');
- assert.match(shader,/dx\.x-=floor\(dx\.x\+\.5\);dy\.x-=floor\(dy\.x\+\.5\)/);assert.match(shader,/texture2DGradEXT\(uCloudBank,uv,dx,dy\)/);assert.match(shader,/#else\s+vec3 cloud=texture2D\(uCloudBank,uv\)/);
- const wrap=d=>d-Math.floor(d+.5);assert(Math.abs(wrap(.01-.99)-.02)<1e-12);assert(Math.abs(wrap(.99-.01)+.02)<1e-12);assert.equal(wrap(.125),.125);
+test('clouds use world-space planes without longitude seams',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const sky=await readFile(new URL('../assets/landscape-sky.js',import.meta.url),'utf8');
+ const clouds=await readFile(new URL('../assets/ride-cloud-layers.js',import.meta.url),'utf8');
+ assert.doesNotMatch(sky,/uCloudBank/);
+ assert.match(clouds,/planePoint\(d,2200\.\)/);
+ assert.match(clouds,/planePoint\(d,4800\.\)/);
+ assert.match(clouds,/planePoint\(d,8500\.\)/);
+ assert.match(clouds,/uCamera\.xz\+d\.xz/);
 });

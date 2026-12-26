@@ -1,5 +1,11 @@
-const CACHE = 'icsa-shell-v363';
+const CACHE = 'icsa-shell-v364';
 const SHELL = [
+  '/assets/landscape-sky.js?v=4',
+  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=30', '/locales.json?v=37',
+  '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
+  '/assets/ride-time-scene.js?v=10', '/assets/ride-time.js?v=5',
+  '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
+  '/assets/corner-brake-cue.mjs?v=1', '/assets/ride-auto-pause.mjs',
   '/assets/history-reverse-geo.mjs',
   '/assets/indiana-countries.mjs',
   '/assets/history-reverse-geo-job.mjs',

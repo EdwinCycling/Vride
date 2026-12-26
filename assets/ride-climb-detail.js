@@ -82,9 +82,17 @@ export function makeClimbDetail({ progress, elevationAt, start = 0, end = Infini
   return { points, segments, gradeAhead, currentGrade, ahead: hi };
 }
 
-// A fixed meter scale makes the same gradient look equally steep as the window advances.
-export function climbDetailY(elevation, height) {
-  const scale = 15;
+// Fit the vertical axis to the next 100 m, keeping zero at the centre.
+// Rounded bounds and a small minimum avoid magnifying near-flat noise.
+export function climbDetailScale(profile) {
+  const peak = Math.max(0, ...(profile?.points ?? [])
+    .filter(p => p.offset >= 0 && Number.isFinite(p.delta)).map(p => Math.abs(p.delta)));
+  const needed = Math.max(.25, peak * 1.15);
+  const power = 10 ** Math.floor(Math.log10(needed));
+  return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(n => n * power >= needed) ?? 10) * power;
+}
+
+export function climbDetailY(elevation, height, scale = 15) {
   const visible = Math.max(-scale, Math.min(scale, elevation));
   return 5 + (scale - visible) / (2 * scale) * Math.max(2, height - 13);
 }
@@ -107,13 +115,14 @@ export function paintClimbDetail(canvas, profile, fallback = '') {
     ctx.fillStyle='#d5e0ec'; ctx.font='9px system-ui'; ctx.textAlign='center';
     ctx.fillText(fallback,w/2,h/2+3,w-6); return;
   }
-  const y = elevation => climbDetailY(elevation, h);
+  const scale = climbDetailScale(profile);
+  const y = elevation => climbDetailY(elevation, h, scale);
   ctx.strokeStyle='#435369'; ctx.lineWidth=1;
   for (const tick of [0,25,50,75]) {
     ctx.beginPath(); ctx.moveTo(x(tick),1); ctx.lineTo(x(tick),h-1); ctx.stroke();
   }
   ctx.globalAlpha=.48;
-  for (const metres of [-10,-5,5,10]) {
+  for (const metres of [-scale * 2/3,-scale / 3,scale / 3,scale * 2/3]) {
     ctx.beginPath();ctx.moveTo(0,y(metres));ctx.lineTo(w,y(metres));ctx.stroke();
   }
   ctx.globalAlpha=1;

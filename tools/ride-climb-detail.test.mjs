@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd } from '../assets/ride-climb-detail.js';
+import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, climbDetailScale, climbDetailY } from '../assets/ride-climb-detail.js';
 
 test('fixed window and current marker with climb and descent colors', () => {
   const d=makeClimbDetail({progress:50,elevationAt: s=>s<=50 ? 50-s*.04 : 48+(s-50)*.07});

@@ -329,3 +329,22 @@ body.climb-card-occupies:not(.world-race-active) #rideHudDock #onlineRidersPanel
 
 /* A missing live roster takes no dock space; account controls use their own dialog. */
 #onlineRidersPanel[hidden] { display: none !important; }
+
+/* Keep the ride clock centered above the controls at every screen width. */
+#rideHudDock .ride-dock-controls #rideTimeClock {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: center;
+}
+#rideHudDock .ride-dock-controls #ctl { grid-column: 1; grid-row: 2; }
+#rideHudDock .ride-dock-controls #rideActionRow { grid-column: 2; grid-row: 2; }
+@media (max-width: 900px) and (min-height: 521px) {
+  #rideHudDock .ride-dock-controls #rideActionRow { grid-column: 1; grid-row: 3; }
+}
+
+/* The dock's grid display must also respect Hide info, including the sidebar. */
+body.clean #metrics,
+body.clean #metrics.sidebar,
+body.clean #rideHudDock .ride-dock-info #metrics {
+  display: none !important;
+}

@@ -169,8 +169,14 @@
   .profile-toggle:hover, .profile-toggle:focus-visible { background:#ffffff28; outline:2px solid #d4f268; outline-offset:2px; }
   #rideProfilePanel.profile-collapsed #rideProfileDetails { display:none; }
   body.clean #rideProfilePanel { display: none; }
-  #cornerBrakeHud { position:fixed; left:50%; bottom:22vh; transform:translateX(-50%); z-index:12; pointer-events:none; padding:6px 12px; border:1px solid #e8b76499; border-radius:12px; background:#1b2228d9; color:#ffe3a2; font-size:clamp(12px,1.3vw,16px); font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  #cornerBrakeHud[hidden], body.clean #cornerBrakeHud, body.all-metrics-open #cornerBrakeHud { display:none !important; }
+  #cornerBrakeHud { position:fixed; left:50%; top:20vh; transform:translateX(-50%); z-index:18; pointer-events:none; display:grid; gap:5px; width:min(280px,86vw); padding:12px 16px; border:2px solid #e4a344; border-radius:14px; background:#fff0c9; color:#583600; box-shadow:0 6px 20px #0005; font-weight:750; font-variant-numeric:tabular-nums; }
+  #cornerBrakeHud[data-phase=braking] { background:#ffc9c6; border-color:#e66760; color:#721b17; }
+  #cornerBrakeHud[data-phase=finished] { background:#d8f4dc; border-color:#6ea97a; color:#174f28; }
+  #cornerBrakeHud .corner-brake-title { font-size:clamp(19px,2.4vw,27px); line-height:1.1; }
+  #cornerBrakeHud .corner-brake-time { font-size:clamp(14px,1.7vw,19px); }
+  #cornerBrakeHud .corner-brake-track { height:5px; overflow:hidden; border-radius:5px; background:#0002; }
+  #cornerBrakeHud .corner-brake-track i { display:block; height:100%; width:var(--brake-progress,0%); background:currentColor; border-radius:5px; }
+  #cornerBrakeHud[hidden] { display:none !important; }
   #hud { position: fixed; left: 30px; bottom: 26px; display: flex; gap: 26px;
     text-shadow: 0 1px 12px rgba(0,0,0,.55); font-variant-numeric: tabular-nums; pointer-events: none; }
   #hud div { text-align: left; min-width: 70px; }
@@ -586,6 +592,30 @@
   .settings-tab-panel { display:none; }
   .settings-tab-panel.active { display:block; }
   .settings-grid { display:grid; min-width:0; grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr)); align-items:start; gap:15px; }
+  #panelDevices .device-settings-layout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:15px; }
+  #panelDevices .device-settings-column { display:grid; min-width:0; align-content:start; gap:15px; }
+  #panelDevices .settings-group { align-content:start; }
+  #panelDevices #wheelSetting { width:100px; min-width:80px; }
+  #panelDevices #rideDiagnosticToggle summary { cursor:pointer; font-weight:600; }
+  #panelDevices #rideDiagnosticToggle[open] { display:grid; gap:8px; }
+  #panelDevices #rideDiagnosticReport { box-sizing:border-box; max-width:100%; }
+  @media(max-width:700px){#panelDevices .device-settings-layout{grid-template-columns:minmax(0,1fr);}}
+
+  .setting-help-row { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#565850; font-size:12px; }
+  .setting-help-row > span { display:flex; align-items:center; gap:5px; }
+  .setting-help-row > select { width:min(230px,58%); min-width:135px; }
+  .setting-help-row > span > label { display:inline; }
+  .setting-help { display:inline-grid; place-items:center; width:20px; height:20px; border:1px solid #a9aca1; border-radius:50%; background:#fff; color:#42463c; font:700 12px Georgia,serif; cursor:pointer; padding:0; flex:none; }
+  .setting-help:focus-visible { outline:2px solid #f05632; outline-offset:2px; }
+  .setting-help-dialog { max-width:min(420px,85vw); padding:22px; border:1px solid #deddd5; border-radius:14px; color:#171816; background:#fff; }
+  .setting-help-dialog::backdrop { background:#15181466; }
+  .setting-help-dialog h3 { margin:0 0 8px; }
+  .setting-help-dialog p { line-height:1.5; }
+  .setting-help-dialog form { text-align:right; }
+  #panelMetrics .handlebar-settings { order:-1; }
+  #panelRide > .settings-grid { display:block; columns:2 390px; column-gap:15px; }
+  #panelRide > .settings-grid > .settings-group { display:grid; break-inside:avoid; margin:0 0 15px; align-content:start; }
+  @media(max-width:700px){ #panelRide > .settings-grid { columns:1; } }
   .compact-settings-grid { display:grid; min-width:0; grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr)); align-items:start; gap:15px; }
   #panelMetrics .compact-settings-grid { grid-template-columns:minmax(0,1fr); }
   .settings-panel .settings-group { min-width:0; margin:0; padding:17px; border:1px solid #deddd5; border-radius:14px; background:#fff; }
@@ -1310,12 +1340,12 @@
 #rideTimeClock[data-phase=night]{background:#141e40;color:#eff4ff}
 @media(max-width:600px){#rideTimeClock{padding:3px 8px;font-size:12px}}
 </style>
-<link rel="stylesheet" href="/assets/landing-primary.css?v=9">
+<link rel="stylesheet" href="/assets/landing-primary.css?v=10">
 <link rel="stylesheet" href="/assets/indoor-preparation.css?v=2">
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="cornerBrakeHud" aria-label="Corner braking speed reduction" aria-live="off" hidden></div>
+<div id="cornerBrakeHud" aria-live="off" hidden><span class="corner-brake-title"></span><span class="corner-brake-time"></span><span class="corner-brake-track" aria-hidden="true"><i></i></span></div>
 <div id="windStreaks" aria-hidden="true" hidden><i style="left:10%;top:12%;animation-delay:-0.2s"></i><i style="left:32%;top:24%;animation-delay:-0.8s"></i><i style="left:60%;top:36%;animation-delay:-1.2s"></i><i style="left:88%;top:45%;animation-delay:-0.5s"></i><i style="left:21%;top:61%;animation-delay:-1.5s"></i><i style="left:48%;top:75%;animation-delay:-1s"></i><i style="left:77%;top:89%;animation-delay:-0.35s"></i><i class="windStreakExtra" style="left:14%;top:38%;animation-delay:-1.35s"></i><i class="windStreakExtra" style="left:83%;top:17%;animation-delay:-0.65s"></i><i class="windStreakExtra" style="left:68%;top:67%;animation-delay:-1.13s"></i></div>
 <aside id="windRose" hidden aria-live="polite" aria-label="Wind source, strength and riding direction"><div class="wind-rose-dial"><div id="windRoseCardinals" class="wind-rose-cardinals"><span class="wind-cardinal n"><b>N</b></span><span class="wind-cardinal e"><b>E</b></span><span class="wind-cardinal s"><b>S</b></span><span class="wind-cardinal w"><b>W</b></span></div><svg id="windRoseNeedle" viewBox="0 0 82 82" aria-hidden="true"><path d="M41 14 48 42 41 37 34 42Z" fill="#d4f268" stroke="#efffbb" stroke-width="1.2"/></svg><svg id="windRoseHeadingNeedle" viewBox="0 0 82 82" aria-hidden="true"><path d="M41 1 46 10 41 8 36 10Z"/></svg><svg class="wind-rose-hub" viewBox="0 0 82 82" aria-hidden="true"><circle cx="41" cy="41" r="3.2" fill="#fff"/></svg></div><div class="wind-rose-meta"><strong id="windRoseDirection">FROM NORTH</strong><span id="windRoseStrength">Bft 5 · 36 km/h</span><small id="windRoseHeading">RIDING EAST</small><small id="windRoseGust">Gust range</small></div></aside>
 <div id="landing">
@@ -1733,12 +1763,16 @@
     </nav>
     <div class="settings-content">
       <section class="settings-tab-panel active" id="panelDevices" role="tabpanel" aria-labelledby="tabDevices" data-settings-panel="devices">
-        <div class="settings-grid">
+        <div class="device-settings-layout">
+          <div class="device-settings-column">
           <div class="settings-group"><h3>Connected devices</h3><button id="settingsTrainer">Connect trainer</button><button id="settingsHeartRate">Connect heart-rate sensor</button><label class="trainer-auto-connect"><input id="autoReconnectTrainerSettings" type="checkbox" aria-describedby="trainerAutoReconnectSettingsNote"><span data-i18n="Automatically reconnect to last trainer">Automatically reconnect to last trainer</span></label><p class="device-note" id="trainerAutoReconnectSettingsNote"></p><div id="deviceInventory"></div>
             <details id="rideDiagnosticToggle"><summary data-i18n="Ride diagnostics">Ride diagnostics</summary><button id="copyRideDiagnostic" type="button" data-i18n="Copy diagnostics">Copy diagnostics</button><textarea id="rideDiagnosticReport" aria-label="Ride diagnostics" readonly rows="8" style="width:100%;font:11px monospace"></textarea></details></div>
           <div class="settings-group"><h3>Sensor measurement</h3><label>Wheel circumference mm <input id="wheelSetting" type="number" min="1000" max="3000" step="1"></label><p class="device-note">Only used when a sensor reports wheel revolutions instead of speed.</p></div>
+          </div>
+          <div class="device-settings-column">
           <div class="settings-group" id="stravaSettings"><h3>Strava connection</h3><p class="device-note" id="stravaConnectionStatus" role="status" aria-live="polite">Checking Strava connection…</p><button id="connectStravaSettings" type="button">Connect Strava</button><button id="disconnectStravaSettings" type="button" hidden>Disconnect Strava</button><p class="device-note">Connect securely through Strava. This browser receives connection status only; access tokens stay on the server.</p><div id="stravaPreviewSettings" hidden><h4>Optional new-ride preview</h4><p class="device-note">With your separate permission, vRide checks once when you open it, for cycling activities in the current year visible to Everyone or Followers that are not in your vRide activity archive. Only temporary dates, types and a count are shown; nothing is added to ride history. Import your own Strava export to retain rides. Disable preview or disconnect here, or withdraw app access in Strava settings, to clear this temporary data. For matching, only IDs of existing rides are checked on vRide’s server.</p><button id="enableStravaPreviewSettings" type="button">Enable optional Strava read access</button><button id="disableStravaPreviewSettings" type="button" hidden>Disable Strava preview</button><div id="stravaPreviewControls" hidden><p class="device-note" id="stravaPreviewTiming"></p></div><p class="device-note" id="stravaPreviewStatus" role="status" aria-live="polite"></p><ul class="device-note" id="stravaPreviewRecent" hidden style="margin:5px 0;padding-left:20px;max-height:160px;overflow:auto"></ul><a href="https://www.strava.com/settings/apps" target="_blank" rel="noopener noreferrer">Strava app permissions</a></div></div>
           <div class="settings-group" id="ownerOriginalImportSettings"><h3 id="ownerOriginalImportTitle">Your original ride archive 2026</h3><label><input id="ownerOriginalImportEnabled" type="checkbox" disabled> <span id="ownerOriginalImportOptInLabel">Check for new own original rides when opening vRide</span></label><button id="ownerOriginalImportCheck" type="button" disabled>Check now</button><p class="device-note" id="ownerOriginalImportStatus" role="status" aria-live="polite">Waiting for an approved owner-original source. No rides are being fetched or saved.</p></div>
+          </div>
         </div>
       </section>
       <section class="settings-tab-panel" id="panelProfile" role="tabpanel" aria-labelledby="tabProfile" data-settings-panel="profile" hidden>
@@ -1768,7 +1802,7 @@
       </section>
       <section class="settings-tab-panel" id="panelRide" role="tabpanel" aria-labelledby="tabRide" data-settings-panel="ride" hidden>
         <div class="settings-grid">
-          <div class="settings-group"><h3>Display &amp; atmosphere</h3><label>Language <select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label><label>Detail level <select id="detailLevel"><option value="basic">Basic</option><option value="advanced">Advanced</option><option value="pro">Pro</option></select></label><label>Power smoothing for derived metrics <select id="metricWindow"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><p class="device-note">The current normalized-power estimate uses only the latest 3–60 power samples. Rolling averages are selected separately for each metric.</p><label>Sound <input id="soundSetting" type="checkbox"></label><label>Weather <select id="weatherMode"><option value="golden">Golden</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="starry">Starry</option><option value="random">Random once</option><option value="cycling">Changing every 1–10 min</option></select></label><label id="telegrapheRainControl" hidden><span>Virtual summit rain (Télégraphe)</span> <input id="telegrapheRainSetting" type="checkbox"></label><label id="franceRouteWeatherControl" hidden><span>France QA route weather zones</span> <input id="franceRouteWeatherSetting" type="checkbox"></label><label><span data-i18n="Time and light">Time and light</span> <select id="rideTimeMode"><option value="standard" data-i18n="Current lighting">Current lighting</option><option value="real" data-i18n="Route local time">Route local time</option><option value="virtual" data-i18n="vRide day">vRide day</option><option value="dark" data-i18n="Dark Night">Dark Night</option></select></label><label>Left metrics sidebar <input id="metricsSidebar" type="checkbox"></label><label>Elevation card during ride <input id="elevationCardSetting" type="checkbox"></label></div>
+          <div class="settings-group"><h3>Display &amp; atmosphere</h3><label>Language <select data-language-selector aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select></label><div class="setting-help-row"><span><label for="detailLevel">Detail level</label> <button type="button" class="setting-help" data-setting-help="detail" aria-label="Help: Detail level">i</button></span><select id="detailLevel"><option value="basic">Basic</option><option value="advanced">Advanced</option><option value="pro">Pro</option></select></div><div class="setting-help-row"><span><label for="metricWindow">Power smoothing for derived metrics</label> <button type="button" class="setting-help" data-setting-help="smoothing" aria-label="Help: Power smoothing for derived metrics">i</button></span><select id="metricWindow"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></div><label>Sound <input id="soundSetting" type="checkbox"></label><label>Weather <select id="weatherMode"><option value="golden">Golden</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="starry">Starry</option><option value="random">Random once</option><option value="cycling">Changing every 1–10 min</option></select></label><label id="telegrapheRainControl" hidden><span>Virtual summit rain (Télégraphe)</span> <input id="telegrapheRainSetting" type="checkbox"></label><label id="franceRouteWeatherControl" hidden><span>France QA route weather zones</span> <input id="franceRouteWeatherSetting" type="checkbox"></label><label><span data-i18n="Time and light">Time and light</span> <select id="rideTimeMode"><option value="standard" data-i18n="Current lighting">Current lighting</option><option value="real" data-i18n="Route local time">Route local time</option><option value="noon" data-i18n="Always daylight (12:00)">Always daylight (12:00)</option><option value="virtual" data-i18n="vRide day">vRide day</option><option value="dark" data-i18n="Dark Night">Dark Night</option></select></label><label>Left metrics sidebar <input id="metricsSidebar" type="checkbox"></label><label>Elevation card during ride <input id="elevationCardSetting" type="checkbox"></label></div>
           <div class="settings-group"><h3 data-outside-label="Outside weather">Outside weather</h3><label><input id="outsideWeatherEnabled" type="checkbox"><span data-outside-label="Allow city weather requests">Allow city weather requests</span></label><label><span data-outside-label="City">City</span> <input id="outsideWeatherCity" type="text" autocomplete="address-level2" maxlength="70" placeholder="Den Haag"></label><label><span data-outside-label="Country code">Country code</span> <input id="outsideWeatherCountry" type="text" autocomplete="country" maxlength="2" placeholder="NL"></label><p class="device-note" data-outside-label="Only city and country are used, never GPS or ride details. Separate from virtual weather.">Only city and country are used, never GPS or ride details. Separate from virtual weather.</p><span id="outsideWeatherSettingsStatus" class="device-note"></span><details id="outsideWeatherSourceDetails" hidden><summary data-outside-label="Weather source details">Weather source details</summary><p class="device-note" id="outsideWeatherSourceNote"></p></details></div>
           <div class="settings-group"><h3>Standing cockpit cue</h3><select id="standingModeSetting" aria-label="Standing cockpit cue"><option value="auto">Auto</option><option value="on">Always animate</option><option value="off">Off</option></select><p class="device-note">High power zones raise the bars in POV. Auto follows the device's reduced-motion preference and shows a still cue when reduced motion is enabled.</p></div>
           <div class="settings-group"><h3>Ride start</h3><label><input id="startWhenPedaling" type="checkbox"> Start when power reaches a threshold</label><label>Power threshold (W) <input id="startPedalWatts" type="number" min="10" max="500" step="5"></label><p class="device-note">After you press Start ride, recording starts when power stays above this threshold for 2 seconds. You can start manually while waiting.</p></div>
@@ -1808,7 +1842,7 @@
         <div class="settings-grid">
           <div class="settings-group">
             <h3>World Map peloton</h3>
-            <p class="device-note">Experimental settings for virtual riders in World Map races. Saved in this browser; they do not change your trainer's watt target. Changes apply starting with your next race.</p>
+            <p class="device-note">These settings control the virtual riders in World Map races. They sync with your account when signed in and apply to your next race. Your trainer power target stays unchanged.</p>
             <label>Riders, including you <input id="worldRaceFieldSize" type="number" min="5" max="30" step="1" inputmode="numeric" aria-describedby="worldRaceFieldSizeHelp"></label><p id="worldRaceFieldSizeHelp" class="device-note">Choose a field of 5 to 30 riders, including you.</p>
             <label>Predictability <select id="worldRacePredictability"><option value="1">Predictable</option><option value="0.5">Balanced</option><option value="0">Unpredictable</option></select></label>
             <label>Rider type emphasis <select id="worldRaceRiderTypeEmphasis"><option value="balanced">Balanced mix</option><option value="climber">Climbers</option><option value="sprinter">Sprinters</option><option value="rouleur">Rouleurs</option><option value="puncheur">Puncheurs</option></select></label>
@@ -1820,8 +1854,8 @@
       </section>
       <section class="settings-tab-panel" id="panelMetrics" role="tabpanel" aria-labelledby="tabMetrics" data-settings-panel="metrics" hidden>
         <div class="settings-grid compact-settings-grid">
-          <div class="settings-group"><h3>Ride metrics</h3><p class="device-note">Choose any combination for each metric: live, ride maximum or average, and several rolling averages.</p><div id="metricChoices"></div></div>
           <div class="settings-group handlebar-settings"><h3>Handlebar display</h3><p class="device-note">Choose 1 to 4 metrics for the bike computer. It remains visible when the rest of the ride HUD is hidden.</p><label>Number of metrics <select id="handlebarMetricCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label><div id="handlebarMetricChoices"></div></div>
+          <div class="settings-group"><h3>Ride metrics</h3><p class="device-note">Choose any combination for each metric: live, ride maximum or average, and several rolling averages.</p><div id="metricChoices"></div></div>
         </div>
       </section>
       <section class="settings-tab-panel" id="panelSources" role="tabpanel" aria-labelledby="tabSources" data-settings-panel="sources" hidden>
@@ -1844,6 +1878,7 @@
         <div class="settings-grid"><div class="settings-group"><h3>Save ride files</h3><p class="device-note">Choose where TCX and imported-route GPX files should be saved.</p><button id="chooseExportFolder" type="button">Choose export folder</button><label><input id="autoExportActivities" type="checkbox"> Automatically export after each ride</label><label><input id="autoSyncStrava" type="checkbox"> Automatically upload saved rides to Strava</label><p class="device-note">Connect Strava from Account and allow activity uploads. Automatic sync is off by default.</p><p class="device-note" id="exportFolderStatus">Browser download is used unless you choose a folder in a supported browser.</p></div></div>
       </section>
     </div>
+    <dialog id="settingHelpDialog" class="setting-help-dialog" aria-labelledby="settingHelpTitle"><h3 id="settingHelpTitle"></h3><p id="settingHelpText"></p><form method="dialog"><button data-i18n="Close">Close</button></form></dialog>
     <footer class="settings-actions">
       <div class="settings-sync-feedback"><p id="settingsCloudStatus" role="status" aria-live="polite">Settings sync automatically with your account.</p><button id="reviewCloudConflicts" type="button" hidden data-i18n="Review sync choices">Review sync choices</button><button id="closeSettingsWithoutSync" type="button" hidden data-i18n="Close without syncing">Close without syncing</button></div>
       <div class="settings-sync-buttons"><button id="resetSettings">Reset preferences</button><button id="closeSettingsBottom">Done</button></div>
@@ -1970,7 +2005,7 @@
   <span id="loadingStage">The landscape is being prepared for your ride</span>
 </div>
 
-<script src="/i18n.js?v=29"></script>
+<script src="/i18n.js?v=30"></script>
 <script>
 (() => {
   const box = document.getElementById('loading');
@@ -2064,11 +2099,11 @@ import { createRoadsideLife } from './assets/ride-roadside-life.js?v=14';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=3';
-import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset } from './assets/ride-cornering.js?v=3';
+import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset, createSharedCornerLimit } from './assets/ride-cornering.js?v=5';
 import { createCockpitEffortMotion, isCockpitTelemetryFresh } from './assets/cockpit-effort-motion.mjs?v=2';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=6';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
-import { makeOpenSky } from './assets/landscape-sky.js?v=3';
+import { makeOpenSky } from './assets/landscape-sky.js?v=4';
 import { renderDirectWithDisplayFog } from './assets/simulated-france-atmosphere.mjs?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=4';
 import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
@@ -2085,11 +2120,13 @@ import { createDatePalmKit } from './assets/dry-date-palm.js?v=1';
 import { planDryRegionalScenery,mountDryRegionalRocks,dryConnectorSupportAllowed,WIND_RETURN_CONNECTOR } from './assets/dry-regional-scenery.js?v=3';
 import { planRouteSetPieces, mountRouteSetPieces } from './assets/ride-regional-sets.js?v=4';
 import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=5';
-import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=6';
+import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=10';
+import { createRideCloudLayers } from './assets/ride-cloud-layers.js';
+import { createCornerBrakeCue, forecastCornerBraking } from './assets/corner-brake-cue.mjs?v=1';
 import { WEATHER_OPTIONS, extendWeatherProfiles, showerVariation } from './assets/ride-weather.mjs';
 import { createRideWeatherEffects } from './assets/ride-weather-effects.mjs';
 import { createRideRenderGuard } from './assets/ride-render-guard.mjs';
-import { normalizeRideTime } from './assets/ride-time.js?v=3';
+import { normalizeRideTime } from './assets/ride-time.js?v=5';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { shapeStelvioShoulder } from './assets/stelvio-shoulder-terrain.mjs?v=1';
 import { buildStelvioLimestoneMask, patchStelvioLimestone } from './assets/stelvio-limestone.mjs?v=1';
@@ -2151,13 +2188,13 @@ import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGro
 import { mountRaceHud } from './assets/race-hud.js?v=3';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=2';
 import { mountRideControlCenter, normalizePacerPercent, scaledPacerWatts } from './assets/ride-control-center.mjs?v=1';
-import { quickPacerMarkup, readQuickPacers, changeQuickPacers } from './assets/quick-pacers.mjs?v=1';
 import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=7';
 import {buildPineStream,pineBridgeAbutments} from './assets/pine-stream.js?v=3';
 import { encodeTacxTrackResistance, encodeTacxUserConfiguration } from './assets/tacx-fec.mjs?v=2';
 import { sampleRideGrade, createStandaloneGradeSampler, trainerGradeTarget, nextTrainerGrade } from './assets/ride-load-transition.js?v=2';
 import {buildBoundedSourceRibbon,smoothStationGrade} from './assets/bounded-source-ribbon.mjs';
 import {cameraLookTargetFromRoadSamples} from './assets/camera-look-smoothing.mjs';
+import { createRideAutoPause } from './assets/ride-auto-pause.mjs';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN, rideSpeedStep } from './assets/cycling-physics.js?v=4';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
@@ -2165,6 +2202,7 @@ import { roadsideCandidates } from './assets/world-roadside.js?v=2';
 import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCreekMask,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=5';
 import { windyCanyonWind, windMarkerPose, windScreenFlow, windStreakProjection, windHeadingUp, unwrapWindAngle, windRouteSummary } from './assets/world-windy.js?v=6';
 import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState } from './assets/indoor-preparation.mjs?v=2';
+import { quickPacerMarkup, readQuickPacers, changeQuickPacers } from './assets/quick-pacers.mjs?v=1';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=6';
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=36';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
@@ -3503,6 +3541,7 @@ function updateWorldRaceSimulation(dt, paused, gradeRatio) {
       targetLateralMeters: raceSteering.activeTarget()
     },
     grade: Number.isFinite(gradeRatio) ? gradeRatio : 0,
+    cornerSpeedAt: distanceMeters => sharedCornerLimit(routeDistanceFor(distanceMeters)),
     gradeAt: distanceMeters => {
       const station = Math.round(routeDistanceFor(distanceMeters) / 2) * 2;
       if (!gradeCache.has(station)) gradeCache.set(station,sampleRideGrade(worldElevationAtRideProgress,station)/100);
@@ -3668,20 +3707,8 @@ function pacerCurvature(pose, probe, distance = 4) {
   return Math.atan2(cross, dot) / Math.max(1, distance);
 }
 function pacerTurnEnvelope(rider) {
-  let maxCurrentCurvature = 0, safeNow = 15.2, pedalCut = false;
-  const scanPose = rider.pose, scanProbe = rider.probe;
-  for (let look = 0; look <= 24; look += 4) {
-    at(rider.routeS + look, scanPose); at(rider.routeS + look + 4, scanProbe);
-    const curve = Math.abs(pacerCurvature(scanPose, scanProbe, 4));
-    if (curve < .012) continue;
-    const radius = 1 / curve;
-    maxCurrentCurvature = Math.max(maxCurrentCurvature, curve);
-    const curveSpeed = Math.sqrt(4.2 / curve);
-    const allowedAtCurrent = Math.sqrt(curveSpeed * curveSpeed + 2 * 3.0 * Math.max(0, look - 2));
-    safeNow = Math.min(safeNow, allowedAtCurrent);
-    if (radius < 24 && look <= 16) pedalCut = true;
-  }
-  return { safeSpeed: Math.max(3.4, safeNow), pedalCut, curvature: maxCurrentCurvature };
+  const cornerLimit = sharedCornerLimit(rider.routeS);
+  return { safeSpeed: Math.min(15.2, cornerLimit), pedalCut: cornerLimit < 15.2 && rider.speed > cornerLimit * .9 };
 }
 const PACER_LONG_CLEARANCE = 9, PACER_LATERAL_CLEARANCE = 1.08;
 function pacerForwardGap(a, b) {
@@ -3780,9 +3807,9 @@ function updatePacerSimulation(dt, paused) {
       const mass = Math.max(45, Number(settings.weight) || 75) + 8;
       let acceleration = (rider.power / Math.max(v, 2) - mass * 9.81 * (slope + .004) - aero) / mass;
       const safeSpeed = Math.min(turn.safeSpeed, 15.2);
-      if (v > safeSpeed) acceleration -= Math.min(4.2, .8 + (v - safeSpeed) * 1.8);
-      else if (v > 15.2) acceleration -= Math.min(3.8, .5 + (v - 15.2) * 1.5);
-      rider.speed = Math.max(0, Math.min(15.2, v + acceleration * dt));
+      const freeSpeed = Math.max(0, Math.min(15.2, v + acceleration * dt));
+      rider.speed = trimRideCornerSpeed(freeSpeed, safeSpeed, dt, dt > 0 ? (freeSpeed - v) / dt : 0);
+      rider.cornerBraking = rider.speed < freeSpeed;
       if (rider.hold && Number.isFinite(rider.holdSpeed) && rider.speed > rider.holdSpeed) rider.speed = Math.max(rider.holdSpeed, rider.speed - 3.8 * dt);
       let travelled = rider.speed * dt;
       const meAtFrameStart = frame.find(other => other.id === rider.id);
@@ -5222,6 +5249,7 @@ if(WORLD_ROUTE){
 const bourgTileTerrainAudit=BOURG?bourgTileTerrainModule.applyBourgTileTerrainMaterial({THREE,tiles:bourgTiles,terrainMaterial:terrainMat}):null;
 const openLandscapeWeather = !XMAS;
 const openSky = openLandscapeWeather ? await makeOpenSky(THREE, scene, sunDir) : null;
+const rideCloudLayers=createRideCloudLayers(THREE,scene,sunDir);
 const worldSkyHorizon = WORLD_ROUTE && !openSky ? createHorizonLayer(THREE, scene.fog) : null;
 if (worldSkyHorizon) scene.add(worldSkyHorizon.layer);
 let sharedLandscapeAtlas=null, sharedLandscapeOccupancy=[];
@@ -8052,7 +8080,7 @@ function stepWeather(dt) {
     const farmland=landscapeZones.reduce((m,b)=>Math.max(m,landscapeZoneWeight(b,camera.position.x,camera.position.z)),0);
     const strength=openSky.update(farmland,visualWx,uTime.value);
     // Fair weather is provided by the single sampled cloudbank instead of two layers of clouds.
-    if(skyCloudPlane)skyCloudPlane.visible=strength<.985;
+    if(skyCloudPlane)skyCloudPlane.visible=false;
   }
   uCloud.value = visualWx.cloud; uMote.value = visualWx.mote; uLid.value = visualWx.dome; uSunAmt.value = Math.min(1, visualWx.sun / 10);
   uCloudLit.value.fromArray(visualWx.cLit); uCloudDark.value.fromArray(visualWx.cDark); uCloudHaze.value.fromArray(visualWx.fogCol);
@@ -8672,7 +8700,7 @@ function updateRouteStartPrompt() {
   action.disabled = !connected && (!navigator.bluetooth || bike.busyJoin);
 }
 function updateRideActionLabels() {
-  $('pauseRide').textContent = rideUiText(window.icsaActivity?.paused ? 'Resume ride' : 'Pause');
+  $('pauseRide').textContent = window.icsaActivity?.paused && window.icsaActivity?.pauseReason==='auto' ? (window.ICSA_I18N?.language==='nl'?'Automatisch gepauzeerd · Hervat':'Auto-paused · Resume') : rideUiText(window.icsaActivity?.paused ? 'Resume ride' : 'Pause');
   $('endRide').textContent = rideUiText('End ride');
 }
 updateRideActionLabels();
@@ -8846,7 +8874,7 @@ const settingsOverlay = $('settingsOverlay');
 let activeSettingsTab = 'devices';
 function selectSettingsTab(key) {
   if (key === 'bike') renderBikeChoices();
-  activeSettingsTab = ['devices', 'profile', 'clothing', 'bike', 'ride', 'pacers', 'peloton', 'metrics', 'export'].includes(key) ? key : 'devices';
+  activeSettingsTab = ['devices', 'profile', 'clothing', 'bike', 'ride', 'pacers', 'peloton', 'metrics', 'sources', 'export'].includes(key) ? key : 'devices';
   document.querySelectorAll('[data-settings-tab]').forEach(tab => {
     const active = tab.dataset.settingsTab === activeSettingsTab;
     tab.classList.toggle('active', active); tab.setAttribute('aria-selected', String(active));
@@ -9990,6 +10018,13 @@ if (pedalStartDefaultsMigrated) {
     window.addEventListener('vride-cloud-status', finishMigrationAfterCloudReady);
   }
 }
+const settingHelpContent={detail:['Detail level','Basic shows essential metrics. Advanced and Pro offer more metrics and rolling averages. Choose the values you want in the Metrics tab.'],smoothing:['Power smoothing for derived metrics','This window smooths power used in calculated metrics. A longer window reduces short fluctuations. Rolling averages are selected separately per metric.']};
+document.querySelectorAll('[data-setting-help]').forEach(button=>button.addEventListener('click',()=>{
+  const [title,body]=settingHelpContent[button.dataset.settingHelp];
+  const t=source=>window.ICSA_I18N?.t(source)||source;
+  $('settingHelpTitle').textContent=t(title);$('settingHelpText').textContent=t(body);$('settingHelpDialog').showModal();
+}));
+$('settingHelpDialog').addEventListener('click',event=>{if(event.target===$('settingHelpDialog'))$('settingHelpDialog').close();});
 document.querySelectorAll('[data-settings-tab]').forEach(tab => tab.addEventListener('click', () => selectSettingsTab(tab.dataset.settingsTab)));
 const savePelotonSetting = (id, key, normalize) => {
   $(id).addEventListener('change', event => {
@@ -13104,6 +13139,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   }
 }, 800);
 
+let updateAutomaticRidePause=()=>{};
 /* ---------- ICSA activities ---------- */
 {
   const ACTIVITY_KEY='icsa-activities-v1', ACTIVE_KEY='icsa-active-ride-v1', LEGACY_KEY='golden-hour-ride-log';
@@ -13115,6 +13151,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   window.vrideGetWorldTimeTrialRecords = course => worldTimeTrialModule?.getWorldTimeTrialRecords(activities, course) || new Map();
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let activity=null, activityResult=null, elapsed=0, segment=0, companionRideEnded=false;
+  const autoPause=createRideAutoPause();
   const evidenceLabels={pending:['Meetgegevens wachten op bevestigde ritopslag.','Measurements awaiting confirmed ride save.'],saving:['Gemeten vermogen wordt veilig opgeslagen…','Saving measured power securely…'],ready:['Gemeten vermogen is opgeslagen in je account.','Measured power is saved in your account.'],retry:['Meetgegevens nog niet bevestigd. Probeer opnieuw zolang dit tabblad open is.','Measurements not yet confirmed. Retry while this tab is open.'],missing:['Geen definitieve meetgegevens beschikbaar.','No finalized measured evidence available.'],staging:['Meetopslag is onvolledig en telt niet mee.','Measurement storage is incomplete and is not counted.'],deleting:['Meetgegevens worden verwijderd; nog niet bevestigd.','Measurement deletion is pending.'],deleted:['Meetgegevens verwijderd.','Measurements deleted.']};
   const evidenceText=(state)=>evidenceLabels[state]?.[window.ICSA_I18N?.language==='nl'?0:1]??'';
   const evidenceQueue=createNativeEvidenceSaveQueue({getOwner:()=>window.vrideAccountUid??null,getStore:uid=>window.vrideFirebaseAuth.getOwnerNativeEvidence(uid),verifyMetadata:async(id,uid)=>{if(uid!==window.vrideAccountUid||!window.vrideFirebaseAuth?.hasCloudRide)return false;if(await window.vrideFirebaseAuth.hasCloudRide(id))return uid===window.vrideAccountUid;if(!window.vrideFlushCloudStorage)return false;const result=await window.vrideFlushCloudStorage([ACTIVITY_KEY]);return uid===window.vrideAccountUid&&!!result?.ok&&result.saved?.includes(ACTIVITY_KEY)&&await window.vrideFirebaseAuth.hasCloudRide(id);},onStatus:(id,state)=>{if(activityResult?.id!==id)return;showNativeEvidenceState(state,id);}});
@@ -13386,6 +13423,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
       activity.lapTimingState = trackLapState;
       activity.lapTimesSeconds = [];
     }
+    autoPause.reset();
     elapsed = 0;
     segment = performance.now();
     telemetry.started = segment;
@@ -13414,7 +13452,31 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
     if (worldSelectedTrial && !worldSelectedTrial.mountainRoute) { $('timeTrialHudName').textContent = window.ICSA_I18N?.t(worldSelectedTrial.name) || worldSelectedTrial.name; $('timeTrialHudKind').textContent = worldTranslate('TIME TRIAL · START → FINISH · {category}', { category: worldTranslate(worldSelectedTrial.category === 'flat' ? 'Flat' : worldSelectedTrial.category === 'hilly' ? 'Hilly' : 'Mountain') }); $('timeTrialHud').hidden = false; updateWorldRouteDisplay(); }
 
   };
-  $('pauseRide').onclick=()=>{if(!activity||activity.openCourseFinished)return;if(activity.paused){activity.pausedSeconds=(activity.pausedSeconds||0)+(Date.now()-(activity.pausedAt||Date.now()))/1000;activity.paused=false;activity.pausedAt=null;segment=performance.now();nativeEvidenceCapture.resume(segment)}else{snap();nativeEvidenceCapture.pause(segment);activity.paused=true;activity.pausedAt=Date.now();st.v=0;st.target=0;st.power=0;void warmRoadsideHumans().catch(()=>{})}updateRideActionLabels();snap()};
+  function setRidePaused(paused,reason) {
+    if(!activity||activity.openCourseFinished||!!activity.paused===paused)return;
+    if(!paused){
+      activity.pausedSeconds=(activity.pausedSeconds||0)+(Date.now()-(activity.pausedAt||Date.now()))/1000;
+      activity.paused=false;activity.pausedAt=null;activity.pauseReason=null;
+      segment=performance.now();nativeEvidenceCapture.resume(segment);
+      if(bike.dev?.gatt?.connected&&performance.now()-telemetry.wattsAt<=2600)setTarget(telemetry.live.power);
+    }else{
+      snap();nativeEvidenceCapture.pause(segment);activity.paused=true;activity.pausedAt=Date.now();activity.pauseReason=reason;
+      st.v=0;st.target=0;st.power=0;void warmRoadsideHumans().catch(()=>{});
+    }
+    updateRideActionLabels();snap();
+  }
+  $('pauseRide').onclick=()=>{if(!activity||activity.openCourseFinished)return;autoPause.reset();setRidePaused(!activity.paused,'manual');};
+  updateAutomaticRidePause=()=>{
+    const now=performance.now();
+    const action=autoPause.update({now,active:!!activity&&!activity.openCourseFinished,paused:!!activity?.paused,
+      reason:activity?.pauseReason,connected:!!bike.dev?.gatt?.connected,visible:!document.hidden,speed:st.v,
+      power:telemetry.trainerPowerSeen?telemetry.live.power:null,powerAt:telemetry.wattsAt,
+      cadence:telemetry.warmupCadenceSample,cadenceAt:telemetry.warmupCadenceAt,
+      cadenceFreshMs:Math.min(5000,warmupCadenceFreshnessMs(telemetry.warmupCadenceSample,telemetry.sources.cadence))});
+    if(action==='pause')setRidePaused(true,'auto');
+    else if(action==='resume')setRidePaused(false,'auto');
+  };
+  document.addEventListener('visibilitychange',()=>autoPause.clearStopTimer());
   if (WORLD_ROUTE) {
     const turnButton = $('turnWorldAround'), language = window.ICSA_I18N?.language || 'en';
     turnButton.hidden = !!worldRouteChoice.routeId;
@@ -13934,7 +13996,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   window.addEventListener('vride-auth-state-changing',resetTrainingWorkspace);
   window.addEventListener('vride-cloud-status',event=>{if(trainingWorkspaceOwner&&['error','conflict'].includes(event.detail?.state))resetTrainingWorkspace();});
   let exploreWorkspace=null, exploreOpening=false;
-  $('openExploreWorkspace').onclick=async()=>{if(exploreOpening||$('exploreWorkspaceDialog').open)return;exploreOpening=true;const d=$('exploreWorkspaceDialog');try{const ownerId=window.vrideAccountUid??null;const {mountExploreHub}=await import('./assets/explore-hub.mjs?v=9');if(ownerId!==(window.vrideAccountUid??null))return;exploreWorkspace=mountExploreHub(d,{ownerId,getOwner:()=>window.vrideAccountUid??null,allowOfflineOsmRegion:QA_OFFLINE_OSM,allowOwnerOriginalGpx:!!ownerId,initialMode:'map',weatherAccess:rideWeatherAccess(),allowSyntheticPreview:QA_OFFLINE_OSM,stravaMapFeed,connectStravaMap,checkStravaMap:()=>refreshStravaSettingsStatus(),listActivities:async()=>{if(!ownerId||ownerId!==(window.vrideAccountUid??null))throw Error('Account changed');if(!PRIVATE_SOURCE_QA)await archiveHistory.loadYears(archiveHistory.supportedYears());if(ownerId!==(window.vrideAccountUid??null))throw Error('Account changed');return refreshHistoryRows();},onClose:()=>d.close()});d.showModal();}catch(e){exploreWorkspace?.destroy();exploreWorkspace=null;console.warn('Explore workspace unavailable:',e.message);}finally{exploreOpening=false;}};
+  $('openExploreWorkspace').onclick=async()=>{if(exploreOpening||$('exploreWorkspaceDialog').open)return;exploreOpening=true;const d=$('exploreWorkspaceDialog');try{const ownerId=window.vrideAccountUid??null;const {mountExploreHub}=await import('./assets/explore-hub.mjs?v=11');if(ownerId!==(window.vrideAccountUid??null))return;exploreWorkspace=mountExploreHub(d,{ownerId,getOwner:()=>window.vrideAccountUid??null,allowOfflineOsmRegion:QA_OFFLINE_OSM,allowOwnerOriginalGpx:!!ownerId,initialMode:'map',getHeatmapYears:()=>archiveHistory.discoverYears(),getGpsServices:uid=>window.vrideFirebaseAuth.getDurableGpsServices(uid),weatherAccess:rideWeatherAccess(),allowSyntheticPreview:QA_OFFLINE_OSM,stravaMapFeed,connectStravaMap,checkStravaMap:()=>refreshStravaSettingsStatus(),listActivities:async()=>{if(!ownerId||ownerId!==(window.vrideAccountUid??null))throw Error('Account changed');if(!PRIVATE_SOURCE_QA)await archiveHistory.loadYears(archiveHistory.supportedYears());if(ownerId!==(window.vrideAccountUid??null))throw Error('Account changed');return refreshHistoryRows();},onClose:()=>d.close()});d.showModal();}catch(e){exploreWorkspace?.destroy();exploreWorkspace=null;console.warn('Explore workspace unavailable:',e.message);}finally{exploreOpening=false;}};
   $('exploreWorkspaceDialog').addEventListener('close',()=>{exploreWorkspace?.destroy();exploreWorkspace=null;});
   window.addEventListener('vride-auth-state-changing',()=>{if($('exploreWorkspaceDialog').open)$('exploreWorkspaceDialog').close();});
   $('openRideHistory').onclick=()=>{void openAnalysisWorkspace().catch(error=>{console.warn('Analysis workspace could not open:',error.message);historyOpenedFor=window.vrideAccountUid??null;historyUI.open();if(!maybeShowStravaUnsyncedModal('analysis'))void stravaPreviewIntro.maybeShow(()=>$('rideHistoryDialog').open&&!$('stravaUnsyncedDialog').open);});};
@@ -14015,6 +14077,8 @@ let laneOffset = LANE_OFFSETS[settings.lanePosition], targetLaneOffset = laneOff
 const pose = mkPose(), look = new V3(), sunNdc = new V3(), fwd = new V3();
 const playerRoadContact={}, playerRoadAhead={}, playerLeanProbe={}, cameraRoadBehind={}, streamRoadContact={}, cornerRoadContact={};
 let rideCornerOffset = 0, rideCornerPreview = null;
+const cornerBrakeCue = createCornerBrakeCue();
+const sharedCornerLimit = createSharedCornerLimit(rideCornerPoint);
 function rideCornerPoint(meters) {
   if (WORLD_ROUTE) return worldRouteRuntime.sampleAt(Math.max(0, meters));
   const pos = LOOP_ROUTE ? ((meters % LEN) + LEN) % LEN : Math.max(0, Math.min(LEN, meters));
@@ -14634,6 +14698,7 @@ function tick() {
   const rawDt = clock.getDelta();
   const dt = Math.min(rawDt, 0.05);
   updatePedalStartThreshold();
+  updateAutomaticRidePause();
   const paused = !!window.icsaActivity?.paused || waitingForPedalStart;
   uTime.value += dt;
   const fpsRequested = $('landing').classList.contains('hidden') && !document.body.classList.contains('clean') && (settings.metrics.includes('fps') || document.body.classList.contains('all-metrics-open'));
@@ -14858,8 +14923,26 @@ function tick() {
   rig.position.set(cockpitMotion.positionX,-.33+cockpitMotion.lift,-.5+cockpitMotion.closer);
   rig.rotation.set(0,cockpitMotion.yaw,cockpitMotion.roll);
   for(const lever of cockpitBrakeLevers)lever.rotation.x=-.26*cockpitMotion.brakeLever;
-  const brakeHud=$('cornerBrakeHud'),brakeValue=cockpitMotion.brakeHud;
-  if(brakeHud){brakeHud.hidden=!brakeValue?.visible;if(brakeValue?.visible){const text='−'+brakeValue.deltaKmh.toFixed(1)+' km/h · −'+brakeValue.percent.toFixed(0)+'%';if(brakeHud.textContent!==text)brakeHud.textContent=text;}}
+  const brakeHud=$('cornerBrakeHud');
+  const brakeForecast=forecastCornerBraking(rideCornerPreview?.brakeConstraints,st.s,st.v);
+  const brakeCue=cornerBrakeCue.step({active:bikeAdvancing&&SCENERY===null&&!(testTrainerEnabled&&localTestSpeedMps!==null),
+    deceleration:actualCornerTrimDecel,forecast:brakeForecast,dt:rawDt});
+  if(brakeHud){
+    brakeHud.hidden=!brakeCue;
+    if(brakeCue){
+      const language=window.ICSA_I18N?.language, nl=language==='nl', de=language==='de';
+      const seconds=Number.isFinite(brakeCue.seconds)?brakeCue.seconds.toFixed(1).replace('.',nl||de?',':'.'):null;
+      brakeHud.dataset.phase=brakeCue.phase;
+      brakeHud.querySelector('.corner-brake-title').textContent=brakeCue.phase==='finished'?(nl?'Remmen voorbij':de?'Bremsen beendet':'Braking complete'):(nl?'Remmen':de?'Bremsen':'Brake');
+      brakeHud.querySelector('.corner-brake-time').textContent=brakeCue.phase==='finished'?'':brakeCue.phase==='warning'
+        ?(nl?'Over ':de?'In ':'In ')+seconds+' s'
+        :seconds?(nl?'Nog ~ ':de?'Noch ~ ':'~ ')+seconds+' s':'';
+      const track=brakeHud.querySelector('.corner-brake-track');
+      track.hidden=brakeCue.phase==='finished'||seconds===null;
+      const progress=brakeCue.phase==='warning'?1-brakeCue.seconds/5:Math.min(1,Math.max(0,brakeCue.seconds/5));
+      brakeHud.style.setProperty('--brake-progress',Math.max(0,progress)*100+'%');
+    }
+  }
 
   const hasForward=forward && Math.hypot(forward.x-rider.x,forward.z-rider.z)>.05;
   if(hasForward)look.set(forward.x,forward.y+.3,forward.z);
@@ -14897,6 +14980,8 @@ function tick() {
   const loc=WORLD_ROUTE ? (worldRouteRuntime.getState().segmentId??'') : SIM_ROUTE ? real.name : COURSE;
   const lights=rideTimeFx.step({mode,elapsed:window.icsaElapsed?.()??0,route:loc,pose:rider,
    roadAhead:sampleRoadContact(st.s+25,0,timeRoadPoint),weather:visualWx,skyUniforms:dome.material.uniforms,renderAt:frameNow});
+  rideCloudLayers.update(uTime.value,camera,visualWx,lights.night,settings.worldWindFrom,settings.windBeaufort);
+  if(skyCloudPlane)skyCloudPlane.visible=false;
   if(mode!=='standard'||rideTimeWasActive){
    // The transparent cloud plane renders after the night dome. Use the same
    // night blend so daytime cloud colours cannot shine through in Dark Night.
@@ -14905,7 +14990,7 @@ function tick() {
    uCloudHaze.value.lerp(dome.material.uniforms.uH.value,lights.night);
    uLid.value=Math.max(uLid.value,lights.night*.997);
    uSunAmt.value=Math.min(1,sun.intensity/10);
-   if(openSky){const strength=openSky.setNight(lights.night);if(skyCloudPlane)skyCloudPlane.visible=strength<.985;}
+   if(openSky){const strength=openSky.setNight(lights.night);if(skyCloudPlane)skyCloudPlane.visible=false;}
    rideTimeWasActive=mode!=='standard'||lights.night>.001||lights.lamp>.001;
    leuvenNeighborhoodLayer?.setNight?.(lights.night);
    coastCityBuildingsLayer?.setNight(lights.night);
