@@ -8,6 +8,8 @@ const destination = path.join(root, 'output', 'netlify-public');
 require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'build-simulated-route-climbs.mjs'), '--check'], { stdio: 'inherit' });
 // Source-aligned Sella village scenery must exactly regenerate from held public BZ packets.
 require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'build-simulated-sella-valley.mjs'), '--check'], { stdio: 'inherit' });
+// Verify the graphics patch remains guarded to the intended direct-frame scope.
+require('node:child_process').execFileSync(process.execPath, ['--test', path.join(root,'tools','simulated-france-atmosphere.test.mjs'), path.join(root,'tools','landscape-sky-night.test.mjs')], {stdio:'inherit'});
 if (path.dirname(destination) !== path.join(root, 'output')) throw new Error('Invalid output path');
 fs.rmSync(destination, { recursive: true, force: true });
 fs.mkdirSync(destination, { recursive: true });

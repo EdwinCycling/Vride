@@ -11,7 +11,7 @@ export async function makeOpenSky(THREE,scene,sunDir){
  texture.wrapS=THREE.RepeatWrapping;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
  const u={uCloudBank:{value:texture},uSun:{value:sunDir},uClock:{value:0},uStrength:{value:1},uFarm:{value:0},uFog:{value:scene.fog.color}};
  const layer=new THREE.Mesh(new THREE.SphereGeometry(1,28,12),new THREE.ShaderMaterial({
-  uniforms:u, side:THREE.BackSide,transparent:true,depthWrite:false,depthTest:true,
+  uniforms:u, side:THREE.BackSide,transparent:true,depthWrite:false,depthTest:true,extensions:{derivatives:true,shaderTextureLOD:true},
   vertexShader:`varying vec3 vS; void main(){vS=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}`,
   fragmentShader:`varying vec3 vS;uniform sampler2D uCloudBank;uniform vec3 uSun,uFog;uniform float uClock,uStrength,uFarm;
   void main(){
@@ -20,7 +20,15 @@ export async function makeOpenSky(THREE,scene,sunDir){
    vec3 horizon=mix(vec3(1.37,1.55,1.68),vec3(2.12,1.66,1.24),pow(az,4.));
    vec3 sky=mix(horizon,vec3(.26,.65,1.19),smoothstep(.0,.93,sy));
    vec2 uv=vec2(fract(a/6.2831853+.5+uClock*.000035),clamp(asin(e)/1.5708,.004,.994));
+   // Angular longitude wraps once per full turn. A plain implicit texture
+   // derivative sees ~1.0 at the wrap and samples the coarsest mip, making a
+   // vertical stripe. Preserve the shortest periodic longitude derivative.
+   #if defined(GL_EXT_shader_texture_lod) || __VERSION__ >= 300
+   vec2 dx=dFdx(uv),dy=dFdy(uv);dx.x-=floor(dx.x+.5);dy.x-=floor(dy.x+.5);
+   vec3 cloud=texture2DGradEXT(uCloudBank,uv,dx,dy).rgb;
+   #else
    vec3 cloud=texture2D(uCloudBank,uv).rgb;
+   #endif
    float mass=smoothstep(.03,.81,cloud.r)*smoothstep(.012,.13,e)*(1.-smoothstep(.85,1.,e)*.88);
    vec3 lit=mix(vec3(.94,1.07,1.19),vec3(2.82,2.52,2.13),smoothstep(.28,.78,cloud.g)+.12*az);
    sky=mix(sky,lit,mass*.87);

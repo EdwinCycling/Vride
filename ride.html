@@ -2039,7 +2039,8 @@ import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset } from './
 import { createCockpitEffortMotion } from './assets/cockpit-effort-motion.mjs';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=4';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=3';
-import { makeOpenSky } from './assets/landscape-sky.js?v=2';
+import { makeOpenSky } from './assets/landscape-sky.js?v=3';
+import { renderDirectWithDisplayFog } from './assets/simulated-france-atmosphere.mjs?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=4';
 import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
 import { planBorderlandsFieldMargins } from './assets/borderlands-field-margins.mjs?v=1';
@@ -14692,7 +14693,10 @@ function tick() {
   }
   const gpuAuditEnabled=recordPacing&&testTrainerEnabled&&FRANCE_QA;
   const gpuBefore=gpuAuditEnabled?{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,at:performance.now()}:null;
-  if (!activeGraphicsProfile.composerEnabled || !composer) renderer.render(scene, camera); else composer.render();
+  if (!activeGraphicsProfile.composerEnabled || !composer) {
+    if(SIM_ROUTE && real?.terrainOriginEPSG2154) renderDirectWithDisplayFog(THREE,renderer,scene,camera);
+    else renderer.render(scene,camera);
+  } else composer.render();
   const gpuAudit=gpuBefore?{drawMs:performance.now()-gpuBefore.at,lodMs:gpuBefore.at-frameRenderAt,geometryDelta:renderer.info.memory.geometries-gpuBefore.geometries,textureDelta:renderer.info.memory.textures-gpuBefore.textures,programDelta:(renderer.info.programs?.length??0)-gpuBefore.programs,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}:undefined;
   if (CROIX && first && testTrainerEnabled) {
     const gl=renderer.getContext();

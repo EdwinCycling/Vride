@@ -108,7 +108,11 @@ wood/stone, not individual surveyed façades. Each source position unchanged.
   Final submitted triangle range 106,565-340,692 at detail35 and 145,591-644,807 at detail75 vs baseline 89,440-258,051;
   software-render QA is not a hardware performance or frame-rate certification.
   Perf and silhouette need further refinement if actual ride reports stutter.
-  Broad road cut/berm polygon edges, coarse mountain DEM and overbright snow
-  still limit photorealism; not a 9/10 graphical sign-off. The BZ source only
+  Broad road cut/berm polygon edges, coarse mountain DEM still limits photorealism; not a 9/10 graphical sign-off. The BZ source only
   covers these northern windows. Arabba and the southern passes retain previous
   scenery instead of invented source structures. No trainer or survey certification.
+  Follow-up .13 normal animation/composer at detail75 Colfosco F/R showed
+  mat-grey snow, not clipped white: the earlier direct-render screenshot was
+  a diagnostic artefact. Existing compositor glow/stippling on pavement was
+  identical in .12 and .13, separate from source scenery. Detail35 genuinely
+  uses direct rendering; France-only .14 fog repair does not alter Sella.
