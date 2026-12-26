@@ -1,4 +1,5 @@
 import {smoothSimulatedCutNormals} from './simulated-cut-wall-normals.mjs?v=1';
+import {planSimulatedBridgeRails} from './simulated-bridge-rails.mjs?v=1';
 // Virtual structures are designed from the rendered ground, not from claims
 // about real bridges. The pavement remains the shared ride surface.
 export function planSimulatedBridges(points,ground){
@@ -38,7 +39,7 @@ export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters
  }
  return result;
 }
-export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
+export function mountSimulatedBridges(THREE,scene,points,ground,bridge,rights){
  const slabs=[],rails=[],columns=[],right=new THREE.Vector3(),forward=new THREE.Vector3(),up=new THREE.Vector3();
  const matrix=new THREE.Matrix4(),rotation=new THREE.Quaternion(),position=new THREE.Vector3(),scale=new THREE.Vector3();
  const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -59,14 +60,6 @@ export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
   const a=points[i],b=points[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
   const r={x:-dz/len,z:dx/len};
   box(slabs,vec(a.x,a.y-.47,a.z),vec(b.x,b.y-.47,b.z),7.65,.65);
-  for(const s of [-1,1]){
-   for(const h of [.48,.91])box(rails,side(a,r,s*3.72,h),side(b,r,s*3.72,h),.09,.10);
-   const steps=Math.max(1,Math.ceil(len/4));
-   for(let j=0;j<steps;j++){
-    const t=j/steps,x=a.x+dx*t+r.x*s*3.72,z=a.z+dz*t+r.z*s*3.72,y=a.y+(b.y-a.y)*t;
-    vertical(rails,x,z,y-.12,y+1,.085);
-   }
-  }
   if(i%3===0){
    const floor=ground(a.x,a.z)-.5;
    if(a.y-.8-floor>1){
@@ -75,13 +68,16 @@ export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
    }
   }
  }
+ const railPlan=planSimulatedBridgeRails(points,bridge,{rights});
+ for(const {a,b} of railPlan.panels)for(const h of [.48,.91])box(rails,vec(a.x,a.y+h,a.z),vec(b.x,b.y+h,b.z),.09,.10);
+ for(const p of railPlan.posts)vertical(rails,p.x,p.z,p.baseY,p.y+1,.085);
  const geo=new THREE.BoxGeometry(1,1,1),group=new THREE.Group();group.name='Virtual viaducts';scene.add(group);
  for(const [list,color] of [[slabs,0x77756b],[rails,0x747c7a],[columns,0x838071]]){
   if(!list.length)continue;
   const mesh=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,roughness:.88}),list.length);
   list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
  }
- return {group,slabs:slabs.length};
+ return {group,slabs:slabs.length,railAudit:{panels:railPlan.panels.length,posts:railPlan.posts.length,omitted:railPlan.omitted,proposed:railPlan.proposed}};
 }
 
 // A local soft-soil cut rounds the toe and crest without moving either
