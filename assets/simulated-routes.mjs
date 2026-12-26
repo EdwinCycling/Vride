@@ -1,5 +1,6 @@
 import {inclineSeries} from './route-library-data.mjs';
 import {SIMULATED_EXTRA_ROUTES,simulatedExtraRoute} from './simulated-route-catalogue.mjs';
+import {SIMULATED_CLIMB_LANDMARKS,buildSimulatedClimbGates} from './simulated-climb-gates.mjs';
 
 const REGIONS=['coast','sellaronda','france'];
 const ID=/^sim-[a-z0-9][a-z0-9-]{0,80}$/;
@@ -127,7 +128,12 @@ export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
   road=joinSimulatedRoads(extra.legs.map(({entry,reverse})=>{const r=roadFromRegion(region,entry.id);return reverse?r.reverse():r;}));
   simulation={...spec,distanceMeters:extra.distanceMeters,ascentMeters:extra.ascentMeters};
  }else {road=roadFromRegion(region,id);if(road.length!==entry.count)throw Error('Onvolledige simulatieroute');}
- const real={name:entry.name,simulation,size:region.cells*region.step,cells:region.cells,road,stations:makeSimulatedStations(road,simulation.distanceMeters),h:heights,
+ const stations=makeSimulatedStations(road,simulation.distanceMeters);
+ const landmarks=(SIMULATED_CLIMB_LANDMARKS[entry.region]??[]).map(([id,name,referenceId])=>{
+  const reference=roadFromRegion(region,referenceId);return {id,name,foot:reference[0],top:reference.at(-1)};
+ });
+ const climbs=buildSimulatedClimbGates({routeId:id,road,stations,landmarks,region:entry.region});
+ const real={name:entry.name,simulation,size:region.cells*region.step,cells:region.cells,road,stations,climbs,h:heights,
   osm:emptyOSM(),credit:'Virtuele route · Copernicus DEM · kaartbronnen in routebibliotheek'};
  real.wood=()=>false;
  return real;
