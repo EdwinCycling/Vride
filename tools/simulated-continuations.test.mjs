@@ -58,3 +58,42 @@ test('stale, invalid, wrong direction, cross-region, HOLD, duplicate and denied 
  const stale=rows.map(r=>r.id===base?{...r,rideOptions:{...r.rideOptions,connectionIds:[]}}:r);
  assert.equal(resolveSimulatedContinuation(stale,base,good),null);
 });
+import {loadSimulatedRoute} from '../assets/simulated-routes.mjs';
+
+test('all 18 choices actually load existing same-region continuous axes at every constituent passage',async()=>{
+ const memo=new Map();const get=async id=>{if(!memo.has(id))memo.set(id,loadSimulatedRoute(id,{fetcher}));return memo.get(id);};
+ const nearest=(road,p)=>{let best={distance:Infinity};for(let i=1;i<road.length;i++){const a=road[i-1],b=road[i],dx=b[0]-a[0],dz=b[2]-a[2],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[2]-a[2])*dz)/(dx*dx+dz*dz||1))),distance=Math.hypot(a[0]+t*dx-p[0],a[2]+t*dz-p[2]);if(distance<best.distance)best={distance,row:i-1+t,y:a[1]+t*(b[1]-a[1])};}return best;};
+ for(const row of rows)for(const id of row.rideOptions.connectionIds){
+  const actual=await get(id),spec=sella.find(r=>r.id===id);
+  const parts=spec?.legs??[row.id];
+  assert.equal(actual.loop,false,id);assert.equal(actual.simulation.region,row.betaPackage,id);
+  const first=await get(parts[0]),a=first.road[0],b=actual.road[0];
+  assert(Math.hypot(a[0]-b[0],a[2]-b[2])<3,id+' start mismatch');
+  let previous=0;
+  for(const partId of parts.slice(0,spec?-1:1)){
+   const part=await get(partId),end=part.road.at(-1),p=nearest(actual.road,end),s=actual.stations.stationAtRow(p.row);
+   assert(p.distance<3,id+' XY join '+p.distance);assert(Math.abs(end[1]-p.y)<3,id+' elevation join');
+   assert(s>previous+64&&s<actual.stations.lengthM-64,id+' unphysical join order');previous=s;
+   for(const offset of [-64,-25,-8,0,8,25,64]){
+    const station=s+offset,raw=actual.stations.elevationAt(station),grade=actual.stations.gradeAt(station);
+    assert(Number.isFinite(raw)&&Number.isFinite(grade)&&Math.abs(grade)<25,id+' invalid profile transition');
+    assert(Math.abs(actual.stations.stationAtRow(actual.stations.rowAtStation(station))-station)<1e-6,id+' bad chainage');
+   }
+  }
+ }
+});
+import {normalizeRouteRideOptions,resolveRoutePlanPreview,restoreRouteRideOptions} from '../assets/route-library.mjs';
+
+test('actual route-library preview and return retain canonical combo; stale injected option is not a valid selection',()=>{
+ for(const row of rows)for(const id of row.rideOptions.connectionIds){
+  const active=byId(id),raw={combineRouteId:id,roundGoalEnabled:true,roundGoal:3,afterGoal:'stop'};
+  assert.equal(resolveRoutePlanPreview(row,rows,raw),active);
+  assert.deepEqual(normalizeRouteRideOptions(row,rows,raw),{canSetRoundGoal:false,invalidRoundGoal:false,roundGoal:null,afterGoal:'continue',combineRouteId:id});
+  const restored=restoreRouteRideOptions(row,rows,{roundGoal:3,afterGoal:'stop',combineRouteId:id});
+  assert.equal(restored.combineRouteId,id);assert.equal(restored.roundGoalEnabled,false);
+ }
+ const bad='sim-marmotte-glandon',id='sim-coast-hoeken-scheveningen';
+ const spoofed=rows.map(r=>r.id===id?{...r,rideOptions:{...r.rideOptions,connectionIds:[...r.rideOptions.connectionIds,bad]}}:r),base=spoofed.find(r=>r.id===id);
+ assert.equal(normalizeRouteRideOptions(base,spoofed,{combineRouteId:bad}).combineRouteId,null);
+ assert.equal(resolveSimulatedContinuation(spoofed,id,bad),null);
+});

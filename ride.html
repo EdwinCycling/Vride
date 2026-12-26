@@ -11763,7 +11763,7 @@ async function getLibraryRoutes() {
     }catch(error){console.warn('Sella route QA library unavailable',error);}
   }
   const beta=await import('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows()).catch(()=>[]);
-  const simulations=await import('./assets/simulated-routes.mjs?v=9').then(m=>m.loadSimulatedRouteRows(beta)).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
+  const simulations=await Promise.all([import('./assets/simulated-routes.mjs?v=9'),import('./assets/simulated-continuations.mjs?v=1')]).then(async ([m,continuations])=>continuations.withSimulatedContinuations(await m.loadSimulatedRouteRows(beta))).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
   libraryRows=[...simulations,...beta,...completeQA,...qa,open,valley,...base,...timeTrials,...french].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
   return estimatedLibraryRows(libraryRows);
 }
@@ -11799,11 +11799,17 @@ function applyLibraryQuickRideSettings(values) {
 }
 async function applyRouteLibrarySelection(route,purpose,options={}){
   if(!route || route.startable===false || route.originKey==='climb')return;
-  clearPendingRideStart();
+  let effectiveSim=null;
   if(route.originKey==='simulated-route'){
-    const known=(await getLibraryRoutes()).find(r=>r.id===route.id&&r.originKey==='simulated-route');
-    if(!known)return;
-    selectedSimulation=known;selectedNativeQA=null;selectedAtlasStandalone=null;selectedRoute='custom';
+    const {resolveSimulatedContinuation}=await import('./assets/simulated-continuations.mjs?v=1');
+    const selection=resolveSimulatedContinuation(await getLibraryRoutes(),route.id,options.combineRouteId??null);
+    if(!selection){showAppToast('Combinatie niet meer beschikbaar; kies opnieuw.');await openRouteLibrary(route.id);return;}
+    effectiveSim=selection.selectedSimulation;
+    if(!selection.canSetRoundGoal)options={...options,roundGoal:null,afterGoal:'continue'};
+  }
+  clearPendingRideStart();
+  if(effectiveSim){
+    selectedSimulation=effectiveSim;selectedNativeQA=null;selectedAtlasStandalone=null;selectedRoute='custom';
     routeCards.forEach(c=>c.classList.remove('selected'));
     $('startRide').textContent=startRideLabel(!!bike.dev);
     await showRouteDetails('custom');
@@ -11841,14 +11847,15 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
   } else return;
   if(options.quickSettings)applyLibraryQuickRideSettings(options.quickSettings);
   if(purpose==='settings'){activeSettingsTab='ride';openSettings({refreshStrava:false});return;}
-  if(route.rideOptions?.canSetRoundGoal && options.roundGoal != null) commitCircuitGoal({value:options.roundGoal});
-  const routeId = options.combineRouteId || route.id;
-  setLapEndSelection(routeId,route.rideOptions?.canSetRoundGoal ? options.afterGoal : 'continue',route.rideOptions?.canSetRoundGoal===true&&options.roundGoal!=null);
-  const active=(await getLibraryRoutes()).find(r=>r.id===routeId)||route;
+  const roundRoute=effectiveSim||route;
+  if(roundRoute.rideOptions?.canSetRoundGoal && options.roundGoal != null) commitCircuitGoal({value:options.roundGoal});
+  const routeId = effectiveSim?.id || options.combineRouteId || route.id;
+  setLapEndSelection(routeId,roundRoute.rideOptions?.canSetRoundGoal ? options.afterGoal : 'continue',roundRoute.rideOptions?.canSetRoundGoal===true&&options.roundGoal!=null);
+  const active=effectiveSim||(await getLibraryRoutes()).find(r=>r.id===routeId)||route;
   await openIndoorPreparation(active,{...options,origin:{kind:'library',routeId:route.id}});
 }
 async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null){
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=14');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=15');
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getQuickRideDefaults:libraryQuickRideDefaults,
   renderRouteMap:r=>QA_COAST_BOULEVARD&&r.id==='hoek-f1-molenslag-bypass'?coastalLibraryMap:null,
   onMap:async preferred=>{await openWorldMapDialog();if(preferred&&worldRouteSummaryById.has(preferred))chooseWorldCircuit(preferred);},

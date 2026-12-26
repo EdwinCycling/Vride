@@ -1,6 +1,6 @@
-const CACHE = 'icsa-shell-v336';
+const CACHE = 'icsa-shell-v337';
 const SHELL = [
-  '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-routes.mjs?v=9', '/assets/simulated-routes/climbs.json', '/assets/simulated-loop.mjs?v=1', '/assets/simulated-climb-gates.mjs?v=1', '/assets/simulated-road-structures.mjs?v=6',
+  '/assets/route-landscape-rating.mjs', '/assets/scenic-world-itineraries.mjs', '/assets/simulated-route-catalogue.mjs', '/assets/simulated-continuations.mjs?v=1', '/assets/simulated-routes.mjs?v=9', '/assets/simulated-routes/climbs.json', '/assets/simulated-loop.mjs?v=1', '/assets/simulated-climb-gates.mjs?v=1', '/assets/simulated-road-structures.mjs?v=6',
   '/assets/simulated-pordoi.mjs?v=1', '/assets/simulated-pordoi-source.mjs?v=1', '/assets/beta-route-packages/sellaronda/pordoi-scenery.mjs',
   '/assets/simulated-sella-valley.mjs?v=1', '/assets/simulated-sella-valley-source.mjs?v=1', '/assets/simulated-sella-valley-fit.mjs?v=1', '/assets/simulated-sella-conifer.mjs?v=1', '/assets/simulated-scenery.mjs?v=2',
   '/assets/simulated-coast-harbour.mjs?v=1', '/assets/simulated-coast-harbour-source.mjs?v=1', '/assets/simulated-coast-water.mjs?v=1', '/assets/simulated-coast-water-source.mjs?v=1', '/assets/simulated-dune-context.mjs?v=1', '/assets/simulated-dune-source.mjs?v=1', '/assets/simulated-dune-relief.mjs?v=1', '/assets/simulated-dune-relief-source.mjs?v=1',
@@ -42,7 +42,7 @@ const SHELL = [
   '/assets/explore-hub.mjs?v=7', '/assets/explore-private-map.css?v=5',
   '/assets/strava-map-feed.mjs?v=2', '/assets/strava-map-geometry.mjs', '/assets/strava-ride-map.mjs',
   '/assets/strava-sync.mjs?v=11', '/assets/strava-auto-sync.mjs?v=6',
-  '/assets/route-eta.mjs?v=1', '/assets/route-library.mjs?v=14', '/assets/route-library-data.mjs?v=6', '/assets/gardena/road-spline.mjs?v=2',
+  '/assets/route-eta.mjs?v=1', '/assets/route-library.mjs?v=15', '/assets/route-library-data.mjs?v=6', '/assets/gardena/road-spline.mjs?v=2',
   '/assets/route-library-marmotte.json?v=1', '/assets/route-library.css?v=8',
   '/assets/world-regional-ridges.js?v=1',
   '/assets/ride-regional-sets.js?v=4', '/assets/ride-time.js?v=2', '/assets/ride-time-scene.js?v=5', '/assets/sahara-dunes.js', '/assets/wind-canyon-verge.js', '/assets/wind-canyon-bedding.js?v=1', '/assets/wind-canyon-rock-shading.js?v=1', '/assets/stelvio-rock-relief.js', '/assets/alpine-valley-relief.js?v=1', '/assets/native-loop-region.mjs', '/assets/native-valley-terrain.mjs', '/assets/native-valley-world.mjs', '/assets/native-valley-signs.mjs', '/assets/leckhampton-native-road.mjs', '/assets/native-leckhampton-source.mjs', '/assets/native-leckhampton-world.mjs', '/assets/native-leckhampton-correction.mjs', '/assets/native-leckhampton-terrain.mjs', '/assets/flanders-corridor-terrain.mjs', '/assets/native-leckhampton-scenery.mjs', '/assets/leckhampton.js?v=3', '/assets/leckhampton_osm.js?v=3', '/assets/stelvio-snow.js?v=2', '/assets/ride-rock-projection.js?v=5', '/assets/leuven-landmarks.js?v=2',

@@ -1,6 +1,7 @@
 import {betaRouteGroups,mountBetaPreview} from './beta-route-preview.mjs';
 import {filterLibraryRoutes,routeCollectionRows,ROUTE_COLLECTIONS} from './route-library-data.mjs?v=6';
 import {catalogueKindOf,landscapeAssessment,landscapeStars} from './route-landscape-rating.mjs';
+import {resolveSimulatedContinuation,PRECOMPOSED_LABEL} from './simulated-continuations.mjs?v=1';
 
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=(n,d=0)=>Number.isFinite(n)?new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n):'—';
@@ -70,6 +71,7 @@ export function quickRouteFilterPressed(state,key,value){return state[key]===val
 function libraryConnections(route,routes){
  const ids=route?.rideOptions?.connectionIds;
  if(route?.startable===false||!Array.isArray(ids))return [];
+ if(route.originKey==='simulated-route')return [...new Set(ids)].map(id=>resolveSimulatedContinuation(routes,route.id,id)?.selectedSimulation).filter(Boolean);
  return [...new Set(ids)].map(id=>routes.find(candidate=>id!==route.id&&candidate.id===id&&candidate.startable!==false)).filter(Boolean);
 }
 export function normalizeRouteRideOptions(route,routes,raw={}){
@@ -106,12 +108,13 @@ function lapGoalSummaryMarkup(route,routes,raw){
 function rideOptionsMarkup(route,routes,raw){
  if(route.startable===false)return '';
  const connected=libraryConnections(route,routes), state=normalizeRouteRideOptions(route,routes,raw);
+ const precomposed=route.originKey==='simulated-route';
  if(!state.canSetRoundGoal&&!connected.length)return '';
  const goalOn=raw.roundGoalEnabled===true&&state.canSetRoundGoal, goal=Number(raw.roundGoal);
  return '<fieldset class="rl-ride-plan"><legend>Jouw rit</legend>'+
-  (connected.length?'<label class="rl-ride-combo">Doorrijden / combineren<select data-rl-combine><option value="">Alleen '+escape(route.name)+'</option>'+
+  (connected.length?'<label class="rl-ride-combo">'+(precomposed?PRECOMPOSED_LABEL:'Doorrijden / combineren')+'<select data-rl-combine><option value="">Alleen '+escape(route.name)+'</option>'+
    connected.map(r=>'<option value="'+escape(r.id)+'"'+(state.combineRouteId===r.id?' selected':'')+'>'+escape(r.name+(Number.isFinite(r.distanceMeters)?' · '+number(r.distanceMeters/1000,2)+' km':''))+'</option>').join('')+
-   '</select></label><p class="rl-plan-note">Alleen routes die via bestaande wegen aansluiten staan hier.</p>':'')+
+   '</select></label><p class="rl-plan-note" role="status">'+(precomposed?'De volledige samengestelde route wordt bij de start geladen; er is geen live afslag of wissel van route.':'Alleen routes die via bestaande wegen aansluiten staan hier.')+'</p>':'')+
   '<div class="rl-lap-plan"'+(state.canSetRoundGoal?'':' hidden')+'><label class="rl-goal-toggle"><input data-rl-goal-enabled type="checkbox"'+(goalOn?' checked':'')+'> Rondedoel instellen</label>'+
   '<div class="rl-lap-fields"'+(goalOn?'':' hidden')+'><label>Aantal rondes<input data-rl-goal type="number" min="1" max="99" step="1" required value="'+(Number.isFinite(goal)?goal:2)+'"></label>'+
   '<label>Na je doel<select data-rl-after><option value="continue">Doorrijden</option><option value="stop"'+(raw.afterGoal==='stop'?' selected':'')+'>Rit beëindigen</option></select></label></div><div data-rl-lap-summary role="status" aria-live="polite">'+lapGoalSummaryMarkup(route,routes,raw)+'</div></div></fieldset>';
@@ -350,6 +353,7 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
     if(!current||current.startable===false)return;
     const {roundGoal,afterGoal,combineRouteId,invalidRoundGoal}=readRideSetup();
     if(invalidRoundGoal){detail.querySelector('[data-rl-goal]')?.reportValidity();return;}
+    if(current.originKey==='simulated-route'&&rideSetup.combineRouteId&&!combineRouteId){const note=detail.querySelector('.rl-plan-note');if(note)note.textContent='Combinatie niet meer beschikbaar; kies opnieuw.';return;}
     chosen=combineRouteId??current.id;dialog.close();await ({select:onSelect,settings:onSettings,start:onStart}[button.dataset.rlAction])?.(current,{roundGoal,afterGoal,combineRouteId,quickSettings:readQuickRide()});break;
    }
   }
