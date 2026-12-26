@@ -76,6 +76,32 @@ is implied. The held source window's water geometry lies substantially below
 the coarse generated terrain; integrating that water requires independent
 terrain-cut and bridge/support verification, so it is intentionally omitted.
 
+
+## Sass Pordoi station in the virtual Sellaronda
+
+The existing public visual-only `sellaronda/pordoi1330-scenery.json` and
+`pordoi1330.json` supply the source footprint and representative architectural
+model. Source: Provincia Autonoma di Trento, [Carta Tecnica Provinciale CTP
+2025](https://siatservices.provincia.tn.it/geonetwork/srv/api/records/p_TN:4c97af5d-d4c7-4cca-8b33-5851ea84955f),
+CC BY 4.0, mapped feature 112220. The representative roof derives from
+historical PAT class-6 LiDAR context (2014/2018, CC BY 4.0), not a current
+roof survey. Architectural observations refer to Adert, 17 August 2017,
+[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sass_Pordoi_-_funivia.jpg),
+CC BY-SA 4.0; no original photograph pixels are reused. The footprint EN is
+retained in the virtual EPSG:25832 frame. The authored roof is shifted
+vertically as required by the coarse, independently generated simulated ground;
+wall bases are sampled on that ground, not the held source terrain. The road
+and trainer grade are never changed. The `PASSO PORDOI / FUNIVIA SASS PORDOI`
+board is an authored identification prop, not an actual surveyed road sign.
+Representative exposed-rock points derive from PAT's [Uso del suolo
+silvo-pastorale 2017](https://siatservices.provincia.tn.it/geonetwork/srv/api/records/p_TN:d8c44e17-5ef3-4e2c-8a7e-430669d0bfc1),
+CC BY 4.0, exposed-rock class. Individual rock size, position, appearance and
+ground embedding are representative, not surveyed. Only road/cut-clear,
+terrain-fitting candidates are mounted. `tools/build-simulated-pordoi.mjs`
+extracts this compact subset and retains the original SHA-256 values. No source
+road, ground, bridge deck, current source ride eligibility, or surveyed roof
+height is inferred or released. See the full public package `ATTRIBUTION.md`.
+
 The region JSON files store axes as base64 encoded little-endian signed 32-bit
 XY coordinates in decimetres relative to the region centre. Profiles use signed
 16-bit decimetres. Terrain uses signed 16-bit metres in row-major order with the
