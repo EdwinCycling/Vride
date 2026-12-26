@@ -86,7 +86,29 @@ export function mountSimulatedBridges(THREE,scene,points,ground,bridge){
 // A local soft-soil cut rounds the toe and crest without moving either
 // boundary; it is never used for ordinary rock, road or support surfaces.
 export function simulatedCutSlopeFraction(t,roundness=0){const u=Math.max(0,Math.min(1,t)),w=Math.max(0,Math.min(1,roundness));return Math.pow(u,.83)*(1-w)+u*u*(3-2*u)*w;}
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null}={}){
+// The regular cut terrain has triangles divided along local u+v=1. A road
+// row is not guaranteed to stay inside one triangle. Split the outer rim at
+// every vertical, horizontal and diagonal grid crossing, then sample the
+// same rendered ground. Internal band edge and all road/cut XY are unchanged.
+export function simulatedCutRimSections(innerA,innerB,outerA,outerB,ground,grid){
+ const {x0,z0,step}=grid??{};
+ if(!Number.isFinite(x0)||!Number.isFinite(z0)||!(Number.isFinite(step)&&step>0))return [[innerA,innerB,outerA,outerB]];
+ const ax=(outerA.x-x0)/step,az=(outerA.z-z0)/step,bx=(outerB.x-x0)/step,bz=(outerB.z-z0)/step;
+ if(![ax,az,bx,bz].every(Number.isFinite))return [[innerA,innerB,outerA,outerB]];
+ const t=[0,1],crossings=(a,b)=>{if(Math.abs(a-b)<1e-10)return;for(let n=Math.ceil(Math.min(a,b));n<=Math.floor(Math.max(a,b));n++){const u=(n-a)/(b-a);if(u>1e-7&&u<1-1e-7)t.push(u);}};
+ crossings(ax,bx);crossings(az,bz);crossings(ax+az,bx+bz);t.sort((a,b)=>a-b);
+ const unique=t.filter((v,i)=>!i||v-t[i-1]>1e-7);if(unique.length===2)return [[innerA,innerB,outerA,outerB]];
+ const lerp=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u});
+ const inner=unique.map(u=>u===0?innerA:u===1?innerB:lerp(innerA,innerB,u));
+ const outer=unique.map(u=>{if(u===0)return outerA;if(u===1)return outerB;const p=lerp(outerA,outerB,u),y=ground(p.x,p.z);return {...p,y:y+.025};});
+ if(!outer.every(p=>Number.isFinite(p.y)))return [[innerA,innerB,outerA,outerB]];
+ return inner.slice(0,-1).map((a,i)=>[a,inner[i+1],outer[i],outer[i+1]]);
+}
+export function simulatedCutRimTriangles(innerA,innerB,outerA,outerB,ground,grid){
+ const parts=simulatedCutRimSections(innerA,innerB,outerA,outerB,ground,grid);
+ return [[innerA,innerB,outerA],...parts.map(([,,a,b])=>[innerB,b,a])];
+}
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
@@ -154,6 +176,10 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
     cover.push({x,y:y-.035,z,angle:random(seed,j*4+4)*Math.PI*2,scale:.65+random(seed,j*4+5)*.8});
    }
   }
+  function wallTriangle(a,b,c,vertical=false){
+   for(const p of [a,b,c]){buffers.wall.push(p.x,p.y,p.z);uvs.wall.push(vertical?(p.x+p.z)/4:p.x/4,vertical?p.y/4:p.z/4);}
+   grassOnFace(a,b,c,faceId);onCutFace?.(a,b,c,faceId++);
+  }
   function quad(type,a,b,c,d,vertical=false){
    for(const p of [a,b,c,b,d,c]){
     buffers[type].push(p.x,p.y,p.z);
@@ -174,7 +200,14 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
      p0.y=y(ba,gp,t0,softA);q0.y=y(bb,gq,t0,softB);p1.y=y(ba,gp,t1,softA);q1.y=y(bb,gq,t1,softB);
      if(softA>.001||softB>.001)roundedCuts++;
      if(gp>ba.y-.075||gq>bb.y-.075||Math.hypot(a.x-ba.x,a.z-ba.z)>.1||Math.hypot(b.x-bb.x,b.z-bb.z)>.1){
-      quad('wall',p0,q0,p1,q1,Math.hypot(a.x-ba.x,a.z-ba.z)<.1);cutCount++;
+      const faces=n===2&&rimGrid?simulatedCutRimTriangles(p0,q0,p1,q1,ground,rimGrid):null,vertical=Math.hypot(a.x-ba.x,a.z-ba.z)<.1;
+      if(faces&&faces.length>2){
+       // Preserve the original first triangle and fan only the original
+       // second triangle from its inside corner. This is exactly the same
+       // XY triangle union (even for a concave or vertical cut band).
+       for(const [a0,b0,c0] of faces)wallTriangle(a0,b0,c0,vertical);
+      }else quad('wall',p0,q0,p1,q1,vertical);
+      cutCount++;
      }
     }
    }
