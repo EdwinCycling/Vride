@@ -114,3 +114,17 @@ not private rider data or surveyed climb certificates. Rebuild whenever the
 simulated route geometry, course joins, or climb algorithm changes:
 `node tools/build-simulated-route-climbs.mjs`. CI can verify exact reproducibility
 with `node tools/build-simulated-route-climbs.mjs --check` and the catalogue tests.
+
+## Scheveningen harbour water (bounded visual subset)
+
+The `simulated-coast-water-source.mjs` data is the XY-only visual footprint from
+our hash-verified, held public Scheveningen preview (`coast-northbound-17157`).
+The source offer credits Kadaster / BGT via PDOK (CC0 1.0); original preview
+water levels are illustrative. No source road, source terrain, actual bridge,
+measured water level or raw BGT dataset is released. The simulation clips two
+safe pockets out of the existing virtual ground, retains the complete road
+corridor, places water at the existing representative sea level, and uses
+independently authored retaining walls, submerged floors, two small
+representative moored boats, bollards and modest paving. These are not surveyed
+water infrastructure, real boat positions or the complete Scheveningen harbour.
+Reproduce with `node tools/build-simulated-coast-water.mjs --check`.

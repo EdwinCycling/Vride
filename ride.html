@@ -4486,6 +4486,12 @@ const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
 const simulatedRoadIndex=SIM_ROUTE?makeRoadIndex(simulatedRows):null;
 const simulatedWidths=SIM_ROUTE?simulatedStructures.planSimulatedCutWidths(P,R,baseMeshH,simulatedRoadIndex.nearest,LEN,simulatedStations.stationAtRow,{loop:SIM_LOOP}):null;
 const simulatedCutIndex=simulatedTerrainCut?.makeSimulatedTerrainCutIndex(P,R,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ,widths:simulatedWidths});
+const harbourWaterModule=SIM_COAST?await import('./assets/simulated-coast-water.mjs?v=1'):null;
+const harbourWaterGrid={x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ};
+const harbourWaterPlan=harbourWaterModule?.planSimulatedCoastWater({origin:real.terrainOriginEPSG28992,road:real.road,stations:simulatedStations,nearest:simulatedRoadIndex.nearest,ground:baseMeshH,grid:harbourWaterGrid});
+// The visual harbour pockets are deliberately separated from every road cut.
+// No DEM/profile/physical road-support height is modified.
+if(harbourWaterPlan)harbourWaterModule.addWaterTerrainCuts(simulatedCutIndex,harbourWaterPlan,harbourWaterGrid);
 if (FRANCE_QA) {
   // The full-route French candidate is streamed around the rider, never allocated as a route-wide raster.
   terrain = new THREE.Group(); terrain.visible=false;
@@ -5043,6 +5049,7 @@ if(SIM_ROUTE){
   const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,
     terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST});
   const outsideCut=(x,z,padding)=>{
+    if(harbourWaterPlan?.excludes(x,z,Math.max(8,padding)))return false;
     const near=index.nearest(x,z,24);if(!near)return true;
     const i=rowAt(near);return near.d>(near.side<0?simulatedWidths.left[i]:simulatedWidths.right[i])+padding;
   };
@@ -5065,7 +5072,7 @@ if(SIM_ROUTE){
   if(testTrainerEnabled&&harbourPlan)window.vrideSimulatedHarbourVisualQa=()=>({anchorM:harbourPlan.anchorM,center:harbourPlan.center,stats:harbour.stats,buildings:harbourPlan.buildings.map(({id,bounds,maxFoundationM,positions,foundation})=>({id,bounds,maxFoundationM,positions,foundation})),sign:harbourPlan.sign});
   if(testTrainerEnabled)document.documentElement.dataset.simulatedRouteAudit=JSON.stringify({
     id:SIM_ROUTE_ID,rows:N,bridgeRows:plan.bridge.reduce((a,b)=>a+b,0),bridgeSlabs:bridges.slabs,
-    supportChunks:supports.length,sceneryChunks:landscape.stats.chunks,cutFaces:cuts.cutCount,tunnelRows:cuts.tunnelCount,huez:huez?.stats()??null,harbour:harbour?.stats??null,pordoi:pordoi?.stats??null});
+    supportChunks:supports.length,sceneryChunks:landscape.stats.chunks,cutFaces:cuts.cutCount,tunnelRows:cuts.tunnelCount,huez:huez?.stats()??null,harbour:harbour?.stats??null,harbourWater:harbourWaterPlan?.stats??null,pordoi:pordoi?.stats??null});
 }
 if((WORLD_ROUTE||SIM_ROUTE||(GARDENA&&QA_COLFOSCO_FOREST))&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:!SIM_ROUTE});
 if(GARDENA&&QA_GARDENA_TERRACE&&!XMAS){const {applyGardenaTerraceMaterial}=await import('./assets/gardena/gardena-terrace-material-study.mjs');applyGardenaTerraceMaterial(terrainMat,{strength:.6});if(testTrainerEnabled)document.documentElement.dataset.gardenaTerraceStudy='enabled';}
@@ -6409,6 +6416,9 @@ const uSeaDetail = { value: settings.graphicsDetail/100 };
 const uTime = { value: 0 }, uCloud = { value: 1 }, uMote = { value: 1 }, uMeadow = { value: new THREE.Vector2() }, uSunAmt = { value: 1 };
 if(simulatedSea)simulatedCoast.mountSimulatedSea(THREE,scene,simulatedSea,{x0:X0,z0:Z0,
   patchWater:shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt,detail:uSeaDetail})});
+const harbourWater=harbourWaterPlan?harbourWaterModule.mountSimulatedCoastWater(THREE,scene,harbourWaterPlan,{document,
+  patchWater:shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt,detail:uSeaDetail})}):null;
+if(testTrainerEnabled&&harbourWaterPlan)window.vrideSimulatedHarbourWaterQa=()=>({anchorM:harbourWaterPlan.anchorM,center:harbourWaterPlan.center,stats:harbourWaterPlan.stats,waterY:harbourWaterPlan.waterY,cutters:harbourWaterPlan.cutters,boundary:harbourWaterPlan.boundary,wallContact:harbourWaterPlan.wallContact,boats:harbourWaterPlan.boats,bollards:harbourWaterPlan.bollards,apronPositions:harbourWaterPlan.apronPositions});
 if(QA_GRANDMAISON){
  try{
    const lake=await import('./assets/croix/grandmaison-water.mjs');
