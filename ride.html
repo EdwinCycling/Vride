@@ -4705,8 +4705,9 @@ const duneReliefModule=duneCover?await import('./assets/simulated-dune-relief.mj
 if(duneReliefModule)simulatedDuneRelief=duneReliefModule.planSimulatedDuneRelief({cover:duneCover,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex});
 const coastSourceDuneModule=SIM_COAST&&coastHabitat&&(!testTrainerEnabled||localTestParams?.get('qaCoastSourceDune')!=='off')?await import('./assets/simulated-coast-dune-relief.mjs?v=1'):null;
 const coastNearDuneModule=coastSourceDuneModule&&(!testTrainerEnabled||localTestParams?.get('qaCoastNearDune')!=='off')?await import('./assets/simulated-coast-near-dune.mjs?v=1'):null;
-if(coastSourceDuneModule)coastSourceDuneRelief=coastSourceDuneModule.planCoastSourceDuneRelief({source:coastSourceDuneModule.createCoastDuneResidual(real.terrainOriginEPSG28992),habitat:coastHabitat,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex,existingRelief:simulatedDuneRelief,points:P});
-if(coastNearDuneModule)coastNearDuneRelief=coastNearDuneModule.planCoastNearDune({source:coastSourceDuneModule.createCoastDuneResidual(real.terrainOriginEPSG28992),habitat:coastHabitat,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex,existingRelief:simulatedDuneRelief,farRelief:coastSourceDuneRelief});
+const coastDuneSource=coastSourceDuneModule?.createCoastDuneResidual(real.terrainOriginEPSG28992)??null;
+if(coastSourceDuneModule)coastSourceDuneRelief=coastSourceDuneModule.planCoastSourceDuneRelief({source:coastDuneSource,habitat:coastHabitat,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex,existingRelief:simulatedDuneRelief,points:P});
+if(coastNearDuneModule)coastNearDuneRelief=coastNearDuneModule.planCoastNearDune({source:coastDuneSource,habitat:coastHabitat,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex,existingRelief:simulatedDuneRelief,farRelief:coastSourceDuneRelief});
 if (FRANCE_QA) {
   // The full-route French candidate is streamed around the rider, never allocated as a route-wide raster.
   terrain = new THREE.Group(); terrain.visible=false;
