@@ -2,7 +2,7 @@
 // A single shared vertex-colour material and six meshes match the old draw count.
 // No new models are fetched and no world position, collision or wildlife schedule changes.
 const COATS=[{wool:0xe6ddc9,head:0x514b43,ear:0x65594e,leg:0x60594d},{wool:0xe8e5da,head:0xaaa18e,ear:0x927c70,leg:0x80796b},{wool:0xc9c4b5,head:0x433f37,ear:0x655a4e,leg:0x504b43}];
-function packed(T,parts){const ps=[],ns=[],cs=[],idx=[];for(const p of parts){
+export function packed(T,parts){const ps=[],ns=[],cs=[],idx=[];for(const p of parts){
  const g=p.shape==='box'?new T.BoxGeometry(1,1,1):p.shape==='leg'?new T.CylinderGeometry(.80,1,1,8):new T.SphereGeometry(1,p.seg??12,p.rows??8),pos=g.attributes.position;
  if(p.wool){for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),n=1+.040*Math.sin(16*x+13*y)*Math.cos(15*z-9*y)+.027*Math.sin(27*z-22*x+17*y);pos.setXYZ(i,x*n,y*n,z*n);}pos.needsUpdate=true;g.computeVertexNormals();}
  g.scale(...p.scale);if(p.rx)g.rotateX(p.rx);if(p.rz)g.rotateZ(p.rz);if(p.ry)g.rotateY(p.ry);g.translate(...p.at);

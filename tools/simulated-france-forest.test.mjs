@@ -42,3 +42,20 @@ test('generic source replacement only rejects actually overlapping trees/houses;
  // Exclusion callback represents actual new crowns near a single half of the route.
  const r=mountSimulatedScenery(THREE,mergeGeometries,new THREE.Scene(),{...args,sourceForestExcludes:(_x,z)=>z>0});assert(r.stats.sourceForestSuppressed.trees>0);const v=new THREE.Vector3(),mat=new THREE.Matrix4();r.group.updateMatrixWorld(true);r.group.traverse(o=>{if(!o.isInstancedMesh||!['pine','broad','house'].includes(o.userData.sceneryType))return;for(let i=0;i<o.count;i++){o.getMatrixAt(i,mat);v.setFromMatrixPosition(mat).applyMatrix4(o.matrixWorld);assert(v.z<=0);}});
 });
+
+test('near tree anchors match tiled fallback positions, including negative world coordinates',()=>{
+ const trees=[],kinds=new Set();
+ const points=Array.from({length:250},(_,i)=>({x:i*8-1300,z:-510}));
+ const model=mountSimulatedScenery(THREE,mergeGeometries,new THREE.Scene(),{
+  points,nearest:()=>null,ground:()=>700,region:'france',detail:30,
+  nearTreeLOD:{addEntry:entry=>trees.push(entry)},roadsideDetail:{add:(_,kind)=>kinds.add(kind)}
+ });
+ assert.ok(trees.length>10&&kinds.has('scrub'));
+ model.group.updateMatrixWorld(true);
+ for(const {mesh,index,worldPosition} of trees){
+  const matrix=new THREE.Matrix4();
+  mesh.getMatrixAt(index,matrix);
+  const position=new THREE.Vector3().setFromMatrixPosition(matrix).applyMatrix4(mesh.matrixWorld);
+  assert.ok(position.distanceTo(new THREE.Vector3(...worldPosition))<.001);
+ }
+});

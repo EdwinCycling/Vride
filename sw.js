@@ -1,6 +1,6 @@
-const CACHE = 'icsa-shell-v366';
+const CACHE = 'icsa-shell-v367';
 const SHELL = [
-  '/assets/roadside-detail.mjs?v=1', '/assets/roadside-sculpt.mjs?v=1',
+  '/assets/roadside-detail.mjs?v=2', '/assets/roadside-sculpt.mjs?v=2',
   '/assets/landscape-sky.js?v=4',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=31', '/locales.json?v=38',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
@@ -56,7 +56,7 @@ const SHELL = [
   '/assets/simulated-sella-valley-fit.mjs?v=1',
   '/assets/simulated-sella-conifer.mjs?v=1',
   '/assets/simulated-scenery.mjs?v=2',
-  '/assets/simulated-scenery.mjs?v=3',
+  '/assets/simulated-scenery.mjs?v=4',
   '/assets/simulated-france-forest.mjs?v=1',
   '/assets/simulated-france-forest-source.mjs?v=1',
   '/assets/simulated-coast-harbour.mjs?v=1',
@@ -400,7 +400,7 @@ const SHELL = [
   '/assets/world-landscape-art.js?v=4',
   '/assets/landscape-habitats.js?v=4',
   '/assets/near-tree-lod.mjs',
-  '/assets/near-tree-lod.mjs?v=5',
+  '/assets/near-tree-lod.mjs?v=6',
   '/assets/world-landscape-art.js?v=5',
   '/assets/near-tree-pine-spray.png',
   '/assets/near-tree-broadleaf-spray.png',
@@ -463,6 +463,7 @@ const SHELL = [
   '/assets/ride-roadside-life.js?v=12',
   '/assets/ride-roadside-life.js?v=13',
   '/assets/ride-roadside-life.js?v=14',
+  '/assets/ride-roadside-life.js?v=15', '/assets/sheep-visual-kit.mjs?v=2',
   '/assets/roadside-human-lod.mjs?v=2',
   '/assets/sheep-visual-kit.mjs?v=1',
   '/assets/ride-wildlife-crossing.js?v=2',

@@ -29,7 +29,11 @@ function leaf(dst,p,major,minor,thick,axis,tint,spin){const u=norm(axis),r=norm(
 // Small curved branch-local sprigs baked from actual CC0 pine needle geometry.
 function twigSpray(dst,p,major,minor,axis,spin,exposure,broad){
  const u=norm(axis),r=norm(cross(u,Math.abs(u[1])>.9?[1,0,0]:[0,1,0])),t=norm(cross(u,r)),v=add(mul(r,Math.cos(spin)),mul(t,Math.sin(spin))),w=norm(cross(u,v)),off=dst.p.length/3;
- for(let k=0;k<3;k++)for(let j of [-1,1]){const f=k*.5,p0=add(p,add(mul(u,(f-.43)*major*2.7),add(mul(v,j*minor*1.9),mul(w,k===1?.06:0))));dst.p.push(...p0);dst.uv.push((j+1)/2,f);
+ // Direct writes avoid temporary vectors for every vertex.
+ for(let k=0;k<3;k++)for(let j=-1;j<=1;j+=2){
+   const f=k*.5,long=(f-.43)*major*2.7,wide=j*minor*1.9,bend=k===1?.06:0;
+   for(let axis=0;axis<3;axis++)dst.p.push(p[axis]+u[axis]*long+v[axis]*wide+w[axis]*bend);
+   dst.uv.push((j+1)/2,f);
    // Cooler occluded bases, warm new growth at the exposed ends of a spray.
    const light=exposure*(.76+.42*f);
    dst.col.push(light*(broad ? .58+.66*exposure : .50+.30*exposure),
@@ -39,7 +43,7 @@ function twigSpray(dst,p,major,minor,axis,spin,exposure,broad){
 }
 function geometry(THREE,b){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.col,3));g.setIndex(b.i);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;}
 export function buildNearTreeGeometry(THREE,kind,variant=0){if(!KIND.includes(kind))throw Error('Unknown near tree type');const R=randFor(hash((KIND.indexOf(kind)+1)*137113+variant*13951)),wood=buf(),fol=buf(),bark=[.76,.70,.61],H=kind==='broadleaf'?10.5+(R()-.5)*.8:kind==='pine'?10.9+(R()-.5)*.7:11+(R()-.5)*.8;
- const lean=[(R()-.5)*.55,H,(R()-.5)*.52],stem=t=>[lean[0]*t*t,H*t,lean[2]*t*t],branch=(a,b,ra,rb)=>tube(wood,a,b,ra,rb,bark,7);
+ const lean=[(R()-.5)*.55,H,(R()-.5)*.52],stem=t=>[lean[0]*t*t,H*t,lean[2]*t*t],branch=(a,b,ra,rb)=>tube(wood,a,b,ra,rb,bark,ra<.10?5:7);
  const rootRad=kind==='broadleaf'?.29:kind==='pine'?.22:.18;let a=stem(0);a[1]=-.22;for(let i=1;i<=12;i++){const t=i/12,b=stem(t),ra=rootRad*Math.pow(1-(i-1)/12,.77)+.013,rb=rootRad*Math.pow(1-t,.77)+.011;branch(a,b,ra,rb);a=b;}
  // Stable subtle root flares, broken bark and irregular bifurcating branches.
  for(let j=0;j<6;j++){const ang=j*Math.PI/3+R()*.38;branch([Math.cos(ang)*rootRad*1.6,-.13,Math.sin(ang)*rootRad*1.6],stem(.075),rootRad*.43,rootRad*.15);}
@@ -51,7 +55,10 @@ export function buildNearTreeGeometry(THREE,kind,variant=0){if(!KIND.includes(ki
     const height=clamp(c[1]/H,0,1);
     const edge=clamp(Math.hypot(c[0],c[2])/3,0,1);
     const exposure=.26+.55*height+.35*edge+.31*z+(shade-.93);
-    twigSpray(fol,c,m,w,dir,R()*Math.PI*2,clamp(exposure,.32,1.52),kind==='broadleaf');
+    // Consume the same seed even for thinned sprays to keep branch shapes stable.
+    const spin=R()*Math.PI*2;
+    if(i%5===3)continue;
+    twigSpray(fol,c,m*1.11,w*1.11,dir,spin,clamp(exposure,.32,1.52),kind==='broadleaf');
    }else leaf(fol,c,m,w,th,dir,tint,R()*Math.PI*2);}
  };
  if(kind==='broadleaf'){

@@ -2095,7 +2095,7 @@ import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './asset
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife } from './assets/ride-roadside-life.js?v=14';
+import { createRoadsideLife } from './assets/ride-roadside-life.js?v=15';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=3';
@@ -2167,8 +2167,8 @@ import {softenTuscanGatewayEscarpment} from './assets/tuscan-gateway-escarpment.
 import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs';
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
-import { createRoadsideDetail } from './assets/roadside-detail.mjs?v=1';
-import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=5';
+import { createRoadsideDetail } from './assets/roadside-detail.mjs?v=2';
+import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=6';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=5';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -5143,7 +5143,7 @@ if (WORLD_ROUTE) {
 }
 let updateSimulatedScenery=()=>{}, simulatedWeatherShelter=()=>false;
 if(SIM_ROUTE){
-  const scenery=await import('./assets/simulated-scenery.mjs?v=3'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
+  const scenery=await import('./assets/simulated-scenery.mjs?v=4'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
   const plan=structures.planSimulatedBridges(rows,meshH);
   const rowAt=p=>Math.round(simulatedStations.rowAtStation(p.segmentProgressMeters));
   // Derived cross-slope support is enabled only on the browser-verified Huez route family.
@@ -5215,7 +5215,7 @@ if(SIM_ROUTE){
   const franceForestPlan=franceForestModule?.planSimulatedFranceForest({origin:real.terrainOriginEPSG2154,points:P,ground:meshH,grid:harbourWaterGrid,cut:simulatedCutIndex,protectedRects:[glandonFullModule?.glandonFullWaterBounds(grandMaisonWaterPlan)].filter(Boolean),detail:settings.graphicsDetail,clearance:(x,z,padding)=>outsideCut(x,z,padding)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)})??null;
   const franceForest=franceForestPlan?franceForestModule.mountSimulatedFranceForest(THREE,scene,franceForestPlan):null;
   if(franceForest){$('credit').append(document.createTextNode(' | IGN BD TOPO zone_de_vegetation, Licence Ouverte 2.0 (representative trees)'));addEventListener('pagehide',event=>{if(!event.persisted)franceForest.dispose();});}
-  const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:P,nearest:index.nearest,ground:meshH,sourceForestExcludes:franceForestPlan?.excludes??null,
+  const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:P,nearest:index.nearest,ground:meshH,nearTreeLOD,roadsideDetail,sourceForestExcludes:franceForestPlan?.excludes??null,
     region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
   updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);franceForest?.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);duneGrass?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
   if(testTrainerEnabled&&franceForest)window.vrideSimulatedFranceForestQa=()=>({stats:franceForest.stats,regions:franceForestPlan.regions,genericSuppressed:landscape.stats.sourceForestSuppressed});
@@ -6618,6 +6618,18 @@ function grassTex() {
     g.fillStyle = gr; g.beginPath(); g.moveTo(x - w / 2, 256);
     g.quadraticCurveTo(x + lean * 0.3, 256 - h * 0.6, x + lean, 256 - h);
     g.quadraticCurveTo(x + lean * 0.3 + w * 0.4, 256 - h * 0.6, x + w / 2, 256); g.fill();
+    // Highlight the fold and add fine seed heads on the tallest stems.
+    g.strokeStyle='rgba(232,222,127,.56)';g.lineWidth=1.3;
+    g.beginPath();g.moveTo(x,256);g.quadraticCurveTo(x+lean*.3,256-h*.6,x+lean,256-h);g.stroke();
+    if(h>198){
+      g.save();g.translate(x+lean,256-h);g.rotate(lean/h);
+      g.fillStyle='#c9b56b';
+      for(let j=0;j<7;j++){
+        const side=j%2?1:-1;
+        g.beginPath();g.ellipse(side*2.2,3+j*3,1.7,4.4,side*.54,0,Math.PI*2);g.fill();
+      }
+      g.restore();
+    }
   }
   // Small meadow flowers break up the repeated green grass texture at riding distance.
   const flowerPatches = WORLD_ROUTE ? (worldStartOnForestTrail ? 18 : 10) : 42;
@@ -7091,8 +7103,15 @@ reportBootProgress('trees', 84, 'Planting trees');
   folGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   folGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   folGeo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  // Keep the cheaper distant crowns shaded between close tree batches.
+  const crownColors=[];
+  for(let i=1;i<pos.length;i+=3){
+    const t=Math.min(1,Math.max(0,pos[i]/10.8));
+    crownColors.push(.55+.75*t,.68+.53*t,.81+.16*t);
+  }
+  folGeo.setAttribute('color',new THREE.Float32BufferAttribute(crownColors,3));
   folGeo.setIndex(idx);
-  const folMat = new THREE.MeshStandardMaterial({ map: treeMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
+  const folMat = new THREE.MeshStandardMaterial({ map: treeMap, vertexColors:true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
   folMat.onBeforeCompile = s => {
     s.uniforms.uTime = uTime;
     s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -7383,6 +7402,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   ]);
   if (worldShrubs.length) {
     const shrubs=new THREE.InstancedMesh(shrubClusterGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.94,vertexColors:true}),worldShrubs.length);
+    roadsideDetail.add(shrubs,'shrub');
     worldShrubs.forEach(([x,y,z,size,color],i)=>{q.setFromAxisAngle(up,rnd()*6.283);shrubs.setMatrixAt(i,m4.compose(ps.set(x,y-0.06,z),q,sc.set(size,size*.85,size*.92)));shrubs.setColorAt(i,col.setRGB(Math.min(1,color[0]*(.93+rnd()*.12)),Math.min(1,color[1]*(.93+rnd()*.12)),Math.min(1,color[2]*(.93+rnd()*.12))));});
     shrubs.castShadow=true; shrubs.receiveShadow=true; shrubs.frustumCulled=false; shrubs.userData.maxInstanceCount=worldShrubs.length;
     scene.add(shrubs); sceneryLodTargets.push({ mesh: shrubs, maxCount: worldShrubs.length, kind: 'scenery' });
@@ -7396,6 +7416,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   }
   if (worldFlowers.length) {
     const flowers=new THREE.InstancedMesh(wildflowerGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.88,vertexColors:true}),worldFlowers.length);
+    roadsideDetail.add(flowers,'flower');
     worldFlowers.forEach(([x,y,z,size,color],i)=>{q.setFromAxisAngle(up,rnd()*6.283);flowers.setMatrixAt(i,m4.compose(ps.set(x,y+0.015,z),q,sc.set(size,size,size)));flowers.setColorAt(i,col.setRGB(Math.min(1,color[0]*(.92+rnd()*.12)),Math.min(1,color[1]*(.92+rnd()*.12)),Math.min(1,color[2]*(.92+rnd()*.12))));});
     flowers.castShadow=false; flowers.receiveShadow=false; flowers.frustumCulled=false; flowers.userData.maxInstanceCount=worldFlowers.length;
     scene.add(flowers); sceneryLodTargets.push({ mesh: flowers, maxCount: worldFlowers.length, kind: 'scenery' });
@@ -7403,6 +7424,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   if (pineShrubs.length) {
     const bushMat = new THREE.MeshStandardMaterial({ color: 0x4b6d41, roughness: 0.95, vertexColors: true });
     const bushes = new THREE.InstancedMesh(shrubClusterGeo, bushMat, pineShrubs.length);
+    roadsideDetail.add(bushes,'shrub');
     const bushScale = new V3(), bushPosition = new V3(), bushColor = new THREE.Color();
     for (let i = 0; i < pineShrubs.length; i++) {
       const [x, y, z, size] = pineShrubs[i], qBush = new THREE.Quaternion().setFromAxisAngle(up, rnd() * 6.283);
@@ -7544,6 +7566,7 @@ reportBootProgress('trees', 84, 'Planting trees');
     }
     if (vergeShrubs.length) {
       const shrubs = new THREE.InstancedMesh(shrubClusterGeo, new THREE.MeshStandardMaterial({ color: 0x5c793b, roughness: 0.94, vertexColors: true }), vergeShrubs.length);
+      roadsideDetail.add(shrubs,'shrub');
       vergeShrubs.forEach(([x, y, z, size], idx) => {
         q.setFromAxisAngle(up, rnd() * 6.283);
         shrubs.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.06, z), q, sc.set(size * 1.05, size * (0.78 + rnd() * 0.28), size * 0.95)));
