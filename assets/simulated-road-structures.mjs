@@ -51,7 +51,7 @@ export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters
   for(let i=0;i<points.length;i++){
    const p=points[i],r=rights[i],base=shoulderAtRow?.(i)??4.05,x=p.x+r.x*sign*base,z=p.z+r.z*sign*base;
    const rise=Math.max(0,ground(x,z)-p.y);
-   let width=base+(narrowProtectedAtRow?.(i)?0:Math.min(14,rise*1.35));
+   let width=base+(narrowProtectedAtRow?.(i)?Math.min(Math.max(0,3.2-base),rise*2.7):Math.min(14,rise*1.35));
    const station=stationAtRow(i);
    while(width>base+.01){
     const near=nearest(p.x+r.x*sign*width,p.z+r.z*sign*width,width+2);
@@ -136,7 +136,7 @@ export function simulatedCutRimTriangles(innerA,innerB,outerA,outerB,ground,grid
  const parts=simulatedCutRimSections(innerA,innerB,outerA,outerB,ground,grid);
  return [[innerA,innerB,outerA],...parts.map(([,,a,b])=>[innerB,b,a])];
 }
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null,shoulderAtRow=null,pavementAtRow=null}={}){
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null,shoulderAtRow=null,pavementAtRow=null,rimGridAtRow=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,outerAt=i=>shoulderAtRow?.(i)??outer,innerAt=i=>pavementAtRow?pavementAtRow(i)-.02:inner,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
@@ -237,7 +237,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
      p0.y=y(ba,gp,t0,softA);q0.y=y(bb,gq,t0,softB);p1.y=y(ba,gp,t1,softA);q1.y=y(bb,gq,t1,softB);
      if(softA>.001||softB>.001)roundedCuts++;
      if(fill||gp>ba.y-.075||gq>bb.y-.075||Math.hypot(a.x-ba.x,a.z-ba.z)>.1||Math.hypot(b.x-bb.x,b.z-bb.z)>.1){
-      const grid=fill?fillGrid:rimGrid,type=fill?'fill':'wall',faces=n===2&&grid?simulatedCutRimTriangles(p0,q0,p1,q1,ground,grid):null,vertical=Math.hypot(a.x-ba.x,a.z-ba.z)<.1;
+      const grid=fill?fillGrid:(rimGridAtRow?.(i)??rimGrid),type=fill?'fill':'wall',faces=n===2&&grid?simulatedCutRimTriangles(p0,q0,p1,q1,ground,grid):null,vertical=Math.hypot(a.x-ba.x,a.z-ba.z)<.1;
       if(faces&&faces.length>2){
        // Preserve the original first triangle and fan only the original
        // second triangle from its inside corner. This is exactly the same
