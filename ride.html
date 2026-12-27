@@ -3202,7 +3202,11 @@ const franceFilletModule=SIM_ROUTE&&real.terrainOriginEPSG2154&&/^(sim-glandon-n
 let franceFilletPlan=null;
 if(franceFilletModule){try{const ground=franceFilletModule.makeFranceRenderGround(real,demH,activeGraphicsProfile.terrainDensity),p=franceFilletModule.planCanonicalGlandonFillets(real.road,real.stations,{ground,origin:real.terrainOriginEPSG2154,id:SIM_ROUTE_ID});if(p?.stats.accepted&&p.laneContact.missing===0)franceFilletPlan=p;}catch(e){if(testTrainerEnabled)document.documentElement.dataset.franceFilletFailure=String(e?.message??e);}}
 if(testTrainerEnabled&&franceFilletPlan)document.documentElement.dataset.franceFillets=JSON.stringify({...franceFilletPlan.stats,protection:franceFilletPlan.protection,envelope:franceFilletPlan.envelope,laneContact:franceFilletPlan.laneContact,sourceProfileUnchanged:true});
-const simFilletPlan=coastFilletPlan??sellaFilletPlan??franceFilletPlan;
+const croixRoundaboutModule=testTrainerEnabled&&localTestParams?.get('qaCroixRoundabout')==='on'&&franceFilletPlan&&['sim-marmotte-croix','sim-reverse-marmotte-croix'].includes(SIM_ROUTE_ID)?await import('./assets/simulated-croix-roundabout-owner.mjs?v=1'):null;
+const croixRoundaboutOwner=croixRoundaboutModule?.planCroixRoundaboutPhysicalOwner(real,franceFilletPlan,SIM_ROUTE_ID)??null;
+const croixOwnerSpan=i=>!!croixRoundaboutOwner&&i>=croixRoundaboutOwner.physicalPatch.startSpan&&i<=croixRoundaboutOwner.physicalPatch.endSpan;
+const croixOwnerLateralY=(p,r,i,lane)=>croixRoundaboutModule?.roundaboutCrossSlope(p.x,p.z,r.x,r.z,lane,croixRoundaboutOwner?.planeWeight[i]??0)??0;
+const simFilletPlan=coastFilletPlan??sellaFilletPlan??croixRoundaboutOwner??franceFilletPlan;
 const N = simFilletPlan?simFilletPlan.points.length:smoothSourceRibbon?smoothSourceRibbon.renderRows:SIM_ROUTE || QA_SELLA || FRANCE_QA || CROIX ? ctrl.length : TELEGRAPHE ? telegrapheModule.TELEGRAPHE_ROWS : PORDOI || HOEK_F1 || BOURG ? ctrl.length : joined ? joined.points.length : Math.max(2, Math.floor(LEN / (WORLD_ROUTE ? 3 : 1.5)));
 const P = simFilletPlan?simFilletPlan.points.map(p=>new V3(...p)):smoothSourceRibbon?smoothSourceRibbon.points.map(p=>new V3(...p)):SIM_ROUTE || QA_SELLA || FRANCE_QA || CROIX || PORDOI || HOEK_F1 || BOURG ? ctrl : joined ? joined.points : WORLD_ROUTE
   ? Array.from({ length: N }, (_, i) => { const sample = worldRouteRuntime.sampleAt(LEN * i / (N - 1)); return new V3(sample.x, sample.y, sample.z); })
@@ -3210,7 +3214,8 @@ const P = simFilletPlan?simFilletPlan.points.map(p=>new V3(...p)):smoothSourceRi
 const T = joined ? joined.tangents : P.map((_, i) => new V3().subVectors(P[RIBBON_LOOP ? (i + 1) % N : Math.min(N - 1, i + 1)], P[RIBBON_LOOP ? (i - 1 + N) % N : Math.max(0, i - 1)]).normalize());
 if(SIM_LOOP){const seam=new V3().subVectors(P[1],P[N-2]).normalize();T[0].copy(seam);T[N-1].copy(seam);}
 if (TELEGRAPHE) T[106].subVectors(P[107],P[106]).normalize();
-const R = joined ? joined.rights : T.map(t => new V3(-t.z, 0, t.x).normalize());
+const R = joined ? joined.rights : croixRoundaboutOwner?croixRoundaboutOwner.rights.map(([x,z])=>new V3(x,0,z)):T.map(t => new V3(-t.z, 0, t.x).normalize());
+if(croixRoundaboutOwner)for(let i=0;i<N;i++){const t=T[i],r=R[i],horizontal=Math.hypot(t.x,t.z);t.set(r.z*horizontal,t.y,-r.x*horizontal).normalize();}
 const trackVisuals = TRACK_ROUTE ? createOneKmTrackVisuals(THREE, curve) : null;
 let mountainPassSeries = null; // Only the two rides with registered climb timing receive event scenery.
 
@@ -3233,7 +3238,7 @@ function applyLivePointProfile() {
 applyLivePointProfile();
 
 const simulatedStations=SIM_ROUTE ? real.stations : null;
-const simulatedRenderStations=coastFilletPlan?coastFilletModule.makeCoastRenderStations(coastFilletPlan,simulatedStations):sellaFilletPlan?sellaFilletModule.makeSellaRenderStations(sellaFilletPlan,simulatedStations):franceFilletPlan?franceFilletModule.makeFranceRenderStations(franceFilletPlan,simulatedStations):simulatedStations;
+const simulatedRenderStations=coastFilletPlan?coastFilletModule.makeCoastRenderStations(coastFilletPlan,simulatedStations):sellaFilletPlan?sellaFilletModule.makeSellaRenderStations(sellaFilletPlan,simulatedStations):franceFilletPlan?franceFilletModule.makeFranceRenderStations(croixRoundaboutOwner??franceFilletPlan,simulatedStations):simulatedStations;
 const standaloneGradeAt = !WORLD_ROUTE && (SIM_ROUTE ? simulatedStations.gradeAt : createStandaloneGradeSampler(P, LEN, { loop: LOOP_ROUTE }));
 const gardenaOldGrade = (COURSE === 'gardena') ? createStandaloneGradeSampler(P.slice(0,joined.baseRows),joined.baseLen,{loop:false}) : null;
 const rawGradeAtCourseStation = s => QA_SELLA ? sellaQa.gradeAt(s) : FRANCE_QA ? franceRoute.gradeAt(s) : CROIX ? croixRoute.gradeAt(s) : HOEK_F1 ? hoekSurvey.stations.gradeAt(s) : BOURG ? bourgRoute.gradeAt(s) : (COURSE === 'gardena') ? (s<=joined.baseLen ? gardenaOldGrade(s) : standaloneGradeAt(joined.atRow(s)/(N-1)*LEN)) : standaloneGradeAt(s);
@@ -3271,7 +3276,7 @@ function at(s, out) {
   if(SIM_ROUTE||rawSourceRowAt(s)!==null)out.elevationMeters=sourceElevationAt(s);
   else out.elevationMeters = out.p.y + (PORDOI ? pordoiSurvey.route.elevationOffset : 0);
   out.t.lerpVectors(T[i], T[j], k).normalize();
-  out.r.set(-out.t.z, 0, out.t.x).normalize();
+  if(croixRoundaboutOwner)out.r.lerpVectors(R[i],R[j],k).normalize();else out.r.set(-out.t.z, 0, out.t.x).normalize();
   return out;
 }
 const mkPose = () => ({ p: new V3(), t: new V3(), r: new V3() });
@@ -4288,6 +4293,7 @@ for(let i=0;i<pinnedIndices.length;i++){
 if(totalPinned!==oldGround.coreCount)throw Error('Incomplete old terrain pinning');
 }
 const bourgTiles = BOURG ? bourgModule.makeBourgTiles(THREE,bourgContext,baseMeshH) : [];
+let croixRoundaboutTerrain=null;
 let simulatedGlandonRelief=null,simulatedHuezRelief=null,simulatedSellaRidge=null,simulatedSellaRoadside=null,simulatedSellaEastFlank=null,simulatedSellaNearCutDatum=null;
 let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null,flandersCorridorTerrain=null,coastalReliefTerrain=null,simulatedDuneRelief=null,coastSourceDuneRelief=null,coastNearDuneRelief=null,coastDryWaterMask=null;
 let tuesdaySpiralTerrain=WORLD_TUESDAY?(await import('./assets/tuesday-spiral-terrain.mjs')).buildTuesdaySpiralTerrain({THREE,points:P,rights:R,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},coarseHeightAt:baseMeshH,fbm}):null;
@@ -4304,6 +4310,7 @@ for (let iz = 0, q = 0; iz < TZ; iz++) for (let ix = 0; ix < TG; ix++) {
 // Exact height of the rendered base mesh; scenery uses this shared reference.
 const worldSmoothGrid={heights:H,width:TW,height:TH,originX:X0,originZ:Z0,step:TC};
 function meshH(x,z){
+ if(croixRoundaboutTerrain){const y=croixRoundaboutTerrain.heightAt(x,z);if(y!==null)return y;}
  if(simulatedGlandonRelief){const y=simulatedGlandonRelief.heightAt(x,z);if(y!==null)return y;}
  if(simulatedHuezRelief){const y=simulatedHuezRelief.heightAt(x,z);if(y!==null)return y;}
  if(simulatedSellaRidge){const y=simulatedSellaRidge.heightAt(x,z);if(y!==null)return y;}
@@ -4676,12 +4683,13 @@ const coastCycleSource=coastCycleModule?.createCoastCycleSurface(real.terrainOri
 const coastCycleBridge=coastCycleSource?simulatedStructures.planSimulatedBridges(P,baseMeshH):null;
 const coastCycleRoof=coastCycleSource?simulatedStructures.planSimulatedAutomaticRoofs(P,R,baseMeshH):null;
 const coastCycleWidths=coastCycleSource?coastCycleModule.planCoastCycleWidths(P,coastCycleSource,{excludeAtRow:i=>coastCycleBridge.bridge[i]||coastCycleRoof[i]}):null;
-const coastCycleWidthAtRow=coastCycleWidths?.halfAtRow??null,coastCycleShoulderAtRow=coastCycleWidths?.shoulderAtRow??null,coastCycleNarrowAtRow=coastCycleWidths?.isNarrowAtRow??null;
+const coastCycleWidthAtRow=coastCycleWidths?.halfAtRow??(croixRoundaboutOwner?i=>croixRoundaboutOwner.halfWidths[i]:null),coastCycleShoulderAtRow=coastCycleWidths?.shoulderAtRow??(croixRoundaboutOwner?i=>croixRoundaboutOwner.halfWidths[i]+.55:null),coastCycleNarrowAtRow=coastCycleWidths?.isNarrowAtRow??null;
 const simulatedWidths=SIM_ROUTE?simulatedStructures.planSimulatedCutWidths(P,R,baseMeshH,simulatedRoadIndex.nearest,LEN,simulatedRenderStations.stationAtRow,{loop:SIM_LOOP,shoulderAtRow:coastCycleShoulderAtRow,narrowProtectedAtRow:coastCycleNarrowAtRow}):null;
 const simulatedCutGrid={x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ};
 const sellaRetentionModule=SIM_ROUTE&&real.terrainOriginEPSG25832&&['sim-sellaronda-forward','sim-sellaronda-reverse'].includes(SIM_ROUTE_ID)?await import('./assets/simulated-sella-retain-ground.mjs?v=2'):null;
 const sellaRetention=sellaRetentionModule?.planSellaGroundRetention({id:SIM_ROUTE_ID,points:P,widths:simulatedWidths,grid:simulatedCutGrid,positions:tPos,length:LEN,stationAtRow:simulatedRenderStations.stationAtRow});
-const simulatedCutIndex=simulatedTerrainCut?.makeSimulatedTerrainCutIndex(P,R,{...simulatedCutGrid,widths:simulatedWidths,retainSpan:sellaRetention?.retainSpan});
+const simulatedCutIndex=simulatedTerrainCut?.makeSimulatedTerrainCutIndex(P,R,{...simulatedCutGrid,widths:simulatedWidths,retainSpan:croixRoundaboutOwner?croixOwnerSpan:sellaRetention?.retainSpan});
+if(croixRoundaboutOwner)croixRoundaboutTerrain=croixRoundaboutModule.planCroixRoundaboutGround(croixRoundaboutOwner,simulatedCutGrid,baseMeshH);
 if(testTrainerEnabled&&sellaRetention)document.documentElement.dataset.sellaRetainedGround=JSON.stringify(sellaRetention.stats);
 const harbourWaterModule=SIM_COAST?await import('./assets/simulated-coast-water.mjs?v=1'):null;
 const harbourWaterGrid={x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ};
@@ -4730,7 +4738,7 @@ if (FRANCE_QA) {
     const x1=Math.min(TG,x0+tileSize),z1=Math.min(TZ,z0+tileSize);
     const indices=new Uint32Array((x1-x0)*(z1-z0)*6); let write=0,minY=Infinity,maxY=-Infinity;
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const h=H[z*TW+x];minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
-    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
+    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(croixRoundaboutTerrain?.contains(x,z)||simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
     const geo=new THREE.BufferGeometry();
     for(const name of ['position','normal','uv','color','aMix','aShade']) geo.setAttribute(name,tGeo.getAttribute(name));
     if(simulatedSea)geo.setAttribute('aSimSand',tGeo.getAttribute('aSimSand'));
@@ -4745,6 +4753,7 @@ if (FRANCE_QA) {
 } else {
   terrain=new THREE.Mesh(tGeo,terrainMat); terrain.receiveShadow=true; terrain.castShadow=true;
 }
+if(croixRoundaboutTerrain)croixRoundaboutModule.mountCroixRoundaboutGround(THREE,terrain,terrainMat,croixRoundaboutTerrain,simulatedTerrainCut.makeSimulatedTerrainAppearance(tGeo,simulatedCutGrid),simulatedTerrainCut,P,R,simulatedWidths,croixOwnerSpan);
 if(tuesdaySpiralTerrain)terrain.add(tuesdaySpiralTerrain.mesh(terrainMat));
 if(coastalReliefTerrain)coastalReliefTerrain.mount(terrain,terrainMat,tGeo);
 const glandonTerrainMount=glandonFullPlan?glandonFullModule.mountSimulatedGlandonFullRelativeTerrain(THREE,terrain,terrainMat,tGeo,glandonFullPlan):simulatedGlandonRelief?glandonTerrainModule.mountSimulatedGlandonRelativeTerrain(THREE,terrain,terrainMat,tGeo,simulatedGlandonRelief):null;
@@ -5273,7 +5282,7 @@ if(SIM_ROUTE){
   // Row-based bridge/roof detection remains on the original raw Sella axis.
   // Denser visual fillet rows must never invent a new covered/bridge span.
   let sellaAutomaticRoofRows=null,sellaSourceRowAt=null,sellaSourceNearest=null;
-  if(sellaFilletPlan||franceFilletPlan){const chosen=sellaFilletPlan??franceFilletPlan,rawRights=sellaFilletPlan?sellaFilletModule.sellaRawRights(real.road,SIM_LOOP):franceFilletModule.franceRawRights(real.road,false),mapMask=sellaFilletPlan?sellaFilletModule.mapSellaRawMask:franceFilletModule.mapFranceRawMask,rawBridge=structures.planSimulatedBridges(ctrl,meshH),rawRoof=structures.planSimulatedAutomaticRoofs(ctrl,rawRights,meshH);sellaSourceRowAt=i=>simulatedStations.rowAtStation(simulatedRenderStations.stationAtRow(i));const actualBridge=plan.bridge,actualRoof=structures.planSimulatedAutomaticRoofs(P,R,meshH);plan.bridge=mapMask(rawBridge.bridge,simulatedStations,chosen.renderStations);sellaAutomaticRoofRows=mapMask(rawRoof,simulatedStations,chosen.renderStations);sellaSourceNearest=makeRoadIndex(ctrl.map((p,i)=>({x:p.x,y:p.y,z:p.z,segmentId:'simulated',segmentProgressMeters:simulatedStations.stationAtRow(i)}))).nearest;if(testTrainerEnabled)document.documentElement.dataset[sellaFilletPlan?'sellaFilletStructure':'franceFilletStructure']=JSON.stringify({rawBridgeRows:rawBridge.bridge.reduce((n,x)=>n+x,0),renderBridgeRows:plan.bridge.reduce((n,x)=>n+x,0),rawRoofRows:rawRoof.reduce((n,x)=>n+x,0),renderRoofRows:sellaAutomaticRoofRows.reduce((n,x)=>n+x,0),unmappedBridgeRows:actualBridge.reduce((n,x,i)=>n+(x!==plan.bridge[i]),0),unmappedRoofRows:actualRoof.reduce((n,x,i)=>n+(x!==sellaAutomaticRoofRows[i]),0)});}
+  if(sellaFilletPlan||franceFilletPlan){const chosen=sellaFilletPlan??croixRoundaboutOwner??franceFilletPlan,rawRights=sellaFilletPlan?sellaFilletModule.sellaRawRights(real.road,SIM_LOOP):franceFilletModule.franceRawRights(real.road,false),mapMask=sellaFilletPlan?sellaFilletModule.mapSellaRawMask:franceFilletModule.mapFranceRawMask,rawBridge=structures.planSimulatedBridges(ctrl,meshH),rawRoof=structures.planSimulatedAutomaticRoofs(ctrl,rawRights,meshH);sellaSourceRowAt=i=>simulatedStations.rowAtStation(simulatedRenderStations.stationAtRow(i));const actualBridge=plan.bridge,actualRoof=structures.planSimulatedAutomaticRoofs(P,R,meshH);plan.bridge=mapMask(rawBridge.bridge,simulatedStations,chosen.renderStations);sellaAutomaticRoofRows=mapMask(rawRoof,simulatedStations,chosen.renderStations);sellaSourceNearest=makeRoadIndex(ctrl.map((p,i)=>({x:p.x,y:p.y,z:p.z,segmentId:'simulated',segmentProgressMeters:simulatedStations.stationAtRow(i)}))).nearest;if(testTrainerEnabled)document.documentElement.dataset[sellaFilletPlan?'sellaFilletStructure':'franceFilletStructure']=JSON.stringify({rawBridgeRows:rawBridge.bridge.reduce((n,x)=>n+x,0),renderBridgeRows:plan.bridge.reduce((n,x)=>n+x,0),rawRoofRows:rawRoof.reduce((n,x)=>n+x,0),renderRoofRows:sellaAutomaticRoofRows.reduce((n,x)=>n+x,0),unmappedBridgeRows:actualBridge.reduce((n,x,i)=>n+(x!==plan.bridge[i]),0),unmappedRoofRows:actualRoof.reduce((n,x,i)=>n+(x!==sellaAutomaticRoofRows[i]),0)});}
   const rowAt=p=>Math.round(simulatedRenderStations.rowAtStation(p.segmentProgressMeters));
   // Derived cross-slope support is enabled only on the browser-verified Huez route family.
   const huezEdgeSupport=/^sim-huez-classic-rifnel-(forward|reverse)$/.test(SIM_ROUTE_ID),downhillShoulderFills=new Map(),downhillFillAt=(i,side)=>{
@@ -5282,7 +5291,7 @@ if(SIM_ROUTE){
   };
   const supports=buildStelvioRoadSupports({samples:rows,index,groundHeight:meshH,additionalIds:['simulated'],pavementAtStation:coastCycleWidths?s=>coastCycleWidthAtRow(Math.round(simulatedRenderStations.rowAtStation(s))):null,
     subMeterContactIds:['simulated'],pavementVisible:(a,b)=>{
-      const i=rowAt(a),j=rowAt(b);if(!huezEdgeSupport)return !plan.bridge[i]&&!plan.bridge[j]&&Math.max(plan.gaps[i],plan.gaps[j])>.15;
+      const i=rowAt(a),j=rowAt(b);if(croixOwnerSpan(i)||croixOwnerSpan(j-1))return false;if(!huezEdgeSupport)return !plan.bridge[i]&&!plan.bridge[j]&&Math.max(plan.gaps[i],plan.gaps[j])>.15;
       if(!structures.simulatedEarthSupportSpan(P,R,meshH,plan,i,j))return false;
       return Math.max(plan.gaps[i],plan.gaps[j])>.15 || (j===i+1&&!!(downhillFillAt(i,-1)||downhillFillAt(i,1)));
     }});
@@ -5313,7 +5322,7 @@ if(SIM_ROUTE){
   const sellaCutScoped=SIM_ROUTE&&!XMAS&&real?.simulation?.region==='sellaronda'&&Array.isArray(real.terrainOriginEPSG25832)&&real.terrainOriginEPSG25832.length===2&&real.terrainOriginEPSG25832.every((v,i)=>Number.isFinite(v)&&Math.abs(v-[716527.4756763623,5155429.7860590685][i])<.001);
   const sellaCutModule=sellaCutScoped?await import('./assets/simulated-sella-cut-surface.mjs?v=1'):null;
   const sellaCutSurface=sellaCutModule?.createSellaCutSurface()??null;
-  const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{cutSurfaceTreatment:franceCutSurface??sellaCutSurface,tunnelSourceGuard,openRoadSourceGuard,automaticRoofRows:sellaAutomaticRoofRows,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,shoulderAtRow:coastCycleShoulderAtRow,pavementAtRow:coastCycleWidthAtRow,rimGridAtRow:coastCycleWidths?i=>coastCycleNarrowAtRow(i)?simulatedCutGrid:null:simulatedSellaNearCutDatum?(i,side)=>simulatedSellaNearCutDatum.rimGridAtRow(i,simulatedWidths,side):null,
+  const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{cutSurfaceTreatment:franceCutSurface??sellaCutSurface,tunnelSourceGuard,openRoadSourceGuard,automaticRoofRows:sellaAutomaticRoofRows,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,shoulderAtRow:coastCycleShoulderAtRow,pavementAtRow:coastCycleWidthAtRow,rimGridAtRow:coastCycleWidths?i=>coastCycleNarrowAtRow(i)?simulatedCutGrid:null:simulatedSellaNearCutDatum?(i,side)=>simulatedSellaNearCutDatum.rimGridAtRow(i,simulatedWidths,side):null,skipSpanAt:croixRoundaboutOwner?croixOwnerSpan:null,
     terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,fillGrid:huezEdgeSupport?{x0:X0,z0:Z0,step:TC}:null,downhillFill:huezEdgeSupport?downhillFillAt:null,rimGrid:SIM_ROUTE&&(real.terrainOriginEPSG2154||sellaCutScoped)?{x0:X0,z0:Z0,step:TC}:null,safeCutNormals:SIM_ROUTE&&(!!real.terrainOriginEPSG25832||!!real.terrainOriginEPSG2154||SIM_COAST),onCutFace:duneFacePlan?.onFace,cutRoundness:duneCover?(x,z)=>.84*(1-smooth(68,120,Math.hypot(x-duneCover.center[0],z-duneCover.center[1]))):null});
   if(testTrainerEnabled&&sellaCutSurface)window.vrideSellaCutSurfaceQa=value=>{if(Number.isFinite(value))sellaCutSurface.enabled.value=Math.max(0,Math.min(1,value));return {...sellaCutSurface.stats,enabled:sellaCutSurface.enabled.value,cutCount:cuts.cutCount,tunnelCount:cuts.tunnelCount};};
 
@@ -5699,23 +5708,25 @@ reportBootProgress('terrain-ready', 63, 'Finishing the landscape');
 reportBootProgress('road-build', 67, 'Building the road');
 const TILES = Math.round(LEN / 12);
 const sellaRoadVisualY=(p,r,lane)=>{const h=sellaFineTerrainAt(p.x+r.x*lane,p.z+r.z*lane);return (Number.isFinite(h)?h:p.y)+.15;};
-function strip(offA, dyA, offB, dyB, uA, uB, vTiles, halfWidthAtRow, relativeWidth=false) {
+function strip(offA, dyA, offB, dyB, uA, uB, vTiles, halfWidthAtRow, relativeWidth=false,physicalMain=false) {
   const rows=roadStripRows(P,RIBBON_LOOP), spans=rows-1;
-  const pos = new Float32Array(rows * 6), uv = new Float32Array(rows * 4), idx = new Uint32Array(spans * 6);
+  const patch=physicalMain?croixRoundaboutOwner?.physicalPatch:null,extra=patch?patch.triangles.length*3:0;
+  const pos = new Float32Array(rows * 6+extra*3), uv = new Float32Array(rows * 4+extra*2), idx = new Uint32Array(spans * 6+extra);let write=0;
   for (let i = 0; i < rows; i++) {
     const j = i % N, p = P[j], r = R[j];
     const halfWidth=halfWidthAtRow?.(j);
     const a=halfWidth===undefined ? offA : relativeWidth?offA+Math.sign(offA)*(halfWidth-3.5):-halfWidth, b=halfWidth===undefined ? offB : relativeWidth?offB+Math.sign(offB)*(halfWidth-3.5):halfWidth;
-    const ya=QA_SELLA?sellaRoadVisualY(p,r,a):p.y,yb=QA_SELLA?sellaRoadVisualY(p,r,b):p.y;
+    const ya=QA_SELLA?sellaRoadVisualY(p,r,a):p.y+croixOwnerLateralY(p,r,j,a),yb=QA_SELLA?sellaRoadVisualY(p,r,b):p.y+croixOwnerLateralY(p,r,j,b);
     pos.set([p.x + r.x * a, ya + dyA, p.z + r.z * a, p.x + r.x * b, yb + dyB, p.z + r.z * b], i * 6);
     const v=sellaFilletPlan?sellaFilletModule.sellaStationTextureV(simulatedRenderStations,j,vTiles):franceFilletPlan?franceFilletModule.franceStationTextureV(simulatedRenderStations,j,vTiles):i/spans*vTiles;
     uv.set([uA,v,uB,v],i*4);
-    if (i < spans) idx.set([2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2], i * 6);
+    if (i < spans&&!croixOwnerSpan(i)){idx.set([2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2],write);write+=6;}
   }
+  if(patch){let k=rows*2;for(const {vertices:t} of patch.triangles){for(const v of t){pos.set([v.x,v.y,v.z],3*k);uv.set([v.u,v.v],2*k);idx[write++]=k++;}}}
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.setIndex(new THREE.BufferAttribute(idx.subarray(0,write), 1));
   g.computeVertexNormals();
   return g;
 }
@@ -5826,8 +5837,8 @@ const surveyedRoadHalfWidthAtRow = coastCycleWidthAtRow??(SCHELPENDAAL ? i => ho
 const standaloneRoadSteps=roadStripRows(P,RIBBON_LOOP)-1;
 const standaloneRideSurface=CROIX ? croixModule.makeCroixContact(croixRoute) : PORDOI ? pordoiModule.makePordoiRideSurface(pordoiSurvey.data) : WORLD_ROUTE?null:createRibbonRideSurface([{from:0,to:1,steps:standaloneRoadSteps}],ratio=>{
   const i=Math.round(ratio*standaloneRoadSteps)%N,p=P[i],r=R[i],w=surveyedRoadHalfWidthAtRow?.(i) ?? roadHalfWidth;
-  return {a:[Math.fround(p.x-r.x*w),Math.fround(QA_SELLA?sellaRoadVisualY(p,r,-w):p.y),Math.fround(p.z-r.z*w)],
-    b:[Math.fround(p.x+r.x*w),Math.fround(QA_SELLA?sellaRoadVisualY(p,r,w):p.y),Math.fround(p.z+r.z*w)],aLane:-w,bLane:w};
+  return {a:[Math.fround(p.x-r.x*w),Math.fround(QA_SELLA?sellaRoadVisualY(p,r,-w):p.y+croixOwnerLateralY(p,r,i,-w)),Math.fround(p.z-r.z*w)],
+    b:[Math.fround(p.x+r.x*w),Math.fround(QA_SELLA?sellaRoadVisualY(p,r,w):p.y+croixOwnerLateralY(p,r,i,w)),Math.fround(p.z+r.z*w)],aLane:-w,bLane:w};
 },{cacheRows:false,wraps:LOOP_ROUTE});
 const oldSurfSteps=joined ? joined.baseRows-1 : 0;
 const preservedRideSurface=GARDENA ? createRibbonRideSurface([{from:0,to:1,steps:oldSurfSteps}],ratio=>{
@@ -5868,7 +5879,7 @@ function sampleRoadContact(progress,lane,out,ref){
     // station/pose centre and tangent used by the camera, then project its
     // requested lane XY onto the *actual* ribbon triangles for contact Y.
     const pose=at(progress,mkPose()),x=pose.p.x+pose.r.x*contact.lane,z=pose.p.z+pose.r.z*contact.lane;
-    const y=standaloneRideSurface.heightAt(ratio,x,z,pose.p.y);
+    const y=croixRoundaboutModule?.roundaboutPatchHeightAt(croixRoundaboutOwner,x,z)??standaloneRideSurface.heightAt(ratio,x,z,pose.p.y);
     if(Number.isFinite(y)){const n=Math.hypot(pose.t.x,pose.t.z)||1;contact.x=x;contact.y=y;contact.z=z;contact.tx=pose.t.x/n;contact.tz=pose.t.z/n;}
   }
   if(contact)contact.ratio=ratio;
@@ -5897,7 +5908,7 @@ if(TELEGRAPHE){
 }
 function nativeStandaloneTyreHeight(surface,ratio,center,x,z,y) {
   if (GARDENA && center<=joined.baseLen) return surface.heightAt(ratio,x,z,y);
-  return tyreHeightOnRibbon(surface,ratio,center,roadRatio,x,z,y);
+  return croixRoundaboutModule?.roundaboutPatchHeightAt(croixRoundaboutOwner,x,z)??tyreHeightOnRibbon(surface,ratio,center,roadRatio,x,z,y);
 }
 const riderRoadContact={}, riderBikePose={};
 function placeRiderOnRoad(model, progress, lane, ref){
@@ -5941,7 +5952,7 @@ if(croixB3ApronMaterial){croixB3ApronMaterial.transparent=true;croixB3ApronMater
 const croixRoadGeometry=CROIX?croixModule.makeCroixRoad(THREE,croixRoute,{withoutEdgePaint:QA_BOURG_B9?2302:QA_BOURG_B8?2109:QA_BOURG_B7?1909:QA_BOURG_B6?1875:QA_BOURG_B5?1439:QA_BOURG_B4?1390:QA_BOURG_B3?719:0}):null;
 if(b3EdgeFade)b3EdgeFade.attachBourgB3EdgeFade(THREE,croixRoadGeometry,croixRoute);
 if(b4EdgeFade)b4EdgeFade.attachBourgB4EdgeFade(THREE,croixRoadGeometry,croixRoute);
-const road = pordoiScene?.road ?? (CROIX ? new THREE.Mesh(croixRoadGeometry,croixB3ApronMaterial?[nativeRoadMaterial,croixB3SurfaceMaterial,croixB3ApronMaterial]:croixB3SurfaceMaterial?[nativeRoadMaterial,croixB3SurfaceMaterial]:nativeRoadMaterial) : new THREE.Mesh(strip(-roadHalfWidth,0,roadHalfWidth,0,0,1,TILES,surveyedRoadHalfWidthAtRow),nativeRoadMaterial));
+const road = pordoiScene?.road ?? (CROIX ? new THREE.Mesh(croixRoadGeometry,croixB3ApronMaterial?[nativeRoadMaterial,croixB3SurfaceMaterial,croixB3ApronMaterial]:croixB3SurfaceMaterial?[nativeRoadMaterial,croixB3SurfaceMaterial]:nativeRoadMaterial) : new THREE.Mesh(strip(-roadHalfWidth,0,roadHalfWidth,0,0,1,TILES,surveyedRoadHalfWidthAtRow,false,true),nativeRoadMaterial));
 const coastCycleStats=coastCycleSource?coastCycleModule.attachCoastCycleGeometryMaterial(THREE,road.geometry,P,coastCycleWidths):null;
 if(coastCycleStats){if(testTrainerEnabled)window.vrideCoastCycleSurfaceQa=()=>({stats:coastCycleStats,sourceMeta:coastCycleSource.meta});$('credit').append(document.createTextNode(' | PDOK BGT CC0 (representative cycling path width and material, virtual route axis and grade unchanged)'));addEventListener('pagehide',event=>{if(!event.persisted){coastCyclePlainMap?.dispose();coastCycleGravelMap?.dispose();}});}
 if (pordoiScene) {
@@ -5951,6 +5962,7 @@ if (pordoiScene) {
 }
 road.receiveShadow = true;
 if(SIM_ROUTE)road.name='Virtual route pavement';
+if(croixRoundaboutOwner){croixRoundaboutModule.mountCroixRoundaboutEdge(THREE,scene,croixRoundaboutOwner,meshH);document.documentElement.dataset.croixRoundaboutOwner=JSON.stringify({stats:croixRoundaboutOwner.stats,triangles:croixRoundaboutOwner.physicalPatch.triangles.length,ground:croixRoundaboutTerrain.stats,entry:croixRoundaboutOwner.entry,repeat:croixRoundaboutOwner.repeat,exit:croixRoundaboutOwner.exit,logicalLength:LEN});}
 if(QA_SELLA&&testTrainerEnabled&&courseParams.get('qaSellaPavementCutout')!=='0'){
  const pavementMask=await import('./assets/sella-native-qa/terrain-pavement-cutout.mjs'),patches=[];
  for(const source of [{key:'gardena-pass-9413',mark:9413,start:9183,end:9643},{key:'s6080-measured',mark:6080,start:5390,end:6640},{key:'sella-pass-20428',mark:20428,start:20198,end:20658}]){

@@ -143,7 +143,7 @@ export function planSimulatedAutomaticRoofs(points,rights,ground){
  for(let i=0;i<rows.length;){if(!rows[i]){i++;continue;}let j=i+1;while(j<rows.length&&rows[j])j++;if(j-i<4)rows.fill(0,i,j);i=j;}
  return rows;
 }
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automaticRoofRows=null,rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null,cutSurfaceTreatment=null,shoulderAtRow=null,pavementAtRow=null,rimGridAtRow=null}={}){
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automaticRoofRows=null,rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null,cutSurfaceTreatment=null,shoulderAtRow=null,pavementAtRow=null,rimGridAtRow=null,skipSpanAt=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,outerAt=i=>shoulderAtRow?.(i)??outer,innerAt=i=>pavementAtRow?pavementAtRow(i)-.02:inner,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
@@ -221,6 +221,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automat
    if(type==='wall'){grassOnFace(a,b,c,faceId);onCutFace?.(a,b,c,faceId++);grassOnFace(b,d,c,faceId);onCutFace?.(b,d,c,faceId++);}
   }
   for(let i=start;i<end;i++){
+   if(skipSpanAt?.(i))continue;
    for(const side of [-1,1]){
     const fill=downhillFill?.(i,side)??null,a=fill?.toeA??rim(i,side),b=fill?.toeB??rim(i+1,side),ia=edge(i,side*innerAt(i)),ib=edge(i+1,side*innerAt(i+1));
     if(fill)derivedFillCount++;
