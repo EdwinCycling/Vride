@@ -24,3 +24,16 @@ test('migration lists explicit new distances/ascents, unchanged direct paved pat
  assert.ok(plan.timeTrials.every(x=>Math.abs(x.newDistanceM-x.oldDistanceM)<1e-6&&Math.abs(x.newAscentM-x.oldAscentM)<.25));
  const f=changed.find(x=>x.id==='scenic-pine-valley'),r=changed.find(x=>x.id==='scenic-pine-valley-return');assert.ok(Math.abs(f.newDistanceM-r.newDistanceM)<1e-6);assert.ok(f.replacements.some(x=>x.includes('west'))&&r.replacements.some(x=>x.includes('west')));
 });
+// Use real candidate runtime graph, not merely circuit compiler. Original
+// physical owners survive all logical splits; leave production disabled.
+import {createWorldRouteRuntime} from '../assets/world-route-runtime.js';
+import {compileWorldCircuit} from '../assets/world-circuits.js';
+test('hidden draft route runtime preserves physical ownership and exposes each rounded turn as a free-ride choice',()=>{
+ const p=planPineJunctionRevision(graph,{includeRuntimeDraft:true}),draft=p.runtimeDraft.graph,owners=new Set(p.runtimeDraft.physicalGraph.segments.map(e=>e.id));
+ for(const c of p.circuits.filter(x=>x.replacements.length)){const co=compileWorldCircuit(draft,{id:c.id,start:c.newStart,edges:c.edges}), r=createWorldRouteRuntime({graph:draft,startNodeId:c.newStart,itinerary:co.legs});for(let m=0;m<co.distanceMeters;m+=20){const ref=r.sampleSurfaceAt(m);assert.ok(owners.has(ref.id));assert.ok(ref.ratio>=0&&ref.ratio<=1)}}
+ const east=draft.segments.find(e=>e.id.endsWith('east-bay-to-pine-trailhead-main'));
+ const west=draft.segments.find(e=>e.id.endsWith('pine-trailhead-to-hill-main'));
+ for(const [edge,direction,turn] of [[east,'forward','pine-revision-east-turn'],[west,'reverse','pine-revision-west-turn']]){
+  const start=direction==='forward'?edge.from:edge.to,configured={...draft,startSegments:{...draft.startSegments,[start]:edge.id}},r=createWorldRouteRuntime({graph:configured,startNodeId:start,direction});assert.equal(r.getState().segmentId,edge.id);r.advance(edge.lengthMeters-1);const j=r.getState().junction,b=j.choices.find(x=>x.edgeId===turn);assert.ok(b);assert.ok(r.selectNextBranch(b.direction,j.id));r.advance(2);assert.equal(r.getState().segmentId,turn);
+ }
+});
