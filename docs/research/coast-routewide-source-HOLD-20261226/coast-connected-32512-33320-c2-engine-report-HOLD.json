@@ -1,0 +1,35 @@
+{
+  "status": "HOLD_CPU_ENGINE_LOCAL",
+  "sourceRevision": "coast-ahn6-bgt-source-core-v1-6bdce478",
+  "forward": {
+    "routeId": "review-only-north-connected-32512-33320-c2-0-forward-coast-ahn6-bgt-source-core-v1-6bdce478",
+    "distanceM": 807.8170307608393,
+    "ascentM": 7.278156014452611,
+    "gradeRange": [
+      -2.9589862970051652,
+      3.279187836942795
+    ],
+    "etaSec": 106.22609861202385
+  },
+  "reverse": {
+    "routeId": "review-only-north-connected-32512-33320-c2-0-reverse-coast-ahn6-bgt-source-core-v1-6bdce478",
+    "distanceM": 807.8170307608393,
+    "ascentM": 4.019892426500951,
+    "gradeRange": [
+      -3.2791878369427954,
+      2.9589862970051746
+    ],
+    "etaSec": 92.62387502291648
+  },
+  "nPairedPoses": 14301,
+  "maxDirectionM": 1.2862225020789375e-12,
+  "maxContactM": 5.773159728050814e-14,
+  "maxGradeInverse": 1.1102230246251565e-14,
+  "cutResidualM2": 0.002394437789916992,
+  "fullCutResidualM2": -0.002622246742248535,
+  "sourceJunctionApronRequired": false,
+  "oldHistoryUnchanged": true,
+  "trainerAllowed": false,
+  "startable": false,
+  "rankingAllowed": false
+}

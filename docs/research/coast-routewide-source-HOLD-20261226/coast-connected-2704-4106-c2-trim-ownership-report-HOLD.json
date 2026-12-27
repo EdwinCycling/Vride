@@ -1,0 +1,16 @@
+{
+  "status": "HOLD_CPU_SOURCE_OWNERSHIP",
+  "pavementAreaM2": 4423.080243454159,
+  "outsideExactClosedPavingM2": 0.0,
+  "shoulderAreaM2": 729.0142679500693,
+  "sourceOwnerAreasM2": {
+    "wegdeel|fietspad|gesloten verharding": 28.685552810230984,
+    "ondersteunendwegdeel|berm|groenvoorziening": 691.288911107109,
+    "wegdeel|rijbaan lokale weg|gesloten verharding": 8.573559639995395,
+    "wegdeel|ruiterpad|open verharding": 0.4662443917651397
+  },
+  "missingShoulderOwnershipM2": 0.0,
+  "overlapShoulderOwnershipM2": 5.875335773453116e-10,
+  "allUsedAHN6TileGridValidated": true,
+  "sourceCRS": "EPSG:7415"
+}

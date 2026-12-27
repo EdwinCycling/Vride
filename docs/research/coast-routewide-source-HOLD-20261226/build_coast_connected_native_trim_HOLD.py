@@ -1,0 +1,9 @@
+import pathlib,json,hashlib,numpy as np
+from audit_coast_connected_candidate_screen_HOLD import sample
+from build_coast_connected_C2_ribbon_HOLD import datum
+R=pathlib.Path('.');f=R/'coast-source-ribbon-connected-2704-4106-c2-HOLD.json';d=json.load(open(f));rows=np.array(d['sections'][0]['rows']);start=hashlib.sha256(f.read_bytes()).hexdigest();W=rows[:,5:].reshape(-1,5,3);origin=np.array(d['originRD']);idx=np.flatnonzero(abs(rows[:,0]-3984.25)<1.75);old=W[idx,0].copy();road=W[idx,1].copy();v=road[:,[0,2]]-old[:,[0,2]];v/=np.linalg.norm(v,axis=1)[:,None];weight=np.maximum(0,1-abs(rows[idx,0]-3984.25)/1.75);weight=weight**3*(10+weight*(-15+6*weight));trim=weight*.03;new=old.copy();new[:,[0,2]]+=trim[:,None]*v
+def toRD(w):return np.c_[w[:,0]+origin[0],origin[1]-w[:,2]]
+P=np.vstack([toRD(old),toRD(new)]);NAP=sample(P);assert np.isfinite(NAP).all();_,_,Y=datum.transform(P[:,0],P[:,1],NAP,errcheck=True);new[:,1]=Y[len(old):]+(old[:,1]-Y[:len(old)])
+W[idx,0]=np.round(new,6);d['sections'][0]['rows']=rows.tolist();d['heldFootprintGuard']['exactNativeShoulderTrim']='Only outer left berm F3983..3985.5 taper, avoids 2 genuine AHN6 NoData slivers; road and height profile unchanged.'
+newFile=R/'coast-source-ribbon-connected-2704-4106-c2-trim-HOLD.json';newFile.write_text(json.dumps(d,separators=(',',':')));report={'status':'HOLD_CPU_BERM_NATIVE_TRIM','originalPacketSHA256':start,'trimPacketSHA256':hashlib.sha256(newFile.read_bytes()).hexdigest(),'changedSourceStations':rows[idx,0].tolist(),'maxOuterShoulderTrimM':float(trim.max()),'unchangedOtherSurfaces':True,'crownOrRoadGeometryChanged':False,'nativeSourceHeightDeltaMaxM':float(np.max(abs(new[:,1]-old[:,1]))),'sourceNoDataAreaHeldM2':5.825664284331957e-05}
+(R/'coast-connected-2704-4106-c2-berm-trim-report-HOLD.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))

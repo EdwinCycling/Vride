@@ -1,0 +1,18 @@
+{
+  "status": "HOLD_CPU_BERM_NATIVE_TRIM",
+  "originalPacketSHA256": "1b3b7048f2cb1ecf673de675d91ea029b1f26ffec236e06834306ed1746f8458",
+  "trimPacketSHA256": "d05c55a139b2725430b5b2f4579f6cb5b9b6923bd1c97059a3509bc3bd834de9",
+  "changedSourceStations": [
+    3983.0,
+    3983.5,
+    3984.0,
+    3984.5,
+    3985.0,
+    3985.5
+  ],
+  "maxOuterShoulderTrimM": 0.029302076515737477,
+  "unchangedOtherSurfaces": true,
+  "crownOrRoadGeometryChanged": false,
+  "nativeSourceHeightDeltaMaxM": 0.009659586583488533,
+  "sourceNoDataAreaHeldM2": 5.825664284331957e-05
+}

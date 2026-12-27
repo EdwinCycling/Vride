@@ -1,0 +1,405 @@
+{
+  "status": "HOLD_CPU_SOURCE_REVIEW",
+  "sourceLedgerSha256": "ef87b8bbd89212b64bd8723849f712187d6016f73f5c9f636b216e418578f1fc",
+  "sourceDatum": "NAP official EPSG compound to EGM2008; direct grid source, no arbitrary elevation shift",
+  "screenIntervals": [
+    {
+      "interval": [
+        2704,
+        4256
+      ],
+      "tiles": [
+        [
+          69000,
+          446000
+        ],
+        [
+          69000,
+          447000
+        ],
+        [
+          70000,
+          447000
+        ],
+        [
+          70000,
+          448000
+        ]
+      ],
+      "groups": [
+        {
+          "s": [
+            2704.0,
+            4107.0
+          ],
+          "n": 2807,
+          "state": "CANDIDATE",
+          "ownerTypes": [
+            "fietspad/gesloten verharding"
+          ]
+        },
+        {
+          "s": [
+            4107.5,
+            4107.5
+          ],
+          "n": 1,
+          "state": "DIRECT_AHN6_NODATA",
+          "ownerTypes": [
+            "fietspad/gesloten verharding"
+          ]
+        },
+        {
+          "s": [
+            4108.0,
+            4256.0
+          ],
+          "n": 297,
+          "state": "CANDIDATE",
+          "ownerTypes": [
+            "fietspad/gesloten verharding"
+          ]
+        }
+      ]
+    },
+    {
+      "interval": [
+        7032,
+        8028
+      ],
+      "tiles": [
+        [
+          71000,
+          450000
+        ],
+        [
+          72000,
+          450000
+        ]
+      ],
+      "groups": [
+        {
+          "s": [
+            7032.0,
+            7682.0
+          ],
+          "n": 1301,
+          "state": "CANDIDATE",
+          "ownerTypes": [
+            "fietspad/gesloten verharding"
+          ]
+        },
+        {
+          "s": [
+            7682.5,
+            7688.5
+          ],
+          "n": 13,
+          "state": "WIDTH_OR_JUNCTION",
+          "ownerTypes": [
+            "fietspad/gesloten verharding"
+          ]
+        },
+        {
+          "s": [
+            7689.0,
+            8028.0
+          ],
+          "n": 679,
+          "state": "CANDIDATE",
+          "ownerTypes": [
+            "fietspad/gesloten verharding"
+          ]
+        }
+      ]
+    },
+    {
+      "interval": [
+        29940,
+        31012
+      ],
+      "tiles": [
+        [
+          84000,
+          464000
+        ],
+        [
+          84000,
+          465000
+        ]
+      ],
+      "groups": [
+        {
+          "s": [
+            29940.0,
+            30389.0
+          ],
+          "n": 899,
+          "state": "CANDIDATE",
+          "ownerTypes": [
+            "fietspad/gesloten verharding"
+          ]
+        },
+        {
+          "s": [
+            30389.5,
+            30391.5
+          ],
+          "n": 5,
+          "state": "DIRECT_AHN6_NODATA",
+          "ownerTypes": [
+            "fietspad/gesloten verharding"
+          ]
+        },
+        {
+          "s": [
+            30392.0,
+            31012.0
+          ],
+          "n": 1241,
+          "state": "CANDIDATE",
+          "ownerTypes": [
+            "fietspad/gesloten verharding"
+          ]
+        }
+      ]
+    },
+    {
+      "interval": [
+        32512,
+        33320
+      ],
+      "tiles": [
+        [
+          85000,
+          466000
+        ]
+      ],
+      "groups": [
+        {
+          "s": [
+            32512.0,
+            33320.0
+          ],
+          "n": 1617,
+          "state": "CANDIDATE",
+          "ownerTypes": [
+            "fietspad/gesloten verharding"
+          ]
+        }
+      ]
+    },
+    {
+      "interval": [
+        27028,
+        28064
+      ],
+      "tiles": [
+        [
+          83000,
+          461000
+        ],
+        [
+          83000,
+          462000
+        ],
+        [
+          84000,
+          462000
+        ]
+      ],
+      "groups": [
+        {
+          "s": [
+            27028.0,
+            27064.5
+          ],
+          "n": 74,
+          "state": "CANDIDATE",
+          "ownerTypes": [
+            "fietspad/open verharding"
+          ]
+        },
+        {
+          "s": [
+            27065.0,
+            27065.5
+          ],
+          "n": 2,
+          "state": "DIRECT_AHN6_NODATA",
+          "ownerTypes": [
+            "fietspad/open verharding"
+          ]
+        },
+        {
+          "s": [
+            27066.0,
+            28064.0
+          ],
+          "n": 1997,
+          "state": "CANDIDATE",
+          "ownerTypes": [
+            "fietspad/gesloten verharding",
+            "fietspad/open verharding"
+          ]
+        }
+      ]
+    }
+  ],
+  "cachedSources": {
+    "69000_446000": {
+      "AHN6_2026_M_69000_446000.TIF": {
+        "bytes": 5346364,
+        "sha256": "82a0bc77f41a4a5917afec0b34702f042996fd877ab6444ef04ae94656566ecd"
+      },
+      "69000_446000-wegdeel-0.json": {
+        "bytes": 5262760,
+        "sha256": "841c70980d595cf094914cb9b128621b86415a9dea558c6d225bfa8b5aae2b9a"
+      },
+      "69000_446000-wegdeel-1.json": {
+        "bytes": 364997,
+        "sha256": "39fdc6b430e4ba13f3d5a8d57e4afb0af2d558b056853e98f29217c21ec9fef4"
+      }
+    },
+    "69000_447000": {
+      "AHN6_2026_M_69000_447000.TIF": {
+        "bytes": 8987151,
+        "sha256": "694b1dcf94c5830a01acd3c2906bff59431a50719674f2defb497a36ce64815b"
+      },
+      "69000_447000-wegdeel-0.json": {
+        "bytes": 1371164,
+        "sha256": "167367ff46af99007bae5778158208d5d9f1d46ca5faa47a6aa8ba8f683f17c1"
+      }
+    },
+    "70000_447000": {
+      "AHN6_2026_M_70000_447000.TIF": {
+        "bytes": 4326675,
+        "sha256": "1a5209b54ffcfbec5b324799a711cd6c5d534866b4e1d453932550de72a49baf"
+      },
+      "70000_447000-wegdeel-0.json": {
+        "bytes": 3550728,
+        "sha256": "cdaf7e13f98406263d9e23a2c99bad07589d7d292688ad21f0c15d3e93d10dd1"
+      },
+      "70000_447000-wegdeel-1.json": {
+        "bytes": 3885033,
+        "sha256": "5b1dca517f86318e322724621fe760be6da838e7b3791d00f91ab81dc180cc34"
+      },
+      "70000_447000-wegdeel-2.json": {
+        "bytes": 1989002,
+        "sha256": "6632e0e27192ba94a1d3282375b2cddec2fe8787c52e3eb0d6370bbca1801bda"
+      },
+      "70000_447000-wegdeel-3.json": {
+        "bytes": 33970,
+        "sha256": "73379b62fff23377ca78a16196c69318ece9945765d7ffb432ae870b815d0cfd"
+      }
+    },
+    "70000_448000": {
+      "AHN6_2026_M_70000_448000.TIF": {
+        "bytes": 7551020,
+        "sha256": "e0d51b02271e4af66b4e39f1498c90d3c9f7176b505f999e1786d8758ffd3d46"
+      },
+      "70000_448000-wegdeel-0.json": {
+        "bytes": 8874883,
+        "sha256": "9c24979c1cede7e7f38e871542ba298215cd4f75434eab56b12e28d0c1b3dfb8"
+      },
+      "70000_448000-wegdeel-1.json": {
+        "bytes": 5651859,
+        "sha256": "dec5e4b22a6838cd1e581043874d91635333aa2beaed2ea50d3d6ef74f48037f"
+      },
+      "70000_448000-wegdeel-2.json": {
+        "bytes": 1515668,
+        "sha256": "c71549dd6d12921bbbfda91211277f54eea70da3414584f8b9d5785228038c37"
+      }
+    },
+    "71000_450000": {
+      "AHN6_2026_M_71000_450000.TIF": {
+        "bytes": 7379617,
+        "sha256": "7161b87bce4eabebb7781e0ad929a4cadaef672924c86fdc34b86a82a835711c"
+      },
+      "71000_450000-wegdeel-0.json": {
+        "bytes": 683609,
+        "sha256": "592a832b17c4505185dddeb512020f5cdf4694ef433bc8a801cd51b81807b5c9"
+      }
+    },
+    "72000_450000": {
+      "AHN6_2026_M_72000_450000.TIF": {
+        "bytes": 11286832,
+        "sha256": "e9ce0a1b027cdca39d6515add55371e6f394d216028ad2786aca18fdd888601b"
+      },
+      "72000_450000-wegdeel-0.json": {
+        "bytes": 1781181,
+        "sha256": "60e3f9a53edad088d22247d1515397ec211ba92e05297d54aeaeeab81dac8de6"
+      },
+      "72000_450000-wegdeel-1.json": {
+        "bytes": 1077815,
+        "sha256": "0c8280bf34bae66d7be377e669f63ba86c35ba43e146aba920ac3aaa770ec588"
+      }
+    },
+    "83000_461000": {
+      "AHN6_2026_M_83000_461000.TIF": {
+        "bytes": 10657790,
+        "sha256": "7f4a958b6faa6c55a76453f53ae657ea7cf7314370c3ab42b65869dbe92f5541"
+      },
+      "83000_461000-wegdeel-0.json": {
+        "bytes": 468603,
+        "sha256": "219b42a6b60f4aadd508e83057bfc8369391ae90f0626ea3693fa66195400c1c"
+      }
+    },
+    "83000_462000": {
+      "AHN6_2026_M_83000_462000.TIF": {
+        "bytes": 11303960,
+        "sha256": "66700fba14bf1db485f0daa4a0e86a97d28a9af686e3bae03a87abec8cdc1971"
+      },
+      "83000_462000-wegdeel-0.json": {
+        "bytes": 537203,
+        "sha256": "051a8835e012ced145fa5bf2e2a896cff55dd8c4708890299b612c11bb5cfc41"
+      }
+    },
+    "84000_462000": {
+      "AHN6_2026_M_84000_462000.TIF": {
+        "bytes": 11147136,
+        "sha256": "8875e708e40acd7fef605275ccff7a463f8575b4baca7fd553c3445aae265f91"
+      },
+      "84000_462000-wegdeel-0.json": {
+        "bytes": 675537,
+        "sha256": "6cd8d5091c37e61425bd383d705b39c69da2fc847616f6d41a7e2d38b23b53ac"
+      }
+    },
+    "84000_464000": {
+      "AHN6_2026_M_84000_464000.TIF": {
+        "bytes": 12207372,
+        "sha256": "d9bb904a3de280b02c48070f096767e2252dd38f12898cd0ffcbdf0db7e04279"
+      },
+      "84000_464000-wegdeel-0.json": {
+        "bytes": 1823420,
+        "sha256": "f9331997b1492e1a8fb0c7183be80297ce2d0d3908ff126c3d25453561ca96c8"
+      },
+      "84000_464000-wegdeel-1.json": {
+        "bytes": 1161767,
+        "sha256": "f028d0b681a819ed65d7d56dbdb3dd851aaada963b9fb98d744714f7c76ba92b"
+      }
+    },
+    "84000_465000": {
+      "AHN6_2026_M_84000_465000.TIF": {
+        "bytes": 5036244,
+        "sha256": "856c3e033c1ac2f0c1ceb387c28e3fe11b5e6ca6518506fed239f408ec732ea4"
+      },
+      "84000_465000-wegdeel-0.json": {
+        "bytes": 5650473,
+        "sha256": "2002f204e36255e84341c2ff867eb64ffc1b68bebe0e1ab4341498ddc145ded0"
+      }
+    },
+    "85000_466000": {
+      "AHN6_2026_M_85000_466000.TIF": {
+        "bytes": 7604280,
+        "sha256": "a838e905b68f7e446e1cf4824d7bdc9d6331a6fd9dd5df783786bc7b983db1b4"
+      },
+      "85000_466000-wegdeel-0.json": {
+        "bytes": 5343011,
+        "sha256": "99882ff18f4087b3c983d36e77e81cf410b468019681e901353f97ff2b6360d7"
+      }
+    }
+  },
+  "westlandPacketSha256": "1b3b7048f2cb1ecf673de675d91ea029b1f26ffec236e06834306ed1746f8458",
+  "sourceOnlyNoRawPublished": true
+}

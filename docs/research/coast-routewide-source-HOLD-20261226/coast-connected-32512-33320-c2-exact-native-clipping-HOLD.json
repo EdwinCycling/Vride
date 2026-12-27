@@ -1,0 +1,18 @@
+{
+  "status": "HOLD_CPU_CLIPPED_NATIVE_TERRAIN_PROOF",
+  "nativeSourceTileCRS": "EPSG:7415 (RD/NAP)",
+  "sourceGridTransform": "0.5x0.5m exact 2000x2000 and expected tile bounds; assert all used tiles",
+  "exactClosedPavingOutsideM2": 0.0,
+  "nativeCellIntersections": 112192,
+  "clipAreaResidualM2": -4.638422979041934e-11,
+  "nativeGridTriangleIntersectionVertexChecks": 413053,
+  "nonFiniteGroundAreaM2": 0.0,
+  "nonFiniteCaseCount": 0,
+  "nonFiniteCases": [],
+  "maxPavementHeightM": 0.08879152753600117,
+  "maxShoulderHeightM": 0.035392808514703944,
+  "pavementP95M": 0.022369532211644838,
+  "shoulderP95M": 0.009577377570628176,
+  "maxPavementSourceStation": 33231.5,
+  "maxShoulderSourceStation": 33167.5
+}

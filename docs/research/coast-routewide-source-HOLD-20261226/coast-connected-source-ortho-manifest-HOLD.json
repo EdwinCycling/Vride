@@ -1,0 +1,50 @@
+[
+  {
+    "station": 3500.0,
+    "sourceURL": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=69836.127%2C447510.266%2C69926.127%2C447600.266&width=720&height=720&layers=2026_orthoHR&styles=&format=image%2Fpng",
+    "sha256": "4d8f6b5e2afcc45934ae8643e356860059767a39f11b936ddc956c7946afc80e",
+    "bytes": 75051,
+    "boundsRD": [
+      69836.127,
+      447510.266,
+      69926.127,
+      447600.266
+    ]
+  },
+  {
+    "station": 3528.0,
+    "sourceURL": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=69855.105%2C447530.785%2C69945.105%2C447620.785&width=720&height=720&layers=2026_orthoHR&styles=&format=image%2Fpng",
+    "sha256": "b4f66501e9c28717912ce0785ef45ff519bb4818a396b3cabe52100bad6f5d69",
+    "bytes": 65102,
+    "boundsRD": [
+      69855.105,
+      447530.785,
+      69945.105,
+      447620.785
+    ]
+  },
+  {
+    "station": 4107.5,
+    "sourceURL": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=70017.933%2C448086.497%2C70107.933%2C448176.497&width=720&height=720&layers=2026_orthoHR&styles=&format=image%2Fpng",
+    "sha256": "73a411b55f3e95152db04e33398e101278cced8a0e9271eaa5a0de39ad0c3bbb",
+    "bytes": 77229,
+    "boundsRD": [
+      70017.933,
+      448086.497,
+      70107.933,
+      448176.497
+    ]
+  },
+  {
+    "station": 7685.0,
+    "sourceURL": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetMap&version=1.3.0&crs=EPSG%3A28992&bbox=72458.25095736292%2C450617.7598098428%2C72548.25095736292%2C450707.7598098428&width=720&height=720&layers=2026_orthoHR&styles=&format=image%2Fpng",
+    "sha256": "658361004f73431f7eb3abc013951b05122f0b695845328d197c1e15421c04ee",
+    "bytes": 61526,
+    "boundsRD": [
+      72458.25095736292,
+      450617.7598098428,
+      72548.25095736292,
+      450707.7598098428
+    ]
+  }
+]

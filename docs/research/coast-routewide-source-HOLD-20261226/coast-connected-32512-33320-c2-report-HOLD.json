@@ -1,0 +1,73 @@
+{
+  "requested": [
+    32512.0,
+    33320.0
+  ],
+  "phase": "PASS_CPU_SOURCE_GEOMETRY",
+  "rows": 1617,
+  "actualLengthM": 807.8167846013904,
+  "oldArcM": 807.9535347165566,
+  "horizontalShiftM": [
+    0.0,
+    0.003554179442064525,
+    0.028791627958915107,
+    0.11427465963169715
+  ],
+  "oldMaxHeadingStepDeg": 3.715803668705584,
+  "newMaxHeadingStepDeg": 1.878933747437757,
+  "denseMaxHeadingStepDeg": 0.47333068897514746,
+  "axisSimple": true,
+  "sourceOutsideLineM": 0.0,
+  "fractionOverlappingPanelsM2": -5.95719029661268e-11,
+  "pavementOutsideM2": 0.0,
+  "maxWidthInsetM": 0.025,
+  "widthM": [
+    2.737270901133682,
+    2.977322932117615,
+    3.543637974751749,
+    3.766766476609873
+  ],
+  "sourceUnionWidthM": [
+    2.737270901133682,
+    2.977322932117615,
+    3.543637974751749,
+    3.766766476609873
+  ],
+  "maxSourceJunctionApronWidthM": 0.0,
+  "junctionApronRequired": false,
+  "sourceDatum": "Inverse of RD New + Amersfoort to ETRS89 (9) + Inverse of ETRS89 to NAP height (2) + ETRS89 to WGS 84 (1) + WGS 84 to EGM2008 height (1) + axis order change (2D)",
+  "maxCrownVerticalAdjustM": 0.016290976472046026,
+  "pavementContactM": [
+    5.263099751573463e-07,
+    0.005582248133355616,
+    0.022900665248287853,
+    0.08479421489968608
+  ],
+  "shoulderContactM": [
+    3.8404834867833415e-12,
+    0.0025862917869403645,
+    0.008554587820195714,
+    0.02983545634895357
+  ],
+  "fullTriangleProbeCount": 90496,
+  "reverseNearestM": [
+    0.10335433006818695,
+    0.10426593858114167,
+    0.10798965844764093,
+    0.15827363371838996
+  ],
+  "reverseStationRange": [
+    9588.0,
+    8780.0
+  ],
+  "reverseStationMonotonic": true,
+  "tiles": [
+    [
+      85000,
+      466000
+    ]
+  ],
+  "sourcePavementOwnerTypes": [
+    "fietspad/gesloten verharding"
+  ]
+}
