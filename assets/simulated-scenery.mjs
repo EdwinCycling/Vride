@@ -5,7 +5,7 @@ const rand=(a,b,c=0)=>{
  n=Math.imul(n^(n>>>16),0x21f0aaad);n=Math.imul(n^(n>>>15),0x735a2d97);
  return ((n^(n>>>15))>>>0)/4294967296;
 };
-export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,pineGeometry=null,clearance=()=>true,sourceForestExcludes=null}){
+export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,pineGeometry=null,clearance=()=>true,nearTreeLOD=null,roadsideDetail=null,sourceForestExcludes=null}){
  const group=new THREE.Group();group.name='Virtual roadside landscape';scene.add(group);
  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
  const colorize=(geometry,color)=>{
@@ -28,7 +28,13 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
    const f=.88+.22*rand(Math.round(x0*901),Math.round(z0*907),seed+Math.round(y0*701));
    p.setXYZ(i,x+x0*sx*f,y+y0*sy*f,z+z0*sz*f);
   }
-  g.computeVertexNormals();return colorize(g,color);
+  g.computeVertexNormals();
+  const result=colorize(g,color),tint=result.attributes.color;
+  for(let i=0;i<tint.count;i++){
+   const h=(p.getY(i)-y)/sy,light=.91+.36*h;
+   tint.setXYZ(i,tint.getX(i)*light,tint.getY(i)*light,tint.getZ(i)*(.95+.16*h));
+  }
+  return result;
  };
  const broad=[beam([0,-.25,0],[.13,5.8,0],.28,.10,0x66513b)];
  for(let i=0;i<7;i++){
@@ -41,6 +47,13 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
  const pine=sellaPine?null:[beam([0,-.25,0],[0,9.3,0],.22,.05,0x705239)];
  if(pine)for(let i=0;i<6;i++){
   const radius=2.35-i*.31,g=new THREE.ConeGeometry(radius,2.6-i*.12,9,2);
+  // Break the uniform cone skirt without adding triangles or splitting its seam.
+  const pos=g.attributes.position;
+  for(let j=0;j<pos.count;j++){
+   const a=Math.round(pos.getX(j)*50),drop=.36*rand(a,Math.round(pos.getZ(j)*50),i);
+   if(pos.getY(j)<0)pos.setY(j,pos.getY(j)-drop);
+  }
+  g.computeVertexNormals();
   g.rotateY(i*.61);g.translate(Math.sin(i*2)*.12,3.0+i*1.14,Math.cos(i*2)*.12);
   pine.push(colorize(g,[0x42633a,0x4d7041,0x3f6038][i%3]));
  }
@@ -126,9 +139,17 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
     dummy.position.set(p.x-tile.x,p.y-.10,p.z-tile.z);dummy.rotation.set(0,p.angle,0);
     if(type==='rock')dummy.scale.set(p.scale*1.5,p.scale*.85,p.scale);
     else dummy.scale.setScalar(p.scale);
+    // The fallback matrix is tile-local. Nearby replacements use world coordinates.
+    if(type==='broad'||(type==='pine'&&!sellaPine)){
+     const pine=type==='pine';
+     nearTreeLOD?.addEntry({mesh,index:i,worldPosition:[p.x,p.y-.10,p.z],
+       rotation:dummy.quaternion,width:(pine?4.7:7.3)*p.scale,height:(pine?9.6:8.9)*p.scale,
+       sourceKind:pine?'exact-pine':'exact-broadleaf',tint:[p.tint,p.tint,p.tint]});
+    }
     dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);tint.setRGB(p.tint,p.tint,p.tint);mesh.setColorAt(i,tint);
    });
    mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.castShadow=detail>=55&&type!=='shrub';
+   if(type==='rock'||type==='shrub')roadsideDetail?.add(mesh,type==='rock'?'stone':'scrub');
    mesh.computeBoundingSphere();chunk.add(mesh);
   }
   group.add(chunk);chunks.push({chunk,x:tile.x,z:tile.z});

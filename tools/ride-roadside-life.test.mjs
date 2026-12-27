@@ -55,3 +55,16 @@ test('native streamed ground arriving later remounts eligible actors without mov
  loaded=true;life.update({...args,surfaceKey:'tile-a'});assert.ok(life.visibleActors()>0);
  loaded=false;life.update({...args,surfaceKey:'tile-b'});assert.equal(life.visibleActors(),0);
 });
+
+test('fallback spectator has independently animated arms with only three draws',()=>{
+ const {life,root}=fixture(),rideId='fan-check',position=planRoadsideLife(rideId,0).position;
+ for(const detail of [30,50,30]){
+  life.update({rideId,position,detail,time:0});
+  const actor=root.children[0].children[0];
+  let meshes=0;actor.traverseVisible(o=>{if(o.isMesh)meshes++});
+  assert.equal(meshes,3);
+  const arm=actor.children.find(c=>c.isGroup),initial=arm.rotation.x;
+  life.update({rideId,position,detail,time:1});
+  assert.notEqual(arm.rotation.x,initial);
+ }
+});

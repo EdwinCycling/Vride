@@ -6,7 +6,7 @@ import {createRiderStudio} from '../assets/rider-studio.js';
 
 test('roadside detail switches in place and shares bounded meshes',()=>{
   const detail=createRoadsideDetail(T,30);
-  for(const kind of ['post','reflector','rock','cluster']){
+  for(const kind of ['post','reflector','rock','cluster','stone','scrub','shrub','flower']){
     const g=new T.BoxGeometry(),m=new T.MeshStandardMaterial();
     const a=new T.InstancedMesh(g,m,1),b=new T.Mesh(g,m);
     a.setMatrixAt(0,new T.Matrix4().makeTranslation(3,4,5));

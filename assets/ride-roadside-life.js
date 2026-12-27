@@ -1,6 +1,6 @@
 import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=7';
 import { HUMAN_MODEL_KEYS,humanLodPolicy,selectNearbyHumans } from './roadside-human-lod.mjs?v=2';
-import { createSheepVisualKit } from './sheep-visual-kit.mjs?v=1';
+import { createSheepVisualKit, packed } from './sheep-visual-kit.mjs?v=2';
 import { crossingCandidates, validateWildlifeCrossing, wildlifeCrossingPose, wildlifeFlyoverPose, WILDLIFE_CROSSING, WILDLIFE_FLYOVER_SECONDS } from './ride-wildlife-crossing.js?v=2';
 export const ROADSIDE_LIFE_SPACING = 340;
 function randomOf(...keys) {
@@ -67,6 +67,22 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     const object=new T.Mesh(geom[shape],material(color));
     object.position.set(x,y,z);object.scale.set(sx,sy,sz);parent.add(object);return object;
   }
+  // Bake rigid parts once per outfit. Arms, heads and wings keep their pivots.
+  const shapes=new Map(),paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.89});
+  function batch(parent,key){
+    const fixed=parent.children.filter(o=>o.isMesh);
+    if(!shapes.has(key)){
+      const parts=fixed.map(o=>({
+        shape:o.geometry===geom.limb?'leg':o.geometry===geom.box?'box':'sphere',
+        seg:o.geometry.parameters.widthSegments,rows:o.geometry.parameters.heightSegments,
+        color:o.material.color,at:o.position.toArray(),scale:o.scale.toArray(),
+        rx:o.rotation.x,ry:o.rotation.y,rz:o.rotation.z
+      }));
+      shapes.set(key,packed(T,parts));
+    }
+    parent.remove(...fixed);
+    parent.add(new T.Mesh(shapes.get(key),paint));
+  }
   function person(seed,feed){
     const r=randomOf(seed), body=new T.Group(), shirt=clothes[Math.floor(r()*clothes.length)],skin=skins[Math.floor(r()*skins.length)];
     const pants=r()<.6?0x343b46:0x9a8f7e, hair=r()<.4?0x362b24:0x483a2b;
@@ -79,18 +95,34 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     part(body,'limb',skin,0,1.42,0,.075,.22,.07);
     part(body,'head',skin,0,1.57,.013,.142,.176,.126);
     part(body,'head',hair,0,1.67,-.022,.146,.094,.127);
+    if(lastDetail>=35){
+      // A contrasting collar, cap brim and eyes remain readable between GLB upgrades.
+      part(body,'limb',0xf3ebd9,0,1.421,0,.118,.041,.108);
+      part(body,'bird',shirt,0,1.694,.002,.153,.084,.144);
+      part(body,'bird',shirt,0,1.658,.128,.145,.016,.095);
+      part(body,'bird',skin,0,1.552,.134,.023,.032,.024);
+      part(body,'bird',0x703d34,0,1.504,.128,.037,.007,.008);
+      for(const side of [-1,1]){
+        part(body,'bird',0x342c28,side*.052,1.586,.129,.013,.012,.009);
+        part(body,'bird',skin,side*.135,1.56,0,.023,.037,.019);
+        part(body,'bird',shirt,side*.21,1.292,0,.104,.099,.085);
+      }
+    }
+    batch(body,[shirt,skin,pants,hair,lastDetail>=35].join('/'));
     const arm=new T.Group();arm.position.set(.248,1.31,0);body.add(arm);
     const other=new T.Group();other.position.set(-.248,1.31,0);other.rotation.z=-.12;body.add(other);
     for(const side of [arm,other]){
       part(side,'limb',shirt,0,-.12,0,.068,.25,.067);
       part(side,'limb',skin,0,-.32,0,.047,.22,.048);
       part(side,'soft',skin,0,-.445,0,.058,.075,.045);
+      batch(side,'arm/'+shirt+'/'+skin);
     }
     if(feed){
       const bottle=new T.Group();bottle.position.set(.01,-.44,.08);bottle.rotation.x=Math.PI/3;arm.add(bottle);
       part(bottle,'limb',0xf3ebcb,0,-.08,0,.036,.185,.036);
       part(bottle,'limb',0xe44d39,0,.018,0,.035,.035,.035);
       part(bottle,'limb',0x62b9b0,0,-.077,0,.037,.052,.037);
+      batch(bottle,'bottle');
     }
     body.scale.setScalar(.91+r()*.18);
     return {body,animate(t,near){body.rotation.z=Math.sin(t*1.6)*sway*.35;
@@ -133,6 +165,11 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       const shade=r()<.45?0x3c3935:0x6f685c;
       part(body,'bird',shade,0,0,0,.11,.08,.23);
       part(body,'bird',0x4c4740,0,.04,.16,.085,.081,.093);
+      if(lastDetail>=35){
+        part(body,'bird',0xc29d53,0,.027,.257,.027,.019,.053);
+        part(body,'bird',0x423930,0,0,-.232,.105,.018,.13);
+      }
+      batch(body,'bird/'+shade+'/'+(lastDetail>=35));
       const wings=[-1,1].map(side=>{
         const wing=new T.Group();wing.position.x=.08*side;body.add(wing);
         part(wing,'bird',shade,side*.17,0,-.02,.37,.026,.13);return [wing,side];
@@ -142,12 +179,34 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     const hare=species==='hare',shade=hare?0x857663:0xe9e5d6,dark=hare?0x62544b:0x5d5d52;
     const u=hare?.44:1;
     part(body,'soft',shade,0,.62*u,0,.27*u,.28*u,.51*u);
-    const skull=part(body,'head',dark,0,.68*u,.41*u,.13*u,.19*u,.22*u);
-    if(hare)for(const side of [-1,1])part(body,'soft',dark,side*.07,.45,.21,.023,.20,.034).rotation.x=.20;
+    const skull=new T.Group();skull.position.set(0,.68*u,.41*u);body.add(skull);
+    part(skull,'head',dark,0,0,0,.13*u,.19*u,.22*u);
+    if(hare){
+      for(const side of [-1,1]){
+        part(skull,'soft',dark,side*.036,.116,-.014,.022,.119,.024).rotation.x=-.26;
+        if(lastDetail>=35){
+          part(skull,'bird',0xc69280,side*.036,.124,.004,.012,.085,.011).rotation.x=-.26;
+          part(skull,'bird',0x211c18,side*.046,.011,.05,.011,.012,.011);
+        }
+      }
+      if(lastDetail>=35){
+        part(body,'bird',0xf2e5ce,0,.29,-.213,.042,.044,.055);
+        part(skull,'bird',0xc7b19a,0,-.026,.08,.04,.034,.042);
+        part(skull,'bird',0x372520,0,-.013,.115,.018,.012,.014);
+      }
+      batch(skull,'hareHead/'+(lastDetail>=35));
+      batch(body,'hareBody/'+(lastDetail>=35));
+    }
     const legs=[];
     for (const x of [-.14,.14]) for (const z of [-.27,.26]){
       const leg=new T.Group();leg.position.set(x*u,.46*u,z*u);body.add(leg);legs.push(leg);
-      part(leg,'limb',dark,0,-.22*u,0,.044*u,.40*u,.044*u);
+      if(hare&&lastDetail>=35){
+        const back=z<0;
+        part(leg,'soft',shade,0,-.025,back?.022:0,back?.068:.035,back?.111:.084,back?.084:.039);
+        part(leg,'limb',dark,0,-.124,back?-.015:.004,.018,.135,.021).rotation.x=back?.42:-.08;
+        part(leg,'bird',0xab9780,0,-.181,back?.017:.031,.026,.021,back?.084:.051);
+        batch(leg,back?'hareRear':'hareFront');
+      }else part(leg,'limb',dark,0,-.22*u,0,.044*u,.40*u,.044*u);
     }
     const bodyScale=.86+r()*.27;body.scale.setScalar(bodyScale);
     return {body,animate(t){skull.rotation.x=Math.sin(t*1.8)*.26;legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(t*3+i*Math.PI)*.26;});}};
@@ -190,7 +249,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       }
       if(!spot)continue;
       const key=feed?'feed':bird?(i%2===0?'buzzard':'kestrel'):wildlife?plan.species==='hare'?'hare':null:((i+(plan.kind==='feed'?1:plan.cell))%2===0?'clap':'wave');
-      const richer=wildlife&&key&&detail>=65&&i<3?detailed.mount(key):null;
+      const richer=wildlife&&key&&detail>=55&&i<3?detailed.mount(key):null;
       const seed=rideId+':'+plan.cell+':'+i;const actor=wildlife?(richer??animal(seed,plan.species)):humanActor(seed,feed,key);
       actor.body.position.set(spot.x,spot.y,spot.z);actor.body.rotation.y=spot.yaw;
       group.add(actor.body);actors.push({...actor,spot,at,bird,kestrel:!!richer&&key==='kestrel',usesGround:wildlife&&!bird,feed,wave:r()*6.28});
@@ -212,7 +271,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       root.visible=!!rideId;
       if(!rideId)return;
       const budget=roadsideLifeBudget(detail);
-      if(detail>=65) for(const key of ['hare','buzzard','kestrel']) detailed.request(key);
+      if(detail>=55) for(const key of ['hare','buzzard','kestrel']) detailed.request(key);
       if(Math.abs(position-lastPosition)>4){
         lastPosition=position;
         const want=new Set();
@@ -237,7 +296,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
             if(!surface)continue;
             const species=plan.type==='bird'?'bird':'hare';
             if(species==='bird' && ![0,.25,.5,.75,1].every(phase=>wildlifeFlyoverPose(plan,phase,{roadAt,groundAt,position})))continue;
-            const actor=(detail>=65?detailed.mount(species==='bird'?'kestrel':'hare'):null)??animal(plan.key,species);
+            const actor=(detail>=55?detailed.mount(species==='bird'?'kestrel':'hare'):null)??animal(plan.key,species);
             actor.body.name=species==='bird'?'Visual bird flyover':'Visual hare crossing';root.add(actor.body);
             seenCrossings.add(plan.key);activeCrossing={actor,plan,surface,start:time};break;
           }
@@ -254,7 +313,9 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       }
       for(const entry of active.values())for(const actor of entry.actors){
         const {body,spot}=actor,t=time+actor.wave,near=Math.max(0,1-Math.abs(actor.at-position)/23);
-        actor.animate(t,near);
+        // Distant poses are time-based, so skipped samples never accumulate drift.
+        const tick=Math.floor(t*12);
+        if(near>0||actor.poseTick!==tick){actor.animate(t,near);actor.poseTick=tick;}
         if(actor.bird){
           if(actor.kestrel){
             body.position.set(spot.x+Math.sin(t*1.1)*.52,spot.y+7.5+Math.sin(t*2.7)*.21,spot.z+Math.cos(t*.89)*.48);
