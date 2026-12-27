@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v365';
+const CACHE = 'icsa-shell-v366';
 const SHELL = [
   '/assets/landscape-sky.js?v=4',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=30', '/locales.json?v=37',
@@ -562,6 +562,9 @@ const SHELL = [
   '/assets/ride-race-steer-ui.js?v=2',
   '/assets/cockpit-effort-motion.mjs?v=2',
   '/assets/simulated-road-structures.mjs?v=11',
+  '/assets/simulated-road-structures.mjs?v=12',
+  '/assets/simulated-sella-open-road-roof.mjs?v=1',
+  '/assets/simulated-asphalt-ripples.mjs?v=1',
   '/assets/stelvio-road-support.js?v=14',
   '/assets/outdoor-routing-model.mjs',
   '/assets/outdoor-route-overlap.mjs',

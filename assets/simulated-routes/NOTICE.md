@@ -288,3 +288,12 @@ interiors and mapped hydrography/structure protection, not surveyed
 individual specimens or source absolute altitude. No raw polygon/raster
 or orthophoto redistributed. Existing measured road, terrain and water
 support unchanged. See docs/simulated-france-forest-2026-12-26.md.
+
+Bounded SS243 open-road visual roof guard: Provincia Autonoma di Bolzano
+TransportNetwork `LinksSequences-Rendering` feature731501 (CC0), official
+WFS https://geoservices1.civis.bz.it/geoserver/p_bz-TransportNetwork/ows,
+EPSG:25832. The compact 15 XY source points identify the existing ordinary
+road link only, not a road surface elevation. A depth-triggered virtual tunnel
+roof is suppressed only on strictly matched full Sellaronda F/R local spans;
+this is not a real bridge/tunnel or road crown survey. See
+`docs/simulated-sella-open-road-roof-2026-12-26.md` for source hashes and proof.

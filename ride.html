@@ -2156,6 +2156,7 @@ import { windCanyonVergeWidth } from './assets/wind-canyon-verge.js';
 import { alpineVergeWidth, installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=2';
 import { installWorldRoadDressing, roadDressing, roadDressingAttribute } from './assets/world-road-materials.js?v=4';
 import {installWorldAsphaltMoisture,applyWorldAsphaltWeather} from './assets/world-asphalt-moisture.mjs?v=2';
+import {SIM_ASPHALT_RIPPLE_PROFILE,patchSimAsphaltRipples} from './assets/simulated-asphalt-ripples.mjs?v=1';
 import { VALLEY_FRAME, VALLEY_EDGE_IDS, VALLEY_CONNECTOR_IDS } from './assets/native-valley-world.mjs';
 import { nativeValleyContains, valleyRegionBase, buildNativeValleyTerrain } from './assets/native-valley-terrain.mjs?v=2';
 import { LECK_FRAME, LECK_EDGE_IDS, LECK_CONNECTOR_IDS } from './assets/native-leckhampton-world.mjs';
@@ -4574,7 +4575,7 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs?v=2'):null;
-const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=11'):null;
+const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=12'):null;
 const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
   const horizontal=Math.hypot(T[i].x,T[i].z)||1;
   return {x:p.x,y:p.y,z:p.z,tx:T[i].x/horizontal,tz:T[i].z/horizontal,
@@ -5175,9 +5176,11 @@ if(SIM_ROUTE){
   const duneFacePlan=duneCover?duneModule.createSimulatedDuneFacePlants({cover:duneCover,nearest:index.nearest,detail:settings.graphicsDetail}):null;
   const roofSource=SIM_ROUTE&&real.terrainOriginEPSG2154?await import('./assets/simulated-france-tunnels.mjs?v=1'):null;
   const tunnelSourceGuard=roofSource?.planSimulatedFranceTunnelGuard(real.terrainOriginEPSG2154,P)??null;
-  const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{tunnelSourceGuard,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,
+  const sellaOpenRoadSource=SIM_ROUTE&&real.terrainOriginEPSG25832&&['sim-sellaronda-forward','sim-sellaronda-reverse'].includes(SIM_ROUTE_ID)?await import('./assets/simulated-sella-open-road-roof.mjs?v=1'):null;
+  const openRoadSourceGuard=sellaOpenRoadSource?.planSellaOpenRoadRoofGuard(SIM_ROUTE_ID,real.terrainOriginEPSG25832,P)??null;
+  const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{tunnelSourceGuard,openRoadSourceGuard,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,
     terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,fillGrid:huezEdgeSupport?{x0:X0,z0:Z0,step:TC}:null,downhillFill:huezEdgeSupport?downhillFillAt:null,rimGrid:SIM_ROUTE&&real.terrainOriginEPSG2154?{x0:X0,z0:Z0,step:TC}:null,safeCutNormals:SIM_ROUTE&&(!!real.terrainOriginEPSG25832||!!real.terrainOriginEPSG2154),onCutFace:duneFacePlan?.onFace,cutRoundness:duneCover?(x,z)=>.84*(1-smooth(68,120,Math.hypot(x-duneCover.center[0],z-duneCover.center[1]))):null});
-  if(testTrainerEnabled)window.__roofStats={retained:cuts.tunnelCount,suppressed:cuts.suppressedRoofRows,names:cuts.sourceTunnelNames,sideGuard:tunnelSourceGuard?.audit?.()??null};
+  if(testTrainerEnabled)window.__roofStats={retained:cuts.tunnelCount,suppressed:cuts.suppressedRoofRows,names:cuts.sourceTunnelNames,sideGuard:tunnelSourceGuard?.audit?.()??null,openRoad:openRoadSourceGuard?.stats??null,openRoadSuppressed:cuts.openRoadSuppressedRoofs};
   const outsideCut=(x,z,padding)=>{
     if(harbourWaterPlan?.excludes(x,z,Math.max(8,padding)))return false;
     if(grandMaisonWaterPlan?.excludes(x,z,Math.min(8,Math.max(3.5,padding))))return false;
@@ -6492,11 +6495,13 @@ if (SURFACE_LAB) {
 const rainRippleGain = (PORDOI || HOEK_F1 || BOURG || TELEGRAPHE || CROIX) ? 0.13 : 0.5;
 const riderRoadMaterials=Array.isArray(road.material)?road.material:[road.material];
 for(const material of riderRoadMaterials)material.onBeforeCompile = s => {
+  const simFilmRainRipple=SIM_ROUTE&&!WORLD_ROUTE&&!TRACK_ROUTE&&material===nativeRoadMaterial;
   const b3Module=typeof b3EdgeFade!=='undefined'&&typeof croixB3ApronMaterial!=='undefined'&&material===croixB3ApronMaterial?b3EdgeFade:null;      // rain rings: each small cell of road gets a ripple that spreads and fades
   s.uniforms.uTime = uTime; s.uniforms.uRain = rainU.uRain;
-  s.uniforms.uRoadRainRippleGain = {value:rainRippleGain};
+  s.uniforms.uRoadRainRippleGain = {value:simFilmRainRipple?SIM_ASPHALT_RIPPLE_PROFILE.gain:rainRippleGain};
   s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.)).xyz;');
-  s.fragmentShader = `uniform float uTime, uRain, uRoadRainRippleGain; varying vec3 vWp;
+  if(simFilmRainRipple)patchSimAsphaltRipples(s);
+  else s.fragmentShader = `uniform float uTime, uRain, uRoadRainRippleGain; varying vec3 vWp;
     vec2 rip(vec2 p, float t){
       vec2 i = floor(p), f = fract(p) - 0.5;
       float h1 = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453), h2 = fract(h1 * 57.31 + 0.37);

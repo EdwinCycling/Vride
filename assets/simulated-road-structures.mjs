@@ -136,7 +136,7 @@ export function simulatedCutRimTriangles(innerA,innerB,outerA,outerB,ground,grid
  const parts=simulatedCutRimSections(innerA,innerB,outerA,outerB,ground,grid);
  return [[innerA,innerB,outerA],...parts.map(([,,a,b])=>[innerB,b,a])];
 }
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,downhillFill=null,fillGrid=null}={}){
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
@@ -158,7 +158,10 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
  // authored behavior. A French mapped source guard must explicitly identify
  // the same active named tunnel at both ends and the midpoint of each span.
  const confirmedRoofs=tunnelSourceGuard?tunnelSourceGuard.selectRoofSpans(tunnel,rights):null;
- const sourceTunnelNames=new Map();let suppressedRoofRows=0;
+ const sourceTunnelNames=new Map();let suppressedRoofRows=0,openRoadSuppressedRoofs=0;
+ // A verified open-road source only suppresses old automatic roofs, never
+ // a source-confirmed tunnel or roof elsewhere. The same mask controls shelter.
+ const openRoadSpans=openRoadSourceGuard&&!confirmedRoofs?Uint8Array.from({length:points.length-1},(_,i)=>+openRoadSourceGuard.isOpenSpan(i)):null;
  const rock=terrainMaterial?terrainMaterial.clone():new THREE.MeshStandardMaterial({map:rockMap||null,color:0xa2a298,roughness:1});
  rock.side=THREE.DoubleSide;
  if(terrainMaterial){
@@ -247,7 +250,8 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
    }
    const sourceRoof=confirmedRoofs?.[i];
    if(confirmedRoofs&&tunnel[i]&&tunnel[i+1]&&!sourceRoof)suppressedRoofRows++;
-   if(tunnel[i]&&tunnel[i+1]&&(!confirmedRoofs||sourceRoof)){
+   if(tunnel[i]&&tunnel[i+1]&&openRoadSpans?.[i])openRoadSuppressedRoofs++;
+   if(tunnel[i]&&tunnel[i+1]&&!openRoadSpans?.[i]&&(!confirmedRoofs||sourceRoof)){
     const a=edge(i,-outer),b=edge(i,outer),c=edge(i+1,-outer),d=edge(i+1,outer);
     for(const p of [a,b,c,d])p.y+=4.8;
     quad('roof',a,c,b,d);tunnelCount++;
@@ -295,8 +299,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
  const update=(x,z)=>{for(const c of grassChunks)c.mesh.visible=Math.hypot(c.x-x,c.z-z)<450+c.r;};
  const isShelteredAt=fraction=>{
   const i=Math.max(0,Math.min(tunnel.length-2,Math.floor(fraction*(tunnel.length-1))));
-  return !!(tunnel[i]&&tunnel[i+1]&&(!confirmedRoofs||confirmedRoofs[i]));
+  return !!(tunnel[i]&&tunnel[i+1]&&!openRoadSpans?.[i]&&(!confirmedRoofs||confirmedRoofs[i]));
  };
- return {group,cutCount,tunnelCount,roundedCuts,derivedFillCount,suppressedRoofRows,sourceTunnelNames:[...sourceTunnelNames.entries()],update,isShelteredAt};
-
+ return {group,cutCount,tunnelCount,roundedCuts,derivedFillCount,suppressedRoofRows,openRoadSuppressedRoofs,sourceTunnelNames:[...sourceTunnelNames.entries()],update,isShelteredAt};
 }
