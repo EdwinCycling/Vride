@@ -49,7 +49,7 @@ test('reject missing or unstable full foot contact and excessive pitch',()=>{
 // Actual production procedural centreline formula and sampling, independent
 // analytic local ground fixture. Real terrain contact is checked separately in
 // the normal browser; these tests exercise real emitted Three mesh geometry.
-for(const variant of ['valley','live-1','live-9'])test(`production ${variant} curve: actual emitted footprint`,()=>{
+for(const variant of ['valley','live-1','live-5'])test(`production ${variant} curve: actual emitted footprint`,()=>{
  const live=variant.startsWith('live'),seed=Number(variant.split('-')[1]??0),ctrl=[];
  for(let i=0;i<22;i++){
   const a=i/22*Math.PI*2,r=live?460+110*Math.sin(a*3+seed)+65*Math.sin(a*5+seed*1.7)+35*Math.sin(a*7+seed*2.3):430+110*Math.sin(a*3+.6)+60*Math.sin(a*5+2.1);
@@ -73,7 +73,7 @@ for(const variant of ['valley','live-1','live-9'])test(`production ${variant} cu
 });
 test('runtime scope prevents generic placement on source-backed, world or track owners; LOD stays paired and SW caches import',()=>{
  const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- assert.match(ride,/else if \(!WORLD_ROUTE\) \{[\s\S]*?if \(!real && !XMAS\) \{[\s\S]*?makeFencePavementGuard\(THREE,road\)/);
- assert.match(ride,/mountGenericFencePanels\(THREE,scene,fenceSpots,material\)\)sceneryLodTargets.push\(\{mesh,maxCount:mesh.count,kind:'prop',groupSize:2\}\)/);
+ assert.match(ride,/function refreshGenericPastureFences\(\)\{\s*if\(WORLD_ROUTE\|\|TRACK_ROUTE\|\|real\|\|XMAS\)return;[\s\S]*?makeFencePavementGuard\(THREE,road\)/);
+ assert.match(ride,/mountGenericFencePanels\(THREE,scene,fenceSpots,material\);\s*for\(const mesh of genericPastureFenceMeshes\)\{const maxCount=mesh.count;sceneryLodTargets.push\(\{mesh,maxCount,kind:'prop',groupSize:2\}\)/);assert.match(ride,/function rebuildLiveRoute\(\)[\s\S]*?refreshGenericPastureFences\(\);\s*applyLiveLandscape\(\)/);
  assert.ok(sw.includes('/assets/generic-fence-panels.mjs?v=1'));
 });

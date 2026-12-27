@@ -7267,6 +7267,36 @@ if (XMAS) {
 }
 
 /* ---------- pines: a trunk plus whorls of needle cards ---------- */
+let genericPastureFenceMeshes=[];
+// Native procedural profile changes rebuild both terrain and pavement. Replan
+// the complete panels, not just their midpoint heights, against the new mesh.
+function refreshGenericPastureFences(){
+  if(WORLD_ROUTE||TRACK_ROUTE||real||XMAS)return;
+  const old=genericPastureFenceMeshes;
+  for(let i=sceneryLodTargets.length-1;i>=0;i--)if(old.includes(sceneryLodTargets[i].mesh))sceneryLodTargets.splice(i,1);
+  for(const mesh of old){scene.remove(mesh);mesh.dispose();mesh.geometry.dispose();}old[0]?.material.dispose();
+  genericPastureFenceMeshes=[];
+  const slopeAtPt=(x,z)=>Math.hypot(meshH(x+4,z)-meshH(x-4,z),meshH(x,z+4)-meshH(x,z-4))/8;
+  const fenceSpots=[], fenceClear=makeFencePavementGuard(THREE,road);
+  const fenceStep=Math.max(8,Math.floor(N/22));
+  for(let i=6;i<N-12&&fenceSpots.length<84;i+=fenceStep){
+    const side=i%2===0?1:-1;
+    for(let seg=0;seg<6&&fenceSpots.length<84;seg++){
+      const sx=P[i].x+R[i].x*side*7.6+T[i].x*(seg*3.15),sz=P[i].z+R[i].z*side*7.6+T[i].z*(seg*3.15);
+      const sy=meshH(sx,sz),nr=nearRoad(sx,sz);
+      if((nr&&nr.d<6.4)||Math.abs(sy-P[i].y)>1.8||slopeAtPt(sx,sz)>.24)break;
+      const panel=planGenericFencePanel({x:sx,z:sz,tx:T[i].x,tz:T[i].z,roadY:P[i].y,ground:meshH,clear:fenceClear});
+      if(!panel)break;
+      fenceSpots.push(panel);
+    }
+  }
+  if(fenceSpots.length){
+    const material=new THREE.MeshStandardMaterial({color:0x6c533c,roughness:.96});
+    genericPastureFenceMeshes=mountGenericFencePanels(THREE,scene,fenceSpots,material);
+    for(const mesh of genericPastureFenceMeshes){const maxCount=mesh.count;sceneryLodTargets.push({mesh,maxCount,kind:'prop',groupSize:2});mesh.count=2*Math.round(maxCount/2*activeGraphicsProfile.propDensity);}
+  }
+  if(testTrainerEnabled)document.documentElement.dataset.genericFencePanels=JSON.stringify(fenceSpots);
+}
 reportBootProgress('trees', 84, 'Planting trees');
 {
   const [bc, bg] = canvas2d(256, 256);
@@ -7896,25 +7926,7 @@ reportBootProgress('trees', 84, 'Planting trees');
         for (const m of [walls, roofs]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.maxInstanceCount = barns.length; scene.add(m); }
         sceneryLodTargets.push({ mesh: walls, maxCount: barns.length, kind: 'prop' }, { mesh: roofs, maxCount: barns.length, kind: 'prop' });
       }
-      const fenceSpots = [];
-      const fenceClear = makeFencePavementGuard(THREE,road);
-      const fenceStep = Math.max(8, Math.floor(N / 22));
-      for (let i = 6; i < N - 12 && fenceSpots.length < 84; i += fenceStep) {
-        const side = i % 2 === 0 ? 1 : -1;
-        for (let seg = 0; seg < 6 && fenceSpots.length < 84; seg++) {
-          const sx = P[i].x + R[i].x * side * 7.6 + T[i].x * (seg * 3.15), sz = P[i].z + R[i].z * side * 7.6 + T[i].z * (seg * 3.15);
-          const sy = meshH(sx, sz), nr = nearRoad(sx, sz);
-          if ((nr && nr.d < 6.4) || Math.abs(sy - P[i].y) > 1.8 || slopeAtPt(sx, sz) > 0.24) break;
-          const panel=planGenericFencePanel({x:sx,z:sz,tx:T[i].x,tz:T[i].z,roadY:P[i].y,ground:meshH,clear:fenceClear});
-          if(!panel) break;
-          fenceSpots.push(panel);
-        }
-      }
-      if (fenceSpots.length) {
-        const material = new THREE.MeshStandardMaterial({ color: 0x6c533c, roughness: 0.96 });
-        for(const mesh of mountGenericFencePanels(THREE,scene,fenceSpots,material))sceneryLodTargets.push({mesh,maxCount:mesh.count,kind:'prop',groupSize:2});
-        if(testTrainerEnabled)document.documentElement.dataset.genericFencePanels=JSON.stringify(fenceSpots);
-      }
+      refreshGenericPastureFences();
     }
   } else if (WORLD_ROUTE) {
     // Scenic alpine/coastal timber huts & alpine guard rails on World Route
@@ -8137,6 +8149,7 @@ function rebuildLiveRoute() {
     }
     object.instanceMatrix.needsUpdate = true;
   });
+  refreshGenericPastureFences();
   applyLiveLandscape();
   grade = liveGradeAt(st.s / LEN);
   bike.at = 0;
