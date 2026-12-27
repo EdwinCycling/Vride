@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v379';
+const CACHE = 'icsa-shell-v380';
 const SHELL = [
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
   '/assets/roadside-detail.mjs?v=4', '/assets/roadside-sculpt.mjs?v=2',
@@ -68,6 +68,12 @@ const SHELL = [
   '/assets/simulated-coast-city.mjs?v=2',
   '/assets/simulated-coast-city-source.mjs?v=1',
   '/assets/simulated-coast-kijkduin-city-source.mjs?v=1',
+  '/assets/simulated-coast-north-cities.mjs?v=1',
+  '/assets/simulated-coast-north-ground.mjs?v=1',
+  '/assets/simulated-coast-katwijk-city-source.mjs?v=1',
+  '/assets/simulated-coast-noordwijk-city-source.mjs?v=1',
+  '/assets/simulated-coast-katwijk-ground-source.mjs?v=1',
+  '/assets/simulated-coast-noordwijk-ground-source.mjs?v=1',
   '/assets/simulated-coast-harbour.mjs?v=1',
   '/assets/simulated-coast-harbour-source.mjs?v=1',
   '/assets/simulated-coast-water.mjs?v=1',
@@ -591,6 +597,8 @@ const SHELL = [
   '/assets/simulated-sella-ridge.mjs?v=1',
   '/assets/simulated-sella-landuse-material.mjs?v=1',
   '/assets/simulated-sella-landuse-source.mjs?v=1',
+  '/assets/simulated-sella-woodland.mjs?v=1',
+  '/assets/simulated-sella-woodland-source.mjs?v=1',
   '/assets/simulated-asphalt-ripples.mjs?v=1',
   '/assets/simulated-asphalt-aggregate.mjs?v=1',
   '/assets/stelvio-road-support.js?v=14',

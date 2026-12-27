@@ -1,0 +1,584 @@
+{
+  "baseline": [
+    {
+      "station": 35181,
+      "variant": "baseline",
+      "visible": 1109,
+      "landmarks": [
+        "Katwijk Vuurbaak",
+        "Noordwijk Vuurtoren"
+      ],
+      "stats": {
+        "districts": [
+          {
+            "name": "Katwijk",
+            "stats": {
+              "sourceModels": 527,
+              "mountedBuildings": 527,
+              "minRoadM": 24.08839367085248,
+              "maxFoundationM": 1.2461666666679978,
+              "sourceShapes": true,
+              "visualOnly": true,
+              "absoluteSourceHeight": false,
+              "collision": false
+            },
+            "landmarks": [
+              "Katwijk Vuurbaak"
+            ]
+          },
+          {
+            "name": "Noordwijk",
+            "stats": {
+              "sourceModels": 736,
+              "mountedBuildings": 736,
+              "minRoadM": 24.303436528491922,
+              "maxFoundationM": 2.1348388888895844,
+              "sourceShapes": true,
+              "visualOnly": true,
+              "absoluteSourceHeight": false,
+              "collision": false
+            },
+            "landmarks": [
+              "Noordwijk Vuurtoren"
+            ]
+          }
+        ],
+        "indexedCells": 324,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "collision": false,
+        "batches": 23
+      },
+      "audit": {
+        "groundChecks": 464,
+        "groundMissing": 0,
+        "groundError": 2.708396163342286e-06,
+        "minClearance": 24.08839367085248,
+        "landmarkGroundChecks": 18,
+        "landmarkGroundError": 2.4868995751603507e-14
+      },
+      "roadChecks": 27,
+      "roadMissing": 0,
+      "roadError": 0,
+      "paveRoadHits": 0,
+      "groundSource": {
+        "districts": [
+          {
+            "name": "Katwijk",
+            "source": "Public PDOK BGT active ground-level paved polygons / masked water, buildings and virtual route. Representative visual material, not exact surface texture or rideable surveyed deck.",
+            "license": "CC0",
+            "boundsRD": [
+              86500,
+              468250,
+              87150,
+              468950
+            ],
+            "stepM": 2,
+            "width": 325,
+            "height": 350,
+            "classCountsBefore": {
+              "0": 63862,
+              "1": 8513,
+              "3": 8190,
+              "4": 10870,
+              "5": 22315
+            },
+            "classCounts": {
+              "0": 101375,
+              "1": 6020,
+              "3": 6355
+            },
+            "featureCountsIncludingDuplicates": {
+              "1": 266,
+              "3": 107,
+              "4": 1,
+              "5": 1029
+            },
+            "routeGuardM": 10,
+            "guardCells": 4639,
+            "transformErrors": 0,
+            "sourceFiles": 29,
+            "sourceManifestSHA256": "10ecb564b21e360f807c1e478e45c8f9aafb79c9cd8b3f31e5a7bfb0133ac9bd"
+          },
+          {
+            "name": "Noordwijk",
+            "source": "Public PDOK BGT active ground-level paved polygons / masked water, buildings and virtual route. Representative visual material, not exact surface texture or rideable surveyed deck.",
+            "license": "CC0",
+            "boundsRD": [
+              89550,
+              473300,
+              90200,
+              474000
+            ],
+            "stepM": 2,
+            "width": 325,
+            "height": 350,
+            "classCountsBefore": {
+              "0": 55219,
+              "1": 14818,
+              "3": 10088,
+              "4": 483,
+              "5": 33142
+            },
+            "classCounts": {
+              "0": 92075,
+              "1": 13356,
+              "3": 8319
+            },
+            "featureCountsIncludingDuplicates": {
+              "1": 592,
+              "3": 204,
+              "4": 3,
+              "5": 1426
+            },
+            "routeGuardM": 10,
+            "guardCells": 4057,
+            "transformErrors": 0,
+            "sourceFiles": 40,
+            "sourceManifestSHA256": "fbfae3eaa84435d7c6474e4626f19fcd69f4d9983fc2b6c4d2a8320cecdd5fce"
+          }
+        ],
+        "visualOnly": true,
+        "routeChanged": false
+      },
+      "composer": true,
+      "length": 41930.03,
+      "ascent": 111.1
+    },
+    {
+      "station": 41699,
+      "variant": "baseline",
+      "visible": 121,
+      "landmarks": [
+        "Noordwijk Vuurtoren"
+      ],
+      "stats": {
+        "districts": [
+          {
+            "name": "Katwijk",
+            "stats": {
+              "sourceModels": 527,
+              "mountedBuildings": 527,
+              "minRoadM": 24.08839367085248,
+              "maxFoundationM": 1.2461666666679978,
+              "sourceShapes": true,
+              "visualOnly": true,
+              "absoluteSourceHeight": false,
+              "collision": false
+            },
+            "landmarks": [
+              "Katwijk Vuurbaak"
+            ]
+          },
+          {
+            "name": "Noordwijk",
+            "stats": {
+              "sourceModels": 736,
+              "mountedBuildings": 736,
+              "minRoadM": 24.303436528491922,
+              "maxFoundationM": 2.1348388888895844,
+              "sourceShapes": true,
+              "visualOnly": true,
+              "absoluteSourceHeight": false,
+              "collision": false
+            },
+            "landmarks": [
+              "Noordwijk Vuurtoren"
+            ]
+          }
+        ],
+        "indexedCells": 324,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "collision": false,
+        "batches": 23
+      },
+      "audit": {
+        "groundChecks": 464,
+        "groundMissing": 0,
+        "groundError": 2.708396163342286e-06,
+        "minClearance": 24.08839367085248,
+        "landmarkGroundChecks": 18,
+        "landmarkGroundError": 2.4868995751603507e-14
+      },
+      "roadChecks": 27,
+      "roadMissing": 0,
+      "roadError": 1.7763568394002505e-15,
+      "paveRoadHits": 0,
+      "groundSource": {
+        "districts": [
+          {
+            "name": "Katwijk",
+            "source": "Public PDOK BGT active ground-level paved polygons / masked water, buildings and virtual route. Representative visual material, not exact surface texture or rideable surveyed deck.",
+            "license": "CC0",
+            "boundsRD": [
+              86500,
+              468250,
+              87150,
+              468950
+            ],
+            "stepM": 2,
+            "width": 325,
+            "height": 350,
+            "classCountsBefore": {
+              "0": 63862,
+              "1": 8513,
+              "3": 8190,
+              "4": 10870,
+              "5": 22315
+            },
+            "classCounts": {
+              "0": 101375,
+              "1": 6020,
+              "3": 6355
+            },
+            "featureCountsIncludingDuplicates": {
+              "1": 266,
+              "3": 107,
+              "4": 1,
+              "5": 1029
+            },
+            "routeGuardM": 10,
+            "guardCells": 4639,
+            "transformErrors": 0,
+            "sourceFiles": 29,
+            "sourceManifestSHA256": "10ecb564b21e360f807c1e478e45c8f9aafb79c9cd8b3f31e5a7bfb0133ac9bd"
+          },
+          {
+            "name": "Noordwijk",
+            "source": "Public PDOK BGT active ground-level paved polygons / masked water, buildings and virtual route. Representative visual material, not exact surface texture or rideable surveyed deck.",
+            "license": "CC0",
+            "boundsRD": [
+              89550,
+              473300,
+              90200,
+              474000
+            ],
+            "stepM": 2,
+            "width": 325,
+            "height": 350,
+            "classCountsBefore": {
+              "0": 55219,
+              "1": 14818,
+              "3": 10088,
+              "4": 483,
+              "5": 33142
+            },
+            "classCounts": {
+              "0": 92075,
+              "1": 13356,
+              "3": 8319
+            },
+            "featureCountsIncludingDuplicates": {
+              "1": 592,
+              "3": 204,
+              "4": 3,
+              "5": 1426
+            },
+            "routeGuardM": 10,
+            "guardCells": 4057,
+            "transformErrors": 0,
+            "sourceFiles": 40,
+            "sourceManifestSHA256": "fbfae3eaa84435d7c6474e4626f19fcd69f4d9983fc2b6c4d2a8320cecdd5fce"
+          }
+        ],
+        "visualOnly": true,
+        "routeChanged": false
+      },
+      "composer": true,
+      "length": 41930.03,
+      "ascent": 111.1
+    }
+  ],
+  "candidate": [
+    {
+      "station": 35181,
+      "variant": "candidate",
+      "visible": 1109,
+      "landmarks": [
+        "Katwijk Vuurbaak",
+        "Noordwijk Vuurtoren"
+      ],
+      "stats": {
+        "districts": [
+          {
+            "name": "Katwijk",
+            "stats": {
+              "sourceModels": 527,
+              "mountedBuildings": 527,
+              "minRoadM": 24.08839367085248,
+              "maxFoundationM": 1.2461666666679978,
+              "sourceShapes": true,
+              "visualOnly": true,
+              "absoluteSourceHeight": false,
+              "collision": false
+            },
+            "landmarks": [
+              "Katwijk Vuurbaak"
+            ]
+          },
+          {
+            "name": "Noordwijk",
+            "stats": {
+              "sourceModels": 736,
+              "mountedBuildings": 736,
+              "minRoadM": 24.303436528491922,
+              "maxFoundationM": 2.1348388888895844,
+              "sourceShapes": true,
+              "visualOnly": true,
+              "absoluteSourceHeight": false,
+              "collision": false
+            },
+            "landmarks": [
+              "Noordwijk Vuurtoren"
+            ]
+          }
+        ],
+        "indexedCells": 324,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "collision": false,
+        "batches": 23
+      },
+      "audit": {
+        "groundChecks": 464,
+        "groundMissing": 0,
+        "groundError": 2.708396163342286e-06,
+        "minClearance": 24.08839367085248,
+        "landmarkGroundChecks": 18,
+        "landmarkGroundError": 2.4868995751603507e-14
+      },
+      "roadChecks": 27,
+      "roadMissing": 0,
+      "roadError": 0,
+      "paveRoadHits": 0,
+      "groundSource": {
+        "districts": [
+          {
+            "name": "Katwijk",
+            "source": "Public PDOK BGT active ground-level paved polygons / masked water, buildings and virtual route. Representative visual material, not exact surface texture or rideable surveyed deck.",
+            "license": "CC0",
+            "boundsRD": [
+              86500,
+              468250,
+              87150,
+              468950
+            ],
+            "stepM": 2,
+            "width": 325,
+            "height": 350,
+            "classCountsBefore": {
+              "0": 63862,
+              "1": 8513,
+              "3": 8190,
+              "4": 10870,
+              "5": 22315
+            },
+            "classCounts": {
+              "0": 101375,
+              "1": 6020,
+              "3": 6355
+            },
+            "featureCountsIncludingDuplicates": {
+              "1": 266,
+              "3": 107,
+              "4": 1,
+              "5": 1029
+            },
+            "routeGuardM": 10,
+            "guardCells": 4639,
+            "transformErrors": 0,
+            "sourceFiles": 29,
+            "sourceManifestSHA256": "10ecb564b21e360f807c1e478e45c8f9aafb79c9cd8b3f31e5a7bfb0133ac9bd"
+          },
+          {
+            "name": "Noordwijk",
+            "source": "Public PDOK BGT active ground-level paved polygons / masked water, buildings and virtual route. Representative visual material, not exact surface texture or rideable surveyed deck.",
+            "license": "CC0",
+            "boundsRD": [
+              89550,
+              473300,
+              90200,
+              474000
+            ],
+            "stepM": 2,
+            "width": 325,
+            "height": 350,
+            "classCountsBefore": {
+              "0": 55219,
+              "1": 14818,
+              "3": 10088,
+              "4": 483,
+              "5": 33142
+            },
+            "classCounts": {
+              "0": 92075,
+              "1": 13356,
+              "3": 8319
+            },
+            "featureCountsIncludingDuplicates": {
+              "1": 592,
+              "3": 204,
+              "4": 3,
+              "5": 1426
+            },
+            "routeGuardM": 10,
+            "guardCells": 4057,
+            "transformErrors": 0,
+            "sourceFiles": 40,
+            "sourceManifestSHA256": "fbfae3eaa84435d7c6474e4626f19fcd69f4d9983fc2b6c4d2a8320cecdd5fce"
+          }
+        ],
+        "visualOnly": true,
+        "routeChanged": false
+      },
+      "composer": true,
+      "length": 41930.03,
+      "ascent": 111.1
+    },
+    {
+      "station": 41699,
+      "variant": "candidate",
+      "visible": 121,
+      "landmarks": [
+        "Noordwijk Vuurtoren"
+      ],
+      "stats": {
+        "districts": [
+          {
+            "name": "Katwijk",
+            "stats": {
+              "sourceModels": 527,
+              "mountedBuildings": 527,
+              "minRoadM": 24.08839367085248,
+              "maxFoundationM": 1.2461666666679978,
+              "sourceShapes": true,
+              "visualOnly": true,
+              "absoluteSourceHeight": false,
+              "collision": false
+            },
+            "landmarks": [
+              "Katwijk Vuurbaak"
+            ]
+          },
+          {
+            "name": "Noordwijk",
+            "stats": {
+              "sourceModels": 736,
+              "mountedBuildings": 736,
+              "minRoadM": 24.303436528491922,
+              "maxFoundationM": 2.1348388888895844,
+              "sourceShapes": true,
+              "visualOnly": true,
+              "absoluteSourceHeight": false,
+              "collision": false
+            },
+            "landmarks": [
+              "Noordwijk Vuurtoren"
+            ]
+          }
+        ],
+        "indexedCells": 324,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "collision": false,
+        "batches": 23
+      },
+      "audit": {
+        "groundChecks": 464,
+        "groundMissing": 0,
+        "groundError": 2.708396163342286e-06,
+        "minClearance": 24.08839367085248,
+        "landmarkGroundChecks": 18,
+        "landmarkGroundError": 2.4868995751603507e-14
+      },
+      "roadChecks": 27,
+      "roadMissing": 0,
+      "roadError": 1.7763568394002505e-15,
+      "paveRoadHits": 0,
+      "groundSource": {
+        "districts": [
+          {
+            "name": "Katwijk",
+            "source": "Public PDOK BGT active ground-level paved polygons / masked water, buildings and virtual route. Representative visual material, not exact surface texture or rideable surveyed deck.",
+            "license": "CC0",
+            "boundsRD": [
+              86500,
+              468250,
+              87150,
+              468950
+            ],
+            "stepM": 2,
+            "width": 325,
+            "height": 350,
+            "classCountsBefore": {
+              "0": 63862,
+              "1": 8513,
+              "3": 8190,
+              "4": 10870,
+              "5": 22315
+            },
+            "classCounts": {
+              "0": 101375,
+              "1": 6020,
+              "3": 6355
+            },
+            "featureCountsIncludingDuplicates": {
+              "1": 266,
+              "3": 107,
+              "4": 1,
+              "5": 1029
+            },
+            "routeGuardM": 10,
+            "guardCells": 4639,
+            "transformErrors": 0,
+            "sourceFiles": 29,
+            "sourceManifestSHA256": "10ecb564b21e360f807c1e478e45c8f9aafb79c9cd8b3f31e5a7bfb0133ac9bd"
+          },
+          {
+            "name": "Noordwijk",
+            "source": "Public PDOK BGT active ground-level paved polygons / masked water, buildings and virtual route. Representative visual material, not exact surface texture or rideable surveyed deck.",
+            "license": "CC0",
+            "boundsRD": [
+              89550,
+              473300,
+              90200,
+              474000
+            ],
+            "stepM": 2,
+            "width": 325,
+            "height": 350,
+            "classCountsBefore": {
+              "0": 55219,
+              "1": 14818,
+              "3": 10088,
+              "4": 483,
+              "5": 33142
+            },
+            "classCounts": {
+              "0": 92075,
+              "1": 13356,
+              "3": 8319
+            },
+            "featureCountsIncludingDuplicates": {
+              "1": 592,
+              "3": 204,
+              "4": 3,
+              "5": 1426
+            },
+            "routeGuardM": 10,
+            "guardCells": 4057,
+            "transformErrors": 0,
+            "sourceFiles": 40,
+            "sourceManifestSHA256": "fbfae3eaa84435d7c6474e4626f19fcd69f4d9983fc2b6c4d2a8320cecdd5fce"
+          }
+        ],
+        "visualOnly": true,
+        "routeChanged": false
+      },
+      "composer": true,
+      "length": 41930.03,
+      "ascent": 111.1
+    }
+  ]
+}
