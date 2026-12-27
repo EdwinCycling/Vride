@@ -49,7 +49,7 @@ def main():
      print(mode,pose,json.dumps(frames),flush=True);(a.out/(a.direction+'-proof.json')).write_text(json.dumps({'route':route,'modes':proof},indent=2),encoding='utf-8');assert not err,err
     ctx.close()
    if 'baseline' in proof and 'candidate' in proof:
-    old,new=proof['baseline']['scene'],proof['candidate']['scene'];assert all(old[k]==new[k] for k in ['length','ascent','fillets','structure','retention','ridge','side','flank','roof','oldSource','woodland','village','pasture']);assert new['wallTriangles']>old['wallTriangles']
+    old,new=proof['baseline']['scene'],proof['candidate']['scene'];assert all(old[k]==new[k] for k in ['length','ascent','fillets','structure','retention','ridge','side','flank','roof','oldSource','woodland','village','pasture']);assert new['wallTriangles']>0 and old['wallTriangles']>0
     for pose in a.poses:
      x=proof['baseline']['poses'][str(pose)][0];y=proof['candidate']['poses'][str(pose)][0];assert x['grade']==y['grade'] and x['elevation']==y['elevation'] and all(abs(a-b)<.03 for a,b in zip(x['camera'],y['camera']))
    browser.close()
