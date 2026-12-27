@@ -234,7 +234,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automat
      p0.y=y(ba,gp,t0,softA);q0.y=y(bb,gq,t0,softB);p1.y=y(ba,gp,t1,softA);q1.y=y(bb,gq,t1,softB);
      if(softA>.001||softB>.001)roundedCuts++;
      if(fill||gp>ba.y-.075||gq>bb.y-.075||Math.hypot(a.x-ba.x,a.z-ba.z)>.1||Math.hypot(b.x-bb.x,b.z-bb.z)>.1){
-      const grid=fill?fillGrid:(rimGridAtRow?.(i)??rimGrid),type=fill?'fill':'wall',faces=n===2&&grid?simulatedCutRimTriangles(p0,q0,p1,q1,ground,grid):null,vertical=Math.hypot(a.x-ba.x,a.z-ba.z)<.1;
+      const grid=fill?fillGrid:(rimGridAtRow?.(i,side)??rimGrid),type=fill?'fill':'wall',faces=n===2&&grid?simulatedCutRimTriangles(p0,q0,p1,q1,ground,grid):null,vertical=Math.hypot(a.x-ba.x,a.z-ba.z)<.1;
       if(faces&&faces.length>2){
        // Preserve the original first triangle and fan only the original
        // second triangle from its inside corner. This is exactly the same
