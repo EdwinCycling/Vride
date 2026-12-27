@@ -8,7 +8,8 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 class Quiet(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 PROBE=r'''
-window.__qaFenceStart=()=>{
+window.__qaFenceStart=(profile=null)=>{
+ if(profile){const old=scene.getObjectByName('Grounded pasture fence posts');setLiveProfile(profile);if(old&&old===scene.getObjectByName('Grounded pasture fence posts'))throw Error('fences not replanned');}
  const raw=JSON.parse(document.documentElement.dataset.genericFencePanels||'[]');if(!raw.length)throw Error('no pasture fences');
  const posts=scene.getObjectByName('Grounded pasture fence posts'),rails=scene.getObjectByName('Terrain-pitched pasture fence rails');
  const ray=new THREE.Raycaster(),down=new V3(0,-1,0),m=new THREE.Matrix4(),result={panelCount:raw.length,visiblePosts:posts.count,visibleRails:rails.count,roadProbes:0,intrusions:0,footProbes:0,missing:0,minEmbed:Infinity,maxEmbed:-Infinity,maxGroundError:0};
@@ -41,10 +42,12 @@ def main():
     return route.continue_()
    for course in a.course or ['valley','live']:
     ctx=browser.new_context(viewport={'width':1200,'height':800},service_workers='block');ctx.route('**/*',offline);ctx.add_init_script('localStorage.setItem("vride-settings-v1",JSON.stringify({graphicsDetail:75,liveProfile:"rolling"}));');page=ctx.new_page();err=[];page.on('pageerror',lambda e:err.append(str(e)));page.on('console',lambda msg:err.append(msg.text) if msg.type=='error' and ('Shader Error' in msg.text or 'WebGLProgram' in msg.text) else None)
-    page.goto(f'{base}/ride.html?course={course}&testTrainer=1',wait_until='domcontentloaded',timeout=120000);page.wait_for_function('!!window.__ICSA_BOOT?.firstFrameAt',timeout=120000);page.evaluate('()=>window.__qaFenceStart()');page.wait_for_function('!!window.__qaFenceResult',timeout=120000);res=page.evaluate('window.__qaFenceResult');proof=res['proof'];images=res.pop('images')
-    for i,img in enumerate(images):
-     (a.out/(course+f'-{i}.png')).write_bytes(base64.b64decode(img.pop('png').split(',',1)[1]));
-    res['poses']=images;res['errors']=err;(a.out/(course+'.json')).write_text(json.dumps(res,indent=2));print(json.dumps(res),flush=True);assert not err and not res['contextLost'] and proof['footProbes']>0 and proof['intrusions']==proof['missing']==0 and proof['minEmbed']>=.05 and proof['maxEmbed']<=.20 and proof['maxGroundError']<.01,res
+    page.goto(f'{base}/ride.html?course={course}&testTrainer=1',wait_until='domcontentloaded',timeout=120000);page.wait_for_function('!!window.__ICSA_BOOT?.firstFrameAt',timeout=120000);
+    for profile in ([None,'flat'] if course=='live' else [None]):
+     label=course+('-'+profile if profile else '');page.evaluate('p=>window.__qaFenceStart(p)',profile);page.wait_for_function('!!window.__qaFenceResult',timeout=120000);res=page.evaluate('window.__qaFenceResult');proof=res['proof'];images=res.pop('images')
+     for i,img in enumerate(images):
+      (a.out/(label+f'-{i}.png')).write_bytes(base64.b64decode(img.pop('png').split(',',1)[1]));
+     res['poses']=images;res['errors']=err;(a.out/(label+'.json')).write_text(json.dumps(res,indent=2));print(json.dumps(res),flush=True);assert not err and not res['contextLost'] and proof['footProbes']>0 and proof['intrusions']==proof['missing']==0 and proof['minEmbed']>=.05 and proof['maxEmbed']<=.20 and proof['maxGroundError']<.01,res
     ctx.close()
    browser.close()
  finally:server.shutdown()
