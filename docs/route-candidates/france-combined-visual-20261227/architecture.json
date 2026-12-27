@@ -1,0 +1,115 @@
+{
+  "mode": "architecture",
+  "station": 4750,
+  "frames": [
+    {
+      "key": "baseline",
+      "cover": 0,
+      "cam": [
+        15014.27822117764,
+        1407.797856764344,
+        1404.4752803634406
+      ],
+      "quaternion": [
+        -0.02040281687574453,
+        0.5966837538520413,
+        0.015178197353102362,
+        0.802073466259595
+      ]
+    },
+    {
+      "key": "candidate",
+      "cover": 0,
+      "cam": [
+        15014.27822117764,
+        1407.797856764344,
+        1404.4752803634406
+      ],
+      "quaternion": [
+        -0.02040281687574453,
+        0.5966837538520413,
+        0.015178197353102362,
+        0.802073466259595
+      ]
+    }
+  ],
+  "data": {
+    "village": {
+      "sourceModels": 1177,
+      "routeRelevant": 752,
+      "blockedCut": 9,
+      "blockedGround": 0,
+      "blockedFoundation": 288,
+      "blockedRoad": 9,
+      "pitchedParts": 277,
+      "minRoadM": 5.7451517463815245,
+      "maxFoundationM": 2.388035819314546,
+      "styles": {
+        "0": 89,
+        "1": 82,
+        "2": 94,
+        "3": 85,
+        "4": 93,
+        "6": 3
+      },
+      "visualOnly": true,
+      "sourceFootprints": true,
+      "sourceRelativeHeight": true,
+      "absoluteSourceHeight": false,
+      "roofShapeMeasured": false,
+      "mountedBuildings": 446,
+      "chunks": 41,
+      "batches": 261,
+      "triangles": 45452
+    },
+    "oldVillage": {
+      "sourceModels": 1177,
+      "routeRelevant": 752,
+      "blockedCut": 9,
+      "blockedGround": 0,
+      "blockedFoundation": 288,
+      "blockedRoad": 9,
+      "pitchedParts": 121,
+      "minRoadM": 5.7451517463815245,
+      "maxFoundationM": 2.388035819314546,
+      "styles": {
+        "0": 89,
+        "1": 82,
+        "2": 94,
+        "3": 85,
+        "4": 93,
+        "6": 3
+      },
+      "visualOnly": true,
+      "sourceFootprints": true,
+      "sourceRelativeHeight": true,
+      "absoluteSourceHeight": false,
+      "roofShapeMeasured": false,
+      "mountedBuildings": 446,
+      "chunks": 41,
+      "batches": 224,
+      "triangles": 38366
+    },
+    "forestRoots": 4460,
+    "projected": 116,
+    "foundation": {
+      "checks": 96,
+      "misses": 0,
+      "error": 2.1134556163815432E-05,
+      "maxLocalFoundation": 1.4375821354416802
+    }
+  },
+  "composer": true,
+  "contextLost": false,
+  "road": {
+    "checks": 9,
+    "misses": 0,
+    "error": 2.2737367544323206E-13,
+    "terrainAbove": 0,
+    "center": 0.03512916628600943
+  },
+  "length": 22869.74,
+  "ascent": 1268.2,
+  "errors": [],
+  "route": "Galibier"
+}
