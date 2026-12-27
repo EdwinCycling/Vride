@@ -297,3 +297,16 @@ road link only, not a road surface elevation. A depth-triggered virtual tunnel
 roof is suppressed only on strictly matched full Sellaronda F/R local spans;
 this is not a real bridge/tunnel or road crown survey. See
 `docs/simulated-sella-open-road-roof-2026-12-26.md` for source hashes and proof.
+
+## Shared Scheveningen visual city skyline (review candidate)
+
+Kadaster/PDOK 3D Basisvoorziening 2025 (CC BY 4.0), 3DBAG by TU Delft 3D
+Geoinformation Research Group and 3DGI (CC BY 4.0). 52 topology-valid BAG
+BuildingParts from the earlier held visual source, relative local building
+shapes only, common safe footprint across six virtual coast directions.
+Measured building XY/relative shape, virtual support foundations and authored
+window/brick/stucco/roof finishes. No raw absolute source elevation/road or
+collision geometry. Kurhaus and pier not included (support/topology held).
+https://3d.kadaster.nl/productbeschrijving/
+https://docs.3dbag.nl/en/copyright/
+https://creativecommons.org/licenses/by/4.0/
