@@ -1,0 +1,99 @@
+{
+  "testedCommit": "b4901cb6851f27a9422eadbaa21fa01e256bfd71",
+  "baseReview": "1.20261227.08",
+  "gate": "bounded actual camera/road/land contact, not route-wide visual approval",
+  "directions": {
+    "F": {
+      "proof": {
+        "roadChecks": 255,
+        "roadMissing": 0,
+        "roadError": 3.552713678800501e-15,
+        "poseLaneDistance": 0,
+        "profileError": 4.618527782440651e-14,
+        "gradeError": 0,
+        "stationError": 7.275957614183426e-12,
+        "landChecks": 128,
+        "landMissing": 0,
+        "rimErr": 0.04868585858716301,
+        "maxRim": 3.200000047683716,
+        "maxRise": 0.7921244105683183,
+        "maxSlope": 0.4281753460277442,
+        "range": [
+          22742.4444957965,
+          22790.432380954397
+        ],
+        "widths": [
+          1.25,
+          1.35
+        ],
+        "materials": 3,
+        "braking": 4.607405309692649,
+        "cityBuildings": 52
+      },
+      "oldUnresolvedPavementOverlaps": 3,
+      "remainingShoulderOverlaps": 3,
+      "allLaneChecks": 114450,
+      "missingLaneChecks": 0,
+      "cameraStations": [
+        22731.44,
+        22751.44,
+        22766.44,
+        22781.44,
+        22801.44
+      ],
+      "frameSHA256": {
+        "corner--15.png": "838da3313e8ed3ab18c747ac9f9bae0ce3c6ae5346c33a936f0784fc5bae72df",
+        "corner--35.png": "d943f4a7961406071337a68da6a75ef2833115a929654f9b2cef2e58aa435647",
+        "corner-0.png": "64f8c594a9e9a41700a3eb699c311769413811f6773656ff287a2ac4b845be6d",
+        "corner-15.png": "1ce9de1c68635c4cca4eeba5c84d57ed22d0e9b9c8bab7d6690e5c5ac7834199",
+        "corner-35.png": "4703711ff6cbed0a024d53e2cf270a000bb4cb6131c5646279aa71eb76250c69"
+      }
+    },
+    "R": {
+      "proof": {
+        "roadChecks": 258,
+        "roadMissing": 0,
+        "roadError": 1.7763568394002505e-15,
+        "poseLaneDistance": 0,
+        "profileError": 0,
+        "gradeError": 0,
+        "stationError": 3.637978807091713e-12,
+        "landChecks": 128,
+        "landMissing": 0,
+        "rimErr": 0.024999420488182267,
+        "maxRim": 3.200000047683716,
+        "maxRise": 0.9512476998645658,
+        "maxSlope": 0.5141879326195539,
+        "range": [
+          19070.96418428706,
+          19119.64070280725
+        ],
+        "widths": [
+          1.25,
+          1.35
+        ],
+        "materials": 3,
+        "braking": 4.4424525651097655,
+        "cityBuildings": 52
+      },
+      "oldUnresolvedPavementOverlaps": 3,
+      "remainingShoulderOverlaps": 4,
+      "allLaneChecks": 112935,
+      "missingLaneChecks": 0,
+      "cameraStations": [
+        19060.3,
+        19080.3,
+        19095.3,
+        19110.3,
+        19130.3
+      ],
+      "frameSHA256": {
+        "corner--15.png": "8e5728058f6ac00d99e52cef7ba5534c153e70d88a604c21f1171b287934c06d",
+        "corner--35.png": "9e90c663a2f7e0c044089e249ac1496cf644ecfd53d54d1d933fa67ed4815e6d",
+        "corner-0.png": "5d97a6d7781c28c9cd7b4f427b0c5e7928458b6c65b7a0c5e7aafa213776c35a",
+        "corner-15.png": "41d287a9bfc37cce14b24a6c8c9ba3210888051e9e9c47d664e1010fd32b17d9",
+        "corner-35.png": "ea5036db139761a71fc77be0275199350d2222418f618bed77d25456273d331a"
+      }
+    }
+  }
+}
