@@ -1,7 +1,7 @@
 // Glandon source-axis visual fillets; fixed common source corner list for every graphics tier.
 import {planAuditedCoastFillets,makeCoastRenderStations} from './simulated-coast-fillets.mjs?v=3';
 import {sellaRawRights,mapSellaRawMask,makeSellaRenderGround} from './simulated-sella-fillets.mjs?v=1';
-import {planSimulatedBridges,planSimulatedAutomaticRoofs} from './simulated-road-structures.mjs?v=16';
+import {planSimulatedBridges,planSimulatedAutomaticRoofs} from './simulated-road-structures.mjs?v=17';
 import {matchSimulatedFranceTunnel} from './simulated-france-tunnels.mjs?v=1';
 import {SIMULATED_GRANDMAISON_WATER_SOURCE as water} from './simulated-grandmaison-water-source.mjs?v=1';
 const O=[954495.8,6459032.305],finite=Number.isFinite,waterRing=water.sourceRings.flat(),waterBox=[Math.min(...waterRing.map(p=>p[0]))-90,Math.min(...waterRing.map(p=>p[1]))-90,Math.max(...waterRing.map(p=>p[0]))+90,Math.max(...waterRing.map(p=>p[1]))+90];

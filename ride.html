@@ -3198,7 +3198,7 @@ const sellaFilletModule=SIM_SELLA_FILLET?await import('./assets/simulated-sella-
 let sellaFilletPlan=null;
 if(sellaFilletModule){try{const preflightGround=sellaFilletModule.makeSellaRenderGround(real,demH,activeGraphicsProfile.terrainDensity),p=sellaFilletModule.planAuditedSellaFillets(real.road,real.stations,{ground:preflightGround,origin:real.terrainOriginEPSG25832,id:SIM_ROUTE_ID,loop:SIM_LOOP});if(p?.stats.accepted&&p.laneContact.missing===0)sellaFilletPlan=p;}catch(e){if(testTrainerEnabled)document.documentElement.dataset.sellaFilletFailure=String(e?.message??e);}}
 if(testTrainerEnabled&&sellaFilletPlan)document.documentElement.dataset.sellaFillets=JSON.stringify({...sellaFilletPlan.stats,protection:sellaFilletPlan.protection,envelope:sellaFilletPlan.envelope,laneContact:sellaFilletPlan.laneContact,sourceProfileUnchanged:true});
-const franceFilletModule=SIM_ROUTE&&real.terrainOriginEPSG2154&&/^(sim-glandon-north-(forward|reverse)|sim-(reverse-)?marmotte-(glandon|croix))$/.test(SIM_ROUTE_ID)?await import('./assets/simulated-france-glandon-fillets.mjs?v=3'):null;
+const franceFilletModule=SIM_ROUTE&&real.terrainOriginEPSG2154&&/^(sim-glandon-north-(forward|reverse)|sim-(reverse-)?marmotte-(glandon|croix))$/.test(SIM_ROUTE_ID)?await import('./assets/simulated-france-glandon-fillets.mjs?v=4'):null;
 let franceFilletPlan=null;
 if(franceFilletModule){try{const ground=franceFilletModule.makeFranceRenderGround(real,demH,activeGraphicsProfile.terrainDensity),p=franceFilletModule.planCanonicalGlandonFillets(real.road,real.stations,{ground,origin:real.terrainOriginEPSG2154,id:SIM_ROUTE_ID});if(p?.stats.accepted&&p.laneContact.missing===0)franceFilletPlan=p;}catch(e){if(testTrainerEnabled)document.documentElement.dataset.franceFilletFailure=String(e?.message??e);}}
 if(testTrainerEnabled&&franceFilletPlan)document.documentElement.dataset.franceFillets=JSON.stringify({...franceFilletPlan.stats,protection:franceFilletPlan.protection,envelope:franceFilletPlan.envelope,laneContact:franceFilletPlan.laneContact,sourceProfileUnchanged:true});
@@ -4662,7 +4662,7 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs?v=2'):null;
-const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=16'):null;
+const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=17'):null;
 const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
   const horizontal=Math.hypot(T[i].x,T[i].z)||1;
   return {x:p.x,y:p.y,z:p.z,tx:T[i].x/horizontal,tz:T[i].z/horizontal,

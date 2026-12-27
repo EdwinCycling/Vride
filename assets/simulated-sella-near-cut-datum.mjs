@@ -3,7 +3,7 @@
 import {SELLA_NEAR_CUT_DATUM_SOURCE as source} from './simulated-sella-near-cut-datum-source.mjs?v=1';
 import {makeRoadIndex} from './world-roadbed.js?v=4';
 import {sellaRoadsideExistingSourceRects} from './simulated-sella-roadside-relief.mjs?v=1';
-import {planSimulatedBridges,planSimulatedAutomaticRoofs} from './simulated-road-structures.mjs?v=16';
+import {planSimulatedBridges,planSimulatedAutomaticRoofs} from './simulated-road-structures.mjs?v=17';
 import {fineCutIndex,pointCutDistance} from './simulated-coast-near-dune.mjs?v=1';
 import {cutSimulatedTerrainTile} from './simulated-terrain-cut.mjs?v=2';
 const O=source.originEPSG25832,T=source.tileSideM,S=source.sampleStepM,W=source.tileWidth,N=W-1,EPS=1e-7,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
