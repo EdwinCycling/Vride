@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v392';
+const CACHE = 'icsa-shell-v393';
 const SHELL = [
   '/assets/simulated-france-glandon-fillets.mjs?v=4',
   '/assets/simulated-france-worldcover-material.mjs?v=1',
@@ -621,6 +621,8 @@ const SHELL = [
   '/assets/simulated-road-structures.mjs?v=17',
   '/assets/simulated-sella-near-cut-datum.mjs?v=1',
   '/assets/simulated-sella-near-cut-datum-source.mjs?v=1',
+  '/assets/simulated-croix-roundabout-owner.mjs?v=1',
+  '/assets/simulated-croix-roundabout-source.mjs?v=1',
   '/assets/simulated-sella-cut-surface.mjs?v=1',
   '/assets/simulated-france-cut-surface.mjs?v=1',
   '/assets/simulated-sella-open-road-roof.mjs?v=1',
