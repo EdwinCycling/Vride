@@ -41,8 +41,12 @@ def main():
     if path.startswith('/api/'):return route.abort()
     return route.continue_()
    for course in a.course or ['valley','live']:
-    ctx=browser.new_context(viewport={'width':1200,'height':800},service_workers='block');ctx.route('**/*',offline);ctx.add_init_script('localStorage.setItem("vride-settings-v1",JSON.stringify({graphicsDetail:75,liveProfile:"rolling"}));');page=ctx.new_page();err=[];page.on('pageerror',lambda e:err.append(str(e)));page.on('console',lambda msg:err.append(msg.text) if msg.type=='error' and ('Shader Error' in msg.text or 'WebGLProgram' in msg.text) else None)
-    page.goto(f'{base}/ride.html?course={course}&testTrainer=1',wait_until='domcontentloaded',timeout=120000);page.wait_for_function('!!window.__ICSA_BOOT?.firstFrameAt',timeout=120000);
+    ctx=browser.new_context(viewport={'width':1200,'height':800},service_workers='block');ctx.route('**/*',offline);ctx.add_init_script('localStorage.setItem("vride-settings-v1",JSON.stringify({graphicsDetail:75,liveProfile:"rolling"}));');page=ctx.new_page();err=[];page.on('pageerror',lambda e:(err.append(str(e)),print('PAGE ERROR '+str(e),flush=True)));page.on('console',lambda msg:err.append(msg.text) if msg.type=='error' and ('Shader Error' in msg.text or 'WebGLProgram' in msg.text) else None)
+    page.goto(f'{base}/ride.html?course={course}&testTrainer=1',wait_until='domcontentloaded',timeout=120000);
+    try:page.wait_for_function('!!window.__ICSA_BOOT?.firstFrameAt || !!window.__ICSA_BOOT?.failure',timeout=45000)
+    except Exception as e:
+     print(json.dumps({'course':course,'boot':page.evaluate('window.__ICSA_BOOT'), 'errors':err}),flush=True);raise
+    print(json.dumps({'course':course,'boot':page.evaluate('window.__ICSA_BOOT'), 'errors':err}),flush=True);assert page.evaluate('!!window.__ICSA_BOOT?.firstFrameAt'),err
     for profile in ([None,'flat'] if course=='live' else [None]):
      label=course+('-'+profile if profile else '');page.evaluate('p=>window.__qaFenceStart(p)',profile);page.wait_for_function('!!window.__qaFenceResult',timeout=120000);res=page.evaluate('window.__qaFenceResult');proof=res['proof'];images=res.pop('images')
      for i,img in enumerate(images):
