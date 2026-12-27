@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v380';
+const CACHE = 'icsa-shell-v381';
 const SHELL = [
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
   '/assets/roadside-detail.mjs?v=4', '/assets/roadside-sculpt.mjs?v=2',
@@ -424,7 +424,7 @@ const SHELL = [
   '/assets/landscape-habitats.js?v=4',
   '/assets/near-tree-lod.mjs',
   '/assets/near-tree-lod.mjs?v=9',
-  '/assets/near-tree-lod.mjs?v=10',
+  '/assets/near-tree-lod.mjs?v=11',
   '/assets/world-landscape-art.js?v=5',
   '/assets/world-landscape-art.js?v=6',
   '/assets/near-tree-pine-spray.png',
@@ -597,6 +597,8 @@ const SHELL = [
   '/assets/simulated-sella-ridge.mjs?v=1',
   '/assets/simulated-sella-landuse-material.mjs?v=1',
   '/assets/simulated-sella-landuse-source.mjs?v=1',
+  '/assets/simulated-sella-roadside-relief.mjs?v=1',
+  '/assets/simulated-sella-roadside-source.mjs?v=1',
   '/assets/simulated-sella-woodland.mjs?v=1',
   '/assets/simulated-sella-woodland-source.mjs?v=1',
   '/assets/simulated-asphalt-ripples.mjs?v=1',
