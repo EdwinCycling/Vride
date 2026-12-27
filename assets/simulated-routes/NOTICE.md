@@ -310,3 +310,6 @@ collision geometry. Kurhaus and pier not included (support/topology held).
 https://3d.kadaster.nl/productbeschrijving/
 https://docs.3dbag.nl/en/copyright/
 https://creativecommons.org/licenses/by/4.0/
+
+## Sella high-ridge terrain fidelity
+The optional high-detail full forward/reverse Sellaronda renderer derives a bounded relative terrain detail packet from the same **Copernicus WorldDEM-30** dataset and projected source grid used for the base simulation, under the attribution and Copernicus DEM licence at the beginning of this notice. Original tile `Copernicus_DSM_COG_10_N46_00_E011_00_DEM`, accessed 27 December 2026 via the public AWS Open Data source. It contains signed decimetre differences on a 30m grid from the existing public 60m DEM, not raw source imagery, and is only applied to off-road high ridge cells with exact shared borders. Original road geometry, route elevations, grades, bridges, cut/support and lower-detail terrain remain unchanged. The source dataset is a DSM, not a road-surface survey or proof of surrounding structures.

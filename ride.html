@@ -4258,7 +4258,7 @@ for(let i=0;i<pinnedIndices.length;i++){
 if(totalPinned!==oldGround.coreCount)throw Error('Incomplete old terrain pinning');
 }
 const bourgTiles = BOURG ? bourgModule.makeBourgTiles(THREE,bourgContext,baseMeshH) : [];
-let simulatedGlandonRelief=null,simulatedHuezRelief=null;
+let simulatedGlandonRelief=null,simulatedHuezRelief=null,simulatedSellaRidge=null;
 let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null,flandersCorridorTerrain=null,coastalReliefTerrain=null,simulatedDuneRelief=null,coastDryWaterMask=null;
 let tuesdaySpiralTerrain=WORLD_TUESDAY?(await import('./assets/tuesday-spiral-terrain.mjs')).buildTuesdaySpiralTerrain({THREE,points:P,rights:R,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},coarseHeightAt:baseMeshH,fbm}):null;
 if(tuesdaySpiralTerrain&&testTrainerEnabled)document.documentElement.dataset.tuesdaySpiralTerrain=JSON.stringify(tuesdaySpiralTerrain.audit);
@@ -4276,6 +4276,7 @@ const worldSmoothGrid={heights:H,width:TW,height:TH,originX:X0,originZ:Z0,step:T
 function meshH(x,z){
  if(simulatedGlandonRelief){const y=simulatedGlandonRelief.heightAt(x,z);if(y!==null)return y;}
  if(simulatedHuezRelief){const y=simulatedHuezRelief.heightAt(x,z);if(y!==null)return y;}
+ if(simulatedSellaRidge){const y=simulatedSellaRidge.heightAt(x,z);if(y!==null)return y;}
  if(simulatedDuneRelief){const y=simulatedDuneRelief.heightAt(x,z);if(y!==null)return y;}
  if(tuesdaySpiralTerrain){const y=tuesdaySpiralTerrain.heightAt(x,z);if(y!==null)return y;}
  if(nativeValleyTerrain){const y=nativeValleyTerrain.heightAt(x,z);if(y!==null)return y;}
@@ -4607,6 +4608,10 @@ const huezSourceFit=SIM_ROUTE&&real.terrainOriginEPSG2154&&P.some(p=>p.x+real.te
 const huezTerrainModule=huezSourceFit&&(!grandMaisonWaterPlan||glandonFullModule)?await import('./assets/simulated-huez-far-relative-terrain.mjs?v=1'):null;
 const huezTerrainPlan=huezTerrainModule?.planSimulatedHuezFarRelativeTerrain({origin:real.terrainOriginEPSG2154,points:P,ground:baseMeshH,grid:harbourWaterGrid,cut:simulatedCutIndex,protectedRects:[glandonFullModule?.glandonFullWaterBounds(grandMaisonWaterPlan)].filter(Boolean),detail:settings.graphicsDetail})??null;
 simulatedHuezRelief=huezTerrainModule?.combineRelativeTerrainPlans(simulatedGlandonRelief,huezTerrainPlan)?.huez??null;
+// Source-confirmed far high-sella ridge relative detail; no road/support or global DEM mutation.
+const sellaRidgeModule=SIM_ROUTE&&real.terrainOriginEPSG25832&&settings.graphicsDetail>=75&&['sim-sellaronda-forward','sim-sellaronda-reverse'].includes(SIM_ROUTE_ID)?await import('./assets/simulated-sella-ridge.mjs?v=1').catch(()=>null):null;
+simulatedSellaRidge=sellaRidgeModule?.planSellaRidge({id:SIM_ROUTE_ID,origin:real.terrainOriginEPSG25832,points:P,ground:baseMeshH,sourceBaseline:demH,grid:harbourWaterGrid,cut:simulatedCutIndex,detail:settings.graphicsDetail})??null;
+
 const duneReliefModule=duneCover?await import('./assets/simulated-dune-relief.mjs?v=1'):null;
 if(duneReliefModule)simulatedDuneRelief=duneReliefModule.planSimulatedDuneRelief({cover:duneCover,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex});
 if (FRANCE_QA) {
@@ -4619,7 +4624,7 @@ if (FRANCE_QA) {
     const x1=Math.min(TG,x0+tileSize),z1=Math.min(TZ,z0+tileSize);
     const indices=new Uint32Array((x1-x0)*(z1-z0)*6); let write=0,minY=Infinity,maxY=-Infinity;
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const h=H[z*TW+x];minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
-    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
+    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
     const geo=new THREE.BufferGeometry();
     for(const name of ['position','normal','uv','color','aMix','aShade']) geo.setAttribute(name,tGeo.getAttribute(name));
     if(simulatedSea)geo.setAttribute('aSimSand',tGeo.getAttribute('aSimSand'));
@@ -4638,6 +4643,9 @@ if(tuesdaySpiralTerrain)terrain.add(tuesdaySpiralTerrain.mesh(terrainMat));
 if(coastalReliefTerrain)coastalReliefTerrain.mount(terrain,terrainMat,tGeo);
 const glandonTerrainMount=glandonFullPlan?glandonFullModule.mountSimulatedGlandonFullRelativeTerrain(THREE,terrain,terrainMat,tGeo,glandonFullPlan):simulatedGlandonRelief?glandonTerrainModule.mountSimulatedGlandonRelativeTerrain(THREE,terrain,terrainMat,tGeo,simulatedGlandonRelief):null;
 const huezTerrainMount=simulatedHuezRelief?huezTerrainModule.mountSimulatedHuezFarRelativeTerrain(THREE,terrain,terrainMat,tGeo,simulatedHuezRelief):null;
+const sellaRidgeMount=simulatedSellaRidge?sellaRidgeModule.mountSellaRidge(THREE,terrain,terrainMat,tGeo,simulatedSellaRidge):null;
+if(sellaRidgeMount){if(testTrainerEnabled)document.documentElement.dataset.sellaRidgeStats=JSON.stringify(sellaRidgeMount.stats);addEventListener('pagehide',event=>{if(!event.persisted)sellaRidgeMount.mesh.traverse(o=>o.geometry?.dispose());});}
+
 if(glandonTerrainMount||huezTerrainMount){$('credit').append(document.createTextNode(' | IGN LiDAR HD / BD TOPO, Licence Ouverte 2.0 (representative relative terrain detail)'));addEventListener('pagehide',event=>{if(!event.persisted)for(const m of [glandonTerrainMount,huezTerrainMount])m?.mesh.traverse(o=>o.geometry?.dispose());});}
 if(simulatedDuneRelief)duneReliefModule.mountSimulatedDuneRelief(THREE,terrain,terrainMat,tGeo,simulatedDuneRelief);
 terrain.visible = !PORDOI && !HOEK_F1;
