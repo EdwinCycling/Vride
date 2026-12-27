@@ -5316,17 +5316,18 @@ if(SIM_ROUTE){
   const harbourModule=real.terrainOriginEPSG28992?await import('./assets/simulated-coast-harbour.mjs?v=1'):null;
   const harbourPlan=harbourModule?.planSimulatedCoastHarbour({origin:real.terrainOriginEPSG28992,road:real.road,stations:simulatedStations,nearest:index.nearest,ground:meshH,clearance:outsideCut});
   const harbour=harbourPlan?harbourModule.mountSimulatedCoastHarbour(THREE,scene,harbourPlan,document):null;
-  const cityModule=real.terrainOriginEPSG28992?await import('./assets/simulated-coast-city.mjs?v=3'):null;
+  const cityModule=real.terrainOriginEPSG28992?await import('./assets/simulated-coast-city.mjs?v=4'):null;
   const cityPlan=cityModule?.planSimulatedCoastCity({id:SIM_ROUTE_ID,origin:real.terrainOriginEPSG28992,nearest:index.nearest,ground:meshH,clearance:outsideCut});
   const city=cityPlan?cityModule.mountSimulatedCoastCity(THREE,scene,cityPlan,document):null;
   const kijkduinData=cityModule&&(!testTrainerEnabled||localTestParams?.get('qaKijkduinSourceCity')!=='off')?(await import('./assets/simulated-coast-kijkduin-city-source.mjs?v=1')).COAST_KIJKDUIN_CITY_SOURCE:null;
   const kijkduinPlan=kijkduinData?cityModule.planSimulatedCoastCity({id:SIM_ROUTE_ID,sourceData:kijkduinData,origin:real.terrainOriginEPSG28992,nearest:index.nearest,ground:meshH,clearance:outsideCut}):null;
-  const kijkduinCity=kijkduinPlan?cityModule.mountSimulatedCoastCity(THREE,scene,kijkduinPlan,document,{name:'Kijkduin mapped Dutch coastal architecture',regionalStyle:true}):null;
-  const coastNorthCityModule=coastNorthRoute?await import('./assets/simulated-coast-north-cities.mjs?v=3'):null;
+  const kijkduinCity=kijkduinPlan?cityModule.mountSimulatedCoastCity(THREE,scene,kijkduinPlan,document,{name:'Kijkduin mapped Dutch coastal architecture',regionalStyle:true,qaStyle:testTrainerEnabled}):null;
+  const coastNorthCityModule=coastNorthRoute?await import('./assets/simulated-coast-north-cities.mjs?v=4'):null;
   const coastNorthCityPlan=coastNorthCityModule?.planCoastNorthCities({id:SIM_ROUTE_ID,origin:real.terrainOriginEPSG28992,nearest:index.nearest,ground:meshH,clearance:outsideCut})??null;
-  const coastNorthCity=coastNorthCityPlan?coastNorthCityModule.mountCoastNorthCities(THREE,scene,coastNorthCityPlan,document):null;
+  const coastNorthCity=coastNorthCityPlan?coastNorthCityModule.mountCoastNorthCities(THREE,scene,coastNorthCityPlan,document,{qaStyle:testTrainerEnabled}):null;
   const coastNorthNearCityPlan=coastNorthCityModule?.planCoastNorthNearCities({id:SIM_ROUTE_ID,origin:real.terrainOriginEPSG28992,nearest:index.nearest,ground:meshH,clearance:outsideCut})??null;
-  const coastNorthNearCity=coastNorthNearCityPlan?coastNorthCityModule.mountCoastNorthCities(THREE,scene,coastNorthNearCityPlan,document,{suffix:'near mapped coastal district'}):null;
+  const coastNorthNearCity=coastNorthNearCityPlan?coastNorthCityModule.mountCoastNorthCities(THREE,scene,coastNorthNearCityPlan,document,{suffix:'near mapped coastal district',qaStyle:testTrainerEnabled}):null;
+  if(testTrainerEnabled)window.vrideCoastFacadeVariantQa=enabled=>[kijkduinCity,coastNorthCity,coastNorthNearCity].filter(Boolean).map(m=>m.setFacadeVariant(enabled));
   if(coastNorthNearCity){addEventListener('pagehide',event=>{if(!event.persisted)coastNorthNearCity.dispose();});if(testTrainerEnabled)window.vrideCoastNorthNearCityQa=()=>({stats:coastNorthNearCity.stats,plans:coastNorthNearCityPlan.plans.map(p=>({name:p.name,buildings:p.buildings.map(({id,box,supports,minRoadM,maxFoundationM})=>({id,box,supports,minRoadM,maxFoundationM}))}))});}
   const cityExcludes=(x,z)=>!!cityPlan?.excludes(x,z)||!!kijkduinPlan?.excludes(x,z)||!!coastNorthCityPlan?.excludes(x,z)||!!coastNorthNearCityPlan?.excludes(x,z);
   if(coastNorthCity){const a=document.createElement('a');a.textContent=' | Katwijk/Noordwijk: © 3DBAG by tudelft3d and 3DGI, CC BY 4.0';a.href='https://docs.3dbag.nl/en/copyright/';a.target='_blank';a.rel='noopener noreferrer';$('credit').append(a,document.createTextNode(' | BGT CC0; relative building shapes and representative district materials'));addEventListener('pagehide',event=>{if(!event.persisted)coastNorthCity.dispose();});if(testTrainerEnabled)window.vrideCoastNorthCityQa=()=>({stats:coastNorthCity.stats,plans:coastNorthCityPlan.plans.map(p=>({name:p.name,anchorM:p.anchorM,center:p.center,buildings:p.buildings.map(({id,box,supports,minRoadM,maxFoundationM,landmark})=>({id,box,supports,minRoadM,maxFoundationM,landmark}))}))});}
