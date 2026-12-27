@@ -2160,6 +2160,7 @@ import { patchTuscanCliffShading } from './assets/tuscan-cliff-shading.mjs?v=1';
 import { saharaDuneRelief, saharaRidingGround } from './assets/sahara-dunes.js';
 import { shapeWindCanyonBedding } from './assets/wind-canyon-bedding.js?v=1';
 import { windCanyonVergeWidth } from './assets/wind-canyon-verge.js';
+import { installSnowCover,stepSnowCover } from './assets/snow-cover.mjs?v=1';
 import { alpineVergeWidth, installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=2';
 import { installWorldRoadDressing, roadDressing, roadDressingAttribute } from './assets/world-road-materials.js?v=4';
 import {installWorldAsphaltMoisture,applyWorldAsphaltWeather} from './assets/world-asphalt-moisture.mjs?v=2';
@@ -4561,6 +4562,7 @@ const rockMap = imgTex(imgRock, true);
 roadsideDetail.setRockMap(rockMap);
 const stelvioLimestone=WORLD_ROUTE&&!XMAS?buildStelvioLimestoneMask(worldRouteSamples):null;
 const worldTerrainCut={value:new THREE.Vector3(0,0,0)};
+const winterDepth={value:XMAS ? .68 : 0};
 const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: imgTex(imgGrass, true), normalMap: imgTex(imgGrassN), roughness: 1 });
 const landscapeArt = WORLD_ROUTE && !XMAS;
 const landscapeZones = landscapeArt ? makeLandscapeZones(worldRouteGraph.segments) : [];
@@ -4668,7 +4670,7 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs?v=2'):null;
-const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=17'):null;
+const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=18'):null;
 const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
   const horizontal=Math.hypot(T[i].x,T[i].z)||1;
   return {x:p.x,y:p.y,z:p.z,tx:T[i].x/horizontal,tz:T[i].z/horizontal,
@@ -5323,6 +5325,7 @@ if(SIM_ROUTE){
   const sellaCutSurface=sellaCutModule?.createSellaCutSurface()??null;
   const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{cutSurfaceTreatment:franceCutSurface??sellaCutSurface,tunnelSourceGuard,openRoadSourceGuard,automaticRoofRows:sellaAutomaticRoofRows,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,shoulderAtRow:coastCycleShoulderAtRow,pavementAtRow:coastCycleWidthAtRow,rimGridAtRow:coastCycleWidths?i=>coastCycleNarrowAtRow(i)?simulatedCutGrid:null:simulatedSellaNearCutDatum?(i,side)=>simulatedSellaNearCutDatum.rimGridAtRow(i,simulatedWidths,side):null,skipSpanAt:croixRoundaboutOwner?croixOwnerSpan:null,
     terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,fillGrid:huezEdgeSupport?{x0:X0,z0:Z0,step:TC}:null,downhillFill:huezEdgeSupport?downhillFillAt:null,rimGrid:SIM_ROUTE&&(real.terrainOriginEPSG2154||sellaCutScoped)?{x0:X0,z0:Z0,step:TC}:null,safeCutNormals:SIM_ROUTE&&(!!real.terrainOriginEPSG25832||!!real.terrainOriginEPSG2154||SIM_COAST),onCutFace:duneFacePlan?.onFace,cutRoundness:duneCover?(x,z)=>.84*(1-smooth(68,120,Math.hypot(x-duneCover.center[0],z-duneCover.center[1]))):null});
+  installSnowCover(cuts.shoulderMaterial,winterDepth,'verge');
   if(testTrainerEnabled&&sellaCutSurface)window.vrideSellaCutSurfaceQa=value=>{if(Number.isFinite(value))sellaCutSurface.enabled.value=Math.max(0,Math.min(1,value));return {...sellaCutSurface.stats,enabled:sellaCutSurface.enabled.value,cutCount:cuts.cutCount,tunnelCount:cuts.tunnelCount};};
 
   if(testTrainerEnabled&&franceCutSurface)window.vrideFrenchCutSurfaceQa=value=>{if(Number.isFinite(value))franceCutSurface.enabled.value=Math.max(0,Math.min(1,value));return {...franceCutSurface.stats,enabled:franceCutSurface.enabled.value};};
@@ -5440,6 +5443,7 @@ if(TELEGRAPHE&&!WORLD_ROUTE&&!XMAS){
     mask:'existing terrain surface slope + alpine elevation'};
 }
 if(BOURG&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:true});
+installSnowCover(terrainMat,winterDepth,'ground');
 if(WORLD_ROUTE){
   const coarse=terrainMat.clone();
   coarse.onBeforeCompile=function(shader,renderer){terrainMat.onBeforeCompile.call(this,shader,renderer);patchWorldTerrainCut(shader,worldTerrainCut);};
@@ -6302,6 +6306,12 @@ if (WORLD_ROUTE) {
   worldJunctionRoadMaterial.needsUpdate = true;
   if(!XMAS)installStelvioSnow(worldRoadMaterial);
   registerWorldAsphalt(worldRoadMaterial);registerWorldAsphalt(nativeValleyRoadMaterial);registerWorldAsphalt(worldJunctionRoadMaterial);
+  installSnowCover(worldRoadMaterial,winterDepth,'atlas');
+  installSnowCover(nativeValleyRoadMaterial,winterDepth,'atlas');
+  installSnowCover(worldJunctionRoadMaterial,winterDepth,'junction');
+  installSnowCover(worldTrailMaterial,winterDepth,'trail');
+  installSnowCover(worldTrackMaterial,winterDepth,'junction');
+  installSnowCover(worldVergeMaterial,winterDepth,'verge');
   const dressedRoadMaterial=new Map();
   const pienzaFinishNode=worldRouteGraph.nodes.find(n=>n.id==='pienza-finish');
   const pienzaJunctionCenter=pienzaFinishNode?[pienzaFinishNode.x,pienzaFinishNode.y]:undefined;
@@ -6314,6 +6324,7 @@ if (WORLD_ROUTE) {
       if(!XMAS)installStelvioSnow(material);
       const detail=installWorldRoadDressing(THREE,material,{finish,anisotropy:MAX_ANISO,detail:settings.graphicsDetail,junctionCenter:pienzaJunctionCenter});
       registerWorldAsphalt(material);
+      installSnowCover(material,winterDepth,'atlas');
       dressedRoadMaterial.set(finish,material);
       regionalRoadDressing.set(material,detail);
     }
@@ -6763,6 +6774,18 @@ for(const material of riderRoadMaterials)material.onBeforeCompile = s => {
 // Standalone simulated asphalt uses the same weather-dependent roughness as world asphalt.
 // Wrap the native rain-normal hook only after it has been assigned; surveyed roads and track remain unchanged.
 if(SIM_ROUTE&&!WORLD_ROUTE&&!TRACK_ROUTE&&riderRoadMaterials.includes(nativeRoadMaterial))registerWorldAsphalt(nativeRoadMaterial);
+if(!WORLD_ROUTE){
+  const survey=SIM_ROUTE&&!TRACK_ROUTE&&road.geometry.attributes.position.count===2*roadStripRows(P,RIBBON_LOOP);
+  if(survey){
+    const skyMask=new Float32Array(road.geometry.attributes.position.count);
+    for(let i=0;i<skyMask.length;i+=2){
+      const station=simulatedRenderStations.stationAtRow((i/2)%N);
+      skyMask[i]=skyMask[i+1]=simulatedWeatherShelter(station)?0:1;
+    }
+    road.geometry.setAttribute('aOpenSky',new THREE.BufferAttribute(skyMask,1));
+  }
+  for(const material of riderRoadMaterials)installSnowCover(material,winterDepth,TRACK_ROUTE?'junction':survey?'survey':'road');
+}
 
 // Build two continuous gritted verges from the *same* edge vertices as the asphalt.
 // This ties the road visually into coarse terrain instead of leaving a floating ribbon.
@@ -6817,6 +6840,7 @@ if (!TRACK_ROUTE && !WORLD_ROUTE && !PORDOI && !HOEK_F1 && !BOURG && !TELEGRAPHE
     const plan=planPasquierShoulderMask({length:LEN,direction:franceDirection,halfWidthM:roadHalfWidth,audit:franceRoute.extension.pasquierGroundQa.junction,frameAt:station=>{const p=at(station,mkPose()).p;return {x:p.x,z:p.z};}});
     const stats=applyPasquierShoulderMask({THREE,material:shoulderMat,plan});document.documentElement.dataset.francePasquierShoulderMaskQa=JSON.stringify(stats);
   }
+  installSnowCover(shoulderMat,winterDepth,'verge');
   for (const g of [strip(-6.8, -0.72, -3.5, 0.005, 1, 0, LEN / 5,galibierRoadHalfWidthAtRow,true), strip(3.5, 0.005, 6.8, -0.72, 0, 1, LEN / 5,galibierRoadHalfWidthAtRow,true)]) {
     if(coastCycleWidths){const masked=coastCycleModule.coastCycleLegacyShoulderIndices(g.index.array,coastCycleWidths);g.setIndex(new THREE.BufferAttribute(masked.indices,1));g.computeVertexNormals();if(testTrainerEnabled)document.documentElement.dataset.coastCycleLegacyShoulderOmitted=String(masked.omittedSpans);}
     const m = new THREE.Mesh(g, shoulderMat); m.name='Legacy standalone shoulder overlay';m.receiveShadow = true; shoulderMeshes.push(m); scene.add(m);
@@ -8386,7 +8410,7 @@ function overrideFranceRouteWeatherByUser() {
   franceRouteWeatherEnabled = false;
   $('franceRouteWeatherSetting').checked = false;
 }
-function stepWeather(dt) {
+function stepWeather(dt,elapsed) {
   const k = 1-Math.exp(-dt/(SCENERY !== null ? 10 : 6));
   for (const key in wx) {
     const a = wx[key], b = wxTarget[key];
@@ -8424,6 +8448,7 @@ function stepWeather(dt) {
   rainU.uRain.value = weatherPrecipitation; rainMesh.visible = weatherPrecipitation > 0.01;
   telegrapheEntourage?.setRain(weatherPrecipitation);
   uSnow.value = covered?0:visualWx.snow; snowMesh.visible = uSnow.value > 0.01;
+  winterDepth.value=stepSnowCover(winterDepth.value,elapsed,visualWx.snow,visualWx.rain);
   weatherFx.update(dt,uTime.value,visualWx,covered,pose.p,pose.t);
   for(const material of riderRoadMaterials){material.roughness=visualWx.rough;material.color.setScalar(visualWx.tint);}     // wet tarmac: darker and glossier
   applyWorldAsphaltWeather(worldWeatherAsphaltMaterials,worldAsphaltMoisture,visualWx,worldAsphaltRain);
@@ -15336,7 +15361,7 @@ function tick() {
   updateVisiblePlayerBike();
   if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 
-  stepWeather(dt);
+  stepWeather(dt,document.hidden?0:Math.min(rawDt,1));
   const mode=normalizeRideTime(settings.rideTimeMode);
   const loc=WORLD_ROUTE ? (worldRouteRuntime.getState().segmentId??'') : SIM_ROUTE ? real.name : COURSE;
   const lights=rideTimeFx.step({mode,elapsed:window.icsaElapsed?.()??0,route:loc,pose:rider,

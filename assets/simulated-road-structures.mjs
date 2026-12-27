@@ -301,5 +301,5 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automat
   const i=Math.max(0,Math.min(tunnel.length-2,Math.floor(fraction*(tunnel.length-1))));
   return !!(tunnel[i]&&tunnel[i+1]&&!openRoadSpans?.[i]&&(!confirmedRoofs||confirmedRoofs[i]));
  };
- return {group,cutCount,tunnelCount,roundedCuts,derivedFillCount,suppressedRoofRows,openRoadSuppressedRoofs,sourceTunnelNames:[...sourceTunnelNames.entries()],update,isShelteredAt};
+ return {group,shoulderMaterial:gravel,cutCount,tunnelCount,roundedCuts,derivedFillCount,suppressedRoofRows,openRoadSuppressedRoofs,sourceTunnelNames:[...sourceTunnelNames.entries()],update,isShelteredAt};
 }

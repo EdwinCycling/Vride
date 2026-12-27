@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v400';
+const CACHE = 'icsa-shell-v401';
 const SHELL = [
   '/assets/spectator-studio.mjs?v=1',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
@@ -516,6 +516,7 @@ const SHELL = [
   '/assets/ride-roadside-life.js?v=13',
   '/assets/ride-roadside-life.js?v=14',
   '/assets/ride-roadside-life.js?v=16', '/assets/ride-roadside-models.js?v=8',
+  '/assets/snow-cover.mjs?v=1',
   '/assets/feed-edge.mjs?v=1', '/assets/wildlife-studio.mjs?v=1',
   '/assets/ride-roadside-life.js?v=19', '/assets/ride-roadside-models.js?v=9',
   '/assets/ride-roadside-life.js?v=15', '/assets/sheep-visual-kit.mjs?v=2',
@@ -622,7 +623,7 @@ const SHELL = [
   '/assets/simulated-road-structures.mjs?v=13',
   '/assets/simulated-road-structures.mjs?v=14',
   '/assets/simulated-road-structures.mjs?v=15',
-  '/assets/simulated-road-structures.mjs?v=17',
+  '/assets/simulated-road-structures.mjs?v=18',
   '/assets/simulated-sella-near-cut-datum.mjs?v=1',
   '/assets/simulated-sella-near-cut-datum-source.mjs?v=1',
   '/assets/simulated-croix-roundabout-owner.mjs?v=2',
