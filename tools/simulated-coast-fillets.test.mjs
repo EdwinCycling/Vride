@@ -7,9 +7,9 @@ test('all six coast variants: safe tangent arcs, unchanged profile/metrics, exac
 test('current coast geometry, original seed and Codex near scenery share runtime wiring',async()=>{
  const [ride,sw,circuits,trials]=await Promise.all(['../ride.html','../sw.js','../assets/world-circuits.js','../assets/world-time-trials.js'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));
  assert.match(ride,/SIM_COAST\?await import\('\.\/assets\/simulated-coast-fillets\.mjs\?v=1'\):null/);
- assert.match(ride,/mountSimulatedScenery\(THREE,mergeGeometries,scene,\{points:coastFilletPlan\?ctrl:P,nearest:index\.nearest,ground:meshH,nearTreeLOD,roadsideDetail,sourceForestExcludes:/);
+ assert.match(ride,/mountSimulatedScenery\(THREE,mergeGeometries,scene,\{points:coastFilletPlan\?ctrl:P,nearest:index\.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,sourceForestExcludes:/);
  assert.match(ride,/!cityPlan\?\.excludes\(x,z\)/);
- for(const name of ['world-map-graph.js?v=45','world-circuits.js?v=37','world-time-trials.js?v=11','simulated-scenery.mjs?v=4','simulated-coast-fillets.mjs?v=1'])assert.ok(ride.includes(name)&&sw.includes('/assets/'+name),name);
+ for(const name of ['world-map-graph.js?v=45','world-circuits.js?v=37','world-time-trials.js?v=11','simulated-scenery.mjs?v=5','simulated-coast-fillets.mjs?v=1'])assert.ok(ride.includes(name)&&sw.includes('/assets/'+name),name);
  for(const file of ['near-tree-lod.mjs','roadside-detail.mjs']){const match=ride.match(new RegExp(file.replaceAll('.','\\.')+'\\?v=\\d+'));assert.ok(match&&sw.includes('/assets/'+match[0]),file);}
  assert.ok(circuits.includes('world-map-graph.js?v=45')&&trials.includes('world-map-graph.js?v=45')&&trials.includes('world-circuits.js?v=37'));
 });

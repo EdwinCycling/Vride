@@ -1817,10 +1817,11 @@
                 <label for="graphicsDetailSetting">Graphics detail</label>
                 <span class="graphics-slider-badge" id="graphicsDetailValue"><span id="graphicsDetailPercent">55</span>% · <span id="graphicsDetailTier">Balanced</span></span>
               </div>
-              <input id="graphicsDetailSetting" type="range" min="0" max="100" step="5" value="55" aria-label="Graphics detail" aria-describedby="graphicsDetailHelp">
+              <input id="graphicsDetailSetting" type="range" min="0" max="100" step="5" value="55" aria-label="Graphics detail" aria-describedby="graphicsDetailHelp graphicsDensity">
               <div class="graphics-slider-endpoints" aria-hidden="true"><span>More FPS</span><span>More detail</span></div>
             </div>
-            <p class="device-note" id="graphicsDetailHelp">0–30: simple riders and trees. 35+: nearby 3D trees. 55+: detailed rocks and markers. 75+: highest rider detail up close. 90+: photographic vegetation and rock textures.</p>
+            <p class="device-note" id="graphicsDensity"><span>Target density</span> · <span>Trees and vegetation</span> <b id="vegetationPercent"></b> · <span>Roadside objects</span> <b id="objectPercent"></b></p>
+            <p class="device-note" id="graphicsDetailHelp">0–30: simple riders and trees. 35+: nearby 3D trees. 55+: detailed rocks and markers. 75+: highest rider detail up close. 80+: tree species. 90+: varied shrubs, grasses and rock textures.</p>
           </div>
           <div class="settings-group"><h3>Route feel</h3><label>Ride position <select id="lanePosition"><option value="left">Left</option><option value="center">Middle</option><option value="right">Right</option></select></label><label>Gradient realism <span><input id="hillsSetting" type="range" min="0" max="100" step="10" value="80"><strong id="hillsSettingValue">80%</strong></span></label><p class="device-note">Controls how much of the route gradient the trainer follows. Choose a terrain profile when you select Terrain Profile Route.</p></div>
           <div class="settings-group"><h3>Optional wind</h3><label>Wind strength <select id="windLevel"><option value="0">Off</option><option value="1" selected>Beaufort 1 · 3.6 km/h</option><option value="2">Beaufort 2 · 10.8 km/h</option><option value="3">Beaufort 3 · 18 km/h</option><option value="4">Beaufort 4 · 25.2 km/h</option><option value="5">Beaufort 5 · 36 km/h</option><option value="6">Beaufort 6 · 43.2 km/h</option><option value="7">Beaufort 7 · 54 km/h</option></select></label><label class="world-wind-compass">Wind from compass <select id="windCompass"><option value="north">North</option><option value="east">East</option><option value="south">South</option><option value="west">West</option><option value="random">Random compass direction</option></select></label><p class="device-note">Wind follows this compass direction projected against the heading on every route. The canyon keeps its fixed headwind.</p></div>
@@ -2005,7 +2006,7 @@
   <span id="loadingStage">The landscape is being prepared for your ride</span>
 </div>
 
-<script src="/i18n.js?v=32"></script>
+<script src="/i18n.js?v=33"></script>
 <script>
 (() => {
   const box = document.getElementById('loading');
@@ -2170,8 +2171,9 @@ import {softenTuscanGatewayEscarpment} from './assets/tuscan-gateway-escarpment.
 import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs';
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
-import { createRoadsideDetail } from './assets/roadside-detail.mjs?v=3';
-import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=7';
+import { densitySlots, applySceneryDensity } from './assets/scenery-density.mjs?v=1';
+import { createRoadsideDetail, usePlantAtlas } from './assets/roadside-detail.mjs?v=4';
+import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=8';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=5';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -2512,6 +2514,9 @@ renderer.shadowMap.enabled = activeGraphicsProfile.shadowsEnabled;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 const roadsideDetail=createRoadsideDetail(THREE,settings.graphicsDetail);
+function registerDensity(mesh,kind='tree'){
+  sceneryLodTargets.push({mesh,maxCount:mesh.count,kind});
+}
 const sceneryLodTargets = [], worldTreeLodChunks = [], treeCastShadowTargets = [], fieldArtTargets=[];
 let meadowMesh = null, meadowMaxCount = 0, motesPoints = null, motesMaxCount = 700, rainMaxCount = 16000, snowMaxCount = 9000;
 $('c').addEventListener('webglcontextlost', e => {
@@ -5167,7 +5172,7 @@ if (WORLD_ROUTE) {
 }
 let updateSimulatedScenery=()=>{}, simulatedWeatherShelter=()=>false;
 if(SIM_ROUTE){
-  const scenery=await import('./assets/simulated-scenery.mjs?v=4'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
+  const scenery=await import('./assets/simulated-scenery.mjs?v=5'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
   const plan=structures.planSimulatedBridges(rows,meshH);
   const rowAt=p=>Math.round(simulatedRenderStations.rowAtStation(p.segmentProgressMeters));
   // Derived cross-slope support is enabled only on the browser-verified Huez route family.
@@ -5232,9 +5237,9 @@ if(SIM_ROUTE){
   const pordoi=pordoiPlan?pordoiModule.mountSimulatedPordoi(THREE,scene,pordoiPlan):null;
   // The held BZ preview supplies only attributed source-aligned visual scenery.
   // Its road/ground/bridges and all private QA activation gates remain unchanged.
-  const sellaValleyModule=real.terrainOriginEPSG25832?await import('./assets/simulated-sella-valley.mjs?v=4'):null;
+  const sellaValleyModule=real.terrainOriginEPSG25832?await import('./assets/simulated-sella-valley.mjs?v=5'):null;
   const sellaValleyPlan=sellaValleyModule?.planSimulatedSellaValley({origin:real.terrainOriginEPSG25832,nearest:index.nearest,ground:meshH,clearance:outsideCut,detail:settings.graphicsDetail});
-  const sellaValley=sellaValleyPlan&&(sellaValleyPlan.buildings.length||sellaValleyPlan.plants.length)?sellaValleyModule.mountSimulatedSellaValley(THREE,scene,sellaValleyPlan,{document,nearTreeLOD}):null;
+  const sellaValley=sellaValleyPlan&&(sellaValleyPlan.buildings.length||sellaValleyPlan.plants.length)?sellaValleyModule.mountSimulatedSellaValley(THREE,scene,sellaValleyPlan,{document,nearTreeLOD,registerDensity}):null;
   if(sellaValley){$('credit').append(document.createTextNode(' | Provincia Autonoma di Bolzano: INSPIRE Buildings & land use CC0 (representative scenery)'));addEventListener('pagehide',event=>{if(!event.persisted)sellaValley.dispose();});}
   const duneGrassPlan=duneCover?duneModule.planSimulatedDuneGrass({cover:duneCover,ground:meshH,nearest:index.nearest,clearance:outsideCut,detail:settings.graphicsDetail}):null;
   if(duneGrassPlan&&duneFacePlan){duneGrassPlan.stats.cutPlants=duneFacePlan.plants.length;duneGrassPlan.plants.push(...duneFacePlan.plants);}
@@ -5245,7 +5250,9 @@ if(SIM_ROUTE){
   const franceForestPlan=franceForestModule?.planSimulatedFranceForest({origin:real.terrainOriginEPSG2154,points:P,ground:meshH,grid:harbourWaterGrid,cut:simulatedCutIndex,protectedRects:[glandonFullModule?.glandonFullWaterBounds(grandMaisonWaterPlan)].filter(Boolean),detail:settings.graphicsDetail,clearance:(x,z,padding)=>outsideCut(x,z,padding)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)})??null;
   const franceForest=franceForestPlan?franceForestModule.mountSimulatedFranceForest(THREE,scene,franceForestPlan):null;
   if(franceForest){$('credit').append(document.createTextNode(' | IGN BD TOPO zone_de_vegetation, Licence Ouverte 2.0 (representative trees)'));addEventListener('pagehide',event=>{if(!event.persisted)franceForest.dispose();});}
-  const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:coastFilletPlan?ctrl:P,nearest:index.nearest,ground:meshH,nearTreeLOD,roadsideDetail,sourceForestExcludes:franceForestPlan?.excludes??null,
+  // Match the source forest's detailed and distant copies without touching other layers.
+  franceForest?.group.traverse(m=>{if(m.isInstancedMesh&&m.userData.forestKind!=null)registerDensity(m);});
+  const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:coastFilletPlan?ctrl:P,nearest:index.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,sourceForestExcludes:franceForestPlan?.excludes??null,
     region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!cityPlan?.excludes(x,z)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
   updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);franceForest?.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);city?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);duneGrass?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
   if(testTrainerEnabled&&franceForest)window.vrideSimulatedFranceForestQa=()=>({stats:franceForest.stats,regions:franceForestPlan.regions,genericSuppressed:landscape.stats.sourceForestSuppressed});
@@ -5303,7 +5310,7 @@ if (landscapeArt) {
 }
 // The common route, physics and wheel support are not changed: samples are read only.
 if(nativeValleyTerrain){const signs=planValleySigns(worldRouteGraph,nearRoad,meshH);mountValleySigns(THREE,scene,signs,canvas2d,meshH);if(testTrainerEnabled)document.documentElement.dataset.nativeValleySigns=String(signs.length);}
-if(nativeLeckTerrain){const dressing=mountLeckScenery(THREE,scene,planLeckScenery(leckWorldData,nativeLeckTerrain,nearRoad),canvas2d,sharedLandscapeAtlas||await loadLandscapeAtlas(THREE));for(const mesh of dressing.foliageMeshes){nearTreeLOD.registerPhoto(mesh);treeCastShadowTargets.push(mesh);worldTreeLodChunks.push({center:mesh.boundingSphere.center,fol:mesh,trunk:mesh});}if(testTrainerEnabled)document.documentElement.dataset.nativeLeckScenery=JSON.stringify(dressing.stats);}
+if(nativeLeckTerrain){const dressing=mountLeckScenery(THREE,scene,planLeckScenery(leckWorldData,nativeLeckTerrain,nearRoad),canvas2d,sharedLandscapeAtlas||await loadLandscapeAtlas(THREE));for(const mesh of dressing.foliageMeshes){registerDensity(mesh);nearTreeLOD.registerPhoto(mesh);treeCastShadowTargets.push(mesh);worldTreeLodChunks.push({center:mesh.boundingSphere.center,fol:mesh,trunk:mesh});}if(testTrainerEnabled)document.documentElement.dataset.nativeLeckScenery=JSON.stringify(dressing.stats);}
 const bridgeBanks=WORLD_ROUTE?pineBridgeBanks(worldRouteSamples,meshH,nearRoad,pineBridges):null;
 if(bridgeBanks){mountCuts(THREE,scene,terrainMat,bridgeBanks);recordWorldContactBanks(bridgeBanks.beds,'pine-hollow-mtb');}
 const regionCuts=WORLD_ROUTE&&!XMAS?regionalBanks(worldRouteSamples,meshH,nearRoad):null;
@@ -6694,7 +6701,6 @@ const tuftGeo = (() => {
 })();
 const simpleGrassMap=grassTex();
 const grassMat = new THREE.MeshStandardMaterial({ map: simpleGrassMap, side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1 });
-roadsideDetail.bind(grassMat,'grass');
 grassMat.onBeforeCompile = s => {
   s.uniforms.uTime = uTime;
   s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -6704,6 +6710,8 @@ grassMat.onBeforeCompile = s => {
       transformed.x += w * uv.y; transformed.z += w * 0.6 * uv.y;
     #endif`);
 };
+usePlantAtlas(grassMat,2);
+roadsideDetail.bind(grassMat,'grass');
 if(['f1-nwb-pieter-pauluspad','f1-nwb-park-meer-bos','f1-nwb-pauluspad-noord','f1-nwb-lohmanpad-ne','f1-nwb-cort-oost','f1-nwb-cort-noord','f1-nwb-vogelwijk-strict','f1-nwb-vogelwijk-grate-model','f1-nwb-vogelwijk-after-grate','f1-nwb-houtrust','f1-nwb-duindorp-strict','f1-nwb-duindorp-grate-model','f1-nwb-duindorp'].includes(F1_NWB_STAGE)){
  const waitForGround=async()=>{
    for(let i=0;i<80;i++){
@@ -6759,7 +6767,7 @@ const chunks = [];
   };
   if (!FINITE_COURSE && !XMAS && !WORLD_ROUTE && !SIM_ROUTE) for (let c0 = 0; c0 + PER <= N; c0 += PER) chunks.push({ c: P[c0 + PER / 2], mesh: null, build: () => build(c0) });
   if(nativeValleyTerrain){for(const id of [...VALLEY_EDGE_IDS,...LECK_EDGE_IDS]){const segment=worldRouteGraph.segments.find(e=>e.id===id);if(!segment)continue;for(let start=0;start<segment.lengthMeters;start+=60){const end=Math.min(start+60,segment.lengthMeters),q0=segment.nativePoseAt((start+end)/2);chunks.push({c:new V3(q0.x,q0.y,q0.z),mesh:null,build:()=>{
-      const cap=Math.round(500+(settings.graphicsDetail||0)*14),mesh=new THREE.InstancedMesh(tuftGeo,grassMat,cap);let count=0,state=(start*9931+id.length*7411)|0;const rand=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
+      const cap=1900,mesh=new THREE.InstancedMesh(tuftGeo,grassMat,cap);let count=0,state=(start*9931+id.length*7411)|0;const rand=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
       for(let k=0;k<cap;k++){const m=start+(end-start)*rand(),p=segment.nativePoseAt(m),n=Math.hypot(p.tx,p.tz)||1,off=(rand()<.5?-1:1)*(5.7+Math.pow(rand(),1.42)*12.8),x=p.x-p.tz/n*off,z=p.z+p.tx/n*off,road=nearRoad(x,z,38),y=meshH(x,z);
         if(!Number.isFinite(y)||road&&road.d<5.4)continue;ps.set(x,y-.025,z);q.setFromAxisAngle(up,rand()*6.283);sc.set(.55+rand()*.45,.28+rand()*.48,.55+rand()*.45);mesh.setMatrixAt(count,m4.compose(ps,q,sc));mesh.setColorAt(count,col.setHSL(.19+rand()*.07,.3+rand()*.22,.47+rand()*.18));count++;}
       mesh.count=count;mesh.receiveShadow=true;mesh.name=id.startsWith('leckhampton')?'Native Leckhampton rooted grass':'Native Valley rooted grass';mesh.computeBoundingSphere();scene.add(mesh);return mesh;}});}}}
@@ -6780,9 +6788,10 @@ if (WORLD_ROUTE) {
   roadsideDetail.add(reflectors,'reflector');
   const stoneColor=new THREE.Color();
   posts.count=reflectors.count=stones.count=0; posts.frustumCulled=reflectors.frustumCulled=stones.frustumCulled=false; scene.add(posts,reflectors,stones);
-  let previousX=Infinity,previousZ=Infinity;
+  let previousX=Infinity,previousZ=Infinity,previousDetail=-1;
   updateWorldRoadside = (x,z) => {
-    if ((x-previousX)**2+(z-previousZ)**2 < 55**2) return;
+    if (previousDetail===activeGraphicsProfile.detail&&(x-previousX)**2+(z-previousZ)**2 < 55**2) return;
+    previousDetail=activeGraphicsProfile.detail;
     previousX=x;previousZ=z;
     const radius=380, points=[];
     for(let cx=Math.floor((x-radius)/CELL);cx<=Math.floor((x+radius)/CELL);cx++) for(let cz=Math.floor((z-radius)/CELL);cz<=Math.floor((z+radius)/CELL);cz++) {
@@ -6810,7 +6819,8 @@ if (WORLD_ROUTE) {
         }
       }
     }
-    posts.count=reflectors.count=count;stones.count=stoneCount;
+    posts.count=reflectors.count=Math.round(count*activeGraphicsProfile.propDensity);
+    stones.count=Math.round(stoneCount*activeGraphicsProfile.sceneryDensity);
     posts.instanceMatrix.needsUpdate=reflectors.instanceMatrix.needsUpdate=stones.instanceMatrix.needsUpdate=true;
     if(stones.instanceColor) stones.instanceColor.needsUpdate=true;
     if(testTrainerEnabled) {document.documentElement.dataset.roadsideMarkers=String(count);document.documentElement.dataset.roadsideStones=String(stoneCount);}
@@ -6943,7 +6953,6 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
   geo.setAttribute('color', new THREE.InstancedBufferAttribute(tint, 3));
   geo.instanceCount = COUNT;
   const mat = new THREE.MeshStandardMaterial({ map: simpleGrassMap, side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1, vertexColors: true });
-  roadsideDetail.bind(mat,'grass');
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uTime, uField: { value: field }, uSpiralField:{value:spiralMeadowField}, uNativeValleyField:{value:valleyMeadowField}, uNativeValleyEnabled:{value:nativeValleyTerrain?1:0}, uNativeLeckField:{value:leckMeadowField},uNativeLeckEnabled:{value:nativeLeckTerrain?1:0}, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
     s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; uniform sampler2D uSpiralField; uniform sampler2D uNativeValleyField; uniform float uNativeValleyEnabled; uniform sampler2D uNativeLeckField; uniform float uNativeLeckEnabled; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
@@ -6978,6 +6987,8 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
       loc.x += wv * uv.y; loc.z += wv * 0.6 * uv.y;
       vec3 transformed = vec3(wxz.x, fl.x - 0.03, wxz.y) + loc * keep;`);
   };
+  usePlantAtlas(mat,2);
+  roadsideDetail.bind(mat,'grass');
   const meadow = new THREE.Mesh(geo, mat);
   meadow.frustumCulled = false; meadow.receiveShadow = true; meadow.visible = !XMAS; scene.add(meadow);
   meadowMesh = meadow; meadowMaxCount = COUNT;
@@ -7331,19 +7342,22 @@ reportBootProgress('trees', 84, 'Planting trees');
   for (const group of treeGroups.values()) {
     const fol = new THREE.InstancedMesh(folGeo, folMat, group.length);
     const trunk = new THREE.InstancedMesh(trunkGeo, trunkMat, group.length);
+    const slots=densitySlots(group.length);
+    if(!XMAS){registerDensity(fol);registerDensity(trunk);}
     let sumX = 0, sumY = 0, sumZ = 0;
     for (let i = 0; i < group.length; i++) {
-    const [x, y, z, scaleOverride] = group[i];
+    const [x, y, z, scaleOverride] = group[i],slot=slots[i];
     sumX += x; sumY += y; sumZ += z;
-    const s = Number.isFinite(scaleOverride) ? scaleOverride : 0.9 + rnd() * 0.9;
+    const age=Number.isFinite(scaleOverride)?null:rnd();
+    const s = age===null ? scaleOverride : XMAS ? .9+age*.9 : .35+1.62*age;
     ps.set(x, y - 0.3, z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));
-    trunk.setMatrixAt(i, m4.compose(ps,q,sc));
+    trunk.setMatrixAt(slot, m4.compose(ps,q,sc));
     const road=treeRoadIndex.nearest(x,z,18);
     const halfWidth=WORLD_ROUTE ? (road?.kind==='trail'?1.15:road?.kind==='track'?4.5:3.5) : roadHalfWidth;
     const trim=roadsideCrownFactor(road,ps.y,lowestBranch*s,crownTop*s,crownRadius*Math.max(sc.x,sc.z),halfWidth);
     sc.x*=trim;sc.z*=trim;
-    fol.setMatrixAt(i,m4.compose(ps,q,sc));
-    if(!XMAS){const r=WORLD_ROUTE?nearRoadApprox(x,z):null,seg=r?worldRouteGraph.segments.find(e=>e.id===worldRouteSamples[r.i]?.segmentId):null;nearTreeLOD.registerGeneric(fol,trunk,i,m4,{sourceKind:real?'broadleaf':'pine',biome:seg?worldSceneryProfile(seg).biome:'',region:seg?.id|| (real?'english':'valley')});}
+    fol.setMatrixAt(slot,m4.compose(ps,q,sc));
+    if(!XMAS){const r=WORLD_ROUTE?nearRoadApprox(x,z):null,seg=r?worldRouteGraph.segments.find(e=>e.id===worldRouteSamples[r.i]?.segmentId):null;nearTreeLOD.registerGeneric(fol,trunk,slot,m4,{sourceKind:real?'broadleaf':'pine',biome:seg?worldSceneryProfile(seg).biome:'',region:seg?.id|| (real?'english':'valley')});}
     if (XMAS && xl.p.length < 110000 * 3) {            // fairy lights wound round the trees beside the road
       const nr = nearRoad(x, z);
       if (nr && nr.d < 70 && (nr.d < 45 || rnd() < 0.6)) {
@@ -7355,7 +7369,7 @@ reportBootProgress('trees', 84, 'Planting trees');
         }
       }
     }
-    fol.setColorAt(i, col.setRGB(0.7 + rnd() * 0.3, 0.75 + rnd() * 0.25, 0.6 + rnd() * 0.3));
+    fol.setColorAt(slot, col.setRGB(0.7 + rnd() * 0.3, 0.75 + rnd() * 0.25, 0.6 + rnd() * 0.3));
     if (i % 512 === 511) await yieldBoot();
   }
     for (const m of [fol, trunk]) {
@@ -7380,7 +7394,10 @@ reportBootProgress('trees', 84, 'Planting trees');
       const fol=new THREE.InstancedMesh(folGeo,folMat,group.length),trunk=new THREE.InstancedMesh(trunkGeo,trunkMat,group.length);
       fol.name='Alpine woodland crowns';trunk.name='Alpine woodland trunks';
       const center=new V3();
-      group.forEach((tree,i)=>{
+      registerDensity(fol);registerDensity(trunk);
+      const slots=densitySlots(group.length);
+      group.forEach((tree,index)=>{
+        const i=slots[index];
         const {x,y,z,scale,yaw,segmentId}=tree;
         center.add(new V3(x,y,z));ps.set(x,y-.3,z);q.setFromAxisAngle(up,yaw);sc.set(scale,scale,scale);
         trunk.setMatrixAt(i,m4.compose(ps,q,sc));fol.setMatrixAt(i,m4);
@@ -8380,6 +8397,9 @@ function updateGraphicsSliderUi(detail = settings.graphicsDetail) {
   const d = clampGraphicsDetail(detail);
   const slider = $('graphicsDetailSetting');
   if (slider && slider.value !== String(d)) slider.value = String(d);
+  const density=graphicsProfile(d);
+  $('vegetationPercent').textContent=Math.round(100*density.sceneryDensity)+'%';
+  $('objectPercent').textContent=Math.round(100*density.propDensity)+'%';
   const pctNode = $('graphicsDetailPercent');
   if (pctNode) pctNode.textContent = String(d);
   const tierNode = $('graphicsDetailTier');
@@ -8464,11 +8484,8 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
   }
   if (typeof uPx !== 'undefined') uPx.value = innerHeight * profile.pixelRatio / (2 * Math.tan(0.6));
 
-  for (const target of sceneryLodTargets) {
-    const density = target.kind === 'prop' ? profile.propDensity : profile.sceneryDensity;
-    const groupSize = target.groupSize ?? 1;
-    target.mesh.count = Math.max(0, Math.min(target.maxCount, groupSize * Math.round(target.maxCount / groupSize * density)));
-  }
+  applySceneryDensity(sceneryLodTargets,profile);
+  for(const c of chunks)if(c.mesh)c.mesh.count=Math.round(c.mesh.userData.grassCapacity*profile.meadowDensity);
   if (meadowMesh && meadowMaxCount > 0) {
     meadowMesh.geometry.instanceCount = Math.max(0, Math.min(meadowMaxCount, Math.round(meadowMaxCount * profile.meadowDensity)));
   }
@@ -15100,7 +15117,8 @@ function tick() {
   const chunkUnloadSq = activeGraphicsProfile.chunkUnloadRadius * activeGraphicsProfile.chunkUnloadRadius;
   for (const c of chunks) {
     const d2 = c.c.distanceToSquared(camera.position);
-    if (d2 < chunkLoadSq) { if (!c.mesh && !built) { c.mesh = c.build(); built = true; } }
+    if (d2 < chunkLoadSq) { if (!c.mesh && !built) { c.mesh = c.build(); c.mesh.userData.grassCapacity=c.mesh.count;
+      c.mesh.count=Math.round(c.mesh.userData.grassCapacity*activeGraphicsProfile.meadowDensity); built = true; } }
     else if (c.mesh && d2 > chunkUnloadSq) { scene.remove(c.mesh); c.mesh.dispose(); c.mesh = null; }
   }
   nextHabitatLayer?.update(camera.position.x,camera.position.z);
