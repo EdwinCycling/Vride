@@ -1,5 +1,5 @@
-// CPU-only source roundabout carrier proof. Never changes real.road or physics stations.
-import {CROIX_ROUNDABOUT_SOURCE as source} from './simulated-croix-roundabout-source.mjs';
+// One physical mapped source roundabout for a repeated logical itinerary. Never changes real.road or physics stations.
+import {CROIX_ROUNDABOUT_SOURCE as source} from './simulated-croix-roundabout-source.mjs?v=1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),xz=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]),lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),smooth=t=>t*t*(3-2*t),unit=(x,z)=>{const d=Math.hypot(x,z)||1;return[x/d,z/d];};
 const height=(x,z)=>{const p=source.visualHeightPlane,[a,b,c]=p.coefficients,[u,v]=p.centerXZ;return a*(x-u)+b*(z-v)+c;};
 function segmentNearest(p,a,b){const dx=b[0]-a[0],dz=b[2]-a[2],f=clamp(((p[0]-a[0])*dx+(p[2]-a[2])*dz)/(dx*dx+dz*dz||1),0,1),q=lerp(a,b,f);return{d:xz(p,q),f,q};}

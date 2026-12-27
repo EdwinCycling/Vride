@@ -3202,8 +3202,9 @@ const franceFilletModule=SIM_ROUTE&&real.terrainOriginEPSG2154&&/^(sim-glandon-n
 let franceFilletPlan=null;
 if(franceFilletModule){try{const ground=franceFilletModule.makeFranceRenderGround(real,demH,activeGraphicsProfile.terrainDensity),p=franceFilletModule.planCanonicalGlandonFillets(real.road,real.stations,{ground,origin:real.terrainOriginEPSG2154,id:SIM_ROUTE_ID});if(p?.stats.accepted&&p.laneContact.missing===0)franceFilletPlan=p;}catch(e){if(testTrainerEnabled)document.documentElement.dataset.franceFilletFailure=String(e?.message??e);}}
 if(testTrainerEnabled&&franceFilletPlan)document.documentElement.dataset.franceFillets=JSON.stringify({...franceFilletPlan.stats,protection:franceFilletPlan.protection,envelope:franceFilletPlan.envelope,laneContact:franceFilletPlan.laneContact,sourceProfileUnchanged:true});
-const croixRoundaboutModule=testTrainerEnabled&&localTestParams?.get('qaCroixRoundabout')==='on'&&franceFilletPlan&&['sim-marmotte-croix','sim-reverse-marmotte-croix'].includes(SIM_ROUTE_ID)?await import('./assets/simulated-croix-roundabout-owner.mjs?v=1'):null;
-const croixRoundaboutOwner=croixRoundaboutModule?.planCroixRoundaboutPhysicalOwner(real,franceFilletPlan,SIM_ROUTE_ID)??null;
+const croixRoundaboutModule=franceFilletPlan&&['sim-marmotte-croix','sim-reverse-marmotte-croix'].includes(SIM_ROUTE_ID)&&(!testTrainerEnabled||localTestParams?.get('qaCroixRoundabout')!=='off')?await import('./assets/simulated-croix-roundabout-owner.mjs?v=1').catch(()=>null):null;
+let croixRoundaboutOwner=null;
+if(croixRoundaboutModule){try{croixRoundaboutOwner=croixRoundaboutModule.planCroixRoundaboutPhysicalOwner(real,franceFilletPlan,SIM_ROUTE_ID);}catch(error){if(testTrainerEnabled)document.documentElement.dataset.croixRoundaboutFailure=String(error?.message??error);}}
 const croixOwnerSpan=i=>!!croixRoundaboutOwner&&i>=croixRoundaboutOwner.physicalPatch.startSpan&&i<=croixRoundaboutOwner.physicalPatch.endSpan;
 const croixOwnerLateralY=(p,r,i,lane)=>croixRoundaboutModule?.roundaboutCrossSlope(p.x,p.z,r.x,r.z,lane,croixRoundaboutOwner?.planeWeight[i]??0)??0;
 const simFilletPlan=coastFilletPlan??sellaFilletPlan??croixRoundaboutOwner??franceFilletPlan;
@@ -5962,7 +5963,7 @@ if (pordoiScene) {
 }
 road.receiveShadow = true;
 if(SIM_ROUTE)road.name='Virtual route pavement';
-if(croixRoundaboutOwner){croixRoundaboutModule.mountCroixRoundaboutEdge(THREE,scene,croixRoundaboutOwner,meshH);document.documentElement.dataset.croixRoundaboutOwner=JSON.stringify({stats:croixRoundaboutOwner.stats,triangles:croixRoundaboutOwner.physicalPatch.triangles.length,ground:croixRoundaboutTerrain.stats,entry:croixRoundaboutOwner.entry,repeat:croixRoundaboutOwner.repeat,exit:croixRoundaboutOwner.exit,logicalLength:LEN});}
+if(croixRoundaboutOwner){croixRoundaboutModule.mountCroixRoundaboutEdge(THREE,scene,croixRoundaboutOwner,meshH);document.getElementById('credit')?.append(document.createTextNode(' | IGN BD TOPO Licence Ouverte 2.0 (representative grouped source roundabout)'));if(testTrainerEnabled)document.documentElement.dataset.croixRoundaboutOwner=JSON.stringify({stats:croixRoundaboutOwner.stats,triangles:croixRoundaboutOwner.physicalPatch.triangles.length,ground:croixRoundaboutTerrain.stats,entry:croixRoundaboutOwner.entry,repeat:croixRoundaboutOwner.repeat,exit:croixRoundaboutOwner.exit,logicalLength:LEN});}
 if(QA_SELLA&&testTrainerEnabled&&courseParams.get('qaSellaPavementCutout')!=='0'){
  const pavementMask=await import('./assets/sella-native-qa/terrain-pavement-cutout.mjs'),patches=[];
  for(const source of [{key:'gardena-pass-9413',mark:9413,start:9183,end:9643},{key:'s6080-measured',mark:6080,start:5390,end:6640},{key:'sella-pass-20428',mark:20428,start:20198,end:20658}]){
