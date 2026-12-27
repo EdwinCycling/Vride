@@ -2096,7 +2096,7 @@ import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './asset
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=17';
+import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=18';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=3';
@@ -2192,7 +2192,7 @@ import { warmupPlan,formatWarmupFinish,warmupLabel,warmupMetric,createWarmupCade
 import { getPienzaClimbs, getConnectorClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=4';
 import { mountClimbEventHud } from './assets/climb-event-ui.js?v=4';
 import { summarizeClimbTelemetry, resolveClimbResultMetrics, routeMapZoom, routeMapScale, climbHeightGained } from './assets/climb-telemetry.mjs?v=3';
-import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGroundSampler } from './assets/mountain-pass.js?v=1';
+import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGroundSampler } from './assets/mountain-pass.js?v=2';
 import { mountRaceHud } from './assets/race-hud.js?v=3';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=2';
 import { mountRideControlCenter, normalizePacerPercent, scaledPacerWatts } from './assets/ride-control-center.mjs?v=1';
@@ -5329,7 +5329,7 @@ if(SIM_ROUTE){
   };
   // Only the generated French route carries a Lambert-93 transform. Reuse
   // reviewed visual anchor data, never the source preview's held road/terrain.
-  const huezModule=real.terrainOriginEPSG2154?await import('./assets/simulated-huez-scenery.mjs?v=1'):null;
+  const huezModule=real.terrainOriginEPSG2154?await import('./assets/simulated-huez-scenery.mjs?v=2'):null;
   const huezPlan=huezModule?.planSimulatedHuezScenery({origin:real.terrainOriginEPSG2154,nearest:index.nearest,ground:meshH,clearance:outsideCut});
   const huez=huezPlan?huezModule.mountSimulatedHuezScenery(THREE,scene,huezPlan,document):null;
   const croixMonumentModule=real.terrainOriginEPSG2154?await import('./assets/simulated-croix-monument.mjs?v=1'):null;
@@ -14416,15 +14416,15 @@ function rideCornerPoint(meters) {
 }
 roadsideLife = createRoadsideLife(THREE,{
   scene,
-  roadAt:(distance, position)=>{
+  roadAt:(distance, position, lane=0)=>{
     if(FRANCE_QA){
       if(distance<0||distance>LEN)return null;
       const p=franceRoute.profile[Math.round(franceRoute.rowAt(distance))];
       // Do not put actors on inferred road heights, bridge decks or tunnel sections.
       if(p?.source_class!=='official_linked_road_z'||p.position!=='0')return null;
-      return sampleRoadContact(distance,0,{});
+      return sampleRoadContact(distance,lane,{});
     }
-    return sampleRoadContact(WORLD_ROUTE?distance:st.s+(distance-position),0,{});
+    return sampleRoadContact(WORLD_ROUTE?distance:st.s+(distance-position),lane,{});
   },
   groundAt:(x,z)=>FRANCE_QA?window.vrideFranceQaTerrainAt(x,z):meshH(x,z),
   roadClearance:(x,z)=>nearRoad(x,z,16)?.d ?? Infinity,

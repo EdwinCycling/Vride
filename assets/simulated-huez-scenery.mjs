@@ -1,6 +1,7 @@
 import {SIMULATED_HUEZ_SOURCE as source} from './simulated-huez-source.mjs?v=1';
 import {mountHuezChurch} from './beta-route-packages/france/scene/huez-church.mjs';
-import {mountDutchBendCrowd} from './beta-route-packages/france/scene/huez-dutch-crowd.mjs';
+import {loadSpectators,fansReady,makeSpectator} from './spectator-studio.mjs?v=1';
+import {mountDutchBendCrowd} from './beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2';
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const authoredScale=i=>{let x=Math.imul(i+1,0x9e3779b1);x^=x>>>16;x=Math.imul(x,0x85ebca6b);x^=x>>>13;return .92+(x>>>0)/4294967296*.19;};
@@ -58,19 +59,22 @@ export function mountSimulatedHuezScenery(THREE,scene,plan,document){
  if(!plan)return null;
  const church=plan.church?mountHuezChurch(THREE,scene,plan.church,document):null;
  const crowd=plan.actors.length?mountDutchBendCrowd(THREE,scene,plan):null;
- let manager=null,requestManager=null,lastUpdate=-Infinity;
+ const fans={mountFan:seed=>makeSpectator(THREE,'bend7:'+seed,true)};
+ let manager=null,requestManager=null,lastUpdate=-Infinity,lastMode=null;
  function update(camera,time,station,detail){
   const {x,z,dx,dz}=camera,d=Math.hypot(x-plan.center[0],z-plan.center[1]);
   if(church)church.group.visible=d<1800;
   if(!crowd)return;
   crowd.group.visible=d<650;
   if(!crowd.group.visible)return;
-  if(detail>=65&&d<100&&!manager&&!requestManager){
+  if(detail>=85)loadSpectators();
+  if(detail>=65&&(detail<85||!fansReady())&&d<100&&!manager&&!requestManager){
    requestManager=import('./ride-roadside-models.js?v=7').then(m=>{
     manager=m.createDetailedRoadsideModels(THREE,()=>{lastUpdate=-Infinity;});lastUpdate=-Infinity;
    }).catch(()=>{});
   }
-  if(time-lastUpdate>.25){crowd.updateNearby(station,detail>=65&&d<100?manager:null,{x,z,dx,dz});lastUpdate=time;}
+  const mode=detail>=65&&d<100?(detail>=85&&fansReady()?fans:manager):null;
+  if(mode!==lastMode||time-lastUpdate>.25){crowd.updateNearby(station,mode,{x,z,dx,dz});lastUpdate=time;lastMode=mode;}
   crowd.animate(time,station);
  }
  return {church,crowd,update,stats:()=>({...plan.stats,...(crowd?{crowd:{...crowd.stats}}:{})}),dispose(){crowd?.dispose();church?.dispose();}};

@@ -1,6 +1,7 @@
+import {loadSpectators,fansReady,makeSpectator} from './spectator-studio.mjs?v=1';
 import {planPassFurniture,layoutFrame,standalonePassGraph,vergeClearance} from './mountain-pass-plan.js';
 import {createPassWorkshop} from './mountain-pass-art.js';
-import {humanLodPolicy,selectNearbyHumans} from './roadside-human-lod.mjs?v=2';
+import {humanLodPolicy,selectNearbyHumans} from './roadside-human-lod.mjs?v=3';
 export function passDetail(n){
   const level=Math.min(100,Math.max(0,Number(n)||0));
   return {range:128+1.12*level,trim:level>=25,people:level>=62,peopleRange:53+.65*level};
@@ -54,8 +55,11 @@ export function createPassSeries(T,{scene,graph,frameAt,ground,clear,language,de
   }
   function dropRich(p){if(!p.rich)return;p.pivot.remove(p.rich.body);p.rich.dispose?.();p.rich=null;p.human.enabled=false;}
   function setHumanModels(value){humans=value;dirty=true;}
-  function setDetail(value){level=value;lod=passDetail(value);dirty=true;}
+  function setDetail(value){
+    if((value>=85)!==(level>=85))for(const a of made.values())for(const p of a.people??[])dropRich(p);
+    level=value;lod=passDetail(value);dirty=true;}
   function update(position,cam,time=0,pipeline='screen'){
+    if(level>=85)loadSpectators();
     t=time;
     const policy=humanLodPolicy(level),dist=Math.hypot(position.x-lastX,position.z-lastZ);
     if(dirty||dist>2.8){
@@ -71,10 +75,12 @@ export function createPassSeries(T,{scene,graph,frameAt,ground,clear,language,de
       }
     }
     humanCount=0;if(!cam||!active.size)return humanCount;
-    const candidates=[...active].flatMap(a=>a.people??[]),want=new Set(selectNearbyHumans(candidates,position,level,key=>humans?.isHumanPrepared(key,pipeline)===true));
+    const candidates=[...active].flatMap(a=>a.people??[]),want=new Set(selectNearbyHumans(candidates,position,level,key=>level>=85&&fansReady()||humans?.isHumanPrepared(key,pipeline)===true));
     for(const p of candidates)if(p.human.enabled&&!want.has(p)){p.human.enabled=false;if(p.rich)p.rich.body.visible=false;}
     let mountedNew=false;
-    for(const p of want){if(p.human.enabled)continue;if(!p.rich){if(mountedNew||time>=lastMount&&time-lastMount<.12)continue;const model=humans?.mountPreparedHuman(p.human.key,pipeline);if(!model)continue;p.rich=model;p.pivot.add(model.body);mountedNew=true;lastMount=time;}
+    for(const p of want){
+      if(level>=85&&fansReady()&&p.rich&&!p.rich.body.userData.spectator&&!mountedNew&&time-lastMount>=.12)dropRich(p);
+      if(p.human.enabled)continue;if(!p.rich){if(mountedNew||time>=lastMount&&time-lastMount<.12)continue;const model=level>=85&&fansReady()?makeSpectator(T,[p.spot.x,p.spot.z,p.phase]):humans?.mountPreparedHuman(p.human.key,pipeline);if(!model)continue;p.rich=model;p.pivot.add(model.body);mountedNew=true;lastMount=time;}
       p.human.enabled=true;p.rich.body.visible=true;
     }
     for(const a of active)for(const p of a.people??[]){

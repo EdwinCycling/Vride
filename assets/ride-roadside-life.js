@@ -1,5 +1,6 @@
+import {loadSpectators,fansReady,makeSpectator,spectatorProfile,spectatorIndex} from './spectator-studio.mjs?v=1';
 import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=9';
-import { HUMAN_MODEL_KEYS,humanLodPolicy,selectNearbyHumans } from './roadside-human-lod.mjs?v=2';
+import { HUMAN_MODEL_KEYS,humanLodPolicy,selectNearbyHumans } from './roadside-human-lod.mjs?v=3';
 import { createSheepVisualKit, packed } from './sheep-visual-kit.mjs?v=2';
 import { crossingCandidates, validateWildlifeCrossing, wildlifeCrossingPose, wildlifeFlyoverPose, WILDLIFE_CROSSING, WILDLIFE_FLYOVER_SECONDS } from './ride-wildlife-crossing.js?v=2';
 export const ROADSIDE_LIFE_SPACING = 340;
@@ -150,22 +151,45 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
   }
   function humanActor(seed,feed,key){
     const base=person(seed,feed),fallback=base.body.children.map(child=>({child,visible:child.visible}));
-    const h={key,enabled:false,rich:null,fallback};base.body.name='Procedural roadside person';
+    const fan=!modelLibrary&&!feed&&lastDetail>=85&&spectatorIndex(seed)%5!==0;
+    if(fan)base.body.scale.setScalar(spectatorProfile(spectatorIndex(seed)).height/1.76);
+    const h={key,seed,fan,enabled:false,rich:null,fallback};base.body.name='Procedural roadside person';
     return {body:base.body,human:h,animate(t,near){if(h.enabled){base.body.rotation.z=0;h.rich.animate(t,near);}else base.animate(t,near);},dispose(){h.rich?.dispose?.();}};
   }
   function showHuman(actor,enabled){const h=actor.human;if(!h||h.enabled===enabled)return;
-    if(enabled&&!h.rich){const model=detailed.mount(h.key);if(!model)return;h.rich=model;actor.body.add(model.body);}
+    if(enabled&&!h.rich){const model=h.fan&&fansReady()?makeSpectator(T,h.seed):detailed.mount(h.key);
+      if(!model)return;
+      if(model.body.userData.spectator)model.body.scale.divideScalar(actor.body.scale.y);
+      h.rich=model;actor.body.add(model.body);}
     if(!h.rich)return;h.enabled=enabled;for(const {child,visible} of h.fallback)child.visible=enabled?false:visible;h.rich.body.visible=enabled;
     actor.body.name=enabled?h.rich.body.name:'Procedural roadside person';
   }
   function updateHumans(position,detail,pipeline,time,reserved=0){
     const actors=[...active.values()].flatMap(entry=>entry.actors).filter(actor=>actor.human);if(!actors.length)return;
-    const origin=roadAt(position,position),wanted=new Set(selectNearbyHumans(actors,origin,detail,key=>detailed.isPrepared?.(key,pipeline)===true,humanLodPolicy(detail).cap-reserved));
+    const origin=roadAt(position,position);
+    const ready=(key,actor)=>actor.human.fan&&fansReady()||detailed.isPrepared?.(key,pipeline)===true;
+    const wanted=new Set(selectNearbyHumans(actors,origin,detail,ready,humanLodPolicy(detail).cap-reserved));
     for(const actor of actors)if(actor.human.enabled&&!wanted.has(actor))showHuman(actor,false);
     // One new skeletal clone per update; already-mounted variants switch without allocating.
-    let mountedNew=false;for(const actor of wanted){if(actor.human.enabled)continue;if(!actor.human.rich&&(mountedNew||time>=lastHumanMountAt&&time-lastHumanMountAt<.12))continue;const wasMissing=!actor.human.rich;showHuman(actor,true);if(wasMissing&&actor.human.rich){mountedNew=true;lastHumanMountAt=time;}}
+    let mountedNew=false;
+    for(const actor of wanted){
+      const h=actor.human;
+      const upgrade=h.fan&&fansReady()&&h.rich&&!h.rich.body.userData.spectator;
+      if(h.enabled&&!upgrade)continue;
+      if((!h.rich||upgrade)&&(mountedNew||time>=lastHumanMountAt&&time-lastHumanMountAt<.12))continue;
+      if(upgrade){
+        showHuman(actor,false);
+        actor.body.remove(h.rich.body);
+        h.rich.dispose?.();
+        h.rich=null;
+      }
+      const wasMissing=!h.rich;
+      showHuman(actor,true);
+      if(wasMissing&&h.rich){mountedNew=true;lastHumanMountAt=time;}
+    }
   }
   async function prepareHumans(renderer,camera,detail,target=null,{deadlineMs=2000,canCompile=()=>true}={}){
+    if(detail>=85&&!modelLibrary)loadSpectators();
     if(humanWarmPromise)return humanWarmPromise;
     const policy=humanLodPolicy(detail);if(!policy.cap||!detailed.prepare||!renderer?.compileAsync)return {prepared:[],skipped:true};
     humanWarmPromise=(async()=>{const start=performance.now(),ok=()=>performance.now()-start<deadlineMs&&canCompile(),prepared=[];
@@ -244,28 +268,30 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     for(let i=0;i<count;i++){
       const wildlife=plan.kind==='wildlife',bird=wildlife&&plan.species==='bird',feed=plan.kind==='feed'&&i===0;
       const side=i===0||r()>.26?plan.side:-plan.side;
-      const distance=feed?5.0:wildlife?(bird?8:11)+r()*11:5.7+r()*3.2;
+      const distance=feed?0:wildlife?(bird?8:11)+r()*11:5.7+r()*3.2;
       let at=plan.position+(i-(count-1)/2)*(wildlife?3.5:1.55)+(r()-.5)*.8;
       const drift=(r()-.5)*2, maxDrop=wildlife?4:1.35;
       const normal=(station)=>pickSpot(station,side,distance,drift,playerPosition,maxDrop) || pickSpot(station,-side,distance,drift,playerPosition,maxDrop) || (!wildlife&&([5.4,6.1,7.1,8.4].flatMap(gap=>[side,-side].map(s=>pickSpot(station,s,gap,drift,playerPosition,maxDrop))).find(Boolean)));
-      let spot=normal(at);
-      if(feed&&!spot){
+      let spot;
+      if(feed){
         const moved=findNearbyBidonSpot(at,maxMeters,station=>{
-          for(const gap of [distance,5.4,6.1,7.1,8.4]){
-            for(const facing of [side,-side]){
-              const candidate=pickSpot(station,facing,gap,drift,playerPosition,maxDrop);
-              if(!candidate)continue;
-              const {x,y,z}=candidate;
-              if([[-.45,0],[.45,0],[0,-.45],[0,.45]].every(([dx,dz])=>{
-                const h=groundAt(x+dx,z+dz);
-                return Number.isFinite(h)&&Math.abs(h-y)<=.24&&!isWater(x+dx,z+dz);
-              }))return candidate;
-            }
+          const center=roadAt(station,playerPosition);
+          if(!center||center.kind==='deck'||center.junctionProbe>0||center.windTurn||center.hillTurn)return null;
+          // Use the rider's actual road ribbon and height, including banking. The
+          // surface sampler reserves 30 cm for the feet at the edge of the road.
+          const width=center.laneAvailable;
+          if(!Number.isFinite(width)||width<1.3)return null;
+          for(const facing of [side,-side]){
+            const edge=roadAt(station,playerPosition,facing*(width-.30));
+            if(!edge||edge.kind==='deck'||![edge.x,edge.y,edge.z,edge.laneAvailable].every(Number.isFinite))continue;
+            const dx=center.x-edge.x,dz=center.z-edge.z;
+            if(Math.hypot(dx,dz)<1||edge.laneAvailable>.55||edge.laneAvailable<0||isWater(edge.x,edge.z))continue;
+            return {...edge,side:facing,yaw:Math.atan2(dx,dz)};
           }
           return null;
         });
         if(moved){spot=moved.spot;at=moved.at;}
-      }
+      }else spot=normal(at);
       if(!spot||wildlife&&extraAnimal(plan.species)&&!safeExtraGround(spot.x,spot.y,spot.z,plan.species))continue;
       const key=feed?'feed':bird?(i%2===0?'buzzard':'kestrel'):wildlife?(plan.species==='hare'||extraAnimal(plan.species)?plan.species:null):((i+(plan.kind==='feed'?1:plan.cell))%2===0?'clap':'wave');
       const richer=wildlife&&key&&detail>=55&&i<3?detailed.mount(key,detail):null;
@@ -281,6 +307,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     isHumanPrepared:(key,pipeline)=>HUMAN_MODEL_KEYS.includes(key)&&detailed.isPrepared?.(key,pipeline)===true,
     mountPreparedHuman:(key,pipeline)=>HUMAN_MODEL_KEYS.includes(key)&&detailed.isPrepared?.(key,pipeline)===true?detailed.mount(key):null,
     update({rideId,position,detail,time,maxMeters=Infinity,region='',crossing,suppressWildlife=false,surfaceKey=null,humanPipeline=Number(detail)>=55?'composer':'screen',humanReservation=0}){
+      if(detail>=85&&!modelLibrary)loadSpectators();
       if(crossingRide!==rideId){seenCrossings.clear();crossingRide=rideId;lastProbe=-Infinity;clearCrossing();}
       if(crossingRoute!==crossing?.routeKey){crossingRoute=crossing?.routeKey;lastProbe=-Infinity;clearCrossing();}
       if(!crossing||crossing.paused||!crossing.movingForward)clearCrossing();

@@ -1,5 +1,7 @@
-const CACHE = 'icsa-shell-v397';
+const CACHE = 'icsa-shell-v398';
 const SHELL = [
+  '/assets/spectator-studio.mjs?v=1',
+  '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
   '/assets/simulated-france-glandon-fillets.mjs?v=5',
   '/assets/simulated-france-worldcover-material.mjs?v=1',
   '/assets/simulated-france-worldcover-source.mjs?v=1',
@@ -103,7 +105,7 @@ const SHELL = [
   '/assets/simulated-dune-relief-source.mjs?v=1',
   '/assets/simulated-telegraphe-rain.mjs?v=1',
   '/assets/simulated-croix-monument.mjs?v=1',
-  '/assets/simulated-huez-scenery.mjs?v=1',
+  '/assets/simulated-huez-scenery.mjs?v=2',
   '/assets/simulated-huez-source.mjs?v=1',
   '/assets/beta-route-packages/france/scene/huez-church.mjs',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs',
@@ -264,7 +266,7 @@ const SHELL = [
   '/assets/world-cut-banks.js?v=4',
   '/assets/ride-race-steer-ui.js?v=1',
   '/assets/ride-race-steer-ui.css?v=1',
-  '/assets/mountain-pass.js?v=1',
+  '/assets/mountain-pass.js?v=2',
   '/assets/stelvio-guardrail.mjs?v=1',
   '/assets/mountain-pass-plan.js',
   '/assets/mountain-pass-art.js',
@@ -514,9 +516,9 @@ const SHELL = [
   '/assets/ride-roadside-life.js?v=13',
   '/assets/ride-roadside-life.js?v=14',
   '/assets/ride-roadside-life.js?v=16', '/assets/ride-roadside-models.js?v=8',
-  '/assets/ride-roadside-life.js?v=17', '/assets/ride-roadside-models.js?v=9',
+  '/assets/ride-roadside-life.js?v=18', '/assets/ride-roadside-models.js?v=9',
   '/assets/ride-roadside-life.js?v=15', '/assets/sheep-visual-kit.mjs?v=2',
-  '/assets/roadside-human-lod.mjs?v=2',
+  '/assets/roadside-human-lod.mjs?v=3',
   '/assets/sheep-visual-kit.mjs?v=1',
   '/assets/ride-wildlife-crossing.js?v=2',
   '/assets/ride-roadside-models.js?v=7',

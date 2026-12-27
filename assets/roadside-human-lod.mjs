@@ -26,7 +26,7 @@ export function selectNearbyHumans(actors, origin, detail, isPrepared = () => fa
     .map((actor, i) => {
       const spot = actor.spot,
         h = actor.human;
-      if (!spot || !h || !HUMAN_MODEL_KEYS.includes(h.key) || !isPrepared(h.key)) return null;
+      if (!spot || !h || !HUMAN_MODEL_KEYS.includes(h.key) || !isPrepared(h.key,actor)) return null;
       const d = Math.hypot(spot.x - origin.x, spot.z - origin.z);
       if (!Number.isFinite(d) || d > (h.enabled ? p.release : p.radius)) return null;
       return { actor, i, rank: d - (h.enabled ? 1.5 : 0) - (h.key === 'feed' ? 1.5 : 0) };

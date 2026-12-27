@@ -49,13 +49,20 @@ export function mountDutchBendCrowd(THREE,scene,plan){
  const stats={people:n,flags:plan.flags.length,highDetailPeople:0,groundedFallbackShoes:2*n,richFootContacts:0,richMaxGapM:0,richMaxBurialM:0,richMinRoadMarginM:null,richRejected:0,richNearestCandidateCount:0,richNearestSelectedCount:0,richNearestDistanceM:null,richFarthestDistanceM:null,visualOnly:true,collision:false,authored:true};
  let richManager=null,lastRichStation=Infinity,lastGroundTime=-Infinity,lastCameraPoint=null,lastNearest=[];
  function hide(i){m.makeScale(0,0,0);body.setMatrixAt(i,m);heads.setMatrixAt(i,m);for(let j=0;j<2;j++){legs.setMatrixAt(i*2+j,m);arms.setMatrixAt(i*2+j,m);shoes.setMatrixAt(i*2+j,m);}}
- function drop(i){const q=richActors.get(i);if(!q)return;q.model.body.visible=false;available[q.kind].push(q.model);richActors.delete(i);placeActor(plan.actors[i],i);}
+ // Only the interchangeable legacy animations belong in the pose pool.
+ function release(kind,model){
+  model.body.visible=false;
+  if(model.body.userData.spectator)richGroup.remove(model.body);
+  else available[kind].push(model);
+ }
+ function drop(i){const q=richActors.get(i);if(!q)return;release(q.kind,q.model);richActors.delete(i);placeActor(plan.actors[i],i);}
  function updateNearby(station,detailed,cameraPoint=null){
+  if(richManager!==detailed)for(const i of [...richActors.keys()])drop(i);
   richManager=detailed;lastRichStation=station;if(cameraPoint&&[cameraPoint.x,cameraPoint.z,cameraPoint.dx,cameraPoint.dz].every(Number.isFinite)&&Math.hypot(cameraPoint.dx,cameraPoint.dz)>.01)lastCameraPoint=cameraPoint;const cam=lastCameraPoint;
   const nearest=detailed?plan.actors.map((p,i)=>{const dist=p.stationM-station,cameraDistance=cam?Math.hypot(p.x-cam.x,p.z-cam.z):Math.hypot(dist,p.offset),viewCos=cam?((p.x-cam.x)*cam.dx+(p.z-cam.z)*cam.dz)/(Math.max(.001,cameraDistance)*Math.hypot(cam.dx,cam.dz)):1;return {p,i,dist,cameraDistance,viewCos};}).filter(q=>cam?q.cameraDistance<55&&q.viewCos>=-.10:q.dist>=-8&&q.dist<55).sort((a,b)=>a.cameraDistance-b.cameraDistance).slice(0,18):[];lastNearest=nearest;
   const want=new Set(nearest.map(q=>q.i));for(const i of [...richActors.keys()])if(!want.has(i))drop(i);
-  for(const {p,i} of nearest){if(richActors.has(i))continue;const kind=i%2?'wave':'clap',model=available[kind].pop()??detailed.mount(kind);if(!model)continue;
-   model.body.visible=true;if(model.body.parent!==richGroup)richGroup.add(model.body);model.animate(rand(p.seed)*2,.5);const audit=groundDetailedCrowdActor(THREE,model,p,plan.terrainAt);if(!audit){model.body.visible=false;available[kind].push(model);stats.richRejected++;continue;}richActors.set(i,{model,origin:p,kind,audit});hide(i);
+  for(const {p,i} of nearest){if(richActors.has(i))continue;const kind=i%2?'wave':'clap',model=detailed.mountFan?.(p.seed)??available[kind].pop()??detailed.mount(kind);if(!model)continue;
+   model.body.visible=true;if(model.body.parent!==richGroup)richGroup.add(model.body);model.animate(rand(p.seed)*2,.5);const audit=groundDetailedCrowdActor(THREE,model,p,plan.terrainAt);if(!audit){release(kind,model);stats.richRejected++;continue;}richActors.set(i,{model,origin:p,kind,audit});hide(i);
   }
   refreshStats();
  }

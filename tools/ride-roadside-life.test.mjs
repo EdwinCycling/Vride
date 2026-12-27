@@ -16,11 +16,11 @@ test('roadside life varies by ride with empty sections and bounded group sizes',
 });
 function fixture(extras={}) {
  const scene=new THREE.Scene();
- const life=createRoadsideLife(THREE,{scene,roadAt:distance=>({x:distance,z:0,y:0,tx:1,tz:0}),
+ const life=createRoadsideLife(THREE,{scene,roadAt:(distance,position,lane=0)=>({x:distance,z:lane,y:0,tx:1,tz:0,laneAvailable:3.5-Math.abs(lane)}),
   roadClearance:(x,z)=>Math.abs(z),groundAt:()=>0,...extras});
  return {life,root:scene.children[0]};
 }
-test('bidon helper reaches toward the rider with a bottle, without standing on the road',()=>{
+test('bidon helper reaches toward the rider with a bottle, from the asphalt edge',()=>{
  const {life,root}=fixture(),rideId='a';
  const plan=plans(rideId).find(p=>p?.kind==='feed');
  life.update({rideId,position:plan.position-65,detail:100,time:0});
@@ -28,7 +28,7 @@ test('bidon helper reaches toward the rider with a bottle, without standing on t
  const arm=feeder.children.find(a=>a.isGroup&&a.children.some(b=>b.isGroup)),initial=arm.rotation.x;
  life.update({rideId,position:plan.position,detail:100,time:2});
  assert.ok(arm.rotation.x<initial-.5);
- assert.ok(Math.abs(feeder.position.z)>=4.4);
+ assert.equal(Math.abs(feeder.position.z),3.2);
  life.update({rideId:undefined,position:plan.position,detail:100,time:3});
  assert.equal(root.visible,false);
  assert.equal(life.visibleActors(),0);
@@ -73,3 +73,31 @@ test('all world route classes get authored distinct safe animals; no new animal 
 test('new native goat and rabbit fallback stay grounded across every motion sample, bounded groups, no water/bridge placement',()=>{for(const [region,species] of [['valley','goat'],['cotswold','rabbit']]){let rideId='native-world-fauna';const p=Array.from({length:120},(_,i)=>planRoadsideLife(rideId,i,region)).find(p=>p?.kind==='wildlife'&&p.species===species);assert.ok(p);const {root,life}=fixture();for(let t=0;t<12;t+=.25){life.update({rideId,position:p.position,region,detail:100,time:t});const actors=root.children.flatMap(g=>g.children).filter(a=>a.name===`Procedural roadside ${species}`);assert.ok(actors.length>0&&actors.length<=3);assert.ok(actors.every(a=>a.position.y===0&&Math.abs(a.position.z)>=7.65));}const f=fixture({isWater:(x,z)=>Math.abs(z)>6});f.life.update({rideId,position:p.position,detail:100,region,time:0});assert.equal(f.root.children.flatMap(g=>g.children).filter(a=>a.name===`Procedural roadside ${species}`).length,0);const cliff=fixture({groundAt:(x,z)=>Math.abs(z)%1.3});cliff.life.update({rideId,position:p.position,detail:100,region,time:0});assert.equal(cliff.root.children.flatMap(g=>g.children).filter(a=>a.name===`Procedural roadside ${species}`).length,0);}});
 
 test('optional verified source owner suppression removes only existing standing wildlife and restores it, fans/feed unchanged',()=>{const rideId='native-world-fauna',region='valley',f=fixture(),p=planRoadsideLife(rideId,1,region);assert.equal(f.life.supportsWildlifeSuppression,true);const args={rideId,position:p.position,region,detail:100,time:0};f.life.update(args);assert.ok(f.life.visibleActors()>0);f.life.update({...args,suppressWildlife:true});assert.equal(f.life.visibleActors(),0);f.life.update({...args,suppressWildlife:false});assert.ok(f.life.visibleActors()>0);const feed=Array.from({length:15},(_,i)=>planRoadsideLife(rideId,i,region)).find(p=>p?.kind==='feed');f.life.update({...args,position:feed.position,suppressWildlife:true});assert.ok(f.life.audit().bidonStations.length>0);f.life.update({...args,position:planRoadsideLife(rideId,0,region).position,suppressWildlife:true});assert.ok(f.life.visibleActors()>0);});
+
+test('bidon feet follow banked pavement at different widths and detail levels, even above low terrain',()=>{
+  const plan=plans('a').find(p=>p?.kind==='feed');
+  for(const width of [1.65,2.4,3.5,5.25])for(const direction of [-1,1]){
+    const {life,root}=fixture({
+      groundAt:()=>-20,
+      roadAt:(x,_,lane=0)=>({x,y:5+.04*lane,z:lane*direction,tx:direction,tz:0,laneAvailable:width-Math.abs(lane)})
+    });
+    for(const detail of [30,85,100,30]){
+      life.update({rideId:'a',position:plan.position,detail,time:0});
+      const [person]=root.children.flatMap(group=>group.children);
+      assert.ok(person);
+      const {x,y,z}=person.position;
+      assert.ok(Math.abs(width-Math.abs(z)-.30)<1e-6);
+      assert.ok(Math.abs(y-5-.04*z*direction)<1e-6);
+      assert.ok(Math.cos(person.rotation.y)*z<0);
+      assert.equal(life.audit().bidonStations[0],Math.round(x));
+    }
+  }
+});
+test('no bidon helper on a deck, water, junction or where the edge cannot be sampled',()=>{
+  const plan=plans('a').find(p=>p?.kind==='feed');
+  for(const invalid of [{kind:'deck'},{junctionProbe:2},{laneAvailable:NaN},{laneAvailable:1},{blocked:true}]){
+    const {life}=fixture({roadAt:(x,_,lane=0)=>({x,y:0,z:lane,tx:1,tz:0,laneAvailable:3-Math.abs(lane),...invalid}),isWater:()=>!!invalid.blocked});
+    life.update({rideId:'a',position:plan.position,detail:100,time:0});
+    assert.deepEqual(life.audit().bidonStations,[]);
+  }
+});
