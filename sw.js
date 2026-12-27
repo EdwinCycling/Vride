@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v399';
+const CACHE = 'icsa-shell-v400';
 const SHELL = [
   '/assets/spectator-studio.mjs?v=1',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
@@ -516,7 +516,8 @@ const SHELL = [
   '/assets/ride-roadside-life.js?v=13',
   '/assets/ride-roadside-life.js?v=14',
   '/assets/ride-roadside-life.js?v=16', '/assets/ride-roadside-models.js?v=8',
-  '/assets/ride-roadside-life.js?v=18', '/assets/ride-roadside-models.js?v=9',
+  '/assets/feed-edge.mjs?v=1', '/assets/wildlife-studio.mjs?v=1',
+  '/assets/ride-roadside-life.js?v=19', '/assets/ride-roadside-models.js?v=9',
   '/assets/ride-roadside-life.js?v=15', '/assets/sheep-visual-kit.mjs?v=2',
   '/assets/roadside-human-lod.mjs?v=3',
   '/assets/sheep-visual-kit.mjs?v=1',
@@ -639,7 +640,7 @@ const SHELL = [
   '/assets/simulated-sella-ortho-albedo.mjs?v=1',
   '/assets/simulated-sella-ortho-albedo-source.mjs?v=1',
   '/assets/simulated-sella-ortho-albedo.png?v=1',
-  '/assets/simulated-sella-pasture.mjs?v=1',
+  '/assets/simulated-sella-pasture.mjs?v=2',
   '/assets/simulated-sella-pasture-source.mjs?v=1',
   '/assets/simulated-sella-village-expansion.mjs?v=1',
   '/assets/simulated-sella-village-expansion-source.mjs?v=1',

@@ -1873,6 +1873,11 @@
           <p><a href="https://geoservices.ign.fr/" target="_blank" rel="noopener noreferrer">IGN · BD TOPO · Licence Ouverte</a></p>
           <p><a href="/assets/simulated-routes/NOTICE.md" target="_blank" rel="noopener noreferrer" data-i18n="Virtual route data and licences">Virtual route data and licences</a></p>
           <p><a href="https://www.esri.com/en-us/legal/terms/full-master-agreement" target="_blank" rel="noopener noreferrer">Esri World Imagery</a> · <a href="https://opentopomap.org/about" target="_blank" rel="noopener noreferrer">OpenTopoMap</a> · <a href="https://www.cyclosm.org/" target="_blank" rel="noopener noreferrer">CyclOSM</a></p>
+        </div><div class="settings-group">
+          <h3 data-i18n="Wildlife and supporters">Wildlife and supporters</h3>
+          <p><a href="https://vinish.dev/free-3d-models/animals" target="_blank" rel="noopener noreferrer">Dairy Cow, Horse, Deer, Wolf, Sheep · vinish.dev</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
+          <p data-i18n="Meshes and movements adapted for vRide, including deer adapted to ibex.">Meshes and movements adapted for vRide, including deer adapted to ibex.</p>
+          <p><a href="https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars" target="_blank" rel="noopener noreferrer">Microsoft Rocketbox</a> · © 2020 Microsoft · <a href="/assets/roadside-models/MICROSOFT-ROCKETBOX-LICENSE.md" target="_blank" rel="noopener noreferrer">MIT</a></p>
         </div></div>
       </section>
       <section class="settings-tab-panel" id="panelExport" role="tabpanel" aria-labelledby="tabExport" data-settings-panel="export" hidden>
@@ -2096,7 +2101,8 @@ import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './asset
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=18';
+import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=19';
+import { sampleFeedEdge } from './assets/feed-edge.mjs?v=1';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=3';
@@ -5371,7 +5377,7 @@ if(SIM_ROUTE){
   const sellaVillageExpansionModule=SIM_ROUTE&&real?.simulation?.region==='sellaronda'&&real.terrainOriginEPSG25832?await import('./assets/simulated-sella-village-expansion.mjs?v=1'):null;
   const sellaVillageExpansionPlan=sellaVillageExpansionModule?.planSellaVillageExpansion({origin:real.terrainOriginEPSG25832,nearest:index.nearest,ground:meshH,clearance:outsideCut,grid:simulatedCutGrid,cut:simulatedCutIndex,excluded:(x,z)=>!!sellaValleyPlan?.excludes(x,z)||!!pordoiPlan?.excludes(x,z)||!!sellaWoodlandPlan?.excludes(x,z,2),detail:settings.graphicsDetail})??null;
   const sellaVillageExpansion=sellaVillageExpansionPlan?sellaVillageExpansionModule.mountSellaVillageExpansion(THREE,scene,sellaVillageExpansionPlan,{document}):null;
-   const sellaPastureModule=SIM_ROUTE&&!WORLD_ROUTE&&!XMAS&&real?.simulation?.region==='sellaronda'&&real.terrainOriginEPSG25832?await import('./assets/simulated-sella-pasture.mjs?v=1'):null;
+   const sellaPastureModule=SIM_ROUTE&&!WORLD_ROUTE&&!XMAS&&real?.simulation?.region==='sellaronda'&&real.terrainOriginEPSG25832?await import('./assets/simulated-sella-pasture.mjs?v=2'):null;
    const sellaPasturePlan=sellaPastureModule?.sourceSellaPastureScope(real,SIM_ROUTE,WORLD_ROUTE,XMAS)?sellaPastureModule.planSellaPastureFlocks({origin:real.terrainOriginEPSG25832,nearest:index.nearest,ground:meshH,clearance:outsideCut,excluded:(x,z,pad)=>!!sellaValleyPlan?.excludes(x,z)||!!pordoiPlan?.excludes(x,z)||!!sellaWoodlandPlan?.excludes(x,z,pad)||!!sellaVillageExpansionPlan?.excludes(x,z)}):null;
    const sellaPasture=sellaPasturePlan?.roots.length?sellaPastureModule.mountSellaPastureFlocks(THREE,scene,sellaPasturePlan):null;
    if(sellaPasture){addEventListener('pagehide',event=>{if(!event.persisted)sellaPasture.dispose();});if(testTrainerEnabled)window.vrideSellaPastureQa=()=>({stats:sellaPasture.stats,roots:sellaPasturePlan.roots});}
@@ -14439,6 +14445,7 @@ function rideCornerPoint(meters) {
 }
 roadsideLife = createRoadsideLife(THREE,{
   scene,
+  feedEdgeAt:WORLD_ROUTE?(distance,lane)=>sampleFeedEdge(worldRideSurface,worldRouteRuntime.sampleSurfaceAt(distance),lane,meshH):null,
   roadAt:(distance, position, lane=0)=>{
     if(FRANCE_QA){
       if(distance<0||distance>LEN)return null;
@@ -15427,7 +15434,10 @@ function tick() {
   franceSceneryLayer?.animate(uTime.value,st.s);
   const ride = window.icsaActivity;
   roadsideLife.update({rideId:ride?.id,position:WORLD_ROUTE||FRANCE_QA?st.s:st.dist,detail:settings.graphicsDetail,time:uTime.value,
-    region:FRANCE_QA?'alpine':(WORLD_ROUTE?worldWildlifeRegion(worldRouteRuntime.getState().segmentId??''):'legacy-flat'),crossing:crossingOnWorld(ride,paused),surfaceKey:FRANCE_QA?franceTerrainKey():null,humanPipeline,humanReservation:summitHumanCount,
+    region:WORLD_ROUTE?worldWildlifeRegion(worldRouteRuntime.getState().segmentId??''):
+      TRACK_ROUTE?'track':FRANCE_QA||GARDENA||TELEGRAPHE||['france','sellaronda'].includes(real?.simulation?.region)?'alpine':
+      real?.simulation?.region==='coast'?'coastal':'legacy-flat',
+    crossing:crossingOnWorld(ride,paused),surfaceKey:FRANCE_QA?franceTerrainKey():null,humanPipeline,humanReservation:summitHumanCount,
     maxMeters:worldSelectedTrial?.distanceMeters ?? (WORLD_ROUTE || LOOP_ROUTE ? Infinity : LEN)});
   if(testTrainerEnabled){document.documentElement.dataset.roadsideLife = String(roadsideLife.visibleActors());document.documentElement.dataset.wildlifeCrossing=String(roadsideLife.crossingActive());if(localTestParams?.get('audit')==='wildlife')document.documentElement.dataset.wildlifeAudit=JSON.stringify(roadsideLife.audit());}
   const frameRenderAt=recordPacing?performance.now():0;

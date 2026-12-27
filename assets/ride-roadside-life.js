@@ -1,6 +1,7 @@
 import {loadSpectators,fansReady,makeSpectator,spectatorProfile,spectatorIndex} from './spectator-studio.mjs?v=1';
 import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=9';
 import { HUMAN_MODEL_KEYS,humanLodPolicy,selectNearbyHumans } from './roadside-human-lod.mjs?v=3';
+import { createWildlifeStudio } from './wildlife-studio.mjs?v=1';
 import { createSheepVisualKit, packed } from './sheep-visual-kit.mjs?v=2';
 import { crossingCandidates, validateWildlifeCrossing, wildlifeCrossingPose, wildlifeFlyoverPose, WILDLIFE_CROSSING, WILDLIFE_FLYOVER_SECONDS } from './ride-wildlife-crossing.js?v=2';
 export const ROADSIDE_LIFE_SPACING = 340;
@@ -18,12 +19,23 @@ function randomOf(...keys) {
 // Authored fictional-world ecology, not a measured fauna inventory. Real model
 // reuse only; no new animal crossing types, no changes to fans/feed timing.
 export const REGIONAL_WILDLIFE=Object.freeze({
- alpine:['sheep','bird','bird','hare'],valley:['sheep','goat','bird','hare'],
- cotswold:['sheep','rabbit','bird','hare'],tuscan:['goat','hare','bird','rabbit'],
- flat:['hare','sheep','bird','rabbit'],'legacy-flat':['hare','sheep','bird','hare'],coastal:['bird','bird','rabbit'],
- woodland:['hare','rabbit','bird','sheep'],desert:['bird'],canyon:['bird','bird','goat'],
- urban:['bird'],track:['bird'],borderlands:['sheep','hare','rabbit','bird']
+ alpine:['ibex','ibex','sheep','wolf','eagle','bird'],valley:['cow','sheep','ibex','deer','goat','eagle','hare'],
+ cotswold:['sheep','cow','horse','rabbit','bird','hare'],tuscan:['sheep','horse','goat','deer','bird','hare'],
+ flat:['cow','cow','sheep','horse','hare','bird','rabbit'],'legacy-flat':['cow','sheep','horse','hare','bird'],
+ coastal:['gull','gull','sheep','rabbit','bird'],woodland:['deer','deer','wolf','hare','rabbit','bird','sheep'],
+ desert:['bird','eagle'],canyon:['ibex','eagle','bird','goat'],
+ urban:['bird','gull'],track:['bird'],borderlands:['cow','sheep','horse','deer','hare','rabbit','bird']
 });
+const STUDIO_SPECIES=new Set(['cow','sheep','ibex','wolf','deer','horse','eagle','gull']);
+const AIR_SPECIES=new Set(['bird','eagle','gull']);
+const FOOTPRINT={cow:1.2,horse:1.15,ibex:.77,wolf:.68,deer:.9,sheep:.65};
+function wildlifeCount(species,r){
+ if(species==='cow'||species==='sheep')return 5+Math.floor(r()*5);
+ if(species==='ibex'||species==='deer'||species==='horse')return 3+Math.floor(r()*4);
+ if(species==='wolf')return 2+Math.floor(r()*2);
+ if(AIR_SPECIES.has(species))return 2+Math.floor(r()*4);
+ return 1+Math.floor(r()*3);
+}
 export function worldWildlifeRegion(id=''){
  if(/sahara/.test(id))return 'desert';if(/windy|canyon/.test(id))return 'canyon';
  if(/track|velodrome|athlet/.test(id))return 'track';if(/leuven|urban|city/.test(id))return 'urban';
@@ -38,10 +50,15 @@ export function planRoadsideLife(rideId,cell,region='') {
   const r=randomOf(rideId,cell), position=cell*ROADSIDE_LIFE_SPACING+64+r()*195, chance=r(), side=r()<.5?-1:1;
   const firstFeedCell=2+Math.floor(randomOf(rideId,'first-feed')()*4);
   const kind=cell===0?'fans':cell===1?'wildlife':cell===firstFeedCell||chance<.12?'feed':chance<.40?'fans':chance<.72?'wildlife':null;
-  if(!kind)return null;
-  const count=kind==='feed'?1+Math.floor(r()*3):kind==='fans'?2+Math.floor(r()*7):1+Math.floor(r()*5);
-  const species=REGIONAL_WILDLIFE[region]??['sheep','hare','bird'];
-  return {cell,position,kind,count,side,species:cell===1&&region==='desert'?'bird':species[Math.floor(r()*species.length)]};
+  // Some empty cells host wildlife. The fan and feeder schedule remains unchanged.
+  const fill=randomOf(rideId,cell,'wildlife-fill');
+  const resolved=kind??(fill()<.60?'wildlife':null);
+  if(!resolved)return null;
+  let count=resolved==='feed'?1+Math.floor(r()*3):resolved==='fans'?2+Math.floor(r()*7):1+Math.floor(r()*5);
+  const species=REGIONAL_WILDLIFE[region]??['cow','sheep','deer','horse','hare','bird'];
+  const chosen=species[Math.floor(r()*species.length)];
+  if(resolved==='wildlife'&&(STUDIO_SPECIES.has(chosen)||chosen==='bird'))count=wildlifeCount(chosen,randomOf(rideId,cell,'group-size'));
+  return {cell,position,kind:resolved,count,side,species:chosen};
 }
 
 export function findNearbyBidonSpot(at,maxMeters,pick){
@@ -60,7 +77,7 @@ export function roadsideLifeBudget(detail) {
   return d<25?{maxActors:3,rear:24,ahead:145}:d<65?{maxActors:6,rear:36,ahead:215}:{maxActors:9,rear:45,ahead:275};
 }
 
-export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>Infinity,isWater=()=>false,modelLibrary=null}) {
+export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>Infinity,isWater=()=>false,modelLibrary=null,feedEdgeAt=null}) {
   const root=new T.Group(); root.name='Animated roadside life'; scene.add(root);
   const clothes=[0x963c41,0x34637b,0xdbbc80,0x4c5c43,0x45495f,0x713f68,0x36676a,0xe09564];
   const skins=[0xe9bb91,0x9b6551,0xc58b66,0xb5774e];
@@ -76,6 +93,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
   function clearCrossing(){if(!activeCrossing)return;root.remove(activeCrossing.actor.body);activeCrossing.actor.dispose?.();activeCrossing=null;}
   const detailed=modelLibrary??createDetailedRoadsideModels(T,key=>{if(!HUMAN_MODEL_KEYS.includes(key))dirtyModels=true;});
   const sheepVisuals=createSheepVisualKit(T);
+  const wildlifeStudio=createWildlifeStudio(T);
   function drop(entry){root.remove(entry.group);for(const actor of entry.actors)actor.dispose?.();}
   function material(color){
     if(!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color,roughness:.89}));
@@ -198,8 +216,43 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     for(const key of HUMAN_MODEL_KEYS){if(!ok())break;const remaining=Math.max(1,deadlineMs-(performance.now()-start));let timer;const ready=await Promise.race([detailed.prepare(key,renderer,camera,scene,target,ok),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),remaining);})]);clearTimeout(timer);if(ready)prepared.push(key);}
     return {prepared,elapsedMs:performance.now()-start};})();try{return await humanWarmPromise;}finally{humanWarmPromise=null;}
   }
+  function fallbackWildlife(seed,species){
+    const body=new T.Group(),r=randomOf(seed),air=AIR_SPECIES.has(species);
+    const colors={cow:0x9b6845,horse:0x875239,ibex:0x9b7955,wolf:0x777269,deer:0xa77745,eagle:0x58432f,gull:0xd9d8ce,sheep:0xe6ddc9};
+    const c=colors[species]??0x897a66,d=0x514337;
+    if(air){
+      part(body,'soft',c,0,0,0,.19,.15,.39);
+      part(body,'head',c,0,.08,.32,.13,.13,.17);
+      part(body,'bird',0xc6a159,0,.05,.47,.055,.05,.12);
+      const wings=[-1,1].map(side=>{const wing=new T.Group();body.add(wing);part(wing,'soft',c,side*.54,0,-.08,.67,.045,.20);return [wing,side];});
+      body.name='Procedural roadside '+species;
+      return {body,detailModel:false,animate(t){for(const [wing,side] of wings)wing.rotation.z=side*Math.sin(t*3)*.35;}};
+    }
+    const size={cow:1.35,horse:1.4,ibex:1,deer:1.05,wolf:.78,sheep:.8}[species]??1;
+    body.scale.setScalar(size);
+    part(body,'soft',c,0,.94,0,.34,.39,.69);
+    const head=new T.Group();head.position.set(0,1.12,.53);body.add(head);
+    part(head,'soft',c,0,.04,.12,.19,.28,.22);
+    part(head,'head',c,0,.03,.35,.17,.18,.27);
+    part(head,'soft',d,0,-.055,.53,.14,.10,.14);
+    for(const side of [-1,1]){
+      part(head,'soft',c,side*.21,.13,.11,.14,.06,.085);
+      if(species==='ibex'||species==='cow'||species==='deer')part(head,'limb',d,side*.10,.27,.04,.045,.34,.045).rotation.x=-.35;
+    }
+    const legs=[];
+    for(const x of [-.21,.21])for(const z of [-.43,.42]){
+      const leg=new T.Group();leg.position.set(x,.76,z);body.add(leg);
+      part(leg,'limb',c,0,-.35,0,.078,.70,.078);
+      part(leg,'soft',d,0,-.71,.025,.085,.075,.12);legs.push(leg);
+    }
+    body.name='Procedural roadside '+species;
+    return {body,detailModel:false,animate(t){head.rotation.x=.12+Math.sin(t*.6)*.18;legs.forEach((leg,i)=>leg.rotation.x=Math.sin(t*1.6+i*Math.PI)*.035);}};
+  }
   function animal(seed,species){
     const r=randomOf(seed);
+    if(STUDIO_SPECIES.has(species)&&(species!=='sheep'||lastDetail>=85)){
+      return wildlifeStudio.mount(species,seed,lastDetail,()=>species==='sheep'?sheepVisuals.mount(r):fallbackWildlife(seed,species));
+    }
     if(species==='sheep')return sheepVisuals.mount(r);
     if(species==='goat'){const body=new T.Group(),shade=r()<.5?0xc2b1a0:0x95816e,dark=0x594a40;part(body,'soft',shade,0,.49,0,.22,.21,.38);part(body,'soft',shade,0,.62,.25,.13,.21,.15);const head=new T.Group();head.position.set(0,.70,.34);body.add(head);part(head,'head',shade,0,0,.03,.105,.115,.20);part(head,'soft',dark,0,-.068,.15,.082,.038,.06);for(const side of [-1,1]){part(head,'soft',dark,side*.13,.012,0,.11,.029,.045).rotation.z=side*-.22;part(head,'limb',0xb7aa99,side*.04,.12,-.03,.026,.13,.025).rotation.x=-.35;}part(head,'soft',dark,0,-.08,.044,.035,.086,.036);batch(head,'goat-head/'+shade);part(body,'soft',shade,0,.57,-.365,.044,.047,.09).rotation.x=.4;batch(body,'goat-body/'+shade);const legs=[];for(const x of [-.125,.125])for(const z of [-.245,.24]){const leg=new T.Group();leg.position.set(x,.39,z);body.add(leg);part(leg,'limb',shade,0,-.18,0,.033,.34,.033);part(leg,'soft',dark,0,-.365,.009,.041,.045,.051);batch(leg,'goat-leg/'+shade);legs.push(leg);}body.name='Procedural roadside goat';return{body,animate(t){head.rotation.x=.07+Math.sin(t*1.1)*.18;for(let i=0;i<legs.length;i++)legs[i].rotation.x=Math.sin(t*3+i*Math.PI)*.17;}};}
     const body=new T.Group();
@@ -262,11 +315,41 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     return {x,z,y,yaw:Math.atan2(road.x-x,road.z-z),tx:road.tx,tz:road.tz,side};
   }
   function safeExtraGround(x,y,z,species){const r=species==='goat'?.65:.28;return [ [0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.71,r*.71],[-r*.71,-r*.71],[r*.71,-r*.71],[-r*.71,r*.71] ].every(([a,b])=>{const h=groundAt(x+a,z+b);return Number.isFinite(h)&&Math.abs(h-y)<=.22&&!isWater(x+a,z+b)&&roadClearance(x+a,z+b)>=7;});}
+  // Check a conservative footprint at each proposed grazing or resting position.
+  // The same check is used during motion, so actors cannot walk onto a road or water.
+  function safeWildlifeGround(x,y,z,species){
+    const radius=FOOTPRINT[species]??.7, tolerance=species==='ibex'?.48:.35;
+    for(const [dx,dz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[.71,.71],[-.71,-.71],[.71,-.71],[-.71,.71]]){
+      const px=x+dx*radius,pz=z+dz*radius,h=groundAt(px,pz);
+      if(!Number.isFinite(h)||Math.abs(h-y)>tolerance||isWater(px,pz)||roadClearance(px,pz)<8)return false;
+    }
+    return true;
+  }
+  function wildlifeSpot(plan,i,r,playerPosition,occupied){
+    const species=plan.species,air=AIR_SPECIES.has(species);
+    // A compact, staggered patch of meadow or hillside on one side of the road.
+    const cols=plan.count>6?3:2,row=Math.floor(i/cols),col=i%cols;
+    const rows=Math.ceil(plan.count/cols);
+    const drift=(row-(rows-1)/2)*(air?3.5:3.3)+(r()-.5)*.8;
+    const offset=19+(col-(cols-1)/2)*(air?3:3.1)+(r()-.5)*.7;
+    // Search farther out on the same side before abandoning an unsafe position.
+    for(const extra of [0,4,8]){
+      const spot=pickSpot(plan.position,plan.side,offset+extra,drift,playerPosition,6);
+      if(!spot)continue;
+      const separation=air?2.1:2*(FOOTPRINT[species]??.7)+.4;
+      if(occupied.some(actor=>Math.hypot(actor.spot.x-spot.x,actor.spot.z-spot.z)<separation))continue;
+      if(!air&&!safeWildlifeGround(spot.x,spot.y,spot.z,species))continue;
+      if(air&&(roadClearance(spot.x,spot.z)<13||isWater(spot.x,spot.z)))continue;
+      return spot;
+    }
+    return null;
+  }
   function mount(plan,budget,rideId,playerPosition,detail,maxMeters) {
     const group=new T.Group(),actors=[], r=randomOf(rideId,plan.cell,'placement');
     const count=Math.min(plan.count,budget.maxActors,plan.kind==='wildlife'&&extraAnimal(plan.species)?3:Infinity);
     for(let i=0;i<count;i++){
       const wildlife=plan.kind==='wildlife',bird=wildlife&&plan.species==='bird',feed=plan.kind==='feed'&&i===0;
+      const studioWildlife=wildlife&&STUDIO_SPECIES.has(plan.species);
       const side=i===0||r()>.26?plan.side:-plan.side;
       const distance=feed?0:wildlife?(bird?8:11)+r()*11:5.7+r()*3.2;
       let at=plan.position+(i-(count-1)/2)*(wildlife?3.5:1.55)+(r()-.5)*.8;
@@ -280,9 +363,9 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
           // Use the rider's actual road ribbon and height, including banking. The
           // surface sampler reserves 30 cm for the feet at the edge of the road.
           const width=center.laneAvailable;
-          if(!Number.isFinite(width)||width<1.3)return null;
+          if(!Number.isFinite(width)||(!feedEdgeAt&&width<1.3))return null;
           for(const facing of [side,-side]){
-            const edge=roadAt(station,playerPosition,facing*(width-.30));
+            const edge=feedEdgeAt?feedEdgeAt(station,facing*Math.max(.1,width-.30)):roadAt(station,playerPosition,facing*(width-.30));
             if(!edge||edge.kind==='deck'||![edge.x,edge.y,edge.z,edge.laneAvailable].every(Number.isFinite))continue;
             const dx=center.x-edge.x,dz=center.z-edge.z;
             if(Math.hypot(dx,dz)<1||edge.laneAvailable>.55||edge.laneAvailable<0||isWater(edge.x,edge.z))continue;
@@ -291,13 +374,22 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
           return null;
         });
         if(moved){spot=moved.spot;at=moved.at;}
-      }else spot=normal(at);
+      }else spot=studioWildlife?wildlifeSpot(plan,i,r,playerPosition,actors):normal(at);
       if(!spot||wildlife&&extraAnimal(plan.species)&&!safeExtraGround(spot.x,spot.y,spot.z,plan.species))continue;
       const key=feed?'feed':bird?(i%2===0?'buzzard':'kestrel'):wildlife?(plan.species==='hare'||extraAnimal(plan.species)?plan.species:null):((i+(plan.kind==='feed'?1:plan.cell))%2===0?'clap':'wave');
       const richer=wildlife&&key&&detail>=55&&i<3?detailed.mount(key,detail):null;
       const seed=rideId+':'+plan.cell+':'+i;const actor=wildlife?(richer??animal(seed,plan.species)):humanActor(seed,feed,key);
-      actor.body.position.set(spot.x,spot.y,spot.z);actor.body.rotation.y=spot.yaw;
-      group.add(actor.body);actors.push({...actor,spot,at,bird,kestrel:!!richer&&key==='kestrel',usesGround:wildlife&&!bird,species:wildlife?plan.species:null,feed,wave:r()*6.28});
+      const facing=studioWildlife?Math.atan2(spot.tx,spot.tz)+(r()<.5?0:Math.PI)+(r()-.5)*.55:spot.yaw;
+      actor.body.position.set(spot.x,spot.y+(studioWildlife&&AIR_SPECIES.has(plan.species)?9:0),spot.z);actor.body.rotation.y=facing;
+      if(studioWildlife&&!AIR_SPECIES.has(plan.species)){
+        const d=.45,west=groundAt(spot.x-d,spot.z),east=groundAt(spot.x+d,spot.z),north=groundAt(spot.x,spot.z-d),south=groundAt(spot.x,spot.z+d);
+        if([west,east,north,south].every(Number.isFinite)){
+          const normal=new T.Vector3((west-east)/(2*d),1,(north-south)/(2*d)).normalize();
+          const tilt=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),normal);
+          actor.body.quaternion.premultiply(tilt);
+        }
+      }
+      group.add(actor.body);actors.push({...actor,spot,at,bird,studioWildlife,facing,kestrel:!!richer&&key==='kestrel',usesGround:wildlife&&!bird&&!studioWildlife,species:wildlife?plan.species:null,feed,wave:r()*6.28});
     }
     root.add(group);return {group,actors};
   }
@@ -363,7 +455,20 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
         // Distant poses are time-based, so skipped samples never accumulate drift.
         const tick=Math.floor(t*12);
         if(near>0||actor.poseTick!==tick){actor.animate(t,near);actor.poseTick=tick;}
-        if(actor.bird){
+        if(actor.studioWildlife){
+          if(AIR_SPECIES.has(actor.species)){
+            // An elongated glide stays on its original side of the road.
+            const phase=t*.30,along=6*Math.sin(phase),across=2.2*Math.cos(phase);
+            const x=spot.x+spot.tx*along-spot.tz*across,z=spot.z+spot.tz*along+spot.tx*across;
+            const h=groundAt(x,z),altitude=spot.y+9+(actor.wave%3)*1.5+Math.sin(t*.7)*.4;
+            if(Number.isFinite(h)&&h<altitude-2&&roadClearance(x,z)>=9){
+              body.position.set(x,altitude,z);
+              const vx=spot.tx*6*Math.cos(phase)+spot.tz*2.2*Math.sin(phase);
+              const vz=spot.tz*6*Math.cos(phase)-spot.tx*2.2*Math.sin(phase);
+              body.rotation.y=Math.atan2(vx,vz);
+            }
+          }
+        }else if(actor.bird){
           if(actor.kestrel){
             body.position.set(spot.x+Math.sin(t*1.1)*.52,spot.y+7.5+Math.sin(t*2.7)*.21,spot.z+Math.cos(t*.89)*.48);
             body.rotation.y=spot.yaw;
