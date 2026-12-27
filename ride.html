@@ -2169,11 +2169,12 @@ import { nativeLeckContains, leckRegionBase, buildNativeLeckTerrain } from './as
 import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs?v=2';
 import {blendDetachedBayPienzaRelief} from './assets/bay-pienza-landscape.mjs';
 import {softenTuscanGatewayEscarpment} from './assets/tuscan-gateway-escarpment.mjs?v=1';
-import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs?v=2';
+import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs?v=3';
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
 import { densitySlots, applySceneryDensity } from './assets/scenery-density.mjs?v=1';
 import { createRoadsideDetail, usePlantAtlas } from './assets/roadside-detail.mjs?v=4';
+import {bindNativeGrassAtlasAlbedo} from './assets/native-grass-atlas-albedo.mjs?v=1';
 import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=10';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=6';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -4550,6 +4551,11 @@ const coastalGroundTexture=WORLD_ROUTE&&!XMAS?buildCoastalGroundTexture({samples
 const tuscanCliffVisualEnabled={value:1};
 const simAlpineMeadowScoped=SIM_ROUTE&&!WORLD_ROUTE&&!SIM_COAST&&!XMAS&&!!(real?.terrainOriginEPSG2154||real?.terrainOriginEPSG25832);
 const simAlpineMeadowEnabled={value:1};
+// Official mapped land cover is a scoped visual material, not altered route terrain.
+const sellaSourceCoverModule=SIM_ROUTE&&!WORLD_ROUTE&&!XMAS&&real?.simulation?.region==='sellaronda'?await import('./assets/simulated-sella-landuse-material.mjs?v=1'):null;
+const sellaSourceCoverSource=sellaSourceCoverModule?.sourceSellaCoverScope(real,SIM_ROUTE,WORLD_ROUTE,XMAS)?(await import('./assets/simulated-sella-landuse-source.mjs?v=1')).SELLA_LANDUSE_SOURCE:null;
+const sellaSourceCoverTexture=sellaSourceCoverSource?sellaSourceCoverModule.makeSellaCoverTexture(THREE,sellaSourceCoverSource):null;
+const sellaSourceCoverEnabled={value:1};
 terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
   s.uniforms.uBourgSnowGuard = {value:(BOURG || TELEGRAPHE || CROIX || FRANCE_QA) && !XMAS ? 1 : 0};
   if(SIM_COAST)s.uniforms.uDuneCenter={value:new THREE.Vector2(...(duneCover?.center??[1e9,1e9]))};
@@ -4615,6 +4621,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
   if (QA_SELLA && courseParams.get('qaSellaAlpineTexture')==='1') sellaSurfaceVisuals?.patchSellaAlpineTexture(s);
   if (WORLD_ROUTE && !XMAS) patchSaharaDuneShading(s,THREE,worldRouteSamples);
   if(WORLD_ROUTE&&!XMAS&&nativeValleyTerrain)patchNaturalMeadowShader(s,{center:[VALLEY_FRAME.x,VALLEY_FRAME.z],enabled:true});
+  if(sellaSourceCoverTexture)sellaSourceCoverModule?.patchSellaSourceCover(s,{texture:sellaSourceCoverTexture,uniform:sellaSourceCoverEnabled});
   if(simAlpineMeadowScoped)patchSimAlpineMeadowShader(s,{enabled:true,uniform:simAlpineMeadowEnabled});
   if (landscapeArt) patchLandscapeShader(s, THREE, landscapeFields, landscapeZones, true);
   if (WORLD_ROUTE && !XMAS) patchWindCanyonRockShading(s,THREE,worldRouteSamples,canyonRockVisualEnabled);
@@ -5206,7 +5213,7 @@ if (WORLD_ROUTE) {
 }
 let updateSimulatedScenery=()=>{}, simulatedWeatherShelter=()=>false;
 if(SIM_ROUTE){
-  const scenery=await import('./assets/simulated-scenery.mjs?v=6'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
+  const scenery=await import('./assets/simulated-scenery.mjs?v=7'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
   const plan=structures.planSimulatedBridges(rows,meshH);
   // Row-based bridge/roof detection remains on the original raw Sella axis.
   // Denser visual fillet rows must never invent a new covered/bridge span.
@@ -5298,18 +5305,17 @@ if(SIM_ROUTE){
   const coastHabitatPlants=coastHabitatPlantsPlan?coastHabitatModule.mountCoastHabitatPlants(THREE,scene,coastHabitatPlantsPlan,{canvas2d,roadsideDetail,registerDensity,detail:settings.graphicsDetail,naturalFinish:coastNaturalFinish}):null;
   if(coastHabitatPlants){$('credit').append(document.createTextNode(' | PDOK BGT CC0 (representative coastal habitat and flora)'));if(testTrainerEnabled)window.vrideCoastHabitatQa=()=>({stats:coastHabitatPlants.stats,surfaceCells:coastHabitatSurface.changedCells,plants:coastHabitatPlantsPlan.plants});}
   simulatedWeatherShelter=s=>cuts.isShelteredAt(simulatedRenderStations.rowAtStation(s)/Math.max(1,P.length-1));
-  const franceForestFit=real.terrainOriginEPSG2154&&P.some(p=>{const e=p.x+real.terrainOriginEPSG2154[0],n=real.terrainOriginEPSG2154[1]-p.z;return (e>=947220&&e<=958780&&n>=6463220&&n<=6478780)||(e>=935420&&e<=944980&&n>=6441880&&n<=6451440);});
-  const franceForestModule=franceForestFit&&(!grandMaisonWaterPlan||glandonFullModule)?await import('./assets/simulated-france-forest.mjs?v=3'):null;
-  const franceForestPlan=franceForestModule?.planSimulatedFranceForest({origin:real.terrainOriginEPSG2154,points:P,ground:meshH,grid:harbourWaterGrid,cut:simulatedCutIndex,protectedRects:[glandonFullModule?.glandonFullWaterBounds(grandMaisonWaterPlan)].filter(Boolean),detail:settings.graphicsDetail,clearance:(x,z,padding)=>outsideCut(x,z,padding)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)})??null;
-  const franceForest=franceForestPlan?franceForestModule.mountSimulatedFranceForest(THREE,scene,franceForestPlan,{nearTreeLOD}):null;
+  const franceForestFit=real.terrainOriginEPSG2154&&P.some(p=>{const e=p.x+real.terrainOriginEPSG2154[0],n=real.terrainOriginEPSG2154[1]-p.z;return (e>=947220&&e<=958780&&n>=6463220&&n<=6478780)||(e>=935420&&e<=944980&&n>=6441880&&n<=6451440)||(e>=966420&&e<=974430&&n>=6444520&&n<=6465106);});
+  const franceForestModule=franceForestFit&&(!grandMaisonWaterPlan||glandonFullModule)?await import('./assets/simulated-france-forest.mjs?v=4'):null;
+  const franceForestPlan=franceForestModule?.planSimulatedFranceForest({origin:real.terrainOriginEPSG2154,points:P,ground:meshH,sourceHeightAt:demH,grid:harbourWaterGrid,cut:simulatedCutIndex,protectedRects:[glandonFullModule?.glandonFullWaterBounds(grandMaisonWaterPlan)].filter(Boolean),detail:settings.graphicsDetail,clearance:(x,z,padding)=>outsideCut(x,z,padding)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)})??null;
+  const franceForest=franceForestPlan?franceForestModule.mountSimulatedFranceForest(THREE,scene,franceForestPlan,{nearTreeLOD,registerDensity}):null;
   if(franceForest){$('credit').append(document.createTextNode(' | IGN BD TOPO zone_de_vegetation, Licence Ouverte 2.0 (representative trees)'));addEventListener('pagehide',event=>{if(!event.persisted)franceForest.dispose();});}
   // Match the source forest's detailed and distant copies without touching other layers.
-  franceForest?.group.traverse(m=>{if(m.isInstancedMesh&&m.userData.forestKind!=null)registerDensity(m);});
-  const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:simFilletPlan?ctrl:P,nearest:index.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,terrainOrigin:real.terrainOriginEPSG28992??real.terrainOriginEPSG2154??real.terrainOriginEPSG25832,coastHabitat,coastLowPlants:coastHabitatPlantsPlan?.plants,sourceForestExcludes:franceForestPlan?.excludes??null,
+  const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:simFilletPlan?ctrl:P,nearest:index.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,terrainOrigin:real.terrainOriginEPSG28992??real.terrainOriginEPSG2154??real.terrainOriginEPSG25832,coastHabitat,coastLowPlants:coastHabitatPlantsPlan?.plants,sourceTreeCoverage:franceForestModule?.galibierForestSourceOwnership(real.terrainOriginEPSG2154)??null,sourceForestExcludes:franceForestPlan?.excludes??null,
     region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!cityPlan?.excludes(x,z)&&!kijkduinPlan?.excludes(x,z)&&!coastFurniturePlan?.excludes(x,z,.75)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
   updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);franceForest?.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);city?.update(x,z);kijkduinCity?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);duneGrass?.update(x,z);coastHabitatPlants?.update(x,z);coastFurniture?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
   if(testTrainerEnabled)window.vrideSimulatedGenericHabitatQa=()=>({stats:landscape.stats.habitat,roots:landscape.auditHabitats(),nearTree:nearTreeLOD.stats()});
-  if(testTrainerEnabled&&franceForest)window.vrideSimulatedFranceForestQa=()=>({stats:franceForest.stats,regions:franceForestPlan.regions,genericSuppressed:landscape.stats.sourceForestSuppressed});
+  if(testTrainerEnabled&&franceForest)window.vrideSimulatedFranceForestQa=()=>({stats:franceForest.stats,regions:franceForestPlan.regions,genericSuppressed:landscape.stats.sourceForestSuppressed,sourceCoverageTrees:landscape.stats.sourceCoverageTrees??0});
   if(testTrainerEnabled&&huezPlan)window.vrideSimulatedHuezVisualQa=()=>({anchorM:huezPlan.anchorM,center:huezPlan.center,stats:huez.stats(),actors:huezPlan.actors.map(({x,y,z,offset,footGround})=>({x,y,z,offset,footGround})),church:huezPlan.church?{ring:huezPlan.church.ring,grounds:huezPlan.church.grounds,roofMin:huezPlan.church.roofMin}:null});
   if(testTrainerEnabled&&croixMonumentPlan)window.vrideSimulatedCroixMonumentQa=()=>({x:croixMonumentPlan.x,z:croixMonumentPlan.z,anchorM:croixMonumentPlan.anchorM,anchorDistanceM:croixMonumentPlan.anchorDistanceM,baseY:croixMonumentPlan.baseY,groundY:croixMonumentPlan.groundY,ring:croixMonumentPlan.ring,maxFoundationM:croixMonumentPlan.maxFoundationM,sign:croixMonumentPlan.sign,stats:croixMonument.stats});
   if(testTrainerEnabled&&sellaValley)window.vrideSimulatedSellaValleyQa=()=>({buildings:sellaValleyPlan.buildings,plants:sellaValleyPlan.plants,forestPilot:sellaValleyPlan.forestPilot,stats:sellaValley.stats});
@@ -5364,7 +5370,8 @@ if (landscapeArt) {
 }
 // The common route, physics and wheel support are not changed: samples are read only.
 if(nativeValleyTerrain){const signs=planValleySigns(worldRouteGraph,nearRoad,meshH);mountValleySigns(THREE,scene,signs,canvas2d,meshH);if(testTrainerEnabled)document.documentElement.dataset.nativeValleySigns=String(signs.length);}
-if(nativeLeckTerrain){const dressing=mountLeckScenery(THREE,scene,planLeckScenery(leckWorldData,nativeLeckTerrain,nearRoad),canvas2d,sharedLandscapeAtlas||await loadLandscapeAtlas(THREE));for(const mesh of dressing.foliageMeshes){registerDensity(mesh);nearTreeLOD.registerPhoto(mesh);treeCastShadowTargets.push(mesh);worldTreeLodChunks.push({center:mesh.boundingSphere.center,fol:mesh,trunk:mesh});}if(testTrainerEnabled)document.documentElement.dataset.nativeLeckScenery=JSON.stringify(dressing.stats);}
+let updateNativeLeckCottages=()=>{};
+if(nativeLeckTerrain){const dressing=mountLeckScenery(THREE,scene,planLeckScenery(leckWorldData,nativeLeckTerrain,nearRoad),canvas2d,sharedLandscapeAtlas||await loadLandscapeAtlas(THREE));updateNativeLeckCottages=dressing.updateCottages;updateNativeLeckCottages(P[0].x,P[0].z,settings.graphicsDetail);for(const mesh of dressing.foliageMeshes){registerDensity(mesh);nearTreeLOD.registerPhoto(mesh);treeCastShadowTargets.push(mesh);worldTreeLodChunks.push({center:mesh.boundingSphere.center,fol:mesh,trunk:mesh});}if(testTrainerEnabled)document.documentElement.dataset.nativeLeckScenery=JSON.stringify(dressing.stats);}
 const bridgeBanks=WORLD_ROUTE?pineBridgeBanks(worldRouteSamples,meshH,nearRoad,pineBridges):null;
 if(bridgeBanks){mountCuts(THREE,scene,terrainMat,bridgeBanks);recordWorldContactBanks(bridgeBanks.beds,'pine-hollow-mtb');}
 const regionCuts=WORLD_ROUTE&&!XMAS?regionalBanks(worldRouteSamples,meshH,nearRoad):null;
@@ -6787,6 +6794,7 @@ grassMat.onBeforeCompile = s => {
 };
 usePlantAtlas(grassMat,2);
 roadsideDetail.bind(grassMat,'grass');
+if(WORLD_ROUTE)bindNativeGrassAtlasAlbedo(grassMat);
 if(['f1-nwb-pieter-pauluspad','f1-nwb-park-meer-bos','f1-nwb-pauluspad-noord','f1-nwb-lohmanpad-ne','f1-nwb-cort-oost','f1-nwb-cort-noord','f1-nwb-vogelwijk-strict','f1-nwb-vogelwijk-grate-model','f1-nwb-vogelwijk-after-grate','f1-nwb-houtrust','f1-nwb-duindorp-strict','f1-nwb-duindorp-grate-model','f1-nwb-duindorp'].includes(F1_NWB_STAGE)){
  const waitForGround=async()=>{
    for(let i=0;i<80;i++){
@@ -7068,6 +7076,7 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
   };
   usePlantAtlas(mat,2);
   roadsideDetail.bind(mat,'grass');
+  if(WORLD_ROUTE)bindNativeGrassAtlasAlbedo(mat);
   const meadow = new THREE.Mesh(geo, mat);
   meadow.frustumCulled = false; meadow.receiveShadow = true; meadow.visible = !XMAS; scene.add(meadow);
   meadowMesh = meadow; meadowMaxCount = COUNT;
@@ -15220,6 +15229,7 @@ function tick() {
   nextHabitatLayer?.update(camera.position.x,camera.position.z);
   regionalWoodlandLayer?.update(camera.position.x,camera.position.z);
   updateRegionalFieldMargins(camera.position.x,camera.position.z);
+  updateNativeLeckCottages(camera.position.x,camera.position.z,settings.graphicsDetail);
   dryStoneLayer?.update(camera.position.x,camera.position.z);
   tuscanScreeLayer?.update(camera.position.x,camera.position.z);
   leuvenNeighborhoodLayer?.update(camera.position.x,camera.position.z);

@@ -6,7 +6,7 @@ const rand=(a,b,c=0)=>{
  n=Math.imul(n^(n>>>16),0x21f0aaad);n=Math.imul(n^(n>>>15),0x735a2d97);
  return ((n^(n>>>15))>>>0)/4294967296;
 };
-export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,pineGeometry=null,clearance=()=>true,nearTreeLOD=null,roadsideDetail=null,registerDensity=null,sourceForestExcludes=null,terrainOrigin=null,coastHabitat=null,coastLowPlants=[]}){
+export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,pineGeometry=null,clearance=()=>true,nearTreeLOD=null,roadsideDetail=null,registerDensity=null,sourceForestExcludes=null,sourceTreeCoverage=null,terrainOrigin=null,coastHabitat=null,coastLowPlants=[]}){
  const group=new THREE.Group();group.name='Virtual roadside landscape';scene.add(group);
  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
  const colorize=(geometry,color)=>{
@@ -85,7 +85,7 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
  const treeLine=region==='coast'?300:2150,treeRoots=new Map();
  const tiles=new Map(),occupied=new Map(),cell=420,limit=points.length;
  const habitatStats={placed:0,types:{},ages:{},coastStable:0,coastRejected:0,lowPlantOverlapSuppressed:0}; const lowShrubs=new Map();for(const p of coastLowPlants??[])if(p.kind==='shrub'){const k=`${Math.floor(p.x/4)}:${Math.floor(p.z/4)}`;if(!lowShrubs.has(k))lowShrubs.set(k,[]);lowShrubs.get(k).push(p);}
- const sourceForestSuppressed={trees:0,houses:0};
+ const sourceForestSuppressed={trees:0,houses:0};let sourceCoverageTrees=0;
  const occupancyKey=(x,z)=>Math.floor(x/20)+':'+Math.floor(z/20);
  function reserveHouse(x,z,radius){
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
@@ -108,6 +108,7 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
   }
   // New forest owns only its actual placed crown neighbourhood; preserve
   // all unsupported old trees/buildings elsewhere, no global clearing.
+  if(sourceTreeCoverage&&['pine','broad'].includes(type)&&sourceTreeCoverage(x,z)){sourceCoverageTrees++;return;}
   if(sourceForestExcludes&&['pine','broad','house'].includes(type)&&sourceForestExcludes(x,z,bounds?radius:(type==='house'?5.4:type==='broad'?4.2:2.5)*scale)){sourceForestSuppressed[type==='house'?'houses':'trees']++;return;}
   if((occupied.get(occupancyKey(x,z))??[]).some(p=>Math.hypot(p.x-x,p.z-z)<(type==='house'?14:bounds?Math.max(8,p.radius+radius+2):8)))return false;
 
@@ -186,5 +187,5 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
   const radius=detail>=65?1900:1200;
   for(const item of chunks)item.chunk.visible=Math.hypot(item.x-x,item.z-z)<radius+cell;
  }
- return {group,update,auditHabitats:()=>[...tiles.values()].flatMap(t=>Object.values(t.types).flatMap(rows=>rows.filter(p=>p.style).map(p=>({x:p.x,y:p.y,z:p.z,type:p.style.type,width:p.style.width,height:p.style.height,stable:p.stable})))),stats:{chunks:chunks.length,representative:true,habitat:habitatStats,...(sourceForestExcludes?{sourceForestSuppressed}:{})}};
+ return {group,update,auditHabitats:()=>[...tiles.values()].flatMap(t=>Object.values(t.types).flatMap(rows=>rows.filter(p=>p.style).map(p=>({x:p.x,y:p.y,z:p.z,type:p.style.type,width:p.style.width,height:p.style.height,stable:p.stable})))),stats:{chunks:chunks.length,representative:true,habitat:habitatStats,...(sourceForestExcludes?{sourceForestSuppressed}:{}),...(sourceTreeCoverage?{sourceCoverageTrees}:{})}};
 }
