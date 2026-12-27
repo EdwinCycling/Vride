@@ -1,0 +1,110 @@
+[
+  {
+    "station": 19072,
+    "time": 0,
+    "enabled": false,
+    "stats": {
+      "safeFloorLift": 0.06000199999999495,
+      "maxWetHeight": 1.9999999949504854e-06,
+      "activeLift": 0
+    },
+    "waterVertices": 286225,
+    "sourceWetCount": 144383,
+    "roadChecks": 5,
+    "misses": 0,
+    "error": 8.881784197001252e-16,
+    "composer": true,
+    "length": 41930.03,
+    "ascent": 111.1
+  },
+  {
+    "station": 19072,
+    "time": 0,
+    "enabled": true,
+    "stats": {
+      "safeFloorLift": 0.06000199999999495,
+      "maxWetHeight": 1.9999999949504854e-06,
+      "activeLift": 0.06000199999999495
+    },
+    "waterVertices": 286225,
+    "sourceWetCount": 144383,
+    "roadChecks": 5,
+    "misses": 0,
+    "error": 8.881784197001252e-16,
+    "composer": true,
+    "length": 41930.03,
+    "ascent": 111.1
+  },
+  {
+    "station": 19072,
+    "time": 4.7,
+    "enabled": false,
+    "stats": {
+      "safeFloorLift": 0.06000199999999495,
+      "maxWetHeight": 1.9999999949504854e-06,
+      "activeLift": 0
+    },
+    "waterVertices": 286225,
+    "sourceWetCount": 144383,
+    "roadChecks": 5,
+    "misses": 0,
+    "error": 8.881784197001252e-16,
+    "composer": true,
+    "length": 41930.03,
+    "ascent": 111.1
+  },
+  {
+    "station": 19072,
+    "time": 4.7,
+    "enabled": true,
+    "stats": {
+      "safeFloorLift": 0.06000199999999495,
+      "maxWetHeight": 1.9999999949504854e-06,
+      "activeLift": 0.06000199999999495
+    },
+    "waterVertices": 286225,
+    "sourceWetCount": 144383,
+    "roadChecks": 5,
+    "misses": 0,
+    "error": 8.881784197001252e-16,
+    "composer": true,
+    "length": 41930.03,
+    "ascent": 111.1
+  },
+  {
+    "station": 19012,
+    "time": 0,
+    "enabled": false,
+    "stats": {
+      "safeFloorLift": 0.06000199999999495,
+      "maxWetHeight": 1.9999999949504854e-06,
+      "activeLift": 0
+    },
+    "waterVertices": 286225,
+    "sourceWetCount": 144383,
+    "roadChecks": 5,
+    "misses": 0,
+    "error": 1.7763568394002505e-15,
+    "composer": true,
+    "length": 41930.03,
+    "ascent": 111.1
+  },
+  {
+    "station": 19012,
+    "time": 0,
+    "enabled": true,
+    "stats": {
+      "safeFloorLift": 0.06000199999999495,
+      "maxWetHeight": 1.9999999949504854e-06,
+      "activeLift": 0.06000199999999495
+    },
+    "waterVertices": 286225,
+    "sourceWetCount": 144383,
+    "roadChecks": 5,
+    "misses": 0,
+    "error": 1.7763568394002505e-15,
+    "composer": true,
+    "length": 41930.03,
+    "ascent": 111.1
+  }
+]

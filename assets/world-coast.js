@@ -38,17 +38,17 @@ export const coastalWaterRanges=Object.freeze({
 // not the backshore or road. Creek meshes never enter this run-up code.
 export const coastalSwashOverlap = 2.4;
 
-export function patchCoastalWater(shader,{time,sky,sunDir,sunAmount,detail={value:.58}}){
+export function patchCoastalWater(shader,{time,sky,sunDir,sunAmount,detail={value:.58},simulatedFloorLift={value:0}}){
  const {ocean:o,creek:c}=coastalWaterRanges;
- shader.uniforms.uWaveTime=time;shader.uniforms.uSkyCol=sky;shader.uniforms.uSunDir=sunDir;shader.uniforms.uCoastSun=sunAmount;shader.uniforms.uSeaDetail=detail;
- shader.vertexShader='uniform float uWaveTime; attribute float aShoreDist; attribute float aOcean; varying vec3 vWaterWorld; varying float vShoreDist; varying float vOcean;\n'+
+ shader.uniforms.uWaveTime=time;shader.uniforms.uSkyCol=sky;shader.uniforms.uSunDir=sunDir;shader.uniforms.uCoastSun=sunAmount;shader.uniforms.uSeaDetail=detail;shader.uniforms.uSimulatedSeaFloorLift=simulatedFloorLift;
+ shader.vertexShader='uniform float uWaveTime,uSimulatedSeaFloorLift; attribute float aShoreDist; attribute float aOcean; varying vec3 vWaterWorld; varying float vShoreDist; varying float vOcean;\n'+
  shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-   float overlap=aOcean*${coastalSwashOverlap.toFixed(1)}*(1.-smoothstep(0.,21.,aShoreDist));
+   float overlap=aOcean*${coastalSwashOverlap.toFixed(1)}*(1.-smoothstep(0.,21.,aShoreDist))*(1.-step(.001,uSimulatedSeaFloorLift));
    transformed.z-=overlap;
    float rise=aOcean*smoothstep(-1.,28.,aShoreDist);
    float y1=dot(transformed.xz,vec2(.030,.037))+uWaveTime*.65;
    float y2=dot(transformed.xz,vec2(-.015,.057))+uWaveTime*.97;
-   transformed.y+=rise*(.058*sin(y1)+.032*sin(y2))+
+   transformed.y+=aOcean*uSimulatedSeaFloorLift+rise*(.058*sin(y1)+.032*sin(y2))+
       aOcean*.063*(1.-smoothstep(0.,24.,aShoreDist));
    vShoreDist=aShoreDist-overlap;vOcean=aOcean;
    vWaterWorld=(modelMatrix*vec4(transformed,1.)).xyz;`);

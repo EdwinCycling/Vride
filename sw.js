@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v384';
+const CACHE = 'icsa-shell-v385';
 const SHELL = [
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
   '/assets/roadside-detail.mjs?v=4', '/assets/roadside-sculpt.mjs?v=2',
@@ -485,6 +485,8 @@ const SHELL = [
   '/assets/world-circuits.js?v=31',
   '/assets/world-route-comparison.js?v=1',
   '/assets/world-coast.js?v=6',
+  '/assets/world-coast.js?v=7',
+  '/assets/simulated-coast.mjs?v=2',
   '/assets/world-mountain-terrain.js?v=9',
   '/assets/world-terrain-worker.js?v=4',
   '/world-atlas.css?v=12',
@@ -600,6 +602,8 @@ const SHELL = [
   '/assets/simulated-road-structures.mjs?v=13',
   '/assets/simulated-road-structures.mjs?v=14',
   '/assets/simulated-road-structures.mjs?v=15',
+  '/assets/simulated-road-structures.mjs?v=16',
+  '/assets/simulated-sella-cut-surface.mjs?v=1',
   '/assets/simulated-france-cut-surface.mjs?v=1',
   '/assets/simulated-sella-open-road-roof.mjs?v=1',
   '/assets/simulated-sella-ridge.mjs?v=1',

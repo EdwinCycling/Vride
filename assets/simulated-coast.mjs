@@ -15,9 +15,13 @@ export function planSimulatedSea(heights,width,step){
   return d;
  }
  const toLand=distances(false),toSea=distances(true),sand=new Float32Array(count);
- for(let i=0;i<count;i++)sand[i]=(1-smooth(15,155,toSea[i]))*(1-smooth(2,7,heights[i]));
- return {wet,toLand,sand,width,step};
+ let maxWetHeight=-Infinity;for(let i=0;i<count;i++){sand[i]=(1-smooth(15,155,toSea[i]))*(1-smooth(2,7,heights[i]));if(wet[i])maxWetHeight=Math.max(maxWetHeight,heights[i]);}
+ const safeFloorLift=Number.isFinite(maxWetHeight)?Math.max(0,maxWetHeight+.105-.045):0;
+ return {wet,toLand,sand,width,step,maxWetHeight,safeFloorLift};
 }
+// Same analytic vertex displacement as the shared water shader. Only the
+// visual SIM ocean lift is added; source flood mask and terrain stay intact.
+export function simulatedSeaWaveY(x,z,shoreDistance,time,safeFloorLift=0){const overlap=safeFloorLift>.001?0:2.4*(1-smooth(0,21,shoreDistance));z-=overlap;const rise=smooth(-1,28,shoreDistance),y1=x*.030+z*.037+time*.65,y2=x*-.015+z*.057+time*.97;return .045+safeFloorLift+rise*(.058*Math.sin(y1)+.032*Math.sin(y2))+.063*(1-smooth(0,24,shoreDistance));}
 export function mountSimulatedSea(THREE,scene,plan,{x0,z0,patchWater}){
  const {wet,toLand,width,step}=plan,n=width*width;
  const pos=new Float32Array(n*3),shore=new Float32Array(n),ocean=new Float32Array(n).fill(1),indices=[];

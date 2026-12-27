@@ -18,5 +18,5 @@ test('triangle fan preserves exact original XY coverage, including concave/verti
 });
 
 test('integrated scope only enables the exact rim fan for French EPSG2154 SIM routes, cache query matches',async()=>{
- const {readFile}=await import('node:fs/promises');const [ride,sw]=await Promise.all(['../ride.html','../sw.js'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));assert.match(ride,/rimGrid:SIM_ROUTE&&real\.terrainOriginEPSG2154\?\{x0:X0,z0:Z0,step:TC\}:null/);const version=ride.match(/simulated-road-structures\.mjs\?v=\d+/)?.[0];assert(version&&sw.includes('/assets/'+version));
+ const {readFile}=await import('node:fs/promises');const [ride,sw]=await Promise.all(['../ride.html','../sw.js'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));assert.match(ride,/rimGrid:SIM_ROUTE&&\(real\.terrainOriginEPSG2154\|\|sellaCutScoped\)\?\{x0:X0,z0:Z0,step:TC\}:null/);const version=ride.match(/simulated-road-structures\.mjs\?v=\d+/)?.[0];assert(version&&sw.includes('/assets/'+version));
 });

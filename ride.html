@@ -2214,7 +2214,7 @@ import { quickPacerMarkup, readQuickPacers, changeQuickPacers } from './assets/q
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=6';
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=37';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
-import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=6';
+import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=7';
 import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport, clearRoadEarthFootprint } from './assets/stelvio-road-support.js?v=15';
 import { placePinePond } from './assets/pine-pond-placement.mjs?v=1';
 import { shapeStelvioValleyBedding } from './assets/stelvio-valley-bedding.mjs?v=1';
@@ -4442,7 +4442,7 @@ if(alpineReliefBefore&&alpineReliefAudit){
 // The mapped D211 uses absolute IGN69 metres, unlike Alpine Valley's visual local height.
 // Sella uses a high-alpine authored visual season; no observed snow mask or road grade is implied.
 const terrainSnowlineAt = h => SIM_ROUTE ? (real.simulation.region==='coast'?0:smooth(2350,2750,h)) : QA_SELLA ? smooth(2580, 2720, h) : CROIX ? smooth(2180, 2500, h) : BOURG || TELEGRAPHE ? smooth(1700, 2200, h) : GARDENA ? 0 : WORLD_ROUTE ? smooth(800, 1200, h) : smooth(330, 430, h);
-const simulatedCoast=SIM_COAST?await import('./assets/simulated-coast.mjs'):null;
+const simulatedCoast=SIM_COAST?await import('./assets/simulated-coast.mjs?v=2'):null;
 const simulatedSea=SIM_COAST?simulatedCoast.planSimulatedSea(H,TW,TC):null;
 const duneModule=SIM_COAST?await import('./assets/simulated-dune-context.mjs?v=1'):null;
 const duneCover=duneModule?.planSimulatedDuneCover({origin:real.terrainOriginEPSG28992,road:real.road,stations:real.stations,sea:simulatedSea,heights:H,grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ}});
@@ -4641,7 +4641,7 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs?v=2'):null;
-const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=15'):null;
+const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=16'):null;
 const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
   const horizontal=Math.hypot(T[i].x,T[i].z)||1;
   return {x:p.x,y:p.y,z:p.z,tx:T[i].x/horizontal,tz:T[i].z/horizontal,
@@ -5274,8 +5274,13 @@ if(SIM_ROUTE){
   const openRoadSourceGuard=sellaOpenRoadSource?.planSellaOpenRoadRoofGuard(SIM_ROUTE_ID,real.terrainOriginEPSG25832,P)??null;
   const franceCutModule=real.terrainOriginEPSG2154&&!XMAS?await import('./assets/simulated-france-cut-surface.mjs?v=1'):null;
   const franceCutSurface=franceCutModule?.createFrenchCutSurface()??null;
-  const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{cutSurfaceTreatment:franceCutSurface,tunnelSourceGuard,openRoadSourceGuard,automaticRoofRows:sellaAutomaticRoofRows,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,shoulderAtRow:coastCycleShoulderAtRow,pavementAtRow:coastCycleWidthAtRow,rimGridAtRow:coastCycleWidths?i=>coastCycleNarrowAtRow(i)?simulatedCutGrid:null:null,
-    terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,fillGrid:huezEdgeSupport?{x0:X0,z0:Z0,step:TC}:null,downhillFill:huezEdgeSupport?downhillFillAt:null,rimGrid:SIM_ROUTE&&real.terrainOriginEPSG2154?{x0:X0,z0:Z0,step:TC}:null,safeCutNormals:SIM_ROUTE&&(!!real.terrainOriginEPSG25832||!!real.terrainOriginEPSG2154||SIM_COAST),onCutFace:duneFacePlan?.onFace,cutRoundness:duneCover?(x,z)=>.84*(1-smooth(68,120,Math.hypot(x-duneCover.center[0],z-duneCover.center[1]))):null});
+  const sellaCutScoped=SIM_ROUTE&&!XMAS&&real?.simulation?.region==='sellaronda'&&Array.isArray(real.terrainOriginEPSG25832)&&real.terrainOriginEPSG25832.length===2&&real.terrainOriginEPSG25832.every((v,i)=>Number.isFinite(v)&&Math.abs(v-[716527.4756763623,5155429.7860590685][i])<.001);
+  const sellaCutModule=sellaCutScoped?await import('./assets/simulated-sella-cut-surface.mjs?v=1'):null;
+  const sellaCutSurface=sellaCutModule?.createSellaCutSurface()??null;
+  const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{cutSurfaceTreatment:franceCutSurface??sellaCutSurface,tunnelSourceGuard,openRoadSourceGuard,automaticRoofRows:sellaAutomaticRoofRows,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,shoulderAtRow:coastCycleShoulderAtRow,pavementAtRow:coastCycleWidthAtRow,rimGridAtRow:coastCycleWidths?i=>coastCycleNarrowAtRow(i)?simulatedCutGrid:null:null,
+    terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,fillGrid:huezEdgeSupport?{x0:X0,z0:Z0,step:TC}:null,downhillFill:huezEdgeSupport?downhillFillAt:null,rimGrid:SIM_ROUTE&&(real.terrainOriginEPSG2154||sellaCutScoped)?{x0:X0,z0:Z0,step:TC}:null,safeCutNormals:SIM_ROUTE&&(!!real.terrainOriginEPSG25832||!!real.terrainOriginEPSG2154||SIM_COAST),onCutFace:duneFacePlan?.onFace,cutRoundness:duneCover?(x,z)=>.84*(1-smooth(68,120,Math.hypot(x-duneCover.center[0],z-duneCover.center[1]))):null});
+  if(testTrainerEnabled&&sellaCutSurface)window.vrideSellaCutSurfaceQa=value=>{if(Number.isFinite(value))sellaCutSurface.enabled.value=Math.max(0,Math.min(1,value));return {...sellaCutSurface.stats,enabled:sellaCutSurface.enabled.value,cutCount:cuts.cutCount,tunnelCount:cuts.tunnelCount};};
+
   if(testTrainerEnabled&&franceCutSurface)window.vrideFrenchCutSurfaceQa=value=>{if(Number.isFinite(value))franceCutSurface.enabled.value=Math.max(0,Math.min(1,value));return {...franceCutSurface.stats,enabled:franceCutSurface.enabled.value};};
   if(testTrainerEnabled)window.__roofStats={retained:cuts.tunnelCount,suppressed:cuts.suppressedRoofRows,names:cuts.sourceTunnelNames,sideGuard:tunnelSourceGuard?.audit?.()??null,openRoad:openRoadSourceGuard?.stats??null,openRoadSuppressed:cuts.openRoadSuppressedRoofs};
   const outsideCut=(x,z,padding)=>{
@@ -6762,8 +6767,9 @@ if (!TRACK_ROUTE && !WORLD_ROUTE && !PORDOI && !HOEK_F1 && !BOURG && !TELEGRAPHE
 reportBootProgress('roadside-detail', 72, 'Adding roadside detail');
 const uSeaDetail = { value: settings.graphicsDetail/100 };
 const uTime = { value: 0 }, uCloud = { value: 1 }, uMote = { value: 1 }, uMeadow = { value: new THREE.Vector2() }, uSunAmt = { value: 1 };
-if(simulatedSea)simulatedCoast.mountSimulatedSea(THREE,scene,simulatedSea,{x0:X0,z0:Z0,
-  patchWater:shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt,detail:uSeaDetail})});
+const simulatedSeaFloorLift={value:simulatedSea?.safeFloorLift??0};
+if(simulatedSea){simulatedCoast.mountSimulatedSea(THREE,scene,simulatedSea,{x0:X0,z0:Z0,
+  patchWater:shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt,detail:uSeaDetail,simulatedFloorLift:simulatedSeaFloorLift})});if(testTrainerEnabled)window.vrideSimulatedSeaFloorQa=enabled=>{if(typeof enabled==='boolean')simulatedSeaFloorLift.value=enabled?simulatedSea.safeFloorLift:0;return {safeFloorLift:simulatedSea.safeFloorLift,maxWetHeight:simulatedSea.maxWetHeight,activeLift:simulatedSeaFloorLift.value};};}
 const harbourWater=harbourWaterPlan?harbourWaterModule.mountSimulatedCoastWater(THREE,scene,harbourWaterPlan,{document,
   patchWater:shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt,detail:uSeaDetail})}):null;
 if(testTrainerEnabled&&harbourWaterPlan)window.vrideSimulatedHarbourWaterQa=()=>({anchorM:harbourWaterPlan.anchorM,center:harbourWaterPlan.center,stats:harbourWaterPlan.stats,waterY:harbourWaterPlan.waterY,cutters:harbourWaterPlan.cutters,boundary:harbourWaterPlan.boundary,wallContact:harbourWaterPlan.wallContact,boats:harbourWaterPlan.boats,bollards:harbourWaterPlan.bollards,apronPositions:harbourWaterPlan.apronPositions});

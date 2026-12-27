@@ -165,7 +165,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automat
   // The terrain shader is extended later in scene initialization. Forward to
   // its final shader so both surfaces retain the same rock and grass treatment.
   rock.onBeforeCompile=function(shader,renderer){terrainMaterial.onBeforeCompile.call(this,shader,renderer);cutSurfaceTreatment?.patch(shader);};
-  rock.customProgramCacheKey=()=>terrainMaterial.customProgramCacheKey()+'-virtual-cut'+(cutSurfaceTreatment?'-french-surface-v1':'');
+  rock.customProgramCacheKey=()=>terrainMaterial.customProgramCacheKey()+'-virtual-cut'+(cutSurfaceTreatment?'-'+(cutSurfaceTreatment.cacheKey??'french-surface-v1'):'');
  }
  const gravel=new THREE.MeshStandardMaterial({map:gravelMap||null,color:0xb7ad96,roughness:1,side:THREE.DoubleSide});
  const roof=new THREE.MeshStandardMaterial({map:rockMap||null,color:0x625e55,roughness:1,side:THREE.DoubleSide});
