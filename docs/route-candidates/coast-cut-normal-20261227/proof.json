@@ -1,0 +1,182 @@
+[
+  {
+    "station": 32698,
+    "frames": [
+      {
+        "enabled": 0,
+        "normals": {
+          "zero": 558,
+          "neg": 3002,
+          "count": 158274,
+          "minDot": -1.0000000376239082
+        },
+        "cam": [
+          -6079.336152792653,
+          9.420000190734864,
+          7820.162190571991
+        ]
+      },
+      {
+        "enabled": 1,
+        "normals": {
+          "zero": 0,
+          "neg": 0,
+          "count": 158274,
+          "minDot": 0.7953832738144244
+        },
+        "cam": [
+          -6079.336152792653,
+          9.420000190734864,
+          7820.162190571991
+        ]
+      }
+    ],
+    "composer": true,
+    "bloom": true,
+    "contextLost": false,
+    "road": {
+      "checks": 9,
+      "misses": 0,
+      "error": 0
+    },
+    "length": 41789.7,
+    "ascent": 107.8,
+    "errors": [],
+    "direction": "R"
+  },
+  {
+    "station": 63,
+    "frames": [
+      {
+        "enabled": 0,
+        "normals": {
+          "zero": 558,
+          "neg": 3002,
+          "count": 158274,
+          "minDot": -1.0000000376239082
+        },
+        "cam": [
+          10950.72526800651,
+          10.319999809265138,
+          -14324.58722426927
+        ]
+      },
+      {
+        "enabled": 1,
+        "normals": {
+          "zero": 0,
+          "neg": 0,
+          "count": 158274,
+          "minDot": 0.7953832738144244
+        },
+        "cam": [
+          10950.72526800651,
+          10.319999809265138,
+          -14324.58722426927
+        ]
+      }
+    ],
+    "composer": true,
+    "bloom": true,
+    "contextLost": false,
+    "road": {
+      "checks": 9,
+      "misses": 0,
+      "error": 0
+    },
+    "length": 41789.7,
+    "ascent": 107.8,
+    "errors": [],
+    "direction": "R"
+  },
+  {
+    "station": 35181,
+    "frames": [
+      {
+        "enabled": 0,
+        "normals": {
+          "zero": 510,
+          "neg": 3054,
+          "count": 160362,
+          "minDot": -1.0000000393960282
+        },
+        "cam": [
+          7748.873038016872,
+          11.220000381469728,
+          -8956.655009378776
+        ]
+      },
+      {
+        "enabled": 1,
+        "normals": {
+          "zero": 0,
+          "neg": 0,
+          "count": 160362,
+          "minDot": 0.7875141466321803
+        },
+        "cam": [
+          7748.873038016872,
+          11.220000381469728,
+          -8956.655009378776
+        ]
+      }
+    ],
+    "composer": true,
+    "bloom": true,
+    "contextLost": false,
+    "road": {
+      "checks": 9,
+      "misses": 0,
+      "error": 0
+    },
+    "length": 41930.03,
+    "ascent": 111.1,
+    "errors": [],
+    "direction": "F"
+  },
+  {
+    "station": 32454,
+    "frames": [
+      {
+        "enabled": 0,
+        "normals": {
+          "zero": 510,
+          "neg": 3054,
+          "count": 160362,
+          "minDot": -1.0000000393960282
+        },
+        "cam": [
+          6495.9297876928085,
+          9.020000095367433,
+          -6738.285390562618
+        ]
+      },
+      {
+        "enabled": 1,
+        "normals": {
+          "zero": 0,
+          "neg": 0,
+          "count": 160362,
+          "minDot": 0.7875141466321803
+        },
+        "cam": [
+          6495.9297876928085,
+          9.020000095367433,
+          -6738.285390562618
+        ]
+      }
+    ],
+    "composer": true,
+    "bloom": true,
+    "contextLost": false,
+    "road": {
+      "checks": 9,
+      "misses": 0,
+      "error": 8.881784197001252e-16
+    },
+    "length": 41930.03,
+    "ascent": 111.1,
+    "errors": [],
+    "direction": "F"
+  }
+]
