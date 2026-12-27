@@ -5364,7 +5364,7 @@ if(SIM_ROUTE){
   if(coastHabitatPlants){$('credit').append(document.createTextNode(' | PDOK BGT CC0 (representative coastal habitat and flora)'));if(testTrainerEnabled)window.vrideCoastHabitatQa=()=>({stats:coastHabitatPlants.stats,surfaceCells:coastHabitatSurface.changedCells,plants:coastHabitatPlantsPlan.plants});}
   simulatedWeatherShelter=s=>cuts.isShelteredAt(simulatedRenderStations.rowAtStation(s)/Math.max(1,P.length-1));
   const galibierVillageFit=real.terrainOriginEPSG2154&&P.some(p=>{const e=p.x+real.terrainOriginEPSG2154[0],n=real.terrainOriginEPSG2154[1]-p.z;return e>=966420&&e<=974430&&n>=6444520&&n<=6465106;});
-  const galibierVillageModule=galibierVillageFit?await import('./assets/simulated-galibier-villages.mjs?v=1'):null;
+  const galibierVillageModule=galibierVillageFit?await import('./assets/simulated-galibier-villages.mjs?v=2'):null;
   const galibierVillagePlan=galibierVillageModule?.planGalibierVillages({THREE,origin:real.terrainOriginEPSG2154,nearest:index.nearest,ground:meshH,clearance:outsideCut,grid:harbourWaterGrid,cut:simulatedCutIndex})??null;
   const galibierVillage=galibierVillagePlan?galibierVillageModule.mountGalibierVillages(THREE,scene,galibierVillagePlan,{document}):null;
   if(galibierVillage){$('credit').append(document.createTextNode(' | IGN BD TOPO Licence Ouverte 2.0 (mapped building massing)'));if(testTrainerEnabled)window.vrideGalibierVillageQa=()=>galibierVillage.stats;addEventListener('pagehide',event=>{if(!event.persisted)galibierVillage.dispose();});}
