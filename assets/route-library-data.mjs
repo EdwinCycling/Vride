@@ -1,5 +1,5 @@
 import {catalogueKindOf,landscapeAssessment,worldLandscapeFeatures} from './route-landscape-rating.mjs';
-import {ROUTE_COUNTRIES,routeCountries,matchesRouteCountry,worldRouteCountries} from './route-countries.mjs';
+import {ROUTE_COUNTRIES,routeCountries,matchesRouteCountry,worldRouteCountries} from './route-countries.mjs?v=2';
 
 export const normalizeSearch = value => String(value??'').toLocaleLowerCase('nl').normalize('NFD').replace(/\p{Diacritic}/gu,'');
 export function isRideSelectionOption(route){

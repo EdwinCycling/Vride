@@ -5,7 +5,7 @@ export function classifyWorldRouteSurface(compiled, graph) {
   const segments = new Map(graph.segments.map(segment => [segment.id, segment]));
   const surfaces = new Set(compiled.legs.map(leg => {
     const kind = segments.get(leg.edgeId)?.kind;
-    if (kind === 'trail') return 'trail';
+    if (kind === 'trail' || segments.get(leg.edgeId)?.unpaved) return 'trail';
     if (kind === 'sand') return 'sand';
     return ROAD_KINDS.has(kind) ? 'road' : 'road';
   }));

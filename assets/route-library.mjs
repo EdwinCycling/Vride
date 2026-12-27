@@ -1,8 +1,8 @@
 import {resolveSimulatedContinuation,PRECOMPOSED_LABEL} from './simulated-continuations.mjs?v=1';
 import {betaRouteGroups,mountBetaPreview} from './beta-route-preview.mjs';
-import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS} from './route-library-data.mjs?v=11';
+import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS} from './route-library-data.mjs?v=12';
 import {catalogueKindOf,landscapeAssessment,landscapeStars} from './route-landscape-rating.mjs';
-import {ROUTE_COUNTRIES,routeFlagMarkup} from './route-countries.mjs';
+import {ROUTE_COUNTRIES,routeFlagMarkup} from './route-countries.mjs?v=2';
 import {quickPacerMarkup,readQuickPacers,changeQuickPacers} from './quick-pacers.mjs?v=1';
 
 
@@ -126,7 +126,7 @@ function rideOptionsMarkup(route,routes,raw){
   '<div class="rl-lap-fields"'+(goalOn?'':' hidden')+'><label>Aantal rondes<input data-rl-goal type="number" min="1" max="99" step="1" required value="'+(Number.isFinite(goal)?goal:2)+'"></label>'+
   '<label>Na je doel<select data-rl-after><option value="continue">Doorrijden</option><option value="stop"'+(raw.afterGoal==='stop'?' selected':'')+'>Rit beëindigen</option></select></label></div><div data-rl-lap-summary role="status" aria-live="polite">'+lapGoalSummaryMarkup(route,routes,raw)+'</div></div></fieldset>';
 }
-const ROUTE_WEATHERS={golden:'Zonnig',overcast:'Bewolkt',drizzle:'Motregen',lightRain:'Lichte regen',rain:'Zware regen',storm:'Onweer',lightHail:'Lichte hagel',hail:'Hagel',heavyHail:'Zware hagel',lightSnow:'Lichte sneeuw',snow:'Sneeuw',heavySnow:'Zware sneeuw',mist:'Mist',cloudRide:'In de wolken',random:'Eenmalig willekeurig',cycling:'Wisselend'};
+const ROUTE_WEATHERS={golden:'Zonnig',overcast:'Bewolkt',drizzle:'Motregen',lightRain:'Lichte regen',rain:'Zware regen',storm:'Onweer',lightHail:'Lichte hagel',hail:'Hagel',heavyHail:'Zware hagel',mist:'Mist',cloudRide:'In de wolken',random:'Eenmalig willekeurig',cycling:'Wisselend'};
 const ROUTE_WINDS={north:'Noord',east:'Oost',south:'Zuid',west:'West',random:'Wisselend'};
 export function normalizeQuickRideSettings(raw={},capabilities={}){
  const bft=typeof raw.windBeaufort==='number'||(typeof raw.windBeaufort==='string'&&raw.windBeaufort.trim())?Number(raw.windBeaufort):NaN;

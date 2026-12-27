@@ -1,10 +1,11 @@
 // Countries describe the route's geographic reference. Virtual roads without
 // a geographic reference remain unassigned.
 export const ROUTE_COUNTRIES=Object.freeze({
- NL:'Nederland',BE:'België',FR:'Frankrijk',IT:'Italië',GB:'Verenigd Koninkrijk'
+ NL:'Nederland',BE:'België',FR:'Frankrijk',IT:'Italië',GB:'Verenigd Koninkrijk',BR:'Brazilië',NO:'Noorwegen',CY:'Cyprus'
 });
 const packages={coast:'NL',france:'FR',sellaronda:'IT'};
 const edgeCountries=[
+ [/^coral-passage$/,'CY'],[/^emerald-canopy$/,'BR'],[/^fjord-frost$/,'NO'],
  [/^(leuven|tuesday-flanders|flanders-)/,'BE'],
  [/^(pienza-|.*-pienza-|.*-pienza$|border-pienza-|border-start-outbound-to-pienza|border-return-north-branch)/,'IT'],
  [/^leckhampton-|^leck-south-|^valley-north-leck/,'GB'],
@@ -32,6 +33,9 @@ export function matchesRouteCountry(route,code){
  return !code||(code==='unassigned'?countries.length===0:countries.includes(code));
 }
 const flags={
+ NO:'<path fill="#ba0c2f" d="M0 0h30v21H0z"/><path stroke="white" stroke-width="5.4" d="M11 0v21M0 10.5h30"/><path stroke="#00205b" stroke-width="2.7" d="M11 0v21M0 10.5h30"/>',
+ BR:'<path fill="#009739" d="M0 0h30v21H0z"/><path fill="#ffdf00" d="M2 10.5 15 2l13 8.5L15 19z"/><circle cx="15" cy="10.5" r="5" fill="#002776"/><path fill="none" stroke="white" d="M10.3 9q5-1 9.2 3.4"/><path fill="white" d="M12 11h.7v.7H12zm2 2h.7v.7H14zm3-5h.7v.7H17zm0 5h.7v.7H17z"/>',
+ CY:'<path fill="white" d="M0 0h30v21H0z"/><path fill="#d57800" d="M6 9l4 .3 2-2.2 5-.3 8-3.5-5.8 4.8-.4 1.5 2 1.3-3.8-.2-2.8 1.8-2-.6-2 1-3.3-1.6z"/><path fill="none" stroke="#4e5b31" d="M8 14q3 2.8 8 3m6-3q-3 2.8-8 3M10 14l1 2-2-.4m11-1.6-1 2 2-.4"/>',
  NL:'<path fill="#ae1c28" d="M0 0h30v7H0z"/><path fill="#fff" d="M0 7h30v7H0z"/><path fill="#21468b" d="M0 14h30v7H0z"/>',
  BE:'<path fill="#171717" d="M0 0h10v21H0z"/><path fill="#fdda24" d="M10 0h10v21H10z"/><path fill="#ef3340" d="M20 0h10v21H20z"/>',
  FR:'<path fill="#0055a4" d="M0 0h10v21H0z"/><path fill="#fff" d="M10 0h10v21H10z"/><path fill="#ef4135" d="M20 0h10v21H20z"/>',

@@ -1,3 +1,4 @@
+import {expeditionSegments} from './expedition-routes.mjs?v=1';
 import {BAY_PIENZA_REVIEW,bayPienzaReviewProfile} from './bay-pienza-reroute.mjs';
 import {addNativeMountainDeathGraph,DEATH_NODES} from './native-mountain-death-world.mjs';
 import { addNativeLeckhamptonGraph, LECK_NODES } from './native-leckhampton-world.mjs';
@@ -417,6 +418,7 @@ export const WORLD_MAP_GRAPH = {
 addNativeValleyGraph(WORLD_MAP_GRAPH);
 addNativeLeckhamptonGraph(WORLD_MAP_GRAPH);
 addNativeMountainDeathGraph(WORLD_MAP_GRAPH);
+WORLD_MAP_GRAPH.segments.push(...expeditionSegments);
 
 const ROUTE_STYLE = {
   coast: { color: '#e87850', width: 9, dash: '' },
