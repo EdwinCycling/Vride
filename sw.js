@@ -1,6 +1,6 @@
-const CACHE = 'icsa-shell-v393';
+const CACHE = 'icsa-shell-v394';
 const SHELL = [
-  '/assets/simulated-france-glandon-fillets.mjs?v=4',
+  '/assets/simulated-france-glandon-fillets.mjs?v=5',
   '/assets/simulated-france-worldcover-material.mjs?v=1',
   '/assets/simulated-france-worldcover-source.mjs?v=1',
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
@@ -72,7 +72,7 @@ const SHELL = [
   '/assets/simulated-alpine-tree-surface.mjs',
   '/assets/simulated-france-forest-source.mjs?v=1',
   '/assets/simulated-coast-fillets.mjs?v=2',
-  '/assets/simulated-coast-fillets.mjs?v=3', '/assets/simulated-sella-fillets.mjs?v=1',
+  '/assets/simulated-coast-fillets.mjs?v=3', '/assets/simulated-sella-fillets.mjs?v=2', '/assets/simulated-sella-additional-curves.mjs?v=1',
   '/assets/simulated-coast-city.mjs?v=2',
   '/assets/simulated-coast-city.mjs?v=3',
   '/assets/simulated-coast-city.mjs?v=4',
