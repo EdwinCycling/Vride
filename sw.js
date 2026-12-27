@@ -495,6 +495,7 @@ const SHELL = [
   '/assets/world-coast.js?v=6',
   '/assets/world-coast.js?v=7',
   '/assets/simulated-coast.mjs?v=2',
+  '/assets/simulated-coast-sea-color.mjs?v=1',
   '/assets/world-mountain-terrain.js?v=9',
   '/assets/world-terrain-worker.js?v=4',
   '/world-atlas.css?v=12',

@@ -2215,6 +2215,7 @@ import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomW
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=37';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=7';
+import { patchSimulatedNorthSeaColor } from './assets/simulated-coast-sea-color.mjs?v=1';
 import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport, clearRoadEarthFootprint } from './assets/stelvio-road-support.js?v=15';
 import { placePinePond } from './assets/pine-pond-placement.mjs?v=1';
 import { shapeStelvioValleyBedding } from './assets/stelvio-valley-bedding.mjs?v=1';
@@ -6790,8 +6791,9 @@ reportBootProgress('roadside-detail', 72, 'Adding roadside detail');
 const uSeaDetail = { value: settings.graphicsDetail/100 };
 const uTime = { value: 0 }, uCloud = { value: 1 }, uMote = { value: 1 }, uMeadow = { value: new THREE.Vector2() }, uSunAmt = { value: 1 };
 const simulatedSeaFloorLift={value:simulatedSea?.safeFloorLift??0};
+const simulatedNorthSeaColor={value:1};
 if(simulatedSea){simulatedCoast.mountSimulatedSea(THREE,scene,simulatedSea,{x0:X0,z0:Z0,
-  patchWater:shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt,detail:uSeaDetail,simulatedFloorLift:simulatedSeaFloorLift})});if(testTrainerEnabled)window.vrideSimulatedSeaFloorQa=enabled=>{if(typeof enabled==='boolean')simulatedSeaFloorLift.value=enabled?simulatedSea.safeFloorLift:0;return {safeFloorLift:simulatedSea.safeFloorLift,maxWetHeight:simulatedSea.maxWetHeight,activeLift:simulatedSeaFloorLift.value};};}
+  patchWater:shader=>{patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt,detail:uSeaDetail,simulatedFloorLift:simulatedSeaFloorLift});patchSimulatedNorthSeaColor(shader,simulatedNorthSeaColor);}});if(testTrainerEnabled)window.vrideSimulatedSeaColorQa=enabled=>{if(typeof enabled==='boolean')simulatedNorthSeaColor.value=enabled?1:0;return simulatedNorthSeaColor.value;};if(testTrainerEnabled)window.vrideSimulatedSeaFloorQa=enabled=>{if(typeof enabled==='boolean')simulatedSeaFloorLift.value=enabled?simulatedSea.safeFloorLift:0;return {safeFloorLift:simulatedSea.safeFloorLift,maxWetHeight:simulatedSea.maxWetHeight,activeLift:simulatedSeaFloorLift.value};};}
 const harbourWater=harbourWaterPlan?harbourWaterModule.mountSimulatedCoastWater(THREE,scene,harbourWaterPlan,{document,
   patchWater:shader=>patchCoastalWater(shader,{time:uTime,sky:{value:hazeCol},sunDir:{value:sunDir},sunAmount:uSunAmt,detail:uSeaDetail})}):null;
 if(testTrainerEnabled&&harbourWaterPlan)window.vrideSimulatedHarbourWaterQa=()=>({anchorM:harbourWaterPlan.anchorM,center:harbourWaterPlan.center,stats:harbourWaterPlan.stats,waterY:harbourWaterPlan.waterY,cutters:harbourWaterPlan.cutters,boundary:harbourWaterPlan.boundary,wallContact:harbourWaterPlan.wallContact,boats:harbourWaterPlan.boats,bollards:harbourWaterPlan.bollards,apronPositions:harbourWaterPlan.apronPositions});
