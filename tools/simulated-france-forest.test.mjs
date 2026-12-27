@@ -59,3 +59,16 @@ test('near tree anchors match tiled fallback positions, including negative world
   assert.ok(position.distanceTo(new THREE.Vector3(...worldPosition))<.001);
  }
 });
+
+
+import {createNearTreeLayer,TREE_NEAR_TRIANGLE_BUDGET} from '../assets/near-tree-lod.mjs';
+import {floraLibrary} from '../assets/flora-library.mjs';
+test('mapped forest pairs share one species entry and restore exact worlds through live detail transitions',async()=>{
+ const raw=await readFile(new URL('../assets/flora-trees.bin',import.meta.url));
+ const scene=new THREE.Scene(),lod=createNearTreeLayer(THREE,scene,{detail:30,treePack:floraLibrary(THREE,Uint8Array.from(raw).buffer)}),q=await planFixture('sim-glandon-north-forward',100),mounted=mountSimulatedFranceForest(THREE,scene,q.p,{nearTreeLOD:lod});
+ scene.updateMatrixWorld(true);assert.equal(mounted.stats.lodRegistered,q.p.roots.length);
+ const pairs=[],m4=new THREE.Matrix4(),v=new THREE.Vector3();for(const chunk of mounted.group.children){for(const mesh of chunk.children){if(mesh.userData.forestDetail)continue;const paired=chunk.children.find(d=>d.userData.forestDetail&&d.instanceMatrix.array.length===mesh.instanceMatrix.array.length&&d.userData.forestKind===mesh.userData.forestKind&&d.instanceMatrix.array.every((a,k)=>a===mesh.instanceMatrix.array[k]));if(paired){pairs.push({chunk,mesh,paired,original:mesh.instanceMatrix.array.slice()});}}}
+ assert(pairs.length>0);const {mesh,paired,original}=pairs[0];mesh.getMatrixAt(0,m4);v.setFromMatrixPosition(m4).applyMatrix4(mesh.matrixWorld);const p=lod.probe(v.x,v.z,1)[0];assert(p&&Math.abs(v.y-p.y)<.001);assert(p.height>=5&&p.height<=16);assert.equal(q.p.roots.filter(p=>p.y>2350).length,0);
+ for(const n of [30,55,85,90,100,30]){mounted.update(v.x,v.z);lod.setDetail(n);lod.update(v.x,v.z,{force:true});const active=lod.probe(v.x,v.z,1)[0];assert(active);if(n>=80){assert(active.hidden);assert(lod.stats().species.length);assert(lod.stats().triangles<=TREE_NEAR_TRIANGLE_BUDGET);assert.equal(mesh.instanceMatrix.array[0],0);assert.equal(paired.instanceMatrix.array[0],0);}else{assert(!active.hidden);assert.deepEqual(mesh.instanceMatrix.array,original);assert.deepEqual(paired.instanceMatrix.array,original);}}
+ mounted.dispose();assert.equal(lod.probe(v.x,v.z,1).length,0);lod.dispose();
+});

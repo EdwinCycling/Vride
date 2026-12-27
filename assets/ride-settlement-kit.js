@@ -73,7 +73,8 @@ function place(p,side,out,along=0){return{x:p.x-p.tz*side*out+p.tx*along,z:p.z+p
 export const PIENZA_VALLEY_HAMLET=Object.freeze(['pienza-route',.30,'italy','hamlet']);
 // Authored Alpine hamlet, attached to its physical native loop edge (not a GPX claim).
 export const ALPINE_VALLEY_HAMLET=Object.freeze(['alpine-valley-native-a-b',.56,'alpine','hamlet']);
-export function planSettlementKit({samples,ground,near,isWater,segments,zones=segments?[...SETTLEMENT_ZONES,...connectorSettlementZones(segments),PIENZA_VALLEY_HAMLET,ALPINE_VALLEY_HAMLET]:[...SETTLEMENT_ZONES,PIENZA_VALLEY_HAMLET,ALPINE_VALLEY_HAMLET]}){
+export const ALPINE_VALLEY_FARM=Object.freeze(['alpine-valley-native-b-a',.35,'alpine','farm']);
+export function planSettlementKit({samples,ground,near,isWater,segments,zones=segments?[...SETTLEMENT_ZONES,...connectorSettlementZones(segments),PIENZA_VALLEY_HAMLET,ALPINE_VALLEY_HAMLET,ALPINE_VALLEY_FARM]:[...SETTLEMENT_ZONES,PIENZA_VALLEY_HAMLET,ALPINE_VALLEY_HAMLET,ALPINE_VALLEY_FARM]}){
  const byId=new Map(),placed=[],sets=[];
  for(const point of samples){
   if(!byId.has(point.segmentId))byId.set(point.segmentId,[]);
@@ -115,7 +116,7 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
    }
    if(best?.objects.length===roles.length)break;
   }
-  if(best?.objects.length>=2&&(style!=='alpine'||(best.objects.filter(o=>o.kind==='house').length>=2&&best.objects.some(o=>o.kind==='barn')))&&(type!=='industry'||best.objects.some(o=>o.kind==='works'))&&(type!=='farm'||best.objects.some(o=>o.kind==='barn'))){
+  if(best?.objects.length>=2&&(style!=='alpine'||type==='farm'||(best.objects.filter(o=>o.kind==='house').length>=2&&best.objects.some(o=>o.kind==='barn')))&&(type!=='industry'||best.objects.some(o=>o.kind==='works'))&&(type!=='farm'||best.objects.some(o=>o.kind==='barn'))){
    if(type==='village'){
     // Keep the existing settlement layout. Place a civic landmark visibly across
     // the road first, on the same physical station and independently screened lot.

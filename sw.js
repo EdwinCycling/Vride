@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v373';
+const CACHE = 'icsa-shell-v374';
 const SHELL = [
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
   '/assets/roadside-detail.mjs?v=4', '/assets/roadside-sculpt.mjs?v=2',
@@ -57,9 +57,9 @@ const SHELL = [
   '/assets/simulated-sella-valley-fit.mjs?v=1',
   '/assets/simulated-sella-conifer.mjs?v=1',
   '/assets/simulated-scenery.mjs?v=2',
-  '/assets/simulated-scenery.mjs?v=5',
+  '/assets/simulated-scenery.mjs?v=6', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs', '/assets/simulated-coast-habitat-source.mjs',
   '/assets/simulated-france-forest.mjs?v=1',
-  '/assets/simulated-france-forest.mjs?v=2',
+  '/assets/simulated-france-forest.mjs?v=3',
   '/assets/simulated-alpine-tree-assets.mjs',
   '/assets/simulated-alpine-tree-surface.mjs',
   '/assets/simulated-france-forest-source.mjs?v=1',
@@ -111,6 +111,7 @@ const SHELL = [
   '/assets/native-valley-terrain.mjs?v=2',
   '/assets/natural-meadow-shading.mjs?v=1',
   '/assets/simulated-alpine-meadow-shading.mjs?v=1',
+  '/assets/native-valley-tree-inventory.mjs?v=1',
   '/assets/native-leckhampton-terrain.mjs?v=2',
   '/assets/native-junction-roadbed.mjs',
   '/assets/regional-woodland.mjs?v=1',
@@ -410,7 +411,7 @@ const SHELL = [
   '/assets/world-landscape-art.js?v=4',
   '/assets/landscape-habitats.js?v=4',
   '/assets/near-tree-lod.mjs',
-  '/assets/near-tree-lod.mjs?v=8',
+  '/assets/near-tree-lod.mjs?v=9',
   '/assets/world-landscape-art.js?v=5',
   '/assets/near-tree-pine-spray.png',
   '/assets/near-tree-broadleaf-spray.png',
@@ -424,7 +425,7 @@ const SHELL = [
   '/assets/vride-regional-habitats.webp?v=1',
   '/assets/vride-cloudbanks.webp?v=1',
   '/assets/vride-flemish-foliage.webp?v=1',
-  '/assets/ride-settlement-kit.js?v=13',
+  '/assets/ride-settlement-kit.js?v=14',
   '/assets/settlement-architecture-variation.js?v=2',
   '/assets/borderlands-masonry.webp',
   '/assets/strava-sahara.js?v=1',

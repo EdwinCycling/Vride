@@ -2113,7 +2113,7 @@ import { planTuscanGatewayPlantings } from './assets/tuscan-gateway-plantings.mj
 import { planTuscanScree,mountTuscanScree } from './assets/tuscan-scree.mjs?v=1';
 import { coastalGroundMask, buildCoastalGroundTexture, patchCoastalGroundShading } from './assets/coastal-ground.mjs?v=1';
 import { buildCoastalReliefTerrain } from './assets/coastal-relief.mjs?v=1';
-import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=13';
+import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=14';
 import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landmarks.js?v=2';
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=7';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=2';
@@ -2162,6 +2162,7 @@ import { VALLEY_FRAME, VALLEY_EDGE_IDS, VALLEY_CONNECTOR_IDS } from './assets/na
 import { patchNaturalMeadowShader } from './assets/natural-meadow-shading.mjs?v=1';
 import { patchSimAlpineMeadowShader } from './assets/simulated-alpine-meadow-shading.mjs?v=1';
 import { nativeValleyContains, valleyRegionBase, buildNativeValleyTerrain } from './assets/native-valley-terrain.mjs?v=2';
+import { planNativeAlpineTrees, nativeAlpineBroadleafFallback, nativeYardBlocks, nativeAlpineYardAtlas } from './assets/native-valley-tree-inventory.mjs?v=1';
 import { LECK_FRAME, LECK_EDGE_IDS, LECK_CONNECTOR_IDS } from './assets/native-leckhampton-world.mjs';
 import { createLeckhamptonTerrain } from './assets/native-loop-region.mjs';
 import { nativeLeckContains, leckRegionBase, buildNativeLeckTerrain } from './assets/native-leckhampton-terrain.mjs?v=2';
@@ -2173,7 +2174,7 @@ import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.m
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
 import { densitySlots, applySceneryDensity } from './assets/scenery-density.mjs?v=1';
 import { createRoadsideDetail, usePlantAtlas } from './assets/roadside-detail.mjs?v=4';
-import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=8';
+import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=9';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=5';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -4436,12 +4437,15 @@ const simulatedCoast=SIM_COAST?await import('./assets/simulated-coast.mjs'):null
 const simulatedSea=SIM_COAST?simulatedCoast.planSimulatedSea(H,TW,TC):null;
 const duneModule=SIM_COAST?await import('./assets/simulated-dune-context.mjs?v=1'):null;
 const duneCover=duneModule?.planSimulatedDuneCover({origin:real.terrainOriginEPSG28992,road:real.road,stations:real.stations,sea:simulatedSea,heights:H,grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ}});
+const coastHabitatModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastHabitat')!=='off')?await import('./assets/simulated-coast-habitat.mjs'):null;
+const coastHabitat=coastHabitatModule?.createCoastHabitat(real.terrainOriginEPSG28992)??null;
+const coastHabitatSurface=coastHabitatModule?.coastHabitatSand({habitat:coastHabitat,grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},heights:H,wet:simulatedSea.wet,baseline:duneCover?.sand??simulatedSea.sand})??null;
 const tGeo = new THREE.BufferGeometry();
 tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
 tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
 tGeo.setIndex(new THREE.BufferAttribute(BOURG ? tIdx.subarray(0,baseTerrainIndexCount) : tIdx, 1));
 tGeo.computeVertexNormals();
-if(simulatedSea)tGeo.setAttribute('aSimSand',new THREE.BufferAttribute(duneCover?.sand??simulatedSea.sand,1));
+if(simulatedSea)tGeo.setAttribute('aSimSand',new THREE.BufferAttribute(coastHabitatSurface?.sand??duneCover?.sand??simulatedSea.sand,1));
 {
   const nrm = tGeo.attributes.normal.array, col = new THREE.Color();
 const gA = GARDENA ? new THREE.Color(0.72, 0.67, 0.57) : new THREE.Color(0.8, 0.95, 0.7);
@@ -4454,7 +4458,7 @@ const white = new THREE.Color(1,1,1), tMix = new Float32Array(TW*TH*2);
     col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))).lerp(white, rk);   // tint the grass, leave rock alone
     // The local dune mask supplies its own pale sand colour; avoid tinting
     // covered dry sand green with the ordinary meadow vertex colours.
-    if(duneCover)col.lerp(white,smooth(.08,.75,duneCover.sand[k]-simulatedSea.sand[k])*.90);
+    if(coastHabitatSurface||duneCover)col.lerp(white,smooth(.08,.75,(coastHabitatSurface?.sand??duneCover.sand)[k]-simulatedSea.sand[k])*.90);
     if (WORLD_ROUTE && x < -5350 && z > 2100) col.setRGB(1.2,1.0,.69);
     if (WORLD_ROUTE) col.lerp(new THREE.Color(1.2, 1.08, 0.82), (1 - smooth(5, 72, Math.abs(worldShorelineZ(x) - z))) * (1 - rk));
     if (XMAS) { const d = 0.9 + 0.2 * fbm(x / 30, z / 30, 3); col.setRGB(d, d, d * 1.04); }          // drifts: faint light and shade across the snow
@@ -4562,7 +4566,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
       float grain=dot(texture2D(uSand,vMapUv*.61).rgb,vec3(.30,.58,.12));
       float drift=.5+.5*sin(axis*.034+.73*sin(sandP.y*.017));
       float duneBands=.5+.5*cos(axis*.014+1.2*sin(dot(sandP,vec2(-.572,.82))*.015));
-      float duneLocal=${SIM_COAST?'1.-smoothstep(80.,160.,distance(sandP,uDuneCenter))':'0.'};
+      float duneLocal=${SIM_COAST?(coastHabitatSurface?'max(1.-smoothstep(80.,160.,distance(sandP,uDuneCenter)),smoothstep(.15,.70,vSimSand)*.86)':'1.-smoothstep(80.,160.,distance(sandP,uDuneCenter))'):'0.'};
       vec3 sand=mix(vec3(.32,.23,.123),vec3(.56,.423,.244),drift*.41+clamp(grain*1.115,0.,.59));
       vec3 duneSand=mix(vec3(.52,.43,.28),vec3(.77,.68,.48),drift*.36+clamp(grain*.83,0.,.60));
       sand=mix(sand,duneSand,duneLocal);
@@ -5172,7 +5176,7 @@ if (WORLD_ROUTE) {
 }
 let updateSimulatedScenery=()=>{}, simulatedWeatherShelter=()=>false;
 if(SIM_ROUTE){
-  const scenery=await import('./assets/simulated-scenery.mjs?v=5'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
+  const scenery=await import('./assets/simulated-scenery.mjs?v=6'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
   const plan=structures.planSimulatedBridges(rows,meshH);
   const rowAt=p=>Math.round(simulatedRenderStations.rowAtStation(p.segmentProgressMeters));
   // Derived cross-slope support is enabled only on the browser-verified Huez route family.
@@ -5244,17 +5248,21 @@ if(SIM_ROUTE){
   const duneGrassPlan=duneCover?duneModule.planSimulatedDuneGrass({cover:duneCover,ground:meshH,nearest:index.nearest,clearance:outsideCut,detail:settings.graphicsDetail}):null;
   if(duneGrassPlan&&duneFacePlan){duneGrassPlan.stats.cutPlants=duneFacePlan.plants.length;duneGrassPlan.plants.push(...duneFacePlan.plants);}
   const duneGrass=duneGrassPlan?duneModule.mountSimulatedDuneGrass(THREE,scene,duneGrassPlan):null;
+  const coastHabitatPlantsPlan=coastHabitatModule?.planCoastHabitatPlants({habitat:coastHabitat,points:ctrl,ground:meshH,nearest:index.nearest,clearance:outsideCut,excluded:(x,z)=>!!duneCover?.excludes(x,z)||!!cityPlan?.excludes(x,z)||!!harbourPlan?.excludes(x,z)})??null;
+  const coastHabitatPlants=coastHabitatPlantsPlan?coastHabitatModule.mountCoastHabitatPlants(THREE,scene,coastHabitatPlantsPlan,{canvas2d,roadsideDetail,registerDensity}):null;
+  if(coastHabitatPlants){$('credit').append(document.createTextNode(' | PDOK BGT CC0 (representative coastal habitat and flora)'));if(testTrainerEnabled)window.vrideCoastHabitatQa=()=>({stats:coastHabitatPlants.stats,surfaceCells:coastHabitatSurface.changedCells,plants:coastHabitatPlantsPlan.plants});}
   simulatedWeatherShelter=s=>cuts.isShelteredAt(simulatedRenderStations.rowAtStation(s)/Math.max(1,P.length-1));
   const franceForestFit=real.terrainOriginEPSG2154&&P.some(p=>{const e=p.x+real.terrainOriginEPSG2154[0],n=real.terrainOriginEPSG2154[1]-p.z;return (e>=947220&&e<=958780&&n>=6463220&&n<=6478780)||(e>=935420&&e<=944980&&n>=6441880&&n<=6451440);});
-  const franceForestModule=franceForestFit&&(!grandMaisonWaterPlan||glandonFullModule)?await import('./assets/simulated-france-forest.mjs?v=2'):null;
+  const franceForestModule=franceForestFit&&(!grandMaisonWaterPlan||glandonFullModule)?await import('./assets/simulated-france-forest.mjs?v=3'):null;
   const franceForestPlan=franceForestModule?.planSimulatedFranceForest({origin:real.terrainOriginEPSG2154,points:P,ground:meshH,grid:harbourWaterGrid,cut:simulatedCutIndex,protectedRects:[glandonFullModule?.glandonFullWaterBounds(grandMaisonWaterPlan)].filter(Boolean),detail:settings.graphicsDetail,clearance:(x,z,padding)=>outsideCut(x,z,padding)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)})??null;
-  const franceForest=franceForestPlan?franceForestModule.mountSimulatedFranceForest(THREE,scene,franceForestPlan):null;
+  const franceForest=franceForestPlan?franceForestModule.mountSimulatedFranceForest(THREE,scene,franceForestPlan,{nearTreeLOD}):null;
   if(franceForest){$('credit').append(document.createTextNode(' | IGN BD TOPO zone_de_vegetation, Licence Ouverte 2.0 (representative trees)'));addEventListener('pagehide',event=>{if(!event.persisted)franceForest.dispose();});}
   // Match the source forest's detailed and distant copies without touching other layers.
   franceForest?.group.traverse(m=>{if(m.isInstancedMesh&&m.userData.forestKind!=null)registerDensity(m);});
-  const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:coastFilletPlan?ctrl:P,nearest:index.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,sourceForestExcludes:franceForestPlan?.excludes??null,
+  const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:coastFilletPlan?ctrl:P,nearest:index.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,terrainOrigin:real.terrainOriginEPSG28992??real.terrainOriginEPSG2154??real.terrainOriginEPSG25832,coastHabitat,coastLowPlants:coastHabitatPlantsPlan?.plants,sourceForestExcludes:franceForestPlan?.excludes??null,
     region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!cityPlan?.excludes(x,z)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
-  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);franceForest?.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);city?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);duneGrass?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
+  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);franceForest?.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);city?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);duneGrass?.update(x,z);coastHabitatPlants?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
+  if(testTrainerEnabled)window.vrideSimulatedGenericHabitatQa=()=>({stats:landscape.stats.habitat,roots:landscape.auditHabitats(),nearTree:nearTreeLOD.stats()});
   if(testTrainerEnabled&&franceForest)window.vrideSimulatedFranceForestQa=()=>({stats:franceForest.stats,regions:franceForestPlan.regions,genericSuppressed:landscape.stats.sourceForestSuppressed});
   if(testTrainerEnabled&&huezPlan)window.vrideSimulatedHuezVisualQa=()=>({anchorM:huezPlan.anchorM,center:huezPlan.center,stats:huez.stats(),actors:huezPlan.actors.map(({x,y,z,offset,footGround})=>({x,y,z,offset,footGround})),church:huezPlan.church?{ring:huezPlan.church.ring,grounds:huezPlan.church.grounds,roofMin:huezPlan.church.roofMin}:null});
   if(testTrainerEnabled&&croixMonumentPlan)window.vrideSimulatedCroixMonumentQa=()=>({x:croixMonumentPlan.x,z:croixMonumentPlan.z,anchorM:croixMonumentPlan.anchorM,anchorDistanceM:croixMonumentPlan.anchorDistanceM,baseY:croixMonumentPlan.baseY,groundY:croixMonumentPlan.groundY,ring:croixMonumentPlan.ring,maxFoundationM:croixMonumentPlan.maxFoundationM,sign:croixMonumentPlan.sign,stats:croixMonument.stats});
@@ -5331,6 +5339,8 @@ const settlementSites=settlementCreek?planSettlementKit({
  segments:worldRouteGraph.segments,samples:worldRouteSamples,ground:meshH,near:nearRoad,isWater:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z)
 }):[];
 const settlementFootprints=settlementSites.flatMap(site=>site.objects);
+const nativeAlpineSites=settlementSites.filter(site=>site.style==='alpine');
+const blocksNativeAlpineYard=(x,z)=>nativeAlpineSites.some(site=>nativeYardBlocks(site,x,z));
 const drySceneryPlan=WORLD_ROUTE&&!XMAS?planDryRegionalScenery({samples:worldRouteSamples,nearest:nearRoad,ground:meshH,isWater:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:settlementFootprints}):null;
 const dryStoneLayer=drySceneryPlan?mountDryRegionalRocks(THREE,scene,rockMap,drySceneryPlan.rocks):null;
 dryStoneLayer?.setDetail(settings.graphicsDetail);
@@ -6769,7 +6779,7 @@ const chunks = [];
   if(nativeValleyTerrain){for(const id of [...VALLEY_EDGE_IDS,...LECK_EDGE_IDS]){const segment=worldRouteGraph.segments.find(e=>e.id===id);if(!segment)continue;for(let start=0;start<segment.lengthMeters;start+=60){const end=Math.min(start+60,segment.lengthMeters),q0=segment.nativePoseAt((start+end)/2);chunks.push({c:new V3(q0.x,q0.y,q0.z),mesh:null,build:()=>{
       const cap=1900,mesh=new THREE.InstancedMesh(tuftGeo,grassMat,cap);let count=0,state=(start*9931+id.length*7411)|0;const rand=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
       for(let k=0;k<cap;k++){const m=start+(end-start)*rand(),p=segment.nativePoseAt(m),n=Math.hypot(p.tx,p.tz)||1,off=(rand()<.5?-1:1)*(5.7+Math.pow(rand(),1.42)*12.8),x=p.x-p.tz/n*off,z=p.z+p.tx/n*off,road=nearRoad(x,z,38),y=meshH(x,z);
-        if(!Number.isFinite(y)||road&&road.d<5.4)continue;ps.set(x,y-.025,z);q.setFromAxisAngle(up,rand()*6.283);sc.set(.55+rand()*.45,.28+rand()*.48,.55+rand()*.45);mesh.setMatrixAt(count,m4.compose(ps,q,sc));mesh.setColorAt(count,col.setHSL(.19+rand()*.07,.3+rand()*.22,.47+rand()*.18));count++;}
+        if(!Number.isFinite(y)||road&&road.d<5.4)continue;ps.set(x,y-.025,z);q.setFromAxisAngle(up,rand()*6.283);sc.set(.55+rand()*.45,.28+rand()*.48,.55+rand()*.45);col.setHSL(.19+rand()*.07,.3+rand()*.22,.47+rand()*.18);if(id.startsWith('alpine-valley-')&&blocksNativeAlpineYard(x,z))continue;mesh.setMatrixAt(count,m4.compose(ps,q,sc));mesh.setColorAt(count,col);count++;}
       mesh.count=count;mesh.receiveShadow=true;mesh.name=id.startsWith('leckhampton')?'Native Leckhampton rooted grass':'Native Valley rooted grass';mesh.computeBoundingSphere();scene.add(mesh);return mesh;}});}}}
 
 }
@@ -6922,6 +6932,9 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
     for(let j=0;j<w;j++)for(let i=0;i<w;i++){const x=i*3200/192-1600,z=j*3200/192-1600,k=j*w+i,p=VALLEY_FRAME.toWorld({x,z}),nr=nearRoad(p.x,p.z,120);local.set([nativeValleyTerrain.heights[k],nr?Math.min(nr.d,100):100,Math.max(mix[k*2],mix[k*2+1]),smooth(.3,.7,fbm(x/45,z/45,3))],k*4);}
     valleyMeadowField=new THREE.DataTexture(local,w,w,THREE.RGBAFormat,THREE.FloatType);valleyMeadowField.needsUpdate=true;
   }
+  const nativeAlpineYard=nativeAlpineYardAtlas(nativeAlpineSites);
+  const nativeAlpineYardTexture=nativeAlpineYard?new THREE.DataTexture(nativeAlpineYard.data,nativeAlpineYard.width,nativeAlpineYard.size,THREE.RedFormat):null;
+  if(nativeAlpineYardTexture){nativeAlpineYardTexture.minFilter=nativeAlpineYardTexture.magFilter=THREE.LinearFilter;nativeAlpineYardTexture.unpackAlignment=1;nativeAlpineYardTexture.needsUpdate=true;}
   let leckMeadowField=field;
   if(nativeLeckTerrain){const w=621,local=new Float32Array(w*w*4),mix=nativeLeckTerrain.geometry.attributes.aMix.array;for(let i=0;i<w*w;i++)local.set([nativeLeckTerrain.heights[i],100,mix[i*2],nativeLeckTerrain.dry[i]],i*4);leckMeadowField=new THREE.DataTexture(local,w,w,THREE.RGBAFormat,THREE.FloatType);leckMeadowField.needsUpdate=true;}
   if(LIVE_ROUTE) refreshLiveMeadowHeights=()=>{
@@ -6954,8 +6967,8 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
   geo.instanceCount = COUNT;
   const mat = new THREE.MeshStandardMaterial({ map: simpleGrassMap, side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1, vertexColors: true });
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uTime, uField: { value: field }, uSpiralField:{value:spiralMeadowField}, uNativeValleyField:{value:valleyMeadowField}, uNativeValleyEnabled:{value:nativeValleyTerrain?1:0}, uNativeLeckField:{value:leckMeadowField},uNativeLeckEnabled:{value:nativeLeckTerrain?1:0}, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
-    s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; uniform sampler2D uSpiralField; uniform sampler2D uNativeValleyField; uniform float uNativeValleyEnabled; uniform sampler2D uNativeLeckField; uniform float uNativeLeckEnabled; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
+    Object.assign(s.uniforms, { uTime, uField: { value: field }, uSpiralField:{value:spiralMeadowField}, uNativeValleyField:{value:valleyMeadowField}, uNativeValleyEnabled:{value:nativeValleyTerrain?1:0},uNativeAlpineYard:{value:nativeAlpineYardTexture??field},uNativeAlpineYardOrigin:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[0]??[0,0]))},uNativeAlpineYardSpan:{value:nativeAlpineYard?.span??0},uNativeAlpineYardCount:{value:nativeAlpineYard?.count??0},uNativeAlpineYardOriginB:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[1]??[0,0]))}, uNativeLeckField:{value:leckMeadowField},uNativeLeckEnabled:{value:nativeLeckTerrain?1:0}, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
+    s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; uniform sampler2D uSpiralField; uniform sampler2D uNativeValleyField; uniform float uNativeValleyEnabled; uniform sampler2D uNativeAlpineYard; uniform vec2 uNativeAlpineYardOrigin; uniform float uNativeAlpineYardSpan; uniform float uNativeAlpineYardCount; uniform vec2 uNativeAlpineYardOriginB; uniform sampler2D uNativeLeckField; uniform float uNativeLeckEnabled; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
       .replace('#include <color_vertex>', `
       vec2 wxz = mod(aInst.xy - uMeadowC, ${S.toFixed(1)}) - ${(S / 2).toFixed(1)} + uMeadowC;   // wrap around a point ahead of the rider
       vec2 gf = (wxz + ${(TS / 2).toFixed(1)}) / ${TC.toFixed(6)};
@@ -6980,6 +6993,7 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
       float keep = (1. - smoothstep(${(S * 0.36).toFixed(1)}, ${(S * 0.48).toFixed(1)}, max(dc.x, dc.y)))
                  * ${WORLD_ROUTE ? `smoothstep(3.5,10.,texture2D(uWorldRoadMask,(wxz-uRoadMaskOrigin)/${maskSpan.toFixed(1)}).r*18.)` : `smoothstep(${meadowRoadEdge[0].toFixed(1)}, ${meadowRoadEdge[1].toFixed(1)}, fl.y)`} * (1. - smoothstep(0.15, 0.5, fl.z)) * smoothstep(-0.5, 1.8, fl.x)
                  * (1. - smoothstep(0.35, 0.65, length(vec2(fd.x-fa.x, fb.x-fa.x)) / groundStep)); // steep slopes cannot support the meadow layer
+      if(uNativeAlpineYardSpan>0.){vec2 ay=(wxz-uNativeAlpineYardOrigin)/uNativeAlpineYardSpan;if(min(ay.x,ay.y)>=0.&&max(ay.x,ay.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2(ay.x/uNativeAlpineYardCount,ay.y)).r);if(uNativeAlpineYardCount>1.5){vec2 az=(wxz-uNativeAlpineYardOriginB)/uNativeAlpineYardSpan;if(min(az.x,az.y)>=0.&&max(az.x,az.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2((1.+az.x)/uNativeAlpineYardCount,az.y)).r);}}
       float cs = cos(aInst.z), sn = sin(aInst.z);
       vec3 loc = vec3(position.x * aInst.w, position.y * aTall, position.z * aInst.w);
       loc.xz = vec2(cs * loc.x - sn * loc.z, sn * loc.x + cs * loc.z);
@@ -7291,6 +7305,11 @@ reportBootProgress('trees', 84, 'Planting trees');
     for(let i=spots.length-1;i>=0;i--)if(alpineLots.some(o=>Math.hypot(spots[i][0]-o.x,spots[i][2]-o.z)<o.radius+4))spots.splice(i,1);
     if(testTrainerEnabled)document.documentElement.dataset.nativeValleyTrees=String(added);
   }
+  const alpineInventory=nativeValleyTerrain&&!XMAS?planNativeAlpineTrees(spots,{contains:(x,z)=>nativeValleyContains(x,z),nearest:nearRoad,protectedLand:(x,z)=>pinePondContains(x,z,20)||pineNearBridge(x,z,14)||blocksNativeAlpineYard(x,z),occupied:[...settlementFootprints,...sharedLandscapeOccupancy,...worldHabitatPlacements.filter(p=>p.range==='tall')]}):null;
+  let droppedAlpineRandomDraws=0;
+  if(alpineInventory){for(let i=spots.length-1;i>=0;i--){const row=spots[i];if(!nativeValleyContains(row[0],row[2]))continue;const spec=alpineInventory.accepted.get(row);if(!spec){droppedAlpineRandomDraws+=Number.isFinite(row[3])?6:7;spots.splice(i,1);}else row[4]=spec;}
+    if(testTrainerEnabled&&localTestParams?.get('audit')==='alpine')window.__qaNativeAlpineInventory=()=>({stats:alpineInventory.stats,rows:alpineInventory.rows});}
+  if(nativeAlpineSites.length){for(const entries of [worldShrubs,worldRocks,worldFlowers])for(let i=entries.length-1;i>=0;i--){const [x,y,z,size]=entries[i];if(nativeAlpineSites.some(site=>nativeYardBlocks(site,x,z,Math.max(.4,size))))entries.splice(i,1);}}
   const pineShrubs = [], pineRocks = [];
   if (WORLD_ROUTE && pineTrailSegment) {
     const trailMeters = pineTrailSegment.lengthMeters;
@@ -7327,8 +7346,9 @@ reportBootProgress('trees', 84, 'Planting trees');
   })();
   const treeGroups = new Map(), trunkMat = new THREE.MeshStandardMaterial({ map: barkTexture, color: 0xbcae9a, roughness: 0.96 });
   roadsideDetail.bind(trunkMat,'bark');
+  const nativeAlpineBroadleaf=alpineInventory?.rows.some(r=>r.family==='broadleaf')?nativeAlpineBroadleafFallback(THREE,canvas2d):null;
   for (const spot of spots) {
-    const key = WORLD_ROUTE ? `${Math.floor(spot[0]/300)},${Math.floor(spot[2]/300)}` : 'all';
+    const key = WORLD_ROUTE ? `${Math.floor(spot[0]/300)},${Math.floor(spot[2]/300)}${spot[4]?'|native-'+spot[4].family:''}` : 'all';
     if (!treeGroups.has(key)) treeGroups.set(key, []); treeGroups.get(key).push(spot);
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
@@ -7340,24 +7360,34 @@ reportBootProgress('trees', 84, 'Planting trees');
     crownRadius=Math.max(crownRadius,Math.hypot(pos[i],pos[i+2])+Math.hypot(.022,.016)*pos[i+1]);
   }
   for (const group of treeGroups.values()) {
-    const fol = new THREE.InstancedMesh(folGeo, folMat, group.length);
-    const trunk = new THREE.InstancedMesh(trunkGeo, trunkMat, group.length);
+    const isNative=!!group[0][4],isNativeBroadleaf=isNative&&group[0][4].family==='broadleaf';
+    const fol = new THREE.InstancedMesh(isNativeBroadleaf?nativeAlpineBroadleaf.geo:folGeo,isNativeBroadleaf?nativeAlpineBroadleaf.material:folMat, group.length);
+    const trunk = new THREE.InstancedMesh(isNativeBroadleaf?nativeAlpineBroadleaf.trunk:trunkGeo,trunkMat, group.length);
+    if(isNative){fol.name='Native Alpine Valley '+group[0][4].family+' crowns';trunk.name='Native Alpine Valley '+group[0][4].family+' trunks';}
     const slots=densitySlots(group.length);
     if(!XMAS){registerDensity(fol);registerDensity(trunk);}
     let sumX = 0, sumY = 0, sumZ = 0;
     for (let i = 0; i < group.length; i++) {
-    const [x, y, z, scaleOverride] = group[i],slot=slots[i];
+    const [x, y, z, scaleOverride, nativeRecipe] = group[i],slot=slots[i];
     sumX += x; sumY += y; sumZ += z;
     const age=Number.isFinite(scaleOverride)?null:rnd();
     const s = age===null ? scaleOverride : XMAS ? .9+age*.9 : .35+1.62*age;
     ps.set(x, y - 0.3, z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));
-    trunk.setMatrixAt(slot, m4.compose(ps,q,sc));
-    const road=treeRoadIndex.nearest(x,z,18);
-    const halfWidth=WORLD_ROUTE ? (road?.kind==='trail'?1.15:road?.kind==='track'?4.5:3.5) : roadHalfWidth;
-    const trim=roadsideCrownFactor(road,ps.y,lowestBranch*s,crownTop*s,crownRadius*Math.max(sc.x,sc.z),halfWidth);
-    sc.x*=trim;sc.z*=trim;
-    fol.setMatrixAt(slot,m4.compose(ps,q,sc));
-    if(!XMAS){const r=WORLD_ROUTE?nearRoadApprox(x,z):null,seg=r?worldRouteGraph.segments.find(e=>e.id===worldRouteSamples[r.i]?.segmentId):null;nearTreeLOD.registerGeneric(fol,trunk,slot,m4,{sourceKind:real?'broadleaf':'pine',biome:seg?worldSceneryProfile(seg).biome:'',region:seg?.id|| (real?'english':'valley')});}
+    if(nativeRecipe){
+      // A single plant position, stable width/height/yaw at both model levels.
+      ps.y=nativeRecipe.rootY;q.setFromAxisAngle(up,nativeRecipe.yaw);
+      const modelWidth=isNativeBroadleaf?1:2*crownRadius,modelHeight=isNativeBroadleaf?1:Math.max(crownTop,10.8);
+      sc.set(nativeRecipe.width/modelWidth,nativeRecipe.height/modelHeight,nativeRecipe.width/modelWidth);
+      trunk.setMatrixAt(slot,m4.compose(ps,q,sc));fol.setMatrixAt(slot,m4);
+      nearTreeLOD.addEntry({mesh:fol,trunk,index:slot,worldPosition:[x,nativeRecipe.rootY,z],width:nativeRecipe.width,height:nativeRecipe.height,rotation:q,biome:'alpine',region:'alpine-valley-native',sourceKind:'exact-'+nativeRecipe.family,type:nativeRecipe.species});
+    }else{
+      trunk.setMatrixAt(slot, m4.compose(ps,q,sc));
+      const road=treeRoadIndex.nearest(x,z,18);
+      const halfWidth=WORLD_ROUTE ? (road?.kind==='trail'?1.15:road?.kind==='track'?4.5:3.5) : roadHalfWidth;
+      const trim=roadsideCrownFactor(road,ps.y,lowestBranch*s,crownTop*s,crownRadius*Math.max(sc.x,sc.z),halfWidth);
+      sc.x*=trim;sc.z*=trim;fol.setMatrixAt(slot,m4.compose(ps,q,sc));
+      if(!XMAS){const r=WORLD_ROUTE?nearRoadApprox(x,z):null,seg=r?worldRouteGraph.segments.find(e=>e.id===worldRouteSamples[r.i]?.segmentId):null;nearTreeLOD.registerGeneric(fol,trunk,slot,m4,{sourceKind:real?'broadleaf':'pine',biome:seg?worldSceneryProfile(seg).biome:'',region:seg?.id|| (real?'english':'valley')});}
+    }
     if (XMAS && xl.p.length < 110000 * 3) {            // fairy lights wound round the trees beside the road
       const nr = nearRoad(x, z);
       if (nr && nr.d < 70 && (nr.d < 45 || rnd() < 0.6)) {
@@ -7383,6 +7413,7 @@ reportBootProgress('trees', 84, 'Planting trees');
       worldTreeLodChunks.push({ center: new V3(sumX * inv, sumY * inv, sumZ * inv), fol, trunk });
     }
   }
+  for(let i=0;i<droppedAlpineRandomDraws;i++)rnd();
   if(WORLD_ROUTE&&!XMAS){
     const groves=planAlpineGroves({samples:worldRouteSamples,ground:meshH,nearest:nearRoad,existing:spots,
       protectedLand:(x,z)=>z>worldShorelineZ(x)-100||pinePondContains(x,z,20)||pineNearBridge(x,z,14)||
