@@ -2159,6 +2159,7 @@ import {installWorldAsphaltMoisture,applyWorldAsphaltWeather} from './assets/wor
 import {SIM_ASPHALT_RIPPLE_PROFILE,patchSimAsphaltRipples} from './assets/simulated-asphalt-ripples.mjs?v=1';
 import { VALLEY_FRAME, VALLEY_EDGE_IDS, VALLEY_CONNECTOR_IDS } from './assets/native-valley-world.mjs';
 import { patchNaturalMeadowShader } from './assets/natural-meadow-shading.mjs?v=1';
+import { patchSimAlpineMeadowShader } from './assets/simulated-alpine-meadow-shading.mjs?v=1';
 import { nativeValleyContains, valleyRegionBase, buildNativeValleyTerrain } from './assets/native-valley-terrain.mjs?v=2';
 import { LECK_FRAME, LECK_EDGE_IDS, LECK_CONNECTOR_IDS } from './assets/native-leckhampton-world.mjs';
 import { createLeckhamptonTerrain } from './assets/native-loop-region.mjs';
@@ -4526,6 +4527,8 @@ const canyonRockVisualEnabled={value:1};
 const coastalGroundEnabled={value:1};
 const coastalGroundTexture=WORLD_ROUTE&&!XMAS?buildCoastalGroundTexture({samples:worldRouteSamples,shore:worldShorelineZ,ground:meshH,nearest:nearRoad,relief:(x,z)=>coastalReliefTerrain?.deltaAt(x,z)??0,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||coastDryWaterMask?.(x,z)}):null;
 const tuscanCliffVisualEnabled={value:1};
+const simAlpineMeadowScoped=SIM_ROUTE&&!WORLD_ROUTE&&!SIM_COAST&&!XMAS&&!!(real?.terrainOriginEPSG2154||real?.terrainOriginEPSG25832);
+const simAlpineMeadowEnabled={value:1};
 terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
   s.uniforms.uBourgSnowGuard = {value:(BOURG || TELEGRAPHE || CROIX || FRANCE_QA) && !XMAS ? 1 : 0};
   if(SIM_COAST)s.uniforms.uDuneCenter={value:new THREE.Vector2(...(duneCover?.center??[1e9,1e9]))};
@@ -4577,6 +4580,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
   if (QA_SELLA && courseParams.get('qaSellaAlpineTexture')==='1') sellaSurfaceVisuals?.patchSellaAlpineTexture(s);
   if (WORLD_ROUTE && !XMAS) patchSaharaDuneShading(s,THREE,worldRouteSamples);
   if(WORLD_ROUTE&&!XMAS&&nativeValleyTerrain)patchNaturalMeadowShader(s,{center:[VALLEY_FRAME.x,VALLEY_FRAME.z],enabled:true});
+  if(simAlpineMeadowScoped)patchSimAlpineMeadowShader(s,{enabled:true,uniform:simAlpineMeadowEnabled});
   if (landscapeArt) patchLandscapeShader(s, THREE, landscapeFields, landscapeZones, true);
   if (WORLD_ROUTE && !XMAS) patchWindCanyonRockShading(s,THREE,worldRouteSamples,canyonRockVisualEnabled);
   if(WORLD_ROUTE&&!XMAS&&worldRouteGraph.segments.some(segment=>segment.bayPienzaReview?.id==='bay-to-pienza-high'))patchTuscanCliffShading(s,tuscanCliffVisualEnabled);

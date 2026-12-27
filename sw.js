@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v371';
+const CACHE = 'icsa-shell-v372';
 const SHELL = [
   '/assets/roadside-detail.mjs?v=3', '/assets/roadside-sculpt.mjs?v=2',
   '/assets/landscape-sky.js?v=4',
@@ -109,6 +109,7 @@ const SHELL = [
   '/assets/world-roadbed.js?v=4',
   '/assets/native-valley-terrain.mjs?v=2',
   '/assets/natural-meadow-shading.mjs?v=1',
+  '/assets/simulated-alpine-meadow-shading.mjs?v=1',
   '/assets/native-leckhampton-terrain.mjs?v=2',
   '/assets/native-junction-roadbed.mjs',
   '/assets/regional-woodland.mjs?v=1',
