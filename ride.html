@@ -4570,6 +4570,7 @@ const franceSourceCoverModule=SIM_ROUTE&&!WORLD_ROUTE&&!XMAS&&real?.simulation?.
 const franceSourceCoverSource=franceSourceCoverModule?.sourceFranceCoverScope(real,SIM_ROUTE,WORLD_ROUTE,XMAS)?(await import('./assets/simulated-france-worldcover-source.mjs?v=1')).FRANCE_WORLDCOVER_SOURCE:null;
 const franceSourceCoverTexture=franceSourceCoverSource?franceSourceCoverModule.makeFranceCoverTexture(THREE,franceSourceCoverSource):null;
 const franceSourceCoverEnabled={value:1};
+if(franceSourceCoverTexture){$('credit').append(document.createTextNode(' | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium; CC BY 4.0'));addEventListener('pagehide',event=>{if(!event.persisted)franceSourceCoverTexture.dispose();});}
 terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
   s.uniforms.uBourgSnowGuard = {value:(BOURG || TELEGRAPHE || CROIX || FRANCE_QA) && !XMAS ? 1 : 0};
   if(SIM_COAST)s.uniforms.uDuneCenter={value:new THREE.Vector2(...(duneCover?.center??[1e9,1e9]))};
