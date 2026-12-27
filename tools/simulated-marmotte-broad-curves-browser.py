@@ -1,5 +1,5 @@
 """Native full recommended Marmotte both variants broad source fillet A/B."""
-import argparse,base64,functools,http.server,json,pathlib,threading,sys,re,time
+import argparse,base64,functools,http.server,json,pathlib,threading,sys,re,time,os
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1]
@@ -30,7 +30,7 @@ def main():
  html=(ROOT/'ride.html').read_text(encoding='utf-8');m=re.search(r'<script type="module">([\s\S]*?)</script>',html);assert m;instrumented=html[:m.end(1)]+PROBE+html[m.end(1):];needle='const franceFilletModule=SIM_ROUTE&&real.terrainOriginEPSG2154&&';assert instrumented.count(needle)==1;old=instrumented.replace('simulated-france-glandon-fillets.mjs?v=3','simulated-france-glandon-fillets-baseline-qa.mjs',1);previous=subprocess.check_output(['git','show','54045aa:assets/simulated-france-glandon-fillets.mjs'],cwd=ROOT).decode('utf-8');results=[]
  try:
   with sync_playwright() as pw:
-   browser=pw.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',headless=True,args=['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+   browser=pw.chromium.launch(executable_path=os.environ.get('VRIDE_QA_CHROME',r'C:\Program Files\Google\Chrome\Application\chrome.exe'),headless=True,args=['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
    for direction in a.route or ['F','R']:
     route=('sim-marmotte-' if direction=='F' else 'sim-reverse-marmotte-')+a.variant;corner=({'glandon':(170392.4392117667,4843.770788233291),'croix':(40191.92214496816,137762.55785503186)}[a.variant][0 if direction=='F' else 1]);station=corner-14
     for enabled in [0,1]:
