@@ -1,6 +1,6 @@
 const CACHE = 'icsa-shell-v389';
 const SHELL = [
-  '/assets/simulated-france-glandon-fillets.mjs?v=1',
+  '/assets/simulated-france-glandon-fillets.mjs?v=2',
   '/assets/simulated-france-worldcover-material.mjs?v=1',
   '/assets/simulated-france-worldcover-source.mjs?v=1',
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
