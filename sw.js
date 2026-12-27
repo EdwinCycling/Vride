@@ -146,6 +146,7 @@ const SHELL = [
   '/assets/training-insights-monthly.mjs',
   '/assets/beta-route-preview.mjs',
   '/assets/route-scenery-clearance.js?v=2',
+  '/assets/generic-fence-panels.mjs?v=1',
   '/assets/world-circuits.js?v=35',
   '/assets/world-circuits.js?v=36',
   '/assets/world-circuits.js?v=37',
