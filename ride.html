@@ -2103,7 +2103,7 @@ import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPla
 import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset, createSharedCornerLimit } from './assets/ride-cornering.js?v=5';
 import { createCockpitEffortMotion, isCockpitTelemetryFresh } from './assets/cockpit-effort-motion.mjs?v=2';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=6';
-import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=5';
+import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=6';
 import { makeOpenSky } from './assets/landscape-sky.js?v=4';
 import { renderDirectWithDisplayFog } from './assets/simulated-france-atmosphere.mjs?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=4';
@@ -3454,13 +3454,10 @@ function updateWorldRaceActors(dt, paused) {
     actor.model.root.visible = true;
     if (!placeRiderOnRoad(actor.model, worldRaceOriginMeters + rider.distanceMeters, rider.lateralMeters)) continue;
     if (!paused) actor.phase += Math.max(0, dt) * (rider.powerWatts > 5 ? Math.PI * 2 * 78 / 60 : 0);
-    actor.model.crankArm.rotation.x = actor.phase;
+    riderStudio.poseTorso(actor.model,actor.phase,rider.powerWatts/340);
     updatePacerLegs(actor.model, actor.phase); updatePacerDrivetrain(actor.model, actor.phase);
-    const sway = Math.sin(actor.phase) * (.008 + Math.min(1, rider.powerWatts / 340) * .009);
-    actor.model.riderBody.position.y = sway;
-    actor.model.riderBody.rotation.z = Math.sin(actor.phase) * Math.min(1, rider.powerWatts / 340) * .018;
     actor.model.steering.rotation.y = Math.max(-.075, Math.min(.075, (rider.lateralMeters - rider.lane * 1.35) * .045));
-    updatePacerArms(actor.model, sway, actor.model.steering.rotation.y, actor.model.riderBody.rotation.z);
+    updatePacerArms(actor.model);
     for (const wheel of actor.model.wheels) wheel.rotation.x = rider.distanceMeters / .337;
   }
 }
@@ -3874,21 +3871,16 @@ function updatePacerSimulation(dt, paused) {
       actor.root.scale.setScalar(config.scale);
       actor.root.visible = !rider.finished && Math.abs(rider.distance - st.dist) <= 180;
       if (actor.root.visible && placeRiderOnRoad(actor, rider.routeS, rider.lane)) {
-        actor.crankArm.rotation.x = rider.cadencePhase;
+        riderStudio.poseTorso(actor,rider.cadencePhase,rider.power/340);
         updatePacerLegs(actor, rider.cadencePhase);
         updatePacerDrivetrain(actor, rider.cadencePhase);
         const roll = rider.distance / .337;
         for (const wheel of actor.wheels) wheel.rotation.x = roll;
-        const effort = Math.min(1, rider.power / 340), sway = Math.sin(rider.cadencePhase) * (.008 + effort * .009);
-        actor.riderBody.position.y = sway;
-        const bodyRoll = Math.sin(rider.cadencePhase) * effort * .018;
-        actor.riderBody.rotation.z = bodyRoll;
-        actor.steering.position.y = .91 + sway;
         const steer = Math.sin(rider.cadencePhase * .5) * .025 + Math.max(-.075, Math.min(.075, (rider.laneTarget - rider.lane) * .045));
         actor.steering.rotation.y = steer;
-        updatePacerArms(actor, sway, steer, bodyRoll);
+        updatePacerArms(actor);
         if (actor.pacerBeacon) {
-          actor.pacerBeacon.group.position.y = 1.68 + sway + Math.sin(uTime.value * 2.4 + rider.distance * .05) * .025;
+          actor.pacerBeacon.group.position.y = 1.68 + actor.riderBody.position.y + Math.sin(uTime.value * 2.4 + rider.distance * .05) * .025;
           actor.pacerBeacon.crystal.rotation.y = uTime.value * 1.9;
         }
       }
@@ -14473,6 +14465,7 @@ function crossingOnWorld(ride,paused){
     pacerNear:pacerSession.riders.some(r=>!r.pending&&!r.finished&&Math.abs(Number(r.routeS)-station)<58),
     liveRider:onlineRiderModels.size>0,joinNear:!!(center.junctionProbe||before.junctionProbe||after.junctionProbe)})};
 }
+let pedalPhase = 0;
 let lean = 0, phase = 0, huT = 0, first = true, playerBike = null;
 function updateVisiblePlayerBike() {
   const active=cameraViewIndex>=2 && !!window.icsaActivity;
@@ -14481,7 +14474,8 @@ function updateVisiblePlayerBike() {
   if(playerBike.kitId!==settings.kit)applyRiderKit(playerBike,settings.kit);
   playerBike.root.visible=true;
   if(!placeRiderOnRoad(playerBike,st.s,laneOffset + rideCornerOffset))return;
-  playerBike.crankArm.rotation.x=phase;
+  const phase=pedalPhase;
+  riderStudio.poseTorso(playerBike,phase,st.power/340);
   updatePacerLegs(playerBike,phase);updatePacerArms(playerBike,0,0,0);updatePacerDrivetrain(playerBike,phase);
   for(const wheel of playerBike.wheels)wheel.rotation.x=st.dist/.337;
 }
@@ -15014,7 +15008,7 @@ function drawOnlineRiders() {
     model.root.visible = true;
     if(!placeRiderOnRoad(model,rider.position,1.75,ref))continue;
     const phase = performance.now() / 180;
-    model.crankArm.rotation.x = phase;
+    riderStudio.poseTorso(model,phase);
     updatePacerLegs(model, phase); updatePacerArms(model, 0, 0, 0); updatePacerDrivetrain(model, phase);
     for (const wheel of model.wheels) wheel.rotation.x = rider.position / .337;
   }
@@ -15225,6 +15219,10 @@ function tick() {
   uMeadow.value.set(pose.p.x + pose.t.x * 78, pose.p.z + pose.t.z * 78); updateWorldMeadowMask(uMeadow.value.x,uMeadow.value.y);      // most of the meadow sits in front of you
   const effort = Math.min(1, st.power / 300);
   phase += dt * Math.PI * 2 * (st.power > 5 ? 60 + Math.min(40, st.power / 8) : 0) / 60;
+  // Measured crank speed drives only the visible rider, independent of camera sway.
+  const rpm = telemetry.live.cadence;
+  if (!paused) pedalPhase += dt * Math.PI * 2 * (Number.isFinite(rpm) && rpm>=0 && rpm<=240
+    ? rpm : st.power>5 ? 60+Math.min(40,st.power/8) : 0) / 60;
   const sway = Math.sin(phase);
   laneOffset += (targetLaneOffset - laneOffset) * Math.min(1, dt * 3);
   // The actual riding position always follows the surface. The two aerial

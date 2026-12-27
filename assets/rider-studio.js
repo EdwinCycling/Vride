@@ -34,9 +34,9 @@ function printingPlate(T,full){
     const fold=pocket*(.055*Math.cos((u-.5)*6*Math.PI/.36)+.025*Math.cos(v*48));
     const zipper=edge(front,.006,.003),collar=edge(1-v,.045,.009),hem=edge(v,.036,.006);
     ink=clamp(Math.max(ink,.36*pocket,.63*collar,.52*hem,zipper*.75,seams*.74));
-    const weave=.011*Math.sin(x*2.7+y*.8)+.012*Math.sin(y*2.1-x*.7);
+    const weave=.022*Math.sin(x*2.7+y*.8)+.019*Math.sin(y*2.1-x*.7);
     const tailoring=rear*(.12*edge(a-.135,.013,.012)+.13*edge(v-pY+.012,.013,.012)*pocket
-      +.10*Math.cos(102*v+35*a)*edge(v-.16,.11,.08)*clamp(a*9));
+      +.16*Math.cos(102*v+35*a)*edge(v-.16,.11,.08)*clamp(a*9));
     const shade=clamp(.94-tailoring+fold+weave-.075*side-.12*seams-.035*Math.cos(9*u*TAU)*pocket);
     const piping=Math.max(.56*edge(s-.11,.004,.0015),.31*edge(v-.053,.003,.0015),.55*edge(front-.009,.0018,.001),.86*edge(v-.90,.022,.003)*edge(front,.012,.002));
     const i=(y*w+x)*4;p[i]=255*ink;p[i+1]=255*shade;p[i+2]=255*piping;const frontU=u<.5?u:u-1;const lettering=Math.max(kitMark('VRIDE',u-.5,v-.666,.205,.117),.83*kitMark('CLUB',u-.5,v-.566,.103,.048),kitMark('VRIDE',frontU-.105,v-.703,.087,.052));p[i+3]=Math.round(255*lettering);
@@ -50,18 +50,28 @@ function makeMaterial(T,kit,person,plate,bike){
   const shade=(s,k)=>new T.Color(s).multiplyScalar(k),tone=complexion[person.tone],caps=[0xe8e8da,0x353c40,kit.base];
   const p=[new T.Color(kit.base),new T.Color(kit.accent),new T.Color(kit.shorts),new T.Color(tone),shade(tone,.54),new T.Color(hair[person.tone]),new T.Color(caps[person.gear]),new T.Color(['#44989d','#ad7850','#617f9d'][person.gear]),new T.Color(bike.hex),new T.Color('#283137'),new T.Color('#231f1e'),new T.Color('#9cabb2'),new T.Color('#eae9d9'),new T.Color('#e2e4de'),new T.Color('#34414b'),new T.Color('#ecebdc'),new T.Color(bike.accent)];
   const m=new T.MeshStandardMaterial({roughness:.65,metalness:.035,vertexColors:true});
-  m.name='vRide · textile/carbon skin';m.userData.bikePaint=bike.paintId;m.customProgramCacheKey=()=> 'vride-skin-sculpt-1';
+  m.name='vRide · textile/carbon skin';m.userData.bikePaint=bike.paintId;m.customProgramCacheKey=()=> 'vride-skin-sculpt-2-'+plate.image.width;
   m.onBeforeCompile=s=>{
     s.uniforms.riderPalette={value:p};s.uniforms.printPlate={value:plate};s.uniforms.printInk={value:p[1]};s.uniforms.raceLetter={value:(.2126*p[0].r+.7152*p[0].g+.0722*p[0].b)>.25?new T.Color('#172630'):new T.Color('#f6f7ed')};
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float paintRole; attribute float finish; attribute float textile; uniform vec3 riderPalette[17]; varying vec2 kitUV; varying float isFabric; varying float surfaceFinish;').replace('#include <color_vertex>','#include <color_vertex>\n vColor.xyz*=riderPalette[int(paintRole+.5)];kitUV=uv;isFabric=textile;surfaceFinish=finish;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D printPlate; uniform vec3 printInk; uniform vec3 raceLetter; varying vec2 kitUV; varying float isFabric; varying float surfaceFinish;').replace('#include <color_fragment>','#include <color_fragment>\n if(isFabric>.5){vec4 pat=texture2D(printPlate,kitUV);diffuseColor.rgb=mix(mix(mix(diffuseColor.rgb,printInk,pat.r),vec3(.76),pat.b),raceLetter,pat.a*.97)*pat.g;}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=surfaceFinish;');
+    if(plate.image.width>384){
+      // Soft grazing light on stretched fabric and warm light at skin edges.
+      s.vertexShader='varying float riderRole;\n'+s.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n riderRole=paintRole;');
+      s.fragmentShader='varying float riderRole;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+        float rim = pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.0);
+        if(riderRole<2.5) outgoingLight += (.018+.08*diffuseColor.rgb)*rim;
+        else if(riderRole<3.5) outgoingLight += vec3(.08,.034,.018)*rim;
+        #include <opaque_fragment>`);
+    }
   };return m;
 }
 function makeGeometry(T,lod,bikeModel){
   const madone=bikeModel==='madone';
   const hi=lod===2,mid=lod>=1,rad=[6,11,20][lod],skinRad=[6,12,20][lod],rings=[18,32,56][lod];
   const pos=[],col=[],uv=[],pa=[],fin=[],cloth=[],bi=[],bw=[],ix=[],seams=[];let bone=B.frame;
-  const rough=[.79,.66,.82,.67,.73,.81,.31,.16,.29,.4,.86,.27,.39,.82,.62,.44,.32];
+  const rough=[.64,.56,.58,.61,.73,.81,.31,.16,.29,.4,.86,.27,.39,.82,.62,.44,.32];
   const vec=a=>new T.Vector3(...a),triple=(p)=>[p.x,p.y,p.z];
   function surface(nr,nc,fn,role,options={}){
     const {fabric=false,flip=false,closed=true}=options,first=pos.length/3;
@@ -74,9 +84,46 @@ function makeGeometry(T,lod,bikeModel){
   function egg(c,s,r=paint.skin,n=skinRad,rows=Math.max(4,Math.round(n/2)),opts={}){
     surface(rows,n,(t,u)=>{const a=(t-.5)*Math.PI,b=u*TAU,ca=Math.cos(a);return {p:[c[0]+s[0]*ca*Math.sin(b),c[1]+s[1]*Math.sin(a),c[2]+s[2]*ca*Math.cos(b)],sh:opts.sh??1};},r);
   }
+  // Round the seat and shoulders while keeping every original tailoring station.
+  function tailored(rows){
+    if(!hi)return rows;
+    const out=[];
+    for(let i=0;i<rows.length-1;i++){
+      const a=rows[Math.max(0,i-1)],b=rows[i],c=rows[i+1],d=rows[Math.min(rows.length-1,i+2)];
+      out.push(b);
+      for(const t of [1/3,2/3])out.push(b.map((v,k)=>
+        v+.5*t*(c[k]-a[k]+t*(2*a[k]-5*v+4*c[k]-d[k]+t*(3*(v-c[k])+d[k]-a[k])))));
+    }
+    out.push(rows.at(-1));
+    return out;
+  }
   function ribbon(rows,n,role,options={}){ // [x,y,z, half-width, dorsal depth, anterior depth?]
     const dirs=rows.map((p,i)=>{const a=rows[Math.max(0,i-1)],b=rows[Math.min(rows.length-1,i+1)],dy=b[1]-a[1],dz=b[2]-a[2],d=Math.hypot(dy,dz)||1;return [dy/d,dz/d]});
-    surface(rows.length-1,n,(t,u,i)=>{const p=rows[i],a=u*TAU,s=Math.sin(a),c=Math.cos(a),[dy,dz]=dirs[i],z=c*(c>0?(p[5]??p[4]):p[4]);return {p:[p[0]+s*p[3],p[1]-dz*z,p[2]+dy*z],sh:(p[6]??1)*(options.sideShade?(.90+.10*(1-Math.abs(s)**5)):1)};},role,options);
+    surface(rows.length-1,n,(t,u,i)=>{
+      const p=rows[i],a=u*TAU,s=Math.sin(a),c=Math.cos(a),[dy,dz]=dirs[i];
+      let z=c*(c>0?(p[5]??p[4]):p[4]),shade=options.sideShade?1-.13*Math.abs(s)**5:1;
+      if(hi&&options.fabric&&c<0){
+        const x=Math.abs(u-.5),back=clamp((.21-x)*28);
+        // Three filled pockets with a rolled upper lip and tension at the waist.
+        const lip=.314+.032*Math.cos(x*Math.PI*5)+.013*Math.cos(x*Math.PI*18);
+        const pocket=back*clamp((lip-t)*72)*clamp(t*22);
+        const fold=Math.sin(81*t+34*x)*Math.exp(-((t-.18)**2)/.022)*clamp(x*12);
+        const shoulder=Math.exp(-((t-.68)**2)/.022)*clamp((x-.068)*13);
+        const tension=shoulder*Math.sin(91*t-55*x+4*Math.sin(8*t));
+        z-=.0038*tension;
+        shade+=.12*tension;
+        // Keep the central race-number mounting area flush.
+        const exposed=clamp((Math.abs(s)*p[3]-.084)*40);
+        z-=exposed*(pocket*(.010+.005*Math.cos(x*TAU/.11))+.0035*fold*back);
+        shade*=1-.15*pocket+.075*fold*back-.13*back*Math.exp(-((t-lip)**2)*2400);
+      }
+      if(hi&&role===paint.bib&&c<0){
+        const seat=Math.sin(Math.PI*t);
+        z-=seat*(.014-.023*Math.exp(-s*s*22));
+        shade*=.73+.26*t+.1*Math.abs(s)-.15*Math.exp(-s*s*40)*seat;
+      }
+      return {p:[p[0]+s*p[3],p[1]-dz*z,p[2]+dy*z],sh:(p[6]??1)*shade};
+    },role,options);
   }
   function rowY(rows,n,role,shadeFn,opts={}){
     surface(rows.length-1,n,(t,u,i)=>{const p=rows[i],a=u*TAU,c=Math.cos(a),s=Math.sin(a);return {p:[(p[5]??0)+s*p[2],p[0],p[1]+c*(c<0?(p[4]??p[3]):p[3])],sh:shadeFn?shadeFn(t,u,c,s):1};},role,opts);
@@ -152,46 +199,92 @@ function makeGeometry(T,lod,bikeModel){
   bone=B.body;
   // Connected athletic silhouette, not intersecting capsules. A tailored curved back flows from
   // sacrum over ribs to a forward neckline. The glutes sit on the saddle, not behind the frame.
-  ribbon([[0,.969,-.271,.073,.048,.048],[0,.992,-.266,.126,.092,.069],[0,1.035,-.265,.158,.126,.095],[0,1.082,-.241,.143,.112,.088],[0,1.124,-.200,.125,.095,.086],[0,1.155,-.170,.108,.073,.079]],rad,paint.bib,{sideShade:true});
+  ribbon(tailored([[0,.969,-.271,.073,.048,.048],[0,.992,-.266,.126,.092,.069],[0,1.035,-.265,.158,.126,.095],[0,1.082,-.241,.143,.112,.088],[0,1.124,-.200,.125,.095,.086],[0,1.155,-.170,.108,.073,.079]]),hi?36:rad,paint.bib,{sideShade:true});
   const jerseyRows=[[0,1.072,-.231,.151,.144,.096],[0,1.080,-.226,.155,.145,.096],[0,1.098,-.214,.154,.146,.097],[0,1.133,-.191,.148,.136,.105],[0,1.171,-.161,.150,.135,.112],[0,1.205,-.128,.158,.133,.122],[0,1.237,-.089,.172,.133,.130],[0,1.264,-.043,.184,.128,.139],[0,1.289,.008,.193,.123,.142],[0,1.308,.061,.192,.117,.134],[0,1.323,.111,.193,.110,.122],[0,1.337,.151,.185,.092,.095],[0,1.351,.184,.162,.078,.073],[0,1.367,.210,.118,.069,.061],[0,1.379,.232,.078,.062,.060],[0,1.388,.248,.067,.060,.055]];
-  ribbon(jerseyRows,[12,24,44][lod],paint.kit,{fabric:true,sideShade:true});
+  ribbon(tailored(jerseyRows),[12,24,48][lod],paint.kit,{fabric:true,sideShade:true});
   ribbon([[0,1.370,.231,.067,.061,.058],[0,1.382,.248,.068,.064,.059],[0,1.392,.256,.066,.059,.055]],rad,paint.ink);
-  ribbon([[0,1.373,.238,.060,.055,.048],[0,1.402,.265,.061,.058,.053],[0,1.426,.301,.056,.055,.049],[0,1.460,.321,.060,.052,.054]],skinRad,paint.skin);
+  ribbon([[0,1.373,.238,.060,.055,.048],[0,1.402,.265,.056,.054,.053],[0,1.426,.301,.051,.056,.049],[0,1.460,.321,.060,.052,.054]],skinRad,paint.skin);
   // Skull profile: narrower chin, cheek arches, temples, occiput and natural forward gaze.
-  rowY([[1.404,.371,.017,.024,.022],[1.410,.370,.032,.039,.037],[1.419,.362,.048,.060,.047],[1.432,.352,.062,.078,.057],[1.443,.347,.068,.084,.063],[1.453,.343,.076,.085,.070],[1.466,.340,.081,.078,.080],[1.484,.338,.087,.081,.089],[1.502,.334,.088,.083,.093],[1.524,.330,.088,.084,.093],[1.546,.327,.082,.080,.088],[1.570,.324,.064,.061,.072],[1.583,.321,.030,.032,.039]],skinRad,paint.skin,(t,u,c,s)=>.95+.045*Math.cos(s*5)*Math.max(0,c)-.12*clamp((.36-t)*4)*clamp(-c));
+  rowY([[1.393,.383,.016,.018,.019],[1.398,.374,.031,.040,.036],[1.408,.361,.046,.059,.054],[1.422,.354,.058,.064,.064],[1.440,.347,.065,.076,.065],[1.454,.343,.073,.080,.070],[1.466,.340,.081,.078,.080],[1.484,.338,.087,.081,.089],[1.502,.334,.088,.083,.093],[1.524,.330,.088,.084,.093],[1.546,.327,.082,.080,.088],[1.570,.324,.064,.061,.072],[1.583,.321,.030,.032,.039]],skinRad,paint.skin,(t,u,c,s)=>.95+.045*Math.cos(s*5)*Math.max(0,c)-.12*clamp((.36-t)*4)*clamp(-c)-.18*clamp((t-.31)*7)*clamp((.63-t)*8)-.13*clamp((.28-t)*8)*clamp(c));
   // Nose bridge with alar wings, lips, mouth line and half-covered ears are useful at arm's length.
-  rowY([[1.454,.422,.010,.008,.012],[1.459,.428,.016,.018,.012],[1.466,.425,.014,.025,.013],[1.474,.416,.011,.021,.015],[1.488,.411,.009,.012,.014]],mid?12:7,paint.skin,(_t,_u,c)=>.94+.08*c);
+  rowY([[1.452,.418,.009,.008,.012],[1.458,.423,.014,.013,.012],[1.464,.424,.012,.016,.013],[1.474,.416,.010,.017,.015],[1.488,.411,.009,.012,.014]],mid?12:7,paint.skin,(_t,_u,c)=>.94+.08*c);
   for(const s of [-1,1]){
     egg([s*.084,1.472,.319],[.012,.025,.016],paint.skin,mid?10:6,mid?7:4);
     if(mid){egg([s*.094,1.471,.321],[.003,.014,.008],paint.skinDark,9,5);pipe([[s*.094,1.457,.319],[s*.097,1.467,.311],[s*.095,1.481,.315],[s*.092,1.488,.323]],.0033,paint.skin,5);}
-    if(hi){egg([s*.011,1.46,.436],[.005,.002,.005],paint.skinDark,7,4);}
+    if(hi){egg([s*.008,1.458,.432],[.005,.002,.005],paint.skinDark,7,4);}
   }
-  if(mid){pipe([[-.025,1.440,.419],[-.010,1.441,.425],[0,1.440,.427],[.009,1.441,.425],[.024,1.44,.419]],[.0014,.002,.0017,.002,.0012],paint.skinDark,5);}
+  if(mid){pipe([[-.022,1.433,.416],[-.010,1.434,.422],[0,1.433,.424],[.010,1.434,.422],[.022,1.433,.416]],[.0014,.002,.0017,.002,.0012],paint.skinDark,5);}
+  if(hi){
+    egg([0,1.430,.420],[.017,.002,.003],paint.skin,12,5,{sh:.86});
+    egg([0,1.437,.421],[.019,.0025,.003],paint.skin,12,5,{sh:.68});
+  }
   // Open helmet shell: dark inner foam and individual bridged longitudinal shell ribs. True
   // depth/gaps instead of a plain sphere with black boxes stuck above it.
-  const shell=(a,h,lift=0)=>{const rr=Math.cos(h);return [(.104+lift)*rr*Math.sin(a),1.505+(.102+lift)*Math.sin(h)+.012*Math.cos(a)*rr,.322+(.138+lift)*rr*Math.cos(a)];};
-  surface(mid?8:5,mid?28:15,(t,u)=>shell(u*TAU,mix(-.11,1.57,t),0),paint.rubber);
-  const hw=.112,hh=.099,hl=.142;
-  const shellLane=(x,t,offset=0)=>{const a=mix(-1.33,1.39,t),k=Math.sqrt(Math.max(.02,1-x*x));return [x*(hw+offset),1.514+(hh+offset)*Math.cos(a)*k+.016*Math.sin(a)*k,.322+(hl+offset)*Math.sin(a)*k];};
+  // The channels and the foam follow the same crown. Raise the brow over
+  // the lens and taper down behind the ear, leaving the jaw strap visible.
+  const hw=.101,hh=.089,hl=.127;
+  const shellLane=(x,t,offset=0)=>{
+    const a=mix(-1.68,1.63,t),k=Math.sqrt(Math.max(0,1-x*x));
+    return [x*(hw+offset),1.522+(hh+offset)*Math.cos(a)*k+.019*Math.sin(a)*k,
+      .326+(hl+offset)*Math.sin(a)*k];
+  };
+  surface(mid?12:5,mid?20:14,(t,u)=>shellLane(Math.sin(Math.PI*(u-.5)),t),
+    paint.rubber,{closed:false,flip:true});
+  if(hi){
+    // Rim folds into the liner along the temple and under the rear retention cradle.
+    surface(3,44,(t,u)=>{
+      const x=Math.sin(u*TAU),z=Math.cos(u*TAU);
+      return [x*(hw-.007*t),1.523+.019*z-(z<0?.009:.004)*Math.abs(z)-.012*t,
+        .326+z*(hl-.010*t)];
+    },paint.carbon,{flip:true});
+    rowY([[1.454,.292,.040,.035,.038],[1.468,.304,.063,.050,.064],
+      [1.487,.313,.083,.061,.079],[1.513,.323,.091,.069,.094]],24,paint.hair);
+  }
   for(const [a,b] of [[-.99,-.78],[-.72,-.49],[-.40,-.18],[-.12,.12],[.18,.40],[.49,.72],[.78,.99]]){
-    surface([6,11,16][lod],mid?4:2,(t,u)=>{const f=.50+.5*Math.sin(Math.PI*t)**.52, x=(a+b)/2+(u-.5)*(b-a)*f,over=.006*Math.sin(Math.PI*u);return {p:shellLane(x,t,over),sh:.81+.19*Math.sin(Math.PI*u)};},paint.helmet,{closed:false,flip:true});
+    surface([6,11,16][lod],mid?4:2,(t,u)=>{const f=.50+.5*Math.sin(Math.PI*t)**.52, x=(a+b)/2+(u-.5)*(b-a)*f,over=.0008+.006*Math.sin(Math.PI*u)**.45*Math.sin(Math.PI*t)**.4;return {p:shellLane(x,t,over),sh:.81+.19*Math.sin(Math.PI*u)};},paint.helmet,{closed:false,flip:true});
   }
   // Crossbars at the brow and occiput connect the ribs into a single helmet shell.
-  for(const a of [-1.12,-.60,.79,1.23]){const path=[];for(let i=0;i<=(mid?12:6);i++){const x=mix(-.912,.912,i/(mid?12:6));path.push(shellLane(x,(a+1.33)/2.72,.001));}pipe(path,a>0?.0044:.0038,paint.helmet,5,[1,.7]);}
+  for(const a of [-1.12,-.60,.79,1.23]){const path=[];for(let i=0;i<=(mid?12:6);i++){const x=mix(-.912,.912,i/(mid?12:6));path.push(shellLane(x,(a+1.68)/3.31,.001));}pipe(path,a>0?.0044:.0038,paint.helmet,5,[1,.7]);}
   for(const s of [-1,1]){
-    pipe([[s*.093,1.510,.373],[s*.088,1.475,.358],[s*.079,1.445,.332],[s*.050,1.424,.347],[s*.021,1.418,.363]],[.0039,.0038,.0034,.0033,.003],paint.rubber,mid?6:4,[.70,1.12]);
+    pipe([[s*.093,1.510,.373],[s*.088,1.475,.358],[s*.079,1.445,.332],[s*.053,1.414,.338],[s*.026,1.399,.355],[0,1.395,.356]],[.0039,.0038,.0034,.0033,.003,.003],paint.rubber,mid?6:4,[.70,1.12]);
     pipe([[s*.090,1.502,.260],[s*.091,1.479,.285],[s*.079,1.445,.332]],[.0042,.0038,.0032],paint.rubber,5,[.72,1.05]);
     if(mid)pipe([[s*.081,1.484,.298],[s*.084,1.496,.283],[s*.083,1.506,.277]],[.009,.013,.008],paint.hair,7);
   }
   // One-piece wraparound sports lens, bronzed/blue optical coating, top rim and slim temples.
-  const lens=(t,u)=>{const a=mix(-1.32,1.32,u),edge=Math.abs(a)/1.32,bot=1.472+.014*edge+.010*Math.exp(-a*a*65),top=1.498+.005*(1-edge);return [Math.sin(a)*(.098+t*.0015),mix(bot,top,t),.344+Math.cos(a)*(.095+t*.005)];};
-  surface(mid?5:3,[10,20,30][lod],(t,u)=>({p:lens(t,u),sh:.48+.65*t+.22*Math.sin(u*Math.PI)**6,red:.76+.25*(1-u),green:.95+.11*t,blue:1.04}),paint.visor,{closed:false});
+  const lens=(t,u)=>{const a=mix(-1.32,1.32,u),edge=Math.abs(a)/1.32,bot=1.466+.018*edge+.007*Math.exp(-a*a*65),top=1.504+.005*(1-edge);return [Math.sin(a)*(.098+t*.0015),mix(bot,top,t),.342+Math.cos(a)*(.090+t*.005)];};
+  surface(mid?5:3,[10,20,30][lod],(t,u)=>({p:lens(t,u),sh:.30+1.08*t+.83*Math.exp(-((t-.63)**2)*130)+.38*Math.sin(u*Math.PI)**6,red:.76+.25*(1-u),green:.95+.11*t,blue:1.04}),paint.visor,{closed:false});
   {let a=[];for(let i=0;i<=12;i++)a.push(lens(1,i/12));pipe(a,.0041,paint.carbon,5);}
   for(const s of [-1,1])pipe([[s*.093,1.491,.370],[s*.092,1.488,.348],[s*.088,1.488,.307],[s*.085,1.480,.297]],[.0047,.0048,.0036,.003],paint.soft,5);
   // Limb profiles are authored in the moving bone frame: local y=0 proximal and -1 distal.
   // A patellar bulge, gastrocnemius, tapered Achilles, sleeve cuffs and sock ribs retain their
   // character through flexion; cut lines are sewn edges rather than adjoining pill shapes.
-  const segment=(rows,role,n=skinRad,shadeFn=null)=>rowY(rows.map(([t,rx,front,back,z=0])=>[-t,z,rx,front,back]),n,role,shadeFn,{flip:true});
+  function segment(rows,role,n=skinRad,shadeFn=null){
+    const skin=hi&&role===paint.skin;
+    const profile=skin?tailored(rows.map(([t,w,f,b,z=0])=>[t,w,f,b,z])):rows;
+    const side=bone===B.leg[0].shin||bone===B.arm[0].lower?-1:1;
+    const calf=bone===B.leg[0].shin||bone===B.leg[1].shin;
+    surface(profile.length-1,n,(v,u,i)=>{
+      const [t,w,f,b,z=0]=profile[i],x=Math.sin(u*TAU),c=Math.cos(u*TAU);
+      let sh=shadeFn?shadeFn(v,u,c,x):1,relief=0;
+      if(skin){
+        // Paired calf heads taper toward the Achilles. The inner head sits lower.
+        const belly=Math.exp(-((t-.29+.053*x*side)**2)/.027);
+        if(calf)relief=belly*(.009*Math.abs(x)-.003*Math.exp(-x*x*15))*Math.max(0,-c);
+        sh*=.93+.09*c-.11*Math.cos(2*Math.PI*v)+relief*16;
+      }
+      if(hi&&role===paint.bib){
+        const quad=Math.exp(-((t-.42)**2)*21);
+        relief+=.005*quad*Math.max(0,c)*Math.abs(x);
+        sh+=.10*quad*Math.abs(x)-.11*Math.exp(-((t-.65)**2)*750);
+      }
+      if(hi&&role===paint.kit){
+        const crease=Math.exp(-((t-.23)**2)*22)*Math.sin(39*t+4*x+2*c);
+        relief+=.0018*crease;
+        sh+=.11*crease-.13*v**4;
+      }
+      return {p:[x*(w+relief),-t,z+c*((c<0?b:f)+relief)],sh};
+    },role,{flip:true});
+  }
   for(const [i,s] of [[0,-1],[1,1]]){
     const arm=B.arm[i],leg=B.leg[i];bone=arm.upper;
     segment([[-.21,0,0,0],[-.154,.035,.038,.041],[-.09,.053,.054,.058],[-.02,.063,.065,.067],[.055,.066,.066,.070],[.145,.065,.064,.069],[.24,.063,.062,.067],[.33,.059,.059,.063],[.43,.055,.056,.058],[.49,.053,.054,.056],[.54,.051,.052,.054]],paint.kit);
@@ -204,12 +297,19 @@ function makeGeometry(T,lod,bikeModel){
     for(let j=0;j<(mid?3:2);j++){const z=.007+j*.010;pipe([[s*.019,.004,z],[s*.025,-.004,z+.008],[s*.022,-.018,z+.009]],[.0064,.006,.0044],paint.skin,5);}
     pipe([[-s*.016,.007,-.001],[-s*.026,-.002,.007],[-s*.018,-.015,.014]],[.009,.008,.0055],paint.skin,6);
     bone=leg.thigh;
-    segment([[-.10,.046,.054,.059],[-.04,.079,.086,.092],[.07,.091,.100,.099],[.25,.092,.105,.094],[.44,.086,.099,.085],[.60,.074,.087,.073],[.69,.067,.077,.066],[.71,.065,.075,.065]],paint.bib,skinRad,(_t,_u,c)=>.92+.08*c);
+    segment([[-.15,.016,.018,.024],[-.10,.043,.049,.056],[-.04,.066,.073,.082],[.07,.081,.090,.096],[.25,.086,.100,.088],[.44,.086,.099,.085],[.60,.074,.087,.073],[.69,.067,.077,.066],[.71,.065,.075,.065]],paint.bib,skinRad,(t,u,c,x)=>{
+      const side=s*x;
+      return .84+.13*c+.16*side+.13*Math.sin(t*Math.PI)-.18*Math.exp(-((side-.66)**2)*200);
+    });
     segment([[.655,.070,.080,.069],[.685,.068,.078,.068],[.704,.066,.076,.066]],paint.soft);
     segment([[.695,.064,.073,.064],[.76,.063,.072,.062],[.85,.055,.062,.055],[.92,.049,.054,.046],[.966,.044,.051,.041],[1.010,.041,.050,.041],[1.048,.033,.038,.030],[1.069,.016,.018,.014]],paint.skin);
     bone=leg.shin;segment([[-.060,.019,.015,.018],[-.005,.040,.044,.039],[.07,.046,.042,.044],[.18,.052,.040,.059,-.003],[.32,.052,.036,.064,-.006],[.47,.044,.030,.054,-.005],[.59,.034,.024,.044,-.003],[.66,.030,.023,.039]],paint.skin);
     segment([[.53,.041,.031,.051,-.004],[.55,.042,.031,.051,-.004],[.63,.036,.027,.042,-.004],[.76,.028,.022,.034],[.90,.024,.023,.026],[1.00,.025,.025,.024],[1.03,.024,.024,.023]],paint.sock);
     if(mid)segment([[.557,.041,.030,.050,-.004],[.569,.041,.030,.050,-.004]],paint.ink);
+    if(hi){
+      segment([[.57,.041,.030,.050,-.004],[.61,.038,.029,.046,-.004]],paint.kit);
+      segment([[.628,.0365,.028,.043,-.004],[.64,.036,.027,.042,-.004]],paint.ink);
+    }
     bone=leg.shoe;
     const last=(rows,role)=>ribbon(rows.map(([z,y,w,up,dn])=>[0,y,z,w,up,dn]),mid?15:8,role);
     last([[-.165,.019,.012,.010,.009],[-.153,.019,.032,.011,.010],[-.123,.013,.042,.009,.010],[-.077,.009,.038,.009,.008],[-.022,.008,.046,.009,.008],[.032,.008,.049,.009,.008],[.072,.013,.042,.010,.008],[.089,.018,.019,.008,.007],[.093,.018,.004,.004,.004]],paint.carbon);
@@ -240,13 +340,21 @@ export function createRiderStudio(T){
   }
   function setDetail(model,detail,dSq){const l=selectRiderDetail(detail,dSq);if(l!==model.lod){model.mesh.geometry=geom(model.bikeChoice.modelId,l);model.lod=l;setKit(model,model.kitSpec);}model.mesh.castShadow=detail>=60&&dSq<16*16;}
   function fit(b,a,z){const length=axis.subVectors(a,z).length();axis.multiplyScalar(1/Math.max(.0001,length));right.set(1,0,0).addScaledVector(axis,-axis.x).normalize();forward.crossVectors(right,axis);matrix.makeBasis(right,axis,forward);b.position.copy(a);b.quaternion.setFromRotationMatrix(matrix);b.scale.set(1,length,1);}
+  // Rotate around the saddle instead of translating the pelvis from road level.
+  function poseTorso(model,phase,effort=.5){
+    const body=model.riderBody,load=clamp(effort),osc=Math.sin(phase-.22)*load;
+    body.rotation.set(.008*load*Math.cos(2*phase),.021*osc,.035*osc);
+    body.position.set(0,.98,-.27).applyQuaternion(body.quaternion).multiplyScalar(-1);
+    body.position.y+=.98+.003*load*Math.cos(2*phase);
+    body.position.z-=.27;
+  }
   function poseLegs(model,phase){
     const upper=.392,lower=.379;
     for(const l of model.legs){const a=phase+(l.side<0?Math.PI:0),c=Math.cos(a),s=Math.sin(a);
       l.shoe.position.set(l.side*.104,.43+c*.165,-.045+s*.165);l.shoe.rotation.x=.075+.115*Math.sin(a-.55);
       l.ankle.set(0,.067,-.107).applyQuaternion(l.shoe.quaternion).add(l.shoe.position);
       // Small pelvic rock comes from the same bone as the torso, not vertical drift at the cleat.
-      l.hip.set(l.side*.110,1.043,-.257).applyQuaternion(model.riderBody.quaternion).add(model.riderBody.position);
+      l.hip.set(l.side*.096,1.043,-.257).applyQuaternion(model.riderBody.quaternion).add(model.riderBody.position);
       const d=ikDir.subVectors(l.ankle,l.hip).length();ikDir.multiplyScalar(1/Math.max(.001,d));ikBend.set(l.side*.07,.04,1).addScaledVector(ikDir,-(l.side*.07*ikDir.x+.04*ikDir.y+ikDir.z)).normalize();
       const along=clamp((upper*upper-lower*lower+d*d)/(2*Math.max(.001,d)),0,upper),bend=Math.sqrt(Math.max(0,upper*upper-along*along));
       l.kneeTarget.copy(l.hip).addScaledVector(ikDir,along).addScaledVector(ikBend,bend);fit(l.thigh,l.hip,l.kneeTarget);fit(l.shin,l.kneeTarget,l.ankle);
@@ -270,5 +378,5 @@ export function createRiderStudio(T){
     for(const [i,s] of [[0,-1],[1,1]]){const l=B.leg[i],a=B.arm[i];model.legs.push({side:s,hip:v.clone(),ankle:v.clone(),kneeTarget:v.clone(),thigh:bones[l.thigh],shin:bones[l.shin],shoe:bones[l.shoe]});model.arms.push({side:s,shoulder:v.clone(),elbow:v.clone(),hood:v.clone(),upper:bones[a.upper],lower:bones[a.lower],glove:bones[a.glove]});}
     setKit(model,kit);poseLegs(model,0);poseArms(model);return model;
   }
-  return {create,setKit,setBike,setDetail,poseLegs,poseArms};
+  return {create,setKit,setBike,setDetail,poseTorso,poseLegs,poseArms};
 }

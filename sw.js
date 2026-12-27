@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v396';
+const CACHE = 'icsa-shell-v397';
 const SHELL = [
   '/assets/simulated-france-glandon-fillets.mjs?v=5',
   '/assets/simulated-france-worldcover-material.mjs?v=1',
@@ -288,7 +288,7 @@ const SHELL = [
   '/assets/ride-climb-detail.css?v=2',
   '/assets/ride-climb-detail.js?v=4',
   '/assets/bicycle-dimensions.js?v=1',
-  '/assets/rider-studio.js?v=5',
+  '/assets/rider-studio.js?v=6',
   '/',
   '/index.html',
   '/ride.html',

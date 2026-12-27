@@ -26,3 +26,33 @@ test('back of the bib stays under the jersey hem without a flickering black edge
  const p=[a.position.getY(i),a.position.getZ(i)];if(a.paintRole.getX(i)===2)bib.push(p);if(a.textile.getX(i)===1&&a.uv.getY(i)<1e-5)hem.push(p);}
  assert.equal(hem.length,1);const [y,z]=hem[0];bib.sort((a,b)=>a[0]-b[0]);const row=bib.findIndex(p=>p[0]>=y);assert.ok(row>0);const [lo,hi]=[bib[row-1],bib[row]],bibZ=lo[1]+(hi[1]-lo[1])*(y-lo[0])/(hi[0]-lo[0]);assert.ok(bibZ-z>=.006,`hem clearance ${bibZ-z} m`);
 });
+
+test('saddle pivot stays planted and both hands and shoes track a complete pedal cycle',()=>{
+  const m=newRider('cycle'),pivot=new T.Vector3(),v=new T.Vector3();
+  const lowKey=m.mesh.material.customProgramCacheKey();
+  studio.setDetail(m,100,2);
+  assert.notEqual(m.mesh.material.customProgramCacheKey(),lowKey);
+  for(const a of Object.values(m.mesh.geometry.attributes))assert.ok(a.array.every(Number.isFinite));
+  for(let i=0;i<120;i++){
+    const phase=i*Math.PI/60;
+    m.crankArm.rotation.x=phase;
+    m.steering.rotation.y=.075*Math.cos(phase);
+    studio.poseTorso(m,phase,1);
+    studio.poseLegs(m,phase);
+    studio.poseArms(m);
+    m.root.updateMatrixWorld(true);
+    m.riderBody.localToWorld(pivot.set(0,.98,-.27));
+    assert.ok(Math.hypot(pivot.x,pivot.y-.98,pivot.z+.27)<.00301);
+    for(const l of m.legs){
+      m.crankArm.localToWorld(v.set(l.side*.104,l.side*.165,0));
+      assert.ok(v.distanceTo(l.shoe.position)<1e-6);
+      assert.ok(Math.abs(l.ankle.distanceTo(l.kneeTarget)-.379)<1e-6);
+    }
+    for(const a of m.arms){
+      m.steering.localToWorld(v.set(a.side*.22,.035,.075));
+      assert.ok(v.distanceTo(a.glove.position)<1e-6);
+    }
+  }
+  studio.setDetail(m,30,1);
+  assert.equal(m.mesh.material.customProgramCacheKey(),lowKey);
+});
