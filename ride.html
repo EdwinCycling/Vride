@@ -2820,7 +2820,7 @@ let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=45');
   worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=25');
-  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=22');
+  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=23');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
   worldTimeTrialModule = await import('./assets/world-time-trials.js?v=11');
@@ -10972,7 +10972,7 @@ async function openTimeTrialDialog() {
   $('timeTrialDialog').showModal();
   try {
     const [map, geometry, catalog] = await Promise.all([
-      import('./assets/world-map-graph.js?v=45'), import('./assets/world-route-geometry.js?v=22'),
+      import('./assets/world-map-graph.js?v=45'), import('./assets/world-route-geometry.js?v=23'),
       import('./assets/world-time-trials.js?v=11')
     ]);
     worldTimeTrialModule = catalog;
@@ -12374,7 +12374,7 @@ function appendPersonalLibraryTrial(trial,graph,data){
 async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
   const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=45'),
-    import('./assets/world-route-geometry.js?v=22'),import('./assets/world-time-trials.js?v=11'),import('./assets/route-library-data.mjs?v=10')]);
+    import('./assets/world-route-geometry.js?v=23'),import('./assets/world-time-trials.js?v=11'),import('./assets/route-library-data.mjs?v=10')]);
   if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);}
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);

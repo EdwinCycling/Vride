@@ -1,5 +1,6 @@
 import {fanTangent} from './world-junctions.js?v=5';
 import {shapeWorldConnectorCurves} from './world-connector-curves.js?v=3';
+import {roundAuthoredWorldBends} from './world-authored-bend-rounding.mjs?v=1';
 
 // Production ride/mesh audit, metres along the original recording. Only these
 // measured GPS stair-steps receive virtual height samples; never edit GPX data.
@@ -452,7 +453,8 @@ export function buildWorldRouteGeometry(graph, {
   mountainExpansion = 2.2,
   trackExpansion = 4,
   maxPointSpacingMeters = 3,
-  junctionBlendMeters = 40
+  junctionBlendMeters = 40,
+  roundedAuthoredBends = true
 } = {}) {
   const bayReview=graph.segments.find(segment=>segment.bayPienzaReview?.id===segment.id);
   if(bayReview){const r=bayReview.bayPienzaReview;const heights=[bayReview.elevationProfile[0][1],bayReview.elevationProfile.at(-1)[1]];
@@ -553,10 +555,11 @@ export function buildWorldRouteGeometry(graph, {
       ...(junctionFlows.has(junction.id) ? { flowDirection: junctionFlows.get(junction.id) } : {})
     }))
   },{measure:false}).graph;
-  if(!bayReview)return shaped;
+  if(!bayReview)return roundedAuthoredBends?roundAuthoredWorldBends(shaped).graph:shaped;
   const original=shaped.segments.find(segment=>segment.id===bayReview.id),r=bayReview.bayPienzaReview;
   const detour=designBayPienzaDetour(original.mapPoints,r.baseLengthMeters,r);
   if(Math.abs(detour.physical-r.baseMapLengthMeters)>1e-6||Math.abs(detour.lengthMeters-r.lengthMeters)>1e-6)throw new Error('Review Bay–Pienza original geometry changed; regenerate measured connector before release');
-  return {...shaped,segments:shaped.segments.map(segment=>segment!==original?segment:{...segment,mapPoints:detour.points,lengthMeters:r.lengthMeters,elevationProfile:bayReview.elevationProfile,bayPienzaReview:r,mapLabel:bayReview.mapLabel})};
+  const final={...shaped,segments:shaped.segments.map(segment=>segment!==original?segment:{...segment,mapPoints:detour.points,lengthMeters:r.lengthMeters,elevationProfile:bayReview.elevationProfile,bayPienzaReview:r,mapLabel:bayReview.mapLabel})};
+  return roundedAuthoredBends?roundAuthoredWorldBends(final).graph:final;
 }
 
