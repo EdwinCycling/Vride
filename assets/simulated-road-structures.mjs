@@ -69,7 +69,7 @@ export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters
  }
  return result;
 }
-export function mountSimulatedBridges(THREE,scene,points,ground,bridge,rights){
+export function mountSimulatedBridges(THREE,scene,points,ground,bridge,rights,{sourceRowAt=null}={}){
  const slabs=[],rails=[],columns=[],right=new THREE.Vector3(),forward=new THREE.Vector3(),up=new THREE.Vector3();
  const matrix=new THREE.Matrix4(),rotation=new THREE.Quaternion(),position=new THREE.Vector3(),scale=new THREE.Vector3();
  const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -90,7 +90,8 @@ export function mountSimulatedBridges(THREE,scene,points,ground,bridge,rights){
   const a=points[i],b=points[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
   const r={x:-dz/len,z:dx/len};
   box(slabs,vec(a.x,a.y-.47,a.z),vec(b.x,b.y-.47,b.z),7.65,.65);
-  if(i%3===0){
+  const phase=sourceRowAt?sourceRowAt(i):i;
+  if(Math.abs(phase-Math.round(phase))<1e-6&&Math.round(phase)%3===0){
    const floor=ground(a.x,a.z)-.5;
    if(a.y-.8-floor>1){
     vertical(columns,a.x,a.z,floor,a.y-.72,1.35);
@@ -136,24 +137,20 @@ export function simulatedCutRimTriangles(innerA,innerB,outerA,outerB,ground,grid
  const parts=simulatedCutRimSections(innerA,innerB,outerA,outerB,ground,grid);
  return [[innerA,innerB,outerA],...parts.map(([,,a,b])=>[innerB,b,a])];
 }
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null}={}){
+export function planSimulatedAutomaticRoofs(points,rights,ground){
+ const rows=new Uint8Array(points.length);
+ for(let i=0;i<points.length;i++){const p=points[i],r=rights[i],a=ground(Math.fround(p.x-r.x*4.05),Math.fround(p.z-r.z*4.05)),b=ground(Math.fround(p.x+r.x*4.05),Math.fround(p.z+r.z*4.05));if(a>p.y+6&&b>p.y+6)rows[i]=1;}
+ for(let i=0;i<rows.length;){if(!rows[i]){i++;continue;}let j=i+1;while(j<rows.length&&rows[j])j++;if(j-i<4)rows.fill(0,i,j);i=j;}
+ return rows;
+}
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automaticRoofRows=null,rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
  });
  const rim=(i,side)=>edge(i,side*(side<0?(widths?.left[i]??outer):(widths?.right[i]??outer)));
  const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
- const tunnel=new Uint8Array(points.length);
- for(let i=0;i<points.length;i++){
-  const a=edge(i,-outer),b=edge(i,outer);
-  if(ground(a.x,a.z)>a.y+6&&ground(b.x,b.z)>b.y+6)tunnel[i]=1;
- }
- // A covered section needs a sustained depth on both sides.
- for(let i=0;i<tunnel.length;){
-  if(!tunnel[i]){i++;continue;}
-  let j=i+1;while(j<tunnel.length&&tunnel[j])j++;
-  if(j-i<4)tunnel.fill(0,i,j);i=j;
- }
+ const tunnel=automaticRoofRows?.length===points.length?automaticRoofRows:planSimulatedAutomaticRoofs(points,rights,ground);
  // A source guard is opt-in. Non-French/native callers retain their original
  // authored behavior. A French mapped source guard must explicitly identify
  // the same active named tunnel at both ends and the midpoint of each span.

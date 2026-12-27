@@ -1,0 +1,99 @@
+{
+  "route": "sim-coast-hoeken-noordwijk",
+  "variant": "candidate",
+  "proof": [
+    {
+      "station": 9156,
+      "composer": true,
+      "contextLost": false,
+      "position": [
+        -6037.253562009957,
+        7.800000190734863,
+        7772.600514824667
+      ],
+      "forward": [
+        0.5661759496573336,
+        0,
+        -0.8242844133123082
+      ],
+      "stats": {
+        "cells": 2505,
+        "changed": 120141,
+        "positive": 65701,
+        "negative": 54440,
+        "peak": 4.199999999999999,
+        "min": -4.199999999999999,
+        "minRoad": 40.28888134197704,
+        "maxGrade": 0.3,
+        "slopeScale": 0.9999999999999998,
+        "sourceRelative": true,
+        "visualOnly": true
+      },
+      "batches": 370,
+      "reliefChecks": 35,
+      "reliefMissing": 0,
+      "reliefError": 3.5762786865234375e-07,
+      "plantChecks": 35,
+      "plantMissing": 0,
+      "plantError": 7.132939341403244e-07,
+      "visibleRelief": 44,
+      "maxVisible": 2.575990915298462,
+      "minVisible": -1.2002947330474854,
+      "road": {
+        "checks": 15,
+        "misses": 0,
+        "error": 8.881784197001252e-16,
+        "center": 0
+      },
+      "length": 41930.03,
+      "ascent": 111.1
+    },
+    {
+      "station": 32454,
+      "composer": true,
+      "contextLost": false,
+      "position": [
+        6495.9297876928085,
+        7.400000095367432,
+        -6738.285390562618
+      ],
+      "forward": [
+        -0.1376631629456455,
+        0.007636198749274983,
+        -0.9904496665840533
+      ],
+      "stats": {
+        "cells": 2505,
+        "changed": 120141,
+        "positive": 65701,
+        "negative": 54440,
+        "peak": 4.199999999999999,
+        "min": -4.199999999999999,
+        "minRoad": 40.28888134197704,
+        "maxGrade": 0.3,
+        "slopeScale": 0.9999999999999998,
+        "sourceRelative": true,
+        "visualOnly": true
+      },
+      "batches": 370,
+      "reliefChecks": 35,
+      "reliefMissing": 0,
+      "reliefError": 4.76837158203125e-07,
+      "plantChecks": 35,
+      "plantMissing": 0,
+      "plantError": 6.864683239626856e-07,
+      "visibleRelief": 63,
+      "maxVisible": 4.199999809265137,
+      "minVisible": -3.0178275108337402,
+      "road": {
+        "checks": 15,
+        "misses": 0,
+        "error": 1.7763568394002505e-15,
+        "center": 0
+      },
+      "length": 41930.03,
+      "ascent": 111.1
+    }
+  ],
+  "errors": []
+}

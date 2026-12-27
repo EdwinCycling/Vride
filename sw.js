@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v376';
+const CACHE = 'icsa-shell-v377';
 const SHELL = [
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
   '/assets/roadside-detail.mjs?v=4', '/assets/roadside-sculpt.mjs?v=2',
@@ -57,13 +57,13 @@ const SHELL = [
   '/assets/simulated-sella-valley-fit.mjs?v=1',
   '/assets/simulated-sella-conifer.mjs?v=1',
   '/assets/simulated-scenery.mjs?v=2',
-  '/assets/simulated-scenery.mjs?v=6', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs', '/assets/simulated-coast-habitat-source.mjs', '/assets/simulated-coast-furniture.mjs', '/assets/simulated-coast-furniture-source.mjs', '/assets/simulated-coast-promenade.mjs', '/assets/simulated-coast-promenade-source.mjs',
+  '/assets/simulated-scenery.mjs?v=6', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs', '/assets/simulated-coast-habitat-source.mjs', '/assets/simulated-coast-furniture.mjs', '/assets/simulated-coast-furniture-source.mjs', '/assets/simulated-coast-promenade.mjs', '/assets/simulated-coast-promenade-source.mjs', '/assets/simulated-coast-dune-relief.mjs?v=1', '/assets/simulated-coast-dune-road-datum-source.mjs?v=1',
   '/assets/simulated-france-forest.mjs?v=1',
   '/assets/simulated-france-forest.mjs?v=3',
   '/assets/simulated-alpine-tree-assets.mjs',
   '/assets/simulated-alpine-tree-surface.mjs',
   '/assets/simulated-france-forest-source.mjs?v=1',
-  '/assets/simulated-coast-fillets.mjs?v=1',
+  '/assets/simulated-coast-fillets.mjs?v=2', '/assets/simulated-sella-fillets.mjs?v=1',
   '/assets/simulated-coast-city.mjs?v=1',
   '/assets/simulated-coast-city-source.mjs?v=1',
   '/assets/simulated-coast-harbour.mjs?v=1',
@@ -580,6 +580,7 @@ const SHELL = [
   '/assets/cockpit-effort-motion.mjs?v=2',
   '/assets/simulated-road-structures.mjs?v=11',
   '/assets/simulated-road-structures.mjs?v=12',
+  '/assets/simulated-road-structures.mjs?v=13',
   '/assets/simulated-sella-open-road-roof.mjs?v=1',
   '/assets/simulated-sella-ridge.mjs?v=1',
   '/assets/simulated-asphalt-ripples.mjs?v=1',
