@@ -1,0 +1,5 @@
+# Continuous mapped country hedge - HOLD till actual
+
+Initial F8400 actual same-camera D100 geometry-only A/B technically had exact road contact and no GL errors. Rounded strips were more leafy but obvious cap scallops remained, so first version HOLD. This revision groups unambiguous exact endpoints only (<=1.5cm horizontal, <=5cm height, turn <=35 degrees). Every 1021 source hedge piece remains represented. 69 continuous chains (longest 75 pieces), 138 caps instead of 2042, 77,772 triangles instead of 124,562 (-37.6%). Source stone boundary mesh preserved. Leaf UV physical meter continuity along each chain. Actual existing native DTM heights and line locations, no new hedges or gap bridging. CPU closest actual lane-center distance 8.055021m, worst base gap .0341566m; source lines and terrain remain authoritative. Focused 19/19 CPU tests on prior exact code; final guard tightened to .05m.
+
+Actual visual QA next with F8400 same composer, candidate mesh vs exact former box owner or rounded strips as separately labelled, verify no seams/doubled leaf masses. No deployment until supported actual result.
