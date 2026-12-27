@@ -69,7 +69,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     bird:new T.SphereGeometry(1,6,4)
   };
   const materials=new Map(), active=new Map();
-  let activeRide=null,lastPosition=Infinity,lastDetail=null,lastRegion=null,lastSurfaceKey=null,dirtyModels=false,lastHumanMountAt=-Infinity,humanWarmPromise=null;
+  let activeRide=null,lastPosition=Infinity,lastDetail=null,lastRegion=null,lastSurfaceKey=null,lastSuppressWildlife=false,dirtyModels=false,lastHumanMountAt=-Infinity,humanWarmPromise=null;
   let crossingRide=null,crossingRoute=null,activeCrossing=null,lastProbe=-Infinity;
   const seenCrossings=new Set();
   function clearCrossing(){if(!activeCrossing)return;root.remove(activeCrossing.actor.body);activeCrossing.actor.dispose?.();activeCrossing=null;}
@@ -277,26 +277,27 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
   }
   return {
     prepareHumans,
+    supportsWildlifeSuppression:true,
     isHumanPrepared:(key,pipeline)=>HUMAN_MODEL_KEYS.includes(key)&&detailed.isPrepared?.(key,pipeline)===true,
     mountPreparedHuman:(key,pipeline)=>HUMAN_MODEL_KEYS.includes(key)&&detailed.isPrepared?.(key,pipeline)===true?detailed.mount(key):null,
-    update({rideId,position,detail,time,maxMeters=Infinity,region='',crossing,surfaceKey=null,humanPipeline=Number(detail)>=55?'composer':'screen',humanReservation=0}){
+    update({rideId,position,detail,time,maxMeters=Infinity,region='',crossing,suppressWildlife=false,surfaceKey=null,humanPipeline=Number(detail)>=55?'composer':'screen',humanReservation=0}){
       if(crossingRide!==rideId){seenCrossings.clear();crossingRide=rideId;lastProbe=-Infinity;clearCrossing();}
       if(crossingRoute!==crossing?.routeKey){crossingRoute=crossing?.routeKey;lastProbe=-Infinity;clearCrossing();}
       if(!crossing||crossing.paused||!crossing.movingForward)clearCrossing();
-      if(rideId!==activeRide || detail!==lastDetail || region!==lastRegion || surfaceKey!==lastSurfaceKey || dirtyModels){
+      if(rideId!==activeRide || detail!==lastDetail || region!==lastRegion || suppressWildlife!==lastSuppressWildlife || surfaceKey!==lastSurfaceKey || dirtyModels){
         dirtyModels=false; for(const entry of active.values()) drop(entry);
-        active.clear();activeRide=rideId;lastDetail=detail;lastRegion=region;lastSurfaceKey=surfaceKey;lastPosition=Infinity;lastHumanMountAt=-Infinity;
+        active.clear();activeRide=rideId;lastDetail=detail;lastRegion=region;lastSuppressWildlife=suppressWildlife;lastSurfaceKey=surfaceKey;lastPosition=Infinity;lastHumanMountAt=-Infinity;
       }
       root.visible=!!rideId;
       if(!rideId)return;
       const budget=roadsideLifeBudget(detail);
-      if(detail>=55) for(const key of ['hare','buzzard','kestrel',...(REGIONAL_WILDLIFE[region]??[]).filter(extraAnimal)]) detailed.request(key);
+      if(detail>=55&&(!suppressWildlife||crossing?.routeKey)) for(const key of ['hare','buzzard','kestrel',...(REGIONAL_WILDLIFE[region]??[]).filter(extraAnimal)]) detailed.request(key);
       if(Math.abs(position-lastPosition)>4){
         lastPosition=position;
         const want=new Set();
         for(let cell=Math.floor((position-budget.rear)/ROADSIDE_LIFE_SPACING);cell<=Math.floor((position+budget.ahead)/ROADSIDE_LIFE_SPACING);cell++){
           const plan=planRoadsideLife(rideId,cell,region);
-          if(!plan||plan.position<position-budget.rear||plan.position>position+budget.ahead||plan.position>=maxMeters-12)continue;
+          if(!plan||suppressWildlife&&plan.kind==='wildlife'||plan.position<position-budget.rear||plan.position>position+budget.ahead||plan.position>=maxMeters-12)continue;
           want.add(cell);
           if(!active.has(cell))active.set(cell,mount(plan,budget,rideId,position,detail,maxMeters));
         }
