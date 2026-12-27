@@ -1305,7 +1305,7 @@
 </style>
 <link rel="stylesheet" href="/controls.css">
 <link rel="stylesheet" href="/world-atlas.css?v=12">
-<link rel="stylesheet" href="/assets/route-library.css?v=10">
+<link rel="stylesheet" href="/assets/route-library.css?v=11">
 <script type="importmap">
 { "imports": {
   "three": "/assets/vendor/three/0.160.0/build/three.module.js",
@@ -12294,18 +12294,22 @@ for (const card of routeCards) {
 }
 showRouteDetails(selectedRoute);
 let routeLibrary;
+let routePickerOpening=false;
 let libraryRows;
+let libraryEstimateCache=null;
 let coastalLibraryMap=null;
 async function getLibraryRoutes() {
   if(libraryRows)return estimatedLibraryRows(libraryRows);
   const [map,data,gardena,trials,gardenaGeometry]=await Promise.all([
-    import('./assets/world-map-graph.js?v=45'), import('./assets/route-library-data.mjs?v=10'),
+    import('./assets/world-map-graph.js?v=45'), import('./assets/route-library-data.mjs?v=11'),
 
     import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=11'), import('./assets/gardena/road-spline.mjs?v=2')
   ]);
   const graph=map.WORLD_MAP_GRAPH;
   const base=data.worldLibraryRoutes({graph,definitions:WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit,translate:worldTranslate}).map(route=>({
-    ...route,...(route.id.startsWith('leckhampton')?{region:'Engeland',source:'LiDAR/OSM + 151 m ontworpen correctie'}:{}),rideOptions:{canSetRoundGoal:true,canUsePeloton:isWorldRoadCircuit(graph,WORLD_CIRCUITS.find(definition=>definition.id===route.id)),connectionIds:circuitContinuationIds(graph,WORLD_CIRCUITS,compileWorldCircuit,route.id)}
+    ...route,...(route.id.startsWith('leckhampton')?{region:'Engeland',source:'LiDAR/OSM + 151 m ontworpen correctie'}:{}),rideOptions:{canSetRoundGoal:true,
+      get canUsePeloton(){const value=isWorldRoadCircuit(graph,WORLD_CIRCUITS.find(definition=>definition.id===route.id));Object.defineProperty(this,'canUsePeloton',{value,enumerable:true});return value;},
+      get connectionIds(){const value=circuitContinuationIds(graph,WORLD_CIRCUITS,compileWorldCircuit,route.id);Object.defineProperty(this,'connectionIds',{value,enumerable:true});return value;}}
   }));
   const timeTrials=data.worldLibraryRoutes({graph,definitions:trials.WORLD_TIME_TRIALS,compile:(g,d)=>trials.compileWorldTimeTrial(g,d),summarize:summarizeWorldCircuit,translate:worldTranslate});
   const gardenaJoined=gardenaGeometry.gardenaJoinedRoad(THREE,gardena.route.road.map(p=>new THREE.Vector3(...p)));
@@ -12351,11 +12355,14 @@ async function getLibraryRoutes() {
 }
 async function estimatedLibraryRows(rows){
  const rider=rideEtaPowerInputs(settings, DEFAULT_SETTINGS);
- return rows.map(route=>{
+ const key=JSON.stringify(rider);
+ if(libraryEstimateCache?.rows===rows&&libraryEstimateCache.key===key)return libraryEstimateCache.result;
+ const result=rows.map(route=>{
   if(route.originKey==='beta-preview')return route;
   const {estimatedSeconds,estimateQuality}=estimateRideEta({profile:route.profile,distanceMeters:route.distanceMeters,surface:route.surface,direction:1,laps:1,routeType:route.routeType,...rider});
   return {...route,estimatedSeconds,estimateQuality};
  });
+ libraryEstimateCache={rows,key,result};return result;
 }
 function appendPersonalLibraryTrial(trial,graph,data){
   generatedPersonalTrial={...trial,type:'time-trial'};
@@ -12366,7 +12373,7 @@ function appendPersonalLibraryTrial(trial,graph,data){
 async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
   const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=45'),
-    import('./assets/world-route-geometry.js?v=23'),import('./assets/world-time-trials.js?v=11'),import('./assets/route-library-data.mjs?v=10')]);
+    import('./assets/world-route-geometry.js?v=23'),import('./assets/world-time-trials.js?v=11'),import('./assets/route-library-data.mjs?v=11')]);
   if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);}
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);
@@ -12458,7 +12465,19 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
   await openIndoorPreparation(active,{...options,origin:{kind:'library',routeId:route.id}});
 }
 async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null,view=null){
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=18');
+ const picker=$('routeLibraryDialog');
+ if(!routeLibrary){
+  routePickerOpening=true;
+  if(picker.parentElement!==document.body)document.body.append(picker);
+  if(!picker.open){
+   picker.classList.add('route-library');
+   picker.innerHTML='<header class="rl-top"><h2>Routebibliotheek</h2><button type="button" class="rl-minor" data-picker-loading-close>Sluiten</button></header><main class="rl-content"><p role="status">Routes worden geladen…</p></main>';
+   picker.querySelector('[data-picker-loading-close]').addEventListener('click',()=>picker.close(),{once:true});
+   picker.showModal();
+  }
+ }
+ try {
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=19');
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getQuickRideDefaults:libraryQuickRideDefaults,
   renderRouteMap:r=>QA_COAST_BOULEVARD&&r.id==='hoek-f1-molenslag-bypass'?coastalLibraryMap:null,
@@ -12468,6 +12487,10 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   onSelect:(r,options)=>applyRouteLibrarySelection(r,'select',options),onSettings:(r,options)=>applyRouteLibrarySelection(r,'settings',options),onStart:(r,options)=>applyRouteLibrarySelection(r,'start',options)});
  const restored=restore?{...restore,combineRouteId:canonicalWorldCatalogueId(restore.combineRouteId)}:null;
  return routeLibrary.open(canonicalWorldCatalogueId(preferred),{restore:restored,view});
+ } catch(error) {
+  if(picker.open&&!routeLibrary){const status=picker.querySelector('[role="status"]');if(status)status.textContent='De routebibliotheek kon niet worden geladen. Sluit en probeer opnieuw.';}
+  throw error;
+ } finally {routePickerOpening=false;}
 }
 const indoorNumber=(x,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(x);
 function indoorTime(s){if(!Number.isFinite(s))return 'Onbekend';const minutes=Math.round(s/60);return minutes>=60?`${Math.floor(minutes/60)} u ${minutes%60} min`:`${minutes} min`;}
@@ -15018,6 +15041,10 @@ function drawOnlineRiders() {
 let fpsFrameCount = 0, fpsAccumTime = 0, windHudRefreshAt = 0;
 let recordingFramePacing = false;
 function tick() {
+  // Skip the covered 3D scene while the full-screen route picker is open.
+  if ((routePickerOpening || $('routeLibraryDialog')?.open) && !window.icsaActivity) {
+    clock.getDelta();requestAnimationFrame(tick);return;
+  }
   const rawDt = clock.getDelta();
   const dt = Math.min(rawDt, 0.05);
   updatePedalStartThreshold();

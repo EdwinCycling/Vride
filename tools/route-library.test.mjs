@@ -158,15 +158,15 @@ test('collection facets count the same filtered routes, preserve truthful availa
   road('rondje',{surface:'mixed',estimatedSeconds:1770})
  ];
  const groups=routeCollectionRows(rows);
- assert.deepEqual(groups.map(r=>[r.id,r.count,r.startableCount]),[['dutch-coast',2,2],['alps',2,1],['off-road',2,2],['sellaronda',1,1]]);
+ assert.deepEqual(groups.map(r=>[r.id,r.count,r.startableCount]),[['dutch-coast',2,2],['sellaronda',1,1],['france',1,0],['alps',2,1],['off-road',2,2]]);
  assert.strictEqual(groups[0].representative,rows[0]);
- assert.strictEqual(groups[3].representative,rows[2]);
+ assert.strictEqual(groups[1].representative,rows[2]);
  assert.deepEqual(filterLibraryRoutes(rows,{collection:'dutch-coast',duration:'short'}),[rows[0]]);
  const current={collection:'dutch-coast',duration:'short'};
  assert.equal(routeCollectionRows(rows,current).find(r=>r.id==='off-road').count,2);
  assert.equal(routeCollectionRows(rows,current).find(r=>r.id==='alps').count,0);
  assert.deepEqual(filterLibraryRoutes(rows,{collection:'unknown'}),[]);
- assert.deepEqual(routeCollectionRows(rows.slice(2)).map(g=>g.id),['alps','off-road','sellaronda']);
+ assert.deepEqual(routeCollectionRows(rows.slice(2)).map(g=>g.id),['sellaronda','france','alps','off-road']);
  assert.deepEqual(filterLibraryRoutes(rows,{collection:'sellaronda'}),[rows[2]]);
  assert.deepEqual(filterLibraryRoutes(rows,{duration:'short'}),[rows[0],rows[5],rows[6]]);
  assert.equal(routeCollectionRows(rows,{duration:'short'}).some(g=>g.id==='sellaronda'),true);

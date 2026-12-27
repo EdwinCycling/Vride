@@ -22,7 +22,12 @@ export function routeCountries(route){
  const code=packages[route?.betaPackage]??(route?.id==='gardena'?'IT':null);
  return code?[code]:[];
 }
+// World Tour is a virtual catalogue and can span several countries.
+export function isWorldTourRoute(route){
+ return ['world-circuit','world-mountain','time-trial'].includes(route?.originKey);
+}
 export function matchesRouteCountry(route,code){
+ if(code==='world-tour')return isWorldTourRoute(route);
  const countries=routeCountries(route);
  return !code||(code==='unassigned'?countries.length===0:countries.includes(code));
 }

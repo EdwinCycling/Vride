@@ -40,7 +40,11 @@ export function catalogueKindOf(route){
  if(route.type==='time-trial'||route.type==='segment'||route.betaKind==='segment')return 'point-to-point';
  return 'full';
 }
+const assessmentCache=new WeakMap();
 export function landscapeAssessment(route){
+ // Catalogue rows and their profile/leg arrays are immutable after loading.
+ const cached=assessmentCache.get(route);
+ if(cached&&cached.profile===route.profile&&cached.legs===route.landscapeLegs&&cached.region===route.region&&cached.terrain===route.terrain&&cached.package===route.betaPackage&&cached.id===route.id)return cached.result;
  const segments=Array.isArray(route.landscapeLegs)&&route.landscapeLegs.length?route.landscapeLegs:null;
  const weights=new Map();let total=0,naturalWeight=0,vistaWeight=0;
  for(const leg of segments??[{lengthMeters:1,features:regionalFeatures(route)}]){
@@ -58,7 +62,8 @@ export function landscapeAssessment(route){
  const value=1+4*(.30*naturalShare+.25*variety+.25*vistaShare+.20*clamp((relief??0)/700,0,1));
  const stars=weights.size?clamp(Math.round(value),1,5):null;
  const features=[...weights].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([f])=>LANDSCAPE_FEATURE_LABELS[f]);
- return {stars,features,reliefMeters:relief,estimated:!segments||relief===null,
-  naturalShare,vistaShare,variety};
+ const result={stars,features,reliefMeters:relief,estimated:!segments||relief===null,naturalShare,vistaShare,variety};
+ assessmentCache.set(route,{profile:route.profile,legs:route.landscapeLegs,region:route.region,terrain:route.terrain,package:route.betaPackage,id:route.id,result});
+ return result;
 }
 export function landscapeStars(stars){return Number.isInteger(stars)&&stars>=1&&stars<=5?'★'.repeat(stars)+'☆'.repeat(5-stars):'—';}

@@ -16,21 +16,38 @@ export function inclineSeries(distance,sample,count=Math.max(2,Math.min(900,1+Ma
  });
 }
 const DUTCH_COAST=new Set(['hoek-f1','hoek-f1-molenslag-bypass']);
+const isCoast=r=>DUTCH_COAST.has(r.id)||r.betaPackage==='coast'||r.region==='Nederlandse kust';
+const isSella=r=>r.betaPackage==='sellaronda'||r.region==='Dolomieten'&&/sella|gardena|pordoi|campolongo/i.test(r.id??'');
+const isFrance=r=>r.betaPackage==='france'||r.region==='Franse Alpen';
+const isMarmotte=r=>isFrance(r)&&/marmotte/i.test(r.id??'');
+const isWorldRound=r=>r.originKey==='world-circuit'&&['circuit','collection'].includes(r.type)&&
+ !isCoast(r)&&!isSella(r)&&!isFrance(r);
 export const ROUTE_COLLECTIONS=Object.freeze([
- {id:'dutch-coast',name:'Nederlandse kust',matches:r=>DUTCH_COAST.has(r.id)||r.betaPackage==='coast'},
+ {id:'dutch-coast',name:'Nederlandse kuststrook',matches:isCoast},
+ {id:'sellaronda',name:'Sellaronda',matches:isSella},
+ {id:'marmotte',name:'La Marmotte',matches:isMarmotte},
+ {id:'france',name:'Franse Alpen',matches:isFrance},
+ {id:'world',name:'Wereld · rondes en combinaties',matches:isWorldRound},
  {id:'alps',name:'Alpen',matches:r=>['Dolomieten','Franse Alpen'].includes(r.region)||['sellaronda','france'].includes(r.betaPackage)},
- {id:'off-road',name:'Gravel en MTB',matches:r=>r.surface==='mixed'||r.surface==='trail'},
- {id:'sellaronda',name:'Sellaronda',matches:r=>r.betaPackage==='sellaronda'}
+ {id:'off-road',name:'Gravel en MTB',matches:r=>r.surface==='mixed'||r.surface==='trail'}
 ]);
-export function routeCollectionRows(routes,filters={}){
+export function routeCollectionRows(routes,filters={},filteredCandidates){
  // Facet counts reflect every other filter, not the current collection.
- const candidates=filterLibraryRoutes(routes,{...filters,collection:''});
+ const candidates=filteredCandidates??filterLibraryRoutes(routes,{...filters,collection:''});
  const hasMap=r=>r.map?.length>1||r.mapParts?.some(part=>part.length>1);
  return ROUTE_COLLECTIONS.map(({id,name,matches})=>{
   const all=routes.filter(matches), available=candidates.filter(matches);
   return {id,name,total:all.length,count:available.length,startableCount:available.filter(r=>r.startable!==false).length,representative:
    available.find(r=>r.startable!==false&&hasMap(r))??available.find(hasMap)??null};
  }).filter(x=>x.total>0||filters.collection===x.id);
+}
+const searchTextCache=new WeakMap();
+function routeSearchText(route){
+ if(!searchTextCache.has(route))searchTextCache.set(route,normalizeSearch([
+  route.name,route.description,route.region,...routeCountries(route).map(c=>ROUTE_COUNTRIES[c]),
+  ...landscapeAssessment(route).features
+ ].join(' ')));
+ return searchTextCache.get(route);
 }
 export function filterLibraryRoutes(routes,filters={}) {
  const q=normalizeSearch(filters.q).trim(), bounds=[
@@ -44,7 +61,7 @@ export function filterLibraryRoutes(routes,filters={}) {
   if(!matchesRouteCountry(r,filters.country))return false;
   if(filters.scenery){const stars=landscapeAssessment(r).stars;if(stars===null||stars<Number(filters.scenery))return false;}
   if(filters.collection&&(!collection||!collection.matches(r)))return false;
-  if(q && !normalizeSearch([r.name,r.description,r.region,...routeCountries(r).map(c=>ROUTE_COUNTRIES[c]),...landscapeAssessment(r).features].join(' ')).includes(q))return false;
+  if(q && !routeSearchText(r).includes(q))return false;
   for(const [key,minKey,maxKey,scale] of bounds){
    const min=num(filters[minKey]),max=num(filters[maxKey]),v=r[key];
    if(min!==null&&(!finite(min)||!finite(v)||v<min*scale))return false;
