@@ -52,7 +52,7 @@ function sculpt(T,kind){
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   g.computeVertexNormals();
-  if(kind==='shrub'||kind==='scrub'){
+  if(!['flower','post','reflector'].includes(kind)){
     const uv=[];
     for(let i=0;i<pos.length;i+=3){
       const x=pos[i],y=pos[i+1],z=pos[i+2];
@@ -69,14 +69,69 @@ function sculpt(T,kind){
   return g;
 }
 
-export function createRoadsideDetail(T,detail){
+function plantedSprays(T,kind){
+  const pos=[],uv=[],normals=[],indices=[],scale=kind==='scrub'?1.42:1;
+  for(let i=0;i<5;i++){
+    const angle=i*2.4,x=Math.cos(angle),z=Math.sin(angle),width=(i===0?1.82:1.26)*scale;
+    for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
+      const offset=i===0?0:.32*scale;
+      pos.push((u-.5)*width*x-offset*z,v*width*.84-.09*scale,(u-.5)*width*z+offset*x);
+      uv.push(u,v);
+      normals.push((2*u-1)*x*.6,.8,(2*u-1)*z*.6);
+    }
+    const a=4*i;
+    indices.push(a,a+1,a+2,a,a+2,a+3);
+  }
+  const g=new T.BufferGeometry();
+  for(const [name,data,size] of [['position',pos,3],['uv',uv,2],['normal',normals,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
+  g.setIndex(indices);
+  return g;
+}
+
+export function createRoadsideDetail(T,detail,{loadTexture}={}){
+  const maps=new Map(),pending=new Set(),bindings=[];
+  function request(kind){
+    if(maps.has(kind)||pending.has(kind)||(!loadTexture&&typeof document==='undefined'))return;
+    pending.add(kind);
+    const file='verge-'+kind+(kind==='bark'||kind==='normal'?'.jpg':'.webp');
+    const url=new URL('./'+file,import.meta.url).href;
+    const promise=loadTexture?loadTexture(url):new T.TextureLoader().loadAsync(url);
+    promise.then(map=>{
+      if(kind!=='normal')map.colorSpace=T.SRGBColorSpace;
+      map.anisotropy=4;
+      if(kind==='bark'||kind==='normal')map.wrapS=map.wrapT=T.RepeatWrapping;
+      if(kind==='grass'){map.offset.y=.06;map.repeat.y=.62;}
+      maps.set(kind,map);
+      if(detail>=90)refresh();
+    },()=>pending.delete(kind));
+  }
+  function bind(material,kind){
+    bindings.push({material,kind,original:material.map,color:material.color.clone()});
+    updateMap(bindings.at(-1));
+  }
+  function updateMap({material,kind,original,color}){
+    if(detail>=90)request(kind);
+    const active=detail>=90&&maps.has(kind);
+    material.map=active?maps.get(kind):original;
+    material.color.copy(color);
+    if(active&&kind==='grass')material.color.multiplyScalar(2.4);
+  }
+  function refresh(){bindings.forEach(updateMap);items.forEach(apply);}
+  function tier(value){return value>=90?2:value>=55?1:0;}
   const geometries=new Map(),materials=new Map(),items=[];
   let foliage;
   function apply(item){
     const {mesh,kind,geometry,material}=item;
     if(detail>=55){
       if(!geometries.has(kind))geometries.set(kind,sculpt(T,kind));
-      const key=material.uuid+':'+kind;
+      const plant=kind==='shrub'||kind==='scrub';
+      const rock=['rock','stone','cluster'].includes(kind);
+      if(plant&&detail>=90)request(kind);
+      if(rock&&detail>=90&&maps.has('rock'))request('normal');
+      const photo=detail>=90&&((plant&&maps.has(kind))||(rock&&maps.has('rock')));
+      const key=material.uuid+':'+kind+':'+photo;
+      const shape=photo&&plant?kind+'-photo':kind;
+      if(!geometries.has(shape))geometries.set(shape,plantedSprays(T,kind));
       if(!materials.has(key)){
         const finish=material.clone();
         finish.vertexColors=true;
@@ -87,9 +142,26 @@ export function createRoadsideDetail(T,detail){
         }
         if(kind==='stone')finish.color.setHex(0x827b6b);
         if(kind==='flower')finish.side=T.DoubleSide;
+        if(photo&&plant){
+          finish.map=maps.get(kind);
+          finish.alphaTest=.34;
+          finish.side=T.DoubleSide;
+          finish.vertexColors=false;
+          finish.flatShading=false;
+          finish.color.setScalar(material.color.r===1?2.45:1.28);
+        }else if(photo&&rock){
+          finish.map=maps.get('rock');
+          finish.color.lerp(new T.Color(0xffffff),.76);
+        }
         materials.set(key,finish);
       }
-      mesh.geometry=geometries.get(kind);
+      if(photo&&rock&&maps.has('normal')&&!materials.get(key).normalMap){
+        const finish=materials.get(key);
+        finish.normalMap=maps.get('normal');
+        finish.normalScale.set(.66,.66);
+        finish.needsUpdate=true;
+      }
+      mesh.geometry=geometries.get(shape);
       mesh.material=materials.get(key);
     }else{
       mesh.geometry=geometry;
@@ -98,15 +170,17 @@ export function createRoadsideDetail(T,detail){
     if(mesh.isInstancedMesh)mesh.boundingSphere=mesh.boundingBox=null;
   }
   return {
+    bind,
+    setRockMap(map){maps.set('rock',map);if(detail>=90)refresh();},
     add(mesh,kind='rock'){
       const item={mesh,kind,geometry:mesh.geometry,material:mesh.material};
       items.push(item);
       apply(item);
     },
     setDetail(value){
-      if((detail>=55)===(value>=55))return;
+      if(tier(detail)===tier(value))return;
       detail=value;
-      items.forEach(apply);
+      refresh();
     }
   };
 }

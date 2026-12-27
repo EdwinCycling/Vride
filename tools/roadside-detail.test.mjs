@@ -34,3 +34,32 @@ test('simple riders recover their lighter print and geometry after a detail chan
   }
   assert.equal(r.mesh.geometry,geometry);
 });
+
+test('photo assets load only at 90 and late arrivals respect slider reversal',async()=>{
+  const requests=[];
+  const detail=createRoadsideDetail(T,85,{loadTexture:url=>new Promise(resolve=>requests.push({url,resolve}))});
+  const basic=new T.Texture(),grass=new T.MeshStandardMaterial({map:basic});
+  detail.bind(grass,'grass');
+  const shrub=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial());
+  const rock=shrub.clone();
+  detail.add(shrub,'shrub');
+  detail.add(rock,'rock');
+  detail.setRockMap(new T.Texture());
+  const fallback=shrub.geometry;
+  assert.equal(requests.length,0);
+  detail.setDetail(90);
+  assert.equal(requests.length,3);
+  detail.setDetail(30);
+  for(const item of requests)item.resolve(new T.Texture());
+  await Promise.resolve();
+  assert.equal(grass.map,basic);
+  detail.setDetail(100);
+  assert.ok(rock.geometry.attributes.uv&&rock.material.normalMap);
+  assert.notEqual(grass.map,basic);
+  assert.equal(shrub.geometry.index.count,30);
+  detail.setDetail(85);
+  assert.equal(grass.map,basic);
+  assert.equal(shrub.geometry,fallback);
+  assert.equal(rock.material.normalMap,null);
+  assert.equal(requests.length,3);
+});

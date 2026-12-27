@@ -1820,7 +1820,7 @@
               <input id="graphicsDetailSetting" type="range" min="0" max="100" step="5" value="55" aria-label="Graphics detail" aria-describedby="graphicsDetailHelp">
               <div class="graphics-slider-endpoints" aria-hidden="true"><span>More FPS</span><span>More detail</span></div>
             </div>
-            <p class="device-note" id="graphicsDetailHelp">0–30: simple riders and trees. 35+: nearby 3D trees. 55+: detailed rocks and markers. 75+: highest rider detail up close.</p>
+            <p class="device-note" id="graphicsDetailHelp">0–30: simple riders and trees. 35+: nearby 3D trees. 55+: detailed rocks and markers. 75+: highest rider detail up close. 90+: photographic vegetation and rock textures.</p>
           </div>
           <div class="settings-group"><h3>Route feel</h3><label>Ride position <select id="lanePosition"><option value="left">Left</option><option value="center">Middle</option><option value="right">Right</option></select></label><label>Gradient realism <span><input id="hillsSetting" type="range" min="0" max="100" step="10" value="80"><strong id="hillsSettingValue">80%</strong></span></label><p class="device-note">Controls how much of the route gradient the trainer follows. Choose a terrain profile when you select Terrain Profile Route.</p></div>
           <div class="settings-group"><h3>Optional wind</h3><label>Wind strength <select id="windLevel"><option value="0">Off</option><option value="1" selected>Beaufort 1 · 3.6 km/h</option><option value="2">Beaufort 2 · 10.8 km/h</option><option value="3">Beaufort 3 · 18 km/h</option><option value="4">Beaufort 4 · 25.2 km/h</option><option value="5">Beaufort 5 · 36 km/h</option><option value="6">Beaufort 6 · 43.2 km/h</option><option value="7">Beaufort 7 · 54 km/h</option></select></label><label class="world-wind-compass">Wind from compass <select id="windCompass"><option value="north">North</option><option value="east">East</option><option value="south">South</option><option value="west">West</option><option value="random">Random compass direction</option></select></label><p class="device-note">Wind follows this compass direction projected against the heading on every route. The canyon keeps its fixed headwind.</p></div>
@@ -2005,7 +2005,7 @@
   <span id="loadingStage">The landscape is being prepared for your ride</span>
 </div>
 
-<script src="/i18n.js?v=31"></script>
+<script src="/i18n.js?v=32"></script>
 <script>
 (() => {
   const box = document.getElementById('loading');
@@ -2095,7 +2095,7 @@ import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './asset
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife } from './assets/ride-roadside-life.js?v=15';
+import { createRoadsideLife } from './assets/ride-roadside-life.js?v=16';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=3';
@@ -2167,8 +2167,8 @@ import {softenTuscanGatewayEscarpment} from './assets/tuscan-gateway-escarpment.
 import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs';
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
-import { createRoadsideDetail } from './assets/roadside-detail.mjs?v=2';
-import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=6';
+import { createRoadsideDetail } from './assets/roadside-detail.mjs?v=3';
+import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=7';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=5';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -2521,7 +2521,7 @@ $('c').addEventListener('webglcontextlost', e => {
 
 const scene = new THREE.Scene();
 let roadsideLife=null;
-const nearTreeLOD=createNearTreeLayer(THREE,scene,{canvas2d,detail:new URLSearchParams(location.search).get('theme')==='christmas'?0:settings.graphicsDetail,shadows:activeGraphicsProfile.treeShadowsEnabled});
+const nearTreeLOD=createNearTreeLayer(THREE,scene,{canvas2d,bindBark:roadsideDetail.bind,detail:new URLSearchParams(location.search).get('theme')==='christmas'?0:settings.graphicsDetail,shadows:activeGraphicsProfile.treeShadowsEnabled});
 const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.05, 9000);
 scene.add(camera);
 const CAMERA_VIEWS = [
@@ -4504,6 +4504,7 @@ function speckleTex(size, base, spread, count) {
   return t;
 }
 const rockMap = imgTex(imgRock, true);
+roadsideDetail.setRockMap(rockMap);
 const stelvioLimestone=WORLD_ROUTE&&!XMAS?buildStelvioLimestoneMask(worldRouteSamples):null;
 const worldTerrainCut={value:new THREE.Vector3(0,0,0)};
 const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: imgTex(imgGrass, true), normalMap: imgTex(imgGrassN), roughness: 1 });
@@ -6648,7 +6649,9 @@ const tuftGeo = (() => {
   for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);    // light it like the ground it grows from
   return g;
 })();
-const grassMat = new THREE.MeshStandardMaterial({ map: grassTex(), side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1 });
+const simpleGrassMap=grassTex();
+const grassMat = new THREE.MeshStandardMaterial({ map: simpleGrassMap, side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1 });
+roadsideDetail.bind(grassMat,'grass');
 grassMat.onBeforeCompile = s => {
   s.uniforms.uTime = uTime;
   s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -6896,7 +6899,8 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
   geo.setAttribute('aTall', new THREE.InstancedBufferAttribute(tall, 1));
   geo.setAttribute('color', new THREE.InstancedBufferAttribute(tint, 3));
   geo.instanceCount = COUNT;
-  const mat = new THREE.MeshStandardMaterial({ map: grassMat.map, side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1, vertexColors: true });
+  const mat = new THREE.MeshStandardMaterial({ map: simpleGrassMap, side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1, vertexColors: true });
+  roadsideDetail.bind(mat,'grass');
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uTime, uField: { value: field }, uSpiralField:{value:spiralMeadowField}, uNativeValleyField:{value:valleyMeadowField}, uNativeValleyEnabled:{value:nativeValleyTerrain?1:0}, uNativeLeckField:{value:leckMeadowField},uNativeLeckEnabled:{value:nativeLeckTerrain?1:0}, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
     s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; uniform sampler2D uSpiralField; uniform sampler2D uNativeValleyField; uniform float uNativeValleyEnabled; uniform sampler2D uNativeLeckField; uniform float uNativeLeckEnabled; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
@@ -7265,6 +7269,7 @@ reportBootProgress('trees', 84, 'Planting trees');
     return t;
   })();
   const treeGroups = new Map(), trunkMat = new THREE.MeshStandardMaterial({ map: barkTexture, color: 0xbcae9a, roughness: 0.96 });
+  roadsideDetail.bind(trunkMat,'bark');
   for (const spot of spots) {
     const key = WORLD_ROUTE ? `${Math.floor(spot[0]/300)},${Math.floor(spot[2]/300)}` : 'all';
     if (!treeGroups.has(key)) treeGroups.set(key, []); treeGroups.get(key).push(spot);
