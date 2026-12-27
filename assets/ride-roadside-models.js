@@ -77,7 +77,49 @@ export function createDetailedRoadsideModels(T,loaded){
       await compile;if(!canCompile()||!stageActor(key,renderer,camera,targetScene,target,canCompile))return false;prepared.add(id);return true;
     }).catch(()=>false).finally(()=>preparing.delete(id));preparing.set(id,promise);return promise;
   }
-  function mount(key){const actor=warmActors.get(key);if(actor){warmActors.delete(key);return actor;}return createActor(key);}
+  // Keep the original shared GLB materials for lower settings and for eyes and beaks.
+  const surfaces=new Map(),patterns=new Map();
+  function pattern(fur){
+    if(patterns.has(fur))return patterns.get(fur);
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=512;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#b8afa4';ctx.fillRect(0,0,512,512);
+    let seed=315;
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    for(let i=0;i<(fur?19500:1400);i++){
+      const x=rand()*512,y=rand()*512,v=Math.floor(60+194*rand());
+      ctx.strokeStyle='rgba('+v+','+v+','+v+',.74)';
+      ctx.lineWidth=fur?1.4:2;
+      ctx.beginPath();ctx.moveTo(x,y);
+      if(fur)ctx.lineTo(x+rand()*7-3.5,y+5+rand()*12);
+      else ctx.quadraticCurveTo(x+8,y+13,x+16,y);
+      ctx.stroke();
+    }
+    const map=new T.CanvasTexture(canvas);
+    map.flipY=false;map.wrapS=map.wrapT=T.RepeatWrapping;
+    patterns.set(fur,map);
+    return map;
+  }
+  function finishWildlife(body,key){
+    const fur=key==='hare';
+    body.traverse(o=>{
+      if(!o.isMesh||!o.geometry.attributes.uv||!['Agouti','Pale belly and tail','Crown and mantle','Warm pale breast','Flight feathers'].includes(o.material?.name))return;
+      const source=o.material;
+      if(!surfaces.has(source)){
+        const finish=source.clone();
+        finish.map=pattern(fur);
+        finish.color.multiplyScalar(1.46);
+        finish.roughness=.97;
+        surfaces.set(source,finish);
+      }
+      o.material=surfaces.get(source);
+    });
+  }
+  function mount(key,detail=0){const actor=warmActors.get(key);if(actor){warmActors.delete(key);return actor;}const fresh=createActor(key);
+    if(fresh&&detail>=90&&typeof document!=='undefined'&&['hare','buzzard','kestrel'].includes(key))finishWildlife(fresh.body,key);
+    return fresh;
+  }
   function createActor(key){
     const e=templates.get(key);
     if(!e){request(key);return null;}

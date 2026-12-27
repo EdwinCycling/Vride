@@ -1,8 +1,8 @@
 const CACHE = 'icsa-shell-v371';
 const SHELL = [
-  '/assets/roadside-detail.mjs?v=2', '/assets/roadside-sculpt.mjs?v=2',
+  '/assets/roadside-detail.mjs?v=3', '/assets/roadside-sculpt.mjs?v=2',
   '/assets/landscape-sky.js?v=4',
-  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=31', '/locales.json?v=38',
+  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=32', '/locales.json?v=39',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
   '/assets/ride-time-scene.js?v=10', '/assets/ride-time.js?v=5',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
@@ -408,7 +408,7 @@ const SHELL = [
   '/assets/world-landscape-art.js?v=4',
   '/assets/landscape-habitats.js?v=4',
   '/assets/near-tree-lod.mjs',
-  '/assets/near-tree-lod.mjs?v=6',
+  '/assets/near-tree-lod.mjs?v=7',
   '/assets/world-landscape-art.js?v=5',
   '/assets/near-tree-pine-spray.png',
   '/assets/near-tree-broadleaf-spray.png',
@@ -471,6 +471,7 @@ const SHELL = [
   '/assets/ride-roadside-life.js?v=12',
   '/assets/ride-roadside-life.js?v=13',
   '/assets/ride-roadside-life.js?v=14',
+  '/assets/ride-roadside-life.js?v=16', '/assets/ride-roadside-models.js?v=8',
   '/assets/ride-roadside-life.js?v=15', '/assets/sheep-visual-kit.mjs?v=2',
   '/assets/roadside-human-lod.mjs?v=2',
   '/assets/sheep-visual-kit.mjs?v=1',

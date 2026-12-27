@@ -1,4 +1,4 @@
-import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=7';
+import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=8';
 import { HUMAN_MODEL_KEYS,humanLodPolicy,selectNearbyHumans } from './roadside-human-lod.mjs?v=2';
 import { createSheepVisualKit, packed } from './sheep-visual-kit.mjs?v=2';
 import { crossingCandidates, validateWildlifeCrossing, wildlifeCrossingPose, wildlifeFlyoverPose, WILDLIFE_CROSSING, WILDLIFE_FLYOVER_SECONDS } from './ride-wildlife-crossing.js?v=2';
@@ -249,7 +249,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       }
       if(!spot)continue;
       const key=feed?'feed':bird?(i%2===0?'buzzard':'kestrel'):wildlife?plan.species==='hare'?'hare':null:((i+(plan.kind==='feed'?1:plan.cell))%2===0?'clap':'wave');
-      const richer=wildlife&&key&&detail>=55&&i<3?detailed.mount(key):null;
+      const richer=wildlife&&key&&detail>=55&&i<3?detailed.mount(key,detail):null;
       const seed=rideId+':'+plan.cell+':'+i;const actor=wildlife?(richer??animal(seed,plan.species)):humanActor(seed,feed,key);
       actor.body.position.set(spot.x,spot.y,spot.z);actor.body.rotation.y=spot.yaw;
       group.add(actor.body);actors.push({...actor,spot,at,bird,kestrel:!!richer&&key==='kestrel',usesGround:wildlife&&!bird,feed,wave:r()*6.28});
@@ -296,7 +296,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
             if(!surface)continue;
             const species=plan.type==='bird'?'bird':'hare';
             if(species==='bird' && ![0,.25,.5,.75,1].every(phase=>wildlifeFlyoverPose(plan,phase,{roadAt,groundAt,position})))continue;
-            const actor=(detail>=55?detailed.mount(species==='bird'?'kestrel':'hare'):null)??animal(plan.key,species);
+            const actor=(detail>=55?detailed.mount(species==='bird'?'kestrel':'hare',detail):null)??animal(plan.key,species);
             actor.body.name=species==='bird'?'Visual bird flyover':'Visual hare crossing';root.add(actor.body);
             seenCrossings.add(plan.key);activeCrossing={actor,plan,surface,start:time};break;
           }
