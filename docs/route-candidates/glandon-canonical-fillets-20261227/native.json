@@ -1,0 +1,350 @@
+[
+  {
+    "station": 15155.783897605937,
+    "corner": 15169.783897605937,
+    "composer": true,
+    "contextLost": false,
+    "camera": [
+      -3945.352750614483,
+      1501.8404101049628,
+      -8302.427096396827
+    ],
+    "quaternion": [
+      0.010477492461518427,
+      0.980087922755211,
+      -0.05380667587653521,
+      0.1908473930977619
+    ],
+    "plan": null,
+    "structure": null,
+    "rails": {
+      "panels": 335,
+      "posts": 390,
+      "omitted": 166,
+      "proposed": 335
+    },
+    "roof": {
+      "retained": 0,
+      "suppressed": 18,
+      "names": [],
+      "sideGuard": {
+        "sideChecked": 0,
+        "sideRejected": 0,
+        "marginM": 0.1,
+        "maxSampleStepM": 0.1
+      },
+      "openRoad": null,
+      "openRoadSuppressed": 0
+    },
+    "road": {
+      "checks": 51,
+      "misses": 0,
+      "error": 2.2737367544323206e-13,
+      "center": 0.9591197136378378,
+      "terrainAbove": 0,
+      "landChecks": 136,
+      "landMissing": 0,
+      "landStep": 1.143811465700992
+    },
+    "length": 19934.37,
+    "ascent": 1480.3,
+    "grade": 9.600307751886064,
+    "elevation": 1501.5999755859375,
+    "errors": [],
+    "direction": "F",
+    "enabled": 0
+  },
+  {
+    "station": 15155.783897605937,
+    "corner": 15169.783897605937,
+    "composer": true,
+    "contextLost": false,
+    "camera": [
+      -3945.352750614483,
+      1501.8404101049628,
+      -8302.427096396827
+    ],
+    "quaternion": [
+      0.01047749246151593,
+      0.9800879227552174,
+      -0.05380667587653142,
+      0.19084739309773108
+    ],
+    "plan": {
+      "checked": 238,
+      "accepted": 56,
+      "sharpAccepted": 12,
+      "sharpUnresolved": 50,
+      "minR": 7.084329239721581,
+      "maxShift": 0.7273207501229153,
+      "maxLocalCurvature": 0.14115662417170502,
+      "rawRows": 2493,
+      "renderRows": 2829,
+      "horizontalLengthDeltaM": -6.699021133455972,
+      "protection": {
+        "steep": 440,
+        "water": 0,
+        "tunnel": 0,
+        "bridgeRoof": 80,
+        "protectedRows": 2437,
+        "structurePasses": 1,
+        "bridgeMismatch": 0,
+        "roofMismatch": 0,
+        "tunnelMismatch": 0
+      },
+      "envelope": {
+        "pavement": {
+          "width": 3.5,
+          "quads": 2828,
+          "checkedPairs": 3652,
+          "flipped": 0,
+          "changedFlipped": 0,
+          "overlaps": 0,
+          "changedOverlaps": 0,
+          "maxOverlap": 0,
+          "minWidth": 6.999999999996698,
+          "maxWidth": 7.000000000003055
+        },
+        "shoulder": {
+          "width": 4.05,
+          "quads": 2828,
+          "checkedPairs": 3783,
+          "flipped": 0,
+          "changedFlipped": 0,
+          "overlaps": 0,
+          "changedOverlaps": 0,
+          "maxOverlap": 0,
+          "minWidth": 8.099999999997031,
+          "maxWidth": 8.100000000003016
+        },
+        "excluded": 2437,
+        "passes": 1
+      },
+      "laneContact": {
+        "checks": 7530,
+        "missing": 0,
+        "allChecks": 42420,
+        "allMissing": 0
+      },
+      "sourceProfileUnchanged": true
+    },
+    "structure": {
+      "rawBridgeRows": 60,
+      "renderBridgeRows": 60,
+      "rawRoofRows": 20,
+      "renderRoofRows": 20,
+      "unmappedBridgeRows": 0,
+      "unmappedRoofRows": 0
+    },
+    "rails": {
+      "panels": 335,
+      "posts": 390,
+      "omitted": 166,
+      "proposed": 335
+    },
+    "roof": {
+      "retained": 0,
+      "suppressed": 18,
+      "names": [],
+      "sideGuard": {
+        "sideChecked": 0,
+        "sideRejected": 0,
+        "marginM": 0.1,
+        "maxSampleStepM": 0.1
+      },
+      "openRoad": null,
+      "openRoadSuppressed": 0
+    },
+    "road": {
+      "checks": 51,
+      "misses": 0,
+      "error": 2.2737367544323206e-13,
+      "center": 0,
+      "terrainAbove": 0,
+      "landChecks": 136,
+      "landMissing": 0,
+      "landStep": 1.1460745541442066
+    },
+    "length": 19934.37,
+    "ascent": 1480.3,
+    "grade": 9.600307751886064,
+    "elevation": 1501.5999755859375,
+    "errors": [],
+    "direction": "F",
+    "enabled": 1
+  },
+  {
+    "station": 4750.5861023940615,
+    "corner": 4764.5861023940615,
+    "composer": true,
+    "contextLost": false,
+    "camera": [
+      -3956.4660906391655,
+      1504.5246248746337,
+      -8282.05493292802
+    ],
+    "quaternion": [
+      -0.054558057253150584,
+      -0.3153972171638575,
+      -0.018166353715795988,
+      0.9472159190948647
+    ],
+    "plan": null,
+    "structure": null,
+    "rails": {
+      "panels": 335,
+      "posts": 390,
+      "omitted": 166,
+      "proposed": 335
+    },
+    "roof": {
+      "retained": 0,
+      "suppressed": 18,
+      "names": [],
+      "sideGuard": {
+        "sideChecked": 0,
+        "sideRejected": 0,
+        "marginM": 0.1,
+        "maxSampleStepM": 0.1
+      },
+      "openRoad": null,
+      "openRoadSuppressed": 0
+    },
+    "road": {
+      "checks": 51,
+      "misses": 0,
+      "error": 2.2737367544323206e-13,
+      "center": 0.9591197136473242,
+      "terrainAbove": 0,
+      "landChecks": 136,
+      "landMissing": 0,
+      "landStep": 1.1524386228009007
+    },
+    "length": 19934.37,
+    "ascent": 39.2,
+    "grade": -9.6003077518862,
+    "elevation": 1501.599975585934,
+    "errors": [],
+    "direction": "R",
+    "enabled": 0
+  },
+  {
+    "station": 4750.5861023940615,
+    "corner": 4764.5861023940615,
+    "composer": true,
+    "contextLost": false,
+    "camera": [
+      -3956.4660906391655,
+      1504.5246248746337,
+      -8282.05493292802
+    ],
+    "quaternion": [
+      -0.054630254484510234,
+      -0.31459949544370996,
+      -0.01813937543313865,
+      0.9474775225937639
+    ],
+    "plan": {
+      "checked": 238,
+      "accepted": 56,
+      "sharpAccepted": 12,
+      "sharpUnresolved": 50,
+      "minR": 7.084329239721581,
+      "maxShift": 0.727320750123295,
+      "maxLocalCurvature": 0.14115662417170502,
+      "rawRows": 2493,
+      "renderRows": 2829,
+      "horizontalLengthDeltaM": -6.699021133452334,
+      "protection": {
+        "steep": 440,
+        "water": 0,
+        "tunnel": 0,
+        "bridgeRoof": 80,
+        "protectedRows": 2437,
+        "structurePasses": 1,
+        "bridgeMismatch": 0,
+        "roofMismatch": 0,
+        "tunnelMismatch": 0
+      },
+      "envelope": {
+        "pavement": {
+          "width": 3.5,
+          "quads": 2828,
+          "checkedPairs": 3652,
+          "flipped": 0,
+          "changedFlipped": 0,
+          "overlaps": 0,
+          "changedOverlaps": 0,
+          "maxOverlap": 0,
+          "minWidth": 6.999999999996698,
+          "maxWidth": 7.000000000003055
+        },
+        "shoulder": {
+          "width": 4.05,
+          "quads": 2828,
+          "checkedPairs": 3783,
+          "flipped": 0,
+          "changedFlipped": 0,
+          "overlaps": 0,
+          "changedOverlaps": 0,
+          "maxOverlap": 0,
+          "minWidth": 8.099999999997031,
+          "maxWidth": 8.100000000003016
+        },
+        "excluded": 2437,
+        "passes": 1
+      },
+      "laneContact": {
+        "checks": 7530,
+        "missing": 0,
+        "allChecks": 42420,
+        "allMissing": 0
+      },
+      "sourceProfileUnchanged": true
+    },
+    "structure": {
+      "rawBridgeRows": 60,
+      "renderBridgeRows": 60,
+      "rawRoofRows": 20,
+      "renderRoofRows": 20,
+      "unmappedBridgeRows": 0,
+      "unmappedRoofRows": 0
+    },
+    "rails": {
+      "panels": 335,
+      "posts": 390,
+      "omitted": 166,
+      "proposed": 335
+    },
+    "roof": {
+      "retained": 0,
+      "suppressed": 18,
+      "names": [],
+      "sideGuard": {
+        "sideChecked": 0,
+        "sideRejected": 0,
+        "marginM": 0.1,
+        "maxSampleStepM": 0.1
+      },
+      "openRoad": null,
+      "openRoadSuppressed": 0
+    },
+    "road": {
+      "checks": 51,
+      "misses": 0,
+      "error": 2.2737367544323206e-13,
+      "center": 0,
+      "terrainAbove": 0,
+      "landChecks": 136,
+      "landMissing": 0,
+      "landStep": 1.1465323699846977
+    },
+    "length": 19934.37,
+    "ascent": 39.2,
+    "grade": -9.6003077518862,
+    "elevation": 1501.599975585934,
+    "errors": [],
+    "direction": "R",
+    "enabled": 1
+  }
+]
