@@ -44,20 +44,20 @@ export function planSimulatedDownhillShoulderFill({points,rights,rows,ground,bri
   if(clearFootprint(index,anchors,[a,b,toeA],{allLevels:true})&&clearFootprint(index,anchors,[b,toeB,toeA],{allLevels:true}))return {toeA,toeB,reachA:wa*scale,reachB:wb*scale,topA:a,topB:b};
  }return null;
 }
-export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters,stationAtRow=i=>i/(points.length-1)*lengthMeters,{loop=false}={}){
+export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters,stationAtRow=i=>i/(points.length-1)*lengthMeters,{loop=false,shoulderAtRow=null,narrowProtectedAtRow=null}={}){
  const result={left:new Float32Array(points.length),right:new Float32Array(points.length)};
  for(const [name,sign] of [['left',-1],['right',1]]){
   const widths=result[name];
   for(let i=0;i<points.length;i++){
-   const p=points[i],r=rights[i],x=p.x+r.x*sign*4.05,z=p.z+r.z*sign*4.05;
+   const p=points[i],r=rights[i],base=shoulderAtRow?.(i)??4.05,x=p.x+r.x*sign*base,z=p.z+r.z*sign*base;
    const rise=Math.max(0,ground(x,z)-p.y);
-   let width=4.05+Math.min(14,rise*1.35);
+   let width=base+(narrowProtectedAtRow?.(i)?0:Math.min(14,rise*1.35));
    const station=stationAtRow(i);
-   while(width>4.06){
+   while(width>base+.01){
     const near=nearest(p.x+r.x*sign*width,p.z+r.z*sign*width,width+2);
     const gap=near?Math.abs(near.segmentProgressMeters-station):Infinity;
     if(!near||(loop?Math.min(gap,Math.abs(lengthMeters-gap)):gap)<40||near.d>width*.90)break;
-    width=Math.max(4.05,width*.72);
+    width=Math.max(base,width*.72);
    }
    widths[i]=width;
   }
@@ -136,16 +136,16 @@ export function simulatedCutRimTriangles(innerA,innerB,outerA,outerB,ground,grid
  const parts=simulatedCutRimSections(innerA,innerB,outerA,outerB,ground,grid);
  return [[innerA,innerB,outerA],...parts.map(([,,a,b])=>[innerB,b,a])];
 }
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null}={}){
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null,shoulderAtRow=null,pavementAtRow=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
- const outer=4.05,inner=3.48,edge=(i,offset)=>({
+ const outer=4.05,inner=3.48,outerAt=i=>shoulderAtRow?.(i)??outer,innerAt=i=>pavementAtRow?pavementAtRow(i)-.02:inner,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
  });
- const rim=(i,side)=>edge(i,side*(side<0?(widths?.left[i]??outer):(widths?.right[i]??outer)));
+ const rim=(i,side)=>edge(i,side*(side<0?(widths?.left[i]??outerAt(i)):(widths?.right[i]??outerAt(i))));
  const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
  const tunnel=new Uint8Array(points.length);
  for(let i=0;i<points.length;i++){
-  const a=edge(i,-outer),b=edge(i,outer);
+  const a=edge(i,-outerAt(i)),b=edge(i,outerAt(i));
   if(ground(a.x,a.z)>a.y+6&&ground(b.x,b.z)>b.y+6)tunnel[i]=1;
  }
  // A covered section needs a sustained depth on both sides.
@@ -225,9 +225,9 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
   }
   for(let i=start;i<end;i++){
    for(const side of [-1,1]){
-    const fill=downhillFill?.(i,side)??null,a=fill?.toeA??rim(i,side),b=fill?.toeB??rim(i+1,side),ia=edge(i,side*inner),ib=edge(i+1,side*inner);
+    const fill=downhillFill?.(i,side)??null,a=fill?.toeA??rim(i,side),b=fill?.toeB??rim(i+1,side),ia=edge(i,side*innerAt(i)),ib=edge(i+1,side*innerAt(i+1));
     if(fill)derivedFillCount++;
-    const ba=edge(i,side*outer),bb=edge(i+1,side*outer);
+    const ba=edge(i,side*outerAt(i)),bb=edge(i+1,side*outerAt(i+1));
     quad('shoulder',{...ia,y:ia.y-.012},{...ib,y:ib.y-.012},{...ba,y:ba.y-.07},{...bb,y:bb.y-.07});
     for(let n=0;n<3;n++){
      const t0=n/3,t1=(n+1)/3,p0=lerp(ba,a,t0),q0=lerp(bb,b,t0),p1=lerp(ba,a,t1),q1=lerp(bb,b,t1);
@@ -252,7 +252,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{rockMap
    if(confirmedRoofs&&tunnel[i]&&tunnel[i+1]&&!sourceRoof)suppressedRoofRows++;
    if(tunnel[i]&&tunnel[i+1]&&openRoadSpans?.[i])openRoadSuppressedRoofs++;
    if(tunnel[i]&&tunnel[i+1]&&!openRoadSpans?.[i]&&(!confirmedRoofs||sourceRoof)){
-    const a=edge(i,-outer),b=edge(i,outer),c=edge(i+1,-outer),d=edge(i+1,outer);
+    const a=edge(i,-outerAt(i)),b=edge(i,outerAt(i)),c=edge(i+1,-outerAt(i+1)),d=edge(i+1,outerAt(i+1));
     for(const p of [a,b,c,d])p.y+=4.8;
     quad('roof',a,c,b,d);tunnelCount++;
     if(sourceRoof){

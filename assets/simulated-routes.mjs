@@ -1,3 +1,4 @@
+import {coastRevisionSpec,applyCoastRevision,coastRevisionRuntime} from './simulated-coast-prinsenweg-source.mjs';
 import {inclineSeries} from './route-library-data.mjs';
 import {isSimulatedLoopId,closeSimulatedLoop,periodicStation} from './simulated-loop.mjs?v=1';
 import {SIMULATED_EXTRA_ROUTES,simulatedExtraRoute,simulatedClimbParts,simulatedClimbPart} from './simulated-route-catalogue.mjs';
@@ -156,9 +157,9 @@ function extraEntry(spec,index){
 }
 export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
  if(!ID.test(id))throw Error('Onbekende simulatieroute');
- const index=validateSimulatedIndex(await json('index.json',fetcher)), spec=simulatedExtraRoute(id),part=simulatedClimbPart(id,index);
+ const index=validateSimulatedIndex(await json('index.json',fetcher)), spec=simulatedExtraRoute(id),part=simulatedClimbPart(id,index),revision=coastRevisionSpec(id);
 
- const entry=spec??index.routes.find(r=>r.id===(part?.parentId??id));
+ const entry=spec??index.routes.find(r=>r.id===(revision?.baseId??part?.parentId??id));
  if(!entry)throw Error('Onbekende simulatieroute');
  const region=await json(entry.region+'.json',fetcher);
  if(region.schema!=='vride.simulated-terrain.v1'||region.step!==60||region.terrainScale!==1
@@ -174,6 +175,7 @@ export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
 
  }else {
   road=roadFromRegion(region,entry.id);if(road.length!==entry.count)throw Error('Onvolledige simulatieroute');
+  if(revision){({road,simulation}=applyCoastRevision(road,entry,id,revision));}
   if(part){
    road=cropRouteParts([road],part.from,part.to,(a,b)=>Math.hypot(b[0]-a[0],b[2]-a[2]))[0];
    const {distanceMeters,ascentMeters}=partProfile(entry,part);
@@ -195,6 +197,14 @@ export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
  const real={name:simulation.name,simulation,loop,loopSeam:closed?.seam??null,size:region.cells*region.step,cells:region.cells,road,stations,climbs,terrainOriginEPSG2154,terrainOriginEPSG28992,terrainOriginEPSG25832,h:heights,
 
   osm:emptyOSM(),credit:'Virtuele route · Copernicus DEM · kaartbronnen in routebibliotheek'};
+ if(revision){
+  real.coastRevision=coastRevisionRuntime(revision,stations);
+  const n=unpack(entry.displayProfile,2).length,raw=new Uint8Array(n*2),view=new DataView(raw.buffer);let maxGrade=0;
+  for(let i=0;i<n;i++)view.setInt16(i*2,Math.round(stations.elevationAt(i/(n-1)*stations.lengthM)*10),true);
+  simulation.displayProfile=btoa(String.fromCharCode(...raw));
+  for(let i=0;i<road.length;i++)maxGrade=Math.max(maxGrade,stations.gradeAt(stations.stationAtRow(i)));
+  simulation.maxGrade=Number(maxGrade.toFixed(2));
+ }
  real.wood=()=>false;
  return real;
 }

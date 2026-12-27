@@ -139,11 +139,11 @@ export function alpineRetainingProfile(t,phase,strength){
   const envelope=Math.sin(Math.PI*t);
   return t+Math.min(1,strength)*envelope*(.052*Math.sin(Math.PI*4*t+phase)+.014*Math.sin(Math.PI*2*t-phase*.65));
 }
-function sidesAt(p,groundHeight,index) {
+function sidesAt(p,groundHeight,index,pavementAtStation=null) {
  // The 9 m athletics track needs its own full-width skirt; ordinary road/Alpine geometry retains its existing 7 m envelope.
  return [-1,1].map(side=>{
    // The narrow MTB approach follows its own rough, asymmetric dirt edge instead of the road-width skirt.
-   const halfWidth=p.kind==='trail'?trailEdgeWidths(p.segmentProgressMeters)[side>0?0:1]+.15:p.kind==='track'?4.65:3.65;
+   const halfWidth=pavementAtStation?pavementAtStation(p.segmentProgressMeters)+.10:p.kind==='trail'?trailEdgeWidths(p.segmentProgressMeters)[side>0?0:1]+.15:p.kind==='track'?4.65:3.65;
    const top=p.y+.015, edge=offset(p,side*halfWidth,top);
    const gap=top-groundHeight(edge.x,edge.z);
    // Broaden only the deep upper-Alpine faces. Keep the nose tucked into
@@ -193,7 +193,7 @@ function sidesAt(p,groundHeight,index) {
  });
 }
 
-export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVisible=()=>true,additionalIds=[],minGapOverrides={},subMeterContactIds=[],acceptedCrossings=[],bayPienzaReview=false,dryLandAt=null}) {
+export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVisible=()=>true,additionalIds=[],minGapOverrides={},subMeterContactIds=[],acceptedCrossings=[],bayPienzaReview=false,dryLandAt=null,pavementAtStation=null}) {
  const accepted=acceptedCrossings.filter(acceptedBridge),approachRanges=bridgeApproachRanges(accepted,bayPienzaReview);
  const earthAllowed=(p,q)=>pavementVisible(p,q)&&!accepted.some(v=>p.segmentId===v.segmentId&&p.segmentProgressMeters>=v.from&&q.segmentProgressMeters<=v.to);
  const result=[],extraIds=new Set(additionalIds),subMeterIds=new Set(subMeterContactIds);
@@ -201,7 +201,7 @@ export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVis
  const finish=()=>{
   if(points.length<2){points=[];return;}
   const baseMinGap=Math.max(subMeterIds.has(activeId)?.15:.4,Number(minGapOverrides[activeId])||.4),lowGapRanges=REPORTED_LOW_GAPS.get(activeId)??[];
-  const plan=points.map(p=>sidesAt(p,groundHeight,index));
+  const plan=points.map(p=>sidesAt(p,groundHeight,index,pavementAtStation));
   for(let start=0; start<points.length-1;start+=100){
     const verts=[],uv=[],indices=[],stoneWeights=[],vertexIds=new Map();
     const midpointCache=new WeakMap();
