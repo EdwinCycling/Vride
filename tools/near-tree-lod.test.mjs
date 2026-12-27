@@ -22,3 +22,15 @@ test('new automatic close-tree policy holds separate cypress assets until existi
 test('failed program-only warmup is a bounded false result and never mounts visible trees',async()=>{const {l}=farTrees(30),camera=new THREE.PerspectiveCamera();let calls=0;const renderer={compileAsync(){calls++;return Promise.reject(Error('unsupported shader warmup'));}};assert.equal(await l.preparePrograms(renderer,camera,35),false);assert.equal(await l.preparePrograms(renderer,camera,60),false);assert.equal(calls,1);assert.equal(l.group.children.length,0);l.dispose();});
 
 test('composer program warmup uses the actual target and restores the previous renderer target',async()=>{const {l,scene}=farTrees(30),camera=new THREE.PerspectiveCamera(),target={name:'composer input'},old={name:'previous target'},calls=[];let current=old;const renderer={getRenderTarget:()=>current,setRenderTarget:t=>{current=t;},async compileAsync(group,c,lights){calls.push(current);assert.equal(c,camera);assert.equal(lights,scene);}};assert.equal(await l.preparePrograms(renderer,camera,60,target),true);assert.deepEqual(calls,[target]);assert.equal(current,old);assert.equal(await l.preparePrograms(renderer,camera,60,target),true);assert.equal(calls.length,1);l.dispose();});
+
+test('foliage keeps shaded bases and brighter tips across both spray species',()=>{
+  for(const kind of ['pine','broadleaf']){
+    const {crown,trunk}=buildNearTreeGeometry(THREE,kind,0);
+    const colors=crown.attributes.color;
+    for(let i=0;i<colors.count;i+=6){
+      assert.ok(colors.getY(i+4)>colors.getY(i));
+    }
+    crown.dispose();
+    trunk.dispose();
+  }
+});

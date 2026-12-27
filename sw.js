@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v364';
+const CACHE = 'icsa-shell-v365';
 const SHELL = [
   '/assets/landscape-sky.js?v=4',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=30', '/locales.json?v=37',
@@ -242,7 +242,7 @@ const SHELL = [
   '/assets/ride-climb-detail.css?v=2',
   '/assets/ride-climb-detail.js?v=4',
   '/assets/bicycle-dimensions.js?v=1',
-  '/assets/rider-studio.js?v=3',
+  '/assets/rider-studio.js?v=4',
   '/',
   '/index.html',
   '/ride.html',
@@ -399,7 +399,7 @@ const SHELL = [
   '/assets/world-landscape-art.js?v=4',
   '/assets/landscape-habitats.js?v=4',
   '/assets/near-tree-lod.mjs',
-  '/assets/near-tree-lod.mjs?v=4',
+  '/assets/near-tree-lod.mjs?v=5',
   '/assets/world-landscape-art.js?v=5',
   '/assets/near-tree-pine-spray.png',
   '/assets/near-tree-broadleaf-spray.png',

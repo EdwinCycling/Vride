@@ -20,10 +20,12 @@ const B={frame:0,body:1,steer:2,crank:3,rear:4,front:5,leg:[{thigh:6,shin:7,shoe
 const glyph={V:['10001','10001','10001','10001','01010','01010','00100'],R:['11110','10001','10001','11110','10100','10010','10001'],I:['111','010','010','010','010','010','111'],D:['11110','10001','10001','10001','10001','10001','11110'],E:['11111','10000','10000','11110','10000','10000','11111'],C:['01111','10000','10000','10000','10000','10000','01111'],L:['10000','10000','10000','10000','10000','10000','11111'],U:['10001','10001','10001','10001','10001','10001','01110'],B:['11110','10001','10001','11110','10001','10001','11110']};
 function kitMark(text,u,v,width,height){if(Math.abs(u)>width*.52||Math.abs(v)>height*.51)return 0;let x=(u/width+.5)*Array.from(text).reduce((s,c)=>s+glyph[c][0].length+1,0)-.5-(v/height)*1.3;const row=Math.floor((.5-v/height)*7);for(const char of text){const g=glyph[char];if(x<g[0].length)return row>=0&&row<7&&x>=0&&g[row][Math.floor(x)]==='1'?1:0;x-=g[0].length+1;}return 0;}
 function printingPlate(T){
-  const w=384,h=256,p=new Uint8Array(w*h*4),edge=(x,r,feather)=>clamp((r+feather-Math.abs(x))/(2*feather));
+  const w=768,h=512,p=new Uint8Array(w*h*4),edge=(x,r,feather)=>clamp((r+feather-Math.abs(x))/(2*feather));
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const u=(x+.5)/w,v=(y+.5)/h,a=Math.abs(u-.5),front=.5-a;
-    const sash=.38+.25*Math.sin((u-.09)*TAU)+.065*Math.sin(u*2*TAU),s=v-sash,side=Math.abs(a-.235);
+    // Lower the diagonal panel across the back to leave a clear team print.
+    const rear=clamp((.205-a)/.085);
+    const sash=mix(.38+.25*Math.sin((u-.09)*TAU)+.065*Math.sin(u*2*TAU),.397+.41*(u-.5),rear),s=v-sash,side=Math.abs(a-.235);
     let ink=.78*edge(s,.098,.003)+.48*edge(s+.134,.011,.002)+.31*edge(s+.166,.004,.001);
     ink=Math.max(ink,.55*(1-clamp((side-.025-(1-v)*.05)/.012))*(.8+v*.2));
     const pocket=clamp((.36-v)*75,0,1)*clamp((.173-a)*95,0,1);
@@ -33,9 +35,11 @@ function printingPlate(T){
     const zipper=edge(front,.006,.003),collar=edge(1-v,.045,.009),hem=edge(v,.036,.006);
     ink=clamp(Math.max(ink,.36*pocket,.63*collar,.52*hem,zipper*.75,seams*.74));
     const weave=.011*Math.sin(x*2.7+y*.8)+.012*Math.sin(y*2.1-x*.7);
-    const shade=clamp(.94+fold+weave-.075*side-.12*seams-.035*Math.cos(9*u*TAU)*pocket);
+    const tailoring=rear*(.12*edge(a-.135,.013,.012)+.13*edge(v-pY+.012,.013,.012)*pocket
+      +.10*Math.cos(102*v+35*a)*edge(v-.16,.11,.08)*clamp(a*9));
+    const shade=clamp(.94-tailoring+fold+weave-.075*side-.12*seams-.035*Math.cos(9*u*TAU)*pocket);
     const piping=Math.max(.56*edge(s-.11,.004,.0015),.31*edge(v-.053,.003,.0015),.55*edge(front-.009,.0018,.001),.86*edge(v-.90,.022,.003)*edge(front,.012,.002));
-    const i=(y*w+x)*4;p[i]=255*ink;p[i+1]=255*shade;p[i+2]=255*piping;const frontU=u<.5?u:u-1;const lettering=Math.max(kitMark('VRIDE',u-.5,v-.675,.177,.095),.83*kitMark('CLUB',u-.5,v-.599,.094,.035),kitMark('VRIDE',frontU-.105,v-.703,.087,.052));p[i+3]=Math.round(255*lettering);
+    const i=(y*w+x)*4;p[i]=255*ink;p[i+1]=255*shade;p[i+2]=255*piping;const frontU=u<.5?u:u-1;const lettering=Math.max(kitMark('VRIDE',u-.5,v-.666,.205,.117),.83*kitMark('CLUB',u-.5,v-.566,.103,.048),kitMark('VRIDE',frontU-.105,v-.703,.087,.052));p[i+3]=Math.round(255*lettering);
   }
   const tex=new T.DataTexture(p,w,h);tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.wrapS=T.RepeatWrapping;tex.needsUpdate=true;return tex;
 }
@@ -151,8 +155,6 @@ function makeGeometry(T,lod,bikeModel){
   ribbon([[0,.969,-.271,.073,.048,.048],[0,.992,-.266,.126,.092,.069],[0,1.035,-.265,.158,.126,.095],[0,1.082,-.241,.143,.112,.088],[0,1.124,-.200,.125,.095,.086],[0,1.155,-.170,.108,.073,.079]],rad,paint.bib,{sideShade:true});
   const jerseyRows=[[0,1.072,-.231,.151,.144,.096],[0,1.080,-.226,.155,.145,.096],[0,1.098,-.214,.154,.146,.097],[0,1.133,-.191,.148,.136,.105],[0,1.171,-.161,.150,.135,.112],[0,1.205,-.128,.158,.133,.122],[0,1.237,-.089,.172,.133,.130],[0,1.264,-.043,.184,.128,.139],[0,1.289,.008,.193,.123,.142],[0,1.308,.061,.192,.117,.134],[0,1.323,.111,.193,.110,.122],[0,1.337,.151,.185,.092,.095],[0,1.351,.184,.162,.078,.073],[0,1.367,.210,.118,.069,.061],[0,1.379,.232,.078,.062,.060],[0,1.388,.248,.067,.060,.055]];
   ribbon(jerseyRows,[12,24,44][lod],paint.kit,{fabric:true,sideShade:true});
-  // Rear pocket lip follows lower back (with side seams printed on the same fabric).
-  if(mid)pipe([[-.118,1.166,-.277],[-.077,1.184,-.304],[0,1.195,-.315],[.077,1.184,-.304],[.118,1.166,-.277]],.0025,paint.ink,5,[1,.65],.70);
   ribbon([[0,1.370,.231,.067,.061,.058],[0,1.382,.248,.068,.064,.059],[0,1.392,.256,.066,.059,.055]],rad,paint.ink);
   ribbon([[0,1.373,.238,.060,.055,.048],[0,1.402,.265,.061,.058,.053],[0,1.426,.301,.056,.055,.049],[0,1.460,.321,.060,.052,.054]],skinRad,paint.skin);
   // Skull profile: narrower chin, cheek arches, temples, occiput and natural forward gaze.
@@ -192,7 +194,7 @@ function makeGeometry(T,lod,bikeModel){
   const segment=(rows,role,n=skinRad,shadeFn=null)=>rowY(rows.map(([t,rx,front,back,z=0])=>[-t,z,rx,front,back]),n,role,shadeFn,{flip:true});
   for(const [i,s] of [[0,-1],[1,1]]){
     const arm=B.arm[i],leg=B.leg[i];bone=arm.upper;
-    segment([[-.20,.012,.012,.012],[-.154,.035,.038,.041],[-.09,.053,.054,.058],[-.02,.063,.065,.067],[.055,.066,.066,.070],[.145,.065,.064,.069],[.24,.063,.062,.067],[.33,.059,.059,.063],[.43,.055,.056,.058],[.49,.053,.054,.056],[.54,.051,.052,.054]],paint.kit);
+    segment([[-.21,0,0,0],[-.154,.035,.038,.041],[-.09,.053,.054,.058],[-.02,.063,.065,.067],[.055,.066,.066,.070],[.145,.065,.064,.069],[.24,.063,.062,.067],[.33,.059,.059,.063],[.43,.055,.056,.058],[.49,.053,.054,.056],[.54,.051,.052,.054]],paint.kit);
     segment([[.507,.0524,.0540,.0555],[.533,.0518,.0530,.0544],[.543,.0510,.0521,.0538],[.547,.0502,.0517,.0530]],paint.ink);
     segment([[.53,.048,.050,.050],[.62,.048,.050,.051],[.76,.045,.045,.047],[.89,.038,.038,.040],[.99,.031,.034,.038],[1.045,.019,.022,.023]],paint.skin);
     bone=arm.lower;segment([[-.070,.016,.018,.021],[-.024,.029,.031,.036],[.04,.031,.035,.038],[.19,.041,.045,.041],[.34,.039,.043,.039],[.54,.032,.035,.034],[.76,.025,.027,.026],[.98,.022,.023,.022],[1.04,.015,.017,.017]],paint.skin);
