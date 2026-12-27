@@ -1,5 +1,6 @@
 import {LECK_FRAME,LECK_SIZE} from './native-leckhampton-world.mjs';
 import {addLandscapeMeshes} from './world-landscape-art.js?v=6';
+import {makeLeckSourceHedge,makeLeckHedgeMaterial} from './native-leck-hedge-art.mjs?v=1';
 import {mountLeckCottages} from './native-leck-cottage-art.mjs?v=1';
 import {applyLeckTreeInventory} from './native-leck-tree-inventory.mjs?v=1';
 import {transformNativeOsm} from './native-loop-region.mjs';
@@ -32,7 +33,6 @@ export function mountLeckScenery(THREE,scene,plan,canvas2d,atlas=null){const roo
  // The actual footprint, orientation, roof class and height are retained; the
  // foundations follow the measured corners rather than a guessed global height.
  const cottages=mountLeckCottages(THREE,root,plan.buildings,canvas2d),box=new THREE.BoxGeometry(1,1,1).translate(0,.5,0);
- const [hc,hg]=canvas2d(64,64);hg.fillStyle='#29391c';hg.fillRect(0,0,64,64);for(let i=0;i<650;i++){let l=22+rand()*55|0;hg.fillStyle=`rgb(${l*.7|0},${l+20},${l*.45|0})`;hg.fillRect(rand()*64,rand()*64,2+rand()*4,2+rand()*3);}const hedgeMap=new THREE.CanvasTexture(hc);hedgeMap.colorSpace=THREE.SRGBColorSpace;
- const hedges=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({map:hedgeMap,roughness:1}),plan.lines.length),stone=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({color:0xa59b85,roughness:1}),plan.lines.length),dir=new THREE.Vector3(),right=new THREE.Vector3(1,0,0);let hi=0,si=0;for(const p of plan.lines){dir.set(p.bx-p.ax,p.yb-p.ya,p.bz-p.az).normalize();q.setFromUnitVectors(right,dir);matrix.compose(ps.set(p.x,(p.ya+p.yb)/2-.2,p.z),q,sc.set(Math.hypot(p.len,p.yb-p.ya)+.22,p.kind?1.18:1.75,p.kind?.55:1.3));(p.kind?stone:hedges).setMatrixAt(p.kind?si++:hi++,matrix);}hedges.count=hi;stone.count=si;for(const m of [hedges,stone]){m.computeBoundingSphere();m.castShadow=true;m.receiveShadow=true;root.add(m);}
+ const hedges=new THREE.InstancedMesh(makeLeckSourceHedge(THREE),makeLeckHedgeMaterial(THREE,canvas2d),plan.lines.length),stone=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({color:0xa59b85,roughness:1}),plan.lines.length),dir=new THREE.Vector3(),right=new THREE.Vector3(1,0,0);let hi=0,si=0;for(const p of plan.lines){dir.set(p.bx-p.ax,p.yb-p.ya,p.bz-p.az).normalize();q.setFromUnitVectors(right,dir);matrix.compose(ps.set(p.x,(p.ya+p.yb)/2-.2,p.z),q,sc.set(Math.hypot(p.len,p.yb-p.ya)+.22,p.kind?1.18:1.75,p.kind?.55:1.3));(p.kind?stone:hedges).setMatrixAt(p.kind?si++:hi++,matrix);}hedges.name='Leck mapped rounded country hedges';stone.name='Leck mapped stone boundaries';hedges.count=hi;stone.count=si;for(const m of [hedges,stone]){m.computeBoundingSphere();m.castShadow=true;m.receiveShadow=true;root.add(m);}
  return {root,foliageMeshes,updateCottages:cottages.update,stats:{...plan.stats,photoFlora:!!atlas,foliageBatches:foliageMeshes.length,...cottages.stats,hedgePieces:hi,wallPieces:si}};
 }
