@@ -1,10 +1,10 @@
-const CACHE = 'icsa-shell-v395';
+const CACHE = 'icsa-shell-v396';
 const SHELL = [
   '/assets/simulated-france-glandon-fillets.mjs?v=5',
   '/assets/simulated-france-worldcover-material.mjs?v=1',
   '/assets/simulated-france-worldcover-source.mjs?v=1',
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
-  '/assets/roadside-detail.mjs?v=4', '/assets/roadside-sculpt.mjs?v=2',
+  '/assets/roadside-detail.mjs?v=5', '/assets/roadside-sculpt.mjs?v=3',
   '/assets/landscape-sky.js?v=4',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=33', '/locales.json?v=40',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',

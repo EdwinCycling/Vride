@@ -1,4 +1,4 @@
-import shapes from './roadside-sculpt.mjs?v=2';
+import shapes from './roadside-sculpt.mjs?v=3';
 
 // All instances keep their original transforms, colours and placement.
 function foliageTexture(T){
@@ -19,7 +19,7 @@ function foliageTexture(T){
   return map;
 }
 
-function sculpt(T,kind){
+function sculpt(T,kind,fine=false){
   const pos=[],rgb=[];
   function append(shape,sx,sy,sz,x,y,z,shade){
     for(const face of shape.faces){
@@ -27,26 +27,48 @@ function sculpt(T,kind){
         const [a,b,c]=shape.points[i];
         pos.push(a*sx+x,b*sy+y,c*sz+z);
         const light=shade(b);
-        rgb.push(light,light,light);
+        if(Array.isArray(light))rgb.push(...light);
+        else rgb.push(light,light,light);
       }
     }
   }
   if(kind==='shrub'||kind==='scrub'){
     const scale=kind==='scrub'?1.38:1;
     append(shapes.shrub,scale,scale,scale,0,0,0,h=>.46+.76*h);
+  }else if(fine&&kind==='flower'){
+    const {points,leaf,petal,pollen}=shapes.meadow;
+    append({points,faces:leaf},1,1,1,0,0,0,h=>[.07+h*.36,.16+h*.86,.028+h*.08]);
+    append({points,faces:petal},1,1,1,0,0,0,h=>.84+h*1.35);
+    append({points,faces:pollen},1,1,1,0,0,0,()=>[1,.49,.032]);
   }else if(kind==='flower'){
     append(shapes.flower,1,1,1,0,0,0,h=>.55+2.6*h);
   }else if(kind==='post'){
     append(shapes.post,1,1,1,0,0,0,h=>.7+.35*h);
     append(shapes.post,1.05,.235,1.055,0,.61,0,()=>.032);
+    if(fine){
+      append(shapes.post,1.065,.047,1.07,0,.002,0,()=>.23);
+      append(shapes.post,1.014,.016,1.018,0,.85,0,()=>.34);
+    }
+  }else if(fine&&kind==='reflector'){
+    for(const side of [-1,1]){
+      // A recessed rectangular surround keeps the pair under 240 triangles.
+      const surround={
+        points:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]],
+        faces:[[2,1,0],[3,2,0],[4,5,6],[4,6,7],[0,1,5],[0,5,4],
+               [1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]]
+      };
+      append(surround,.01,.15,.049,side*.086-.005,.642,-.0245,()=>.32);
+      for(const y of [.65,.718])append(shapes.post,.047,.067,.31,side*.092,y,0,()=>1.32);
+    }
   }else if(kind==='reflector'){
     for(const side of [-1,1])append(shapes.post,.075,.155,.32,side*.086,.648,0,()=>1);
   }else{
     const shade=h=>.72+.43*h;
     if(kind==='cluster'){
       append(shapes.rock,.79,.51,.67,0,.28,0,shade);
-      append(shapes.rock,-.44,.32,-.43,.47,.16,.27,shade);
-    }else append(shapes.rock,1,1.25,1,0,-.12,0,shade);
+      append(fine?shapes.shale:shapes.rock,-.44,.32,-.43,.47,.16,.27,shade);
+      if(fine)append(shapes.shale,.31,.21,.29,-.45,.077,.42,shade);
+    }else append(fine&&kind==='stone'?shapes.shale:shapes.rock,1,1.25,1,0,-.12,0,shade);
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
@@ -143,15 +165,15 @@ export function createRoadsideDetail(T,detail,{loadTexture}={}){
   function apply(item){
     const {mesh,kind,geometry,material}=item;
     if(detail>=55){
-      if(!geometries.has(kind))geometries.set(kind,sculpt(T,kind));
+      const fine=detail>=90&&['flower','post','reflector','cluster','stone'].includes(kind);
       const plant=kind==='shrub'||kind==='scrub';
       const rock=['rock','stone','cluster'].includes(kind);
       if(plant&&detail>=90)request('shrub');
       if(rock&&detail>=90&&maps.has('rock'))request('normal');
       const photo=detail>=90&&((plant&&maps.has(kind))||(rock&&maps.has('rock')));
-      const key=material.uuid+':'+kind+':'+photo;
-      const shape=photo&&plant?kind+'-photo':kind;
-      if(!geometries.has(shape))geometries.set(shape,plantedSprays(T,kind));
+      const key=material.uuid+':'+kind+':'+photo+':'+fine;
+      const shape=photo&&plant?kind+'-photo':fine?kind+'-fine':kind;
+      if(!geometries.has(shape))geometries.set(shape,photo&&plant?plantedSprays(T,kind):sculpt(T,kind,fine));
       if(!materials.has(key)){
         const finish=material.clone();
         finish.vertexColors=true;
@@ -162,6 +184,14 @@ export function createRoadsideDetail(T,detail,{loadTexture}={}){
         }
         if(kind==='stone')finish.color.setHex(0x827b6b);
         if(kind==='flower')finish.side=T.DoubleSide;
+        if(fine&&kind==='flower'){
+          // Only neutral petals inherit the regional instance colour.
+          finish.onBeforeCompile=shader=>{
+            shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',
+              '#include <color_vertex>\nif(abs(color.r-color.g)>.01)vColor.rgb=color.rgb;');
+          };
+        }
+        if(fine&&kind==='reflector')finish.roughness=.28;
         if(photo&&plant){
           finish.map=maps.get(kind);
           finish.alphaTest=.34;

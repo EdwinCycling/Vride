@@ -63,3 +63,32 @@ test('photo assets load only at 90 and late arrivals respect slider reversal',as
   assert.equal(rock.material.normalMap,null);
   assert.equal(requests.length,3);
 });
+
+test('fine roadside objects reuse bounded geometry through repeat detail changes',()=>{
+  for(const kind of ['flower','post','reflector','stone','cluster']){
+    const detail=createRoadsideDetail(T,30);
+    const simple=new T.BoxGeometry(),base=new T.MeshStandardMaterial();
+    const mesh=new T.InstancedMesh(simple,base,1);
+    mesh.setColorAt(0,new T.Color(0xffcc66));
+    detail.add(mesh,kind);
+    detail.setDetail(89);
+    const medium=mesh.geometry;
+    detail.setDetail(90);
+    const fine=mesh.geometry;
+    assert.notEqual(fine,medium);
+    assert.ok(fine.attributes.position.count/3<=240);
+    for(const attr of Object.values(fine.attributes))assert.ok(attr.array.every(Number.isFinite));
+    if(kind==='flower'){
+      const rgb=fine.attributes.color;
+      assert.ok(rgb.getY(0)>rgb.getX(0));
+      assert.ok(rgb.getX(rgb.count-1)>rgb.getY(rgb.count-1));
+    }
+    detail.setDetail(80);
+    assert.equal(mesh.geometry,medium);
+    detail.setDetail(100);
+    assert.equal(mesh.geometry,fine);
+    detail.setDetail(30);
+    assert.equal(mesh.geometry,simple);
+    assert.equal(mesh.material,base);
+  }
+});
