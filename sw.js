@@ -1,7 +1,8 @@
-const CACHE = 'icsa-shell-v365';
+const CACHE = 'icsa-shell-v366';
 const SHELL = [
+  '/assets/roadside-detail.mjs?v=1', '/assets/roadside-sculpt.mjs?v=1',
   '/assets/landscape-sky.js?v=4',
-  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=30', '/locales.json?v=37',
+  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=31', '/locales.json?v=38',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
   '/assets/ride-time-scene.js?v=10', '/assets/ride-time.js?v=5',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
@@ -242,7 +243,7 @@ const SHELL = [
   '/assets/ride-climb-detail.css?v=2',
   '/assets/ride-climb-detail.js?v=4',
   '/assets/bicycle-dimensions.js?v=1',
-  '/assets/rider-studio.js?v=4',
+  '/assets/rider-studio.js?v=5',
   '/',
   '/index.html',
   '/ride.html',

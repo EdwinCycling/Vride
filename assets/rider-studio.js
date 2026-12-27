@@ -19,8 +19,8 @@ const B={frame:0,body:1,steer:2,crank:3,rear:4,front:5,leg:[{thigh:6,shin:7,shoe
 // An original woven club wordmark, drawn on the plate and legible only near the rider.
 const glyph={V:['10001','10001','10001','10001','01010','01010','00100'],R:['11110','10001','10001','11110','10100','10010','10001'],I:['111','010','010','010','010','010','111'],D:['11110','10001','10001','10001','10001','10001','11110'],E:['11111','10000','10000','11110','10000','10000','11111'],C:['01111','10000','10000','10000','10000','10000','01111'],L:['10000','10000','10000','10000','10000','10000','11111'],U:['10001','10001','10001','10001','10001','10001','01110'],B:['11110','10001','10001','11110','10001','10001','11110']};
 function kitMark(text,u,v,width,height){if(Math.abs(u)>width*.52||Math.abs(v)>height*.51)return 0;let x=(u/width+.5)*Array.from(text).reduce((s,c)=>s+glyph[c][0].length+1,0)-.5-(v/height)*1.3;const row=Math.floor((.5-v/height)*7);for(const char of text){const g=glyph[char];if(x<g[0].length)return row>=0&&row<7&&x>=0&&g[row][Math.floor(x)]==='1'?1:0;x-=g[0].length+1;}return 0;}
-function printingPlate(T){
-  const w=768,h=512,p=new Uint8Array(w*h*4),edge=(x,r,feather)=>clamp((r+feather-Math.abs(x))/(2*feather));
+function printingPlate(T,full){
+  const w=full?768:384,h=full?512:256,p=new Uint8Array(w*h*4),edge=(x,r,feather)=>clamp((r+feather-Math.abs(x))/(2*feather));
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const u=(x+.5)/w,v=(y+.5)/h,a=Math.abs(u-.5),front=.5-a;
     // Lower the diagonal panel across the back to leave a clear team print.
@@ -226,11 +226,11 @@ function makeGeometry(T,lod,bikeModel){
   return g;
 }
 export function createRiderStudio(T){
-  const geo=new Map(),materials=new Map(),plate=printingPlate(T),v=new T.Vector3(),axis=new T.Vector3(),right=new T.Vector3(),forward=new T.Vector3(),matrix=new T.Matrix4(),ikDir=new T.Vector3(),ikBend=new T.Vector3();
+  const geo=new Map(),materials=new Map(),plates=[],v=new T.Vector3(),axis=new T.Vector3(),right=new T.Vector3(),forward=new T.Vector3(),matrix=new T.Matrix4(),ikDir=new T.Vector3(),ikBend=new T.Vector3();
   const geom=(modelId,lod)=>{const k=modelId+':'+lod;let g=geo.get(k);if(!g){g=makeGeometry(T,lod,modelId);geo.set(k,g);}return g;};
   function setKit(model,kit){
-    const bike=model.bikeChoice, k=[kit.base,kit.accent,kit.shorts,model.identity.key,bike.modelId,bike.paintId].join('/');
-    let m=materials.get(k);if(!m){m=makeMaterial(T,kit,model.identity,plate,bike);materials.set(k,m);}
+    const bike=model.bikeChoice, full=model.lod>0,k=[full,kit.base,kit.accent,kit.shorts,model.identity.key,bike.modelId,bike.paintId].join('/');
+    let m=materials.get(k);if(!m){m=makeMaterial(T,kit,model.identity,plates[+full]??=printingPlate(T,full),bike);materials.set(k,m);}
     model.mesh.material=m;model.kitId=kit.id;model.kitSpec=kit;
   }
   function setBike(model,choice){
@@ -238,7 +238,7 @@ export function createRiderStudio(T){
     if(previous.modelId===b.modelId&&previous.paintId===b.paintId)return;
     model.bikeChoice=b;if(previous.modelId!==b.modelId)model.mesh.geometry=geom(b.modelId,model.lod);setKit(model,model.kitSpec);
   }
-  function setDetail(model,detail,dSq){const l=selectRiderDetail(detail,dSq);if(l!==model.lod){model.mesh.geometry=geom(model.bikeChoice.modelId,l);model.lod=l;}model.mesh.castShadow=detail>=60&&dSq<16*16;}
+  function setDetail(model,detail,dSq){const l=selectRiderDetail(detail,dSq);if(l!==model.lod){model.mesh.geometry=geom(model.bikeChoice.modelId,l);model.lod=l;setKit(model,model.kitSpec);}model.mesh.castShadow=detail>=60&&dSq<16*16;}
   function fit(b,a,z){const length=axis.subVectors(a,z).length();axis.multiplyScalar(1/Math.max(.0001,length));right.set(1,0,0).addScaledVector(axis,-axis.x).normalize();forward.crossVectors(right,axis);matrix.makeBasis(right,axis,forward);b.position.copy(a);b.quaternion.setFromRotationMatrix(matrix);b.scale.set(1,length,1);}
   function poseLegs(model,phase){
     const upper=.392,lower=.379;

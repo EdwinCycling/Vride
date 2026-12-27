@@ -1820,7 +1820,7 @@
               <input id="graphicsDetailSetting" type="range" min="0" max="100" step="5" value="55" aria-label="Graphics detail" aria-describedby="graphicsDetailHelp">
               <div class="graphics-slider-endpoints" aria-hidden="true"><span>More FPS</span><span>More detail</span></div>
             </div>
-            <p class="device-note" id="graphicsDetailHelp">Balances render sharpness, shadows, scenery distance, vegetation and weather effects across all routes. Changes apply immediately.</p>
+            <p class="device-note" id="graphicsDetailHelp">0–30: simple riders and trees. 35+: nearby 3D trees. 55+: detailed rocks and markers. 75+: highest rider detail up close.</p>
           </div>
           <div class="settings-group"><h3>Route feel</h3><label>Ride position <select id="lanePosition"><option value="left">Left</option><option value="center">Middle</option><option value="right">Right</option></select></label><label>Gradient realism <span><input id="hillsSetting" type="range" min="0" max="100" step="10" value="80"><strong id="hillsSettingValue">80%</strong></span></label><p class="device-note">Controls how much of the route gradient the trainer follows. Choose a terrain profile when you select Terrain Profile Route.</p></div>
           <div class="settings-group"><h3>Optional wind</h3><label>Wind strength <select id="windLevel"><option value="0">Off</option><option value="1" selected>Beaufort 1 · 3.6 km/h</option><option value="2">Beaufort 2 · 10.8 km/h</option><option value="3">Beaufort 3 · 18 km/h</option><option value="4">Beaufort 4 · 25.2 km/h</option><option value="5">Beaufort 5 · 36 km/h</option><option value="6">Beaufort 6 · 43.2 km/h</option><option value="7">Beaufort 7 · 54 km/h</option></select></label><label class="world-wind-compass">Wind from compass <select id="windCompass"><option value="north">North</option><option value="east">East</option><option value="south">South</option><option value="west">West</option><option value="random">Random compass direction</option></select></label><p class="device-note">Wind follows this compass direction projected against the heading on every route. The canyon keeps its fixed headwind.</p></div>
@@ -2005,7 +2005,7 @@
   <span id="loadingStage">The landscape is being prepared for your ride</span>
 </div>
 
-<script src="/i18n.js?v=30"></script>
+<script src="/i18n.js?v=31"></script>
 <script>
 (() => {
   const box = document.getElementById('loading');
@@ -2102,7 +2102,7 @@ import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPla
 import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset, createSharedCornerLimit } from './assets/ride-cornering.js?v=5';
 import { createCockpitEffortMotion, isCockpitTelemetryFresh } from './assets/cockpit-effort-motion.mjs?v=2';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=6';
-import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=4';
+import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=5';
 import { makeOpenSky } from './assets/landscape-sky.js?v=4';
 import { renderDirectWithDisplayFog } from './assets/simulated-france-atmosphere.mjs?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=4';
@@ -2167,6 +2167,7 @@ import {softenTuscanGatewayEscarpment} from './assets/tuscan-gateway-escarpment.
 import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs';
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
+import { createRoadsideDetail } from './assets/roadside-detail.mjs?v=1';
 import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=5';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=5';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -2507,6 +2508,7 @@ renderer.toneMappingExposure = 0.33;
 renderer.shadowMap.enabled = activeGraphicsProfile.shadowsEnabled;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+const roadsideDetail=createRoadsideDetail(THREE,settings.graphicsDetail);
 const sceneryLodTargets = [], worldTreeLodChunks = [], treeCastShadowTargets = [], fieldArtTargets=[];
 let meadowMesh = null, meadowMaxCount = 0, motesPoints = null, motesMaxCount = 700, rainMaxCount = 16000, snowMaxCount = 9000;
 $('c').addEventListener('webglcontextlost', e => {
@@ -5483,6 +5485,7 @@ if (WORLD_ROUTE) {
   const boulderSpecs = [[-1500, 28, 1.2], [-1410, 23, 0.9], [-1330, 36, 1.8], [-1240, 27, 1.1], [-1160, 25, 1.05], [-1010, 30, 1.35], [-860, 33, 1.45], [-680, 26, 0.95], [-520, 28, 1.0], [180, 31, 1.15], [540, 29, 1.25], [880, 34, 1.4], [1160, 32, 1.2]];
   const boulderGeo = new THREE.IcosahedronGeometry(1, 1), boulderMat = new THREE.MeshStandardMaterial({ color: 0x827e72, roughness: 0.96, flatShading: true });
   const shoreBoulders = new THREE.InstancedMesh(boulderGeo, boulderMat, boulderSpecs.length);
+  roadsideDetail.add(shoreBoulders);
   const bMat = new THREE.Matrix4(), bPos = new V3(), bQuat = new THREE.Quaternion(), bScale = new V3(), bAxis = new V3(0, 1, 0), bCol = new THREE.Color();
   boulderSpecs.forEach(([x, gap, scale], idx) => {
     const z = worldShorelineZ(x) - gap;
@@ -6228,6 +6231,7 @@ if (WORLD_ROUTE) {
         const angle = i / 22 * Math.PI * 2, along = Math.cos(angle) * pinePond.radiusAlongMeters * 0.92, across = Math.sin(angle) * pinePond.radiusAcrossMeters * 0.92;
         const x = pinePond.x + pinePond.tx * along + pinePond.nx * across, z = pinePond.z + pinePond.tz * along + pinePond.nz * across;
         const scale = 0.55 + rnd() * 1.2, stone = new THREE.Mesh(shoreGeo, shoreMat);
+        roadsideDetail.add(stone);
         stone.position.set(x, meshH(x, z) + scale * 0.38, z); stone.scale.set(scale * 1.3, scale * 0.55, scale); stone.rotation.y = rnd() * 6.28;
         stone.castShadow = true; stone.receiveShadow = true; scene.add(stone);
       }
@@ -6455,6 +6459,7 @@ if (WORLD_ROUTE) {
     desertRocks.count=rockCount; desertRocks.instanceMatrix.needsUpdate=true;
     desertRocks.userData.maxInstanceCount = rockCount;
     sceneryLodTargets.push({ mesh: desertRocks, maxCount: rockCount, kind: 'scenery' });
+    roadsideDetail.add(desertRocks);
     scene.add(desertRocks);
     }
     for(const [index,ratio] of [.025,.22,.42,.62,.82].entries()){
@@ -6712,6 +6717,9 @@ if (WORLD_ROUTE) {
   const posts=new THREE.InstancedMesh(postGeometry,new THREE.MeshStandardMaterial({color:0xeeeade,roughness:.84}),capacity);
   const reflectors=new THREE.InstancedMesh(reflectorGeometry,new THREE.MeshStandardMaterial({color:0xa73426,roughness:.65}),capacity);
   const stones=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0xa5a298,roughness:1,flatShading:true}),capacity);
+  roadsideDetail.add(stones);
+  roadsideDetail.add(posts,'post');
+  roadsideDetail.add(reflectors,'reflector');
   const stoneColor=new THREE.Color();
   posts.count=reflectors.count=stones.count=0; posts.frustumCulled=reflectors.frustumCulled=stones.frustumCulled=false; scene.add(posts,reflectors,stones);
   let previousX=Infinity,previousZ=Infinity;
@@ -7381,6 +7389,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   }
   if (worldRocks.length) {
     const rocks=new THREE.InstancedMesh(cragRockGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.96,flatShading:true,vertexColors:true}),worldRocks.length);
+    roadsideDetail.add(rocks,'cluster');
     worldRocks.forEach(([x,y,z,size,snow,color],i)=>{q.setFromEuler(new THREE.Euler(rnd()*0.25,rnd()*6.283,rnd()*0.25));rocks.setMatrixAt(i,m4.compose(ps.set(x,y-0.05,z),q,sc.set(size*1.08,size*.82,size*.95)));const snowTint=snow*.36;rocks.setColorAt(i,col.setRGB(Math.min(1,color[0]+(1-color[0])*snowTint),Math.min(1,color[1]+(1-color[1])*snowTint),Math.min(1,color[2]+(1-color[2])*snowTint)));});
     rocks.castShadow=true; rocks.receiveShadow=true; rocks.frustumCulled=false; rocks.userData.maxInstanceCount=worldRocks.length;
     scene.add(rocks); sceneryLodTargets.push({ mesh: rocks, maxCount: worldRocks.length, kind: 'scenery' });
@@ -7407,6 +7416,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   if (pineRocks.length) {
     const rockMat = new THREE.MeshStandardMaterial({ color: 0x898477, roughness: 0.97, flatShading: true, vertexColors: true });
     const rocks = new THREE.InstancedMesh(cragRockGeo, rockMat, pineRocks.length);
+    roadsideDetail.add(rocks,'cluster');
     const rockScale = new V3(), rockPosition = new V3(), rockColor = new THREE.Color();
     for (let i = 0; i < pineRocks.length; i++) {
       const [x, y, z, size] = pineRocks[i], qRock = new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 0.3, rnd() * 6.283, rnd() * 0.3));
@@ -7544,6 +7554,7 @@ reportBootProgress('trees', 84, 'Planting trees');
     }
     if (vergeRocks.length) {
       const rocks = new THREE.InstancedMesh(cragRockGeo, new THREE.MeshStandardMaterial({ color: XMAS ? 0x9aa0aa : 0x898479, roughness: 0.96, flatShading: true, vertexColors: true }), vergeRocks.length);
+      roadsideDetail.add(rocks,'cluster');
       vergeRocks.forEach(([x, y, z, size], idx) => {
         q.setFromEuler(new THREE.Euler(rnd() * 0.28, rnd() * 6.283, rnd() * 0.28));
         rocks.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.04, z), q, sc.set(size * 1.1, size * 0.78, size * 0.94)));
@@ -7566,6 +7577,8 @@ reportBootProgress('trees', 84, 'Planting trees');
       const bandGeo = new THREE.BoxGeometry(0.15, 0.14, 0.12).translate(0, 0.76, 0);
       const posts = new THREE.InstancedMesh(postGeo, new THREE.MeshStandardMaterial({ color: 0xf0ede2, roughness: 0.78 }), markerSpots.length);
       const bands = new THREE.InstancedMesh(bandGeo, new THREE.MeshStandardMaterial({ color: 0xe64d2c, roughness: 0.55 }), markerSpots.length);
+      roadsideDetail.add(posts,'post');
+      roadsideDetail.add(bands,'reflector');
       markerSpots.forEach(([x, y, z, yaw], idx) => {
         q.setFromAxisAngle(up, yaw);
         posts.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.06, z), q, sc.set(1, 1, 1)));
@@ -8304,6 +8317,7 @@ function updateGraphicsSliderUi(detail = settings.graphicsDetail) {
 function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap = true } = {}) {
   const detail = clampGraphicsDetail(value);
   settings.graphicsDetail = detail;
+  roadsideDetail.setDetail(detail);
   uSeaDetail.value=detail/100;
   settings.worldGraphics = detail >= 60 ? 'quality' : 'performance';
   const profile = graphicsProfile(detail, { devicePixelRatio: window.devicePixelRatio || 1, worldRoute: WORLD_ROUTE });
