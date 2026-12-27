@@ -15,6 +15,15 @@ const STYLES={
  'bz-26f67f8cc389':{type:'chalet',wall:'#e0d4bd',wood:'#6f5038',trim:'#c4b498'},
 };
 export const colfoscoStyle=b=>b?.zone==='Colfosco'?STYLES[b.id]??null:null;
+// Extend the proven source-wall-supported kit to other mapped residential
+// Ladin buildings. Colours / architectural archetypes are illustrative, not
+// surveyed facades, and are stable by source ID and actual wall dimensions.
+// A commerce, industry or farm source never acquires an invented dwelling.
+const VILLAGE_STYLES={
+ Gardena:[{type:'stone',wall:'#c8c0ab',wood:'#635044',trim:'#bcb4a0'},{type:'chalet',wall:'#d9cdb5',wood:'#584537',trim:'#bfa98b'},{type:'timber',wall:'#ddd1b9',wood:'#624b38',trim:'#c6b59b'},{type:'cottage',wall:'#c9b9a2',wood:'#72523d',trim:'#cabda8'}],
+ Corvara:[{type:'balcony',wall:'#e5d7bf',wood:'#6b4d38',trim:'#cdbb9e'},{type:'chalet',wall:'#ddcfb3',wood:'#73513c',trim:'#c6b096'},{type:'stone',wall:'#d8cfbf',wood:'#6b5043',trim:'#c6bea8'},{type:'timber',wall:'#e3d8c3',wood:'#564638',trim:'#c7b598'}]
+};
+export function sellaLadinStyle(b){const old=colfoscoStyle(b);if(old)return old;const pool=VILLAGE_STYLES[b?.zone];if(!pool||b.use!=='residential')return null;const hash=parseInt(b.id.slice(3,10),16),style=pool[hash%pool.length];return {...style,representative:true};}
 const mix=(a,b,t)=>a+(b-a)*t;
 // Derive approximately planar facade groups from the actual source triangles.
 // Local coordinates avoid cancellation at kilometre scale. A group never moves
@@ -34,8 +43,7 @@ export function colfoscoWallPlanes(b){
 }
 function insideTriangle(x,y,[a,b,c]){const det=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(Math.abs(det)<1e-7)return false;const u=((x-a[0])*(c[1]-a[1])-(c[0]-a[0])*(y-a[1]))/det,v=((b[0]-a[0])*(y-a[1])-(x-a[0])*(b[1]-a[1]))/det;return u>=-.001&&v>=-.001&&u+v<=1.001;}
 function supported(q,t0,t1,y0,y1){for(const i of [0,.25,.5,.75,1])for(const j of [0,.5,1])if(!q.triangles.some(t=>insideTriangle(mix(t0,t1,i),mix(y0,y1,j),t)))return false;return true;}
-export function makeColfoscoFacadeDetails(THREE,b,detail=75){
- const style=colfoscoStyle(b);if(!style)return null;
+export function makeColfoscoFacadeDetails(THREE,b,detail=75,style=colfoscoStyle(b)){if(!style)return null;
  const positions=[],colors=[],stats={windows:0,balconies:0,longBalconies:0,balconyDoors:0,balconySupports:0,balconyPlanters:0,entrances:0,entryPads:0,timberPanels:0,fasciaEdges:0,deepEaves:0,eaveRafters:0,facades:0};
  const wood=new THREE.Color(style.wood),darkWood=wood.clone().multiplyScalar(.69),lightWood=wood.clone().multiplyScalar(1.23),leaf=new THREE.Color("#627846"),bloom=new THREE.Color("#9f6156");
  const color=(x,s=1)=>x.clone().multiplyScalar(s);

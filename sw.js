@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v374';
+const CACHE = 'icsa-shell-v375';
 const SHELL = [
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
   '/assets/roadside-detail.mjs?v=4', '/assets/roadside-sculpt.mjs?v=2',
@@ -49,15 +49,15 @@ const SHELL = [
   '/assets/simulated-terrain-cut.mjs?v=2',
   '/assets/simulated-sella-retain-ground.mjs?v=1',
   '/assets/simulated-sella-retain-ground.mjs?v=2',
-  '/assets/simulated-sella-valley.mjs?v=5',
+  '/assets/simulated-sella-valley.mjs?v=6',
   '/assets/simulated-sella-spruce-pilot.mjs?v=1',
   '/assets/simulated-sella-spruce-pilot-source.mjs?v=1',
-  '/assets/simulated-sella-colfosco-facade.mjs?v=2',
+  '/assets/simulated-sella-colfosco-facade.mjs?v=3',
   '/assets/simulated-sella-valley-source.mjs?v=1',
   '/assets/simulated-sella-valley-fit.mjs?v=1',
   '/assets/simulated-sella-conifer.mjs?v=1',
   '/assets/simulated-scenery.mjs?v=2',
-  '/assets/simulated-scenery.mjs?v=6', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs', '/assets/simulated-coast-habitat-source.mjs',
+  '/assets/simulated-scenery.mjs?v=6', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs', '/assets/simulated-coast-habitat-source.mjs', '/assets/simulated-coast-furniture.mjs', '/assets/simulated-coast-furniture-source.mjs', '/assets/simulated-coast-promenade.mjs', '/assets/simulated-coast-promenade-source.mjs',
   '/assets/simulated-france-forest.mjs?v=1',
   '/assets/simulated-france-forest.mjs?v=3',
   '/assets/simulated-alpine-tree-assets.mjs',

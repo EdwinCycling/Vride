@@ -1,0 +1,143 @@
+{
+  "testedCommit": "e82e985",
+  "baseReview": "1.20261227.10",
+  "route": "sim-coast-hoeken-noordwijk",
+  "scope": "one actual normal composer F context; same cameras, baseline source furniture and material off, other reviewed scenery and exclusions stay enabled; reverse only CPU six-route mask/ground tests",
+  "frames": {
+    "harbour-baseline.png": "8320c2801730203b9c449a1e8bd422267a24f837164d16a79de762666cc19811",
+    "promenade-baseline.png": "d0a5074b16d00ca5a68c3b69c1abb776feec6d555860d6e9517ed0e4109b6392",
+    "skyline-baseline.png": "b61ad7a3a164b8d1b7226c528103e62de79125ff573f9fce2abfcaffaad67f7f",
+    "harbour-candidate.png": "448dc2367cb31e930167329286c25766cc94b9e170ec4e7a1c2051c1bcb0816f",
+    "promenade-candidate.png": "c7886429c16db12b853a955f6691bb9b39427af9be73734400dfc4856b2f68de",
+    "skyline-candidate.png": "abdb880cd3d3e41ed8cb97980b271a2db9074177027b870d3d8d439833720660"
+  },
+  "candidate": [
+    {
+      "station": 17066.168248862432,
+      "variant": "candidate",
+      "visible": 13,
+      "types": {
+        "bench": 8,
+        "rack": 5
+      },
+      "stats": {
+        "count": 841,
+        "types": {
+          "bench": 306,
+          "bollard": 1,
+          "lamp": 12,
+          "meter": 79,
+          "picnic": 2,
+          "rack": 429,
+          "shelter": 12
+        },
+        "rejected": {
+          "distance": 2,
+          "clearance": 14,
+          "habitat": 263,
+          "ground": 5,
+          "overlap": 23
+        },
+        "sourcePointCount": 1148,
+        "chunks": 89
+      },
+      "groundChecks": 33,
+      "groundMissing": 0,
+      "groundError": 1.4929858380696714e-06,
+      "minClearance": 4.977535004771216,
+      "roadChecks": 51,
+      "roadMissing": 0,
+      "roadError": 2.6645352591003757e-15,
+      "paveRoadHits": 0,
+      "composer": true,
+      "length": 41930.03,
+      "ascent": 111.1,
+      "pose": "harbour"
+    },
+    {
+      "station": 19503.88133578469,
+      "variant": "candidate",
+      "visible": 41,
+      "types": {
+        "bench": 22,
+        "rack": 19
+      },
+      "stats": {
+        "count": 841,
+        "types": {
+          "bench": 306,
+          "bollard": 1,
+          "lamp": 12,
+          "meter": 79,
+          "picnic": 2,
+          "rack": 429,
+          "shelter": 12
+        },
+        "rejected": {
+          "distance": 2,
+          "clearance": 14,
+          "habitat": 263,
+          "ground": 5,
+          "overlap": 23
+        },
+        "sourcePointCount": 1148,
+        "chunks": 89
+      },
+      "groundChecks": 68,
+      "groundMissing": 0,
+      "groundError": 2.750163787368365e-06,
+      "minClearance": 6.888825563107739,
+      "roadChecks": 51,
+      "roadMissing": 0,
+      "roadError": 1.7763568394002505e-15,
+      "paveRoadHits": 0,
+      "composer": true,
+      "length": 41930.03,
+      "ascent": 111.1,
+      "pose": "promenade"
+    },
+    {
+      "station": 20720.329554103762,
+      "variant": "candidate",
+      "visible": 4,
+      "types": {
+        "meter": 1,
+        "rack": 2,
+        "shelter": 1
+      },
+      "stats": {
+        "count": 841,
+        "types": {
+          "bench": 306,
+          "bollard": 1,
+          "lamp": 12,
+          "meter": 79,
+          "picnic": 2,
+          "rack": 429,
+          "shelter": 12
+        },
+        "rejected": {
+          "distance": 2,
+          "clearance": 14,
+          "habitat": 263,
+          "ground": 5,
+          "overlap": 23
+        },
+        "sourcePointCount": 1148,
+        "chunks": 89
+      },
+      "groundChecks": 20,
+      "groundMissing": 0,
+      "groundError": 6.758580877175291e-07,
+      "minClearance": 7.0186220763550695,
+      "roadChecks": 51,
+      "roadMissing": 0,
+      "roadError": 1.7763568394002505e-15,
+      "paveRoadHits": 0,
+      "composer": true,
+      "length": 41930.03,
+      "ascent": 111.1,
+      "pose": "skyline"
+    }
+  ]
+}

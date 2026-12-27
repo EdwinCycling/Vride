@@ -4439,6 +4439,10 @@ const duneModule=SIM_COAST?await import('./assets/simulated-dune-context.mjs?v=1
 const duneCover=duneModule?.planSimulatedDuneCover({origin:real.terrainOriginEPSG28992,road:real.road,stations:real.stations,sea:simulatedSea,heights:H,grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ}});
 const coastHabitatModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastHabitat')!=='off')?await import('./assets/simulated-coast-habitat.mjs'):null;
 const coastHabitat=coastHabitatModule?.createCoastHabitat(real.terrainOriginEPSG28992)??null;
+const coastPromenadeModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastPromenade')!=='off')?await import('./assets/simulated-coast-promenade.mjs'):null;
+const coastPromenadeVisual=coastPromenadeModule?.createCoastPromenadeMaterial(THREE,real.terrainOriginEPSG28992)??null;
+if(testTrainerEnabled&&coastPromenadeVisual)window.vrideCoastPromenadeQa=()=>coastPromenadeVisual.stats;
+if(coastPromenadeVisual)addEventListener('pagehide',event=>{if(!event.persisted)coastPromenadeVisual.dispose();});
 const coastHabitatSurface=coastHabitatModule?.coastHabitatSand({habitat:coastHabitat,grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},heights:H,wet:simulatedSea.wet,baseline:duneCover?.sand??simulatedSea.sand})??null;
 const tGeo = new THREE.BufferGeometry();
 tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
@@ -4585,6 +4589,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
     rockAmt *= 1. - desert; snowAmt *= 1. - desert;
     diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${XMAS ? 'vec3(0.66, 0.70, 0.78)' : FRANCE_QA?'vec3(0.98,0.97,0.95)':'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);
     diffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol * 0.86, 0.10 * smoothstep(380., 2400., vTerrainDist));`);
+  coastPromenadeVisual?.patch(s);
   if(SIM_COAST&&duneCover)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(mix(normal,nonPerturbedNormal,(1.-smoothstep(80.,160.,distance(vTerrainWorld.xz,uDuneCenter)))*smoothstep(.15,.55,vSimSand)*.82));').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(.075,.042,.016)*(1.-smoothstep(75.,150.,distance(vTerrainWorld.xz,uDuneCenter)))*smoothstep(.22,.62,vSimSand);');
   if (QA_SELLA && courseParams.get('qaSellaAlpineTexture')==='1') sellaSurfaceVisuals?.patchSellaAlpineTexture(s);
   if (WORLD_ROUTE && !XMAS) patchSaharaDuneShading(s,THREE,worldRouteSamples);
@@ -5241,14 +5246,18 @@ if(SIM_ROUTE){
   const pordoi=pordoiPlan?pordoiModule.mountSimulatedPordoi(THREE,scene,pordoiPlan):null;
   // The held BZ preview supplies only attributed source-aligned visual scenery.
   // Its road/ground/bridges and all private QA activation gates remain unchanged.
-  const sellaValleyModule=real.terrainOriginEPSG25832?await import('./assets/simulated-sella-valley.mjs?v=5'):null;
+  const sellaValleyModule=real.terrainOriginEPSG25832?await import('./assets/simulated-sella-valley.mjs?v=6'):null;
   const sellaValleyPlan=sellaValleyModule?.planSimulatedSellaValley({origin:real.terrainOriginEPSG25832,nearest:index.nearest,ground:meshH,clearance:outsideCut,detail:settings.graphicsDetail});
   const sellaValley=sellaValleyPlan&&(sellaValleyPlan.buildings.length||sellaValleyPlan.plants.length)?sellaValleyModule.mountSimulatedSellaValley(THREE,scene,sellaValleyPlan,{document,nearTreeLOD,registerDensity}):null;
   if(sellaValley){$('credit').append(document.createTextNode(' | Provincia Autonoma di Bolzano: INSPIRE Buildings & land use CC0 (representative scenery)'));addEventListener('pagehide',event=>{if(!event.persisted)sellaValley.dispose();});}
   const duneGrassPlan=duneCover?duneModule.planSimulatedDuneGrass({cover:duneCover,ground:meshH,nearest:index.nearest,clearance:outsideCut,detail:settings.graphicsDetail}):null;
   if(duneGrassPlan&&duneFacePlan){duneGrassPlan.stats.cutPlants=duneFacePlan.plants.length;duneGrassPlan.plants.push(...duneFacePlan.plants);}
   const duneGrass=duneGrassPlan?duneModule.mountSimulatedDuneGrass(THREE,scene,duneGrassPlan):null;
-  const coastHabitatPlantsPlan=coastHabitatModule?.planCoastHabitatPlants({habitat:coastHabitat,points:ctrl,ground:meshH,nearest:index.nearest,clearance:outsideCut,excluded:(x,z)=>!!duneCover?.excludes(x,z)||!!cityPlan?.excludes(x,z)||!!harbourPlan?.excludes(x,z)})??null;
+  const coastFurnitureModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastFurniture')!=='off')?await import('./assets/simulated-coast-furniture.mjs'):null;
+  const coastFurniturePlan=coastFurnitureModule?.planCoastFurniture({origin:real.terrainOriginEPSG28992,ground:meshH,nearest:index.nearest,clearance:outsideCut,habitat:coastHabitat,excluded:(x,z)=>!!cityPlan?.excludes(x,z)||!!harbourPlan?.excludes(x,z)})??null;
+  const coastFurniture=coastFurniturePlan?coastFurnitureModule.mountCoastFurniture(THREE,mergeGeometries,scene,coastFurniturePlan,{registerDensity}):null;
+  if(coastFurniture){$('credit').append(document.createTextNode(' | PDOK BGT CC0 (representative street furniture)'));if(testTrainerEnabled)window.vrideCoastFurnitureQa=()=>({stats:coastFurniture.stats,items:coastFurniturePlan.items});}
+  const coastHabitatPlantsPlan=coastHabitatModule?.planCoastHabitatPlants({habitat:coastHabitat,points:ctrl,ground:meshH,nearest:index.nearest,clearance:outsideCut,excluded:(x,z)=>!!duneCover?.excludes(x,z)||!!cityPlan?.excludes(x,z)||!!harbourPlan?.excludes(x,z)||!!coastFurniturePlan?.excludes(x,z,.8)})??null;
   const coastHabitatPlants=coastHabitatPlantsPlan?coastHabitatModule.mountCoastHabitatPlants(THREE,scene,coastHabitatPlantsPlan,{canvas2d,roadsideDetail,registerDensity}):null;
   if(coastHabitatPlants){$('credit').append(document.createTextNode(' | PDOK BGT CC0 (representative coastal habitat and flora)'));if(testTrainerEnabled)window.vrideCoastHabitatQa=()=>({stats:coastHabitatPlants.stats,surfaceCells:coastHabitatSurface.changedCells,plants:coastHabitatPlantsPlan.plants});}
   simulatedWeatherShelter=s=>cuts.isShelteredAt(simulatedRenderStations.rowAtStation(s)/Math.max(1,P.length-1));
@@ -5260,8 +5269,8 @@ if(SIM_ROUTE){
   // Match the source forest's detailed and distant copies without touching other layers.
   franceForest?.group.traverse(m=>{if(m.isInstancedMesh&&m.userData.forestKind!=null)registerDensity(m);});
   const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:coastFilletPlan?ctrl:P,nearest:index.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,terrainOrigin:real.terrainOriginEPSG28992??real.terrainOriginEPSG2154??real.terrainOriginEPSG25832,coastHabitat,coastLowPlants:coastHabitatPlantsPlan?.plants,sourceForestExcludes:franceForestPlan?.excludes??null,
-    region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!cityPlan?.excludes(x,z)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
-  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);franceForest?.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);city?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);duneGrass?.update(x,z);coastHabitatPlants?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
+    region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!cityPlan?.excludes(x,z)&&!coastFurniturePlan?.excludes(x,z,.75)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
+  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);franceForest?.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);city?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);duneGrass?.update(x,z);coastHabitatPlants?.update(x,z);coastFurniture?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
   if(testTrainerEnabled)window.vrideSimulatedGenericHabitatQa=()=>({stats:landscape.stats.habitat,roots:landscape.auditHabitats(),nearTree:nearTreeLOD.stats()});
   if(testTrainerEnabled&&franceForest)window.vrideSimulatedFranceForestQa=()=>({stats:franceForest.stats,regions:franceForestPlan.regions,genericSuppressed:landscape.stats.sourceForestSuppressed});
   if(testTrainerEnabled&&huezPlan)window.vrideSimulatedHuezVisualQa=()=>({anchorM:huezPlan.anchorM,center:huezPlan.center,stats:huez.stats(),actors:huezPlan.actors.map(({x,y,z,offset,footGround})=>({x,y,z,offset,footGround})),church:huezPlan.church?{ring:huezPlan.church.ring,grounds:huezPlan.church.grounds,roofMin:huezPlan.church.roofMin}:null});
@@ -5578,19 +5587,23 @@ const worldWeatherAsphaltMaterials=new Set(),worldAsphaltMoisture={value:0},worl
 const registerWorldAsphalt=material=>{if(installWorldAsphaltMoisture(material,worldAsphaltMoisture,worldAsphaltRain))worldWeatherAsphaltMaterials.add(material);};
 const simAsphaltAggregate=SIM_ROUTE&&!WORLD_ROUTE&&!TRACK_ROUTE&&!location.search.includes('embedded')
  ? await import('./assets/simulated-asphalt-aggregate.mjs?v=1').then(m=>m.loadSimAsphaltAggregate(true,loadImg,readable)).catch(()=>null) : null;
-function asphaltTex({ centerLine = true, edgeLines = true, scan = imgAsphalt, suppressHarshCracks = false } = {}) {
+// Native world routes share one maintained asphalt material. Use the existing
+// matched local CC0 scan pair atomically, legacy fallback otherwise.
+const nativeWorldAsphaltAggregate=WORLD_ROUTE&&!XMAS&&nativeValleyTerrain
+ ? await import('./assets/simulated-asphalt-aggregate.mjs?v=1').then(m=>m.loadSimAsphaltAggregate(true,loadImg,readable)).catch(()=>null) : null;
+function asphaltTex({ centerLine = true, edgeLines = true, scan = imgAsphalt, suppressHarshCracks = false, maintainedSurface = false } = {}) {
   const W = 1024, Hh = 2048, [c, g] = canvas2d(W * 2, Hh * 2);
   g.scale(2, 2);
   for (let x = 0; x < W; x += 439) for (let y = 0; y < Hh; y += 512) g.drawImage(scan, x, y, 439, 512);   // 3 m scan tiles
-  g.fillStyle = 'rgba(8,8,12,0.22)'; g.fillRect(0, 0, W, Hh);                                                     // damp
+  g.fillStyle = maintainedSurface?'rgba(8,8,12,0.13)':'rgba(8,8,12,0.22)'; g.fillRect(0, 0, W, Hh);                                                     // damp
   for (const x of [0.2, 0.36, 0.64, 0.8]) {            // darker wheel tracks
     const gr = g.createLinearGradient((x - 0.06) * W, 0, (x + 0.06) * W, 0);
-    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.17)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, maintainedSurface?'rgba(0,0,0,0.065)':'rgba(0,0,0,0.17)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect((x - 0.06) * W, 0, 0.12 * W, Hh);
   }
   for (let i = 0; i < 3; i++) {                        // repair patches
     const w = 120 + rnd() * 200, h = 200 + rnd() * 400;
-    g.fillStyle = 'rgba(18,18,20,0.13)'; g.fillRect(rnd() * (W - w), rnd() * (Hh - h), w, h);
+    g.fillStyle = maintainedSurface?'rgba(18,18,20,0.045)':'rgba(18,18,20,0.13)'; g.fillRect(rnd() * (W - w), rnd() * (Hh - h), w, h);
   }
   g.lineCap = 'round';
   for (let i = 0; i < 14; i++) {                       // cracks
@@ -5638,6 +5651,7 @@ function wetTex() {   // roughness: mostly damp, with glassy standing water in t
   t.repeat.set(1, Math.round(TILES / 3) / TILES);
   return t;
 }
+const originalPaintedAsphaltSeed=seed;
 const asphaltMap = asphaltTex(simAsphaltAggregate ? {scan:simAsphaltAggregate.diffuse,suppressHarshCracks:true} : {});
 const worldAsphaltSeed = seed;
 const worldAsphaltMap = WORLD_ROUTE ? asphaltTex({ centerLine: false }) : asphaltMap;
@@ -6099,14 +6113,27 @@ if (WORLD_ROUTE) {
   batchWet.channel=1; batchNormal.channel=1;
   const worldRoadMaterial = new THREE.MeshStandardMaterial({ map: asphaltAtlas, normalMap: batchNormal, normalScale:new THREE.Vector2(.74,.74), roughnessMap: batchWet, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
   const [valleyAtlasCanvas,valleyAtlasCtx]=canvas2d(atlasStride*2,sourceAsphaltHeight);
-  for(const [index,texture] of [asphaltMap,worldJunctionAsphaltMap].entries()){
+  let nativePaintMap=asphaltMap,nativePlainMap=worldJunctionAsphaltMap;
+  if(nativeWorldAsphaltAggregate){
+    const priorSeed=seed,opts={scan:nativeWorldAsphaltAggregate.diffuse,suppressHarshCracks:true,maintainedSurface:true};
+    seed=originalPaintedAsphaltSeed;nativePaintMap=asphaltTex(opts);
+    seed=worldAsphaltSeed;nativePlainMap=asphaltTex({...opts,centerLine:false,edgeLines:false});
+    seed=priorSeed;
+  }
+  for(const [index,texture] of [nativePaintMap,nativePlainMap].entries()){
     const x=index*atlasStride,image=texture.image;
     valleyAtlasCtx.drawImage(image,x+atlasGutter,0,sourceAsphaltWidth,sourceAsphaltHeight);
     valleyAtlasCtx.drawImage(image,0,0,1,image.height,x,0,atlasGutter,sourceAsphaltHeight);
     valleyAtlasCtx.drawImage(image,image.width-1,0,1,image.height,x+atlasGutter+sourceAsphaltWidth,0,atlasGutter,sourceAsphaltHeight);
   }
   const valleyAtlas=new THREE.CanvasTexture(valleyAtlasCanvas);valleyAtlas.colorSpace=asphaltMap.colorSpace;valleyAtlas.wrapT=THREE.RepeatWrapping;valleyAtlas.repeat.copy(asphaltMap.repeat);valleyAtlas.anisotropy=MAX_ANISO;
-  const nativeValleyRoadMaterial=worldRoadMaterial.clone();nativeValleyRoadMaterial.map=valleyAtlas;nativeValleyRoadMaterial.normalScale.set(1.2,1.2);
+  const nativeValleyRoadMaterial=worldRoadMaterial.clone();nativeValleyRoadMaterial.map=valleyAtlas;
+  if(nativeWorldAsphaltAggregate){
+    const nativeNormal=imgTex(nativeWorldAsphaltAggregate.normal);nativeNormal.channel=1;nativeNormal.repeat.copy(asphaltNormal.repeat);nativeValleyRoadMaterial.normalMap=nativeNormal;nativeValleyRoadMaterial.normalScale.set(.65,.65);
+    // Scratch painter canvases have been copied to the existing atlas, not a
+    // second permanent road texture. Release their large backing stores.
+    for(const scratch of [nativePaintMap,nativePlainMap]){scratch.dispose();scratch.image.width=1;scratch.image.height=1;}
+  }else nativeValleyRoadMaterial.normalScale.set(1.2,1.2);
   const worldTrailMaterial = new THREE.MeshStandardMaterial({ map: forestTrailTexture(), color: 0xf0e9d9, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
   const [trackCanvas,trackContext]=canvas2d(256,128);
   trackContext.fillStyle='#a14c3c';trackContext.fillRect(0,0,256,128);
