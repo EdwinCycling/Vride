@@ -1,3 +1,5 @@
+import {makeAlpineTreeAsset} from './simulated-alpine-tree-assets.mjs';
+import {makeAlpineSurfaceMaterial} from './simulated-alpine-tree-surface.mjs';
 import {FRANCE_FOREST_COVER_SOURCE as source} from './simulated-france-forest-source.mjs?v=1';
 import {makeRoadIndex} from './world-roadbed.js?v=4';
 import {makeSimulatedSellaPine} from './simulated-sella-conifer.mjs?v=1';
@@ -77,12 +79,12 @@ export function makeFranceForestPineProxy(THREE,variant=0){
 }
 export function mountSimulatedFranceForest(THREE,scene,plan){
  if(!plan)return null;const group=new THREE.Group();group.name='IGN representative French forest';group.userData={visualOnly:true,individualTreesSurveyed:false};scene.add(group);
- const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),geometry=new Map(),chunks=new Map(),dummy=new THREE.Object3D(),tint=new THREE.Color();
- const template=(type,variant,high)=>{const k=type+':'+variant+':'+high;if(!geometry.has(k))geometry.set(k,type==='pine'?(high?makeSimulatedSellaPine(THREE,75,{variant}):makeFranceForestPineProxy(THREE,variant)):makeFranceForestBroadleaf(THREE,high,variant));return geometry.get(k);};
+ const materials=new Map([['pine',makeAlpineSurfaceMaterial(THREE,'pine')],['broad',makeAlpineSurfaceMaterial(THREE,'broad')]]),geometry=new Map(),chunks=new Map(),dummy=new THREE.Object3D(),tint=new THREE.Color();
+ const template=(type,variant,high)=>{const k=type+':'+variant+':'+high;if(!geometry.has(k))geometry.set(k,makeAlpineTreeAsset(THREE,{kind:type,high,variant}));return geometry.get(k);};
  for(const p of plan.roots){const tx=Math.floor(p.x/tileSize),tz=Math.floor(p.z/tileSize),k=tx+':'+tz;let c=chunks.get(k);if(!c){c={group:new THREE.Group(),x:(tx+.5)*tileSize,z:(tz+.5)*tileSize,types:new Map(),pairs:[],high:false};c.group.position.set(c.x,0,c.z);chunks.set(k,c);}
   const canHigh=p.band===0&&plan.budget.high,k2=p.kind+':'+(canHigh?p.variant:0)+':'+canHigh;if(!c.types.has(k2))c.types.set(k2,[]);c.types.get(k2).push(p);}
  let storedMatrices=0,proxyTriangles=0,detailTriangles=0;
- for(const c of chunks.values()){for(const items of c.types.values()){const q=items[0],canHigh=q.band===0&&plan.budget.high,make=high=>{const g=template(q.kind,canHigh?q.variant:0,high),m=new THREE.InstancedMesh(g,material,items.length);m.userData={forestKind:q.kind,forestDetail:high};for(let i=0;i<items.length;i++){const p=items[i];dummy.position.set(p.x-c.x,p.y-.10,p.z-c.z);dummy.rotation.set(0,p.angle,0);dummy.scale.setScalar(p.scale);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);tint.setRGB(p.tint,p.tint,p.tint);m.setColorAt(i,tint);}m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=high;storedMatrices+=items.length;c.group.add(m);return {m,triangles:(g.index?.count??g.attributes.position.count)/3*items.length};};
+ for(const c of chunks.values()){for(const items of c.types.values()){const q=items[0],canHigh=q.band===0&&plan.budget.high,make=high=>{const g=template(q.kind,canHigh?q.variant:0,high),m=new THREE.InstancedMesh(g,materials.get(q.kind).material,items.length);m.userData={forestKind:q.kind,forestDetail:high};for(let i=0;i<items.length;i++){const p=items[i];dummy.position.set(p.x-c.x,p.y-.10,p.z-c.z);dummy.rotation.set(0,p.angle,0);dummy.scale.setScalar(p.scale);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);tint.setRGB(p.tint,p.tint,p.tint);m.setColorAt(i,tint);}m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=high;storedMatrices+=items.length;c.group.add(m);return {m,triangles:(g.index?.count??g.attributes.position.count)/3*items.length};};
   const proxy=make(false),detail=canHigh?make(true):null;proxyTriangles+=proxy.triangles;if(detail){detailTriangles+=detail.triangles;detail.m.visible=false;}c.pairs.push({proxy,detail});}c.highTriangles=c.pairs.reduce((n,p)=>n+(p.detail?.triangles??0),0);group.add(c.group);}
  let lastX=Infinity,lastZ=Infinity;
  function update(x,z){if(Math.hypot(x-lastX,z-lastZ)<20)return;lastX=x;lastZ=z;
@@ -90,6 +92,6 @@ export function mountSimulatedFranceForest(THREE,scene,plan){
  candidates.sort((a,b)=>a.d-b.d);let triangles=0;const detailed=new Set();for(const {c} of candidates)if(triangles+c.highTriangles<=plan.budget.maxHighTriangles){detailed.add(c);triangles+=c.highTriangles;}
  for(const c of chunks.values()){c.high=detailed.has(c);for(const {proxy,detail} of c.pairs)if(detail){proxy.m.visible=!c.high;detail.m.visible=c.high;}}
  }
- const dispose=()=>{scene.remove(group);group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const g of geometry.values())g.dispose();material.dispose();};
+ const dispose=()=>{scene.remove(group);group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const g of geometry.values())g.dispose();for(const {material,texture} of materials.values()){material.dispose();texture.dispose();}};
  return {group,update,dispose,stats:{...plan.stats,chunks:chunks.size,templates:geometry.size,storedMatrices,proxyTriangles,detailTriangles,instancedBytes:storedMatrices*19*4}};
 }

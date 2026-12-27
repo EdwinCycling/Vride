@@ -1,0 +1,4 @@
+import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
+import {writeFile} from 'node:fs/promises';import {makeAlpineTreeAsset} from '../assets/simulated-alpine-tree-assets.mjs';import {makeAlpineSurfacePixels} from '../assets/simulated-alpine-tree-surface.mjs';
+const out={textures:{}};for(const kind of ['broad','pine']){const q=makeAlpineSurfacePixels(kind);out.textures[kind]={size:q.size,data:[...q.data]};for(const high of [false,true])for(const v of [0,1]){const g=makeAlpineTreeAsset(T,{kind,high,variant:v});out[[kind,high?'near':'proxy',v].join('-')]={position:[...g.attributes.position.array],normal:[...g.attributes.normal.array],color:[...g.attributes.color.array],mask:[...g.attributes.alpineFoliage.array],index:[...g.index.array]};g.dispose();}}
+await writeFile(process.argv[2],JSON.stringify(out));
