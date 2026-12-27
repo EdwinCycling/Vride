@@ -27,9 +27,14 @@ function leaf(dst,p,major,minor,thick,axis,tint,spin){const u=norm(axis),r=norm(
  for(let k=0;k<4;k++){const next=(k+1)%4;dst.i.push(off+k,off+next,off+4,off+next,off+k,off+5);}
 }
 // Small curved branch-local sprigs baked from actual CC0 pine needle geometry.
-function twigSpray(dst,p,major,minor,axis,spin){
+function twigSpray(dst,p,major,minor,axis,spin,exposure,broad){
  const u=norm(axis),r=norm(cross(u,Math.abs(u[1])>.9?[1,0,0]:[0,1,0])),t=norm(cross(u,r)),v=add(mul(r,Math.cos(spin)),mul(t,Math.sin(spin))),w=norm(cross(u,v)),off=dst.p.length/3;
- for(let k=0;k<3;k++)for(let j of [-1,1]){const f=k*.5,p0=add(p,add(mul(u,(f-.43)*major*2.7),add(mul(v,j*minor*1.9),mul(w,k===1?.06:0))));dst.p.push(...p0);dst.uv.push((j+1)/2,f);dst.col.push(.83,.91,.78);}
+ for(let k=0;k<3;k++)for(let j of [-1,1]){const f=k*.5,p0=add(p,add(mul(u,(f-.43)*major*2.7),add(mul(v,j*minor*1.9),mul(w,k===1?.06:0))));dst.p.push(...p0);dst.uv.push((j+1)/2,f);
+   // Cooler occluded bases, warm new growth at the exposed ends of a spray.
+   const light=exposure*(.76+.42*f);
+   dst.col.push(light*(broad ? .58+.66*exposure : .50+.30*exposure),
+     light*(broad ? 1.24 : 1.05), .62+.23*light);
+ }
  dst.i.push(off,off+1,off+2,off+1,off+3,off+2,off+2,off+3,off+4,off+3,off+5,off+4);
 }
 function geometry(THREE,b){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.col,3));g.setIndex(b.i);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;}
@@ -40,16 +45,28 @@ export function buildNearTreeGeometry(THREE,kind,variant=0){if(!KIND.includes(ki
  for(let j=0;j<6;j++){const ang=j*Math.PI/3+R()*.38;branch([Math.cos(ang)*rootRad*1.6,-.13,Math.sin(ang)*rootRad*1.6],stem(.075),rootRad*.43,rootRad*.15);}
  const palette=kind==='broadleaf'?[.36,.54,.24]:kind==='pine'?[.21,.38,.16]:[.25,.40,.19];
  const cluster=(p,radii,count,sizes,align=null)=>{
-  for(let i=0;i<Math.round(count*(kind==='broadleaf'?1.65:1.26));i++){const z=R()*2-1,theta=R()*Math.PI*2,r=Math.cbrt(R()),v=Math.sqrt(1-z*z),shell=.72+.28*r,off=[Math.cos(theta)*v*radii[0]*shell,z*radii[1]*shell,Math.sin(theta)*v*radii[2]*shell],c=add(p,off);let dir=align?norm(add(align,[(R()-.5)*1.6,(R()-.5)*1.2,(R()-.5)*1.6])):norm([(R()-.5)*2,(R()-.5)*1.35,(R()-.5)*2]);const shade=.83+.20*R()+.08*Math.max(0,z),red=kind==='broadleaf'?.05*R():.015*R(),green=.025*R(),tint=[palette[0]*shade+red,palette[1]*shade+green,palette[2]*shade];const fine=kind==='broadleaf'?.70:.86,m=sizes[0]*fine*(.62+.72*R()),w=sizes[1]*fine*(.58+.85*R()),th=sizes[2]*fine*(.55+R()*.6);if(kind==='pine'||kind==='broadleaf')twigSpray(fol,c,m,w,dir,R()*Math.PI*2);else leaf(fol,c,m,w,th,dir,tint,R()*Math.PI*2);}
+  for(let i=0;i<Math.round(count*(kind==='broadleaf'?1.65:1.26));i++){const z=R()*2-1,theta=R()*Math.PI*2,r=Math.cbrt(R()),v=Math.sqrt(1-z*z),shell=.72+.28*r,off=[Math.cos(theta)*v*radii[0]*shell,z*radii[1]*shell,Math.sin(theta)*v*radii[2]*shell],c=add(p,off);let dir=align?norm(add(align,[(R()-.5)*1.6,(R()-.5)*1.2,(R()-.5)*1.6])):norm([(R()-.5)*2,(R()-.5)*1.35,(R()-.5)*2]);const shade=.83+.20*R()+.08*Math.max(0,z),red=kind==='broadleaf'?.05*R():.015*R(),green=.025*R(),tint=[palette[0]*shade+red,palette[1]*shade+green,palette[2]*shade];const fine=kind==='broadleaf'?.94:.86,m=sizes[0]*fine*(.62+.72*R()),w=sizes[1]*fine*(.58+.85*R()),th=sizes[2]*fine*(.55+R()*.6);if(kind==='pine'||kind==='broadleaf'){
+    // Bake crown and branch occlusion once. Reuse the seeded variation so
+    // positions, silhouette and shadow geometry stay identical across builds.
+    const height=clamp(c[1]/H,0,1);
+    const edge=clamp(Math.hypot(c[0],c[2])/3,0,1);
+    const exposure=.26+.55*height+.35*edge+.31*z+(shade-.93);
+    twigSpray(fol,c,m,w,dir,R()*Math.PI*2,clamp(exposure,.32,1.52),kind==='broadleaf');
+   }else leaf(fol,c,m,w,th,dir,tint,R()*Math.PI*2);}
  };
  if(kind==='broadleaf'){
-  const limbs=8;for(let i=0;i<limbs;i++){const ang=i*2.399963+R()*.45,dir=[Math.cos(ang),0,Math.sin(ang)],start=stem(.29+i*.038+R()*.025),length=2.15+R()*1.25,elbow=add(start,[dir[0]*length*.49,1.05+R()*.8,dir[2]*length*.49]),tip=add(elbow,[dir[0]*length*.5,1.15+R()*1.1,dir[2]*length*.5]);branch(start,elbow,.115+R()*.065,.075);branch(elbow,tip,.075,.025);
-   for(let j=0;j<3;j++){const ww=ang+(j-1)*(.73+R()*.16),stem2=j===1?tip:elbow,branchTip=add(stem2,[Math.cos(ww)*(.7+R()*.9),.7+R()*1.05,Math.sin(ww)*(.75+R()*.8)]);branch(stem2,branchTip,.042,.012);const cr=.85+R()*.38;cluster(branchTip,[cr,cr*.82,cr],29,[.32,.23,.087]);}
+  const limbs=8;for(let i=0;i<limbs;i++){const ang=i*2.399963+R()*.45,dir=[Math.cos(ang),0,Math.sin(ang)],start=stem(.29+i*.038+R()*.025),length=1.94+R()*1.55,elbow=add(start,[dir[0]*length*.49,1.05+R()*.8,dir[2]*length*.49]),tip=add(elbow,[dir[0]*length*.5,1.15+R()*1.1,dir[2]*length*.5]);branch(start,elbow,.115+R()*.065,.075);branch(elbow,tip,.075,.025);
+   for(let j=0;j<3;j++){const ww=ang+(j-1)*(.73+R()*.16),stem2=j===1?tip:elbow,branchTip=add(stem2,[Math.cos(ww)*(.7+R()*.9),.7+R()*1.05,Math.sin(ww)*(.75+R()*.8)]);branch(stem2,branchTip,.042,.012);const cr=.92+R()*.47;cluster(branchTip,[cr,cr*.82,cr],29,[.32,.23,.087]);}
    cluster(tip,[1.15,1.15,1.05],30,[.30,.22,.085]);
   }
   for(let i=0;i<6;i++)cluster([lean[0]+(R()-.5)*1.65,H*(.82+R()*.11),lean[2]+(R()-.5)*1.65],[1.0,1.03,1.0],25,[.31,.23,.083]);
  }else if(kind==='pine'){
-  const tiers=13;for(let k=0;k<tiers;k++){const t=k/(tiers-1),y=2.05+t*(H-3.1),ang0=R()*6.28,spread=(3.05*Math.pow(1-t,.87)+.28)*(.9+.15*R());for(let j=0;j<5;j++){const ang=ang0+j*2*Math.PI/5+R()*.34,dir=[Math.cos(ang),0,Math.sin(ang)],a=stem(y/H),e=add(a,[dir[0]*spread*.46,-.24+.22*t,dir[2]*spread*.46]),b=add(a,[dir[0]*spread,-.33+.65*t,dir[2]*spread]);branch(a,e,.075*(1-.65*t)+.012,.045*(1-.6*t)+.006);branch(e,b,.045*(1-.6*t)+.006,.010);for(let n=0;n<3;n++){const q=add(e,mul(sub(b,e),.18+n*.37)),u=[Math.cos(ang+.7*(n%2?1:-1)),.3,Math.sin(ang+.7*(n%2?1:-1))],f=(1-.55*t)*(.68+.10*R());cluster(q,[f,f*.47,f*.88],7,[.36*(1-.28*t),.19,.095],norm(add(u,dir)));}cluster(b,[.39+spread*.12,.34,.43+spread*.10],6,[.33,.16,.075],dir);}}
+  // Stagger bough lengths and let older lower limbs droop before the tips turn up.
+  const tiers=13;for(let k=0;k<tiers;k++){const t=k/(tiers-1),y=2.05+t*(H-3.1),ang0=R()*6.28,spread=(3.05*Math.pow(1-t,.87)+.28)*(.9+.15*R());for(let j=0;j<5;j++){const ang=ang0+j*2*Math.PI/5+R()*.34,dir=[Math.cos(ang),0,Math.sin(ang)],a=stem(y/H),
+    reach=spread*(.94+.14*Math.sin(ang*3+k)),
+    drop=(1-t)*(.53+.22*Math.sin(ang*2-k)),
+    e=add(a,[dir[0]*reach*.52,-drop,dir[2]*reach*.52]),
+    b=add(a,[dir[0]*reach,.16+.18*t-drop,dir[2]*reach]);branch(a,e,.075*(1-.65*t)+.012,.045*(1-.6*t)+.006);branch(e,b,.045*(1-.6*t)+.006,.010);for(let n=0;n<3;n++){const q=add(e,mul(sub(b,e),.18+n*.37)),u=[Math.cos(ang+.7*(n%2?1:-1)),.3,Math.sin(ang+.7*(n%2?1:-1))],f=(1-.55*t)*(.68+.10*R());cluster(q,[f,f*.47,f*.88],7,[.36*(1-.28*t),.19,.095],norm(add(u,dir)));}cluster(b,[.39+spread*.12,.34,.43+spread*.10],6,[.33,.16,.075],dir);}}
   for(let i=0;i<5;i++)cluster(stem(.82+i*.039),[.47-i*.05,.48,.45-i*.04],9,[.29,.15,.075],[0,1,0]);
  }else{
   for(let i=0;i<15;i++){const t=i/14,y=.95+t*(H-1.10),spread=(.55+1.05*Math.sin(Math.PI*(t*.92+.04)))*Math.pow(1-t*.54,.58),angle=R()*Math.PI*2;for(let j=0;j<5;j++){const a=angle+j*Math.PI*2/5+R()*.35,dir=[Math.cos(a),0,Math.sin(a)],base=stem(y/H),tip=add(base,[dir[0]*spread,.54+R()*.65,dir[2]*spread]);branch(base,tip,.030*(1-t*.65)+.008,.007);cluster(tip,[.45+spread*.17,.65,.43+spread*.15],9,[.35,.18,.085],norm([dir[0]*.45,1.15,dir[2]*.45]));}cluster(stem(y/H),[.5,.7,.5],10,[.30,.16,.08],[0,1,0]);}
