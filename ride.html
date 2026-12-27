@@ -14383,7 +14383,7 @@ roadsideLife = createRoadsideLife(THREE,{
   },
   groundAt:(x,z)=>FRANCE_QA?window.vrideFranceQaTerrainAt(x,z):meshH(x,z),
   roadClearance:(x,z)=>nearRoad(x,z,16)?.d ?? Infinity,
-  isWater:(x,z)=>WORLD_ROUTE && pinePondContains(x,z,1)
+  isWater:(x,z)=>WORLD_ROUTE && (pinePondContains(x,z,1)||!!settlementCreek?.(x,z)||!!coastDryWaterMask?.(x,z)||z>worldShorelineZ(x)+14)
 });
 mountainPassSeries?.setHumanModels(roadsideLife);
 // Only the existing three real people models, prepared before moving. Keep
