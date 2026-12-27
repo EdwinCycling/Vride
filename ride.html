@@ -4573,6 +4573,10 @@ const franceSourceCoverSource=franceSourceCoverModule?.sourceFranceCoverScope(re
 const franceSourceCoverTexture=franceSourceCoverSource?franceSourceCoverModule.makeFranceCoverTexture(THREE,franceSourceCoverSource):null;
 const franceSourceCoverEnabled={value:1};
 if(franceSourceCoverTexture){$('credit').append(document.createTextNode(' | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium; CC BY 4.0'));addEventListener('pagehide',event=>{if(!event.persisted)franceSourceCoverTexture.dispose();});}
+ const sellaOrthoModule=sellaSourceCoverSource?await import('./assets/simulated-sella-ortho-albedo.mjs?v=1'):null;
+ const sellaOrthoLayer=sellaOrthoModule?.sourceSellaOrthoScope(real,SIM_ROUTE,WORLD_ROUTE,XMAS,settings.graphicsDetail)?await sellaOrthoModule.makeSellaOrthoAlbedo(THREE).catch(()=>null):null;
+ if(sellaOrthoLayer){$('credit').append(document.createTextNode(' | BZ Ortofoto 2023 (CC BY 4.0, adapted terrain albedo)'));addEventListener('pagehide',event=>{if(!event.persisted)sellaOrthoLayer.texture.dispose();});if(testTrainerEnabled)window.vrideSellaOrthoQa=value=>{if(Number.isFinite(value))sellaOrthoLayer.enabled.value=Math.max(0,Math.min(1,value));return{...sellaOrthoModule.sourceSellaOrthoStats(),enabled:sellaOrthoLayer.enabled.value};};}
+
 terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
   s.uniforms.uBourgSnowGuard = {value:(BOURG || TELEGRAPHE || CROIX || FRANCE_QA) && !XMAS ? 1 : 0};
   if(SIM_COAST)s.uniforms.uDuneCenter={value:new THREE.Vector2(...(duneCover?.center??[1e9,1e9]))};
@@ -4641,6 +4645,8 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
   if(WORLD_ROUTE&&!XMAS&&nativeValleyTerrain)patchNaturalMeadowShader(s,{center:[VALLEY_FRAME.x,VALLEY_FRAME.z],enabled:true});
   if(sellaSourceCoverTexture)sellaSourceCoverModule?.patchSellaSourceCover(s,{texture:sellaSourceCoverTexture,uniform:sellaSourceCoverEnabled});
   if(franceSourceCoverTexture)franceSourceCoverModule?.patchFranceSourceCover(s,{texture:franceSourceCoverTexture,uniform:franceSourceCoverEnabled});
+   if(sellaOrthoLayer)sellaOrthoModule?.patchSellaOrthoAlbedo(s,sellaOrthoLayer);
+
   if(simAlpineMeadowScoped)patchSimAlpineMeadowShader(s,{enabled:true,uniform:simAlpineMeadowEnabled});
   if (landscapeArt) patchLandscapeShader(s, THREE, landscapeFields, landscapeZones, true);
   if (WORLD_ROUTE && !XMAS) patchWindCanyonRockShading(s,THREE,worldRouteSamples,canyonRockVisualEnabled);
