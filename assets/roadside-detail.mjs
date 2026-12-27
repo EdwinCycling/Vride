@@ -88,19 +88,39 @@ function plantedSprays(T,kind){
   return g;
 }
 
+// Assign a stable atlas cell per instance. The original UVs stay intact at lower levels.
+export function usePlantAtlas(material,rows,enabled=false){
+  const grid={value:enabled?1:0},previous=material.onBeforeCompile;
+  const previousKey=material.customProgramCacheKey();
+  material.userData.floraGrid=grid;
+  material.customProgramCacheKey=()=>previousKey+'-flora-'+rows;
+  material.onBeforeCompile=function(shader,renderer){
+    previous.call(this,shader,renderer);
+    shader.uniforms.uPlantAtlas=grid;
+    shader.vertexShader='uniform float uPlantAtlas;\n'+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+      #ifdef USE_MAP
+      if(uPlantAtlas>.5){
+        float cell=mod(float(gl_InstanceID)*5.+1.,${rows*3}.);
+        vec2 tile=vec2(mod(cell,3.),floor(cell/3.));
+        vMapUv=(tile+.008+.984*uv)/vec2(3.,${rows}.);
+      }
+      #endif`);
+  };
+}
+
 export function createRoadsideDetail(T,detail,{loadTexture}={}){
   const maps=new Map(),pending=new Set(),bindings=[];
   function request(kind){
     if(maps.has(kind)||pending.has(kind)||(!loadTexture&&typeof document==='undefined'))return;
     pending.add(kind);
-    const file='verge-'+kind+(kind==='bark'||kind==='normal'?'.jpg':'.webp');
+    const file=kind==='grass'?'flora-grasses.webp':kind==='shrub'?'flora-shrubs.webp':'verge-'+kind+(kind==='bark'||kind==='normal'?'.jpg':'.webp');
     const url=new URL('./'+file,import.meta.url).href;
     const promise=loadTexture?loadTexture(url):new T.TextureLoader().loadAsync(url);
     promise.then(map=>{
       if(kind!=='normal')map.colorSpace=T.SRGBColorSpace;
       map.anisotropy=4;
       if(kind==='bark'||kind==='normal')map.wrapS=map.wrapT=T.RepeatWrapping;
-      if(kind==='grass'){map.offset.y=.06;map.repeat.y=.62;}
+      if(kind==='shrub')maps.set('scrub',map);
       maps.set(kind,map);
       if(detail>=90)refresh();
     },()=>pending.delete(kind));
@@ -114,7 +134,7 @@ export function createRoadsideDetail(T,detail,{loadTexture}={}){
     const active=detail>=90&&maps.has(kind);
     material.map=active?maps.get(kind):original;
     material.color.copy(color);
-    if(active&&kind==='grass')material.color.multiplyScalar(2.4);
+    if(kind==='grass'&&material.userData.floraGrid)material.userData.floraGrid.value=active?1:0;
   }
   function refresh(){bindings.forEach(updateMap);items.forEach(apply);}
   function tier(value){return value>=90?2:value>=55?1:0;}
@@ -126,7 +146,7 @@ export function createRoadsideDetail(T,detail,{loadTexture}={}){
       if(!geometries.has(kind))geometries.set(kind,sculpt(T,kind));
       const plant=kind==='shrub'||kind==='scrub';
       const rock=['rock','stone','cluster'].includes(kind);
-      if(plant&&detail>=90)request(kind);
+      if(plant&&detail>=90)request('shrub');
       if(rock&&detail>=90&&maps.has('rock'))request('normal');
       const photo=detail>=90&&((plant&&maps.has(kind))||(rock&&maps.has('rock')));
       const key=material.uuid+':'+kind+':'+photo;
@@ -148,7 +168,8 @@ export function createRoadsideDetail(T,detail,{loadTexture}={}){
           finish.side=T.DoubleSide;
           finish.vertexColors=false;
           finish.flatShading=false;
-          finish.color.setScalar(material.color.r===1?2.45:1.28);
+          finish.color.setScalar(material.color.r===1?1.95:1.15);
+          usePlantAtlas(finish,4,true);
         }else if(photo&&rock){
           finish.map=maps.get('rock');
           finish.color.lerp(new T.Color(0xffffff),.76);

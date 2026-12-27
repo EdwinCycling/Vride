@@ -5,7 +5,7 @@ const rand=(a,b,c=0)=>{
  n=Math.imul(n^(n>>>16),0x21f0aaad);n=Math.imul(n^(n>>>15),0x735a2d97);
  return ((n^(n>>>15))>>>0)/4294967296;
 };
-export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,pineGeometry=null,clearance=()=>true,nearTreeLOD=null,roadsideDetail=null,sourceForestExcludes=null}){
+export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,pineGeometry=null,clearance=()=>true,nearTreeLOD=null,roadsideDetail=null,registerDensity=null,sourceForestExcludes=null}){
  const group=new THREE.Group();group.name='Virtual roadside landscape';scene.add(group);
  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
  const colorize=(geometry,color)=>{
@@ -134,6 +134,8 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
  for(const tile of tiles.values()){
   const chunk=new THREE.Group();chunk.position.set(tile.x,0,tile.z);
   for(const [type,items] of Object.entries(tile.types)){
+   // Each tile keeps a stable, spatially mixed subset at lower settings.
+   if(registerDensity&&type!=='house')items.sort((a,b)=>rand(a.x*10,a.z*10)-rand(b.x*10,b.z*10));
    const mesh=new THREE.InstancedMesh(geometries[type],material,items.length);if(sourceForestExcludes)mesh.userData.sceneryType=type;
    items.forEach((p,i)=>{
     dummy.position.set(p.x-tile.x,p.y-.10,p.z-tile.z);dummy.rotation.set(0,p.angle,0);
@@ -151,6 +153,7 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
    mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.castShadow=detail>=55&&type!=='shrub';
    if(type==='rock'||type==='shrub')roadsideDetail?.add(mesh,type==='rock'?'stone':'scrub');
    mesh.computeBoundingSphere();chunk.add(mesh);
+   if(type!=='house')registerDensity?.(mesh,type==='broad'||type==='pine'?'tree':'scenery');
   }
   group.add(chunk);chunks.push({chunk,x:tile.x,z:tile.z});
  }
