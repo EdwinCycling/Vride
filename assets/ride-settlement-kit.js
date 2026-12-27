@@ -1,5 +1,5 @@
 import { GABLE_PROFILES, leuvenHouseDesign } from './leuven-house-design.js?v=1';
-import { civicArchetype, buildingPalette } from './settlement-architecture-variation.js?v=1';
+import { civicArchetype, buildingPalette } from './settlement-architecture-variation.js?v=2';
 import { createBorderlandsSlateMaterial, decorateBorderlandsRoof } from './borderlands-roof.mjs?v=1';
 import { createBorderlandsWindowMaterial } from './borderlands-window.mjs?v=1';
 
@@ -71,7 +71,9 @@ function place(p,side,out,along=0){return{x:p.x-p.tz*side*out+p.tx*along,z:p.z+p
 // Append the newly softened valley after all old and connector settlements, so
 // their deterministic side/architecture indices never change.
 export const PIENZA_VALLEY_HAMLET=Object.freeze(['pienza-route',.30,'italy','hamlet']);
-export function planSettlementKit({samples,ground,near,isWater,segments,zones=segments?[...SETTLEMENT_ZONES,...connectorSettlementZones(segments),PIENZA_VALLEY_HAMLET]:[...SETTLEMENT_ZONES,PIENZA_VALLEY_HAMLET]}){
+// Authored Alpine hamlet, attached to its physical native loop edge (not a GPX claim).
+export const ALPINE_VALLEY_HAMLET=Object.freeze(['alpine-valley-native-a-b',.56,'alpine','hamlet']);
+export function planSettlementKit({samples,ground,near,isWater,segments,zones=segments?[...SETTLEMENT_ZONES,...connectorSettlementZones(segments),PIENZA_VALLEY_HAMLET,ALPINE_VALLEY_HAMLET]:[...SETTLEMENT_ZONES,PIENZA_VALLEY_HAMLET,ALPINE_VALLEY_HAMLET]}){
  const byId=new Map(),placed=[],sets=[];
  for(const point of samples){
   if(!byId.has(point.segmentId))byId.set(point.segmentId,[]);
@@ -93,12 +95,15 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
      const valid=[];
      for(let i=0;i<roles.length;i++){
       const [kind,along,across]=roles[i],variety=(z+i)%4;
-      const w=widthByKind[kind],d=depthByKind[kind];
-      const center=place(p,side,across+setback,along),radius=Math.hypot(w/2,d/2);
+      const alpine=style==='alpine',w=alpine&&kind==='house'?[7.2,8.0,6.6,7.6][variety]:alpine&&kind==='barn'?9.5:widthByKind[kind],d=alpine&&kind==='house'?6.8:depthByKind[kind];
+      const center=place(p,side,across+setback,along),radius=Math.hypot(w/2+(alpine?.75:0),d/2+(alpine?.95:0));
       if(placed.some(q=>Math.hypot(q.x-center.x,q.z-center.z)<q.radius+radius+7))continue;
       if(valid.some(q=>Math.hypot(q.x-center.x,q.z-center.z)<(q.radius+radius)*.80))continue;
       const footprint=[[0,0],[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].map(([u,v])=>place(p,side,across+setback+v,along+u));
       if(footprint.some(q=>isWater(q.x,q.z)||((near(q.x,q.z,26)?.d)??26)<(kind==='square'?5.4:7.2)))continue;
+      // Dense perimeter/lot tests only on the newly-authored Alpine site; the
+      // extra roof projection is part of the clearance footprint.
+      if(alpine){for(let u=-w/2-.75;u<=w/2+.75+.01;u+=.65)for(let v=-d/2-.95;v<=d/2+.95+.01;v+=.65)footprint.push(place(p,side,across+setback+v,along+u));if(footprint.some(q=>isWater(q.x,q.z)||((near(q.x,q.z,26)?.d)??26)<7.2))continue;}
       const heights=footprint.map(q=>ground(q.x,q.z)),floor=Math.max(...heights),base=Math.min(...heights);
       if(!Number.isFinite(floor)||floor-base>(kind==='works'?2.35:1.55)||Math.abs(heights[0]-p.y)>(type==='industry'?8:6.25))continue;
       valid.push({...center,y:floor,base,w,d,radius,kind,style,variety,along,across:across+setback,yaw:Math.atan2(p.tz*side,-p.tx*side)});
@@ -110,7 +115,7 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
    }
    if(best?.objects.length===roles.length)break;
   }
-  if(best?.objects.length>=2&&(type!=='industry'||best.objects.some(o=>o.kind==='works'))&&(type!=='farm'||best.objects.some(o=>o.kind==='barn'))){
+  if(best?.objects.length>=2&&(style!=='alpine'||(best.objects.filter(o=>o.kind==='house').length>=2&&best.objects.some(o=>o.kind==='barn')))&&(type!=='industry'||best.objects.some(o=>o.kind==='works'))&&(type!=='farm'||best.objects.some(o=>o.kind==='barn'))){
    if(type==='village'){
     // Keep the existing settlement layout. Place a civic landmark visibly across
     // the road first, on the same physical station and independently screened lot.
@@ -305,7 +310,7 @@ export function mountSettlementKit(T,scene,sets,report){
  }
  function buildYards(site,g){
   const {paths,plants,fences}=site.yard;
-  const stoneBy={lowlands:[0x86715d,0x897761],italy:[0xc4a981,0x9d8b72],paris:[0x948b82,0x7d7772],borderlands:[0x969185,0x8a867b]};
+  const stoneBy={alpine:[0x928779,0x867969],lowlands:[0x86715d,0x897761],italy:[0xc4a981,0x9d8b72],paris:[0x948b82,0x7d7772],borderlands:[0x969185,0x8a867b]};
   const verts=[],colors=[],ix=[],paint=new T.Color(),widthFor=f=>f.mode==='rail'?.15:f.mode==='wall'?.47:.52;
   for(const p of paths){
    const base=verts.length/3, main=stoneBy[site.style][p.kind==='service'||p.kind==='loading'?1:0];
@@ -409,6 +414,56 @@ export function mountSettlementKit(T,scene,sets,report){
    return g;
   }
   if(kind==='tower'){insert(g,'como.campanile',{y:0,w:4.2,h:11.5,d:4.2});return g;}
+  if(style==='alpine'&&(kind==='house'||kind==='barn')){
+   // Vernacular architecture: masonry plinth, wood-clad gable, pitched roof
+   // with projecting eaves, divided windows, shutters, balcony and flower boxes.
+   // Different width, height, finish and use make a small settlement, not clones.
+   const barn=kind==='barn',h=barn?3.4:[4.7,5.25,4.1,5.0][v],plinth=barn?1.32:2.55,wood=[0x654a34,0x806044,0x715744,0x533e2e][v],eaveX=.50,eaveZ=.55,rise=barn?2.20:[2.15,2.50,1.95,2.3][v];
+   stoneWalls(g,barn?0xa9a18f:body,w,plinth,d);
+   cube(g,wood,0,(h+plinth)/2,0,w,h-plinth,d);
+   // Timber gable ends and two overhanging slate planes, not solid giant roof mass.
+   shape(g,prism,wood,0,h,0,w,rise,d);
+   for(const side of [-1,1]){
+    const angle=Math.atan2(rise,w/2),span=Math.hypot(w/2+eaveX,rise*(1+2*eaveX/w));
+    const slab=cube(g,roof,side*(w/4+eaveX/2),h+rise/2-rise*eaveX/w,0,span,.15,d+2*eaveZ);slab.rotation.z=-side*angle;
+    for(const z of [-d/2-.25,d/2+.25]){const rafter=cube(g,0x473326,side*(w/4+eaveX/2),h+rise/2-rise*eaveX/w-.15,z,span,.15,.13);rafter.rotation.z=-side*angle;}
+    cube(g,0x534031,side*(w/2+.48),h-.15,0,.13,.14,d+2*eaveZ);
+   }
+   cube(g,0x514539,0,h+rise+.09,0,.18,.15,d+2*eaveZ);
+   // Narrow overlap boards cast readable micro shadows without texture swapping.
+   for(let y=plinth+.16;y<h-.06;y+=.30)for(const z of [-d/2-.012,d/2+.012])cube(g,wood===0x533e2e?0x46342a:0x5d4935,0,y,z,w,.032,.035);
+   for(const side of [-1,1])for(let y=plinth+.16;y<h-.06;y+=.30)cube(g,0x5b4634,side*(w/2+.013),y,0,.036,.035,d);
+   const facade=d/2,shutter=[0x52654d,0x794634,0x46584b,0x694e37][v];
+   const window=(x,y,z,back=false)=>{const sign=back?-1:1;cube(g,0xd4cabc,x,y,z,1.08,1.28,.13);cube(g,0x344c55,x,y,z+sign*.077,.83,1.02,.04);cube(g,0xcac0a8,x,y,z+sign*.105,.042,1.01,.035);cube(g,0xcac0a8,x,y,z+sign*.109,.83,.041,.035);for(const q of [-1,1]){cube(g,shutter,x+q*.77,y,z,.42,1.22,.11);for(let sy=-.42;sy<=.43;sy+=.15)cube(g,0x685c49,x+q*.77,y+sy,z+sign*.06,.36,.027,.02);}cube(g,0x887968,x,y-.66,z+sign*.084,1.21,.12,.24);};
+   if(barn){cube(g,0x4e3b2b,0,1.43,facade+.07,3.35,2.86,.13);for(let x=-1.5;x<=1.5;x+=.3)cube(g,0x6a523b,x,1.43,facade+.15,.037,2.78,.036);for(const q of [-1,1]){const brace=cube(g,0x805f42,q*.79,1.43,facade+.20,.12,3,.11);brace.rotation.z=q*.33;}cube(g,0x4f4130,0,h-.30,facade+.09,1.4,.60,.13);}
+   else{
+    cube(g,0x4c392b,.34,1.08,facade+.07,1.05,2.16,.14);cube(g,0xc3b69f,.34,2.24,facade+.10,1.28,.13,.19);
+    for(const x of [-.24,.92])cube(g,0xc3b69f,x,1.07,facade+.12,.11,2.14,.20);
+    cube(g,0xc3b69f,.34,.06,facade+.25,1.28,.12,.38);cube(g,0xc3b69f,.72,1.10,facade+.16,.075,.09,.055);
+    // Side elevations carry real apertures too, oriented outwards rather than
+    // repeating billboard fronts. Gutters/drains provide a readable eave edge.
+    for(const side of [-1,1]){
+      const flank=side*(w/2+.067);for(const z of [-d*.24,d*.24])for(const y of [1.50,plinth+.75]){
+       cube(g,0xd4cabc,flank,y,z,.13,1.16,.95);cube(g,0x344c55,flank+side*.078,y,z,.04,.91,.72);
+       cube(g,0xcac0a8,flank+side*.107,y,z,.035,.92,.039);cube(g,0xcac0a8,flank+side*.109,y,z,.035,.038,.72);
+       cube(g,0x887968,flank+side*.085,y-.61,z,.21,.10,1.10);
+       for(const q of [-1,1])cube(g,shutter,flank,y,z+q*.65,.095,1.12,.36);
+      }
+      cube(g,0x534031,side*(w/2+.48),h-.15,0,.14,.12,d+1.07);
+      cube(g,0x534031,side*(w/2+.087),h*.49,-d/2+.13,.105,h-.24,.105);
+    }
+    for(const x of [-w*.30,w*.30]){window(x,1.44,facade+.07);window(x,plinth+.76,facade+.07);window(x,plinth+.76,-facade-.07,true);}
+    const balcony=v!==2,by=plinth-.04,bw=w*.70;
+    if(balcony){cube(g,wood,0,by,facade+.36,bw,.22,.79);cube(g,0x4b3828,0,by+.84,facade+.72,bw,.12,.11);for(let x=-bw/2+.07;x<bw/2;x+=.26)cube(g,wood,x,by+.43,facade+.72,.075,.79,.07);for(const side of [-1,1]){cube(g,wood,side*(bw/2-.07),by+.84,facade+.37,.11,.12,.77);cube(g,0x6c4a31,side*bw*.30,by+.75,facade+.76,1.05,.25,.25);for(let i=0;i<5;i++){cube(g,0x527045,side*bw*.30-.39+i*.18,by+.91,facade+.78,.20,.17,.18);cube(g,i%2?0xa85a59:0xcc8957,side*bw*.30-.39+i*.18,by+1.01,facade+.78,.105,.09,.13);}}}
+    cube(g,0x403326,0,h+rise*.42,facade+.08,.79,.72,.10);cube(g,0xb7aa92,0,h+rise*.42,facade+.145,.035,.68,.032);
+    cube(g,0x8c8172,w*.23,h+rise*.84,-d*.20,.57,1.82,.64);cube(g,0x55504a,w*.23,h+rise*.84+.96,-d*.20,.75,.13,.80);
+   }
+   // Instance repeated facade elements by identical geometry/material. Shared
+   // primitive buffers remain in the native kit and draw cost stays bounded.
+   const batches=new Map();for(const m of [...g.children]){if(!m.isMesh)continue;const key=m.geometry.id+':'+m.material.id;let b=batches.get(key);if(!b)batches.set(key,b=[]);b.push(m);}
+   for(const batch of batches.values()){if(batch.length<2)continue;const model=batch[0],mesh=new T.InstancedMesh(model.geometry,model.material,batch.length);mesh.receiveShadow=true;mesh.name='Alpine timber/masonry details';batch.forEach((m,i)=>{m.updateMatrix();mesh.setMatrixAt(i,m.matrix);g.remove(m);});mesh.computeBoundingBox();mesh.computeBoundingSphere();g.add(mesh);}
+   return g;
+  }
   if(kind==='works'){
    const modern=v%2===0,wh=modern?4.30:4.85;
    if(modern){

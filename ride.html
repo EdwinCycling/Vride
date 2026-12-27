@@ -2112,7 +2112,7 @@ import { planTuscanGatewayPlantings } from './assets/tuscan-gateway-plantings.mj
 import { planTuscanScree,mountTuscanScree } from './assets/tuscan-scree.mjs?v=1';
 import { coastalGroundMask, buildCoastalGroundTexture, patchCoastalGroundShading } from './assets/coastal-ground.mjs?v=1';
 import { buildCoastalReliefTerrain } from './assets/coastal-relief.mjs?v=1';
-import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=11';
+import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=13';
 import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landmarks.js?v=2';
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=7';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=2';
@@ -7275,6 +7275,9 @@ reportBootProgress('trees', 84, 'Planting trees');
       const key=`${Math.floor(p.x/7)},${Math.floor(p.z/7)}`;if(occupied.has(key))continue;occupied.add(key);
       spots.push([p.x,y,p.z,.9+localRand()*.7]);added++;
     }
+    // Remove only crowns/trunks that would intersect the authored hamlet lots.
+    const alpineLots=settlementFootprints.filter(o=>o.style==='alpine');
+    for(let i=spots.length-1;i>=0;i--)if(alpineLots.some(o=>Math.hypot(spots[i][0]-o.x,spots[i][2]-o.z)<o.radius+4))spots.splice(i,1);
     if(testTrainerEnabled)document.documentElement.dataset.nativeValleyTrees=String(added);
   }
   const pineShrubs = [], pineRocks = [];
