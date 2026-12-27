@@ -12,5 +12,21 @@ export function applyCoastRevision(road,entry,id,spec){
 export function coastRevisionRuntime(spec,stations){
  const a=spec.firstIndex,b=a+spec.rows.length-1,from=stations.stationAtRow(a),to=stations.stationAtRow(b),transition=22;
  const mix=s=>{const t=s<from?(from-s)/transition:s>to?(s-to)/transition:0;const f=Math.max(0,Math.min(1,t));return f*f*(3-2*f);};
- return {baseId:spec.baseId,from,to,protectedRows:new Set(Array.from({length:b-a+1},(_,i)=>a+i)),widthAtStation:s=>1.25+(3.5-1.25)*mix(s),shoulderAtStation:s=>1.35+(4.05-1.35)*mix(s),isCycleSurfaceAtStation:s=>s>=from&&s<=to,isPavingSurfaceAtStation:s=>s>=from+spec.entryGeometryM&&s<=to-spec.exitGeometryM,isUnmarkedAtStation:s=>s>=from-transition&&s<=to+transition,isPavingSurfaceAtStation:s=>s>=from+spec.entryGeometryM&&s<=to-spec.exitGeometryM,isUnmarkedAtStation:s=>s>=from-transition&&s<=to+transition};
+ return {baseId:spec.baseId,from,to,protectedRows:new Set(Array.from({length:b-a+1},(_,i)=>a+i)),widthAtStation:s=>1.25+(3.5-1.25)*mix(s),shoulderAtStation:s=>1.35+(4.05-1.35)*mix(s),isCycleSurfaceAtStation:s=>s>=from&&s<=to,isPavingSurfaceAtStation:s=>s>=from+spec.entryGeometryM&&s<=to-spec.exitGeometryM,isUnmarkedAtStation:s=>s>=from-transition&&s<=to+transition};
+}
+
+// Retain the original fixed-width overlay only outside the revised narrow
+// pavement and its taper. The actual simulated cut shoulder remains mounted.
+export function coastLegacyShoulderIndices(indices,stationAtRow,revision){
+ if(!revision)return {indices,omittedSpans:0};
+ const keep=[];let omittedSpans=0;
+ for(let span=0;span<indices.length/6;span++){
+  const a=stationAtRow(span),b=stationAtRow(span+1);
+  if(revision.isUnmarkedAtStation(a)||revision.isUnmarkedAtStation(b)||revision.isUnmarkedAtStation((a+b)/2)){omittedSpans++;continue;}
+  for(let j=0;j<6;j++)keep.push(indices[span*6+j]);
+ }
+ return {indices:new Uint32Array(keep),omittedSpans};
+}
+export function coastRevisionMaterialV(material,station,revision,tiles,length){
+ return material===1?(station-revision.from)/2.5:station/length*tiles;
 }

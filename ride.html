@@ -5777,6 +5777,7 @@ if (pordoiScene) {
  road.material = nativeRoadMaterial;
  pordoiScene.setDetail(settings.graphicsDetail);
 }
+const coastRevisionVisualModule=real?.coastRevision?await import('./assets/simulated-coast-prinsenweg-source.mjs'):null;
 if(real?.coastRevision){
  // The mapped cycle connector is unmarked paving stone, not a shrunken dual-lane highway.
  const [c,g]=canvas2d(512,512);g.fillStyle='#565657';g.fillRect(0,0,512,512);
@@ -5787,7 +5788,7 @@ if(real?.coastRevision){
  // Duplicate vertices once so the material seam has independent UVs on each side.
  // XYZ, winding and collision/contact triangles are identical to the indexed strip.
  const original=road.geometry,gRoad=original.toNonIndexed();road.geometry=gRoad;original.dispose();gRoad.clearGroups();const uv=gRoad.attributes.uv;let first=0,lastMat=-1;
- for(let i=0;i<N-1;i++){const a=simulatedRenderStations.stationAtRow(i),b=simulatedRenderStations.stationAtRow(i+1),mat=real.coastRevision.isPavingSurfaceAtStation((a+b)/2)?1:real.coastRevision.isUnmarkedAtStation((a+b)/2)?2:0;if(mat!==lastMat){if(lastMat>=0)gRoad.addGroup(first*6,(i-first)*6,lastMat);first=i;lastMat=mat;}if(mat===1){const va=(a-real.coastRevision.from)/2.5,vb=(b-real.coastRevision.from)/2.5;[[0,va],[1,va],[0,vb],[1,va],[1,vb],[0,vb]].forEach(([u,v],j)=>uv.setXY(i*6+j,u,v));}}
+ for(let i=0;i<N-1;i++){const a=simulatedRenderStations.stationAtRow(i),b=simulatedRenderStations.stationAtRow(i+1),mat=real.coastRevision.isPavingSurfaceAtStation((a+b)/2)?1:real.coastRevision.isUnmarkedAtStation((a+b)/2)?2:0;if(mat!==lastMat){if(lastMat>=0)gRoad.addGroup(first*6,(i-first)*6,lastMat);first=i;lastMat=mat;}if(mat===1||mat===2){const va=coastRevisionVisualModule.coastRevisionMaterialV(mat,a,real.coastRevision,TILES,LEN),vb=coastRevisionVisualModule.coastRevisionMaterialV(mat,b,real.coastRevision,TILES,LEN);[[0,va],[1,va],[0,vb],[1,va],[1,vb],[0,vb]].forEach(([u,v],j)=>uv.setXY(i*6+j,u,v));}}
  gRoad.addGroup(first*6,(N-1-first)*6,lastMat);uv.needsUpdate=true;road.material=[nativeRoadMaterial,paving,unmarked];
 }
 road.receiveShadow = true;
@@ -6634,7 +6635,8 @@ if (!TRACK_ROUTE && !WORLD_ROUTE && !PORDOI && !HOEK_F1 && !BOURG && !TELEGRAPHE
     const stats=applyPasquierShoulderMask({THREE,material:shoulderMat,plan});document.documentElement.dataset.francePasquierShoulderMaskQa=JSON.stringify(stats);
   }
   for (const g of [strip(-6.8, -0.72, -3.5, 0.005, 1, 0, LEN / 5,galibierRoadHalfWidthAtRow,true), strip(3.5, 0.005, 6.8, -0.72, 0, 1, LEN / 5,galibierRoadHalfWidthAtRow,true)]) {
-    const m = new THREE.Mesh(g, shoulderMat); m.receiveShadow = true; shoulderMeshes.push(m); scene.add(m);
+    if(coastRevisionVisualModule){const masked=coastRevisionVisualModule.coastLegacyShoulderIndices(g.index.array,simulatedRenderStations.stationAtRow,real.coastRevision);g.setIndex(new THREE.BufferAttribute(masked.indices,1));g.computeVertexNormals();if(testTrainerEnabled)document.documentElement.dataset.coastRevisionLegacyShoulderOmitted=String(masked.omittedSpans);}
+    const m = new THREE.Mesh(g, shoulderMat); m.name='Legacy standalone shoulder overlay';m.receiveShadow = true; shoulderMeshes.push(m); scene.add(m);
   }
 }
 
