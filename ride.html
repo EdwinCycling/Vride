@@ -2158,6 +2158,7 @@ import { installWorldRoadDressing, roadDressing, roadDressingAttribute } from '.
 import {installWorldAsphaltMoisture,applyWorldAsphaltWeather} from './assets/world-asphalt-moisture.mjs?v=2';
 import {SIM_ASPHALT_RIPPLE_PROFILE,patchSimAsphaltRipples} from './assets/simulated-asphalt-ripples.mjs?v=1';
 import { VALLEY_FRAME, VALLEY_EDGE_IDS, VALLEY_CONNECTOR_IDS } from './assets/native-valley-world.mjs';
+import { patchNaturalMeadowShader } from './assets/natural-meadow-shading.mjs?v=1';
 import { nativeValleyContains, valleyRegionBase, buildNativeValleyTerrain } from './assets/native-valley-terrain.mjs?v=2';
 import { LECK_FRAME, LECK_EDGE_IDS, LECK_CONNECTOR_IDS } from './assets/native-leckhampton-world.mjs';
 import { createLeckhamptonTerrain } from './assets/native-loop-region.mjs';
@@ -4563,6 +4564,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
   if(SIM_COAST&&duneCover)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(mix(normal,nonPerturbedNormal,(1.-smoothstep(80.,160.,distance(vTerrainWorld.xz,uDuneCenter)))*smoothstep(.15,.55,vSimSand)*.82));').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(.075,.042,.016)*(1.-smoothstep(75.,150.,distance(vTerrainWorld.xz,uDuneCenter)))*smoothstep(.22,.62,vSimSand);');
   if (QA_SELLA && courseParams.get('qaSellaAlpineTexture')==='1') sellaSurfaceVisuals?.patchSellaAlpineTexture(s);
   if (WORLD_ROUTE && !XMAS) patchSaharaDuneShading(s,THREE,worldRouteSamples);
+  if(WORLD_ROUTE&&!XMAS&&nativeValleyTerrain)patchNaturalMeadowShader(s,{center:[VALLEY_FRAME.x,VALLEY_FRAME.z],enabled:true});
   if (landscapeArt) patchLandscapeShader(s, THREE, landscapeFields, landscapeZones, true);
   if (WORLD_ROUTE && !XMAS) patchWindCanyonRockShading(s,THREE,worldRouteSamples,canyonRockVisualEnabled);
   if(WORLD_ROUTE&&!XMAS&&worldRouteGraph.segments.some(segment=>segment.bayPienzaReview?.id==='bay-to-pienza-high'))patchTuscanCliffShading(s,tuscanCliffVisualEnabled);
@@ -5528,10 +5530,12 @@ function strip(offA, dyA, offB, dyB, uA, uB, vTiles, halfWidthAtRow, relativeWid
 const regionalRoadDressing=new Map();
 const worldWeatherAsphaltMaterials=new Set(),worldAsphaltMoisture={value:0},worldAsphaltRain={value:0};
 const registerWorldAsphalt=material=>{if(installWorldAsphaltMoisture(material,worldAsphaltMoisture,worldAsphaltRain))worldWeatherAsphaltMaterials.add(material);};
-function asphaltTex({ centerLine = true, edgeLines = true } = {}) {
+const simAsphaltAggregate=SIM_ROUTE&&!WORLD_ROUTE&&!TRACK_ROUTE&&!location.search.includes('embedded')
+ ? await import('./assets/simulated-asphalt-aggregate.mjs?v=1').then(m=>m.loadSimAsphaltAggregate(true,loadImg,readable)).catch(()=>null) : null;
+function asphaltTex({ centerLine = true, edgeLines = true, scan = imgAsphalt, suppressHarshCracks = false } = {}) {
   const W = 1024, Hh = 2048, [c, g] = canvas2d(W * 2, Hh * 2);
   g.scale(2, 2);
-  for (let x = 0; x < W; x += 439) for (let y = 0; y < Hh; y += 512) g.drawImage(imgAsphalt, x, y, 439, 512);   // 3 m scan tiles
+  for (let x = 0; x < W; x += 439) for (let y = 0; y < Hh; y += 512) g.drawImage(scan, x, y, 439, 512);   // 3 m scan tiles
   g.fillStyle = 'rgba(8,8,12,0.22)'; g.fillRect(0, 0, W, Hh);                                                     // damp
   for (const x of [0.2, 0.36, 0.64, 0.8]) {            // darker wheel tracks
     const gr = g.createLinearGradient((x - 0.06) * W, 0, (x + 0.06) * W, 0);
@@ -5547,7 +5551,7 @@ function asphaltTex({ centerLine = true, edgeLines = true } = {}) {
     let x = rnd() * W, y = rnd() * Hh, a = rnd() * 6.28;
     g.strokeStyle = 'rgba(10,10,12,0.75)'; g.lineWidth = 1 + rnd() * 2; g.beginPath(); g.moveTo(x, y);
     for (let k = 0, n = 20 + rnd() * 50; k < n; k++) { a += (rnd() - 0.5) * 1.1; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y); }
-    g.stroke();
+    if(!suppressHarshCracks)g.stroke();
   }
   g.fillStyle = 'rgba(224,220,206,0.92)';              // paint
   if (edgeLines) { g.fillRect(36, 0, 16, Hh); g.fillRect(972, 0, 16, Hh); }
@@ -5588,7 +5592,7 @@ function wetTex() {   // roughness: mostly damp, with glassy standing water in t
   t.repeat.set(1, Math.round(TILES / 3) / TILES);
   return t;
 }
-const asphaltMap = asphaltTex();
+const asphaltMap = asphaltTex(simAsphaltAggregate ? {scan:simAsphaltAggregate.diffuse,suppressHarshCracks:true} : {});
 const worldAsphaltSeed = seed;
 const worldAsphaltMap = WORLD_ROUTE ? asphaltTex({ centerLine: false }) : asphaltMap;
 const worldAsphaltPostSeed = seed;
@@ -5599,7 +5603,7 @@ if (WORLD_ROUTE) {
   worldJunctionAsphaltMap = asphaltTex({ centerLine: false, edgeLines: false });
   seed = worldAsphaltPostSeed;
 }
-const asphaltNormal = imgTex(imgAsphaltN); asphaltNormal.repeat.set(7 / 3, 4);
+const asphaltNormal = imgTex(simAsphaltAggregate?.normal ?? imgAsphaltN); asphaltNormal.repeat.set(7 / 3, 4);
 const roadHalfWidth = CROIX ? 2 : TELEGRAPHE ? telegrapheModule.TELEGRAPHE_WIDTH : PORDOI ? 2 : HOEK_F1 ? hoekModule.HOEK_F1_WIDTH : TRACK_ROUTE ? TRACK_SURFACE_WIDTH_METERS / 2 : 3.5;
 // A tuft can lean 21 cm in X and 12.6 cm in Z before instance scaling.
 const grassSwingPadding=Math.hypot(.21,.126)+.05-.2;
