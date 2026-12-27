@@ -61,10 +61,10 @@ export function nativeAlpineYardMask(site){
  return {data,size,step,span,origin};
 }
 
-// Pack up to the two authored native settlements in one R8 texture. Each strip
+// Pack up to three authored native scenery lots in one R8 texture. Each strip
 // occupies an independent physical world origin, so grass between stays intact.
 export function nativeAlpineYardAtlas(sites){
- const masks=(sites??[]).slice(0,2).map(nativeAlpineYardMask).filter(Boolean);if(!masks.length)return null;
+ const masks=(sites??[]).slice(0,3).map(nativeAlpineYardMask).filter(Boolean);if(!masks.length)return null;
  const {size,span}=masks[0],width=size*masks.length,data=new Uint8Array(width*size);
  for(let j=0;j<size;j++)for(let i=0;i<masks.length;i++)data.set(masks[i].data.subarray(j*size,(j+1)*size),j*width+i*size);
  return {data,size,width,span,origins:masks.map(m=>m.origin),count:masks.length};

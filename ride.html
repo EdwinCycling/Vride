@@ -2113,7 +2113,7 @@ import { planTuscanGatewayPlantings } from './assets/tuscan-gateway-plantings.mj
 import { planTuscanScree,mountTuscanScree } from './assets/tuscan-scree.mjs?v=1';
 import { coastalGroundMask, buildCoastalGroundTexture, patchCoastalGroundShading } from './assets/coastal-ground.mjs?v=1';
 import { buildCoastalReliefTerrain } from './assets/coastal-relief.mjs?v=1';
-import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=14';
+import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=15';
 import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landmarks.js?v=2';
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=7';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=2';
@@ -2162,20 +2162,20 @@ import { VALLEY_FRAME, VALLEY_EDGE_IDS, VALLEY_CONNECTOR_IDS } from './assets/na
 import { patchNaturalMeadowShader } from './assets/natural-meadow-shading.mjs?v=1';
 import { patchSimAlpineMeadowShader } from './assets/simulated-alpine-meadow-shading.mjs?v=1';
 import { nativeValleyContains, valleyRegionBase, buildNativeValleyTerrain } from './assets/native-valley-terrain.mjs?v=2';
-import { planNativeAlpineTrees, nativeAlpineBroadleafFallback, nativeYardBlocks, nativeAlpineYardAtlas } from './assets/native-valley-tree-inventory.mjs?v=1';
+import { planNativeAlpineTrees, nativeAlpineBroadleafFallback, nativeYardBlocks, nativeAlpineYardAtlas } from './assets/native-valley-tree-inventory.mjs?v=2';
 import { LECK_FRAME, LECK_EDGE_IDS, LECK_CONNECTOR_IDS } from './assets/native-leckhampton-world.mjs';
 import { createLeckhamptonTerrain } from './assets/native-loop-region.mjs';
 import { nativeLeckContains, leckRegionBase, buildNativeLeckTerrain } from './assets/native-leckhampton-terrain.mjs?v=2';
 import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs?v=2';
 import {blendDetachedBayPienzaRelief} from './assets/bay-pienza-landscape.mjs';
 import {softenTuscanGatewayEscarpment} from './assets/tuscan-gateway-escarpment.mjs?v=1';
-import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs';
+import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs?v=2';
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
 import { densitySlots, applySceneryDensity } from './assets/scenery-density.mjs?v=1';
 import { createRoadsideDetail, usePlantAtlas } from './assets/roadside-detail.mjs?v=4';
-import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=9';
-import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=5';
+import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=10';
+import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=6';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -5246,7 +5246,7 @@ if(SIM_ROUTE){
   const pordoi=pordoiPlan?pordoiModule.mountSimulatedPordoi(THREE,scene,pordoiPlan):null;
   // The held BZ preview supplies only attributed source-aligned visual scenery.
   // Its road/ground/bridges and all private QA activation gates remain unchanged.
-  const sellaValleyModule=real.terrainOriginEPSG25832?await import('./assets/simulated-sella-valley.mjs?v=6'):null;
+  const sellaValleyModule=real.terrainOriginEPSG25832?await import('./assets/simulated-sella-valley.mjs?v=7'):null;
   const sellaValleyPlan=sellaValleyModule?.planSimulatedSellaValley({origin:real.terrainOriginEPSG25832,nearest:index.nearest,ground:meshH,clearance:outsideCut,detail:settings.graphicsDetail});
   const sellaValley=sellaValleyPlan&&(sellaValleyPlan.buildings.length||sellaValleyPlan.plants.length)?sellaValleyModule.mountSimulatedSellaValley(THREE,scene,sellaValleyPlan,{document,nearTreeLOD,registerDensity}):null;
   if(sellaValley){$('credit').append(document.createTextNode(' | Provincia Autonoma di Bolzano: INSPIRE Buildings & land use CC0 (representative scenery)'));addEventListener('pagehide',event=>{if(!event.persisted)sellaValley.dispose();});}
@@ -6994,8 +6994,8 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
   geo.instanceCount = COUNT;
   const mat = new THREE.MeshStandardMaterial({ map: simpleGrassMap, side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1, vertexColors: true });
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uTime, uField: { value: field }, uSpiralField:{value:spiralMeadowField}, uNativeValleyField:{value:valleyMeadowField}, uNativeValleyEnabled:{value:nativeValleyTerrain?1:0},uNativeAlpineYard:{value:nativeAlpineYardTexture??field},uNativeAlpineYardOrigin:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[0]??[0,0]))},uNativeAlpineYardSpan:{value:nativeAlpineYard?.span??0},uNativeAlpineYardCount:{value:nativeAlpineYard?.count??0},uNativeAlpineYardOriginB:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[1]??[0,0]))}, uNativeLeckField:{value:leckMeadowField},uNativeLeckEnabled:{value:nativeLeckTerrain?1:0}, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
-    s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; uniform sampler2D uSpiralField; uniform sampler2D uNativeValleyField; uniform float uNativeValleyEnabled; uniform sampler2D uNativeAlpineYard; uniform vec2 uNativeAlpineYardOrigin; uniform float uNativeAlpineYardSpan; uniform float uNativeAlpineYardCount; uniform vec2 uNativeAlpineYardOriginB; uniform sampler2D uNativeLeckField; uniform float uNativeLeckEnabled; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
+    Object.assign(s.uniforms, { uTime, uField: { value: field }, uSpiralField:{value:spiralMeadowField}, uNativeValleyField:{value:valleyMeadowField}, uNativeValleyEnabled:{value:nativeValleyTerrain?1:0},uNativeAlpineYard:{value:nativeAlpineYardTexture??field},uNativeAlpineYardOrigin:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[0]??[0,0]))},uNativeAlpineYardSpan:{value:nativeAlpineYard?.span??0},uNativeAlpineYardCount:{value:nativeAlpineYard?.count??0},uNativeAlpineYardOriginB:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[1]??[0,0]))},uNativeAlpineYardOriginC:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[2]??[0,0]))}, uNativeLeckField:{value:leckMeadowField},uNativeLeckEnabled:{value:nativeLeckTerrain?1:0}, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
+    s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; uniform sampler2D uSpiralField; uniform sampler2D uNativeValleyField; uniform float uNativeValleyEnabled; uniform sampler2D uNativeAlpineYard; uniform vec2 uNativeAlpineYardOrigin; uniform float uNativeAlpineYardSpan; uniform float uNativeAlpineYardCount; uniform vec2 uNativeAlpineYardOriginB; uniform vec2 uNativeAlpineYardOriginC; uniform sampler2D uNativeLeckField; uniform float uNativeLeckEnabled; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
       .replace('#include <color_vertex>', `
       vec2 wxz = mod(aInst.xy - uMeadowC, ${S.toFixed(1)}) - ${(S / 2).toFixed(1)} + uMeadowC;   // wrap around a point ahead of the rider
       vec2 gf = (wxz + ${(TS / 2).toFixed(1)}) / ${TC.toFixed(6)};
@@ -7020,7 +7020,7 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
       float keep = (1. - smoothstep(${(S * 0.36).toFixed(1)}, ${(S * 0.48).toFixed(1)}, max(dc.x, dc.y)))
                  * ${WORLD_ROUTE ? `smoothstep(3.5,10.,texture2D(uWorldRoadMask,(wxz-uRoadMaskOrigin)/${maskSpan.toFixed(1)}).r*18.)` : `smoothstep(${meadowRoadEdge[0].toFixed(1)}, ${meadowRoadEdge[1].toFixed(1)}, fl.y)`} * (1. - smoothstep(0.15, 0.5, fl.z)) * smoothstep(-0.5, 1.8, fl.x)
                  * (1. - smoothstep(0.35, 0.65, length(vec2(fd.x-fa.x, fb.x-fa.x)) / groundStep)); // steep slopes cannot support the meadow layer
-      if(uNativeAlpineYardSpan>0.){vec2 ay=(wxz-uNativeAlpineYardOrigin)/uNativeAlpineYardSpan;if(min(ay.x,ay.y)>=0.&&max(ay.x,ay.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2(ay.x/uNativeAlpineYardCount,ay.y)).r);if(uNativeAlpineYardCount>1.5){vec2 az=(wxz-uNativeAlpineYardOriginB)/uNativeAlpineYardSpan;if(min(az.x,az.y)>=0.&&max(az.x,az.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2((1.+az.x)/uNativeAlpineYardCount,az.y)).r);}}
+      if(uNativeAlpineYardSpan>0.){vec2 ay=(wxz-uNativeAlpineYardOrigin)/uNativeAlpineYardSpan;if(min(ay.x,ay.y)>=0.&&max(ay.x,ay.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2(ay.x/uNativeAlpineYardCount,ay.y)).r);if(uNativeAlpineYardCount>1.5){vec2 az=(wxz-uNativeAlpineYardOriginB)/uNativeAlpineYardSpan;if(min(az.x,az.y)>=0.&&max(az.x,az.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2((1.+az.x)/uNativeAlpineYardCount,az.y)).r);}if(uNativeAlpineYardCount>2.5){vec2 az=(wxz-uNativeAlpineYardOriginC)/uNativeAlpineYardSpan;if(min(az.x,az.y)>=0.&&max(az.x,az.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2((2.+az.x)/uNativeAlpineYardCount,az.y)).r);}}
       float cs = cos(aInst.z), sn = sin(aInst.z);
       vec3 loc = vec3(position.x * aInst.w, position.y * aTall, position.z * aInst.w);
       loc.xz = vec2(cs * loc.x - sn * loc.z, sn * loc.x + cs * loc.z);

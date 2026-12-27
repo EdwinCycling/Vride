@@ -74,7 +74,8 @@ export const PIENZA_VALLEY_HAMLET=Object.freeze(['pienza-route',.30,'italy','ham
 // Authored Alpine hamlet, attached to its physical native loop edge (not a GPX claim).
 export const ALPINE_VALLEY_HAMLET=Object.freeze(['alpine-valley-native-a-b',.56,'alpine','hamlet']);
 export const ALPINE_VALLEY_FARM=Object.freeze(['alpine-valley-native-b-a',.35,'alpine','farm']);
-export function planSettlementKit({samples,ground,near,isWater,segments,zones=segments?[...SETTLEMENT_ZONES,...connectorSettlementZones(segments),PIENZA_VALLEY_HAMLET,ALPINE_VALLEY_HAMLET,ALPINE_VALLEY_FARM]:[...SETTLEMENT_ZONES,PIENZA_VALLEY_HAMLET,ALPINE_VALLEY_HAMLET,ALPINE_VALLEY_FARM]}){
+export const ALPINE_VALLEY_CHAPEL=Object.freeze(['alpine-valley-native-a-b',.81,'alpine','landmark']);
+export function planSettlementKit({samples,ground,near,isWater,segments,zones=segments?[...SETTLEMENT_ZONES,...connectorSettlementZones(segments),PIENZA_VALLEY_HAMLET,ALPINE_VALLEY_HAMLET,ALPINE_VALLEY_FARM,ALPINE_VALLEY_CHAPEL]:[...SETTLEMENT_ZONES,PIENZA_VALLEY_HAMLET,ALPINE_VALLEY_HAMLET,ALPINE_VALLEY_FARM,ALPINE_VALLEY_CHAPEL]}){
  const byId=new Map(),placed=[],sets=[];
  for(const point of samples){
   if(!byId.has(point.segmentId))byId.set(point.segmentId,[]);
@@ -86,11 +87,12 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
   const start=line[0].segmentProgressMeters,last=line.at(-1).segmentProgressMeters,desired=start+(last-start)*fraction;
   const scan=line.filter(p=>Math.abs(p.segmentProgressMeters-desired)<(type==='industry'?580:430))
     .filter((_,j)=>j%3===0).sort((a,b)=>Math.abs(a.segmentProgressMeters-desired)-Math.abs(b.segmentProgressMeters-desired)).slice(0,55);
-  const roles=type==='farm'?[['house',0,20],['barn',-13,28]]:type==='industry'?[['works',0,23],['barn',19,26],['house',-21,23]]
+  const roles=type==='landmark'?[['civic',0,19]]:type==='farm'?[['house',0,20],['barn',-13,28]]:type==='industry'?[['works',0,23],['barn',19,26],['house',-21,23]]
     :type==='hamlet'?[['house',-12,13],['house',0,14],['square',13,13],['house',24,18],['barn',23,30]]
     :[['house',-26,15],['house',-16,14],['house',-6,13],['square',7,13],['house',20,14],['house',32,15],['house',25,27],['house',-18,29],...(style==='italy'?[['tower',10,25]]:[])];
   let best;
   for(const p of scan){
+   if(type==='landmark'&&Math.min(p.segmentProgressMeters-start,last-p.segmentProgressMeters)<125)continue;
    for(const side of z%2?[1,-1]:[-1,1]){
     for(const setback of [0,5,11,20]){
      const valid=[];
@@ -107,7 +109,14 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
       if(alpine){for(let u=-w/2-.75;u<=w/2+.75+.01;u+=.65)for(let v=-d/2-.95;v<=d/2+.95+.01;v+=.65)footprint.push(place(p,side,across+setback+v,along+u));if(footprint.some(q=>isWater(q.x,q.z)||((near(q.x,q.z,26)?.d)??26)<7.2))continue;}
       const heights=footprint.map(q=>ground(q.x,q.z)),floor=Math.max(...heights),base=Math.min(...heights);
       if(!Number.isFinite(floor)||floor-base>(kind==='works'?2.35:1.55)||Math.abs(heights[0]-p.y)>(type==='industry'?8:6.25))continue;
-      valid.push({...center,y:floor,base,w,d,radius,kind,style,variety,along,across:across+setback,yaw:Math.atan2(p.tz*side,-p.tx*side)});
+      const yaw=Math.atan2(p.tz*side,-p.tx*side);let foundation;
+      if(type==='landmark'&&kind==='civic'){
+       const fw=6.75,fd=6.25,ring=[],corners=[[-fw/2,-fd/2],[fw/2,-fd/2],[fw/2,fd/2],[-fw/2,fd/2]],c=Math.cos(yaw),s=Math.sin(yaw);
+       for(let j=0;j<4;j++){const a=corners[j],b=corners[(j+1)%4],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.35);for(let i=0;i<n;i++){const x=a[0]+(b[0]-a[0])*i/n,z=a[1]+(b[1]-a[1])*i/n,wx=center.x+c*x+s*z,wz=center.z-s*x+c*z,groundY=ground(wx,wz);ring.push({x,z,ground:groundY,bottom:groundY-floor-.065});}}
+       if(!ring.every(q=>Number.isFinite(q.ground)&&q.bottom<=-.045&&-q.bottom<1.65))continue;
+       foundation={w:fw,d:fd,ring};
+      }
+      valid.push({...center,y:floor,base,w,d,radius,kind,style,variety,along,across:across+setback,yaw,...(foundation?{foundation}:{})});
      }
      if(!(type==='industry'&&!valid.some(o=>o.kind==='works'))&&(!best||valid.length>best.objects.length))best={id,fraction,style,type,station:p.segmentProgressMeters,x:p.x,z:p.z,frame:{x:p.x,z:p.z,tx:p.tx,tz:p.tz},side,objects:valid};
      if(valid.length===roles.length)break;
@@ -116,7 +125,7 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
    }
    if(best?.objects.length===roles.length)break;
   }
-  if(best?.objects.length>=2&&(style!=='alpine'||type==='farm'||(best.objects.filter(o=>o.kind==='house').length>=2&&best.objects.some(o=>o.kind==='barn')))&&(type!=='industry'||best.objects.some(o=>o.kind==='works'))&&(type!=='farm'||best.objects.some(o=>o.kind==='barn'))){
+  if(best?.objects.length>=(type==='landmark'?1:2)&&(style!=='alpine'||type==='landmark'||type==='farm'||(best.objects.filter(o=>o.kind==='house').length>=2&&best.objects.some(o=>o.kind==='barn')))&&(type!=='industry'||best.objects.some(o=>o.kind==='works'))&&(type!=='farm'||best.objects.some(o=>o.kind==='barn'))){
    if(type==='village'){
     // Keep the existing settlement layout. Place a civic landmark visibly across
     // the road first, on the same physical station and independently screened lot.

@@ -232,7 +232,7 @@ export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atl
     const h = Math.sin(p.rot), c = Math.cos(p.rot);
     groupMap.get(key).items.push([p.x+(c*ox+h*oz)*p.scale,p.y+oy*p.scale,p.z+(-h*ox+c*oz)*p.scale,
       sx*p.scale,sy*p.scale,sz*p.scale,p.rot+twist,tint,direction,tile,
-      p.kind==='farm'?.08:noise(Math.round(p.x*19),Math.round(p.z*37),92),p.biome]);
+      p.kind==='farm'?.08:noise(Math.round(p.x*19),Math.round(p.z*37),92),p.biome,p.treeSpec??null]);
   };
   const trunk = new THREE.CylinderGeometry(.63, 1, 1, 6, 1, true);
   const leaf = new THREE.IcosahedronGeometry(1, 1);
@@ -265,8 +265,8 @@ export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atl
         (p.kind==='tree'||p.kind==='pollard')) {
       const tile=p.kind==='pollard'?1:noise(i,9,38)>.57?2:0;
       const tint=[.86+noise(i,3,44)*.14,.90+noise(i,5,45)*.13,.77+noise(i,6,46)*.16];
-      const width=tile===1?4.7:tile===2?5.4:5.7, h=tile===1?4.5:tile===2?5.5:6.5;
-      add('photo',p,0,0,0,width,h,width,tint,.27+noise(i,6,48),null,tile);
+      const width=p.treeSpec?.width??(tile===1?4.7:tile===2?5.4:5.7), h=p.treeSpec?.height??(tile===1?4.5:tile===2?5.5:6.5);
+      add('photo',p,0,0,0,width,h,width,tint,p.treeSpec?0:.27+noise(i,6,48),null,tile);
     } else if (p.kind==='tree' || p.kind==='pollard' || p.kind==='hedge') {
       const photoHedge=photo && p.kind==='hedge';
       if(photoHedge) {
@@ -306,7 +306,7 @@ export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atl
     if(part==='photo') mesh.customDepthMaterial=photo.depth;
     mesh.name='Landscape '+part;
     mesh.userData.scenicRanks=Float32Array.from(items,item=>item[10]);
-    if(part==='photo')mesh.userData.nearTreeSources=items.map((item,index)=>({index,biome:item[11],tile:item[9]})).filter(row=>row.tile<3);
+    if(part==='photo')mesh.userData.nearTreeSources=items.map((item,index)=>({index,biome:item[11],tile:item[9],type:item[12]?.type??null,sourceKind:item[12]?.sourceKind??null,region:item[12]?.region??null})).filter(row=>row.tile<3);
     items.forEach(([x,y,z,sx,sy,sz,r,tint,d],i)=>{
       quat.setFromAxisAngle(axis,r);
       if(d)quat.multiply(localQ.setFromUnitVectors(axis,twigAxis.set(...d).normalize()));
