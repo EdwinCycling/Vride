@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../assets/vendor/three/0.160.0/build/three.module.js';
-import {planRoadsideLife, createRoadsideLife, roadsideLifeBudget} from '../assets/ride-roadside-life.js';
+import {planRoadsideLife, createRoadsideLife, roadsideLifeBudget, worldWildlifeRegion, REGIONAL_WILDLIFE} from '../assets/ride-roadside-life.js';
 const plans=id=>Array.from({length:80},(_,i)=>planRoadsideLife(id,i));
 test('roadside life varies by ride with empty sections and bounded group sizes',()=>{
  const a=plans('a');
@@ -68,3 +68,6 @@ test('fallback spectator has independently animated arms with only three draws',
   assert.notEqual(arm.rotation.x,initial);
  }
 });
+
+test('all world route classes get authored distinct safe animals; no new animal crossing schedules',()=>{for(const [id,region] of Object.entries({'alpine-valley-native-a-b':'valley','pienza-route':'tuscan','tuesday-border-route':'borderlands','pine-hollow-mtb':'woodland','leckhampton-native-a-b':'cotswold','coast-east':'coastal','sahara-dunes':'desert','windy-canyon':'canyon','track-loop':'track','leuven-city-route':'urban','stelvio-ai-climb':'alpine','tuesday-flanders-route':'flat'})){assert.equal(worldWildlifeRegion(id),region);const all=Array.from({length:80},(_,i)=>planRoadsideLife('regional-check',i,region));assert.ok(all.filter(p=>p?.kind==='wildlife').every(p=>REGIONAL_WILDLIFE[region].includes(p.species)));assert.deepEqual(all.map(p=>p&&[p.cell,p.position,p.kind,p.count,p.side]),Array.from({length:80},(_,i)=>{const p=planRoadsideLife('regional-check',i);return p&&[p.cell,p.position,p.kind,p.count,p.side];}));}assert.deepEqual(REGIONAL_WILDLIFE.desert,['bird']);assert.deepEqual(REGIONAL_WILDLIFE.track,['bird']);});
+test('new native goat and rabbit fallback stay grounded across every motion sample, bounded groups, no water/bridge placement',()=>{for(const [region,species] of [['valley','goat'],['cotswold','rabbit']]){let rideId='native-world-fauna';const p=Array.from({length:120},(_,i)=>planRoadsideLife(rideId,i,region)).find(p=>p?.kind==='wildlife'&&p.species===species);assert.ok(p);const {root,life}=fixture();for(let t=0;t<12;t+=.25){life.update({rideId,position:p.position,region,detail:100,time:t});const actors=root.children.flatMap(g=>g.children).filter(a=>a.name===`Procedural roadside ${species}`);assert.ok(actors.length>0&&actors.length<=3);assert.ok(actors.every(a=>a.position.y===0&&Math.abs(a.position.z)>=7.65));}const f=fixture({isWater:(x,z)=>Math.abs(z)>6});f.life.update({rideId,position:p.position,detail:100,region,time:0});assert.equal(f.root.children.flatMap(g=>g.children).filter(a=>a.name===`Procedural roadside ${species}`).length,0);const cliff=fixture({groundAt:(x,z)=>Math.abs(z)%1.3});cliff.life.update({rideId,position:p.position,detail:100,region,time:0});assert.equal(cliff.root.children.flatMap(g=>g.children).filter(a=>a.name===`Procedural roadside ${species}`).length,0);}});

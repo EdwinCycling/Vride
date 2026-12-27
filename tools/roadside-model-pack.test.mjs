@@ -34,5 +34,7 @@ test('The detailed roadside pack is self-contained with matching animations and 
     if(name.startsWith('rocketbox-'))assert.ok(glb.nodes.every(n=>!/bottle/i.test(n.name||'')));
   }
   assert.ok(total<4_600_000);
-  assert.deepEqual(roadsideHighDetailKinds,['feed','spectator','clap','wave','hare','buzzard','kestrel']);
+  assert.deepEqual(roadsideHighDetailKinds,['feed','spectator','clap','wave','hare','goat','rabbit','buzzard','kestrel']);
 });
+
+test('reused SleutelStad goat/rabbit assets are original self-contained rigged files with the selected gait clips',()=>{for(const [name,clip] of [['dwerggeit','dwerggeit.Stap'],['konijn-wildkleur','konijn-wildkleur.Hup']]){const b=fs.readFileSync(new URL('../assets/leuven-streets/'+name+'.glb',import.meta.url));assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(8),b.length);assert.ok(b.length<450000);const j=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));assert.ok(j.animations.some(a=>a.name===clip&&a.channels.length>20));assert.ok(j.skins.length>0);assert.ok(j.buffers.every(data=>!data.uri));}const sw=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const n of ['dwerggeit','konijn-wildkleur'])assert.ok(sw.includes('/assets/leuven-streets/'+n+'.glb'));});

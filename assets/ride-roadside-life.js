@@ -1,4 +1,4 @@
-import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=8';
+import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=9';
 import { HUMAN_MODEL_KEYS,humanLodPolicy,selectNearbyHumans } from './roadside-human-lod.mjs?v=2';
 import { createSheepVisualKit, packed } from './sheep-visual-kit.mjs?v=2';
 import { crossingCandidates, validateWildlifeCrossing, wildlifeCrossingPose, wildlifeFlyoverPose, WILDLIFE_CROSSING, WILDLIFE_FLYOVER_SECONDS } from './ride-wildlife-crossing.js?v=2';
@@ -14,6 +14,24 @@ function randomOf(...keys) {
   };
 }
 
+// Authored fictional-world ecology, not a measured fauna inventory. Real model
+// reuse only; no new animal crossing types, no changes to fans/feed timing.
+export const REGIONAL_WILDLIFE=Object.freeze({
+ alpine:['sheep','bird','bird','hare'],valley:['sheep','goat','bird','hare'],
+ cotswold:['sheep','rabbit','bird','hare'],tuscan:['goat','hare','bird','rabbit'],
+ flat:['hare','sheep','bird','rabbit'],'legacy-flat':['hare','sheep','bird','hare'],coastal:['bird','bird','rabbit'],
+ woodland:['hare','rabbit','bird','sheep'],desert:['bird'],canyon:['bird','bird','goat'],
+ urban:['bird'],track:['bird'],borderlands:['sheep','hare','rabbit','bird']
+});
+export function worldWildlifeRegion(id=''){
+ if(/sahara/.test(id))return 'desert';if(/windy|canyon/.test(id))return 'canyon';
+ if(/track|velodrome|athlet/.test(id))return 'track';if(/leuven|urban|city/.test(id))return 'urban';
+ if(/pienza|toscana|tuscan/.test(id))return 'tuscan';if(/leck/.test(id))return 'cotswold';
+ if(/alpine-valley|greenfell|valley/.test(id))return 'valley';if(/stelvio|alpine/.test(id))return 'alpine';
+ if(/tuesday-border|borderlands|grens/.test(id))return 'borderlands';if(/pine|forest|mtb/.test(id))return 'woodland';
+ if(/coast|bay/.test(id))return 'coastal';return 'flat';
+}
+function extraAnimal(species){return species==='goat'||species==='rabbit';}
 export function planRoadsideLife(rideId,cell,region='') {
   if(cell<0)return null;
   const r=randomOf(rideId,cell), position=cell*ROADSIDE_LIFE_SPACING+64+r()*195, chance=r(), side=r()<.5?-1:1;
@@ -21,8 +39,7 @@ export function planRoadsideLife(rideId,cell,region='') {
   const kind=cell===0?'fans':cell===1?'wildlife':cell===firstFeedCell||chance<.12?'feed':chance<.40?'fans':chance<.72?'wildlife':null;
   if(!kind)return null;
   const count=kind==='feed'?1+Math.floor(r()*3):kind==='fans'?2+Math.floor(r()*7):1+Math.floor(r()*5);
-  const regional={alpine:['sheep','bird','bird','hare'],flat:['hare','sheep','bird','hare'],coastal:['bird','bird','hare'],woodland:['hare','hare','bird','sheep'],desert:['bird','bird','hare'],canyon:['hare','bird','bird','sheep']};
-  const species=regional[region]??['sheep','hare','bird'];
+  const species=REGIONAL_WILDLIFE[region]??['sheep','hare','bird'];
   return {cell,position,kind,count,side,species:cell===1&&region==='desert'?'bird':species[Math.floor(r()*species.length)]};
 }
 
@@ -160,6 +177,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
   function animal(seed,species){
     const r=randomOf(seed);
     if(species==='sheep')return sheepVisuals.mount(r);
+    if(species==='goat'){const body=new T.Group(),shade=r()<.5?0xc2b1a0:0x95816e,dark=0x594a40;part(body,'soft',shade,0,.49,0,.22,.21,.38);part(body,'soft',shade,0,.62,.25,.13,.21,.15);const head=new T.Group();head.position.set(0,.70,.34);body.add(head);part(head,'head',shade,0,0,.03,.105,.115,.20);part(head,'soft',dark,0,-.068,.15,.082,.038,.06);for(const side of [-1,1]){part(head,'soft',dark,side*.13,.012,0,.11,.029,.045).rotation.z=side*-.22;part(head,'limb',0xb7aa99,side*.04,.12,-.03,.026,.13,.025).rotation.x=-.35;}part(head,'soft',dark,0,-.08,.044,.035,.086,.036);batch(head,'goat-head/'+shade);part(body,'soft',shade,0,.57,-.365,.044,.047,.09).rotation.x=.4;batch(body,'goat-body/'+shade);const legs=[];for(const x of [-.125,.125])for(const z of [-.245,.24]){const leg=new T.Group();leg.position.set(x,.39,z);body.add(leg);part(leg,'limb',shade,0,-.18,0,.033,.34,.033);part(leg,'soft',dark,0,-.365,.009,.041,.045,.051);batch(leg,'goat-leg/'+shade);legs.push(leg);}body.name='Procedural roadside goat';return{body,animate(t){head.rotation.x=.07+Math.sin(t*1.1)*.18;for(let i=0;i<legs.length;i++)legs[i].rotation.x=Math.sin(t*3+i*Math.PI)*.17;}};}
     const body=new T.Group();
     if(species==='bird'){
       const shade=r()<.45?0x3c3935:0x6f685c;
@@ -176,7 +194,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       });
       return {body, animate(t){for(const [wing,side] of wings)wing.rotation.z=Math.sin(t*9)*side*.69;}};
     }
-    const hare=species==='hare',shade=hare?0x857663:0xe9e5d6,dark=hare?0x62544b:0x5d5d52;
+    const rabbit=species==='rabbit',hare=species==='hare'||rabbit,shade=hare?0x857663:0xe9e5d6,dark=hare?0x62544b:0x5d5d52;
     const u=hare?.44:1;
     part(body,'soft',shade,0,.62*u,0,.27*u,.28*u,.51*u);
     const skull=new T.Group();skull.position.set(0,.68*u,.41*u);body.add(skull);
@@ -208,7 +226,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
         batch(leg,back?'hareRear':'hareFront');
       }else part(leg,'limb',dark,0,-.22*u,0,.044*u,.40*u,.044*u);
     }
-    const bodyScale=.86+r()*.27;body.scale.setScalar(bodyScale);
+    const bodyScale=(.86+r()*.27)*(rabbit?.74:1);body.scale.setScalar(bodyScale);if(rabbit)body.name='Procedural roadside rabbit';
     return {body,animate(t){skull.rotation.x=Math.sin(t*1.8)*.26;legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(t*3+i*Math.PI)*.26;});}};
   }
   function pickSpot(progress,side,offset,drift,playerPosition,maxDrop=4){
@@ -219,9 +237,10 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     if(!Number.isFinite(y)||Math.abs(road.y-y)>maxDrop||isWater(x,z)||roadClearance(x,z)<4.4)return null;
     return {x,z,y,yaw:Math.atan2(road.x-x,road.z-z),tx:road.tx,tz:road.tz,side};
   }
+  function safeExtraGround(x,y,z,species){const r=species==='goat'?.65:.28;return [ [0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.71,r*.71],[-r*.71,-r*.71],[r*.71,-r*.71],[-r*.71,r*.71] ].every(([a,b])=>{const h=groundAt(x+a,z+b);return Number.isFinite(h)&&Math.abs(h-y)<=.22&&!isWater(x+a,z+b)&&roadClearance(x+a,z+b)>=7;});}
   function mount(plan,budget,rideId,playerPosition,detail,maxMeters) {
     const group=new T.Group(),actors=[], r=randomOf(rideId,plan.cell,'placement');
-    const count=Math.min(plan.count,budget.maxActors);
+    const count=Math.min(plan.count,budget.maxActors,plan.kind==='wildlife'&&extraAnimal(plan.species)?3:Infinity);
     for(let i=0;i<count;i++){
       const wildlife=plan.kind==='wildlife',bird=wildlife&&plan.species==='bird',feed=plan.kind==='feed'&&i===0;
       const side=i===0||r()>.26?plan.side:-plan.side;
@@ -247,12 +266,12 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
         });
         if(moved){spot=moved.spot;at=moved.at;}
       }
-      if(!spot)continue;
-      const key=feed?'feed':bird?(i%2===0?'buzzard':'kestrel'):wildlife?plan.species==='hare'?'hare':null:((i+(plan.kind==='feed'?1:plan.cell))%2===0?'clap':'wave');
+      if(!spot||wildlife&&extraAnimal(plan.species)&&!safeExtraGround(spot.x,spot.y,spot.z,plan.species))continue;
+      const key=feed?'feed':bird?(i%2===0?'buzzard':'kestrel'):wildlife?(plan.species==='hare'||extraAnimal(plan.species)?plan.species:null):((i+(plan.kind==='feed'?1:plan.cell))%2===0?'clap':'wave');
       const richer=wildlife&&key&&detail>=55&&i<3?detailed.mount(key,detail):null;
       const seed=rideId+':'+plan.cell+':'+i;const actor=wildlife?(richer??animal(seed,plan.species)):humanActor(seed,feed,key);
       actor.body.position.set(spot.x,spot.y,spot.z);actor.body.rotation.y=spot.yaw;
-      group.add(actor.body);actors.push({...actor,spot,at,bird,kestrel:!!richer&&key==='kestrel',usesGround:wildlife&&!bird,feed,wave:r()*6.28});
+      group.add(actor.body);actors.push({...actor,spot,at,bird,kestrel:!!richer&&key==='kestrel',usesGround:wildlife&&!bird,species:wildlife?plan.species:null,feed,wave:r()*6.28});
     }
     root.add(group);return {group,actors};
   }
@@ -271,7 +290,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       root.visible=!!rideId;
       if(!rideId)return;
       const budget=roadsideLifeBudget(detail);
-      if(detail>=55) for(const key of ['hare','buzzard','kestrel']) detailed.request(key);
+      if(detail>=55) for(const key of ['hare','buzzard','kestrel',...(REGIONAL_WILDLIFE[region]??[]).filter(extraAnimal)]) detailed.request(key);
       if(Math.abs(position-lastPosition)>4){
         lastPosition=position;
         const want=new Set();
@@ -328,7 +347,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
         }else if(actor.usesGround){
           const drift=Math.sin(t*.44)*1.5, away=1.1*(1+Math.cos(t*.48)),x=spot.x+spot.tx*drift-spot.tz*spot.side*away,z=spot.z+spot.tz*drift+spot.tx*spot.side*away;
           const ground=groundAt(x,z);
-          if(Number.isFinite(ground)&&!isWater(x,z)&&roadClearance(x,z)>6){body.position.set(x,ground,z);body.rotation.y=Math.atan2(spot.tx,spot.tz)+(Math.cos(t*.44)<0?Math.PI:0);}
+          if(Number.isFinite(ground)&&!isWater(x,z)&&roadClearance(x,z)>6&&(!extraAnimal(actor.species)||safeExtraGround(x,ground,z,actor.species))){body.position.set(x,ground,z);body.rotation.y=Math.atan2(spot.tx,spot.tz)+(Math.cos(t*.44)<0?Math.PI:0);}
         }
       }
     },

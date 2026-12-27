@@ -2096,7 +2096,7 @@ import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './asset
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife } from './assets/ride-roadside-life.js?v=16';
+import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=17';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=3';
@@ -14410,14 +14410,7 @@ function crossingRoadHeight(station,lateral){
  return worldRideSurface.heightAt(center,center.x-center.tz*lateral,center.z+center.tx*lateral,center.y);
 }
 const wildlifeSegments = new Map((WORLD_ROUTE?worldRouteGraph.segments:[]).map(edge=>[edge.id,edge]));
-function wildlifeRegion(id){
- if(/sahara/.test(id))return 'desert';
- if(/windy-canyon/.test(id))return 'canyon';
- if(/stelvio|alpine/.test(id))return 'alpine';
- if(/pine|forest|tuesday-border/.test(id))return 'woodland';
- if(/coast|bay/.test(id))return 'coastal';
- return 'flat';
-}
+
 function crossingOnWorld(ride,paused){
  if(!WORLD_ROUTE||!ride||worldSelectedTrial||worldRaceStarted||window.vrideWorldRaceConfig?.enabled||onlineRiderModels.size||(window.vrideOtherRiders||[]).length)return undefined;
  return {routeKey:worldRouteChoice.routeId||worldRouteChoice.startId+':'+worldRouteChoice.direction,
@@ -15356,7 +15349,7 @@ function tick() {
   franceSceneryLayer?.animate(uTime.value,st.s);
   const ride = window.icsaActivity;
   roadsideLife.update({rideId:ride?.id,position:WORLD_ROUTE||FRANCE_QA?st.s:st.dist,detail:settings.graphicsDetail,time:uTime.value,
-    region:FRANCE_QA?'alpine':wildlifeRegion(WORLD_ROUTE?worldRouteRuntime.getState().segmentId??'':''),crossing:crossingOnWorld(ride,paused),surfaceKey:FRANCE_QA?franceTerrainKey():null,humanPipeline,humanReservation:summitHumanCount,
+    region:FRANCE_QA?'alpine':(WORLD_ROUTE?worldWildlifeRegion(worldRouteRuntime.getState().segmentId??''):'legacy-flat'),crossing:crossingOnWorld(ride,paused),surfaceKey:FRANCE_QA?franceTerrainKey():null,humanPipeline,humanReservation:summitHumanCount,
     maxMeters:worldSelectedTrial?.distanceMeters ?? (WORLD_ROUTE || LOOP_ROUTE ? Infinity : LEN)});
   if(testTrainerEnabled){document.documentElement.dataset.roadsideLife = String(roadsideLife.visibleActors());document.documentElement.dataset.wildlifeCrossing=String(roadsideLife.crossingActive());if(localTestParams?.get('audit')==='wildlife')document.documentElement.dataset.wildlifeAudit=JSON.stringify(roadsideLife.audit());}
   const frameRenderAt=recordPacing?performance.now():0;

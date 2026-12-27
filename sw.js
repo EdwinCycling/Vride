@@ -506,6 +506,7 @@ const SHELL = [
   '/assets/ride-roadside-life.js?v=13',
   '/assets/ride-roadside-life.js?v=14',
   '/assets/ride-roadside-life.js?v=16', '/assets/ride-roadside-models.js?v=8',
+  '/assets/ride-roadside-life.js?v=17', '/assets/ride-roadside-models.js?v=9',
   '/assets/ride-roadside-life.js?v=15', '/assets/sheep-visual-kit.mjs?v=2',
   '/assets/roadside-human-lod.mjs?v=2',
   '/assets/sheep-visual-kit.mjs?v=1',
