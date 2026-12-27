@@ -2215,7 +2215,7 @@ import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomW
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=37';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=1';
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=6';
-import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport, clearRoadEarthFootprint } from './assets/stelvio-road-support.js?v=14';
+import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport, clearRoadEarthFootprint } from './assets/stelvio-road-support.js?v=15';
 import { placePinePond } from './assets/pine-pond-placement.mjs?v=1';
 import { shapeStelvioValleyBedding } from './assets/stelvio-valley-bedding.mjs?v=1';
 import { softenStelvioReturnCliffs } from './assets/stelvio-return-cliffs.js?v=1';
@@ -3188,7 +3188,7 @@ if(smoothSourceRibbon)document.documentElement.dataset.sourceRibbonQa=JSON.strin
 // Smooth only audited coast corners. One render control path serves pavement,
 // cut/shoulder supports, rider/pacer pose and road contact; raw route station
 // and source elevation/grade stay authoritative. Failing validation falls back.
-const coastFilletModule=SIM_COAST?await import('./assets/simulated-coast-fillets.mjs?v=2'):null;
+const coastFilletModule=SIM_COAST?await import('./assets/simulated-coast-fillets.mjs?v=3'):null;
 let coastFilletPlan=null;
 if(coastFilletModule){try{const p=coastFilletModule.planAuditedCoastFillets(real.road,real.stations,{ground:demH});if(p.stats.accepted&&p.laneContact.missing===0)coastFilletPlan=p;}catch(e){if(testTrainerEnabled)document.documentElement.dataset.coastFilletFailure=String(e?.message??e);}}
 if(testTrainerEnabled&&coastFilletPlan)document.documentElement.dataset.coastFillets=JSON.stringify({...coastFilletPlan.stats,envelope:coastFilletPlan.envelope,laneContact:coastFilletPlan.laneContact,sourceProfileUnchanged:true});
@@ -4641,14 +4641,22 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs?v=2'):null;
-const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=14'):null;
+const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=15'):null;
 const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
   const horizontal=Math.hypot(T[i].x,T[i].z)||1;
   return {x:p.x,y:p.y,z:p.z,tx:T[i].x/horizontal,tz:T[i].z/horizontal,
     segmentId:'simulated',segmentProgressMeters:simulatedRenderStations.stationAtRow(i),kind:'connector'};
 }):null;
 const simulatedRoadIndex=SIM_ROUTE?makeRoadIndex(simulatedRows):null;
-const simulatedWidths=SIM_ROUTE?simulatedStructures.planSimulatedCutWidths(P,R,baseMeshH,simulatedRoadIndex.nearest,LEN,simulatedRenderStations.stationAtRow,{loop:SIM_LOOP}):null;
+const coastCycleModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastCycleSurface')!=='off')?await import('./assets/simulated-coast-cycle-surface.mjs?v=2'):null;
+const coastCycleSource=coastCycleModule?.createCoastCycleSurface(real.terrainOriginEPSG28992)??null;
+// Preserve old deck/roof widths where the virtual mesh has an unsupported
+// elevation: public surface classification alone cannot authorize structures.
+const coastCycleBridge=coastCycleSource?simulatedStructures.planSimulatedBridges(P,baseMeshH):null;
+const coastCycleRoof=coastCycleSource?simulatedStructures.planSimulatedAutomaticRoofs(P,R,baseMeshH):null;
+const coastCycleWidths=coastCycleSource?coastCycleModule.planCoastCycleWidths(P,coastCycleSource,{excludeAtRow:i=>coastCycleBridge.bridge[i]||coastCycleRoof[i]}):null;
+const coastCycleWidthAtRow=coastCycleWidths?.halfAtRow??null,coastCycleShoulderAtRow=coastCycleWidths?.shoulderAtRow??null,coastCycleNarrowAtRow=coastCycleWidths?.isNarrowAtRow??null;
+const simulatedWidths=SIM_ROUTE?simulatedStructures.planSimulatedCutWidths(P,R,baseMeshH,simulatedRoadIndex.nearest,LEN,simulatedRenderStations.stationAtRow,{loop:SIM_LOOP,shoulderAtRow:coastCycleShoulderAtRow,narrowProtectedAtRow:coastCycleNarrowAtRow}):null;
 const simulatedCutGrid={x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ};
 const sellaRetentionModule=SIM_ROUTE&&real.terrainOriginEPSG25832&&['sim-sellaronda-forward','sim-sellaronda-reverse'].includes(SIM_ROUTE_ID)?await import('./assets/simulated-sella-retain-ground.mjs?v=2'):null;
 const sellaRetention=sellaRetentionModule?.planSellaGroundRetention({id:SIM_ROUTE_ID,points:P,widths:simulatedWidths,grid:simulatedCutGrid,positions:tPos,length:LEN,stationAtRow:simulatedRenderStations.stationAtRow});
@@ -5236,7 +5244,7 @@ if(SIM_ROUTE){
     if(!huezEdgeSupport)return null;
     const key=i+':'+side;if(!downhillShoulderFills.has(key))downhillShoulderFills.set(key,structures.planSimulatedDownhillShoulderFill({points:P,rights:R,rows,ground:meshH,bridgePlan:plan,widths:simulatedWidths,index,clearFootprint:clearRoadEarthFootprint},i,side));return downhillShoulderFills.get(key);
   };
-  const supports=buildStelvioRoadSupports({samples:rows,index,groundHeight:meshH,additionalIds:['simulated'],
+  const supports=buildStelvioRoadSupports({samples:rows,index,groundHeight:meshH,additionalIds:['simulated'],pavementAtStation:coastCycleWidths?s=>coastCycleWidthAtRow(Math.round(simulatedRenderStations.rowAtStation(s))):null,
     subMeterContactIds:['simulated'],pavementVisible:(a,b)=>{
       const i=rowAt(a),j=rowAt(b);if(!huezEdgeSupport)return !plan.bridge[i]&&!plan.bridge[j]&&Math.max(plan.gaps[i],plan.gaps[j])>.15;
       if(!structures.simulatedEarthSupportSpan(P,R,meshH,plan,i,j))return false;
@@ -5266,7 +5274,7 @@ if(SIM_ROUTE){
   const openRoadSourceGuard=sellaOpenRoadSource?.planSellaOpenRoadRoofGuard(SIM_ROUTE_ID,real.terrainOriginEPSG25832,P)??null;
   const franceCutModule=real.terrainOriginEPSG2154&&!XMAS?await import('./assets/simulated-france-cut-surface.mjs?v=1'):null;
   const franceCutSurface=franceCutModule?.createFrenchCutSurface()??null;
-  const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{cutSurfaceTreatment:franceCutSurface,tunnelSourceGuard,openRoadSourceGuard,automaticRoofRows:sellaAutomaticRoofRows,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,
+  const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{cutSurfaceTreatment:franceCutSurface,tunnelSourceGuard,openRoadSourceGuard,automaticRoofRows:sellaAutomaticRoofRows,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,shoulderAtRow:coastCycleShoulderAtRow,pavementAtRow:coastCycleWidthAtRow,rimGridAtRow:coastCycleWidths?i=>coastCycleNarrowAtRow(i)?simulatedCutGrid:null:null,
     terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,fillGrid:huezEdgeSupport?{x0:X0,z0:Z0,step:TC}:null,downhillFill:huezEdgeSupport?downhillFillAt:null,rimGrid:SIM_ROUTE&&real.terrainOriginEPSG2154?{x0:X0,z0:Z0,step:TC}:null,safeCutNormals:SIM_ROUTE&&(!!real.terrainOriginEPSG25832||!!real.terrainOriginEPSG2154),onCutFace:duneFacePlan?.onFace,cutRoundness:duneCover?(x,z)=>.84*(1-smooth(68,120,Math.hypot(x-duneCover.center[0],z-duneCover.center[1]))):null});
   if(testTrainerEnabled&&franceCutSurface)window.vrideFrenchCutSurfaceQa=value=>{if(Number.isFinite(value))franceCutSurface.enabled.value=Math.max(0,Math.min(1,value));return {...franceCutSurface.stats,enabled:franceCutSurface.enabled.value};};
   if(testTrainerEnabled)window.__roofStats={retained:cuts.tunnelCount,suppressed:cuts.suppressedRoofRows,names:cuts.sourceTunnelNames,sideGuard:tunnelSourceGuard?.audit?.()??null,openRoad:openRoadSourceGuard?.stats??null,openRoadSuppressed:cuts.openRoadSuppressedRoofs};
@@ -5293,7 +5301,7 @@ if(SIM_ROUTE){
   const kijkduinData=cityModule&&(!testTrainerEnabled||localTestParams?.get('qaKijkduinSourceCity')!=='off')?(await import('./assets/simulated-coast-kijkduin-city-source.mjs?v=1')).COAST_KIJKDUIN_CITY_SOURCE:null;
   const kijkduinPlan=kijkduinData?cityModule.planSimulatedCoastCity({id:SIM_ROUTE_ID,sourceData:kijkduinData,origin:real.terrainOriginEPSG28992,nearest:index.nearest,ground:meshH,clearance:outsideCut}):null;
   const kijkduinCity=kijkduinPlan?cityModule.mountSimulatedCoastCity(THREE,scene,kijkduinPlan,document,{name:'Kijkduin mapped Dutch coastal architecture',regionalStyle:true}):null;
-  const coastNorthCityModule=coastNorthRoute?await import('./assets/simulated-coast-north-cities.mjs?v=1'):null;
+  const coastNorthCityModule=coastNorthRoute?await import('./assets/simulated-coast-north-cities.mjs?v=2'):null;
   const coastNorthCityPlan=coastNorthCityModule?.planCoastNorthCities({id:SIM_ROUTE_ID,origin:real.terrainOriginEPSG28992,nearest:index.nearest,ground:meshH,clearance:outsideCut})??null;
   const coastNorthCity=coastNorthCityPlan?coastNorthCityModule.mountCoastNorthCities(THREE,scene,coastNorthCityPlan,document):null;
   const cityExcludes=(x,z)=>!!cityPlan?.excludes(x,z)||!!kijkduinPlan?.excludes(x,z)||!!coastNorthCityPlan?.excludes(x,z);
@@ -5324,15 +5332,20 @@ if(SIM_ROUTE){
   const coastHabitatPlants=coastHabitatPlantsPlan?coastHabitatModule.mountCoastHabitatPlants(THREE,scene,coastHabitatPlantsPlan,{canvas2d,roadsideDetail,registerDensity,detail:settings.graphicsDetail,naturalFinish:coastNaturalFinish}):null;
   if(coastHabitatPlants){$('credit').append(document.createTextNode(' | PDOK BGT CC0 (representative coastal habitat and flora)'));if(testTrainerEnabled)window.vrideCoastHabitatQa=()=>({stats:coastHabitatPlants.stats,surfaceCells:coastHabitatSurface.changedCells,plants:coastHabitatPlantsPlan.plants});}
   simulatedWeatherShelter=s=>cuts.isShelteredAt(simulatedRenderStations.rowAtStation(s)/Math.max(1,P.length-1));
+  const galibierVillageFit=real.terrainOriginEPSG2154&&P.some(p=>{const e=p.x+real.terrainOriginEPSG2154[0],n=real.terrainOriginEPSG2154[1]-p.z;return e>=966420&&e<=974430&&n>=6444520&&n<=6465106;});
+  const galibierVillageModule=galibierVillageFit?await import('./assets/simulated-galibier-villages.mjs?v=1'):null;
+  const galibierVillagePlan=galibierVillageModule?.planGalibierVillages({THREE,origin:real.terrainOriginEPSG2154,nearest:index.nearest,ground:meshH,clearance:outsideCut,grid:harbourWaterGrid,cut:simulatedCutIndex})??null;
+  const galibierVillage=galibierVillagePlan?galibierVillageModule.mountGalibierVillages(THREE,scene,galibierVillagePlan,{document}):null;
+  if(galibierVillage){$('credit').append(document.createTextNode(' | IGN BD TOPO Licence Ouverte 2.0 (mapped building massing)'));if(testTrainerEnabled)window.vrideGalibierVillageQa=()=>galibierVillage.stats;addEventListener('pagehide',event=>{if(!event.persisted)galibierVillage.dispose();});}
   const franceForestFit=real.terrainOriginEPSG2154&&P.some(p=>{const e=p.x+real.terrainOriginEPSG2154[0],n=real.terrainOriginEPSG2154[1]-p.z;return (e>=947220&&e<=958780&&n>=6463220&&n<=6478780)||(e>=935420&&e<=944980&&n>=6441880&&n<=6451440)||(e>=966420&&e<=974430&&n>=6444520&&n<=6465106);});
   const franceForestModule=franceForestFit&&(!grandMaisonWaterPlan||glandonFullModule)?await import('./assets/simulated-france-forest.mjs?v=4'):null;
-  const franceForestPlan=franceForestModule?.planSimulatedFranceForest({origin:real.terrainOriginEPSG2154,points:P,ground:meshH,sourceHeightAt:demH,grid:harbourWaterGrid,cut:simulatedCutIndex,protectedRects:[glandonFullModule?.glandonFullWaterBounds(grandMaisonWaterPlan)].filter(Boolean),detail:settings.graphicsDetail,clearance:(x,z,padding)=>outsideCut(x,z,padding)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)})??null;
+  const franceForestPlan=franceForestModule?.planSimulatedFranceForest({origin:real.terrainOriginEPSG2154,points:P,ground:meshH,sourceHeightAt:demH,grid:harbourWaterGrid,cut:simulatedCutIndex,protectedRects:[glandonFullModule?.glandonFullWaterBounds(grandMaisonWaterPlan)].filter(Boolean),detail:settings.graphicsDetail,clearance:(x,z,padding)=>outsideCut(x,z,padding)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!galibierVillagePlan?.excludes(x,z)})??null;
   const franceForest=franceForestPlan?franceForestModule.mountSimulatedFranceForest(THREE,scene,franceForestPlan,{nearTreeLOD,registerDensity}):null;
   if(franceForest){$('credit').append(document.createTextNode(' | IGN BD TOPO zone_de_vegetation, Licence Ouverte 2.0 (representative trees)'));addEventListener('pagehide',event=>{if(!event.persisted)franceForest.dispose();});}
   // Match the source forest's detailed and distant copies without touching other layers.
   const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:simFilletPlan?ctrl:P,nearest:index.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,terrainOrigin:real.terrainOriginEPSG28992??real.terrainOriginEPSG2154??real.terrainOriginEPSG25832,coastHabitat,coastLowPlants:coastHabitatPlantsPlan?.plants,sourceTreeCoverage:franceForestModule?.galibierForestSourceOwnership(real.terrainOriginEPSG2154)??null,sourceForestExcludes:franceForestPlan?.excludes??sellaWoodlandPlan?.excludes??null,
-    region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!cityPlan?.excludes(x,z)&&!kijkduinPlan?.excludes(x,z)&&!coastNorthCityPlan?.excludes(x,z)&&!coastFurniturePlan?.excludes(x,z,.75)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
-  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);franceForest?.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);city?.update(x,z);kijkduinCity?.update(x,z);coastNorthCity?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);sellaWoodland?.update(x,z,settings.graphicsDetail);duneGrass?.update(x,z);coastHabitatPlants?.update(x,z);coastFurniture?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
+    region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!cityPlan?.excludes(x,z)&&!kijkduinPlan?.excludes(x,z)&&!coastNorthCityPlan?.excludes(x,z)&&!galibierVillagePlan?.excludes(x,z)&&!coastFurniturePlan?.excludes(x,z,.75)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!duneCover?.excludes(x,z)});
+  updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);franceForest?.update(x,z);galibierVillage?.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);city?.update(x,z);kijkduinCity?.update(x,z);coastNorthCity?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);sellaValley?.update(x,z);sellaWoodland?.update(x,z,settings.graphicsDetail);duneGrass?.update(x,z);coastHabitatPlants?.update(x,z);coastFurniture?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
   if(testTrainerEnabled)window.vrideSimulatedGenericHabitatQa=()=>({stats:landscape.stats.habitat,roots:landscape.auditHabitats(),nearTree:nearTreeLOD.stats()});
   if(testTrainerEnabled&&franceForest)window.vrideSimulatedFranceForestQa=()=>({stats:franceForest.stats,regions:franceForestPlan.regions,genericSuppressed:landscape.stats.sourceForestSuppressed,sourceCoverageTrees:landscape.stats.sourceCoverageTrees??0});
   if(testTrainerEnabled&&huezPlan)window.vrideSimulatedHuezVisualQa=()=>({anchorM:huezPlan.anchorM,center:huezPlan.center,stats:huez.stats(),actors:huezPlan.actors.map(({x,y,z,offset,footGround})=>({x,y,z,offset,footGround})),church:huezPlan.church?{ring:huezPlan.church.ring,grounds:huezPlan.church.grounds,roofMin:huezPlan.church.roofMin}:null});
@@ -5718,6 +5731,9 @@ function wetTex() {   // roughness: mostly damp, with glassy standing water in t
 }
 const originalPaintedAsphaltSeed=seed;
 const asphaltMap = asphaltTex(simAsphaltAggregate ? {scan:simAsphaltAggregate.diffuse,suppressHarshCracks:true} : {});
+const coastCyclePlainMap=coastCycleSource?(()=>{const saved=seed;seed=originalPaintedAsphaltSeed;const tex=asphaltTex({...(simAsphaltAggregate?{scan:simAsphaltAggregate.diffuse,suppressHarshCracks:true}:{}),centerLine:false,edgeLines:false});seed=saved;return tex;})():null;
+const coastCycleGravelMap=coastCycleSource?imgTex(imgGravel,true):null;
+const coastCycleEnabled={value:1};
 const worldAsphaltSeed = seed;
 const worldAsphaltMap = WORLD_ROUTE ? asphaltTex({ centerLine: false }) : asphaltMap;
 const worldAsphaltPostSeed = seed;
@@ -5747,7 +5763,7 @@ const valloireWidthFn=FRANCE_QA&&courseParams.get('qaFranceRefinedVerge')==='1'?
 const lowerGlandonWidthFn=FRANCE_QA&&courseParams.get('qaFranceRefinedVerge')==='1'?(await import('./assets/france-native-qa/france-glandon-source-width.mjs')).createLowerGlandonRoadHalfWidth(franceRoute,roadHalfWidth):null;
  const galibierRoadHalfWidthAtRow=galibierRoadWidthFn||lowerGlandonWidthFn||valloireWidthFn||d1091EastWidthFn||infernetWidthFn||d1091ClusterWidthFn||chambonWidthFn||galibier120kWidthFn||ardoisieresWidthFn?i=>{const station=smoothSourceRibbon&&franceRoute.visualStationAtRow?franceRoute.visualStationAtRow(smoothSourceRibbon.sourceRowAt(i)):franceRoute.profile[Math.min(i,franceRoute.profile.length-1)].s_m;return Math.min(ardoisieresWidthFn?.(station)??roadHalfWidth,galibier120kWidthFn?.widthAtStation(station)??roadHalfWidth,chambonWidthFn?.(station)??roadHalfWidth,...(d1091ClusterWidthFn?.map(p=>p.widthAtStation(station))??[roadHalfWidth]),infernetWidthFn?.(station)??roadHalfWidth,d1091EastWidthFn?.(station)??roadHalfWidth,valloireWidthFn?.(station)??roadHalfWidth,lowerGlandonWidthFn?.(station)??roadHalfWidth,galibierRoadWidthFn?.(franceRoute,station,roadHalfWidth)??roadHalfWidth);}:undefined;
 if(galibierRoadWidthFn)document.documentElement.dataset.franceGalibierRoadWidthQa=JSON.stringify({sourceM:5.5,nominalM:roadHalfWidth*2,authoredTransitionM:20,sourceCenterlineChanged:false,gradeChanged:false});
-const surveyedRoadHalfWidthAtRow = SCHELPENDAAL ? i => hoekSurvey.stations.roadHalfWidthAt(coastRenderStations?.[i]??hoekSurvey.data.lengths[i]) : galibierRoadHalfWidthAtRow;
+const surveyedRoadHalfWidthAtRow = coastCycleWidthAtRow??(SCHELPENDAAL ? i => hoekSurvey.stations.roadHalfWidthAt(coastRenderStations?.[i]??hoekSurvey.data.lengths[i]) : galibierRoadHalfWidthAtRow);
 const standaloneRoadSteps=roadStripRows(P,RIBBON_LOOP)-1;
 const standaloneRideSurface=CROIX ? croixModule.makeCroixContact(croixRoute) : PORDOI ? pordoiModule.makePordoiRideSurface(pordoiSurvey.data) : WORLD_ROUTE?null:createRibbonRideSurface([{from:0,to:1,steps:standaloneRoadSteps}],ratio=>{
   const i=Math.round(ratio*standaloneRoadSteps)%N,p=P[i],r=R[i],w=surveyedRoadHalfWidthAtRow?.(i) ?? roadHalfWidth;
@@ -5867,6 +5883,8 @@ const croixRoadGeometry=CROIX?croixModule.makeCroixRoad(THREE,croixRoute,{withou
 if(b3EdgeFade)b3EdgeFade.attachBourgB3EdgeFade(THREE,croixRoadGeometry,croixRoute);
 if(b4EdgeFade)b4EdgeFade.attachBourgB4EdgeFade(THREE,croixRoadGeometry,croixRoute);
 const road = pordoiScene?.road ?? (CROIX ? new THREE.Mesh(croixRoadGeometry,croixB3ApronMaterial?[nativeRoadMaterial,croixB3SurfaceMaterial,croixB3ApronMaterial]:croixB3SurfaceMaterial?[nativeRoadMaterial,croixB3SurfaceMaterial]:nativeRoadMaterial) : new THREE.Mesh(strip(-roadHalfWidth,0,roadHalfWidth,0,0,1,TILES,surveyedRoadHalfWidthAtRow),nativeRoadMaterial));
+const coastCycleStats=coastCycleSource?coastCycleModule.attachCoastCycleGeometryMaterial(THREE,road.geometry,P,coastCycleWidths):null;
+if(coastCycleStats){if(testTrainerEnabled)window.vrideCoastCycleSurfaceQa=()=>({stats:coastCycleStats,sourceMeta:coastCycleSource.meta});$('credit').append(document.createTextNode(' | PDOK BGT CC0 (representative cycling path width and material, virtual route axis and grade unchanged)'));addEventListener('pagehide',event=>{if(!event.persisted){coastCyclePlainMap?.dispose();coastCycleGravelMap?.dispose();}});}
 if (pordoiScene) {
  road.material.dispose();
  road.material = nativeRoadMaterial;
@@ -6653,6 +6671,7 @@ for(const material of riderRoadMaterials)material.onBeforeCompile = s => {
   s.uniforms.uTime = uTime; s.uniforms.uRain = rainU.uRain;
   s.uniforms.uRoadRainRippleGain = {value:simFilmRainRipple?SIM_ASPHALT_RIPPLE_PROFILE.gain:rainRippleGain};
   s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.)).xyz;');
+  if(coastCycleStats&&material===nativeRoadMaterial)coastCycleModule.patchCoastCycleSurface(s,coastCyclePlainMap,coastCycleGravelMap,roadHalfWidth*2,coastCycleEnabled,true);
   if(simFilmRainRipple)patchSimAsphaltRipples(s);
   else s.fragmentShader = `uniform float uTime, uRain, uRoadRainRippleGain; varying vec3 vWp;
     vec2 rip(vec2 p, float t){
@@ -6729,7 +6748,8 @@ if (!TRACK_ROUTE && !WORLD_ROUTE && !PORDOI && !HOEK_F1 && !BOURG && !TELEGRAPHE
     const stats=applyPasquierShoulderMask({THREE,material:shoulderMat,plan});document.documentElement.dataset.francePasquierShoulderMaskQa=JSON.stringify(stats);
   }
   for (const g of [strip(-6.8, -0.72, -3.5, 0.005, 1, 0, LEN / 5,galibierRoadHalfWidthAtRow,true), strip(3.5, 0.005, 6.8, -0.72, 0, 1, LEN / 5,galibierRoadHalfWidthAtRow,true)]) {
-    const m = new THREE.Mesh(g, shoulderMat); m.receiveShadow = true; shoulderMeshes.push(m); scene.add(m);
+    if(coastCycleWidths){const masked=coastCycleModule.coastCycleLegacyShoulderIndices(g.index.array,coastCycleWidths);g.setIndex(new THREE.BufferAttribute(masked.indices,1));g.computeVertexNormals();if(testTrainerEnabled)document.documentElement.dataset.coastCycleLegacyShoulderOmitted=String(masked.omittedSpans);}
+    const m = new THREE.Mesh(g, shoulderMat); m.name='Legacy standalone shoulder overlay';m.receiveShadow = true; shoulderMeshes.push(m); scene.add(m);
   }
 }
 

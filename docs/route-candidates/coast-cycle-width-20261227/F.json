@@ -1,0 +1,404 @@
+[
+  {
+    "glareHits": [],
+    "station": 9108,
+    "stats": {
+      "narrowM": 28531.00315888271,
+      "fullSourceM": 25017.802794771273,
+      "sourceTooNarrowM": 423.9017988693457,
+      "minWidth": 2.5009999999999994,
+      "maxSlope": 0.09000000000000033,
+      "nominalWidth": 7,
+      "sourceWidthMinimum": 2.5,
+      "routeChanged": false
+    },
+    "types": [
+      {
+        "station": 9096,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.017745621362726,
+        "weight": 1
+      },
+      {
+        "station": 9099,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.017745621362726,
+        "weight": 1
+      },
+      {
+        "station": 9102,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.017745621362726,
+        "weight": 1
+      },
+      {
+        "station": 9105,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.018510297969068,
+        "weight": 1
+      },
+      {
+        "station": 9108,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.018510297969068,
+        "weight": 1
+      },
+      {
+        "station": 9111,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.018510297969068,
+        "weight": 1
+      },
+      {
+        "station": 9114,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.018430995474052,
+        "weight": 1
+      },
+      {
+        "station": 9117,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.018430995474052,
+        "weight": 1
+      },
+      {
+        "station": 9120,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.017745621362726,
+        "weight": 1
+      },
+      {
+        "station": 9123,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.017745621362726,
+        "weight": 1
+      },
+      {
+        "station": 9126,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.017745621362726,
+        "weight": 1
+      },
+      {
+        "station": 9129,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.018510297969068,
+        "weight": 1
+      },
+      {
+        "station": 9132,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.018510297969068,
+        "weight": 1
+      },
+      {
+        "station": 9135,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.018510297969068,
+        "weight": 1
+      },
+      {
+        "station": 9138,
+        "type": 1,
+        "sourceWidth": 3.018,
+        "width": 3.017745621362726,
+        "weight": 1
+      }
+    ],
+    "road": {
+      "checks": 45,
+      "misses": 0,
+      "error": 0,
+      "center": 0,
+      "terrainAbove": 0,
+      "landMissing": 0,
+      "oldShoulderHits": 0,
+      "maxShoulderStep": 0.8115577872932533
+    },
+    "composer": true,
+    "length": 41930.03,
+    "ascent": 111.1
+  },
+  {
+    "glareHits": [],
+    "station": 19072,
+    "stats": {
+      "narrowM": 28531.00315888271,
+      "fullSourceM": 25017.802794771273,
+      "sourceTooNarrowM": 423.9017988693457,
+      "minWidth": 2.5009999999999994,
+      "maxSlope": 0.09000000000000033,
+      "nominalWidth": 7,
+      "sourceWidthMinimum": 2.5,
+      "routeChanged": false
+    },
+    "types": [
+      {
+        "station": 19060,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19063,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19066,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19069,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19072,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19075,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19078,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014921980298143,
+        "weight": 1
+      },
+      {
+        "station": 19081,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014921980298143,
+        "weight": 1
+      },
+      {
+        "station": 19084,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19087,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19090,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19093,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19096,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19099,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19102,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.015029107866558,
+        "weight": 1
+      }
+    ],
+    "road": {
+      "checks": 45,
+      "misses": 0,
+      "error": 2.6645352591003757e-15,
+      "center": 0,
+      "terrainAbove": 0,
+      "landMissing": 0,
+      "oldShoulderHits": 0,
+      "maxShoulderStep": 1.3879300779543726
+    },
+    "composer": true,
+    "length": 41930.03,
+    "ascent": 111.1
+  },
+  {
+    "glareHits": [],
+    "station": 19012,
+    "stats": {
+      "narrowM": 28531.00315888271,
+      "fullSourceM": 25017.802794771273,
+      "sourceTooNarrowM": 423.9017988693457,
+      "minWidth": 2.5009999999999994,
+      "maxSlope": 0.09000000000000033,
+      "nominalWidth": 7,
+      "sourceWidthMinimum": 2.5,
+      "routeChanged": false
+    },
+    "types": [
+      {
+        "station": 19000,
+        "type": 0,
+        "sourceWidth": 0,
+        "width": 6.99999731060598,
+        "weight": 0
+      },
+      {
+        "station": 19003,
+        "type": 0,
+        "sourceWidth": 0,
+        "width": 6.9999677974522205,
+        "weight": 0
+      },
+      {
+        "station": 19006,
+        "type": 0,
+        "sourceWidth": 0,
+        "width": 7.000003612466289,
+        "weight": 0
+      },
+      {
+        "station": 19009,
+        "type": 0,
+        "sourceWidth": 0,
+        "width": 7.000062192913066,
+        "weight": 0
+      },
+      {
+        "station": 19012,
+        "type": 0,
+        "sourceWidth": 0,
+        "width": 7.000062192913066,
+        "weight": 0
+      },
+      {
+        "station": 19015,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 6.836272003708982,
+        "weight": 0.018686991387952427
+      },
+      {
+        "station": 19018,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 6.836272003708982,
+        "weight": 0.43366427231582716
+      },
+      {
+        "station": 19021,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 5.407059316751066,
+        "weight": 0.923344854276364
+      },
+      {
+        "station": 19024,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 5.407059316751066,
+        "weight": 1
+      },
+      {
+        "station": 19027,
+        "type": 2,
+        "sourceWidth": 4.016,
+        "width": 5.407059316751066,
+        "weight": 1
+      },
+      {
+        "station": 19030,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19033,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19036,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19039,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      },
+      {
+        "station": 19042,
+        "type": 2,
+        "sourceWidth": 4.015,
+        "width": 4.014961404926669,
+        "weight": 1
+      }
+    ],
+    "road": {
+      "checks": 45,
+      "misses": 0,
+      "error": 1.7763568394002505e-15,
+      "center": 0,
+      "terrainAbove": 0,
+      "landMissing": 0,
+      "oldShoulderHits": 0,
+      "maxShoulderStep": 2.390909040734339
+    },
+    "composer": true,
+    "length": 41930.03,
+    "ascent": 111.1
+  }
+]
