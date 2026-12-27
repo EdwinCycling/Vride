@@ -1,0 +1,118 @@
+{
+  "baseline": [
+    {
+      "composer": true,
+      "station": 29720.060720950074,
+      "offset": 56,
+      "visible": 44,
+      "stats": {
+        "sourceModels": 117,
+        "mountedBuildings": 117,
+        "minRoadM": 24.669715464119122,
+        "maxFoundationM": 1.2813333333329187,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "absoluteSourceHeight": false,
+        "collision": false,
+        "batches": 8
+      },
+      "audit": {
+        "groundChecks": 423,
+        "groundMissing": 0,
+        "groundError": 1.3164077881100411e-06,
+        "minClearance": 24.669715464119122,
+        "roadChecks": 99,
+        "roadMissing": 0,
+        "roadError": 1.7763568394002505e-15
+      },
+      "length": 41789.7,
+      "ascent": 107.8
+    },
+    {
+      "composer": true,
+      "station": 29640.060720950074,
+      "offset": -24,
+      "visible": 14,
+      "stats": {
+        "sourceModels": 117,
+        "mountedBuildings": 117,
+        "minRoadM": 24.669715464119122,
+        "maxFoundationM": 1.2813333333329187,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "absoluteSourceHeight": false,
+        "collision": false,
+        "batches": 8
+      },
+      "audit": {
+        "groundChecks": 423,
+        "groundMissing": 0,
+        "groundError": 1.3164077881100411e-06,
+        "minClearance": 24.669715464119122,
+        "roadChecks": 99,
+        "roadMissing": 0,
+        "roadError": 1.7763568394002505e-15
+      },
+      "length": 41789.7,
+      "ascent": 107.8
+    }
+  ],
+  "candidate": [
+    {
+      "composer": true,
+      "station": 29720.060720950074,
+      "offset": 56,
+      "visible": 44,
+      "stats": {
+        "sourceModels": 117,
+        "mountedBuildings": 117,
+        "minRoadM": 24.669715464119122,
+        "maxFoundationM": 1.2813333333329187,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "absoluteSourceHeight": false,
+        "collision": false,
+        "batches": 8
+      },
+      "audit": {
+        "groundChecks": 423,
+        "groundMissing": 0,
+        "groundError": 1.3164077881100411e-06,
+        "minClearance": 24.669715464119122,
+        "roadChecks": 99,
+        "roadMissing": 0,
+        "roadError": 1.7763568394002505e-15
+      },
+      "length": 41789.7,
+      "ascent": 107.8
+    },
+    {
+      "composer": true,
+      "station": 29640.060720950074,
+      "offset": -24,
+      "visible": 14,
+      "stats": {
+        "sourceModels": 117,
+        "mountedBuildings": 117,
+        "minRoadM": 24.669715464119122,
+        "maxFoundationM": 1.2813333333329187,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "absoluteSourceHeight": false,
+        "collision": false,
+        "batches": 8
+      },
+      "audit": {
+        "groundChecks": 423,
+        "groundMissing": 0,
+        "groundError": 1.3164077881100411e-06,
+        "minClearance": 24.669715464119122,
+        "roadChecks": 99,
+        "roadMissing": 0,
+        "roadError": 1.7763568394002505e-15
+      },
+      "length": 41789.7,
+      "ascent": 107.8
+    }
+  ]
+}

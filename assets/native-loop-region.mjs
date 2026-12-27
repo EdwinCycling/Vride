@@ -68,7 +68,15 @@ export function nativeValleyBaseHeight(x,z,{fbm,ridged,sunFlat}){
  const gap=smooth(.55,.95,(x*sunFlat.x+z*sunFlat.z)/r);
  h+=(ridged(x/120+7,z/120+3,3)-.25)*14;
  const mtn=smooth(720,1500,r)*(1-.92*gap);
- return h+mtn*(90+fbm(x/420+40,z/420,5)*400+ridged(x/300+11,z/300+5)*300+ridged(x/75,z/75,3)*55);
+ if(mtn<=0)return h;
+ // This is a fictional mountain envelope, not surveyed DEM data. Keep the
+ // original mountain baselines, but round the high-frequency ridge cusps in
+ // world metres so the 16.67m mesh does not read as sawtooth rock slabs.
+ const relief=(px,pz)=>ridged(px/300+11,pz/300+5)*300+ridged(px/75,pz/75,3)*55;
+ const raw=relief(x,z),d=28;
+ const average=(raw*4+relief(x-d,z)+relief(x+d,z)+relief(x,z-d)+relief(x,z+d))/8;
+ const rounded=raw+(average-raw)*.86;
+ return h+mtn*(90+fbm(x/420+40,z/420,5)*400+rounded);
 }
 // Mapped source rows retain all dimensions, classification and woodland grid.
 // This helper is for a bounded scenery window, not eager mounting 8240 houses.

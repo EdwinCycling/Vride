@@ -3,7 +3,7 @@
 // structure neighborhoods from row-based bridge/roof/retained-ground changes.
 import {planAuditedCoastFillets,makeCoastRenderStations} from './simulated-coast-fillets.mjs?v=2';
 import {matchSellaOpenRoad} from './simulated-sella-open-road-roof.mjs?v=1';
-import {planSimulatedBridges,planSimulatedAutomaticRoofs} from './simulated-road-structures.mjs?v=13';
+import {planSimulatedBridges,planSimulatedAutomaticRoofs} from './simulated-road-structures.mjs?v=14';
 const EXPECTED_ORIGIN=[716527.4756763623,5155429.7860590685],finite=Number.isFinite;
 export const makeSellaRenderStations=makeCoastRenderStations;
 // The identical painted texture repeats by physical source metres, not by

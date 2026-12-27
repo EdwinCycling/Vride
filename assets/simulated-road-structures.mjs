@@ -143,7 +143,7 @@ export function planSimulatedAutomaticRoofs(points,rights,ground){
  for(let i=0;i<rows.length;){if(!rows[i]){i++;continue;}let j=i+1;while(j<rows.length&&rows[j])j++;if(j-i<4)rows.fill(0,i,j);i=j;}
  return rows;
 }
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automaticRoofRows=null,rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null}={}){
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automaticRoofRows=null,rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null,cutSurfaceTreatment=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
@@ -164,8 +164,8 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automat
  if(terrainMaterial){
   // The terrain shader is extended later in scene initialization. Forward to
   // its final shader so both surfaces retain the same rock and grass treatment.
-  rock.onBeforeCompile=function(shader,renderer){terrainMaterial.onBeforeCompile.call(this,shader,renderer);};
-  rock.customProgramCacheKey=()=>terrainMaterial.customProgramCacheKey()+'-virtual-cut';
+  rock.onBeforeCompile=function(shader,renderer){terrainMaterial.onBeforeCompile.call(this,shader,renderer);cutSurfaceTreatment?.patch(shader);};
+  rock.customProgramCacheKey=()=>terrainMaterial.customProgramCacheKey()+'-virtual-cut'+(cutSurfaceTreatment?'-french-surface-v1':'');
  }
  const gravel=new THREE.MeshStandardMaterial({map:gravelMap||null,color:0xb7ad96,roughness:1,side:THREE.DoubleSide});
  const roof=new THREE.MeshStandardMaterial({map:rockMap||null,color:0x625e55,roughness:1,side:THREE.DoubleSide});
@@ -272,15 +272,17 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automat
    if((type==='wall'||type==='fill')&&terrainAppearance){
     if(safeCutNormals)g.attributes.normal.array.set(smoothSimulatedCutNormals(g.attributes.position.array,g.attributes.normal.array));
     else smoothNormals(g);
-    const p=g.attributes.position,n=g.attributes.normal,count=p.count,colors=new Float32Array(count*3),mix=new Float32Array(count*2),shade=new Float32Array(count),sand=new Float32Array(count),sample=new Float32Array(7);
+    const p=g.attributes.position,n=g.attributes.normal,count=p.count,colors=new Float32Array(count*3),mix=new Float32Array(count*2),shade=new Float32Array(count),sand=new Float32Array(count),sample=new Float32Array(7),cutSurface=cutSurfaceTreatment?new Float32Array(count*2):null;
     for(let i=0;i<count;i++){
      const x=p.getX(i),z=p.getZ(i),ny=Math.abs(n.getY(i));terrainAppearance(x,z,sample);
      const t=Math.max(0,Math.min(1,(.86-ny)/.20)),steep=t*t*(3-2*t);
      colors.set(sample.subarray(0,3),i*3);mix.set([Math.max(sample[3],steep),sample[4]],i*2);
      shade[i]=sample[5];sand[i]=sample[6];g.attributes.uv.setXY(i,x/4,z/4);
+     if(cutSurface)cutSurfaceTreatment.sample({y:p.getY(i),groundY:ground(x,z),ny,rock:sample[3],snow:sample[4]},cutSurface,i*2);
     }
     g.setAttribute('color',new THREE.BufferAttribute(colors,3));g.setAttribute('aMix',new THREE.BufferAttribute(mix,2));
     g.setAttribute('aShade',new THREE.BufferAttribute(shade,1));g.setAttribute('aSimSand',new THREE.BufferAttribute(sand,1));
+    if(cutSurface)g.setAttribute('aFrenchCutSurface',new THREE.BufferAttribute(cutSurface,2));
    }
    const mesh=new THREE.Mesh(g,mat);if(type==='wall')mesh.name='Virtual rendered cut wall';if(type==='fill')mesh.name='Virtual derived downhill shoulder fill';if(type==='roof'&&confirmedRoofs)mesh.name='Virtual source-confirmed tunnel cover and sides';if(type==='roof')mesh.userData.weatherShelter=true;mesh.receiveShadow=true;mesh.castShadow=type!=='shoulder';group.add(mesh);
 

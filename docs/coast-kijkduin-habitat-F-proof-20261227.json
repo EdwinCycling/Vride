@@ -1,0 +1,152 @@
+{
+  "baseline": [
+    {
+      "composer": true,
+      "station": 12039.168503381363,
+      "offset": -86,
+      "visible": 1,
+      "stats": {
+        "sourceModels": 117,
+        "mountedBuildings": 117,
+        "minRoadM": 24.656197600476787,
+        "maxFoundationM": 1.2813333333329187,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "absoluteSourceHeight": false,
+        "collision": false,
+        "batches": 8
+      },
+      "audit": {
+        "groundChecks": 423,
+        "groundMissing": 0,
+        "groundError": 8.603406591589646e-07,
+        "minClearance": 24.656197600476787,
+        "roadChecks": 99,
+        "roadMissing": 0,
+        "roadError": 1.7763568394002505e-15
+      },
+      "length": 41930.03,
+      "ascent": 111.1
+    },
+    {
+      "composer": true,
+      "station": 11895.168503381363,
+      "offset": -230,
+      "visible": 82,
+      "stats": {
+        "sourceModels": 117,
+        "mountedBuildings": 117,
+        "minRoadM": 24.656197600476787,
+        "maxFoundationM": 1.2813333333329187,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "absoluteSourceHeight": false,
+        "collision": false,
+        "batches": 8
+      },
+      "audit": {
+        "groundChecks": 423,
+        "groundMissing": 0,
+        "groundError": 8.603406591589646e-07,
+        "minClearance": 24.656197600476787,
+        "roadChecks": 99,
+        "roadMissing": 0,
+        "roadError": 1.7763568394002505e-15
+      },
+      "length": 41930.03,
+      "ascent": 111.1
+    }
+  ],
+  "candidate": [
+    {
+      "composer": true,
+      "station": 12039.168503381363,
+      "offset": -86,
+      "visible": 1,
+      "stats": {
+        "sourceModels": 117,
+        "mountedBuildings": 117,
+        "minRoadM": 24.656197600476787,
+        "maxFoundationM": 1.2813333333329187,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "absoluteSourceHeight": false,
+        "collision": false,
+        "batches": 8
+      },
+      "audit": {
+        "groundChecks": 423,
+        "groundMissing": 0,
+        "groundError": 8.603406591589646e-07,
+        "minClearance": 24.656197600476787,
+        "roadChecks": 99,
+        "roadMissing": 0,
+        "roadError": 1.7763568394002505e-15
+      },
+      "length": 41930.03,
+      "ascent": 111.1
+    },
+    {
+      "composer": true,
+      "station": 11895.168503381363,
+      "offset": -230,
+      "visible": 82,
+      "stats": {
+        "sourceModels": 117,
+        "mountedBuildings": 117,
+        "minRoadM": 24.656197600476787,
+        "maxFoundationM": 1.2813333333329187,
+        "sourceShapes": true,
+        "visualOnly": true,
+        "absoluteSourceHeight": false,
+        "collision": false,
+        "batches": 8
+      },
+      "audit": {
+        "groundChecks": 423,
+        "groundMissing": 0,
+        "groundError": 8.603406591589646e-07,
+        "minClearance": 24.656197600476787,
+        "roadChecks": 99,
+        "roadMissing": 0,
+        "roadError": 1.7763568394002505e-15
+      },
+      "length": 41930.03,
+      "ascent": 111.1
+    }
+  ],
+  "habitat": {
+    "station": 9156,
+    "composer": true,
+    "stats": {
+      "count": 95405,
+      "counts": {
+        "marram": 70143,
+        "fescue": 19111,
+        "tufted-hairgrass": 363,
+        "ryegrass": 702,
+        "broom": 2227,
+        "juniper": 1761,
+        "hawthorn": 1098
+      },
+      "rejections": {
+        "clearance": 23406,
+        "ground": 1907,
+        "source": 0
+      },
+      "candidateCells": 156927,
+      "stationBins": 41,
+      "sourceTileCount": 84,
+      "representativeSpecies": true,
+      "chunks": 501,
+      "naturalFinish": true,
+      "nearMarramBlades": 22046,
+      "bladeTriangles": 256
+    },
+    "groundChecks": 35,
+    "groundMissing": 0,
+    "groundError": 7.132939341403244e-07,
+    "nearVisible": 212,
+    "forbidden": 0
+  }
+}
