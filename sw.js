@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v370';
+const CACHE = 'icsa-shell-v371';
 const SHELL = [
   '/assets/roadside-detail.mjs?v=2', '/assets/roadside-sculpt.mjs?v=2',
   '/assets/landscape-sky.js?v=4',
@@ -62,6 +62,7 @@ const SHELL = [
   '/assets/simulated-alpine-tree-assets.mjs',
   '/assets/simulated-alpine-tree-surface.mjs',
   '/assets/simulated-france-forest-source.mjs?v=1',
+  '/assets/simulated-coast-fillets.mjs?v=1',
   '/assets/simulated-coast-city.mjs?v=1',
   '/assets/simulated-coast-city-source.mjs?v=1',
   '/assets/simulated-coast-harbour.mjs?v=1',
@@ -118,6 +119,7 @@ const SHELL = [
   '/assets/route-scenery-clearance.js?v=2',
   '/assets/world-circuits.js?v=35',
   '/assets/world-circuits.js?v=36',
+  '/assets/world-circuits.js?v=37',
   '/assets/hill-junction-trajectory.mjs',
   '/assets/ride-surface.js?v=8',
   '/assets/ride-surface.js?v=10',
@@ -510,6 +512,7 @@ const SHELL = [
   '/assets/world-map-graph.js?v=41',
   '/assets/world-map-graph.js?v=42',
   '/assets/world-map-graph.js?v=44',
+  '/assets/world-map-graph.js?v=45',
   '/assets/borderlands-pienza-links.js?v=1',
   '/assets/pienza-forward.js?v=3',
   '/assets/world-gpx-route-data.js?v=4',
@@ -525,6 +528,7 @@ const SHELL = [
   '/assets/world-connector-detours.js?v=3',
   '/assets/world-time-trials.js?v=9',
   '/assets/world-time-trials.js?v=10',
+  '/assets/world-time-trials.js?v=11',
   '/assets/cycling-physics.js?v=4',
   '/assets/vendor/three/0.160.0/build/three.module.js',
   '/assets/vendor/three/0.160.0/examples/jsm/objects/Sky.js',

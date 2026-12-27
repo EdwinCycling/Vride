@@ -29,6 +29,19 @@ function pineHollowSwitchbackPoints() {
   return points;
 }
 
+// The fictional Pine loop used a straight -12% final descent into the
+// trailhead's level pavement and rising connector. Keep the 15 km loop, the
+// 24 m final drop and every preceding control unchanged, and give the last
+// 50 m a genuine gradual run-out instead. The small compensating gradient
+// stays below 15%; this is authored virtual geometry, not a measured GPX.
+function pineHollowFinishTaper() {
+  const old=.12, peak=(24-old*35)/140;
+  const ramp=(d,length,g0,g1)=>g0*d+(g1-g0)*(d/2-length*Math.sin(Math.PI*d/length)/(2*Math.PI));
+  const prior=20*old, afterRise=prior+ramp(30,30,old,peak), afterCruise=afterRise+100*peak;
+  const drop=d=>d<=20?old*d:d<=50?prior+ramp(d-20,30,old,peak):d<=150?afterRise+(d-50)*peak:afterCruise+ramp(d-150,50,peak,0);
+  return Array.from({length:40},(_,i)=>{const d=(i+1)*5;return [14800+d,d===200?30:Number((54-drop(d)).toFixed(8))];});
+}
+
 const STELVIO_START = STELVIO.climbMapPoints[0];
 const STELVIO_PASS = STELVIO.climbMapPoints.at(-1);
 const STELVIO_RIDGE_MAP=STELVIO.ridgeMapPoints.map(([x,y],index)=>{
@@ -306,7 +319,7 @@ export const WORLD_MAP_GRAPH = {
         ravine: { from: 0.4, to: 0.7, wallStartMeters: 18, wallPeakMeters: 42, wallEndMeters: 118, wallFadeMeters: 185, wallHeightMeters: 24 }
       },
       mapPoints: pineHollowSwitchbackPoints(), mapLabel: { x: 812, y: 229, text: 'Pine Hollow MTB · 15 km' },
-      elevationProfile: [[0,30],[600,45],[1100,68],[1500,112],[2000,155],[2400,116],[2900,80],[3500,120],[3900,165],[4350,215],[4800,166],[5300,120],[5900,155],[6400,215],[6800,246],[7300,194],[7800,150],[8400,194],[8800,238],[9300,193],[9800,153],[10400,185],[10900,235],[11400,194],[12000,150],[12500,126],[13100,168],[13500,210],[13900,162],[14400,102],[14800,54],[15000,30]]
+      elevationProfile: [[0,30],[600,45],[1100,68],[1500,112],[2000,155],[2400,116],[2900,80],[3500,120],[3900,165],[4350,215],[4800,166],[5300,120],[5900,155],[6400,215],[6800,246],[7300,194],[7800,150],[8400,194],[8800,238],[9300,193],[9800,153],[10400,185],[10900,235],[11400,194],[12000,150],[12500,126],[13100,168],[13500,210],[13900,162],[14400,102],[14800,54],...pineHollowFinishTaper()]
     },
     {
       id: 'hill-to-bay', name: 'Hill Return Road', kind: 'connector', from: 'hill-gate', to: 'bay-junction',
