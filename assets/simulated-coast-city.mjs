@@ -3,7 +3,7 @@ const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charC
 // Same reviewed source BuildingParts are available in all six coast routes.
 // Lift source-relative building shapes on the existing virtual ground; never
 // copy source absolute height, change the road mesh or mount collision objects.
-export function planSimulatedCoastCity({id,origin,nearest,ground,clearance,sourceData=source}){
+export function planSimulatedCoastCity({id,origin,nearest,ground,clearance,sourceData=source,minimumRoadM=24}){
  const source=sourceData;
  if(!source.routeIds.includes(id)||!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isFinite)||typeof nearest!=='function'||typeof ground!=='function'||typeof clearance!=='function')return null;
  const center=[source.regionOriginRD[0]-origin[0],origin[1]-source.regionOriginRD[1]],near=nearest(...center,450);if(!near)return null;
@@ -11,7 +11,7 @@ export function planSimulatedCoastCity({id,origin,nearest,ground,clearance,sourc
  for(const m of source.models){
   const [a,b,c,e]=m.bboxRD,box={x0:a-origin[0],x1:c-origin[0],z0:origin[1]-e,z1:origin[1]-b},cx=m.originRD[0]-origin[0],cz=origin[1]-m.originRD[1];
   const nx=Math.max(1,Math.ceil((box.x1-box.x0)/1.5)),nz=Math.max(1,Math.ceil((box.z1-box.z0)/1.5));let lo=Infinity,hi=-Infinity,minD=Infinity,valid=true;
-  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){const x=box.x0+(box.x1-box.x0)*i/nx,z=box.z0+(box.z1-box.z0)*j/nz,h=ground(x,z),d=nearest(x,z,500)?.d??Infinity;lo=Math.min(lo,h);hi=Math.max(hi,h);minD=Math.min(minD,d);if(!Number.isFinite(h)||h<1.3||d<24||!clearance(x,z,2))valid=false;}
+  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){const x=box.x0+(box.x1-box.x0)*i/nx,z=box.z0+(box.z1-box.z0)*j/nz,h=ground(x,z),d=nearest(x,z,500)?.d??Infinity;lo=Math.min(lo,h);hi=Math.max(hi,h);minD=Math.min(minD,d);if(!Number.isFinite(h)||h<1.3||d<minimumRoadM||!clearance(x,z,2))valid=false;}
   if(!valid||hi-lo>3.5)continue;
   const lift=hi+.025,foundation=[],supports=[];let maxM=0;
   for(const [a,b] of m.foundationEdges){const steps=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])));let prior=null;for(let i=0;i<=steps;i++){const t=i/steps,x=cx+a[0]+(b[0]-a[0])*t,z=cz+a[2]+(b[2]-a[2])*t,y=lift+a[1]+(b[1]-a[1])*t,h=ground(x,z);if(!Number.isFinite(h)||h>y+.001||h<1.3||!clearance(x,z,2)){valid=false;break;}maxM=Math.max(maxM,y-h);supports.push([x,z,h,y]);const q={x,z,y,b:h-.12};if(prior)foundation.push(prior.x,prior.b,prior.z,q.x,q.b,q.z,prior.x,prior.y,prior.z,q.x,q.b,q.z,q.x,q.y,q.z,prior.x,prior.y,prior.z);prior=q;}if(!valid)break;}
