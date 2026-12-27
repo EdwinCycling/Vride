@@ -1,0 +1,566 @@
+[
+  {
+    "station": 170378.4392117667,
+    "corner": 170392.4392117667,
+    "shoulderDiagnostic": null,
+    "composer": true,
+    "contextLost": false,
+    "camera": [
+      -13984.946782773946,
+      1519.818341567006,
+      11681.54139972282
+    ],
+    "quaternion": [
+      0.05136694274172716,
+      -0.14615738564568537,
+      0.007599631714416585,
+      0.9878976168674525
+    ],
+    "plan": {
+      "checked": 1086,
+      "accepted": 56,
+      "sharpAccepted": 11,
+      "sharpUnresolved": 287,
+      "minR": 6.996921530187066,
+      "maxShift": 0.8129969472470258,
+      "maxLocalCurvature": 0.14291999641351766,
+      "rawRows": 21906,
+      "renderRows": 22242,
+      "horizontalLengthDeltaM": -6.309063402411994,
+      "protection": {
+        "steep": 3975,
+        "water": 403,
+        "tunnel": 162,
+        "bridgeRoof": 1050,
+        "protectedRows": 21850,
+        "structurePasses": 1,
+        "bridgeMismatch": 0,
+        "roofMismatch": 0,
+        "tunnelMismatch": 0
+      },
+      "envelope": {
+        "pavement": {
+          "width": 3.5,
+          "quads": 22241,
+          "checkedPairs": 23098,
+          "flipped": 0,
+          "changedFlipped": 0,
+          "overlaps": 0,
+          "changedOverlaps": 0,
+          "maxOverlap": 0,
+          "minWidth": 6.999999999996166,
+          "maxWidth": 7.000000000003861
+        },
+        "shoulder": {
+          "width": 4.05,
+          "quads": 22241,
+          "checkedPairs": 23335,
+          "flipped": 1,
+          "changedFlipped": 0,
+          "overlaps": 3,
+          "changedOverlaps": 0,
+          "maxOverlap": 0.9497340694069862,
+          "minWidth": 8.099999999996202,
+          "maxWidth": 8.100000000003806
+        },
+        "excluded": 21850,
+        "passes": 1
+      },
+      "laneContact": {
+        "checks": 7380,
+        "missing": 0,
+        "allChecks": 333615,
+        "allMissing": 0
+      },
+      "sourceProfileUnchanged": true
+    },
+    "structure": {
+      "rawBridgeRows": 734,
+      "renderBridgeRows": 734,
+      "rawRoofRows": 316,
+      "renderRoofRows": 316,
+      "unmappedBridgeRows": 0,
+      "unmappedRoofRows": 0
+    },
+    "rails": {
+      "panels": 3898,
+      "posts": 4338,
+      "omitted": 1234,
+      "proposed": 3906
+    },
+    "roof": {
+      "retained": 55,
+      "suppressed": 234,
+      "names": [
+        [
+          "23370609",
+          "Tunnel du Serre du Coin"
+        ],
+        [
+          "277830528",
+          "Tunnel du Grand Clos"
+        ],
+        [
+          "371921475",
+          "Grand Tunnel du Chambon"
+        ],
+        [
+          "24385206",
+          "Tunnel de l'Infernet"
+        ],
+        [
+          "54396765",
+          "Tunnel des Comm\u00e8res"
+        ]
+      ],
+      "sideGuard": {
+        "sideChecked": 56,
+        "sideRejected": 0,
+        "marginM": 0.1,
+        "maxSampleStepM": 0.1
+      },
+      "openRoad": null,
+      "openRoadSuppressed": 0
+    },
+    "road": {
+      "checks": 51,
+      "misses": 0,
+      "error": 2.2737367544323206e-13,
+      "center": 0,
+      "terrainAbove": 0,
+      "landChecks": 136,
+      "landMissing": 0,
+      "landStep": 1.1383068171696777
+    },
+    "length": 175236.21,
+    "ascent": 5736.5,
+    "grade": 8.781374439672616,
+    "elevation": 1519.5,
+    "errors": [],
+    "direction": "F",
+    "enabled": 0
+  },
+  {
+    "station": 170378.4392117667,
+    "corner": 170392.4392117667,
+    "shoulderDiagnostic": null,
+    "composer": true,
+    "contextLost": false,
+    "camera": [
+      -13984.946782773946,
+      1519.818341567006,
+      11681.54139972282
+    ],
+    "quaternion": [
+      0.05155553449378593,
+      -0.14874177334468586,
+      0.007765525352367261,
+      0.9875006877675275
+    ],
+    "plan": {
+      "checked": 1086,
+      "accepted": 215,
+      "sharpAccepted": 48,
+      "sharpUnresolved": 250,
+      "minR": 6.522704164300415,
+      "maxShift": 0.8456413762372986,
+      "maxLocalCurvature": 0.153310647671732,
+      "rawRows": 21906,
+      "renderRows": 23194,
+      "horizontalLengthDeltaM": -26.921097170794383,
+      "protection": {
+        "steep": 3975,
+        "water": 403,
+        "tunnel": 162,
+        "bridgeRoof": 1050,
+        "protectedRows": 21691,
+        "structurePasses": 1,
+        "bridgeMismatch": 0,
+        "roofMismatch": 0,
+        "tunnelMismatch": 0
+      },
+      "envelope": {
+        "pavement": {
+          "width": 3.5,
+          "quads": 23193,
+          "checkedPairs": 26354,
+          "flipped": 0,
+          "changedFlipped": 0,
+          "overlaps": 0,
+          "changedOverlaps": 0,
+          "maxOverlap": 0,
+          "minWidth": 6.999999999996166,
+          "maxWidth": 7.000000000003861
+        },
+        "shoulder": {
+          "width": 4.05,
+          "quads": 23193,
+          "checkedPairs": 26961,
+          "flipped": 0,
+          "changedFlipped": 0,
+          "overlaps": 0,
+          "changedOverlaps": 0,
+          "maxOverlap": 0,
+          "minWidth": 8.099999999996202,
+          "maxWidth": 8.100000000003806
+        },
+        "excluded": 21691,
+        "passes": 1
+      },
+      "laneContact": {
+        "checks": 28185,
+        "missing": 0,
+        "allChecks": 347895,
+        "allMissing": 0
+      },
+      "sourceProfileUnchanged": true
+    },
+    "structure": {
+      "rawBridgeRows": 734,
+      "renderBridgeRows": 734,
+      "rawRoofRows": 316,
+      "renderRoofRows": 316,
+      "unmappedBridgeRows": 0,
+      "unmappedRoofRows": 0
+    },
+    "rails": {
+      "panels": 3898,
+      "posts": 4338,
+      "omitted": 1234,
+      "proposed": 3906
+    },
+    "roof": {
+      "retained": 55,
+      "suppressed": 234,
+      "names": [
+        [
+          "23370609",
+          "Tunnel du Serre du Coin"
+        ],
+        [
+          "277830528",
+          "Tunnel du Grand Clos"
+        ],
+        [
+          "371921475",
+          "Grand Tunnel du Chambon"
+        ],
+        [
+          "24385206",
+          "Tunnel de l'Infernet"
+        ],
+        [
+          "54396765",
+          "Tunnel des Comm\u00e8res"
+        ]
+      ],
+      "sideGuard": {
+        "sideChecked": 56,
+        "sideRejected": 0,
+        "marginM": 0.1,
+        "maxSampleStepM": 0.1
+      },
+      "openRoad": null,
+      "openRoadSuppressed": 0
+    },
+    "road": {
+      "checks": 51,
+      "misses": 0,
+      "error": 2.2737367544323206e-13,
+      "center": 0,
+      "terrainAbove": 0,
+      "landChecks": 136,
+      "landMissing": 0,
+      "landStep": 1.0889063719198475
+    },
+    "length": 175236.21,
+    "ascent": 5736.5,
+    "grade": 8.781374439672616,
+    "elevation": 1519.5,
+    "errors": [],
+    "direction": "F",
+    "enabled": 1
+  },
+  {
+    "station": 4829.770788233291,
+    "corner": 4843.770788233291,
+    "shoulderDiagnostic": null,
+    "composer": true,
+    "contextLost": false,
+    "camera": [
+      -13975.14896252871,
+      1522.2915405879355,
+      11662.59312253955
+    ],
+    "quaternion": [
+      -0.017492115532894387,
+      0.9522162406443976,
+      0.05555427039353416,
+      0.2998199125946717
+    ],
+    "plan": {
+      "checked": 1086,
+      "accepted": 56,
+      "sharpAccepted": 11,
+      "sharpUnresolved": 287,
+      "minR": 6.996921530187066,
+      "maxShift": 0.8129969472463361,
+      "maxLocalCurvature": 0.14291999641351766,
+      "rawRows": 21906,
+      "renderRows": 22242,
+      "horizontalLengthDeltaM": -6.309063402819447,
+      "protection": {
+        "steep": 3975,
+        "water": 403,
+        "tunnel": 162,
+        "bridgeRoof": 1050,
+        "protectedRows": 21850,
+        "structurePasses": 1,
+        "bridgeMismatch": 0,
+        "roofMismatch": 0,
+        "tunnelMismatch": 0
+      },
+      "envelope": {
+        "pavement": {
+          "width": 3.5,
+          "quads": 22241,
+          "checkedPairs": 23098,
+          "flipped": 0,
+          "changedFlipped": 0,
+          "overlaps": 0,
+          "changedOverlaps": 0,
+          "maxOverlap": 0,
+          "minWidth": 6.999999999996166,
+          "maxWidth": 7.000000000003861
+        },
+        "shoulder": {
+          "width": 4.05,
+          "quads": 22241,
+          "checkedPairs": 23335,
+          "flipped": 1,
+          "changedFlipped": 0,
+          "overlaps": 3,
+          "changedOverlaps": 0,
+          "maxOverlap": 0.9497340694069862,
+          "minWidth": 8.099999999996202,
+          "maxWidth": 8.100000000003806
+        },
+        "excluded": 21850,
+        "passes": 1
+      },
+      "laneContact": {
+        "checks": 7380,
+        "missing": 0,
+        "allChecks": 333615,
+        "allMissing": 0
+      },
+      "sourceProfileUnchanged": true
+    },
+    "structure": {
+      "rawBridgeRows": 734,
+      "renderBridgeRows": 734,
+      "rawRoofRows": 316,
+      "renderRoofRows": 316,
+      "unmappedBridgeRows": 0,
+      "unmappedRoofRows": 0
+    },
+    "rails": {
+      "panels": 3898,
+      "posts": 4338,
+      "omitted": 1234,
+      "proposed": 3906
+    },
+    "roof": {
+      "retained": 55,
+      "suppressed": 234,
+      "names": [
+        [
+          "54396765",
+          "Tunnel des Comm\u00e8res"
+        ],
+        [
+          "24385206",
+          "Tunnel de l'Infernet"
+        ],
+        [
+          "371921475",
+          "Grand Tunnel du Chambon"
+        ],
+        [
+          "277830528",
+          "Tunnel du Grand Clos"
+        ],
+        [
+          "23370609",
+          "Tunnel du Serre du Coin"
+        ]
+      ],
+      "sideGuard": {
+        "sideChecked": 56,
+        "sideRejected": 0,
+        "marginM": 0.1,
+        "maxSampleStepM": 0.1
+      },
+      "openRoad": null,
+      "openRoadSuppressed": 0
+    },
+    "road": {
+      "checks": 51,
+      "misses": 0,
+      "error": 4.1382008930668235e-11,
+      "center": 0,
+      "terrainAbove": 0,
+      "landChecks": 136,
+      "landMissing": 0,
+      "landStep": 1.1324513630638648
+    },
+    "length": 175236.21,
+    "ascent": 4604.5,
+    "grade": -8.781374439712021,
+    "elevation": 1519.4999999999272,
+    "errors": [],
+    "direction": "R",
+    "enabled": 0
+  },
+  {
+    "station": 4829.770788233291,
+    "corner": 4843.770788233291,
+    "shoulderDiagnostic": null,
+    "composer": true,
+    "contextLost": false,
+    "camera": [
+      -13975.254096505585,
+      1522.2915405879355,
+      11662.762755696185
+    ],
+    "quaternion": [
+      -0.017699573561578065,
+      0.952089559004205,
+      0.05615353485074549,
+      0.3000982793264282
+    ],
+    "plan": {
+      "checked": 1086,
+      "accepted": 215,
+      "sharpAccepted": 48,
+      "sharpUnresolved": 250,
+      "minR": 6.522704164300415,
+      "maxShift": 0.8456413762373456,
+      "maxLocalCurvature": 0.153310647671732,
+      "rawRows": 21906,
+      "renderRows": 23194,
+      "horizontalLengthDeltaM": -26.921097170823487,
+      "protection": {
+        "steep": 3975,
+        "water": 403,
+        "tunnel": 162,
+        "bridgeRoof": 1050,
+        "protectedRows": 21691,
+        "structurePasses": 1,
+        "bridgeMismatch": 0,
+        "roofMismatch": 0,
+        "tunnelMismatch": 0
+      },
+      "envelope": {
+        "pavement": {
+          "width": 3.5,
+          "quads": 23193,
+          "checkedPairs": 26354,
+          "flipped": 0,
+          "changedFlipped": 0,
+          "overlaps": 0,
+          "changedOverlaps": 0,
+          "maxOverlap": 0,
+          "minWidth": 6.999999999996166,
+          "maxWidth": 7.000000000003861
+        },
+        "shoulder": {
+          "width": 4.05,
+          "quads": 23193,
+          "checkedPairs": 26961,
+          "flipped": 0,
+          "changedFlipped": 0,
+          "overlaps": 0,
+          "changedOverlaps": 0,
+          "maxOverlap": 0,
+          "minWidth": 8.099999999996202,
+          "maxWidth": 8.100000000003806
+        },
+        "excluded": 21691,
+        "passes": 1
+      },
+      "laneContact": {
+        "checks": 28185,
+        "missing": 0,
+        "allChecks": 347895,
+        "allMissing": 0
+      },
+      "sourceProfileUnchanged": true
+    },
+    "structure": {
+      "rawBridgeRows": 734,
+      "renderBridgeRows": 734,
+      "rawRoofRows": 316,
+      "renderRoofRows": 316,
+      "unmappedBridgeRows": 0,
+      "unmappedRoofRows": 0
+    },
+    "rails": {
+      "panels": 3898,
+      "posts": 4338,
+      "omitted": 1234,
+      "proposed": 3906
+    },
+    "roof": {
+      "retained": 55,
+      "suppressed": 234,
+      "names": [
+        [
+          "54396765",
+          "Tunnel des Comm\u00e8res"
+        ],
+        [
+          "24385206",
+          "Tunnel de l'Infernet"
+        ],
+        [
+          "371921475",
+          "Grand Tunnel du Chambon"
+        ],
+        [
+          "277830528",
+          "Tunnel du Grand Clos"
+        ],
+        [
+          "23370609",
+          "Tunnel du Serre du Coin"
+        ]
+      ],
+      "sideGuard": {
+        "sideChecked": 56,
+        "sideRejected": 0,
+        "marginM": 0.1,
+        "maxSampleStepM": 0.1
+      },
+      "openRoad": null,
+      "openRoadSuppressed": 0
+    },
+    "road": {
+      "checks": 51,
+      "misses": 0,
+      "error": 2.2737367544323206e-13,
+      "center": 0,
+      "terrainAbove": 0,
+      "landChecks": 136,
+      "landMissing": 0,
+      "landStep": 1.0877642245125116
+    },
+    "length": 175236.21,
+    "ascent": 4604.5,
+    "grade": -8.781374439712021,
+    "elevation": 1519.4999999999272,
+    "errors": [],
+    "direction": "R",
+    "enabled": 1
+  }
+]
