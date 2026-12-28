@@ -7,7 +7,7 @@ export function createExpeditionJunctionTrajectory(incoming,outgoing,nodeId){
  const roads=new Set([incoming.edgeId,outgoing.edgeId]);
  const coastFit=nodeId==="coast-start"&&roads.has("coral-passage-access")&&(roads.has("coast-west")||roads.has("windy-canyon"));
  const hillFit=nodeId==="hill-summit"&&roads.has("fjord-frost-access")&&roads.has("greenfell-descent");
- const r=coastFit?10:EXPEDITION_TURN_RANGE;
+ const r=coastFit?10.25:hillFit?11:EXPEDITION_TURN_RANGE;
  if(incoming.lengthMeters<r*2||outgoing.lengthMeters<r*2)return null;
  const at=(leg,m)=>leg.samplePosition(Math.max(0,Math.min(1,m/leg.lengthMeters)));
  const a=at(incoming,incoming.lengthMeters-r),d=at(outgoing,r);
@@ -16,10 +16,10 @@ export function createExpeditionJunctionTrajectory(incoming,outgoing,nodeId){
  let handle=Math.min(r*.75,Math.max(r*.35,distance(a,d)*.38));
  // World entry gates have smaller existing pavement than the standalone fork.
  // Keep the turn closer to the junction centre rather than inventing a wider road.
- if(coastFit||hillFit){
+ if(coastFit){
   const node=at(incoming,incoming.lengthMeters),mid=[(a[0]+d[0])/2-node[0],(a[1]+d[1])/2-node[1]],dv=[.375*(u[0]-v[0]),.375*(u[1]-v[1])];
   const optimal=-(mid[0]*dv[0]+mid[1]*dv[1])/(dv[0]**2+dv[1]**2||1);
-  handle=Math.max(handle,Math.min(r*1.02,optimal));
+  handle=Math.max(handle,Math.min(r*.85,optimal));
  }
  const b=[a[0]+u[0]*handle,a[1]+u[1]*handle],c=[d[0]-v[0]*handle,d[1]-v[1]*handle];
  const point=t=>{const k=1-t;return [0,1].map(i=>k**3*a[i]+3*k*k*t*b[i]+3*k*t*t*c[i]+t**3*d[i]);};

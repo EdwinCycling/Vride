@@ -163,6 +163,21 @@ test('all 32 paved world gate choices keep contact, with no abrupt trajectory di
      }
      if(ref.expeditionTurn){const u=rt.sampleAt(station-.05),v=rt.sampleAt(station+.05);assert.ok(dist(u,v)<.2,'no trajectory teleport '+choice.choiceId);}
     }
+    // These three previously off-pavement turns must not be solved with a
+    // near-pivot. Confirm minimum local radius on the actual curved path.
+    const pair=new Set([incoming.id,choice.edgeId]);
+    const coastFit=node==='coast-start'&&pair.has('coral-passage-access')&&(pair.has('coast-west')||pair.has('windy-canyon'));
+    const hillFit=node==='hill-summit'&&pair.has('fjord-frost-access')&&pair.has('greenfell-descent');
+    if(coastFit||hillFit){
+     const range=coastFit?10.25:11;
+     for(let offset=-range+.15;offset<=range-.15;offset+=.05){
+      const st=incoming.lengthMeters+offset,a=rt.sampleAt(st-.025),b=rt.sampleAt(st),c=rt.sampleAt(st+.025);
+      const ux=b.x-a.x,uz=b.z-a.z,vx=c.x-b.x,vz=c.z-b.z;
+      const theta=Math.abs(Math.atan2(ux*vz-uz*vx,ux*vx+uz*vz));
+      const radius=theta>1e-8?(Math.hypot(ux,uz)+Math.hypot(vx,vz))/(2*theta):Infinity;
+      assert.ok(radius>=3,`${node}/${incoming.id}/${choice.choiceId}/${offset}: radius ${radius}`);
+     }
+    }
     rt.advance(40.01);assert.equal(rt.getState().segmentId,choice.edgeId);
    }
   }
