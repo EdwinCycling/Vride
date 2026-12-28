@@ -3255,10 +3255,9 @@ if(d1091Profile){
  const priorPlan=simFilletPlan,oldStation=priorPlan.renderStations,oldPoints=priorPlan.points;
  d1091PriorRows=oldPoints.map(([x,y,z],i)=>{const a=oldPoints[Math.max(0,i-1)],b=oldPoints[Math.min(oldPoints.length-1,i+1)],dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return {x,y,z,segmentProgressMeters:oldStation[i],oldHalfWidth:croixRoundaboutOwner?.halfWidths[i]??3.5,right:croixRoundaboutOwner?{x:croixRoundaboutOwner.rights[i][0],z:croixRoundaboutOwner.rights[i][1]}:{x:-dz/l,z:dx/l}};});
  const dense=d1091Dense=d1091Module.makeD1091DenseRows({route:real,profile:d1091Profile});d1091Splice=d1091Module.spliceD1091RenderRows(dense,d1091PriorRows);
- const points=d1091Splice.rows.map(p=>[p.x,p.y,p.z]),renderStations=d1091Splice.renderStations,newIndex=new Map(renderStations.map((s,i)=>[s,i])),oldIndex=new Map(oldStation.map((s,i)=>[s,i]));
+ const points=d1091Splice.rows.map(p=>[p.x,p.y,p.z]),renderStations=d1091Splice.renderStations;
  simFilletPlan={...priorPlan,points,renderStations,stats:{...priorPlan.stats,horizontalLengthDeltaM:points.reduce((sum,p,i)=>sum+(i?Math.hypot(p[0]-points[i-1][0],p[2]-points[i-1][2]):0),0)-real.stations.horizontalLengthM}};
- if(croixRoundaboutOwner){const old=croixRoundaboutOwner,remap=i=>{const n=newIndex.get(oldStation[i]);if(n===undefined)throw Error('D1091 would overlap Croix physical owner');return n;},rights=d1091Splice.rows.map((p,i)=>{const oldRow=oldIndex.get(p.segmentProgressMeters);return d1091OwnsSpan(i)||i===d1091Splice.ownerToRow?[dense.right[i-d1091Splice.ownerFromRow].x,dense.right[i-d1091Splice.ownerFromRow].z]:old.rights[oldRow];}),scalar=(key,def)=>d1091Splice.rows.map((p,i)=>{const o=oldIndex.get(p.segmentProgressMeters);return d1091OwnsSpan(i)||i===d1091Splice.ownerToRow?def:old[key][o];});
- croixRoundaboutOwner={...old,points,renderStations,rights,halfWidths:scalar('halfWidths',3.5),planeWeight:scalar('planeWeight',0),skip:scalar('skip',false),ownerSpan:old.ownerSpan.map(remap),entryRow:remap(old.entryRow),repeatRow:remap(old.repeatRow),exitRow:remap(old.exitRow),physicalPatch:{...old.physicalPatch,startSpan:remap(old.physicalPatch.startSpan),endSpan:remap(old.physicalPatch.endSpan)},stats:simFilletPlan.stats};simFilletPlan=croixRoundaboutOwner;
+ if(croixRoundaboutOwner){croixRoundaboutOwner=d1091Module.remapD1091CroixOwner(croixRoundaboutOwner,d1091Splice,dense,{reverse:SIM_ROUTE_ID.startsWith('sim-reverse-'),stats:simFilletPlan.stats});simFilletPlan=croixRoundaboutOwner;
  }
  document.documentElement.dataset.d1091Profile=JSON.stringify({modeled:true,measurementClaim:false,id:SIM_ROUTE_ID,stats:d1091Profile.stats,interval:d1091Profile.interval,sourceInterval:d1091Profile.sourceInterval,tunnel:d1091Profile.plan.tunnel,bridge:d1091Profile.plan.bridge,oldRows:priorPlan.points.length,newRows:points.length,sourceOutsideUnchanged:true});
 }
@@ -5826,7 +5825,8 @@ const simAsphaltAggregate=SIM_ROUTE&&!WORLD_ROUTE&&!TRACK_ROUTE&&!location.searc
 // matched local CC0 scan pair atomically, legacy fallback otherwise.
 const nativeWorldAsphaltAggregate=WORLD_ROUTE&&!XMAS&&nativeValleyTerrain
  ? await import('./assets/simulated-asphalt-aggregate.mjs?v=1').then(m=>m.loadSimAsphaltAggregate(true,loadImg,readable)).catch(()=>null) : null;
-function asphaltTex({ centerLine = true, edgeLines = true, scan = imgAsphalt, suppressHarshCracks = false, maintainedSurface = false } = {}) {
+let d1091DryAsphaltMap=null;
+function asphaltTex({ centerLine = true, edgeLines = true, scan = imgAsphalt, suppressHarshCracks = false, maintainedSurface = false, rememberDry=false } = {}) {
   const W = 1024, Hh = 2048, [c, g] = canvas2d(W * 2, Hh * 2);
   g.scale(2, 2);
   for (let x = 0; x < W; x += 439) for (let y = 0; y < Hh; y += 512) g.drawImage(scan, x, y, 439, 512);   // 3 m scan tiles
@@ -5856,6 +5856,7 @@ function asphaltTex({ centerLine = true, edgeLines = true, scan = imgAsphalt, su
     const x = wornLine + rnd() * 16, y = rnd() * Hh, height = s * (1 + rnd() * 3);
     if (edgeLines) { g.fillStyle = 'rgba(72,72,76,0.7)'; g.fillRect(x, y, s, height); }
   }
+  if(XMAS&&rememberDry){const dry=document.createElement('canvas');dry.width=c.width;dry.height=c.height;dry.getContext('2d').drawImage(c,0,0);d1091DryAsphaltMap=new THREE.CanvasTexture(dry);d1091DryAsphaltMap.wrapT=THREE.RepeatWrapping;d1091DryAsphaltMap.colorSpace=THREE.SRGBColorSpace;d1091DryAsphaltMap.anisotropy=MAX_ANISO;}
   if (XMAS) {                                          // snow ploughed to the edges, slush between the wheel tracks
     for (const [x0, x1] of [[0, 150], [W, W - 150]]) {
       const gr = g.createLinearGradient(x0, 0, x1, 0);
@@ -5887,7 +5888,7 @@ function wetTex() {   // roughness: mostly damp, with glassy standing water in t
   return t;
 }
 const originalPaintedAsphaltSeed=seed;
-const asphaltMap = asphaltTex(simAsphaltAggregate ? {scan:simAsphaltAggregate.diffuse,suppressHarshCracks:true} : {});
+const asphaltMap = asphaltTex({...(simAsphaltAggregate?{scan:simAsphaltAggregate.diffuse,suppressHarshCracks:true}:{}),rememberDry:!!d1091Runtime});
 const coastCycleMaintainedFinish=SIM_COAST&&!XMAS&&!!coastCycleSource&&!!simAsphaltAggregate&&(!testTrainerEnabled||localTestParams?.get('qaCoastCycleMaintained')!=='off');
 const coastCyclePlainMap=coastCycleSource?(()=>{const saved=seed;seed=originalPaintedAsphaltSeed;const tex=asphaltTex(coastCycleModule.coastCyclePlainAsphaltOptions(simAsphaltAggregate,coastCycleMaintainedFinish));seed=saved;return tex;})():null;
 const coastCycleGravelMap=coastCycleSource?imgTex(imgGravel,true):null;
@@ -6901,6 +6902,7 @@ for(const material of riderRoadMaterials)material.onBeforeCompile = s => {
       vec2 rp = rip(vWp.xz * 3.2, uTime) + rip(vWp.xz * 2.1 + 13.7, uTime * 0.9 + 3.);
       normal = normalize(normal + (viewMatrix * vec4(rp.x, 0., rp.y, 0.)).xyz * uRoadRainRippleGain * uRain * smoothstep(40., 8., length(vViewPosition)));
     }`);
+  if(d1091Runtime&&d1091DryAsphaltMap&&material===nativeRoadMaterial)d1091Module.patchD1091TunnelAsphalt(s,d1091DryAsphaltMap,THREE.ShaderChunk.map_fragment);
   b3Module?.patchBourgB3EdgeShader(s);
   if(typeof b4EdgeFade!=='undefined'&&typeof croixB3ApronMaterial!=='undefined'&&b4EdgeFade&&material===croixB3ApronMaterial)b4EdgeFade.patchBourgB4EdgeShader(s);
 };
@@ -6909,14 +6911,10 @@ for(const material of riderRoadMaterials)material.onBeforeCompile = s => {
 // Wrap the native rain-normal hook only after it has been assigned; surveyed roads and track remain unchanged.
 if(SIM_ROUTE&&!WORLD_ROUTE&&!TRACK_ROUTE&&riderRoadMaterials.includes(nativeRoadMaterial))registerWorldAsphalt(nativeRoadMaterial);
 if(!WORLD_ROUTE){
-  const survey=SIM_ROUTE&&!TRACK_ROUTE&&road.geometry.attributes.position.count===2*roadStripRows(P,RIBBON_LOOP);
+  const ribbonRows=roadStripRows(P,RIBBON_LOOP),vertexCount=road.geometry.attributes.position.count,survey=SIM_ROUTE&&!TRACK_ROUTE&&(vertexCount===2*ribbonRows||!!d1091Runtime&&vertexCount>=2*ribbonRows);
   if(survey){
-    const skyMask=new Float32Array(road.geometry.attributes.position.count);
-    for(let i=0;i<skyMask.length;i+=2){
-      const station=simulatedRenderStations.stationAtRow((i/2)%N);
-      skyMask[i]=skyMask[i+1]=simulatedWeatherShelter(station)?0:1;
-    }
-    road.geometry.setAttribute('aOpenSky',new THREE.BufferAttribute(skyMask,1));
+    if(d1091Runtime){const mask=d1091Module.makeD1091RoadSkyMask(ribbonRows,vertexCount,i=>simulatedRenderStations.stationAtRow(i%N),d1091Profile.plan.tunnel,simulatedWeatherShelter);road.geometry.setAttribute('aOpenSky',new THREE.BufferAttribute(mask.sky,1));if(d1091DryAsphaltMap)road.geometry.setAttribute('aD1091DryMask',new THREE.BufferAttribute(mask.dry,1));document.documentElement.dataset.d1091RoadSnowMask=JSON.stringify({coveredRows:mask.coveredRows,outdoorExtraVertices:mask.outdoorExtraVertices,dryBase:!!d1091DryAsphaltMap});}
+    else{const skyMask=new Float32Array(vertexCount);for(let i=0;i<skyMask.length;i+=2){const station=simulatedRenderStations.stationAtRow((i/2)%N);skyMask[i]=skyMask[i+1]=simulatedWeatherShelter(station)?0:1;}road.geometry.setAttribute('aOpenSky',new THREE.BufferAttribute(skyMask,1));}
   }
   for(const material of riderRoadMaterials)installSnowCover(material,winterDepth,TRACK_ROUTE?'junction':survey?'survey':'road');
 }
