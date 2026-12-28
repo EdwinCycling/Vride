@@ -2137,6 +2137,7 @@ import {reefExposure,expeditionLightWeather} from './assets/expedition-surface.m
 import { WEATHER_OPTIONS, blendWeather, extendWeatherProfiles, showerVariation } from './assets/ride-weather.mjs';
 import { createRideWeatherEffects } from './assets/ride-weather-effects.mjs';
 import { createRideRenderGuard } from './assets/ride-render-guard.mjs';
+import { createFjordCircuitView } from './assets/fjord-circuit-view.mjs?v=1';
 import { normalizeRideTime } from './assets/ride-time.js?v=5';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
 import { shapeStelvioShoulder } from './assets/stelvio-shoulder-terrain.mjs?v=1';
@@ -2782,6 +2783,10 @@ const LIVE_ROUTE = COURSE === 'live';
 const TRACK_ROUTE = COURSE === 'track';
 const WORLD_TUESDAY = COURSE === 'world-tuesday';
 const WORLD_ROUTE = COURSE === 'world';
+// A named Fjord loop stays on its own road. Free rides and combined routes retain the full world.
+const fjordView = createFjordCircuitView(WORLD_ROUTE, courseParams);
+const FJORD_CIRCUIT = fjordView.active;
+const showWorldRoad = fjordView.includesRoad;
 if (WORLD_ROUTE) startWorldTerrainWorker();
 const coastWindDemo = WORLD_ROUTE && new URLSearchParams(location.search).get('start') === 'coast-start' && new URLSearchParams(location.search).get('windDemo') === '1';
 if (coastWindDemo) { settings.windBeaufort = 5; settings.worldWindFrom = 'north'; }
@@ -4072,8 +4077,8 @@ function nearRoadApprox(x, z) {
 
 /* ---------- terrain ---------- */
 const worldCoastline = WORLD_ROUTE ? createWorldCoastline(worldRouteSamples) : null;
-const pienzaRegion = WORLD_ROUTE && !XMAS ? createPienzaRegion(worldRouteSamples) : null;
-const worldFarmTerrain = WORLD_ROUTE && !XMAS ? createFarmTerrain(worldRouteGraph.segments) : null;
+const pienzaRegion = WORLD_ROUTE && !XMAS && !FJORD_CIRCUIT ? createPienzaRegion(worldRouteSamples) : null;
+const worldFarmTerrain = WORLD_ROUTE && !XMAS && !FJORD_CIRCUIT ? createFarmTerrain(worldRouteGraph.segments) : null;
 // Only exact x coordinates from the boot raster are cached. Live scenery and
 // arbitrary road-contact probes keep their original continuous shoreline query.
 let worldBootShorelineCache=null;
@@ -4235,7 +4240,7 @@ function baseH(x, z) {
   h += mtn * (90 + fbm(x / 420 + 40, z / 420, 5) * 400 + ridged(x / 300 + 11, z / 300 + 5) * 300 + ridged(x / 75, z / 75, 3) * 55);
   return h;
 }
-const habitatRelief=WORLD_ROUTE ? createHabitatRelief(worldRouteSamples,worldRouteGraph.segments) : null;
+const habitatRelief=WORLD_ROUTE && !FJORD_CIRCUIT ? createHabitatRelief(worldRouteSamples,worldRouteGraph.segments) : null;
 function pineWaterHabitatProtection(x,z) {
   let weight=0;
   if(pinePond){const p=pinePondLocal(x,z), f=Math.hypot(p.along/pinePond.radiusAlongMeters,p.across/pinePond.radiusAcrossMeters);weight=1-smooth(.83,1.20,f);}
@@ -4280,8 +4285,8 @@ const sceneCores = Math.max(2, navigator.hardwareConcurrency || 4);
 const sceneMemory = navigator.deviceMemory || 4;
 const sceneQuality = Math.max(0.45, Math.min(1, sceneCores / 8, sceneMemory / 8));
 const worldRouteExtent = WORLD_ROUTE ? worldRouteSamples.reduce((extent, point) => Math.max(extent, Math.abs(point.x), Math.abs(point.z)), 0) : 0;
-const TS = FRANCE_QA ? 2048 : real ? real.size : WORLD_ROUTE ? Math.max(16000, Math.ceil((worldRouteExtent + 2000) * 2 / 2000) * 2000) : 3200;
-const terrainMaxGrid = FRANCE_QA ? 2 : real ? real.cells : WORLD_ROUTE ? Math.min(900, Math.round(760 + sceneQuality * 100)) : 192;
+const TS = FRANCE_QA ? 2048 : real ? real.size : WORLD_ROUTE ? (FJORD_CIRCUIT ? 16000 : Math.max(16000, Math.ceil((worldRouteExtent + 2000) * 2 / 2000) * 2000)) : 3200;
+const terrainMaxGrid = FRANCE_QA ? 2 : real ? real.cells : WORLD_ROUTE ? (FJORD_CIRCUIT ? 320 : Math.min(900, Math.round(760 + sceneQuality * 100))) : 192;
 const rect = (GARDENA || CROIX || QA_SELLA) ? real.terrainRect : null;
 const TG = BOURG ? bourgModule.BOURG_GRID : TELEGRAPHE ? telegrapheModule.TELEGRAPHE_GRID : rect?.nx ?? Math.max(2, Math.round(terrainMaxGrid * activeGraphicsProfile.terrainDensity));
 const TZ = rect?.nz ?? TG, TC = rect?.step ?? TS / TG, TW = TG + 1, TH = TZ + 1;
@@ -4301,7 +4306,7 @@ const x=X0+ix*TC,z=Z0+iz*TC,k=iz*TW+ix,rawH=terrainH(x,z),h=Number.isFinite(rawH
 terrainBootTimings.gridMs=performance.now()-terrainBootGridStart;
 const terrainBootFitStart=performance.now();
 let alpineReliefBefore=null,alpineReliefAfter=null,alpineReliefAudit=null;
-if (WORLD_ROUTE) {
+if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   const alpineSegments = worldRouteGraph.segments.filter(segment => segment.id === 'stelvio-ai-climb' || segment.id === 'stelvio-ridge-continuation');
   const shoulder=shapeStelvioShoulder({heights:H,gridSize:TG,worldSize:TS,segments:alpineSegments,
     frameAt:(segment,station)=>worldPolylineFrameAt(segment.mapPoints,station/segment.lengthMeters),
@@ -4426,7 +4431,10 @@ function baseMeshH(x, z) {
 }
 let leuvenGroundBefore = null,leuvenSkirtAudit = null;
 const scenicElevatedRoads=WORLD_ROUTE?scenicElevatedRoadIds(worldRouteGraph):new Set();
-if (WORLD_ROUTE) {
+if (WORLD_ROUTE && FJORD_CIRCUIT) {
+  fitRoadbed({heights:H,gridSize:TG,worldSize:TS,samples:worldRouteSamples.filter(p=>showWorldRoad(p.segmentId))});
+  for(let i=0;i<H.length;i++)tPos[i*3+1]=H[i];
+} else if (WORLD_ROUTE) {
   // Sparse points from the selected circuit fit the very coarse world grid to
   // the road the rider will follow. Dense all-network projection over-lowered
   // shared vertices where inactive routes crossed nearby.
@@ -4490,7 +4498,7 @@ if (WORLD_ROUTE) {
   }
   for(let index=0;index<H.length;index++) tPos[index*3+1]=H[index];
 }
-if(WORLD_ROUTE&&!XMAS){
+if(WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT){
  nativeValleyTerrain=buildNativeValleyTerrain({THREE,noise:{fbm,ridged,sunFlat},sunDir,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples});
  if(testTrainerEnabled)document.documentElement.dataset.nativeValleyTerrain=JSON.stringify(nativeValleyTerrain.audit);
  nativeLeckTerrain=buildNativeLeckTerrain({THREE,data:leckWorldData,survey:leckWorldSurvey,noise:{fbm},coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples});
@@ -4501,7 +4509,7 @@ if(WORLD_ROUTE&&!XMAS){
  coastalReliefTerrain=buildCoastalReliefTerrain({THREE,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},samples:worldRouteSamples,shore:worldShorelineZ,nearest:nearRoad,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,8)||coastDryWaterMask(x,z)});
  if(coastalReliefTerrain&&testTrainerEnabled&&localTestParams?.get('audit')==='coastal-habitat')document.documentElement.dataset.coastalRelief=JSON.stringify(coastalReliefTerrain.audit);
 }
-if(WORLD_ROUTE&&!XMAS){
+if(WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT){
  const native=await import('./assets/native-mountain-death-world.mjs');const points=native.DEATH_NATIVE.samples.map(p=>native.DEATH_FRAME.toWorld(p));
  const rights=points.map((_,i)=>{const a=points[(i-1+points.length)%points.length],b=points[(i+1)%points.length],dx=b.x-a.x,dz=b.z-a.z,n=Math.hypot(dx,dz)||1;return {x:-dz/n,z:dx/n};});
  const connectors=native.DEATH_CONNECTOR_IDS.map(id=>{const points=worldRouteSamples.filter(p=>p.segmentId===id);return {id,points,rights:points.map(p=>({x:-p.tz,z:p.tx}))};});
@@ -4664,12 +4672,12 @@ const worldTerrainCut={value:new THREE.Vector3(0,0,0)};
 let stormDepth=XMAS ? .68 : 0;
 const winterDepth={value:stormDepth};
 const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: imgTex(imgGrass, true), normalMap: imgTex(imgGrassN), roughness: 1 });
-const landscapeArt = WORLD_ROUTE && !XMAS;
+const landscapeArt = WORLD_ROUTE && !XMAS && !FJORD_CIRCUIT;
 const landscapeZones = landscapeArt ? makeLandscapeZones(worldRouteGraph.segments) : [];
 const landscapeFields = landscapeArt ? makeFieldMap(THREE, canvas2d) : null;
 const canyonRockVisualEnabled={value:1};
 const coastalGroundEnabled={value:1};
-const coastalGroundTexture=WORLD_ROUTE&&!XMAS?buildCoastalGroundTexture({samples:worldRouteSamples,shore:worldShorelineZ,ground:meshH,nearest:nearRoad,relief:(x,z)=>coastalReliefTerrain?.deltaAt(x,z)??0,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||coastDryWaterMask?.(x,z)}):null;
+const coastalGroundTexture=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?buildCoastalGroundTexture({samples:worldRouteSamples,shore:worldShorelineZ,ground:meshH,nearest:nearRoad,relief:(x,z)=>coastalReliefTerrain?.deltaAt(x,z)??0,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||coastDryWaterMask?.(x,z)}):null;
 const tuscanCliffVisualEnabled={value:1};
 const simAlpineMeadowScoped=SIM_ROUTE&&!WORLD_ROUTE&&!SIM_COAST&&!XMAS&&!!(real?.terrainOriginEPSG2154||real?.terrainOriginEPSG25832);
 const simAlpineMeadowEnabled={value:1};
@@ -5321,7 +5329,7 @@ if (QA_NOORDWIJK && testTrainerEnabled && localTestParams?.get('audit') === 'hoe
   noTrainerNoStorageNoExport:true
  });
 }
-if (WORLD_ROUTE) {
+if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   const alpineSupportMaterial=terrainMat.clone();
   alpineSupportMaterial.onBeforeCompile=terrainMat.onBeforeCompile;
   alpineSupportMaterial.normalMap=null;
@@ -5610,35 +5618,35 @@ if (landscapeArt) {
     worldTreeLodChunks.push({ center: mesh.boundingSphere.center, fol: mesh, trunk: mesh });
   }
 }
-const scenicLoopScenery=WORLD_ROUTE&&!XMAS?mountScenicLoopScenery({THREE,scene,ground:meshH,near:nearRoad,graph:worldRouteGraph,rockMap,surface:(ref,lane,out)=>worldRideSurface?.sample(ref,lane,out)}):null;
+const scenicLoopScenery=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?mountScenicLoopScenery({THREE,scene,ground:meshH,near:nearRoad,graph:worldRouteGraph,rockMap,surface:(ref,lane,out)=>worldRideSurface?.sample(ref,lane,out)}):null;
 if(scenicLoopScenery)addEventListener('pagehide',e=>{if(!e.persisted)scenicLoopScenery.dispose();});
 // The common route, physics and wheel support are not changed: samples are read only.
 if(nativeValleyTerrain){const signs=planValleySigns(worldRouteGraph,nearRoad,meshH);mountValleySigns(THREE,scene,signs,canvas2d,meshH);if(testTrainerEnabled)document.documentElement.dataset.nativeValleySigns=String(signs.length);}
 let updateNativeLeckCottages=()=>{};
 if(nativeLeckTerrain){const dressing=mountLeckScenery(THREE,scene,planLeckScenery(leckWorldData,nativeLeckTerrain,nearRoad),canvas2d,sharedLandscapeAtlas||await loadLandscapeAtlas(THREE));updateNativeLeckCottages=dressing.updateCottages;updateNativeLeckCottages(P[0].x,P[0].z,settings.graphicsDetail);for(const mesh of dressing.foliageMeshes){registerDensity(mesh);nearTreeLOD.registerPhoto(mesh);treeCastShadowTargets.push(mesh);worldTreeLodChunks.push({center:mesh.boundingSphere.center,fol:mesh,trunk:mesh});}if(testTrainerEnabled)document.documentElement.dataset.nativeLeckScenery=JSON.stringify(dressing.stats);}
-const bridgeBanks=WORLD_ROUTE?pineBridgeBanks(worldRouteSamples,meshH,nearRoad,pineBridges):null;
+const bridgeBanks=WORLD_ROUTE&&!FJORD_CIRCUIT?pineBridgeBanks(worldRouteSamples,meshH,nearRoad,pineBridges):null;
 if(bridgeBanks){mountCuts(THREE,scene,terrainMat,bridgeBanks);recordWorldContactBanks(bridgeBanks.beds,'pine-hollow-mtb');}
-const regionCuts=WORLD_ROUTE&&!XMAS?regionalBanks(worldRouteSamples,meshH,nearRoad):null;
+const regionCuts=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?regionalBanks(worldRouteSamples,meshH,nearRoad):null;
 if(regionCuts){mountCuts(THREE,scene,terrainMat,regionCuts);recordWorldContactBanks(regionCuts.beds);}
-const leuvenNeighborhood = WORLD_ROUTE && !XMAS ? planLeuvenNeighborhood({samples:worldRouteSamples,nearest:nearRoad,ground:meshH}) : null;
+const leuvenNeighborhood = WORLD_ROUTE && !XMAS && !FJORD_CIRCUIT ? planLeuvenNeighborhood({samples:worldRouteSamples,nearest:nearRoad,ground:meshH}) : null;
 const leuvenNeighborhoodLayer = leuvenNeighborhood ? mountLeuvenNeighborhood(THREE,scene,leuvenNeighborhood,meshH,renderer,camera) : null;
 leuvenNeighborhoodLayer?.setDetail(settings.graphicsDetail);
 const leuvenLandmarksLayer = leuvenNeighborhood ? mountLeuvenLandmarks(THREE,scene,
  planLeuvenLandmarks(worldRouteSamples,nearRoad,meshH,leuvenNeighborhood),meshH,
  localTestParams?.get('audit')==='leuven' ? result=>document.documentElement.dataset.leuvenLandmarks=JSON.stringify(result) : null) : null;
 leuvenLandmarksLayer?.setDetail(settings.graphicsDetail);
-const regionalSetLayer=WORLD_ROUTE&&!XMAS ? mountRouteSetPieces(THREE,scene,
+const regionalSetLayer=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT ? mountRouteSetPieces(THREE,scene,
  planRouteSetPieces({samples:worldRouteSamples,ground:meshH,near:nearRoad,shore:worldShorelineZ,isWater:(x,z)=>z>worldShorelineZ(x)+25||pinePondContains(x,z,2)}),
  localTestParams?.get('audit')==='regional'?r=>document.documentElement.dataset.regionalSets=JSON.stringify(r):null) : null;
 regionalSetLayer?.setDetail(settings.graphicsDetail);
-const settlementCreek=WORLD_ROUTE&&!XMAS?(coastDryWaterMask??coastalCreekMask(worldRouteSamples,nearRoad)):null;
+const settlementCreek=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?(coastDryWaterMask??coastalCreekMask(worldRouteSamples,nearRoad)):null;
 const settlementSites=settlementCreek?planSettlementKit({
  segments:worldRouteGraph.segments,samples:worldRouteSamples,ground:meshH,near:nearRoad,isWater:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z)
 }):[];
 const settlementFootprints=settlementSites.flatMap(site=>site.objects);
 const nativeAlpineSites=settlementSites.filter(site=>site.style==='alpine');
 const blocksNativeAlpineYard=(x,z)=>nativeAlpineSites.some(site=>nativeYardBlocks(site,x,z));
-const drySceneryPlan=WORLD_ROUTE&&!XMAS?planDryRegionalScenery({samples:worldRouteSamples,nearest:nearRoad,ground:meshH,isWater:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:settlementFootprints}):null;
+const drySceneryPlan=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?planDryRegionalScenery({samples:worldRouteSamples,nearest:nearRoad,ground:meshH,isWater:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:settlementFootprints}):null;
 const dryStoneLayer=drySceneryPlan?mountDryRegionalRocks(THREE,scene,rockMap,drySceneryPlan.rocks):null;
 dryStoneLayer?.setDetail(settings.graphicsDetail);
 if(dryStoneLayer&&testTrainerEnabled&&localTestParams?.get('compareLandscape')==='1'){
@@ -5646,7 +5654,7 @@ if(dryStoneLayer&&testTrainerEnabled&&localTestParams?.get('compareLandscape')==
  const proof={floating:checked.filter(a=>a.above>.001).length,inWater:checked.filter(a=>a.water).length,minClearance:Math.min(...checked.map(a=>a.clearance))};
  window.__qaDryScenery=()=>({...dryStoneLayer.stats(),plants:drySceneryPlan.plants.length,byEdge:drySceneryPlan.rocks.reduce((n,r)=>(n[r.edge]=(n[r.edge]||0)+1,n),{}),proof,palms:dryPalmKit?.stats()??null});
 }
-const settlementLayer=WORLD_ROUTE&&!XMAS ? mountSettlementKit(THREE,scene,settlementSites,testTrainerEnabled&&localTestParams?.get('audit')==='settlements'?r=>document.documentElement.dataset.settlements=JSON.stringify(r):null):null;
+const settlementLayer=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT ? mountSettlementKit(THREE,scene,settlementSites,testTrainerEnabled&&localTestParams?.get('audit')==='settlements'?r=>document.documentElement.dataset.settlements=JSON.stringify(r):null):null;
 settlementLayer?.setDetail(settings.graphicsDetail);
 if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven'){
  const lpts=worldRouteSamples.filter(p=>p.segmentId==='leuven-city-route');
@@ -5670,7 +5678,7 @@ function updateRegionalFieldMargins(x,z){
   }
 }
 let tuscanScreeLayer=null;
-if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
+if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
   const localRoute = WORLD_ROUTE ? worldRouteGraph.segments : [{id:'alpine-valley-woods',kind:'foothills',lengthMeters:LEN,mapPoints:P.map(p=>[p.x,p.z])}];
   // The standalone world has mapped road points: use the adjacent projected chords, not just
   // a sparse vertex, for conservative full-crown clearance around the winding reference road.
@@ -5795,7 +5803,7 @@ function makeCoastWaterMaterial(){
   material.customProgramCacheKey=()=> 'ride-tide-water-v2';
   return material;
 }
-if (WORLD_ROUTE) {
+if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   const waterMaterial=makeCoastWaterMaterial();
   // A continuous, low beach separates the road/land from the water.
   const beachSteps=Math.ceil(TS/80),beachPositions=new Float32Array((beachSteps+1)*6),beachIndices=new Uint32Array(beachSteps*6);
@@ -6626,7 +6634,7 @@ if (WORLD_ROUTE) {
     const bridges=segment.id===pineTrailSegment?.id?pineBridges.map(d=>({...d,deckWidthMeters:d.deckWidthMeters||2.55})):[];
     const layout=createWorldRoadLayout(segment,profileHeightAt,{junctionRanges,bridges});
     worldLayouts.set(segment.id,layout);
-    for(const chunk of layout.chunks)worldRoadChunks.push({...chunk,layout,material,mesh:null});
+    if(showWorldRoad(segment.id))for(const chunk of layout.chunks)worldRoadChunks.push({...chunk,layout,material,mesh:null});
   }
   for(const layout of worldLayouts.values()){
     const {segment}=layout;
@@ -6705,7 +6713,7 @@ if (WORLD_ROUTE) {
   };
   const initialRoadPosition=worldRouteRuntime.getState().position;
   updateWorldRoadStreaming(initialRoadPosition.x, initialRoadPosition.z, true);
-  if (pinePond || pineBridges.length) {
+  if (!FJORD_CIRCUIT && (pinePond || pineBridges.length)) {
     const woodlandWater = new THREE.MeshPhysicalMaterial({ color: 0x397d82, roughness: 0.28, metalness: 0.06, clearcoat: 0.55, clearcoatRoughness: 0.2, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
     if (pinePond) {
       const pond = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), woodlandWater);
@@ -6790,6 +6798,7 @@ if (WORLD_ROUTE) {
   const summitNode = worldRouteGraph.nodes.find(node => node.id === 'hill-summit');
   if (summitNode) pavedNodes.set(summitNode.id, summitNode);
   for (const node of pavedNodes.values()) {
+    if(FJORD_CIRCUIT&&!['fjord-frost-fork','hill-summit','hill-gate'].includes(node?.id))continue;
     if (!node) continue;
     const edge = worldRouteGraph.segments.find(segment => segment.from === node.id || segment.to === node.id);
     const endpointHeight = edge ? profileHeightAt(edge.elevationProfile, edge.from === node.id ? 0 : edge.lengthMeters) : 0;
@@ -6847,7 +6856,7 @@ if (WORLD_ROUTE) {
     };
   }
   if(worldContactAudit)window.__vrideAuditWorldRoadContact=worldContactAudit;
-  mountainPassSeries=createPassSeries(THREE,{scene,language:window.ICSA_I18N?.language,detail:settings.graphicsDetail,
+  if(!FJORD_CIRCUIT)mountainPassSeries=createPassSeries(THREE,{scene,language:window.ICSA_I18N?.language,detail:settings.graphicsDetail,
     ...mountainWorldOptions(worldRouteGraph,worldLayouts,worldRoadIndex,meshH)});
   // World roads have no center stripe; junction aprons and approaches also omit edge paint.
   const tourRoadMessages = [
@@ -6886,7 +6895,7 @@ if (WORLD_ROUTE) {
   };
   let messageIndex = Math.floor(Math.random() * tourRoadMessages.length);
   for (const segment of worldRouteGraph.segments) {
-    if (segment.kind === 'trail' || segment.kind === 'sand') continue;
+    if (!showWorldRoad(segment.id) || segment.kind === 'trail' || segment.kind === 'sand') continue;
     const positions = segment.lengthMeters <= 1200 ? [0.12, 0.56] : [0.02, 0.42, 0.78];
     for (const ratio of positions) {
       // Print roadside art once per real stretch of pavement, never on a hidden repeat.
@@ -6896,8 +6905,8 @@ if (WORLD_ROUTE) {
     }
   }
   // Wind-zone landmarks reuse light cloth meshes on the windy canyon and both coast roads.
-  const windCanyonSegment = worldRouteGraph.segments.find(segment => segment.id === 'windy-canyon');
-  const windCoastSegments = worldRouteGraph.segments.filter(segment => ['coast-west', 'coast-east'].includes(segment.id));
+  const windCanyonSegment = FJORD_CIRCUIT ? null : worldRouteGraph.segments.find(segment => segment.id === 'windy-canyon');
+  const windCoastSegments = FJORD_CIRCUIT ? [] : worldRouteGraph.segments.filter(segment => ['coast-west', 'coast-east'].includes(segment.id));
   if (windCanyonSegment || windCoastSegments.length) {
     const poleMaterial = new THREE.MeshStandardMaterial({color:0x8b9697,metalness:.55,roughness:.45});
     const red = new THREE.MeshStandardMaterial({color:0xea4d27,roughness:.8,side:THREE.DoubleSide});
@@ -6940,7 +6949,7 @@ if (WORLD_ROUTE) {
       }
     }
   }
-  const sahara=worldRouteGraph.segments.find(segment=>segment.id==='sahara-dunes');
+  const sahara=FJORD_CIRCUIT ? null : worldRouteGraph.segments.find(segment=>segment.id==='sahara-dunes');
   if(sahara){
     const signCanvas=document.createElement('canvas'); signCanvas.width=512;signCanvas.height=256;
     const ctx=signCanvas.getContext('2d');ctx.fillStyle='#302b21';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#f2c657';ctx.lineWidth=12;ctx.strokeRect(6,6,500,244);ctx.textAlign='center';ctx.fillStyle='#f7e7ba';ctx.font='bold 64px sans-serif';ctx.fillText('SAHARA',256,83);ctx.fillStyle='#f4c54e';ctx.font='bold 42px sans-serif';ctx.fillText('ZWAAR ZAND',256,147);ctx.font='bold 35px sans-serif';ctx.fillText('HELLING 5–15%',256,208);
@@ -8677,7 +8686,8 @@ function stepWeather(dt,elapsed) {
   const localClimate=routeClimate(ref?.id??COURSE,ref?.ratio??0,pose.p.y,uTime.value,real?.simulation?.region);
   if(updateExpedition){
     insideReef=updateExpedition(ref,uTime.value,settings.graphicsDetail);
-    terrain.visible=worldOcean.visible=!insideReef;
+    terrain.visible=!insideReef;
+    if(worldOcean)worldOcean.visible=!insideReef;
   }
   const reefAmount=ref?.id==='coral-passage'?reefExposure(ref.ratio*10000):0;
   visualWx=localWeather(visualWx,expeditionId,ref?.id,insideReef,localClimate,WEATHER,blendWeather,reefAmount);
