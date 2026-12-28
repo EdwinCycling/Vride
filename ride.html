@@ -6652,7 +6652,7 @@ if (WORLD_ROUTE) {
     updateExpedition=(ref,time,detail)=>{
       const id=ref?.id?.replace(/-access$/,'');
       if(!expeditionIds.has(id))return false;
-      if(!mounted.has(id))mounted.set(id,expeditionModule.mountExpedition(THREE,scene,id,worldRideSurface,renderer));
+      if(!mounted.has(id))mounted.set(id,expeditionModule.mountExpedition(THREE,scene,id,worldRideSurface,renderer,{coralBerm:testTrainerEnabled&&localTestParams?.get('qaCoralBerm')==='on'}));
       return mounted.get(id)(ref,time,detail);
     };
   }
