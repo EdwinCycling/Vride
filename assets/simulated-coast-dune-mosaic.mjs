@@ -28,8 +28,8 @@ export function createCoastDuneMosaic(T,origin){if(!Array.isArray(origin)||origi
       vec3 sourceSand=mix(vec3(.50,.425,.28),vec3(.72,.64,.45),clamp(l2*1.35,0.,1.));
       vec3 sourceOpen=mix(vec3(.28,.335,.16),vec3(.43,.48,.23),clamp(l2*1.2,0.,1.));
       vec3 sourceClosed=mix(vec3(.18,.265,.105),vec3(.30,.39,.175),clamp(l2*1.2,0.,1.));
-      vec3 duneFinish=(sourceSand*sourceDuneMix.r+sourceOpen*sourceDuneMix.g+sourceClosed*sourceDuneMix.b)*(.93+.15*l3);
-      gc=mix(gc,duneFinish,sourceDuneWeight*.92);
+      vec3 duneFinish=(sourceSand*sourceDuneMix.r+sourceOpen*sourceDuneMix.g+sourceClosed*sourceDuneMix.b)*(.86+.25*dot(r1,vec3(.30,.58,.12)))*(.93+.15*l3);
+      gc=mix(gc,duneFinish,sourceDuneWeight);
     }`;
  shader.fragmentShader='uniform sampler2D uDuneMosaic; uniform vec4 uDuneMosaicRect; uniform float uDuneMosaicEnabled;\n'+shader.fragmentShader.slice(0,a)+hook+shader.fragmentShader.slice(b+end.length);
  }
