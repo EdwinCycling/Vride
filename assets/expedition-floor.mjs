@@ -1,4 +1,6 @@
 // Shared, deterministic forest litter. Instances remain in the same places at each detail setting.
+// A 12.5 m shaped apron plus a 1.5 m scenery footprint reserve.
+export const expeditionForkClear=(x,z,fork)=>!fork||Math.hypot(x-fork.x,z-fork.z)>=14;
 export function expeditionGroundOffset(d,m,id){
  const x=Math.abs(d),s=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
  const edge=id==='coral-passage'?0:Math.max(0,(x-40)/12)*6;
@@ -20,10 +22,12 @@ export function createForestFloor(T,root,sample){
  }
  const leaves=batch(leaf,new T.MeshStandardMaterial({vertexColors:true,roughness:.98,side:T.DoubleSide}),3600,'Fallen leaves');
  const stones=batch(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:1,flatShading:true}),450,'Forest stones');
- const dummy=new T.Object3D(),c=new T.Color(),grid=new Map();
+ const dummy=new T.Object3D(),c=new T.Color(),grid=new Map(),fork=sample(0);
  function cell(x,z){return Math.floor(x/16)+','+Math.floor(z/16);}
  for(let s=0;s<10000;s+=5){const p=sample(s),k=cell(p.x,p.z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(p);}
  function clear(x,z){
+  // The actual three-way apron extends beyond the centreline exclusion.
+  if(!expeditionForkClear(x,z,fork))return false;
   const ix=Math.floor(x/16),iz=Math.floor(z/16);
   for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++)
    for(const p of grid.get(i+','+j)||[])if((p.x-x)**2+(p.z-z)**2<27)return false;

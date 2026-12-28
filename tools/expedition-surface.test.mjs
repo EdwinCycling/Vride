@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reefExposure,expeditionLightWeather,installExpeditionSurface,installCanopyLight} from '../assets/expedition-surface.mjs';
-import {expeditionGroundOffset} from '../assets/expedition-floor.mjs';
+import {expeditionGroundOffset,expeditionForkClear} from '../assets/expedition-floor.mjs';
 import {localWeather} from '../assets/route-climate.mjs';
 import {blendWeather} from '../assets/ride-weather.mjs';
 import {installSnowCover} from '../assets/snow-cover.mjs';
@@ -41,4 +41,14 @@ test('surface, canopy and snow shader hooks compose',()=>{
  const cliff=installExpeditionSurface(T,mat(),'fjord-frost','cliff'),ks=shader();cliff.onBeforeCompile(ks);
  assert.equal(bs.uniforms.uExpRock,undefined);assert.ok(ks.uniforms.uExpRock);
  assert.ok(!bs.fragmentShader.includes('vec3 granite='));assert.ok(ks.fragmentShader.includes('vec3 granite='));
+});
+
+test('fork scenery excludes real apron interior and reserves scenery footprint',()=>{
+ const fork={x:100,z:200};
+ // The measured snow pole at station 5 is 7.19 m from the fork.
+ assert.equal(expeditionForkClear(107.19,200,fork),false);
+ assert.equal(expeditionForkClear(112.5,200,fork),false);
+ assert.equal(expeditionForkClear(113.99,200,fork),false);
+ assert.equal(expeditionForkClear(114.1,200,fork),true);
+ assert.equal(expeditionForkClear(100,200,null),true);
 });

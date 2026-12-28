@@ -1,5 +1,6 @@
 import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
 import {expeditionForest} from './expedition-forest.mjs?v=2';
+import {expeditionForkClear} from './expedition-floor.mjs?v=1';
 // Procedural Norwegian winter scenery, in metres along a 10 km loop.
 export function createFjord(T,group,sample,renderer,accessSample=()=>null) {
   const root=new T.Group();root.name='Norwegian fjord';group.add(root);
@@ -48,7 +49,7 @@ export function createFjord(T,group,sample,renderer,accessSample=()=>null) {
         const a=s*2*Math.PI/length;
         const jitter=Math.sin(149*a+side*4+j*.65)*.55+Math.sin(307*a+j*2)*.34;
         const d=offsets[j]+jitter*(j>0?1:0),x=p.x-p.tz*side*d,z=p.z+p.tx*side*d;
-        const clear=clearance(x,z),guard=smooth(7,18,clear);
+        const clear=clearance(x,z),guard=smooth(7,18,clear)*(fork?smooth(14,22,Math.hypot(x-fork.x,z-fork.z)):1);
         const h=height*levels[j]*guard*(1+.075*Math.sin(233*a+j*1.7));
         pos.push(x,p.y-.19+h,z);
         const rocky=j>=3&&j<=7&&levels[j]<.78;
@@ -166,7 +167,8 @@ export function createFjord(T,group,sample,renderer,accessSample=()=>null) {
         const p=sample(wrap(station));if(!p)continue;
         for(const side of [-1,1]){
           const d=side*5.15,x=p.x-p.tz*d,z=p.z+p.tx*d;
-          if(clearance(x,z)<4.4)continue;
+          // The junction apron is wider than a road strip. Snow poles must stay outside its full 12.5 m radius.
+          if(clearance(x,z)<4.4||!expeditionForkClear(x,z,fork))continue;
           put(pole,x,p.y+.74,z,0,1,1,1);
           put(bands,x,p.y+1.24,z,0,1,1,1);
         }
