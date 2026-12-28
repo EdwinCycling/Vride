@@ -11294,7 +11294,11 @@ try {
   worldRaceEnabled = savedWorldMap?.race?.enabled === true && WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId);
   if (['below', 'around', 'above'].includes(savedWorldMap?.race?.difficulty)) worldRaceDifficulty = savedWorldMap.race.difficulty;
 } catch {}
+// Temporarily suspend the standalone virtual atlas picker; existing WORLD routes and ride HUD stay active.
+const WORLD_ATLAS_SELECTION_ENABLED=false;
+if(!WORLD_ATLAS_SELECTION_ENABLED)document.querySelector('.route-card[data-route="world-map"]')?.setAttribute('hidden','');
 async function openWorldMapDialog({renderOnly=false}={}) {
+  if(!renderOnly&&!WORLD_ATLAS_SELECTION_ENABLED)return openRouteLibrary(currentLibrarySelection());
   worldMapUi ||= await import('./assets/world-map-graph.js?v=49');
   worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=28');
   const dialog = $('worldMapDialog');
@@ -12600,7 +12604,8 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getQuickRideDefaults:libraryQuickRideDefaults,
   renderRouteMap:r=>QA_COAST_BOULEVARD&&r.id==='hoek-f1-molenslag-bypass'?coastalLibraryMap:null,
-  onMap:async preferred=>{await openWorldMapDialog();if(preferred&&worldRouteSummaryById.has(preferred))chooseWorldCircuit(preferred);},
+  allowWorldMap:WORLD_ATLAS_SELECTION_ENABLED,
+  onMap:async preferred=>{if(!WORLD_ATLAS_SELECTION_ENABLED)return;await openWorldMapDialog();if(preferred&&worldRouteSummaryById.has(preferred))chooseWorldCircuit(preferred);},
   onGpx:()=>openGpxImportDialog({fromLibrary:true}),
   onCreateTimeTrial:createPersonalLibraryTrial,
   onSelect:(r,options)=>applyRouteLibrarySelection(r,'select',options),onSettings:(r,options)=>applyRouteLibrarySelection(r,'settings',options),onStart:(r,options)=>applyRouteLibrarySelection(r,'start',options)});

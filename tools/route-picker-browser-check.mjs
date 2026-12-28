@@ -73,6 +73,7 @@ try{
  console.log('Route picker ready in '+(Date.now()-startTime)+' ms');
  const layout=await evaluate('(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};return {dialog:box("#routeLibraryDialog"),search:box(".rl-search"),country:box(".rl-country-filter"),collections:[...document.querySelectorAll("[data-rl-collection]")].map(e=>e.dataset.rlCollection),cards:document.querySelectorAll(".rl-card").length}})()');
  console.log(JSON.stringify(layout));
+ if(await evaluate('!!document.querySelector("[data-rl-action=map]")||!document.querySelector(".route-card[data-route=world-map]").hidden'))throw Error('World atlas entry still visible');
  console.log('Initial resource count '+await evaluate('performance.getEntriesByType("resource").length')+' before '+beforeResources);
  const recommended=await evaluate('[...document.querySelectorAll(".rl-card")].slice(0,6).map(x=>x.dataset.rlRoute)');console.log('First six '+JSON.stringify(recommended));
  if(!['sim-coast-hoeken-noordwijk','sim-coast-noordwijk-hoeken','sim-sellaronda-forward','sim-sellaronda-reverse','sim-marmotte-glandon','sim-marmotte-croix'].every((id,i)=>recommended[i]===id))throw Error('Recommended route order regression');
@@ -130,6 +131,14 @@ try{
  const mobile=await evaluate('(()=>{const a=document.querySelector(".rl-search").getBoundingClientRect(),b=document.querySelector(".rl-country-filter").getBoundingClientRect(),d=document.querySelector("#routeLibraryDialog").getBoundingClientRect();return {searchY:a.y,countryY:b.y,width:d.width,height:d.height,scroll:document.querySelector(".rl-content").scrollWidth,client:document.querySelector(".rl-content").clientWidth}})()');
  console.log('Mobile '+JSON.stringify(mobile));
  if(mobile.width!==390||mobile.height!==844||mobile.countryY<=mobile.searchY||mobile.scroll>mobile.client)throw Error('Mobile layout failed');
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+ await evaluate('document.querySelector('+JSON.stringify('[data-rl-route="coral-passage"]')+')?.click()');
+ await until('!document.querySelector(".rl-detail").hidden');
+ await evaluate('document.querySelector("[data-rl-action=start]").click()');
+ await until('document.querySelector("#indoorRideSetupDialog")?.open');
+ const prepared=await evaluate('({name:document.querySelector("#indoorSummaryName").textContent,atlas:document.querySelector("#worldMapDialog").open})');
+ if(prepared.atlas||!prepared.name.includes("Coral Passage"))throw Error('Existing WORLD circuit preparation regression '+JSON.stringify(prepared));
+ console.log('WORLD circuit prepared without atlas '+JSON.stringify(prepared));
  if(errors.length)throw Error('Page exceptions: '+JSON.stringify(errors.slice(-5)));
  console.log('Route picker browser checks passed');
 }finally{

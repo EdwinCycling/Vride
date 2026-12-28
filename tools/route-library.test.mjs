@@ -364,3 +364,16 @@ test('recommended and complete-route prominence uses the exact 8 km boundary, re
  const filteredGroups=groupLibraryRoutes([timed]);assert.equal(filteredGroups[0].key,'time-trials');assert.deepEqual(filteredGroups[0].rows,[timed]);
  assert.equal(groupLibraryRoutes([tiny])[0].key,'recommended');
 });
+
+
+test('temporary atlas picker pause guards user entry and preserves internal WORLD circuit preparation',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),library=readFileSync(new URL('../assets/route-library.mjs',import.meta.url),'utf8');
+ assert.match(ride,/WORLD_ATLAS_SELECTION_ENABLED=false/);
+ assert.match(ride,/if\(!renderOnly&&!WORLD_ATLAS_SELECTION_ENABLED\)return openRouteLibrary/);
+ assert.match(ride,/await openWorldMapDialog\(\{renderOnly:true\}\)/);
+ assert.match(ride,/allowWorldMap:WORLD_ATLAS_SELECTION_ENABLED/);
+ assert.match(library,/allowWorldMap\?'<button[^>]+data-rl-action="map"/);
+ assert.match(library,/case 'map':if\(!allowWorldMap\)break/);
+ assert.match(ride,/id="worldMapDialog"/);
+});
