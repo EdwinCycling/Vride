@@ -104,11 +104,18 @@ const obstaclePadding=.65;
 function clearFootprint(index, anchors, shape, {allLevels=false}={}) {
  const reach=6, top=Math.max(...anchors.map(a=>a.y)), minStation=Math.min(...anchors.map(a=>a.segmentProgressMeters)), maxStation=Math.max(...anchors.map(a=>a.segmentProgressMeters));
  const xs=shape.map(p=>p.x), zs=shape.map(p=>p.z);
- for (const i of index.queryRect(Math.min(...xs)-reach,Math.min(...zs)-reach,Math.max(...xs)+reach,Math.max(...zs)+reach)) {
+ const minX=Math.min(...xs),minZ=Math.min(...zs),maxX=Math.max(...xs),maxZ=Math.max(...zs);
+ for (const i of index.queryRect(minX-reach,minZ-reach,maxX+reach,maxZ+reach)) {
   const a=index.points[i], b=index.points[i+1];
   if(a.kind==='sand'||(!allLevels&&Math.min(a.y,b.y)>top-2.5))continue;
   if(a.segmentId===anchors[0].segmentId && a.segmentProgressMeters>=minStation-14 && a.segmentProgressMeters<=maxStation+14)continue;
   const clearance=roadHalfWidth(a)+obstaclePadding;
+  // The bucket rectangle is deliberately permissive. A road chord outside the
+  // face bounds by more than its full clearance cannot be inside the face or
+  // within the forbidden distance of any edge. A tiny outward margin makes this
+  // a strict no-op even at floating-point boundary values.
+  const guard=clearance+1e-6;
+  if(Math.max(a.x,b.x)<minX-guard||Math.min(a.x,b.x)>maxX+guard||Math.max(a.z,b.z)<minZ-guard||Math.min(a.z,b.z)>maxZ+guard)continue;
   if(shape.length===3&&(inside(a,shape)||inside(b,shape)))return false;
   for(let j=0;j<shape.length-1+(shape.length===3);j++)if(distLine(shape[j],shape[(j+1)%shape.length],a,b)<clearance)return false;
  }
@@ -194,6 +201,9 @@ function sidesAt(p,groundHeight,index,pavementAtStation=null) {
 }
 
 export function buildStelvioRoadSupports({samples,index,groundHeight,pavementVisible=()=>true,additionalIds=[],minGapOverrides={},subMeterContactIds=[],acceptedCrossings=[],bayPienzaReview=false,dryLandAt=null,pavementAtStation=null}) {
+ // The road index is immutable throughout this synchronous build; reuse exact
+ // bucket candidates only here. Other road/contact queries retain normal behavior.
+ index=index?.memoizedRectQueries?.()??index;
  const accepted=acceptedCrossings.filter(acceptedBridge),approachRanges=bridgeApproachRanges(accepted,bayPienzaReview);
  const earthAllowed=(p,q)=>pavementVisible(p,q)&&!accepted.some(v=>p.segmentId===v.segmentId&&p.segmentProgressMeters>=v.from&&q.segmentProgressMeters<=v.to);
  const result=[],extraIds=new Set(additionalIds),subMeterIds=new Set(subMeterContactIds);

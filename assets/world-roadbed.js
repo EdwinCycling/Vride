@@ -34,7 +34,22 @@ export function makeRoadIndex(points,cell=48){
  for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1];if(a.segmentId!==b.segmentId)continue;
   for(let z=ix(Math.min(a.z,b.z));z<=ix(Math.max(a.z,b.z));z++)for(let x=ix(Math.min(a.x,b.x));x<=ix(Math.max(a.x,b.x));x++){const k=key(x,z),list=grid.get(k);if(list)list.push(i);else grid.set(k,[i]);}}
  const cached={d:0,i:0,x:0,y:0,z:0,kind:null,side:0,segmentProgressMeters:0};
- const queryRect=(x0,z0,x1,z1)=>{const ids=new Set();for(let z=ix(z0);z<=ix(z1);z++)for(let x=ix(x0);x<=ix(x1);x++){const bucket=grid.get(key(x,z));if(bucket)for(const i of bucket)ids.add(i);}return ids;};
+ const queryBuckets=(x0,z0,x1,z1)=>{const ids=new Set();for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const bucket=grid.get(key(x,z));if(bucket)for(const i of bucket)ids.add(i);}return ids;};
+ const queryRect=(x0,z0,x1,z1)=>queryBuckets(ix(x0),ix(z0),ix(x1),ix(z1));
+ // The global API continues to return fresh Sets. Only a short-lived consumer
+ // of an immutable road index may opt into shared, read-only bucket results.
+ // Exact cell bounds and the original bucket scan order preserve candidate order.
+ function memoizedRectQueries({maxEntries=256,maxIds=50000}={}){
+  const cache=new Map();let total=0,hits=0,misses=0;
+  const query=(x0,z0,x1,z1)=>{const a=ix(x0),b=ix(z0),c=ix(x1),d=ix(z1),k=`${a},${b},${c},${d}`;
+   if(cache.has(k)){hits++;return cache.get(k);}
+   misses++;const ids=queryBuckets(a,b,c,d);
+   if(maxEntries<1||ids.size>maxIds)return ids;
+   while(cache.size&&(cache.size>=maxEntries||total+ids.size>maxIds)){const first=cache.keys().next().value;total-=cache.get(first).size;cache.delete(first);}
+   cache.set(k,ids);total+=ids.size;return ids;
+  };
+  return {points,nearest,queryRect:query,queryMemoStats:()=>({entries:cache.size,ids:total,hits,misses})};
+ }
  function nearest(x,z,radius=105){let best=radius*radius,found=false;
   const sx=ix(x),sz=ix(z),n=Math.ceil(radius/cell); // visit the containing cell first to reject distant buckets cheaply
   for(let ring=0;ring<=n;ring++){
@@ -51,7 +66,7 @@ export function makeRoadIndex(points,cell=48){
    }
   }if(!found)return null;cached.d=Math.sqrt(best);return cached;
  }
- return {points,queryRect,nearest};
+ return {points,queryRect,nearest,memoizedRectQueries};
 }
 // Use exactly the projected overlap of the two road triangles and the ground triangles.
 // A nearby uphill cell does NOT need all four corners lowered to the bottom of the hill.
