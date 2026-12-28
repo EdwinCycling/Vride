@@ -1,11 +1,11 @@
 // Countries describe the route's geographic reference. Virtual roads without
 // a geographic reference remain unassigned.
 export const ROUTE_COUNTRIES=Object.freeze({
- NL:'Nederland',BE:'België',FR:'Frankrijk',IT:'Italië',GB:'Verenigd Koninkrijk',BR:'Brazilië',NO:'Noorwegen',CY:'Cyprus'
+ NL:'Nederland',BE:'België',FR:'Frankrijk',IT:'Italië',GB:'Verenigd Koninkrijk',BR:'Brazilië',NO:'Noorwegen',CY:'Cyprus',AT:'Oostenrijk',LY:'Libië',ES:'Spanje'
 });
 const packages={coast:'NL',france:'FR',sellaronda:'IT'};
 const edgeCountries=[
- [/^track-loop$/,'NL'],[/^coral-passage$/,'CY'],[/^emerald-canopy$/,'BR'],[/^fjord-frost$/,'NO'],
+ [/^pine-hollow-mtb$/,'AT'],[/^sahara-dunes$/,'LY'],[/^windy-canyon$/,'ES'],[/^track-loop$/,'NL'],[/^coral-passage$/,'CY'],[/^emerald-canopy$/,'BR'],[/^fjord-frost$/,'NO'],
  [/^(leuven|tuesday-flanders|flanders-)/,'BE'],
  [/^(pienza-|.*-pienza-|.*-pienza$|border-pienza-|border-start-outbound-to-pienza|border-return-north-branch)/,'IT'],
  [/^leckhampton-|^leck-south-|^valley-north-leck/,'GB'],
@@ -34,6 +34,9 @@ export function matchesRouteCountry(route,code){
  return !code||(code==='unassigned'?countries.length===0:countries.includes(code));
 }
 const flags={
+ AT:'<path fill="#ed2939" d="M0 0h30v21H0z"/><path fill="white" d="M0 7h30v7H0z"/>',
+ LY:'<path fill="#e70013" d="M0 0h30v21H0z"/><path fill="#000" d="M0 5.25h30v10.5H0z"/><path fill="#239e46" d="M0 15.75h30V21H0z"/><path fill="#fff" d="M16 7a3.5 3.5 0 1 0 0 7 3 3 0 1 1 0-7zM18.5 8.5l.5 1.5h1.6l-1.3.9.5 1.5-1.3-.9-1.3.9.5-1.5-1.3-.9H18z"/>',
+ ES:'<path fill="#aa151b" d="M0 0h30v21H0z"/><path fill="#f1bf00" d="M0 5.25h30v10.5H0z"/><path fill="#aa151b" d="M7 9h4v4l-2 1-2-1zM7 8h4v1H7z"/>',
  NO:'<path fill="#ba0c2f" d="M0 0h30v21H0z"/><path stroke="white" stroke-width="5.4" d="M11 0v21M0 10.5h30"/><path stroke="#00205b" stroke-width="2.7" d="M11 0v21M0 10.5h30"/>',
  BR:'<path fill="#009739" d="M0 0h30v21H0z"/><path fill="#ffdf00" d="M2 10.5 15 2l13 8.5L15 19z"/><circle cx="15" cy="10.5" r="5" fill="#002776"/><path fill="none" stroke="white" d="M10.3 9q5-1 9.2 3.4"/><path fill="white" d="M12 11h.7v.7H12zm2 2h.7v.7H14zm3-5h.7v.7H17zm0 5h.7v.7H17z"/>',
  CY:'<path fill="white" d="M0 0h30v21H0z"/><path fill="#d57800" d="M6 9l4 .3 2-2.2 5-.3 8-3.5-5.8 4.8-.4 1.5 2 1.3-3.8-.2-2.8 1.8-2-.6-2 1-3.3-1.6z"/><path fill="none" stroke="#4e5b31" d="M8 14q3 2.8 8 3m6-3q-3 2.8-8 3M10 14l1 2-2-.4m11-1.6-1 2 2-.4"/>',
@@ -47,5 +50,5 @@ export function routeFlagMarkup(route){
  const codes=routeCountries(route);
  if(!codes.length)return '<span class="rl-country rl-country-virtual"><svg viewBox="0 0 30 21" role="img" aria-label="Virtuele wereld"><circle cx="15" cy="10.5" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 10.5h18M15 1.5c-7 5-7 13 0 18m0-18c7 5 7 13 0 18" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span>Virtuele wereld</span></span>';
  const reference=isWorldTourRoute(route)?' · inspiratie':'';
- return codes.map(code=>'<span class="rl-country" title="'+ROUTE_COUNTRIES[code]+reference+'"><svg viewBox="0 0 30 21" role="img" aria-label="'+ROUTE_COUNTRIES[code]+reference+'">'+flags[code]+'</svg><span>'+ROUTE_COUNTRIES[code]+reference+'</span></span>').join('');
+ return codes.map(code=>'<span class="rl-country" title="'+ROUTE_COUNTRIES[code]+(isWorldTourRoute(route)&&code==='ES'?' · Fuerteventura (inspiratie)':reference)+'"><svg viewBox="0 0 30 21" role="img" aria-label="'+ROUTE_COUNTRIES[code]+reference+'">'+flags[code]+'</svg><span>'+ROUTE_COUNTRIES[code]+reference+'</span></span>').join('');
 }

@@ -76,7 +76,7 @@ try{
  const recommended=await evaluate('[...document.querySelectorAll(".rl-card")].slice(0,6).map(x=>x.dataset.rlRoute)');console.log('First six '+JSON.stringify(recommended));
  if(!['sim-coast-hoeken-noordwijk','sim-coast-noordwijk-hoeken','sim-sellaronda-forward','sim-sellaronda-reverse','sim-marmotte-glandon','sim-marmotte-croix'].every((id,i)=>recommended[i]===id))throw Error('Recommended route order regression');
  if(layout.dialog.w!==1440||layout.dialog.h!==900||Math.abs(layout.search.y-layout.country.y)>2||layout.cards>24||!layout.collections.includes('world')||!layout.collections.includes('marmotte')||!layout.collections.includes('specials')||layout.collections.includes('france'))throw Error('Desktop layout failed');
- const interactionMs=await evaluate(`(()=>{const s=document.querySelector('[data-rl-sort]'),start=performance.now();for(let i=0;i<20;i++){s.value=i%2?'eta-asc':'eta-desc';s.dispatchEvent(new Event('change',{bubbles:true}));}s.value='default';s.dispatchEvent(new Event('change',{bubbles:true}));return (performance.now()-start)/21;})()`);console.log('Mean filter/sort render '+interactionMs.toFixed(2)+' ms');
+ const interactionMs=await evaluate(`(()=>{const s=document.querySelector('[data-rl-sort]'),start=performance.now();for(let i=0;i<20;i++){s.value=i%2?'eta-asc':'eta-desc';s.dispatchEvent(new Event('change',{bubbles:true}));}s.value='';s.dispatchEvent(new Event('change',{bubbles:true}));return (performance.now()-start)/21;})()`);console.log('Mean filter/sort render '+interactionMs.toFixed(2)+' ms');
  const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync('route-picker-desktop.png',Buffer.from(shot.data,'base64'));
  await evaluate('document.querySelector(".rl-more").click()');
  await until('document.querySelectorAll(".rl-card").length>24');
@@ -100,7 +100,7 @@ try{
  const eta=await evaluate(`[...document.querySelectorAll('.rl-card')].map(x=>x.querySelector('.rl-eta-ribbon')?.dataset.rlEta??null)`);console.log('Sorted ETA sample '+JSON.stringify(eta.slice(0,5))+'..'+JSON.stringify(eta.slice(-5)));
  const seconds=t=>t===null?Infinity:Number(t);
  if(eta.some((value,i)=>i>0&&seconds(value)<seconds(eta[i-1])))throw Error('ETA page ordering regression');
- await evaluate('(()=>{const sort=document.querySelector("[data-rl-sort]");sort.value="default";sort.dispatchEvent(new Event("change",{bubbles:true}));})()');
+ await evaluate('(()=>{const sort=document.querySelector("[data-rl-sort]");sort.value="";sort.dispatchEvent(new Event("change",{bubbles:true}));})()');
  await evaluate('(()=>{const s=document.querySelector(".rl-country-filter select");s.value="world-tour";s.dispatchEvent(new Event("change",{bubbles:true}));})()');
  await until('document.querySelectorAll(".rl-card").length>0');
  await evaluate('document.querySelector("[data-rl-collection=world]").click()');

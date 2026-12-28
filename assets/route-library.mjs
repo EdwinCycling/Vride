@@ -8,7 +8,8 @@ import {quickPacerMarkup,readQuickPacers,changeQuickPacers} from './quick-pacers
 
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=(n,d=0)=>Number.isFinite(n)?new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n):'—';
-export function routeDistanceLabel(m){return !Number.isFinite(m)||m<0?'—':m>0&&m<1000?'<1 km':number(m/1000,0)+' km';}
+import {routeDistanceLabel,routeProfileStationLabel} from './route-distance-format.mjs?v=1';
+export {routeDistanceLabel};
 const maps={collection:Object.fromEntries(ROUTE_COLLECTIONS.map(({id,name})=>[id,name])),terrain:{flat:'Vlak',hills:'Heuvelachtig',mountain:'Bergachtig'},surface:{road:'Verhard',mixed:'Gemengd',trail:'Singletrack',sand:'Zand'},type:{circuit:'Ronde',collection:'Combinatieroute',standalone:'Losse rit',segment:'Traject','time-trial':'Tijdrit',climb:'Beklimmingen'},direction:{up:'Beklimming',down:'Afdaling'},duration:{short:'Korter dan 30 min',middle:'30–60 min',long:'Meer dan 60 min',unknown:'Duur onbekend'}};
 const seconds=r=>Number.isFinite(r.estimatedSeconds)&&r.estimatedSeconds>0?r.estimatedSeconds:null;
 export function orderRoutesByEta(rows, order) {
@@ -218,7 +219,7 @@ function chart(route,climbIndex){
  const y=e=>15+(hi-e)/Math.max(1,hi-low)*135;
  const chain=p.map(a=>x(a.distance)+','+y(a.elevation)).join(' ');
  const grid=[0,.5,1].map(t=>'<line x1="52" x2="786" y1="'+(15+t*135)+'" y2="'+(15+t*135)+'"/><text x="44" y="'+(20+t*135)+'" text-anchor="end">'+Math.round(hi-t*(hi-low))+' m</text>').join('');
- const ticks=[0,.25,.5,.75,1].map(t=>'<text x="'+(52+t*734)+'" y="178" text-anchor="'+(t===0?'start':t===1?'end':'middle')+'">'+number(route.distanceMeters*t/1000,1)+' km</text>').join('');
+ const ticks=[0,.25,.5,.75,1].map(t=>'<text x="'+(52+t*734)+'" y="178" text-anchor="'+(t===0?'start':t===1?'end':'middle')+'">'+escape(t===1?routeDistanceLabel(route.distanceMeters):routeProfileStationLabel(route.distanceMeters*t,route.distanceMeters))+'</text>').join('');
  const color=p.slice(1).map((a,i)=>'<line x1="'+x(p[i].distance)+'" x2="'+x(a.distance)+'" y1="'+y(p[i].elevation)+'" y2="'+y(a.elevation)+'" stroke="'+tone(a.grade)+'"/>').join('');
  const bands=(route.climbs||[]).map((c,i)=>'<rect x="'+x(c.start)+'" y="13" width="'+(x(c.end)-x(c.start))+'" height="137" fill="'+(climbIndex===i?'#fb784196':'#fb78412e')+'"/>').join('');
  return '<svg class="rl-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Hoogteprofiel over '+escape(routeDistanceLabel(route.distanceMeters))+'"><g class="rl-gridlines">'+grid+'</g>'+bands+'<polygon points="52,150 '+chain+' 786,150" fill="#709b673f"/><g stroke-width="3" stroke-linecap="round">'+color+'</g><g class="rl-gridlines">'+ticks+'</g></svg><div class="rl-chart-key"><span>● Afdaling</span><span>● Vlak</span><span>● 2–5%</span><span>● 5–8%</span><span>● 8%+</span><small>Helling gemeten over ca. 100 m</small></div>';

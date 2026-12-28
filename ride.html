@@ -1412,13 +1412,13 @@
             <strong data-i18n="Time Trials">Time Trials</strong><span data-i18n="14 preset courses + build your own">14 preset courses + build your own</span><span id="timeTrialSelectionMeta" data-i18n="Flat coast roads to alpine climbs">Flat coast roads to alpine climbs</span>
           </button>
           <button class="route-card" data-route="pordoi" hidden><strong>Passo Pordoi · 335 m deelrit</strong><span>335 m · Dolomieten</span><small>Afgebakende deelrit · niet de volledige Sellaronda</small></button>
-          <button class="route-card" data-route="hoek-f1-molenslag-bypass" hidden><strong>Hoek van Holland – F1 via Molenslag (deelrit 7,97 km)</strong><span>7,97 km · Nederlandse kust</span><small>Lokaal AHN5-testtraject · eindigt bij Molenslag, geen verbinding naar F1-Noord</small></button>
-          <button class="route-card" data-route="hoek-f1" hidden><strong>Hoek van Holland – F1 (deelrit 6,88 km)</strong><span>6,88 km · Nederlandse kust</span><small>Lokaal AHN5-testtraject · niet tot Noordwijk</small></button>
-          <button class="route-card" data-route="bourg-d211" hidden><strong>Bourg-d’Oisans – D211 (deelrit 6,49 km)</strong><span>6,49 km · Franse Alpen</span><small>Lokaal IGN-testtraject · niet tot Huez-dorp</small></button>
-          <button class="route-card" data-route="telegraphe-d902" hidden><strong>Col du Télégraphe – D902 (deelrit 4,27 km)</strong><span>4,27 km · Franse Alpen</span><small>Lokaal IGN-testtraject · optionele virtuele regen</small></button>
-          <button class="route-card" data-route="gardena"><strong>Corvara → Passo Gardena west</strong><span>10.638 km · Colfosco · SS243</span><small>Open ride · not the full Sellaronda</small></button>
+          <button class="route-card" data-route="hoek-f1-molenslag-bypass" hidden><strong>Hoek van Holland – F1 via Molenslag (deelrit 8 km)</strong><span>8 km · Nederlandse kust</span><small>Lokaal AHN5-testtraject · eindigt bij Molenslag, geen verbinding naar F1-Noord</small></button>
+          <button class="route-card" data-route="hoek-f1" hidden><strong>Hoek van Holland – F1 (deelrit 7 km)</strong><span>7 km · Nederlandse kust</span><small>Lokaal AHN5-testtraject · niet tot Noordwijk</small></button>
+          <button class="route-card" data-route="bourg-d211" hidden><strong>Bourg-d’Oisans – D211 (deelrit 6 km)</strong><span>6 km · Franse Alpen</span><small>Lokaal IGN-testtraject · niet tot Huez-dorp</small></button>
+          <button class="route-card" data-route="telegraphe-d902" hidden><strong>Col du Télégraphe – D902 (deelrit 4 km)</strong><span>4 km · Franse Alpen</span><small>Lokaal IGN-testtraject · optionele virtuele regen</small></button>
+          <button class="route-card" data-route="gardena"><strong>Corvara → Passo Gardena west</strong><span>11 km · Colfosco · SS243</span><small>Open ride · not the full Sellaronda</small></button>
           <button class="route-card" data-route="leckhampton" hidden>
-            <strong>Leckhampton</strong><span>11.9 km · England</span><span>LiDAR terrain</span>
+            <strong>Leckhampton</strong><span>12 km · England</span><span>LiDAR terrain</span>
           </button>
           <button class="route-card" data-route="surface-lab">
             <strong>NEO Surface Lab</strong><span>Leckhampton data</span><span>Road Feel test</span>
@@ -2088,6 +2088,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
+import {routeDistanceLabel,routeDistanceValue,routeProfileStationLabel} from './assets/route-distance-format.mjs?v=1';
 import { estimateRideEta, createRideEtaTracker, sampleRideEtaProfile, rideEtaPowerInputs, rideEtaDrivenSpan } from './assets/route-eta.mjs?v=1';
 import { KPI_FAMILY_ORDER, compactKpiLabel, kpiIcon } from './assets/ride-kpi-labels.js?v=2';
 import { createRideEnergy, updateRideEnergy, estimateRideKcal, rideHourRate, rideDisplayFormat } from './assets/ride-metric-preferences.js?v=1';
@@ -2679,7 +2680,7 @@ const QA_PORDOI_OPEN = QA_SECTIONS && courseParams.get('qaPordoiOpen') === '1';
 if (QA_PORDOI_HAIRPIN || QA_PORDOI_UPPER || QA_PORDOI_CREST || QA_PORDOI_EAST || QA_PORDOI_MASE || QA_PORDOI_OPEN) {
   const card = document.querySelector('.route-card[data-route="pordoi"]');
   card.querySelector('strong').textContent = QA_PORDOI_OPEN ? 'Passo Pordoi: afdaling tot voor de overdekking' : QA_PORDOI_MASE ? 'Passo Pordoi: verdere afdaling' : QA_PORDOI_EAST ? 'Passo Pordoi: eerste afdaling' : QA_PORDOI_CREST ? 'Passo Pordoi: west naar de paskruin' : QA_PORDOI_UPPER ? 'Passo Pordoi: bovenste sector' : 'Passo Pordoi: haarspeldproef';
-  card.querySelector('span').textContent = QA_PORDOI_OPEN ? '2,413 km - Dolomieten' : QA_PORDOI_MASE ? '2,238 km - Dolomieten' : QA_PORDOI_EAST ? '1,930 km · Dolomieten' : QA_PORDOI_CREST ? '1,737 km · Dolomieten' : QA_PORDOI_UPPER ? '835,5 m · Dolomieten' : '449,75 m · Dolomieten';
+  card.querySelector('span').textContent = QA_PORDOI_OPEN ? '2 km - Dolomieten' : QA_PORDOI_MASE ? '2 km - Dolomieten' : QA_PORDOI_EAST ? '2 km · Dolomieten' : QA_PORDOI_CREST ? '2 km · Dolomieten' : QA_PORDOI_UPPER ? '<1 km · Dolomieten' : '<1 km · Dolomieten';
   card.querySelector('small').textContent = 'Lokale QA; plaatselijk gereconstrueerd wegprofiel';
 }
 const MOLENSLAG = QA_SECTIONS && COURSE_PARAM === 'hoek-f1-molenslag-bypass';
@@ -9104,7 +9105,7 @@ const selectedRouteLabel = () => {
     if (circuit) return translate(circuit.name);
   }
   if (selectedRoute === 'custom') return selectedSimulation?.name || customSaved?.name || window.ICSA_I18N?.t('Imported route') || 'Imported route';
-  const source = selectedRoute === 'croix-d926' && CROIX ? croixRoute.name : selectedRoute === 'telegraphe-d902' ? 'Col du Télégraphe – D902 (deelrit 4,27 km)' : selectedRoute === 'bourg-d211' ? 'Bourg-d’Oisans – D211 (deelrit 6,49 km)' : selectedRoute === 'hoek-f1-molenslag-bypass' ? (SCHELPENDAAL ? hoekSurvey.route.name : 'Hoek van Holland – F1 via Molenslag (deelrit 7,97 km)') : selectedRoute === 'hoek-f1' ? 'Hoek van Holland – F1 (deelrit 6,88 km)' : selectedRoute === 'pordoi' ? (QA_PORDOI_OPEN ? 'Passo Pordoi - 2,413 km' : QA_PORDOI_MASE ? 'Passo Pordoi - 2,238 km' : QA_PORDOI_EAST ? 'Passo Pordoi - 1,930 km' : QA_PORDOI_CREST ? 'Passo Pordoi · 1,737 km' : QA_PORDOI_UPPER ? 'Passo Pordoi · 835,5 m' : QA_PORDOI_HAIRPIN ? 'Passo Pordoi · 449,75 m' : 'Passo Pordoi · 335 m deelrit') : selectedRoute === 'gardena' ? 'Corvara → Passo Gardena west' : selectedRoute === 'leckhampton' ? 'Leckhampton'
+  const source = selectedRoute === 'croix-d926' && CROIX ? croixRoute.name : selectedRoute === 'telegraphe-d902' ? 'Col du Télégraphe – D902 (deelrit 4 km)' : selectedRoute === 'bourg-d211' ? 'Bourg-d’Oisans – D211 (deelrit 6 km)' : selectedRoute === 'hoek-f1-molenslag-bypass' ? (SCHELPENDAAL ? hoekSurvey.route.name : 'Hoek van Holland – F1 via Molenslag (deelrit 8 km)') : selectedRoute === 'hoek-f1' ? 'Hoek van Holland – F1 (deelrit 7 km)' : selectedRoute === 'pordoi' ? (QA_PORDOI_OPEN ? 'Passo Pordoi - 2 km' : QA_PORDOI_MASE ? 'Passo Pordoi - 2 km' : QA_PORDOI_EAST ? 'Passo Pordoi - 2 km' : QA_PORDOI_CREST ? 'Passo Pordoi · 2 km' : QA_PORDOI_UPPER ? 'Passo Pordoi · <1 km' : QA_PORDOI_HAIRPIN ? 'Passo Pordoi · <1 km' : 'Passo Pordoi · 335 m deelrit') : selectedRoute === 'gardena' ? 'Corvara → Passo Gardena west' : selectedRoute === 'leckhampton' ? 'Leckhampton'
     : selectedRoute === 'live' ? `${translate('Terrain Profile Route')} · ${translate(LIVE_PROFILES[liveProfileKey].name)}`
       : selectedRoute === 'surface-lab' ? 'NEO Surface Lab'
         : selectedRoute === 'track' ? '1 km Athletics Track'
@@ -9151,7 +9152,7 @@ function renderWorldMapNetworkSummary() {
   const language = window.ICSA_I18N?.language || 'en', format = value => new Intl.NumberFormat(language).format(value);
   const translate = (source, values) => window.ICSA_I18N?.t(source, values) || source.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
   $('worldMapDistanceStats').textContent = translate('{distance} km on {segments} unique mapped road segments', {
-    distance:new Intl.NumberFormat(language,{minimumFractionDigits:1,maximumFractionDigits:1}).format(WORLD_MAP_NETWORK_STATS.distanceKm),
+    distance:routeDistanceValue(WORLD_MAP_NETWORK_STATS.distanceKm*1000,language),
     segments:format(WORLD_MAP_NETWORK_STATS.roadSegments)
   });
   $('worldMapAscentStats').textContent = translate('{ascent} m cumulative ascent · {routes} curated circuits', {
@@ -10859,7 +10860,7 @@ function renderWarmupCockpit(){
  if(key!==warmupPlanKey){warmupPlanKey=key;warmupPlanData=warmupPlan({free,incomplete,unbounded,laps,mode,eta:free||incomplete||unbounded?null:etaHudPlan({lapGoal:laps||1,lapGoalEnabled:!unbounded}),climbs:free||incomplete?[]:warmupSelectedClimbs()});}
  const data=warmupPlanData,displayKey=lang+'|'+key;
  if(displayKey!==warmupDisplayedKey){warmupDisplayedKey=displayKey;for(const e of pedalStartPrompt.querySelectorAll('[data-warmup-label]'))e.textContent=tr(e.dataset.warmupLabel);$('warmupRouteName').textContent=free?(worldRouteRuntimeGraph.nodes.find(n=>n.id===worldRouteChoice.startId)?.label||tr('Free ride')):selectedRouteLabel();$('warmupRouteMode').textContent=free?tr('Free ride'):mode==='tt'?tr('Time trial'):unbounded?tr('Unlimited laps'):laps?`${tr('Laps')}: ${laps} · ${tr(mode==='stop'?'Stop after goal':'Continue after goal')}`:tr('Open route');
- $('warmupRouteDetails').hidden=free||incomplete||unbounded;$('warmupRouteDetails').style.display=free||incomplete||unbounded?'none':'grid';pedalStartPrompt.querySelector('[data-warmup-label="Finish if starting now"]').textContent=tr(mode==='continue'?'Target time if starting now':'Finish if starting now');$('warmupDistance').textContent=warmupMetric(data.distanceMeters===null?null:data.distanceMeters/1000,'km',1,lang);$('warmupAscent').textContent=warmupMetric(data.ascentMeters,'m',0,lang);$('warmupDuration').textContent=data.estimatedSeconds===null?'—':fmtTime(data.estimatedSeconds);$('warmupPlanNote').textContent=free||unbounded?tr('No fixed target'):incomplete?tr('Source incomplete'):tr('Goal estimate, not guaranteed finish');
+ $('warmupRouteDetails').hidden=free||incomplete||unbounded;$('warmupRouteDetails').style.display=free||incomplete||unbounded?'none':'grid';pedalStartPrompt.querySelector('[data-warmup-label="Finish if starting now"]').textContent=tr(mode==='continue'?'Target time if starting now':'Finish if starting now');$('warmupDistance').textContent=data.distanceMeters===null?'—':routeDistanceLabel(data.distanceMeters,lang);$('warmupAscent').textContent=warmupMetric(data.ascentMeters,'m',0,lang);$('warmupDuration').textContent=data.estimatedSeconds===null?'—':fmtTime(data.estimatedSeconds);$('warmupPlanNote').textContent=free||unbounded?tr('No fixed target'):incomplete?tr('Source incomplete'):tr('Goal estimate, not guaranteed finish');
  $('warmupClimbPanel').hidden=free||incomplete;const list=$('warmupClimbList');list.replaceChildren();if(!data.climbs.length)list.textContent=tr('No verified climb list');else for(const c of data.climbs){const item=document.createElement('span'),category=document.createElement('i');item.textContent=c.name+' ';category.textContent=`Cat. ${c.category}${c.status==='provisional'?'*':c.status==='virtual'?(lang==='nl'?' (virtueel)':' (virtual)'):''}`;item.append(category);list.append(item);}
  $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(weatherLabel(settings.weather))}${simulatedTelegrapheEnabled?(' · '+(lang==='nl'?'Télégraphe-regenscenario':lang==='de'?'Télégraphe-Regenszenario':'Télégraphe rain preset')):''} · ${tr('Wind')}: ${windRouteSummary({itinerary:WORLD_ROUTE?selectedWorldItinerary():null,free,language:lang,globalText:`${settings.windBeaufort} Bft${settings.windBeaufort?' '+tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''}`})} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(settings.pacersEnabled===false?'Off':'On')}`;
 
@@ -11039,13 +11040,13 @@ function drawTimeTrialProfile(route) {
 function renderTimeTrialDetail(route) {
   selectedTimeTrial = route;
   const language = window.ICSA_I18N?.language || 'en', record = window.vrideGetWorldTimeTrialRecords?.(route).get(route.id);
-  const distance = new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(route.distanceMeters / 1000);
+  const distance = routeDistanceValue(route.distanceMeters,language);
   const ascent = new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(route.ascentMeters);
   const terrain = worldTranslate(worldTimeTrialModule?.WORLD_TIME_TRIAL_TERRAIN_LABELS?.[route.terrainType] || 'Rolling terrain');
   const finishLabel = route.personalGoals ? worldTranslate('Distance marker · {distance} km', { distance }) : worldTranslate(route.finishLabel);
   const personalGoal = route.personalGoals
     ? `<p class="time-trial-goal">${escapeTimeTrialHtml(worldTranslate('Target +{targetAscent} m · mapped route +{ascent} m ({difference} m difference).', { targetAscent: Math.round(route.personalGoals.ascentMeters), ascent: Math.round(route.ascentMeters), difference: Math.round(route.ascentMeters - route.personalGoals.ascentMeters) }))}</p>` : '';
-  $('timeTrialDetail').innerHTML = `<span class="world-step">${worldTranslate(route.category === 'flat' ? 'Flat' : route.category === 'hilly' ? 'Hilly' : 'Mountain')}</span><h3>${escapeTimeTrialHtml(worldTranslate(route.name))}</h3><div class="time-trial-endpoints"><span>${escapeTimeTrialHtml(worldTranslate('Start'))} · ${escapeTimeTrialHtml(worldTranslate(route.startLabel))}</span><i aria-hidden="true">→</i><span>${escapeTimeTrialHtml(worldTranslate('Finish'))} · ${escapeTimeTrialHtml(finishLabel)}</span></div><div class="time-trial-stats"><div><b>${distance} km</b><span>${escapeTimeTrialHtml(worldTranslate('Distance'))}</span></div><div><b>+${ascent} m</b><span>${escapeTimeTrialHtml(worldTranslate('Elevation gain'))}</span></div><div><b>${escapeTimeTrialHtml(terrain)}</b><span>${escapeTimeTrialHtml(worldTranslate('Terrain'))}</span></div><div><b>${escapeTimeTrialHtml(route.legs.length)}</b><span>${escapeTimeTrialHtml(worldTranslate('Connected road sections'))}</span></div></div>${personalGoal}<canvas id="timeTrialProfile" aria-label="${escapeTimeTrialHtml(worldTranslate('Elevation profile for {name}', { name: worldTranslate(route.name) }))}"></canvas><p class="time-trial-record">${record ? escapeTimeTrialHtml(worldTranslate('Personal best: {time} · {date}', { time: timeTrialFormatTime(record.timeSeconds), date: record.startedAt ? new Date(record.startedAt).toLocaleDateString(language) : '—' })) : escapeTimeTrialHtml(worldTranslate('No personal record yet. Complete and save this course to set one.'))}</p>`;
+  $('timeTrialDetail').innerHTML = `<span class="world-step">${worldTranslate(route.category === 'flat' ? 'Flat' : route.category === 'hilly' ? 'Hilly' : 'Mountain')}</span><h3>${escapeTimeTrialHtml(worldTranslate(route.name))}</h3><div class="time-trial-endpoints"><span>${escapeTimeTrialHtml(worldTranslate('Start'))} · ${escapeTimeTrialHtml(worldTranslate(route.startLabel))}</span><i aria-hidden="true">→</i><span>${escapeTimeTrialHtml(worldTranslate('Finish'))} · ${escapeTimeTrialHtml(finishLabel)}</span></div><div class="time-trial-stats"><div><b>${escapeTimeTrialHtml(distance)} km</b><span>${escapeTimeTrialHtml(worldTranslate('Distance'))}</span></div><div><b>+${ascent} m</b><span>${escapeTimeTrialHtml(worldTranslate('Elevation gain'))}</span></div><div><b>${escapeTimeTrialHtml(terrain)}</b><span>${escapeTimeTrialHtml(worldTranslate('Terrain'))}</span></div><div><b>${escapeTimeTrialHtml(route.legs.length)}</b><span>${escapeTimeTrialHtml(worldTranslate('Connected road sections'))}</span></div></div>${personalGoal}<canvas id="timeTrialProfile" aria-label="${escapeTimeTrialHtml(worldTranslate('Elevation profile for {name}', { name: worldTranslate(route.name) }))}"></canvas><p class="time-trial-record">${record ? escapeTimeTrialHtml(worldTranslate('Personal best: {time} · {date}', { time: timeTrialFormatTime(record.timeSeconds), date: record.startedAt ? new Date(record.startedAt).toLocaleDateString(language) : '—' })) : escapeTimeTrialHtml(worldTranslate('No personal record yet. Complete and save this course to set one.'))}</p>`;
   $('selectTimeTrial').disabled = false;
   $('timeTrialDialogStatus').textContent = worldTranslate('Selected course details and personal record.');
   requestAnimationFrame(() => { if ($('timeTrialProfile')) drawTimeTrialProfile(route); });
@@ -11060,7 +11061,7 @@ function renderTimeTrialCourseList(catalog) {
     ['remco', 'Are you Remco Evenepoel?', catalog.filter(route => route.challengeTier === 'remco')],
   ];
   const terrainLabel = route => worldTimeTrialModule.WORLD_TIME_TRIAL_TERRAIN_LABELS[route.terrainType] || 'Rolling terrain';
-  $('timeTrialPresetGroups').innerHTML = groups.map(([id, label, routes]) => routes.length ? `<section class="time-trial-group${id === 'remco' ? ' time-trial-remco' : id === 'personal' ? ' time-trial-personal' : ''}" aria-label="${worldTranslate(label)}"><h3>${worldTranslate(label)}</h3>${routes.map(route => `<button class="time-trial-option" type="button" data-trial-id="${route.id}" aria-pressed="${selectedTimeTrial?.id === route.id}"><strong>${escapeTimeTrialHtml(worldTranslate(route.name))}</strong><span>${(route.distanceMeters / 1000).toFixed(1)} km · +${Math.round(route.ascentMeters)} m · ${escapeTimeTrialHtml(worldTranslate(terrainLabel(route)))}</span></button>`).join('')}</section>` : '').join('');
+  $('timeTrialPresetGroups').innerHTML = groups.map(([id, label, routes]) => routes.length ? `<section class="time-trial-group${id === 'remco' ? ' time-trial-remco' : id === 'personal' ? ' time-trial-personal' : ''}" aria-label="${worldTranslate(label)}"><h3>${worldTranslate(label)}</h3>${routes.map(route => `<button class="time-trial-option" type="button" data-trial-id="${route.id}" aria-pressed="${selectedTimeTrial?.id === route.id}"><strong>${escapeTimeTrialHtml(worldTranslate(route.name))}</strong><span>${escapeTimeTrialHtml(routeDistanceLabel(route.distanceMeters))} · +${Math.round(route.ascentMeters)} m · ${escapeTimeTrialHtml(worldTranslate(terrainLabel(route)))}</span></button>`).join('')}</section>` : '').join('');
   for (const button of $('timeTrialPresetGroups').querySelectorAll('.time-trial-option')) {
     button.addEventListener('click', () => {
       const route = generatedPersonalTrial?.id === button.dataset.trialId ? generatedPersonalTrial : window.vrideTimeTrialById(button.dataset.trialId);
@@ -11106,7 +11107,7 @@ function chooseTimeTrial() {
   selectedTimeTrialId = selectedTimeTrial.id;
   selectedRoute = 'time-trial';
   routeCards.forEach(card => card.classList.toggle('selected', card.dataset.route === 'time-trial'));
-  $('timeTrialSelectionMeta').textContent = worldTranslate('{distance} km · +{ascent} m · {terrain}', { distance: (selectedTimeTrial.distanceMeters / 1000).toFixed(1), ascent: Math.round(selectedTimeTrial.ascentMeters), terrain: worldTranslate(worldTimeTrialModule?.WORLD_TIME_TRIAL_TERRAIN_LABELS?.[selectedTimeTrial.terrainType] || 'Rolling terrain') });
+  $('timeTrialSelectionMeta').textContent = worldTranslate('{distance} km · +{ascent} m · {terrain}', { distance: routeDistanceValue(selectedTimeTrial.distanceMeters), ascent: Math.round(selectedTimeTrial.ascentMeters), terrain: worldTranslate(worldTimeTrialModule?.WORLD_TIME_TRIAL_TERRAIN_LABELS?.[selectedTimeTrial.terrainType] || 'Rolling terrain') });
   $('startRide').textContent = startRideLabel(!!bike.dev);
   showRouteDetails('world');
   $('timeTrialDialog').close();
@@ -11135,7 +11136,7 @@ if ($('generatePersonalTrial')) $('generatePersonalTrial').addEventListener('cli
     renderTimeTrialDetail(generatedPersonalTrial);
     const difference = Math.round(generatedPersonalTrial.ascentMeters - requestedAscentMeters);
     feedback.textContent = worldTranslate('Course ready: exact distance {distance} km; mapped climbing +{ascent} m (target +{targetAscent} m, difference {difference} m).', {
-      distance: (generatedPersonalTrial.distanceMeters / 1000).toFixed(1),
+      distance: routeDistanceValue(generatedPersonalTrial.distanceMeters),
       ascent: Math.round(generatedPersonalTrial.ascentMeters), targetAscent: requestedAscentMeters,
       difference: difference >= 0 ? `+${difference}` : String(difference)
     });
@@ -11179,7 +11180,7 @@ function renderFeaturedWorldRoutes() {
     const label=document.createElement('strong');label.textContent=worldTranslate(entry.title);
     const facts=document.createElement('small');
     const number=new Intl.NumberFormat(window.ICSA_I18N?.language||'en',{maximumFractionDigits:1});
-    facts.textContent=worldTranslate(entry.tag)+' · '+number.format(summary.distanceKm)+' km';
+    facts.textContent=worldTranslate(entry.tag)+' · '+routeDistanceLabel(summary.distanceMeters);
     const arrow=document.createElement('span');arrow.className='atlas-feature-arrow';
     arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';
     button.append(label,facts,arrow);
@@ -11264,7 +11265,7 @@ function renderWorldCircuitPicker() {
     const title = document.createElement('strong'); title.textContent = worldTranslate(route.name);
     const detail = document.createElement('small');
     const stars = route.category === 'big' ? ` · ${formatWorldRouteStars(summary.difficultyStars)} · ${summary.difficultyStars.toFixed(1)} / 5` : '';
-    detail.textContent = `${summary.distanceKm.toFixed(1)} km · +${Math.round(summary.ascentMeters)} m · ${worldTranslate(summary.surface)}${stars}`;
+    detail.textContent = `${routeDistanceLabel(summary.distanceMeters)} · +${Math.round(summary.ascentMeters)} m · ${worldTranslate(summary.surface)}${stars}`;
     const state = document.createElement('em'); state.textContent = selected ? worldTranslate('Selected primary route') : worldTranslate('Choose route');
     button.append(title, detail, state); cards.append(button);
   }
@@ -11280,7 +11281,7 @@ try {
   if (WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId)) {
     worldMapCircuitId=savedWorldMap.routeId;
     const route=WORLD_CIRCUITS.find(item=>item.id===worldMapCircuitId);
-    import('./assets/world-map-graph.js?v=49').then(map=>{const info=compileWorldCircuit(map.WORLD_MAP_GRAPH,route);$('worldMapSelectionMeta').textContent=`${info.name} · ${(info.distanceMeters/1000).toFixed(1)} km · ${Math.round(info.ascentMeters)} hm`;}).catch(()=>{});
+    import('./assets/world-map-graph.js?v=49').then(map=>{const info=compileWorldCircuit(map.WORLD_MAP_GRAPH,route);$('worldMapSelectionMeta').textContent=`${info.name} · ${routeDistanceLabel(info.distanceMeters)} · ${Math.round(info.ascentMeters)} hm`;}).catch(()=>{});
   }
   worldRaceEnabled = savedWorldMap?.race?.enabled === true && WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId);
   if (['below', 'around', 'above'].includes(savedWorldMap?.race?.difficulty)) worldRaceDifficulty = savedWorldMap.race.difficulty;
@@ -11316,7 +11317,7 @@ async function openWorldMapDialog({renderOnly=false}={}) {
     const group=document.createElement('optgroup');group.label=worldTranslate(label);
     for(const route of routes){
       const summary=worldRouteSummaryById.get(route.id),option=document.createElement('option');
-      option.value=route.id;option.textContent=`${worldTranslate(route.name)} · ${summary.distanceKm.toFixed(1)} km · +${Math.round(summary.ascentMeters)} m${route.category==='big'?` · ${formatWorldRouteStars(summary.difficultyStars)}`:''}`;group.append(option);
+      option.value=route.id;option.textContent=`${worldTranslate(route.name)} · ${routeDistanceLabel(summary.distanceMeters)} · +${Math.round(summary.ascentMeters)} m${route.category==='big'?` · ${formatWorldRouteStars(summary.difficultyStars)}`:''}`;group.append(option);
     }
     routeSelect.append(group);
   }
@@ -11348,7 +11349,7 @@ function updateWorldCircuitSelection() {
     : worldTranslate('Free ride: choose a start and direction');
   const grandTourStars=definition?.category==='big' ? worldTranslate('{stars} · {rating} out of 5', { stars:formatWorldRouteStars(summary.difficultyStars), rating:summary.difficultyStars.toFixed(1) }) : '';
   $('worldCircuitStats').textContent=summary ? worldTranslate('{route} · {distance} km · +{ascent} m · {surface} · {sections} sections · {roads} unique roads',{
-    route:worldTranslate(definition.name),distance:summary.distanceKm.toFixed(1),ascent:Math.round(summary.ascentMeters),surface:worldTranslate(summary.surface),sections:summary.legCount,roads:summary.edgeCount
+    route:worldTranslate(definition.name),distance:routeDistanceValue(summary.distanceMeters),ascent:Math.round(summary.ascentMeters),surface:worldTranslate(summary.surface),sections:summary.legCount,roads:summary.edgeCount
   }) + (grandTourStars ? ` · ${grandTourStars}` : '') : '';
   renderWorldElevation(circuit);
   const selectedStart=worldMapUi.WORLD_MAP_START_OPTIONS.find(point=>point.id===worldMapStartId)||worldMapUi.WORLD_MAP_START_OPTIONS[0];
@@ -11394,8 +11395,8 @@ function renderWorldElevation(circuit) {
   const x=distance=>80+distance/circuit.distanceMeters*676, y=h=>12+(max-h)/range*78;
   const line=samples.map(([distance,h])=>`${x(distance).toFixed(1)},${y(h).toFixed(1)}`).join(' ');
   const horizontal=[0,.5,1].map(t=>{const py=12+t*78, height=Math.round(max-t*range);return `<line x1="80" y1="${py}" x2="756" y2="${py}"/><text x="73" y="${py+3}" text-anchor="end">${height} m</text>`}).join('');
-  const vertical=[0,.25,.5,.75,1].map(t=>`<text x="${80+t*676}" y="106" text-anchor="${t===0?'start':t===1?'end':'middle'}">${(circuit.distanceMeters*t/1000).toFixed(1)} km</text>`).join('');
-  target.innerHTML=`<svg viewBox="0 0 770 113" role="img" aria-label="Hoogteprofiel van ${circuit.name}: ${Math.round(low)} tot ${Math.round(high)} meter over ${(circuit.distanceMeters/1000).toFixed(1)} kilometer"><g class="elevation-grid">${horizontal}</g><polygon points="80,90 ${line} 756,90" class="elevation-area"/><polyline points="${line}" class="elevation-line"/><g class="elevation-ticks">${vertical}</g></svg>`;
+  const vertical=[0,.25,.5,.75,1].map(t=>`<text x="${80+t*676}" y="106" text-anchor="${t===0?'start':t===1?'end':'middle'}">${t===1?routeDistanceLabel(circuit.distanceMeters):routeProfileStationLabel(circuit.distanceMeters*t,circuit.distanceMeters)}</text>`).join('');
+  target.innerHTML=`<svg viewBox="0 0 770 113" role="img" aria-label="Hoogteprofiel van ${circuit.name}: ${Math.round(low)} tot ${Math.round(high)} meter over ${routeDistanceLabel(circuit.distanceMeters)}"><g class="elevation-grid">${horizontal}</g><polygon points="80,90 ${line} 756,90" class="elevation-area"/><polyline points="${line}" class="elevation-line"/><g class="elevation-ticks">${vertical}</g></svg>`;
 }
 function renderWorldRouteComparison() {
   const routeList=$('worldCompareRouteList'),cards=$('worldCompareCards');
@@ -11412,7 +11413,7 @@ function renderWorldRouteComparison() {
     const label=document.createElement('label');label.className='world-compare-route';
     const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.worldCompareRoute=route.id;checkbox.checked=worldCompareSelected.has(route.id);checkbox.disabled=!checkbox.checked&&worldCompareSelected.size>=3;checkbox.setAttribute('aria-label',worldTranslate('Compare route: {name}',{name:worldTranslate(route.name)}));
     const text=document.createElement('span'),title=document.createElement('b'),detail=document.createElement('small');
-    title.textContent=worldTranslate(route.name);detail.textContent=`${number(route.distanceKm)} km · +${number(Math.round(route.ascentMeters))} m · ${worldTranslate(route.surface)}${route.category==='big'?` · ${formatWorldRouteStars(route.difficultyStars)} · ${route.difficultyStars.toFixed(1)} / 5`:''}`;
+    title.textContent=worldTranslate(route.name);detail.textContent=`${routeDistanceLabel(route.distanceMeters)} · +${number(Math.round(route.ascentMeters))} m · ${worldTranslate(route.surface)}${route.category==='big'?` · ${formatWorldRouteStars(route.difficultyStars)} · ${route.difficultyStars.toFixed(1)} / 5`:''}`;
     text.append(title,detail);label.append(checkbox,text);routeList.append(label);
   }
   $('worldCompareSelectionCount').textContent=worldTranslate('Selected: {count} of 3',{count:worldCompareSelected.size});
@@ -11434,12 +11435,12 @@ function renderWorldRouteComparison() {
     const title=document.createElement('h4');title.textContent=worldTranslate(route.name);
     const rating=document.createElement('p');rating.className='world-compare-rating';rating.setAttribute('aria-label',worldTranslate('Indicative difficulty: {rating} out of 5',{rating:route.difficultyStars.toFixed(1)}));rating.textContent=formatWorldRouteStars(route.difficultyStars);const ratingValue=document.createElement('span');ratingValue.textContent=`${route.difficultyStars.toFixed(1)} / 5`;rating.append(ratingValue);
     const stats=document.createElement('dl');
-    for(const [label,value] of [['Distance',`${number(route.distanceKm)} km`],['Climbing',`+${number(Math.round(route.ascentMeters))} m`],['Surface',worldTranslate(route.surface)],['Sections',worldTranslate('{sections} sections · {roads} unique roads',{sections:route.legCount,roads:route.edgeCount})]]){const group=document.createElement('div'),term=document.createElement('dt'),description=document.createElement('dd');term.textContent=worldTranslate(label);description.textContent=value;group.append(term,description);stats.append(group);}
-    const svg=document.createElementNS(ns,'svg');svg.classList.add('world-compare-chart');svg.setAttribute('viewBox','0 0 360 92');svg.setAttribute('role','img');svg.setAttribute('aria-label',worldTranslate('Elevation profile for {name}: {low}–{high} m over {distance} km',{name:worldTranslate(route.name),low:Math.round(low),high:Math.round(high),distance:number(route.distanceKm)}));
+    for(const [label,value] of [['Distance',`${routeDistanceLabel(route.distanceMeters)}`],['Climbing',`+${number(Math.round(route.ascentMeters))} m`],['Surface',worldTranslate(route.surface)],['Sections',worldTranslate('{sections} sections · {roads} unique roads',{sections:route.legCount,roads:route.edgeCount})]]){const group=document.createElement('div'),term=document.createElement('dt'),description=document.createElement('dd');term.textContent=worldTranslate(label);description.textContent=value;group.append(term,description);stats.append(group);}
+    const svg=document.createElementNS(ns,'svg');svg.classList.add('world-compare-chart');svg.setAttribute('viewBox','0 0 360 92');svg.setAttribute('role','img');svg.setAttribute('aria-label',worldTranslate('Elevation profile for {name}: {low}–{high} m over {distance} km',{name:worldTranslate(route.name),low:Math.round(low),high:Math.round(high),distance:routeDistanceValue(route.distanceMeters)}));
     const x=distance=>38+distance/route.distanceMeters*314,y=elevation=>8+(max-elevation)/range*58;
     for(const t of [0,.5,1]){const py=8+t*58,line=document.createElementNS(ns,'line'),label=document.createElementNS(ns,'text');line.setAttribute('x1','38');line.setAttribute('x2','352');line.setAttribute('y1',py);line.setAttribute('y2',py);line.classList.add('profile-grid');label.setAttribute('x','34');label.setAttribute('y',py+3);label.setAttribute('text-anchor','end');label.textContent=`${Math.round(max-t*range)} m`;svg.append(line,label);}
     const coordinates=samples.map(point=>`${x(point.distance).toFixed(1)},${y(point.elevation).toFixed(1)}`).join(' '),area=document.createElementNS(ns,'polygon'),line=document.createElementNS(ns,'polyline');area.setAttribute('points',`38,69 ${coordinates} 352,69`);area.classList.add('profile-area');line.setAttribute('points',coordinates);line.classList.add('profile-line');svg.append(area,line);
-    const start=document.createElementNS(ns,'text'),finish=document.createElementNS(ns,'text');start.setAttribute('x','38');start.setAttribute('y','86');start.textContent='0 km';finish.setAttribute('x','352');finish.setAttribute('y','86');finish.setAttribute('text-anchor','end');finish.textContent=`${number(route.distanceKm)} km`;svg.append(start,finish);
+    const start=document.createElementNS(ns,'text'),finish=document.createElementNS(ns,'text');start.setAttribute('x','38');start.setAttribute('y','86');start.textContent='0 km';finish.setAttribute('x','352');finish.setAttribute('y','86');finish.setAttribute('text-anchor','end');finish.textContent=`${routeDistanceLabel(route.distanceMeters)}`;svg.append(start,finish);
     const primary=document.createElement('button');primary.type='button';primary.className='world-compare-primary';primary.dataset.worldPrimaryRoute=route.id;primary.disabled=route.id===worldMapCircuitId;primary.textContent=worldTranslate(primary.disabled?'Current primary route':'Make primary route');
     card.append(title,...(route.category==='big'?[rating]:[]),stats,svg,primary);cards.append(card);
   }
@@ -11541,7 +11542,7 @@ function saveWorldMapChoice({prepare=true}={}) {
   try { localStorage.setItem('vride-world-map-setup', JSON.stringify({ startId: selected.id, direction: worldMapDirection, routeId:circuit?.id || null, race: { enabled: worldRaceEnabled, difficulty: worldRaceDifficulty } })); } catch { if(!prepare) return false; }
   const details=circuit ? compileWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,circuit) : null;
   $('worldMapSelectionMeta').textContent = details
-    ? worldTranslate('Selected route: {route} · {distance} km · +{ascent} m', { route:worldTranslate(details.name), distance:(details.distanceMeters/1000).toFixed(1), ascent:Math.round(details.ascentMeters) })
+    ? worldTranslate('Selected route: {route} · {distance} km · +{ascent} m', { route:worldTranslate(details.name), distance:routeDistanceValue(details.distanceMeters), ascent:Math.round(details.ascentMeters) })
     : worldTranslate('Free start: {name} · {direction}', { name:worldTranslate(selected.label), direction:worldTranslate(worldMapDirection==='reverse'?'Reverse':'Forward') });
   selectedAtlasStandalone=null;
   selectedRoute = 'world';
@@ -11571,8 +11572,8 @@ const customSaved = (() => {
 })();
 if (customSaved) {
   $('customRouteName').textContent = customSaved.name;
-  $('customRouteMeta').textContent = `${customSaved.distanceKm.toFixed(1)} km · ${customSaved.ascent == null ? 'elevation unknown' : `${Math.round(customSaved.ascent)} m ascent`}`;
-  $('gpxDistance').textContent = `${customSaved.distanceKm.toFixed(1)} km`;
+  $('customRouteMeta').textContent = `${routeDistanceLabel(customSaved.distanceKm*1000)} · ${customSaved.ascent == null ? 'elevation unknown' : `${Math.round(customSaved.ascent)} m ascent`}`;
+  $('gpxDistance').textContent = `${routeDistanceLabel(customSaved.distanceKm*1000)}`;
   $('gpxAscent').textContent = `${Math.round(customSaved.ascent)} m`;
   $('gpxDescent').textContent = `${Math.round(customSaved.descent)} m`;
   $('gpxPoints').textContent = customSaved.points.length;
@@ -11612,7 +11613,7 @@ function renderGpxLibrary() {
     const active = (() => { try { return JSON.parse(localStorage.getItem('vride-custom-route') || 'null')?.id === route.id; } catch { return false; } })();
     if (active) button.classList.add('active');
     const title = document.createElement('span'); title.textContent = route.name || 'Imported GPX';
-    const meta = document.createElement('small'); meta.textContent = `${Number(route.distanceKm || 0).toFixed(1)} km · ${route.points.length.toLocaleString()} pts`;
+    const meta = document.createElement('small'); meta.textContent = `${routeDistanceLabel(Number(route.distanceKm||0)*1000)} · ${route.points.length.toLocaleString()} pts`;
     button.append(title, meta);
     button.addEventListener('click', () => {
       try { localStorage.setItem('vride-custom-route', JSON.stringify(route)); }
@@ -11621,7 +11622,7 @@ function renderGpxLibrary() {
       $('gpxSmoothing').value = gpxSmoothingRadius; $('gpxSmoothValue').textContent = `${gpxSmoothingRadius} m`;
       $('gpxAnalysis').hidden = false;
       $('customRouteName').textContent = route.name || 'Imported GPX';
-      $('customRouteMeta').textContent = `${Number(route.distanceKm || 0).toFixed(1)} km · ${route.ascent == null ? 'elevation unknown' : `${Math.round(route.ascent)} m ascent`}`;
+      $('customRouteMeta').textContent = `${routeDistanceLabel(Number(route.distanceKm||0)*1000)} · ${route.ascent == null ? 'elevation unknown' : `${Math.round(route.ascent)} m ascent`}`;
       selectedSimulation=null;selectedRoute = 'custom'; routeCards.forEach(card => card.classList.toggle('selected', card.dataset.route === 'custom'));
       host.querySelectorAll('.gpx-saved-item').forEach(item => item.classList.toggle('active', item === button));
       setGpxStatus(`Selected “${route.name || 'Imported GPX'}”. Start ride to load this route.`, 'success');
@@ -11655,7 +11656,7 @@ function renderGpxLibrary() {
           $('gpxAnalysis').hidden = false;
           updateGpxAnalysis(editingGpxRoute);
           $('customRouteName').textContent = editingGpxRoute.name || 'Imported GPX';
-          $('customRouteMeta').textContent = `${Number(editingGpxRoute.distanceKm || 0).toFixed(1)} km · ${editingGpxRoute.ascent == null ? 'elevation unknown' : `${Math.round(editingGpxRoute.ascent)} m ascent`}`;
+          $('customRouteMeta').textContent = `${routeDistanceLabel(Number(editingGpxRoute.distanceKm||0)*1000)} · ${editingGpxRoute.ascent == null ? 'elevation unknown' : `${Math.round(editingGpxRoute.ascent)} m ascent`}`;
         } else {
           $('gpxAnalysis').hidden = true;
           $('gpxSummary').hidden = true;
@@ -11696,7 +11697,7 @@ function summarizeGpx(points, smoothed) {
 function updateGpxAnalysis(route, announce = false, preview = false) {
   const stats = summarizeGpx(route.points, route.smoothedPoints);
   Object.assign(route, stats);
-  $('gpxDistance').textContent = `${stats.distanceKm.toFixed(1)} km`;
+  $('gpxDistance').textContent = `${routeDistanceLabel(stats.distanceKm*1000)}`;
   $('gpxAscent').textContent = stats.ascent == null ? 'Unknown' : `${Math.round(stats.ascent)} m`;
   $('gpxDescent').textContent = stats.descent == null ? 'Unknown' : `${Math.round(stats.descent)} m`;
   $('gpxPoints').textContent = route.points.length.toLocaleString();
@@ -11705,7 +11706,7 @@ function updateGpxAnalysis(route, announce = false, preview = false) {
   $('gpxSummary').hidden = false;
   if (!preview) {
     $('customRouteName').textContent = route.name || 'Imported GPX';
-    $('customRouteMeta').textContent = `${stats.distanceKm.toFixed(1)} km · ${stats.ascent == null ? 'elevation unknown' : `${Math.round(stats.ascent)} m ascent`}`;
+    $('customRouteMeta').textContent = `${routeDistanceLabel(stats.distanceKm*1000)} · ${stats.ascent == null ? 'elevation unknown' : `${Math.round(stats.ascent)} m ascent`}`;
     drawElevationProfile(route.smoothedPoints.map(point => point.ele), route.points.map(point => point.ele));
   }
   if (announce) setGpxStatus(stats.elevationComplete
@@ -12132,7 +12133,7 @@ async function showRouteDetails(routeKey) {
     const x0=Math.min(...xs),z0=Math.min(...zs),scale=Math.min(570/Math.max(1,Math.max(...xs)-x0),125/Math.max(1,Math.max(...zs)-z0));
     const paths=row.mapParts.map(part=>'<polyline fill="none" stroke="#f05632" stroke-width="3" points="'+part.map(([x,z])=>[15+(x-x0)*scale,15+(z-z0)*scale].join(',')).join(' ')+'"/>').join('');
     $('routeMap').innerHTML='<svg viewBox="0 0 600 155" role="img" aria-label="Virtuele routekaart">'+paths+'</svg>';
-    $('detailDistance').textContent=(row.distanceMeters/1000).toFixed(2)+' km';
+    $('detailDistance').textContent=routeDistanceLabel(row.distanceMeters);
     $('detailClimb').textContent=Math.round(row.ascentMeters)+' m';
     const h=row.profile.map(p=>p.elevation);
     $('detailRange').textContent=Math.round(Math.min(...h))+'–'+Math.round(Math.max(...h))+' m';
@@ -12148,7 +12149,7 @@ async function showRouteDetails(routeKey) {
     const scale=Math.min(570/Math.max(1,Math.max(...xs)-minX),125/Math.max(1,Math.max(...zs)-minZ));
     const path=row.map.map(([x,z])=>[15+(x-minX)*scale,15+(z-minZ)*scale].join(',')).join(' ');
     $('routeMap').innerHTML=`<svg viewBox="0 0 600 155" role="img" aria-label="Routekaart"><polyline fill="none" stroke="#f05632" stroke-width="3" points="${path}"/></svg>`;
-    $('detailDistance').textContent=(row.distanceMeters/1000).toFixed(2)+' km';
+    $('detailDistance').textContent=routeDistanceLabel(row.distanceMeters);
     $('detailClimb').textContent=Math.round(row.ascentMeters)+' m';
     const h=row.profile.map(p=>p.elevation);$('detailRange').textContent=`${Math.round(Math.min(...h))}–${Math.round(Math.max(...h))} m`;
     $('detailGrade').textContent=row.maxGrade.toFixed(1)+'%';drawElevationProfile(h);
@@ -12176,7 +12177,7 @@ async function showRouteDetails(routeKey) {
     $('routeMap').innerHTML=`<svg viewBox="0 0 600 155" role="img" aria-label="Col du Télégraphe – D902 route outline"><polyline fill="none" stroke="#f05632" stroke-width="3" points="${routePath}"/></svg>`;
     const profile=makeTelegrapheCurve(points.map(p=>new THREE.Vector3(...p)),route.lengths).getSpacedPoints(220).map(p=>p.y);
     const climb=profile.reduce((m,h,i)=>m+(i?Math.max(0,h-profile[i-1]):0),0);
-    $('detailDistance').textContent='4,27 km';
+    $('detailDistance').textContent='4 km';
     $('detailClimb').textContent=Math.round(climb)+' m';
     $('detailRange').textContent=`${Math.round(Math.min(...profile))}–${Math.round(Math.max(...profile))} m`;
     $('detailGrade').textContent='Variabel';
@@ -12199,7 +12200,7 @@ async function showRouteDetails(routeKey) {
     $('routeMap').innerHTML=`<svg viewBox="0 0 600 155" role="img" aria-label="Bourg-d’Oisans – D211 route outline"><polyline fill="none" stroke="#f05632" stroke-width="3" points="${routePath}"/></svg>`;
     const profile=Array.from({length:220},(_,i)=>route.elevationAt(i*route.length/219));
     const climb=profile.reduce((m,h,i)=>m+(i?Math.max(0,h-profile[i-1]):0),0);
-    $('detailDistance').textContent='6,49 km';
+    $('detailDistance').textContent='6 km';
     $('detailClimb').textContent=Math.round(climb)+' m';
     $('detailRange').textContent=`${Math.round(Math.min(...profile))}–${Math.round(Math.max(...profile))} m`;
     $('detailGrade').textContent='Variabel';
@@ -12225,7 +12226,7 @@ async function showRouteDetails(routeKey) {
     const profile=Array.from({length:220},(_,i)=>stations.zAt(i*route.length/219));
     const raw=route.road.map(p=>p[1]);
     const climb=profile.reduce((m,h,i)=>m+(i?Math.max(0,h-profile[i-1]):0),0);
-    $('detailDistance').textContent=SCHELPENDAAL && alternative?(F1_NWB_STAGE?new Intl.NumberFormat('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2}).format(route.length/1000)+' km':F1_NOORD_LONG?'10,72 km':F1_NOORD?'9,91 km':'8,44 km'):alternative?'7,97 km':'6,88 km';
+    $('detailDistance').textContent=SCHELPENDAAL && alternative?(F1_NWB_STAGE?routeDistanceLabel(route.length):F1_NOORD_LONG?'11 km':F1_NOORD?'10 km':'8 km'):alternative?'8 km':'7 km';
     $('detailClimb').textContent=Math.round(climb)+' m';
     $('detailRange').textContent=`${Math.round(Math.min(...raw))}–${Math.round(Math.max(...raw))} m NAP`;
     $('detailGrade').textContent='Variabel';
@@ -12237,7 +12238,7 @@ async function showRouteDetails(routeKey) {
       const plan=await import('./assets/hoek-f1/boulevard-route-plan.mjs');
       if(selectedRoute!==routeKey)return;
       $('routeMap').innerHTML=plan.drawCoastalBoulevardPlan(route.road);
-      $('detailDistance').textContent=new Intl.NumberFormat('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2}).format(route.length/1000)+' km';
+      $('detailDistance').textContent=routeDistanceLabel(route.length);
       $('routeNote').textContent='Blauw: lokaal rijdbaar tot Duindorp. Geel: voorkeurslijn via het officiële boulevardfietspad van Vissershavenweg naar Scheveningseslag (1,28 km). Aansluitingen en wegdekhoogte zijn nog in controle; niet doorrijdbaar tot Noordwijk.';
     }
     source.textContent='Bronnen en licenties';
@@ -12256,7 +12257,7 @@ async function showRouteDetails(routeKey) {
     $('routeMap').innerHTML=`<svg viewBox="0 0 600 155" role="img" aria-label="Passo Pordoi terrain-test route"><polyline fill="none" stroke="#f05632" stroke-width="3" points="${routePath}"/></svg>`;
     const profile=points.map(p=>p[1]+route.elevationOffset);
     const climb=profile.reduce((m,h,i)=>m+(i?Math.max(0,h-profile[i-1]):0),0);
-    $('detailDistance').textContent='335 m';
+    $('detailDistance').textContent='<1 km';
     $('detailClimb').textContent=Math.round(climb)+' m';
     $('detailRange').textContent=`${Math.round(Math.min(...profile))}–${Math.round(Math.max(...profile))} m`;
     $('detailGrade').textContent='Variabel';
@@ -12277,7 +12278,7 @@ async function showRouteDetails(routeKey) {
     const scale=Math.min(570 / (Math.max(...xs)-minX),125 / (Math.max(...zs)-minZ));
     const routePath=points.map(p=>[15+(p[0]-minX)*scale,15+(p[2]-minZ)*scale].join(',')).join(' ');
     $('routeMap').innerHTML=`<svg viewBox="0 0 600 155" role="img" aria-label="Corvara to Passo Gardena route outline"><polyline fill="none" stroke="#f05632" stroke-width="3" points="${routePath}"/></svg>`;
-    $('detailDistance').textContent=summary.displayDistance;
+    $('detailDistance').textContent=routeDistanceLabel(Number.parseFloat(summary.displayDistance)*1000);
     $('detailClimb').textContent='~601 m';
     $('detailRange').textContent='1,524–2,123 m';
     $('detailGrade').textContent='Variable';
@@ -12291,7 +12292,7 @@ async function showRouteDetails(routeKey) {
   }
   if (routeKey === 'track') {
     renderOneKmTrackPreview($('routeMap'));
-    $('detailDistance').textContent = '1.00 km';
+    $('detailDistance').textContent = '1 km';
     $('detailClimb').textContent = '0 m';
     $('detailRange').textContent = 'Flat';
     $('detailGrade').textContent = '0%';
@@ -12307,7 +12308,7 @@ async function showRouteDetails(routeKey) {
     const worldMapModule = await import('./assets/world-map-graph.js?v=49');
     const profile = WORLD_TUESDAY_DATA.points.filter((_, index) => index % 24 === 0).map(point => point[1]);
     $('routeMap').innerHTML = worldMapModule.renderWorldMapPreview();
-    $('detailDistance').textContent = `${(WORLD_TUESDAY_DATA.sourceLapLengthMeters / 1000).toFixed(1)} km loop`;
+    $('detailDistance').textContent = `${routeDistanceLabel(WORLD_TUESDAY_DATA.sourceLapLengthMeters)} loop`;
     $('detailClimb').textContent = `+${WORLD_TUESDAY_DATA.sourceProfile.ascentMeters} m / lap`;
     $('detailRange').textContent = `0–${Math.round(WORLD_TUESDAY_DATA.sourceProfile.maxMeters - WORLD_TUESDAY_DATA.sourceProfile.minMeters)} m`;
     $('detailGrade').textContent = '+4.6% climb avg';
@@ -12321,7 +12322,7 @@ async function showRouteDetails(routeKey) {
     const descent = elevations.slice(1).reduce((total, elevation, index) => total + Math.max(0, elevations[index] - elevation), 0);
     const profile = LIVE_PROFILES[liveProfileKey];
     $('routeMap').innerHTML = `<span>${profile.landscape}</span><br><span>Random generated terrain route</span>`;
-    $('detailDistance').textContent = '3.0 km loop';
+    $('detailDistance').textContent = '3 km loop';
     $('detailClimb').textContent = `${Math.round(ascent)} m`;
     $('detailRange').textContent = `${Math.round(Math.min(...elevations))}–${Math.round(Math.max(...elevations))} m`;
     $('detailGrade').textContent = `${profile.grade}%`;
@@ -12351,7 +12352,7 @@ async function showRouteDetails(routeKey) {
     }
     const profilePoints = routeKey === 'custom' ? route.points : points;
     drawRouteMapPreview($('routeMap'), profilePoints);
-    $('detailDistance').textContent = `${(route.distanceKm || distance / 1000).toFixed(1)} km`;
+    $('detailDistance').textContent = `${routeDistanceLabel(route.distanceKm?route.distanceKm*1000:distance)}`;
     $('detailClimb').textContent = elevationComplete ? `${Math.round(route.ascent ?? ascent)} m` : 'Unknown';
     const knownElevations = elevations.filter(Number.isFinite);
     $('detailRange').textContent = knownElevations.length === elevations.length && knownElevations.length
@@ -12431,7 +12432,7 @@ async function getLibraryRoutes() {
   if (QA_SECTIONS) {
     const [{loadPordoiRoute},{loadHoekF1Route},{loadBourg},{loadTelegraphe}]=await Promise.all([import('./assets/pordoi/native-route.mjs'),import('./assets/hoek-f1/native-route.mjs'),import('./assets/bourg/native-route.mjs'),import('./assets/telegraphe/native-route.mjs')]);
     const [{route},{route:coast},bourg,telegraphe]=await Promise.all([loadPordoiRoute(),loadHoekF1Route(),loadBourg(),loadTelegraphe()]);
-    qa.push(data.standaloneLibraryRoute({id:'telegraphe-d902',name:telegraphe.name,description:'Gecontroleerd 4,27 km deeltraject. Virtuele topregen is optioneel.',distanceMeters:telegraphe.length,road:telegraphe.road,region:'Franse Alpen',source:'Ingemeten deelrit'}));
+    qa.push(data.standaloneLibraryRoute({id:'telegraphe-d902',name:telegraphe.name,description:'Gecontroleerd 4 km deeltraject. Virtuele topregen is optioneel.',distanceMeters:telegraphe.length,road:telegraphe.road,region:'Franse Alpen',source:'Ingemeten deelrit'}));
     qa.push(data.standaloneLibraryRoute({id:'bourg-d211',name:bourg.name,description:'Vanuit Bourg tot de gemeten D211-stop; geen doorrit tot Huez-dorp en geen volledige Marmotte.',distanceMeters:bourg.length,road:bourg.road,region:'Franse Alpen',source:'Ingemeten deelrit'}));
     const molenslag = await import('./assets/hoek-f1/molenslag-bypass-native.mjs').then(module=>module.loadHoekF1Molenslag({qaEnabled:QA_SECTIONS,stage:coastPreferredStage()})).catch(error=>{ console.warn('Molenslag QA-unavailable:',error); return null; });
     if(molenslag&&QA_COAST_BOULEVARD){
@@ -12640,7 +12641,7 @@ async function openIndoorPreparation(route,options={}){
  }
  indoorPreparationReturn={kind:options.origin?.kind||'library',routeId:options.origin?.routeId||route.id||null,roundGoal:options.roundGoal??null,afterGoal:options.afterGoal||'continue',combineRouteId:options.combineRouteId||null};
  const summary=indoorPreparationSummary(route,options);$('indoorSummaryName').textContent=summary.name;const mode=summary.type==='free'?'Vrij rijden · geen vast eindpunt':summary.type==='time-trial'?'Tijdrit · start tot finish':summary.perLap?(summary.roundGoal?`${summary.roundGoal} ${summary.roundGoal===1?'ronde':'rondes'} · ${summary.afterGoal==='stop'?'stop na rondedoel':'doorrijden na rondedoel'}`:'Vrij doorrijden · geen einddoel'):'Route · start tot finish';$('indoorSummaryMode').textContent=mode;
- const metrics=$('indoorSummaryMetrics');metrics.replaceChildren();const tile=(label,value)=>{const a=document.createElement('span'),b=document.createElement('b'),small=document.createElement('small');b.textContent=value;small.textContent=label;a.append(b,small);metrics.append(a);};const dist=x=>Number.isFinite(x)?`${indoorNumber(x/1000,2)} km`:'Onbekend',gain=x=>Number.isFinite(x)?`+${indoorNumber(x)} m`:'Onbekend';if(summary.type!=='free'){tile(summary.perLap?'Per ronde':'Afstand',dist(summary.distanceMeters));tile('Hoogtemeters'+(summary.perLap?' / ronde':''),gain(summary.ascentMeters));tile('Duur (schatting)'+(summary.perLap?' / ronde':''),indoorTime(summary.estimatedSeconds));}if(summary.roundGoal!==null){tile(summary.afterGoal==='stop'?'Geplande afstand':'Tussendoel afstand',dist(summary.plannedDistanceMeters));tile('Geplande klimmeters',gain(summary.plannedAscentMeters));tile('Geschatte tijd tot doel',indoorTime(summary.plannedSeconds));}
+ const metrics=$('indoorSummaryMetrics');metrics.replaceChildren();const tile=(label,value)=>{const a=document.createElement('span'),b=document.createElement('b'),small=document.createElement('small');b.textContent=value;small.textContent=label;a.append(b,small);metrics.append(a);};const dist=x=>Number.isFinite(x)?routeDistanceLabel(x):'Onbekend',gain=x=>Number.isFinite(x)?`+${indoorNumber(x)} m`:'Onbekend';if(summary.type!=='free'){tile(summary.perLap?'Per ronde':'Afstand',dist(summary.distanceMeters));tile('Hoogtemeters'+(summary.perLap?' / ronde':''),gain(summary.ascentMeters));tile('Duur (schatting)'+(summary.perLap?' / ronde':''),indoorTime(summary.estimatedSeconds));}if(summary.roundGoal!==null){tile(summary.afterGoal==='stop'?'Geplande afstand':'Tussendoel afstand',dist(summary.plannedDistanceMeters));tile('Geplande klimmeters',gain(summary.plannedAscentMeters));tile('Geschatte tijd tot doel',indoorTime(summary.plannedSeconds));}
  $('indoorQuickRideOptions').open=!options.quickSettings;renderIndoorQuickPacers();syncIndoorQuickSettings();updateIndoorSummarySettings();
  if(!$('indoorRideSetupDialog').open)$('indoorRideSetupDialog').showModal();refreshIndoorPreparationDevices();
 }
@@ -12677,7 +12678,7 @@ function renderGpxPicker(){
   for(const route of routes){
     const button=document.createElement('button');button.type='button';button.className='gpx-saved-item';
     const title=document.createElement('span'),meta=document.createElement('small');
-    title.textContent=route.name||'GPX-route';meta.textContent=Number.isFinite(route.distanceKm)?`${route.distanceKm.toFixed(1)} km`:'';
+    title.textContent=route.name||'GPX-route';meta.textContent=Number.isFinite(route.distanceKm)?`${routeDistanceLabel(route.distanceKm*1000)}`:'';
     button.append(title,meta);host.append(button);
     button.addEventListener('click',()=>{
       try{localStorage.setItem('vride-custom-route',JSON.stringify(route));}

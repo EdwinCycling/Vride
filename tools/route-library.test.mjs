@@ -298,3 +298,28 @@ test('route picker rounds displayed route lengths, including sub-km routes, with
  assert.equal(routeDistanceLabel(0),'0 km');
  assert.equal(routeDistanceLabel(undefined),'—');
 });
+
+
+test('all planned indoor route totals share whole-km display helpers, without modifying live distances',async()=>{
+ const {routeDistanceLabel,routeDistanceValue,routeProfileStationLabel}=await import('../assets/route-distance-format.mjs');
+ const {readFileSync}=await import('node:fs');
+ const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+ assert.equal(routeDistanceLabel(73669),'74 km');
+ assert.equal(routeDistanceLabel(250),'<1 km');
+ assert.equal(routeDistanceValue(1200500),'1.201');
+ assert.equal(routeProfileStationLabel(750,3000),'750 m');
+ for(const source of ["$('warmupDistance').textContent=data.distanceMeters===null?'—':routeDistanceLabel(data.distanceMeters,lang)","dist=x=>Number.isFinite(x)?routeDistanceLabel(x)","$('detailDistance').textContent=routeDistanceLabel(row.distanceMeters)","${routeDistanceLabel(summary.distanceMeters)}","routeDistanceValue(selectedTimeTrial.distanceMeters)","routeDistanceLabel(customSaved.distanceKm*1000)"]){assert.ok(ride.includes(source),source);}
+ assert.ok(ride.includes("format(a.distanceMeters == null?null:a.distanceMeters / 1000, 'km', 2)"),'Recorded activity retains precise distance');
+ assert.ok(ride.includes('number(progress / 1000)'),'Live progress retains precision');
+});
+test('virtual themed circuits use honest country references and combine multiple regions',async()=>{
+ const {worldRouteCountries,routeFlagMarkup,matchesRouteCountry}=await import('../assets/route-countries.mjs');
+ const route={originKey:'world-circuit',countryCodes:worldRouteCountries(['pine-hollow-mtb','-sahara-dunes','windy-canyon','track-loop'])};
+ assert.deepEqual(route.countryCodes,['AT','LY','ES','NL']);
+ for(const country of ['AT','LY','ES','NL'])assert(matchesRouteCountry(route,country));
+ assert.match(routeFlagMarkup(route),/Oostenrijk.*inspiratie/);
+ assert.match(routeFlagMarkup(route),/Libië.*inspiratie/);
+ assert.match(routeFlagMarkup(route),/Spanje.*inspiratie/);
+ assert.match(routeFlagMarkup(route),/Nederland.*inspiratie/);
+ assert.equal((routeFlagMarkup(route).match(/class="rl-country"/g)||[]).length,4);
+});
