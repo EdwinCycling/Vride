@@ -19,9 +19,14 @@ jobs:
       - run: python -m pip install 'Pillow<12'
       - run: python tools/ventoux/download_ortho_hd.py --compiled assets/ventoux-runtime/compiled/compiled.json --plan assets/ventoux-study/ortho-hd-plan.json --output assets/ventoux-runtime/ortho-hd
       - name: Save derived imagery only
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f -- assets/ventoux-runtime/ortho-hd
-          git commit -m "Save selected IGN Ventoux half-metre imagery"
-          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+          if [ -d assets/ventoux-runtime/ortho-hd ]; then
+            git add -f -- assets/ventoux-runtime/ortho-hd
+            if ! git diff --cached --quiet; then
+              git commit -m "Save selected IGN Ventoux half-metre imagery"
+              git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+            fi
+          fi
