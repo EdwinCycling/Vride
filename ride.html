@@ -3011,6 +3011,7 @@ let real = null;
 // Local synthetic-only D1091 source-backed modeled corridor. Production keeps
 // its existing route until native review and source/grade catalogue approval.
 let d1091Module=null,d1091Profile=null,d1091TerrainSource=null,d1091ForestSource=null,d1091PriorRows=null,d1091Splice=null,d1091Dense=null,d1091Runtime=null,d1091Mounted=null;
+const d1091ComboId=id=>/^sim-combo-marmotte-(glandon|croix)-huez(-return)?$/.test(id);
 const d1091OwnsSpan=i=>!!d1091Splice&&d1091Splice.containsSpan(i);
 const d1091OwnsStation=s=>!!d1091Profile&&s>=d1091Profile.interval[0]&&s<=d1091Profile.interval[1];
 const courseParam = new URLSearchParams(location.search).get('course');
@@ -3064,7 +3065,7 @@ if (WORLD_TUESDAY) {
     const simulation = await import('./assets/simulated-routes.mjs?v=12');
 
     real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
-    if(testTrainerEnabled&&localTestParams?.get('qaD1091Corridor')==='1'&&/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(SIM_ROUTE_ID)){
+    if(testTrainerEnabled&&localTestParams?.get('qaD1091Corridor')==='1'&&(/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(SIM_ROUTE_ID)||d1091ComboId(SIM_ROUTE_ID))){
       d1091Module=await import('./assets/d1091-corridor-stage2.mjs');
       const [sourceData,terrainData,forestData]=await Promise.all(['d1091-corridor-review-source.json','d1091-stage2-terrain-source.json','d1091-forest-source.json'].map(async name=>{const r=await fetch('./assets/'+name);if(!r.ok)throw Error('Missing local D1091 source packet');return r.json();}));
       d1091TerrainSource=terrainData;d1091ForestSource=forestData;d1091Profile=d1091Module.reconstructVirtualD1091({source:sourceData,route:real,terrainSource:terrainData});
@@ -3240,9 +3241,9 @@ if(sellaFilletModule){try{const preflightGround=sellaFilletModule.makeSellaRende
 if(testTrainerEnabled&&sellaFilletPlan)document.documentElement.dataset.sellaFillets=JSON.stringify({...sellaFilletPlan.stats,protection:sellaFilletPlan.protection,envelope:sellaFilletPlan.envelope,laneContact:sellaFilletPlan.laneContact,additionalCurves:sellaFilletPlan.additionalCurves,sourceProfileUnchanged:true});
 const franceOtherFilletModule=SIM_ROUTE&&real.terrainOriginEPSG2154&&/^sim-galibier-north-(forward|reverse)$/.test(SIM_ROUTE_ID)?await import('./assets/simulated-france-other-fillets.mjs?v=1'):null;
 const franceOtherFilletActive=franceOtherFilletModule?.isOtherFrenchFilletId(SIM_ROUTE_ID);
-const franceFilletModule=SIM_ROUTE&&real.terrainOriginEPSG2154&&(/^(sim-glandon-north-(forward|reverse)|sim-(reverse-)?marmotte-(glandon|croix))$/.test(SIM_ROUTE_ID)||franceOtherFilletActive)?await import('./assets/simulated-france-glandon-fillets.mjs?v=6'):null;
+const franceFilletModule=SIM_ROUTE&&real.terrainOriginEPSG2154&&(/^(sim-glandon-north-(forward|reverse)|sim-(reverse-)?marmotte-(glandon|croix))$/.test(SIM_ROUTE_ID)||franceOtherFilletActive||!!d1091Profile&&d1091ComboId(SIM_ROUTE_ID))?await import('./assets/simulated-france-glandon-fillets.mjs?v=6'):null;
 let franceFilletPlan=null;
-if(franceFilletModule){try{const ground=franceFilletModule.makeFranceRenderGround(real,demH,activeGraphicsProfile.terrainDensity),p=(franceOtherFilletActive?franceOtherFilletModule.planOtherFrenchFillets:franceFilletModule.planCanonicalGlandonFillets)(real.road,real.stations,{ground,origin:real.terrainOriginEPSG2154,id:SIM_ROUTE_ID});if(p?.stats.accepted&&p.laneContact.missing===0)franceFilletPlan=p;}catch(e){if(testTrainerEnabled)document.documentElement.dataset.franceFilletFailure=String(e?.message??e);}}
+if(franceFilletModule&&!(d1091Profile&&d1091ComboId(SIM_ROUTE_ID))){try{const ground=franceFilletModule.makeFranceRenderGround(real,demH,activeGraphicsProfile.terrainDensity),p=(franceOtherFilletActive?franceOtherFilletModule.planOtherFrenchFillets:franceFilletModule.planCanonicalGlandonFillets)(real.road,real.stations,{ground,origin:real.terrainOriginEPSG2154,id:SIM_ROUTE_ID});if(p?.stats.accepted&&p.laneContact.missing===0)franceFilletPlan=p;}catch(e){if(testTrainerEnabled)document.documentElement.dataset.franceFilletFailure=String(e?.message??e);}}
 if(testTrainerEnabled&&franceFilletPlan)document.documentElement.dataset.franceFillets=JSON.stringify({...franceFilletPlan.stats,protection:franceFilletPlan.protection,envelope:franceFilletPlan.envelope,laneContact:franceFilletPlan.laneContact,sourceProfileUnchanged:true});
 const croixRoundaboutModule=franceFilletPlan&&['sim-marmotte-croix','sim-reverse-marmotte-croix'].includes(SIM_ROUTE_ID)&&(!testTrainerEnabled||localTestParams?.get('qaCroixRoundabout')!=='off')?await import('./assets/simulated-croix-roundabout-owner.mjs?v=2').catch(()=>null):null;
 let croixRoundaboutOwner=null;
@@ -3251,7 +3252,8 @@ const croixOwnerSpan=i=>!!croixRoundaboutOwner&&i>=croixRoundaboutOwner.physical
 const croixOwnerLateralY=(p,r,i,lane)=>croixRoundaboutModule?.roundaboutCrossSlope(p.x,p.z,r.x,r.z,lane,croixRoundaboutOwner?.planeWeight[i]??0)??0;
 let simFilletPlan=coastFilletPlan??sellaFilletPlan??croixRoundaboutOwner??franceFilletPlan;
 if(d1091Profile){
- if(!franceFilletPlan||!simFilletPlan?.renderStations)throw Error('D1091 requires the original audited France fillet baseline');
+ if(d1091ComboId(SIM_ROUTE_ID)){if(simFilletPlan||!franceFilletModule)throw Error('D1091 combination original raw visual baseline changed');simFilletPlan=d1091Module.makeD1091CombinationBaseline(real);}
+ else if(!franceFilletPlan||!simFilletPlan?.renderStations)throw Error('D1091 requires the original audited France fillet baseline');
  const priorPlan=simFilletPlan,oldStation=priorPlan.renderStations,oldPoints=priorPlan.points;
  d1091PriorRows=oldPoints.map(([x,y,z],i)=>{const a=oldPoints[Math.max(0,i-1)],b=oldPoints[Math.min(oldPoints.length-1,i+1)],dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return {x,y,z,segmentProgressMeters:oldStation[i],oldHalfWidth:croixRoundaboutOwner?.halfWidths[i]??3.5,right:croixRoundaboutOwner?{x:croixRoundaboutOwner.rights[i][0],z:croixRoundaboutOwner.rights[i][1]}:{x:-dz/l,z:dx/l}};});
  const dense=d1091Dense=d1091Module.makeD1091DenseRows({route:real,profile:d1091Profile});d1091Splice=d1091Module.spliceD1091RenderRows(dense,d1091PriorRows);
@@ -3259,7 +3261,7 @@ if(d1091Profile){
  simFilletPlan={...priorPlan,points,renderStations,stats:{...priorPlan.stats,horizontalLengthDeltaM:points.reduce((sum,p,i)=>sum+(i?Math.hypot(p[0]-points[i-1][0],p[2]-points[i-1][2]):0),0)-real.stations.horizontalLengthM}};
  if(croixRoundaboutOwner){croixRoundaboutOwner=d1091Module.remapD1091CroixOwner(croixRoundaboutOwner,d1091Splice,dense,{reverse:SIM_ROUTE_ID.startsWith('sim-reverse-'),stats:simFilletPlan.stats});simFilletPlan=croixRoundaboutOwner;
  }
- document.documentElement.dataset.d1091Profile=JSON.stringify({modeled:true,measurementClaim:false,id:SIM_ROUTE_ID,stats:d1091Profile.stats,interval:d1091Profile.interval,sourceInterval:d1091Profile.sourceInterval,tunnel:d1091Profile.plan.tunnel,bridge:d1091Profile.plan.bridge,oldRows:priorPlan.points.length,newRows:points.length,sourceOutsideUnchanged:true});
+ document.documentElement.dataset.d1091Profile=JSON.stringify({modeled:true,measurementClaim:false,id:SIM_ROUTE_ID,stats:d1091Profile.stats,interval:d1091Profile.interval,sourceInterval:d1091Profile.sourceInterval,tunnel:d1091Profile.plan.tunnel,bridge:d1091Profile.plan.bridge,oldRows:priorPlan.points.length,newRows:points.length,sourceOutsideUnchanged:true,baseline:d1091ComboId(SIM_ROUTE_ID)?'existing-raw-combination':'existing-audited-fillet'});
 }
 const N = simFilletPlan?simFilletPlan.points.length:smoothSourceRibbon?smoothSourceRibbon.renderRows:SIM_ROUTE || QA_SELLA || FRANCE_QA || CROIX ? ctrl.length : TELEGRAPHE ? telegrapheModule.TELEGRAPHE_ROWS : PORDOI || HOEK_F1 || BOURG ? ctrl.length : joined ? joined.points.length : Math.max(2, Math.floor(LEN / (WORLD_ROUTE ? 3 : 1.5)));
 const P = simFilletPlan?simFilletPlan.points.map(p=>new V3(...p)):smoothSourceRibbon?smoothSourceRibbon.points.map(p=>new V3(...p)):SIM_ROUTE || QA_SELLA || FRANCE_QA || CROIX || PORDOI || HOEK_F1 || BOURG ? ctrl : joined ? joined.points : WORLD_ROUTE
@@ -5803,7 +5805,7 @@ function strip(offA, dyA, offB, dyB, uA, uB, vTiles, halfWidthAtRow, relativeWid
     const a=halfWidth===undefined ? offA : relativeWidth?offA+Math.sign(offA)*(halfWidth-3.5):-halfWidth, b=halfWidth===undefined ? offB : relativeWidth?offB+Math.sign(offB)*(halfWidth-3.5):halfWidth;
     const ya=QA_SELLA?sellaRoadVisualY(p,r,a):p.y+croixOwnerLateralY(p,r,j,a),yb=QA_SELLA?sellaRoadVisualY(p,r,b):p.y+croixOwnerLateralY(p,r,j,b);
     pos.set([p.x + r.x * a, ya + dyA, p.z + r.z * a, p.x + r.x * b, yb + dyB, p.z + r.z * b], i * 6);
-    const v=coastFilletPlan?coastFilletModule.coastStationTextureV(simulatedRenderStations,j,vTiles):sellaFilletPlan?sellaFilletModule.sellaStationTextureV(simulatedRenderStations,j,vTiles):franceFilletPlan?franceFilletModule.franceStationTextureV(simulatedRenderStations,j,vTiles):i/spans*vTiles;
+    const v=d1091Splice&&d1091ComboId(SIM_ROUTE_ID)?d1091Module.d1091OriginalRibbonV(d1091PriorRows,simulatedRenderStations.stationAtRow(j),vTiles):coastFilletPlan?coastFilletModule.coastStationTextureV(simulatedRenderStations,j,vTiles):sellaFilletPlan?sellaFilletModule.sellaStationTextureV(simulatedRenderStations,j,vTiles):franceFilletPlan?franceFilletModule.franceStationTextureV(simulatedRenderStations,j,vTiles):i/spans*vTiles;
     uv.set([uA,v,uB,v],i*4);
     if (i < spans&&!croixOwnerSpan(i)){idx.set([2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2],write);write+=6;}
   }
