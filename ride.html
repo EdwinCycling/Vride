@@ -1599,7 +1599,6 @@
         <section class="indoor-route-summary" aria-live="polite"><h3 id="indoorSummaryName">Gekozen route</h3><p id="indoorSummaryMode"></p><div id="indoorSummaryMetrics"></div><p id="indoorSummarySettings"></p></section>
         <div data-companion-pair-host></div>
         <details id="indoorQuickRideOptions" class="indoor-quick-ride"><summary>Ritinstellingen aanpassen</summary><div class="indoor-quick-grid"><label>Weer<select id="indoorWeather"><option value="golden">Gouden uur</option><option value="overcast">Bewolkt</option><option value="rain">Regen</option><option value="mist">Mist</option><option value="random">Willekeurig</option><option value="cycling">Afwisselend</option></select></label><div id="indoorWindHost"></div><label class="indoor-quick-check"><input type="checkbox" id="indoorPacers"> Pacers</label><p id="indoorPacersNote" class="device-note" hidden></p></div><div id="indoorQuickPacers"></div><p class="device-note">De Windkloof behoudt zijn vaste wind; windrichting volgt op andere routes de werkelijk gereden richting.</p></details>
-        </div>
         <section class="panel indoor-device-panel">
         <div class="panel-title"><span>Trainer &amp; sensoren</span><span class="device-note" id="trainerConnectionStatus">Trainer not connected</span></div>
         <div class="ride-actions">
@@ -1620,13 +1619,11 @@
           <div class="device-ready" id="trainerReady" hidden><span class="device-ready-icon" aria-hidden="true">✓</span><strong>Trainer ready — let's ride</strong><span id="trainerReadyDetail">Connected and sending live data.</span></div>
           <p id="routeContinuityNote" role="status" hidden style="margin:0 0 8px;line-height:1.45;font-size:13px;font-weight:650"></p>
           <div class="lap-goal-picker" id="launcherLapGoalPicker" hidden><label><span data-i18n="Lap goal">Lap goal</span><input type="number" min="1" max="99" step="1" value="2" inputmode="numeric" data-lap-goal></label><small data-i18n="Keep riding after your lap goal.">Keep riding after your lap goal.</small></div>
+          <button class="primary wide" id="startRide">Start ride</button>
+          <p id="indoorStartGuard" class="device-note" role="status">Koppel je trainer om verder te gaan.</p>
+          <button type="button" class="secondary wide" id="indoorBackToRoutes">Vorige stap · route wijzigen</button>
         </div>
         </section>
-        <footer class="indoor-setup-footer">
-          <button type="button" class="indoor-secondary" id="indoorBackToRoutes">Vorige stap · route wijzigen</button>
-          <p id="indoorStartGuard" class="device-note" role="status">Koppel je trainer om verder te gaan.</p>
-          <button class="primary wide" id="startRide">Start ride</button>
-        </footer>
       </dialog>
     </div>
     </details>
@@ -2848,6 +2845,7 @@ let worldSelectedTrial = null, worldTrialTimed = false;
 let WORLD_MAP_MODULE = null, worldTimeTrialModule = null, worldRouteRuntimeModule = null, worldRouteGeometryModule = null, worldElevationSamplers = null, worldRouteRuntime = null, worldRouteRuntimeGraph = null, worldRouteGraph = null, worldRouteSamples = [], worldTourMarkTextures = [], worldRouteChoice = { startId: 'coast-start', direction: 'forward' };
 let expeditionId,expeditionModule,updateExpedition,worldOcean,insideReef=false;
 let expeditionIds=new Set();
+let ventouxWorldScene=null;
 const selectedWorldItinerary = () => worldSelectedTrial || worldSelectedCircuit;
 let virtualSaharaRecorder=null;
 function recordVirtualPose(sample) {
@@ -2892,6 +2890,11 @@ function harmonizeWorldRouteElevations(graph) {
 let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=51');
+  if(WORLD_MAP_MODULE.VENTOUX_WORLD_OFFSET){
+    const {createVentouxWorldScene}=await import('./assets/ventoux-runtime/world-scene.mjs');
+    ventouxWorldScene=createVentouxWorldScene({renderer,offset:WORLD_MAP_MODULE.VENTOUX_WORLD_OFFSET,
+      base:new URL('./assets/ventoux-runtime/',location.href)});
+  }
   worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=36');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=25');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
@@ -2928,7 +2931,8 @@ if (WORLD_ROUTE) {
   connectWorldCrossingHeights(worldRouteGraph.segments,heightAt);
   streetFanHubs=connectStreetFanLevels(worldRouteGraph,heightAt);
   // Densify long synthetic closures as well as native GPX; projection, plants and ground share the optical road.
-  worldRouteSamples = makeRoadSamples(worldRouteGraph.segments, heightAt);
+  // Ventoux streams its own measured terrain and road surface.
+  worldRouteSamples = makeRoadSamples(worldRouteGraph.segments.filter(s=>!s.mountainCatalogueManaged), heightAt);
   const routeParam = new URLSearchParams(location.search).get('route');
   const trialParam = new URLSearchParams(location.search).get('trial');
   const trialDefinition = worldTimeTrialModule.WORLD_TIME_TRIALS.find(item => item.id === trialParam);
@@ -6709,7 +6713,7 @@ if (WORLD_ROUTE) {
     const bridges=segment.id===pineTrailSegment?.id?pineBridges.map(d=>({...d,deckWidthMeters:d.deckWidthMeters||2.55})):[];
     const layout=createWorldRoadLayout(segment,profileHeightAt,{junctionRanges,bridges});
     worldLayouts.set(segment.id,layout);
-    if(showWorldRoad(segment.id))for(const chunk of layout.chunks)worldRoadChunks.push({...chunk,layout,material,mesh:null});
+    if(!segment.mountainCatalogueManaged&&showWorldRoad(segment.id))for(const chunk of layout.chunks)worldRoadChunks.push({...chunk,layout,material,mesh:null});
   }
   for(const layout of worldLayouts.values()){
     const {segment}=layout;
@@ -6873,6 +6877,7 @@ if (WORLD_ROUTE) {
   const summitNode = worldRouteGraph.nodes.find(node => node.id === 'hill-summit');
   if (summitNode) pavedNodes.set(summitNode.id, summitNode);
   for (const node of pavedNodes.values()) {
+    if(node?.id.startsWith('ventoux-node-'))continue;
     if(FJORD_CIRCUIT&&!['fjord-frost-fork','hill-summit','hill-gate'].includes(node?.id))continue;
     if (!node) continue;
     const edge = worldRouteGraph.segments.find(segment => segment.from === node.id || segment.to === node.id);
@@ -13019,7 +13024,7 @@ async function openIndoorPreparation(route,options={}){
  indoorPreparationReturn={kind:options.origin?.kind||'library',routeId:options.origin?.routeId||route.id||null,roundGoal:options.roundGoal??null,afterGoal:options.afterGoal||'continue',combineRouteId:options.combineRouteId||null,timeTrial:options.timeTrial===true};
  const summary=indoorPreparationSummary(route,options);$('indoorSummaryName').textContent=summary.name;const mode=summary.type==='free'?'Vrij rijden · geen vast eindpunt':summary.type==='time-trial'?'Tijdrit · start tot finish':summary.perLap?(summary.roundGoal?`${summary.roundGoal} ${summary.roundGoal===1?'ronde':'rondes'} · ${summary.afterGoal==='stop'?'stop na rondedoel':'doorrijden na rondedoel'}`:'Vrij doorrijden · geen einddoel'):'Route · start tot finish';$('indoorSummaryMode').textContent=mode;
  const metrics=$('indoorSummaryMetrics');metrics.replaceChildren();const tile=(label,value)=>{const a=document.createElement('span'),b=document.createElement('b'),small=document.createElement('small');b.textContent=value;small.textContent=label;a.append(b,small);metrics.append(a);};const dist=x=>Number.isFinite(x)?routeDistanceLabel(x):'Onbekend',gain=x=>Number.isFinite(x)?`+${indoorNumber(x)} m`:'Onbekend';if(summary.type!=='free'){tile(summary.perLap?'Per ronde':'Afstand',dist(summary.distanceMeters));tile('Hoogtemeters'+(summary.perLap?' / ronde':''),gain(summary.ascentMeters));tile('Duur (schatting)'+(summary.perLap?' / ronde':''),indoorTime(summary.estimatedSeconds));}if(summary.roundGoal!==null){tile(summary.afterGoal==='stop'?'Geplande afstand':'Tussendoel afstand',dist(summary.plannedDistanceMeters));tile('Geplande klimmeters',gain(summary.plannedAscentMeters));tile('Geschatte tijd tot doel',indoorTime(summary.plannedSeconds));}
- $('indoorQuickRideOptions').open=false;renderIndoorQuickPacers();syncIndoorQuickSettings();updateIndoorSummarySettings();
+ $('indoorQuickRideOptions').open=!options.quickSettings;renderIndoorQuickPacers();syncIndoorQuickSettings();updateIndoorSummarySettings();
  if(!$('indoorRideSetupDialog').open)$('indoorRideSetupDialog').showModal();refreshIndoorPreparationDevices();
 }
 async function openIndoorPreparationFromWorld(){const routeId=worldMapCircuitId;if(routeId){const route=(await getLibraryRoutes()).find(r=>r.id===routeId);if(route){const afterGoal=$('worldLapAfterGoal').value;setLapEndSelection(routeId,afterGoal);return openIndoorPreparation(route,{roundGoal:readCircuitGoal(),afterGoal,origin:{kind:'world'}});}}const point=worldMapUi?.WORLD_MAP_START_OPTIONS.find(r=>r.id===worldMapStartId);return openIndoorPreparation({name:`${point?.label||'Wereldkaart'} · ${worldMapDirection==='reverse'?'terug':'vooruit'}`,type:'free'},{origin:{kind:'world'}});}
@@ -16098,7 +16103,12 @@ function tick() {
   // post-processing pipeline once the ride actually starts.
   const riding=!!window.icsaActivity;
   renderer.shadowMap.enabled=riding&&activeGraphicsProfile.shadowsEnabled;
-  rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);
+  const ventouxRendered=riding&&ventouxWorldScene?.frame(worldRouteRuntime?.getState(),camera,playerBike,
+    {sunDirection:sunDir,sunIntensity:sun.intensity,sunColor:sun.color,hemiIntensity:hemi.intensity,
+      hemiSky:hemi.color,hemiGround:hemi.groundColor,night:lights.night,cloudiness:1+1.8*visualWx.dome,
+      fogColor:scene.fog.color,fogDensity:scene.fog.density},
+    {bearing:WIND_BEARING[windState.direction]??0,speed:WIND_MPS[settings.windBeaufort]||0});
+  if(!ventouxRendered)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);
   const gpuAudit=gpuBefore?{drawMs:performance.now()-gpuBefore.at,lodMs:gpuBefore.at-frameRenderAt,geometryDelta:renderer.info.memory.geometries-gpuBefore.geometries,textureDelta:renderer.info.memory.textures-gpuBefore.textures,programDelta:(renderer.info.programs?.length??0)-gpuBefore.programs,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}:undefined;
   if (CROIX && first && testTrainerEnabled) {
     const gl=renderer.getContext();

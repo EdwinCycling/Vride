@@ -1,6 +1,8 @@
 # Mont Ventoux voor Vride
 
-De uitgewerkte kandidaat staat op de afzonderlijke Ventoux-branch. De vrijgave naar main volgt de beeldcontrole met grens 7. Zie de controlepunten onderaan voor de actuele beoordeling.
+De route gebruikt drie beklimmingen met dalwegen en gesloten lussen. De
+vrijgave volgt de beeldcontrole met grens 7. Zie de actuele beoordeling
+onderaan voor de resterende verschillen met het Panoroad-streefbeeld.
 
 ## Gebied en routes
 
@@ -22,7 +24,7 @@ De afstanden hangen af van de gekozen toegangswegen en verschillen licht per rij
 
 Voor de verre horizon is aanvullend een echt SRTM-grid van 200 m verwerkt tot circa 95 km rond de routes. Het raster heeft 96,28% dekking binnen zijn rechthoek. Ontbrekende waarden blijven leeg. De EGM96-hoogtes worden uitsluitend voor de achtergrond gebruikt. De renderer past voorbij de lokale context een benadering voor aardkromming toe.
 
-De officiële IGN LiDAR HD MNT-download is voltooid voor alle 169 tegels van 1 km² binnen de geplande corridor van 500 m. De bronrasters hebben een resolutie van 0,5 m in Lambert-93. Voor de weergave zijn ze naar een raster van 5 m afgeleid. De hoogtemonsters langs de weg komen uit de bronrasters. Het gemeten en afgevlakte profiel zijn afzonderlijk opgeslagen.
+De officiële IGN LiDAR HD MNT-download is voltooid voor alle 169 tegels van 1 km² binnen de geplande corridor van 500 m. De bronrasters hebben een resolutie van 0,5 m in Lambert-93. Voor de terugvalweergave zijn ze naar een raster van 5 m afgeleid. Het fijne raster gebruikt 2 m. De hoogtemonsters langs de weg komen uit de bronrasters. Het gemeten en afgevlakte profiel zijn afzonderlijk opgeslagen.
 
 Voor dezelfde 169 tegels zijn IGN BD ORTHO-beelden opgehaald en gecontroleerd. De beeldtegels worden met fijn materiaal dichtbij de rijder gemengd. De bron is Licence Ouverte 2.0. De verre achtergrond gebruikt een volledig dekkend Mapzen Terrain Tiles-contextgrid van 100 m via AWS. Deze achtergrond heeft EGM96 als verticale referentie. Er is geen geodetische omzetting toegepast. Hij bepaalt geen rijhoogte of klimcategorie.
 
@@ -30,7 +32,7 @@ Het manifest van `assets/ventoux-runtime` bevat controlesommen van de afgeleide 
 
 ## Omgeving en herkenningspunten
 
-De [foto van Chalet Reynard uit 2018](https://commons.wikimedia.org/wiki/File:2018-05-25_Chalet_Reynard.jpg) van sdo216 is gebruikt als vormreferentie voor de eigen glazen voorgevel, luifel en terras. De foto is niet meegeleverd. De vorm en de terrasplaatsing blijven deels geïnterpreteerd.
+De [foto van Chalet Reynard uit 2018](https://commons.wikimedia.org/wiki/File:2018-05-25_Chalet_Reynard.jpg) van sdo216 is gebruikt als vormreferentie voor de eigen glazen voorgevel, luifel en terras. Een uitsnede van de bovenste gevel is opgenomen met bronvermelding. De vorm en de terrasplaatsing blijven deels geïnterpreteerd.
 
 Een eigen 3D-model van de D974-mijlpaal met opschrift 26 en 1.077 m gebruikt [de foto van Marianne Casamance](https://commons.wikimedia.org/wiki/File:Borne_kilom%C3%A9trique_D974_-_10_km_Sommet.jpg) als vormreferentie. De foto is CC BY-SA 4.0 en wordt niet meegeleverd. De precieze positie en zijde van de weg zijn benaderd.
 
@@ -54,11 +56,13 @@ python tools/ventoux/download_lidar.py --plan assets/ventoux-study/tile-plan.jso
 python tools/ventoux/audit_lidar.py --source assets/ventoux-study/source.json --tiles C:\Data\Ventoux\IGN --output C:\Data\Ventoux\audit.json
 python tools/ventoux/import_lidar.py --source assets/ventoux-study/source.json --plan C:\Data\Ventoux\tile-plan.json --tiles C:\Data\Ventoux\IGN --output C:\Data\Ventoux\compiled --step 5
 python tools/ventoux/download_ortho.py --plan assets/ventoux-study/tile-plan.json --destination C:\Data\Ventoux\ortho
+python tools/ventoux/refine_lidar.py --compiled C:\Data\Ventoux\compiled\compiled.json --local C:\Data\Ventoux\IGN --output C:\Data\Ventoux\refined
+python tools/ventoux/download_ortho_hd.py --compiled C:\Data\Ventoux\compiled\compiled.json --plan assets/ventoux-study/ortho-hd-plan.json --output C:\Data\Ventoux\ortho-hd
 python tools/ventoux/download_context.py --source assets/ventoux-study/source.json --destination C:\Data\Ventoux\context
 python tools/ventoux/compile_context.py --source assets/ventoux-study/source.json --input C:\Data\Ventoux\context\N43E004.hgt.gz --input C:\Data\Ventoux\context\N43E005.hgt.gz --input C:\Data\Ventoux\context\N44E004.hgt.gz --input C:\Data\Ventoux\context\N44E005.hgt.gz --output C:\Data\Ventoux\context-compiled --require-full
 python tools/ventoux/enrich_bdtopo.py --source assets/ventoux-study/source.json --output C:\Data\Ventoux\building-survey.json --workers 3 --pause 0.3
 python tools/ventoux/download_materials.py --output C:\Data\Ventoux\materials
-python tools/ventoux/package_runtime.py --horizon C:\Data\Ventoux\horizon --study assets/ventoux-study --compiled C:\Data\Ventoux\compiled --context C:\Data\Ventoux\context-compiled --ortho C:\Data\Ventoux\ortho --materials C:\Data\Ventoux\materials --output C:\Data\Ventoux\runtime-review
+python tools/ventoux/package_runtime.py --horizon C:\Data\Ventoux\horizon --study assets/ventoux-study --compiled C:\Data\Ventoux\compiled --context C:\Data\Ventoux\context-compiled --ortho C:\Data\Ventoux\ortho --materials C:\Data\Ventoux\materials --refined C:\Data\Ventoux\refined --ortho-hd C:\Data\Ventoux\ortho-hd --canopy C:\Data\Ventoux\canopy.json --output C:\Data\Ventoux\runtime-review
 ```
 
 Controleer de actuele argumenten met `--help`. De downloader hervat gecontroleerde tegels na een onderbreking. Controleer het gebouwrapport en neem het beoordeelde bestand over als `assets/ventoux-study/building-survey.json` voordat de runtime wordt verpakt. De uiteindelijke uitvoer wordt pas na review in de runtime opgenomen.
@@ -76,7 +80,7 @@ Beoordeel de top en het uitzicht, het bos, Chalet Reynard en de drie dorpen in b
 
 Voor volgende routes geldt de [algemene landschapsblauwdruk](route-landscape-blueprint.md).
 
-## Beoordeling van 28 december 2026
+## Eerdere beoordeling van 28 december 2026
 
 De technische kandidaat heeft versie `1.20261228.63` en is gebaseerd op main
 `edb2045`. De kandidaat staat op
@@ -111,3 +115,74 @@ vragen afzonderlijke beoordeling.
 - De wereldverbinding is ontworpen voor Vride. De aansluitingen zijn met
   synthetische gegevens getest. De verbinding heeft geen gemeten geografische
   route of een echt hoogteprofiel.
+
+
+## Uitwerking van het landschap
+
+De rijscène gebruikt een afgeleid raster van 2 m voor alle 169 corridor-tegels.
+De oorspronkelijke IGN MNT-bron heeft 0,5 m resolutie. Bij grotere afstand
+gebruikt de renderer grovere niveaus. Het rijprofiel en de klimcategorieën
+blijven gebaseerd op de afzonderlijke gemeten rijhoogtes. De 5 m-tegels
+blijven beschikbaar als terugval bij het laden. De gecontroleerde 0,5 m
+luchtbeelden voor 23 geselecteerde tegels vullen de 2 m-beelden aan.
+De indexen in `refined` en `ortho-hd` bewaren de bronhashes en afgeleide hashes.
+Bij een onderbreking kunnen onafhankelijke hoogtebatches opnieuw worden opgebouwd
+en met `assemble_refined.py` worden gevalideerd.
+
+De gevels volgen de gemapte voetafdrukken en beschikbare IGN-goothoogtes.
+De kerken, radarkoepel en het terras hebben eigen modellen. Voor de bovenste
+gevel van Chalet Reynard is een rechtgetrokken uitsnede van de foto van sdo216
+gebruikt. Zie `assets/ventoux-runtime/NOTICE.md` en `facades.json`.
+De plaatsing van fietsen, banken, luiken en straatmeubilair is geïnterpreteerd.
+De soorten en bosopbouw volgen een hoogte- en habitatmodel met informatie van
+ONF. Individuele bomen en dieren zijn niet ingemeten.
+
+Controleer bij een nieuwe uitvoering de drie beklimmingen en afdalingen,
+de aansluitingen van de gesloten rondes en de wereldroute. Bekijk bos, kale
+kalksteen, dorpen, Chalet en top in beide richtingen. Leg vast welke tegels
+werkelijk geladen zijn en controleer consolefouten en beeldfrequentie.
+Een hoge beeldscore vereist beoordeling tijdens het rijden op meer locaties
+dan de vaste controlebeelden.
+
+## Vegetatiehoogtes uit LiDAR
+
+De open IGN MNH-tegels leveren hoogte boven het maaiveld op een afgeleid
+raster van 2 m. De 169 tegels bevatten samen 844.525 lokale hoogtepieken.
+Het bestand `canopy.json` bevat bronverzoeken, controlesommen en aantallen.
+De vijfbyte-records in `canopy/*.u40` bevatten celpositie, hoogte in
+decimeters en geschatte kroonbreedte. De rijscène haalt de tegels rond de
+rijder afzonderlijk op. Ook gebouwen en
+andere objecten kunnen hoogtepieken veroorzaken. De renderer gebruikt de
+habitatkaarten en sluit weg- en gebouwgebieden uit. De hoogte van een
+kandidaat komt uit het raster. De soort, individuele kroonvorm en de exacte
+stampositie blijven benaderingen. Bij onvoldoende brondekking gebruikt de
+renderer de bestaande habitatverdeling.
+
+Met Python, numpy, rasterio, pyproj en shapely kunnen de batches worden
+herhaald. Gebruik een nieuwe uitvoermap buiten de openbare build.
+
+```powershell
+foreach ($start in (0..12 | ForEach-Object { $_ * 13 })) {
+  python tools/ventoux/import_canopy.py --compiled C:\Data\Ventoux\compiled\compiled.json --output "C:\Data\Ventoux\canopy-parts\batch-$start" --start $start --limit 13
+  if ($LASTEXITCODE -ne 0) { throw "Vegetatiebatch mislukt" }
+}
+python tools/ventoux/import_canopy.py --compiled C:\Data\Ventoux\compiled\compiled.json --parts C:\Data\Ventoux\canopy-parts --output C:\Data\Ventoux\canopy.json
+```
+
+Geef bij het verpakken `--canopy C:\Data\Ventoux\canopy.json` mee.
+De uitvoer bevat afgeleide kandidaten en herkomstgegevens. De oorspronkelijke
+GeoTIFFs blijven buiten de openbare build.
+
+## Releasecontrole 1.20261228.67
+
+De drie beklimmingen en afdalingen, gesloten rondes en de aansluiting op de wereldroute zijn getest met synthetische rijdersgegevens. De hoogteprofielen gebruiken IGN LiDAR en de rijscène laadt de vegetatietegels afzonderlijk. De wereldverbinding buiten het ingemeten gebied is een ontworpen verbinding.
+
+Controlebeelden zijn gemaakt in bos, bij het kale topgebied en bij Chalet Reynard. De visuele beoordeling ligt rond 7/10. De vorm van het terrein en de route zijn herkenbaar. Gevels buiten de gedocumenteerde uitsnede, boomsoorten, losse rotsen en inrichting zijn deels geïnterpreteerd. Een score 9/10 is nog niet aangetoond. Een volgende kwaliteitsronde vraagt vooral meer plaatselijke gevelreferenties en een rijkere weergave van de kalksteen en begroeiing. Controleer ook tijdens het rijden op echte hardware.
+
+De laatste materiaalronde gebruikt de bestaande Vride-rotsfoto voor steile, kale kalksteen, voegt gegroepeerde ondergroei bij boskronen toe en verbetert glas en contactschaduw bij voertuigen. De losse stenen, ondergroei en parkeerplaatsen blijven geïnterpreteerd.
+
+### Schaduw onder de boomkronen
+
+De runtime rasteriseert de gemeten LiDAR-kronen op vier hoogtes. De actuele zonrichting projecteert deze gegevens op het terrein, met afstandsvervaging en een zachte tegelrand. De schaduw is een benadering en volgt de gemeten boomkronen. De werkelijke soort en kroonvorm blijven deels geschat.
+
+Bij herkenningspunten krijgen kerkzijgevels waar zichtbaar rondboogvensters. Plaatsing en maatvoering buiten de ingemeten voetafdruk zijn geïnterpreteerd. Korte voorgevels krijgen eveneens een deur met panelen en beslag.

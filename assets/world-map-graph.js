@@ -9,6 +9,7 @@ import { STELVIO_ROUTE_DATA as STELVIO } from './stelvio-route-data.js?v=1';
 import { pienzaForwardCourse } from './pienza-forward.js?v=3';
 import { WORLD_GPX_ROUTES } from './world-gpx-route-data.js?v=4';
 import { borderlandsConnectorPolyline, simplifyBorderlandsConnectorMap } from './borderlands-pienza-links.js?v=1';
+import { installVentouxWorld } from './ventoux-runtime/world-install.mjs';
 
 function pineHollowSwitchbackPoints() {
   const points = [[770, 290], [773, 283], [775, 270]];
@@ -431,6 +432,10 @@ for(const junction of expeditionJunctions){
   if(existing)Object.assign(existing,junction);
   else WORLD_MAP_GRAPH.junctions.push(junction);
 }
+const ventouxWorld=installVentouxWorld(WORLD_MAP_GRAPH);
+export const VENTOUX_WORLD_CIRCUITS=ventouxWorld.circuits;
+export const VENTOUX_WORLD_TRIALS=ventouxWorld.trials;
+export const VENTOUX_WORLD_OFFSET=ventouxWorld.offset;
 
 // The launcher mounts only the requested expedition scenery and its roads.
 // Remove the corresponding unused fork nodes and junction references too: the
@@ -472,6 +477,7 @@ export function renderWorldMapPreview() {
 }
 
 const WORLD_MAP_STARTS = [
+ ...ventouxWorld.starts,
  ...SCENIC_LOOPS.map(s=>{const n=SCENIC_LOOP_GRAPH.nodes.find(n=>n.id==='scenicloop-'+s.id+'-n3');return {id:n.id,label:s.name,x:n.x,y:n.y,note:s.description};}),
  ...DEATH_NODES.filter(n=>n.id==='mountain-death-a').map(n=>({id:n.id,label:n.name,x:n.x,y:n.y,note:'Original RGT virtual spiral, 11 increasingly short steep ramps and track access.'})),
  ...LECK_NODES.filter(n=>n.id==='leckhampton-a').map(n=>({id:n.id,label:n.name,x:n.x,y:n.y,note:'Measured original Leckhampton loop; connected through Alpine Valley.'})),
@@ -503,7 +509,7 @@ export function renderWorldAtlas(selectedStart = 'coast-start') {
   const roads = WORLD_MAP_GRAPH.segments.map(segment => {
     const points = segment.mapPoints.map(point => point.join(',')).join(' ');
     const fallbackLabel = { x: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][0], y: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][1] - 13, text: roadLabels[segment.id] || segment.name };
-    const label = segment.scenicLoop || segment.kind === 'gpx-connector' ? null : segment.mapLabel || fallbackLabel;
+    const label = segment.scenicLoop || segment.mountainCatalogueManaged || segment.kind === 'gpx-connector' ? null : segment.mapLabel || fallbackLabel;
     const labelMarkup = label ? `<text class="atlas-road-label" x="${label.x}" y="${label.y}">${label.text}</text>` : '';
     return `<polyline class="atlas-road-underlay" points="${points}"/><polyline class="atlas-road ${segment.kind}" data-world-segment="${segment.id}" points="${points}"/>${labelMarkup}`;
   }).join('');

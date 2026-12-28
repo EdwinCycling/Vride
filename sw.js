@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v467';
+const CACHE = 'icsa-shell-v468';
 const SHELL = [
   '/assets/indoor-preparation.css?v=3',
   '/assets/ride-horizontal-rounding.mjs', '/assets/ride-drafting.mjs', '/assets/ride-weather-selection.mjs',
