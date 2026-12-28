@@ -325,6 +325,19 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   }
   const broadCrownGeo=broadCrown(),pineCrownGeo=pineCrown(),farPineGeo=pineCrown(true),
     broadFoliageGeo=foliageCrown(),pineFoliageGeo=foliageCrown(true);
+  const gravelGeo=(()=>{
+    // Low-cost fragments fill the scale between the terrain texture and
+    // larger fractured rocks. Darker bases give contact shading at a distance.
+    const g=new THREE.IcosahedronGeometry(1,0),p=g.attributes.position,c=[];
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      const r=.78+.30*landNoise(x*7+y*3,z*7-y*2);
+      p.setXYZ(i,x*r,y*r*.80,z*r);
+      const shade=.68+.32*clamp(y+.5,0,1);c.push(shade,shade,shade);
+    }
+    g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();return g;
+  })();
+  const gravelMaterial=new THREE.MeshStandardMaterial({color:0xb8b5a8,vertexColors:true,roughness:1});
   const limestoneGeo=new THREE.IcosahedronGeometry(1,2);
   const lp=limestoneGeo.attributes.position;
   const fracturePlanes=[[.83,.24,.50,.78],[-.65,.42,.64,.76],[.21,.93,-.33,.75],
@@ -454,6 +467,25 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   const mastWhiteMat=new THREE.MeshStandardMaterial({color:0xe9e5d8,roughness:.8});
   const origin=data.origin,step=data.terrain.stepMeters,N=1000/step+1;
   const context=createTerrainContext(THREE,scene,base,origin,terrainMaterial);
+  // The mapped terrace meets a gravel forecourt visible in the reference photo.
+  // Its outer edge is an interpretation and fades into the surveyed ground.
+  const terraceRing=data.features.find(f=>f.osmId==='83907060')?.ring;
+  const forecourt=(()=>{
+    if(!terraceRing||terraceRing.length<3)return null;
+    const [a,b]=terraceRing,dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+    if(!len)return null;
+    let area=0;for(let i=0;i<terraceRing.length;i++){
+      const p=terraceRing[i],q=terraceRing[(i+1)%terraceRing.length];area+=p[0]*q[1]-q[0]*p[1];
+    }
+    const sign=area>0?1:-1;
+    return {x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,nx:sign*dz/len,nz:-sign*dx/len,half:len/2};
+  })();
+  function inForecourt(x,z){
+    if(!forecourt)return false;
+    const {x:cx,z:cz,nx,nz,half}=forecourt,dx=x-cx,dz=z-cz;
+    const along=dx*nz-dz*nx,out=dx*nx+dz*nz;
+    return Math.abs(along)<half+2&&out>-1&&out<16;
+  }
   const orthoTiles=new Set((data.ortho?.tiles??[]).map(t=>t.id)),orthoLoader=new THREE.TextureLoader();
   function tileMaterial(spec,geometry){
     if(!orthoTiles.has(spec.id))return terrainMaterial;
@@ -464,9 +496,11 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     material.onBeforeCompile=shader=>{
       terrainMaterial.onBeforeCompile(shader);
       shader.uniforms.uOrtho={value:texture};
+      shader.uniforms.uForecourt={value:forecourt?new THREE.Vector4(forecourt.x,forecourt.z,forecourt.nx,forecourt.nz):new THREE.Vector4(1e8,1e8,0,1)};
+      shader.uniforms.uForecourtHalf={value:forecourt?.half??0};
       shader.vertexShader='attribute vec2 orthoUv; varying vec2 vOrthoUv;\n'+shader.vertexShader.replace(
         '#include <begin_vertex>','#include <begin_vertex>\n vOrthoUv=orthoUv;');
-      shader.fragmentShader='uniform sampler2D uOrtho; varying vec2 vOrthoUv;\n'+shader.fragmentShader.replace(
+      shader.fragmentShader='uniform sampler2D uOrtho; uniform vec4 uForecourt; uniform float uForecourtHalf; varying vec2 vOrthoUv;\n'+shader.fragmentShader.replace(
         '#include <color_fragment>',`#include <color_fragment>
         float eyeDist=length(cameraPosition-vLandWorld);
         float photoWeight=mix(.43,.86,smoothstep(4.0,45.0,eyeDist))*
@@ -474,9 +508,15 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         vec3 photo=texture2D(uOrtho,vOrthoUv).rgb;
         float grit=texture2D(uLandDetail,vLandWorld.xz/1.35).b;
         float small=texture2D(uLandDetail,mat2(.8,-.6,.6,.8)*vLandWorld.xz/5.7).r;
-        diffuseColor.rgb=mix(diffuseColor.rgb,photo,photoWeight)*mix(.78,1.18,small)*mix(.85,1.14,grit);`);
+        diffuseColor.rgb=mix(diffuseColor.rgb,photo,photoWeight)*mix(.78,1.18,small)*mix(.85,1.14,grit);
+        vec2 fd=vLandWorld.xz-uForecourt.xy,fn=uForecourt.zw;
+        float across=dot(fd,vec2(fn.y,-fn.x)),outward=dot(fd,fn);
+        float plaza=(1.-smoothstep(uForecourtHalf+1.,uForecourtHalf+3.,abs(across)))*
+          smoothstep(-2.,-.8,outward)*(1.-smoothstep(14.,18.,outward));
+        vec3 gravel=texture2D(uRockPhoto,vLandWorld.xz/2.1).rgb;
+        diffuseColor.rgb=mix(diffuseColor.rgb,gravel*vec3(.83,.82,.77),plaza*.94);`);
     };
-    material.customProgramCacheKey=()=> 'ventoux-ortho-v1';
+    material.customProgramCacheKey=()=> 'ventoux-ortho-v2';
     return material;
   }
   const tileIndex=new Map(data.terrain.tiles.map(t=>[t.id,t])),loaded=new Map(),pending=new Set();
@@ -704,7 +744,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       // Keep its low base separate from the authored tower.
       const summitUtility=Math.hypot(cx-7596.7,cz+5743.8)<160&&!f.tags.amenity&&!f.tags.tourism;
       const hasHeight=Number.isFinite(f.ign?.eaveHeight)||!!f.tags.height||!!f.tags['building:levels'];
-      const h0=tileHeight(cx,cz),h=landmark?42:f.osmId==='83909060'?6.5:
+      const h0=tileHeight(cx,cz),h=landmark?42:f.osmId==='83906092'?3.45:f.osmId==='83909060'?6.5:
         summitUtility&&!hasHeight?3.2+hash(cx,cz)*.9:heightOf(f.tags,f.ign);
       const style=VENTOUX_LANDMARKS[f.osmId]?.style;
       const sacred=['basilica','chapel'].includes(style);
@@ -734,7 +774,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           if(i===0){
             const sign=area>0?1:-1,nx=sign*dz/len,nz=-sign*dx/len;
             const board=new THREE.Mesh(signGeo,chaletSign());board.position.set((a[0]+b[0])/2+nx*.05,top-.12,(a[1]+b[1])/2+nz*.05);
-            board.rotation.y=Math.atan2(nx,nz);board.scale.set(len,.28,1);group.add(board);
+            board.rotation.y=Math.atan2(nx,nz);board.scale.set(len,.48,1);group.add(board);
           }
         }
         // Furniture is interpreted within the mapped terrace outline.
@@ -884,7 +924,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       }
       // The reference photograph shows the broad terrace on this face.
       if(style==='restaurant')front=0;
-      architecture.add(f,h0,h,front,{tileHeight,detail:stride===1&&nearest(cx,cz).distance<85});
+      architecture.add(f,h0,h,front,{tileHeight,signMaterial,detail:stride===1&&nearest(cx,cz).distance<85});
       for(let i=0;i<ring.length;i++){
         const a=ring[i],b=ring[(i+1)%ring.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
         if(len<5)continue;
@@ -986,7 +1026,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       eaves.forEach(([x,y,z,a,len],i)=>{o.position.set(x,y,z);o.rotation.y=a;o.scale.set(len,.18,.26);
         o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});group.add(mesh);
     }
-    const broad=[[],[],[]],pines=[],trunks=[],shrubs=[],rocks=[],vines=[],tufts=[],chalk=[],grassSprays=[],scrubSprays=[];
+    const broad=[[],[],[]],pines=[],trunks=[],shrubs=[],rocks=[],vines=[],tufts=[],chalk=[],gravel=[],grassSprays=[],scrubSprays=[];
     let hareSpot=null;
     function tileHeight(x,z){
       // Anchor objects to the displayed triangles, including the coarser
@@ -1059,6 +1099,15 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       const habitat=habitatAt(px,pz);
       const roadDistance=nearest(px,pz).distance;
       const baseHeight=tileHeight(px,pz);
+      if(stride===1&&baseHeight>1550&&roadDistance<28&&
+        (!habitat||['bare_rock','scree'].includes(habitat.kind))){
+        for(let k=0;k<110;k++){
+          const xx=px+(hash(px+k*13+2,pz+3)-.5)*11,zz=pz+(hash(pz+k*17+7,px+5)-.5)*11;
+          if(nearest(xx,zz).distance<4.2||nearBuilding(xx,zz,2)||inForecourt(xx,zz))continue;
+          const r=hash(xx+11,zz+23),size=.025+r*r*.14,h=tileHeight(xx,zz);
+          gravel.push([xx,h+size*.035,zz,size*(.85+r*.5),size*(.35+r*.30),size*(.8+r*.5),r*6.28]);
+        }
+      }
       if(stride===1&&baseHeight>1550&&roadDistance<38&&(!habitat||['bare_rock','scree','scrub'].includes(habitat.kind))){
         const amount=baseHeight>1700?26:7;
         for(let k=0;k<amount;k++){
@@ -1072,14 +1121,14 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         for(let k=0;k<48;k++){
           const xx=px+(hash(px+k*3,pz)-.5)*10,zz=pz+(hash(pz+k*5,px)-.5)*10;
           const rd=nearest(xx,zz).distance;
-          if(rd>4.5&&rd<13&&!nearBuilding(xx,zz,2)){
+          if(rd>4.5&&rd<13&&!nearBuilding(xx,zz,2)&&!inForecourt(xx,zz)){
             const r=hash(xx,zz),h=tileHeight(xx,zz);
             grassSprays.push([xx,h-.08,zz,.65+r*.7,.45+r*.65,.65+r*.7,r*6.28]);
             if(k%11===0&&r>.55)tufts.push([xx,h-.13,zz,.7+r*.6,.75+r*.65,.7+r*.6,r*6.28]);
           }
         }
       }
-      if(!habitat||roadDistance<8||nearBuilding(px,pz,5))continue;
+      if(!habitat||roadDistance<8||nearBuilding(px,pz,5)||inForecourt(px,pz))continue;
       const h=tileHeight(px,pz),r=hash(px+2,pz);
       if(stride===1&&roadDistance<32&&['forest','wood','scrub'].includes(habitat.kind)){
         for(let k=0;k<5;k++){
@@ -1136,12 +1185,12 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       }
       for(const entries of cells.values()){
         const m=new THREE.InstancedMesh(geo,material,entries.length);
-        m.receiveShadow=true;
+        m.receiveShadow=true;m.userData.sharedGeometry=true;
         if(stride===1&&geo===limestoneGeo)m.castShadow=true;
         if(stride===1&&treeKind&&entries.some(([x,,z])=>nearest(x,z).distance<65))m.castShadow=true;
         entries.forEach(([x,y,z,sx,sy,sz,a],i)=>{
           o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.y=a;o.updateMatrix();m.setMatrixAt(i,o.matrix);
-          if(geo===limestoneGeo){
+          if(geo===limestoneGeo||geo===gravelGeo){
             const t=hash(x+17,z+31),shade=.79+t*.30;
             m.setColorAt(i,new THREE.Color(shade*(1+t*.035),shade,shade*(1-t*.045)));
           }
@@ -1200,6 +1249,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     instances(tuftGeo,tuftMat,tufts);
     instances(vergeGeo,vergeGrass,grassSprays);instances(vergeGeo,vergeScrub,scrubSprays);
     instances(limestoneGeo,limestone,chalk);
+    instances(gravelGeo,gravelMaterial,gravel);
     scene.add(group);return {spec,heights,group,hareSpot,stride};
   }
   async function load(spec){

@@ -12668,8 +12668,12 @@ function getLibraryStaticRows(data){
  libraryStaticRows={valley,liveRows};return libraryStaticRows;
 }
 async function runLibraryWorker(task){
- const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=1');
- return loadCatalogueInWorker(task);
+ const {loadPreparedCatalogue}=await import('./assets/prepared-route-catalogue.mjs?v=1');
+ try{return await loadPreparedCatalogue(task);}catch(error){
+  console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
+  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=1');
+  return loadCatalogueInWorker(task);
+ }
 }
 function decorateWorldLibraryRow(route,graph,trial=false){
  const translated={...route,name:route.id==='track-one'?route.name:worldTranslate(route.name),
@@ -12682,18 +12686,6 @@ function decorateWorldLibraryRow(route,graph,trial=false){
  if(route.id==='leckhampton')translated.rideOptions={canSetRoundGoal:true,connectionIds:[]};
  return translated;
 }
-async function buildWorldLibraryFallback(graph,data,trials){
- const sections={base:[],trials:[]};
- for(const [section,definitions,compile] of [
-  ['base',WORLD_CIRCUITS,compileWorldCircuit],['trials',trials.WORLD_TIME_TRIALS,trials.compileWorldTimeTrial]
- ]){
-  for(let i=0;i<definitions.length;i+=8){
-   sections[section].push(...data.worldLibraryRoutes({graph,definitions:definitions.slice(i,i+8),compile,summarize:summarizeWorldCircuit}));
-   await yieldLibraryTask();
-  }
- }
- return sections;
-}
 function getLibraryCore(){
  if(libraryCorePromise)return libraryCorePromise;
  libraryCorePromise=withLibraryDeadline(Promise.all([
@@ -12701,7 +12693,7 @@ function getLibraryCore(){
  ]),25000).then(async ([map,data,trials])=>{
   worldTimeTrialModule ||= trials;
   const graph=map.WORLD_MAP_GRAPH;
-  const sections=await runLibraryWorker('world').catch(()=>buildWorldLibraryFallback(graph,data,trials));
+  const sections=await runLibraryWorker('world');
   const base=[],timeTrials=[];
   for(const [target,rows,trial] of [[base,sections.base??[],false],[timeTrials,sections.trials??[],true]]){
    for(let i=0;i<rows.length;i+=12){
@@ -12746,8 +12738,8 @@ async function loadFullLibraryRoutes(attempt){
     const joined=gardenaGeometry.gardenaJoinedRoad(THREE,gardena.route.road.map(p=>new THREE.Vector3(...p)));
     return data.standaloneLibraryRoute({id:'gardena',name:'Corvara naar Passo Gardena (west)',description:'Via Colfosco en over de Passo Gardena, tot het open eindpunt op de westelijke afdaling. Niet de volledige Sellaronda.',distanceMeters:joined.length,road:gardena.route.road,region:'Dolomieten',source:'Losse bergrit',sampleElevation:s=>gardenaGeometry.gardenaElevationAtStation(joined,s)});
   }).catch(error=>{incomplete=true;console.warn('Gardena-route niet beschikbaar',error);return null;});
-  const extras=runLibraryWorker('extras').catch(()=>null);
-  const betaPromise=withLibraryDeadline(extras.then(result=>result?result.beta??[]:importLibraryAsset('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows())),45000)
+  const extras=runLibraryWorker('extras').catch(error=>{incomplete=true;console.warn('Aanvullende routes niet beschikbaar',error);return {beta:[],simulations:[]};});
+  const betaPromise=withLibraryDeadline(extras.then(result=>result.beta??[]),45000)
     .catch(error=>{incomplete=true;console.warn('Beta-routes niet beschikbaar',error);return [];});
   const french=QA_SECTIONS?await fetch('./assets/route-library-marmotte.json?v=1').then(response=>response.ok?response.json():null).then(bundle=>data.normalizeClimbLibrary(bundle)).catch(()=>[]):[];
   const qa = [];
@@ -12778,13 +12770,8 @@ async function loadFullLibraryRoutes(attempt){
     }catch(error){console.warn('Sella route QA library unavailable',error);}
   }
   const beta=await betaPromise;
-  const simulations=await withLibraryDeadline(extras.then(result=>result?result.simulations??[]:Promise.all([importLibraryAsset('./assets/simulated-routes.mjs?v=14'),importLibraryAsset('./assets/simulated-continuations.mjs?v=1')]).then(async ([m,continuations])=>continuations.withSimulatedContinuations(await m.loadSimulatedRouteRows(beta)))),60000).catch(error=>{incomplete=true;console.warn('Virtuele routes niet beschikbaar',error);return [];});
+  const simulations=await withLibraryDeadline(extras.then(result=>result.simulations??[]),60000).catch(error=>{incomplete=true;console.warn('Virtuele routes niet beschikbaar',error);return [];});
   const normalize=route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route;
-  const partial=[...simulations,...beta,...completeQA,...qa,valley,...liveRows,...base,...timeTrials,...french].map(normalize);
-  const progress=await estimatedLibraryRows(partial);
-  if(attempt!==libraryLoadAttempt)throw Error('Routeverzoek vervangen.');
-  libraryProgressRows=progress;
-  for(const listener of libraryProgressListeners){try{listener(progress);}catch(error){console.warn('Routeweergave niet bijgewerkt',error);}}
   const open=await gardenaPromise;
   if(attempt!==libraryLoadAttempt)throw Error('Routeverzoek vervangen.');
   libraryIncomplete=incomplete;
@@ -12799,16 +12786,8 @@ async function estimatedLibraryRows(rows){
  const rider=rideEtaPowerInputs(settings, DEFAULT_SETTINGS);
  const key=JSON.stringify(rider);
  if(libraryEstimateCache?.rows===rows&&libraryEstimateCache.key===key)return libraryEstimateCache.result;
- const result=[];
- for(let i=0;i<rows.length;i++){
-  const route=rows[i];
-  if(route.originKey==='beta-preview')result.push(route);
-  else {
-   const {estimatedSeconds,estimateQuality}=estimateRideEta({profile:route.profile,distanceMeters:route.distanceMeters,surface:route.surface,direction:1,laps:1,routeType:route.routeType,...rider});
-   result.push({...route,estimatedSeconds,estimateQuality});
-  }
-  if(i%12===11)await yieldLibraryTask();
- }
+ const {estimateCatalogueRows}=await import('./assets/catalogue-eta.mjs?v=1');
+ const result=await estimateCatalogueRows(rows,rider);
  libraryEstimateCache={rows,key,result};return result;
 }
 function appendPersonalLibraryTrial(trial,graph,data){

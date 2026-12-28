@@ -78,8 +78,8 @@ Voor volgende routes geldt de [algemene landschapsblauwdruk](route-landscape-blu
 
 ## Beoordeling van 28 december 2026
 
-De technische kandidaat heeft versie `1.20261228.62` en is gebaseerd op main
-`4e7ca6c`. De kandidaat staat op
+De technische kandidaat heeft versie `1.20261228.63` en is gebaseerd op main
+`edb2045`. De kandidaat staat op
 [`feature/ventoux-lidar-candidate-20261228`](https://github.com/EdwinCycling/Vride/tree/feature/ventoux-lidar-candidate-20261228).
 De visuele beoordeling is voorlopig **6/10**. De afgesproken vrijgavegrens is 7.
 De routecode blijft daarom buiten main. De technische controles en het beeld
@@ -93,8 +93,14 @@ vragen afzonderlijke beoordeling.
   volledige rondes zijn nog niet in een echte sessie gecontroleerd.
 - De foto van Chalet Reynard toont een glazen gevel en een terras. Het
   aangrenzende vlak 83907060 is als open terras geïnterpreteerd. De maatvoering
-  van de gevel en het terras is deels geschat. De laatste beelden tonen een
+  van de gevel en het terras is deels geschat. Het kleinere bovenlokaal met
+  schuin dak en de terrasoverkapping volgen de fotoreferentie. Het grindplein
+  voor het terras heeft een geschatte grens en is vrijgehouden van planten.
+  De laatste beelden tonen een
   te regelmatige gevel en beperkte diepte in het kale terrein.
+- Kleine 3D-kalksteenfragmenten vullen het materiaal op de hoge hellingen aan.
+  Hun ligging is deterministisch en illustratief. De hoogte en het wegprofiel
+  blijven gebaseerd op de LiDAR-bron.
 - Het bos heeft zichtbare herhaling van boomvormen. Gebouwgevels en muren
   missen plaatselijke variatie. Verbeter deze punten en vergelijk de beelden
   opnieuw vanaf vaste standpunten. Controleer ook dat begroeiing en gebouwen

@@ -17,6 +17,14 @@ export function createFrenchArchitecture(T){
     const s=new T.Shape();s.moveTo(-.5,0);s.lineTo(.5,0);s.lineTo(0,.35);s.closePath();
     return new T.ExtrudeGeometry(s,{depth:.15,bevelEnabled:false});
   })();
+  const slopingWall=(()=>{
+    // Chalet Reynard has a small, single-pitch upper room above the terrace.
+    const s=new T.Shape();s.moveTo(-.5,0);s.lineTo(.5,0);
+    s.lineTo(.5,1.05);s.lineTo(-.5,.75);s.closePath();
+    const g=new T.ExtrudeGeometry(s,{depth:1,bevelEnabled:false});
+    g.translate(0,0,-.5);return g;
+  })();
+  const signPlane=new T.PlaneGeometry(1,1);
   function archPath(path,w,h,bottom){
     const r=w/2,shoulder=bottom+h-r;
     path.moveTo(-r,bottom);path.lineTo(r,bottom);path.lineTo(r,shoulder);
@@ -35,10 +43,20 @@ export function createFrenchArchitecture(T){
   const materials={
     stone:new T.MeshStandardMaterial({color:0xffffff,roughness:.96}),
     wood:new T.MeshStandardMaterial({color:0x684d36,roughness:.94}),
-    dark:new T.MeshStandardMaterial({color:0x26373a,roughness:.38,metalness:.08}),
+    dark:new T.MeshStandardMaterial({color:0x415458,roughness:.30,metalness:.10}),
     iron:new T.MeshStandardMaterial({color:0x4a4b41,roughness:.75,metalness:.3})
   };
-  const shapes={box,cylinder,circle,ring,scroll,triangle,archPanel,archFrame};
+  // A subdued sky and ground reflection keeps shaded glazing readable without
+  // requiring a scene-wide environment map.
+  materials.dark.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      vec3 reflected=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      vec3 reflection=mix(vec3(.065,.078,.055),vec3(.30,.39,.46),smoothstep(-.08,.32,reflected.y));
+      float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
+      outgoingLight+=reflection*(.12+.32*fresnel);
+      #include <opaque_fragment>`);
+  };
+  const shapes={box,cylinder,circle,ring,scroll,triangle,archPanel,archFrame,slopingWall};
   return function batch(group){
     const batches=new Map();
     function put(shape,material,x,y,z,angle,sx,sy,sz,color=0xffffff,roll=0,pitch=0){
@@ -46,7 +64,7 @@ export function createFrenchArchitecture(T){
       if(!batches.has(key))batches.set(key,[]);
       batches.get(key).push({x,y,z,angle,sx,sy,sz,color,roll,pitch});
     }
-    function add(f,h0,h,front,{tileHeight,detail}){
+    function add(f,h0,h,front,{tileHeight,detail,signMaterial}){
       const ringPts=f.ring.slice(0,-1),style=VENTOUX_LANDMARKS[f.osmId]?.style;
       if(!detail&&!style)return;
       let area=0;
@@ -86,16 +104,31 @@ export function createFrenchArchitecture(T){
           const [x,yy,z]=at(d,y,out);put(shape,mat,x,yy,z,angle,w,height,depth,
             mat==='wood'||mat==='dark'?0xffffff:color,0,pitch);
         }
-        // The photographed restaurant has a broad glazed frontage and a
-        // continuous terrace canopy. Keep these distinct from village windows.
+        // The ground floor opens onto the adjoining terrace. The smaller
+        // upper room sits behind it, as shown in the 2018 reference photo.
         const bays=Math.max(2,Math.floor(len/2.5)),bay=len/bays;
         for(let i=0;i<bays;i++){
           const d=(i+.5)*bay;
-          for(const [y,height] of [[1.52,2.35],[4.77,1.65]]){
-            chalet('box','wood',d,h0+y,.08,bay-.12,height+.13,.16,0x765d46);
-            chalet('box','dark',d,h0+y,.18,bay-.29,height,.08,0x3d5354);
-            chalet('box','wood',d,h0+y,.24,.055,height,.06,0x765d46);
-          }
+          chalet('box','wood',d,h0+1.48,.08,bay-.12,2.55,.16,0x765d46);
+          chalet('box','dark',d,h0+1.48,.18,bay-.30,2.36,.08,0x3d5354);
+          chalet('box','wood',d,h0+1.48,.24,.055,2.36,.06,0x765d46);
+        }
+        const width=Math.min(9,len*.52),center=len*.36,depth=4.5;
+        const base=h0+3.10,upper=2.85,frontOut=-.48;
+        chalet('slopingWall','stone',center,base,frontOut-depth/2,width,upper,depth,0x999b90);
+        const [rx,ry,rz]=at(center,base+upper*.90+.10,frontOut-depth/2);
+        put('box','stone',rx,ry,rz,angle,width+.45,.16,depth+.46,0x63675d,
+          (area<0?1:-1)*Math.atan2(upper*.30,width));
+        for(let i=0;i<3;i++){
+          const d=center+(i-1)*width*.24;
+          chalet('box','wood',d,base+.92,frontOut+.08,width*.21,1.42,.15,0x765d46);
+          chalet('box','dark',d,base+.92,frontOut+.17,width*.19,1.25,.08,0x3d5354);
+        }
+        if(signMaterial){
+          const [x,y,z]=at(center,base+2.02,frontOut+.19);
+          const sign=new T.Mesh(signPlane,signMaterial('LA TERRASSE · CHALET REYNARD'));
+          sign.userData.sharedGeometry=true;sign.position.set(x,y,z);
+          sign.rotation.y=angle;sign.scale.set(width*.75,.40,1);group.add(sign);
         }
         // The adjoining mapped outline contains the open terrace and canopy.
         return;
