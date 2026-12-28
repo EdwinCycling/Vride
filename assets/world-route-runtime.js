@@ -99,7 +99,8 @@ export function createWorldRouteRuntime({
   direction = 'forward',
   cadenceControl = {},
   itinerary = null,
-  finite = false
+  finite = false,
+  raceMode = false
 } = {}) {
   if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.segments)) {
     throw new Error('A graph with nodes and segments is required');
@@ -363,22 +364,42 @@ export function createWorldRouteRuntime({
   } else if (finite) {
     throw new Error('A finite route requires a planned itinerary');
   }
-  // Opt in only to this exact closed two-edge Windkloof plan; other
-  // circuits, free routes and any temporary retrace use the old geometry.
-  const windForward=plannedLegs?.length===2&&startNodeId==='coast-start'&&plannedLegs[0].edgeId==='windy-canyon'&&plannedLegs[1].edgeId==='bay-to-coast-start';
-  const windReverse=plannedLegs?.length===2&&startNodeId==='coast-start'&&plannedLegs[0].edgeId==='bay-to-coast-start'&&plannedLegs[1].edgeId==='windy-canyon';
+  // Only these named, full-leg closed plans may reuse the already verified
+  // Windkloof/Bay riding line. Both physical directions are equivalent; any
+  // changed itinerary, free ride, finite time trial or retrace keeps its base path.
+  const windSuffix=['windy-canyon','bay-to-coast-start'];
+  const ridgeReturn=['coast-west','coast-east','east-bay-to-pine-trailhead','pine-trailhead-to-hill','greenfell-climb','greenfell-descent','hill-to-bay','bay-to-coast-start'];
+  const expeditionPrefix=id=>[`${id}-access`,id,`-${id}-access`];
+  const namedWindPlans=[windSuffix,
+    ...['coral-passage','emerald-canopy'].flatMap(id=>[[...expeditionPrefix(id),...windSuffix],[...expeditionPrefix(id),...windSuffix,...ridgeReturn]]),
+    [...windSuffix,...ridgeReturn.slice(0,5),...expeditionPrefix('fjord-frost'),...ridgeReturn.slice(5)]];
+  const reverseWindPlan=plan=>[...plan].reverse().map(edge=>edge.startsWith('-')?edge.slice(1):'-'+edge);
+  const signature=plannedLegs?.map(p=>(p.reverse?'-':'')+p.edgeId).join('|');
+  const namedWind=!!plannedLegs&&!finite&&(!raceMode||plannedLegs.length===2)&&startNodeId==='coast-start'&&
+    plannedLegs.every(p=>p.routeLengthMeters===undefined||p.routeLengthMeters===segments.get(p.edgeId).lengthMeters)&&
+    namedWindPlans.some(plan=>[plan,reverseWindPlan(plan)].some(candidate=>signature===candidate.join('|')));
   const canyon=segments.get('windy-canyon'),windReturn=segments.get('bay-to-coast-start');
-  let windTurn=null;
-  if((windForward||windReverse)&&!finite&&canyon?.lengthMeters===10000&&windReturn?.lengthMeters===4100){
-    const cAt=createPolylineSampler(canyon.points),rAt=createPolylineSampler(windReturn.points);
-    windTurn=createWindBayTrajectory(m=>cAt(m/canyon.lengthMeters),m=>rAt(m/windReturn.lengthMeters),canyon.lengthMeters,windReturn.lengthMeters);
+  let windTurn=null;const windJoins=[];
+  if(namedWind&&canyon?.lengthMeters===10000&&windReturn?.lengthMeters===4100){
+    let station=0;
+    for(let i=0;i<plannedLegs.length-1;i++){
+      const a=plannedLegs[i],b=plannedLegs[i+1];
+      station+=a.routeLengthMeters??segments.get(a.edgeId).lengthMeters;
+      const forward=a.edgeId==='windy-canyon'&&a.fromNodeId==='coast-start'&&b.edgeId==='bay-to-coast-start'&&b.fromNodeId==='bay-junction';
+      const reversed=a.edgeId==='bay-to-coast-start'&&a.fromNodeId==='coast-start'&&b.edgeId==='windy-canyon'&&b.fromNodeId==='bay-junction';
+      if(forward||reversed)windJoins.push({station,a,b,reversed});
+    }
+    if(windJoins.length){const cAt=createPolylineSampler(canyon.points),rAt=createPolylineSampler(windReturn.points);
+      windTurn=createWindBayTrajectory(m=>cAt(m/canyon.lengthMeters),m=>rAt(m/windReturn.lengthMeters),canyon.lengthMeters,windReturn.lengthMeters);}
   }
   function windTurnAt(progress,leg){
     if(!windTurn||leg.segment.surfaceRetrace||!plannedDistanceMeters)return null;
-    const lap=progress%plannedDistanceMeters,join=windReverse?windReturn.lengthMeters:canyon.lengthMeters;
-    const expected=lap<=join?(windReverse?'bay-to-coast-start':'windy-canyon'):(windReverse?'windy-canyon':'bay-to-coast-start');
-    if(leg.edgeId!==expected&&Math.abs(lap-join)>EPSILON)return null;
-    return windTurn.sample(lap-join,windReverse);
+    const lap=progress%plannedDistanceMeters;
+    for(const j of windJoins){const offset=lap-j.station;if(Math.abs(offset)>windTurn.halfRange+EPSILON)continue;
+      const expected=offset<=0?j.a:j.b;
+      if(Math.abs(offset)>EPSILON&&(leg.edgeId!==expected.edgeId||leg.fromNodeId!==expected.fromNodeId))continue;
+      return windTurn.sample(offset,j.reversed);}
+    return null;
   }
   // The checked Hill Gate pair is traversed by planned combined rides. Do
   // not affect the other three arms, race branches, free rides or retraces.

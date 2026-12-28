@@ -12,7 +12,7 @@ const b=compileWorldCircuit(graph,{id:'reverse-qa',name:'QA',start:'coast-start'
 const runtime=c=>createWorldRouteRuntime({graph,startNodeId:c.start,itinerary:c.legs});
 const forward=runtime(f),reverse=runtime(b);
 const norm=p=>Math.hypot(p.tx,p.tz);
-test('only fixed two-leg Windkloof gets an 11m each side rounded optical trajectory, retaining exact distance and profile',()=>{
+test('fixed two-leg Windkloof retains its 11m each side rounded optical trajectory, exact distance and profile',()=>{
  assert.equal(f.distanceMeters,14100);
  const fr=forward.sampleSurfaceAt(10000),rr=reverse.sampleSurfaceAt(4100);
  assert.ok(fr.windTurn);assert.ok(rr.windTurn);
@@ -50,9 +50,36 @@ test('rounded approach uses existing speed envelope before the tight turn, not a
  }
  assert.ok(minRadius>3,minRadius);assert.ok(maxAngle<8,maxAngle);
 });
-test('none of the other named circuits activates the Windkloof-only optical turn',()=>{
- for(const c of WORLD_CIRCUITS.filter(c=>c.id!=='windy-ride')){
-  const plan=compileWorldCircuit(graph,c),r=runtime(plan);
-  for(let i=0;i<=100;i++)assert.equal(r.sampleSurfaceAt(plan.distanceMeters*i/100).windTurn,undefined,c.id);
+const checkedNames=['windy-ride','coral-passage-windy','coral-passage-windy-greenfell','emerald-canopy-windy','emerald-canopy-windy-greenfell','fjord-frost-windy-greenfell'];
+const reverseEdges=edges=>[...edges].reverse().map(e=>e.startsWith('-')?e.slice(1):'-'+e);
+const joinOf=plan=>{let s=0;for(let i=0;i<plan.legs.length-1;i++){const a=plan.legs[i],b=plan.legs[i+1];s+=graph.segments.find(e=>e.id===a.edgeId).lengthMeters;if(a.edgeId==='windy-canyon'&&b.edgeId==='bay-to-coast-start'||a.edgeId==='bay-to-coast-start'&&b.edgeId==='windy-canyon')return s;}throw Error(plan.id);};
+
+test('only the six checked named full circuits and exact reverse itineraries reuse the identical proven Windkloof/Bay turn',()=>{
+ const samplers=new WeakMap();const height=(p,m)=>{if(!samplers.has(p))samplers.set(p,createElevationProfileSampler(p));return samplers.get(p)(m)};
+ const hubs=connectStreetFanLevels(graph,height);
+ const layouts=new Map(graph.segments.filter(s=>s.id==='windy-canyon'||s.id==='bay-to-coast-start').map(e=>[e.id,createWorldRoadLayout(e,height)]));
+ const surface=createWorldRideSurface(layouts,{aprons:hubs});
+ let contacts=0;const referenceRun=runtime(f);
+ for(const c of WORLD_CIRCUITS){const plan=compileWorldCircuit(graph,c),r=runtime(plan);
+   if(!checkedNames.includes(c.id)){for(let i=0;i<=100;i++)assert.equal(r.sampleSurfaceAt(plan.distanceMeters*i/100).windTurn,undefined,c.id);continue;}
+   const reversePlan=compileWorldCircuit(graph,{...c,id:c.id+'-reverse-proof',edges:reverseEdges(c.edges)}),rr=runtime(reversePlan),join=joinOf(plan),rJoin=joinOf(reversePlan);
+   assert.ok(Math.abs(join+rJoin-plan.distanceMeters)<.001);assert.ok(Math.abs(plan.distanceMeters-reversePlan.distanceMeters)<.001);
+   for(let d=-11;d<=11;d+=.5){const x=r.sampleSurfaceAt(join+d),y=rr.sampleSurfaceAt(rJoin-d);const t=x.windTurn,u=y.windTurn,reference=referenceRun.sampleSurfaceAt(10000+d).windTurn;
+    assert(t&&u&&reference,c.id+' '+d);assert(Math.hypot(t.x-reference.x,t.z-reference.z)<1e-8);assert(Math.hypot(t.x-u.x,t.z-u.z)<1e-8);assert(Math.hypot(t.tx+u.tx,t.tz+u.tz)<1e-8);
+    assert.ok(Math.abs(r.sampleAt(join+d).elevationMeters-referenceRun.sampleAt(10000+d).elevationMeters)<1e-8,JSON.stringify({id:c.id,d,actual:r.sampleAt(join+d).elevationMeters,ref:referenceRun.sampleAt(10000+d).elevationMeters}));
+    for(const ref of [x,y])for(const lane of [-1,0,1]){const p=surface.sample(ref,lane,{});assert(p?.windTurn,c.id+' '+d+' '+lane);assert(Number.isFinite(surface.heightAt(p,p.x,p.z,p.y)));const fitted=surface.fitBicycle(ref,lane,1,{});assert(fitted,c.id+' '+d+' '+lane);contacts++;}
+   }
+   for(const o of [-11.01,11.01])assert.equal(r.sampleSurfaceAt(join+o).windTurn,undefined,c.id);
+   for(let s=0;s<plan.distanceMeters;s+=79)if(Math.abs(s-join)>11.00001)assert.equal(r.sampleSurfaceAt(s).windTurn,undefined,c.id);
+   r.advance(plan.distanceMeters);assert.ok(Math.abs(r.getState().progressMeters-plan.distanceMeters)<.001);
  }
+ assert.equal(contacts,checkedNames.length*45*2*3);
+});
+
+test('free ride, unrelated closed plans, finite trials, extension races and changed approach guards remain excluded',()=>{
+ const free=createWorldRouteRuntime({graph,startNodeId:'coast-start'});assert.equal(free.sampleSurfaceAt(10000).windTurn,undefined);
+ const custom=compileWorldCircuit(graph,{id:'arbitrary',name:'Custom',start:'coast-start',edges:['windy-canyon','bay-to-coast-start','windy-canyon','bay-to-coast-start']});assert.equal(runtime(custom).sampleSurfaceAt(10000).windTurn,undefined);
+ const finite=compileWorldCircuit(graph,{id:'finite',name:'Time trial',start:'coast-start',edges:['windy-canyon','bay-to-coast-start','coast-west']},{allowOpen:true});assert.equal(createWorldRouteRuntime({graph,startNodeId:finite.start,itinerary:finite.legs,finite:true}).sampleSurfaceAt(10000).windTurn,undefined);
+ for(const c of WORLD_CIRCUITS.filter(r=>checkedNames.includes(r.id)&&r.id!=='windy-ride')){const plan=compileWorldCircuit(graph,c),race=createWorldRouteRuntime({graph,startNodeId:plan.start,itinerary:plan.legs,raceMode:true});assert.equal(race.sampleSurfaceAt(joinOf(plan)).windTurn,undefined,c.id);}
+ assert.ok(createWorldRouteRuntime({graph,startNodeId:f.start,itinerary:f.legs,raceMode:true}).sampleSurfaceAt(10000).windTurn,'preserve prior two-leg race behavior');
 });
