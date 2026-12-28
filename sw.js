@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v450';
+const CACHE = 'icsa-shell-v451';
 const SHELL = [
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic-source.mjs?v=1',
@@ -205,7 +205,7 @@ const SHELL = [
   '/locales.json?v=36',
   '/assets/ride-surface.js?v=16',
   '/assets/world-cut-banks.js?v=8',
-  '/assets/pine-pond-placement.mjs?v=1',
+  '/assets/pine-pond-placement.mjs?v=2',
   '/assets/world-road-contact-audit.mjs?v=1',
   '/assets/flanders-corridor-terrain.mjs?v=2',
   '/assets/regional-woodland.mjs?v=2',
