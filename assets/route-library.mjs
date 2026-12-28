@@ -8,6 +8,7 @@ import {quickPacerMarkup,readQuickPacers,changeQuickPacers} from './quick-pacers
 
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=(n,d=0)=>Number.isFinite(n)?new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n):'—';
+export function routeDistanceLabel(m){return !Number.isFinite(m)||m<0?'—':m>0&&m<1000?'<1 km':number(m/1000,0)+' km';}
 const maps={collection:Object.fromEntries(ROUTE_COLLECTIONS.map(({id,name})=>[id,name])),terrain:{flat:'Vlak',hills:'Heuvelachtig',mountain:'Bergachtig'},surface:{road:'Verhard',mixed:'Gemengd',trail:'Singletrack',sand:'Zand'},type:{circuit:'Ronde',collection:'Combinatieroute',standalone:'Losse rit',segment:'Traject','time-trial':'Tijdrit',climb:'Beklimmingen'},direction:{up:'Beklimming',down:'Afdaling'},duration:{short:'Korter dan 30 min',middle:'30–60 min',long:'Meer dan 60 min',unknown:'Duur onbekend'}};
 const seconds=r=>Number.isFinite(r.estimatedSeconds)&&r.estimatedSeconds>0?r.estimatedSeconds:null;
 export function orderRoutesByEta(rows, order) {
@@ -108,7 +109,7 @@ function lapGoalSummaryMarkup(route,routes,raw){
  const plan=routeLapGoalSummary(route,routes,raw);
  if(!plan)return '';
  if(plan.invalid)return '<p class="rl-plan-note">Kies 1 t/m 99 volledige rondes.</p>';
- const dist=Number.isFinite(plan.distanceMeters)?number(plan.distanceMeters/1000,2)+' km':'Onbekend';
+ const dist=Number.isFinite(plan.distanceMeters)?routeDistanceLabel(plan.distanceMeters):'Onbekend';
  const climb=Number.isFinite(plan.ascentMeters)?'+'+number(plan.ascentMeters)+' m':'Onbekend';
  return '<div class="rl-goal-total"><b>'+escape((plan.afterGoal==='stop'?'Geplande rit':'Tussendoel')+' · '+plan.count+' '+(plan.count===1?'ronde':'rondes'))+'</b><div class="rl-goal-metrics"><span><strong>'+escape(dist)+'</strong><small>Totale afstand</small></span><span><strong>'+escape(climb)+'</strong><small>Totaal klimmen</small></span><span><strong>'+escape(duration({estimatedSeconds:plan.estimatedSeconds}))+'</strong><small>Geschatte duur</small></span></div><p class="rl-plan-note">'+(plan.afterGoal==='stop'?'Je rit eindigt bij dit doel.':'Na dit doel rijd je verder; dit is geen geschatte eindtijd.')+' Schatting op basis van het routeprofiel en je huidige fietsinstellingen.</p></div>';
 }
@@ -120,7 +121,7 @@ function rideOptionsMarkup(route,routes,raw){
  const goalOn=raw.roundGoalEnabled===true&&state.canSetRoundGoal, goal=Number(raw.roundGoal);
  return '<fieldset class="rl-ride-plan"><legend>Jouw rit</legend>'+
   (connected.length?'<label class="rl-ride-combo">'+(precomposed?PRECOMPOSED_LABEL:'Doorrijden / combineren')+'<select data-rl-combine><option value="">Alleen '+escape(route.name)+'</option>'+
-   connected.map(r=>'<option value="'+escape(r.id)+'"'+(state.combineRouteId===r.id?' selected':'')+'>'+escape(r.name+(Number.isFinite(r.distanceMeters)?' · '+number(r.distanceMeters/1000,2)+' km':''))+'</option>').join('')+
+   connected.map(r=>'<option value="'+escape(r.id)+'"'+(state.combineRouteId===r.id?' selected':'')+'>'+escape(r.name+(Number.isFinite(r.distanceMeters)?' · '+routeDistanceLabel(r.distanceMeters):''))+'</option>').join('')+
    '</select></label><p class="rl-plan-note" role="status">'+(precomposed?'De volledige samengestelde route wordt bij de start geladen; er is geen live afslag of wissel van route.':'Alleen routes die via bestaande wegen aansluiten staan hier.')+'</p>':'')+
   '<div class="rl-lap-plan"'+(state.canSetRoundGoal?'':' hidden')+'><label class="rl-goal-toggle"><input data-rl-goal-enabled type="checkbox"'+(goalOn?' checked':'')+'> Rondedoel instellen</label>'+
   '<div class="rl-lap-fields"'+(goalOn?'':' hidden')+'><label>Aantal rondes<input data-rl-goal type="number" min="1" max="99" step="1" required value="'+(Number.isFinite(goal)?goal:2)+'"></label>'+
@@ -208,7 +209,7 @@ export function routeProfileArt(r){
  const lo=Math.min(...p.map(v=>v.elevation)),hi=Math.max(...p.map(v=>v.elevation));
  const step=Math.max(1,Math.ceil(p.length/180));
  const line=p.filter((_,i)=>i%step===0||i===p.length-1).map(v=>(12+v.distance/r.distanceMeters*256).toFixed(1)+','+(104-(v.elevation-lo)/Math.max(1,hi-lo)*75).toFixed(1)).join(' ');
- return '<svg viewBox="0 0 280 136" role="img" aria-label="Hoogteprofiel (geen geografische routekaart)"><path d="M12 29h256M12 66h256M12 104h256" stroke="#b4d2c530" stroke-width="1"/><polygon points="12,108 '+line+' 268,108" fill="#4c6f58"/><polyline points="'+line+'" fill="none" stroke="#e9b579" stroke-width="2.5"/><text x="12" y="18" fill="#d5e7df" font-size="10">Hoogteprofiel</text><text x="268" y="124" text-anchor="end" fill="#d5e7df" font-size="10">'+escape(number(r.distanceMeters/1000,1))+' km</text></svg>';
+ return '<svg viewBox="0 0 280 136" role="img" aria-label="Hoogteprofiel (geen geografische routekaart)"><path d="M12 29h256M12 66h256M12 104h256" stroke="#b4d2c530" stroke-width="1"/><polygon points="12,108 '+line+' 268,108" fill="#4c6f58"/><polyline points="'+line+'" fill="none" stroke="#e9b579" stroke-width="2.5"/><text x="12" y="18" fill="#d5e7df" font-size="10">Hoogteprofiel</text><text x="268" y="124" text-anchor="end" fill="#d5e7df" font-size="10">'+escape(routeDistanceLabel(r.distanceMeters))+'</text></svg>';
 }
 function chart(route,climbIndex){
  const p=route.profile;if(!p?.length)return '<p class="rl-muted">Er is geen hoogteprofiel beschikbaar.</p>';
@@ -220,9 +221,9 @@ function chart(route,climbIndex){
  const ticks=[0,.25,.5,.75,1].map(t=>'<text x="'+(52+t*734)+'" y="178" text-anchor="'+(t===0?'start':t===1?'end':'middle')+'">'+number(route.distanceMeters*t/1000,1)+' km</text>').join('');
  const color=p.slice(1).map((a,i)=>'<line x1="'+x(p[i].distance)+'" x2="'+x(a.distance)+'" y1="'+y(p[i].elevation)+'" y2="'+y(a.elevation)+'" stroke="'+tone(a.grade)+'"/>').join('');
  const bands=(route.climbs||[]).map((c,i)=>'<rect x="'+x(c.start)+'" y="13" width="'+(x(c.end)-x(c.start))+'" height="137" fill="'+(climbIndex===i?'#fb784196':'#fb78412e')+'"/>').join('');
- return '<svg class="rl-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Hoogteprofiel over '+number(route.distanceMeters/1000,2)+' kilometer"><g class="rl-gridlines">'+grid+'</g>'+bands+'<polygon points="52,150 '+chain+' 786,150" fill="#709b673f"/><g stroke-width="3" stroke-linecap="round">'+color+'</g><g class="rl-gridlines">'+ticks+'</g></svg><div class="rl-chart-key"><span>● Afdaling</span><span>● Vlak</span><span>● 2–5%</span><span>● 5–8%</span><span>● 8%+</span><small>Helling gemeten over ca. 100 m</small></div>';
+ return '<svg class="rl-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Hoogteprofiel over '+escape(routeDistanceLabel(route.distanceMeters))+'"><g class="rl-gridlines">'+grid+'</g>'+bands+'<polygon points="52,150 '+chain+' 786,150" fill="#709b673f"/><g stroke-width="3" stroke-linecap="round">'+color+'</g><g class="rl-gridlines">'+ticks+'</g></svg><div class="rl-chart-key"><span>● Afdaling</span><span>● Vlak</span><span>● 2–5%</span><span>● 5–8%</span><span>● 8%+</span><small>Helling gemeten over ca. 100 m</small></div>';
 }
-const metrics=r=>[[r.durationPerLap?'Afstand per ronde':'Afstand',Number.isFinite(r.distanceMeters)?number(r.distanceMeters/1000,3)+' km':'—'],r.direction==='down'?['Daalmeters',Number.isFinite(r.descentMeters)?'−'+number(r.descentMeters)+' m':'—']:[r.durationPerLap?'Klimmeters per ronde':'Klimmeters',Number.isFinite(r.ascentMeters)?'+'+number(r.ascentMeters)+' m':'—'],[r.durationPerLap?'Duur per ronde':'Duurinschatting',duration(r)],['Steilste stijging',Number.isFinite(r.maxGrade)?number(r.maxGrade,1)+'%':'—']];
+const metrics=r=>[[r.durationPerLap?'Afstand per ronde':'Afstand',Number.isFinite(r.distanceMeters)?routeDistanceLabel(r.distanceMeters):'—'],r.direction==='down'?['Daalmeters',Number.isFinite(r.descentMeters)?'−'+number(r.descentMeters)+' m':'—']:[r.durationPerLap?'Klimmeters per ronde':'Klimmeters',Number.isFinite(r.ascentMeters)?'+'+number(r.ascentMeters)+' m':'—'],[r.durationPerLap?'Duur per ronde':'Duurinschatting',duration(r)],['Steilste stijging',Number.isFinite(r.maxGrade)?number(r.maxGrade,1)+'%':'—']];
 export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderRouteMap,onMap,onGpx,onCreateTimeTrial,onSelect,onSettings,onStart}){
  if(!dialog)throw new TypeError('Routebibliotheek vereist een dialog.');
  if(dialog.parentElement!==document.body)document.body.append(dialog);
@@ -274,7 +275,7 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
   deck.hidden=true;detail.hidden=false;el('.rl-top p').textContent='INDOOR RIDE · STAP 2 VAN 3';
   if(r.originKey==='beta-preview'){
    el('.rl-top p').textContent='ROUTE · BETA';
-   detail.innerHTML='<button type="button" class="rl-minor" data-rl-action="back">← Terug naar resultaten</button><div class="rl-hero"><div><p class="rl-eyebrow">'+escape(r.region)+' / '+escape(r.betaKind==='full'?'Volledige route':r.betaKind==='segment'?'Traject':'Combinatie')+'</p><h3 tabindex="-1">'+escape(r.name)+'</h3><p>'+escape(r.description)+'</p><div class="rl-metrics"><div><strong>'+escape(Number.isFinite(r.distanceMeters)?number(r.distanceMeters/1000,2)+' km':'Onbekend')+'</strong><span>Routeafstand</span></div><div><strong>Onbekend</strong><span>Hoogtemeters</span></div><div><strong>Onbekend</strong><span>Duur</span></div></div></div><div class="rl-detail-map">'+betaMap(r)+'</div></div>'+betaDetail(r);
+   detail.innerHTML='<button type="button" class="rl-minor" data-rl-action="back">← Terug naar resultaten</button><div class="rl-hero"><div><p class="rl-eyebrow">'+escape(r.region)+' / '+escape(r.betaKind==='full'?'Volledige route':r.betaKind==='segment'?'Traject':'Combinatie')+'</p><h3 tabindex="-1">'+escape(r.name)+'</h3><p>'+escape(r.description)+'</p><div class="rl-metrics"><div><strong>'+escape(Number.isFinite(r.distanceMeters)?routeDistanceLabel(r.distanceMeters):'Onbekend')+'</strong><span>Routeafstand</span></div><div><strong>Onbekend</strong><span>Hoogtemeters</span></div><div><strong>Onbekend</strong><span>Duur</span></div></div></div><div class="rl-detail-map">'+betaMap(r)+'</div></div>'+betaDetail(r);
    detail.insertAdjacentHTML('beforeend',landscapeMarkup(r,true));
    if(focus){browse.scrollTop=0;detail.querySelector('h3').focus();}return;
   }

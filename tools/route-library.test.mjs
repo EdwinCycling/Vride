@@ -288,3 +288,13 @@ test('Specials include named special circuits and Papendal without duplicating A
  assert.match(routeProfileArt({distanceMeters:100,profile:[{distance:0,elevation:0},{distance:100,elevation:10}]}),/Hoogteprofiel/);
  assert.match(routeProfileArt({id:'valley'}),/Vrije rit zonder vaste kaart/);
 });
+
+
+test('route picker rounds displayed route lengths, including sub-km routes, without changing metres',async()=>{
+ const {routeDistanceLabel}=await import('../assets/route-library.mjs');
+ assert.equal(routeDistanceLabel(73669),'74 km');
+ assert.equal(routeDistanceLabel(335),'<1 km');
+ assert.equal(routeDistanceLabel(1200500),'1.201 km');
+ assert.equal(routeDistanceLabel(0),'0 km');
+ assert.equal(routeDistanceLabel(undefined),'—');
+});
