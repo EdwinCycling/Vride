@@ -2909,7 +2909,7 @@ if (WORLD_ROUTE) {
     worldRouteRuntimeGraph.nodes.push(startApproach.node);
     worldRouteRuntimeGraph.segments.push(startApproach.segment);
   }
-  worldRouteRuntime = worldRouteRuntimeModule.createWorldRouteRuntime({ graph: worldRouteRuntimeGraph, startNodeId: startApproach?.startNodeId || startId, direction: circuit || trial ? 'forward' : direction, itinerary: trial?.legs || circuit?.legs, finite: !!trial, raceMode:window.vrideWorldRaceConfig?.enabled===true });
+  worldRouteRuntime = worldRouteRuntimeModule.createWorldRouteRuntime({ graph: worldRouteRuntimeGraph, startNodeId: startApproach?.startNodeId || startId, direction: circuit || trial ? 'forward' : direction, itinerary: trial?.legs || circuit?.legs, finite: !!trial, raceMode:window.vrideWorldRaceConfig?.enabled===true,pienzaFanTurns:!testTrainerEnabled||localTestParams?.get('qaPienzaFanTurns')!=='off' });
   worldRouteChoice = { startId, direction: circuit || trial ? 'forward' : direction, routeId: trial?.id || circuit?.id || null, race: window.vrideWorldRaceConfig };
 }
 const trackLapHud = TRACK_ROUTE ? mountTrackLapHud() : null;
