@@ -1,4 +1,5 @@
-import {validateRoutingRequest,loopWaypoints,distanceMeters,routeMetrics} from '../../../assets/outdoor-routing-model.mjs';
+import {validateRoutingRequest,loopWaypoints,distanceMeters,destination,routeMetrics} from '../../../assets/outdoor-routing-model.mjs';
+import {analyseRouteRetracing} from './retracing.mjs';
 
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const profiles={road:['cycling-road','fastbike'],regular:['cycling-regular','trekking'],gravel:['cycling-mountain','mtb']};
@@ -53,6 +54,26 @@ function sameRoute(a,b){
  }
  return difference/9<150;
 }
+function bearingTo(a,b){
+ const rad=Math.PI/180,lat1=a[1]*rad,lat2=b[1]*rad,dl=(b[0]-a[0])*rad;
+ return (Math.atan2(Math.sin(dl)*Math.cos(lat2),Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dl))/rad+360)%360;
+}
+function moveWaypointFromSpur(points,analysis,variant){
+ for(const spur of analysis.spurs){
+  let index=-1,nearest=Infinity;
+  for(let i=1;i<points.length-1;i++){const d=distanceMeters(points[i],spur.turn);if(d<nearest){nearest=d;index=i;}}
+  if(index<0||nearest>1500)continue;
+  const other=index===1?points[2]:points[1];
+  const shift=Math.min(1.2,Math.max(.3,(spur.meters+200)/1000));
+  const next=points.map(p=>p.slice());
+  next[index]=destination(points[index],shift,bearingTo(points[index],other)+(variant%2===0?25:-25));
+  return next;
+ }
+ return null;
+}
+function loopScore(route,target){
+ return Math.abs(route.distanceKm-target)/target+Math.min(.5,route.retracedMeters/1000*.12)+Math.min(.15,route.spurCount*.02);
+}
 /** Only explicit map selections are sent to the configured router. History stays in the browser. */
 export async function calculateOutdoorRoutes(raw,{fetchImpl=fetch,apiKey='',signal,now=Date.now}={}){
  const req=validateRoutingRequest(raw),startTime=now(),source=apiKey?'OpenRouteService':'BRouter';
@@ -68,31 +89,43 @@ export async function calculateOutdoorRoutes(raw,{fetchImpl=fetch,apiKey='',sign
   attempts++;
   if(signal?.aborted)throw Error('Routeaanvraag geannuleerd.');
   const result=await routeBetween(points,req.profile,req.avoidFerries,{fetchImpl,apiKey,signal});
-  return {...result,source,profile:req.profile,durationMinutes:Math.round(result.distanceKm/req.speedKmh*60)};
+  const retracing=analyseRouteRetracing(result.coordinates);
+  return {...result,source,profile:req.profile,durationMinutes:Math.round(result.distanceKm/req.speedKmh*60),
+   retracedMeters:retracing.retracedMeters,spurCount:retracing.spurCount,retracing};
  }
  if(req.mode==='via'){
   routes.push(await calculate(req.points));
  }else{
-  for(let variant=0;variant<4&&routes.length<2&&attempts<4&&now()-startTime<21000;variant++){
+  const plans=[];
+  for(let variant=0;variant<4;variant++){
    const direction=req.wind==='any'||wind===null?bearing+variant*85:bearing+(variant>1?(variant===2?18:-18):0);
-   let km=req.targetKm,candidate=null;
+   plans.push({points:loopWaypoints(req.points[0],req.targetKm,direction,variant),direction,variant,km:req.targetKm,adjustable:true});
+  }
+  while(plans.length&&attempts<4&&now()-startTime<21000){
+   const plan=plans.shift();
    try{
-    candidate=await calculate(loopWaypoints(req.points[0],km,direction,variant));
-    if(Math.abs(candidate.distanceKm-km)>km*.18&&attempts<4&&now()-startTime<15000){
-     const corrected=km*Math.max(.65,Math.min(1.45,km/candidate.distanceKm));
-     try{const retry=await calculate(loopWaypoints(req.points[0],corrected,direction,variant));
-      if(Math.abs(retry.distanceKm-km)<Math.abs(candidate.distanceKm-km))candidate=retry;
-     }catch(e){lastError=e;}
+    const candidate=await calculate(plan.points);
+    const duplicate=routes.findIndex(r=>sameRoute(r,candidate));
+    if(duplicate<0)routes.push(candidate);
+    else if(loopScore(candidate,req.targetKm)<loopScore(routes[duplicate],req.targetKm))routes[duplicate]=candidate;
+    if(plan.adjustable&&candidate.spurCount){
+     const points=moveWaypointFromSpur(plan.points,candidate.retracing,plan.variant);
+     if(points)plans.unshift({...plan,points,adjustable:false});
+    }else if(plan.adjustable&&Math.abs(candidate.distanceKm-req.targetKm)>req.targetKm*.18){
+     const km=plan.km*Math.max(.65,Math.min(1.45,req.targetKm/candidate.distanceKm));
+     plans.unshift({...plan,km,points:loopWaypoints(req.points[0],km,plan.direction,plan.variant),adjustable:false});
     }
-    if(!routes.some(r=>sameRoute(r,candidate)))routes.push(candidate);
+    if(routes.filter(r=>!r.spurCount&&Math.abs(r.distanceKm-req.targetKm)<=req.targetKm*.18).length>=2)break;
    }catch(e){lastError=e;if(e.rateLimited)break;}
   }
-  routes.sort((a,b)=>Math.abs(a.distanceKm-req.targetKm)-Math.abs(b.distanceKm-req.targetKm));
+  routes.sort((a,b)=>loopScore(a,req.targetKm)-loopScore(b,req.targetKm));
+  routes.splice(2);
   if(routes.some(r=>Math.abs(r.distanceKm-req.targetKm)>req.targetKm*.18))
    warning+=(warning?' ':'')+'De berekende afstand wijkt af van de gewenste afstand.';
  }
  if(!routes.length)throw Error(lastError?.message||'Geen fietsroute gevonden. Kies een ander startpunt of een kortere afstand.');
- return {routes,source,warning,windDirection:wind};
+ if(routes.some(r=>r.retracedMeters>=16))warning+=(warning?' ':'')+'Een route bevat een stuk dat heen en terug over dezelfde weg loopt.';
+ return {routes:routes.map(({retracing,...r})=>r),source,warning,windDirection:wind};
 }
 export function createOutdoorRoutingHandler({verifyIdToken,fetchImpl=fetch,getApiKey=()=>'',now=Date.now}){
  return async request=>{

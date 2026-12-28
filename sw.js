@@ -1,5 +1,7 @@
-const CACHE = 'icsa-shell-v422';
+const CACHE = 'icsa-shell-v423';
 const SHELL = [
+  '/assets/explore-hub.mjs?v=12', '/assets/strava-saved-route-planner.mjs?v=2',
+  '/assets/outdoor-routing-panel.mjs?v=2', '/assets/strava-world-map.mjs?v=2', '/assets/strava-world-map.css?v=2',
   '/assets/spectator-studio.mjs?v=1',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
   '/assets/simulated-france-glandon-fillets.mjs?v=6', '/assets/simulated-france-other-fillets.mjs?v=1',

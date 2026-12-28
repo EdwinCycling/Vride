@@ -1,4 +1,4 @@
-import {mountStravaWorldMap,ensureStravaMapStyles} from './strava-world-map.mjs';
+import {mountStravaWorldMap,ensureStravaMapStyles} from './strava-world-map.mjs?v=2';
 import {decodeStravaPolyline} from './strava-map-geometry.mjs?v=2';
 import {routeGpx} from './outdoor-routing-model.mjs';
 import {estimateUnseenFraction} from './outdoor-route-overlap.mjs';
@@ -77,6 +77,7 @@ export function mountOutdoorRoutingPanel(host,{ownerId,getOwner,request,getKnown
    card.append(pick);
    for(const [name,value] of [['Afstand',fmt(r.distanceKm)+' km'],['Rijtijd',duration(r.durationMinutes)],
     ['Stijging',r.ascentM===null?'Onbekend':fmt(r.ascentM)+' m'],
+    ...(r.retracedMeters>0?[['Heen en terug over dezelfde weg',fmt(r.retracedMeters)+' m']]:[]),
     ...(r.unseen==null?[]:[['Niet nabij geladen ritlijnen',r.unseen+'%']])]){
     const row=el('div');row.append(el('span','',name),el('strong','',value));card.append(row);
    }
@@ -115,7 +116,8 @@ export function mountOutdoorRoutingPanel(host,{ownerId,getOwner,request,getKnown
      else if(history.length){
       for(const r of routes)r.unseen=estimateUnseenFraction(r.coordinates,history);
       if(routes.some(r=>r.unseen===null))overlapWarning='De ritgeschiedenis kon niet volledig worden vergeleken.';
-      routes.sort((a,b)=>(b.unseen??-1)-(a.unseen??-1));
+      const score=r=>(r.unseen??-1)-Math.min(35,(r.retracedMeters||0)/50+(r.retracedMeters?3:0));
+      routes.sort((a,b)=>score(b)-score(a));
      }
     }catch{overlapWarning='De ritgeschiedenis kon niet worden vergeleken.';}
    }

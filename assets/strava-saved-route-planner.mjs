@@ -1,7 +1,7 @@
 import {decodeStravaPolyline} from './strava-map-geometry.mjs?v=2';
-import {mountStravaWorldMap,ensureStravaMapStyles} from './strava-world-map.mjs';
+import {mountStravaWorldMap,ensureStravaMapStyles} from './strava-world-map.mjs?v=2';
 import {redirectToStrava,stravaRouteId} from './strava-saved-routes-client.mjs';
-import {mountOutdoorRoutingPanel} from './outdoor-routing-panel.mjs';
+import {mountOutdoorRoutingPanel} from './outdoor-routing-panel.mjs?v=2';
 
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
 const format=n=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:1}).format(n);

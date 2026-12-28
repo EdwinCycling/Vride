@@ -2,9 +2,9 @@ import {loadLocalLeaflet,MAP_PROVIDERS,validMapPoint} from './geo-basemap.mjs';
 import {mountHeatCanvas} from './strava-heat-canvas.mjs';
 
 export function ensureStravaMapStyles(){
-  if(document.querySelector('link[data-strava-world-map]'))return;
-  const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./strava-world-map.css',import.meta.url).href;
-  link.dataset.stravaWorldMap='true';document.head.append(link);
+  if(document.querySelector('link[data-strava-world-map="2"]'))return;
+  const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./strava-world-map.css?v=2',import.meta.url).href;
+  link.dataset.stravaWorldMap='2';document.head.append(link);
 }
 
 /** A fixed OpenStreetMap base with independent heat and saved-route layers. */

@@ -2,7 +2,7 @@ import {mountOwnerHeatmap} from './owner-heatmap.mjs';
 import {mountOutdoorRouteCreator} from './outdoor-route-creator-panel.mjs';
 import {mountRideWeatherBrowser} from './ride-weather-report-ui.mjs';
 import {createSavedRoutesClient} from './strava-saved-routes-client.mjs';
-import {mountSavedRoutePlanner} from './strava-saved-route-planner.mjs';
+import {mountSavedRoutePlanner} from './strava-saved-route-planner.mjs?v=2';
 import {mountStravaWorldMap} from './strava-world-map.mjs';
 
 // Explore uses the owner's connected Strava feed. No file selection or
