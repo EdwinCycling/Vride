@@ -4498,8 +4498,8 @@ const coastPromenadeModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get
 const coastPromenadeVisual=coastPromenadeModule?.createCoastPromenadeMaterial(THREE,real.terrainOriginEPSG28992)??null;
 const coastNorthRoute=SIM_COAST&&['sim-coast-hoeken-noordwijk','sim-coast-noordwijk-hoeken','sim-coast-scheveningen-noordwijk','sim-coast-noordwijk-scheveningen'].includes(SIM_ROUTE_ID)&&(!testTrainerEnabled||localTestParams?.get('qaCoastNorthCities')!=='off');
 const coastNorthGroundModule=coastNorthRoute?await import('./assets/simulated-coast-north-ground.mjs?v=1'):null;
-const coastNorthGroundVisual=coastNorthGroundModule?.createCoastNorthGround(THREE,real.terrainOriginEPSG28992)??null;
-if(coastNorthGroundVisual){if(testTrainerEnabled)window.vrideCoastNorthGroundQa=()=>coastNorthGroundVisual.stats;addEventListener('pagehide',event=>{if(!event.persisted)coastNorthGroundVisual.dispose();});}
+const coastNorthGroundVisual=coastNorthGroundModule?.createCoastNorthGround(THREE,real.terrainOriginEPSG28992,{mineralYard:testTrainerEnabled&&localTestParams?.get('qaNoordwijkMineralYard')==='on',qaStyle:testTrainerEnabled})??null;
+if(coastNorthGroundVisual){if(testTrainerEnabled){window.vrideCoastNorthGroundQa=()=>coastNorthGroundVisual.stats;window.vrideNoordwijkMineralYardQa=v=>coastNorthGroundVisual.setMineralYard(v);}addEventListener('pagehide',event=>{if(!event.persisted)coastNorthGroundVisual.dispose();});}
 if(testTrainerEnabled&&coastPromenadeVisual)window.vrideCoastPromenadeQa=()=>coastPromenadeVisual.stats;
 if(coastPromenadeVisual)addEventListener('pagehide',event=>{if(!event.persisted)coastPromenadeVisual.dispose();});
 const coastHabitatSurface=coastHabitatModule?.coastHabitatSand({habitat:coastHabitat,grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},heights:H,wet:simulatedSea.wet,baseline:duneCover?.sand??simulatedSea.sand})??null;
