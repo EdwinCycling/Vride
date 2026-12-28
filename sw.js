@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v432';
+const CACHE = 'icsa-shell-v433';
 const SHELL = [
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
@@ -174,11 +174,11 @@ const SHELL = [
   '/assets/generic-fence-panels.mjs?v=1',
   '/assets/world-circuits.js?v=35',
   '/assets/world-circuits.js?v=36',
-  '/assets/world-circuits.js?v=44',
+  '/assets/world-circuits.js?v=45',
   '/assets/hill-junction-trajectory.mjs',
   '/assets/ride-surface.js?v=8',
   '/assets/ride-surface.js?v=10',
-  '/assets/world-route-runtime.js?v=29',
+  '/assets/world-route-runtime.js?v=30',
   '/assets/dry-regional-scenery.js?v=3',
   '/assets/stelvio-road-support.js?v=12',
   '/assets/stelvio-road-support.js?v=13',
@@ -563,7 +563,7 @@ const SHELL = [
   '/assets/strava-fit-original.mjs?v=2',
   '/assets/vendor/fit-file-parser-raw-7.1.0.mjs',
   '/assets/ride-metric-preferences.js?v=1',
-  '/assets/ride-climb-records.js?v=7',
+  '/assets/ride-climb-records.js?v=8',
   '/assets/ride-history-data.js?v=1',
   '/assets/world-atlas-picker.js?v=3',
   '/assets/world-atlas-picker.js?v=4',
@@ -601,7 +601,7 @@ const SHELL = [
   '/assets/world-connector-detours.js?v=4',
   '/assets/world-time-trials.js?v=9',
   '/assets/world-time-trials.js?v=10',
-  '/assets/world-time-trials.js?v=18',
+  '/assets/world-time-trials.js?v=19',
   '/assets/cycling-physics.js?v=4',
   '/assets/vendor/three/0.160.0/build/three.module.js',
   '/assets/vendor/three/0.160.0/examples/jsm/objects/Sky.js',

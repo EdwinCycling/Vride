@@ -1,5 +1,5 @@
 import {expeditionCircuits} from './expedition-routes.mjs?v=3';
-import { createElevationProfileSampler } from './world-route-runtime.js?v=29';
+import { createElevationProfileSampler } from './world-route-runtime.js?v=30';
 import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=49';
 import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
 

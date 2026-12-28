@@ -2201,7 +2201,7 @@ import { createOneKmTrackVisuals, TRACK_SURFACE_WIDTH_METERS } from './assets/on
 import { mountTrackLapHud, renderOneKmTrackPreview } from './assets/track-lap-ui.js';
 import { createOutsideWeather,normalizeOutsidePreference,OUTSIDE_WEATHER_SOURCE } from './assets/outside-weather.mjs';
 import { warmupPlan,formatWarmupFinish,warmupLabel,warmupMetric,createWarmupCadencePhase,validWarmupCadence,warmupCadenceFreshnessMs,createWarmupPowerGate } from './assets/warmup-cockpit.mjs?v=4';
-import { getPienzaClimbs, getConnectorClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=7';
+import { getPienzaClimbs, getConnectorClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=8';
 import { mountClimbEventHud } from './assets/climb-event-ui.js?v=4';
 import { summarizeClimbTelemetry, resolveClimbResultMetrics, routeMapZoom, routeMapScale, climbHeightGained } from './assets/climb-telemetry.mjs?v=3';
 import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGroundSampler } from './assets/mountain-pass.js?v=2';
@@ -2225,7 +2225,7 @@ import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState } from 
 import { isTimedWorldTrial } from './assets/time-trial-support.mjs?v=1';
 import { quickPacerMarkup, readQuickPacers, changeQuickPacers } from './assets/quick-pacers.mjs?v=1';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=6';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=44';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=45';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=2';
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=7';
 import { patchSimulatedNorthSeaColor } from './assets/simulated-coast-sea-color.mjs?v=1';
@@ -2838,11 +2838,11 @@ function harmonizeWorldRouteElevations(graph) {
 let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=49');
-  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=29');
+  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=30');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=25');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
-  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=18');
+  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=19');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
   // Use the same centripetal curves as the original LiDAR course renderer.
   // The runtime, pavement mesh and terrain clearance now share this one road line.
@@ -11101,7 +11101,7 @@ async function openTimeTrialDialog() {
   try {
     const [map, geometry, catalog] = await Promise.all([
       import('./assets/world-map-graph.js?v=49'), import('./assets/world-route-geometry.js?v=25'),
-      import('./assets/world-time-trials.js?v=18')
+      import('./assets/world-time-trials.js?v=19')
     ]);
     worldTimeTrialModule = catalog;
     const graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);
@@ -11318,7 +11318,7 @@ if(!WORLD_ATLAS_SELECTION_ENABLED){const legacyAtlasCard=document.querySelector(
 async function openWorldMapDialog({renderOnly=false}={}) {
   if(!renderOnly&&!WORLD_ATLAS_SELECTION_ENABLED)return openRouteLibrary(currentLibrarySelection());
   worldMapUi ||= await import('./assets/world-map-graph.js?v=49');
-  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=29');
+  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=30');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
   const routeSelect=$('worldCircuitSelect');
@@ -12447,7 +12447,7 @@ async function getLibraryRoutes() {
   const [map,data,gardena,trials,gardenaGeometry]=await Promise.all([
     import('./assets/world-map-graph.js?v=49'), import('./assets/route-library-data.mjs?v=16'),
 
-    import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=18'), import('./assets/gardena/road-spline.mjs?v=2')
+    import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=19'), import('./assets/gardena/road-spline.mjs?v=2')
   ]);
   worldTimeTrialModule ||= trials;
   const graph=map.WORLD_MAP_GRAPH;
@@ -12518,7 +12518,7 @@ function appendPersonalLibraryTrial(trial,graph,data){
 async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
   const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=49'),
-    import('./assets/world-route-geometry.js?v=25'),import('./assets/world-time-trials.js?v=18'),import('./assets/route-library-data.mjs?v=16')]);
+    import('./assets/world-route-geometry.js?v=25'),import('./assets/world-time-trials.js?v=19'),import('./assets/route-library-data.mjs?v=16')]);
   if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);}
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);
@@ -12574,7 +12574,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
     routeCards.forEach(c=>c.classList.remove('selected'));$('startRide').textContent=startRideLabel(!!bike.dev);
     await showRouteDetails(selectedRoute);
   } else if (route.originKey==='world-mountain' || (route.originKey==='time-trial' && route.type==='time-trial')){
-    const catalog=await import('./assets/world-time-trials.js?v=18');
+    const catalog=await import('./assets/world-time-trials.js?v=19');
     const trial=catalog.WORLD_TIME_TRIALS.find(r=>r.id===route.id)??(generatedPersonalTrial?.id===route.id?generatedPersonalTrial:null);if(!trial)return;
     selectedTimeTrial=trial;selectedTimeTrialId=trial.id;selectedTimeTrialTimed=options.timeTrial===true&&route.type!=='time-trial';selectedRoute='time-trial';selectedSimulation=null;
     routeCards.forEach(card=>card.classList.toggle('selected',card.dataset.route==='time-trial'));
