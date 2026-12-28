@@ -37,4 +37,8 @@ test('surface, canopy and snow shader hooks compose',()=>{
  assert.ok(s.fragmentShader.includes('uExpSoil')&&s.fragmentShader.includes('uWinterDepth'));
  assert.ok(m.customProgramCacheKey().includes('winter'));
  const c=installCanopyLight(mat()),cs=shader();c.onBeforeCompile(cs);assert.ok(cs.vertexShader.includes('instanceMatrix'));
+ const bank=installExpeditionSurface(T,mat(),'fjord-frost','bank'),bs=shader();bank.onBeforeCompile(bs);
+ const cliff=installExpeditionSurface(T,mat(),'fjord-frost','cliff'),ks=shader();cliff.onBeforeCompile(ks);
+ assert.equal(bs.uniforms.uExpRock,undefined);assert.ok(ks.uniforms.uExpRock);
+ assert.ok(!bs.fragmentShader.includes('vec3 granite='));assert.ok(ks.fragmentShader.includes('vec3 granite='));
 });

@@ -23,6 +23,7 @@ export function createFjord(T,group,sample,renderer) {
   }
   const landMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide});
   const cliffMat=installExpeditionSurface(T,landMat.clone(),'fjord-frost','cliff');
+  const bankMat=installExpeditionSurface(T,landMat.clone(),'fjord-frost','bank');
   const obj=new T.Object3D();
   function geometry(pos,col,idx){
     const g=new T.BufferGeometry();
@@ -77,7 +78,7 @@ export function createFjord(T,group,sample,renderer) {
         if(i&&j%6)idx.push(j-7,j-1,j,j-7,j,j-6);
       }
     }
-    const bank=new T.Mesh(geometry(pos,col,idx),cliffMat);bank.receiveShadow=true;root.add(bank);
+    const bank=new T.Mesh(geometry(pos,col,idx),bankMat);bank.receiveShadow=true;root.add(bank);
   }
   // Snow-covered spruce with irregular, drooping boughs and white upper surfaces.
   function spruce(seed,short=false){

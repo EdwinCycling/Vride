@@ -2844,7 +2844,7 @@ if (WORLD_ROUTE) {
   const launchId=courseParams.get('route')||(!courseParams.has('start')&&!courseParams.has('trial')?worldRouteChoice.routeId:null);
   const selectedEdges=WORLD_CIRCUITS.find(c=>c.id===launchId)?.edges??[];
   expeditionId=graphSource.segments.find(seg=>seg.expedition&&selectedEdges.includes(seg.id))?.id;
-  if(expeditionId)expeditionModule=await import('./assets/expedition-scene.mjs?v=2');
+  if(expeditionId)expeditionModule=await import('./assets/expedition-scene.mjs?v=3');
   // Keep the original coastline and junction fans intact for unrelated rides.
   worldRouteGraph = worldRouteGeometryModule.buildWorldRouteGeometry({...graphSource,
     segments:graphSource.segments.filter(seg=>!seg.expedition||seg.id===expeditionId)});
