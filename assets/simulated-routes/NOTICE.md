@@ -362,3 +362,7 @@ total climb reflects the corrected modeled course profile.
   and https://geoservices.ign.fr/lidarhd
 - OpenStreetMap contributors: https://www.openstreetmap.org/copyright
 - Public source packets and exact hashes: `../d1091-public-manifest.json`.
+
+### Lower Passo Pordoi modeled source terrain and virtual profile (28 December 2026)
+
+Provincia Autonoma di Trento / Servizio Geologico, historical PAT LiDAR bare-ground DTM at 0.5 m, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Four public ground-raster tile identifiers and SHA-256 digests in `assets/simulated-sella-lower-pordoi-source.mjs`; reprojected EPSG:32632 to the virtual EPSG:25832-aligned local origin, bilinearly sampled and quantized to a 2 m derived source grid. The bounded 590 m virtual road model uses historical at-grade ground/pavement-control hypotheses and independent PAT ground, not a certified current road-deck survey. Source shape, modeled path and shoulder support restricted to the verified corridor; manual sky-gallery ambiguity outside it remains unchanged. The 21 exact related virtual routes retain their distance and horizontal alignment; corrected climb profiles and categories are virtual. No original point cloud, raster files, private user data, current road-condition or source endorsement claims. Full methodology: `docs/lower-pordoi-model-source-20261228.md`.
