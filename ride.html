@@ -11544,10 +11544,13 @@ function selectWorldStart(startId) {
 }
 function saveWorldMapChoice({prepare=true}={}) {
   worldMapDirection = document.querySelector('input[name="worldDirection"]:checked')?.value || 'forward';
-  const selected = worldMapUi?.WORLD_MAP_START_OPTIONS.find(point => point.id === worldMapStartId);
-  if (!selected) return false;
   const selectedCircuit=WORLD_CIRCUITS.find(route=>route.id===worldMapCircuitId);
   const circuit=selectedCircuit && isWorldCircuit(worldMapUi.WORLD_MAP_GRAPH, selectedCircuit) ? selectedCircuit : null;
+  // Fixed circuits can start at any validated graph node, including an expedition fork.
+  // Free ride selection remains restricted to its explicit start-point list.
+  const fixedStart=circuit?worldMapUi.WORLD_MAP_GRAPH.nodes.find(node=>node.id===circuit.start):null;
+  const selected = worldMapUi?.WORLD_MAP_START_OPTIONS.find(point => point.id === (circuit?.start??worldMapStartId)) ?? (fixedStart?{id:fixedStart.id,label:fixedStart.name??fixedStart.id}:null);
+  if (!selected) return false;
   if(circuit) { worldMapDirection='forward'; commitCircuitGoal($('worldLapGoalPicker').querySelector('[data-lap-goal]')); }
   worldRaceEnabled = !!circuit && $('worldRaceEnabled').checked;
   worldRaceDifficulty = ['below', 'around', 'above'].includes($('worldRaceDifficulty').value) ? $('worldRaceDifficulty').value : 'around';

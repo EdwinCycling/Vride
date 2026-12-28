@@ -377,3 +377,12 @@ test('temporary atlas picker pause guards user entry and preserves internal WORL
  assert.match(library,/case 'map':if\(!allowWorldMap\)break/);
  assert.match(ride,/id="worldMapDialog"/);
 });
+
+
+test('a fixed expedition can prepare from its graph fork without making every node a free start',async()=>{
+ const {WORLD_MAP_GRAPH,WORLD_MAP_START_OPTIONS}=await import('../assets/world-map-graph.js');const {WORLD_CIRCUITS,isWorldCircuit}=await import('../assets/world-circuits.js');
+ const {readFileSync}=await import('node:fs');const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+ for(const id of ['coral-passage','emerald-canopy','fjord-frost']){const route=WORLD_CIRCUITS.find(r=>r.id===id);assert(isWorldCircuit(WORLD_MAP_GRAPH,route));assert(WORLD_MAP_GRAPH.nodes.some(n=>n.id===route.start));assert(!WORLD_MAP_START_OPTIONS.some(n=>n.id===route.start));}
+ assert.match(ride,/fixedStart=circuit\?worldMapUi\.WORLD_MAP_GRAPH\.nodes\.find/);
+ assert.match(ride,/circuit\?\.start\?\?worldMapStartId/);
+});
