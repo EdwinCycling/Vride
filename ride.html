@@ -9780,7 +9780,7 @@ function startStravaSync(selection){
   const task=stravaSync.run({manual:true,...selection}).finally(()=>{syncButton('run').disabled=false;renderStravaHome();});
   renderStravaHome();return task;
 }
-function openStravaSyncDialog(){const dialog=$('stravaSyncDialog');fillStravaDialogYears();renderStravaHome();if(!stravaAutoSync.isRunning())void stravaAutoSync.refreshCoverage?.();window.dispatchEvent(new CustomEvent('vride-archive-changed'));if(!dialog.open)dialog.showModal();}
+function openStravaSyncDialog(){const dialog=$('stravaSyncDialog');fillStravaDialogYears();renderStravaHome();if(!stravaAutoSync.isRunning())void stravaAutoSync.refreshCoverage?.();if(!dialog.open)dialog.showModal();}
 $('stravaHomeTile').addEventListener('click',event=>{if(event.target.closest('#stravaHomeSync'))return;openStravaSyncDialog();});
 $('stravaHomeTile').addEventListener('keydown',event=>{if(event.target!==event.currentTarget||(event.key!=='Enter'&&event.key!==' '))return;event.preventDefault();openStravaSyncDialog();});
 $('stravaHomeSync').addEventListener('click',event=>{
