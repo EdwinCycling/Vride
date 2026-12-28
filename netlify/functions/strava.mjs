@@ -4,6 +4,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { createHash, randomUUID } from 'node:crypto';
 import { createStravaHandler, uploadPreviewActivityId } from './strava/core.mjs';
 import { getRedirectUri } from './strava/oauthHelpers.mjs';
+import { readOwnerVirtualMapEntry } from './strava/virtual-map-owner.mjs';
 import { createEnrichmentStore } from './strava/enrichment.mjs';
 
 let appPromise;
@@ -41,6 +42,7 @@ export function createStore(db) {
     createHash('sha256').update(`${uid}\0${id}`).digest('hex'));
   return {
     ...createEnrichmentStore(db, userRef),
+    async getNativeVirtualMapTcx(uid,id){return readOwnerVirtualMapEntry(userRef,uid,id);},
     async getState(id) {
       const snapshot = await stateRef(id).get();
       if (!snapshot.exists) return null;

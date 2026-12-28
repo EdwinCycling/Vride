@@ -1882,7 +1882,7 @@
         </div></div>
       </section>
       <section class="settings-tab-panel" id="panelExport" role="tabpanel" aria-labelledby="tabExport" data-settings-panel="export" hidden>
-        <div class="settings-grid"><div class="settings-group"><h3>Save ride files</h3><p class="device-note">Choose where TCX and imported-route GPX files should be saved.</p><button id="chooseExportFolder" type="button">Choose export folder</button><label><input id="autoExportActivities" type="checkbox"> Automatically export after each ride</label><label><input id="autoSyncStrava" type="checkbox"> Automatically upload saved rides to Strava</label><p class="device-note">Connect Strava from Account and allow activity uploads. Automatic sync is off by default.</p><p class="device-note" id="exportFolderStatus">Browser download is used unless you choose a folder in a supported browser.</p></div></div>
+        <div class="settings-grid"><div class="settings-group"><h3>Save ride files</h3><p class="device-note">Choose where TCX and imported-route GPX files should be saved.</p><button id="chooseExportFolder" type="button">Choose export folder</button><label><input id="autoExportActivities" type="checkbox"> Automatically export after each ride</label><label><input id="autoSyncStrava" type="checkbox"> Automatically upload saved rides to Strava</label><label><input id="stravaVirtualMap" type="checkbox"> Show virtual ride map on Strava (Sahara)</label><p class="device-note">Native virtual rides with a complete recorded trace only. Map coordinates are simulated in the Libyan Sahara, not your actual location. Real GPS, imported rides and ordinary exports are unchanged.</p><p class="device-note">Connect Strava from Account and allow activity uploads. Automatic sync is off by default.</p><p class="device-note" id="exportFolderStatus">Browser download is used unless you choose a folder in a supported browser.</p></div></div>
       </section>
     </div>
     <dialog id="settingHelpDialog" class="setting-help-dialog" aria-labelledby="settingHelpTitle"><h3 id="settingHelpTitle"></h3><p id="settingHelpText"></p><form method="dialog"><button data-i18n="Close">Close</button></form></dialog>
@@ -2144,7 +2144,7 @@ import { buildStelvioLimestoneMask, patchStelvioLimestone } from './assets/stelv
 import { sampleSmoothTerrain, blendSmoothTerrain, patchWorldTerrainCut } from './assets/world-terrain-smoothing.mjs?v=1';
 import { planAlpineGroves } from './assets/alpine-woodland.mjs?v=1';
 import { planRegionalWoodland, planRegionalFieldMargins } from './assets/regional-woodland.mjs?v=2';
-import { SAHARA_VIRTUAL_ROUTE, saharaVirtualOffset, stravaSaharaPayload } from './assets/strava-sahara.js?v=1';
+import { stravaSaharaPayload, nativeVirtualRide, createVirtualTraceRecorder, virtualMapAllowed, persistNativeWithOptionalTrace } from './assets/strava-sahara.js?v=2';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
 import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=12';
 import { createStravaAutoSync, createIdbAutoStore, createDurableAutoStore, createCloudEnrichmentClient, enrichmentBreakdown, enrichmentTileLine } from './assets/strava-auto-sync.mjs?v=7';
@@ -2793,10 +2793,11 @@ let WORLD_MAP_MODULE = null, worldTimeTrialModule = null, worldRouteRuntimeModul
 let expeditionId,expeditionModule,updateExpedition,worldOcean,insideReef=false;
 let expeditionIds=new Set();
 const selectedWorldItinerary = () => worldSelectedTrial || worldSelectedCircuit;
-function sampleSaharaStravaOffset(activity){
-  if(activity?.stravaVirtualRoute !== SAHARA_VIRTUAL_ROUTE || !worldRouteRuntime) return {};
-  const offset=saharaVirtualOffset(worldRouteRuntime.getState().position,worldRouteRuntime.sampleAt(0));
-  return offset ? {virtualSaharaOffset:offset} : {};
+let virtualSaharaRecorder=null;
+function recordVirtualPose(sample) {
+  if(!virtualSaharaRecorder)return;
+  const position=WORLD_ROUTE?worldRouteRuntime?.getState().position:at(st.s,mkPose()).p;
+  virtualSaharaRecorder.add(sample,position);
 }
 function harmonizeWorldRouteElevations(graph) {
   const profiles = new Map(), nodeHeights = new Map(graph.nodes.map(node => [node.id, { sum: 0, count: 0, node }]));
@@ -10756,11 +10757,12 @@ setInterval(() => {
   telemetry.live.speed = st.v * 3.6;
   if (telemetry.sources.cadence === 'Cycling Power crank' && now - (telemetry.crankMeasuredAt ?? now) > 3200) telemetry.live.cadence = 0;
   telemetry.live.grade = QA_SELLA&&!gradeSourceKnown?null:grade;
-  if (window.icsaActivity && !window.icsaActivity.paused) telemetry.samples.push({
-    time: now, elapsed: window.icsaElapsed?.() ?? 0, distanceMeters: st.dist, power: telemetry.live.power, speed: telemetry.live.speed, cadence: telemetry.live.cadence,
-    heartRate: measuredHeart, grade: telemetry.live.grade, elevation: telemetry.live.elevation,
-    ...sampleSaharaStravaOffset(window.icsaActivity)
-  });
+  if (window.icsaActivity && !window.icsaActivity.paused) {
+    const sample={time:now,elapsed:window.icsaElapsed?.()??0,distanceMeters:st.dist,power:telemetry.live.power,speed:telemetry.live.speed,cadence:telemetry.live.cadence,
+      heartRate:measuredHeart,grade:telemetry.live.grade,elevation:telemetry.live.elevation};
+    telemetry.samples.push(sample);
+    recordVirtualPose(sample);
+  }
   if (telemetry.samples.length > 7200) telemetry.samples.splice(0, telemetry.samples.length - 7200);
   updateMetricValues();
   updateDeviceInventory();
@@ -13871,7 +13873,11 @@ let updateAutomaticRidePause=()=>{};
       gpxLoop: COURSE === 'custom' && !SIM_ROUTE && !!LOOP_ROUTE,
       ...(SIM_ROUTE ? {simulatedRouteId:SIM_ROUTE_ID,...(real.simulation.geometryRevision?{simulatedRouteRevision:real.simulation.geometryRevision}:{})} : {})
     };
-    if (WORLD_ROUTE && selectedWorldItinerary()?.id === 'sahara') activity.stravaVirtualRoute = SAHARA_VIRTUAL_ROUTE;
+    virtualSaharaRecorder=null;
+    const mapOwner=window.vrideAccountUid;
+    if(!PRIVATE_SOURCE_QA&&window.vrideCloudStatus?.state==='ready'&&virtualMapAllowed(exportPrefs(),mapOwner)&&nativeVirtualRide(activity)&&!(COURSE==='custom'&&!SIM_ROUTE)){
+      virtualSaharaRecorder=createVirtualTraceRecorder({owner:mapOwner,rideId:activity.id,startedAt:activity.startedAt});
+    }
     if (worldSelectedTrial && !worldSelectedTrial.mountainRoute) activity.timeTrial = {
       routeId: worldSelectedTrial.id, routeName: worldSelectedTrial.name, category: worldSelectedTrial.category, status: 'running',
       distanceMeters: worldSelectedTrial.distanceMeters, ascentMeters: worldSelectedTrial.ascentMeters,
@@ -14000,21 +14006,24 @@ let updateAutomaticRidePause=()=>{};
     activity.rideEnergy={covered:log.covered,paired:log.paired,zones:log.zones};
     activity.samples = telemetry.samples.filter((_, index) => index % 5 === 0).slice(-2500).map(sample => ({
       elapsed:sample.elapsed, distanceMeters:sample.distanceMeters, power:sample.power, speed:sample.speed,
-      cadence:sample.cadence, heartRate:sample.heartRate, grade:sample.grade, elevation:sample.elevation,
-      ...(sample.virtualSaharaOffset ? {virtualSaharaOffset:sample.virtualSaharaOffset} : {})
+      cadence:sample.cadence, heartRate:sample.heartRate, grade:sample.grade, elevation:sample.elevation
     }));
     if (activity.timeTrial?.status === 'finished') activity.samples.push({ elapsed:activity.timeTrial.finishTimeSeconds, distanceMeters:activity.timeTrial.distanceMeters, power:telemetry.live.power, speed:telemetry.live.speed, cadence:telemetry.live.cadence, heartRate:telemetry.live.heartRate, grade, elevation:telemetry.live.elevation });
+    if(save&&virtualMapAllowed(exportPrefs(),window.vrideAccountUid)){
+      const trace=virtualSaharaRecorder?.finish(window.vrideAccountUid);
+      if(trace)activity.virtualSaharaTrace=trace;
+    }
     const finalNativeEvidence=nativeEvidenceCapture.take(activity.id,save,segment);
     if (finalNativeEvidence) activity.nativeMeasurementExpected=true;
     if (save) {
       activities.push(activity);
-      if (persist()) renderActivityHistory();
+      if (persistNativeWithOptionalTrace({activity,activities,persist})) renderActivityHistory();
       else { activities.pop(); save = false; }
     }
     if(!PRIVATE_SOURCE_QA){try { localStorage.removeItem(ACTIVE_KEY); } catch {}}
     const done = activity;
     traceRide('ride-ended',{saved:save,elapsed:done.durationSeconds});
-    activeLapStop = null; activity = null; window.icsaActivity = null; setLiveRideHudActive(false); window.vrideCompleteTimeTrial = null; companionRideEnded = true; stopPacerSession();
+    activeLapStop = null; activity = null; virtualSaharaRecorder=null; window.icsaActivity = null; setLiveRideHudActive(false); window.vrideCompleteTimeTrial = null; companionRideEnded = true; stopPacerSession();
     updateRideActionLabels();
     updateRouteStartPrompt();
     $('cameraMode').hidden = true;
@@ -14111,7 +14120,14 @@ let updateAutomaticRidePause=()=>{};
     const button=$('syncStrava'), status=$('stravaSyncStatus'), isCurrent=()=>activityResult?.id===a.id;
     if (isCurrent()) { button.disabled=true; status.textContent='Uploading to Strava…'; }
     try {
-      const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(stravaSaharaPayload(a,tcx(a)))});
+      const owner=window.vrideAccountUid,prefs=exportPrefs(),payload=stravaSaharaPayload(a,tcx(a),{owner,prefs});
+      const mapUnavailable=virtualMapAllowed(prefs,owner)&&nativeVirtualRide(a)&&!payload.virtualRoute;
+      if(payload.virtualRoute){
+        const synced=await window.vrideFlushCloudStorage?.([ACTIVITY_KEY,'icsa-export-preferences']);
+        if(owner!==window.vrideAccountUid||window.vrideFirebaseAuth?.auth?.currentUser?.uid!==owner||!synced?.ok||!virtualMapAllowed(exportPrefs(),owner))throw Error('Cloud save or virtual map consent could not be verified. Retry after sync.');
+      }
+      if(owner!==window.vrideAccountUid)throw Error('Account changed; upload stopped.');
+      const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       let result=await response.json(); if(!response.ok) throw new Error(result.error || 'Upload failed');
       for(let attempt=0; attempt<10 && result.uploadId && !result.activityId && !result.error; attempt++) {
         if(isCurrent()) status.textContent='Strava is processing the ride…';
@@ -14119,7 +14135,7 @@ let updateAutomaticRidePause=()=>{};
         const check=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/upload-status?id='+encodeURIComponent(a.id));
         result=await check.json(); if(!check.ok) throw new Error(result.error || 'Could not check upload');
       }
-      if(isCurrent()) status.textContent=result.error ? `Strava: ${result.error}` : result.activityId ? 'Ride uploaded to Strava.' : result.uploadId ? 'Strava is still processing. Use Upload to Strava to check again.' : result.status === 'unknown' ? 'Upload status unknown; check Strava before trying again.' : 'Upload is being submitted.';
+      if(isCurrent()) status.textContent=result.error ? `Strava: ${result.error}` : result.activityId ? (mapUnavailable?'Ride uploaded to Strava without a map: a complete virtual route trace is unavailable.':'Ride uploaded to Strava.') : result.uploadId ? 'Strava is still processing. Use Upload to Strava to check again.' : result.status === 'unknown' ? 'Upload status unknown; check Strava before trying again.' : 'Upload is being submitted.';
     } catch(error) { if(isCurrent()) status.textContent=`Strava: ${error.message}`; }
     finally { if(isCurrent()) button.disabled=false; }
   }
@@ -14142,9 +14158,14 @@ let updateAutomaticRidePause=()=>{};
     else if(readAtlasStandalone(location.search)?.id===selectedAtlasStandalone) openWorldMapDialog().catch(error=>console.warn('Could not reopen the route atlas.',error));
   });
   $('chooseExportFolder').onclick=async()=>{try{if(!window.showDirectoryPicker)throw new Error('Folder access is not supported in this browser. Downloads remain available.');const handle=await window.showDirectoryPicker({mode:'readwrite'});await setFolder(handle);$('exportFolderStatus').textContent=`Export folder selected: ${handle.name}`;}catch(err){if(err.name!=='AbortError')$('exportFolderStatus').textContent=err.message}};
-  const prefs=exportPrefs();$('autoSyncStrava').checked=!!prefs.stravaAutomatic;$('autoSyncStrava').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),stravaAutomatic:e.target.checked}));};$('autoExportActivities').checked=!!prefs.automatic;$('autoExportActivities').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),automatic:e.target.checked}));};
+  const prefs=exportPrefs();
+  const refreshVirtualMapPreference=()=>{const owner=window.vrideAccountUid,ready=window.vrideCloudStatus?.state==='ready';$('stravaVirtualMap').disabled=!owner||!ready;$('stravaVirtualMap').checked=!!ready&&virtualMapAllowed(exportPrefs(),owner);};
+  $('stravaVirtualMap').onchange=e=>{const owner=window.vrideAccountUid;if(!owner||window.vrideCloudStatus?.state!=='ready'){refreshVirtualMapPreference();return;}localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),stravaVirtualMap:e.target.checked,stravaVirtualMapOwner:owner}));};
+  window.addEventListener('vride-auth-state-changing',()=>{virtualSaharaRecorder=null;$('stravaVirtualMap').checked=false;$('stravaVirtualMap').disabled=true;});
+  window.addEventListener('vride-cloud-status',refreshVirtualMapPreference);refreshVirtualMapPreference();
+  $('autoSyncStrava').checked=!!prefs.stravaAutomatic;$('autoSyncStrava').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),stravaAutomatic:e.target.checked}));};$('autoExportActivities').checked=!!prefs.automatic;$('autoExportActivities').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),automatic:e.target.checked}));};
   getFolder().then(handle=>{if(handle)$('exportFolderStatus').textContent=`Export folder selected: ${handle.name} (permission may need renewal)`}).catch(()=>{});
-  setInterval(()=>{if(!activity||activity.openCourseFinished)return;const checkpointAt=performance.now();snap();if(!activity.paused){const now=performance.now(),running=elapsed+(now-segment)/1000;activity.samples=telemetry.samples.filter((_,i)=>i%5===0).slice(-2500).map(x=>({elapsed:Math.max(0,Math.round(x.elapsed||0)),distanceMeters:Math.round(x.distanceMeters||0),power:x.power,speed:x.speed,cadence:x.cadence,heartRate:x.heartRate,grade:x.grade,...(x.virtualSaharaOffset?{virtualSaharaOffset:x.virtualSaharaOffset,elevation:x.elevation}:{})}));activity.durationSeconds=running;if(!PRIVATE_SOURCE_QA){try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}}framePacing.snapshot(checkpointAt,performance.now());}},5000);
+  setInterval(()=>{if(!activity||activity.openCourseFinished)return;const checkpointAt=performance.now();snap();if(!activity.paused){const now=performance.now(),running=elapsed+(now-segment)/1000;activity.samples=telemetry.samples.filter((_,i)=>i%5===0).slice(-2500).map(x=>({elapsed:Math.max(0,Math.round(x.elapsed||0)),distanceMeters:Math.round(x.distanceMeters||0),power:x.power,speed:x.speed,cadence:x.cadence,heartRate:x.heartRate,grade:x.grade,}));activity.durationSeconds=running;if(!PRIVATE_SOURCE_QA){try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}}framePacing.snapshot(checkpointAt,performance.now());}},5000);
   addEventListener('pagehide',snap);
   window.icsaElapsed=()=>elapsed+(activity&&!activity.paused?(performance.now()-segment)/1000:0);
   window.vrideCompanionGetSnapshot = () => {

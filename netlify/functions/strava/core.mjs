@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { SAHARA_VIRTUAL_ROUTE, validSaharaTcx,ordinaryTcxHasCoordinates } from '../../../assets/strava-sahara.js';
 import { createSyncPageHandler, SYNC_CONSENT, StravaRevokedError, parseStravaJson, planApiRide } from './sync.mjs';
 import { isAllowedRequestOrigin, needsTokenRefresh } from './oauthHelpers.mjs';
 import { fetchStravaActivityDetailAndStreams, sanitizeStravaStreams, extractRateLimits } from './stravaApi.mjs';
@@ -466,6 +467,15 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       }
       const scope = (await store.getConnection(uid))?.scope || '';
       if (!scope.split(/[ ,]+/).includes('activity:write')) return json({ error: 'Connect Strava and allow activity uploads first.' }, 400);
+      const mappedSahara = virtualRoute===SAHARA_VIRTUAL_ROUTE;
+      if (mappedSahara) {
+        if(!validSaharaTcx(tcx,virtualRoute)||typeof store.getNativeVirtualMapTcx!=='function')
+          return json({error:'Invalid projected virtual route.'},400);
+        const ownerTcx=await store.getNativeVirtualMapTcx(uid,id);
+        if(!ownerTcx||ownerTcx!==tcx)return json({error:'Saved owner virtual trace or map permission could not be verified. Wait for cloud save and retry.'},403);
+      } else if(virtualRoute!==undefined||ordinaryTcxHasCoordinates(tcx)) {
+        return json({error:'Unexpected or unverified coordinates in native ride export.'},400);
+      }
       const prior = await store.getUpload(uid, id);
       if (prior) return json(prior);
       const reservation = await store.reserveUpload(uid, id, { status: 'submitting', createdAt: now() });
@@ -479,8 +489,7 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       const form = new FormData();
       form.set('file', new Blob([tcx], { type: 'application/vnd.garmin.tcx+xml' }), 'ride.tcx');
       form.set('data_type', 'tcx'); form.set('sport_type', 'VirtualRide');
-      const mappedSahara = virtualRoute === 'sahara-dunes-v1' && (tcx.match(/<Position><LatitudeDegrees>/g)?.length || 0) >= 2;
-      if (mappedSahara) form.set('description', 'vRide Sahara Dunes. Virtual route; map coordinates are simulated, not the rider\'s physical location.');
+      if (mappedSahara) form.set('description', 'vRide virtual route (Sahara map projection). Map coordinates are simulated, not the rider\'s physical location. Not an outdoor activity.');
       else form.set('trainer', '1');
       form.set('external_id', `vride-${uid}-${id}`); form.set('name', String(name || 'VRide').slice(0, 120));
       let response;

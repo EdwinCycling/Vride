@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v419';
+const CACHE = 'icsa-shell-v420';
 const SHELL = [
   '/assets/spectator-studio.mjs?v=1',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
@@ -466,7 +466,7 @@ const SHELL = [
   '/assets/ride-settlement-kit.js?v=15',
   '/assets/settlement-architecture-variation.js?v=2',
   '/assets/borderlands-masonry.webp',
-  '/assets/strava-sahara.js?v=1',
+  '/assets/strava-sahara.js?v=2',
   '/assets/strava-preview.js?v=3',
   '/assets/strava-preview.js?v=4',
   '/assets/owner-original-import-job.mjs?v=1',

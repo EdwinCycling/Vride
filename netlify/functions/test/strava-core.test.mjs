@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { createVirtualTraceRecorder,mappedTcxFromRide,SAHARA_VIRTUAL_ROUTE } from '../../../assets/strava-sahara.js';
 import { createStravaHandler, STATE_TTL_MS, validTcx } from '../strava/core.mjs';
 
 const config = { clientId: '12345', clientSecret: 'test-secret',
@@ -144,23 +145,31 @@ test('a denied OAuth callback redirects without connecting an account', async ()
 });
 
 
-test('mapped Sahara TCX is sent as VirtualRide, without the indoor flag that hides maps', async () => {
-  const store = createStore();
-  store.connections.set('firebase-user-1', { accessToken:'token',expiresAt:2_000_000_000,scope:'activity:write' });
+test('mapped Sahara TCX requires exact verified owner trace, no indoor flag, no mixed GPS or legacy marker', async () => {
+  const store=createStore(),owner='firebase-user-1',id='ride-1798459200000',startedAt=new Date(Number(id.slice(5))).toISOString();
+  store.connections.set(owner,{accessToken:'token',expiresAt:2_000_000_000,scope:'activity:write'});
+  const trace=createVirtualTraceRecorder({owner,rideId:id,startedAt});
+  trace.add({elapsed:0,distanceMeters:0,power:200},{x:0,z:0});trace.add({elapsed:5,distanceMeters:100,power:200},{x:100,z:0});
+  const native={id,startedAt,endedAt:new Date(Date.parse(startedAt)+5000).toISOString(),durationSeconds:5,distanceMeters:100,virtualSaharaTrace:trace.finish(owner)};
+  const mappedTcx=mappedTcxFromRide(native,owner);assert(mappedTcx);
+  const ownershipChecks=[];store.getNativeVirtualMapTcx=async(uid,rideId)=>{ownershipChecks.push([uid,rideId]);return uid===owner&&rideId===id?mappedTcx:null;};
   const calls=[];
-  const handler=createStravaHandler({verifyIdToken:auth,store,config,now:()=>1_700_000_000_000,fetchImpl:async(url,{body})=>{
-    calls.push({url,body});return Response.json({id:calls.length,status:'Processing'});
-  }});
-  const trackPoint='<Trackpoint><Position><LatitudeDegrees>31.10</LatitudeDegrees><LongitudeDegrees>-3.97</LongitudeDegrees></Position></Trackpoint>';
-  const mappedTcx=tcx.replace('</TrainingCenterDatabase>',trackPoint.repeat(2)+'</TrainingCenterDatabase>');
-  const upload=(id,xml,virtualRoute)=>handler(request('upload',{method:'POST',token:'valid',body:{id,tcx:xml,virtualRoute}}));
-  assert.equal((await upload('ride-sahara', mappedTcx, 'sahara-dunes-v1')).status,200);
-  assert.equal((await upload('ride-old', tcx, 'sahara-dunes-v1')).status,200);
+  const handler=createStravaHandler({verifyIdToken:auth,store,config,now:()=>1_700_000_000_000,fetchImpl:async(url,{body})=>{calls.push({url,body});return Response.json({id:calls.length,status:'Processing'});}});
+  const upload=(rideId,xml,virtualRoute)=>handler(request('upload',{method:'POST',token:'valid',body:{id:rideId,tcx:xml,...(virtualRoute===undefined?{}:{virtualRoute})}}));
+  const raw='<Position> <LatitudeDegrees>52</LatitudeDegrees><LongitudeDegrees>4</LongitudeDegrees></Position>';
+  assert.equal((await upload(id,mappedTcx.replace('</Trackpoint>',raw+'</Trackpoint>'),SAHARA_VIRTUAL_ROUTE)).status,400);
+  assert.equal((await upload(id,mappedTcx,'sahara-dunes-v1')).status,400);
+  assert.equal((await upload(id,mappedTcx)).status,400);
+  assert.equal((await upload('ride-1798459200001',mappedTcx,SAHARA_VIRTUAL_ROUTE)).status,403);
+  assert.equal((await upload(id,mappedTcx.replace('<Watts>200</Watts>','<Watts>250</Watts>'),SAHARA_VIRTUAL_ROUTE)).status,403);
+  assert.equal(calls.length,0);
+  assert.equal((await upload(id,mappedTcx,SAHARA_VIRTUAL_ROUTE)).status,200);
+  assert.deepEqual(ownershipChecks.at(-1),[owner,id]);
   assert.equal((await upload('ride-other',tcx)).status,200);
   assert.equal(calls[0].url,'https://www.strava.com/api/v3/uploads');
   assert.equal(calls[0].body.get('sport_type'),'VirtualRide');
   assert.equal(calls[0].body.get('trainer'),null);
   assert.match(calls[0].body.get('description'),/coordinates are simulated/);
   assert.equal(await calls[0].body.get('file').text(),mappedTcx);
-  for(const {body} of calls.slice(1))assert.equal(body.get('trainer'),'1');
+  assert.equal(calls[1].body.get('trainer'),'1');
 });

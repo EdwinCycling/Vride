@@ -63,6 +63,8 @@ const server = http.createServer(async (req, res) => {
    if (url.pathname === '/api/strava/upload' && req.method === 'POST') {
     const b = await readBody(req);
     if (typeof b.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(b.id) || typeof b.tcx !== 'string' || b.tcx.length > 900000 || !b.tcx.startsWith('<?xml')) return json(res,400,{error:'Invalid ride file'});
+    const {ordinaryTcxHasCoordinates}=await import('./assets/strava-sahara.js');
+    if(b.virtualRoute!==undefined||ordinaryTcxHasCoordinates(b.tcx))return json(res,400,{error:'Virtual maps require owner-verified cloud export. Ordinary no-map TCX remains supported.'});
     let access; try { access = await stravaToken(user); } catch (e) { return json(res,400,{error:e.message}); }
     user.stravaUploads ||= Object.create(null);
     if (Object.hasOwn(user.stravaUploads,b.id)) return json(res,200,user.stravaUploads[b.id]);
