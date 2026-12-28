@@ -103,7 +103,7 @@ export function buildVirtualD1091Mesh({route,profile,terrainSource,parentGrid=nu
  }
  // Representative portal fascia follows the same arch opening, no slab or
  // blocking face crosses the riding aperture. Actual historic facade is not claimed.
- for(const boundary of [tunnel.start,tunnel.end]){const i=rows.findIndex(p=>Math.abs(p.segmentProgressMeters-boundary)<1e-6);if(i<0)throw Error('D1091 missing exact portal row');const ring=arch,outer=ring.map(([d,h])=>[d*1.16,h<=0?-.22:h+.65]),j=boundary===tunnel.start?Math.min(rows.length-1,i+1):Math.max(0,i-1);for(let k=1;k<ring.length;k++){quad('portalFrame',pos(i,...ring[k-1]),pos(i,...ring[k]),pos(i,...outer[k-1]),pos(i,...outer[k]));quad('portalFrame',pos(i,...outer[k-1]),pos(j,...outer[k-1]),pos(i,...outer[k]),pos(j,...outer[k]));}}
+ for(const boundary of [tunnel.start,tunnel.end]){const i=rows.findIndex(p=>Math.abs(p.segmentProgressMeters-boundary)<1e-6);if(i<0)throw Error('D1091 missing exact portal row');const ring=arch,outer=ring.map(([d,h])=>[d*1.16,h<=0?-.22:h+.65]),j=boundary===tunnel.start?Math.min(rows.length-1,i+1):Math.max(0,i-1),a=rows[i],b=rows[j],L=Math.hypot(b.x-a.x,b.z-a.z);const front=(d,h)=>{const v=pos(i,d,h);return [v[0]-(b.x-a.x)*.22/L,v[1]-(b.y-a.y)*.22/L,v[2]-(b.z-a.z)*.22/L];};for(let k=1;k<ring.length;k++){quad('portalFrame',front(...ring[k-1]),front(...ring[k]),front(...outer[k-1]),front(...outer[k]));quad('portalFrame',front(...outer[k-1]),pos(i,...outer[k-1]),front(...outer[k]),pos(i,...outer[k]));quad('portalFrame',front(...ring[k-1]),front(...ring[k]),pos(i,...ring[k-1]),pos(i,...ring[k]));}}
  // Close the real retained terrain plane at the two aperture transitions.
  // Top vertices are the same fine source-ground surface, bottom follows the
  // continuous arch only; no face ever crosses the riding aperture.
@@ -121,7 +121,7 @@ export function buildVirtualD1091Mesh({route,profile,terrainSource,parentGrid=nu
  for(let s=bridge.start+5;s<bridge.end-4;s+=8){const p=coords(s),bottom=ground(p.x,p.z),top=p.y-.66;if(top-bottom<1)continue;const r=.65,a=[p.x-r,bottom,p.z-r],b=[p.x+r,bottom,p.z-r],c=[p.x-r,top,p.z-r],d=[p.x+r,top,p.z-r],e=[p.x-r,bottom,p.z+r],f=[p.x+r,bottom,p.z+r],g=[p.x-r,top,p.z+r],h=[p.x+r,top,p.z+r];quad('support',a,b,c,d);quad('support',b,f,d,h);quad('support',e,a,g,c);quad('support',f,e,h,g);quad('support',c,d,g,h);}
  // Fine actual source terrain triangles: leave entire terrain above tunnel core
  // unchanged; cut exact pavement/approach polygons from selected nearby cells.
- const stats={rows:rows.length,bridgeCount,tunnelCount,portalCount,retainedCount,retainedStart:rows[retainedFirst].segmentProgressMeters,retainedEnd:rows[retainedLast].segmentProgressMeters,badRoof,minRoofCover,missingGround,terrainCells:terrainCells.length,cutCells:cut.cells.size,parentCells:selected.size,outsideCutterCells,boundaryVertices,maxBoundaryError,narrowedRows,maxWidthBefore,maxWidthAfter,maxRimRise,rimSections,maxRimSeamError,railPanels:rails.panels.length,railPosts:rails.posts.length,railOmitted:rails.omitted,triangles:Object.fromEntries(Object.entries(mesh).map(([k,a])=>[k,a.length/9]))};
+ const stats={rows:rows.length,bridgeCount,tunnelCount,portalCount,retainedCount,frameSeparationM:.22,retainedStart:rows[retainedFirst].segmentProgressMeters,retainedEnd:rows[retainedLast].segmentProgressMeters,badRoof,minRoofCover,missingGround,terrainCells:terrainCells.length,cutCells:cut.cells.size,parentCells:selected.size,outsideCutterCells,boundaryVertices,maxBoundaryError,narrowedRows,maxWidthBefore,maxWidthAfter,maxRimRise,rimSections,maxRimSeamError,railPanels:rails.panels.length,railPosts:rails.posts.length,railOmitted:rails.omitted,triangles:Object.fromEntries(Object.entries(mesh).map(([k,a])=>[k,a.length/9]))};
  return {status:'HOLD-modeled-mesh-review',rows,right,widths,ground,vertexGround,grid,parent,contains,terrainCells,cut,retained,bridgeSpan,tunnelSpan,portalSpan,mesh:Object.fromEntries(Object.entries(mesh).map(([k,a])=>[k,new Float32Array(a)])),stats};
 }
 // Existing terrain shader sampled in world-space on D1091-owned near-vertical faces only.
@@ -129,6 +129,7 @@ export function patchD1091CliffShader(shader){const anchor='float l2 = dot(r2, v
     vec3 nD1091=abs(normalize(cross(dFdx(vTerrainWorld),dFdy(vTerrainWorld))));
     vec3 aD1091=pow(nD1091,vec3(4.));aD1091/=max(.001,dot(aD1091,vec3(1.)));
     float vrideD1091Cliff=1.-smoothstep(.42,.82,nD1091.y);
+    vec3 d1091Mineral=vec3(0.);
     if(vrideD1091Cliff>.001){
       vec3 pD1091=vTerrainWorld;
       vec3 tri1=texture2D(uRock,pD1091.zy*.52).rgb*aD1091.x+texture2D(uRock,pD1091.xz*.52).rgb*aD1091.y+texture2D(uRock,pD1091.xy*.52).rgb*aD1091.z;
@@ -136,8 +137,9 @@ export function patchD1091CliffShader(shader){const anchor='float l2 = dot(r2, v
       vec3 tri3=texture2D(uRock,pD1091.zy*.018).rgb*aD1091.x+texture2D(uRock,pD1091.xz*.018).rgb*aD1091.y+texture2D(uRock,pD1091.xy*.018).rgb*aD1091.z;
       r1=mix(r1,tri1,vrideD1091Cliff);r2=mix(r2,tri2,vrideD1091Cliff);r3=mix(r3,tri3,vrideD1091Cliff);
       gc=mix(gc,tri1*.46+tri2*.54,vrideD1091Cliff*.82);
+      vec3 stone=tri1*.65+tri2*.25+tri3*.10;float stoneY=dot(stone,vec3(.30,.58,.12));d1091Mineral=mix(stone,vec3(stoneY)*vec3(.99,.97,.94),.65)*.91+vec3(.038);
     }
-    ${anchor}`);return true;}
+    ${anchor}`);const shade='diffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol * 0.86,';if(shader.fragmentShader.includes(shade))shader.fragmentShader=shader.fragmentShader.replace(shade,`diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*d1091Mineral*mix(1.,vShade,uSunAmt),vrideD1091Cliff*.96);\n    ${shade}`);shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(mix(normal,nonPerturbedNormal,vrideD1091Cliff*.97));');shader.fragmentShader=shader.fragmentShader.replace('float exposed=smoothstep(.001,.12,uWinterDepth)*vWinter.w;','float exposed=smoothstep(.001,.12,uWinterDepth)*vWinter.w*(1.-vrideD1091Cliff*.88);');return true;}
 export function mountVirtualD1091Structures(THREE,scene,plan,{includeRoad=true,terrainMaterial=null,terrainAppearance=null,cutSurfaceTreatment=null,rockMap=null,gravelMap=null}={}){
  const group=new THREE.Group(),colors={road:0x393a3b,verge:0x898273,tunnel:0x99978c,tunnelFloor:0x817d72,portal:0x79736a,portalHeadwall:0x79736a,portalFrame:0xc2bdb0,bridge:0x9a9689,rail:0xa3a5a3,support:0x8c897e,light:0xffe6bc};group.name='Representative D1091 corridor structure prototype';
  for(const [name,data] of Object.entries(plan.mesh)){if(!data.length||name==='road'&&!includeRoad)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(data,3));g.computeVertexNormals();const normal=g.attributes.normal.array,n=data.length/3,uv=new Float32Array(n*2),isCut=name==='verge'||name==='portal'||name==='portalHeadwall';
