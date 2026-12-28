@@ -58,3 +58,14 @@ export function mountPienzaFanSupport(THREE,scene,material,base,grid,plan){
  for(const [x,y,z] of plan.vertices){out.position.push(x,y,z);out.uv.push(x/4,z/4);for(const name of ['color','aMix','aShade'])out[name].push(...read(name,x,z));}
  const g=new THREE.BufferGeometry();for(const [name,v] of Object.entries(out))g.setAttribute(name,new THREE.Float32BufferAttribute(v,name==='position'?3:name==='uv'?2:attrs[name].itemSize));g.setIndex(plan.indices);g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,material);m.name='Pienza fan derived earth shoulder';m.renderOrder=-1;m.receiveShadow=true;scene.add(m);return m;
 }
+
+// Only the two measured Bay-facing transitions, on an explicitly compiled
+// closed, named, non-race itinerary. Free WORLD and timed trials stay unchanged.
+export function isPienzaFanNamedCircuit(circuit,race=false){
+ const legs=circuit?.legs;if(race||!['scenic-bay-pienza','scenic-bay-pienza-return','stelvio-pienza-xl'].includes(circuit?.id)||!Array.isArray(legs)||!legs.length)return false;
+ return legs.some((a,i)=>{const b=legs[(i+1)%legs.length];if(a?.toNodeId!=='pienza-start'||b?.fromNodeId!=='pienza-start')return false;
+  const pair=[a.edgeId,b.edgeId];return pair.includes('bay-to-pienza-high')&&pair.some(id=>id==='pienza-route'||id==='pienza-close');});
+}
+// All alpine-only render factors are exactly zero below the first 720m
+// smoothstep threshold. Interpolated triangle heights stay below that bound.
+export function pienzaFanLowAltitude(plan){return !!plan?.vertices?.length&&plan.vertices.every(v=>Number.isFinite(v[1])&&v[1]<720);}

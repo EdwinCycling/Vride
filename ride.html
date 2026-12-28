@@ -5563,6 +5563,8 @@ if(SIM_ROUTE){
     id:SIM_ROUTE_ID,rows:N,rawRows:real.road.length,bridgeRows:plan.bridge.reduce((a,b)=>a+b,0),bridgeSlabs:bridges.slabs,
     supportChunks:supports.length,sceneryChunks:landscape.stats.chunks,cutFaces:cuts.cutCount,tunnelRows:cuts.tunnelCount,huez:huez?.stats()??null,croix:croixMonument?.stats??null,harbour:harbour?.stats??null,harbourWater:harbourWaterPlan?.stats??null,grandMaisonWater:grandMaisonWaterPlan?.stats??null,dune:duneGrassPlan?.stats??null,pordoi:pordoi?.stats??null,sellaValley:sellaValley?.stats??null});
 }
+// The measured Pienza bank lies below the entire alpine triplanar range.
+const pienzaBankBaseCompile=WORLD_ROUTE&&!XMAS?terrainMat.onBeforeCompile:null;
 if((WORLD_ROUTE||SIM_ROUTE||(GARDENA&&QA_COLFOSCO_FOREST))&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:!SIM_ROUTE});
 if(GARDENA&&QA_GARDENA_TERRACE&&!XMAS){const {applyGardenaTerraceMaterial}=await import('./assets/gardena/gardena-terrace-material-study.mjs');applyGardenaTerraceMaterial(terrainMat,{strength:.6});if(testTrainerEnabled)document.documentElement.dataset.gardenaTerraceStudy='enabled';}
 // Telegraphe's steep alpine cuts use the existing measured terrain material,
@@ -6323,6 +6325,7 @@ if(F1_NOORD){
 }
 
 let updateWorldRoadStreaming = () => {};
+let warmPienzaBank=async()=>{};
 const windyFlags = [], windMarkers = [];
 let dryPalmKit=null;
 if (WORLD_ROUTE) {
@@ -6637,17 +6640,44 @@ if (WORLD_ROUTE) {
   mergeStreetFanPavement(worldLayouts,streetFanHubs,worldSeamClippers);
   // Existing Pienza fan shoulder support; build only when entering its region.
   const pienzaSupportHub=streetFanHubs.get('pienza-start');
-  const pienzaSupportModule=pienzaSupportHub&&(!testTrainerEnabled||localTestParams?.get('qaPienzaFanSupport')!=='off')?await import('./assets/pienza-fan-support.mjs?v=1'):null;
-  let pienzaSupportMesh=null,pienzaSupportAttempted=false;
+  const pienzaSupportCandidate=pienzaSupportHub&&worldSelectedCircuit&&!window.vrideWorldRaceConfig?.enabled&&worldSelectedCircuit.legs.some(leg=>leg.toNodeId==='pienza-start');
+  const pienzaSupportModule=pienzaSupportCandidate&&(!testTrainerEnabled||localTestParams?.get('qaPienzaFanSupport')!=='off')?await import('./assets/pienza-fan-support.mjs?v=1'):null;
+  const pienzaSupportNamed=pienzaSupportModule?.isPienzaFanNamedCircuit(worldSelectedCircuit,window.vrideWorldRaceConfig?.enabled);
+  let pienzaSupportMesh=null,pienzaSupportAttempted=false,pienzaBankMaterial=null;
   updatePienzaFanSupport=(x,z)=>{
-    if(!pienzaSupportModule)return;
+    if(!pienzaSupportNamed)return;
     const near=Math.hypot(x-pienzaSupportHub.x,z-pienzaSupportHub.z)<1200;
     if(pienzaSupportMesh){pienzaSupportMesh.visible=near;return;}
     if(!near||pienzaSupportAttempted)return;pienzaSupportAttempted=true;
     const stamp=performance.now(),plan=pienzaSupportModule.planPienzaFanSupport({hub:pienzaSupportHub,layouts:worldLayouts,clippers:worldSeamClippers,ground:meshH});
-    if(plan){pienzaSupportMesh=pienzaSupportModule.mountPienzaFanSupport(THREE,scene,terrainMat,tGeo,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},plan);
-      if(testTrainerEnabled)document.documentElement.dataset.pienzaFanSupport=JSON.stringify({...plan.stats,milliseconds:performance.now()-stamp});}
+    if(plan){
+      // Same material and all dynamic weather uniforms, omitting only the
+      // mathematically zero alpine projection below 720m on this bank.
+      if(pienzaBankBaseCompile&&pienzaSupportModule.pienzaFanLowAltitude(plan)){
+        pienzaBankMaterial=terrainMat.clone();pienzaBankMaterial.onBeforeCompile=pienzaBankBaseCompile;
+        pienzaBankMaterial.customProgramCacheKey=()=> 'pienza-fan-low-terrain-v1';
+        installSnowCover(pienzaBankMaterial,winterDepth,'ground');
+      }
+      pienzaSupportMesh=pienzaSupportModule.mountPienzaFanSupport(THREE,scene,pienzaBankMaterial??terrainMat,tGeo,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},plan);
+      if(testTrainerEnabled)document.documentElement.dataset.pienzaFanSupport=JSON.stringify({...plan.stats,milliseconds:performance.now()-stamp,lowMaterial:!!pienzaBankMaterial});}
   };
+  // Only measured named circuits prebuild during existing loading; visibility
+  // remains driven by the normal 1200m stream check, not by selection.
+  if(pienzaSupportNamed){
+    updatePienzaFanSupport(pienzaSupportHub.x,pienzaSupportHub.z);
+    if(pienzaSupportMesh)pienzaSupportMesh.visible=false;
+    warmPienzaBank=async()=>{
+      if(!pienzaBankMaterial||!pienzaSupportMesh)return;
+      const previousTarget=renderer.getRenderTarget(),previousVisible=pienzaSupportMesh.visible,stamp=performance.now();
+      try{
+        pienzaSupportMesh.visible=true;
+        const targets=activeGraphicsProfile.composerEnabled&&composer?[null,composer.readBuffer]:[null];
+        for(const target of targets){renderer.setRenderTarget(target);if(renderer.compileAsync)await renderer.compileAsync(pienzaSupportMesh,camera,scene);else renderer.compile(pienzaSupportMesh,camera,scene);}
+        if(testTrainerEnabled)document.documentElement.dataset.pienzaFanWarm=JSON.stringify({targets:targets.length,milliseconds:performance.now()-stamp});
+      }catch{pienzaSupportMesh.material=terrainMat;pienzaBankMaterial.dispose();pienzaBankMaterial=null;}
+      finally{renderer.setRenderTarget(previousTarget);pienzaSupportMesh.visible=previousVisible;}
+    };
+  }
   const overpass=buildBorderlandsBridge(worldLayouts,meshH);
   if(overpass){
     for(const [part,color,roughness] of [['deck',0x72746c,.84],['abutments',0x7d786b,.94],['parapets',0xa8aaa3,.48]]){
@@ -15848,6 +15878,7 @@ function lightOpponent(model,lamp){
 // A rider who starts during preload keeps the existing fallback and never waits on model compilation.
 if (COURSE_PARAM || WORLD_ROUTE) void warmNearbyTrees();
 if(!XMAS&&(COURSE_PARAM||WORLD_ROUTE)&&settings.graphicsDetail>=35){reportBootProgress('nearby-people',97,'Preparing nearby spectators');await warmRoadsideHumans();}
+await warmPienzaBank();
 restoreStravaSettingsReturn();
 initRideGpxMap();
 tick();
