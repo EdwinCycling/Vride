@@ -442,7 +442,7 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     if(ref.expeditionTurn){
       const t=ref.expeditionTurn,offset=(Number(lane)||0)*t.laneFactor;
       let x=t.x-t.tz*offset,z=t.z+t.tx*offset,tx=t.tx,tz=t.tz;
-      if(t.trackAlpineOptical&&t.edgeBlend<1){
+      if((t.trackAlpineOptical||t.leuvenFlandersOptical)&&t.edgeBlend<1){
         const source=sample({...ref,expeditionTurn:undefined},lane,{}),f=t.edgeBlend;
         if(source){x=lerp(source.x,x,f);z=lerp(source.z,z,f);tx=lerp(source.tx,tx,f);tz=lerp(source.tz,tz,f);const n=Math.hypot(tx,tz);if(n>1e-8){tx/=n;tz/=n;}}
       }
