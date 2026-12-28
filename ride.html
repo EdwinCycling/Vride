@@ -4379,6 +4379,7 @@ if(totalPinned!==oldGround.coreCount)throw Error('Incomplete old terrain pinning
 }
 const bourgTiles = BOURG ? bourgModule.makeBourgTiles(THREE,bourgContext,baseMeshH) : [];
 let croixRoundaboutTerrain=null;
+let galibierGroundPlan=null;
 let simulatedGlandonRelief=null,simulatedHuezRelief=null,simulatedSellaRidge=null,simulatedSellaRoadside=null,simulatedSellaEastFlank=null,simulatedSellaNearCutDatum=null;
 let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null,flandersCorridorTerrain=null,coastalReliefTerrain=null,simulatedDuneRelief=null,coastSourceDuneRelief=null,coastNearDuneRelief=null,coastDryWaterMask=null;
 let tuesdaySpiralTerrain=WORLD_TUESDAY?(await import('./assets/tuesday-spiral-terrain.mjs?v=2')).buildTuesdaySpiralTerrain({THREE,points:P,rights:R,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},coarseHeightAt:baseMeshH,fbm}):null;
@@ -4395,6 +4396,7 @@ for (let iz = 0, q = 0; iz < TZ; iz++) for (let ix = 0; ix < TG; ix++) {
 // Exact height of the rendered base mesh; scenery uses this shared reference.
 const worldSmoothGrid={heights:H,width:TW,height:TH,originX:X0,originZ:Z0,step:TC};
 function meshH(x,z){
+ if(galibierGroundPlan){const y=galibierGroundPlan.heightAt(x,z);if(y!==null)return y;}
  if(lowerPordoiCandidate){const y=lowerPordoiCandidate.terrain.heightAt(x,z);if(y!==null)return y;}
  return meshHWithoutLowerPordoi(x,z);
 }
@@ -4805,6 +4807,9 @@ const sellaRetentionModule=SIM_ROUTE&&real.terrainOriginEPSG25832&&['sim-sellaro
 const sellaRetention=sellaRetentionModule?.planSellaGroundRetention({id:SIM_ROUTE_ID,points:P,widths:simulatedWidths,grid:simulatedCutGrid,positions:tPos,length:LEN,stationAtRow:simulatedRenderStations.stationAtRow});
 const simulatedCutIndex=simulatedTerrainCut?.makeSimulatedTerrainCutIndex(P,R,{...simulatedCutGrid,widths:simulatedWidths,retainSpan:d1091Runtime?i=>d1091OwnsSpan(i)||croixOwnerSpan(i):croixRoundaboutOwner?croixOwnerSpan:sellaRetention?.retainSpan});
 if(lowerPordoiCandidate)lowerPordoiCandidate.terrain.attachCut(simulatedCutIndex);
+const galibierGroundGate=SIM_ROUTE&&!WORLD_ROUTE&&/^sim-galibier-north-(forward|reverse)$/.test(SIM_ROUTE_ID)&&(testTrainerEnabled&&localTestParams?.get('qaGalibierGround')==='1'||settings.graphicsDetail===100&&(!testTrainerEnabled||localTestParams?.get('qaGalibierGround')!=='off'));
+const galibierGroundModule=galibierGroundGate?await import('./assets/simulated-galibier-ground.mjs?v=1').catch(()=>null):null;
+if(galibierGroundModule?.galibierGroundScope(real,SIM_ROUTE,WORLD_ROUTE,settings.graphicsDetail))try{galibierGroundPlan=galibierGroundModule.planGalibierGround({grid:simulatedCutGrid,cut:simulatedCutIndex,points:P,ground:baseMeshH,detail:settings.graphicsDetail});}catch(error){galibierGroundPlan=null;console.warn('Galibier source terrain deferred',error); }
 if(croixRoundaboutOwner)croixRoundaboutTerrain=croixRoundaboutModule.planCroixRoundaboutGround(croixRoundaboutOwner,simulatedCutGrid,baseMeshH);
 if(testTrainerEnabled&&sellaRetention)document.documentElement.dataset.sellaRetainedGround=JSON.stringify(sellaRetention.stats);
 const harbourWaterModule=SIM_COAST?await import('./assets/simulated-coast-water.mjs?v=1'):null;
@@ -4856,7 +4861,7 @@ if (FRANCE_QA) {
     const x1=Math.min(TG,x0+tileSize),z1=Math.min(TZ,z0+tileSize);
     const indices=new Uint32Array((x1-x0)*(z1-z0)*6); let write=0,minY=Infinity,maxY=-Infinity;
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const h=H[z*TW+x];minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
-    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(lowerPordoiCandidate?.terrain.contains(x,z)||d1091Runtime?.contains(x,z)||croixRoundaboutTerrain?.contains(x,z)||simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
+    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(galibierGroundPlan?.contains(x,z)||lowerPordoiCandidate?.terrain.contains(x,z)||d1091Runtime?.contains(x,z)||croixRoundaboutTerrain?.contains(x,z)||simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
     const geo=new THREE.BufferGeometry();
     for(const name of ['position','normal','uv','color','aMix','aShade']) geo.setAttribute(name,tGeo.getAttribute(name));
     if(simulatedSea)geo.setAttribute('aSimSand',tGeo.getAttribute('aSimSand'));
@@ -4884,6 +4889,7 @@ if(sellaRoadsideMount){$('credit').append(document.createTextNode(' | Provincia 
  const sellaEastFlankMount=simulatedSellaEastFlank?sellaEastFlankModule.mountSellaEastFlank(THREE,terrain,terrainMat,tGeo,simulatedSellaEastFlank):null;
  if(sellaEastFlankMount){if(testTrainerEnabled)document.documentElement.dataset.sellaEastFlankStats=JSON.stringify(sellaEastFlankMount.stats);addEventListener('pagehide',event=>{if(!event.persisted)sellaEastFlankMount.mesh.traverse(o=>o.geometry?.dispose());});}
 
+if(galibierGroundPlan){const m=await import('./assets/simulated-sella-near-cut-datum.mjs?v=1'),mount=m.mountSellaNearCutDatum(THREE,terrain,terrainMat,tGeo,galibierGroundPlan);mount.name='IGN bounded Galibier source-ground terrain';$('credit').append(document.createTextNode(' | IGN LiDAR HD MNT / BD TOPO, Licence Ouverte 2.0 (representative source ground)'));document.documentElement.dataset.galibierGround=JSON.stringify(mount.userData);if(testTrainerEnabled)window.vrideGalibierGroundQa=()=>({stats:mount.userData,cells:[...galibierGroundPlan.cells.values()].map(({i,j,x,z,delta})=>({i,j,x,z,min:Math.min(...delta),max:Math.max(...delta)}))});addEventListener('pagehide',event=>{if(!event.persisted)mount.traverse(o=>o.geometry?.dispose());});}
 if(lowerPordoiCandidate){const m=await import('./assets/simulated-sella-near-cut-datum.mjs?v=1'),mount=m.mountSellaNearCutDatum(THREE,terrain,terrainMat,tGeo,lowerPordoiCandidate.terrain);mount.name='PAT lower Pordoi source-ground terrain';$('credit').append(document.createTextNode(' | Provincia Autonoma di Trento / Servizio Geologico historical DTM CC BY 4.0 (modeled virtual road profile)'));document.documentElement.dataset.lowerPordoiTerrain=JSON.stringify(mount.userData);addEventListener('pagehide',event=>{if(!event.persisted)mount.traverse(o=>o.geometry?.dispose());});}
 const sellaNearCutDatumMount=simulatedSellaNearCutDatum?sellaNearCutDatumModule.mountSellaNearCutDatum(THREE,terrain,terrainMat,tGeo,simulatedSellaNearCutDatum):null;
 if(sellaNearCutDatumMount){$('credit').append(document.createTextNode(' | Provincia Autonoma di Bolzano DTM and SS243 open-road links CC0 (source-relative cut terrain)'));if(testTrainerEnabled){document.documentElement.dataset.sellaNearCutDatumStats=JSON.stringify(sellaNearCutDatumMount.userData);window.vrideSellaNearCutDatumQa=()=>({stats:sellaNearCutDatumMount.userData,cells:[...simulatedSellaNearCutDatum.cells.values()].map(({i,j,x,z,delta})=>({i,j,x,z,min:Math.min(...delta),max:Math.max(...delta)}))});}addEventListener('pagehide',event=>{if(!event.persisted)sellaNearCutDatumMount.traverse(o=>o.geometry?.dispose());});}

@@ -140,6 +140,7 @@ const SHELL = [
   '/assets/simulated-galibier-forest-source.mjs?v=1',
   '/assets/simulated-galibier-village-source.mjs?v=1',
   '/assets/simulated-galibier-villages.mjs?v=4',
+  '/assets/simulated-galibier-ground.mjs?v=1', '/assets/simulated-galibier-ground-source.mjs?v=1',
   '/assets/simulated-france-west-village-source.mjs?v=1',
   '/assets/simulated-france-west-villages.mjs?v=2',
   '/assets/simulated-saint-claude.mjs?v=1',
