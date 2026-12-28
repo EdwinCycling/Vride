@@ -1,4 +1,5 @@
 import {FRANCE_WEST_VILLAGE_SOURCE as source} from './simulated-france-west-village-source.mjs?v=1';
+import {planSaintClaude,mountSaintClaude} from './simulated-saint-claude.mjs?v=1';
 import {planGalibierVillages,mountGalibierVillages} from './simulated-galibier-villages.mjs?v=3';
 // Some source features represent narrow tall building subparts. A detached
 // generic extruded tower implies a specific structure we have not established.
@@ -6,4 +7,4 @@ import {planGalibierVillages,mountGalibierVillages} from './simulated-galibier-v
 export function ambiguousWestPart(m){return m.usage!=='Religieux'&&m.height>=8&&m.areaM2<100&&m.parts.every(p=>{const projected=p.rings[0].map(([x,z])=>(-Math.sin(p.angle)*x+Math.cos(p.angle)*z)*.01),w=Math.max(...projected)-Math.min(...projected);return w<2.8&&m.height/Math.max(.01,w)>3.5;});}
 const quarantined=source.models.filter(ambiguousWestPart),buildingSource={...source,models:source.models.filter(m=>!ambiguousWestPart(m))};
 export const planFranceWestVillages=options=>{const plan=planGalibierVillages({...options,buildingSource});if(plan)plan.stats={...plan.stats,sourceModels:source.models.length,ambiguousSubpartsQuarantined:quarantined.length};return plan;};
-export const mountFranceWestVillages=(THREE,scene,plan,options)=>mountGalibierVillages(THREE,scene,plan,{...options,groupName:'IGN representative France west village massing'});
+export function mountFranceWestVillages(THREE,scene,plan,options={}){const target=options.saintClaudeLandmark&&plan?.buildings.find(b=>b.id==='BATIMENT0000000349131051'),model=target&&buildingSource.models.find(m=>m.id===target.id),landmark=target&&planSaintClaude(THREE,target,model),base=mountGalibierVillages(THREE,scene,landmark?{...plan,buildings:plan.buildings.filter(b=>b!==target)}:plan,{...options,groupName:'IGN representative France west village massing'});if(!landmark||!base)return base;const church=mountSaintClaude(THREE,base.group,landmark,options.document);if(!church)return base;const update=base.update,dispose=base.dispose;return {...base,stats:{...base.stats,batches:base.stats.batches+church.stats.batches,triangles:base.stats.triangles+church.stats.triangles,saintClaude:church.stats},update(x,z){update(x,z);church.group.visible=Math.hypot(x-target.center[0],z-target.center[1])<1100;},dispose(){church.dispose();dispose();}};}
