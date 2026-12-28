@@ -1,4 +1,4 @@
-import {COAST_VERGE_PATH_META as meta,COAST_VERGE_PATH_RLE as rle} from './simulated-coast-verge-path-source.mjs';
+import {COAST_VERGE_PATH_META as meta,COAST_VERGE_PATH_RLE as rle} from './simulated-coast-verge-path-source.mjs?v=1';
 const [E0,N0,E1,N1]=meta.boundsRD,STEP=meta.stepM,W=meta.width,H=meta.height;
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
 // Same real rendered normal and source north fade as the shader. Beyond the
