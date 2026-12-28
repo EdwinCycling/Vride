@@ -62,6 +62,7 @@ export function routeEditorial(r,language='nl'){
  return `${base} ${choose(lang,terrains[r.terrain]??kinds[kind]??kinds.full)}`;
 }
 export function routeProvenance(r,language='nl'){
+ if(r.id==='track-one')return choose(language,{nl:'Geïnspireerd op Papendal; geen exacte weergave van de echte atletiekbaan.',en:'Inspired by Papendal; not an exact recreation of the real athletics track.',de:'Von Papendal inspiriert; keine exakte Nachbildung der echten Leichtathletikbahn.'});
  const real=r.originKey==='simulated-route'||r.betaPackage;
  if(real)return choose(language,{nl:'Indoorroute op basis van een bronkaart; wegdek, hoogte en omgeving zijn voor het rijden aangepast. Geen routeadvies voor buiten.',en:'Indoor route based on source mapping; road, elevation and scenery are adapted for the ride. Not outdoor navigation advice.',de:'Indoor-Strecke auf Grundlage von Kartendaten; Straße, Höhe und Landschaft sind fürs Fahren angepasst. Keine Navigationshinweise für draußen.'});
  if(r.originKey==='generated-profile')return choose(language,{nl:'Trainingsprofiel zonder geografische routekaart.',en:'Training profile without a geographic route map.',de:'Trainingsprofil ohne geografische Streckenkarte.'});

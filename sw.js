@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v415';
+const CACHE = 'icsa-shell-v416';
 const SHELL = [
   '/assets/spectator-studio.mjs?v=1',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
@@ -658,12 +658,12 @@ const SHELL = [
   '/assets/outdoor-route-overlap.mjs',
   '/assets/outdoor-routing-panel.mjs',
   '/assets/route-library.css?v=12',
-  '/assets/route-countries.mjs?v=4', '/assets/route-distance-format.mjs?v=1',
+  '/assets/route-countries.mjs?v=4', '/assets/route-distance-format.mjs?v=1', '/assets/route-editorial.mjs?v=1',
   '/assets/world-mountain-catalogue.mjs',
   '/assets/simulated-route-catalogue.mjs?v=2',
   '/assets/simulated-routes.mjs?v=5',
-  '/assets/route-library.mjs?v=22',
-  '/assets/route-library-data.mjs?v=14',
+  '/assets/route-library.mjs?v=23',
+  '/assets/route-library-data.mjs?v=15',
   '/assets/ride-weather-report.mjs',
   '/assets/ride-weather-report-ui.mjs',
   '/assets/ride-weather-report.css',
