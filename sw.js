@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v428';
+const CACHE = 'icsa-shell-v429';
 const SHELL = [
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
@@ -497,6 +497,7 @@ const SHELL = [
   '/assets/strava-preview-intro.css?v=1',
   '/assets/strava-preview-intro.mjs?v=1',
   '/assets/sahara-dune-shading.js?v=2',
+  '/assets/sahara-compacted-sand-diff_1k.jpg?v=1',
   '/assets/dry-regional-scenery.js?v=2',
   '/assets/dry-date-palm.js?v=1',
   '/assets/world-road-materials.js?v=4',
