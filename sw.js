@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v461';
+const CACHE = 'icsa-shell-v462';
 const SHELL = [
   '/assets/fjord-circuit-view.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
@@ -34,6 +34,7 @@ const SHELL = [
   '/assets/scenic-loops/sandrock.glb',
   '/assets/scenic-loops/torii.glb',
   '/assets/route-library-data.mjs?v=18', '/assets/route-library.mjs?v=29',
+  '/assets/route-catalogue-loader.mjs?v=1', '/assets/route-catalogue-worker.mjs?v=1',
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
   '/assets/ride-environment-local.mjs?v=4',

@@ -12649,35 +12649,79 @@ function importLibraryAsset(path){
   const loading=withLibraryDeadline(import(url.href),20000).catch(error=>{libraryModules.delete(path);throw error;});
   libraryModules.set(path,loading);return loading;
 }
+const yieldLibraryTask=()=>new Promise(resolve=>setTimeout(resolve,0));
+let libraryStaticRows=null;
+function getLibraryStaticRows(data){
+ if(libraryStaticRows)return libraryStaticRows;
+ const valley={id:'valley',name:'Alpine Valley',description:'Vrij rijden op de gegenereerde 3D-route. Geen vooraf vastgelegde afstand of duur voor een vrije rit.',region:'Virtuele route',source:'Vrij rijden',type:'standalone',surface:'road'};
+ const liveNames={flat:'Vlak',rolling:'Rollende heuvels',short:'Korte klimmetjes',wall:'Steile muur',up3:'Klim 3%',up5:'Klim 5%',up7:'Klim 7%',up9:'Klim 9%',down3:'Afdaling 3%',down5:'Afdaling 5%',down7:'Afdaling 7%',down9:'Afdaling 9%'};
+ const liveRows=Object.keys(LIVE_PROFILES).map(key=>{const heights=liveElevationPreview(key),distanceMeters=3000;const sample=d=>{const p=Math.max(0,Math.min(heights.length-1,d/distanceMeters*(heights.length-1))),i=Math.floor(p);return heights[i]+(heights[Math.min(i+1,heights.length-1)]-heights[i])*(p-i);};const profile=data.inclineSeries(distanceMeters,sample);return {id:'live-profile-'+key,name:'Terreinprofiel · '+liveNames[key],profile,distanceMeters,ascentMeters:heights.slice(1).reduce((s,h,i)=>s+Math.max(0,h-heights[i]),0),maxGrade:Math.max(...profile.map(p=>p.grade)),region:'Virtueel',terrain:LIVE_PROFILES[key].grade>=7?'mountain':LIVE_PROFILES[key].grade>0?'hills':'flat',type:'standalone',originKey:'generated-profile',profileKey:key,surface:'road',durationPerLap:true,rideOptions:{canSetRoundGoal:true}};});
+
+ libraryStaticRows={valley,liveRows};return libraryStaticRows;
+}
+async function runLibraryWorker(task){
+ const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=1');
+ return loadCatalogueInWorker(task);
+}
+function decorateWorldLibraryRow(route,graph,trial=false){
+ const translated={...route,name:route.id==='track-one'?route.name:worldTranslate(route.name),
+  description:route.description?worldTranslate(route.description):route.description};
+ if(trial)return translated;
+ if(route.id.startsWith('leckhampton'))Object.assign(translated,{region:'Engeland',source:'LiDAR/OSM + 151 m ontworpen correctie'});
+ translated.rideOptions={canSetRoundGoal:true,
+  get canUsePeloton(){const value=isWorldRoadCircuit(graph,WORLD_CIRCUITS.find(definition=>definition.id===route.id));Object.defineProperty(this,'canUsePeloton',{value,enumerable:true});return value;},
+  get connectionIds(){const value=circuitContinuationIds(graph,WORLD_CIRCUITS,compileWorldCircuit,route.id);Object.defineProperty(this,'connectionIds',{value,enumerable:true});return value;}};
+ if(route.id==='leckhampton')translated.rideOptions={canSetRoundGoal:true,connectionIds:[]};
+ return translated;
+}
+async function buildWorldLibraryFallback(graph,data,trials){
+ const sections={base:[],trials:[]};
+ for(const [section,definitions,compile] of [
+  ['base',WORLD_CIRCUITS,compileWorldCircuit],['trials',trials.WORLD_TIME_TRIALS,trials.compileWorldTimeTrial]
+ ]){
+  for(let i=0;i<definitions.length;i+=8){
+   sections[section].push(...data.worldLibraryRoutes({graph,definitions:definitions.slice(i,i+8),compile,summarize:summarizeWorldCircuit}));
+   await yieldLibraryTask();
+  }
+ }
+ return sections;
+}
 function getLibraryCore(){
-  if(libraryCorePromise)return libraryCorePromise;
-  libraryCorePromise=withLibraryDeadline(Promise.all([
-    importLibraryAsset('./assets/world-map-graph.js?v=51'),importLibraryAsset('./assets/route-library-data.mjs?v=18'),importLibraryAsset('./assets/world-time-trials.js?v=26')
-  ]),25000).then(([map,data,trials])=>{
+ if(libraryCorePromise)return libraryCorePromise;
+ libraryCorePromise=withLibraryDeadline(Promise.all([
+  importLibraryAsset('./assets/world-map-graph.js?v=51'),importLibraryAsset('./assets/route-library-data.mjs?v=18'),importLibraryAsset('./assets/world-time-trials.js?v=26')
+ ]),25000).then(async ([map,data,trials])=>{
   worldTimeTrialModule ||= trials;
   const graph=map.WORLD_MAP_GRAPH;
-  const base=data.worldLibraryRoutes({graph,definitions:WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit,translate:worldTranslate}).map(route=>({
-    ...route,...(route.id.startsWith('leckhampton')?{region:'Engeland',source:'LiDAR/OSM + 151 m ontworpen correctie'}:{}),rideOptions:{canSetRoundGoal:true,
-      get canUsePeloton(){const value=isWorldRoadCircuit(graph,WORLD_CIRCUITS.find(definition=>definition.id===route.id));Object.defineProperty(this,'canUsePeloton',{value,enumerable:true});return value;},
-      get connectionIds(){const value=circuitContinuationIds(graph,WORLD_CIRCUITS,compileWorldCircuit,route.id);Object.defineProperty(this,'connectionIds',{value,enumerable:true});return value;}}
-  }));
-  const timeTrials=data.worldLibraryRoutes({graph,definitions:trials.WORLD_TIME_TRIALS,compile:(g,d)=>trials.compileWorldTimeTrial(g,d),summarize:summarizeWorldCircuit,translate:worldTranslate});
-  const valley={id:'valley',name:'Alpine Valley',description:'Vrij rijden op de gegenereerde 3D-route. Geen vooraf vastgelegde afstand of duur voor een vrije rit.',region:'Virtuele route',source:'Vrij rijden',type:'standalone',surface:'road'};
-  const liveNames={flat:'Vlak',rolling:'Rollende heuvels',short:'Korte klimmetjes',wall:'Steile muur',up3:'Klim 3%',up5:'Klim 5%',up7:'Klim 7%',up9:'Klim 9%',down3:'Afdaling 3%',down5:'Afdaling 5%',down7:'Afdaling 7%',down9:'Afdaling 9%'};
-  const liveRows=Object.keys(LIVE_PROFILES).map(key=>{const heights=liveElevationPreview(key),distanceMeters=3000;const sample=d=>{const p=Math.max(0,Math.min(heights.length-1,d/distanceMeters*(heights.length-1))),i=Math.floor(p);return heights[i]+(heights[Math.min(i+1,heights.length-1)]-heights[i])*(p-i);};const profile=data.inclineSeries(distanceMeters,sample);return {id:'live-profile-'+key,name:'Terreinprofiel · '+liveNames[key],profile,distanceMeters,ascentMeters:heights.slice(1).reduce((s,h,i)=>s+Math.max(0,h-heights[i]),0),maxGrade:Math.max(...profile.map(p=>p.grade)),region:'Virtueel',terrain:LIVE_PROFILES[key].grade>=7?'mountain':LIVE_PROFILES[key].grade>0?'hills':'flat',type:'standalone',originKey:'generated-profile',profileKey:key,surface:'road',durationPerLap:true,rideOptions:{canSetRoundGoal:true}};});
-  const rows=[valley,...liveRows,...base,...timeTrials].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
-  return {graph,data,rows,valley,liveRows,base,timeTrials};
-  }).catch(error=>{libraryCorePromise=null;throw error;});
-  return libraryCorePromise;
+  const sections=await runLibraryWorker('world').catch(()=>buildWorldLibraryFallback(graph,data,trials));
+  const base=[],timeTrials=[];
+  for(const [target,rows,trial] of [[base,sections.base??[],false],[timeTrials,sections.trials??[],true]]){
+   for(let i=0;i<rows.length;i+=12){
+    target.push(...rows.slice(i,i+12).map(route=>decorateWorldLibraryRow(route,graph,trial)));
+    await yieldLibraryTask();
+   }
+  }
+  const {valley,liveRows}=getLibraryStaticRows(data);
+  return {graph,data,rows:[valley,...liveRows,...base,...timeTrials],valley,liveRows,base,timeTrials};
+ }).catch(error=>{libraryCorePromise=null;throw error;});
+ return libraryCorePromise;
 }
 async function getInitialLibraryRoutes(){
-  if(libraryRows)return estimatedLibraryRows(libraryRows);
-  return estimatedLibraryRows((await getLibraryCore()).rows);
+ if(libraryRows)return estimatedLibraryRows(libraryRows);
+ // First paint needs only a small, real subset. The rest is built in a worker.
+ const [map,data]=await Promise.all([
+  importLibraryAsset('./assets/world-map-graph.js?v=51'),importLibraryAsset('./assets/route-library-data.mjs?v=18')
+ ]);
+ const graph=map.WORLD_MAP_GRAPH,{valley,liveRows}=getLibraryStaticRows(data);
+ const seed=data.worldLibraryRoutes({graph,definitions:WORLD_CIRCUITS.slice(0,20),compile:compileWorldCircuit,summarize:summarizeWorldCircuit})
+  .map(route=>decorateWorldLibraryRow(route,graph));
+ return estimatedLibraryRows([valley,...liveRows,...seed]);
 }
 function getLibraryRoutes(onProgress){
   if(libraryRows&&!libraryIncomplete)return estimatedLibraryRows(libraryRows);
   if(!libraryLoadPromise){
-    const loading=withLibraryDeadline(loadFullLibraryRoutes(++libraryLoadAttempt),60000);
+    const attempt=++libraryLoadAttempt;
+    const loading=withLibraryDeadline(yieldLibraryTask().then(()=>loadFullLibraryRoutes(attempt)),90000);
     libraryLoadPromise=loading.finally(()=>{libraryLoadPromise=null;});
   }
   if(typeof onProgress!=='function')return libraryLoadPromise;
@@ -12694,7 +12738,8 @@ async function loadFullLibraryRoutes(attempt){
     const joined=gardenaGeometry.gardenaJoinedRoad(THREE,gardena.route.road.map(p=>new THREE.Vector3(...p)));
     return data.standaloneLibraryRoute({id:'gardena',name:'Corvara naar Passo Gardena (west)',description:'Via Colfosco en over de Passo Gardena, tot het open eindpunt op de westelijke afdaling. Niet de volledige Sellaronda.',distanceMeters:joined.length,road:gardena.route.road,region:'Dolomieten',source:'Losse bergrit',sampleElevation:s=>gardenaGeometry.gardenaElevationAtStation(joined,s)});
   }).catch(error=>{incomplete=true;console.warn('Gardena-route niet beschikbaar',error);return null;});
-  const betaPromise=withLibraryDeadline(importLibraryAsset('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows()),25000)
+  const extras=runLibraryWorker('extras').catch(()=>null);
+  const betaPromise=withLibraryDeadline(extras.then(result=>result?result.beta??[]:importLibraryAsset('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows())),45000)
     .catch(error=>{incomplete=true;console.warn('Beta-routes niet beschikbaar',error);return [];});
   const french=QA_SECTIONS?await fetch('./assets/route-library-marmotte.json?v=1').then(response=>response.ok?response.json():null).then(bundle=>data.normalizeClimbLibrary(bundle)).catch(()=>[]):[];
   const qa = [];
@@ -12725,7 +12770,7 @@ async function loadFullLibraryRoutes(attempt){
     }catch(error){console.warn('Sella route QA library unavailable',error);}
   }
   const beta=await betaPromise;
-  const simulations=await withLibraryDeadline(Promise.all([importLibraryAsset('./assets/simulated-routes.mjs?v=14'),importLibraryAsset('./assets/simulated-continuations.mjs?v=1')]).then(async ([m,continuations])=>continuations.withSimulatedContinuations(await m.loadSimulatedRouteRows(beta))),25000).catch(error=>{incomplete=true;console.warn('Virtuele routes niet beschikbaar',error);return [];});
+  const simulations=await withLibraryDeadline(extras.then(result=>result?result.simulations??[]:Promise.all([importLibraryAsset('./assets/simulated-routes.mjs?v=14'),importLibraryAsset('./assets/simulated-continuations.mjs?v=1')]).then(async ([m,continuations])=>continuations.withSimulatedContinuations(await m.loadSimulatedRouteRows(beta)))),60000).catch(error=>{incomplete=true;console.warn('Virtuele routes niet beschikbaar',error);return [];});
   const normalize=route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route;
   const partial=[...simulations,...beta,...completeQA,...qa,valley,...liveRows,...base,...timeTrials,...french].map(normalize);
   const progress=await estimatedLibraryRows(partial);
@@ -12746,11 +12791,16 @@ async function estimatedLibraryRows(rows){
  const rider=rideEtaPowerInputs(settings, DEFAULT_SETTINGS);
  const key=JSON.stringify(rider);
  if(libraryEstimateCache?.rows===rows&&libraryEstimateCache.key===key)return libraryEstimateCache.result;
- const result=rows.map(route=>{
-  if(route.originKey==='beta-preview')return route;
-  const {estimatedSeconds,estimateQuality}=estimateRideEta({profile:route.profile,distanceMeters:route.distanceMeters,surface:route.surface,direction:1,laps:1,routeType:route.routeType,...rider});
-  return {...route,estimatedSeconds,estimateQuality};
- });
+ const result=[];
+ for(let i=0;i<rows.length;i++){
+  const route=rows[i];
+  if(route.originKey==='beta-preview')result.push(route);
+  else {
+   const {estimatedSeconds,estimateQuality}=estimateRideEta({profile:route.profile,distanceMeters:route.distanceMeters,surface:route.surface,direction:1,laps:1,routeType:route.routeType,...rider});
+   result.push({...route,estimatedSeconds,estimateQuality});
+  }
+  if(i%12===11)await yieldLibraryTask();
+ }
  libraryEstimateCache={rows,key,result};return result;
 }
 function appendPersonalLibraryTrial(trial,graph,data){
