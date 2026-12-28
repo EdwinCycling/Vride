@@ -2097,7 +2097,7 @@ import { mountStravaHistoryImport } from './assets/strava-history-import-ui.mjs?
 import { isStravaImport, canUploadRide } from './assets/strava-history-store.mjs?v=1';
 import { planStravaExportImport } from './assets/strava-export-import.mjs?v=2';
 import { planStravaOriginalDetails } from './assets/strava-original-details.mjs?v=4';
-import {createArchiveHistory} from './assets/durable-history-controller.mjs';
+import {createArchiveHistory} from './assets/durable-history-controller.mjs?v=1';
 import {SENSOR_EVIDENCE_RELEASE_ENABLED} from './assets/native-sensor-evidence.mjs';
 import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './assets/native-evidence-live-bridge.mjs';
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
@@ -14229,7 +14229,7 @@ let updateAutomaticRidePause=()=>{};
     return trainingInsightsSource;
   }
   window.addEventListener('vride-auth-state-changing',()=>trainingInsightsSource?.reset());
-  const archiveHistory=createArchiveHistory({getEarliestYear:()=>stravaSyncFirstYear,getOwner:()=>window.vrideAccountUid??null,getArchive:async owner=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.getDurableRideArchive)throw Error('Account database is unavailable.');return window.vrideFirebaseAuth.getDurableRideArchive(owner);},deleteArchive:async(id,uid)=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.deleteDurableArchiveRide)throw Error('Account archive deletion unavailable.');return window.vrideFirebaseAuth.deleteDurableArchiveRide(id,uid);}});
+  const archiveHistory=createArchiveHistory({onMutation:()=>scheduleArchiveCounts(true),getEarliestYear:()=>stravaSyncFirstYear,getOwner:()=>window.vrideAccountUid??null,getArchive:async owner=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.getDurableRideArchive)throw Error('Account database is unavailable.');return window.vrideFirebaseAuth.getDurableRideArchive(owner);},deleteArchive:async(id,uid)=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.deleteDurableArchiveRide)throw Error('Account archive deletion unavailable.');return window.vrideFirebaseAuth.deleteDurableArchiveRide(id,uid);}});
   refreshStravaArchive=async years=>{await archiveHistory.refreshLoadedYears(years);trainingInsightsSource?.reset();analysisWorkspace?.invalidate();};
   let historyOpenGeneration=0;
   window.addEventListener('vride-auth-state-changing',()=>{archiveHistory.reset();historyOpenGeneration++;historyResultOpen=false;if($('deleteRideDialog').open)$('deleteRideDialog').close('cancel');$('launcherActivityHistory').replaceChildren();if($('rideHistoryDialog').open)$('rideHistoryDialog').close();if(activityResult?.archiveStored&&$('activityResultsDialog').open&&!$('analysisWorkspaceDialog').contains($('activityResultsDialog')))$('activityResultsDialog').close();});
@@ -14297,19 +14297,19 @@ let updateAutomaticRidePause=()=>{};
     onCount:count=>$('recentRideCount').textContent=Math.max(count,landingRideCount())});
   // Landing "Saved rides" count: local vRide rides plus the owner's durable archive
   // (own exports and Strava sync), counted server-side without downloading rides.
-  var archiveCounts=null,archiveCountGen=0,archiveCountTimer=0;
+  var archiveCounts=null,archiveCountGen=0,archiveCountTimer=0,archiveCountInFlight=null,archiveCountDirty=false;
   function landingRideCount(){const local=activities.filter(a=>a&&!String(a.id||'').startsWith('strava-export-')).length;return archiveCounts?local+archiveCounts.total:activities.length;}
   async function refreshArchiveCounts(){
     const uid=window.vrideAccountUid??null;
     if(!uid||PRIVATE_SOURCE_QA||typeof window.vrideFirebaseAuth?.countDurableArchiveRides!=='function'||window.vrideCloudStatus?.state!=='ready'||sessionStorage.getItem('vride-firebase-ready')!==uid)return;
-    const gen=++archiveCountGen;
+    if(archiveCountInFlight){archiveCountDirty=true;return;}const gen=++archiveCountGen,job={uid,gen};archiveCountInFlight=job;
     try{const counts=await window.vrideFirebaseAuth.countDurableArchiveRides(uid);if(gen!==archiveCountGen||uid!==(window.vrideAccountUid??null))return;
       archiveCounts=counts;if(!$('rideHistoryDialog').open)$('recentRideCount').textContent=landingRideCount();
-      window.dispatchEvent(new CustomEvent('vride-archive-counts',{detail:{uid,...counts}}));}catch{}
+      window.dispatchEvent(new CustomEvent('vride-archive-counts',{detail:{uid,...counts}}));}catch{}finally{if(archiveCountInFlight===job){archiveCountInFlight=null;if(archiveCountDirty){archiveCountDirty=false;scheduleArchiveCounts(true);}}}
   }
-  const scheduleArchiveCounts=()=>{clearTimeout(archiveCountTimer);archiveCountTimer=setTimeout(()=>void refreshArchiveCounts(),500);};
-  window.addEventListener('vride-archive-changed',scheduleArchiveCounts);window.addEventListener('vride-cloud-status',scheduleArchiveCounts);
-  window.addEventListener('vride-auth-state-changing',()=>{archiveCounts=null;archiveCountGen++;});
+  const scheduleArchiveCounts=(force=false)=>{if(!force&&(archiveCounts||archiveCountInFlight))return;if(force&&archiveCountInFlight){archiveCountDirty=true;archiveCountGen++;return;}clearTimeout(archiveCountTimer);archiveCountTimer=setTimeout(()=>{if(force||!archiveCounts)void refreshArchiveCounts();},500);};
+  window.addEventListener('vride-archive-changed',()=>scheduleArchiveCounts(true));window.addEventListener('vride-cloud-status',event=>{if(event.detail?.state==='ready')scheduleArchiveCounts();});
+  window.addEventListener('vride-auth-state-changing',()=>{clearTimeout(archiveCountTimer);archiveCounts=null;archiveCountGen++;archiveCountInFlight=null;archiveCountDirty=false;});
   // Exact counts from the server status (Firebase Admin) are used as soon as they arrive.
   window.addEventListener('vride-archive-counts',event=>{const d=event.detail;if(d?.source!=='server'||d.uid!==(window.vrideAccountUid??null)||!Number.isSafeInteger(d.total))return;archiveCounts={total:d.total,strava:d.strava};if(!$('rideHistoryDialog').open)$('recentRideCount').textContent=landingRideCount();});
   scheduleArchiveCounts();
@@ -14424,7 +14424,7 @@ let updateAutomaticRidePause=()=>{};
 
   async function openAnalysisWorkspace(options={}){
     const uid=window.vrideAccountUid??null;if(!uid)return;
-    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=37');if(uid!==(window.vrideAccountUid??null))return;
+    if(!analysisWorkspace){const {mountAnalysisWorkspace}=await import('./assets/analysis-workspace.mjs?v=38');if(uid!==(window.vrideAccountUid??null))return;
       const insightsSource=await getTrainingInsightsSource();if(uid!==(window.vrideAccountUid??null))return;
       analysisWorkspace ||= mountAnalysisWorkspace({dialog:$('analysisWorkspaceDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:refreshHistoryRows,getStravaAutoResults:uid=>stravaAutoSync.getResults(uid),getStravaWeatherResults:uid=>stravaAutoSync.getWeatherResults(uid),stravaMapFeed,indianaBackground,manageStravaDetails,insightsSource,getGpsServices:uid=>{try{return window.vrideFirebaseAuth?.getDurableGpsServices?.(uid)||null;}catch{return null;}},
         requestStravaSummaries:PRIVATE_SOURCE_QA||testTrainerEnabled||!window.vrideFirebaseAuth?.authorizedFetch?undefined:async(page,uid,signal)=>{

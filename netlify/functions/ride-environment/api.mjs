@@ -2,7 +2,7 @@ import {UID,RIDE_ID} from './model.mjs';
 import {validateOrangeStatsAnnotation} from '../../../assets/orangestats-environment-import.mjs';
 const json=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const MAX_SESSION=14*86400000;
-export function createEnvironmentHandler({verifyIdToken,store,now=Date.now}){
+export function createEnvironmentHandler({verifyIdToken,store,now=Date.now,backgroundPaused=false}){
  return async request=>{
   const url=new URL(request.url);if(url.pathname!=='/api/ride-environment'||!['GET','POST'].includes(request.method))return json({error:'Not found'},404);
   const bearer=/^Bearer ([^\s]+)$/i.exec(request.headers.get('authorization')||'')?.[1];
@@ -19,7 +19,7 @@ export function createEnvironmentHandler({verifyIdToken,store,now=Date.now}){
      if((at===null)!==(id===null)||at!==null&&(!/^\d{1,15}$/.test(at)||!RIDE_ID.test(id||'')))return json({error:'Invalid cursor'},400);
      return json(await store.list(uid,{cursor:at===null?null:{at:Number(at),id},limit:50}));
     }
-    return json(await store.status(uid));
+    return json({...await store.status(uid),...(backgroundPaused?{backgroundPaused:true}:{})});
    }
    const reader=request.body?.getReader();if(!reader)return json({error:'Invalid request'},400);
    let size=0;const chunks=[];for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>98304){await reader.cancel();return json({error:'Invalid request'},400);}chunks.push(value);}
@@ -37,7 +37,8 @@ export function createEnvironmentHandler({verifyIdToken,store,now=Date.now}){
    }
    if(!body||!['enable','pause','refresh','erase'].includes(body.action)||Object.keys(body).some(k=>!['action','usage'].includes(k))||
     body.action==='enable'&&body.usage!=='non-commercial'||body.action!=='enable'&&body.usage!==undefined)return json({error:'Invalid request'},400);
-   return json(await store.command(uid,body.action,body.usage));
+   if(backgroundPaused&&['enable','refresh'].includes(body.action))return json({error:'Automatic environment enrichment is temporarily paused.',backgroundPaused:true},409);
+   return json({...await store.command(uid,body.action,body.usage),...(backgroundPaused?{backgroundPaused:true}:{})});
   }catch{return json({error:'Environment service unavailable'},503);}
  };
 }

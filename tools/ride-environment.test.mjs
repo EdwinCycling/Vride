@@ -136,3 +136,23 @@ test('legacy import rejects extra fields and never accepts a client-supplied own
  assert.equal((await handler(req({action:'import-legacy',rows}))).status,200);
  assert.deepEqual(calls,[{uid:'owner',rows}]);
 });
+
+import {runEnvironmentPurgeSchedule} from '../netlify/functions/ride-environment/worker.mjs';
+import {readFileSync} from 'node:fs';
+test('paused production scheduler queries only previously confirmed purges; no enrichment/provider work',async()=>{
+ const calls=[];const store={duePurges:async n=>{calls.push(['purges',n]);return ['owner-a','owner-b'];},claim:async(uid,options)=>{calls.push(['claim',uid,options]);return {uid,phase:uid==='owner-a'?'purging':'running'};},purge:async lease=>calls.push(['purge',lease.uid]),due:()=>{throw Error('Full due scan forbidden');},scan:()=>{throw Error('Archive scan forbidden');},source:()=>{throw Error('GPS read forbidden');},reserve:()=>{throw Error('Provider forbidden');}};
+ assert.deepEqual(await runEnvironmentPurgeSchedule({store,clock:()=>now}),{claimed:1});
+ assert.deepEqual(calls,[['purges',4],['claim','owner-a',{purgeOnly:true}],['purge','owner-a'],['claim','owner-b',{purgeOnly:true}]]);
+ const source=readFileSync(new URL('../netlify/functions/ride-environment-scheduled.mjs',import.meta.url),'utf8');assert.match(source,/runEnvironmentPurgeSchedule\(\{store\}\)/);assert.doesNotMatch(source,/runEnvironmentSchedule\(|loadGeo|fetchWeather/);
+});
+test('background pause blocks legacy enable/full refresh before database commands, preserves owner status, explicit read and erase',async()=>{
+ const calls=[],store={status:async uid=>{calls.push(['status',uid]);return {enabled:true,phase:'queued'};},read:async(uid,id)=>{calls.push(['read',uid,id]);return {id};},command:async(uid,action)=>{calls.push(['command',uid,action]);return {enabled:false,phase:'purging'};}};
+ const handler=createEnvironmentHandler({store,backgroundPaused:true,now:()=>now,verifyIdToken:async()=>({uid:'owner-a',auth_time:Math.floor(now/1000)-1,firebase:{sign_in_provider:'google.com'}})});
+ const request=(body,path='')=>new Request('https://example.test/api/ride-environment'+path,{method:body?'POST':'GET',headers:{authorization:'Bearer token'},...(body?{body:JSON.stringify(body)}:{})});
+ assert.equal((await handler(request({action:'enable',usage:'non-commercial'}))).status,409);
+ assert.equal((await handler(request({action:'refresh'}))).status,409);assert.deepEqual(calls,[]);
+ assert.equal((await (await handler(request(null))).json()).backgroundPaused,true);
+ assert.equal((await (await handler(request(null,'?id=strava-export-1'))).json()).ride.id,'strava-export-1');
+ assert.equal((await (await handler(request({action:'erase'}))).json()).phase,'purging');
+ assert.deepEqual(calls,[['status','owner-a'],['read','owner-a','strava-export-1'],['command','owner-a','erase']]);
+});

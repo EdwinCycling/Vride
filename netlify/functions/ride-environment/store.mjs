@@ -49,9 +49,10 @@ export function createEnvironmentStore(db,{clock=Date.now,uuid=randomUUID}={}){
   throw Error('Unknown action');
  });}
  async function due(limit=4){const snap=await jobs.where('nextRunAt','<=',clock()).orderBy('nextRunAt').limit(limit).get();return snap.docs.map(d=>d.id).filter(validUid);}
- async function claim(uid){const ref=job(uid);return db.runTransaction(async tx=>{
+ async function duePurges(limit=4){const snap=await jobs.where('phase','==','purging').limit(limit).get();const now=clock();return snap.docs.filter(d=>validUid(d.id)&&Number.isFinite(d.data().nextRunAt)&&d.data().nextRunAt<=now).map(d=>d.id);}
+ async function claim(uid,{purgeOnly=false}={}){const ref=job(uid);return db.runTransaction(async tx=>{
   const s=await tx.get(ref);if(!s.exists)return null;const j=s.data(),now=clock();
-  if(!Number.isFinite(j.nextRunAt)||j.nextRunAt>now||(!j.enabled&&j.phase!=='purging')||j.lease?.until>now)return null;
+  if((purgeOnly&&j.phase!=='purging')||!Number.isFinite(j.nextRunAt)||j.nextRunAt>now||(!j.enabled&&j.phase!=='purging')||j.lease?.until>now)return null;
   const lease={id:uuid(),until:now+LEASE},next={...j,lease,nextRunAt:lease.until,phase:j.phase==='purging'?'purging':'running',
    counts:j.resetOnNext?freshCounts():cleanCounts(j.counts),resetOnNext:false};
   tx.set(ref,next);return {...next,uid};
@@ -113,5 +114,5 @@ export function createEnvironmentStore(db,{clock=Date.now,uuid=randomUUID}={}){
    }return {imported,skipped:rows.length-imported};
   });
  }
- return {status,command,due,claim,finish,scan,getResult,source,save,reserve,purge,list,read,lookup,importLegacy};
+ return {status,command,due,duePurges,claim,finish,scan,getResult,source,save,reserve,purge,list,read,lookup,importLegacy};
 }

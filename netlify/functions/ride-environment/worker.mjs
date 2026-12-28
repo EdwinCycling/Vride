@@ -65,3 +65,14 @@ export async function runEnvironmentSchedule({store,loadGeo,fetchWeather=fetchWe
  }
  return {claimed};
 }
+
+// Temporary quota protection: no archive enumeration, environment read or provider
+// call from the scheduled worker. Only already-confirmed owner erase jobs continue.
+export async function runEnvironmentPurgeSchedule({store,clock=Date.now,maxDuration=24000}){
+ const deadline=clock()+maxDuration,owners=await store.duePurges(4);let claimed=0;
+ for(const uid of owners){if(clock()>=deadline-1000)break;
+  const lease=await store.claim(uid,{purgeOnly:true});if(lease?.phase!=='purging')continue;
+  claimed++;await store.purge(lease);
+ }
+ return {claimed};
+}

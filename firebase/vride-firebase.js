@@ -127,16 +127,19 @@ export async function authorizedFetch(path, options = {}) {
 const profileRef = uid => doc(firestore, 'users', uid, 'profile', 'preferences');
 const KIT_IDS = new Set(['visma-2026', 'uae-2026', 'lidl-trek-2026', 'soudal-2026', 'ef-2026', 'picnic-2026']);
 const LANGUAGES = new Set(['en', 'nl', 'de']);
+const profileReads=new Map();
 export async function getUserProfile(uid = auth.currentUser?.uid) {
   if (!safeId(uid)) return {};
-  const snapshot = await getDoc(profileRef(uid));
-  return snapshot.exists() ? snapshot.data() : {};
+  if(uid!==auth.currentUser?.uid)throw Error('Own account profile required.');
+  let pending=profileReads.get(uid);if(!pending){pending=(async()=>{const snapshot=await getDoc(profileRef(uid));if(uid!==auth.currentUser?.uid)throw Error('Account changed while loading profile.');return snapshot.exists()?snapshot.data():{};})();profileReads.set(uid,pending);}
+  try{return await pending;}finally{if(profileReads.get(uid)===pending)profileReads.delete(uid);}
 }
 export async function saveUserProfile(patch, uid = auth.currentUser?.uid) {
   const keys = patch && Object.keys(patch);
   const validKit = keys?.length === 1 && keys[0] === 'kit' && KIT_IDS.has(patch.kit);
   const validLanguage = keys?.length === 1 && keys[0] === 'language' && LANGUAGES.has(patch.language);
-  if (!safeId(uid) || (!validKit && !validLanguage)) throw new TypeError('Invalid account profile update.');
+  if (!safeId(uid) || uid!==auth.currentUser?.uid || (!validKit && !validLanguage)) throw new TypeError('Invalid account profile update.');
+  profileReads.delete(uid);
   await setDoc(profileRef(uid), { ...patch, updatedAt: firestoreTimestamp() }, { merge: true });
 }
 

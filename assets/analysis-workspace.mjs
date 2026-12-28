@@ -1,5 +1,5 @@
 import {createReverseGeoManager} from './history-reverse-geo-manager.mjs?v=2';
-import {mountStravaRidePlaces,mountStravaPlacesOverview,mountPreviousWeatherTask,mountPreviousGeoTask} from './strava-ride-enrichment-ui.mjs';
+import {mountStravaRidePlaces,mountStravaPlacesOverview,mountPreviousWeatherTask,mountPreviousGeoTask} from './strava-ride-enrichment-ui.mjs?v=1';
 import {createStravaStationWeather} from './strava-station-weather-client.mjs';
 import {recordedClimbs} from './analysis-recorded-climbs.mjs?v=2';
 import {mountClimbingAnalysis} from './analysis-climbing-density.mjs';

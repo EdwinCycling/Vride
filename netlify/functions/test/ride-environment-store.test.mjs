@@ -14,11 +14,12 @@ function database(){
   async get(){return snapshot(this);}
  }
  class Collection{
-  constructor(path,n=Infinity){this.path=path;this.n=n;}
+  constructor(path,n=Infinity,filters=[]){this.path=path;this.n=n;this.filters=filters;}
   doc(id){return new Ref(this.path+'/'+id);}
-  limit(n){return new Collection(this.path,n);}
+  limit(n){return new Collection(this.path,n,this.filters);}
+  where(key,op,value){assert.equal(op,'==');return new Collection(this.path,this.n,[...this.filters,[key,value]]); }
   async get(){const prefix=this.path+'/';const docs=[...data.keys()].filter(k=>k.startsWith(prefix)&&!k.slice(prefix.length).includes('/'))
-   .sort().slice(0,this.n).map(k=>snapshot(new Ref(k)));return {docs,size:docs.length,empty:!docs.length};}
+   .sort().filter(k=>this.filters.every(([field,value])=>data.get(k)?.[field]===value)).slice(0,this.n).map(k=>snapshot(new Ref(k)));return {docs,size:docs.length,empty:!docs.length};}
  }
  const db={collection:name=>new Collection(name),getAll:async(...refs)=>refs.map(snapshot),
   runTransaction:async fn=>{const writes=[];const tx={get:async r=>r instanceof Ref?snapshot(r):r.get(),
@@ -60,4 +61,12 @@ test('deleting a ride also deletes its environment and historical annotations',a
  const db=database();db.seed(archive,header);db.seed(base+'rides/'+id,{raw:{}});db.seed(base+'annotations/'+id,{raw:{}});
  await createArchiveDeleteStore(db,()=>1000)('owner',id);
  assert.equal(db.has(archive),false);assert.equal(db.has(base+'rides/'+id),false);assert.equal(db.has(base+'annotations/'+id),false);
+});
+
+test('due purge query admits only previously confirmed erase jobs; claim rechecks phase in transaction',async()=>{
+ const db=database();const store=createEnvironmentStore(db,{clock:()=>1000,uuid:()=> 'lease'});
+ await store.command('active','enable','non-commercial');await store.command('owner','enable','non-commercial');await store.command('owner','erase');
+ assert.deepEqual(await store.duePurges(4),['owner']);assert.equal(await store.claim('active',{purgeOnly:true}),null);
+ const lease=await store.claim('owner',{purgeOnly:true});assert.equal(lease.phase,'purging');await store.purge(lease);assert.deepEqual(await store.duePurges(4),[]);
+ assert.equal((await store.status('active')).phase,'queued');
 });

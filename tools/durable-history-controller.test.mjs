@@ -16,3 +16,38 @@ test('discovers older archive years and continues loading after an individual ye
  await assert.rejects(c.loadYears([2026,2024,2010]),/unavailable/);assert.deepEqual(calls,[2026,2024,2010]);assert.deepEqual(c.rows().map(r=>r.id),['2026','2010']);
  uid='b';assert.equal(c.supportedYears().at(-1),2017);assert.deepEqual(c.rows(),[]);
 });
+
+test('metadata reads coalesce and stay bounded; force refresh sees deletions, owner switch discards cache',async()=>{
+ let uid='a',clock=Date.parse('2026-12-28T10:00:00Z'),earliestCalls=0,deletedCalls=0,lists=0,tombstones=[];
+ const c=createArchiveHistory({getOwner:()=>uid,now:()=>new Date(clock),getArchive:async owner=>({earliestYear:async()=>{earliestCalls++;await new Promise(r=>setImmediate(r));return owner==='a'?2010:2026;},listYear:async()=>{lists++;return {rides:[{id:'strava-export-1'}],cursor:null};},listDeletedIds:async()=>{deletedCalls++;await new Promise(r=>setImmediate(r));return owner==='a'?tombstones:[];}})});
+ await Promise.all(Array.from({length:10},()=>c.discoverYears()));assert.equal(earliestCalls,1);
+ await Promise.all(Array.from({length:10},()=>c.loadYears([2026])));assert.equal(deletedCalls,1);assert.equal(lists,1);
+ await c.discoverYears();await c.loadYears([2026]);assert.equal(earliestCalls,1);assert.equal(deletedCalls,1);
+ tombstones=['strava-export-1'];await c.loadYears([2026],{force:true});assert.equal(deletedCalls,2);assert.equal(c.rows().length,0);
+ clock+=60001;await c.discoverYears();await c.loadYears([2026]);assert.equal(earliestCalls,2);assert.equal(deletedCalls,3);
+ uid='b';await c.discoverYears();await c.loadYears([2026]);assert.equal(earliestCalls,3);assert.equal(deletedCalls,4);assert.equal(c.rows().length,1);
+});
+
+import {readFileSync} from 'node:fs';
+test('archive counters ignore settings saves, coalesce requests and refresh after real archive mutation',async()=>{
+ const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),start=html.indexOf('var archiveCounts=null,'),end=html.indexOf('function renderActivityHistory()',start);assert.ok(start>0&&end>start);
+ const listeners=new Map(),timers=new Map();let id=0,calls=0,release=null;
+ const recent={textContent:''},dialog={open:false};const window={vrideAccountUid:'owner',vrideCloudStatus:{state:'ready'},vrideFirebaseAuth:{countDurableArchiveRides:async()=>{calls++;if(release)await release;return {total:calls,strava:calls};}},addEventListener:(name,fn)=>listeners.set(name,fn),dispatchEvent:e=>listeners.get(e.type)?.(e)};
+ const schedule=(fn)=>{const k=++id;timers.set(k,fn);return k;};const cancel=k=>timers.delete(k);const fire=async()=>{const entries=[...timers.values()];timers.clear();for(const f of entries)f();await new Promise(r=>setImmediate(r));};
+ const Event=class{constructor(type,{detail}={}){this.type=type;this.detail=detail;}};
+ const run=new Function('window','PRIVATE_SOURCE_QA','sessionStorage','$','activities','CustomEvent','setTimeout','clearTimeout',html.slice(start,end)+';return {scheduleArchiveCounts};');
+ const c=run(window,false,{getItem:()=>window.vrideAccountUid},k=>k==='recentRideCount'?recent:dialog,[],Event,schedule,cancel);
+ await fire();assert.equal(calls,1);assert.equal(recent.textContent,1);
+ for(let n=0;n<10;n++)window.dispatchEvent(new Event('vride-cloud-status',{detail:{state:'saved',key:'settings'}}));await fire();assert.equal(calls,1);
+ let done;release=new Promise(r=>done=r);window.dispatchEvent(new Event('vride-archive-changed'));await fire();assert.equal(calls,2);
+ for(let n=0;n<5;n++)window.dispatchEvent(new Event('vride-archive-changed'));await fire();assert.equal(calls,2);
+ release=null;done();await new Promise(r=>setImmediate(r));await fire();assert.equal(calls,3);assert.equal(recent.textContent,3);
+ c.scheduleArchiveCounts(true);await fire();assert.equal(calls,4);
+ assert.match(html,/onMutation:\(\)=>scheduleArchiveCounts\(true\)/);
+});
+test('confirmed archive mutation triggers counts only on newly added or confirmed deleted',async()=>{
+ let calls=0,added=0,deleted=false;const c=createArchiveHistory({getOwner:()=> 'owner',onMutation:()=>calls++,getArchive:async()=>({saveRides:async()=>({added})}),deleteArchive:async()=>({deleted})});
+ const ride={startedAt:'2026-03-01T00:00:00Z',stravaExport:{calendarTimezone:'UTC'}};
+ await c.saveRides([ride],'owner');assert.equal(calls,0);added=1;await c.saveRides([ride],'owner');assert.equal(calls,1);
+ await assert.rejects(c.deleteRide('strava-export-1','owner'));assert.equal(calls,1);deleted=true;await c.deleteRide('strava-export-1','owner');assert.equal(calls,2);
+});

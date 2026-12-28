@@ -67,10 +67,10 @@ export function mountRideEnvironmentPage({host,rows,owner,getOwner,request,local
  const setStatus=(s)=>{state=s;const c=s.counts||{},count=n=>new Intl.NumberFormat(locale).format(n||0);
   const phase={off:tr('Staat uit.','Off.'),paused:tr('Gepauzeerd.','Paused.'),queued:tr('In wachtrij.','Queued.'),running:tr('Bezig.','Running.'),waiting:tr('Wacht op de volgende poging.','Waiting to retry.'),complete:tr('Controle afgerond.','Scan complete.'),purging:tr('Resultaten worden gewist.','Erasing results.')};
   status.textContent=(s.localPreview?tr('Lokale testmodus. Resultaten blijven op dit apparaat en de taak loopt zolang de app open is. ','Local preview. Results stay on this device and the task runs while the app is open. '):'')+
-   (phase[s.phase]||tr('Status onbekend.','Unknown status.'))+' '+count(c.checked)+' '+tr('ritten gecontroleerd','rides checked')+' · '+count(c.withGps)+' '+tr('met originele GPS','with original GPS')+' · '+count((c.ready||0)+(c.partial||0))+' '+tr('met weerdata','with weather data')+'.';
+   (s.backgroundPaused&&s.phase!=='purging'?tr('Automatische verrijking tijdelijk gepauzeerd.','Automatic enrichment temporarily paused.'):(phase[s.phase]||tr('Status onbekend.','Unknown status.')))+' '+count(c.checked)+' '+tr('ritten gecontroleerd','rides checked')+' · '+count(c.withGps)+' '+tr('met originele GPS','with original GPS')+' · '+count((c.ready||0)+(c.partial||0))+' '+tr('met weerdata','with weather data')+'.';
   actions.replaceChildren();if(s.phase==='purging')return;
-  if(s.enabled){actions.append(button(tr('Pauzeren','Pause'),()=>command('pause')),button(tr('Opnieuw controleren','Scan again'),()=>command('refresh')));}
-  else actions.append(button(tr('Automatisch bijwerken','Update automatically'),()=>command('enable')));
+  if(s.enabled){actions.append(button(tr('Pauzeren','Pause'),()=>command('pause')));if(!s.backgroundPaused)actions.append(button(tr('Opnieuw controleren','Scan again'),()=>command('refresh')));}
+  else if(!s.backgroundPaused)actions.append(button(tr('Automatisch bijwerken','Update automatically'),()=>command('enable')));
   actions.append(button(tr('Wis opgeslagen verrijking','Erase saved enrichment'),()=>{
    if(window.confirm(tr('Alle opgeslagen plaats- en weerresultaten inclusief OrangeStats-import voor je account wissen en de taak stoppen?','Erase all stored place and weather results, including OrangeStats imports, for your account and stop the task?')))void command('erase');}));
  };

@@ -190,6 +190,7 @@ export function mountPreviousWeatherTask({host,owner,getOwner,request,locale='nl
   const previous=state?.enabled||state?.lastRunAt||['paused','purging'].includes(state?.phase);
   box.hidden=!previous;if(!previous)return;
   status.textContent=state.phase==='purging'?tr('Opgeslagen gegevens worden gewist.','Stored data is being erased.'):
+   state.backgroundPaused?tr('Automatische weerverrijking is tijdelijk gepauzeerd. Opgeslagen gegevens blijven beschikbaar.','Automatic weather enrichment is temporarily paused. Stored data remains available.'):
    state.enabled?tr('De eerdere taak is actief.','The previous task is active.'):tr('De eerdere taak is gepauzeerd of gestopt.','The previous task is paused or stopped.');
   actions.replaceChildren();if(state.phase==='purging')return;
   if(state.enabled)actions.append(button(tr('Pauzeer taak','Pause task'),()=>void command('pause')));

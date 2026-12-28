@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v425';
+const CACHE = 'icsa-shell-v426';
 const SHELL = [
   '/assets/explore-hub.mjs?v=12', '/assets/strava-saved-route-planner.mjs?v=2',
   '/assets/outdoor-routing-panel.mjs?v=2', '/assets/strava-world-map.mjs?v=2', '/assets/strava-world-map.css?v=2',
@@ -202,7 +202,7 @@ const SHELL = [
   '/assets/analysis-skc-view.mjs?v=2',
   '/assets/analysis-skc-model.mjs',
   '/assets/strava-enrichment-columns.mjs',
-  '/assets/strava-ride-enrichment-ui.mjs',
+  '/assets/strava-ride-enrichment-ui.mjs?v=1',
   '/assets/strava-selected-details.mjs?v=2',
   '/assets/strava-detail-consent.mjs',
   '/assets/strava-station-weather-client.mjs',
@@ -534,7 +534,7 @@ const SHELL = [
   '/assets/vendor/three/0.160.0/examples/jsm/utils/SkeletonUtils.js',
   '/assets/ride-history.css?v=4',
   '/assets/ride-history-ui.js?v=7',
-  '/assets/durable-history-controller.mjs',
+  '/assets/durable-history-controller.mjs?v=1',
   '/assets/strava-history-store.mjs?v=1',
   '/assets/strava-history-import-ui.mjs?v=3',
   '/assets/strava-export-import.mjs?v=3',
@@ -672,7 +672,7 @@ const SHELL = [
   '/assets/ride-weather-report.css',
   '/assets/strava-place-weather.mjs',
   '/assets/ride-environment-ui.mjs',
-  '/assets/analysis-workspace.mjs?v=37',
+  '/assets/analysis-workspace.mjs?v=38',
   '/assets/explore-hub.mjs?v=9',
   '/assets/route-library-data.mjs?v=8',
   '/assets/simulated-routes.mjs?v=4',
