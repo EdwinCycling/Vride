@@ -5603,6 +5603,13 @@ if (!XMAS && (WORLD_ROUTE || COURSE === 'valley')) {
     if(testTrainerEnabled&&localTestParams?.get('audit')==='tuscan-scree')window.__qaTuscanScree=()=>({placements:scree,...tuscanScreeLayer?.stats()});
     if(testTrainerEnabled&&localTestParams?.get('audit')==='tuscan-gateway')window.__qaTuscanGateway=()=>gatewayPlantings;
    }
+   if(WORLD_ROUTE&&settlementCreek&&testTrainerEnabled&&localTestParams?.get('qaBorderFarm')==='on'){
+    const {planBorderlandsFarmMargin,mountBorderlandsFarmMargin}=await import('./assets/borderlands-farm-margin.mjs');
+    const margin=planBorderlandsFarmMargin({samples:worldRouteSamples,nearest:nearRoad,ground:meshH,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:[...settlementFootprints,...sharedLandscapeOccupancy,...placements,...(drySceneryPlan?.rocks??[])]});
+    placements.push(...margin.plants);sharedLandscapeOccupancy.push(...margin.footprints);
+    mountBorderlandsFarmMargin(THREE,scene,margin.stones,rockMap);
+    window.__qaBorderFarm=()=>margin;
+   }
    worldHabitatPlacements=placements;
    nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
   }
