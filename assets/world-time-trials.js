@@ -1,4 +1,4 @@
-import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=50';
+import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=51';
 import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=51';
 import { worldMountainTrials,withWorldMountainSlice } from './world-mountain-catalogue.mjs';
 export { withWorldMountainSlice };
