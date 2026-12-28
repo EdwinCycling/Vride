@@ -1,0 +1,23 @@
+name: Probe Ventoux open terrain sources
+on:
+  push:
+    branches:
+      - feature/ventoux-survey-probe-20261228
+    paths:
+      - '.ventoux-survey/probe.py'
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python .ventoux-survey/probe.py
+      - name: Save open source results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- .ventoux-survey/out
+          git commit -m "Save open terrain survey probe"
+          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
