@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v460';
+const CACHE = 'icsa-shell-v461';
 const SHELL = [
   '/assets/fjord-circuit-view.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
@@ -198,7 +198,7 @@ const SHELL = [
   '/assets/ride-bird-batching.js',
   '/assets/ride-weather.mjs',
   '/assets/ride-weather-effects.mjs',
-  '/assets/ride-render-guard.mjs?v=2',
+  '/assets/ride-render-guard.mjs?v=3',
   '/assets/ride-hud-layout.css?v=13',
   '/assets/ride-hud-layout.js?v=6',
   '/assets/ride-time.js?v=3',

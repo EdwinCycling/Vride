@@ -2136,7 +2136,7 @@ import { routeClimate,weatherPool,localWeather,warmRoute,regionalSnowCover } fro
 import {reefExposure,expeditionLightWeather} from './assets/expedition-surface.mjs?v=1';
 import { WEATHER_OPTIONS, blendWeather, extendWeatherProfiles, showerVariation } from './assets/ride-weather.mjs';
 import { createRideWeatherEffects } from './assets/ride-weather-effects.mjs';
-import { createRideRenderGuard } from './assets/ride-render-guard.mjs?v=2';
+ import { createRideRenderGuard } from './assets/ride-render-guard.mjs?v=3';
 import { createFjordCircuitView } from './assets/fjord-circuit-view.mjs?v=1';
 import { normalizeRideTime } from './assets/ride-time.js?v=5';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
@@ -14941,7 +14941,7 @@ function crossingOnWorld(ride,paused){
     liveRider:onlineRiderModels.size>0,joinNear:!!(center.junctionProbe||before.junctionProbe||after.junctionProbe)})};
 }
 let pedalPhase = 0;
-let lean = 0, phase = 0, huT = 0, first = true, playerBike = null;
+ let lean = 0, phase = 0, huT = 0, first = true, interfaceReady = false, playerBike = null;
 function updateVisiblePlayerBike() {
   const active=cameraViewIndex>=2 && !!window.icsaActivity;
   if(!active){ if(playerBike)playerBike.root.visible=false; return; }
@@ -15499,9 +15499,17 @@ function drawOnlineRiders() {
 let fpsFrameCount = 0, fpsAccumTime = 0, windHudRefreshAt = 0;
 let recordingFramePacing = false;
 function tick() {
-  // Skip the covered 3D scene while the full-screen route picker is open.
-  if ((routePickerOpening || $('routeLibraryDialog')?.open) && !window.icsaActivity) {
-    clock.getDelta();requestAnimationFrame(tick);return;
+  // The landing page and route picker cover the scene. Rendering underneath
+  // them can block input while the GPU compiles and uploads scene resources.
+  if ((!landing.classList.contains('hidden') || routePickerOpening || $('routeLibraryDialog')?.open) && !window.icsaActivity) {
+    clock.getDelta();
+    if(first&&!interfaceReady){
+      interfaceReady=true;
+      reportBootProgress('interface-ready',100,'Ready to choose a route');
+      const loading=$('loading');
+      if(loading){loading.style.opacity=0;setTimeout(()=>loading.remove(),900);}
+    }
+    requestAnimationFrame(tick);return;
   }
   const rawDt = clock.getDelta();
   const dt = Math.min(rawDt, 0.05);
@@ -15928,7 +15936,11 @@ function tick() {
   }
   const gpuAuditEnabled=recordPacing&&testTrainerEnabled&&FRANCE_QA;
   const gpuBefore=gpuAuditEnabled?{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,at:performance.now()}:null;
-  rideRenderGuard.render(activeGraphicsProfile.composerEnabled,composer,frameNow);
+  // The setup screen needs a responsive preview. Enable the full shadow and
+  // post-processing pipeline once the ride actually starts.
+  const riding=!!window.icsaActivity;
+  renderer.shadowMap.enabled=riding&&activeGraphicsProfile.shadowsEnabled;
+  rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);
   const gpuAudit=gpuBefore?{drawMs:performance.now()-gpuBefore.at,lodMs:gpuBefore.at-frameRenderAt,geometryDelta:renderer.info.memory.geometries-gpuBefore.geometries,textureDelta:renderer.info.memory.textures-gpuBefore.textures,programDelta:(renderer.info.programs?.length??0)-gpuBefore.programs,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}:undefined;
   if (CROIX && first && testTrainerEnabled) {
     const gl=renderer.getContext();
@@ -15947,8 +15959,14 @@ function tick() {
   drawRideElevationProfile();
   updateRideGpxMap();
   if(recordPacing)framePacing.endFrame(frameRenderAt-frameNow,frameHudAt-frameRenderAt,performance.now()-frameHudAt,gpuAudit);
-  if (first) { first = false; $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 900); }
-  requestAnimationFrame(tick);
+  if (first) {
+    first=false;
+    const loading=$('loading');
+    if(loading){loading.style.opacity=0;setTimeout(()=>loading.remove(),900);}
+  }
+  // Give the controls time to handle input while the rider is setting up.
+  if(!window.icsaActivity)setTimeout(()=>requestAnimationFrame(tick),100);
+  else requestAnimationFrame(tick);
 }
 const rideTimeFx=createRideTimeScene(THREE,{scene,camera,sky,dome,sun,sunDir,hemi,renderer,readout:$('rideTimeClock')});
 const weatherFx=createRideWeatherEffects(THREE,scene,uPx);
@@ -15970,7 +15988,8 @@ if(!XMAS&&(COURSE_PARAM||WORLD_ROUTE)&&settings.graphicsDetail>=35){reportBootPr
 await warmPienzaBank();
 restoreStravaSettingsReturn();
 initRideGpxMap();
-tick();
+ // Allow the loading and setup UI to paint before the first WebGL frame.
+ requestAnimationFrame(()=>setTimeout(tick,0));
 // Open the ordinary picker directly only from an explicit local preview link.
 if (testTrainerEnabled && localTestParams?.get('open') === 'routes' && !$('landing').classList.contains('hidden')) {
   openRouteLibrary().catch(error => console.warn('Local route picker did not open;', error));
