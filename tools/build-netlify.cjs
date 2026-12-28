@@ -71,4 +71,5 @@ if (fs.existsSync(clientDir)) {
     if (/\.(?:mjs|js)$/.test(file)) fs.copyFileSync(path.join(clientDir, file), path.join(destination, 'firebase', file));
   }
 }
+require('node:child_process').execFileSync(process.execPath,[path.join(root,'tools','build-route-catalogue.mjs'),destination],{stdio:'inherit'});
 console.log('Netlify public files built.');

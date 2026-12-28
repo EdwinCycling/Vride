@@ -13,7 +13,7 @@ function section(start,end){
 const functions=section('function withLibraryDeadline(','function importLibraryAsset(')+
  section('function getLibraryRoutes(','async function loadFullLibraryRoutes(');
 function harness(load){
- const context={setTimeout,clearTimeout,loadFullLibraryRoutes:load,estimatedLibraryRows:async rows=>rows};
+ const context={setTimeout,clearTimeout,yieldLibraryTask:()=>Promise.resolve(),loadFullLibraryRoutes:load,estimatedLibraryRows:async rows=>rows};
  vm.runInNewContext(
   'let libraryRows=null,libraryLoadPromise=null,libraryLoadAttempt=0,libraryIncomplete=false,libraryProgressRows=null;'+
   'const libraryProgressListeners=new Set();'+functions+
@@ -28,6 +28,7 @@ test('parallel catalogue requests share a load and release progress listeners',a
  const first=api.getLibraryRoutes(),second=api.getLibraryRoutes();
  const progress=api.getLibraryRoutes(()=>{});
  assert.equal(first,second);
+ await Promise.resolve();
  assert.equal(calls,1);
  assert.equal(api.listeners.size,1);
  finish(['route']);
