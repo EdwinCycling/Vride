@@ -387,7 +387,7 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       if (request.method === 'GET') {
         if (typeof store.listEnrichment !== 'function') return json({ error: 'Enrichment storage unavailable.' }, 503);
         const cursor = url.searchParams.get('cursor');
-        if (cursor !== null && !ENRICHMENT_RIDE_ID.test(cursor)) return json({ error: 'Invalid cursor.' }, 400);
+        if (cursor !== null && (!cursor || cursor.length>1500 || /[\/\u0000-\u001f]/.test(cursor))) return json({ error: 'Invalid cursor.' }, 400);
         const limitParam = Number(url.searchParams.get('limit'));
         const limit = Number.isSafeInteger(limitParam) && limitParam > 0 ? Math.min(limitParam, ENRICHMENT_PAGE_SIZE) : ENRICHMENT_PAGE_SIZE;
         const page = await store.listEnrichment(uid, { cursor, limit });

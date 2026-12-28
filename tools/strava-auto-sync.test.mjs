@@ -87,11 +87,11 @@ test('missing sensors stay null, 404 rides are not retried (no 7-day expiry), lo
   await h.sync.cycle();assert.equal(h.fetched.length,4,'changed ride is re-checked');
 });
 
-test('periodic 15-minute sync runs without any map consent or map state',async()=>{
+test('startup checks once and manual check remains available without map consent or state',async()=>{
   const h=harness();await h.sync.start();
-  assert.equal(h.timers.length,1);assert.equal(h.timers[0].ms,AUTO_SYNC_INTERVAL_MS);
-  await h.fire();assert.equal(h.indexCalls,2);assert.equal(h.sync.state.phase,'done');
-  assert.equal(h.timers.length,1,'next interval re-armed');
+  assert.equal(h.timers.length,0);h.clock.t+=AUTO_SYNC_INTERVAL_MS;h.sync.resume();await settle();assert.equal(h.indexCalls,1);
+  await h.sync.cycle();assert.equal(h.indexCalls,2);assert.equal(h.sync.state.phase,'done');
+  assert.equal(h.timers.length,0,'no successful periodic re-arm');
   // ride.html wires the processor directly; the map-bound updater is no longer used for sync.
   const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
   assert.match(html,/createStravaAutoSync\(/);assert.doesNotMatch(html,/createStravaMapUpdater\(/);
@@ -472,12 +472,13 @@ test('local entries from before Firestore persistence are uploaded on startup; c
   assert.equal(cloud.data.get('ownerA').size,2,'legacy local results uploaded to Firestore');
 
   const broken=fakeCloud({fail:true});
-  const offlineStore=createDurableAutoStore({local:createMemoryAutoStore(),cloud:broken});
+  let clock=START;const offlineStore=createDurableAutoStore({local:createMemoryAutoStore(),cloud:broken,now:()=>clock});
   const o=harness({store:offlineStore});await o.sync.start();await offlineStore.flush('ownerA');
   assert.equal(o.sync.state.phase,'done');assert.equal(o.fetched.length,2);
   assert.equal((await offlineStore.local.list('ownerA')).length,2);
   assert.equal(offlineStore.pending('ownerA'),2,'unsaved cloud writes stay queued for retry');
-  broken.fail=false;await offlineStore.list('ownerA');await offlineStore.flush('ownerA');
+  const failedCalls=broken.calls.list+broken.calls.save;broken.fail=false;await offlineStore.list('ownerA');await offlineStore.flush('ownerA');
+  assert.equal(broken.calls.list+broken.calls.save,failedCalls,'retry cooldown blocks repeated requests');clock+=60001;await offlineStore.list('ownerA');await offlineStore.flush('ownerA');
   assert.equal(broken.data.get('ownerA').size,2,'retried after the connection returns');
 });
 
@@ -502,4 +503,27 @@ test('durable store keeps owners separate and the cloud client uses the authenti
   const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8').replace(/\r\n/g,'\n');
   assert.match(html,/createDurableAutoStore\(\{local:createIdbAutoStore\(\)/);
   assert.doesNotMatch(html,/7 dagen geldig|valid for 7 days/);
+});
+
+
+import {createStravaSync} from '../assets/strava-sync.mjs';
+import {firestoreQuotaRetryAt} from '../assets/strava-auto-sync.mjs';
+test('index quota 500 does not retry and index failure never starts details',async()=>{
+ let requests=0;const pause=firestoreQuotaRetryAt(START);
+ const client=createStravaSync({getOwner:()=> 'ownerA',clock:()=>START,request:async()=>{requests++;return Response.json({debug:{error:{message:'8 RESOURCE_EXHAUSTED: Quota exceeded.'}}},{status:500});},sleep:async()=>{}});
+ const result=await client.run();assert.equal(requests,1);assert.equal(result.pauseReason,'database-quota');assert.equal(result.retryAt,pause);
+ const h=harness({index:async()=>result});await h.sync.start();assert.equal(h.sync.state.pauseReason,'database-quota');assert.equal(h.fetched.length,0);
+ const b=harness({checkpoints:h.checkpoints,clock:h.clock});await b.sync.start();assert.equal(b.indexCalls,0);assert.equal(b.fetched.length,0);
+ const bad=harness({index:async()=>({status:'error'})});await bad.sync.start();assert.equal(bad.fetched.length,0);
+});
+test('Strava HTTP429 is a separate wait even with generic quota text',async()=>{
+ const s=createStravaSync({getOwner:()=> 'ownerB',clock:()=>START,request:async()=>Response.json({error:'Quota exceeded',retryAt:START+900000},{status:429})});
+ const result=await s.run();assert.equal(result.status,'waiting');assert.equal(result.pauseReason,undefined);assert.equal(result.retryAt,START+900000);
+});
+test('same intact local cache and persisted marker skips remote reload, empty cache hydrates',async()=>{
+ const cloud=fakeCloud(),local=createMemoryAutoStore(),storage=memoryStorage();
+ const a=createDurableAutoStore({local,cloud,storage,now:()=>START});const h=harness({store:a});await h.sync.start();await a.flush('ownerA');
+ const before=cloud.calls.list;
+ const b=createDurableAutoStore({local,cloud,storage,now:()=>START+1000});assert.equal((await b.list('ownerA')).length,2);assert.equal(cloud.calls.list,before);
+ const c=createDurableAutoStore({local:createMemoryAutoStore(),cloud,storage,now:()=>START+1000});assert.equal((await c.list('ownerA')).length,2);assert.ok(cloud.calls.list>before);
 });

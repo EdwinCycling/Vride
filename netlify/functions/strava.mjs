@@ -371,7 +371,7 @@ export default async function handler(request) {
       store: createStore(db), config: configFromEnvironment(),
     });
     try { return await strava(request); }
-    catch { return Response.json({ error: 'Strava request could not be completed.' }, {
+    catch (error) { if(error?.code===8||error?.code==='resource-exhausted'||/RESOURCE_EXHAUSTED|Quota exceeded/i.test(String(error?.message||'')))return Response.json({error:'Database quota exceeded. Retry after the daily reset.',errorCode:'firestore-quota'},{status:503,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}}); return Response.json({ error: 'Strava request could not be completed.' }, {
       status: 503, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
     }); }
   } catch {

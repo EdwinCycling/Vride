@@ -1,7 +1,7 @@
 // In-memory stand-in for the firebase-admin Firestore surface used by the
 // Strava store. Transactions buffer writes until commit and reject reads
 // after writes, like Firestore. Test-only; never bundled (no handler export).
-import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue, Timestamp } from 'firebase-admin/firestore';
 
 const sentinel = (v, kind) => v instanceof FieldValue && v.isEqual(kind === 'delete' ? FieldValue.delete() : FieldValue.serverTimestamp());
 function normalize(value) {
@@ -18,7 +18,7 @@ function normalize(value) {
 
 export function createFakeFirestore() {
   const docs = new Map();
-  const log = [];
+  const log = [], queryReads=[];
   const read = path => docs.has(path) ? deepCopy(docs.get(path)) : undefined;
   function deepCopy(v) { if (v instanceof Timestamp) return v; if (Array.isArray(v)) return v.map(deepCopy);
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deepCopy(x)])); return v; }
@@ -53,18 +53,21 @@ export function createFakeFirestore() {
       delete: async () => apply({ kind: 'delete', ref }) };
     return ref;
   }
-  function query(path, filters = [], max = Infinity) {
+  function query(path, filters = [], max = Infinity, after = null, ordered = false) {
     const q = {
-      where: (field, op, value) => { if (op !== '==') throw Error('Only == supported'); return query(path, [...filters, [field, value]], max); },
-      limit: n => query(path, filters, n),
+      where: (field, op, value) => { if (op !== '==') throw Error('Only == supported'); return query(path, [...filters, [field, value]], max, after, ordered); },
+      orderBy: field => { if (!field?.isEqual(FieldPath.documentId())) throw Error('Only document ID ordering supported'); return query(path, filters, max, after, true); },
+      startAfter: id => { if (!ordered) throw Error('Cursor requires document ID ordering'); return query(path, filters, max, id, ordered); },
+      limit: n => query(path, filters, n, after, ordered),
       count: () => ({ get: async () => { const s = await q.get(); return { data: () => ({ count: s.size }) }; } }),
       get: async () => {
         const out = [];
-        for (const [p, data] of [...docs].sort(([a], [b]) => a.localeCompare(b))) {
+        for (const [p, data] of [...docs].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
           const parent = p.slice(0, p.lastIndexOf('/'));
-          if (parent !== path || !filters.every(([f, v]) => data[f] === v)) continue;
+          if (parent !== path || !filters.every(([f, v]) => data[f] === v) || (after!==null && p.slice(p.lastIndexOf('/')+1)<=after)) continue;
           out.push(snapshot(docRef(p))); if (out.length >= max) break;
         }
+        queryReads.push({path,count:out.length,limit:max,after});
         return { empty: out.length === 0, size: out.length, docs: out };
       } };
     return q;
@@ -75,7 +78,7 @@ export function createFakeFirestore() {
   }
   let queue = Promise.resolve();
   const db = {
-    docs, log,
+    docs, log, queryReads,
     collection: name => collectionRef(name),
     doc: path => docRef(path),
     getAll: async (...refs) => refs.map(snapshot),

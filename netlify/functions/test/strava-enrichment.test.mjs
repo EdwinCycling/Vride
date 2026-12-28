@@ -133,3 +133,14 @@ test('Firestore rules keep the enrichment subcollection server-only (Admin SDK b
   assert.match(rules, /match \/\{document=\*\*\} \{ allow read, write: if false; \}/);
   assert.doesNotMatch(rules, /stravaEnrichment/);
 });
+
+
+test('1755 records use bounded Firestore cursor pages, including lookahead only once',async()=>{
+ const db=createFakeFirestore();const store=createStore(db);const prefix='users/ownerA/stravaEnrichment/';
+ for(let i=1;i<=1755;i++)db.docs.set(prefix+'strava-export-'+i,normalizeEnrichmentEntry(entry(i)));
+ db.docs.set('users/ownerB/stravaEnrichment/strava-export-9',normalizeEnrichmentEntry(entry(9)));
+ const h=createStravaHandler({verifyIdToken,store,config,now:()=>T0});let cursor=null;const ids=[];
+ do{const res=await h(new Request('https://ride.example/api/strava/enrichment'+(cursor?'?cursor='+encodeURIComponent(cursor):''),{headers:{Authorization:'Bearer tok-A'}}));assert.equal(res.status,200);const page=await res.json();ids.push(...page.entries.map(e=>e.id));cursor=page.nextCursor;}while(cursor);
+ assert.equal(ids.length,1755);assert.equal(new Set(ids).size,1755);
+ const reads=db.queryReads.filter(x=>x.path===prefix.slice(0,-1));assert.equal(reads.length,8);assert.equal(reads.reduce((sum,x)=>sum+x.count,0),1762);assert.ok(reads.every(x=>x.limit===251));
+});

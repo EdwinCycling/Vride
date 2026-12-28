@@ -1,4 +1,4 @@
-import {autoSyncTileText,enrichmentTileLine} from './strava-auto-sync.mjs?v=7';
+import {autoSyncTileText,enrichmentTileLine,isFirestoreQuotaError,rememberFirestoreQuota,storedFirestoreQuota} from './strava-auto-sync.mjs?v=8';
 /**
  * Strava ride sync client. The server owns tokens, the resumable checkpoint and
  * all database writes; this module only paces page requests and reports results.
@@ -49,6 +49,7 @@ export function createStravaSync({getOwner,request,notify=()=>{},progress=()=>{}
         for(const y of data?.years||[])if(Number.isInteger(y))years.add(y);
       };
       try{
+        const paused=storedFirestoreQuota(owner,globalThis.localStorage,clock());if(paused){report('waiting',{pauseReason:'database-quota',retryAt:paused});return;}
         // Pace large histories below the Strava request limit. A 429 stops
         // immediately; a later startup or manual run resumes the checkpoint.
         let stravaCalls=0,attempt=0;
@@ -69,6 +70,10 @@ export function createStravaSync({getOwner,request,notify=()=>{},progress=()=>{}
           }
           const transient=networkError||!data||response.status>=500;
           if(data)absorb(data);
+          if(isFirestoreQuotaError(data)||isFirestoreQuotaError(networkError)){
+            debug.error={phase:'firestore-quota',httpStatus:response?.status??null,message:'Firebase database daily quota exceeded.'};
+            report('waiting',{pauseReason:'database-quota',retryAt:rememberFirestoreQuota(owner,globalThis.localStorage,clock())});return;
+          }
           if(transient){
             if(data?.debug?.error)debug.error={...data.debug.error,httpStatus:response.status,message:clip(data.debug.error.message)};
             else if(data&&!debug.error)debug.error={phase:'server',httpStatus:response.status,message:clip(String(data.error||'Server error'))};
@@ -89,7 +94,7 @@ export function createStravaSync({getOwner,request,notify=()=>{},progress=()=>{}
         }
         report('paused');
       }catch(error){if(active()){debug.error={phase:'client',message:clip(String(error?.message||error))};report('error');}}
-      finally{if(active()&&years.size)try{await refresh([...years]);}catch(error){debug.error={phase:'client-refresh',message:clip(String(error?.message||error))};notify({...base,status:'refresh-error',added,review,existing,firstYear,debug:snapshot()});}}
+      finally{if(active()&&years.size&&final?.pauseReason!=='database-quota')try{await refresh([...years]);}catch(error){debug.error={phase:'client-refresh',message:clip(String(error?.message||error))};notify({...base,status:'refresh-error',added,review,existing,firstYear,debug:snapshot()});}}
     })();
     running=task;
     progress({...base,status:'running',added:0,debug:{...debug}});
@@ -103,7 +108,7 @@ export function createStravaSync({getOwner,request,notify=()=>{},progress=()=>{}
 export function syncResultMessage(result,nl=true){
   const t=(a,b)=>nl?a:b,n=result.added||0,scope=result.mode==='year'?t(' ('+result.year+')',' ('+result.year+')'):'';
   let message;
-  if(result.status==='waiting')message=t('Strava-sync gepauzeerd door de Strava-limiet. Wordt later hervat.','Strava sync paused at the Strava rate limit. It resumes later.');
+  if(result.status==='waiting')message=result.pauseReason==='database-quota'?t('Firebase daglimiet bereikt. Sync wacht op de dagelijkse reset; opgeslagen ritten blijven behouden.','Firebase daily quota reached. Sync waits for the daily reset; stored rides are retained.'):t('Strava-sync gepauzeerd door de Strava-limiet. Wordt later hervat.','Strava sync paused at the Strava rate limit. It resumes later.');
   else if(result.status==='paused')message=t('Strava-sync gepauzeerd. Hervat via Instellingen.','Strava sync paused. Resume in Settings.');
   else if(result.status==='revoked')message=t('Strava-toegang is ingetrokken. Verbind Strava opnieuw om te synchroniseren.','Strava access was withdrawn. Reconnect Strava to sync.');
   else if(result.status==='disabled')message=t('Strava-sync staat uit.','Strava sync is turned off.');
@@ -149,7 +154,7 @@ export function stravaTileModel({status=null,running=false,live=null,last=null,c
     when=live?.status==='retrying'?t('tijdelijke fout, wacht even…','temporary error, waiting…'):mode==='incremental'?t('Controleren op nieuwe ritten…','Checking for new rides…'):t('Synchroniseren ('+(mode==='year'?live.year:'alle jaren')+' · batch '+batch+')…','Syncing ('+(mode==='year'?live.year:'all years')+' · batch '+batch+')…');
     action=t('Bezig…','Syncing…');fresh=(live?.added||0)>0?'+'+live.added+t(' nieuw opgeslagen',' new saved'):mode==='incremental'?'':t('Ritten opslaan…','Saving rides…');}
   else if(!enabled){state='disabled';badge=t('Sync uit','Sync off');when=t('Strava verbonden','Strava connected');action=t('Sync inschakelen','Enable sync');}
-  else if(retryAt){state='waiting';badge=t('Strava-limiet','Strava limit');when=t('pauze tot ','paused until ')+fmtTime(retryAt,nl);}
+  else if(retryAt){state='waiting';badge=last?.pauseReason==='database-quota'?t('Databaselimiet','Database quota'):t('Strava-limiet','Strava limit');when=t('pauze tot ','paused until ')+fmtTime(retryAt,nl);}
   else if(last?.status==='revoked'){state='error';badge=t('Toegang ingetrokken','Access withdrawn');}
   else if(last&&(last.status==='error'||last.status==='refresh-error'||last.status==='paused')){state='error';badge=t('Niet afgerond','Not finished');}
   if(!running&&last&&Number.isSafeInteger(last.added))fresh=last.added===0?(state==='idle'?t('Bijgewerkt','Up to date'):''):'+'+last.added+t(' nieuw',' new');

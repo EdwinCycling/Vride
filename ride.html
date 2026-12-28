@@ -2146,8 +2146,8 @@ import { planAlpineGroves } from './assets/alpine-woodland.mjs?v=1';
 import { planRegionalWoodland, planRegionalFieldMargins } from './assets/regional-woodland.mjs?v=2';
 import { stravaSaharaPayload, nativeVirtualRide, createVirtualTraceRecorder, virtualMapAllowed, persistNativeWithOptionalTrace } from './assets/strava-sahara.js?v=2';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
-import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=12';
-import { createStravaAutoSync, createIdbAutoStore, createDurableAutoStore, createCloudEnrichmentClient, enrichmentBreakdown, enrichmentTileLine } from './assets/strava-auto-sync.mjs?v=7';
+import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=13';
+import { createStravaAutoSync, createIdbAutoStore, createDurableAutoStore, createCloudEnrichmentClient, enrichmentBreakdown, enrichmentTileLine } from './assets/strava-auto-sync.mjs?v=8';
 import { stravaTrainingActivities, storedStravaEnrichmentHtml } from './assets/training-strava-enrichment.mjs?v=2';
 
 import {createStravaMapFeed,STRAVA_MAP_CONSENT} from './assets/strava-map-feed.mjs';
@@ -9532,7 +9532,7 @@ const stravaSync=createStravaSync({
   }
 });
 // Automatic Strava processing: one toggle (Strava sync) covers index, details, streams, places and weather.
-// Runs at startup/sign-in and every 15 minutes while the app is open, on every page, independent of the map.
+// Runs at startup/sign-in or when requested; incomplete sync may resume after a bounded pause.
 let stravaAutoGeo=null,stravaAutoWeather=null;
 const stravaAutoHooks={listRides:async()=>{throw Error('Archive unavailable.');},onResults:()=>{},
   // Local place labels (bundled public catalogues) and public station weather, same code as the ride view.
@@ -9638,14 +9638,14 @@ function recordStravaSyncResult(result){
   const prior=stravaHomeLast,unfinished=r=>r&&!r.startup&&['error','paused','waiting'].includes(r.status)&&(r.mode==='full'||r.mode==='year');
   if(result.startup&&result.status==='done'&&!result.added&&prior){prior.checkedAt=Date.now();}
   else{
-    const last={status:result.status,mode:result.mode,year:result.year,startup:!!result.startup,added:result.added||0,existing:result.existing||0,review:result.review||0,retryAt:result.retryAt||null,at:Date.now(),debug:result.debug||null};
+    const last={status:result.status,mode:result.mode,year:result.year,startup:!!result.startup,added:result.added||0,existing:result.existing||0,review:result.review||0,retryAt:result.retryAt||null,pauseReason:result.pauseReason||null,at:Date.now(),debug:result.debug||null};
     last.resume=unfinished(last)?{mode:last.mode,year:last.year}:result.startup&&prior?.resume?prior.resume:null;
     stravaHomeLast=last;
   }
   const key=stravaHomeKey();if(key)try{localStorage.setItem(key,JSON.stringify(stravaHomeLast));}catch{}
-  window.dispatchEvent(new CustomEvent('vride-archive-changed'));renderStravaHome();
-  // Exact server-side counts (and status) after every finished run.
-  if(result.status!=='revoked')setTimeout(()=>void refreshStravaSettingsStatus(),300);
+  if(result.pauseReason!=='database-quota'&&(result.added||result.updated||result.review))window.dispatchEvent(new CustomEvent('vride-archive-changed'));renderStravaHome();
+  // Refresh server counts only after changes; avoid quota retry cascades.
+  if(result.status!=='revoked'&&result.pauseReason!=='database-quota'&&(result.added||result.updated||result.review))setTimeout(()=>void refreshStravaSettingsStatus(),300);
 }
 function fillStravaDialogYears(){const source=syncButton('year'),target=$('stravaSyncDialogYear'),previous=target.value||source.value||'all';target.replaceChildren(...[...source.options].map(o=>new Option(o.textContent,o.value)));target.value=[...target.options].some(o=>o.value===previous)?previous:'all';}
 function stravaHomeLabels(){
@@ -9713,7 +9713,7 @@ function renderStravaSettingsStatus(model,auto){
   row('stravaStateConnected',connected,syncText('Strava gekoppeld · actief','Strava connected · active'),syncText('Strava niet gekoppeld','Strava not connected'));
   row('stravaStateAuto',connected&&enabled,syncText('Automatische Strava-sync actief','Automatic Strava sync active'),connected?syncText('Automatische Strava-sync staat uit','Automatic Strava sync is off'):syncText('Automatische Strava-sync niet beschikbaar','Automatic Strava sync unavailable'));
   const detail=$('stravaStateAutoDetail');
-  detail.textContent=connected&&enabled?syncText('Bij openen, na inloggen en elke 15 minuten: nieuwe ritten, gewijzigde ritten en namen, ritdetails, streams, kaart, geo en weer worden automatisch bijgewerkt.','On open, after sign-in and every 15 minutes: new rides, changed rides and names, ride details, streams, map, geo and weather are updated automatically.'):syncText('Zet Strava-sync aan om ritten automatisch bij te werken.','Turn on Strava sync to update rides automatically.');
+  detail.textContent=connected&&enabled?syncText('Bij openen, na inloggen of via Sync nu: nieuwe ritten, gewijzigde ritten en namen, ritdetails, streams, kaart, geo en weer worden automatisch bijgewerkt.','On open, after sign-in or via Sync now: new rides, changed rides and names, ride details, streams, map, geo and weather are updated automatically.'):syncText('Zet Strava-sync aan om ritten automatisch bij te werken.','Turn on Strava sync to update rides automatically.');
   const line=$('stravaStateSyncLine');
   line.textContent=connected?syncText('Status: ','Status: ')+model.badge+(model.when?' · '+model.when:'')+(model.fresh?' · '+model.fresh:''):'';
   const full=$('stravaFullCheckSettings');if(full){full.hidden=!connected||!enabled;full.disabled=model.actionDisabled||stravaAutoSync.isRunning()||stravaSync.isRunning();}

@@ -11,7 +11,7 @@ export const TRAINING_SENSOR_UPGRADE_BATCH=25;
  *  1. indexeren   – incremental index check (new rides + recently changed rides)
  *  2. details     – fetch missing/expired ride details and streams, one ride at a time
  *  3. berekenen   – derive efforts/climbs, local place labels and station weather
- * Cycles run at startup/sign-in and every 15 minutes, independent of the map feature,
+ * Cycles run at startup/sign-in and on explicit sync; timed resumes only finish an incomplete run, independent of the map feature,
  * and keep running on every page of the open app. Progress is owner-scoped: a logout
  * or account switch aborts work and clears the published state.
  *
@@ -29,6 +29,14 @@ export const DETAIL_CACHE_TTL_MS=Infinity;
 export const MAX_NETWORK_RETRIES=3;
 export const AUTO_PHASES=Object.freeze(['idle','indexing','details','calculating','waiting','done','error','disabled']);
 const RATE_MARGIN=4;
+// Firestore daily free quota resets around midnight Pacific time. 08:30 UTC
+// allows margin in winter and summer; no request loop before the reset.
+export function firestoreQuotaRetryAt(now=Date.now()) { const reset=Math.floor(now/86400000)*86400000+8.5*3600000;return reset>now+30*60000?reset:reset+86400000; }
+export function isFirestoreQuotaError(value){return value?.errorCode==='firestore-quota'||value?.code===8||value?.code==='resource-exhausted'||/RESOURCE[_-]EXHAUSTED|firestore-quota|Firebase.*quota|Firestore.*quota|^8.*Quota exceeded/i.test(String(value?.debug?.error?.message||value?.message||value?.error||''));}
+const quotaKey=owner=>'vride-strava-db-quota:'+owner;
+export function storedFirestoreQuota(owner,storage=globalThis.localStorage,now=Date.now()){try{const at=Number(storage?.getItem(quotaKey(owner)));return Number.isFinite(at)&&at>now?at:0;}catch{return 0;}}
+export function rememberFirestoreQuota(owner,storage=globalThis.localStorage,now=Date.now()){const at=firestoreQuotaRetryAt(now);try{storage?.setItem(quotaKey(owner),String(at));}catch{}return at;}
+
 
 /** Fingerprint of the summary fields that make a cached result belong to this ride version. */
 export function rideFingerprint(r){
@@ -138,7 +146,7 @@ export function enrichmentBreakdown(c,state={},nl=true,fmt=ms=>new Date(ms).toLo
   let status,kind='idle';
   if(phase==='disabled'){status=t('Automatische Strava-sync staat uit.','Automatic Strava sync is off.');kind='warn';}
   else if(c.pending>0){
-    if(phase==='waiting'){status=t('Achtergrondverrijking gepauzeerd door de Strava-limiet tot ','Background enrichment paused by the Strava limit until ')+(Number.isFinite(state?.retryAt)?fmt(state.retryAt):'–')+t(' · ',' · ')+n(c.pending)+t(' ritten te gaan. Daarna gaat het automatisch verder.',' rides to go. It continues automatically afterwards.');kind='warn';}
+    if(phase==='waiting'){status=(state.pauseReason==='database-quota'?t('Achtergrondverrijking gepauzeerd door de Firebase-daglimiet tot ','Background enrichment paused by the Firebase daily quota until '):t('Achtergrondverrijking gepauzeerd door de Strava-limiet tot ','Background enrichment paused by the Strava limit until '))+(Number.isFinite(state?.retryAt)?fmt(state.retryAt):'–')+t(' · ',' · ')+n(c.pending)+t(' ritten te gaan. Daarna gaat het automatisch verder.',' rides to go. It continues automatically afterwards.');kind='warn';}
     else if(phase==='error'){status=t('Achtergrondverrijking tijdelijk gestopt · ','Background enrichment temporarily stopped · ')+n(c.pending)+t(' ritten te gaan. Wordt automatisch hervat.',' rides to go. It resumes automatically.');kind='warn';}
     else if(['indexing','details','calculating'].includes(phase)){status=t('Achtergrondverrijking bezig · ','Background enrichment running · ')+n(c.pending)+t(' van ',' of ')+n(c.total)+t(' ritten nog te controleren.',' rides still to check.');kind='running';}
     else {status=n(c.pending)+t(' ritten nog niet gecontroleerd op details, streams, kaart, geo en weer.',' rides not yet checked for details, streams, map, geo and weather.');kind='warn';}
@@ -217,14 +225,14 @@ export function createCloudEnrichmentClient({authorizedFetch}={}){
     async list(owner,cursor){
       const q=cursor?'?cursor='+encodeURIComponent(cursor):'';
       const res=await authorizedFetch('/api/strava/enrichment'+q,{method:'GET'});
-      if(!res?.ok)throw Error('Enrichment load failed ('+(res?.status??'network')+').');
+      if(!res?.ok){const data=await res?.json?.().catch(()=>null);throw Object.assign(Error(data?.error||'Enrichment load failed ('+(res?.status??'network')+').'),{errorCode:data?.errorCode});}
       const data=await res.json();
       return {entries:Array.isArray(data?.entries)?data.entries:[],nextCursor:typeof data?.nextCursor==='string'?data.nextCursor:null};
     },
     async save(owner,{entries=[],deleted=[]}={}){
       const headers={'Content-Type':'application/json'};
       const res=await authorizedFetch('/api/strava/enrichment',{method:'POST',headers,body:JSON.stringify({entries,deleted})});
-      if(!res?.ok)throw Error('Enrichment save failed ('+(res?.status??'network')+').');
+      if(!res?.ok){const data=await res?.json?.().catch(()=>null);throw Object.assign(Error(data?.error||'Enrichment save failed ('+(res?.status??'network')+').'),{errorCode:data?.errorCode});}
       return res.json().catch(()=>({}));
     }
   };
@@ -237,22 +245,48 @@ export function createCloudEnrichmentClient({authorizedFetch}={}){
  * saved while offline). put()/remove() write locally first, then queue the cloud
  * write in small batches. Cloud failures never block the local cache.
  */
-export function createDurableAutoStore({local=createIdbAutoStore(),cloud=null,batchSize=25,maxPages=40}={}){
+export function createDurableAutoStore({local=createIdbAutoStore(),cloud=null,batchSize=25,maxPages=40,storage=globalThis.localStorage,now=Date.now,retryDelayMs=60000,freshnessMs=6*3600000}={}){
   if(!cloud)return local;
   const hydrated=new Set(),hydrating=new Map();
   const pendingPuts=new Map(),pendingDeletes=new Map(); // owner -> Map(id -> entry) / Set(id)
   const flushing=new Map();
+  const retryUntil=new Map();
+  const dbPause=owner=>storedFirestoreQuota(owner,storage,now());
+  const backedOff=owner=>dbPause(owner)>now()||(retryUntil.get(owner)||0)>now();
+  function failed(owner,error){invalidateFresh(owner);if(isFirestoreQuotaError(error))rememberFirestoreQuota(owner,storage,now());else retryUntil.set(owner,now()+retryDelayMs);}
+
+  const hydrationKey=o=>'vride-strava-enrichment-fresh:'+o;
+  const pendingCount=o=>(pendingPuts.get(o)?.size||0)+(pendingDeletes.get(o)?.size||0);
+  function invalidateFresh(owner){try{storage?.removeItem(hydrationKey(owner));}catch{}}
+  const signature=entries=>{
+    const values=entries.map(e=>[e.id,e.fingerprint,checkedTime(e)].join('|')).sort();
+    let h=2166136261;for(const value of values)for(const char of value){h=Math.imul(h^char.charCodeAt(0),16777619)>>>0;}
+    return {count:values.length,hash:h};
+  };
+  async function rememberFresh(owner){
+    if(!hydrated.has(owner)||pendingCount(owner)||backedOff(owner))return;
+    try{const rows=(await local.list(owner)).filter(e=>e.owner===owner);if(rows.length&&!pendingCount(owner))storage?.setItem(hydrationKey(owner),JSON.stringify({at:now(),...signature(rows)}));}catch{}
+  }
+  async function canUseFresh(owner){try{
+    const marker=JSON.parse(storage?.getItem(hydrationKey(owner))||'null');
+    if(!marker||!Number.isFinite(marker.at)||now()-marker.at>=freshnessMs||now()<marker.at||!marker.count)return false;
+    const current=signature((await local.list(owner)).filter(e=>e.owner===owner));
+    return current.count===marker.count&&current.hash===marker.hash;
+  }catch{return false;}}
   const putsFor=o=>{if(!pendingPuts.has(o))pendingPuts.set(o,new Map());return pendingPuts.get(o);};
   const delsFor=o=>{if(!pendingDeletes.has(o))pendingDeletes.set(o,new Set());return pendingDeletes.get(o);};
   async function hydrate(owner){
-    if(hydrated.has(owner))return;
+    if(hydrated.has(owner)||backedOff(owner))return;
     if(hydrating.has(owner))return hydrating.get(owner);
     const job=(async()=>{
+      if(await canUseFresh(owner)){hydrated.add(owner);return;}
+      invalidateFresh(owner);
       const remote=[];let cursor=null;
       for(let page=0;page<maxPages;page++){
         const r=await cloud.list(owner,cursor);remote.push(...r.entries);
         cursor=r.nextCursor;if(!cursor)break;
       }
+      if(cursor)throw Error("Enrichment hydration did not complete; no partial cache reconciliation.");
       const localEntries=(await local.list(owner)).filter(e=>e.owner===owner);
       const localById=new Map(localEntries.map(e=>[e.id,e]));
       const remoteIds=new Set();
@@ -276,13 +310,14 @@ export function createDurableAutoStore({local=createIdbAutoStore(),cloud=null,ba
         if(remoteIds.has(mine.id)||!ENRICHMENT_ID.test(String(mine.id??'')))continue;
         const p=toCloudEnrichment(mine);if(p)putsFor(owner).set(mine.id,p);
       }
-      hydrated.add(owner);
-    })().finally(()=>hydrating.delete(owner));
+      hydrated.add(owner);await rememberFresh(owner);
+    })().catch(error=>{failed(owner,error);throw error;}).finally(()=>hydrating.delete(owner));
     hydrating.set(owner,job);
     return job;
   }
   async function flush(owner){
     if(flushing.has(owner))return flushing.get(owner);
+    if(backedOff(owner))return false;
     const job=(async()=>{
       while((pendingPuts.get(owner)?.size||0)+(pendingDeletes.get(owner)?.size||0)>0){
         const puts=[...(pendingPuts.get(owner)?.values()||[])].slice(0,batchSize);
@@ -290,14 +325,15 @@ export function createDurableAutoStore({local=createIdbAutoStore(),cloud=null,ba
         for(const p of puts)pendingPuts.get(owner).delete(p.id);
         for(const id of dels)pendingDeletes.get(owner).delete(id);
         try{await cloud.save(owner,{entries:puts,deleted:dels});}
-        catch{
+        catch(error){
+          failed(owner,error);
           // Keep for a later retry (next put/list/flush); local cache already has the data.
           for(const p of puts)if(!pendingPuts.get(owner).has(p.id)&&!pendingDeletes.get(owner)?.has(p.id))putsFor(owner).set(p.id,p);
           for(const id of dels)if(!pendingPuts.get(owner)?.has(id))delsFor(owner).add(id);
           return false;
         }
       }
-      return true;
+      await rememberFresh(owner);return true;
     })().finally(()=>flushing.delete(owner));
     flushing.set(owner,job);
     return job;
@@ -310,23 +346,24 @@ export function createDurableAutoStore({local=createIdbAutoStore(),cloud=null,ba
     },
     async put(owner,entry){
       if(entry.owner!==owner)throw Error('Owner mismatch');
-      await local.put(owner,entry);
+      invalidateFresh(owner);await local.put(owner,entry);
       const p=toCloudEnrichment(entry);
       if(p){putsFor(owner).set(p.id,p);pendingDeletes.get(owner)?.delete(p.id);void flush(owner);}
     },
     async remove(owner,ids){
-      await local.remove(owner,ids);
+      invalidateFresh(owner);await local.remove(owner,ids);
       for(const id of ids){if(!ENRICHMENT_ID.test(String(id)))continue;delsFor(owner).add(id);pendingPuts.get(owner)?.delete(id);}
       void flush(owner);
     },
     async clear(owner){
       // Turning automatic sync off clears this device's cache only; the durable
       // Firestore copy stays so re-enabling (or another device) does not refetch.
-      await local.clear(owner);hydrated.delete(owner);
+      invalidateFresh(owner);await local.clear(owner);hydrated.delete(owner);
     },
     /** Wait for queued cloud writes of this owner (tests, page hide). */
     flush,
     pending:owner=>(pendingPuts.get(owner)?.size||0)+(pendingDeletes.get(owner)?.size||0),
+    quotaRetryAt:dbPause,
     local
   };
 }
@@ -341,7 +378,7 @@ function nearLimit(rate){
 export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetchDetails,analyze=summarizeStravaStreams,
   lookupPlaces=null,lookupWeather=null,store=createMemoryAutoStore(),checkpoints=globalThis.localStorage,isOnline=()=>true,
   onResults=()=>{},onIndexed=()=>{},now=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms)),setTimer=setTimeout,clearTimer=clearTimeout,
-  interval=AUTO_SYNC_INTERVAL_MS,pace=1500}){
+  interval=AUTO_SYNC_INTERVAL_MS,pace=1500,periodic=false}){
   let owner=null,generation=0,running=null,timer=null,due=0,controller=null,results=new Map(),weatherResults=new Map();
   const weatherEntry=e=>({...(e.analysis||{}),id:e.id,checkpoints:e.checkpoints??null,metadata:e.metadata??null});
   let state={owner:null,phase:'idle'};const listeners=new Set();
@@ -358,6 +395,13 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     for(const fn of listeners)fn(view());
   }
   function clearTimers(){if(timer!==null)clearTimer(timer);timer=null;}
+  function pauseDatabase(uid,g,at=0){
+    const retryAt=Math.max(at||0,storedFirestoreQuota(uid,checkpoints,now())||0,store.quotaRetryAt?.(uid)||0)||rememberFirestoreQuota(uid,checkpoints,now());
+    try{checkpoints?.setItem(quotaKey(uid),String(retryAt));}catch{}
+    publish(uid,g,{phase:'waiting',pauseReason:'database-quota',retryAt,processed:0,remaining:null});schedule(uid,g,retryAt);
+  }
+  const quotaAt=uid=>Math.max(storedFirestoreQuota(uid,checkpoints,now())||0,store.quotaRetryAt?.(uid)||0);
+
   function schedule(uid,g,at){
     clearTimers();if(!active(uid,g))return;due=at;
     timer=setTimer(()=>{timer=null;if(active(uid,g))void cycle({reason:'timer'});},Math.min(2147483647,Math.max(1000,at-now())));
@@ -374,8 +418,8 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
   }
   /** Recount enrichment coverage from the loaded archive and the owner's detail cache. */
   async function refreshCoverage(uid,g,rows=undefined){
-    if(!active(uid,g))return;
-    if(rows===undefined){try{rows=await listRides(uid);}catch{rows=null;}}
+    if(!active(uid,g)||quotaAt(uid)>now())return;
+    if(rows===undefined){try{rows=await listRides(uid);}catch(error){if(isFirestoreQuotaError(error))rememberFirestoreQuota(uid,checkpoints,now());rows=null;}}
     if(!active(uid,g))return;
     if(!Array.isArray(rows))return;
     coverageRows=rows;
@@ -391,20 +435,21 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     const g=generation;
     const status=getStatus();
     if(status?.syncEnabled!==true){clearTimers();publish(uid,g,{phase:'disabled'});return;}
-    try{await loadResults(uid,g);}catch{}
-    await refreshCoverage(uid,g);publishCoverage(uid,g);
     const saved=readCheckpoint(uid);
+    if(quotaAt(uid)>now()){pauseDatabase(uid,g,quotaAt(uid));return;}
     if(saved?.phase==='waiting'&&Number.isFinite(saved.retryAt)&&saved.retryAt>now()){
-      publish(uid,g,{phase:'waiting',retryAt:saved.retryAt,processed:saved.processed??0,remaining:saved.remaining??null,resumed:true});
+      publish(uid,g,{phase:'waiting',pauseReason:saved.pauseReason,retryAt:saved.retryAt,processed:saved.processed??0,remaining:saved.remaining??null,resumed:true});
       schedule(uid,g,saved.retryAt);return;
     }
+    try{await loadResults(uid,g);}catch{}
+    if(quotaAt(uid)>now()){pauseDatabase(uid,g,quotaAt(uid));return;}
     return cycle({reason:'startup'});
   }
   /** Re-check when the tab becomes visible/online again and the 15-minute interval has passed. */
   function resume(){
     const uid=getOwner();if(!uid||uid!==owner||running)return;
     if(getStatus()?.syncEnabled!==true)return;
-    if(now()>=due)void cycle({reason:'resume'});
+    if(Number.isFinite(due)&&due>0&&now()>=due)void cycle({reason:'resume'});
   }
   /** Bind the signed-in owner when start() has not (yet) run or a reset cleared it. */
   function bindOwner(){
@@ -423,7 +468,8 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       const status=getStatus();
       if(status?.syncEnabled!==true){clearTimers();coverage=null;coverageRows=null;publish(uid,g,{phase:'disabled'});return;}
       if(!isOnline()){publish(uid,g,{phase:'error',error:'offline',message:'Geen internetverbinding. Wordt automatisch hervat.'});schedule(uid,g,now()+60000);return;}
-      clearTimers();controller=new AbortController();const signal=controller.signal;
+      if(quotaAt(uid)>now()){pauseDatabase(uid,g,quotaAt(uid));return;}
+      clearTimers();due=0;controller=new AbortController();const signal=controller.signal;
       // Phase 1: index (new + recently changed rides; tombstoned rides stay deleted).
       const scan=indexRequest?.mode==='full'||indexRequest?.mode==='year'?indexRequest.mode:'incremental';
       const scanYear=scan==='year'&&Number.isInteger(indexRequest?.year)?indexRequest.year:null;
@@ -434,19 +480,22 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       if(index?.status==='revoked'||index?.status==='disabled'){
         publish(uid,g,{phase:index.status==='disabled'?'disabled':'error',error:index.status,
           message:index.status==='revoked'?'Strava-toegang is verlopen of ingetrokken. Koppel Strava opnieuw via Instellingen.':''});return;}
+      if(index?.pauseReason==='database-quota'||isFirestoreQuotaError(index)){pauseDatabase(uid,g,index?.retryAt);return;}
       if(index?.status==='waiting'){const at=Number.isFinite(index.retryAt)&&index.retryAt>now()?index.retryAt:nextStravaWindow(now());
         publish(uid,g,{phase:'waiting',stage:'indexing',retryAt:at,processed:0,remaining:null,scan,scanYear});schedule(uid,g,at);return;}
+      if(index?.status!=='done'){publish(uid,g,{phase:'error',error:'index',message:'Index niet afgerond; geen detailverrijking gestart. Probeer later opnieuw.'});schedule(uid,g,now()+interval);return;}
       const indexAdded=Number.isSafeInteger(index?.added)?index.added:0,indexUpdated=Number.isSafeInteger(index?.updated)?index.updated:0;
       try{onIndexed(uid,index);}catch{}
       // Phase 2+3: details, then calculation per ride.
       let rows;
-      try{rows=await listRides(uid);}catch{rows=null;}
+      try{rows=await listRides(uid);}catch(error){if(isFirestoreQuotaError(error)){pauseDatabase(uid,g);return;}rows=null;}
       if(!active(uid,g))return;
       if(!Array.isArray(rows)){coverage=null;coverageRows=null;publish(uid,g,{phase:'error',error:'archive',message:'Ritarchief kon niet worden gelezen. Wordt automatisch opnieuw geprobeerd.',added:indexAdded,updated:indexUpdated});schedule(uid,g,now()+interval);return;}
       const candidates=[...new Map(rows.filter(stravaAnalysisCandidate).map(stravaAnalysisRow).map(r=>[r.id,r])).values()];
       const byId=new Map(candidates.map(r=>[r.id,r]));
-      let entries=[];try{entries=await store.list(uid);}catch{}
+      let entries=[];try{entries=await store.list(uid);}catch(error){if(isFirestoreQuotaError(error)){pauseDatabase(uid,g);return;}}
       if(!active(uid,g))return;
+      if(quotaAt(uid)>now()){pauseDatabase(uid,g,quotaAt(uid));return;}
       const t=now(),fresh=new Map();const purge=[];
       for(const e of entries){
         if(e.owner!==uid)continue;
@@ -456,6 +505,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       if(purge.length){try{await store.remove(uid,purge);}catch{}for(const id of purge){results.delete(id);weatherResults.delete(id);}}
       weatherResults=new Map([...fresh.values()].filter(e=>e.analysis||e.checkpoints||e.metadata).map(e=>[e.id,weatherEntry(e)]));
       await refreshCoverage(uid,g,rows);publishCoverage(uid,g);
+      if(quotaAt(uid)>now()){pauseDatabase(uid,g);return;}
       const newest=(a,b)=>String(b.startedAt).localeCompare(String(a.startedAt));
       const missing=candidates.filter(r=>force||!fresh.has(r.id)).sort(newest);
       // Upgrade older derived results after new rides, in bounded batches under the same sync consent and rate limits.
@@ -465,6 +515,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       const progress=(phase,extra={})=>publish(uid,g,{phase,scan,scanYear,processed,remaining:pending.length-processed,total:pending.length,unavailable,added:indexAdded,updated:indexUpdated,cached:fresh.size,...extra});
       for(const row of pending){
         if(!active(uid,g)||signal.aborted)return;
+        if(quotaAt(uid)>now()){pauseDatabase(uid,g);return;}
         progress('details',{current:row.routeName?clip(row.routeName,80):null});
         let response=null,attempt=0;
         for(;;){
@@ -476,6 +527,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
           }
         }
         if(!active(uid,g))return;
+        if(isFirestoreQuotaError(response?.data)){pauseDatabase(uid,g);return;}
         if(response?.status===429){const at=Number.isFinite(response.retryAt)&&response.retryAt>now()?response.retryAt:nextStravaWindow(now());
           progress('waiting',{stage:'details',retryAt:at});schedule(uid,g,at);return;}
         if(response?.status===401||response?.status===403){progress('error',{error:'access',message:'Strava-toegang is verlopen of ingetrokken. Koppel Strava opnieuw via Instellingen.'});return;}
@@ -503,6 +555,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
         if(entry.unavailable)unavailable++;
         try{await store.put(uid,entry);}catch{}
         if(!active(uid,g))return;
+        if(quotaAt(uid)>now()){pauseDatabase(uid,g,quotaAt(uid));return;}
         if(entry.analysis)results.set(entry.id,{...entry.analysis,checkpoints:entry.checkpoints,metadata:entry.metadata});
         if(entry.analysis||entry.checkpoints||entry.metadata)weatherResults.set(entry.id,weatherEntry(entry));
         processed++;
@@ -515,8 +568,9 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       if(!active(uid,g))return;
       onResults(uid);
       await refreshCoverage(uid,g,rows);
+      if(quotaAt(uid)>now()){pauseDatabase(uid,g);return;}
       progress('done',{lastCompletedAt:now()});
-      schedule(uid,g,now()+interval);
+      if(periodic)schedule(uid,g,now()+interval);else due=0;
     })();
     running=job;
     try{await job;}finally{if(running===job){running=null;controller=null;}}
@@ -561,7 +615,7 @@ export function autoSyncTileText(s,nl=true,fmt=ms=>new Date(ms).toLocaleTimeStri
       when:(s.retrying?t('Netwerk, opnieuw '+s.retrying+'/3 · ','Network, retry '+s.retrying+'/3 · '):t('Stap 2/3 · ','Step 2/3 · '))+[ride(),counts()].filter(Boolean).join(' · ')+(pct!==null?' · '+pct+'%':''),fresh:changes(),progress:pct};
     case 'calculating':return {state:'running',badge:t('Berekenen','Calculating'),
       when:t('Stap 3/3 · streams, plaats en weer','Step 3/3 · streams, places and weather')+(ride()?' · '+ride():'')+(counts()?' · '+counts():''),fresh:changes(),progress:pct};
-    case 'waiting':return {state:'waiting',badge:t('Strava-pauze','Strava pause'),when:t('API-limiet · hervat om ','API limit · resumes at ')+(Number.isFinite(s.retryAt)?fmt(s.retryAt):'–')+(counts()?' · '+counts():''),progress:pct};
+    case 'waiting':return {state:'waiting',badge:s.pauseReason==='database-quota'?t('Databaselimiet','Database quota'):t('Strava-pauze','Strava pause'),when:(s.pauseReason==='database-quota'?t('Firebase daglimiet · hervat na ','Firebase daily quota · resumes after '):t('API-limiet · hervat om ','API limit · resumes at '))+(Number.isFinite(s.retryAt)?fmt(s.retryAt):'–')+(counts()?' · '+counts():''),progress:pct};
     case 'done':{const extra=[];if(s.added)extra.push('+'+s.added+t(' nieuw',' new'));if(s.updated)extra.push(s.updated+t(' bijgewerkt',' updated'));
       if(s.unavailable)extra.push(s.unavailable+t(' zonder meetreeks',' without streams'));
       const scope=s.scan==='full'?t('volledige controle','full check'):s.scan==='year'?t('controle ','check ')+(s.scanYear??''):'';

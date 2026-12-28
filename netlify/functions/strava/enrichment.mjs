@@ -7,6 +7,8 @@
 // Entries do not expire: they stay valid until the ride fingerprint changes, the
 // ride is deleted from the archive, or Strava is disconnected.
 
+import { FieldPath } from "firebase-admin/firestore";
+
 export const ENRICHMENT_SCHEMA = 1;
 export const ENRICHMENT_RIDE_ID = /^strava-export-[1-9]\d{0,29}$/;
 export const ENRICHMENT_PAGE_SIZE = 250;
@@ -79,14 +81,14 @@ export function createEnrichmentStore(db, userRef) {
   return {
     async listEnrichment(uid, { cursor = null, limit = ENRICHMENT_PAGE_SIZE } = {}) {
       const size = Math.max(1, Math.min(ENRICHMENT_PAGE_SIZE, Number.isSafeInteger(limit) ? limit : ENRICHMENT_PAGE_SIZE));
-      // Document IDs are the ride IDs; sort in memory so no index or cursor API is needed.
-      const snap = await col(uid).get();
-      const docs = snap.docs.map(d => ({ id: d.id, data: d.data() })).filter(d => ENRICHMENT_RIDE_ID.test(d.id))
-        .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-      const start = cursor ? docs.findIndex(d => d.id > cursor) : 0;
-      const slice = start < 0 ? [] : docs.slice(start, start + size);
-      const entries = slice.map(d => storedEnrichmentEntry(d.id, d.data)).filter(Boolean);
-      const nextCursor = start >= 0 && start + size < docs.length ? slice.at(-1).id : null;
+      // A server-side document ID cursor reads only this page (+ one lookahead),
+      // not the full collection on every page. Malformed old entries are skipped.
+      let query = col(uid).orderBy(FieldPath.documentId());
+      if (cursor) query = query.startAfter(cursor);
+      const snap = await query.limit(size + 1).get();
+      const slice = snap.docs.slice(0, size);
+      const entries = slice.map(d => storedEnrichmentEntry(d.id, d.data())).filter(Boolean);
+      const nextCursor = snap.docs.length > size ? slice.at(-1).id : null;
       return { entries, nextCursor };
     },
     async saveEnrichment(uid, entries) {
