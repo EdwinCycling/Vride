@@ -6,6 +6,8 @@ const destination = path.join(root, 'output', 'netlify-public');
 // Route picker gates are a compact projection of the executable virtual courses.
 // Reject stale generated gates before packaging anything for public delivery.
 require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'build-simulated-route-climbs.mjs'), '--check'], { stdio: 'inherit' });
+// The eight modeled France route profiles and unchanged climb identities must match the executable source model.
+require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'build-d1091-route-metadata-review.mjs'), '--check'], { stdio: 'inherit' });
 // Source-aligned Sella village scenery must exactly regenerate from held public BZ packets.
 require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'build-simulated-sella-valley.mjs'), '--check'], { stdio: 'inherit' });
 // Verify the graphics patch remains guarded to the intended direct-frame scope.
@@ -35,7 +37,12 @@ const privateRoutes = new Set([
 const crypto = require('node:crypto');
 const betaRoot=path.join(root,'assets','beta-route-packages');
 const simulatedRoot=path.join(root,'assets','simulated-routes');
-const simulatedAllowed=new Set(['index.json','climbs.json','coast.json','sellaronda.json','france.json','NOTICE.md'].map(name=>path.join(simulatedRoot,name)));
+const simulatedAllowed=new Set(['index.json','climbs.json','coast.json','sellaronda.json','france.json','d1091-metadata.json','NOTICE.md'].map(name=>path.join(simulatedRoot,name)));
+const d1091Public=new Set(['d1091-corridor-review-source.json','d1091-corridor-review.mjs','d1091-corridor-stage2.mjs','d1091-forest-source.json','d1091-stage2-terrain-source.json','d1091-route-metadata.mjs','d1091-public-manifest.json'].map(name=>path.join(root,'assets',name)));d1091Public.add(path.join(simulatedRoot,'d1091-metadata.json'));
+const d1091Manifest=JSON.parse(fs.readFileSync(path.join(root,'assets','d1091-public-manifest.json'),'utf8'));
+const requiredD1091Sources=['d1091-corridor-review-source.json','d1091-stage2-terrain-source.json','d1091-forest-source.json','simulated-routes/d1091-metadata.json'];
+if(d1091Manifest.schema!=='vride.d1091-public-source.v1'||d1091Manifest.assets.length!==requiredD1091Sources.length||new Set(d1091Manifest.assets.map(a=>a.path)).size!==requiredD1091Sources.length||requiredD1091Sources.some(name=>!d1091Manifest.assets.some(a=>a.path===name)))throw Error('Invalid D1091 public manifest');
+for(const a of d1091Manifest.assets){const file=path.resolve(root,'assets',a.path);if(!d1091Public.has(file))throw Error('Unsafe D1091 public asset');const bytes=fs.readFileSync(file);if(bytes.byteLength!==a.byteLength||crypto.createHash('sha256').update(bytes).digest('hex')!==a.sha256)throw Error('D1091 public source integrity '+a.path);}
 const simulatedTest=path.join(root,'assets','simulated-routes.test.mjs');
 for(const file of simulatedAllowed)if(!fs.statSync(file).isFile())throw Error('Missing reviewed simulation asset '+path.basename(file));
 const betaAllowed=new Set([betaRoot]);
@@ -53,6 +60,7 @@ for(const [id,modules] of Object.entries(betaRuntime)){
 }
 fs.cpSync(path.join(root, 'assets'), path.join(destination, 'assets'), {
   recursive: true, filter: source => !privateRoutes.has(source) && source!==simulatedTest
+    && (!path.basename(source).startsWith('d1091-')||d1091Public.has(source))
     && (!source.startsWith(betaRoot+path.sep)||betaAllowed.has(source))
     && (!source.startsWith(simulatedRoot+path.sep)||simulatedAllowed.has(source))
 });

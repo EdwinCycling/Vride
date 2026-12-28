@@ -106,3 +106,8 @@ assets/france-native-qa/source-evidence/huez-independent-finish-buildings-wfs.js
 
 # Preserve the pinned public country geometry on Windows.
 assets/geo-public/ne-countries-50m-v1.json text eol=lf
+# D1091 source packets and generated profile metadata use exact reviewed bytes.
+assets/d1091-corridor-review-source.json -text whitespace=-trailing-space,-cr-at-eol
+assets/d1091-stage2-terrain-source.json -text whitespace=-trailing-space,-cr-at-eol
+assets/d1091-forest-source.json -text whitespace=-trailing-space,-cr-at-eol
+assets/simulated-routes/d1091-metadata.json -text whitespace=-trailing-space,-cr-at-eol

@@ -3008,9 +3008,9 @@ function smoothTrack(points, radius = 30) {
 // slowly changing, for leaving on in the background. ?scenery=nobars also hides the handlebars.
 const SCENERY = new URLSearchParams(location.search).get('scenery');
 let real = null;
-// Local synthetic-only D1091 source-backed modeled corridor. Production keeps
-// its existing route until native review and source/grade catalogue approval.
-let d1091Module=null,d1091Profile=null,d1091TerrainSource=null,d1091ForestSource=null,d1091PriorRows=null,d1091Splice=null,d1091Dense=null,d1091Runtime=null,d1091Mounted=null;
+// Source-backed D1091 modeled corridor, exactly eight reviewed route IDs.
+// Published road axes and bounded terrain support; tunnel construction modeled.
+let d1091Fallback=false,d1091Module=null,d1091Profile=null,d1091TerrainSource=null,d1091ForestSource=null,d1091PriorRows=null,d1091Splice=null,d1091Dense=null,d1091Runtime=null,d1091Mounted=null;
 const d1091ComboId=id=>/^sim-combo-marmotte-(glandon|croix)-huez(-return)?$/.test(id);
 const d1091OwnsSpan=i=>!!d1091Splice&&d1091Splice.containsSpan(i);
 const d1091OwnsStation=s=>!!d1091Profile&&s>=d1091Profile.interval[0]&&s<=d1091Profile.interval[1];
@@ -3062,16 +3062,17 @@ if (WORLD_TUESDAY) {
   real.wood = () => false;
 } else if (CUSTOM_COURSE) {
   if (SIM_ROUTE) {
-    const simulation = await import('./assets/simulated-routes.mjs?v=12');
+    const simulation = await import('./assets/simulated-routes.mjs?v=13');
 
     real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
-    if(testTrainerEnabled&&localTestParams?.get('qaD1091Corridor')==='1'&&(/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(SIM_ROUTE_ID)||d1091ComboId(SIM_ROUTE_ID))){
-      d1091Module=await import('./assets/d1091-corridor-stage2.mjs');
-      const [sourceData,terrainData,forestData]=await Promise.all(['d1091-corridor-review-source.json','d1091-stage2-terrain-source.json','d1091-forest-source.json'].map(async name=>{const r=await fetch('./assets/'+name);if(!r.ok)throw Error('Missing local D1091 source packet');return r.json();}));
-      d1091TerrainSource=terrainData;d1091ForestSource=forestData;d1091Profile=d1091Module.reconstructVirtualD1091({source:sourceData,route:real,terrainSource:terrainData});
+    if((/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(SIM_ROUTE_ID)||d1091ComboId(SIM_ROUTE_ID))&&(!testTrainerEnabled||localTestParams?.get('qaD1091Corridor')!=='off')){
+      try{const metadataModule=await import('./assets/d1091-route-metadata.mjs?v=1'),metadata=await metadataModule.loadD1091Metadata(),modelModule=await import('./assets/d1091-corridor-stage2.mjs?v=1');
+       const [sourceData,terrainData,forestData]=await Promise.all(['d1091-corridor-review-source.json','d1091-stage2-terrain-source.json','d1091-forest-source.json'].map(async name=>{const r=await fetch('./assets/'+name);if(!r.ok)throw Error('Missing D1091 source packet');return r.json();}));
+       const profile=modelModule.reconstructVirtualD1091({source:sourceData,route:real,terrainSource:terrainData}),modelMeta=metadataModule.verifyD1091RuntimeMetadata(metadata,real,profile);d1091Module=modelModule;d1091TerrainSource=terrainData;d1091ForestSource=forestData;d1091Profile=profile;real.simulation={...real.simulation,ascentMeters:modelMeta.ascentMeters,profileRevision:'d1091-source-modeled-v1'};
+      }catch(error){if(testTrainerEnabled&&localTestParams?.get('qaD1091Corridor')==='1')throw error;d1091Fallback=true;console.warn('Updated D1091 profile unavailable; retaining original course.',error?.message??error);}
     }
     customRouteIsLoop=real.loop===true;
-    $('credit').textContent = real.credit;
+    $('credit').textContent = real.credit+(d1091Fallback?' | '+({nl:'Bijgewerkt hoogteprofiel tijdelijk niet beschikbaar; origineel profiel geladen.',de:'Aktualisiertes Höhenprofil vorübergehend nicht verfügbar; ursprüngliches Profil geladen.',en:'Updated elevation profile temporarily unavailable; original profile loaded.'}[window.ICSA_I18N?.language]??'Updated elevation profile temporarily unavailable; original profile loaded.'):'');
     const notice=document.createElement('a');notice.href='./assets/simulated-routes/NOTICE.md';
     notice.textContent=' · Bronvermelding en licenties';notice.target='_blank';notice.rel='noopener noreferrer';$('credit').append(notice);
   } else {
@@ -3261,7 +3262,7 @@ if(d1091Profile){
  simFilletPlan={...priorPlan,points,renderStations,stats:{...priorPlan.stats,horizontalLengthDeltaM:points.reduce((sum,p,i)=>sum+(i?Math.hypot(p[0]-points[i-1][0],p[2]-points[i-1][2]):0),0)-real.stations.horizontalLengthM}};
  if(croixRoundaboutOwner){croixRoundaboutOwner=d1091Module.remapD1091CroixOwner(croixRoundaboutOwner,d1091Splice,dense,{reverse:SIM_ROUTE_ID.startsWith('sim-reverse-'),stats:simFilletPlan.stats});simFilletPlan=croixRoundaboutOwner;
  }
- document.documentElement.dataset.d1091Profile=JSON.stringify({modeled:true,measurementClaim:false,id:SIM_ROUTE_ID,stats:d1091Profile.stats,interval:d1091Profile.interval,sourceInterval:d1091Profile.sourceInterval,tunnel:d1091Profile.plan.tunnel,bridge:d1091Profile.plan.bridge,oldRows:priorPlan.points.length,newRows:points.length,sourceOutsideUnchanged:true,baseline:d1091ComboId(SIM_ROUTE_ID)?'existing-raw-combination':'existing-audited-fillet'});
+ if(testTrainerEnabled)document.documentElement.dataset.d1091Profile=JSON.stringify({modeled:true,measurementClaim:false,id:SIM_ROUTE_ID,stats:d1091Profile.stats,interval:d1091Profile.interval,sourceInterval:d1091Profile.sourceInterval,tunnel:d1091Profile.plan.tunnel,bridge:d1091Profile.plan.bridge,oldRows:priorPlan.points.length,newRows:points.length,sourceOutsideUnchanged:true,baseline:d1091ComboId(SIM_ROUTE_ID)?'existing-raw-combination':'existing-audited-fillet'});
 }
 const N = simFilletPlan?simFilletPlan.points.length:smoothSourceRibbon?smoothSourceRibbon.renderRows:SIM_ROUTE || QA_SELLA || FRANCE_QA || CROIX ? ctrl.length : TELEGRAPHE ? telegrapheModule.TELEGRAPHE_ROWS : PORDOI || HOEK_F1 || BOURG ? ctrl.length : joined ? joined.points.length : Math.max(2, Math.floor(LEN / (WORLD_ROUTE ? 3 : 1.5)));
 const P = simFilletPlan?simFilletPlan.points.map(p=>new V3(...p)):smoothSourceRibbon?smoothSourceRibbon.points.map(p=>new V3(...p)):SIM_ROUTE || QA_SELLA || FRANCE_QA || CROIX || PORDOI || HOEK_F1 || BOURG ? ctrl : joined ? joined.points : WORLD_ROUTE
@@ -4748,7 +4749,7 @@ const coastCycleRoof=coastCycleSource?simulatedStructures.planSimulatedAutomatic
 const coastCycleWidths=coastCycleSource?coastCycleModule.planCoastCycleWidths(P,coastCycleSource,{excludeAtRow:i=>coastCycleBridge.bridge[i]||coastCycleRoof[i]}):null;
 const coastCycleWidthAtRow=coastCycleWidths?.halfAtRow??(croixRoundaboutOwner?i=>croixRoundaboutOwner.halfWidths[i]:null),coastCycleShoulderAtRow=coastCycleWidths?.shoulderAtRow??(croixRoundaboutOwner?i=>croixRoundaboutOwner.halfWidths[i]+.55:null),coastCycleNarrowAtRow=coastCycleWidths?.isNarrowAtRow??null;
 if(d1091Profile){const priorIndex=makeRoadIndex(d1091PriorRows.map(p=>({...p,segmentId:'simulated',kind:'connector'}))),priorWidths=simulatedStructures.planSimulatedCutWidths(d1091PriorRows,d1091PriorRows.map(p=>p.right),baseMeshH,priorIndex.nearest,LEN,i=>d1091PriorRows[i].segmentProgressMeters,{shoulderAtRow:croixRoundaboutOwner?i=>d1091PriorRows[i].oldHalfWidth+.55:null});for(let i=0;i<d1091PriorRows.length;i++){d1091PriorRows[i].leftWidth=priorWidths.left[i];d1091PriorRows[i].rightWidth=priorWidths.right[i];}
- d1091Runtime=d1091Module.buildVirtualD1091Mesh({route:real,profile:d1091Profile,terrainSource:d1091TerrainSource,parentGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ,ground:baseMeshH},existingRenderRows:d1091PriorRows});if(d1091Runtime.rows.length!==d1091Splice.ownerToRow-d1091Splice.ownerFromRow+1||d1091Runtime.stats.badRoof||d1091Runtime.stats.missingGround)throw Error('D1091 source mesh runtime preflight failed');document.documentElement.dataset.d1091TerrainOwner=JSON.stringify(d1091Runtime.stats);}
+ d1091Runtime=d1091Module.buildVirtualD1091Mesh({route:real,profile:d1091Profile,terrainSource:d1091TerrainSource,parentGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ,ground:baseMeshH},existingRenderRows:d1091PriorRows});if(d1091Runtime.rows.length!==d1091Splice.ownerToRow-d1091Splice.ownerFromRow+1||d1091Runtime.stats.badRoof||d1091Runtime.stats.missingGround)throw Error('D1091 source mesh runtime preflight failed');if(testTrainerEnabled)document.documentElement.dataset.d1091TerrainOwner=JSON.stringify(d1091Runtime.stats);}
 const simulatedWidths=SIM_ROUTE?simulatedStructures.planSimulatedCutWidths(P,R,baseMeshH,simulatedRoadIndex.nearest,LEN,simulatedRenderStations.stationAtRow,{loop:SIM_LOOP,shoulderAtRow:coastCycleShoulderAtRow,narrowProtectedAtRow:coastCycleNarrowAtRow}):null;
 if(d1091Runtime){const old=new Map(d1091PriorRows.map(p=>[p.segmentProgressMeters,p]));for(let i=0;i<P.length;i++){if(i>=d1091Splice.ownerFromRow&&i<=d1091Splice.ownerToRow){simulatedWidths.left[i]=d1091Runtime.widths.left[i-d1091Splice.ownerFromRow];simulatedWidths.right[i]=d1091Runtime.widths.right[i-d1091Splice.ownerFromRow];}else{const p=old.get(simulatedRenderStations.stationAtRow(i));if(!p)throw Error('D1091 external width owner missing');simulatedWidths.left[i]=p.leftWidth;simulatedWidths.right[i]=p.rightWidth;}}}
 const simulatedCutGrid={x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ};
@@ -4820,7 +4821,7 @@ if (FRANCE_QA) {
 } else {
   terrain=new THREE.Mesh(tGeo,terrainMat); terrain.receiveShadow=true; terrain.castShadow=true;
 }
-if(d1091Runtime){d1091Mounted=await d1091Module.mountD1091TerrainReplacement(THREE,terrain,terrainMat,tGeo,d1091Runtime);document.documentElement.dataset.d1091TerrainMesh=JSON.stringify(d1091Mounted.stats);}
+if(d1091Runtime){d1091Mounted=await d1091Module.mountD1091TerrainReplacement(THREE,terrain,terrainMat,tGeo,d1091Runtime);if(testTrainerEnabled)document.documentElement.dataset.d1091TerrainMesh=JSON.stringify(d1091Mounted.stats);}
 if(croixRoundaboutTerrain)croixRoundaboutModule.mountCroixRoundaboutGround(THREE,terrain,terrainMat,croixRoundaboutTerrain,simulatedTerrainCut.makeSimulatedTerrainAppearance(tGeo,simulatedCutGrid),simulatedTerrainCut,P,R,simulatedWidths,croixOwnerSpan);
 if(tuesdaySpiralTerrain)terrain.add(tuesdaySpiralTerrain.mesh(terrainMat));
 if(coastalReliefTerrain)coastalReliefTerrain.mount(terrain,terrainMat,tGeo);
@@ -5393,7 +5394,7 @@ if(SIM_ROUTE){
   const sellaCutSurface=sellaCutModule?.createSellaCutSurface()??null;
   const cuts=structures.mountSimulatedCutWalls(THREE,scene,P,R,meshH,{cutSurfaceTreatment:franceCutSurface??sellaCutSurface,tunnelSourceGuard,openRoadSourceGuard,automaticRoofRows:sellaAutomaticRoofRows,rockMap,gravelMap:imgTex(imgGravel,true),widths:simulatedWidths,shoulderAtRow:coastCycleShoulderAtRow,pavementAtRow:coastCycleWidthAtRow,rimGridAtRow:coastCycleWidths?i=>coastCycleNarrowAtRow(i)?simulatedCutGrid:null:simulatedSellaNearCutDatum?(i,side)=>simulatedSellaNearCutDatum.rimGridAtRow(i,simulatedWidths,side):null,skipSpanAt:d1091Runtime?i=>d1091OwnsSpan(i)||croixOwnerSpan(i):croixRoundaboutOwner?croixOwnerSpan:null,
     terrainMaterial:terrainMat,terrainAppearance,coastal:SIM_COAST,fillGrid:huezEdgeSupport?{x0:X0,z0:Z0,step:TC}:null,downhillFill:huezEdgeSupport?downhillFillAt:null,rimGrid:SIM_ROUTE&&(real.terrainOriginEPSG2154||sellaCutScoped)?{x0:X0,z0:Z0,step:TC}:null,safeCutNormals:SIM_ROUTE&&(!!real.terrainOriginEPSG25832||!!real.terrainOriginEPSG2154||SIM_COAST),onCutFace:duneFacePlan?.onFace,cutRoundness:duneCover?(x,z)=>.84*(1-smooth(68,120,Math.hypot(x-duneCover.center[0],z-duneCover.center[1]))):null});
-  if(d1091Runtime){const structures=d1091Module.mountVirtualD1091Structures(THREE,scene,d1091Runtime,{includeRoad:false,terrainMaterial:terrainMat,terrainAppearance,cutSurfaceTreatment:franceCutSurface,rockMap,gravelMap:imgTex(imgGravel,true)});document.documentElement.dataset.d1091Structures=JSON.stringify({children:structures.children.length,modeled:true,sharedNativeRoad:true});$('credit').append(document.createTextNode(' | IGN BD TOPO / LiDAR HD Licence Ouverte 2.0; modeled virtual D1091 corridor'));}
+  if(d1091Runtime){const structures=d1091Module.mountVirtualD1091Structures(THREE,scene,d1091Runtime,{includeRoad:false,terrainMaterial:terrainMat,terrainAppearance,cutSurfaceTreatment:franceCutSurface,rockMap,gravelMap:imgTex(imgGravel,true)});if(testTrainerEnabled)document.documentElement.dataset.d1091Structures=JSON.stringify({children:structures.children.length,modeled:true,sharedNativeRoad:true});$('credit').append(document.createTextNode(' | IGN BD TOPO / LiDAR HD Licence Ouverte 2.0; modeled virtual D1091 corridor'));}
   installSnowCover(cuts.shoulderMaterial,winterDepth,'verge');
   if(testTrainerEnabled&&sellaCutSurface)window.vrideSellaCutSurfaceQa=value=>{if(Number.isFinite(value))sellaCutSurface.enabled.value=Math.max(0,Math.min(1,value));return {...sellaCutSurface.stats,enabled:sellaCutSurface.enabled.value,cutCount:cuts.cutCount,tunnelCount:cuts.tunnelCount};};
 
@@ -5485,7 +5486,7 @@ if(SIM_ROUTE){
   if(franceForest){$('credit').append(document.createTextNode(' | IGN BD TOPO zone_de_vegetation, Licence Ouverte 2.0 (representative trees)'));addEventListener('pagehide',event=>{if(!event.persisted)franceForest.dispose();});}
   const d1091ForestPlan=d1091Runtime?d1091Module.planD1091MappedForest({source:d1091ForestSource,plan:d1091Runtime,origin:real.terrainOriginEPSG2154,detail:settings.graphicsDetail,existing:(x,z,r)=>!!franceForestPlan?.excludes(x,z,r),clearance:(x,z,padding)=>outsideCut(x,z,padding)&&!huezPlan?.excludes(x,z)&&!franceWestVillagePlan?.excludes(x,z)}):null;
   const d1091Forest=d1091ForestPlan?.roots.length?franceForestModule?.mountSimulatedFranceForest(THREE,scene,d1091ForestPlan,{nearTreeLOD,registerDensity}):null;
-  if(d1091Forest){document.documentElement.dataset.d1091Forest=JSON.stringify(d1091Forest.stats);addEventListener('pagehide',event=>{if(!event.persisted)d1091Forest.dispose();});}
+  if(d1091Forest){if(testTrainerEnabled)document.documentElement.dataset.d1091Forest=JSON.stringify(d1091Forest.stats);addEventListener('pagehide',event=>{if(!event.persisted)d1091Forest.dispose();});}
   // Match the source forest's detailed and distant copies without touching other layers.
   const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:d1091Profile?d1091Profile.road.map(p=>new V3(...p)):simFilletPlan?ctrl:P,nearest:index.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,terrainOrigin:real.terrainOriginEPSG28992??real.terrainOriginEPSG2154??real.terrainOriginEPSG25832,coastHabitat,coastLowPlants:coastHabitatPlantsPlan?.plants,sourceTreeCoverage:franceForestModule?.galibierForestSourceOwnership(real.terrainOriginEPSG2154)??null,sourceForestExcludes:d1091ForestPlan?(x,z,r)=>d1091ForestPlan.excludes(x,z,r)||!!franceForestPlan?.excludes(x,z,r):franceForestPlan?.excludes??sellaWoodlandPlan?.excludes??null,
     region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!cityPlan?.excludes(x,z)&&!kijkduinPlan?.excludes(x,z)&&!coastNorthCityPlan?.excludes(x,z)&&!coastNorthNearCityPlan?.excludes(x,z)&&!galibierVillagePlan?.excludes(x,z)&&!franceWestVillagePlan?.excludes(x,z)&&!coastFurniturePlan?.excludes(x,z,.75)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!sellaVillageExpansionPlan?.excludes(x,z)&&!sellaPasturePlan?.excludes(x,z,3)&&!duneCover?.excludes(x,z)});
@@ -6915,7 +6916,7 @@ if(SIM_ROUTE&&!WORLD_ROUTE&&!TRACK_ROUTE&&riderRoadMaterials.includes(nativeRoad
 if(!WORLD_ROUTE){
   const ribbonRows=roadStripRows(P,RIBBON_LOOP),vertexCount=road.geometry.attributes.position.count,survey=SIM_ROUTE&&!TRACK_ROUTE&&(vertexCount===2*ribbonRows||!!d1091Runtime&&vertexCount>=2*ribbonRows);
   if(survey){
-    if(d1091Runtime){const mask=d1091Module.makeD1091RoadSkyMask(ribbonRows,vertexCount,i=>simulatedRenderStations.stationAtRow(i%N),d1091Profile.plan.tunnel,simulatedWeatherShelter);road.geometry.setAttribute('aOpenSky',new THREE.BufferAttribute(mask.sky,1));if(d1091DryAsphaltMap)road.geometry.setAttribute('aD1091DryMask',new THREE.BufferAttribute(mask.dry,1));document.documentElement.dataset.d1091RoadSnowMask=JSON.stringify({coveredRows:mask.coveredRows,outdoorExtraVertices:mask.outdoorExtraVertices,dryBase:!!d1091DryAsphaltMap});}
+    if(d1091Runtime){const mask=d1091Module.makeD1091RoadSkyMask(ribbonRows,vertexCount,i=>simulatedRenderStations.stationAtRow(i%N),d1091Profile.plan.tunnel,simulatedWeatherShelter);road.geometry.setAttribute('aOpenSky',new THREE.BufferAttribute(mask.sky,1));if(d1091DryAsphaltMap)road.geometry.setAttribute('aD1091DryMask',new THREE.BufferAttribute(mask.dry,1));if(testTrainerEnabled)document.documentElement.dataset.d1091RoadSnowMask=JSON.stringify({coveredRows:mask.coveredRows,outdoorExtraVertices:mask.outdoorExtraVertices,dryBase:!!d1091DryAsphaltMap});}
     else{const skyMask=new Float32Array(vertexCount);for(let i=0;i<skyMask.length;i+=2){const station=simulatedRenderStations.stationAtRow((i/2)%N);skyMask[i]=skyMask[i+1]=simulatedWeatherShelter(station)?0:1;}road.geometry.setAttribute('aOpenSky',new THREE.BufferAttribute(skyMask,1));}
   }
   for(const material of riderRoadMaterials)installSnowCover(material,winterDepth,TRACK_ROUTE?'junction':survey?'survey':'road');
@@ -12545,7 +12546,7 @@ async function getLibraryRoutes() {
   const beta=await import('./assets/beta-route-preview.mjs').then(m=>m.loadBetaRouteRows()).catch(()=>[]);
   const liveNames={flat:'Vlak',rolling:'Rollende heuvels',short:'Korte klimmetjes',wall:'Steile muur',up3:'Klim 3%',up5:'Klim 5%',up7:'Klim 7%',up9:'Klim 9%',down3:'Afdaling 3%',down5:'Afdaling 5%',down7:'Afdaling 7%',down9:'Afdaling 9%'};
   const liveRows=Object.keys(LIVE_PROFILES).map(key=>{const heights=liveElevationPreview(key),distanceMeters=3000;const sample=d=>{const p=Math.max(0,Math.min(heights.length-1,d/distanceMeters*(heights.length-1))),i=Math.floor(p);return heights[i]+(heights[Math.min(i+1,heights.length-1)]-heights[i])*(p-i);};const profile=data.inclineSeries(distanceMeters,sample);return {id:'live-profile-'+key,name:'Terreinprofiel · '+liveNames[key],profile,distanceMeters,ascentMeters:heights.slice(1).reduce((s,h,i)=>s+Math.max(0,h-heights[i]),0),maxGrade:Math.max(...profile.map(p=>p.grade)),region:'Virtueel',terrain:LIVE_PROFILES[key].grade>=7?'mountain':LIVE_PROFILES[key].grade>0?'hills':'flat',type:'standalone',originKey:'generated-profile',profileKey:key,surface:'road',durationPerLap:true,rideOptions:{canSetRoundGoal:true}};});
-  const simulations=await Promise.all([import('./assets/simulated-routes.mjs?v=12'),import('./assets/simulated-continuations.mjs?v=1')]).then(async ([m,continuations])=>continuations.withSimulatedContinuations(await m.loadSimulatedRouteRows(beta))).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
+  const simulations=await Promise.all([import('./assets/simulated-routes.mjs?v=13'),import('./assets/simulated-continuations.mjs?v=1')]).then(async ([m,continuations])=>continuations.withSimulatedContinuations(await m.loadSimulatedRouteRows(beta))).catch(error=>{console.warn('Virtuele routes niet beschikbaar',error);return [];});
   libraryRows=[...simulations,...beta,...completeQA,...qa,open,valley,...liveRows,...base,...timeTrials,...french].map(route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route);
   if(worldSelectedTrial?.id?.startsWith('tt-personal-'))appendPersonalLibraryTrial(worldSelectedTrial,graph,data);
 

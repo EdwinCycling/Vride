@@ -1,0 +1,28 @@
+{
+  "schema": "vride.d1091-public-source.v1",
+  "sourceCrs": "EPSG:2154",
+  "license": "IGN BD TOPO and LiDAR HD Licence Ouverte 2.0; OSM independent tunnel mapping ODbL",
+  "measurementClaim": false,
+  "assets": [
+    {
+      "path": "d1091-corridor-review-source.json",
+      "byteLength": 10687,
+      "sha256": "7664d9555694bd285705bbd5a5893bcde7d42ea95a80a8dbe4650acf0469637a"
+    },
+    {
+      "path": "d1091-stage2-terrain-source.json",
+      "byteLength": 985677,
+      "sha256": "23a264b4c96f3aba001043e3e22776cb434b61580b68931742833a4f10b4ff44"
+    },
+    {
+      "path": "d1091-forest-source.json",
+      "byteLength": 211044,
+      "sha256": "58a2ab5fc7f81129fb88fd1e1e0a6218b9f75276a30e0550928db21ee41a3113"
+    },
+    {
+      "path": "simulated-routes/d1091-metadata.json",
+      "byteLength": 109581,
+      "sha256": "aff89ee4c4f2409d47cbdd5621644b840aead092eeedf37083eba280a67df6b0"
+    }
+  ]
+}

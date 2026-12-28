@@ -1,3 +1,4 @@
+import {loadD1091Metadata,withD1091Metadata} from './d1091-route-metadata.mjs?v=1';
 import {inclineSeries} from './route-library-data.mjs';
 import {isSimulatedLoopId,closeSimulatedLoop,periodicStation} from './simulated-loop.mjs?v=1';
 import {SIMULATED_EXTRA_ROUTES,simulatedExtraRoute,simulatedClimbParts,simulatedClimbPart} from './simulated-route-catalogue.mjs';
@@ -217,7 +218,7 @@ function catalogueClimbs(catalogue,id,distanceMeters){
 }
 export async function loadSimulatedRouteRows(sourceRows,{fetcher=globalThis.fetch}={}){
  const index=validateSimulatedIndex(await json('index.json',fetcher));
- const climbCatalogue=await json('climbs.json',fetcher).catch(()=>null);
+ const [climbCatalogue,d1091Metadata]=await Promise.all([json('climbs.json',fetcher).catch(()=>null),loadD1091Metadata(fetcher).catch(()=>null)]);
  const sources=new Map(sourceRows.map(r=>[r.id,r]));
  if(index.routes.some(r=>sources.get(r.sourceId)?.betaPackage!==r.region))throw Error('Bronkaart voor simulatie ontbreekt');
  const rows=[],allParts=simulatedClimbParts(index);
@@ -255,5 +256,5 @@ export async function loadSimulatedRouteRows(sourceRows,{fetcher=globalThis.fetc
    sourceIds:sourceRows.map(r=>r.id),betaPackage:spec.region,betaSources:sourceRows[0].betaSources,betaSourceOffer:sourceRows[0].betaSourceOffer,
    profile:inclineSeries(extra.distanceMeters,extra.sample),climbs:catalogueClimbs(climbCatalogue,spec.id,extra.distanceMeters),rideOptions:{canSetRoundGoal:false,connectionIds:[]}});
  }
- return rows.map(row=>({...row,maxGrade:Math.max(0,...row.profile.map(p=>p.grade).filter(Number.isFinite))}));
+ const calculated=rows.map(row=>({...row,maxGrade:Math.max(0,...row.profile.map(p=>p.grade).filter(Number.isFinite))}));if(d1091Metadata){try{return withD1091Metadata(calculated,d1091Metadata);}catch(error){console.warn('Updated D1091 catalogue unavailable; retaining original route profiles.',error?.message??error);}}return calculated;
 }

@@ -345,3 +345,20 @@ Provincia Autonoma di Bolzano [bare-ground DTM 2.5m](https://data.civis.bz.it/it
 ### Rond-point des Arves — shared source roundabout
 
 IGN [BD TOPO V3](https://geoservices.ign.fr/bdtopo), [Licence Ouverte v2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Adapted selected five public mapped at-grade road arc centreline geometries and two approaches (33/33 WFS results, source manifest and SHA in `assets/simulated-croix-roundabout-source.mjs`). Measured source carriageway width 5.5m; representative smooth visual carrier/fit plane within the local source precision, not a survey of exact finished road heights. The existing logical simulation route elevations, distances, direction-dependent ascent and trainer grade remain unchanged. Two itinerary visits render one source-based physical roundabout. No private route or Strava data.
+
+## D1091 / Infernet corridor (eight Marmotte routes)
+
+The shared modeled corridor through the Infernet tunnel uses public IGN BD TOPO
+road-axis control vertices (Lambert-93 / EPSG:2154), bounded IGN LiDAR HD MNT
+terrain and independently compared surface windows. The source axis is cross-checked
+against OpenStreetMap contributors (ODbL, existing mapped tunnel way 24385206).
+The virtual road elevation between control vertices, tunnel aperture, lining, bridge
+supports, railings and representative woodland are modeled. They are not a
+measured tunnel-interior survey or a representation of real navigation safety.
+The original route distance and all named climb boundaries remain unchanged;
+total climb reflects the corrected modeled course profile.
+
+- IGN BD TOPO and LiDAR HD, Licence Ouverte 2.0: https://geoservices.ign.fr/bdtopo
+  and https://geoservices.ign.fr/lidarhd
+- OpenStreetMap contributors: https://www.openstreetmap.org/copyright
+- Public source packets and exact hashes: `../d1091-public-manifest.json`.

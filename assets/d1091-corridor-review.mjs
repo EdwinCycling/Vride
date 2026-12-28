@@ -1,5 +1,5 @@
-// Review-only source owner. No ride/asset imports of this tool. No source elevation
-// interpolation in tunnel or application to rendering, physics, or route metadata.
+// Public source ownership evidence. No tunnel-interior interpolation or geometry
+// is asserted by this source-only stage; the virtual reconstruction is separate.
 import {SIMULATED_FRANCE_TUNNEL_SOURCE} from '../assets/simulated-france-tunnel-source.mjs';
 const IDS=['sim-marmotte-glandon','sim-marmotte-croix','sim-reverse-marmotte-glandon','sim-reverse-marmotte-croix','sim-combo-marmotte-glandon-huez','sim-combo-marmotte-glandon-huez-return','sim-combo-marmotte-croix-huez','sim-combo-marmotte-croix-huez-return'];
 const EAST='troncon_de_route.1357007',WEST='troncon_de_route.1365853',BRIDGE='troncon_de_route.1365830';

@@ -6,6 +6,7 @@ import {WORLD_CIRCUITS,compileWorldCircuit} from '../assets/world-circuits.js';
 import {WORLD_TIME_TRIALS,compileWorldTimeTrial} from '../assets/world-time-trials.js';
 import {SCENIC_WORLD_CIRCUITS,SCENIC_WORLD_POINTS,reverseWorldLegs} from '../assets/scenic-world-itineraries.mjs';
 import {SIMULATED_EXTRA_ROUTES,reverseSimulatedLegs} from '../assets/simulated-route-catalogue.mjs';
+import {isD1091Route,verifyD1091RuntimeMetadata} from '../assets/d1091-route-metadata.mjs';import {reconstructVirtualD1091} from '../assets/d1091-corridor-stage2.mjs';
 import {loadSimulatedRoute,loadSimulatedRouteRows,joinSimulatedRoads} from '../assets/simulated-routes.mjs';
 import {validateBetaPackage} from '../assets/beta-route-preview.mjs';
 import {createWorldRouteRuntime} from '../assets/world-route-runtime.js';
@@ -49,8 +50,7 @@ test('virtual combinations are startable, stay within the same region and have c
   assert(Math.abs(length/row.distanceMeters-1)<.006,spec.id+' distance');
   // Legs are quantized and their heights eased over bounded junctions. The
   // catalogue's total climb must still agree with the actual joined ride.
-  assert.equal(course.simulation.ascentMeters,row.ascentMeters,spec.id+' picker/ride climb');
-  assert(Math.abs(ascent-row.ascentMeters)<3,spec.id+' joined climb: '+ascent+' vs '+row.ascentMeters);
+  if(isD1091Route(spec.id)){const [metadata,source,terrainSource]=await Promise.all(['../assets/simulated-routes/d1091-metadata.json','../assets/d1091-corridor-review-source.json','../assets/d1091-stage2-terrain-source.json'].map(async p=>JSON.parse(await readFile(new URL(p,import.meta.url),'utf8'))));const modeled=reconstructVirtualD1091({source,route:course,terrainSource});assert.equal(row.ascentMeters,verifyD1091RuntimeMetadata(metadata,course,modeled).ascentMeters,spec.id+' modeled picker/ride climb');assert(Math.abs(ascent-course.simulation.ascentMeters)<3,spec.id+' original joined source climb');}else{assert.equal(course.simulation.ascentMeters,row.ascentMeters,spec.id+' picker/ride climb');assert(Math.abs(ascent-row.ascentMeters)<3,spec.id+' joined climb: '+ascent+' vs '+row.ascentMeters);}
  }
  assert.throws(()=>joinSimulatedRoads([[[0,0,0],[1,0,0]],[[20,0,0],[21,0,0]]]),/sluiten/);
  assert.deepEqual(reverseSimulatedLegs(['sim-marmotte-glandon']),['-sim-marmotte-glandon']);
