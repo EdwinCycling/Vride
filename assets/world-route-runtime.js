@@ -1,4 +1,4 @@
-import {createExpeditionJunctionTrajectory,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=2';
+import {createExpeditionJunctionTrajectory,isFlatSaharaCoastTurn,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=3';
 import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
 import {createHillGateTrajectory} from './hill-junction-trajectory.mjs';
 import { createPolylineSampler } from './world-scenery.js?v=5';
@@ -475,14 +475,15 @@ export function createWorldRouteRuntime({
   function expeditionTurnAt(progress,leg){
     const local=progress-leg.startMeters,r=EXPEDITION_TURN_RANGE;
     let a,b,offset;
-    const scopedNode=id=>junctions.get(id)?.expeditionAccess||id==='pine-trailhead';
+    const scopedNode=id=>junctions.get(id)?.expeditionAccess||id==='pine-trailhead'||id==='coast-start';
     if(local<=r&&leg.previousLeg&&!scopedNode(leg.previousLeg.toNodeId))return null;
     if(local>=leg.lengthMeters-r&&!scopedNode(leg.toNodeId))return null;
     if(local<=r&&leg.previousLeg){a=leg.previousLeg;b=leg;offset=local;}
     else if(local>=leg.lengthMeters-r){a=leg;b=nextTurnLeg(leg);offset=local-leg.lengthMeters;}
     if(a&&b&&a.edgeId===b.edgeId&&a.reversed===b.reversed)return null;
     const pineFit=a?.toNodeId==='pine-trailhead'&&[a?.edgeId,b?.edgeId].includes('east-bay-to-pine-trailhead')&&[a?.edgeId,b?.edgeId].includes('pine-trailhead-to-hill');
-    if(!a||!b||(!pineFit&&(!junctions.get(a.toNodeId)?.expeditionAccess||
+    const sandFit=isFlatSaharaCoastTurn(a,b,a?.toNodeId);
+    if(!a||!b||(!pineFit&&!sandFit&&(!junctions.get(a.toNodeId)?.expeditionAccess||
       !(a.segment.expedition||b.segment.expedition||a.segment.expeditionAccess||b.segment.expeditionAccess))))return null;
     let cached=expeditionTurns.get(a);
     if(cached?.b!==b){cached={b,turn:createExpeditionJunctionTrajectory(a,b,a.toNodeId)};expeditionTurns.set(a,cached);}

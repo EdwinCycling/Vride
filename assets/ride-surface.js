@@ -412,11 +412,17 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     for(const ref of turn.refs){
       const layout=layouts.get(ref.id),ribbon=ribbons.get(ref.id),clipper=clippers.get(ref.id);
       if(!layout||!ribbon)continue;
-      let y=ribbon.heightAt(ref.ratio,x,z,referenceY);
+      let y;
+      if(turn.mixedSand&&layout.kind==='sand'){
+        // Only the existing drawn ramp and the shared paved apron can own this
+        // mixed transition. Do not invent a paved ribbon on open dune terrain.
+        const ramp=sandApproaches.get(ref.id)?.heightAt(x,z);
+        if(Number.isFinite(ramp))y=Math.max(groundHeight(x,z),ramp);
+      }else y=ribbon.heightAt(ref.ratio,x,z,referenceY);
       if(clipper)y=nearbyHeight(y,clipper.surfaceHeight(x,z,referenceY),referenceY);
       const apron=apronHeight(layout,ref.ratio,x,z);
       if(apron!==undefined)y=Math.max(y??-Infinity,apron);
-      best=nearbyHeight(best,y,referenceY);
+      best=turn.mixedSand&&Number.isFinite(y)?Math.max(best??-Infinity,y):nearbyHeight(best,y,referenceY);
     }
     return best;
   }
