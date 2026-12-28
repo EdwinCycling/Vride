@@ -1,6 +1,7 @@
+import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=1';
 import {expeditionCircuits} from './expedition-routes.mjs?v=3';
-import { createElevationProfileSampler } from './world-route-runtime.js?v=30';
-import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=49';
+import { createElevationProfileSampler } from './world-route-runtime.js?v=31';
+import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=50';
 import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */
@@ -36,6 +37,7 @@ export const WORLD_CIRCUITS = [
  {id:'alpine-valley-leckhampton-reverse',name:'Alpine Valley & Leckhampton omgekeerd',category:'combined',start:'alpine-valley-a',description:'Dezelfde volledige combinatie in tegenrichting.',edges:['-leck-south-valley-link','-leckhampton-native-a-b','-leckhampton-native-b-a','-leckhampton-native-a-b','-valley-north-leck-link','-alpine-valley-native-a-b','-alpine-valley-native-b-a','-alpine-valley-native-a-b']},
  {id:'track-one',name:'Track · eigen tempo',category:'flat',start:'track-gate',description:'Eén kilometer per ronde op de atletiekbaan.',edges:['track-loop']},
  ...expeditionCircuits,
+ ...SCENIC_LOOP_GRAPH.circuits,
  {id:'coast-short',name:'Korte kustronde',category:'flat',start:'coast-start',description:'Een snelle ronde langs de kust en terug naar de baai.',edges:['coast-west','bay-to-coast-start']},
  {id:'coast-long',name:'Kust & binnenland',category:'flat',start:'bay-junction',description:'Langs de kust en via het groene binnenland terug naar de baai.',edges:['coast-east','east-bay-to-pine-trailhead','pine-trailhead-to-hill','hill-to-bay']},
  {id:'windy-ride',name:'Windkloof – tegenwind (4–7 Bft)',category:'flat',start:'coast-start',description:'10 km windkloof met Bft 4–7 tegenwind; via de vallei terug naar de start.',edges:['windy-canyon','bay-to-coast-start']},

@@ -244,7 +244,7 @@ export function createWorldRouteRuntime({
   }
   function branchesAt(nodeId, previousEdgeId=null, previousReversed=false) {
     const junction = junctions.get(nodeId);
-    if(junction?.expeditionAccess&&previousEdgeId)return expeditionBranches(nodeId,previousEdgeId,previousReversed);
+    if((junction?.expeditionAccess||junction?.scenicDynamicJunction)&&previousEdgeId)return expeditionBranches(nodeId,previousEdgeId,previousReversed);
     if(useNativeDynamicJunction(nodeId,previousEdgeId)){
       const outVector=edge=>{const points=edge.from===nodeId?edge.points:[...edge.points].reverse(),a=points[0],b=points[Math.min(5,points.length-1)];return [b[0]-a[0],b[1]-a[1]];};
       const incoming=segments.get(previousEdgeId);if(incoming&&incident.get(nodeId).includes(previousEdgeId)){
@@ -263,7 +263,7 @@ export function createWorldRouteRuntime({
 
   function selectBranch(nodeId, cadenceStoppedMs = 0, previousEdgeId=null, previousReversed=false) {
     const branches = branchesAt(nodeId,previousEdgeId,previousReversed);
-    if(junctions.get(nodeId)?.expeditionAccess&&previousEdgeId&&branches.length){
+    if((junctions.get(nodeId)?.expeditionAccess||junctions.get(nodeId)?.scenicDynamicJunction)&&previousEdgeId&&branches.length){
       const paused=cadenceStoppedMs>=control.pauseDurationMs&&control.pauseDurationMs>0;
       const selected=branches.find(b=>paused?!b.default:b.default)||branches[0];
       return {edgeId:selected.edge,side:selected.side,reverse:selected.reverse,choiceId:selected.choiceId,diverted:paused};

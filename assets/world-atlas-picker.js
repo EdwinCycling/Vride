@@ -21,9 +21,10 @@ export function readAtlasStandalone(search) {
   const params=new URLSearchParams(search);
   return params.get('via') === 'atlas' ? atlasStandaloneCourse(params.get('course')) : null;
 }
-const ATLAS_WIDTH = 1580, ATLAS_HEIGHT = 820;
-export const WORLD_ATLAS_OVERVIEW = Object.freeze([0, 0, ATLAS_WIDTH, ATLAS_HEIGHT]);
+const ATLAS_WIDTH = 1580, ATLAS_HEIGHT = 1130, ATLAS_TOP = -310;
+export const WORLD_ATLAS_OVERVIEW = Object.freeze([0, ATLAS_TOP, ATLAS_WIDTH, ATLAS_HEIGHT]);
 const clamp = (value, limit) => Math.max(0, Math.min(value, limit));
+const clampY=(value,height)=>ATLAS_TOP+clamp(value-ATLAS_TOP,ATLAS_HEIGHT-height);
 
 /** Padding keeps starts, selected track and the coast inside the visible route view. */
 export function worldAtlasRouteView(graph, edgeIds) {
@@ -36,7 +37,7 @@ export function worldAtlasRouteView(graph, edgeIds) {
   const height = width * ATLAS_HEIGHT / ATLAS_WIDTH;
   return [
     clamp((left + right - width) / 2, ATLAS_WIDTH - width),
-    clamp((top + bottom - height) / 2, ATLAS_HEIGHT - height),
+    clampY((top + bottom - height) / 2, height),
     width, height,
   ];
 }
@@ -49,7 +50,7 @@ export function zoomWorldAtlas(view, factor) {
   const height = width * ATLAS_HEIGHT / ATLAS_WIDTH;
   return [
     clamp(x + (oldWidth - width) / 2, ATLAS_WIDTH - width),
-    clamp(y + (oldHeight - height) / 2, ATLAS_HEIGHT - height),
+    clampY(y + (oldHeight - height) / 2, height),
     width, height,
   ];
 }
@@ -58,5 +59,5 @@ export function zoomWorldAtlas(view, factor) {
 export function panWorldAtlas(view, dx, dy) {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return [...view];
   const [x,y,width,height]=view;
-  return [clamp(x+dx,ATLAS_WIDTH-width),clamp(y+dy,ATLAS_HEIGHT-height),width,height];
+  return [clamp(x+dx,ATLAS_WIDTH-width),clampY(y+dy,height),width,height];
 }

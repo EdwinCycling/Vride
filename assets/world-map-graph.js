@@ -1,3 +1,4 @@
+import {SCENIC_LOOP_GRAPH,SCENIC_LOOPS} from './scenic-loop-world.mjs?v=1';
 import {expeditionSegments,expeditionNodes,expeditionAccessRoads,expeditionJunctions} from './expedition-routes.mjs?v=3';
 import {BAY_PIENZA_REVIEW,bayPienzaReviewProfile} from './bay-pienza-reroute.mjs';
 import {addNativeMountainDeathGraph,DEATH_NODES} from './native-mountain-death-world.mjs';
@@ -418,8 +419,13 @@ export const WORLD_MAP_GRAPH = {
 addNativeValleyGraph(WORLD_MAP_GRAPH);
 addNativeLeckhamptonGraph(WORLD_MAP_GRAPH);
 addNativeMountainDeathGraph(WORLD_MAP_GRAPH);
-WORLD_MAP_GRAPH.nodes.push(...expeditionNodes);
+WORLD_MAP_GRAPH.nodes.push(...SCENIC_LOOP_GRAPH.nodes,...expeditionNodes);
+WORLD_MAP_GRAPH.segments.push(...SCENIC_LOOP_GRAPH.segments);
 WORLD_MAP_GRAPH.segments.push(...expeditionAccessRoads,...expeditionSegments);
+for(const junction of SCENIC_LOOP_GRAPH.junctions){
+  const existing=WORLD_MAP_GRAPH.junctions.find(item=>item.id===junction.id);
+  if(existing)Object.assign(existing,junction);else WORLD_MAP_GRAPH.junctions.push(junction);
+}
 for(const junction of expeditionJunctions){
   const existing=WORLD_MAP_GRAPH.junctions.find(item=>item.id===junction.id);
   if(existing)Object.assign(existing,junction);
@@ -466,6 +472,7 @@ export function renderWorldMapPreview() {
 }
 
 const WORLD_MAP_STARTS = [
+ ...SCENIC_LOOPS.map(s=>{const n=SCENIC_LOOP_GRAPH.nodes.find(n=>n.id==='scenicloop-'+s.id+'-n3');return {id:n.id,label:s.name,x:n.x,y:n.y,note:s.description};}),
  ...DEATH_NODES.filter(n=>n.id==='mountain-death-a').map(n=>({id:n.id,label:n.name,x:n.x,y:n.y,note:'Original RGT virtual spiral, 11 increasingly short steep ramps and track access.'})),
  ...LECK_NODES.filter(n=>n.id==='leckhampton-a').map(n=>({id:n.id,label:n.name,x:n.x,y:n.y,note:'Measured original Leckhampton loop; connected through Alpine Valley.'})),
   ...VALLEY_NODES.filter(n=>n.id==='alpine-valley-a').map(n=>({id:n.id,label:n.name,x:n.x,y:n.y,note:'Original Alpine Valley loop, connected via Greenfell country roads.'})),
@@ -496,7 +503,7 @@ export function renderWorldAtlas(selectedStart = 'coast-start') {
   const roads = WORLD_MAP_GRAPH.segments.map(segment => {
     const points = segment.mapPoints.map(point => point.join(',')).join(' ');
     const fallbackLabel = { x: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][0], y: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][1] - 13, text: roadLabels[segment.id] || segment.name };
-    const label = segment.kind === 'gpx-connector' ? null : segment.mapLabel || fallbackLabel;
+    const label = segment.scenicLoop || segment.kind === 'gpx-connector' ? null : segment.mapLabel || fallbackLabel;
     const labelMarkup = label ? `<text class="atlas-road-label" x="${label.x}" y="${label.y}">${label.text}</text>` : '';
     return `<polyline class="atlas-road-underlay" points="${points}"/><polyline class="atlas-road ${segment.kind}" data-world-segment="${segment.id}" points="${points}"/>${labelMarkup}`;
   }).join('');
@@ -508,13 +515,14 @@ export function renderWorldAtlas(selectedStart = 'coast-start') {
     const labelAnchor = anchorRight ? 'end' : 'start';
     return `<g class="atlas-start ${point.id === selectedStart ? 'active' : ''}" role="button" tabindex="0" aria-label="Start at ${point.label}" aria-pressed="${point.id === selectedStart}" data-world-start="${point.id}" transform="translate(${point.x} ${point.y})"><circle class="atlas-start-hit" r="16"/><circle class="atlas-start-halo" r="9"/><circle class="atlas-start-dot" r="5"/><text x="${labelX}" y="-13" text-anchor="${labelAnchor}" aria-hidden="true">${point.label}</text></g>`;
   }).join('');
+  const scenicLabels=SCENIC_LOOPS.map(r=>'<text class="atlas-gpx-region-label" x="'+r.atlasX+'" y="'+r.atlasZ+'" text-anchor="middle">'+r.name+'</text>').join('');
   const regions = WORLD_GPX_ROUTES.map(route => {
     const name = route.id === 'leuvenCity' ? 'LEUVEN · BOCHTEN & KORTE KLIMMEN' : route.id === 'tuesdayFlanders' ? 'VLAANDERENS MOOISTE' : route.id === 'tuesdayBorder' ? 'BORDERLANDS · EPISCHE GRENSRIT' : 'PIENZA · TOSCAANSE HEUVELS';
     return `<text class="atlas-gpx-region-label" x="${route.mapRegionLabelPosition[0]}" y="${route.mapRegionLabelPosition[1]}" text-anchor="middle">${name}</text>`;
   }).join('');
-  const landPath = 'M0 0H1580V790C1540 784 1500 798 1460 789C1420 780 1380 800 1345 786C1300 777 1255 788 1215 761C1165 732 1115 702 1070 665C1024 638 978 626 950 600C931 578 924 540 914 496C904 474 885 462 861 467C828 473 788 458 750 464C710 470 674 456 636 462C598 468 566 455 528 461C490 468 455 454 418 461C380 468 348 454 310 461C272 468 238 455 200 462C161 469 126 456 88 464C55 470 27 463 0 470Z';
+  const landPath = 'M0 -310H1580V790C1540 784 1500 798 1460 789C1420 780 1380 800 1345 786C1300 777 1255 788 1215 761C1165 732 1115 702 1070 665C1024 638 978 626 950 600C931 578 924 540 914 496C904 474 885 462 861 467C828 473 788 458 750 464C710 470 674 456 636 462C598 468 566 455 528 461C490 468 455 454 418 461C380 468 348 454 310 461C272 468 238 455 200 462C161 469 126 456 88 464C55 470 27 463 0 470Z';
   const coastPath = 'M1580 790C1540 784 1500 798 1460 789C1420 780 1380 800 1345 786C1300 777 1255 788 1215 761C1165 732 1115 702 1070 665C1024 638 978 626 950 600C931 578 924 540 914 496C904 474 885 462 861 467C828 473 788 458 750 464C710 470 674 456 636 462C598 468 566 455 528 461C490 468 455 454 418 461C380 468 348 454 310 461C272 468 238 455 200 462C161 469 126 456 88 464C55 470 27 463 0 470';
-  return `<svg class="world-atlas" viewBox="0 0 1580 820" role="group" aria-label="One connected cycling world with coastal, mountain and four GPX route regions">
+  return `<svg class="world-atlas" viewBox="0 -310 1580 1130" role="group" aria-label="One connected cycling world with coastal, mountain and four GPX route regions">
     <defs>
       <linearGradient id="atlas-sea" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#95c4c5"/><stop offset="1" stop-color="#bad8d2"/></linearGradient>
       <linearGradient id="atlas-terrain" x1="0" y1="1" x2=".8" y2="0"><stop stop-color="#e7e3cb"/><stop offset=".5" stop-color="#d5ddc5"/><stop offset="1" stop-color="#b4c4ae"/></linearGradient>
@@ -522,7 +530,7 @@ export function renderWorldAtlas(selectedStart = 'coast-start') {
       <pattern id="atlas-grain" width="42" height="42" patternUnits="userSpaceOnUse"><circle cx="7" cy="11" r=".8" fill="#708d75" opacity=".2"/><circle cx="28" cy="31" r=".65" fill="#708d75" opacity=".18"/><circle cx="38" cy="5" r=".6" fill="#708d75" opacity=".14"/></pattern>
       <clipPath id="atlas-land-clip"><path d="${landPath}"/></clipPath>
     </defs>
-    <rect width="1580" height="820" fill="url(#atlas-sea)"/>
+    <rect y="-310" width="1580" height="1130" fill="url(#atlas-sea)"/>
     <path d="${landPath}" fill="url(#atlas-terrain)" stroke="#8fae9c" stroke-width="2"/>
     <g clip-path="url(#atlas-land-clip)" pointer-events="none">
       <ellipse cx="535" cy="115" rx="240" ry="156" fill="url(#atlas-relief)"/>
@@ -532,7 +540,7 @@ export function renderWorldAtlas(selectedStart = 'coast-start') {
       <ellipse cx="1166" cy="540" rx="230" ry="150" fill="url(#atlas-relief)"/>
       <ellipse cx="1378" cy="330" rx="215" ry="175" fill="url(#atlas-relief)"/>
       <path d="M80 40C179 6 287 47 326 112S269 213 194 237 55 219 0 171V31Z M625 207C708 164 810 194 887 245S922 333 865 361 746 338 685 320 568 248 625 207Z M930 90C1005 60 1064 78 1103 115S1154 167 1206 137 1320 93 1400 122 1470 149 1500 132V216C1439 250 1394 233 1343 254S1244 267 1191 244 1092 228 1047 180 1017 119 1030 90Z" fill="#5f8b72" opacity=".13"/>
-      <rect width="1580" height="820" fill="url(#atlas-grain)"/>
+      <rect y="-310" width="1580" height="1130" fill="url(#atlas-grain)"/>
       <g fill="none" stroke="#819881" stroke-width="1" opacity=".38">
         <path d="M306 121C325 38 430 9 529 23S699 53 717 115 651 217 551 211 381 235 329 185 303 137 306 121Z"/>
         <path d="M329 120C346 53 432 31 522 44S675 68 691 118 633 197 546 191 399 214 351 172 325 134 329 120Z"/>
@@ -551,7 +559,7 @@ export function renderWorldAtlas(selectedStart = 'coast-start') {
       </g>
     </g>
     <path d="${coastPath}" fill="none" stroke="#eee8cc" stroke-width="5" opacity=".85" pointer-events="none"/>
-    <g class="atlas-region-labels" pointer-events="none"><text x="62" y="318">WESTERN BAY</text><text x="446" y="67">GREENFELL PEAKS</text><text x="745" y="205">NORTH CAPE</text><text x="755" y="491">TIDELINE SEA</text><text x="1350" y="605">EASTERN LOWLANDS</text>${regions}</g>
+    <g class="atlas-region-labels" pointer-events="none"><text x="62" y="318">WESTERN BAY</text><text x="446" y="67">GREENFELL PEAKS</text><text x="745" y="205">NORTH CAPE</text><text x="755" y="491">TIDELINE SEA</text><text x="1350" y="605">EASTERN LOWLANDS</text>${regions}${scenicLabels}</g>
     ${roads}${starts}
     <g class="atlas-compass" transform="translate(1545 38)" aria-hidden="true" pointer-events="none"><circle r="18"/><path d="M0 -12L-4 4 0 1 4 4Z"/><text y="-22" text-anchor="middle">N</text></g>
   </svg>`;

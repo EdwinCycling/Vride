@@ -41,7 +41,7 @@ test('overview, zoom bounds and invalid zoom inputs are deterministic', () => {
   assert.deepEqual(zoomWorldAtlas(WORLD_ATLAS_OVERVIEW, 5), WORLD_ATLAS_OVERVIEW);
   assert.deepEqual(zoomWorldAtlas(WORLD_ATLAS_OVERVIEW, NaN), WORLD_ATLAS_OVERVIEW);
   const [x, y, width, height] = zoomWorldAtlas(WORLD_ATLAS_OVERVIEW, 0.0001);
-  assert.ok(x > 0 && y > 0 && width === 280 && Math.abs(width / height - 1580 / 820) < 1e-10);
+  assert.ok(x > 0 && y > 0 && width === 280 && Math.abs(width / height - WORLD_ATLAS_OVERVIEW[2] / WORLD_ATLAS_OVERVIEW[3]) < 1e-10);
 });
 
 test('the entire expanded atlas includes every route and the actual Pienza start/finish',()=>{

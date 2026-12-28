@@ -130,7 +130,10 @@ export function worldMountainTrials(graph,existing=[]){
  // once, so loops, repeated roads and off-road links do not create detours.
  const adjacent=new Map(graph.nodes.map(n=>[n.id,[]]));
  for(const edge of graph.segments){
-  if(edge.from===edge.to||['sand','trail'].includes(edge.kind))continue;
+  // The scenic district has a single access to the named mountain network. Its
+  // internal loops cannot connect two distinct named climbs without revisiting
+  // that access, so exclude them from simple mountain-path discovery.
+  if(edge.scenicLoop||edge.from===edge.to||['sand','trail'].includes(edge.kind))continue;
   adjacent.get(edge.from)?.push({edge,to:edge.to,token:edge.id});
   adjacent.get(edge.to)?.push({edge,to:edge.from,token:'-'+edge.id});
  }

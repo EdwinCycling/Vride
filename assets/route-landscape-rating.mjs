@@ -9,6 +9,11 @@ const vistas=new Set(['water','alpine','dunes','fields']);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function worldLandscapeFeatures(edge){
  const id=typeof edge==='string'?edge:edge?.id??'';
+ const scenic={snowridge:['alpine','forest','hills','heritage'],mirage:['dunes','heritage'],redstone:['alpine','forest','water'],
+  neon:['built','heritage'],crown:['water','heritage','built'],sakura:['forest','heritage','hills'],
+  azure:['water','alpine','forest'],arches:['dunes','alpine']};
+ if(edge?.scenicArea&&scenic[edge.scenicArea])return scenic[edge.scenicArea];
+
  if(/sahara/.test(id))return ['dunes','fields'];
  if(/pine-hollow|pine-trailhead/.test(id))return ['forest','hills'];
  if(/coast|windy|bay-junction/.test(id))return ['water','fields'];
