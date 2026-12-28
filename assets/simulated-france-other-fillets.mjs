@@ -1,0 +1,6 @@
+// Native-approved Galibier North only. Exact source corner indices from 8d60d1e.
+import {planFranceGlandonFillets} from './simulated-france-glandon-fillets.mjs?v=6';
+export const FRANCE_OTHER_CANONICAL=Object.freeze({"sim-galibier-north-forward":{"rows":2860,"corners":[476,506,557,565,687,690,743,744,851,878,912,1261,1262,1264,1274,1275,1276,1277,1706,2154,2165,2168,2188,2258,2287,2289,2291,2292,2296,2330,2332,2335,2542,2544,2551,2571,2572,2573,2574,2627,2628,2629,2633,2634,2635,2636,2649,2650]},"sim-galibier-north-reverse":{"rows":2868,"corners":[209,210,219,223,224,225,226,230,231,232,233,285,286,287,288,308,315,317,524,527,529,563,568,570,572,601,671,691,694,698,705,736,1153,1183,1582,1583,1584,1585,1596,1597,1598,1599,1981,2008,2169,2172,2258,2310,2391]}});
+export const FRANCE_OTHER_NATIVE_APPROVED=Object.freeze(["sim-galibier-north-forward","sim-galibier-north-reverse"]);
+export function isOtherFrenchFilletId(id){return Object.hasOwn(FRANCE_OTHER_CANONICAL,id)&&FRANCE_OTHER_NATIVE_APPROVED.includes(id);}
+export function planOtherFrenchFillets(road,stations,args){const info=FRANCE_OTHER_CANONICAL[args.id];if(!isOtherFrenchFilletId(args.id)||!info||road.length!==info.rows)return null;const p=planFranceGlandonFillets(road,stations,{...args,allowedCorners:new Set(info.corners)});return p?.stats.accepted===info.corners.length?p:null;}

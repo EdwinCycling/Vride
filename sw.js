@@ -2,7 +2,7 @@ const CACHE = 'icsa-shell-v410';
 const SHELL = [
   '/assets/spectator-studio.mjs?v=1',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
-  '/assets/simulated-france-glandon-fillets.mjs?v=5',
+  '/assets/simulated-france-glandon-fillets.mjs?v=6', '/assets/simulated-france-other-fillets.mjs?v=1',
   '/assets/simulated-france-worldcover-material.mjs?v=1',
   '/assets/simulated-france-worldcover-source.mjs?v=1',
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
