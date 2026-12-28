@@ -85,11 +85,14 @@ De visuele beoordeling is voorlopig **6/10**. De afgesproken vrijgavegrens is 7.
 De routecode blijft daarom buiten main. De technische controles en het beeld
 vragen afzonderlijke beoordeling.
 
-- Alle 169 LiDAR- en orthofototegels zijn gecontroleerd. De 0,5 m bronrasters
-  blijven lokaal, de runtime gebruikt het afgeleide terrein en rijprofiel.
+- Alle 169 LiDAR- en orthofototegels zijn gecontroleerd. Van de ruwe 0,5 m
+  MNT-rasters zijn er 39 lokaal bewaard. De overige 130 zijn in een tijdelijke
+  GitHub Actions-taak verwerkt. Bronverwijzingen en hashes staan in de
+  afgeleide gegevens. De runtime gebruikt het terrein en rijprofiel op 5 m.
 - De geautomatiseerde JavaScript- en Python-tests, de runtimecontrole en de
   openbare Netlify-build zijn geslaagd. In Chrome startte de gebouwde rit met
-  een testtrainer en verscheen de Ventoux-scène. Een fysieke trainer en alle
+  een testtrainer en verscheen de Ventoux-scène. De lokale browsertest gebruikte
+  een uitgeschakelde cloudverbinding. Een fysieke trainer en alle
   volledige rondes zijn nog niet in een echte sessie gecontroleerd.
 - De foto van Chalet Reynard toont een glazen gevel en een terras. Het
   aangrenzende vlak 83907060 is als open terras geïnterpreteerd. De maatvoering
@@ -107,4 +110,4 @@ vragen afzonderlijke beoordeling.
   nergens zweven en dat de top in beide richtingen herkenbaar blijft.
 - De wereldverbinding is ontworpen voor Vride. De aansluitingen zijn met
   synthetische gegevens getest. De verbinding heeft geen gemeten geografische
-  route of echte hoogteprofiel.
+  route of een echt hoogteprofiel.
