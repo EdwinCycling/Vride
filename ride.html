@@ -6274,6 +6274,9 @@ if (WORLD_ROUTE) {
     };
   }
   if(!XMAS)installStelvioSnow(worldVergeMaterial,{verge:true});
+  const pineMeadowNode=worldRouteGraph.nodes.find(n=>n.id==='pine-trailhead');
+  const pineMeadowModule=!XMAS&&pineMeadowNode&&testTrainerEnabled&&localTestParams?.get('qaPineMeadow')==='on'?await import('./assets/pine-meadow-verge.mjs'):null;
+  const pineMeadowMaterial=pineMeadowModule?worldVergeMaterial.clone():null;
   // The paint is a choice inside one texture, not a second pavement or draw.
   // Keep the normal/roughness on the unatlased UV set for identical materials.
   const sourceAsphaltWidth=worldAsphaltMap.image.width, sourceAsphaltHeight=worldAsphaltMap.image.height;
@@ -6335,6 +6338,10 @@ if (WORLD_ROUTE) {
   installSnowCover(worldTrailMaterial,winterDepth,'trail');
   installSnowCover(worldTrackMaterial,winterDepth,'junction');
   installSnowCover(worldVergeMaterial,winterDepth,'verge');
+  if(pineMeadowMaterial){
+    pineMeadowMaterial.onBeforeCompile=function(shader,renderer){worldVergeMaterial.onBeforeCompile.call(this,shader,renderer);pineMeadowModule.patchPineMeadowVerge(shader,pineMeadowNode);};
+    pineMeadowMaterial.customProgramCacheKey=()=>worldVergeMaterial.customProgramCacheKey()+'-pine-meadow-v1';
+  }
   const dressedRoadMaterial=new Map();
   const pienzaFinishNode=worldRouteGraph.nodes.find(n=>n.id==='pienza-finish');
   const pienzaJunctionCenter=pienzaFinishNode?[pienzaFinishNode.x,pienzaFinishNode.y]:undefined;
@@ -6431,7 +6438,7 @@ if (WORLD_ROUTE) {
     const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;
     mesh.name='World road batch';
     const verge=joinedGeometry(parts.map(part=>part.verge).filter(Boolean));
-    if(verge){const skirt=new THREE.Mesh(verge,worldVergeMaterial);skirt.name='World road gravel verge';skirt.receiveShadow=true;mesh.add(skirt);}
+    if(verge){const skirt=new THREE.Mesh(verge,pineMeadowModule?.pineMeadowVergeSegment(segment.id)?pineMeadowMaterial:worldVergeMaterial);skirt.name='World road gravel verge';skirt.receiveShadow=true;mesh.add(skirt);}
     scene.add(mesh);return mesh;
   };
   // Roads are prepared in short spatial chunks. A bounded area is resident around
