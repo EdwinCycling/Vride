@@ -165,6 +165,7 @@ const SHELL = [
   '/assets/simulated-coast-keeper-homes-source.mjs?v=1',
   '/assets/simulated-coast-gedenknaald.mjs?v=1',
   '/assets/simulated-coast-gedenknaald-source.mjs?v=1',
+  '/assets/simulated-coast-information-boards.mjs?v=1',
   '/assets/simulated-coast-katwijk-near-city-source.mjs?v=1',
   '/assets/simulated-coast-noordwijk-near-city-source.mjs?v=1',
   '/assets/simulated-coast-landmark-finish.mjs?v=2',
