@@ -132,7 +132,9 @@ try{
  console.log('Mobile '+JSON.stringify(mobile));
  if(mobile.width!==390||mobile.height!==844||mobile.countryY<=mobile.searchY||mobile.scroll>mobile.client)throw Error('Mobile layout failed');
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
- await evaluate('document.querySelector('+JSON.stringify('[data-rl-route="coral-passage"]')+')?.click()');
+ await evaluate('(()=>{const q=document.querySelector("input[name=q]");q.value="Coral Passage";q.dispatchEvent(new Event("input",{bubbles:true}));})()');
+ await until('!!document.querySelector('+JSON.stringify('[data-rl-route="coral-passage"]')+')');
+ await evaluate('document.querySelector('+JSON.stringify('[data-rl-route="coral-passage"]')+').click()');
  await until('!document.querySelector(".rl-detail").hidden');
  await evaluate('document.querySelector("[data-rl-action=start]").click()');
  await until('document.querySelector("#indoorRideSetupDialog")?.open');

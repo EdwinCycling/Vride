@@ -383,6 +383,7 @@ test('a fixed expedition can prepare from its graph fork without making every no
  const {WORLD_MAP_GRAPH,WORLD_MAP_START_OPTIONS}=await import('../assets/world-map-graph.js');const {WORLD_CIRCUITS,isWorldCircuit}=await import('../assets/world-circuits.js');
  const {readFileSync}=await import('node:fs');const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
  for(const id of ['coral-passage','emerald-canopy','fjord-frost']){const route=WORLD_CIRCUITS.find(r=>r.id===id);assert(isWorldCircuit(WORLD_MAP_GRAPH,route));assert(WORLD_MAP_GRAPH.nodes.some(n=>n.id===route.start));assert(!WORLD_MAP_START_OPTIONS.some(n=>n.id===route.start));}
+ const legacy=WORLD_CIRCUITS.find(r=>r.id==='coast-short');assert(isWorldCircuit(WORLD_MAP_GRAPH,legacy));assert(WORLD_MAP_START_OPTIONS.some(n=>n.id===legacy.start));
  assert.match(ride,/fixedStart=circuit\?worldMapUi\.WORLD_MAP_GRAPH\.nodes\.find/);
  assert.match(ride,/circuit\?\.start\?\?worldMapStartId/);
 });
