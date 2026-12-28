@@ -15516,7 +15516,7 @@ function tick() {
   franceSceneryLayer?.animate(uTime.value,st.s);
   const ride = window.icsaActivity;
   roadsideLife.update({rideId:insideReef?null:ride?.id,position:WORLD_ROUTE||FRANCE_QA?st.s:st.dist,detail:settings.graphicsDetail,time:uTime.value,
-    suppressWildlife:worldRouteRuntime.getState().segmentId==='emerald-canopy',
+    suppressWildlife:worldRouteRuntime?.getState()?.segmentId==='emerald-canopy',
     region:WORLD_ROUTE?(worldRouteRuntime.getState().segmentId==='fjord-frost'?'alpine':worldWildlifeRegion(worldRouteRuntime.getState().segmentId??'')):
       TRACK_ROUTE?'track':FRANCE_QA||GARDENA||TELEGRAPHE||['france','sellaronda'].includes(real?.simulation?.region)?'alpine':
       real?.simulation?.region==='coast'?'coastal':'legacy-flat',

@@ -61,7 +61,8 @@ try{
  };
  await send('Runtime.enable');await send('Page.enable');await send('Network.enable');
  await send('Network.setBypassServiceWorker',{bypass:true});
- await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{sessionStorage.setItem('icsa-test-trainer','1')}catch{}"});
+ // Exercise ordinary non-WORLD entry as well as the optional test-trainer mode.
+ if(process.env.VRIDE_TEST_TRAINER==='1')await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{sessionStorage.setItem('icsa-test-trainer','1')}catch{}"});
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html'});
  await until('typeof window.beginIcsActivity==="function" && !!document.getElementById("openRouteLibrary")');
