@@ -358,9 +358,9 @@ export function createFrenchArchitecture(T,{chaletTexture}={}){
         // The adjoining mapped outline contains the open terrace and canopy.
         return;
       }
-      if(detail&&!['basilica','chapel'].includes(style)){
+      if(detail&&!style){
         const face=faces.find(v=>v.i===front);
-        if(face&&face.len>4){
+        if(face&&face.len>3){
           const {len,angle,at}=face,center=len/2;
           function frame(d,y,w,h,depth,color){
             const [x,yy,z]=at(d,y,.13);put('box','stone',x,yy,z,angle,w,h,depth,color);
@@ -368,10 +368,34 @@ export function createFrenchArchitecture(T,{chaletTexture}={}){
           frame(center-.59,h0+1.01,.12,2.4,.22,0xc7b194);
           frame(center+.59,h0+1.01,.12,2.4,.22,0xc7b194);
           frame(center,h0+2.20,1.42,.19,.28,0xd3bea1);
+          // Raised timber panels and a handle sit on the door leaf.
+          for(const y of [.57,1.54]){
+            const [x,yy,z]=at(center,h0+y,.145);
+            put('box','wood',x,yy,z,angle,.78,.70,.045);
+          }
+          const [hx,hy,hz]=at(center+.35,h0+1.05,.20);
+          put('box','iron',hx,hy,hz,angle,.045,.20,.07);
         }
       }
       if(!style||!['basilica','chapel','clock-basilica','fortified-church'].includes(style))return;
       const face=faces.find(v=>v.i===front)??faces[0];if(!face)return;
+      // The nave's side walls also have high arched openings. Their spacing is
+      // inferred within the mapped footprint; the main portal remains distinct.
+      if(detail){
+        for(const side of faces){
+          if(side.i===face.i||side.len<7)continue;
+          const count=Math.max(1,Math.min(8,Math.floor((side.len-2)/4.8)));
+          const width=style==='fortified-church' ? .65 :Math.min(1.15,h*.13);
+          const height=style==='fortified-church' ? 1.65 :Math.min(3.1,h*.34);
+          for(let j=0;j<count;j++){
+            const d=side.len*(j+1)/(count+1),y=h0+h*.59;
+            const [x,yy,z]=side.at(d,y,.095);
+            put('archPanel','dark',x,yy,z,side.angle,width,height/2,1);
+            const [fx,fy,fz]=side.at(d,y,.13);
+            put('archFrame','stone',fx,fy,fz,side.angle,width,height/2,1,0xc9bca1);
+          }
+        }
+      }
       const {len,angle,at}=face,stone=style==='basilica'?0xd6c4a4:0xc9bca1;
       const center=len/2,base=h0-.15;
       function part(shape,mat,d,y,out,sx,sy,sz,color=0xffffff,roll=0){

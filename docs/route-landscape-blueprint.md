@@ -224,3 +224,5 @@ Plaatsingsreferenties voor deze uitvoering zijn de [toerismepagina van Chalet Re
 ### Schaduw onder de boomkronen
 
 De runtime rasteriseert de gemeten LiDAR-kronen op vier hoogtes. De actuele zonrichting projecteert deze gegevens op het terrein, met afstandsvervaging en een zachte tegelrand. De schaduw is een benadering en volgt de gemeten boomkronen. De werkelijke soort en kroonvorm blijven deels geschat.
+
+Bij herkenningspunten krijgen kerkzijgevels waar zichtbaar rondboogvensters. Plaatsing en maatvoering buiten de ingemeten voetafdruk zijn geïnterpreteerd. Korte voorgevels krijgen eveneens een deur met panelen en beslag.

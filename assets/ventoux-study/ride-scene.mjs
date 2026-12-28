@@ -1121,7 +1121,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       architecture.add(f,h0,h,front,{tileHeight,signMaterial,detail:stride===1&&nearest(cx,cz).distance<85});
       for(let i=0;i<ring.length;i++){
         const a=ring[i],b=ring[(i+1)%ring.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
-        if(len<5)continue;
+        if(len<3||(len<5&&i!==front))continue;
         const sign=area>0?1:-1,nx=sign*dz/len,nz=-sign*dx/len,angle=Math.atan2(nx,nz),tx=Math.cos(angle),tz=-Math.sin(angle);
         const spot=(d,y,out)=>[a[0]+dx*d/len+nx*out,h0+y-.35,a[1]+dz*d/len+nz*out,angle];
         const atFront=i===front;
