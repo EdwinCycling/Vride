@@ -5848,7 +5848,8 @@ function wetTex() {   // roughness: mostly damp, with glassy standing water in t
 }
 const originalPaintedAsphaltSeed=seed;
 const asphaltMap = asphaltTex(simAsphaltAggregate ? {scan:simAsphaltAggregate.diffuse,suppressHarshCracks:true} : {});
-const coastCyclePlainMap=coastCycleSource?(()=>{const saved=seed;seed=originalPaintedAsphaltSeed;const tex=asphaltTex({...(simAsphaltAggregate?{scan:simAsphaltAggregate.diffuse,suppressHarshCracks:true}:{}),centerLine:false,edgeLines:false});seed=saved;return tex;})():null;
+const coastCycleMaintainedFinish=SIM_COAST&&!XMAS&&testTrainerEnabled&&localTestParams?.get('qaCoastCycleMaintained')==='on';
+const coastCyclePlainMap=coastCycleSource?(()=>{const saved=seed;seed=originalPaintedAsphaltSeed;const tex=asphaltTex(coastCycleModule.coastCyclePlainAsphaltOptions(simAsphaltAggregate,coastCycleMaintainedFinish));seed=saved;return tex;})():null;
 const coastCycleGravelMap=coastCycleSource?imgTex(imgGravel,true):null;
 const coastCycleEnabled={value:1};
 const worldAsphaltSeed = seed;

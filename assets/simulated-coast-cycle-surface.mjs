@@ -1,4 +1,10 @@
 import {COAST_CYCLE_META as meta,COAST_CYCLE_RUNS as runs} from './simulated-coast-cycle-source.mjs?v=1';
+// Keep the exact existing matched CC0 aggregate and paint suppression. Only
+// source-classified unpainted coastal asphalt opts into the maintained bake;
+// unsupported road, brick paving and failed scan loads retain their old path.
+export function coastCyclePlainAsphaltOptions(aggregate,maintained=false){
+ return {...(aggregate?{scan:aggregate.diffuse,suppressHarshCracks:true}:{}),centerLine:false,edgeLines:false,maintainedSurface:!!aggregate&&maintained};
+}
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 // Public BGT type classification is attached to existing road surface only.
 // A source width changes appearance, never control points, collision, station,
