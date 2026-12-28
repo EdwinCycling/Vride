@@ -102,7 +102,9 @@ export function createWorldRouteRuntime({
   finite = false,
   raceMode = false,
   pienzaFanTurns = true,
-  pienzaFanCircuitId = null
+  pienzaFanCircuitId = null,
+  borderClosureCircuitId = null,
+  borderClosureOptical = true
 } = {}) {
   if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.segments)) {
     throw new Error('A graph with nodes and segments is required');
@@ -377,6 +379,23 @@ export function createWorldRouteRuntime({
     [...windSuffix,...ridgeReturn.slice(0,5),...expeditionPrefix('fjord-frost'),...ridgeReturn.slice(5)]];
   const reverseWindPlan=plan=>[...plan].reverse().map(edge=>edge.startsWith('-')?edge.slice(1):'-'+edge);
   const signature=plannedLegs?.map(p=>(p.reverse?'-':'')+p.edgeId).join('|');
+  // The standalone Borderlands closing road already carries a continuous
+  // authored line. Its short rendered ribbon contact snaps near the apron.
+  // Only this exact named full loop can borrow the raw optical centre, with
+  // height and wheel support still supplied by the existing drawn pavement.
+  const borderClosurePlan=(()=>{
+    if(!borderClosureOptical||borderClosureCircuitId!=='tuesday-group-ride-border'||finite||raceMode||startNodeId!=='tuesday-border-start'||signature!=='tuesday-border-route|tuesday-border-close')return null;
+    const first=segments.get('tuesday-border-route'),last=segments.get('tuesday-border-close');
+    if(first?.lengthMeters!==30240||last?.lengthMeters!==3648||first.from!=='tuesday-border-start'||first.to!=='tuesday-border-finish'||last.from!==first.to||last.to!==first.from||first.surfaceSource||last.surfaceSource||first.nativePoseAt||last.nativePoseAt||
+      plannedLegs.some((p,i)=>p.routeLengthMeters!==undefined&&Number(p.routeLengthMeters)!==(i?3648:30240)))return null;
+    const a=makeLeg(last.id,last.from,30240,1,false),b=makeLeg(first.id,first.from,33888,0,false);
+    const anchors=[[-12,12807.066757617731,2449.4644093560237],[-8,12805.749882316231,2445.6825688981326],[-4,12805.597055785986,2441.719489998507],[-1,12807.500073292795,2439.5244572165952],[0,12808.45,2439.21],[1,12809.39041096309,2438.994858554442]];
+    if(anchors.some(([offset,x,z])=>{const p=offset<=0?sampleLeg(a,a.lengthMeters+offset):sampleLeg(b,offset);return Math.hypot(p.x-x,p.z-z)>.05;}))return null;
+    const mapLength=last.mapPoints.slice(1).reduce((length,p,i)=>length+Math.hypot(p[0]-last.mapPoints[i][0],p[1]-last.mapPoints[i][1]),0);
+    if(!(mapLength>0&&Number.isFinite(mapLength)))return null;
+    const refs=Array.from({length:11},(_,i)=>i*2).flatMap(d=>[{id:last.id,ratio:1-d/last.lengthMeters},{id:first.id,ratio:d/first.lengthMeters}]);
+    return {mapLength,next:b,refs};
+  })();
   const namedWind=!!plannedLegs&&!finite&&(!raceMode||plannedLegs.length===2)&&startNodeId==='coast-start'&&
     plannedLegs.every(p=>p.routeLengthMeters===undefined||p.routeLengthMeters===segments.get(p.edgeId).lengthMeters)&&
     namedWindPlans.some(plan=>[plan,reverseWindPlan(plan)].some(candidate=>signature===candidate.join('|')));
@@ -546,13 +565,26 @@ export function createWorldRouteRuntime({
       : {id:leg.edgeId,ratio,direction:reversed,laneFactor:1};
   }
 
+  function borderClosureContactAt(progress,leg){
+    if(!borderClosurePlan||leg.edgeId!=='tuesday-border-close'||leg.reversed)return null;
+    const local=progress-leg.startMeters,remaining=leg.lengthMeters-local;
+    // Leave the actual start, finish, and all other road locations untouched.
+    if(remaining>12+1e-8||remaining<=1e-8)return null;
+    const f=Math.max(0,Math.min(1,(12-remaining)/3)),w=.05+.85*f*f*(3-2*f);
+    const a=sampleLeg(leg,local-w),b=local+w<=leg.lengthMeters?sampleLeg(leg,local+w):sampleLeg(borderClosurePlan.next,local+w-leg.lengthMeters),p=sampleLeg(leg,local);
+    const dx=b.x-a.x,dz=b.z-a.z,n=Math.hypot(dx,dz);if(!(n>1e-8))return null;
+    // Exactly the existing ribbon's smooth lane convergence over its last 7m.
+    const u=Math.max(0,Math.min(1,(1-local/leg.lengthMeters)*borderClosurePlan.mapLength/7)),laneFactor=u*u*(3-2*u);
+    return {x:p.x,z:p.z,tx:dx/n,tz:dz/n,nodeId:'tuesday-border-start',refs:borderClosurePlan.refs,laneFactor,borderClosureOptical:true};
+  }
+
   function sampleSurfaceAt(progressMeters) {
     const number=Number(progressMeters);
     const target=Number.isFinite(number)?Math.max(0,number):0;
     const progress=finite?Math.min(target,plannedDistanceMeters):target;
     const leg=legForProgress(progress,true);
     const ref=surfaceForLeg(leg,progress-leg.startMeters);
-    const expedition=expeditionTurnAt(progress,leg);if(expedition)ref.expeditionTurn=expedition;
+    const expedition=expeditionTurnAt(progress,leg)??borderClosureContactAt(progress,leg);if(expedition)ref.expeditionTurn=expedition;
     const turn=windTurnAt(progress,leg);if(turn)ref.windTurn=turn;
     const hill=hillTurnAt(progress,leg);if(hill)ref.hillTurn=hill;
     if(ref.id==='track-loop' && !finite && plannedLegs?.length===1)ref.keepLapLane=true;
