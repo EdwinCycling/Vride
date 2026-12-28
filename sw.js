@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v418';
+const CACHE = 'icsa-shell-v419';
 const SHELL = [
   '/assets/spectator-studio.mjs?v=1',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
@@ -662,7 +662,7 @@ const SHELL = [
   '/assets/world-mountain-catalogue.mjs',
   '/assets/simulated-route-catalogue.mjs?v=2',
   '/assets/simulated-routes.mjs?v=5',
-  '/assets/route-library.mjs?v=24',
+  '/assets/route-library.mjs?v=25',
   '/assets/route-library-data.mjs?v=15',
   '/assets/ride-weather-report.mjs',
   '/assets/ride-weather-report-ui.mjs',
