@@ -527,3 +527,12 @@ test('same intact local cache and persisted marker skips remote reload, empty ca
  const b=createDurableAutoStore({local,cloud,storage,now:()=>START+1000});assert.equal((await b.list('ownerA')).length,2);assert.equal(cloud.calls.list,before);
  const c=createDurableAutoStore({local:createMemoryAutoStore(),cloud,storage,now:()=>START+1000});assert.equal((await c.list('ownerA')).length,2);assert.ok(cloud.calls.list>before);
 });
+
+test('thrown Firebase quota errors from index or detail stop immediately without network retry',async()=>{
+ const err=()=>Object.assign(new Error('database unavailable'),{code:8});
+ const index=harness({index:async()=>{throw err();}});await index.sync.start();
+ assert.equal(index.sync.state.pauseReason,'database-quota');assert.equal(index.indexCalls,1);assert.equal(index.fetched.length,0);assert.equal(index.timers.length,1);
+ const details=harness({respond:()=>{throw err();}});await details.sync.start();
+ assert.equal(details.sync.state.pauseReason,'database-quota');assert.equal(details.fetched.length,1);assert.equal(details.timers.length,1);
+ await details.sync.cycle({reason:'manual'});assert.equal(details.fetched.length,1);assert.equal(details.indexCalls,1);
+});

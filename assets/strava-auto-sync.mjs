@@ -476,7 +476,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       const scanYear=scan==='year'&&Number.isInteger(indexRequest?.year)?indexRequest.year:null;
       publish(uid,g,{phase:'indexing',processed:0,remaining:null,reason,scan,scanYear});
       let index;
-      try{index=await runIndex(uid,{shouldContinue:()=>active(uid,g),mode:scan,year:scanYear});}catch(error){index={status:'error',message:clip(error?.message)};}
+      try{index=await runIndex(uid,{shouldContinue:()=>active(uid,g),mode:scan,year:scanYear});}catch(error){if(isFirestoreQuotaError(error)){pauseDatabase(uid,g);return;}index={status:'error',message:clip(error?.message)};}
       if(!active(uid,g))return;
       if(index?.status==='revoked'||index?.status==='disabled'){
         publish(uid,g,{phase:index.status==='disabled'?'disabled':'error',error:index.status,
@@ -523,6 +523,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
           try{response=await fetchDetails(row.id.slice(14),uid,signal);break;}
           catch(error){
             if(!active(uid,g)||signal.aborted)return;
+            if(isFirestoreQuotaError(error)){pauseDatabase(uid,g);return;}
             if(attempt>=MAX_NETWORK_RETRIES){progress('error',{error:'network',message:'Netwerkfout tijdens ritdetails. Wordt automatisch hervat.'});schedule(uid,g,now()+60000);return;}
             attempt++;progress('details',{retrying:attempt});await sleep(2000*attempt);
           }

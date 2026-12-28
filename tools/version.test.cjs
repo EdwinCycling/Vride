@@ -85,7 +85,7 @@ test('ride weather report dependencies are available offline',()=>{
 test('current metric help strings retain both Dutch and German translations and fresh cache keys',()=>{
  const root=path.resolve(__dirname,'..'),ride=fs.readFileSync(path.join(root,'ride.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),dict=fs.readFileSync(path.join(root,'i18n.js'),'utf8'),locales=JSON.parse(fs.readFileSync(path.join(root,'locales.json'),'utf8'));
  for(const source of ['Basic shows essential metrics. Advanced and Pro offer more metrics and rolling averages. Choose the values you want in the Metrics tab.','This window smooths power used in calculated metrics. A longer window reduces short fluctuations. Rolling averages are selected separately per metric.']){assert.ok(ride.includes(source));for(const lang of ['nl','de'])assert.ok(locales[lang][source]&&locales[lang][source]!==source,lang+' '+source);}
- assert.ok(ride.includes('i18n.js?v=34')&&sw.includes('/i18n.js?v=34'));assert.ok(dict.includes('/locales.json?v=41')&&sw.includes('/locales.json?v=41'));
+ assert.ok(ride.includes('i18n.js?v=35')&&sw.includes('/i18n.js?v=35'));assert.ok(dict.includes('/locales.json?v=42')&&sw.includes('/locales.json?v=42'));
 });
 
 
@@ -102,3 +102,14 @@ test('current planned total-distance helper and selector dependency pins match t
  const root=path.resolve(__dirname,'..'),ride=fs.readFileSync(path.join(root,'ride.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),library=fs.readFileSync(path.join(root,'assets/route-library.mjs'),'utf8'),data=fs.readFileSync(path.join(root,'assets/route-library-data.mjs'),'utf8');
  for(const [source,key] of [[ride,'route-distance-format.mjs?v=1'],[library,'route-distance-format.mjs?v=1'],[library,'route-editorial.mjs?v=1'],[library,'route-countries.mjs?v=4'],[data,'route-countries.mjs?v=4'],[ride,'route-library.mjs?v=25'],[ride,'route-library-data.mjs?v=15'],[library,'route-library-data.mjs?v=15']])assert.ok(source.includes(key)&&sw.includes('/assets/'+key),key);
 });
+
+ test('approved Borderlands boundary uses only its explicit edge and no Christmas scene',()=>{
+ const root=path.resolve(__dirname,'..'),ride=fs.readFileSync(path.join(root,'ride.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+ assert.ok(ride.includes("WORLD_ROUTE&&settlementCreek&&!XMAS&&worldRouteSamples.some(p=>p.segmentId==='tuesday-border-route')&&(!testTrainerEnabled||localTestParams?.get('qaBorderFarm')!=='off')"));
+ assert.ok(ride.includes('borderlands-farm-margin.mjs?v=1')&&sw.includes('/assets/borderlands-farm-margin.mjs?v=1'));
+ });
+ test('Sahara map opt-in and atlas-free launcher labels have Dutch and German translations',()=>{
+ const root=path.resolve(__dirname,'..'),ride=fs.readFileSync(path.join(root,'ride.html'),'utf8'),locales=JSON.parse(fs.readFileSync(path.join(root,'locales.json'),'utf8'));
+ for(const source of ['Show virtual ride map on Strava (Sahara)','Native virtual rides with a complete recorded trace only. Map coordinates are simulated in the Libyan Sahara, not your actual location. Real GPS, imported rides and ordinary exports are unchanged.','Route library']){assert.ok(ride.includes(source));for(const lang of ['nl','de'])assert.ok(locales[lang][source]&&locales[lang][source]!==source,lang+' '+source);}
+ assert.ok(!ride.includes('data-i18n="Route library & world map"'));
+ });

@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v421';
+const CACHE = 'icsa-shell-v422';
 const SHELL = [
   '/assets/spectator-studio.mjs?v=1',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
@@ -8,7 +8,7 @@ const SHELL = [
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
   '/assets/roadside-detail.mjs?v=5', '/assets/roadside-sculpt.mjs?v=3',
   '/assets/landscape-sky.js?v=4',
-  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=34', '/locales.json?v=41',
+  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=35', '/locales.json?v=42',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
   '/assets/ride-time-scene.js?v=10', '/assets/ride-time.js?v=5',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
@@ -467,6 +467,7 @@ const SHELL = [
   '/assets/settlement-architecture-variation.js?v=2',
   '/assets/borderlands-masonry.webp',
   '/assets/strava-sahara.js?v=2',
+  '/assets/borderlands-farm-margin.mjs?v=1',
   '/assets/strava-preview.js?v=3',
   '/assets/strava-preview.js?v=4',
   '/assets/owner-original-import-job.mjs?v=1',
