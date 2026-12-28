@@ -4764,7 +4764,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
   if (WORLD_ROUTE && !XMAS) patchWindCanyonRockShading(s,THREE,worldRouteSamples,canyonRockVisualEnabled);
   if(WORLD_ROUTE&&!XMAS&&worldRouteGraph.segments.some(segment=>segment.bayPienzaReview?.id==='bay-to-pienza-high'))patchTuscanCliffShading(s,tuscanCliffVisualEnabled);
   if(coastalGroundTexture)patchCoastalGroundShading(s,THREE,coastalGroundTexture,coastalGroundEnabled);
-  if(stelvioLimestone)patchStelvioLimestone(s,THREE,stelvioLimestone);
+  if(stelvioLimestone&&!s.pienzaBankLimestoneOutside)patchStelvioLimestone(s,THREE,stelvioLimestone);
 };
 // Share the terrain attributes across spatial tiles, so only visible terrain is drawn.
 if(BOURG)bourgRockfaceDetailModule.applyBourgRockfaceDetail(terrainMat);
@@ -6653,13 +6653,13 @@ if (WORLD_ROUTE) {
     if(plan){
       // Same material and all dynamic weather uniforms, omitting only the
       // mathematically zero alpine projection below 720m on this bank.
-      if(pienzaBankBaseCompile&&pienzaSupportModule.pienzaFanLowAltitude(plan)){
-        pienzaBankMaterial=terrainMat.clone();pienzaBankMaterial.onBeforeCompile=pienzaBankBaseCompile;
-        pienzaBankMaterial.customProgramCacheKey=()=> 'pienza-fan-low-terrain-v1';
+      if(pienzaBankBaseCompile&&pienzaSupportModule.pienzaFanLowAltitude(plan)&&pienzaSupportModule.pienzaFanOutsideLimestone(plan,stelvioLimestone)){
+        pienzaBankMaterial=terrainMat.clone();pienzaBankMaterial.onBeforeCompile=function(shader,renderer){shader.pienzaBankLimestoneOutside=true;pienzaBankBaseCompile.call(this,shader,renderer);};
+        pienzaBankMaterial.customProgramCacheKey=()=> 'pienza-fan-low-terrain-v2';
         installSnowCover(pienzaBankMaterial,winterDepth,'ground');
       }
       pienzaSupportMesh=pienzaSupportModule.mountPienzaFanSupport(THREE,scene,pienzaBankMaterial??terrainMat,tGeo,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},plan);
-      if(testTrainerEnabled)document.documentElement.dataset.pienzaFanSupport=JSON.stringify({...plan.stats,milliseconds:performance.now()-stamp,lowMaterial:!!pienzaBankMaterial});}
+      if(testTrainerEnabled)document.documentElement.dataset.pienzaFanSupport=JSON.stringify({...plan.stats,milliseconds:performance.now()-stamp,lowMaterial:!!pienzaBankMaterial,limestoneBounds:stelvioLimestone?{minX:stelvioLimestone.minX,minZ:stelvioLimestone.minZ,maxX:stelvioLimestone.minX+stelvioLimestone.step*stelvioLimestone.width,maxZ:stelvioLimestone.minZ+stelvioLimestone.step*stelvioLimestone.height}:null});}
   };
   // Only measured named circuits prebuild during existing loading; visibility
   // remains driven by the normal 1200m stream check, not by selection.
@@ -6672,9 +6672,16 @@ if (WORLD_ROUTE) {
       try{
         pienzaSupportMesh.visible=true;
         const targets=activeGraphicsProfile.composerEnabled&&composer?[null,composer.readBuffer]:[null];
-        for(const target of targets){renderer.setRenderTarget(target);if(renderer.compileAsync)await renderer.compileAsync(pienzaSupportMesh,camera,scene);else renderer.compile(pienzaSupportMesh,camera,scene);}
-        if(testTrainerEnabled)document.documentElement.dataset.pienzaFanWarm=JSON.stringify({targets:targets.length,milliseconds:performance.now()-stamp});
-      }catch{pienzaSupportMesh.material=terrainMat;pienzaBankMaterial.dispose();pienzaBankMaterial=null;}
+        const gl=renderer.getContext();
+        for(const target of targets){
+          renderer.setRenderTarget(target);if(renderer.compileAsync)await renderer.compileAsync(pienzaSupportMesh,camera,scene);else renderer.compile(pienzaSupportMesh,camera,scene);
+          // Three's compileAsync can resolve even after an unsuccessful link;
+          // directly verify this exact compiled program before the first ride.
+          const program=renderer.properties.get(pienzaBankMaterial).currentProgram?.program;
+          if(!program||!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Pienza bank shader link failed');
+        }
+        if(testTrainerEnabled)document.documentElement.dataset.pienzaFanWarm=JSON.stringify({targets:targets.length,milliseconds:performance.now()-stamp,linked:true});
+      }catch(error){pienzaSupportMesh.material=terrainMat;pienzaBankMaterial.dispose();pienzaBankMaterial=null;if(testTrainerEnabled)document.documentElement.dataset.pienzaFanWarm=JSON.stringify({linked:false,fallback:true,error:String(error)});}
       finally{renderer.setRenderTarget(previousTarget);pienzaSupportMesh.visible=previousVisible;}
     };
   }

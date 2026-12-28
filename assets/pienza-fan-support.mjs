@@ -69,3 +69,15 @@ export function isPienzaFanNamedCircuit(circuit,race=false){
 // All alpine-only render factors are exactly zero below the first 720m
 // smoothstep threshold. Interpolated triangle heights stay below that bound.
 export function pienzaFanLowAltitude(plan){return !!plan?.vertices?.length&&plan.vertices.every(v=>Number.isFinite(v[1])&&v[1]<720);}
+
+// The retained limestone shader references the removed alpine varyings. Omit
+// that one patch only when the complete bank AABB is strictly outside the
+// source mask shader's +12m offset bounds; otherwise keep full terrain shading.
+export function pienzaFanOutsideLimestone(plan,mask){
+ if(!plan?.vertices?.length)return false;if(!mask)return true;
+ const {minX,minZ,step,width,height}=mask;
+ if(![minX,minZ,step,width,height].every(Number.isFinite)||step<=0||width<=0||height<=0)return false;
+ const x0=minX-12,x1=x0+step*width,z0=minZ-12,z1=z0+step*height;
+ if(!plan.vertices.every(v=>Number.isFinite(v[0])&&Number.isFinite(v[2])))return false;
+ return plan.vertices.every(v=>v[0]<x0)||plan.vertices.every(v=>v[0]>x1)||plan.vertices.every(v=>v[2]<z0)||plan.vertices.every(v=>v[2]>z1);
+}

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {WORLD_CIRCUITS,compileWorldCircuit} from '../assets/world-circuits.js';
-import {isPienzaFanNamedCircuit,pienzaFanLowAltitude} from '../assets/pienza-fan-support.mjs';
+import {isPienzaFanNamedCircuit,pienzaFanLowAltitude,pienzaFanOutsideLimestone} from '../assets/pienza-fan-support.mjs';
 
 test('only the exact three already verified named Pienza/Bay circuits receive this physical support and prewarm',()=>{
  const accepted=WORLD_CIRCUITS.filter(def=>isPienzaFanNamedCircuit(compileWorldCircuit(WORLD_MAP_GRAPH,def))).map(def=>def.id).sort();
@@ -24,4 +24,21 @@ test('finite actual mesh bounds keep all interpolated fragments below the zero a
  assert.match(page,/installSnowCover\(pienzaBankMaterial,winterDepth,'ground'\)/);
  assert.match(page,/finally\{renderer\.setRenderTarget\(previousTarget\);pienzaSupportMesh\.visible=previousVisible;\}/);
  assert.match(page,/await warmPienzaBank\(\);[\s\S]*?tick\(\);/);
+});
+
+test('Stelvio limestone exclusion never changes an intersecting source mask or a malformed bound',()=>{
+ const mask={minX:100,minZ:200,step:24,width:3,height:4};
+ const point=(x,z)=>[x,471,z];
+ assert(pienzaFanOutsideLimestone({vertices:[point(87,220),point(87.9,250)]},mask));
+ assert(pienzaFanOutsideLimestone({vertices:[point(160.1,220),point(190,250)]},mask));
+ assert(!pienzaFanOutsideLimestone({vertices:[point(87,220),point(161,250)]},mask));
+ assert(!pienzaFanOutsideLimestone({vertices:[point(88,220),point(88,250)]},mask));
+ assert(!pienzaFanOutsideLimestone({vertices:[point(100,300),point(104,250)]},{...mask,width:NaN}));
+ assert(pienzaFanOutsideLimestone({vertices:[point(100,300)]},null));
+ // Source mask audit: from all 12,566 Stelvio road samples and 24m raster.
+ assert(pienzaFanOutsideLimestone({vertices:[point(13395.95,7226.71),point(13420.95,7251.71)]},{minX:2616,minZ:-6312,width:383,height:281,step:24}));
+ const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+ assert.match(page,/pienzaFanLowAltitude\(plan\)\&\&pienzaSupportModule\.pienzaFanOutsideLimestone\(plan,stelvioLimestone\)/);
+ assert.match(page,/gl\.getProgramParameter\(program,gl\.LINK_STATUS\)/);
+ assert.match(page,/catch\(error\)\{pienzaSupportMesh\.material=terrainMat;/);
 });
