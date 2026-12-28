@@ -4708,7 +4708,7 @@ const simulatedRows=SIM_ROUTE?P.map((p,i)=>{
     segmentId:'simulated',segmentProgressMeters:simulatedRenderStations.stationAtRow(i),kind:'connector'};
 }):null;
 const simulatedRoadIndex=SIM_ROUTE?makeRoadIndex(simulatedRows):null;
-const coastCycleModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastCycleSurface')!=='off')?await import('./assets/simulated-coast-cycle-surface.mjs?v=2'):null;
+const coastCycleModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastCycleSurface')!=='off')?await import('./assets/simulated-coast-cycle-surface.mjs?v=3'):null;
 const coastCycleSource=coastCycleModule?.createCoastCycleSurface(real.terrainOriginEPSG28992)??null;
 // Preserve old deck/roof widths where the virtual mesh has an unsupported
 // elevation: public surface classification alone cannot authorize structures.
@@ -5848,7 +5848,7 @@ function wetTex() {   // roughness: mostly damp, with glassy standing water in t
 }
 const originalPaintedAsphaltSeed=seed;
 const asphaltMap = asphaltTex(simAsphaltAggregate ? {scan:simAsphaltAggregate.diffuse,suppressHarshCracks:true} : {});
-const coastCycleMaintainedFinish=SIM_COAST&&!XMAS&&testTrainerEnabled&&localTestParams?.get('qaCoastCycleMaintained')==='on';
+const coastCycleMaintainedFinish=SIM_COAST&&!XMAS&&!!coastCycleSource&&!!simAsphaltAggregate&&(!testTrainerEnabled||localTestParams?.get('qaCoastCycleMaintained')!=='off');
 const coastCyclePlainMap=coastCycleSource?(()=>{const saved=seed;seed=originalPaintedAsphaltSeed;const tex=asphaltTex(coastCycleModule.coastCyclePlainAsphaltOptions(simAsphaltAggregate,coastCycleMaintainedFinish));seed=saved;return tex;})():null;
 const coastCycleGravelMap=coastCycleSource?imgTex(imgGravel,true):null;
 const coastCycleEnabled={value:1};
