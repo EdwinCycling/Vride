@@ -10,11 +10,16 @@ export function routeClimate(id,ratio,height,time,region){
 
 // The selected expedition also owns its connecting legs. Preserve the underlying
 // weather clock so a storm resumes naturally once the rider leaves the tube.
-export const warmRoute=id=>id==='emerald-canopy'||id==='coral-passage';
+export const warmRoute=id=>id==='emerald-canopy'||id==='coral-passage'||id==='emerald-canopy-access'||id==='coral-passage-access';
+export const regionalSnowCover=(depth,climate,expedition,segment,submerged)=>
+ submerged||warmRoute(expedition)||warmRoute(segment)?0:Math.max(depth,climate.cover);
 export function weatherPool(options,id){
  return options.map(([name])=>name).filter(name=>!warmRoute(id)||!/snow/i.test(name));
 }
 export function localWeather(wx,expedition,segment,submerged,climate,profiles,blend,waterAmount){
+ const warm=warmRoute(expedition)||warmRoute(segment);
+ // Suppress snow before the portal blend; keep the original global weather intact.
+ if(warm&&wx.snow)wx={...wx,snow:0};
  if(submerged||waterAmount>0){
    const water={...profiles.overcast,sun:1.6,sunCol:[.58,.85,.96],hemi:2.5,
     rain:0,hail:0,snow:0,storm:0,fog:.006,fogCol:[.008,.072,.105],
@@ -22,7 +27,7 @@ export function localWeather(wx,expedition,segment,submerged,climate,profiles,bl
     mote:0,rays:0,cloud:0,stars:0,paint:0,rough:.96,tint:1};
    return waterAmount===undefined?water:blend(wx,water,waterAmount);
  }
- if(warmRoute(expedition)||warmRoute(segment))return wx.snow?{...wx,snow:0}:wx;
+ if(warm)return wx;
  if(segment==='fjord-frost'){
    const winter=blend(profiles.overcast,profiles.heavySnow,climate.snow);
    return {...winter,snow:climate.snow,rain:0,hail:0,storm:0};

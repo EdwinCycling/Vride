@@ -79,3 +79,26 @@ test('tunnel stays clear in a storm, outside weather is preserved, fjord never r
  assert.equal(north.snow,.24);
  assert.equal(north.rain+north.hail+north.storm,0);
 });
+
+test('free warm expedition accesses and portal transitions cannot receive snow from global weather',()=>{
+ const weather={snow:.8,rain:.4};
+ for(const id of ['coral-passage-access','emerald-canopy-access','coral-passage','emerald-canopy']){
+  assert.equal(localWeather(weather,undefined,id,false,{},{}).snow,0);
+  assert.equal(weather.snow,.8,'underlying storm remains available after leaving warm route');
+ }
+ const profiles={overcast:{snow:1,rain:1}};
+ const mix=(a,b,t)=>({snow:a.snow+(b.snow-a.snow)*t,rain:a.rain+(b.rain-a.rain)*t});
+ assert.equal(localWeather(weather,undefined,'coral-passage',false,{},profiles,mix,.5).snow,0);
+ assert.equal(localWeather(weather,undefined,'windy-canyon',false,{snow:0},{}).snow,.8);
+});
+test('warm segment snow cover is hidden without erasing the underlying storm cover',async()=>{
+ const {regionalSnowCover}=await import('../assets/route-climate.mjs');
+ const climate={cover:.1};
+ for(const id of ['coral-passage-access','coral-passage','emerald-canopy-access','emerald-canopy']){
+  assert.equal(regionalSnowCover(.8,climate,undefined,id,false),0);
+ }
+ assert.equal(regionalSnowCover(.8,climate,'coral-passage','coast-west',false),0);
+ assert.equal(regionalSnowCover(.8,climate,undefined,'windy-canyon',false),.8);
+ assert.equal(regionalSnowCover(.2,{cover:.9},undefined,'fjord-frost',false),.9);
+ assert.equal(regionalSnowCover(.8,climate,undefined,'coral-passage',true),0);
+});

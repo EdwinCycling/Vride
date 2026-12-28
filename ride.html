@@ -2131,7 +2131,7 @@ import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=5';
 import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=10';
 import { createRideCloudLayers } from './assets/ride-cloud-layers.js';
 import { createCornerBrakeCue, forecastCornerBraking } from './assets/corner-brake-cue.mjs?v=1';
-import { routeClimate,weatherPool,localWeather,warmRoute } from './assets/route-climate.mjs?v=3';
+import { routeClimate,weatherPool,localWeather,warmRoute,regionalSnowCover } from './assets/route-climate.mjs?v=3';
 import {reefExposure,expeditionLightWeather} from './assets/expedition-surface.mjs?v=1';
 import { WEATHER_OPTIONS, blendWeather, extendWeatherProfiles, showerVariation } from './assets/ride-weather.mjs';
 import { createRideWeatherEffects } from './assets/ride-weather-effects.mjs';
@@ -8499,7 +8499,7 @@ function stepWeather(dt,elapsed) {
   telegrapheEntourage?.setRain(weatherPrecipitation);
   uSnow.value = covered?0:visualWx.snow; snowMesh.visible = uSnow.value > 0.01;
   stormDepth=warmRoute(expeditionId)?0:stepSnowCover(stormDepth,elapsed,wx.snow,wx.rain);
-  winterDepth.value=insideReef?0:Math.max(stormDepth,localClimate.cover);
+  winterDepth.value=regionalSnowCover(stormDepth,localClimate,expeditionId,ref?.id,insideReef);
   weatherFx.update(dt,uTime.value,visualWx,covered,pose.p,pose.t);
   for(const material of riderRoadMaterials){material.roughness=visualWx.rough;material.color.setScalar(visualWx.tint);}     // wet tarmac: darker and glossier
   applyWorldAsphaltWeather(worldWeatherAsphaltMaterials,worldAsphaltMoisture,visualWx,worldAsphaltRain);
