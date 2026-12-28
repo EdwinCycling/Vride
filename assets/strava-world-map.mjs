@@ -8,12 +8,12 @@ export function ensureStravaMapStyles(){
 }
 
 /** A fixed OpenStreetMap base with independent heat and saved-route layers. */
-export async function mountStravaWorldMap(host,{privateMap=false}={}){
+export async function mountStravaWorldMap(host,{privateMap=false,preferCanvas=true}={}){
   ensureStravaMapStyles();
   const L=await loadLocalLeaflet();
   const node=document.createElement('div');node.className='swm-map';node.setAttribute('aria-label','OpenStreetMap met Strava-ritten');
   const status=document.createElement('p');status.className='swm-status';status.setAttribute('role','status');host.replaceChildren(node,status);
-  const map=L.map(node,{minZoom:2,maxZoom:19,preferCanvas:true,zoomAnimation:false,fadeAnimation:false}).setView([52.15,5.25],7);
+  const map=L.map(node,{minZoom:2,maxZoom:19,preferCanvas,zoomAnimation:false,fadeAnimation:false}).setView([52.15,5.25],7);
   map.attributionControl.setPrefix(false);
   let loaded=0,failed=0,closed=false;
   const tiles=L.tileLayer(MAP_PROVIDERS.osm.url,{maxZoom:19,attribution:MAP_PROVIDERS.osm.attribution,

@@ -56,7 +56,7 @@ function mountSavedRoutesView(host,{savedRoutes,getOwner,ownerId}){
   add.onclick=async()=>{const next=stravaRouteId(linkInput.value);if(!next){message='Vul een geldige Strava-routelink in.';render(savedRoutes.snapshot());return;}
     add.disabled=true;try{await choose(next);if(route)linkInput.value='';}finally{add.disabled=false;}};
   const off=savedRoutes.subscribe(render);void savedRoutes.ensure();
-  void mountStravaWorldMap(mapHost).then(m=>{if(!alive()){m.destroy();return;}map=m;draw(true);}).catch(()=>{if(alive())mapHost.textContent='De kaart kon niet worden geladen.';});
+  void mountStravaWorldMap(mapHost,{preferCanvas:false}).then(m=>{if(!alive()){m.destroy();return;}map=m;draw(true);}).catch(()=>{if(alive())mapHost.textContent='De kaart kon niet worden geladen.';});
   return {destroy(){closed=true;sequence++;off();map?.destroy();root.remove();}};
 }
 

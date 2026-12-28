@@ -28,4 +28,9 @@
 .swm-actions button[aria-pressed=true],.swm-plan-details button[aria-pressed=true]{background:#176c60;color:#fff;border-color:#176c60}
 .swm-planner-side .swm-side-body[hidden]{display:none!important}
 .swm-planner-side .swm-plan-details{padding:10px 0}
+.swm-planner-map-column{min-width:0}
+.swm-map-guide{display:grid;gap:2px;margin:0 0 10px;padding:10px 14px;border:1px solid #a9cbb9;border-radius:10px;background:#edf7f0;color:#205449}
+.swm-map-guide strong{font-size:15px}.swm-map-guide span{font-size:13px}
+.swm-root .swm-calculate{background:#176c60;color:#fff;border-color:#176c60;min-height:44px}
+.swm-root .swm-calculate:disabled{background:#e6f3eb;color:#526b62;border-color:#afc8b9;opacity:.7}
 @media(max-width:850px){.swm-layout{grid-template-columns:minmax(0,1fr)}.swm-map{height:55vh;min-height:320px}}

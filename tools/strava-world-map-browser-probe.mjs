@@ -54,7 +54,7 @@ try{
   let seq=0,tiles=0;const pending=new Map(),errors=[];
   const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p?.reject(m.error):p?.resolve(m.result);}
-    else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.text);
+    else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);
     else if(m.method==='Fetch.requestPaused'){tiles++;void send('Fetch.fulfillRequest',{requestId:m.params.requestId,responseCode:200,
       responseHeaders:[{name:'Content-Type',value:'image/png'}],body:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aX8AAAAASUVORK5CYII='}).catch(()=>{});}};
   const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
@@ -78,14 +78,30 @@ try{
   await ev('Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Toon lokale wereldkaart").click()');
   await until('document.querySelectorAll(".swm-map .leaflet-tile").length===0 && !!document.querySelector(".swm-map .leaflet-vride-land-pane canvas")');
   await ev('window.probe.openPlanner()');await until('!!document.querySelector(".swm-planner .swm-map")');
+  const clickMap=async fraction=>{
+    const pos=await ev('(()=>{const m=document.querySelector(".swm-planner .swm-map");m.scrollIntoView({block:"center"});const r=m.getBoundingClientRect();return {x:r.left+r.width*'+fraction+',y:r.top+r.height*.5};})()');
+    await send('Input.dispatchMouseEvent',{type:'mousePressed',...pos,button:'left',clickCount:1});
+    await send('Input.dispatchMouseEvent',{type:'mouseReleased',...pos,button:'left',clickCount:1});
+  };
+  const calculate='Array.from(document.querySelectorAll(".swm-planner button")).find(b=>b.textContent==="Bereken fietsroute")';
+  assert.equal(await ev(calculate+'.disabled'),true);
+  assert.equal(await ev('document.querySelector(".swm-map-guide strong").textContent'),'Kies je startpunt');
+  await clickMap(.45);
+  await until('!('+calculate+').disabled');
+  assert.equal(await ev('document.querySelector(".swm-map-guide strong").textContent'),'Startpunt gekozen');
+  await ev('('+calculate+').click()');
+  await until('document.querySelector(".swm-planner").textContent.includes("Download GPX")');
+  const loop=await ev('JSON.parse(window.probe.calls.find(c=>c.url==="/api/outdoor-route").body)');
+  assert.equal(loop.mode,'loop');assert.equal(loop.points.length,1);
+  await ev('Array.from(document.querySelectorAll(".swm-planner button")).find(b=>b.textContent==="Laatste punt wissen").click()');
+  await until('('+calculate+').disabled');
   await ev('(()=>{const s=document.querySelector(".swm-planner select");s.value="via";s.dispatchEvent(new Event("change"));})()');
-  const clickMap='(x=>{const m=document.querySelector(".swm-planner .swm-map"),r=m.getBoundingClientRect();m.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:r.left+r.width*x,clientY:r.top+r.height*.5}));})';
-  await ev(clickMap+'(.45)');await ev(clickMap+'(.55)');
+  await clickMap(.45);await clickMap(.55);
   await until('document.querySelector(".swm-planner-side").textContent.includes("2/8 punten")');
-  assert.equal(await ev('window.probe.calls.length'),0);
+  assert.equal(await ev('window.probe.calls.length'),1);
   await ev('Array.from(document.querySelectorAll(".swm-planner button")).find(b=>b.textContent==="Bereken fietsroute").click()');
   await until('document.querySelector(".swm-planner").textContent.includes("Download GPX")');
-  const sent=await ev('JSON.parse(window.probe.calls.find(c=>c.url==="/api/outdoor-route").body)');
+  const sent=await ev('JSON.parse(window.probe.calls.filter(c=>c.url==="/api/outdoor-route").at(-1).body)');
   assert.equal(sent.mode,'via');assert.equal(sent.points.length,2);assert.equal(sent.sendToRouter,true);
   await ev('Array.from(document.querySelectorAll(".swm-root nav button")).find(b=>b.textContent==="Opgeslagen Strava-routes").click()');
   await until('document.querySelector(".swm-planner select").options.length===2');

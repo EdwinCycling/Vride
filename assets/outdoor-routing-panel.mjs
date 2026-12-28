@@ -24,7 +24,9 @@ export function mountOutdoorRoutingPanel(host,{ownerId,getOwner,request,getKnown
  ensureStravaMapStyles();
  const root=el('section','swm-root swm-planner'),head=el('header','swm-head');
  head.append(el('h1','','Nieuwe fietsroute'),el('p','','Kies punten op de kaart en bereken een route over fietsbare wegen.'));
- const layout=el('div','swm-layout'),mapHost=el('div','swm-host'),side=el('aside','swm-side swm-planner-side');
+ const layout=el('div','swm-layout'),mapColumn=el('div','swm-planner-map-column'),mapHost=el('div','swm-host'),side=el('aside','swm-side swm-planner-side');
+ const guide=el('div','swm-map-guide'),guideTitle=el('strong'),guideText=el('span');
+ guide.setAttribute('aria-live','polite');guide.append(guideTitle,guideText);mapColumn.append(guide,mapHost);
  const mode=select([['loop','Rondrit'],['via','Van A naar B / via punten']],'loop');
  const profile=select([['road','Racefiets'],['regular','Tourfiets'],['gravel','Gravel / MTB']],'road');
  const wind=select([['headwind_first','Eerst tegenwind'],['tailwind_first','Eerst meewind'],['crosswind','Zo veel mogelijk zijwind'],['any','Geen voorkeur']],'headwind_first');
@@ -35,16 +37,22 @@ export function mountOutdoorRoutingPanel(host,{ownerId,getOwner,request,getKnown
  const toggle=(input,title)=>{const n=el('label','swm-toggle');n.append(input,el('span','',title));return n;};
  const loopFields=el('div','swm-side-body');loopFields.append(label('Gewenste afstand (km)',km),label('Windrichting',wind));
  const pointsText=el('p','swm-muted'),undo=button('Laatste punt wissen'),calculate=button('Bereken fietsroute');
+ calculate.className='swm-calculate';
  const status=el('p','swm-status');status.setAttribute('role','status');
  const results=el('div','swm-side-body'),privacy=el('p','swm-muted','Berekenen stuurt de gekozen en afgeleide routepunten naar OpenRouteService of BRouter. Bij windvoorkeur gaat de startlocatie ook naar Open-Meteo. Je ritgeschiedenis blijft op je apparaat.');
  const historyInfo=el('p','swm-muted'),preferLabel=toggle(prefer,'Nieuwe wegen eerst');
  side.append(label('Routetype',mode),label('Fietsprofiel',profile),loopFields,label('Gemiddelde snelheid (km/u)',speed),
   toggle(ferries,'Veren vermijden'),pointsText,undo,preferLabel,historyInfo,privacy,calculate,status,results);
- layout.append(mapHost,side);root.append(head,layout);host.replaceChildren(root);
- let map=null,closed=false,points=[],routes=[],chosen=0,controller=null,sequence=0;
+ layout.append(mapColumn,side);root.append(head,layout);host.replaceChildren(root);
+ let map=null,mapFailed=false,closed=false,points=[],routes=[],chosen=0,controller=null,sequence=0;
  const alive=()=>!closed&&getOwner()===ownerId;
  function update(){
   const loop=mode.value==='loop';loopFields.hidden=!loop;
+  guideTitle.textContent=mapFailed?'Kaart niet beschikbaar':!map?'Kaart laden':loop?(points.length?'Startpunt gekozen':'Kies je startpunt'):
+   points.length<2?(points.length?'Kies je eindpunt':'Kies je startpunt'):'Routepunten gekozen';
+  guideText.textContent=mapFailed?'Ververs de pagina om het opnieuw te proberen.':!map?'Even wachten tot de kaart beschikbaar is.':loop?
+   (points.length?'Je kunt nu de fietsroute berekenen. Klik opnieuw om het startpunt te verplaatsen.':'Zoom in op de gewenste straat en klik of tik op de kaart.'):
+   (points.length<2?'Klik of tik op de kaart om het volgende punt te kiezen.':'Bereken de route of voeg extra tussenpunten toe.');
   pointsText.textContent=loop?(points.length?'Startpunt gekozen. Klik op de kaart om het te wijzigen.':'Klik op de kaart om het startpunt te kiezen.'):
    'Klik achtereenvolgens op start, eventuele tussenpunten en eindpunt. '+points.length+'/8 punten.';
   undo.disabled=!points.length;
@@ -117,7 +125,8 @@ export function mountOutdoorRoutingPanel(host,{ownerId,getOwner,request,getKnown
   finally{if(alive()&&id===sequence){controller=null;update();}}
  };
  update();
- void mountStravaWorldMap(mapHost).then(m=>{
+ // SVG avoids a pending Leaflet canvas redraw after switching planner views.
+ void mountStravaWorldMap(mapHost,{preferCanvas:false}).then(m=>{
   if(!alive()){m.destroy();return;}map=m;
   map.setPointPicker(([lon,lat])=>{
    if(!alive()||Math.abs(lat)>85)return;
@@ -127,6 +136,6 @@ export function mountOutdoorRoutingPanel(host,{ownerId,getOwner,request,getKnown
    else {status.textContent='Maximaal acht kaartpunten. Wis het laatste punt om te wijzigen.';return;}
    reset();
   });update();
- }).catch(()=>{if(alive()){mapHost.textContent='De kaart kon niet worden geladen.';update();}});
+ }).catch(()=>{if(alive()){mapFailed=true;mapHost.textContent='De kaart kon niet worden geladen.';update();}});
  return {destroy(){closed=true;sequence++;controller?.abort();map?.destroy();root.remove();}};
 }
