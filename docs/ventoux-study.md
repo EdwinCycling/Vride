@@ -180,3 +180,7 @@ De drie beklimmingen en afdalingen, gesloten rondes en de aansluiting op de were
 Controlebeelden zijn gemaakt in bos, bij het kale topgebied en bij Chalet Reynard. De visuele beoordeling ligt rond 7/10. De vorm van het terrein en de route zijn herkenbaar. Gevels buiten de gedocumenteerde uitsnede, boomsoorten, losse rotsen en inrichting zijn deels geïnterpreteerd. Een score 9/10 is nog niet aangetoond. Een volgende kwaliteitsronde vraagt vooral meer plaatselijke gevelreferenties en een rijkere weergave van de kalksteen en begroeiing. Controleer ook tijdens het rijden op echte hardware.
 
 De laatste materiaalronde gebruikt de bestaande Vride-rotsfoto voor steile, kale kalksteen, voegt gegroepeerde ondergroei bij boskronen toe en verbetert glas en contactschaduw bij voertuigen. De losse stenen, ondergroei en parkeerplaatsen blijven geïnterpreteerd.
+
+### Schaduw onder de boomkronen
+
+De runtime rasteriseert de gemeten LiDAR-kronen op vier hoogtes. De actuele zonrichting projecteert deze gegevens op het terrein, met afstandsvervaging en een zachte tegelrand. De schaduw is een benadering en volgt de gemeten boomkronen. De werkelijke soort en kroonvorm blijven deels geschat.

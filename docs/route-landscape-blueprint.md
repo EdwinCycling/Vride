@@ -220,3 +220,7 @@ Plaatsingsreferenties voor deze uitvoering zijn de [toerismepagina van Chalet Re
 - Gebruik voor steile kalksteen een afzonderlijke, kleurgecorrigeerde CC0-rotsfoto op de gemeten terreinhelling. Meng die op meerdere zijden van het terrein en houd losse stenen en wegprofiel gescheiden.
 - Plaats ondergroei in kleine groepen bij een deel van de gemapte boskronen. Houd wegen, gebouwen en open terrein vrij. Controleer de grondcontacten en de belasting bij het laden van nieuwe tegels.
 - Geef glas een subtiele lucht- en grondreflectie. Veranker geparkeerde voertuigen aan de lokale helling en voeg een zachte contactschaduw toe. Controleer deze details vanaf de rijbaan.
+
+### Schaduw onder de boomkronen
+
+De runtime rasteriseert de gemeten LiDAR-kronen op vier hoogtes. De actuele zonrichting projecteert deze gegevens op het terrein, met afstandsvervaging en een zachte tegelrand. De schaduw is een benadering en volgt de gemeten boomkronen. De werkelijke soort en kroonvorm blijven deels geschat.
