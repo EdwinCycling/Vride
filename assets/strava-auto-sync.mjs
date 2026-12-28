@@ -410,8 +410,8 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     generation++;controller?.abort();controller=null;clearTimers();running=null;owner=null;due=0;results=new Map();weatherResults=new Map();coverage=null;coverageRows=null;
     state={owner:null,phase:'idle'};for(const fn of listeners)fn(view());
   }
-  async function loadResults(uid,g){
-    const entries=await store.list(uid);if(!active(uid,g))return;
+  async function loadResults(uid,g,localOnly=false){
+    const entries=await (localOnly&&store.local?store.local:store).list(uid);if(!active(uid,g))return;
     results=new Map(entries.filter(e=>e.owner===uid&&e.analysis&&!e.unavailable).map(e=>[e.id,{...e.analysis,checkpoints:e.checkpoints??null,metadata:e.metadata??null}]));
     weatherResults=new Map(entries.filter(e=>e.owner===uid&&(e.analysis||e.checkpoints||e.metadata)).map(e=>[e.id,weatherEntry(e)]));
     onResults(uid);
@@ -436,8 +436,9 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     const status=getStatus();
     if(status?.syncEnabled!==true){clearTimers();publish(uid,g,{phase:'disabled'});return;}
     const saved=readCheckpoint(uid);
-    if(quotaAt(uid)>now()){pauseDatabase(uid,g,quotaAt(uid));return;}
+    if(quotaAt(uid)>now()){try{await loadResults(uid,g,true);}catch{}pauseDatabase(uid,g,quotaAt(uid));return;}
     if(saved?.phase==='waiting'&&Number.isFinite(saved.retryAt)&&saved.retryAt>now()){
+      try{await loadResults(uid,g,true);}catch{}
       publish(uid,g,{phase:'waiting',pauseReason:saved.pauseReason,retryAt:saved.retryAt,processed:saved.processed??0,remaining:saved.remaining??null,resumed:true});
       schedule(uid,g,saved.retryAt);return;
     }

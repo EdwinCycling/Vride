@@ -9643,7 +9643,7 @@ function loadStravaHomeLast(){const key=stravaHomeKey();try{const v=key?JSON.par
 function recordStravaSyncResult(result){
   stravaHomeLive=null;
   const prior=stravaHomeLast,unfinished=r=>r&&!r.startup&&['error','paused','waiting'].includes(r.status)&&(r.mode==='full'||r.mode==='year');
-  if(result.startup&&result.status==='done'&&!result.added&&prior){prior.checkedAt=Date.now();}
+  if(result.startup&&result.status==='done'&&!result.added&&!result.updated&&prior?.status==='done'){prior.checkedAt=Date.now();}
   else{
     const last={status:result.status,mode:result.mode,year:result.year,startup:!!result.startup,added:result.added||0,existing:result.existing||0,review:result.review||0,retryAt:result.retryAt||null,pauseReason:result.pauseReason||null,at:Date.now(),debug:result.debug||null};
     last.resume=unfinished(last)?{mode:last.mode,year:last.year}:result.startup&&prior?.resume?prior.resume:null;
