@@ -1,4 +1,4 @@
-import {createExpeditionJunctionTrajectory,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs';
+import {createExpeditionJunctionTrajectory,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=1';
 import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
 import {createHillGateTrajectory} from './hill-junction-trajectory.mjs';
 import { createPolylineSampler } from './world-scenery.js?v=5';

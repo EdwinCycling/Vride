@@ -28,5 +28,5 @@ test('personal top 3 is profile-specific, includes repeat laps and ignores old/d
 });
 test('existing HUD category fallback and contextual junction sign support virtual climb; same asset version cached',()=>{
  const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');assert.match(page,/personalWorldClimbIds=new Set\(\['pienza-route','pienza-close','border-pienza-common-tail'\]\)/);assert.match(page,/\.\.\.getConnectorClimbs\(item\)/);
- assert.match(page,/getConnectorClimbs\(segment,segment\.to===junctionId\?'reverse':'forward'\)/);assert.match(page,/worldRouteSignShield\(segment \|\| \{\},junction.id\)/);assert.ok(page.includes('ride-climb-records.js?v=4')&&sw.includes('ride-climb-records.js?v=4'));
+ assert.match(page,/getConnectorClimbs\(segment,segment\.to===junctionId\?'reverse':'forward'\)/);assert.match(page,/worldRouteSignShield\(segment \|\| \{\},junction.id\)/);assert.ok(page.includes('ride-climb-records.js?v=5')&&sw.includes('ride-climb-records.js?v=5'));
 });
