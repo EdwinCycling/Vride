@@ -1,4 +1,4 @@
-import {COAST_DUNE_MOSAIC_META as meta,COAST_DUNE_MOSAIC_RLE as rle} from './simulated-coast-dune-mosaic-source.mjs';
+import {COAST_DUNE_MOSAIC_META as meta,COAST_DUNE_MOSAIC_RLE as rle} from './simulated-coast-dune-mosaic-source.mjs?v=1';
 const [E0,N0,E1,N1]=meta.boundsRD;
 export function decodeCoastDuneMosaic(){const packed=Uint8Array.from(atob(rle),c=>c.charCodeAt(0)),out=new Uint8Array(meta.width*meta.height);let n=0;for(let i=0;i<packed.length;i+=2){if(!packed[i]||packed[i+1]>3||n+packed[i]>out.length)throw Error('Invalid coastal dune ground mask');out.fill(packed[i+1],n,n+packed[i]);n+=packed[i];}if(n!==out.length)throw Error('Incomplete coastal dune ground mask');return out;}
 export function coastDuneMosaicWeight(e,n,y){if(y<.5||y>29||e<=E0||e>=E1||n<=N0||n>=N1)return 0;const t=Math.min(1,Math.min(e-E0,E1-e,n-N0,N1-n)/32);return t*t*(3-2*t);}
