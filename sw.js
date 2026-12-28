@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v430';
+const CACHE = 'icsa-shell-v431';
 const SHELL = [
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
@@ -87,7 +87,7 @@ const SHELL = [
   '/assets/simulated-france-forest.mjs?v=4', '/assets/simulated-france-benchmark-canopy-placement.mjs?v=1', '/assets/simulated-france-benchmark-canopy-source.mjs?v=1',
   '/assets/simulated-galibier-forest-source.mjs?v=1',
   '/assets/simulated-galibier-village-source.mjs?v=1',
-  '/assets/simulated-galibier-villages.mjs?v=3',
+  '/assets/simulated-galibier-villages.mjs?v=4',
   '/assets/simulated-france-west-village-source.mjs?v=1',
   '/assets/simulated-france-west-villages.mjs?v=1',
   '/assets/simulated-alpine-tree-assets.mjs',
