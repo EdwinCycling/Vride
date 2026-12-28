@@ -1,4 +1,4 @@
-import {createExpeditionJunctionTrajectory,isFlatSaharaCoastTurn,isPienzaFanTurn,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=3';
+import {createExpeditionJunctionTrajectory,isFlatSaharaCoastTurn,isPienzaFanCircuitId,isPienzaFanTurn,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=4';
 import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
 import {createHillGateTrajectory} from './hill-junction-trajectory.mjs';
 import { createPolylineSampler } from './world-scenery.js?v=5';
@@ -101,7 +101,8 @@ export function createWorldRouteRuntime({
   itinerary = null,
   finite = false,
   raceMode = false,
-  pienzaFanTurns = true
+  pienzaFanTurns = true,
+  pienzaFanCircuitId = null
 } = {}) {
   if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.segments)) {
     throw new Error('A graph with nodes and segments is required');
@@ -505,7 +506,7 @@ export function createWorldRouteRuntime({
     if(a&&b&&a.edgeId===b.edgeId&&a.reversed===b.reversed)return null;
     const pineFit=a?.toNodeId==='pine-trailhead'&&[a?.edgeId,b?.edgeId].includes('east-bay-to-pine-trailhead')&&[a?.edgeId,b?.edgeId].includes('pine-trailhead-to-hill');
     const sandFit=isFlatSaharaCoastTurn(a,b,a?.toNodeId);
-    const pienzaFit=pienzaFanTurns&&!!plannedLegs&&!finite&&!raceMode&&isPienzaFanTurn(a,b,a?.toNodeId);
+    const pienzaFit=pienzaFanTurns&&isPienzaFanCircuitId(pienzaFanCircuitId)&&!!plannedLegs&&!finite&&!raceMode&&isPienzaFanTurn(a,b,a?.toNodeId);
     if(!a||!b||(!pineFit&&!sandFit&&!pienzaFit&&(!junctions.get(a.toNodeId)?.expeditionAccess||
       !(a.segment.expedition||b.segment.expedition||a.segment.expeditionAccess||b.segment.expeditionAccess))))return null;
     let cached=expeditionTurns.get(a);

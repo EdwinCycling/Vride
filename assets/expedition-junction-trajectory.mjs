@@ -9,6 +9,7 @@ export function isFlatSaharaCoastTurn(incoming,outgoing,nodeId){
  return nodeId==='coast-start'&&((incoming?.edgeId==='sahara-dunes'&&!incoming.reversed&&outgoing?.edgeId==='coast-west'&&!outgoing.reversed)||(incoming?.edgeId==='coast-west'&&incoming.reversed&&outgoing?.edgeId==='sahara-dunes'&&outgoing.reversed));
 }
 // The existing Tuscan junction has two independent authored approach arms.
+export function isPienzaFanCircuitId(id){return ['scenic-bay-pienza','scenic-bay-pienza-return','stelvio-pienza-xl'].includes(id);}
 export function isPienzaFanTurn(incoming,outgoing,nodeId){
  if(nodeId!=='pienza-start'||!incoming||!outgoing)return false;
  const a=incoming.edgeId,b=outgoing.edgeId;

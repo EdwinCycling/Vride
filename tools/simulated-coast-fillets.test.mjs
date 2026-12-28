@@ -7,9 +7,9 @@ test('all six coast variants: safe tangent arcs, unchanged profile/metrics, exac
 test('current coast geometry, original seed and Codex near scenery share runtime wiring',async()=>{
  const [ride,sw,circuits,trials]=await Promise.all(['../ride.html','../sw.js','../assets/world-circuits.js','../assets/world-time-trials.js'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));
  assert.match(ride,/SIM_COAST\?await import\('\.\/assets\/simulated-coast-fillets\.mjs\?v=4'\):null/);
- assert.match(ride,/mountSimulatedScenery\(THREE,mergeGeometries,scene,\{points:simFilletPlan\?ctrl:P,nearest:index\.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,terrainOrigin:real\.terrainOriginEPSG28992\?\?real\.terrainOriginEPSG2154\?\?real\.terrainOriginEPSG25832,coastHabitat,coastLowPlants:coastHabitatPlantsPlan\?\.plants,sourceTreeCoverage:[^,]+,sourceForestExcludes:/);
+ assert.match(ride,/mountSimulatedScenery\(THREE,mergeGeometries,scene,\{points:d1091Profile\?d1091Profile\.road\.map\(p=>new V3\(\.\.\.p\)\):simFilletPlan\?ctrl:P,nearest:index\.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,terrainOrigin:real\.terrainOriginEPSG28992\?\?real\.terrainOriginEPSG2154\?\?real\.terrainOriginEPSG25832,coastHabitat,coastLowPlants:coastHabitatPlantsPlan\?\.plants,sourceTreeCoverage:[^,]+,sourceForestExcludes:/);
  assert.match(ride,/!cityPlan\?\.excludes\(x,z\)/);
- for(const name of ['world-map-graph.js?v=50','world-circuits.js?v=46','world-time-trials.js?v=20','simulated-scenery.mjs?v=7','simulated-coast-fillets.mjs?v=4'])assert.ok(ride.includes(name)&&sw.includes('/assets/'+name),name);
+ for(const name of ['world-map-graph.js?v=51','world-circuits.js?v=48','world-time-trials.js?v=22','simulated-scenery.mjs?v=7','simulated-coast-fillets.mjs?v=4'])assert.ok(ride.includes(name)&&sw.includes('/assets/'+name),name);
  for(const file of ['near-tree-lod.mjs','roadside-detail.mjs']){const match=ride.match(new RegExp(file.replaceAll('.','\\.')+'\\?v=\\d+'));assert.ok(match&&sw.includes('/assets/'+match[0]),file);}
- assert.ok(circuits.includes('world-map-graph.js?v=50')&&trials.includes('world-map-graph.js?v=50')&&trials.includes('world-circuits.js?v=46'));
+ assert.ok(circuits.includes('world-map-graph.js?v=51')&&trials.includes('world-map-graph.js?v=51')&&trials.includes('world-circuits.js?v=48'));
 });

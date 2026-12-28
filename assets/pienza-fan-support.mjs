@@ -3,6 +3,7 @@
 // This does not alter pavement, source/route profiles, or the dynamic terrain.
 import {createJunctionDeckClipper} from './world-junctions.js?v=7';
 import {triangleHeightAt} from './ride-surface.js?v=16';
+import {isPienzaFanCircuitId} from './expedition-junction-trajectory.mjs?v=4';
 const IDS=['bay-to-pienza-high','pienza-route','pienza-close'];
 const LENGTHS=[20861.95185164447,10211.828522546517,12327.862776211767];
 const HALF=13,STEP=.5,EPS=1e-8;
@@ -62,7 +63,7 @@ export function mountPienzaFanSupport(THREE,scene,material,base,grid,plan){
 // Only the two measured Bay-facing transitions, on an explicitly compiled
 // closed, named, non-race itinerary. Free WORLD and timed trials stay unchanged.
 export function isPienzaFanNamedCircuit(circuit,race=false){
- const legs=circuit?.legs;if(race||!['scenic-bay-pienza','scenic-bay-pienza-return','stelvio-pienza-xl'].includes(circuit?.id)||!Array.isArray(legs)||!legs.length)return false;
+ const legs=circuit?.legs;if(race||!isPienzaFanCircuitId(circuit?.id)||!Array.isArray(legs)||!legs.length)return false;
  return legs.some((a,i)=>{const b=legs[(i+1)%legs.length];if(a?.toNodeId!=='pienza-start'||b?.fromNodeId!=='pienza-start')return false;
   const pair=[a.edgeId,b.edgeId];return pair.includes('bay-to-pienza-high')&&pair.some(id=>id==='pienza-route'||id==='pienza-close');});
 }
