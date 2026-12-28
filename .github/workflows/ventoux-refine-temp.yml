@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install 'numpy<3' 'rasterio<2' 'pyproj<4'
+      - run: python -m pip install 'numpy<3' 'rasterio<2' 'pyproj<4' 'shapely<3'
       - name: Derive two-metre grids from IGN
         run: python tools/ventoux/refine_lidar.py --compiled assets/ventoux-runtime/compiled/compiled.json --output assets/ventoux-runtime/refined
       - name: Save derived grids only
