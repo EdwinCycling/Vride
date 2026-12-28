@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v414';
+const CACHE = 'icsa-shell-v415';
 const SHELL = [
   '/assets/spectator-studio.mjs?v=1',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
