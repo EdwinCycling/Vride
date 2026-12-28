@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v429';
+const CACHE = 'icsa-shell-v430';
 const SHELL = [
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
@@ -333,7 +333,7 @@ const SHELL = [
   '/i18n.js?v=28',
   '/locales.json?v=35',
   '/assets/landing-primary.css?v=9',
-  '/assets/strava-unsynced-modal.mjs?v=1',
+  '/assets/strava-unsynced-modal.mjs?v=2',
   '/assets/indoor-preparation.css?v=2',
   '/assets/indoor-preparation.mjs?v=2',
   '/assets/analysis-workspace.css?v=16',

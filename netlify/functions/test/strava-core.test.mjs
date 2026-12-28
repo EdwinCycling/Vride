@@ -57,6 +57,17 @@ test('only accepts valid Firebase bearer tokens on protected endpoints', async (
   assert.equal((await handler(request('status', { token: 'valid' }))).status, 200);
 });
 
+test('status can defer archive aggregations while legacy callers still receive counts',async()=>{
+  const store=createStore();let reads=0;
+  store.getArchiveCounts=async uid=>{assert.equal(uid,'firebase-user-1');reads++;return {total:19,strava:7};};
+  const handler=createStravaHandler({verifyIdToken:auth,store,config});
+  const deferred=await (await handler(request('status?counts=0',{token:'valid'}))).json();
+  assert.equal(reads,0);assert.equal(deferred.countsDeferred,true);assert.equal(deferred.archiveRideCount,null);assert.equal(deferred.stravaRideCount,null);
+  const normal=await (await handler(request('status',{token:'valid'}))).json();
+  assert.equal(reads,1);assert.equal(normal.archiveRideCount,19);assert.equal(normal.stravaRideCount,7);assert.equal(normal.countsDeferred,undefined);
+  await handler(request('status?counts=0',{token:'other-user'}));assert.equal(reads,1);
+});
+
 test('activity detail preserves the Strava daily rate-limit retry window',async()=>{
   const store=createStore(),at=Date.UTC(2026,11,24,12);
   store.connections.set('firebase-user-1',{accessToken:'test-token',expiresAt:9_999_999_999,

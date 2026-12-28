@@ -16,6 +16,8 @@ export function stravaUnsyncedModalDecision({uid,status,counts,dismissed=false,p
   const count=Number.isSafeInteger(status.stravaRideCount)?status.stravaRideCount:Number.isSafeInteger(counts?.strava)?counts.strava:null;
   if(count!==null&&count>0)return 'skip';
   if(count===0)return 'show';
+  // The client requested counts separately; wait for its owner-scoped result.
+  if(status.countsDeferred===true)return 'wait';
   // Count unknown: only claim "not synced" when Strava is not connected at all.
   return connected?'skip':'show';
 }

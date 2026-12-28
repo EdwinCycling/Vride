@@ -15,6 +15,10 @@ test('does not claim unsynced when Strava rides were synced before',()=>{
   assert.equal(stravaUnsyncedModalDecision({...base,status:{connected:true,syncEnabled:false,stravaRideCount:1755}}),'skip');
   assert.equal(stravaUnsyncedModalDecision({...base,status:{connected:true,syncEnabled:false},counts:{strava:12}}),'skip','falls back to archive counts');
   assert.equal(stravaUnsyncedModalDecision({...base,status:{connected:true,syncEnabled:false}}),'skip','connected, sync off, count unknown');
+  assert.equal(stravaUnsyncedModalDecision({...base,status:{connected:true,syncEnabled:false,countsDeferred:true}}),'wait');
+  assert.equal(stravaUnsyncedModalDecision({...base,status:{connected:false,syncEnabled:false,countsDeferred:true}}),'wait');
+  assert.equal(stravaUnsyncedModalDecision({...base,status:{connected:true,syncEnabled:false,countsDeferred:true},counts:{strava:0}}),'show');
+  assert.equal(stravaUnsyncedModalDecision({...base,status:{connected:false,syncEnabled:false,countsDeferred:true},counts:{strava:42}}),'skip');
 });
 test('waits while status is loading or only cached; skips signed-out, dismissed, QA and test trainer',()=>{
   assert.equal(stravaUnsyncedModalDecision({...base,status:null}),'wait');
@@ -38,7 +42,7 @@ test('dismissal key is per owner and copy is Dutch + English as requested',()=>{
 });
 test('ride.html wires the prompt into Analyse and Training and opens Strava settings',async()=>{
   const s=await readFile(new URL('../ride.html',import.meta.url),'utf8');
-  for(const t of ['id="stravaUnsyncedDialog"','strava-unsynced-modal.mjs?v=1',"maybeShowStravaUnsyncedModal('analysis')","maybeShowStravaUnsyncedModal('training')",
+  for(const t of ['id="stravaUnsyncedDialog"','strava-unsynced-modal.mjs?v=2',"maybeShowStravaUnsyncedModal('analysis')","maybeShowStravaUnsyncedModal('training')",
     "vride-strava-home-status","sessionStorage.setItem(key,'1')","activeSettingsTab='devices';openSettings();requestAnimationFrame(()=>$('stravaSettings')?.scrollIntoView",
     'trainingWorkspace.close()','PRIVATE_SOURCE_QA||testTrainerEnabled){stravaUnsyncedPending=null'])assert.ok(s.includes(t),t);
   const css=await readFile(new URL('../assets/landing-primary.css',import.meta.url),'utf8');assert.ok(css.includes('#stravaUnsyncedDialog'));
