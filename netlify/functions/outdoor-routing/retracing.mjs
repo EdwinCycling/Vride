@@ -32,6 +32,22 @@ function segmentDistance(x,y,a,b){
  return Math.hypot(x-a.x-t*dx,y-a.y-t*dy);
 }
 
+/** Remove only exact, immediately reversed edges from an automatically planned loop. */
+export function removeExactRetracing(coordinates){
+ if(!Array.isArray(coordinates)||coordinates.length<3)return coordinates;
+ const same=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&
+  (!Number.isFinite(a[2])||!Number.isFinite(b[2])||Math.abs(a[2]-b[2])<=1),clean=[];
+ let changed=false;
+ for(const p of coordinates){
+  if(clean.length&&same(p,clean.at(-1)))continue;
+  if(clean.length>=2&&same(p,clean.at(-2))){
+   clean.pop();changed=true;
+  }else clean.push(p);
+ }
+ // Keep the original route if all of it was an out-and-back trip.
+ return changed&&clean.length>=2?clean:coordinates;
+}
+
 /** Estimate stretches ridden in the opposite direction. Geometry stays untouched. */
 export function analyseRouteRetracing(coordinates){
  const sampled=sampleRoute(coordinates);

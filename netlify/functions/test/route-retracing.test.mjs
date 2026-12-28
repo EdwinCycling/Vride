@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyseRouteRetracing} from '../outdoor-routing/retracing.mjs';
+import {analyseRouteRetracing,removeExactRetracing} from '../outdoor-routing/retracing.mjs';
 import {calculateOutdoorRoutes} from '../outdoor-routing/core.mjs';
 import {destination,distanceMeters} from '../../../assets/outdoor-routing-model.mjs';
 
@@ -28,13 +28,34 @@ test('handles a spur across the antimeridian and repeated points',()=>{
  assert.equal(analyseRouteRetracing([[4,52],[4,52]]).retracedMeters,0);
 });
 
+test('removes exact reversed edges and preserves real loops and full out-and-back trips',()=>{
+ const [a,b,c,d,e]=line([0,0],[100,0],[200,0],[300,0],[100,100]);
+ assert.deepEqual(removeExactRetracing([a,b,c,d,c,b,e]),[a,b,e]);
+ assert.deepEqual(removeExactRetracing([a,b,c,e,a]),[a,b,c,e,a]);
+ const outAndBack=[a,b,c,b,a];assert.deepEqual(removeExactRetracing(outAndBack),outAndBack);
+ const near=destination(b,.002,0);assert.deepEqual(removeExactRetracing([a,b,c,near,e]),[a,b,c,near,e]);
+ const otherLevel=[...b,12];assert.deepEqual(removeExactRetracing([a,[...b,0],c,otherLevel,e]),[a,[...b,0],c,otherLevel,e]);
+});
+
+test('automatically planned loops discard exact spurs and recalculate metrics',async()=>{
+ const fetchImpl=async url=>{
+  const p=new URL(url).searchParams.get('lonlats').split('|').map(v=>v.split(',').map(Number));
+  const tip=destination(p[1],.45,80);
+  return Response.json({type:'Feature',geometry:{type:'LineString',coordinates:[p[0],p[1],tip,p[1],p[2],p[3]]}});
+ };
+ const result=await calculateOutdoorRoutes({mode:'loop',points:[origin],profile:'road',avoidFerries:true,
+  speedKmh:25,sendToRouter:true,targetKm:50,wind:'any'},{fetchImpl});
+ assert.ok(result.routes.length>0&&result.routes.every(r=>r.retracedMeters===0));
+ assert.ok(!result.warning.includes('heen en terug'));
+});
+
 test('retries a loop with a shifted generated waypoint and prefers the cleaner route',async()=>{
  const calls=[];let base;
  const fetchImpl=async url=>{
   const points=new URL(url).searchParams.get('lonlats').split('|').map(p=>p.split(',').map(Number));
   calls.push(points);
   if(calls.length===1)base=destination(points[1],.45,260);
-  const coordinates=calls.length===1?[points[0],base,points[1],base,points[2],points[3]]:points;
+  const coordinates=calls.length===1?[points[0],base,points[1],destination(base,.002,0),points[2],points[3]]:points;
   return Response.json({type:'Feature',geometry:{type:'LineString',coordinates}});
  };
  const result=await calculateOutdoorRoutes({mode:'loop',points:[origin],profile:'road',avoidFerries:true,

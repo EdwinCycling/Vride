@@ -1,5 +1,5 @@
 import {validateRoutingRequest,loopWaypoints,distanceMeters,destination,routeMetrics} from '../../../assets/outdoor-routing-model.mjs';
-import {analyseRouteRetracing} from './retracing.mjs';
+import {analyseRouteRetracing,removeExactRetracing} from './retracing.mjs';
 
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const profiles={road:['cycling-road','fastbike'],regular:['cycling-regular','trekking'],gravel:['cycling-mountain','mtb']};
@@ -92,7 +92,11 @@ export async function calculateOutdoorRoutes(raw,{fetchImpl=fetch,apiKey='',sign
  async function calculate(points){
   attempts++;
   if(signal?.aborted)throw Error('Routeaanvraag geannuleerd.');
-  const result=await routeBetween(points,req.profile,req.avoidFerries,{fetchImpl,apiKey,signal});
+  let result=await routeBetween(points,req.profile,req.avoidFerries,{fetchImpl,apiKey,signal});
+  if(req.mode==='loop'){
+   const coordinates=removeExactRetracing(result.coordinates);
+   if(coordinates!==result.coordinates)result=routeMetrics(coordinates);
+  }
   const retracing=analyseRouteRetracing(result.coordinates);
   return {...result,source,profile:req.profile,durationMinutes:Math.round(result.distanceKm/req.speedKmh*60),
    retracedMeters:retracing.retracedMeters,spurCount:retracing.spurCount,retracing};
