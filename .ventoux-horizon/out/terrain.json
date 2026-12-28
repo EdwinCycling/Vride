@@ -1,0 +1,97 @@
+{
+  "schema": "vride.ventoux.context.v1",
+  "projection": "EPSG:2154",
+  "bounds": [
+    774000,
+    6238000,
+    988000,
+    6441000
+  ],
+  "width": 1071,
+  "height": 1016,
+  "stepMeters": 200,
+  "encoding": "uint16-le-decimetres",
+  "noData": 65535,
+  "sha256": "c1e95aa3c2148849227ba2894037fb4adcd5429182464ca718203cb992f2bfc5",
+  "source": "Mapzen Terrain Tiles via AWS",
+  "sourceFiles": [
+    {
+      "file": "N43E003.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N43/N43E003.hgt.gz",
+      "sha256": "9aee79c46cc86f53573e72bff1fe5affb7a3e5e21d65634afd3bde613f1f2a79",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N43E004.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N43/N43E004.hgt.gz",
+      "sha256": "b23a118b4711614951d2ccbc09cf82037718090fa9ff30fbe134614501315af9",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N43E005.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N43/N43E005.hgt.gz",
+      "sha256": "acc341b8193ee1d986de2842bdb44478176fc18048c99869d6d24fdd223524eb",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N43E006.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N43/N43E006.hgt.gz",
+      "sha256": "f0d21bc4fb5e8aef25a8acf8b04435a063193000bc3c1285d1a44c144c65ca5f",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N44E003.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N44/N44E003.hgt.gz",
+      "sha256": "20727bf7757f39979a37bb7f8b256cafaa7a587c72780779bdce06f43377d197",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N44E004.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N44/N44E004.hgt.gz",
+      "sha256": "359cfefa878e2a7c4e7374f093eb4012199d4eea42c57fad6dff97695cc0447f",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N44E005.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N44/N44E005.hgt.gz",
+      "sha256": "012a64e7d42097877dadfa3c34068e9fb8a63b5f608570b5772c7ab0838ae146",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N44E006.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N44/N44E006.hgt.gz",
+      "sha256": "92ba59c137e50a864983ee93d7221a332785ec42ced92273cf25d420c65128c8",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N45E003.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N45/N45E003.hgt.gz",
+      "sha256": "13abcd082e33e513f6d9c423601bc6ecb72ee7a3047d77a39b996109bd930b68",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N45E004.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N45/N45E004.hgt.gz",
+      "sha256": "a3488cfd9b15851b4391bd9a74566dfcdf2a514dcbe972f90f03e74c9161273e",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N45E005.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N45/N45E005.hgt.gz",
+      "sha256": "e06037ca5809e231132fe9e74539dd94d943f8f27b613e6c6368d6905143b0e6",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N45E006.hgt.gz",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N45/N45E006.hgt.gz",
+      "sha256": "6b9699a7d05ad3cf36af7bb1ddbf35f2a465e9236953675afec8552018825651",
+      "arcSeconds": 1.0
+    }
+  ],
+  "sourceUrl": "https://registry.opendata.aws/terrain-tiles/",
+  "citationUrl": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+  "verticalDatum": "EGM96",
+  "use": "distant horizon only; not road elevation",
+  "validFraction": 0.9628,
+  "missingTiles": []
+}
