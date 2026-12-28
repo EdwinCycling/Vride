@@ -5,8 +5,8 @@ test('same source city skyline safely fits six actual coast route variants',asyn
 
 test('current coast skyline wiring and versioned source both remain offline available',async()=>{
  const [ride,sw,city]=await Promise.all(['../ride.html','../sw.js','../assets/simulated-coast-city.mjs'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));
- assert.match(ride,/real\.terrainOriginEPSG28992\?await import\('\.\/assets\/simulated-coast-city\.mjs\?v=2'\):null/);
+ assert.match(ride,/real\.terrainOriginEPSG28992\?await import\('\.\/assets\/simulated-coast-city\.mjs\?v=4'\):null/);
  assert.match(ride,/!cityPlan\?\.excludes\(x,z\)/);
  assert.match(ride,/city\?\.update\(x,z\)/);
- const source=city.match(/\.\/simulated-coast-city-source\.mjs\?v=\d+/)?.[0];assert.ok(source&&sw.includes('/assets/'+source.slice(2))&&sw.includes('/assets/simulated-coast-city.mjs?v=2'));
+ const source=city.match(/\.\/simulated-coast-city-source\.mjs\?v=\d+/)?.[0];assert.ok(source&&sw.includes('/assets/'+source.slice(2))&&sw.includes('/assets/simulated-coast-city.mjs?v=4'));
 });

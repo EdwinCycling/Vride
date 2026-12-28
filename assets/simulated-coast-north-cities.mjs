@@ -1,6 +1,6 @@
 import {COAST_NORTH_NEAR_CITY_SOURCE as katwijkNear} from './simulated-coast-katwijk-near-city-source.mjs?v=1';
 import {COAST_NORTH_NEAR_CITY_SOURCE as noordwijkNear} from './simulated-coast-noordwijk-near-city-source.mjs?v=1';
-import {mountAccurateCoastalLandmark} from './simulated-coast-landmark-finish.mjs?v=1';
+import {mountAccurateCoastalLandmark} from './simulated-coast-landmark-finish.mjs?v=2';
 import {COAST_NORTH_CITY_SOURCE as katwijk} from './simulated-coast-katwijk-city-source.mjs?v=1';
 import {COAST_NORTH_CITY_SOURCE as noordwijk} from './simulated-coast-noordwijk-city-source.mjs?v=1';
 import {planSimulatedCoastCity,mountSimulatedCoastCity} from './simulated-coast-city.mjs?v=4';

@@ -18,3 +18,19 @@ test('Noordwijk representative vertical facade uses face-aligned UVs without cha
  assert.deepEqual(candidate.group.children[0].geometry.attributes.uv.array,new Float32Array(uv));
  base.dispose();candidate.dispose();
 });
+
+test('normal production facade is scoped to exact mapped Noordwijk ID and non-Christmas coast',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const ride=await readFile(new URL('../ride.html',import.meta.url),'utf8'),sw=await readFile(new URL('../sw.js',import.meta.url),'utf8'),north=await readFile(new URL('../assets/simulated-coast-north-cities.mjs',import.meta.url),'utf8');
+ assert.equal(models[1].id,'0575100000069661');
+ assert.match(ride,/towerFacade:SIM_COAST&&!XMAS&&\(!testTrainerEnabled\|\|localTestParams\?\.get\('qaNoordwijkTowerFacade'\)!=='off'\)/);
+ assert.equal((ride.match(/towerFacade:/g)||[]).length,1);
+ assert(ride.includes('simulated-coast-north-cities.mjs?v=5')&&sw.includes('/assets/simulated-coast-north-cities.mjs?v=5'));
+ assert(north.includes('simulated-coast-landmark-finish.mjs?v=2')&&sw.includes('/assets/simulated-coast-landmark-finish.mjs?v=2'));
+ for(const source of [{...models[1],id:'different-id'},models[0]]){
+  const b={...source,cx:0,cz:0,lift:0,foundation:[]},scene=new T.Scene();
+  const a=mountAccurateCoastalLandmark(T,scene,b,null),c=mountAccurateCoastalLandmark(T,scene,b,null,{towerFacade:true});
+  assert.deepEqual(a.group.children[0].geometry.attributes.uv.array,c.group.children[0].geometry.attributes.uv.array);
+  a.dispose();c.dispose();
+ }
+});
