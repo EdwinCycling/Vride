@@ -95,3 +95,42 @@ test('expedition forks have shaped, owned pavement and no circular paving outsid
   assert.ok(outside>10,id);
  }
 });
+
+// Real pavement / axle sweep, not merely the analytic trajectory.  Test every
+// approach and departure through each shaped three-way fork, both loop senses.
+test('all 18 expedition fork choices retain both wheel contacts across three lanes',async()=>{
+ const {createWorldRoadLayout,createWorldRideSurface}=await import('../assets/ride-surface.js');
+ const {mergeStreetFanPavement}=await import('../assets/world-junctions.js');
+ const copy=buildWorldRouteGeometry(WORLD_MAP_GRAPH);
+ const cache=new WeakMap(),height=(profile,m)=>{if(!cache.has(profile))cache.set(profile,createElevationProfileSampler(profile));return cache.get(profile)(m);};
+ const hubs=connectStreetFanLevels(copy,height),layouts=new Map(),clippers=new Map();
+ const forks=new Set(ids.map(id=>id+'-fork'));
+ for(const segment of copy.segments)if(forks.has(segment.from)||forks.has(segment.to))layouts.set(segment.id,createWorldRoadLayout(segment,height));
+ mergeStreetFanPavement(layouts,hubs,clippers);
+ const surface=createWorldRideSurface(layouts,{clippers,aprons:hubs});
+ let choices=0,samples=0;
+ for(const node of forks){
+  for(const incoming of copy.segments.filter(s=>s.from===node||s.to===node)){
+   for(const direction of incoming.from===incoming.to?['forward','reverse']:[incoming.to===node?'forward':'reverse']){
+    const start=direction==='forward'?incoming.from:incoming.to;
+    const make=()=>createWorldRouteRuntime({graph:{...copy,startSegments:{...copy.startSegments,[start]:incoming.id}},startNodeId:start,direction});
+    const probe=make();probe.advance(incoming.lengthMeters-40);
+    for(const choice of probe.getState().junction.choices){
+     const rt=make();rt.advance(incoming.lengthMeters-40);assert.ok(rt.selectNextBranch(choice.choiceId,node));choices++;
+     for(let offset=-14;offset<=14;offset+=.25){
+      const station=incoming.lengthMeters+offset,ref=rt.sampleSurfaceAt(station);
+      for(const lane of [-1.85,0,1.85]){
+       const msg=`${node}/${incoming.id}/${direction}/${choice.choiceId}/${offset}/${lane}`,p=surface.sample(ref,lane,{}),fit={};
+       assert.ok(Number.isFinite(p?.y),msg+' surface');
+       if(ref.expeditionTurn)assert.ok(p.expeditionTurn,msg+' no ribbon fallback');
+       assert.ok(surface.fitBicycle(ref,lane,1,fit,m=>[rt.sampleSurfaceAt(Math.max(0,station-m)),rt.sampleSurfaceAt(station+m)]),msg+' axle contact');
+       assert.equal(fit.laneUsed,lane,msg+' keeps lane');samples++;
+      }
+     }
+     rt.advance(40.01);assert.equal(rt.getState().segmentId,choice.edgeId);
+    }
+   }
+  }
+ }
+ assert.equal(choices,18);assert.equal(samples,6102);
+});

@@ -18,7 +18,7 @@ const FANS=Object.freeze({
  'hill-summit': {radius:6.4,requires:'fjord-frost-access',arms:{'fjord-frost-access':58}},
  'coral-passage-fork': {radius:12.5,flat:16,blend:36,shapeBearings:[-126,-29,151],arms:{'coral-passage-access':-126,'coral-passage':-29}},
  'emerald-canopy-fork': {radius:12.5,flat:16,blend:36,shapeBearings:[11,-83,97],arms:{'emerald-canopy-access':11,'emerald-canopy':-83}},
- 'fjord-frost-fork': {radius:12.5,flat:16,blend:36,shapeBearings:[-122,-65,115],arms:{'fjord-frost-access':-122,'fjord-frost':-65}},
+ 'fjord-frost-fork': {radius:12.5,coreRadius:10.1,flat:16,blend:36,shapeBearings:[-122,-65,115],arms:{'fjord-frost-access':-122,'fjord-frost':-65}},
   // The measured native loops keep their plan geometry. Their access roads
   // share a short, level pavement at these two closely spaced forks.
   'alpine-valley-a': { radius:5.5, flat:19, blend:39, arms:{} },
@@ -65,7 +65,9 @@ export function connectStreetFanLevels(graph,heightAt){
       if(config.shapeBearings){
         const smoothMax=(a,b,k)=>Math.max(a,b)+Math.max(k-Math.abs(a-b),0)**2/(4*k);
         const smoothMin=(a,b,k)=>-smoothMax(-a,-b,k);
-        radius=5.5;
+        // Three-way turning lines cut across the inner arm fillet. The paved core
+        // must include the complete axle sweep, not just the centre of the fork.
+        radius=config.coreRadius??7.5;
         for(const bearing of config.shapeBearings){
           const d=a-bearing*Math.PI/180;
           if(Math.cos(d)<=0)continue;
