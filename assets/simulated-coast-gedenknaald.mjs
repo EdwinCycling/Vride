@@ -9,7 +9,7 @@ export function mountGedenknaald(T,scene,plan){
  const positions=[],colors=[],ring=source.ringXZ,stone=[0x74746b,0x787970,0x6d7069,0x797970];
  const tri=(a,d,c,col)=>{const v=new T.Color(col);positions.push(...a,...d,...c);for(let i=0;i<3;i++)colors.push(v.r,v.g,v.b);};
  const quad=(a,b,c,d,col)=>{tri(a,b,c,col);tri(a,c,d,col);};
- const p=(i,y,r)=>{const [x,z]=ring[(i+4)%4];return [x*r,y,z];};
+ const p=(i,y,r)=>{const [x,z]=ring[(i+4)%4];return [x*r,y,z*r];};
  function band(lo,hi,r0,r1,cols=stone){for(let i=0;i<4;i++)quad(p(i,lo,r0),p(i+1,lo,r0),p(i+1,hi,r1),p(i,hi,r1),Array.isArray(cols)?cols[i]:cols);}
  function cap(y,r0,r1,col){for(let i=0;i<4;i++)quad(p(i,y,r0),p(i+1,y,r0),p(i+1,y,r1),p(i,y,r1),col);}
  // Original representative stepped bluestone pedestal and taper, constrained to
