@@ -1,0 +1,669 @@
+{
+  "schema": "vride.d1091-review-support.v1",
+  "status": "HOLD-review-only",
+  "source": "IGN LiDAR HD MNT/MNS; Licence Ouverte 2.0",
+  "crs": "EPSG:2154, IGN69",
+  "pointClassQuery": "bounded COPC query timed out, no classified points obtained",
+  "sites": {
+    "bridge": {
+      "bbox": [
+        945880,
+        6442980,
+        945950,
+        6443050
+      ],
+      "resolutionM": 0.5,
+      "files": {
+        "mnt.bil32": {
+          "url": "https://data.geopf.fr/wms-r/wms?service=WMS&version=1.3.0&request=GetMap&layers=IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&styles=&crs=EPSG%3A2154&format=image%2Fx-bil%3Bbits%3D32&bbox=945880%2C6442980%2C945950%2C6443050&width=140&height=140",
+          "sha256": "bbbdaf6fd105b88b99ac356cec53c9fdf0814de946e194e0175a4389ce0cada0",
+          "retrieved": "2026-12-28T11:09:13.269718+00:00"
+        },
+        "mns.bil32": {
+          "url": "https://data.geopf.fr/wms-r/wms?service=WMS&version=1.3.0&request=GetMap&layers=IGNF_LIDAR-HD_MNS_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&styles=&crs=EPSG%3A2154&format=image%2Fx-bil%3Bbits%3D32&bbox=945880%2C6442980%2C945950%2C6443050&width=140&height=140",
+          "sha256": "fdfb9d09f760f100cfe1ba653878930304a6136efec2ffe26ff583b44f8de1ba",
+          "retrieved": "2026-12-28T11:09:13.938833+00:00"
+        },
+        "metadata.json": {
+          "url": "https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=IGNF_LIDAR-HD_METADONNEE%3Ametadata&outputFormat=application%2Fjson&srsName=EPSG%3A2154&bbox=945880%2C6442980%2C945950%2C6443050%2CEPSG%3A2154&count=4",
+          "sha256": "24ece2a1157160201a68085ef10de29d90457341644a1527293c38d5ff35c273",
+          "retrieved": "2026-12-28T11:09:14.516994+00:00"
+        }
+      },
+      "samples": [
+        {
+          "id": "troncon_de_route.1365830",
+          "xy": [
+            945906.8998119,
+            6443008.00475225
+          ],
+          "sourceZ": 928.4,
+          "zKind": "published-vertex",
+          "mnt": 927.4516992278736,
+          "mns": 927.4540505578925,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365830",
+          "xy": [
+            945909.33314523,
+            6443009.8047522465
+          ],
+          "sourceZ": 928.3666666666667,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 925.8348327519573,
+          "mns": 927.3587568262316,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365830",
+          "xy": [
+            945911.76647856,
+            6443011.6047522435
+          ],
+          "sourceZ": 928.3333333333333,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 923.7700625374373,
+          "mns": 927.2842751010506,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365830",
+          "xy": [
+            945914.19981189,
+            6443013.40475224
+          ],
+          "sourceZ": 928.3,
+          "zKind": "published-vertex",
+          "mnt": 921.814535710619,
+          "mns": 927.2566448489613,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365830",
+          "xy": [
+            945914.19981189,
+            6443013.40475224
+          ],
+          "sourceZ": 928.3,
+          "zKind": "published-vertex",
+          "mnt": 921.814535710619,
+          "mns": 927.2566448489613,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365830",
+          "xy": [
+            945916.8248118875,
+            6443015.829752242
+          ],
+          "sourceZ": 928.125,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 921.9727019831669,
+          "mns": 927.1874085693605,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365830",
+          "xy": [
+            945919.449811885,
+            6443018.254752245
+          ],
+          "sourceZ": 927.95,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 922.1785429378505,
+          "mns": 927.067641966341,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365830",
+          "xy": [
+            945922.0748118826,
+            6443020.679752247
+          ],
+          "sourceZ": 927.775,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 923.9892885761219,
+          "mns": 926.9941658746541,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365830",
+          "xy": [
+            945924.69981188,
+            6443023.10475225
+          ],
+          "sourceZ": 927.6,
+          "zKind": "published-vertex",
+          "mnt": 926.1016938251375,
+          "mns": 926.9202419869521,
+          "underground": false
+        }
+      ]
+    },
+    "portal-east": {
+      "bbox": [
+        945050,
+        6442615,
+        945105,
+        6442670
+      ],
+      "resolutionM": 0.5,
+      "files": {
+        "mnt.bil32": {
+          "url": "https://data.geopf.fr/wms-r/wms?service=WMS&version=1.3.0&request=GetMap&layers=IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&styles=&crs=EPSG%3A2154&format=image%2Fx-bil%3Bbits%3D32&bbox=945050%2C6442615%2C945105%2C6442670&width=110&height=110",
+          "sha256": "ae84c51e003af04d6f49d7a981cc529a40786f3ff13768b225b8f0eb228729b0",
+          "retrieved": "2026-12-28T11:09:15.133910+00:00"
+        },
+        "mns.bil32": {
+          "url": "https://data.geopf.fr/wms-r/wms?service=WMS&version=1.3.0&request=GetMap&layers=IGNF_LIDAR-HD_MNS_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&styles=&crs=EPSG%3A2154&format=image%2Fx-bil%3Bbits%3D32&bbox=945050%2C6442615%2C945105%2C6442670&width=110&height=110",
+          "sha256": "917e52d1c1482b53746424b82487d99bf88b7c0802ddc904cd7ca2d13514f821",
+          "retrieved": "2026-12-28T11:09:15.895943+00:00"
+        },
+        "metadata.json": {
+          "url": "https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=IGNF_LIDAR-HD_METADONNEE%3Ametadata&outputFormat=application%2Fjson&srsName=EPSG%3A2154&bbox=945050%2C6442615%2C945105%2C6442670%2CEPSG%3A2154&count=4",
+          "sha256": "4cb25a6631552897b914f94212e9347329c27a64e18290ae98947fd7e902060a",
+          "retrieved": "2026-12-28T11:09:16.442900+00:00"
+        }
+      },
+      "samples": [
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945103.6569553786,
+            6442650.304752275
+          ],
+          "sourceZ": 932.0857142857143,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 935.9294511143222,
+          "mns": 935.9042279862583,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945100.3712410957,
+            6442648.904752277
+          ],
+          "sourceZ": 932.0571428571428,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 935.9574955974904,
+          "mns": 935.9358773401871,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945097.0855268129,
+            6442647.504752278
+          ],
+          "sourceZ": 932.0285714285715,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 935.9922742371525,
+          "mns": 935.974492976919,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945093.79981253,
+            6442646.10475228
+          ],
+          "sourceZ": 932.0,
+          "zKind": "published-vertex",
+          "mnt": 936.0146016851173,
+          "mns": 935.9922151320136,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945093.79981253,
+            6442646.10475228
+          ],
+          "sourceZ": 932.0,
+          "zKind": "published-vertex",
+          "mnt": 936.0146016851173,
+          "mns": 935.9922151320136,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945091.1664791967,
+            6442645.104752276
+          ],
+          "sourceZ": 932.7666666666667,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 936.0491368373333,
+          "mns": 936.0299535353645,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945088.5331458633,
+            6442644.104752273
+          ],
+          "sourceZ": 933.5333333333333,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 936.0849436711593,
+          "mns": 936.0696230832684,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945085.89981253,
+            6442643.10475227
+          ],
+          "sourceZ": 934.3,
+          "zKind": "published-vertex",
+          "mnt": 936.124720311215,
+          "mns": 936.103909344364,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945085.89981253,
+            6442643.10475227
+          ],
+          "sourceZ": 934.3,
+          "zKind": "published-vertex",
+          "mnt": 936.124720311215,
+          "mns": 936.103909344364,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945083.699812535,
+            6442642.654752275
+          ],
+          "sourceZ": 934.7,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 936.163690378259,
+          "mns": 936.1420701745868,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945081.49981254,
+            6442642.20475228
+          ],
+          "sourceZ": 935.1,
+          "zKind": "published-vertex",
+          "mnt": 936.1622074912245,
+          "mns": 936.1510225011885,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945081.49981254,
+            6442642.20475228
+          ],
+          "sourceZ": 935.1,
+          "zKind": "published-vertex",
+          "mnt": 936.1622074912245,
+          "mns": 936.1510225011885,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1365852",
+          "xy": [
+            945077.59981254,
+            6442641.40475228
+          ],
+          "sourceZ": 935.8,
+          "zKind": "published-vertex",
+          "mnt": 944.7924855051291,
+          "mns": 949.6189322296239,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.1357007",
+          "xy": [
+            945050.4363979263,
+            6442636.5218254505
+          ],
+          "sourceZ": 937.0634146341463,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 948.1672526804571,
+          "mns": 949.3530034775856,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1357007",
+          "xy": [
+            945054.3168857283,
+            6442637.219386426
+          ],
+          "sourceZ": 936.8829268292683,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 944.9108769103262,
+          "mns": 954.0410035671396,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1357007",
+          "xy": [
+            945058.1973735302,
+            6442637.916947402
+          ],
+          "sourceZ": 936.7024390243902,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 944.8105663358574,
+          "mns": 948.4459703831822,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1357007",
+          "xy": [
+            945062.0778613322,
+            6442638.614508377
+          ],
+          "sourceZ": 936.5219512195122,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 944.6782762583928,
+          "mns": 950.6201014632975,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1357007",
+          "xy": [
+            945065.9583491342,
+            6442639.312069353
+          ],
+          "sourceZ": 936.3414634146341,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 944.4528554044383,
+          "mns": 953.5243903015112,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1357007",
+          "xy": [
+            945069.838836936,
+            6442640.009630328
+          ],
+          "sourceZ": 936.1609756097561,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 944.3869986918951,
+          "mns": 951.282469592715,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1357007",
+          "xy": [
+            945073.719324738,
+            6442640.707191304
+          ],
+          "sourceZ": 935.980487804878,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 944.4486809526617,
+          "mns": 952.5061216087267,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1357007",
+          "xy": [
+            945077.59981254,
+            6442641.40475228
+          ],
+          "sourceZ": 935.8,
+          "zKind": "published-vertex",
+          "mnt": 944.7924855051291,
+          "mns": 949.6189322296239,
+          "underground": true
+        }
+      ]
+    },
+    "portal-west": {
+      "bbox": [
+        944830,
+        6442575,
+        944880,
+        6442630
+      ],
+      "resolutionM": 0.5,
+      "files": {
+        "mnt.bil32": {
+          "url": "https://data.geopf.fr/wms-r/wms?service=WMS&version=1.3.0&request=GetMap&layers=IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&styles=&crs=EPSG%3A2154&format=image%2Fx-bil%3Bbits%3D32&bbox=944830%2C6442575%2C944880%2C6442630&width=100&height=110",
+          "sha256": "dd6ea1de14246e5ad70061ff28e7aa939b26ebd36788042916ae27e912a0e26d",
+          "retrieved": "2026-12-28T11:09:17.043250+00:00"
+        },
+        "mns.bil32": {
+          "url": "https://data.geopf.fr/wms-r/wms?service=WMS&version=1.3.0&request=GetMap&layers=IGNF_LIDAR-HD_MNS_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&styles=&crs=EPSG%3A2154&format=image%2Fx-bil%3Bbits%3D32&bbox=944830%2C6442575%2C944880%2C6442630&width=100&height=110",
+          "sha256": "4a5fbba1ea232b74f4d388cfa514ca654fe01a24352a46018c37969a744ce6ff",
+          "retrieved": "2026-12-28T11:09:18.210382+00:00"
+        },
+        "metadata.json": {
+          "url": "https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=IGNF_LIDAR-HD_METADONNEE%3Ametadata&outputFormat=application%2Fjson&srsName=EPSG%3A2154&bbox=944830%2C6442575%2C944880%2C6442630%2CEPSG%3A2154&count=4",
+          "sha256": "f1c69a8c5afbc20284aa88b1877e7dfb237c76cc0235c46bcc05d17ab1960b2b",
+          "retrieved": "2026-12-28T11:09:18.806456+00:00"
+        }
+      },
+      "samples": [
+        {
+          "id": "troncon_de_route.1365853",
+          "xy": [
+            944855.69981271,
+            6442601.70475228
+          ],
+          "sourceZ": 946.5,
+          "zKind": "published-vertex",
+          "mnt": 951.1251916467056,
+          "mns": 957.8307679796961,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1365853",
+          "xy": [
+            944859.624812707,
+            6442602.39850228
+          ],
+          "sourceZ": 946.29375,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 955.0213684585472,
+          "mns": 958.4750191721805,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1365853",
+          "xy": [
+            944863.5498127039,
+            6442603.092252281
+          ],
+          "sourceZ": 946.0875,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 954.8543009963694,
+          "mns": 955.7064789989277,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1365853",
+          "xy": [
+            944867.4748127006,
+            6442603.78600228
+          ],
+          "sourceZ": 945.88125,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 966.3399347697401,
+          "mns": 966.3786718708451,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1365853",
+          "xy": [
+            944871.3998126975,
+            6442604.47975228
+          ],
+          "sourceZ": 945.675,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 969.0319778764739,
+          "mns": 973.3027968046221,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1365853",
+          "xy": [
+            944875.3248126945,
+            6442605.17350228
+          ],
+          "sourceZ": 945.46875,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 970.7444856372754,
+          "mns": 973.9768140550484,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.1365853",
+          "xy": [
+            944879.2498126912,
+            6442605.86725228
+          ],
+          "sourceZ": 945.2625,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 973.2940719328103,
+          "mns": 975.1503152491877,
+          "underground": true
+        },
+        {
+          "id": "troncon_de_route.15456176",
+          "xy": [
+            944831.039812732,
+            6442593.42475228
+          ],
+          "sourceZ": 947.0400000000001,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 947.9969930828787,
+          "mns": 948.0241997487929,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.15456176",
+          "xy": [
+            944834.059812728,
+            6442595.084752279
+          ],
+          "sourceZ": 946.76,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 947.8098093375597,
+          "mns": 947.8269925964594,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.15456176",
+          "xy": [
+            944837.079812724,
+            6442596.7447522795
+          ],
+          "sourceZ": 946.48,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 947.6265351885467,
+          "mns": 947.6594222992344,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.15456176",
+          "xy": [
+            944840.09981272,
+            6442598.40475228
+          ],
+          "sourceZ": 946.2,
+          "zKind": "published-vertex",
+          "mnt": 947.4317402632554,
+          "mns": 947.4406995757554,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.15456176",
+          "xy": [
+            944840.09981272,
+            6442598.40475228
+          ],
+          "sourceZ": 946.2,
+          "zKind": "published-vertex",
+          "mnt": 947.4317402632554,
+          "mns": 947.4406995757554,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.15456176",
+          "xy": [
+            944843.0664793866,
+            6442599.204752279
+          ],
+          "sourceZ": 946.2666666666667,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 947.2449456136836,
+          "mns": 947.2584262670733,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.15456176",
+          "xy": [
+            944846.0331460533,
+            6442600.00475228
+          ],
+          "sourceZ": 946.3333333333334,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 947.0987375367588,
+          "mns": 947.115336853021,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.15456176",
+          "xy": [
+            944848.99981272,
+            6442600.80475228
+          ],
+          "sourceZ": 946.4,
+          "zKind": "published-vertex",
+          "mnt": 946.92427845376,
+          "mns": 946.9321037010681,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.15456176",
+          "xy": [
+            944848.99981272,
+            6442600.80475228
+          ],
+          "sourceZ": 946.4,
+          "zKind": "published-vertex",
+          "mnt": 946.92427845376,
+          "mns": 946.9321037010681,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.15456176",
+          "xy": [
+            944852.3498127151,
+            6442601.25475228
+          ],
+          "sourceZ": 946.45,
+          "zKind": "segment-linear-reference-not-measured",
+          "mnt": 946.7429133146499,
+          "mns": 946.7523103278063,
+          "underground": false
+        },
+        {
+          "id": "troncon_de_route.15456176",
+          "xy": [
+            944855.69981271,
+            6442601.70475228
+          ],
+          "sourceZ": 946.5,
+          "zKind": "published-vertex",
+          "mnt": 951.1251916467056,
+          "mns": 957.8307679796961,
+          "underground": false
+        }
+      ]
+    }
+  }
+}
