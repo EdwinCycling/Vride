@@ -1,0 +1,27 @@
+name: Prepare Ventoux horizon terrain
+on:
+  push:
+    branches:
+      - feature/ventoux-horizon-probe-20261228
+    paths:
+      - '.ventoux-horizon/probe.py'
+permissions:
+  contents: write
+jobs:
+  horizon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy<3' 'rasterio<2' 'pyproj<4'
+      - run: python .ventoux-horizon/probe.py
+      - name: Save derived horizon
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- .ventoux-horizon/out
+          git commit -m "Save real Ventoux horizon context"
+          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
