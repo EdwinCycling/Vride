@@ -426,6 +426,28 @@ for(const junction of expeditionJunctions){
   else WORLD_MAP_GRAPH.junctions.push(junction);
 }
 
+// The launcher mounts only the requested expedition scenery and its roads.
+// Remove the corresponding unused fork nodes and junction references too: the
+// route runtime deliberately rejects graphs containing isolated nodes.
+export function selectWorldExpeditionGraph(graph, expeditionIds) {
+  const segments = graph.segments.filter(segment =>
+    (!segment.expedition || expeditionIds.has(segment.id)) &&
+    (!segment.expeditionAccess || expeditionIds.has(segment.id.replace(/-access$/, ''))));
+  const keptRoads = new Set(segments.map(segment => segment.id));
+  const connected = new Set(segments.flatMap(segment => [segment.from, segment.to]));
+  const removedForks = new Set(graph.segments.filter(segment => segment.expedition && !keptRoads.has(segment.id))
+    .flatMap(segment => [segment.from, segment.to]).filter(id => !connected.has(id)));
+  const nodes = graph.nodes.filter(node => !removedForks.has(node.id));
+  const junctions = graph.junctions.filter(junction => !removedForks.has(junction.id)).map(junction => {
+    const result = {...junction};
+    for (const key of ['branches', 'reverseBranches']) {
+      if (junction[key]) result[key] = junction[key].filter(branch => keptRoads.has(branch.edge));
+    }
+    return result;
+  });
+  return {...graph, nodes, segments, junctions};
+}
+
 const ROUTE_STYLE = {
   coast: { color: '#e87850', width: 9, dash: '' },
   connector: { color: '#6f8b58', width: 7, dash: '12 8' },

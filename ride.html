@@ -2849,9 +2849,8 @@ if (WORLD_ROUTE) {
   expeditionIds=new Set(graphSource.segments.filter(seg=>seg.expedition&&(freeWorld||selectedEdges.includes(seg.id))).map(seg=>seg.id));
   expeditionId=expeditionIds.size===1?[...expeditionIds][0]:null;
   if(expeditionIds.size)expeditionModule=await import('./assets/expedition-scene.mjs?v=4');
-  worldRouteGraph = worldRouteGeometryModule.buildWorldRouteGeometry({...graphSource,
-    segments:graphSource.segments.filter(seg=>(!seg.expedition||expeditionIds.has(seg.id))&&
-      (!seg.expeditionAccess||expeditionIds.has(seg.id.replace(/-access$/,''))))});
+  worldRouteGraph = worldRouteGeometryModule.buildWorldRouteGeometry(
+    WORLD_MAP_MODULE.selectWorldExpeditionGraph(graphSource,expeditionIds));
   harmonizeWorldRouteElevations(worldRouteGraph);
   worldElevationSamplers = new WeakMap();
   const heightAt = (profile, distance) => {
