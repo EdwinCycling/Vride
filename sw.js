@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v453';
+const CACHE = 'icsa-shell-v454';
 const SHELL = [
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic-source.mjs?v=1',
@@ -140,7 +140,9 @@ const SHELL = [
   '/assets/simulated-galibier-village-source.mjs?v=1',
   '/assets/simulated-galibier-villages.mjs?v=4',
   '/assets/simulated-france-west-village-source.mjs?v=1',
-  '/assets/simulated-france-west-villages.mjs?v=1',
+  '/assets/simulated-france-west-villages.mjs?v=2',
+  '/assets/simulated-saint-claude.mjs?v=1',
+  '/assets/simulated-saint-claude-source.mjs?v=1',
   '/assets/simulated-alpine-tree-assets.mjs',
   '/assets/simulated-alpine-tree-surface.mjs',
   '/assets/simulated-france-forest-source.mjs?v=1',
