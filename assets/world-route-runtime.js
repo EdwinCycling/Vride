@@ -1,5 +1,6 @@
 import {createExpeditionJunctionTrajectory,isFlatSaharaCoastTurn,isPienzaFanCircuitId,isPienzaFanTurn,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=4';
 import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
+import {BAY_HILL_RETURN_RANGE,isBayHillReturnCircuitId,isBayHillReturnTurn,createBayHillReturnTrajectory} from './bay-hill-return-trajectory.mjs?v=1';
 import {createHillGateTrajectory} from './hill-junction-trajectory.mjs';
 import { createPolylineSampler } from './world-scenery.js?v=5';
 
@@ -104,7 +105,9 @@ export function createWorldRouteRuntime({
   pienzaFanTurns = true,
   pienzaFanCircuitId = null,
   borderClosureCircuitId = null,
-  borderClosureOptical = true
+  borderClosureOptical = true,
+  bayHillReturnCircuitId = null,
+  bayHillReturnOptical = true
 } = {}) {
   if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.segments)) {
     throw new Error('A graph with nodes and segments is required');
@@ -539,13 +542,26 @@ export function createWorldRouteRuntime({
     return {...turn,refs};
   }
 
+  const bayHillReturnTurns=new WeakMap();
+  function bayHillReturnTurnAt(progress,leg){
+    if(!bayHillReturnOptical||!isBayHillReturnCircuitId(bayHillReturnCircuitId)||!plannedLegs||finite||raceMode)return null;
+    const local=progress-leg.startMeters,r=BAY_HILL_RETURN_RANGE;let a,b,offset;
+    if(local<=r&&leg.previousLeg?.toNodeId==='bay-junction'){a=leg.previousLeg;b=leg;offset=local;}
+    else if(local>=leg.lengthMeters-r&&leg.toNodeId==='bay-junction'){a=leg;b=nextTurnLeg(leg);offset=local-leg.lengthMeters;}
+    if(!isBayHillReturnTurn(a,b,a?.toNodeId))return null;
+    let cached=bayHillReturnTurns.get(a);if(cached?.b!==b){cached={b,turn:createBayHillReturnTrajectory(a,b,a.toNodeId)};bayHillReturnTurns.set(a,cached);}
+    const turn=cached.turn?.sample(offset);if(!turn)return null;
+    const refs=[];for(const delta of [0,3.5,7,10.5,14,17.5,21]){const ar=surfaceForLeg(a,a.lengthMeters-delta),br=surfaceForLeg(b,delta);refs.push({id:ar.id,ratio:ar.ratio},{id:br.id,ratio:br.ratio});}
+    return {...turn,refs};
+  }
+
   function sampleAt(progressMeters) {
     const target = Number(progressMeters);
     if (!Number.isFinite(target) || target < 0) throw new Error('progressMeters must be a non-negative finite number');
     const routeProgress = finite ? Math.min(target, plannedDistanceMeters) : target;
     const leg = legForProgress(routeProgress);
     const result=sampleLeg(leg,routeProgress-leg.startMeters);
-    const turn=expeditionTurnAt(routeProgress,leg)??windTurnAt(routeProgress,leg)??hillTurnAt(routeProgress,leg);
+    const turn=expeditionTurnAt(routeProgress,leg)??windTurnAt(routeProgress,leg)??hillTurnAt(routeProgress,leg)??bayHillReturnTurnAt(routeProgress,leg);
     return turn?{...result,x:turn.x,z:turn.z}:result;
   }
 
@@ -587,6 +603,7 @@ export function createWorldRouteRuntime({
     const expedition=expeditionTurnAt(progress,leg)??borderClosureContactAt(progress,leg);if(expedition)ref.expeditionTurn=expedition;
     const turn=windTurnAt(progress,leg);if(turn)ref.windTurn=turn;
     const hill=hillTurnAt(progress,leg);if(hill)ref.hillTurn=hill;
+    if(!expedition&&!turn&&!hill){const bay=bayHillReturnTurnAt(progress,leg);if(bay)ref.expeditionTurn=bay;}
     if(ref.id==='track-loop' && !finite && plannedLegs?.length===1)ref.keepLapLane=true;
     return ref;
   }
