@@ -1,4 +1,4 @@
-import {fanTangent} from './world-junctions.js?v=6';
+import {fanTangent} from './world-junctions.js?v=7';
 import {shapeWorldConnectorCurves} from './world-connector-curves.js?v=3';
 import {roundAuthoredWorldBends} from './world-authored-bend-rounding.mjs?v=1';
 

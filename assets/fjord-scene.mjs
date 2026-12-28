@@ -1,6 +1,6 @@
 import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
 import {expeditionForest} from './expedition-forest.mjs?v=2';
-import {expeditionForkClear} from './expedition-floor.mjs?v=1';
+import {expeditionForkClear} from './expedition-floor.mjs?v=2';
 // Procedural Norwegian winter scenery, in metres along a 10 km loop.
 export function createFjord(T,group,sample,renderer,accessSample=()=>null) {
   const root=new T.Group();root.name='Norwegian fjord';group.add(root);

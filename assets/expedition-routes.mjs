@@ -1,4 +1,4 @@
-import {smoothRoutePolyline,routePolylineLength} from './world-route-geometry.js?v=24';
+import {smoothRoutePolyline,routePolylineLength} from './world-route-geometry.js?v=25';
 
 // Authored fictional routes, metres relative to the existing shared junction.
 // Keep the profile and physical ribbon equal in length through every bend.

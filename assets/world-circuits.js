@@ -1,6 +1,6 @@
-import {expeditionCircuits} from './expedition-routes.mjs?v=2';
+import {expeditionCircuits} from './expedition-routes.mjs?v=3';
 import { createElevationProfileSampler } from './world-route-runtime.js?v=26';
-import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=48';
+import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=49';
 import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */

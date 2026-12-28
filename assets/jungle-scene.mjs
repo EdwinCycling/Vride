@@ -1,4 +1,4 @@
-import {expeditionGroundOffset} from './expedition-floor.mjs?v=1';
+import {expeditionGroundOffset} from './expedition-floor.mjs?v=2';
 import {installCanopyLight} from './expedition-surface.mjs?v=1';
 import {createJungleFauna} from './jungle-fauna.mjs?v=2';
 import {expeditionForest} from './expedition-forest.mjs?v=2';
