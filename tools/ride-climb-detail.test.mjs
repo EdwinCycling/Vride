@@ -60,3 +60,15 @@ test('current grade describes the road under the rider, independently of the 100
  const d=makeClimbDetail({progress:50,elevationAt:s=>s<=50?s*.1:5+(s-50)*.02});
  assert.ok(Math.abs(d.currentGrade-6)<1e-8);assert.ok(Math.abs(d.gradeAhead-2)<1e-8);
 });
+
+test('vertical scale follows the next 100 m and reveals shallow slopes in both directions', () => {
+ const profile = grade => makeClimbDetail({progress:50,elevationAt:s=>(s-50)*grade/100});
+ for (const grade of [.5, -.5, 2, -2, 15, -15, 30]) {
+   const detail=profile(grade), scale=climbDetailScale(detail), delta=detail.points.at(-1).delta;
+   assert.ok(scale > Math.abs(delta));
+   assert.ok(Math.abs(climbDetailY(delta,65,scale)-climbDetailY(0,65,scale)) > 12);
+ }
+ assert.ok(climbDetailScale(profile(.5)) < climbDetailScale(profile(10)));
+ assert.equal(climbDetailScale({points:[{offset:-25,delta:200},{offset:0,delta:0},{offset:100,delta:0}]}),.25);
+ assert.equal(climbDetailScale({points:[{offset:0,delta:0},{offset:50,delta:-3},{offset:100,delta:0}]}),4);
+});
