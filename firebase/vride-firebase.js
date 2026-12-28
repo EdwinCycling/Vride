@@ -145,7 +145,7 @@ export async function saveUserProfile(patch, uid = auth.currentUser?.uid) {
 
 // The local app and server use a common token provider. Do not persist or log ID tokens.
 if (typeof window !== 'undefined') {
-  window.vrideFirebaseAuth = Object.freeze({ auth, getIdToken, authorizedFetch, getUserProfile, saveUserProfile, onAuthStateChanged, signOutUser, hasCloudRide, getDurableRideArchive, countDurableArchiveRides, deleteDurableArchiveRide, getOwnerTrainingPlan, getOwnerFtpHistory, getOwnerNativeEvidence, getDurableGpsServices, deleteDurableOriginalGps });
+  window.vrideFirebaseAuth = Object.freeze({ auth, getIdToken, authorizedFetch, getUserProfile, saveUserProfile, onAuthStateChanged, signOutUser, hasCloudRide, getOwnerRideHistory, getDurableRideArchive, countDurableArchiveRides, deleteDurableArchiveRide, getOwnerTrainingPlan, getOwnerFtpHistory, getOwnerNativeEvidence, getDurableGpsServices, deleteDurableOriginalGps });
 }
 
 const LEGACY_KEYS = Object.freeze([
@@ -175,6 +175,15 @@ const readRevision = (uid, key) => {
   if (raw !== null && /^\d+$/.test(raw)) return Number(raw);
   return undefined;
 };
+
+async function getOwnerRideHistory(uid) {
+  if (!safeId(uid) || auth.currentUser?.uid !== uid) throw new Error('Account gewijzigd.');
+  const entry = await readCloudEntry(uid, 'icsa-activities-v1', 0, getDocFromServer);
+  if (auth.currentUser?.uid !== uid) throw new Error('Account gewijzigd.');
+  const rides = entry ? JSON.parse(entry.value) : [];
+  if (!Array.isArray(rides)) throw new Error('Accountgeschiedenis is onleesbaar.');
+  return rides;
+}
 
 async function hasCloudRide(id) {
   const uid = auth.currentUser?.uid;

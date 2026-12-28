@@ -1343,6 +1343,26 @@
 </style>
 <link rel="stylesheet" href="/assets/landing-primary.css?v=10">
 <link rel="stylesheet" href="/assets/indoor-preparation.css?v=3">
+<style>
+.vrh-launch{grid-column:1/-1;justify-self:start;padding:9px 16px;border:1px solid #64816a;border-radius:10px;background:#214838;color:#fff;font:inherit;cursor:pointer}
+.vrh-dialog{box-sizing:border-box;width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #638077;border-radius:16px;background:#10231f;color:#f1f8f2;padding:clamp(16px,3vw,30px);font:15px/1.45 system-ui,sans-serif}
+.vrh-dialog::backdrop{background:#07120fb3}
+.vrh-heading,.vrh-heading>div,.vrh-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vrh-heading{justify-content:space-between;align-items:flex-start}
+.vrh-heading>div:first-child{display:block}
+.vrh-heading h2,.vrh-row h3{margin:0;color:inherit}
+.vrh-heading p,.vrh-row p{margin:4px 0;color:#c4d6cf}
+.vrh-kicker{font-size:11px;letter-spacing:.13em;font-weight:700;color:#c8ec8b!important}
+.vrh-list{display:grid;gap:10px;margin-top:12px}
+.vrh-row{padding:14px;border:1px solid #45635a;border-radius:12px;background:#1a332b}
+.vrh-heading .vrh-actions,.vrh-row .vrh-actions{margin-top:8px}
+.vrh-row .vrh-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.vrh-action{border:1px solid #688178;border-radius:8px;background:#234236;color:#f2f8f2;padding:8px 12px;font:600 14px/1.3 system-ui,sans-serif;cursor:pointer}
+.vrh-action:hover,.vrh-launch:hover{background:#315744}
+.vrh-action:disabled{opacity:.5;cursor:default}
+.vrh-badge{border:1px solid #688178;border-radius:20px;padding:3px 9px;font-size:12px;color:#d9ebbb}
+.vrh-note,.vrh-empty,[data-vrh-status]{font-size:13px;color:#c4d6cf}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -1368,6 +1388,7 @@
         <span class="launcher-entry-copy"><strong class="launcher-entry-title" data-i18n="Indoor Ride">Indoor Ride</strong><span class="launcher-entry-desc" data-i18n="Choose a route, set your ride and explore the world.">Choose a route, set your ride and explore the world.</span><span class="launcher-entry-meta" data-i18n="Route library">Route library</span></span>
         <span class="launcher-entry-arrow" aria-hidden="true">›</span>
       </button>
+      <button type="button" class="vrh-launch" data-vride-open-history>vRide historie</button>
       <button id="openRideHistory" class="launcher-entry launcher-entry--analysis" type="button" aria-haspopup="dialog" aria-controls="analysisWorkspaceDialog">
         <span class="launcher-entry-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 5v29h29M12 28v-8m8 8V13m8 15V8M10 15l9-6 7 3 8-7"/><circle cx="34" cy="5" r="1.5"/></svg></span>
         <span class="launcher-entry-copy"><strong class="launcher-entry-title" data-i18n="Analyse">Analyse</strong><span class="launcher-entry-desc" data-i18n="Review your rides, progress, records and calendar.">Review your rides, progress, records and calendar.</span><span class="launcher-entry-meta"><span data-i18n="Saved rides">Saved rides</span> · <span id="recentRideCount">0</span></span></span>
@@ -1568,7 +1589,7 @@
         </dialog>
       </section>
       <dialog id="indoorRideSetupDialog" class="indoor-ride-setup" aria-labelledby="indoorSetupTitle">
-        <header class="indoor-setup-head"><div><small>INDOOR RIDE · STAP 3 VAN 3</small><h2 id="indoorSetupTitle">Apparaten en starten</h2><p>Koppel je trainer en eventueel je hartslagsensor. Start pas wanneer jij klaar bent.</p></div><button type="button" class="indoor-secondary" id="closeIndoorSetup">Sluiten</button></header>
+        <header class="indoor-setup-head"><div><small>INDOOR RIDE · STAP 3 VAN 3</small><h2 id="indoorSetupTitle">Apparaten en starten</h2><p>Koppel je trainer en eventueel je hartslagsensor. Start pas wanneer jij klaar bent.</p></div><div class="vrh-actions"><button type="button" class="indoor-secondary" data-vride-open-history>vRide historie</button><button type="button" class="indoor-secondary" id="closeIndoorSetup">Sluiten</button></div></header>
         <div class="indoor-ride-overview">
         <section class="indoor-route-summary" aria-live="polite"><h3 id="indoorSummaryName">Gekozen route</h3><p id="indoorSummaryMode"></p><div id="indoorSummaryMetrics"></div><p id="indoorSummarySettings"></p></section>
         <div data-companion-pair-host></div>
@@ -1653,6 +1674,13 @@
   <progress id="stravaImportProgress" hidden aria-label="Import progress"></progress>
   <p id="stravaImportStatus" role="status" class="activity-save-status"></p>
   <div class="activity-dialog-actions"><button id="stravaImportPreviewButton" type="button">Preview import</button><button id="stravaImportCommit" class="strava-export" type="button" disabled>Import new rides</button></div>
+</dialog>
+<dialog id="vrideHistoryDialog" class="vrh-dialog" aria-labelledby="vrh-title">
+  <header class="vrh-heading"><div><p class="vrh-kicker">INDOOR RIDE</p><h2 id="vrh-title">vRide historie</h2><p data-vrh-count></p></div>
+    <div class="vrh-actions"><button type="button" class="vrh-action" data-vrh-refresh>Account controleren</button><button type="button" class="vrh-action" data-vrh-close>Sluiten</button></div>
+  </header>
+  <p data-vrh-status role="status" aria-live="polite"></p>
+  <div data-vrh-list class="vrh-list"></div>
 </dialog>
 <dialog class="activity-dialog confirm" id="deleteRideDialog" aria-labelledby="deleteRideTitle" aria-describedby="deleteRideWhich deleteRideHint">
   <h2 id="deleteRideTitle">Delete this ride?</h2>
@@ -2102,6 +2130,8 @@ import { isStravaImport, canUploadRide } from './assets/strava-history-store.mjs
 import { planStravaExportImport } from './assets/strava-export-import.mjs?v=2';
 import { planStravaOriginalDetails } from './assets/strava-original-details.mjs?v=4';
 import {createArchiveHistory} from './assets/durable-history-controller.mjs?v=1';
+import {RIDE_KEY, readRideList, mergeRideLists, saveRide, writeCheckpoint, readCheckpoints, removeCheckpoint, checkpointIsRecent} from './assets/vride-history-store.mjs';
+import {mountVrideHistory} from './assets/vride-history-ui.mjs';
 import {SENSOR_EVIDENCE_RELEASE_ENABLED} from './assets/native-sensor-evidence.mjs';
 import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './assets/native-evidence-live-bridge.mjs';
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
@@ -12908,7 +12938,7 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   }
  }
  try {
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=29');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=30');
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getInitialRoutes:getInitialLibraryRoutes,isCatalogueIncomplete:()=>libraryIncomplete,getQuickRideDefaults:libraryQuickRideDefaults,
   renderRouteMap:r=>QA_COAST_BOULEVARD&&r.id==='hoek-f1-molenslag-bypass'?coastalLibraryMap:null,
@@ -13929,7 +13959,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
 let updateAutomaticRidePause=()=>{};
 /* ---------- ICSA activities ---------- */
 {
-  const ACTIVITY_KEY='icsa-activities-v1', ACTIVE_KEY='icsa-active-ride-v1', LEGACY_KEY='golden-hour-ride-log';
+  const ACTIVITY_KEY=RIDE_KEY, LEGACY_KEY='golden-hour-ride-log';
   const read=(key)=>{try{const rows=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(rows)?rows:[]}catch{return []}};
   const activities=read(ACTIVITY_KEY).filter(x=>x&&x.id);
   for(const old of read(LEGACY_KEY)){const id=`legacy-${old.t}`;if(!activities.some(x=>x.id===id))activities.push({id,startedAt:old.t,routeName:old.c==='leckhampton'?'Leckhampton Hill':'Alpine Valley',distanceMeters:old.m||0,durationSeconds:old.s||0,samples:[],legacy:true})}
@@ -13938,7 +13968,7 @@ let updateAutomaticRidePause=()=>{};
   window.vrideGetWorldTimeTrialRecords = course => worldTimeTrialModule?.getWorldTimeTrialRecords(activities, course) || new Map();
   window.vrideGetWorldTimeTrialAttempts = course => !course||!worldTimeTrialModule?[]:activities.flatMap(a=>{const record=worldTimeTrialModule.getWorldTimeTrialRecords([a],course).get(course.id);return record?[record]:[];}).sort((a,b)=>a.timeSeconds-b.timeSeconds).slice(0,3);
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let activity=null, activityResult=null, elapsed=0, segment=0, companionRideEnded=false;
+  let activity=null, activityOwner=null, activityResult=null, elapsed=0, segment=0, companionRideEnded=false;
   const autoPause=createRideAutoPause();
   const evidenceLabels={pending:['Meetgegevens wachten op bevestigde ritopslag.','Measurements awaiting confirmed ride save.'],saving:['Gemeten vermogen wordt veilig opgeslagen…','Saving measured power securely…'],ready:['Gemeten vermogen is opgeslagen in je account.','Measured power is saved in your account.'],retry:['Meetgegevens nog niet bevestigd. Probeer opnieuw zolang dit tabblad open is.','Measurements not yet confirmed. Retry while this tab is open.'],missing:['Geen definitieve meetgegevens beschikbaar.','No finalized measured evidence available.'],staging:['Meetopslag is onvolledig en telt niet mee.','Measurement storage is incomplete and is not counted.'],deleting:['Meetgegevens worden verwijderd; nog niet bevestigd.','Measurement deletion is pending.'],deleted:['Meetgegevens verwijderd.','Measurements deleted.']};
   const evidenceText=(state)=>evidenceLabels[state]?.[window.ICSA_I18N?.language==='nl'?0:1]??'';
@@ -13947,7 +13977,8 @@ let updateAutomaticRidePause=()=>{};
   function refreshNativeEvidenceState(a,saved){const el=$('nativeMeasuredEvidenceStatus'),retry=$('retryNativeMeasuredEvidence');el.hidden=true;retry.hidden=true;if(!saved||PRIVATE_SOURCE_QA||testTrainerEnabled||!a.nativeMeasurementExpected)return;const uid=window.vrideAccountUid??null;if(evidenceQueue.has(a.id)){showNativeEvidenceState(evidenceQueue.isBusy(a.id)?'saving':'retry',a.id);return;}if(!uid||!window.vrideFirebaseAuth?.getOwnerNativeEvidence){showNativeEvidenceState('missing',a.id);return;}window.vrideFirebaseAuth.getOwnerNativeEvidence(uid).getEvidenceState(a.id).then(result=>{if(activityResult?.id===a.id&&uid===window.vrideAccountUid)showNativeEvidenceState(result.state,a.id);}).catch(()=>{if(activityResult?.id===a.id&&uid===window.vrideAccountUid)showNativeEvidenceState('missing',a.id);});}
   $('retryNativeMeasuredEvidence').onclick=()=>{if(activityResult&&evidenceQueue.has(activityResult.id))void evidenceQueue.save(activityResult.id);};
   window.addEventListener('vride-auth-state-changing',()=>{evidenceQueue.clear();$('nativeMeasuredEvidenceStatus').hidden=true;$('retryNativeMeasuredEvidence').hidden=true;});
-  const snap=(checkpoint=true)=>{if(!activity)return;const now=performance.now();if(!activity.paused)elapsed+=(now-segment)/1000;segment=now;activity.durationSeconds=elapsed;activity.distanceMeters=Math.round(st.dist);if(PRIVATE_SOURCE_QA||!checkpoint||activity.openCourseFinished)return;try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}};
+  const checkpointRide=()=>{if(activityOwner!==(window.vrideAccountUid??null))return;try{writeCheckpoint(localStorage,activity);}catch(error){console.warn('Ride checkpoint could not be saved.',error);}};
+  const snap=(checkpoint=true)=>{if(!activity)return;const now=performance.now();if(!activity.paused)elapsed+=(now-segment)/1000;segment=now;activity.durationSeconds=elapsed;activity.distanceMeters=Math.round(st.dist);if(PRIVATE_SOURCE_QA||!checkpoint||activity.openCourseFinished)return;checkpointRide();};
   const format=(value,unit,digits=0)=>displayFormat().withUnit(value,unit,digits);
   const powerPeakCache = new WeakMap();
   function drawChart(a) {
@@ -14200,6 +14231,7 @@ let updateAutomaticRidePause=()=>{};
     renderPedalStartPrompt();
     companionRideEnded = false;
     chooseWindDirection();
+    activityOwner=window.vrideAccountUid??null;
     activity = {
       id: `ride-${Date.now()}`, startedAt: new Date().toISOString(),
       routeName: (FINITE_COURSE || QA_SELLA || SIM_ROUTE) ? real.name : COURSE === 'custom' ? (customSaved?.name || 'GPX route') : WORLD_TUESDAY ? 'Mountain of Death' : WORLD_ROUTE ? (selectedWorldItinerary()?.name || 'Tidefold Coast · World Map') : COURSE === 'leckhampton' ? 'Leckhampton Hill' : COURSE === 'live' ? `Terrain Profile Route · ${LIVE_PROFILES[liveProfileKey].name}` : TRACK_ROUTE ? '1 km Athletics Track' : 'Alpine Valley',
@@ -14355,12 +14387,24 @@ let updateAutomaticRidePause=()=>{};
     }
     const finalNativeEvidence=nativeEvidenceCapture.take(activity.id,save,segment);
     if (finalNativeEvidence) activity.nativeMeasurementExpected=true;
+    let saveFailed=false;
     if (save) {
-      activities.push(activity);
-      if (persistNativeWithOptionalTrace({activity,activities,persist})) renderActivityHistory();
-      else { activities.pop(); save = false; }
+      // Another tab or account sync may have added rides since this tab started.
+      const previous=[...activities];
+      try {
+        if(activityOwner!==(window.vrideAccountUid??null))throw Error('Account gewijzigd.');
+        const latest=readRideList(localStorage,ACTIVITY_KEY);
+        const merged=mergeRideLists([activity,...latest.filter(r=>r?.id!==activity.id)],localHistoryRows().filter(r=>r.legacy));
+        activities.splice(0,activities.length,...merged);
+        if (!persistNativeWithOptionalTrace({activity,activities,persist})) throw Error('Opslaan mislukt.');
+        renderActivityHistory();
+      } catch {
+        activities.splice(0,activities.length,...previous);
+        save=false; saveFailed=true;
+        if(!PRIVATE_SOURCE_QA)checkpointRide();
+      }
     }
-    if(!PRIVATE_SOURCE_QA){try { localStorage.removeItem(ACTIVE_KEY); } catch {}}
+    if(!PRIVATE_SOURCE_QA&&!saveFailed){try { removeCheckpoint(localStorage,activity.id); } catch {}}
     const done = activity;
     traceRide('ride-ended',{saved:save,elapsed:done.durationSeconds});
     activeLapStop = null; activity = null; virtualSaharaRecorder=null; window.icsaActivity = null; setLiveRideHudActive(false); window.vrideCompleteTimeTrial = null; companionRideEnded = true; stopPacerSession();
@@ -14376,7 +14420,7 @@ let updateAutomaticRidePause=()=>{};
     if(save&&finalNativeEvidence)evidenceQueue.retain(finalNativeEvidence);
     landing.classList.remove('hidden');setClean(false);updatePersonalizedGreetings();renderMetrics();showRouteDetails(selectedRoute);
     const nl=window.ICSA_I18N?.language==='nl';
-    $('rideFinishMessage').textContent=nl?(save?'Rit beëindigd en opgeslagen.':'Rit beëindigd zonder opslaan.'):(save?'Ride ended and saved.':'Ride ended without saving.');
+    $('rideFinishMessage').textContent=saveFailed?'Rit kon niet worden opgeslagen. Open Ritoverzicht voor TCX-export. Mogelijk staat er ook een tussenstand in vRide historie.':nl?(save?'Rit beëindigd en opgeslagen.':'Rit beëindigd zonder opslaan.'):(save?'Ride ended and saved.':'Ride ended without saving.');
     $('openLastRideResult').textContent=nl?'Ritoverzicht':'Ride summary';
     lastRideResultAction=()=>{showResult(done,save,false);$('rideFinishNotice').hidden=true;};
     $('rideFinishNotice').hidden=false;
@@ -14446,19 +14490,21 @@ let updateAutomaticRidePause=()=>{};
     return true;
   };
   $('closeActivityResults').onclick=()=>$('activityResultsDialog').close();
-  function tcx(a){const start=Date.parse(a.startedAt),points=(a.samples||[]).map(x=>`<Trackpoint><Time>${new Date(start+x.elapsed*1000).toISOString()}</Time><DistanceMeters>${Math.round(x.distanceMeters||0)}</DistanceMeters>${x.heartRate?`<HeartRateBpm><Value>${Math.round(x.heartRate)}</Value></HeartRateBpm>`:''}${x.cadence?`<Cadence>${Math.round(x.cadence)}</Cadence>`:''}<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>${Math.round(x.power||0)}</Watts></TPX></Extensions></Trackpoint>`).join('');return `<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking"><Id>${new Date(start).toISOString()}</Id><Lap StartTime="${new Date(start).toISOString()}"><TotalTimeSeconds>${Number(a.durationSeconds||0).toFixed(1)}</TotalTimeSeconds><DistanceMeters>${Math.round(a.distanceMeters||0)}</DistanceMeters><Track>${points}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`}
+  function tcx(a){const start=Date.parse(a.startedAt),points=(a.samples||[]).filter(x=>x&&x.elapsed!=null&&Number.isFinite(Number(x.elapsed))&&Number(x.elapsed)>=0&&Number.isFinite(+new Date(start+Number(x.elapsed)*1000))).map(x=>`<Trackpoint><Time>${new Date(start+x.elapsed*1000).toISOString()}</Time><DistanceMeters>${Math.round(x.distanceMeters||0)}</DistanceMeters>${x.heartRate?`<HeartRateBpm><Value>${Math.round(x.heartRate)}</Value></HeartRateBpm>`:''}${x.cadence?`<Cadence>${Math.round(x.cadence)}</Cadence>`:''}<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>${Math.round(x.power||0)}</Watts></TPX></Extensions></Trackpoint>`).join('');return `<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking"><Id>${new Date(start).toISOString()}</Id><Lap StartTime="${new Date(start).toISOString()}"><TotalTimeSeconds>${Number(a.durationSeconds||0).toFixed(1)}</TotalTimeSeconds><DistanceMeters>${Math.round(a.distanceMeters||0)}</DistanceMeters><Track>${points}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`}
   function gpx(a){const pts=a.gpxRoutePoints;if(!pts?.length)return null;const start=Date.parse(a.startedAt),distances=[0];for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i],rad=n=>n*Math.PI/180,dy=rad(q.lat-p.lat),dx=rad(q.lon-p.lon),h=Math.sin(dy/2)**2+Math.cos(rad(p.lat))*Math.cos(rad(q.lat))*Math.sin(dx/2)**2;distances.push(distances[i-1]+6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h)))}const routeDistance=distances.at(-1)||a.gpxRouteDistanceMeters||1;const at=distance=>{let d=a.gpxLoop?distance%routeDistance:Math.min(distance,routeDistance),i=1;while(i<distances.length-1&&distances[i]<d)i++;const p=pts[i-1],q=pts[i],span=distances[i]-distances[i-1],f=span?(d-distances[i-1])/span:0,hasEle=p.ele!=null&&q.ele!=null&&Number.isFinite(Number(p.ele))&&Number.isFinite(Number(q.ele));return {lat:p.lat+(q.lat-p.lat)*f,lon:p.lon+(q.lon-p.lon)*f,ele:hasEle?Number(p.ele)+(Number(q.ele)-Number(p.ele))*f:(p.ele??q.ele)}};const track=(a.samples||[]).map(x=>{const p=at(x.distanceMeters||0),elevation=p.ele!=null&&Number.isFinite(Number(p.ele))?`<ele>${Number(p.ele).toFixed(1)}</ele>`:'';return `<trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}">${elevation}<time>${new Date(start+x.elapsed*1000).toISOString()}</time><extensions><power>${Math.round(x.power||0)}</power>${x.heartRate?`<hr>${Math.round(x.heartRate)}</hr>`:''}${x.cadence?`<cad>${Math.round(x.cadence)}</cad>`:''}<speed>${(Number(x.speed||0)/3.6).toFixed(3)}</speed></extensions></trkpt>`}).join('');return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="ICSA cycling" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${String(a.routeName).replace(/[<>&]/g,'')}</name><time>${new Date(start).toISOString()}</time></metadata><trk><name>${String(a.routeName).replace(/[<>&]/g,'')}</name><type>cycling</type><trkseg>${track}</trkseg></trk></gpx>`}
   const dbOpen=()=>new Promise((resolve,reject)=>{const req=indexedDB.open('icsa-export-settings',1);req.onupgradeneeded=()=>req.result.createObjectStore('settings');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
   async function getFolder(){const db=await dbOpen();return new Promise(resolve=>{const tx=db.transaction('settings'),req=tx.objectStore('settings').get('folder');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null)})}
   async function setFolder(handle){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite');tx.objectStore('settings').put(handle,'folder');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
   const exportPrefs=()=>{try{return JSON.parse(localStorage.getItem('icsa-export-preferences')||'{"automatic":false}')}catch{return {automatic:false}}};
   function download(content,name,type){const url=URL.createObjectURL(new Blob([content],{type})),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-  async function saveFile(a,ext,content){const name=`ICSA-${new Date(a.startedAt).toISOString().slice(0,10)}-${a.routeName.replace(/[^a-z0-9-_]+/gi,'-').slice(0,40)}.${ext}`;let folder=null;try{folder=await getFolder()}catch{}if(folder){try{let permission=await folder.queryPermission({mode:'readwrite'});if(permission==='granted'){const file=await folder.getFileHandle(name,{create:true}),w=await file.createWritable();await w.write(content);await w.close();return `Saved ${name} to your chosen folder.`}}catch{}}download(content,name,ext==='tcx'?'application/vnd.garmin.tcx+xml':'application/gpx+xml');return `Downloaded ${name}.`}
+  async function saveFile(a,ext,content){const name=`vRide-${new Date(a.startedAt).toISOString().replace(/[:.]/g,'-')}-${String(a.routeName||'rit').replace(/[^a-z0-9-_]+/gi,'-').slice(0,40)}.${ext}`;let folder=null;try{folder=await getFolder()}catch{}if(folder){try{let permission=await folder.queryPermission({mode:'readwrite'});if(permission==='granted'){const file=await folder.getFileHandle(name,{create:true}),w=await file.createWritable();await w.write(content);await w.close();return `Saved ${name} to your chosen folder.`}}catch{}}download(content,name,ext==='tcx'?'application/vnd.garmin.tcx+xml':'application/gpx+xml');return `Downloaded ${name}.`}
   async function exportAuto(a){if(!canUploadRide(a)||!exportPrefs().automatic)return;const status=$('activitySaveStatus');try{status.textContent=await saveFile(a,'tcx',tcx(a));if(a.gpxRoutePoints?.length)status.textContent+=' '+await saveFile(a,'gpx',gpx(a))}catch{status.textContent='Automatic export failed; use the export buttons to download your activity.'}}
-  async function syncStrava(a) {
+  async function syncStrava(a,{onStatus=()=>{}}={}) {
     if(!canUploadRide(a))return;
     const button=$('syncStrava'), status=$('stravaSyncStatus'), isCurrent=()=>activityResult?.id===a.id;
-    if (isCurrent()) { button.disabled=true; status.textContent='Uploading to Strava…'; }
+    const report=message=>{if(isCurrent())status.textContent=message;onStatus(message);};
+    if (isCurrent()) button.disabled=true;
+    report('Upload naar Strava gestart.');
     try {
       const owner=window.vrideAccountUid,prefs=exportPrefs(),payload=stravaSaharaPayload(a,tcx(a),{owner,prefs});
       const mapUnavailable=virtualMapAllowed(prefs,owner)&&nativeVirtualRide(a)&&!payload.virtualRoute;
@@ -14470,13 +14516,13 @@ let updateAutomaticRidePause=()=>{};
       const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       let result=await response.json(); if(!response.ok) throw new Error(result.error || 'Upload failed');
       for(let attempt=0; attempt<10 && result.uploadId && !result.activityId && !result.error; attempt++) {
-        if(isCurrent()) status.textContent='Strava is processing the ride…';
+        report('Strava verwerkt de rit.');
         await new Promise(resolve=>setTimeout(resolve,2000));
         const check=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/upload-status?id='+encodeURIComponent(a.id));
         result=await check.json(); if(!check.ok) throw new Error(result.error || 'Could not check upload');
       }
-      if(isCurrent()) status.textContent=result.error ? `Strava: ${result.error}` : result.activityId ? (mapUnavailable?'Ride uploaded to Strava without a map: a complete virtual route trace is unavailable.':'Ride uploaded to Strava.') : result.uploadId ? 'Strava is still processing. Use Upload to Strava to check again.' : result.status === 'unknown' ? 'Upload status unknown; check Strava before trying again.' : 'Upload is being submitted.';
-    } catch(error) { if(isCurrent()) status.textContent=`Strava: ${error.message}`; }
+      report(result.error ? `Strava: ${result.error}` : result.activityId ? (mapUnavailable?'Ride uploaded to Strava without a map: a complete virtual route trace is unavailable.':'Ride uploaded to Strava.') : result.uploadId ? 'Strava is still processing. Use Upload to Strava to check again.' : result.status === 'unknown' ? 'Upload status unknown; check Strava before trying again.' : 'Upload wordt verstuurd.');
+    } catch(error) { report(`Strava: ${error.message}`); }
     finally { if(isCurrent()) button.disabled=false; }
   }
   $('syncStrava').onclick=()=>{ if(!PRIVATE_SOURCE_QA&&activityResult){if(canUploadRide(activityResult))syncStrava(activityResult);} };
@@ -14494,6 +14540,7 @@ let updateAutomaticRidePause=()=>{};
     renderMetrics();
     showRouteDetails(selectedRoute);
     if(analysisResultOpen){analysisResultOpen=false;void openAnalysisWorkspace({preserve:true});}
+    else if(vrideHistoryReturn){vrideHistoryReturn=false;vrideHistory.open();}
     else if(historyResultOpen){historyResultOpen=false;historyUI.open();stravaHistoryImport.backgroundCheck();}
     else if(readAtlasStandalone(location.search)?.id===selectedAtlasStandalone) openWorldMapDialog().catch(error=>console.warn('Could not reopen the route atlas.',error));
   });
@@ -14505,7 +14552,7 @@ let updateAutomaticRidePause=()=>{};
   window.addEventListener('vride-cloud-status',refreshVirtualMapPreference);refreshVirtualMapPreference();
   $('autoSyncStrava').checked=!!prefs.stravaAutomatic;$('autoSyncStrava').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),stravaAutomatic:e.target.checked}));};$('autoExportActivities').checked=!!prefs.automatic;$('autoExportActivities').onchange=e=>{localStorage.setItem('icsa-export-preferences',JSON.stringify({...exportPrefs(),automatic:e.target.checked}));};
   getFolder().then(handle=>{if(handle)$('exportFolderStatus').textContent=`Export folder selected: ${handle.name} (permission may need renewal)`}).catch(()=>{});
-  setInterval(()=>{if(!activity||activity.openCourseFinished)return;const checkpointAt=performance.now();snap();if(!activity.paused){const now=performance.now(),running=elapsed+(now-segment)/1000;activity.samples=telemetry.samples.filter((_,i)=>i%5===0).slice(-2500).map(x=>({elapsed:Math.max(0,Math.round(x.elapsed||0)),distanceMeters:Math.round(x.distanceMeters||0),power:x.power,speed:x.speed,cadence:x.cadence,heartRate:x.heartRate,grade:x.grade,}));activity.durationSeconds=running;if(!PRIVATE_SOURCE_QA){try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(activity))}catch{}}framePacing.snapshot(checkpointAt,performance.now());}},5000);
+  setInterval(()=>{if(!activity||activity.openCourseFinished)return;const checkpointAt=performance.now();snap(false);if(!activity.paused){const now=performance.now(),running=elapsed+(now-segment)/1000;activity.samples=telemetry.samples.filter((_,i)=>i%5===0).slice(-2500).map(x=>({elapsed:Math.max(0,Math.round(x.elapsed||0)),distanceMeters:Math.round(x.distanceMeters||0),power:x.power,speed:x.speed,cadence:x.cadence,heartRate:x.heartRate,grade:x.grade,}));activity.durationSeconds=running;}if(!PRIVATE_SOURCE_QA)checkpointRide();framePacing.snapshot(checkpointAt,performance.now());},5000);
   addEventListener('pagehide',snap);
   window.icsaElapsed=()=>elapsed+(activity&&!activity.paused?(performance.now()-segment)/1000:0);
   window.vrideCompanionGetSnapshot = () => {
@@ -14543,7 +14590,7 @@ let updateAutomaticRidePause=()=>{};
   };
   const historyT = (source,values={}) => window.ICSA_I18N?.t(source,values) || source.replace(/\{(\w+)\}/g,(_,key)=>values[key] ?? '');
   let historyOpenedFor = null;
-  let historyResultOpen = false;
+  let historyResultOpen = false, vrideHistoryReturn=false;
   let analysisWorkspace=null,analysisResultOpen=false,analysisHistoryReturn=false,trainingInsightsSource=null;
   async function getTrainingInsightsSource(){
     if(PRIVATE_SOURCE_QA||testTrainerEnabled)return null;
@@ -14582,6 +14629,17 @@ let updateAutomaticRidePause=()=>{};
   async function deleteHistoryRide(id,selectedRide) {
     const uid=window.vrideAccountUid ?? null;
     if(activity || uid!==historyOpenedFor || !selectedRide || selectedRide.id!==id) return 'Could not remove this ride.';
+    // A ride visible only in the account must be merged with the latest account
+    // snapshot before using the normal confirmed deletion path.
+    if(!selectedRide.archiveStored&&((selectedRide.vrideHistorySelected&&uid)||(!read(ACTIVITY_KEY).some(r=>r?.id===id)&&!read(LEGACY_KEY).some(r=>('legacy-'+r?.t)===id)))){
+      if(!uid||!window.vrideFirebaseAuth?.getOwnerRideHistory)return 'Accountkopie niet beschikbaar. Er is niets verwijderd.';
+      try{
+        const cloud=await window.vrideFirebaseAuth.getOwnerRideHistory(uid);
+        if(uid!==window.vrideAccountUid||(!cloud.some(r=>r?.id===id)&&!read(ACTIVITY_KEY).some(r=>r?.id===id)&&!read(LEGACY_KEY).some(r=>('legacy-'+r?.t)===id)))return 'Accountkopie gewijzigd. Er is niets verwijderd.';
+        const local=readRideList(localStorage,ACTIVITY_KEY);
+        localStorage.setItem(ACTIVITY_KEY,JSON.stringify(mergeRideLists(local,cloud)));
+      }catch{return 'Accountkopie kon niet veilig worden samengevoegd. Er is niets verwijderd.';}
+    }
     const archived=selectedRide.archiveStored||selectedRide.archiveDeletedPending;
     if(archived){
       try{await archiveHistory.deleteRide(id,uid);archiveHistory.markPendingCleanup(selectedRide);void stravaMapFeed.refreshArchive();}catch{return 'Account archive deletion could not be confirmed. Retry safely.';}
@@ -14627,6 +14685,31 @@ let updateAutomaticRidePause=()=>{};
     archiveYears:()=>PRIVATE_SOURCE_QA?[]:archiveHistory.supportedYears(),loadArchiveYears:years=>PRIVATE_SOURCE_QA?Promise.resolve([]):archiveHistory.loadYears(years),
     deleteRide:deleteHistoryRide,display:displayFormat,t:historyT,language:()=>window.ICSA_I18N?.language || 'en',
     onCount:count=>$('recentRideCount').textContent=Math.max(count,landingRideCount())});
+  const vrideHistory=mountVrideHistory({
+    dialog:$('vrideHistoryDialog'),getLocal:localHistoryRows,getOwner:()=>window.vrideAccountUid??null,
+    getCheckpoints:()=>{try{return readCheckpoints(localStorage);}catch{return [];}},
+    canOpen:()=>!PRIVATE_SOURCE_QA&&!activity,
+    getCloud:uid=>{if(!window.vrideFirebaseAuth?.getOwnerRideHistory)throw Error('Accountkopie niet beschikbaar.');return window.vrideFirebaseAuth.getOwnerRideHistory(uid);},
+    details:ride=>{ $('vrideHistoryDialog').close();vrideHistoryReturn=true;landing.classList.add('hidden');showResult(ride,true,false); },
+    exportTcx:async ride=>{await saveFile(ride,'tcx',tcx(ride));return 'TCX opgeslagen of gedownload.';},
+    sync:(ride,status)=>syncStrava(ride,{onStatus:status}),
+    recover:async ride=>{
+      if(activity)throw Error('Beëindig eerst de actieve rit.');
+      const entry=readCheckpoints(localStorage).find(e=>e.ride.id===ride.id);
+      if(!entry)throw Error('Deze tussenstand is niet meer beschikbaar.');
+      if(checkpointIsRecent(entry))throw Error('Deze rit wordt mogelijk nog in een ander tabblad bijgewerkt. Wacht 20 seconden en probeer opnieuw.');
+      ride=entry.ride;
+      saveRide(localStorage,{...ride,recoveredCheckpoint:true});
+      removeCheckpoint(localStorage,ride.id);refreshHistoryRows();renderActivityHistory();
+      if(window.vrideFlushCloudStorage)void window.vrideFlushCloudStorage([ACTIVITY_KEY]).catch(()=>{});
+    },
+    remove:(ride,button,feedback)=>{
+      historyOpenedFor=window.vrideAccountUid??null;
+      historyUI.askDelete({...ride,vrideHistorySelected:true},button,message=>{void vrideHistory.afterDelete(message);});
+    }
+  });
+  document.addEventListener('click',event=>{if(event.target.closest('[data-vride-open-history]'))vrideHistory.open();});
+  window.addEventListener('vride-auth-state-changing',()=>{vrideHistory.close();vrideHistoryReturn=false;});
   // Landing "Saved rides" count: local vRide rides plus the owner's durable archive
   // (own exports and Strava sync), counted server-side without downloading rides.
   var archiveCounts=null,archiveCountGen=0,archiveCountTimer=0,archiveCountInFlight=null,archiveCountDirty=false;

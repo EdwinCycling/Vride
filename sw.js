@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v465';
+const CACHE = 'icsa-shell-v466';
 const SHELL = [
   '/assets/fjord-circuit-view.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
@@ -33,7 +33,7 @@ const SHELL = [
   '/assets/scenic-loops/basalt.glb',
   '/assets/scenic-loops/sandrock.glb',
   '/assets/scenic-loops/torii.glb',
-  '/assets/route-library-data.mjs?v=18', '/assets/route-library.mjs?v=29',
+  '/assets/route-library-data.mjs?v=18', '/assets/route-library.mjs?v=30',
   '/assets/route-catalogue-loader.mjs?v=1', '/assets/route-catalogue-worker.mjs?v=1', '/assets/prepared-route-catalogue.mjs?v=1', '/assets/catalogue-eta.mjs?v=1', '/assets/route-eta-worker.mjs?v=1',
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
@@ -752,7 +752,7 @@ const SHELL = [
   '/assets/world-mountain-catalogue.mjs?v=2',
   '/assets/simulated-route-catalogue.mjs?v=2',
   '/assets/simulated-routes.mjs?v=5',
-  '/assets/route-library.mjs?v=29',
+  '/assets/route-library.mjs?v=30',
   '/assets/route-library-data.mjs?v=18',
   '/assets/time-trial-support.mjs?v=1',
   '/assets/route-library.css?v=14',
@@ -784,7 +784,7 @@ const CORE_SHELL = [
   '/index.html', '/ride.html', '/account.html', '/remote.html', '/manifest.webmanifest',
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=36', '/locales.json?v=43',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
-  '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=29', '/assets/route-library-data.mjs?v=18',
+  '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=30', '/assets/route-library-data.mjs?v=18',
   '/assets/ride-hud-layout.css?v=13', '/assets/ride-hud-layout.js?v=8',
   '/assets/prepared-route-catalogue.mjs?v=1', '/assets/route-catalogue-loader.mjs?v=1',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
