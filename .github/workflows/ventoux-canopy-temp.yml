@@ -1,0 +1,50 @@
+name: Derive Ventoux vegetation heights
+on:
+  push:
+    branches: [feature/ventoux-ortho-hd-temp-20261228]
+    paths: ['.github/workflows/ventoux-canopy-temp.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        start: [0, 13, 26, 39, 52, 65, 78, 91, 104, 117, 130, 143, 156]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy<3' 'rasterio<2' 'pyproj<4'
+      - run: python tools/ventoux/import_canopy.py --compiled assets/ventoux-runtime/compiled/compiled.json --output "$RUNNER_TEMP/part" --start ${{ matrix.start }} --limit 13
+      - uses: actions/upload-artifact@v4
+        with:
+          name: canopy-${{ matrix.start }}
+          path: ${{ runner.temp }}/part
+          retention-days: 1
+  assemble:
+    needs: batch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy<3' 'rasterio<2' 'pyproj<4'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: canopy-*
+          path: ${{ runner.temp }}/parts
+      - run: python tools/ventoux/import_canopy.py --compiled assets/ventoux-runtime/compiled/compiled.json --parts "$RUNNER_TEMP/parts" --output assets/ventoux-runtime/canopy.json
+      - name: Save validated vegetation inventory
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- assets/ventoux-runtime/canopy.json
+          git commit -m "Save IGN vegetation height candidates"
+          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
