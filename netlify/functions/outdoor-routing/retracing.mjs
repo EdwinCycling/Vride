@@ -57,7 +57,7 @@ export function analyseRouteRetracing(coordinates){
   // Bound work when a route repeatedly circles the same junction.
   if(bucket.length<20){bucket.push({a,b,ux,uy,s:(a.s+b.s)/2});grid.set(key,bucket);}
  }
- const spurs=runs.filter(r=>r.meters>=16).map(r=>({turn:r.turn,meters:Math.round(r.meters)}));
+ const spurs=runs.filter(r=>r.meters>=16).map(r=>({turn:r.turn,base:toCoordinate(samples[r.last]),meters:Math.round(r.meters)}));
  return {retracedMeters:spurs.reduce((n,r)=>n+r.meters,0),longestMeters:Math.max(0,...spurs.map(r=>r.meters)),
   spurCount:spurs.length,spurs:spurs.sort((a,b)=>b.meters-a.meters).slice(0,8)};
 }

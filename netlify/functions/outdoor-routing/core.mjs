@@ -58,21 +58,25 @@ function bearingTo(a,b){
  const rad=Math.PI/180,lat1=a[1]*rad,lat2=b[1]*rad,dl=(b[0]-a[0])*rad;
  return (Math.atan2(Math.sin(dl)*Math.cos(lat2),Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dl))/rad+360)%360;
 }
-function moveWaypointFromSpur(points,analysis,variant){
+function moveWaypointFromSpur(points,analysis){
+ const next=points.map(p=>p.slice()),moved=new Set();
  for(const spur of analysis.spurs){
   let index=-1,nearest=Infinity;
   for(let i=1;i<points.length-1;i++){const d=distanceMeters(points[i],spur.turn);if(d<nearest){nearest=d;index=i;}}
-  if(index<0||nearest>1500)continue;
-  const other=index===1?points[2]:points[1];
-  const shift=Math.min(1.2,Math.max(.3,(spur.meters+200)/1000));
-  const next=points.map(p=>p.slice());
-  next[index]=destination(points[index],shift,bearingTo(points[index],other)+(variant%2===0?25:-25));
-  return next;
+  if(index<0||nearest>1500||moved.has(index)||!spur.base)continue;
+  // The end of the retraced stretch is on the routed road at the junction.
+  if(distanceMeters(points[index],spur.base)<100)continue;
+  if(next.some((p,i)=>i!==index&&distanceMeters(p,spur.base)<100))continue;
+  next[index]=spur.base.slice();moved.add(index);
  }
- return null;
+ return moved.size?next:null;
+}
+function scaleWaypoints(points,factor){
+ const start=points[0],scale=Math.max(.65,Math.min(1.45,factor));
+ return [start.slice(),...points.slice(1,-1).map(p=>destination(start,distanceMeters(start,p)/1000*scale,bearingTo(start,p))),start.slice()];
 }
 function loopScore(route,target){
- return Math.abs(route.distanceKm-target)/target+Math.min(.5,route.retracedMeters/1000*.12)+Math.min(.15,route.spurCount*.02);
+ return Math.abs(route.distanceKm-target)/target+Math.min(.65,route.retracedMeters/1000*.18)+Math.min(.12,route.spurCount*.015);
 }
 /** Only explicit map selections are sent to the configured router. History stays in the browser. */
 export async function calculateOutdoorRoutes(raw,{fetchImpl=fetch,apiKey='',signal,now=Date.now}={}){
@@ -97,23 +101,23 @@ export async function calculateOutdoorRoutes(raw,{fetchImpl=fetch,apiKey='',sign
   routes.push(await calculate(req.points));
  }else{
   const plans=[];
-  for(let variant=0;variant<4;variant++){
-   const direction=req.wind==='any'||wind===null?bearing+variant*85:bearing+(variant>1?(variant===2?18:-18):0);
-   plans.push({points:loopWaypoints(req.points[0],req.targetKm,direction,variant),direction,variant,km:req.targetKm,adjustable:true});
+  const directions=req.wind==='any'||wind===null?[0,80,-80,155,-155]:[0,25,-25,45,-45];
+  for(let variant=0;variant<directions.length;variant++){
+   const direction=bearing+directions[variant];
+   plans.push({points:loopWaypoints(req.points[0],req.targetKm,direction,variant),canMove:true,canScale:true});
   }
-  while(plans.length&&attempts<4&&now()-startTime<21000){
+  while(plans.length&&attempts<5&&now()-startTime<21000){
    const plan=plans.shift();
    try{
     const candidate=await calculate(plan.points);
     const duplicate=routes.findIndex(r=>sameRoute(r,candidate));
     if(duplicate<0)routes.push(candidate);
     else if(loopScore(candidate,req.targetKm)<loopScore(routes[duplicate],req.targetKm))routes[duplicate]=candidate;
-    if(plan.adjustable&&candidate.spurCount){
-     const points=moveWaypointFromSpur(plan.points,candidate.retracing,plan.variant);
-     if(points)plans.unshift({...plan,points,adjustable:false});
-    }else if(plan.adjustable&&Math.abs(candidate.distanceKm-req.targetKm)>req.targetKm*.18){
-     const km=plan.km*Math.max(.65,Math.min(1.45,req.targetKm/candidate.distanceKm));
-     plans.unshift({...plan,km,points:loopWaypoints(req.points[0],km,plan.direction,plan.variant),adjustable:false});
+    let moved=null;
+    if(plan.canMove&&candidate.spurCount)moved=moveWaypointFromSpur(plan.points,candidate.retracing);
+    if(moved)plans.unshift({...plan,points:moved,canMove:false});
+    else if(plan.canScale&&Math.abs(candidate.distanceKm-req.targetKm)>req.targetKm*.12){
+     plans.unshift({points:scaleWaypoints(plan.points,req.targetKm/candidate.distanceKm),canMove:false,canScale:false});
     }
     if(routes.filter(r=>!r.spurCount&&Math.abs(r.distanceKm-req.targetKm)<=req.targetKm*.18).length>=2)break;
    }catch(e){lastError=e;if(e.rateLimited)break;}

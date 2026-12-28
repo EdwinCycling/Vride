@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {analyseRouteRetracing} from '../outdoor-routing/retracing.mjs';
 import {calculateOutdoorRoutes} from '../outdoor-routing/core.mjs';
-import {destination} from '../../../assets/outdoor-routing-model.mjs';
+import {destination,distanceMeters} from '../../../assets/outdoor-routing-model.mjs';
 
 const origin=[4.4,52.07],earth=6371008.8,rad=Math.PI/180;
 const xy=(x,y)=>[origin[0]+x/(earth*rad*Math.cos(origin[1]*rad)),origin[1]+y/(earth*rad)];
@@ -29,19 +29,36 @@ test('handles a spur across the antimeridian and repeated points',()=>{
 });
 
 test('retries a loop with a shifted generated waypoint and prefers the cleaner route',async()=>{
- const calls=[];
+ const calls=[];let base;
  const fetchImpl=async url=>{
   const points=new URL(url).searchParams.get('lonlats').split('|').map(p=>p.split(',').map(Number));
   calls.push(points);
-  const coordinates=calls.length===1?[points[0],points[1],destination(points[1],.45,80),points[1],points[2],points[3]]:points;
+  if(calls.length===1)base=destination(points[1],.45,260);
+  const coordinates=calls.length===1?[points[0],base,points[1],base,points[2],points[3]]:points;
   return Response.json({type:'Feature',geometry:{type:'LineString',coordinates}});
  };
  const result=await calculateOutdoorRoutes({mode:'loop',points:[origin],profile:'road',avoidFerries:true,
   speedKmh:25,sendToRouter:true,targetKm:50,wind:'any'},{fetchImpl});
- assert.ok(calls.length>=2&&calls.length<=4);
- assert.ok(Math.abs(calls[0][1][0]-calls[1][1][0])>1e-5||Math.abs(calls[0][1][1]-calls[1][1][1])>1e-5);
+ assert.ok(calls.length>=2&&calls.length<=5);
+ assert.ok(distanceMeters(calls[0][1],calls[1][1])>300);
+ assert.ok(distanceMeters(calls[1][1],base)<100);
  assert.ok(result.routes.length>0&&result.routes.every(r=>r.retracedMeters===0),JSON.stringify(result.routes.map(r=>r.retracedMeters)));
  assert.ok(result.routes.every(r=>!('retracing' in r)));
+});
+
+test('corrects the target distance when a routed loop is longer than expected',async()=>{
+ const calls=[];
+ const fetchImpl=async url=>{
+  const points=new URL(url).searchParams.get('lonlats').split('|').map(p=>p.split(',').map(Number));
+  calls.push(points);
+  const coordinates=calls.length===1?[points[0],destination(points[0],38,180),...points.slice(1)]:points;
+  return Response.json({type:'Feature',geometry:{type:'LineString',coordinates}});
+ };
+ await calculateOutdoorRoutes({mode:'loop',points:[origin],profile:'road',avoidFerries:true,
+  speedKmh:25,sendToRouter:true,targetKm:50,wind:'any'},{fetchImpl});
+ assert.ok(calls.length>=2&&calls.length<=5);
+ const before=distanceMeters(origin,calls[0][1]),after=distanceMeters(origin,calls[1][1]);
+ assert.ok(after<before*.9&&after>=before*.64);
 });
 
 test('keeps explicit via points and reports unavoidable retracing',async()=>{
