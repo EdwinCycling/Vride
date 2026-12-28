@@ -1,0 +1,104 @@
+# Mont Ventoux voor Vride
+
+De uitgewerkte kandidaat staat op de afzonderlijke Ventoux-branch. De vrijgave naar main volgt de beeldcontrole met grens 7. Zie de controlepunten onderaan voor de actuele beoordeling.
+
+## Gebied en routes
+
+De drie beklimmingen volgen het wegennet van Bédoin, Malaucène en Sault. De routes verbinden de top met de dorpen en gebruiken de dalwegen voor gesloten lussen. De rijrichting volgt de beschikbare OSM-toegangsgegevens. De virtuele wereldverbinding loopt vanaf het bestaande knooppunt bij Pienza en sluit aan op Bédoin. De lengte en ligging van die verbinding zijn voor Vride ontworpen.
+
+| Route | Afstand | Netto stijging | Vride-categorie |
+| --- | ---: | ---: | --- |
+| Bédoin omhoog | 21,5 km | 1.585 m | HC |
+| Malaucène omhoog | 21,0 km | 1.560 m | HC |
+| Sault omhoog | 25,5 km | 1.131 m | HC |
+| Bédoin – Malaucène | 54,1 km | gesloten lus | — |
+| Bédoin – Sault | 77,2 km | gesloten lus | — |
+| Sault – Malaucène | 88,3 km | gesloten lus | — |
+| Drie beklimmingen | 186,2 km | gesloten lus | — |
+
+De afstanden hangen af van de gekozen toegangswegen en verschillen licht per rijrichting. De categorie volgt de bestaande Vride-formule voor virtuele klimmen. Het is geen officiële wedstrijdindeling. De cumulatieve stijging van de drievoudige ronde is circa 5.658 m volgens het afgevlakte rijprofiel. Controleer seizoensafsluitingen voor gebruik op de openbare weg.
+
+## Hoogte en beelden
+
+Voor de verre horizon is aanvullend een echt SRTM-grid van 200 m verwerkt tot circa 95 km rond de routes. Het raster heeft 96,28% dekking binnen zijn rechthoek. Ontbrekende waarden blijven leeg. De EGM96-hoogtes worden uitsluitend voor de achtergrond gebruikt. De renderer past voorbij de lokale context een benadering voor aardkromming toe.
+
+De officiële IGN LiDAR HD MNT-download is voltooid voor alle 169 tegels van 1 km² binnen de geplande corridor van 500 m. De bronrasters hebben een resolutie van 0,5 m in Lambert-93. Voor de weergave zijn ze naar een raster van 5 m afgeleid. De hoogtemonsters langs de weg komen uit de bronrasters. Het gemeten en afgevlakte profiel zijn afzonderlijk opgeslagen.
+
+Voor dezelfde 169 tegels zijn IGN BD ORTHO-beelden opgehaald en gecontroleerd. De beeldtegels worden met fijn materiaal dichtbij de rijder gemengd. De bron is Licence Ouverte 2.0. De verre achtergrond gebruikt een volledig dekkend Mapzen Terrain Tiles-contextgrid van 100 m via AWS. Deze achtergrond heeft EGM96 als verticale referentie. Er is geen geodetische omzetting toegepast. Hij bepaalt geen rijhoogte of klimcategorie.
+
+Het manifest van `assets/ventoux-runtime` bevat controlesommen van de afgeleide bestanden. De ruwe rasters blijven buiten de openbare build. De bronvermelding en het ODbL-bronaanbod staan in `assets/ventoux-runtime/NOTICE.md` en `source.json`.
+
+## Omgeving en herkenningspunten
+
+De [foto van Chalet Reynard uit 2018](https://commons.wikimedia.org/wiki/File:2018-05-25_Chalet_Reynard.jpg) van sdo216 is gebruikt als vormreferentie voor de eigen glazen voorgevel, luifel en terras. De foto is niet meegeleverd. De vorm en de terrasplaatsing blijven deels geïnterpreteerd.
+
+Een eigen 3D-model van de D974-mijlpaal met opschrift 26 en 1.077 m gebruikt [de foto van Marianne Casamance](https://commons.wikimedia.org/wiki/File:Borne_kilom%C3%A9trique_D974_-_10_km_Sommet.jpg) als vormreferentie. De foto is CC BY-SA 4.0 en wordt niet meegeleverd. De precieze positie en zijde van de weg zijn benaderd.
+
+De 4.277 gebouwcontouren en de bos-, wijngaard-, akker-, struik- en kalksteengebieden komen uit de OSM-extractie van Provence-Alpes-Côte d'Azur. De IGN BD TOPO-koppeling leverde 3.310 overeenkomsten en 3.278 gemeten goothoogtes. De dakstijging is waar mogelijk uit IGN-hoogtes afgeleid. Overige hoogtes komen uit tags of schattingen. Dakvormen, gevels, luiken, terrassen en straatmeubilair zijn deels geïnterpreteerd. Genoemde hotels en restaurants gebruiken hun gemapte contour en naam. De afwerking vraagt controle met rechtmatig beschikbare referentiebeelden.
+
+Het zendmastmodel is in Blender gemaakt voor de gemapte locatie. De opgegeven totale hoogte is 69 m. De architectuur en instrumenten zijn benaderingen op basis van openbare TDF- en Infoclimat-informatie. De historische observatiepost is een afzonderlijk gemapt gebouw. Actuele meetinstrumenten bevinden zich op de communicatietoren.
+
+De toerismecoördinaat van [Chalet Reynard](https://www.provenceguide.com/restaurants/mont-ventoux/restaurant-le-chalet-reynard/provence-4603538-1.html) valt binnen OSM-voetafdruk 83906092. Het model toont de naam bij deze contour. Voor [Saint-Pierre in Bédoin](https://www.bedoin-mont-ventoux.fr/vie-locale/bedoin/sites-et-monuments/leglise-paroissiale-saint-pierre.html) zijn de pilasters, kroonlijst en het ijzeren campanile geïnterpreteerd. Sainte-Croix gebruikt de afzonderlijke gemapte contour. De gevels, aanzichten en details blijven benaderingen.
+
+De scène gebruikt bestaande Vride-boom- en diermodellen. Plaatsing volgt gemapte habitats, hoogte en afstand tot de weg. Dieren en ongemeten details zijn illustratief. De OSM-wegwanden volgen de gemapte lijnen. Niet-gemeten wandhoogtes zijn geschat. CC0-materiaalkaarten van Poly Haven geven kalksteenslag, bosgrond, muren en asfalt lokaal detail. De herkomst staat in `assets/ventoux-runtime/textures/manifest.json`.
+
+## Reproduceerbaarheid
+
+Gebruik Python met numpy, rasterio, pyproj en shapely. Kies voor elke uitvoer een nieuwe map buiten de openbare build.
+
+```powershell
+python tools/ventoux/download_context.py --source assets/ventoux-study/source.json --destination C:\Data\Ventoux\horizon-src --buffer 95000
+$inputs = @(Get-ChildItem C:\Data\Ventoux\horizon-src -Filter '*.hgt.gz' | ForEach-Object { '--input'; $_.FullName })
+python tools/ventoux/compile_context.py --source assets/ventoux-study/source.json @inputs --output C:\Data\Ventoux\horizon --buffer 95000 --step 200
+python tools/ventoux/download_lidar.py --plan assets/ventoux-study/tile-plan.json --destination C:\Data\Ventoux\IGN --batch-size 5 --pause 15 --delay 1 --retries 3
+python tools/ventoux/audit_lidar.py --source assets/ventoux-study/source.json --tiles C:\Data\Ventoux\IGN --output C:\Data\Ventoux\audit.json
+python tools/ventoux/import_lidar.py --source assets/ventoux-study/source.json --plan C:\Data\Ventoux\tile-plan.json --tiles C:\Data\Ventoux\IGN --output C:\Data\Ventoux\compiled --step 5
+python tools/ventoux/download_ortho.py --plan assets/ventoux-study/tile-plan.json --destination C:\Data\Ventoux\ortho
+python tools/ventoux/download_context.py --source assets/ventoux-study/source.json --destination C:\Data\Ventoux\context
+python tools/ventoux/compile_context.py --source assets/ventoux-study/source.json --input C:\Data\Ventoux\context\N43E004.hgt.gz --input C:\Data\Ventoux\context\N43E005.hgt.gz --input C:\Data\Ventoux\context\N44E004.hgt.gz --input C:\Data\Ventoux\context\N44E005.hgt.gz --output C:\Data\Ventoux\context-compiled --require-full
+python tools/ventoux/enrich_bdtopo.py --source assets/ventoux-study/source.json --output C:\Data\Ventoux\building-survey.json --workers 3 --pause 0.3
+python tools/ventoux/download_materials.py --output C:\Data\Ventoux\materials
+python tools/ventoux/package_runtime.py --horizon C:\Data\Ventoux\horizon --study assets/ventoux-study --compiled C:\Data\Ventoux\compiled --context C:\Data\Ventoux\context-compiled --ortho C:\Data\Ventoux\ortho --materials C:\Data\Ventoux\materials --output C:\Data\Ventoux\runtime-review
+```
+
+Controleer de actuele argumenten met `--help`. De downloader hervat gecontroleerde tegels na een onderbreking. Controleer het gebouwrapport en neem het beoordeelde bestand over als `assets/ventoux-study/building-survey.json` voordat de runtime wordt verpakt. De uiteindelijke uitvoer wordt pas na review in de runtime opgenomen.
+
+```powershell
+node --test assets/ventoux-study/architecture.test.mjs assets/ventoux-study/road-curve.test.mjs assets/ventoux-study/road-markers.test.mjs assets/ventoux-study/study.test.mjs assets/ventoux-study/context.test.mjs assets/ventoux-study/terrain-style.test.mjs
+python -m unittest discover -s tools/ventoux -p 'test_*.py'
+node tools/ventoux/verify_runtime.mjs
+node tools/build-netlify.cjs
+```
+
+## Controlepunten
+
+Beoordeel de top en het uitzicht, het bos, Chalet Reynard en de drie dorpen in beide richtingen. Controleer de echte rijhoogte, afdalingsrichting, bochtremmen, routekeuze, klimaat, trainer en hervatten in de gedeelde Vride-rit. Leg screenshots en prestaties vast. Controleer zichtbare verschillen met echte gevels, bebording, rotsen en de horizon. De visuele vrijgavegrens is 7, met 10 als streefbeeld. Volledige brondekking levert op zichzelf geen beeldscore op.
+
+Voor volgende routes geldt de [algemene landschapsblauwdruk](route-landscape-blueprint.md).
+
+## Beoordeling van 28 december 2026
+
+De technische kandidaat heeft versie `1.20261228.62` en is gebaseerd op main
+`4e7ca6c`. De kandidaat staat op
+[`feature/ventoux-lidar-candidate-20261228`](https://github.com/EdwinCycling/Vride/tree/feature/ventoux-lidar-candidate-20261228).
+De visuele beoordeling is voorlopig **6/10**. De afgesproken vrijgavegrens is 7.
+De routecode blijft daarom buiten main. De technische controles en het beeld
+vragen afzonderlijke beoordeling.
+
+- Alle 169 LiDAR- en orthofototegels zijn gecontroleerd. De 0,5 m bronrasters
+  blijven lokaal, de runtime gebruikt het afgeleide terrein en rijprofiel.
+- De geautomatiseerde JavaScript- en Python-tests, de runtimecontrole en de
+  openbare Netlify-build zijn geslaagd. In Chrome startte de gebouwde rit met
+  een testtrainer en verscheen de Ventoux-scène. Een fysieke trainer en alle
+  volledige rondes zijn nog niet in een echte sessie gecontroleerd.
+- De foto van Chalet Reynard toont een glazen gevel en een terras. Het
+  aangrenzende vlak 83907060 is als open terras geïnterpreteerd. De maatvoering
+  van de gevel en het terras is deels geschat. De laatste beelden tonen een
+  te regelmatige gevel en beperkte diepte in het kale terrein.
+- Het bos heeft zichtbare herhaling van boomvormen. Gebouwgevels en muren
+  missen plaatselijke variatie. Verbeter deze punten en vergelijk de beelden
+  opnieuw vanaf vaste standpunten. Controleer ook dat begroeiing en gebouwen
+  nergens zweven en dat de top in beide richtingen herkenbaar blijft.
+- De wereldverbinding is ontworpen voor Vride. De aansluitingen zijn met
+  synthetische gegevens getest. De verbinding heeft geen gemeten geografische
+  route of echte hoogteprofiel.

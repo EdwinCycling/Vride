@@ -31,3 +31,7 @@ Bij wijzigingen aan de app volgt de versieprocedure uit `AGENTS.md`. Voer voor e
 Test de routekeuze en een rit in de browser. Controleer bij wereldroutes de relevante kruisingen, hoogte en camera tijdens het rijden. Noteer wat op een simulator is getest en wat nog een echte trainer of ingelogd account vereist. De eerdere Netlify-preview gaf bij Strava-status en detailtoestemming een 503. Verifieer die endpoints opnieuw in de actuele omgeving voordat je werking op de preview claimt.
 
 Lever een overzichtelijke commit op een eigen branch op. Vermeld de gewijzigde bestanden, tests, resterende beperkingen en eventuele conflicten in de overdracht. Publiceer of merge naar productie alleen met de daarvoor gegeven toestemming.
+
+## Landschappen en nieuwe routes
+
+Gebruik de [landschapsblauwdruk](route-landscape-blueprint.md) voor bronnen, LiDAR, flora, bebouwing, routes en vrijgave. De [Mont Ventoux-studie](ventoux-study.md) bevat de uitgewerkte toepassing.
