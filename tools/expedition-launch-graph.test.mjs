@@ -38,3 +38,6 @@ for(const def of [...expeditionCircuits,WORLD_CIRCUITS.find(c=>c.id==='coast-sho
   assert.equal(rt.getState().segmentId,c.legs[0].edgeId);assert.ok(Math.abs(rt.getState().progressMeters-c.distanceMeters)<.001);
  }
 });
+
+
+test('current launcher, catalogue and trial imports use the same graph revision and public cache',async()=>{const [sw,circuits,trials]=await Promise.all(['../sw.js','../assets/world-circuits.js','../assets/world-time-trials.js'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));for(const [file,revision] of [['world-map-graph.js',48],['world-circuits.js',40],['world-time-trials.js',14]]){const key=file+'?v='+revision;assert.ok(ride.includes(key)&&sw.includes('/assets/'+key));assert.ok(!ride.includes(file+'?v='+(revision-1)));}assert.ok(circuits.includes('world-map-graph.js?v=48'));assert.ok(trials.includes('world-map-graph.js?v=48')&&trials.includes('world-circuits.js?v=40'));});

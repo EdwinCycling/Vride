@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v405';
+const CACHE = 'icsa-shell-v406';
 const SHELL = [
   '/assets/spectator-studio.mjs?v=1',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
@@ -154,7 +154,7 @@ const SHELL = [
   '/assets/generic-fence-panels.mjs?v=1',
   '/assets/world-circuits.js?v=35',
   '/assets/world-circuits.js?v=36',
-  '/assets/world-circuits.js?v=39',
+  '/assets/world-circuits.js?v=40',
   '/assets/hill-junction-trajectory.mjs',
   '/assets/ride-surface.js?v=8',
   '/assets/ride-surface.js?v=10',
@@ -563,7 +563,7 @@ const SHELL = [
   '/assets/world-map-graph.js?v=41',
   '/assets/world-map-graph.js?v=42',
   '/assets/world-map-graph.js?v=44',
-  '/assets/world-map-graph.js?v=47',
+  '/assets/world-map-graph.js?v=48',
   '/assets/borderlands-pienza-links.js?v=1',
   '/assets/pienza-forward.js?v=3',
   '/assets/world-gpx-route-data.js?v=4',
@@ -579,7 +579,7 @@ const SHELL = [
   '/assets/world-connector-detours.js?v=3',
   '/assets/world-time-trials.js?v=9',
   '/assets/world-time-trials.js?v=10',
-  '/assets/world-time-trials.js?v=13',
+  '/assets/world-time-trials.js?v=14',
   '/assets/cycling-physics.js?v=4',
   '/assets/vendor/three/0.160.0/build/three.module.js',
   '/assets/vendor/three/0.160.0/examples/jsm/objects/Sky.js',
