@@ -11296,7 +11296,7 @@ try {
 } catch {}
 // Temporarily suspend the standalone virtual atlas picker; existing WORLD routes and ride HUD stay active.
 const WORLD_ATLAS_SELECTION_ENABLED=false;
-if(!WORLD_ATLAS_SELECTION_ENABLED)document.querySelector('.route-card[data-route="world-map"]')?.setAttribute('hidden','');
+if(!WORLD_ATLAS_SELECTION_ENABLED){const legacyAtlasCard=document.querySelector('.route-card[data-route="world-map"]');if(legacyAtlasCard){legacyAtlasCard.hidden=true;legacyAtlasCard.disabled=true;legacyAtlasCard.style.display='none';}}
 async function openWorldMapDialog({renderOnly=false}={}) {
   if(!renderOnly&&!WORLD_ATLAS_SELECTION_ENABLED)return openRouteLibrary(currentLibrarySelection());
   worldMapUi ||= await import('./assets/world-map-graph.js?v=49');
