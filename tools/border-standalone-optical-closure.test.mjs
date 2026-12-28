@@ -90,3 +90,9 @@ test('no custom/unknown/free/timed/racing or changed source can opt into this na
  for(const [cfg,finish] of [[{graph,startNodeId:'tuesday-border-finish',itinerary:[route.legs[1]],finite:true,borderClosureCircuitId:id},3648],[{graph,startNodeId:route.start,borderClosureCircuitId:id},station]]){const rt=createWorldRouteRuntime(cfg),comparison=createWorldRouteRuntime({...cfg,borderClosureOptical:false});for(let k=-12;k<=1;k++)assert.deepEqual(rt.sampleSurfaceAt(finish+k),comparison.sampleSurfaceAt(finish+k));}
  const changed={...graph,segments:graph.segments.map(s=>s.id==='tuesday-border-close'?{...s,mapPoints:s.mapPoints.map((p,i)=>i>0&&i<s.mapPoints.length-1?[p[0]+2,p[1]]:p)}:s)};const rt=createWorldRouteRuntime({...opts,graph:changed});assert(!rt.sampleSurfaceAt(station-4).expeditionTurn?.borderClosureOptical);
 });
+
+ test('ordinary initial and reset routes pass the exact circuit ID and current offline pins',()=>{
+ const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+ assert.match(page,/borderClosureCircuitId:circuit\?\.id,borderClosureOptical:!testTrainerEnabled/);assert.match(page,/borderClosureCircuitId:worldSelectedCircuit\.id,borderClosureOptical:!testTrainerEnabled/);
+ for(const name of ['world-route-runtime.js?v=33','world-circuits.js?v=49','world-time-trials.js?v=23','ride-climb-records.js?v=11'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
+});
