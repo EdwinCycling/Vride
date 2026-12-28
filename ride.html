@@ -2914,7 +2914,7 @@ if (WORLD_ROUTE) {
     worldRouteRuntimeGraph.nodes.push(startApproach.node);
     worldRouteRuntimeGraph.segments.push(startApproach.segment);
   }
-  worldRouteRuntime = worldRouteRuntimeModule.createWorldRouteRuntime({ graph: worldRouteRuntimeGraph, startNodeId: startApproach?.startNodeId || startId, direction: circuit || trial ? 'forward' : direction, itinerary: trial?.legs || circuit?.legs, finite: !!trial, raceMode:window.vrideWorldRaceConfig?.enabled===true,pienzaFanTurns:!testTrainerEnabled||localTestParams?.get('qaPienzaFanTurns')!=='off',pienzaFanCircuitId:circuit?.id,borderClosureCircuitId:circuit?.id,borderClosureOptical:!testTrainerEnabled||localTestParams?.get('qaBorderClosureOptical')!=='off',bayHillReturnCircuitId:circuit?.id,bayHillReturnOptical:!testTrainerEnabled||localTestParams?.get('qaBayHillReturnOptical')!=='off' });
+  worldRouteRuntime = worldRouteRuntimeModule.createWorldRouteRuntime({ graph: worldRouteRuntimeGraph, startNodeId: startApproach?.startNodeId || startId, direction: circuit || trial ? 'forward' : direction, itinerary: trial?.legs || circuit?.legs, finite: !!trial, raceMode:window.vrideWorldRaceConfig?.enabled===true,pienzaFanTurns:!testTrainerEnabled||localTestParams?.get('qaPienzaFanTurns')!=='off',pienzaFanCircuitId:circuit?.id,borderClosureCircuitId:circuit?.id,borderClosureOptical:!testTrainerEnabled||localTestParams?.get('qaBorderClosureOptical')!=='off',bayHillReturnCircuitId:circuit?.id,bayHillReturnOptical:!testTrainerEnabled||localTestParams?.get('qaBayHillReturnOptical')!=='off',trackAlpineCircuitId:circuit?.id,trackAlpineOptical:!testTrainerEnabled||localTestParams?.get('qaTrackAlpineOptical')!=='off' });
   worldRouteChoice = { startId, direction: circuit || trial ? 'forward' : direction, routeId: trial?.id || circuit?.id || null, race: window.vrideWorldRaceConfig };
 }
 const trackLapHud = TRACK_ROUTE ? mountTrackLapHud() : null;
@@ -11108,7 +11108,7 @@ function startActivityNow(trigger = 'button') {
   st.v = 0;
   if (worldSelectedCircuit && worldRouteRuntime.getState().progressMeters > 0) {
     worldRouteRuntime = worldRouteRuntimeModule.createWorldRouteRuntime({
-      graph:worldRouteRuntimeGraph, startNodeId:worldSelectedCircuit.start, direction:'forward', itinerary:worldSelectedCircuit.legs, raceMode:window.vrideWorldRaceConfig?.enabled===true,pienzaFanCircuitId:worldSelectedCircuit.id,pienzaFanTurns:!testTrainerEnabled||localTestParams?.get('qaPienzaFanTurns')!=='off',borderClosureCircuitId:worldSelectedCircuit.id,borderClosureOptical:!testTrainerEnabled||localTestParams?.get('qaBorderClosureOptical')!=='off',bayHillReturnCircuitId:worldSelectedCircuit.id,bayHillReturnOptical:!testTrainerEnabled||localTestParams?.get('qaBayHillReturnOptical')!=='off'
+      graph:worldRouteRuntimeGraph, startNodeId:worldSelectedCircuit.start, direction:'forward', itinerary:worldSelectedCircuit.legs, raceMode:window.vrideWorldRaceConfig?.enabled===true,pienzaFanCircuitId:worldSelectedCircuit.id,pienzaFanTurns:!testTrainerEnabled||localTestParams?.get('qaPienzaFanTurns')!=='off',borderClosureCircuitId:worldSelectedCircuit.id,borderClosureOptical:!testTrainerEnabled||localTestParams?.get('qaBorderClosureOptical')!=='off',bayHillReturnCircuitId:worldSelectedCircuit.id,bayHillReturnOptical:!testTrainerEnabled||localTestParams?.get('qaBayHillReturnOptical')!=='off',trackAlpineCircuitId:worldSelectedCircuit.id,trackAlpineOptical:!testTrainerEnabled||localTestParams?.get('qaTrackAlpineOptical')!=='off'
     });
     st.s = 0;
   } else if (LOOP_ROUTE) st.s = 0;
