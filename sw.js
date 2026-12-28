@@ -8,7 +8,7 @@ const SHELL = [
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
   '/assets/roadside-detail.mjs?v=5', '/assets/roadside-sculpt.mjs?v=3',
   '/assets/landscape-sky.js?v=4',
-  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=33', '/locales.json?v=40',
+  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=34', '/locales.json?v=41',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
   '/assets/ride-time-scene.js?v=10', '/assets/ride-time.js?v=5',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
