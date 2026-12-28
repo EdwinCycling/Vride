@@ -3239,7 +3239,7 @@ if(testTrainerEnabled&&coastFilletPlan)document.documentElement.dataset.coastFil
 const sellaFilletModule=SIM_SELLA_FILLET?await import('./assets/simulated-sella-fillets.mjs?v=2'):null;
 let sellaFilletPlan=null;
 if(sellaFilletModule){try{const preflightGround=sellaFilletModule.makeSellaRenderGround(real,demH,activeGraphicsProfile.terrainDensity),p=sellaFilletModule.planAuditedSellaFillets(real.road,real.stations,{ground:preflightGround,origin:real.terrainOriginEPSG25832,id:SIM_ROUTE_ID,loop:SIM_LOOP,additional:!testTrainerEnabled||localTestParams?.get('qaSellaAdditionalCurves')!=='off'});if(p?.stats.accepted&&p.laneContact.missing===0)sellaFilletPlan=p;}catch(e){if(testTrainerEnabled)document.documentElement.dataset.sellaFilletFailure=String(e?.message??e);}}
-// Local QA only: a paired historical PAT source-ground/modelled road owner.
+// Paired historical PAT source-ground/modelled road owner, limited to exact reviewed routes.
 const lowerPordoiModule=SIM_SELLA_FILLET&&real.lowerPordoiRelease?await import('./assets/simulated-sella-lower-pordoi.mjs?v=1'):null;
 const lowerPordoiDerived=lowerPordoiModule?.planLowerPordoiDerivedProfile(real)??null;
 const lowerPordoiCandidate=lowerPordoiDerived?lowerPordoiModule.prepareLowerPordoiCandidate(real,sellaFilletPlan,activeGraphicsProfile.terrainDensity,sellaFilletModule.makeSellaRenderGround(real,demH,activeGraphicsProfile.terrainDensity),lowerPordoiDerived,sellaFilletModule.makeSellaRenderGround(real,demH,1)):null;
