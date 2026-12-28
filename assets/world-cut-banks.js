@@ -1,5 +1,5 @@
 import { pineBend } from './pine-stream.js?v=3';
-import { WORLD_ROAD_LIFT, WOOD_DECK_LIFT, woodApproachWeight } from './ride-surface.js?v=12';
+import { WORLD_ROAD_LIFT, WOOD_DECK_LIFT, woodApproachWeight } from './ride-surface.js?v=13';
 
 // Additive dressing only. Source road samples, mesh heights and contact data remain read-only.
 const sat=x=>Math.max(0,Math.min(1,x));

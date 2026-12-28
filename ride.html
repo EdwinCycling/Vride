@@ -335,6 +335,7 @@
   .junction-sign-distance b { font-size:21px; font-weight:900; line-height:1; }
   .junction-sign-distance small { font-size:9px; font-weight:750; }
   .junction-sign-options { display:grid; gap:3px; }
+.junction-sign-option.is-selected { background:#ffffff25; border-radius:6px; }
   .junction-sign-option { display:grid; grid-template-columns:34px minmax(0,1fr) auto; align-items:center; gap:7px; min-height:52px; padding:4px 2px; border-bottom:1px solid #ffffff35; }
   .junction-sign-arrow { width:33px; height:38px; overflow:visible; }
   .junction-sign-arrow path { fill:none; stroke:#fff; stroke-width:2.8; stroke-linecap:round; stroke-linejoin:round; }
@@ -2130,7 +2131,7 @@ import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=5';
 import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=10';
 import { createRideCloudLayers } from './assets/ride-cloud-layers.js';
 import { createCornerBrakeCue, forecastCornerBraking } from './assets/corner-brake-cue.mjs?v=1';
-import { routeClimate,weatherPool,localWeather,warmRoute } from './assets/route-climate.mjs?v=2';
+import { routeClimate,weatherPool,localWeather,warmRoute } from './assets/route-climate.mjs?v=3';
 import {reefExposure,expeditionLightWeather} from './assets/expedition-surface.mjs?v=1';
 import { WEATHER_OPTIONS, blendWeather, extendWeatherProfiles, showerVariation } from './assets/ride-weather.mjs';
 import { createRideWeatherEffects } from './assets/ride-weather-effects.mjs';
@@ -2204,7 +2205,7 @@ import { summarizeClimbTelemetry, resolveClimbResultMetrics, routeMapZoom, route
 import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGroundSampler } from './assets/mountain-pass.js?v=2';
 import { mountRaceHud } from './assets/race-hud.js?v=3';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=2';
-import { mountRideControlCenter, normalizePacerPercent, scaledPacerWatts } from './assets/ride-control-center.mjs?v=1';
+import { mountRideControlCenter, normalizePacerPercent, scaledPacerWatts } from './assets/ride-control-center.mjs?v=2';
 import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=7';
 import {buildPineStream,pineBridgeAbutments} from './assets/pine-stream.js?v=3';
 import { encodeTacxTrackResistance, encodeTacxUserConfiguration } from './assets/tacx-fec.mjs?v=2';
@@ -2221,7 +2222,7 @@ import { windyCanyonWind, windMarkerPose, windScreenFlow, windStreakProjection, 
 import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState } from './assets/indoor-preparation.mjs?v=2';
 import { quickPacerMarkup, readQuickPacers, changeQuickPacers } from './assets/quick-pacers.mjs?v=1';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=6';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=38';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=39';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=2';
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=7';
 import { patchSimulatedNorthSeaColor } from './assets/simulated-coast-sea-color.mjs?v=1';
@@ -2239,11 +2240,11 @@ import { BORDERLANDS_CONNECTOR_IDS } from './assets/borderlands-pienza-links.js?
 import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=4';
 import { makeRoadRibbonClearance, roadsideCrownFactor } from './assets/route-scenery-clearance.js?v=2';
 import { makeFencePavementGuard, planGenericFencePanel, mountGenericFencePanels } from './assets/generic-fence-panels.mjs?v=1';
-import { connectStreetFanLevels, mergeStreetFanPavement } from './assets/world-junctions.js?v=5';
+import { connectStreetFanLevels, mergeStreetFanPavement } from './assets/world-junctions.js?v=6';
 import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=3';
 import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=4';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
-import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, tyreHeightOnRibbon, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=12';
+import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, tyreHeightOnRibbon, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=13';
 import { shapeRegionalRidges } from './assets/world-regional-ridges.js?v=1';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=4';
@@ -2789,6 +2790,7 @@ let worldSelectedCircuit = null;
 let worldSelectedTrial = null;
 let WORLD_MAP_MODULE = null, worldTimeTrialModule = null, worldRouteRuntimeModule = null, worldRouteGeometryModule = null, worldElevationSamplers = null, worldRouteRuntime = null, worldRouteRuntimeGraph = null, worldRouteGraph = null, worldRouteSamples = [], worldTourMarkTextures = [], worldRouteChoice = { startId: 'coast-start', direction: 'forward' };
 let expeditionId,expeditionModule,updateExpedition,worldOcean,insideReef=false;
+let expeditionIds=new Set();
 const selectedWorldItinerary = () => worldSelectedTrial || worldSelectedCircuit;
 function sampleSaharaStravaOffset(activity){
   if(activity?.stravaVirtualRoute !== SAHARA_VIRTUAL_ROUTE || !worldRouteRuntime) return {};
@@ -2831,23 +2833,25 @@ function harmonizeWorldRouteElevations(graph) {
 }
 let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
-  WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=46');
-  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=25');
-  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=23');
+  WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=47');
+  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=26');
+  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=24');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
-  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=12');
+  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=13');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
   // Use the same centripetal curves as the original LiDAR course renderer.
   // The runtime, pavement mesh and terrain clearance now share this one road line.
   const graphSource=WORLD_MAP_MODULE.WORLD_MAP_GRAPH;
   const launchId=courseParams.get('route')||(!courseParams.has('start')&&!courseParams.has('trial')?worldRouteChoice.routeId:null);
-  const selectedEdges=WORLD_CIRCUITS.find(c=>c.id===launchId)?.edges??[];
-  expeditionId=graphSource.segments.find(seg=>seg.expedition&&selectedEdges.includes(seg.id))?.id;
-  if(expeditionId)expeditionModule=await import('./assets/expedition-scene.mjs?v=3');
-  // Keep the original coastline and junction fans intact for unrelated rides.
+  const selectedEdges=(WORLD_CIRCUITS.find(c=>c.id===launchId)?.edges??[]).map(id=>id.replace(/^-/,''));
+  const freeWorld=!launchId&&!courseParams.has('trial');
+  expeditionIds=new Set(graphSource.segments.filter(seg=>seg.expedition&&(freeWorld||selectedEdges.includes(seg.id))).map(seg=>seg.id));
+  expeditionId=expeditionIds.size===1?[...expeditionIds][0]:null;
+  if(expeditionIds.size)expeditionModule=await import('./assets/expedition-scene.mjs?v=4');
   worldRouteGraph = worldRouteGeometryModule.buildWorldRouteGeometry({...graphSource,
-    segments:graphSource.segments.filter(seg=>!seg.expedition||seg.id===expeditionId)});
+    segments:graphSource.segments.filter(seg=>(!seg.expedition||expeditionIds.has(seg.id))&&
+      (!seg.expeditionAccess||expeditionIds.has(seg.id.replace(/-access$/,''))))});
   harmonizeWorldRouteElevations(worldRouteGraph);
   worldElevationSamplers = new WeakMap();
   const heightAt = (profile, distance) => {
@@ -6438,12 +6442,16 @@ if (WORLD_ROUTE) {
   const gpxMeetingNodes = new Set(worldRouteGraph.segments.filter(segment=>segment.kind==='gpx-route')
     .flatMap(segment=>[segment.from,segment.to]));
   const junctionNodes = new Set(worldRouteGraph.junctions.map(item=>item.id));
+  const expeditionJunctionMaterials=new Map();
   for (const segment of worldRouteGraph.segments) {
     if(segment.logicalOnly)continue;
     const isTrail=segment.kind==='trail';
     const material=segment.expedition?expeditionModule.expeditionRoad(THREE,segment.id):
       isTrail?worldTrailMaterial:segment.kind==='track'?worldTrackMaterial:asphaltRoadMaterial(segment);
-    if(segment.expedition)installSnowCover(material,winterDepth);
+    if(segment.expedition){
+      installSnowCover(material,winterDepth);
+      expeditionJunctionMaterials.set(segment.from,material);
+    }
     const clearPaintAt=id=>junctionNodes.has(id)||streetFanHubs.has(id)?24:gpxMeetingNodes.has(id)?16:0;
     const mapLength=segment.mapPoints.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-segment.mapPoints[i][0],p[1]-segment.mapPoints[i][1]),0);
     const from=Math.min(.49,clearPaintAt(segment.from)/Math.max(1,mapLength));
@@ -6585,7 +6593,7 @@ if (WORLD_ROUTE) {
       geometry.setAttribute('uv',new THREE.BufferAttribute(Float32Array.from(vertices.flatMap(v=>v.slice(3,5))),2));
       geometry.setIndex(index);geometry.computeVertexNormals();
     }else geometry=new THREE.CircleGeometry(radius,40).rotateX(-Math.PI/2);
-    const apron = new THREE.Mesh(geometry, worldJunctionRoadMaterial);
+    const apron = new THREE.Mesh(geometry, expeditionJunctionMaterials.get(node.id)??worldJunctionRoadMaterial);
     const y=fan?.y ?? roadApronHeight(worldLayouts,node,centerY,radius);
     if(!fan)apron.position.set(node.x,y,node.y);
     apron.name='World road junction'; apron.renderOrder = 1; apron.receiveShadow=true;
@@ -6612,7 +6620,15 @@ if (WORLD_ROUTE) {
     }
   }
   worldRideSurface=createWorldRideSurface(worldLayouts,{clippers:worldSeamClippers,aprons:worldAprons,groundHeight:meshH,sandApproaches});
-  if(expeditionId)updateExpedition=expeditionModule.mountExpedition(THREE,scene,expeditionId,worldRideSurface,renderer);
+  if(expeditionIds.size){
+    const mounted=new Map();
+    updateExpedition=(ref,time,detail)=>{
+      const id=ref?.id?.replace(/-access$/,'');
+      if(!expeditionIds.has(id))return false;
+      if(!mounted.has(id))mounted.set(id,expeditionModule.mountExpedition(THREE,scene,id,worldRideSurface,renderer));
+      return mounted.get(id)(ref,time,detail);
+    };
+  }
   if(worldContactAudit)window.__vrideAuditWorldRoadContact=worldContactAudit;
   mountainPassSeries=createPassSeries(THREE,{scene,language:window.ICSA_I18N?.language,detail:settings.graphicsDetail,
     ...mountainWorldOptions(worldRouteGraph,worldLayouts,worldRoadIndex,meshH)});
@@ -8449,7 +8465,7 @@ function stepWeather(dt,elapsed) {
   }
   const reefAmount=ref?.id==='coral-passage'?reefExposure(ref.ratio*10000):0;
   visualWx=localWeather(visualWx,expeditionId,ref?.id,insideReef,localClimate,WEATHER,blendWeather,reefAmount);
-  const lightEdge=ref&&ref.id===expeditionId?Math.min(1,Math.max(0,Math.min(ref.ratio,1-ref.ratio)*10000/140)):0;
+  const lightEdge=ref&&expeditionIds.has(ref.id)?Math.min(1,Math.max(0,Math.min(ref.ratio,1-ref.ratio)*10000/140)):0;
   visualWx=expeditionLightWeather(visualWx,ref?.id,lightEdge*lightEdge*(3-2*lightEdge));
   sun.intensity = visualWx.sun; sun.color.setRGB(visualWx.sunCol[0], visualWx.sunCol[1], visualWx.sunCol[2], THREE.SRGBColorSpace);
   hemi.intensity = visualWx.hemi;
@@ -10647,7 +10663,7 @@ function steerRide(side){
   const junction=window.vrideCompanionGetSnapshot?.().junction;
   if(junction){
     const choice=junction.choices.find(c=>c.direction===side);
-    if(choice&&window.vrideCompanionChooseDirection(side,junction.id))message=(nl?'Afslag gekozen · ':'Turn selected · ')+choice.label;
+    if(choice&&window.vrideCompanionChooseDirection(choice.choiceId??side,junction.id))message=(nl?'Afslag gekozen · ':'Turn selected · ')+choice.label;
     else message=nl?'Geen afslag '+name+' beschikbaar':'No '+name+' turn available';
   } else {setLanePosition(side);message=nl?'Rijpositie '+name:'Road position '+name;}
   }
@@ -11031,8 +11047,8 @@ async function openTimeTrialDialog() {
   $('timeTrialDialog').showModal();
   try {
     const [map, geometry, catalog] = await Promise.all([
-      import('./assets/world-map-graph.js?v=46'), import('./assets/world-route-geometry.js?v=23'),
-      import('./assets/world-time-trials.js?v=12')
+      import('./assets/world-map-graph.js?v=47'), import('./assets/world-route-geometry.js?v=24'),
+      import('./assets/world-time-trials.js?v=13')
     ]);
     worldTimeTrialModule = catalog;
     const graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);
@@ -11237,14 +11253,14 @@ try {
   if (WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId)) {
     worldMapCircuitId=savedWorldMap.routeId;
     const route=WORLD_CIRCUITS.find(item=>item.id===worldMapCircuitId);
-    import('./assets/world-map-graph.js?v=46').then(map=>{const info=compileWorldCircuit(map.WORLD_MAP_GRAPH,route);$('worldMapSelectionMeta').textContent=`${info.name} · ${(info.distanceMeters/1000).toFixed(1)} km · ${Math.round(info.ascentMeters)} hm`;}).catch(()=>{});
+    import('./assets/world-map-graph.js?v=47').then(map=>{const info=compileWorldCircuit(map.WORLD_MAP_GRAPH,route);$('worldMapSelectionMeta').textContent=`${info.name} · ${(info.distanceMeters/1000).toFixed(1)} km · ${Math.round(info.ascentMeters)} hm`;}).catch(()=>{});
   }
   worldRaceEnabled = savedWorldMap?.race?.enabled === true && WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId);
   if (['below', 'around', 'above'].includes(savedWorldMap?.race?.difficulty)) worldRaceDifficulty = savedWorldMap.race.difficulty;
 } catch {}
 async function openWorldMapDialog({renderOnly=false}={}) {
-  worldMapUi ||= await import('./assets/world-map-graph.js?v=46');
-  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=25');
+  worldMapUi ||= await import('./assets/world-map-graph.js?v=47');
+  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=26');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
   const routeSelect=$('worldCircuitSelect');
@@ -12112,7 +12128,7 @@ async function showRouteDetails(routeKey) {
     $('routeNote').textContent=row.description;return;
   }
   if (routeKey === 'world' || routeKey === 'world-map') {
-    const map = await import('./assets/world-map-graph.js?v=46');
+    const map = await import('./assets/world-map-graph.js?v=47');
     $('routeMap').innerHTML = map.renderWorldAtlas(worldRouteChoice.startId);
     $('detailDistance').textContent = 'Connected network · includes 15 km MTB loop';
     $('detailClimb').textContent = 'Coast · foothills · forest climbs';
@@ -12261,7 +12277,7 @@ async function showRouteDetails(routeKey) {
     WORLD_TUESDAY_DATA = {...routeModule.WORLD_TUESDAY_LOOP,name:"Mountain of Death",climbs:routeModule.WORLD_TUESDAY_LOOP.climbs.map(c=>({...c,name:"Mountain of Death"}))};
   }
   if (routeKey === 'world-tuesday' && WORLD_TUESDAY_DATA) {
-    const worldMapModule = await import('./assets/world-map-graph.js?v=46');
+    const worldMapModule = await import('./assets/world-map-graph.js?v=47');
     const profile = WORLD_TUESDAY_DATA.points.filter((_, index) => index % 24 === 0).map(point => point[1]);
     $('routeMap').innerHTML = worldMapModule.renderWorldMapPreview();
     $('detailDistance').textContent = `${(WORLD_TUESDAY_DATA.sourceLapLengthMeters / 1000).toFixed(1)} km loop`;
@@ -12368,9 +12384,9 @@ let coastalLibraryMap=null;
 async function getLibraryRoutes() {
   if(libraryRows)return estimatedLibraryRows(libraryRows);
   const [map,data,gardena,trials,gardenaGeometry]=await Promise.all([
-    import('./assets/world-map-graph.js?v=46'), import('./assets/route-library-data.mjs?v=12'),
+    import('./assets/world-map-graph.js?v=47'), import('./assets/route-library-data.mjs?v=12'),
 
-    import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=12'), import('./assets/gardena/road-spline.mjs?v=2')
+    import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=13'), import('./assets/gardena/road-spline.mjs?v=2')
   ]);
   const graph=map.WORLD_MAP_GRAPH;
   const base=data.worldLibraryRoutes({graph,definitions:WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit,translate:worldTranslate}).map(route=>({
@@ -12439,8 +12455,8 @@ function appendPersonalLibraryTrial(trial,graph,data){
 }
 async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
-  const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=46'),
-    import('./assets/world-route-geometry.js?v=23'),import('./assets/world-time-trials.js?v=12'),import('./assets/route-library-data.mjs?v=12')]);
+  const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=47'),
+    import('./assets/world-route-geometry.js?v=24'),import('./assets/world-time-trials.js?v=13'),import('./assets/route-library-data.mjs?v=12')]);
   if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);}
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);
@@ -12496,7 +12512,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
     routeCards.forEach(c=>c.classList.remove('selected'));$('startRide').textContent=startRideLabel(!!bike.dev);
     await showRouteDetails(selectedRoute);
   } else if (route.originKey==='world-mountain' || (route.originKey==='time-trial' && route.type==='time-trial')){
-    const catalog=await import('./assets/world-time-trials.js?v=12');
+    const catalog=await import('./assets/world-time-trials.js?v=13');
     const trial=catalog.WORLD_TIME_TRIALS.find(r=>r.id===route.id)??(generatedPersonalTrial?.id===route.id?generatedPersonalTrial:null);if(!trial)return;
     selectedTimeTrial=trial;selectedTimeTrialId=trial.id;selectedRoute='time-trial';selectedSimulation=null;
     routeCards.forEach(card=>card.classList.toggle('selected',card.dataset.route==='time-trial'));
@@ -14098,7 +14114,7 @@ let updateAutomaticRidePause=()=>{};
       if (liveJunction?.announced && !state.planned) {
         const record = worldRouteGraph.junctions.find(item => item.id === liveJunction.id);
         const branches = state.direction === 'reverse' && record?.reverseBranches?.length ? record.reverseBranches : (record?.branches || []);
-        const choices = record?.nativeDynamicJunction&&liveJunction.choices?.length?liveJunction.choices.map(branch=>({direction:branch.direction,label:branch.label||branch.edgeId})):branches.filter(branch => ['left', 'straight', 'right'].includes(branch.side))
+        const choices = record?.nativeDynamicJunction&&liveJunction.choices?.length?liveJunction.choices.map(branch=>({direction:branch.direction,choiceId:branch.choiceId,label:branch.label||branch.edgeId,default:branch.default})):branches.filter(branch => ['left', 'straight', 'right'].includes(branch.side))
           .map(branch => ({ direction: branch.side, label: branch.label || worldRouteGraph.segments.find(item => item.id === branch.edge)?.name || branch.edge }));
         if (choices.length) junction = { id: liveJunction.id, name: record?.name || liveJunction.name,
           distanceMeters: liveJunction.distanceToJunctionMeters, choices };
@@ -14900,12 +14916,12 @@ function renderWorldJunctionSign(state, junction) {
   const sign = $('junctionSign');
   const record = worldRouteGraph.junctions.find(item => item.id === junction.id);
   if (!record) { sign.hidden = true; document.body.classList.remove('junction-sign-visible'); return; }
-  const branchOptions = record.nativeDynamicJunction&&junction.choices?.length?junction.choices.map(b=>({side:b.direction,edge:b.edgeId,label:b.label,default:b.default})):state.direction === 'reverse' && record.reverseBranches?.length
+  const branchOptions = record.nativeDynamicJunction&&junction.choices?.length?junction.choices.map(b=>({side:b.direction,edge:b.edgeId,choiceId:b.choiceId,label:b.label,default:b.default})):state.direction === 'reverse' && record.reverseBranches?.length
     ? record.reverseBranches
     : (record.branches || []);
   const defaultSide = record.nativeDynamicJunction?branchOptions.find(b=>b.default)?.side||'left':worldRouteGraph.junctionControl?.defaultSide || 'left';
   const pauseSide = record.nativeDynamicJunction?branchOptions.find(b=>!b.default)?.side||'right':worldRouteGraph.junctionControl?.cadencePauseSide || 'right';
-  const optionKey = `${junction.id}:${state.direction}:${branchOptions.map(branch => `${branch.side}:${branch.edge}`).join('|')}`;
+  const optionKey = `${junction.id}:${state.direction}:${junction.selectedChoiceId??''}:${branchOptions.map(branch => `${branch.side}:${branch.choiceId??branch.edge}`).join('|')}`;
   if (sign.dataset.optionKey !== optionKey) {
     $('junctionSignName').textContent = record.name || junction.name;
     const options = $('junctionSignOptions');
@@ -14914,7 +14930,8 @@ function renderWorldJunctionSign(state, junction) {
       const segment = worldRouteGraph.segments.find(item => item.id === branch.edge);
       const row = document.createElement('div');
       row.className = 'junction-sign-option'; row.dataset.kind = segment?.kind || 'connector';
-      if(branchOptions.length){const choose=()=>{worldRouteRuntime.selectNextBranch(branch.side,junction.id);updateWorldRouteDisplay();};row.setAttribute('role','button');row.tabIndex=0;row.style.cursor='pointer';row.style.pointerEvents='auto';row.addEventListener('click',choose);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});}
+      if(branch.choiceId){const selected=branch.choiceId===junction.selectedChoiceId;row.setAttribute('aria-pressed',String(selected));if(selected)row.classList.add('is-selected');}
+      if(branchOptions.length){const choose=()=>{worldRouteRuntime.selectNextBranch(branch.choiceId??branch.side,junction.id);updateWorldRouteDisplay();};row.setAttribute('role','button');row.tabIndex=0;row.style.cursor='pointer';row.style.pointerEvents='auto';row.addEventListener('click',choose);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});}
       const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       arrow.classList.add('junction-sign-arrow'); arrow.setAttribute('viewBox', '0 0 34 40'); arrow.setAttribute('aria-hidden', 'true');
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -14938,7 +14955,12 @@ function renderWorldJunctionSign(state, junction) {
   }
   $('junctionSignDistance').textContent = `${Math.ceil(junction.distanceToJunctionMeters)}`;
   const decision = $('junctionSignDecision');
-  if (junction.insideDecisionStrip) {
+  const guidance=sign.querySelector('.junction-sign-guidance');
+  if(guidance)guidance.style.display=record.expeditionAccess?'none':'';
+  if(record.expeditionAccess){
+    const selected=branchOptions.find(b=>b.choiceId===junction.selectedChoiceId);
+    decision.textContent=selected?'Selected · '+selected.label:'Tap a destination · '+(branchOptions.find(b=>b.default)?.label||'continue');
+  } else if (junction.insideDecisionStrip) {
     const remaining = Math.max(0, ((worldRouteGraph.junctionControl?.pauseDurationMs || 900) - junction.cadenceStoppedMs) / 1000);
     decision.textContent = remaining <= 0 ? `${pauseSide.toUpperCase()} ROUTE SELECTED` : `DECISION ZONE · STOP ${remaining.toFixed(1)} s FOR ${pauseSide.toUpperCase()}`;
   } else decision.textContent = `KEEP PEDALING FOR ${defaultSide.toUpperCase()} · PAUSE IN DECISION ZONE FOR ${pauseSide.toUpperCase()}`;
@@ -15495,7 +15517,7 @@ function tick() {
   franceSceneryLayer?.animate(uTime.value,st.s);
   const ride = window.icsaActivity;
   roadsideLife.update({rideId:insideReef?null:ride?.id,position:WORLD_ROUTE||FRANCE_QA?st.s:st.dist,detail:settings.graphicsDetail,time:uTime.value,
-    suppressWildlife:expeditionId==='emerald-canopy'&&worldRouteRuntime.getState().segmentId===expeditionId,
+    suppressWildlife:worldRouteRuntime.getState().segmentId==='emerald-canopy',
     region:WORLD_ROUTE?(worldRouteRuntime.getState().segmentId==='fjord-frost'?'alpine':worldWildlifeRegion(worldRouteRuntime.getState().segmentId??'')):
       TRACK_ROUTE?'track':FRANCE_QA||GARDENA||TELEGRAPHE||['france','sellaronda'].includes(real?.simulation?.region)?'alpine':
       real?.simulation?.region==='coast'?'coastal':'legacy-flat',
@@ -15584,7 +15606,7 @@ if (testTrainerEnabled && localTestParams?.get('open') === 'routes' && !$('landi
   openRouteLibrary().catch(error => console.warn('Local route picker did not open;', error));
 }
 </script>
-<script type="module" src="/firebase/companion-desktop.js"></script>
+<script type="module" src="/firebase/companion-desktop.js?v=2"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>
 <script src="/account-ui.js"></script>
 </body>

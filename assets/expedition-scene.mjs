@@ -1,8 +1,8 @@
 import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
 import {expeditionGroundOffset,createForestFloor} from './expedition-floor.mjs?v=1';
 import {createReef} from './reef-scene.mjs?v=2';
-import {createJungle} from './jungle-scene.mjs?v=2';
-import {createFjord} from './fjord-scene.mjs?v=3';
+import {createJungle} from './jungle-scene.mjs?v=3';
+import {createFjord} from './fjord-scene.mjs?v=4';
 
 const factories={'coral-passage':createReef,'emerald-canopy':createJungle,'fjord-frost':createFjord};
 export function expeditionRoad(T,id){
@@ -60,7 +60,8 @@ export function mountExpedition(T,scene,id,surface,renderer){
  const root=new T.Group();root.name=id;scene.add(root);
  const sample=s=>surface.sample({id,ratio:((s%10000+10000)%10000)/10000,direction:1},0,{});
  root.add(groundRibbon(T,sample,id));
- const layer=factories[id](T,root,sample,renderer);
+ const accessSample=ratio=>surface.sample({id:id+'-access',ratio,direction:1},0,{});
+ const layer=factories[id](T,root,sample,renderer,accessSample);
  const floor=id==='emerald-canopy'?createForestFloor(T,root,sample):null;
  return (ref,time,detail)=>{
    const here=ref?.id===id,m=here?ref.ratio*10000:0;

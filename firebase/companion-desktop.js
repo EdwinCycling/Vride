@@ -1,6 +1,7 @@
 import { ref, get, set, update, remove, onValue, onDisconnect, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { auth, database, completeRedirectSignIn, signInWithGooglePopup, onAuthStateChanged } from './vride-firebase.js';
 import { createCommandValidator, executeCompanionCommand } from './companion-protocol.mjs';
+import { createCompanionRouteChoices } from './companion-route-choices.mjs';
 import { companionPairUrl, isLoopbackHost } from '../assets/companion-pair-url.mjs';
 
 const $ = id => document.getElementById(id);
@@ -125,18 +126,12 @@ function showDialogMessage(message, isError = false) {
   status.classList.toggle('is-success', !isError);
 }
 
-function routeChoices(snapshot) {
-  const result = { left: '', straight: '', right: '' };
-  for (const choice of snapshot.junction?.choices || []) {
-    if (Object.hasOwn(result, choice.direction)) result[choice.direction] = String(choice.label || choice.direction).slice(0, 120);
-  }
-  return result;
-}
+const companionRouteChoices=createCompanionRouteChoices();
 
 function currentSnapshot() {
   const ride = window.vrideCompanionGetSnapshot?.();
   if (!ride) return null;
-  const choices = routeChoices(ride);
+  const choices = companionRouteChoices.describe(ride.junction);
   return {
     v: 1,
     phase: ride.phase,
@@ -280,7 +275,11 @@ async function processCommand(command) {
       togglePause: () => { const button = $('pauseRide'); if (button && !button.disabled) button.click(); },
       getPhase: () => currentSnapshot()?.phase,
       finish: save => window.vrideCompanionFinishRide?.(save),
-      chooseDirection: (direction, junctionId) => window.vrideCompanionChooseDirection?.(direction, junctionId)
+      chooseDirection: (direction, junctionId) => {
+        const result=companionRouteChoices.choose(direction,id=>window.vrideCompanionChooseDirection?.(id,junctionId));
+        if(result==='page'){void publishSnapshot();return true;}
+        return result;
+      }
     }) : { accepted: false, message: 'Deze opdracht past niet meer bij de huidige rit.' };
     await set(ref(database, `companionSessions/${id}/command`), null);
     await set(ref(database, `companionSessions/${id}/ack`), {

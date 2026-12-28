@@ -1,4 +1,4 @@
-import {smoothRoutePolyline,routePolylineLength} from './world-route-geometry.js?v=23';
+import {smoothRoutePolyline,routePolylineLength} from './world-route-geometry.js?v=24';
 
 // Authored fictional routes, metres relative to the existing shared junction.
 // Keep the profile and physical ribbon equal in length through every bend.
@@ -16,20 +16,120 @@ const plans=[
  [[0,415],[55,415],[1350,429],[2180,417],[2630,430],[3090,459],[3450,483],[3860,491],[4780,461],[5420,468],[6370,444],[7070,454],[7970,433],[8830,444],[9500,421],[9945,415],[10000,415]],
  [555,105,.073,.029,705,17]]
 ];
-export const expeditionSegments=plans.map(([id,name,from,category,landscape,controls,elevationProfile,[x,z,sx,sz,lx,lz]])=>{
- // Retain sub-metre samples through the tightest bends only.
+// Each expedition joins the world through its own short, curved access road.
+const access={
+ 'coral-passage':{base:'coast-start',fork:'coral-passage-fork',link:'coral-passage-access',offset:[135,260],bearing:54,baseMap:[100,410],scale:13.2,height:0,name:'Coral Passage access'},
+ 'emerald-canopy':{base:'coast-start',fork:'emerald-canopy-fork',link:'emerald-canopy-access',offset:[-320,-40],bearing:-169,baseMap:[100,410],scale:13.2,height:0,name:'Emerald Canopy access'},
+ 'fjord-frost':{base:'hill-summit',fork:'fjord-frost-fork',link:'fjord-frost-access',offset:[200,320],bearing:58,baseMap:[555,105],scale:29.04,height:415,name:'Fjord Frost access'}
+};
+export const expeditionNodes=Object.values(access).map(a=>({
+ id:a.fork,name:a.name,kind:'junction',x:a.baseMap[0]+a.offset[0]/a.scale,
+ y:a.baseMap[1]+a.offset[1]/a.scale,elevationMeters:a.height,
+ worldOffsetFrom:a.base,worldOffset:a.offset
+}));
+function accessRoad(a){
+ const d=Math.hypot(...a.offset),r=a.bearing*Math.PI/180;
+ const end=[Math.cos(r),Math.sin(r)],start=[a.offset[0]/d,a.offset[1]/d];
+ const p0=[0,0],p1=start.map(v=>v*d*.34),p3=a.offset;
+ const p2=p3.map((v,i)=>v-end[i]*d*.34);
+ const count=Math.ceil(d/3);
+ const pts=Array.from({length:count+1},(_,i)=>{
+  const t=i/count,k=1-t;
+  return [0,1].map(j=>k**3*p0[j]+3*k*k*t*p1[j]+3*k*t*t*p2[j]+t**3*p3[j]);
+ });
+ const length=routePolylineLength(pts);
+ return {id:a.link,name:a.name,kind:'connector',from:a.base,to:a.fork,
+  lengthMeters:length,profileBaseMeters:a.height,elevationProfile:[[0,a.height],[length,a.height]],
+  geometryNativeExact:true,expeditionAccess:true,startApproach:false,geometryPoints:pts,
+  mapPoints:pts.filter((_,i)=>i===0||i===pts.length-1||i%20===0).map(([x,z])=>[a.baseMap[0]+x/a.scale,a.baseMap[1]+z/a.scale]),
+  landscape:'World Map · '+a.name};
+}
+export const expeditionAccessRoads=Object.values(access).map(accessRoad);
+export const expeditionJunctions=[...new Set(Object.values(access).map(a=>a.base)),...Object.values(access).map(a=>a.fork)]
+ .map(id=>({id,name:Object.values(access).find(a=>a.fork===id)?.name??(id==='coast-start'?'Coast start split':'Greenfell summit'),nativeDynamicJunction:true,expeditionAccess:true}));
+export const expeditionSegments=plans.map(([id,name,base,category,landscape,controls,elevationProfile,[x,z,sx,sz,lx,lz]])=>{
+ const a=access[id],dx=a.offset[0]/a.scale,dz=a.offset[1]/a.scale;
+ // Align the two ends of each closed line over a useful distance. This keeps
+ // the fork on a gradual bend even when approached from the reverse direction.
+ if(id==='coral-passage')controls=[
+  [0,0],[30,-17],[65,-28],[100,-10],...controls.slice(4,-6),
+  [-178,310],[-90,205],[-50,120],[-45,65],[-30,20],[0,0]
+ ];
+ if(id==='emerald-canopy')controls=[
+  [0,0],[4,-30],[-5,-65],[-28,-95],[-65,-115],[-110,-130],
+  ...controls.slice(6,-6),[-190,7],[-110,18],[-55,36],[-20,45],[-4,30],[0,0]
+ ];
  const curve=smoothRoutePolyline(controls,{closed:true,maxPointSpacingMeters:.8});
  const line=curve.filter(([x,z],i)=>i%3===0||Math.hypot(x,z)<130||id==='fjord-frost'&&z< -1000);
  const scale=10000/routePolylineLength(line);
- return {id,name,kind:'connector',from,to:from,lengthMeters:10000,landscape,elevationProfile,
+ return {id,name,kind:'connector',from:a.fork,to:a.fork,lengthMeters:10000,landscape,elevationProfile,
   profileBaseMeters:elevationProfile[0][1],startApproach:false,geometryNativeExact:true,expedition:true,unpaved:id==='emerald-canopy',
-  geometryPoints:line.map(([a,b])=>[a*scale,b*scale]),mapPoints:controls.map(([a,b])=>[x+a*sx,z+b*sz]),
-  mapLabel:{x:lx,y:lz,text:name}};
+  geometryPoints:line.map(([a,b])=>[a*scale,b*scale]),mapPoints:controls.map(([a,b])=>[x+dx+a*sx,z+dz+b*sz]),
+  mapLabel:{x:lx+dx,y:lz+dz,text:name}};
 });
+const names=Object.fromEntries(plans.map(([id,name])=>[id,name]));
+const via=id=>[access[id].link,id,'-'+access[id].link];
 export const expeditionCircuits=plans.flatMap(([id,name,start,category,description])=>{
- const north=id==='fjord-frost';
- return [{id,name,start,category,description,edges:[id]},
-  {id:id+'-link',name:(north?'Greenfell':'West Coast')+' + '+name,category:'combined',
-   start:north?'hill-gate':'coast-start',description:(north?'Via Greenfell. ':'Via de kustweg. ')+description,
-   edges:north?['greenfell-climb',id,'greenfell-descent']:['coast-west','bay-to-coast-start',id]}];
+ const a=access[id],north=id==='fjord-frost';
+ const loop={id,name,start:a.fork,category,description,edges:[id]};
+ const link={id:id+'-link',name:(north?'Greenfell':'West Coast')+' + '+name,category:'combined',
+  start:north?'hill-gate':'coast-start',description:(north?'Via Greenfell. ':'Via de kustweg. ')+description,
+  edges:north?['greenfell-climb',...via(id),'greenfell-descent']:[...via(id),'coast-west','bay-to-coast-start']};
+ return [loop,link];
 });
+const coastBases=[
+ ['windy','Windkloof',['windy-canyon','bay-to-coast-start']],
+ ['sahara','Sahara Dunes',['sahara-dunes']],
+ ['coast-greenfell','Kust & Greenfell',['coast-west','coast-east','east-bay-to-pine-trailhead','pine-trailhead-to-hill','greenfell-climb','greenfell-descent','hill-to-bay','bay-to-coast-start']],
+ ['windy-greenfell','Windkloof & Greenfell',['windy-canyon','bay-to-coast-start','coast-west','coast-east','east-bay-to-pine-trailhead','pine-trailhead-to-hill','greenfell-climb','greenfell-descent','hill-to-bay','bay-to-coast-start']]
+];
+for(const id of ['coral-passage','emerald-canopy']){
+ for(const [key,name,edges] of coastBases){
+  expeditionCircuits.push({id:id+'-'+key,name:names[id]+' & '+name,category:'combined',start:'coast-start',
+   description:'Volledige lussen via de vrije aansluiting op de wereldkaart.',edges:[...via(id),...edges]});
+ }
+}
+for(const [a,b] of [['coral-passage','emerald-canopy'],['coral-passage','fjord-frost'],['emerald-canopy','fjord-frost']]){
+ const edges=b==='fjord-frost'
+  ?[...via(a),'coast-west','coast-east','east-bay-to-pine-trailhead','pine-trailhead-to-hill','greenfell-climb',...via(b),'greenfell-descent','hill-to-bay','bay-to-coast-start']
+  :[...via(a),...via(b),'coast-west','bay-to-coast-start'];
+ expeditionCircuits.push({id:a+'-'+b,name:names[a]+' & '+names[b],category:'combined',start:'coast-start',
+  description:'Beide expeditielussen met de verbindingswegen.',edges});
+}
+
+// Connect the Norwegian loop to the same established mountain and coast tours.
+const fjord='fjord-frost';
+for(const [id,name,edges] of coastBases.filter(([, ,edges])=>edges.includes('greenfell-climb'))){
+ const withFjord=edges.flatMap(e=>e==='greenfell-climb'?[e,...via(fjord)]:[e]);
+ expeditionCircuits.push({id:fjord+'-'+id,name:names[fjord]+' & '+name,category:'combined',start:'coast-start',
+  description:'Via Greenfell naar de Noorse winterlus en terug.',edges:withFjord});
+}
+const valley=['greenfell-climb',...via(fjord),'greenfell-valley-link','valley-link-to-a',
+ 'alpine-valley-native-a-b','alpine-valley-native-b-a','alpine-valley-native-a-b','valley-b-to-link','-greenfell-valley-link','greenfell-descent'];
+expeditionCircuits.push({id:fjord+'-alpine-valley',name:'Fjord Frost & Alpine Valley',category:'combined',start:'hill-gate',
+ description:'Via Greenfell naar de winterlus en Alpine Valley.',edges:valley});
+expeditionCircuits.push({id:fjord+'-leckhampton',name:'Fjord Frost & Leckhampton',category:'combined',start:'hill-gate',
+ description:'Via Greenfell en Alpine Valley naar Leckhampton.',edges:[
+  ...valley.slice(0,6),'alpine-valley-native-a-b','alpine-valley-native-b-a','alpine-valley-native-a-b',
+  'valley-north-leck-link','leckhampton-native-a-b','leckhampton-native-b-a','leckhampton-native-a-b',
+  'leck-south-valley-link','-valley-link-to-a','-greenfell-valley-link','greenfell-descent'
+ ]});
+
+const pineTrip=['coast-west','coast-east','east-bay-to-pine-trailhead','pine-hollow-mtb','-east-bay-to-pine-trailhead','-coast-east','bay-to-coast-start'];
+const stelvioTrip=['coast-west','coast-to-track','alpine-junction-to-stelvio-gate','stelvio-ai-climb','stelvio-ridge-continuation','stelvio-valley-return','-coast-to-track','bay-to-coast-start'];
+for(const id of ['coral-passage','emerald-canopy']){
+ for(const [suffix,label,trip] of [['pine','Pine Hollow MTB',pineTrip],['stelvio','Stelvio',stelvioTrip]]){
+  expeditionCircuits.push({id:id+'-'+suffix,name:names[id]+' & '+label,category:'combined',start:'coast-start',
+   description:'Volledige expeditielus met een aansluiting op '+label+'.',edges:[...via(id),...trip]});
+ }
+}
+for(const [suffix,label,entry] of [['sahara','Sahara Dunes','sahara-dunes'],['windy','Windkloof','windy-canyon']]){
+ const towardBay=entry==='sahara-dunes'?[entry,'coast-west']:[entry];
+ expeditionCircuits.push({id:fjord+'-'+suffix,name:names[fjord]+' & '+label,category:'combined',start:'coast-start',
+  description:'Via de baai en Greenfell naar de Noorse winterlus.',edges:[...towardBay,'-hill-to-bay','greenfell-climb',...via(fjord),'greenfell-descent','hill-to-bay','bay-to-coast-start']});
+}
+expeditionCircuits.push({id:fjord+'-pine',name:'Fjord Frost & Pine Hollow MTB',category:'combined',start:'hill-gate',
+ description:'Greenfell en Pine Hollow met de Noorse winterlus.',edges:['greenfell-climb',...via(fjord),'greenfell-descent','-pine-trailhead-to-hill','pine-hollow-mtb','pine-trailhead-to-hill']});
+expeditionCircuits.push({id:fjord+'-stelvio',name:'Fjord Frost & Stelvio',category:'combined',start:'hill-gate',
+ description:'Van Greenfell via de verbindingsweg naar de Stelvio.',edges:['greenfell-climb',...via(fjord),'greenfell-descent',
+ '-stelvio-gate-to-hill','stelvio-ai-climb','stelvio-ridge-continuation','stelvio-valley-return','alpine-junction-to-stelvio-gate','stelvio-gate-to-hill']});

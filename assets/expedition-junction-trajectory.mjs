@@ -1,0 +1,31 @@
+// Smooth the riding line across a shared expedition junction. The road and
+// elevation profiles remain the source of physical surface contact.
+export const EXPEDITION_TURN_RANGE=14;
+const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const direction=(a,b)=>{const n=distance(a,b)||1;return [(b[0]-a[0])/n,(b[1]-a[1])/n];};
+export function createExpeditionJunctionTrajectory(incoming,outgoing,nodeId){
+ const r=EXPEDITION_TURN_RANGE;
+ if(incoming.lengthMeters<r*2||outgoing.lengthMeters<r*2)return null;
+ const at=(leg,m)=>leg.samplePosition(Math.max(0,Math.min(1,m/leg.lengthMeters)));
+ const a=at(incoming,incoming.lengthMeters-r),d=at(outgoing,r);
+ const u=direction(at(incoming,incoming.lengthMeters-r-.5),at(incoming,incoming.lengthMeters-r+.5));
+ const v=direction(at(outgoing,r-.5),at(outgoing,r+.5));
+ const handle=Math.min(r*.75,Math.max(r*.35,distance(a,d)*.38));
+ const b=[a[0]+u[0]*handle,a[1]+u[1]*handle],c=[d[0]-v[0]*handle,d[1]-v[1]*handle];
+ const point=t=>{const k=1-t;return [0,1].map(i=>k**3*a[i]+3*k*k*t*b[i]+3*k*t*t*c[i]+t**3*d[i]);};
+ const lengths=[0];let prev=a;
+ for(let i=1;i<=64;i++){const p=point(i/64);lengths.push(lengths.at(-1)+distance(prev,p));prev=p;}
+ const total=lengths.at(-1);
+ const sample=offset=>{
+  if(Math.abs(offset)>r+1e-8)return null;
+  const f=Math.max(0,Math.min(1,(offset+r)/(2*r))),s=f*total;
+  let lo=0,hi=64;while(hi-lo>1){const mid=(lo+hi)>>1;if(lengths[mid]<s)lo=mid;else hi=mid;}
+  const t=(lo+(s-lengths[lo])/(lengths[hi]-lengths[lo]||1))/64,k=1-t;
+  const [x,z]=point(t);
+  const dx=3*k*k*(b[0]-a[0])+6*k*t*(c[0]-b[0])+3*t*t*(d[0]-c[0]);
+  const dz=3*k*k*(b[1]-a[1])+6*k*t*(c[1]-b[1])+3*t*t*(d[1]-c[1]);
+  const n=Math.hypot(dx,dz)||1;
+  return {x,z,tx:dx/n,tz:dz/n,laneFactor:1-.92*Math.sin(Math.PI*f)**2,nodeId};
+ };
+ return {sample,halfRange:r};
+}

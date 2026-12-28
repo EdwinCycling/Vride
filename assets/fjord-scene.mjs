@@ -1,7 +1,7 @@
 import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
 import {expeditionForest} from './expedition-forest.mjs?v=2';
 // Procedural Norwegian winter scenery, in metres along a 10 km loop.
-export function createFjord(T,group,sample,renderer) {
+export function createFjord(T,group,sample,renderer,accessSample=()=>null) {
   const root=new T.Group();root.name='Norwegian fjord';group.add(root);
   const length=10000, V=(x,y,z)=>new T.Vector3(x,y,z), C=c=>new T.Color(c);
   const wrap=s=>((s%length)+length)%length;
@@ -14,6 +14,11 @@ export function createFjord(T,group,sample,renderer) {
   };
   const points=[],grid=new Map(),cell=20,key=(x,z)=>Math.floor(x/cell)+','+Math.floor(z/cell);
   for(let s=0;s<length;s+=4){const p=sample(s);if(!p)continue;points.push(p);const k=key(p.x,p.z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(p);}
+  const fork=sample(0);
+  for(let i=0;i<=200;i++){
+    const p=accessSample(i/200);if(!p)continue;
+    const k=key(p.x,p.z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(p);
+  }
   function clearance(x,z){
     let best=60*60,cx=Math.floor(x/cell),cz=Math.floor(z/cell);
     for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)for(const p of grid.get((cx+i)+','+(cz+j))||[]){
@@ -140,7 +145,7 @@ export function createFjord(T,group,sample,renderer) {
         for(let i=0;i<count;i++){
           const p=sample(wrap(k*40+r()*40));if(!p)continue;
           const d=side*(7+r()*28),x=p.x-p.tz*d,z=p.z+p.tx*d;
-          if(clearance(x,z)<6.8||w>.48&&Math.abs(d)>15)continue;
+          if(clearance(x,z)<10||fork&&Math.hypot(x-fork.x,z-fork.z)<24||w>.48&&Math.abs(d)>15)continue;
           const scale=.62+r()*.67;
           const variant=Math.floor(r()*3),yaw=r()*6.28;
           if(rich)forest.place(variant,x,p.y-.2,z,yaw,scale*10.4,Math.abs(t)<=1&&Math.abs(d)<20);

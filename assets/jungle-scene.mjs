@@ -3,7 +3,7 @@ import {installCanopyLight} from './expedition-surface.mjs?v=1';
 import {createJungleFauna} from './jungle-fauna.mjs?v=2';
 import {expeditionForest} from './expedition-forest.mjs?v=2';
 // Deterministic tropical roadside scenery. All distances are in world metres.
-export function createJungle(T,group,sample,renderer) {
+export function createJungle(T,group,sample,renderer,accessSample=()=>null) {
   const length=10000, tileSize=25, root=new T.Group();
   root.name='Tropical forest';group.add(root);
   const wrap=s=>((s%length)+length)%length;
@@ -203,7 +203,13 @@ export function createJungle(T,group,sample,renderer) {
     const p=sample(s);if(!p)continue;
     const k=key(p.x,p.z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(p);
   }
+  const fork=sample(0);
+  for(let i=0;i<=200;i++){
+    const p=accessSample(i/200);if(!p)continue;
+    const k=key(p.x,p.z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(p);
+  }
   function clear(x,z,radius) {
+    if(fork&&Math.hypot(x-fork.x,z-fork.z)<22)return false;
     const n=Math.ceil(radius/cell)+1,cx=Math.floor(x/cell),cz=Math.floor(z/cell);
     for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++)for(const p of grid.get((cx+a)+','+(cz+b))||[]){
       if((p.x-x)**2+(p.z-z)**2<radius*radius)return false;

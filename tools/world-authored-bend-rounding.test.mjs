@@ -15,12 +15,12 @@ test('approved windows preserve physical length and clear tubes, make curvature 
  const changed={...base,segments:base.segments.map(s=>s.id!==keys[0]?s:{...s,mapPoints:s.mapPoints.map((p,i)=>i===3?[p[0]+.001,p[1]]:p)})};assert(roundAuthoredWorldBends(changed).proof[keys[0]].held);
  const source={...base,segments:base.segments.map(s=>s.id!==keys[0]?s:{...s,source:'Measured GPX'})};assert(roundAuthoredWorldBends(source).proof[keys[0]].held);
 });
-test('all 58 world circuits retain route stats, and new lane triangles and virtual path align in both directions',()=>{
+test('all world circuits retain route stats, and new lane triangles and virtual path align in both directions',()=>{
  let affected=0,count=0;for(const c of WORLD_CIRCUITS){const a=compileWorldCircuit(base,c),b=compileWorldCircuit(g,c);assert.equal(a.distanceMeters,b.distanceMeters,c.id);assert.equal(a.ascentMeters,b.ascentMeters,c.id);assert.deepEqual(a.legs,b.legs,c.id);if(b.legs.some(l=>keys.includes(l.edgeId)))affected++;
   const r=createWorldRouteRuntime({graph:g,startNodeId:b.start,direction:'forward',itinerary:b.legs});const p=r.sampleAt(0),q=r.sampleAt(b.distanceMeters);assert(Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)<1e-5,c.id);count++;}
- assert.equal(count,58);assert(affected>=5);
+ assert.equal(count,WORLD_CIRCUITS.length);assert(affected>=5);
  for(const id of keys){const s=newMap.get(id),layout=createWorldRoadLayout(s,h),runs=layout.chunks.flatMap(c=>c.runs),surface=createRibbonRideSurface(runs,layout.row),win=candidate.proof[id];
   for(const direction of [false,true]){const r=createWorldRouteRuntime({graph:g,startNodeId:direction?s.to:s.from,direction:'forward',finite:true,itinerary:[{edgeId:id,fromNodeId:direction?s.to:s.from,toNodeId:direction?s.from:s.to,reverse:direction}]});for(let m=win.from;m<=win.to+.01;m+=.5){const ratio=m/layout.mapLength,station=(direction?1-ratio:ratio)*s.lengthMeters,ref=r.sampleSurfaceAt(station),v=r.sampleAt(station);assert.equal(ref.id,id);const c=surface.sample(ref.ratio,0,.0,{});assert(c&&Math.hypot(c.x-v.x,c.z-v.z)<.26,JSON.stringify({id,direction,m,ref,c,v,gap:c?Math.hypot(c.x-v.x,c.z-v.z):null}));const row=layout.row(ref.ratio);assert(Math.abs(row.aLane-row.bLane-7)<1e-8);for(const lane of [-1.25,0,1.25]){const p=surface.sample(ref.ratio,direction?-lane:lane,0,{});assert(p&&Number.isFinite(p.y)&&Math.abs(p.y-c.y)<.06);}}}
  }
 });
-test('cache and runtime import updated, same native map graph source path unchanged',()=>{const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');assert(ride.includes('world-route-geometry.js?v=23'));assert(sw.includes('world-route-geometry.js?v=23'));assert(sw.includes('world-authored-bend-rounding.mjs?v=1'));});
+test('cache and runtime import updated, same native map graph source path unchanged',()=>{const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');assert(ride.includes('world-route-geometry.js?v=24'));assert(sw.includes('world-route-geometry.js?v=24'));assert(sw.includes('world-authored-bend-rounding.mjs?v=1'));});

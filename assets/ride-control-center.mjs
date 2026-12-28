@@ -124,7 +124,7 @@ export function mountRideControlCenter({ getItems, getLanguage, getPacerPercent,
           for (const choice of junction.choices) {
             const b = document.createElement('button'); b.type = 'button';
             b.textContent = (choice.direction === 'left' ? '← ' : choice.direction === 'right' ? '→ ' : '↑ ') + choice.label;
-            b.addEventListener('click', () => { chooseJunction(choice.direction,junction.id); close(); });
+            b.addEventListener('click', () => { chooseJunction(choice.choiceId??choice.direction,junction.id); close(); });
             host.append(b);
           }
         }

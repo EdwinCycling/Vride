@@ -15,7 +15,7 @@ const oldAt=createPolylineSampler(a.mapPoints),newAt=createPolylineSampler(b.map
 const delta=b.lengthMeters-a.lengthMeters;
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6,`${x} != ${y}`);
 test('only fictional connector changes; topology, all original geometry and certified prefix stations remain exact',()=>{
- assert.equal(graph.segments.filter(s=>!s.expedition).length,56);assert.equal(edge.kind,'gpx-connector');assert.equal(edge.from,'bay-junction');assert.equal(edge.to,'pienza-start');assert.ok(delta>1400&&delta<1500,delta);
+ assert.equal(graph.segments.filter(s=>!s.expedition&&!s.expeditionAccess).length,56);assert.equal(edge.kind,'gpx-connector');assert.equal(edge.from,'bay-junction');assert.equal(edge.to,'pienza-start');assert.ok(delta>1400&&delta<1500,delta);
  assert.equal(old.segments.length,next.segments.length);assert.deepEqual(old.nodes,next.nodes);assert.deepEqual(old.junctions,next.junctions);
  for(const e of old.segments.filter(e=>e.id!==id))assert.deepEqual(next.segments.find(x=>x.id===e.id),e,e.id);
  for(const m of [0,120,675,716.7,749.7,950,1980,2200,2270,10000,fromStation]){assert.ok(xy(oldAt(m/a.lengthMeters),newAt(m/b.lengthMeters))<1e-6,m);near(oldH(m),newH(m));}
@@ -65,5 +65,5 @@ test('full renderer preparation preserves all other road positions, elevations a
 
 
 test('route picker and service worker share exact candidate versioned graph, terrain and bridge assets',()=>{
- const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const file of ['world-map-graph.js?v=46','world-route-geometry.js?v=23','world-circuits.js?v=38','stelvio-road-support.js?v=15','bay-pienza-landscape.mjs'])assert.ok(ride.includes(file)&&sw.includes(file),file);assert.ok(sw.includes('/assets/bay-pienza-reroute.mjs'));
+ const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const file of ['world-map-graph.js?v=47','world-route-geometry.js?v=24','world-circuits.js?v=39','stelvio-road-support.js?v=15','bay-pienza-landscape.mjs'])assert.ok(ride.includes(file)&&sw.includes(file),file);assert.ok(sw.includes('/assets/bay-pienza-reroute.mjs'));
 });

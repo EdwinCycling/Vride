@@ -14,7 +14,11 @@ const FANS=Object.freeze({
   'track-alpine-junction': { radius:6.1, arms:{ 'coast-to-track':94,'alpine-fork-to-track':-108,'alpine-junction-to-stelvio-gate':177,'stelvio-valley-return':6 } },
   'hill-gate': { radius:6.1, arms:{ 'stelvio-gate-to-hill':7,'greenfell-descent':-34,'pine-trailhead-to-hill':113,'hill-to-bay':156 } },
   'pine-trailhead': { radius:4.7, arms:{ 'east-bay-to-pine-trailhead':14,'pine-trailhead-to-hill':148 } },
-  'coast-start': { radius:5.5, arms:{ 'coast-west':-27,'bay-to-coast-start':-69 } },
+  'coast-start': { radius:5.5, arms:{ 'coast-west':-27,'bay-to-coast-start':-69,'coral-passage-access':63,'emerald-canopy-access':-173 } },
+ 'hill-summit': {radius:6.4,requires:'fjord-frost-access',arms:{'fjord-frost-access':58}},
+ 'coral-passage-fork': {radius:12.5,flat:16,blend:36,shapeBearings:[-126,-29,151],arms:{'coral-passage-access':-126,'coral-passage':-29}},
+ 'emerald-canopy-fork': {radius:12.5,flat:16,blend:36,shapeBearings:[11,-83,97],arms:{'emerald-canopy-access':11,'emerald-canopy':-83}},
+ 'fjord-frost-fork': {radius:12.5,flat:16,blend:36,shapeBearings:[-122,-65,115],arms:{'fjord-frost-access':-122,'fjord-frost':-65}},
   // The measured native loops keep their plan geometry. Their access roads
   // share a short, level pavement at these two closely spaced forks.
   'alpine-valley-a': { radius:5.5, flat:19, blend:39, arms:{} },
@@ -47,17 +51,31 @@ export function connectStreetFanLevels(graph,heightAt){
   const hubs=new Map();
   for(const node of graph.nodes){
     const config=FANS[node.id];if(!config)continue;
+    if(config.requires&&!graph.segments.some(s=>s.id===config.requires))continue;
     const connected=graph.segments.filter(s=>s.kind!=='sand' && (s.from===node.id||s.to===node.id));
     if(connected.length<2)continue;
     const first=connected[0],meters=first.from===node.id?0:first.lengthMeters;
     const base=Number.isFinite(Number(node.elevationMeters))?Number(node.elevationMeters):heightAt(first.elevationProfile,meters);
     // Keep the separately ray-tested sand handover at Coast Start flush.
     const y=base+(node.id==='coast-start'?.108:LIFT);
-    const patch=Array.from({length:28},(_,i)=>{
-      const a=i/28*2*Math.PI,x=Math.cos(a),z=Math.sin(a);
-      return [Math.fround(node.x+x*config.radius),y,Math.fround(node.y+z*config.radius),.5+x*.43,.5+z*.43];
+    const count=config.shapeBearings?72:28;
+    const patch=Array.from({length:count},(_,i)=>{
+      const a=i/count*2*Math.PI,x=Math.cos(a),z=Math.sin(a);
+      let radius=config.radius;
+      if(config.shapeBearings){
+        const smoothMax=(a,b,k)=>Math.max(a,b)+Math.max(k-Math.abs(a-b),0)**2/(4*k);
+        const smoothMin=(a,b,k)=>-smoothMax(-a,-b,k);
+        radius=5.5;
+        for(const bearing of config.shapeBearings){
+          const d=a-bearing*Math.PI/180;
+          if(Math.cos(d)<=0)continue;
+          const arm=smoothMin(config.radius,3.8/Math.max(.001,Math.abs(Math.sin(d))),1.2);
+          radius=smoothMax(radius,arm,1.3);
+        }
+      }
+      return [Math.fround(node.x+x*radius),y,Math.fround(node.y+z*radius),.5+x*radius/config.radius*.43,.5+z*radius/config.radius*.43];
     });
-    hubs.set(node.id,{id:node.id,x:node.x,y,z:node.y,radius:config.radius,flat:config.flat??19,blend:config.blend??39,approaches:config.approaches??{},patch});
+    hubs.set(node.id,{id:node.id,x:node.x,y,z:node.y,radius:config.radius,shaped:!!config.shapeBearings,flat:config.flat??19,blend:config.blend??39,approaches:config.approaches??{},patch});
   }
   for(const segment of graph.segments){
     const start=hubs.get(segment.from),end=hubs.get(segment.to);
@@ -104,7 +122,11 @@ const area=p=>p.slice(1,-1).reduce((sum,b,i)=>sum+side(p[0],b,p[i+2]),0);
 const bounds=p=>[Math.min(...p.map(v=>v[0])),Math.min(...p.map(v=>v[2])),Math.max(...p.map(v=>v[0])),Math.max(...p.map(v=>v[2]))];
 const contains=(clip,p)=>clip.every((a,i)=>side(a,clip[(i+1)%clip.length],p)>=-SIDE_EPS);
 const normalize=polygon=>area(polygon)<0?[...polygon].reverse():polygon;
-export const pointOnStreetFan=(hub,x,z)=>contains(hub.patch,[x,0,z]);
+export const pointOnStreetFan=(hub,x,z)=>{
+  if(!hub.shaped)return contains(hub.patch,[x,0,z]);
+  const center=[hub.x,hub.y,hub.z],p=[x,0,z];
+  return hub.patch.some((a,i)=>contains(normalize([center,a,hub.patch[(i+1)%hub.patch.length]]),p));
+};
 const overlap=(a,b)=>a[0]<b[2]+SIDE_EPS&&a[2]+SIDE_EPS>b[0]&&a[1]<b[3]+SIDE_EPS&&a[3]+SIDE_EPS>b[1];
 function subtract(poly, clip){
   let inner=poly;const outside=[];
@@ -127,7 +149,10 @@ function subtract(poly, clip){
 export function createJunctionDeckClipper(hub){
   const plane=hub.y, ranges=[];
   function own(polygon){const p=normalize(polygon);ranges.push({p,b:bounds(p)});}
-  own(hub.patch);
+  if(hub.shaped){
+    const center=[hub.x,hub.y,hub.z];
+    for(let i=0;i<hub.patch.length;i++)own([center,hub.patch[i],hub.patch[(i+1)%hub.patch.length]]);
+  }else own(hub.patch);
   function clip(subject){
     if(subject.some(v=>Math.abs(v[1]-plane)>.055))return [subject];
     const b=bounds(subject);let parts=[subject];

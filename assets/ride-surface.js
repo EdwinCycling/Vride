@@ -4,7 +4,7 @@ import { createPolylineSampler, worldRoadStep } from './world-scenery.js?v=7';
 import { splitRoadRange } from './world-road-streaming.js?v=1';
 import { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_WHEELBASE, BICYCLE_TIRE_RADIUS } from './bicycle-dimensions.js?v=1';
 export { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_TIRE_RADIUS, bicycleProbeStations } from './bicycle-dimensions.js?v=1';
-import { pointOnStreetFan } from './world-junctions.js?v=5';
+import { pointOnStreetFan } from './world-junctions.js?v=6';
 
 const clamp = (v, min=0, max=1) => Math.min(max, Math.max(min, v));
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -417,6 +417,13 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
       // An unexpectedly changed mesh falls back to the existing ride line.
     }
     delete out.windTurn;
+    delete out.expeditionTurn;
+    if(ref.expeditionTurn){
+      const t=ref.expeditionTurn,offset=(Number(lane)||0)*t.laneFactor;
+      const x=t.x-t.tz*offset,z=t.z+t.tx*offset,referenceY=aprons.get(t.nodeId)?.y;
+      const y=Number.isFinite(referenceY)?windTurnHeight(t,x,z,referenceY):undefined;
+      if(Number.isFinite(y))return Object.assign(out,{x,y,z,tx:t.tx,tz:t.tz,lane:offset,laneAvailable:1,id:ref.id,ratio:ref.ratio,ownerRatio:ref.ratio,kind:layout.kind,junctionProbe:0,expeditionTurn:t});
+    }
     if(ref.hillTurn){
       const t=ref.hillTurn,offset=(Number(lane)||0)*t.laneFactor;
       const x=t.x-t.tz*offset,z=t.z+t.tx*offset,referenceY=aprons.get('hill-gate')?.y;
@@ -466,6 +473,7 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     return out;
   }
   function heightAt(center,x,z,referenceY){
+    if(center.expeditionTurn)return windTurnHeight(center.expeditionTurn,x,z,referenceY);
     if(center.windTurn)return windTurnHeight(center.windTurn,x,z,referenceY);
     if(center.hillTurn)return windTurnHeight(center.hillTurn,x,z,referenceY);
     const layout=layouts.get(center.id), clipper=clippers.get(center.id);

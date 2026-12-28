@@ -22,7 +22,7 @@ export function localWeather(wx,expedition,segment,submerged,climate,profiles,bl
     mote:0,rays:0,cloud:0,stars:0,paint:0,rough:.96,tint:1};
    return waterAmount===undefined?water:blend(wx,water,waterAmount);
  }
- if(warmRoute(expedition))return wx.snow?{...wx,snow:0}:wx;
+ if(warmRoute(expedition)||warmRoute(segment))return wx.snow?{...wx,snow:0}:wx;
  if(segment==='fjord-frost'){
    const winter=blend(profiles.overcast,profiles.heavySnow,climate.snow);
    return {...winter,snow:climate.snow,rain:0,hail:0,storm:0};
