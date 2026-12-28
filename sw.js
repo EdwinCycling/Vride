@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v436';
+const CACHE = 'icsa-shell-v437';
 const SHELL = [
   '/assets/scenic-loops/snowridge.glb',
   '/assets/scenic-loops/mirage.glb',
@@ -139,7 +139,8 @@ const SHELL = [
   '/assets/simulated-coast-katwijk-near-city-source.mjs?v=1',
   '/assets/simulated-coast-noordwijk-near-city-source.mjs?v=1',
   '/assets/simulated-coast-landmark-finish.mjs?v=2',
-  '/assets/simulated-coast-north-ground.mjs?v=1',
+  '/assets/simulated-coast-north-ground.mjs?v=2',
+  '/assets/simulated-coast-noordwijk-mineral-yard-source.mjs?v=1',
   '/assets/simulated-coast-katwijk-city-source.mjs?v=1',
   '/assets/simulated-coast-noordwijk-city-source.mjs?v=1',
   '/assets/simulated-coast-katwijk-ground-source.mjs?v=1',
