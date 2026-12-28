@@ -517,7 +517,7 @@ const SHELL = [
   '/assets/ride-roadside-life.js?v=14',
   '/assets/ride-roadside-life.js?v=16', '/assets/ride-roadside-models.js?v=8',
   '/assets/expedition-surface.mjs?v=1', '/assets/expedition-apron-texture.mjs?v=1', '/assets/expedition-floor.mjs?v=2',
-  '/assets/jungle-fauna.mjs?v=2', '/assets/expedition-forest.mjs?v=2', '/assets/expedition-routes.mjs?v=3', '/assets/expedition-junction-trajectory.mjs?v=1', '/firebase/companion-desktop.js?v=2', '/firebase/companion-route-choices.mjs', '/assets/expedition-scene.mjs?v=5',
+  '/assets/jungle-fauna.mjs?v=2', '/assets/expedition-forest.mjs?v=2', '/assets/expedition-routes.mjs?v=3', '/assets/expedition-junction-trajectory.mjs?v=1', '/firebase/companion-desktop.js?v=2', '/firebase/companion-route-choices.mjs', '/assets/expedition-scene.mjs?v=6', '/assets/coral-berm.mjs?v=1',
   '/assets/reef-scene.mjs?v=2', '/assets/jungle-scene.mjs?v=4', '/assets/fjord-scene.mjs?v=5',
   '/assets/route-climate.mjs?v=4', '/assets/snow-cover.mjs?v=1',
   '/assets/feed-edge.mjs?v=1', '/assets/wildlife-studio.mjs?v=1',

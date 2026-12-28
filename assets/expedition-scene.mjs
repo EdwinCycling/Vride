@@ -1,4 +1,4 @@
-import {coralBermStyle,installCoralBermTexture} from './coral-berm.mjs';
+import {coralBermStyle,installCoralBermTexture} from './coral-berm.mjs?v=1';
 import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
 import {expeditionGroundOffset,createForestFloor} from './expedition-floor.mjs?v=2';
 import {createReef} from './reef-scene.mjs?v=2';

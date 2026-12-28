@@ -2849,7 +2849,7 @@ if (WORLD_ROUTE) {
   const freeWorld=!launchId&&!courseParams.has('trial');
   expeditionIds=new Set(graphSource.segments.filter(seg=>seg.expedition&&(freeWorld||selectedEdges.includes(seg.id))).map(seg=>seg.id));
   expeditionId=expeditionIds.size===1?[...expeditionIds][0]:null;
-  if(expeditionIds.size)expeditionModule=await import('./assets/expedition-scene.mjs?v=5');
+  if(expeditionIds.size)expeditionModule=await import('./assets/expedition-scene.mjs?v=6');
   worldRouteGraph = worldRouteGeometryModule.buildWorldRouteGeometry(
     WORLD_MAP_MODULE.selectWorldExpeditionGraph(graphSource,expeditionIds));
   harmonizeWorldRouteElevations(worldRouteGraph);
@@ -6652,7 +6652,7 @@ if (WORLD_ROUTE) {
     updateExpedition=(ref,time,detail)=>{
       const id=ref?.id?.replace(/-access$/,'');
       if(!expeditionIds.has(id))return false;
-      if(!mounted.has(id))mounted.set(id,expeditionModule.mountExpedition(THREE,scene,id,worldRideSurface,renderer,{coralBerm:testTrainerEnabled&&localTestParams?.get('qaCoralBerm')==='on'}));
+      if(!mounted.has(id))mounted.set(id,expeditionModule.mountExpedition(THREE,scene,id,worldRideSurface,renderer,{coralBerm:id==='coral-passage'&&(!testTrainerEnabled||localTestParams?.get('qaCoralBerm')!=='off')}));
       return mounted.get(id)(ref,time,detail);
     };
   }
