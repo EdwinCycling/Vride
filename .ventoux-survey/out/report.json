@@ -1,0 +1,110 @@
+{
+  "stadium_limestone_gravel_floor": {
+    "keys": [
+      "blend",
+      "AO",
+      "arm",
+      "Diffuse",
+      "Displacement",
+      "nor_dx",
+      "nor_gl",
+      "Rough",
+      "gltf",
+      "mtlx"
+    ],
+    "nor_gl": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stadium_limestone_gravel_floor/stadium_limestone_gravel_floor_nor_gl_1k.jpg",
+      "bytes": 1304289
+    }
+  },
+  "forrest_ground_01": {
+    "keys": [
+      "Diffuse",
+      "nor_dx",
+      "nor_gl",
+      "blend",
+      "gltf",
+      "rough_ao",
+      "arm",
+      "AO",
+      "Displacement",
+      "Rough",
+      "mtlx"
+    ],
+    "nor_gl": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_nor_gl_1k.jpg",
+      "bytes": 1428763
+    }
+  },
+  "old_stone_wall_03": {
+    "keys": [
+      "blend",
+      "AO",
+      "arm",
+      "Diffuse",
+      "Displacement",
+      "nor_dx",
+      "nor_gl",
+      "Rough",
+      "gltf",
+      "mtlx"
+    ],
+    "nor_gl": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_stone_wall_03/ph-pzzbu7lv22zhsg443a2cehmy/old_stone_wall_03_nor_gl_1k.jpg",
+      "bytes": 1297088
+    }
+  },
+  "asphalt_02": {
+    "keys": [
+      "Diffuse",
+      "nor_dx",
+      "nor_gl",
+      "blend",
+      "gltf",
+      "rough_ao",
+      "arm",
+      "AO",
+      "Displacement",
+      "Rough",
+      "mtlx"
+    ],
+    "nor_gl": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg",
+      "bytes": 1240122
+    }
+  },
+  "bdtopo": {
+    "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3%3Abatiment&SRSNAME=EPSG%3A2154&BBOX=874000%2C6338000%2C875000%2C6339000%2CEPSG%3A2154&OUTPUTFORMAT=application%2Fjson&COUNT=3",
+    "count": 3,
+    "sample": {
+      "cleabs": "BATIMENT0000000296820034",
+      "nature": "Indifférenciée",
+      "usage_1": "Résidentiel",
+      "usage_2": null,
+      "construction_legere": false,
+      "etat_de_l_objet": "En service",
+      "date_creation": "2012-03-08T14:36:18.346Z",
+      "date_modification": "2019-04-08T11:01:53.472Z",
+      "date_d_apparition": "1994-01-01Z",
+      "date_de_confirmation": null,
+      "sources": null,
+      "identifiants_sources": "",
+      "methode_d_acquisition_planimetrique": "BDParcellaire recalée",
+      "methode_d_acquisition_altimetrique": "Corrélation",
+      "precision_planimetrique": 3,
+      "precision_altimetrique": 1,
+      "nombre_de_logements": 1,
+      "nombre_d_etages": 2,
+      "materiaux_des_murs": "90",
+      "materiaux_de_la_toiture": "10",
+      "hauteur": 4.2,
+      "altitude_minimale_sol": 332.1,
+      "altitude_minimale_toit": 336.3,
+      "altitude_maximale_toit": 336.8,
+      "altitude_maximale_sol": 334,
+      "origine_du_batiment": "Cadastre",
+      "appariement_fichiers_fonciers": "A 1.0",
+      "identifiants_rnb": "54T5A39EVP8N"
+    }
+  }
+}
