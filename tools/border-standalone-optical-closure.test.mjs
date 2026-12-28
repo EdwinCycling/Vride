@@ -94,5 +94,5 @@ test('no custom/unknown/free/timed/racing or changed source can opt into this na
  test('ordinary initial and reset routes pass the exact circuit ID and current offline pins',()=>{
  const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
  assert.match(page,/borderClosureCircuitId:circuit\?\.id,borderClosureOptical:!testTrainerEnabled/);assert.match(page,/borderClosureCircuitId:worldSelectedCircuit\.id,borderClosureOptical:!testTrainerEnabled/);
- for(const name of ['world-route-runtime.js?v=33','world-circuits.js?v=49','world-time-trials.js?v=23','ride-climb-records.js?v=11'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
+ for(const name of ['world-route-runtime.js?v=34','world-circuits.js?v=50','world-time-trials.js?v=24','ride-climb-records.js?v=12'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
 });
