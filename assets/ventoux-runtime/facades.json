@@ -1,0 +1,16 @@
+{
+  "schema": "vride.ventoux.facades.v1",
+  "files": [
+    {
+      "file": "chalet-reynard-front.jpg",
+      "building": "83906092",
+      "source": "2018-05-25 Chalet Reynard.jpg",
+      "author": "sdo216",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:2018-05-25_Chalet_Reynard.jpg",
+      "license": "Wikimedia Commons Copyrighted free use",
+      "sourcePreviewSha256": "296ca868ec190e717c7cca414cf458cadabd01f3e9830e85475353694d848ae1",
+      "sha256": "ed5591611fc92749b96778daee6423fd439ef3eb54bfb21029900596d0358c3f",
+      "changes": "Rectified and cropped upper facade from a 1000x563 preview. The image is attached to the modeled upper wall only."
+    }
+  ]
+}

@@ -243,6 +243,7 @@ export function createWorldRouteRuntime({
       if(id===previousEdgeId&&!closed)continue;
       const directions=closed?[false,true]:[edge.to===nodeId];
       for(const reverse of directions){
+        if(edge.allowedDirections&&!edge.allowedDirections[reverse?'reverse':'forward'])continue;
         if(id===previousEdgeId&&closed&&reverse!==previousReversed)continue;
         const delta=outwardHeading(edge,reverse)-heading;
         const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
@@ -293,7 +294,8 @@ export function createWorldRouteRuntime({
 
   function chooseInitialEdge(nodeId, preferConfiguredStart = false) {
     const edges = incident.get(nodeId);
-    const directional = edges.filter(edgeId => {
+    const legal=edges.filter(edgeId=>canLeave(segments.get(edgeId),nodeId));
+    const directional = legal.filter(edgeId => {
       const edge = segments.get(edgeId);
       if (edge.from === edge.to) return true;
       return direction === 'forward' ? edge.from === nodeId : edge.to === nodeId;
@@ -308,7 +310,14 @@ export function createWorldRouteRuntime({
       return directional[0];
     }
     const junctionBranch = selectBranch(nodeId, 0);
-    return junctionBranch?.edgeId || edges[0];
+    if(!legal.length)throw Error('No permitted road leaves node '+nodeId);
+    return legal.includes(junctionBranch?.edgeId)?junctionBranch.edgeId:legal[0];
+  }
+
+  function canLeave(edge,nodeId){
+    if(!edge.allowedDirections)return true;
+    if(edge.from===edge.to)return !!(edge.allowedDirections.forward||edge.allowedDirections.reverse);
+    return !!edge.allowedDirections[edge.from===nodeId?'forward':'reverse'];
   }
 
   function chooseNextEdge(nodeId, previousEdgeId, cadenceStoppedMs, requestedSide = null, previousReversed=false) {
@@ -320,8 +329,10 @@ export function createWorldRouteRuntime({
     const selected = selectBranch(nodeId, cadenceStoppedMs,previousEdgeId,previousReversed);
     if (selected) return selected;
     const edges = incident.get(nodeId);
-    const onward = edges.filter(edgeId => edgeId !== previousEdgeId);
-    const candidates = onward.length ? onward : edges;
+    const legal=edges.filter(edgeId=>canLeave(segments.get(edgeId),nodeId));
+    const onward = legal.filter(edgeId => edgeId !== previousEdgeId);
+    const candidates = onward.length ? onward : legal;
+    if(!candidates.length)return null;
     const edgeId = candidates.find(candidateId => {
       const edge = segments.get(candidateId);
       if (edge.from === edge.to) return true;
@@ -364,6 +375,8 @@ export function createWorldRouteRuntime({
     for (const planned of plannedLegs) {
       const edge=segments.get(planned.edgeId);
       if (!edge || planned.fromNodeId !== node || (edge.from !== node && edge.to !== node)) throw new Error('Invalid planned circuit');
+      if(edge.allowedDirections&&!edge.allowedDirections[(edge.from===edge.to?planned.reverse:edge.to===node)?'reverse':'forward'])
+        throw new Error('Planned route uses a prohibited direction');
       node=edge.from===edge.to ? node : edge.from===node ? edge.to : edge.from;
       const lengthMeters = planned.routeLengthMeters === undefined ? edge.lengthMeters : Number(planned.routeLengthMeters);
       if (!Number.isFinite(lengthMeters) || lengthMeters <= 0 || lengthMeters > edge.lengthMeters + EPSILON) throw new Error('Invalid planned route section length');
@@ -689,7 +702,7 @@ export function createWorldRouteRuntime({
     let remainingElapsedMs = Number(elapsedMs);
     if (!Number.isFinite(remainingMeters) || remainingMeters < 0) throw new Error('distanceMeters must be a non-negative finite number');
     if (!Number.isFinite(remainingElapsedMs) || remainingElapsedMs < 0) throw new Error('elapsedMs must be a non-negative finite number');
-    if (finite && routeFinished) return { events: [], state: getState() };
+    if (routeFinished) return { events: [], state: getState() };
     if (finite) remainingMeters = Math.min(remainingMeters, Math.max(0, plannedDistanceMeters - cumulativeProgressMeters));
     const events = [];
     let guard = 0;
@@ -742,7 +755,9 @@ export function createWorldRouteRuntime({
       }
       const nextPlanIndex=plannedLegs ? (currentLeg.planIndex + 1) % plannedLegs.length : null;
       const branch = plannedLegs ? {edgeId:plannedLegs[nextPlanIndex].edgeId,side:null,diverted:false} : chooseNextEdge(currentNodeId, currentLeg.edgeId, currentLeg.cadenceStoppedMs, (currentLeg.remoteBranchSelection?.choiceId??currentLeg.remoteBranchSelection?.side), currentLeg.reversed);
-      if (!branch) throw new Error(`No connected segment leaves node "${currentNodeId}"`);
+      if(!branch){
+        routeFinished=true;events.push({type:'route-finished',finishNodeId:currentNodeId,progressMeters:cumulativeProgressMeters});break;
+      }
       currentLeg.chosenBranch = { edgeId: branch.edgeId, side: branch.side, reverse:branch.reverse, diverted: branch.diverted };
       const decision = { progressMeters: cumulativeProgressMeters, nodeId: currentNodeId, ...currentLeg.chosenBranch, cadenceStoppedMs: currentLeg.cadenceStoppedMs };
       decisions.push(decision);
@@ -759,6 +774,8 @@ export function createWorldRouteRuntime({
 
   function turnAround() {
     if (plannedLegs) return { type: 'turnaround-unavailable', reason: 'planned-circuit' };
+    if(currentLeg.segment.allowedDirections&&!currentLeg.segment.allowedDirections[currentLeg.reversed?'forward':'reverse'])
+      return {type:'turnaround-unavailable',reason:'one-way'};
     const local = Math.max(0, cumulativeProgressMeters - currentLeg.startMeters);
     const previousNodeId = currentLeg.fromNodeId;
     direction = direction === 'forward' ? 'reverse' : 'forward';

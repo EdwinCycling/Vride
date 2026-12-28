@@ -1,5 +1,21 @@
 # Vride blauwdruk voor echte routes en landschappen
 
+## Tegels afzonderlijk laden
+
+Gebruik voor grote vegetatiebestanden een kleine index en laad alleen de
+tegels rond de rijder. Bewaar per tegel de bron, begrenzing, resolutie,
+dekking, aantal records en controlesom. Val bij ontbrekende tegels terug op
+de gedocumenteerde habitatverdeling. Controleer de bestanden bij de openbare
+build en test de terugval. De Ventoux gebruikt hiervoor `pack_canopy.py` en
+`canopy-data.mjs`. De 2 m-hoogtepieken komen uit IGN MNH. De kroonbreedte
+en soort blijven schattingen. Een hoogtepiekenbestand kan ook gebouwen en
+andere objecten bevatten. Gebruik kaartmaskers om die te verwijderen.
+
+Gebruik recente, rechtmatig beschikbare referentiefoto's voor herkenbare
+plaatsen. Controleer de richting van de gevel, de ligging van de rijbaan,
+parkeerplaatsen en de omgeving op gegeorefereerd beeld. Leg vast welke
+onderdelen uit foto of meetgegevens komen en welke zijn geïnterpreteerd.
+
 ## Aanvulling uit de Ventoux-proef
 
 - Gebruik voor Franse gebouwen naast OSM-contouren de open [IGN BD TOPO](https://www.data.gouv.fr/datasets/bd-topo-r). De WFS-laag `BDTOPO_V3:batiment` levert onder meer goothoogte, maximale dakhoogte, maaiveldhoogte en gebruik. Bewaar het IGN-objectnummer en de overlapscore. Koppel alleen contouren met voldoende overlap en laat ontbrekende waarden herkenbaar geschat.
@@ -151,3 +167,50 @@ Zie [de specifieke studie](ventoux-study.md) voor de drie beklimmingen, dalwegen
 | Vrijgave | Noteer de gebruikte beelden, concrete tekortkomingen en de beoordeling. Een score onder 7 blijft buiten de gedeelde route op main. Houd een onafgeronde kandidaat apart. |
 
 Plaatsingsreferenties voor deze uitvoering zijn de [toerismepagina van Chalet Reynard](https://www.provenceguide.com/restaurants/mont-ventoux/restaurant-le-chalet-reynard/provence-4603538-1.html), de [gemeente Bédoin](https://www.bedoin-mont-ventoux.fr/vie-locale/bedoin/sites-et-monuments/leglise-paroissiale-saint-pierre.html) en de [regionale beschrijving van Sainte-Croix](https://www.provenceguide.com/patrimoines-culturels/mont-ventoux/la-chapelle-sainte-croix/provence-4927382-1.html). Leg per volgende regio de gebruikte bron en onzekerheid vast.
+
+
+### Verfijning na de Ventoux-beeldcontrole
+
+- Maak voor hoge beeldkwaliteit een fijn terreinraster rond de weg. Gebruik
+  het gemeten rijprofiel afzonderlijk voor trainerweerstand, categorie en
+  stijgingsgrafiek. Behoud de bronresolutie en leg de resampling vast.
+- Verklein de wegafvlakking tot de rijbaan en de directe berm. Controleer
+  bermen op hellingen in beide richtingen en veranker objecten op de daadwerkelijk
+  weergegeven driehoeken van elk detailniveau.
+- Gebruik luchtbeelden op meerdere resoluties. Selecteer extra fijne tegels
+  bij dorpen, herkenningspunten en karakteristieke bochten. Bewaar per tegel
+  grenzen, bron, licentie, controlesommen en de afzonderlijke beeldverzoeken.
+  Een luchtbeeld is kleurinformatie en levert geen gemeten gevel.
+- Laat downloads hervatbaar en begrensd verlopen. Controleer bronhashes,
+  rasterafmetingen, grenzen en ontbrekende waarden voordat batches worden
+  samengevoegd. Leg mislukte of onvolledige downloads vast en publiceer alleen
+  een volledig gevalideerde set. Houd ruwe rasters buiten de openbare build.
+- Combineer gebouwcontouren met onafhankelijke goothoogtes en dakgegevens.
+  Verifieer herkenningspunten met lokale bronnen. Gebruik gevelbeelden alleen
+  wanneer de licentie wijziging en herdistributie toestaat. Bewaar auteur,
+  link, licentie, bewerkingen en controlesom bij het afgeleide beeld.
+- Varieer gevels, verdiepingen, luiken, dakranden, regenpijpen en balkons op
+  basis van kaartkenmerken. Plaats terrasmeubilair en geparkeerde fietsen
+  op maaiveld en houd toegangen vrij. Documenteer geschatte details.
+- Gebruik lokale bronnen voor bossoorten en hoogtezones. Combineer de bestaande
+  Vride-bibliotheek met regionale boomvormen, struiken, open plekken en
+  bosrandbegroeiing. Meng dichtbij fijn bodemmateriaal en controleer
+  boomvoeten en schaduwen. Soortverdeling blijft een interpretatie wanneer een
+  individuele inventaris ontbreekt.
+- Maak kalksteen herkenbaar met een samenhangende helling, gelaagde
+  materiaalvariatie en verspreide losse stenen. Vermijd een vlakke berm,
+  herhaalde rotsvormen en lange uniforme muurdelen. Controleer de verre
+  horizon apart op brondekking en verticale referentie.
+- Gebruik vaste beeldpunten en een echte ritpagina voor de beoordeling.
+  Controleer laden, bochten, afdalen, richting, routekeuze, klimaat, pauze en
+  hervatten. Test de aansluiting van wereldverbindingen op gedeelde
+  knooppunten en benoem ontworpen verbindingen als synthetisch.
+- Meet beeldkwaliteit en prestaties afzonderlijk. Een score van 9 vraagt
+  overtuigende beelden op meerdere representatieve punten tijdens het rijden.
+  Leg de feitelijke score, beperkingen en vrijgavebeslissing vast.
+- Gebruik waar beschikbaar [IGN LiDAR HD MNH](https://www.data.gouv.fr/datasets/mnh-lidar-hd)
+  voor hoogte boven maaiveld. Controleer rastergrenzen, resolutie, dekking en
+  bronhashes. Een hoogteoppervlak bevat ook gebouwen en andere objecten.
+  Verwijder kandidaten bij gebouwen en wegen met kaartmaskers. Leg vast hoe
+  hoogtepieken en kroonbreedtes worden afgeleid. Soorten vragen aanvullende
+  gegevens of een gedocumenteerde interpretatie.

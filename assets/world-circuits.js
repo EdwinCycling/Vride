@@ -1,7 +1,7 @@
 import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=2';
 import {expeditionCircuits} from './expedition-routes.mjs?v=3';
 import { createElevationProfileSampler } from './world-route-runtime.js?v=36';
-import { WORLD_MAP_GRAPH } from './world-map-graph.js?v=51';
+import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=51';
 import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */
@@ -65,7 +65,7 @@ export const WORLD_CIRCUITS = [
  {id:'four-gpx-grand-tour',catalogHidden:true,catalogReplacementId:'total-all',name:'Vier GPX-regio’s · Grand Tour',category:'combined',start:'leuven-city-start',description:'Alle vier GPX-rondes en hun lusafsluitingen, verbonden via vier kronkelende landwegen.',edges:TOTAL_ALL_EDGES},
  {id:'coast-gpx-grand-tour',name:'Total Big',category:'big',start:'tuesday-flanders-start',description:'Vlaanderens Mooiste en Borderlands, via de kronkelende verbindingsweg heen en terug: circa 64 km.',edges:TOTAL_BIG_EDGES},
  {id:'total-all',name:'Total All · Leuven tot Toscane',category:'big',start:'leuven-city-start',description:"Alle vier GPX-regio's in één volledige ronde, verbonden via de lussen en landwegen. Total Medium blijft de aparte kust-, Sahara-, MTB- en Alpenronde.",edges:TOTAL_ALL_EDGES},
- ...SCENIC_WORLD_CIRCUITS
+ ...SCENIC_WORLD_CIRCUITS,...VENTOUX_WORLD_CIRCUITS
 ];
 const WORLD_ROAD_CIRCUIT_KINDS = new Set(['coast', 'connector', 'wind', 'track', 'gpx-climb', 'gpx-descent', 'gpx-route', 'gpx-connector']);
 // Catalogue aliases only. Direct ride links, saved IDs and source itineraries remain intact.
