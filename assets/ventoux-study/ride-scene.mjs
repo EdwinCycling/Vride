@@ -148,6 +148,8 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   // Shared CC0 Vride ground cover. Keep the aerial image and the terrain
   // elevation intact while adding grass microrelief near the rider.
   const grassLoader=new THREE.TextureLoader();
+  const bedrockPhoto=grassLoader.load(new URL('../rock_face_03_diff_1k.jpg',base).href);
+  bedrockPhoto.colorSpace=THREE.SRGBColorSpace;bedrockPhoto.wrapS=bedrockPhoto.wrapT=THREE.RepeatWrapping;bedrockPhoto.anisotropy=4;
   const grassPhoto=grassLoader.load(new URL('../leafy_grass_diff_2k.jpg',base).href);
   const grassNormal=grassLoader.load(new URL('../leafy_grass_nor_gl_1k.jpg',base).href);
   grassPhoto.colorSpace=THREE.SRGBColorSpace;
@@ -155,14 +157,14 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,map:surfaces.terrain,bumpMap:surfaces.terrain,bumpScale:.18,roughness:1,side:THREE.DoubleSide});
   terrainMaterial.onBeforeCompile=shader=>{
     shader.uniforms.uLandDetail={value:surfaces.landDetail};
-    shader.uniforms.uGrassPhoto={value:grassPhoto};shader.uniforms.uGrassNormal={value:grassNormal};
+    shader.uniforms.uBedrockPhoto={value:bedrockPhoto};shader.uniforms.uGrassPhoto={value:grassPhoto};shader.uniforms.uGrassNormal={value:grassNormal};
     shader.uniforms.uRockSurface={value:surfaces.rockSurface};
     shader.uniforms.uRockPhoto={value:photos.rock};shader.uniforms.uForestPhoto={value:photos.forest};
     shader.uniforms.uRockNormal={value:photos.rockNormal};shader.uniforms.uForestNormal={value:photos.forestNormal};
     shader.vertexShader='attribute float terrainRock; attribute float terrainGrass; varying float vGrass; varying float vRock; varying vec3 vLandWorld; varying vec3 vLandNormal;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nvRock=terrainRock; vGrass=terrainGrass; vLandWorld=position; vLandNormal=normal;');
-    shader.fragmentShader='uniform sampler2D uGrassPhoto; uniform sampler2D uGrassNormal; varying float vGrass; uniform sampler2D uLandDetail; uniform sampler2D uRockSurface; uniform sampler2D uRockPhoto; uniform sampler2D uForestPhoto; uniform sampler2D uRockNormal; uniform sampler2D uForestNormal; varying float vRock; varying vec3 vLandWorld; varying vec3 vLandNormal;\n'+shader.fragmentShader;
+    shader.fragmentShader='uniform sampler2D uBedrockPhoto; uniform sampler2D uGrassPhoto; uniform sampler2D uGrassNormal; varying float vGrass; uniform sampler2D uLandDetail; uniform sampler2D uRockSurface; uniform sampler2D uRockPhoto; uniform sampler2D uForestPhoto; uniform sampler2D uRockNormal; uniform sampler2D uForestNormal; varying float vRock; varying vec3 vLandWorld; varying vec3 vLandNormal;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
       vec3 weights=pow(abs(normalize(vLandNormal)),vec3(4.0));
       weights/=max(dot(weights,vec3(1.0)),0.0001);
@@ -210,6 +212,22 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       float litterB=dot(texture2D(uForestPhoto,litterP.yx/3.7).rgb,vec3(.299,.587,.114));
       diffuseColor.rgb*=mix(1.,clamp(.65+litterA*1.65,.70,1.42)*
         clamp(.77+litterB*1.20,.78,1.25),(1.-vRock)*closePhoto);
+      // Fractured limestone on steep exposed faces. Triplanar sampling keeps
+      // the rock grain at the same scale on vertical and horizontal surfaces.
+      vec3 bedP=vLandWorld/vec3(7.5,5.,7.5);
+      float bedAmount=smoothstep(.70,.96,vRock)*
+        (.20+.80*smoothstep(.035,.25,1.-abs(normalize(vLandNormal).y)))*
+        (1.-smoothstep(80.,350.,length(cameraPosition-vLandWorld)));
+      float bedRelief=0.;
+      if(bedAmount>.001){
+        vec3 bedPhoto=texture2D(uBedrockPhoto,bedP.yz).rgb*nWeights.x+
+          texture2D(uBedrockPhoto,bedP.xz).rgb*nWeights.y+
+          texture2D(uBedrockPhoto,bedP.xy).rgb*nWeights.z;
+        float bedLuma=dot(bedPhoto,vec3(.299,.587,.114));
+        vec3 chalkBed=mix(bedPhoto,bedLuma*vec3(1.13,1.12,1.07),.90)*1.20;
+        diffuseColor.rgb=mix(diffuseColor.rgb,chalkBed,bedAmount*.47);
+        bedRelief=bedLuma*bedAmount*.12;
+      }
       float grassAmount=clamp(vGrass,0.,1.)*(1.-vRock)*closePhoto;
       vec2 grassUv=mat2(.91,-.41,.41,.91)*vLandWorld.xz;
       vec3 grassA=texture2D(uGrassPhoto,grassUv/2.8).rgb;
@@ -217,7 +235,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       vec3 grassSurface=mix(grassA,grassB,.24)*vec3(.90,.92,.79);
       diffuseColor.rgb=mix(diffuseColor.rgb,grassSurface,grassAmount*.60);
       float grassRelief=dot(grassA,vec3(.299,.587,.114))*grassAmount*.045;
-      float photoRelief=grassRelief+dot(rockPhoto,vec3(.333))*.009*stoneAmount+
+      float photoRelief=bedRelief+grassRelief+dot(rockPhoto,vec3(.333))*.009*stoneAmount+
         (dot(forestPhoto,vec3(.333))*.05+litterA*.075)*(1.-vRock)*closePhoto+
         (screeA*.045+screeB*.09+strata*.12+veins*.045+chips*.016)*exposed;
     `);
@@ -469,6 +487,16 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   const shutterPalette=[0x69897d,0x829c99,0x898d6d,0x6a827e,0x8c9990];
   const shutterDetailMat=new THREE.MeshStandardMaterial({color:0x506969,roughness:1});
   const glassMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.28,metalness:.12});
+  glassMat.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      vec3 reflected=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      float horizon=.035+.035*sin(reflected.x*19.+reflected.z*13.);
+      vec3 reflection=mix(vec3(.045,.065,.037),vec3(.30,.39,.46),
+        smoothstep(horizon-.08,horizon+.14,reflected.y));
+      float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
+      outgoingLight+=reflection*(.10+.35*fresnel);
+      #include <opaque_fragment>`);
+  };
   const glassPalette=[0x30444a,0x405458,0x384b4d,0x273940];
   const trimMat=new THREE.MeshStandardMaterial({color:0xc2aa8c,roughness:1});
   const doorMat=new THREE.MeshStandardMaterial({color:0x604735,roughness:.88});
@@ -1159,7 +1187,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         const dx=(tileHeight(x+1,z)-tileHeight(x-1,z))/2,dz=(tileHeight(x,z+1)-tileHeight(x,z-1))/2;
         if(Math.hypot(dx,dz)>.13)continue;
         cars.push([x,tileHeight(x,z)+.015,z,angle+Math.PI/2+(seed-.5)*.12,
-          carPaint[Math.floor(seed*carPaint.length)]]);
+          carPaint[Math.floor(seed*carPaint.length)],[-dx,1,-dz]]);
       }
       addParkedCars(THREE,group,cars);
       const parked=[],paints=[0x3e6572,0xa13d2e,0xb7b8ad,0x35463c,0x545450];
@@ -1567,8 +1595,23 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           const tint=.84+hash(x,z)*.25;mesh.setColorAt(i,new THREE.Color(tint,tint,tint));
           if(register&&stride===1&&nearest(x,z).distance<85){
             const gx=(tileHeight(x+1,z)-tileHeight(x-1,z))/2,gz=(tileHeight(x,z+1)-tileHeight(x,z-1))/2;
-            const radius=clamp(width*.22,.65,2.1);
+            const radius=clamp(width*.34,.9,3.8);
             treeContacts.push([x,tileHeight(x,z)+.035,z,radius,1,radius,angle,[-gx,1,-gz]]);
+            // Understory grows in small groups near some mapped tree crowns.
+            // Keep the carriageway, buildings and mapped non-forest clear.
+            const habitat=habitatAt(x,z)?.kind;
+            if(nearest(x,z).distance<48&&['forest','wood'].includes(habitat)&&hash(x+41,z-19)>.53){
+              for(let k=0;k<5;k++){
+                const t=hash(x+k*17,z+31)*Math.PI*2,
+                  r=width*(.20+hash(x-11,z+k*7)*.34),
+                  xx=x+Math.cos(t)*r,zz=z+Math.sin(t)*r;
+                if(xx<x0||xx>=x1||zz<z0||zz>=z1||nearest(xx,zz).distance<5.5||
+                  nearBuilding(xx,zz,2)||inForecourt(xx,zz)||
+                  !['forest','wood'].includes(habitatAt(xx,zz)?.kind))continue;
+                const v=hash(xx+3,zz-8),sz=.42+v*.54;
+                scrubSprays.push([xx,tileHeight(xx,zz)-.07,zz,sz*1.35,sz*.82,sz*1.35,t]);
+              }
+            }
           }
           if(sprays){
             o.position.set(x,y+height*(kind==='pine'?(variant===2?.76:.55):.70)-.12,z);

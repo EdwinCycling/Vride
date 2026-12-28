@@ -178,3 +178,5 @@ GeoTIFFs blijven buiten de openbare build.
 De drie beklimmingen en afdalingen, gesloten rondes en de aansluiting op de wereldroute zijn getest met synthetische rijdersgegevens. De hoogteprofielen gebruiken IGN LiDAR en de rijscène laadt de vegetatietegels afzonderlijk. De wereldverbinding buiten het ingemeten gebied is een ontworpen verbinding.
 
 Controlebeelden zijn gemaakt in bos, bij het kale topgebied en bij Chalet Reynard. De visuele beoordeling ligt rond 7/10. De vorm van het terrein en de route zijn herkenbaar. Gevels buiten de gedocumenteerde uitsnede, boomsoorten, losse rotsen en inrichting zijn deels geïnterpreteerd. Een score 9/10 is nog niet aangetoond. Een volgende kwaliteitsronde vraagt vooral meer plaatselijke gevelreferenties en een rijkere weergave van de kalksteen en begroeiing. Controleer ook tijdens het rijden op echte hardware.
+
+De laatste materiaalronde gebruikt de bestaande Vride-rotsfoto voor steile, kale kalksteen, voegt gegroepeerde ondergroei bij boskronen toe en verbetert glas en contactschaduw bij voertuigen. De losse stenen, ondergroei en parkeerplaatsen blijven geïnterpreteerd.

@@ -214,3 +214,9 @@ Plaatsingsreferenties voor deze uitvoering zijn de [toerismepagina van Chalet Re
   Verwijder kandidaten bij gebouwen en wegen met kaartmaskers. Leg vast hoe
   hoogtepieken en kroonbreedtes worden afgeleid. Soorten vragen aanvullende
   gegevens of een gedocumenteerde interpretatie.
+
+### Materiaal en contact in het veld
+
+- Gebruik voor steile kalksteen een afzonderlijke, kleurgecorrigeerde CC0-rotsfoto op de gemeten terreinhelling. Meng die op meerdere zijden van het terrein en houd losse stenen en wegprofiel gescheiden.
+- Plaats ondergroei in kleine groepen bij een deel van de gemapte boskronen. Houd wegen, gebouwen en open terrein vrij. Controleer de grondcontacten en de belasting bij het laden van nieuwe tegels.
+- Geef glas een subtiele lucht- en grondreflectie. Veranker geparkeerde voertuigen aan de lokale helling en voeg een zachte contactschaduw toe. Controleer deze details vanaf de rijbaan.

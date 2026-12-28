@@ -117,8 +117,25 @@ export function addParkedCars(T,group,placements){
     obj.position.set(x,y,z);obj.rotation.set(0,0,0);obj.scale.set(sx,sy,sz);obj.updateMatrix();
     batches.get(key).rows.push([frame.clone().multiply(obj.matrix),color]);
   }
-  for(const [x,y,z,angle,color] of placements){
-    const frame=new T.Matrix4().makeRotationY(angle);frame.setPosition(x,y,z);
+  const contactPlane=new T.PlaneGeometry(4.65,2.12);contactPlane.rotateX(-Math.PI/2);
+  const contactPixels=new Uint8Array(32*32*4);
+  for(let i=0;i<32*32;i++){
+    const u=((i%32)-15.5)/15.5,v=(Math.floor(i/32)-15.5)/15.5;
+    const alpha=Math.max(0,1-Math.max(Math.abs(u),Math.abs(v)))**.6;
+    contactPixels.set([255,255,255,Math.round(alpha*255)],i*4);
+  }
+  const contactMap=new T.DataTexture(contactPixels,32,32,T.RGBAFormat);
+  contactMap.magFilter=contactMap.minFilter=T.LinearFilter;contactMap.needsUpdate=true;
+  const contactMaterial=new T.MeshBasicMaterial({map:contactMap,color:0x24231e,transparent:true,
+    opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  const contacts=new T.InstancedMesh(contactPlane,contactMaterial,placements.length);
+  let contactIndex=0;
+  for(const [x,y,z,angle,color,normal] of placements){
+    const up=new T.Vector3(0,1,0),q=new T.Quaternion().setFromAxisAngle(up,angle);
+    if(normal)q.premultiply(new T.Quaternion().setFromUnitVectors(up,new T.Vector3(...normal).normalize()));
+    const frame=new T.Matrix4().compose(new T.Vector3(x,y,z),q,new T.Vector3(1,1,1));
+    const contact=frame.clone();contact.setPosition(new T.Vector3(0,.035,0).applyMatrix4(frame));
+    contacts.setMatrixAt(contactIndex++,contact);
     put(body,'paint',frame,0,0,0,1,1,1,color);
     put(cab,'paint',frame,0,0,0,1,1,1,color);
     put(windows,'glass',frame,0,0,0);
@@ -137,6 +154,7 @@ export function addParkedCars(T,group,placements){
     put(box,'lamp',frame,2.153,.64,0,.025,.11,.34);
     put(box,'lamp',frame,-2.185,.65,0,.025,.11,.34);
   }
+  contacts.userData.sharedGeometry=true;group.add(contacts);
   for(const {shape,mat,rows} of batches.values()){
     const mesh=new T.InstancedMesh(shape,materials[mat],rows.length);
     rows.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);if(mat==='paint')mesh.setColorAt(i,new T.Color(color));});
