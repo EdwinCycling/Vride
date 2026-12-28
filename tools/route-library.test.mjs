@@ -158,7 +158,7 @@ test('collection facets count the same filtered routes, preserve truthful availa
   road('rondje',{surface:'mixed',estimatedSeconds:1770})
  ];
  const groups=routeCollectionRows(rows);
- assert.deepEqual(groups.map(r=>[r.id,r.count,r.startableCount]),[['dutch-coast',2,2],['sellaronda',1,1],['france',1,0],['alps',2,1],['off-road',2,2]]);
+ assert.deepEqual(groups.map(r=>[r.id,r.count,r.startableCount]),[['dutch-coast',2,2],['sellaronda',1,1],['alps',2,1],['off-road',2,2]]);
  assert.strictEqual(groups[0].representative,rows[0]);
  assert.strictEqual(groups[1].representative,rows[2]);
  assert.deepEqual(filterLibraryRoutes(rows,{collection:'dutch-coast',duration:'short'}),[rows[0]]);
@@ -166,7 +166,7 @@ test('collection facets count the same filtered routes, preserve truthful availa
  assert.equal(routeCollectionRows(rows,current).find(r=>r.id==='off-road').count,2);
  assert.equal(routeCollectionRows(rows,current).find(r=>r.id==='alps').count,0);
  assert.deepEqual(filterLibraryRoutes(rows,{collection:'unknown'}),[]);
- assert.deepEqual(routeCollectionRows(rows.slice(2)).map(g=>g.id),['sellaronda','france','alps','off-road']);
+ assert.deepEqual(routeCollectionRows(rows.slice(2)).map(g=>g.id),['sellaronda','alps','off-road']);
  assert.deepEqual(filterLibraryRoutes(rows,{collection:'sellaronda'}),[rows[2]]);
  assert.deepEqual(filterLibraryRoutes(rows,{duration:'short'}),[rows[0],rows[5],rows[6]]);
  assert.equal(routeCollectionRows(rows,{duration:'short'}).some(g=>g.id==='sellaronda'),true);
@@ -269,4 +269,22 @@ test('route plan preview follows the actual selected complete combination, and r
  assert.strictEqual(resolveRoutePlanPreview(route,rows,{combineRouteId:'imaginary'}),route);
  assert.strictEqual(resolveRoutePlanPreview(route,rows,{combineRouteId:''}),route);
  assert.strictEqual(resolveRoutePlanPreview(route,rows.map(x=>x===combo?{...x,startable:false}:x),{combineRouteId:combo.id}),route);
+});
+
+
+test('Specials include named special circuits and Papendal without duplicating Alps',async()=>{
+ const {ROUTE_COLLECTIONS,filterLibraryRoutes}=await import('../assets/route-library-data.mjs');
+ const {routeCountries,routeFlagMarkup,worldRouteCountries}=await import('../assets/route-countries.mjs');
+ const {routeProfileArt}=await import('../assets/route-library.mjs');
+ const rows=[{id:'windy-ride'},{id:'coral-passage'},{id:'emerald-canopy'},{id:'fjord-frost'},{id:'mountain-of-death',name:'Mountain of Death'},{id:'track-one',countryCodes:['NL'],originKey:'world-circuit'},{id:'pine-mtb'},{id:'gardena',betaPackage:'sellaronda'},{id:'glandon',region:'Franse Alpen'}];
+ assert.deepEqual(filterLibraryRoutes(rows,{collection:'specials'}),rows.slice(0,7));
+ assert.deepEqual(filterLibraryRoutes(rows,{collection:'alps'}),rows.slice(7));
+ assert.deepEqual(filterLibraryRoutes(rows,{collection:'france'}),rows.slice(7));
+ assert(!ROUTE_COLLECTIONS.some(g=>g.id==='france'));
+ assert.deepEqual(worldRouteCountries(['track-loop']),['NL']);
+ assert.deepEqual(routeCountries(rows[5]),['NL']);
+ assert.match(routeFlagMarkup(rows[5]),/Nederland.*inspiratie/);
+ assert.match(routeFlagMarkup({id:'live-profile-wall',originKey:'generated-profile'}),/Virtuele wereld/);
+ assert.match(routeProfileArt({distanceMeters:100,profile:[{distance:0,elevation:0},{distance:100,elevation:10}]}),/Hoogteprofiel/);
+ assert.match(routeProfileArt({id:'valley'}),/Vrije rit zonder vaste kaart/);
 });

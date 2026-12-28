@@ -1,5 +1,5 @@
 import {catalogueKindOf,landscapeAssessment,worldLandscapeFeatures} from './route-landscape-rating.mjs';
-import {ROUTE_COUNTRIES,routeCountries,matchesRouteCountry,worldRouteCountries} from './route-countries.mjs?v=2';
+import {ROUTE_COUNTRIES,routeCountries,matchesRouteCountry,worldRouteCountries} from './route-countries.mjs?v=3';
 
 export const normalizeSearch = value => String(value??'').toLocaleLowerCase('nl').normalize('NFD').replace(/\p{Diacritic}/gu,'');
 export function isRideSelectionOption(route){
@@ -20,15 +20,18 @@ const isCoast=r=>DUTCH_COAST.has(r.id)||r.betaPackage==='coast'||r.region==='Ned
 const isSella=r=>r.betaPackage==='sellaronda'||r.region==='Dolomieten'&&/sella|gardena|pordoi|campolongo/i.test(r.id??'');
 const isFrance=r=>r.betaPackage==='france'||r.region==='Franse Alpen';
 const isMarmotte=r=>isFrance(r)&&/marmotte/i.test(r.id??'');
+const specialId=/(?:windy|windkloof|coral-passage|emerald-canopy|fjord-frost|mountain-death|track-one|track-loop|sahara|pine-mtb|pine-hollow|papendal)/i;
+export const SPECIAL_HIGHLIGHTS=Object.freeze(['windy-ride','coral-passage','emerald-canopy','fjord-frost','mountain-of-death','track-one','sahara','pine-mtb']);
+export const isSpecialRoute=r=>specialId.test(r.id??'')||/windkloof|onderwater|underwater|coral passage|emerald canopy|fjord frost|mountain of death|atletiekbaan|papendal/i.test(r.name??'');
 const isWorldRound=r=>r.originKey==='world-circuit'&&['circuit','collection'].includes(r.type)&&
  !isCoast(r)&&!isSella(r)&&!isFrance(r);
 export const ROUTE_COLLECTIONS=Object.freeze([
  {id:'dutch-coast',name:'Nederlandse kuststrook',matches:isCoast},
  {id:'sellaronda',name:'Sellaronda',matches:isSella},
  {id:'marmotte',name:'La Marmotte',matches:isMarmotte},
- {id:'france',name:'Franse Alpen',matches:isFrance},
  {id:'world',name:'Wereld · rondes en combinaties',matches:isWorldRound},
- {id:'alps',name:'Alpen',matches:r=>['Dolomieten','Franse Alpen'].includes(r.region)||['sellaronda','france'].includes(r.betaPackage)},
+ {id:'alps',name:'Alpen (Franse en Italiaanse)',matches:r=>isFrance(r)||isSella(r)||['Dolomieten','Franse Alpen'].includes(r.region)},
+ {id:'specials',name:'Specials',matches:isSpecialRoute},
  {id:'off-road',name:'Gravel en MTB',matches:r=>r.surface==='mixed'||r.surface==='trail'}
 ]);
 export function routeCollectionRows(routes,filters={},filteredCandidates){
@@ -54,7 +57,7 @@ export function filterLibraryRoutes(routes,filters={}) {
  ['distanceMeters','minDistance','maxDistance',1000],['ascentMeters','minAscent','maxAscent',1],['maxGrade','minGrade','maxGrade',1]
  ];
  function num(value) { return value===undefined||String(value).trim()==='' ? null : Number(value); }
- const collection=ROUTE_COLLECTIONS.find(group=>group.id===filters.collection);
+ const collection=ROUTE_COLLECTIONS.find(group=>group.id===(filters.collection==='france'?'alps':filters.collection));
  return routes.filter(r=>{
   if(filters.view==='time-trial'&&!isTimeTrialRoute(r))return false;
   if(filters.view&&filters.view!=='time-trial'&&catalogueKindOf(r)!==filters.view)return false;
@@ -117,7 +120,7 @@ export function worldLibraryRoutes({graph,definitions,compile,summarize,translat
   });
   const mountain=route.mountainRoute===true,timed=route.type==='time-trial'&&!mountain;
   const type=mountain?(route.catalogueKind==='combination'?'collection':route.catalogueKind):timed?'time-trial':route.category==='big'||route.category==='combined'?'collection':'circuit';
-  return [seriesRoute({id:route.id,name:translate(route.name??route.id),description:route.description?translate(route.description):'',region:'Tidefold',countryCodes:worldRouteCountries(legs),distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:mountain?'world-mountain':timed?'time-trial':'world-circuit',type,catalogueKind:route.catalogueKind,timeTrial:mountain, startLabel:route.startLabel,finishLabel:route.finishLabel,source:'Wereldkaart',surface:summary.surface,climbs,map,landscapeLegs:legs.map(l=>({lengthMeters:l.lengthMeters,features:worldLandscapeFeatures(l.edge)})),durationPerLap:!timed&&!mountain},position)];
+  return [seriesRoute({id:route.id,name:route.id==='track-one'?'Papendal · virtuele atletiekbaan':translate(route.name??route.id),description:route.id==='track-one'?'Virtuele ode aan Papendal in Nederland; één kilometer per ronde. Geen exacte weergave van de echte atletiekbaan.':route.description?translate(route.description):'',region:'Tidefold',countryCodes:worldRouteCountries(legs),distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:mountain?'world-mountain':timed?'time-trial':'world-circuit',type,catalogueKind:route.catalogueKind,timeTrial:mountain, startLabel:route.startLabel,finishLabel:route.finishLabel,source:'Wereldkaart',surface:summary.surface,climbs,map,landscapeLegs:legs.map(l=>({lengthMeters:l.lengthMeters,features:worldLandscapeFeatures(l.edge)})),durationPerLap:!timed&&!mountain},position)];
  });
 }
 export function standaloneLibraryRoute({id,name,description,distanceMeters,road,region,surface='road',source='Losse rit',sampleElevation}){

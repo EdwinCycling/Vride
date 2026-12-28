@@ -5,7 +5,7 @@ export const ROUTE_COUNTRIES=Object.freeze({
 });
 const packages={coast:'NL',france:'FR',sellaronda:'IT'};
 const edgeCountries=[
- [/^coral-passage$/,'CY'],[/^emerald-canopy$/,'BR'],[/^fjord-frost$/,'NO'],
+ [/^track-loop$/,'NL'],[/^coral-passage$/,'CY'],[/^emerald-canopy$/,'BR'],[/^fjord-frost$/,'NO'],
  [/^(leuven|tuesday-flanders|flanders-)/,'BE'],
  [/^(pienza-|.*-pienza-|.*-pienza$|border-pienza-|border-start-outbound-to-pienza|border-return-north-branch)/,'IT'],
  [/^leckhampton-|^leck-south-|^valley-north-leck/,'GB'],
@@ -20,12 +20,13 @@ export function worldRouteCountries(legs){
 }
 export function routeCountries(route){
  if(Array.isArray(route?.countryCodes))return [...new Set(route.countryCodes.filter(c=>Object.hasOwn(ROUTE_COUNTRIES,c)))];
- const code=packages[route?.betaPackage]??(route?.id==='gardena'?'IT':null);
+ const regions={'Nederlandse kust':'NL','Nederland':'NL','Dolomieten':'IT','Franse Alpen':'FR','Engeland':'GB'};
+ const code=packages[route?.betaPackage]??regions[route?.region]??(route?.id==='gardena'?'IT':route?.id==='track-one'?'NL':null);
  return code?[code]:[];
 }
 // World Tour is a virtual catalogue and can span several countries.
 export function isWorldTourRoute(route){
- return ['world-circuit','world-mountain','time-trial'].includes(route?.originKey);
+ return ['world-circuit','world-mountain','time-trial','generated-profile'].includes(route?.originKey)||route?.id==='valley';
 }
 export function matchesRouteCountry(route,code){
  if(code==='world-tour')return isWorldTourRoute(route);
@@ -43,5 +44,8 @@ const flags={
  GB:'<path fill="#012169" d="M0 0h30v21H0z"/><path stroke="#fff" stroke-width="4" d="m0 0 30 21M30 0 0 21"/><path stroke="#c8102e" stroke-width="1.5" d="m0 0 30 21M30 0 0 21"/><path stroke="#fff" stroke-width="7" d="M15 0v21M0 10.5h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v21M0 10.5h30"/>'
 };
 export function routeFlagMarkup(route){
- return routeCountries(route).map(code=>'<span class="rl-country"><svg viewBox="0 0 30 21" role="img" aria-label="'+ROUTE_COUNTRIES[code]+'">'+flags[code]+'</svg><span>'+ROUTE_COUNTRIES[code]+'</span></span>').join('');
+ const codes=routeCountries(route);
+ if(!codes.length)return '<span class="rl-country rl-country-virtual"><svg viewBox="0 0 30 21" role="img" aria-label="Virtuele wereld"><circle cx="15" cy="10.5" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 10.5h18M15 1.5c-7 5-7 13 0 18m0-18c7 5 7 13 0 18" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span>Virtuele wereld</span></span>';
+ const reference=isWorldTourRoute(route)?' · inspiratie':'';
+ return codes.map(code=>'<span class="rl-country" title="'+ROUTE_COUNTRIES[code]+reference+'"><svg viewBox="0 0 30 21" role="img" aria-label="'+ROUTE_COUNTRIES[code]+reference+'">'+flags[code]+'</svg><span>'+ROUTE_COUNTRIES[code]+reference+'</span></span>').join('');
 }

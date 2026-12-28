@@ -1,8 +1,8 @@
 import {resolveSimulatedContinuation,PRECOMPOSED_LABEL} from './simulated-continuations.mjs?v=1';
 import {betaRouteGroups,mountBetaPreview} from './beta-route-preview.mjs';
-import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS} from './route-library-data.mjs?v=12';
+import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS,SPECIAL_HIGHLIGHTS} from './route-library-data.mjs?v=13';
 import {catalogueKindOf,landscapeAssessment,landscapeStars} from './route-landscape-rating.mjs';
-import {ROUTE_COUNTRIES,routeFlagMarkup} from './route-countries.mjs?v=2';
+import {ROUTE_COUNTRIES,routeFlagMarkup} from './route-countries.mjs?v=3';
 import {quickPacerMarkup,readQuickPacers,changeQuickPacers} from './quick-pacers.mjs?v=1';
 
 
@@ -41,7 +41,7 @@ function etaRibbon(r) {
 }
 const readable=(key,v)=>maps[key]?.[v]||'Onbekend';
 const catalogueLabels={full:'Volledige route',climb:'Klim',descent:'Afdaling',combination:'Combinatie','point-to-point':'Van A naar B'};
-maps.country={...ROUTE_COUNTRIES,'world-tour':'World Tour (virtueel)',unassigned:'Zonder land'};
+maps.country={...ROUTE_COUNTRIES,'world-tour':'World Tour (virtueel)',unassigned:'Geen geografische referentie'};
 const flagEmoji=code=>/^[A-Z]{2}$/.test(code)?String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0))):'';
 export function groupLibraryRoutes(rows){
  const timed=rows.filter(isTimeTrialRoute),other=rows.filter(r=>!isTimeTrialRoute(r));
@@ -154,7 +154,7 @@ function quickRideMarkup(route,defaults,available,raw,open){
   (pacersAllowed?quickPacerMarkup(input.pacerProfiles,{disabled:racing}):'')+'</details>';
 }
 function betaMap(r){
- const parts=r.mapParts||[],pts=parts.flat();if(pts.length<2)return '<span class="rl-no-map">Routebeeld niet beschikbaar</span>';
+ const parts=r.mapParts||[],pts=parts.flat();if(pts.length<2)return routeProfileArt(r);
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(1,Math.max(...xs)-x0),h=Math.max(1,Math.max(...ys)-y0),scale=Math.min(244/w,108/h);
  const at=p=>[Math.round(140+(p[0]-x0-w/2)*scale),Math.round(68+(p[1]-y0-h/2)*scale)];const start=at(pts[0]),end=at(pts.at(-1));
  return '<svg viewBox="0 0 280 136" role="img" aria-label="'+(r.originKey==='simulated-route'?'Bronkaart van de virtuele rijroute':'Volledige bronroute, onderbroken waar verbinding onzeker is')+'">'+parts.map(part=>'<polyline class="rl-map-line" points="'+part.filter((_,i)=>i%Math.max(1,Math.ceil(pts.length/1600))===0||i===part.length-1).map(p=>at(p).join(',')).join(' ')+'"/>').join('')+'<circle class="rl-map-start" cx="'+start[0]+'" cy="'+start[1]+'" r="4"/><circle class="rl-map-end" cx="'+end[0]+'" cy="'+end[1]+'" r="3"/></svg>';
@@ -167,7 +167,7 @@ function betaDetail(r){
 function miniMap(route){if(route.originKey==='beta-preview')return betaMap(route);
  if(route.originKey==='simulated-route')return betaMap(route);
  const pts=route.map?.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]))||[];
- if(pts.length<2)return '<span class="rl-no-map">Routebeeld niet beschikbaar</span>';
+ if(pts.length<2)return routeProfileArt(route);
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
  const w=Math.max(1,Math.max(...xs)-x0),h=Math.max(1,Math.max(...ys)-y0),s=Math.min(244/w,108/h);
  const at=p=>[Math.round(140+(p[0]-x0-w/2)*s),Math.round(68+(p[1]-y0-h/2)*s)];
@@ -175,7 +175,7 @@ function miniMap(route){if(route.originKey==='beta-preview')return betaMap(route
  const path=pts.filter((_,i)=>i%step===0||i===pts.length-1).map(p=>at(p).join(',')).join(' ');
  return '<svg viewBox="0 0 280 136" role="img" aria-label="Schematische routekaart"><path class="rl-contours" d="M-20 100 Q57 25 133 59 T302 11 M-20 117 Q56 40 127 77 T305 25 M-25 134 Q40 66 132 94 T312 55 M-16 71 Q47 3 126 36 T301 -10 M-20 154 Q54 80 135 116 T300 83"/><polyline class="rl-map-line" points="'+path+'"/><circle class="rl-map-start" cx="'+start[0]+'" cy="'+start[1]+'" r="4"/><circle class="rl-map-end" cx="'+end[0]+'" cy="'+end[1]+'" r="3"/></svg>';
 }
-const artworkCache=new WeakMap();
+const artworkCache=new WeakMap(),cardBodyCache=new WeakMap();
 function cardArt(route){
  // This table may be populated with internally captured vRide views only. A
  // row or URL from a data feed is not proof of an authentic route picture.
@@ -188,7 +188,7 @@ const collectionIcons={
  'dutch-coast':'M2 12c3-4 5-4 8 0s5 4 8 0 5-4 8 0 M2 18c3-4 5-4 8 0s5 4 8 0 5-4 8 0',
  alps:'M2 22L10 8l5 8 7-13 9 19 M18 10l4 4 4-4',
  'off-road':'M3 23L14 12l5 4 9-11 M4 17l3 3 M12 9l4 5 M22 7l4 5',
- france:'M2 23l8-13 5 7 6-14 9 20',
+ specials:'M16 3l3.8 7.8 8.6 1.2-6.2 6.1 1.5 8.6-7.7-4.1-7.7 4.1 1.5-8.6-6.2-6.1 8.6-1.2z',
  marmotte:'M3 22l8-14 6 9 6-12 7 17 M4 25h25',
  world:'M16 3a12 12 0 1 0 0 24 12 12 0 0 0 0-24z M4 15h24 M16 3c-7 6-7 18 0 24 7-6 7-18 0-24z',
  sellaronda:'M3 19l7-10 5 7 6-12 8 15 M7 23c4 4 14 5 19-1 M22 22l4 0 0 4'
@@ -202,11 +202,13 @@ function routeSummary(r){
  const kind=catalogueLabels[catalogueKindOf(r)]||readable('type',r.type);
  return [kind,r.region].filter(Boolean).join(' · ');
 }
-function routeProfileArt(r){
- const p=r.profile;if(!p?.length)return '<svg viewBox="0 0 280 136" aria-hidden="true"><path d="M0 115L64 57 105 93 178 24 280 110V136H0Z" fill="#617c69"/></svg>';
+export function routeProfileArt(r){
+ const p=(r.profile??[]).filter(v=>Number.isFinite(v.distance)&&Number.isFinite(v.elevation));
+ if(p.length<2||!Number.isFinite(r.distanceMeters)||r.distanceMeters<=0)return '<svg viewBox="0 0 280 136" role="img" aria-label="Vrije rit zonder vaste kaart"><circle cx="140" cy="61" r="34" fill="none" stroke="#9bc2b6" stroke-width="2"/><path d="M140 31l11 30-11 30-11-30z" fill="#e9b579"/><path d="M106 61h68M140 27v68" stroke="#9bc2b6" stroke-width="1"/><text x="140" y="119" text-anchor="middle" fill="#d5e7df" font-size="11">Vrije rit · geen vaste routekaart</text></svg>';
  const lo=Math.min(...p.map(v=>v.elevation)),hi=Math.max(...p.map(v=>v.elevation));
- const line=p.map(v=>(v.distance/r.distanceMeters*280).toFixed(1)+','+(108-(v.elevation-lo)/Math.max(1,hi-lo)*84).toFixed(1)).join(' ');
- return '<svg viewBox="0 0 280 136" role="img" aria-label="Hoogteprofiel"><polygon points="0,136 '+line+' 280,136" fill="#4c6f58"/><polyline points="'+line+'" fill="none" stroke="#e9b579" stroke-width="2.5"/></svg>';
+ const step=Math.max(1,Math.ceil(p.length/180));
+ const line=p.filter((_,i)=>i%step===0||i===p.length-1).map(v=>(12+v.distance/r.distanceMeters*256).toFixed(1)+','+(104-(v.elevation-lo)/Math.max(1,hi-lo)*75).toFixed(1)).join(' ');
+ return '<svg viewBox="0 0 280 136" role="img" aria-label="Hoogteprofiel (geen geografische routekaart)"><path d="M12 29h256M12 66h256M12 104h256" stroke="#b4d2c530" stroke-width="1"/><polygon points="12,108 '+line+' 268,108" fill="#4c6f58"/><polyline points="'+line+'" fill="none" stroke="#e9b579" stroke-width="2.5"/><text x="12" y="18" fill="#d5e7df" font-size="10">Hoogteprofiel</text><text x="268" y="124" text-anchor="end" fill="#d5e7df" font-size="10">'+escape(number(r.distanceMeters/1000,1))+' km</text></svg>';
 }
 function chart(route,climbIndex){
  const p=route.profile;if(!p?.length)return '<p class="rl-muted">Er is geen hoogteprofiel beschikbaar.</p>';
@@ -230,7 +232,7 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
  const el=s=>dialog.querySelector(s), form=el('form'), results=el('.rl-grid'), deck=el('.rl-discover'), detail=el('.rl-detail'), browse=el('.rl-content'), chipbox=el('.rl-chips');
  const version=document.createElement('span');version.className='rl-version';version.dataset.vrideVersion='';version.textContent=window.VRIDE_VERSION?'v'+window.VRIDE_VERSION:'';el('.rl-top > div').append(version);
  const more=document.createElement('button');more.type='button';more.className='rl-minor rl-more';more.hidden=true;results.after(more);
- const PAGE_SIZE=40;
+ const PAGE_SIZE=24;
  let routes=[],selectable=[],visible=PAGE_SIZE,searchTimer=null,loadSequence=0,current=null,chosen=null,climb=null,prevTop=0,previousCard=null,rideSetup={},quickSetup={},quickOpen=false,previewAbort=null,previewDispose=null;
 
  function closePreview(){previewAbort?.abort();previewAbort=null;try{previewDispose?.();}finally{previewDispose=null;}const host=detail.querySelector('[data-rl-preview-host]');if(host){host.replaceChildren();host.hidden=true;host.setAttribute('aria-busy','false');}}
@@ -250,9 +252,13 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
 
   el('.rl-count').textContent=rows.length+' '+(rows.length===1?'route':'routes');
   chipbox.innerHTML=Object.entries(f).filter(([,v])=>v!=='').map(([key,v])=>'<button type="button" data-rl-clear="'+key+'" class="rl-chip" aria-label="'+escape(fields[key]+' wissen')+'">'+escape(fields[key]+': '+(maps[key]?.[v]??v))+' ×</button>').join('');
-  const card=r=>{const beta=betaCardLabels(r);return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'"'+(chosen===r.id?' aria-current="true"':'')+'><span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||'Rit')+' · '+escape(beta?.kind??catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong>'+(isTimeTrialRoute(r)?'<span class="rl-time-badge">Tijdrit</span>':'')+routeFlagMarkup(r)+'<span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+landscapeMarkup(r)+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span></button>';};
+  const card=r=>{const beta=betaCardLabels(r);if(!cardBodyCache.has(r))cardBodyCache.set(r,'<span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||'Rit')+' · '+escape(beta?.kind??catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong>'+(isTimeTrialRoute(r)?'<span class="rl-time-badge">Tijdrit</span>':'')+routeFlagMarkup(r)+'<span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+landscapeMarkup(r)+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span>');return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'"'+(chosen===r.id?' aria-current="true"':'')+'>'+cardBodyCache.get(r)+'</button>';};
   const labels={'Volledige virtuele routes':'Volledige ritten','Trajecten van A naar B':'Losse trajecten','Trajecten van A naar B · getimed':'Tijdritten','Aanbevolen · volledige routes':'Aanbevolen ritten','Andere volledige bronroutes':'Volledige ritten'};
-  const allGroups=el('[data-rl-sort]').value==='landscape-desc'?[{label:'Routes op landschapsscore',rows}]:groupLibraryRoutes(rows).map(g=>({...g,label:labels[g.label]||g.label})).sort((a,b)=>{const rank=g=>g.key==='simulated'?0:g.key==='recommended'?1:2;return rank(a)-rank(b);});
+  const order=el('[data-rl-sort]').value;
+  const highlighted=f.collection==='specials'&&order!=='eta-asc'&&order!=='eta-desc'&&order!=='landscape-desc'?SPECIAL_HIGHLIGHTS.map(id=>rows.find(r=>r.id===id)).filter(Boolean):[];
+  const remainder=highlighted.length?rows.filter(r=>!highlighted.includes(r)):rows;
+  const allGroups=order==='landscape-desc'?[{label:'Routes op landschapsscore',rows}]:order==='eta-asc'||order==='eta-desc'?[{label:order==='eta-asc'?'Kortste duur eerst':'Langste duur eerst',rows}]:groupLibraryRoutes(remainder).map(g=>({...g,label:labels[g.label]||g.label})).sort((a,b)=>{const rank=g=>g.key==='simulated'?0:g.key==='recommended'?1:2;return rank(a)-rank(b);});
+  if(highlighted.length)allGroups.unshift({label:'Uitgelichte specials',rows:highlighted});
   let remaining=visible;
   const betaGroups=allGroups.map(g=>{const shown=g.rows.slice(0,Math.max(0,remaining));remaining-=shown.length;return {...g,rows:shown};}).filter(g=>g.rows.length);
 

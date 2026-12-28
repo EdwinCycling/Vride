@@ -184,3 +184,8 @@
  .rl-personal:not([open]) summary{display:list-item;padding:8px 0;min-height:40px}
 }
 @media(min-width:1300px){.rl-collection-deck{grid-template-columns:repeat(7,minmax(0,1fr))}}
+
+/* Paginated grids keep off-screen card contents out of the paint path. */
+.route-library .rl-card{content-visibility:auto;contain-intrinsic-size:auto 226px}
+.rl-country-virtual{color:#b4d2c5}
+.rl-country-virtual svg{color:#9bc2b6}
