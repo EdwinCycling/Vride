@@ -135,6 +135,8 @@ Zie [de specifieke studie](ventoux-study.md) voor de drie beklimmingen, dalwegen
 - Gebruik in woonstraten een afwisseling van pleisterwerk, steen, dakvormen en luiken. Maak winkel- en restaurantfronten, terrassen en straatmeubilair waar de beschikbare kaartgegevens die ondersteunen. Markeer de vorm van ongemeten onderdelen als interpretatie.
 - Houd details ruimtelijk geankerd aan het getoonde terrein. Test zichtlijnen vanaf de rijbaan, plaatsing bij hellingen, gevelrichting, kruisingen en verberging achter andere gebouwen.
 - Vergelijk bekende gebouwen met een rechtmatig beschikbare referentie. De [foto van Chalet Reynard](https://commons.wikimedia.org/wiki/File:2018-05-25_Chalet_Reynard.jpg) laat een brede glazen voorgevel, luifel en terras zien. Gebruik zulke kenmerken bij de eigen 3D-uitwerking en leg de ouderdom van de referentie vast.
+- Vergelijk de relatieve hoogte van terrein, voorplein en gevel vanaf de weg. Bij Chalet Reynard ligt het uit het MNT afgeleide maaiveld bij het gebouwcentrum circa 2 m hoger dan bij het terrascentrum. Een te hoge overkapping verbergt vanaf de weg de bovenverdieping. Test de zichtlijn en houd een geschatte pleinrand apart van de gemapte voetafdruk.
+- Voeg in kale kalksteengebieden kleine, gevarieerde rotsfragmenten toe op basis van het habitat en de hoogte. Houd deze visuele plaatsing gescheiden van het gemeten rijprofiel en controleer de kosten van detail op de GPU.
 - Bewaar herbruikbare architectuur in een afzonderlijke module en laat de verpakkingscontrole alle benodigde modules en bronnen verifiëren. Test de detailweergave en prestaties op de echte ritpagina.
 
 ### Praktische controle van beeldkwaliteit
