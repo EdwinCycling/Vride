@@ -4074,7 +4074,11 @@ function nearRoadApprox(x, z) {
 const worldCoastline = WORLD_ROUTE ? createWorldCoastline(worldRouteSamples) : null;
 const pienzaRegion = WORLD_ROUTE && !XMAS ? createPienzaRegion(worldRouteSamples) : null;
 const worldFarmTerrain = WORLD_ROUTE && !XMAS ? createFarmTerrain(worldRouteGraph.segments) : null;
+// Only exact x coordinates from the boot raster are cached. Live scenery and
+// arbitrary road-contact probes keep their original continuous shoreline query.
+let worldBootShorelineCache=null;
 function worldShorelineZ(x) {
+  const cached=worldBootShorelineCache?.get(x);if(cached!==undefined)return cached;
   const shore = worldCoastline ? worldCoastline(x) : 0;
   const base = worldFarmTerrain ? worldFarmTerrain.shoreline(x, shore) : shore;
   return pienzaRegion ? pienzaRegion.shore(x,base) : base;
@@ -4153,8 +4157,18 @@ function pineCreekCut(x, z, height) {
   }
   return height;
 }
+// The wall can contribute only within wallFadeMeters of its polyline. An
+// expanded box rejects distant whole-world vertices without changing a value.
+const pineRavineBounds=(()=>{
+  if(!pineRavineSpec||pineRavineSamples.length<2||!Number.isFinite(pineRavineSpec.wallFadeMeters)||pineRavineSpec.wallFadeMeters<0)return null;
+  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+  for(const p of pineRavineSamples){if(!Number.isFinite(p?.x)||!Number.isFinite(p?.z))return null;minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);}
+  const pad=pineRavineSpec.wallFadeMeters+1e-6;
+  return {minX:minX-pad,maxX:maxX+pad,minZ:minZ-pad,maxZ:maxZ+pad};
+})();
 function pineRavineRise(x, z) {
   if (!pineRavineSpec || pineRavineSamples.length < 2) return 0;
+  if(pineRavineBounds&&(x<pineRavineBounds.minX||x>pineRavineBounds.maxX||z<pineRavineBounds.minZ||z>pineRavineBounds.maxZ))return 0;
   let distance = Infinity, routeMeters = pineRavineSpec.from * pineTrailSegment.lengthMeters;
   for (let i = 1; i < pineRavineSamples.length; i++) {
     const a = pineRavineSamples[i - 1], b = pineRavineSamples[i], dx = b.x - a.x, dz = b.z - a.z, span2 = dx * dx + dz * dz || 1;
@@ -4274,13 +4288,18 @@ const TZ = rect?.nz ?? TG, TC = rect?.step ?? TS / TG, TW = TG + 1, TH = TZ + 1;
 const X0 = rect?.x0 ?? -TS/2, Z0 = rect?.z0 ?? -TS/2;
 if ((GARDENA || CROIX) && real.h.length!==TW*TH) throw Error('Incorrect rectangular survey raster');
 reportBootProgress('terrain-grid', 30, 'Calculating route terrain');
+const terrainBootTimings={gridVertices:TW*TH,gridMs:0,reliefAndFitMs:0,normalsMs:0,colorMs:0};
+const terrainBootGridStart=performance.now();
+if(WORLD_ROUTE){const columns=new Map();for(let ix=0;ix<TW;ix++){const x=X0+ix*TC,fx=Math.fround(x);if(!columns.has(x))columns.set(x,worldShorelineZ(x));if(!columns.has(fx))columns.set(fx,worldShorelineZ(fx));}worldBootShorelineCache=columns;}
 const H = new Float32Array(TW * TH);
 const tPos = new Float32Array(TW * TH * 3), tUv = new Float32Array(TW * TH * 2), tCol = new Float32Array(TW * TH * 3);
 for (let iz = 0; iz < TH; iz++) for (let ix = 0; ix < TW; ix++) {
 const x=X0+ix*TC,z=Z0+iz*TC,k=iz*TW+ix,rawH=terrainH(x,z),h=Number.isFinite(rawH)?rawH:0;
-  H[k] = h; tPos.set([x, h, z], k * 3); tUv.set([x / 4, z / 4], k * 2);
+  H[k] = h; tPos[k*3]=x;tPos[k*3+1]=h;tPos[k*3+2]=z;tUv[k*2]=x/4;tUv[k*2+1]=z/4;
   if (ix === TG && iz % 8 === 7) { reportBootProgress('terrain-grid', 30 + 10 * iz / TZ, 'Calculating route terrain'); await yieldBoot(); }
 }
+terrainBootTimings.gridMs=performance.now()-terrainBootGridStart;
+const terrainBootFitStart=performance.now();
 let alpineReliefBefore=null,alpineReliefAfter=null,alpineReliefAudit=null;
 if (WORLD_ROUTE) {
   const alpineSegments = worldRouteGraph.segments.filter(segment => segment.id === 'stelvio-ai-climb' || segment.id === 'stelvio-ridge-continuation');
@@ -4548,17 +4567,21 @@ if(coastNorthGroundVisual){if(coastNoordwijkMineralYard){const a=document.create
 if(testTrainerEnabled&&coastPromenadeVisual)window.vrideCoastPromenadeQa=()=>coastPromenadeVisual.stats;
 if(coastPromenadeVisual)addEventListener('pagehide',event=>{if(!event.persisted)coastPromenadeVisual.dispose();});
 const coastHabitatSurface=coastHabitatModule?.coastHabitatSand({habitat:coastHabitat,grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},heights:H,wet:simulatedSea.wet,baseline:duneCover?.sand??simulatedSea.sand})??null;
+terrainBootTimings.reliefAndFitMs=performance.now()-terrainBootFitStart;
+const terrainBootNormalsStart=performance.now();
 const tGeo = new THREE.BufferGeometry();
 tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
 tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
 tGeo.setIndex(new THREE.BufferAttribute(BOURG ? tIdx.subarray(0,baseTerrainIndexCount) : tIdx, 1));
 tGeo.computeVertexNormals();
+terrainBootTimings.normalsMs=performance.now()-terrainBootNormalsStart;
+const terrainBootColorStart=performance.now();
 if(simulatedSea)tGeo.setAttribute('aSimSand',new THREE.BufferAttribute(coastHabitatSurface?.sand??duneCover?.sand??simulatedSea.sand,1));
 {
   const nrm = tGeo.attributes.normal.array, col = new THREE.Color();
 const gA = GARDENA ? new THREE.Color(0.72, 0.67, 0.57) : new THREE.Color(0.8, 0.95, 0.7);
 const gB = GARDENA ? new THREE.Color(0.90, 0.82, 0.68) : new THREE.Color(1.3, 1.15, 0.75);
-const white = new THREE.Color(1,1,1), tMix = new Float32Array(TW*TH*2);
+const white = new THREE.Color(1,1,1),shoreTint=new THREE.Color(1.2,1.08,0.82), tMix = new Float32Array(TW*TH*2);
   for (let iz = 0; iz < TH; iz++) for (let ix = 0; ix < TW; ix++) {
     const k = iz * TW + ix;
     const x = tPos[k * 3], h = tPos[k * 3 + 1], z = tPos[k * 3 + 2], ny = nrm[k * 3 + 1];
@@ -4568,12 +4591,14 @@ const white = new THREE.Color(1,1,1), tMix = new Float32Array(TW*TH*2);
     // covered dry sand green with the ordinary meadow vertex colours.
     if(coastHabitatSurface||duneCover)col.lerp(white,smooth(.08,.75,(coastHabitatSurface?.sand??duneCover.sand)[k]-simulatedSea.sand[k])*.90);
     if (WORLD_ROUTE && x < -5350 && z > 2100) col.setRGB(1.2,1.0,.69);
-    if (WORLD_ROUTE) col.lerp(new THREE.Color(1.2, 1.08, 0.82), (1 - smooth(5, 72, Math.abs(worldShorelineZ(x) - z))) * (1 - rk));
+    if (WORLD_ROUTE) col.lerp(shoreTint, (1 - smooth(5, 72, Math.abs(worldShorelineZ(x) - z))) * (1 - rk));
     if (XMAS) { const d = 0.9 + 0.2 * fbm(x / 30, z / 30, 3); col.setRGB(d, d, d * 1.04); }          // drifts: faint light and shade across the snow
     const sellaM=sellaSurfaceVisuals?.sellaSurfaceVisualAt(x,h,z,ny);
-    tCol.set(sellaM?sellaM.color:[col.r, col.g, col.b], k * 3); tMix.set(sellaM?[sellaM.rock,sellaM.snow]:[rk, sn], k * 2);
+    if(sellaM){tCol.set(sellaM.color,k*3);tMix[k*2]=sellaM.rock;tMix[k*2+1]=sellaM.snow;}else{tCol[k*3]=col.r;tCol[k*3+1]=col.g;tCol[k*3+2]=col.b;tMix[k*2]=rk;tMix[k*2+1]=sn;}
     if (ix === TG && iz % 8 === 7) { reportBootProgress('terrain-colors', 40 + 12 * iz / TZ, 'Shaping the landscape'); await yieldBoot(); }
   }
+  terrainBootTimings.colorMs=performance.now()-terrainBootColorStart;worldBootShorelineCache=null;
+  if(testTrainerEnabled)document.documentElement.dataset.terrainBootTimings=JSON.stringify(terrainBootTimings);
   tGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
   tGeo.setAttribute('aMix', new THREE.BufferAttribute(tMix, 2));
   // World terrain lighting is prepared asynchronously; the first frame uses neutral light.
