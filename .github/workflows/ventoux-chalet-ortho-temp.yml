@@ -1,0 +1,39 @@
+name: Download Chalet detail imagery
+on:
+  push:
+    branches: [feature/ventoux-ortho-hd-temp-20261228]
+    paths: [.github/workflows/ventoux-chalet-ortho-temp.yml]
+permissions:
+  contents: write
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - name: Fetch four IGN tiles
+        run: |
+          echo '{"schema":"vride.ventoux.ortho-hd-plan.v1","pixelMeters":0.5,"tileIds":["0885_6342","0885_6343","0886_6342","0886_6343"]}' > /tmp/plan.json
+          python tools/ventoux/download_ortho_hd.py --compiled assets/ventoux-runtime/compiled/compiled.json --plan /tmp/plan.json --output assets/ventoux-runtime/ortho-hd
+      - name: Prepare temporary transfer
+        run: |
+          python - <<'PY'
+          import base64,json,hashlib
+          from pathlib import Path
+          p=Path('.tmp/ventoux-chalet-transfer');p.mkdir(parents=True,exist_ok=True)
+          manifest=[]
+          for f in sorted(Path('assets/ventoux-runtime/ortho-hd').glob('*.webp')):
+              if f.stem not in ['0885_6342','0885_6343','0886_6342','0886_6343']:continue
+              raw=f.read_bytes();s=base64.b64encode(raw).decode('ascii')
+              for i in range(0,len(s),100000):(p/(f.stem+'-'+str(i//100000).zfill(3)+'.b64')).write_text(s[i:i+100000])
+              manifest.append({'id':f.stem,'sha256':hashlib.sha256(raw).hexdigest(),'parts':(len(s)+99999)//100000})
+          (p/'manifest.json').write_text(json.dumps(manifest))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f .tmp/ventoux-chalet-transfer assets/ventoux-runtime/ortho-hd
+          git commit -m "Save Chalet IGN detail imagery and transfer"
+          git push
