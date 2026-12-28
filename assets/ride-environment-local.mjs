@@ -4,6 +4,7 @@ import {buildSummaryIndex} from './analytics-summary.mjs';
 import {listReverseGeoCandidates} from './history-reverse-geo-job.mjs';
 import {planWeatherRequest} from './ride-environment-weather.mjs';
 import {validateOrangeStatsAnnotation} from './orangestats-environment-import.mjs';
+import {DETAIL_DATA_PAUSED} from './detail-data-pause.mjs';
 
 const ID=/^strava-export-[1-9]\d{0,29}$/,DAY=86400000;
 const fresh=()=>({enabled:false,phase:'off',counts:{checked:0,withGps:0,ready:0,partial:0},revision:0,nextRunAt:null,lastRunAt:null});
@@ -99,11 +100,11 @@ export function createLocalRideEnvironment({getOwner,getRows,getGpsServices}){
   else await execute();
  }
  function schedule(owner,j){
-  if(!ownerOk(owner)||!j.enabled||j.nextRunAt>Date.now()||running.has(owner))return;
+  if(DETAIL_DATA_PAUSED||!ownerOk(owner)||!j.enabled||j.nextRunAt>Date.now()||running.has(owner))return;
   const p=run(owner,j.revision).catch(()=>{}).finally(()=>{running.delete(owner);});running.set(owner,p);
  }
  const tick=()=>{const owner=getOwner();if(owner)void job(owner).then(j=>schedule(owner,j)).catch(()=>{});};
- const timer=setInterval(tick,60000);
+ const timer=DETAIL_DATA_PAUSED?null:setInterval(tick,60000);
  const erased=event=>{const {ownerId,id}=event.detail||{};if(ownerId&&ID.test(id||''))void transaction(['results'],'readwrite',tx=>{tx.objectStore('results').delete([ownerId,id]);}).catch(()=>{});};
  window.addEventListener('vride-gps-erased',erased);
  window.addEventListener('pagehide',()=>{clearInterval(timer);worker?.terminate();window.removeEventListener('vride-gps-erased',erased);},{once:true});
@@ -144,6 +145,7 @@ export function createLocalRideEnvironment({getOwner,getRows,getGpsServices}){
    return {imported,skipped:records.length-imported};
   }
   if(!['enable','pause','refresh','erase'].includes(body.action)||body.action==='enable'&&body.usage!=='non-commercial')throw Error('Invalid action');
+  if(DETAIL_DATA_PAUSED&&['enable','refresh'].includes(body.action))throw Error('Detail enrichment is temporarily paused');
   const old=await job(owner);guard(owner);
   const enabled=body.action==='enable'||body.action==='refresh'&&old.enabled;
   const next={owner,...fresh(),enabled,phase:enabled?'queued':body.action==='erase'?'off':'paused',revision:old.revision+1,nextRunAt:enabled?Date.now():null};

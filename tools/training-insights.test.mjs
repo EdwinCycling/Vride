@@ -149,23 +149,22 @@ test('detail batches continue past missing rides, reuse cache and stop on rate l
  const controller=new AbortController();controller.abort();await assert.rejects(loader.load({...args,signal:controller.signal}));
 });
 
-test('snapshot marks incomplete archives and clears owner-scoped data on account changes',async()=>{
+test('snapshot uses loaded summaries without hydrating the archive and clears on account changes',async()=>{
  let owner='one',loads=0;
  const raw={id:'strava-export-1',source:'strava-api',rideType:'outdoor',startedAt:'2026-12-03T12:00:00Z',distanceMeters:1000,movingSeconds:30,elapsedSeconds:30};
  const source=createTrainingInsightsSource({getOwner:()=>owner,getRides:()=>[raw],discoverYears:async()=>[2026],loadYears:async()=>{loads++;throw Error('offline');},loadFtp:async()=>ftp,now:()=>new Date('2026-12-25T12:00:00Z')});
  const a=await source.getSnapshot();assert.equal(a.archiveComplete,false);assert.equal(a.rows.length,1);assert.equal(a.ftpTimeline.length,1);
- assert.equal(await source.getSnapshot(),a);owner='two';const b=await source.getSnapshot();assert.notEqual(b,a);assert.equal(loads,2);
+ assert.equal(await source.getSnapshot(),a);owner='two';const b=await source.getSnapshot();assert.notEqual(b,a);assert.equal(loads,0);
 });
 
-test('background loading follows Strava sync and stops only on an explicit stop',async()=>{
+test('paused training never loads detail batches or enables background loading',async()=>{
  let owner='one',allowed=true;const stored=new Map();
  const raw={id:'strava-export-1',source:'strava-api',rideType:'outdoor',startedAt:'2026-12-03T12:00:00Z',distanceMeters:1000,movingSeconds:30};
  const source=createTrainingInsightsSource({getOwner:()=>owner,getRides:()=>[raw],discoverYears:async()=>[2026],loadYears:async()=>[],
   requestStravaStreams:async()=>{},canAutoLoadDetails:async()=>allowed,preferenceStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},now:()=>new Date('2026-12-25T12:00:00Z')});
  const range={startDay:'2026-12-01',endDay:'2026-12-25',types:['outdoor']};
- assert.equal(await source.canAutoLoad(range),true);assert.equal(source.setAutoLoad(true),true);assert.equal(await source.canAutoLoad(range),true);
+ assert.equal(await source.canAutoLoad(range),false);assert.equal(source.setAutoLoad(true),false);
  allowed=false;assert.equal(await source.canAutoLoad(range),false);allowed=true;
- owner='two';assert.equal(await source.canAutoLoad(range),true);owner='one';assert.equal(await source.canAutoLoad(range),true);
- source.setAutoLoad(false);source.reset();assert.equal(await source.canAutoLoad(range),false);
- const abort=new AbortController();abort.abort();await assert.rejects(source.canAutoLoad({...range,signal:abort.signal}));
+ owner='two';assert.equal(await source.canAutoLoad(range),false);owner='one';source.reset();
+ await assert.rejects(source.loadDetails(range),/tijdelijk gepauzeerd/);assert.equal(stored.size,0);
 });

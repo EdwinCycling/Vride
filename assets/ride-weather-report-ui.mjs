@@ -6,6 +6,7 @@ import {localDateKey} from './analytics-summary.mjs';
 import {matchedStravaCheckpoints} from './history-strava-geo-policy.mjs';
 import {createStravaStationWeather} from './strava-station-weather-client.mjs';
 import {fetchPublicPlaceWeather,sessionPlaceWeather,sessionPlaceWeatherRecords,saveSessionPlaceWeather} from './strava-place-weather.mjs';
+import {DETAIL_DATA_PAUSED,detailWorkNotice} from './detail-data-pause.mjs';
 
 const make=(tag,cls='',value='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!=='')n.textContent=value;return n;};
 const btn=(label,fn)=>{const b=make('button','aw-button aw-secondary',label);b.type='button';b.onclick=fn;return b;};
@@ -75,10 +76,11 @@ function renderRideContext(host,ride,detail,locale){
 }
 
 /** Show the existing owner-scoped Strava enrichment first. No file import is needed. */
-export function mountRideWeatherReport({host,id,ride,owner,getOwner,request,requestStravaPlaces,getStravaAutoResults=()=>[],checkpointTimes=new Map(),locale='nl'}){
+export function mountRideWeatherReport({host,id,ride,owner,getOwner,request,requestStravaPlaces,getStravaAutoResults=()=>[],checkpointTimes=new Map(),locale='nl',showPauseNotice=true}){
  if(!weatherRideId(id)||(ride&&(ride.rideType||ride.type)!=='outdoor'))return {destroy(){}};
  styles();const tr=translate(locale),root=make('section','vw-report aw-panel aw-environment');host.append(root);
  root.append(make('h3','',tr('Weer onderweg','Weather along the ride')));
+ if(DETAIL_DATA_PAUSED&&showPauseNotice)root.append(detailWorkNotice(document,locale));
  const body=make('div'),status=make('p','aw-muted');status.setAttribute('role','status');root.append(body,status);
  const ctl=new AbortController();let alive=true,saved=null,geo=null,stationClient=null,busy=false;
  let detail=getStravaAutoResults(owner)?.find?.(r=>r.id===id)||null;
@@ -103,7 +105,7 @@ export function mountRideWeatherReport({host,id,ride,owner,getOwner,request,requ
   updateGlobal();
   if(!body.childNodes.length)body.append(make('p','aw-muted',tr('Voor deze rit zijn nog geen weer- of plaatsgegevens beschikbaar.','No weather or place data are available for this ride yet.')));
  }
- async function loadLocations(refresh=false){if(!valid()||busy||!ride||typeof requestStravaPlaces!=='function')return;
+ async function loadLocations(refresh=false){if(DETAIL_DATA_PAUSED||!valid()||busy||!ride||typeof requestStravaPlaces!=='function')return;
   busy=true;status.textContent=tr('Bestaande Strava-detailpunten laden.','Loading Strava detail points.');
   try{const response=await requestStravaPlaces(id.slice(14),owner,ctl.signal,false);if(!valid())return;
    if(!response?.ok)throw Error('Strava unavailable');
@@ -126,7 +128,7 @@ export function mountRideWeatherReport({host,id,ride,owner,getOwner,request,requ
   }catch{if(valid())status.textContent=tr('Aanvullende Strava-detailpunten zijn niet beschikbaar. Opgeslagen gegevens blijven zichtbaar.','Additional Strava detail points are unavailable. Saved data remain visible.');}
   finally{busy=false;}
  }
- if(ride&&typeof requestStravaPlaces==='function'){
+ if(!DETAIL_DATA_PAUSED&&ride&&typeof requestStravaPlaces==='function'){
   root.append(btn(tr('Ververs Strava-plaatsen en stationsweer','Refresh Strava places and station weather'),()=>void loadLocations(true)));
  }
  const globalBox=make('details','aw-env-info'),globalCheck=make('input'),globalLabel=make('label'),globalStatus=make('p','aw-muted');
@@ -134,10 +136,10 @@ export function mountRideWeatherReport({host,id,ride,owner,getOwner,request,requ
  const globalGo=btn(tr('Wereldwijd weer ophalen','Get worldwide weather'),()=>void loadGlobal());
  globalBox.append(make('summary','',tr('Aanvullend wereldwijd weer','Additional worldwide weather')),
   make('p','aw-muted',tr('Open-Meteo ontvangt plaatsnamen en landcodes voor geocodering en publieke plaatscentrumcoordinaten en UTC-tijden voor weerdata. De gratis dienst is voor niet-commercieel gebruik. De uitkomst blijft alleen in deze sessie.','Open-Meteo receives city names and country codes for geocoding, and public city-center coordinates and UTC times for weather. The free service is for non-commercial use. Results remain in this session only.')),globalLabel,globalGo,globalStatus);
- root.append(globalBox);let globalBusy=false;
+ if(!DETAIL_DATA_PAUSED)root.append(globalBox);let globalBusy=false;
  function updateGlobal(){globalGo.disabled=globalBusy||!globalCheck.checked||!station?.checkpoints.some(p=>p.at&&(p.municipality||p.place)&&/^[A-Z]{2}$/.test(p.country||''));}
  globalCheck.onchange=updateGlobal;
- async function loadGlobal(){if(!valid()||globalGo.disabled)return;globalBusy=true;updateGlobal();
+ async function loadGlobal(){if(DETAIL_DATA_PAUSED||!valid()||globalGo.disabled)return;globalBusy=true;updateGlobal();
   globalStatus.textContent=tr('Wereldwijd weer ophalen.','Loading worldwide weather.');
   try{const result=await fetchPublicPlaceWeather(id,station.checkpoints,{signal:AbortSignal.any([ctl.signal,AbortSignal.timeout(30000)])});
    if(!valid())return;if(!result)throw Error('No matching public city weather');
@@ -148,9 +150,13 @@ export function mountRideWeatherReport({host,id,ride,owner,getOwner,request,requ
  async function loadSaved(){if(typeof request!=='function'||!valid())return;
   try{const data=await request('?id='+encodeURIComponent(id),null,ctl.signal);if(valid()){saved=data?.ride??null;draw();}}catch{}
  }
- draw();void loadSaved();
+ draw();
+ if(DETAIL_DATA_PAUSED&&typeof request==='function'){
+  const savedButton=btn(tr('Toon opgeslagen weergegevens','Show saved weather data'),()=>void loadSaved());
+  root.append(savedButton);
+ }else if(!DETAIL_DATA_PAUSED)void loadSaved();
  // Older synchronized checkpoints omit ride timestamps. Resolve them for this selected ride only.
- if(ride&&station&&!checkpointTimes.has(id)&&typeof requestStravaPlaces==='function'&&station.checkpoints.some(p=>!p.at))void loadLocations(false);
+ if(!DETAIL_DATA_PAUSED&&ride&&station&&!checkpointTimes.has(id)&&typeof requestStravaPlaces==='function'&&station.checkpoints.some(p=>!p.at))void loadLocations(false);
  return {destroy(){alive=false;ctl.abort();geo?.close();stationClient?.reset();root.remove();}};
 }
 
@@ -159,6 +165,7 @@ export function mountRideWeatherBrowser({host,rows=[],owner,getOwner,request,req
  styles();const tr=translate(locale),root=make('section','vw-report-browser aw-panel'),controls=make('div','vw-report-controls');host.append(root);
  root.append(make('h3','',tr('Weer bij je ritten','Weather on your rides')),
   make('p','aw-muted',tr('Vergelijk weer bij start, tijdsmidden en einde. Strava-detail, stationsmetingen en modelschattingen blijven herkenbaar gescheiden.','Compare weather at the start, time midpoint and end. Strava detail, station observations and model estimates are identified separately.')));
+ if(DETAIL_DATA_PAUSED)root.append(detailWorkNotice(document,locale));
  const normalized=rows.map(r=>({...r,type:r?.type??r?.rideType,day:r?.day??localDateKey(r?.startedAt,Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC')}));
  const list=[...new Map(normalized.filter(r=>r?.type==='outdoor'&&['strava-api','strava-export'].includes(r.source)&&weatherRideId(r.id)&&r.day).map(r=>[r.id,r])).values()]
   .sort((a,b)=>String(b.startedAt||b.day).localeCompare(String(a.startedAt||a.day))||a.id.localeCompare(b.id));
@@ -174,7 +181,7 @@ export function mountRideWeatherBrowser({host,rows=[],owner,getOwner,request,req
  const detailStamp=id=>JSON.stringify(getStravaAutoResults?.(owner)?.find?.(r=>r.id===id)||null);
  function choose(){report?.destroy();report=null;detail.replaceChildren();if(!valid()||!select.value)return;
   stamp=detailStamp(select.value);
-  report=mountRideWeatherReport({host:detail,id:select.value,ride:filtered.find(r=>r.id===select.value),owner,getOwner,request,requestStravaPlaces,getStravaAutoResults,checkpointTimes,locale});
+  report=mountRideWeatherReport({host:detail,id:select.value,ride:filtered.find(r=>r.id===select.value),owner,getOwner,request,requestStravaPlaces,getStravaAutoResults,checkpointTimes,locale,showPauseNotice:false});
   if(openRide){const id=select.value;detail.append(btn(tr('Open ritdetails','Open ride details'),()=>{if(valid())openRide(id);}));}
  }
  function fill(){const old=select.value,q=search.value.trim().toLocaleLowerCase(locale),y=year.value;
@@ -188,7 +195,7 @@ export function mountRideWeatherBrowser({host,rows=[],owner,getOwner,request,req
  async function summarize(){if(!valid()||!filtered.length)return;
   overviewCtl?.abort();const job=overviewCtl=new AbortController(),selection=[...filtered],records=[];summaryButton.disabled=true;overview.replaceChildren();
   const current=()=>valid()&&!job.signal.aborted&&overviewCtl===job;
-  try{let modelAvailable=typeof request==='function';
+  try{let modelAvailable=!DETAIL_DATA_PAUSED&&typeof request==='function';
    if(modelAvailable)try{for(let i=0;i<selection.length;i+=25){if(!current())return;const ids=selection.slice(i,i+25).map(r=>r.id);
     status.textContent=tr('Weerrecords laden ','Loading weather records ')+Math.min(i+25,selection.length)+' / '+selection.length;
     const data=await request('',{action:'lookup',ids},job.signal);if(!current())return;
@@ -196,6 +203,9 @@ export function mountRideWeatherBrowser({host,rows=[],owner,getOwner,request,req
    }}catch{modelAvailable=false;records.length=0;}
    if(!current())return;
    const result=summarizeModelWeather(records),box=make('section','vw-report-summary');
+   if(DETAIL_DATA_PAUSED){
+    box.append(make('p','aw-muted',tr('Historisch modelweer kan tijdelijk per rit worden bekeken.','Historical model weather can temporarily be viewed per ride.')));
+   }else{
    box.append(make('h4','',tr('Historisch weer per maand','Historical weather by month')),
     make('p','aw-muted',tr('Alleen opgeslagen Open-Meteo-modellen op oorspronkelijke GPS-punten. Elke waarde heeft een eigen dekking. Neerslag telt natte meetpunten, geen opgetelde millimeters. Maanden zijn UTC.','Only saved Open-Meteo models at original GPS points. Each value has its own coverage. Rain counts wet checkpoints without summing millimetres. Months use UTC.')),
     make('p','',result.rides+' / '+selection.length+' '+tr('ritten met modelgegevens','rides with model records')));
@@ -209,7 +219,8 @@ export function mountRideWeatherBrowser({host,rows=[],owner,getOwner,request,req
     bands(tr('Temperatuur per GPS-punt','Temperature per GPS point'),['< 0 °C','0–<10 °C','10–<20 °C','20–<30 °C','≥ 30 °C'],result.temperatureBands);
     bands(tr('Wind per GPS-punt','Wind per GPS point'),['0–2 Bft','3–4 Bft','≥ 5 Bft'],result.windBands);
    }else box.append(make('p','aw-muted',tr('Geen opgeslagen modelweer voor deze selectie. Strava-detail en stationsmetingen staan hieronder.','No saved model weather for this selection. Strava detail and station observations appear below.')));
-   if(!modelAvailable)box.append(make('p','aw-muted',tr('Opgeslagen modelgegevens konden niet volledig worden geladen.','Saved model data could not be fully loaded.')));
+   }
+   if(!modelAvailable&&!DETAIL_DATA_PAUSED)box.append(make('p','aw-muted',tr('Opgeslagen modelgegevens konden niet volledig worden geladen.','Saved model data could not be fully loaded.')));
    const selectedIds=new Set(selection.map(r=>r.id));
    const globalWeather=summarizeModelWeather(sessionPlaceWeatherRecords(owner).filter(r=>selectedIds.has(r.id)));
    if(globalWeather.rides){const section=make('section','vw-report-summary');

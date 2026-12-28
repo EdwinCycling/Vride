@@ -43,7 +43,8 @@ export function createStravaMapFeed({getOwner,request,getArchiveRows,now=Date.no
   }
   function waitUntil(at){
     if(timer!==null)clearTimer(timer);
-    const uid=owner,g=generation;retryAt=at;phase='waiting';message='Aanvraaglimiet bereikt. De kaart gaat automatisch verder.';emit();
+    const uid=owner,g=generation;retryAt=at;phase='waiting';message=autoRefresh?'Aanvraaglimiet bereikt. De kaart gaat automatisch verder.':'Aanvraaglimiet bereikt. Vernieuw de kaart later zelf.';emit();
+    if(!autoRefresh)return;
     timer=setTimer(async()=>{
       timer=null;const task=running;if(task)await task;
       if(active(uid,g)){if(running===task)running=null;void refresh();}

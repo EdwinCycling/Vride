@@ -1,8 +1,9 @@
 import {addSessionFtp,mergeSessionFtp} from './training-session-ftp.mjs';
 import {buildTrainingView,normalizePlan,makeWorkoutSteps,stepsToRows,calendarDay,shiftDay} from './training-ui-model.mjs?v=4';
 import {compileWorkout,estimatedWorkoutLoad} from './training-planning-core.mjs';
-import {mountTrainingInsights} from './training-insights-ui.mjs';
-import {mountRideWeatherBrowser} from './ride-weather-report-ui.mjs';
+import {mountTrainingInsights} from './training-insights-ui.mjs?v=1';
+import {detailWorkNotice} from './detail-data-pause.mjs';
+import {mountRideWeatherBrowser} from './ride-weather-report-ui.mjs?v=1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>v==null?'—':Math.round(v).toLocaleString('nl-NL');
 const time=v=>v==null?'—':`${Math.floor(Math.round(v/60)/60)}u ${String(Math.round(v/60)%60).padStart(2,'0')}m`;
@@ -174,6 +175,7 @@ export function createTrainingPanel({host,loadPlan,savePlan,loadTrainingData,ftp
    '<div class="vt-toolbar"><nav class="vt-tabs" aria-label="Trainingscentrum">'+tabs.map(([id,label])=>'<button type="button" data-act="tab" data-id="'+id+'" '+(activeTab===id?'aria-current="page"':'')+'>'+label+'</button>').join('')+'</nav><div class="vt-week-picker"><span>'+esc(weekLabel(p))+'</span><div class="vt-nav"><button type="button" data-act="prev" aria-label="Vorige week">‹</button><button type="button" data-act="today">Vandaag</button><button type="button" data-act="next" aria-label="Volgende week">›</button></div></div></div>'+
    '<main class="vt-content">'+(error||!loaded||dataLoading||!isDurable?'<div class="vt-notice '+(error?'vt-error':'')+'" role="status">'+esc(error||(!loaded?'Planning wordt geladen…':dataLoading?'Gemeten ritten worden geladen. Je planning blijft beschikbaar.': 'Planning blijft alleen in deze sessie.'))+'</div>':'')+
    (draft&&activeTab!=='planning'?'<div class="vt-draft-notice">Er staat een open concept klaar. <button type="button" data-act="tab" data-id="planning">Naar concept</button></div>':'')+content+'</main>';
+  if(activeTab==='performance')root.querySelector('.vt-content').prepend(detailWorkNotice(doc,'nl'));
   root.querySelector('.vt-content').scrollTop=scrollTop;restoreFocus(focus);if(activeTab==='insights'){root.querySelector('.vt-week-picker').style.display='none';showInsights();}
  }
  function mergedFtp(){return mergeSessionFtp(mergeSessionFtp(data.ftpTimeline??[],durableFtp),sessionFtp);}

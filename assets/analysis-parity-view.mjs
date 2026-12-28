@@ -388,10 +388,14 @@ export function mountAnalysisParity({host,page,rows,period,asOfDay,archivePartia
     if(!disposed){start.disabled=false;retry.disabled=false;cancel.hidden=true;}
    }
   }
+  if(typeof loadProfile==='function'){
   actions.append(start,retry,cancel);head.append(heading,actions);section.append(head,progress,
    element('p','ap-muted',tr('Met je toestemming kan Vride detailmetingen van je eigen Strava-ritten ophalen, in reeksen van maximaal 25. Dit kan even duren. Je kunt stoppen en later doorgaan. Resultaten blijven alleen in deze sessie. Ontbrekende metingen blijven leeg.',
     'With your permission, Vride can request details for your own Strava rides in batches of up to 25. This may take a while. You can stop and resume later. Results remain in this session only. Missing measurements remain blank.',
     'Mit deiner Zustimmung kann Vride Details deiner Strava-Fahrten in Reihen von bis zu 25 abrufen. Das kann dauern. Du kannst stoppen und später fortfahren. Ergebnisse bleiben nur in dieser Sitzung. Fehlende Messwerte bleiben leer.')));
+  }else{
+   head.append(heading);section.append(head,progress,element('p','ap-muted',tr('Opgeslagen vermogensprofielen blijven zichtbaar. Nieuwe berekeningen zijn tijdelijk gepauzeerd.','Saved power profiles remain visible. New calculations are temporarily paused.','Gespeicherte Leistungsprofile bleiben sichtbar. Neue Berechnungen sind vorübergehend pausiert.')));
+  }
   const chart=element('div','ap-chart-wrap');section.append(chart);root.append(section);
   if(profile.some(p=>Number.isFinite(p.watts)))powerChart(chart,profile);
   else chart.append(empty(tr('Nog geen vermogenscurve','No power curve yet','Noch keine Leistungskurve'),

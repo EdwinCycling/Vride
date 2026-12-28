@@ -1,5 +1,6 @@
 import {mountStravaWorldMap,ensureStravaMapStyles} from './strava-world-map.mjs';
 import {ownerHeatmapCells,ownerHeatmapCoverage} from './owner-heatmap-model.mjs';
+import {detailWorkNotice} from './detail-data-pause.mjs';
 
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
 const number=n=>new Intl.NumberFormat('nl-NL').format(n);
@@ -11,7 +12,7 @@ export function mountOwnerHeatmap(host,{ownerId,getOwner,getYears,getGpsServices
  ensureStravaMapStyles();
  const root=el('section','swm-root'),header=el('header','swm-head');
  header.append(el('h1','','Mijn heatmap'),el('p','','Je eigen gereden buitenritten uit je vRide-database.'));
- const controls=el('div','swm-filters'),label=el('label'),year=el('select'),refresh=el('button','','Vernieuwen');
+ const controls=el('div','swm-filters'),label=el('label'),year=el('select'),refresh=el('button','','Laad mijn heatmap');
  label.append(el('span','','Jaar'),year);refresh.type='button';controls.append(label,refresh);
  const online=el('button','','Toon straatkaart (OpenStreetMap)');online.type='button';online.setAttribute('aria-pressed','false');
  const privacy=el('p','swm-status','De wereldkaart wordt lokaal getoond. De straatkaart deelt het zichtbare kaartgebied met OpenStreetMap.');
@@ -19,7 +20,7 @@ export function mountOwnerHeatmap(host,{ownerId,getOwner,getYears,getGpsServices
  const status=el('p','swm-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const mapHost=el('div','swm-host'),legend=el('div','swm-legend');
  legend.append(el('span','','Weinig passages'),el('i','swm-gradient'),el('span','','Veel passages'));
- root.append(header,controls,privacy,status,mapHost,legend);host.replaceChildren(root);
+ root.append(header,detailWorkNotice(document,'nl'),controls,privacy,status,mapHost,legend);host.replaceChildren(root);
  let closed=false,map=null,years=[],generation=0,controller=null,cells=[];
  const alive=()=>!closed&&!!ownerId&&getOwner()===ownerId;
  year.append(option('Alle jaren',''));year.disabled=true;
@@ -60,6 +61,6 @@ export function mountOwnerHeatmap(host,{ownerId,getOwner,getYears,getGpsServices
   finally{if(current()){refresh.disabled=false;year.disabled=!years.length;}}
  }
  year.onchange=()=>void load();refresh.onclick=()=>{years=[];void load();};
- void load();
+ status.textContent='Laad de heatmap om je bestaande GPS-index te bekijken.';
  return {destroy(){if(closed)return;closed=true;generation++;controller?.abort();map?.destroy();cells=[];root.remove();}};
 }

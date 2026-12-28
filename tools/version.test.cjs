@@ -29,7 +29,8 @@ test('ride shell caches the matching UI, route and analysis assets', () => {
  for(const name of ['owner-heatmap.mjs','strava-saved-route-planner.mjs'])assert.ok(hub.includes('./'+name),name);
  const training=fs.readFileSync(path.join(root,'assets/training-ui.mjs'),'utf8');assert.ok(training.includes('./training-ui-model.mjs?v=4'));
  const analysis=fs.readFileSync(path.join(root,'assets/analysis-workspace.mjs'),'utf8');
- for(const name of ['analysis-advanced.mjs','analysis-parity-view.mjs','analysis-power-profile-loader.mjs']){assert.ok(analysis.includes('./'+name),name);assert.ok(sw.includes('/assets/'+name),name);}
+ for(const name of ['analysis-advanced.mjs','analysis-parity-view.mjs']){assert.ok(analysis.includes('./'+name),name);assert.ok(sw.includes('/assets/'+name),name);}
+ assert.ok(analysis.includes('loadProfile:undefined'),'bulk power profile loading stays paused');
 });
 
 test('SKC dashboard and its dependencies are available offline', () => {

@@ -40,7 +40,7 @@ test('native measured rides keep working next to Strava summary rides',()=>{
  assert.equal(view.measuredCount,1);
 });
 
-test('insights source exposes persisted efforts and checks legacy rides for missing sensor data',async()=>{
+test('insights source exposes persisted efforts without requesting legacy details while paused',async()=>{
  const rows=[ride('strava-export-11'),ride('strava-export-12')];
  const requested=[];
  const source=createTrainingInsightsSource({getOwner:()=>'owner-a',getRides:async()=>rows,discoverYears:async()=>[2026],loadYears:async()=>{},
@@ -52,10 +52,8 @@ test('insights source exposes persisted efforts and checks legacy rides for miss
  assert.deepEqual(snapshot.measuredActivities.map(a=>a.id),['strava-export-11']);
  const insights=buildTrainingInsights({rows:snapshot.rows,asOfDay:snapshot.asOfDay,activities:snapshot.measuredActivities,archiveComplete:true});
  assert.equal(insights.profile.points.find(p=>p.seconds===300).all,310);
- const details=await source.loadDetails({startDay:'2026-01-01',endDay:'2026-12-25',types:['outdoor']});
- assert.deepEqual(requested,['11','12']);
- assert.ok(details.activities.some(a=>a.id==='strava-export-11'));
- assert.equal(details.persisted,1);
+ await assert.rejects(source.loadDetails({startDay:'2026-01-01',endDay:'2026-12-25',types:['outdoor']}),/gepauzeerd/);
+ assert.deepEqual(requested,[]);
 });
 
 test('ride details render the stored Strava enrichment (efforts, climbs, geo, weather)',()=>{

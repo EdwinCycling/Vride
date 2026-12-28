@@ -435,6 +435,9 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
     if(owner!==uid){reset();owner=uid;}
     const g=generation;
     const status=getStatus();
+    // Pausing enrichment or sync must leave this owner's saved results available.
+    if(status?.syncEnabled!==true){try{await loadResults(uid,g,true);}catch{}}
+    if(!active(uid,g))return;
     if(status?.syncEnabled!==true){clearTimers();publish(uid,g,{phase:'disabled'});return;}
     const saved=readCheckpoint(uid);
     if(quotaAt(uid)>now()){try{await loadResults(uid,g,true);}catch{}pauseDatabase(uid,g,quotaAt(uid));return;}
@@ -584,13 +587,20 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
   }
   async function disable(){
     const uid=owner;if(!uid)return;
-    generation++;controller?.abort();clearTimers();running=null;results=new Map();weatherResults=new Map();
-    try{await store.clear(uid);}catch{}
+    generation++;controller?.abort();clearTimers();running=null;due=0;
+    // Disabling synchronization leaves previously saved enrichment intact.
     coverage=null;coverageRows=null;
     try{checkpoints?.removeItem(ckKey(uid));}catch{}
-    if(uid===getOwner()){state={owner:uid,phase:'disabled',updatedAt:now()};for(const fn of listeners)fn(view());}
+    if(uid===getOwner()){state={owner:uid,phase:'disabled',detailsPaused:true,updatedAt:now()};for(const fn of listeners)fn(view());onResults(uid);}
   }
   return {start,resume,cycle,reset,disable,
+    // Accept one explicitly requested saved entry in memory. Never upload it.
+    acceptSaved(uid,entry){
+      if(!active(uid,generation)||entry?.owner!==uid||!ENRICHMENT_ID.test(entry.id||''))return false;
+      if(entry.analysis&&!entry.unavailable)results.set(entry.id,{...entry.analysis,checkpoints:entry.checkpoints??null,metadata:entry.metadata??null});
+      if(entry.analysis||entry.checkpoints||entry.metadata)weatherResults.set(entry.id,weatherEntry(entry));
+      onResults(uid);return true;
+    },
     isRunning:()=>Boolean(running),
     get state(){return view();},
     snapshotFor:uid=>uid&&state.owner===uid&&getOwner()===uid?view():{owner:null,phase:'idle'},

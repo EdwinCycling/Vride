@@ -99,7 +99,7 @@ export function mountAdvancedAnalysis({container,getIndex,getSharedFilter,getOwn
   }
   controls.append(labeled(tr('Zoek een rit','Find a ride'),search),labeled(tr('Gemeten rit','Recorded ride'),selected));
   box.append(controls,status,el('p','a2-description',tr('Na het kiezen van een rit worden beschikbare meetreeksen automatisch opgehaald.','Available measurements load automatically when you choose a ride.')),result);
-  if(remote.length&&typeof requestStravaStreams!=='function')box.append(el('p','a2-message warning',tr('Koppel Strava om metingen op te halen.','Connect Strava to fetch measurements.')));
+  if(remote.length&&typeof requestStravaStreams!=='function')box.append(el('p','a2-message warning',tr('Nieuwe Strava-meetdetails zijn tijdelijk gepauzeerd. Opgeslagen prestaties blijven zichtbaar.','New Strava measurements are temporarily paused. Saved efforts remain visible.')));
   const ranking=el('section','a2-effort-group'),rankResult=el('div');let rankSort={key:'value',direction:'descending'};
   const rankMetric=select([['power60',tr('Vermogen 1 min','Power 1 min')],['power1200',tr('Vermogen 20 min','Power 20 min')],['power3600',tr('Vermogen 60 min','Power 60 min')],
    ...[1000,1609.344,10000,16093.44,30000].map(d=>['distance'+d,d===1609.344?'1 mi':d===16093.44?'10 mi':d/1000+' km'])],'power60');
@@ -122,7 +122,7 @@ export function mountAdvancedAnalysis({container,getIndex,getSharedFilter,getOwn
   }
   rankMetric.onchange=()=>{rankSort={key:'value',direction:rankMetric.value.startsWith('distance')?'ascending':'descending'};drawRanking();};
   if(state.selectedRide&&choices.some(r=>r.id===state.selectedRide)){search.value=byId.get(state.selectedRide)?.routeName||'';}
-  options();if(state.selectedRide&&choices.some(r=>r.id===state.selectedRide)){selected.value=state.selectedRide;void run();}
+  options();if(state.selectedRide&&choices.some(r=>r.id===state.selectedRide))selected.value=state.selectedRide;
   drawRanking();
  }
  function comparePage(){const box=section('Compare two periods','Each period has its own date, ride type and source. Totals and differences are calculated from observed records only.');container.append(box);const shared=getSharedFilter(),timezone=getIndex().timezone??'Europe/Amsterdam',initial=matchedYearToDatePeriods(now(),timezone,{type:shared.types?.length===1?shared.types[0]:'',source:shared.sources?.length===1?shared.sources[0]:''}),today=initial.b.end;const saved=state.comparison||initial;

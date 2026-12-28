@@ -1,3 +1,4 @@
+import {detailWorkNotice} from './detail-data-pause.mjs';
 import {analyzeIndiana,indianaMapCells,summarizeIndiana} from './analysis-indiana-model.mjs?v=4';
 import {loadIndianaCountryLookup} from './indiana-countries.mjs?v=2';
 import {mountGeographicBasemap} from './geo-basemap.mjs';
@@ -122,7 +123,7 @@ export function mountIndiana({host,rows,period,state,language='en',panel,openRid
  let disposed=false,mapHandle=null,mapGeneration=0;
  function clearMap(){mapGeneration++;mapHandle?.destroy();mapHandle=null;}
  const box=panel('Indiana Jones',t('Eigen GPS-ritten op een raster van 0,05°. Bezoeken worden per rit één keer geteld.','Own GPS rides on a 0.05° grid. Each tile is counted once per ride.'));
- host.append(box);
+ host.append(box);box.append(detailWorkNotice(document,language));
  const notice=el('p','aw-muted',t('De score gebruikt eerder bewaarde GPS-ritten. Ontbrekende eerdere routes beïnvloeden de uitkomst. GPS blijft in je eigen account.','Scores use earlier saved GPS rides. Missing earlier routes affect the result. GPS stays in your own account.'));
  box.append(notice);
  const status=el('p','aw-muted');status.setAttribute('role','status');
@@ -151,7 +152,8 @@ export function mountIndiana({host,rows,period,state,language='en',panel,openRid
    await getCountries(uid);if(disposed||!box.isConnected||getOwner()!==uid)return;status.textContent='';render();
   }catch{if(!disposed&&box.isConnected&&getOwner()===uid){status.textContent=t('De GPS-geschiedenis kon niet volledig worden gelezen.','The GPS history could not be fully read.');status.append(button(t('Opnieuw proberen','Retry'),refreshHistory));}}
  }
- void refreshHistory();
+ if(state.history&&state.until===period.end)render();
+ else {status.replaceChildren(button(t('Laad opgeslagen GPS-geschiedenis','Load saved GPS history'),()=>void refreshHistory()));render();}
  async function getCountries(uid){
   try{const lookup=await loadIndianaCountryLookup();if(box.isConnected&&getOwner()===uid)state.countryLookup=lookup;}
   catch{if(box.isConnected&&getOwner()===uid)state.countryLookup=null;}

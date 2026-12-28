@@ -60,34 +60,33 @@ test('derived sensors survive server normalization and feed both Training views 
  assert.equal(insights.zones.power.estimated,true);
 });
 
-test('partial legacy results merge with requested streams and refresh without leaking accounts',async()=>{
+test('paused detail loading preserves saved results and refreshes without leaking accounts',async()=>{
  const r=ride(1);let owner='a',stored=[{id:r.id,source:'strava-owner-streams',power:[{durationSeconds:300,watts:310}]}],reads=0;
  const source=createTrainingInsightsSource({getOwner:()=>owner,getRides:async()=>[r],discoverYears:async()=>[2026],loadYears:async()=>{},
   getStravaAutoResults:uid=>uid==='a'?stored:[],requestStravaStreams:async()=>{reads++;return response(r);},canAutoLoadDetails:async()=>true,
   wait:async()=>{},timezone:()=>'UTC',now:()=>new Date(startedAt)});
  const options={startDay:day,endDay:day,types:['outdoor']};
  assert.equal((await source.getSnapshot()).measuredActivities[0].activity.powerEfforts[0].watts,310);
- assert.equal(await source.canAutoLoad(options),true);
- const loaded=await source.loadDetails(options);
- assert.ok(loaded.activities[0].activity.heartRateSamples.length);
- assert.equal(loaded.activities[0].activity.powerEfforts.find(e=>e.durationSeconds===300).watts,310);
- await source.loadDetails(options);assert.equal(reads,1);
+ assert.equal(await source.canAutoLoad(options),false);
+ await assert.rejects(source.loadDetails(options),/gepauzeerd/);
+ assert.equal(reads,0);
  stored=[summarizeStravaStreams(r,response(r).data)];source.invalidate();
  assert.equal((await source.getSnapshot()).measuredActivities[0].activity.heartRateSamples[0].value,140);
  owner='b';source.invalidate();assert.equal((await source.getSnapshot()).measuredActivities.length,0);
  source.reset();stored=[];assert.equal((await source.getSnapshot()).measuredActivities.length,0);
 });
 
-test('rate limits leave legacy details retryable and preserve stored efforts',async()=>{
+test('paused detail loading never starts a request and preserves stored efforts',async()=>{
  const r=ride(1);let limited=true,reads=0;
  const source=createTrainingInsightsSource({getOwner:()=>'a',getRides:async()=>[r],discoverYears:async()=>[2026],loadYears:async()=>{},
   getStravaAutoResults:()=>[{id:r.id,power:[{durationSeconds:300,watts:300}]}],
   requestStravaStreams:async()=>{reads++;return limited?{status:429,retryAt:123}:response(r);},
   wait:async()=>{},timezone:()=>'UTC',now:()=>new Date(startedAt)});
  const opts={startDay:day,endDay:day,types:['outdoor']};
- let result=await source.loadDetails(opts);assert.equal(result.rateLimited,true);assert.equal(result.retryAt,123);
- assert.equal(result.activities[0].activity.powerEfforts[0].watts,300);
- limited=false;result=await source.loadDetails(opts);assert.equal(result.rateLimited,false);assert.equal(reads,2);
+ await assert.rejects(source.loadDetails(opts),/gepauzeerd/);
+ limited=false;await assert.rejects(source.loadDetails(opts),/gepauzeerd/);
+ assert.equal(reads,0);
+ assert.equal((await source.getSnapshot()).measuredActivities[0].activity.powerEfforts[0].watts,300);
 });
 
 test('legacy sensor upgrades are bounded, prioritize new rides and preserve prior data on 404',async()=>{

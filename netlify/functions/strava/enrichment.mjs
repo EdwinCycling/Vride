@@ -79,6 +79,11 @@ export function storedEnrichmentEntry(id, doc) {
 export function createEnrichmentStore(db, userRef) {
   const col = uid => userRef(uid).collection('stravaEnrichment');
   return {
+    async readEnrichment(uid, id) {
+      if (!ENRICHMENT_RIDE_ID.test(String(id))) throw Error('Invalid ride ID.');
+      const snap = await col(uid).doc(id).get();
+      return snap.exists ? storedEnrichmentEntry(id, snap.data()) : null;
+    },
     async listEnrichment(uid, { cursor = null, limit = ENRICHMENT_PAGE_SIZE } = {}) {
       const size = Math.max(1, Math.min(ENRICHMENT_PAGE_SIZE, Number.isSafeInteger(limit) ? limit : ENRICHMENT_PAGE_SIZE));
       // A server-side document ID cursor reads only this page (+ one lookahead),

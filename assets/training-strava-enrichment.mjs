@@ -88,7 +88,7 @@ export function storedStravaEnrichmentHtml(ride,results,{nl=true}={}){
  const efforts=effortsOf(result).filter(e=>e.watts!==null);
  const climbs=(Array.isArray(result.climbs)?result.climbs:[]).filter(c=>c&&finite(c.gain)).sort((a,b)=>b.gain-a.gain).slice(0,5);
  const cps=(Array.isArray(result.checkpoints)?result.checkpoints:[]).filter(c=>c&&typeof c==='object');
- const kindLabel=k=>({start:t('Start','Start'),middle:t('Midden','Middle'),mid:t('Midden','Middle'),end:t('Finish','Finish')}[k]||esc(k||''));
+ const kindLabel=k=>({start:t('Start','Start'),middle:t('Midden','Middle'),mid:t('Midden','Middle'),midpoint:t('Midden','Middle'),end:t('Finish','Finish')}[k]||esc(k||''));
  let html='<section class="strava-stored-enrichment" data-strava-stored-enrichment style="margin-top:12px;padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:10px">'+
   '<h3 style="margin:0 0 6px">'+t('Strava-verrijking (opgeslagen in je account)','Strava enrichment (saved in your account)')+'</h3>';
  if(efforts.length)html+='<p style="margin:4px 0"><b>'+t('Beste vermogens','Best power')+'</b>: '+efforts.map(e=>esc(effortLabel(e.durationSeconds))+' · '+n(e.watts)+' W').join(' &nbsp;|&nbsp; ')+'</p>';

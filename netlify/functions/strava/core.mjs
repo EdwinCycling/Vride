@@ -148,8 +148,10 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     // Temporary operational guard, after identity verification but before Firestore reads.
     // Existing selected-ride details remain available through the explicit UI path.
     if(config.backgroundEnrichmentPaused===true){
-      const autoDetail=route==='activity-detail'&&request.method==='GET'&&['streams','places','enrichment'].some(key=>url.searchParams.get(key)==='1')&&url.searchParams.get('selected')!=='1';
-      if(autoDetail||route==='enrichment'&&['GET','POST'].includes(request.method))return json({error:'Background enrichment temporarily paused.',errorCode:'enrichment-paused'},503);
+      const autoDetail=route==='activity-detail'&&request.method==='GET'&&
+        !(url.searchParams.get('selected')==='1'&&url.searchParams.get('manual')==='1');
+      const selectedSaved=route==='enrichment'&&request.method==='GET'&&url.searchParams.size===1&&ENRICHMENT_RIDE_ID.test(url.searchParams.get('rideId')||'');
+      if(autoDetail||route==='enrichment'&&['GET','POST'].includes(request.method)&&!selectedSaved)return json({error:'Background enrichment temporarily paused.',errorCode:'enrichment-paused'},503);
     }
 
     if(route==='start-routes'&&request.method==='POST'){
@@ -392,6 +394,12 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
       // Durable per-ride enrichment of the signed-in owner only (uid from the verified token).
       if (identity.firebase?.sign_in_provider === 'anonymous') return json({ error: 'Sign in with an account first.' }, 401);
       if (request.method === 'GET') {
+        if(url.searchParams.has('rideId')){
+          const id=url.searchParams.get('rideId');
+          if(url.searchParams.size!==1||!ENRICHMENT_RIDE_ID.test(id||''))return json({error:'Invalid ride ID.'},400);
+          if(typeof store.readEnrichment!=='function')return json({error:'Enrichment storage unavailable.'},503);
+          return json({entry:await store.readEnrichment(uid,id)});
+        }
         if (typeof store.listEnrichment !== 'function') return json({ error: 'Enrichment storage unavailable.' }, 503);
         const cursor = url.searchParams.get('cursor');
         if (cursor !== null && (!cursor || cursor.length>1500 || /[\/\u0000-\u001f]/.test(cursor))) return json({ error: 'Invalid cursor.' }, 400);

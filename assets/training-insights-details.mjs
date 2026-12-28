@@ -1,3 +1,4 @@
+import {DETAIL_DATA_PAUSED} from './detail-data-pause.mjs';
 import {measuredEvidenceToActivity} from './measured-power-evidence.mjs';
 import {analyseMeasuredPower,bestMeasuredEfforts} from './training-power-core.mjs';
 import {attachStravaLiveStreams} from './strava-live-details.mjs';
@@ -5,7 +6,7 @@ import {bestRecordedPower} from './analytics-efforts.mjs';
 import {INSIGHT_DURATIONS} from './training-insights-model.mjs';
 import {nextStravaWindow} from './strava-stream-analysis.mjs?v=3';
 import {buildSummaryIndex,localDateKey,nextDay} from './analytics-summary.mjs';
-import {stravaInsightActivities,stravaResultMap,mergeStravaInsightActivities} from './training-strava-enrichment.mjs?v=2';
+import {stravaInsightActivities,stravaResultMap,mergeStravaInsightActivities} from './training-strava-enrichment.mjs?v=3';
 import {summarizeTrainingSensors,readTrainingSensors} from './strava-training-sensors.mjs';
 
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
@@ -82,7 +83,7 @@ export function createTrainingInsightsSource({getOwner,getRides,discoverYears,lo
  let owner=null,revision=0,pending=null,snapshot=null;const preferences=new Map();
  const preferenceKey=uid=>'vride-training-background-v1:'+uid;
  function preference(uid){if(preferences.has(uid))return preferences.get(uid);let value=null;try{const stored=preferenceStorage?.getItem(preferenceKey(uid));if(stored==='on'||stored==='off')value=stored==='on';}catch{}return value;}
- function setAutoLoad(enabled){const uid=getOwner();if(!uid||typeof enabled!=='boolean')return false;preferences.set(uid,enabled);try{preferenceStorage?.setItem(preferenceKey(uid),enabled?'on':'off');}catch{}return true;}
+ function setAutoLoad(enabled){if(DETAIL_DATA_PAUSED)return false;const uid=getOwner();if(!uid||typeof enabled!=='boolean')return false;preferences.set(uid,enabled);try{preferenceStorage?.setItem(preferenceKey(uid),enabled?'on':'off');}catch{}return true;}
  function invalidate(){revision++;pending=null;snapshot=null;}
  function reset(){invalidate();owner=null;preferences.clear();details.reset();}
  async function getSnapshot({signal}={}){
@@ -90,8 +91,12 @@ export function createTrainingInsightsSource({getOwner,getRides,discoverYears,lo
   const token=revision,guard=()=>{if(uid!==getOwner()||token!==revision)throw Error('Account gewijzigd.');};
   if(!snapshot&&!pending){
    const task=(async()=>{
-    let archiveComplete=true,ftpUnavailable=false,ftpTimeline=[];
-    try{const years=await discoverYears();guard();if(!Array.isArray(years)||years.some(y=>!Number.isInteger(y)||y<1900||y>9998)||years.length>31)throw Error('Ongeldige archiefjaren.');await loadYears(years);}catch{guard();archiveComplete=false;}
+    let archiveComplete=false,ftpUnavailable=false,ftpTimeline=[];
+    // Use the already loaded summary index without hydrating the full archive.
+    if(!DETAIL_DATA_PAUSED){
+     archiveComplete=true;
+     try{const years=await discoverYears();guard();if(!Array.isArray(years)||years.some(y=>!Number.isInteger(y)||y<1900||y>9998)||years.length>31)throw Error('Ongeldige archiefjaren.');await loadYears(years);}catch{guard();archiveComplete=false;}
+    }
     guard();const raw=await getRides();guard();if(!Array.isArray(raw))throw Error('Ritarchief niet beschikbaar.');
     const zone=timezone(),index=buildSummaryIndex(raw,{timezone:zone}),asOfDay=localDateKey(now().toISOString(),zone);
     if(index.coverage.conflictingIds||index.coverage.invalid)archiveComplete=false;
@@ -111,6 +116,7 @@ export function createTrainingInsightsSource({getOwner,getRides,discoverYears,lo
  }
  const storedResults=uid=>{if(typeof getStravaAutoResults!=='function')return [];try{const v=getStravaAutoResults(uid);return Array.isArray(v)?v:[];}catch{return [];}};
  async function loadDetails(options){
+  if(DETAIL_DATA_PAUSED)throw Error('Detailgegevens zijn tijdelijk gepauzeerd.');
   const data=await getSnapshot({signal:options?.signal});
   const uid=getOwner(),stored=stravaResultMap(storedResults(uid));
   const allowed=new Set(options?.types??['vride','indoor','outdoor']);
@@ -126,6 +132,7 @@ export function createTrainingInsightsSource({getOwner,getRides,discoverYears,lo
    activities:mergeStravaInsightActivities(persisted,live.activities||[])};
  }
  async function canAutoLoad({startDay,endDay,types,signal}={}){
+  if(DETAIL_DATA_PAUSED)return false;
   const uid=getOwner(),data=await getSnapshot({signal}),allowed=new Set(types??['vride','indoor','outdoor']);
   if(!uid||getOwner()!==uid||signal?.aborted)return false;
   const optedIn=preference(uid);if(optedIn===false)return false;

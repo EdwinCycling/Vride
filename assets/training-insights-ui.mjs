@@ -1,4 +1,5 @@
 import {buildTrainingInsights} from './training-insights-model.mjs';
+import {DETAIL_DATA_PAUSED,detailWorkNotice} from './detail-data-pause.mjs';
 import {monthlyActivityComparison,shiftMonth} from './training-insights-monthly.mjs';
 
 // Training charts use measured values only. The view owns transient controls and
@@ -594,20 +595,7 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
   }
  }
  function detailPanel(){
-  const p=make(doc,'section','ti-detail-panel'),copy=make(doc,'div','ti-detail-copy');
-  copy.append(make(doc,'h3','ti-detail-title',tr('detailTitle')),make(doc,'p','ti-description',tr('detailHint')));
-  const action=make(doc,'div','ti-detail-actions'),loading=loadState.phase==='loading';
-  if(loading)action.append(focusKey(btn(tr('cancel'),'ti-secondary',()=>{disableAuto();stopRequest('cancelled');render('load');}),'cancel-load'));
-  else {
-   if(loadState.phase!=='ready'||!autoAllowed){
-    const b=focusKey(btn(tr('loadDetails'),'ti-action',()=>void startLoading()),'load');
-    b.disabled=typeof loadDetails!=='function'||!lastModel||!selectedTypes(lastData).length||!!(loadState.retryAt&&new Date(loadState.retryAt)>new Date());
-    action.append(b);
-   }
-   if(autoAllowed&&!autoPaused)action.append(btn(tr('cancel'),'ti-secondary',()=>{disableAuto();render('load');}));
-  }
-  progressNode=focusKey(make(doc,'div','ti-load-status'),'load-status');progressNode.tabIndex=-1;progressNode.setAttribute('role','status');progressNode.setAttribute('aria-live','polite');
-  p.append(copy,action,progressNode);updateProgress();return p;
+  const p=make(doc,'section','ti-detail-panel');p.append(detailWorkNotice(doc,lang()));return p;
  }
  function disableAuto(){autoPaused=true;autoAllowed=false;setAutoLoad?.(false);}
  function detailStart(range){
@@ -616,6 +604,7 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
   return earliest&&earliest>warmup?(earliest<range.start?earliest:range.start):warmup;
  }
  function scheduleAuto(){
+  if(DETAIL_DATA_PAUSED)return;
   const types=lastData?selectedTypes(lastData):[],range=lastModel?.range;
   const key=JSON.stringify([owner,range?.start,range?.end,types]);
   if(key===autoKey)return;
@@ -628,6 +617,7 @@ export function mountTrainingInsights({host,getData,loadDetails,canAutoLoad,setA
   }).catch(()=>{}).finally(()=>{if(autoCheck===ctl)autoCheck=null;});
  }
  async function startLoading({automatic=false}={}){
+  if(DETAIL_DATA_PAUSED)return;
   if(destroyed||request||typeof loadDetails!=='function'||!lastModel||!owner||safeOwner()!==owner)return;
   if(automatic&&autoPaused)return;
   autoAllowed=true;autoPaused=false;if(!automatic)setAutoLoad?.(true);

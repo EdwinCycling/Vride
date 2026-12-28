@@ -150,11 +150,11 @@ test('expired or revoked Strava access stops with an actionable message',async()
   assert.equal(denied.sync.state.error,'access');assert.equal(denied.fetched.length,1);
 });
 
-test('index rate limit pauses the whole cycle; disable clears the owner cache',async()=>{
+test('index rate limit pauses the whole cycle; disable preserves the owner cache',async()=>{
   const h=harness({index:async()=>({status:'waiting',retryAt:START+900000})});await h.sync.start();
   assert.equal(h.sync.state.phase,'waiting');assert.equal(h.sync.state.stage,'indexing');assert.deepEqual(h.fetched,[]);
   const ok=harness();await ok.sync.start();assert.equal((await ok.store.list('ownerA')).length,2);
-  await ok.sync.disable();assert.equal((await ok.store.list('ownerA')).length,0);assert.equal(ok.sync.state.phase,'disabled');
+  await ok.sync.disable();assert.equal((await ok.store.list('ownerA')).length,2);assert.equal(ok.sync.getResults('ownerA').length,2);assert.equal(ok.sync.state.phase,'disabled');
   assert.equal(ok.timers.length,0);
 });
 

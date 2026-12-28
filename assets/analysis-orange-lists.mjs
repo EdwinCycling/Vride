@@ -1,4 +1,5 @@
 import {skcOverview} from './analysis-skc-model.mjs';
+import {detailWorkNotice} from './detail-data-pause.mjs';
 import {sortRecordRows,nextRecordSort,sortableHeading,mobileSortControls} from './analysis-table-sort.mjs';
 
 const TYPES=['vride','indoor','outdoor'];
@@ -69,27 +70,9 @@ export function mountOrangeList({kind,host,rows,language='en',panel,format,openR
   const types=kind==='max'&&type==='indoor'?['indoor','vride']:[type];
   const ranked=kind==='speedy'?speedy100(currentRows):orangeRank(currentRows,metric,{types:kind==='top10'?TYPES:types,limit:kind==='top10'?10:Math.max(1,currentRows.length),minimum:kind==='max'?minimum:null});
   scoreStatus.replaceChildren();
-  if(kind==='speedy'||metric==='sufferScore'){
-   const state=summaryEnricher?.state,phase=state?.phase;
-   if(phase==='running')scoreStatus.append(el('p','aw-muted',t('Strava-scores worden op de achtergrond opgehaald.','Strava scores are being fetched in the background.')));
-   else if(phase==='waiting')scoreStatus.append(el('p','aw-muted',t('Strava-limiet bereikt. Ophalen gaat verder na ','Strava limit reached. Fetching resumes after ')+new Date(state.retryAt).toLocaleString(language)));
-   else if(['authorization','error'].includes(phase)){
-    scoreStatus.append(el('p','aw-muted',phase==='authorization'?t('Koppel Strava om ontbrekende scores op te halen.','Connect Strava to retrieve missing scores.'):t('Scores konden niet worden opgehaald.','Scores could not be fetched.')));
-    if(phase==='error')scoreStatus.append(btn(t('Opnieuw proberen','Retry'),()=>void summaryEnricher.start()));
-   }
-   const detail=summaryEnricher?.detailState;
-   const scope=kind==='speedy'?ranked.rows:currentRows.filter(r=>kind==='top10'||types.includes(r.type));
-   const missing=summaryEnricher?.detailCandidates(scope)||[];
-   if(detail?.phase==='running')scoreStatus.append(el('p','aw-muted',t('Strava-ritten afzonderlijk controleren','Checking individual Strava rides')+': '+n(detail.processed)+'/'+n(detail.total)));
-   else if(detail?.phase==='waiting')scoreStatus.append(el('p','aw-muted',t('Strava-limiet bereikt. Verder na ','Strava limit reached. Resuming after ')+new Date(detail.retryAt).toLocaleString(language)));
-   else if(detail?.phase==='authorization')scoreStatus.append(el('p','aw-muted',t('Controleer de Strava-koppeling om verder te gaan.','Check the Strava connection to continue.')));
-   else if(detail?.phase==='error')scoreStatus.append(el('p','aw-muted',t('Het ophalen per rit is onderbroken.','Individual ride retrieval was interrupted.')));
-   if(phase==='complete'&&summaryEnricher?.canFetchDetails&&missing.length&&!['running','waiting'].includes(detail?.phase)){
-    scoreStatus.append(btn(t('Ontbrekende Strava-scores per rit ophalen','Fetch missing Strava scores per ride')+' ('+n(missing.length)+')',()=>void summaryEnricher.startDetails(missing)),
-     el('p','aw-muted',t('Strava kan deze waarden weglaten. De app controleert de ritten op de achtergrond en gaat na een limiet verder zolang de app open is.','Strava may omit these values. The app checks rides in the background and resumes after limits while the app is open.')));
-   }else if(detail?.phase==='complete'&&scope.some(r=>['strava-api','strava-export'].includes(r.source)&&!finite(r.sufferScore))){
-    scoreStatus.append(el('p','aw-muted',t('Voor gecontroleerde ritten zonder Strava-score blijft de waarde leeg.','Checked rides without a Strava score remain blank.')));
-   }
+  const missingScore=r=>['strava-api','strava-export'].includes(r.source)&&!finite(r.sufferScore);
+  if(kind==='speedy'&&ranked.rows.some(missingScore)||metric==='sufferScore'&&currentRows.some(missingScore)){
+   scoreStatus.append(detailWorkNotice(document,language));
   }
   result.append(el('p','aw-muted',n(ranked.measured)+'/'+n(ranked.scope)+' '+t('ritten met deze meting','rides with this measurement')+' · '+n(ranked.matched)+' '+t('passend','matching')));
   if(!ranked.rows.length){
@@ -124,18 +107,17 @@ export function mountOrangeList({kind,host,rows,language='en',panel,format,openR
   if(pages>1){const nav=el('div','aw-pagination'),prev=btn(t('Vorige','Previous'),()=>{page--;render();}),next=btn(t('Volgende','Next'),()=>{page++;render();});prev.disabled=page===0;next.disabled=page===pages-1;nav.append(prev,el('span','',page+1+'/'+pages),next);result.append(nav);}
  };
  if(kind==='top10'){
-  const pick=selector([...labels],metric);pick.onchange=()=>{metric=pick.value;reset();if(metric==='sufferScore')void summaryEnricher?.start();render();};controls.append(field(t('Meting','Metric'),pick));
+  const pick=selector([...labels],metric);pick.onchange=()=>{metric=pick.value;reset();render();};controls.append(field(t('Meting','Metric'),pick));
  }else if(kind==='max'){
   const pick=selector(MAX_PRESETS.map(([k,m,y,v,nl,en])=>[k,t(nl,en)]),preset[0]),input=el('input','aw-list-select');input.type='number';input.min='0';input.step='any';
   const unit=el('span','aw-muted'),scale=k=>k==='distanceMeters'?1000:k==='movingSeconds'?3600:1;
   const update=()=>{input.value=String(minimum/scale(metric));unit.textContent=scale(metric)===1000?'km':scale(metric)===3600?'h':metric==='ascentMeters'?'m':metric==='workKj'?'kJ':metric==='wattsPerKg'?'W/kg':t('punten','points');};
   metric=preset[1];type=preset[2];update();
-  pick.onchange=()=>{preset=MAX_PRESETS.find(p=>p[0]===pick.value);[,metric,type,minimum]=preset;reset();update();if(metric==='sufferScore')void summaryEnricher?.start();render();};
+  pick.onchange=()=>{preset=MAX_PRESETS.find(p=>p[0]===pick.value);[,metric,type,minimum]=preset;reset();update();render();};
   input.onchange=()=>{const v=Number(input.value);if(input.value===''||!finite(v)||v<0){update();return;}minimum=v*scale(metric);reset();render();};
   controls.append(field(t('Categorie','Category'),pick),field(t('Minimum','Minimum'),input),unit);
  }else if(kind!=='speedy')throw RangeError('Unknown list');
  const unsubscribe=summaryEnricher?.subscribe(()=>render());
- if(kind==='speedy'&&rows.some(r=>r.type==='outdoor'&&!finite(r.sufferScore)&&['strava-api','strava-export'].includes(r.source)))void summaryEnricher?.start();
  render();
  if(kind==='speedy'){
   box.append(el('p','aw-muted',t('Suffer score verschijnt wanneer Strava deze voor de rit levert. Ontbrekende waarden blijven leeg.','Suffer score appears when Strava supplies it for the ride. Missing values remain empty.')));
