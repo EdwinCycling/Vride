@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v454';
+const CACHE = 'icsa-shell-v455';
 const SHELL = [
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic-source.mjs?v=1',
@@ -639,7 +639,7 @@ const SHELL = [
   '/assets/race-simulation.js?v=6',
   '/assets/race-simulation.js?v=7',
   '/assets/world-tuesday-loop.js?v=1',
-  '/assets/tuesday-spiral-terrain.mjs',
+  '/assets/tuesday-spiral-terrain.mjs?v=2',
   '/assets/native-mountain-death-world.mjs',
   '/assets/mountain-death-flags.mjs',
   '/assets/mountain-death-scenery.mjs',

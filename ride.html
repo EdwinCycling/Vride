@@ -4376,7 +4376,7 @@ const bourgTiles = BOURG ? bourgModule.makeBourgTiles(THREE,bourgContext,baseMes
 let croixRoundaboutTerrain=null;
 let simulatedGlandonRelief=null,simulatedHuezRelief=null,simulatedSellaRidge=null,simulatedSellaRoadside=null,simulatedSellaEastFlank=null,simulatedSellaNearCutDatum=null;
 let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null,flandersCorridorTerrain=null,coastalReliefTerrain=null,simulatedDuneRelief=null,coastSourceDuneRelief=null,coastNearDuneRelief=null,coastDryWaterMask=null;
-let tuesdaySpiralTerrain=WORLD_TUESDAY?(await import('./assets/tuesday-spiral-terrain.mjs')).buildTuesdaySpiralTerrain({THREE,points:P,rights:R,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},coarseHeightAt:baseMeshH,fbm}):null;
+let tuesdaySpiralTerrain=WORLD_TUESDAY?(await import('./assets/tuesday-spiral-terrain.mjs?v=2')).buildTuesdaySpiralTerrain({THREE,points:P,rights:R,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},coarseHeightAt:baseMeshH,fbm}):null;
 if(tuesdaySpiralTerrain&&testTrainerEnabled)document.documentElement.dataset.tuesdaySpiralTerrain=JSON.stringify(tuesdaySpiralTerrain.audit);
 const tIdx = new Uint32Array(TG * TZ * 6);
 let baseTerrainIndexCount=0;
@@ -4505,7 +4505,7 @@ if(WORLD_ROUTE&&!XMAS){
  const native=await import('./assets/native-mountain-death-world.mjs');const points=native.DEATH_NATIVE.samples.map(p=>native.DEATH_FRAME.toWorld(p));
  const rights=points.map((_,i)=>{const a=points[(i-1+points.length)%points.length],b=points[(i+1)%points.length],dx=b.x-a.x,dz=b.z-a.z,n=Math.hypot(dx,dz)||1;return {x:-dz/n,z:dx/n};});
  const connectors=native.DEATH_CONNECTOR_IDS.map(id=>{const points=worldRouteSamples.filter(p=>p.segmentId===id);return {id,points,rights:points.map(p=>({x:-p.tz,z:p.tx}))};});
- tuesdaySpiralTerrain=(await import('./assets/tuesday-spiral-terrain.mjs')).buildTuesdaySpiralTerrain({THREE,points,rights,connectors,center:native.DEATH_FRAME,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},coarseHeightAt:baseMeshH,fbm});
+ tuesdaySpiralTerrain=(await import('./assets/tuesday-spiral-terrain.mjs?v=2')).buildTuesdaySpiralTerrain({THREE,points,rights,connectors,center:native.DEATH_FRAME,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},coarseHeightAt:baseMeshH,fbm});
  if(testTrainerEnabled)document.documentElement.dataset.tuesdaySpiralTerrain=JSON.stringify(tuesdaySpiralTerrain.audit);
 }
 worldRenderedGround = meshH;

@@ -17,3 +17,11 @@ const goldens=[
  {heights:'99e0f875c6173fe5aed6a3bfbca0e4f998bec79351454784b409e727a81dc19c',field:'39e718acf37f98706f9858d6d0f06e8e32a1a5a68ae3712b316d363a6aa8d42b',attributes:{position:'00f183731877b97111118b011e2b4c0993ce7af8485cb0e0365873c96405cb68',uv:'a17f64198350c291fbeb90b0a86df9589f05eb4d9f2737671dbb092881d5fc2f',normal:'16934cd35738079b2ef068b5e509995e4a4e2531f1916becd79737d09ec845f4',color:'6313b1b0a0f200add3ccff3075dc6b0085a9bf4b14034018c3f0c52f1b28e36c',aMix:'f2f962d3adeec885815cbff4ad0b3b4498f13ec223455fb2423650f896351266',aShade:'99e33b5782817951596ca260a2ace913190acd091e8960de3025a16124d8ac73'},tiles:'baf2d2b2153d5cf9ff7d76eaa63c2e17de28162795ba19bf185202c7e08f1d41',count:25,audit:{vertices:55225,grid:234,spacing:1.5384615384615385,coarseCells:18,fit:{changed:139,deepest:9.851938830242519},sourceUnchanged:true}},
 ];
 for(const [i,f] of fixtures.entries())test(`spiral terrain buffers, geometry, tile bounds, and audit exact: ${f.name}`,()=>assert.deepEqual(digest(candidate(f.args)),goldens[i]));
+
+import {readFileSync} from 'node:fs';
+test('both actual spiral terrain entry points and shell use the updated source pin',()=>{
+ const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+ assert.equal((page.match(/\.\/assets\/tuesday-spiral-terrain\.mjs\?v=2/g)||[]).length,2);
+ assert(!page.includes("import('./assets/tuesday-spiral-terrain.mjs')"));
+ assert(sw.includes("'/assets/tuesday-spiral-terrain.mjs?v=2'"));assert(!sw.includes("'/assets/tuesday-spiral-terrain.mjs'"));
+});
