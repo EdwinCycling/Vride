@@ -7,10 +7,17 @@ export function createExpeditionJunctionTrajectory(incoming,outgoing,nodeId){
  const roads=new Set([incoming.edgeId,outgoing.edgeId]);
  const coastFit=nodeId==="coast-start"&&roads.has("coral-passage-access")&&(roads.has("coast-west")||roads.has("windy-canyon"));
  const hillFit=nodeId==="hill-summit"&&roads.has("fjord-frost-access")&&roads.has("greenfell-descent");
- const r=coastFit?10.25:hillFit?11:EXPEDITION_TURN_RANGE;
+ const pineFit=nodeId==="pine-trailhead"&&roads.has("east-bay-to-pine-trailhead")&&roads.has("pine-trailhead-to-hill");
+ const r=coastFit?10.25:hillFit?11:pineFit?8:EXPEDITION_TURN_RANGE;
  if(incoming.lengthMeters<r*2||outgoing.lengthMeters<r*2)return null;
  const at=(leg,m)=>leg.samplePosition(Math.max(0,Math.min(1,m/leg.lengthMeters)));
  const a=at(incoming,incoming.lengthMeters-r),d=at(outgoing,r);
+ // Keep this authored paved through-line scoped to the unchanged approach pair.
+ if(pineFit){
+  const expected={'east-bay-to-pine-trailhead':{length:2500,point:[3570.2483164650826,529.5630769989237]},'pine-trailhead-to-hill':{length:4800,point:[3557.1898181230054,532.1896708100822]}};
+  const p=expected[incoming.edgeId],q=expected[outgoing.edgeId];
+  if(incoming.lengthMeters!==p.length||outgoing.lengthMeters!==q.length||distance(a,p.point)>.05||distance(d,q.point)>.05)return null;
+ }
  const u=direction(at(incoming,incoming.lengthMeters-r-.5),at(incoming,incoming.lengthMeters-r+.5));
  const v=direction(at(outgoing,r-.5),at(outgoing,r+.5));
  let handle=Math.min(r*.75,Math.max(r*.35,distance(a,d)*.38));
