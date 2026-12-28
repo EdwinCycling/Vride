@@ -1,0 +1,35 @@
+name: Build Ventoux context candidate
+on:
+  push:
+    branches:
+      - feature/ventoux-context-build-20261228
+    paths:
+      - '.ventoux-build/context-*'
+      - '.github/workflows/ventoux-context-candidate.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install raster tools
+        run: python -m pip install numpy rasterio pyproj
+      - name: Download public terrain context
+        run: |
+          python -c "import zlib,pathlib; p=pathlib.Path('.ventoux-build'); (p/'source.json').write_bytes(zlib.decompress((p/'source.zlib').read_bytes()))"
+          python .ventoux-build/context-download.py --source .ventoux-build/source.json --destination "$RUNNER_TEMP/context"
+      - name: Compile background
+        run: |
+          python -c "import pathlib,subprocess,sys,os; paths=sorted((pathlib.Path(os.environ['RUNNER_TEMP'])/'context').glob('*.hgt.gz')); subprocess.run([sys.executable,'.ventoux-build/context-compile.py','--source','.ventoux-build/source.json','--output','.ventoux-context','--buffer','35000','--step','100','--require-full',*[v for p in paths for v in ('--input',str(p))]],check=True)"
+      - name: Store derived context on build branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- .ventoux-context
+          git commit -m "Add derived public Ventoux terrain context"
+          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
