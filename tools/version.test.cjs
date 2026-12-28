@@ -97,3 +97,8 @@ test('route picker data and country artwork use the same offline cache pins',()=
  }
  const dataPin=module.match(/route-library-data\.mjs\?v=\d+/)?.[0];assert.ok(dataPin);assert.ok(route.includes('/'+dataPin));assert.ok(sw.includes('/assets/'+dataPin));
 });
+
+test('current planned total-distance helper and selector dependency pins match the offline shell',()=>{
+ const root=path.resolve(__dirname,'..'),ride=fs.readFileSync(path.join(root,'ride.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),library=fs.readFileSync(path.join(root,'assets/route-library.mjs'),'utf8'),data=fs.readFileSync(path.join(root,'assets/route-library-data.mjs'),'utf8');
+ for(const [source,key] of [[ride,'route-distance-format.mjs?v=1'],[library,'route-distance-format.mjs?v=1'],[library,'route-countries.mjs?v=4'],[data,'route-countries.mjs?v=4'],[ride,'route-library.mjs?v=22'],[ride,'route-library-data.mjs?v=14'],[library,'route-library-data.mjs?v=14']])assert.ok(source.includes(key)&&sw.includes('/assets/'+key),key);
+});
