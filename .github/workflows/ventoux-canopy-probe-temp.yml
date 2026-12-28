@@ -1,0 +1,22 @@
+name: Probe Ventoux canopy service
+on:
+  push:
+    branches: [feature/ventoux-ortho-hd-temp-20261228]
+    paths: ['.github/workflows/ventoux-canopy-probe-temp.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect IGN WMS layer names
+        run: |
+          python - <<'PY'
+          import urllib.request,xml.etree.ElementTree as ET
+          url='https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities'
+          with urllib.request.urlopen(url,timeout=90) as r: body=r.read()
+          root=ET.fromstring(body)
+          for el in root.iter():
+            if el.tag.rsplit('}',1)[-1]=='Layer':
+              names=[(c.text or '') for c in el if c.tag.rsplit('}',1)[-1]=='Name']
+              for n in names:
+                if 'MNH' in n.upper() or 'MNS' in n.upper() or 'HAUTEUR' in n.upper(): print('LAYER',n)
+          PY
