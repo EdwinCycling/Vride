@@ -20,8 +20,16 @@ export function marmotteHuezShoulderInterval(route,id){
  const start=route.stations.stationAtRow(a),end=route.stations.stationAtRow(b);
  return Number.isFinite(start)&&Number.isFinite(end)&&end>start?Object.freeze({start,end,sourceRows:[a,b]}):null;
 }
-export function marmotteHuezShoulderSpan(interval,a,b){return !!interval&&Number.isFinite(a)&&Number.isFinite(b)&&a>=interval.start-1e-6&&b<=interval.end+1e-6&&b>a;}
+export function marmotteHuezShoulderSpan(interval,a,b){return !!interval&&Number.isFinite(a)&&Number.isFinite(b)&&b>a&&(interval.bands??[interval]).some(q=>a>=q.start-1e-6&&b<=q.end+1e-6);}
 
 // Two-pass companions share near-coincident but nonidentical lane axes.
 // Do not relax the all-level footprint guard or emit partial repairs there.
-export function marmotteHuezShoulderEnabled(route,id){return /^sim-(reverse-)?marmotte-(glandon|croix)$/.test(id)?marmotteHuezShoulderInterval(route,id):null;}
+export function marmotteHuezShoulderEnabled(route,id){
+ if(!/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(id))return null;
+ const interval=marmotteHuezShoulderInterval(route,id);if(!interval)return null;
+ // Exact same-camera P0 ray intersections: Glandon F162865.759 and
+ // 167673.869/167681.948. Two bounded ±300m source-neighborhoods.
+ const reverse=id.includes('-reverse-'),[lo,hi]=interval.sourceRows;
+ const bands=[[220,305],[835,912]].map(([a,b])=>{const [i,j]=reverse?[hi-b,hi-a]:[lo+a,lo+b];return Object.freeze({start:route.stations.stationAtRow(i),end:route.stations.stationAtRow(j),sourceRows:[i,j]});});
+ return Object.freeze({...interval,bands:Object.freeze(bands)});
+}
