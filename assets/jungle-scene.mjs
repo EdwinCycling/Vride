@@ -1,5 +1,7 @@
-import {createJungleFauna} from './jungle-fauna.mjs?v=1';
-import {expeditionForest} from './expedition-forest.mjs?v=1';
+import {expeditionGroundOffset} from './expedition-floor.mjs?v=1';
+import {installCanopyLight} from './expedition-surface.mjs?v=1';
+import {createJungleFauna} from './jungle-fauna.mjs?v=2';
+import {expeditionForest} from './expedition-forest.mjs?v=2';
 // Deterministic tropical roadside scenery. All distances are in world metres.
 export function createJungle(T,group,sample,renderer) {
   const length=10000, tileSize=25, root=new T.Group();
@@ -141,8 +143,51 @@ export function createJungle(T,group,sample,renderer) {
     }
     distant.push(b.finish());
   }
+  // Photo-derived tufts replace the broad triangular blades along the verge.
+  const grassMap=new T.TextureLoader().load(new URL('./verge-grass.webp',import.meta.url).href);
+  grassMap.colorSpace=T.SRGBColorSpace;grassMap.anisotropy=4;
+  const grassMat=new T.MeshStandardMaterial({map:grassMap,color:0xffffff,alphaTest:.32,alphaToCoverage:true,side:T.DoubleSide,roughness:.98});
+  grassMat.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>'+String.fromCharCode(10)+'diffuseColor.rgb=diffuseColor.rgb*vec3(2.15,2.85,1.65)+vec3(.012,.024,.004);')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>'+String.fromCharCode(10)+
+      'normal=normalize(mix(normal,normalize(mat3(viewMatrix)*vec3(0.,1.,0.)),.68));');
+  };
+  installCanopyLight(grassMat);
+  function tuftGeometry(variant){
+    const p=[],uv=[],ix=[];
+    for(let k=0;k<3;k++){
+      const a=k*Math.PI/3+variant*.36,dx=Math.cos(a),dz=Math.sin(a),base=p.length/3;
+      for(let j=0;j<=3;j++)for(const side of [-1,1]){
+        const t=j/3,w=.55*side,bend=t*t*(variant?.07:-.07);
+        p.push(dx*w-dz*bend,.64*t,dz*w+dx*bend);
+        uv.push(side<0?.012:.988,.035+t*.56);
+      }
+      for(let j=0;j<3;j++){const i=base+j*2;ix.push(i,i+1,i+2,i+1,i+3,i+2);}
+    }
+    const g=new T.BufferGeometry();g.setIndex(ix);
+    g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    g.computeVertexNormals();return g;
+  }
+  grasses[0]=tuftGeometry(0);grasses[1]=tuftGeometry(1);
+  // Soft contact shadows anchor trunks to the irregular ground without a large shadow map.
+  const shadowPixels=new Uint8Array(64*64*4);
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+    const i=4*(y*64+x),r=Math.hypot((x-31.5)/31.5,(y-31.5)/31.5);
+    shadowPixels[i]=shadowPixels[i+1]=shadowPixels[i+2]=255;
+    shadowPixels[i+3]=255*Math.max(0,1-r*r)**2;
+  }
+  const shadowMap=new T.DataTexture(shadowPixels,64,64,T.RGBAFormat);shadowMap.needsUpdate=true;
+  const shadowGeo=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  const contacts=new T.InstancedMesh(shadowGeo,new T.MeshBasicMaterial({map:shadowMap,color:0x1d2413,transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),2600);
+  contacts.name='Trunk contact shadows';contacts.count=0;contacts.frustumCulled=false;root.add(contacts);
+  function contact(x,y,z,scale){
+    if(contacts.count>=contacts.instanceMatrix.count)return;
+    obj.position.set(x,y,z);obj.rotation.set(0,0,0);obj.scale.set(scale,1,scale);obj.updateMatrix();
+    contacts.setMatrixAt(contacts.count++,obj.matrix);
+  }
   const pools=[...trees,...grasses].map((geometry,i)=>{
-    const mesh=new T.InstancedMesh(geometry,mat,i<5?2400:12000);
+    const mesh=new T.InstancedMesh(geometry,i===5||i===6?grassMat:mat,i<5?2400:12000);
     mesh.name=i<5?'Forest canopy '+i:'Jungle grass '+i;mesh.count=0;mesh.frustumCulled=false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.receiveShadow=true;root.add(mesh);return mesh;
   });
@@ -175,7 +220,7 @@ export function createJungle(T,group,sample,renderer) {
   let rich=false;
   function rebuild(s,detail){
     rich=forest.begin(detail);
-    for(const mesh of [...pools,...farPools])mesh.count=0;
+    for(const mesh of [...pools,...farPools,contacts])mesh.count=0;
     const tile=Math.floor(wrap(s)/tileSize),ahead=detail<30?200:detail<65?350:550,behind=80;
     for(let j=-Math.ceil(behind/tileSize);j<=Math.ceil(ahead/tileSize);j++){
       const index=(tile+j+length/tileSize)%(length/tileSize),r=rng(index*9137+516);
@@ -188,6 +233,7 @@ export function createJungle(T,group,sample,renderer) {
           if(detail<25&&band>3||detail<55&&band>5)continue;
           const type=r()<.27?3+Math.floor(r()*2):Math.floor(r()*3);
           const separation=Math.abs(((station-wrap(s)+length*1.5)%length)-length/2);
+          if(separation<110)contact(x,p.y+expeditionGroundOffset(off,station,'emerald-canopy')+.035,z,2.4+band*.12);
           if(rich&&type<3){
             forest.place(type,x,p.y-.16,z,r()*6.28,10+r()*6,separation<42&&band<3);
             continue;
@@ -212,7 +258,7 @@ export function createJungle(T,group,sample,renderer) {
         }
       }
     }
-    for(const mesh of [...pools,...farPools])mesh.instanceMatrix.needsUpdate=true;
+    for(const mesh of [...pools,...farPools,contacts])mesh.instanceMatrix.needsUpdate=true;
     forest.end();lastTile=tile;lastDetail=detail;
   }
 
@@ -260,6 +306,20 @@ export function createJungle(T,group,sample,renderer) {
         rod(a,b,.038+Math.sin(i/13*Math.PI)*.046,i%3?0x647338:0x9a8b48);a=b;
       }
       primitive(0,a,[.12,.10,.18],0x75823b,rot);
+    }else if(kind===3){
+      const f=0x9a6d43,shade=0x69492d,graze=.5+.5*Math.sin(t*.85+seed);
+      ball(0,.52,-.03,.31,.32,.56,f);
+      ball(0,.59-.16*graze,.49,.24,.25,.32,f);
+      ball(0,.53-.16*graze,.69,.205,.157,.21,f);
+      ball(0,.57-.16*graze,.846,.137,.07,.075,shade);
+      for(const side of [-1,1]){
+        ball(side*.17,.80-.16*graze,.38,.064,.10,.053,shade);
+        ball(side*.20,.67-.16*graze,.59,.04,.034,.028,0x382919);
+        for(const z of [-.35,.27]){
+          limb([side*.19,.45,z],[side*.21,.10,z],.085,f);
+          ball(side*.21,.09,z+.035,.083,.086,.14,shade);
+        }
+      }
     }else{
       const fur=0xc28b46,mane=0x704526,step=Math.sin(t*2.7)*.15;
       ball(0,.79,0,.32,.38,.76,fur);ball(0,.95,.60,.44,.47,.38,mane);
@@ -292,9 +352,9 @@ export function createJungle(T,group,sample,renderer) {
       const idx=(cellIndex+j+100)%100,r=rng(idx*721+97);
       for(let k=0;k<3;k++){
         const station=wrap(idx*100+10+r()*80),p=sample(station);if(!p)continue;
-        const kind=k===0?0:k===1?1:2,side=r()<.5?-1:1,off=side*(kind===0?10+r()*12:kind===1?6+r()*7:12+r()*12);
+        const kind=k===0?0:k===1?1:(idx%3===0?3:2),side=r()<.5?-1:1,off=side*(kind===0?10+r()*12:kind===1?6+r()*7:12+r()*12);
         const x=p.x-p.tz*off,z=p.z+p.tx*off;
-        if(!clear(x,z,kind===2?8:5.4)||detail<25&&kind!==0)continue;
+        if(!clear(x,z,kind===2||kind===3?8:5.4)||detail<25&&kind!==0)continue;
         const y=p.y-.12;
         poseAnimal({x,y,z},kind,time+idx*.7,idx*31+k);
       }

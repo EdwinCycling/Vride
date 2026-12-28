@@ -1,3 +1,4 @@
+import {installCanopyLight} from './expedition-surface.mjs?v=1';
 import {floraLibrary} from './flora-library.mjs?v=1';
 
 // Render the distant cutouts from the very same Blender trees used in the foreground.
@@ -6,9 +7,10 @@ export function expeditionForest(T,root,renderer,winter){
  const c=new T.Color(),dummy=new T.Object3D();
  const pairs=[],cards=[];
  async function load(){
-   const [data,map]=await Promise.all([
+   const [data,map,barkMap]=await Promise.all([
      fetch(new URL('./flora-trees.bin',import.meta.url)).then(r=>{if(!r.ok)throw Error('flora '+r.status);return r.arrayBuffer();}),
-     new T.TextureLoader().loadAsync(new URL(winter?'./near-tree-pine-spray.png':'./near-tree-broadleaf-spray.png',import.meta.url).href)
+     new T.TextureLoader().loadAsync(new URL(winter?'./near-tree-pine-spray.png':'./near-tree-broadleaf-spray.png',import.meta.url).href),
+     new T.TextureLoader().loadAsync(new URL('./verge-bark.jpg',import.meta.url).href)
    ]);
    const library=floraLibrary(T,data);
    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
@@ -20,6 +22,18 @@ export function expeditionForest(T,root,renderer,winter){
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.85,.96),cap*.92);`);
    };
    const bark=new T.MeshStandardMaterial({vertexColors:true,roughness:.95});
+   if(!winter){
+    barkMap.wrapS=barkMap.wrapT=T.RepeatWrapping;barkMap.colorSpace=T.SRGBColorSpace;barkMap.anisotropy=4;
+    bark.onBeforeCompile=shader=>{
+     shader.uniforms.uBark={value:barkMap};
+     shader.fragmentShader='uniform sampler2D uBark;'+String.fromCharCode(10)+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec3 bark=texture2D(uBark,vec2(vExpWorld.x+vExpWorld.z,vExpWorld.y*.38)*.85).rgb;
+      diffuseColor.rgb*=clamp(bark*2.9+vec3(.35),vec3(.48),vec3(1.55));
+     `);
+    };
+    installCanopyLight(leaves);installCanopyLight(bark);
+   }
    const trees=(winter?[0,3,2]:[6,10,14]).map(library);
    const preview=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,80);
    const sun=new T.DirectionalLight(0xfff6e5,2);sun.position.set(6,14,7);
@@ -38,7 +52,9 @@ export function expeditionForest(T,root,renderer,winter){
      camera.position.set(0,span/2,36);camera.zoom=2/span;camera.updateProjectionMatrix();
      preview.add(wood,fol);renderer.setRenderTarget(rt);renderer.clear();renderer.render(preview,camera);preview.remove(wood,fol);
      const card=new T.PlaneGeometry(span,span).translate(0,span/2,0);
-     cards.push(batch(card,new T.MeshBasicMaterial({map:rt.texture,side:T.DoubleSide,alphaTest:.32}),4200));
+     const cardMat=new T.MeshBasicMaterial({map:rt.texture,side:T.DoubleSide,alphaTest:.32});
+     if(!winter)installCanopyLight(cardMat);
+     cards.push(batch(card,cardMat,4200));
      pairs.push([batch(tree.trunk,bark,64),batch(tree.crown,leaves,64)]);
     }
     models=trees;

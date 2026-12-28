@@ -5,25 +5,71 @@ function random(seed){let n=seed|0;return ()=>((n=(Math.imul(n,1664525)+10139042
 function hash(n){n=Math.imul(n^(n>>>16),0x45d9f3b);return (n^(n>>>16))>>>0;}
 export function createReef(T,group,sample){
  const root=new T.Group();root.name='Reef tunnel';group.add(root);
+ const surfaceLevel=sample(0).y-1.6;
  const clock={value:0},v3=(x,y,z)=>new T.Vector3(x,y,z),matrix=new T.Matrix4(),quat=new T.Quaternion(),scale=new T.Vector3(),pos=new T.Vector3(),up=v3(0,1,0),color=new T.Color(),rotation=new T.Euler(0,0,0,'YXZ');
- const vertex='varying vec3 wp; varying vec2 st; void main(){st=uv;vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}';
- const water=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{uTime:clock},vertexShader:vertex,fragmentShader:
-  'uniform float uTime; varying vec3 wp; varying vec2 st; void main(){'+
+ const vertex='attribute float aStation; varying float station; varying vec3 wp; varying vec2 st; void main(){station=aStation;st=uv;vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}';
+ const water=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,uniforms:{uTime:clock,uSurface:{value:surfaceLevel}},vertexShader:vertex,fragmentShader:
+  'uniform float uTime; uniform float uSurface; varying float station; varying vec3 wp; varying vec2 st; void main(){'+
   'float d=length(wp-cameraPosition);float top=.5+.5*cos(st.y*6.28318);'+
   'float bands=.5+.5*sin(wp.x*.15+wp.z*.11+sin(wp.y*.28+uTime*.23)*2.);'+
   'vec3 c=mix(vec3(.006,.045,.080),vec3(.012,.19,.25),top*.68+bands*.12);'+
   'float rays=pow(max(0.,sin(wp.x*.19+wp.z*.12+sin(wp.z*.06)*2.+uTime*.08)),12.);'+
   'c+=vec3(.008,.045,.055)*rays*top; c=mix(c,vec3(.008,.072,.105),smoothstep(70.,240.,d));'+
-  'gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
- const sand=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{uTime:clock},vertexShader:
-  'varying vec3 wp; varying vec3 norm; void main(){vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;norm=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}',
-  fragmentShader:'uniform float uTime; varying vec3 wp; varying vec3 norm; void main(){'+
-  'float a=sin(wp.x*1.7+sin(wp.z*.83+uTime*.32)*1.6)+sin(wp.z*1.5+sin(wp.x*.91-uTime*.24)*1.8);'+
-  'float ca=pow(max(0.,1.-abs(a)*.75),9.);float grain=.5+.5*sin(wp.x*6.1+wp.z*5.7);'+
-  'vec3 c=mix(vec3(.09,.17,.13),vec3(.24,.26,.15),.5+.25*sin(wp.x*.48+wp.z*.29));'+
-  'c*=.75+.22*abs(norm.y)+grain*.045;c+=vec3(.045,.15,.13)*ca;'+
-  'c=mix(c,vec3(.008,.072,.105),smoothstep(55.,220.,length(wp-cameraPosition)));'+
-  'gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+  'float entry=smoothstep(740.,900.,station)*(1.-smoothstep(9080.,9210.,station)); float submerged=1.-smoothstep(uSurface-.8,uSurface+.2,wp.y); gl_FragColor=vec4(c,.98*entry*submerged);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+ const waterNoise=`
+  float waterHash(vec2 p){
+   vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
+  }
+  float waterN(vec2 p){
+   vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+   return mix(mix(waterHash(i),waterHash(i+vec2(1,0)),f.x),
+              mix(waterHash(i+vec2(0,1)),waterHash(i+vec2(1,1)),f.x),f.y);
+  }
+ `;
+ const sandMap=new T.TextureLoader().load(new URL('./gravel_ground_01_diff_1k.jpg',import.meta.url).href);
+ sandMap.wrapS=sandMap.wrapT=T.RepeatWrapping;sandMap.colorSpace=T.SRGBColorSpace;sandMap.anisotropy=4;
+ const sand=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{uTime:clock,uSand:{value:sandMap}},vertexShader:`
+  varying vec3 wp; varying vec3 norm;
+  void main(){vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;norm=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}
+ `,fragmentShader:`
+  ${waterNoise}
+  uniform float uTime; uniform sampler2D uSand; varying vec3 wp; varying vec3 norm;
+  void main(){
+   vec2 q=wp.xz*1.25;
+   q+=vec2(waterN(q*.63+uTime*.04),waterN(q*.71-uTime*.035))*2.8;
+   float a=sin(q.x*1.3+q.y*.5+uTime*.21)+sin(q.y*1.5-q.x*.4-uTime*.17);
+   float ca=pow(max(0.,1.-abs(a)*.49),10.);
+   float d=length(wp-cameraPosition),grain=1.-smoothstep(12.,65.,d);
+   vec3 tex=texture2D(uSand,wp.xz*.19).rgb;
+   float ripple=.5+.5*sin(wp.x*3.1+wp.z*.48+sin(wp.z*.73)*1.6);
+   vec3 c=mix(vec3(.18,.16,.105),vec3(.31,.28,.19),.5+.25*sin(wp.x*.48+wp.z*.29));
+   c*=.77+.20*abs(norm.y)+.08*ripple*grain;
+   c*=mix(vec3(1.),clamp(tex*2.7+vec3(.3),vec3(.6),vec3(1.6)),grain*.8);
+   c+=vec3(.035,.105,.095)*ca;
+   c=mix(c,vec3(.008,.072,.105),smoothstep(55.,220.,d));
+   gl_FragColor=vec4(c,1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }
+ `});
+ const surfaceMat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
+  uniforms:{uTime:clock},vertexShader:vertex,fragmentShader:`
+   ${waterNoise}
+   uniform float uTime; varying float station; varying vec3 wp; varying vec2 st;
+   void main(){
+    vec2 p=wp.xz*.19;
+    float wave=.58*waterN(p+vec2(uTime*.03,0.))+.29*waterN(p*2.7-vec2(0.,uTime*.04))
+               +.13*waterN(p*5.1+vec2(uTime*.06));
+    float glint=smoothstep(.62,.85,wave);
+    float edge=1.-smoothstep(.72,1.,abs(st.y*2.-1.));
+    float entry=smoothstep(740.,920.,station)*(1.-smoothstep(9070.,9210.,station));
+    float grazing=1.-abs(normalize(cameraPosition-wp).y);
+    vec3 c=mix(vec3(.025,.13,.16),vec3(.10,.30,.32),grazing)+vec3(.045,.065,.060)*glint;
+    gl_FragColor=vec4(c,edge*entry*(.34+.32*grazing));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }
+  `});
  function grid(cols,material,name){
   const g=new T.BufferGeometry(),p=new T.BufferAttribute(new Float32Array(ROWS*(cols+1)*3),3),uv=new Float32Array(ROWS*(cols+1)*2),idx=[];
   for(let i=0;i<ROWS;i++)for(let j=0;j<=cols;j++){const k=i*(cols+1)+j;uv[k*2]=i/(ROWS-1);uv[k*2+1]=j/cols;
@@ -32,13 +78,23 @@ export function createReef(T,group,sample){
   const m=new T.Mesh(g,material);m.name=name;m.frustumCulled=false;root.add(m);return {g,p,cols};
  }
  const ocean=grid(32,water,'Ocean horizon'),floor=grid(32,sand,'Reef floor');
+ ocean.g.setAttribute('aStation',new T.BufferAttribute(new Float32Array(ROWS*(ocean.cols+1)),1));
+ root.children.at(-2).renderOrder=1;
+ const surface=grid(32,surfaceMat,'Sea surface');
+ surface.g.setAttribute('aStation',new T.BufferAttribute(new Float32Array(ROWS*(surface.cols+1)),1));
  const glassMat=new T.MeshPhongMaterial({color:0x7ed7de,emissive:0x07191b,transparent:true,opacity:.105,side:T.DoubleSide,depthWrite:false,shininess:85,specular:0x98e7ec});
  const glass=grid(28,glassMat,'Curved glass');root.children.at(-1).renderOrder=3;
  const railMat=new T.MeshBasicMaterial({color:0x78c3c4,side:T.DoubleSide});
  const rails=[0,Math.PI/3,-Math.PI/3,Math.PI*.73,-Math.PI*.73].map(()=>grid(1,railMat,'Longitudinal glazing mullion'));
  // The distant end faces match the water haze and prevent a view of the sky
  // through an otherwise straight stretch of ocean.
- const capMat=new T.MeshBasicMaterial({color:0x193e51,side:T.DoubleSide});
+ const capMat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
+  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 v;void main(){
+   float a=1.-smoothstep(.72,1.,length(v*2.-1.));gl_FragColor=vec4(.008,.072,.105,a);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`});
  const caps=[0,1].map(()=>{const m=new T.Mesh(new T.CircleGeometry(1,32),capMat);root.add(m);return m;});
  function inst(geo,mat,max,name){const m=new T.InstancedMesh(geo,mat,max);m.name=name;m.frustumCulled=false;m.count=0;root.add(m);return m;}
  function put(mesh,i,x,y,z,yaw,sx=1,sy=sx,sz=sx,pitch=0,roll=0,c=null){
@@ -73,26 +129,42 @@ export function createReef(T,group,sample){
   }
   const g=new T.BufferGeometry();g.setIndex(ix);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g;
  }
- // Fins are thin ellipsoids angled into a natural swept profile.
+ // Curved body sections and thin swept fins share the same swimming deformation.
+ function finPolygon(points){
+  const g=new T.BufferGeometry(),p=points.flat(),idx=[];
+  for(let i=1;i<points.length-1;i++)idx.push(0,i,i+1);
+  g.setIndex(idx);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();return g;
+ }
+ function addFin(b,points,tint){b.add(finPolygon(points),0,0,0,1,1,1,tint);}
  const fb=builder();
- fb.add(sphere,0,0,0,.15,.21,.43,0xe1e9d8);
- fb.add(small,0,0,-.43,.045,.045,.17,0xa9d2d3);
- fb.add(small,0,.11,-.57,.026,.17,.066,0x93bac0,-.45);
- fb.add(small,0,-.10,-.57,.026,.15,.065,0x93bac0,.45);
- fb.add(small,0,.20,-.06,.023,.13,.17,0xa0c7ca,-.35);
- for(const side of [-1,1])fb.add(small,side*.124,.035,.28,.036,.036,.035,0x21353b);
- const fishMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.15,emissive:0x07191b});
- const fish=inst(fb.finish(),fishMat,480,'Schools of reef fish');
+ addFin(fb,[[0,0,-.40],[0,.24,-.67],[0,.035,-.56],[0,-.23,-.67]],0xb3d4d1);
+ addFin(fb,[[0,.13,.16],[0,.30,-.04],[0,.18,-.34]],0xb8cebc);
+ addFin(fb,[[0,-.13,.02],[0,-.25,-.16],[0,-.14,-.27]],0xb4c9a9);
+ for(const side of [-1,1]){
+  addFin(fb,[[side*.10,.0,.20],[side*.31,-.11,-.04],[side*.12,-.06,-.12]],0xb8d3c7);
+  fb.add(small,side*.124,.035,.28,.036,.036,.035,0x21353b);
+  fb.add(small,side*.146,.047,.29,.010,.010,.010,0xc3e6e9);
+ }
+ const fishMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.43,metalness:.15,emissive:0x07191b,side:T.DoubleSide});
+ const swimMat=fishMat.clone();
+ swimMat.onBeforeCompile=shader=>{
+  shader.uniforms.uSwim=clock;
+  shader.vertexShader='uniform float uSwim;'+String.fromCharCode(10)+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   transformed.x+=.105*sin(uSwim*5.2+position.z*5.)*smoothstep(.04,.67,-position.z);
+  `);
+ };
+ const fish=inst(bodyGeo([[-.48,.018,.025,0],[-.34,.062,.105,0],[-.12,.14,.19,0],[.12,.15,.205,.01],[.32,.11,.15,0],[.43,.04,.06,-.02]],16),swimMat,480,'Schools of reef fish');
+ const fishFins=inst(fb.finish(),swimMat,480,'Reef fish fins');
  const shBody=bodyGeo([[-2.25,.04,.08,0],[-1.65,.18,.24,0],[-1.28,.29,.34,.02],[-.7,.45,.54,0],[0,.52,.61,.01],[.45,.53,.60,0],[.96,.49,.52,-.02],[1.45,.39,.39,-.04],[1.78,.24,.21,-.055],[1.95,.05,.08,-.09]],24);
  // bodyGeo has its own ventral colour gradient.
 
  const finb=builder();
- finb.add(small,0,.56,-.30,.075,.62,.39,0x718c98,-.38);
- finb.add(small,0,.35,-1.37,.05,.30,.23,0x718c98,-.4);
- finb.add(small,0,.34,-2.36,.07,.63,.24,0x718c98,-.45);
- finb.add(small,0,-.22,-2.31,.06,.36,.19,0x718c98,.5);
+ addFin(finb,[[0,.49,.18],[0,1.22,-.46],[0,.54,-.74]],0x718c98);
+ addFin(finb,[[0,.29,-1.14],[0,.65,-1.57],[0,.21,-1.70]],0x718c98);
+ addFin(finb,[[0,0,-2.03],[0,1.02,-2.67],[0,.23,-2.43],[0,-.65,-2.57]],0x718c98);
  for(const side of [-1,1]){
-  finb.add(small,side*.64,-.25,.10,.55,.075,.28,0x728d99,0,side*.35,side*-.30);
+  addFin(finb,[[side*.39,-.19,.47],[side*1.24,-.42,-.22],[side*.43,-.29,-.39]],0x728d99);
   finb.add(small,side*.368,.06,1.44,.056,.052,.059,0x0b1620);
   finb.add(small,side*.405,.08,1.45,.012,.012,.012,0xd3f7ff);
   for(let k=0;k<5;k++)finb.add(small,side*(.511-k*.006),-.038,.55+.079*k,.011,.158,.016,0x344c56,.14);
@@ -122,7 +194,15 @@ export function createReef(T,group,sample){
   const x=i*.245,z=j*.30,y=.16+.27*Math.sqrt(Math.max(0,1-x*x/.31-z*z/.52));
   tb.add(new T.CylinderGeometry(1,1,1,6),x,y,z,.135,.026,.165,((i+j)&1)?0x82975e:0x738a55);
  }
- const turtles=inst(tb.finish(),fishMat,12,'Sea turtles');
+ const turtleMat=fishMat.clone();
+ turtleMat.onBeforeCompile=shader=>{
+  shader.uniforms.uSwim=clock;
+  shader.vertexShader='uniform float uSwim;'+String.fromCharCode(10)+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   transformed.y+=.17*sin(uSwim*1.8-abs(position.x)*1.3)*smoothstep(.39,1.03,abs(position.x));
+  `);
+ };
+ const turtles=inst(tb.finish(),turtleMat,12,'Sea turtles');
  const coralB=builder(),cyl=new T.CylinderGeometry(.70,1,1,6);
  function branch(b,a,e,r,tint){
   const av=v3(...a),ev=v3(...e),dir=ev.clone().sub(av),mid=av.clone().add(ev).multiplyScalar(.5);
@@ -137,8 +217,15 @@ export function createReef(T,group,sample){
   coralB.add(small,x*.88,y+.38,z*.88,.09,.11,.09,0xffcb8d);
  }
  const coral=inst(coralB.finish(),fishMat,240,'Branching corals');
- const rockMat=new T.MeshStandardMaterial({color:0x81907c,roughness:1,flatShading:true});
- const rocks=inst(new T.IcosahedronGeometry(1,1),rockMat,240,'Reef outcrops');
+ const rockMat=new T.MeshStandardMaterial({color:0x8c8975,map:sandMap,roughness:1});
+ const rockGeo=new T.SphereGeometry(1,13,9),rp=rockGeo.attributes.position;
+ for(let i=0;i<rp.count;i++){
+  const x=rp.getX(i),y=rp.getY(i),z=rp.getZ(i);
+  const f=1+.13*Math.sin(x*9+y*6+z*13)+.09*Math.cos(x*17-z*7);
+  rp.setXYZ(i,x*f,y*f,z*f);
+ }
+ rockGeo.computeVertexNormals();
+ const rocks=inst(rockGeo,rockMat,240,'Reef outcrops');
  const kelpB=builder();
  for(let i=0;i<5;i++){
   const a=i*1.2566,x=Math.cos(a)*.30,z=Math.sin(a)*.30;
@@ -151,6 +238,69 @@ export function createReef(T,group,sample){
  const hemi=new T.HemisphereLight(0xbdeff1,0x244b48,1.15);root.add(hemi);
  const sun=new T.DirectionalLight(0x9ce4ed,1.15);sun.position.set(15,35,8);root.add(sun);
  let lastKey=Infinity,lastDetail=-1,frames=[];
+ // Solid, flared concrete portals and inset lighting at both ends of the tube.
+ function arch(outerX,outerY,innerX,innerY,depth){
+  const shape=new T.Shape(),segments=36,start=-.59,span=Math.PI+1.18;
+  for(let i=0;i<=segments;i++){
+   const a=start+span*i/segments,x=Math.cos(a)*outerX,y=Math.sin(a)*outerY;
+   if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y);
+  }
+  for(let i=segments;i>=0;i--){
+   const a=start+span*i/segments;shape.lineTo(Math.cos(a)*innerX,Math.sin(a)*innerY);
+  }
+  shape.closePath();
+  return new T.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:.045,bevelSize:.045,bevelSegments:2,steps:1}).translate(0,0,-depth/2);
+ }
+ const concrete=inst(arch(6.75,5.98,6.26,5.48,.65),new T.MeshStandardMaterial({color:0x798788,roughness:.82,metalness:.08}),6,'Portal concrete');
+ const inset=inst(arch(6.34,5.56,6.27,5.49,.12),new T.MeshBasicMaterial({color:0x94d8d8}),6,'Portal inset lighting');
+ const foot=inst(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0x657376,roughness:.91}),12,'Portal footings');
+ let pi=0,fi=0;
+ for(const [station,scaleX,scaleY,reverse] of [[830,1.32,1.23,false],[848,1.16,1.11,false],[870,1.03,1.02,false],[9120,1.32,1.23,true],[9102,1.16,1.11,true],[9080,1.03,1.02,true]]){
+  const a=section(station),yaw=Math.atan2(a.tx,a.tz)+(reverse?Math.PI:0),p=point(a,0,2.85);
+  put(concrete,pi,...p,yaw,scaleX,scaleY,1);
+  put(inset,pi,...p,yaw,scaleX,scaleY,1);pi++;
+  for(const side of [-1,1]){
+   const q=point(a,side*6.55*scaleX,-.12);
+   put(foot,fi++,...q,yaw,1.02*scaleX,.78,1.7);
+  }
+ }
+ for(const mesh of [concrete,inset,foot]){mesh.count=mesh.instanceMatrix.count;mesh.instanceMatrix.needsUpdate=true;}
+ // The canopy meets a short concrete approach at each portal.
+ function portalRoof(from,to){
+  const pos=[],uv=[],ix=[],N=40,M=10;
+  for(let shell=0;shell<2;shell++)for(let i=0;i<=M;i++){
+   const f=i/M,station=from+(to-from)*f,a=section(station),ease=f*f*(3-2*f);
+   const rx=8.27+(6.43-8.27)*ease+shell*.48,ry=6.75+(5.65-6.75)*ease+shell*.48;
+   for(let j=0;j<=N;j++){
+    const angle=-.59+(Math.PI+1.18)*j/N,p=point(a,Math.cos(angle)*rx,2.85+Math.sin(angle)*ry);
+    pos.push(...p);uv.push(j/N*7,f*Math.abs(to-from)/3);
+   }
+  }
+  const layer=(M+1)*(N+1);
+  for(let shell=0;shell<2;shell++)for(let i=0;i<M;i++)for(let j=0;j<N;j++){
+   const a=shell*layer+i*(N+1)+j,b=a+N+1;
+   if(shell)ix.push(a,b,a+1,a+1,b,b+1);else ix.push(a,a+1,b,a+1,b+1,b);
+  }
+  for(const i of [0,M])for(let j=0;j<N;j++){
+   const a=i*(N+1)+j,b=a+layer;ix.push(a,b,a+1,a+1,b,b+1);
+  }
+  for(const j of [0,N])for(let i=0;i<M;i++){
+   const a=i*(N+1)+j,b=a+N+1;ix.push(a,b,a+layer,b,b+layer,a+layer);
+  }
+  const g=new T.BufferGeometry();g.setIndex(ix);
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+  const concreteMat=new T.MeshStandardMaterial({color:0xc2c9c8,map:sandMap,roughness:.89,side:T.DoubleSide});
+  concreteMat.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+    #include <map_fragment>
+    float grey=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+    diffuseColor.rgb=mix(vec3(grey),diffuseColor.rgb,.10)*1.25;
+   `);
+  };
+  const mesh=new T.Mesh(g,concreteMat);
+  mesh.name='Flared portal canopy';mesh.receiveShadow=true;root.add(mesh);
+ }
+ portalRoof(830,875);portalRoof(9120,9075);
  const floorY=(s,x)=>-4.1+Math.min(3.2,Math.max(0,Math.abs(x)-9)*.075)+.50*Math.sin(s*.11+x*.38)+.27*Math.cos(s*.23-x*.57);
  function section(s){const a=sample(clamp(s,0,10000));return {x:a.x,y:a.y,z:a.z,tx:a.tx,tz:a.tz};}
  function point(a,off,y){return [a.x-a.tz*off,a.y+y,a.z+a.tx*off];}
@@ -158,6 +308,12 @@ export function createReef(T,group,sample){
   const first=key-(ROWS-1)*STEP*.34;frames=[];
   for(let i=0;i<ROWS;i++){
    const s=clamp(first+i*STEP,740,9210),a=section(s);frames.push({s,a});
+   for(let j=0;j<=ocean.cols;j++)ocean.g.attributes.aStation.setX(i*(ocean.cols+1)+j,s);
+   for(let j=0;j<=surface.cols;j++){
+    const off=(j/surface.cols*2-1)*140,xyz=point(a,off,0),n=i*(surface.cols+1)+j;
+    xyz[1]=surfaceLevel+.06*Math.sin(s*.42+off*.57);
+    surface.p.setXYZ(n,...xyz);surface.g.attributes.aStation.setX(n,s);
+   }
    for(const [gridObj,width,height,center,partial] of [[ocean,62,43,8,false],[glass,6.35,5.55,2.85,true]]){
     const {p,cols}=gridObj;
     const b=partial&&(s<START||s>END)?section(clamp(s,START,END)):a;
@@ -176,6 +332,7 @@ export function createReef(T,group,sample){
     rails[k].p.setXYZ(i*2+j,...point(b,Math.sin(ang)*6.32,2.85+Math.cos(ang)*5.52));
    }
   }
+  ocean.g.attributes.aStation.needsUpdate=true;surface.g.attributes.aStation.needsUpdate=true;surface.p.needsUpdate=true;
   for(const g of [ocean,glass,floor,...rails]){g.p.needsUpdate=true;if(!rails.includes(g))g.g.computeVertexNormals();}
   for(let i=0;i<2;i++){
    const f=frames[i?frames.length-1:0],a=f.a,m=caps[i];
@@ -212,39 +369,47 @@ export function createReef(T,group,sample){
   for(let cell=Math.floor((s-145)/32);cell<=Math.ceil((s+220)/32);cell++){
    const st=cell*32;if(st<START-20||st>END+20)continue;
    const r=random(hash(cell+551)),a=section(st),side=r()<.5?-1:1;
-   const off=side*(10+r()*28),height=1+r()*15,phase=r()*6.28,dir=r()<.5?1:-1;
+   const off=side*(10+r()*28),bottom=floorY(st,off),top=surfaceLevel-a.y,depth=top-bottom;
+   const height=bottom+.35+r()*Math.max(0,depth-.80),phase=r()*6.28,dir=r()<.5?1:-1;
+   if(depth<.85)continue;
    const count=detail<25?8:detail<65?20:38, tint=palette[Math.floor(r()*palette.length)];
    for(let j=0;j<count&&nf<480;j++){
     const ang=j*2.39996,rad=Math.sqrt(j/count),along=Math.cos(ang)*rad*5+Math.sin(t*.21+phase)*2;
     const lateral=off+Math.sin(ang)*rad*2+Math.sin(t*.34+phase)*.7;
-    const y=height+Math.sin(ang*1.7)*rad*1.5+Math.sin(t*.6+j)*.11;
+    const y=clamp(height+Math.sin(ang*1.7)*rad*.65+Math.sin(t*.6+j)*.11,bottom+.20,top-.24);
     const p=point(a,lateral,y);p[0]+=a.tx*along;p[2]+=a.tz*along;
     const yaw=Math.atan2(a.tx*dir,a.tz*dir)+Math.sin(t*.5+j*.7)*.14;
-    const size=.40+r()*.40;put(fish,nf++,...p,yaw,size,size,size,0,Math.sin(t*2+j)*.045,tint);
+    const size=.40+r()*.40;const roll=Math.sin(t*2+j)*.045;
+    put(fish,nf,...p,yaw,size,size,size,0,roll,tint);
+    put(fishFins,nf++,...p,yaw,size,size,size,0,roll,tint);
    }
-   if(ns<8&&((cell%3+3)%3===0)){
-    const p=point(a,side*(11+Math.sin(t*.13+phase)*2),4.4+Math.sin(t*.23+phase)*1.6);
+   if(depth>5&&ns<8&&((cell%3+3)%3===0)){
+    const p=point(a,side*(11+Math.sin(t*.13+phase)*2),Math.min(top-1.25,bottom+4.4+Math.sin(t*.23+phase)*1.6));
     const glide=Math.sin(t*.19+phase)*8;
     p[0]+=a.tx*glide;p[2]+=a.tz*glide;
     const yaw=Math.atan2(a.tx*dir,a.tz*dir)+.38*Math.sin(t*.16+phase);
     put(shark,ns,...p,yaw);put(sharkFins,ns,...p,yaw);ns++;
    }
-   if(nt<12&&((cell%3+3)%3===1)){
-    const p=point(a,side*(9+Math.sin(t*.18+phase)*1.2),2.6+Math.sin(t*.3+phase)*.5);
+   if(depth>2.2&&nt<12&&((cell%3+3)%3===1)){
+    const p=point(a,side*(9+Math.sin(t*.18+phase)*1.2),Math.min(top-.45,bottom+2.6+Math.sin(t*.3+phase)*.5));
     put(turtles,nt++,...p,Math.atan2(a.tx*dir,a.tz*dir)+Math.sin(t*.3)*.10,.85,.85,.85,0,Math.sin(t*.55+phase)*.12);
    }
    const bc=detail<35?3:detail<65?7:14;
    for(let j=0;j<bc&&nb<240;j++){
     const f=(t*(.09+r()*.05)+r())%1,offb=side*(9+r()*12)+Math.sin(t*.8+j)*.25;
-    const p=point(a,offb,-3+f*22);p[0]+=a.tx*(r()-.5)*8;p[2]+=a.tz*(r()-.5)*8;
+    const p=point(a,offb,bottom+f*Math.max(.1,depth-.18));p[0]+=a.tx*(r()-.5)*8;p[2]+=a.tz*(r()-.5)*8;
     const size=(.025+r()*.075)*Math.sin(f*Math.PI);put(bubbles,nb++,...p,0,size,size*1.15,size);
    }
   }
-  for(const [m,n] of [[fish,nf],[shark,ns],[sharkFins,ns],[turtles,nt],[bubbles,nb]])setCount(m,n);
+  for(const [m,n] of [[fish,nf],[fishFins,nf],[shark,ns],[sharkFins,ns],[turtles,nt],[bubbles,nb]])setCount(m,n);
  }
  function update(s,time=0,detail=75){
   root.visible=Number.isFinite(s)&&s>=720&&s<=9230;if(!root.visible)return;
-  clock.value=time;const key=Math.floor(s/12)*12;
+  clock.value=time;
+  const ss=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u);};
+  const immersion=ss(720,1020,s)*(1-ss(8890,9230,s));
+  hemi.intensity=1.15*immersion;sun.intensity=1.15*immersion;
+  const key=Math.floor(s/12)*12;
   if(key!==lastKey){rebuild(key);lastKey=key;structures(s,detail);lastDetail=detail;}
   else if(detail!==lastDetail){structures(s,detail);lastDetail=detail;}
   caps[0].visible=frames[0].s<s-95;caps[1].visible=frames.at(-1).s>s+95;

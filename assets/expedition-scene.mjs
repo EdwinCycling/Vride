@@ -1,6 +1,8 @@
-import {createReef} from './reef-scene.mjs?v=1';
-import {createJungle} from './jungle-scene.mjs?v=1';
-import {createFjord} from './fjord-scene.mjs?v=1';
+import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
+import {expeditionGroundOffset,createForestFloor} from './expedition-floor.mjs?v=1';
+import {createReef} from './reef-scene.mjs?v=2';
+import {createJungle} from './jungle-scene.mjs?v=2';
+import {createFjord} from './fjord-scene.mjs?v=2';
 
 const factories={'coral-passage':createReef,'emerald-canopy':createJungle,'fjord-frost':createFjord};
 export function expeditionRoad(T,id){
@@ -12,7 +14,7 @@ export function expeditionRoad(T,id){
    const d=Math.abs(x/512-.5),j=4*(y*512+x);
    const wave=Math.sin(y*Math.PI/128)*.016+Math.cos(y*Math.PI/32)*.006;
    const green=d+wave+.075*rnd()>.317||d<.034+.015*Math.sin(y*Math.PI/64)+.03*rnd();
-   const base=jungle?(green?[83,94,46]:[131,102,72]):sea?[43,54,60]:[87,90,93];
+   const base=jungle?(green?[83,94,46]:[131,102,72]):sea?[58,70,75]:[87,90,93];
    const lum=.76+rnd()*.44+(jungle&&Math.abs(d-.136-wave)<.062 ? .14 : 0);
    for(let k=0;k<3;k++)img.data[j+k]=base[k]*lum;
    img.data[j+3]=255;
@@ -23,23 +25,25 @@ export function expeditionRoad(T,id){
      ctx.fillStyle='#82d5d9';ctx.fillRect(x,0,3,1024);
      ctx.fillStyle='#4b909a';ctx.fillRect(x-2,0,2,1024);
    }
+   ctx.fillStyle='#829398';
+   for(let y=20;y<1024;y+=256)ctx.fillRect(254,y,3,84);
  }
  if(jungle)for(let i=0;i<2200;i++){
    ctx.fillStyle=rnd()>.5?'#332b1f55':'#f0d7a650';
    ctx.beginPath();ctx.ellipse(512*rnd(),1024*rnd(),.5+2*rnd(),.6+1.6*rnd(),6*rnd(),0,Math.PI*2);ctx.fill();
  }
  const map=new T.CanvasTexture(canvas);map.wrapT=map.wrapS=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
- return new T.MeshStandardMaterial({map,envMapIntensity:sea ? .09 : .52,roughness:sea ? .98 : .88,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
+ return installExpeditionSurface(T,new T.MeshStandardMaterial({map,envMapIntensity:sea ? .09 : .52,roughness:.88,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}),id,'road');
 }
 
 function groundRibbon(T,sample,id){
  const coords=[],idx=[],colors=[],color=new T.Color(),sea=id==='coral-passage',snow=id==='fjord-frost';
- const across=sea?[-6,-3.6,3.6,6]:[-52,-36,-14,-4,4,14,36,52];
+ const across=sea?[-6,-3.6,3.6,6]:[-52,-46,-40,-32,-24,-16,-10,-6,-4,4,6,10,16,24,32,40,46,52];
  for(let i=0;i<=2500;i++){
    const m=4*i,p=sample(m);
    for(const [k,d] of across.entries()){
      const j=coords.length/3,outer=Math.abs(d);
-     coords.push(p.x-d*p.tz,p.y-.12-(outer>40?6:0),p.z+d*p.tx);
+     coords.push(p.x-d*p.tz,p.y+expeditionGroundOffset(d,m,id),p.z+d*p.tx);
      color.setHex(snow?0xe7f1ff:sea?0x45535b:0x405e25).multiplyScalar(.92+.06*Math.sin(m*.13+k)+.07*Math.sin(m*.042));
      colors.push(color.r,color.g,color.b);
      if(i&&k)idx.push(j-across.length-1,j-1,j,j-across.length-1,j,j-across.length);
@@ -47,7 +51,8 @@ function groundRibbon(T,sample,id){
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(coords,3));
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(idx);geo.computeVertexNormals();
- const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:1}));
+ const mat=installExpeditionSurface(T,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:1}),id,'ground');
+ const mesh=new T.Mesh(geo,mat);
  mesh.receiveShadow=true;return mesh;
 }
 
@@ -56,9 +61,10 @@ export function mountExpedition(T,scene,id,surface,renderer){
  const sample=s=>surface.sample({id,ratio:((s%10000+10000)%10000)/10000,direction:1},0,{});
  root.add(groundRibbon(T,sample,id));
  const layer=factories[id](T,root,sample,renderer);
+ const floor=id==='emerald-canopy'?createForestFloor(T,root,sample):null;
  return (ref,time,detail)=>{
    const here=ref?.id===id,m=here?ref.ratio*10000:0;
-   layer.update(m,time,detail);
-   return here&&id==='coral-passage'&&m>=750&&m<=9200;
+   layer.update(m,time,detail);floor?.update(m,detail);
+   return here&&id==='coral-passage'&&m>=850&&m<=9100;
  };
 }

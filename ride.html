@@ -2130,7 +2130,8 @@ import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=5';
 import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=10';
 import { createRideCloudLayers } from './assets/ride-cloud-layers.js';
 import { createCornerBrakeCue, forecastCornerBraking } from './assets/corner-brake-cue.mjs?v=1';
-import { routeClimate,weatherPool,localWeather,warmRoute } from './assets/route-climate.mjs?v=1';
+import { routeClimate,weatherPool,localWeather,warmRoute } from './assets/route-climate.mjs?v=2';
+import {reefExposure,expeditionLightWeather} from './assets/expedition-surface.mjs?v=1';
 import { WEATHER_OPTIONS, blendWeather, extendWeatherProfiles, showerVariation } from './assets/ride-weather.mjs';
 import { createRideWeatherEffects } from './assets/ride-weather-effects.mjs';
 import { createRideRenderGuard } from './assets/ride-render-guard.mjs';
@@ -2618,6 +2619,7 @@ sun.shadow.normalBias = 0.6;
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(XMAS ? 0xa6b4ea : 0xa9b8ee, XMAS ? 0x9aa2b6 : 0x6b563a, 2.2);
 scene.add(hemi);
+const baseHemiSky=hemi.color.clone(),baseHemiGround=hemi.groundColor.clone(),expHemiColor=new THREE.Color();
 
 /* ---------- course: the invented valley, or a real road built from survey data ---------- */
 const courseParams = new URLSearchParams(location.search);
@@ -2842,7 +2844,7 @@ if (WORLD_ROUTE) {
   const launchId=courseParams.get('route')||(!courseParams.has('start')&&!courseParams.has('trial')?worldRouteChoice.routeId:null);
   const selectedEdges=WORLD_CIRCUITS.find(c=>c.id===launchId)?.edges??[];
   expeditionId=graphSource.segments.find(seg=>seg.expedition&&selectedEdges.includes(seg.id))?.id;
-  if(expeditionId)expeditionModule=await import('./assets/expedition-scene.mjs?v=1');
+  if(expeditionId)expeditionModule=await import('./assets/expedition-scene.mjs?v=2');
   // Keep the original coastline and junction fans intact for unrelated rides.
   worldRouteGraph = worldRouteGeometryModule.buildWorldRouteGeometry({...graphSource,
     segments:graphSource.segments.filter(seg=>!seg.expedition||seg.id===expeditionId)});
@@ -8445,9 +8447,19 @@ function stepWeather(dt,elapsed) {
     insideReef=updateExpedition(ref,uTime.value,settings.graphicsDetail);
     terrain.visible=worldOcean.visible=!insideReef;
   }
-  visualWx=localWeather(visualWx,expeditionId,ref?.id,insideReef,localClimate,WEATHER,blendWeather);
+  const reefAmount=ref?.id==='coral-passage'?reefExposure(ref.ratio*10000):0;
+  visualWx=localWeather(visualWx,expeditionId,ref?.id,insideReef,localClimate,WEATHER,blendWeather,reefAmount);
+  const lightEdge=ref&&ref.id===expeditionId?Math.min(1,Math.max(0,Math.min(ref.ratio,1-ref.ratio)*10000/140)):0;
+  visualWx=expeditionLightWeather(visualWx,ref?.id,lightEdge*lightEdge*(3-2*lightEdge));
   sun.intensity = visualWx.sun; sun.color.setRGB(visualWx.sunCol[0], visualWx.sunCol[1], visualWx.sunCol[2], THREE.SRGBColorSpace);
   hemi.intensity = visualWx.hemi;
+  hemi.color.copy(baseHemiSky);hemi.groundColor.copy(baseHemiGround);
+  if(lightEdge>0){
+    const sky=ref.id==='emerald-canopy'?[.77,.86,.72]:ref.id==='fjord-frost'?[.79,.88,1]:[.67,.88,.94];
+    hemi.color.lerp(expHemiColor.setRGB(...sky,THREE.SRGBColorSpace),lightEdge*.48);
+    if(ref.id==='emerald-canopy')hemi.groundColor.lerp(expHemiColor.setRGB(.37,.40,.25,THREE.SRGBColorSpace),lightEdge*.6);
+    if(ref.id==='fjord-frost')hemi.groundColor.lerp(expHemiColor.setRGB(.76,.83,.94,THREE.SRGBColorSpace),lightEdge*.55);
+  }
   scene.fog.density = visualWx.fog; scene.fog.color.fromArray(visualWx.fogCol);
   const u = dome.material.uniforms; u.uA.value = visualWx.dome; u.uH.value.fromArray(visualWx.domeH); u.uZ.value.fromArray(visualWx.domeZ); u.uPaint.value = visualWx.paint;
   dome.position.copy(camera.position);

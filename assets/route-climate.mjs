@@ -14,9 +14,14 @@ export const warmRoute=id=>id==='emerald-canopy'||id==='coral-passage';
 export function weatherPool(options,id){
  return options.map(([name])=>name).filter(name=>!warmRoute(id)||!/snow/i.test(name));
 }
-export function localWeather(wx,expedition,segment,submerged,climate,profiles,blend){
- if(submerged)return {...profiles.overcast,sun:1.6,sunCol:[.58,.85,.96],hemi:2.5,
-    rain:0,hail:0,snow:0,storm:0,fog:0,mote:0,rays:0,cloud:0,stars:0,paint:0,rough:.96,tint:1};
+export function localWeather(wx,expedition,segment,submerged,climate,profiles,blend,waterAmount){
+ if(submerged||waterAmount>0){
+   const water={...profiles.overcast,sun:1.6,sunCol:[.58,.85,.96],hemi:2.5,
+    rain:0,hail:0,snow:0,storm:0,fog:.006,fogCol:[.008,.072,.105],
+    dome:1,domeH:[.008,.072,.105],domeZ:[.006,.035,.065],cLit:[.02,.12,.17],cDark:[.008,.055,.08],
+    mote:0,rays:0,cloud:0,stars:0,paint:0,rough:.96,tint:1};
+   return waterAmount===undefined?water:blend(wx,water,waterAmount);
+ }
  if(warmRoute(expedition))return wx.snow?{...wx,snow:0}:wx;
  if(segment==='fjord-frost'){
    const winter=blend(profiles.overcast,profiles.heavySnow,climate.snow);

@@ -95,6 +95,7 @@ export function createJungleFauna(T,root){
  }
  function place(p,kind,t,seed){
   let n=(seed+0x6D2B79F5)|0;n=Math.imul(n^n>>>15,1|n);n^=n+Math.imul(n^n>>>7,61|n);
+  const phase=t+(seed%97)*.173;
   yaw=(((n^n>>>14)>>>0)/4294967296)*6.28;cs=Math.cos(yaw);sn=Math.sin(yaw);base.set(p.x,p.y,p.z);
   if(kind===0){
    const f=0x67452e,light=0xa77851,dark=0x493024,face=0xa47a58;
@@ -108,7 +109,7 @@ export function createJungleFauna(T,root){
     part('skin',s*.225,1.02,.047,.039,.058,.025,light);
     part('eye',s*.076,1.061,.234,.035,.025,.023,0x23180e);
     part('eye',s*.080,1.068,.252,.008,.008,.007,0xd7b89a);
-    const sw=Math.sin(t*3)*.10*s;
+    const sw=Math.sin(phase*3)*.10*s;
     segment('limb',[s*.17,.83,0],[s*.36,.50+sw,.13],.075,f);
     segment('limb',[s*.36,.50+sw,.13],[s*.33,.30+sw,.32],.057,f);
     part('skin',s*.33,.29+sw,.33,.063,.071,.047,face);
@@ -117,31 +118,58 @@ export function createJungleFauna(T,root){
     segment('limb',[s*.17,.20,s*.11],[s*.17,.07,s*.19],.06,f);
     part('paw',s*.17,.06,s*.19+.043,.074,.054,.126,light);
    }
-   tail(0,u=>[Math.sin(t*1.9-u*3)*u*.36,.45-u*.30,-.13-u*.63],u=>.051*(1-u*.77));
+   tail(0,u=>[Math.sin(phase*1.9-u*3)*u*.36,.45-u*.30,-.13-u*.63],u=>.051*(1-u*.77));
   }else if(kind===1){
-   tail(1,u=>[Math.sin(t*1.5-u*6)*(.11+u*.16),.105+Math.sin(u*Math.PI)*.035,-1+u*1.93],u=>.025+.075*Math.sin(Math.PI*u)**.65);
-   part('head',Math.sin(t*1.5-6)*.27,.105,.94,.13,.084,.20,0x788343);
+   tail(1,u=>[Math.sin(phase*1.5-u*6)*(.11+u*.16),.105+Math.sin(u*Math.PI)*.035,-1+u*1.93],u=>.025+.075*Math.sin(Math.PI*u)**.65);
+   part('head',Math.sin(phase*1.5-6)*.27,.105,.94,.13,.084,.20,0x788343);
    for(const s of [-1,1]){
-    part('eye',s*.103+Math.sin(t*1.5-6)*.27,.143,.998,.022,.021,.027,0x39290d);
-    part('eye',s*.116+Math.sin(t*1.5-6)*.27,.144,1.00,.008,.015,.008,0x070b06);
+    part('eye',s*.103+Math.sin(phase*1.5-6)*.27,.143,.998,.022,.021,.027,0x39290d);
+    part('eye',s*.116+Math.sin(phase*1.5-6)*.27,.144,1.00,.008,.015,.008,0x070b06);
+   }
+  }else if(kind===3){
+   // Capybara with a broad, blunt muzzle, short legs and a grazing head.
+   const f=0x9a6d43,coat=0xa77b4c,shade=0x69492d,nose=0x433227;
+   const graze=.5+.5*Math.sin(phase*.85);
+   part('body',0,.52,-.03,.31,.32,.56,f);
+   part('fur',0,.60,.29,.26,.29,.29,coat);
+   const hy=.59-.16*graze;
+   part('head',0,hy,.49,.24,.25,.32,coat,.12+graze*.18);
+   part('fur',0,hy-.054,.69,.205,.157,.21,f);
+   part('skin',0,hy-.02,.846,.137,.070,.075,nose);
+   for(const side of [-1,1]){
+    part('fur',side*.17,hy+.21,.38,.064,.10,.053,f,.18);
+    part('skin',side*.172,hy+.22,.421,.042,.063,.024,shade);
+    part('eye',side*.205,hy+.080,.59,.040,.034,.028,nose);
+    part('eye',side*.220,hy+.089,.606,.009,.009,.009,0xdac39d);
+    part('skin',side*.092,hy+.002,.897,.022,.018,.018,0x30271e);
+    for(const z of [-.35,.27]){
+     const step=.045*Math.sin(phase*1.6+side*(z>0?1:-1)*1.57);
+     segment('limb',[side*.19,.45,z],[side*.21,.19,z+step],.087,f);
+     part('paw',side*.21,.090,z+step+.035,.083,.086,.14,shade);
+     for(let j=-1;j<=1;j++)part('paw',side*.21+j*.036,.062,z+step+.138,.026,.041,.065,shade);
+    }
    }
   }else{
-   const f=0xc99c5f,light=0xd8b37c,dark=0x74502b,mane=0x91663b,black=0x30251b,step=Math.sin(t*2.7)*.14;
+   const f=0xc99c5f,light=0xd8b37c,dark=0x74502b,mane=0x91663b,black=0x30251b,step=Math.sin(phase*2.7)*.14;
    part('body',0,.80,0,.315,.35,.72,f);
    part('fur',0,.86,.43,.32,.38,.31,f);
    part('fur',0,1.00,.66,.40,.45,.34,mane);
    // Overlapping tapered mane locks follow the neck instead of a solid collar.
-   for(let i=0;i<20;i++){
-    const a=i/20*Math.PI*2,x=Math.cos(a)*.32,y=1.00+Math.sin(a)*.37;
-    part('lock',x,y,.61,.085,.20,.095,i%3===0?dark:mane,-.35,0,Math.cos(a)*.32);
+   for(let i=0;i<44;i++){
+    const a=i*2.399963,layer=i%2,x=Math.cos(a)*(.29+layer*.045),y=1.00+Math.sin(a)*(.34+layer*.045);
+    const length=.13+.055*(.5+.5*Math.sin(i*3.1));
+    part('lock',x,y,.59-layer*.06,.047,length,.072,i%5===0?dark:i%3===0?0xaa7b44:mane,-.40,0,Math.cos(a)*.45);
    }
    part('head',0,1.02,.83,.26,.28,.27,f);
    part('fur',0,.94,1.01,.19,.15,.17,light);
    part('skin',0,1.006,1.139,.10,.055,.065,black);
+   part('skin',0,.884,1.058,.105,.034,.099,dark);
+   part('fur',0,.865,1.048,.107,.041,.10,light);
    for(const s of [-1,1]){
     part('fur',s*.21,1.23,.77,.095,.105,.067,f);
     part('skin',s*.22,1.24,.818,.060,.062,.025,dark);
     part('skin',s*.099,.93,1.115,.092,.075,.09,light);
+    part('fur',s*.143,1.127,1.007,.085,.038,.071,dark);
     part('eye',s*.137,1.074,1.026,.061,.039,.039,0x7d5429);
     part('eye',s*.144,1.078,1.052,.035,.027,.023,0x261d11);
     part('eye',s*.149,1.089,1.066,.009,.009,.008,0xf2d6a4);
@@ -155,8 +183,8 @@ export function createJungleFauna(T,root){
      for(let j=-1;j<=1;j++)part('paw',s*.21+j*.056,.071,z+d+.18,.042,.054,.069,light);
     }
    }
-   tail(2,u=>[Math.sin(t*1.6-u*2.0)*u*.23,.78-u*.38,-.62-u*.78],u=>.052*(1-u*.48));
-   part('fur',Math.sin(t*1.6-2)*.23,.40,-1.40,.091,.087,.15,dark);
+   tail(2,u=>[Math.sin(phase*1.6-u*2.0)*u*.23,.78-u*.38,-.62-u*.78],u=>.052*(1-u*.48));
+   part('fur',Math.sin(phase*1.6-2)*.23,.40,-1.40,.091,.087,.15,dark);
   }
  }
  function end(){

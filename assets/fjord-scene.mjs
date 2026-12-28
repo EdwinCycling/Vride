@@ -1,4 +1,5 @@
-import {expeditionForest} from './expedition-forest.mjs?v=1';
+import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
+import {expeditionForest} from './expedition-forest.mjs?v=2';
 // Procedural Norwegian winter scenery, in metres along a 10 km loop.
 export function createFjord(T,group,sample,renderer) {
   const root=new T.Group();root.name='Norwegian fjord';group.add(root);
@@ -21,6 +22,7 @@ export function createFjord(T,group,sample,renderer) {
     return Math.sqrt(best);
   }
   const landMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide});
+  const cliffMat=installExpeditionSurface(T,landMat.clone(),'fjord-frost','cliff');
   const obj=new T.Object3D();
   function geometry(pos,col,idx){
     const g=new T.BufferGeometry();
@@ -58,7 +60,7 @@ export function createFjord(T,group,sample,renderer) {
       if(clearance(x,z)<7)continue;
       idx.push(a,b,a+1,a+1,b,b+1);
     }
-    if(idx.length){const m=new T.Mesh(geometry(pos,col,idx),landMat);m.name='Snow and granite wall';m.receiveShadow=true;root.add(m);}
+    if(idx.length){const m=new T.Mesh(geometry(pos,col,idx),cliffMat);m.name='Snow and granite wall';m.receiveShadow=true;root.add(m);}
   }
   // Snowplough berms wind with the road and taper off at the shared junction.
   for(let side of [-1,1]){
@@ -75,7 +77,7 @@ export function createFjord(T,group,sample,renderer) {
         if(i&&j%6)idx.push(j-7,j-1,j,j-7,j,j-6);
       }
     }
-    const bank=new T.Mesh(geometry(pos,col,idx),landMat);bank.receiveShadow=true;root.add(bank);
+    const bank=new T.Mesh(geometry(pos,col,idx),cliffMat);bank.receiveShadow=true;root.add(bank);
   }
   // Snow-covered spruce with irregular, drooping boughs and white upper surfaces.
   function spruce(seed,short=false){

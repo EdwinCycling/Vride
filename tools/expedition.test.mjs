@@ -70,7 +70,9 @@ test('tunnel stays clear in a storm, outside weather is preserved, fjord never r
  const storm={rain:1,hail:1,snow:0,fog:.16,storm:1,cloud:1,rays:1};
  const profiles={overcast:{...storm},heavySnow:{...storm,snow:1}};
  const tunnel=localWeather(storm,'coral-passage','coral-passage',true,{},profiles);
- for(const key of ['fog','rain','storm','hail','snow','mote','rays','cloud'])assert.equal(tunnel[key],0,key);
+ for(const key of ['rain','storm','hail','snow','mote','rays','cloud'])assert.equal(tunnel[key],0,key);
+  // Underwater optical attenuation is independent of atmospheric mist.
+  assert.equal(tunnel.fog,.006);
  assert.equal(localWeather(storm,'coral-passage','coast-west',false,{},profiles),storm);
  assert.equal(storm.rain,1);
  const north=localWeather(storm,'fjord-frost','fjord-frost',false,{snow:.24},profiles,blendWeather);
