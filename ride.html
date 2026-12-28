@@ -6650,6 +6650,10 @@ if (WORLD_ROUTE) {
     const shore=createCoastSandApproach(desertLayout,meshH,shoreApron.y);
     sandApproaches.set('sahara-dunes',shore);
     const sandMat=new THREE.MeshStandardMaterial({map:imgTex(imgGravel,true),color:0xb38a51,roughness:1,transparent:true,side:THREE.DoubleSide,depthWrite:false});
+    // Compacted sand palette baked from the CC0 gravel texture; same UVs and ordinary material shader.
+    if(!XMAS&&testTrainerEnabled&&localTestParams?.get('qaSaharaRampFinish')==='on'){
+      try{const baked=await loadImg('assets/sahara-compacted-sand-diff_1k.jpg');sandMat.map.dispose();sandMat.map=imgTex(baked,true);sandMat.color.set(0xffffff);}catch(e){/* Existing gravel fallback. */}
+    }
     sandMat.onBeforeCompile=shader=>{
       shader.vertexShader='attribute float aShoreOpacity; varying float vShoreOpacity;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vShoreOpacity=aShoreOpacity;');
       shader.fragmentShader='varying float vShoreOpacity;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.a*=vShoreOpacity;');
