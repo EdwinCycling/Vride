@@ -1,4 +1,4 @@
-import {makeRoadIndex} from './world-roadbed.js?v=3';
+import {makeRoadIndex} from './world-roadbed.js?v=6';
 import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
 // Bounded synthetic landscape repair around the directly ridden source corridor.
 // This is not a surveyed terrain model: road alignment and GPX profile stay untouched.
