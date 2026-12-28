@@ -1,7 +1,9 @@
-const CACHE = 'icsa-shell-v443';
+const CACHE = 'icsa-shell-v444';
 const SHELL = [
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic-source.mjs?v=1',
+  '/assets/simulated-coast-verge-path.mjs?v=1',
+  '/assets/simulated-coast-verge-path-source.mjs?v=1',
   '/assets/scenic-loops/snowridge.glb',
   '/assets/scenic-loops/mirage.glb',
   '/assets/scenic-loops/redstone.glb',
