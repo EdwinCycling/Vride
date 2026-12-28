@@ -161,6 +161,23 @@ export function createRoadsideDetail(T,detail,{loadTexture}={}){
   function refresh(){bindings.forEach(updateMap);items.forEach(apply);}
   function tier(value){return value>=90?2:value>=55?1:0;}
   const geometries=new Map(),materials=new Map(),items=[];
+  // Only surveyed source placements opt in: their instance scale carries a
+  // physical width and height, and their origin is the surveyed ground root.
+  const sourceEnvelopes=new WeakMap();
+  function normalizeSourceGeometry(geometry){
+    if(sourceEnvelopes.has(geometry))return sourceEnvelopes.get(geometry);
+    const pos=geometry.attributes.position;
+    let radius=0,minY=Infinity,maxY=-Infinity;
+    for(let i=0;i<pos.count;i++){
+      radius=Math.max(radius,Math.hypot(pos.getX(i),pos.getZ(i)));
+      minY=Math.min(minY,pos.getY(i));maxY=Math.max(maxY,pos.getY(i));
+    }
+    if(!Number.isFinite(radius)||radius<=0||!Number.isFinite(maxY-minY)||maxY<=minY)return geometry;
+    const normalized=geometry.clone().translate(0,-minY,0).scale(.5/radius,1/(maxY-minY),.5/radius);
+    normalized.computeBoundingBox();normalized.computeBoundingSphere();
+    sourceEnvelopes.set(geometry,normalized);
+    return normalized;
+  }
   let foliage;
   function apply(item){
     const {mesh,kind,geometry,material}=item;
@@ -218,13 +235,14 @@ export function createRoadsideDetail(T,detail,{loadTexture}={}){
       mesh.geometry=geometry;
       mesh.material=material;
     }
+    if(item.normalizeSourceEnvelope)mesh.geometry=normalizeSourceGeometry(mesh.geometry);
     if(mesh.isInstancedMesh)mesh.boundingSphere=mesh.boundingBox=null;
   }
   return {
     bind,
     setRockMap(map){maps.set('rock',map);if(detail>=90)refresh();},
-    add(mesh,kind='rock'){
-      const item={mesh,kind,geometry:mesh.geometry,material:mesh.material};
+    add(mesh,kind='rock',{normalizeSourceEnvelope=false}={}){
+      const item={mesh,kind,geometry:mesh.geometry,material:mesh.material,normalizeSourceEnvelope:kind==='shrub'&&normalizeSourceEnvelope};
       items.push(item);
       apply(item);
     },

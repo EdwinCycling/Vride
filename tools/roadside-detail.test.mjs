@@ -92,3 +92,41 @@ test('fine roadside objects reuse bounded geometry through repeat detail changes
     assert.equal(mesh.material,base);
   }
 });
+
+test('source-bounded shrub geometry preserves authored width, height and root through detail and atlas changes',async()=>{
+  const requests=[];
+  const detail=createRoadsideDetail(T,30,{loadTexture:url=>new Promise(resolve=>requests.push({url,resolve}))});
+  const base=new T.IcosahedronGeometry(.55,1),mat=new T.MeshStandardMaterial();
+  const a=new T.InstancedMesh(base,mat,1),b=new T.InstancedMesh(base,mat,1),generic=new T.InstancedMesh(base,mat,1);
+  a.setMatrixAt(0,new T.Matrix4().compose(new T.Vector3(2,-.12,8),new T.Quaternion(),new T.Vector3(1.7,.8,1.7)));
+  const before=a.instanceMatrix.array.slice();
+  detail.add(a,'shrub',{normalizeSourceEnvelope:true});
+  detail.add(b,'shrub',{normalizeSourceEnvelope:true});
+  detail.add(generic,'shrub');
+  function check(){
+    assert.equal(a.geometry,b.geometry);
+    assert.notEqual(a.geometry,generic.geometry);
+    const pos=a.geometry.attributes.position;
+    let radius=0,minY=Infinity,maxY=-Infinity;
+    for(let i=0;i<pos.count;i++){
+      radius=Math.max(radius,Math.hypot(pos.getX(i),pos.getZ(i)));
+      minY=Math.min(minY,pos.getY(i));maxY=Math.max(maxY,pos.getY(i));
+    }
+    assert.ok(Math.abs(radius-.5)<1e-6);
+    assert.ok(Math.abs(minY)<1e-6);
+    assert.ok(Math.abs(maxY-1)<1e-6);
+    assert.deepEqual(a.instanceMatrix.array,before);
+    assert.ok(a.geometry.attributes.normal.array.every(Number.isFinite));
+    assert.equal(a.geometry.attributes.position.count,generic.geometry.attributes.position.count);
+  }
+  check();
+  assert.equal(generic.geometry,base);
+  detail.setDetail(55);check();
+  detail.setDetail(85);check();
+  detail.setDetail(90);check();
+  for(const item of requests)item.resolve(new T.Texture());
+  await Promise.resolve();check();
+  assert.equal(a.geometry.index.count,30);
+  detail.setDetail(30);check();assert.equal(generic.geometry,base);
+  detail.setDetail(100);check();
+});
