@@ -39,7 +39,9 @@
     return templates;
   }
   const translate = (source, variables = {}) => {
-    if (language === 'en') return source.replace(/\{(\w+)\}/g, (match, key) => variables[key] ?? match);
+    // English remains the default source language; explicit overrides localize
+    // Dutch-authored route names/copy without affecting template matching.
+    if (language === 'en') return (messages.en?.[source] || source).replace(/\{(\w+)\}/g, (match, key) => variables[key] ?? match);
     const dictionary = messages[language] || emptyDictionary;
     let result = dictionary[source] || source;
     if (result === source) for (const { pattern, translated } of templatesFor(dictionary)) {

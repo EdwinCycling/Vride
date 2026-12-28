@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import locales from '../locales.json' with { type: 'json' };
-import { WORLD_CIRCUITS } from '../assets/world-circuits.js';
+import { WORLD_CIRCUITS, isWorldCircuit } from '../assets/world-circuits.js';
 import { WORLD_MAP_GRAPH, WORLD_MAP_START_OPTIONS } from '../assets/world-map-graph.js';
+import { expeditionCircuits } from '../assets/expedition-routes.mjs';
 
 const localeNames = ['nl', 'de'];
 const decodeHtml = value => value
@@ -63,11 +64,23 @@ function missingTranslations(sources, language) {
 }
 
 test('every world circuit, start, road label and junction has NL and DE text', () => {
-  assert.equal(WORLD_CIRCUITS.length, 58);
+  // 58 established circuits + 29 expedition loops/variants; hidden aliases
+  // exist only to preserve saved routes. Every definition remains valid.
+  assert.equal(expeditionCircuits.length,29);
+  assert.equal(WORLD_CIRCUITS.length, 58 + expeditionCircuits.length);
+  const ids=new Set(WORLD_CIRCUITS.map(route=>route.id));assert.equal(ids.size,WORLD_CIRCUITS.length);
+  assert.ok(expeditionCircuits.every(route=>ids.has(route.id)));
+  assert.ok(WORLD_CIRCUITS.every(route=>isWorldCircuit(WORLD_MAP_GRAPH,route)));
+  const hidden=WORLD_CIRCUITS.filter(route=>route.catalogHidden);assert.equal(hidden.length,4);
+  assert.ok(hidden.every(route=>ids.has(route.catalogReplacementId)));
+  assert.equal(WORLD_CIRCUITS.filter(route=>!route.catalogHidden).length,83);
   assert.equal(WORLD_CIRCUITS.filter(route => route.category === 'big').length, 10);
   assert.equal(WORLD_MAP_START_OPTIONS.length, 17);
   assert.ok(new Set(worldMapStrings).size >= 200);
   for (const language of localeNames) assert.deepEqual(missingTranslations(worldMapStrings, language), []);
+  const expeditionStrings=expeditionCircuits.flatMap(route=>[route.name,route.description]);
+  assert.deepEqual(missingTranslations(expeditionStrings,'en'),[]);
+  for(const name of ['Coral Passage','Emerald Canopy','Fjord Frost'])for(const label of [name+' access','World Map · '+name+' access'])assert.deepEqual(missingTranslations([label],'en'),[]);
 });
 
 test('world map dialog copy and details are translated in NL and DE', () => {
@@ -94,4 +107,14 @@ test('static app copy and the account page load the shared translation module', 
     for (const language of localeNames) assert.deepEqual(missingTranslations(userCopy, language), [], `${file} (${language})`);
     assert.match(await readFile(new URL(`../${file}`, import.meta.url), 'utf8'), /\/i18n\.js\?v=\d+/);
   }
+});
+
+
+test('shipped i18n applies expedition labels and rounded route labels in all three languages',async()=>{
+ const {runInNewContext}=await import('node:vm');const script=await readFile(new URL('../i18n.js',import.meta.url),'utf8');
+ const win={},document={cookie:'icsa_language=nl',documentElement:{},querySelectorAll:()=>[],addEventListener(){},dispatchEvent(){}};
+ runInNewContext(script,{window:win,document,location:{protocol:'http:'},CustomEvent:class{},MutationObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>locales})});
+ await new Promise(resolve=>setImmediate(resolve));
+ const samples=[['Coral Passage & Windkloof','Coral Passage & Windkloof','Coral Passage & Wind Gorge','Coral Passage & Windschlucht'],['World Map · Fjord Frost access','Wereldkaart · Fjord Frost toegang','World Map · Fjord Frost access','Weltkarte · Fjord Frost Zugang'],['12 km · England','12 km · Engeland','12 km · England','12 km · England'],['8 km · Nederlandse kust','8 km · Nederlandse kust','8 km · Dutch coast','8 km · Niederländische Küste']];
+ for(const [lang,index] of [['nl',1],['en',2],['de',3]]){win.ICSA_I18N.setLanguage(lang,{persist:false});for(const sample of samples)assert.equal(win.ICSA_I18N.t(sample[0]),sample[index],lang+' '+sample[0]);}
 });
