@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v441';
+const CACHE = 'icsa-shell-v442';
 const SHELL = [
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic-source.mjs?v=1',
