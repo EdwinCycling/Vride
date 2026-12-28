@@ -1,0 +1,46 @@
+{
+  "schema": "vride.ventoux.context.v1",
+  "projection": "EPSG:2154",
+  "bounds": [
+    834000,
+    6298000,
+    928000,
+    6381000
+  ],
+  "width": 941,
+  "height": 831,
+  "stepMeters": 100,
+  "encoding": "uint16-le-decimetres",
+  "noData": 65535,
+  "sha256": "f449260a743261d83196c7cae11200a13cb2a4df1b2ccbbf323ff61cd1d7f0f9",
+  "source": "Mapzen Terrain Tiles via AWS",
+  "sourceFiles": [
+    {
+      "file": "N43E004.hgt.gz",
+      "sha256": "b23a118b4711614951d2ccbc09cf82037718090fa9ff30fbe134614501315af9",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N43E005.hgt.gz",
+      "sha256": "acc341b8193ee1d986de2842bdb44478176fc18048c99869d6d24fdd223524eb",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N44E004.hgt.gz",
+      "sha256": "359cfefa878e2a7c4e7374f093eb4012199d4eea42c57fad6dff97695cc0447f",
+      "arcSeconds": 1.0
+    },
+    {
+      "file": "N44E005.hgt.gz",
+      "sha256": "012a64e7d42097877dadfa3c34068e9fb8a63b5f608570b5772c7ab0838ae146",
+      "arcSeconds": 1.0
+    }
+  ],
+  "sourceUrl": "https://registry.opendata.aws/terrain-tiles/",
+  "citationUrl": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+  "verticalDatum": "EGM96",
+  "localOffsetMeters": 0,
+  "offsetSamples": 0,
+  "use": "distant context only; not a road elevation or a geoid conversion",
+  "validFraction": 1.0
+}

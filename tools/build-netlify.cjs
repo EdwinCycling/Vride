@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const destination = path.join(root, 'output', 'netlify-public');
+// Only the fully verified, source-attributed Ventoux runtime may ship.
+require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'ventoux', 'verify_runtime.mjs')], {stdio:'inherit'});
 // Route picker gates are a compact projection of the executable virtual courses.
 // Reject stale generated gates before packaging anything for public delivery.
 require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'build-simulated-route-climbs.mjs'), '--check'], { stdio: 'inherit' });
@@ -25,6 +27,7 @@ const privateRoutes = new Set([
   path.join(root,'assets','france-native-qa'),
   path.join(root,'assets','sella-native-qa'),
   path.join(root,'assets','sella-climb-source-study'),
+  path.join(root,'assets','ventoux-study'), // research and tests stay outside the public build
   path.join(root,'assets','osm-regions'), // private regional routing QA, pending ODbL source offer
   ...['outdoor-offline-region-panel.mjs','osm-broad-region.mjs','osm-adjacent-region.mjs','outdoor-ahn-ground-profile.mjs','outdoor-regional-forecast.mjs','osm-target-roundtrips.mjs','outdoor-local-route-store.mjs','offline-region-map.mjs'].map(id=>path.join(root,'assets',id)), // private OSM feature code stays out too; user GPX module independent
   path.join(root,'assets','sella'),

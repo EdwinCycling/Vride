@@ -88,6 +88,7 @@ export function worldMountainTrials(graph,existing=[]){
   }
  }
  for(const edge of graph.segments){
+  if(edge.mountainCatalogueManaged)continue;
   if(edge.climb){
    add(edge,{name:edge.climb.name,from:edge.climb.startMeters??0,to:edge.climb.summitMeters??edge.lengthMeters},'main');
   }else if(edge.pienzaClimbRecords?.length){
@@ -130,6 +131,7 @@ export function worldMountainTrials(graph,existing=[]){
  // once, so loops, repeated roads and off-road links do not create detours.
  const adjacent=new Map(graph.nodes.map(n=>[n.id,[]]));
  for(const edge of graph.segments){
+  if(edge.mountainCatalogueManaged)continue;
   // The scenic district has a single access to the named mountain network. Its
   // internal loops cannot connect two distinct named climbs without revisiting
   // that access, so exclude them from simple mountain-path discovery.

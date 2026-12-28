@@ -2801,6 +2801,7 @@ let worldSelectedTrial = null, worldTrialTimed = false;
 let WORLD_MAP_MODULE = null, worldTimeTrialModule = null, worldRouteRuntimeModule = null, worldRouteGeometryModule = null, worldElevationSamplers = null, worldRouteRuntime = null, worldRouteRuntimeGraph = null, worldRouteGraph = null, worldRouteSamples = [], worldTourMarkTextures = [], worldRouteChoice = { startId: 'coast-start', direction: 'forward' };
 let expeditionId,expeditionModule,updateExpedition,worldOcean,insideReef=false;
 let expeditionIds=new Set();
+let ventouxWorldScene=null;
 const selectedWorldItinerary = () => worldSelectedTrial || worldSelectedCircuit;
 let virtualSaharaRecorder=null;
 function recordVirtualPose(sample) {
@@ -2845,6 +2846,11 @@ function harmonizeWorldRouteElevations(graph) {
 let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=51');
+  if(WORLD_MAP_MODULE.VENTOUX_WORLD_OFFSET){
+    const {createVentouxWorldScene}=await import('./assets/ventoux-runtime/world-scene.mjs');
+    ventouxWorldScene=createVentouxWorldScene({renderer,offset:WORLD_MAP_MODULE.VENTOUX_WORLD_OFFSET,
+      base:new URL('./assets/ventoux-runtime/',location.href)});
+  }
   worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=36');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=25');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
@@ -2881,7 +2887,8 @@ if (WORLD_ROUTE) {
   connectWorldCrossingHeights(worldRouteGraph.segments,heightAt);
   streetFanHubs=connectStreetFanLevels(worldRouteGraph,heightAt);
   // Densify long synthetic closures as well as native GPX; projection, plants and ground share the optical road.
-  worldRouteSamples = makeRoadSamples(worldRouteGraph.segments, heightAt);
+  // Ventoux streams its own measured terrain and road surface.
+  worldRouteSamples = makeRoadSamples(worldRouteGraph.segments.filter(s=>!s.mountainCatalogueManaged), heightAt);
   const routeParam = new URLSearchParams(location.search).get('route');
   const trialParam = new URLSearchParams(location.search).get('trial');
   const trialDefinition = worldTimeTrialModule.WORLD_TIME_TRIALS.find(item => item.id === trialParam);
@@ -6645,7 +6652,7 @@ if (WORLD_ROUTE) {
     const bridges=segment.id===pineTrailSegment?.id?pineBridges.map(d=>({...d,deckWidthMeters:d.deckWidthMeters||2.55})):[];
     const layout=createWorldRoadLayout(segment,profileHeightAt,{junctionRanges,bridges});
     worldLayouts.set(segment.id,layout);
-    if(showWorldRoad(segment.id))for(const chunk of layout.chunks)worldRoadChunks.push({...chunk,layout,material,mesh:null});
+    if(!segment.mountainCatalogueManaged&&showWorldRoad(segment.id))for(const chunk of layout.chunks)worldRoadChunks.push({...chunk,layout,material,mesh:null});
   }
   for(const layout of worldLayouts.values()){
     const {segment}=layout;
@@ -6809,6 +6816,7 @@ if (WORLD_ROUTE) {
   const summitNode = worldRouteGraph.nodes.find(node => node.id === 'hill-summit');
   if (summitNode) pavedNodes.set(summitNode.id, summitNode);
   for (const node of pavedNodes.values()) {
+    if(node?.id.startsWith('ventoux-node-'))continue;
     if(FJORD_CIRCUIT&&!['fjord-frost-fork','hill-summit','hill-gate'].includes(node?.id))continue;
     if (!node) continue;
     const edge = worldRouteGraph.segments.find(segment => segment.from === node.id || segment.to === node.id);
@@ -15990,7 +15998,12 @@ function tick() {
   // post-processing pipeline once the ride actually starts.
   const riding=!!window.icsaActivity;
   renderer.shadowMap.enabled=riding&&activeGraphicsProfile.shadowsEnabled;
-  rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);
+  const ventouxRendered=riding&&ventouxWorldScene?.frame(worldRouteRuntime?.getState(),camera,playerBike,
+    {sunDirection:sunDir,sunIntensity:sun.intensity,sunColor:sun.color,hemiIntensity:hemi.intensity,
+      hemiSky:hemi.color,hemiGround:hemi.groundColor,night:lights.night,cloudiness:1+1.8*visualWx.dome,
+      fogColor:scene.fog.color,fogDensity:scene.fog.density},
+    {bearing:WIND_BEARING[windState.direction]??0,speed:WIND_MPS[settings.windBeaufort]||0});
+  if(!ventouxRendered)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);
   const gpuAudit=gpuBefore?{drawMs:performance.now()-gpuBefore.at,lodMs:gpuBefore.at-frameRenderAt,geometryDelta:renderer.info.memory.geometries-gpuBefore.geometries,textureDelta:renderer.info.memory.textures-gpuBefore.textures,programDelta:(renderer.info.programs?.length??0)-gpuBefore.programs,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}:undefined;
   if (CROIX && first && testTrainerEnabled) {
     const gl=renderer.getContext();
