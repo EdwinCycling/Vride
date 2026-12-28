@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v448';
+const CACHE = 'icsa-shell-v449';
 const SHELL = [
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic-source.mjs?v=1',
@@ -212,6 +212,7 @@ const SHELL = [
   '/assets/world-route-geometry.js?v=25',
   '/assets/world-authored-bend-rounding.mjs?v=1',
   '/assets/world-roadbed.js?v=4',
+  '/assets/world-roadbed.js?v=5',
   '/assets/native-valley-terrain.mjs?v=3',
   '/assets/native-grass-atlas-albedo.mjs?v=1',
   '/assets/natural-meadow-shading.mjs?v=1',
@@ -730,6 +731,7 @@ const SHELL = [
   '/assets/simulated-asphalt-aggregate.mjs?v=1',
   '/assets/stelvio-road-support.js?v=14',
   '/assets/stelvio-road-support.js?v=15',
+  '/assets/stelvio-road-support.js?v=16',
   '/assets/outdoor-routing-model.mjs',
   '/assets/outdoor-route-overlap.mjs',
   '/assets/outdoor-routing-panel.mjs',
