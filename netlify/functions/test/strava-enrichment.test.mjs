@@ -150,6 +150,6 @@ test('temporary production guard blocks legacy background read/write and auto de
  let dbCalls=0;const store={listEnrichment:async()=>{dbCalls++;return {entries:[]};},saveEnrichment:async()=>{dbCalls++;return {saved:0};},getConnection:async()=>{dbCalls++;return null;}};
  const h=createStravaHandler({verifyIdToken,store,config:{...config,backgroundEnrichmentPaused:true},now:()=>T0});
  const call=(path,method='GET')=>h(new Request('https://ride.example'+path,{method,headers:{Authorization:'Bearer tok-A',Origin:'https://ride.example'},...(method==='POST'?{body:'{}'}:{})}));
- for(const [path,method] of [['/api/strava/enrichment','GET'],['/api/strava/enrichment','POST'],['/api/strava/activities/1?streams=1&places=1&enrichment=1','GET']]){const response=await call(path,method);assert.equal(response.status,503);assert.equal((await response.json()).errorCode,'enrichment-paused');}
+ for(const [path,method] of [['/api/strava/enrichment','GET'],['/api/strava/enrichment','POST'],['/api/strava/activities/1?streams=1&places=1&enrichment=1','GET'],['/api/strava/activities/1?streams=1','GET'],['/api/strava/activities/1?places=1','GET']]){const response=await call(path,method);assert.equal(response.status,503);assert.equal((await response.json()).errorCode,'enrichment-paused');}
  assert.equal(dbCalls,0);const selected=await call('/api/strava/activities/1?streams=1&places=1&enrichment=1&selected=1');assert.equal(selected.status,403);assert.equal(dbCalls,1);
 });

@@ -148,7 +148,7 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     // Temporary operational guard, after identity verification but before Firestore reads.
     // Existing selected-ride details remain available through the explicit UI path.
     if(config.backgroundEnrichmentPaused===true){
-      const autoDetail=route==='activity-detail'&&request.method==='GET'&&url.searchParams.get('enrichment')==='1'&&url.searchParams.get('selected')!=='1';
+      const autoDetail=route==='activity-detail'&&request.method==='GET'&&['streams','places','enrichment'].some(key=>url.searchParams.get(key)==='1')&&url.searchParams.get('selected')!=='1';
       if(autoDetail||route==='enrichment'&&['GET','POST'].includes(request.method))return json({error:'Background enrichment temporarily paused.',errorCode:'enrichment-paused'},503);
     }
 
