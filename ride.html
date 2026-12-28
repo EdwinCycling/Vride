@@ -4494,6 +4494,9 @@ const duneCover=duneModule?.planSimulatedDuneCover({origin:real.terrainOriginEPS
 const coastHabitatModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastHabitat')!=='off')?await import('./assets/simulated-coast-habitat.mjs?v=2'):null;
 const coastHabitat=coastHabitatModule?.createCoastHabitat(real.terrainOriginEPSG28992)??null;
 const coastNaturalFinish=!!coastHabitat&&(!testTrainerEnabled||localTestParams?.get('qaCoastNaturalFinish')!=='off');
+const coastDuneMosaicModule=coastNaturalFinish&&!XMAS&&testTrainerEnabled&&localTestParams?.get('qaCoastDuneMosaic')==='on'?await import('./assets/simulated-coast-dune-mosaic.mjs'):null;
+const coastDuneMosaic=coastDuneMosaicModule?.createCoastDuneMosaic(THREE,real.terrainOriginEPSG28992)??null;
+if(coastDuneMosaic){const a=document.createElement('a');a.textContent=' | PDOK / Samenwerkingsverband Beeldmateriaal 2025 RGB CC BY 4.0';a.href='https://www.pdok.nl/introductie/-/article/pdok-luchtfoto-rgb-open-';a.target='_blank';a.rel='noopener noreferrer';$('credit').append(a,document.createTextNode(' (adapted representative coastal dune ground categories; no aerial imagery)'));if(testTrainerEnabled)window.vrideCoastDuneMosaicQa=v=>{if(typeof v==='boolean')coastDuneMosaic.setEnabled(v);return coastDuneMosaic.stats;};addEventListener('pagehide',event=>{if(!event.persisted)coastDuneMosaic.dispose();});}
 const coastPromenadeModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastPromenade')!=='off')?await import('./assets/simulated-coast-promenade.mjs'):null;
 const coastPromenadeVisual=coastPromenadeModule?.createCoastPromenadeMaterial(THREE,real.terrainOriginEPSG28992)??null;
 const coastNorthRoute=SIM_COAST&&['sim-coast-hoeken-noordwijk','sim-coast-noordwijk-hoeken','sim-coast-scheveningen-noordwijk','sim-coast-noordwijk-scheveningen'].includes(SIM_ROUTE_ID)&&(!testTrainerEnabled||localTestParams?.get('qaCoastNorthCities')!=='off');
@@ -4678,6 +4681,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
     rockAmt *= 1. - desert; snowAmt *= 1. - desert;
     diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${XMAS ? 'vec3(0.66, 0.70, 0.78)' : FRANCE_QA?'vec3(0.98,0.97,0.95)':'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);
     diffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol * 0.86, 0.10 * smoothstep(380., 2400., vTerrainDist));`);
+  coastDuneMosaic?.patch(s);
   coastPromenadeVisual?.patch(s);
   coastNorthGroundVisual?.patch(s);
   if(SIM_COAST&&duneCover)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(mix(normal,nonPerturbedNormal,(1.-smoothstep(80.,160.,distance(vTerrainWorld.xz,uDuneCenter)))*smoothstep(.15,.55,vSimSand)*.82));').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(.075,.042,.016)*(1.-smoothstep(75.,150.,distance(vTerrainWorld.xz,uDuneCenter)))*smoothstep(.22,.62,vSimSand);');

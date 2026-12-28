@@ -1,0 +1,9 @@
+# QA-only source-ground dune mosaic (2026-12-28)
+
+Independent of two held additional-plant candidates. Existing 60m original coast terrain grid can only carry broad BGT sand values, and the natural finish samples procedural vegetation rather than the measured land-use mosaic. The native F13300/R28488 images show uniform yellow terrain despite the many grounded bushes and grass clumps.
+
+Derived categorical 80,000-cell, 2m public exact source ROI [75440,454520,75940,455160] with complete owned-cell BGT polygon interiors, all-touched exact road/water/pand/other exclusions, and all six virtual public coast axes guard 6m. Public PDOK 2025 4m RGB classification only, supported pale mineral and green proxy, no raw colors/images shipped. 15 source BGT files hashed, zero projection errors. 33,596 exposed bare sand cells, 7,732 green open dune cells and 16,592 green closed dune cells, 22,080 unsupported left untouched. Source exact metadata and tile checksums in generated module. Source class color palette representative, no surveyed material/species assertion.
+
+Single small categorical texture, 320kB GPU base, mipmapped, 32m edge fade, local-only QA gate !XMAS. One texture lookup in ROI replaces two procedural dune lookups on fully supported source. Outside the ROI and unsupported source retains exact existing shader; transitional alpha blends existing. Palette uses existing terrain sand/rock noise samples and no additional texture reads outside region. No geometry, height, road, climate or source plants changed. Explicit CC0/CC BY 4.0 attribution, source seam not copied aerial.
+
+CPU source/route tests 6/6 incl all six route variants and 62,781 centre/lane samples with zero mask overlap. No production activation; await native exact F13300/R28488.274 paired evidence, road/terrain source rays/pacing.
