@@ -48,14 +48,15 @@ maps.country={...ROUTE_COUNTRIES,'world-tour':'World Tour (virtueel)',unassigned
 const flagEmoji=code=>/^[A-Z]{2}$/.test(code)?String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0))):'';
 export const MIN_RECOMMENDED_METERS=8000;
 export const isShortCatalogueRoute=route=>Number.isFinite(route?.distanceMeters)&&route.distanceMeters<MIN_RECOMMENDED_METERS;
-export const isRecommendedLength=route=>Number.isFinite(route?.distanceMeters)&&route.distanceMeters>=MIN_RECOMMENDED_METERS;
+// Papendal is the one intentional exception: its one-kilometre circuit is a training speciality.
+export const isRecommendedLength=route=>route?.id==='track-one'||Number.isFinite(route?.distanceMeters)&&route.distanceMeters>=MIN_RECOMMENDED_METERS;
 export function groupLibraryRoutes(rows,{deferShort=false}={}){
  const timed=rows.filter(isTimeTrialRoute),other=rows.filter(r=>!isTimeTrialRoute(r));
  const groups=[...betaRouteGroups(other),...(timed.length?[{key:'time-trials',label:'Tijdritten',rows:timed}]:[])];
  const short=[],unmeasured=[];
  const result=groups.map(group=>({...group,rows:group.rows.filter(route=>{
   const prominent=group.key==='simulated'||group.key==='recommended';
-  if(isShortCatalogueRoute(route)&&(prominent||deferShort)){short.push(route);return false;}
+  if(isShortCatalogueRoute(route)&&route.id!=='track-one'&&(prominent||deferShort)){short.push(route);return false;}
   if(prominent&&!isRecommendedLength(route)){unmeasured.push(route);return false;}
   return true;
  })})).filter(group=>group.rows.length);

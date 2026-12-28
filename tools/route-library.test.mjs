@@ -356,11 +356,11 @@ test('recommended and complete-route prominence uses the exact 8 km boundary, re
  const timed={id:'tt-short',type:'time-trial',distanceMeters:4000};
  const sourceLong={id:'sim-long',type:'standalone',distanceMeters:8100,originKey:'simulated-route'};
  const rows=[long,rounded,tiny,generated,sourceShort,timed,sourceLong];
- assert.equal(MIN_RECOMMENDED_METERS,8000);assert(isRecommendedLength(long));assert(!isRecommendedLength(rounded));
+ assert.equal(MIN_RECOMMENDED_METERS,8000);assert(isRecommendedLength(long));assert(!isRecommendedLength(rounded));assert(isRecommendedLength(tiny));
  const defaultGroups=groupLibraryRoutes(rows,{deferShort:true});
  const flat=defaultGroups.flatMap(g=>g.rows);assert.equal(flat.length,rows.length);assert.equal(new Set(flat).size,rows.length);
  for(const g of defaultGroups.filter(g=>['simulated','recommended'].includes(g.key)))assert(g.rows.every(isRecommendedLength));
- assert.equal(defaultGroups.at(-1).key,'short');assert.deepEqual(new Set(defaultGroups.at(-1).rows.map(r=>r.id)),new Set([rounded,tiny,generated,sourceShort,timed].map(r=>r.id)));
+ assert.equal(defaultGroups.at(-1).key,'short');assert.deepEqual(new Set(defaultGroups.at(-1).rows.map(r=>r.id)),new Set([rounded,generated,sourceShort,timed].map(r=>r.id)));
  const filteredGroups=groupLibraryRoutes([timed]);assert.equal(filteredGroups[0].key,'time-trials');assert.deepEqual(filteredGroups[0].rows,[timed]);
- assert.equal(groupLibraryRoutes([tiny])[0].key,'short');
+ assert.equal(groupLibraryRoutes([tiny])[0].key,'recommended');
 });

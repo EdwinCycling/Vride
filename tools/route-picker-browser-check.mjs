@@ -87,7 +87,7 @@ try{
  console.log('Catalogue '+JSON.stringify(catalogue)+'; pages '+layout.cards+' → '+firstPage);
  const groups=await evaluate(`(()=>{let current='';return [...document.querySelectorAll('.rl-group-heading,.rl-card')].map(e=>{if(e.matches('.rl-group-heading')){current=e.textContent;return null;}return {group:current,id:e.dataset.rlRoute,distance:e.dataset.rlDistance===''?null:Number(e.dataset.rlDistance)};}).filter(Boolean)})()`);
  const shortIds=groups.filter(x=>x.group.startsWith('Korte ritten')).map(x=>x.id);
- const promoted=groups.filter(x=>['Aanbevolen ritten','Volledige ritten'].includes(x.group));console.log('Recommended/full '+promoted.length+'; min exact metres '+Math.min(...promoted.map(x=>x.distance))+'; short rides grouped last '+shortIds.length);if(promoted.some(x=>x.distance===null||x.distance<8000))throw Error('Promoted route shorter than 8 km');if(!shortIds.includes('track-one')||!shortIds.includes('live-profile-flat')||groups.find(x=>x.id==='track-one')?.group.startsWith('Aanbevolen'))throw Error('Short ride prominence regression');
+ const promoted=groups.filter(x=>['Aanbevolen ritten','Volledige ritten'].includes(x.group));console.log('Recommended/full '+promoted.length+'; min exact metres '+Math.min(...promoted.map(x=>x.distance))+'; short rides grouped last '+shortIds.length);if(promoted.some(x=>x.id!=='track-one'&&(x.distance===null||x.distance<8000)))throw Error('Promoted route shorter than 8 km');if(shortIds.includes('track-one')||!shortIds.includes('live-profile-flat')||!groups.find(x=>x.id==='track-one')?.group.startsWith('Aanbevolen'))throw Error('Short ride prominence regression');
  const descriptions=await evaluate(`[...document.querySelectorAll('.rl-card')].map(x=>[x.dataset.rlRoute,x.title])`);
  const banned=/berijdbare simulatie|controleer echte wegen|virtueel aangevuld|testtraject|QA|geometry revision/i;
  if(descriptions.length!==catalogue.total||descriptions.some(([id,copy])=>!copy||banned.test(copy)))throw Error('Missing or technical route description');
@@ -105,8 +105,8 @@ try{
  await evaluate('document.querySelector("[data-rl-collection=specials]").click()');
  await until('document.querySelector("[data-rl-collection=specials]").getAttribute("aria-pressed")==="true"');
  const specials=await evaluate('document.querySelector(".rl-count").textContent');console.log('Specials '+specials);
- const highlightIds=await evaluate('[...document.querySelectorAll(".rl-card")].slice(0,7).map(x=>x.dataset.rlRoute)');console.log('Highlighted specials '+JSON.stringify(highlightIds));
- if(!['windy-ride','coral-passage','emerald-canopy','fjord-frost','mountain-of-death','sahara','pine-mtb'].every((id,i)=>highlightIds[i]===id))throw Error('Special highlights order regression');
+ const highlightIds=await evaluate('[...document.querySelectorAll(".rl-card")].slice(0,8).map(x=>x.dataset.rlRoute)');console.log('Highlighted specials '+JSON.stringify(highlightIds));
+ if(!['windy-ride','coral-passage','emerald-canopy','fjord-frost','mountain-of-death','track-one','sahara','pine-mtb'].every((id,i)=>highlightIds[i]===id))throw Error('Special highlights order regression');
  while(await evaluate('!!document.querySelector(".rl-more")&&!document.querySelector(".rl-more").hidden'))await evaluate('document.querySelector(".rl-more").click()');
  const specialIds=await evaluate('[...document.querySelectorAll(".rl-card")].map(x=>x.dataset.rlRoute)');
  for(const id of ['windy-ride','coral-passage','emerald-canopy','fjord-frost','mountain-of-death','track-one'])if(!specialIds.includes(id))throw Error('Missing special '+id);
