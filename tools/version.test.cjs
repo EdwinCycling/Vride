@@ -81,3 +81,9 @@ test('ride weather report dependencies are available offline',()=>{
  const root=path.resolve(__dirname,'..'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
  for(const asset of ['ride-weather-report.mjs','ride-weather-report-ui.mjs','ride-weather-report.css','strava-place-weather.mjs']){assert.ok(sw.includes('/assets/'+asset),asset);assert.ok(fs.existsSync(path.join(root,'assets',asset)),asset);}
 });
+
+test('current metric help strings retain both Dutch and German translations and fresh cache keys',()=>{
+ const root=path.resolve(__dirname,'..'),ride=fs.readFileSync(path.join(root,'ride.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),dict=fs.readFileSync(path.join(root,'i18n.js'),'utf8'),locales=JSON.parse(fs.readFileSync(path.join(root,'locales.json'),'utf8'));
+ for(const source of ['Basic shows essential metrics. Advanced and Pro offer more metrics and rolling averages. Choose the values you want in the Metrics tab.','This window smooths power used in calculated metrics. A longer window reduces short fluctuations. Rolling averages are selected separately per metric.']){assert.ok(ride.includes(source));for(const lang of ['nl','de'])assert.ok(locales[lang][source]&&locales[lang][source]!==source,lang+' '+source);}
+ assert.ok(ride.includes('i18n.js?v=34')&&sw.includes('/i18n.js?v=34'));assert.ok(dict.includes('/locales.json?v=41')&&sw.includes('/locales.json?v=41'));
+});
