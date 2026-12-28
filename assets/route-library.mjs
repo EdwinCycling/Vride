@@ -1,9 +1,10 @@
 import {resolveSimulatedContinuation,PRECOMPOSED_LABEL} from './simulated-continuations.mjs?v=1';
 import {betaRouteGroups,mountBetaPreview} from './beta-route-preview.mjs';
-import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS,SPECIAL_HIGHLIGHTS} from './route-library-data.mjs?v=15';
+import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS,SPECIAL_HIGHLIGHTS} from './route-library-data.mjs?v=16';
 import {catalogueKindOf,landscapeAssessment,landscapeStars} from './route-landscape-rating.mjs';
 import {ROUTE_COUNTRIES,routeFlagMarkup} from './route-countries.mjs?v=4';
 import {quickPacerMarkup,readQuickPacers,changeQuickPacers} from './quick-pacers.mjs?v=1';
+import {TIME_TRIAL_CATEGORIES,timeTrialGroups,timeTrialRecordFor,formatTimeTrialTime} from './time-trial-support.mjs?v=1';
 
 
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -192,7 +193,7 @@ function miniMap(route){if(route.originKey==='beta-preview')return betaMap(route
  const path=pts.filter((_,i)=>i%step===0||i===pts.length-1).map(p=>at(p).join(',')).join(' ');
  return '<svg viewBox="0 0 280 136" role="img" aria-label="Schematische routekaart"><path class="rl-contours" d="M-20 100 Q57 25 133 59 T302 11 M-20 117 Q56 40 127 77 T305 25 M-25 134 Q40 66 132 94 T312 55 M-16 71 Q47 3 126 36 T301 -10 M-20 154 Q54 80 135 116 T300 83"/><polyline class="rl-map-line" points="'+path+'"/><circle class="rl-map-start" cx="'+start[0]+'" cy="'+start[1]+'" r="4"/><circle class="rl-map-end" cx="'+end[0]+'" cy="'+end[1]+'" r="3"/></svg>';
 }
-const artworkCache=new WeakMap(),cardBodyCache=new WeakMap();
+const artworkCache=new WeakMap(),cardBodyCache=new WeakMap(),trialCardBodyCache=new WeakMap();
 function cardArt(route){
  // This table may be populated with internally captured vRide views only. A
  // row or URL from a data feed is not proof of an authentic route picture.
@@ -240,13 +241,19 @@ function chart(route,climbIndex){
  return '<svg class="rl-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Hoogteprofiel over '+escape(routeDistanceLabel(route.distanceMeters))+'"><g class="rl-gridlines">'+grid+'</g>'+bands+'<polygon points="52,150 '+chain+' 786,150" fill="#709b673f"/><g stroke-width="3" stroke-linecap="round">'+color+'</g><g class="rl-gridlines">'+ticks+'</g></svg><div class="rl-chart-key"><span>● Afdaling</span><span>● Vlak</span><span>● 2–5%</span><span>● 5–8%</span><span>● 8%+</span><small>Helling gemeten over ca. 100 m</small></div>';
 }
 const metrics=r=>[[r.durationPerLap?'Afstand per ronde':'Afstand',Number.isFinite(r.distanceMeters)?routeDistanceLabel(r.distanceMeters):'—'],r.direction==='down'?['Daalmeters',Number.isFinite(r.descentMeters)?'−'+number(r.descentMeters)+' m':'—']:[r.durationPerLap?'Klimmeters per ronde':'Klimmeters',Number.isFinite(r.ascentMeters)?'+'+number(r.ascentMeters)+' m':'—'],[r.durationPerLap?'Duur per ronde':'Duurinschatting',duration(r)],['Steilste stijging',Number.isFinite(r.maxGrade)?number(r.maxGrade,1)+'%':'—']];
-export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderRouteMap,onMap,allowWorldMap=false,onGpx,onCreateTimeTrial,onSelect,onSettings,onStart}){
+export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderRouteMap,onMap,allowWorldMap=false,onGpx,onCreateTimeTrial,getTimeTrialRecords,getTimeTrialAttempts,onSelect,onSettings,onStart}){
  if(!dialog)throw new TypeError('Routebibliotheek vereist een dialog.');
  if(dialog.parentElement!==document.body)document.body.append(dialog);
  dialog.classList.add('route-library');
  dialog.innerHTML='<header class="rl-top"><div><p>INDOOR RIDE · STAP 1 VAN 3</p><h2 id="rl-title">Routebibliotheek</h2><span>Kies je rit op tijd, terrein of klimwerk.</span></div><div class="rl-actions">'+(allowWorldMap?'<button type="button" class="rl-minor" data-rl-action="map">Wereldkaart</button>':'')+'<button type="button" class="rl-minor" data-rl-action="gpx">GPX importeren</button><button type="button" class="rl-minor" data-rl-action="close" aria-label="Routebibliotheek sluiten">×</button></div></header><main class="rl-content"><section class="rl-discover"><div class="rl-toolbar"><label class="rl-search"><span>Zoek een route</span><input autofocus type="search" name="q" form="rl-filter-form" placeholder="Naam, regio of landschap"></label><label class="rl-country-filter"><span>Land</span><select name="country" form="rl-filter-form"><option value="">Alle landen</option>'+Object.entries(maps.country).map(([code,name])=>'<option value="'+code+'">'+flagEmoji(code)+' '+name+'</option>').join('')+'</select></label><div class="rl-shortcuts">'+quickGroups.map(([label,group,options])=>'<div class="rl-quick-group" role="group" aria-label="'+label+'"><span class="rl-quick-label">'+label+'</span>'+options.map(([value,name])=>quickButton(group,value,name)).join('')+'</div>').join('')+'</div></div><details class="rl-filter-panel"><summary>Meer filters</summary><form id="rl-filter-form" class="rl-filters" aria-label="Routefilters"><input type="hidden" name="collection" value=""><input type="hidden" name="view" value=""><div class="rl-filter-ranges">'+bounds.map(([label,lo,hi,unit])=>'<fieldset><legend>'+label+' ('+unit+')</legend><div><label>Min<input name="'+lo+'" type="number" step="any" min="0"></label><label>Max<input name="'+hi+'" type="number" step="any" min="0"></label></div></fieldset>').join('')+'</div>'+['duration','terrain','surface','type','direction'].map(key=>'<label>'+fields[key]+'<select name="'+key+'"><option value="">Alles</option>'+Object.entries(maps[key]).map(([a,b])=>'<option value="'+a+'">'+b+'</option>').join('')+'</select></label>').join('')+'<label>Minimaal landschap<select name="scenery"><option value="">Alle scores</option><option value="1">1 ster</option><option value="2">2 sterren</option><option value="3">3 sterren</option><option value="4">4 sterren</option><option value="5">5 sterren</option></select></label></form></details><details class="rl-personal"><summary>Tijdrit samenstellen</summary><form data-rl-personal-form><label>Afstand (km)<input name="distance" type="number" min="5" max="120" step="0.1" value="50" required></label><label>Klimmeters<input name="ascent" type="number" min="0" max="4000" step="25" value="500" required></label><button type="submit" class="rl-minor">Maak tijdrit</button><span role="status" aria-live="polite"></span></form></details><section class="rl-collections" aria-labelledby="rl-collections-title" hidden><h3 id="rl-collections-title">Routecollecties</h3><div class="rl-collection-deck"></div></section><section class="rl-results" aria-label="Gevonden routes"><div class="rl-results-head"><h3>Ontdek de routes</h3><div class="rl-views" aria-label="Bibliotheeksectie"><button type="button" class="rl-minor" data-rl-view="all" aria-pressed="true">Alle routes</button> <button type="button" class="rl-minor" data-rl-view="climb" aria-pressed="false">Klimmen</button><button type="button" class="rl-minor" data-rl-view="descent" aria-pressed="false">Afdalingen</button><button type="button" class="rl-minor" data-rl-view="combination" aria-pressed="false">Combinaties</button><button type="button" class="rl-minor" data-rl-view="time-trial" aria-pressed="false">Tijdritten</button> <button type="button" class="rl-minor" data-rl-view="point-to-point" aria-pressed="false">Van A naar B</button></div><div class="rl-results-options"><label class="rl-sort">Sorteer op<select class="rl-sort-select" data-rl-sort><option value="">Standaard</option><option value="eta-asc">Kortste duur eerst</option><option value="eta-desc">Langste duur eerst</option><option value="landscape-desc">Hoogste landschapsscore</option></select></label><p class="rl-count" role="status" aria-live="polite"></p></div></div><div class="rl-active" hidden><div class="rl-chips" aria-label="Actieve filters"></div><button type="button" class="rl-minor rl-reset" data-rl-action="reset">Wis filters</button></div><div class="rl-grid"></div></section></section><section class="rl-detail" hidden></section></main>';
  dialog.setAttribute('aria-labelledby','rl-title');
  const el=s=>dialog.querySelector(s), form=el('form'), results=el('.rl-grid'), deck=el('.rl-discover'), detail=el('.rl-detail'), browse=el('.rl-content'), chipbox=el('.rl-chips');
+ // Keep time trials above search, collections and optional filters.
+ el('.rl-views [data-rl-view="all"]')?.remove();
+ el('.rl-views [data-rl-view="time-trial"]')?.remove();
+ el('.rl-toolbar').insertAdjacentHTML('beforebegin','<nav class="rl-main-views" aria-label="Routekeuze"><button type="button" class="rl-minor" data-rl-view="all" aria-pressed="true">Alle routes</button><button type="button" class="rl-minor rl-trial-tab" data-rl-view="time-trial" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 4v4l3 2"/></svg>Tijdritten</button></nav>');
+ el('.rl-toolbar').insertAdjacentHTML('afterend','<section class="rl-trial-tools" hidden aria-label="Tijdritten"><div><h3>Tijdritparcoursen</h3><p>Kies een parcours voor een getimede rit van start tot finish.</p></div><div class="rl-trial-categories" role="group" aria-label="Soort tijdrit"><button type="button" class="rl-minor" data-rl-trial-category="">Alles</button>'+TIME_TRIAL_CATEGORIES.map(([id,label])=>'<button type="button" class="rl-minor" data-rl-trial-category="'+id+'">'+label+'</button>').join('')+'</div><button type="button" class="rl-minor" data-rl-action="build-trial">+ Tijdrit samenstellen</button></section>');
+ form.insertAdjacentHTML('beforeend','<input type="hidden" name="trialCategory" value="">');
  const version=document.createElement('span');version.className='rl-version';version.dataset.vrideVersion='';version.textContent=window.VRIDE_VERSION?'v'+window.VRIDE_VERSION:'';el('.rl-top > div').append(version);
  const more=document.createElement('button');more.type='button';more.className='rl-minor rl-more';more.hidden=true;results.after(more);
  const PAGE_SIZE=24;
@@ -257,24 +264,30 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
  function filters(){return Object.fromEntries(new FormData(form));}
  function render({keepPage=false}={}){
   if(!keepPage)visible=PAGE_SIZE;
-  const f=filters(), candidates=filterLibraryRoutes(selectable,{...f,collection:''});
+  const f=filters(), trialMode=f.view==='time-trial', candidates=filterLibraryRoutes(selectable,{...f,collection:''});
+  const records=getTimeTrialRecords?.()??new Map();
+  el('.rl-trial-tools').hidden=!trialMode;
+  el('.rl-personal').hidden=!trialMode;
+  el('.rl-views').hidden=trialMode;
+  dialog.querySelectorAll('[data-rl-trial-category]').forEach(x=>x.setAttribute('aria-pressed',String((f.trialCategory||'')===x.dataset.rlTrialCategory)));
   const rows=orderRoutesByEta(f.collection?filterLibraryRoutes(candidates,{collection:f.collection}):candidates,el('[data-rl-sort]').value);
-  dialog.querySelectorAll('[data-rl-view]').forEach(x=>x.setAttribute('aria-pressed',String((f.view||'all')===x.dataset.rlView)));
+  dialog.querySelectorAll('[data-rl-view]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.rlView==='all'?!trialMode:(f.view||'all')===x.dataset.rlView)));
   dialog.querySelectorAll('[data-rl-quick]').forEach(x=>x.setAttribute('aria-pressed',String(quickRouteFilterPressed(f,x.dataset.rlQuick,x.dataset.rlValue))));
   el('.rl-active').hidden=!Object.values(f).some(Boolean);
   const collectionDeck=el('.rl-collection-deck'),activeCollection=document.activeElement?.dataset.rlCollection,groups=routeCollectionRows(selectable,f,candidates);
-  el('.rl-collections').hidden=groups.length===0;
+  el('.rl-collections').hidden=trialMode||groups.length===0;
   collectionDeck.innerHTML=groups.map(group=>'<button type="button" class="rl-collection" data-rl-collection="'+group.id+'" aria-pressed="'+(f.collection===group.id)+'"'+(group.count===0&&f.collection!==group.id?' aria-disabled="true"':'')+'>'+collectionArtwork(group)+'<strong>'+escape(group.name)+'</strong><span>'+group.count+' '+(group.count===1?'route':'routes')+(group.startableCount<group.count?' · '+group.startableCount+' startbaar':'')+'</span></button>').join('');
   if(activeCollection)collectionDeck.querySelector('[data-rl-collection="'+activeCollection+'"]')?.focus({preventScroll:true});
 
-  el('.rl-count').textContent=rows.length+' '+(rows.length===1?'route':'routes');
+  el('.rl-count').textContent=rows.length+' '+(trialMode?(rows.length===1?'tijdrit':'tijdritten'):(rows.length===1?'route':'routes'));
+  el('.rl-results-head h3').textContent=trialMode?'Kies een tijdrit':'Ontdek de routes';
   chipbox.innerHTML=Object.entries(f).filter(([,v])=>v!=='').map(([key,v])=>'<button type="button" data-rl-clear="'+key+'" class="rl-chip" aria-label="'+escape(fields[key]+' wissen')+'">'+escape(fields[key]+': '+(maps[key]?.[v]??v))+' ×</button>').join('');
-  const card=r=>{const beta=betaCardLabels(r);if(!cardBodyCache.has(r))cardBodyCache.set(r,'<span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||'Rit')+' · '+escape(beta?.kind??catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong>'+(isTimeTrialRoute(r)?'<span class="rl-time-badge">Tijdrit</span>':'')+routeFlagMarkup(r)+'<span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+landscapeMarkup(r)+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span>');return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'" data-rl-distance="'+(Number.isFinite(r.distanceMeters)?r.distanceMeters:'')+'" title="'+escape(routeEditorial(r,window.ICSA_I18N?.language))+'"'+(chosen===r.id?' aria-current="true"':'')+'>'+cardBodyCache.get(r)+'</button>';};
+  const card=r=>{const bodyCache=trialMode?trialCardBodyCache:cardBodyCache,beta=betaCardLabels(r),record=trialMode?timeTrialRecordFor(r,records):null;if(!bodyCache.has(r))bodyCache.set(r,'<span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||'Rit')+' · '+escape(beta?.kind??catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong>'+(isTimeTrialRoute(r)?'<span class="rl-time-badge">'+(r.type==='time-trial'||trialMode?'Tijdrit':'Tijdrit mogelijk')+'</span>':'')+routeFlagMarkup(r)+'<span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+landscapeMarkup(r)+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span>');return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'" data-rl-distance="'+(Number.isFinite(r.distanceMeters)?r.distanceMeters:'')+'" title="'+escape(routeEditorial(r,window.ICSA_I18N?.language))+'"'+(chosen===r.id?' aria-current="true"':'')+'>'+bodyCache.get(r)+(record?'<span class="rl-card-record">Persoonlijk record · '+formatTimeTrialTime(record.timeSeconds)+'</span>':'')+'</button>';};
   const labels={'Volledige virtuele routes':'Volledige ritten','Trajecten van A naar B':'Losse trajecten','Trajecten van A naar B · getimed':'Tijdritten','Aanbevolen · volledige routes':'Aanbevolen ritten','Andere volledige bronroutes':'Volledige ritten'};
   const order=el('[data-rl-sort]').value;
   const highlighted=f.collection==='specials'&&order!=='eta-asc'&&order!=='eta-desc'&&order!=='landscape-desc'?SPECIAL_HIGHLIGHTS.map(id=>rows.find(r=>r.id===id)).filter(r=>r&&isRecommendedLength(r)):[];
   const remainder=highlighted.length?rows.filter(r=>!highlighted.includes(r)):rows;
-  const allGroups=order==='landscape-desc'?[{label:'Routes op landschapsscore',rows}]:order==='eta-asc'||order==='eta-desc'?[{label:order==='eta-asc'?'Kortste duur eerst':'Langste duur eerst',rows}]:groupLibraryRoutes(remainder,{deferShort:!Object.values(f).some(Boolean)}).map(g=>({...g,label:labels[g.label]||g.label})).sort((a,b)=>{const rank=g=>g.key==='simulated'?0:g.key==='recommended'?1:2;return rank(a)-rank(b);});
+  const allGroups=trialMode&&!order?timeTrialGroups(rows):order==='landscape-desc'?[{label:'Routes op landschapsscore',rows}]:order==='eta-asc'||order==='eta-desc'?[{label:order==='eta-asc'?'Kortste duur eerst':'Langste duur eerst',rows}]:groupLibraryRoutes(remainder,{deferShort:!Object.values(f).some(Boolean)}).map(g=>({...g,label:labels[g.label]||g.label})).sort((a,b)=>{const rank=g=>g.key==='simulated'?0:g.key==='recommended'?1:2;return rank(a)-rank(b);});
   if(highlighted.length)allGroups.unshift({label:'Uitgelichte specials',rows:highlighted});
   let remaining=visible;
   const betaGroups=allGroups.map(g=>{const shown=g.rows.slice(0,Math.max(0,remaining));remaining-=shown.length;return {...g,rows:shown};}).filter(g=>g.rows.length);
@@ -288,6 +301,7 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
   if(restore){rideSetup=restoreRouteRideOptions(base,routes,restore);quickSetup={};quickOpen=true;}
   current=base;
   const r=activeQuickRoute(base);
+  const canTime=isTimeTrialRoute(r),defaultTimed=canTime&&(r.type==='time-trial'||form.elements.view.value==='time-trial');
   deck.hidden=true;detail.hidden=false;el('.rl-top p').textContent='INDOOR RIDE · STAP 2 VAN 3';
   if(r.originKey==='beta-preview'){
    el('.rl-top p').textContent='ROUTE · BETA';
@@ -295,9 +309,14 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
    detail.insertAdjacentHTML('beforeend',landscapeMarkup(r,true));
    if(focus){browse.scrollTop=0;detail.querySelector('h3').focus();}return;
   }
-  detail.innerHTML='<button type="button" class="rl-minor" data-rl-action="back">← Terug naar resultaten</button><div class="rl-hero"><div><p class="rl-eyebrow">'+escape(r.region||r.source)+' / '+escape(catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+'</p><h3 tabindex="-1">'+escape(r.name)+'</h3>'+(isTimeTrialRoute(r)?'<span class="rl-time-badge">Tijdrit</span>':'')+routeFlagMarkup(r)+'<p>'+escape(routeEditorial(r,window.ICSA_I18N?.language))+'</p><div class="rl-metrics">'+metrics(r).map(([label,v])=>'<div><strong>'+escape(v)+'</strong><span>'+label+'</span></div>').join('')+'</div>'+rideOptionsMarkup(base,routes,rideSetup)+'<div class="rl-quick-ride-slot">'+renderQuickRide(base)+'</div>'+(r.startable===false?'<p class="rl-unavailable">'+(r.availability==='partial'?'Deelrit · nog niet startbaar':'Kaart-only · nog niet startbaar')+'</p>':'<div class="rl-actions"><button type="button" class="rl-primary" data-rl-action="start">Verder naar apparaten →</button></div>')+'</div><div class="rl-detail-map" data-terrain="'+escape(r.terrain)+'">'+(renderRouteMap?.(r) || ((r.mapParts?.length||r.map?.length>1)?cardArt(r):routeProfileArt(r)))+'</div></div><section class="rl-panel"><h4>Hoogteprofiel</h4><div class="rl-chart-slot">'+chart(r,climb)+'</div></section><div class="rl-subpanels"><section class="rl-panel"><h4>Routekenmerken</h4><dl><div><dt>Terrein</dt><dd>'+escape(readable('terrain',r.terrain))+'</dd></div><div><dt>Ondergrond</dt><dd>'+escape(readable('surface',r.surface))+'</dd></div><div><dt>Duur</dt><dd>'+escape(duration(r))+' '+(seconds(r)!==null?'· '+(r.estimateQuality==='personal'?'op basis van jouw instellingen':'geschat uit het routeprofiel')+(r.durationPerLap?' · per ronde':''):'')+'</dd></div>'+ (r.start&&r.end?'<div><dt>Van → naar</dt><dd>'+escape(r.start)+' → '+escape(r.end)+'</dd></div><div><dt>Bron</dt><dd>IGN BD TOPO · Etalab 2.0</dd></div>':'') +'</dl></section><section class="rl-panel"><h4>Klimsegmenten</h4>'+((r.climbs||[]).length?r.climbs.map((c,i)=>'<button type="button" class="rl-segment" data-rl-climb="'+i+'" aria-pressed="'+(climb===i)+'"><b>'+escape(c.name)+'</b><span>'+number(c.start/1000,2)+'–'+number(c.end/1000,2)+' km'+(c.category?' · '+(c.categoryStatus==='virtual'?'Virtuele cat. ':'Cat. ')+escape(c.category):'')+'</span></button>').join(''):'<p>Nog geen benoemde klimsegmenten beschikbaar.</p>')+'</section>'+(r.startable===false||r.direction==='down'?'':'<section class="rl-panel"><h4>Persoonlijke top 3</h4><p>Geen geverifieerde persoonlijke tijden beschikbaar.</p></section>')+'</div>';
+  detail.innerHTML='<button type="button" class="rl-minor" data-rl-action="back">← Terug naar resultaten</button><div class="rl-hero"><div><p class="rl-eyebrow">'+escape(r.region||r.source)+' / '+escape(catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+'</p><h3 tabindex="-1">'+escape(r.name)+'</h3>'+(isTimeTrialRoute(r)?'<span class="rl-time-badge">Tijdrit</span>':'')+routeFlagMarkup(r)+'<p>'+escape(routeEditorial(r,window.ICSA_I18N?.language))+'</p><div class="rl-metrics">'+metrics(r).map(([label,v])=>'<div><strong>'+escape(v)+'</strong><span>'+label+'</span></div>').join('')+'</div>'+rideOptionsMarkup(base,routes,rideSetup)+'<div class="rl-quick-ride-slot">'+renderQuickRide(base)+'</div>'+(r.startable===false?'<p class="rl-unavailable">'+(r.availability==='partial'?'Deelrit · nog niet startbaar':'Kaart-only · nog niet startbaar')+'</p>':'<div class="rl-actions"><button type="button" class="rl-primary" data-rl-action="'+(defaultTimed?'start-trial':'start')+'">'+(defaultTimed?'Verder met tijdrit →':'Verder naar apparaten →')+'</button>'+(canTime&&!defaultTimed?'<button type="button" class="rl-minor" data-rl-action="start-trial">Rijd als tijdrit</button>':'')+'</div>')+'</div><div class="rl-detail-map" data-terrain="'+escape(r.terrain)+'">'+(renderRouteMap?.(r) || ((r.mapParts?.length||r.map?.length>1)?cardArt(r):routeProfileArt(r)))+'</div></div><section class="rl-panel"><h4>Hoogteprofiel</h4><div class="rl-chart-slot">'+chart(r,climb)+'</div></section><div class="rl-subpanels"><section class="rl-panel"><h4>Routekenmerken</h4><dl><div><dt>Terrein</dt><dd>'+escape(readable('terrain',r.terrain))+'</dd></div><div><dt>Ondergrond</dt><dd>'+escape(readable('surface',r.surface))+'</dd></div><div><dt>Duur</dt><dd>'+escape(duration(r))+' '+(seconds(r)!==null?'· '+(r.estimateQuality==='personal'?'op basis van jouw instellingen':'geschat uit het routeprofiel')+(r.durationPerLap?' · per ronde':''):'')+'</dd></div>'+ (r.start&&r.end?'<div><dt>Van → naar</dt><dd>'+escape(r.start)+' → '+escape(r.end)+'</dd></div><div><dt>Bron</dt><dd>IGN BD TOPO · Etalab 2.0</dd></div>':'') +'</dl></section><section class="rl-panel"><h4>Klimsegmenten</h4>'+((r.climbs||[]).length?r.climbs.map((c,i)=>'<button type="button" class="rl-segment" data-rl-climb="'+i+'" aria-pressed="'+(climb===i)+'"><b>'+escape(c.name)+'</b><span>'+number(c.start/1000,2)+'–'+number(c.end/1000,2)+' km'+(c.category?' · '+(c.categoryStatus==='virtual'?'Virtuele cat. ':'Cat. ')+escape(c.category):'')+'</span></button>').join(''):'<p>Nog geen benoemde klimsegmenten beschikbaar.</p>')+'</section>'+(r.startable===false||r.direction==='down'||canTime?'':'<section class="rl-panel"><h4>Persoonlijke top 3</h4><p>Geen geverifieerde persoonlijke tijden beschikbaar.</p></section>')+'</div>';
 
   detail.insertAdjacentHTML('beforeend',landscapeMarkup(r,true));
+  if(canTime){
+   const attempts=getTimeTrialAttempts?.(r)??[],record=timeTrialRecordFor(r,getTimeTrialRecords?.());
+   const date=value=>value?new Date(value).toLocaleDateString(window.ICSA_I18N?.language||'nl-NL'):'';
+   detail.insertAdjacentHTML('beforeend','<section class="rl-panel rl-trial-records"><h4>Persoonlijke tijdritrecords</h4>'+(record?'<p>Beste tijd <strong>'+formatTimeTrialTime(record.timeSeconds)+'</strong>'+(record.startedAt?' · '+escape(date(record.startedAt)):'')+'</p>':'<p>Nog geen opgeslagen tijd. Voltooi en bewaar deze tijdrit om een record te zetten.</p>')+(attempts.length>1?'<ol>'+attempts.map(a=>'<li>'+formatTimeTrialTime(a.timeSeconds)+(a.startedAt?' · '+escape(date(a.startedAt)):'')+'</li>').join('')+'</ol>':'')+'</section>');
+  }
   detail.insertAdjacentHTML('beforeend','<details class="rl-panel rl-provenance"><summary>Route-informatie / bron</summary><p>'+escape(routeProvenance(r,window.ICSA_I18N?.language))+'</p></details>');
   if(['time-trial','world-mountain'].includes(r.originKey)&&r.startLabel&&r.finishLabel)detail.insertAdjacentHTML('beforeend','<section class="rl-panel"><h4>Van A naar B</h4><p>'+escape(r.startLabel)+' → '+escape(r.finishLabel)+'</p><p>De route eindigt bij de finish.</p></section>');
   if(r.sourceIds?.length>1){const parts=r.sourceIds.map(id=>routes.find(x=>x.originKey==='simulated-route'&&x.sourceId===id&&!x.sourceIds));if(parts.every(Boolean))detail.insertAdjacentHTML('beforeend','<section class="rl-panel"><h4>Onderdelen van deze combinatie</h4><div class="rl-beta-actions">'+parts.map(p=>'<button type="button" class="rl-minor" data-rl-route="'+escape(p.id)+'">'+escape(p.name)+'</button>').join('')+'</div></section>');}
@@ -307,7 +326,7 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
  function setRoutes(items){routes=Array.isArray(items)?items:[];selectable=routes.filter(isRideSelectionOption);if(current&&routes.some(r=>r.id===current.id))showDetail(current.id,{focus:false});else render();}
  async function open(preferred=null,{restore=null,view=null}={}) {
   closePreview();chosen=preferred||chosen; current=null; climb=null; deck.hidden=false; detail.hidden=true;el('.rl-top p').textContent='INDOOR RIDE · STAP 1 VAN 3';
-  if(view){form.reset();form.elements.view.value=view;}
+  if(view){form.reset();form.elements.view.value=view;el('[data-rl-sort]').value='';}
   if(!dialog.open)dialog.showModal();
   browse.scrollTop=0;
   const sequence=++loadSequence;
@@ -315,7 +334,7 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
   try {const items=await getRoutes();if(sequence!==loadSequence||!dialog.open)return;setRoutes(items);if(restore&&routes.some(r=>r.id===preferred&&r.startable!==false)){showDetail(preferred,{restore});return;}}
   catch{if(sequence===loadSequence){results.innerHTML='<p class="rl-empty" role="alert">Routedata kon niet worden geladen. Probeer opnieuw.</p>';more.hidden=true;}}
 
-  if(dialog.open)form.elements.q.focus({preventScroll:true});
+  if(dialog.open)(view==='time-trial'?el('[data-rl-view="time-trial"]'):form.elements.q)?.focus({preventScroll:true});
  }
  more.addEventListener('click',()=>{visible+=PAGE_SIZE;render({keepPage:true});});
  el('[data-rl-sort]').addEventListener('change',render);
@@ -402,7 +421,14 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
    if(next){Object.entries(next).forEach(([key,value])=>{form.elements[key].value=value;});render();}
    return;
   }
-  if(button.dataset.rlView){form.elements.view.value=button.dataset.rlView==='all'?'':button.dataset.rlView;render();return;}
+  if(button.dataset.rlTrialCategory!==undefined){
+   form.elements.trialCategory.value=button.dataset.rlTrialCategory;render();return;
+  }
+  if(button.dataset.rlView){
+   const next=button.dataset.rlView==='all'?'':button.dataset.rlView,previous=form.elements.view.value;
+   if(next!==previous&&(next==='time-trial'||previous==='time-trial')){form.reset();el('[data-rl-sort]').value='';}
+   form.elements.view.value=next;form.elements.trialCategory.value='';render();return;
+  }
   if(button.dataset.rlRoute){prevTop=browse.scrollTop;previousCard=button.dataset.rlRoute;climb=null;showDetail(previousCard);return;}
   if(button.dataset.rlPreview){
    const route=current?.originKey==='simulated-route'?routes.find(row=>row.id===current.sourceId&&row.originKey==='beta-preview'):current;
@@ -423,16 +449,18 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
   }
   switch(button.dataset.rlAction){
    case 'back':showResults();break;
-   case 'reset':form.reset();render();form.elements.q.focus();break;
+   case 'reset':{const trialMode=form.elements.view.value==='time-trial';form.reset();if(trialMode)form.elements.view.value='time-trial';render();form.elements.q.focus();break;}
    case 'close':dialog.close();break;
    case 'map':if(!allowWorldMap)break;dialog.close();await onMap?.((current?activeQuickRoute(current).id:null)??chosen);break;
    case 'gpx':dialog.close();await onGpx?.();break;
-   case 'select':case 'settings':case 'start': {
+   case 'build-trial':{const builder=el('.rl-personal');builder.open=true;builder.scrollIntoView({block:'nearest'});personal.elements.distance.focus();break;}
+   case 'select':case 'settings':case 'start':case 'start-trial': {
     if(!current||current.startable===false)return;
     const {roundGoal,afterGoal,combineRouteId,invalidRoundGoal}=readRideSetup();
     if(invalidRoundGoal){detail.querySelector('[data-rl-goal]')?.reportValidity();return;}
     if(current.originKey==='simulated-route'&&rideSetup.combineRouteId&&!combineRouteId){const note=detail.querySelector('.rl-plan-note');if(note)note.textContent='Combinatie niet meer beschikbaar; kies opnieuw.';return;}
-    chosen=combineRouteId??current.id;dialog.close();await ({select:onSelect,settings:onSettings,start:onStart}[button.dataset.rlAction])?.(current,{roundGoal,afterGoal,combineRouteId,quickSettings:readQuickRide()});break;
+    const timeTrial=button.dataset.rlAction==='start-trial'||current.type==='time-trial';
+    chosen=combineRouteId??current.id;dialog.close();await ({select:onSelect,settings:onSettings,start:onStart,'start-trial':onStart}[button.dataset.rlAction])?.(current,{roundGoal,afterGoal,combineRouteId,timeTrial,quickSettings:readQuickRide()});break;
    }
   }
  });

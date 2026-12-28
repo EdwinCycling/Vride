@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v431';
+const CACHE = 'icsa-shell-v432';
 const SHELL = [
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
@@ -684,8 +684,10 @@ const SHELL = [
   '/assets/world-mountain-catalogue.mjs',
   '/assets/simulated-route-catalogue.mjs?v=2',
   '/assets/simulated-routes.mjs?v=5',
-  '/assets/route-library.mjs?v=25',
-  '/assets/route-library-data.mjs?v=15',
+  '/assets/route-library.mjs?v=26',
+  '/assets/route-library-data.mjs?v=16',
+  '/assets/time-trial-support.mjs?v=1',
+  '/assets/route-library.css?v=13',
   '/assets/ride-weather-report.mjs',
   '/assets/ride-weather-report-ui.mjs',
   '/assets/ride-weather-report.css',

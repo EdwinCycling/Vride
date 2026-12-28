@@ -189,3 +189,17 @@
 .route-library .rl-card{content-visibility:auto;contain-intrinsic-size:auto 226px}
 .rl-country-virtual{color:#b4d2c5}
 .rl-country-virtual svg{color:#9bc2b6}
+
+/* Time trials are a primary route choice, with optional filters underneath. */
+.route-library .rl-main-views{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.route-library .rl-main-views button{min-height:44px;padding:8px 18px;font-size:15px;font-weight:750}
+.route-library .rl-main-views [aria-pressed="true"],.route-library .rl-trial-categories [aria-pressed="true"]{border-color:#c1fa8a;color:#ecffd8;background:#285640}
+.rl-trial-tab svg{width:20px;height:20px;vertical-align:middle;margin-right:7px}
+.route-library .rl-trial-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:15px 16px;margin:0 0 14px;border:1px solid #718a65;border-radius:12px;background:#1e352c}
+.rl-trial-tools h3,.rl-trial-tools p{margin:0}.rl-trial-tools p{margin-top:4px;color:#d0dfcf;font-size:13px}
+.rl-trial-categories{display:flex;flex-wrap:wrap;gap:6px}.rl-trial-tools [data-rl-action="build-trial"]{margin-left:auto}
+.route-library .rl-trial-tools[hidden],.route-library .rl-personal[hidden],.route-library .rl-views[hidden],.route-library .rl-collections[hidden]{display:none!important}
+.route-library .rl-card-record{display:block;padding:0 12px 10px;color:#d1f6a0;font-size:12px;font-weight:700}
+.rl-trial-records strong{font-variant-numeric:tabular-nums;color:#c1fa8a}.rl-trial-records ol{margin:8px 0;padding-left:22px}
+@media(min-width:761px){.rl-discover>.rl-main-views,.rl-discover>.rl-trial-tools{grid-column:1/-1}}
+@media(max-width:680px){.route-library .rl-main-views button{flex:1;padding:8px}.route-library .rl-trial-tools{padding:10px;gap:9px}.rl-trial-tools [data-rl-action="build-trial"]{margin-left:0}}

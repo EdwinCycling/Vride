@@ -101,7 +101,7 @@ test('route picker data and country artwork use the same offline cache pins',()=
 
 test('current planned total-distance helper and selector dependency pins match the offline shell',()=>{
  const root=path.resolve(__dirname,'..'),ride=fs.readFileSync(path.join(root,'ride.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),library=fs.readFileSync(path.join(root,'assets/route-library.mjs'),'utf8'),data=fs.readFileSync(path.join(root,'assets/route-library-data.mjs'),'utf8');
- for(const [source,key] of [[ride,'route-distance-format.mjs?v=1'],[library,'route-distance-format.mjs?v=1'],[library,'route-editorial.mjs?v=1'],[library,'route-countries.mjs?v=4'],[data,'route-countries.mjs?v=4'],[ride,'route-library.mjs?v=25'],[ride,'route-library-data.mjs?v=15'],[library,'route-library-data.mjs?v=15']])assert.ok(source.includes(key)&&sw.includes('/assets/'+key),key);
+ for(const [source,key] of [[ride,'route-distance-format.mjs?v=1'],[library,'route-distance-format.mjs?v=1'],[library,'route-editorial.mjs?v=1'],[library,'route-countries.mjs?v=4'],[data,'route-countries.mjs?v=4'],[ride,'route-library.mjs?v=26'],[ride,'route-library-data.mjs?v=16'],[library,'route-library-data.mjs?v=16']])assert.ok(source.includes(key)&&sw.includes('/assets/'+key),key);
 });
 
  test('approved Borderlands boundary uses only its explicit edge and no Christmas scene',()=>{

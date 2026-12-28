@@ -17,7 +17,13 @@ const server=http.createServer((req,res)=>{
   if(error){res.writeHead(404).end();return;}
   if(p==='/ride.html')bytes=Buffer.from(bytes.toString('utf8')
    .replace(/<script src="\/(?:account-bootstrap|account-ui)\.js"><\/script>/g,'')
-   .replace(/<script type="module" src="\/firebase\/companion-desktop\.js"><\/script>/g,''));
+   .replace(/<script type="module" src="\/firebase\/companion-desktop\.js(?:\?[^"]*)?"><\/script>/g,'')
+   // This smoke test exercises timing and navigation. Use a smaller terrain grid in the test server only.
+   .replace('WORLD_ROUTE ? Math.min(900, Math.round(760 + sceneQuality * 100)) : 192','WORLD_ROUTE ? 96 : 96')
+   // Accelerate the isolated test trainer to cover a full mountain course in headless Chrome.
+   .replace('?5000:360, localTestSpeedValue','?5000:3600, localTestSpeedValue')
+   // Skip GPU drawing in this navigation and timing smoke test.
+   .replace('rideRenderGuard.render(activeGraphicsProfile.composerEnabled,composer,frameNow);','void frameNow;'));
   res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'}).end(bytes);
  });
 });
@@ -53,16 +59,16 @@ try{
   if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description??'Evaluation failed');
   return result.result.value;
  };
- const until=async expression=>{
-  const deadline=Date.now()+150000;
+ const until=async (expression,timeout=45000)=>{
+  const deadline=Date.now()+timeout;
   while(Date.now()<deadline){try{if(await evaluate(expression))return;}catch{}await sleep(500);}
-  const state=await evaluate('({url:location.href,ready:document.readyState,activity:typeof window.beginIcsActivity,landing:document.getElementById("landing")?.className,dialog:document.getElementById("routeLibraryDialog")?.open,body:document.body?.innerText.slice(0,250)})').catch(()=>null);
+  const state=await evaluate('({url:location.href,ready:document.readyState,activity:typeof window.beginIcsActivity,landing:document.getElementById("landing")?.className,dialog:document.getElementById("routeLibraryDialog")?.open,ride:{distance:window.icsaActivity?.distanceMeters,duration:window.icsaActivity?.durationSeconds,trial:window.icsaActivity?.timeTrial?.status},boot:window.__ICSA_BOOT?.stage,progress:window.__ICSA_BOOT?.progress,failure:window.__ICSA_BOOT?.failure,view:document.querySelector("[name=view]")?.value,query:document.querySelector(".rl-search input")?.value,count:document.querySelector(".rl-count")?.textContent,ids:[...document.querySelectorAll("[data-rl-route]")].slice(0,5).map(x=>x.dataset.rlRoute),body:document.body?.innerText.slice(0,250)})').catch(()=>null);
   throw Error('Timed out: '+expression+' '+JSON.stringify({state,errors:errors.slice(-5)}));
  };
  await send('Runtime.enable');await send('Page.enable');await send('Network.enable');
  await send('Network.setBypassServiceWorker',{bypass:true});
  await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{sessionStorage.setItem('icsa-test-trainer','1')}catch{}"});
- await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html'});
+ await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?testTrainer=1&testSpeedKmh=3600'});
  await until('typeof window.beginIcsActivity==="function" && !!document.getElementById("openRouteLibrary")');
  await evaluate('document.getElementById("openRouteLibrary").click()');
  await until('!!document.querySelector("[data-rl-route]")');
@@ -72,7 +78,7 @@ try{
  await evaluate('document.querySelector("[data-rl-action=reset]").click();document.querySelector("[data-rl-view=time-trial]").click()');
  await until('document.querySelectorAll(".rl-card").length>0 && [...document.querySelectorAll(".rl-card")].every(c=>c.querySelector(".rl-time-badge"))');
  console.log('Time trial filter passed');
- await evaluate('document.querySelector("[data-rl-action=reset]").click();document.querySelector("[data-rl-view=climb]").click()');
+ await evaluate('document.querySelector("[data-rl-view=all]").click();document.querySelector("[data-rl-action=reset]")?.click();document.querySelector("[data-rl-view=climb]").click()');
  await until('!!document.querySelector("[data-rl-route=sim-glandon-north-forward-half-1]")');
  await evaluate('document.querySelector("[data-rl-route=sim-glandon-north-forward-half-1]").click()');
  await until('document.querySelector(".rl-detail h3")?.textContent.includes("Glandon")');
@@ -82,12 +88,27 @@ try{
  await until('!!document.getElementById("routeLibraryDialog")?.open');
  console.log('Glandon detail and separate GPX flow passed');
  await evaluate('document.querySelector("[data-rl-view=climb]").click()');
+ await evaluate('(()=>{const q=document.querySelector(".rl-search input");q.value="Stelvio";q.dispatchEvent(new Event("input",{bubbles:true}));})()');
  await until('!!document.querySelector("[data-rl-route=tt-mountain-stelvio-ai-climb-main-a-up]")');
  await evaluate('document.querySelector("[data-rl-route=tt-mountain-stelvio-ai-climb-main-a-up]").click()');
  await until('document.querySelector(".rl-detail h3")?.textContent.includes("Stelvio")');
- await evaluate('document.querySelector("[data-rl-action=start]").click()').catch(()=>{});
- await until('new URLSearchParams(location.search).get("trial")==="tt-mountain-stelvio-ai-climb-main-a-up" && !!document.getElementById("indoorRideSetupDialog")?.open');
- console.log('Stelvio slice preparation passed');
+ await until('!!document.querySelector("[data-rl-action=start]") && !!document.querySelector("[data-rl-action=start-trial]")');
+ console.log('Stelvio ride and time trial choices passed');
+ await evaluate('document.querySelector("[data-rl-action=back]").click();document.querySelector("[data-rl-view=time-trial]").click();document.querySelector("[data-rl-trial-category=mountain]").click();');
+ await until('document.querySelector("[data-rl-trial-category=mountain]")?.getAttribute("aria-pressed")==="true" && !document.querySelector(".rl-trial-tools").hidden');
+ await evaluate('(()=>{const q=document.querySelector(".rl-search input");q.value="Stelvio";q.dispatchEvent(new Event("input",{bubbles:true}));})()');
+ await until('!!document.querySelector("[data-rl-route=tt-mountain-stelvio-ai-climb-main-a-up]")');
+ await evaluate('document.querySelector("[data-rl-route=tt-mountain-stelvio-ai-climb-main-a-up]").click()');
+ await until('!!document.querySelector("[data-rl-action=start-trial]") && !!document.querySelector(".rl-trial-records")');
+ await evaluate('document.querySelector("[data-rl-action=start-trial]").click()').catch(()=>{});
+ await until('new URLSearchParams(location.search).get("timed")==="1" && !!document.getElementById("indoorRideSetupDialog")?.open',600000);
+ await evaluate('document.getElementById("startRide").click()');
+ await until('!!window.icsaActivity?.timeTrial || !document.getElementById("pedalStartNow")?.hidden');
+ await evaluate('if(!document.getElementById("pedalStartNow")?.hidden)document.getElementById("pedalStartNow").click()');
+ await until('!!window.icsaActivity?.timeTrial && !document.getElementById("timeTrialHud").hidden');
+ console.log('Timed mountain HUD passed');
+ await until('!!window.vrideGetWorldTimeTrialRecords?.().get("tt-mountain-stelvio-ai-climb-main-a-up")',150000);
+ console.log('Timed mountain finish and saved personal record passed');
  if(errors.length)throw Error('Page exceptions: '+JSON.stringify(errors.slice(-5)));
 }finally{
  ws?.close();chrome.kill();server.close();

@@ -60,6 +60,7 @@ export function filterLibraryRoutes(routes,filters={}) {
  const collection=ROUTE_COLLECTIONS.find(group=>group.id===(filters.collection==='france'?'alps':filters.collection));
  return routes.filter(r=>{
   if(filters.view==='time-trial'&&!isTimeTrialRoute(r))return false;
+  if(filters.view==='time-trial'&&filters.trialCategory&&r.timeTrialCategory!==filters.trialCategory)return false;
   if(filters.view&&filters.view!=='time-trial'&&catalogueKindOf(r)!==filters.view)return false;
   if(!matchesRouteCountry(r,filters.country))return false;
   if(filters.scenery){const stars=landscapeAssessment(r).stars;if(stars===null||stars<Number(filters.scenery))return false;}
@@ -120,7 +121,7 @@ export function worldLibraryRoutes({graph,definitions,compile,summarize,translat
   });
   const mountain=route.mountainRoute===true,timed=route.type==='time-trial'&&!mountain;
   const type=mountain?(route.catalogueKind==='combination'?'collection':route.catalogueKind):timed?'time-trial':route.category==='big'||route.category==='combined'?'collection':'circuit';
-  return [seriesRoute({id:route.id,name:route.id==='track-one'?'Papendal · atletiekbaan':translate(route.name??route.id),description:route.id==='track-one'?'Virtuele ode aan Papendal in Nederland; één kilometer per ronde. Geen exacte weergave van de echte atletiekbaan.':route.description?translate(route.description):'',region:'Tidefold',countryCodes:worldRouteCountries(legs),distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:mountain?'world-mountain':timed?'time-trial':'world-circuit',type,catalogueKind:route.catalogueKind,timeTrial:mountain, startLabel:route.startLabel,finishLabel:route.finishLabel,source:'Wereldkaart',surface:summary.surface,climbs,map,landscapeLegs:legs.map(l=>({lengthMeters:l.lengthMeters,features:worldLandscapeFeatures(l.edge)})),durationPerLap:!timed&&!mountain},position)];
+  return [seriesRoute({id:route.id,name:route.id==='track-one'?'Papendal · atletiekbaan':translate(route.name??route.id),description:route.id==='track-one'?'Virtuele ode aan Papendal in Nederland; één kilometer per ronde. Geen exacte weergave van de echte atletiekbaan.':route.description?translate(route.description):'',region:'Tidefold',countryCodes:worldRouteCountries(legs),distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:mountain?'world-mountain':timed?'time-trial':'world-circuit',type,catalogueKind:route.catalogueKind,timeTrial:mountain,timeTrialCategory:timed||mountain?route.category:null,timeTrialTier:timed||mountain?route.challengeTier??null:null, startLabel:route.startLabel,finishLabel:route.finishLabel,source:'Wereldkaart',surface:summary.surface,climbs,map,landscapeLegs:legs.map(l=>({lengthMeters:l.lengthMeters,features:worldLandscapeFeatures(l.edge)})),durationPerLap:!timed&&!mountain},position)];
  });
 }
 export function standaloneLibraryRoute({id,name,description,distanceMeters,road,region,surface='road',source='Losse rit',sampleElevation}){
