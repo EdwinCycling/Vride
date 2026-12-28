@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v451';
+const CACHE = 'icsa-shell-v452';
 const SHELL = [
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic-source.mjs?v=1',
@@ -540,7 +540,7 @@ const SHELL = [
   '/assets/vride-regional-habitats.webp?v=1',
   '/assets/vride-cloudbanks.webp?v=1',
   '/assets/vride-flemish-foliage.webp?v=1',
-  '/assets/ride-settlement-kit.js?v=15',
+  '/assets/ride-settlement-kit.js?v=16',
   '/assets/settlement-architecture-variation.js?v=2',
   '/assets/borderlands-masonry.webp',
   '/assets/strava-sahara.js?v=2',
