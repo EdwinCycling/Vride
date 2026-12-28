@@ -68,6 +68,19 @@ const palette={italy:[0xc8876e,0xd3a778,0xbfa482,0xc3a490],lowlands:[0xa66855,0x
 const widthByKind={house:6.1,barn:9.2,works:12.9,tower:4.7,square:6,civic:8.2};
 const depthByKind={house:6,barn:7.3,works:8.8,tower:4.7,square:6,civic:7.2};
 function place(p,side,out,along=0){return{x:p.x-p.tz*side*out+p.tx*along,z:p.z+p.tx*side*out+p.tz*along};}
+// Bounding-axis rejection is exact for separated circles; keep the original
+// hypot test within a microscopic outward margin of the boundary.
+function lotOverlap(dx,dz,limit){if(Math.abs(dx)>limit+1e-6||Math.abs(dz)>limit+1e-6)return false;return Math.hypot(dx,dz)<limit;}
+// All boot ground/road inputs are immutable. If the running maximum minus
+// minimum already fails the authored slope rule, no further probe can rescue
+// the lot. Accepted lots still evaluate every required original footprint.
+function lotHeightBounds(ground,p,range,centerLimit){
+ let floor=-Infinity,base=Infinity,first=true;
+ return {add(q){const h=Number(ground(q.x,q.z));if(!Number.isFinite(h))return false;
+   if(first){first=false;if(Math.abs(h-p.y)>centerLimit)return false;}
+   floor=Math.max(floor,h);base=Math.min(base,h);return floor-base<=range;},
+   get floor(){return floor;},get base(){return base;}};
+}
 // Append the newly softened valley after all old and connector settlements, so
 // their deterministic side/architecture indices never change.
 export const PIENZA_VALLEY_HAMLET=Object.freeze(['pienza-route',.30,'italy','hamlet']);
@@ -100,15 +113,27 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
       const [kind,along,across]=roles[i],variety=(z+i)%4;
       const alpine=style==='alpine',w=alpine&&kind==='house'?[7.2,8.0,6.6,7.6][variety]:alpine&&kind==='barn'?9.5:widthByKind[kind],d=alpine&&kind==='house'?6.8:depthByKind[kind];
       const center=place(p,side,across+setback,along),radius=Math.hypot(w/2+(alpine?.75:0),d/2+(alpine?.95:0));
-      if(placed.some(q=>Math.hypot(q.x-center.x,q.z-center.z)<q.radius+radius+7))continue;
-      if(valid.some(q=>Math.hypot(q.x-center.x,q.z-center.z)<(q.radius+radius)*.80))continue;
+      if(placed.some(q=>lotOverlap(q.x-center.x,q.z-center.z,q.radius+radius+7)))continue;
+      if(valid.some(q=>lotOverlap(q.x-center.x,q.z-center.z,(q.radius+radius)*.80)))continue;
       const footprint=[[0,0],[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].map(([u,v])=>place(p,side,across+setback+v,along+u));
       if(footprint.some(q=>isWater(q.x,q.z)||((near(q.x,q.z,26)?.d)??26)<(kind==='square'?5.4:7.2)))continue;
-      // Dense perimeter/lot tests only on the newly-authored Alpine site; the
-      // extra roof projection is part of the clearance footprint.
-      if(alpine){for(let u=-w/2-.75;u<=w/2+.75+.01;u+=.65)for(let v=-d/2-.95;v<=d/2+.95+.01;v+=.65)footprint.push(place(p,side,across+setback+v,along+u));if(footprint.some(q=>isWater(q.x,q.z)||((near(q.x,q.z,26)?.d)??26)<7.2))continue;}
-      const heights=footprint.map(q=>ground(q.x,q.z)),floor=Math.max(...heights),base=Math.min(...heights);
-      if(!Number.isFinite(floor)||floor-base>(kind==='works'?2.35:1.55)||Math.abs(heights[0]-p.y)>(type==='industry'?8:6.25))continue;
+      // Reject impossible center/ordinary-corner slopes before the Alpine
+      // dense roof perimeter. A valid lot still uses all original samples.
+      const heights=lotHeightBounds(ground,p,kind==='works'?2.35:1.55,type==='industry'?8:6.25);
+      if(!footprint.every(q=>heights.add(q)))continue;
+      if(alpine){
+       // Squares originally used 5.4m for the first check and 7.2m for the
+       // Alpine check. Preserve that stricter second test; other lots already
+       // passed the identical first five clearance checks above.
+       if(kind==='square'&&footprint.some(q=>isWater(q.x,q.z)||((near(q.x,q.z,26)?.d)??26)<7.2))continue;
+       let ok=true;
+       for(let u=-w/2-.75;ok&&u<=w/2+.75+.01;u+=.65)for(let v=-d/2-.95;v<=d/2+.95+.01;v+=.65){
+        const q=place(p,side,across+setback+v,along+u);
+        if(isWater(q.x,q.z)||((near(q.x,q.z,26)?.d)??26)<7.2||!heights.add(q)){ok=false;break;}
+       }
+       if(!ok)continue;
+      }
+      const floor=heights.floor,base=heights.base;
       const yaw=Math.atan2(p.tz*side,-p.tx*side);let foundation;
       if(type==='landmark'&&kind==='civic'){
        const fw=6.75,fd=6.25,ring=[],corners=[[-fw/2,-fd/2],[fw/2,-fd/2],[fw/2,fd/2],[-fw/2,fd/2]],c=Math.cos(yaw),s=Math.sin(yaw);
@@ -147,9 +172,9 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
      for(let i=0;i<4;i++){const a=cornersLocal[i],b=cornersLocal[(i+1)%4],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.45);
       for(let j=0;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n,q=place(p,side,dist-z,along-x*side);ring.push({x,z,ground:ground(q.x,q.z)});}}
      const supported=ring.map(q=>q.ground),floor=Math.max(...heights,...supported),base=Math.min(...heights,...supported);
-     if(![...heights,...supported].every(Number.isFinite)||floor-base>1.55||Math.abs(heights[0]-p.y)>6.25||footprint.some(q=>!Number.isFinite(ground(q.x,q.z))||Math.abs(ground(q.x,q.z)-floor)>2.0))continue;
+     if(![...heights,...supported].every(Number.isFinite)||floor-base>1.55||Math.abs(heights[0]-p.y)>6.25||footprint.some(q=>{const h=ground(q.x,q.z);return !Number.isFinite(h)||Math.abs(h-floor)>2.0;}))continue;
      const foundation={w:fw,d:fd,ring:ring.map(q=>({...q,bottom:q.ground-floor-.065}))};
-     if([...placed,...best.objects].some(q=>Math.hypot(q.x-center.x,q.z-center.z)<(q.radius??Math.hypot(q.w/2,q.d/2))+radius+1.5))continue;
+     if(placed.some(q=>lotOverlap(q.x-center.x,q.z-center.z,(q.radius??Math.hypot(q.w/2,q.d/2))+radius+1.5))||best.objects.some(q=>lotOverlap(q.x-center.x,q.z-center.z,(q.radius??Math.hypot(q.w/2,q.d/2))+radius+1.5)))continue;
      civic={...center,y:floor,base,w,d,radius,kind:'civic',style,variety:(z+best.objects.length)%4,along,across,station:best.station,foundation,yaw:Math.atan2(p.tz*side,-p.tx*side)};break;
     }
     if(civic){best.objects.push(civic);placed.push(civic);}
