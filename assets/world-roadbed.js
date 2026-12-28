@@ -66,7 +66,48 @@ export function makeRoadIndex(points,cell=48){
    }
   }if(!found)return null;cached.d=Math.sqrt(best);return cached;
  }
- return {points,queryRect,nearest,memoizedRectQueries};
+ // The dense Flanders field queries the same containing cell many times.
+ // Opt-in only: bounded immutable occupied-ring memo, with precisely the same
+ // ring/bucket order, bounds, original arithmetic and tie behavior as nearest.
+ // Other road-index users keep the original nearest implementation.
+ function memoizedNearestQueries({maxEntries=128,maxBuckets=20000}={}){
+  const cache=new Map();let total=0;
+  const spans=points.slice(0,-1).map((a,i)=>{const b=points[i+1],vx=b.x-a.x,vz=b.z-a.z;return {a,b,vx,vz,len2:vx*vx+vz*vz};});
+  function occupiedRings(sx,sz,n){
+   const k=`${sx},${sz},${n}`;const hit=cache.get(k);if(hit)return hit.rings;
+   const rings=[];let count=0;
+   for(let ring=0;ring<=n;ring++){
+    const entries=[];
+    for(let dz=-ring;dz<=ring;dz++)for(let dx=-ring;dx<=ring;dx++){
+     if(ring&&Math.abs(dx)<ring&&Math.abs(dz)<ring)continue;
+     const gx=sx+dx,gz=sz+dz,bucket=grid.get(key(gx,gz));if(!bucket)continue;
+     entries.push({x0:gx*cell,x1:(gx+1)*cell,z0:gz*cell,z1:(gz+1)*cell,bucket});count++;
+    }rings.push(entries);
+   }
+   if(maxEntries<1||count>maxBuckets)return rings;
+   while(cache.size&&(cache.size>=maxEntries||total+count>maxBuckets)){const first=cache.keys().next().value;total-=cache.get(first).count;cache.delete(first);}
+   cache.set(k,{rings,count});total+=count;return rings;
+  }
+  function memoNearest(x,z,radius=105){
+   const sx=ix(x),sz=ix(z),n=Math.ceil(radius/cell);
+   if(!Number.isFinite(sx)||!Number.isFinite(sz)||!Number.isFinite(n)||n<0||n>32)return nearest(x,z,radius);
+   let best=radius*radius,found=false;
+   const rings=occupiedRings(sx,sz,n);
+   for(let ring=0;ring<=n;ring++){
+    if(ring>1&&best<(ring-1)**2*cell*cell)break;
+    for(const entry of rings[ring]){
+     const bx=Math.max(entry.x0-x,0,x-entry.x1),bz=Math.max(entry.z0-z,0,z-entry.z1);
+     if(bx*bx+bz*bz>=best)continue;
+     for(const i of entry.bucket){const {a,b,vx,vz,len2}=spans[i],px=x-a.x,pz=z-a.z;
+      if(Math.max(0,Math.abs(px-vx*.5)-Math.abs(vx*.5))**2+Math.max(0,Math.abs(pz-vz*.5)-Math.abs(vz*.5))**2>=best)continue;
+      const t=clamp01((px*vx+pz*vz)/(len2||1)),ex=px-vx*t,ez=pz-vz*t,d2=ex*ex+ez*ez;
+      if(d2>=best)continue;best=d2;found=true;cached.i=i;cached.x=a.x+vx*t;cached.z=a.z+vz*t;cached.y=a.y+(b.y-a.y)*t;cached.kind=a.kind;cached.side=(-ex*vz+ez*vx)/Math.sqrt(len2||1);cached.segmentProgressMeters=a.segmentProgressMeters+(b.segmentProgressMeters-a.segmentProgressMeters)*t;}
+    }
+   }if(!found)return null;cached.d=Math.sqrt(best);return cached;
+  }
+  return {points,queryRect,nearest:memoNearest,queryMemoStats:()=>({entries:cache.size,buckets:total})};
+ }
+ return {points,queryRect,nearest,memoizedRectQueries,memoizedNearestQueries};
 }
 // Use exactly the projected overlap of the two road triangles and the ground triangles.
 // A nearby uphill cell does NOT need all four corners lowered to the bottom of the hill.

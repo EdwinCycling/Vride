@@ -8,7 +8,7 @@ export function buildFlandersCorridorField({coarseHeightAt,coarseGrid,worldSampl
  const {x0,z0,step,nx,nz}=coarseGrid,n=Math.ceil(RADIUS*2/step),minX=Math.floor((center.x-x0)/step-n/2),minZ=Math.floor((center.z-z0)/step-n/2),maxX=minX+n,maxZ=minZ+n;
  if(minX<0||minZ<0||maxX>nx||maxZ>nz)return null;
  const hole={minX,maxX,minZ,maxZ,x0:x0+minX*step,x1:x0+maxX*step,z0:z0+minZ*step,z1:z0+maxZ*step,contains:(i,j)=>i>=minX&&i<maxX&&j>=minZ&&j<maxZ};
- const size=n*step,div=Math.ceil(step/3.5),grid=n*div,fine=step/div,W=grid+1,heights=new Float32Array(W*W),source=worldSamples.filter(p=>p.segmentId==='tuesday-flanders-route'),foreign=worldSamples.filter(p=>p.segmentId!=='tuesday-flanders-route'),src=makeRoadIndex(source),other=makeRoadIndex(foreign);
+ const size=n*step,div=Math.ceil(step/3.5),grid=n*div,fine=step/div,W=grid+1,heights=new Float32Array(W*W),source=worldSamples.filter(p=>p.segmentId==='tuesday-flanders-route'),foreign=worldSamples.filter(p=>p.segmentId!=='tuesday-flanders-route'),src=makeRoadIndex(source).memoizedNearestQueries(),other=makeRoadIndex(foreign);
  const inTile=p=>p.x>hole.x0-25&&p.x<hole.x1+25&&p.z>hole.z0-25&&p.z<hole.z1+25;
  if(!source.some(inTile))return null;
  let changed=0,maxRaise=0;
