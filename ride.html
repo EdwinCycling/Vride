@@ -5756,6 +5756,7 @@ function strip(offA, dyA, offB, dyB, uA, uB, vTiles, halfWidthAtRow, relativeWid
 }
 const regionalRoadDressing=new Map();
 const worldWeatherAsphaltMaterials=new Set(),worldAsphaltMoisture={value:0},worldAsphaltRain={value:0};
+const worldExpApronTint={value:1},worldExpApronRoughness={value:.88};
 const registerWorldAsphalt=material=>{if(installWorldAsphaltMoisture(material,worldAsphaltMoisture,worldAsphaltRain))worldWeatherAsphaltMaterials.add(material);};
 const simAsphaltAggregate=SIM_ROUTE&&!WORLD_ROUTE&&!TRACK_ROUTE&&!location.search.includes('embedded')
  ? await import('./assets/simulated-asphalt-aggregate.mjs?v=1').then(m=>m.loadSimAsphaltAggregate(true,loadImg,readable)).catch(()=>null) : null;
@@ -6351,7 +6352,25 @@ if (WORLD_ROUTE) {
     }
     return dressedRoadMaterial.get(finish);
   };
-  const renderedAsphalt=material=>material===worldRoadMaterial||material===nativeValleyRoadMaterial||regionalRoadDressing.has(material);
+  // QA-only visual treatment for the two paved expedition forks. Other world
+  // roads, terrain and all existing physical junction/contact data are intact.
+  const apronBlendModule=testTrainerEnabled&&localTestParams?.get('qaExpeditionApronBlend')==='on'?await import('./assets/expedition-apron-texture.mjs'):null;
+  const apronPlainMap=apronBlendModule?worldJunctionAsphaltMap.clone():null;
+  if(apronPlainMap){apronPlainMap.wrapS=apronPlainMap.wrapT=THREE.RepeatWrapping;apronPlainMap.needsUpdate=true;}
+  const apronAccessMaterials=new Set();
+  const applyApronBlend=(material,segment)=>{
+    const id=apronBlendModule?.expeditionApronRoadId(segment.id),fan=streetFanHubs.get(id+'-fork');
+    if(!id||!fan)return material;
+    if(!segment.expedition){
+      const original=material;material=original.clone();
+      material.onBeforeCompile=original.onBeforeCompile;material.customProgramCacheKey=original.customProgramCacheKey;
+      if(worldWeatherAsphaltMaterials.has(original))worldWeatherAsphaltMaterials.add(material);
+      if(regionalRoadDressing.has(original))regionalRoadDressing.set(material,regionalRoadDressing.get(original));
+      apronAccessMaterials.add(material);
+    }
+    return apronBlendModule.installExpeditionApronBlend(material,{center:[fan.x,fan.z],radius:fan.radius,map:apronPlainMap,tint:worldExpApronTint,roughness:worldExpApronRoughness});
+  };
+  const renderedAsphalt=material=>material===worldRoadMaterial||material===nativeValleyRoadMaterial||regionalRoadDressing.has(material)||apronAccessMaterials.has(material);
   const worldSeamClippers=new Map(), worldLayouts=new Map(), worldAprons=new Map();
   const roadFrameAt = (layout,ratio) => {const row=layout.row(ratio);return [row.a,row.b];};
   const buildGraphRoadRun = (layout, fromRatio, toRatio, material, steps, unpainted) => {
@@ -6449,10 +6468,13 @@ if (WORLD_ROUTE) {
   for (const segment of worldRouteGraph.segments) {
     if(segment.logicalOnly)continue;
     const isTrail=segment.kind==='trail';
-    const material=segment.expedition?expeditionModule.expeditionRoad(THREE,segment.id):
+    let material=segment.expedition?expeditionModule.expeditionRoad(THREE,segment.id):
       isTrail?worldTrailMaterial:segment.kind==='track'?worldTrackMaterial:asphaltRoadMaterial(segment);
     if(segment.expedition){
       installSnowCover(material,winterDepth);
+    }
+    material=applyApronBlend(material,segment);
+    if(segment.expedition){
       expeditionJunctionMaterials.set(segment.from,material);
     }
     const clearPaintAt=id=>junctionNodes.has(id)||streetFanHubs.has(id)?24:gpxMeetingNodes.has(id)?16:0;
@@ -8506,6 +8528,7 @@ function stepWeather(dt,elapsed) {
   winterDepth.value=regionalSnowCover(stormDepth,localClimate,expeditionId,ref?.id,insideReef);
   weatherFx.update(dt,uTime.value,visualWx,covered,pose.p,pose.t);
   for(const material of riderRoadMaterials){material.roughness=visualWx.rough;material.color.setScalar(visualWx.tint);}     // wet tarmac: darker and glossier
+  worldExpApronTint.value=visualWx.tint;worldExpApronRoughness.value=Math.max(.32,visualWx.rough);
   applyWorldAsphaltWeather(worldWeatherAsphaltMaterials,worldAsphaltMoisture,visualWx,worldAsphaltRain);
   renderer.toneMappingExposure = visualWx.expo;
 }
