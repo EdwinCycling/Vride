@@ -15,3 +15,8 @@ test('Pine meadow patch only changes existing verge color expression',()=>{
  assert.match(shader.fragmentShader,/original climate/);
  assert.match(shader.fragmentShader,/existing snow/);
 });
+
+test('current production wiring retains snow callbacks and exact Pine approach scope; diagnostic only disables',async()=>{
+ const {readFile}=await import('node:fs/promises');const ride=await readFile(new URL('../ride.html',import.meta.url),'utf8'),sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
+ assert(ride.includes("hasPinePavedApproach=worldRouteGraph.segments.some(segment=>['east-bay-to-pine-trailhead','pine-trailhead-to-hill'].includes(segment.id))"));assert(ride.includes("!XMAS&&pineMeadowNode&&hasPinePavedApproach&&(!testTrainerEnabled||localTestParams?.get('qaPineMeadow')!=='off')"));assert(!ride.includes("get('qaPineMeadow')==='on'"));assert(ride.includes('worldVergeMaterial.onBeforeCompile.call(this,shader,renderer);pineMeadowModule.patchPineMeadowVerge(shader,pineMeadowNode)'));assert(ride.includes("installSnowCover(worldVergeMaterial,winterDepth,'verge')"));assert(ride.includes('pineMeadowModule?.pineMeadowVergeSegment(segment.id)?pineMeadowMaterial:worldVergeMaterial'));assert(ride.includes('pine-meadow-verge.mjs?v=1')&&sw.includes('/assets/pine-meadow-verge.mjs?v=1'));
+});

@@ -1,4 +1,4 @@
-import { createElevationProfileSampler } from './world-route-runtime.js?v=27';
+import { createElevationProfileSampler } from './world-route-runtime.js?v=28';
 const PIENZA_FOOTPRINTS = [
   {id:'pienza-1',name:'La Balza della Val d\u2019Orcia',foot:[5100,6100],top:[8000,8900]},
   {id:'pienza-2',name:'La Rampa dei Cipressi',foot:[13400,14200],top:[15000,15700]}

@@ -65,5 +65,5 @@ test('full renderer preparation preserves all other road positions, elevations a
 
 
 test('route picker and service worker share exact candidate versioned graph, terrain and bridge assets',()=>{
- const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const file of ['world-map-graph.js?v=49','world-route-geometry.js?v=25','world-circuits.js?v=42','stelvio-road-support.js?v=15','bay-pienza-landscape.mjs'])assert.ok(ride.includes(file)&&sw.includes(file),file);assert.ok(sw.includes('/assets/bay-pienza-reroute.mjs'));
+ const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const file of ['world-map-graph.js?v=49','world-route-geometry.js?v=25','world-circuits.js?v=43','stelvio-road-support.js?v=15','bay-pienza-landscape.mjs'])assert.ok(ride.includes(file)&&sw.includes(file),file);assert.ok(sw.includes('/assets/bay-pienza-reroute.mjs'));
 });
