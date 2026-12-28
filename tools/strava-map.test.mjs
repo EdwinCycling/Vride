@@ -176,3 +176,10 @@ test('periodic updates require consent, respect offline and waiting states, and 
   state.enabled=false;listener();assert.equal(timer,null);now+=1000;await updater.resume();assert.equal(syncs,1);
   updater.destroy();
 });
+
+
+test('quota protection map consent does not auto hydrate or poll; explicit refresh still works',async()=>{
+ let reads=0,requests=0;const feed=createStravaMapFeed({getOwner:()=> 'A',now:()=>NOW,autoRefresh:false,getArchiveRows:async()=>{reads++;return [];},request:async()=>{requests++;return Response.json({rides:[],hasMore:false});}});
+ feed.configure({configured:true,mapEnabled:true,syncEnabled:true});await new Promise(r=>setTimeout(r,5));feed.resume();assert.equal(reads,0);assert.equal(requests,0);
+ await feed.refresh();assert.equal(reads,1);assert.equal(requests,1);assert.equal(feed.snapshot().phase,'ready');
+});

@@ -536,3 +536,17 @@ test('thrown Firebase quota errors from index or detail stop immediately without
  assert.equal(details.sync.state.pauseReason,'database-quota');assert.equal(details.fetched.length,1);assert.equal(details.timers.length,1);
  await details.sync.cycle({reason:'manual'});assert.equal(details.fetched.length,1);assert.equal(details.indexCalls,1);
 });
+
+
+test('temporary pause keeps cached results, performs index only, and never loads archive/cloud or details',async()=>{
+ const local=createMemoryAutoStore();const prior=harness({store:local});await prior.sync.start();
+ const count={list:0,hydrate:0,index:0,detail:0,geo:0,weather:0,map:0,timer:0};
+ const store={local,list:async()=>{count.hydrate++;throw Error('must not hydrate');}};
+ const sync=createStravaAutoSync({getOwner:()=> 'ownerA',getStatus:()=>({syncEnabled:true}),store,enrichmentEnabled:false,
+   runIndex:async()=>{count.index++;return {status:'done',added:1};},listRides:async()=>{count.list++;return [];},
+   fetchDetails:async()=>{count.detail++;},lookupPlaces:async()=>{count.geo++;},lookupWeather:async()=>{count.weather++;},onIndexed:()=>count.map++,
+   checkpoints:memoryStorage(),now:()=>START,setTimer:()=>{count.timer++;return 1;},clearTimer:()=>{}});
+ await sync.start();assert.equal(sync.state.detailsPaused,true);assert.equal(sync.getResults('ownerA').length,2);
+ await sync.refreshCoverage();sync.resume();await settle();assert.deepEqual(count,{list:0,hydrate:0,index:1,detail:0,geo:0,weather:0,map:0,timer:0});
+ await sync.cycle({reason:'manual'});assert.equal(count.index,2);assert.equal(count.hydrate,0);assert.equal(count.detail,0);
+});

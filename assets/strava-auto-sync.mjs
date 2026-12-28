@@ -126,6 +126,7 @@ export function enrichmentTileLine(c,phase='idle',nl=true){
 /** Popup breakdown rows for Details & streams, Kaart & geo and Weer, plus an overall status line. */
 export function enrichmentBreakdown(c,state={},nl=true,fmt=ms=>new Date(ms).toLocaleTimeString(nl?'nl-NL':'en-GB',{hour:'2-digit',minute:'2-digit'})){
   const t=(a,b)=>nl?a:b,n=v=>fmtCount(v,nl);
+  if(state?.detailsPaused)return {known:false,status:t('Detail-, geo- en weersynchronisatie tijdelijk gepauzeerd om de databaselimiet te beschermen. Eerder opgeslagen resultaten blijven behouden.','Detail, geo and weather sync temporarily paused to protect the database quota. Previously saved results are retained.'),rows:[]};
   if(!c?.known)return {known:false,status:t('Verrijking wordt geteld zodra je ritten geladen zijn.','Enrichment is counted once your rides are loaded.'),rows:[]};
   const phase=state?.phase||'idle',pct=(a,b)=>b>0?Math.max(0,Math.min(100,Math.round(a/b*100))):0;
   const rides=(x,y)=>n(x)+' / '+n(y)+t(' ritten',' rides');
@@ -378,7 +379,7 @@ function nearLimit(rate){
 export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetchDetails,analyze=summarizeStravaStreams,
   lookupPlaces=null,lookupWeather=null,store=createMemoryAutoStore(),checkpoints=globalThis.localStorage,isOnline=()=>true,
   onResults=()=>{},onIndexed=()=>{},now=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms)),setTimer=setTimeout,clearTimer=clearTimeout,
-  interval=AUTO_SYNC_INTERVAL_MS,pace=1500,periodic=false}){
+  interval=AUTO_SYNC_INTERVAL_MS,pace=1500,periodic=false,enrichmentEnabled=true}){
   let owner=null,generation=0,running=null,timer=null,due=0,controller=null,results=new Map(),weatherResults=new Map();
   const weatherEntry=e=>({...(e.analysis||{}),id:e.id,checkpoints:e.checkpoints??null,metadata:e.metadata??null});
   let state={owner:null,phase:'idle'};const listeners=new Set();
@@ -390,7 +391,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
   const view=()=>({...state,coverage:state.owner?coverage:null});
   function publish(uid,g,next){
     if(!active(uid,g))return;
-    state={owner:uid,...next,updatedAt:now()};
+    state={owner:uid,...(!enrichmentEnabled?{detailsPaused:true}:{}),...next,updatedAt:now()};
     if(['waiting','done','error','disabled'].includes(state.phase))writeCheckpoint(uid,state);
     for(const fn of listeners)fn(view());
   }
@@ -418,7 +419,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
   }
   /** Recount enrichment coverage from the loaded archive and the owner's detail cache. */
   async function refreshCoverage(uid,g,rows=undefined){
-    if(!active(uid,g)||quotaAt(uid)>now())return;
+    if(!enrichmentEnabled||!active(uid,g)||quotaAt(uid)>now())return;
     if(rows===undefined){try{rows=await listRides(uid);}catch(error){if(isFirestoreQuotaError(error))rememberFirestoreQuota(uid,checkpoints,now());rows=null;}}
     if(!active(uid,g))return;
     if(!Array.isArray(rows))return;
@@ -442,7 +443,7 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
       publish(uid,g,{phase:'waiting',pauseReason:saved.pauseReason,retryAt:saved.retryAt,processed:saved.processed??0,remaining:saved.remaining??null,resumed:true});
       schedule(uid,g,saved.retryAt);return;
     }
-    try{await loadResults(uid,g);}catch{}
+    try{await loadResults(uid,g,!enrichmentEnabled);}catch{}
     if(quotaAt(uid)>now()){pauseDatabase(uid,g,quotaAt(uid));return;}
     return cycle({reason:'startup'});
   }
@@ -486,6 +487,9 @@ export function createStravaAutoSync({getOwner,getStatus,runIndex,listRides,fetc
         publish(uid,g,{phase:'waiting',stage:'indexing',retryAt:at,processed:0,remaining:null,scan,scanYear});schedule(uid,g,at);return;}
       if(index?.status!=='done'){publish(uid,g,{phase:'error',error:'index',message:'Index niet afgerond; geen detailverrijking gestart. Probeer later opnieuw.'});schedule(uid,g,now()+interval);return;}
       const indexAdded=Number.isSafeInteger(index?.added)?index.added:0,indexUpdated=Number.isSafeInteger(index?.updated)?index.updated:0;
+      if(!enrichmentEnabled){
+        publish(uid,g,{phase:'done',detailsPaused:true,scan,scanYear,added:indexAdded,updated:indexUpdated,lastCompletedAt:now(),processed:0});due=0;return;
+      }
       try{onIndexed(uid,index);}catch{}
       // Phase 2+3: details, then calculation per ride.
       let rows;
@@ -618,7 +622,7 @@ export function autoSyncTileText(s,nl=true,fmt=ms=>new Date(ms).toLocaleTimeStri
     case 'calculating':return {state:'running',badge:t('Berekenen','Calculating'),
       when:t('Stap 3/3 · streams, plaats en weer','Step 3/3 · streams, places and weather')+(ride()?' · '+ride():'')+(counts()?' · '+counts():''),fresh:changes(),progress:pct};
     case 'waiting':return {state:'waiting',badge:s.pauseReason==='database-quota'?t('Databaselimiet','Database quota'):t('Strava-pauze','Strava pause'),when:(s.pauseReason==='database-quota'?t('Firebase daglimiet · hervat na ','Firebase daily quota · resumes after '):t('API-limiet · hervat om ','API limit · resumes at '))+(Number.isFinite(s.retryAt)?fmt(s.retryAt):'–')+(counts()?' · '+counts():''),progress:pct};
-    case 'done':{const extra=[];if(s.added)extra.push('+'+s.added+t(' nieuw',' new'));if(s.updated)extra.push(s.updated+t(' bijgewerkt',' updated'));
+    case 'done':{if(s.detailsPaused)return {state:'idle',badge:t('Basisritten bijgewerkt','Basic rides updated'),when:t('Details tijdelijk gepauzeerd; opgeslagen resultaten behouden.','Details temporarily paused; stored results retained.'),fresh:changes(),progress:null};const extra=[];if(s.added)extra.push('+'+s.added+t(' nieuw',' new'));if(s.updated)extra.push(s.updated+t(' bijgewerkt',' updated'));
       if(s.unavailable)extra.push(s.unavailable+t(' zonder meetreeks',' without streams'));
       const scope=s.scan==='full'?t('volledige controle','full check'):s.scan==='year'?t('controle ','check ')+(s.scanYear??''):'';
       return {state:'idle',badge:t('Bijgewerkt','Up to date'),when:(scope?scope+' · ':'')+t('klaar om ','done at ')+(Number.isFinite(s.lastCompletedAt)?fmt(s.lastCompletedAt):'–')+(s.processed?' · '+s.processed+t(' verwerkt',' processed'):''),fresh:extra.join(' · '),progress:null};}

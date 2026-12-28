@@ -144,3 +144,12 @@ test('1755 records use bounded Firestore cursor pages, including lookahead only 
  assert.equal(ids.length,1755);assert.equal(new Set(ids).size,1755);
  const reads=db.queryReads.filter(x=>x.path===prefix.slice(0,-1));assert.equal(reads.length,8);assert.equal(reads.reduce((sum,x)=>sum+x.count,0),1762);assert.ok(reads.every(x=>x.limit===251));
 });
+
+
+test('temporary production guard blocks legacy background read/write and auto detail before Firestore reads, not explicit selected detail',async()=>{
+ let dbCalls=0;const store={listEnrichment:async()=>{dbCalls++;return {entries:[]};},saveEnrichment:async()=>{dbCalls++;return {saved:0};},getConnection:async()=>{dbCalls++;return null;}};
+ const h=createStravaHandler({verifyIdToken,store,config:{...config,backgroundEnrichmentPaused:true},now:()=>T0});
+ const call=(path,method='GET')=>h(new Request('https://ride.example'+path,{method,headers:{Authorization:'Bearer tok-A',Origin:'https://ride.example'},...(method==='POST'?{body:'{}'}:{})}));
+ for(const [path,method] of [['/api/strava/enrichment','GET'],['/api/strava/enrichment','POST'],['/api/strava/activities/1?streams=1&places=1&enrichment=1','GET']]){const response=await call(path,method);assert.equal(response.status,503);assert.equal((await response.json()).errorCode,'enrichment-paused');}
+ assert.equal(dbCalls,0);const selected=await call('/api/strava/activities/1?streams=1&places=1&enrichment=1&selected=1');assert.equal(selected.status,403);assert.equal(dbCalls,1);
+});

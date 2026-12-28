@@ -145,6 +145,13 @@ export function createStravaHandler({ verifyIdToken, store, config, fetchImpl = 
     if (['start-sync','start-routes','saved-routes','saved-route','sync-page','activities','activity-detail','map-page','enable-map','disable-map','detail-consent'].includes(route) && !syncAvailable())
       return json({error:'Strava is not configured.'},503);
 
+    // Temporary operational guard, after identity verification but before Firestore reads.
+    // Existing selected-ride details remain available through the explicit UI path.
+    if(config.backgroundEnrichmentPaused===true){
+      const autoDetail=route==='activity-detail'&&request.method==='GET'&&url.searchParams.get('enrichment')==='1'&&url.searchParams.get('selected')!=='1';
+      if(autoDetail||route==='enrichment'&&['GET','POST'].includes(request.method))return json({error:'Background enrichment temporarily paused.',errorCode:'enrichment-paused'},503);
+    }
+
     if(route==='start-routes'&&request.method==='POST'){
       const body=await readJson(request,4096),existing=await store.getConnection(uid);
       if(body.consentVersion!==SAVED_ROUTES_CONSENT||existing?.syncConsentVersion!==SYNC_CONSENT||

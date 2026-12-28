@@ -105,6 +105,7 @@ export function mountStravaRideMap(host,{ownerId,getOwner,feed,savedRoutes,conne
       status.textContent=(s.phase==='loading'?'Ritten laden':s.phase==='waiting'?'Strava-aanvraag gepauzeerd':s.phase==='error'||s.phase==='access'?'Bijwerken mislukt':'Ritten beschikbaar')+
         ' · '+number(s.loaded);
       if(s.phase==='error')actions.append(button('Opnieuw proberen',()=>feed.refresh()));
+      if(s.phase==='idle'&&s.enabled)actions.append(button('Kaart laden',()=>feed.refresh()));
       if(s.phase==='access')actions.append(button('Koppel Strava opnieuw',connect));
     }
     if(s.revision!==revision||!viewReady)queueDraw(!viewReady);

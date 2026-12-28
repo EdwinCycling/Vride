@@ -6,7 +6,7 @@ const eligible=r=>r?.rideType==='outdoor'&&validId(r.id)&&['strava-api','strava-
 /** Owner-scoped, memory-only cache. The server verifies Strava ownership and
  * consent on every page. Only rides still present in the vRide archive are shown. */
 export function createStravaMapFeed({getOwner,request,getArchiveRows,now=Date.now,
-  sleep=ms=>new Promise(r=>setTimeout(r,ms)),setTimer=setTimeout,clearTimer=clearTimeout}={}){
+  sleep=ms=>new Promise(r=>setTimeout(r,ms)),setTimer=setTimeout,clearTimer=clearTimeout,autoRefresh=true}={}){
   let owner=null,status=null,phase='checking',rides=new Map(),allowed=new Set(),listeners=new Set();
   let generation=0,running=null,job=null,lastBefore=null,timer=null,pending=false,message='',retryAt=null,revision=0;
   const active=(uid,g)=>!!uid&&uid===getOwner()&&uid===owner&&g===generation;
@@ -28,7 +28,7 @@ export function createStravaMapFeed({getOwner,request,getArchiveRows,now=Date.no
       phase=!next?'unavailable':!next.configured?'unavailable':!next.syncEnabled?'connect':'consent';
       message='';emit();return;
     }
-    if(!wasEnabled){phase='idle';emit();void refresh();}
+    if(!wasEnabled){phase='idle';emit();if(autoRefresh)void refresh();}
   }
   async function reconcile(){
     const uid=owner,g=generation;if(!active(uid,g)||!status?.mapEnabled)return false;
@@ -101,10 +101,10 @@ export function createStravaMapFeed({getOwner,request,getArchiveRows,now=Date.no
       headers:{'Content-Type':'application/json'},body:JSON.stringify({consentVersion:STRAVA_MAP_CONSENT})});
     const data=await response.json();if(!active(uid,g))return;
     if(!response.ok||data.mapEnabled!==enabled)throw Error('Toestemming kon niet worden gewijzigd.');
-    configure({...status,mapEnabled:enabled});
+    configure({...status,mapEnabled:enabled});if(enabled&&!autoRefresh)void refresh();
   }
   function resume(){
-    if(phase==='ready'&&lastBefore!==null&&Math.floor(now()/1000)-lastBefore>=900)void refresh();
+    if(autoRefresh&&phase==='ready'&&lastBefore!==null&&Math.floor(now()/1000)-lastBefore>=900)void refresh();
   }
   function subscribe(listener){listeners.add(listener);listener(snapshot());return()=>listeners.delete(listener);}
   return {configure,reset,refresh,refreshArchive,resume,setEnabled,subscribe,snapshot,

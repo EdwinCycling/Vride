@@ -1,4 +1,4 @@
-import {autoSyncTileText,enrichmentTileLine,isFirestoreQuotaError,rememberFirestoreQuota,storedFirestoreQuota} from './strava-auto-sync.mjs?v=8';
+import {autoSyncTileText,enrichmentTileLine,isFirestoreQuotaError,rememberFirestoreQuota,storedFirestoreQuota} from './strava-auto-sync.mjs?v=9';
 /**
  * Strava ride sync client. The server owns tokens, the resumable checkpoint and
  * all database writes; this module only paces page requests and reports results.
