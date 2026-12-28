@@ -46,3 +46,12 @@ De openbare Zwift-pagina’s zijn gebruikt als inspiratie voor landschapstypen. 
 - [Rivierstad](https://www.zwift.com/uk/news/13107-race-recon-london-loop)
 - [Japanse tuinen](https://www.zwift.com/eu/news/26130-yumezi-routes)
 - [Vulkanische kust](https://news.zwift.com/en-WW/220024-cruise-through-the-coastal-oasis-of-urukazi/)
+## Bestaande objecten en detailniveaus
+
+De begroeiing vlak bij de fietser gebruikt de oorspronkelijke Vride-florabibliotheek met 16 boomvormen, 9 struiken en 5 grassen. De keuze volgt het landschap en de vaste positie van de plant. Voor de kersenbloesem is een aparte bloesietextuur op een bestaande boomvorm toegepast. De grove modellen blijven op afstand zichtbaar. De oorspronkelijke dierenmodellen en hun animaties worden via de regionale wegbermplanner ingezet. Welke dieren verschijnen, hangt af van de positie en veilige ondergrond.
+
+De zes nieuwe straatgevels zijn met Blender opgebouwd. Op korte afstand tonen ze kozijnen, deuren, luifels en belettering. Verder weg gebruikt de renderer de lichtere bestaande gevels. De weg- en hoogteprofielen blijven ongewijzigd.
+
+    blender -b --python tools/grow-flora.py -- --understory-only
+    blender -b --python tools/build-scenic-streets.py -- assets/scenic-loops
+    node --test tools/scenic-foreground.test.mjs

@@ -1,11 +1,12 @@
-import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=1';
-import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=1';
+import {createScenicForeground} from './scenic-foreground.mjs?v=1';
+import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=2';
+import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=2';
 import {SCENIC_LOOPS,scenicLoopPoint,scenicLandmarkSites,scenicWaterAreas} from './scenic-loop-world.mjs?v=1';
 const TAU=2*Math.PI;
 const rand=n=>{let v=Math.imul(n^0x9e3779b9,0x85ebca6b);v=Math.imul(v^(v>>>13),0xc2b2ae35);return ((v^(v>>>16))>>>0)/4294967296;};
 const radii={snowridge:78,mirage:40,redstone:57,neon:57,crown:58,sakura:32,azure:25,arches:58,
- cactus:1.6,torii:8,cityfront:11,stonefront:11,pine:3.5,leaf:4.2,cherry:4.2,palm:4.8,rock:4,sandrock:4,basalt:5,cityblock:31,stoneblock:27,village:23};
-const tall=new Set(['snowridge','mirage','redstone','neon','crown','sakura','azure','arches','cityblock','stoneblock','village','cityfront','stonefront','torii']);
+ cactus:1.6,torii:8,cityfront:11,stonefront:11,neonarcade:11,neonmarket:11,neonhall:11,crownterrace:11,crowncorner:11,crownshops:11,pine:3.5,leaf:4.2,cherry:4.2,palm:4.8,rock:4,sandrock:4,basalt:5,cityblock:31,stoneblock:27,village:23};
+const tall=new Set(['snowridge','mirage','redstone','neon','crown','sakura','azure','arches','cityblock','stoneblock','village','cityfront','stonefront','neonarcade','neonmarket','neonhall','crownterrace','crowncorner','crownshops','torii']);
 const colours={
  snowridge:'mix(vec3(.18,.27,.11),mix(vec3(.32,.33,.29),vec3(.76,.80,.78),smoothstep(750.,900.,vTerrainWorld.y)),clamp(vMix.x+smoothstep(650.,850.,vTerrainWorld.y),0.,1.))',
  mirage:'mix(vec3(.49,.30,.13),vec3(.72,.50,.25),grain)',
@@ -18,11 +19,23 @@ const colours={
 };
 const gl=n=>Number(n).toFixed(2);
 export function patchScenicLoopTerrain(shader){
- const blocks=SCENIC_LOOPS.map(s=>'{ vec2 uv=(sp-vec2('+gl(s.x)+','+gl(s.z)+'))/vec2('+gl(s.rx)+','+gl(s.rz)+'); float w=1.-smoothstep(1.06,1.42,length(uv)); if(w>0.){vec3 tone='+colours[s.id]+'; diffuseColor.rgb=mix(diffuseColor.rgb,tone*mix(.83,1.13,grain),w);} }').join('\n');
+ const surface={snowridge:'grass',mirage:'sand',redstone:'rock',neon:'pave',crown:'pave',sakura:'grass',azure:'grass',arches:'sand'};
+ const blocks=SCENIC_LOOPS.map(s=>'{ vec2 uv=(sp-vec2('+gl(s.x)+','+gl(s.z)+'))/vec2('+gl(s.rx)+','+gl(s.rz)+'); float w=1.-smoothstep(1.06,1.42,length(uv)); if(w>0.){vec3 tone='+colours[s.id]+'; float tex='+surface[s.id]+'Detail; diffuseColor.rgb=mix(diffuseColor.rgb,tone*tex*mix(.83,1.13,grain),w);} }').join('\n');
  const needle='diffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol';
  if(!shader.fragmentShader.includes(needle))return;
  shader.fragmentShader=shader.fragmentShader.replace(needle,
-  'vec2 sp=vTerrainWorld.xz; float grain=dot(texture2D(uRock,sp*.015).rgb,vec3(.30,.58,.12));\n'+blocks+'\n  '+needle);
+  `vec2 sp=vTerrainWorld.xz;
+   float grain=dot(texture2D(uRock,sp*.015).rgb,vec3(.30,.58,.12));
+   vec2 rp=mat2(.8,-.6,.6,.8)*sp;
+   float grassFine=dot(texture2D(map,sp*.145).rgb,vec3(.30,.58,.12));
+   float grassPatch=dot(texture2D(map,rp*.036+vec2(.31,.67)).rgb,vec3(.30,.58,.12));
+   float rockFine=dot(texture2D(uRock,sp*.21).rgb,vec3(.30,.58,.12));
+   float sandFine=dot(texture2D(uSand,rp*.16).rgb,vec3(.30,.58,.12));
+   float grassDetail=mix(.73,1.26,smoothstep(.08,.38,grassFine))*(.86+.30*grassPatch);
+   float rockDetail=mix(.74,1.24,smoothstep(.09,.40,rockFine));
+   float sandDetail=mix(.85,1.16,smoothstep(.13,.48,sandFine));
+   float paveDetail=mix(.85,1.14,smoothstep(.10,.39,rockFine));
+   `+blocks+'\n  '+needle);
 }
 // Keep the general-purpose meadow out of sand, water and paved districts.
 export function patchScenicMeadowShader(shader){
@@ -56,7 +69,7 @@ export function planScenicPlacements(s,ground,near){
   if(hs.some(v=>!Number.isFinite(v)))return false;
   const low=Math.min(h,...hs),high=Math.max(h,...hs);
   if(high-low>(hero?Math.max(8,r*.27):tall.has(kind)?Math.max(3,r*.13):2.5))return false;
-  const p={kind,x,z,y:tall.has(kind)?low-.15:h-.18,scale,yaw,radius:r,hero};
+  const p={kind,area:s.id,x,z,y:tall.has(kind)?low-.15:h-.18,scale,yaw,radius:r,hero};
   result.push(p);const key=ix+':'+iz;if(!occupied.has(key))occupied.set(key,[]);occupied.get(key).push(p);return true;
  }
  const site=scenicLandmarkSites().find(p=>p.id===s.id);
@@ -70,7 +83,8 @@ export function planScenicPlacements(s,ground,near){
    const seed=i*67+(side+1)*31,a=TAU*(i+rand(seed+1)*.12)/600;
    const p=scenicLoopPoint(s,a),q=scenicLoopPoint(s,a+.0001),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;
    const nx=-(q[1]-p[1])/l,nz=(q[0]-p[0])/l,offset=side*(20+rand(seed+3)*5);
-   place(s.id==='neon'?'cityfront':'stonefront',p[0]+nx*offset,p[1]+nz*offset,
+   const types=s.id==='neon'?['neonarcade','neonmarket','neonhall']:['crownterrace','crowncorner','crownshops'];
+   place(types[Math.floor(rand(seed+6)*types.length)],p[0]+nx*offset,p[1]+nz*offset,
     .82+rand(seed+4)*.26,Math.atan2(-nx*side,-nz*side));
   }
  }
@@ -194,12 +208,12 @@ function bridgeFurniture(THREE,scene,graph,ground){
  return {update(x,z){for(const m of meshes){const c=m.boundingSphere.center;m.visible=Math.hypot(c.x-x,c.z-z)<1700+m.boundingSphere.radius;}},
   dispose(){for(const m of meshes){scene.remove(m);m.dispose();}geometry.dispose();material.dispose();}};
 }
-export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface}){
- const landforms=mountScenicLandforms({THREE,scene,ground,near});
+export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface,rockMap=null}){
+ const landforms=mountScenicLandforms({THREE,scene,ground,near,rockMap});
  const water=scenicWaterAreas().map(a=>makeWater(THREE,scene,a));
  let bridge;
  const plans=new Map(),assets=new Map(),signs=new Map();let disposed=false,lastX=Infinity,lastZ=Infinity,lastDetail=-1,dirty=true;
- let loaderPromise,roadDetails;
+ let loaderPromise,roadDetails,foreground;
  function load(kind){
   if(assets.has(kind))return;
   assets.set(kind,{state:'loading'});
@@ -211,7 +225,7 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface}){
    gltf.scene.traverse(o=>{
     if(!o.isMesh)return;
     for(const material of Array.isArray(o.material)?o.material:[o.material]){
-     if(!material.userData.scenicSurface){applyScenicSurface(material,landforms.texture);material.userData.scenicSurface=true;}
+     if(!material.userData.scenicSurface){applyScenicSurface(material,landforms.texture,rockMap);material.userData.scenicSurface=true;}
     }
     const mesh=new THREE.InstancedMesh(o.geometry,o.material,700);
     mesh.count=0;mesh.visible=false;mesh.castShadow=tall.has(kind)||['pine','leaf','cherry','palm'].includes(kind);mesh.receiveShadow=true;
@@ -222,11 +236,13 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface}){
  }
  const dummy=new THREE.Object3D(),matrix=new THREE.Matrix4();
  function update(x,z,detail=60){
-  if(disposed||(!dirty&&Math.hypot(x-lastX,z-lastZ)<70&&detail===lastDetail))return;
+  if(disposed)return;
+  const close=SCENIC_LOOPS.some(s=>Math.hypot((x-s.x)/s.rx,(z-s.z)/s.rz)<1.55);
+  if(!dirty&&Math.hypot(x-lastX,z-lastZ)<(close?18:70)&&detail===lastDetail)return;
   lastX=x;lastZ=z;lastDetail=detail;dirty=false;
   const active=SCENIC_LOOPS.some(s=>Math.hypot((x-s.x)/s.rx,(z-s.z)/s.rz)<1.9);
   landforms.update(x,z);
-  if(active){bridge??=bridgeFurniture(THREE,scene,graph,ground);if(surface)roadDetails??=mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture:landforms.texture});}
+  if(active){foreground??=createScenicForeground({THREE,scene,ground,near,graph,surface,waterAreas:scenicWaterAreas(),invalidate:()=>{dirty=true;}});bridge??=bridgeFurniture(THREE,scene,graph,ground);if(surface)roadDetails??=mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture:landforms.texture});}
   bridge?.update(x,z);roadDetails?.update(x,z);
   const visible=new Map();
   for(const s of SCENIC_LOOPS){
@@ -238,7 +254,11 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface}){
     if(p.hero&&d<1600&&!signs.has(s.id))signs.set(s.id,makeScenicSign(THREE,scene,p));
     if(p.hero&&d>2200&&signs.has(s.id)){disposeScenicSign(scene,signs.get(s.id));signs.delete(s.id);}
     if(d>limit||(!p.hero&&!tall.has(p.kind)&&detail<55&&rand(Math.round(p.x*3+p.z*7))>.55))continue;
-    if(!visible.has(p.kind))visible.set(p.kind,[]);visible.get(p.kind).push(p);
+    // Full shopfronts are only needed at street distance. Keep the lighter
+    // building model in the same position for distant views.
+    const street=/^(neonarcade|neonmarket|neonhall|crownterrace|crowncorner|crownshops)$/.test(p.kind);
+    const kind=street&&d>(detail>=85?260:130)?(p.area==='neon'?'cityfront':'stonefront'):p.kind;
+    if(!visible.has(kind))visible.set(kind,[]);visible.get(kind).push(p);
    }
   }
   // The gates are centred on the sampled road. Their posts sit outside the
@@ -249,10 +269,11 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface}){
    if(!visible.has('torii'))visible.set('torii',[]);
    visible.get('torii').push({x:p.x,z:p.z,y:p.y-.10,scale:1,yaw:Math.atan2(-p.tx,-p.tz)});
   }
+  const closeTrees=foreground?.update(visible,x,z,detail)??new Set();
   for(const kind of visible.keys())if(!assets.has(kind))load(kind);
   for(const [kind,asset] of assets){
    if(asset.state!=='ready')continue;
-   const points=(visible.get(kind)??[]).slice(0,700);
+   const points=(visible.get(kind)??[]).filter(p=>!closeTrees.has(p)).slice(0,700);
    for(const {mesh,local} of asset.parts){
     mesh.count=points.length;mesh.visible=points.length>0;
     for(let i=0;i<points.length;i++){
@@ -266,7 +287,7 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface}){
  function dispose(){
   disposed=true;
   for(const w of water){scene.remove(w);w.geometry.dispose();w.material.dispose();}
-  bridge?.dispose();roadDetails?.dispose();landforms.dispose();for(const g of signs.values())disposeScenicSign(scene,g);signs.clear();
+  bridge?.dispose();roadDetails?.dispose();foreground?.dispose();landforms.dispose();for(const g of signs.values())disposeScenicSign(scene,g);signs.clear();
   for(const a of assets.values())if(a.state==='ready')for(const {mesh} of a.parts){scene.remove(mesh);mesh.dispose();mesh.geometry.dispose();for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])m.dispose();}
   plans.clear();assets.clear();
  }

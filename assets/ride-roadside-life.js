@@ -19,6 +19,10 @@ function randomOf(...keys) {
 // Authored fictional-world ecology, not a measured fauna inventory. Real model
 // reuse only; no new animal crossing types, no changes to fans/feed timing.
 export const REGIONAL_WILDLIFE=Object.freeze({
+ 'scenic-snowridge':['ibex','sheep','eagle','hare'], 'scenic-mirage':['bird','eagle'],
+ 'scenic-redstone':['ibex','deer','eagle','bird'], 'scenic-neon':['bird','gull'],
+ 'scenic-crown':['gull','bird'], 'scenic-sakura':['deer','hare','bird'],
+ 'scenic-azure':['gull','eagle','bird'], 'scenic-arches':['bird','eagle'],
  alpine:['ibex','ibex','sheep','wolf','eagle','bird'],valley:['cow','sheep','ibex','deer','goat','eagle','hare'],
  cotswold:['sheep','cow','horse','rabbit','bird','hare'],tuscan:['sheep','horse','goat','deer','bird','hare'],
  flat:['cow','cow','sheep','horse','hare','bird','rabbit'],'legacy-flat':['cow','sheep','horse','hare','bird'],
@@ -37,6 +41,8 @@ function wildlifeCount(species,r){
  return 1+Math.floor(r()*3);
 }
 export function worldWildlifeRegion(id=''){
+ const scenic=/^scenicloop-(snowridge|mirage|redstone|neon|crown|sakura|azure|arches)-/.exec(id);
+ if(scenic)return 'scenic-'+scenic[1];
  if(/sahara/.test(id))return 'desert';if(/windy|canyon/.test(id))return 'canyon';
  if(/track|velodrome|athlet/.test(id))return 'track';if(/leuven|urban|city/.test(id))return 'urban';
  if(/pienza|toscana|tuscan/.test(id))return 'tuscan';if(/leck/.test(id))return 'cotswold';

@@ -53,10 +53,14 @@ function relief(kind,u,v,seed){
   const terraces=Math.sin(table*38+n*7)*.024*smooth(.04,.3,table);
   return Math.max(0,table*(.82+.24*n)+terraces+(fine-.49)*.10)*edge;
  }
- const peak=(cx,cz,rx,rz)=>Math.max(0,1-Math.hypot((u-cx)/rx,(v-cz)/rz));
- const mass=Math.max(peak(-.18,-.08,.88,.92),.78*peak(.43,.16,.60,.77),.65*peak(-.54,.18,.53,.70));
+ const wu=u+(n-.49)*.15,wv=v+(fbm(x*4.2-7,z*4.2+3)-.49)*.14;
+ const peak=(cx,cz,rx,rz)=>Math.max(0,1-Math.hypot((wu-cx)/rx,(wv-cz)/rz));
+ const mass=Math.max(peak(-.18,-.08,.88,.92),.83*peak(.39,.15,.61,.77),
+  .70*peak(-.53,.20,.53,.70),.62*peak(.02,-.52,.46,.53));
  const ridge=1-Math.abs(2*fbm(x*6,z*6)-1);
- return Math.max(0,mass*(.70+.36*ridge)+(fine-.49)*.15*smooth(.02,.35,mass))*edge;
+ const az=Math.atan2(wv+.08,wu+.18);
+ const spur=(Math.sin(az*13+n*7)+.45*Math.sin(az*23+n*9))*.026*smooth(.08,.38,mass);
+ return Math.max(0,mass*(.67+.40*ridge)+(fine-.49)*.19*smooth(.02,.35,mass)+spur)*edge;
 }
 function grainTexture(THREE){
  const N=256,data=new Uint8Array(N*N*4);
@@ -72,30 +76,36 @@ function grainTexture(THREE){
  }
  const t=new THREE.DataTexture(data,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;
 }
-export function applyScenicSurface(m,texture){
+export function applyScenicSurface(m,texture,rockMap=null){
  const rock=/rock|stone|basalt/i.test(m.name||'')||m.userData.scenicRock;
  m.onBeforeCompile=s=>{
   s.uniforms.uScenicGrain={value:texture};
+  if(rock&&rockMap)s.uniforms.uScenicRock={value:rockMap};
   s.vertexShader='varying vec3 vScenicWorld;\n'+s.vertexShader.replace('#include <project_vertex>',
    'vec4 scenicP=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n scenicP=instanceMatrix*scenicP;\n#endif\n vScenicWorld=(modelMatrix*scenicP).xyz;\n#include <project_vertex>');
-  s.fragmentShader='uniform sampler2D uScenicGrain; varying vec3 vScenicWorld;\n'+s.fragmentShader
+  s.fragmentShader='uniform sampler2D uScenicGrain; varying vec3 vScenicWorld;\n'+(rock&&rockMap?'uniform sampler2D uScenicRock;\n':'')+s.fragmentShader
    .replace('#include <map_fragment>',
     '#include <map_fragment>\n vec2 stp=vScenicWorld.xz+vScenicWorld.y*vec2(.73,.41);\n'+
     'vec3 stx=texture2D(uScenicGrain,stp*.018).rgb;\n'+
     'float grit=texture2D(uScenicGrain,stp*.19).r;\n'+
     'float fineGrain=texture2D(uScenicGrain,stp*.83).g;\n'+
     (rock?'float strata=sin(vScenicWorld.y*2.7+stx.r*11.+vScenicWorld.x*.013);\n':'float strata=0.;\n')+
+    (rock&&rockMap?
+     'vec3 snw=pow(abs(normalize(cross(dFdx(vScenicWorld),dFdy(vScenicWorld)))),vec3(3.));snw/=max(.001,snw.x+snw.y+snw.z);\n'+
+     'vec3 photo=texture2D(uScenicRock,vScenicWorld.zy*.043).rgb*snw.x+texture2D(uScenicRock,vScenicWorld.xz*.043).rgb*snw.y+texture2D(uScenicRock,vScenicWorld.xy*.043).rgb*snw.z;\n'+
+     'float photoL=dot(photo,vec3(.30,.58,.12));diffuseColor.rgb*=mix(.72,1.26,smoothstep(.08,.40,photoL));\n':
+     'float photoL=0.;\n')+
     'diffuseColor.rgb*=mix(.72,1.23,stx.r)*mix(.87,1.12,grit)*mix(.94,1.06,fineGrain)*(1.+.045*strata-.045*smoothstep(.88,1.,strata));')
    .replace('#include <normal_fragment_maps>',
     '#include <normal_fragment_maps>\n float scenicBump=(grit*.65+fineGrain*.35); normal=normalize(normal+vec3(dFdx(scenicBump),dFdy(scenicBump),0.)*'+(rock?'1.15':'.45')+');');
  };
- m.customProgramCacheKey=()=> 'vride-scenic-surface-2-'+(rock?'rock':'surface');m.needsUpdate=true;
+ m.customProgramCacheKey=()=> 'vride-scenic-surface-3-'+(rock?'rock':'surface')+(rockMap?'-photo':'');m.needsUpdate=true;
 }
 export function scenicSurfaceMaterial(THREE,texture,options={}){
  const m=new THREE.MeshStandardMaterial({roughness:.91,vertexColors:!!options.vertexColors,...options});
  applyScenicSurface(m,texture);return m;
 }
-function build(THREE,site,ground,near,texture){
+function build(THREE,site,ground,near,texture,rockMap){
  const {cfg,tx,tz,ix,iz}=site,N=152,M=144,positions=[],colors=[],indices=[];
  const col=new THREE.Color(),low=new THREE.Color(),high=new THREE.Color();
  const palettes={
@@ -127,16 +137,16 @@ function build(THREE,site,ground,near,texture){
  // The local basis may be mirrored. Orient all faces upward.
  if(g.attributes.normal.getY(Math.floor((M/2)*(N+1)+N/2))<0){const ixbuf=g.index.array;for(let i=0;i<ixbuf.length;i+=3){const t=ixbuf[i];ixbuf[i]=ixbuf[i+1];ixbuf[i+1]=t;}g.computeVertexNormals();}
  const material=new THREE.MeshStandardMaterial({roughness:.91,vertexColors:true});
- material.userData.scenicRock=true;applyScenicSurface(material,texture);
+ material.userData.scenicRock=true;applyScenicSurface(material,texture,rockMap);
  return new THREE.Mesh(g,material);
 }
-export function mountScenicLandforms({THREE,scene,ground,near}){
+export function mountScenicLandforms({THREE,scene,ground,near,rockMap=null}){
  const all=sites(),active=new Map(),texture=grainTexture(THREE);
  function update(x,z){
   for(const s of all){
    const d=Math.hypot(x-s.x,z-s.z);
    if(d<2550&&!active.has(s.id)){
-    const o=build(THREE,s,ground,near,texture);o.receiveShadow=true;o.name='Scenic landform '+s.id;scene.add(o);active.set(s.id,o);
+    const o=build(THREE,s,ground,near,texture,rockMap);o.receiveShadow=true;o.name='Scenic landform '+s.id;scene.add(o);active.set(s.id,o);
    }else if(d>3300&&active.has(s.id)){
     const o=active.get(s.id);scene.remove(o);o.geometry.dispose();o.material.dispose();active.delete(s.id);
    }

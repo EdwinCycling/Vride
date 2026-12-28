@@ -13,7 +13,7 @@ PROBE=r"""
 window.__scenicSelect=async id=>{
  const {compileWorldCircuit,WORLD_CIRCUITS}=await import('./assets/world-circuits.js');
  const {scenicLandmarkSites,scenicLoopPoint}=await import('./assets/scenic-loop-world.mjs?v=1');
- const {planScenicPlacements}=await import('./assets/scenic-loop-scenery.mjs?v=1');
+ const {planScenicPlacements}=await import('./assets/scenic-loop-scenery.mjs?v=2');
  const bridge=false;
  const def=WORLD_CIRCUITS.find(c=>c.id===(bridge?'scenicpair-'+id+'-bridge':'scenicloop-'+id));
  const c=compileWorldCircuit(worldRouteGraph,def),nominal=scenicLandmarkSites().find(s=>s.id===id);
@@ -48,7 +48,7 @@ if(window.__scenicCaptureRequested){
  const gl=renderer.getContext();
  window.__scenicCapture={frame:renderer.domElement.toDataURL('image/png'),stats:{
   camera:camera.position.toArray(),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
-  contextLost:gl.isContextLost(),detail:settings.graphicsDetail,lighting:settings.rideTimeMode,instances:scene.children.filter(o=>o.isInstancedMesh&&o.visible&&o.count>0).length,
+  scenicForeground:scene.getObjectByName('Scenic foreground detail')?.children.filter(o=>o.isInstancedMesh&&o.visible).reduce((n,o)=>n+o.count,0)??0,contextLost:gl.isContextLost(),detail:settings.graphicsDetail,lighting:settings.rideTimeMode,instances:scene.children.filter(o=>o.isInstancedMesh&&o.visible&&o.count>0).length,
   station:st.s,segment:worldRouteRuntime.getState().segmentId
  }};
 }

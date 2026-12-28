@@ -4,7 +4,7 @@ from math import sin, cos, tau, pi
 from random import Random
 from mathutils import Vector
 import bpy
-import struct
+import struct, sys
 
 # Species, mature height, spread, clear stem fraction, taper, branch habit, colour.
 plants = [
@@ -167,7 +167,10 @@ def export(part,quads):
         data.data[i].color_srgb=tuple(c/255 for c in rgb)+(1,)
         x,y,z=v.co
         stream.write(struct.pack('<hhhBBB',round(x*1000),round(z*1000),round(-y*1000),*rgb))
-for group,rows,path in [('trees',plants[:16],'assets/flora-trees.bin'),('understory',plants[16:]+grasses,'../understory.bin')]:
+understory_only='--understory-only' in sys.argv
+groups=[('understory',plants[16:]+grasses,'assets/flora-understory.bin')] if understory_only else [
+    ('trees',plants[:16],'assets/flora-trees.bin'),('understory',plants[16:]+grasses,'../understory.bin')]
+for group,rows,path in groups:
     with open(path,'wb') as stream:
         for i,row in enumerate(rows):
             index=i+(0 if group=='trees' else 16)
@@ -184,4 +187,5 @@ for group,rows,path in [('trees',plants[:16],'assets/flora-trees.bin'),('underst
             export('wood',wood)
             export('foliage',leaves)
             print(name,len(wood),len(leaves))
-bpy.ops.wm.save_as_mainfile(filepath=str(Path('../Vride-flora.blend').resolve()),compress=True)
+if not understory_only:
+    bpy.ops.wm.save_as_mainfile(filepath=str(Path('../Vride-flora.blend').resolve()),compress=True)
