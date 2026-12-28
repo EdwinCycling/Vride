@@ -344,3 +344,23 @@ test('Papendal keeps its approved appealing title and main copy, with explicit a
  for(const [lang,expected] of [['nl','geen exacte weergave'],['en','not an exact recreation'],['de','keine exakte Nachbildung']]){assert.ok(routeProvenance(route,lang).includes(expected));assert(!routeEditorial(route,lang).includes(expected));}
  assert.equal(route.id,'track-one');assert.equal(route.name,'Papendal · atletiekbaan');assert.match(routeEditorial(route,'en'),/Papendal athletics track/);const data=readFileSync(new URL('../assets/route-library-data.mjs',import.meta.url),'utf8'),library=readFileSync(new URL('../assets/route-library.mjs',import.meta.url),'utf8');assert(data.includes("route.id==='track-one'?'Papendal · atletiekbaan'"));assert(library.includes('<details class="rl-panel rl-provenance">'));assert(library.includes('escape(routeProvenance(r,window.ICSA_I18N?.language))'));
 });
+
+
+test('recommended and complete-route prominence uses the exact 8 km boundary, retaining short rides',async()=>{
+ const {groupLibraryRoutes,isRecommendedLength,MIN_RECOMMENDED_METERS}=await import('../assets/route-library.mjs');
+ const long={id:'exact-boundary',type:'circuit',distanceMeters:8000};
+ const rounded={id:'rounded-to-8',type:'circuit',distanceMeters:7999};
+ const tiny={id:'track-one',type:'circuit',distanceMeters:1000};
+ const generated={id:'live-profile-flat',type:'standalone',distanceMeters:3000,durationPerLap:true,originKey:'generated-profile'};
+ const sourceShort={id:'sim-short',type:'standalone',distanceMeters:7500,originKey:'simulated-route'};
+ const timed={id:'tt-short',type:'time-trial',distanceMeters:4000};
+ const sourceLong={id:'sim-long',type:'standalone',distanceMeters:8100,originKey:'simulated-route'};
+ const rows=[long,rounded,tiny,generated,sourceShort,timed,sourceLong];
+ assert.equal(MIN_RECOMMENDED_METERS,8000);assert(isRecommendedLength(long));assert(!isRecommendedLength(rounded));
+ const defaultGroups=groupLibraryRoutes(rows,{deferShort:true});
+ const flat=defaultGroups.flatMap(g=>g.rows);assert.equal(flat.length,rows.length);assert.equal(new Set(flat).size,rows.length);
+ for(const g of defaultGroups.filter(g=>['simulated','recommended'].includes(g.key)))assert(g.rows.every(isRecommendedLength));
+ assert.equal(defaultGroups.at(-1).key,'short');assert.deepEqual(new Set(defaultGroups.at(-1).rows.map(r=>r.id)),new Set([rounded,tiny,generated,sourceShort,timed].map(r=>r.id)));
+ const filteredGroups=groupLibraryRoutes([timed]);assert.equal(filteredGroups[0].key,'time-trials');assert.deepEqual(filteredGroups[0].rows,[timed]);
+ assert.equal(groupLibraryRoutes([tiny])[0].key,'short');
+});

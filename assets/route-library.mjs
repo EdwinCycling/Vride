@@ -46,9 +46,22 @@ const readable=(key,v)=>maps[key]?.[v]||'Onbekend';
 const catalogueLabels={full:'Volledige route',climb:'Klim',descent:'Afdaling',combination:'Combinatie','point-to-point':'Van A naar B'};
 maps.country={...ROUTE_COUNTRIES,'world-tour':'World Tour (virtueel)',unassigned:'Geen geografische referentie'};
 const flagEmoji=code=>/^[A-Z]{2}$/.test(code)?String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0))):'';
-export function groupLibraryRoutes(rows){
+export const MIN_RECOMMENDED_METERS=8000;
+export const isShortCatalogueRoute=route=>Number.isFinite(route?.distanceMeters)&&route.distanceMeters<MIN_RECOMMENDED_METERS;
+export const isRecommendedLength=route=>Number.isFinite(route?.distanceMeters)&&route.distanceMeters>=MIN_RECOMMENDED_METERS;
+export function groupLibraryRoutes(rows,{deferShort=false}={}){
  const timed=rows.filter(isTimeTrialRoute),other=rows.filter(r=>!isTimeTrialRoute(r));
- return [...betaRouteGroups(other),...(timed.length?[{key:'time-trials',label:'Tijdritten',rows:timed}]:[])];
+ const groups=[...betaRouteGroups(other),...(timed.length?[{key:'time-trials',label:'Tijdritten',rows:timed}]:[])];
+ const short=[],unmeasured=[];
+ const result=groups.map(group=>({...group,rows:group.rows.filter(route=>{
+  const prominent=group.key==='simulated'||group.key==='recommended';
+  if(isShortCatalogueRoute(route)&&(prominent||deferShort)){short.push(route);return false;}
+  if(prominent&&!isRecommendedLength(route)){unmeasured.push(route);return false;}
+  return true;
+ })})).filter(group=>group.rows.length);
+ if(unmeasured.length)result.push({key:'unmeasured',label:'Vrij rijden en losse ritten',rows:unmeasured});
+ if(short.length)result.push({key:'short',label:'Korte ritten · minder dan 8 km',rows:short});
+ return result;
 }
 export function betaCardLabels(route){
  if(route?.originKey!=='beta-preview')return null;
@@ -255,12 +268,12 @@ export function mountRouteLibrary({dialog,getRoutes,getQuickRideDefaults,renderR
 
   el('.rl-count').textContent=rows.length+' '+(rows.length===1?'route':'routes');
   chipbox.innerHTML=Object.entries(f).filter(([,v])=>v!=='').map(([key,v])=>'<button type="button" data-rl-clear="'+key+'" class="rl-chip" aria-label="'+escape(fields[key]+' wissen')+'">'+escape(fields[key]+': '+(maps[key]?.[v]??v))+' ×</button>').join('');
-  const card=r=>{const beta=betaCardLabels(r);if(!cardBodyCache.has(r))cardBodyCache.set(r,'<span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||'Rit')+' · '+escape(beta?.kind??catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong>'+(isTimeTrialRoute(r)?'<span class="rl-time-badge">Tijdrit</span>':'')+routeFlagMarkup(r)+'<span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+landscapeMarkup(r)+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span>');return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'" title="'+escape(routeEditorial(r,window.ICSA_I18N?.language))+'"'+(chosen===r.id?' aria-current="true"':'')+'>'+cardBodyCache.get(r)+'</button>';};
+  const card=r=>{const beta=betaCardLabels(r);if(!cardBodyCache.has(r))cardBodyCache.set(r,'<span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||'Rit')+' · '+escape(beta?.kind??catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong>'+(isTimeTrialRoute(r)?'<span class="rl-time-badge">Tijdrit</span>':'')+routeFlagMarkup(r)+'<span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+landscapeMarkup(r)+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span>');return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'" data-rl-distance="'+(Number.isFinite(r.distanceMeters)?r.distanceMeters:'')+'" title="'+escape(routeEditorial(r,window.ICSA_I18N?.language))+'"'+(chosen===r.id?' aria-current="true"':'')+'>'+cardBodyCache.get(r)+'</button>';};
   const labels={'Volledige virtuele routes':'Volledige ritten','Trajecten van A naar B':'Losse trajecten','Trajecten van A naar B · getimed':'Tijdritten','Aanbevolen · volledige routes':'Aanbevolen ritten','Andere volledige bronroutes':'Volledige ritten'};
   const order=el('[data-rl-sort]').value;
-  const highlighted=f.collection==='specials'&&order!=='eta-asc'&&order!=='eta-desc'&&order!=='landscape-desc'?SPECIAL_HIGHLIGHTS.map(id=>rows.find(r=>r.id===id)).filter(Boolean):[];
+  const highlighted=f.collection==='specials'&&order!=='eta-asc'&&order!=='eta-desc'&&order!=='landscape-desc'?SPECIAL_HIGHLIGHTS.map(id=>rows.find(r=>r.id===id)).filter(r=>r&&isRecommendedLength(r)):[];
   const remainder=highlighted.length?rows.filter(r=>!highlighted.includes(r)):rows;
-  const allGroups=order==='landscape-desc'?[{label:'Routes op landschapsscore',rows}]:order==='eta-asc'||order==='eta-desc'?[{label:order==='eta-asc'?'Kortste duur eerst':'Langste duur eerst',rows}]:groupLibraryRoutes(remainder).map(g=>({...g,label:labels[g.label]||g.label})).sort((a,b)=>{const rank=g=>g.key==='simulated'?0:g.key==='recommended'?1:2;return rank(a)-rank(b);});
+  const allGroups=order==='landscape-desc'?[{label:'Routes op landschapsscore',rows}]:order==='eta-asc'||order==='eta-desc'?[{label:order==='eta-asc'?'Kortste duur eerst':'Langste duur eerst',rows}]:groupLibraryRoutes(remainder,{deferShort:!Object.values(f).some(Boolean)}).map(g=>({...g,label:labels[g.label]||g.label})).sort((a,b)=>{const rank=g=>g.key==='simulated'?0:g.key==='recommended'?1:2;return rank(a)-rank(b);});
   if(highlighted.length)allGroups.unshift({label:'Uitgelichte specials',rows:highlighted});
   let remaining=visible;
   const betaGroups=allGroups.map(g=>{const shown=g.rows.slice(0,Math.max(0,remaining));remaining-=shown.length;return {...g,rows:shown};}).filter(g=>g.rows.length);
