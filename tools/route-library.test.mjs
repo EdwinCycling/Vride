@@ -323,3 +323,18 @@ test('virtual themed circuits use honest country references and combine multiple
  assert.match(routeFlagMarkup(route),/Nederland.*inspiratie/);
  assert.equal((routeFlagMarkup(route).match(/class="rl-country"/g)||[]).length,4);
 });
+
+
+test('route catalogue editorial copy is concrete and keeps provenance separate in Dutch, English and German',async()=>{
+ const {routeEditorial,routeProvenance}=await import('../assets/route-editorial.mjs');
+ const examples=[{id:'sim-marmotte-glandon',name:'La Marmotte via Glandon',betaPackage:'france',description:'Berijdbare simulatie op de bronkaart',originKey:'simulated-route'},{id:'track-one',name:'Papendal · atletiekbaan',originKey:'world-circuit'}, {id:'sim-croix-east-forward-part-2',name:'Croix de Fer · tweede deel',betaPackage:'france',type:'climb'}, {id:'coral-passage',name:'Coral Passage',originKey:'world-circuit'}, {id:'tt-mountain-combo-xxx',name:'Greenfell & Stelvio',type:'time-trial',originKey:'time-trial'}];
+ const banned=/berijdbare simulatie|controleer echte wegen|virtueel aangevuld|testtraject|QA|geometry revision/i;
+ for(const row of examples)for(const language of ['nl','en','de']){const copy=routeEditorial(row,language);assert(copy.length>30);assert(!banned.test(copy),copy);}
+ assert.match(routeEditorial(examples[0],'nl'),/Glandon.*Galibier/);
+ assert.match(routeEditorial(examples[1],'en'),/Papendal athletics track/);
+ assert.match(routeEditorial(examples[2],'nl'),/Croix de Fer.*klimritme/);
+ assert.match(routeEditorial(examples[3],'de'),/Unterwassertunnel/);
+ assert.match(routeEditorial(examples[4],'nl'),/tijdrit van start tot finish/);
+ assert.match(routeProvenance(examples[0],'nl'),/Geen routeadvies voor buiten/);
+ assert.notEqual(routeEditorial(examples[0],'en'),routeEditorial(examples[0],'de'));
+});

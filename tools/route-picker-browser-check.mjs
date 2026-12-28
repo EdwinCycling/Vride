@@ -66,6 +66,7 @@ try{
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html'});
  await until('typeof window.beginIcsActivity==="function" && !!document.getElementById("openRouteLibrary")');
+ if(process.env.VRIDE_TEST_LANGUAGE)await evaluate('window.ICSA_I18N?.setLanguage('+JSON.stringify(process.env.VRIDE_TEST_LANGUAGE)+')');
  const beforeResources=await evaluate('performance.getEntriesByType("resource").length');const startTime=Date.now();
  await evaluate('document.getElementById("openRouteLibrary").click()');
  await until('document.querySelectorAll(".rl-card").length>0');
@@ -84,6 +85,19 @@ try{
  while(await evaluate('!!document.querySelector(".rl-more")&&!document.querySelector(".rl-more").hidden'))await evaluate('document.querySelector(".rl-more").click()');
  const catalogue=await evaluate(`(()=>{const cards=[...document.querySelectorAll('.rl-card')];return {total:cards.length,displayed:Number(document.querySelector('.rl-count').textContent.split(' ')[0]),unique:new Set(cards.map(x=>x.dataset.rlRoute)).size,withoutFlag:cards.filter(x=>!x.querySelector('.rl-country')).map(x=>x.dataset.rlRoute),withoutArtwork:cards.filter(x=>!x.querySelector('.rl-tile-art svg,.rl-tile-art img')).map(x=>x.dataset.rlRoute),profileArtwork:cards.filter(x=>x.querySelector('.rl-tile-art svg[aria-label^="Hoogteprofiel"]')).length,resources:performance.getEntriesByType('resource').length,track:cards.find(x=>x.dataset.rlRoute==='track-one')?.textContent};})()`);
  console.log('Catalogue '+JSON.stringify(catalogue)+'; pages '+layout.cards+' → '+firstPage);
+ const descriptions=await evaluate(`[...document.querySelectorAll('.rl-card')].map(x=>[x.dataset.rlRoute,x.title])`);
+ const banned=/berijdbare simulatie|controleer echte wegen|virtueel aangevuld|testtraject|QA|geometry revision/i;
+ if(descriptions.length!==catalogue.total||descriptions.some(([id,copy])=>!copy||banned.test(copy)))throw Error('Missing or technical route description');
+ console.log('Editorial descriptions '+descriptions.length+'; featured samples '+JSON.stringify(descriptions.slice(0,6)));
+ for(const id of ['sim-coast-hoeken-noordwijk','sim-marmotte-glandon','sim-glandon-north-forward-part-2','coral-passage','track-one','pine-mtb','live-profile-wall']){
+  await evaluate('document.querySelector('+JSON.stringify('[data-rl-route="'+id+'"]')+').click()');
+  await until('!document.querySelector(".rl-detail").hidden');
+  const detail=await evaluate(`({copy:document.querySelector('.rl-hero>div>p:not(.rl-eyebrow)')?.textContent,provenance:document.querySelector('.rl-provenance')?.textContent})`);
+  if(!detail.copy||banned.test(detail.copy)||!detail.provenance)throw Error('Editorial detail '+id+' '+JSON.stringify(detail));
+  console.log('Editorial detail '+id+': '+detail.copy);
+  await evaluate('document.querySelector("[data-rl-action=back]").click()');
+  await until('!document.querySelector(".rl-discover").hidden');
+ }
  if(catalogue.total!==catalogue.unique||catalogue.total!==catalogue.displayed||catalogue.total<330||catalogue.withoutFlag.length||catalogue.withoutArtwork.length||!catalogue.track?.includes('Papendal')||!catalogue.track?.includes('Nederland'))throw Error('Catalogue preview/flag check failed');
  await evaluate('document.querySelector("[data-rl-collection=specials]").click()');
  await until('document.querySelector("[data-rl-collection=specials]").getAttribute("aria-pressed")==="true"');
