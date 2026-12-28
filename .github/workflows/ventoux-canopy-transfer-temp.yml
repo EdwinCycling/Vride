@@ -1,0 +1,32 @@
+name: Prepare canopy transfer
+on:
+  push:
+    branches: [feature/ventoux-ortho-hd-temp-20261228]
+    paths: [.github/workflows/ventoux-canopy-transfer-temp.yml]
+permissions:
+  contents: write
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Split compressed canopy
+        run: |
+          python - <<'PY'
+          import base64, gzip, hashlib, json
+          from pathlib import Path
+          src=Path('assets/ventoux-runtime/canopy.json').read_bytes()
+          dest=Path('.tmp/ventoux-canopy-transfer')
+          dest.mkdir(parents=True,exist_ok=True)
+          data=base64.b64encode(gzip.compress(src,mtime=0)).decode('ascii')
+          for i in range(0,len(data),100000):
+              (dest/f'{i//100000:03}.b64').write_text(data[i:i+100000],encoding='ascii')
+          (dest/'manifest.json').write_text(json.dumps({'parts':(len(data)+99999)//100000,'sha256':hashlib.sha256(src).hexdigest(),'gitSha':hashlib.sha1(b'blob '+str(len(src)).encode()+b'\0'+src).hexdigest(),'size':len(src)}))
+          PY
+      - name: Commit transfer parts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .tmp/ventoux-canopy-transfer
+          git commit -m "Prepare temporary compressed canopy transfer"
+          git push
