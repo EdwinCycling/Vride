@@ -130,3 +130,15 @@ test('source-bounded shrub geometry preserves authored width, height and root th
   detail.setDetail(30);check();assert.equal(generic.geometry,base);
   detail.setDetail(100);check();
 });
+
+test('BGT source envelope production gate stays exclusively non-Christmas coast, with local-only comparison off',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const ride=await readFile(new URL('../ride.html',import.meta.url),'utf8');
+  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
+  const habitat=await readFile(new URL('../assets/simulated-coast-habitat.mjs',import.meta.url),'utf8');
+  assert.match(ride,/const coastHabitatModule=SIM_COAST&&/);
+  assert.match(ride,/normalizeShrubEnvelope:SIM_COAST&&!XMAS&&\(!testTrainerEnabled\|\|localTestParams\?\.get\('qaBgtShrubEnvelope'\)!=='off'\)/);
+  assert.equal((ride.match(/normalizeShrubEnvelope:/g)||[]).length,1);
+  assert.match(habitat,/if\(shrub\)roadsideDetail\?\.add\(mesh,'shrub',\{normalizeSourceEnvelope:normalizeShrubEnvelope\}\)/);
+  for(const key of ['roadside-detail.mjs?v=6','simulated-coast-habitat.mjs?v=2'])assert(ride.includes(key)&&sw.includes('/assets/'+key));
+});

@@ -2185,7 +2185,7 @@ import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-s
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
 import { densitySlots, applySceneryDensity } from './assets/scenery-density.mjs?v=1';
-import { createRoadsideDetail, usePlantAtlas } from './assets/roadside-detail.mjs?v=5';
+import { createRoadsideDetail, usePlantAtlas } from './assets/roadside-detail.mjs?v=6';
 import {bindNativeGrassAtlasAlbedo} from './assets/native-grass-atlas-albedo.mjs?v=1';
 import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=11';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=6';
@@ -4485,7 +4485,7 @@ const simulatedCoast=SIM_COAST?await import('./assets/simulated-coast.mjs?v=2'):
 const simulatedSea=SIM_COAST?simulatedCoast.planSimulatedSea(H,TW,TC):null;
 const duneModule=SIM_COAST?await import('./assets/simulated-dune-context.mjs?v=1'):null;
 const duneCover=duneModule?.planSimulatedDuneCover({origin:real.terrainOriginEPSG28992,road:real.road,stations:real.stations,sea:simulatedSea,heights:H,grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ}});
-const coastHabitatModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastHabitat')!=='off')?await import('./assets/simulated-coast-habitat.mjs?v=1'):null;
+const coastHabitatModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastHabitat')!=='off')?await import('./assets/simulated-coast-habitat.mjs?v=2'):null;
 const coastHabitat=coastHabitatModule?.createCoastHabitat(real.terrainOriginEPSG28992)??null;
 const coastNaturalFinish=!!coastHabitat&&(!testTrainerEnabled||localTestParams?.get('qaCoastNaturalFinish')!=='off');
 const coastPromenadeModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastPromenade')!=='off')?await import('./assets/simulated-coast-promenade.mjs'):null;
@@ -5417,7 +5417,7 @@ if(SIM_ROUTE){
   const coastFurniture=coastFurniturePlan?coastFurnitureModule.mountCoastFurniture(THREE,mergeGeometries,scene,coastFurniturePlan,{registerDensity}):null;
   if(coastFurniture){$('credit').append(document.createTextNode(' | PDOK BGT CC0 (representative street furniture)'));if(testTrainerEnabled)window.vrideCoastFurnitureQa=()=>({stats:coastFurniture.stats,items:coastFurniturePlan.items});}
   const coastHabitatPlantsPlan=coastHabitatModule?.planCoastHabitatPlants({habitat:coastHabitat,points:ctrl,ground:meshH,nearest:index.nearest,clearance:outsideCut,excluded:(x,z)=>!!duneCover?.excludes(x,z)||cityExcludes(x,z)||!!harbourPlan?.excludes(x,z)||!!coastFurniturePlan?.excludes(x,z,.8)})??null;
-  const coastHabitatPlants=coastHabitatPlantsPlan?coastHabitatModule.mountCoastHabitatPlants(THREE,scene,coastHabitatPlantsPlan,{canvas2d,roadsideDetail,registerDensity,detail:settings.graphicsDetail,naturalFinish:coastNaturalFinish,normalizeShrubEnvelope:testTrainerEnabled&&localTestParams?.get('qaBgtShrubEnvelope')==='on'}):null;
+  const coastHabitatPlants=coastHabitatPlantsPlan?coastHabitatModule.mountCoastHabitatPlants(THREE,scene,coastHabitatPlantsPlan,{canvas2d,roadsideDetail,registerDensity,detail:settings.graphicsDetail,naturalFinish:coastNaturalFinish,normalizeShrubEnvelope:SIM_COAST&&!XMAS&&(!testTrainerEnabled||localTestParams?.get('qaBgtShrubEnvelope')!=='off')}):null;
   if(coastHabitatPlants){$('credit').append(document.createTextNode(' | PDOK BGT CC0 (representative coastal habitat and flora)'));if(testTrainerEnabled)window.vrideCoastHabitatQa=()=>({stats:coastHabitatPlants.stats,surfaceCells:coastHabitatSurface.changedCells,plants:coastHabitatPlantsPlan.plants});}
   simulatedWeatherShelter=s=>cuts.isShelteredAt(simulatedRenderStations.rowAtStation(s)/Math.max(1,P.length-1));
   const galibierVillageFit=real.terrainOriginEPSG2154&&P.some(p=>{const e=p.x+real.terrainOriginEPSG2154[0],n=real.terrainOriginEPSG2154[1]-p.z;return e>=966420&&e<=974430&&n>=6444520&&n<=6465106;});
