@@ -61,7 +61,16 @@ export function createRibbonRideSurface(runs, rowAt, {clip, cacheRows=true, wrap
     const ac=clamp(-a.aLane/(a.bLane-a.aLane||1)), bc=clamp(-b.aLane/(b.bLane-b.aLane||1));
     const dx=lerp(b.a[0],b.b[0],bc)-lerp(a.a[0],a.b[0],ac);
     const dz=lerp(b.a[2],b.b[2],bc)-lerp(a.a[2],a.b[2],ac), length=Math.hypot(dx,dz)||1;
-    out.tx=dx/length; out.tz=dz/length; out.lane=lane;
+        // Dense local Windy approach: the rendered cross-sections define a
+    // continuous physical heading rather than the old constant-per-panel yaw.
+    // Interpolate their normals while leaving lane contact on the actual triangles.
+    const blend=run.headingBlendEnd?1-smooth((ratio-run.headingBlendStart)/(run.headingBlendEnd-run.headingBlendStart)):0;
+    if(blend>0){
+      const tangent=row=>{const x=row.a[2]-row.b[2],z=row.b[0]-row.a[0],n=Math.hypot(x,z)||1;return [x/n,z/n];};
+      const u=tangent(a),w=tangent(b),tx=lerp(dx/length,lerp(u[0],w[0],t),blend),tz=lerp(dz/length,lerp(u[1],w[1],t),blend),n=Math.hypot(tx,tz)||1;
+      out.tx=tx/n;out.tz=tz/n;
+    }else{out.tx=dx/length;out.tz=dz/length;}
+    out.lane=lane;
     out.laneAvailable=Math.min(lane-low,high-lane);
     return out;
   }
@@ -236,7 +245,11 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   for(const deck of decks){if(deck.from>cursor)ranges.push({from:cursor,to:deck.from});cursor=Math.max(cursor,deck.to);}
   if(cursor<1)ranges.push({from:cursor,to:1});
   const paintJunctions=[...junctionRanges,...(shared?.junctionPaintRanges??[])];
-  const paintCuts=[...paintJunctions.flat(),...decks.flatMap(d=>[clamp(d.from-woodApproachMeters/mapLength),clamp(d.to+woodApproachMeters/mapLength)])];
+    const paintCuts=[...paintJunctions.flat(),...decks.flatMap(d=>[clamp(d.from-woodApproachMeters/mapLength),clamp(d.to+woodApproachMeters/mapLength)])];
+  // Only the measured first 60 physical metres of Windy Canyon. Its route
+  // station, elevations, wind and boundary geometry remain exactly unchanged.
+  const windyApproach=segment.id==='windy-canyon';
+  if(windyApproach)paintCuts.push(60/mapLength);
   const chunks=[];
   if(!sand) for(const {from,to} of ranges) for(const chunk of splitRoadRange(xyAt,mapLength,from,to,850)){
     const runs=[];
@@ -244,7 +257,9 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
       const cuts=[range.from,range.to,...paintCuts.filter(v=>v>range.from&&v<range.to)].sort((a,b)=>a-b);
       for(let i=1;i<cuts.length;i++){
         const from=cuts[i-1],to=cuts[i],middle=(from+to)/2;
-        if(to-from>1e-8)runs.push({from,to,steps:Math.max(1,Math.ceil((to-from)*mapLength/worldRoadStep(segment.kind))),
+                const fineWindy=windyApproach&&middle*mapLength<60;
+        if(to-from>1e-8)runs.push({from,to,steps:Math.max(1,Math.ceil((to-from)*mapLength/(fineWindy?.25:worldRoadStep(segment.kind)))),
+          ...(fineWindy?{headingBlendStart:50/mapLength,headingBlendEnd:60/mapLength}:{}),
           unpainted:paintJunctions.some(([a,b])=>middle>=a&&middle<=b)});
       }
     }

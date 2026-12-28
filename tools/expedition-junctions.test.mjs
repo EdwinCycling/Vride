@@ -184,3 +184,44 @@ test('all 32 paved world gate choices keep contact, with no abrupt trajectory di
  }
  assert.equal(choices,32);assert.equal(samples,10848);
 });
+
+test('Windy approach uses continuous physical yaw across its original curved panels',async()=>{
+ const {createWorldRoadLayout,createWorldRideSurface}=await import('../assets/ride-surface.js');
+ const {mergeStreetFanPavement}=await import('../assets/world-junctions.js');
+ const copy=buildWorldRouteGeometry(WORLD_MAP_GRAPH),cache=new WeakMap();
+ const height=(profile,m)=>{if(!cache.has(profile))cache.set(profile,createElevationProfileSampler(profile));return cache.get(profile)(m);};
+ const hubs=connectStreetFanLevels(copy,height),layouts=new Map(),clippers=new Map(),node='coast-start';
+ for(const segment of copy.segments)if(segment.from===node||segment.to===node)layouts.set(segment.id,createWorldRoadLayout(segment,height,{junctionRanges:[[0,.003]]}));
+ mergeStreetFanPavement(layouts,hubs,clippers);
+ const windy=layouts.get('windy-canyon'),surface=createWorldRideSurface(layouts,{clippers,aprons:hubs});
+ assert.equal(windy.segment.kind,'wind');assert.equal(windy.segment.lengthMeters,10000);assert.equal(windy.width,7);
+ const fine=windy.chunks.flatMap(c=>c.runs).filter(r=>r.headingBlendEnd);
+ assert.ok(fine.length>0&&fine.every(r=>r.to*windy.mapLength<=60+1e-6));
+ assert.ok(fine.reduce((n,r)=>n+r.steps,0)<=242,'bounded local mesh row count');
+ for(const direction of [1,-1]){
+  let last;
+  for(let m=10.4;m<=60;m+=.05){
+   const ref={id:'windy-canyon',direction,ratio:m/10000,laneFactor:1},p=surface.sample(ref,0,{}),fit={};
+   assert.ok(Number.isFinite(p?.y));assert.ok(surface.fitBicycle(ref,0,1,fit),'wheel contact at '+m);
+   if(last){
+    const angle=Math.abs(Math.atan2(last.tx*p.tz-last.tz*p.tx,last.tx*p.tx+last.tz*p.tz));
+    const radius=angle>1e-8?Math.hypot(last.x-p.x,last.z-p.z)/angle:Infinity;
+    assert.ok(angle<Math.PI/180,'yaw discontinuity at '+m);
+    assert.ok(radius>=3,'physical yaw radius at '+m+': '+radius);
+   }
+   last=p;
+  }
+ }
+ for(const incomingId of ['windy-canyon','coral-passage-access']){
+  const incoming=copy.segments.find(s=>s.id===incomingId),outgoing=incomingId==='windy-canyon'?'coral-passage-access':'windy-canyon';
+  const rt=createWorldRouteRuntime({graph:{...copy,startSegments:{...copy.startSegments,[incoming.to]:incoming.id}},startNodeId:incoming.to,direction:'reverse'});
+  rt.advance(incoming.lengthMeters-70);const choice=rt.getState().junction.choices.find(c=>c.edgeId===outgoing);assert.ok(rt.selectNextBranch(choice.choiceId,node));
+  let last;
+  for(let off=-60;off<=60;off+=.05){
+   const d=incoming.lengthMeters+off,ref=rt.sampleSurfaceAt(d),p=surface.sample(ref,0,{}),fit={};
+   assert.ok(Number.isFinite(p?.y));assert.ok(surface.fitBicycle(ref,0,1,fit,m=>[rt.sampleSurfaceAt(d-m),rt.sampleSurfaceAt(d+m)]),'wheel contact across gate '+off);
+   if(last){const angle=Math.abs(Math.atan2(last.tx*p.tz-last.tz*p.tx,last.tx*p.tx+last.tz*p.tz));assert.ok(angle<Math.PI/90,'yaw discontinuity at gate '+off);assert.ok(dist(last,p)<.15,'position discontinuity at gate '+off);}
+   last=p;
+  }
+ }
+});
