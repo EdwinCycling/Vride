@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v424';
+const CACHE = 'icsa-shell-v425';
 const SHELL = [
   '/assets/explore-hub.mjs?v=12', '/assets/strava-saved-route-planner.mjs?v=2',
   '/assets/outdoor-routing-panel.mjs?v=2', '/assets/strava-world-map.mjs?v=2', '/assets/strava-world-map.css?v=2',
