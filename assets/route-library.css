@@ -203,3 +203,6 @@
 .rl-trial-records strong{font-variant-numeric:tabular-nums;color:#c1fa8a}.rl-trial-records ol{margin:8px 0;padding-left:22px}
 @media(min-width:761px){.rl-discover>.rl-main-views,.rl-discover>.rl-trial-tools{grid-column:1/-1}}
 @media(max-width:680px){.route-library .rl-main-views button{flex:1;padding:8px}.route-library .rl-trial-tools{padding:10px;gap:9px}.rl-trial-tools [data-rl-action="build-trial"]{margin-left:0}}
+
+.route-library .rl-load-notice{display:flex;align-items:center;gap:8px;grid-column:1/-1;color:#d0dfcf;font-size:13px}
+.route-library .rl-load-notice[hidden]{display:none!important}

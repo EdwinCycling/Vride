@@ -4,6 +4,9 @@ export function hasBlackCentre(centre,edges){
  const peak=p=>Math.max(p[0],p[1],p[2]);
  return centre.length>=5&&centre.filter(p=>peak(p)<=4).length>=4&&edges.filter(p=>peak(p)>=24).length>=2;
 }
+export function hasBlackFrame(pixels){
+ return pixels.length>=8&&pixels.every(p=>Math.max(p[0],p[1],p[2])<=2);
+}
 export function createRideRenderGuard(T,renderer,scene,camera,{renderDirect=()=>renderer.render(scene,camera)}={}){
 
  const gl=renderer.getContext(),pixel=new Uint8Array(4),ray=new T.Raycaster(),ndc=new T.Vector2();
@@ -14,7 +17,8 @@ export function createRideRenderGuard(T,renderer,scene,camera,{renderDirect=()=>
  function black(){
   const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
   const read=([x,y])=>{gl.readPixels(Math.floor(x*(w-1)),Math.floor(y*(h-1)),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);return [...pixel];};
-  return hasBlackCentre(samples.map(read),edges.map(read));
+  const centre=samples.map(read),edge=edges.map(read);
+  return {centre:hasBlackCentre(centre,edge),frame:hasBlackFrame([...centre,...edge])};
  }
  function hideNearOccluder(){
   const hits=new Map();
@@ -41,17 +45,23 @@ export function createRideRenderGuard(T,renderer,scene,camera,{renderDirect=()=>
   return false;
  }
  function render(composerEnabled,composer,now){
-  if(direct||!composerEnabled||!composer)renderDirect();else composer.render();
+  if(direct||!composerEnabled||!composer)renderDirect();
+  else try{composer.render();}catch(error){
+   console.warn('Post-processing failed; using direct rendering.',error);
+   renderer.setRenderTarget(null);direct=true;renderDirect();
+  }
 
   if(gl.isContextLost()||now-lastCheck<3000)return;
   lastCheck=now;
-  if(!black()){failures=0;return;}
+  const issue=black();
+  if(!issue.centre&&!issue.frame){failures=0;return;}
   failures++;
   if(failures<2)return;
   // Retry the same frame directly. Keep the fallback only when it fixes it.
   renderer.setRenderTarget(null);renderDirect();
-  if(!black()){direct=true;return;}
-  if(hideNearOccluder()){direct=true;renderDirect();}
+  const retry=black();
+  if(!retry.centre&&!retry.frame){direct=true;return;}
+  if(issue.centre&&hideNearOccluder()){direct=true;renderDirect();}
 
  }
  renderer.domElement.addEventListener('webglcontextrestored',()=>{

@@ -17,7 +17,7 @@ export function mountRideHudLayout() {
   const placed = new Map();
   const slots = Object.fromEntries(['controls', 'info', 'center', 'route', 'footer'].map(slot => [slot, dock.querySelector('.ride-dock-' + slot)]));
   const groups = {
-    controls: ['#rideTimeClock', '#ctl', '#rideActionRow'],
+    controls: ['.icsa-home', '#rideTimeClock', '#ctl', '#rideActionRow'],
     info: ['#metrics', '#zoneHud', '.race-hud', '#timeTrialHud', '#trackLapHud', '#windRose', '#climbKmMarker'],
     center: ['#routeStartPrompt', '#worldCircuitHud', '#welcomeToast', '#riderGreeting'],
     route: ['#junctionSign', '#surfaceStatus', '#liveRouteStatus', '#climbEventHud', '#rideGpxMap', '#pacerPanel', '#onlineRidersPanel'],
