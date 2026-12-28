@@ -1,0 +1,23 @@
+name: Probe official Ventoux tile
+on:
+  push:
+    branches:
+      - feature/ventoux-context-build-20261228
+    paths:
+      - '.ventoux-build/probe.py'
+      - '.github/workflows/ventoux-probe.yml'
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python .ventoux-build/probe.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f .ventoux-probe.json
+          git commit -m "Record official terrain endpoint probe"
+          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
