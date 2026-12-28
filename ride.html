@@ -6352,9 +6352,10 @@ if (WORLD_ROUTE) {
     }
     return dressedRoadMaterial.get(finish);
   };
-  // QA-only visual treatment for the two paved expedition forks. Other world
+  // Native-approved visual treatment for the two paved expedition forks. Other world
   // roads, terrain and all existing physical junction/contact data are intact.
-  const apronBlendModule=testTrainerEnabled&&localTestParams?.get('qaExpeditionApronBlend')==='on'?await import('./assets/expedition-apron-texture.mjs'):null;
+  const hasPavedExpeditionApron=worldRouteGraph.segments.some(segment=>['coral-passage','coral-passage-access','fjord-frost','fjord-frost-access'].includes(segment.id)&&streetFanHubs.has(segment.id.replace(/-access$/,'')+'-fork'));
+  const apronBlendModule=hasPavedExpeditionApron&&(!testTrainerEnabled||localTestParams?.get('qaExpeditionApronBlend')!=='off')?await import('./assets/expedition-apron-texture.mjs?v=1'):null;
   const apronPlainMap=apronBlendModule?worldJunctionAsphaltMap.clone():null;
   if(apronPlainMap){apronPlainMap.wrapS=apronPlainMap.wrapT=THREE.RepeatWrapping;apronPlainMap.needsUpdate=true;}
   const apronAccessMaterials=new Set();

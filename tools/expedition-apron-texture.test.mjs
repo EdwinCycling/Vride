@@ -19,3 +19,9 @@ test('shader chain preserves original hooks and uses one world-space blend for d
  installExpeditionApronBlend(material,opt);const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <map_fragment>\n#include <normal_fragment_begin>\n#include <metalnessmap_fragment>\n#include <emissivemap_fragment>'};material.onBeforeCompile(shader,{});
  assert.equal(calls,1);assert.equal(shader.uniforms.existing.value,7);assert.equal(shader.uniforms.uExpApronMap.value,map);assert.equal(shader.uniforms.uExpApronTint,appearance);assert.ok(shader.vertexShader.includes('modelMatrix*vec4(transformed,1.)'));assert.ok(shader.fragmentShader.includes('smoothstep'));assert.ok(shader.fragmentShader.includes('normal=normalize(mix'));assert.ok(material.customProgramCacheKey().includes('old'));
 });
+
+test('current production wiring loads the exact paved pair only with their fan; local diagnostics can only disable',async()=>{
+ const {readFile}=await import('node:fs/promises');const ride=await readFile(new URL('../ride.html',import.meta.url),'utf8'),sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
+ assert.match(ride,/hasPavedExpeditionApron=worldRouteGraph\.segments\.some\(segment=>\['coral-passage','coral-passage-access','fjord-frost','fjord-frost-access'\]\.includes\(segment\.id\)&&streetFanHubs\.has/);
+ assert(ride.includes("hasPavedExpeditionApron&&(!testTrainerEnabled||localTestParams?.get('qaExpeditionApronBlend')!=='off')"));assert(!ride.includes("get('qaExpeditionApronBlend')==='on'"));assert(ride.includes('if(!id||!fan)return material;'));assert(ride.includes('expedition-apron-texture.mjs?v=1')&&sw.includes('/assets/expedition-apron-texture.mjs?v=1'));
+});
