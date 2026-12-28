@@ -1,0 +1,151 @@
+# Vride blauwdruk voor echte routes en landschappen
+
+## Aanvulling uit de Ventoux-proef
+
+- Gebruik voor Franse gebouwen naast OSM-contouren de open [IGN BD TOPO](https://www.data.gouv.fr/datasets/bd-topo-r). De WFS-laag `BDTOPO_V3:batiment` levert onder meer goothoogte, maximale dakhoogte, maaiveldhoogte en gebruik. Bewaar het IGN-objectnummer en de overlapscore. Koppel alleen contouren met voldoende overlap en laat ontbrekende waarden herkenbaar geschat.
+- De Ventoux-koppeling leverde 3.310 overeenkomsten op 4.277 OSM-gebouwen op. Voor 3.278 gebouwen is een IGN-goothoogte beschikbaar. Controleer opvallende gebouwen en adressen afzonderlijk. Overlap bewijst geen correcte gevel of bedrijfsnaam.
+- Gebruik foto-gebaseerde materiaalkaarten met aantoonbare rechten. De proef gebruikt CC0-texturen van [Poly Haven](https://polyhaven.com/) voor kalksteenslag, bosgrond, natuursteen en asfalt. Bewaar de download-URL, licentie en SHA-256 per bestand. Meng dichtbij fijn materiaal met de geogerefereerde orthofoto. Controleer herhaling, kleur, glans en schaal in een rijdende scène.
+- Hergebruik de bestaande Vride-soortenbibliotheek en de volumetrische boomvormen. Plaats bomen volgens het gemapte habitat en varieer de dichtheid, hoogte en vorm. Gebruik een detailniveau dicht bij de rijder en een goedkoper volumetrisch niveau verder weg. Controleer dat beide niveaus op dezelfde plek staan.
+- Leg per gebouw vast welke onderdelen gemeten zijn. Goothoogte en een uit dak- en maaiveldhoogte afgeleide dakstijging leveren geen gemeten dakvorm. Controleer gevels, reclame, terrassen en straatmeubilair met rechtmatig beschikbare referenties. Publiceer geen straatfoto's zonder passende rechten.
+- Geef een beeldscore pas na inspectie van vaste camerastandpunten op de top, in bos, dorpen en op de helling, omhoog en omlaag. Controleer het zichtbare bergreliëf, bronuitlijning, schaduwen en overgang tussen detailniveaus. Test daarna de echte Vride-rit met trainer, routekeuze, klimaat en wereldverbinding.
+- Gebruik voor de verre horizon een afzonderlijk grover hoogteraster. De Ventoux-proef gebruikt naast het 100 m contextgrid een SRTM-grid van 200 m tot circa 95 km rond de routes. Het heeft 96,28% dekking binnen de rechthoek. Laat ontbrekende gebieden leeg en documenteer de hoogtereferentie. Controleer horizon, atmosferische waas en overgangen vanaf de top in meerdere richtingen.
+
+## Doel
+
+De Ventoux-uitwerking is een proef op de afzonderlijke
+[`feature/ventoux-lidar-candidate-20261228`](https://github.com/EdwinCycling/Vride/tree/feature/ventoux-lidar-candidate-20261228).
+De technische tests slagen. De voorlopige beeldbeoordeling is 6/10, onder de
+afgesproken vrijgavegrens van 7. Zie de [studie](ventoux-study.md) voor de
+waarnemingen en de resterende verbeteringen. De routecode wordt pas na een
+nieuwe beeldcontrole geïntegreerd.
+
+Deze werkwijze geldt voor nieuwe bergen, kustwegen, steden en gecombineerde routes. Mont Ventoux is de eerste uitgewerkte toepassing. De gewenste beleving is een herkenbare, vloeiende 3D-rit met het detailniveau dat Edwin aan Panoroad ontleent. De vrijgavegrens van 7 is een menselijke beeldbeoordeling met technische controles. Het streefbeeld is 10. De referentie is [Panoroad](https://bikecontrol.app/blog/bikecontrol-8-4-panoroad-own-terrain/). Gebruik geen beschermde modellen, texturen of beelden van die toepassing.
+
+## 1. Gebied en selectie
+
+- Leg de naam, het land, het gebied, de kaartprojectie en de bronversies vast. Noteer de echte startpunten, toppen, dorpen, kruisingen en toegangswegen.
+- Maak afzonderlijke beklimmingen en afdalingen. Verbind de voetwegen tot gesloten lussen. Leg een meervoudige ronde vast als geordende lijst van gerichte wegdelen.
+- Bewaar de echte wegvolgorde en toegestane rijrichtingen. Controleer eenrichtingsverkeer, toegang, seizoensbeperkingen, bruggen, tunnels en kruisingen op verschillende niveaus.
+- Controleer de route op onderbrekingen, onbedoelde terugkeer, scherpe hoeken en zelfkruisingen. Scheid een herkenbare echte verbinding van een ontworpen virtuele verbinding.
+- Maak elke route vindbaar op naam, land, regio en collectie. Toon het juiste type, de afstand en de beschikbare klimgegevens. Test selectie en starten in beide richtingen.
+
+## 2. Bronnen en rechten
+
+| Gegevens | Voorkeursbron | Controle |
+| --- | --- | --- |
+| Weg en bebouwing | OpenStreetMap, gemeentelijke open data | Datum, tags, geometrie, ODbL en bronvermelding |
+| Hoogte | Nationale LiDAR of ander openbaar terreinmodel | Resolutie, projectie, verticale referentie, dekking, datum en licentie |
+| Verre horizon | Grover openbaar hoogtemodel | Volledige zichtsector, consistent hoogtedatum en naden |
+| Gebouwen | Open contouren, hoogte en dakdata | Herkomst per hoogte, dak en gevel |
+| Beeld | Open orthofoto's en rechtmatig beschikbare straatbeelden | Gebruiksrechten, actualiteit en vereiste attributie |
+| Flora en fauna | Bestaande Vride-bibliotheek en lokale habitatdata | Plaatsing, seizoen, herkomst en visuele schaal |
+
+- Registreer per bron de URL, licentie, datum en controlesom. Bewaar ruwe downloads en werkbestanden buiten Git en buiten de openbare build.
+- Maak onderscheid tussen gemeten gegevens, kaartgegevens, afgeleide gegevens en artistieke interpretaties. Een grondmodel levert geen dak- of boomhoogte.
+- Voor OSM-afgeleide databases gelden ODbL-verplichtingen. Leg vast hoe de benodigde bron of afgeleide database beschikbaar wordt gesteld. Controleer beeldrechten afzonderlijk.
+- Zet geen persoonsgegevens of onnodige gegevens van bezoekers, woningen of voertuigen in de openbare assets.
+
+## 3. Hoogte in kleine batches
+
+1. Bepaal de corridor rond de wegen en de benodigde zichtsectoren. Genereer een lijst van tegels met unieke sleutel, grenzen en officiële downloadverwijzing.
+2. Haal tegels achtereenvolgens op in kleine batches. De Ventoux-downloader gebruikt standaard vijf tegels per batch, een pauze van 15 seconden en één seconde tussen tegels. Verhoog de snelheid alleen als de bron dit toestaat.
+3. Bewaar een tijdelijk bestand tijdens de overdracht. Controleer TIFF-signatuur en lengte, schrijf daarna atomair weg. Leg de SHA-256 en bronverwijzing vast. Sla bestaande geldige tegels over.
+4. Herhaal tijdelijke fouten met begrensde wachttijd. Rapporteer permanente fouten en ontbrekende tegels. Een herstart gebruikt de bestaande bestanden.
+5. Controleer bij import de rasterprojectie, resolutie, grenzen, bandtelling, nodata en controlesommen. Controleer alle wegmonsters. Laat een route met ontbrekende rijhoogte buiten de vrijgave.
+6. Leg dekking per wegdeel, route en zichtsector vast. Controleer naden tussen tegels en hoogteverschillen tussen bronnen. Vermeld iedere aanvulling met grovere data.
+7. Bewaar het gemeten profiel en het vloeiende rijprofiel afzonderlijk. Houd gedeelde knooppunten op dezelfde hoogte. Neem ontbrekende waarden nooit stilzwijgend als nul over.
+
+Voorbeeld vanaf de repositorymap
+
+~~~powershell
+python tools/ventoux/download_lidar.py --plan assets/ventoux-study/tile-plan.json --destination C:\Data\Ventoux\IGN --batch-size 5 --pause 15 --delay 1 --retries 3 --limit 5
+python tools/ventoux/audit_lidar.py --source assets/ventoux-study/source.json --tiles C:\Data\Ventoux\IGN --output C:\Data\Ventoux\audit.json
+~~~
+
+De audit schrijft een nieuw bestand. Kies bij herhaling een nieuwe uitvoernaam. De downloader ondersteunt doorgaan na een onderbreking en meldt mislukte tegels met een foutcode.
+
+## 4. Weg en rijgedrag
+
+Gebruik controleerbare lokale voorbeelden voor bijzondere wegbebording. Bij de Ventoux is de [D974-mijlpaal](https://commons.wikimedia.org/wiki/File:Borne_kilom%C3%A9trique_D974_-_10_km_Sommet.jpg) op basis van het hoogteprofiel bij benadering geplaatst. Leg bron, maker, licentie en onzekerheid vast. Maak de geometrie zelfstandig.
+
+- Gebruik de kaartlijn als horizontale bron. Rond scherpe knikken af met begrensde boogsegmenten en behoud gedeelde aansluitpunten. Controleer de afwijking ten opzichte van de bron.
+- Koppel hoogte aan afstand langs de weg. Controleer profielrichting, afgeleide helling, totale stijging en de aansluiting op het terrein. Bewaar de originele monsters voor controle.
+- Controleer haarspelden op vloeiende raaklijnen, voldoende boogstraal, wegdekbreedte, bermen en verkanting. Controleer kruisingen en hoogteverschillen op niveau.
+- Gebruik de bestaande Vride-klimcategorieën op de werkelijke lengte en het netto hoogteverschil. Toon de afzonderlijke klimvensters en bereken stijging voor de hele lus uit het profiel.
+- Test wind uit alle richtingen langs de lokale rijrichting. Controleer remsignalen voor bochten, aftellen, trainerweerstand, pacers en peloton.
+- Controleer eenrichtingswegen afzonderlijk bij omkeren. Een omgekeerde route krijgt een eigen geldige wegvolgorde als de echte weg daarom vraagt.
+
+## 5. Terrein en beeld
+
+- Gebruik hoog detail dichtbij, middelmatig detail verder weg en een grover model voor de horizon. Laad tegels rond de rijder en verwijder ongebruikte tegels. Meet het geheugengebruik en de laadtijd op desktop en mobiel.
+- Maak het wegdek, de berm, markeringen, muren, vangrails, paaltjes en bebording op schaal. Plaats objecten op de daadwerkelijk getekende terreinmesh.
+- Gebruik landgebruik en hoogte voor de overgang tussen bos, wijngaarden, akkers, struiken, steen en kale top. Hergebruik de Vride-bibliotheek en voeg aantoonbaar ontbrekende modellen toe.
+- Gebruik meerdere boomvormen, leeftijden en dichtheden. Controleer habitat, hoogte, plantafstand en zicht op de weg. Plaats dieren spaarzaam in passende habitats.
+- Gebruik voor dorpen echte contouren en hoogtes waar beschikbaar. Controleer belangrijke gevels, daken, kerken, hotels, restaurants en terrassen afzonderlijk. Leg geschatte details vast.
+- Bouw herkenningspunten in Blender wanneer bestaande modellen onvoldoende zijn. Noteer de bron voor schaal en plaatsing. Controleer alle zijden, afstandsvarianten, materialen en bestandsgrootte.
+- Controleer licht, schaduw, lucht, wolken, verre bergen en zichtlijnen in meerdere richtingen. Gebruik de plaatselijke kleuren en landschapsvormen.
+- Gebruik bij beschikbaarheid gegeorefereerde orthofoto's voor kleuren in het landschap. Laad beeldtegels rond de rijder en meng ze met fijne materialen dichtbij. Controleer uitlijning, kleurverschillen op tegelranden en bronvermelding. Gebruik de foto's niet als vervanging voor gebouwen of bomen in 3D.
+- Voor Frankrijk biedt [IGN BD ORTHO](https://www.data.gouv.fr/datasets/bd-ortho-r) beeld onder Licence Ouverte 2.0. Registreer per tegel de bron, begrenzing en controlesom. Houd ook de opnamedatum of ontbrekende datum bij.
+
+## 6. Wereld en bediening
+
+- Koppel de regio aan een benoemd knooppunt van de wereldgraaf. Leg vast of de verbinding geografisch gemeten of virtueel ontworpen is.
+- Controleer in beide richtingen de aansluiting van positie, hoogte en raaklijn. Voorkom kruisingen met andere wegen op hetzelfde niveau.
+- Controleer de volledige route in de bestaande Vride-rit en de routebibliotheek. Test vrije wereldkeuze, afzonderlijke ritten, lussen, combinaties en opgeslagen route-ID's.
+- Gebruik synthetische gegevens alleen in geautomatiseerde tests. Test dat onvolledige of synthetische data niet als gemeten productiegegevens kunnen worden vrijgegeven.
+- Laat de wereldgrafiek en routekeuze dezelfde stabiele identificaties gebruiken. Test de categorie, landfilter, kaart, profiel en rijrichting.
+
+## 7. Vrijgave en controle
+
+| Controle | Bewijs voor vrijgave |
+| --- | --- |
+| Hoogte | Gevalideerde bron en volledige dekking van alle vrij te geven rijlijnen |
+| Geometrie | Aaneengesloten routes, geldige richtingen, vloeiende bochten en gecontroleerde niveaus |
+| Beeld | Beelden op vaste locaties in beide richtingen, met herkenningspunten en verre horizon |
+| Rijden | Volledige rit, bochtremmen, wind, trainer, pauze en hervatten |
+| Wereld | Selectie en aansluiting in beide richtingen, inclusief lussen en combinaties |
+| Prestaties | Gemeten laadtijd, geheugen en beeldsnelheid op beschikbare apparaten |
+| Rechten | Bronvermelding, licentie, bronaanbod en controle van de openbare build |
+
+De beoordeling 7 vereist een bruikbare complete rit met gecontroleerde gegevens en een aantoonbaar herkenbaar landschap. Leg waargenomen tekortkomingen vast. Beoordeel 8 tot en met 10 aan de hand van de referentiebeelden, nauwkeurigheid en consistentie. Een hogere score vraagt visueel bewijs. De score volgt niet automatisch uit het aantal tegels.
+
+Gebruik de actuele `main` als integratiebasis. Controleer overlappende wijzigingen en houd lokale testdata buiten de build. Verhoog de zichtbare versie eenmaal met `node tools/bump-version.cjs` bij een afgeronde gebruikerswijziging. Test de openbare allowlist en controleer de uiteindelijke GitHub- en Netlify-versie. Noteer commit, versie, brondekking, open punten en beeldbeoordeling in de overdracht.
+
+## Mont Ventoux
+
+Zie [de specifieke studie](ventoux-study.md) voor de drie beklimmingen, dalwegen, tegelinventaris, Blender-model, beperkingen en reproduceerbare tests. Houd de actuele dekking en vrijgavestatus daar bij.
+
+### Geleerde lessen uit de uitvoering
+
+- De 169 officiële MNT-tegels zijn via de hervatbare downloader opgehaald. Bewaar bronhashes, grenzen en de downloadverwijzing per tegel. De ruwe rasters blijven buiten de publieke build.
+- Voor alle 169 tegels is ook BD ORTHO beschikbaar. Gebruik beeldkleuren voor de terreinbasis en aanvullend fijn materiaal voor de weg en de bodem. Controleer tegelranden, opnamedatum en bronvermelding.
+- De MNT-bron heeft 0,5 m resolutie. De afgeleide terreinweergave gebruikt 5 m en het rijprofiel monsters van ongeveer 5 m. Bewaar de ruwe monsters en het afgevlakte rijprofiel. Leg de afleiding bij elke nieuwe regio vast.
+- Het 100 m contextgrid uit Mapzen Terrain Tiles dekt de achtergrond volledig. Houd EGM96 en IGN69 gescheiden zolang er geen gecontroleerde verticale transformatie is. Gebruik de achtergrond nooit voor trainerweerstand of klimcategorieën.
+- De drie klimmen en hun dalwegen delen gerichte wegdelen. De gesloten lussen gebruiken geldige rijrichtingen. De ontworpen wereldverbinding sluit op gedeelde knooppunten aan. Test de richting en positie op beide grenzen.
+- Gebruik voor belangrijke gebouwen een eigen model met gecontroleerde plaatsing. De Ventoux-zender is in Blender uitgewerkt. Maak bij ontbrekende gevel-, dak- of terrasgegevens de gekozen interpretatie zichtbaar in de documentatie.
+- Test nieuwe shaders in een echte WebGL-browser. Controleer consolefouten, beeldtegels, schaduw, herkenningspunten en het uitzicht op vaste locaties. Leg ook vast welke details nog geschat zijn.
+- Hergebruik de Vride-bibliotheek voor bomen en dieren. Test het laden van de nabije detailmodellen nadat tegels binnenkomen. Herbereken de plaatsing bij een verandering van het terrein of de rijpositie.
+- Verifieer de runtime met het manifest voor exacte bestandsgrootten en SHA-256-hashes. Sluit werkmappen en testdata uit van de openbare build. Controleer de echte bronbestanden die de ODbL-vermelding beschikbaar stellen.
+
+### Gebouwen en herkenningspunten
+
+- Koppel de OSM-voetafdruk ruimtelijk aan een onafhankelijke bron voor hoogte en dakvorm. Bewaar bron-ID, overeenkomstscore en de gemeten waarden per gebouw. Gebruik bij ontbrekende waarden een herkenbaar gemarkeerde schatting. Controleer overlappende contouren, bijvoorbeeld een mast boven op een gebouw.
+- Controleer namen en functies van belangrijke plekken met een lokale of officiële bron. Leg de coördinaten naast de voetafdruk. Bij Chalet Reynard ligt de toerismecoördinaat binnen OSM-voetafdruk 83906092. Behandel die koppeling als een gecontroleerde plaatsingsaanwijzing en controleer de gevel apart.
+- Bouw herkenningspunten met eigen geometrie. Voor Bédoin beschrijft de gemeente de twee niveaus, pilasters en kroonlijst van Saint-Pierre. De kapel Sainte-Croix en de observatiepost staan afzonderlijk op de kaart. Gebruik foto’s als referentie onder de toepasselijke gebruiksvoorwaarden. Neem foto’s alleen op wanneer de licentie dat toestaat.
+- Gebruik in woonstraten een afwisseling van pleisterwerk, steen, dakvormen en luiken. Maak winkel- en restaurantfronten, terrassen en straatmeubilair waar de beschikbare kaartgegevens die ondersteunen. Markeer de vorm van ongemeten onderdelen als interpretatie.
+- Houd details ruimtelijk geankerd aan het getoonde terrein. Test zichtlijnen vanaf de rijbaan, plaatsing bij hellingen, gevelrichting, kruisingen en verberging achter andere gebouwen.
+- Vergelijk bekende gebouwen met een rechtmatig beschikbare referentie. De [foto van Chalet Reynard](https://commons.wikimedia.org/wiki/File:2018-05-25_Chalet_Reynard.jpg) laat een brede glazen voorgevel, luifel en terras zien. Gebruik zulke kenmerken bij de eigen 3D-uitwerking en leg de ouderdom van de referentie vast.
+- Bewaar herbruikbare architectuur in een afzonderlijke module en laat de verpakkingscontrole alle benodigde modules en bronnen verifiëren. Test de detailweergave en prestaties op de echte ritpagina.
+
+### Praktische controle van beeldkwaliteit
+
+| Onderdeel | Controle |
+| --- | --- |
+| Landschap | Leg op vaste locaties beide rijrichtingen vast, inclusief bosrand, kale helling en uitzicht. Controleer de horizon en zichtbare tegelovergangen. |
+| Weg | Controleer wegbreedte, boogstraal, markering, vangrails en aansluiting van het wegdek op het terrein. Bekijk ook de afdaling. |
+| Gebouwen | Vergelijk herkenningspunten met de gemapte voetafdruk en bruikbare referenties. Controleer gevels, dak, hoogte en eventuele zwevende objecten. |
+| Natuur | Controleer begroeiing tegen habitat en hoogte. Beoordeel soortvariatie, nabijdetail, schaduwen en rustige overgangen tussen detailniveaus. |
+| Uitvoering | Start de gebouwde site met een testtrainer en controleer de echte ritpagina. Test routekeuze, richting, voortgang, pauze, hervatten en terugkeer naar de wereldroute. |
+| Vrijgave | Noteer de gebruikte beelden, concrete tekortkomingen en de beoordeling. Een score onder 7 blijft buiten de gedeelde route op main. Houd een onafgeronde kandidaat apart. |
+
+Plaatsingsreferenties voor deze uitvoering zijn de [toerismepagina van Chalet Reynard](https://www.provenceguide.com/restaurants/mont-ventoux/restaurant-le-chalet-reynard/provence-4603538-1.html), de [gemeente Bédoin](https://www.bedoin-mont-ventoux.fr/vie-locale/bedoin/sites-et-monuments/leglise-paroissiale-saint-pierre.html) en de [regionale beschrijving van Sainte-Croix](https://www.provenceguide.com/patrimoines-culturels/mont-ventoux/la-chapelle-sainte-croix/provence-4927382-1.html). Leg per volgende regio de gebruikte bron en onzekerheid vast.
