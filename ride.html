@@ -1306,7 +1306,7 @@
 </style>
 <link rel="stylesheet" href="/controls.css">
 <link rel="stylesheet" href="/world-atlas.css?v=12">
-<link rel="stylesheet" href="/assets/route-library.css?v=11">
+<link rel="stylesheet" href="/assets/route-library.css?v=12">
 <script type="importmap">
 { "imports": {
   "three": "/assets/vendor/three/0.160.0/build/three.module.js",
@@ -12387,7 +12387,7 @@ let coastalLibraryMap=null;
 async function getLibraryRoutes() {
   if(libraryRows)return estimatedLibraryRows(libraryRows);
   const [map,data,gardena,trials,gardenaGeometry]=await Promise.all([
-    import('./assets/world-map-graph.js?v=49'), import('./assets/route-library-data.mjs?v=12'),
+    import('./assets/world-map-graph.js?v=49'), import('./assets/route-library-data.mjs?v=13'),
 
     import('./assets/gardena/route-data.mjs'), import('./assets/world-time-trials.js?v=16'), import('./assets/gardena/road-spline.mjs?v=2')
   ]);
@@ -12459,7 +12459,7 @@ function appendPersonalLibraryTrial(trial,graph,data){
 async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
   const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=49'),
-    import('./assets/world-route-geometry.js?v=25'),import('./assets/world-time-trials.js?v=16'),import('./assets/route-library-data.mjs?v=12')]);
+    import('./assets/world-route-geometry.js?v=25'),import('./assets/world-time-trials.js?v=16'),import('./assets/route-library-data.mjs?v=13')]);
   if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);}
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);
@@ -12563,7 +12563,7 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   }
  }
  try {
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=20');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=21');
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getQuickRideDefaults:libraryQuickRideDefaults,
   renderRouteMap:r=>QA_COAST_BOULEVARD&&r.id==='hoek-f1-molenslag-bypass'?coastalLibraryMap:null,

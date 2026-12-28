@@ -87,3 +87,13 @@ test('current metric help strings retain both Dutch and German translations and 
  for(const source of ['Basic shows essential metrics. Advanced and Pro offer more metrics and rolling averages. Choose the values you want in the Metrics tab.','This window smooths power used in calculated metrics. A longer window reduces short fluctuations. Rolling averages are selected separately per metric.']){assert.ok(ride.includes(source));for(const lang of ['nl','de'])assert.ok(locales[lang][source]&&locales[lang][source]!==source,lang+' '+source);}
  assert.ok(ride.includes('i18n.js?v=34')&&sw.includes('/i18n.js?v=34'));assert.ok(dict.includes('/locales.json?v=41')&&sw.includes('/locales.json?v=41'));
 });
+
+
+test('route picker data and country artwork use the same offline cache pins',()=>{
+ const root=path.resolve(__dirname,'..'),route=fs.readFileSync(path.join(root,'ride.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+ const module=fs.readFileSync(path.join(root,'assets/route-library.mjs'),'utf8'),data=fs.readFileSync(path.join(root,'assets/route-library-data.mjs'),'utf8');
+ for(const source of [module,data]){
+  const pin=source.match(/route-countries\.mjs\?v=\d+/)?.[0];assert.ok(pin);assert.ok(sw.includes('/assets/'+pin));
+ }
+ const dataPin=module.match(/route-library-data\.mjs\?v=\d+/)?.[0];assert.ok(dataPin);assert.ok(route.includes('/'+dataPin));assert.ok(sw.includes('/assets/'+dataPin));
+});
