@@ -16,10 +16,10 @@ export const regionalSnowCover=(depth,climate,expedition,segment,submerged)=>
 export function weatherPool(options,id){
  return options.map(([name])=>name).filter(name=>!warmRoute(id)||!/snow/i.test(name));
 }
-export function localWeather(wx,expedition,segment,submerged,climate,profiles,blend,waterAmount){
+export function localWeather(wx,expedition,segment,submerged,climate,profiles,blend,waterAmount,manualSnow=false){
  const warm=warmRoute(expedition)||warmRoute(segment);
  // Suppress snow before the portal blend; keep the original global weather intact.
- if(warm&&wx.snow)wx={...wx,snow:0};
+ if(warm&&!manualSnow&&wx.snow)wx={...wx,snow:0};
  if(submerged||waterAmount>0){
    const water={...profiles.overcast,sun:1.6,sunCol:[.58,.85,.96],hemi:2.5,
     rain:0,hail:0,snow:0,storm:0,fog:.006,fogCol:[.008,.072,.105],

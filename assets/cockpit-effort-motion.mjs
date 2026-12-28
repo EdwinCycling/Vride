@@ -17,7 +17,7 @@ export function isCockpitTelemetryFresh(now, sampleAt, frameSeconds, freshnessMs
 
 export function createCockpitEffortMotion() {
   let short = null, long = null, highFor = 0, lowFor = 0, standing = false;
-  let amount = 0, yaw = 0, brake = 0, phase = 0;
+  let amount = 0, yaw = 0, brake = 0, phase = 0, swayAmount = 0;
   let brakeEntry = null, brakeHold = 0, brakeHud = null;
 
   function step({
@@ -44,20 +44,20 @@ export function createCockpitEffortMotion() {
       if (short === null) short = long = powerWatts;
       short = ease(short, powerWatts, dt, .65);
       long = ease(long, powerWatts, dt, 14);
-      // Enter at the configured threshold zone (Z5) and above. A lower
+      // Enter only above the highest configured zone boundary. A lower
       // exit threshold prevents flicker around the boundary.
-      const enterWatts = powerZoneBounds[3];
+      const enterWatts = powerZoneBounds[5];
       const exitWatts = enterWatts - Math.max(5, enterWatts * .04);
       const pedaling = !cadenceKnown || cadence > 0;
       if (!standing) {
         highFor = short > enterWatts && pedaling ? highFor + dt : 0;
-        if (highFor >= 1.2) {
+        if (highFor >= .45) {
           standing = true;
           lowFor = 0;
         }
       } else {
         lowFor = short < exitWatts || !pedaling ? lowFor + dt : 0;
-        if (lowFor >= 1.2) {
+        if (lowFor >= .65) {
           standing = false;
           highFor = lowFor = 0;
         }
@@ -66,10 +66,10 @@ export function createCockpitEffortMotion() {
 
     let targetAmount = 0;
     if (valid && standing) {
-      const lower = powerZoneBounds[3], upper = powerZoneBounds[5];
-      targetAmount = .72 + .28 * clamp((short - lower) / Math.max(1, upper - lower), 0, 1);
+      const lower = powerZoneBounds[5];
+      targetAmount = .82 + .18 * clamp((short - lower) / Math.max(1, lower * .25), 0, 1);
     }
-    amount = animateCue ? ease(amount, targetAmount, dt, targetAmount > amount ? .35 : .55) : targetAmount;
+    amount = animateCue ? ease(amount, targetAmount, dt, targetAmount > amount ? .65 : .7) : targetAmount;
 
     const c = enabled && Number.isFinite(curvature) ? curvature : 0;
     const a = enabled && Number.isFinite(aheadCurvature) ? aheadCurvature : 0;
@@ -110,7 +110,8 @@ export function createCockpitEffortMotion() {
     // cadence when the trainer supplies no fresh cadence.
     const rpm = cadenceKnown ? cadence : 80;
     if (animateCue) phase = (phase + dt * rpm * 2 * Math.PI / 60) % (2 * Math.PI);
-    const sway = animateCue ? Math.sin(phase) * amount : 0;
+    swayAmount = ease(swayAmount, animateCue && standing && amount >= .94 ? amount : 0, dt, .35);
+    const sway = animateCue ? Math.sin(phase) * swayAmount : 0;
     return {
       standing: valid && standing, amount, shortPower: short, longPower: long,
       positionX: sway * .055, lift: .12 * amount, closer: .085 * amount,

@@ -4,7 +4,7 @@ import {createNativeLoop,createRigidRegionFrame} from './native-loop-region.mjs'
 const src=WORLD_TUESDAY_LOOP.points,xs=src.map(p=>p[0]),zs=src.map(p=>p[2]),cx=(Math.max(...xs)+Math.min(...xs))/2,cz=(Math.max(...zs)+Math.min(...zs))/2;
 const source=src.map(([x,y,z])=>[x-cx,y+WORLD_TUESDAY_LOOP.virtualBaseElevationMeters,z-cz]),road=[];
 for(let i=0;i<source.length-1;i++){const a=source[i],b=source[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/5));for(let j=0;j<n;j++)road.push(a.map((x,k)=>x+(b[k]-x)*j/n));}road.push(source.at(-1));
-export const DEATH_NATIVE=createNativeLoop(THREE,road,{id:'mountain-of-death'}),DEATH_FRAME=createRigidRegionFrame({x:4800,z:-2350});
+export const DEATH_NATIVE=createNativeLoop(THREE,road,{id:'mountain-of-death',horizontalRoundingM:12}),DEATH_FRAME=createRigidRegionFrame({x:4800,z:-2350});
 const L=DEATH_NATIVE.lengthM,B=WORLD_TUESDAY_LOOP.climbs[0].summitMeters,C=13400;
 const p=s=>DEATH_FRAME.toWorld(DEATH_NATIVE.sample(s)),a=p(0),b=p(B),c=p(C),fork={x:4770,z:-1640,y:100},track={x:4752,z:-1056,y:100};
 const atlas=(x,z)=>[860+(x-4752)/13.2,170+(z+1056)/13.2];

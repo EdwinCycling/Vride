@@ -14,8 +14,8 @@ test('warning counts down toward the planned braking point', () => {
   const first = forecastCornerBraking(points, 0, 12);
   const later = forecastCornerBraking(points, 12, 12);
   assert.ok(first.onset > later.onset && later.onset > 0);
-  assert.ok(forecastCornerBraking(points, 60, 12).onset === 0);
-  assert.ok(first.remaining > later.remaining);
+  assert.ok(forecastCornerBraking(points, 75, 12).onset === 0);
+  assert.equal(first.remaining, later.remaining);
 });
 
 test('cue warns, shows actual braking, announces completion and resets on pause', () => {
@@ -23,6 +23,8 @@ test('cue warns, shows actual braking, announces completion and resets on pause'
   const forecast = { onset: 3.2, remaining: 2.4 };
   assert.equal(cue.step({ active: true, forecast, dt: .1 }).phase, 'warning');
   assert.equal(cue.step({ active: true, forecast, deceleration: 1, dt: .1 }).phase, 'braking');
+  const held=cue.step({active:true,forecast:{...forecast,remaining:9},deceleration:1,dt:.1});
+  assert.ok(held.seconds<forecast.remaining);
   assert.equal(cue.step({ active: true, forecast, dt: .1 }).phase, 'braking');
   assert.equal(cue.step({ active: true, forecast, dt: .2 }).phase, 'finished');
   assert.equal(cue.step({ active: false, dt: .1 }), null);

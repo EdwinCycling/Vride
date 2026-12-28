@@ -172,7 +172,11 @@
   #cornerBrakeHud { position:fixed; left:50%; top:20vh; transform:translateX(-50%); z-index:18; pointer-events:none; display:grid; gap:5px; width:min(280px,86vw); padding:12px 16px; border:2px solid #e4a344; border-radius:14px; background:#fff0c9; color:#583600; box-shadow:0 6px 20px #0005; font-weight:750; font-variant-numeric:tabular-nums; }
   #cornerBrakeHud[data-phase=braking] { background:#ffc9c6; border-color:#e66760; color:#721b17; }
   #cornerBrakeHud[data-phase=finished] { background:#d8f4dc; border-color:#6ea97a; color:#174f28; }
-  #cornerBrakeHud .corner-brake-title { font-size:clamp(19px,2.4vw,27px); line-height:1.1; }
+  #cornerBrakeHud { box-sizing:border-box; height:108px; grid-template-rows:30px 24px 5px; align-content:center; }
+#cornerBrakeHud .corner-brake-track[hidden] { display:block; visibility:hidden; }
+#rideDraftBadge { position:fixed; right:14px; top:64px; z-index:18; padding:7px 12px; border-radius:12px; background:#174c43e8; color:#e4fff5; font:650 14px system-ui; font-variant-numeric:tabular-nums; pointer-events:none; }
+#rideDraftBadge[hidden],body.clean #rideDraftBadge { display:none !important; }
+#cornerBrakeHud .corner-brake-title { font-size:clamp(19px,2.4vw,27px); line-height:1.1; }
   #cornerBrakeHud .corner-brake-time { font-size:clamp(14px,1.7vw,19px); }
   #cornerBrakeHud .corner-brake-track { height:5px; overflow:hidden; border-radius:5px; background:#0002; }
   #cornerBrakeHud .corner-brake-track i { display:block; height:100%; width:var(--brake-progress,0%); background:currentColor; border-radius:5px; }
@@ -1366,6 +1370,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="rideDraftBadge" role="status" hidden></div>
 <div id="cornerBrakeHud" aria-live="off" hidden><span class="corner-brake-title"></span><span class="corner-brake-time"></span><span class="corner-brake-track" aria-hidden="true"><i></i></span></div>
 <div id="windStreaks" aria-hidden="true" hidden><i style="left:10%;top:12%;animation-delay:-0.2s"></i><i style="left:32%;top:24%;animation-delay:-0.8s"></i><i style="left:60%;top:36%;animation-delay:-1.2s"></i><i style="left:88%;top:45%;animation-delay:-0.5s"></i><i style="left:21%;top:61%;animation-delay:-1.5s"></i><i style="left:48%;top:75%;animation-delay:-1s"></i><i style="left:77%;top:89%;animation-delay:-0.35s"></i><i class="windStreakExtra" style="left:14%;top:38%;animation-delay:-1.35s"></i><i class="windStreakExtra" style="left:83%;top:17%;animation-delay:-0.65s"></i><i class="windStreakExtra" style="left:68%;top:67%;animation-delay:-1.13s"></i></div>
 <aside id="windRose" hidden aria-live="polite" aria-label="Wind source, strength and riding direction"><div class="wind-rose-dial"><div id="windRoseCardinals" class="wind-rose-cardinals"><span class="wind-cardinal n"><b>N</b></span><span class="wind-cardinal e"><b>E</b></span><span class="wind-cardinal s"><b>S</b></span><span class="wind-cardinal w"><b>W</b></span></div><svg id="windRoseNeedle" viewBox="0 0 82 82" aria-hidden="true"><path d="M41 14 48 42 41 37 34 42Z" fill="#d4f268" stroke="#efffbb" stroke-width="1.2"/></svg><svg id="windRoseHeadingNeedle" viewBox="0 0 82 82" aria-hidden="true"><path d="M41 1 46 10 41 8 36 10Z"/></svg><svg class="wind-rose-hub" viewBox="0 0 82 82" aria-hidden="true"><circle cx="41" cy="41" r="3.2" fill="#fff"/></svg></div><div class="wind-rose-meta"><strong id="windRoseDirection">FROM NORTH</strong><span id="windRoseStrength">Bft 5 · 36 km/h</span><small id="windRoseHeading">RIDING EAST</small><small id="windRoseGust">Gust range</small></div></aside>
@@ -1929,7 +1934,7 @@
   <div><button id="rejectExternal">No external maps</button><button id="allowExternal">Allow maps</button></div>
 </div>
 <div id="ctl">
-  <span id="rideTimeClock" aria-label="Vride Tijd" hidden><svg class="ride-clock-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span data-i18n="Vride Tijd">Vride Tijd</span> <time></time></span>
+  <span id="rideTimeClock" aria-label="Vride Tijd" hidden><svg class="ride-clock-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span data-i18n="Local vRide time">Local vRide time</span> <time></time></span>
   <a class="icsa-home" href="/" aria-label="ICSA Cycling Studio home"><img src="/assets/icsa-logo.svg" alt=""><span>ICSA cycling</span></a>
   <button id="voice" title="Say: rain, mist, overcast, sunny, hide or show">Voice: off</button>
   <button id="course" title="Switch between the invented valley and the real Leckhampton Hill loop">Course</button>
@@ -2169,6 +2174,11 @@ import { createCornerBrakeCue, forecastCornerBraking } from './assets/corner-bra
 import { routeClimate,weatherPool,localWeather,warmRoute,regionalSnowCover } from './assets/route-climate.mjs?v=4';
 import {reefExposure,expeditionLightWeather} from './assets/expedition-surface.mjs?v=1';
 import { WEATHER_OPTIONS, blendWeather, extendWeatherProfiles, showerVariation } from './assets/ride-weather.mjs';
+import {roundHorizontalSamples} from './assets/ride-horizontal-rounding.mjs';
+import {pacerDraftState} from './assets/ride-drafting.mjs';
+import {chooseRideWeather} from './assets/ride-weather-selection.mjs';
+import {createLensPrecipitation} from './assets/ride-lens-precipitation.mjs';
+import {createRoadPuddles} from './assets/ride-road-puddles.mjs';
 import { createRideWeatherEffects } from './assets/ride-weather-effects.mjs';
  import { createRideRenderGuard } from './assets/ride-render-guard.mjs?v=3';
 import { createFjordCircuitView } from './assets/fjord-circuit-view.mjs?v=1';
@@ -2337,7 +2347,7 @@ const DEFAULT_SETTINGS = {
   graphicsDetail: DEFAULT_GRAPHICS_DETAIL,
   worldGraphics: DEFAULT_GRAPHICS_DETAIL >= 60 ? 'quality' : 'performance',
   kit: 'visma-2026', bikeModel: 'madone', bikePaint: 'ruby', sound: false, detail: 'advanced', window: 10, ftp: 220, weight: 75, wheel: 2100, firstName: '',
-  metricsSidebar: false, weather: 'golden', telegrapheRainScenario:null, rideTimeMode: 'standard', liveProfile: 'rolling', lanePosition: 'center', windBeaufort: 1, windDirection: 'headwind', worldWindFrom: 'north',
+  metricsSidebar: false, weather: 'golden', telegrapheRainScenario:null, rideTimeMode: 'virtual', liveProfile: 'rolling', lanePosition: 'center', windBeaufort: 1, windDirection: 'headwind', worldWindFrom: 'north',
   worldRaceFieldSize: 30, worldRacePredictability: 0.5, worldRaceRiderTypeEmphasis: 'balanced', worldRaceDraftingStrength: 1, worldRaceAttackIntensity: 0.5,
   externalConsent: true, elevationCard: true, metrics: ['power', 'avgPower', 'speed', 'cadence', 'heartRate', 'grade', 'elapsed', 'distance'],
   standingMode: 'auto', handlebarCount: 2, handlebarMetrics: ['speed', 'power', 'elevation', 'best1m'],
@@ -2402,8 +2412,7 @@ if (!['headwind', 'cross-left', 'cross-right', 'tailwind', 'random'].includes(se
 if (!['north', 'east', 'south', 'west', 'random'].includes(settings.worldWindFrom)) settings.worldWindFrom = 'north';
 let audio = null;
 let weatherTimer = 0;
-const weatherMenu=WEATHER_OPTIONS.filter(([id])=>!/snow/i.test(id));
-if(/snow/i.test(settings.weather))settings.weather='cycling';
+const weatherMenu=WEATHER_OPTIONS;
 const weatherChoices = weatherMenu.map(([id])=>id);
 const weatherLabel = id => WEATHER_OPTIONS.find(([value])=>value===id)?.[1] ||
   ({random:'Random once',cycling:'Changing every 1-10 min'})[id] || id;
@@ -2414,6 +2423,10 @@ for(const id of ['weatherMode','indoorWeather']){
  }));
 }
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+if(!settings.vrideTimeStartMigrated){
+  if(settings.rideTimeMode==='standard')settings.rideTimeMode='virtual';
+  settings.vrideTimeStartMigrated=true;try{saveSettings();}catch{}
+}
 if (migrateLegacyFpsMetric) saveSettings();
 if (settings.externalConsent == null) { settings.externalConsent = true; try { saveSettings(); } catch {} }
 const SOUND_DEFAULT_MIGRATION_KEY = 'vride-sound-default-off-v1';
@@ -3313,6 +3326,10 @@ const N = simFilletPlan?simFilletPlan.points.length:smoothSourceRibbon?smoothSou
 const P = simFilletPlan?simFilletPlan.points.map(p=>new V3(...p)):smoothSourceRibbon?smoothSourceRibbon.points.map(p=>new V3(...p)):SIM_ROUTE || QA_SELLA || FRANCE_QA || CROIX || PORDOI || HOEK_F1 || BOURG ? ctrl : joined ? joined.points : WORLD_ROUTE
   ? Array.from({ length: N }, (_, i) => { const sample = worldRouteRuntime.sampleAt(LEN * i / (N - 1)); return new V3(sample.x, sample.y, sample.z); })
   : LOOP_ROUTE ? curve.getSpacedPoints(N).slice(0, N) : curve.getSpacedPoints(N - 1);
+if(WORLD_TUESDAY){
+  const rounded=roundHorizontalSamples(P,LEN/N,{radiusM:12});
+  for(let i=0;i<N;i++){P[i].x=rounded[i].x;P[i].z=rounded[i].z;}
+}
 const T = joined ? joined.tangents : P.map((_, i) => new V3().subVectors(P[RIBBON_LOOP ? (i + 1) % N : Math.min(N - 1, i + 1)], P[RIBBON_LOOP ? (i - 1 + N) % N : Math.max(0, i - 1)]).normalize());
 if(SIM_LOOP){const seam=new V3().subVectors(P[1],P[N-2]).normalize();T[0].copy(seam);T[N-1].copy(seam);}
 if (TELEGRAPHE) T[106].subVectors(P[107],P[106]).normalize();
@@ -3915,6 +3932,11 @@ function planPacerLanes() {
     } else rider.holdSpeed = 0;
   }
 }
+function strongestPacerWake(rider,frame){
+  const self={distance:rider.distance,routeS:rider.routeS};
+  const others=frame.filter(p=>p.id!==rider.id).map(p=>({...p,config:{name:p.id}}));
+  return pacerDraftState(others,p=>pacerForwardGap(self,p),rider.lane).factor;
+}
 function updatePacerSimulation(dt, paused) {
   if (!pacerSession.active || !window.icsaActivity) { $('pacerPanel').hidden = true; return; }
   if (!pacerSession.startedMoving) {
@@ -3939,7 +3961,8 @@ function updatePacerSimulation(dt, paused) {
       const v = rider.speed;
       const slope = gradePct > 0 ? gradePct / 100 : gradePct / 200;
       const wind = windComponentsMps(rider.routeS);
-      const aero = aerodynamicDragForceN(v, wind.along, wind.across);
+      const wake=strongestPacerWake(rider,frame);
+      const aero = aerodynamicDragForceN(v, wind.along, wind.across)*wake;
       const mass = Math.max(45, Number(settings.weight) || 75) + 8;
       let acceleration = (rider.power / Math.max(v, 2) - mass * 9.81 * (slope + .004) - aero) / mass;
       const safeSpeed = Math.min(turn.safeSpeed, 15.2);
@@ -8700,7 +8723,6 @@ let visualWx=wx,telegrapheRainAmount=0,telegrapheAuditAt=0;
 const telegrapheBlendedWeather={},simulatedTelegrapheBlendedWeather={};let simulatedTelegrapheRainAmount=0;
 let wxTarget = WEATHER.golden;
 function setWeather(name, instant) {
-  if(warmRoute(expeditionId)&&/snow/i.test(name))name='overcast';
   if (!WEATHER[name]) return;
   wxTarget = WEATHER[name];
   if (instant) Object.assign(wx, JSON.parse(JSON.stringify(wxTarget)));
@@ -8742,7 +8764,7 @@ function stepWeather(dt,elapsed) {
     if(worldOcean)worldOcean.visible=!insideReef;
   }
   const reefAmount=ref?.id==='coral-passage'?reefExposure(ref.ratio*10000):0;
-  visualWx=localWeather(visualWx,expeditionId,ref?.id,insideReef,localClimate,WEATHER,blendWeather,reefAmount);
+  visualWx=localWeather(visualWx,expeditionId,ref?.id,insideReef,localClimate,WEATHER,blendWeather,reefAmount,/snow/i.test(settings.weather));
   const lightEdge=ref&&expeditionIds.has(ref.id)?Math.min(1,Math.max(0,Math.min(ref.ratio,1-ref.ratio)*10000/140)):0;
   visualWx=expeditionLightWeather(visualWx,ref?.id,lightEdge*lightEdge*(3-2*lightEdge));
   sun.intensity = visualWx.sun; sun.color.setRGB(visualWx.sunCol[0], visualWx.sunCol[1], visualWx.sunCol[2], THREE.SRGBColorSpace);
@@ -8780,6 +8802,8 @@ function stepWeather(dt,elapsed) {
   stormDepth=warmRoute(expeditionId)?0:stepSnowCover(stormDepth,elapsed,wx.snow,wx.rain);
   winterDepth.value=regionalSnowCover(stormDepth,localClimate,expeditionId,ref?.id,insideReef);
   weatherFx.update(dt,uTime.value,visualWx,covered,pose.p,pose.t);
+  lensPrecipitation.update(dt,{rain:weatherPrecipitation,snow:uSnow.value});
+  roadPuddles.update(dt,uTime.value,covered?0:visualWx.rain,st.s,sampleRoadContact,{loopLength:LOOP_ROUTE?LEN:0,length:LOOP_ROUTE||WORLD_ROUTE?0:LEN});
   for(const material of riderRoadMaterials){material.roughness=visualWx.rough;material.color.setScalar(visualWx.tint);}     // wet tarmac: darker and glossier
   worldExpApronTint.value=visualWx.tint;worldExpApronRoughness.value=Math.max(.32,visualWx.rough);
   applyWorldAsphaltWeather(worldWeatherAsphaltMaterials,worldAsphaltMoisture,visualWx,worldAsphaltRain);
@@ -8798,7 +8822,7 @@ function applyWeatherMode(mode, instant = false, persist = true) {
   if (mode === 'random' || mode === 'cycling') {
     const previous = wxTarget && Object.keys(WEATHER).find(key => WEATHER[key] === wxTarget);
     const alternatives = names.filter(item => item !== previous);
-    name = (alternatives.length ? alternatives : names)[Math.floor(Math.random() * (alternatives.length || names.length))];
+    name = chooseRideWeather(names,previous);
   }
   if (WEATHER[name]) setWeather(name, instant);
   if (mode === 'cycling') {
@@ -11116,7 +11140,7 @@ function renderWarmupCockpit(){
  if(displayKey!==warmupDisplayedKey){warmupDisplayedKey=displayKey;for(const e of pedalStartPrompt.querySelectorAll('[data-warmup-label]'))e.textContent=tr(e.dataset.warmupLabel);$('warmupRouteName').textContent=free?(worldRouteRuntimeGraph.nodes.find(n=>n.id===worldRouteChoice.startId)?.label||tr('Free ride')):selectedRouteLabel();$('warmupRouteMode').textContent=free?tr('Free ride'):mode==='tt'?tr('Time trial'):unbounded?tr('Unlimited laps'):laps?`${tr('Laps')}: ${laps} · ${tr(mode==='stop'?'Stop after goal':'Continue after goal')}`:tr('Open route');
  $('warmupRouteDetails').hidden=free||incomplete||unbounded;$('warmupRouteDetails').style.display=free||incomplete||unbounded?'none':'grid';pedalStartPrompt.querySelector('[data-warmup-label="Finish if starting now"]').textContent=tr(mode==='continue'?'Target time if starting now':'Finish if starting now');$('warmupDistance').textContent=data.distanceMeters===null?'—':routeDistanceLabel(data.distanceMeters,lang);$('warmupAscent').textContent=warmupMetric(data.ascentMeters,'m',0,lang);$('warmupDuration').textContent=data.estimatedSeconds===null?'—':fmtTime(data.estimatedSeconds);$('warmupPlanNote').textContent=free||unbounded?tr('No fixed target'):incomplete?tr('Source incomplete'):tr('Goal estimate, not guaranteed finish');
  $('warmupClimbPanel').hidden=free||incomplete;const list=$('warmupClimbList');list.replaceChildren();if(!data.climbs.length)list.textContent=tr('No verified climb list');else for(const c of data.climbs){const item=document.createElement('span'),category=document.createElement('i');item.textContent=c.name+' ';category.textContent=`Cat. ${c.category}${c.status==='provisional'?'*':c.status==='virtual'?(lang==='nl'?' (virtueel)':' (virtual)'):''}`;item.append(category);list.append(item);}
- $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(weatherLabel(settings.weather))}${simulatedTelegrapheEnabled?(' · '+(lang==='nl'?'Télégraphe-regenscenario':lang==='de'?'Télégraphe-Regenszenario':'Télégraphe rain preset')):''} · ${tr('Wind')}: ${windRouteSummary({itinerary:WORLD_ROUTE?selectedWorldItinerary():null,free,language:lang,globalText:`${settings.windBeaufort} Bft${settings.windBeaufort?' '+tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''}`})} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(settings.pacersEnabled===false?'Off':'On')}`;
+ $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(weatherLabel(settings.weather))}${simulatedTelegrapheEnabled?(' · '+(lang==='nl'?'Télégraphe-regenscenario':lang==='de'?'Télégraphe-Regenszenario':'Télégraphe rain preset')):''} · ${tr('Wind')}: ${windRouteSummary({itinerary:WORLD_ROUTE?selectedWorldItinerary():null,free,language:lang,globalText:`${settings.windBeaufort} Bft${settings.windBeaufort?' '+tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''}`})} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',noon:'Always daylight (12:00)',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(settings.pacersEnabled===false?'Off':'On')}`;
 
  }
  $('warmupFinish').textContent=formatWarmupFinish(data.estimatedSeconds,Date.now(),lang)??'—';renderOutsideWeather();
@@ -15000,6 +15024,14 @@ let laneOffset = LANE_OFFSETS[settings.lanePosition], targetLaneOffset = laneOff
 const pose = mkPose(), look = new V3(), sunNdc = new V3(), fwd = new V3();
 const playerRoadContact={}, playerRoadAhead={}, playerLeanProbe={}, cameraRoadBehind={}, streamRoadContact={}, cornerRoadContact={};
 let rideCornerOffset = 0, rideCornerPreview = null;
+function updateRideDraftBadge(active,draft,factor){
+  const badge=$('rideDraftBadge'); if(!badge)return;
+  badge.hidden=!active||!(factor<.995);
+  if(badge.hidden)return;
+  const lang=window.ICSA_I18N?.language, title=lang==='nl'?'Slipstream':lang==='de'?'Windschatten':'Drafting';
+  const gap=draft?.gapMeters, text=title+' · '+Math.round((1-factor)*100)+'% '+(lang==='nl'?'minder luchtweerstand':lang==='de'?'weniger Luftwiderstand':'less drag')+(Number.isFinite(gap)?' · '+gap.toFixed(1)+' m':'');
+  if(badge.textContent!==text)badge.textContent=text;
+}
 const cornerBrakeCue = createCornerBrakeCue();
 const sharedCornerLimit = createSharedCornerLimit(rideCornerPoint);
 function rideCornerPoint(meters) {
@@ -15714,7 +15746,10 @@ function tick() {
   const raceGradeRatio = rollingGradePercent / 100;
   updateWorldRaceSimulation(dt, paused, raceGradeRatio);
   const v = st.v, wind = windComponentsMps();
-  const playerDraftFactor = worldRaceSimulation && worldRaceStarted ? worldRaceSimulation.playerDraftFactor : 1;
+  const pacerDraft=pacerSession.active?pacerDraftState(pacerSession.riders,r=>pacerForwardGap({distance:st.dist,routeS:st.s},r),laneOffset+rideCornerOffset):null;
+  const playerDraftFactor = worldRaceSimulation && worldRaceStarted ? worldRaceSimulation.playerDraftFactor : (pacerDraft?.factor??1);
+  updateRideDraftBadge(bikeAdvancingDraft(),worldRaceStarted?worldRaceSimulation?.playerDraft:pacerDraft,playerDraftFactor);
+  function bikeAdvancingDraft(){return !!bike.dev&&!!window.icsaActivity&&!paused;}
   const rollingCrr = WORLD_ROUTE && isWorldSand(worldRouteRuntime.getState().position) ? SURFACES[10].crr : SURFACES[0].crr;
   const bikeAdvancing = !!bike.dev && !!window.icsaActivity && !paused;
   st.v = rideSpeedStep({speed:v,power:st.power,gradePercent:rollingGradePercent,
@@ -15989,7 +16024,7 @@ function tick() {
   rays.uniforms.uSunUv.value.set(sunNdc.x * 0.5 + 0.5, sunNdc.y * 0.5 + 0.5);
   rays.uniforms.uAmt.value = (WORLD_ROUTE ? 0.16 : 0.25) * visualWx.rays * activeGraphicsProfile.raysScale * smooth(0.1, 0.6, camera.getWorldDirection(fwd).dot(sunDir));
   lens.uniforms.uSpeed.value = Math.min(1, st.v / 22);
-  lens.uniforms.uTime.value = uTime.value; lens.uniforms.uRain.value = weatherPrecipitation; lens.uniforms.uPaint.value = visualWx.paint;
+  lens.uniforms.uTime.value = uTime.value; lens.uniforms.uRain.value = 0; lens.uniforms.uPaint.value = visualWx.paint;
   }
   if (audio) {
     const t = audio.ac.currentTime;
@@ -16093,6 +16128,8 @@ function tick() {
 }
 const rideTimeFx=createRideTimeScene(THREE,{scene,camera,sky,dome,sun,sunDir,hemi,renderer,readout:$('rideTimeClock')});
 const weatherFx=createRideWeatherEffects(THREE,scene,uPx);
+const lensPrecipitation=createLensPrecipitation(document);
+const roadPuddles=createRoadPuddles(THREE,scene);
 const rideRenderGuard=createRideRenderGuard(THREE,renderer,scene,camera,{renderDirect:()=>{if(SIM_ROUTE && real?.terrainOriginEPSG2154) renderDirectWithDisplayFog(THREE,renderer,scene,camera);else renderer.render(scene,camera);}});
 
 const stelvioWeatherStation=WORLD_ROUTE?mountWeatherStation(THREE,scene,worldRouteSamples,meshH,nearRoad):null;

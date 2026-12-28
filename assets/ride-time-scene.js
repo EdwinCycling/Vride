@@ -63,6 +63,8 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   mode=normalizeRideTime(mode);
   const dt=lastFrame===null?1:Math.max(0,Math.min(.25,(renderAt-lastFrame)/1000));lastFrame=renderAt;
   const mix=1-Math.exp(-dt/2.5);
+  const labelEl=readout.querySelector('[data-i18n]');
+  if(labelEl?.dataset){const key=mode==='virtual'?'Local vRide time':'Local time';if(labelEl.dataset.i18n!==key){labelEl.dataset.i18n=key;labelEl.textContent=globalThis.ICSA_I18N?.t(key)||key;}}
   const fogLamp=Math.max(0,Math.min(1,((weather.fog??0)-.003)/.012));
   function positionLamp(level,dark=false){
    lamp.intensity=level>.02?(dark?540:390)*level:0;
@@ -73,10 +75,11 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   }
   stars.position.copy(camera.position);
   if(mode==='standard'&&oldMode==='standard'){
-   stars.material.uniforms.opacity.value=(weather.stars||0)*(1-weather.dome*.6);
+   const solarNight=skyBlend(approximateSky(rideSkyClock('real',elapsed,now,routeSkyLocation(route)),routeSkyLocation(route)).sun.altitude).night;
+   stars.material.uniforms.opacity.value=(weather.stars||0)*solarNight*(1-weather.dome*.6);
    stars.visible=stars.material.uniforms.opacity.value>.01;
-   meteors.update(renderAt,Math.max(stars.material.uniforms.opacity.value,(weather.stars||0)*.7),camera);
-   moon.visible=(weather.stars||0)>.05;
+   meteors.update(renderAt,stars.material.uniforms.opacity.value,camera);
+   moon.visible=stars.material.uniforms.opacity.value>.05;
    if(moon.visible){
     // The starry weather preset keeps a visible moon in the forward sky.
     moonDirection.set(.28,.40,-1).normalize().applyQuaternion(camera.quaternion);
@@ -121,7 +124,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   skyUniforms.uA.value=Math.max(skyUniforms.uA.value,blend.night*.997,warmth*.55);
   skyUniforms.uPaint.value=0;
   renderer.toneMappingExposure=weather.expo*(1-(dark?.57:.45)*blend.night);
-  stars.material.uniforms.opacity.value=Math.max(blend.night,weather.stars||0)*(1-weather.dome*.72);
+  stars.material.uniforms.opacity.value=blend.night*(1-weather.dome*.72);
   stars.visible=stars.material.uniforms.opacity.value>.01;
   meteors.update(renderAt,Math.max(stars.material.uniforms.opacity.value,(weather.stars||0)*.7),camera);
   moon.visible=b.moon.altitude>2&&blend.night>.03&&weather.dome<.76;

@@ -4,8 +4,8 @@ import { rideSkyClock, routeSkyLocation, approximateSky, skyBlend, formatRideClo
 const loc=routeSkyLocation('stelvio-ai-climb'), at=Date.UTC(2026,2,20,11);
 test('standard leaves existing environment alone; one simulated hour is a day',()=>{
  assert.equal(rideSkyClock('standard',0,at,loc),null);
- assert.deepEqual([0,900,1800,2700,3600].map(t=>formatRideClock(rideSkyClock('virtual',t,at,loc))),['12:00','18:00','00:00','06:00','12:00']);
- assert.equal(formatRideClock(rideSkyClock('virtual',-1,at,loc)),'12:00');
+ assert.deepEqual([0,900,1800,2700,3600].map(t=>formatRideClock(rideSkyClock('virtual',t,at,loc))),['15:00','21:00','03:00','09:00','15:00']);
+ assert.equal(formatRideClock(rideSkyClock('virtual',-1,at,loc)),'15:00');
 });
 test('local clock uses region and daylight savings',()=>{
  assert.equal(formatRideClock(rideSkyClock('real',0,at,loc)),'12:00');
@@ -14,7 +14,7 @@ test('local clock uses region and daylight savings',()=>{
 });
 test('celestial position and light level vary through noon, dusk, night and dawn',()=>{
  const alt=t=>approximateSky(rideSkyClock('virtual',t,at,loc),loc);
- const a=[0,900,1800,2700,3600].map(alt);
+ const a=[(12-15+24)*150,(18-15)*150,(0-15+24)*150,(6-15+24)*150,(12-15+24)*150].map(alt);
  assert.ok(a[0].sun.altitude>45&&a[2].sun.altitude<-18);
  assert.ok(a[1].sun.altitude>15&&a[3].sun.altitude<5);
  assert.ok(a.every(x=>Number.isFinite(x.moon.azimuth)&&x.moon.phase>=0&&x.moon.phase<=1));
@@ -24,7 +24,7 @@ test('celestial position and light level vary through noon, dusk, night and dawn
 });
 
 test('virtual time follows early May in the Netherlands on every route',()=>{
- const sky=(hour,region=loc)=>approximateSky(rideSkyClock('virtual',(hour-12+24)%24*150,at,region),region).sun;
+ const sky=(hour,region=loc)=>approximateSky(rideSkyClock('virtual',(hour-15+24)%24*150,at,region),region).sun;
  assert.deepEqual(sky(6.2),sky(6.2,routeSkyLocation('sahara')));
  assert.ok(Math.abs(sky(6+13/60).altitude+.833)<.3);
  assert.ok(Math.abs(sky(21+7/60).altitude+.833)<.3);
@@ -32,7 +32,7 @@ test('virtual time follows early May in the Netherlands on every route',()=>{
  assert.equal(solarPhase(sky(5.5)),'dawn');
  assert.equal(solarPhase(sky(12)),'day');
  assert.equal(solarPhase(sky(21.5)),'dusk');
- assert.equal(rideSkyClock('virtual',0,at,loc).utc,Date.UTC(2026,4,1,10));
+ assert.equal(rideSkyClock('virtual',0,at,loc).utc,Date.UTC(2026,4,1,13));
 });
 
 test('Dark Night is fixed across regions, dates and elapsed time and has no clock',()=>{

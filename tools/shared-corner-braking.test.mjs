@@ -14,7 +14,7 @@ test('shared limit anticipates a bend and releases on a straight', () => {
   assert.ok(limit(40) > limit(90));
   assert.equal(createSharedCornerLimit(s => ({ x: s, z: 0 }))(0), Infinity);
   const next = trimRideCornerSpeed(15, limit(90), .05, 0);
-  assert.ok(next < 15 && next >= 15 - 2.6 * .05);
+  assert.ok(next < 15 && next >= 15 - 4 * .05);
 });
 
 test('race AI brakes for the corner while the external player stays authoritative', () => {

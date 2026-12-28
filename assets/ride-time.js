@@ -29,7 +29,7 @@ export function rideSkyClock(mode,elapsed,now,loc){
  if(mode==='noon')return {mode,hours:12,utc:virtualMidnight+12*3600000,timezone:virtualSkyLocation.timezone};
  now=Number.isFinite(now)?now:Date.now();
  if(mode==='real')return {mode,utc:now,timezone:loc.timezone};
- const s=Math.max(0,Number(elapsed)||0),h=(12+s/150)%24;
+ const s=Math.max(0,Number(elapsed)||0),h=(15+s/150)%24;
  // One virtual hour lasts 150 seconds. Repeat the same season at midnight.
  return {mode,hours:h,utc:virtualMidnight+h*3600000,timezone:virtualSkyLocation.timezone};
 }

@@ -80,7 +80,7 @@ test('route contact and scenery corrections are cached',()=>{
 
 test('ride weather report dependencies are available offline',()=>{
  const root=path.resolve(__dirname,'..'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
- for(const asset of ['ride-weather-report.mjs','ride-weather-report-ui.mjs','ride-weather-report.css','strava-place-weather.mjs']){assert.ok(sw.includes('/assets/'+asset),asset);assert.ok(fs.existsSync(path.join(root,'assets',asset)),asset);}
+ for(const asset of ['ride-horizontal-rounding.mjs','ride-drafting.mjs','ride-weather-selection.mjs','ride-lens-precipitation.mjs','ride-road-puddles.mjs','ride-weather-report.mjs','ride-weather-report-ui.mjs','ride-weather-report.css','strava-place-weather.mjs']){assert.ok(sw.includes('/assets/'+asset),asset);assert.ok(fs.existsSync(path.join(root,'assets',asset)),asset);}
 });
 
 test('current metric help strings retain both Dutch and German translations and fresh cache keys',()=>{
@@ -101,7 +101,7 @@ test('route picker data and country artwork use the same offline cache pins',()=
 
 test('current planned total-distance helper and selector dependency pins match the offline shell',()=>{
  const root=path.resolve(__dirname,'..'),ride=fs.readFileSync(path.join(root,'ride.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),library=fs.readFileSync(path.join(root,'assets/route-library.mjs'),'utf8'),data=fs.readFileSync(path.join(root,'assets/route-library-data.mjs'),'utf8');
- for(const [source,key] of [[ride,'route-distance-format.mjs?v=1'],[library,'route-distance-format.mjs?v=1'],[library,'route-editorial.mjs?v=1'],[library,'route-countries.mjs?v=5'],[data,'route-countries.mjs?v=5'],[ride,'route-library.mjs?v=29'],[ride,'route-library-data.mjs?v=18'],[library,'route-library-data.mjs?v=18']])assert.ok(source.includes(key)&&sw.includes('/assets/'+key),key);
+ for(const [source,key] of [[ride,'route-distance-format.mjs?v=1'],[library,'route-distance-format.mjs?v=1'],[library,'route-editorial.mjs?v=1'],[library,'route-countries.mjs?v=5'],[data,'route-countries.mjs?v=5'],[ride,'route-library.mjs?v=30'],[ride,'route-library-data.mjs?v=18'],[library,'route-library-data.mjs?v=18']])assert.ok(source.includes(key)&&sw.includes('/assets/'+key),key);
 });
 
  test('approved Borderlands boundary uses only its explicit edge and no Christmas scene',()=>{

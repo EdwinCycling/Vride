@@ -8,7 +8,7 @@ export function blendWeather(a,b,t){
 }
 export const WEATHER_OPTIONS=Object.freeze([
  ['golden','Sunny'],['overcast','Overcast'],['drizzle','Drizzle'],['lightRain','Light rain'],
- ['rain','Heavy rain'],['storm','Thunderstorm'],['lightHail','Light hail'],['hail','Hail'],
+ ['moderateRain','Steady rain'],['rain','Heavy rain'],['storm','Thunderstorm'],['lightHail','Light hail'],['hail','Hail'],
  ['heavyHail','Heavy hail'],['lightSnow','Light snow'],['snow','Snow'],['heavySnow','Heavy snow'],
  ['mist','Mist'],['cloudRide','Inside a cloud'],['starry','Starry night']
 ]);
@@ -18,6 +18,7 @@ export function extendWeatherProfiles(w){
  const sun=w.golden,cloud=w.overcast,rain=w.rain;
  w.drizzle=mix(cloud,rain,.28,{rain:.18});
  w.lightRain=mix(cloud,rain,.57,{rain:.52});
+ w.moderateRain=mix(cloud,rain,.78,{rain:.76});
  w.storm=mix(rain,cloud,.08,{rain:1,storm:1,expo:rain.expo*.72,hemi:rain.hemi*.78,
   ground:rain.ground*.83,domeH:rain.domeH.map(v=>v*.68),domeZ:rain.domeZ.map(v=>v*.65)});
  w.lightHail=mix(cloud,rain,.34,{hail:.25});
@@ -28,8 +29,7 @@ export function extendWeatherProfiles(w){
  w.snow=mix(cloud,snow,.8,{snow:.65});
  w.heavySnow=mix(w.snow,rain,.35,{snow:1,rain:0,expo:snow.expo*.78,ground:.9});
  w.cloudRide=mix(w.mist,cloud,.42,{fog:.022,dome:1,cloud:1,rays:0,hemi:4,expo:.48});
- w.starry=mix(sun,cloud,0,{sun:0.1,hemi:2.2,fog:.0006,dome:1,cloud:0,mote:0,rays:0,
-  paint:0,stars:1,expo:.4,domeH:[.025,.045,.095],domeZ:[.006,.012,.035]});
+ w.starry={...sun,stars:1,cloud:0,mote:0,rays:0,paint:0};
  return w;
 }
 // Showers vary slowly during a ride, avoiding frame-to-frame flicker.

@@ -3,20 +3,22 @@
 // current 2-D world sampler. All coordinates remain metres.
 import {createStandaloneGradeSampler} from './ride-load-transition.js?v=2';
 import {smoothStationGrade} from './bounded-source-ribbon.mjs';
+import {roundHorizontalSamples} from './ride-horizontal-rounding.mjs';
 const wrap=(s,l)=>((s%l)+l)%l;
 const clamp=(s,a,b)=>Math.max(a,Math.min(b,s));
 export function nativeValleyControls(){
  return Array.from({length:22},(_,i)=>{const a=i/22*Math.PI*2,r=430+110*Math.sin(a*3+.6)+60*Math.sin(a*5+2.1);return [Math.cos(a)*r,40+16*Math.sin(a*2+1)+4*Math.sin(a*5),Math.sin(a)*r]});
 }
-export function createNativeLoop(THREE,controls,{id,startStationM=0}={}){
+export function createNativeLoop(THREE,controls,{id,startStationM=0,horizontalRoundingM=0}={}){
  if(!id||!Array.isArray(controls)||controls.length<3||controls.some(p=>!Array.isArray(p)||p.length!==3||p.some(x=>!Number.isFinite(x))))throw new TypeError('Invalid native route controls');
  const nativeControls=controls.map(p=>[...p]);
  // This is the original ride.html recipe, including its 3-D arc-length grid.
  const curve=new THREE.CatmullRomCurve3(nativeControls.map(p=>new THREE.Vector3(...p)),true,'centripetal');
  curve.arcLengthDivisions=Math.max(4000,nativeControls.length*12);
- const lengthM=curve.getLength(),n=Math.max(2,Math.floor(lengthM/1.5)),samples=curve.getSpacedPoints(n).slice(0,n);
+ const lengthM=curve.getLength(),n=Math.max(2,Math.floor(lengthM/1.5)),rawSamples=curve.getSpacedPoints(n).slice(0,n);
+ const samples=horizontalRoundingM>0?roundHorizontalSamples(rawSamples,lengthM/n,{radiusM:horizontalRoundingM}).map(p=>new THREE.Vector3(p.x,p.y,p.z)):rawSamples;
  const tangents=samples.map((_,i)=>samples[(i+1)%n].clone().sub(samples[(i-1+n)%n]).normalize());
- const sourceGrade=smoothStationGrade(createStandaloneGradeSampler(samples,lengthM,{loop:true}),{lengthM,loop:true,windowM:24,gridM:3});
+ const sourceGrade=smoothStationGrade(createStandaloneGradeSampler(rawSamples,lengthM,{loop:true}),{lengthM,loop:true,windowM:24,gridM:3});
  const anchor=wrap(startStationM,lengthM),station=(d,dir)=>wrap(anchor+wrap(dir==='reverse'?-d:d,lengthM),lengthM);
  const sample=(d,dir='forward')=>{
   const s=station(d,dir),f=s/lengthM*n,i=Math.floor(f),p=samples[i].clone().lerp(samples[(i+1)%n],f-i),t=tangents[i].clone().lerp(tangents[(i+1)%n],f-i).normalize();
