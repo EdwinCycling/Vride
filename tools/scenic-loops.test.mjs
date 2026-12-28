@@ -13,18 +13,18 @@ import {WORLD_ATLAS_OVERVIEW,worldAtlasRouteView,panWorldAtlas} from '../assets/
 const sceneIds=new Set(SCENIC_LOOP_GRAPH.segments.map(e=>e.id));
 const geometry=buildWorldRouteGeometry(WORLD_MAP_GRAPH);
 const byId=new Map(geometry.segments.map(e=>[e.id,e]));
-test('eight independent, country-neutral loops are 20–40 km and connected',()=>{
+test('eight independent, country-tagged loops are 20–40 km and connected',()=>{
  assert.equal(SCENIC_LOOPS.length,8);
  for(const s of SCENIC_LOOPS){
   const circuit=WORLD_CIRCUITS.find(c=>c.id==='scenicloop-'+s.id);
   const c=compileWorldCircuit(WORLD_MAP_GRAPH,circuit,{includeProfileLegs:true});
   assert(c.closed);assert(c.distanceMeters>=20000&&c.distanceMeters<=40000,circuit.id);
-  assert.deepEqual(worldRouteCountries(c.profileLegs),[]);
+  assert.deepEqual(worldRouteCountries(c.profileLegs),[{snowridge:'CH',mirage:'US',redstone:'US',neon:'JP',crown:'GB',sakura:'JP',azure:'ID',arches:'US'}[s.id]]);
   assert.equal(c.legs.length,4);
  }
  for(const circuit of SCENIC_LOOP_GRAPH.circuits){
   const c=compileWorldCircuit(WORLD_MAP_GRAPH,circuit);
-  assert(c.closed&&c.distanceMeters>=20000&&c.distanceMeters<=40000,circuit.id);
+  assert(c.closed&&c.distanceMeters>=20000&&c.distanceMeters<=(circuit.extended?60000:40000),circuit.id);
  }
 });
 test('authored geometry has continuous endpoints, smooth bends and realistic grades',()=>{

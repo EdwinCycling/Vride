@@ -1,10 +1,14 @@
 // Countries describe the route's geographic reference. Virtual roads without
 // a geographic reference remain unassigned.
 export const ROUTE_COUNTRIES=Object.freeze({
- NL:'Nederland',BE:'België',FR:'Frankrijk',IT:'Italië',GB:'Verenigd Koninkrijk',BR:'Brazilië',NO:'Noorwegen',CY:'Cyprus',AT:'Oostenrijk',LY:'Libië',ES:'Spanje'
+ NL:'Nederland',BE:'België',FR:'Frankrijk',IT:'Italië',GB:'Verenigd Koninkrijk',BR:'Brazilië',NO:'Noorwegen',CY:'Cyprus',AT:'Oostenrijk',LY:'Libië',ES:'Spanje',CH:'Zwitserland',US:'Verenigde Staten',JP:'Japan',ID:'Indonesië'
 });
 const packages={coast:'NL',france:'FR',sellaronda:'IT'};
+// The scenic regions are fictional landscapes inspired by these countries.
+// Connecting roads stay neutral so a mixed ride lists only the places visited.
+const scenicCountries={snowridge:'CH',mirage:'US',redstone:'US',neon:'JP',crown:'GB',sakura:'JP',azure:'ID',arches:'US'};
 const edgeCountries=[
+ ...Object.entries(scenicCountries).map(([id,code])=>[new RegExp('^scenicloop-'+id+'(?:-|$)'),code]),
  [/^pine-hollow-mtb$/,'AT'],[/^sahara-dunes$/,'LY'],[/^windy-canyon$/,'ES'],[/^track-loop$/,'NL'],[/^coral-passage$/,'CY'],[/^emerald-canopy$/,'BR'],[/^fjord-frost$/,'NO'],
  [/^(leuven|tuesday-flanders|flanders-)/,'BE'],
  [/^(pienza-|.*-pienza-|.*-pienza$|border-pienza-|border-start-outbound-to-pienza|border-return-north-branch)/,'IT'],
@@ -34,6 +38,10 @@ export function matchesRouteCountry(route,code){
  return !code||(code==='unassigned'?countries.length===0:countries.includes(code));
 }
 const flags={
+ CH:'<path fill="#d52b1e" d="M0 0h30v21H0z"/><path fill="white" d="M13 4h4v5h5v4h-5v5h-4v-5H8V9h5z"/>',
+ JP:'<path fill="white" d="M0 0h30v21H0z"/><circle fill="#bc002d" cx="15" cy="10.5" r="6.3"/>',
+ ID:'<path fill="#ce1126" d="M0 0h30v10.5H0z"/><path fill="white" d="M0 10.5h30V21H0z"/>',
+ US:'<path fill="white" d="M0 0h30v21H0z"/><path stroke="#b22234" stroke-width="1.62" d="M0 .81h30M0 4.04h30M0 7.27h30M0 10.5h30M0 13.73h30M0 16.96h30M0 20.19h30"/><path fill="#3c3b6e" d="M0 0h12v11.3H0z"/><path fill="white" d="M2 2h1v1H2zm3 0h1v1H5zm3 0h1v1H8zM3.5 4h1v1h-1zm3 0h1v1h-1zm3 0h1v1h-1zM2 6h1v1H2zm3 0h1v1H5zm3 0h1v1H8zM3.5 8h1v1h-1zm3 0h1v1h-1zm3 0h1v1h-1z"/>',
  AT:'<path fill="#ed2939" d="M0 0h30v21H0z"/><path fill="white" d="M0 7h30v7H0z"/>',
  LY:'<path fill="#e70013" d="M0 0h30v21H0z"/><path fill="#000" d="M0 5.25h30v10.5H0z"/><path fill="#239e46" d="M0 15.75h30V21H0z"/><path fill="#fff" d="M16 7a3.5 3.5 0 1 0 0 7 3 3 0 1 1 0-7zM18.5 8.5l.5 1.5h1.6l-1.3.9.5 1.5-1.3-.9-1.3.9.5-1.5-1.3-.9H18z"/>',
  ES:'<path fill="#aa151b" d="M0 0h30v21H0z"/><path fill="#f1bf00" d="M0 5.25h30v10.5H0z"/><path fill="#aa151b" d="M7 9h4v4l-2 1-2-1zM7 8h4v1H7z"/>',

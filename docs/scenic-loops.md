@@ -1,29 +1,38 @@
 # Nieuwe landschapsrondes
 
-Acht oorspronkelijke landschappen delen één wegennet. De rondes hebben vloeiende bochten, een eigen hoogteprofiel en een herkenbare aankleding. Acht gecombineerde rondes gebruiken de verbindingswegen of de verhoogde bruggen. Er zijn bewust nog geen landen toegewezen.
+Acht oorspronkelijke landschappen delen één wegennet. De rondes hebben vloeiende bochten, een eigen hoogteprofiel en een herkenbare aankleding. Twaalf combinaties gebruiken verbindingswegen of verhoogde bruggen. De landen volgen de goedgekeurde landschapsreferenties. De collectie heet Swift landscapes.
 
 ## Rondes en hoogtemeters
 
 De afstanden zijn afgerond op hele kilometers. De klimmeters zijn berekend uit de hoogteprofielen van het wegennet.
 
-| Ronde | Type | Afstand | Klimmeters | Steilste profieldeel |
-|---|---|---:|---:|---:|
-| Snowridge Village | Bergen | 22 km | 538 m | 15% |
-| Mirage Springs | Woestijn | 21 km | 70 m | 2% |
-| Redstone Narrows | Heuvels | 22 km | 272 m | 7% |
-| Neon District | Stad | 21 km | 27 m | 1% |
-| Crown River | Stad | 22 km | 30 m | 1% |
-| Sakura Castle Gardens | Heuvels | 21 km | 169 m | 4% |
-| Azure Volcano Coast | Vlak / kust | 22 km | 20 m | 0% |
-| Sandstone Arches | Woestijn | 22 km | 69 m | 1% |
-| Crown River Â· brugronde | Combinatie | 20 km | 36 m | 10% |
-| Azure Volcano Coast Â· brugronde | Combinatie | 20 km | 27 m | 10% |
-| Snowridge Village & Mirage Springs | Combinatie | 40 km | 687 m | 15% |
-| Redstone Narrows & Neon District | Combinatie | 40 km | 176 m | 7% |
-| Sakura Castle Gardens & Azure Volcano Coast | Combinatie | 40 km | 226 m | 4% |
-| Azure Volcano Coast & Sandstone Arches | Combinatie | 40 km | 72 m | 1% |
-| Snowridge Village & Crown River | Combinatie | 38 km | 742 m | 16% |
-| Neon District & Sandstone Arches | Combinatie | 37 km | 50 m | 1% |
+| Ronde | Type | Afstand | Klimmeters |
+|---|---|---:|---:|
+| Snowridge Village | Bergen | 22 km | 538 m |
+| Mirage Springs | Woestijn | 21 km | 70 m |
+| Redstone Narrows | Heuvels | 22 km | 272 m |
+| Neon District | Stad | 21 km | 27 m |
+| Crown River | Stad | 22 km | 30 m |
+| Sakura Castle Gardens | Heuvels | 21 km | 169 m |
+| Azure Volcano Coast | Vlak / kust | 22 km | 20 m |
+| Sandstone Arches | Woestijn | 22 km | 69 m |
+
+### Combinaties
+
+| Ronde | Categorie | Afstand | Klimmeters |
+|---|---|---:|---:|
+| Leckhampton & Snowridge Village | Bestaande route + landschap | 35 km | 872 m |
+| Leckhampton, Snowridge & Mirage Springs · lange combinatie | Bestaande route + twee landschappen, lang | 53 km | 1021 m |
+| Crown River · brugronde | Brugronde | 20 km | 36 m |
+| Azure Volcano Coast · brugronde | Brugronde | 20 km | 27 m |
+| Snowridge Village & Mirage Springs | Twee landschappen | 40 km | 687 m |
+| Mirage Springs & Redstone Narrows | Twee landschappen | 40 km | 223 m |
+| Redstone Narrows & Neon District | Twee landschappen | 40 km | 176 m |
+| Crown River & Sakura Castle Gardens | Twee landschappen | 40 km | 223 m |
+| Sakura Castle Gardens & Azure Volcano Coast | Twee landschappen | 40 km | 226 m |
+| Azure Volcano Coast & Sandstone Arches | Twee landschappen | 40 km | 72 m |
+| Snowridge Village & Crown River | Twee landschappen | 38 km | 742 m |
+| Neon District & Sandstone Arches | Twee landschappen | 37 km | 50 m |
 
 ## Uitvoering
 
@@ -55,3 +64,11 @@ De zes nieuwe straatgevels zijn met Blender opgebouwd. Op korte afstand tonen ze
     blender -b --python tools/grow-flora.py -- --understory-only
     blender -b --python tools/build-scenic-streets.py -- assets/scenic-loops
     node --test tools/scenic-foreground.test.mjs
+
+## Swift landscapes
+
+De landschappen gebruiken Zwitserland (Snowridge), de Verenigde Staten (Mirage, Redstone en Arches), Japan (Neon en Sakura), het Verenigd Koninkrijk (Crown) en Indonesië (Azure) als inspiratie. Combinaties tonen alle bezochte landen. Verbindingswegen voegen geen land toe.
+
+De collectie bevat ook de aangrenzende landschapscombinaties en combinaties met Leckhampton. De langere combinatie met Mirage is ongeveer 53 km. De acht afzonderlijke rondes blijven 21–22 km. De verhoogde aansluiting bij Snowridge kruist bestaande wegen op een afzonderlijk niveau.
+
+    node --test tools/swift-landscapes.test.mjs tools/scenic-loops.test.mjs

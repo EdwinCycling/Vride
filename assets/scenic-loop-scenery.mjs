@@ -1,7 +1,7 @@
 import {createScenicForeground} from './scenic-foreground.mjs?v=1';
-import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=2';
-import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=2';
-import {SCENIC_LOOPS,scenicLoopPoint,scenicLandmarkSites,scenicWaterAreas} from './scenic-loop-world.mjs?v=1';
+import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=3';
+import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=3';
+import {SCENIC_LOOPS,scenicLoopPoint,scenicLandmarkSites,scenicWaterAreas} from './scenic-loop-world.mjs?v=2';
 const TAU=2*Math.PI;
 const rand=n=>{let v=Math.imul(n^0x9e3779b9,0x85ebca6b);v=Math.imul(v^(v>>>13),0xc2b2ae35);return ((v^(v>>>16))>>>0)/4294967296;};
 const radii={snowridge:78,mirage:40,redstone:57,neon:57,crown:58,sakura:32,azure:25,arches:58,
@@ -169,7 +169,7 @@ function makeWater(THREE,scene,area){
  };
  const obj=new THREE.Mesh(geo,mat);obj.scale.set(area.rx*1.07,1,area.rz*1.07);obj.position.set(area.x,area.level,area.z);obj.renderOrder=1;scene.add(obj);return obj;
 }
-function bridgeFurniture(THREE,scene,graph,ground){
+function bridgeFurniture(THREE,scene,graph,ground,surface){
  const batches=new Map(),dummy=new THREE.Object3D(),up=new THREE.Vector3(0,1,0);
  const box=(a,b,width,depth,col)=>{
   const p=new THREE.Vector3(...a),q=new THREE.Vector3(...b),v=q.clone().sub(p),len=v.length();if(len<.01)return;
@@ -178,13 +178,14 @@ function bridgeFurniture(THREE,scene,graph,ground){
   if(!batches.has(key))batches.set(key,[]);batches.get(key).push([dummy.matrix.clone(),col]);
  };
  for(const edge of graph.segments.filter(e=>e.scenicBridge||e.scenicOverpass)){
-  const p=edge.mapPoints,profile=edge.elevationProfile;
-  const yAt=t=>{const m=t*edge.lengthMeters;let i=1;while(i<profile.length-1&&profile[i][0]<m)i++;const [a,h]=profile[i-1],[b,k]=profile[i];return h+(k-h)*(m-a)/(b-a||1);};
-  const sums=[0];for(let i=1;i<p.length;i++)sums.push(sums.at(-1)+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
-  const total=sums.at(-1),at=m=>{let lo=1,hi=p.length-1;while(lo<hi){const j=(lo+hi)>>1;if(sums[j]<m)lo=j+1;else hi=j;}const a=p[lo-1],b=p[lo],t=(m-sums[lo-1])/(sums[lo]-sums[lo-1]||1),dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;return [a[0]+t*dx,yAt(m/total),a[1]+t*dz,-dz/l,dx/l];};
+  // The atlas uses display coordinates. Sample the actual riding surface in world metres.
+  const total=edge.lengthMeters,at=m=>{
+   const p=surface?.({id:edge.id,ratio:Math.max(0,Math.min(1,m/total)),direction:1},0,{});
+   return p?[p.x,p.y,p.z,-p.tz,p.tx]:null;
+  };
   const end=edge.scenicOverpass?.to??total-36;
   for(let m=edge.scenicOverpass?.from??36;m<end;m+=12){
-   const a=at(m),b=at(Math.min(end,m+12));
+   const a=at(m),b=at(Math.min(end,m+12));if(!a||!b)continue;
    for(const side of [-1,1]){
     const x=a[0]+a[3]*3.8*side,z=a[2]+a[4]*3.8*side;
     box([x,a[1]+.05,z],[x,a[1]+1.18,z],.12,.12,0x727d7b);
@@ -193,7 +194,7 @@ function bridgeFurniture(THREE,scene,graph,ground){
    if(edge.scenicOverpass){
     box([a[0],a[1]-.65,a[2]],[b[0],b[1]-.65,b[2]],7.4,1.1,0x77766c);
    }
-   if(Math.round(m/12)%4===0&&a[1]>2&&(!edge.scenicOverpass||Math.abs(m-3063)>65)){
+   if(Math.round(m/12)%4===0&&a[1]>2&&(!edge.scenicOverpass||!(edge.scenicOverpass.avoid??[3063]).some(c=>Math.abs(m-c)<65))){
     box([a[0],edge.scenicOverpass?Math.min(ground(a[0],a[2])-1,a[1]-1):-6,a[2]],[a[0],a[1]-.5,a[2]],1.5,2.2,0x77766c);
     box([a[0]-a[3]*4,a[1]-.8,a[2]-a[4]*4],[a[0]+a[3]*4,a[1]-.8,a[2]+a[4]*4],.9,1.1,0x77766c);
    }
@@ -242,7 +243,7 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface,ro
   lastX=x;lastZ=z;lastDetail=detail;dirty=false;
   const active=SCENIC_LOOPS.some(s=>Math.hypot((x-s.x)/s.rx,(z-s.z)/s.rz)<1.9);
   landforms.update(x,z);
-  if(active){foreground??=createScenicForeground({THREE,scene,ground,near,graph,surface,waterAreas:scenicWaterAreas(),invalidate:()=>{dirty=true;}});bridge??=bridgeFurniture(THREE,scene,graph,ground);if(surface)roadDetails??=mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture:landforms.texture});}
+  if(active){foreground??=createScenicForeground({THREE,scene,ground,near,graph,surface,waterAreas:scenicWaterAreas(),invalidate:()=>{dirty=true;}});bridge??=bridgeFurniture(THREE,scene,graph,ground,surface);if(surface)roadDetails??=mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture:landforms.texture});}
   bridge?.update(x,z);roadDetails?.update(x,z);
   const visible=new Map();
   for(const s of SCENIC_LOOPS){

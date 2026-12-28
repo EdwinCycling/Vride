@@ -1,4 +1,4 @@
-// Original, country-neutral landscapes on the shared world road graph.
+// Original landscapes on the shared world road graph.
 // Coordinates are metres in the ride world. Atlas coordinates are a separate display projection.
 const TAU=2*Math.PI;
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -161,8 +161,27 @@ export function createScenicLoopGraph(){
  }
  // Connect the new network to the existing Leckhampton start.
  const s=SCENIC_LOOPS[0],pa=[-11044.925737108379,-8997.438329608049],pb=coords(s,1);
- segments.push(connector('sceniclink-leckhampton-snowridge','leckhampton-a',nodeId(s,1),pa,pb,[0,-1],
+ segments.push(connector('sceniclink-leckhampton-snowridge','leckhampton-a',nodeId(s,1),pa,pb,[.9761683366437617,-.21701469658562628],
   tangent(s,nodeAngle(1),-1),[143.9828567202152,50.23262352577687],atlas(s,pb),98.97810855504129,height(s,pb)));
+ // A second approach closes the Leckhampton/Snowridge rides without a turnback.
+ // Its elevated section crosses the existing valley approach and the first access.
+ const lb=[-10071.987298688857,-7764.117480149352],sn2=coords(s,2);
+ const returnLink=connector('sceniclink-snowridge-leckhampton-return','leckhampton-b',nodeId(s,2),
+  lb,sn2,[.2705,-.9627],tangent(s,nodeAngle(2)),[162.00023520946561,73.07189851575275],
+  atlas(s,sn2),84.14211297169707,height(s,sn2),
+  {scenicOverpass:{from:1000,to:3100,avoid:[1628,1737]}});
+ for(const point of returnLink.elevationProfile){
+  const m=point[0];point[1]+=24*smooth(1000,1450,m)*(1-smooth(2650,3100,m));
+ }
+ segments.push(returnLink);
+ const access='sceniclink-leckhampton-snowridge',back='sceniclink-snowridge-leckhampton-return';
+ circuits.push({id:'scenicpair-leckhampton-snowridge',name:'Leckhampton & Snowridge Village',category:'combined',catalogueKind:'combination',
+  start:'leckhampton-a',description:'Via Leckhampton en de verhoogde westelijke aansluiting naar het Alpendorp.',
+  edges:['leckhampton-native-a-b',back,...[2,3,0].map(q=>scenicLoopId(s.id,q)),'-'+access]});
+ circuits.push({id:'scenicpair-leckhampton-snowridge-mirage',name:'Leckhampton, Snowridge & Mirage Springs · lange combinatie',extended:true,category:'combined',catalogueKind:'combination',
+  start:'leckhampton-a',description:'Van Leckhampton over Snowridge en door Mirage Springs via de noord- en zuidverbinding.',
+  edges:['leckhampton-native-a-b',back,scenicLoopId(s.id,2),'sceniclink-snowridge-mirage-north',
+   'scenicloop-mirage-3','scenicloop-mirage-0','-sceniclink-snowridge-mirage-south','-'+access]});
  // Two elevated road crossings offer an additional way through the water districts.
  for(const s of SCENIC_LOOPS.filter(s=>s.id==='crown'||s.id==='azure')){
   const a=coords(s,0),b=coords(s,2),handle=s.id==='crown'?3050:2500;
@@ -175,7 +194,6 @@ export function createScenicLoopGraph(){
    edges:[id,scenicLoopId(s.id,2),scenicLoopId(s.id,3)]});
  }
  for(const {a,b,north,south} of horizontal){
-  if(![0,2,4,5].includes(horizontal.findIndex(x=>x.a===a)))continue;
   circuits.push({id:'scenicpair-'+a.id+'-'+b.id,name:a.name+' & '+b.name,category:'combined',catalogueKind:'combination',
    start:nodeId(a,3),description:'Gecombineerde buitenlus met beide landschappen via twee verbindingswegen.',
    edges:[north,scenicLoopId(b.id,3),scenicLoopId(b.id,0),'-'+south,scenicLoopId(a.id,1),scenicLoopId(a.id,2)]});
@@ -185,7 +203,8 @@ export function createScenicLoopGraph(){
    start:nodeId(a,0),description:'Gecombineerde buitenlus met beide landschappen via twee verbindingswegen.',
    edges:[east,'-'+scenicLoopId(b.id,3),'-'+scenicLoopId(b.id,2),west,'-'+scenicLoopId(a.id,1),'-'+scenicLoopId(a.id,0)]});
  }
- return {nodes,segments,circuits,junctions:nodes.map(n=>({id:n.id,name:n.name,scenicDynamicJunction:true}))};
+ return {nodes,segments,circuits,junctions:[...nodes.map(n=>({id:n.id,name:n.name,scenicDynamicJunction:true})),
+  {id:'leckhampton-a',scenicDynamicJunction:true},{id:'leckhampton-b',scenicDynamicJunction:true}]};
 }
 export function scenicWaterAreas(){
  return SCENIC_LOOPS.filter(s=>s.id==='crown'||s.id==='azure').map(s=>({id:s.id,x:s.x,z:s.z+s.rz*.03,rx:s.rx*(s.id==='azure'?1.31:.89),rz:s.rz*(s.id==='azure'?1.31:.85),level:0}));
@@ -199,4 +218,8 @@ export function scenicLandmarkSites(){
  });
 }
 
+// Elevated roads have their own structures and must never pull the ground up to deck level.
+export function scenicElevatedRoadIds(graph){
+ return new Set((graph?.segments??[]).filter(e=>e.scenicBridge||e.scenicOverpass).map(e=>e.id));
+}
 export const SCENIC_LOOP_GRAPH=createScenicLoopGraph();
