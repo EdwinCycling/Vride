@@ -10,14 +10,23 @@ export function buildTuesdaySpiralTerrain({THREE,points,rights,coarseGrid,coarse
  if(minX<0||minZ<0||maxX>nx||maxZ>nz||maxX-minX!==maxZ-minZ)throw Error('Spiral patch must fit square coarse grid');
  const size=(maxX-minX)*step,sub=Math.ceil(step/1.6),grid=(maxX-minX)*sub,spacing=size/grid,w=grid+1,n=w*w,ox=x0+minX*step,oz=z0+minZ*step;
  const hole={contains:(i,j)=>i>=minX&&i<maxX&&j>=minZ&&j<maxZ};
- const heights=new Float32Array(n),distance=new Float32Array(n),rows=points.map((p,i)=>({x:p.x,y:p.y,z:p.z,segmentId:'spiral',kind:'road',segmentProgressMeters:i}));rows.push({...rows[0],segmentProgressMeters:points.length});for(const link of connectors)rows.push(...link.points.map((p,i)=>({...p,segmentId:link.id,kind:'road',segmentProgressMeters:i})));const index=makeRoadIndex(rows,18);
- const candidate=(x,z,i)=>{const a=rows[i],b=rows[i+1],vx=b.x-a.x,vz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*vx+(z-a.z)*vz)/(vx*vx+vz*vz||1)));return {d:Math.hypot(x-a.x-vx*t,z-a.z-vz*t),y:a.y+(b.y-a.y)*t,i};};
+ const heights=new Float32Array(n),distance=new Float32Array(n),rows=points.map((p,i)=>({x:p.x,y:p.y,z:p.z,segmentId:'spiral',kind:'road',segmentProgressMeters:i}));rows.push({...rows[0],segmentProgressMeters:points.length});for(const link of connectors)rows.push(...link.points.map((p,i)=>({...p,segmentId:link.id,kind:'road',segmentProgressMeters:i})));const index=makeRoadIndex(rows,18).memoizedRectQueries();
+ // The immutable road-index memo keeps the original bucket scan order. Span
+ // constants are reused across fine cells, with the original projection and
+ // norm for any candidate that can win (including exact ties).
+ const spans=rows.slice(0,-1).map((a,i)=>{const b=rows[i+1],vx=b.x-a.x,vz=b.z-a.z;return {x:a.x,z:a.z,y:a.y,vx,vz,vy:b.y-a.y,len2:vx*vx+vz*vz||1,id:a.segmentId};});
  for(let j=0;j<w;j++)for(let i=0;i<w;i++){
   const x=ox+i*spacing,z=oz+j*spacing,k=j*w+i,base=coarseHeightAt(x,z),edge=Math.min(i,j,grid-i,grid-j)*spacing;
   const a=index.nearest(x,z,80);if(!a){heights[k]=base;distance[k]=100;continue;}
   const nearest={d:a.d,y:a.y,i:a.i},d=nearest.d;distance[k]=Math.min(100,d);let y=nearest.y-.10;
-  if(d>4.5){let second=null;for(const m of index.queryRect(x-55,z-55,x+55,z+55)){
-    const rawGap=Math.abs(m-nearest.i),same=rows[m].segmentId===rows[nearest.i].segmentId,gap=same&&rows[m].segmentId==='spiral'?Math.min(rawGap,points.length-rawGap):rawGap;if(same&&gap<24)continue;const q=candidate(x,z,m);if(!second||q.d<second.d)second=q;
+  if(d>4.5){let second=null,secondLimit2=Infinity;const nearestId=rows[nearest.i].segmentId;for(const m of index.queryRect(x-55,z-55,x+55,z+55)){
+    const span=spans[m],rawGap=Math.abs(m-nearest.i),same=span.id===nearestId,gap=same&&span.id==='spiral'?Math.min(rawGap,points.length-rawGap):rawGap;if(same&&gap<24)continue;
+    const px=x-span.x,pz=z-span.z,t=Math.max(0,Math.min(1,(px*span.vx+pz*span.vz)/span.len2)),ex=px-span.vx*t,ez=pz-span.vz*t;
+    // Squared rejection is conservative by one micrometre, so near-boundary
+    // candidates still use the original Math.hypot and strict comparison.
+    if(ex*ex+ez*ez>secondLimit2)continue;
+    const dist=Math.hypot(ex,ez);
+    if(!second||dist<second.d){second={d:dist,y:span.y+span.vy*t};const limit=dist+1e-6;secondLimit2=limit*limit;}
    }
    if(second&&second.d<55){const a=Math.max(.1,d-4.5),b=Math.max(.1,second.d-4.5);y+=(second.y-nearest.y)*(a*a/(a*a+b*b));}
    y+=(base-y)*smooth(40,78,d);y+=(fbm(x/29+7,z/29+5,3)-.5)*.8*smooth(5,14,d);
