@@ -15,7 +15,9 @@ test('regional collections and remaining world rounds use the same filtered cata
   {id:'time',originKey:'time-trial',type:'time-trial'}
  ];
  assert.deepEqual(filterLibraryRoutes(routes,{collection:'marmotte'}),[routes[1]]);
- assert.deepEqual(filterLibraryRoutes(routes,{collection:'france'}),[routes[1],routes[2]]);
+ assert.deepEqual(filterLibraryRoutes(routes,{collection:'france'}),[routes[0],routes[1],routes[2]]);
+ assert.deepEqual(filterLibraryRoutes(routes,{collection:'alps'}),[routes[0],routes[1],routes[2]]);
+ assert.deepEqual(filterLibraryRoutes(routes,{collection:'sellaronda'}),[routes[0]]);
  assert.deepEqual(filterLibraryRoutes(routes,{collection:'world'}),[routes[4],routes[5]]);
  assert.equal(routeCollectionRows(routes,{collection:'world'}).find(g=>g.id==='world').count,2);
  assert.deepEqual(routes.filter(r=>matchesRouteCountry(r,'world-tour')),[routes[4],routes[5],routes[6]]);
