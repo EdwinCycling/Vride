@@ -1,3 +1,4 @@
+import {azureBridgeProfile} from './azure-bridge-approach.mjs?v=1';
 // Original landscapes on the shared world road graph.
 // Coordinates are metres in the ride world. Atlas coordinates are a separate display projection.
 const TAU=2*Math.PI;
@@ -187,8 +188,8 @@ export function createScenicLoopGraph(){
   const a=coords(s,0),b=coords(s,2),handle=s.id==='crown'?3050:2500;
   const points=cubic(a,add(a,tangent(s,0),handle),add(b,tangent(s,Math.PI),-handle),b,120);
   const id='scenicloop-'+s.id+'-water-bridge';
-  segments.push(makeEdge(id,s.name+' bridge',nodeId(s,0),nodeId(s,2),points,points.map(p=>atlas(s,p)),
-   (_,t)=>mix(height(s,a),height(s,b),t)+18*smooth(0,220,Math.min(t,1-t)*length(points)),{scenicArea:s.id,scenicBridge:true,landscape:s.description}));
+  segments.push(azureBridgeProfile(makeEdge(id,s.name+' bridge',nodeId(s,0),nodeId(s,2),points,points.map(p=>atlas(s,p)),
+   (_,t)=>mix(height(s,a),height(s,b),t)+18*smooth(0,220,Math.min(t,1-t)*length(points)),{scenicArea:s.id,scenicBridge:true,landscape:s.description})));
   circuits.push({id:'scenicpair-'+s.id+'-bridge',name:s.name+' Â· brugronde',category:'combined',catalogueKind:'combination',
    start:nodeId(s,0),description:'Over de verhoogde brug en terug langs de oever.',
    edges:[id,scenicLoopId(s.id,2),scenicLoopId(s.id,3)]});

@@ -68,6 +68,7 @@ const SHELL = [
   '/assets/outdoor-routing-panel.mjs?v=2', '/assets/strava-world-map.mjs?v=2', '/assets/strava-world-map.css?v=2',
   '/assets/scenic-road-details.mjs?v=5',
   '/assets/scenic-loop-world.mjs?v=2',
+  '/assets/azure-bridge-approach.mjs?v=1',
   '/assets/scenic-loop-scenery.mjs?v=5',
   '/assets/scenic-foreground.mjs?v=1',
   '/assets/flora-trees.bin', '/assets/flora-understory.bin?v=1',
