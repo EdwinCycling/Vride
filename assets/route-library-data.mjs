@@ -102,12 +102,15 @@ export function worldLibraryRoutes({graph,definitions,compile,summarize,translat
    const leg=legs.find(l=>d<=l.startMeters+l.lengthMeters)||legs.at(-1);
    const p=Math.max(0,Math.min(leg.lengthMeters,d-leg.startMeters));const sample=route.catalogueKind?leg.sampleElevation:leg.sampleRecordedElevation;return sample(leg.reverse?leg.lengthMeters-p:p);
   };
-  const climbs=legs.flatMap(leg=>{
+  const climbs=route.climbEvents?.length?route.climbEvents.map(c=>({...c})):legs.flatMap(leg=>{
    if(leg.edge.mountainWindowKind==='climb')return [{name:route.name,start:leg.startMeters,end:leg.startMeters+leg.lengthMeters}];
    const c=leg.edge.climb, direction=leg.reverse?'reverse':'forward';
    if(Array.isArray(leg.edge.pienzaClimbRecords))return leg.edge.pienzaClimbRecords.filter(r=>r.direction===direction&&finite(r.startMeters)&&finite(r.summitMeters)&&r.startMeters>=0&&r.summitMeters<=leg.lengthMeters&&r.summitMeters>r.startMeters).map(r=>({name:r.name,category:r.category,start:leg.startMeters+r.startMeters,end:leg.startMeters+r.summitMeters}));
    return c&&!leg.reverse&&finite(c.startMeters)&&finite(c.summitMeters)&&c.summitMeters<=leg.lengthMeters?[{name:c.name,category:c.category,start:leg.startMeters+c.startMeters,end:leg.startMeters+c.summitMeters}]:[];
   });
+  if(route.mountainRoute&&route.catalogueKind==='climb'&&route.climbCategory!=null&&!climbs.length){
+   climbs.push({name:route.name,category:route.climbCategory,categoryStatus:route.climbCategoryStatus,start:0,end:route.distanceMeters});
+  }
   const map=legs.flatMap((leg,i)=>{
    let points=leg.edge.mapPoints??[];
    if(route.legs?.[i]?.reverse??leg.reverse)points=[...points].reverse();
@@ -122,7 +125,7 @@ export function worldLibraryRoutes({graph,definitions,compile,summarize,translat
   });
   const mountain=route.mountainRoute===true,timed=route.type==='time-trial'&&!mountain;
   const type=mountain?(route.catalogueKind==='combination'?'collection':route.catalogueKind):timed?'time-trial':route.category==='big'||route.category==='combined'?'collection':'circuit';
-  return [seriesRoute({id:route.id,name:route.id==='track-one'?'Papendal · atletiekbaan':translate(route.name??route.id),description:route.id==='track-one'?'Virtuele ode aan Papendal in Nederland; één kilometer per ronde. Geen exacte weergave van de echte atletiekbaan.':route.description?translate(route.description):'',region:'Tidefold',countryCodes:worldRouteCountries(legs),distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:mountain?'world-mountain':timed?'time-trial':'world-circuit',type,catalogueKind:route.catalogueKind,timeTrial:mountain,timeTrialCategory:timed||mountain?route.category:null,timeTrialTier:timed||mountain?route.challengeTier??null:null, startLabel:route.startLabel,finishLabel:route.finishLabel,source:'Wereldkaart',surface:summary.surface,climbs,map,landscapeLegs:legs.map(l=>({lengthMeters:l.lengthMeters,features:worldLandscapeFeatures(l.edge)})),durationPerLap:!timed&&!mountain},position)];
+  return [seriesRoute({id:route.id,name:route.id==='track-one'?'Papendal · atletiekbaan':translate(route.name??route.id),description:route.id==='track-one'?'Virtuele ode aan Papendal in Nederland; één kilometer per ronde. Geen exacte weergave van de echte atletiekbaan.':route.description?translate(route.description):'',region:route.region??'Tidefold',countryCodes:route.countryCodes??worldRouteCountries(legs),distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:mountain?'world-mountain':timed?'time-trial':'world-circuit',type,catalogueKind:route.catalogueKind,timeTrial:mountain,timeTrialCategory:timed||mountain?route.category:null,timeTrialTier:timed||mountain?route.challengeTier??null:null, startLabel:route.startLabel,finishLabel:route.finishLabel,source:route.source??'Wereldkaart',surface:summary.surface,climbs,map,landscapeLegs:legs.map(l=>({lengthMeters:l.lengthMeters,features:worldLandscapeFeatures(l.edge)})),durationPerLap:!timed&&!mountain},position)];
  });
 }
 export function standaloneLibraryRoute({id,name,description,distanceMeters,road,region,surface='road',source='Losse rit',sampleElevation}){
