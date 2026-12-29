@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v509';
+const CACHE = 'icsa-shell-v510';
 const SHELL = [
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
   '/assets/world-map-graph.js?v=60', '/assets/world-circuits.js?v=63', '/assets/world-time-trials.js?v=36',
@@ -659,7 +659,7 @@ const SHELL = [
   '/assets/race-simulation.js?v=6',
   '/assets/race-simulation.js?v=7',
   '/assets/world-tuesday-loop.js?v=1',
-  '/assets/tuesday-spiral-terrain.mjs?v=2',
+  '/assets/tuesday-spiral-terrain.mjs?v=2', '/assets/mountain-death-cliff-material.mjs?v=3',
   '/assets/native-mountain-death-world.mjs',
   '/assets/mountain-death-flags.mjs',
   '/assets/mountain-death-scenery.mjs',
