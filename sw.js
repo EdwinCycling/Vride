@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v478';
+const CACHE = 'icsa-shell-v479';
 const SHELL = [
   '/assets/world-map-graph.js?v=52', '/assets/world-circuits.js?v=54', '/assets/world-time-trials.js?v=27',
   '/assets/route-catalogue-loader.mjs?v=2', '/assets/route-catalogue-worker.mjs?v=2',
@@ -214,7 +214,7 @@ const SHELL = [
   '/assets/ride-time.js?v=3',
   '/assets/ride-time-scene.js?v=6',
   '/assets/ride-climb-detail.js?v=6',
-  '/assets/climb-telemetry.mjs?v=3',
+  '/assets/climb-telemetry.mjs?v=3', '/assets/ride-map-renderer.mjs?v=1',
   '/assets/route-library.mjs?v=14',
   '/assets/route-library.mjs?v=16',
   '/assets/route-library-data.mjs?v=7',
