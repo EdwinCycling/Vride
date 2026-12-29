@@ -20,7 +20,9 @@ import {landmarkModels} from '../landmark-models.mjs';
 import {installStoneDetailFade} from './stone-detail-fade.mjs';
 import {createFrenchArchitecture,addParkedRoadBikes,addParkedCars,VENTOUX_LANDMARKS} from './french-architecture.mjs';
 import {createVentouxRoadCurve} from './road-curve.mjs';
-import {locateVentouxMarkers,createVentouxMarker} from './road-markers.mjs';
+import {locateVentouxMarkers,createVentouxMarker,locateTomSimpsonMemorial,
+  locateCalculatedClimbStones,locateVentouxSummitSign} from './road-markers.mjs';
+import {createTomSimpsonMemorial,createVentouxSummitSign,createClimbKilometreStone} from '../landscape-road-landmarks.mjs';
 import {decodeCanopyTile,stampCanopyShade} from './canopy-data.mjs';
 import {provenceGroundcover,wildlifeFlight,harePose} from './provence-ecology.mjs';
 import {makeProvenceGroundcover} from './provence-groundcover.mjs';
@@ -107,7 +109,15 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     });
   }
   const roadsideModels=createDetailedRoadsideModels(THREE);
-  const roadMarkers=locateVentouxMarkers(data.edges).map(m=>({...m,model:createVentouxMarker(THREE,m)}));
+  const roadMarkers=[
+    ...locateVentouxMarkers(data.edges).map(m=>({...m,model:createVentouxMarker(THREE,m)})),
+    ...locateCalculatedClimbStones(data).map(m=>({...m,model:createClimbKilometreStone(THREE,m)}))
+  ];
+  const simpsonSite=locateTomSimpsonMemorial(data.origin,data.edges);
+  const simpsonAxes=simpsonSite&&[Math.sin(simpsonSite.angle),Math.cos(simpsonSite.angle)];
+  let simpsonModel=null;
+  const summitSign=locateVentouxSummitSign(data);
+  const summitSignModel=createVentouxSummitSign(THREE);
   const towerPromise=new GLTFLoader().loadAsync(landmarkModels.ventouxTdfTower.url)
     .then(g=>g.scene).catch(error=>{console.warn('Ventoux tower:',error);return null;});
   scene.background=new THREE.Color(0xb7d4e4);scene.fog=new THREE.FogExp2(0xb7d4e4,.000015);
@@ -655,6 +665,11 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     return {x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,nx:sign*dz/len,nz:-sign*dx/len,half:len/2};
   })();
   function inForecourt(x,z){
+    if(simpsonSite&&Math.abs(x-simpsonSite.x)<13&&Math.abs(z-simpsonSite.z)<13){
+      const dx=x-simpsonSite.x,dz=z-simpsonSite.z,[sin,cos]=simpsonAxes;
+      const along=dx*sin+dz*cos,across=dx*cos-dz*sin;
+      if(along>-1.5&&along<10.8&&Math.abs(across)<1.6)return true;
+    }
     if(!forecourt)return false;
     const {x:cx,z:cz,nx,nz,half}=forecourt,dx=x-cx,dz=z-cz;
     const along=dx*nz-dz*nx,out=dx*nx+dz*nz;
@@ -1369,6 +1384,18 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       const object=marker.model.clone(true);object.position.set(marker.x,tileHeight(marker.x,marker.z),marker.z);
       object.rotation.y=marker.angle;group.add(object);
     }
+    if(simpsonSite&&simpsonSite.x>=x0&&simpsonSite.x<x1&&simpsonSite.z>=z0&&simpsonSite.z<z1){
+      const {x,z,angle}=simpsonSite,y=tileHeight(x,z),cos=Math.cos(angle),sin=Math.sin(angle);
+      const ground=(lx,lz)=>tileHeight(x+cos*lx+sin*lz,z-sin*lx+cos*lz)-y;
+      if(!simpsonModel)simpsonModel=createTomSimpsonMemorial(THREE,{ground});
+      const object=simpsonModel.clone(true);
+      object.position.set(x,y,z);object.rotation.y=angle;group.add(object);
+    }
+    if(summitSign.x>=x0&&summitSign.x<x1&&summitSign.z>=z0&&summitSign.z<z1){
+      const object=summitSignModel.clone(true);
+      object.position.set(summitSign.x,tileHeight(summitSign.x,summitSign.z)-.10,summitSign.z);
+      object.rotation.y=summitSign.angle;group.add(object);
+    }
     const wp=[],wu=[],wi=[],beams=[],railPosts=[],wallBlocks=[];
     function wallFace(a,b,c,d,length,height,cap=false){
       const n=wp.length/3,axis=Math.abs(b[0]-a[0])>=Math.abs(b[2]-a[2])?0:2;
@@ -1536,7 +1563,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           }
         }
       }
-      if(stride===1&&baseHeight>1450&&roadDistance>6&&roadDistance<92&&
+      if(stride===1&&baseHeight>1450&&roadDistance>6&&roadDistance<92&&!inForecourt(px,pz)&&
         (!habitat||['bare_rock','scree'].includes(habitat.kind))&&landNoise(px/31+8,pz/31-4)>.40){
         const dx=(tileHeight(px+1,pz)-tileHeight(px-1,pz))*.5,
           dz=(tileHeight(px,pz+1)-tileHeight(px,pz-1))*.5;
@@ -1570,7 +1597,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         const amount=baseHeight>1700?22:8;
         for(let k=0;k<amount;k++){
           const xx=px+(hash(px+k*7,pz)-.5)*11,zz=pz+(hash(pz+k*9,px)-.5)*11,rd=nearest(xx,zz).distance;
-          if(rd<4.2||nearBuilding(xx,zz,3))continue;
+          if(rd<4.2||nearBuilding(xx,zz,3)||inForecourt(xx,zz))continue;
           const r=hash(xx+7,zz),h=tileHeight(xx,zz),sz=.045+r*r*.29;
           const gx=(tileHeight(xx+1,zz)-tileHeight(xx-1,zz))*.5,
             gz=(tileHeight(xx,zz+1)-tileHeight(xx,zz-1))*.5;

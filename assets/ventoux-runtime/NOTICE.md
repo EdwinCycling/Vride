@@ -29,3 +29,18 @@ De soortkeuze voor de bosweergave is geïnformeerd door [ONF over de bossen van 
 De [IGN LiDAR HD MNH](https://www.data.gouv.fr/datasets/mnh-lidar-hd) is gebruikt voor kandidaatposities en hoogtes van boomkronen. Het hoogtebeeld bevat ook gebouwen en andere objecten. De renderer beperkt de kandidaten met kaartgegevens van habitats, gebouwen en wegen. De bronverzoeken en controlesommen staan in `canopy.json`. Geschatte kroonbreedtes staan in de vijfbyte-records onder `canopy/`. Soorten en vormen zijn geïnterpreteerd.
 
 De grastextuur en normaalkaart zijn bestaande Vride-bestanden van [Poly Haven](https://polyhaven.com/a/leafy_grass), CC0. Zij voegen oppervlaktedetail toe aan de gemeten hoogtekaart.
+
+## Referenties voor monument en bebording
+
+Het eigen Tom Simpson-model gebruikt de positie van
+[OSM-node 1334315594](https://www.openstreetmap.org/node/1334315594)
+(OpenStreetMap contributors, ODbL 1.0). Vormreferenties zijn
+[Bruce from Sydney](https://commons.wikimedia.org/wiki/File:Tom_Simpson_memorial,_Mont_Ventoux,_20_September_2011.jpg)
+(CC BY 2.0) and
+[BlueBreezeWiki](https://commons.wikimedia.org/wiki/File:160922-Mont-Ventoux-01.jpg)
+(CC BY-SA 3.0) en [JoMiek](https://commons.wikimedia.org/wiki/File:Memorial_Tom_Simpson.jpg)
+(CC BY-SA 4.0). Het topbord gebruikt
+[Sdo216](https://commons.wikimedia.org/wiki/File:Sommet_du_Ventoux.jpg)
+(CC BY-SA 4.0). De modellen zijn zelfstandig gebouwde 3D-interpretaties. De
+referentiefoto's worden niet meegeleverd. Aanvullende kilometerstenen zijn
+virtueel geplaatst en berekend uit het rijprofiel.
