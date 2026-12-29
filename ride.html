@@ -4521,7 +4521,7 @@ function meshHWithoutLowerPordoi(x,z){
  if(QA_SELLA)return sellaUrbanTerrainAt(x,z)??sellaFineTerrainAt(x,z)??sellaQa.terrainAt(x,z);
  for(const tile of bourgTiles){const y=tile.height(x,z);if(y!==null)return y;}
  const linear=baseMeshH(x,z);
- if(!WORLD_ROUTE)return linear;
+ if(!WORLD_ROUTE)return gardenaCandidate?gardenaOwnerModule.gardenaApproachHeight(x,linear,z,gardenaCandidate.apertures):linear;
  const road=nearRoad(x,z,40),distance=road?.d??Infinity;
  return distance<=12?linear:blendSmoothTerrain(linear,sampleSmoothTerrain(worldSmoothGrid,x,z),distance);
 }
@@ -4983,8 +4983,13 @@ if (FRANCE_QA) {
     geo.setIndex(new THREE.BufferAttribute(cut?.indices??indices.subarray(0,write),1));
     const cx=X0+(x0+x1)*TC/2,cz=Z0+(z0+z1)*TC/2,cy=(minY+maxY)/2;
     geo.boundingSphere=new THREE.Sphere(new V3(cx,cy,cz),Math.hypot((x1-x0)*TC/2,(maxY-minY)/2,(z1-z0)*TC/2)+3);
-    const tile=new THREE.Mesh(geo,terrainMat); tile.receiveShadow=true;tile.castShadow=!WORLD_ROUTE;tile.userData.worldBaseTerrain=WORLD_ROUTE;terrain.add(tile);
-    if(cut?.fragments){const m=new THREE.Mesh(cut.fragments,terrainMat);m.receiveShadow=true;terrain.add(m);}
+    // The source height-correction mask need not own an already-correct parent
+    // cell. The same source culvert aperture may cross a base tile/fragment;
+    // clip its precise physical volume without claiming any extra terrain cell.
+    const localApertures=gardenaCandidate?.apertures.filter(a=>X0+x1*TC>=a.offset[0]-a.extent-2&&X0+x0*TC<=a.offset[0]+a.extent+2&&Z0+z1*TC>=a.offset[1]-a.extent-2&&Z0+z0*TC<=a.offset[1]+a.extent+2)??[];
+    const baseAperture=localApertures.length?gardenaOwnerModule.clipGardenaApertures(THREE,geo,localApertures,{terrain:true}):null;
+    if(baseAperture)geo.dispose();const tile=new THREE.Mesh(baseAperture?.geometry??geo,terrainMat);tile.receiveShadow=true;tile.castShadow=!WORLD_ROUTE;tile.userData.worldBaseTerrain=WORLD_ROUTE;if(baseAperture)tile.userData.gardenaAperture=baseAperture.audit;terrain.add(tile);
+    if(cut?.fragments){const fragmentAperture=localApertures.length?gardenaOwnerModule.clipGardenaApertures(THREE,cut.fragments,localApertures,{terrain:true}):null;if(fragmentAperture)cut.fragments.dispose();const m=new THREE.Mesh(fragmentAperture?.geometry??cut.fragments,terrainMat);m.receiveShadow=true;if(fragmentAperture)m.userData.gardenaAperture=fragmentAperture.audit;terrain.add(m);}
   }
   if (WORLD_ROUTE) { camera.far=5000; camera.updateProjectionMatrix(); }
 } else {
