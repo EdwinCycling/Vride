@@ -44,7 +44,63 @@ export function planSimulatedDownhillShoulderFill({points,rights,rows,ground,bri
   if(clearFootprint(index,anchors,[a,b,toeA],{allLevels:true})&&clearFootprint(index,anchors,[b,toeB,toeA],{allLevels:true}))return {toeA,toeB,reachA:wa*scale,reachB:wb*scale,topA:a,topB:b};
  }return null;
 }
-export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters,stationAtRow=i=>i/(points.length-1)*lengthMeters,{loop=false,shoulderAtRow=null,narrowProtectedAtRow=null}={}){
+// The two native-audited Galibier hairpins use the same local EPSG2154
+// source coordinates in both complete Marmotte variants/directions. No
+// operation on the pavement, the source route, or other cut owners.
+export function galibierFoldGuardScope(id,origin){
+ return /^sim-(reverse-)?marmotte-(glandon|croix)$/.test(id)&&Array.isArray(origin)&&origin.length===2&&Number.isFinite(origin[0])&&Number.isFinite(origin[1])&&Math.abs(origin[0]-954495.8)<.001&&Math.abs(origin[1]-6459032.305)<.001;
+}
+export function galibierFoldGuardAtSpan(points,i){
+ const inside=p=>p&&p.x>=13880&&p.x<=14020&&p.z>=12790&&p.z<=12950;
+ return inside(points[i])&&inside(points[i+1]);
+}
+// Supplemental inside cuts can fold when adjacent row normals intersect
+// before their requested rim. Cap both participating rows BEFORE that
+// physical intersection. The same final widths feed the terrain mask and
+// the existing three-band wall renderer. Minimum shoulder is inviolate.
+function guardFoldedCutWidths(points,rights,original,shoulderAtRow,eligibleSpan){
+ if(points.length<2)return original;
+ const n=points.length,eligible=new Uint8Array(n-1),allowed=new Uint8Array(n),base=i=>Math.fround(shoulderAtRow?.(i)??4.05),out={left:original.left.slice(),right:original.right.slice()},cross=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x),edge=(i,w)=>({x:Math.fround(points[i].x+rights[i].x*w),z:Math.fround(points[i].z+rights[i].z*w)}),lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
+ let any=false;
+ for(let i=0;i<n-1;i++)if(eligibleSpan(points,i)){eligible[i]=allowed[i]=allowed[i+1]=1;any=true;}
+ if(!any)return original;
+ const det=(a,b)=>a.x*b.z-a.z*b.x,margin=.25,eps=.002;
+ for(const [key,side] of [['left',-1],['right',1]]){
+  const w=out[key];
+  for(let i=0;i<n-1;i++)if(eligible[i]){
+   const j=i+1,u={x:rights[i].x*side,z:rights[i].z*side},v={x:rights[j].x*side,z:rights[j].z*side},d={x:points[j].x-points[i].x,z:points[j].z-points[i].z},den=det(u,v);
+   if(Math.abs(den)<1e-8)continue;
+   const a=det(d,v)/den,b=det(d,u)/den;
+   // Parallel/diverging normals or an intersection at/below minimum
+   // shoulder do not authorize any width change. Validation below fails
+   // closed if existing non-invertible geometry cannot be repaired.
+   if(a<base(i)+margin||b<base(j)+margin)continue;
+   w[i]=Math.max(base(i),Math.min(w[i],a-margin));w[j]=Math.max(base(j),Math.min(w[j],b-margin));
+  }
+  // Reapply existing longitudinal taper exclusively within admitted spans.
+  for(let i=1;i<n;i++)if(eligible[i-1])w[i]=Math.max(base(i),Math.min(w[i],w[i-1]+2.5));
+  for(let i=n-2;i>=0;i--)if(eligible[i])w[i]=Math.max(base(i),Math.min(w[i],w[i+1]+2.5));
+ }
+ for(let i=0;i<n-1;i++){
+  const changed=out.left[i]!==original.left[i]||out.right[i]!==original.right[i]||out.left[i+1]!==original.left[i+1]||out.right[i+1]!==original.right[i+1];
+  if(!eligible[i]&&!changed)continue;
+  for(const [key,side] of [['left',-1],['right',1]]){
+   const w=out[key];if(changed&&Math.abs(w[i]-w[i+1])>2.50001)return original;
+   if(w[i]<base(i)||w[i+1]<base(i+1)||w[i]>original[key][i]||w[i+1]>original[key][i+1]||(!allowed[i]&&w[i]!==original[key][i])||(!allowed[i+1]&&w[i+1]!==original[key][i+1]))return original;
+   const a=edge(i,side*base(i)),b=edge(i+1,side*base(i+1)),c=edge(i,side*w[i]),d=edge(i+1,side*w[i+1]);
+   if(side*cross(points[i],points[i+1],a)<-eps||side*cross(points[i+1],b,a)<-eps)return original;
+   for(let band=0;band<3;band++){
+    const p=lerp(a,c,band/3),q=lerp(b,d,band/3),u=lerp(a,c,(band+1)/3),v=lerp(b,d,(band+1)/3);
+    if(side*cross(p,q,u)<-eps||side*cross(q,v,u)<-eps)return original;
+   }
+  }
+  // Validate exactly the diagonal used by makeSimulatedTerrainCutIndex.
+  const a=edge(i,-out.left[i]),b=edge(i,out.right[i]),c=edge(i+1,-out.left[i+1]),d=edge(i+1,out.right[i+1]);
+  if(cross(a,b,c)>eps||cross(b,d,c)>eps)return original;
+ }
+ return out;
+}
+export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters,stationAtRow=i=>i/(points.length-1)*lengthMeters,{loop=false,shoulderAtRow=null,narrowProtectedAtRow=null,foldGuardAtSpan=null}={}){
  const result={left:new Float32Array(points.length),right:new Float32Array(points.length)};
  for(const [name,sign] of [['left',-1],['right',1]]){
   const widths=result[name];
@@ -67,7 +123,7 @@ export function planSimulatedCutWidths(points,rights,ground,nearest,lengthMeters
   for(let i=widths.length-2;i>=0;i--)widths[i]=Math.min(widths[i],widths[i+1]+2.5);
   if(loop){widths[0]=widths[widths.length-1]=Math.min(widths[0],widths.at(-1));for(let i=1;i<widths.length;i++)widths[i]=Math.min(widths[i],widths[i-1]+2.5);for(let i=widths.length-2;i>=0;i--)widths[i]=Math.min(widths[i],widths[i+1]+2.5);}
  }
- return result;
+ return typeof foldGuardAtSpan==="function"?guardFoldedCutWidths(points,rights,result,shoulderAtRow,foldGuardAtSpan):result;
 }
 export function mountSimulatedBridges(THREE,scene,points,ground,bridge,rights,{sourceRowAt=null}={}){
  const slabs=[],rails=[],columns=[],right=new THREE.Vector3(),forward=new THREE.Vector3(),up=new THREE.Vector3();
