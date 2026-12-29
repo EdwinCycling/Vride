@@ -327,3 +327,10 @@ tests en bouw met node tools/build-netlify.cjs. Bewaar lokale testdata
 en geheimen buiten de openbare build. Controleer de actuele main voor
 integratie, verhoog de zichtbare versie eenmaal en controleer de
 gepubliceerde Netlify-deploy op commit en versie.
+
+### Kleine stenen op afstand
+
+Laat kleine gesteentefragmenten geleidelijk verdwijnen met de afstand tot de
+rijder. Gebruik het terreinmateriaal en het doorlopende gesteentereliëf voor
+de verdere helling. Controleer vanuit de rijrichting op zwarte spikkels en
+schaduwen van fragmenten die al uit beeld zijn verdwenen.

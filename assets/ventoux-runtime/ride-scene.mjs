@@ -16,6 +16,7 @@ import {createVentouxFlora,ventouxTreeSpecies,ventouxUnderstorySpecies,treeRowTo
 import {makePavementStrip} from './pavement-strip.mjs';
 import {mappedJunctions,junctionCut,junctionSurface} from './junction-surface.mjs';
 import {makeKarstPatches,karstReliefAt} from './karst-patches.mjs';
+import {installStoneDetailFade} from './stone-detail-fade.mjs';
 import {createFrenchArchitecture,addParkedRoadBikes,addParkedCars,VENTOUX_LANDMARKS} from './french-architecture.mjs';
 import {createVentouxRoadCurve} from './road-curve.mjs';
 import {locateVentouxMarkers,createVentouxMarker} from './road-markers.mjs';
@@ -483,6 +484,8 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       float layer=texture2D(uRockDetail,(vRockPosition.xy+vRockPosition.z*.63)/5.2).r;
       diffuseColor.rgb*=mix(.72,1.22,grain)*mix(.86,1.12,layer);`);
   };
+  installStoneDetailFade(gravelMaterial,6,16,'ventoux-gravel-fade');
+  installStoneDetailFade(limestone,24,60,'ventoux-limestone-fade');
   const wallBlockGeo=(()=>{
     // Chipped, softly bevelled limestone blocks. Shared corners deform together.
     const g=new THREE.BoxGeometry(1,1,1,3,3,3),p=g.attributes.position;
@@ -1685,7 +1688,8 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       for(const entries of cells.values()){
         const m=new THREE.InstancedMesh(geo,material,entries.length);
         m.receiveShadow=true;m.userData.sharedGeometry=true;
-        if(stride===1&&geo===limestoneGeo)m.castShadow=true;
+        // The small fragments fade in the surface shader. Their unfaded
+        // depth material must not cast distant shadows after they disappear.
         if(stride===1&&treeKind&&entries.some(([x,,z])=>nearest(x,z).distance<65))m.castShadow=true;
         entries.forEach(([x,y,z,sx,sy,sz,a,normal,color],i)=>{
           o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(0,a,0);
