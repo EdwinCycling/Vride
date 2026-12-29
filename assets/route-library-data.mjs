@@ -91,6 +91,8 @@ function seriesRoute(fields,sample) {
  const maxGrade=Math.max(0,...profile.map(p=>p.grade));
  return {...fields,profile,maxGrade,terrain:terrainOf(fields.distanceMeters,fields.ascentMeters)};
 }
+// Ventoux sections encode OSM scenery near the road and measured grade in this order.
+const landscapeBits=['forest','hills','alpine','fields','heritage','built'];
 export function worldLibraryRoutes({graph,definitions,compile,summarize,translate=x=>x}){
  return definitions.flatMap(definition=>{
   if(definition.catalogHidden)return []; // Retain graph definition for saved rides; hide only its catalogue card.
@@ -125,7 +127,13 @@ export function worldLibraryRoutes({graph,definitions,compile,summarize,translat
   });
   const mountain=route.mountainRoute===true,timed=route.type==='time-trial'&&!mountain;
   const type=mountain?(route.catalogueKind==='combination'?'collection':route.catalogueKind):timed?'time-trial':route.category==='big'||route.category==='combined'?'collection':'circuit';
-  return [seriesRoute({id:route.id,name:route.id==='track-one'?'Papendal · atletiekbaan':translate(route.name??route.id),description:route.id==='track-one'?'Virtuele ode aan Papendal in Nederland; één kilometer per ronde. Geen exacte weergave van de echte atletiekbaan.':route.description?translate(route.description):'',region:route.region??'Tidefold',countryCodes:route.countryCodes??worldRouteCountries(legs),distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:mountain?'world-mountain':timed?'time-trial':'world-circuit',type,catalogueKind:route.catalogueKind,timeTrial:mountain,timeTrialCategory:timed||mountain?route.category:null,timeTrialTier:timed||mountain?route.challengeTier??null:null, startLabel:route.startLabel,finishLabel:route.finishLabel,source:route.source??'Wereldkaart',surface:summary.surface,climbs,map,landscapeLegs:legs.map(l=>({lengthMeters:l.lengthMeters,features:worldLandscapeFeatures(l.edge)})),durationPerLap:!timed&&!mountain},position)];
+  const landscapeLegs=legs.flatMap(l=>{
+   const sections=route.landscapeSections?.[l.edgeId];
+   if(!sections?.length)return [{lengthMeters:l.lengthMeters,features:worldLandscapeFeatures(l.edge)}];
+   const ordered=l.reverse?[...sections].reverse():sections;
+   return ordered.map(([lengthMeters,mask])=>({lengthMeters,features:landscapeBits.filter((_,i)=>mask&(1<<i))}));
+  });
+  return [seriesRoute({id:route.id,name:route.id==='track-one'?'Papendal · atletiekbaan':translate(route.name??route.id),description:route.id==='track-one'?'Virtuele ode aan Papendal in Nederland; één kilometer per ronde. Geen exacte weergave van de echte atletiekbaan.':route.description?translate(route.description):'',region:route.region??'Tidefold',countryCodes:route.countryCodes??worldRouteCountries(legs),geographicSource:route.geographicSource,distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:mountain?'world-mountain':timed?'time-trial':'world-circuit',type,catalogueKind:route.catalogueKind,timeTrial:mountain,timeTrialCategory:timed||mountain?route.category:null,timeTrialTier:timed||mountain?route.challengeTier??null:null, startLabel:route.startLabel,finishLabel:route.finishLabel,source:route.source??'Wereldkaart',surface:summary.surface,climbs,map,landscapeLegs,durationPerLap:!timed&&!mountain},position)];
  });
 }
 export function standaloneLibraryRoute({id,name,description,distanceMeters,road,region,surface='road',source='Losse rit',sampleElevation}){

@@ -57,6 +57,6 @@ const flags={
 export function routeFlagMarkup(route){
  const codes=routeCountries(route);
  if(!codes.length)return '<span class="rl-country rl-country-virtual"><svg viewBox="0 0 30 21" role="img" aria-label="Virtuele wereld"><circle cx="15" cy="10.5" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 10.5h18M15 1.5c-7 5-7 13 0 18m0-18c7 5 7 13 0 18" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span>Virtuele wereld</span></span>';
- const reference=isWorldTourRoute(route)?' · inspiratie':'';
+ const reference=isWorldTourRoute(route)&&!route.geographicSource?' · inspiratie':'';
  return codes.map(code=>'<span class="rl-country" title="'+ROUTE_COUNTRIES[code]+(isWorldTourRoute(route)&&code==='ES'?' · Fuerteventura (inspiratie)':reference)+'"><svg viewBox="0 0 30 21" role="img" aria-label="'+ROUTE_COUNTRIES[code]+reference+'">'+flags[code]+'</svg><span>'+ROUTE_COUNTRIES[code]+reference+'</span></span>').join('');
 }
