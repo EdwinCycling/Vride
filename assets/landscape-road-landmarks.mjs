@@ -36,10 +36,21 @@ export function createTomSimpsonMemorial(T,{ground=()=>0}={}){
     box(w,top-bottom,d,material,x,(top+bottom)/2,z);
   }
   founded(2.15,1.35,0,0,.12,concrete);
-  for(let i=0;i<29;i++){
-    const z=.85+i*.32,top=Math.max(ground(0,z)+.08,.10-(i+1)*.16);
-    founded(1.58,.325,0,z,top,concrete);
+  for(let i=0;i<13;i++){
+    const z=.85+i*.44,top=Math.max(ground(0,z)+.045,.10-(i+1)*.19);
+    founded(1.58,.445,0,z,top,concrete);
   }
+  // A short, irregular gravel path meets the road at the foot of the stairs.
+  const vertices=[],uv=[],indices=[];
+  for(let i=0;i<=12;i++){
+    const z=6.13+i*.31,w=.68+random()*.17;
+    for(const x of [-w,w]){vertices.push(x,ground(x,z)+.075,z);uv.push(x*.8,z*.8);}
+    if(i<12){const n=i*2;indices.push(n,n+2,n+1,n+1,n+2,n+3);}
+  }
+  const path=new T.BufferGeometry();
+  path.setIndex(indices);path.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  path.setAttribute('uv',new T.Float32BufferAttribute(uv,2));path.computeVertexNormals();
+  add(path,concrete,0,0,0);
   box(1.38,.35,.72,stone,0,.295,0);
   box(1.45,.07,.77,stone,0,.49,0);
   const outline=new T.Shape();

@@ -43,6 +43,8 @@ test('reusable models have ground-connected foundations and readable sign faces'
   try{
     const memorial=createTomSimpsonMemorial(T,{ground:(x,z)=>-z*.6});
     assert.ok(memorial.children.length>=15);
+    assert.equal(memorial.children.filter(o=>o.geometry?.parameters?.depth===.445).length,13);
+    assert.ok(memorial.children.some(o=>o.geometry?.type==='BufferGeometry'));
     assert.ok(labels.includes('TOM SIMPSON'));
     const summitSign=createVentouxSummitSign(T),post=summitSign.children[0];
     assert.ok(post.position.y+post.geometry.parameters.height/2<1.92);
