@@ -118,9 +118,17 @@
   #rideGpxMapTitle { position:absolute; z-index: 400; left:50%; top:12%; max-width:72%; overflow:hidden; padding:5px 9px; border-radius:999px; background:rgba(12,11,10,.84); color:white; font-size:9px; font-weight:750; letter-spacing:.06em; text-align:center; text-overflow:ellipsis; text-transform:uppercase; transform:translateX(-50%); white-space:nowrap; pointer-events:none; }
   #rideGpxMapCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
   #rideGpxMapCanvas canvas { display:block; width:100%; height:100%; }
+  #rideGpxMap .ride-map-tiles { position:absolute; left:50%; top:50%; width:142%; height:142%; transform-origin:center; }
+  #rideGpxMapRider { position:absolute; z-index:410; left:50%; top:50%; width:clamp(17px, 11%, 29px); aspect-ratio:1; transform:translate(-50%,-50%); pointer-events:none; filter:drop-shadow(0 1px 3px #102018); }
+  #rideGpxMapRider svg { display:block; width:100%; height:100%; }
+  #rideGpxMapZoom, #rideGpxMapCompass { position:absolute; z-index:410; background:rgba(14,25,20,.88); color:#fff5da; pointer-events:none; font-weight:750; font-variant-numeric:tabular-nums; }
+  #rideGpxMapZoom { left:50%; bottom:10%; transform:translateX(-50%); padding:3px 7px; border-radius:999px; font-size:clamp(8px,1vw,11px); }
+  #rideGpxMapCompass { right:10%; top:23%; width:20px; height:20px; display:grid; place-items:center; border-radius:50%; }
+  #rideGpxMapCompass svg { display:block; width:100%; height:100%; transform-origin:center; }
+  #rideGpxMapAttribution { position:absolute; z-index:410; bottom:3%; left:50%; transform:translateX(-50%); color:#fff; background:#17221e; border-radius:3px; padding:1px 3px; font-size:7px; white-space:nowrap; }
   #onlineRidersPanel { z-index:29 !important; }
   #settingsOverlay.open ~ #onlineRidersPanel { display:none !important; }
-  #rideGpxMap .leaflet-container { width:100%; height:100%; background:#272c2b; }
+  #rideGpxMap .leaflet-container { background:#272c2b; }
   #rideGpxMap .leaflet-control-attribution { font-size:8px; background:rgba(12,11,10,.62); color:#ddd; }
   .gpx-drop { position:relative; display:grid; place-items:center; min-height:142px; margin-top:14px; padding:18px; border:1px dashed rgba(237,183,119,.58); border-radius:16px; background:linear-gradient(135deg,rgba(237,183,119,.10),rgba(255,255,255,.025)); text-align:center; cursor:pointer; transition:.18s ease; }
   .gpx-drop:hover, .gpx-drop.dragging { border-color:#f3c78f; background:rgba(237,183,119,.16); transform:translateY(-1px); }
@@ -1726,6 +1734,10 @@
 <aside id="rideGpxMap" hidden aria-label="Live map of your current route">
   <span id="rideGpxMapTitle">Route position</span>
   <div id="rideGpxMapCanvas"></div>
+  <span id="rideGpxMapRider" aria-label="Your position and direction"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#ed4934" stroke="#fff5df" stroke-width="3"/><path d="M16 5 24 24 16 20 8 24Z" fill="#fff5df" stroke="#9e2d22" stroke-width="1.2" stroke-linejoin="round"/></svg></span>
+  <span id="rideGpxMapCompass" aria-label="North"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 15 15 10 12 5 15Z" fill="#fff5da"/><path d="M10 2 10 12 5 15Z" fill="#eb835a"/></svg></span>
+  <span id="rideGpxMapZoom" aria-label="Map zoom">100%</span>
+  <a id="rideGpxMapAttribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" hidden>© OpenStreetMap</a>
 </aside>
 <div id="metrics"></div>
 <aside id="zoneHud" aria-label="Heart-rate and power training zones" hidden><div class="zone-hud-row" id="hrZoneHud"></div><div class="zone-hud-row" id="powerZoneHud"></div></aside>
@@ -2243,6 +2255,7 @@ import { warmupPlan,formatWarmupFinish,warmupLabel,warmupMetric,createWarmupCade
 import { getPienzaClimbs, getConnectorClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=14';
 import { mountClimbEventHud } from './assets/climb-event-ui.js?v=4';
 import { summarizeClimbTelemetry, resolveClimbResultMetrics, routeMapZoom, routeMapScale, climbHeightGained } from './assets/climb-telemetry.mjs?v=3';
+import { riderHeading, approachHeading, createMapProjection, buildRideMapModel, mapOverviewRadius, drawRideMap, drawMapPacers } from './assets/ride-map-renderer.mjs?v=1';
 import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGroundSampler } from './assets/mountain-pass.js?v=2';
 import { mountRaceHud } from './assets/race-hud.js?v=3';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=2';
@@ -3174,6 +3187,7 @@ if (WORLD_TUESDAY) {
     }
     real = { name: saved.name, size, cells, road, h, gpxTrackPoints: saved.points,
       gpxLocalTrackPoints: centered.map(point => ({ x: point[0], z: point[2] })),
+      gpxMapTrackPoints: pts, gpxMapProjection: {lat:pts[0].lat,lon:pts[0].lon,x:centered[0][0],z:centered[0][2],metersPerLon,metersPerLat},
       gpxElevationAvailable: saved.points.every(point => Number.isFinite(point.ele)),
       osm: { buildings: [], trees: [], lines: [], woods: '', credit: '' }, credit: 'GPX route · elevations from imported track' };
     real.wood = () => false;
@@ -11993,6 +12007,8 @@ function rideMapPoint(progress) {
 function rideMapPointAtWorld(worldPosition) {
   const local = real?.gpxLocalTrackPoints, points = real?.gpxTrackPoints;
   if (!local?.length || !points?.length || !worldPosition) return null;
+  const projection=real.gpxMapProjection;
+  if(projection)return {lat:projection.lat-(worldPosition.z-projection.z)/projection.metersPerLat,lon:projection.lon+(worldPosition.x-projection.x)/projection.metersPerLon};
   let bestDistance = Infinity, bestPoint = points[0];
   for (let i = 1; i < local.length; i++) {
     const a = local[i - 1], b = local[i], dx = b.x - a.x, dz = b.z - a.z, lengthSq = dx * dx + dz * dz;
@@ -12007,6 +12023,8 @@ let lastRideGpxMapDraw = 0;
 function revokeRideGpxTiles() {
   if (rideGpxLeafletMap) { rideGpxLeafletMap.off(); rideGpxLeafletMap.remove(); }
   rideGpxLeafletMap = rideGpxMarker = rideGpxPolyline = null;
+  rideMapPacerLayers.clear();rideMapTileBaseZoom=null;
+  $('rideGpxMapAttribution').hidden=true;
   if (SIM_ROUTE && !$('rideGpxMap').hidden) drawLocalCourseMap();
   else if (COURSE === 'custom' && !$('rideGpxMap').hidden) drawLocalGpxMap(rideMapPointAtWorld(pose.p) || rideMapPoint(0));
 }
@@ -12021,135 +12039,130 @@ function drawRouteMapPreview(container, points, currentPoint = null) {
   if (currentPoint) { const [x,y]=xy(currentPoint); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x,y,10,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#e97f4b'; ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2); ctx.fill(); }
 }
 let routeMapVisibleSeconds=0,routeMapLastVisibleAt=null,manualRouteMapZoom=0;
+let rideMapModel=null,rideMapModelSource=null,rideMapFocusKey='',rideMapBaseRadius=150;
+let rideMapHeading=null,rideMapHeadingAt=0,rideMapTileBaseZoom=null;
+const rideMapPacerLayers=new Map();
 
-function routeMapCanvas(host,id,width,height){let canvas=host.querySelector('#'+id);if(!canvas){canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.id=id;host.replaceChildren(canvas);}return canvas;}
-function drawLocalGpxMap(point = null) {
-  const host = $('rideGpxMapCanvas');
-  const canvas=routeMapCanvas(host,'rideGpxLocalCanvas',560,360);
-  const ctx = canvas.getContext('2d'), points = real?.gpxTrackPoints || [];
-  if (points.length < 2) return;
-  const minLat = points.reduce((v,p)=>Math.min(v,p.lat),Infinity), maxLat = points.reduce((v,p)=>Math.max(v,p.lat),-Infinity), minLon = points.reduce((v,p)=>Math.min(v,p.lon),Infinity), maxLon = points.reduce((v,p)=>Math.max(v,p.lon),-Infinity);
-  const current = point || rideMapPointAtWorld(pose.p) || rideMapPoint(LEN ? Math.max(0, Math.min(1, st.s / LEN)) : 0);
-  const zoom=routeMapZoom(routeMapVisibleSeconds),pad=36,sx=(canvas.width-pad*2)/Math.max(1e-8,maxLon-minLon),sy=(canvas.height-pad*2)/Math.max(1e-8,maxLat-minLat),scale=Math.min(sx,sy)*(routeMapScale(zoom)*Math.pow(1.5,manualRouteMapZoom));
-
-  const centerLon=(minLon+maxLon)/2,centerLat=(minLat+maxLat)/2,lon=centerLon+(current?current.lon-centerLon:0)*zoom,lat=centerLat+(current?current.lat-centerLat:0)*zoom;
-  const xy=p=>[canvas.width/2+(p.lon-lon)*scale,canvas.height/2-(p.lat-lat)*scale];
-  ctx.fillStyle = '#25312e'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = '#eab77e'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.beginPath();
-  points.forEach((p, i) => { const [x,y] = xy(p); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }); ctx.stroke();
-  if (current) { const [x,y] = xy(current); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x,y,11,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#e97f4b'; ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2); ctx.fill(); }
+function routeMapCanvas(host,id) {
+  let canvas=host.querySelector('#'+id);
+  if(!canvas){canvas=document.createElement('canvas');canvas.width=480;canvas.height=480;canvas.id=id;host.replaceChildren(canvas);}
+  return canvas;
+}
+function currentRideMapModel() {
+  const source=WORLD_ROUTE ? worldRouteGraph : COURSE==='custom'&&!SIM_ROUTE ? real?.gpxLocalTrackPoints : P;
+  if(!source)return null;
+  if(source!==rideMapModelSource){
+    const imported=COURSE==='custom'&&!SIM_ROUTE;
+    const name=real?.name||COURSE;
+    const segments=WORLD_ROUTE ? source.segments : [{id:'course',name,landscape:name,points:source}];
+    const osm=!WORLD_ROUTE&&!imported ? real?.osm : null;
+    const mapped=osm&&(osm.buildings?.length||osm.trees?.length||osm.lines?.length||osm.woods) ?
+      {buildings:osm.buildings,trees:osm.trees,lines:osm.lines,woodAt:osm.woods?real.wood:null} : null;
+    rideMapModel=buildRideMapModel(segments,segment=>{
+      if(imported||mapped)return 'unknown';
+      if(/mountain of death|mountain-death|high alps|stelvio/i.test(segment.id+' '+segment.landscape))return 'alpine';
+      if(!WORLD_ROUTE && /mountain|alps|passo|pass|stelvio|mont|berg/i.test(name))return 'alpine';
+      return worldSceneryProfile(segment).biome;
+    },mapped);
+    rideMapModelSource=source;rideMapFocusKey='';rideMapBaseRadius=150;
+  }
+  return rideMapModel;
+}
+function updateRideMapHeading(now) {
+  const target=riderHeading(pose.t);
+  const elapsed=rideMapHeadingAt ? Math.max(0,now-rideMapHeadingAt) : 0;
+  rideMapHeading=approachHeading(rideMapHeading,target,rideMapHeadingAt ? 1-Math.exp(-elapsed/140) : 1);
+  rideMapHeadingAt=now;
+  $('rideGpxMapCompass').firstElementChild.style.transform='rotate('+(-rideMapHeading)+'rad)';
+  return rideMapHeading;
+}
+function rideMapZoomFactor() {
+  return routeMapScale(routeMapZoom(routeMapVisibleSeconds))*Math.pow(1.5,manualRouteMapZoom);
+}
+function rideMapPacerPositions() {
+  if(!pacerSession.active || rideMapZoomFactor()>1.05)return [];
+  return pacerSession.riders.filter(r=>!r.pending&&!r.finished&&Number.isFinite(r.routeS)).map(r=>{
+    at(r.routeS,r.probe);
+    const watts=scaledPacerWatts(r.config.watts,settings.pacerPowerPercent);
+    return {id:r.id,x:r.probe.p.x,z:r.probe.p.z,routeS:r.routeS,color:pacerCategoryForWatts(watts,settings.weight).hex};
+  });
 }
 function drawLocalCourseMap() {
-  const host = $('rideGpxMapCanvas');
-  const canvas=routeMapCanvas(host,'rideCourseMapCanvas',480,480);
-  const ctx = canvas.getContext('2d'), mapPoints = WORLD_ROUTE ? worldRouteGraph?.segments.filter(segment => !segment.logicalOnly).flatMap(segment => segment.mapPoints) || [] : P;
-  if (mapPoints.length < 2) return;
-  const current = pose.p;
-  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
-  let pad = 64;
-  if (WORLD_ROUTE) {
-    const routeState = worldRouteRuntime?.getState();
-    const currentSegment = worldRouteGraph.segments.find(segment => segment.id === routeState?.segmentId);
-    const circuitSegments = (selectedWorldItinerary()?.legs || [])
-      .map(leg => (worldRouteRuntimeGraph??worldRouteGraph).segments.find(segment => segment.id === leg.edgeId))
-      .filter(segment => segment && !segment.logicalOnly);
-    const focusSegments = circuitSegments.length ? circuitSegments : currentSegment ? [currentSegment] : [];
-    const focusPoints = focusSegments.flatMap(segment => segment.mapPoints);
-    if (focusPoints.length > 1) {
-      for (const [x,z] of focusPoints) { minX=Math.min(minX,x);maxX=Math.max(maxX,x);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z); }
-      const margin = Math.max(8, Math.max(maxX-minX,maxZ-minZ) * .1);
-      minX -= margin; maxX += margin; minZ -= margin; maxZ += margin;
-      // Keep the route inside the circular viewport while giving it most of the map.
-      pad = 72;
-    }
+  const model=currentRideMapModel();if(!model?.roads.length)return;
+  const host=$('rideGpxMapCanvas'),canvas=routeMapCanvas(host,'rideCourseMapCanvas'),ctx=canvas.getContext('2d');
+  const currentId=WORLD_ROUTE ? worldRouteRuntime?.getState()?.segmentId : 'course';
+  const selectedIds=WORLD_ROUTE ? (selectedWorldItinerary()?.legs||[]).map(leg=>leg.edgeId) : ['course'];
+  const focusIds=selectedIds.length ? selectedIds : currentId ? [currentId] : [];
+  const key=WORLD_ROUTE&&!selectedIds.length ? 'free' : focusIds.join('|');
+  if(key!==rideMapFocusKey){rideMapBaseRadius=WORLD_ROUTE&&!selectedIds.length ? 2500 : mapOverviewRadius(model,focusIds);rideMapFocusKey=key;}
+  const zoom=routeMapZoom(routeMapVisibleSeconds),factor=rideMapZoomFactor();
+  $('rideGpxMap').dataset.mapView=zoom>.5?'zoom':'overview';$('rideGpxMap').dataset.zoom=String(zoom);
+  $('rideGpxMapZoom').textContent=Math.round(factor*100)+'%';
+  const heading=rideMapHeading??updateRideMapHeading(performance.now());
+  const projection=createMapProjection(pose.p,heading,(canvas.width/2-22)*factor/rideMapBaseRadius,canvas.width);
+  const mapSegment=WORLD_ROUTE ? worldRouteGraph.segments.find(segment=>segment.id===currentId) : null;
+  const heightAt=COURSE==='custom'&&!SIM_ROUTE ? null : meshH;
+  const shorelineAtX=mapSegment?.kind==='coast'&&!XMAS&&!FJORD_CIRCUIT ? worldShorelineZ : null;
+  drawRideMap(ctx,model,projection,{selectedIds,currentId,heightAt,shorelineAtX});
+  drawMapPacers(ctx,projection,rideMapPacerPositions());
+}
+function drawLocalGpxMap() { drawLocalCourseMap(); }
+function updateRideTileMap(point) {
+  if(!rideGpxLeafletMap||!rideGpxPolyline||!point)return;
+  const map=rideGpxLeafletMap,zoom=routeMapZoom(routeMapVisibleSeconds);
+  if(rideMapTileBaseZoom===null)rideMapTileBaseZoom=map.getBoundsZoom(rideGpxPolyline.getBounds(),false,[24,24])-1;
+  const tileZoom=Math.max(0,Math.min(19,rideMapTileBaseZoom+4*zoom+Math.log2(1.5)*manualRouteMapZoom));
+  map.setView([point.lat,point.lon],tileZoom,{animate:false});
+  const tile=$('rideGpxTileLayer');if(tile)tile.style.transform='translate(-50%, -50%) rotate('+(-(rideMapHeading??0))+'rad)';
+  $('rideGpxMapZoom').textContent=Math.round(rideMapZoomFactor()*100)+'%';
+  const pacers=rideMapPacerPositions(),active=new Set(pacers.map(p=>p.id)),L=window.L;
+  for(const [id,layer] of rideMapPacerLayers)if(!active.has(id)){layer.remove();rideMapPacerLayers.delete(id);}
+  for(const pacer of pacers){
+    const p=rideMapPointAtWorld(pacer);if(!p)continue;
+    let marker=rideMapPacerLayers.get(pacer.id);
+    if(!marker){marker=L.circleMarker([p.lat,p.lon],{radius:5,color:'#fff5dd',weight:2,fillColor:pacer.color,fillOpacity:1}).addTo(map);rideMapPacerLayers.set(pacer.id,marker);}
+    else marker.setLatLng([p.lat,p.lon]);
   }
-  if (!Number.isFinite(minX)) {
-    for (const point of mapPoints) { const x=WORLD_ROUTE?point[0]:point.x,z=WORLD_ROUTE?point[1]:point.z; minX=Math.min(minX,x);maxX=Math.max(maxX,x);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z); }
-  }
-  const size=canvas.width,zoom=routeMapZoom(routeMapVisibleSeconds);$('rideGpxMap').dataset.mapView=zoom>.5?'zoom':'overview';$('rideGpxMap').dataset.zoom=String(zoom);const scale=Math.min((size-pad*2)/Math.max(1,maxX-minX),(size-pad*2)/Math.max(1,maxZ-minZ))*(routeMapScale(zoom)*Math.pow(1.5,manualRouteMapZoom));
-
-  const mapCenterX=(minX+maxX)/2,mapCenterZ=(minZ+maxZ)/2,mapFocusX=mapCenterX+(current.x-mapCenterX)*zoom,mapFocusZ=mapCenterZ+(current.z-mapCenterZ)*zoom;
-  const xy=(x,z)=>[size/2+(x-mapFocusX)*scale,size/2+(z-mapFocusZ)*scale];
-  const background = ctx.createRadialGradient(size*.5,size*.42,20,size*.5,size*.5,size*.72);
-  background.addColorStop(0,'#2c4438'); background.addColorStop(1,'#111c18'); ctx.fillStyle=background; ctx.fillRect(0,0,size,size);
-  ctx.strokeStyle='#ffffff16'; ctx.lineWidth=1;
-  for(let ring=1;ring<=3;ring++){ctx.beginPath();ctx.arc(size/2,size/2,ring*58,0,Math.PI*2);ctx.stroke();}
-  if (WORLD_ROUTE) {
-    const selectedIds = new Set((selectedWorldItinerary()?.legs || []).map(leg => leg.edgeId));
-    const currentSegment = worldRouteRuntime?.getState()?.segmentId;
-    for (const segment of worldRouteGraph.segments) {
-      if (segment.logicalOnly) continue;
-      const points = segment.mapPoints, step=Math.max(1,Math.ceil(points.length/140)), [x0,z0] = points[0];
-      ctx.beginPath(); ctx.moveTo(...xy(x0,z0));
-      for (let i=step;i<points.length;i+=step) ctx.lineTo(...xy(points[i][0],points[i][1]));
-      if((points.length-1)%step)ctx.lineTo(...xy(points.at(-1)[0],points.at(-1)[1]));
-      ctx.lineJoin='round'; ctx.lineCap='round';
-      ctx.strokeStyle = selectedIds.has(segment.id) ? '#f39a62' : '#b5d1bd';
-      ctx.globalAlpha = selectedIds.has(segment.id) ? .9 : .5;
-      ctx.lineWidth = segment.id === currentSegment ? 8 : selectedIds.has(segment.id) ? 5 : 2.8;
-      ctx.stroke();
-      if (segment.id === currentSegment) { ctx.globalAlpha=1; ctx.strokeStyle='#fff1d3'; ctx.lineWidth=2; ctx.stroke(); }
-    }
-  } else {
-    ctx.beginPath();
-    const step=Math.max(1,Math.ceil(P.length/700));
-    for(let index=0;index<P.length;index+=step){const point=P[index],[x,y]=xy(point.x,point.z);index?ctx.lineTo(x,y):ctx.moveTo(x,y);}
-    if((P.length-1)%step){const end=P.at(-1),[x,y]=xy(end.x,end.z);ctx.lineTo(x,y);}
-    ctx.strokeStyle='#f39a62';ctx.lineWidth=6;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
-  }
-  ctx.globalAlpha=1;
-  const [mx,my] = xy(current.x,current.z);
-  const markerAngle = Math.atan2(pose.t.z,pose.t.x), tip=[mx+Math.cos(markerAngle)*21,my+Math.sin(markerAngle)*21];
-  ctx.strokeStyle='#111';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(...tip);ctx.stroke();
-  ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(...tip);ctx.stroke();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx,my,13,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#f05632';ctx.beginPath();ctx.arc(mx,my,8,0,Math.PI*2);ctx.fill();
 }
 async function initRideGpxMap() {
-  const box = $('rideGpxMap');
-  if (COURSE !== 'custom' || SIM_ROUTE) {
-    box.hidden = false;
-    $('rideGpxMapTitle').textContent = SIM_ROUTE ? real.name : WORLD_ROUTE && selectedWorldItinerary() ? selectedWorldItinerary().name : window.ICSA_I18N?.t('Live route map') || 'Live route map';
-    drawLocalCourseMap();
-    return;
+  const box=$('rideGpxMap');
+  rideMapHeading=null;rideMapHeadingAt=0;rideMapTileBaseZoom=null;
+  $('rideGpxMapAttribution').hidden=true;
+  if(COURSE!=='custom'||SIM_ROUTE){
+    box.hidden=false;
+    $('rideGpxMapTitle').textContent=SIM_ROUTE ? real.name : WORLD_ROUTE&&selectedWorldItinerary() ? selectedWorldItinerary().name : window.ICSA_I18N?.t('Live route map')||'Live route map';
+    updateRideMapHeading(performance.now());drawLocalCourseMap();return;
   }
-  if (!real?.gpxTrackPoints?.length) { box.hidden = true; return; }
-  box.hidden = false;
-  $('rideGpxMapTitle').textContent = real.name || 'GPX route';
-  drawLocalGpxMap(rideMapPoint(0));
-  if (settings.externalConsent !== true) { drawLocalGpxMap(); return; }
+  if(!real?.gpxTrackPoints?.length){box.hidden=true;return;}
+  box.hidden=false;$('rideGpxMapTitle').textContent=real.name||'GPX route';
+  updateRideMapHeading(performance.now());drawLocalGpxMap();
+  if(settings.externalConsent!==true)return;
   try {
-    const L = await loadLeaflet();
-    if (settings.externalConsent !== true) { drawLocalGpxMap(); return; }
-    const points = real.gpxTrackPoints;
-    $('rideGpxMapCanvas').innerHTML = '';
-    rideGpxLeafletMap = L.map('rideGpxMapCanvas', { zoomControl:false, attributionControl:false, zoomSnap:.1, scrollWheelZoom:false, dragging:false, doubleClickZoom:false, boxZoom:false, keyboard:false });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19 }).addTo(rideGpxLeafletMap);
-    const latlngs = points.map(p => [p.lat,p.lon]);
-    rideGpxPolyline = L.polyline(latlngs,{color:'#edb777',weight:4,opacity:.9}).addTo(rideGpxLeafletMap);
-    rideGpxMarker = L.circleMarker(latlngs[0],{radius:7,color:'#fff',weight:2,fillColor:'#e97f4b',fillOpacity:1}).addTo(rideGpxLeafletMap);
-    rideGpxLeafletMap.fitBounds(rideGpxPolyline.getBounds(),{padding:[18,18]});
-    setTimeout(() => rideGpxLeafletMap?.invalidateSize(), 250);
-  } catch { rideGpxLeafletMap = null; drawLocalGpxMap(); }
+    const L=await loadLeaflet();
+    if(settings.externalConsent!==true||box.hidden)return;
+    const points=real.gpxMapTrackPoints||real.gpxTrackPoints,host=$('rideGpxMapCanvas'),tile=document.createElement('div');
+    tile.id='rideGpxTileLayer';tile.className='ride-map-tiles';host.replaceChildren(tile);
+    rideGpxLeafletMap=L.map(tile,{zoomControl:false,attributionControl:false,zoomSnap:.1,scrollWheelZoom:false,dragging:false,doubleClickZoom:false,boxZoom:false,keyboard:false}).setView([points[0].lat,points[0].lon],12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(rideGpxLeafletMap);
+    rideGpxPolyline=L.polyline(points.map(p=>[p.lat,p.lon]),{color:'#edb777',weight:4,opacity:.9}).addTo(rideGpxLeafletMap);
+    $('rideGpxMapAttribution').hidden=false;
+    updateRideTileMap(rideMapPointAtWorld(pose.p)||rideMapPoint(0));
+    setTimeout(()=>{if(rideGpxLeafletMap){rideGpxLeafletMap.invalidateSize({pan:false});rideMapTileBaseZoom=null;updateRideTileMap(rideMapPointAtWorld(pose.p)||rideMapPoint(0));}},250);
+  }catch{revokeRideGpxTiles();}
 }
 function updateRideGpxMap() {
-  if ($('rideGpxMap').hidden||(document.body.classList.contains('climb-card-occupies')&&!document.body.classList.contains('world-race-active')&&!$('rideGpxMap').closest('[data-ride-menu-map-host]'))) {routeMapLastVisibleAt=null;return;}
-  const now=performance.now();if(routeMapLastVisibleAt!==null&&!window.icsaActivity?.paused&&window.icsaActivity)routeMapVisibleSeconds+=Math.max(0,(now-routeMapLastVisibleAt)/1000);routeMapLastVisibleAt=now;
-  if (now - lastRideGpxMapDraw < 250) return; lastRideGpxMapDraw = now;
-  if (COURSE !== 'custom' || SIM_ROUTE) { drawLocalCourseMap(); return; }
-  const point = rideMapPointAtWorld(pose.p) || rideMapPoint(LEN ? (LOOP_ROUTE ? ((st.s % LEN) + LEN) % LEN / LEN : Math.max(0,Math.min(1,st.s/LEN))) : 0); if (!point) return;
-  if(rideGpxMarker){
-    const latLng=[point.lat,point.lon];rideGpxMarker.setLatLng(latLng);
-    const zoom=routeMapZoom(routeMapVisibleSeconds);
-    if(rideGpxLeafletMap&&rideGpxPolyline){
-      const bounds=rideGpxPolyline.getBounds(),center=bounds.getCenter();
-      const base=rideGpxLeafletMap.getBoundsZoom(bounds,false,[36,36]);
-      rideGpxLeafletMap.setView([center.lat+(point.lat-center.lat)*zoom,center.lng+(point.lon-center.lng)*zoom],
-        Math.max(0,Math.min(19,base+4*zoom+manualRouteMapZoom)),{animate:false});
-
-    }
-  }else drawLocalGpxMap(point);
+  if($('rideGpxMap').hidden||(document.body.classList.contains('climb-card-occupies')&&!document.body.classList.contains('world-race-active')&&!$('rideGpxMap').closest('[data-ride-menu-map-host]'))){routeMapLastVisibleAt=null;return;}
+  const now=performance.now();
+  if(routeMapLastVisibleAt!==null&&!window.icsaActivity?.paused&&window.icsaActivity)routeMapVisibleSeconds+=Math.max(0,(now-routeMapLastVisibleAt)/1000);
+  routeMapLastVisibleAt=now;
+  if(lastRideGpxMapDraw&&now-lastRideGpxMapDraw<100)return;
+  lastRideGpxMapDraw=now;updateRideMapHeading(now);
+  if(rideGpxLeafletMap&&rideGpxPolyline){
+    updateRideTileMap(rideMapPointAtWorld(pose.p)||rideMapPoint(LEN?Math.max(0,Math.min(1,st.s/LEN)):0));return;
+  }
+  drawLocalCourseMap();
 }
+
 async function loadLeaflet() {
   if (settings.externalConsent !== true) throw new Error('External maps are disabled in Privacy settings.');
   if (window.L) return window.L;
@@ -14261,7 +14274,7 @@ let updateAutomaticRidePause=()=>{};
     simulatedCompletedLaps=0;simulatedLapAscentBase=0;
     activeLapStop = establishLapStop({mode:activity.lapEndMode,goal:activity.lapGoal,goalEnabled:activity.lapGoalEnabled,lapLength,
       progress:WORLD_ROUTE ? worldRouteRuntime.getState().progressMeters : st.dist});
-    routeMapVisibleSeconds=0;routeMapLastVisibleAt=null;manualRouteMapZoom=0;
+    routeMapVisibleSeconds=0;routeMapLastVisibleAt=null;manualRouteMapZoom=0;rideMapHeading=null;rideMapHeadingAt=0;
 
     etaHudStartStation = st.s;
     trackLapDistanceOrigin = Number(st.dist) || 0;
