@@ -2916,7 +2916,10 @@ const WORLD_ROUTE = COURSE === 'world';
 const fjordView = createFjordCircuitView(WORLD_ROUTE, courseParams);
 const FJORD_CIRCUIT = fjordView.active;
 const hillGateProvider=await import('./assets/hill-gate-graph-provider.mjs?v=1');
-const hillGateQA=hillGateProvider.hillGateQAEnabled(testTrainerEnabled,localTestParams)&&!FJORD_CIRCUIT;
+const hillGateMode=hillGateProvider.hillGateMode(testTrainerEnabled,localTestParams),hillGateCatalogueActive=hillGateMode.active;
+const hillGateQA=hillGateCatalogueActive&&!FJORD_CIRCUIT;
+let hillGateCatalogueGraphPromise=null;
+async function hillGateCatalogueGraph(raw){if(!hillGateCatalogueActive)return raw;if(!hillGateCatalogueGraphPromise)hillGateCatalogueGraphPromise=import('./assets/world-route-geometry.js?v=33').then(geo=>hillGateProvider.hillGateAtlasGraph(raw,hillGateProvider.hillGateRenderedGraph(geo.buildWorldRouteGeometry(raw),true))).catch(error=>{hillGateCatalogueGraphPromise=null;throw error;});return hillGateCatalogueGraphPromise;}
 const hillGateGroundModule=hillGateQA?await import('./assets/hill-gate-ground.mjs?v=1'):null;
 const hillGateWayfindingModule=hillGateQA?await import('./assets/hill-gate-wayfinding.mjs?v=1'):null;
 const hillGateClimbModule=hillGateQA?await import('./assets/hill-gate-climb-group.mjs?v=1'):null;
@@ -3043,11 +3046,11 @@ if (WORLD_ROUTE) {
   const circuitDefinition = WORLD_CIRCUITS.find(item=>item.id===chosenRouteId);
   const circuit = !trial && circuitDefinition ? compileWorldCircuit(worldRouteGraph,circuitDefinition) : null;
   const launchParams = new URLSearchParams(location.search);
-  window.vrideWorldRaceConfig = resolveWorldRaceConfig({ graph: WORLD_MAP_MODULE.WORLD_MAP_GRAPH, circuit: trial ? null : circuitDefinition, storedRace: worldRouteChoice.routeId===circuitDefinition?.id?worldRouteChoice.race:{}, params: launchParams });
+  window.vrideWorldRaceConfig = resolveWorldRaceConfig({ graph: hillGateQA?worldRouteGraph:WORLD_MAP_MODULE.WORLD_MAP_GRAPH, circuit: trial ? null : circuitDefinition, storedRace: worldRouteChoice.routeId===circuitDefinition?.id?worldRouteChoice.race:{}, params: launchParams });
   worldSelectedCircuit = circuit;
   let startId = trial?.start || circuit?.start || new URLSearchParams(location.search).get('start') || worldRouteChoice.startId;
-  if(hillGateQA&&startId==='hill-gate')startId=worldRouteGraph.hillGateRoundabout.freeStart;
-  const direction = trial || circuit ? 'forward' : new URLSearchParams(location.search).get('direction') || worldRouteChoice.direction;
+  let direction = trial || circuit ? 'forward' : new URLSearchParams(location.search).get('direction') || worldRouteChoice.direction;
+  if(hillGateQA&&!trial&&!circuit)({startId,direction}=hillGateProvider.hillGateFreeStart(worldRouteGraph,startId,direction));
   worldRouteRuntimeGraph = worldTimeTrialModule.withWorldMountainSlice({ ...worldRouteGraph, nodes: [...worldRouteGraph.nodes], segments: [...worldRouteGraph.segments] },trial);
   const startApproach = circuit || trial || worldRouteGraph.startSegments?.[startId] ? null : worldRouteGeometryModule.createWorldRouteStartApproach(worldRouteGraph, {
     startNodeId: startId,
@@ -11578,7 +11581,7 @@ async function openTimeTrialDialog() {
     ]);
     worldTimeTrialModule = catalog;
     let graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);
-    harmonizeWorldRouteElevations(graph);graph=hillGateProvider.hillGateRenderedGraph(graph,hillGateQA);
+    harmonizeWorldRouteElevations(graph);graph=hillGateProvider.hillGateRenderedGraph(graph,hillGateCatalogueActive);
     worldTimeTrialGraph = graph;
     worldTimeTrialCatalog = catalog.compileAllWorldTimeTrials(graph);
     window.vrideTimeTrialById = id => worldTimeTrialCatalog.find(route => route.id === id) || null;
@@ -11785,7 +11788,7 @@ try {
   if (WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId)) {
     worldMapCircuitId=savedWorldMap.routeId;
     const route=WORLD_CIRCUITS.find(item=>item.id===worldMapCircuitId);
-    import('./assets/world-map-graph.js?v=60').then(map=>{const info=compileWorldCircuit(map.WORLD_MAP_GRAPH,route);$('worldMapSelectionMeta').textContent=`${info.name} · ${routeDistanceLabel(info.distanceMeters)} · ${Math.round(info.ascentMeters)} hm`;}).catch(()=>{});
+    import('./assets/world-map-graph.js?v=60').then(async map=>{const info=worldSelectedCircuit?.id===route.id?worldSelectedCircuit:compileWorldCircuit(await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH),route);$('worldMapSelectionMeta').textContent=`${info.name} · ${routeDistanceLabel(info.distanceMeters)} · ${Math.round(info.ascentMeters)} hm`;}).catch(()=>{});
   }
   worldRaceEnabled = WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId) &&
     (typeof savedWorldMap?.race?.enabled==='boolean'?savedWorldMap.race.enabled:/^scenic(?:loop|pair)-/.test(savedWorldMap?.routeId??''));
@@ -11796,7 +11799,7 @@ const WORLD_ATLAS_SELECTION_ENABLED=false;
 if(!WORLD_ATLAS_SELECTION_ENABLED){const legacyAtlasCard=document.querySelector('.route-card[data-route="world-map"]');if(legacyAtlasCard){legacyAtlasCard.hidden=true;legacyAtlasCard.disabled=true;legacyAtlasCard.style.display='none';}}
 async function openWorldMapDialog({renderOnly=false}={}) {
   if(!renderOnly&&!WORLD_ATLAS_SELECTION_ENABLED)return openRouteLibrary(currentLibrarySelection());
-  if(!worldMapUi){const map=await import('./assets/world-map-graph.js?v=60');if(hillGateQA){const geo=await import('./assets/world-route-geometry.js?v=33'),rendered=hillGateProvider.hillGateRenderedGraph(geo.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH),true),atlas=hillGateProvider.hillGateAtlasGraph(map.WORLD_MAP_GRAPH,rendered),starts=hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas);worldMapUi={...map,WORLD_MAP_GRAPH:atlas,WORLD_MAP_START_OPTIONS:starts,renderWorldAtlas:id=>map.renderWorldAtlas(id,atlas,starts)};}else worldMapUi=map;}
+  if(!worldMapUi){const map=await import('./assets/world-map-graph.js?v=60');if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH),starts=hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas);worldMapUi={...map,WORLD_MAP_GRAPH:atlas,WORLD_MAP_START_OPTIONS:starts,renderWorldAtlas:id=>map.renderWorldAtlas(id,atlas,starts)};if(worldMapStartId==='hill-gate')worldMapStartId=atlas.hillGateRoundabout.freeStart;}else worldMapUi=map;}
   worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=39');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
@@ -12049,14 +12052,15 @@ function saveWorldMapChoice({prepare=true}={}) {
   const circuit=selectedCircuit && isWorldCircuit(worldMapUi.WORLD_MAP_GRAPH, selectedCircuit) ? selectedCircuit : null;
   // Fixed circuits can start at any validated graph node, including an expedition fork.
   // Free ride selection remains restricted to its explicit start-point list.
-  const fixedStart=circuit?worldMapUi.WORLD_MAP_GRAPH.nodes.find(node=>node.id===circuit.start):null;
-  const selected = worldMapUi?.WORLD_MAP_START_OPTIONS.find(point => point.id === (circuit?.start??worldMapStartId)) ?? (fixedStart?{id:fixedStart.id,label:fixedStart.name??fixedStart.id}:null);
+  const compiled=circuit?compileWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,circuit):null;
+  const fixedStart=compiled?worldMapUi.WORLD_MAP_GRAPH.nodes.find(node=>node.id===compiled.start):null;
+  const selected = worldMapUi?.WORLD_MAP_START_OPTIONS.find(point => point.id === (compiled?.start??worldMapStartId)) ?? (fixedStart?{id:fixedStart.id,label:fixedStart.name??fixedStart.id}:null);
   if (!selected) return false;
   if(circuit) { worldMapDirection='forward'; commitCircuitGoal($('worldLapGoalPicker').querySelector('[data-lap-goal]')); }
   worldRaceEnabled = !!circuit && $('worldRaceEnabled').checked;
   worldRaceDifficulty = ['below', 'around', 'above'].includes($('worldRaceDifficulty').value) ? $('worldRaceDifficulty').value : 'around';
   try { localStorage.setItem('vride-world-map-setup', JSON.stringify({ startId: selected.id, direction: worldMapDirection, routeId:circuit?.id || null, race: { enabled: worldRaceEnabled, difficulty: worldRaceDifficulty } })); } catch { if(!prepare) return false; }
-  const details=circuit ? compileWorldCircuit(worldMapUi.WORLD_MAP_GRAPH,circuit) : null;
+  const details=compiled;
   $('worldMapSelectionMeta').textContent = details
     ? worldTranslate('Selected route: {route} · {distance} km · +{ascent} m', { route:worldTranslate(details.name), distance:routeDistanceValue(details.distanceMeters), ascent:Math.round(details.ascentMeters) })
     : worldTranslate('Free start: {name} · {direction}', { name:worldTranslate(selected.label), direction:worldTranslate(worldMapDirection==='reverse'?'Reverse':'Forward') });
@@ -12672,7 +12676,7 @@ async function showRouteDetails(routeKey) {
   }
   if (routeKey === 'world' || routeKey === 'world-map') {
     const map = await import('./assets/world-map-graph.js?v=60');
-    $('routeMap').innerHTML = map.renderWorldAtlas(worldRouteChoice.startId);
+    if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH);$('routeMap').innerHTML=map.renderWorldAtlas(worldRouteChoice.startId,atlas,hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas));}else $('routeMap').innerHTML = map.renderWorldAtlas(worldRouteChoice.startId);
     $('detailDistance').textContent = 'Connected network · includes 15 km MTB loop';
     $('detailClimb').textContent = 'Coast · foothills · forest climbs';
     $('detailRange').textContent = 'Coast · track · hills · forest MTB';
@@ -12954,9 +12958,9 @@ function getLibraryStaticRows(data){
  libraryStaticRows={valley,liveRows};return libraryStaticRows;
 }
 async function runLibraryWorker(task){
- if(hillGateQA&&task==='world'){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=12');return loadCatalogueInWorker(task,{hillGateQA:true});}
- const {loadPreparedCatalogue}=await import('./assets/prepared-route-catalogue.mjs?v=1');
- try{return await loadPreparedCatalogue(task);}catch(error){
+ if(!hillGateMode.preparedCompatible&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=12');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive});}
+ const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=1');
+ try{return task==='world-seed'?{base:await loadPreparedCatalogueSeed(20)}:await loadPreparedCatalogue(task);}catch(error){
   console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
   const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=12');
   return loadCatalogueInWorker(task);
@@ -12967,7 +12971,8 @@ function decorateWorldLibraryRow(route,graph,trial=false){
   description:route.description?worldTranslate(route.description):route.description};
  if(trial)return translated;
  if(route.id.startsWith('leckhampton'))Object.assign(translated,{region:'Engeland',source:'LiDAR/OSM + 151 m ontworpen correctie'});
- translated.rideOptions={canSetRoundGoal:true,
+ if(hillGateCatalogueActive&&!route.rideOptions)throw Error('Missing revised route catalogue navigation');
+ translated.rideOptions=route.rideOptions??{canSetRoundGoal:true,
   get canUsePeloton(){const value=isWorldRoadCircuit(graph,WORLD_CIRCUITS.find(definition=>definition.id===route.id));Object.defineProperty(this,'canUsePeloton',{value,enumerable:true});return value;},
   get connectionIds(){const value=circuitContinuationIds(graph,WORLD_CIRCUITS,compileWorldCircuit,route.id);Object.defineProperty(this,'connectionIds',{value,enumerable:true});return value;}};
  if(route.id==='leckhampton')translated.rideOptions={canSetRoundGoal:true,connectionIds:[]};
@@ -12979,7 +12984,7 @@ function getLibraryCore(){
   importLibraryAsset('./assets/world-map-graph.js?v=60'),importLibraryAsset('./assets/route-library-data.mjs?v=19'),importLibraryAsset('./assets/world-time-trials.js?v=36')
  ]),25000).then(async ([map,data,trials])=>{
   worldTimeTrialModule ||= trials;
-  const graph=hillGateQA?hillGateProvider.hillGateAtlasGraph(map.WORLD_MAP_GRAPH,hillGateProvider.hillGateRenderedGraph((await import('./assets/world-route-geometry.js?v=33')).buildWorldRouteGeometry(map.WORLD_MAP_GRAPH),true)):map.WORLD_MAP_GRAPH;
+  const graph=map.WORLD_MAP_GRAPH;
   const sections=await runLibraryWorker('world');
   const base=[],timeTrials=[];
   for(const [target,rows,trial] of [[base,sections.base??[],false],[timeTrials,sections.trials??[],true]]){
@@ -12995,13 +13000,16 @@ function getLibraryCore(){
 }
 async function getInitialLibraryRoutes(){
  if(libraryRows)return estimatedLibraryRows(libraryRows);
+ // A released Hill Gate seed already carries authoritative geometry and
+ // navigation metadata. No raw graph or transformed geometry on first paint.
+ if(hillGateCatalogueActive){const [data,sections]=await Promise.all([importLibraryAsset('./assets/route-library-data.mjs?v=19'),runLibraryWorker('world-seed')]);const {valley,liveRows}=getLibraryStaticRows(data);return estimatedLibraryRows([valley,...liveRows,...sections.base.map(route=>decorateWorldLibraryRow(route,null))]);}
  // First paint needs only a small, real subset. The rest is built in a worker.
  const [map,data]=await Promise.all([
   importLibraryAsset('./assets/world-map-graph.js?v=60'),importLibraryAsset('./assets/route-library-data.mjs?v=19')
  ]);
- const graph=hillGateQA?hillGateProvider.hillGateAtlasGraph(map.WORLD_MAP_GRAPH,hillGateProvider.hillGateRenderedGraph((await import('./assets/world-route-geometry.js?v=33')).buildWorldRouteGeometry(map.WORLD_MAP_GRAPH),true)):map.WORLD_MAP_GRAPH,{valley,liveRows}=getLibraryStaticRows(data);
- const seed=data.worldLibraryRoutes({graph,definitions:WORLD_CIRCUITS.slice(0,20),compile:compileWorldCircuit,summarize:summarizeWorldCircuit})
-  .map(route=>decorateWorldLibraryRow(route,graph));
+ const graph=map.WORLD_MAP_GRAPH,{valley,liveRows}=getLibraryStaticRows(data);
+ const sourceRows=data.worldLibraryRoutes({graph,definitions:WORLD_CIRCUITS.slice(0,20),compile:compileWorldCircuit,summarize:summarizeWorldCircuit});
+ const seed=sourceRows.map(route=>decorateWorldLibraryRow(route,graph));
  return estimatedLibraryRows([valley,...liveRows,...seed]);
 }
 function getLibraryRoutes(onProgress){
@@ -13065,7 +13073,7 @@ async function loadFullLibraryRoutes(attempt){
   libraryRows=[...simulations,...beta,...completeQA,...qa,...(open?[open]:[]),valley,...liveRows,...base,...timeTrials,...french].map(normalize);
   libraryProgressRows=null;
   const personalTrial=generatedPersonalTrial?.id?.startsWith('tt-personal-')?generatedPersonalTrial:worldSelectedTrial;
-  if(personalTrial?.id?.startsWith('tt-personal-'))appendPersonalLibraryTrial(personalTrial,graph,data);
+  if(personalTrial?.id?.startsWith('tt-personal-'))appendPersonalLibraryTrial(personalTrial,await hillGateCatalogueGraph(graph),data);
 
   return estimatedLibraryRows(libraryRows);
 }
@@ -13087,7 +13095,7 @@ async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
   const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=60'),
     import('./assets/world-route-geometry.js?v=33'),import('./assets/world-time-trials.js?v=36'),import('./assets/route-library-data.mjs?v=19')]);
-  if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);worldTimeTrialGraph=hillGateProvider.hillGateRenderedGraph(worldTimeTrialGraph,hillGateQA);}
+  if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);worldTimeTrialGraph=hillGateProvider.hillGateRenderedGraph(worldTimeTrialGraph,hillGateCatalogueActive);}
   await new Promise(resolve=>setTimeout(resolve,0));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);
   if(!trial)return null;
@@ -13119,6 +13127,7 @@ function applyLibraryQuickRideSettings(values) {
   if(Array.isArray(pacerProfiles)){settings.pacers=normalizePacerProfiles(pacerProfiles);commitPacerProfiles();}
   if(typeof pacers==='boolean'&&(pacers!==(settings.pacersEnabled!==false)||(pacers&&!settings.pacers.some(p=>p.enabled))))setPacersEnabled(pacers);
 }
+function worldMapRaceSelectionFromLibrary(route,requested,previous){worldRaceEnabled=route.rideOptions?.canUsePeloton===true&&(typeof requested==='boolean'?requested:previous===route.id?worldRaceEnabled:/^scenic(?:loop|pair)-/.test(route.id));}
 async function applyRouteLibrarySelection(route,purpose,options={}){
   if(!route || route.startable===false || route.originKey==='climb')return;
   let effectiveSim=null;
@@ -13149,8 +13158,16 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
     routeCards.forEach(card=>card.classList.toggle('selected',card.dataset.route==='time-trial'));
     $('timeTrialSelectionMeta').textContent=route.name;
   } else if (route.originKey==='world-circuit' && ['circuit','collection'].includes(route.type)){
-    await openWorldMapDialog({renderOnly:true});
     const routeId=options.combineRouteId || route.id;
+    if(hillGateCatalogueActive){
+      if(routeId!==route.id&&!route.rideOptions?.connectionIds?.includes(routeId))return;
+      const target=routeId===route.id?route:(await getLibraryRoutes()).find(r=>r.id===routeId);if(!target?.startNodeId||!target.rideOptions)return;
+      const requestedPeloton=options.quickSettings?.peloton,previous=worldMapCircuitId;worldMapRaceSelectionFromLibrary(target,requestedPeloton,previous);
+      worldMapCircuitId=target.id;worldMapStartId=target.startNodeId;worldMapDirection='forward';
+      try{localStorage.setItem('vride-world-map-setup',JSON.stringify({startId:target.startNodeId,direction:'forward',routeId:target.id,race:{enabled:worldRaceEnabled,difficulty:worldRaceDifficulty}}));}catch{return;}
+      selectedAtlasStandalone=null;selectedRoute='world';selectedSimulation=null;routeCards.forEach(card=>card.classList.toggle('selected',card.dataset.route==='world-map'));$('startRide').textContent=startRideLabel(!!bike.dev);$('worldMapSelectionMeta').textContent=`${target.name} · ${routeDistanceLabel(target.distanceMeters)} · ${Math.round(target.ascentMeters)} hm`;
+    }else{
+    await openWorldMapDialog({renderOnly:true});
     if(routeId!==route.id && !circuitContinuationIds(worldMapUi.WORLD_MAP_GRAPH,WORLD_CIRCUITS,compileWorldCircuit,route.id).includes(routeId))return;
     if(!worldRouteSummaryById.has(routeId))return;
     chooseWorldCircuit(routeId);
@@ -13159,6 +13176,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
     if(typeof requestedPeloton==='boolean'&&!$('worldRaceEnabled').disabled)$('worldRaceEnabled').checked=requestedPeloton;
     if(!saveWorldMapChoice({prepare:false}))return;
     if(selectedRoute!=='world')return;
+    }
   } else if(route.originKey==='generated-profile'&&Object.hasOwn(LIVE_PROFILES,route.profileKey)){
     selectedSimulation=null;selectedRoute='live';setLiveProfile(route.profileKey);
     routeCards.forEach(card=>card.classList.toggle('selected',card.dataset.route==='live'));
@@ -13424,7 +13442,7 @@ function keepLocalTestTrainer(search) {
   if (testTrainerEnabled) {
     params.set('testTrainer', '1');
     // Keep only the existing loopback trainer fixture options across normal navigation.
-    for(const key of ['testSpeedKmh','testCadence','testPowerWatts','testWarmup','audit','debug','qaWeather']){
+    for(const key of ['testSpeedKmh','testCadence','testPowerWatts','testWarmup','audit','debug','qaWeather','qaHillGateRoundabout']){
       const value=localTestParams.get(key);
       if(value!==null)params.set(key,value);
     }
@@ -13529,7 +13547,7 @@ function selectedRideSearch() {
       catch { return WORLD_ROUTE ? worldRouteChoice : {routeId:worldMapCircuitId,startId:worldMapStartId,direction:worldMapDirection}; }
     })();
     const circuit = WORLD_CIRCUITS.find(route => route.id === setup.routeId);
-    const params = new URLSearchParams({ course: 'world', start: circuit?.start || setup.startId || 'coast-start', direction: circuit ? 'forward' : setup.direction || 'forward' });
+    const params = new URLSearchParams({ course: 'world', start: (hillGateCatalogueActive&&setup.startId?setup.startId:circuit?.start) || setup.startId || 'coast-start', direction: circuit ? 'forward' : setup.direction || 'forward' });
     if (circuit) params.set('route', circuit.id);
     const raceEnabled = setup.race?.enabled === true && !!circuit && isWorldRoadCircuit(worldMapUi?.WORLD_MAP_GRAPH || WORLD_MAP_MODULE?.WORLD_MAP_GRAPH, circuit);
     params.set('race', raceEnabled ? '1' : '0');

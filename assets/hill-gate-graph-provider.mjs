@@ -1,6 +1,8 @@
-import {createHillGateRoundabout} from './hill-gate-roundabout.mjs?v=1';
-// Private QA-only until the actual mesh/metadata acceptance and release gates.
-export function hillGateQAEnabled(testTrainer,params){return testTrainer===true&&params?.get('qaHillGateRoundabout')==='on';}
+import {createHillGateRoundabout,HILL_ROUNDABOUT_REVISION} from './hill-gate-roundabout.mjs?v=1';
+// Single release switch. Remains disabled until the integration acceptance.
+export const HILL_GATE_PUBLIC_REVISION=null;
+export function hillGateMode(testTrainer,params){const publicEnabled=HILL_GATE_PUBLIC_REVISION===HILL_ROUNDABOUT_REVISION,flag=testTrainer===true?params?.get('qaHillGateRoundabout'):null,active=flag==='on'?true:flag==='off'?false:publicEnabled;return {active,publicEnabled,preparedCompatible:active===publicEnabled};}
+export function hillGateQAEnabled(testTrainer,params){return hillGateMode(testTrainer,params).active;}
 export function hillGateRenderedGraph(rendered,enabled=false){return enabled?createHillGateRoundabout(rendered):rendered;}
 // Raw atlas coordinates stay raw. Only the five trimmed segments and the new
 // short physical road geometry are projected into their original atlas plane.
@@ -15,3 +17,7 @@ export function hillGateAtlasGraph(raw,rendered){
 }
 
 export function hillGateAtlasStarts(starts,atlas){if(!atlas.hillGateRoundabout)return starts;const node=atlas.nodes.find(n=>n.id===atlas.hillGateRoundabout.freeStart);return starts.map(p=>p.id==='hill-gate'?{...p,id:node.id,x:node.x,y:node.y}:p);}
+
+// Legacy Hill Gate reverse led toward Alpine Fork/track. Preserve that intent
+// using the real outward exit rather than riding the annulus against traffic.
+export function hillGateFreeStart(graph,startId,direction='forward'){const p=graph?.hillGateRoundabout;if(!p)return {startId,direction};if(startId==='hill-gate'||startId===p.freeStart)return {startId:direction==='reverse'?p.arms['stelvio-gate-to-hill'].exitId:p.freeStart,direction:'forward'};return {startId,direction:startId?.startsWith('hill-rb-')?'forward':direction};}

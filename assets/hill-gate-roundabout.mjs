@@ -56,7 +56,7 @@ export function createHillGateRoundabout(graph){
   arms[id]={id,anchorId,mergeId,entryId,exitId,tailId,inId,outId,oldFrom:e.from,oldTo:e.to,oldLength:oldL,trim,anchorPhysical:distPoints(out.slice(0,i+1)),tailLength:tail.L,entryLength:entry.L,exitLength:exit.L,peakGrade:tp.peak*100};
  }
  ringNodes.sort((a,b)=>b.theta-a.theta);const ringNext={};for(let i=0;i<ringNodes.length;i++){const a=ringNodes[i],b=ringNodes[(i+1)%ringNodes.length],angle=b.theta>=a.theta?b.theta-TAU:b.theta,curve=arc(CENTER,R,a.theta,angle),id='hill-rb-ring-'+i;newEdges.push({...physicalEdge(id,a.id,b.id,curve,flat,'ring'),name:'Continue Hill Gate roundabout'});ringNext[a.id]={id,to:b.id,length:curve.L};}
- const startSegments={...graph.startSegments};delete startSegments[NODE];const freeStart=arms['greenfell-climb'].exitId;startSegments[freeStart]=arms['greenfell-climb'].outId;
+ const startSegments={...graph.startSegments};delete startSegments[NODE];const freeStart=arms['greenfell-climb'].exitId;for(const arm of Object.values(arms))startSegments[arm.exitId]=arm.outId;
  return {...graph,nodes:[...graph.nodes.filter(n=>n.id!==NODE),...newNodes],segments:[...graph.segments.map(e=>replaced.get(e.id)??e),...newEdges],junctions:[...(graph.junctions??[]).filter(j=>j.id!==NODE),...newNodes.map(n=>({id:n.id,name:n.name,nativeDynamicJunction:true,hillRoundaboutNode:true}))],startSegments,hillGateRoundabout:{revision:HILL_ROUNDABOUT_REVISION,node:NODE,center:CENTER,radius:R,width:WIDTH,entryRadius:ENTRY_R,level:LEVEL,arms,ringNext,freeStart}};
 }
 function ringPath(plan,from,to){const path=[];let n=from;while(n!==to){const next=plan.ringNext[n];if(!next||path.length>=10)throw Error('Hill roundabout route disconnected');path.push(next.id);n=next.to;}return path;}
