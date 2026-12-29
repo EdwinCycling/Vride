@@ -186,3 +186,15 @@ De laatste materiaalronde gebruikt de bestaande Vride-rotsfoto voor steile, kale
 De runtime rasteriseert de gemeten LiDAR-kronen op vier hoogtes. De actuele zonrichting projecteert deze gegevens op het terrein, met afstandsvervaging en een zachte tegelrand. De schaduw is een benadering en volgt de gemeten boomkronen. De werkelijke soort en kroonvorm blijven deels geschat.
 
 Bij herkenningspunten krijgen kerkzijgevels waar zichtbaar rondboogvensters. Plaatsing en maatvoering buiten de ingemeten voetafdruk zijn geïnterpreteerd. Korte voorgevels krijgen eveneens een deur met panelen en beslag.
+
+## Begroeiing en terreinovergangen
+
+De rijscène gebruikt begrensde kubische interpolatie voor het middengebied en de verre horizon. De hoogte van de rijder en de klimcategorieën blijven gebaseerd op het gemeten rijprofiel. Buiten de gedetailleerde corridor verschijnen gegroepeerde, vereenvoudigde bosvormen als interpretatie van het achtergrondlandschap.
+
+De bestaande boomcollectie is uitgebreid met afgeronde kronen, vertakte naaldbomen, variatie in ondergroei en lage gras- en kruidenvormen. Begroeiing volgt landgebruik, hoogte, helling en de beschikbare LiDAR-kandidaten. Op de kale top blijven alleen verspreide lage planten en kleinschalige, met de helling uitgelijnde stenen over. Vogels en hazen volgen habitatgebonden, illustratieve ankers. Individuele soorten en dieren zijn niet door LiDAR vastgesteld.
+
+Bij een ontbrekende buur wordt een 90 m brede overgang naar het achtergrondoppervlak opgebouwd. Het achtergrondmateriaal laat ruimte voor deze strook. Zodra de buur binnen is, verdwijnt de strook. Dit beperkt zichtbare verticale tegelwanden tijdens het laden. Controleer bij een volgende uitvoering ook op kleine scheurtjes tussen twee verschillende detailniveaus.
+
+De beeldcontrole omvat bos, splitsing, Chalet Reynard, maanlandschap en finish. De beelden zijn uit de WebGL-scène gemaakt. Gebouwen en individuele vegetatie blijven deels geïnterpreteerd. De 9/10-doelstelling vraagt beoordeling tijdens het rijden en op de hardware van de gebruiker.
+
+Voer de controles uit met `node --test tools/ventoux/landscape-ecology.test.mjs assets/ventoux-study/provence-trees.test.mjs`, `node tools/ventoux/verify_runtime.mjs` en `node tools/build-netlify.cjs`. De runtimecontrole verifieert het manifest en de bronbestanden voor de publieke build.

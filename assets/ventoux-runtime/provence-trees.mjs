@@ -1,8 +1,8 @@
 // Representative trees for the Ventoux. Positions are inferred from mapped
 // habitat. These shapes do not identify individual surveyed trees.
 export function makeProvenceTree(T,kind,high=true){
-  if(!['cedar','oak','beech','aleppo'].includes(kind))throw Error('Unknown Provence tree');
-  let seed={cedar:8327,oak:27711,beech:34819,aleppo:61270}[kind];
+  if(!['cedar','oak','beech','aleppo','fir'].includes(kind))throw Error('Unknown Provence tree');
+  let seed={cedar:8327,oak:27711,beech:34819,aleppo:61270,fir:18729}[kind];
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const p=[],col=[],fol=[],ix=[],C=new T.Color(),up=new T.Vector3(0,1,0);
   function vertex(v,hex,leaf,shade=1){
@@ -28,7 +28,7 @@ export function makeProvenceTree(T,kind,high=true){
     }
   }
   function crown(c,rx,ry,rz,angle,hex){
-    const sides=high?7:5,levels=high?3:2,rings=[],co=Math.cos(angle),si=Math.sin(angle);
+    const sides=high?9:7,levels=high?4:3,rings=[],co=Math.cos(angle),si=Math.sin(angle);
     const point=(x,y,z,shade)=>vertex(V(c.x+x*co-z*si,c.y+y,c.z+x*si+z*co),hex,1,shade);
     const bottom=point(0,-ry,0,.65),top=point(0,ry,0,1.10),phase=random()*6.28;
     for(let j=1;j<=levels;j++){
@@ -65,6 +65,27 @@ export function makeProvenceTree(T,kind,high=true){
       }
     }
     crown(V(.08,10.0,0),.9,.55,.83,.3,palette[1]);
+  }else if(kind==='fir'){
+    const palette=[0x456341,0x516e46,0x58754c,0x3e5b3c];
+    branch([V(0,-.24,0),V(.04,3,0),V(-.08,6.8,.04),V(.07,10.4,0)],
+      [.34,.24,.14,.026],high?7:5);
+    for(let tier=0;tier<7;tier++){
+      const t=tier/6,y=2.3+t*7.7,span=3.0*Math.pow(1-t,.80)+.20,count=tier<4?4:3;
+      for(let j=0;j<count;j++){
+        const a=tier*2.39996+j*Math.PI*2/count+(random()-.5)*.36,
+          dx=Math.cos(a),dz=Math.sin(a),r=span*(.77+random()*.23),
+          yy=y+(random()-.5)*.30;
+        if(high)branch([V(0,yy+.24,0),V(dx*r*.55,yy-.20,dz*r*.55),
+          V(dx*r,yy-.14,dz*r)],[.10*(1-t*.60),.055,.013],4);
+        crown(V(dx*r*.62,yy,dz*r*.62),r*.62,.28+(1-t)*.24,r*.32,a,palette[(tier+j)%4]);
+        if(high&&tier<5){
+          const sign=j%2?1:-1;
+          crown(V(dx*r*.80-dz*r*.23*sign,yy-.08,dz*r*.80+dx*r*.23*sign),
+            r*.32,.24,r*.25,a+sign*.40,palette[(tier+j+1)%4]);
+        }
+      }
+    }
+    crown(V(.07,10.15,0),.40,.53,.40,.2,palette[1]);
   }else if(kind==='beech'||kind==='aleppo'){
     const pine=kind==='aleppo';
     const palette=pine?[0x697847,0x71834d,0x566c40,0x7b8952]:
