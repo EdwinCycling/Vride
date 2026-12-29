@@ -5547,7 +5547,7 @@ if(SIM_ROUTE){
   const duneFacePlan=duneCover?duneModule.createSimulatedDuneFacePlants({cover:duneCover,nearest:index.nearest,detail:settings.graphicsDetail}):null;
   const roofSource=SIM_ROUTE&&real.terrainOriginEPSG2154?await import('./assets/simulated-france-tunnels.mjs?v=1'):null;
   const tunnelSourceGuard=roofSource?.planSimulatedFranceTunnelGuard(real.terrainOriginEPSG2154,P)??null;
-  const sellaOpenRoadSource=SIM_ROUTE&&real.terrainOriginEPSG25832&&real?.simulation.region==='sellaronda'?await import('./assets/simulated-sella-open-road-roof.mjs?v=3'):null;
+  const sellaOpenRoadSource=SIM_ROUTE&&real.terrainOriginEPSG25832&&real?.simulation.region==='sellaronda'?await import('./assets/simulated-sella-open-road-roof.mjs?v=4'):null;
   const openRoadSourceGuard=sellaOpenRoadSource?.planSellaVerifiedOpenRoofGuard(SIM_ROUTE_ID,real.terrainOriginEPSG25832,P,{campolongo:!testTrainerEnabled||localTestParams?.get('qaCampolongoOpenRoof')!=='off',gardena:!testTrainerEnabled||localTestParams?.get('qaGardenaOpenRoof')!=='off'})??null;
   if(openRoadSourceGuard?.stats.gardena?.sourceSpans)credit.append(document.createTextNode(' | Provincia Autonoma di Bolzano TransportNetwork CC0 (verified open SS243 road and bridge links)'));
   if(openRoadSourceGuard?.stats.campolongo?.sourceSpans){const source=sellaOpenRoadSource.CAMPOLONGO_OPEN_SOURCE,a=document.createElement('a');a.textContent=' | '+source.authority+' (IODL 2.0, open road classification)';a.href=source.metadata;a.target='_blank';a.rel='noopener noreferrer';credit.append(a);}

@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v488';
+const CACHE = 'icsa-shell-v489';
 const SHELL = [
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
   '/assets/world-map-graph.js?v=52', '/assets/world-circuits.js?v=54', '/assets/world-time-trials.js?v=27',
@@ -735,7 +735,7 @@ const SHELL = [
   '/assets/simulated-croix-roundabout-source.mjs?v=1',
   '/assets/simulated-sella-cut-surface.mjs?v=1',
   '/assets/simulated-france-cut-surface.mjs?v=1',
-  '/assets/simulated-sella-open-road-roof.mjs?v=1', '/assets/simulated-sella-open-road-roof.mjs?v=2', '/assets/simulated-sella-open-road-roof.mjs?v=3',
+  '/assets/simulated-sella-open-road-roof.mjs?v=1', '/assets/simulated-sella-open-road-roof.mjs?v=2', '/assets/simulated-sella-open-road-roof.mjs?v=3', '/assets/simulated-sella-open-road-roof.mjs?v=4',
   '/assets/simulated-sella-ridge.mjs?v=1',
   '/assets/simulated-sella-landuse-material.mjs?v=1',
   '/assets/simulated-sella-landuse-source.mjs?v=1',

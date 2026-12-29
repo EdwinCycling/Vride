@@ -43,5 +43,5 @@ test('all audited variant instances counted, exact source link classes and coord
 });
 test('runtime guard uses independent synthetic OFF, version pin and source attribution',async()=>{
  const [ride,sw]=await Promise.all(['../ride.html','../sw.js'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));
- assert(ride.includes("localTestParams?.get('qaGardenaOpenRoof')!=='off'"));assert(ride.includes('simulated-sella-open-road-roof.mjs?v=3')&&sw.includes('/assets/simulated-sella-open-road-roof.mjs?v=3'));assert(ride.includes('Provincia Autonoma di Bolzano TransportNetwork CC0'));assert(ride.includes('openRoadSourceGuard,automaticRoofRows:sellaAutomaticRoofRows'));assert(ride.includes('cuts.isShelteredAt(simulatedRenderStations.rowAtStation(s)'));
+ assert(ride.includes("localTestParams?.get('qaGardenaOpenRoof')!=='off'"));assert(ride.includes('simulated-sella-open-road-roof.mjs?v=4')&&sw.includes('/assets/simulated-sella-open-road-roof.mjs?v=4'));assert(ride.includes('Provincia Autonoma di Bolzano TransportNetwork CC0'));assert(ride.includes('openRoadSourceGuard,automaticRoofRows:sellaAutomaticRoofRows'));assert(ride.includes('cuts.isShelteredAt(simulatedRenderStations.rowAtStation(s)'));
 });

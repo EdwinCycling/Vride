@@ -52,7 +52,25 @@ export const CAMPOLONGO_OPEN_SOURCE={
  {box:[4125,4148,820,864],sourceVertices:[7,17],line:[[720681.90085423,5154630.40147075],[720674.19175333,5154619.23351983],[720666.36180873,5154609.10499239],[720661.27224913,5154600.86280027],[720659.30147132,5154593.16337433],[720660.20216175,5154586.57404447],[720662.40135889,5154581.26531075],[720670.54165651,5154576.27354887],[720681.67067708,5154572.51579518],[720697.91027948,5154569.93368678],[720705.30095525,5154566.8246617]]}
  ]
 };
-export const CAMPOLONGO_OPEN_ROUTES=Object.freeze(['sim-sellaronda-forward','sim-sellaronda-reverse','sim-sella-pordoi-campolongo-forward','sim-sella-campolongo-pordoi-reverse']);
+export const CAMPOLONGO_OPEN_ROUTES=Object.freeze(['sim-sellaronda-forward','sim-sellaronda-reverse','sim-sella-pordoi-campolongo-forward','sim-sella-campolongo-pordoi-reverse',
+ 'sim-combo-sella-sella-pordoi-campolongo',
+ 'sim-combo-sella-sella-pordoi-campolongo-return',
+ 'sim-combo-sella-pordoi-campolongo-gardena',
+ 'sim-combo-sella-pordoi-campolongo-gardena-return',
+ 'sim-combo-sella-gardena-sella-pordoi-campolongo',
+ 'sim-combo-sella-gardena-sella-pordoi-campolongo-return',
+ 'sim-combo-sella-sella-pordoi-campolongo-gardena',
+ 'sim-combo-sella-sella-pordoi-campolongo-gardena-return',
+ 'sim-combo-sella-pordoi-campolongo-gardena-sella',
+ 'sim-combo-sella-pordoi-campolongo-gardena-sella-return',
+ 'sim-combo-sella-sella-pordoi-campolongo-gardena-sella',
+ 'sim-combo-sella-sella-pordoi-campolongo-gardena-sella-return',
+ 'sim-combo-sella-pordoi-campolongo-gardena-sella-pordoi',
+ 'sim-combo-sella-pordoi-campolongo-gardena-sella-pordoi-return',
+ 'sim-combo-sella-campolongo-gardena-sella-pordoi-campolongo',
+ 'sim-combo-sella-campolongo-gardena-sella-pordoi-campolongo-return',
+ 'sim-sella-pass-pordoi-campolongo-forward'
+]);
 const campolongoWindows=CAMPOLONGO_OPEN_SOURCE.windows.map(({box,line})=>{
  let total=0;const segments=line.slice(1).map((b,i)=>{const a=line[i],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),s={a,dx,dz,length,start:total};total+=length;return s;});
  return {box,segments,total};
