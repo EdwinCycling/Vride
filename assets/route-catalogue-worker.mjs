@@ -5,8 +5,8 @@ export async function buildWorldCatalogue(send){
  const [{WORLD_MAP_GRAPH:graph},{WORLD_CIRCUITS,compileWorldCircuit},
   {WORLD_TIME_TRIALS,compileWorldTimeTrial},{summarizeWorldCircuit},
   {worldLibraryRoutes}]=await Promise.all([
-   import('./world-map-graph.js?v=52'),import('./world-circuits.js?v=54'),
-   import('./world-time-trials.js?v=27'),import('./world-route-comparison.js?v=2'),
+   import('./world-map-graph.js?v=53'),import('./world-circuits.js?v=55'),
+   import('./world-time-trials.js?v=28'),import('./world-route-comparison.js?v=2'),
    import('./route-library-data.mjs?v=18')
   ]);
  for(const [section,definitions,compile] of [

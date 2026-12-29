@@ -1,5 +1,5 @@
 import {applyLeckSnowridgeGeometry} from './leck-snowridge-fork.mjs?v=1';
-import {fanTangent} from './world-junctions.js?v=8';
+import {fanTangent} from './world-junctions.js?v=9';
 import {shapeWorldConnectorCurves} from './world-connector-curves.js?v=3';
 import {roundAuthoredWorldBends} from './world-authored-bend-rounding.mjs?v=1';
 

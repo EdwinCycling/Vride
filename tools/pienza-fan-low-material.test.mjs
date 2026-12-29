@@ -47,6 +47,6 @@ test('approved circuit identity is supplied on initial start and reset; new supp
  const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),runtime=readFileSync(new URL('../assets/world-route-runtime.js',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
  assert.match(page,/pienzaFanCircuitId:circuit\?\.id/);assert.match(page,/pienzaFanCircuitId:worldSelectedCircuit\.id/);
  assert.match(runtime,/pienzaFanTurns\&\&isPienzaFanCircuitId\(pienzaFanCircuitId\)\&\&!!plannedLegs\&\&!finite\&\&!raceMode\&\&isPienzaFanTurn/);
- for(const name of ['pienza-fan-support.mjs?v=3','world-route-runtime.js?v=37','world-circuits.js?v=54','world-time-trials.js?v=27','ride-climb-records.js?v=14'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
+ for(const name of ['pienza-fan-support.mjs?v=4','world-route-runtime.js?v=37','world-circuits.js?v=55','world-time-trials.js?v=28','ride-climb-records.js?v=14'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
  assert(runtime.includes('expedition-junction-trajectory.mjs?v=4')&&sw.includes('/assets/expedition-junction-trajectory.mjs?v=4'));
 });
