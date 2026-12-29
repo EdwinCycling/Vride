@@ -9,6 +9,11 @@ export function reefHorizonCoverage(depth,observerDepth,distance){
  return native+(smooth(-wide,wide,depth)-native)*immersed;
 }
 
+// The synthetic end disc is water, not a physical wall. Its radial profile
+// is retained in deep water, but cannot cover dry sky or land at real portals.
+export function reefCapCoverage(depth,station,radius){
+ return (1-smooth(.72,1,radius))*smooth(740,900,station)*(1-smooth(9080,9210,station))*smooth(-.2,.8,depth);
+}
 function random(seed){let n=seed|0;return ()=>((n=(Math.imul(n,1664525)+1013904223)|0)>>>0)/4294967296;}
 function hash(n){n=Math.imul(n^(n>>>16),0x45d9f3b);return (n^(n>>>16))>>>0;}
 export function createReef(T,group,sample){
@@ -95,16 +100,23 @@ export function createReef(T,group,sample){
  const glass=grid(28,glassMat,'Curved glass');root.children.at(-1).renderOrder=3;
  const railMat=new T.MeshBasicMaterial({color:0x78c3c4,side:T.DoubleSide});
  const rails=[0,Math.PI/3,-Math.PI/3,Math.PI*.73,-Math.PI*.73].map(()=>grid(1,railMat,'Longitudinal glazing mullion'));
- // The distant end faces match the water haze and prevent a view of the sky
- // through an otherwise straight stretch of ocean.
- const capMat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
-  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 v;void main(){
-   float a=1.-smoothstep(.72,1.,length(v*2.-1.));gl_FragColor=vec4(.008,.072,.105,a);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`});
- const caps=[0,1].map(()=>{const m=new T.Mesh(new T.CircleGeometry(1,32),capMat);root.add(m);return m;});
+ // The distant end faces match water haze. Clip to the actual physical sea
+ // level and the shell's station extent, never tint the dry portal landscape.
+ const caps=[0,1].map(i=>{
+  const material=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
+   uniforms:{uSurface:{value:surfaceLevel},uStation:{value:0}},
+   vertexShader:`varying vec2 v;varying vec3 wp;void main(){v=uv;vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+   fragmentShader:`uniform float uSurface;uniform float uStation;varying vec2 v;varying vec3 wp;
+    float capCoverage(float depth,float station,float radius){
+     return (1.-smoothstep(.72,1.,radius))*smoothstep(740.,900.,station)*(1.-smoothstep(9080.,9210.,station))*smoothstep(-.2,.8,depth);
+    }
+    void main(){
+     float a=capCoverage(uSurface-wp.y,uStation,length(v*2.-1.));gl_FragColor=vec4(.008,.072,.105,a);
+     #include <tonemapping_fragment>
+     #include <colorspace_fragment>
+    }`});
+  const m=new T.Mesh(new T.CircleGeometry(1,32),material);m.name='Ocean closure '+i;root.add(m);return m;
+ });
  function inst(geo,mat,max,name){const m=new T.InstancedMesh(geo,mat,max);m.name=name;m.frustumCulled=false;m.count=0;root.add(m);return m;}
  function put(mesh,i,x,y,z,yaw,sx=1,sy=sx,sz=sx,pitch=0,roll=0,c=null){
   pos.set(x,y,z);rotation.set(pitch,yaw,roll,'YXZ');quat.setFromEuler(rotation);scale.set(sx,sy,sz);matrix.compose(pos,quat,scale);mesh.setMatrixAt(i,matrix);
@@ -364,6 +376,7 @@ export function createReef(T,group,sample){
   for(let i=0;i<2;i++){
    const f=frames[i?frames.length-1:0],a=f.a,m=caps[i];
    m.visible=i?key<END-280:key>START+145;
+   m.material.uniforms.uStation.value=f.s;
    m.position.set(a.x,a.y+8,a.z);m.rotation.y=Math.atan2(a.tx,a.tz);m.scale.set(62,43,1);
   }
  }
