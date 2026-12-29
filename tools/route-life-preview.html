@@ -1,0 +1,105 @@
+<!doctype html><meta charset=utf-8><title>vRide · Routeleven</title><link rel="icon" href="data:,"><base href="../">
+<style>body{margin:0;background:#142534}canvas{display:block;width:100%}</style>
+<script type=importmap>{"imports":{"three":"./assets/vendor/three/0.160.0/build/three.module.js","three/addons/":"./assets/vendor/three/0.160.0/examples/jsm/"}}</script>
+<script type=module>
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createCafeFurnitureLibrary} from './assets/landscape-cafe-furniture.mjs';
+import {createVillageKit} from './assets/landscape-objects/village-kit.mjs';
+import {usePlantAtlas} from './assets/roadside-detail.mjs';
+import {createRouteLife,makeBrook} from './assets/landscape-objects/route-life.mjs';
+import {createRaceKit} from './assets/landscape-objects/race-kit.mjs';
+import {createWildlifeStudio} from './assets/wildlife-studio.mjs';
+const view=new URLSearchParams(location.search).get('view')||'jury';
+const s=new T.Scene(),camera=new T.PerspectiveCamera(51,16/9,.05,110);
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setSize(1600,900,false);document.body.appendChild(r.domElement);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+s.background=new T.Color('#b6d6ee');s.fog=new T.FogExp2('#c9dfef',.023);
+s.add(new T.HemisphereLight(0xfffaff,0xb7abb0,1.76));
+const sun=new T.DirectionalLight(0xfff4df,2.4);sun.position.set(-12,18,8);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,far:65});
+sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;s.add(sun);
+function block(x,y,z,w,h,d,color){
+ const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color}));
+ o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;s.add(o);return o;
+}
+block(0,-.17,0,180,.2,160,0x82925d);
+const road=block(0,-.082,5.9,100,.1,6.6,0x595a59);
+const pixels=new Uint8Array(256*256*4);for(let i=0;i<pixels.length;i+=4)pixels.fill(155+Math.random()*100,i,i+4);
+const tex=new T.DataTexture(pixels,256,256);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(28,2);tex.needsUpdate=true;road.material.map=tex;
+block(0,-.029,2.93,100,.004,.09,0xfffcf4);
+if(['field','trail'].includes(view)){
+ if(view==='field')block(0,-.04,-1.7,80,.08,8.6,0x899751);
+ else for(const side of [-1,1])block(10.98*side,-.04,-1.7,18,.08,8.6,0x899751);
+}else{
+block(0,-.06,-1.7,80,.11,8.6,0xa59985);
+for(let i=-22;i<22;i++){
+ block(i,-.011,2.47,.993,.027,.24,0xd6cebb);
+ for(let j=0;j<14;j++)block(i+(j%2)*.5,-.025,2.07-j*.56,.994,.05,.555,new T.Color(0xd0bfaa).multiplyScalar(.82+Math.random()*.18));
+}
+}
+const tree=(await new GLTFLoader().loadAsync('./assets/leuven-streets/leuven-linde.glb')).scene;
+const bounds=new T.Box3().setFromObject(tree);
+for(let i=-5;i<=5;i++){
+ const o=tree.clone(),k=(8+Math.cos(i*13))/(bounds.max.y-bounds.min.y);
+ o.scale.setScalar(k);o.rotation.y=i*3.82;o.position.set(i*5,-bounds.min.y*k,-6.8);s.add(o);
+}
+const map=await new T.TextureLoader().loadAsync('./assets/flora-shrubs.webp');map.colorSpace=T.SRGBColorSpace;
+const leaves=new T.MeshStandardMaterial({map,alphaTest:.35,side:T.DoubleSide});
+usePlantAtlas(leaves,4,true);
+const hedge=new T.InstancedMesh(new T.PlaneGeometry(1,1),leaves,49);
+for(let i=0;i<49;i++){
+ const h=1.6+.44*Math.sin(i*37);
+ hedge.setMatrixAt(i,new T.Matrix4().makeScale(h*1.6,h,1).setPosition(i-24,h*.46,-4.8+.27*Math.sin(i)));
+}
+s.add(hedge);
+const life=createRouteLife(T),race=createRaceKit(T),village=createVillageKit(T);
+function put(k,i,x,z,a=0){
+ const o=life.make(k,i);o.position.set(x,0,z);o.rotation.y=a;s.add(o);return o;
+}
+function rail(x,z){
+ const o=race.row({count:2});o.position.set(x,0,z);o.rotation.y=Math.PI/2;s.add(o);
+}
+if(view==='jury'){
+ put('briefing',0,0,.2);rail(0,-.8);rail(-4.99,-.8);rail(4.99,-.8);
+ put('photographer',1,2.56,-.12,-.61);put('bikes',0,-2.41,.4,.32);
+ put('camper',2,2.9,-3.5);
+ camera.position.set(.22,1.37,3.05);camera.lookAt(0,.933,.21);
+}else if(view==='market'){
+ put('bikes',0,-1.69,1.23,.16);put('stall',1,1,-.74);
+ const flowers=village.make('flowers',0);flowers.position.set(1.7,0,1.65);s.add(flowers);
+ createCafeFurnitureLibrary(T).add(s,[[-3.4,0,-1.24,.15],[-1.11,0,-1.76,-.44]]);
+ const shade=village.make('shade',0);shade.position.set(-3.4,0,-1.24);s.add(shade);
+ camera.position.set(-3.45,1.58,5.75);camera.lookAt(-.88,1.13,.37);
+}else if(view==='field'){
+ put('pasture',1,-1.1,1.45);put('hay',1,4.27,-1.73,.11);
+ put('windsock',2,-4.95,-.5);
+ const studio=createWildlifeStudio(T);
+ const herd=[-2.7,.45].map((x,j)=>{
+   const cow=studio.mount('cow','meadow'+j,100,()=>({body:new T.Group(),animate(){}}));
+   cow.body.position.set(x,0,-.56-j*1.1);cow.body.rotation.y=j?1.14:-.89;
+   cow.body.userData.update=t=>cow.animate(t);s.add(cow.body);return cow;
+ });
+ for(let n=0;n<240&&!herd.every(o=>o.body.userData.detailedSpecies);n++)await new Promise(requestAnimationFrame);
+ if(herd.some(o=>!o.body.userData.detailedSpecies))throw Error('Cow unavailable');
+ camera.position.set(-1.3,1.59,8.36);camera.lookAt(-.1,1.44,.2);
+}else{
+ put('footbridge',1,0,0);put('stump',1,-3.4,1);put('cairn',0,3.95,-.35);
+ const water=block(0,-.062,-1.7,4,.034,8.6,0x36797e);
+ const current=makeBrook(T,3.97,8.6);current.position.set(0,-.028,-1.7);s.add(current);
+ for(const side of [-1,1])for(let n=0;n<27;n++){
+   const rock=new T.Mesh(new T.DodecahedronGeometry(.15+.08*Math.sin(n*2)),new T.MeshStandardMaterial({color:n%2?0x837866:0xaea590}));
+   rock.position.set(side*(1.9+.08*Math.cos(n)),.011,2.27-n*.31);
+   rock.scale.y=.64;rock.rotation.y=n;rock.castShadow=true;s.add(rock);
+ }
+ block(0,.071,2.53,4.3,.235,.17,0x776b5a);
+ for(const side of [-1,1])block(side*2.52,.083,0,.68,.166,1.5,0xa29580);
+ camera.position.set(4.21,1.59,6.51);camera.lookAt(.8,1,0);
+}
+function frame(t){
+ for(const child of s.children)child.userData.update?.(t,.75,.22);
+ r.render(s,camera);
+}
+frame(1.3);window.result=r.info.render.calls;
+if(!location.search.includes('photo'))r.setAnimationLoop(ms=>frame(ms*.001));
+</script>
