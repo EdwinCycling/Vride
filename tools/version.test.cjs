@@ -81,7 +81,7 @@ test('route contact and scenery corrections are cached',()=>{
 test('Swift junction rendering and pedestrian modules share current offline pins',()=>{
  const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
  const ride=read('ride.html'),scenery=read('assets/scenic-loop-scenery.mjs'),sw=read('sw.js');
- for(const [source,pin] of [[ride,'scenic-loop-scenery.mjs?v=8'],[ride,'ride-roadside-life.js?v=22'],[scenery,'scenic-road-details.mjs?v=8'],[scenery,'swift-street-layout.mjs?v=2']]){
+ for(const [source,pin] of [[ride,'scenic-loop-scenery.mjs?v=9'],[ride,'ride-roadside-life.js?v=22'],[scenery,'scenic-road-details.mjs?v=9'],[scenery,'swift-street-layout.mjs?v=2']]){
   assert.ok(source.includes(pin)&&sw.includes('/assets/'+pin),pin);
  }
 });

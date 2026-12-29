@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS, VENTOUX_WORLD_TRIALS} from '../assets/world-map-graph.js?v=55';
-import {WORLD_CIRCUITS} from '../assets/world-circuits.js?v=58';
-import {WORLD_TIME_TRIALS} from '../assets/world-time-trials.js?v=31';
+import {WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS, VENTOUX_WORLD_TRIALS} from '../assets/world-map-graph.js?v=56';
+import {WORLD_CIRCUITS} from '../assets/world-circuits.js?v=59';
+import {WORLD_TIME_TRIALS} from '../assets/world-time-trials.js?v=32';
 
 test('ride and catalogue load the same versioned graph and its Ventoux exports', async () => {
   assert.ok(WORLD_MAP_GRAPH.segments.length && WORLD_CIRCUITS.length && WORLD_TIME_TRIALS.length);
@@ -12,29 +12,29 @@ test('ride and catalogue load the same versioned graph and its Ventoux exports',
     'ride.html','assets/world-circuits.js','assets/world-time-trials.js',
     'assets/route-catalogue-worker.mjs','assets/route-catalogue-loader.mjs','sw.js'
   ].map(path => readFile(new URL('../'+path, import.meta.url), 'utf8')));
-  for (const [file, pin] of [['world-map-graph.js',55],['world-circuits.js',58],['world-time-trials.js',31]]) {
+  for (const [file, pin] of [['world-map-graph.js',56],['world-circuits.js',59],['world-time-trials.js',32]]) {
     const key=file+'?v='+pin;
     assert.ok(ride.includes(key) && worker.includes(key) && sw.includes('/assets/'+key), key);
   }
-  assert.ok(circuits.includes('world-map-graph.js?v=55'));
-  assert.ok(trials.includes('world-map-graph.js?v=55') && trials.includes('world-circuits.js?v=58'));
-  assert.ok(ride.includes('route-catalogue-loader.mjs?v=7') && loader.includes('route-catalogue-worker.mjs?v=7'));
+  assert.ok(circuits.includes('world-map-graph.js?v=56'));
+  assert.ok(trials.includes('world-map-graph.js?v=56') && trials.includes('world-circuits.js?v=59'));
+  assert.ok(ride.includes('route-catalogue-loader.mjs?v=8') && loader.includes('route-catalogue-worker.mjs?v=8'));
 });
 
 test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned geometry and scenery', async () => {
   const edges = {
-    'world-map-graph.js?v=55':['ride.html','world-map-preview.html','assets/world-circuits.js','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
-    'world-route-geometry.js?v=28':['ride.html','assets/expedition-routes.mjs','assets/world-connector-detours.js'],
+    'world-map-graph.js?v=56':['ride.html','world-map-preview.html','assets/world-circuits.js','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
+    'world-route-geometry.js?v=29':['ride.html','assets/expedition-routes.mjs','assets/world-connector-detours.js'],
     'world-junctions.js?v=11':['ride.html','assets/world-route-geometry.js','assets/ride-surface.js','assets/pienza-fan-support.mjs'],
-    'world-circuits.js?v=58':['ride.html','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
-    'world-time-trials.js?v=31':['ride.html','assets/route-catalogue-worker.mjs'],
-    'expedition-routes.mjs?v=6':['assets/world-map-graph.js','assets/world-circuits.js'],
-    'world-connector-detours.js?v=7':['ride.html'],
+    'world-circuits.js?v=59':['ride.html','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
+    'world-time-trials.js?v=32':['ride.html','assets/route-catalogue-worker.mjs'],
+    'expedition-routes.mjs?v=7':['assets/world-map-graph.js','assets/world-circuits.js'],
+    'world-connector-detours.js?v=8':['ride.html'],
     'ride-surface.js?v=23':['ride.html','assets/world-cut-banks.js','assets/pienza-fan-support.mjs'],
     'pienza-fan-support.mjs?v=6':['ride.html'],
     'world-cut-banks.js?v=13':['ride.html'],
-    'route-catalogue-worker.mjs?v=7':['assets/route-catalogue-loader.mjs'],
-    'route-catalogue-loader.mjs?v=7':['ride.html'],
+    'route-catalogue-worker.mjs?v=8':['assets/route-catalogue-loader.mjs'],
+    'route-catalogue-loader.mjs?v=8':['ride.html'],
     'expedition-scene.mjs?v=7':['ride.html'],
     'jungle-scene.mjs?v=5':['assets/expedition-scene.mjs'],
     'world-route-runtime.js?v=38':['ride.html','assets/world-circuits.js','assets/ride-climb-records.js','assets/leck-snowridge-fork.mjs'],
@@ -43,11 +43,14 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'world-mountain-catalogue.mjs?v=3':['assets/world-time-trials.js'],
     'leck-snowridge-fork.mjs?v=1':['assets/world-map-graph.js'],
     'azure-bridge-approach.mjs?v=2':['assets/scenic-loop-world.mjs','assets/world-route-geometry.js','assets/world-junctions.js','ride.html'],
-    'scenic-loop-world.mjs?v=4':['assets/world-map-graph.js','assets/world-circuits.js','assets/scenic-landforms.mjs','assets/scenic-loop-scenery.mjs','assets/swift-district-render.mjs','ride.html'],
-    'scenic-loop-scenery.mjs?v=8':['ride.html'],
-    'scenic-landforms.mjs?v=5':['assets/scenic-loop-scenery.mjs','assets/scenic-road-details.mjs','assets/swift-district-render.mjs'],
-    'scenic-road-details.mjs?v=8':['assets/scenic-loop-scenery.mjs'],
-    'swift-district-render.mjs?v=3':['assets/scenic-loop-scenery.mjs']
+    'scenic-loop-world.mjs?v=5':['assets/world-map-graph.js','assets/world-circuits.js','assets/scenic-landforms.mjs','assets/scenic-loop-scenery.mjs','assets/swift-district-render.mjs','ride.html'],
+    'scenic-loop-scenery.mjs?v=9':['ride.html'],
+    'scenic-landforms.mjs?v=6':['assets/scenic-loop-scenery.mjs','assets/scenic-road-details.mjs','assets/swift-district-render.mjs'],
+    'scenic-road-details.mjs?v=9':['assets/scenic-loop-scenery.mjs'],
+    'swift-district-render.mjs?v=4':['assets/scenic-loop-scenery.mjs'],
+    'snowridge-east-crown.mjs?v=1':['assets/world-route-geometry.js'],
+    'snowridge-east-profile-taper.mjs?v=1':['assets/snowridge-east-crown.mjs','assets/scenic-loop-world.mjs'],
+    'snowridge-east-crown-terrain-witness.mjs?v=1':['assets/snowridge-east-crown.mjs','assets/scenic-loop-world.mjs']
   };
   const sw = await readFile(new URL('../sw.js',import.meta.url),'utf8');
   for (const [pin, consumers] of Object.entries(edges)) {
