@@ -84,7 +84,7 @@ export function roadsideLifeBudget(detail) {
   return d<25?{maxActors:3,rear:24,ahead:145}:d<65?{maxActors:6,rear:36,ahead:215}:{maxActors:9,rear:45,ahead:275};
 }
 
-export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>Infinity,isWater=()=>false,modelLibrary=null,feedEdgeAt=null}) {
+export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>Infinity,isWater=()=>false,modelLibrary=null,feedEdgeAt=null,walkOpen=()=>true}) {
   const root=new T.Group(); root.name='Animated roadside life'; scene.add(root);
   const clothes=[0x963c41,0x34637b,0xdbbc80,0x4c5c43,0x45495f,0x713f68,0x36676a,0xe09564];
   const skins=[0xe9bb91,0x9b6551,0xc58b66,0xb5774e];
@@ -318,6 +318,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     if(!road || road.kind==='deck')return null;
     if(pedestrian&&isSwiftUrban(road.scenicArea)){
       if(!swiftWalkOpen(road.id,road.segmentProgressMeters,side*(road.canonicalDirection??1),road.segmentLengthMeters))return null;
+      if(!walkOpen(road.id,road.segmentProgressMeters,side*(road.canonicalDirection??1)))return null;
       const section=swiftStreetSection(road.id,road.segmentProgressMeters,side*(road.canonicalDirection??1));
       offset=section.inner+.25+(section.width-.50)*Math.max(0,Math.min(1,(drift+1)/2));
       const x=road.x-road.tz*side*offset+road.tx*drift,z=road.z+road.tx*side*offset+road.tz*drift;

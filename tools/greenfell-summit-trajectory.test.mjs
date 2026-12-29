@@ -52,7 +52,7 @@ for(const leg of graph.segments){
 // Sand is normally measured from the real rendered terrain (checked separately
 // in Chromium); an inclined test plane here checks lateral/axle geometry only.
 
-const aprons=new Map([...apronNodes].filter(([id])=>id==='hill-summit').map(([id,a])=>[id,{x:a.node.x,y:roadApronHeight(layouts,a.node,a.y,a.radius),z:a.node.y,radius:a.radius}]));
+const localHubs=new Map([...streetFanHubs].filter(([id])=>id==='hill-summit'));mergeStreetFanPavement(layouts,localHubs,clippers);const aprons=new Map([...apronNodes].filter(([id])=>id==='hill-summit').map(([id,a])=>[id,localHubs.get(id)??{x:a.node.x,y:roadApronHeight(layouts,a.node,a.y,a.radius),z:a.node.y,radius:a.radius}]));
 const seaSand=(x,z)=>-.72;const sandApproaches=new Map();
 const surface=createWorldRideSurface(layouts,{clippers,aprons,groundHeight:seaSand,sandApproaches});
 

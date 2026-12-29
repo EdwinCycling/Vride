@@ -1,6 +1,6 @@
-const CACHE = 'icsa-shell-v470';
+const CACHE = 'icsa-shell-v475';
 const SHELL = [
-  '/assets/swift-street-layout.mjs?v=1', '/assets/swift-district-render.mjs?v=1', '/assets/swift-factory.mjs?v=1',
+  '/assets/swift-street-layout.mjs?v=1', '/assets/swift-street-layout.mjs?v=2', '/assets/swift-district-render.mjs?v=1', '/assets/swift-factory.mjs?v=1',
   '/assets/indoor-preparation.css?v=3',
   '/assets/ride-horizontal-rounding.mjs', '/assets/ride-drafting.mjs', '/assets/ride-weather-selection.mjs',
   '/assets/ride-lens-precipitation.mjs', '/assets/ride-road-puddles.mjs',
@@ -63,9 +63,9 @@ const SHELL = [
   '/assets/world-circuits.js?v=53',
   '/assets/explore-hub.mjs?v=12', '/assets/strava-saved-route-planner.mjs?v=2',
   '/assets/outdoor-routing-panel.mjs?v=2', '/assets/strava-world-map.mjs?v=2', '/assets/strava-world-map.css?v=2',
-  '/assets/scenic-road-details.mjs?v=4',
+  '/assets/scenic-road-details.mjs?v=5',
   '/assets/scenic-loop-world.mjs?v=2',
-  '/assets/scenic-loop-scenery.mjs?v=4',
+  '/assets/scenic-loop-scenery.mjs?v=5',
   '/assets/scenic-foreground.mjs?v=1',
   '/assets/flora-trees.bin', '/assets/flora-understory.bin?v=1',
   '/assets/scenic-landforms.mjs?v=3',
@@ -79,7 +79,7 @@ const SHELL = [
   '/assets/landscape-sky.js?v=4',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=36', '/locales.json?v=43',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
-  '/assets/ride-time-scene.js?v=10', '/assets/ride-time.js?v=5',
+  '/assets/ride-time-scene.js?v=11', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=1',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
   '/assets/corner-brake-cue.mjs?v=1', '/assets/ride-auto-pause.mjs',
   '/assets/history-reverse-geo.mjs',
@@ -614,7 +614,7 @@ const SHELL = [
   '/assets/reef-scene.mjs?v=2', '/assets/jungle-scene.mjs?v=4', '/assets/fjord-scene.mjs?v=5',
   '/assets/route-climate.mjs?v=4', '/assets/snow-cover.mjs?v=1',
   '/assets/feed-edge.mjs?v=1', '/assets/wildlife-studio.mjs?v=1',
-  '/assets/ride-roadside-life.js?v=21', '/assets/ride-roadside-models.js?v=9',
+  '/assets/ride-roadside-life.js?v=22', '/assets/ride-roadside-models.js?v=9',
   '/assets/ride-roadside-life.js?v=15', '/assets/sheep-visual-kit.mjs?v=2',
   '/assets/roadside-human-lod.mjs?v=3',
   '/assets/sheep-visual-kit.mjs?v=1',
@@ -711,7 +711,7 @@ const SHELL = [
   '/assets/quick-pacers.mjs?v=1',
   '/assets/ride-control-center.css?v=1',
   '/assets/ride-control-center.mjs?v=2',
-  '/assets/ride-hud-layout.js?v=8',
+  '/assets/ride-hud-layout.js?v=9',
   '/assets/ride-race-steer-ui.js?v=2',
   '/assets/cockpit-effort-motion.mjs?v=2',
   '/assets/simulated-road-structures.mjs?v=11',
@@ -789,7 +789,7 @@ const CORE_SHELL = [
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=36', '/locales.json?v=43',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
   '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=31', '/assets/route-library-data.mjs?v=18',
-  '/assets/ride-hud-layout.css?v=13', '/assets/ride-hud-layout.js?v=8',
+  '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
   '/assets/prepared-route-catalogue.mjs?v=1', '/assets/route-catalogue-loader.mjs?v=1',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];
@@ -824,7 +824,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/locales.json'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs', '/assets/route-catalogue-worker.mjs', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));

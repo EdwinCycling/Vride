@@ -1332,11 +1332,11 @@
 <link rel="stylesheet" href="/assets/geo-basemap.css?v=1">
 <link rel="stylesheet" href="/assets/outdoor-route-creator-panel.css?v=2">
 <link rel="stylesheet" href="/assets/training-ui.css?v=7">
-<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=13">
+<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=14">
 <link rel="stylesheet" href="/assets/ride-bike-settings.css?v=1">
 <link rel="stylesheet" href="/assets/ride-race-steer-ui.css?v=1">
 <link rel="stylesheet" href="/assets/ride-control-center.css?v=1">
-<script type="module" src="/assets/ride-hud-layout.js?v=8"></script>
+<script type="module" src="/assets/ride-hud-layout.js?v=9"></script>
 
 <style>
 #rideTimeClock{display:inline-flex;align-items:center;gap:6px;min-height:32px;box-sizing:border-box;background:rgba(18,30,31,.86);color:#fff7e2;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 11px;font-variant-numeric:tabular-nums;font-weight:650;font-size:13px;pointer-events:none}
@@ -1721,11 +1721,7 @@
 </aside>
 <aside id="pacerPanel" aria-label="Rider and pacer comparison" hidden>
   <div class="pacer-panel-head"><span>RACE POSITION</span><strong id="pacerPanelStatus">PACERS ON</strong></div>
-  <div class="ride-pacer-adjust"><button type="button" data-pacer-adjust="-1" aria-label="Pacers zachter">−</button><output id="pacerAdjustValue">100%</output><button type="button" data-pacer-adjust="1" aria-label="Pacers harder">+</button></div>
   <div id="pacerRows" role="list" aria-label="Rider and pacer comparison"></div>
-  <div class="pacer-track" id="pacerTrack" aria-hidden="true">
-    <span class="pacer-marker-edge start">START</span><span class="pacer-marker-edge end">FINISH</span>
-  </div>
 </aside>
 <aside id="rideGpxMap" hidden aria-label="Live map of your current route">
   <span id="rideGpxMapTitle">Route position</span>
@@ -2139,7 +2135,7 @@ import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './asset
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=21';
+import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=22';
 import { sampleFeedEdge } from './assets/feed-edge.mjs?v=1';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
@@ -2165,7 +2161,8 @@ import { createDatePalmKit } from './assets/dry-date-palm.js?v=1';
 import { planDryRegionalScenery,mountDryRegionalRocks,dryConnectorSupportAllowed,WIND_RETURN_CONNECTOR } from './assets/dry-regional-scenery.js?v=3';
 import { planRouteSetPieces, mountRouteSetPieces } from './assets/ride-regional-sets.js?v=4';
 import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=5';
-import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=10';
+import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=11';
+import { renderPacerHudRows } from './assets/pacer-hud.mjs?v=1';
 import { createRideCloudLayers } from './assets/ride-cloud-layers.js';
 import { createCornerBrakeCue, forecastCornerBraking } from './assets/corner-brake-cue.mjs?v=1';
 import { routeClimate,weatherPool,localWeather,warmRoute,regionalSnowCover } from './assets/route-climate.mjs?v=4';
@@ -2259,7 +2256,7 @@ import {cameraLookTargetFromRoadSamples} from './assets/camera-look-smoothing.mj
 import { createRideAutoPause } from './assets/ride-auto-pause.mjs';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN, rideSpeedStep } from './assets/cycling-physics.js?v=4';
 import {scenicTerrainHeight,scenicWaterAreas,scenicElevatedRoadIds} from './assets/scenic-loop-world.mjs?v=2';
-import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=4';
+import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=5';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
@@ -4018,62 +4015,22 @@ function updatePacerSimulation(dt, paused) {
   if (performance.now() - pacerSession.lastHudAt > 150) renderPacerHud();
 }
 function renderPacerHud(force = false) {
-  const panel = $('pacerPanel'), host = $('pacerRows'), track = $('pacerTrack');
-  $('pacerAdjustValue').textContent=settings.pacerPowerPercent+'%';
-  if (!panel || !host || !track) return;
+  const panel = $('pacerPanel'), host = $('pacerRows');
+  if (!panel || !host) return;
   const riders = pacerSession.riders.filter(rider => !rider.pending);
   if (!pacerSession.active || !window.icsaActivity || !riders.length) { panel.hidden = true; return; }
   panel.hidden = false; pacerSession.lastHudAt = performance.now();
   host.setAttribute('aria-label', pacerT('Rider and pacer comparison'));
   $('pacerPanelStatus').textContent = window.icsaActivity.paused ? pacerT('PAUSED') : pacerT('PACERS ON');
-  const entries = [{ id: 'you', name: pacerT('YOU'), power: Number(telemetry.live.power ?? st.power), wkg: Number(telemetry.live.power ?? st.power) / Math.max(1, Number(settings.weight) || 75), distance: st.dist, routeS: st.s, you: true }, ...riders.map((rider, index) => ({ id: rider.id, name: rider.config.name, configWatts: scaledPacerWatts(rider.config.watts, settings.pacerPowerPercent), power: rider.power, wkg: rider.power / Math.max(1, Number(settings.weight) || 75), distance: rider.distance, routeS: rider.routeS, index }))];
-  const keep = new Set(entries.map(entry => entry.id));
-  for (const row of [...host.children]) if (!keep.has(row.dataset.racerId)) row.remove();
-  for (const entry of entries) {
-    let row = host.querySelector(`[data-racer-id="${CSS.escape(entry.id)}"]`);
-    if (!row) {
-      row = document.createElement('div'); row.className = `pacer-row${entry.you ? ' you' : ''}`; row.dataset.racerId = entry.id; row.setAttribute('role', 'listitem');
-      const label = document.createElement('div'); label.className = 'pacer-row-name'; const dot = document.createElement('span'); dot.className = 'pacer-dot'; const name = document.createElement('span'); name.dataset.role = 'name'; label.append(dot, name);
-      const watts = document.createElement('strong'); watts.className = 'pacer-watts'; watts.dataset.role = 'watts';
-      const detail = document.createElement('span'); detail.className = 'pacer-row-detail'; detail.dataset.role = 'detail';
-      const gap = document.createElement('span'); gap.className = 'pacer-gap'; gap.dataset.role = 'gap';
-      row.append(label, watts, detail, gap); host.append(row);
-    }
-    row.querySelector('[data-role="name"]').textContent = entry.name;
-    row.querySelector('[data-role="watts"]').textContent = `${Math.round(entry.power)} W`;
-    row.querySelector('[data-role="detail"]').textContent = `${entry.wkg.toFixed(1)} W/kg`;
-    const rowColor = entry.you ? '#d4f268' : pacerCategoryForWatts(entry.configWatts ?? entry.power, settings.weight).hex;
-    const dot = row.querySelector('.pacer-dot'); dot.style.backgroundColor = rowColor; dot.style.boxShadow = `0 0 9px ${rowColor}66`;
-    const gapNode = row.querySelector('[data-role="gap"]');
-    if (entry.you) gapNode.textContent = pacerT('RIDER');
-    else {
-      const gap = entry.distance - st.dist;
-      const ahead = gap >= 0;
-      const signedGap = `${ahead ? '+' : '−'}${Math.round(Math.abs(gap))}`;
-      gapNode.textContent = Math.abs(gap) < 1 ? pacerT('LEVEL') : ahead ? pacerT('{gap} m ahead', { gap: signedGap }) : pacerT('{gap} m behind', { gap: signedGap });
-      gapNode.classList.toggle('behind', !ahead);
-    }
-  }
-  for (const marker of [...track.querySelectorAll('.pacer-marker')]) marker.remove();
-  const markerEntries = entries.map(entry => {
-    const progress = Math.max(0, Math.min(1, entry.routeS / Math.max(1, LEN)));
-    const left = 4 + progress * 92;
-    return { entry, left, x: left / 100 * track.clientWidth };
-  });
-  const markerClusters = [];
-  [...markerEntries].sort((a, b) => a.x - b.x).forEach(item => {
-    const cluster = markerClusters[markerClusters.length - 1];
-    if (cluster && item.x - cluster[cluster.length - 1].x < 14) cluster.push(item);
-    else markerClusters.push([item]);
-  });
-  markerEntries.forEach(item => {
-    const { entry, left } = item;
-    const marker = document.createElement('span'); marker.className = `pacer-marker${entry.you ? ' you' : ''}`; marker.dataset.index = entry.you ? '0' : String(entry.index + 1);
-    const cluster = markerClusters.find(group => group.includes(item)), stack = cluster.indexOf(item) - (cluster.length - 1) / 2;
-    marker.style.left = `${left}%`; marker.style.setProperty('--marker-y', `${stack * 5}px`);
-    marker.style.backgroundColor = entry.you ? '#d4f268' : pacerCategoryForWatts(entry.configWatts ?? entry.power, settings.weight).hex;
-    marker.setAttribute('aria-hidden', 'true'); track.append(marker);
-  });
+  const power = Number(telemetry.live.power ?? st.power) || 0;
+  const weight = Math.max(1, Number(settings.weight) || 75);
+  const entries = [{ id:'you', name:pacerT('YOU'), power, wkg:power/weight, distance:Number(st.dist)||0, you:true, color:'#d4f268' },
+    ...riders.map(rider => {
+      const configWatts=scaledPacerWatts(rider.config.watts,settings.pacerPowerPercent);
+      return {id:rider.id,name:rider.config.name,power:Number(rider.power)||0,wkg:(Number(rider.power)||0)/weight,
+        distance:rider.distance,color:pacerCategoryForWatts(configWatts,settings.weight).hex};
+    })];
+  renderPacerHudRows(host,entries,{translate:pacerT});
 }
 
 // Spatial hash so "how far is this point from the road" is cheap.
@@ -10952,7 +10909,6 @@ renderHandlebarChoices();
 renderMetrics();
 function setPacerPowerPercent(value){
   settings.pacerPowerPercent=normalizePacerPercent(value);saveSettings();
-  $('pacerAdjustValue').textContent=settings.pacerPowerPercent+'%';
 }
 function menuMetricItems(tab){
   const keys=tab==='computer'?settings.handlebarMetrics.slice(0,settings.handlebarCount):tab==='selected'?settings.metrics:[...metricDefinitions.map(([key])=>key),...['power','speed','cadence','heartRate'].flatMap(key=>[5,20,60,300,600].map(n=>'roll:'+key+':'+n))];
@@ -11003,7 +10959,6 @@ function updateRideMenuLabel(){
 updateRideMenuLabel();
 document.addEventListener('icsa:languagechange',updateRideMenuLabel);
 document.querySelectorAll('[data-ride-steer]').forEach(b=>b.addEventListener('click',()=>steerRide(b.dataset.rideSteer)));
-document.querySelectorAll('[data-pacer-adjust]').forEach(b=>b.addEventListener('click',()=>setPacerPowerPercent(settings.pacerPowerPercent+Number(b.dataset.pacerAdjust)*5)));
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||!window.icsaActivity||worldRaceStarted||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select,button,[contenteditable=true]'))return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();steerRide(e.key==='ArrowLeft'?'left':'right');}});
 let lastRideResultAction=null;
@@ -15059,7 +15014,7 @@ function rideCornerPoint(meters) {
 }
 const scenicWildlifeWater=WORLD_ROUTE?scenicWaterAreas():[];
 roadsideLife = createRoadsideLife(THREE,{
-  scene,
+  scene,walkOpen:scenicLoopScenery?.walkOpen,
   feedEdgeAt:WORLD_ROUTE?(distance,lane)=>sampleFeedEdge(worldRideSurface,worldRouteRuntime.sampleSurfaceAt(distance),lane,meshH):null,
   roadAt:(distance, position, lane=0)=>{
     if(FRANCE_QA){

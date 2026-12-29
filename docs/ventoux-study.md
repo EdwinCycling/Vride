@@ -198,3 +198,13 @@ Bij een ontbrekende buur wordt een 90 m brede overgang naar het achtergrondopper
 De beeldcontrole omvat bos, splitsing, Chalet Reynard, maanlandschap en finish. De beelden zijn uit de WebGL-scène gemaakt. Gebouwen en individuele vegetatie blijven deels geïnterpreteerd. De 9/10-doelstelling vraagt beoordeling tijdens het rijden en op de hardware van de gebruiker.
 
 Voer de controles uit met `node --test tools/ventoux/landscape-ecology.test.mjs assets/ventoux-study/provence-trees.test.mjs`, `node tools/ventoux/verify_runtime.mjs` en `node tools/build-netlify.cjs`. De runtimecontrole verifieert het manifest en de bronbestanden voor de publieke build.
+
+### Selectie van de losse Ventoux-trajecten
+
+De drie beklimmingen en drie afdalingen zijn afzonderlijk te vinden met de zoekterm Mont Ventoux of het land Frankrijk. Kies Klimmen of Afdalingen voor de gewone rit. Tijdmeting kan apart worden aangezet. De categorie in de klimdetails volgt de Vride-berekening op basis van afstand en hoogteverschil uit het IGN-profiel. Dit is geen officiële wedstrijdcategorie. In combinatieroutes krijgt elk volledig klimtraject een eigen segment met begin- en eindafstand.
+
+### Landschap in de routebibliotheek
+
+De landschapsindex gebruikt OSM-vlakken en herkenningspunten binnen 120 m van de weg. Elke sectie van maximaal 200 m krijgt kenmerken voor bos, reliëf, rots, open land, bebouwing en erfgoed. Het lokale IGN-profiel levert de hellingsindicatie. De index schat het zichtbare landschap en is geen veldmeting of score voor beeldkwaliteit. Ontbrekende dekking blijft leeg.
+
+Genereer de index met node tools/ventoux/build_landscape_catalogue.mjs en controleer wijzigingen met dezelfde opdracht plus --check. De route-informatie vermeldt de bronnen en de ontworpen wereldverbinding.

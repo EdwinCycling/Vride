@@ -3,7 +3,7 @@ import {swiftStreetSection,swiftStreetBranches,swiftWalkOpen} from './swift-stre
 const clamp=x=>Math.max(0,Math.min(1,x));
 // Small, surface-aligned road details are streamed with the rider. The same
 // contact sampler used by the bicycle owns the paint and kerb elevations.
-export function mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture}){
+export function mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture,walkOpen=()=>true}){
  const chunks=[],cache=new Map(),boxGeo=new THREE.BoxGeometry(1,1,1),poleGeo=new THREE.CylinderGeometry(.5,.62,1,8);
  const roadMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.83,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
  if(texture)applyScenicSurface(roadMat,texture);
@@ -44,7 +44,7 @@ export function mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture
     stops.sort((a,b)=>a-b);
     for(let i=1;i<stops.length;i++){
      const m=stops[i-1],next=stops[i],mid=(m+next)/2;
-     if(!swiftWalkOpen(c.edge.id,mid,side,c.edge.lengthMeters))continue;
+     if(!swiftWalkOpen(c.edge.id,mid,side,c.edge.lengthMeters)||!walkOpen(c.edge.id,mid,side))continue;
      const a=at(m),b=at(next);if(!a||!b)continue;
      const section=swiftStreetSection(c.edge.id,mid,side),inner=side*section.inner,outer=side*section.outer;
      const tone=[0x777b80,0x86847d,0x747a7c,0x8b8981][(block+(side>0?1:0))%4];
@@ -57,7 +57,7 @@ export function mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture
    }
    for(let m=Math.ceil((lo+8)/38)*38;m+2<hi;m+=38){const p=at(m);if(!p)continue;
     for(const side of [-1,1]){
-     if(!swiftWalkOpen(c.edge.id,m,side,c.edge.lengthMeters))continue;
+     if(!swiftWalkOpen(c.edge.id,m,side,c.edge.lengthMeters)||!walkOpen(c.edge.id,m,side))continue;
      const section=swiftStreetSection(c.edge.id,m,side),foot=offset(p,side*(section.outer-.2),.18),top=[foot[0],foot[1]+5.5,foot[2]],arm=[top[0]+p.tz*side*1.35,top[1]+.20,top[2]-p.tx*side*1.35];
      part('pole',foot,top,.16,.16,0x535b65);part('box',top,arm,.14,.14,0x69727c);
      part('light',[arm[0]-.38*p.tx,arm[1],arm[2]-.38*p.tz],[arm[0]+.38*p.tx,arm[1],arm[2]+.38*p.tz],.15,.22,neon?(side<0?0x36dcff:0xff4cab):0xffd49a);

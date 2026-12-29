@@ -374,3 +374,70 @@ body.clean #metrics.sidebar,
 body.clean #rideHudDock .ride-dock-info #metrics {
   display: none !important;
 }
+
+/* Keep the ride toolbar, clock and actions together at the top. */
+#rideHudDock {
+  --ride-screen-top: 6px;
+  --ride-gap: clamp(5px, .6vw, 9px);
+  --ride-button-width: clamp(100px, 8.5vw, 124px);
+}
+#rideHudDock .ride-dock-controls {
+  display: flex; align-items: center; flex-wrap: nowrap; gap: 6px;
+}
+#rideHudDock .ride-dock-controls > .icsa-home {
+  width: auto !important; margin-right: auto; flex: none;
+}
+#rideHudDock .ride-dock-controls #ctl {
+  width: auto !important; min-width: 0; flex: 0 1 auto;
+  justify-content: flex-end; gap: 6px; overflow-x: auto; scrollbar-width: none;
+}
+#rideHudDock .ride-dock-controls #rideTimeClock {
+  width: fit-content !important; min-height: 34px; padding: 5px 11px;
+  font: 600 12px/1.2 system-ui, sans-serif; letter-spacing: .02em;
+  background: rgba(18,30,31,.70); flex: none;
+}
+#rideHudDock .ride-dock-controls #rideActionRow {
+  width: auto !important; flex: none; gap: 6px; align-items: center;
+}
+#rideHudDock .ride-dock-controls #rideActionRow:not(:has(button:not([hidden]))) { display: none; }
+#rideHudDock .ride-dock-controls #ctl > button,
+#rideHudDock .ride-dock-controls #rideActionRow button,
+#rideHudDock .ride-dock-controls :is(#rideDirectionControls, #raceSteerControls) button {
+  box-sizing: border-box; width: var(--ride-button-width); min-width: 0;
+  flex: 0 0 var(--ride-button-width); min-height: 34px; height: 34px; padding: 0 5px;
+  border-radius: 999px; font: 600 clamp(10px, .95vw, 12px)/1.2 system-ui, sans-serif;
+  letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: none;
+}
+#rideHudDock .ride-dock-center, #rideHudDock .ride-dock-info { align-self: start; }
+#rideHudDock #worldCircuitHud { margin-top: 0; }
+@media (max-width: 900px) {
+  #rideHudDock .ride-dock-controls { flex-wrap: wrap; }
+  #rideHudDock .ride-dock-controls > .icsa-home { margin-right: 0; }
+  #rideHudDock .ride-dock-controls #ctl { flex: 1 1 calc(100% - 130px); justify-content: flex-start; }
+  #rideHudDock .ride-dock-controls #rideTimeClock { margin-left: auto; }
+  #rideHudDock .ride-dock-controls #ctl > button,
+  #rideHudDock .ride-dock-controls #rideActionRow button,
+  #rideHudDock .ride-dock-controls #rideTimeClock { min-height: 40px; height: 40px; }
+}
+
+/* Compact position list, ordered from the front of the ride to the back. */
+#rideHudDock #pacerPanel {
+  padding: 7px 8px; border-radius: 11px; background: rgba(12,11,10,.56);
+  box-shadow: 0 4px 14px #0003; max-height: min(34dvh, 260px) !important; overflow-y: auto;
+}
+#rideHudDock .pacer-panel-head { margin: 0 0 4px; font-size: 9px; letter-spacing: .07em; }
+#rideHudDock #pacerRows { gap: 2px; }
+#rideHudDock .pacer-row {
+  grid-template-columns: 16px minmax(0,1fr) auto auto; gap: 5px;
+  padding: 3px 4px; border-radius: 5px; background: rgba(12,11,10,.25);
+}
+#rideHudDock .pacer-row.you { background: rgba(145,170,54,.24); border-color: #d4f26888; }
+#rideHudDock .pacer-rank { color: #d6dacb; font-size: 10px; text-align: center; }
+#rideHudDock .pacer-row-name { gap: 4px; font-size: 10px; letter-spacing: 0; }
+#rideHudDock .pacer-dot { width: 7px; height: 7px; box-shadow: none; }
+#rideHudDock .pacer-watts, #rideHudDock .pacer-gap { font-size: 11px; white-space: nowrap; }
+#rideHudDock #climbEventHud {
+  background: rgba(12,11,10,.56); border-color: #ffffff38;
+  backdrop-filter: blur(6px); text-shadow: 0 1px 5px #000a;
+}
+#rideHudDock #climbEventHud .climb-event-value { background: rgba(12,11,10,.34); }
