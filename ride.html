@@ -1315,6 +1315,33 @@
     #timeTrialHud{top:224px;max-height:min(28vh,110px)}
   #rideActionRow{top:calc(224px + min(28vh,110px) + 8px)!important}
   }
+
+/* Live cool-down, with the completed ride summary kept separate from trainer metrics. */
+dialog.ride-cooldown-dialog { box-sizing:border-box; width:min(680px,calc(100vw - 28px)); max-width:calc(100vw - 28px); max-height:calc(100dvh - 28px); padding:0; border:1px solid #485b50; border-radius:24px; color:#f5f6ef; background:#19251f; box-shadow:0 24px 80px #0007; overflow:auto; }
+dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:blur(5px); }
+.ride-cooldown-dialog [hidden] { display:none !important; }
+.ride-cooldown-dialog .cooldown-head { padding:24px 26px 19px; background:linear-gradient(120deg,#304538,#1d2b23); border-bottom:1px solid #ffffff20; }
+.ride-cooldown-dialog .cooldown-eyebrow { font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#d5ec83; }
+.ride-cooldown-dialog h2 { margin:6px 0 5px; font-size:clamp(30px,5vw,43px); line-height:1.08; font-weight:650; color:#fff; }
+.ride-cooldown-dialog .cooldown-head p { margin:0; color:#c8d3c7; font-size:14px; line-height:1.5; }
+.ride-cooldown-dialog .cooldown-body { padding:20px 26px 24px; }
+.ride-cooldown-dialog .cooldown-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.ride-cooldown-dialog .cooldown-tile { min-width:0; border:1px solid #ffffff20; border-radius:13px; padding:12px; background:#ffffff0b; }
+.ride-cooldown-dialog .cooldown-tile span { display:block; font-size:11px; color:#c3d0c3; }
+.ride-cooldown-dialog .cooldown-tile strong { display:block; margin-top:5px; font-size:clamp(19px,3vw,27px); line-height:1.15; font-variant-numeric:tabular-nums; color:#fff; }
+.ride-cooldown-dialog .cooldown-live { margin-top:20px; }
+.ride-cooldown-dialog .cooldown-live h3 { margin:0 0 9px; font-size:14px; color:#d5ec83; }
+.ride-cooldown-dialog .cooldown-live .cooldown-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ride-cooldown-dialog .cooldown-live .cooldown-tile { background:#25372b; }
+.ride-cooldown-dialog .cooldown-live small { display:block; margin-top:4px; color:#c3d0c3; font-size:11px; }
+.ride-cooldown-dialog .cooldown-timer { margin-top:18px; padding:12px 14px; border:1px solid #809554; border-radius:13px; background:#d5ec8312; }
+.ride-cooldown-dialog .cooldown-timer strong { font-variant-numeric:tabular-nums; color:#e4fa9b; }
+.ride-cooldown-dialog .cooldown-timer p,.ride-cooldown-dialog .cooldown-status { margin:4px 0 0; font-size:13px; color:#c8d3c7; }
+.ride-cooldown-dialog .cooldown-progress { height:4px; border-radius:4px; background:#ffffff20; overflow:hidden; margin-top:10px; }
+.ride-cooldown-dialog .cooldown-progress i { display:block; height:100%; background:#d5ec83; transition:width .2s linear; }
+.ride-cooldown-dialog .cooldown-actions { display:flex; justify-content:flex-end; margin-top:18px; }
+.ride-cooldown-dialog .cooldown-actions button { min-height:44px; padding:0 20px; border:0; border-radius:999px; background:#d5ec83; color:#19251f; font:inherit; font-weight:700; cursor:pointer; }
+@media(max-width:520px) { .ride-cooldown-dialog .cooldown-head,.ride-cooldown-dialog .cooldown-body { padding:16px; } .ride-cooldown-dialog .cooldown-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .ride-cooldown-dialog .cooldown-live .cooldown-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .ride-cooldown-dialog .cooldown-tile { padding:8px; } }
 </style>
 <link rel="stylesheet" href="/controls.css">
 <link rel="stylesheet" href="/world-atlas.css?v=12">
@@ -1982,9 +2009,35 @@
   <header class="all-metrics-header"><div><h2>All metrics</h2><p>Live metrics grouped by type</p></div><nav id="metricPages" aria-label="Metric pages" hidden><button id="metricPrev" type="button" aria-label="Previous page">‹</button><span id="metricPageNumber"></span><button id="metricNext" type="button" aria-label="Next page">›</button></nav><button id="closeAllMetrics" type="button">Close</button></header>
   <div id="allMetricsGroups"></div>
 </section>
-<dialog class="activity-dialog confirm" id="endRideDialog" aria-labelledby="endRideTitle">
-  <div class="activity-head"><div><div class="activity-eyebrow">Ride control</div><h2 id="endRideTitle">End this ride?</h2><p>You can save this ride locally or end without saving. The full analysis will open either way.</p></div></div>
-  <div class="activity-dialog-actions"><button id="cancelEndRide" type="button">Keep riding</button><button id="endRideWithoutSave" type="button">End without saving</button><button class="strava-export" id="confirmEndRide" type="button">End and save</button></div>
+<dialog class="ride-cooldown-dialog" id="endRideDialog" aria-labelledby="cooldownTitle">
+  <header class="cooldown-head">
+    <div class="cooldown-eyebrow" id="cooldownReason">Ride completed</div>
+    <h2 id="cooldownTitle">Cool down</h2>
+    <p id="cooldownIntro">Cool down on a 1% gradient. Your ride performance has been recorded.</p>
+  </header>
+  <div class="cooldown-body">
+    <div class="cooldown-grid" id="cooldownSummary">
+      <div class="cooldown-tile"><span id="cooldownDurationLabel">Ride time</span><strong id="cooldownDuration">—</strong></div>
+      <div class="cooldown-tile"><span id="cooldownDistanceLabel">Distance</span><strong id="cooldownDistance">—</strong></div>
+      <div class="cooldown-tile"><span id="cooldownAscentLabel">Elevation gain</span><strong id="cooldownAscent">—</strong></div>
+      <div class="cooldown-tile"><span id="cooldownAverageLabel">Avg. power</span><strong id="cooldownAverage">—</strong></div>
+    </div>
+    <section class="cooldown-live" aria-labelledby="cooldownLiveTitle">
+      <h3 id="cooldownLiveTitle">Live cool-down metrics</h3>
+      <div class="cooldown-grid">
+        <div class="cooldown-tile"><span id="cooldownPowerLabel">Power</span><strong id="cooldownPower">—</strong></div>
+        <div class="cooldown-tile"><span id="cooldownCadenceLabel">Cadence</span><strong id="cooldownCadence">—</strong></div>
+        <div class="cooldown-tile"><span id="cooldownGradeLabel">Trainer grade</span><strong>+1%</strong><small id="cooldownGradeState"></small></div>
+      </div>
+    </section>
+    <p class="cooldown-status" id="cooldownStatus" role="status"></p>
+    <div class="cooldown-timer" id="cooldownTimer" hidden>
+      <strong id="cooldownRemaining"></strong>
+      <p id="cooldownCountdownLabel"></p>
+      <div class="cooldown-progress" aria-hidden="true"><i id="cooldownProgress"></i></div>
+    </div>
+    <div class="cooldown-actions"><button type="button" id="stopCooldown">Stop cool-down</button></div>
+  </div>
 </dialog>
 <template id="companionInlineTemplate">
   <section class="companion-inline" aria-label="Telefoon verbinden">
@@ -2265,6 +2318,8 @@ import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './as
 import {buildPineStream,pineBridgeAbutments} from './assets/pine-stream.js?v=3';
 import { encodeTacxTrackResistance, encodeTacxUserConfiguration } from './assets/tacx-fec.mjs?v=2';
 import { sampleRideGrade, createStandaloneGradeSampler, trainerGradeTarget, nextTrainerGrade } from './assets/ride-load-transition.js?v=2';
+import { createRideCooldown, cooldownSummary, cooldownDuration, cooldownCopy, COOLDOWN_GRADE, COOLDOWN_NO_POWER_MS } from './assets/ride-cooldown.mjs';
+import { createRideStravaUploads } from './assets/ride-strava-uploads.mjs';
 import {buildBoundedSourceRibbon,smoothStationGrade} from './assets/bounded-source-ribbon.mjs';
 import {cameraLookTargetFromRoadSamples} from './assets/camera-look-smoothing.mjs';
 import { createRideAutoPause } from './assets/ride-auto-pause.mjs';
@@ -13349,7 +13404,7 @@ if (testTrainerEnabled) {
   telemetry.sources.power = bike.dev.name;
   let localWarmupCadence=76;
   const driveLocalTestTrainer = () => {
-    const active = !!window.icsaActivity && !window.icsaActivity.paused;
+    const active = !!window.icsaActivity && (!window.icsaActivity.paused || window.icsaActivity.cooldownActive);
     const sampleWarmup = waitingForPedalStart && localTestParams?.get('testWarmup')==='1';
     const time = performance.now() / 1000;
     telemetry.wattsAt = performance.now();
@@ -13456,12 +13511,13 @@ async function sendRoadFeel(surface) {
 const worldElevationAtRideProgress = distance => worldRouteRuntime.sampleAt(distance).elevationMeters;
 async function sendGrade() {
   const now = performance.now(), activity = window.icsaActivity;
+  const cooldown = !!activity?.cooldownActive;
   const active = !!activity && !activity.paused && !waitingForPedalStart;
   const warmup = !activity && waitingForPedalStart && HILLS > 0;
-  const neutral = (!active && !warmup) || HILLS === 0;
+  const neutral = !cooldown && ((!active && !warmup) || HILLS === 0);
   const surface = !active || neutral ? SURFACES[0] : SURFACE_LAB ? surfaceAt(st.s)
     : WORLD_ROUTE && isWorldSand(worldRouteRuntime.getState().position) ? SURFACES[10] : SURFACES[0];
-  const target = warmup ? 1 : trainerGradeTarget(grade, HILLS);
+  const target = cooldown ? COOLDOWN_GRADE : warmup ? 1 : trainerGradeTarget(grade, HILLS);
   if (bike.tacxSlope && !bike.point) return sendTacxSlope(neutral, surface, target);
   if (SURFACE_LAB) sendRoadFeel(surface);
   if (!bike.point || bike.busy || now - bike.at < 250) return;
@@ -13473,7 +13529,7 @@ async function sendGrade() {
     return (st.v + equivalentWind) * Math.sqrt(draftFactor) - st.v;
   })();
   const wait = now - bike.at;
-  if (!(neutral && bike.sent !== 0) && wait < 1000 && Math.abs(g - bike.sent) < (warmup ? 0.005 : 0.15) && bike.sentCrr === surface.value && Math.abs(wind - bike.sentWind) < 0.05) return;
+  if (!(neutral && bike.sent !== 0) && wait < 1000 && Math.abs(g - bike.sent) < (warmup || cooldown ? 0.005 : 0.15) && bike.sentCrr === surface.value && Math.abs(wind - bike.sentWind) < 0.05) return;
   bike.busy = true; bike.at = now;
   const point = bike.point;
   try {
@@ -13993,6 +14049,14 @@ let updateAutomaticRidePause=()=>{};
   window.vrideGetWorldTimeTrialAttempts = course => !course||!worldTimeTrialModule?[]:activities.flatMap(a=>{const record=worldTimeTrialModule.getWorldTimeTrialRecords([a],course).get(course.id);return record?[record]:[];}).sort((a,b)=>a.timeSeconds-b.timeSeconds).slice(0,3);
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let activity=null, activityOwner=null, activityResult=null, elapsed=0, segment=0, companionRideEnded=false;
+const rideCooldown=createRideCooldown();
+let rideCooldownPerformance=null;
+const rideStravaMapWarnings=new Set();
+const rideStravaUploads=createRideStravaUploads({
+  readConfirmed:(owner,id)=>{try{return localStorage.getItem('vride-strava-confirmed:'+encodeURIComponent(owner)+':'+encodeURIComponent(id));}catch{return null;}},
+  writeConfirmed:(owner,id,activityId)=>{try{localStorage.setItem('vride-strava-confirmed:'+encodeURIComponent(owner)+':'+encodeURIComponent(id),activityId);}catch{}},
+  onChange:({owner,id})=>{if(owner===(window.vrideAccountUid??null)&&activityResult?.id===id)renderRideStravaAction(activityResult,true);}
+});
   const autoPause=createRideAutoPause();
   const evidenceLabels={pending:['Meetgegevens wachten op bevestigde ritopslag.','Measurements awaiting confirmed ride save.'],saving:['Gemeten vermogen wordt veilig opgeslagen…','Saving measured power securely…'],ready:['Gemeten vermogen is opgeslagen in je account.','Measured power is saved in your account.'],retry:['Meetgegevens nog niet bevestigd. Probeer opnieuw zolang dit tabblad open is.','Measurements not yet confirmed. Retry while this tab is open.'],missing:['Geen definitieve meetgegevens beschikbaar.','No finalized measured evidence available.'],staging:['Meetopslag is onvolledig en telt niet mee.','Measurement storage is incomplete and is not counted.'],deleting:['Meetgegevens worden verwijderd; nog niet bevestigd.','Measurement deletion is pending.'],deleted:['Meetgegevens verwijderd.','Measurements deleted.']};
   const evidenceText=(state)=>evidenceLabels[state]?.[window.ICSA_I18N?.language==='nl'?0:1]??'';
@@ -14167,10 +14231,8 @@ let updateAutomaticRidePause=()=>{};
     $('attachStravaOriginal').hidden=true;
     $('stravaOriginalAttached').hidden=!a.stravaOriginalDetails;
     if(a.stravaOriginalDetails||a.stravaLiveDetails){const c=a.stravaOriginalDetails?.coverage||a.stravaLiveDetails?.coverage||{};$('activityXAxis').value=c.distanceMeters>=2||c.distance>=2?'distance':'time';$('activityYAxis').value=['power','speed','heartRate','cadence','elevation'].find(k=>c[k]>=2)||'power';}
-    $('syncStrava').hidden = PRIVATE_SOURCE_QA || !saved || !canUploadRide(a);
-    $('exportStrava').hidden=PRIVATE_SOURCE_QA||isStravaImport(a);$('openStravaUpload').hidden=PRIVATE_SOURCE_QA||isStravaImport(a);if(PRIVATE_SOURCE_QA||isStravaImport(a))$('exportGpx').hidden=true;
-    $('syncStrava').disabled = false;
-    $('stravaSyncStatus').textContent = '';
+    renderRideStravaAction(a,saved);
+    $('exportStrava').hidden=PRIVATE_SOURCE_QA||isStravaImport(a);if(PRIVATE_SOURCE_QA||isStravaImport(a))$('exportGpx').hidden=true;
     $('activityResultsDialog').dataset.activity = a.id || '';
     $('activityResultEyebrow').textContent = t(a.archiveStored?'Activity analysis · Account database':saved ? 'Activity analysis · Saved locally' : 'Activity analysis · Not saved');
     const samples = a.samples || [];
@@ -14333,7 +14395,7 @@ let updateAutomaticRidePause=()=>{};
 
   };
   function setRidePaused(paused,reason) {
-    if(!activity||activity.openCourseFinished||!!activity.paused===paused)return;
+    if(!activity||rideCooldown.active||activity.openCourseFinished||!!activity.paused===paused)return;
     if(!paused){
       activity.pausedSeconds=(activity.pausedSeconds||0)+(Date.now()-(activity.pausedAt||Date.now()))/1000;
       activity.paused=false;activity.pausedAt=null;activity.pauseReason=null;
@@ -14345,10 +14407,10 @@ let updateAutomaticRidePause=()=>{};
     }
     updateRideActionLabels();snap();
   }
-  $('pauseRide').onclick=()=>{if(!activity||activity.openCourseFinished)return;autoPause.reset();setRidePaused(!activity.paused,'manual');};
+  $('pauseRide').onclick=()=>{if(!activity||rideCooldown.active||activity.openCourseFinished)return;autoPause.reset();setRidePaused(!activity.paused,'manual');};
   updateAutomaticRidePause=()=>{
     const now=performance.now();
-    const action=autoPause.update({now,active:!!activity&&!activity.openCourseFinished,paused:!!activity?.paused,
+    const action=autoPause.update({now,active:!!activity&&!rideCooldown.active&&!activity.openCourseFinished,paused:!!activity?.paused,
       reason:activity?.pauseReason,connected:!!bike.dev?.gatt?.connected,visible:!document.hidden,speed:st.v,
       power:telemetry.trainerPowerSeen?telemetry.live.power:null,powerAt:telemetry.wattsAt,
       cadence:telemetry.warmupCadenceSample,cadenceAt:telemetry.warmupCadenceAt,
@@ -14372,16 +14434,20 @@ let updateAutomaticRidePause=()=>{};
       updateWorldRouteDisplay();
     };
   }
-  $('endRide').onclick=()=>activity&&$('endRideDialog').showModal();$('cancelEndRide').onclick=()=>$('endRideDialog').close();
+  $('endRide').onclick=()=>startRideCooldown({reason:'manual'});
+  $('endRideDialog').addEventListener('cancel',event=>event.preventDefault());
+  $('stopCooldown').onclick=()=>finishRideCooldown();
   function finishRide(save) {
     if (!activity) return;
     if(PRIVATE_SOURCE_QA)save=false; // Simulator-only source candidate: never save/export a QA ride.
-    $('endRideDialog').close(); snap(!activity.openCourseFinished);
+    if($('endRideDialog').open)$('endRideDialog').close();
+    delete activity.cooldownActive;
+    snap(!activity.openCourseFinished);
     const raceResult = finishWorldRaceSession();
     if (raceResult) activity.raceResult = raceResult;
     if (activity.paused && activity.pausedAt) activity.pausedSeconds = (activity.pausedSeconds || 0) + (Date.now() - activity.pausedAt) / 1000;
     updateTrackLapDisplay(true);
-    if (!activity.openCourseFinished) activity.endedAt = new Date().toISOString();
+    if (!activity.endedAt) activity.endedAt = new Date().toISOString();
     if (activity.timeTrial) {
       const trial = activity.timeTrial, finished = worldRouteRuntime?.getState().finished === true;
       const priorRecord = window.vrideGetWorldTimeTrialRecords(worldSelectedTrial).get(trial.routeId);
@@ -14445,9 +14511,9 @@ let updateAutomaticRidePause=()=>{};
     landing.classList.remove('hidden');setClean(false);updatePersonalizedGreetings();renderMetrics();showRouteDetails(selectedRoute);
     const nl=window.ICSA_I18N?.language==='nl';
     $('rideFinishMessage').textContent=saveFailed?'Rit kon niet worden opgeslagen. Open Ritoverzicht voor TCX-export. Mogelijk staat er ook een tussenstand in vRide historie.':nl?(save?'Rit beëindigd en opgeslagen.':'Rit beëindigd zonder opslaan.'):(save?'Ride ended and saved.':'Ride ended without saving.');
-    $('openLastRideResult').textContent=nl?'Ritoverzicht':'Ride summary';
-    lastRideResultAction=()=>{showResult(done,save,false);$('rideFinishNotice').hidden=true;};
-    $('rideFinishNotice').hidden=false;
+    $('rideFinishNotice').hidden=true;lastRideResultAction=null;
+    showResult(done,save,false);
+    if(saveFailed)$('activitySaveStatus').textContent=$('rideFinishMessage').textContent;
     if (save && window.vrideFlushCloudStorage) {
       const t = key => window.ICSA_I18N?.t(key) || key;
       $('activitySaveStatus').textContent = t('Saved locally. Syncing your ride to your account…');
@@ -14458,37 +14524,79 @@ let updateAutomaticRidePause=()=>{};
         .catch(() => setStatus('Saved on this device. Account sync was not confirmed.'));
     }
     window.vrideCompanionRideFinished?.();
-    if (save) { exportAuto(done); if (exportPrefs().stravaAutomatic) syncStrava(done); }
+    if (save) { void exportAuto(done); if (exportPrefs().stravaAutomatic) void syncStrava(done); }
   }
-  $('confirmEndRide').onclick = () => finishRide(true);
-  if(PRIVATE_SOURCE_QA){$('confirmEndRide').hidden=true;$('confirmEndRide').disabled=true;}
-  $('endRideWithoutSave').onclick = () => finishRide(false);
-  function settleRideAtFinish() {
-    if (!activity || activity.openCourseFinished) return false;
+  function renderRideCooldown() {
+    const state=rideCooldown.get();if(!state||!activity)return;
+    const c=cooldownCopy(window.ICSA_I18N?.language||document.documentElement.lang);
+    const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
+    for(const [id,value] of Object.entries({
+      cooldownReason:state.reason==='finish'?c.finish:c.manual,cooldownTitle:c.title,cooldownIntro:c.intro,
+      cooldownDurationLabel:c.duration,cooldownDistanceLabel:c.distance,cooldownAscentLabel:c.ascent,cooldownAverageLabel:c.average,
+      cooldownLiveTitle:c.live,cooldownPowerLabel:c.power,cooldownCadenceLabel:c.cadence,cooldownGradeLabel:c.grade,
+      stopCooldown:c.stop,cooldownCountdownLabel:c.countdown
+    }))set(id,value);
+    const now=performance.now(), connected=!!bike.dev?.gatt?.connected;
+    const current=rideCooldown.update({now,power:telemetry.trainerPowerSeen?telemetry.live.power:null,
+      measuredAt:telemetry.wattsAt,connected,visible:!document.hidden});
+    if(!current||document.hidden)return;
+    const summary=rideCooldownPerformance;
+    set('cooldownDuration',cooldownDuration(summary.durationSeconds));
+    set('cooldownDistance',format(summary.distanceMeters/1000,'km',2));
+    set('cooldownAscent',format(summary.ascentMeters,'m',0));
+    set('cooldownAverage',format(summary.averagePower,'W',0));
+    set('cooldownPower',current.powerFresh?format(telemetry.live.power,'W',0):'—');
+    const cadence=connected&&Number.isFinite(telemetry.warmupCadenceAt)&&now-telemetry.warmupCadenceAt<=5000?telemetry.live.cadence:null;
+    set('cooldownCadence',Number.isFinite(cadence)?format(cadence,'rpm',0):'—');
+    const controlling=!!(bike.point||bike.tacxSlope);
+    const acknowledged=bike.point?Number.isFinite(bike.gradeAcknowledgedAt)&&Math.abs(bike.sent-COOLDOWN_GRADE)<.01:
+      bike.tacxSlope&&Number.isFinite(bike.tacxSlope.sentAt)&&Math.abs(bike.tacxSlope.sent-COOLDOWN_GRADE)<.01;
+    set('cooldownGradeState',acknowledged?c.controlled:controlling?c.requested:c.unsupported);
+    const counting=current.noPowerSince!==null;
+    $('cooldownTimer').hidden=!counting;
+    set('cooldownStatus',counting?'':c.pedaling);
+    if(counting){
+      set('cooldownRemaining',current.remaining+' '+c.seconds);
+      $('cooldownProgress').style.width=Math.max(0,Math.min(100,100*(1-current.remaining*1000/COOLDOWN_NO_POWER_MS)))+'%';
+    }
+    if(current.complete)finishRideCooldown();
+  }
+  function startRideCooldown({reason='manual',save=true}={}) {
+    if(!activity||rideCooldown.active)return false;
+    const now=performance.now();
+    if(!rideCooldown.start({now,reason,save}))return false;
     snap(false);
-    const at = performance.now();
+    rideCooldownPerformance=cooldownSummary(activity,telemetry.samples);
     nativeEvidenceCapture.settle(segment);
-    gardenaTerminalMetrics = {
-      power: liveMeasuredPower(at), speed: 0,
-      heartRate: at - telemetry.hrAt <= 3200 ? telemetry.live.heartRate : null,
-      elevation: telemetry.live.elevation
-    };
-    activity.openCourseFinished = true;
-    setLiveRideHudActive(false);
-    activity.paused = true;
-    activity.pausedAt = null;
-    activity.endedAt = new Date().toISOString();
-    st.v = st.target = st.power = 0;
-    stopPacerSession();
-    $('pauseRide').hidden = true;
-    $('endRideTitle').textContent = rideUiText('Finish reached');
-    $('cancelEndRide').textContent = rideUiText('Back to cockpit');
-    const dialog = $('endRideDialog');
-    if (!dialog.open) dialog.showModal();
-    // Existing serialized FTMS and Tacx loops now allow only neutral load;
-    // an already in-flight write completes before the next neutral command.
-    void sendGrade();
+    if(reason==='finish'){
+      gardenaTerminalMetrics={power:liveMeasuredPower(now),speed:0,
+        heartRate:now-telemetry.hrAt<=3200?telemetry.live.heartRate:null,elevation:telemetry.live.elevation};
+      activity.openCourseFinished=true;
+    }
+    if(activity.paused&&activity.pausedAt)
+      activity.pausedSeconds=(activity.pausedSeconds||0)+(Date.now()-activity.pausedAt)/1000;
+    activity.paused=true;activity.pausedAt=null;activity.pauseReason='cooldown';
+    activity.cooldownActive=true;activity.endedAt=new Date().toISOString();
+    autoPause.reset();setLiveRideHudActive(false);
+    st.v=st.target=st.power=0;stopPacerSession();rideControlCenter.close();
+    $('pauseRide').hidden=true;
+    if(!$('endRideDialog').open)$('endRideDialog').showModal();
+    renderRideCooldown();void sendGrade();
     return true;
+  }
+  function finishRideCooldown(saveOverride) {
+    const state=rideCooldown.stop();
+    if(!state||!activity)return false;
+    rideCooldownPerformance=null;
+    if($('endRideDialog').open)$('endRideDialog').close();
+    finishRide(typeof saveOverride==='boolean'?saveOverride:state.save);void sendGrade();
+    return true;
+  }
+  setInterval(()=>{if(rideCooldown.active)renderRideCooldown();},200);
+  document.addEventListener('visibilitychange',()=>{if(rideCooldown.active)renderRideCooldown();});
+  document.addEventListener('icsa:languagechange',()=>{if(rideCooldown.active)renderRideCooldown();});
+  function settleRideAtFinish() {
+    return startRideCooldown({reason:'finish'});
   }
   completeGardenaCourse = () => {
     if ((FINITE_COURSE || SIM_ROUTE) && st.s >= LEN) settleRideAtFinish();
@@ -14505,51 +14613,72 @@ let updateAutomaticRidePause=()=>{};
   };
   window.vrideCompleteTimeTrial = () => {
     if (!activity?.timeTrial || activity.timeTrial.status !== 'running' || worldRouteRuntime?.getState().finished !== true) return false;
-    finishRide(true);
-    return true;
+    activity.timeTrial.completionHandled=true;
+    return startRideCooldown({reason:'finish'});
   };
   window.vrideCompanionFinishRide = save => {
     if (!activity || typeof save !== 'boolean') return false;
-    finishRide(save);
-    return true;
+    if(rideCooldown.active)return finishRideCooldown(save);
+    return startRideCooldown({reason:'manual',save});
   };
-  $('closeActivityResults').onclick=()=>$('activityResultsDialog').close();
-  function tcx(a){const start=Date.parse(a.startedAt),points=(a.samples||[]).filter(x=>x&&x.elapsed!=null&&Number.isFinite(Number(x.elapsed))&&Number(x.elapsed)>=0&&Number.isFinite(+new Date(start+Number(x.elapsed)*1000))).map(x=>`<Trackpoint><Time>${new Date(start+x.elapsed*1000).toISOString()}</Time><DistanceMeters>${Math.round(x.distanceMeters||0)}</DistanceMeters>${x.heartRate?`<HeartRateBpm><Value>${Math.round(x.heartRate)}</Value></HeartRateBpm>`:''}${x.cadence?`<Cadence>${Math.round(x.cadence)}</Cadence>`:''}<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>${Math.round(x.power||0)}</Watts></TPX></Extensions></Trackpoint>`).join('');return `<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking"><Id>${new Date(start).toISOString()}</Id><Lap StartTime="${new Date(start).toISOString()}"><TotalTimeSeconds>${Number(a.durationSeconds||0).toFixed(1)}</TotalTimeSeconds><DistanceMeters>${Math.round(a.distanceMeters||0)}</DistanceMeters><Track>${points}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`}
-  function gpx(a){const pts=a.gpxRoutePoints;if(!pts?.length)return null;const start=Date.parse(a.startedAt),distances=[0];for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i],rad=n=>n*Math.PI/180,dy=rad(q.lat-p.lat),dx=rad(q.lon-p.lon),h=Math.sin(dy/2)**2+Math.cos(rad(p.lat))*Math.cos(rad(q.lat))*Math.sin(dx/2)**2;distances.push(distances[i-1]+6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h)))}const routeDistance=distances.at(-1)||a.gpxRouteDistanceMeters||1;const at=distance=>{let d=a.gpxLoop?distance%routeDistance:Math.min(distance,routeDistance),i=1;while(i<distances.length-1&&distances[i]<d)i++;const p=pts[i-1],q=pts[i],span=distances[i]-distances[i-1],f=span?(d-distances[i-1])/span:0,hasEle=p.ele!=null&&q.ele!=null&&Number.isFinite(Number(p.ele))&&Number.isFinite(Number(q.ele));return {lat:p.lat+(q.lat-p.lat)*f,lon:p.lon+(q.lon-p.lon)*f,ele:hasEle?Number(p.ele)+(Number(q.ele)-Number(p.ele))*f:(p.ele??q.ele)}};const track=(a.samples||[]).map(x=>{const p=at(x.distanceMeters||0),elevation=p.ele!=null&&Number.isFinite(Number(p.ele))?`<ele>${Number(p.ele).toFixed(1)}</ele>`:'';return `<trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}">${elevation}<time>${new Date(start+x.elapsed*1000).toISOString()}</time><extensions><power>${Math.round(x.power||0)}</power>${x.heartRate?`<hr>${Math.round(x.heartRate)}</hr>`:''}${x.cadence?`<cad>${Math.round(x.cadence)}</cad>`:''}<speed>${(Number(x.speed||0)/3.6).toFixed(3)}</speed></extensions></trkpt>`}).join('');return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="ICSA cycling" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${String(a.routeName).replace(/[<>&]/g,'')}</name><time>${new Date(start).toISOString()}</time></metadata><trk><name>${String(a.routeName).replace(/[<>&]/g,'')}</name><type>cycling</type><trkseg>${track}</trkseg></trk></gpx>`}
-  const dbOpen=()=>new Promise((resolve,reject)=>{const req=indexedDB.open('icsa-export-settings',1);req.onupgradeneeded=()=>req.result.createObjectStore('settings');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+    const dbOpen=()=>new Promise((resolve,reject)=>{const req=indexedDB.open('icsa-export-settings',1);req.onupgradeneeded=()=>req.result.createObjectStore('settings');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
   async function getFolder(){const db=await dbOpen();return new Promise(resolve=>{const tx=db.transaction('settings'),req=tx.objectStore('settings').get('folder');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null)})}
   async function setFolder(handle){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite');tx.objectStore('settings').put(handle,'folder');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
   const exportPrefs=()=>{try{return JSON.parse(localStorage.getItem('icsa-export-preferences')||'{"automatic":false}')}catch{return {automatic:false}}};
   function download(content,name,type){const url=URL.createObjectURL(new Blob([content],{type})),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   async function saveFile(a,ext,content){const name=`vRide-${new Date(a.startedAt).toISOString().replace(/[:.]/g,'-')}-${String(a.routeName||'rit').replace(/[^a-z0-9-_]+/gi,'-').slice(0,40)}.${ext}`;let folder=null;try{folder=await getFolder()}catch{}if(folder){try{let permission=await folder.queryPermission({mode:'readwrite'});if(permission==='granted'){const file=await folder.getFileHandle(name,{create:true}),w=await file.createWritable();await w.write(content);await w.close();return `Saved ${name} to your chosen folder.`}}catch{}}download(content,name,ext==='tcx'?'application/vnd.garmin.tcx+xml':'application/gpx+xml');return `Downloaded ${name}.`}
   async function exportAuto(a){if(!canUploadRide(a)||!exportPrefs().automatic)return;const status=$('activitySaveStatus');try{status.textContent=await saveFile(a,'tcx',tcx(a));if(a.gpxRoutePoints?.length)status.textContent+=' '+await saveFile(a,'gpx',gpx(a))}catch{status.textContent='Automatic export failed; use the export buttons to download your activity.'}}
-  async function syncStrava(a,{onStatus=()=>{}}={}) {
-    if(!canUploadRide(a))return;
-    const button=$('syncStrava'), status=$('stravaSyncStatus'), isCurrent=()=>activityResult?.id===a.id;
-    const report=message=>{if(isCurrent())status.textContent=message;onStatus(message);};
-    if (isCurrent()) button.disabled=true;
-    report('Upload naar Strava gestart.');
-    try {
-      const owner=window.vrideAccountUid,prefs=exportPrefs(),payload=stravaSaharaPayload(a,tcx(a),{owner,prefs});
-      const mapUnavailable=virtualMapAllowed(prefs,owner)&&nativeVirtualRide(a)&&!payload.virtualRoute;
-      if(payload.virtualRoute){
-        const synced=await window.vrideFlushCloudStorage?.([ACTIVITY_KEY,'icsa-export-preferences']);
-        if(owner!==window.vrideAccountUid||window.vrideFirebaseAuth?.auth?.currentUser?.uid!==owner||!synced?.ok||!virtualMapAllowed(exportPrefs(),owner))throw Error('Cloud save or virtual map consent could not be verified. Retry after sync.');
-      }
-      if(owner!==window.vrideAccountUid)throw Error('Account changed; upload stopped.');
-      const response=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-      let result=await response.json(); if(!response.ok) throw new Error(result.error || 'Upload failed');
-      for(let attempt=0; attempt<10 && result.uploadId && !result.activityId && !result.error; attempt++) {
-        report('Strava verwerkt de rit.');
-        await new Promise(resolve=>setTimeout(resolve,2000));
-        const check=await window.vrideFirebaseAuth.authorizedFetch('/api/strava/upload-status?id='+encodeURIComponent(a.id));
-        result=await check.json(); if(!check.ok) throw new Error(result.error || 'Could not check upload');
-      }
-      report(result.error ? `Strava: ${result.error}` : result.activityId ? (mapUnavailable?'Ride uploaded to Strava without a map: a complete virtual route trace is unavailable.':'Ride uploaded to Strava.') : result.uploadId ? 'Strava is still processing. Use Upload to Strava to check again.' : result.status === 'unknown' ? 'Upload status unknown; check Strava before trying again.' : 'Upload wordt verstuurd.');
-    } catch(error) { report(`Strava: ${error.message}`); }
-    finally { if(isCurrent()) button.disabled=false; }
+  const rideStravaKey=(owner,id)=>JSON.stringify([owner,id]);
+  function rideStravaStatusText(state) {
+    const c=cooldownCopy(window.ICSA_I18N?.language||document.documentElement.lang);
+    if(state.status==='uploaded')return c.uploaded;
+    if(state.status==='uploading')return c.uploading;
+    if(state.status==='processing')return c.processing;
+    if(state.status==='unknown')return c.processing+(state.error?' '+state.error:'');
+    if(state.status==='error')return c.failed+(state.error?' '+state.error:'');
+    return '';
   }
-  $('syncStrava').onclick=()=>{ if(!PRIVATE_SOURCE_QA&&activityResult){if(canUploadRide(activityResult))syncStrava(activityResult);} };
+  function renderRideStravaAction(a,saved) {
+    const owner=window.vrideAccountUid??null, state=rideStravaUploads.get(owner,a?.id);
+    const available=!PRIVATE_SOURCE_QA&&!testTrainerEnabled&&saved&&canUploadRide(a);
+    const button=$('syncStrava'),status=$('stravaSyncStatus'),c=cooldownCopy(window.ICSA_I18N?.language||document.documentElement.lang);
+    button.hidden=!available||state.status==='uploaded';
+    button.disabled=rideStravaUploads.isBusy(owner,a?.id);
+    button.textContent=['processing','unknown'].includes(state.status)?c.check:c.upload;
+    $('openStravaUpload').hidden=PRIVATE_SOURCE_QA||isStravaImport(a)||state.status==='uploaded';
+    status.textContent=available?rideStravaStatusText(state):'';
+    if(available&&state.status==='uploaded'&&rideStravaMapWarnings.has(rideStravaKey(owner,a.id)))
+      status.textContent+=' '+(window.ICSA_I18N?.language==='nl'?'De virtuele route was niet beschikbaar.':'The virtual route was unavailable.');
+  }
+  async function syncStrava(a,{onStatus=()=>{}}={}) {
+    if(PRIVATE_SOURCE_QA||testTrainerEnabled||!canUploadRide(a))return null;
+    const owner=window.vrideAccountUid??null;
+    const request=async(path,options)=>{
+      if(owner!==window.vrideAccountUid||!window.vrideFirebaseAuth?.authorizedFetch)throw Error('Meld je aan om met Strava te synchroniseren.');
+      const response=await window.vrideFirebaseAuth.authorizedFetch(path,options);
+      const result=await response.json();
+      if(owner!==window.vrideAccountUid)throw Error('Account changed; upload stopped.');
+      if(!response.ok)throw Error(result.error||'Strava upload failed.');
+      return result;
+    };
+    onStatus(rideStravaStatusText({status:'uploading'}));
+    const result=await rideStravaUploads.run({owner,id:a.id,
+      submit:async()=>{
+        const prefs=exportPrefs(),payload=stravaSaharaPayload(a,tcx(a),{owner,prefs});
+        if(virtualMapAllowed(prefs,owner)&&nativeVirtualRide(a)&&!payload.virtualRoute)rideStravaMapWarnings.add(rideStravaKey(owner,a.id));
+        if(payload.virtualRoute){
+          const synced=await window.vrideFlushCloudStorage?.([ACTIVITY_KEY,'icsa-export-preferences']);
+          if(owner!==window.vrideAccountUid||window.vrideFirebaseAuth?.auth?.currentUser?.uid!==owner||!synced?.ok||!virtualMapAllowed(exportPrefs(),owner))
+            throw Error('Cloud save or virtual map consent could not be verified. Retry after sync.');
+        }
+        return request('/api/strava/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      },
+      check:()=>request('/api/strava/upload-status?id='+encodeURIComponent(a.id))
+    });
+    onStatus(rideStravaStatusText(result));
+    return result;
+  }
+  $('syncStrava').onclick=()=>{if(activityResult&&canUploadRide(activityResult))void syncStrava(activityResult);};
   $('activityXAxis').onchange=()=>{ if(activityResult) drawChart(activityResult); };
   $('activityYAxis').onchange=()=>{ if(activityResult) drawChart(activityResult); };
   $('exportStrava').onclick=async()=>{const a=activityResult;if(PRIVATE_SOURCE_QA||!a)return;if(!canUploadRide(a))return;$('activitySaveStatus').textContent=await saveFile(a,'tcx',tcx(a))};
@@ -15579,9 +15708,8 @@ function updateWorldRouteDisplay() {
         : worldTranslate('No personal best yet');
       $('timeTrialSplits').innerHTML = splitSummary.completed.map(split => `<p><span>${escapeTimeTrialHtml(worldTranslate('Split {number}', { number: split.number }))}</span><b>${timeTrialHudFormatTime(split.timeSeconds)}</b></p>`).join('');
       if (state.finished && !active.timeTrial?.completionHandled) {
-        active.timeTrial.completionHandled = true;
         st.v = st.target = 0;
-        window.vrideCompanionFinishRide?.(true);
+        window.vrideCompleteTimeTrial?.();
       }
     }
   } else $('timeTrialHud').hidden = true;

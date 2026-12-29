@@ -1,0 +1,83 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { createRideCooldown, cooldownSummary, cooldownDuration, cooldownCopy, COOLDOWN_GRADE, COOLDOWN_NO_POWER_MS } from '../assets/ride-cooldown.mjs';
+import { nextTrainerGrade } from '../assets/ride-load-transition.js';
+
+const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+function section(start,end) {
+  const a=html.indexOf(start),b=html.indexOf(end,a+start.length);
+  assert.ok(a>=0&&b>a,start);
+  return html.slice(a,b);
+}
+function fixture() {
+  let now=1000, tick, ended=[], grades=0, settled=0;
+  const nodes=new Map();
+  function $(id) {
+    if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:false,open:false,style:{},
+      showModal(){this.open=true;},close(){this.open=false;}});
+    return nodes.get(id);
+  }
+  const context={
+    $,window:{ICSA_I18N:{language:'nl'}},document:{hidden:false,documentElement:{lang:'nl'},addEventListener(){}},
+    performance:{now:()=>now},Date,rideCooldown:createRideCooldown(),rideCooldownPerformance:null,
+    cooldownSummary,cooldownDuration,cooldownCopy,COOLDOWN_GRADE,COOLDOWN_NO_POWER_MS,
+    activity:{durationSeconds:1200,distanceMeters:10000,ascentMeters:140,paused:false},
+    telemetry:{trainerPowerSeen:true,live:{power:150,cadence:82,heartRate:130},wattsAt:1000,hrAt:1000,warmupCadenceAt:1000,samples:[{power:150}]},
+    bike:{dev:{gatt:{connected:true}},point:{},gradeAcknowledgedAt:1000,sent:1},
+    st:{v:10,target:150,power:150},segment:1000,autoPause:{reset(){}},rideControlCenter:{close(){}},
+    nativeEvidenceCapture:{settle(){settled++;}},setLiveRideHudActive(){},stopPacerSession(){},
+    snap(){},format:(v,u)=>v===null?'—':String(v)+' '+u,liveMeasuredPower:()=>150,
+    sendGrade(){grades++;},setInterval(fn){tick=fn;},
+    finishRide(save){ended.push(save);context.activity=null;},
+    completeGardenaCourse:null,completeWorldMountainCourse:null,completeLapGoal:null,
+    worldRouteRuntime:{getState:()=>({finished:true})}
+  };
+  runInNewContext(section('  function renderRideCooldown()','  const dbOpen=()=>'),context);
+  return {context,$,step(t,power){now=t;context.telemetry.live.power=power;context.telemetry.wattsAt=t;context.telemetry.warmupCadenceAt=t;tick();},
+    get ended(){return ended;},get grades(){return grades;},get settled(){return settled;}};
+}
+
+test('actual manual-stop handler keeps live metrics and resets the countdown on resumed power',()=>{
+  const f=fixture(),c=f.context;
+  assert.equal(c.startRideCooldown({reason:'manual'}),true);
+  assert.equal(c.activity.paused,true);assert.equal(c.activity.openCourseFinished,undefined);
+  assert.equal(f.$('endRideDialog').open,true);assert.equal(f.$('cooldownTimer').hidden,true);
+  assert.equal(f.$('cooldownPower').textContent,'150 W');
+  assert.equal(f.$('cooldownCadence').textContent,'82 rpm');
+  assert.equal(f.settled,1);assert.equal(f.grades,1);
+  f.step(2000,0);assert.equal(f.$('cooldownTimer').hidden,false);
+  f.step(3000,80);assert.equal(f.$('cooldownTimer').hidden,true);
+  f.step(4000,0);
+  for(let t=5000;t<14000;t+=1000)f.step(t,0);
+  assert.deepEqual(f.ended,[]);
+  f.step(14000,0);
+  assert.deepEqual(f.ended,[true]);assert.equal(f.$('endRideDialog').open,false);
+});
+
+test('natural time-trial finish freezes the result, and the stop button can finish immediately',()=>{
+  const f=fixture(),c=f.context;c.activity.timeTrial={status:'running'};
+  assert.equal(c.window.vrideCompleteTimeTrial(),true);
+  assert.equal(c.activity.openCourseFinished,true);
+  assert.equal(c.activity.timeTrial.completionHandled,true);
+  assert.equal(c.window.vrideCompleteTimeTrial(),false);
+  assert.equal(c.finishRideCooldown(),true);
+  assert.deepEqual(f.ended,[true]);
+  assert.equal(c.finishRideCooldown(),false);
+});
+
+test('actual trainer command requests +1% even when hill intensity is disabled',async()=>{
+  let now=2000;const commands=[];
+  const ctx={performance:{now:()=>now},window:{icsaActivity:{paused:true,cooldownActive:true}},waitingForPedalStart:false,
+    HILLS:0,grade:-12,SURFACES:[{value:0,crr:.004}],SURFACE_LAB:false,WORLD_ROUTE:false,
+    bike:{point:{},busy:false,at:0,sent:0,sentCrr:-1,sentWind:NaN,gradeAcknowledgedAt:null,fails:0},
+    COOLDOWN_GRADE,trainerGradeTarget:()=>0,nextTrainerGrade:options=>nextTrainerGrade(options),
+    simParams:(grade,surface,wind)=>({grade,surface,wind}),ftmsAsk:async(point,packet)=>commands.push(packet),
+    btLabel(){},sendRoadFeel(){}};
+  runInNewContext(section('async function sendGrade()','async function ftmsStart('),ctx);
+  for(let i=0;i<4;i++){await ctx.sendGrade();now+=250;}
+  assert.ok(commands.length>0);
+  assert.equal(commands.at(-1).grade,1);
+  assert.equal(commands.at(-1).wind,0);
+});
