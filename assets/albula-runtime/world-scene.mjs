@@ -39,7 +39,10 @@ export function createAlbulaWorldScene({renderer,offset,base,sharedBase}){
     }).catch(error=>{failed=true;console.error('Albulapas 3D:',error);});
   }
   return {
-    frame(state,camera,bike,lighting,wind){
+    contains(state){
+      return state?.segmentId==='albula-rail'||Boolean(state?.segmentId?.startsWith('albula-road-'));
+    },
+    frame(state,camera,bike,lighting,wind,playing=true){
       const onRail=state?.segmentId==='albula-rail';
       if(!onRail&&!state?.segmentId?.startsWith('albula-road-')){
         if(active){scene?.suspend();active=false;primed=false;}
@@ -58,14 +61,14 @@ export function createAlbulaWorldScene({renderer,offset,base,sharedBase}){
         const p=railPoseAt(stations,d),ahead=railPoseAt(stations,d+(reverse?-18:18));
         scene.seekRail(p,ahead,reverse);
         if(!scene.ready())return false;
-        scene.renderExternal(camera,bike,offset,lighting);return true;
+        scene.renderExternal(camera,bike,offset,lighting,playing);return true;
       }
       const edge=edges.get(state.segmentId);if(!edge)return false;
       const reverse=state.fromNodeId!=='albula-node-'+edge.from;
       const route={lengthMeters:edge.lengthMeters,legs:[{edge,reverse,start:0}]};
       scene.seek(route,state.segmentProgressMeters);
       if(!scene.ready())return false;
-      scene.renderExternal(camera,bike,offset,lighting);return true;
+      scene.renderExternal(camera,bike,offset,lighting,playing);return true;
     },
     status(){return failed?'error':scene?'ready':loading?'loading':'idle';}
   };

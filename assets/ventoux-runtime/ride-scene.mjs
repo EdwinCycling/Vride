@@ -2116,7 +2116,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     renderer.render(scene,camera);lastDraw=now;needsRender=false;
   }
   let hostBike=null,localBike=null,bikePairs=[],hostCameraChild=null,cameraPairs=[];
-  function renderExternal(hostCamera,bike,offset,lighting={}){
+  function renderExternal(hostCamera,bike,offset,lighting={},playing=true){
     if(!sharedRenderer||!visible)return;
     if(!trainView){
       camera.copy(hostCamera,false);
@@ -2166,7 +2166,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       b.position.copy(a.position);b.quaternion.copy(a.quaternion);b.scale.copy(a.scale);b.visible=a.visible;
     }
     if(localBike){localBike.position.x-=offset[0];localBike.position.z-=offset[1];}
-    render(true);
+    render(playing);
   }
   return {seek,seekRail,render,renderExternal,setWind,look,resetLook,
     diagnostics(){return {position:camera.position.toArray(),direction:camera.getWorldDirection(new THREE.Vector3()).toArray(),
