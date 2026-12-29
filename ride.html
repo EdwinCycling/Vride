@@ -2210,7 +2210,7 @@ import { createCockpitEffortMotion, isCockpitTelemetryFresh } from './assets/coc
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=6';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=6';
 import { makeOpenSky } from './assets/landscape-sky.js?v=5';
-import {patchWorldDirectionalHaze,worldDirectionalHazeStrength} from './assets/world-directional-haze.mjs?v=1';
+import {installWorldDirectionalHaze,worldDirectionalHazeStrength} from './assets/world-directional-haze.mjs?v=2';
 import { renderDirectWithDisplayFog } from './assets/simulated-france-atmosphere.mjs?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=5';
 import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
@@ -5778,19 +5778,19 @@ if(BOURG&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:true});
 const alpineNatural=alpineNaturalScope(real?.simulation?.region,SIM_ROUTE,WORLD_ROUTE,XMAS);
 const alpineRockSnowUniform=alpineNatural?{value:(!testTrainerEnabled||localTestParams?.get('qaAlpineRockSnow')!=='off')?1:0}:null;
 installSnowCover(terrainMat,winterDepth,'ground',{alpineRockRetention:alpineRockSnowUniform});
+const worldDirectionalHazeQa=WORLD_ROUTE&&!XMAS&&testTrainerEnabled&&localTestParams?.get('qaWorldDirectionalHaze')==='on',worldDirectionalHazeUniform={value:0};
+const worldDirectionalHazeState=worldDirectionalHazeQa?installWorldDirectionalHaze(terrainMat,{strength:worldDirectionalHazeUniform,sun:sunDir,linearFog:scene.fog.color}):null;
+if(WORLD_ROUTE&&testTrainerEnabled)window.__worldDirectionalHazeQa=()=>({enabled:worldDirectionalHazeQa,applied:worldDirectionalHazeState?.applied??false,compiles:worldDirectionalHazeState?.compiles??0,strength:worldDirectionalHazeUniform.value});
 if(WORLD_ROUTE&&!XMAS&&tuesdaySpiralTerrain&&(!testTrainerEnabled||localTestParams?.get('qaDeathCliff')!=='off')){
   const {mountMountainDeathCliffMaterial}=await import('./assets/mountain-death-cliff-material.mjs?v=3');
   const layer=mountMountainDeathCliffMaterial(terrain,terrainMat);
   if(layer){if(testTrainerEnabled)window.__deathCliffQa=()=>({owner:layer.owner.name,meshes:layer.meshes,applied:!!layer.material.userData.deathCliffApplied,material:layer.material.name});addEventListener('pagehide',event=>{if(!event.persisted)layer.material.dispose();});}
 }
 
-const worldDirectionalHazeQa=WORLD_ROUTE&&!XMAS&&testTrainerEnabled&&localTestParams?.get('qaWorldDirectionalHaze')==='on';
-const worldDirectionalHazeUniform={value:0};let worldDirectionalHazeApplied=false;
 if(WORLD_ROUTE){
   const coarse=terrainMat.clone();
-  coarse.onBeforeCompile=function(shader,renderer){terrainMat.onBeforeCompile.call(this,shader,renderer);patchWorldTerrainCut(shader,worldTerrainCut);if(worldDirectionalHazeQa)worldDirectionalHazeApplied=patchWorldDirectionalHaze(shader,{strength:worldDirectionalHazeUniform,sun:sunDir,linearFog:scene.fog.color});};
-  coarse.customProgramCacheKey=()=>terrainMat.customProgramCacheKey()+'-world-terrain-cut-v1'+(worldDirectionalHazeQa?'|world-directional-haze-v1':'');
-  if(testTrainerEnabled)window.__worldDirectionalHazeQa=()=>({enabled:worldDirectionalHazeQa,applied:worldDirectionalHazeApplied,strength:worldDirectionalHazeUniform.value});
+  coarse.onBeforeCompile=function(shader,renderer){terrainMat.onBeforeCompile.call(this,shader,renderer);patchWorldTerrainCut(shader,worldTerrainCut);};
+  coarse.customProgramCacheKey=()=>terrainMat.customProgramCacheKey()+'-world-terrain-cut-v1';
   for(const tile of terrain.children)if(tile.userData.worldBaseTerrain)tile.material=coarse;
   if(coralBathymetryGroup){const material=coralBathymetryModule.coralBathymetryMaterial(terrainMat,coralBathymetry.sea,coralBathymetryTime);for(const mesh of coralBathymetryGroup.children)mesh.material=material;addEventListener('pagehide',e=>{if(!e.persisted)material.dispose();});}
 }

@@ -8,7 +8,7 @@ export function worldDirectionalHazeStrength({enabled,world,xmas,fair,night,dome
  return (1-smooth(0,.04,night))*(1-smooth(.015,.10,dome))*(1-smooth(.01,.08,paint))*(1-smooth(.00048,.00062,fog));
 }
 export function worldDirectionalHazeWeight(depth,fogFactor,strength=1){
- return .90*Math.max(0,Math.min(1,strength))*smooth(2200,4800,depth)*smooth(.92,.995,fogFactor);
+ return .76*Math.max(0,Math.min(1,strength))*smooth(2200,4800,depth)*smooth(.92,.995,fogFactor);
 }
 export function patchWorldDirectionalHaze(shader,{strength,sun,linearFog}){
  const s=shader.fragmentShader,marker='#include <fog_fragment>';
@@ -18,7 +18,7 @@ export function patchWorldDirectionalHaze(shader,{strength,sun,linearFog}){
  #if defined(USE_FOG) && defined(FOG_EXP2)
    // Existing exponential attenuation and real terrain geometry remain
    // unchanged. Only its saturated atmospheric destination is directional.
-   float worldHazeWeight=.90*uWorldDirectionalHaze*smoothstep(2200.,4800.,vFogDepth)*smoothstep(.92,.995,fogFactor);
+   float worldHazeWeight=.76*uWorldDirectionalHaze*smoothstep(2200.,4800.,vFogDepth)*smoothstep(.92,.995,fogFactor);
    if(worldHazeWeight>.0001){
      vec3 worldHazeDirection=normalize(vTerrainWorld-cameraPosition), worldHazeHorizon;
      vec3 worldHazeBase=vrideOpenSkyBase(worldHazeDirection,uWorldHazeSun,worldHazeHorizon);
@@ -31,4 +31,15 @@ export function patchWorldDirectionalHaze(shader,{strength,sun,linearFog}){
    }
  #endif`);
  return true;
+}
+
+// All existing physical ground owners that share this material must receive
+// the same saturated airlight, including native/corridor terrain and the
+// coarse mesh clone. The ground material is not used for road asphalt/props.
+export function installWorldDirectionalHaze(material,options){
+ const base=material.onBeforeCompile,key=material.customProgramCacheKey();
+ const state={applied:false,compiles:0};
+ material.onBeforeCompile=function(shader,renderer){base.call(this,shader,renderer);state.applied=patchWorldDirectionalHaze(shader,options)||state.applied;state.compiles++;};
+ material.customProgramCacheKey=()=>key+'|world-directional-haze-v2';
+ return state;
 }
