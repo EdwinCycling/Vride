@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v511';
+const CACHE = 'icsa-shell-v512';
 const SHELL = [
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
   '/assets/world-map-graph.js?v=60', '/assets/world-circuits.js?v=63', '/assets/world-time-trials.js?v=36',
@@ -800,6 +800,7 @@ const SHELL = [
 
 // Install the app shell promptly. Route geometry and other large assets are cached as used.
 const CORE_SHELL = [
+  '/assets/vride-history-ui.mjs?v=2', '/assets/vride-history-store.mjs',
   '/index.html', '/ride.html', '/account.html', '/remote.html', '/manifest.webmanifest',
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=36', '/locales.json?v=43',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
