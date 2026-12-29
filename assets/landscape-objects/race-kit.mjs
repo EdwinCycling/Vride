@@ -44,7 +44,7 @@ export function createRaceKit(T){
       }
     }
     c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle';
-    c.font='italic 1000 '+Math.round(h*(style==='gate'?.94:.72))+'px Arial, sans-serif';
+    c.font='italic 1000 '+Math.round(h*(style==='gate'?.94:style==='distance'?.49:.72))+'px Arial, sans-serif';
     c.fillText(text,w/2,h*.54,w*(style==='gate'?.57:.87));
     if(style==='board'){
       for(const x of [18,w-18])for(const y of [16,h-16]){
@@ -83,7 +83,7 @@ export function createRaceKit(T){
   }
 
   function arch({width=7,text='1 KM',color='#d91824',ink='#ffffff',brand='vRide',pennant=true}={}){
-    if(!Number.isFinite(width)||width<2||width>24)throw RangeError('Road width 2–24 m');
+    if(!Number.isFinite(width)||width<2||width>24)throw RangeError('Road width 2-24 m');
     const x=width/2+1.12,span=2*x+1;
     return build('Race canopy', (block,rod,put)=>{
       // Four-chord aluminium truss with a tensioned soffit and fascia.
@@ -128,7 +128,7 @@ export function createRaceKit(T){
   }
   // Local +X points away from the road for the right-hand row. Rotate the left row by pi.
   function row({count=1,fences=true,brands=[],offset=0}={}){
-    if(!Number.isInteger(count)||count<1||count>100)throw RangeError('1–100 sections');
+    if(!Number.isInteger(count)||count<1||count>100)throw RangeError('1-100 sections');
     return build('Race barriers and boards',(block,rod,put)=>{
       for(let i=0;i<count;i++){
         const z=(i-(count-1)/2)*2.5;
@@ -159,7 +159,7 @@ export function createRaceKit(T){
   }
 
   async function crowd({count=5,seed='race',dutch=false}={}){
-    if(!Number.isInteger(count)||count<1||count>100)throw RangeError('1–100 spectators');
+    if(!Number.isInteger(count)||count<1||count>100)throw RangeError('1-100 spectators');
     if(!await loadSpectators())throw Error('Spectator assets unavailable');
     if(closed)throw Error('Race kit disposed');
     const group=new T.Group(),actors=[];
@@ -174,6 +174,134 @@ export function createRaceKit(T){
     group.userData.update=seconds=>actors.forEach(a=>a.animate(seconds,1));
     return group;
   }
+  // Parametric fabric panels. Reverse the UVs and winding together for the rear print.
+  function skin(nx,ny,point,reverse=false){
+    const g=new T.PlaneGeometry(1,1,nx,ny),{position,uv}=g.attributes;
+    for(let i=0;i<position.count;i++){
+      const u=uv.getX(i),v=uv.getY(i);
+      position.setXYZ(i,...point(reverse?1-u:u,v));
+    }
+    g.computeVertexNormals();shapes.add(g);return g;
+  }
+  function inflatable({width=7,text='FINISH',brand='vRide',color='#123868',ink='#ffffff',accent=yellow}={}){
+    if(!Number.isFinite(width)||width<2||width>24)throw RangeError('Road width 2–24 m');
+    const x=width/2+1.23,r=.64,h=4.19,bend=1.13,half=x-bend,top=h+bend;
+    const elbow=new T.TorusGeometry(bend,r,32,28,Math.PI/2);
+    const barrel=new T.CylinderGeometry(r,r,1,48);
+    shapes.add(elbow);shapes.add(barrel);
+    return build('Inflatable arch',(block,rod,put)=>{
+      put(barrel,color,[0,top,0],[1,2*half,1],[0,0,Math.PI/2]);
+      for(const side of [-1,1]){
+        const a=side*x;
+        put(elbow,color,[side*half,h,0],[1,1,1],[0,0,side<0?Math.PI/2:0]);
+        put(barrel,color,[a,h/2,0],[1,h,1]);
+        block(black,[a,.09,0],[1.49,.18,1.58]);
+        for(const y of [.23,.42,.62,3.98])put(barrel,y===.62?accent:black,[a,y,0],[1.017,y===.42?.32:.09,1.017]);
+        for(const y of [.8,3.81])put(barrel,color,[a,y,0],[1.012,.025,1.012]);
+        for(const face of [-1,1]){
+          const anchor=[side*(x+1.18),.09,face*1.63];
+          block(black,anchor,[.47,.18,.55]);
+          rod([a+side*.48,3.76,face*.38],anchor,.017,'#dae1e2');
+          const patch=skin(1,20,(u,v)=>[a-face*(r+.005)*Math.sin((v-.5)*1.62),.83+2.94*u,
+            face*(r+.005)*Math.cos((v-.5)*1.62)],false);
+          put(patch,print({text:brand,color,ink},'pillar',3),[0,0,0],[1,1,1]);
+        }
+        const panel=skin(1,24,(u,v)=>[(2*u-1)*half,top+(r+.005)*Math.sin((v-.5)*1.88),
+          side*(r+.005)*Math.cos((v-.5)*1.88)],side<0);
+        put(panel,print({text,color,ink},'gate',2*half/1.2),[0,0,0],[1,1,1]);
+      }
+    });
+  }
+
+  function feather({text='vRide',color='#e21d34',ink='#ffffff',phase=0}={}){
+    const panels=[];
+    const flag=build('Sponsor feather',(block,rod,put)=>{
+      block(black,[0,.06,0],[.62,.12,.58]);
+      rod([0,.1,0],[0,3.9,0],.028,black);
+      rod([0,.12,0],[0,.54,0],.049,steel);
+      const point=(u,v)=>[.018+v*(.79-.69*Math.pow(u,12)),.66+3.26*u+.22*v*(1-u),0];
+      for(const side of [-1,1]){
+        const g=skin(28,6,point,side>0);
+        panels.push({g,side});
+        put(g,print({text,color,ink},'pillar',4.2),[0,0,0],[1,1,1]);
+      }
+    });
+    flag.userData.update=(seconds,wind=1)=>{
+      for(const {g,side} of panels){
+        const {position:p}=g.attributes;
+        for(let i=0;i<p.count;i++){
+          const x=p.getX(i),y=p.getY(i);
+          p.setZ(i,side*.002+Math.min(2,Math.max(0,wind))*x*(.135*Math.sin(y*3.4+phase-3*seconds+x*3)+.042*Math.sin(7*y-5*seconds)));
+        }
+        p.needsUpdate=true;g.computeVertexNormals();
+      }
+    };
+    flag.userData.update(0);return flag;
+  }
+
+  function distanceBoard({meters=500,color='#ffda26',ink='#121927',brand='vRide'}={}){
+    if(!Number.isSafeInteger(meters)||meters<1)throw RangeError('Positive whole metres required');
+    const text=meters%1000===0?meters/1000+' KM':meters+' M';
+    const group=build('Distance '+text,(block,rod,put)=>{
+      block(black,[0,.07,0],[.78,.14,.67]);
+      rod([0,.14,0],[0,2.1,0],.048);
+      for(const h of [.3,.49,.68])rod([0,h,0],[0,h+.1,0],.05,black);
+      block(black,[0,1.62,0],[1.05,1.15,.095]);
+      for(const face of [-1,1]){
+        const rot=[0,face<0?Math.PI:0,0];
+        put(plane,print({text,color,ink},'distance',1.31),[0,1.785,face*.052],[1,.76,1],rot);
+        put(plane,print({text:brand,color:black,ink:'#ffffff'},'pillar',3.3),[0,1.235,face*.052],[1,.305,1],rot);
+      }
+    });
+    group.userData.meters=meters;return group;
+  }
+
+  // Standing terraces. Origin at the road-facing edge, spectators face -X.
+  async function grandstand({brands=raceBrands,text='vRide',color='#113963',ink='#ffffff',seed='finish',fans=true}={}){
+    const stand=build('Finish grandstand',(block,rod,put)=>{
+      for(let i=0;i<4;i++){
+        const x=i+.5,y=.52+i*.43;
+        block(black,[x,y-.08,0],[1,.16,7.8]);
+        block(yellow,[x-.49,y-.045,0],[.035,.053,7.8]);
+        block(steel,[x-.47,y-.27,0],[.05,.38,7.8]);
+        for(const z of [-3.8,0,3.8]){
+          rod([x,0,z],[x,y,z],.05);
+          block(black,[x,.04,z],[.34,.08,.32]);
+        }
+        for(const z of [-3.85,3.85]){
+          rod([x,y,z],[x,y+1.09,z],.033);
+          for(const d of [.59,1.08])rod([x-.5,y+d-.215,z],[x+.5,y+d+.215,z],.027);
+        }
+      }
+      for(const z of [-3.86,3.86]){
+        for(const x of [.1,3.94]){
+          rod([x,0,z],[x,4.52-.12*x,z],.065);
+          rod([x,3.42,z],[x<1?1:3,4.52-.12*(x<1?1:3),z],.041);
+        }
+        rod([0,4.52,z],[4,4.04,z],.059);
+      }
+      for(const x of [.08,3.96]){
+        const y=x<1?.52:1.81;
+        for(const z of [-3.8,-1.9,0,1.9,3.8])rod([x,y,z],[x,y+1.1,z],.029);
+        for(const h of [.58,1.09])rod([x,y+h,-3.86],[x,y+h,3.86],.035);
+      }
+      block(color,[2,4.36,0],[4.72,.13,8.38],[0,0,-.1194]);
+      for(const z of [-3,-1.5,0,1.5,3])rod([-.28,4.54,z],[4.28,3.99,z],.04);
+      block(color,[-.32,4.3,0],[.1,.59,8.38]);
+      for(const z of [-2.76,0,2.76])put(plane,print({text,color,ink},'pillar',5),
+        [-.375,4.3,z],[2.65,.53,1],[0,-Math.PI/2,0]);
+      block(color,[.03,.61,0],[.08,1.22,7.8]);
+      for(let i=0;i<3;i++)put(plane,print(brands[i%brands.length]||raceBrands[i],'board',2.8),[-.02,.66,(i-1)*2.57],[2.53,.91,1],[0,-Math.PI/2,0]);
+    });
+    const tiers=[];
+    if(fans)for(let i=0;i<4;i++){
+      const people=await crowd({count:7,seed:seed+'-'+i});
+      people.position.set(i-.31,.52+i*.43,i%2?.13:-.13);
+      stand.add(people);tiers.push(people);
+    }
+    stand.userData.update=t=>tiers.forEach(g=>g.userData.update(t));
+    return stand;
+  }
   let closed=false;
   function dispose(){
     closed=true;
@@ -185,6 +313,5 @@ export function createRaceKit(T){
     for(const m of materials.values()){m.map?.dispose();m.dispose();}
     parts.clear();materials.clear();shapes.clear();
   }
-  return {arch,row,crowd,dispose};
+  return {arch,row,crowd,inflatable,feather,distanceBoard,grandstand,dispose};
 }
-

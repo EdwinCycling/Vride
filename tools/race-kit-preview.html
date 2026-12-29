@@ -7,7 +7,7 @@ canvas{display:block;width:100%;height:auto}form,label{display:flex;align-items:
 <label>Doek <input type=color name=color></label>
 <label>Letters <input type=color name=ink></label>
 <label><input type=checkbox name=flag> Driehoek</label>
-<select aria-label="Kijkrichting" name=view><option value=front>Voorzijde</option><option value=alt>Achterzijde</option><option value=side>Reclameborden</option></select>
+<select aria-label="Kijkrichting" name=view><option value=front>Voorzijde</option><option value=alt>Achterzijde</option><option value=side>Reclameborden</option><option value=finish>Opblaasbare finish</option><option value=stand>Tribune</option><option value=distance>Afstand en vlaggen</option></select>
 <button>Toon ontwerp</button></form>
 <script type=importmap>{"imports":{"three":"./assets/vendor/three/0.160.0/build/three.module.js","three/addons/":"./assets/vendor/three/0.160.0/examples/jsm/"}}</script>
 <script type=module>
@@ -35,12 +35,14 @@ const f=form.elements,view=params.get('view')||'front',alt=view==='alt';
 form.hidden=params.has('photo');
 if(form.hidden)form.style.display='none';
 f.view.value=view;
-f.text.value=params.get('text')||(alt?'SOMMET':'1 KM');
+const finish=view==='finish'||view==='stand',distance=view==='distance';
+const animated=[];
+f.text.value=params.get('text')||(finish?'FINISH':alt?'SOMMET':'1 KM');
 f.brand.value=params.get('brand')||(alt?'ALPES':'vRide');
-f.color.value=params.get('color')||(alt?'#113963':'#d91824');
+f.color.value=params.get('color')||(finish?'#124478':alt?'#113963':'#d91824');
 f.ink.value=params.get('ink')||'#ffffff';
 f.flag.checked=params.has('text')?params.has('flag'):!alt;
-s.add(kit.arch({text:f.text.value,brand:f.brand.value,color:f.color.value,ink:f.ink.value,pennant:f.flag.checked}));
+if(!distance)s.add((finish?kit.inflatable:kit.arch)({text:f.text.value,brand:f.brand.value,color:f.color.value,ink:f.ink.value,pennant:f.flag.checked}));
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const linden=(await new GLTFLoader().loadAsync('./assets/leuven-streets/leuven-linde.glb')).scene;
 const bounds=new T.Box3().setFromObject(linden);
@@ -50,21 +52,48 @@ for(const side of [-1,1]){
   const tree=linden.clone();
   const scale=(10+2.7*Math.sin(i*17+side))/(bounds.max.y-bounds.min.y);
   tree.scale.setScalar(scale);tree.rotation.y=i*3.82;
-  tree.position.set(side*(10+2*Math.cos(i*13)), -bounds.min.y*scale,-i*7.4+16+side*2);
+  tree.position.set(side*(14+2*Math.cos(i*13)), -bounds.min.y*scale,-i*7.4+16+side*2);
   s.add(tree);
  }
  for(const sign of [-1,1]){
-  const group=new T.Group();group.position.set(side*3.82,0,sign*6.25);group.rotation.y=side<0?Math.PI:0;s.add(group);
+  const group=new T.Group();group.position.set(side*3.82,0,sign*(finish?7.2:6.25));group.rotation.y=side<0?Math.PI:0;s.add(group);
   group.add(kit.row({count:4,brands:[raceBrands[0],null,raceBrands[1],raceBrands[2]],offset:side===1?0:2}));
-  const fans=await kit.crowd({count:9,seed:side+'-'+sign});fans.userData.update(2);group.add(fans);
+  if(finish&&sign===1){
+    const stand=await kit.grandstand({text:f.brand.value,color:f.color.value,ink:f.ink.value,seed:'zone'+side});
+    stand.position.x=1.05;group.add(stand);animated.push(stand);
+  }else{
+  const fans=await kit.crowd({count:9,seed:side+'-'+sign});fans.userData.update(2);group.add(fans);animated.push(fans);
+  }
+ }
+ if(finish||distance){
+   for(const [i,z] of (distance?[13,3.2,-11,-22]:[12,-4,-10]).entries()){
+     const ad=raceBrands[(i+(side<0?2:0))%4];
+     const flag=kit.feather({...ad,phase:i*2.7+side});
+     flag.position.set(side*(finish&&z>0?5.95:5.65),0,z);
+     flag.rotation.y=side<0?Math.PI-.3:.3;
+     s.add(flag);animated.push(flag);
+   }
+   if(distance){
+     const board=kit.distanceBoard({meters:500,brand:f.brand.value});
+     board.position.set(side*4.51,0,0);s.add(board);
+   }
  }
  const boards=kit.row({count:4,fences:false,brands:raceBrands});
- boards.position.set(side*3.82,0,-16.4);boards.rotation.y=side<0?Math.PI:0;s.add(boards);
+ boards.position.set(side*3.82,0,finish?-17.4:-16.4);boards.rotation.y=side<0?Math.PI:0;s.add(boards);
 }
-if(view==='side'){camera.position.set(1.3,1.56,-8);camera.lookAt(3.9,1,-12.1)}
+if(finish)block(0,.01,0,7,.01,.29,0xffffff);
+if(view==='stand'){camera.position.set(-1.85,1.65,14.4);camera.lookAt(5,2.1,5.6)}
+else if(view==='finish'){camera.position.set(.35,1.61,14.4);camera.lookAt(0,2.3,0)}
+else if(distance){camera.position.set(1.48,1.57,6.6);camera.lookAt(3.2,1.9,-1)}
+else if(view==='side'){camera.position.set(1.3,1.56,-8);camera.lookAt(3.9,1,-12.1)}
 else if(alt){camera.position.set(-1.9,1.62,-10);camera.lookAt(.5,2.65,0)}
 else {camera.position.set(.62,1.62,10.4);camera.lookAt(0,2.66,0)}
-r.render(s,camera);
-if(s.getObjectsByProperty('name','Spectators behind rail').some(g=>g.children.length!==9))throw Error('Missing fans');
+function frame(t){
+ for(const obj of animated)obj.userData.update(t);
+ r.render(s,camera);
+}
+frame(1.5);
+if(!params.has('photo'))r.setAnimationLoop(ms=>frame(ms/1000));
+if(s.getObjectsByProperty('name','Spectators behind rail').some(g=>![7,9].includes(g.children.length)))throw Error('Missing fans');
 window.result={calls:r.info.render.calls,tris:r.info.render.triangles};
 </script>
