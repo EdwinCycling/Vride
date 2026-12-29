@@ -42,7 +42,7 @@ test('Crown source circuit distance/profile agree, new slopes are continuous and
  assert.ok(Math.abs(engine.ascentMeters-display.ascentMeters)<1e-6);
 });
 test('both Crown junctions emit no duplicate bridge pavement and 3312 full-lane F/R bicycle fits',()=>{
- let total=0,axles=0,error=0,knownOther=0;
+ let total=0,axles=0,error=0,knownOther=0;const nodeError={};
  for(const n of [0,2]){
   const node='scenicloop-crown-n'+n,incident=[...layouts.values()].filter(l=>l.segment.from===node||l.segment.to===node);
   const own=endTriangles(layouts.get(CROWN_BRIDGE),node,42),shore=incident.filter(l=>l.segment.id!==CROWN_BRIDGE).flatMap(l=>endTriangles(l,node,42));
@@ -55,13 +55,14 @@ test('both Crown junctions emit no duplicate bridge pavement and 3312 full-lane 
    assert.equal(bike.laneUsed,lane);total++;
    for(const a of ['front','rear']){
     const hs=[...own,...shore,...apron].map(t=>triangleHeightAt(...t,bike[a+'X'],bike[a+'Z'])).filter(Number.isFinite);
-    assert.ok(hs.length);const delta=Math.abs(Math.max(...hs)-bike[a+'Y']);if(e.id===CROWN_BRIDGE)error=Math.max(error,delta);else knownOther=Math.max(knownOther,delta);axles++;
+    assert.ok(hs.length);const delta=Math.abs(Math.max(...hs)-bike[a+'Y']);if(e.id===CROWN_BRIDGE)error=Math.max(error,delta);else{knownOther=Math.max(knownOther,delta);nodeError[node]=Math.max(nodeError[node]??0,delta);}axles++;
    }
   }
  }
  assert.equal(total,3312);assert.equal(axles,6624);assert.ok(error<.0001);
- // Separate inherited Snowridge-east vs shore conflict is outside this bridge fix.
- assert.ok(Math.abs(knownOther-.18142221126404223)<.00001);
+ // The separate Snowridge-east correction now clears the inherited other arm.
+ assert.ok(nodeError['scenicloop-crown-n0']<.0001);
+ assert.ok(Math.abs(nodeError['scenicloop-crown-n2']-.008591897224647482)<.00001);
 });
 test('all Crown routes: no foreign bridge pavement up to 40m overhead, including former blind spot above 2.8m',()=>{
  const cell=10,hash=new Map(),key=(x,z)=>Math.floor(x/cell)+Math.floor(z/cell)*1048576;

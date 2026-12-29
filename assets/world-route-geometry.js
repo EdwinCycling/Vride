@@ -1,3 +1,4 @@
+import {shapeSnowridgeEastCrown} from './snowridge-east-crown.mjs?v=1';
 import {shapeAzureBridge,shapeCrownBridge} from './azure-bridge-approach.mjs?v=2';
 import {applyLeckSnowridgeGeometry} from './leck-snowridge-fork.mjs?v=1';
 import {fanTangent} from './world-junctions.js?v=11';
@@ -557,11 +558,11 @@ export function buildWorldRouteGeometry(graph, {
       ...(junctionFlows.has(junction.id) ? { flowDirection: junctionFlows.get(junction.id) } : {})
     }))
   },{measure:false}).graph;
-  if(!bayReview)return shapeCrownBridge(shapeAzureBridge(applyLeckSnowridgeGeometry(roundedAuthoredBends?roundAuthoredWorldBends(shaped).graph:shaped)));
+  if(!bayReview)return shapeSnowridgeEastCrown(shapeCrownBridge(shapeAzureBridge(applyLeckSnowridgeGeometry(roundedAuthoredBends?roundAuthoredWorldBends(shaped).graph:shaped))));
   const original=shaped.segments.find(segment=>segment.id===bayReview.id),r=bayReview.bayPienzaReview;
   const detour=designBayPienzaDetour(original.mapPoints,r.baseLengthMeters,r);
   if(Math.abs(detour.physical-r.baseMapLengthMeters)>1e-6||Math.abs(detour.lengthMeters-r.lengthMeters)>1e-6)throw new Error('Review Bay–Pienza original geometry changed; regenerate measured connector before release');
   const final={...shaped,segments:shaped.segments.map(segment=>segment!==original?segment:{...segment,mapPoints:detour.points,lengthMeters:r.lengthMeters,elevationProfile:bayReview.elevationProfile,bayPienzaReview:r,mapLabel:bayReview.mapLabel})};
-  return shapeCrownBridge(shapeAzureBridge(applyLeckSnowridgeGeometry(roundedAuthoredBends?roundAuthoredWorldBends(final).graph:final)));
+  return shapeSnowridgeEastCrown(shapeCrownBridge(shapeAzureBridge(applyLeckSnowridgeGeometry(roundedAuthoredBends?roundAuthoredWorldBends(final).graph:final))));
 }
 

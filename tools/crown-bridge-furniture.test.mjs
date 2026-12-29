@@ -49,7 +49,7 @@ const walkOpen=createSwiftJunctionWalkGuard(graph,(ref,lane,out)=>surface.sample
 function checkPoly(owner,m,side,type,poly){
  const bb=bounds(poly),recs=new Set();
  for(let x=Math.floor(bb[0]/cell);x<=Math.floor(bb[1]/cell);x++)for(let z=Math.floor(bb[2]/cell);z<=Math.floor(bb[3]/cell);z++)for(const r of hash.get(x+z*1048576)??[])recs.add(r);
- for(const rec of recs){if(rec.id!==CROWN_BRIDGE)continue;const q=rec.b;if(bb[1]<q[0]||bb[0]>q[1]||bb[3]<q[2]||bb[2]>q[3])continue;const p=clip(poly,rec.tri);if(p.length<3||area(p)<1e-7)continue;const d=p.map(v=>v[1]-triangleHeightAt(...rec.tri,v[0],v[2])).filter(Number.isFinite);if(d.length&&Math.max(...d)>.025&&Math.min(...d)<2.5)sidewalkCollisions.push({owner,m,side,type,area:area(p),d:[Math.min(...d),Math.max(...d)]});}
+ for(const rec of recs){if(rec.id!==CROWN_BRIDGE&&rec.id!=='sceniclink-snowridge-crown-east')continue;const q=rec.b;if(bb[1]<q[0]||bb[0]>q[1]||bb[3]<q[2]||bb[2]>q[3])continue;const p=clip(poly,rec.tri);if(p.length<3||area(p)<1e-7)continue;const d=p.map(v=>v[1]-triangleHeightAt(...rec.tri,v[0],v[2])).filter(Number.isFinite);if(d.length&&Math.max(...d)>.025&&Math.min(...d)<2.5)sidewalkCollisions.push({owner,m,side,type,area:area(p),d:[Math.min(...d),Math.max(...d)]});}
 }
 let sidewalkQuads=0;
 for(const [id,l] of layouts){const e=l.segment,total=e.lengthMeters,at=m=>surface.sample({id,ratio:Math.max(0,Math.min(1,m/total)),direction:1},0,{});
@@ -86,7 +86,7 @@ test('Crown rail/post oriented boxes and nearby urban furniture do not intersect
  assert.equal(stats[CROWN_BRIDGE+' post'].objects,1496);
  assert.equal(stats[CROWN_BRIDGE+' rail'].objects,1558);
  assert.deepEqual(collisions,[]);
- assert.equal(sidewalkQuads,2188);
- assert.equal(lamps.length,217);
+ assert.equal(sidewalkQuads,2200);
+ assert.equal(lamps.length,218);
  assert.deepEqual(sidewalkCollisions,[]);
 });

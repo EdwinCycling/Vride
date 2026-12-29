@@ -235,7 +235,7 @@ const SHELL = [
   '/assets/regional-woodland.mjs?v=2',
   '/assets/world-junctions.js?v=11', '/assets/leck-snowridge-fork.mjs?v=1',
   '/assets/ride-surface.js?v=11',
-  '/assets/world-route-geometry.js?v=28',
+  '/assets/world-route-geometry.js?v=28', '/assets/snowridge-east-crown.mjs?v=1',
   '/assets/world-authored-bend-rounding.mjs?v=1',
   '/assets/world-roadbed.js?v=4',
   '/assets/world-roadbed.js?v=5', '/assets/world-roadbed.js?v=6',
