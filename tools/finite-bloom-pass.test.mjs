@@ -30,3 +30,8 @@ test('patch exact vendored high-pass before luminance and final additive copy be
 test('product retains all passes and emergency guard; only synthetic QA can turn finite bloom patch off',async()=>{
  const ride=await readFile(new URL('../ride.html',import.meta.url),'utf8'),sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');for(const code of ['composer.addPass(new RenderPass(scene, camera));','composer.addPass(bloom);','composer.addPass(rays);','composer.addPass(new OutputPass());','composer.addPass(lens);','patchFiniteBloomPass(bloom)','!testTrainerEnabled||localTestParams?.get(\'qaFiniteBloom\')!==\'off\'','rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow)'])assert.ok(ride.includes(code));assert.ok(sw.includes('/assets/finite-bloom-pass.mjs?v=1'));
 });
+
+test('rays skip zero-contribution accumulation and sanitize invalid samples only in the supported path',async()=>{
+ const ride=await readFile(new URL('../ride.html',import.meta.url),'utf8');assert.ok(ride.includes('uFiniteSamples: { value: finiteBloomEnabled ? 1 : 0 }'));assert.ok(ride.includes('uFiniteSamples>.5 && (uAmt<=0.'));assert.ok(ride.includes('if(inb>.5) c = finiteRaySample(texture2D(tDiffuse, uv).rgb);'));assert.ok(ride.includes('c >= -65504.0 && c <= 65504.0 ? c : 0.0'));assert.ok(ride.includes('acc += c * smoothstep(uThr, uThr * 2.5'));
+ const base=[.7,.8,.9],bad=[NaN,NaN,NaN];assert.ok(base.map((v,i)=>v+bad[i]*0).every(Number.isNaN));assert.deepEqual(base.map((v,i)=>v+finiteBloomSample(bad)[i]*0),base);const finite=[4.2,6.1,2.4];assert.deepEqual(finiteBloomSample(finite),finite);
+});
