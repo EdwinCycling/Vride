@@ -208,3 +208,11 @@ De drie beklimmingen en drie afdalingen zijn afzonderlijk te vinden met de zoekt
 De landschapsindex gebruikt OSM-vlakken en herkenningspunten binnen 120 m van de weg. Elke sectie van maximaal 200 m krijgt kenmerken voor bos, reliëf, rots, open land, bebouwing en erfgoed. Het lokale IGN-profiel levert de hellingsindicatie. De index schat het zichtbare landschap en is geen veldmeting of score voor beeldkwaliteit. Ontbrekende dekking blijft leeg.
 
 Genereer de index met node tools/ventoux/build_landscape_catalogue.mjs en controleer wijzigingen met dezelfde opdracht plus --check. De route-informatie vermeldt de bronnen en de ontworpen wereldverbinding.
+
+## Aanvullende beeldcontrole van bos, splitsingen en kalksteen
+
+De Ventoux gebruikt de bestaande Vride-bibliotheek met 16 bomen, 9 struiken en 5 grassoorten. De lokale selectie gebruikt onder meer eik, beuk, ceders, dennen, sparren, zilverspar, meidoorn, jeneverbes, hazelaar, brem, kornoelje en sleedoorn. De werkelijke soort per boom is niet gemeten. De selectie volgt hoogte, habitat en samenhangende variatie.
+
+De plaatsing bewaart de draaiing en diepte van de bestaande LiDAR-kandidaten. Op middellange en verre afstand worden vereenvoudigde versies van de botanische modellen gebruikt. Kruisingen hebben afgeronde, aflopende trottoirbanden. Op kale kalksteen voegt de renderer lage gesteentebanken en fijn reliëf toe. Het gemeten rijprofiel blijft ongewijzigd.
+
+De tests staan in tools/ventoux/natural-surfaces.test.mjs. Controleer de runtime met node tools/ventoux/verify_runtime.mjs en bouw de openbare site met node tools/build-netlify.cjs. Beelden zijn afkomstig uit de WebGL-scène. De doelwaarde 9/10 blijft afhankelijk van beoordeling tijdens een volledige rit op de eigen hardware.

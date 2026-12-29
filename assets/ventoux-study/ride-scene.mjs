@@ -11,6 +11,9 @@ import {createVentouxSky} from './ventoux-sky.mjs';
 import {makeAlpineTreeAsset} from '../simulated-alpine-tree-assets.mjs';
 import {makeAlpineSurfaceMaterial} from '../simulated-alpine-tree-surface.mjs';
 import {makeProvenceTree} from './provence-trees.mjs';
+import {createVentouxFlora,ventouxTreeSpecies,ventouxUnderstorySpecies,treeRowToPlantRow} from './ventoux-flora.mjs';
+import {makePavementStrip} from './pavement-strip.mjs';
+import {makeKarstPatches,karstReliefAt} from './karst-patches.mjs';
 import {createFrenchArchitecture,addParkedRoadBikes,addParkedCars,VENTOUX_LANDMARKS} from './french-architecture.mjs';
 import {createVentouxRoadCurve} from './road-curve.mjs';
 import {locateVentouxMarkers,createVentouxMarker} from './road-markers.mjs';
@@ -58,6 +61,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   }
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(67,1,.25,140000);
   let needsRender=true,lastDraw=0,treeLayoutChanged=true;
+  const flora=createVentouxFlora(THREE,base);
   const nearTrees=createNearTreeLayer(THREE,scene,{detail:85,canvas2d:(w,h)=>{
     const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')];
   }});
@@ -93,7 +97,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       if(!m?.isMeshStandardMaterial||litTreeMaterials.has(m))return;
       litTreeMaterials.add(m);
       if(/volumetric crown/.test(o.name)){
-        m.emissive.setHex(0x263519);m.emissiveIntensity=.65;
+        m.emissive.setHex(0x263519);m.emissiveIntensity=.85;
       }
     });
   }
@@ -210,6 +214,22 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       float chips=texture2D(uRockSurface,mat2(.91,-.41,.41,.91)*sp/1.1).g;
       diffuseColor.rgb*=mix(1.,mix(.77,1.25,screeA)*mix(.72,1.25,screeB)*
         mix(.69,1.24,patches)*mix(.66,1.23,strata)*mix(.85,1.13,veins)*mix(.88,1.12,chips),exposed);
+      // Pale scree, weathered seams and warmer exposed beds vary over metres
+      // and tens of metres. World coordinates keep the pattern continuous.
+      float basin=texture2D(uLandDetail,mat2(.84,-.54,.54,.84)*sp/173.).r;
+      float beds=texture2D(uLandDetail,vec2(sp.x*.13+sp.y*.09,
+        vLandWorld.y*.27+sp.x*.033)+vec2(basin*.22,basin*.10)).g;
+      float seams=texture2D(uLandDetail,mat2(.72,.69,-.69,.72)*sp/13.7+
+        vec2(basin*.10)).r;
+      float fissure=smoothstep(.31,.53,beds)*smoothstep(.24,.57,seams);
+      float bedding=texture2D(uLandDetail,vec2(sp.x*.026+sp.y*.016,
+        vLandWorld.y*.048+sp.x*.008)+vec2(basin*.12,seams*.035)).r;
+      float groove=(1.-smoothstep(.025,.105,abs(bedding-.48)))*smoothstep(.32,.65,seams);
+      diffuseColor.rgb*=mix(1.,mix(.76,1.17,bedding)*mix(1.,.71,groove),exposed*.86);
+      vec3 mineral=mix(vec3(.78,.76,.70),vec3(1.13,1.10,1.04),
+        clamp(basin*.45+fissure*.55,0.,1.));
+      diffuseColor.rgb*=mix(vec3(1.),mineral,exposed*.86);
+      float karstRelief=(beds*.12+seams*.055+fissure*.04+bedding*.27-groove*.075)*exposed;
       vec2 litterP=mat2(.91,-.41,.41,.91)*vLandWorld.xz;
       float litterA=dot(texture2D(uForestPhoto,litterP/.83).rgb,vec3(.299,.587,.114));
       float litterB=dot(texture2D(uForestPhoto,litterP.yx/3.7).rgb,vec3(.299,.587,.114));
@@ -245,7 +265,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       vec3 grassSurface=mix(grassA,grassB,.24)*vec3(.90,.92,.79);
       diffuseColor.rgb=mix(diffuseColor.rgb,grassSurface,grassAmount*.60);
       float grassRelief=dot(grassA,vec3(.299,.587,.114))*grassAmount*.065+moisture*(1.-vRock)*closePhoto*.07;
-      float photoRelief=bedRelief+grassRelief+dot(rockPhoto,vec3(.333))*.009*stoneAmount+
+      float photoRelief=bedRelief+grassRelief+karstRelief+dot(rockPhoto,vec3(.333))*.009*stoneAmount+
         (dot(forestPhoto,vec3(.333))*.05+litterA*.075)*(1.-vRock)*closePhoto+
         (screeA*.045+screeB*.09+strata*.12+veins*.045+chips*.016)*exposed;
     `);
@@ -800,27 +820,17 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       const m=new THREE.Mesh(g,material);m.receiveShadow=true;scene.add(m);
     }
     mesh(vertices,uv,indices,roadMaterial);mesh(shoulder,suv,si,shoulderMaterial);
-    // Paved verges are inferred only beside mapped buildings. Each curb follows
-    // the same smooth road curve and elevation as the carriageway.
-    const pv=[],pu=[],pi=[];
-    function pavement(p,side){
-      const distance=buildingDistance(p.x+p.nx*side*5,p.z+p.nz*side*5);
-      const t=clamp((8-distance)/3.5,0,1);if(t===0)return 0;
-      // Curbs taper out before another carriageway, including at fork islands.
-      const clearance=Math.min(...[3.4,4.5,5.2].map(w=>
-        otherRoadDistance(p.x+p.nx*side*w,p.z+p.nz*side*w,edge.id)));
-      const u=clamp((clearance-3.8)/3,0,1);return t*t*(3-2*t)*u*u*(3-2*u);
+    // Rounded pavement ends descend below the shoulder before another road.
+    for(const side of [-1,1]){
+      const strip=makePavementStrip(at,length,side,(p,side)=>{
+        const building=buildingDistance(p.x+p.nx*side*5,p.z+p.nz*side*5);
+        if(building>=8)return {building,clearance:Infinity};
+        const clearance=Math.min(...[3.4,4.4,5.2].map(w=>
+          otherRoadDistance(p.x+p.nx*side*w,p.z+p.nz*side*w,edge.id)));
+        return {building,clearance};
+      });
+      if(strip.indices.length)mesh(strip.positions,strip.uv,strip.indices,pavingMaterial);
     }
-    for(const side of [-1,1])for(let i=0;i<n;i++){
-      const a=at(i/n),b=at((i+1)/n),ta=pavement(a,side),tb=pavement(b,side),start=pv.length/3;
-      if(ta<.001&&tb<.001)continue;
-      for(const [p,d,t] of [[a,i/n,ta],[b,(i+1)/n,tb]])for(const [width,height] of [[0,.21],[.06,.38],[1.78,.34],[2.03,-.12]]){
-        const offset=3.12+width*t,dy=.21+(height-.21)*t;
-        pv.push(p.x+p.nx*side*offset,p.y+dy,p.z+p.nz*side*offset);pu.push(d*length/2,offset/2);
-      }
-      for(let j=0;j<3;j++){const k=start+j;pi.push(k,k+1,k+4,k+1,k+5,k+4);}
-    }
-    if(pv.length)mesh(pv,pu,pi,pavingMaterial);
     function mark(from,to,offset,width){
       const count=Math.max(1,Math.ceil((to-from)/2)),first=paintPositions.length/3;let clearBefore=false;
       for(let j=0;j<=count;j++){
@@ -884,8 +894,9 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     for(let j=0;j<M;j++)for(let i=0;i<M;i++){
       const k=j*M+i,x=x0+i*step*stride,z=z0+j*step*stride,raw=heights[j*stride*N+i*stride]/10,nr=nearest(x,z);
       const s=roadCutWeight(nr.distance);
-      pos.set([x,raw+(nr.height-.18-raw)*s,z],k*3);
       const habitat=habitatAt(x,z)?.kind;
+      pos.set([x,raw+(nr.height-.18-raw)*s+
+        karstReliefAt(x,z,raw,nr.distance,habitat),z],k*3);
       const ii=i*stride,jj=j*stride,il=Math.max(0,ii-stride),ir=Math.min(N-1,ii+stride),
         jt=Math.max(0,jj-stride),jb=Math.min(N-1,jj+stride);
       const dx=(heights[jj*N+ir]-heights[jj*N+il])/10/((ir-il)*step||1),
@@ -1310,8 +1321,8 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       eaves.forEach(([x,y,z,a,len],i)=>{o.position.set(x,y,z);o.rotation.y=a;o.scale.set(len,.18,.26);
         o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});group.add(mesh);
     }
-    const broad=[[],[],[]],pines=[],cedars=[],aleppos=[],saplings=[],deadwood=[],cutEnds=[],shrubs=[],rocks=[],vines=[],tufts=[],chalk=[],outcrops=[],grassSprays=[],scrubSprays=[],treeContacts=[];
-    const coverLists={fern:[],herbs:[],cushion:[],turf:[]},wildlifeSites={hare:[],buzzard:[],kestrel:[]};
+    const broad=[[],[],[]],pines=[],cedars=[],aleppos=[],saplings=[],deadwood=[],cutEnds=[],shrubs=[],rocks=[],vines=[],tufts=[],chalk=[],grassSprays=[],scrubSprays=[],treeContacts=[];
+    const coverLists={fern:[],herbs:[],cushion:[],turf:[]},karstSites=[],wildlifeSites={hare:[],buzzard:[],kestrel:[]};
     function tileHeight(x,z){
       // Anchor objects to the displayed triangles, including the coarser
       // terrain levels and the road blend, to prevent floating trees.
@@ -1492,6 +1503,12 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           }
         }
       }
+      if(stride===1&&baseHeight>1450&&roadDistance>6&&roadDistance<92&&
+        (!habitat||['bare_rock','scree'].includes(habitat.kind))&&landNoise(px/31+8,pz/31-4)>.40){
+        const dx=(tileHeight(px+1,pz)-tileHeight(px-1,pz))*.5,
+          dz=(tileHeight(px,pz+1)-tileHeight(px,pz-1))*.5;
+        karstSites.push([px,pz,dx,dz]);
+      }
       if(stride===1&&baseHeight>1550&&roadDistance<62&&
         (!habitat||['bare_rock','scree'].includes(habitat.kind))){
         // Loose, flat limestone fragments lie on the local slope. Patches
@@ -1509,7 +1526,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       }
       if(stride===1&&baseHeight>1550&&roadDistance<28&&
         (!habitat||['bare_rock','scree'].includes(habitat.kind))){
-        for(let k=0;k<110;k++){
+        for(let k=0;k<42;k++){
           const xx=px+(hash(px+k*13+2,pz+3)-.5)*11,zz=pz+(hash(pz+k*17+7,px+5)-.5)*11;
           if(nearest(xx,zz).distance<4.2||nearBuilding(xx,zz,2)||inForecourt(xx,zz))continue;
           const r=hash(xx+11,zz+23),size=.025+r*r*.14,h=tileHeight(xx,zz);
@@ -1517,7 +1534,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         }
       }
       if(stride===1&&baseHeight>1550&&roadDistance<38&&(!habitat||['bare_rock','scree','scrub'].includes(habitat.kind))){
-        const amount=baseHeight>1700?53:12;
+        const amount=baseHeight>1700?22:8;
         for(let k=0;k<amount;k++){
           const xx=px+(hash(px+k*7,pz)-.5)*11,zz=pz+(hash(pz+k*9,px)-.5)*11,rd=nearest(xx,zz).distance;
           if(rd<4.2||nearBuilding(xx,zz,3))continue;
@@ -1525,22 +1542,6 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           const gx=(tileHeight(xx+1,zz)-tileHeight(xx-1,zz))*.5,
             gz=(tileHeight(xx,zz+1)-tileHeight(xx,zz-1))*.5;
           chalk.push([xx,h+sz*.025,zz,sz*(.9+r),sz*(.36+r*.32),sz*(1.1-r*.3),r*6.28,[-gx,1,-gz]]);
-        }
-        // Exposed beds form elongated, overlapping shelves. Their position
-        // follows the measured slope and a continuous field across tile edges.
-        const slopeX=tileHeight(px+1,pz)-tileHeight(px-1,pz);
-        const slopeZ=tileHeight(px,pz+1)-tileHeight(px,pz-1);
-        const bed=landNoise(px/27+19,pz/27-8),slope=Math.hypot(slopeX,slopeZ);
-        if(bed>.50&&slope>.24&&nearest(px,pz).distance>8){
-          const angle=Math.atan2(slopeX,slopeZ);
-          for(let k=0;k<4;k++){
-            const dx=(k-1.5)*1.5,xx=px+Math.cos(angle)*dx,zz=pz-Math.sin(angle)*dx;
-            if(nearest(xx,zz).distance<6||nearBuilding(xx,zz,3))continue;
-            const v=hash(xx+4,zz-8),h=tileHeight(xx,zz);
-            const gx=(tileHeight(xx+1,zz)-tileHeight(xx-1,zz))*.5,
-              gz=(tileHeight(xx,zz+1)-tileHeight(xx,zz-1))*.5;
-            outcrops.push([xx,h-.16,zz,.60+v*1.35,.20+v*.36,.48+v*.35,angle,[-gx,1,-gz]]);
-          }
         }
       }
       if(stride===1&&baseHeight<1600&&roadDistance<22&&
@@ -1624,8 +1625,11 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         }
       }else if((habitat.kind==='scrub'&&r>.49)||(habitat.kind==='meadow'&&r>.94))
         shrubs.push([px,h,pz,.9+r*1.5,1.1+r*1.3,.9+r*1.5,r*6.28]);
-      else if(['scree','bare_rock'].includes(habitat.kind)&&r>.45)
-        chalk.push([px,h+.08,pz,.45+r*1.15,.28+r*.65,.55+r*1.05,r*6.28]);
+      else if(['scree','bare_rock'].includes(habitat.kind)&&r>.70){
+        const gx=(tileHeight(px+1,pz)-tileHeight(px-1,pz))*.5,
+          gz=(tileHeight(px,pz+1)-tileHeight(px,pz-1))*.5;
+        chalk.push([px,h-.04,pz,.22+r*.55,.16+r*.28,.29+r*.52,r*6.28,[-gx,1,-gz]]);
+      }
     }
     for(const f of land.filter(f=>f.kind==='vineyard')){
       let best=0,angle=0;
@@ -1675,7 +1679,52 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         });m.computeBoundingSphere();group.add(m);
       }
     }
+    function plantLibraryRows(list,groupType,plant=false,grass=false,register=true){
+      const buckets=new Map(),o=new THREE.Object3D(),names=['fescue','tufted-hairgrass','cocksfoot','ryegrass'];
+      for(const row of list){
+        const [x,y,z,sx,sy,sz,a]=row,dist=distToRoad(x,z);
+        const species=grass?names[Math.floor(hash(x+12,z-9)*names.length)]:
+          plant?ventouxUnderstorySpecies(x,z,y,habitatAt(x,z)?.kind):
+          ventouxTreeSpecies(groupType,x,z,y);
+        const level=plant?(dist<40?'mid':'far'):(stride===1&&dist<160?'mid':'far');
+        const cell=level==='mid'?110:300;
+        const key=species+':'+level+':'+Math.floor(x/cell)+','+Math.floor(z/cell);
+        if(!buckets.has(key))buckets.set(key,{species,level,rows:[]});
+        buckets.get(key).rows.push(row);
+      }
+      for(const {species,level,rows} of buckets.values()){
+        const model=flora.model(species,level,plant);
+        const wood=model.trunk.getAttribute('position').count?
+          new THREE.InstancedMesh(model.trunk,model.trunkMaterial,rows.length):null;
+        const crown=new THREE.InstancedMesh(model.crown,model.crownMaterial,rows.length);
+        for(const m of [wood,crown])if(m){
+          m.userData.sharedGeometry=true;m.receiveShadow=true;
+          m.castShadow=stride===1&&level==='mid'&&!grass&&rows.some(r=>distToRoad(r[0],r[2])<55);
+        }
+        rows.forEach(([x,y,z,sx,sy,sz,a],i)=>{
+          const width=grass?sx*.42:plant?sx*1.65:sx,
+            height=grass?sy*.25:plant?sy*1.15:sy,depth=grass?sz*.42:plant?sz*1.65:sz;
+          o.position.set(x,y-(plant?.055:.12),z);o.rotation.set(0,a,0);
+          o.scale.set(width/model.width,height/model.height,depth/model.width);o.updateMatrix();
+          crown.setMatrixAt(i,o.matrix);if(wood)wood.setMatrixAt(i,o.matrix);
+          const shade=.94+hash(x+13,z-8)*.15,warm=hash(x-6,z+12)-.5,
+            c=new THREE.Color(shade*(1+warm*.14),shade*(1+warm*.04),shade*(1-warm*.15));
+          crown.setColorAt(i,c);if(wood)wood.setColorAt(i,c);
+          if(!plant&&register&&stride===1&&distToRoad(x,z)<80)
+            nearTrees.addEntry({mesh:crown,trunk:wood,index:i,worldPosition:[x,y-.12,z],
+              width,height,rotation:o.quaternion,biome:'Provence',type:species,tint:[c.r,c.g,c.b],
+              sourceKind:'exact-'+(['pine','fir','spruce','cedar'].includes(species)?'pine':'broadleaf'),
+              owner:group});
+        });
+        for(const m of [wood,crown])if(m){m.computeBoundingSphere();group.add(m);}
+      }
+    }
+    function distToRoad(x,z){return nearest(x,z).distance;}
     function plantTrees(kind,variant,list,register=true){
+      if(flora.available&&(register||list===saplings)){
+        const groupType=kind==='pine'?['pine','cedar','aleppo'][variant]:['broad','oak','beech'][variant];
+        plantLibraryRows(list.map(treeRowToPlantRow),groupType,false,false,register);return;
+      }
       const cells=new Map(),o=new THREE.Object3D();
       for(const row of list){
         const detailed=register&&stride===1&&nearest(row[0],row[2]).distance<105;
@@ -1742,16 +1791,54 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     instances(mastGeo,mastRedMat,mastRed);instances(mastGeo,mastWhiteMat,mastWhite);
     // Scale low-volume Vride tree forms for understory and vines. Their broken
     // silhouettes remain visible in the middle distance.
-    plantTrees('broad',1,shrubs.map(([x,y,z,sx,sy,sz,a])=>[x,y,z,sx*1.7,sy*1.2,a,sz*1.7]),false);
+    if(flora.available){
+      const close=[],far=[];
+      for(const row of shrubs)(stride===1&&distToRoad(row[0],row[2])<125?close:far).push(row);
+      plantLibraryRows(close,'shrub',true,false,false);
+      plantTrees('broad',1,far.map(([x,y,z,sx,sy,sz,a])=>[x,y,z,sx*1.7,sy*1.2,a,sz*1.7]),false);
+    }else plantTrees('broad',1,shrubs.map(([x,y,z,sx,sy,sz,a])=>[x,y,z,sx*1.7,sy*1.2,a,sz*1.7]),false);
     instances(rockGeo,stone,rocks);
     instances(trunkGeo,bark,deadwood);
     instances(trunkGeo,new THREE.MeshStandardMaterial({color:0xbda179,roughness:1}),cutEnds);
     plantTrees('broad',0,vines.map(([x,y,z,sx,sy,sz,a])=>[x,y-.85,z,sx*1.2,sy*1.1,a,sz*1.8]),false);
     instances(tuftGeo,tuftMat,tufts);
-    instances(vergeGeo,vergeGrass,grassSprays);instances(vergeGeo,vergeScrub,scrubSprays);
+    instances(vergeGeo,vergeGrass,grassSprays);
+    if(flora.available&&stride===1){
+      const detailed=[],other=[];
+      for(const row of scrubSprays){
+        const [x,,z]=row;
+        (distToRoad(x,z)<58&&hash(x+31,z-18)>.69?detailed:other).push(row);
+      }
+      plantLibraryRows(detailed,'shrub',true,false,false);instances(vergeGeo,vergeScrub,other);
+      const grasses=[],rest=[];
+      for(const row of coverLists.turf){
+        const [x,,z]=row;
+        (distToRoad(x,z)<25&&hash(x-21,z+14)>.94?grasses:rest).push(row);
+      }
+      coverLists.turf=rest;plantLibraryRows(grasses,'grass',true,true,false);
+    }else instances(vergeGeo,vergeScrub,scrubSprays);
     for(const k of Object.keys(coverLists))instances(coverForms[k],coverMaterial,coverLists[k]);
+    if(karstSites.length){
+      const patch=makeKarstPatches(THREE,karstSites,{
+        heightAt:tileHeight,
+        clearAt:(x,z)=>x>x0+1&&x<x1-1&&z>z0+1&&z<z1-1&&
+          nearest(x,z).distance>5.1&&!nearBuilding(x,z,3)&&
+          (!habitatAt(x,z)||['bare_rock','scree'].includes(habitatAt(x,z).kind)),
+        appearanceAt:(x,z,y)=>{
+          const habitat=habitatAt(x,z)?.kind,dx=(tileHeight(x+1,z)-tileHeight(x-1,z))*.5,
+            dz=(tileHeight(x,z+1)-tileHeight(x,z-1))*.5,
+            a=terrainAppearance(x,z,y,Math.hypot(dx,dz),habitat);
+          const c=colour.clone().copy(soil).lerp(rock,a.rock).multiplyScalar(a.brightness);
+          return {color:[c.r,c.g,c.b],rock:a.rock,grass:.52};
+        },
+        uvAt:(x,z)=>[(x-x0)/1000,1-(z-z0)/1000]
+      });
+      if(patch){
+        const surface=new THREE.Mesh(patch,groundMesh.material);surface.receiveShadow=true;
+        surface.userData.ventouxBorrowedMaterial=true;group.add(surface);
+      }
+    }
     instances(limestoneGeo,limestone,chalk);
-    instances(limestoneGeo,limestone,outcrops);
     instances(gravelGeo,gravelMaterial,gravel);
     instances(wallBlockGeo,wallBlockMaterial,wallBlocks);
     if(shadeTexture)shadeTexture.needsUpdate=true;
@@ -1807,7 +1894,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       }
       const count=1000/gridStep+1;
       if(buf.byteLength!==count*count*2)throw Error('Onjuiste tegelgrootte');
-      const canopy=await canopyPromise;
+      const [canopy]=await Promise.all([canopyPromise,flora.ready]);
       if(!wanted.has(spec.id))return;
       const view=new DataView(buf),h=new Uint16Array(count*count);for(let i=0;i<h.length;i++)h[i]=view.getUint16(i*2,true);
       loaded.set(spec.id,buildTile(spec,h,stride,gridStep,canopy));
@@ -1865,7 +1952,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     nearTrees.removeOwner(t.group);treeLayoutChanged=true;scene.remove(t.group);context.setTile(t.spec,false);
     t.group.traverse(o=>{if(o.geometry&&!o.userData.sharedGeometry&&! [treeGeo,farCrownGeo,boxGeo,pineGeo,broadCrownGeo,pineCrownGeo,farPineGeo,broadFoliageGeo,pineFoliageGeo,railGeo,rockGeo,trunkGeo,mastGeo,signGeo,tuftGeo,limestoneGeo].includes(o.geometry))o.geometry.dispose();
       const owned=o.material?.userData;
-      if(owned?.ventouxOwnedTexture||owned?.ventouxOwnedCanopy){
+      if(!o.userData.ventouxBorrowedMaterial&&(owned?.ventouxOwnedTexture||owned?.ventouxOwnedCanopy)){
         owned.ventouxOwnedTexture?.dispose();owned.ventouxOwnedCanopy?.dispose();o.material.dispose();
       }});
     loaded.delete(id);refreshTransitions();
