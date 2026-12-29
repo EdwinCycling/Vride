@@ -1,4 +1,5 @@
 import {LEUVEN_FLANDERS_RANGE,isLeuvenFlandersCircuitId,leuvenFlandersPair,createLeuvenFlandersTrajectory} from './leuven-flanders-trajectory.mjs?v=1';
+import {GREENFELL_SUMMIT_RANGE,isGreenfellSummitCircuitId,greenfellSummitPair,createGreenfellSummitTrajectory} from './greenfell-summit-trajectory.mjs?v=1';
 import {TRACK_ALPINE_RANGE,isTrackAlpineCircuitId,trackAlpinePair,createTrackAlpineTrajectory} from './track-alpine-trajectory.mjs?v=1';
 import {createExpeditionJunctionTrajectory,isFlatSaharaCoastTurn,isPienzaFanCircuitId,isPienzaFanTurn,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=4';
 import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
@@ -113,7 +114,9 @@ export function createWorldRouteRuntime({
   trackAlpineCircuitId = null,
   trackAlpineOptical = true,
   leuvenFlandersCircuitId = null,
-  leuvenFlandersOptical = true
+  leuvenFlandersOptical = true,
+  greenfellSummitCircuitId = null,
+  greenfellSummitOptical = true
 } = {}) {
   if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.segments)) {
     throw new Error('A graph with nodes and segments is required');
@@ -599,6 +602,18 @@ export function createWorldRouteRuntime({
     const refs=[];for(const delta of [0,3.5,7,10.5,14,17.5]){const ar=surfaceForLeg(a,a.lengthMeters-delta),br=surfaceForLeg(b,delta);refs.push({id:ar.id,ratio:ar.ratio},{id:br.id,ratio:br.ratio});}
     return {...turn,refs};
   }
+  const greenfellSummitTurns=new WeakMap();
+  function greenfellSummitTurnAt(progress,leg){
+    if(!greenfellSummitOptical||!isGreenfellSummitCircuitId(greenfellSummitCircuitId)||!plannedLegs||finite||raceMode)return null;
+    const local=progress-leg.startMeters,r=GREENFELL_SUMMIT_RANGE;let a,b,offset;
+    if(local<=r&&leg.previousLeg?.toNodeId==='hill-summit'){a=leg.previousLeg;b=leg;offset=local;}
+    else if(local>=leg.lengthMeters-r&&leg.toNodeId==='hill-summit'){a=leg;b=nextTurnLeg(leg);offset=local-leg.lengthMeters;}
+    if(!greenfellSummitPair(a,b,a?.toNodeId,greenfellSummitCircuitId))return null;
+    let cached=greenfellSummitTurns.get(a);if(cached?.b!==b){cached={b,turn:createGreenfellSummitTrajectory(a,b,a.toNodeId,greenfellSummitCircuitId)};greenfellSummitTurns.set(a,cached);}
+    const turn=cached.turn?.sample(offset);if(!turn)return null;
+    const refs=[];for(const delta of [0,3.5,7,10.5,14,17.5]){const ar=surfaceForLeg(a,a.lengthMeters-delta),br=surfaceForLeg(b,delta);refs.push({id:ar.id,ratio:ar.ratio},{id:br.id,ratio:br.ratio});}
+    return {...turn,refs};
+  }
 
   function sampleAt(progressMeters) {
     const target = Number(progressMeters);
@@ -606,7 +621,7 @@ export function createWorldRouteRuntime({
     const routeProgress = finite ? Math.min(target, plannedDistanceMeters) : target;
     const leg = legForProgress(routeProgress);
     const result=sampleLeg(leg,routeProgress-leg.startMeters);
-    const turn=expeditionTurnAt(routeProgress,leg)??windTurnAt(routeProgress,leg)??hillTurnAt(routeProgress,leg)??bayHillReturnTurnAt(routeProgress,leg)??trackAlpineTurnAt(routeProgress,leg)??leuvenFlandersTurnAt(routeProgress,leg);
+    const turn=expeditionTurnAt(routeProgress,leg)??windTurnAt(routeProgress,leg)??hillTurnAt(routeProgress,leg)??bayHillReturnTurnAt(routeProgress,leg)??trackAlpineTurnAt(routeProgress,leg)??leuvenFlandersTurnAt(routeProgress,leg)??greenfellSummitTurnAt(routeProgress,leg);
     return turn?{...result,x:turn.x,z:turn.z}:result;
   }
 
@@ -648,7 +663,7 @@ export function createWorldRouteRuntime({
     const expedition=expeditionTurnAt(progress,leg)??borderClosureContactAt(progress,leg);if(expedition)ref.expeditionTurn=expedition;
     const turn=windTurnAt(progress,leg);if(turn)ref.windTurn=turn;
     const hill=hillTurnAt(progress,leg);if(hill)ref.hillTurn=hill;
-    if(!expedition&&!turn&&!hill){const bay=bayHillReturnTurnAt(progress,leg)??trackAlpineTurnAt(progress,leg)??leuvenFlandersTurnAt(progress,leg);if(bay)ref.expeditionTurn=bay;}
+    if(!expedition&&!turn&&!hill){const bay=bayHillReturnTurnAt(progress,leg)??trackAlpineTurnAt(progress,leg)??leuvenFlandersTurnAt(progress,leg)??greenfellSummitTurnAt(progress,leg);if(bay)ref.expeditionTurn=bay;}
     if(ref.id==='track-loop' && !finite && plannedLegs?.length===1)ref.keepLapLane=true;
     return ref;
   }
