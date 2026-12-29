@@ -251,3 +251,12 @@ De drie beklimmingen en drie afdalingen zijn afzonderlijk te vinden met de zoekt
 De landschapsindex gebruikt OSM-vlakken en herkenningspunten binnen 120 m van de weg. Elke sectie van maximaal 200 m krijgt kenmerken voor bos, reliëf, rots, open land, bebouwing en erfgoed. Het lokale IGN-profiel levert de hellingsindicatie. De index schat het zichtbare landschap en is geen veldmeting of score voor beeldkwaliteit. Ontbrekende dekking blijft leeg.
 
 Genereer de index met node tools/ventoux/build_landscape_catalogue.mjs en controleer wijzigingen met dezelfde opdracht plus --check. De route-informatie vermeldt de bronnen en de ontworpen wereldverbinding.
+
+## Natuurlijke oppervlakken en vegetatie
+
+- Gebruik de bestaande Vride-bibliotheek met 16 boomsoorten, 9 struiken en 5 grassoorten. Kies soorten per habitat en hoogte. Laat vocht en standplaats in samenhangende groepen variëren. De bibliotheek bevat ook soorten die lokaal niet passend zijn.
+- Gebruik dicht bij de rijder de volledige botanische modellen. Gebruik op grotere afstand vereenvoudigde blad- en takmodellen met dezelfde positie, hoogte en oriëntatie. Controleer de overgang en het aantal driehoeken tijdens het rijden.
+- Gebruik LiDAR-kroonhoogtes als plaatsingshulp. Soort, kroonvorm en ondergroei blijven interpretaties. Houd wegen, gebouwen en open terrein vrij.
+- Laat trottoirbanden bij kruisingen in kleine doorsneden geleidelijk naar het wegdek zakken. Controleer beide rijrichtingen en de aansluiting op de verharding.
+- Bouw op kale kalksteen doorlopende, lage gesteentebanken op het gemeten terrein. Laat de randen in de bodem verdwijnen en plaats losse stenen in groepen, uitgelijnd met de helling. Houd gemeten rijhoogtes intact en laat extra reliëf bij de weg uitdoven.
+- Controleer bos, splitsingen en maanlandschap met echte WebGL-beelden. Kijk ook naar middellange en verre afstand, contactschaduw, herhaling, tegelranden en prestaties. Een visuele score vereist beoordeling tijdens het rijden.
