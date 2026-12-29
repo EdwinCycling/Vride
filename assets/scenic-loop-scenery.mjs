@@ -1,7 +1,8 @@
 import {azureBridgeRailMidpoint} from './azure-rail-clearance.mjs?v=1';
 import {createScenicForeground} from './scenic-foreground.mjs?v=2';
 import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=7';
-import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=10';
+import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=11';
+import {crownForkWalkActorAllowed} from './crown-fork-sidewalk.mjs?v=1';
 import {SCENIC_LOOPS,scenicLoopPoint,scenicLandmarkSites,scenicWaterAreas} from './scenic-loop-world.mjs?v=6';
 import {isSwiftUrban,createSwiftJunctionWalkGuard} from './swift-street-layout.mjs?v=2';
 import {mountSwiftDistricts} from './swift-district-render.mjs?v=5';
@@ -318,5 +319,7 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface,ro
   for(const a of assets.values())if(a.state==='ready')for(const {mesh} of a.parts){scene.remove(mesh);mesh.dispose();mesh.geometry.dispose();for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])m.dispose();}
   plans.clear();assets.clear();
  }
- return {update,dispose,walkOpen};
+ const crownWalkLength=graph.segments.find(e=>e.id==='scenicloop-crown-3')?.lengthMeters;
+ const actorWalkOpen=(id,m,side)=>walkOpen(id,m,side)&&crownForkWalkActorAllowed(id,crownWalkLength,side,m,walkOpen);
+ return {update,dispose,walkOpen:actorWalkOpen};
 }
