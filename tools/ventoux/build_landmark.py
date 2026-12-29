@@ -36,29 +36,46 @@ def cube(name,location,scale,mat,bevel=0):
         o.modifiers.new('Normals','WEIGHTED_NORMAL')
     return o
 
-def rod(name,a,b,r1,r2,mat):
+def rod(name,a,b,r1,r2,mat,segments=10):
     v=Vector(b)-Vector(a);c=(Vector(a)+Vector(b))*.5
-    bpy.ops.mesh.primitive_cone_add(vertices=10,radius1=r1,radius2=r2,depth=v.length,location=c)
+    bpy.ops.mesh.primitive_cone_add(vertices=segments,radius1=r1,radius2=r2,depth=v.length,location=c)
     o=bpy.context.object;o.name=name;o.rotation_euler=v.to_track_quat('Z','Y').to_euler();o.data.materials.append(mat)
 
 cube('Foundation',(0,0,-.55),(7.2,7.1,1.1),concrete,.08)
 cube('Concrete shaft',(0,0,20.6),(6.5,6.4,41.2),concrete,.07)
-# Narrow glazing and floor ledges articulate all four sides of the shaft.
+# The lower part of the TDF tower widens into a sloping concrete plinth.
+def tapered_plinth():
+    vertices=[(sx*w,sy*d,z) for z,w,d in ((0,3.98,3.93),(8.2,3.27,3.22))
+              for sy in (-1,1) for sx in (-1,1)]
+    faces=[(2,3,1,0),(5,7,6,4),(1,5,4,0),(3,7,5,1),(2,6,7,3),(0,4,6,2)]
+    mesh=bpy.data.meshes.new('Tapered plinth');mesh.from_pydata(vertices,[],faces);mesh.update()
+    obj=bpy.data.objects.new('Tapered concrete plinth',mesh);bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(concrete)
+tapered_plinth()
+# Small service windows and ledges articulate all four sides of the shaft.
 for floor in range(1,13):
     z=floor*3.12
-    cube('Floor ledge',(0,0,z),(6.62,6.52,.13),trim,.025)
+    if floor>2:cube('Floor ledge',(0,0,z),(6.62,6.52,.13),trim,.025)
+    if floor<3:continue
     for sign in (-1,1):
-        cube('Window recess',(0,sign*3.205,z+1.25),(1.08,.055,1.62),glass,.02)
-        cube('Window recess',(sign*3.255,0,z+1.25),(.055,1.08,1.62),glass,.02)
+        for offset in (-1.68,1.68):
+            cube('Window recess',(offset,sign*3.21,z+1.25),(.72,.055,1.30),glass,.02)
+            cube('Window recess',(sign*3.26,offset,z+1.25),(.055,.72,1.30),glass,.02)
 cube('Roof platform',(0,0,41.6),(7.2,7.1,.8),trim,.08)
 for sign in (-1,1):
     cube('Parapet',(0,sign*3.44,42.22),(7.15,.22,.52),concrete,.025)
     cube('Parapet',(sign*3.49,0,42.22),(.22,6.85,.52),concrete,.025)
-cube('Mast mounting',(0,0,42.35),(1.7,1.7,.7),steel,.05)
-# A tapered lattice with alternating painted sections.
-for band in range(9):
-    z0=42.7+band*2.9;z1=z0+2.9
-    r0=.72*(1-band/10)+.06;r1=.72*(1-(band+1)/10)+.06
+cube('Mast mounting',(0,0,42.35),(2.3,2.3,.7),steel,.05)
+# The conspicuous aviation-coloured cylindrical housing below the aerial is
+# wider than the lattice. It is an important silhouette of the Ventoux summit.
+rod('Aerial base',(0,0,42.7),(0,0,43.2),1.25,1.25,steel,32)
+rod('Red aerial housing',(0,0,43.2),(0,0,48.2),1.52,1.52,red,32)
+rod('White aerial housing',(0,0,48.2),(0,0,50.8),1.52,1.52,white,32)
+rod('Aerial cap',(0,0,50.8),(0,0,51.25),1.52,.48,white,32)
+# Alternating painted lattice sections continue above the housing.
+for band in range(6):
+    z0=51.25+band*2.94;z1=z0+2.94
+    r0=.45*(1-band/7)+.035;r1=.45*(1-(band+1)/7)+.035
     mat=red if band%2==0 else white
     for j in range(4):
         a=math.pi/4+j*math.pi/2;b=math.pi/4+(j+1)*math.pi/2

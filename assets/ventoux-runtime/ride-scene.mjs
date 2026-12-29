@@ -16,6 +16,7 @@ import {createVentouxFlora,ventouxTreeSpecies,ventouxUnderstorySpecies,treeRowTo
 import {makePavementStrip} from './pavement-strip.mjs';
 import {mappedJunctions,junctionCut,junctionSurface} from './junction-surface.mjs';
 import {makeKarstPatches,karstReliefAt} from './karst-patches.mjs';
+import {landmarkModels} from '../landmark-models.mjs';
 import {installStoneDetailFade} from './stone-detail-fade.mjs';
 import {createFrenchArchitecture,addParkedRoadBikes,addParkedCars,VENTOUX_LANDMARKS} from './french-architecture.mjs';
 import {createVentouxRoadCurve} from './road-curve.mjs';
@@ -107,7 +108,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   }
   const roadsideModels=createDetailedRoadsideModels(THREE);
   const roadMarkers=locateVentouxMarkers(data.edges).map(m=>({...m,model:createVentouxMarker(THREE,m)}));
-  const towerPromise=new GLTFLoader().loadAsync(new URL('models/ventoux-tdf-tower.glb',base).href)
+  const towerPromise=new GLTFLoader().loadAsync(landmarkModels.ventouxTdfTower.url)
     .then(g=>g.scene).catch(error=>{console.warn('Ventoux tower:',error);return null;});
   scene.background=new THREE.Color(0xb7d4e4);scene.fog=new THREE.FogExp2(0xb7d4e4,.000015);
   const sky=createVentouxSky(THREE,scene);
