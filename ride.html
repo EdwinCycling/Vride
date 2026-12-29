@@ -11553,6 +11553,10 @@ function renderWorldCircuitPicker() {
     const stars = route.category === 'big' ? ` · ${formatWorldRouteStars(summary.difficultyStars)} · ${summary.difficultyStars.toFixed(1)} / 5` : '';
     detail.textContent = `${routeDistanceLabel(summary.distanceMeters)} · +${Math.round(summary.ascentMeters)} m · ${worldTranslate(summary.surface)}${stars}`;
     const state = document.createElement('em'); state.textContent = selected ? worldTranslate('Selected primary route') : worldTranslate('Choose route');
+    if(/^scenic(?:loop|pair)-/.test(route.id)){
+      const label=window.ICSA_I18N?.language==='nl'?'Pelotonrit':window.ICSA_I18N?.language==='de'?'Pelotonfahrt':'Peloton ride';
+      state.textContent+=' · '+label;
+    }
     button.append(title, detail, state); cards.append(button);
   }
   empty.hidden = showFreeRide || visibleRoutes.length > 0;
@@ -11638,6 +11642,10 @@ function updateWorldCircuitSelection() {
   $('worldRouteCurrent').textContent=circuit
     ? worldTranslate('Primary route: {name}', { name: worldTranslate(circuit.name) })
     : worldTranslate('Free ride: choose a start and direction');
+  if(circuit&&/^scenic(?:loop|pair)-/.test(definition.id)){
+    const note=window.ICSA_I18N?.language==='nl'?'Pelotonrit · standaard aan':window.ICSA_I18N?.language==='de'?'Pelotonfahrt · standardmäßig an':'Peloton ride · on by default';
+    $('worldRouteCurrent').textContent+=' · '+note;
+  }
   const grandTourStars=definition?.category==='big' ? worldTranslate('{stars} · {rating} out of 5', { stars:formatWorldRouteStars(summary.difficultyStars), rating:summary.difficultyStars.toFixed(1) }) : '';
   $('worldCircuitStats').textContent=summary ? worldTranslate('{route} · {distance} km · +{ascent} m · {surface} · {sections} sections · {roads} unique roads',{
     route:worldTranslate(definition.name),distance:routeDistanceValue(summary.distanceMeters),ascent:Math.round(summary.ascentMeters),surface:worldTranslate(summary.surface),sections:summary.legCount,roads:summary.edgeCount
