@@ -1,5 +1,7 @@
-const CACHE = 'icsa-shell-v475';
+const CACHE = 'icsa-shell-v477';
 const SHELL = [
+  '/assets/world-map-graph.js?v=52', '/assets/world-circuits.js?v=54', '/assets/world-time-trials.js?v=27',
+  '/assets/route-catalogue-loader.mjs?v=2', '/assets/route-catalogue-worker.mjs?v=2',
   '/assets/swift-street-layout.mjs?v=1', '/assets/swift-street-layout.mjs?v=2', '/assets/swift-district-render.mjs?v=1', '/assets/swift-factory.mjs?v=1',
   '/assets/indoor-preparation.css?v=3',
   '/assets/ride-horizontal-rounding.mjs', '/assets/ride-drafting.mjs', '/assets/ride-weather-selection.mjs',
