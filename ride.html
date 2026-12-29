@@ -2178,6 +2178,7 @@ import { renderPacerHudRows } from './assets/pacer-hud.mjs?v=1';
 import { createRideCloudLayers } from './assets/ride-cloud-layers.js';
 import { createCornerBrakeCue, forecastCornerBraking } from './assets/corner-brake-cue.mjs?v=1';
 import { routeClimate,weatherPool,localWeather,warmRoute,regionalSnowCover } from './assets/route-climate.mjs?v=4';
+import {alpineNaturalScope,alpineFairFog} from './assets/alpine-natural-visibility.mjs?v=1';
 import {reefExposure,expeditionLightWeather} from './assets/expedition-surface.mjs?v=1';
 import { WEATHER_OPTIONS, blendWeather, extendWeatherProfiles, showerVariation } from './assets/ride-weather.mjs';
 import {roundHorizontalSamples} from './assets/ride-horizontal-rounding.mjs';
@@ -2216,7 +2217,7 @@ import { patchTuscanCliffShading } from './assets/tuscan-cliff-shading.mjs?v=1';
 import { saharaDuneRelief, saharaRidingGround } from './assets/sahara-dunes.js';
 import { shapeWindCanyonBedding } from './assets/wind-canyon-bedding.js?v=1';
 import { windCanyonVergeWidth } from './assets/wind-canyon-verge.js';
-import { installSnowCover,stepSnowCover } from './assets/snow-cover.mjs?v=1';
+import { installSnowCover,stepSnowCover } from './assets/snow-cover.mjs?v=2';
 import { alpineVergeWidth, installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=2';
 import { installWorldRoadDressing, roadDressing, roadDressingAttribute } from './assets/world-road-materials.js?v=4';
 import {installWorldAsphaltMoisture,applyWorldAsphaltWeather} from './assets/world-asphalt-moisture.mjs?v=2';
@@ -5648,7 +5649,9 @@ if(TELEGRAPHE&&!WORLD_ROUTE&&!XMAS){
     mask:'existing terrain surface slope + alpine elevation'};
 }
 if(BOURG&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:true});
-installSnowCover(terrainMat,winterDepth,'ground');
+const alpineNatural=alpineNaturalScope(real?.simulation?.region,SIM_ROUTE,WORLD_ROUTE,XMAS);
+const alpineRockSnowUniform=alpineNatural?{value:(!testTrainerEnabled||localTestParams?.get('qaAlpineRockSnow')!=='off')?1:0}:null;
+installSnowCover(terrainMat,winterDepth,'ground',{alpineRockRetention:alpineRockSnowUniform});
 if(WORLD_ROUTE){
   const coarse=terrainMat.clone();
   coarse.onBeforeCompile=function(shader,renderer){terrainMat.onBeforeCompile.call(this,shader,renderer);patchWorldTerrainCut(shader,worldTerrainCut);};
@@ -8750,6 +8753,7 @@ function stepWeather(dt,elapsed) {
   }
   const reefAmount=ref?.id==='coral-passage'?reefExposure(ref.ratio*10000):0;
   visualWx=localWeather(visualWx,expeditionId,ref?.id,insideReef,localClimate,WEATHER,blendWeather,reefAmount,/snow/i.test(settings.weather));
+  visualWx=alpineFairFog(visualWx,{region:real?.simulation?.region,simulated:SIM_ROUTE,world:WORLD_ROUTE,xmas:XMAS,height:pose.p.y,base:wx,fairSelected:wxTarget===WEATHER.golden,climate:localClimate,enabled:!testTrainerEnabled||localTestParams?.get('qaAlpineFairFog')!=='off'});
   const lightEdge=ref&&expeditionIds.has(ref.id)?Math.min(1,Math.max(0,Math.min(ref.ratio,1-ref.ratio)*10000/140)):0;
   visualWx=expeditionLightWeather(visualWx,ref?.id,lightEdge*lightEdge*(3-2*lightEdge));
   sun.intensity = visualWx.sun; sun.color.setRGB(visualWx.sunCol[0], visualWx.sunCol[1], visualWx.sunCol[2], THREE.SRGBColorSpace);

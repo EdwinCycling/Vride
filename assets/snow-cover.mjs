@@ -27,19 +27,23 @@ float frostNoise(vec2 p){
 
 // World coordinates anchor drifts, raw transverse road UVs follow bends independently
 // of the painted asphalt atlas. All materials share one scalar through weather changes.
-export function installSnowCover(material,depth,kind='road'){
+export function installSnowCover(material,depth,kind='road',{alpineRockRetention=null}={}){
   const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
   const tracks=kind==='road'||kind==='survey'||kind==='atlas'||kind==='trail';
   const ground=kind==='ground'||kind==='verge';
   const lane=kind==='atlas'?'uv1.x':tracks?'uv.x':'0.5';
-  material.customProgramCacheKey=()=>key+'|winter-1-'+kind;
+  const alpine=kind==='ground'&&alpineRockRetention;
+  material.customProgramCacheKey=()=>key+'|winter-1-'+kind+(alpine?'|alpine-rock-retention-v1':'');
   material.onBeforeCompile=function(shader,renderer){
     previous.call(this,shader,renderer);
     shader.uniforms.uWinterDepth=depth;
+    // Only the existing natural terrain shader supplies verified rockAmt/world slope.
+    const alpineNatural=alpine&&shader.fragmentShader.includes('float rockAmt')&&shader.fragmentShader.includes('varying vec3 vTerrainWorld')&&shader.fragmentShader.includes('vTerrainDist');
+    if(alpineNatural)shader.uniforms.uAlpineRockSnowRetention=alpineRockRetention;
     shader.vertexShader=(kind==='survey'?'attribute float aOpenSky;\n':'')+'varying vec4 vWinter;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       vWinter=vec4((modelMatrix*vec4(transformed,1.)).xz,${lane},${kind==='survey'?'aOpenSky':'1.'});`);
-    shader.fragmentShader=field+shader.fragmentShader.replace('#include <metalnessmap_fragment>',`
+    shader.fragmentShader=(alpineNatural?'uniform float uAlpineRockSnowRetention;\n':'')+field+shader.fragmentShader.replace('#include <metalnessmap_fragment>',`
       #include <metalnessmap_fragment>
       float powder=0.;
       if(uWinterDepth>.001){
@@ -60,6 +64,18 @@ export function installSnowCover(material,depth,kind='road'){
         `:''}
         float level=uWinterDepth+noiseField;
         float loadAt=${ground?'.155':'.486-.36*rim+.255*rut-.051*ridge'};
+        ${alpineNatural?`
+          // Existing mapped/verified rock albedo, not invented strata. Natural snow
+          // sheds more readily from exposed rock, but remains on flats and vegetation.
+          if(uAlpineRockSnowRetention>.001){
+          vec3 slopeAxis=cross(dFdx(vTerrainWorld),dFdy(vTerrainWorld));
+          float normalY=abs(slopeAxis.y)/max(length(slopeAxis),.000001);
+          float exposedRock=smoothstep(.48,.92,rockAmt);
+          float rockSlope=smoothstep(.04,.40,1.-normalY);
+          float farGround=smoothstep(80.,160.,vTerrainDist);
+          loadAt+=clamp(uAlpineRockSnowRetention,0.,1.)*farGround*exposedRock*(.36+.22*rockSlope);
+          }
+        `:''}
         float exposed=smoothstep(.001,.12,uWinterDepth)*vWinter.w;
         powder=smoothstep(loadAt-.105,loadAt+.105,level)*exposed;
         float slush=smoothstep(loadAt-.21,loadAt,level)*(1.-powder)*exposed;
