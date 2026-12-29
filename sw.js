@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v506';
+const CACHE = 'icsa-shell-v507';
 const SHELL = [
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
   '/assets/world-map-graph.js?v=59', '/assets/world-circuits.js?v=62', '/assets/world-time-trials.js?v=35',
