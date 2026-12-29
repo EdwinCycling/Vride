@@ -2214,7 +2214,7 @@ import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/s
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
 import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=22';
-import { sampleFeedEdge,createFeedPavementGuard } from './assets/feed-edge.mjs?v=4';
+import { sampleFeedEdge,createFeedPavementGuard,makeFeedVergeHeightSampler } from './assets/feed-edge.mjs?v=4';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=4';
@@ -6585,6 +6585,7 @@ if(F1_NOORD){
 }
 
 let updateWorldRoadStreaming = () => {};
+let worldFeedVergeAt=()=>null;
 let warmPienzaBank=async()=>{};
 const windyFlags = [], windMarkers = [];
 let dryPalmKit=null;
@@ -6831,7 +6832,25 @@ if (WORLD_ROUTE) {
   };
   // Roads are prepared in short spatial chunks. A bounded area is resident around
   // the rider; new chunks are built before they enter view and old ones are freed.
-  const worldRoadChunks = [];
+  const worldRoadChunks = [],feedVergeChunks=new Map(),feedVergeGeometry=new WeakMap();
+  // Reuse actual streamed road ownership and immutable verge triangle data.
+  // This is queried only while placing a feeder, never for per-frame animation.
+  worldFeedVergeAt=(center,x,z,side)=>{
+    const chunks=feedVergeChunks.get(center.id);if(!chunks)return null;
+    const segment=chunks[0]?.layout?.segment;
+    if(!segment||segment.scenicBridge||segment.scenicOverpass||segment.hillRoundaboutPhysical||segment.kind==='trail'||segment.kind==='sand'||segment.kind==='deck')return null;
+    if(scenicLoopScenery?.walkOpen&&!scenicLoopScenery.walkOpen(center.id,center.segmentProgressMeters,side*(center.canonicalDirection??1)))return null;
+    let y=null;
+    for(const chunk of chunks){
+      if(!chunk.mesh?.visible||roadChunkDistance(chunk,x,z)>0)continue;
+      const verge=chunk.mesh.children.find(o=>o.name==='World road gravel verge');
+      if(!verge?.visible||!verge.geometry)continue;
+      let sampler=feedVergeGeometry.get(verge.geometry);
+      if(!sampler){sampler=makeFeedVergeHeightSampler(verge.geometry);feedVergeGeometry.set(verge.geometry,sampler);}
+      const h=sampler(x,z);if(Number.isFinite(h)&&h>=meshH(x,z)-.03)y=y===null?h:Math.max(y,h);
+    }
+    return y;
+  };
   let roadStreamNextScan=0, roadStreamQueue=[];
   let updatePienzaFanSupport=()=>{},updateAzureBridgeSupport=()=>{},updateCrownBridgeSupport=()=>{};
   const setVergeLOD=(mesh,distance)=>{
@@ -6884,7 +6903,7 @@ if (WORLD_ROUTE) {
     const bridges=segment.id===pineTrailSegment?.id?pineBridges.map(d=>({...d,deckWidthMeters:d.deckWidthMeters||2.55})):[];
     const layout=createWorldRoadLayout(segment,profileHeightAt,{junctionRanges,bridges});
     worldLayouts.set(segment.id,layout);
-    if(!segment.mountainCatalogueManaged&&showWorldRoad(segment.id))for(const chunk of layout.chunks)worldRoadChunks.push({...chunk,layout,material,mesh:null});
+    if(!segment.mountainCatalogueManaged&&showWorldRoad(segment.id))for(const chunk of layout.chunks){const entry={...chunk,layout,material,mesh:null};worldRoadChunks.push(entry);if(!feedVergeChunks.has(segment.id))feedVergeChunks.set(segment.id,[]);feedVergeChunks.get(segment.id).push(entry);}
   }
   for(const layout of worldLayouts.values()){
     const {segment}=layout;
@@ -15378,7 +15397,7 @@ const roadsideIsWater=(x,z)=>WORLD_ROUTE && (coralWetLand(x,z)||scenicWildlifeWa
 const worldFeedPavementGuard=WORLD_ROUTE?createFeedPavementGuard(worldRideSurface,worldRoadIndex,new Map(worldRouteRuntimeGraph.segments.map(e=>[e.id,e.lengthMeters]))):null;
 roadsideLife = createRoadsideLife(THREE,{
   scene,walkOpen:scenicLoopScenery?.walkOpen,
-  feedEdgeAt:WORLD_ROUTE?(distance,lane)=>sampleFeedEdge(worldRideSurface,worldRouteRuntime.sampleSurfaceAt(distance),lane,meshH,{pavementAt:worldFeedPavementGuard,isWater:roadsideIsWater}):null,
+  feedEdgeAt:WORLD_ROUTE?(distance,lane)=>sampleFeedEdge(worldRideSurface,worldRouteRuntime.sampleSurfaceAt(distance),lane,meshH,{pavementAt:worldFeedPavementGuard,isWater:roadsideIsWater,vergeGroundAt:worldFeedVergeAt}):null,
   roadAt:(distance, position, lane=0)=>{
     if(FRANCE_QA){
       if(distance<0||distance>LEN)return null;
