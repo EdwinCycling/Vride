@@ -180,3 +180,17 @@ test('Ventoux loops retain each categorized climb at its own station',()=>{
     if(i)assert.ok(c.start>=triple.climbs[i-1].end);
   }
 });
+
+import {landscapeAssessment} from '../route-landscape-rating.mjs';
+import {routeEditorial,routeProvenance} from '../route-editorial.mjs';
+import {routeFlagMarkup} from '../route-countries.mjs';
+test('Ventoux catalogue uses mapped landscape sections and explains their provenance',()=>{
+  const rows=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:VENTOUX_WORLD_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
+  for(const r of rows){
+    const total=r.landscapeLegs.reduce((n,l)=>n+l.lengthMeters,0),a=landscapeAssessment(r);
+    assert.ok(Math.abs(total-r.distanceMeters)<.1,r.id);assert.ok(a.stars>=1&&a.stars<=5,r.id);
+    assert.ok(a.features.includes('bos')&&a.features.includes('hooggebergte en rots'),r.id);
+    assert.ok(!routeFlagMarkup(r).includes('inspiratie'));assert.match(routeProvenance(r),/IGN LiDAR HD/);
+    assert.match(routeEditorial(r),/ook als tijdrit/);assert.doesNotMatch(routeEditorial(r),/Een tijdrit van start tot finish/);
+  }
+});

@@ -53,8 +53,13 @@ function generated(r,lang){
 export function routeEditorial(r,language='nl'){
  const lang=languageOf(language);if(direct[r.id])return choose(lang,direct[r.id]);
  if(r.originKey==='generated-profile'||String(r.id).startsWith('live-profile-'))return generated(r,lang);
- const kind=catalogueKindOf(r),timed=r.type==='time-trial'||r.timeTrial===true||r.originKey==='time-trial';
+ const kind=catalogueKindOf(r),timed=r.type==='time-trial'||(r.timeTrial===true&&!['climb','descent'].includes(kind))||r.originKey==='time-trial';
  const base=intro(r,lang);
+ if(r.geographicSource&&['climb','descent'].includes(kind)&&r.startLabel&&r.finishLabel){
+  const endpoints=choose(lang,{nl:'Van '+r.startLabel+' naar '+r.finishLabel+'.',en:'From '+r.startLabel+' to '+r.finishLabel+'.',de:'Von '+r.startLabel+' nach '+r.finishLabel+'.'});
+  const note=choose(lang,{nl:'Je kunt deze rit ook als tijdrit rijden.',en:'You can also ride this route against the clock.',de:'Du kannst diese Strecke auch als Zeitfahren fahren.'});
+  return endpoints+' '+note;
+ }
  if(timed){const endpoints=r.startLabel&&r.finishLabel&&r.startLabel!==r.finishLabel?choose(lang,{nl:`Van ${r.startLabel} naar ${r.finishLabel}.`,en:`From ${r.startLabel} to ${r.finishLabel}.`,de:`Von ${r.startLabel} nach ${r.finishLabel}.`}):base;return `${endpoints} ${choose(lang,{nl:'Een tijdrit van start tot finish: zoek de juiste balans tussen snelheid en duurvermogen.',en:'A start-to-finish time trial: find the balance between speed and endurance.',de:'Ein Zeitfahren vom Start bis ins Ziel: Finde die Balance zwischen Geschwindigkeit und Ausdauer.'})}`;}
  if(kind==='climb'||kind==='descent')return `${base} ${choose(lang,kinds[kind])}`;
  if(kind==='combination'){const feel=terrains[r.terrain]??kinds.combination;return `${base} ${choose(lang,feel)}`;}
@@ -62,6 +67,10 @@ export function routeEditorial(r,language='nl'){
  return `${base} ${choose(lang,terrains[r.terrain]??kinds[kind]??kinds.full)}`;
 }
 export function routeProvenance(r,language='nl'){
+ if(r.geographicSource){
+  const connection=r.geographicSource==='ign-osm-with-connection';
+  return choose(language,{nl:'Wegverloop uit OpenStreetMap, hoogte uit IGN LiDAR HD. Gebouwen en landschap zijn deels geïnterpreteerd.'+(connection?' De aansluiting op de wereldroute is ontworpen.':''),en:'Road geometry from OpenStreetMap, elevation from IGN LiDAR HD. Buildings and scenery are partly interpreted.'+(connection?' The world-route connection is designed.':''),de:'Straßenverlauf aus OpenStreetMap, Höhen aus IGN LiDAR HD. Gebäude und Landschaft sind teilweise interpretiert.'+(connection?' Die Verbindung zur Weltroute ist gestaltet.':'')});
+ }
  if(r.id==='track-one')return choose(language,{nl:'Geïnspireerd op Papendal; geen exacte weergave van de echte atletiekbaan.',en:'Inspired by Papendal; not an exact recreation of the real athletics track.',de:'Von Papendal inspiriert; keine exakte Nachbildung der echten Leichtathletikbahn.'});
  const real=r.originKey==='simulated-route'||r.betaPackage;
  if(real)return choose(language,{nl:'Indoorroute op basis van een bronkaart; wegdek, hoogte en omgeving zijn voor het rijden aangepast. Geen routeadvies voor buiten.',en:'Indoor route based on source mapping; road, elevation and scenery are adapted for the ride. Not outdoor navigation advice.',de:'Indoor-Strecke auf Grundlage von Kartendaten; Straße, Höhe und Landschaft sind fürs Fahren angepasst. Keine Navigationshinweise für draußen.'});

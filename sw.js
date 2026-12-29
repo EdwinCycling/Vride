@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v472';
+const CACHE = 'icsa-shell-v473';
 const SHELL = [
   '/assets/swift-street-layout.mjs?v=1', '/assets/swift-district-render.mjs?v=1', '/assets/swift-factory.mjs?v=1',
   '/assets/indoor-preparation.css?v=3',
@@ -824,7 +824,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs', '/assets/route-catalogue-worker.mjs', '/assets/ventoux-runtime/world-catalogue.mjs'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs', '/assets/route-catalogue-worker.mjs', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));
