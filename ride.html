@@ -2139,7 +2139,7 @@ import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './asset
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=20';
+import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=21';
 import { sampleFeedEdge } from './assets/feed-edge.mjs?v=1';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
@@ -2259,7 +2259,7 @@ import {cameraLookTargetFromRoadSamples} from './assets/camera-look-smoothing.mj
 import { createRideAutoPause } from './assets/ride-auto-pause.mjs';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN, rideSpeedStep } from './assets/cycling-physics.js?v=4';
 import {scenicTerrainHeight,scenicWaterAreas,scenicElevatedRoadIds} from './assets/scenic-loop-world.mjs?v=2';
-import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=3';
+import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=4';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
@@ -2269,7 +2269,7 @@ import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState } from 
 import { isTimedWorldTrial } from './assets/time-trial-support.mjs?v=1';
 import { quickPacerMarkup, readQuickPacers, changeQuickPacers } from './assets/quick-pacers.mjs?v=1';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=8';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=52';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=53';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=2';
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=7';
 import { patchSimulatedNorthSeaColor } from './assets/simulated-coast-sea-color.mjs?v=1';
@@ -2287,11 +2287,11 @@ import { BORDERLANDS_CONNECTOR_IDS } from './assets/borderlands-pienza-links.js?
 import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=6';
 import { makeRoadRibbonClearance, roadsideCrownFactor } from './assets/route-scenery-clearance.js?v=2';
 import { makeFencePavementGuard, planGenericFencePanel, mountGenericFencePanels } from './assets/generic-fence-panels.mjs?v=1';
-import { connectStreetFanLevels, mergeStreetFanPavement } from './assets/world-junctions.js?v=7';
+import { connectStreetFanLevels, mergeStreetFanPavement } from './assets/world-junctions.js?v=8';
 import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=4';
 import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=4';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
-import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, tyreHeightOnRibbon, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=18';
+import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, tyreHeightOnRibbon, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=19';
 import { shapeRegionalRidges } from './assets/world-regional-ridges.js?v=1';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=1';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=4';
@@ -2949,7 +2949,7 @@ if (WORLD_ROUTE) {
   const circuitDefinition = WORLD_CIRCUITS.find(item=>item.id===chosenRouteId);
   const circuit = !trial && circuitDefinition ? compileWorldCircuit(worldRouteGraph,circuitDefinition) : null;
   const launchParams = new URLSearchParams(location.search);
-  window.vrideWorldRaceConfig = resolveWorldRaceConfig({ graph: WORLD_MAP_MODULE.WORLD_MAP_GRAPH, circuit: trial ? null : circuitDefinition, storedRace: worldRouteChoice.race, params: launchParams });
+  window.vrideWorldRaceConfig = resolveWorldRaceConfig({ graph: WORLD_MAP_MODULE.WORLD_MAP_GRAPH, circuit: trial ? null : circuitDefinition, storedRace: worldRouteChoice.routeId===circuitDefinition?.id?worldRouteChoice.race:{}, params: launchParams });
   worldSelectedCircuit = circuit;
   const startId = trial?.start || circuit?.start || new URLSearchParams(location.search).get('start') || worldRouteChoice.startId;
   const direction = trial || circuit ? 'forward' : new URLSearchParams(location.search).get('direction') || worldRouteChoice.direction;
@@ -3738,7 +3738,7 @@ function finishWorldRaceSession() {
   targetLaneOffset = LANE_OFFSETS[settings.lanePosition];
   return worldRaceResult;
 }
-function enabledPacerProfiles(profiles) { return settings.pacersEnabled===false ? [] : profiles.filter(pacer=>pacer.enabled); }
+function enabledPacerProfiles(profiles) { return window.vrideWorldRaceConfig?.enabled||settings.pacersEnabled===false ? [] : profiles.filter(pacer=>pacer.enabled); }
 function syncPacerActors() {
   const configured = normalizePacerProfiles(settings.pacers);
   settings.pacers = configured;
@@ -3810,6 +3810,7 @@ function activatePendingPacers() {
   }
 }
 function startPacerSession() {
+  if(window.vrideWorldRaceConfig?.enabled){stopPacerSession();return;}
   pacerSession.startedMoving = false;
   syncPacerActors();
   pacerSession.active = true; pacerSession.lastHudAt = 0;
@@ -11483,6 +11484,7 @@ function renderFeaturedWorldRoutes() {
 }
 function chooseWorldCircuit(routeId,{focusRoute=true}={}) {
   if(routeId&&!worldRouteSummaryById.has(routeId)) return;
+  if(routeId!==worldMapCircuitId)worldRaceEnabled=/^scenic(?:loop|pair)-/.test(routeId??'');
   worldMapCircuitId=routeId;
   $('worldCircuitSelect').value=routeId;
   updateWorldCircuitSelection();
@@ -11567,7 +11569,8 @@ try {
     const route=WORLD_CIRCUITS.find(item=>item.id===worldMapCircuitId);
     import('./assets/world-map-graph.js?v=51').then(map=>{const info=compileWorldCircuit(map.WORLD_MAP_GRAPH,route);$('worldMapSelectionMeta').textContent=`${info.name} · ${routeDistanceLabel(info.distanceMeters)} · ${Math.round(info.ascentMeters)} hm`;}).catch(()=>{});
   }
-  worldRaceEnabled = savedWorldMap?.race?.enabled === true && WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId);
+  worldRaceEnabled = WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId) &&
+    (typeof savedWorldMap?.race?.enabled==='boolean'?savedWorldMap.race.enabled:/^scenic(?:loop|pair)-/.test(savedWorldMap?.routeId??''));
   if (['below', 'around', 'above'].includes(savedWorldMap?.race?.difficulty)) worldRaceDifficulty = savedWorldMap.race.difficulty;
 } catch {}
 // Temporarily suspend the standalone virtual atlas picker; existing WORLD routes and ride HUD stay active.
@@ -12880,7 +12883,7 @@ function currentLibrarySelection(){
 function libraryQuickRideDefaults(route) {
   const allowPeloton=route.rideOptions?.canUsePeloton===true;
   return {weather:settings.weather,windBeaufort:settings.windBeaufort,worldWindFrom:settings.worldWindFrom,
-    allowStarry:LAB,allowPeloton,peloton:allowPeloton&&worldMapCircuitId===route.id&&worldRaceEnabled,
+    allowStarry:LAB,allowPeloton,peloton:allowPeloton&&(worldMapCircuitId===route.id?worldRaceEnabled:/^scenic(?:loop|pair)-/.test(route.id)),
     allowPacers:true,pacerProfiles:settings.pacers.map(p=>({...p})),pacers:settings.pacersEnabled!==false&&settings.pacers.some(p=>p.enabled)};
 }
 function applyLibraryQuickRideSettings(values) {
@@ -12967,7 +12970,7 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   }
  }
  try {
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=30');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=31');
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getInitialRoutes:getInitialLibraryRoutes,isCatalogueIncomplete:()=>libraryIncomplete,getQuickRideDefaults:libraryQuickRideDefaults,
   renderRouteMap:r=>QA_COAST_BOULEVARD&&r.id==='hoek-f1-molenslag-bypass'?coastalLibraryMap:null,

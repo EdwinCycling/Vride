@@ -4,6 +4,7 @@ import { HUMAN_MODEL_KEYS,humanLodPolicy,selectNearbyHumans } from './roadside-h
 import { createWildlifeStudio } from './wildlife-studio.mjs?v=1';
 import { createSheepVisualKit, packed } from './sheep-visual-kit.mjs?v=2';
 import { crossingCandidates, validateWildlifeCrossing, wildlifeCrossingPose, wildlifeFlyoverPose, WILDLIFE_CROSSING, WILDLIFE_FLYOVER_SECONDS } from './ride-wildlife-crossing.js?v=2';
+import {isSwiftUrban,swiftStreetSection,swiftWalkOpen,swiftPedestrianHeight} from './swift-street-layout.mjs?v=1';
 export const ROADSIDE_LIFE_SPACING = 340;
 function randomOf(...keys) {
   let n=2166136261;
@@ -312,9 +313,18 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
     const bodyScale=(.86+r()*.27)*(rabbit?.74:1);body.scale.setScalar(bodyScale);if(rabbit)body.name='Procedural roadside rabbit';
     return {body,animate(t){skull.rotation.x=Math.sin(t*1.8)*.26;legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(t*3+i*Math.PI)*.26;});}};
   }
-  function pickSpot(progress,side,offset,drift,playerPosition,maxDrop=4){
+  function pickSpot(progress,side,offset,drift,playerPosition,maxDrop=4,pedestrian=false){
     const road=roadAt(progress, playerPosition);
     if(!road || road.kind==='deck')return null;
+    if(pedestrian&&isSwiftUrban(road.scenicArea)){
+      if(!swiftWalkOpen(road.id,road.segmentProgressMeters,side*(road.canonicalDirection??1),road.segmentLengthMeters))return null;
+      const section=swiftStreetSection(road.id,road.segmentProgressMeters,side*(road.canonicalDirection??1));
+      offset=section.inner+.25+(section.width-.50)*Math.max(0,Math.min(1,(drift+1)/2));
+      const x=road.x-road.tz*side*offset+road.tx*drift,z=road.z+road.tx*side*offset+road.tz*drift;
+      const y=swiftPedestrianHeight(road,side*(road.canonicalDirection??1),offset);
+      if(y===null||isWater(x,z))return null;
+      return {x,z,y:y+.015,yaw:Math.atan2(road.x-x,road.z-z),tx:road.tx,tz:road.tz,side};
+    }
     const x=road.x-road.tz*side*offset+road.tx*drift,z=road.z+road.tx*side*offset+road.tz*drift;
     const y=groundAt(x,z);
     if(!Number.isFinite(y)||Math.abs(road.y-y)>maxDrop||isWater(x,z)||roadClearance(x,z)<4.4)return null;
@@ -360,7 +370,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       const distance=feed?0:wildlife?(bird?8:11)+r()*11:5.7+r()*3.2;
       let at=plan.position+(i-(count-1)/2)*(wildlife?3.5:1.55)+(r()-.5)*.8;
       const drift=(r()-.5)*2, maxDrop=wildlife?4:1.35;
-      const normal=(station)=>pickSpot(station,side,distance,drift,playerPosition,maxDrop) || pickSpot(station,-side,distance,drift,playerPosition,maxDrop) || (!wildlife&&([5.4,6.1,7.1,8.4].flatMap(gap=>[side,-side].map(s=>pickSpot(station,s,gap,drift,playerPosition,maxDrop))).find(Boolean)));
+      const normal=(station)=>pickSpot(station,side,distance,drift,playerPosition,maxDrop,!wildlife) || pickSpot(station,-side,distance,drift,playerPosition,maxDrop,!wildlife) || (!wildlife&&([5.4,6.1,7.1,8.4].flatMap(gap=>[side,-side].map(s=>pickSpot(station,s,gap,drift,playerPosition,maxDrop,true))).find(Boolean)));
       let spot;
       if(feed){
         const moved=findNearbyBidonSpot(at,maxMeters,station=>{

@@ -1,4 +1,5 @@
 import {applyScenicSurface} from './scenic-landforms.mjs?v=3';
+import {swiftStreetSection,swiftStreetBranches,swiftWalkOpen} from './swift-street-layout.mjs?v=1';
 const clamp=x=>Math.max(0,Math.min(1,x));
 // Small, surface-aligned road details are streamed with the rider. The same
 // contact sampler used by the bicycle owns the paint and kerb elevations.
@@ -36,20 +37,28 @@ export function mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture
   // Dashed centre paint, with an unpainted junction apron.
   for(let m=Math.ceil(lo/10)*10;m+3<hi;m+=10){const a=at(m,-.075),b=at(m,.075),d=at(m+3,.075),e=at(m+3,-.075);if(a&&b&&d&&e)quad([a.x,a.y+.025,a.z],[b.x,b.y+.025,b.z],[d.x,d.y+.025,d.z],[e.x,e.y+.025,e.z],0xe9c56d);}
   if(urban){
-   for(let m=lo;m<hi;m+=6){
-    const a=at(m),b=at(Math.min(hi,m+6));if(!a||!b)continue;
-    for(const side of [-1,1]){
-     const inner=side*3.55,outer=side*13.2;
-     quad(offset(a,inner,.16),offset(a,outer,.16),offset(b,outer,.16),offset(b,inner,.16),0x777b80);
+   for(const side of [-1,1])for(let block=Math.floor(lo/240);block<=Math.floor(hi/240);block++){
+    const begin=Math.max(lo,block*240),end=Math.min(hi,(block+1)*240),cuts=swiftStreetBranches(c.edge.id,block,side);
+    const stops=[begin,end,...cuts.flatMap(m=>[m-3.1,m+3.1]).filter(m=>m>begin&&m<end)];
+    for(let m=begin+4;m<end;m+=4)stops.push(m);
+    stops.sort((a,b)=>a-b);
+    for(let i=1;i<stops.length;i++){
+     const m=stops[i-1],next=stops[i],mid=(m+next)/2;
+     if(!swiftWalkOpen(c.edge.id,mid,side,c.edge.lengthMeters))continue;
+     const a=at(m),b=at(next);if(!a||!b)continue;
+     const section=swiftStreetSection(c.edge.id,mid,side),inner=side*section.inner,outer=side*section.outer;
+     const tone=[0x777b80,0x86847d,0x747a7c,0x8b8981][(block+(side>0?1:0))%4];
+     quad(offset(a,inner,.16),offset(a,outer,.16),offset(b,outer,.16),offset(b,inner,.16),tone);
      quad(offset(a,inner,-.04),offset(a,inner,.16),offset(b,inner,.16),offset(b,inner,-.04),0xb2b1a9);
      // Expansion joints in the paving.
      const j=at(Math.min(hi,m+.045));if(j)quad(offset(a,inner,.166),offset(a,outer,.166),offset(j,outer,.166),offset(j,inner,.166),0x51575e);
-     for(const lane of [6.8,9.9])if(j)quad(offset(a,side*lane,.167),offset(a,side*(lane+.035),.167),offset(j,side*(lane+.035),.167),offset(j,side*lane,.167),0x5c6268);
+     if(j&&section.width>2)quad(offset(a,side*(section.inner+1.05),.167),offset(a,side*(section.inner+1.085),.167),offset(j,side*(section.inner+1.085),.167),offset(j,side*(section.inner+1.05),.167),0x5c6268);
     }
    }
    for(let m=Math.ceil((lo+8)/38)*38;m+2<hi;m+=38){const p=at(m);if(!p)continue;
     for(const side of [-1,1]){
-     const foot=offset(p,side*6.7,.18),top=[foot[0],foot[1]+5.5,foot[2]],arm=[top[0]+p.tz*side*1.35,top[1]+.20,top[2]-p.tx*side*1.35];
+     if(!swiftWalkOpen(c.edge.id,m,side,c.edge.lengthMeters))continue;
+     const section=swiftStreetSection(c.edge.id,m,side),foot=offset(p,side*(section.outer-.2),.18),top=[foot[0],foot[1]+5.5,foot[2]],arm=[top[0]+p.tz*side*1.35,top[1]+.20,top[2]-p.tx*side*1.35];
      part('pole',foot,top,.16,.16,0x535b65);part('box',top,arm,.14,.14,0x69727c);
      part('light',[arm[0]-.38*p.tx,arm[1],arm[2]-.38*p.tz],[arm[0]+.38*p.tx,arm[1],arm[2]+.38*p.tz],.15,.22,neon?(side<0?0x36dcff:0xff4cab):0xffd49a);
      if(neon){

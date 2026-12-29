@@ -88,7 +88,8 @@ export function isWorldRoadCircuit(graph, circuit) {
 export function resolveWorldRaceConfig({graph, circuit, storedRace = {}, params = new URLSearchParams()}) {
  const difficulty = ['below', 'around', 'above'].includes(params.get('raceDifficulty')) ? params.get('raceDifficulty')
   : ['below', 'around', 'above'].includes(storedRace.difficulty) ? storedRace.difficulty : 'around';
- const requested = params.has('race') ? params.get('race') === '1' : storedRace.enabled === true;
+ const requested = params.has('race') ? params.get('race') === '1' :
+  typeof storedRace?.enabled==='boolean'?storedRace.enabled:swiftRaceDefault(circuit?.id);
  return Object.freeze({enabled: !!circuit && isWorldRoadCircuit(graph, circuit) && requested, difficulty});
 }
 export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfileLegs=false}={}) {
@@ -124,3 +125,4 @@ export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfil
  ascentMeters+=Math.max(0,elevationAt(distanceMeters)-previous);
  return {...circuit,legs,...(includeProfileLegs?{profileLegs:runtimeLegs}:{}),distanceMeters,ascentMeters,finishNodeId:node,closed:node===circuit.start};
 }
+import {swiftRaceDefault} from './swift-street-layout.mjs?v=1';

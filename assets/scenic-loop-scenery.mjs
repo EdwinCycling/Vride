@@ -1,7 +1,10 @@
 import {createScenicForeground} from './scenic-foreground.mjs?v=1';
 import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=3';
-import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=3';
+import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=4';
 import {SCENIC_LOOPS,scenicLoopPoint,scenicLandmarkSites,scenicWaterAreas} from './scenic-loop-world.mjs?v=2';
+import {isSwiftUrban} from './swift-street-layout.mjs?v=1';
+import {mountSwiftDistricts} from './swift-district-render.mjs?v=1';
+import {makeSwiftFactory} from './swift-factory.mjs?v=1';
 const TAU=2*Math.PI;
 const rand=n=>{let v=Math.imul(n^0x9e3779b9,0x85ebca6b);v=Math.imul(v^(v>>>13),0xc2b2ae35);return ((v^(v>>>16))>>>0)/4294967296;};
 const radii={snowridge:78,mirage:40,redstone:57,neon:57,crown:58,sakura:32,azure:25,arches:58,
@@ -77,17 +80,8 @@ export function planScenicPlacements(s,ground,near){
   const x=site.x+Math.cos(site.yaw)*d,z=site.z-Math.sin(site.yaw)*d;
   if(place(s.id,x,z,1,site.yaw,true))break;
  }
- // Street-level shops face the pavements, with the taller blocks behind.
- if(s.id==='neon'||s.id==='crown'){
-  for(let i=0;i<600;i++)for(const side of [-1,1]){
-   const seed=i*67+(side+1)*31,a=TAU*(i+rand(seed+1)*.12)/600;
-   const p=scenicLoopPoint(s,a),q=scenicLoopPoint(s,a+.0001),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;
-   const nx=-(q[1]-p[1])/l,nz=(q[0]-p[0])/l,offset=side*(20+rand(seed+3)*5);
-   const types=s.id==='neon'?['neonarcade','neonmarket','neonhall']:['crownterrace','crowncorner','crownshops'];
-   place(types[Math.floor(rand(seed+6)*types.length)],p[0]+nx*offset,p[1]+nz*offset,
-    .82+rand(seed+4)*.26,Math.atan2(-nx*side,-nz*side));
-  }
- }
+ // Urban parcels are built by the district planner, including side streets.
+ if(isSwiftUrban(s.id))return result;
  // A jittered distribution along both sides of the road creates varied foregrounds.
  const index=SCENIC_LOOPS.indexOf(s),N=760;
  for(let i=0;i<N;i++){
@@ -214,12 +208,14 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface,ro
  const water=scenicWaterAreas().map(a=>makeWater(THREE,scene,a));
  let bridge;
  const plans=new Map(),assets=new Map(),signs=new Map();let disposed=false,lastX=Infinity,lastZ=Infinity,lastDetail=-1,dirty=true;
- let loaderPromise,roadDetails,foreground;
+ let loaderPromise,roadDetails,foreground,districts;const waterAreas=scenicWaterAreas();
  function load(kind){
   if(assets.has(kind))return;
   assets.set(kind,{state:'loading'});
   loaderPromise??=import('three/addons/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
-  loaderPromise.then(loader=>loader.loadAsync('/assets/scenic-loops/'+kind+'.glb')).then(gltf=>{
+  const asset=kind==='factory'?Promise.resolve({scene:makeSwiftFactory(THREE)}):
+    loaderPromise.then(loader=>loader.loadAsync(kind.startsWith('animal-')?'/assets/wildlife/'+kind.slice(7)+'.glb':'/assets/scenic-loops/'+kind+'.glb'));
+  asset.then(gltf=>{
    if(disposed){gltf.scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});return;}
    gltf.scene.updateMatrixWorld(true);
    const parts=[];
@@ -243,7 +239,9 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface,ro
   lastX=x;lastZ=z;lastDetail=detail;dirty=false;
   const active=SCENIC_LOOPS.some(s=>Math.hypot((x-s.x)/s.rx,(z-s.z)/s.rz)<1.9);
   landforms.update(x,z);
-  if(active){foreground??=createScenicForeground({THREE,scene,ground,near,graph,surface,waterAreas:scenicWaterAreas(),invalidate:()=>{dirty=true;}});bridge??=bridgeFurniture(THREE,scene,graph,ground,surface);if(surface)roadDetails??=mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture:landforms.texture});}
+  if(active){foreground??=createScenicForeground({THREE,scene,ground,near,graph,surface,waterAreas:scenicWaterAreas(),invalidate:()=>{dirty=true;}});bridge??=bridgeFurniture(THREE,scene,graph,ground,surface);if(surface){roadDetails??=mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture:landforms.texture});
+   districts??=mountSwiftDistricts({THREE,scene,graph,surface,ground,near,existing:plans,texture:landforms.texture,
+    water:(x,z)=>waterAreas.some(w=>((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<1.05&&ground(x,z)<w.level+.2)});}}
   bridge?.update(x,z);roadDetails?.update(x,z);
   const visible=new Map();
   for(const s of SCENIC_LOOPS){
@@ -261,6 +259,19 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface,ro
     const kind=street&&d>(detail>=85?260:130)?(p.area==='neon'?'cityfront':'stonefront'):p.kind;
     if(!visible.has(kind))visible.set(kind,[]);visible.get(kind).push(p);
    }
+  }
+  const district=districts?.update(x,z);
+  for(const p of district?.buildings??[]){
+   if(Math.hypot(p.x-x,p.z-z)>1250)continue;
+   if(!visible.has(p.kind))visible.set(p.kind,[]);visible.get(p.kind).push(p);
+  }
+  for(const p of district?.animals??[]){
+   if(Math.hypot(p.x-x,p.z-z)>650)continue;
+   const kind='animal-'+p.kind;if(!visible.has(kind))visible.set(kind,[]);visible.get(kind).push(p);
+  }
+  for(const p of district?.plants??[]){
+   if(Math.hypot(p.x-x,p.z-z)>900)continue;
+   if(!visible.has(p.kind))visible.set(p.kind,[]);visible.get(p.kind).push(p);
   }
   // The gates are centred on the sampled road. Their posts sit outside the
   // carriageway, while the lintels leave ample bicycle clearance.
@@ -288,7 +299,7 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface,ro
  function dispose(){
   disposed=true;
   for(const w of water){scene.remove(w);w.geometry.dispose();w.material.dispose();}
-  bridge?.dispose();roadDetails?.dispose();foreground?.dispose();landforms.dispose();for(const g of signs.values())disposeScenicSign(scene,g);signs.clear();
+  bridge?.dispose();roadDetails?.dispose();districts?.dispose();foreground?.dispose();landforms.dispose();for(const g of signs.values())disposeScenicSign(scene,g);signs.clear();
   for(const a of assets.values())if(a.state==='ready')for(const {mesh} of a.parts){scene.remove(mesh);mesh.dispose();mesh.geometry.dispose();for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])m.dispose();}
   plans.clear();assets.clear();
  }

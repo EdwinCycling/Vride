@@ -4,7 +4,7 @@ import { createPolylineSampler, worldRoadStep } from './world-scenery.js?v=7';
 import { splitRoadRange } from './world-road-streaming.js?v=1';
 import { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_WHEELBASE, BICYCLE_TIRE_RADIUS } from './bicycle-dimensions.js?v=1';
 export { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_TIRE_RADIUS, bicycleProbeStations } from './bicycle-dimensions.js?v=1';
-import { pointOnStreetFan } from './world-junctions.js?v=7';
+import { pointOnStreetFan } from './world-junctions.js?v=8';
 
 const clamp = (v, min=0, max=1) => Math.min(max, Math.max(min, v));
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -494,6 +494,9 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     const apron=apronHeight(layout,ratio,out.x,out.z);
     if(apron!==undefined)out.y=Math.max(out.y,apron);
     out.id=ref.id;out.ratio=ratio;out.ownerRatio=opticalRatio;out.kind=deck?'deck':layout.kind;
+    out.scenicArea=layout.segment.scenicArea;out.segmentProgressMeters=ratio*layout.segment.lengthMeters;
+    out.segmentLengthMeters=layout.segment.lengthMeters;
+    out.canonicalDirection=direction;
     out.junctionProbe=layout.mapLength*Math.min(ratio,1-ratio)<2.2?2.8*layout.segment.lengthMeters/Math.max(1,layout.mapLength):0;
     out.tx*=opticalDirection;out.tz*=opticalDirection;out.lane*=opticalDirection;
     return out;

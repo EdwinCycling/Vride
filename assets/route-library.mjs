@@ -5,6 +5,7 @@ import {catalogueKindOf,landscapeAssessment,landscapeStars} from './route-landsc
 import {ROUTE_COUNTRIES,routeFlagMarkup} from './route-countries.mjs?v=5';
 import {quickPacerMarkup,readQuickPacers,changeQuickPacers} from './quick-pacers.mjs?v=1';
 import {TIME_TRIAL_CATEGORIES,timeTrialGroups,timeTrialRecordFor,formatTimeTrialTime} from './time-trial-support.mjs?v=1';
+import {isSwiftRoute} from './swift-street-layout.mjs?v=1';
 
 
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -167,7 +168,7 @@ function quickRideMarkup(route,defaults,available,raw,open){
   '<label>Windkracht<select data-rl-wind-level>'+quickOptions(Object.fromEntries(Array.from({length:8},(_,n)=>[n,n===0?'Windstil':n+' Bft'])),input.windBeaufort)+'</select></label>'+
   '<label>Wind uit<select data-rl-wind-direction'+(enabled?'':' disabled')+'>'+quickOptions(ROUTE_WINDS,input.worldWindFrom)+'</select></label>'+
   (allowPeloton?'<label><input data-rl-peloton type="checkbox"'+(racing?' checked':'')+'> Peloton (wedstrijdmodus)</label>':'')+
-  '<label><input data-rl-pacers type="checkbox"'+(pacersAllowed&&input.pacers?' checked':'')+(racing||!pacersAllowed?' disabled':'')+'> Pacers</label></div>'+
+  '<label><input data-rl-pacers type="checkbox"'+(!racing&&pacersAllowed&&input.pacers?' checked':'')+(racing||!pacersAllowed?' disabled':'')+'> Pacers</label></div>'+
   '<p class="rl-plan-note" data-rl-pacers-note'+(racing||!pacersAllowed?'':' hidden')+'>'+(racing?'Tijdens een pelotonwedstrijd rijden geen losse pacers mee.':'Schakel eerst een pacer in bij de uitgebreide ritinstellingen.')+'</p>'+
   (pacersAllowed?quickPacerMarkup(input.pacerProfiles,{disabled:racing}):'')+'</details>';
 }
@@ -283,7 +284,7 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
   el('.rl-count').textContent=rows.length+' '+(trialMode?(rows.length===1?'tijdrit':'tijdritten'):(rows.length===1?'route':'routes'));
   el('.rl-results-head h3').textContent=trialMode?'Kies een tijdrit':'Ontdek de routes';
   chipbox.innerHTML=Object.entries(f).filter(([,v])=>v!=='').map(([key,v])=>'<button type="button" data-rl-clear="'+key+'" class="rl-chip" aria-label="'+escape(fields[key]+' wissen')+'">'+escape(fields[key]+': '+(maps[key]?.[v]??v))+' ×</button>').join('');
-  const card=r=>{const bodyCache=trialMode?trialCardBodyCache:cardBodyCache,beta=betaCardLabels(r),record=trialMode?timeTrialRecordFor(r,records):null;if(!bodyCache.has(r))bodyCache.set(r,'<span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||'Rit')+' · '+escape(beta?.kind??catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong>'+(isTimeTrialRoute(r)?'<span class="rl-time-badge">'+(r.type==='time-trial'||trialMode?'Tijdrit':'Tijdrit mogelijk')+'</span>':'')+routeFlagMarkup(r)+'<span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+landscapeMarkup(r)+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span>');return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'" data-rl-distance="'+(Number.isFinite(r.distanceMeters)?r.distanceMeters:'')+'" title="'+escape(routeEditorial(r,window.ICSA_I18N?.language))+'"'+(chosen===r.id?' aria-current="true"':'')+'>'+bodyCache.get(r)+(record?'<span class="rl-card-record">Persoonlijk record · '+formatTimeTrialTime(record.timeSeconds)+'</span>':'')+'</button>';};
+  const card=r=>{const bodyCache=trialMode?trialCardBodyCache:cardBodyCache,beta=betaCardLabels(r),record=trialMode?timeTrialRecordFor(r,records):null;if(!bodyCache.has(r))bodyCache.set(r,'<span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||'Rit')+' · '+escape(beta?.kind??catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong>'+(isSwiftRoute(r.id)?'<span class="rl-time-badge">Pelotonrit</span>':'')+(isTimeTrialRoute(r)?'<span class="rl-time-badge">'+(r.type==='time-trial'||trialMode?'Tijdrit':'Tijdrit mogelijk')+'</span>':'')+routeFlagMarkup(r)+'<span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+landscapeMarkup(r)+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span>');return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'" data-rl-distance="'+(Number.isFinite(r.distanceMeters)?r.distanceMeters:'')+'" title="'+escape(routeEditorial(r,window.ICSA_I18N?.language))+'"'+(chosen===r.id?' aria-current="true"':'')+'>'+bodyCache.get(r)+(record?'<span class="rl-card-record">Persoonlijk record · '+formatTimeTrialTime(record.timeSeconds)+'</span>':'')+'</button>';};
   const labels={'Volledige virtuele routes':'Volledige ritten','Trajecten van A naar B':'Losse trajecten','Trajecten van A naar B · getimed':'Tijdritten','Aanbevolen · volledige routes':'Aanbevolen ritten','Andere volledige bronroutes':'Volledige ritten'};
   const order=el('[data-rl-sort]').value;
   const highlighted=f.collection==='specials'&&order!=='eta-asc'&&order!=='eta-desc'&&order!=='landscape-desc'?SPECIAL_HIGHLIGHTS.map(id=>rows.find(r=>r.id===id)).filter(r=>r&&isRecommendedLength(r)):[];
@@ -321,6 +322,7 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
   detail.insertAdjacentHTML('beforeend','<details class="rl-panel rl-provenance"><summary>Route-informatie / bron</summary><p>'+escape(routeProvenance(r,window.ICSA_I18N?.language))+'</p></details>');
   if(['time-trial','world-mountain'].includes(r.originKey)&&r.startLabel&&r.finishLabel)detail.insertAdjacentHTML('beforeend','<section class="rl-panel"><h4>Van A naar B</h4><p>'+escape(r.startLabel)+' → '+escape(r.finishLabel)+'</p><p>De route eindigt bij de finish.</p></section>');
   if(r.sourceIds?.length>1){const parts=r.sourceIds.map(id=>routes.find(x=>x.originKey==='simulated-route'&&x.sourceId===id&&!x.sourceIds));if(parts.every(Boolean))detail.insertAdjacentHTML('beforeend','<section class="rl-panel"><h4>Onderdelen van deze combinatie</h4><div class="rl-beta-actions">'+parts.map(p=>'<button type="button" class="rl-minor" data-rl-route="'+escape(p.id)+'">'+escape(p.name)+'</button>').join('')+'</div></section>');}
+  if(isSwiftRoute(r.id))detail.insertAdjacentHTML('afterbegin','<p class="rl-plan-note"><strong>Swift landscapes · Pelotonrit</strong> · Standaard met peloton. Je kunt dit uitschakelen bij Snel instellen. Losse pacers rijden alleen mee als het peloton uit staat.</p>');
   if(focus){browse.scrollTop=0;detail.querySelector('h3').focus();}
  }
  function showResults(){closePreview();current=null;climb=null;deck.hidden=false;detail.hidden=true;el('.rl-top p').textContent='INDOOR RIDE · STAP 1 VAN 3';render({keepPage:true});browse.scrollTop=prevTop;[...results.querySelectorAll('button')].find(x=>x.dataset.rlRoute===previousCard)?.focus({preventScroll:true});}
@@ -406,9 +408,12 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
   const raw={weather:get('[data-rl-weather]').value,windBeaufort:get('[data-rl-wind-level]').value,worldWindFrom:get('[data-rl-wind-direction]').value,
    peloton:get('[data-rl-peloton]')?.checked,pacers:get('[data-rl-pacers]').checked,
    ...(get('[data-quick-pacer-editor]')?{pacerProfiles:readQuickPacers(panel)}:{})};
-  quickSetup=raw;
-  const defaults=quickDefaults(current), result=normalizeQuickRideSettings(raw,defaults);
-  const racing=result.peloton===true, allowed=defaults.allowPacers===true;
+  const prior=quickSetup;quickSetup=raw;
+  const defaults=quickDefaults(current);
+  const racing=defaults.allowPeloton&&raw.peloton===true, allowed=defaults.allowPacers===true;
+  if(racing){quickSetup.pacers=prior.pacers??defaults.pacers;get('[data-rl-pacers]').checked=false;}
+  else if(prior.peloton===true){get('[data-rl-pacers]').checked=prior.pacers??defaults.pacers??false;raw.pacers=get('[data-rl-pacers]').checked;}
+  const result=normalizeQuickRideSettings(raw,defaults);
   get('[data-rl-wind-direction]').disabled=result.windBeaufort===0;
   get('[data-rl-pacers]').disabled=racing||!allowed;
   const editor=get('[data-quick-pacer-editor]');if(editor)editor.querySelector('fieldset').disabled=racing||!allowed;

@@ -49,8 +49,19 @@ export function fanTangent(nodeId,segmentId,atStart){
 // topologically incident to the fork do not take part.
 export function connectStreetFanLevels(graph,heightAt){
   const hubs=new Map();
+  const scenicNodes=new Set((graph.junctions??[]).filter(j=>j.scenicDynamicJunction&&/^scenicloop-/.test(j.id)).map(j=>j.id));
   for(const node of graph.nodes){
-    const config=FANS[node.id];if(!config)continue;
+    let config=FANS[node.id];
+    if(!config&&scenicNodes.has(node.id)){
+      const arms=graph.segments.filter(s=>s.kind!=='sand'&&(s.from===node.id||s.to===node.id));
+      const bearings=arms.map(s=>{
+        const points=s.from===node.id?s.mapPoints:[...s.mapPoints].reverse(),a=points[0];
+        const b=points.find(p=>Math.hypot(p[0]-a[0],p[1]-a[1])>=8)??points.at(-1);
+        return Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+      });
+      if(arms.length>=2)config={radius:14,coreRadius:5,flat:22,blend:48,shapeBearings:bearings};
+    }
+    if(!config)continue;
     if(config.requires&&!graph.segments.some(s=>s.id===config.requires))continue;
     const connected=graph.segments.filter(s=>s.kind!=='sand' && (s.from===node.id||s.to===node.id));
     if(connected.length<2)continue;
