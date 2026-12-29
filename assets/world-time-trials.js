@@ -1,4 +1,5 @@
 import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=63';
+import {migrateHillGateCircuit} from './hill-gate-roundabout.mjs?v=1';
 import { WORLD_MAP_GRAPH, VENTOUX_WORLD_TRIALS } from './world-map-graph.js?v=60';
 import { worldMountainTrials,withWorldMountainSlice } from './world-mountain-catalogue.mjs?v=3';
 export { withWorldMountainSlice };
@@ -9,16 +10,16 @@ const BASE_WORLD_TIME_TRIALS = [
   { id: 'tt-coast-sprint', name: 'Coast Sprint', category: 'flat', terrainType: 'coastal', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Bay Junction', edges: ['coast-west'] },
   { id: 'tt-coastline-tempo', name: 'Coastline Tempo', category: 'flat', terrainType: 'coastal', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'East Bay', edges: ['coast-west', 'coast-east'] },
   { id: 'tt-crosswind-coast', name: 'Crosswind Coast', category: 'flat', terrainType: 'wind-exposed', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'East Bay', edges: ['windy-canyon', 'coast-east'] },
-  { id: 'tt-leuven-rolling', name: 'Leuven · City & Short Climbs', category: 'hilly', terrainType: 'city-climbs', start: 'leuven-city-start', startLabel: 'Leuven start', finishLabel: 'Leuven finish', edges: ['leuven-city-route'] },
+  { id: 'tt-leuven-rolling', name: 'Leuven Â· City & Short Climbs', category: 'hilly', terrainType: 'city-climbs', start: 'leuven-city-start', startLabel: 'Leuven start', finishLabel: 'Leuven finish', edges: ['leuven-city-route'] },
   { id: 'tt-flanders-classic', name: 'Flanders Classic', category: 'hilly', terrainType: 'flanders-rolling', start: 'tuesday-flanders-start', startLabel: 'Flanders start', finishLabel: 'Flanders finish', edges: ['tuesday-flanders-route'] },
   { id: 'tt-pienza-hills', name: 'Pienza Hills', category: 'hilly', terrainType: 'tuscan-hills', start: 'pienza-start', startLabel: 'Pienza start', finishLabel: 'Pienza finish', edges: ['pienza-route'] },
   { id: 'tt-borderlands-epic', name: 'Borderlands Epic', category: 'hilly', terrainType: 'border-hills', start: 'tuesday-border-start', startLabel: 'Borderlands start', finishLabel: 'Borderlands finish', edges: ['tuesday-border-route'] },
-  { id: 'tt-greenfell-summit', name: 'Greenfell · klim', category: 'mountain', catalogueKind: 'climb', terrainType: 'greenfell-climb', start: 'hill-gate', startLabel: 'Greenfell voet', finishLabel: 'Greenfell top', edges: ['greenfell-climb'] },
-  { id: 'tt-stelvio-pass', name: 'Stelvio · klim', category: 'mountain', catalogueKind: 'climb', terrainType: 'alpine-climb', start: 'stelvio-gate', startLabel: 'Stelvio voet', finishLabel: 'Stelvio pas', edges: ['stelvio-ai-climb'] },
+  { id: 'tt-greenfell-summit', name: 'Greenfell Â· klim', category: 'mountain', catalogueKind: 'climb', terrainType: 'greenfell-climb', start: 'hill-gate', startLabel: 'Greenfell voet', finishLabel: 'Greenfell top', edges: ['greenfell-climb'] },
+  { id: 'tt-stelvio-pass', name: 'Stelvio Â· klim', category: 'mountain', catalogueKind: 'climb', terrainType: 'alpine-climb', start: 'stelvio-gate', startLabel: 'Stelvio voet', finishLabel: 'Stelvio pas', edges: ['stelvio-ai-climb'] },
   { id: 'tt-coast-to-stelvio', name: 'Coast to Stelvio', category: 'mountain', terrainType: 'coast-greenfell-stelvio', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Stelvio Pass', edges: ['coast-west', 'coast-east', 'east-bay-to-pine-trailhead', 'pine-trailhead-to-hill', '-stelvio-gate-to-hill', 'stelvio-ai-climb'] },
   { id: 'tt-remco-flanders-borderlands', name: 'Flanders to Borderlands', category: 'hilly', challengeTier: 'remco', terrainType: 'flanders-borderlands', start: 'tuesday-flanders-start', startLabel: 'Flanders start', finishLabel: 'Borderlands start', edges: ['tuesday-flanders-route', 'tuesday-flanders-close', '-tuesday-flanders-access', 'tuesday-flanders-to-border', 'flanders-ridge-to-border-start', 'tuesday-border-route', 'tuesday-border-close'] },
-  { id: 'tt-remco-coast-stelvio', name: 'Coast to Stelvio · Greenfell', category: 'mountain', challengeTier: 'remco', terrainType: 'coast-greenfell-stelvio', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Stelvio Pass', edges: ['windy-canyon', 'coast-east', 'east-bay-to-pine-trailhead', 'pine-trailhead-to-hill', 'greenfell-climb', 'greenfell-descent', 'hill-to-bay', 'coast-to-track', 'alpine-junction-to-stelvio-gate', 'stelvio-ai-climb'] },
-  { id: 'tt-remco-coast-stelvio-valley', name: 'Coast to Stelvio · Valley Finish', category: 'mountain', challengeTier: 'remco', terrainType: 'coast-greenfell-stelvio-descent', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Track Alpine Junction', edges: ['windy-canyon', 'coast-east', 'east-bay-to-pine-trailhead', 'pine-trailhead-to-hill', 'greenfell-climb', 'greenfell-descent', 'hill-to-bay', 'coast-to-track', 'alpine-junction-to-stelvio-gate', 'stelvio-ai-climb', 'stelvio-ridge-continuation', 'stelvio-valley-return'] },
+  { id: 'tt-remco-coast-stelvio', name: 'Coast to Stelvio Â· Greenfell', category: 'mountain', challengeTier: 'remco', terrainType: 'coast-greenfell-stelvio', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Stelvio Pass', edges: ['windy-canyon', 'coast-east', 'east-bay-to-pine-trailhead', 'pine-trailhead-to-hill', 'greenfell-climb', 'greenfell-descent', 'hill-to-bay', 'coast-to-track', 'alpine-junction-to-stelvio-gate', 'stelvio-ai-climb'] },
+  { id: 'tt-remco-coast-stelvio-valley', name: 'Coast to Stelvio Â· Valley Finish', category: 'mountain', challengeTier: 'remco', terrainType: 'coast-greenfell-stelvio-descent', start: 'coast-start', startLabel: 'Tidefold Coast', finishLabel: 'Track Alpine Junction', edges: ['windy-canyon', 'coast-east', 'east-bay-to-pine-trailhead', 'pine-trailhead-to-hill', 'greenfell-climb', 'greenfell-descent', 'hill-to-bay', 'coast-to-track', 'alpine-junction-to-stelvio-gate', 'stelvio-ai-climb', 'stelvio-ridge-continuation', 'stelvio-valley-return'] },
   { id: 'tt-remco-flanders-pienza', name: 'Flanders, Borderlands & Pienza', category: 'mountain', challengeTier: 'remco', terrainType: 'flanders-borderlands-pienza', start: 'tuesday-flanders-start', startLabel: 'Flanders start', finishLabel: 'Pienza finish', edges: ['tuesday-flanders-route', 'tuesday-flanders-close', '-tuesday-flanders-access', 'tuesday-flanders-to-border', 'flanders-ridge-to-border-start', 'tuesday-border-route', 'border-finish-to-pienza-low', 'border-pienza-common-tail', 'border-pienza-entry-south', 'pienza-close', 'pienza-route'] }
  ,...SCENIC_WORLD_POINTS
 ];
@@ -50,7 +51,8 @@ export function compileWorldTimeTrial(graph, trial) {
       new Set(trial.edges).size !== trial.edges.length) {
     throw new Error('Time trials need a stable ID, category and at least one route edge.');
   }
-  const compiled = compileWorldCircuit(withWorldMountainSlice(graph,trial), trial, { allowOpen: true, includeProfileLegs: true });
+  const migrated=migrateHillGateCircuit(graph,trial,{allowOpen:true});
+  const compiled = compileWorldCircuit(withWorldMountainSlice(graph,migrated), migrated, { allowOpen: true, includeProfileLegs: true });
   if (!Number.isFinite(compiled.distanceMeters) || compiled.distanceMeters <= 0) {
     throw new Error(`Time trial ${trial.id} must have positive distance.`);
   }
@@ -100,9 +102,10 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
     if (!edge?.id || !Number.isFinite(Number(edge.lengthMeters)) || edge.lengthMeters <= 0 ||
         edge.from === edge.to || ['sand', 'trail'].includes(edge.kind)) continue;
     for (const reverse of [false, true]) {
+      if(graph.hillGateRoundabout&&edge.allowedDirections&&!edge.allowedDirections[reverse?'reverse':'forward'])continue;
       const from = reverse ? edge.to : edge.from, to = reverse ? edge.from : edge.to;
       const route = compileWorldCircuit(graph, {
-        id: 'tt-personal-edge-profile', start: from,
+        id: 'tt-personal-edge-profile', start: from,physicalGraphRoute:!!graph.hillGateRoundabout,
         edges: [reverse ? `-${edge.id}` : edge.id]
       }, { allowOpen: true, includeProfileLegs: true });
       const leg = route.profileLegs[0];
@@ -181,7 +184,7 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
 
   const id = `tt-personal-${Math.round(targetDistance)}-${Math.round(targetAscent)}-${personalTrialFingerprint(best.edges, best.finalLengthMeters)}`;
   const startNode = graph.nodes.find(node => node.id === best.start);
-  const full = compileWorldCircuit(graph, { id, name: 'Your personal time trial', category: 'hilly', terrainType: 'personal-mixed', start: best.start, startLabel: startNode?.name || 'World-map start', finishLabel: 'Personal distance marker', edges: best.edges }, { allowOpen: true, includeProfileLegs: true });
+  const full = compileWorldCircuit(graph, { id, name: 'Your personal time trial', category: 'hilly', terrainType: 'personal-mixed', physicalGraphRoute:!!graph.hillGateRoundabout, start: best.start, startLabel: startNode?.name || 'World-map start', finishLabel: 'Personal distance marker', edges: best.edges }, { allowOpen: true, includeProfileLegs: true });
   const lastLeg = full.legs.at(-1), lastProfileLeg = full.profileLegs.at(-1);
   lastLeg.routeLengthMeters = best.finalLengthMeters;
   const profileLegs = full.profileLegs.slice(0, -1).concat({
@@ -208,7 +211,7 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
   const category = averageAscentRate < 0.004 ? 'flat' : averageAscentRate >= 0.012 ? 'mountain' : 'hilly';
   return {
     ...full, name: 'Your personal time trial', category, terrainType: 'personal-mixed',
-    finishLabel: `Finish · ${(distanceMeters / 1000).toFixed(1)} km marker`,
+    finishLabel: `Finish Â· ${(distanceMeters / 1000).toFixed(1)} km marker`,
     distanceMeters, ascentMeters, profileLegs, closed: false,
     personalGoals: { distanceMeters: targetDistance, ascentMeters: targetAscent }
   };
@@ -225,11 +228,13 @@ export function getWorldTimeTrialRecords(activities = [], course = null) {
     if (activity?.saved === false || !routeId || result?.status !== 'finished' ||
         !Number.isFinite(timeSeconds) || timeSeconds <= 0 || !Number.isFinite(courseDistance) || courseDistance <= 0 ||
         !Number.isFinite(riddenDistance) || riddenDistance + 1 < courseDistance) continue;
-    if (course && (routeId !== course.id || Math.abs(courseDistance - course.distanceMeters) > 1)) continue;
-    const previous = records.get(routeId);
+    const revision=result.courseRevision??null;
+    if (course && (routeId !== course.id || Math.abs(courseDistance - course.distanceMeters) > 1 || revision!==(course.courseRevision??null))) continue;
+    const recordKey=!course&&revision?routeId+'@'+revision:routeId;
+    const previous = records.get(recordKey);
     if (!previous || timeSeconds < previous.timeSeconds) {
-      records.set(routeId, {
-        routeId,
+      records.set(recordKey, {
+        routeId,...(revision?{courseRevision:revision}:{}),
         activityId: String(activity.id || ''),
         startedAt: activity.startedAt || null,
         timeSeconds,

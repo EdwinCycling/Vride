@@ -63,7 +63,7 @@ export function connectStreetFanLevels(graph,heightAt){
       });
       if(arms.length>=2)config={radius:14,coreRadius:5,flat:22,blend:48,shapeBearings:bearings};
       // Crown's fictional north fork does not reach 7m centreline separation
-      // until ~53m. The measured residual overlap is at 40–49m, beyond the
+      // until ~53m. The measured residual overlap is at 40Ã¢â‚¬â€œ49m, beyond the
       // generic 22m shared plane. Extend only the two actual overlapping arms;
       // Crown-2, the node patch, route lengths and original source profiles stay.
       if(node.id==='scenicloop-crown-n3'&&arms.length===3&&arms.some(e=>e.id==='scenicloop-crown-3'&&e.from===node.id&&Math.abs(e.lengthMeters-5477.515256734044)<1e-6)&&arms.some(e=>e.id==='sceniclink-crown-sakura-north'&&e.from===node.id&&Math.abs(e.lengthMeters-9138.65517208462)<1e-6)&&arms.some(e=>e.id==='scenicloop-crown-2'&&e.to===node.id))config.approaches={'scenicloop-crown-3':{flat:58,blend:90},'sceniclink-crown-sakura-north':{flat:58,blend:90}};
@@ -71,7 +71,7 @@ export function connectStreetFanLevels(graph,heightAt){
       // overlap until ~48m. Preserve both incoming arms and original profiles.
       if(node.id==='scenicloop-sakura-n3'&&arms.length===4&&arms.some(e=>e.id==='scenicloop-sakura-3'&&e.from===node.id&&Math.abs(e.lengthMeters-5352.839015836276)<1e-6)&&arms.some(e=>e.id==='sceniclink-sakura-azure-north'&&e.from===node.id&&Math.abs(e.lengthMeters-9084.694310912497)<1e-6)&&arms.some(e=>e.id==='scenicloop-sakura-2'&&e.to===node.id)&&arms.some(e=>e.id==='sceniclink-crown-sakura-north'&&e.to===node.id))config.approaches={'scenicloop-sakura-3':{flat:54,blend:85},'sceniclink-sakura-azure-north':{flat:54,blend:85}};
       // Independent incoming pair at the same Sakura node: recorded CPU lane
-      // overlap at 23–40m from the node, while separation reaches 7m at ~43m.
+      // overlap at 23Ã¢â‚¬â€œ40m from the node, while separation reaches 7m at ~43m.
       // Keep the already corrected outgoing arms and both source axes intact.
       if(node.id==='scenicloop-sakura-n3'&&config?.approaches?.['scenicloop-sakura-3']&&arms.some(e=>e.id==='scenicloop-sakura-2'&&e.to===node.id&&Math.abs(e.lengthMeters-5262.074184863311)<1e-6)&&arms.some(e=>e.id==='sceniclink-crown-sakura-north'&&e.to===node.id&&Math.abs(e.lengthMeters-9138.65517208462)<1e-6))config.approaches={...config.approaches,'scenicloop-sakura-2':{flat:48,blend:76},'sceniclink-crown-sakura-north':{flat:48,blend:76}};
     }
@@ -196,6 +196,36 @@ export function createJunctionDeckClipper(hub){
   return {own,clip,height};
 }
 
+// Dedicated planar owner for the physical Hill Gate ring: the ten entry/exit
+// arcs merge into the annulus, not into duplicate asphalt. Five graded tails
+// only contribute their first flat seam rows. Spatial buckets keep native
+// rider contact queries local even though the entire ring has one owner.
+export function mergeHillRoundaboutPavement(layouts,existing){
+  const roles=['ring','entry','exit','tail'];
+  const selected=[...layouts.values()].filter(l=>roles.includes(l.segment.hillRoundaboutPhysical)).sort((a,b)=>roles.indexOf(a.segment.hillRoundaboutPhysical)-roles.indexOf(b.segment.hillRoundaboutPhysical)||a.segment.id.localeCompare(b.segment.id));
+  if(!selected.length)return existing;
+  if(selected.length!==25)throw Error('Incomplete Hill Gate roundabout pavement');
+  const plane=Math.fround(100.12),cell=4,bins=new Map(),entries=[];
+  const keys=b=>{const out=[];for(let x=Math.floor(b[0]/cell);x<=Math.floor(b[2]/cell);x++)for(let z=Math.floor(b[1]/cell);z<=Math.floor(b[3]/cell);z++)out.push(x+':'+z);return out;};
+  const query=b=>[...new Set(keys(b).flatMap(k=>bins.get(k)??[]))].map(i=>entries[i]).filter(e=>overlap(e.b,b));
+  const own=(poly,order)=>{const p=normalize(poly),b=bounds(p),i=entries.length;entries.push({p,b,order});for(const k of keys(b)){if(!bins.has(k))bins.set(k,[]);bins.get(k).push(i);}};
+  const planar=tri=>tri.every(v=>Math.abs(v[1]-plane)<1e-6);
+  const clip=(tri,order)=>{if(!planar(tri))return[tri];let parts=[tri];for(const e of query(bounds(tri))){if(e.order>=order)continue;parts=parts.flatMap(p=>subtract(p,e.p));if(!parts.length)break;}return parts;};
+  const height=(x,z)=>{const p=[x,0,z];for(const i of bins.get(Math.floor(x/cell)+':'+Math.floor(z/cell))??[]){const e=entries[i];if(x>=e.b[0]-SIDE_EPS&&x<=e.b[2]+SIDE_EPS&&z>=e.b[1]-SIDE_EPS&&z<=e.b[3]+SIDE_EPS&&contains(e.p,p))return plane;}return undefined;};
+  for(const [order,l] of selected.entries()){
+    const old=existing.get(l.segment.id),role=l.segment.hillRoundaboutPhysical,near=ratio=>role!=='tail'||ratio*l.mapLength<=.35+.3;
+    for(const run of l.chunks.flatMap(c=>c.runs)){
+      const step=(run.to-run.from)/run.steps;for(let i=1;i<=run.steps;i++){
+        const r=run.from+step*i;if(!near(r))continue;const a=l.row(r-step),b=l.row(r);
+        for(const tri of [[a.a,a.b,b.a],[a.b,b.b,b.a]])if(planar(tri))for(const p of old?.clip(r,tri)??[tri])for(const q of clip(p,order))if(Math.abs(area(q))>1e-7)own(q,order);
+      }
+    }
+    const clipCache=new Map();const clipped=(r,tri)=>{if(!near(r)||!planar(tri))return old?.clip(r,tri)??[tri];const key=r+'|'+tri.map(v=>v.join(',')).join('|');if(!clipCache.has(key))clipCache.set(key,(old?.clip(r,tri)??[tri]).flatMap(p=>clip(p,order)));return clipCache.get(key);};
+    existing.set(l.segment.id,{isSeam:r=>near(r)||old?.isSeam(r),clip:clipped,surfaceHeight:(x,z,y)=>{const a=old?.surfaceHeight(x,z,y),b=Math.abs(y-plane)<.16?height(x,z):undefined;return b===undefined?a:a===undefined||Math.abs(b-y)<Math.abs(a-y)?b:a;}});
+  }
+  return existing;
+}
+
 // Only a few rows of each joined branch are considered. Earlier branches own
 // the shared planar triangles, not a second render layer. The same membership
 // is supplied to rider footprint queries and static audits.
@@ -256,5 +286,5 @@ export function mergeStreetFanPavement(layouts,hubs,existing){
       }
     });
   }
-  return mergeCrownApproachPavement(layouts,mergeAzureApproachPavement(layouts,mergeLeckSnowridgeForkPavement(layouts,existing)));
+  return mergeHillRoundaboutPavement(layouts,mergeCrownApproachPavement(layouts,mergeAzureApproachPavement(layouts,mergeLeckSnowridgeForkPavement(layouts,existing))));
 }

@@ -14462,7 +14462,7 @@ const rideStravaUploads=createRideStravaUploads({
       virtualSaharaRecorder=createVirtualTraceRecorder({owner:mapOwner,rideId:activity.id,startedAt:activity.startedAt});
     }
     if (worldTrialTimed) activity.timeTrial = {
-      routeId: worldSelectedTrial.id, routeName: worldSelectedTrial.name, category: worldSelectedTrial.category, status: 'running',
+      routeId: worldSelectedTrial.id, ...(worldSelectedTrial.courseRevision?{courseRevision:worldSelectedTrial.courseRevision}:{}), routeName: worldSelectedTrial.name, category: worldSelectedTrial.category, status: 'running',
       distanceMeters: worldSelectedTrial.distanceMeters, ascentMeters: worldSelectedTrial.ascentMeters,
       startLabel: worldSelectedTrial.startLabel, finishLabel: worldSelectedTrial.finishLabel,
       finishTimeSeconds: null, personalBest: false, personalBestDeltaSeconds: null, splits: []

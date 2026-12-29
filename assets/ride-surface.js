@@ -166,7 +166,7 @@ export function connectBorderlandsRoadSurface(segments,heightAt){
   };
   link.surfaceElevation=ratio=>heightAt(link.elevationProfile,ratio*link.lengthMeters)+correction*(1-smooth(ratio*link.lengthMeters/88));
   // The same verified existing pavement is also the physical departure for
-  // the authored Toscana link (the Remco Flanders–Pienza itinerary uses it).
+  // the authored Toscana link (the Remco FlandersÃ¢â‚¬â€œPienza itinerary uses it).
   // Apply only to this incident fictional connector, never the recorded profile.
   const toPienza=segments.find(s=>s.id==='border-finish-to-pienza-low'&&s.kind==='gpx-connector'&&s.from===track.to);
   if(toPienza){
@@ -193,6 +193,9 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
     const [px,pz]=xyAt(clamp(before)), [nx,nz]=xyAt(clamp(after));
     const dx=nx-px,dz=nz-pz,length=Math.hypot(dx,dz)||1;
     let rx=-dz/length,rz=dx/length;
+    if(segment.hillRoundaboutPhysical){const p=nativeAt(ratio);if(p){rx=-p.tz;rz=p.tx;}}
+    const sourceAnchor=segment.hillRoundaboutSource;
+    if(sourceAnchor){const distance=(sourceAnchor.sourceFrom>0?ratio:1-ratio)*mapLength;if(distance<4){const w=1-smooth(distance/4),[tx,tz]=sourceAnchor.anchorTangent;rx=lerp(rx,-tz,w);rz=lerp(rz,tx,w);const n=Math.hypot(rx,rz)||1;rx/=n;rz/=n;}}
     const y=(segment.surfaceElevation?.(ratio)??nativeAt(ratio)?.y??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters))+WORLD_ROAD_LIFT;
     let aLane=width/2,bLane=-width/2;
     if(physicalTrail){
@@ -250,6 +253,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   // station, elevations, wind and boundary geometry remain exactly unchanged.
   const windyApproach=segment.id==='windy-canyon';
   if(windyApproach)paintCuts.push(60/mapLength);
+  const roundaboutSource=segment.hillRoundaboutSource;if(roundaboutSource)paintCuts.push(roundaboutSource.sourceFrom>0?6/mapLength:1-6/mapLength);
   const chunks=[];
   if(!sand) for(const {from,to} of ranges) for(const chunk of splitRoadRange(xyAt,mapLength,from,to,850)){
     const runs=[];
@@ -257,9 +261,9 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
       const cuts=[range.from,range.to,...paintCuts.filter(v=>v>range.from&&v<range.to)].sort((a,b)=>a-b);
       for(let i=1;i<cuts.length;i++){
         const from=cuts[i-1],to=cuts[i],middle=(from+to)/2;
-                const fineWindy=windyApproach&&middle*mapLength<60;
-        if(to-from>1e-8)runs.push({from,to,steps:Math.max(1,Math.ceil((to-from)*mapLength/(fineWindy?.25:worldRoadStep(segment.kind)))),
-          ...(fineWindy?{headingBlendStart:50/mapLength,headingBlendEnd:60/mapLength}:{}),
+                const fineWindy=windyApproach&&middle*mapLength<60,roundabout=!!segment.hillRoundaboutPhysical||!!roundaboutSource&&(roundaboutSource.sourceFrom>0?middle:1-middle)*mapLength<6;
+        if(to-from>1e-8)runs.push({from,to,steps:Math.max(1,Math.ceil((to-from)*mapLength/(fineWindy||roundabout ? .25 : worldRoadStep(segment.kind)))),
+          ...(roundabout?{headingBlendStart:1,headingBlendEnd:2}:fineWindy?{headingBlendStart:50/mapLength,headingBlendEnd:60/mapLength}:{}),
           unpainted:paintJunctions.some(([a,b])=>middle>=a&&middle<=b)});
       }
     }
@@ -509,7 +513,11 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     out.scenicArea=layout.segment.scenicArea;out.segmentProgressMeters=ratio*layout.segment.lengthMeters;
     out.segmentLengthMeters=layout.segment.lengthMeters;
     out.canonicalDirection=direction;
-    out.junctionProbe=layout.mapLength*Math.min(ratio,1-ratio)<2.2?2.8*layout.segment.lengthMeters/Math.max(1,layout.mapLength):0;
+    const roundaboutSource=layout.segment.hillRoundaboutSource;
+    const nearRoundabout=layout.segment.hillRoundaboutPhysical||roundaboutSource&&(roundaboutSource.sourceFrom>0?ratio<2.2/layout.mapLength:1-ratio<2.2/layout.mapLength);
+    // Dense physical roundabout rows search a metre around the tyre station.
+    // A legacy 2.8m adjacent probe skips the actual graded merge contact.
+    out.junctionProbe=layout.mapLength*Math.min(ratio,1-ratio)<2.2?(nearRoundabout?.8:2.8*layout.segment.lengthMeters/Math.max(1,layout.mapLength)):0;
     out.tx*=opticalDirection;out.tz*=opticalDirection;out.lane*=opticalDirection;
     return out;
   }

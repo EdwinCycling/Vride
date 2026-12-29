@@ -93,8 +93,9 @@ export function resolveWorldRaceConfig({graph, circuit, storedRace = {}, params 
  return Object.freeze({enabled: !!circuit && isWorldRoadCircuit(graph, circuit) && requested, difficulty});
 }
 export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfileLegs=false}={}) {
+ circuit=migrateHillGateCircuit(graph,circuit,{allowOpen});
  const edges=new Map(graph.segments.map(s=>[s.id,s]));let node=circuit.start;const legs=[];
- for(const entry of circuit.edges){const reverse=entry.startsWith('-'),id=reverse?entry.slice(1):entry,edge=edges.get(id);if(!edge)throw new Error(`Unknown edge ${id}`);const from=reverse?edge.to:edge.from,to=reverse?edge.from:edge.to;if(from!==node)throw new Error(`Circuit ${circuit.id} disconnected at ${id}: expected ${node}, got ${from}`);legs.push({edgeId:id,fromNodeId:from,toNodeId:to,reverse});node=to;}
+ for(const entry of circuit.edges){const reverse=entry.startsWith('-'),id=reverse?entry.slice(1):entry,edge=edges.get(id);if(!edge)throw new Error(`Unknown edge ${id}`);if(edge.hillRoundaboutPhysical&&edge.allowedDirections&&!edge.allowedDirections[reverse?'reverse':'forward'])throw new Error(`Circuit ${circuit.id} uses prohibited direction on ${id}`);const from=reverse?edge.to:edge.from,to=reverse?edge.from:edge.to;if(from!==node)throw new Error(`Circuit ${circuit.id} disconnected at ${id}: expected ${node}, got ${from}`);legs.push({edgeId:id,fromNodeId:from,toNodeId:to,reverse});node=to;}
  if(allowOpen ? node===circuit.start : node!==circuit.start)throw new Error(allowOpen ? `Route ${circuit.id} must have a distinct finish` : `Circuit ${circuit.id} is not closed`);
  const sums=new Map(graph.nodes.map(n=>[n.id,{sum:0,count:0,node:n}]));
  for(const e of graph.segments){const p=e.elevationProfile||[],a=Number(p[0]?.[1]??e.profileBaseMeters??0),b=Number(p.at(-1)?.[1]??e.profileBaseMeters??0);for(const [id,h] of [[e.from,a],[e.to,b]]){const v=sums.get(id);v.sum+=h;v.count++;}}
@@ -105,7 +106,7 @@ export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfil
   if(raw[0][0]>0)raw.unshift([0,raw[0][1]]);if(raw.at(-1)[0]<edge.lengthMeters)raw.push([edge.lengthMeters,raw.at(-1)[1]]);
   const startOffset=height(edge.from)-raw[0][1],endOffset=height(edge.to)-raw.at(-1)[1];
   const profile=raw.map(p=>[p[0],p[1]+startOffset+(endOffset-startOffset)*p[0]/edge.lengthMeters]);
-  const sampleElevation=edge.nativePoseAt?m=>edge.nativePoseAt(m).y:createElevationProfileSampler(profile);
+  const sampleElevation=edge.canonicalElevationAt??(edge.nativePoseAt?m=>edge.nativePoseAt(m).y:createElevationProfileSampler(profile));
   let sampleRecordedElevation=sampleElevation;
   if(edge.sourceElevationProfile?.length){
     const src=edge.sourceElevationProfile,lo=height(edge.from)-src[0][1],hi=height(edge.to)-src.at(-1)[1];
@@ -126,3 +127,4 @@ export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfil
  return {...circuit,legs,...(includeProfileLegs?{profileLegs:runtimeLegs}:{}),distanceMeters,ascentMeters,finishNodeId:node,closed:node===circuit.start};
 }
 import {swiftRaceDefault} from './swift-street-layout.mjs?v=1';
+import {migrateHillGateCircuit} from './hill-gate-roundabout.mjs?v=1';
