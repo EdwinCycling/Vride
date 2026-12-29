@@ -82,7 +82,7 @@ def main():
         for name, distance, look in [
             ('bos', 8625, None), ('splitsing', 15280, None),
             ('chalet', 15260, [26184.294, 1424, 4625.416]),
-            ('maanlandschap', 19700, None), ('finish', 21450, [22816.679, 1912, 2356.145]),
+            ('maanlandschap', 19700, None), ('finish', 21450, [22816.679, 1948, 2356.145]),
         ]:
             if args.only and name != args.only:
                 continue

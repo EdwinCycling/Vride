@@ -272,3 +272,8 @@ komen uit de echte Vride WebGL-renderer. Bij Chalet en de finish is de
 kijkrichting voor de opname ingesteld. De uitvoer bevat de kijkpunten en
 hoogtes. Controleer de routekiezer met
 `python tools/ventoux/test-route-picker.py`.
+
+Kleine kalksteenfragmenten verdwijnen geleidelijk met afstand. Een vergelijking
+van WebGL-beelden met en zonder fragmenten liet zien dat vooral de kleinste
+stenen donkere spikkels veroorzaakten. Doorlopend gesteentereliëf en materiaal
+blijven zichtbaar op middellange en verre afstand.

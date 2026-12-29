@@ -15,7 +15,7 @@ const manifest=json('manifest.json');
 if(manifest.schema!=='vride.ventoux.runtime.v1'||!Array.isArray(manifest.files))fail('ongeldig manifest');
 const required=['NOTICE.md','source.json','network.mjs','study-model.mjs','world-install.mjs',
   'world-adapter.mjs','world-catalogue.mjs','world-scene.mjs','ride-scene.mjs','french-architecture.mjs','context-scene.mjs',
-  'horizon-scene.mjs','road-curve.mjs','road-markers.mjs','surface-materials.mjs','terrain-style.mjs','ventoux-sky.mjs',
+  'horizon-scene.mjs','road-curve.mjs','road-markers.mjs','surface-materials.mjs','stone-detail-fade.mjs','terrain-style.mjs','ventoux-sky.mjs',
   'provence-trees.mjs','ventoux-flora.mjs','pavement-strip.mjs','junction-surface.mjs','karst-patches.mjs','landscape-surface.mjs','context-woodland.mjs','provence-ecology.mjs','provence-groundcover.mjs','terrain-transition.mjs','canopy-data.mjs','facades.json','textures/chalet-reynard-front.jpg','refined/index.json','ortho-hd/index.json','canopy.json','roadside.json','models/ventoux-tdf-tower.glb',
   'compiled/compiled.json','context/terrain.json','context/terrain.u16','horizon/terrain.json','horizon/terrain.u16','building-survey.json','textures/manifest.json',
   ...['stadium_limestone_gravel_floor','forrest_ground_01','old_stone_wall_03','asphalt_02']
