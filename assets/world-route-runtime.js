@@ -1,12 +1,12 @@
 import {LEUVEN_FLANDERS_RANGE,isLeuvenFlandersCircuitId,leuvenFlandersPair,createLeuvenFlandersTrajectory} from './leuven-flanders-trajectory.mjs?v=1';
-import {GREENFELL_SUMMIT_RANGE,isGreenfellSummitCircuitId,greenfellSummitPair,createGreenfellSummitTrajectory} from './greenfell-summit-trajectory.mjs?v=1';
+import {GREENFELL_SUMMIT_RANGE,isGreenfellSummitCircuitId,greenfellSummitPair,createGreenfellSummitTrajectory} from './greenfell-summit-trajectory.mjs?v=2';
 import {PINE_HILL_GATE_RANGE,isPineHillGateCircuitId,pineHillGatePair,createPineHillGateTrajectory} from './pine-hill-gate-trajectory.mjs?v=1';
 import {STELVIO_GATE_RANGE,isStelvioGateCircuitId,stelvioGatePair,createStelvioGateTrajectory} from './stelvio-gate-trajectory.mjs?v=1';
 import {VALLEY_JUNCTION_RANGE,isValleyJunctionCircuitId,valleyJunctionPair,createValleyJunctionTrajectory} from './valley-junction-trajectory.mjs?v=1';
 import {TRACK_ALPINE_RANGE,isTrackAlpineCircuitId,trackAlpinePair,createTrackAlpineTrajectory} from './track-alpine-trajectory.mjs?v=1';
 import {createExpeditionJunctionTrajectory,isFlatSaharaCoastTurn,isPienzaFanCircuitId,isPienzaFanTurn,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=5';
 import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
-import {BAY_HILL_RETURN_RANGE,isBayHillReturnCircuitId,isBayHillReturnTurn,createBayHillReturnTrajectory} from './bay-hill-return-trajectory.mjs?v=1';
+import {BAY_HILL_RETURN_RANGE,isBayHillReturnCircuitId,isBayHillReturnTurn,createBayHillReturnTrajectory} from './bay-hill-return-trajectory.mjs?v=2';
 import {createHillGateTrajectory} from './hill-junction-trajectory.mjs';
 import { createPolylineSampler } from './world-scenery.js?v=5';
 
@@ -132,6 +132,7 @@ export function createWorldRouteRuntime({
   }
   if (direction !== 'forward' && direction !== 'reverse') throw new Error('direction must be "forward" or "reverse"');
 
+  if(graph.hillGateRoundabout&&!itinerary&&(startNodeId==='hill-gate'||startNodeId===graph.hillGateRoundabout.freeStart)){startNodeId=direction==='reverse'?graph.hillGateRoundabout.arms['stelvio-gate-to-hill'].exitId:graph.hillGateRoundabout.freeStart;direction='forward';}
   const nodes = new Map();
   for (const node of graph.nodes) {
     if (!node?.id || nodes.has(node.id)) throw new Error(`Node ids must be present and unique: "${node?.id ?? ''}"`);
@@ -183,7 +184,7 @@ export function createWorldRouteRuntime({
       const ratio = point[0] / segment.lengthMeters;
       point[1] += startOffset + (endOffset - startOffset) * ratio;
     }
-    segment.sampleElevation = segment.nativePoseAt ? m=>segment.nativePoseAt(m).y : createElevationProfileSampler(profile);
+    segment.sampleElevation = segment.canonicalElevationAt??(segment.nativePoseAt ? m=>segment.nativePoseAt(m).y : createElevationProfileSampler(profile));
   }
   for (const [nodeId, edgeIds] of incident) {
     if (!edgeIds.length) throw new Error(`Node "${nodeId}" is disconnected from every segment`);
@@ -261,7 +262,7 @@ export function createWorldRouteRuntime({
         const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
         const side=Math.abs(angle)<.25?'straight':angle<0?'left':'right';
         options.push({edge:id,reverse,choiceId:id+':'+(reverse?'reverse':'forward'),side,angle,
-          label:edge.name+(closed&&reverse?' · omgekeerd':''),default:false});
+          label:edge.name+(closed&&reverse?' Â· omgekeerd':''),default:false});
       }
     }
     options.sort((a,b)=>a.angle-b.angle);
@@ -270,7 +271,7 @@ export function createWorldRouteRuntime({
   }
   function branchesAt(nodeId, previousEdgeId=null, previousReversed=false) {
     const junction = junctions.get(nodeId);
-    if((junction?.expeditionAccess||junction?.scenicDynamicJunction)&&previousEdgeId)return expeditionBranches(nodeId,previousEdgeId,previousReversed);
+    if((junction?.expeditionAccess||junction?.scenicDynamicJunction||junction?.hillRoundaboutNode)&&previousEdgeId)return expeditionBranches(nodeId,previousEdgeId,previousReversed);
     if(useNativeDynamicJunction(nodeId,previousEdgeId)){
       const outVector=edge=>{const points=edge.from===nodeId?edge.points:[...edge.points].reverse(),a=points[0],b=points[Math.min(5,points.length-1)];return [b[0]-a[0],b[1]-a[1]];};
       const incoming=segments.get(previousEdgeId);if(incoming&&incident.get(nodeId).includes(previousEdgeId)){
@@ -289,7 +290,7 @@ export function createWorldRouteRuntime({
 
   function selectBranch(nodeId, cadenceStoppedMs = 0, previousEdgeId=null, previousReversed=false) {
     const branches = branchesAt(nodeId,previousEdgeId,previousReversed);
-    if((junctions.get(nodeId)?.expeditionAccess||junctions.get(nodeId)?.scenicDynamicJunction)&&previousEdgeId&&branches.length){
+    if((junctions.get(nodeId)?.expeditionAccess||junctions.get(nodeId)?.scenicDynamicJunction||junctions.get(nodeId)?.hillRoundaboutNode)&&previousEdgeId&&branches.length){
       const paused=cadenceStoppedMs>=control.pauseDurationMs&&control.pauseDurationMs>0;
       const selected=branches.find(b=>paused?!b.default:b.default)||branches[0];
       return {edgeId:selected.edge,side:selected.side,reverse:selected.reverse,choiceId:selected.choiceId,diverted:paused};
@@ -412,7 +413,7 @@ export function createWorldRouteRuntime({
     ...['coral-passage','emerald-canopy'].flatMap(id=>[[...expeditionPrefix(id),...windSuffix],[...expeditionPrefix(id),...windSuffix,...ridgeReturn]]),
     [...windSuffix,...ridgeReturn.slice(0,5),...expeditionPrefix('fjord-frost'),...ridgeReturn.slice(5)]];
   const reverseWindPlan=plan=>[...plan].reverse().map(edge=>edge.startsWith('-')?edge.slice(1):'-'+edge);
-  const signature=plannedLegs?.map(p=>(p.reverse?'-':'')+p.edgeId).join('|');
+  const signature=plannedLegs?.filter(p=>!segments.get(p.edgeId)?.hillRoundaboutPhysical).map(p=>(p.reverse?'-':'')+p.edgeId).join('|');
   // The standalone Borderlands closing road already carries a continuous
   // authored line. Its short rendered ribbon contact snaps near the apron.
   // Only this exact named full loop can borrow the raw optical centre, with
@@ -521,7 +522,7 @@ export function createWorldRouteRuntime({
       const nextPlanIndex = plannedLegs ? leg.planIndex + 1 : null;
       if (finite && nextPlanIndex >= plannedLegs.length) return leg;
       const planIndex=plannedLegs ? (nextPlanIndex % plannedLegs.length) : null;
-      const next = recorded || (plannedLegs ? {edgeId:plannedLegs[planIndex].edgeId,reverse:plannedLegs[planIndex].reverse} : chooseNextEdge(leg.toNodeId, leg.edgeId, preview ? leg.cadenceStoppedMs : 0, (preview||junctions.get(leg.toNodeId)?.expeditionAccess) ? (leg.remoteBranchSelection?.choiceId??leg.remoteBranchSelection?.side) : null, leg.reversed));
+      const next = recorded || (plannedLegs ? {edgeId:plannedLegs[planIndex].edgeId,reverse:plannedLegs[planIndex].reverse} : chooseNextEdge(leg.toNodeId, leg.edgeId, preview ? leg.cadenceStoppedMs : 0, (preview||junctions.get(leg.toNodeId)?.expeditionAccess||junctions.get(leg.toNodeId)?.hillRoundaboutNode) ? (leg.remoteBranchSelection?.choiceId??leg.remoteBranchSelection?.side) : null, leg.reversed));
       if (!next) throw new Error(`No connected segment leaves node "${leg.toNodeId}"`);
       const cached=previewLegs.get(leg);
       if(cached?.edgeId===next.edgeId && cached.direction===direction && (next.reverse==null||cached.leg.reversed===next.reverse)) leg=cached.leg;

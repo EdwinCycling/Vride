@@ -1,19 +1,23 @@
+import {HILL_GATE_PUBLIC_REVISION,hillGateAtlasGraph,hillGateRenderedGraph} from './hill-gate-graph-provider.mjs?v=1';
+import {circuitContinuationIds} from './world-lap-plan.mjs?v=4';
 // Catalogue geometry is calculated off the UI thread. Send small batches so
 // transferring large profiles and maps also leaves time for input and painting.
 const yieldTask=()=>new Promise(resolve=>setTimeout(resolve,0));
-export async function buildWorldCatalogue(send){
- const [{WORLD_MAP_GRAPH:graph},{WORLD_CIRCUITS,compileWorldCircuit},
+export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_REVISION,seedLimit=null}={}){
+ const [{WORLD_MAP_GRAPH:raw},{WORLD_CIRCUITS,compileWorldCircuit,isWorldRoadCircuit},
   {WORLD_TIME_TRIALS,compileWorldTimeTrial},{summarizeWorldCircuit},
   {worldLibraryRoutes}]=await Promise.all([
-   import('./world-map-graph.js?v=60'),import('./world-circuits.js?v=63'),
-   import('./world-time-trials.js?v=36'),import('./world-route-comparison.js?v=2'),
-   import('./route-library-data.mjs?v=19')
+   import('./world-map-graph.js?v=61'),import('./world-circuits.js?v=64'),
+   import('./world-time-trials.js?v=37'),import('./world-route-comparison.js?v=2'),
+   import('./route-library-data.mjs?v=20')
   ]);
+ let graph=raw;if(hillGateQA){const geometry=await import('./world-route-geometry.js?v=34');graph=hillGateAtlasGraph(raw,hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true));}
  for(const [section,definitions,compile] of [
-  ['base',WORLD_CIRCUITS,compileWorldCircuit],['trials',WORLD_TIME_TRIALS,compileWorldTimeTrial]
+  ['base',seedLimit?WORLD_CIRCUITS.filter(r=>!r.catalogHidden).slice(0,seedLimit):WORLD_CIRCUITS,compileWorldCircuit],...(!seedLimit?[['trials',WORLD_TIME_TRIALS,compileWorldTimeTrial]]:[])
  ]){
   for(let i=0;i<definitions.length;i+=12){
    const rows=worldLibraryRoutes({graph,definitions:definitions.slice(i,i+12),compile,summarize:summarizeWorldCircuit});
+   if(hillGateQA&&section==='base')for(const row of rows){const definition=WORLD_CIRCUITS.find(r=>r.id===row.id);row.rideOptions={canSetRoundGoal:true,canUsePeloton:isWorldRoadCircuit(graph,definition),connectionIds:circuitContinuationIds(graph,WORLD_CIRCUITS,compileWorldCircuit,row.id)};}
    send(section,rows);
    await yieldTask();
   }
@@ -21,7 +25,7 @@ export async function buildWorldCatalogue(send){
 }
 export async function buildExtraCatalogue(send){
  const [{loadBetaRouteRows},{loadSimulatedRouteRows},{withSimulatedContinuations}]=await Promise.all([
-  import('./beta-route-preview.mjs'),import('./simulated-routes.mjs?v=15'),import('./simulated-continuations.mjs?v=1')
+  import('./beta-route-preview.mjs?v=1'),import('./simulated-routes.mjs?v=16'),import('./simulated-continuations.mjs?v=1')
  ]);
  const beta=await loadBetaRouteRows();
  for(let i=0;i<beta.length;i+=12){send('beta',beta.slice(i,i+12));await yieldTask();}
@@ -32,7 +36,7 @@ if(typeof self!=='undefined'&&typeof self.postMessage==='function'){
  self.onmessage=async({data})=>{
   try{
    const send=(section,rows)=>self.postMessage({type:'batch',section,rows});
-   if(data.task==='world')await buildWorldCatalogue(send);
+   if(data.task==='world'||data.task==='world-seed')await buildWorldCatalogue(send,{hillGateQA:typeof data.hillGateQA==='boolean'?data.hillGateQA:undefined,seedLimit:data.task==='world-seed'?20:null});
    else if(data.task==='extras')await buildExtraCatalogue(send);
    else throw Error('Onbekende routeberekening');
    self.postMessage({type:'done'});

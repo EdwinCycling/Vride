@@ -16,7 +16,8 @@ export function greenfellSummitPair(incoming,outgoing,nodeId,circuitId){
  return null;
 }
 function unchanged(leg,isIncoming){
- const src=ANCHORS[leg.edgeId];if(!src||Math.abs(leg.lengthMeters-src.length)>1e-7||leg.segment?.sharedRoad||leg.segment?.nativePoseAt||leg.segment?.surfaceSource)return false;
+ const src=ANCHORS[leg.edgeId],trim=leg.segment?.hillRoundaboutSource;
+ if(!src||Math.abs((trim?.originalLengthMeters??leg.lengthMeters)-src.length)>1e-7||(trim&&(trim.revision!=='hill-gate-roundabout-r1'||(leg.edgeId===CLIMB?trim.sourceTo!==src.length:trim.sourceFrom!==0)))||leg.segment?.sharedRoad||leg.segment?.nativePoseAt||leg.segment?.surfaceSource)return false;
  return src.points.every(([m,x,z])=>norm(at(leg,isIncoming?leg.lengthMeters-m:m),[x,z])<.05);
 }
 export function createGreenfellSummitTrajectory(incoming,outgoing,nodeId,circuitId){

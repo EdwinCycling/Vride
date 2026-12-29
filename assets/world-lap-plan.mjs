@@ -38,6 +38,7 @@ export function circuitContinuationIds(graph, definitions, compile, routeId) {
     try { attached=compile(graph,candidate); } catch { return []; }
     if(!attached.closed || attached.distanceMeters<=original.distanceMeters ||
        attached.legs[original.legs.length]?.fromNodeId!==original.finishNodeId) return [];
+    if(graph.hillGateRoundabout&&!original.legs.every((leg,i)=>attached.legs[i]?.edgeId===leg.edgeId&&attached.legs[i]?.reverse===leg.reverse&&attached.legs[i]?.fromNodeId===leg.fromNodeId&&attached.legs[i]?.toNodeId===leg.toNodeId))return [];
     const key=candidate.edges.join('|');
     if(seen.has(key)) return [];
     seen.add(key);

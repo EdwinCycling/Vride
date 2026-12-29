@@ -17,7 +17,8 @@ export function isBayHillReturnTurn(incoming,outgoing,nodeId){
  return incoming.edgeId===HILL&&!incoming.reversed&&outgoing.edgeId===COAST&&!outgoing.reversed||incoming.edgeId===COAST&&incoming.reversed&&outgoing.edgeId===HILL&&outgoing.reversed;
 }
 function unchanged(leg,isIncoming){
- const src=ANCHORS[leg.edgeId];if(!src||leg.lengthMeters!==src.length||leg.segment?.sharedRoad||leg.segment?.nativePoseAt||leg.segment?.surfaceSource)return false;
+ const src=ANCHORS[leg.edgeId],trim=leg.segment?.hillRoundaboutSource;
+ if(!src||(trim?.originalLengthMeters??leg.lengthMeters)!==src.length||(trim&&(trim.revision!=='hill-gate-roundabout-r1'||trim.sourceTo!==src.length))||leg.segment?.sharedRoad||leg.segment?.nativePoseAt||leg.segment?.surfaceSource)return false;
  return src.points.every(([m,x,z])=>norm(at(leg,isIncoming?leg.lengthMeters-m:m),[x,z])<.05);
 }
 export function createBayHillReturnTrajectory(incoming,outgoing,nodeId){

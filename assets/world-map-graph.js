@@ -1,6 +1,6 @@
-import {applyLeckSnowridgeProfile} from './leck-snowridge-fork.mjs?v=2';
-import {SCENIC_LOOP_GRAPH,SCENIC_LOOPS} from './scenic-loop-world.mjs?v=6';
-import {expeditionSegments,expeditionNodes,expeditionAccessRoads,expeditionJunctions} from './expedition-routes.mjs?v=11';
+import {applyLeckSnowridgeProfile} from './leck-snowridge-fork.mjs?v=3';
+import {SCENIC_LOOP_GRAPH,SCENIC_LOOPS} from './scenic-loop-world.mjs?v=7';
+import {expeditionSegments,expeditionNodes,expeditionAccessRoads,expeditionJunctions} from './expedition-routes.mjs?v=12';
 import {BAY_PIENZA_REVIEW,bayPienzaReviewProfile} from './bay-pienza-reroute.mjs';
 import {addNativeMountainDeathGraph,DEATH_NODES} from './native-mountain-death-world.mjs';
 import { addNativeLeckhamptonGraph, LECK_NODES } from './native-leckhampton-world.mjs';
@@ -497,7 +497,7 @@ const WORLD_MAP_STARTS = [
   ...WORLD_GPX_ROUTES.filter(route=>route.id!=='pienza').map(route => { const node = GPX_WORLD_NODES.find(item => item.id === `${route.id.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}-start`); return { id: node.id, label: route.title, x: node.x, y: node.y, note: `${route.title}: ${(route.lengthMeters / 1000).toFixed(1)} km recorded GPX with ${route.ascentMeters} m raw ascent plus ${(route.closingLengthMeters / 1000).toFixed(1)} km clearly marked synthetic loop closure.` }; })
 ];
 
-export function renderWorldAtlas(selectedStart = 'coast-start') {
+export function renderWorldAtlas(selectedStart = 'coast-start',graph=WORLD_MAP_GRAPH,startOptions=WORLD_MAP_STARTS) {
   const roadLabels = {
     'coast-west': 'West Coast Road', 'coast-east': 'East Coast Road',
     'coast-to-track': 'Bay to Alpine Junction', 'alpine-fork-to-track': 'Alpine Junction to Track Gate', 'track-loop': '1 km Track',
@@ -508,16 +508,16 @@ export function renderWorldAtlas(selectedStart = 'coast-start') {
     'east-bay-to-pine-trailhead': 'North Cape Link', 'pine-trailhead-to-hill': 'Woodland Link',
     'pine-hollow-mtb': 'Pine Hollow MTB', 'hill-to-bay': 'Hill Valley Return', 'bay-to-coast-start': 'Coast Return'
   };
-  const roads = WORLD_MAP_GRAPH.segments.map(segment => {
+  const roads = graph.segments.map(segment => {
     const points = segment.mapPoints.map(point => point.join(',')).join(' ');
     const fallbackLabel = { x: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][0], y: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][1] - 13, text: roadLabels[segment.id] || segment.name };
-    const label = segment.scenicLoop || segment.mountainCatalogueManaged || segment.kind === 'gpx-connector' ? null : segment.mapLabel || fallbackLabel;
+    const label = segment.hillRoundaboutPhysical || segment.scenicLoop || segment.mountainCatalogueManaged || segment.kind === 'gpx-connector' ? null : segment.mapLabel || fallbackLabel;
     const labelMarkup = label ? `<text class="atlas-road-label" x="${label.x}" y="${label.y}">${label.text}</text>` : '';
     return `<polyline class="atlas-road-underlay" points="${points}"/><polyline class="atlas-road ${segment.kind}" data-world-segment="${segment.id}" points="${points}"/>${labelMarkup}`;
   }).join('');
   // Only label the selected marker: the separate start list supplies the full
   // overview, while the map remains legible where several Alpine starts meet.
-  const starts = WORLD_MAP_STARTS.map(point => {
+  const starts = startOptions.map(point => {
     const anchorRight = point.x > 810;
     const labelX = anchorRight ? -13 : 13;
     const labelAnchor = anchorRight ? 'end' : 'start';

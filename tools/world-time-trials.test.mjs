@@ -4,14 +4,19 @@ import { WORLD_MAP_GRAPH } from '../assets/world-map-graph.js';
 import { buildWorldRouteGeometry } from '../assets/world-route-geometry.js';
 import { createWorldRouteRuntime } from '../assets/world-route-runtime.js';
 import { WORLD_CIRCUITS, compileWorldCircuit } from '../assets/world-circuits.js';
-import { WORLD_TIME_TRIALS, compileAllWorldTimeTrials, compileWorldTimeTrial, generatePersonalWorldTimeTrial, getElapsedTimeAtDistance, getWorldTimeTrialRecords, summarizeTimeTrialSplits } from '../assets/world-time-trials.js';
+import { WORLD_TIME_TRIALS, withWorldMountainSlice, compileAllWorldTimeTrials, compileWorldTimeTrial, generatePersonalWorldTimeTrial, getElapsedTimeAtDistance, getWorldTimeTrialRecords, summarizeTimeTrialSplits } from '../assets/world-time-trials.js';
 
 const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
 const trials = compileAllWorldTimeTrials(graph, WORLD_TIME_TRIALS.filter(r=>!r.id.startsWith('tt-mountain-')));
 
 test('all trials are connected, finite routes with graph-derived distance and ascent', () => {
- assert.equal(trials.length, 48);
-  assert.deepEqual(Object.fromEntries(['flat', 'hilly', 'mountain'].map(category => [category, trials.filter(route => route.category === category && !route.challengeTier && !route.id.startsWith('tt-scenic-') && !['tt-greenfell-summit','tt-stelvio-pass'].includes(route.id)).length])), { flat: 3, hilly: 4, mountain: 1 });
+ const legacy = trials.filter(route => !route.id.startsWith('tt-ventoux-'));
+  const ventoux = trials.filter(route => route.id.startsWith('tt-ventoux-'));
+  assert.equal(legacy.length, 48);
+  assert.equal(ventoux.length, 24);
+  assert.deepEqual(new Set(ventoux.map(route => route.id)), new Set(['bedoin','malaucene','sault'].flatMap(pass => ['up','down'].flatMap(direction => [`tt-ventoux-${pass}-${direction}`, ...[1,2,3].map(stage => `tt-ventoux-stage-${pass}-${direction}-${stage}`)]))));
+  assert.equal(trials.length, 72);
+  assert.deepEqual(Object.fromEntries(['flat', 'hilly', 'mountain'].map(category => [category, legacy.filter(route => route.category === category && !route.challengeTier && !route.id.startsWith('tt-scenic-') && !['tt-greenfell-summit','tt-stelvio-pass'].includes(route.id)).length])), { flat: 3, hilly: 4, mountain: 1 });
   assert.equal(new Set(trials.map(route => route.id)).size, trials.length);
   for (const route of trials) {
     assert.ok(route.distanceMeters > 0);
@@ -21,9 +26,10 @@ test('all trials are connected, finite routes with graph-derived distance and as
     assert.equal(route.legs.at(-1).toNodeId, route.finishNodeId);
     assert.equal(route.profileLegs.length, route.legs.length);
     assert.ok(route.profileLegs.every(leg => typeof leg.sampleElevation === 'function' && Number.isFinite(leg.sampleElevation(leg.lengthMeters / 2))));
-    assert.equal(route.distanceMeters, route.legs.reduce((sum, leg) => sum + graph.segments.find(segment => segment.id === leg.edgeId).lengthMeters, 0));
-    const first = graph.segments.find(segment => segment.id === route.legs[0].edgeId);
-    const last = graph.segments.find(segment => segment.id === route.legs.at(-1).edgeId);
+    const courseGraph = withWorldMountainSlice(graph, WORLD_TIME_TRIALS.find(def => def.id === route.id));
+    assert.equal(route.distanceMeters, route.legs.reduce((sum, leg) => sum + courseGraph.segments.find(segment => segment.id === leg.edgeId).lengthMeters, 0));
+    const first = courseGraph.segments.find(segment => segment.id === route.legs[0].edgeId);
+    const last = courseGraph.segments.find(segment => segment.id === route.legs.at(-1).edgeId);
     assert.ok(first && last);
   }
   assert.deepEqual(trials.find(route => route.id === 'tt-leuven-rolling').legs.map(leg => leg.edgeId), ['leuven-city-route']);
