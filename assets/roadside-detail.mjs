@@ -115,14 +115,21 @@ export function usePlantAtlas(material,rows,enabled=false){
   const grid={value:enabled?1:0},previous=material.onBeforeCompile;
   const previousKey=material.customProgramCacheKey();
   material.userData.floraGrid=grid;
-  material.customProgramCacheKey=()=>previousKey+'-flora-'+rows;
+  material.customProgramCacheKey=()=>previousKey+'-flora-pos2-'+rows;
   material.onBeforeCompile=function(shader,renderer){
     previous.call(this,shader,renderer);
     shader.uniforms.uPlantAtlas=grid;
     shader.vertexShader='uniform float uPlantAtlas;\n'+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
       #ifdef USE_MAP
       if(uPlantAtlas>.5){
-        float cell=mod(float(gl_InstanceID)*5.+1.,${rows*3}.);
+        // Same plant after re-batching. Hash the anchor, never the camera.
+        vec2 anchor=modelMatrix[3].xz;
+        #ifdef USE_INSTANCING
+          anchor=(modelMatrix*instanceMatrix[3]).xz;
+        #endif
+        vec3 p=fract(floor(anchor.xyx*32.)*vec3(.1031,.1030,.0973));
+        p+=dot(p,p.yzx+33.33);
+        float cell=floor(fract((p.x+p.y)*p.z)*${rows*3}.);
         vec2 tile=vec2(mod(cell,3.),floor(cell/3.));
         vMapUv=(tile+.008+.984*uv)/vec2(3.,${rows}.);
       }
