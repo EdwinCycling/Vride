@@ -4501,6 +4501,7 @@ for (let iz = 0, q = 0; iz < TZ; iz++) for (let ix = 0; ix < TG; ix++) {
 // Exact height of the rendered base mesh; scenery uses this shared reference.
 const worldSmoothGrid={heights:H,width:TW,height:TH,originX:X0,originZ:Z0,step:TC};
 let coralBathymetry=null,coralBathymetryGroup=null,coralBathymetryModule=null,coralBathymetryVisibility=null; const coralBathymetryTime={value:0},coralBathymetryBoot={planMs:0,cutMs:0,mountMs:0};
+function coralBathymetryRequested(world,expeditions,itinerary,testTrainer,qaFlag){return !!(world&&expeditions?.has('coral-passage')&&itinerary?.legs?.some(leg=>leg.edgeId==='coral-passage')&&(!testTrainer||qaFlag!=='off'));}
 function coralWetLand(x,z){const y=coralBathymetry?.heightAt(x,z);return y!==null&&y!==undefined&&y<coralBathymetry.sea+.08;}
 function meshH(x,z){
  if(coralBathymetry){const y=coralBathymetry.heightAt(x,z);if(y!==null)return y;if(coralBathymetry.overlaps(x,z))return coralBathymetry.parentHeight(x,z);}
@@ -4975,9 +4976,9 @@ const coastNearDuneModule=coastSourceDuneModule&&(!testTrainerEnabled||localTest
 const coastDuneSource=coastSourceDuneModule?.createCoastDuneResidual(real.terrainOriginEPSG28992)??null;
 if(coastSourceDuneModule)coastSourceDuneRelief=coastKijkduin?coastKijkduin.oldOwners.far:coastSourceDuneModule.planCoastSourceDuneRelief({source:coastDuneSource,habitat:coastHabitat,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex,existingRelief:simulatedDuneRelief,points:P});
 if(coastNearDuneModule)coastNearDuneRelief=coastKijkduin?coastKijkduin.oldOwners.near:coastNearDuneModule.planCoastNearDune({source:coastDuneSource,habitat:coastHabitat,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex,existingRelief:simulatedDuneRelief,farRelief:coastSourceDuneRelief});
-// The source-owned virtual Coral bathymetry is a QA candidate until native
-// portal and deep-water visual proof. It never replaces canonical road data.
-if(WORLD_ROUTE&&expeditionIds.has('coral-passage')&&testTrainerEnabled&&localTestParams?.get('qaCoralBathymetry')==='on'){
+// Source-owned virtual shore only on the selected Coral itinerary, never
+// a free-world or unrelated route. Synthetic QA can explicitly compare off.
+if(coralBathymetryRequested(WORLD_ROUTE,expeditionIds,selectedWorldItinerary(),testTrainerEnabled,localTestParams?.get('qaCoralBathymetry'))){
  try{
   coralBathymetryModule=await import('./assets/coral-bathymetry.mjs?v=3');const coralPlanStart=performance.now();
   const segment=worldRouteGraph.segments.find(e=>e.id==='coral-passage');
@@ -4986,7 +4987,10 @@ if(WORLD_ROUTE&&expeditionIds.has('coral-passage')&&testTrainerEnabled&&localTes
   const layout=createWorldRoadLayout(segment,h,{junctionRanges:[[0,f],[1-f,1]]}),surface=createWorldRideSurface(new Map([[segment.id,layout]]));
   const protectedCell=(x,z)=>!!(galibierShelfPlan?.contains(x,z)||galibierGroundPlan?.contains(x,z)||lowerPordoiCandidate?.terrain.contains(x,z)||gardenaCandidate?.terrain.contains(x,z)||d1091Runtime?.contains(x,z)||croixRoundaboutTerrain?.contains(x,z)||simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||coastKijkduin?.terrain.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z));
   coralBathymetry=coralBathymetryModule.planCoralBathymetry({sample:m=>surface.sample({id:segment.id,ratio:m/10000,direction:1},0,{}),grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},heights:H,segments:worldRouteGraph.segments,protectedCell});coralBathymetry.detailMargin=worldTerrainPatchConfig().halfSize+16;coralBathymetryBoot.planMs=performance.now()-coralPlanStart;
- }catch(e){coralBathymetry=null;document.documentElement.dataset.coralBathymetryError=String(e?.message??e);console.warn('Coral bathymetry held',e);}
+  // Build every replacement mesh before removing any parent triangles. If
+  // source validation or construction fails, retain the original WORLD floor.
+  const started=performance.now();coralBathymetryGroup=coralBathymetryModule.mountCoralBathymetry(THREE,scene,terrainMat,tGeo,coralBathymetry);coralBathymetryBoot.mountMs=performance.now()-started;
+ }catch(e){if(coralBathymetryGroup){coralBathymetryGroup.removeFromParent();coralBathymetryGroup.traverse(o=>o.geometry?.dispose());}coralBathymetryGroup=null;coralBathymetry=null;if(testTrainerEnabled)document.documentElement.dataset.coralBathymetryError=String(e?.message??e);console.warn('Coral bathymetry unavailable; retaining original ground',e);}
 }
 if (FRANCE_QA) {
   // The full-route French candidate is streamed around the rider, never allocated as a route-wide raster.
@@ -5069,7 +5073,7 @@ if(GARDENA&&QA_GARDENA_FINE_STREAM){
  if(testTrainerEnabled)document.documentElement.dataset.gardenaFineDtm=JSON.stringify({...audit.audit,forestAlignment});
 }
 scene.add(terrain);
-if(coralBathymetry){const started=performance.now();coralBathymetryGroup=coralBathymetryModule.mountCoralBathymetry(THREE,scene,terrainMat,tGeo,coralBathymetry);coralBathymetryBoot.mountMs=performance.now()-started;coralBathymetryVisibility=coralBathymetryModule.createCoralDeepVisibility(terrain,coralBathymetryGroup,coralBathymetry);document.documentElement.dataset.coralBathymetry=JSON.stringify({...coralBathymetryGroup.userData,boot:coralBathymetryBoot});window.__coralBathymetryQa=()=>({plan:coralBathymetry,group:coralBathymetryGroup,boot:coralBathymetryBoot,visibility:coralBathymetryVisibility.state});addEventListener('pagehide',e=>{if(!e.persisted)coralBathymetryGroup.traverse(o=>o.geometry?.dispose());});}
+if(coralBathymetry){coralBathymetryVisibility=coralBathymetryModule.createCoralDeepVisibility(terrain,coralBathymetryGroup,coralBathymetry);if(testTrainerEnabled){document.documentElement.dataset.coralBathymetry=JSON.stringify({...coralBathymetryGroup.userData,boot:coralBathymetryBoot});window.__coralBathymetryQa=()=>({plan:coralBathymetry,group:coralBathymetryGroup,boot:coralBathymetryBoot,visibility:coralBathymetryVisibility.state});}addEventListener('pagehide',e=>{if(!e.persisted)coralBathymetryGroup.traverse(o=>o.geometry?.dispose());});}
 if(nativeValleyTerrain)nativeValleyTerrain.mount(scene,terrainMat);
 if(nativeLeckTerrain)nativeLeckTerrain.mount(scene,terrainMat);
 if(flandersCorridorTerrain)flandersCorridorTerrain.mount(scene,terrainMat);
