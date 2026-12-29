@@ -1,7 +1,7 @@
-const CACHE = 'icsa-shell-v492';
+const CACHE = 'icsa-shell-v493';
 const SHELL = [
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
-  '/assets/world-map-graph.js?v=52', '/assets/world-circuits.js?v=54', '/assets/world-time-trials.js?v=27',
+  '/assets/world-map-graph.js?v=54', '/assets/world-circuits.js?v=56', '/assets/world-time-trials.js?v=29',
   '/assets/route-catalogue-loader.mjs?v=2', '/assets/route-catalogue-worker.mjs?v=2',
   '/assets/swift-street-layout.mjs?v=1', '/assets/swift-street-layout.mjs?v=2', '/assets/swift-district-render.mjs?v=1', '/assets/swift-factory.mjs?v=1',
   '/assets/indoor-preparation.css?v=3',
@@ -40,7 +40,7 @@ const SHELL = [
   '/assets/scenic-loops/basalt.glb',
   '/assets/scenic-loops/sandrock.glb',
   '/assets/scenic-loops/torii.glb',
-  '/assets/route-library-data.mjs?v=18', '/assets/route-library.mjs?v=31',
+  '/assets/route-library-data.mjs?v=19', '/assets/route-library.mjs?v=32',
   '/assets/route-catalogue-loader.mjs?v=1', '/assets/route-catalogue-worker.mjs?v=1', '/assets/prepared-route-catalogue.mjs?v=1', '/assets/catalogue-eta.mjs?v=1', '/assets/route-eta-worker.mjs?v=1',
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
@@ -608,7 +608,7 @@ const SHELL = [
   '/assets/simulated-coast-sea-color.mjs?v=1',
   '/assets/world-mountain-terrain.js?v=9',
   '/assets/world-terrain-worker.js?v=4',
-  '/world-atlas.css?v=12',
+  '/world-atlas.css?v=13',
   '/assets/world-circuit-lap-hud.js?v=2',
   '/assets/world-lap-plan.mjs?v=1',
   '/assets/world-lap-plan.mjs?v=2',
@@ -768,8 +768,8 @@ const SHELL = [
   '/assets/world-mountain-catalogue.mjs?v=2',
   '/assets/simulated-route-catalogue.mjs?v=2',
   '/assets/simulated-routes.mjs?v=5',
-  '/assets/route-library.mjs?v=31',
-  '/assets/route-library-data.mjs?v=18',
+  '/assets/route-library.mjs?v=32',
+  '/assets/route-library-data.mjs?v=19',
   '/assets/time-trial-support.mjs?v=1',
   '/assets/route-library.css?v=14',
   '/assets/ride-weather-report.mjs',
@@ -799,8 +799,8 @@ const SHELL = [
 const CORE_SHELL = [
   '/index.html', '/ride.html', '/account.html', '/remote.html', '/manifest.webmanifest',
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=36', '/locales.json?v=43',
-  '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
-  '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=31', '/assets/route-library-data.mjs?v=18',
+  '/controls.css', '/world-atlas.css?v=13', '/assets/landing-primary.css?v=10',
+  '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=32', '/assets/route-library-data.mjs?v=19',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
   '/assets/prepared-route-catalogue.mjs?v=1', '/assets/route-catalogue-loader.mjs?v=1',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
@@ -836,7 +836,9 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs', '/assets/route-catalogue-worker.mjs', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') ||
+      (/^\/assets\/(?:landscape-objects|albula-runtime)\/[^/]+\.mjs$/.test(url.pathname)) ||
+      ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs', '/assets/route-catalogue-worker.mjs', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/ventoux-runtime/ride-scene.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));

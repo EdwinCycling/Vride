@@ -1,5 +1,5 @@
-import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=54';
-import { WORLD_MAP_GRAPH, VENTOUX_WORLD_TRIALS } from './world-map-graph.js?v=52';
+import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=56';
+import { WORLD_MAP_GRAPH, VENTOUX_WORLD_TRIALS, ALBULA_WORLD_TRIALS } from './world-map-graph.js?v=54';
 import { worldMountainTrials,withWorldMountainSlice } from './world-mountain-catalogue.mjs';
 export { withWorldMountainSlice };
 import { SCENIC_WORLD_POINTS } from './scenic-world-itineraries.mjs?v=2';
@@ -22,7 +22,7 @@ const BASE_WORLD_TIME_TRIALS = [
   { id: 'tt-remco-flanders-pienza', name: 'Flanders, Borderlands & Pienza', category: 'mountain', challengeTier: 'remco', terrainType: 'flanders-borderlands-pienza', start: 'tuesday-flanders-start', startLabel: 'Flanders start', finishLabel: 'Pienza finish', edges: ['tuesday-flanders-route', 'tuesday-flanders-close', '-tuesday-flanders-access', 'tuesday-flanders-to-border', 'flanders-ridge-to-border-start', 'tuesday-border-route', 'border-finish-to-pienza-low', 'border-pienza-common-tail', 'border-pienza-entry-south', 'pienza-close', 'pienza-route'] }
  ,...SCENIC_WORLD_POINTS
 ];
-export const WORLD_TIME_TRIALS=Object.freeze([...BASE_WORLD_TIME_TRIALS,...VENTOUX_WORLD_TRIALS,
+export const WORLD_TIME_TRIALS=Object.freeze([...BASE_WORLD_TIME_TRIALS,...VENTOUX_WORLD_TRIALS,...ALBULA_WORLD_TRIALS,
  ...worldMountainTrials(WORLD_MAP_GRAPH,[...WORLD_CIRCUITS,...BASE_WORLD_TIME_TRIALS])]);
 
 /** Translation source labels keyed by stable terrain IDs; route records keep only the IDs. */

@@ -40,7 +40,7 @@ for(const def of [...expeditionCircuits,WORLD_CIRCUITS.find(c=>c.id==='coast-sho
 });
 
 
-test('current launcher, catalogue and trial imports use the same graph revision and public cache',async()=>{const [sw,circuits,trials]=await Promise.all(['../sw.js','../assets/world-circuits.js','../assets/world-time-trials.js'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));for(const [file,revision] of [['world-map-graph.js',52],['world-circuits.js',54],['world-time-trials.js',27]]){const key=file+'?v='+revision;assert.ok(ride.includes(key)&&sw.includes('/assets/'+key));assert.ok(!ride.includes(file+'?v='+(revision-1)));}assert.ok(circuits.includes('world-map-graph.js?v=52'));assert.ok(trials.includes('world-map-graph.js?v=52')&&trials.includes('world-circuits.js?v=54'));});
+test('current launcher, catalogue and trial imports use the same graph revision and public cache',async()=>{const [sw,circuits,trials]=await Promise.all(['../sw.js','../assets/world-circuits.js','../assets/world-time-trials.js'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));for(const [file,revision] of [['world-map-graph.js',52],['world-circuits.js',54],['world-time-trials.js',27]]){const key=file+'?v='+revision;assert.ok(ride.includes(key)&&sw.includes('/assets/'+key));assert.ok(!ride.includes(file+'?v='+(revision-1)));}assert.ok(circuits.includes('world-map-graph.js?v=54'));assert.ok(trials.includes('world-map-graph.js?v=54')&&trials.includes('world-circuits.js?v=56'));});
 
 test('current expedition climate and apron dependencies share fresh public cache revisions',async()=>{
  const keys={'route-climate.mjs':4,'world-junctions.js':8,'expedition-floor.mjs':2,'fjord-scene.mjs':5,'jungle-scene.mjs':4,'expedition-scene.mjs':6,'ride-surface.js':20,'world-route-geometry.js':25,'world-cut-banks.js':10,'world-connector-detours.js':4,'expedition-routes.mjs':3,'world-map-graph.js':52,'world-circuits.js':54,'world-time-trials.js':27};
@@ -52,5 +52,5 @@ test('current expedition climate and apron dependencies share fresh public cache
 test('current paved gate movement and contact dependency pins use the same release shell',async()=>{
  const [runtime,records,circuits,cut,sw]=await Promise.all(['../assets/world-route-runtime.js','../assets/ride-climb-records.js','../assets/world-circuits.js','../assets/world-cut-banks.js','../sw.js'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));
  for(const [src,key] of [[runtime,'expedition-junction-trajectory.mjs?v=4'],[records,'world-route-runtime.js?v=37'],[circuits,'world-route-runtime.js?v=37'],[cut,'ride-surface.js?v=20']]){assert.ok(src.includes(key),key);assert.ok(sw.includes('/assets/'+key),key);}
- for(const key of ['world-route-runtime.js?v=37','ride-climb-records.js?v=14','ride-surface.js?v=20','world-cut-banks.js?v=10','world-circuits.js?v=54','world-time-trials.js?v=27'])assert.ok(ride.includes(key)&&sw.includes('/assets/'+key),key);
+ for(const key of ['world-route-runtime.js?v=37','ride-climb-records.js?v=14','ride-surface.js?v=20','world-cut-banks.js?v=10','world-circuits.js?v=56','world-time-trials.js?v=29'])assert.ok(ride.includes(key)&&sw.includes('/assets/'+key),key);
 });

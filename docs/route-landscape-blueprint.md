@@ -272,3 +272,7 @@ Genereer de index met node tools/ventoux/build_landscape_catalogue.mjs en contro
 - Laat trottoirbanden bij kruisingen in kleine doorsneden geleidelijk naar het wegdek zakken. Controleer beide rijrichtingen en de aansluiting op de verharding.
 - Bouw op kale kalksteen doorlopende, lage gesteentebanken op het gemeten terrein. Laat de randen in de bodem verdwijnen en plaats losse stenen in groepen, uitgelijnd met de helling. Houd gemeten rijhoogtes intact en laat extra reliëf bij de weg uitdoven.
 - Controleer bos, splitsingen en maanlandschap met echte WebGL-beelden. Kijk ook naar middellange en verre afstand, contactschaduw, herhaling, tegelranden en prestaties. Een visuele score vereist beoordeling tijdens het rijden.
+
+### Albulapas
+
+De uitwerking van Surava via de Albulapas naar La Punt-Chamues-ch en terug staat in [de Albulapas-studie](albula-study.md). De studie vermeldt de bronnen, bewegende trein, controles en resterende beeldbeoordeling.

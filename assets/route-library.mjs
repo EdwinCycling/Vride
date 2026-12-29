@@ -1,6 +1,6 @@
 import {resolveSimulatedContinuation,PRECOMPOSED_LABEL} from './simulated-continuations.mjs?v=1';
 import {betaRouteGroups,mountBetaPreview} from './beta-route-preview.mjs';
-import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS,SPECIAL_HIGHLIGHTS} from './route-library-data.mjs?v=18';
+import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS,SPECIAL_HIGHLIGHTS} from './route-library-data.mjs?v=19';
 import {catalogueKindOf,landscapeAssessment,landscapeStars} from './route-landscape-rating.mjs';
 import {ROUTE_COUNTRIES,routeFlagMarkup} from './route-countries.mjs?v=5';
 import {quickPacerMarkup,readQuickPacers,changeQuickPacers} from './quick-pacers.mjs?v=1';
@@ -204,6 +204,7 @@ function cardArt(route){
 }
 const VERIFIED_VRIDE_PREVIEWS=Object.freeze(Object.create(null));
 const collectionIcons={
+ albulapas:'M2 23l8-14 6 8 6-13 8 19 M3 26h26',
  'dutch-coast':'M2 12c3-4 5-4 8 0s5 4 8 0 5-4 8 0 M2 18c3-4 5-4 8 0s5 4 8 0 5-4 8 0',
  alps:'M2 22L10 8l5 8 7-13 9 19 M18 10l4 4 4-4',
  'off-road':'M3 23L14 12l5 4 9-11 M4 17l3 3 M12 9l4 5 M22 7l4 5',
@@ -299,7 +300,7 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
  }
  function showDetail(id,{focus=true,restore=null}={}){
   const base=routes.find(item=>item.id===id);if(!base)return;closePreview();
-  if(current?.id!==base.id){rideSetup={};quickSetup={};quickOpen=false;}
+  if(current?.id!==base.id){rideSetup=base.defaultRoundGoal?{roundGoalEnabled:true,roundGoal:base.defaultRoundGoal,afterGoal:'stop'}:{};quickSetup={};quickOpen=false;}
   if(restore){rideSetup=restoreRouteRideOptions(base,routes,restore);quickSetup={};quickOpen=true;}
   current=base;
   const r=activeQuickRoute(base);
@@ -321,6 +322,7 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
   }
   detail.insertAdjacentHTML('beforeend','<details class="rl-panel rl-provenance"><summary>Route-informatie / bron</summary><p>'+escape(routeProvenance(r,window.ICSA_I18N?.language))+'</p></details>');
   if(['time-trial','world-mountain'].includes(r.originKey)&&r.startLabel&&r.finishLabel)detail.insertAdjacentHTML('beforeend','<section class="rl-panel"><h4>Van A naar B</h4><p>'+escape(r.startLabel)+' → '+escape(r.finishLabel)+'</p><p>De route eindigt bij de finish.</p></section>');
+  if(r.viewMode==='train')detail.insertAdjacentHTML('beforeend','<section class="rl-panel"><h4>Uitzicht uit de trein</h4><p>Je trapt met je eigen fietssnelheid. De camera kijkt vanuit de cabine over het spoor en de weerstand volgt de spoorhelling.</p></section>');
   if(r.sourceIds?.length>1){const parts=r.sourceIds.map(id=>routes.find(x=>x.originKey==='simulated-route'&&x.sourceId===id&&!x.sourceIds));if(parts.every(Boolean))detail.insertAdjacentHTML('beforeend','<section class="rl-panel"><h4>Onderdelen van deze combinatie</h4><div class="rl-beta-actions">'+parts.map(p=>'<button type="button" class="rl-minor" data-rl-route="'+escape(p.id)+'">'+escape(p.name)+'</button>').join('')+'</div></section>');}
   if(isSwiftRoute(r.id))detail.insertAdjacentHTML('afterbegin','<p class="rl-plan-note"><strong>Swift landscapes · Pelotonrit</strong> · Standaard met peloton. Je kunt dit uitschakelen bij Snel instellen. Losse pacers rijden alleen mee als het peloton uit staat.</p>');
   if(focus){browse.scrollTop=0;detail.querySelector('h3').focus();}

@@ -20,12 +20,13 @@ const isCoast=r=>DUTCH_COAST.has(r.id)||r.betaPackage==='coast'||r.region==='Ned
 const isSella=r=>r.betaPackage==='sellaronda'||r.region==='Dolomieten'&&/sella|gardena|pordoi|campolongo/i.test(r.id??'');
 const isFrance=r=>r.betaPackage==='france'||r.region==='Franse Alpen';
 const isMarmotte=r=>isFrance(r)&&/marmotte/i.test(r.id??'');
-const specialId=/(?:windy|windkloof|coral-passage|emerald-canopy|fjord-frost|mountain-death|track-one|track-loop|sahara|pine-mtb|pine-hollow|papendal)/i;
-export const SPECIAL_HIGHLIGHTS=Object.freeze(['windy-ride','coral-passage','emerald-canopy','fjord-frost','mountain-of-death','track-one','sahara','pine-mtb']);
+const specialId=/(?:albula|windy|windkloof|coral-passage|emerald-canopy|fjord-frost|mountain-death|track-one|track-loop|sahara|pine-mtb|pine-hollow|papendal)/i;
+export const SPECIAL_HIGHLIGHTS=Object.freeze(['albula-surava-la-punt-return','tt-albula-trein-heen','windy-ride','coral-passage','emerald-canopy','fjord-frost','mountain-of-death','track-one','sahara','pine-mtb']);
 export const isSpecialRoute=r=>specialId.test(r.id??'')||/windkloof|onderwater|underwater|coral passage|emerald canopy|fjord frost|mountain of death|atletiekbaan|papendal/i.test(r.name??'');
 const isWorldRound=r=>r.originKey==='world-circuit'&&['circuit','collection'].includes(r.type)&&
  !isCoast(r)&&!isSella(r)&&!isFrance(r);
 export const ROUTE_COLLECTIONS=Object.freeze([
+ {id:'albulapas',name:'Albulapas',matches:r=>/albula/i.test(r.id??'')},
  {id:'landscape-loops',name:'Swift landscapes',matches:r=>/^scenic(?:loop|pair)-/.test(r.id??'')},
  {id:'dutch-coast',name:'Nederlandse kuststrook',matches:isCoast},
  {id:'sellaronda',name:'Sellaronda',matches:isSella},
@@ -133,7 +134,7 @@ export function worldLibraryRoutes({graph,definitions,compile,summarize,translat
    const ordered=l.reverse?[...sections].reverse():sections;
    return ordered.map(([lengthMeters,mask])=>({lengthMeters,features:landscapeBits.filter((_,i)=>mask&(1<<i))}));
   });
-  return [seriesRoute({id:route.id,name:route.id==='track-one'?'Papendal · atletiekbaan':translate(route.name??route.id),description:route.id==='track-one'?'Virtuele ode aan Papendal in Nederland; één kilometer per ronde. Geen exacte weergave van de echte atletiekbaan.':route.description?translate(route.description):'',region:route.region??'Tidefold',countryCodes:route.countryCodes??worldRouteCountries(legs),geographicSource:route.geographicSource,distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:mountain?'world-mountain':timed?'time-trial':'world-circuit',type,catalogueKind:route.catalogueKind,timeTrial:mountain,timeTrialCategory:timed||mountain?route.category:null,timeTrialTier:timed||mountain?route.challengeTier??null:null, startLabel:route.startLabel,finishLabel:route.finishLabel,source:route.source??'Wereldkaart',surface:summary.surface,climbs,map,landscapeLegs,durationPerLap:!timed&&!mountain},position)];
+  return [seriesRoute({id:route.id,name:route.id==='track-one'?'Papendal · atletiekbaan':translate(route.name??route.id),description:route.id==='track-one'?'Virtuele ode aan Papendal in Nederland; één kilometer per ronde. Geen exacte weergave van de echte atletiekbaan.':route.description?translate(route.description):'',region:route.region??'Tidefold',countryCodes:route.countryCodes??worldRouteCountries(legs),geographicSource:route.geographicSource,distanceMeters:route.distanceMeters,ascentMeters:summary.ascentMeters,originKey:mountain?'world-mountain':timed?'time-trial':'world-circuit',type,catalogueKind:route.catalogueKind,viewMode:route.viewMode,defaultRoundGoal:route.defaultRoundGoal,timeTrial:mountain,timeTrialCategory:timed||mountain?route.category:null,timeTrialTier:timed||mountain?route.challengeTier??null:null, startLabel:route.startLabel,finishLabel:route.finishLabel,source:route.source??'Wereldkaart',surface:summary.surface,climbs,map,landscapeLegs,durationPerLap:!timed&&!mountain},position)];
  });
 }
 export function standaloneLibraryRoute({id,name,description,distanceMeters,road,region,surface='road',source='Losse rit',sampleElevation}){
