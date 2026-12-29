@@ -4946,7 +4946,7 @@ if(sellaNearCutDatumModule){const toRows=(points,stations)=>points.map((p,i)=>({
 if(lowerPordoiCandidate){for(const c of lowerPordoiCandidate.terrain.cells.values())if([simulatedSellaRidge,simulatedSellaRoadside,simulatedSellaEastFlank,simulatedSellaNearCutDatum].some(p=>p?.contains(c.i,c.j)))throw Error('Lower Pordoi source owner overlap');}
 const duneReliefModule=duneCover?await import('./assets/simulated-dune-relief.mjs?v=1'):null;
 if(duneReliefModule)simulatedDuneRelief=duneReliefModule.planSimulatedDuneRelief({cover:duneCover,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex});
-const coastSourceDuneModule=SIM_COAST&&coastHabitat&&(!testTrainerEnabled||localTestParams?.get('qaCoastSourceDune')!=='off')?await import('./assets/simulated-coast-dune-relief.mjs?v=1'):null;
+const coastSourceDuneModule=SIM_COAST&&coastHabitat&&(!testTrainerEnabled||localTestParams?.get('qaCoastSourceDune')!=='off')?await import('./assets/simulated-coast-dune-relief.mjs?v=2'):null;
 const coastNearDuneModule=coastSourceDuneModule&&(!testTrainerEnabled||localTestParams?.get('qaCoastNearDune')!=='off')?await import('./assets/simulated-coast-near-dune.mjs?v=2'):null;
 const coastDuneSource=coastSourceDuneModule?.createCoastDuneResidual(real.terrainOriginEPSG28992)??null;
 if(coastSourceDuneModule)coastSourceDuneRelief=coastSourceDuneModule.planCoastSourceDuneRelief({source:coastDuneSource,habitat:coastHabitat,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex,existingRelief:simulatedDuneRelief,points:P});
