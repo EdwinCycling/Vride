@@ -350,3 +350,9 @@ en [Infoclimat over de meetinstallatie](https://www.meteo-ventoux.fr/infoclimat)
 gebruikt als context. De rood-witte behuizing en de plaats van de kleine
 instrumenten zijn in het model benaderd. De totale hoogte volgt de eerder
 gebruikte maat van 69 meter. Controleer de schaal opnieuw bij nieuwe metingen.
+
+## Herkenningspunten en klimborden
+
+Leg voor een herkenningspunt de bron, coördinaten, projectie, geschatte oriëntatie en voetafdruk vast. Gebruik waar mogelijk een gemapte locatie en veranker sokkel, trappen en andere onderdelen aan het gerenderde terrein. Test de zichtbaarheid vanuit beide rijrichtingen. Bewaar nieuwe modellen in de gedeelde objectbibliotheek.
+
+Houd gedocumenteerde fysieke borden gescheiden van aanvullende virtuele klimborden. Bereken voor virtuele borden afstand en helling uit hetzelfde rijprofiel als de fietsengine. Plaats ze buiten de rijbaan, vermijd dubbele borden op gedeelde trajecten en controleer de leesbaarheid tijdens het rijden. Leg referentiefoto's en hun licenties vast en vermeld onzekerheden over positie en opschrift.
