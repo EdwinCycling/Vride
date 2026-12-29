@@ -13549,7 +13549,10 @@ function selectedRideSearch() {
     const circuit = WORLD_CIRCUITS.find(route => route.id === setup.routeId);
     const params = new URLSearchParams({ course: 'world', start: (hillGateCatalogueActive&&setup.startId?setup.startId:circuit?.start) || setup.startId || 'coast-start', direction: circuit ? 'forward' : setup.direction || 'forward' });
     if (circuit) params.set('route', circuit.id);
-    const raceEnabled = setup.race?.enabled === true && !!circuit && isWorldRoadCircuit(worldMapUi?.WORLD_MAP_GRAPH || WORLD_MAP_MODULE?.WORLD_MAP_GRAPH, circuit);
+    // Prepared selection already checked the revised graph. The ride boot
+    // revalidates the requested race against its actual physical graph.
+    const raceEligible=hillGateCatalogueActive?((libraryRows??libraryProgressRows??[]).find(r=>r.id===setup.routeId)?.rideOptions?.canUsePeloton??true):isWorldRoadCircuit(worldMapUi?.WORLD_MAP_GRAPH || WORLD_MAP_MODULE?.WORLD_MAP_GRAPH, circuit);
+    const raceEnabled = setup.race?.enabled === true && !!circuit && raceEligible;
     params.set('race', raceEnabled ? '1' : '0');
     params.set('raceDifficulty', ['below', 'around', 'above'].includes(setup.race?.difficulty) ? setup.race.difficulty : 'around');
     return keepLocalTestTrainer(`?${params}`);
