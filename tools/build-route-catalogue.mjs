@@ -19,7 +19,8 @@ try {
  await buildExtraCatalogue(send);
  const dir=path.join(root,'assets','route-catalogue');
  await fs.mkdir(dir,{recursive:true});
- const manifest={schema:'vride.route-catalogue.v1',sections:{}};
+ const {HILL_GATE_PUBLIC_REVISION}=await import(pathToFileURL(path.join(root,'assets/hill-gate-graph-provider.mjs')));
+ const manifest={schema:'vride.route-catalogue.v1',worldRevision:HILL_GATE_PUBLIC_REVISION,sections:{}};
  for(const [section,rows] of Object.entries(sections)){
   if(!rows.length)throw Error('Empty catalogue section '+section);
   if(section!=='beta')for(const row of rows)Object.assign(row,estimateRouteSummary(row,{}));

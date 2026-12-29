@@ -132,7 +132,7 @@ export function createWorldRouteRuntime({
   }
   if (direction !== 'forward' && direction !== 'reverse') throw new Error('direction must be "forward" or "reverse"');
 
-  if(graph.hillGateRoundabout&&startNodeId==='hill-gate')startNodeId=graph.hillGateRoundabout.freeStart;
+  if(graph.hillGateRoundabout&&!itinerary&&(startNodeId==='hill-gate'||startNodeId===graph.hillGateRoundabout.freeStart)){startNodeId=direction==='reverse'?graph.hillGateRoundabout.arms['stelvio-gate-to-hill'].exitId:graph.hillGateRoundabout.freeStart;direction='forward';}
   const nodes = new Map();
   for (const node of graph.nodes) {
     if (!node?.id || nodes.has(node.id)) throw new Error(`Node ids must be present and unique: "${node?.id ?? ''}"`);
