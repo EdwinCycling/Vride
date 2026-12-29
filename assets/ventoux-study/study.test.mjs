@@ -155,3 +155,42 @@ test('free rides respect one-way roads and stop at a dead end',()=>{
   assert.equal(ride.advance(20).state.finished,true);
   assert.throws(()=>createWorldRouteRuntime({graph,startNodeId:'b'}),/permitted road/);
 });
+
+import {worldLibraryRoutes,filterLibraryRoutes} from '../route-library-data.mjs';
+import {summarizeWorldCircuit} from '../world-route-comparison.js';
+test('Ventoux climbs and descents are searchable in France with measured climb categories',()=>{
+  const rows=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:VENTOUX_WORLD_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
+  assert.equal(rows.length,6);
+  assert.equal(filterLibraryRoutes(rows,{q:'Mont Ventoux',country:'FR'}).length,6);
+  assert.equal(filterLibraryRoutes(rows,{view:'climb'}).length,3);
+  assert.equal(filterLibraryRoutes(rows,{view:'descent'}).length,3);
+  for(const row of rows.filter(r=>r.type==='climb')){
+    assert.equal(row.climbs.length,1,row.id);assert.equal(row.climbs[0].category,'HC');
+    assert.equal(row.climbs[0].end,row.distanceMeters);assert.equal(row.climbs[0].categoryStatus,'source-derived');
+  }
+});
+
+test('Ventoux loops retain each categorized climb at its own station',()=>{
+  const rows=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:VENTOUX_WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit});
+  assert.equal(filterLibraryRoutes(rows,{q:'Mont Ventoux',country:'FR'}).length,5);
+  const triple=rows.find(r=>r.id==='ventoux-three-summits');
+  assert.equal(triple.climbs.length,3);
+  for(const [i,c] of triple.climbs.entries()){
+    assert.equal(c.category,'HC');assert.ok(c.end>c.start&&c.end<=triple.distanceMeters+.1);
+    if(i)assert.ok(c.start>=triple.climbs[i-1].end);
+  }
+});
+
+import {landscapeAssessment} from '../route-landscape-rating.mjs';
+import {routeEditorial,routeProvenance} from '../route-editorial.mjs';
+import {routeFlagMarkup} from '../route-countries.mjs';
+test('Ventoux catalogue uses mapped landscape sections and explains their provenance',()=>{
+  const rows=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:VENTOUX_WORLD_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
+  for(const r of rows){
+    const total=r.landscapeLegs.reduce((n,l)=>n+l.lengthMeters,0),a=landscapeAssessment(r);
+    assert.ok(Math.abs(total-r.distanceMeters)<.1,r.id);assert.ok(a.stars>=1&&a.stars<=5,r.id);
+    assert.ok(a.features.includes('bos')&&a.features.includes('hooggebergte en rots'),r.id);
+    assert.ok(!routeFlagMarkup(r).includes('inspiratie'));assert.match(routeProvenance(r),/IGN LiDAR HD/);
+    assert.match(routeEditorial(r),/ook als tijdrit/);assert.doesNotMatch(routeEditorial(r),/Een tijdrit van start tot finish/);
+  }
+});

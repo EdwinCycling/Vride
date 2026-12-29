@@ -44,7 +44,7 @@ test('the current published circuit and time-trial catalogue preserves the verif
   const r=createWorldRouteRuntime({graph:runtimeGraph,startNodeId:c.start,itinerary:c.legs,finite:c.type==='time-trial'});let m=0;
   for(let i=0;i<c.legs.length-1;i++){const l=c.legs[i];m+=l.routeLengthMeters??edgeMap.get(l.edgeId).lengthMeters;if(r.sampleSurfaceAt(m).hillTurn)scopes.push([c.id,m,l.edgeId,c.legs[i+1].edgeId]);}
  }
- assert.deepEqual(scopes.map(v=>v[0]).sort(),['all-climbs','scenic-wind-pine-stelvio','scenic-wind-pine-stelvio-return','tt-mountain-combo-4pkaf6','tt-mountain-combo-mw6006','tt-scenic-greenfell-stelvio','tt-scenic-greenfell-stelvio-return','ultimate']);
+ assert.deepEqual(scopes.map(v=>v[0]).sort(),['all-climbs','fjord-frost-stelvio','scenic-wind-pine-stelvio','scenic-wind-pine-stelvio-return','tt-mountain-combo-4pkaf6','tt-mountain-combo-mw6006','tt-scenic-greenfell-stelvio','tt-scenic-greenfell-stelvio-return','ultimate']);
  assert.ok(scopes.every(v=>[v[2],v[3]].sort().join('|')===['greenfell-descent','stelvio-gate-to-hill'].sort().join('|')),JSON.stringify(scopes));
  const tt=compileAllWorldTimeTrials(graph).find(c=>c.id==='tt-coast-to-stelvio');
  assert.ok(tt);const t=createWorldRouteRuntime({graph,startNodeId:tt.start,itinerary:tt.legs,finite:true});assert.equal(t.sampleSurfaceAt(16900).hillTurn,undefined);

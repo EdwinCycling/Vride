@@ -1,5 +1,22 @@
 # Vride blauwdruk voor echte routes en landschappen
 
+## Startlijst voor een nieuwe route
+
+Gebruik deze volgorde bij een volgende berg, kust of stad. De hoofdstukken hieronder bevatten de uitwerking.
+
+| Stap | Leg vast of lever op |
+| --- | --- |
+| 1. Gebied kiezen | Routenaam, land, regio, start en finish, gewenste rijrichtingen, klimmen en combinaties. Maak een kaart van de wegcorridor en zichtsectoren. |
+| 2. Bronnen toetsen | Beschikbare hoogte-, weg-, gebouw-, landgebruik- en beelddata met URL, licentie, datum, resolutie, hoogtereferentie en dekking. Markeer ontbrekende gegevens. |
+| 3. Hoogte ophalen | Maak een tegelplan en download hervatbaar in kleine batches. Controleer hashes, projectie, dekking en tegelranden. Bewaar gemeten en afgevlakt rijprofiel apart. |
+| 4. Wegen bouwen | Maak gerichte wegdelen en knooppunten, controleer bochten, kruisingen, hellingen en toegangsregels. Bereken klimcategorieën uit het rijprofiel. |
+| 5. Landschap bouwen | Gebruik terrein, orthofoto's en passende Vride-modellen voor flora en fauna. Controleer gevels, herkenningspunten, rotsen en de horizon. Label schattingen. |
+| 6. Vride aansluiten | Koppel routebibliotheek, landfilter, klimdetails en wereldgraaf via stabiele route-ID’s. Controleer aansluitingen en rijrichtingen. Markeer ontworpen verbindingen. |
+| 7. Controleren | Test beide richtingen, lussen, trainer, wind en bochten. Leg beelden van bos, splitsing, bebouwing, open terrein en finish vast. Meet laadtijd en prestaties. |
+| 8. Vrijgeven | Controleer bronrechten, publieke build, manifest en ontbrekende tegels. Leg beeldscore, beperkingen, tests, commit en versie vast. Integreer op de actuele `main` volgens de afspraken in `AGENTS.md`. |
+
+De scripts in `tools/ventoux` en de bestanden in `assets/ventoux-study` zijn voorbeelden voor die regio. Controleer bij een nieuwe route de invoer, projectie, bronnen en uitvoerpaden en pas de scripts waar nodig aan. De [Ventoux-studie](ventoux-study.md) bevat de concrete opdrachten. Een nieuwe regio is nog geen automatische eenstapsimport.
+
 ## Tegels afzonderlijk laden
 
 Gebruik voor grote vegetatiebestanden een kleine index en laad alleen de
@@ -28,14 +45,9 @@ onderdelen uit foto of meetgegevens komen en welke zijn geïnterpreteerd.
 
 ## Doel
 
-De Ventoux-uitwerking is een proef op de afzonderlijke
-[`feature/ventoux-lidar-candidate-20261228`](https://github.com/EdwinCycling/Vride/tree/feature/ventoux-lidar-candidate-20261228).
-De technische tests slagen. De voorlopige beeldbeoordeling is 6/10, onder de
-afgesproken vrijgavegrens van 7. Zie de [studie](ventoux-study.md) voor de
-waarnemingen en de resterende verbeteringen. De routecode wordt pas na een
-nieuwe beeldcontrole geïntegreerd.
+Deze werkwijze geldt voor nieuwe bergen, kustwegen, steden en gecombineerde routes. Mont Ventoux is de eerste uitgewerkte toepassing en staat sinds versie `1.20261229.10` op `main`. Zie de [studie](ventoux-study.md) voor de bronnen, controles en resterende beperkingen. De beeldscore 9/10 vraagt nog beoordeling tijdens een volledige rit op de eigen hardware.
 
-Deze werkwijze geldt voor nieuwe bergen, kustwegen, steden en gecombineerde routes. Mont Ventoux is de eerste uitgewerkte toepassing. De gewenste beleving is een herkenbare, vloeiende 3D-rit met het detailniveau dat Edwin aan Panoroad ontleent. De vrijgavegrens van 7 is een menselijke beeldbeoordeling met technische controles. Het streefbeeld is 10. De referentie is [Panoroad](https://bikecontrol.app/blog/bikecontrol-8-4-panoroad-own-terrain/). Gebruik geen beschermde modellen, texturen of beelden van die toepassing.
+De gewenste beleving is een herkenbare, vloeiende 3D-rit met het detailniveau dat Edwin aan Panoroad ontleent. De vrijgavegrens van 7 is een menselijke beeldbeoordeling met technische controles. Het streefbeeld is 10. De referentie is [Panoroad](https://bikecontrol.app/blog/bikecontrol-8-4-panoroad-own-terrain/). Gebruik geen beschermde modellen, texturen of beelden van die toepassing.
 
 ## 1. Gebied en selectie
 
@@ -241,3 +253,22 @@ Bij herkenningspunten krijgen kerkzijgevels waar zichtbaar rondboogvensters. Pla
 - Maak bosranden met verspreide varens en gras, open bermen met gebogen grassprieten en kruiden en de kale top met spaarzame lage kussens. Laat steile rots en het hoogste puin grotendeels kaal. Laat rotsen met de helling meelopen en varieer de grootte.
 - Gebruik dieren alleen waar het habitat past. Buidende of zwevende vogels volgen een rustige baan boven het terrein. Een haas blijft dicht bij zijn grondanker en wordt opnieuw op de hoogte gezet. De aanwezigheid van individuele dieren is een ontwerpkeuze.
 - Bouw beeldcontroles op vaste punten in het bos, bij een splitsing, bij een herkenningspunt, in het kale topgebied en bij de finish. Noteer standpunt, rijrichting, geladen tegels en herkomst. Controleer ook een volledige rit in beide richtingen. Een score 9 vraagt een beoordeling op echte hardware en voldoende representatieve standpunten.
+
+### Selectie van de losse Ventoux-trajecten
+
+De drie beklimmingen en drie afdalingen zijn afzonderlijk te vinden met de zoekterm Mont Ventoux of het land Frankrijk. Kies Klimmen of Afdalingen voor de gewone rit. Tijdmeting kan apart worden aangezet. De categorie in de klimdetails volgt de Vride-berekening op basis van afstand en hoogteverschil uit het IGN-profiel. Dit is geen officiële wedstrijdcategorie. In combinatieroutes krijgt elk volledig klimtraject een eigen segment met begin- en eindafstand.
+
+### Landschap in de routebibliotheek
+
+De landschapsindex gebruikt OSM-vlakken en herkenningspunten binnen 120 m van de weg. Elke sectie van maximaal 200 m krijgt kenmerken voor bos, reliëf, rots, open land, bebouwing en erfgoed. Het lokale IGN-profiel levert de hellingsindicatie. De index schat het zichtbare landschap en is geen veldmeting of score voor beeldkwaliteit. Ontbrekende dekking blijft leeg.
+
+Genereer de index met node tools/ventoux/build_landscape_catalogue.mjs en controleer wijzigingen met dezelfde opdracht plus --check. De route-informatie vermeldt de bronnen en de ontworpen wereldverbinding.
+
+## Natuurlijke oppervlakken en vegetatie
+
+- Gebruik de bestaande Vride-bibliotheek met 16 boomsoorten, 9 struiken en 5 grassoorten. Kies soorten per habitat en hoogte. Laat vocht en standplaats in samenhangende groepen variëren. De bibliotheek bevat ook soorten die lokaal niet passend zijn.
+- Gebruik dicht bij de rijder de volledige botanische modellen. Gebruik op grotere afstand vereenvoudigde blad- en takmodellen met dezelfde positie, hoogte en oriëntatie. Controleer de overgang en het aantal driehoeken tijdens het rijden.
+- Gebruik LiDAR-kroonhoogtes als plaatsingshulp. Soort, kroonvorm en ondergroei blijven interpretaties. Houd wegen, gebouwen en open terrein vrij.
+- Laat trottoirbanden bij kruisingen in kleine doorsneden geleidelijk naar het wegdek zakken. Controleer beide rijrichtingen en de aansluiting op de verharding.
+- Bouw op kale kalksteen doorlopende, lage gesteentebanken op het gemeten terrein. Laat de randen in de bodem verdwijnen en plaats losse stenen in groepen, uitgelijnd met de helling. Houd gemeten rijhoogtes intact en laat extra reliëf bij de weg uitdoven.
+- Controleer bos, splitsingen en maanlandschap met echte WebGL-beelden. Kijk ook naar middellange en verre afstand, contactschaduw, herhaling, tegelranden en prestaties. Een visuele score vereist beoordeling tijdens het rijden.
