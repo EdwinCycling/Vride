@@ -1,6 +1,7 @@
 import {azureShoreRailAllowed} from './azure-rail-clearance.mjs?v=1';
 import {applyScenicSurface} from './scenic-landforms.mjs?v=7';
 import {swiftStreetSection,swiftStreetBranches,swiftWalkOpen} from './swift-street-layout.mjs?v=1';
+import {crownForkWalkQuads,crownForkWalkActorAllowed} from './crown-fork-sidewalk.mjs?v=1';
 const clamp=x=>Math.max(0,Math.min(1,x));
 // Small, surface-aligned road details are streamed with the rider. The same
 // contact sampler used by the bicycle owns the paint and kerb elevations.
@@ -50,6 +51,8 @@ export function mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture
      const a=at(m),b=at(next);if(!a||!b)continue;
      const section=swiftStreetSection(c.edge.id,mid,side),inner=side*section.inner,outer=side*section.outer;
      const tone=[0x777b80,0x86847d,0x747a7c,0x8b8981][(block+(side>0?1:0))%4];
+     const taper=crownForkWalkQuads({id:c.edge.id,length:c.edge.lengthMeters,side,m,next,section,a,b,walkOpen});
+     if(taper){for(const q of taper){quad(...q.top,tone);quad(...q.face,0xb2b1a9);}continue;}
      quad(offset(a,inner,.16),offset(a,outer,.16),offset(b,outer,.16),offset(b,inner,.16),tone);
      quad(offset(a,inner,-.04),offset(a,inner,.16),offset(b,inner,.16),offset(b,inner,-.04),0xb2b1a9);
      // Expansion joints in the paving.
@@ -60,6 +63,7 @@ export function mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture
    for(let m=Math.ceil((lo+8)/38)*38;m+2<hi;m+=38){const p=at(m);if(!p)continue;
     for(const side of [-1,1]){
      if(!swiftWalkOpen(c.edge.id,m,side,c.edge.lengthMeters)||!walkOpen(c.edge.id,m,side))continue;
+     if(!crownForkWalkActorAllowed(c.edge.id,c.edge.lengthMeters,side,m,walkOpen))continue;
      const section=swiftStreetSection(c.edge.id,m,side),foot=offset(p,side*(section.outer-.2),.18),top=[foot[0],foot[1]+5.5,foot[2]],arm=[top[0]+p.tz*side*1.35,top[1]+.20,top[2]-p.tx*side*1.35];
      part('pole',foot,top,.16,.16,0x535b65);part('box',top,arm,.14,.14,0x69727c);
      part('light',[arm[0]-.38*p.tx,arm[1],arm[2]-.38*p.tz],[arm[0]+.38*p.tx,arm[1],arm[2]+.38*p.tz],.15,.22,neon?(side<0?0x36dcff:0xff4cab):0xffd49a);
