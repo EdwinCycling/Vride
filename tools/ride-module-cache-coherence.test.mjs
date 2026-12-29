@@ -51,7 +51,7 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'scenic-loop-scenery.mjs?v=14':['ride.html'],
     'scenic-foreground.mjs?v=3':['ride.html','assets/scenic-loop-scenery.mjs'],
     'scenery-density.mjs?v=2':['ride.html'],
-    'hill-gate-scenery.mjs?v=1':['ride.html'],
+    'hill-gate-scenery.mjs?v=2':['ride.html'],
     'scenic-landforms.mjs?v=8':['assets/scenic-loop-scenery.mjs','assets/scenic-road-details.mjs','assets/swift-district-render.mjs'],
     'scenic-road-details.mjs?v=12':['assets/scenic-loop-scenery.mjs'],
     'crown-fork-sidewalk.mjs?v=1':['assets/scenic-loop-scenery.mjs','assets/scenic-road-details.mjs'],

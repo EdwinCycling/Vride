@@ -2925,7 +2925,7 @@ async function hillGateCatalogueGraph(raw){if(!hillGateCatalogueActive)return ra
 const hillGateGroundModule=hillGateQA?await import('./assets/hill-gate-ground.mjs?v=1'):null;
 const hillGateWayfindingModule=hillGateQA?await import('./assets/hill-gate-wayfinding.mjs?v=1'):null;
 const hillGateSceneryEnabled=hillGateQA&&localTestParams?.get('qaHillGateMeadow')!=='off';
-const hillGateSceneryModule=hillGateSceneryEnabled?await import('./assets/hill-gate-scenery.mjs?v=1'):null;
+const hillGateSceneryModule=hillGateSceneryEnabled?await import('./assets/hill-gate-scenery.mjs?v=2'):null;
 const hillGatePlantLibrary=hillGateSceneryEnabled?await import('./assets/scenic-foreground.mjs?v=3'):null;
 const hillGateClimbModule=hillGateQA?await import('./assets/hill-gate-climb-group.mjs?v=1'):null;
 let hillGateWayfinding=null;
@@ -8329,12 +8329,12 @@ reportBootProgress('trees', 84, 'Planting trees');
   }
   if(hillGateSceneryModule&&hillGateGround&&hillGateWayfinding&&hillGatePlantLibrary){
     const occupied=[...sharedLandscapeOccupancy,...settlementFootprints,...worldHabitatPlacements,...spots.map(p=>({x:p[0],z:p[2],radius:p[3]*2.5})),...worldShrubs.filter(p=>!p[5]).map(p=>({x:p[0],z:p[2],radius:p[3]*1.3})),...worldRocks.filter(p=>!p[6]).map(p=>({x:p[0],z:p[2],radius:p[3]*1.4})),...worldFlowers.filter(p=>!p[5]).map(p=>({x:p[0],z:p[2],radius:p[3]*.35}))];
-    const meadow=hillGateSceneryModule.planHillGateMeadow(worldRouteGraph,{ground:hillGateGround.heightAt,near:nearRoad,cover:hillGateWayfinding.cover,occupied});
+    const meadow=hillGateSceneryModule.planHillGateMeadow(worldRouteGraph,{ground:hillGateGround.heightAt,near:nearRoad,cover:hillGateWayfinding.cover,occupied,edgeDrifts:localTestParams?.get('qaHillGateMeadow')!=='base'});
     if(meadow?.items.length){const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1});
-      for(const kind of ['grass','flower']){const items=meadow.items.filter(p=>p.kind===kind);if(!items.length)continue;
+      for(const kind of ['grass','drygrass','flower']){const items=meadow.items.filter(p=>p.kind===kind);if(!items.length)continue;
         const geometry=hillGatePlantLibrary.plantGeometry(THREE,kind);geometry.computeBoundingBox();const top=geometry.boundingBox.max.y;
         const m=new THREE.InstancedMesh(geometry,material,items.length);m.name='Hill Gate meadow '+kind;m.userData.hillGateMeadow=items;
-        items.forEach((p,i)=>{const s=Math.min(p.scale,.42/Math.max(.01,top));q.setFromAxisAngle(up,p.yaw);m.setMatrixAt(i,m4.compose(ps.set(p.x,p.y-.008,p.z),q,sc.set(p.scale,s,p.scale)));});
+        items.forEach((p,i)=>{const s=Math.min(p.scale,(p.maxHeight??.42)/Math.max(.01,top));q.setFromAxisAngle(up,p.yaw);m.setMatrixAt(i,m4.compose(ps.set(p.x,p.y-.008,p.z),q,sc.set(p.scale,s,p.scale)));});
         m.receiveShadow=true;m.computeBoundingSphere();scene.add(m);sceneryLodTargets.push({mesh:m,maxCount:items.length,kind:'scenery'});
       }sharedLandscapeOccupancy.push(...meadow.items);
     }
