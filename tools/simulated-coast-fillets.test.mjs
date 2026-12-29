@@ -9,7 +9,7 @@ test('current coast geometry, original seed and Codex near scenery share runtime
  assert.match(ride,/SIM_COAST\?await import\('\.\/assets\/simulated-coast-fillets\.mjs\?v=4'\):null/);
  assert.match(ride,/mountSimulatedScenery\(THREE,mergeGeometries,scene,\{points:d1091Profile\?d1091Profile\.road\.map\(p=>new V3\(\.\.\.p\)\):simFilletPlan\?ctrl:P,nearest:index\.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,terrainOrigin:real\.terrainOriginEPSG28992\?\?real\.terrainOriginEPSG2154\?\?real\.terrainOriginEPSG25832,coastHabitat,coastLowPlants:coastHabitatPlantsPlan\?\.plants,sourceTreeCoverage:[^,]+,sourceForestExcludes:/);
  assert.match(ride,/!cityPlan\?\.excludes\(x,z\)/);
- for(const name of ['world-map-graph.js?v=58','world-circuits.js?v=61','world-time-trials.js?v=34','simulated-scenery.mjs?v=7','simulated-coast-fillets.mjs?v=4'])assert.ok(ride.includes(name)&&sw.includes('/assets/'+name),name);
+ for(const name of ['world-map-graph.js?v=59','world-circuits.js?v=62','world-time-trials.js?v=35','simulated-scenery.mjs?v=7','simulated-coast-fillets.mjs?v=4'])assert.ok(ride.includes(name)&&sw.includes('/assets/'+name),name);
  for(const file of ['near-tree-lod.mjs','roadside-detail.mjs']){const match=ride.match(new RegExp(file.replaceAll('.','\\.')+'\\?v=\\d+'));assert.ok(match&&sw.includes('/assets/'+match[0]),file);}
- assert.ok(circuits.includes('world-map-graph.js?v=58')&&trials.includes('world-map-graph.js?v=58')&&trials.includes('world-circuits.js?v=61'));
+ assert.ok(circuits.includes('world-map-graph.js?v=59')&&trials.includes('world-map-graph.js?v=59')&&trials.includes('world-circuits.js?v=62'));
 });

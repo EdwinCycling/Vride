@@ -25,10 +25,10 @@ const triangles=new Map();for(const [id,l] of layouts){const e=l.segment,parts=[
 const apron=hub.patch.map((a,i)=>[[hub.x,hub.y,hub.z],a,hub.patch[(i+1)%hub.patch.length]]),all=[...triangles.values()].flat().concat(apron);
 const area=p=>Math.abs(p.reduce((acc,a,i)=>{const b=p[(i+1)%p.length];return acc+(a[0]-p[0][0])*(b[2]-p[0][2])-(a[2]-p[0][2])*(b[0]-p[0][0]);},0))/2;
 const heights=(tris,x,z)=>tris.map(t=>triangleHeightAt(...t,x,z)).filter(Number.isFinite);
-test('extend only the exact two fictional Sakura-Azure arms; preserve source and both incoming arms',()=>{
- assert.equal(hub.flat,22);assert.equal(hub.blend,48);assert.deepEqual(hub.approaches,{'scenicloop-sakura-3':{flat:54,blend:85},'sceniclink-sakura-azure-north':{flat:54,blend:85}});
+test('preserve exact outgoing Sakura-Azure plane and add only measured incoming pair',()=>{
+ assert.equal(hub.flat,22);assert.equal(hub.blend,48);assert.deepEqual(hub.approaches,{'scenicloop-sakura-3':{flat:54,blend:85},'sceniclink-sakura-azure-north':{flat:54,blend:85},'scenicloop-sakura-2':{flat:48,blend:76},'sceniclink-crown-sakura-north':{flat:48,blend:76}});
  assert.equal(profiles,JSON.stringify(graph.segments.filter(e=>ids.includes(e.id)).map(e=>[e.id,e.lengthMeters,e.mapPoints,e.elevationProfile])));
- for(const id of ids){const l=layouts.get(id),e=l.segment,flat=id===ids[0]||id===ids[3]?22:54,blend=id===ids[0]||id===ids[3]?48:85;
+ for(const id of ids){const l=layouts.get(id),e=l.segment,flat=id===ids[0]||id===ids[3]?48:54,blend=id===ids[0]||id===ids[3]?76:85;
   for(let m=0;m<flat-1;m+=1)assert.ok(Math.abs(l.row(ratio(e,m)).a[1]-hub.y)<1e-5,`${id} flat ${m} ${l.row(ratio(e,m)).a[1]-hub.y}`);
   for(let m=blend+1;m<110;m+=1)assert.ok(Math.abs(l.row(ratio(e,m)).a[1]-h(e.elevationProfile,local(e,m))-.12)<1e-5,`${id} outside ${m}`);
  }
@@ -41,10 +41,17 @@ test('no duplicate Sakura-Azure projected pavement in the native 39–46m cluste
   const p=surface.sample({id:e.id,ratio:ratio(e,m),direction:1},3.15,{}),owned=heights(all,p.x,p.z);assert.ok(owned.length);assert.ok(Math.max(...owned)-p.y<.0001);
  }
 });
-test('four-arm full lane F/R contact; outgoing foreign height gone, incoming baseline unchanged',()=>{
+test('four-arm full lane F/R contact; outgoing and incoming foreign height gone',()=>{
  let fits=0,axles=0;const by={};for(const [id,l] of layouts){const e=l.segment;for(let m=6;m<=100;m+=1)for(const lane of [-1.75,0,1.75])for(const direction of [-1,1]){
   const r=ratio(e,m),bike={};assert.ok(surface.fitBicycle({id,ratio:r,direction},lane,1,bike),`${id} ${m} ${lane} ${direction}`);fits++;
   for(const key of ['front','rear']){const hs=heights(all,bike[key+'X'],bike[key+'Z']);assert.ok(hs.length,`${id} ${m} ${lane} ${key}`);assert.ok(Math.min(...hs.map(y=>Math.abs(y-bike[key+'Y'])))<.0001);const de=Math.abs(Math.max(...hs)-bike[key+'Y']);by[id]=Math.max(by[id]??0,de);axles++;}
- }}assert.equal(fits,2280);assert.equal(axles,4560);// Independent exact pre-change audit: Sakura2 m32 inner axle +.034513872955m, unchanged by this scope.
- assert.ok(Math.abs(by[ids[0]]-.03451387295501718)<1e-8,by[ids[0]]);for(const id of ids.slice(1))assert.ok(by[id]<.0001,id+': '+by[id]);
+ }}assert.equal(fits,2280);assert.equal(axles,4560);// Previously .034513872955m incoming axle excess; now all four <.1mm.
+ for(const id of ids)assert.ok(by[id]<.0001,id+': '+by[id]);
+});
+test('incoming full-width shared ownership removes exact 56 prior lane overlaps, no new pair overlap',()=>{
+ let overlap=0;for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)for(const a of triangles.get(ids[i]))for(const b of triangles.get(ids[j])){const d=area(a)-subtractPavementTriangle(a,b,false).reduce((s,p)=>s+area(p),0);overlap=Math.max(overlap,d);}
+ assert.ok(overlap<.00002,overlap);
+ let hits=0,count=0;for(const id of [ids[0],ids[3]]){const e=layouts.get(id).segment,foreign=triangles.get(id===ids[0]?ids[3]:ids[0]);for(let m=6;m<=80;m++)for(const lane of [-3.15,-1.75,0,1.75,3.15])for(const direction of [-1,1]){
+  const p=surface.sample({id,ratio:ratio(e,m),direction},lane,{});assert.ok(p);count++;const h=heights(foreign,p.x,p.z);if(h.length&&Math.max(...h)-p.y>.0001)hits++;
+ }}assert.equal(count,1500);assert.equal(hits,0);
 });
