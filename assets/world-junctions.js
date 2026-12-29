@@ -62,6 +62,11 @@ export function connectStreetFanLevels(graph,heightAt){
         return Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
       });
       if(arms.length>=2)config={radius:14,coreRadius:5,flat:22,blend:48,shapeBearings:bearings};
+      // Crown's fictional north fork does not reach 7m centreline separation
+      // until ~53m. The measured residual overlap is at 40–49m, beyond the
+      // generic 22m shared plane. Extend only the two actual overlapping arms;
+      // Crown-2, the node patch, route lengths and original source profiles stay.
+      if(node.id==='scenicloop-crown-n3'&&arms.length===3&&arms.some(e=>e.id==='scenicloop-crown-3'&&e.from===node.id&&Math.abs(e.lengthMeters-5477.515256734044)<1e-6)&&arms.some(e=>e.id==='sceniclink-crown-sakura-north'&&e.from===node.id&&Math.abs(e.lengthMeters-9138.65517208462)<1e-6)&&arms.some(e=>e.id==='scenicloop-crown-2'&&e.to===node.id))config.approaches={'scenicloop-crown-3':{flat:58,blend:90},'sceniclink-crown-sakura-north':{flat:58,blend:90}};
     }
     if(!config)continue;
     if(config.requires&&!graph.segments.some(s=>s.id===config.requires))continue;
