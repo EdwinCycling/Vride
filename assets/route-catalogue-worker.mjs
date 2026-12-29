@@ -1,14 +1,15 @@
 // Catalogue geometry is calculated off the UI thread. Send small batches so
 // transferring large profiles and maps also leaves time for input and painting.
 const yieldTask=()=>new Promise(resolve=>setTimeout(resolve,0));
-export async function buildWorldCatalogue(send){
- const [{WORLD_MAP_GRAPH:graph},{WORLD_CIRCUITS,compileWorldCircuit},
+export async function buildWorldCatalogue(send,{hillGateQA=false}={}){
+ const [{WORLD_MAP_GRAPH:raw},{WORLD_CIRCUITS,compileWorldCircuit},
   {WORLD_TIME_TRIALS,compileWorldTimeTrial},{summarizeWorldCircuit},
   {worldLibraryRoutes}]=await Promise.all([
    import('./world-map-graph.js?v=60'),import('./world-circuits.js?v=63'),
    import('./world-time-trials.js?v=36'),import('./world-route-comparison.js?v=2'),
    import('./route-library-data.mjs?v=19')
   ]);
+ let graph=raw;if(hillGateQA){const [geometry,provider]=await Promise.all([import('./world-route-geometry.js?v=33'),import('./hill-gate-graph-provider.mjs?v=1')]);graph=provider.hillGateAtlasGraph(raw,provider.hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true));}
  for(const [section,definitions,compile] of [
   ['base',WORLD_CIRCUITS,compileWorldCircuit],['trials',WORLD_TIME_TRIALS,compileWorldTimeTrial]
  ]){
@@ -32,7 +33,7 @@ if(typeof self!=='undefined'&&typeof self.postMessage==='function'){
  self.onmessage=async({data})=>{
   try{
    const send=(section,rows)=>self.postMessage({type:'batch',section,rows});
-   if(data.task==='world')await buildWorldCatalogue(send);
+   if(data.task==='world')await buildWorldCatalogue(send,{hillGateQA:data.hillGateQA===true});
    else if(data.task==='extras')await buildExtraCatalogue(send);
    else throw Error('Onbekende routeberekening');
    self.postMessage({type:'done'});
