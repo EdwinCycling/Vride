@@ -2980,7 +2980,7 @@ if (WORLD_ROUTE) {
   const freeWorld=!launchId&&!courseParams.has('trial');
   expeditionIds=new Set(graphSource.segments.filter(seg=>seg.expedition&&(freeWorld||selectedEdges.includes(seg.id))).map(seg=>seg.id));
   expeditionId=expeditionIds.size===1?[...expeditionIds][0]:null;
-  if(expeditionIds.size)expeditionModule=await import('./assets/expedition-scene.mjs?v=8');
+  if(expeditionIds.size)expeditionModule=await import('./assets/expedition-scene.mjs?v=9');
   worldRouteGraph = worldRouteGeometryModule.buildWorldRouteGeometry(
     WORLD_MAP_MODULE.selectWorldExpeditionGraph(graphSource,expeditionIds));
   harmonizeWorldRouteElevations(worldRouteGraph);
@@ -4500,7 +4500,10 @@ for (let iz = 0, q = 0; iz < TZ; iz++) for (let ix = 0; ix < TG; ix++) {
 }
 // Exact height of the rendered base mesh; scenery uses this shared reference.
 const worldSmoothGrid={heights:H,width:TW,height:TH,originX:X0,originZ:Z0,step:TC};
+let coralBathymetry=null,coralBathymetryGroup=null,coralBathymetryModule=null; const coralBathymetryTime={value:0};
+function coralWetLand(x,z){const y=coralBathymetry?.heightAt(x,z);return y!==null&&y!==undefined&&y<coralBathymetry.sea+.08;}
 function meshH(x,z){
+ if(coralBathymetry){const y=coralBathymetry.heightAt(x,z);if(y!==null)return y;if(coralBathymetry.overlaps(x,z))return coralBathymetry.parentHeight(x,z);}
  if(coastKijkduin){const y=coastKijkduin.terrain.heightAt(x,z);if(y!==null)return y;}
  if(galibierShelfPlan){const y=galibierShelfPlan.heightAt(x,z);if(y!==null)return y;}
  if(galibierGroundPlan){const y=galibierGroundPlan.heightAt(x,z);if(y!==null)return y;}
@@ -4972,6 +4975,19 @@ const coastNearDuneModule=coastSourceDuneModule&&(!testTrainerEnabled||localTest
 const coastDuneSource=coastSourceDuneModule?.createCoastDuneResidual(real.terrainOriginEPSG28992)??null;
 if(coastSourceDuneModule)coastSourceDuneRelief=coastKijkduin?coastKijkduin.oldOwners.far:coastSourceDuneModule.planCoastSourceDuneRelief({source:coastDuneSource,habitat:coastHabitat,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex,existingRelief:simulatedDuneRelief,points:P});
 if(coastNearDuneModule)coastNearDuneRelief=coastKijkduin?coastKijkduin.oldOwners.near:coastNearDuneModule.planCoastNearDune({source:coastDuneSource,habitat:coastHabitat,grid:harbourWaterGrid,sea:simulatedSea,ground:baseMeshH,nearest:simulatedRoadIndex.nearest,cut:simulatedCutIndex,existingRelief:simulatedDuneRelief,farRelief:coastSourceDuneRelief});
+// The source-owned virtual Coral bathymetry is a QA candidate until native
+// portal and deep-water visual proof. It never replaces canonical road data.
+if(WORLD_ROUTE&&expeditionIds.has('coral-passage')&&testTrainerEnabled&&localTestParams?.get('qaCoralBathymetry')==='on'){
+ try{
+  coralBathymetryModule=await import('./assets/coral-bathymetry.mjs?v=1');
+  const segment=worldRouteGraph.segments.find(e=>e.id==='coral-passage');
+  const h=(profile,distance)=>{let sampler=worldElevationSamplers.get(profile);if(!sampler){sampler=worldRouteRuntimeModule.createElevationProfileSampler(profile);worldElevationSamplers.set(profile,sampler);}return sampler(distance);};
+  const f=24/segment.mapPoints.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-segment.mapPoints[i][0],p[1]-segment.mapPoints[i][1]),0);
+  const layout=createWorldRoadLayout(segment,h,{junctionRanges:[[0,f],[1-f,1]]}),surface=createWorldRideSurface(new Map([[segment.id,layout]]));
+  const protectedCell=(x,z)=>!!(galibierShelfPlan?.contains(x,z)||galibierGroundPlan?.contains(x,z)||lowerPordoiCandidate?.terrain.contains(x,z)||gardenaCandidate?.terrain.contains(x,z)||d1091Runtime?.contains(x,z)||croixRoundaboutTerrain?.contains(x,z)||simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||coastKijkduin?.terrain.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z));
+  coralBathymetry=coralBathymetryModule.planCoralBathymetry({sample:m=>surface.sample({id:segment.id,ratio:m/10000,direction:1},0,{}),grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},heights:H,segments:worldRouteGraph.segments,protectedCell});coralBathymetry.detailMargin=worldTerrainPatchConfig().halfSize+16;
+ }catch(e){coralBathymetry=null;document.documentElement.dataset.coralBathymetryError=String(e?.message??e);console.warn('Coral bathymetry held',e);}
+}
 if (FRANCE_QA) {
   // The full-route French candidate is streamed around the rider, never allocated as a route-wide raster.
   terrain = new THREE.Group(); terrain.visible=false;
@@ -4986,7 +5002,7 @@ if (FRANCE_QA) {
     const geo=new THREE.BufferGeometry();
     for(const name of ['position','normal','uv','color','aMix','aShade']) geo.setAttribute(name,tGeo.getAttribute(name));
     if(simulatedSea)geo.setAttribute('aSimSand',tGeo.getAttribute('aSimSand'));
-    const cut=simulatedCutIndex?simulatedTerrainCut.cutSimulatedTerrainTile(THREE,tGeo,indices.subarray(0,write),simulatedCutIndex):null;
+    const cut=simulatedCutIndex?simulatedTerrainCut.cutSimulatedTerrainTile(THREE,tGeo,indices.subarray(0,write),simulatedCutIndex):coralBathymetry?.overlaps(X0+(x0+x1)*TC/2,Z0+(z0+z1)*TC/2,Math.max(x1-x0,z1-z0)*TC/2)?coralBathymetryModule.cutCoralTerrainTile(THREE,tGeo,indices.subarray(0,write),coralBathymetry):null;
     geo.setIndex(new THREE.BufferAttribute(cut?.indices??indices.subarray(0,write),1));
     const cx=X0+(x0+x1)*TC/2,cz=Z0+(z0+z1)*TC/2,cy=(minY+maxY)/2;
     geo.boundingSphere=new THREE.Sphere(new V3(cx,cy,cz),Math.hypot((x1-x0)*TC/2,(maxY-minY)/2,(z1-z0)*TC/2)+3);
@@ -4996,7 +5012,7 @@ if (FRANCE_QA) {
     const localApertures=gardenaCandidate?.apertures.filter(a=>X0+x1*TC>=a.offset[0]-a.extent-2&&X0+x0*TC<=a.offset[0]+a.extent+2&&Z0+z1*TC>=a.offset[1]-a.extent-2&&Z0+z0*TC<=a.offset[1]+a.extent+2)??[];
     const baseAperture=localApertures.length?gardenaOwnerModule.clipGardenaApertures(THREE,geo,localApertures,{terrain:true}):null;
     if(baseAperture)geo.dispose();const tile=new THREE.Mesh(baseAperture?.geometry??geo,terrainMat);tile.receiveShadow=true;tile.castShadow=!WORLD_ROUTE;tile.userData.worldBaseTerrain=WORLD_ROUTE;if(baseAperture)tile.userData.gardenaAperture=baseAperture.audit;terrain.add(tile);
-    if(cut?.fragments){const fragmentAperture=localApertures.length?gardenaOwnerModule.clipGardenaApertures(THREE,cut.fragments,localApertures,{terrain:true}):null;if(fragmentAperture)cut.fragments.dispose();const m=new THREE.Mesh(fragmentAperture?.geometry??cut.fragments,terrainMat);m.receiveShadow=true;if(fragmentAperture)m.userData.gardenaAperture=fragmentAperture.audit;terrain.add(m);}
+    if(cut?.fragments){const fragmentAperture=localApertures.length?gardenaOwnerModule.clipGardenaApertures(THREE,cut.fragments,localApertures,{terrain:true}):null;if(fragmentAperture)cut.fragments.dispose();const m=new THREE.Mesh(fragmentAperture?.geometry??cut.fragments,terrainMat);m.receiveShadow=true;if(fragmentAperture)m.userData.gardenaAperture=fragmentAperture.audit;if(coralBathymetry)m.userData.worldBaseTerrain=true;terrain.add(m);}
   }
   if (WORLD_ROUTE) { camera.far=5000; camera.updateProjectionMatrix(); }
 } else {
@@ -5051,6 +5067,7 @@ if(GARDENA&&QA_GARDENA_FINE_STREAM){
  if(testTrainerEnabled)document.documentElement.dataset.gardenaFineDtm=JSON.stringify({...audit.audit,forestAlignment});
 }
 scene.add(terrain);
+if(coralBathymetry){coralBathymetryGroup=coralBathymetryModule.mountCoralBathymetry(THREE,scene,terrainMat,tGeo,coralBathymetry);document.documentElement.dataset.coralBathymetry=JSON.stringify(coralBathymetryGroup.userData);window.__coralBathymetryQa=()=>({plan:coralBathymetry,group:coralBathymetryGroup});addEventListener('pagehide',e=>{if(!e.persisted)coralBathymetryGroup.traverse(o=>o.geometry?.dispose());});}
 if(nativeValleyTerrain)nativeValleyTerrain.mount(scene,terrainMat);
 if(nativeLeckTerrain)nativeLeckTerrain.mount(scene,terrainMat);
 if(flandersCorridorTerrain)flandersCorridorTerrain.mount(scene,terrainMat);
@@ -5759,6 +5776,7 @@ if(WORLD_ROUTE){
   coarse.onBeforeCompile=function(shader,renderer){terrainMat.onBeforeCompile.call(this,shader,renderer);patchWorldTerrainCut(shader,worldTerrainCut);};
   coarse.customProgramCacheKey=()=>terrainMat.customProgramCacheKey()+'-world-terrain-cut-v1';
   for(const tile of terrain.children)if(tile.userData.worldBaseTerrain)tile.material=coarse;
+  if(coralBathymetryGroup){const material=coralBathymetryModule.coralBathymetryMaterial(terrainMat,coralBathymetry.sea,coralBathymetryTime);for(const mesh of coralBathymetryGroup.children)mesh.material=material;addEventListener('pagehide',e=>{if(!e.persisted)material.dispose();});}
 }
 const bourgTileTerrainAudit=BOURG?bourgTileTerrainModule.applyBourgTileTerrainMaterial({THREE,tiles:bourgTiles,terrainMaterial:terrainMat}):null;
 const openLandscapeWeather = !XMAS;
@@ -5771,7 +5789,7 @@ if (landscapeArt) {
   const landscapeProps = planLandscapeProps({
     segments: worldRouteGraph.segments, nearRoad, groundHeight: meshH,
     detail: 100,
-  }).filter(p=>!nativeLeckTerrain||!nativeLeckContains(p.x,p.z));
+  }).filter(p=>(!nativeLeckTerrain||!nativeLeckContains(p.x,p.z))&&!coralWetLand(p.x,p.z));
   sharedLandscapeOccupancy=landscapeProps;
   const landscapeAtlas = sharedLandscapeAtlas=await loadLandscapeAtlas(THREE);
   const landscapeMeshes = addLandscapeMeshes(THREE, scene, landscapeProps, canvas2d, 100, landscapeAtlas);
@@ -5800,17 +5818,17 @@ const leuvenLandmarksLayer = leuvenNeighborhood ? mountLeuvenLandmarks(THREE,sce
  localTestParams?.get('audit')==='leuven' ? result=>document.documentElement.dataset.leuvenLandmarks=JSON.stringify(result) : null) : null;
 leuvenLandmarksLayer?.setDetail(settings.graphicsDetail);
 const regionalSetLayer=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT ? mountRouteSetPieces(THREE,scene,
- planRouteSetPieces({samples:worldRouteSamples,ground:meshH,near:nearRoad,shore:worldShorelineZ,isWater:(x,z)=>z>worldShorelineZ(x)+25||pinePondContains(x,z,2)}),
+ planRouteSetPieces({samples:worldRouteSamples,ground:meshH,near:nearRoad,shore:worldShorelineZ,isWater:(x,z)=>coralWetLand(x,z)||z>worldShorelineZ(x)+25||pinePondContains(x,z,2)}),
  localTestParams?.get('audit')==='regional'?r=>document.documentElement.dataset.regionalSets=JSON.stringify(r):null) : null;
 regionalSetLayer?.setDetail(settings.graphicsDetail);
 const settlementCreek=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?(coastDryWaterMask??coastalCreekMask(worldRouteSamples,nearRoad)):null;
 const settlementSites=settlementCreek?planSettlementKit({
- segments:worldRouteGraph.segments,samples:worldRouteSamples,ground:meshH,near:nearRoad,isWater:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z)
+ segments:worldRouteGraph.segments,samples:worldRouteSamples,ground:meshH,near:nearRoad,isWater:(x,z)=>coralWetLand(x,z)||z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z)
 }):[];
 const settlementFootprints=settlementSites.flatMap(site=>site.objects);
 const nativeAlpineSites=settlementSites.filter(site=>site.style==='alpine');
 const blocksNativeAlpineYard=(x,z)=>nativeAlpineSites.some(site=>nativeYardBlocks(site,x,z));
-const drySceneryPlan=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?planDryRegionalScenery({samples:worldRouteSamples,nearest:nearRoad,ground:meshH,isWater:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:settlementFootprints}):null;
+const drySceneryPlan=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?planDryRegionalScenery({samples:worldRouteSamples,nearest:nearRoad,ground:meshH,isWater:(x,z)=>coralWetLand(x,z)||z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:settlementFootprints}):null;
 const dryStoneLayer=drySceneryPlan?mountDryRegionalRocks(THREE,scene,rockMap,drySceneryPlan.rocks):null;
 dryStoneLayer?.setDetail(settings.graphicsDetail);
 if(dryStoneLayer&&testTrainerEnabled&&localTestParams?.get('compareLandscape')==='1'){
@@ -5860,7 +5878,7 @@ if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
   const habitatMap=await habitatTexture(THREE);
   if(habitatMap){
    worldHabitatTexture=habitatMap;
-   let placements=planHabitatStations({segments:localRoute,nearRoad:lookup,groundHeight:meshH,water:(x,z)=>WORLD_ROUTE && pinePondContains(x,z,2)});
+   let placements=planHabitatStations({segments:localRoute,nearRoad:lookup,groundHeight:meshH,water:(x,z)=>WORLD_ROUTE && (coralWetLand(x,z)||pinePondContains(x,z,2))});
    if(drySceneryPlan)placements=placements.filter(p=>p.edge!=='sahara-dunes'&&p.edge!=='windy-canyon');
    const cuts=WORLD_ROUTE?pineCuts(worldRouteSamples,meshH,nearRoad,pineBridges.filter(b=>!bridgeBanks.water.has(b.at))):null;
    if(cuts){
@@ -5955,6 +5973,7 @@ if (WORLD_ROUTE) {
   }
   updateWorldTerrainDetail = (x,z) => {
     if(!Number.isFinite(x)||!Number.isFinite(z)) return;
+    if(coralBathymetry&&coralBathymetry.overlaps(x,z,cfg.halfSize+16)){detailVisibility.setSuppressed(true,detailMesh);return;}
     if(tuesdaySpiralTerrain&&x>=tuesdaySpiralTerrain.ox-cfg.halfSize&&x<=tuesdaySpiralTerrain.ox+tuesdaySpiralTerrain.size+cfg.halfSize&&z>=tuesdaySpiralTerrain.oz-cfg.halfSize&&z<=tuesdaySpiralTerrain.oz+tuesdaySpiralTerrain.size+cfg.halfSize||nativeValleyTerrain&&nativeValleyContains(x,z,cfg.halfSize+150)||nativeLeckTerrain&&nativeLeckContains(x,z,cfg.halfSize+150)||flandersCorridorTerrain?.near(x,z,cfg.halfSize)||coastalReliefTerrain&&x>=coastalReliefTerrain.hole.x0-cfg.halfSize&&x<=coastalReliefTerrain.hole.x1+cfg.halfSize&&z>=coastalReliefTerrain.hole.z0-cfg.halfSize&&z<=coastalReliefTerrain.hole.z1+cfg.halfSize){if(detailMesh)detailMesh.visible=false;worldTerrainCut.value.z=0;detailCenter=null;return;}
     if(!detailVisibility.update(detailMesh,detailCenter,x,z))return;
     const now=performance.now();
@@ -7042,7 +7061,7 @@ if (WORLD_ROUTE) {
     updateExpedition=(ref,time,detail)=>{
       const id=ref?.id?.replace(/-access$/,'');
       if(!expeditionIds.has(id))return false;
-      if(!mounted.has(id))mounted.set(id,expeditionModule.mountExpedition(THREE,scene,id,worldRideSurface,renderer,{coralBerm:id==='coral-passage'&&(!testTrainerEnabled||localTestParams?.get('qaCoralBerm')!=='off')}));
+      if(!mounted.has(id))mounted.set(id,expeditionModule.mountExpedition(THREE,scene,id,worldRideSurface,renderer,{coralBathymetry:id==='coral-passage'?coralBathymetry:null,coralBerm:id==='coral-passage'&&(!testTrainerEnabled||localTestParams?.get('qaCoralBerm')!=='off')}));
       return mounted.get(id)(ref,time,detail);
     };
   }
@@ -7936,7 +7955,7 @@ reportBootProgress('trees', 84, 'Planting trees');
         if (scenery.flowerChance && worldFlowers.length < flowerCap && rnd() < scenery.flowerChance*(1-biome.snow)) {
           const flowerOffset=offset+2+rnd()*4, fx=p[0]-dz/length*flowerOffset*side, fz=p[1]+dx/length*flowerOffset*side;
           const flowerRoad=nearRoad(fx,fz);
-          if ((!flowerRoad || flowerRoad.d>6) && fz<=worldShorelineZ(fx)-30) worldFlowers.push([fx,meshH(fx,fz),fz,.7+rnd()*.55,scenery.flowerColor]);
+          if ((!flowerRoad || flowerRoad.d>6) && fz<=worldShorelineZ(fx)-30 && !coralWetLand(fx,fz)) worldFlowers.push([fx,meshH(fx,fz),fz,.7+rnd()*.55,scenery.flowerColor]);
         }
       }
     }
@@ -7999,6 +8018,7 @@ reportBootProgress('trees', 84, 'Planting trees');
     for(let i=spots.length-1;i>=0;i--)if(alpineLots.some(o=>Math.hypot(spots[i][0]-o.x,spots[i][2]-o.z)<o.radius+4))spots.splice(i,1);
     if(testTrainerEnabled)document.documentElement.dataset.nativeValleyTrees=String(added);
   }
+  if(coralBathymetry)for(const list of [spots,worldShrubs,worldFlowers,worldRocks])for(let i=list.length-1;i>=0;i--)if(coralWetLand(list[i][0],list[i][2]))list.splice(i,1);
   const alpineInventory=nativeValleyTerrain&&!XMAS?planNativeAlpineTrees(spots,{contains:(x,z)=>nativeValleyContains(x,z),nearest:nearRoad,protectedLand:(x,z)=>pinePondContains(x,z,20)||pineNearBridge(x,z,14)||blocksNativeAlpineYard(x,z),occupied:[...settlementFootprints,...sharedLandscapeOccupancy,...worldHabitatPlacements.filter(p=>p.range==='tall')]}):null;
   let droppedAlpineRandomDraws=0;
   if(alpineInventory){for(let i=spots.length-1;i>=0;i--){const row=spots[i];if(!nativeValleyContains(row[0],row[2]))continue;const spec=alpineInventory.accepted.get(row);if(!spec){droppedAlpineRandomDraws+=Number.isFinite(row[3])?6:7;spots.splice(i,1);}else row[4]=spec;}
@@ -8881,8 +8901,11 @@ function stepWeather(dt,elapsed) {
   const localClimate=routeClimate(ref?.id??COURSE,ref?.ratio??0,pose.p.y,uTime.value,real?.simulation?.region);
   if(updateExpedition){
     insideReef=updateExpedition(ref,uTime.value,settings.graphicsDetail);
-    terrain.visible=!insideReef;
-    setWorldTerrainDetailSuppressed(insideReef);
+    // A real owner has no planar cut. The existing base terrain and static
+    // bathymetry meet at the physically clipped seam. Maintain deep view and
+    // disable an overlapping dynamic high-detail patch, never duplicate it.
+    if(coralBathymetry){coralBathymetryTime.value=uTime.value;terrain.visible=true;setWorldTerrainDetailSuppressed(insideReef||coralBathymetry.overlaps(pose.p.x,pose.p.z,coralBathymetry.detailMargin));}
+    else{terrain.visible=!insideReef;setWorldTerrainDetailSuppressed(insideReef);}
     if(worldOcean)worldOcean.visible=!insideReef;
   }
   const reefAmount=ref?.id==='coral-passage'?reefExposure(ref.ratio*10000):0;
@@ -15274,7 +15297,7 @@ roadsideLife = createRoadsideLife(THREE,{
   },
   groundAt:(x,z)=>FRANCE_QA?window.vrideFranceQaTerrainAt(x,z):meshH(x,z),
   roadClearance:(x,z)=>nearRoad(x,z,16)?.d ?? Infinity,
-  isWater:(x,z)=>WORLD_ROUTE && (scenicWildlifeWater.some(w=>((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<1.05&&meshH(x,z)<w.level+.2)
+  isWater:(x,z)=>WORLD_ROUTE && (coralWetLand(x,z)||scenicWildlifeWater.some(w=>((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<1.05&&meshH(x,z)<w.level+.2)
     ||pinePondContains(x,z,1)||!!settlementCreek?.(x,z)||!!coastDryWaterMask?.(x,z)||z>worldShorelineZ(x)+14)
 });
 mountainPassSeries?.setHumanModels(roadsideLife);

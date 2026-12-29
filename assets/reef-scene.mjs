@@ -27,7 +27,7 @@ export function reefBoreWaterOutside(station,lateral,heightFromCenter){
 }
 function random(seed){let n=seed|0;return ()=>((n=(Math.imul(n,1664525)+1013904223)|0)>>>0)/4294967296;}
 function hash(n){n=Math.imul(n^(n>>>16),0x45d9f3b);return (n^(n>>>16))>>>0;}
-export function createReef(T,group,sample){
+export function createReef(T,group,sample,renderer,accessSample,otherGround,bathymetry=null){
  const root=new T.Group();root.name='Reef tunnel';group.add(root);
  const surfaceLevel=sample(0).y-1.6;
  const clock={value:0},v3=(x,y,z)=>new T.Vector3(x,y,z),matrix=new T.Matrix4(),quat=new T.Quaternion(),scale=new T.Vector3(),pos=new T.Vector3(),up=v3(0,1,0),color=new T.Color(),rotation=new T.Euler(0,0,0,'YXZ');
@@ -115,9 +115,9 @@ export function createReef(T,group,sample){
   g.setIndex(idx);g.setAttribute('position',p);g.setAttribute('uv',new T.BufferAttribute(uv,2));
   const m=new T.Mesh(g,material);m.name=name;m.frustumCulled=false;root.add(m);return {g,p,cols};
  }
- const ocean=grid(32,water,'Ocean horizon'),floor=grid(32,sand,'Reef floor');
+ const ocean=grid(32,water,'Ocean horizon'),floor=bathymetry?null:grid(32,sand,'Reef floor');
  ocean.g.setAttribute('aStation',new T.BufferAttribute(new Float32Array(ROWS*(ocean.cols+1)),1));
- root.children.at(-2).renderOrder=1;
+ root.getObjectByName('Ocean horizon').renderOrder=1;
  const surface=grid(32,surfaceMat,'Sea surface');
  surface.g.setAttribute('aStation',new T.BufferAttribute(new Float32Array(ROWS*(surface.cols+1)),1));
  surface.g.setAttribute('aRoadY',new T.BufferAttribute(new Float32Array(ROWS*(surface.cols+1)),1));
@@ -386,7 +386,7 @@ export function createReef(T,group,sample){
      const xyz=point(b,off,yy);p.setXYZ(i*(cols+1)+j,...xyz);
     }
    }
-   for(let j=0;j<=floor.cols;j++){
+   if(floor)for(let j=0;j<=floor.cols;j++){
     const off=(j/floor.cols*2-1)*56,xyz=point(a,off,floorY(s,off));
     floor.p.setXYZ(i*(floor.cols+1)+j,...xyz);
    }
@@ -397,7 +397,7 @@ export function createReef(T,group,sample){
    }
   }
   ocean.g.attributes.aStation.needsUpdate=true;surface.g.attributes.aStation.needsUpdate=true;surface.g.attributes.aRoadY.needsUpdate=true;surface.p.needsUpdate=true;
-  for(const g of [ocean,glass,floor,...rails]){g.p.needsUpdate=true;if(!rails.includes(g))g.g.computeVertexNormals();}
+  for(const g of [ocean,glass,floor,...rails].filter(Boolean)){g.p.needsUpdate=true;if(!rails.includes(g))g.g.computeVertexNormals();}
   for(let i=0;i<2;i++){
    const f=frames[i?frames.length-1:0],a=f.a,m=caps[i];
    m.visible=i?key<END-280:key>START+145;
@@ -409,6 +409,7 @@ export function createReef(T,group,sample){
  // Exact triangle contact for the moving floor, rather than evaluating the
  // analytic profile between its coarse 6 m rows. Search only neighbouring cells.
  function groundAt(st,off,x,z,expected){
+  if(bathymetry)return bathymetry.heightAt(x,z);
   const cols=floor.cols,a=floor.p,near=frames.reduce((best,f,i)=>Math.abs(f.s-st)<Math.abs(frames[best].s-st)?i:best,0),col=Math.floor((off/56+1)*cols/2);
   let best=null,delta=Infinity;
   function tri(i,j,k){
@@ -440,21 +441,24 @@ export function createReef(T,group,sample){
   for(let cell=Math.floor((s-175)/stride);cell<=Math.ceil((s+240)/stride);cell++){
    const st=cell*stride;if(st<START-25||st>END+25)continue;
    const r=random(hash(cell+2879)),a=section(st),side=r()<.5?-1:1,off=side*(11+r()*37),y=floorY(st,off),p=point(a,off,y),yaw=r()*6.283;
-   const ground=groundAt(st,off,p[0],p[2],p[1]);if(ground===null)continue;p[1]=ground;
+   const ground=groundAt(st,off,p[0],p[2],p[1]);if(ground===null||bathymetry&&ground>=surfaceLevel-.15)continue;p[1]=ground;
    if(nrock<240){put(rocks,nrock++,...p,yaw,1+r()*2.2,.35+r()*1.25,1+r()*2.2);}
    const form=hash(cell+1938)%3;
-   if(nc[form]<128&&nc[0]+nc[1]+nc[2]<240&&r()<.72){const q=[p[0],p[1]-.02,p[2]];put(corals[form],nc[form]++,...q,yaw,.65+r()*1.1,.7+r()*1.25,.65+r(),0,0,[0xffffff,0xf4c6a9,0xc7d7a1][Math.floor(r()*3)]);}
-   if(nk<180&&r()<.68){put(kelp,nk++,...p,yaw,.75+r()*.65,.8+r()*1.0,.75+r()*.65);}
+   if(nc[form]<128&&nc[0]+nc[1]+nc[2]<240&&r()<.72&&(!bathymetry||surfaceLevel-ground>1.6)){const q=[p[0],p[1]-.02,p[2]];put(corals[form],nc[form]++,...q,yaw,.65+r()*1.1,.7+r()*1.25,.65+r(),0,0,[0xffffff,0xf4c6a9,0xc7d7a1][Math.floor(r()*3)]);}
+   if(nk<180&&r()<.68&&(!bathymetry||surfaceLevel-ground>2.2)){put(kelp,nk++,...p,yaw,.75+r()*.65,.8+r()*1.0,.75+r()*.65);}
   }
   setCount(ribs,nr);setCount(strips,nr);setCount(rocks,nrock);corals.forEach((m,i)=>setCount(m,nc[i]));setCount(kelp,nk);
  }
+ function marineContact(p,clearance,topClearance){if(!bathymetry)return true;const y=bathymetry.heightAt(p[0],p[2]);if(y===null||surfaceLevel-y<clearance+topClearance)return false;p[1]=clamp(p[1],y+clearance,surfaceLevel-topClearance);return true;}
  function life(s,t,detail){
   let nf=0,ns=0,nt=0,nb=0;
   const palette=[0x72d7df,0xe6b55e,0x65aeda,0xef8753,0xb3d9a1];
   for(let cell=Math.floor((s-145)/32);cell<=Math.ceil((s+220)/32);cell++){
    const st=cell*32;if(st<START-20||st>END+20)continue;
    const r=random(hash(cell+551)),a=section(st),side=r()<.5?-1:1;
-   const off=side*(10+r()*28),bottom=floorY(st,off),top=surfaceLevel-a.y,depth=top-bottom;
+   const off=side*(10+r()*28),anchor=point(a,off,floorY(st,off)),owner=bathymetry?bathymetry.heightAt(anchor[0],anchor[2]):null;
+   if(bathymetry&&owner===null)continue;
+   const bottom=bathymetry?owner-a.y:floorY(st,off),top=surfaceLevel-a.y,depth=top-bottom;
    const height=bottom+.35+r()*Math.max(0,depth-.80),phase=r()*6.28,dir=r()<.5?1:-1;
    if(depth<.85)continue;
    const count=detail<25?8:detail<65?20:38, tint=palette[Math.floor(r()*palette.length)];
@@ -465,6 +469,7 @@ export function createReef(T,group,sample){
     const p=point(a,lateral,y);p[0]+=a.tx*along;p[2]+=a.tz*along;
     const yaw=Math.atan2(a.tx*dir,a.tz*dir)+Math.sin(t*.5+j*.7)*.14;
     const size=.40+r()*.40;const roll=Math.sin(t*2+j)*.045;
+    if(!marineContact(p,.28,.24))continue;
     put(fish,nf,...p,yaw,size,size,size,0,roll,tint);
     put(fishFins,nf++,...p,yaw,size,size,size,0,roll,tint);
    }
@@ -473,17 +478,17 @@ export function createReef(T,group,sample){
     const glide=Math.sin(t*.19+phase)*8;
     p[0]+=a.tx*glide;p[2]+=a.tz*glide;
     const yaw=Math.atan2(a.tx*dir,a.tz*dir)+.38*Math.sin(t*.16+phase);
-    put(shark,ns,...p,yaw);put(sharkFins,ns,...p,yaw);ns++;
+    if(marineContact(p,.7,1.25)){put(shark,ns,...p,yaw);put(sharkFins,ns,...p,yaw);ns++;}
    }
    if(depth>2.2&&nt<12&&((cell%3+3)%3===1)){
     const p=point(a,side*(9+Math.sin(t*.18+phase)*1.2),Math.min(top-.45,bottom+2.6+Math.sin(t*.3+phase)*.5));
-    put(turtles,nt++,...p,Math.atan2(a.tx*dir,a.tz*dir)+Math.sin(t*.3)*.10,.85,.85,.85,0,Math.sin(t*.55+phase)*.12);
+    if(marineContact(p,.4,.45))put(turtles,nt++,...p,Math.atan2(a.tx*dir,a.tz*dir)+Math.sin(t*.3)*.10,.85,.85,.85,0,Math.sin(t*.55+phase)*.12);
    }
    const bc=detail<35?3:detail<65?7:14;
    for(let j=0;j<bc&&nb<240;j++){
     const f=(t*(.09+r()*.05)+r())%1,offb=side*(9+r()*12)+Math.sin(t*.8+j)*.25;
     const p=point(a,offb,bottom+f*Math.max(.1,depth-.18));p[0]+=a.tx*(r()-.5)*8;p[2]+=a.tz*(r()-.5)*8;
-    const size=(.025+r()*.075)*Math.sin(f*Math.PI);put(bubbles,nb++,...p,0,size,size*1.15,size);
+    const size=(.025+r()*.075)*Math.sin(f*Math.PI);if(!marineContact(p,.08,.08))continue;put(bubbles,nb++,...p,0,size,size*1.15,size);
    }
   }
   for(const [m,n] of [[fish,nf],[fishFins,nf],[shark,ns],[sharkFins,ns],[turtles,nt],[bubbles,nb]])setCount(m,n);
