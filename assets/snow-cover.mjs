@@ -36,9 +36,11 @@ export function installSnowCover(material,depth,kind='road',{alpineRockRetention
   material.customProgramCacheKey=()=>key+'|winter-1-'+kind+(alpine?'|alpine-rock-retention-v1':'');
   material.onBeforeCompile=function(shader,renderer){
     previous.call(this,shader,renderer);
+    // Forwarded terrain/cut hooks may already have the shared cover. Do not duplicate GLSL declarations.
+    if(shader.fragmentShader.includes('uniform float uWinterDepth;'))return;
     shader.uniforms.uWinterDepth=depth;
     // Only the existing natural terrain shader supplies verified rockAmt/world slope.
-    const alpineNatural=alpine&&shader.fragmentShader.includes('float rockAmt')&&shader.fragmentShader.includes('varying vec3 vTerrainWorld')&&shader.fragmentShader.includes('vTerrainDist');
+    const alpineNatural=alpine&&this===material&&shader.fragmentShader.includes('float rockAmt')&&shader.fragmentShader.includes('varying vec3 vTerrainWorld')&&shader.fragmentShader.includes('vTerrainDist');
     if(alpineNatural)shader.uniforms.uAlpineRockSnowRetention=alpineRockRetention;
     shader.vertexShader=(kind==='survey'?'attribute float aOpenSky;\n':'')+'varying vec4 vWinter;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
