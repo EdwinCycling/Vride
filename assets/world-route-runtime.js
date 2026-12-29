@@ -498,7 +498,9 @@ export function createWorldRouteRuntime({
 
   const previewLegs = new WeakMap();
   function legForProgress(progressMeters, preview = false) {
-    if(preview && progressMeters<currentLeg.startMeters-EPSILON){
+    // Historical samples must use the leg containing the requested station.
+    // A completed loop may already have started its next lap.
+    if(progressMeters<currentLeg.startMeters-EPSILON){
       let low=0,high=completedSurfaceLegs.length-1;
       while(low<high){const mid=(low+high)>>1;if(completedSurfaceLegs[mid].end<=progressMeters)low=mid+1;else high=mid;}
       return completedSurfaceLegs[low]?.leg??currentLeg;

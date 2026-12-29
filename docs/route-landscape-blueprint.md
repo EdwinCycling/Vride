@@ -270,5 +270,60 @@ Genereer de index met node tools/ventoux/build_landscape_catalogue.mjs en contro
 - Gebruik dicht bij de rijder de volledige botanische modellen. Gebruik op grotere afstand vereenvoudigde blad- en takmodellen met dezelfde positie, hoogte en oriëntatie. Controleer de overgang en het aantal driehoeken tijdens het rijden.
 - Gebruik LiDAR-kroonhoogtes als plaatsingshulp. Soort, kroonvorm en ondergroei blijven interpretaties. Houd wegen, gebouwen en open terrein vrij.
 - Laat trottoirbanden bij kruisingen in kleine doorsneden geleidelijk naar het wegdek zakken. Controleer beide rijrichtingen en de aansluiting op de verharding.
+- Bouw bij gemapte knooppunten een afgerond gezamenlijk wegdek met een
+  aflopende berm. Gebruik uitsluitend verbonden armen en behoud de gemeten
+  hoogteprofielen. Laat nabije voetpaden en bermen onder de rijbaan zakken.
 - Bouw op kale kalksteen doorlopende, lage gesteentebanken op het gemeten terrein. Laat de randen in de bodem verdwijnen en plaats losse stenen in groepen, uitgelijnd met de helling. Houd gemeten rijhoogtes intact en laat extra reliëf bij de weg uitdoven.
 - Controleer bos, splitsingen en maanlandschap met echte WebGL-beelden. Kijk ook naar middellange en verre afstand, contactschaduw, herhaling, tegelranden en prestaties. Een visuele score vereist beoordeling tijdens het rijden.
+
+## Vrijgavecontrole Mont Ventoux 2026-12-29
+
+### Routes en deeltrajecten
+
+1. Geef een regio een eigen collectie met een stabiele sleutel. Test de
+   collectie, het landfilter, de zoekfunctie, de routekaarten en de
+   selectie in de bestaande bibliotheek.
+2. Gebruik de volledige beklimming en afdaling als bron. Kies grenzen
+   langs het gemeten wegprofiel. Gebruik herkenbare kruisingen waar die
+   bestaan. Geef andere grenzen een afstand vanaf de voet. Benoem de
+   zijde, richting en het deelnummer.
+3. Maak voor een deel een tijdelijk rijvenster op de bestaande weg.
+   Neem positie, hoogte, helling, rijrichting en wegdek over. Voeg geen
+   parallelle weg toe aan het vrijrijdende netwerk. Bereken categorieën
+   uit afstand en netto hoogteverschil. Vermeld dat ze door Vride zijn
+   berekend.
+4. Controleer alle volledige routes en delen in de gedeelde rij-engine.
+   Doorloop elke verbinding in beide toegestane richtingen. Test afstand,
+   voortgang, einde of rondesluiting, helling en de reactie van de
+   bewegingsberekening op stijgen en dalen.
+
+### Beeld en bronnen
+
+- Bewaar bron, resolutie, dekking, licentie, verticale referentie en
+  controlesom per hoogte- en beeldtegel. Download in kleine batches.
+  Valideer iedere batch voordat deze wordt samengevoegd. Houd originele
+  downloads buiten de openbare build.
+- Gebruik het gemeten wegprofiel voor rijden en weerstand. Bouw terrein
+  rondom de weg uit de hoogtebron met begrensde interpolatie. Houd de
+  afstandsniveaus en de ontworpen wereldverbinding apart herkenbaar.
+- Combineer habitatvlakken en LiDAR-kroonhoogtes met de bestaande
+  botanische bibliotheek. Kies soorten en leeftijdsgroepen op standplaats.
+  Individuele soorten en dieren blijven interpretaties zonder veldinventaris.
+- Veranker herbruikbare objecten op het gerenderde oppervlak. Gebruik
+  gemapte voetafdrukken en hoogtes voor gebouwen. Documenteer geschatte
+  gevels en inrichting. Voeg nieuwe objecten gedeeld toe en test dat een
+  wijziging ook in volgende routes doorwerkt.
+- Maak vaste WebGL-beelden in bos, bij een splitsing, bij een herkenningspunt,
+  op kale kalksteen en bij de finish. Controleer broncontact, ronde bochten,
+  terrein op drie afstanden en beide rijrichtingen. Leg afstand en kijkrichting
+  vast. Een visuele score vraagt beoordeling tijdens het rijden.
+
+### Controle en publicatie
+
+Gebruik node tools/ventoux/ride-audit.mjs --write voor de rij-engine en
+de landschapsmetingen. Gebruik node tools/ventoux/verify_runtime.mjs
+voor de bronbestanden en het runtime-manifest. Controleer de relevante
+tests en bouw met node tools/build-netlify.cjs. Bewaar lokale testdata
+en geheimen buiten de openbare build. Controleer de actuele main voor
+integratie, verhoog de zichtbare versie eenmaal en controleer de
+gepubliceerde Netlify-deploy op commit en versie.

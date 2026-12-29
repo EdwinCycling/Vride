@@ -1,3 +1,4 @@
+import {withWorldMountainWindows} from './world-mountain-window.mjs';
 // Build finite courses from existing, connected roads. Window coordinates are
 // measured in the parent road's chainage and never change its geometry.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -22,6 +23,7 @@ function windowPoints(points,from,to){
  return [point(from),...points.filter((_,i)=>stations[i]>from*total&&stations[i]<to*total),point(to)];
 }
 export function withWorldMountainSlice(graph,trial){
+ if(trial?.mountainSlices)return withWorldMountainWindows(graph,trial);
  const slice=trial?.mountainSlice;if(!slice)return graph;
  const parent=graph.segments.find(e=>e.id===slice.edgeId);
  if(!parent||!(slice.from>=0&&slice.to<=parent.lengthMeters&&slice.to>slice.from))throw Error('Ongeldig klimdeel');

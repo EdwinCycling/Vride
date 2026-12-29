@@ -21,8 +21,8 @@ export function createVentouxWorldScene({renderer,offset,base}){
     }).catch(error=>{failed=true;console.error('Mont Ventoux 3D:',error);});
   }
   return {
-    frame(state,camera,bike,lighting,wind){
-      if(!state?.segmentId?.startsWith('ventoux-road-')){
+    frame(state,camera,bike,lighting,wind,graph){
+      if(!state?.segmentId?.startsWith('ventoux-road-')&&!state?.segmentId?.startsWith('ventoux-stage-')){
         if(active){scene?.suspend();active=false;primed=false;}
         if(state?.segmentId==='ventoux-world-approach'){
           if(!scene)load();
@@ -31,13 +31,16 @@ export function createVentouxWorldScene({renderer,offset,base}){
         return false;
       }
       if(!scene){load();return false;}
-      const edge=edges.get(state.segmentId);
+      const slice=state.segmentId.startsWith('ventoux-stage-')?graph?.segments.find(e=>e.id===state.segmentId):null;
+      const edge=edges.get(slice?.sourceEdgeId??state.segmentId);
       if(!edge)return false;
-      const reverse=state.fromNodeId!=='ventoux-node-'+edge.from;
+      const reverse=slice?state.fromNodeId!==slice.from:state.fromNodeId!=='ventoux-node-'+edge.from;
+      const distance=slice?slice.sourceFrom+(reverse?slice.lengthMeters-state.segmentProgressMeters:state.segmentProgressMeters):
+        (reverse?edge.lengthMeters-state.segmentProgressMeters:state.segmentProgressMeters);
       const route={lengthMeters:edge.lengthMeters,legs:[{edge,reverse,start:0}]};
       if(!active){scene.show();active=true;}
       scene.setWind(wind?.bearing??0,wind?.speed??0);
-      scene.seek(route,state.segmentProgressMeters);
+      scene.seek(route,reverse?edge.lengthMeters-distance:distance);
       if(!scene.ready())return false;
       scene.renderExternal(camera,bike,offset,lighting);return true;
     },
