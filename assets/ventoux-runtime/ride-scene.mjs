@@ -1,3 +1,4 @@
+import {createCafeFurnitureLibrary} from '../landscape-cafe-furniture.mjs';
 import * as THREE from '../vendor/three/0.160.0/build/three.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createNearTreeLayer} from '../near-tree-lod.mjs';
@@ -13,6 +14,7 @@ import {makeAlpineSurfaceMaterial} from '../simulated-alpine-tree-surface.mjs';
 import {makeProvenceTree} from './provence-trees.mjs';
 import {createVentouxFlora,ventouxTreeSpecies,ventouxUnderstorySpecies,treeRowToPlantRow} from './ventoux-flora.mjs';
 import {makePavementStrip} from './pavement-strip.mjs';
+import {mappedJunctions,junctionCut,junctionSurface} from './junction-surface.mjs';
 import {makeKarstPatches,karstReliefAt} from './karst-patches.mjs';
 import {createFrenchArchitecture,addParkedRoadBikes,addParkedCars,VENTOUX_LANDMARKS} from './french-architecture.mjs';
 import {createVentouxRoadCurve} from './road-curve.mjs';
@@ -60,6 +62,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   }
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(67,1,.25,140000);
+  const cafeFurniture=createCafeFurnitureLibrary(THREE);
   let needsRender=true,lastDraw=0,treeLayoutChanged=true;
   const flora=createVentouxFlora(THREE,base);
   const nearTrees=createNearTreeLayer(THREE,scene,{detail:85,canvas2d:(w,h)=>{
@@ -112,6 +115,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   const hemi=new THREE.HemisphereLight(0xe4edfa,0x858b81,2.2);scene.add(hemi);
   const sun=new THREE.DirectionalLight(0xfff0d7,10);sun.position.set(-500,800,400);scene.add(sun,sun.target);
   const sunVector=new THREE.Vector3(-500,800,400);
+  const daylightWhite=new THREE.Color(0xffffff),daylightGround=new THREE.Color(0x9a9a91);
   if(sharedRenderer)scene.add(camera);
   sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:1800});
@@ -762,6 +766,16 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         const k=x+','+z;if(!roadGrid.has(k))roadGrid.set(k,[]);roadGrid.get(k).push(seg);
       }
   }
+  const junctions=mappedJunctions(data.edges),junctionGrid=new Map();
+  for(const j of junctions)for(let x=Math.floor((j.x-15)/cell);x<=Math.floor((j.x+15)/cell);x++)
+    for(let z=Math.floor((j.z-15)/cell);z<=Math.floor((j.z+15)/cell);z++){
+      const k=x+','+z;if(!junctionGrid.has(k))junctionGrid.set(k,[]);junctionGrid.get(k).push(j);
+    }
+  function roadGroundWeight(x,z,d){
+    let w=roadCutWeight(d);
+    for(const j of junctionGrid.get(key(x,z))||[])w=Math.max(w,junctionCut(j,x,z));
+    return w;
+  }
   function nearest(x,z){
     let best=Infinity,height=0,closestX=0,closestZ=0;
     for(const s of roadGrid.get(key(x,z))||[]){
@@ -770,15 +784,16 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       if(d<best){best=d;height=s.h0+(s.h1-s.h0)*t;closestX=s.a[0]+t*dx;closestZ=s.a[1]+t*dz;}
     }return {distance:Math.sqrt(best),height,x:closestX,z:closestZ};
   }
-  function otherRoadDistance(x,z,edgeId){
-    let best=Infinity;
+  function otherRoadInfo(x,z,edgeId){
+    let best=Infinity,height=0;
     for(const s of roadGrid.get(key(x,z))||[]){
       if(s.edgeId===edgeId)continue;
       const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],t=clamp(((x-s.a[0])*dx+(z-s.a[1])*dz)/(dx*dx+dz*dz||1),0,1),
         d=(x-s.a[0]-t*dx)**2+(z-s.a[1]-t*dz)**2;
-      if(d<best)best=d;
-    }return Math.sqrt(best);
+      if(d<best){best=d;height=s.h0+(s.h1-s.h0)*t;}
+    }return {distance:Math.sqrt(best),height};
   }
+  function otherRoadDistance(x,z,edgeId){return otherRoadInfo(x,z,edgeId).distance;}
   function tileAt(x,z){
     const east=origin[0]+x,north=origin[1]-z;
     return loaded.get(String(Math.floor(east/1000)).padStart(4,'0')+'_'+String(Math.floor(north/1000)+1).padStart(4,'0'));
@@ -805,9 +820,17 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         vertices.push(p.x+p.nx*3.1*side,p.y+.22,p.z+p.nz*3.1*side);
         uv.push(side<0?0:6.2/6,t*length/6);
       }
+      // At a fork the neighbouring carriageway owns the surface. Sink the
+      // verge smoothly under it, including where the profiles differ in height.
+      const nearJunction=otherRoadDistance(p.x,p.z,edge.id)<10;
       for(const side of [-1,1])for(const w of [3.1,3.8]){
-        shoulder.push(p.x+p.nx*w*side,p.y+(w===3.1?.18:-.14),p.z+p.nz*w*side);
-        suv.push(w/3,t*length/3);
+        const x=p.x+p.nx*w*side,z=p.z+p.nz*w*side;
+        let y=p.y+(w===3.1?.18:-.14);
+        if(nearJunction){
+          const other=otherRoadInfo(x,z,edge.id),q=clamp((other.distance-3.1)/2.4,0,1),blend=1-q*q*(3-2*q);
+          if(Number.isFinite(other.distance))y+=Math.min(0,other.height-.30-y)*blend;
+        }
+        shoulder.push(x,y,z);suv.push(w/3,t*length/3);
       }
       if(i){
         const k=i*2;indices.push(k-2,k-1,k,k-1,k+1,k);
@@ -853,6 +876,22 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     }
   }
   for(const e of data.edges)addRoad(e);
+  // The mapped arms share a continuous paved surface with rounded corners.
+  // A low verge returns the fillet to the graded ground.
+  const junctionMaterial=roadMaterial.clone();
+  junctionMaterial.onBeforeCompile=shader=>{
+    roadMaterial.onBeforeCompile(shader);
+    shader.fragmentShader=shader.fragmentShader.replace('float edge=smoothstep(.31,.50,abs(vRoadUv.x-.51));','float edge=0.;');
+  };
+  function junctionMesh(p,uv,indices,material){
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
+    const m=new THREE.Mesh(g,material);m.receiveShadow=true;scene.add(m);
+  }
+  for(const j of junctions){
+    const p=junctionSurface(j);junctionMesh(p.positions,p.uv,p.indices,junctionMaterial);
+    junctionMesh(p.vergePositions,p.vergeUv,p.vergeIndices,shoulderMaterial);
+  }
   const paintGeometry=new THREE.BufferGeometry();
   paintGeometry.setAttribute('position',new THREE.Float32BufferAttribute(paintPositions,3));
   paintGeometry.setIndex(paintIndices);paintGeometry.computeVertexNormals();
@@ -893,7 +932,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       rockWeights=new Float32Array(M*M),grassWeights=new Float32Array(M*M),idx=[];
     for(let j=0;j<M;j++)for(let i=0;i<M;i++){
       const k=j*M+i,x=x0+i*step*stride,z=z0+j*step*stride,raw=heights[j*stride*N+i*stride]/10,nr=nearest(x,z);
-      const s=roadCutWeight(nr.distance);
+      const s=roadGroundWeight(x,z,nr.distance);
       const habitat=habitatAt(x,z)?.kind;
       pos.set([x,raw+(nr.height-.18-raw)*s+
         karstReliefAt(x,z,raw,nr.distance,habitat),z],k*3);
@@ -932,14 +971,17 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     const windows=[],frames=[],shutters=[],slats=[],verticalBars=[],horizontalBars=[],sills=[],doors=[],
       balconySlabs=[],balconyRails=[],balconyBars=[],downpipes=[],lintels=[],shopFrames=[],shopGlass=[],
       chimneys=[],chimneyCaps=[],eaves=[],mastRed=[],mastWhite=[],walls=wallMaterials.map(()=>[]),roofs=roofMaterials.map(()=>[]);
-    const awningLight=[],awningDark=[],tableTops=[],tableLegs=[],chairSeats=[],chairBacks=[],
+    const awningLight=[],awningDark=[],cafeSets=[],
       pathPositions=[],pathUV=[],pathIndices=[],gravel=[];
     function pavedStrip(a,b,width){
       const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);if(length<.1)return;
       const nx=-dz/length,nz=dx/length,count=Math.max(1,Math.ceil(length/1.5)),first=pathPositions.length/3;
       for(let j=0;j<=count;j++)for(const side of [-1,1]){
         const t=j/count,x=a[0]+dx*t+nx*width*side/2,z=a[1]+dz*t+nz*width*side/2;
-        pathPositions.push(x,tileHeight(x,z)+.065,z);pathUV.push(side<0?0:width/2,t*length/2);
+        const road=nearest(x,z),q=clamp((road.distance-3.15)/2.0,0,1),blend=1-q*q*(3-2*q);
+        const groundY=tileHeight(x,z)+.065;
+        const y=Number.isFinite(road.distance)?groundY+Math.min(0,road.height-.30-groundY)*blend:groundY;
+        pathPositions.push(x,y,z);pathUV.push(side<0?0:width/2,t*length/2);
         if(j&&side===1){const k=first+j*2;pathIndices.push(k-2,k-1,k,k-1,k+1,k);}
       }
     }
@@ -1004,11 +1046,9 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         for(let k=-2;k<=2;k++){
           const x=cx+k*2.7,z=cz+k*1.3;if(!inFeature(x,z,f))continue;
           const y=tileHeight(x,z);
-          tableTops.push([x,y+.79,z,-.45]);tableLegs.push([x,y+.39,z,-.45]);
-          for(const side of [-1,1]){
-            chairSeats.push([x+side*.67,y+.43,z,-.45]);
-            chairBacks.push([x+side*.82,y+.68,z,-.45]);
-          }
+          // Keep the entire set within the mapped terrace boundary.
+          if([[x-1.1,z],[x+1.1,z],[x,z-1.1],[x,z+1.1]].every(([xx,zz])=>inFeature(xx,zz,f)))
+            cafeSets.push([x,y+.06,z,-.45]);
         }
         continue;
       }
@@ -1184,12 +1224,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
             }
             for(const d of [len/2-1.6,len/2+1.6]){
               const x=a[0]+dx*d/len+nx*2.1,z=a[1]+dz*d/len+nz*2.1,y=tileHeight(x,z)+.08;
-              tableTops.push([x,y+.77,z,angle]);tableLegs.push([x,y+.37,z,angle]);
-              for(const side of [-1,1]){
-                const sx=x+tx*.67*side,sz=z+tz*.67*side;
-                chairSeats.push([sx,y+.43,sz,angle+Math.PI/2]);
-                chairBacks.push([sx+tx*.18*side,y+.68,sz+tz*.18*side,angle+Math.PI/2]);
-              }
+              cafeSets.push([x,y,z,angle-Math.PI/2]);
             }
           }
           if(style!=='restaurant'&&f.tags.name&&(f.tags.tourism==='hotel'||f.tags.amenity==='restaurant'||f.tags.amenity==='cafe'||
@@ -1304,13 +1339,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     facadeBatch(doors,doorMat,[1.04,2.23,.12]);
     facadeBatch(chimneys,wallMaterials[1],[.65,1.15,.62]);facadeBatch(chimneyCaps,trimMat,[.86,.16,.83]);
     facadeBatch(awningLight,postMat,[.40,.065,1.2]);facadeBatch(awningDark,shutterMat,[.40,.065,1.2]);
-    facadeBatch(tableLegs,railMat,[.09,.75,.09]);facadeBatch(chairSeats,doorMat,[.43,.07,.43]);
-    facadeBatch(chairBacks,doorMat,[.43,.38,.06]);
-    if(tableTops.length){
-      const tops=new THREE.InstancedMesh(new THREE.CylinderGeometry(.42,.42,.07,12),trimMat,tableTops.length);
-      const o=new THREE.Object3D();tableTops.forEach(([x,y,z],i)=>{o.position.set(x,y,z);o.updateMatrix();tops.setMatrixAt(i,o.matrix);});
-      tops.castShadow=true;tops.receiveShadow=true;group.add(tops);
-    }
+    cafeFurniture.add(group,cafeSets);
     if(pathIndices.length){
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pathPositions,3));
       g.setAttribute('uv',new THREE.Float32BufferAttribute(pathUV,2));g.setIndex(pathIndices);g.computeVertexNormals();
@@ -1687,13 +1716,14 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           plant?ventouxUnderstorySpecies(x,z,y,habitatAt(x,z)?.kind):
           ventouxTreeSpecies(groupType,x,z,y);
         const level=plant?(dist<40?'mid':'far'):(stride===1&&dist<160?'mid':'far');
+        const variant=!plant&&level==='mid'?Number(hash(x+37,z-19)>.5):0;
         const cell=level==='mid'?110:300;
-        const key=species+':'+level+':'+Math.floor(x/cell)+','+Math.floor(z/cell);
-        if(!buckets.has(key))buckets.set(key,{species,level,rows:[]});
+        const key=species+':'+level+':'+variant+':'+Math.floor(x/cell)+','+Math.floor(z/cell);
+        if(!buckets.has(key))buckets.set(key,{species,level,variant,rows:[]});
         buckets.get(key).rows.push(row);
       }
-      for(const {species,level,rows} of buckets.values()){
-        const model=flora.model(species,level,plant);
+      for(const {species,level,variant,rows} of buckets.values()){
+        const model=flora.model(species,level,plant,variant);
         const wood=model.trunk.getAttribute('position').count?
           new THREE.InstancedMesh(model.trunk,model.trunkMaterial,rows.length):null;
         const crown=new THREE.InstancedMesh(model.crown,model.crownMaterial,rows.length);
@@ -1858,7 +1888,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
             normal:[n.getX(i),n.getY(i),n.getZ(i)],color:Array.from(t.terrainColors.slice(i*3,i*3+3)),
             rock:t.terrainRock[i],grass:t.terrainGrass[i]}));
           mesh=makeTerrainTransition(THREE,edge,side.out,(x,z)=>context.surfaceAt(x,z),terrainMaterial,(x,z,y)=>{
-            const nr=nearest(x,z),w=roadCutWeight(nr.distance);return y+(nr.height-.18-y)*w;
+            const nr=nearest(x,z),w=roadGroundWeight(x,z,nr.distance);return y+(nr.height-.18-y)*w;
           });
           if(mesh){t.transitions[k]=mesh;t.group.add(mesh);}
         }
@@ -2072,10 +2102,14 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     }
     if(Number.isFinite(lighting.sunIntensity))sun.intensity=lighting.sunIntensity;
     if(Number.isFinite(lighting.hemiIntensity))hemi.intensity=lighting.hemiIntensity;
-    if(lighting.sunColor)sun.color.copy(lighting.sunColor);
-    if(lighting.hemiSky)hemi.color.copy(lighting.hemiSky);
-    if(lighting.hemiGround)hemi.groundColor.copy(lighting.hemiGround);
+    // The global golden-hour preset is strongly orange. Limestone and asphalt
+    // need a neutral daylight response in this landscape. Keep the night tint.
     externalNight=clamp(Number(lighting.night)||0,0,1);
+    const daylight=1-externalNight;
+    if(lighting.sunColor)sun.color.copy(lighting.sunColor).lerp(daylightWhite,.56*daylight);
+    if(Number.isFinite(lighting.hemiIntensity))hemi.intensity=lighting.hemiIntensity*(1+.28*daylight);
+    if(lighting.hemiSky)hemi.color.copy(lighting.hemiSky);
+    if(lighting.hemiGround)hemi.groundColor.copy(lighting.hemiGround).lerp(daylightGround,.45*daylight);
     externalCloudiness=clamp(Number(lighting.cloudiness)||1,0,3);
     if(Number.isFinite(lighting.fogDensity))scene.fog.density=clamp(lighting.fogDensity*.09,.000012,.00065);
     if(lighting.fogColor){scene.background.copy(lighting.fogColor);scene.fog.color.copy(lighting.fogColor);externalHaze=lighting.fogColor;}

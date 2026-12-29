@@ -1,3 +1,4 @@
+import {createVentouxStageTrials} from '../ventoux-route-stages.mjs';
 /** Project the checked Ventoux routes onto Vride's existing catalogue types. */
 export function ventouxCatalogue(routes,graph){
   const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
@@ -36,6 +37,7 @@ export function ventouxCatalogue(routes,graph){
         edges:route.edges,climbCategory:route.climbCategory,climbCategoryStatus:route.climbCategoryStatus});
     }
   }
+  trials.push(...createVentouxStageTrials(routes,graph,VENTOUX_LANDSCAPES));
   return {circuits,trials};
 }
 
