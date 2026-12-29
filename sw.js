@@ -725,6 +725,7 @@ const SHELL = [
   '/assets/simulated-road-structures.mjs?v=15',
   '/assets/simulated-road-structures.mjs?v=18',
   '/assets/simulated-road-structures.mjs?v=19',
+  '/assets/simulated-road-structures.mjs?v=20', '/assets/alpine-cut-snow.mjs?v=1',
   '/assets/simulated-sella-near-cut-datum.mjs?v=1',
   '/assets/simulated-sella-near-cut-datum-source.mjs?v=1',
   '/assets/simulated-croix-roundabout-owner.mjs?v=2',

@@ -199,7 +199,7 @@ export function planSimulatedAutomaticRoofs(points,rights,ground){
  for(let i=0;i<rows.length;){if(!rows[i]){i++;continue;}let j=i+1;while(j<rows.length&&rows[j])j++;if(j-i<4)rows.fill(0,i,j);i=j;}
  return rows;
 }
-export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automaticRoofRows=null,rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null,cutSurfaceTreatment=null,shoulderAtRow=null,pavementAtRow=null,rimGridAtRow=null,skipSpanAt=null}={}){
+export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automaticRoofRows=null,rockMap,gravelMap,widths,terrainMaterial,terrainAppearance,coastal=false,onCutFace=null,cutRoundness=null,rimGrid=null,safeCutNormals=false,tunnelSourceGuard=null,openRoadSourceGuard=null,downhillFill=null,fillGrid=null,cutSurfaceTreatment=null,cutSnowTreatment=null,shoulderAtRow=null,pavementAtRow=null,rimGridAtRow=null,skipSpanAt=null}={}){
  const group=new THREE.Group();group.name='Virtual cut slopes and shoulders';scene.add(group);
  const outer=4.05,inner=3.48,outerAt=i=>shoulderAtRow?.(i)??outer,innerAt=i=>pavementAtRow?pavementAtRow(i)-.02:inner,edge=(i,offset)=>({
   x:Math.fround(points[i].x+rights[i].x*offset),y:points[i].y,z:Math.fround(points[i].z+rights[i].z*offset)
@@ -223,6 +223,8 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automat
   rock.onBeforeCompile=function(shader,renderer){terrainMaterial.onBeforeCompile.call(this,shader,renderer);cutSurfaceTreatment?.patch(shader);};
   rock.customProgramCacheKey=()=>terrainMaterial.customProgramCacheKey()+'-virtual-cut'+(cutSurfaceTreatment?'-'+(cutSurfaceTreatment.cacheKey??'french-surface-v1'):'');
  }
+ const wallMaterial=terrainMaterial&&cutSnowTreatment?rock.clone():rock;
+ if(wallMaterial!==rock){wallMaterial.color=rock.color;wallMaterial.onBeforeCompile=function(shader,renderer){rock.onBeforeCompile.call(this,shader,renderer);cutSnowTreatment.patch(shader);};wallMaterial.customProgramCacheKey=()=>rock.customProgramCacheKey()+'-'+cutSnowTreatment.cacheKey;}
  const gravel=new THREE.MeshStandardMaterial({map:gravelMap||null,color:0xb7ad96,roughness:1,side:THREE.DoubleSide});
  const roof=new THREE.MeshStandardMaterial({map:rockMap||null,color:0x625e55,roughness:1,side:THREE.DoubleSide});
  // Root small grass clumps on the actual cut triangles, keeping them clear of
@@ -322,24 +324,26 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automat
     if(sourceRoof?confirmedRoofs[i+1]?.way!==sourceRoof.way:!tunnel[i+2])quad('roof',{...c,y:c.y-.5},{...d,y:d.y-.5},c,d,true);
    }
   }
-  for(const [type,mat] of [['wall',rock],['shoulder',gravel],['roof',roof],['fill',rock]]){
+  for(const [type,mat] of [['wall',wallMaterial],['shoulder',gravel],['roof',roof],['fill',rock]]){
    if(!buffers[type].length)continue;
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(buffers[type],3));
    g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs[type],2));g.computeVertexNormals();g.computeBoundingSphere();
    if((type==='wall'||type==='fill')&&terrainAppearance){
     if(safeCutNormals)g.attributes.normal.array.set(smoothSimulatedCutNormals(g.attributes.position.array,g.attributes.normal.array));
     else smoothNormals(g);
-    const p=g.attributes.position,n=g.attributes.normal,count=p.count,colors=new Float32Array(count*3),mix=new Float32Array(count*2),shade=new Float32Array(count),sand=new Float32Array(count),sample=new Float32Array(7),cutSurface=cutSurfaceTreatment?new Float32Array(count*2):null;
+    const p=g.attributes.position,n=g.attributes.normal,count=p.count,colors=new Float32Array(count*3),mix=new Float32Array(count*2),shade=new Float32Array(count),sand=new Float32Array(count),sample=new Float32Array(7),cutSurface=cutSurfaceTreatment?new Float32Array(count*2):null,cutSnow=type==='wall'&&cutSnowTreatment?new Float32Array(count*2):null;
     for(let i=0;i<count;i++){
      const x=p.getX(i),z=p.getZ(i),ny=Math.abs(n.getY(i));terrainAppearance(x,z,sample);
      const t=Math.max(0,Math.min(1,(.86-ny)/.20)),steep=t*t*(3-2*t);
      colors.set(sample.subarray(0,3),i*3);mix.set([Math.max(sample[3],steep),sample[4]],i*2);
      shade[i]=sample[5];sand[i]=sample[6];g.attributes.uv.setXY(i,x/4,z/4);
      if(cutSurface)cutSurfaceTreatment.sample({y:p.getY(i),groundY:ground(x,z),ny,rock:sample[3],snow:sample[4]},cutSurface,i*2);
+     if(cutSnow)cutSnowTreatment.sample({y:p.getY(i),groundY:ground(x,z),ny,rock:sample[3],snow:sample[4]},cutSnow,i*2);
     }
     g.setAttribute('color',new THREE.BufferAttribute(colors,3));g.setAttribute('aMix',new THREE.BufferAttribute(mix,2));
     g.setAttribute('aShade',new THREE.BufferAttribute(shade,1));g.setAttribute('aSimSand',new THREE.BufferAttribute(sand,1));
     if(cutSurface)g.setAttribute('aFrenchCutSurface',new THREE.BufferAttribute(cutSurface,2));
+    if(cutSnow)g.setAttribute('aAlpineCutSnow',new THREE.BufferAttribute(cutSnow,2));
    }
    const mesh=new THREE.Mesh(g,mat);if(type==='wall')mesh.name='Virtual rendered cut wall';if(type==='fill')mesh.name='Virtual derived downhill shoulder fill';if(type==='roof'&&confirmedRoofs)mesh.name='Virtual source-confirmed tunnel cover and sides';if(type==='roof')mesh.userData.weatherShelter=true;mesh.receiveShadow=true;mesh.castShadow=type!=='shoulder';group.add(mesh);
 
