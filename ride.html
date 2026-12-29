@@ -4880,7 +4880,7 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs?v=2'):null;
-const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=22'):null;
+const simulatedStructures=SIM_ROUTE?await import('./assets/simulated-road-structures.mjs?v=24'):null;
 const galibierFoldGuard=simulatedStructures?.galibierFoldGuardScope(SIM_ROUTE_ID,real?.terrainOriginEPSG2154)&&(!testTrainerEnabled||localTestParams?.get('qaGalibierFoldGuard')!=='off')?simulatedStructures.galibierFoldGuardAtSpan:null;
 const sourceFoldGuard=simulatedStructures&&(!testTrainerEnabled||localTestParams?.get('qaRouteCutFoldGuard')!=='off')?simulatedStructures.sourceSupplementaryCutFoldGuard(SIM_ROUTE_ID,real?.terrainOriginEPSG2154??real?.terrainOriginEPSG25832):null;
 const sharedCutFoldGuard=sourceFoldGuard||galibierFoldGuard?(points,i)=>!!(sourceFoldGuard?.(points,i)||galibierFoldGuard?.(points,i)):null;
@@ -5571,6 +5571,10 @@ if(SIM_ROUTE){
   if(testTrainerEnabled&&marmotteHuezInterval)document.documentElement.dataset.marmotteHuezSideFill=JSON.stringify({interval:marmotteHuezInterval,spans:cuts.derivedFillCount,planned:[...downhillShoulderFills.values()].filter(Boolean).length});
   if(lowerPordoiCandidate)document.documentElement.dataset.lowerPordoiSideFill=JSON.stringify({spans:cuts.derivedFillCount,planned:[...downhillShoulderFills.values()].filter(Boolean).length});
   if(d1091Runtime){const structures=d1091Module.mountVirtualD1091Structures(THREE,scene,d1091Runtime,{includeRoad:false,terrainMaterial:terrainMat,terrainAppearance,cutSurfaceTreatment:franceCutSurface,rockMap,gravelMap:imgTex(imgGravel,true)});if(testTrainerEnabled)document.documentElement.dataset.d1091Structures=JSON.stringify({children:structures.children.length,modeled:true,sharedNativeRoad:true});$('credit').append(document.createTextNode(' | IGN BD TOPO / LiDAR HD Licence Ouverte 2.0; modeled virtual D1091 corridor'));}
+  // Source-SIM Sella rooted grass has its own material, unlike WORLD roadside grass.
+  const sellaCutGrassWinterStrength={value:testTrainerEnabled&&localTestParams?.get('qaSellaCutGrassWinter')==='off'?0:1};
+  if(sellaCutScoped&&cuts.rootedGrassMaterial){bindWorldWinterPlant(cuts.rootedGrassMaterial,winterDepth,sellaCutGrassWinterStrength,'grass');
+   if(testTrainerEnabled)window.vrideSellaCutGrassWinterQa=value=>{if(Number.isFinite(value))sellaCutGrassWinterStrength.value=Math.max(0,Math.min(1,value));return {enabled:sellaCutGrassWinterStrength.value,compiled:cuts.rootedGrassMaterial.userData.worldWinterPlantCompiled??false};};}
   installSnowCover(cuts.shoulderMaterial,winterDepth,'verge');
   if(testTrainerEnabled&&sellaCutSurface)window.vrideSellaCutSurfaceQa=value=>{if(Number.isFinite(value))sellaCutSurface.enabled.value=Math.max(0,Math.min(1,value));return {...sellaCutSurface.stats,enabled:sellaCutSurface.enabled.value,cutCount:cuts.cutCount,tunnelCount:cuts.tunnelCount};};
 
