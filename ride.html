@@ -2201,7 +2201,7 @@ import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/s
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
 import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=22';
-import { sampleFeedEdge } from './assets/feed-edge.mjs?v=2';
+import { sampleFeedEdge,createFeedPavementGuard } from './assets/feed-edge.mjs?v=3';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=3';
@@ -15332,9 +15332,12 @@ function rideCornerPoint(meters) {
   return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
 }
 const scenicWildlifeWater=WORLD_ROUTE?scenicWaterAreas():[];
+const roadsideIsWater=(x,z)=>WORLD_ROUTE && (coralWetLand(x,z)||scenicWildlifeWater.some(w=>((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<1.05&&meshH(x,z)<w.level+.2)
+    ||pinePondContains(x,z,1)||!!settlementCreek?.(x,z)||!!coastDryWaterMask?.(x,z)||z>worldShorelineZ(x)+14);
+const worldFeedPavementGuard=WORLD_ROUTE?createFeedPavementGuard(worldRideSurface,worldRoadIndex,new Map(worldRouteRuntimeGraph.segments.map(e=>[e.id,e.lengthMeters]))):null;
 roadsideLife = createRoadsideLife(THREE,{
   scene,walkOpen:scenicLoopScenery?.walkOpen,
-  feedEdgeAt:WORLD_ROUTE?(distance,lane)=>sampleFeedEdge(worldRideSurface,worldRouteRuntime.sampleSurfaceAt(distance),lane,meshH):null,
+  feedEdgeAt:WORLD_ROUTE?(distance,lane)=>sampleFeedEdge(worldRideSurface,worldRouteRuntime.sampleSurfaceAt(distance),lane,meshH,{pavementAt:worldFeedPavementGuard,isWater:roadsideIsWater}):null,
   roadAt:(distance, position, lane=0)=>{
     if(FRANCE_QA){
       if(distance<0||distance>LEN)return null;
@@ -15347,8 +15350,7 @@ roadsideLife = createRoadsideLife(THREE,{
   },
   groundAt:(x,z)=>FRANCE_QA?window.vrideFranceQaTerrainAt(x,z):meshH(x,z),
   roadClearance:(x,z)=>nearRoad(x,z,16)?.d ?? Infinity,
-  isWater:(x,z)=>WORLD_ROUTE && (coralWetLand(x,z)||scenicWildlifeWater.some(w=>((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<1.05&&meshH(x,z)<w.level+.2)
-    ||pinePondContains(x,z,1)||!!settlementCreek?.(x,z)||!!coastDryWaterMask?.(x,z)||z>worldShorelineZ(x)+14)
+  isWater:roadsideIsWater
 });
 mountainPassSeries?.setHumanModels(roadsideLife);
 // Only the existing three real people models, prepared before moving. Keep
