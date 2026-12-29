@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three/0.160.0/build/three.module.js';
+import {createTrainCab} from '../landscape-objects/train-cab.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createNearTreeLayer} from '../near-tree-lod.mjs';
 import {createDetailedRoadsideModels} from '../ride-roadside-models.js';
@@ -50,19 +51,20 @@ function heightOf(tags,ign){
     tags.building==='house'?6.2:8;
 }
 /** Local study viewer. All heights come from imported IGN tiles. */
-export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRenderer}={}){
-  const renderer=sharedRenderer??new THREE.WebGLRenderer({canvas,antialias:true});
+export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRenderer,region="ventoux",contextBase=base,tileProvider=null,canopyProvider=null,makeEnvironment=null,graphics={}}={}){
+  const renderer=sharedRenderer??new THREE.WebGLRenderer({canvas,antialias:graphics.antialias??true});
   if(!sharedRenderer){
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,graphics.pixelRatioCap??1.5));
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.33;
-    renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled=graphics.shadows??true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   }
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(67,1,.25,140000);
+  const environment=makeEnvironment?.(THREE,scene);
   let needsRender=true,lastDraw=0,treeLayoutChanged=true;
   const flora=createVentouxFlora(THREE,base);
-  const nearTrees=createNearTreeLayer(THREE,scene,{detail:85,canvas2d:(w,h)=>{
+  const nearTrees=createNearTreeLayer(THREE,scene,{detail:region==="albula"?90:85,canvas2d:(w,h)=>{
     const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')];
   }});
   // Use Vride's volumetric tree assets beyond the close-range species layer.
@@ -102,8 +104,8 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     });
   }
   const roadsideModels=createDetailedRoadsideModels(THREE);
-  const roadMarkers=locateVentouxMarkers(data.edges).map(m=>({...m,model:createVentouxMarker(THREE,m)}));
-  const towerPromise=new GLTFLoader().loadAsync(new URL('models/ventoux-tdf-tower.glb',base).href)
+  const roadMarkers=region==="ventoux"?locateVentouxMarkers(data.edges).map(m=>({...m,model:createVentouxMarker(THREE,m)})):[];
+  const towerPromise=region!=='ventoux'?Promise.resolve(null):new GLTFLoader().loadAsync(new URL('models/ventoux-tdf-tower.glb',base).href)
     .then(g=>g.scene).catch(error=>{console.warn('Ventoux tower:',error);return null;});
   scene.background=new THREE.Color(0xb7d4e4);scene.fog=new THREE.FogExp2(0xb7d4e4,.000015);
   const sky=createVentouxSky(THREE,scene);
@@ -112,7 +114,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   const hemi=new THREE.HemisphereLight(0xe4edfa,0x858b81,2.2);scene.add(hemi);
   const sun=new THREE.DirectionalLight(0xfff0d7,10);sun.position.set(-500,800,400);scene.add(sun,sun.target);
   const sunVector=new THREE.Vector3(-500,800,400);
-  if(sharedRenderer)scene.add(camera);
+  scene.add(camera);
   sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:1800});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.10;sun.shadow.bias=-.0002;
@@ -632,7 +634,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   const mastRedMat=new THREE.MeshStandardMaterial({color:0xb84d3e,roughness:.8});
   const mastWhiteMat=new THREE.MeshStandardMaterial({color:0xe9e5d8,roughness:.8});
   const origin=data.origin,step=data.terrain.stepMeters,N=1000/step+1;
-  const context=createTerrainContext(THREE,scene,base,origin,terrainMaterial,data.terrain.tiles);
+  const context=createTerrainContext(THREE,scene,contextBase,origin,terrainMaterial,data.terrain.tiles,{projection:region==="albula"?"EPSG:2056":"EPSG:2154",region});
   // The mapped terrace meets a gravel forecourt visible in the reference photo.
   // Its outer edge is an interpretation and fades into the surveyed ground.
   const terraceRing=data.features.find(f=>f.osmId==='83907060')?.ring;
@@ -653,12 +655,16 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     return Math.abs(along)<half+2&&out>-1&&out<16;
   }
   const orthoTiles=new Set((data.ortho?.tiles??[]).map(t=>t.id)),
-    hdOrthoTiles=new Set(data.ortho?.hdTileIds||[]),orthoLoader=new THREE.TextureLoader();
+    hdOrthoTiles=new Set(data.ortho?.hdTileIds||[]),orthoLoader=new THREE.TextureLoader(),tileImages=new Map();
   function tileMaterial(spec,geometry,stride,shade,x0,z0){
     if(!orthoTiles.has(spec.id)&&!shade)return terrainMaterial;
     const material=terrainMaterial.clone();
     const folder=stride===1&&hdOrthoTiles.has(spec.id)?'ortho-hd/':'ortho/';
-    const texture=orthoTiles.has(spec.id)?orthoLoader.load(new URL(folder+spec.id+'.webp',base).href):null;
+    const imageUrl=tileImages.get(spec.id);
+    const texture=orthoTiles.has(spec.id)?(imageUrl?
+      orthoLoader.load(imageUrl,()=>{URL.revokeObjectURL(imageUrl);needsRender=true;},undefined,()=>URL.revokeObjectURL(imageUrl)):
+      orthoLoader.load(new URL(folder+spec.id+'.webp',base).href)):null;
+    tileImages.delete(spec.id);
     if(texture){
       texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
       material.userData.ventouxOwnedTexture=texture;
@@ -675,7 +681,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       shader.fragmentShader='uniform sampler2D uOrtho; uniform vec4 uForecourt; uniform float uForecourtHalf; varying vec2 vOrthoUv;\n'+shader.fragmentShader.replace(
         '#include <color_fragment>',`#include <color_fragment>
         float eyeDist=length(cameraPosition-vLandWorld);
-          float photoWeight=mix(.25,.68,smoothstep(4.0,65.0,eyeDist))*
+          float photoWeight=${region==="albula"?"mix(.40,.90,smoothstep(4.0,55.0,eyeDist))":"mix(.25,.68,smoothstep(4.0,65.0,eyeDist))"}*
             (1.-.30*smoothstep(.35,.90,vRock));
         vec3 photo=texture2D(uOrtho,vOrthoUv).rgb;
         float grit=texture2D(uLandDetail,vLandWorld.xz/1.35).b;
@@ -714,14 +720,14 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           `);
       }
     };
-    material.customProgramCacheKey=()=> 'ventoux-ortho-canopy-v3-'+Number(!!texture)+'-'+Number(!!shade);
+    material.customProgramCacheKey=()=> 'ventoux-ortho-canopy-v3-'+region+'-'+Number(!!texture)+'-'+Number(!!shade);
     return material;
   }
   const tileIndex=new Map(data.terrain.tiles.map(t=>[t.id,t])),loaded=new Map(),pending=new Set();
   const canopyTiles=new Map((data.canopy?.tiles||[]).map(t=>[t.id,t]));
   let wanted=new Set(),detailWanted=new Map(),queue=[];
   const features=data.features.map(f=>{
-    const landmark=VENTOUX_LANDMARKS[f.osmId];
+    const landmark=region==="ventoux"?VENTOUX_LANDMARKS[f.osmId]:null;
     const tags=landmark?{...f.tags,name:landmark.name,...(landmark.style==='restaurant'?{amenity:'restaurant'}:{})}:f.tags;
     return {...f,tags,box:bounds(f.ring)};
   });
@@ -762,6 +768,28 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         const k=x+','+z;if(!roadGrid.has(k))roadGrid.set(k,[]);roadGrid.get(k).push(seg);
       }
   }
+  // The train sees the same close vegetation as the cyclist. Underground
+  // sections leave surface vegetation in place.
+  const railGrid=new Map();
+  if(region==='albula')for(const section of data.rail||[]){
+    if(section.tunnel)continue;
+    for(let i=1;i<section.points.length;i++){
+      const a=section.points[i-1],b=section.points[i],seg={a,b};
+      for(let x=Math.floor((Math.min(a[0],b[0])-85)/cell);x<=Math.floor((Math.max(a[0],b[0])+85)/cell);x++)
+        for(let z=Math.floor((Math.min(a[1],b[1])-85)/cell);z<=Math.floor((Math.max(a[1],b[1])+85)/cell);z++){
+          const k=x+','+z;if(!railGrid.has(k))railGrid.set(k,[]);railGrid.get(k).push(seg);
+        }
+    }
+  }
+  function railDistance(x,z){
+    let best=Infinity;
+    for(const {a,b} of railGrid.get(key(x,z))||[]){
+      const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
+      best=Math.min(best,(x-a[0]-t*dx)**2+(z-a[1]-t*dz)**2);
+    }
+    return Math.sqrt(best);
+  }
+  const viewDistance=(x,z)=>Math.min(nearest(x,z).distance,railDistance(x,z));
   function nearest(x,z){
     let best=Infinity,height=0,closestX=0,closestZ=0;
     for(const s of roadGrid.get(key(x,z))||[]){
@@ -896,12 +924,12 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       const s=roadCutWeight(nr.distance);
       const habitat=habitatAt(x,z)?.kind;
       pos.set([x,raw+(nr.height-.18-raw)*s+
-        karstReliefAt(x,z,raw,nr.distance,habitat),z],k*3);
+        (region==="ventoux"?karstReliefAt(x,z,raw,nr.distance,habitat):0),z],k*3);
       const ii=i*stride,jj=j*stride,il=Math.max(0,ii-stride),ir=Math.min(N-1,ii+stride),
         jt=Math.max(0,jj-stride),jb=Math.min(N-1,jj+stride);
       const dx=(heights[jj*N+ir]-heights[jj*N+il])/10/((ir-il)*step||1),
         dz=(heights[jb*N+ii]-heights[jt*N+ii])/10/((jb-jt)*step||1);
-      const appearance=terrainAppearance(x,z,raw,Math.hypot(dx,dz),habitat);
+      const appearance=terrainAppearance(x,z,raw,Math.hypot(dx,dz),habitat,region);
       colour.copy(habitat==='forest'||habitat==='wood'?forest:
         ['vineyard','orchard','meadow','scrub'].includes(habitat)?grass:soil);
       colour.lerp(rock,appearance.rock).multiplyScalar(appearance.brightness);
@@ -946,13 +974,14 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     for(const f of local.filter(f=>f.kind==='building')){
       const ring=f.ring.slice(0,-1),cx=ring.reduce((s,p)=>s+p[0],0)/ring.length,cz=ring.reduce((s,p)=>s+p[1],0)/ring.length;
       if(cx<x0||cx>=x1||cz<z0||cz>=z1||ring.length<3)continue;
-      const detailFacade=stride===1&&nearest(cx,cz).distance<(VENTOUX_LANDMARKS[f.osmId]?100:35);
+      if(environment?.addBuilding?.(f,group,tileHeight,viewDistance(cx,cz)))continue;
+      const detailFacade=stride===1&&nearest(cx,cz).distance<(region==="ventoux"&&VENTOUX_LANDMARKS[f.osmId]?100:35);
       const landmark=f.osmId==='431141320'; // OSM: Émetteur du Mont-Ventoux
       // The overlapping industrial outline describes the tower complex.
       // Keep its low base separate from the authored tower.
-      const summitUtility=Math.hypot(cx-7596.7,cz+5743.8)<160&&!f.tags.amenity&&!f.tags.tourism;
+      const summitUtility=region==="ventoux"&&Math.hypot(cx-7596.7,cz+5743.8)<160&&!f.tags.amenity&&!f.tags.tourism;
       const hasHeight=Number.isFinite(f.ign?.eaveHeight)||!!f.tags.height||!!f.tags['building:levels'];
-      const style=VENTOUX_LANDMARKS[f.osmId]?.style;
+      const style=region==="ventoux"?VENTOUX_LANDMARKS[f.osmId]?.style:null;
       const h0=tileHeight(cx,cz),h=landmark?42:f.osmId==='83906092'?3.45:f.osmId==='83909060'?6.5:
         style==='fortified-church'?Math.max(9,heightOf(f.tags,f.ign)-5):
         summitUtility&&!hasHeight?3.2+hash(cx,cz)*.9:heightOf(f.tags,f.ign);
@@ -1276,7 +1305,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           gravel.push([xx,tileHeight(xx,zz)+.008,zz,r*1.25,r*.46,r,v*6.28]);
         }
     }
-    architecture.finish();
+    architecture.finish();environment?.finishBuildings?.(group);
     function mergeBatch(batch,materials){
       batch.forEach((geos,i)=>{
         if(!geos.length)return;
@@ -1414,20 +1443,20 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     // building and road masks exclude unsuitable candidates.
     const useCanopy=canopy&&canopy.validFraction>=.98;
     if(useCanopy)for(const [col,row,height,width] of canopy.peaks){
-      const x=x0+col*2,z=z0+row*2,hab=habitatAt(x,z),rd=nearest(x,z).distance;
+      const x=x0+col*2,z=z0+row*2,hab=habitatAt(x,z),rd=viewDistance(x,z);
       if(height<3||height>32||rd<5.5||nearBuilding(x,z,3)||inForecourt(x,z))continue;
       if(hab&&!['forest','wood','orchard','scrub','meadow'].includes(hab.kind))continue;
-      const y=tileHeight(x,z);if(y>1600||(!hab&&height<4.5))continue;
+      const y=tileHeight(x,z);if(y>(region==="albula"?2200:1600)||(!hab&&height<4.5))continue;
       const v=hash(x+2,z+9),angle=hash(z+3,x)*Math.PI*2;
       if(stride>1&&v>1/Math.sqrt(stride))continue;
       if(shadePixels)stampCanopyShade(shadePixels,shadeSize,col,row,height,width);
-      const cedarZone=y>780&&y<1050&&Math.hypot((x-6400)*.8,z+900)<5500&&z>-5400;
+      const cedarZone=region==="ventoux"&&y>780&&y<1050&&Math.hypot((x-6400)*.8,z+900)<5500&&z>-5400;
       const moisture=landNoise(x/130-9,z/130+4);
       if(cedarZone&&landNoise(x/310+7,z/310-8)>.53&&v>.44)
         cedars.push([x,y,z,width,height,angle]);
       else if(y<700&&landNoise(x/195+12,z/195-5)>.54&&v>.49)
         aleppos.push([x,y,z,width,height,angle]);
-      else if(y>800&&v>1-clamp(.16+(y-950)/1700+(1-moisture)*.24,.10,.62))
+      else if(y>800&&v>1-(region==="albula"?clamp(.48+(y-950)/1750+(1-moisture)*.12,.42,.98):clamp(.16+(y-950)/1700+(1-moisture)*.24,.10,.62)))
         pines.push([x,y,z,width,height,angle]);
       else broad[y>850&&moisture>.39?2:Number(y<850||moisture<.43)]
         .push([x,y,z,width,height,angle]);
@@ -1437,9 +1466,9 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     for(let x=x0+vegetationStep/2;x<x1;x+=vegetationStep)for(let z=z0+vegetationStep/2;z<z1;z+=vegetationStep){
       const px=x+(hash(x,z)-.5)*9,pz=z+(hash(z,x)-.5)*9;
       const habitat=habitatAt(px,pz);
-      const roadDistance=nearest(px,pz).distance;
+      const roadDistance=viewDistance(px,pz);
       const baseHeight=tileHeight(px,pz);
-      if(stride===1&&roadDistance<22&&baseHeight<1560){
+      if(stride===1&&roadDistance<22&&baseHeight<(region==="albula"?2550:1560)){
         const field=landNoise(px/18+4,pz/18-7),count=Math.round(68+field*70);
         for(let k=0;k<count;k++){
           const x=px+(hash(px+k*7+3,pz+4)-.5)*11.8,
@@ -1503,7 +1532,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           }
         }
       }
-      if(stride===1&&baseHeight>1450&&roadDistance>6&&roadDistance<92&&
+      if(region==="ventoux"&&stride===1&&baseHeight>1450&&roadDistance>6&&roadDistance<92&&
         (!habitat||['bare_rock','scree'].includes(habitat.kind))&&landNoise(px/31+8,pz/31-4)>.40){
         const dx=(tileHeight(px+1,pz)-tileHeight(px-1,pz))*.5,
           dz=(tileHeight(px,pz+1)-tileHeight(px,pz-1))*.5;
@@ -1594,7 +1623,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         if(h<1850&&['meadow','scrub','scree','bare_rock'].includes(kind)&&v>.948&&wildlifeSites.kestrel.length<8)
           wildlifeSites.kestrel.push(site);
       }
-      if(['forest','wood','orchard'].includes(habitat.kind)&&h<1600){
+      if(['forest','wood','orchard'].includes(habitat.kind)&&h<(region==="albula"?2200:1600)){
         if(useCanopy)continue;
         // Jittered groups follow the mapped woodland. Orchard spacing is wider
         // and more regular, while forest gaps follow a larger moisture field.
@@ -1603,16 +1632,16 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         for(let k=0;k<count;k++){
           const xx=k?px+(hash(px+k*13,pz+7)-.5)*10:px,
             zz=k?pz+(hash(pz+k*17,px+3)-.5)*10:pz;
-          if(!inFeature(xx,zz,habitat)||nearest(xx,zz).distance<8||nearBuilding(xx,zz,5))continue;
+          if(!inFeature(xx,zz,habitat)||viewDistance(xx,zz)<8||nearBuilding(xx,zz,5))continue;
           const v=hash(xx+2,zz+9),y=tileHeight(xx,zz),a=hash(zz+3,xx)*Math.PI*2;
           const moisture=landNoise(xx/130-9,zz/130+4);
-          const pineShare=clamp(.16+(y-950)/1700+(1-moisture)*.24,.10,.62);
+          const pineShare=region==="albula"?clamp(.48+(y-950)/1750+(1-moisture)*.12,.42,.98):clamp(.16+(y-950)/1700+(1-moisture)*.24,.10,.62);
           // The documented Bédoin cedar forest lies at roughly 800–1000 m.
           // Its exact species boundaries are not surveyed here.
-          const cedarZone=y>780&&y<1050&&Math.hypot((xx-6400)*.8,zz+900)<5500&&zz>-5400;
+          const cedarZone=region==="ventoux"&&y>780&&y<1050&&Math.hypot((xx-6400)*.8,zz+900)<5500&&zz>-5400;
           if(!orchard&&cedarZone&&landNoise(xx/310+7,zz/310-8)>.53&&v>.44)
             cedars.push([xx,y,zz,6.1+v*2.6,8.0+v*4.7,a]);
-          else if(!orchard&&y<700&&landNoise(xx/195+12,zz/195-5)>.54&&v>.49)
+          else if(region==="ventoux"&&!orchard&&y<700&&landNoise(xx/195+12,zz/195-5)>.54&&v>.49)
             aleppos.push([xx,y,zz,6.2+v*3.4,6.8+v*5.2,a]);
           else if(!orchard&&y>800&&v>1-pineShare)
             pines.push([xx,y,zz,4.7+v*2.2,8.0+v*5.6,a]);
@@ -1674,7 +1703,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           if(treeKind&&nearest(x,z).distance<80){
             const groundY=tileHeight(x,z);
             nearTrees.addEntry({mesh:m,index:i,worldPosition:[x,groundY,z],width:2*Math.max(sx,sz),
-              height:y+sy-groundY,rotation:o.quaternion,biome:'Provence',sourceKind:'exact-'+treeKind,owner:group});
+              height:y+sy-groundY,rotation:o.quaternion,biome:region==='albula'?'Alps':'Provence',sourceKind:'exact-'+treeKind,owner:group});
           }
         });m.computeBoundingSphere();group.add(m);
       }
@@ -1684,10 +1713,15 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       for(const row of list){
         const [x,y,z,sx,sy,sz,a]=row,dist=distToRoad(x,z);
         const species=grass?names[Math.floor(hash(x+12,z-9)*names.length)]:
-          plant?ventouxUnderstorySpecies(x,z,y,habitatAt(x,z)?.kind):
-          ventouxTreeSpecies(groupType,x,z,y);
-        const level=plant?(dist<40?'mid':'far'):(stride===1&&dist<160?'mid':'far');
-        const cell=level==='mid'?110:300;
+          plant?(region==="albula"?(y>1900?(hash(x,z)>.5?"dwarf-pine":"juniper"):
+            hash(x,z)>.55?"hazel":"dogwood"):ventouxUnderstorySpecies(x,z,y,habitatAt(x,z)?.kind)):
+          (region==="albula"?(groupType==="pine"?
+            (y>1700&&hash(x,z)>.30?"larch":hash(x,z)>.47?"spruce":"fir"):
+            (hash(x,z)>.70?"maple":hash(z,x)>.65?"birch":"beech")):ventouxTreeSpecies(groupType,x,z,y));
+        const level=plant?(dist<40?'mid':'far'):
+          region==='albula'?(stride===1&&dist<80?'mid':stride===1&&dist<450?'far':'distant'):
+          (stride===1&&dist<160?'mid':'far');
+        const cell=region==='albula'?(level==='mid'?220:550):(level==='mid'?110:300);
         const key=species+':'+level+':'+Math.floor(x/cell)+','+Math.floor(z/cell);
         if(!buckets.has(key))buckets.set(key,{species,level,rows:[]});
         buckets.get(key).rows.push(row);
@@ -1710,9 +1744,9 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           const shade=.94+hash(x+13,z-8)*.15,warm=hash(x-6,z+12)-.5,
             c=new THREE.Color(shade*(1+warm*.14),shade*(1+warm*.04),shade*(1-warm*.15));
           crown.setColorAt(i,c);if(wood)wood.setColorAt(i,c);
-          if(!plant&&register&&stride===1&&distToRoad(x,z)<80)
+          if(!plant&&register&&stride===1&&viewDistance(x,z)<80)
             nearTrees.addEntry({mesh:crown,trunk:wood,index:i,worldPosition:[x,y-.12,z],
-              width,height,rotation:o.quaternion,biome:'Provence',type:species,tint:[c.r,c.g,c.b],
+              width,height,rotation:o.quaternion,biome:region==='albula'?'Alps':'Provence',type:species,tint:[c.r,c.g,c.b],
               sourceKind:'exact-'+(['pine','fir','spruce','cedar'].includes(species)?'pine':'broadleaf'),
               owner:group});
         });
@@ -1774,7 +1808,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
             const tint=hash(x+13,z-8);
             sprays.setColorAt(i,new THREE.Color(.85+tint*.16,.90+tint*.10,.79+tint*.18));
           }
-          if(register&&nearest(x,z).distance<80)nearTrees.addEntry({mesh,trunk:sprays,index:i,worldPosition:[x,y-.12,z],
+          if(register&&viewDistance(x,z)<80)nearTrees.addEntry({mesh,trunk:sprays,index:i,worldPosition:[x,y-.12,z],
             width,height,rotation:o.quaternion,biome:'Provence',sourceKind:'exact-'+(kind==='pine'?'pine':'broadleaf'),
             type:kind==='pine'?(variant===1?'cedar':null):(variant===1?'oak':variant===2?'beech':null),owner:group});
         });
@@ -1873,12 +1907,13 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       const stride=detailWanted.get(spec.id)||1;
       const meta=canopyTiles.get(spec.id);
       const canopyPromise=meta&&meta.validFraction>=.98?
-        fetch(new URL('canopy/'+spec.id+'.u40',base)).then(async r=>{
-          if(!r.ok)throw Error('Vegetatietegel ontbreekt');
-          return {...meta,peaks:decodeCanopyTile(await r.arrayBuffer(),meta.count)};
+        (canopyProvider?canopyProvider(meta):fetch(new URL('canopy/'+spec.id+'.u40',base)).then(r=>{
+          if(!r.ok)throw Error('Vegetatietegel ontbreekt');return r.arrayBuffer();
+        })).then(async buffer=>{
+          return {...meta,peaks:decodeCanopyTile(buffer,meta.count)};
         }).catch(error=>{console.warn('Geschatte vegetatie voor tegel:',spec.id,error);return null;}):Promise.resolve(null);
       let buf,gridStep=step;
-      if(stride===1&&typeof DecompressionStream!=='undefined'){
+      if(!tileProvider&&stride===1&&typeof DecompressionStream!=='undefined'){
         try{
           const fine=await fetch(new URL('../refined/'+spec.id+'.u16z',terrainBase));
           if(!fine.ok||!fine.body)throw Error('Fijne tegel ontbreekt');
@@ -1888,9 +1923,14 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         }catch(error){console.warn('Terugval naar 5 m-terrein:',spec.id,error);}
       }
       if(!buf){
-        const response=await fetch(new URL('tiles/'+spec.id+'.u16',terrainBase));
-        if(!response.ok)throw Error('Terreintegel ontbreekt '+spec.id);
-        buf=await response.arrayBuffer();
+        if(tileProvider){
+          const tile=await tileProvider(spec.id);buf=tile.height;
+          tileImages.set(spec.id,URL.createObjectURL(tile.image));
+        }else{
+          const response=await fetch(new URL('tiles/'+spec.id+'.u16',terrainBase));
+          if(!response.ok)throw Error('Terreintegel ontbreekt '+spec.id);
+          buf=await response.arrayBuffer();
+        }
       }
       const count=1000/gridStep+1;
       if(buf.byteLength!==count*count*2)throw Error('Onjuiste tegelgrootte');
@@ -1950,7 +1990,8 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   let visible=false,lastTile='';
   function unload(id,t){
     nearTrees.removeOwner(t.group);treeLayoutChanged=true;scene.remove(t.group);context.setTile(t.spec,false);
-    t.group.traverse(o=>{if(o.geometry&&!o.userData.sharedGeometry&&! [treeGeo,farCrownGeo,boxGeo,pineGeo,broadCrownGeo,pineCrownGeo,farPineGeo,broadFoliageGeo,pineFoliageGeo,railGeo,rockGeo,trunkGeo,mastGeo,signGeo,tuftGeo,limestoneGeo].includes(o.geometry))o.geometry.dispose();
+    t.group.traverse(o=>{if(o.userData.albulaSharedBatch)o.dispose();
+      if(o.geometry&&!o.userData.sharedGeometry&&! [treeGeo,farCrownGeo,boxGeo,pineGeo,broadCrownGeo,pineCrownGeo,farPineGeo,broadFoliageGeo,pineFoliageGeo,railGeo,rockGeo,trunkGeo,mastGeo,signGeo,tuftGeo,limestoneGeo].includes(o.geometry))o.geometry.dispose();
       const owned=o.material?.userData;
       if(!o.userData.ventouxBorrowedMaterial&&(owned?.ventouxOwnedTexture||owned?.ventouxOwnedCanopy)){
         owned.ventouxOwnedTexture?.dispose();owned.ventouxOwnedCanopy?.dispose();o.material.dispose();
@@ -1961,7 +2002,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     const ix=Math.floor((origin[0]+x)/1000),iy=Math.floor((origin[1]-z)/1000)+1,k=ix+','+iy;
     if(k===lastTile)return;lastTile=k;
     wanted=new Set();detailWanted=new Map();const candidates=[];
-    const radius=window.innerWidth<900?2:3;
+    const radius=graphics.streamRadius??(region==="albula"?2:window.innerWidth<900?2:3);
     for(let dx=-radius;dx<=radius;dx++)for(let dy=-radius;dy<=radius;dy++){
       const id=String(ix+dx).padStart(4,'0')+'_'+String(iy+dy).padStart(4,'0'),t=tileIndex.get(id);
       if(t){const ring=Math.max(Math.abs(dx),Math.abs(dy));wanted.add(id);detailWanted.set(id,ring===0?1:ring===1?2:4);candidates.push({spec:t,d:dx*dx+dy*dy});}
@@ -1969,7 +2010,15 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     for(const [id,t] of loaded)if(!wanted.has(id)||t.stride>detailWanted.get(id))unload(id,t);
     queue=candidates.sort((a,b)=>a.d-b.d).map(c=>c.spec);pump();
   }
-  let lookYaw=0,lookPitch=0,drag=null;
+  let lookYaw=0,lookPitch=0,drag=null,trainCab=null,trainLights=null,trainView=false;
+  function setTrainView(enabled){
+    if(trainView===enabled)return;
+    trainView=enabled;
+    if(enabled&&!trainCab){trainCab=createTrainCab(THREE);camera.add(trainCab);}
+    if(trainCab)trainCab.visible=enabled;
+    if(!enabled)trainLights?.forEach(light=>{light.intensity=0;});
+    environment?.setTrainView?.(enabled);
+  }
   const lookTarget=new THREE.Vector3();
   function aim(){
     camera.lookAt(lookTarget);camera.rotateY(lookYaw);camera.rotateX(lookPitch);
@@ -1995,6 +2044,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     canvas.addEventListener('lostpointercapture',stopDrag);canvas.addEventListener('dblclick',resetLook);
   }
   function seek(route,d){
+    setTrainView(false);
     const a=sampleRoute(route,d),b=sampleRoute(route,Math.min(route.lengthMeters,d+9)),c=sampleRoute(route,Math.min(route.lengthMeters,d+20));
     if(!a||a.height===null)return;
     const previous=sampleRoute(route,Math.max(0,d-9));
@@ -2007,6 +2057,24 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     else lookTarget.set(c.point[0],c.height+1.45,c.point[1]);
     aim();stream(a.point[0],a.point[1]);needsRender=true;
   }
+  function seekRail(p,ahead,reverse=false){
+    setTrainView(true);
+    const sign=reverse?-1:1;
+    camera.position.set(p.x,p.y+2.85,p.z);
+    if(Math.hypot(ahead.x-p.x,ahead.z-p.z)<.01)
+      lookTarget.set(p.x+sign*p.dx*20,p.y+2.7,p.z+sign*p.dz*20);
+    else lookTarget.set(ahead.x,ahead.y+2.7,ahead.z);
+    aim();stream(p.x,p.z);needsRender=true;
+    if(p.tunnel&&!trainLights){
+      trainLights=[new THREE.PointLight(0xffe6bc,0,30,2),new THREE.PointLight(0xffe6bc,0,30,2)];
+      trainLights.forEach(light=>scene.add(light));
+    }
+    if(trainLights)trainLights.forEach((light,i)=>{
+      const d=(i?18:-5)*sign;
+      light.position.set(p.x+p.dx*d,p.y+3.8,p.z+p.dz*d);
+      light.intensity=p.tunnel?90:0;
+    });
+  }
   const shadowCenter=new THREE.Vector3(Infinity,Infinity,Infinity);
   function render(playing=true){if(!visible)return;
     const now=performance.now();
@@ -2017,7 +2085,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
     if(!sharedRenderer&&(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))){
       renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
-    const t=performance.now()/1000;windTime.value=t;
+    const t=performance.now()/1000;windTime.value=t;environment?.update?.(now,playing,camera.position);
     if(shadowCenter.distanceToSquared(camera.position)>36){
       shadowCenter.copy(camera.position);
       sun.target.position.set(camera.position.x,camera.position.y-1,camera.position.z);
@@ -2050,10 +2118,16 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   let hostBike=null,localBike=null,bikePairs=[],hostCameraChild=null,cameraPairs=[];
   function renderExternal(hostCamera,bike,offset,lighting={}){
     if(!sharedRenderer||!visible)return;
-    camera.copy(hostCamera,false);
-    camera.far=140000;camera.updateProjectionMatrix();
-    camera.position.x-=offset[0];camera.position.z-=offset[1];camera.updateMatrixWorld(true);
-    const cockpit=hostCamera.children[0]??null;
+    if(!trainView){
+      camera.copy(hostCamera,false);
+      camera.far=140000;camera.updateProjectionMatrix();
+      camera.position.x-=offset[0];camera.position.z-=offset[1];
+    }else{
+      camera.fov=hostCamera.fov;camera.aspect=hostCamera.aspect;camera.updateProjectionMatrix();
+      trainCab?.setSpeed?.(lighting.speedMps);
+    }
+    camera.updateMatrixWorld(true);
+    const cockpit=trainView?null:hostCamera.children[0]??null;
     if(cockpit!==hostCameraChild){
       for(const [a,b] of cameraPairs)if(a===hostCameraChild)camera.remove(b);
       hostCameraChild=cockpit;cameraPairs=[];
@@ -2079,7 +2153,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     externalCloudiness=clamp(Number(lighting.cloudiness)||1,0,3);
     if(Number.isFinite(lighting.fogDensity))scene.fog.density=clamp(lighting.fogDensity*.09,.000012,.00065);
     if(lighting.fogColor){scene.background.copy(lighting.fogColor);scene.fog.color.copy(lighting.fogColor);externalHaze=lighting.fogColor;}
-    const root=bike?.root;
+    const root=trainView?null:bike?.root;
     if(root!==hostBike){
       if(localBike)scene.remove(localBike);
       hostBike=root;localBike=root?.clone(true)??null;bikePairs=[];
@@ -2094,10 +2168,10 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     if(localBike){localBike.position.x-=offset[0];localBike.position.z-=offset[1];}
     render(true);
   }
-  return {seek,render,renderExternal,setWind,look,resetLook,
+  return {seek,seekRail,render,renderExternal,setWind,look,resetLook,
     diagnostics(){return {position:camera.position.toArray(),direction:camera.getWorldDirection(new THREE.Vector3()).toArray(),
-      tile:tileAt(camera.position.x,camera.position.z)?.spec.id??null,loadedTiles:loaded.size};},
+      tile:tileAt(camera.position.x,camera.position.z)?.spec.id??null,loadedTiles:loaded.size,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},
     ready(){return !!tileAt(camera.position.x,camera.position.z);},
-    suspend(){visible=false;wanted=new Set();queue=[];lastTile='';for(const [id,t] of loaded)unload(id,t);},
+    suspend(){setTrainView(false);environment?.suspend?.();visible=false;wanted=new Set();queue=[];lastTile='';for(const [id,t] of loaded)unload(id,t);},
     show(){visible=true;needsRender=true;},hide(){visible=false;}};
 }

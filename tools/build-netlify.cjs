@@ -5,6 +5,10 @@ const root = path.resolve(__dirname, '..');
 const destination = path.join(root, 'output', 'netlify-public');
 // Only the fully verified, source-attributed Ventoux runtime may ship.
 require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'ventoux', 'verify_runtime.mjs')], {stdio:'inherit'});
+require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'albula', 'verify_runtime.mjs')], {stdio:'inherit'});
+require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'albula', 'build_rail_network.mjs'), '--check'], {stdio:'inherit'});
+require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'landscape-objects', 'verify.mjs')], {stdio:'inherit'});
+require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'landscape-objects', 'manifest.mjs'), '--check'], {stdio:'inherit'});
 // Route picker gates are a compact projection of the executable virtual courses.
 // Reject stale generated gates before packaging anything for public delivery.
 require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'build-simulated-route-climbs.mjs'), '--check'], { stdio: 'inherit' });

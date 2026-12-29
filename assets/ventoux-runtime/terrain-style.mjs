@@ -22,12 +22,12 @@ export function roadCutWeight(distance){
 }
 // Habitat follows the mapped polygons. On unmapped ground the material is an
 // interpretation using slope and elevation, not a land-cover observation.
-export function terrainAppearance(x,z,height,gradient,habitat){
+export function terrainAppearance(x,z,height,gradient,habitat,region="ventoux"){
   const patch=.62*landNoise(x/115,z/115)+.38*landNoise(x/32+41,z/32-17);
   const small=landNoise(x/8-13,z/8+7);
   const exposed=habitat==='bare_rock'||habitat==='scree';
   const planted=['forest','wood','vineyard','orchard','meadow','farmland'].includes(habitat);
-  const summit=smooth(1370,1810,height+(patch-.5)*140);
+  const summit=region==="albula"?smooth(2300,3100,height+(patch-.5)*180):smooth(1370,1810,height+(patch-.5)*140);
   const cliff=smooth(.42,1.1,gradient)*(planted?.60:.88);
   const rock=exposed?Math.max(.82,cliff,summit):clamp(Math.max(summit,cliff)+(patch-.5)*.24*(planted?.35:1));
   return {rock,patch,small,brightness:.84+.22*patch+.08*small};
@@ -45,10 +45,10 @@ export function contextAppearance(x,z,height,gradient,near=terrainAppearance(x,z
   return {blend,woodland,meadow,rock:near.rock,light:.86+.20*local+.07*broad};
 }
 
-export function makeContextColour(T){
+export function makeContextColour(T,region="ventoux"){
   const soil=new T.Color(0x899160),forest=new T.Color(0x526c40),grass=new T.Color(0xa6a06b),
     rock=new T.Color(0xbab8ae),colour=new T.Color(),local=new T.Color();
-  return function(x,z,height,gradient,near=terrainAppearance(x,z,height,gradient,null)){
+  return function(x,z,height,gradient,near=terrainAppearance(x,z,height,gradient,null,region)){
     const a=contextAppearance(x,z,height,gradient,near);
     local.copy(soil).lerp(rock,near.rock).multiplyScalar(near.brightness);
     colour.copy(soil).lerp(grass,a.meadow*.72).lerp(forest,a.woodland*.88)
