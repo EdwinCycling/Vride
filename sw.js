@@ -129,6 +129,7 @@ const SHELL = [
   '/assets/simulated-cut-wall-normals.mjs?v=1',
   '/assets/simulated-pordoi.mjs?v=1',
   '/assets/simulated-pordoi-coppi.mjs?v=1',
+  '/assets/simulated-corvara-photo-point.mjs?v=1',
   '/assets/simulated-pordoi-source.mjs?v=1',
   '/assets/beta-route-packages/sellaronda/pordoi-scenery.mjs',
   '/assets/simulated-terrain-cut.mjs?v=2',
