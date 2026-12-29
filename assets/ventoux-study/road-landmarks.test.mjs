@@ -44,7 +44,9 @@ test('reusable models have ground-connected foundations and readable sign faces'
     const memorial=createTomSimpsonMemorial(T,{ground:(x,z)=>-z*.6});
     assert.ok(memorial.children.length>=15);
     assert.ok(labels.includes('TOM SIMPSON'));
-    createVentouxSummitSign(T);assert.ok(labels.includes('Sommet du Ventoux'));assert.ok(labels.includes('1909 m'));
+    const summitSign=createVentouxSummitSign(T),post=summitSign.children[0];
+    assert.ok(post.position.y+post.geometry.parameters.height/2<1.92);
+    assert.ok(labels.includes('Sommet du Ventoux'));assert.ok(labels.includes('1909 m'));
     createClimbKilometreStone(T,{slope:'9%',summit:'3 km'});
     assert.ok(labels.includes('9%'));assert.ok(labels.includes('3 km'));
     const summit=locateVentouxSummitSign(data);

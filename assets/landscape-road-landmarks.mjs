@@ -90,7 +90,8 @@ export function createVentouxSummitSign(T){
     const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=rotation;
     o.castShadow=true;o.receiveShadow=true;o.userData.sharedGeometry=true;group.add(o);return o;
   }
-  add(new T.CylinderGeometry(.043,.043,2.4,10),metal,0,1.1,0);
+  // The post ends behind the lower edge so both faces remain unobstructed.
+  add(new T.CylinderGeometry(.043,.043,2.0,10),metal,0,.9,0);
   add(new T.BoxGeometry(1.55,.56,.05),back,0,2.12,0);
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=280;
   const c=canvas.getContext('2d');c.fillStyle='#41463d';c.fillRect(0,0,768,280);
