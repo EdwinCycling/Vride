@@ -41,3 +41,19 @@ test('late cloud results cannot appear after an account switch',async()=>{
     ui.close();
   }finally{globalThis.document=previous;}
 });
+test('search filters visible rides without changing saved totals',async()=>{
+  const previous=globalThis.document;globalThis.document={createElement:tag=>new Element(tag)};
+  try{
+    const dialog=new Element();dialog.parts={};
+    const ui=mountVrideHistory({dialog,getLocal:()=>[ride(1),ride(2)],getCloud:async()=>[],
+      getCheckpoints:()=>[],getOwner:()=>null});
+    ui.open();
+    const search=dialog.querySelector('[data-vrh-search]');
+    search.value='RIT 2';search.oninput();
+    assert.equal(dialog.querySelector('[data-vrh-list]').children.length,1);
+    assert.match(dialog.querySelector('[data-vrh-count]').textContent,/2 opgeslagen ritten.*1 gevonden/);
+    search.value='onbekend';search.oninput();
+    assert.match(dialog.querySelector('[data-vrh-list]').children[0].textContent,/Geen ritten gevonden/);
+    ui.close();
+  }finally{globalThis.document=previous;}
+});

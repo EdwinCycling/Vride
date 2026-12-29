@@ -5,6 +5,7 @@ export function mountVrideHistory({dialog, getLocal, getCloud, getCheckpoints, g
   const list = dialog.querySelector('[data-vrh-list]');
   const notice = dialog.querySelector('[data-vrh-status]');
   const refresh = dialog.querySelector('[data-vrh-refresh]');
+  const search = dialog.querySelector('[data-vrh-search]');
   let cloud = [], generation = 0, owner = null, loading = false;
   const status = text => { notice.textContent = text; };
   const element = (tag, cls, text) => {
@@ -52,7 +53,9 @@ export function mountVrideHistory({dialog, getLocal, getCloud, getCheckpoints, g
       buttons.append(action('Details', () => details(ride)));
       buttons.append(action('TCX exporteren', async () => status(await exportTcx(ride)), !hasTcx));
       buttons.append(action('Strava sync', () => sync(ride, status), !hasTcx || !!ride.legacy));
-      buttons.append(action('Verwijderen', b => remove(ride, b, message => { render(); status(message); })));
+      const removeButton = action('Verwijderen', b => remove(ride, b, message => { render(); status(message); }));
+      removeButton.className += ' vrh-delete';
+      buttons.append(removeButton);
     }
     row.append(heading, buttons);
     if (!hasTcx) row.append(element('p','vrh-note','Geen meetpunten beschikbaar voor TCX-export.'));
@@ -72,20 +75,23 @@ export function mountVrideHistory({dialog, getLocal, getCloud, getCheckpoints, g
     const checkpoints = getCheckpoints().filter(e => isVrideRide(e.ride) && !savedIds.has(e.ride.id))
       .sort((a,b) => (Date.parse(b.ride.startedAt)||0)-(Date.parse(a.ride.startedAt)||0));
     const combined = [...rides.map(ride=>({ride,remote:!localIds.has(ride.id)})), ...checkpoints.map(e=>({ride:e.ride,checkpoint:true}))].sort((a,b)=>(Date.parse(b.ride.startedAt)||0)-(Date.parse(a.ride.startedAt)||0));
-    const rows = combined.map(({ride,...flags})=>card(ride,flags));
-    if (!rows.length) rows.push(element('p','vrh-empty','Geen vRide-ritten gevonden op dit apparaat of in de geladen accountkopie.'));
+    const query = String(search.value || '').trim().toLocaleLowerCase('nl-NL');
+    const visible = combined.filter(({ride}) => !query || String(ride.routeName || 'vRide-rit').toLocaleLowerCase('nl-NL').includes(query));
+    const rows = visible.map(({ride,...flags})=>card(ride,flags));
+    if (!rows.length) rows.push(element('p','vrh-empty',query ? 'Geen ritten gevonden voor deze zoekopdracht.' : 'Geen vRide-ritten gevonden op dit apparaat of in de geladen accountkopie.'));
     list.replaceChildren(...rows);
     dialog.querySelector('[data-vrh-count]').textContent = rides.length+' opgeslagen '+(rides.length===1?'rit':'ritten')+
-      (checkpoints.length ? ' · '+checkpoints.length+' tussenstanden' : '');
+      (checkpoints.length ? ' · '+checkpoints.length+' tussenstanden' : '')+
+      (query ? ' · '+visible.length+' gevonden' : '');
   }
   async function loadCloud() {
     const uid = getOwner(), token = ++generation;
     if (!uid) { status('Meld je aan om je accountkopie te controleren.'); return; }
-    loading = true; refresh.disabled = true; status('Accountkopie wordt gecontroleerd…');
+    loading = true; refresh.disabled = true; status('Opgeslagen vRide-ritten worden opgehaald uit je account…');
     try {
       const rows = await getCloud(uid);
       if (token !== generation || uid !== getOwner() || !dialog.open) return;
-      cloud = rows.filter(isVrideRide); render(); status('Accountkopie gecontroleerd.');
+      cloud = rows.filter(isVrideRide); render(); status('Accountkopie is bijgewerkt.');
     } catch (error) {
       if (token === generation && uid === getOwner()) status(error?.message || 'Accountkopie kon niet worden geladen.');
     } finally {
@@ -95,9 +101,10 @@ export function mountVrideHistory({dialog, getLocal, getCloud, getCheckpoints, g
   function close() { ++generation; loading = false; refresh.disabled = false; if (dialog.open) dialog.close(); }
   function open({checkCloud = true} = {}) {
     if (!canOpen() || dialog.open) return;
-    owner = getOwner(); cloud = []; status(''); render(); dialog.showModal();
+    owner = getOwner(); cloud = []; search.value = ''; status(''); render(); dialog.showModal();
     if (checkCloud && owner) void loadCloud();
   }
+  search.oninput = () => { render(); list.scrollTop = 0; };
   refresh.onclick = () => { if (!loading) void loadCloud(); };
   dialog.querySelector('[data-vrh-close]').onclick = close;
   dialog.addEventListener('close', () => { ++generation; loading = false; refresh.disabled = false; });
