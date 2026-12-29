@@ -734,7 +734,7 @@ const SHELL = [
   '/assets/simulated-croix-roundabout-source.mjs?v=1',
   '/assets/simulated-sella-cut-surface.mjs?v=1',
   '/assets/simulated-france-cut-surface.mjs?v=1',
-  '/assets/simulated-sella-open-road-roof.mjs?v=1', '/assets/simulated-sella-open-road-roof.mjs?v=2', '/assets/simulated-sella-open-road-roof.mjs?v=3',
+  '/assets/simulated-sella-open-road-roof.mjs?v=1', '/assets/simulated-sella-open-road-roof.mjs?v=2', '/assets/simulated-sella-open-road-roof.mjs?v=3', '/assets/simulated-sella-open-road-roof.mjs?v=4',
   '/assets/simulated-sella-ridge.mjs?v=1',
   '/assets/simulated-sella-landuse-material.mjs?v=1',
   '/assets/simulated-sella-landuse-source.mjs?v=1',
