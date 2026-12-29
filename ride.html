@@ -4979,7 +4979,7 @@ if(coastNearDuneModule)coastNearDuneRelief=coastKijkduin?coastKijkduin.oldOwners
 // portal and deep-water visual proof. It never replaces canonical road data.
 if(WORLD_ROUTE&&expeditionIds.has('coral-passage')&&testTrainerEnabled&&localTestParams?.get('qaCoralBathymetry')==='on'){
  try{
-  coralBathymetryModule=await import('./assets/coral-bathymetry.mjs?v=1');
+  coralBathymetryModule=await import('./assets/coral-bathymetry.mjs?v=2');
   const segment=worldRouteGraph.segments.find(e=>e.id==='coral-passage');
   const h=(profile,distance)=>{let sampler=worldElevationSamplers.get(profile);if(!sampler){sampler=worldRouteRuntimeModule.createElevationProfileSampler(profile);worldElevationSamplers.set(profile,sampler);}return sampler(distance);};
   const f=24/segment.mapPoints.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-segment.mapPoints[i][0],p[1]-segment.mapPoints[i][1]),0);

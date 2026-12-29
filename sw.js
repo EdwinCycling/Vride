@@ -541,7 +541,7 @@ const SHELL = [
   '/assets/world-windy.js?v=4',
   '/assets/world-windy.js?v=5',
   '/assets/world-windy.js?v=6',
-  '/assets/world-scenery.js?v=7', '/assets/world-detail-visibility.mjs?v=1', '/assets/coral-bathymetry.mjs?v=1',
+  '/assets/world-scenery.js?v=7', '/assets/world-detail-visibility.mjs?v=1', '/assets/coral-bathymetry.mjs?v=2',
   '/assets/world-scenery.js?v=6',
   '/assets/world-scenery.js?v=5',
   '/assets/world-landscape-art.js?v=3',

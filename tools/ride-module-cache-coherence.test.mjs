@@ -37,7 +37,7 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'route-catalogue-loader.mjs?v=10':['ride.html'],
     'expedition-scene.mjs?v=9':['ride.html'],
     'reef-scene.mjs?v=4':['assets/expedition-scene.mjs'],
-    'coral-bathymetry.mjs?v=1':['ride.html'],
+    'coral-bathymetry.mjs?v=2':['ride.html'],
     'world-detail-visibility.mjs?v=1':['ride.html'],
     'jungle-scene.mjs?v=5':['assets/expedition-scene.mjs'],
     'world-route-runtime.js?v=38':['ride.html','assets/world-circuits.js','assets/ride-climb-records.js','assets/leck-snowridge-fork.mjs'],
