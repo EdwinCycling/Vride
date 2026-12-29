@@ -2905,6 +2905,8 @@ const FJORD_CIRCUIT = fjordView.active;
 const hillGateProvider=await import('./assets/hill-gate-graph-provider.mjs?v=1');
 const hillGateQA=hillGateProvider.hillGateQAEnabled(testTrainerEnabled,localTestParams)&&!FJORD_CIRCUIT;
 const hillGateGroundModule=hillGateQA?await import('./assets/hill-gate-ground.mjs?v=1'):null;
+const hillGateWayfindingModule=hillGateQA?await import('./assets/hill-gate-wayfinding.mjs?v=1'):null;
+let hillGateWayfinding=null;
 let hillGateGround=null;
 const showWorldRoad = fjordView.includesRoad;
 if (WORLD_ROUTE) startWorldTerrainWorker();
@@ -7108,6 +7110,7 @@ if (WORLD_ROUTE) {
   if(worldContactAudit)window.__vrideAuditWorldRoadContact=worldContactAudit;
   if(!FJORD_CIRCUIT)mountainPassSeries=createPassSeries(THREE,{scene,language:window.ICSA_I18N?.language,detail:settings.graphicsDetail,
     ...mountainWorldOptions(worldRouteGraph,worldLayouts,worldRoadIndex,meshH)});
+  if(hillGateQA){hillGateWayfinding=hillGateWayfindingModule.planHillGateWayfinding(worldRouteGraph,worldLayouts,meshH,nearRoad,[...settlementFootprints,...sharedLandscapeOccupancy,...worldHabitatPlacements]);hillGateWayfindingModule.mountHillGateWayfinding(THREE,scene,hillGateWayfinding,canvas2d);sharedLandscapeOccupancy.push(...hillGateWayfinding.reservations);document.documentElement.dataset.hillGateWayfinding=JSON.stringify(hillGateWayfinding.stats);}
   // World roads have no center stripe; junction aprons and approaches also omit edge paint.
   const tourRoadMessages = [
     ['TOUR DE FRANCE', 'ALLEZ POGAČAR!'], ['HUP HUP!', 'JONAS VINGEGAARD'],
@@ -7149,6 +7152,7 @@ if (WORLD_ROUTE) {
     const positions = segment.lengthMeters <= 1200 ? [0.12, 0.56] : [0.02, 0.42, 0.78];
     for (const ratio of positions) {
       // Print roadside art once per real stretch of pavement, never on a hidden repeat.
+      if(hillGateWayfindingModule?.suppressHillGateGeneric(segment,ratio*segment.lengthMeters))continue;
       if ((segment.sharedRoad?.ribbonScale(ratio) ?? 1) < .99) continue;
       const message = tourRoadMessages[messageIndex++ % tourRoadMessages.length];
       makeTourRoadMarking(segment, ratio, message);
@@ -7530,6 +7534,7 @@ if (WORLD_ROUTE) {
     let count=0,stoneCount=0;
     for (const road of roadsideCandidates(points,x,z,radius)) for(const side of [-1,1]) {
       if(count>=capacity) break;
+      if(hillGateWayfindingModule?.suppressHillGateGeneric(worldRouteGraph.segments.find(s=>s.id===road.segmentId),road.segmentProgressMeters))continue;
       if(road.segmentId==='leuven-city-route' && leuvenNeighborhood?.branches.some(b=>Math.abs(b.station-road.segmentProgressMeters)<8))continue;
       const px=road.x-road.tz*side*5.1,pz=road.z+road.tx*side*5.1,near=nearRoad(px,pz),ground=meshH(px,pz);
       // Skip conflicting switchbacks and cliffs: never put a prop on the road or in mid-air.
