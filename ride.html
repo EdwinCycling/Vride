@@ -15890,6 +15890,8 @@ function updateWorldRouteDisplay() {
     const name = state.segmentId.startsWith('turnaround-') ? 'Turn around · return on this road' : segment?.name || 'Tidefold Coast';
     const legDirection = state.planned && segment && segment.from !== segment.to ? (state.fromNodeId === segment.from ? 'forward' : 'reverse') : worldRouteChoice.direction;
     const next=state.planned && junction?.announced ? worldRouteGraph.segments.find(item=>item.id===state.plannedNextEdgeId) : null;
+    const hillExit=hillGateWayfindingModule?.hillGateExitHint(worldRouteGraph,selectedWorldItinerary(),state);
+    if(hillExit){routeStatus.textContent=hillExit.onExit?`↗ ${hillExit.destination}`:`↗ ${hillExit.destination} · ${Math.ceil(hillExit.distance)} m · ${worldTranslate('Take the exit')}`;}else
     routeStatus.textContent = next ? `Automatische route · ${next.name} · ${Math.ceil(junction.distanceToJunctionMeters)} m` : [name, segment?.landscape, legDirection].filter(Boolean).join(' · ');
   }
 }
