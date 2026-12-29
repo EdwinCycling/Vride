@@ -1,5 +1,5 @@
 import {azureBridgeRailMidpoint} from './azure-rail-clearance.mjs?v=1';
-import {createScenicForeground} from './scenic-foreground.mjs?v=2';
+import {createScenicForeground} from './scenic-foreground.mjs?v=3';
 import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=8';
 import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=12';
 import {crownForkWalkActorAllowed} from './crown-fork-sidewalk.mjs?v=1';
