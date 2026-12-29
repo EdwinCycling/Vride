@@ -10,10 +10,20 @@ export function densitySlots(count){
   return slots;
 }
 
+// Compact only explicitly removed local instances. Keep old source-prefix
+// semantics, allowing every unaffected placement and detail tier to remain exact.
+export function createSceneryRetention(items,omit){
+  const prefix=new Uint32Array(items.length+1);
+  for(let i=0;i<items.length;i++)prefix[i+1]=prefix[i]+(omit(items[i],i)?0:1);
+  const count=prefix[items.length];
+  return {count,prefix:count===items.length?null:prefix,visit(visitor){for(let i=0;i<items.length;i++)visitor(items[i],prefix[i]===prefix[i+1]?-1:prefix[i],i);}};
+}
 export function applySceneryDensity(targets,profile){
-  for(const {mesh,maxCount,kind,groupSize=1} of targets){
+  for(const {mesh,maxCount,kind,groupSize=1,sourcePrefix=null} of targets){
     const density=kind==='prop'?profile.propDensity:profile.sceneryDensity;
-    const groups=Math.floor(maxCount/groupSize);
-    mesh.count=groupSize*Math.min(groups,Math.max(0,Math.round(groups*density)));
+    const sourceCount=sourcePrefix&&groupSize===1?sourcePrefix.length-1:maxCount;
+    const groups=Math.floor(sourceCount/groupSize);
+    const prefix=groupSize*Math.min(groups,Math.max(0,Math.round(groups*density)));
+    mesh.count=sourcePrefix&&groupSize===1?sourcePrefix[prefix]:prefix;
   }
 }

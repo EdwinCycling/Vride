@@ -2305,7 +2305,7 @@ import {softenTuscanGatewayEscarpment} from './assets/tuscan-gateway-escarpment.
 import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs?v=5';
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
-import { densitySlots, applySceneryDensity } from './assets/scenery-density.mjs?v=1';
+import { densitySlots, applySceneryDensity,createSceneryRetention } from './assets/scenery-density.mjs?v=2';
 import { createRoadsideDetail, usePlantAtlas } from './assets/roadside-detail.mjs?v=7';
 import {bindNativeGrassAtlasAlbedo} from './assets/native-grass-atlas-albedo.mjs?v=1';
 import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=11';
@@ -8305,27 +8305,27 @@ reportBootProgress('trees', 84, 'Planting trees');
   ]);
   // Preserve all legacy RNG draws, including positions removed from the short
   // physical Hill segments. Other routes keep their exact previous art layout.
-  const worldShrubCount=worldShrubs.filter(p=>!p[5]).length,worldRockCount=worldRocks.filter(p=>!p[6]).length,worldFlowerCount=worldFlowers.filter(p=>!p[5]).length;
+  const shrubRetention=createSceneryRetention(worldShrubs,p=>p[5]),rockRetention=createSceneryRetention(worldRocks,p=>p[6]),flowerRetention=createSceneryRetention(worldFlowers,p=>p[5]),worldShrubCount=shrubRetention.count,worldRockCount=rockRetention.count,worldFlowerCount=flowerRetention.count;
   if (worldShrubs.length) {
-    const shrubs=new THREE.InstancedMesh(shrubClusterGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.94,vertexColors:true}),worldShrubCount);let slot=0;
+    const shrubs=new THREE.InstancedMesh(shrubClusterGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.94,vertexColors:true}),worldShrubCount);
     roadsideDetail.add(shrubs,'shrub');
-    worldShrubs.forEach(([x,y,z,size,color,omit])=>{q.setFromAxisAngle(up,rnd()*6.283);const tint=col.setRGB(Math.min(1,color[0]*(.93+rnd()*.12)),Math.min(1,color[1]*(.93+rnd()*.12)),Math.min(1,color[2]*(.93+rnd()*.12)));if(omit)return;shrubs.setMatrixAt(slot,m4.compose(ps.set(x,y-0.06,z),q,sc.set(size,size*.85,size*.92)));shrubs.setColorAt(slot++,tint);});
+    shrubRetention.visit(([x,y,z,size,color],slot)=>{q.setFromAxisAngle(up,rnd()*6.283);const tint=col.setRGB(Math.min(1,color[0]*(.93+rnd()*.12)),Math.min(1,color[1]*(.93+rnd()*.12)),Math.min(1,color[2]*(.93+rnd()*.12)));if(slot<0)return;shrubs.setMatrixAt(slot,m4.compose(ps.set(x,y-0.06,z),q,sc.set(size,size*.85,size*.92)));shrubs.setColorAt(slot,tint);});
     shrubs.castShadow=true; shrubs.receiveShadow=true; shrubs.frustumCulled=false; shrubs.userData.maxInstanceCount=worldShrubCount;
-    scene.add(shrubs); sceneryLodTargets.push({ mesh: shrubs, maxCount: worldShrubCount, kind:'scenery' });
+    scene.add(shrubs); sceneryLodTargets.push({ mesh: shrubs, maxCount: worldShrubCount, sourcePrefix:shrubRetention.prefix,kind:'scenery' });
   }
   if (worldRocks.length) {
-    const rocks=new THREE.InstancedMesh(cragRockGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.96,flatShading:true,vertexColors:true}),worldRockCount);let slot=0;
+    const rocks=new THREE.InstancedMesh(cragRockGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.96,flatShading:true,vertexColors:true}),worldRockCount);
     roadsideDetail.add(rocks,'cluster');
-    worldRocks.forEach(([x,y,z,size,snow,color,omit])=>{q.setFromEuler(new THREE.Euler(rnd()*0.25,rnd()*6.283,rnd()*0.25));if(omit)return;rocks.setMatrixAt(slot,m4.compose(ps.set(x,y-0.05,z),q,sc.set(size*1.08,size*.82,size*.95)));const snowTint=snow*.36;rocks.setColorAt(slot++,col.setRGB(Math.min(1,color[0]+(1-color[0])*snowTint),Math.min(1,color[1]+(1-color[1])*snowTint),Math.min(1,color[2]+(1-color[2])*snowTint)));});
+    rockRetention.visit(([x,y,z,size,snow,color],slot)=>{q.setFromEuler(new THREE.Euler(rnd()*0.25,rnd()*6.283,rnd()*0.25));if(slot<0)return;rocks.setMatrixAt(slot,m4.compose(ps.set(x,y-0.05,z),q,sc.set(size*1.08,size*.82,size*.95)));const snowTint=snow*.36;rocks.setColorAt(slot,col.setRGB(Math.min(1,color[0]+(1-color[0])*snowTint),Math.min(1,color[1]+(1-color[1])*snowTint),Math.min(1,color[2]+(1-color[2])*snowTint)));});
     rocks.castShadow=true; rocks.receiveShadow=true; rocks.frustumCulled=false; rocks.userData.maxInstanceCount=worldRockCount;
-    scene.add(rocks); sceneryLodTargets.push({ mesh: rocks, maxCount: worldRockCount, kind:'scenery' });
+    scene.add(rocks); sceneryLodTargets.push({ mesh: rocks, maxCount: worldRockCount, sourcePrefix:rockRetention.prefix,kind:'scenery' });
   }
   if (worldFlowers.length) {
-    const flowers=new THREE.InstancedMesh(wildflowerGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.88,vertexColors:true}),worldFlowerCount);let slot=0;
+    const flowers=new THREE.InstancedMesh(wildflowerGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.88,vertexColors:true}),worldFlowerCount);
     roadsideDetail.add(flowers,'flower');
-    worldFlowers.forEach(([x,y,z,size,color,omit])=>{q.setFromAxisAngle(up,rnd()*6.283);const tint=col.setRGB(Math.min(1,color[0]*(.92+rnd()*.12)),Math.min(1,color[1]*(.92+rnd()*.12)),Math.min(1,color[2]*(.92+rnd()*.12)));if(omit)return;flowers.setMatrixAt(slot,m4.compose(ps.set(x,y+0.015,z),q,sc.set(size,size,size)));flowers.setColorAt(slot++,tint);});
+    flowerRetention.visit(([x,y,z,size,color],slot)=>{q.setFromAxisAngle(up,rnd()*6.283);const tint=col.setRGB(Math.min(1,color[0]*(.92+rnd()*.12)),Math.min(1,color[1]*(.92+rnd()*.12)),Math.min(1,color[2]*(.92+rnd()*.12)));if(slot<0)return;flowers.setMatrixAt(slot,m4.compose(ps.set(x,y+0.015,z),q,sc.set(size,size,size)));flowers.setColorAt(slot,tint);});
     flowers.castShadow=false; flowers.receiveShadow=false; flowers.frustumCulled=false; flowers.userData.maxInstanceCount=worldFlowerCount;
-    scene.add(flowers); sceneryLodTargets.push({ mesh: flowers, maxCount: worldFlowerCount, kind:'scenery' });
+    scene.add(flowers); sceneryLodTargets.push({ mesh: flowers, maxCount: worldFlowerCount, sourcePrefix:flowerRetention.prefix,kind:'scenery' });
   }
   if(hillGateSceneryModule&&hillGateGround&&hillGateWayfinding&&hillGatePlantLibrary){
     const occupied=[...sharedLandscapeOccupancy,...settlementFootprints,...worldHabitatPlacements,...spots.map(p=>({x:p[0],z:p[2],radius:p[3]*2.5})),...worldShrubs.filter(p=>!p[5]).map(p=>({x:p[0],z:p[2],radius:p[3]*1.3})),...worldRocks.filter(p=>!p[6]).map(p=>({x:p[0],z:p[2],radius:p[3]*1.4})),...worldFlowers.filter(p=>!p[5]).map(p=>({x:p[0],z:p[2],radius:p[3]*.35}))];

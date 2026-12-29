@@ -78,7 +78,7 @@ const SHELL = [
   '/assets/simulated-france-glandon-fillets.mjs?v=6', '/assets/simulated-france-other-fillets.mjs?v=1', '/assets/marmotte-huez-shoulder-scope.mjs?v=1',
   '/assets/simulated-france-worldcover-material.mjs?v=1',
   '/assets/simulated-france-worldcover-source.mjs?v=1',
-  '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
+  '/assets/scenery-density.mjs?v=2', '/assets/flora-library.mjs?v=1',
   '/assets/roadside-detail.mjs?v=7', '/assets/roadside-detail.mjs?v=6', '/assets/roadside-sculpt.mjs?v=3', '/assets/world-winter-plant.mjs?v=1',
   '/assets/landscape-sky.js?v=5', '/assets/world-directional-haze.mjs?v=4',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=36', '/locales.json?v=43',
