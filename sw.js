@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v491';
+const CACHE = 'icsa-shell-v492';
 const SHELL = [
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
   '/assets/world-map-graph.js?v=52', '/assets/world-circuits.js?v=54', '/assets/world-time-trials.js?v=27',
@@ -145,7 +145,7 @@ const SHELL = [
   '/assets/simulated-sella-valley-fit.mjs?v=1',
   '/assets/simulated-sella-conifer.mjs?v=1',
   '/assets/simulated-scenery.mjs?v=2',
-  '/assets/simulated-scenery.mjs?v=7', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs?v=2', '/assets/simulated-coast-habitat-source.mjs', '/assets/simulated-coast-furniture.mjs', '/assets/simulated-coast-furniture-source.mjs', '/assets/simulated-coast-promenade.mjs', '/assets/simulated-coast-promenade-source.mjs', '/assets/simulated-coast-dune-relief.mjs?v=1', '/assets/simulated-coast-near-dune.mjs?v=1', '/assets/simulated-coast-near-dune.mjs?v=2', '/assets/simulated-coast-dune-road-datum-source.mjs?v=1',
+  '/assets/simulated-scenery.mjs?v=7', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs?v=2', '/assets/simulated-coast-habitat-source.mjs', '/assets/simulated-coast-furniture.mjs', '/assets/simulated-coast-furniture-source.mjs', '/assets/simulated-coast-promenade.mjs', '/assets/simulated-coast-promenade-source.mjs', '/assets/simulated-coast-dune-relief.mjs?v=2', '/assets/simulated-coast-near-dune.mjs?v=1', '/assets/simulated-coast-near-dune.mjs?v=2', '/assets/simulated-coast-dune-road-datum-source.mjs?v=1',
   '/assets/simulated-france-forest.mjs?v=1',
   '/assets/simulated-france-forest.mjs?v=4', '/assets/simulated-france-benchmark-canopy-placement.mjs?v=1', '/assets/simulated-france-benchmark-canopy-source.mjs?v=1',
   '/assets/simulated-galibier-forest-source.mjs?v=1',
@@ -190,6 +190,8 @@ const SHELL = [
   '/assets/simulated-coast-katwijk-ground-source.mjs?v=1',
   '/assets/simulated-coast-noordwijk-ground-source.mjs?v=1',
   '/assets/simulated-coast-cycle-surface.mjs?v=3',
+  '/assets/simulated-coast-kijkduin-owner.mjs?v=1',
+  '/assets/simulated-coast-kijkduin-source.json',
   '/assets/simulated-coast-cycle-source.mjs?v=1',
   '/assets/simulated-coast-harbour.mjs?v=1',
   '/assets/simulated-coast-harbour-source.mjs?v=1',
