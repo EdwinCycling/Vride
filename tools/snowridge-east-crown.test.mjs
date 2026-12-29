@@ -6,6 +6,9 @@ import {runInNewContext} from 'node:vm';
 import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {buildWorldRouteGeometry,routePolylineLength} from '../assets/world-route-geometry.js';
 import {createElevationProfileSampler} from '../assets/world-route-runtime.js';
+import {createPolylineSampler} from '../assets/world-scenery.js';
+import {sampleRideGrade} from '../assets/ride-load-transition.js';
+import {CROWN_TERRAIN_WITNESS} from '../assets/snowridge-east-crown-terrain-witness.mjs';
 import {createWorldRoadLayout,createWorldRideSurface,triangleHeightAt} from '../assets/ride-surface.js';
 import {connectStreetFanLevels,mergeStreetFanPavement} from '../assets/world-junctions.js';
 import {subtractPavementTriangle} from '../assets/road-corridor.js';
@@ -30,7 +33,7 @@ const subject=layouts.get(SNOWRIDGE_EAST).segment;
 const area=p=>Math.abs(p.reduce((acc,a,i)=>{const b=p[(i+1)%p.length];return acc+(a[0]-p[0][0])*(b[2]-p[0][2])-(a[2]-p[0][2])*(b[0]-p[0][0]);},0))/2;
 const fan=p=>p.slice(1,-1).map((a,i)=>[p[0],a,p[i+2]]);
 const endTriangles=(l,node,limit)=>azureEndPolygons(l,node,clippers,limit).flatMap(fan);
-test('Snowridge east preserves source station, middle overpass, elevation profile and route metadata',()=>{
+test('Snowridge east preserves logical station, middle overpass and correct tapered catalogue profile',()=>{
  assert.equal(subject.lengthMeters,SNOWRIDGE_EAST_LENGTH);assert.equal(subject.mapPoints.length,2838);
  assert.ok(Math.abs(routePolylineLength(subject.mapPoints)-7828.958306713321)<1e-6);
  assert.deepEqual(subject.mapPoints.at(-1),[-5406.804833913164,-20838.08915930496]);
@@ -42,7 +45,18 @@ test('Snowridge east preserves source station, middle overpass, elevation profil
  for(const [i,p] of subject.elevationProfile.entries()){assert.equal(p[0],raw.elevationProfile[i][0]);assert.ok(Math.abs(p[1]-raw.elevationProfile[i][1])<1e-10);}
  const c=WORLD_CIRCUITS.find(c=>c.id==='scenicpair-snowridge-crown'),display=compileWorldCircuit(WORLD_MAP_GRAPH,c),engine=compileWorldCircuit(graph,c);
  assert.equal(display.distanceMeters,38092.980185536115);assert.equal(engine.distanceMeters,display.distanceMeters);
- assert.ok(Math.abs(display.ascentMeters-741.8327219992236)<1e-6);
+ assert.ok(Math.abs(display.ascentMeters-741.838477873642)<1e-6);
+ const old=raw.snowridgeEastCrownOriginalProfile,L=raw.lengthMeters,H=createElevationProfileSampler(raw.elevationProfile),prior=createElevationProfileSampler(old);
+ assert.ok(raw.snowridgeEastCrownProfileTaper);assert.ok(old.length<raw.elevationProfile.length);
+ const originalBefore=old.filter(q=>q[0]<L-2800);assert.ok(originalBefore.every(q=>raw.elevationProfile.some(p=>p[0]===q[0]&&p[1]===q[1])));
+ for(let m=2450;m<=3700;m+=2.78)assert.equal(H(m),prior(m));
+ const path=createPolylineSampler([...subject.mapPoints].reverse());let oldGroundError=0,newGroundError=0,maxGrade=0,maxStep=0,last=null;
+ for(let d=0;d<=2800;d+=2.78){const m=L-d,y=H(m),oldY=prior(m),g=-sampleRideGrade(H,m,{endMeters:L});maxGrade=Math.max(maxGrade,Math.abs(g));if(last!==null)maxStep=Math.max(maxStep,Math.abs(g-last));last=g;
+  if(d<=1060){const [x,z]=path(d/L),terrain=scenicTerrainHeight(x,z,0);newGroundError=Math.max(newGroundError,Math.abs(y-terrain));oldGroundError=Math.max(oldGroundError,Math.abs(oldY-terrain));}
+ }
+ assert.ok(oldGroundError>16&&newGroundError<.27);assert.ok(maxGrade<8.41&&maxStep<.04);
+ for(const [i,[x,z]] of CROWN_TERRAIN_WITNESS.entries()){const q=path(i*10/L);assert.ok(Math.hypot(q[0]-x,q[1]-z)<.002);}
+ for(let m=0;m<L-3000;m+=10)assert.equal(H(m),prior(m));
  assert.ok(Math.abs(engine.ascentMeters-display.ascentMeters)<1e-6);
 });
 test('corrected Crown n0 four-arm owner has no duplicate pavement and 1656 full-lane F/R bicycle fits',()=>{

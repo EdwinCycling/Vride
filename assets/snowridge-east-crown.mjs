@@ -1,3 +1,5 @@
+import {certifySnowridgeTaperAxis} from './snowridge-east-profile-taper.mjs?v=1';
+import {CROWN_TERRAIN_WITNESS} from './snowridge-east-crown-terrain-witness.mjs?v=1';
 // Existing fictional connector from Snowridge to Crown. Only the two proven
 // same-side separation windows change. No recorded road, logical station,
 // source incline, middle overpass or neighbouring arm is changed.
@@ -27,5 +29,6 @@ export function shapeSnowridgeEastCrown(graph){
  if(p.length!==2665||edge.from!=='scenicloop-snowridge-n0'||edge.to!=='scenicloop-crown-n0'||edge.scenicOverpass?.from!==2450||edge.scenicOverpass?.to!==3700)throw Error('Snowridge east source topology changed');
  const [a,b]=WINDOWS;
  const mapPoints=[...patch(p,a),...p.slice(a.to+1,b.from),...patch(p,b),...p.slice(b.to+1)].reverse();
+ if(edge.snowridgeEastCrownProfileTaper&&!certifySnowridgeTaperAxis(mapPoints,createPolylineSampler,CROWN_TERRAIN_WITNESS))throw Error('Crown authored terrain witness no longer matches connector axis');
  return {...graph,segments:graph.segments.map(e=>e!==edge?e:{...e,mapPoints,snowridgeEastCrownSeparated:true})};
 }

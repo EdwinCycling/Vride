@@ -1,3 +1,5 @@
+import {taperSnowridgeEastProfile} from './snowridge-east-profile-taper.mjs?v=1';
+import {CROWN_TERRAIN_WITNESS} from './snowridge-east-crown-terrain-witness.mjs?v=1';
 import {azureBridgeProfile,crownBridgeProfile} from './azure-bridge-approach.mjs?v=2';
 // Original landscapes on the shared world road graph.
 // Coordinates are metres in the ride world. Atlas coordinates are a separate display projection.
@@ -155,7 +157,7 @@ export function createScenicLoopGraph(){
    if(overpass)for(const point of link.elevationProfile){
     const m=point[0];point[1]+=18*smooth(overpass.from,overpass.from+250,m)*(1-smooth(overpass.to-250,overpass.to,m));
    }
-   segments.push(link);
+   segments.push(taperSnowridgeEastProfile(link,scenicTerrainHeight,CROWN_TERRAIN_WITNESS));
    links[label]=id;
   }
   vertical.push({a,b,...links});
