@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v480';
+const CACHE = 'icsa-shell-v481';
 const SHELL = [
   '/assets/world-map-graph.js?v=52', '/assets/world-circuits.js?v=54', '/assets/world-time-trials.js?v=27',
   '/assets/route-catalogue-loader.mjs?v=2', '/assets/route-catalogue-worker.mjs?v=2',
@@ -614,7 +614,7 @@ const SHELL = [
   '/assets/ride-roadside-life.js?v=14',
   '/assets/ride-roadside-life.js?v=16', '/assets/ride-roadside-models.js?v=8',
   '/assets/expedition-surface.mjs?v=1', '/assets/expedition-apron-texture.mjs?v=1', '/assets/expedition-floor.mjs?v=2',
-  '/assets/jungle-fauna.mjs?v=2', '/assets/expedition-forest.mjs?v=2', '/assets/expedition-routes.mjs?v=3', '/assets/expedition-junction-trajectory.mjs?v=4', '/assets/bay-hill-return-trajectory.mjs?v=1', '/assets/track-alpine-trajectory.mjs?v=1', '/assets/leuven-flanders-trajectory.mjs?v=1', '/assets/greenfell-summit-trajectory.mjs?v=1', '/assets/pine-hill-gate-trajectory.mjs?v=1', '/assets/stelvio-gate-trajectory.mjs?v=1', '/assets/pienza-fan-support.mjs?v=3', '/assets/pine-meadow-verge.mjs?v=1', '/firebase/companion-desktop.js?v=2', '/firebase/companion-route-choices.mjs', '/assets/expedition-scene.mjs?v=6', '/assets/coral-berm.mjs?v=1',
+  '/assets/jungle-fauna.mjs?v=2', '/assets/expedition-forest.mjs?v=2', '/assets/expedition-routes.mjs?v=3', '/assets/expedition-junction-trajectory.mjs?v=4', '/assets/bay-hill-return-trajectory.mjs?v=1', '/assets/track-alpine-trajectory.mjs?v=1', '/assets/leuven-flanders-trajectory.mjs?v=1', '/assets/greenfell-summit-trajectory.mjs?v=1', '/assets/pine-hill-gate-trajectory.mjs?v=1', '/assets/stelvio-gate-trajectory.mjs?v=1', '/assets/valley-junction-trajectory.mjs?v=1', '/assets/pienza-fan-support.mjs?v=3', '/assets/pine-meadow-verge.mjs?v=1', '/firebase/companion-desktop.js?v=2', '/firebase/companion-route-choices.mjs', '/assets/expedition-scene.mjs?v=6', '/assets/coral-berm.mjs?v=1',
   '/assets/reef-scene.mjs?v=2', '/assets/jungle-scene.mjs?v=4', '/assets/fjord-scene.mjs?v=5',
   '/assets/route-climate.mjs?v=4', '/assets/snow-cover.mjs?v=2', '/assets/alpine-natural-visibility.mjs?v=1',
   '/assets/feed-edge.mjs?v=1', '/assets/wildlife-studio.mjs?v=1',
