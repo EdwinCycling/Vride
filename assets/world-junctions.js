@@ -1,4 +1,4 @@
-import {mergeAzureApproachPavement} from './azure-bridge-approach.mjs?v=1';
+import {mergeAzureApproachPavement,mergeCrownApproachPavement} from './azure-bridge-approach.mjs?v=1';
 import {mergeLeckSnowridgeForkPavement} from './leck-snowridge-fork.mjs?v=1';
 // A few authored route fans. All bearings point out from the existing node in
 // world X/Z; the logical graph, choice order, official distance and GPS remain.
@@ -244,5 +244,5 @@ export function mergeStreetFanPavement(layouts,hubs,existing){
       }
     });
   }
-  return mergeAzureApproachPavement(layouts,mergeLeckSnowridgeForkPavement(layouts,existing));
+  return mergeCrownApproachPavement(layouts,mergeAzureApproachPavement(layouts,mergeLeckSnowridgeForkPavement(layouts,existing)));
 }

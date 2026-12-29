@@ -2355,7 +2355,7 @@ import { BORDERLANDS_CONNECTOR_IDS } from './assets/borderlands-pienza-links.js?
 import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=6';
 import { makeRoadRibbonClearance, roadsideCrownFactor } from './assets/route-scenery-clearance.js?v=2';
 import { makeFencePavementGuard, planGenericFencePanel, mountGenericFencePanels } from './assets/generic-fence-panels.mjs?v=1';
-import {planAzureBridgeStructure,mountAzureBridgeStructure} from './assets/azure-bridge-approach.mjs?v=1';
+import {planAzureBridgeStructure,planCrownBridgeStructure,mountAzureBridgeStructure} from './assets/azure-bridge-approach.mjs?v=1';
 import { connectStreetFanLevels, mergeStreetFanPavement } from './assets/world-junctions.js?v=10';
 import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=6';
 import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=4';
@@ -6745,7 +6745,7 @@ if (WORLD_ROUTE) {
   // the rider; new chunks are built before they enter view and old ones are freed.
   const worldRoadChunks = [];
   let roadStreamNextScan=0, roadStreamQueue=[];
-  let updatePienzaFanSupport=()=>{},updateAzureBridgeSupport=()=>{};
+  let updatePienzaFanSupport=()=>{},updateAzureBridgeSupport=()=>{},updateCrownBridgeSupport=()=>{};
   const setVergeLOD=(mesh,distance)=>{
     const verge=mesh?.children[0];
     if(verge)verge.visible=distance<400+(settings.graphicsDetail??30)*4;
@@ -6755,7 +6755,7 @@ if (WORLD_ROUTE) {
     const scan=initial || now>=roadStreamNextScan;
     if (scan) {
       roadStreamNextScan=now+500; roadStreamQueue=[];
-      updatePienzaFanSupport(x,z);updateAzureBridgeSupport(x,z);
+      updatePienzaFanSupport(x,z);updateAzureBridgeSupport(x,z);updateCrownBridgeSupport(x,z);
       for (const chunk of worldRoadChunks) {
         const distance=roadChunkDistance(chunk,x,z);
         const action=roadChunkAction(distance,!!chunk.mesh,initial?2200:3000,3600);
@@ -6824,6 +6824,14 @@ if (WORLD_ROUTE) {
     if(plan){azureStructure=mountAzureBridgeStructure(THREE,scene,plan);if(testTrainerEnabled)document.documentElement.dataset.azureBridgeSupport=JSON.stringify(plan.stats);}
   };
   // Existing Pienza fan shoulder support; build only when entering its region.
+  const crownLayout=worldLayouts.get('scenicloop-crown-water-bridge');
+  let crownStructure=null,crownAttempted=false;
+  updateCrownBridgeSupport=(x,z)=>{
+    if(!crownLayout?.segment.crownSupportedBridge||!showWorldRoad(crownLayout.segment.id))return;
+    if(crownAttempted||!crownLayout.chunks.some(chunk=>roadChunkDistance(chunk,x,z)<3600))return;crownAttempted=true;
+    const plan=planCrownBridgeStructure(worldLayouts,worldSeamClippers,meshH);
+    if(plan){crownStructure=mountAzureBridgeStructure(THREE,scene,plan);if(testTrainerEnabled)document.documentElement.dataset.crownBridgeSupport=JSON.stringify(plan.stats);}
+  };
   const pienzaSupportHub=streetFanHubs.get('pienza-start');
   const pienzaSupportCandidate=pienzaSupportHub&&worldSelectedCircuit&&!window.vrideWorldRaceConfig?.enabled&&worldSelectedCircuit.legs.some(leg=>leg.toNodeId==='pienza-start');
   const pienzaSupportModule=pienzaSupportCandidate&&(!testTrainerEnabled||localTestParams?.get('qaPienzaFanSupport')!=='off')?await import('./assets/pienza-fan-support.mjs?v=5'):null;

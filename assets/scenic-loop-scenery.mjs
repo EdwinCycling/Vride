@@ -181,7 +181,7 @@ function bridgeFurniture(THREE,scene,graph,ground,surface){
   for(let m=edge.scenicOverpass?.from??36;m<end;m+=12){
    const a=at(m),b=at(Math.min(end,m+12));if(!a||!b)continue;
    for(const side of [-1,1]){
-    const railOffset=edge.azureSupportedBridge?3.65:3.8;
+    const railOffset=(edge.azureSupportedBridge||edge.crownSupportedBridge)?3.65:3.8;
     const x=a[0]+a[3]*railOffset*side,z=a[2]+a[4]*railOffset*side;
     box([x,a[1]+.05,z],[x,a[1]+1.18,z],.12,.12,0x727d7b);
     box([x,a[1]+1.08,z],[b[0]+b[3]*railOffset*side,b[1]+1.08,b[2]+b[4]*railOffset*side],.14,.14,0xb5bcb9);
@@ -189,7 +189,7 @@ function bridgeFurniture(THREE,scene,graph,ground,surface){
    if(edge.scenicOverpass){
     box([a[0],a[1]-.65,a[2]],[b[0],b[1]-.65,b[2]],7.4,1.1,0x77766c);
    }
-   if(!edge.azureSupportedBridge&&Math.round(m/12)%4===0&&a[1]>2&&(!edge.scenicOverpass||!(edge.scenicOverpass.avoid??[3063]).some(c=>Math.abs(m-c)<65))){
+   if(!edge.azureSupportedBridge&&!edge.crownSupportedBridge&&Math.round(m/12)%4===0&&a[1]>2&&(!edge.scenicOverpass||!(edge.scenicOverpass.avoid??[3063]).some(c=>Math.abs(m-c)<65))){
     box([a[0],edge.scenicOverpass?Math.min(ground(a[0],a[2])-1,a[1]-1):-6,a[2]],[a[0],a[1]-.5,a[2]],1.5,2.2,0x77766c);
     box([a[0]-a[3]*4,a[1]-.8,a[2]-a[4]*4],[a[0]+a[3]*4,a[1]-.8,a[2]+a[4]*4],.9,1.1,0x77766c);
    }
