@@ -2342,7 +2342,7 @@ import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=7';
 import { patchSimulatedNorthSeaColor } from './assets/simulated-coast-sea-color.mjs?v=1';
 import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport, clearRoadEarthFootprint } from './assets/stelvio-road-support.js?v=16';
-import { planSnowridgeCompactFoundation } from './assets/snowridge-compact-foundation.mjs?v=1';
+import { planSnowridgeCompactFoundation } from './assets/snowridge-compact-foundation.mjs?v=2';
 import { placePinePond } from './assets/pine-pond-placement.mjs?v=2';
 import { shapeStelvioValleyBedding } from './assets/stelvio-valley-bedding.mjs?v=1';
 import { softenStelvioReturnCliffs } from './assets/stelvio-return-cliffs.js?v=1';
@@ -6741,7 +6741,7 @@ if (WORLD_ROUTE) {
     const verge=joinedGeometry(parts.map(part=>part.verge).filter(Boolean));
     if(verge){const skirt=new THREE.Mesh(verge,pineMeadowModule?.pineMeadowVergeSegment(segment.id)?pineMeadowMaterial:worldVergeMaterial);skirt.name='World road gravel verge';skirt.receiveShadow=true;mesh.add(skirt);}
     const foundation=joinedGeometry(parts.map(part=>part.foundation).filter(Boolean));
-    if(foundation){const bank=new THREE.Mesh(foundation,worldVergeMaterial);bank.name='Snowridge compact earth support';bank.receiveShadow=true;mesh.add(bank);}
+    if(foundation){const bank=new THREE.Mesh(foundation,worldVergeMaterial);bank.name=segment.id==='scenicloop-crown-0'?'Crown shore compact earth support':'Snowridge compact earth support';bank.receiveShadow=true;mesh.add(bank);}
     scene.add(mesh);return mesh;
   };
   // Roads are prepared in short spatial chunks. A bounded area is resident around

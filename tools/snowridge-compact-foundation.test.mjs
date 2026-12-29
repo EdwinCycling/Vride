@@ -44,3 +44,20 @@ test('live makeWorldVergeRibbon consumes its actual position parameter and emits
  assert.ok(result.foundation.attributes.uv.array.every(Number.isFinite));
  const untouched=make(args.positions,g,{...segment,id:'ordinary-road'},args.from,args.to,index);assert.equal(untouched.foundation,null);
 });
+
+// Native Crown shoreline counterpart: same actual low-gap omission, but a
+// distinct existing edge. Preserve the supported side and the rest of the loop.
+test('both independently measured Crown shore approaches get compact footing only on omitted sides',()=>{
+ const road=graph.segments.find(e=>e.id==='scenicloop-crown-0'),r=24/routePolylineLength(road.mapPoints),l=createWorldRoadLayout(road,h,{junctionRanges:[[0,r],[1-r,1]]});
+ const measures=[{start:41.4847432659562,end:57.4847432659562,ground:(x,z)=>13.306643411080202-.0026*(x+5426.665810813162)-.0048*(z+20792.770983107217)},
+ {start:974.484743265956,end:990.484743265956,ground:(x,z)=>15.958403062408353+.0016*(x+5683.828034949558)+.0028*(z+19907.576649886636)}];
+ for(const a of measures){const args={segment:road,from:a.start/road.lengthMeters,to:a.end/road.lengthMeters,positions:new Float32Array(Array.from({length:17},(_,i)=>{const q=l.row((a.start+i)/road.lengthMeters);return [...q.a.slice(0,3),...q.b.slice(0,3)]}).flat()),vergeValid:Array.from({length:34},(_,i)=>i%2===0),groundAt:a.ground,dryLandAt:()=>true,clearFootprint:clear};
+  // The actual missing −1 travel side corresponds to b. Ensure the entire
+  // captured 16m source interval, including both endpoints, remains supported.
+  const result=planSnowridgeCompactFoundation(args);assert.equal(result.length,16);assert.ok(result.every(x=>x.side===1));
+  for(const s of result)for(const face of s.faces){assert.ok(face.some(p=>Math.abs(p.y-a.ground(p.x,p.z)+.035)<1e-8));assert.ok(face.some(p=>p.y-a.ground(p.x,p.z)>.60));}
+  if(a.start<100){const both=planSnowridgeCompactFoundation({...args,vergeValid:args.vergeValid.map((v,i)=>i<6?false:v)});assert.equal(both.filter(x=>x.side===0).length,3);assert.equal(both.filter(x=>x.side===1).length,16);}
+  assert.equal(planSnowridgeCompactFoundation({...args,vergeValid:Array(34).fill(true)}).length,0);
+  assert.equal(planSnowridgeCompactFoundation({...args,from:200/road.lengthMeters,to:216/road.lengthMeters}).length,0);
+ }
+});
