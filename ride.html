@@ -2977,7 +2977,7 @@ if (WORLD_ROUTE) {
   const freeWorld=!launchId&&!courseParams.has('trial');
   expeditionIds=new Set(graphSource.segments.filter(seg=>seg.expedition&&(freeWorld||selectedEdges.includes(seg.id))).map(seg=>seg.id));
   expeditionId=expeditionIds.size===1?[...expeditionIds][0]:null;
-  if(expeditionIds.size)expeditionModule=await import('./assets/expedition-scene.mjs?v=6');
+  if(expeditionIds.size)expeditionModule=await import('./assets/expedition-scene.mjs?v=7');
   worldRouteGraph = worldRouteGeometryModule.buildWorldRouteGeometry(
     WORLD_MAP_MODULE.selectWorldExpeditionGraph(graphSource,expeditionIds));
   harmonizeWorldRouteElevations(worldRouteGraph);
