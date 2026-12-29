@@ -232,7 +232,7 @@ const SHELL = [
   '/assets/world-road-contact-audit.mjs?v=1',
   '/assets/flanders-corridor-terrain.mjs?v=3',
   '/assets/regional-woodland.mjs?v=2',
-  '/assets/world-junctions.js?v=8',
+  '/assets/world-junctions.js?v=8', '/assets/leck-snowridge-fork.mjs?v=1',
   '/assets/ride-surface.js?v=11',
   '/assets/world-route-geometry.js?v=25',
   '/assets/world-authored-bend-rounding.mjs?v=1',

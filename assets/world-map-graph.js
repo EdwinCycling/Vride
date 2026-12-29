@@ -1,3 +1,4 @@
+import {applyLeckSnowridgeProfile} from './leck-snowridge-fork.mjs?v=1';
 import {SCENIC_LOOP_GRAPH,SCENIC_LOOPS} from './scenic-loop-world.mjs?v=2';
 import {expeditionSegments,expeditionNodes,expeditionAccessRoads,expeditionJunctions} from './expedition-routes.mjs?v=3';
 import {BAY_PIENZA_REVIEW,bayPienzaReviewProfile} from './bay-pienza-reroute.mjs';
@@ -422,6 +423,7 @@ addNativeLeckhamptonGraph(WORLD_MAP_GRAPH);
 addNativeMountainDeathGraph(WORLD_MAP_GRAPH);
 WORLD_MAP_GRAPH.nodes.push(...SCENIC_LOOP_GRAPH.nodes,...expeditionNodes);
 WORLD_MAP_GRAPH.segments.push(...SCENIC_LOOP_GRAPH.segments);
+WORLD_MAP_GRAPH.segments=applyLeckSnowridgeProfile(WORLD_MAP_GRAPH).segments;
 WORLD_MAP_GRAPH.segments.push(...expeditionAccessRoads,...expeditionSegments);
 for(const junction of SCENIC_LOOP_GRAPH.junctions){
   const existing=WORLD_MAP_GRAPH.junctions.find(item=>item.id===junction.id);

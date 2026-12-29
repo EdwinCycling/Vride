@@ -1,3 +1,4 @@
+import {mergeLeckSnowridgeForkPavement} from './leck-snowridge-fork.mjs?v=1';
 // A few authored route fans. All bearings point out from the existing node in
 // world X/Z; the logical graph, choice order, official distance and GPS remain.
 const FANS=Object.freeze({
@@ -242,5 +243,5 @@ export function mergeStreetFanPavement(layouts,hubs,existing){
       }
     });
   }
-  return existing;
+  return mergeLeckSnowridgeForkPavement(layouts,existing);
 }
