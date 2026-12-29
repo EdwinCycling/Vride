@@ -145,7 +145,7 @@ export function mountClimbEventHud(display) {
     if (!data) { panel.hidden = true; return; }
     panel.hidden = false;
     set('climbEventCategory', `${data.categoryLabel || 'CLIMB'} · ${data.category || '—'}`);
-    set('climbEventState', (Number.isFinite(data.upcomingMeters) ? (window.ICSA_I18N?.language==='nl'?'Klim over ':'Climb in ')+fmt(data.upcomingMeters,'m') : data.complete ? (data.personalBest ? (window.ICSA_I18N?.language==='nl'?'Top bereikt · Nieuw PR':'Summit · New PR') : (data.category==='GPX'?(window.ICSA_I18N?.language==='nl'?'Top bereikt':'Summit reached'):'Summit reached · saved')) : (window.ICSA_I18N?.language==='nl'?'Klim bezig':'Climb in progress')));
+    set('climbEventState', (Number.isFinite(data.upcomingMeters) ? (window.ICSA_I18N?.language==='nl'?'Klim over ':'Climb in ')+fmt(data.upcomingMeters,'m') : data.partialCompletion ? (window.ICSA_I18N?.language==='nl'?'Top bereikt · deelrit':'Summit reached · partial ride') : data.complete ? (data.personalBest ? (window.ICSA_I18N?.language==='nl'?'Top bereikt · Nieuw PR':'Summit · New PR') : (data.category==='GPX'?(window.ICSA_I18N?.language==='nl'?'Top bereikt':'Summit reached'):'Summit reached · saved')) : (window.ICSA_I18N?.language==='nl'?'Klim bezig':'Climb in progress')));
     set('climbEventTitle', data.name || 'Climb');
     set('climbEventMeta', `${fmt(data.totalDistanceMeters / 1000,'km',1)} · +${fmt(data.expectedAscentMeters,'m')}`);
     set('climbEventTime', formatTime(data.elapsedSeconds));
