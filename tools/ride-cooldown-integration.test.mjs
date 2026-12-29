@@ -81,3 +81,19 @@ test('actual trainer command requests +1% even when hill intensity is disabled',
   assert.equal(commands.at(-1).grade,1);
   assert.equal(commands.at(-1).wind,0);
 });
+
+
+test('ride-start HUD completes against actual markup after old confirmation modal was replaced',()=>{
+  const markup=html.slice(0,html.indexOf('<script type="module">'));
+  const ids=new Set([...markup.matchAll(/\bid="([^"\n]+)"/g)].map(m=>m[1]));
+  const obsolete=['endRideTitle','cancelEndRide','confirmEndRide','endRideWithoutSave'];
+  for(const id of obsolete){assert(!ids.has(id));assert(!html.includes("$('"+id+"')"),id+' stale DOM access');}
+  for(const id of ['endRideDialog','cooldownTitle','cooldownReason','stopCooldown'])assert(ids.has(id),id);
+  const nodes=new Map();
+  const $=id=>{if(!ids.has(id))return null;if(!nodes.has(id))nodes.set(id,{hidden:true});return nodes.get(id);};
+  const ctx={$,raceHud:null,gardenaTerminalMetrics:{old:true},lastRideResultAction:()=>{},rideUiText:s=>s};
+  runInNewContext(section("    $('cameraMode').hidden = false;","    if (worldTrialTimed) { $('timeTrialHudName')"),ctx);
+  for(const id of ['cameraMode','pauseRide','endRide','showAllMetrics','rideDirectionControls'])assert.equal($(id).hidden,false,id);
+  assert.equal($('rideFinishNotice').hidden,true);
+  assert.equal(ctx.gardenaTerminalMetrics,null);assert.equal(ctx.lastRideResultAction,null);
+});
