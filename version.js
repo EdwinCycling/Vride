@@ -1,5 +1,5 @@
 // Single source of the user-visible Vride version. See AGENTS.md.
-window.VRIDE_VERSION = '1.20261229.32';
+window.VRIDE_VERSION = '1.20261229.33';
 
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-vride-version]').forEach(element => {
