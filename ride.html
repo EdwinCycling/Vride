@@ -2210,7 +2210,7 @@ import { createCockpitEffortMotion, isCockpitTelemetryFresh } from './assets/coc
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=6';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=6';
 import { makeOpenSky } from './assets/landscape-sky.js?v=5';
-import {installWorldDirectionalHaze,worldDirectionalHazeStrength} from './assets/world-directional-haze.mjs?v=3';
+import {installWorldDirectionalHaze,worldDirectionalHazeEnabled,worldDirectionalHazeStrength} from './assets/world-directional-haze.mjs?v=4';
 import { renderDirectWithDisplayFog } from './assets/simulated-france-atmosphere.mjs?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=5';
 import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
@@ -5490,7 +5490,7 @@ if (QA_NOORDWIJK && testTrainerEnabled && localTestParams?.get('audit') === 'hoe
   noTrainerNoStorageNoExport:true
  });
 }
-const worldDirectionalHazeQa=WORLD_ROUTE&&!XMAS&&testTrainerEnabled&&localTestParams?.get('qaWorldDirectionalHaze')==='on',worldDirectionalHazeUniform={value:0};
+const worldDirectionalHazeActive=worldDirectionalHazeEnabled({world:WORLD_ROUTE,xmas:XMAS,testTrainer:testTrainerEnabled,qaMode:localTestParams?.get('qaWorldDirectionalHaze')}),worldDirectionalHazeUniform={value:0};
 let worldDirectionalHazeSupportState=null;
 if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   const alpineSupportMaterial=terrainMat.clone();
@@ -5499,7 +5499,7 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   addSteepRockProjection(alpineSupportMaterial);
   // The actual distant Stelvio earth/stone supports have a distinct early
   // material clone, but occupy the same physical atmosphere as adjacent land.
-  if(worldDirectionalHazeQa)worldDirectionalHazeSupportState=installWorldDirectionalHaze(alpineSupportMaterial,{strength:worldDirectionalHazeUniform,sun:sunDir,linearFog:scene.fog.color});
+  if(worldDirectionalHazeActive)worldDirectionalHazeSupportState=installWorldDirectionalHaze(alpineSupportMaterial,{strength:worldDirectionalHazeUniform,sun:sunDir,linearFog:scene.fog.color});
   const supportSegments = new Map(worldRouteGraph.segments.filter(segment=>segment.sharedRoad).map(segment=>[segment.id,segment]));
   const tuscanViaducts=buildTuscanViaducts({samples:worldRouteSamples,index:worldRoadIndex,groundHeight:meshH,portalFootAllowed:(x,z)=>z<=worldShorelineZ(x)+14&&!pinePondContains(x,z,3)&&!pineNearBridge(x,z,4),additionalCrossings:[...PIENZA_CLOSE_CROSSINGS,BORDERLANDS_SOURCE_CROSSING,BAY_COAST_VIADUCT,...COAST_LEUVEN_VIADUCTS,BAY_EAST_COAST_VIADUCT,BORDERLANDS_CLOSURE_CROSSING]});
   const viaductMaterials=createViaductMaterials(THREE);
@@ -5783,8 +5783,8 @@ if(BOURG&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:true});
 const alpineNatural=alpineNaturalScope(real?.simulation?.region,SIM_ROUTE,WORLD_ROUTE,XMAS);
 const alpineRockSnowUniform=alpineNatural?{value:(!testTrainerEnabled||localTestParams?.get('qaAlpineRockSnow')!=='off')?1:0}:null;
 installSnowCover(terrainMat,winterDepth,'ground',{alpineRockRetention:alpineRockSnowUniform});
-const worldDirectionalHazeState=worldDirectionalHazeQa?installWorldDirectionalHaze(terrainMat,{strength:worldDirectionalHazeUniform,sun:sunDir,linearFog:scene.fog.color}):null;
-if(WORLD_ROUTE&&testTrainerEnabled)window.__worldDirectionalHazeQa=()=>({enabled:worldDirectionalHazeQa,applied:worldDirectionalHazeState?.applied??false,compiles:worldDirectionalHazeState?.compiles??0,supportApplied:worldDirectionalHazeSupportState?.applied??false,supportCompiles:worldDirectionalHazeSupportState?.compiles??0,strength:worldDirectionalHazeUniform.value});
+const worldDirectionalHazeState=worldDirectionalHazeActive?installWorldDirectionalHaze(terrainMat,{strength:worldDirectionalHazeUniform,sun:sunDir,linearFog:scene.fog.color}):null;
+if(WORLD_ROUTE&&testTrainerEnabled)window.__worldDirectionalHazeQa=()=>({enabled:worldDirectionalHazeActive,applied:worldDirectionalHazeState?.applied??false,compiles:worldDirectionalHazeState?.compiles??0,supportApplied:worldDirectionalHazeSupportState?.applied??false,supportCompiles:worldDirectionalHazeSupportState?.compiles??0,strength:worldDirectionalHazeUniform.value});
 if(WORLD_ROUTE&&!XMAS&&tuesdaySpiralTerrain&&(!testTrainerEnabled||localTestParams?.get('qaDeathCliff')!=='off')){
   const {mountMountainDeathCliffMaterial}=await import('./assets/mountain-death-cliff-material.mjs?v=3');
   const layer=mountMountainDeathCliffMaterial(terrain,terrainMat);
@@ -16227,7 +16227,7 @@ function tick() {
   const lights=rideTimeFx.step({mode,elapsed:window.icsaElapsed?.()??0,route:loc,pose:rider,
    roadAhead:sampleRoadContact(st.s+25,0,timeRoadPoint),weather:visualWx,skyUniforms:dome.material.uniforms,renderAt:frameNow});
   rideCloudLayers.update(uTime.value,camera,visualWx,lights.night,settings.worldWindFrom,settings.windBeaufort);
-  if(worldDirectionalHazeQa)worldDirectionalHazeUniform.value=worldDirectionalHazeStrength({enabled:worldDirectionalHazeQa,world:WORLD_ROUTE,xmas:XMAS,fair:wxTarget===WEATHER.golden,night:lights.night,dome:visualWx.dome,paint:visualWx.paint,rain:visualWx.rain,snow:visualWx.snow??0,fog:visualWx.fog});
+  if(worldDirectionalHazeActive)worldDirectionalHazeUniform.value=worldDirectionalHazeStrength({enabled:worldDirectionalHazeActive,world:WORLD_ROUTE,xmas:XMAS,fair:wxTarget===WEATHER.golden,night:lights.night,dome:visualWx.dome,paint:visualWx.paint,rain:visualWx.rain,snow:visualWx.snow??0,fog:visualWx.fog,insideReef});
   if(skyCloudPlane)skyCloudPlane.visible=false;
   if(mode!=='standard'||rideTimeWasActive){
    // The transparent cloud plane renders after the night dome. Use the same

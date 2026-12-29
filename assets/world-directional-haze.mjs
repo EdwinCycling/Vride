@@ -3,8 +3,13 @@ const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3
 // Only the explicit fair-weather clear sky can supply a directional haze.
 // In all other weather, including transitional precipitation/night, retain
 // the existing fog colour and all physical weather properties.
-export function worldDirectionalHazeStrength({enabled,world,xmas,fair,night,dome,paint,rain,snow,fog}){
- if(!enabled||!world||xmas||!fair||![night,dome,paint,rain,snow,fog].every(Number.isFinite)||night>.04||rain>.01||snow>.01||fog<0||fog>.00062)return 0;
+// Production world scenery may use the proven shader. The synthetic QA
+// trainer alone may disable it for controlled A/B comparisons.
+export function worldDirectionalHazeEnabled({world,xmas,testTrainer=false,qaMode=null}){
+ return Boolean(world&&!xmas&&(!testTrainer||qaMode!=='off'));
+}
+export function worldDirectionalHazeStrength({enabled,world,xmas,fair,night,dome,paint,rain,snow,fog,insideReef=false}){
+ if(!enabled||!world||xmas||insideReef||!fair||![night,dome,paint,rain,snow,fog].every(Number.isFinite)||night>.04||rain>.01||snow>.01||fog<0||fog>.00062)return 0;
  return (1-smooth(0,.04,night))*(1-smooth(.015,.10,dome))*(1-smooth(.01,.08,paint))*(1-smooth(.00048,.00062,fog));
 }
 export function worldDirectionalHazeWeight(depth,fogFactor,strength=1){
