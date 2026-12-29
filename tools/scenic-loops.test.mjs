@@ -5,7 +5,11 @@ import {SCENIC_LOOPS,SCENIC_LOOP_GRAPH,scenicLoopPoint,scenicTerrainHeight,sceni
 import {WORLD_MAP_GRAPH,renderWorldAtlas} from '../assets/world-map-graph.js';
 import {WORLD_CIRCUITS,compileWorldCircuit} from '../assets/world-circuits.js';
 import {buildWorldRouteGeometry,routePolylineLength} from '../assets/world-route-geometry.js';
-import {createWorldRouteRuntime} from '../assets/world-route-runtime.js';
+import {createWorldRouteRuntime,createElevationProfileSampler} from '../assets/world-route-runtime.js';
+import {isSwiftUrban,planSwiftDistrict,SWIFT_FOOTPRINTS} from '../assets/swift-street-layout.mjs';
+import {connectStreetFanLevels} from '../assets/world-junctions.js';
+import {createWorldRoadLayout} from '../assets/ride-surface.js';
+import {makeRoadIndex} from '../assets/world-roadbed.js';
 import {planScenicPlacements,patchScenicLoopTerrain} from '../assets/scenic-loop-scenery.mjs';
 import {worldRouteCountries} from '../assets/route-countries.mjs';
 import {WORLD_ATLAS_OVERVIEW,worldAtlasRouteView,panWorldAtlas} from '../assets/world-atlas-picker.js';
@@ -74,8 +78,25 @@ test('each landscape has grounded landmark placements clear of its road',()=>{
   }return d<r?{d}:null;};
   const placements=planScenicPlacements(s,ground,near);
   assert(placements.some(p=>p.hero),s.id+' landmark');
-  assert(placements.length>15,s.id+' scenery');
+  if(isSwiftUrban(s.id))assert(placements.length===1&&placements[0].hero,s.id+' landmark owner only');
+  else assert(placements.length>15,s.id+' scenery');
   assert(placements.every(p=>Number.isFinite(p.y)),s.id);
+ }
+});
+
+test('urban scenery ownership: actual Neon and Crown districts populate streamed road chunks without duplicate or overlapping parcels',()=>{
+ const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),cache=new WeakMap(),height=(profile,m)=>{if(!cache.has(profile))cache.set(profile,createElevationProfileSampler(profile));return cache.get(profile)(m);};connectStreetFanLevels(graph,height);
+ const edges=graph.segments.filter(e=>isSwiftUrban(e.scenicArea)||e.id.startsWith('sceniclink-')),layouts=new Map(edges.map(e=>[e.id,createWorldRoadLayout(e,height)]));
+ const surface=({id,ratio})=>{const l=layouts.get(id),row=l.row(ratio),a=l.xyAt(Math.max(0,ratio-.00005)),b=l.xyAt(Math.min(1,ratio+.00005)),n=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return {x:(row.a[0]+row.b[0])/2,z:(row.a[2]+row.b[2])/2,y:(row.a[1]+row.b[1])/2,tx:(b[0]-a[0])/n,tz:(b[1]-a[1])/n};};
+ const points=[];for(const e of edges)for(let m=0;m<e.lengthMeters+4;m+=4)points.push({...surface({id:e.id,ratio:Math.min(1,m/e.lengthMeters)}),kind:e.kind,segmentId:e.id,segmentProgressMeters:Math.min(m,e.lengthMeters)});
+ const near=makeRoadIndex(points).nearest,ground=(x,z)=>scenicTerrainHeight(x,z,80),waterAreas=scenicWaterAreas(),water=(x,z)=>waterAreas.some(w=>((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<1.05&&ground(x,z)<w.level+.2);
+ const axes=p=>[[Math.cos(p.yaw),-Math.sin(p.yaw)],[Math.sin(p.yaw),Math.cos(p.yaw)]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],extents=p=>SWIFT_FOOTPRINTS[p.kind].map(x=>x*p.scale),overlap=(a,b)=>{const [w,h]=extents(a),[u,v]=extents(b),[ax,az]=axes(a),[bx,bz]=axes(b),d=[b.x-a.x,b.z-a.z];return Math.min(...[ax,az,bx,bz].map(n=>w*Math.abs(dot(n,ax))+h*Math.abs(dot(n,az))+u*Math.abs(dot(n,bx))+v*Math.abs(dot(n,bz))-Math.abs(dot(n,d))));};
+ for(const area of ['neon','crown']){const s=SCENIC_LOOPS.find(s=>s.id===area),heroes=planScenicPlacements(s,ground,near),buildings=[],keys=new Set(),chunks=[];let plants=0,streets=0;assert.equal(heroes.length,1,area+' landmark owner');assert(heroes[0].hero);
+  for(const edge of edges.filter(e=>e.scenicArea===area&&!e.scenicBridge&&!e.scenicOverpass))for(let from=0;from<edge.lengthMeters;from+=480){const to=Math.min(edge.lengthMeters,from+480),p=surface({id:edge.id,ratio:(from+to)/2/edge.lengthMeters}),plan=planSwiftDistrict({edge,surface,ground,near,water,avoid:heroes.filter(q=>Math.hypot(q.x-p.x,q.z-p.z)<450),from,to});chunks.push(plan.buildings.length);buildings.push(...plan.buildings);plants+=plan.plants.length;streets+=plan.streets.length;}
+  // Require a populated, varied urban district rather than the old planner's
+  // unrelated count. Check actual production 480m chunk boundaries as well.
+  assert(chunks.length>0&&chunks.filter(n=>n>0).length>=chunks.length*.9,area+' streamed coverage');assert(new Set(buildings.map(b=>b.kind)).size>=4,area+' parcel variety');assert(buildings.some(b=>b.key.includes(':back'))&&buildings.some(b=>b.key.includes(':side')),area+' depth');assert(plants>0&&streets>0,area+' living streets');
+  for(let i=0;i<buildings.length;i++){const a=buildings[i];assert(!keys.has(a.key),a.key+' duplicate');keys.add(a.key);assert(Number.isFinite(a.y));const [w,h]=extents(a),co=Math.cos(a.yaw),si=Math.sin(a.yaw);for(const u of [-w,0,w])for(const v of [-h,0,h])assert(!near(a.x+co*u+si*v,a.z-si*u+co*v,3.5),a.key+' road clearance');for(let j=0;j<i;j++){const b=buildings[j];if(Math.hypot(a.x-b.x,a.z-b.z)>a.radius+b.radius)continue;assert(overlap(a,b)<=.05,a.key+' overlaps '+b.key);}}
  }
 });
 
