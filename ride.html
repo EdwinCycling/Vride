@@ -4980,7 +4980,7 @@ if(coastNearDuneModule)coastNearDuneRelief=coastKijkduin?coastKijkduin.oldOwners
 // a free-world or unrelated route. Synthetic QA can explicitly compare off.
 if(coralBathymetryRequested(WORLD_ROUTE,expeditionIds,selectedWorldItinerary(),testTrainerEnabled,localTestParams?.get('qaCoralBathymetry'))){
  try{
-  coralBathymetryModule=await import('./assets/coral-bathymetry.mjs?v=3');const coralPlanStart=performance.now();
+  coralBathymetryModule=await import('./assets/coral-bathymetry.mjs?v=4');const coralPlanStart=performance.now();
   const segment=worldRouteGraph.segments.find(e=>e.id==='coral-passage');
   const h=(profile,distance)=>{let sampler=worldElevationSamplers.get(profile);if(!sampler){sampler=worldRouteRuntimeModule.createElevationProfileSampler(profile);worldElevationSamplers.set(profile,sampler);}return sampler(distance);};
   const f=24/segment.mapPoints.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-segment.mapPoints[i][0],p[1]-segment.mapPoints[i][1]),0);
@@ -6016,8 +6016,13 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   }
   beachGeometry.setAttribute('uv',new THREE.BufferAttribute(beachUv,2));
   beachGeometry.setAttribute('color',new THREE.BufferAttribute(beachColors,3));
-  const beach=new THREE.Mesh(beachGeometry,new THREE.MeshStandardMaterial({map:imgTex(imgGravel,true),vertexColors:true,roughness:.93,side:THREE.DoubleSide}));
-  beach.receiveShadow=true;scene.add(beach);
+  // The actual Coral ground already owns its submerged shore. Remove only
+  // the duplicate decorative WORLD beach where that physical owner is under
+  // sea level; preserve every original beach triangle outside the overlap.
+  const coralBeach=coralBathymetry&&(!testTrainerEnabled||localTestParams?.get('qaCoralBeachTrim')!=='off')?coralBathymetryModule.trimCoralSubmergedBeach(THREE,beachGeometry,coralBathymetry):null;
+  if(coralBeach&&coralBeach.geometry!==beachGeometry)beachGeometry.dispose();
+  const beach=new THREE.Mesh(coralBeach?.geometry??beachGeometry,new THREE.MeshStandardMaterial({map:imgTex(imgGravel,true),vertexColors:true,roughness:.93,side:THREE.DoubleSide}));
+  beach.name='WORLD coast beach ribbon';beach.receiveShadow=true;scene.add(beach);if(testTrainerEnabled&&coralBeach)document.documentElement.dataset.coralBeachTrim=JSON.stringify(coralBeach.stats);
   const waterDepth = TS / 2 - 300;
   const waterGeometry = new THREE.PlaneGeometry(TS, waterDepth, Math.ceil(TS / 80), 48).rotateX(-Math.PI / 2);
   const waterPositions = waterGeometry.attributes.position;
