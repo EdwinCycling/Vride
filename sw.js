@@ -210,6 +210,7 @@ const SHELL = [
   '/assets/ride-weather.mjs',
   '/assets/ride-weather-effects.mjs',
   '/assets/ride-render-guard.mjs?v=3',
+  '/assets/finite-bloom-pass.mjs?v=1',
   '/assets/ride-hud-layout.css?v=13',
   '/assets/ride-hud-layout.js?v=6',
   '/assets/ride-time.js?v=3',

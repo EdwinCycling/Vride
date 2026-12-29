@@ -2241,6 +2241,7 @@ import {createLensPrecipitation} from './assets/ride-lens-precipitation.mjs';
 import {createRoadPuddles} from './assets/ride-road-puddles.mjs';
 import { createRideWeatherEffects } from './assets/ride-weather-effects.mjs';
  import { createRideRenderGuard } from './assets/ride-render-guard.mjs?v=3';
+ import { patchFiniteBloomPass } from './assets/finite-bloom-pass.mjs?v=1';
 import { createFjordCircuitView } from './assets/fjord-circuit-view.mjs?v=1';
 import { normalizeRideTime } from './assets/ride-time.js?v=5';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
@@ -8986,6 +8987,10 @@ if (composer) return;
 composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 2 }));
 composer.addPass(new RenderPass(scene, camera));
 bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.6, 3.5);
+const finiteBloomEnabled=!testTrainerEnabled||localTestParams?.get('qaFiniteBloom')!=='off';
+const finiteBloomApplied=finiteBloomEnabled&&patchFiniteBloomPass(bloom);
+if(finiteBloomEnabled&&!finiteBloomApplied)console.warn('Bloom finite-sample guard not installed; renderer emergency fallback remains available.');
+if(testTrainerEnabled)document.documentElement.dataset.finiteBloom=JSON.stringify({enabled:finiteBloomEnabled,applied:finiteBloomApplied});
 composer.addPass(bloom);
 rays = new ShaderPass({      // light shafts: smear the bright sky outward from the sun
   uniforms: { tDiffuse: { value: null }, uSunUv: { value: new THREE.Vector2(0.5, 0.5) }, uAmt: { value: 0 }, uThr: { value: hazeLum * 2.0 } },
