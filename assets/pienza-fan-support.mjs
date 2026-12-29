@@ -1,9 +1,9 @@
 // A small modeled earth shoulder takes the two gaps beside the existing Pienza
 // fan from the exact rendered pavement edge back to the existing terrain.
 // This does not alter pavement, source/route profiles, or the dynamic terrain.
-import {createJunctionDeckClipper} from './world-junctions.js?v=14';
-import {triangleHeightAt} from './ride-surface.js?v=26';
-import {isPienzaFanCircuitId} from './expedition-junction-trajectory.mjs?v=4';
+import {createJunctionDeckClipper} from './world-junctions.js?v=15';
+import {triangleHeightAt} from './ride-surface.js?v=27';
+import {isPienzaFanCircuitId} from './expedition-junction-trajectory.mjs?v=5';
 const IDS=['bay-to-pienza-high','pienza-route','pienza-close'];
 const LENGTHS=[20861.95185164447,10211.828522546517,12327.862776211767];
 const HALF=13,STEP=.5,EPS=1e-8;

@@ -167,7 +167,7 @@ test('all 32 paved world gate choices keep contact, with no abrupt trajectory di
     // near-pivot. Confirm minimum local radius on the actual curved path.
     const pair=new Set([incoming.id,choice.edgeId]);
     const coastFit=node==='coast-start'&&pair.has('coral-passage-access')&&(pair.has('coast-west')||pair.has('windy-canyon'));
-    const hillFit=node==='hill-summit'&&pair.has('fjord-frost-access')&&pair.has('greenfell-descent');
+    const hillFit=node==='hill-summit'&&pair.has('fjord-frost-access')&&(pair.has('greenfell-descent')||pair.has('greenfell-valley-link'));
     if(coastFit||hillFit){
      const range=coastFit?10.25:11;
      for(let offset=-range+.15;offset<=range-.15;offset+=.05){

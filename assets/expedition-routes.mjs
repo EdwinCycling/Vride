@@ -1,4 +1,4 @@
-import {smoothRoutePolyline,routePolylineLength} from './world-route-geometry.js?v=32';
+import {smoothRoutePolyline,routePolylineLength} from './world-route-geometry.js?v=33';
 
 // Authored fictional routes, metres relative to the existing shared junction.
 // Keep the profile and physical ribbon equal in length through every bend.
@@ -20,7 +20,7 @@ const plans=[
 const access={
  'coral-passage':{base:'coast-start',fork:'coral-passage-fork',link:'coral-passage-access',offset:[135,260],bearing:54,baseMap:[100,410],scale:13.2,height:0,name:'Coral Passage access'},
  'emerald-canopy':{base:'coast-start',fork:'emerald-canopy-fork',link:'emerald-canopy-access',offset:[-320,-40],bearing:-169,baseMap:[100,410],scale:13.2,height:0,name:'Emerald Canopy access'},
- 'fjord-frost':{base:'hill-summit',fork:'fjord-frost-fork',link:'fjord-frost-access',offset:[200,320],bearing:58,baseMap:[555,105],scale:29.04,height:415,name:'Fjord Frost access'}
+ 'fjord-frost':{base:'hill-summit',fork:'fjord-frost-fork',link:'fjord-frost-access',offset:[320,-200],bearing:-32,baseMap:[555,105],scale:29.04,height:415,name:'Fjord Frost access'}
 };
 export const expeditionNodes=Object.values(access).map(a=>({
  id:a.fork,name:a.name,kind:'junction',x:a.baseMap[0]+a.offset[0]/a.scale,
@@ -37,7 +37,8 @@ function accessRoad(a){
   const t=i/count,k=1-t;
   return [0,1].map(j=>k**3*p0[j]+3*k*k*t*p1[j]+3*k*t*t*p2[j]+t**3*p3[j]);
  });
- const length=routePolylineLength(pts);
+ const physicalLength=routePolylineLength(pts),length=a.link==='fjord-frost-access'?377.3592455116584:physicalLength;
+ if(Math.abs(length-physicalLength)>1e-6)throw Error('Fjord access rotation changed source length');
  return {id:a.link,name:a.name,kind:'connector',from:a.base,to:a.fork,
   lengthMeters:length,profileBaseMeters:a.height,elevationProfile:[[0,a.height],[length,a.height]],
   geometryNativeExact:true,expeditionAccess:true,startApproach:false,geometryPoints:pts,
@@ -47,6 +48,10 @@ function accessRoad(a){
 export const expeditionAccessRoads=Object.values(access).map(accessRoad);
 export const expeditionJunctions=[...new Set(Object.values(access).map(a=>a.base)),...Object.values(access).map(a=>a.fork)]
  .map(id=>({id,name:Object.values(access).find(a=>a.fork===id)?.name??(id==='coast-start'?'Coast start split':'Greenfell summit'),nativeDynamicJunction:true,expeditionAccess:true}));
+// Rigidly reorient the authored Fjord loop, not its grade or curvature. Both
+// native-verified false crossings with Greenfell are thereby removed.
+const fjordRotation=-50*Math.PI/180;
+const fjordRotate=([x,z])=>[x*Math.cos(fjordRotation)-z*Math.sin(fjordRotation),x*Math.sin(fjordRotation)+z*Math.cos(fjordRotation)];
 export const expeditionSegments=plans.map(([id,name,base,category,landscape,controls,elevationProfile,[x,z,sx,sz,lx,lz]])=>{
  const a=access[id],dx=a.offset[0]/a.scale,dz=a.offset[1]/a.scale;
  // Align the two ends of each closed line over a useful distance. This keeps
@@ -62,10 +67,11 @@ export const expeditionSegments=plans.map(([id,name,base,category,landscape,cont
  const curve=smoothRoutePolyline(controls,{closed:true,maxPointSpacingMeters:.8});
  const line=curve.filter(([x,z],i)=>i%3===0||Math.hypot(x,z)<130||id==='fjord-frost'&&z< -1000);
  const scale=10000/routePolylineLength(line);
+ const rotate=id==='fjord-frost'?fjordRotate:p=>p,icon=rotate([(lx-x)/sx,(lz-z)/sz]);
  return {id,name,kind:'connector',from:a.fork,to:a.fork,lengthMeters:10000,landscape,elevationProfile,
   profileBaseMeters:elevationProfile[0][1],startApproach:false,geometryNativeExact:true,expedition:true,unpaved:id==='emerald-canopy',
-  geometryPoints:line.map(([a,b])=>[a*scale,b*scale]),mapPoints:controls.map(([a,b])=>[x+dx+a*sx,z+dz+b*sz]),
-  mapLabel:{x:lx+dx,y:lz+dz,text:name}};
+  geometryPoints:line.map(p=>rotate(p).map(v=>v*scale)),mapPoints:controls.map(p=>{const [a,b]=rotate(p);return [x+dx+a*sx,z+dz+b*sz];}),
+  mapLabel:{x:id==='fjord-frost'?x+dx+icon[0]*sx:lx+dx,y:id==='fjord-frost'?z+dz+icon[1]*sz:lz+dz,text:name}};
 });
 const names=Object.fromEntries(plans.map(([id,name])=>[id,name]));
 const via=id=>[access[id].link,id,'-'+access[id].link];

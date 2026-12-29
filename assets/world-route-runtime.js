@@ -4,7 +4,7 @@ import {PINE_HILL_GATE_RANGE,isPineHillGateCircuitId,pineHillGatePair,createPine
 import {STELVIO_GATE_RANGE,isStelvioGateCircuitId,stelvioGatePair,createStelvioGateTrajectory} from './stelvio-gate-trajectory.mjs?v=1';
 import {VALLEY_JUNCTION_RANGE,isValleyJunctionCircuitId,valleyJunctionPair,createValleyJunctionTrajectory} from './valley-junction-trajectory.mjs?v=1';
 import {TRACK_ALPINE_RANGE,isTrackAlpineCircuitId,trackAlpinePair,createTrackAlpineTrajectory} from './track-alpine-trajectory.mjs?v=1';
-import {createExpeditionJunctionTrajectory,isFlatSaharaCoastTurn,isPienzaFanCircuitId,isPienzaFanTurn,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=4';
+import {createExpeditionJunctionTrajectory,isFlatSaharaCoastTurn,isPienzaFanCircuitId,isPienzaFanTurn,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=5';
 import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
 import {BAY_HILL_RETURN_RANGE,isBayHillReturnCircuitId,isBayHillReturnTurn,createBayHillReturnTrajectory} from './bay-hill-return-trajectory.mjs?v=1';
 import {createHillGateTrajectory} from './hill-junction-trajectory.mjs';

@@ -20,12 +20,13 @@ export function createExpeditionJunctionTrajectory(incoming,outgoing,nodeId){
  const roads=new Set([incoming.edgeId,outgoing.edgeId]);
  const coastFit=nodeId==="coast-start"&&roads.has("coral-passage-access")&&(roads.has("coast-west")||roads.has("windy-canyon"));
  const hillFit=nodeId==="hill-summit"&&roads.has("fjord-frost-access")&&roads.has("greenfell-descent");
+ const hillValleyFit=nodeId==="hill-summit"&&roads.has("fjord-frost-access")&&roads.has("greenfell-valley-link");
  const pineFit=nodeId==="pine-trailhead"&&roads.has("east-bay-to-pine-trailhead")&&roads.has("pine-trailhead-to-hill");
  const pienzaFit=isPienzaFanTurn(incoming,outgoing,nodeId);
  const sandPair=nodeId==="coast-start"&&roads.has("sahara-dunes")&&roads.has("coast-west");
  const sandFit=isFlatSaharaCoastTurn(incoming,outgoing,nodeId);
  if(sandPair&&!sandFit)return null;
- const r=coastFit?10.25:hillFit?11:pineFit?8:pienzaFit?(roads.has('pienza-close')?14:12):sandFit?10.25:EXPEDITION_TURN_RANGE;
+ const r=coastFit?10.25:(hillFit||hillValleyFit)?11:pineFit?8:pienzaFit?(roads.has('pienza-close')?14:12):sandFit?10.25:EXPEDITION_TURN_RANGE;
  if(incoming.lengthMeters<r*2||outgoing.lengthMeters<r*2)return null;
  const at=(leg,m)=>leg.samplePosition(Math.max(0,Math.min(1,m/leg.lengthMeters)));
  const a=at(incoming,incoming.lengthMeters-r),d=at(outgoing,r);

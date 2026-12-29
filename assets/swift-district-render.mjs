@@ -1,6 +1,6 @@
 import {planSwiftDistrict} from './swift-street-layout.mjs?v=1';
-import {applyScenicSurface} from './scenic-landforms.mjs?v=6';
-import {SCENIC_LOOPS} from './scenic-loop-world.mjs?v=5';
+import {applyScenicSurface} from './scenic-landforms.mjs?v=7';
+import {SCENIC_LOOPS} from './scenic-loop-world.mjs?v=6';
 
 // Stream only nearby blocks. Decorative streets never enter the ride graph.
 export function mountSwiftDistricts({THREE:T,scene,graph,surface,ground,near,water,existing,texture}){
