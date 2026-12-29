@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import * as THREE from '../assets/vendor/three/0.160.0/build/three.module.js';
+import {createReef,reefHorizonCoverage} from '../assets/reef-scene.mjs';
+import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';import {createElevationProfileSampler} from '../assets/world-route-runtime.js';import {createWorldRoadLayout,createWorldRideSurface} from '../assets/ride-surface.js';
+const T={...THREE,TextureLoader:class{load(){return new THREE.Texture();}}};
+test('synthetic shell waterline stays exact above water, smooth and bounded for submerged observer',()=>{for(const d of [-10,-2,0,1,6,12,30]){const value=reefHorizonCoverage(d,0,100);assert(value>=0&&value<=1);assert.equal(value,reefHorizonCoverage(d,-3,100));}assert.equal(reefHorizonCoverage(-1.04,0,93.8),0);assert.equal(reefHorizonCoverage(.97,0,93.9),1);const a=reefHorizonCoverage(-1.04,12,93.8),b=reefHorizonCoverage(.97,12,93.9);assert(a>0&&b<1&&b>a&&b-a<.25);assert.equal(reefHorizonCoverage(-100,12,93),0);assert.equal(reefHorizonCoverage(100,12,93),1);});
+test('three reef colony silhouettes and rooted original rock/plant placement on rendered seabed',()=>{
+ const id='coral-passage',seg=buildWorldRouteGeometry(WORLD_MAP_GRAPH).segments.find(s=>s.id===id),h=createElevationProfileSampler(seg.elevationProfile),surface=createWorldRideSurface(new Map([[id,createWorldRoadLayout(seg,(_,d)=>h(d))]])),sample=s=>surface.sample({id,ratio:s/10000,direction:1},0,{}),group=new T.Group(),reef=createReef(T,group,sample),root=group.children[0],floor=root.getObjectByName('Reef floor'),ray=new T.Raycaster(),m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3();
+ let total=0;for(const station of [1000,3100,5000,8500]){reef.update(station,0,85);floor.geometry.computeBoundingSphere();group.updateMatrixWorld(true);const forms=root.children.filter(x=>x.isInstancedMesh&&/coral|sea fan/i.test(x.name));assert.equal(forms.length,3);assert(forms.every(x=>x.count>0));assert(forms.reduce((sum,o)=>sum+o.count,0)<=240);assert.equal(new Set(forms.map(x=>x.geometry.uuid)).size,3);
+ for(const o of [...forms,root.getObjectByName('Reef outcrops'),root.getObjectByName('Kelp')]){for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);m.decompose(v,q,sc);ray.set(new T.Vector3(v.x,v.y+10,v.z),new T.Vector3(0,-1,0));ray.far=20;const hit=ray.intersectObject(floor,false)[0];assert(hit,`${station} ${o.name} ${i}: no floor`);assert(Math.abs(v.y-hit.point.y)<.07,`${station} ${o.name} ${i}: root ${v.y-hit.point.y}`);total++;}}
+ }
+ assert(total>300);
+});
