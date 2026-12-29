@@ -1,6 +1,6 @@
 import {resolveSimulatedContinuation,PRECOMPOSED_LABEL} from './simulated-continuations.mjs?v=1';
 import {betaRouteGroups,mountBetaPreview} from './beta-route-preview.mjs';
-import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS,SPECIAL_HIGHLIGHTS} from './route-library-data.mjs?v=18';
+import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS,SPECIAL_HIGHLIGHTS} from './route-library-data.mjs?v=19';
 import {catalogueKindOf,landscapeAssessment,landscapeStars} from './route-landscape-rating.mjs';
 import {ROUTE_COUNTRIES,routeFlagMarkup} from './route-countries.mjs?v=5';
 import {quickPacerMarkup,readQuickPacers,changeQuickPacers} from './quick-pacers.mjs?v=1';
@@ -204,6 +204,7 @@ function cardArt(route){
 }
 const VERIFIED_VRIDE_PREVIEWS=Object.freeze(Object.create(null));
 const collectionIcons={
+ 'mont-ventoux':'M2 23l8-13 4 5 7-12 10 20 M17 10l4 4 4-4 M3 25h27',
  'dutch-coast':'M2 12c3-4 5-4 8 0s5 4 8 0 5-4 8 0 M2 18c3-4 5-4 8 0s5 4 8 0 5-4 8 0',
  alps:'M2 22L10 8l5 8 7-13 9 19 M18 10l4 4 4-4',
  'off-road':'M3 23L14 12l5 4 9-11 M4 17l3 3 M12 9l4 5 M22 7l4 5',

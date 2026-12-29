@@ -1,6 +1,6 @@
 import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=2';
 import {expeditionCircuits} from './expedition-routes.mjs?v=4';
-import { createElevationProfileSampler } from './world-route-runtime.js?v=37';
+import { createElevationProfileSampler } from './world-route-runtime.js?v=38';
 import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=53';
 import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
 

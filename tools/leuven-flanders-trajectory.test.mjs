@@ -81,5 +81,5 @@ test('normal initial and reset routes pass the exact named gate and current offl
  assert.match(page,/leuvenFlandersCircuitId:circuit\?\.id/);assert.match(page,/leuvenFlandersCircuitId:worldSelectedCircuit\.id/);
  assert.equal((page.match(/leuvenFlandersOptical:!testTrainerEnabled\|\|localTestParams\?\.get\('qaLeuvenFlandersOptical'\)!=='off'/g)||[]).length,2);
  assert(runtime.includes('./leuven-flanders-trajectory.mjs?v=1')&&sw.includes('/assets/leuven-flanders-trajectory.mjs?v=1'));
- for(const name of ['world-route-runtime.js?v=37','ride-surface.js?v=21','world-circuits.js?v=55','world-time-trials.js?v=28','ride-climb-records.js?v=14','world-cut-banks.js?v=11','pienza-fan-support.mjs?v=4'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
+ for(const name of ['world-route-runtime.js?v=38','ride-surface.js?v=21','world-circuits.js?v=56','world-time-trials.js?v=29','ride-climb-records.js?v=15','world-cut-banks.js?v=11','pienza-fan-support.mjs?v=4'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
 });

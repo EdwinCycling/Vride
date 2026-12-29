@@ -1,3 +1,4 @@
+import {withWorldMountainSlice} from '../world-mountain-catalogue.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -113,12 +114,12 @@ test('categorized climbs use measured profile length and height',()=>{
 test('Ventoux catalogue routes compile and drive on the shared world graph',()=>{
   const {graph,routes,starts}=addVentouxWorldCandidate(baseWorld(),fixture(),{allowSynthetic:true});
   const {circuits,trials}=ventouxCatalogue(routes,graph);
-  assert.equal(starts.length,4);assert.equal(circuits.length,5);assert.equal(trials.length,6);
+  assert.equal(starts.length,4);assert.equal(circuits.length,5);assert.equal(trials.length,24);
   for(const start of starts)assert.ok(graph.startSegments[start.id]);
   const geometry=buildWorldRouteGeometry(selectWorldExpeditionGraph(graph,new Set()));
   for(const route of [...circuits,...trials]){
     const compiled=trials.includes(route)?compileWorldTimeTrial(geometry,route):compileWorldCircuit(geometry,route);
-    const runtime=createWorldRouteRuntime({graph:geometry,startNodeId:route.start,itinerary:compiled.legs,finite:trials.includes(route)});
+    const runtime=createWorldRouteRuntime({graph:withWorldMountainSlice(geometry,route),startNodeId:route.start,itinerary:compiled.legs,finite:trials.includes(route)});
     const first=runtime.getState(),middle=runtime.advance(compiled.distanceMeters/2).state;
     assert.ok(Number.isFinite(first.position.y)&&Number.isFinite(middle.position.y),route.id);
     const end=runtime.advance(compiled.distanceMeters/2+.1).state;
@@ -131,12 +132,12 @@ test('real IGN routes are installed and usable in the shared world',()=>{
   const real=JSON.parse(readFileSync(new URL('../ventoux-runtime/compiled/compiled.json',import.meta.url)));
   assert.equal(validateCompiled(real).terrain.tiles.length,169);
   assert.equal(VENTOUX_WORLD_CIRCUITS.length,5);
-  assert.equal(VENTOUX_WORLD_TRIALS.length,6);
+  assert.equal(VENTOUX_WORLD_TRIALS.length,24);
   const graph=buildWorldRouteGeometry(selectWorldExpeditionGraph(WORLD_MAP_GRAPH,new Set()));
   for(const route of [...VENTOUX_WORLD_CIRCUITS,...VENTOUX_WORLD_TRIALS]){
     const finite=VENTOUX_WORLD_TRIALS.includes(route);
     const plan=finite?compileWorldTimeTrial(graph,route):compileWorldCircuit(graph,route);
-    const ride=createWorldRouteRuntime({graph,startNodeId:route.start,itinerary:plan.legs,finite});
+    const ride=createWorldRouteRuntime({graph:withWorldMountainSlice(graph,route),startNodeId:route.start,itinerary:plan.legs,finite});
     assert.ok(Number.isFinite(ride.advance(plan.distanceMeters*.75).state.position.y),route.id);
     const end=ride.advance(plan.distanceMeters*.25+.1).state;
     if(finite)assert.equal(end.finished,true,route.id);
@@ -159,7 +160,7 @@ test('free rides respect one-way roads and stop at a dead end',()=>{
 import {worldLibraryRoutes,filterLibraryRoutes} from '../route-library-data.mjs';
 import {summarizeWorldCircuit} from '../world-route-comparison.js';
 test('Ventoux climbs and descents are searchable in France with measured climb categories',()=>{
-  const rows=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:VENTOUX_WORLD_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
+  const rows=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:VENTOUX_WORLD_TRIALS.filter(r=>!r.id.includes('-stage-')),compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
   assert.equal(rows.length,6);
   assert.equal(filterLibraryRoutes(rows,{q:'Mont Ventoux',country:'FR'}).length,6);
   assert.equal(filterLibraryRoutes(rows,{view:'climb'}).length,3);
@@ -189,7 +190,7 @@ test('Ventoux catalogue uses mapped landscape sections and explains their proven
   for(const r of rows){
     const total=r.landscapeLegs.reduce((n,l)=>n+l.lengthMeters,0),a=landscapeAssessment(r);
     assert.ok(Math.abs(total-r.distanceMeters)<.1,r.id);assert.ok(a.stars>=1&&a.stars<=5,r.id);
-    assert.ok(a.features.includes('bos')&&a.features.includes('hooggebergte en rots'),r.id);
+    if(!r.id.includes('-stage-'))assert.ok(a.features.includes('bos')&&a.features.includes('hooggebergte en rots'),r.id);
     assert.ok(!routeFlagMarkup(r).includes('inspiratie'));assert.match(routeProvenance(r),/IGN LiDAR HD/);
     assert.match(routeEditorial(r),/ook als tijdrit/);assert.doesNotMatch(routeEditorial(r),/Een tijdrit van start tot finish/);
   }

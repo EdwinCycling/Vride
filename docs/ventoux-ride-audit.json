@@ -1,0 +1,1153 @@
+{
+  "schema": "vride.ventoux.ride-audit.v1",
+  "stepMeters": 25,
+  "method": "Shared world route engine, measured IGN road profiles. Landscape masks overlap; elevation totals per mask use section endpoint differences. No hardware trainer or visual score measured.",
+  "routes": [
+    {
+      "id": "ventoux-bedoin-malaucene-loop",
+      "name": "Bédoin – Ventoux – Malaucène",
+      "distanceMeters": 54072.1,
+      "ascentMeters": 1797,
+      "descentMeters": 1797,
+      "minGradePercent": -11.9,
+      "maxGradePercent": 12.5,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 2163,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 43961.2,
+          "ascentMeters": 1304.4,
+          "descentMeters": 1668.9
+        },
+        "reliëf": {
+          "distanceMeters": 47796,
+          "ascentMeters": 1713.6,
+          "descentMeters": 1735.7
+        },
+        "kalksteen": {
+          "distanceMeters": 8001.9,
+          "ascentMeters": 414.1,
+          "descentMeters": 193.2
+        },
+        "open land": {
+          "distanceMeters": 15298,
+          "ascentMeters": 359.4,
+          "descentMeters": 235
+        },
+        "erfgoed": {
+          "distanceMeters": 2022.4,
+          "ascentMeters": 41.9,
+          "descentMeters": 67.7
+        },
+        "bebouwing": {
+          "distanceMeters": 21300.8,
+          "ascentMeters": 670.4,
+          "descentMeters": 339.2
+        }
+      }
+    },
+    {
+      "id": "ventoux-bedoin-sault-loop",
+      "name": "Bédoin – Ventoux – Sault",
+      "distanceMeters": 77183,
+      "ascentMeters": 2056.3,
+      "descentMeters": 2056.3,
+      "minGradePercent": -18.2,
+      "maxGradePercent": 12.5,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 3088,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 55918.3,
+          "ascentMeters": 1451,
+          "descentMeters": 1519.9
+        },
+        "reliëf": {
+          "distanceMeters": 62284.4,
+          "ascentMeters": 1967.3,
+          "descentMeters": 1882
+        },
+        "kalksteen": {
+          "distanceMeters": 11593.9,
+          "ascentMeters": 414.6,
+          "descentMeters": 461.6
+        },
+        "open land": {
+          "distanceMeters": 29331.1,
+          "ascentMeters": 589.4,
+          "descentMeters": 633.8
+        },
+        "erfgoed": {
+          "distanceMeters": 1873.5,
+          "ascentMeters": 21.6,
+          "descentMeters": 68.1
+        },
+        "bebouwing": {
+          "distanceMeters": 25857.5,
+          "ascentMeters": 678.1,
+          "descentMeters": 503
+        }
+      }
+    },
+    {
+      "id": "ventoux-sault-malaucene-loop",
+      "name": "Sault – Ventoux – Malaucène",
+      "distanceMeters": 88298.3,
+      "ascentMeters": 2260.8,
+      "descentMeters": 2260.8,
+      "minGradePercent": -12.1,
+      "maxGradePercent": 17.1,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 3532,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 71316.4,
+          "ascentMeters": 1664.2,
+          "descentMeters": 1959.7
+        },
+        "reliëf": {
+          "distanceMeters": 69827,
+          "ascentMeters": 2035.4,
+          "descentMeters": 2143.5
+        },
+        "kalksteen": {
+          "distanceMeters": 8722.1,
+          "ascentMeters": 461.3,
+          "descentMeters": 193.3
+        },
+        "open land": {
+          "distanceMeters": 32617.8,
+          "ascentMeters": 732.1,
+          "descentMeters": 568.5
+        },
+        "erfgoed": {
+          "distanceMeters": 3148.7,
+          "ascentMeters": 89.6,
+          "descentMeters": 68.9
+        },
+        "bebouwing": {
+          "distanceMeters": 27879.9,
+          "ascentMeters": 617.2,
+          "descentMeters": 461.2
+        }
+      }
+    },
+    {
+      "id": "ventoux-three-summits",
+      "name": "Mont Ventoux – drie beklimmingen",
+      "distanceMeters": 186197.5,
+      "ascentMeters": 5645.7,
+      "descentMeters": 5645.7,
+      "minGradePercent": -14.4,
+      "maxGradePercent": 17.7,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 7448,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 144615,
+          "ascentMeters": 4492.9,
+          "descentMeters": 4430.9
+        },
+        "reliëf": {
+          "distanceMeters": 158836,
+          "ascentMeters": 5330.9,
+          "descentMeters": 5417.9
+        },
+        "kalksteen": {
+          "distanceMeters": 27627,
+          "ascentMeters": 1068.6,
+          "descentMeters": 1021.5
+        },
+        "open land": {
+          "distanceMeters": 60790.4,
+          "ascentMeters": 1223,
+          "descentMeters": 1199.7
+        },
+        "erfgoed": {
+          "distanceMeters": 5787.5,
+          "ascentMeters": 177.6,
+          "descentMeters": 120
+        },
+        "bebouwing": {
+          "distanceMeters": 69329.5,
+          "ascentMeters": 1513,
+          "descentMeters": 1688.1
+        }
+      }
+    },
+    {
+      "id": "ventoux-world-connection",
+      "name": "Wereldroute – Mont Ventoux",
+      "distanceMeters": 46895.1,
+      "ascentMeters": 1662.7,
+      "descentMeters": 1662.7,
+      "minGradePercent": -13.4,
+      "maxGradePercent": 12.2,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 1876,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 28592.4,
+          "ascentMeters": 1159.8,
+          "descentMeters": 1159.8
+        },
+        "reliëf": {
+          "distanceMeters": 40263.4,
+          "ascentMeters": 1559.4,
+          "descentMeters": 1559.4
+        },
+        "kalksteen": {
+          "distanceMeters": 10903,
+          "ascentMeters": 414.1,
+          "descentMeters": 414.1
+        },
+        "open land": {
+          "distanceMeters": 11949.7,
+          "ascentMeters": 255.9,
+          "descentMeters": 255.9
+        },
+        "erfgoed": {
+          "distanceMeters": 796.6,
+          "ascentMeters": 20.4,
+          "descentMeters": 20.4
+        },
+        "bebouwing": {
+          "distanceMeters": 19374,
+          "ascentMeters": 556.2,
+          "descentMeters": 556.2
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-bedoin-up",
+      "name": "Mont Ventoux via Bédoin",
+      "distanceMeters": 21517.7,
+      "ascentMeters": 1588.7,
+      "descentMeters": 4,
+      "minGradePercent": -4.6,
+      "maxGradePercent": 12.5,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 861,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 14296.2,
+          "ascentMeters": 1159.8,
+          "descentMeters": 0
+        },
+        "reliëf": {
+          "distanceMeters": 20128.4,
+          "ascentMeters": 1559,
+          "descentMeters": 0
+        },
+        "kalksteen": {
+          "distanceMeters": 5451.5,
+          "ascentMeters": 414.1,
+          "descentMeters": 0
+        },
+        "open land": {
+          "distanceMeters": 5974.8,
+          "ascentMeters": 255.9,
+          "descentMeters": 0
+        },
+        "erfgoed": {
+          "distanceMeters": 398.3,
+          "ascentMeters": 20.4,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 9678.5,
+          "ascentMeters": 555.8,
+          "descentMeters": 0
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-malaucene-up",
+      "name": "Mont Ventoux via Malaucène",
+      "distanceMeters": 20980.4,
+      "ascentMeters": 1563.2,
+      "descentMeters": 2.9,
+      "minGradePercent": -4.4,
+      "maxGradePercent": 11.9,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 840,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 19999,
+          "ascentMeters": 1503.4,
+          "descentMeters": 0
+        },
+        "reliëf": {
+          "distanceMeters": 20114.8,
+          "ascentMeters": 1548.3,
+          "descentMeters": 0
+        },
+        "kalksteen": {
+          "distanceMeters": 2550.5,
+          "ascentMeters": 193.2,
+          "descentMeters": 0
+        },
+        "open land": {
+          "distanceMeters": 1977.4,
+          "ascentMeters": 116.3,
+          "descentMeters": 0
+        },
+        "erfgoed": {
+          "distanceMeters": 789.1,
+          "ascentMeters": 47.2,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 3818.9,
+          "ascentMeters": 201,
+          "descentMeters": 0
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-sault-up",
+      "name": "Mont Ventoux via Sault",
+      "distanceMeters": 25526.2,
+      "ascentMeters": 1196,
+      "descentMeters": 64.7,
+      "minGradePercent": -8.9,
+      "maxGradePercent": 12.2,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 1022,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 18861.4,
+          "ascentMeters": 772.1,
+          "descentMeters": 62.7
+        },
+        "reliëf": {
+          "distanceMeters": 20134,
+          "ascentMeters": 1113.9,
+          "descentMeters": 62.6
+        },
+        "kalksteen": {
+          "distanceMeters": 5473.2,
+          "ascentMeters": 413.8,
+          "descentMeters": 0.2
+        },
+        "open land": {
+          "distanceMeters": 8942.3,
+          "ascentMeters": 375.8,
+          "descentMeters": 62.6
+        },
+        "erfgoed": {
+          "distanceMeters": 397.4,
+          "ascentMeters": 25.3,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 6549.6,
+          "ascentMeters": 259.2,
+          "descentMeters": 50.3
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-bedoin-down",
+      "name": "Mont Ventoux – Afdaling naar Bédoin",
+      "distanceMeters": 21534.7,
+      "ascentMeters": 3.2,
+      "descentMeters": 1587.9,
+      "minGradePercent": -12.5,
+      "maxGradePercent": 14,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 862,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 14296.2,
+          "ascentMeters": 0,
+          "descentMeters": 1159.8
+        },
+        "reliëf": {
+          "distanceMeters": 20135,
+          "ascentMeters": 0.4,
+          "descentMeters": 1559.4
+        },
+        "kalksteen": {
+          "distanceMeters": 5451.5,
+          "ascentMeters": 0,
+          "descentMeters": 414.1
+        },
+        "open land": {
+          "distanceMeters": 5974.8,
+          "ascentMeters": 0,
+          "descentMeters": 255.9
+        },
+        "erfgoed": {
+          "distanceMeters": 398.3,
+          "ascentMeters": 0,
+          "descentMeters": 20.4
+        },
+        "bebouwing": {
+          "distanceMeters": 9695.5,
+          "ascentMeters": 0.4,
+          "descentMeters": 556.2
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-malaucene-down",
+      "name": "Mont Ventoux – Afdaling naar Malaucène",
+      "distanceMeters": 20993.4,
+      "ascentMeters": 3.3,
+      "descentMeters": 1563.6,
+      "minGradePercent": -12,
+      "maxGradePercent": 4.5,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 840,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 20012,
+          "ascentMeters": 0,
+          "descentMeters": 1503.4
+        },
+        "reliëf": {
+          "distanceMeters": 20114.8,
+          "ascentMeters": 0,
+          "descentMeters": 1548.3
+        },
+        "kalksteen": {
+          "distanceMeters": 2550.5,
+          "ascentMeters": 0,
+          "descentMeters": 193.2
+        },
+        "open land": {
+          "distanceMeters": 1977.4,
+          "ascentMeters": 0,
+          "descentMeters": 116.3
+        },
+        "erfgoed": {
+          "distanceMeters": 789.1,
+          "ascentMeters": 0,
+          "descentMeters": 47.2
+        },
+        "bebouwing": {
+          "distanceMeters": 3831.9,
+          "ascentMeters": 0,
+          "descentMeters": 201
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-sault-down",
+      "name": "Mont Ventoux – Afdaling naar Sault",
+      "distanceMeters": 25522.7,
+      "ascentMeters": 65,
+      "descentMeters": 1196.4,
+      "minGradePercent": -12.2,
+      "maxGradePercent": 8.7,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 1021,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 18857.9,
+          "ascentMeters": 63.1,
+          "descentMeters": 772.4
+        },
+        "reliëf": {
+          "distanceMeters": 20161.8,
+          "ascentMeters": 63.1,
+          "descentMeters": 1114.2
+        },
+        "kalksteen": {
+          "distanceMeters": 5469.8,
+          "ascentMeters": 0.5,
+          "descentMeters": 414.1
+        },
+        "open land": {
+          "distanceMeters": 8942.3,
+          "ascentMeters": 62.6,
+          "descentMeters": 375.8
+        },
+        "erfgoed": {
+          "distanceMeters": 397.4,
+          "ascentMeters": 0,
+          "descentMeters": 25.3
+        },
+        "bebouwing": {
+          "distanceMeters": 6546.2,
+          "ascentMeters": 50.6,
+          "descentMeters": 259.5
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-bedoin-up-1",
+      "name": "Mont Ventoux via Bédoin · deel 1/3 · Bédoin – Tussenpunt 7,7 km",
+      "distanceMeters": 7720.7,
+      "ascentMeters": 411.3,
+      "descentMeters": 3.2,
+      "minGradePercent": -2.7,
+      "maxGradePercent": 12.5,
+      "maxJoinStepMeters": 0.019,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 309,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 4580.7,
+          "ascentMeters": 307.2,
+          "descentMeters": 0
+        },
+        "reliëf": {
+          "distanceMeters": 6525.7,
+          "ascentMeters": 388.2,
+          "descentMeters": 0
+        },
+        "open land": {
+          "distanceMeters": 5974.8,
+          "ascentMeters": 255.9,
+          "descentMeters": 0
+        },
+        "erfgoed": {
+          "distanceMeters": 398.3,
+          "ascentMeters": 20.4,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 5529.9,
+          "ascentMeters": 228.3,
+          "descentMeters": 0
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-bedoin-up-2",
+      "name": "Mont Ventoux via Bédoin · deel 2/3 · Tussenpunt 7,7 km – Chalet Reynard",
+      "distanceMeters": 7577.6,
+      "ascentMeters": 705.4,
+      "descentMeters": 0,
+      "minGradePercent": 2.1,
+      "maxGradePercent": 12.2,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 304,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 7577.6,
+          "ascentMeters": 705.4,
+          "descentMeters": 0
+        },
+        "reliëf": {
+          "distanceMeters": 7577.6,
+          "ascentMeters": 705.4,
+          "descentMeters": 0
+        },
+        "kalksteen": {
+          "distanceMeters": 9.4,
+          "ascentMeters": 0.3,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 2399.4,
+          "ascentMeters": 210.4,
+          "descentMeters": 0
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-bedoin-up-3",
+      "name": "Mont Ventoux via Bédoin · deel 3/3 · Chalet Reynard – Top",
+      "distanceMeters": 6219.5,
+      "ascentMeters": 471.9,
+      "descentMeters": 0.7,
+      "minGradePercent": -4.6,
+      "maxGradePercent": 11.3,
+      "maxJoinStepMeters": 0,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 249,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 2137.9,
+          "ascentMeters": 147.2,
+          "descentMeters": 0
+        },
+        "reliëf": {
+          "distanceMeters": 6025.1,
+          "ascentMeters": 465.4,
+          "descentMeters": 0
+        },
+        "kalksteen": {
+          "distanceMeters": 5442,
+          "ascentMeters": 413.8,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 1749.2,
+          "ascentMeters": 117.1,
+          "descentMeters": 0
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-bedoin-down-1",
+      "name": "Mont Ventoux via Bédoin · afdaling · deel 1/3 · Top – Chalet Reynard",
+      "distanceMeters": 6219.5,
+      "ascentMeters": 0.8,
+      "descentMeters": 471.9,
+      "minGradePercent": -12.2,
+      "maxGradePercent": 0.8,
+      "maxJoinStepMeters": 0,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 249,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 2137.9,
+          "ascentMeters": 0,
+          "descentMeters": 147.2
+        },
+        "reliëf": {
+          "distanceMeters": 6025.1,
+          "ascentMeters": 0,
+          "descentMeters": 465.4
+        },
+        "kalksteen": {
+          "distanceMeters": 5442,
+          "ascentMeters": 0,
+          "descentMeters": 413.8
+        },
+        "bebouwing": {
+          "distanceMeters": 1749.2,
+          "ascentMeters": 0,
+          "descentMeters": 117.1
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-bedoin-down-2",
+      "name": "Mont Ventoux via Bédoin · afdaling · deel 2/3 · Chalet Reynard – Tussenpunt 7,7 km",
+      "distanceMeters": 7577.6,
+      "ascentMeters": 0,
+      "descentMeters": 705.4,
+      "minGradePercent": -12.2,
+      "maxGradePercent": -2,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 304,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 7577.6,
+          "ascentMeters": 0,
+          "descentMeters": 705.4
+        },
+        "reliëf": {
+          "distanceMeters": 7577.6,
+          "ascentMeters": 0,
+          "descentMeters": 705.4
+        },
+        "kalksteen": {
+          "distanceMeters": 9.4,
+          "ascentMeters": 0,
+          "descentMeters": 0.3
+        },
+        "bebouwing": {
+          "distanceMeters": 2399.4,
+          "ascentMeters": 0,
+          "descentMeters": 210.4
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-bedoin-down-3",
+      "name": "Mont Ventoux via Bédoin · afdaling · deel 3/3 · Tussenpunt 7,7 km – Bédoin",
+      "distanceMeters": 7737.7,
+      "ascentMeters": 3,
+      "descentMeters": 411.1,
+      "minGradePercent": -12.7,
+      "maxGradePercent": 11.6,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 310,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 4580.7,
+          "ascentMeters": 0,
+          "descentMeters": 307.2
+        },
+        "reliëf": {
+          "distanceMeters": 6532.3,
+          "ascentMeters": 0.4,
+          "descentMeters": 388.5
+        },
+        "open land": {
+          "distanceMeters": 5974.8,
+          "ascentMeters": 0,
+          "descentMeters": 255.9
+        },
+        "erfgoed": {
+          "distanceMeters": 398.3,
+          "ascentMeters": 0,
+          "descentMeters": 20.4
+        },
+        "bebouwing": {
+          "distanceMeters": 5546.9,
+          "ascentMeters": 0.4,
+          "descentMeters": 228.7
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-malaucene-up-1",
+      "name": "Mont Ventoux via Malaucène · deel 1/3 · Malaucène – Tussenpunt 7,4 km",
+      "distanceMeters": 7415.4,
+      "ascentMeters": 514.9,
+      "descentMeters": 0,
+      "minGradePercent": -0.3,
+      "maxGradePercent": 11.3,
+      "maxJoinStepMeters": 0,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 297,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 7217.6,
+          "ascentMeters": 504.6,
+          "descentMeters": 0
+        },
+        "reliëf": {
+          "distanceMeters": 7019.9,
+          "ascentMeters": 507.2,
+          "descentMeters": 0
+        },
+        "kalksteen": {
+          "distanceMeters": 395.5,
+          "ascentMeters": 28.7,
+          "descentMeters": 0
+        },
+        "open land": {
+          "distanceMeters": 1977.4,
+          "ascentMeters": 116.3,
+          "descentMeters": 0
+        },
+        "erfgoed": {
+          "distanceMeters": 593.2,
+          "ascentMeters": 30.6,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 1977.4,
+          "ascentMeters": 102.3,
+          "descentMeters": 0
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-malaucene-up-2",
+      "name": "Mont Ventoux via Malaucène · deel 2/3 · Tussenpunt 7,4 km – Tussenpunt 14,9 km",
+      "distanceMeters": 7491.8,
+      "ascentMeters": 581.7,
+      "descentMeters": 0,
+      "minGradePercent": -1.5,
+      "maxGradePercent": 11.9,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 300,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 7491.8,
+          "ascentMeters": 581.7,
+          "descentMeters": 0
+        },
+        "reliëf": {
+          "distanceMeters": 7217.6,
+          "ascentMeters": 577.5,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 274.2,
+          "ascentMeters": 8.7,
+          "descentMeters": 0
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-malaucene-up-3",
+      "name": "Mont Ventoux via Malaucène · deel 3/3 · Tussenpunt 14,9 km – Top",
+      "distanceMeters": 6073.1,
+      "ascentMeters": 466.5,
+      "descentMeters": 2.8,
+      "minGradePercent": -4.6,
+      "maxGradePercent": 12.1,
+      "maxJoinStepMeters": 0,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 243,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 5289.5,
+          "ascentMeters": 417.1,
+          "descentMeters": 0
+        },
+        "reliëf": {
+          "distanceMeters": 5877.2,
+          "ascentMeters": 463.6,
+          "descentMeters": 0
+        },
+        "kalksteen": {
+          "distanceMeters": 2155,
+          "ascentMeters": 164.5,
+          "descentMeters": 0
+        },
+        "erfgoed": {
+          "distanceMeters": 195.9,
+          "ascentMeters": 16.6,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 1567.3,
+          "ascentMeters": 90.1,
+          "descentMeters": 0
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-malaucene-down-1",
+      "name": "Mont Ventoux via Malaucène · afdaling · deel 1/3 · Top – Tussenpunt 14,9 km",
+      "distanceMeters": 6073.1,
+      "ascentMeters": 2.7,
+      "descentMeters": 466.4,
+      "minGradePercent": -12,
+      "maxGradePercent": 4.5,
+      "maxJoinStepMeters": 0,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 243,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 5289.5,
+          "ascentMeters": 0,
+          "descentMeters": 417.1
+        },
+        "reliëf": {
+          "distanceMeters": 5877.2,
+          "ascentMeters": 0,
+          "descentMeters": 463.6
+        },
+        "kalksteen": {
+          "distanceMeters": 2155,
+          "ascentMeters": 0,
+          "descentMeters": 164.5
+        },
+        "erfgoed": {
+          "distanceMeters": 195.9,
+          "ascentMeters": 0,
+          "descentMeters": 16.6
+        },
+        "bebouwing": {
+          "distanceMeters": 1567.3,
+          "ascentMeters": 0,
+          "descentMeters": 90.1
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-malaucene-down-2",
+      "name": "Mont Ventoux via Malaucène · afdaling · deel 2/3 · Tussenpunt 14,9 km – Tussenpunt 7,4 km",
+      "distanceMeters": 7504.9,
+      "ascentMeters": 0.6,
+      "descentMeters": 582.2,
+      "minGradePercent": -11.9,
+      "maxGradePercent": 2.2,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 301,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 7504.9,
+          "ascentMeters": 0,
+          "descentMeters": 581.7
+        },
+        "reliëf": {
+          "distanceMeters": 7217.6,
+          "ascentMeters": 0,
+          "descentMeters": 577.5
+        },
+        "bebouwing": {
+          "distanceMeters": 287.3,
+          "ascentMeters": 0,
+          "descentMeters": 8.7
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-malaucene-down-3",
+      "name": "Mont Ventoux via Malaucène · afdaling · deel 3/3 · Tussenpunt 7,4 km – Malaucène",
+      "distanceMeters": 7415.4,
+      "ascentMeters": 0.1,
+      "descentMeters": 515,
+      "minGradePercent": -11.4,
+      "maxGradePercent": 0.1,
+      "maxJoinStepMeters": 0,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 297,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 7217.6,
+          "ascentMeters": 0,
+          "descentMeters": 504.6
+        },
+        "reliëf": {
+          "distanceMeters": 7019.9,
+          "ascentMeters": 0,
+          "descentMeters": 507.2
+        },
+        "kalksteen": {
+          "distanceMeters": 395.5,
+          "ascentMeters": 0,
+          "descentMeters": 28.7
+        },
+        "open land": {
+          "distanceMeters": 1977.4,
+          "ascentMeters": 0,
+          "descentMeters": 116.3
+        },
+        "erfgoed": {
+          "distanceMeters": 593.2,
+          "ascentMeters": 0,
+          "descentMeters": 30.6
+        },
+        "bebouwing": {
+          "distanceMeters": 1977.4,
+          "ascentMeters": 0,
+          "descentMeters": 102.3
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-sault-up-1",
+      "name": "Mont Ventoux via Sault · deel 1/3 · Sault – Tussenpunt 9,6 km",
+      "distanceMeters": 9637.8,
+      "ascentMeters": 417.7,
+      "descentMeters": 63.4,
+      "minGradePercent": -8.9,
+      "maxGradePercent": 7.8,
+      "maxJoinStepMeters": 0,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 386,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 7054.4,
+          "ascentMeters": 318.8,
+          "descentMeters": 62.6
+        },
+        "reliëf": {
+          "distanceMeters": 8644.2,
+          "ascentMeters": 402.3,
+          "descentMeters": 62.6
+        },
+        "open land": {
+          "distanceMeters": 8842.9,
+          "ascentMeters": 371.8,
+          "descentMeters": 62.6
+        },
+        "erfgoed": {
+          "distanceMeters": 397.4,
+          "ascentMeters": 25.3,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 3974.3,
+          "ascentMeters": 130.8,
+          "descentMeters": 50.2
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-sault-up-2",
+      "name": "Mont Ventoux via Sault · deel 2/3 · Tussenpunt 9,6 km – Chalet Reynard",
+      "distanceMeters": 9669,
+      "ascentMeters": 306.8,
+      "descentMeters": 0.9,
+      "minGradePercent": -4.3,
+      "maxGradePercent": 9.7,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 387,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 9669,
+          "ascentMeters": 306.1,
+          "descentMeters": 0.2
+        },
+        "reliëf": {
+          "distanceMeters": 5464.7,
+          "ascentMeters": 246.1,
+          "descentMeters": 0
+        },
+        "kalksteen": {
+          "distanceMeters": 31.2,
+          "ascentMeters": 0,
+          "descentMeters": 0.2
+        },
+        "open land": {
+          "distanceMeters": 99.4,
+          "ascentMeters": 4,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 826.1,
+          "ascentMeters": 11.3,
+          "descentMeters": 0.2
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-sault-up-3",
+      "name": "Mont Ventoux via Sault · deel 3/3 · Chalet Reynard – Top",
+      "distanceMeters": 6219.5,
+      "ascentMeters": 471.9,
+      "descentMeters": 0.7,
+      "minGradePercent": -4.6,
+      "maxGradePercent": 11.3,
+      "maxJoinStepMeters": 0,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 249,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 2137.9,
+          "ascentMeters": 147.2,
+          "descentMeters": 0
+        },
+        "reliëf": {
+          "distanceMeters": 6025.1,
+          "ascentMeters": 465.4,
+          "descentMeters": 0
+        },
+        "kalksteen": {
+          "distanceMeters": 5442,
+          "ascentMeters": 413.8,
+          "descentMeters": 0
+        },
+        "bebouwing": {
+          "distanceMeters": 1749.2,
+          "ascentMeters": 117.1,
+          "descentMeters": 0
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-sault-down-1",
+      "name": "Mont Ventoux via Sault · afdaling · deel 1/3 · Top – Chalet Reynard",
+      "distanceMeters": 6219.5,
+      "ascentMeters": 0.8,
+      "descentMeters": 471.9,
+      "minGradePercent": -12.2,
+      "maxGradePercent": 0.8,
+      "maxJoinStepMeters": 0,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 249,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 2137.9,
+          "ascentMeters": 0,
+          "descentMeters": 147.2
+        },
+        "reliëf": {
+          "distanceMeters": 6025.1,
+          "ascentMeters": 0,
+          "descentMeters": 465.4
+        },
+        "kalksteen": {
+          "distanceMeters": 5442,
+          "ascentMeters": 0,
+          "descentMeters": 413.8
+        },
+        "bebouwing": {
+          "distanceMeters": 1749.2,
+          "ascentMeters": 0,
+          "descentMeters": 117.1
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-sault-down-2",
+      "name": "Mont Ventoux via Sault · afdaling · deel 2/3 · Chalet Reynard – Tussenpunt 9,6 km",
+      "distanceMeters": 9665.5,
+      "ascentMeters": 0.6,
+      "descentMeters": 306.5,
+      "minGradePercent": -8.9,
+      "maxGradePercent": 2.3,
+      "maxJoinStepMeters": 0.02,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 387,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 9665.5,
+          "ascentMeters": 0.5,
+          "descentMeters": 306.4
+        },
+        "reliëf": {
+          "distanceMeters": 5492.5,
+          "ascentMeters": 0.5,
+          "descentMeters": 246.5
+        },
+        "kalksteen": {
+          "distanceMeters": 27.7,
+          "ascentMeters": 0.5,
+          "descentMeters": 0.3
+        },
+        "open land": {
+          "distanceMeters": 99.4,
+          "ascentMeters": 0,
+          "descentMeters": 4
+        },
+        "bebouwing": {
+          "distanceMeters": 822.6,
+          "ascentMeters": 0.5,
+          "descentMeters": 11.6
+        }
+      }
+    },
+    {
+      "id": "tt-ventoux-stage-sault-down-3",
+      "name": "Mont Ventoux via Sault · afdaling · deel 3/3 · Tussenpunt 9,6 km – Sault",
+      "distanceMeters": 9637.8,
+      "ascentMeters": 63.6,
+      "descentMeters": 417.8,
+      "minGradePercent": -7.5,
+      "maxGradePercent": 8.4,
+      "maxJoinStepMeters": 0,
+      "maxNativePoseErrorMeters": 0,
+      "samples": 386,
+      "landscapes": {
+        "bos": {
+          "distanceMeters": 7054.4,
+          "ascentMeters": 62.6,
+          "descentMeters": 318.8
+        },
+        "reliëf": {
+          "distanceMeters": 8644.2,
+          "ascentMeters": 62.6,
+          "descentMeters": 402.3
+        },
+        "open land": {
+          "distanceMeters": 8842.9,
+          "ascentMeters": 62.6,
+          "descentMeters": 371.8
+        },
+        "erfgoed": {
+          "distanceMeters": 397.4,
+          "ascentMeters": 0,
+          "descentMeters": 25.3
+        },
+        "bebouwing": {
+          "distanceMeters": 3974.3,
+          "ascentMeters": 50.2,
+          "descentMeters": 130.8
+        }
+      }
+    }
+  ]
+}

@@ -26,6 +26,7 @@ export const isSpecialRoute=r=>specialId.test(r.id??'')||/windkloof|onderwater|u
 const isWorldRound=r=>r.originKey==='world-circuit'&&['circuit','collection'].includes(r.type)&&
  !isCoast(r)&&!isSella(r)&&!isFrance(r);
 export const ROUTE_COLLECTIONS=Object.freeze([
+ {id:'mont-ventoux',name:'Mont Ventoux',matches:r=>/^(?:tt-)?ventoux-/.test(r.id??'')},
  {id:'landscape-loops',name:'Swift landscapes',matches:r=>/^scenic(?:loop|pair)-/.test(r.id??'')},
  {id:'dutch-coast',name:'Nederlandse kuststrook',matches:isCoast},
  {id:'sellaronda',name:'Sellaronda',matches:isSella},
