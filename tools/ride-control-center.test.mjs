@@ -18,6 +18,6 @@ test('ride menu uses configured metrics, live grade, real steering and unsaved f
   assert.match(html,/baseWatts = scaledPacerWatts/);
   assert.match(html,/currentGrade:known\?profile\.currentGrade:null/);
   assert.match(html,/landing\.classList\.remove\('hidden'\);setClean\(false\)/);
-  assert.match(html,/window\.vrideCompanionChooseDirection\(side,junction\.id\)/);
+  assert.match(html,/window\.vrideCompanionChooseDirection\(choice\.choiceId\?\?side,junction\.id\)/);
   assert.match(menu,/\['computer','selected','all','map','climb','controls'\]/);
 });

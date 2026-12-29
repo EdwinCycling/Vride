@@ -6,6 +6,25 @@ export const opponentBikeLights=Object.freeze({
  front:Object.freeze({y:.922,z:.518,color:0xfff0ce}),
  rear:Object.freeze({y:.937,z:-.426,color:0xff5055})
 });
+// A shared, feathered road beam keeps every visible bike lit without adding a
+// separate WebGL spotlight (and shader light) for each rider.
+export function makeOpponentBeamTexture(T) {
+ const width=64,height=128,data=new Uint8Array(width*height*4);
+ const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const t=(y+.5)/height, lateral=Math.abs((x+.5)/width*2-1);
+  const spread=.08+.84*t, edge=1-smooth(spread*.40,spread,lateral);
+  const alpha=edge*smooth(0,.15,t)*(1-smooth(.64,1,t))*(.35+.65*t);
+  const i=(y*width+x)*4;data.set([255,232,180,Math.round(alpha*255)],i);
+ }
+ const texture=new T.DataTexture(data,width,height,T.RGBAFormat);
+ texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearFilter;texture.needsUpdate=true;
+ return texture;
+}
+export function formatDeviceRideClock(now=Date.now()) {
+ const date=new Date(now);
+ return `${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
+}
 export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,renderer,readout}){
  const originalDir=sunDir.clone(),originalSky=hemi.color.clone(),originalGround=hemi.groundColor.clone();
  const originalBackground=scene.background,originalSkyVisible=sky.visible,deepNightBackground=new T.Color(0x02050a);
@@ -25,6 +44,12 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
  // Keep the spotlight in the renderer's light list. Toggling visibility
  // recompiles every affected material on first night use; zero intensity is off.
  lamp.name='Ride time bicycle headlamp';lamp.visible=true;scene.add(lamp,lamp.target);
+ const opponentBeamTexture=makeOpponentBeamTexture(T);
+ const opponentBeamGeometry=new T.PlaneGeometry(4.2,15);
+ opponentBeamGeometry.rotateX(Math.PI/2);
+ const opponentBeamMaterial=new T.MeshBasicMaterial({map:opponentBeamTexture,transparent:true,
+  blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
+  polygonOffsetUnits:-2,opacity:0,toneMapped:false,side:T.DoubleSide});
  const duskTint=new T.Color(0xffad74), moonDirection=new T.Vector3(), dayFog=new T.Color(),nightFog=new T.Color(0x263953),skyTint=new T.Color(0x627fa0),groundTint=new T.Color(0x303743);
  const duskHorizon=new T.Vector3(.58,.30,.15);
  const vh=new T.Vector3(.025,.047,.085),vz=new T.Vector3(.008,.015,.037);
@@ -53,7 +78,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
  let oldMode='standard', cacheAt=-Infinity, cached, cachedId, cachedMode, lastLabel='',lastFrame=null,blend={night:0,lamp:0,day:1,twilight:0};
  function reset(){
   meteors.reset();
-  moon.visible=false;lamp.intensity=0;sunDir.copy(originalDir);
+  moon.visible=false;lamp.intensity=0;opponentBeamMaterial.opacity=0;sunDir.copy(originalDir);
   sky.visible=originalSkyVisible;scene.background=originalBackground;
   sky.material.uniforms.sunPosition.value.copy(originalDir);
   hemi.color.copy(originalSky);hemi.groundColor.copy(originalGround);
@@ -64,10 +89,11 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   const dt=lastFrame===null?1:Math.max(0,Math.min(.25,(renderAt-lastFrame)/1000));lastFrame=renderAt;
   const mix=1-Math.exp(-dt/2.5);
   const labelEl=readout.querySelector('[data-i18n]');
-  if(labelEl?.dataset){const key=mode==='virtual'?'Local vRide time':'Local time';if(labelEl.dataset.i18n!==key){labelEl.dataset.i18n=key;labelEl.textContent=globalThis.ICSA_I18N?.t(key)||key;}}
+  if(labelEl?.dataset){const key=['virtual','dark','noon'].includes(mode)?'Local vRide time':'Local time';if(labelEl.dataset.i18n!==key){labelEl.dataset.i18n=key;labelEl.textContent=globalThis.ICSA_I18N?.t(key)||key;}}
   const fogLamp=Math.max(0,Math.min(1,((weather.fog??0)-.003)/.012));
   function positionLamp(level,dark=false){
    lamp.intensity=level>.02?(dark?540:390)*level:0;
+   opponentBeamMaterial.opacity=Math.max(0,Math.min(1,level))*.55;
    if(lamp.intensity>0){
     lamp.position.set(pose.x+pose.tx*.80,pose.y+.97,pose.z+pose.tz*.80);
     lamp.target.position.set(roadAhead?.x??pose.x+pose.tx*22,(roadAhead?.y??pose.y)-.10,roadAhead?.z??pose.z+pose.tz*22);
@@ -88,7 +114,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
     moon.material.uniforms.signSide.value=1;moon.material.uniforms.opacity.value=weather.stars;
    }
    blend.lamp=fogLamp;positionLamp(fogLamp);
-   const label=formatRideClock(rideSkyClock('real',elapsed,now,routeSkyLocation(route)));
+   const label=formatDeviceRideClock(now);
    if(lastLabel!==label){readout.querySelector('time').textContent=label;lastLabel=label;}
    readout.hidden=false;readout.dataset.mode=mode;readout.dataset.phase='day';
    return blend;
@@ -107,7 +133,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   // At deep night the daylight Sky shader is not a valid fallback under the
   // weather dome. Disable it explicitly; a missing dome fragment stays dark.
   const deepNight=blend.night>=.995;sky.visible=originalSkyVisible&&!deepNight;scene.background=deepNight?deepNightBackground:originalBackground;
-  readout.hidden=false;const label=dark?'00:00':formatRideClock(b.clock);
+  readout.hidden=false;const label=dark?'00:00':['virtual','noon'].includes(mode)?formatRideClock(b.clock):formatDeviceRideClock(now);
   if(lastLabel!==label){readout.querySelector('time').textContent=label;lastLabel=label;}
   readout.dataset.mode=mode;readout.dataset.phase=solarPhase(b.sun);
   readout.title=({night:'Nacht',dawn:'Ochtendgloren',dusk:'Avondschemering',day:'Dag'})[readout.dataset.phase];
@@ -144,7 +170,9 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   const front=new T.Mesh(markersGeo,markersFront),rear=new T.Mesh(markersGeo,markersRear);
   front.name='Opponent cockpit headlight';front.position.set(0,opponentBikeLights.front.y,opponentBikeLights.front.z);front.scale.set(1.14,.65,1.08);
   rear.name='Opponent under-saddle taillight';rear.position.set(0,opponentBikeLights.rear.y,opponentBikeLights.rear.z);rear.scale.set(1.15,.85,.66);
-  pair.add(front,rear);root.add(pair);return pair;
+  const beam=new T.Mesh(opponentBeamGeometry,opponentBeamMaterial);
+  beam.name='Opponent headlight road beam';beam.position.set(0,.045,8);
+  beam.renderOrder=2;pair.add(front,rear,beam);root.add(pair);return pair;
  }
  return {step,bike};
 }

@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v474';
+const CACHE = 'icsa-shell-v475';
 const SHELL = [
   '/assets/swift-street-layout.mjs?v=1', '/assets/swift-street-layout.mjs?v=2', '/assets/swift-district-render.mjs?v=1', '/assets/swift-factory.mjs?v=1',
   '/assets/indoor-preparation.css?v=3',
@@ -79,7 +79,7 @@ const SHELL = [
   '/assets/landscape-sky.js?v=4',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=36', '/locales.json?v=43',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
-  '/assets/ride-time-scene.js?v=10', '/assets/ride-time.js?v=5',
+  '/assets/ride-time-scene.js?v=11', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=1',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
   '/assets/corner-brake-cue.mjs?v=1', '/assets/ride-auto-pause.mjs',
   '/assets/history-reverse-geo.mjs',
@@ -711,7 +711,7 @@ const SHELL = [
   '/assets/quick-pacers.mjs?v=1',
   '/assets/ride-control-center.css?v=1',
   '/assets/ride-control-center.mjs?v=2',
-  '/assets/ride-hud-layout.js?v=8',
+  '/assets/ride-hud-layout.js?v=9',
   '/assets/ride-race-steer-ui.js?v=2',
   '/assets/cockpit-effort-motion.mjs?v=2',
   '/assets/simulated-road-structures.mjs?v=11',
@@ -789,7 +789,7 @@ const CORE_SHELL = [
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=36', '/locales.json?v=43',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
   '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=31', '/assets/route-library-data.mjs?v=18',
-  '/assets/ride-hud-layout.css?v=13', '/assets/ride-hud-layout.js?v=8',
+  '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
   '/assets/prepared-route-catalogue.mjs?v=1', '/assets/route-catalogue-loader.mjs?v=1',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];
