@@ -33,3 +33,58 @@ export function planSellaOpenRoadRoofGuard(id,origin,points){
  }
  return {isOpenSpan:i=>rows[i]===1,stats:{sourceSpans,maxDistanceM,sourceId:SELLA_OPEN_SOURCE.id,sourceRoadSupport:false,visualOnly:true}};
 }
+
+// Veneto DBP10K Elemento stradale, feature 131813 / OBJECTID 265116.
+// SEDE=1 propria, FLG_ST=0 no underpass, TIPO_ELE=1 ordinary road.
+// IODL 2.0. Only exact source vertices around two visually verified hairpins;
+// no OSM coordinates or imagery reproduced. Source metadata and technical
+// specification are retained below for audit and attribution.
+export const CAMPOLONGO_OPEN_SOURCE={
+ id:265116,feature:'c01070240012_elementostradale.131813',road:'SP244 Passo Campolongo',sede:1,flgSt:0,
+ authority:'Regione del Veneto – L.R. n. 28/76 – Formazione della Carta Tecnica Regionale',
+ licence:'IODL 2.0',source:'rv:c01070240012_elementostradale',
+ metadata:'https://idt2.regione.veneto.it/geoportal/catalog/search/resource/details.page?uuid=r_veneto:c01070240012_ElementoStradale',
+ specification:'https://municipium-images-production.s3-eu-west-1.amazonaws.com/s3/4544/allegati/c01070240023_giunzionestrad.pdf#page=6',
+ sourceSHA256:'2a5a9058c4b2c7b37fd576d9a245fc0ae21cfdac6f52f1b40ef2bfc6baba0600',
+ origin:[716527.4756763623,5155429.7860590685],
+ windows:[
+ {box:[4180,4222,932,987],sourceVertices:[45,56],line:[[720757.09145137,5154431.15546795],[720742.74010793,5154461.40469488],[720729.51167048,5154486.56433317],[720724.18191397,5154491.53664937],[720719.00015384,5154491.80646875],[720714.78153083,5154490.65386853],[720711.96127261,5154487.86482133],[720710.88090415,5154483.45468947],[720711.05091835,5154478.63493754],[720712.74065014,5154471.85769535],[720723.66033074,5154448.33859657],[720743.11155603,5154406.39817498]]},
+ {box:[4125,4148,820,864],sourceVertices:[7,17],line:[[720681.90085423,5154630.40147075],[720674.19175333,5154619.23351983],[720666.36180873,5154609.10499239],[720661.27224913,5154600.86280027],[720659.30147132,5154593.16337433],[720660.20216175,5154586.57404447],[720662.40135889,5154581.26531075],[720670.54165651,5154576.27354887],[720681.67067708,5154572.51579518],[720697.91027948,5154569.93368678],[720705.30095525,5154566.8246617]]}
+ ]
+};
+export const CAMPOLONGO_OPEN_ROUTES=Object.freeze(['sim-sellaronda-forward','sim-sellaronda-reverse','sim-sella-pordoi-campolongo-forward','sim-sella-campolongo-pordoi-reverse']);
+const campolongoWindows=CAMPOLONGO_OPEN_SOURCE.windows.map(({box,line})=>{
+ let total=0;const segments=line.slice(1).map((b,i)=>{const a=line[i],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),s={a,dx,dz,length,start:total};total+=length;return s;});
+ return {box,segments,total};
+});
+const campolongoOrigin=origin=>Array.isArray(origin)&&origin.length===2&&origin.every((n,i)=>Number.isFinite(n)&&Math.abs(n-CAMPOLONGO_OPEN_SOURCE.origin[i])<.001);
+function campolongoMatch(origin,window,x,z){
+ const xx=origin[0]+x,zz=origin[1]-z;
+ let best=null;for(const {a,dx,dz,length,start} of window.segments){const t=Math.max(0,Math.min(1,((xx-a[0])*dx+(zz-a[1])*dz)/(length*length))),d=Math.hypot(xx-a[0]-t*dx,zz-a[1]-t*dz);if(!best||d<best.distance)best={distance:d,station:start+t*length};}
+ return best;
+}
+export function planCampolongoOpenRoadRoofGuard(id,origin,points){
+ if(!CAMPOLONGO_OPEN_ROUTES.includes(id)||!campolongoOrigin(origin)||!Array.isArray(points)||points.length<2)return null;
+ const rows=new Uint8Array(points.length-1);let sourceSpans=0,maxDistanceM=0;
+ const inside=(p,b)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=b[0]&&p.x<=b[1]&&p.z>=b[2]&&p.z<=b[3];
+ for(let i=0;i<rows.length;i++){
+  const a=points[i],b=points[i+1],window=campolongoWindows.find(w=>inside(a,w.box)&&inside(b,w.box));if(!window)continue;
+  const length=Math.hypot(b.x-a.x,b.z-a.z);if(!(length>0&&length<=12))continue;
+  const count=Math.max(2,2*Math.ceil(length/.5)),matches=[];let ok=true;
+  for(let j=0;j<=count;j++){const t=j/count,m=campolongoMatch(origin,window,a.x+t*(b.x-a.x),a.z+t*(b.z-a.z));
+   // 0.125 m covering radius of the chord samples: entire span within 4.5 m
+   // of the official (1:10,000) centerline, not a roadbed/elevation claim.
+   if(!m||m.distance>4.375||m.station<5.125||m.station>window.total-5.125){ok=false;break;}matches.push(m);
+  }
+  const progress=ok?Math.abs(matches.at(-1).station-matches[0].station):0;
+  if(ok&&progress>=length*.5&&progress<=length+4.5){rows[i]=1;sourceSpans++;maxDistanceM=Math.max(maxDistanceM,...matches.map(m=>m.distance+.125));}
+ }
+ return {isOpenSpan:i=>rows[i]===1,stats:{sourceSpans,maxDistanceM,sourceId:CAMPOLONGO_OPEN_SOURCE.id,sourceRoadSupport:false,visualOnly:true}};
+}
+// Preserve the independent historical BZ guard unchanged. The new Veneto
+// scope is intentionally opt-out only in the synthetic native QA path.
+export function planSellaVerifiedOpenRoofGuard(id,origin,points,{campolongo=true}={}){
+ const bz=planSellaOpenRoadRoofGuard(id,origin,points),ve=campolongo?planCampolongoOpenRoadRoofGuard(id,origin,points):null;
+ if(!bz&&!ve)return null;
+ return {isOpenSpan:i=>!!(bz?.isOpenSpan(i)||ve?.isOpenSpan(i)),stats:{...bz?.stats,campolongo:ve?.stats??null}};
+}

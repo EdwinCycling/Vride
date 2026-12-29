@@ -58,5 +58,5 @@ test('exact routing and datum gates, including distinct coast and standalone Gal
  const fr=[954495.8,6459032.305],se=[716527.4756763623,5155429.7860590685];assert.equal(W.sourceSupplementaryCutFoldGuard('sim-galibier-north-forward',fr),null);assert.equal(W.sourceSupplementaryCutFoldGuard('sim-coast-hoeken-noordwijk',se),null);assert.equal(W.sourceSupplementaryCutFoldGuard(ids[0],[se[0]+1,se[1]]),null);
  assert(!W.sourceSupplementaryCutFoldGuard(ids[0],se)([{x:4180,z:950},{x:4241,z:950}],0));
  const [ride,sw]=await Promise.all(['../ride.html','../sw.js'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));
- assert(ride.includes("localTestParams?.get('qaRouteCutFoldGuard')!=='off'"));assert.equal((ride.match(/foldGuardAtSpan:sharedCutFoldGuard/g)||[]).length,2);assert(ride.includes('simulated-road-structures.mjs?v=21')&&sw.includes('/assets/simulated-road-structures.mjs?v=21'));
+ assert(ride.includes("localTestParams?.get('qaRouteCutFoldGuard')!=='off'"));assert.equal((ride.match(/foldGuardAtSpan:sharedCutFoldGuard/g)||[]).length,2);assert(ride.includes('simulated-road-structures.mjs?v=22')&&sw.includes('/assets/simulated-road-structures.mjs?v=22'));
 });
