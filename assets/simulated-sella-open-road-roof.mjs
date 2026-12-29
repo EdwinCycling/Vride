@@ -83,8 +83,50 @@ export function planCampolongoOpenRoadRoofGuard(id,origin,points){
 }
 // Preserve the independent historical BZ guard unchanged. The new Veneto
 // scope is intentionally opt-out only in the synthetic native QA path.
-export function planSellaVerifiedOpenRoofGuard(id,origin,points,{campolongo=true}={}){
+export function planSellaVerifiedOpenRoofGuard(id,origin,points,{campolongo=true,gardena=true}={}){
  const bz=planSellaOpenRoadRoofGuard(id,origin,points),ve=campolongo?planCampolongoOpenRoadRoofGuard(id,origin,points):null;
- if(!bz&&!ve)return null;
- return {isOpenSpan:i=>!!(bz?.isOpenSpan(i)||ve?.isOpenSpan(i)),stats:{...bz?.stats,campolongo:ve?.stats??null}};
+ const ga=gardena?planGardenaOpenRoadRoofGuard(id,origin,points):null;
+ if(!bz&&!ve&&!ga)return null;
+ return {isOpenSpan:i=>!!(bz?.isOpenSpan(i)||ve?.isOpenSpan(i)||ga?.isOpenSpan(i)),stats:{...bz?.stats,campolongo:ve?.stats??null,gardena:ga?.stats??null}};
+}
+// The next two SS243 open-road clusters, and the original source link in
+// matching sector/combination routes. All authoritative links are connected:
+// 731501 ordinary -> 786165 bridge -> 663299 ordinary -> 657559 bridge
+// -> 723686 ordinary. The two verified bridge decks are not overhead roofs.
+// None of this changes a bridge mask, deck, road surface, support or terrain.
+export const GARDENA_OPEN_SOURCE={
+ authority:'Provincia Autonoma di Bolzano',source:'p_bz-TransportNetwork:LinksSequences-Rendering',licence:'CC0',
+ date:'2026-12-25',origin:SELLA_OPEN_SOURCE.origin,transportSHA256:SELLA_OPEN_SOURCE.transportSHA256,
+ bridgeInventorySHA256:'e81d5316d8f62c9ec693eccf966086238c9f5c6d1c550ffa209affcb74c9207f',
+ tunnelInventorySHA256:SELLA_OPEN_SOURCE.tunnelInventorySHA256,
+ transportLinks:[{id:731501,location:-1},{id:786165,location:1,bridgeInventoryId:4048664},{id:663299,location:-1},{id:657559,location:1,bridgeInventoryId:4048785},{id:723686,location:-1}],
+ windows:[
+  {box:[-1380,-1340,-3005,-2955],links:[723686],line:[[715129.9,5158367.32],[715156.88,5158394.79],[715175.4,5158421.25],[715182.39,5158437.39]]},
+  {box:[-1590,-1508,-2740,-2630],links:[731501,786165,663299,657559,723686],line:[[714926.73,5158056.36],[714935.74,5158065.54],[714949.7,5158073.07],[714964.68,5158082.06],[714966.674,5158083.548],[714969.714,5158085.788],[714976.7,5158090.94],[715003.37,5158121.42],[715010.52,5158135.07],[715011.53,5158142.261],[715012.251,5158147.269],[715012.9,5158151.9],[715011.94,5158160.63],[715007.97,5158174.76],[715004.96,5158181.59]]},
+  {box:[-1845,-1550,-2665,-2470],links:[731501],line:SELLA_OPEN_SOURCE.line}
+ ]
+};
+export const GARDENA_OPEN_ROUTES=Object.freeze(['sim-sellaronda-forward','sim-sellaronda-reverse','sim-sella-gardena-sella-forward','sim-sella-sella-gardena-reverse','sim-combo-sella-gardena-sella-pordoi','sim-combo-sella-gardena-sella-pordoi-return','sim-combo-sella-campolongo-gardena-sella','sim-combo-sella-campolongo-gardena-sella-return','sim-combo-sella-gardena-sella-pordoi-campolongo','sim-combo-sella-gardena-sella-pordoi-campolongo-return','sim-combo-sella-pordoi-campolongo-gardena-sella','sim-combo-sella-pordoi-campolongo-gardena-sella-return','sim-combo-sella-campolongo-gardena-sella-pordoi','sim-combo-sella-campolongo-gardena-sella-pordoi-return','sim-combo-sella-sella-pordoi-campolongo-gardena-sella','sim-combo-sella-sella-pordoi-campolongo-gardena-sella-return','sim-combo-sella-pordoi-campolongo-gardena-sella-pordoi','sim-combo-sella-pordoi-campolongo-gardena-sella-pordoi-return','sim-combo-sella-campolongo-gardena-sella-pordoi-campolongo','sim-combo-sella-campolongo-gardena-sella-pordoi-campolongo-return','sim-sella-pass-sella-gardena-reverse']);
+const gardenaWindows=GARDENA_OPEN_SOURCE.windows.map(({box,line})=>{
+ let total=0;const segments=line.slice(1).map((b,i)=>{const a=line[i],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),s={a,dx,dz,length,start:total};total+=length;return s;});return {box,segments,total};
+});
+export function planGardenaOpenRoadRoofGuard(id,origin,points){
+ if(!GARDENA_OPEN_ROUTES.includes(id)||!campolongoOrigin(origin)||!Array.isArray(points)||points.length<2)return null;
+ const rows=new Uint8Array(points.length-1);let sourceSpans=0,maxDistanceM=0;
+ const inside=(p,b)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=b[0]&&p.x<=b[1]&&p.z>=b[2]&&p.z<=b[3];
+ for(let i=0;i<rows.length;i++){
+  const a=points[i],b=points[i+1];let match=null;
+  for(const window of gardenaWindows){
+   if(!inside(a,window.box)||!inside(b,window.box))continue;
+   const length=Math.hypot(b.x-a.x,b.z-a.z);if(!(length>0&&length<=12))continue;
+   const count=Math.max(2,2*Math.ceil(length/.5)),matches=[];let ok=true;
+   for(let j=0;j<=count;j++){const t=j/count,m=campolongoMatch(origin,window,a.x+t*(b.x-a.x),a.z+t*(b.z-a.z));
+    if(!m||m.distance>1.875||m.station<5.125||m.station>window.total-5.125){ok=false;break;}matches.push(m);
+   }
+   const progress=ok?Math.abs(matches.at(-1).station-matches[0].station):0;
+   if(ok&&progress>=length*.5&&progress<=length+4){match=Math.max(...matches.map(m=>m.distance+.125));break;}
+  }
+  if(match!==null){rows[i]=1;sourceSpans++;maxDistanceM=Math.max(maxDistanceM,match);}
+ }
+ return {isOpenSpan:i=>rows[i]===1,stats:{sourceSpans,maxDistanceM,sourceIds:GARDENA_OPEN_SOURCE.transportLinks.map(x=>x.id),sourceRoadSupport:false,visualOnly:true}};
 }
