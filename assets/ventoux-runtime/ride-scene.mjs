@@ -6,6 +6,7 @@ import {createDetailedRoadsideModels} from '../ride-roadside-models.js';
 import {sampleRoute,profileHeight} from './study-model.mjs';
 import {createSurfaceMaps,surfaceUV} from './surface-materials.mjs';
 import {landNoise,terrainAppearance,triangleHeight,roadCutWeight} from './terrain-style.mjs';
+import {createRailEarthworks,createRailTerrainPatch} from '../albula-runtime/rail-earthworks.mjs';
 import {createTerrainContext} from './context-scene.mjs';
 import {makeTerrainTransition} from './terrain-transition.mjs';
 import {createVentouxSky} from './ventoux-sky.mjs';
@@ -789,6 +790,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     }
     return Math.sqrt(best);
   }
+  const railEarthworks=region==='albula'?createRailEarthworks(data.rail):null;
   const viewDistance=(x,z)=>Math.min(nearest(x,z).distance,railDistance(x,z));
   function nearest(x,z){
     let best=Infinity,height=0,closestX=0,closestZ=0;
@@ -919,6 +921,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     if(shadeTexture){shadeTexture.magFilter=shadeTexture.minFilter=THREE.LinearFilter;shadeTexture.needsUpdate=true;}
     const M=(N-1)/stride+1,pos=new Float32Array(M*M*3),colors=new Float32Array(M*M*3),
       rockWeights=new Float32Array(M*M),grassWeights=new Float32Array(M*M),idx=[];
+    const patchCells=[],patchMask=railEarthworks?new Uint8Array((M-1)*(M-1)):null,visibleIdx=railEarthworks?[]:null;
     for(let j=0;j<M;j++)for(let i=0;i<M;i++){
       const k=j*M+i,x=x0+i*step*stride,z=z0+j*step*stride,raw=heights[j*stride*N+i*stride]/10,nr=nearest(x,z);
       const s=roadCutWeight(nr.distance);
@@ -936,12 +939,19 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       grassWeights[k]=habitat==='forest'||habitat==='wood'?.16:
         ['meadow','scrub','orchard'].includes(habitat)?.92:habitat==='vineyard'?.64:.52;
       rockWeights[k]=appearance.rock;colors.set([colour.r,colour.g,colour.b],k*3);
-      if(i<M-1&&j<M-1)idx.push(k,k+M,k+1,k+1,k+M,k+M+1);
+      if(i<M-1&&j<M-1){
+        const tri=[k,k+M,k+1,k+1,k+M,k+M+1];idx.push(...tri);
+        const spacing=step*stride;
+        if(railEarthworks?.coversCell(x+spacing/2,z+spacing/2,spacing)){
+          patchCells.push([i,j]);patchMask[j*(M-1)+i]=1;
+        }else if(visibleIdx)visibleIdx.push(...tri);
+      }
     }
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
     g.setAttribute('color',new THREE.BufferAttribute(colors,3));
     g.setAttribute('terrainRock',new THREE.BufferAttribute(rockWeights,1));
     g.setAttribute('terrainGrass',new THREE.BufferAttribute(grassWeights,1));g.setIndex(idx);g.computeVertexNormals();
+    if(patchCells.length)g.setIndex(visibleIdx);
     surfaceUV(THREE,g,'ground',32);
     if(orthoTiles.has(spec.id)){
       const uv=new Float32Array(M*M*2);
@@ -949,6 +959,23 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       g.setAttribute('orthoUv',new THREE.BufferAttribute(uv,2));
     }
     const groundMesh=new THREE.Mesh(g,tileMaterial(spec,g,stride,shadeTexture,x0,z0));groundMesh.receiveShadow=true;group.add(groundMesh);
+    const railPatch=railEarthworks?createRailTerrainPatch({earthworks:railEarthworks,positions:pos,colors,
+      rockWeights,grassWeights,M,x0,z0,spacing:step*stride,cells:patchCells}):null;
+    if(railPatch){
+      const pg=new THREE.BufferGeometry();
+      pg.setAttribute('position',new THREE.Float32BufferAttribute(railPatch.positions,3));
+      pg.setAttribute('color',new THREE.Float32BufferAttribute(railPatch.colors,3));
+      pg.setAttribute('terrainRock',new THREE.Float32BufferAttribute(railPatch.rockWeights,1));
+      pg.setAttribute('terrainGrass',new THREE.Float32BufferAttribute(railPatch.grassWeights,1));
+      pg.setIndex(railPatch.indices);pg.computeVertexNormals();surfaceUV(THREE,pg,'ground',32);
+      if(orthoTiles.has(spec.id)){
+        const uv=[],a=pg.getAttribute('position');
+        for(let i=0;i<a.count;i++)uv.push((a.getX(i)-x0)/1000,1-(a.getZ(i)-z0)/1000);
+        pg.setAttribute('orthoUv',new THREE.Float32BufferAttribute(uv,2));
+      }
+      const mesh=new THREE.Mesh(pg,groundMesh.material);
+      mesh.userData.ventouxBorrowedMaterial=true;mesh.receiveShadow=true;group.add(mesh);
+    }
     // Exposed tile edges are joined to the context with a sloping transition.
     const transitionSides=[
       {dx:-1,dy:0,out:[-1,0],indices:Array.from({length:M},(_,j)=>j*M)},
@@ -1357,6 +1384,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       // terrain levels and the road blend, to prevent floating trees.
       const u=clamp((x-x0)/(step*stride),0,M-1),v=clamp((z-z0)/(step*stride),0,M-1);
       const i=Math.min(M-2,Math.floor(u)),j=Math.min(M-2,Math.floor(v)),a=j*M+i,fx=u-i,fy=v-j;
+      if(patchMask?.[j*(M-1)+i])return railPatch.heightAtCell(i,j,fx,fy);
       const y00=pos[a*3+1],y10=pos[(a+1)*3+1],y01=pos[(a+M)*3+1],y11=pos[(a+M+1)*3+1];
       return triangleHeight(y00,y10,y01,y11,fx,fy);
     }
