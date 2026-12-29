@@ -2241,6 +2241,7 @@ import {createLensPrecipitation} from './assets/ride-lens-precipitation.mjs';
 import {createRoadPuddles} from './assets/ride-road-puddles.mjs';
 import { createRideWeatherEffects } from './assets/ride-weather-effects.mjs';
  import { createRideRenderGuard } from './assets/ride-render-guard.mjs?v=3';
+ import { patchFiniteBloomPass } from './assets/finite-bloom-pass.mjs?v=1';
 import { createFjordCircuitView } from './assets/fjord-circuit-view.mjs?v=1';
 import { normalizeRideTime } from './assets/ride-time.js?v=5';
 import { softenStelvioRockShoulders } from './assets/stelvio-rock-relief.js';
@@ -8992,21 +8993,33 @@ if (composer) return;
 composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 2 }));
 composer.addPass(new RenderPass(scene, camera));
 bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.6, 3.5);
+const finiteBloomEnabled=!testTrainerEnabled||localTestParams?.get('qaFiniteBloom')!=='off';
+const finiteBloomApplied=finiteBloomEnabled&&patchFiniteBloomPass(bloom);
+if(finiteBloomEnabled&&!finiteBloomApplied)console.warn('Bloom finite-sample guard not installed; renderer emergency fallback remains available.');
+if(testTrainerEnabled)document.documentElement.dataset.finiteBloom=JSON.stringify({enabled:finiteBloomEnabled,applied:finiteBloomApplied});
 composer.addPass(bloom);
 rays = new ShaderPass({      // light shafts: smear the bright sky outward from the sun
-  uniforms: { tDiffuse: { value: null }, uSunUv: { value: new THREE.Vector2(0.5, 0.5) }, uAmt: { value: 0 }, uThr: { value: hazeLum * 2.0 } },
+  uniforms: { tDiffuse: { value: null }, uSunUv: { value: new THREE.Vector2(0.5, 0.5) }, uAmt: { value: 0 }, uThr: { value: hazeLum * 2.0 }, uFiniteSamples: { value: finiteBloomEnabled ? 1 : 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform vec2 uSunUv; uniform float uAmt, uThr; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform vec2 uSunUv; uniform float uAmt, uThr, uFiniteSamples; varying vec2 vUv;
+    float finiteRayChannel(float c){ return c >= -65504.0 && c <= 65504.0 ? c : 0.0; }
+    vec3 finiteRaySample(vec3 c){ return vec3(finiteRayChannel(c.r), finiteRayChannel(c.g), finiteRayChannel(c.b)); }
     void main(){
       vec3 base = texture2D(tDiffuse, vUv).rgb;
+      // Do not propagate any off-axis HDR sample when shafts contribute zero.
+      // A raw scene NaN may still exist at its original pixel; never spread it.
+      if(uFiniteSamples>.5 && (uAmt<=0. || !(abs(uSunUv.x)<=65504. && abs(uSunUv.y)<=65504.))){ gl_FragColor=vec4(base,1.); return; }
       vec2 d = uSunUv - vUv;
       float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
       vec3 acc = vec3(0.); float w = 1., tot = 0.;
       for (int i = 0; i < 12; i++) {
         vec2 uv = vUv + d * ((float(i) + j) / 12.) * 0.92;
         float inb = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
-        vec3 c = texture2D(tDiffuse, uv).rgb;
+        vec3 c = vec3(0.);
+        if(uFiniteSamples>.5){
+          if(inb>.5) c = finiteRaySample(texture2D(tDiffuse, uv).rgb);
+        }else c = texture2D(tDiffuse, uv).rgb;
         acc += c * smoothstep(uThr, uThr * 2.5, dot(c, vec3(0.3, 0.6, 0.1))) * w * inb;
         tot += w; w *= 0.965;
       }
