@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v499';
+const CACHE = 'icsa-shell-v500';
 const SHELL = [
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
   '/assets/world-map-graph.js?v=56', '/assets/world-circuits.js?v=59', '/assets/world-time-trials.js?v=32',
@@ -623,7 +623,7 @@ const SHELL = [
   '/assets/jungle-fauna.mjs?v=2', '/assets/expedition-forest.mjs?v=2', '/assets/expedition-routes.mjs?v=7', '/assets/expedition-junction-trajectory.mjs?v=4', '/assets/bay-hill-return-trajectory.mjs?v=1', '/assets/track-alpine-trajectory.mjs?v=1', '/assets/leuven-flanders-trajectory.mjs?v=1', '/assets/greenfell-summit-trajectory.mjs?v=1', '/assets/pine-hill-gate-trajectory.mjs?v=1', '/assets/stelvio-gate-trajectory.mjs?v=1', '/assets/valley-junction-trajectory.mjs?v=1', '/assets/pienza-fan-support.mjs?v=6', '/assets/pine-meadow-verge.mjs?v=1', '/firebase/companion-desktop.js?v=2', '/firebase/companion-route-choices.mjs', '/assets/expedition-scene.mjs?v=7', '/assets/coral-berm.mjs?v=1',
   '/assets/reef-scene.mjs?v=2', '/assets/jungle-scene.mjs?v=5', '/assets/fjord-scene.mjs?v=5',
   '/assets/route-climate.mjs?v=4', '/assets/snow-cover.mjs?v=2', '/assets/alpine-natural-visibility.mjs?v=1',
-  '/assets/feed-edge.mjs?v=1', '/assets/wildlife-studio.mjs?v=1',
+  '/assets/feed-edge.mjs?v=2', '/assets/wildlife-studio.mjs?v=1',
   '/assets/ride-roadside-life.js?v=22', '/assets/ride-roadside-models.js?v=9',
   '/assets/ride-roadside-life.js?v=15', '/assets/sheep-visual-kit.mjs?v=2',
   '/assets/roadside-human-lod.mjs?v=3',

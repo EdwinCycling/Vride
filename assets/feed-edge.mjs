@@ -1,7 +1,20 @@
+// Crown's authored raised bridge is returned as kind "connector", not "deck".
+// Match the actual bridgeFurniture rail interval in scenic-loop-scenery.mjs
+// (canonical 36m to length-36m); reserve 1m at end caps for the actor/arm.
+// Only the named Crown bridge owner is affected, not its incident roads or other feed gameplay.
+const CROWN_BRIDGE_OWNER='scenicloop-crown-water-bridge';
+const CROWN_RAIL_START_M=36, FEED_ENDCAP_CLEARANCE_M=1;
+function crownRailBlocksFeed(center){
+  if(center.id!==CROWN_BRIDGE_OWNER)return false;
+  const m=center.segmentProgressMeters,L=center.segmentLengthMeters;
+  if(!Number.isFinite(m)||!Number.isFinite(L))return true;
+  return m>=CROWN_RAIL_START_M-FEED_ENDCAP_CLEARANCE_M&&m<=L-CROWN_RAIL_START_M+FEED_ENDCAP_CLEARANCE_M;
+}
+
 /** Sample a roadside handoff anchor on the rendered surface or at a narrow trail's verge. */
 export function sampleFeedEdge(surface,ref,lane,groundAt) {
   const center=surface.sample(ref,0,{});
-  if(!center||center.kind==='deck'||center.junctionProbe>0||center.windTurn||center.hillTurn||!Number.isFinite(lane))return null;
+  if(!center||center.kind==='deck'||crownRailBlocksFeed(center)||center.junctionProbe>0||center.windTurn||center.hillTurn||!Number.isFinite(lane))return null;
   if(center.kind==='sand'){
     const edge=surface.sample(ref,Math.sign(lane||1)*1.5,{});
     if(!edge)return null;
