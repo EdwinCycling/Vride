@@ -54,6 +54,24 @@ export function galibierFoldGuardAtSpan(points,i){
  const inside=p=>p&&p.x>=13880&&p.x<=14020&&p.z>=12790&&p.z<=12950;
  return inside(points[i])&&inside(points[i+1]);
 }
+// Audited physical supplementary cut sites, shared by full and matching
+// published sector routes. Datum + exact route ID + bounded physical rectangle
+// are all required; no global curve/road/terrain modification.
+const SELLA_CUT_BOXES=[[4140,4240,900,995]];
+const HUEZ_CUT_BOXES=[[-15190,-15100,13410,13500],[-15120,-15025,13300,13395],[-14805,-14710,12430,12525]];
+const CROIX_CUT_BOXES=[[4850,4935,-5250,-5160],[4610,4710,-5345,-5250]];
+const sameCutDatum=(origin,e,n)=>Array.isArray(origin)&&origin.length===2&&Number.isFinite(origin[0])&&Number.isFinite(origin[1])&&Math.abs(origin[0]-e)<.001&&Math.abs(origin[1]-n)<.001;
+export function sourceSupplementaryCutFoldGuard(id,origin){
+ let boxes=[];
+ if(sameCutDatum(origin,716527.4756763623,5155429.7860590685)&&['sim-sellaronda-forward','sim-sellaronda-reverse','sim-sella-pordoi-campolongo-forward','sim-sella-campolongo-pordoi-reverse'].includes(id))boxes=SELLA_CUT_BOXES;
+ if(sameCutDatum(origin,954495.8,6459032.305)){
+  if(/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(id)||['sim-huez-classic-rifnel-forward','sim-huez-classic-rifnel-reverse'].includes(id))boxes=HUEZ_CUT_BOXES;
+  if(['sim-marmotte-croix','sim-reverse-marmotte-croix','sim-croix-east-forward','sim-croix-east-reverse'].includes(id))boxes=[...boxes,...CROIX_CUT_BOXES];
+ }
+ if(!boxes.length)return null;
+ const inside=(p,b)=>p&&p.x>=b[0]&&p.x<=b[1]&&p.z>=b[2]&&p.z<=b[3];
+ return (points,i)=>boxes.some(b=>inside(points[i],b)&&inside(points[i+1],b));
+}
 // Supplemental inside cuts can fold when adjacent row normals intersect
 // before their requested rim. Cap both participating rows BEFORE that
 // physical intersection. The same final widths feed the terrain mask and
