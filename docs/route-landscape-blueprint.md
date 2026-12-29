@@ -334,3 +334,19 @@ Laat kleine gesteentefragmenten geleidelijk verdwijnen met de afstand tot de
 rijder. Gebruik het terreinmateriaal en het doorlopende gesteentereliëf voor
 de verdere helling. Controleer vanuit de rijrichting op zwarte spikkels en
 schaduwen van fragmenten die al uit beeld zijn verdwenen.
+
+### Herbruikbare herkenningspunten
+
+Registreer modellen in `assets/landmark-models.mjs` en plaats ze op de
+gemeten voetafdruk. De Ventoux-zendmast gebruikt daar één gedeeld GLB.
+Het bewerkbare Blender-bestand staat in `assets/ventoux-study/models/` en
+het bouwscript in `tools/ventoux/build_landmark.py`. Werk bij wijzigingen
+het runtime-manifest en de gedeelde kopie bij. De vorm, instrumenten en
+afmetingen van details zijn deels geïnterpreteerd. Controleer het silhouet
+vanaf de aanrijroutes en houd de gemapte gebouwen eromheen zichtbaar.
+
+Voor de Ventoux zijn het [landschapsonderzoek van de Franse overheid](https://www.paca.developpement-durable.gouv.fr/IMG/pdf/f09318p0334_etude_paysagere2.pdf)
+en [Infoclimat over de meetinstallatie](https://www.meteo-ventoux.fr/infoclimat)
+gebruikt als context. De rood-witte behuizing en de plaats van de kleine
+instrumenten zijn in het model benaderd. De totale hoogte volgt de eerder
+gebruikte maat van 69 meter. Controleer de schaal opnieuw bij nieuwe metingen.
