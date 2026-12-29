@@ -6019,7 +6019,11 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   // The actual Coral ground already owns its submerged shore. Remove only
   // the duplicate decorative WORLD beach where that physical owner is under
   // sea level; preserve every original beach triangle outside the overlap.
-  const coralBeach=coralBathymetry&&(!testTrainerEnabled||localTestParams?.get('qaCoralBeachTrim')!=='off')?coralBathymetryModule.trimCoralSubmergedBeach(THREE,beachGeometry,coralBathymetry):null;
+  let coralBeach=null;
+  if(coralBathymetry&&(!testTrainerEnabled||localTestParams?.get('qaCoralBeachTrim')!=='off')){
+    try{coralBeach=coralBathymetryModule.trimCoralSubmergedBeach(THREE,beachGeometry,coralBathymetry);}
+    catch(err){console.warn('Coral beach trim unavailable; retaining original decoration',err);if(testTrainerEnabled)document.documentElement.dataset.coralBeachTrimFallback=String(err?.message??err);}
+  }
   if(coralBeach&&coralBeach.geometry!==beachGeometry)beachGeometry.dispose();
   const beach=new THREE.Mesh(coralBeach?.geometry??beachGeometry,new THREE.MeshStandardMaterial({map:imgTex(imgGravel,true),vertexColors:true,roughness:.93,side:THREE.DoubleSide}));
   beach.name='WORLD coast beach ribbon';beach.receiveShadow=true;scene.add(beach);if(testTrainerEnabled&&coralBeach)document.documentElement.dataset.coralBeachTrim=JSON.stringify(coralBeach.stats);
