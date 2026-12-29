@@ -116,6 +116,15 @@ export function scenicTreeSpecies(kind,area,x,z){
  const pool=SCENIC_TREE_SPECIES[area]?.[kind]??(kind==='pine'?[0,1,2,3]:[6,7,10,12]);
  return pool[Math.floor(random(Math.round(x*11+z*31))*pool.length)];
 }
+// These crossed botanical cards have deliberately upright, dome-like normals,
+// not physical plane-face normals. Keep them up-facing from both sides, exactly
+// as the shared landscape habitat cards do; do not alter real plant geometry.
+export function patchScenicAtlasShader(THREE,s){
+ s.vertexShader='attribute vec4 aHabitatCrop;\n'+s.vertexShader.replace('#include <uv_vertex>',
+  '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv=aHabitatCrop.xy+vMapUv*aHabitatCrop.zw;\n#endif');
+ s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',
+  THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/,'1.0'));
+}
 export function createScenicForeground({THREE,scene,ground,near,graph,surface,waterAreas=[],invalidate=()=>{}}){
  const group=new THREE.Group();group.name='Scenic foreground detail';scene.add(group);
  const trees=new Map(),plants=new Map(),underBatches=new Map(),dummy=new THREE.Object3D(),color=new THREE.Color();
@@ -217,11 +226,9 @@ export function createScenicForeground({THREE,scene,ground,near,graph,surface,wa
    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);
    const crop=new THREE.InstancedBufferAttribute(new Float32Array(400*4),4);g.setAttribute('aHabitatCrop',crop);
    const mat=own(new THREE.MeshLambertMaterial({map:t,alphaTest:.39,side:THREE.DoubleSide}));
-   mat.onBeforeCompile=s=>{
-    s.vertexShader='attribute vec4 aHabitatCrop;\n'+s.vertexShader.replace('#include <uv_vertex>',
-     '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv=aHabitatCrop.xy+vMapUv*aHabitatCrop.zw;\n#endif');
-   };
-   atlas=batch(g,mat,400);atlas.crop=crop;invalidate();
+   mat.onBeforeCompile=s=>patchScenicAtlasShader(THREE,s);
+   mat.customProgramCacheKey=()=> 'scenic-habitat-upright-card-v1';
+   atlas=batch(g,mat,400);atlas.name='Scenic understory atlas';atlas.crop=crop;invalidate();
   });
   return null;
  }

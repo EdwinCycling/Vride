@@ -32,6 +32,14 @@ Het manifest van `assets/ventoux-runtime` bevat controlesommen van de afgeleide 
 
 ## Omgeving en herkenningspunten
 
+De [foto na de restauratie door JoMiek](https://commons.wikimedia.org/wiki/File:Memorial_Tom_Simpson.jpg) is gebruikt voor de vorm van de gepolijste steen en sokkel.
+
+Het Tom Simpsonmonument staat bij de gemapte [OSM-node 1334315594](https://www.openstreetmap.org/node/1334315594). De WGS84-positie is naar Lambert-93 omgerekend. De stele kijkt naar de D974. De trap en fundering volgen het weergegeven terrein. Vorm en afmetingen zijn geïnterpreteerd uit [de foto van Bruce uit Sydney](https://commons.wikimedia.org/wiki/File:Tom_Simpson_memorial,_Mont_Ventoux,_20_September_2011.jpg) en [de overzichtsfoto van BlueBreezeWiki](https://commons.wikimedia.org/wiki/File:160922-Mont-Ventoux-01.jpg). De positie van de trap en de gravure zijn benaderingen. Het model bevat geen fototextuur van het monument.
+
+De donkere topbebording met “Sommet du Ventoux 1909 m” gebruikt [de foto van Sdo216](https://commons.wikimedia.org/wiki/File:Sommet_du_Ventoux.jpg) als referentie. De exacte plaats bij het einde van de rijweg is geschat. De weergegeven 1909 m is het opschrift op het bord. Het rijprofiel blijft de gemeten hoogte van de weg volgen.
+
+Naast de afzonderlijk gedocumenteerde D974-kilometersteen staan aanvullende **virtuele klimbordjes** op de drie beklimmingen. Ze tonen de afstand tot de top, de gemiddelde helling van de volgende kilometer en de lokale rijhoogte. Gedeelde stukken krijgen één bord per locatie. Deze aanvullende locaties en opschriften zijn afgeleid van het Vride-rijprofiel. Ze zijn geen inventarisatie van alle fysieke borden langs de weg. De herbruikbare modellen staan in `assets/landscape-road-landmarks.mjs` en zijn opgenomen in `assets/landmark-models.mjs`.
+
 De [foto van Chalet Reynard uit 2018](https://commons.wikimedia.org/wiki/File:2018-05-25_Chalet_Reynard.jpg) van sdo216 is gebruikt als vormreferentie voor de eigen glazen voorgevel, luifel en terras. Een uitsnede van de bovenste gevel is opgenomen met bronvermelding. De vorm en de terrasplaatsing blijven deels geïnterpreteerd.
 
 Een eigen 3D-model van de D974-mijlpaal met opschrift 26 en 1.077 m gebruikt [de foto van Marianne Casamance](https://commons.wikimedia.org/wiki/File:Borne_kilom%C3%A9trique_D974_-_10_km_Sommet.jpg) als vormreferentie. De foto is CC BY-SA 4.0 en wordt niet meegeleverd. De precieze positie en zijde van de weg zijn benaderd.

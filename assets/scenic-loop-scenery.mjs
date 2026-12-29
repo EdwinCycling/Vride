@@ -1,5 +1,5 @@
 import {azureBridgeRailMidpoint} from './azure-rail-clearance.mjs?v=1';
-import {createScenicForeground} from './scenic-foreground.mjs?v=1';
+import {createScenicForeground} from './scenic-foreground.mjs?v=2';
 import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=6';
 import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=9';
 import {SCENIC_LOOPS,scenicLoopPoint,scenicLandmarkSites,scenicWaterAreas} from './scenic-loop-world.mjs?v=5';
