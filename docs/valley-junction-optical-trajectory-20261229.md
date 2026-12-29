@@ -1,0 +1,13 @@
+# Valley junction optical trajectory — candidate 2026-12-29 (HOLD pending native)
+
+Baseline: c47f0ac3 (1.20261229.13). Existing worktree only. CPU ownership and metadata verified; no Chrome/GPU run or deployment.
+
+Scope: `valley-b-to-link` F → `greenfell-valley-link` R and exact reverse, at `valley-junction`. Greenfell & Alpine Valley (20435.750655450855 m), same reverse (11586.175358328992 m), Fjord Frost & Alpine Valley (31190.46914647417 m). Only these named normal circuits. No change to geography, pavement geometry, grade profile, elevation, route leg station or other joins. Two 7m paved connector ribbons within an existing 5.5m junction apron; third connector included in independent top-owner checks.
+
+The original 74.41° heading step becomes a tangent-bound cubic ±12m window, handles 8.64m, lane compression .85 smooth, min physical radius 10.35m, min mapped progress rate .813. Existing road and apron ownership only. An earlier longer or generic-owner curve is rejected because apron proximity can select a contact up to 26.56mm below actual top pavement. Exact locally constrained top-owner selection, no effect on other turns; malformed refs/apron fall back rather than invent geometry.
+
+CPU dense .025m sweep across three lanes and all three occurrences: 8649 bicycle fits (17298 wheel contacts), all grounded on highest actual pavement/apron, exact owner height to 1e-8m. Zero foreign owner/fallback/reduced lane/miss. Peak heading step 0.369351°; max height step 0.004058m (old 0.000146m; altered height is real pavement contact, not profile). Unaffected station endpoints identical. Wrong circuit, race, finite, free, changed source, malformed apron guards checked. Existing Greenfell/Pine/Stelvio regressions passed.
+
+Native preflight: `C:\Users\Edwin\AppData\Local\Temp\qa-valley-junction-native-2912.py --check-anchors`, static only, passes. Harness runs F 25 km/h and R 40 km/h ON/OFF plus lane/wheel scans (actual native top ray, no nearest-owner selection). Requires explicit GPU clearance; do not set it until release coordinator requests native test. Native screenshots, moving trace, braking and camera continuity, real ray heights, no errors and no fallback are the pending gates. Avoid excessive claims about scenery. Existing ride/surface import pins retained as in preceding optical release; new module pinned in runtime and service worker. Final version bump only by release coordinator after native approval.
+
+Expanded regression 64/65: single existing cache-key assertion in expedition-launch-graph.test.mjs requires world-junctions.js?v=7, but baseline c47f0ac3 ride.html uses v=8 (verified against git object, no change to that import). Kept out of scope.
