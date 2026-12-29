@@ -32,3 +32,15 @@ test('captured 6830 source lane edge has compact grounded, all-level-clear footi
  assert.equal(planSnowridgeCompactFoundation({...interval(7790,7806),clearFootprint:clear}).length,0);
  assert.equal(planSnowridgeCompactFoundation({...args,segment:{...segment,snowridgeEastCrownProfileTaper:false},clearFootprint:clear}).length,0);
 });
+// Exercise the exact live ride.html lexical function (not merely the pure planner).
+// Lightweight geometry constructors verify the real output path without WebGL.
+test('live makeWorldVergeRibbon consumes its actual position parameter and emits finite footing geometry',()=>{
+ class Attribute {constructor(array,itemSize){this.array=array;this.itemSize=itemSize;}}
+ class Geometry {constructor(){this.attributes={};}setAttribute(k,v){this.attributes[k]=v;}setIndex(i){this.index=i;}computeVertexNormals(){this.normalsReady=true;}}
+ const code=page.match(/function makeWorldVergeRibbon\(position,groundAt,segment,from,to,roadIndex\) \{[\s\S]*?\n\}/)[0];
+ const make=runInNewContext(code+';makeWorldVergeRibbon',{THREE:{BufferGeometry:Geometry,BufferAttribute:Attribute,Float32BufferAttribute:Attribute},planSnowridgeCompactFoundation,clearRoadEarthFootprint,worldShorelineZ:()=>0,pinePondContains:()=>false,pineNearBridge:()=>false,pineWaterHabitatProtection:()=>0,windCanyonVergeWidth:(_id,_x,_z,_gap,foot)=>foot,alpineVergeWidth:(_id,_y,_g,foot)=>foot,vergeClear:()=>false,snowVertexAttribute:(_id,p)=>new Float32Array(p.length/3*2),XMAS:false});
+ const args=interval(6822,6838),result=make(args.positions,g,segment,args.from,args.to,index);
+ assert.equal(result.verge,null);assert.ok(result.foundation?.normalsReady);assert.ok(result.foundation.attributes.position.array.length>0);assert.ok(result.foundation.attributes.position.array.every(Number.isFinite));
+ assert.ok(result.foundation.attributes.uv.array.every(Number.isFinite));
+ const untouched=make(args.positions,g,{...segment,id:'ordinary-road'},args.from,args.to,index);assert.equal(untouched.foundation,null);
+});
