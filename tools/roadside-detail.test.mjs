@@ -140,5 +140,5 @@ test('BGT source envelope production gate stays exclusively non-Christmas coast,
   assert.match(ride,/normalizeShrubEnvelope:SIM_COAST&&!XMAS&&\(!testTrainerEnabled\|\|localTestParams\?\.get\('qaBgtShrubEnvelope'\)!=='off'\)/);
   assert.equal((ride.match(/normalizeShrubEnvelope:/g)||[]).length,1);
   assert.match(habitat,/if\(shrub\)roadsideDetail\?\.add\(mesh,'shrub',\{normalizeSourceEnvelope:normalizeShrubEnvelope\}\)/);
-  for(const key of ['roadside-detail.mjs?v=6','simulated-coast-habitat.mjs?v=2'])assert(ride.includes(key)&&sw.includes('/assets/'+key));
+  for(const key of ['roadside-detail.mjs?v=7','simulated-coast-habitat.mjs?v=2'])assert(ride.includes(key)&&sw.includes('/assets/'+key));
 });

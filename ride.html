@@ -2211,7 +2211,7 @@ import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastE
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=6';
 import { makeOpenSky } from './assets/landscape-sky.js?v=4';
 import { renderDirectWithDisplayFog } from './assets/simulated-france-atmosphere.mjs?v=1';
-import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=4';
+import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=5';
 import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
 import { planBorderlandsFieldMargins } from './assets/borderlands-field-margins.mjs?v=1';
 import { planTuscanGatewayPlantings } from './assets/tuscan-gateway-plantings.mjs?v=1';
@@ -2271,6 +2271,7 @@ import { saharaDuneRelief, saharaRidingGround } from './assets/sahara-dunes.js';
 import { shapeWindCanyonBedding } from './assets/wind-canyon-bedding.js?v=1';
 import { windCanyonVergeWidth } from './assets/wind-canyon-verge.js';
 import { installSnowCover,stepSnowCover } from './assets/snow-cover.mjs?v=2';
+import {bindWorldWinterPlant} from './assets/world-winter-plant.mjs?v=1';
 import { alpineVergeWidth, installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=2';
 import { installWorldRoadDressing, roadDressing, roadDressingAttribute } from './assets/world-road-materials.js?v=4';
 import {installWorldAsphaltMoisture,applyWorldAsphaltWeather} from './assets/world-asphalt-moisture.mjs?v=2';
@@ -2290,7 +2291,7 @@ import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-s
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
 import { densitySlots, applySceneryDensity } from './assets/scenery-density.mjs?v=1';
-import { createRoadsideDetail, usePlantAtlas } from './assets/roadside-detail.mjs?v=6';
+import { createRoadsideDetail, usePlantAtlas } from './assets/roadside-detail.mjs?v=7';
 import {bindNativeGrassAtlasAlbedo} from './assets/native-grass-atlas-albedo.mjs?v=1';
 import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=11';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=6';
@@ -2645,7 +2646,7 @@ renderer.toneMappingExposure = 0.33;
 renderer.shadowMap.enabled = activeGraphicsProfile.shadowsEnabled;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
-const roadsideDetail=createRoadsideDetail(THREE,settings.graphicsDetail);
+const roadsideDetail=createRoadsideDetail(THREE,settings.graphicsDetail,{plantFinish:(mat,kind)=>configureWorldWinterPlant(mat,kind)});
 function registerDensity(mesh,kind='tree'){
   sceneryLodTargets.push({mesh,maxCount:mesh.count,kind});
 }
@@ -4764,6 +4765,8 @@ const stelvioLimestone=WORLD_ROUTE&&!XMAS?buildStelvioLimestoneMask(worldRouteSa
 const worldTerrainCut={value:new THREE.Vector3(0,0,0)};
 let stormDepth=XMAS ? .68 : 0;
 const winterDepth={value:stormDepth};
+const plantWinterStrength={value:1};
+function configureWorldWinterPlant(mat,kind,options){if(WORLD_ROUTE&&!XMAS)bindWorldWinterPlant(mat,winterDepth,plantWinterStrength,kind,options);}
 const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: imgTex(imgGrass, true), normalMap: imgTex(imgGrassN), roughness: 1 });
 const landscapeArt = WORLD_ROUTE && !XMAS && !FJORD_CIRCUIT;
 const landscapeZones = landscapeArt ? makeLandscapeZones(worldRouteGraph.segments) : [];
@@ -5857,7 +5860,7 @@ if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
     if(testTrainerEnabled&&localTestParams?.get('qaBorderFarm')==='on')window.__qaBorderFarm=()=>margin;
    }
    worldHabitatPlacements=placements;
-   nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
+   nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix),shortPlantFinish:WORLD_ROUTE&&!XMAS?mat=>configureWorldWinterPlant(mat,'habitat'):null});
   }
 }
 // A bounded detail patch follows the rider. Work is spread over event-loop turns;
@@ -7310,6 +7313,7 @@ grassMat.onBeforeCompile = s => {
 usePlantAtlas(grassMat,2);
 roadsideDetail.bind(grassMat,'grass');
 if(WORLD_ROUTE)bindNativeGrassAtlasAlbedo(grassMat);
+configureWorldWinterPlant(grassMat,'grass');
 if(['f1-nwb-pieter-pauluspad','f1-nwb-park-meer-bos','f1-nwb-pauluspad-noord','f1-nwb-lohmanpad-ne','f1-nwb-cort-oost','f1-nwb-cort-noord','f1-nwb-vogelwijk-strict','f1-nwb-vogelwijk-grate-model','f1-nwb-vogelwijk-after-grate','f1-nwb-houtrust','f1-nwb-duindorp-strict','f1-nwb-duindorp-grate-model','f1-nwb-duindorp'].includes(F1_NWB_STAGE)){
  const waitForGround=async()=>{
    for(let i=0;i<80;i++){
@@ -7593,6 +7597,7 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
   usePlantAtlas(mat,2);
   roadsideDetail.bind(mat,'grass');
   if(WORLD_ROUTE)bindNativeGrassAtlasAlbedo(mat);
+  configureWorldWinterPlant(mat,'grass',{meadow:true});
   const meadow = new THREE.Mesh(geo, mat);
   meadow.frustumCulled = false; meadow.receiveShadow = true; meadow.visible = !XMAS; scene.add(meadow);
   meadowMesh = meadow; meadowMaxCount = COUNT;
@@ -8067,7 +8072,7 @@ reportBootProgress('trees', 84, 'Planting trees');
       nativeValleyTerrain&&nativeValleyContains(x,z,20)||nativeLeckTerrain&&nativeLeckContains(x,z,20);
     const woodland=planRegionalWoodland({segments:worldRouteGraph.segments,nearest:nearRoad,ground:meshH,existing:occupied,protectedLand});
     regionalWoodlandLayer=mountHabitatLayer(THREE,scene,worldHabitatTexture,woodland,
-      {registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
+      {registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix),shortPlantFinish:WORLD_ROUTE&&!XMAS?mat=>configureWorldWinterPlant(mat,'habitat'):null});
     regionalWoodlandLayer.setDetail(settings.graphicsDetail);
     const margins=planRegionalFieldMargins({segments:worldRouteGraph.segments,nearest:nearRoad,ground:meshH,
       existing:[...occupied,...woodland],protectedLand});
@@ -14386,8 +14391,6 @@ const rideStravaUploads=createRideStravaUploads({
     $('cameraMode').hidden = false;
     $('pauseRide').hidden = $('endRide').hidden = false;
     gardenaTerminalMetrics = null;
-    $('endRideTitle').textContent = rideUiText('End this ride?');
-    $('cancelEndRide').textContent = rideUiText('Keep riding');
     $('showAllMetrics').hidden = false;
     $('rideDirectionControls').hidden=!!raceHud;
     $('rideFinishNotice').hidden=true;lastRideResultAction=null;
@@ -14621,6 +14624,9 @@ const rideStravaUploads=createRideStravaUploads({
     if(rideCooldown.active)return finishRideCooldown(save);
     return startRideCooldown({reason:'manual',save});
   };
+  $('closeActivityResults').onclick=()=>$('activityResultsDialog').close();
+  function tcx(a){const start=Date.parse(a.startedAt),points=(a.samples||[]).filter(x=>x&&x.elapsed!=null&&Number.isFinite(Number(x.elapsed))&&Number(x.elapsed)>=0&&Number.isFinite(+new Date(start+Number(x.elapsed)*1000))).map(x=>`<Trackpoint><Time>${new Date(start+x.elapsed*1000).toISOString()}</Time><DistanceMeters>${Math.round(x.distanceMeters||0)}</DistanceMeters>${x.heartRate?`<HeartRateBpm><Value>${Math.round(x.heartRate)}</Value></HeartRateBpm>`:''}${x.cadence?`<Cadence>${Math.round(x.cadence)}</Cadence>`:''}<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>${Math.round(x.power||0)}</Watts></TPX></Extensions></Trackpoint>`).join('');return `<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking"><Id>${new Date(start).toISOString()}</Id><Lap StartTime="${new Date(start).toISOString()}"><TotalTimeSeconds>${Number(a.durationSeconds||0).toFixed(1)}</TotalTimeSeconds><DistanceMeters>${Math.round(a.distanceMeters||0)}</DistanceMeters><Track>${points}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`}
+  function gpx(a){const pts=a.gpxRoutePoints;if(!pts?.length)return null;const start=Date.parse(a.startedAt),distances=[0];for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i],rad=n=>n*Math.PI/180,dy=rad(q.lat-p.lat),dx=rad(q.lon-p.lon),h=Math.sin(dy/2)**2+Math.cos(rad(p.lat))*Math.cos(rad(q.lat))*Math.sin(dx/2)**2;distances.push(distances[i-1]+6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h)))}const routeDistance=distances.at(-1)||a.gpxRouteDistanceMeters||1;const at=distance=>{let d=a.gpxLoop?distance%routeDistance:Math.min(distance,routeDistance),i=1;while(i<distances.length-1&&distances[i]<d)i++;const p=pts[i-1],q=pts[i],span=distances[i]-distances[i-1],f=span?(d-distances[i-1])/span:0,hasEle=p.ele!=null&&q.ele!=null&&Number.isFinite(Number(p.ele))&&Number.isFinite(Number(q.ele));return {lat:p.lat+(q.lat-p.lat)*f,lon:p.lon+(q.lon-p.lon)*f,ele:hasEle?Number(p.ele)+(Number(q.ele)-Number(p.ele))*f:(p.ele??q.ele)}};const track=(a.samples||[]).map(x=>{const p=at(x.distanceMeters||0),elevation=p.ele!=null&&Number.isFinite(Number(p.ele))?`<ele>${Number(p.ele).toFixed(1)}</ele>`:'';return `<trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}">${elevation}<time>${new Date(start+x.elapsed*1000).toISOString()}</time><extensions><power>${Math.round(x.power||0)}</power>${x.heartRate?`<hr>${Math.round(x.heartRate)}</hr>`:''}${x.cadence?`<cad>${Math.round(x.cadence)}</cad>`:''}<speed>${(Number(x.speed||0)/3.6).toFixed(3)}</speed></extensions></trkpt>`}).join('');return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="ICSA cycling" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${String(a.routeName).replace(/[<>&]/g,'')}</name><time>${new Date(start).toISOString()}</time></metadata><trk><name>${String(a.routeName).replace(/[<>&]/g,'')}</name><type>cycling</type><trkseg>${track}</trkseg></trk></gpx>`}
     const dbOpen=()=>new Promise((resolve,reject)=>{const req=indexedDB.open('icsa-export-settings',1);req.onupgradeneeded=()=>req.result.createObjectStore('settings');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
   async function getFolder(){const db=await dbOpen();return new Promise(resolve=>{const tx=db.transaction('settings'),req=tx.objectStore('settings').get('folder');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null)})}
   async function setFolder(handle){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite');tx.objectStore('settings').put(handle,'folder');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}

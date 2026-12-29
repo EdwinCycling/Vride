@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v484';
+const CACHE = 'icsa-shell-v485';
 const SHELL = [
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
   '/assets/world-map-graph.js?v=52', '/assets/world-circuits.js?v=54', '/assets/world-time-trials.js?v=27',
@@ -78,7 +78,7 @@ const SHELL = [
   '/assets/simulated-france-worldcover-material.mjs?v=1',
   '/assets/simulated-france-worldcover-source.mjs?v=1',
   '/assets/scenery-density.mjs?v=1', '/assets/flora-library.mjs?v=1',
-  '/assets/roadside-detail.mjs?v=6', '/assets/roadside-sculpt.mjs?v=3',
+  '/assets/roadside-detail.mjs?v=7', '/assets/roadside-detail.mjs?v=6', '/assets/roadside-sculpt.mjs?v=3', '/assets/world-winter-plant.mjs?v=1',
   '/assets/landscape-sky.js?v=4',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=36', '/locales.json?v=43',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
@@ -541,7 +541,7 @@ const SHELL = [
   '/assets/world-scenery.js?v=5',
   '/assets/world-landscape-art.js?v=3',
   '/assets/world-landscape-art.js?v=4',
-  '/assets/landscape-habitats.js?v=4',
+  '/assets/landscape-habitats.js?v=5', '/assets/landscape-habitats.js?v=4',
   '/assets/near-tree-lod.mjs',
   '/assets/near-tree-lod.mjs?v=9',
   '/assets/near-tree-lod.mjs?v=11',
