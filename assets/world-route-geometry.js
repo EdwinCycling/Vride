@@ -1,6 +1,6 @@
-import {shapeAzureBridge,shapeCrownBridge} from './azure-bridge-approach.mjs?v=1';
+import {shapeAzureBridge,shapeCrownBridge} from './azure-bridge-approach.mjs?v=2';
 import {applyLeckSnowridgeGeometry} from './leck-snowridge-fork.mjs?v=1';
-import {fanTangent} from './world-junctions.js?v=10';
+import {fanTangent} from './world-junctions.js?v=11';
 import {shapeWorldConnectorCurves} from './world-connector-curves.js?v=3';
 import {roundAuthoredWorldBends} from './world-authored-bend-rounding.mjs?v=1';
 

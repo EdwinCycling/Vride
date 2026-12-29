@@ -1,4 +1,4 @@
-import {azureBridgeProfile,crownBridgeProfile} from './azure-bridge-approach.mjs?v=1';
+import {azureBridgeProfile,crownBridgeProfile} from './azure-bridge-approach.mjs?v=2';
 // Original landscapes on the shared world road graph.
 // Coordinates are metres in the ride world. Atlas coordinates are a separate display projection.
 const TAU=2*Math.PI;
