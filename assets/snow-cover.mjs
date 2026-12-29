@@ -33,7 +33,7 @@ export function installSnowCover(material,depth,kind='road',{alpineRockRetention
   const ground=kind==='ground'||kind==='verge';
   const lane=kind==='atlas'?'uv1.x':tracks?'uv.x':'0.5';
   const alpine=kind==='ground'&&alpineRockRetention;
-  material.customProgramCacheKey=()=>key+'|winter-1-'+kind+(alpine?'|alpine-rock-retention-v1':'');
+  material.customProgramCacheKey=()=>key+'|winter-1-'+kind+(alpine?'|alpine-rock-retention-v2':'');
   material.onBeforeCompile=function(shader,renderer){
     previous.call(this,shader,renderer);
     // Forwarded terrain/cut hooks may already have the shared cover. Do not duplicate GLSL declarations.
@@ -42,6 +42,11 @@ export function installSnowCover(material,depth,kind='road',{alpineRockRetention
     // Only the existing natural terrain shader supplies verified rockAmt/world slope.
     const alpineNatural=alpine&&this===material&&shader.fragmentShader.includes('float rockAmt')&&shader.fragmentShader.includes('varying vec3 vTerrainWorld')&&shader.fragmentShader.includes('vTerrainDist');
     if(alpineNatural)shader.uniforms.uAlpineRockSnowRetention=alpineRockRetention;
+    // Reuse already sampled, licensed source mask/albedo variables if present.
+    const hasSella=alpineNatural&&shader.fragmentShader.includes('float sellaCoverWeight=')&&shader.fragmentShader.includes('vec3 sellaClass=');
+    const hasFrance=alpineNatural&&shader.fragmentShader.includes('float frSum=')&&shader.fragmentShader.includes('vec4 frClass=');
+    const hasOrtho=hasSella&&shader.fragmentShader.includes('float orthoMask=')&&shader.fragmentShader.includes('vec4 ortho=');
+    const hasSlope=alpineNatural&&shader.fragmentShader.includes('varying vec2 vMix');
     shader.vertexShader=(kind==='survey'?'attribute float aOpenSky;\n':'')+'varying vec4 vWinter;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       vWinter=vec4((modelMatrix*vec4(transformed,1.)).xz,${lane},${kind==='survey'?'aOpenSky':'1.'});`);
@@ -55,6 +60,40 @@ export function installSnowCover(material,depth,kind='road',{alpineRockRetention
         float lumps=frostNoise(p*1.73);
         float grit=(frostNoise(p*10.4)-.5)*closeGrain;
         float grain=(frostNoise(p*64.)-.5)*closeGrain;
+        float alpineCoherence=0.,alpineLoad=0.;
+        ${alpineNatural?`
+          if(uAlpineRockSnowRetention>.001){
+            // Fixed world-scale snow fields; do not shift noise frequency with the camera.
+            float farGround=smoothstep(80.,160.,vTerrainDist);
+            float footprint=length(dFdx(p))+length(dFdy(p));
+            float coherence=clamp(uAlpineRockSnowRetention,0.,1.)*farGround*max(smoothstep(240.,750.,vTerrainDist),smoothstep(.5,2.,footprint));
+            // At distance use the existing smooth terrain slope and already decoded
+            // official rock/scree cover, rather than sub-pixel grain in rockAmt.
+            float broadRock=${hasSlope?'clamp(vMix.x,0.,1.)':'rockAmt'};
+            ${hasSella?'broadRock=mix(broadRock,.97*sellaClass.r+.76*sellaClass.g+.10*sellaClass.b,clamp(sellaCoverWeight,0.,1.));':''}
+            ${hasFrance?'float frSnowConfidence=clamp(frSum,0.,1.)*uFranceSourceCoverEnabled*step(0.,min(frCovUV.x,frCovUV.y))*step(max(frCovUV.x,frCovUV.y),1.); broadRock=mix(broadRock,.94*frClass.r+.12*frClass.g+.15*frClass.b+.47*frClass.a,frSnowConfidence);':''}
+            float exposedRock=smoothstep(.48,.92,mix(rockAmt,broadRock,coherence));
+            vec3 slopeAxis=cross(dFdx(vTerrainWorld),dFdy(vTerrainWorld));
+            float normalY=abs(slopeAxis.y)/max(length(slopeAxis),.000001);
+            #ifndef FLAT_SHADED
+              // Existing smoothly interpolated vertex normal, converted to world up.
+              normalY=mix(normalY,abs(dot(normalize(vNormal),normalize(viewMatrix[1].xyz))),coherence);
+            #endif
+            float rockSlope=smoothstep(.04,.40,1.-normalY);
+            alpineLoad=clamp(uAlpineRockSnowRetention,0.,1.)*farGround*exposedRock*(.36+.22*rockSlope);
+            alpineCoherence=coherence*smoothstep(.04,.32,exposedRock);
+            if(alpineCoherence>.001){
+              // One extra broad 40m drift sample, replacing high frequency dots.
+              drift=mix(drift,mix(.5,frostNoise(p*.025),.64),alpineCoherence);
+              lumps=mix(lumps,.5,alpineCoherence);
+            }
+            ${hasOrtho?`// Keep measured masked ground colour beneath exposed snow; no guessed geology.
+              float orthoSnowWeight=alpineCoherence*exposedRock*uSellaOrthoEnabled*orthoMask*.72;
+              vec3 alpineSource=ortho.rgb*mix(1.,vShade,uSunAmt);
+              alpineSource=mix(alpineSource,uHazeCol*.86,.10*smoothstep(380.,2400.,vTerrainDist));
+              diffuseColor.rgb=mix(diffuseColor.rgb,alpineSource,orthoSnowWeight);`:''}
+          }
+        `:''}
         float noiseField=(drift-.5)*.32+(lumps-.5)*.19+grit*.13+grain*.052;
         float rim=0.,rut=0.,ridge=0.;
         ${tracks?`
@@ -66,20 +105,10 @@ export function installSnowCover(material,depth,kind='road',{alpineRockRetention
         `:''}
         float level=uWinterDepth+noiseField;
         float loadAt=${ground?'.155':'.486-.36*rim+.255*rut-.051*ridge'};
-        ${alpineNatural?`
-          // Existing mapped/verified rock albedo, not invented strata. Natural snow
-          // sheds more readily from exposed rock, but remains on flats and vegetation.
-          if(uAlpineRockSnowRetention>.001){
-          vec3 slopeAxis=cross(dFdx(vTerrainWorld),dFdy(vTerrainWorld));
-          float normalY=abs(slopeAxis.y)/max(length(slopeAxis),.000001);
-          float exposedRock=smoothstep(.48,.92,rockAmt);
-          float rockSlope=smoothstep(.04,.40,1.-normalY);
-          float farGround=smoothstep(80.,160.,vTerrainDist);
-          loadAt+=clamp(uAlpineRockSnowRetention,0.,1.)*farGround*exposedRock*(.36+.22*rockSlope);
-          }
-        `:''}
+        ${alpineNatural?'loadAt+=alpineLoad;':''}
+        float powderWidth=.105${alpineNatural?'+.045*alpineCoherence':''};
         float exposed=smoothstep(.001,.12,uWinterDepth)*vWinter.w;
-        powder=smoothstep(loadAt-.105,loadAt+.105,level)*exposed;
+        powder=smoothstep(loadAt-powderWidth,loadAt+powderWidth,level)*exposed;
         float slush=smoothstep(loadAt-.21,loadAt,level)*(1.-powder)*exposed;
         float compressedTrack=rut*(1.-.69*smoothstep(.75,1.,uWinterDepth));
         float oldSnow=smoothstep(.45,.77,uWinterDepth)*rut*exposed;

@@ -15,3 +15,9 @@ export function alpineRockSnowLoad(rock,normalY,distance,enabled=1){
  const rockFace=smooth(.48,.92,rock),steep=smooth(.04,.40,1-Math.abs(normalY)),far=smooth(80,160,distance),strength=Math.max(0,Math.min(1,enabled));
  return .155+strength*far*rockFace*(.36+.22*steep);
 }
+
+// Camera-distance + screen footprint limiter for the existing high-frequency snow field.
+export function alpineSnowCoherence(distance,footprint,enabled=1){
+ if(![distance,footprint,enabled].every(Number.isFinite))return 0;
+ return Math.max(0,Math.min(1,enabled))*smooth(80,160,distance)*Math.max(smooth(240,750,distance),smooth(.5,2,footprint));
+}
