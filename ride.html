@@ -5754,7 +5754,7 @@ const alpineNatural=alpineNaturalScope(real?.simulation?.region,SIM_ROUTE,WORLD_
 const alpineRockSnowUniform=alpineNatural?{value:(!testTrainerEnabled||localTestParams?.get('qaAlpineRockSnow')!=='off')?1:0}:null;
 installSnowCover(terrainMat,winterDepth,'ground',{alpineRockRetention:alpineRockSnowUniform});
 if(WORLD_ROUTE&&!XMAS&&tuesdaySpiralTerrain&&(!testTrainerEnabled||localTestParams?.get('qaDeathCliff')!=='off')){
-  const {mountMountainDeathCliffMaterial}=await import('./assets/mountain-death-cliff-material.mjs?v=2');
+  const {mountMountainDeathCliffMaterial}=await import('./assets/mountain-death-cliff-material.mjs?v=3');
   const layer=mountMountainDeathCliffMaterial(terrain,terrainMat);
   if(layer){if(testTrainerEnabled)window.__deathCliffQa=()=>({owner:layer.owner.name,meshes:layer.meshes,applied:!!layer.material.userData.deathCliffApplied,material:layer.material.name});addEventListener('pagehide',event=>{if(!event.persisted)layer.material.dispose();});}
 }
