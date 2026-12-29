@@ -408,6 +408,13 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
   };
   const sandGround=(id,x,z)=>Math.max(groundHeight(x,z),sandApproaches.get(id)?.heightAt(x,z)??-Infinity);
   function windTurnHeight(turn,x,z,referenceY){
+    // This one surveyed-profile/virtual-plan join has an ordinary low apron under
+    // its rising at-grade strip. The higher actual triangle owns both tyre and
+    // centre contact; the older nearest-apron rule would produce a 40cm step.
+    // Fail closed to existing selection if the exact two local road refs change.
+    const apronY=turn.stelvioGateOptical===true?aprons.get('stelvio-gate')?.y:undefined;
+    const top=turn.stelvioGateOptical===true&&turn.nodeId==='stelvio-gate'&&Number.isFinite(apronY)&&turn.refs.length===14&&turn.refs.some(r=>r.id==='alpine-junction-to-stelvio-gate')&&turn.refs.some(r=>r.id==='stelvio-ai-climb')&&turn.refs.every(r=>Number.isFinite(r.ratio)&&(r.id==='alpine-junction-to-stelvio-gate'&&r.ratio>=1-21/2346-1e-8&&r.ratio<=1||r.id==='stelvio-ai-climb'&&r.ratio<=21/13920+1e-8&&r.ratio>=0));
+    if(top)referenceY=apronY+10;
     let best;
     for(const ref of turn.refs){
       const layout=layouts.get(ref.id),ribbon=ribbons.get(ref.id),clipper=clippers.get(ref.id);
@@ -422,7 +429,7 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
       if(clipper)y=nearbyHeight(y,clipper.surfaceHeight(x,z,referenceY),referenceY);
       const apron=apronHeight(layout,ref.ratio,x,z);
       if(apron!==undefined)y=Math.max(y??-Infinity,apron);
-      best=turn.mixedSand&&Number.isFinite(y)?Math.max(best??-Infinity,y):nearbyHeight(best,y,referenceY);
+      best=(top||turn.mixedSand)&&Number.isFinite(y)?Math.max(best??-Infinity,y):nearbyHeight(best,y,referenceY);
     }
     return best;
   }
@@ -442,13 +449,13 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     if(ref.expeditionTurn){
       const t=ref.expeditionTurn,offset=(Number(lane)||0)*t.laneFactor;
       let x=t.x-t.tz*offset,z=t.z+t.tx*offset,tx=t.tx,tz=t.tz;
-      if((t.trackAlpineOptical||t.leuvenFlandersOptical||t.greenfellSummitOptical||t.pineHillGateOptical)&&t.edgeBlend<1){
+      if((t.trackAlpineOptical||t.leuvenFlandersOptical||t.greenfellSummitOptical||t.pineHillGateOptical||t.stelvioGateOptical)&&t.edgeBlend<1){
         const source=sample({...ref,expeditionTurn:undefined},lane,{}),f=t.edgeBlend;
         if(source){x=lerp(source.x,x,f);z=lerp(source.z,z,f);tx=lerp(source.tx,tx,f);tz=lerp(source.tz,tz,f);const n=Math.hypot(tx,tz);if(n>1e-8){tx/=n;tz/=n;}}
       }
       const referenceY=aprons.get(t.nodeId)?.y;
       const y=Number.isFinite(referenceY)?windTurnHeight(t,x,z,referenceY):undefined;
-      if(Number.isFinite(y)){if(t.greenfellSummitOptical||t.pineHillGateOptical)Object.assign(out,{scenicArea:layout.segment.scenicArea,segmentProgressMeters:ref.ratio*layout.segment.lengthMeters,segmentLengthMeters:layout.segment.lengthMeters,canonicalDirection:ref.direction});return Object.assign(out,{x,y,z,tx,tz,lane:offset,laneAvailable:1,id:ref.id,ratio:ref.ratio,ownerRatio:ref.ratio,kind:layout.kind,junctionProbe:0,expeditionTurn:t});}
+      if(Number.isFinite(y)){if(t.greenfellSummitOptical||t.pineHillGateOptical||t.stelvioGateOptical)Object.assign(out,{scenicArea:layout.segment.scenicArea,segmentProgressMeters:ref.ratio*layout.segment.lengthMeters,segmentLengthMeters:layout.segment.lengthMeters,canonicalDirection:ref.direction});return Object.assign(out,{x,y,z,tx,tz,lane:offset,laneAvailable:1,id:ref.id,ratio:ref.ratio,ownerRatio:ref.ratio,kind:layout.kind,junctionProbe:0,expeditionTurn:t});}
     }
     if(ref.hillTurn){
       const t=ref.hillTurn,offset=(Number(lane)||0)*t.laneFactor;
