@@ -2,7 +2,14 @@ import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
 import {expeditionForest} from './expedition-forest.mjs?v=2';
 import {expeditionForkClear} from './expedition-floor.mjs?v=2';
 // Procedural Norwegian winter scenery, in metres along a 10 km loop.
-export function createFjord(T,group,sample,renderer,accessSample=()=>null) {
+// Lower only the final two cliff rows; cliff crest, footprint and clear-road
+// topology remain unchanged. The last row is buried in conservative terrain.
+export function fjordRimY(y,x,z,groundFoot,weight,reference=y){
+  if(!groundFoot||weight<=0)return y;
+  const foot=groundFoot(x,z);
+  return Number.isFinite(foot)?y+Math.min(0,foot-reference)*weight:y;
+}
+export function createFjord(T,group,sample,renderer,accessSample=()=>null,groundAt,groundFoot) {
   const root=new T.Group();root.name='Norwegian fjord';group.add(root);
   const length=10000, V=(x,y,z)=>new T.Vector3(x,y,z), C=c=>new T.Color(c);
   const wrap=s=>((s%length)+length)%length;
@@ -27,6 +34,21 @@ export function createFjord(T,group,sample,renderer,accessSample=()=>null) {
     }
     return Math.sqrt(best);
   }
+  // The inside of the final Fjord hairpin only has an 11m radius. Its
+  // old 56m normal-offset cliff crossed the opposite limb and folded over
+  // itself (actual rider rays at station 7160 of the combined route).
+  // Fit the authored profile into its actual medial corridor. The mountain
+  // amplitude follows available width, and a zero-width section meets the
+  // existing snow ground instead of making a wall across the road.
+  const innerCap=new Map();
+  for(let m=9800;m<=10000;m+=4){
+    const p=sample(wrap(m)),a=sample(wrap(m-2)),b=sample(wrap(m+2));
+    const curv=Math.atan2(a.tx*b.tz-a.tz*b.tx,a.tx*b.tx+a.tz*b.tz)/4;
+    let cap=curv>0?Math.min(56,.8/curv):56;
+    for(let d=8;d<=cap;d+=.5){if(clearance(p.x-p.tz*d,p.z+p.tx*d)<d-.9){cap=Math.min(cap,d-1);break;}}
+    innerCap.set(m,cap);
+  }
+  const fitInner=m=>{if(m<9800)return 56;let cap=56;for(let k=Math.max(9800,m-80);k<=Math.min(10000,m+80);k+=4)cap=Math.min(cap,innerCap.get(k)+.65*Math.abs(k-m));return cap;};
   const landMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide});
   const cliffMat=installExpeditionSurface(T,landMat.clone(),'fjord-frost','cliff');
   const bankMat=installExpeditionSurface(T,landMat.clone(),'fjord-frost','bank');
@@ -44,14 +66,19 @@ export function createFjord(T,group,sample,renderer,accessSample=()=>null) {
     for(let i=0;i<rows;i++){
       const s=wrap(start+i*4),p=sample(s),w=wave(s,side);
       if(!p)continue;
-      const height=2+smooth(.20,.87,w)*39;
+      const cap=side===1?fitInner(start+i*4):56,fit=Math.max(0,Math.min(1,(cap-12)/44));
+      const height=(2+smooth(.20,.87,w)*39)*fit;
       for(let j=0;j<n;j++){
         const a=s*2*Math.PI/length;
         const jitter=Math.sin(149*a+side*4+j*.65)*.55+Math.sin(307*a+j*2)*.34;
-        const d=offsets[j]+jitter*(j>0?1:0),x=p.x-p.tz*side*d,z=p.z+p.tx*side*d;
+        const original=offsets[j]+jitter*(j>0?1:0),d=fit===1?original:12+(original-12)*fit,x=p.x-p.tz*side*d,z=p.z+p.tx*side*d;
         const clear=clearance(x,z),guard=smooth(7,18,clear)*(fork?smooth(14,22,Math.hypot(x-fork.x,z-fork.z)):1);
         const h=height*levels[j]*guard*(1+.075*Math.sin(233*a+j*1.7));
-        pos.push(x,p.y-.19+h,z);
+        const y=p.y-.19+h;
+        // At the pinched centre all rows meet at one grounded point, not
+        // a vertical zero-width curtain. Adjacent valid faces form the fan.
+        const yFit=fit===0?fjordRimY(p.y-.19,x,z,groundFoot,1):fjordRimY(y,x,z,groundFoot,j===n-1?1:j===n-2?.5:0,p.y-.19);
+        pos.push(x,yFit,z);
         const rocky=j>=3&&j<=7&&levels[j]<.78;
         const isSnow=!rocky||Math.sin(107*a+j*1.7)>.70&&j>=5;
         const palette=isSnow?snow:rock;
@@ -65,7 +92,12 @@ export function createFjord(T,group,sample,renderer,accessSample=()=>null) {
       if(a+n+1>=pos.length/3)continue;
       const x=(pos[a*3]+pos[(b+1)*3])*.5,z=(pos[a*3+2]+pos[(b+1)*3+2])*.5;
       if(clearance(x,z)<7)continue;
-      idx.push(a,b,a+1,a+1,b,b+1);
+      const fitted=side===1&&(fitInner(start+i*4)<56||fitInner(start+(i+1)*4)<56);
+      if(!fitted)idx.push(a,b,a+1,a+1,b,b+1);
+      else for(const [u,v,w] of [[a,b,a+1],[a+1,b,b+1]]){
+        const area=(pos[v*3]-pos[u*3])*(pos[w*3+2]-pos[u*3+2])-(pos[v*3+2]-pos[u*3+2])*(pos[w*3]-pos[u*3]);
+        if(area>1e-8)idx.push(u,v,w);
+      }
     }
     if(idx.length){const m=new T.Mesh(geometry(pos,col,idx),cliffMat);m.name='Snow and granite wall';m.receiveShadow=true;root.add(m);}
   }

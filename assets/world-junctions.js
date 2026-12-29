@@ -1,5 +1,5 @@
-import {mergeAzureApproachPavement,mergeCrownApproachPavement} from './azure-bridge-approach.mjs?v=2';
-import {mergeLeckSnowridgeForkPavement} from './leck-snowridge-fork.mjs?v=1';
+import {mergeAzureApproachPavement,mergeCrownApproachPavement} from './azure-bridge-approach.mjs?v=3';
+import {mergeLeckSnowridgeForkPavement} from './leck-snowridge-fork.mjs?v=2';
 // A few authored route fans. All bearings point out from the existing node in
 // world X/Z; the logical graph, choice order, official distance and GPS remain.
 const FANS=Object.freeze({
@@ -17,10 +17,10 @@ const FANS=Object.freeze({
   'hill-gate': { radius:6.1, arms:{ 'stelvio-gate-to-hill':7,'greenfell-descent':-34,'pine-trailhead-to-hill':113,'hill-to-bay':156 } },
   'pine-trailhead': { radius:4.7, arms:{ 'east-bay-to-pine-trailhead':14,'pine-trailhead-to-hill':148 } },
   'coast-start': { radius:5.5, arms:{ 'coast-west':-27,'bay-to-coast-start':-69,'coral-passage-access':63,'emerald-canopy-access':-173 } },
- 'hill-summit': {radius:6.4,requires:'fjord-frost-access',arms:{'fjord-frost-access':58}},
+ 'hill-summit': {radius:9.5,coreRadius:7.5,shapeBearings:[-85,-32,15,163],requires:'fjord-frost-access',arms:{'fjord-frost-access':-32}},
  'coral-passage-fork': {radius:12.5,flat:16,blend:36,shapeBearings:[-126,-29,151],arms:{'coral-passage-access':-126,'coral-passage':-29}},
  'emerald-canopy-fork': {radius:12.5,flat:16,blend:36,shapeBearings:[11,-83,97],arms:{'emerald-canopy-access':11,'emerald-canopy':-83}},
- 'fjord-frost-fork': {radius:12.5,coreRadius:10.1,flat:16,blend:36,shapeBearings:[-122,-65,115],arms:{'fjord-frost-access':-122,'fjord-frost':-65}},
+ 'fjord-frost-fork': {radius:12.5,coreRadius:10.1,flat:16,blend:36,shapeBearings:[148,-115,65],arms:{'fjord-frost-access':148,'fjord-frost':-115}},
   // The measured native loops keep their plan geometry. Their access roads
   // share a short, level pavement at these two closely spaced forks.
   'alpine-valley-a': { radius:5.5, flat:19, blend:39, arms:{} },

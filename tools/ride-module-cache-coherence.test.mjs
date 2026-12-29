@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS, VENTOUX_WORLD_TRIALS} from '../assets/world-map-graph.js?v=59';
-import {WORLD_CIRCUITS} from '../assets/world-circuits.js?v=62';
-import {WORLD_TIME_TRIALS} from '../assets/world-time-trials.js?v=35';
+import {WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS, VENTOUX_WORLD_TRIALS} from '../assets/world-map-graph.js?v=60';
+import {WORLD_CIRCUITS} from '../assets/world-circuits.js?v=63';
+import {WORLD_TIME_TRIALS} from '../assets/world-time-trials.js?v=36';
 
 test('ride and catalogue load the same versioned graph and its Ventoux exports', async () => {
   assert.ok(WORLD_MAP_GRAPH.segments.length && WORLD_CIRCUITS.length && WORLD_TIME_TRIALS.length);
@@ -12,47 +12,48 @@ test('ride and catalogue load the same versioned graph and its Ventoux exports',
     'ride.html','assets/world-circuits.js','assets/world-time-trials.js',
     'assets/route-catalogue-worker.mjs','assets/route-catalogue-loader.mjs','sw.js'
   ].map(path => readFile(new URL('../'+path, import.meta.url), 'utf8')));
-  for (const [file, pin] of [['world-map-graph.js',59],['world-circuits.js',62],['world-time-trials.js',35]]) {
+  for (const [file, pin] of [['world-map-graph.js',60],['world-circuits.js',63],['world-time-trials.js',36]]) {
     const key=file+'?v='+pin;
     assert.ok(ride.includes(key) && worker.includes(key) && sw.includes('/assets/'+key), key);
   }
-  assert.ok(circuits.includes('world-map-graph.js?v=59'));
-  assert.ok(trials.includes('world-map-graph.js?v=59') && trials.includes('world-circuits.js?v=62'));
-  assert.ok(ride.includes('route-catalogue-loader.mjs?v=11') && loader.includes('route-catalogue-worker.mjs?v=11'));
+  assert.ok(circuits.includes('world-map-graph.js?v=60'));
+  assert.ok(trials.includes('world-map-graph.js?v=60') && trials.includes('world-circuits.js?v=63'));
+  assert.ok(ride.includes('route-catalogue-loader.mjs?v=12') && loader.includes('route-catalogue-worker.mjs?v=12'));
 });
 
 test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned geometry and scenery', async () => {
   const edges = {
-    'world-map-graph.js?v=59':['ride.html','world-map-preview.html','assets/world-circuits.js','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
-    'world-route-geometry.js?v=32':['ride.html','assets/expedition-routes.mjs','assets/world-connector-detours.js'],
-    'world-junctions.js?v=14':['ride.html','assets/world-route-geometry.js','assets/ride-surface.js','assets/pienza-fan-support.mjs'],
-    'world-circuits.js?v=62':['ride.html','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
-    'world-time-trials.js?v=35':['ride.html','assets/route-catalogue-worker.mjs'],
-    'expedition-routes.mjs?v=10':['assets/world-map-graph.js','assets/world-circuits.js'],
-    'world-connector-detours.js?v=11':['ride.html'],
-    'ride-surface.js?v=26':['ride.html','assets/world-cut-banks.js','assets/pienza-fan-support.mjs'],
-    'pienza-fan-support.mjs?v=9':['ride.html'],
-    'world-cut-banks.js?v=16':['ride.html'],
-    'route-catalogue-worker.mjs?v=11':['assets/route-catalogue-loader.mjs'],
-    'route-catalogue-loader.mjs?v=11':['ride.html'],
-    'expedition-scene.mjs?v=9':['ride.html'],
+    'world-map-graph.js?v=60':['ride.html','world-map-preview.html','assets/world-circuits.js','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
+    'world-route-geometry.js?v=33':['ride.html','assets/expedition-routes.mjs','assets/world-connector-detours.js'],
+    'world-junctions.js?v=15':['ride.html','assets/world-route-geometry.js','assets/ride-surface.js','assets/pienza-fan-support.mjs'],
+    'world-circuits.js?v=63':['ride.html','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
+    'world-time-trials.js?v=36':['ride.html','assets/route-catalogue-worker.mjs'],
+    'expedition-routes.mjs?v=11':['assets/world-map-graph.js','assets/world-circuits.js'],
+    'world-connector-detours.js?v=12':['ride.html'],
+    'ride-surface.js?v=27':['ride.html','assets/world-cut-banks.js','assets/pienza-fan-support.mjs'],
+    'pienza-fan-support.mjs?v=10':['ride.html'],
+    'world-cut-banks.js?v=17':['ride.html'],
+    'route-catalogue-worker.mjs?v=12':['assets/route-catalogue-loader.mjs'],
+    'route-catalogue-loader.mjs?v=12':['ride.html'],
+    'expedition-scene.mjs?v=10':['ride.html'],
     'reef-scene.mjs?v=4':['assets/expedition-scene.mjs'],
     'coral-bathymetry.mjs?v=3':['ride.html'],
     'world-detail-visibility.mjs?v=1':['ride.html'],
+    'fjord-scene.mjs?v=7':['assets/expedition-scene.mjs'],
     'jungle-scene.mjs?v=5':['assets/expedition-scene.mjs'],
-    'world-route-runtime.js?v=38':['ride.html','assets/world-circuits.js','assets/ride-climb-records.js','assets/leck-snowridge-fork.mjs'],
-    'ride-climb-records.js?v=15':['ride.html'],
+    'world-route-runtime.js?v=39':['ride.html','assets/world-circuits.js','assets/ride-climb-records.js','assets/leck-snowridge-fork.mjs'],
+    'ride-climb-records.js?v=16':['ride.html'],
     'route-library-data.mjs?v=19':['ride.html','assets/route-catalogue-worker.mjs','assets/route-library.mjs'],
     'world-mountain-catalogue.mjs?v=3':['assets/world-time-trials.js'],
-    'leck-snowridge-fork.mjs?v=1':['assets/world-map-graph.js'],
-    'azure-bridge-approach.mjs?v=2':['assets/scenic-loop-world.mjs','assets/world-route-geometry.js','assets/world-junctions.js','ride.html'],
-    'scenic-loop-world.mjs?v=5':['assets/world-map-graph.js','assets/world-circuits.js','assets/scenic-landforms.mjs','assets/scenic-loop-scenery.mjs','assets/swift-district-render.mjs','ride.html'],
-    'scenic-loop-scenery.mjs?v=10':['ride.html'],
-    'scenic-landforms.mjs?v=6':['assets/scenic-loop-scenery.mjs','assets/scenic-road-details.mjs','assets/swift-district-render.mjs'],
-    'scenic-road-details.mjs?v=9':['assets/scenic-loop-scenery.mjs'],
-    'swift-district-render.mjs?v=4':['assets/scenic-loop-scenery.mjs'],
-    'snowridge-east-crown.mjs?v=1':['assets/world-route-geometry.js'],
-    'snowridge-east-profile-taper.mjs?v=1':['assets/snowridge-east-crown.mjs','assets/scenic-loop-world.mjs'],
+    'leck-snowridge-fork.mjs?v=2':['assets/world-map-graph.js'],
+    'azure-bridge-approach.mjs?v=3':['assets/scenic-loop-world.mjs','assets/world-route-geometry.js','assets/world-junctions.js','ride.html'],
+    'scenic-loop-world.mjs?v=6':['assets/world-map-graph.js','assets/world-circuits.js','assets/scenic-landforms.mjs','assets/scenic-loop-scenery.mjs','assets/swift-district-render.mjs','ride.html'],
+    'scenic-loop-scenery.mjs?v=11':['ride.html'],
+    'scenic-landforms.mjs?v=7':['assets/scenic-loop-scenery.mjs','assets/scenic-road-details.mjs','assets/swift-district-render.mjs'],
+    'scenic-road-details.mjs?v=10':['assets/scenic-loop-scenery.mjs'],
+    'swift-district-render.mjs?v=5':['assets/scenic-loop-scenery.mjs'],
+    'snowridge-east-crown.mjs?v=2':['assets/world-route-geometry.js'],
+    'snowridge-east-profile-taper.mjs?v=2':['assets/snowridge-east-crown.mjs','assets/scenic-loop-world.mjs'],
     'snowridge-east-crown-terrain-witness.mjs?v=1':['assets/snowridge-east-crown.mjs','assets/scenic-loop-world.mjs']
   };
   const sw = await readFile(new URL('../sw.js',import.meta.url),'utf8');

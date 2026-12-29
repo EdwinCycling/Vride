@@ -1,5 +1,5 @@
 import {azureShoreRailAllowed} from './azure-rail-clearance.mjs?v=1';
-import {applyScenicSurface} from './scenic-landforms.mjs?v=6';
+import {applyScenicSurface} from './scenic-landforms.mjs?v=7';
 import {swiftStreetSection,swiftStreetBranches,swiftWalkOpen} from './swift-street-layout.mjs?v=1';
 const clamp=x=>Math.max(0,Math.min(1,x));
 // Small, surface-aligned road details are streamed with the rider. The same

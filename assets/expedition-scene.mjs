@@ -3,7 +3,7 @@ import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
 import {expeditionGroundOffset,createForestFloor} from './expedition-floor.mjs?v=2';
 import {createReef} from './reef-scene.mjs?v=4';
 import {createJungle} from './jungle-scene.mjs?v=5';
-import {createFjord} from './fjord-scene.mjs?v=5';
+import {createFjord,fjordRimY} from './fjord-scene.mjs?v=7';
 
 const factories={'coral-passage':createReef,'emerald-canopy':createJungle,'fjord-frost':createFjord};
 export function expeditionRoad(T,id){
@@ -37,14 +37,16 @@ export function expeditionRoad(T,id){
  return installExpeditionSurface(T,new T.MeshStandardMaterial({map,envMapIntensity:sea ? .09 : .52,roughness:.88,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}),id,'road');
 }
 
-function groundRibbon(T,sample,id,coralBerm=false){
+export function groundRibbon(T,sample,id,coralBerm=false,groundFoot){
  const coords=[],idx=[],colors=[],bermWeights=[],color=new T.Color(),bermColor=new T.Color(),outerColor=new T.Color(),sea=id==='coral-passage',snow=id==='fjord-frost';
  const across=sea?[-6,-3.6,3.6,6]:[-52,-46,-40,-32,-24,-16,-10,-6,-4,4,6,10,16,24,32,40,46,52];
  for(let i=0;i<=2500;i++){
    const m=4*i,p=sample(m);
    for(const [k,d] of across.entries()){
      const j=coords.length/3,outer=Math.abs(d);
-     coords.push(p.x-d*p.tz,p.y+expeditionGroundOffset(d,m,id),p.z+d*p.tx);
+     const x=p.x-d*p.tz,z=p.z+d*p.tx,y=p.y+expeditionGroundOffset(d,m,id);
+     const u=Math.max(0,Math.min(1,(outer-40)/12));
+     coords.push(x,snow?fjordRimY(y,x,z,groundFoot,u*u*(3-2*u)):y,z);
      color.setHex(snow?0xe7f1ff:sea?0x45535b:0x405e25);
      if(sea&&coralBerm){const style=coralBermStyle(d,m);bermColor.setHex(style.innerColor).lerp(outerColor.setHex(style.outerColor),style.outer);color.lerp(bermColor,style.weight);bermWeights.push(style.weight);}
      color.multiplyScalar(.92+.06*Math.sin(m*.13+k)+.07*Math.sin(m*.042));
@@ -71,13 +73,13 @@ export function expeditionRibbonGround(geometry,cell=24){
  return (x,z)=>{let y;for(const t of bins.get(key(Math.floor(x/cell),Math.floor(z/cell)))??[]){const a=ix[t]*3,b=ix[t+1]*3,c=ix[t+2]*3,dx=x-p[a],dz=z-p[a+2],ux=p[b]-p[a],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vz=p[c+2]-p[a+2],det=ux*vz-uz*vx;if(Math.abs(det)<1e-8)continue;const u=(dx*vz-dz*vx)/det,v=(ux*dz-uz*dx)/det;if(u<0||v<0||u+v>1)continue;const h=p[a+1]+u*(p[b+1]-p[a+1])+v*(p[c+1]-p[a+1]);if(Number.isFinite(h))y=y===undefined?h:Math.max(y,h);}return y;};
 }
 
-export function mountExpedition(T,scene,id,surface,renderer,{coralBerm=false,coralBathymetry=null}={}){
+export function mountExpedition(T,scene,id,surface,renderer,{coralBerm=false,coralBathymetry=null,groundFoot}={}){
  const root=new T.Group();root.name=id;scene.add(root);
  const sample=s=>surface.sample({id,ratio:((s%10000+10000)%10000)/10000,direction:1},0,{});
- const ownedGround=groundRibbon(T,sample,id,coralBerm);root.add(ownedGround);
+ const ownedGround=groundRibbon(T,sample,id,coralBerm,groundFoot);root.add(ownedGround);
  const groundAt=id==='emerald-canopy'?expeditionRibbonGround(ownedGround.geometry):undefined;
  const accessSample=ratio=>surface.sample({id:id+'-access',ratio,direction:1},0,{});
- const layer=factories[id](T,root,sample,renderer,accessSample,groundAt,coralBathymetry);
+ const layer=factories[id](T,root,sample,renderer,accessSample,groundAt,id==='fjord-frost'?groundFoot:id==='coral-passage'?coralBathymetry:undefined);
  const floor=id==='emerald-canopy'?createForestFloor(T,root,sample):null;
  return (ref,time,detail)=>{
    const here=ref?.id===id,m=here?ref.ratio*10000:0;

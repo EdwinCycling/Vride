@@ -1,5 +1,5 @@
-import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=62';
-import { WORLD_MAP_GRAPH, VENTOUX_WORLD_TRIALS } from './world-map-graph.js?v=59';
+import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=63';
+import { WORLD_MAP_GRAPH, VENTOUX_WORLD_TRIALS } from './world-map-graph.js?v=60';
 import { worldMountainTrials,withWorldMountainSlice } from './world-mountain-catalogue.mjs?v=3';
 export { withWorldMountainSlice };
 import { SCENIC_WORLD_POINTS } from './scenic-world-itineraries.mjs?v=2';
