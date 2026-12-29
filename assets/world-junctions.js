@@ -67,6 +67,9 @@ export function connectStreetFanLevels(graph,heightAt){
       // generic 22m shared plane. Extend only the two actual overlapping arms;
       // Crown-2, the node patch, route lengths and original source profiles stay.
       if(node.id==='scenicloop-crown-n3'&&arms.length===3&&arms.some(e=>e.id==='scenicloop-crown-3'&&e.from===node.id&&Math.abs(e.lengthMeters-5477.515256734044)<1e-6)&&arms.some(e=>e.id==='sceniclink-crown-sakura-north'&&e.from===node.id&&Math.abs(e.lengthMeters-9138.65517208462)<1e-6)&&arms.some(e=>e.id==='scenicloop-crown-2'&&e.to===node.id))config.approaches={'scenicloop-crown-3':{flat:58,blend:90},'sceniclink-crown-sakura-north':{flat:58,blend:90}};
+      // Independent Sakura-Azure north fork: four arms, two outgoing roads
+      // overlap until ~48m. Preserve both incoming arms and original profiles.
+      if(node.id==='scenicloop-sakura-n3'&&arms.length===4&&arms.some(e=>e.id==='scenicloop-sakura-3'&&e.from===node.id&&Math.abs(e.lengthMeters-5352.839015836276)<1e-6)&&arms.some(e=>e.id==='sceniclink-sakura-azure-north'&&e.from===node.id&&Math.abs(e.lengthMeters-9084.694310912497)<1e-6)&&arms.some(e=>e.id==='scenicloop-sakura-2'&&e.to===node.id)&&arms.some(e=>e.id==='sceniclink-crown-sakura-north'&&e.to===node.id))config.approaches={'scenicloop-sakura-3':{flat:54,blend:85},'sceniclink-sakura-azure-north':{flat:54,blend:85}};
     }
     if(!config)continue;
     if(config.requires&&!graph.segments.some(s=>s.id===config.requires))continue;
