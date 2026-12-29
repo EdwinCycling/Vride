@@ -659,7 +659,7 @@ const SHELL = [
   '/assets/race-simulation.js?v=6',
   '/assets/race-simulation.js?v=7',
   '/assets/world-tuesday-loop.js?v=1',
-  '/assets/tuesday-spiral-terrain.mjs?v=2', '/assets/mountain-death-cliff-material.mjs?v=1',
+  '/assets/tuesday-spiral-terrain.mjs?v=2', '/assets/mountain-death-cliff-material.mjs?v=2',
   '/assets/native-mountain-death-world.mjs',
   '/assets/mountain-death-flags.mjs',
   '/assets/mountain-death-scenery.mjs',
