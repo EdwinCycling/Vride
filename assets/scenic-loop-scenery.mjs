@@ -184,7 +184,14 @@ function bridgeFurniture(THREE,scene,graph,ground,surface){
     const railOffset=(edge.azureSupportedBridge||edge.crownSupportedBridge)?3.65:3.8;
     const x=a[0]+a[3]*railOffset*side,z=a[2]+a[4]*railOffset*side;
     box([x,a[1]+.05,z],[x,a[1]+1.18,z],.12,.12,0x727d7b);
-    box([x,a[1]+1.08,z],[b[0]+b[3]*railOffset*side,b[1]+1.08,b[2]+b[4]*railOffset*side],.14,.14,0xb5bcb9);
+    if(edge.crownSupportedBridge&&(m<90||m+12>total-90)){
+     // The rail follows the corrected curved deck rather than cutting the
+     // inner edge with a 12m chord. Posts retain their authored spacing.
+     let prev=a;const stop=Math.min(end,m+12),parts=Math.ceil((stop-m)/3);
+     for(let q=1;q<=parts;q++){const next=at(m+(stop-m)*q/parts);if(!next)continue;
+      box([prev[0]+prev[3]*railOffset*side,prev[1]+1.08,prev[2]+prev[4]*railOffset*side],
+       [next[0]+next[3]*railOffset*side,next[1]+1.08,next[2]+next[4]*railOffset*side],.14,.14,0xb5bcb9);prev=next;}
+    }else box([x,a[1]+1.08,z],[b[0]+b[3]*railOffset*side,b[1]+1.08,b[2]+b[4]*railOffset*side],.14,.14,0xb5bcb9);
    }
    if(edge.scenicOverpass){
     box([a[0],a[1]-.65,a[2]],[b[0],b[1]-.65,b[2]],7.4,1.1,0x77766c);
