@@ -3,7 +3,7 @@ import {installCanopyLight} from './expedition-surface.mjs?v=1';
 import {createJungleFauna} from './jungle-fauna.mjs?v=2';
 import {expeditionForest} from './expedition-forest.mjs?v=2';
 // Deterministic tropical roadside scenery. All distances are in world metres.
-export function createJungle(T,group,sample,renderer,accessSample=()=>null) {
+export function createJungle(T,group,sample,renderer,accessSample=()=>null,groundAt) {
   const length=10000, tileSize=25, root=new T.Group();
   root.name='Tropical forest';group.add(root);
   const wrap=s=>((s%length)+length)%length;
@@ -239,12 +239,17 @@ export function createJungle(T,group,sample,renderer,accessSample=()=>null) {
           if(detail<25&&band>3||detail<55&&band>5)continue;
           const type=r()<.27?3+Math.floor(r()*2):Math.floor(r()*3);
           const separation=Math.abs(((station-wrap(s)+length*1.5)%length)-length/2);
-          if(separation<110)contact(x,p.y+expeditionGroundOffset(off,station,'emerald-canopy')+.035,z,2.4+band*.12);
+          // The matrix stores Float32 X/Z. Sample that exact position on the
+          // rendered owner, including its steep outer falloff. Never mount a
+          // tree beyond the ribbon or alter the following deterministic RNG.
+          const yaw=r()*(rich&&type<3?6.28:Math.PI*2),size=rich&&type<3?10+r()*6:.77+r()*.50;
+          const y=groundAt?.(Math.fround(x),Math.fround(z));if(!Number.isFinite(y))continue;
+          if(separation<110)contact(x,y+.035,z,2.4+band*.12);
           if(rich&&type<3){
-            forest.place(type,x,p.y-.16,z,r()*6.28,10+r()*6,separation<42&&band<3);
+            forest.place(type,x,y-.04,z,yaw,size,separation<42&&band<3);
             continue;
           }
-          place(separation>115||band>4?farPools[type]:pools[type],x,p.y-.15,z,r()*Math.PI*2,.77+r()*.50);
+          place(separation>115||band>4?farPools[type]:pools[type],x,y-.04,z,yaw,size);
         }
         // Flexible blades can overhang the lane without narrowing its collision strip.
         if(Math.abs(j)<=4){

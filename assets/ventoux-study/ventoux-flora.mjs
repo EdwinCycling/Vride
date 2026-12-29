@@ -21,10 +21,14 @@ export function ventouxTreeSpecies(group,x,z,y){
   if(group==='cedar')return wet>.79&&y>920?'fir':'cedar';
   if(group==='aleppo')return 'pine';
   if(group==='pine')return wet>.62?'fir':wet<.26?'pine':'spruce';
-  if(group==='beech')return wet>.70&&local>.60?'maple':'beech';
-  if(group==='oak')return wet>.72&&local>.58?'ash':'oak';
-  if(group==='sapling')return wet>.57?'beech':'oak';
-  return wet>.69?'ash':wet>.51?'maple':'oak';
+  // Mixed stands follow moisture and exposure over tens of metres. A
+  // minority of pioneer trees occupies the edges of these stands.
+  const edge=landNoise(x/46-14,z/46+21),stand=landNoise(x/240+19,z/240-8);
+  if(group==='beech')return wet>.66&&local>.42?'maple':edge<.29&&local>.66?'ash':'beech';
+  if(group==='oak')return wet>.69&&local>.50?'ash':stand>.64&&y<950&&local>.55?'chestnut':
+    edge<.26&&local>.66?'birch':'oak';
+  if(group==='sapling')return wet>.57?'beech':edge<.34?'birch':'oak';
+  return wet>.72?'ash':wet>.56?'maple':edge<.27&&local>.52?'birch':'oak';
 }
 
 export function ventouxUnderstorySpecies(x,z,y,habitat){
@@ -39,13 +43,13 @@ export function ventouxUnderstorySpecies(x,z,y,habitat){
 // Flora packs contain individual textured leaf quads. Retain a deterministic
 // subset for distant crowns, enlarging each spray slightly to keep coverage.
 // The full original model is still used by the near-tree layer.
-export function reduceFloraCrown(T,source,keep,spread){
+export function reduceFloraCrown(T,source,keep,spread,variant=0){
   const pos=source.getAttribute('position'),uv=source.getAttribute('uv'),
     col=source.getAttribute('color'),normal=source.getAttribute('normal');
   if(pos.count%4||!uv||!col||!normal)throw Error('Ongeldige flora-kroon');
   const p=[],u=[],c=[],n=[],ix=[];
   for(let q=0;q<pos.count/4;q++){
-    let h=Math.imul(q+1,0x45d9f3b);h=Math.imul(h^(h>>>16),0x45d9f3b);
+    let h=Math.imul(q+1+variant*7919,0x45d9f3b);h=Math.imul(h^(h>>>16),0x45d9f3b);
     if(((h^(h>>>16))>>>0)/4294967296>keep)continue;
     const first=q*4,centre=[0,0,0];
     for(let j=0;j<4;j++)for(let k=0;k<3;k++)centre[k]+=pos.array[(first+j)*3+k]*.25;
@@ -122,9 +126,9 @@ export function createVentouxFlora(T,base){
         grass:own(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}))
       };return true;
     }).catch(error=>{console.warn('Ventoux flora terugval:',error);return false;});
-  function model(name,level='mid',plant=false){
+  function model(name,level='mid',plant=false,variant=0){
     if(!materials)return null;
-    const key=(plant?'plant:':'tree:')+name+':'+level;
+    const key=(plant?'plant:':'tree:')+name+':'+level+':'+variant;
     if(models.has(key))return models.get(key);
     const names=plant?[...shrubNames,...grassNames]:treeNames,index=names.indexOf(name);
     if(index<0)throw Error('Onbekende Ventoux plant '+name);
@@ -137,7 +141,7 @@ export function createVentouxFlora(T,base){
       // leaf sprays. Close trees switch to the full library in the rider LOD.
       trunk=distantStem(T,raw.height,raw.width,pine,plant);
       crown=reduceFloraCrown(T,raw.crown,plant?(level==='far'?.12:.27):(level==='far'?.045:.16),
-        plant?(level==='far'?1.9:1.5):(level==='far'?2.4:1.9));
+        plant?(level==='far'?1.9:1.5):(level==='far'?2.4:1.9),variant);
       raw.trunk.dispose();raw.crown.dispose();
     }
     own(trunk);own(crown);

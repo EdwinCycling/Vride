@@ -216,3 +216,59 @@ De Ventoux gebruikt de bestaande Vride-bibliotheek met 16 bomen, 9 struiken en 5
 De plaatsing bewaart de draaiing en diepte van de bestaande LiDAR-kandidaten. Op middellange en verre afstand worden vereenvoudigde versies van de botanische modellen gebruikt. Kruisingen hebben afgeronde, aflopende trottoirbanden. Op kale kalksteen voegt de renderer lage gesteentebanken en fijn reliëf toe. Het gemeten rijprofiel blijft ongewijzigd.
 
 De tests staan in tools/ventoux/natural-surfaces.test.mjs. Controleer de runtime met node tools/ventoux/verify_runtime.mjs en bouw de openbare site met node tools/build-netlify.cjs. Beelden zijn afkomstig uit de WebGL-scène. De doelwaarde 9/10 blijft afhankelijk van beoordeling tijdens een volledige rit op de eigen hardware.
+
+## Vrijgavecontrole Mont Ventoux 2026-12-29
+
+De eigen collectie Mont Ventoux bevat de elf bestaande routes en verbindingen.
+De drie volledige beklimmingen en afdalingen zijn te vinden onder Bédoin,
+Malaucène en Sault. Daarnaast zijn er achttien afzonderlijke delen, drie
+per richting en zijde. De delen zijn op bestaande wegprofielen begrensd.
+Bédoin en Sault gebruiken de aansluiting bij Chalet Reynard als tweede grens.
+Bij Malaucène zijn de tussenpunten gekozen op de afstand langs de weg.
+De delen zijn niet noodzakelijk even lang. De afstand in de naam van een
+tussenpunt wordt vanaf de voet van die zijde gemeten.
+
+De volledige beklimmingen hebben de door Vride berekende categorie HC. De
+deelklimmen hebben hun eigen categorie op basis van afstand en netto
+hoogteverschil. Dit zijn Vride-categorieën. De afdalingen hebben geen
+klimcategorie. Een deel gebruikt dezelfde gemeten geometrie, rijhoogte en
+helling als het volledige traject. De uitsnede voegt geen nieuwe weg toe
+aan het vrijrijdende wereldnetwerk.
+
+De controle gebruikt de routebibliotheek en de gedeelde wereldrij-engine.
+Het resultaat per route en per landschapskenmerk staat in
+ventoux-ride-audit.json. Genereer dit opnieuw met
+node tools/ventoux/ride-audit.mjs --write.
+De controle rijdt alle 29 keuzes in stappen van 25 meter, controleert
+alle aansluitingen en vergelijkt de positie met de oorspronkelijke weg.
+De getekende verbinding met de wereldroute wordt in beide richtingen
+doorlopen. Landschapskenmerken kunnen overlappen. Hoogtemeters per
+kenmerk zijn berekend uit de eindpunten van de betreffende secties en
+kunnen lokale stijgingen binnen zo'n sectie missen.
+
+Het bos gebruikt bestaande soortenmodellen op meerdere afstanden. De
+kroonvarianten en ondergroei volgen het habitat. De kalksteen bevat
+doorlopende verweerde banken met geleidelijke randen. Daglicht voor deze
+scène is deels geneutraliseerd om de lichte kalksteen en het grijze asfalt
+leesbaar te houden. De gedeelde terrasobjecten leveren herbruikbare
+tafels en stoelen bij de gemapte horeca. Gevels en terrasopstelling blijven
+deels geïnterpreteerd. Het landschap op middellange en verre afstand
+gebruikt de bestaande hoogtebronnen en detailovergangen.
+
+De automatische controles en WebGL-beelden meten geen fysieke trainer,
+beeldfrequentie op de gebruikershardware of onafhankelijke beeldscore.
+De score 9/10 blijft een visuele beoordeling tijdens een volledige rit.
+
+De gemapte kruispunten gebruiken een gedeeld oppervlak met afgeronde
+aansluitingen en een geleidelijk aflopende berm. Wegbermen en voetpaden
+zakken bij de aangrenzende rijbaan weg. Dit verandert het gemeten rijprofiel
+en de toegestane rijrichtingen niet. Controleer ook een kruising met wegen
+die dicht naast elkaar lopen zonder een knoop te delen.
+
+Leg de vijf beelden opnieuw vast met
+`python tools/ventoux/capture-ride-frames.py --output <map>`.
+De test gebruikt Chrome, Playwright en een gesimuleerde trainer. De beelden
+komen uit de echte Vride WebGL-renderer. Bij Chalet en de finish is de
+kijkrichting voor de opname ingesteld. De uitvoer bevat de kijkpunten en
+hoogtes. Controleer de routekiezer met
+`python tools/ventoux/test-route-picker.py`.

@@ -13,7 +13,11 @@ export function karstReliefAt(x,z,height,roadDistance,habitat){
   const across=(.82*x+.57*z)/8+warp*.9,along=(-.57*x+.82*z)/26;
   const ridge=1-Math.abs(2*landNoise(across,along+17)-1);
   const fracture=landNoise(x/3.7-9,z/3.7+24);
-  return exposure*(.06+1.02*ridge*ridge*ridge+.20*fracture);
+  // Continuous weathered joints separate the broad exposed beds.
+  const bend=landNoise(x/53-21,z/53+8);
+  const bed=landNoise((.82*x+.57*z)/13+bend*.7,(-.57*x+.82*z)/51+42);
+  const joint=(1-smooth(.015,.095,Math.abs(bed-.47)))*smooth(.28,.65,fracture);
+  return exposure*Math.max(.015,.07+1.05*ridge*ridge*ridge+.24*fracture+.22*bed-.28*joint);
 }
 function hash(x,z){
   let n=Math.imul(Math.round(x*19),0x632be5ab)^Math.imul(Math.round(z*23),0x85157af5);
