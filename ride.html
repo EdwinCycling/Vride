@@ -2342,6 +2342,7 @@ import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=7';
 import { patchSimulatedNorthSeaColor } from './assets/simulated-coast-sea-color.mjs?v=1';
 import { buildStelvioRoadSupports, leuvenPartialPavementOwnsSupport, clearRoadEarthFootprint } from './assets/stelvio-road-support.js?v=16';
+import { planSnowridgeCompactFoundation } from './assets/snowridge-compact-foundation.mjs?v=1';
 import { placePinePond } from './assets/pine-pond-placement.mjs?v=2';
 import { shapeStelvioValleyBedding } from './assets/stelvio-valley-bedding.mjs?v=1';
 import { softenStelvioReturnCliffs } from './assets/stelvio-return-cliffs.js?v=1';
@@ -6721,8 +6722,8 @@ if (WORLD_ROUTE) {
     }else geometry.setAttribute('uv',new THREE.BufferAttribute(allUvs,2));
     geometry.setIndex(new THREE.BufferAttribute(Uint32Array.from(indices), 1));
     geometry.computeVertexNormals();
-    const verge=renderedAsphalt(material) && makeWorldVergeRibbon(positions,meshH,segment,fromRatio,toRatio,worldRoadIndex);
-    return {geometry,verge};
+    const {verge,foundation}=renderedAsphalt(material) ? makeWorldVergeRibbon(positions,meshH,segment,fromRatio,toRatio,worldRoadIndex) : {};
+    return {geometry,verge,foundation};
   };
   const joinedGeometry = geometries => {
     if(geometries.length<2)return geometries[0];
@@ -6739,6 +6740,8 @@ if (WORLD_ROUTE) {
     mesh.name='World road batch';
     const verge=joinedGeometry(parts.map(part=>part.verge).filter(Boolean));
     if(verge){const skirt=new THREE.Mesh(verge,pineMeadowModule?.pineMeadowVergeSegment(segment.id)?pineMeadowMaterial:worldVergeMaterial);skirt.name='World road gravel verge';skirt.receiveShadow=true;mesh.add(skirt);}
+    const foundation=joinedGeometry(parts.map(part=>part.foundation).filter(Boolean));
+    if(foundation){const bank=new THREE.Mesh(foundation,worldVergeMaterial);bank.name='Snowridge compact earth support';bank.receiveShadow=true;mesh.add(bank);}
     scene.add(mesh);return mesh;
   };
   // Roads are prepared in short spatial chunks. A bounded area is resident around
@@ -6747,7 +6750,7 @@ if (WORLD_ROUTE) {
   let roadStreamNextScan=0, roadStreamQueue=[];
   let updatePienzaFanSupport=()=>{},updateAzureBridgeSupport=()=>{},updateCrownBridgeSupport=()=>{};
   const setVergeLOD=(mesh,distance)=>{
-    const verge=mesh?.children[0];
+    const verge=mesh?.children.find(o=>o.name==='World road gravel verge');
     if(verge)verge.visible=distance<400+(settings.graphicsDetail??30)*4;
   };
   updateWorldRoadStreaming = (x,z,initial=false) => {
@@ -7251,8 +7254,10 @@ function makeWorldVergeRibbon(position,groundAt,segment,from,to,roadIndex) {
       if(i>0&&clear&&valid[2*(i-1)+side]){const a=(i-1)*6+side*3;for(let band=0;band<2;band++){const b=a+band;inds.push(b,b+6,b+1,b+1,b+6,b+7);}}
     }
   }
-  if(!inds.length)return null;
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(segment.id,p,u,XMAS),2));g.setIndex(inds);g.computeVertexNormals();return g;
+  const compact=planSnowridgeCompactFoundation({segment,positions,from,to,vergeValid:valid,groundAt,clearFootprint:(a,f)=>clearRoadEarthFootprint(roadIndex,a,f,{allLevels:true}),dryLandAt:(x,z)=>z<=worldShorelineZ(x)+14&&!pinePondContains(x,z,3)&&!pineNearBridge(x,z,4)&&pineWaterHabitatProtection(x,z)<=.03});
+  let foundation=null;if(compact.length){const cp=[],cu=[],cc=[];for(const span of compact)for(const face of span.faces)for(const q of face){cp.push(q.x,q.y,q.z);cu.push(q.y*.5,(q.x+q.z)*.25);cc.push(.48,.43,.32);}foundation=new THREE.BufferGeometry();foundation.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));foundation.setAttribute('uv',new THREE.Float32BufferAttribute(cu,2));foundation.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));foundation.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(segment.id,cp,cu,XMAS),2));foundation.computeVertexNormals();}
+  if(!inds.length)return {verge:null,foundation};
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(segment.id,p,u,XMAS),2));g.setIndex(inds);g.computeVertexNormals();return {verge:g,foundation};
 }
 const franceNaturalShoulderQa=FRANCE_QA&&localTestParams?.get('qaFranceNaturalShoulder')==='1';
 function shoulderTex() {
