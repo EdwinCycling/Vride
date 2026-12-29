@@ -105,12 +105,15 @@ export function worldLibraryRoutes({graph,definitions,compile,summarize,translat
    const leg=legs.find(l=>d<=l.startMeters+l.lengthMeters)||legs.at(-1);
    const p=Math.max(0,Math.min(leg.lengthMeters,d-leg.startMeters));const sample=route.catalogueKind?leg.sampleElevation:leg.sampleRecordedElevation;return sample(leg.reverse?leg.lengthMeters-p:p);
   };
-  const climbs=route.climbEvents?.length?route.climbEvents.map(c=>({...c})):legs.flatMap(leg=>{
+  const grouped=route.groupedClimbs??[],groupedLegs=new Set(grouped.flatMap(c=>c.consumedLegIndices));
+  const climbs=route.climbEvents?.length?route.climbEvents.map(c=>({...c})):legs.flatMap((leg,i)=>{
+   if(groupedLegs.has(i))return [];
    if(leg.edge.mountainWindowKind==='climb')return [{name:route.name,start:leg.startMeters,end:leg.startMeters+leg.lengthMeters}];
    const c=leg.edge.climb, direction=leg.reverse?'reverse':'forward';
    if(Array.isArray(leg.edge.pienzaClimbRecords))return leg.edge.pienzaClimbRecords.filter(r=>r.direction===direction&&finite(r.startMeters)&&finite(r.summitMeters)&&r.startMeters>=0&&r.summitMeters<=leg.lengthMeters&&r.summitMeters>r.startMeters).map(r=>({name:r.name,category:r.category,start:leg.startMeters+r.startMeters,end:leg.startMeters+r.summitMeters}));
    return c&&!leg.reverse&&finite(c.startMeters)&&finite(c.summitMeters)&&c.summitMeters<=leg.lengthMeters?[{name:c.name,category:c.category,start:leg.startMeters+c.startMeters,end:leg.startMeters+c.summitMeters}]:[];
   });
+  if(grouped.length){climbs.push(...grouped.map(c=>({...c})));climbs.sort((a,b)=>(a.start??0)-(b.start??0));}
   if(route.mountainRoute&&route.catalogueKind==='climb'&&route.climbCategory!=null&&!climbs.length){
    climbs.push({name:route.name,category:route.climbCategory,categoryStatus:route.climbCategoryStatus,start:0,end:route.distanceMeters});
   }

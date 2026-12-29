@@ -213,6 +213,7 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
     ...full, name: 'Your personal time trial', category, terrainType: 'personal-mixed',
     finishLabel: `Finish Â· ${(distanceMeters / 1000).toFixed(1)} km marker`,
     distanceMeters, ascentMeters, profileLegs, closed: false,
+    ...(graph.hillGateRoundabout?{groupedClimbs:hillGateRouteClimbs(graph,full.legs)}:{}),
     personalGoals: { distanceMeters: targetDistance, ascentMeters: targetAscent }
   };
 }
@@ -313,3 +314,5 @@ export function summarizeTimeTrialSplits(samples = [], distanceMeters = 0, elaps
     current: { number: completed.length + 1, startDistanceMeters, distanceMeters: partialDistanceMeters, timeSeconds: currentTime, finish: false }
   };
 }
+
+import {hillGateRouteClimbs} from './hill-gate-climb-group.mjs?v=1';

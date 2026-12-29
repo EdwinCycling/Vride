@@ -2906,6 +2906,7 @@ const hillGateProvider=await import('./assets/hill-gate-graph-provider.mjs?v=1')
 const hillGateQA=hillGateProvider.hillGateQAEnabled(testTrainerEnabled,localTestParams)&&!FJORD_CIRCUIT;
 const hillGateGroundModule=hillGateQA?await import('./assets/hill-gate-ground.mjs?v=1'):null;
 const hillGateWayfindingModule=hillGateQA?await import('./assets/hill-gate-wayfinding.mjs?v=1'):null;
+const hillGateClimbModule=hillGateQA?await import('./assets/hill-gate-climb-group.mjs?v=1'):null;
 let hillGateWayfinding=null;
 let hillGateGround=null;
 const showWorldRoad = fjordView.includesRoad;
@@ -11327,7 +11328,7 @@ function recordWarmupCadence(raw,now=performance.now()){telemetry.warmupCadenceS
 function updateWarmupCrank(now,connected){const sample=connected?telemetry.warmupCadenceSample:null,validUntil=telemetry.warmupCadenceAt+warmupCadenceFreshnessMs(sample,telemetry.sources.cadence),cadence=now<=validUntil?sample:null,motion=!warmupReducedMotion.matches&&!document.hidden;const angle=warmupPhase.update({now,cadence,validUntil,sampleAt:connected&&motion&&now<=validUntil?telemetry.warmupCadenceAt:now,motion});const transform=`rotate(${angle.toFixed(5)} 161 126)`;if(warmupCrank.getAttribute('transform')!==transform)warmupCrank.setAttribute('transform',transform);$('warmupBike').dataset.pedaling=motion&&cadence>0?'true':'false';return cadence;}
 function warmupSelectedClimbs(){
  if(SIM_ROUTE)return real.climbs;
- if(WORLD_ROUTE){const itinerary=selectedWorldItinerary();if(!itinerary)return [];return itinerary.legs.flatMap(leg=>{const edge=worldRouteRuntimeGraph.segments.find(s=>s.id===leg.edgeId);if(!edge)return [];const direction=leg.reverse?'reverse':'forward';return [...(!leg.reverse&&edge.climb?[edge.climb]:[]),...getPienzaClimbs(edge,direction),...getConnectorClimbs(edge,direction)];});}
+ if(WORLD_ROUTE){const itinerary=selectedWorldItinerary();if(!itinerary)return [];const groups=itinerary.groupedClimbs??[],consumed=new Set(groups.flatMap(g=>g.consumedLegIndices));return [...groups,...itinerary.legs.flatMap((leg,i)=>{if(consumed.has(i))return [];const edge=worldRouteRuntimeGraph.segments.find(s=>s.id===leg.edgeId);if(!edge)return [];const direction=leg.reverse?'reverse':'forward';return [...(!leg.reverse&&edge.climb?[edge.climb]:[]),...getPienzaClimbs(edge,direction),...getConnectorClimbs(edge,direction)];})];}
  return WORLD_TUESDAY?WORLD_TUESDAY_DATA.climbs:[];
 }
 function renderWarmupCockpit(){
@@ -11529,7 +11530,8 @@ function renderTimeTrialDetail(route) {
   const finishLabel = route.personalGoals ? worldTranslate('Distance marker · {distance} km', { distance }) : worldTranslate(route.finishLabel);
   const personalGoal = route.personalGoals
     ? `<p class="time-trial-goal">${escapeTimeTrialHtml(worldTranslate('Target +{targetAscent} m · mapped route +{ascent} m ({difference} m difference).', { targetAscent: Math.round(route.personalGoals.ascentMeters), ascent: Math.round(route.ascentMeters), difference: Math.round(route.ascentMeters - route.personalGoals.ascentMeters) }))}</p>` : '';
-  $('timeTrialDetail').innerHTML = `<span class="world-step">${worldTranslate(route.category === 'flat' ? 'Flat' : route.category === 'hilly' ? 'Hilly' : 'Mountain')}</span><h3>${escapeTimeTrialHtml(worldTranslate(route.name))}</h3><div class="time-trial-endpoints"><span>${escapeTimeTrialHtml(worldTranslate('Start'))} · ${escapeTimeTrialHtml(worldTranslate(route.startLabel))}</span><i aria-hidden="true">→</i><span>${escapeTimeTrialHtml(worldTranslate('Finish'))} · ${escapeTimeTrialHtml(finishLabel)}</span></div><div class="time-trial-stats"><div><b>${escapeTimeTrialHtml(distance)} km</b><span>${escapeTimeTrialHtml(worldTranslate('Distance'))}</span></div><div><b>+${ascent} m</b><span>${escapeTimeTrialHtml(worldTranslate('Elevation gain'))}</span></div><div><b>${escapeTimeTrialHtml(terrain)}</b><span>${escapeTimeTrialHtml(worldTranslate('Terrain'))}</span></div><div><b>${escapeTimeTrialHtml(route.legs.length)}</b><span>${escapeTimeTrialHtml(worldTranslate('Connected road sections'))}</span></div></div>${personalGoal}<canvas id="timeTrialProfile" aria-label="${escapeTimeTrialHtml(worldTranslate('Elevation profile for {name}', { name: worldTranslate(route.name) }))}"></canvas><p class="time-trial-record">${record ? escapeTimeTrialHtml(worldTranslate('Personal best: {time} · {date}', { time: timeTrialFormatTime(record.timeSeconds), date: record.startedAt ? new Date(record.startedAt).toLocaleDateString(language) : '—' })) : escapeTimeTrialHtml(worldTranslate('No personal record yet. Complete and save this course to set one.'))}</p>`;
+  const groupedClimbSummary=(route.groupedClimbs??[]).map(c=>`<p class="time-trial-goal">${escapeTimeTrialHtml(c.name)} · ${escapeTimeTrialHtml(routeDistanceLabel(c.lengthMeters,language))} · +${Math.round(c.ascentMeters)} m${c.category!=null?' · Cat. '+c.category:''}</p>`).join('');
+  $('timeTrialDetail').innerHTML = `<span class="world-step">${worldTranslate(route.category === 'flat' ? 'Flat' : route.category === 'hilly' ? 'Hilly' : 'Mountain')}</span><h3>${escapeTimeTrialHtml(worldTranslate(route.name))}</h3><div class="time-trial-endpoints"><span>${escapeTimeTrialHtml(worldTranslate('Start'))} · ${escapeTimeTrialHtml(worldTranslate(route.startLabel))}</span><i aria-hidden="true">→</i><span>${escapeTimeTrialHtml(worldTranslate('Finish'))} · ${escapeTimeTrialHtml(finishLabel)}</span></div><div class="time-trial-stats"><div><b>${escapeTimeTrialHtml(distance)} km</b><span>${escapeTimeTrialHtml(worldTranslate('Distance'))}</span></div><div><b>+${ascent} m</b><span>${escapeTimeTrialHtml(worldTranslate('Elevation gain'))}</span></div><div><b>${escapeTimeTrialHtml(terrain)}</b><span>${escapeTimeTrialHtml(worldTranslate('Terrain'))}</span></div><div><b>${escapeTimeTrialHtml(route.legs.length)}</b><span>${escapeTimeTrialHtml(worldTranslate('Connected road sections'))}</span></div></div>${personalGoal}${groupedClimbSummary}<canvas id="timeTrialProfile" aria-label="${escapeTimeTrialHtml(worldTranslate('Elevation profile for {name}', { name: worldTranslate(route.name) }))}"></canvas><p class="time-trial-record">${record ? escapeTimeTrialHtml(worldTranslate('Personal best: {time} · {date}', { time: timeTrialFormatTime(record.timeSeconds), date: record.startedAt ? new Date(record.startedAt).toLocaleDateString(language) : '—' })) : escapeTimeTrialHtml(worldTranslate('No personal record yet. Complete and save this course to set one.'))}</p>`;
   $('selectTimeTrial').disabled = false;
   $('timeTrialDialogStatus').textContent = worldTranslate('Selected course details and personal record.');
   requestAnimationFrame(() => { if ($('timeTrialProfile')) drawTimeTrialProfile(route); });
@@ -14584,6 +14586,8 @@ const rideStravaUploads=createRideStravaUploads({
     turnButton.title = language === 'nl' ? 'Keer om en volg deze weg terug' : language === 'de' ? 'Kehre um und fahre auf dieser Straße zurück' : 'Turn around and follow this road back';
     turnButton.onclick = () => {
       const result = worldRouteRuntime.turnAround();
+      if(hillGateQA&&result.type==='turnaround-unavailable')return;
+      if(hillGateQA){hillGateClimbTracker?.reset();hillGateClimbLast=null;}
       worldRouteChoice.direction = result.direction;
       for (const texture of worldTourMarkTextures) { texture.rotation = result.direction === 'reverse' ? Math.PI : 0; texture.needsUpdate = true; }
       worldGraphClimbActive = null; worldGraphClimbLastCompleted = null;
@@ -15409,6 +15413,7 @@ let worldClimbActive = null, worldClimbLastCompleted = null, worldClimbCompleted
 const personalWorldClimbIds=new Set(['pienza-route','pienza-close','border-pienza-common-tail']);
 let pienzaTracker=null,pienzaAttemptRide=null,pienzaLastClimb=null,pienzaClimbRenderAt=0;
 let worldGraphClimbActive = null, worldGraphClimbLastCompleted = null, worldGraphClimbCount = 0;
+let hillGateClimbTracker=null,hillGateClimbActivity=null,hillGateClimbLast=null;
 function climbMetricWindow(active, activity, complete = false) {
   const clock = window.icsaElapsed?.() ?? activity.durationSeconds;
   const endedElapsed = Number.isFinite(clock) ? Math.max(active.startedElapsed,clock) : active.startedElapsed;
@@ -15533,9 +15538,15 @@ function updateWorldClimbDisplay(force = false) {
   if (WORLD_ROUTE) {
     if (!climbEventHud) return;
     const activity = window.icsaActivity;
-    if (!activity) { pienzaTracker?.reset();pienzaAttemptRide=null;pienzaLastClimb=null;worldGraphClimbActive = null; worldGraphClimbLastCompleted = null; climbEventHud.render(null); return; }
+    if (!activity) { hillGateClimbTracker?.reset();hillGateClimbActivity=null;hillGateClimbLast=null;pienzaTracker?.reset();pienzaAttemptRide=null;pienzaLastClimb=null;worldGraphClimbActive = null; worldGraphClimbLastCompleted = null; climbEventHud.render(null); return; }
     const state = worldRouteRuntime.getState();
     const currentSegment = worldRouteGraph.segments.find(item => item.id === state.segmentId);
+    if(hillGateClimbModule){
+      if(hillGateClimbActivity!==activity){hillGateClimbTracker=hillGateClimbModule.createHillGateClimbTracker(worldRouteGraph);hillGateClimbActivity=activity;hillGateClimbLast=null;}
+      const elapsed=window.icsaElapsed?.()??0,result=hillGateClimbTracker.tick(state,elapsed),now=performance.now();
+      if(result.finished){const a=result.finished,c=a.group.climb,stats=summarizeClimbTelemetry(telemetry.samples,a.startedElapsed,a.endedElapsed),rec={name:a.eligible?c.name:c.name+' · partial',id:c.id,direction:c.direction,category:`Cat. ${c.category}${c.categoryStatus==='provisional'?' · provisional':''}`,categoryLabel:'TOUR-STYLE',complete:!!a.eligible,totalDistanceMeters:c.lengthMeters,distanceMeters:c.lengthMeters,elapsedSeconds:Math.max(0,a.endedElapsed-a.startedElapsed),progress:1,expectedAscentMeters:c.ascentMeters,gainMeters:Math.max(0,a.group.sample(c.lengthMeters)-a.group.sample(a.startDistance)),lap:a.eligible?++worldGraphClimbCount:worldGraphClimbCount,...stats,sampleClock:'moving',startedElapsed:a.startedElapsed,endedElapsed:a.endedElapsed,...(a.eligible?{profileKey:c.profileKey,courseRevision:c.courseRevision}:{} )};if(a.eligible)(activity.climbResults ||= []).push(rec);hillGateClimbLast={data:rec,until:now+8500};}
+      if(result.handled||result.active||hillGateClimbLast?.until>now&&!currentSegment?.climb){worldGraphClimbActive=null;worldGraphClimbLastCompleted=null;if(!force&&!result.finished&&now-worldClimbRenderedAt<200)return;worldClimbRenderedAt=now;const a=result.active;if(a){const c=a.group.climb,stats=summarizeClimbTelemetry(telemetry.samples,a.startedElapsed,elapsed);climbEventHud.render({name:a.eligible?c.name:c.name+' · partial',category:`Cat. ${c.category} · provisional`,categoryLabel:'TOUR-STYLE',complete:false,totalDistanceMeters:c.lengthMeters,distanceMeters:a.distance,elapsedSeconds:Math.max(0,elapsed-a.startedElapsed),progress:a.distance/c.lengthMeters,expectedAscentMeters:c.ascentMeters,gainMeters:Math.max(0,a.group.sample(a.distance)-a.group.sample(a.startDistance)),...stats},worldClimbKilometerMarker(c,a.group.segment,a.distance));}else climbEventHud.render(hillGateClimbLast?.until>now?hillGateClimbLast.data:null);return;}
+    }
     if(personalWorldClimbIds.has(state.segmentId)){
       if(!pienzaTracker||pienzaAttemptRide!==activity){
         const pienzaSegments=worldRouteGraph.segments.filter(item=>personalWorldClimbIds.has(item.id));

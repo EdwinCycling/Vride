@@ -124,7 +124,10 @@ export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfil
  let ascentMeters=0,previous=elevationAt(0);
  for(let progress=25;progress<distanceMeters;progress+=25){const current=elevationAt(progress);ascentMeters+=Math.max(0,current-previous);previous=current;}
  ascentMeters+=Math.max(0,elevationAt(distanceMeters)-previous);
- return {...circuit,legs,...(includeProfileLegs?{profileLegs:runtimeLegs}:{}),distanceMeters,ascentMeters,finishNodeId:node,closed:node===circuit.start};
+ const groupedClimbs=hillGateRouteClimbs(graph,legs);
+ return {...circuit,legs,...(includeProfileLegs?{profileLegs:runtimeLegs}:{}),...(groupedClimbs.length?{groupedClimbs}:{}),distanceMeters,ascentMeters,finishNodeId:node,closed:node===circuit.start};
 }
 import {swiftRaceDefault} from './swift-street-layout.mjs?v=1';
 import {migrateHillGateCircuit} from './hill-gate-roundabout.mjs?v=1';
+
+import {hillGateRouteClimbs} from './hill-gate-climb-group.mjs?v=1';
