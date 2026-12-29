@@ -2,7 +2,14 @@ import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
 import {expeditionForest} from './expedition-forest.mjs?v=2';
 import {expeditionForkClear} from './expedition-floor.mjs?v=2';
 // Procedural Norwegian winter scenery, in metres along a 10 km loop.
-export function createFjord(T,group,sample,renderer,accessSample=()=>null) {
+// Lower only the final two cliff rows; cliff crest, footprint and clear-road
+// topology remain unchanged. The last row is buried in conservative terrain.
+export function fjordRimY(y,x,z,groundFoot,weight,reference=y){
+  if(!groundFoot||weight<=0)return y;
+  const foot=groundFoot(x,z);
+  return Number.isFinite(foot)?y+Math.min(0,foot-reference)*weight:y;
+}
+export function createFjord(T,group,sample,renderer,accessSample=()=>null,groundAt,groundFoot) {
   const root=new T.Group();root.name='Norwegian fjord';group.add(root);
   const length=10000, V=(x,y,z)=>new T.Vector3(x,y,z), C=c=>new T.Color(c);
   const wrap=s=>((s%length)+length)%length;
@@ -51,7 +58,8 @@ export function createFjord(T,group,sample,renderer,accessSample=()=>null) {
         const d=offsets[j]+jitter*(j>0?1:0),x=p.x-p.tz*side*d,z=p.z+p.tx*side*d;
         const clear=clearance(x,z),guard=smooth(7,18,clear)*(fork?smooth(14,22,Math.hypot(x-fork.x,z-fork.z)):1);
         const h=height*levels[j]*guard*(1+.075*Math.sin(233*a+j*1.7));
-        pos.push(x,p.y-.19+h,z);
+        const y=p.y-.19+h;
+        pos.push(x,fjordRimY(y,x,z,groundFoot,j===n-1?1:j===n-2?.5:0,p.y-.19),z);
         const rocky=j>=3&&j<=7&&levels[j]<.78;
         const isSnow=!rocky||Math.sin(107*a+j*1.7)>.70&&j>=5;
         const palette=isSnow?snow:rock;
