@@ -2329,6 +2329,7 @@ import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN, ride
 import {scenicTerrainHeight,scenicWaterAreas,scenicElevatedRoadIds} from './assets/scenic-loop-world.mjs?v=4';
 import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=8';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
+import {createWorldDetailVisibility} from './assets/world-detail-visibility.mjs?v=1';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
 import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCreekMask,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=13';
@@ -5904,9 +5905,12 @@ if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
 // A bounded detail patch follows the rider. Work is spread over event-loop turns;
 // the base terrain remains visible until the next patch is complete.
 let updateWorldTerrainDetail = () => {};
+let setWorldTerrainDetailSuppressed = () => {};
 if (WORLD_ROUTE) {
   const cfg=worldTerrainPatchConfig(), side=cfg.subdivisions+1;
   let detailMesh=null, detailCenter=null, building=false, requestedCenter=null, lastRequest=0;
+  const detailVisibility=createWorldDetailVisibility(worldTerrainCut.value,cfg.halfSize-16,cfg.updateDistance);
+  setWorldTerrainDetailSuppressed=value=>detailVisibility.setSuppressed(value,detailMesh);
   const oldMix=tGeo.attributes.aMix.array, oldShade=tGeo.attributes.aShade.array, oldNormals=tGeo.attributes.normal.array;
   function captureBase(center) {
     const minX=Math.max(0,Math.floor((center.x-cfg.halfSize+TS/2)/TC)-2), maxX=Math.min(TG,Math.ceil((center.x+cfg.halfSize+TS/2)/TC)+2);
@@ -5921,6 +5925,7 @@ if (WORLD_ROUTE) {
     return base;
   }
   async function buildPatch(center) {
+    const ticket=detailVisibility.ticket();
     const base=captureBase(center), margin=cfg.halfSize+48;
     const roads=[];
     const minX=Math.floor((center.x-margin)/CELL),maxX=Math.floor((center.x+margin)/CELL);
@@ -5936,12 +5941,13 @@ if (WORLD_ROUTE) {
       try { data=await worldWorkerRequest('patch',payload); }
       catch { data=buildTerrainPatch(payload); }
     } else { await new Promise(resolve=>setTimeout(resolve,0)); data=buildTerrainPatch(payload); }
+    if(!detailVisibility.canCommit(ticket))return;
     const geometry=new THREE.BufferGeometry(); geometry.setAttribute('position',new THREE.BufferAttribute(data.positions,3)); geometry.setAttribute('uv',new THREE.BufferAttribute(data.uv,2));
     geometry.setAttribute('color',new THREE.BufferAttribute(data.colors,3)); geometry.setAttribute('aMix',new THREE.BufferAttribute(data.mix,2)); geometry.setAttribute('aShade',new THREE.BufferAttribute(data.shade,1));
     geometry.setIndex(new THREE.BufferAttribute(data.indices,1)); geometry.setAttribute('normal',new THREE.BufferAttribute(data.normals,3));
     if(detailMesh) {const previous=detailMesh.geometry;detailMesh.geometry=geometry;previous.dispose();}
-    else {detailMesh=new THREE.Mesh(geometry,terrainMat);detailMesh.receiveShadow=true;detailMesh.castShadow=true;detailMesh.frustumCulled=false;scene.add(detailMesh);}
-    detailMesh.visible=true;worldTerrainCut.value.set(center.x,center.z,cfg.halfSize-16);
+    else {detailMesh=new THREE.Mesh(geometry,terrainMat);detailMesh.name='WORLD terrain detail patch';detailMesh.receiveShadow=true;detailMesh.castShadow=true;detailMesh.frustumCulled=false;scene.add(detailMesh);}
+    detailVisibility.show(detailMesh,center);
     detailCenter=center;
     st0.terrainDetail = { vertices: data.positions.length/3, spacing: cfg.spacing, completed: (st0.terrainDetail?.completed || 0) + 1, worker:!!worldTerrainWorker };
     if (testTrainerEnabled) { document.documentElement.dataset.terrainDetailBuilds=String(st0.terrainDetail.completed);document.documentElement.dataset.terrainWorker=String(!!worldTerrainWorker); }
@@ -5949,7 +5955,7 @@ if (WORLD_ROUTE) {
   updateWorldTerrainDetail = (x,z) => {
     if(!Number.isFinite(x)||!Number.isFinite(z)) return;
     if(tuesdaySpiralTerrain&&x>=tuesdaySpiralTerrain.ox-cfg.halfSize&&x<=tuesdaySpiralTerrain.ox+tuesdaySpiralTerrain.size+cfg.halfSize&&z>=tuesdaySpiralTerrain.oz-cfg.halfSize&&z<=tuesdaySpiralTerrain.oz+tuesdaySpiralTerrain.size+cfg.halfSize||nativeValleyTerrain&&nativeValleyContains(x,z,cfg.halfSize+150)||nativeLeckTerrain&&nativeLeckContains(x,z,cfg.halfSize+150)||flandersCorridorTerrain?.near(x,z,cfg.halfSize)||coastalReliefTerrain&&x>=coastalReliefTerrain.hole.x0-cfg.halfSize&&x<=coastalReliefTerrain.hole.x1+cfg.halfSize&&z>=coastalReliefTerrain.hole.z0-cfg.halfSize&&z<=coastalReliefTerrain.hole.z1+cfg.halfSize){if(detailMesh)detailMesh.visible=false;worldTerrainCut.value.z=0;detailCenter=null;return;}
-    if(detailMesh&&detailCenter)detailMesh.visible=true;
+    if(!detailVisibility.update(detailMesh,detailCenter,x,z))return;
     const now=performance.now();
     if(detailCenter && Math.hypot(x-detailCenter.x,z-detailCenter.z)<cfg.updateDistance) return;
     requestedCenter={x:Math.round(x/cfg.snap)*cfg.snap,z:Math.round(z/cfg.snap)*cfg.snap};
@@ -8871,6 +8877,7 @@ function stepWeather(dt,elapsed) {
   if(updateExpedition){
     insideReef=updateExpedition(ref,uTime.value,settings.graphicsDetail);
     terrain.visible=!insideReef;
+    setWorldTerrainDetailSuppressed(insideReef);
     if(worldOcean)worldOcean.visible=!insideReef;
   }
   const reefAmount=ref?.id==='coral-passage'?reefExposure(ref.ratio*10000):0;
