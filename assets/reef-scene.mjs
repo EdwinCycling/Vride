@@ -1,6 +1,14 @@
 // A moving, world-space section of the reef. All geometry is shared and bounded.
 const START=850,END=9100,STEP=6,ROWS=76;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+// Only the distant synthetic shell softens for an immersed observer. The real
+// sea level and dry/portal waterline remain unchanged; no new geometry.
+export function reefHorizonCoverage(depth,observerDepth,distance){
+ const native=smooth(-.2,.8,depth),wide=clamp(observerDepth*.55+distance*.025,3,14),immersed=smooth(.6,3,observerDepth);
+ return native+(smooth(-wide,wide,depth)-native)*immersed;
+}
+
 function random(seed){let n=seed|0;return ()=>((n=(Math.imul(n,1664525)+1013904223)|0)>>>0)/4294967296;}
 function hash(n){n=Math.imul(n^(n>>>16),0x45d9f3b);return (n^(n>>>16))>>>0;}
 export function createReef(T,group,sample){
@@ -15,7 +23,7 @@ export function createReef(T,group,sample){
   'vec3 c=mix(vec3(.006,.045,.080),vec3(.012,.19,.25),top*.68+bands*.12);'+
   'float rays=pow(max(0.,sin(wp.x*.19+wp.z*.12+sin(wp.z*.06)*2.+uTime*.08)),12.);'+
   'c+=vec3(.008,.045,.055)*rays*top; c=mix(c,vec3(.008,.072,.105),smoothstep(70.,240.,d));'+
-  'float entry=smoothstep(740.,900.,station)*(1.-smoothstep(9080.,9210.,station)); float submerged=1.-smoothstep(uSurface-.8,uSurface+.2,wp.y); gl_FragColor=vec4(c,.98*entry*submerged);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+  'float entry=smoothstep(740.,900.,station)*(1.-smoothstep(9080.,9210.,station)); float depth=uSurface-wp.y,observerDepth=uSurface-cameraPosition.y; float native=smoothstep(-.2,.8,depth),wide=clamp(observerDepth*.55+d*.025,3.,14.); float submerged=mix(native,smoothstep(-wide,wide,depth),smoothstep(.6,3.,observerDepth)); gl_FragColor=vec4(c,.98*entry*submerged);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
  const waterNoise=`
   float waterHash(vec2 p){
    vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
@@ -28,12 +36,12 @@ export function createReef(T,group,sample){
  `;
  const sandMap=new T.TextureLoader().load(new URL('./gravel_ground_01_diff_1k.jpg',import.meta.url).href);
  sandMap.wrapS=sandMap.wrapT=T.RepeatWrapping;sandMap.colorSpace=T.SRGBColorSpace;sandMap.anisotropy=4;
- const sand=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{uTime:clock,uSand:{value:sandMap}},vertexShader:`
+ const sand=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{uTime:clock,uSand:{value:sandMap},uSurface:{value:surfaceLevel}},vertexShader:`
   varying vec3 wp; varying vec3 norm;
   void main(){vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;norm=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}
  `,fragmentShader:`
   ${waterNoise}
-  uniform float uTime; uniform sampler2D uSand; varying vec3 wp; varying vec3 norm;
+  uniform float uTime; uniform float uSurface; uniform sampler2D uSand; varying vec3 wp; varying vec3 norm;
   void main(){
    vec2 q=wp.xz*1.25;
    q+=vec2(waterN(q*.63+uTime*.04),waterN(q*.71-uTime*.035))*2.8;
@@ -42,10 +50,11 @@ export function createReef(T,group,sample){
    float d=length(wp-cameraPosition),grain=1.-smoothstep(12.,65.,d);
    vec3 tex=texture2D(uSand,wp.xz*.19).rgb;
    float ripple=.5+.5*sin(wp.x*3.1+wp.z*.48+sin(wp.z*.73)*1.6);
-   vec3 c=mix(vec3(.18,.16,.105),vec3(.31,.28,.19),.5+.25*sin(wp.x*.48+wp.z*.29));
+   float sediment=.68*waterN(wp.xz*.055)+.32*waterN(wp.xz*.17);
+   vec3 c=mix(vec3(.16,.15,.115),vec3(.33,.29,.20),sediment);
    c*=.77+.20*abs(norm.y)+.08*ripple*grain;
    c*=mix(vec3(1.),clamp(tex*2.7+vec3(.3),vec3(.6),vec3(1.6)),grain*.8);
-   c+=vec3(.035,.105,.095)*ca;
+   c+=vec3(.035,.105,.095)*ca*exp(-max(0.,uSurface-wp.y)*.020);
    c=mix(c,vec3(.008,.072,.105),smoothstep(55.,220.,d));
    gl_FragColor=vec4(c,1.);
    #include <tonemapping_fragment>
@@ -216,7 +225,25 @@ export function createReef(T,group,sample){
   branch(coralB,[x,y,z],[x*.88,y+.38,z*.88],.06,0xf5ae78);
   coralB.add(small,x*.88,y+.38,z*.88,.09,.11,.09,0xffcb8d);
  }
- const coral=inst(coralB.finish(),fishMat,240,'Branching corals');
+ // Distinct original colony silhouettes: branching, rounded encrusting heads,
+ // and planar sea fans. They share the original total placement budget.
+ const moundB=builder();
+ moundB.add(sphere,0,.24,0,.68,.37,.62,0xa9a477);
+ for(let i=0;i<9;i++){
+  const a=i*2.39996,r=.16+.045*i,y=.38+.19*Math.cos(i*1.6);
+  moundB.add(sphere,Math.cos(a)*r,y,Math.sin(a)*r,.28+.03*(i%3),.25+.04*(i%2),.27, i%3===0?0xc6b68b:i%3===1?0x928e69:0xa9a075);
+ }
+ const fanB=builder();branch(fanB,[0,0,0],[0,.66,0],.07,0x985e57);
+ for(let i=-3;i<=3;i++){
+  const x=i*.22,y=.90+.46*(1-Math.abs(i)/4),z=.045*Math.sin(i);
+  branch(fanB,[0,.36,0],[x,y,z],.037,0xbe7970);
+  for(let j=1;j<=3;j++){
+   const f=.28+j*.18,xx=x*f,yy=.36+(y-.36)*f;
+   branch(fanB,[xx,yy,z*f],[xx-.12,yy+.27,z*f],.022,0xd39883);
+   branch(fanB,[xx,yy,z*f],[xx+.12,yy+.24,z*f],.022,0xd39883);
+  }
+ }
+ const corals=[inst(coralB.finish(),fishMat,128,'Branching corals'),inst(moundB.finish(),fishMat,128,'Mound corals'),inst(fanB.finish(),fishMat,128,'Sea fans')];
  const rockMat=new T.MeshStandardMaterial({color:0x8c8975,map:sandMap,roughness:1});
  const rockGeo=new T.SphereGeometry(1,13,9),rp=rockGeo.attributes.position;
  for(let i=0;i<rp.count;i++){
@@ -341,8 +368,26 @@ export function createReef(T,group,sample){
   }
  }
  function setCount(mesh,n){mesh.count=n;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
+ // Exact triangle contact for the moving floor, rather than evaluating the
+ // analytic profile between its coarse 6 m rows. Search only neighbouring cells.
+ function groundAt(st,off,x,z,expected){
+  const cols=floor.cols,a=floor.p,near=frames.reduce((best,f,i)=>Math.abs(f.s-st)<Math.abs(frames[best].s-st)?i:best,0),col=Math.floor((off/56+1)*cols/2);
+  let best=null,delta=Infinity;
+  function tri(i,j,k){
+   const ax=a.getX(i),az=a.getZ(i),bx=a.getX(j),bz=a.getZ(j),cx=a.getX(k),cz=a.getZ(k),det=(bx-ax)*(cz-az)-(bz-az)*(cx-ax);
+   if(Math.abs(det)<1e-8)return;
+   const b=((x-ax)*(cz-az)-(z-az)*(cx-ax))/det,c=((bx-ax)*(z-az)-(bz-az)*(x-ax))/det;
+   if(b<-.00001||c<-.00001||b+c>1.00001)return;
+   const y=a.getY(i)+(a.getY(j)-a.getY(i))*b+(a.getY(k)-a.getY(i))*c;
+   if(Math.abs(y-expected)<delta){delta=Math.abs(y-expected);best=y;}
+  }
+  for(let i=Math.max(0,near-2);i<Math.min(ROWS-1,near+3);i++)for(let j=Math.max(0,col-2);j<Math.min(cols,col+3);j++){
+   const u=i*(cols+1)+j,v=u+cols+1;tri(u,v,u+1);tri(v,v+1,u+1);
+  }
+  return best;
+ }
  function structures(s,detail){
-  let nr=0,nc=0,nk=0,nrock=0;
+  let nr=0,nk=0,nrock=0;const nc=[0,0,0];
   const start=START+Math.max(0,Math.floor((s-155-START)/18))*18,end=Math.min(END,s+240);
   for(let st=start;st<=end&&nr<40;st+=18){
    const a=section(st),yaw=Math.atan2(a.tx,a.tz),p=point(a,0,2.85);
@@ -357,11 +402,13 @@ export function createReef(T,group,sample){
   for(let cell=Math.floor((s-175)/stride);cell<=Math.ceil((s+240)/stride);cell++){
    const st=cell*stride;if(st<START-25||st>END+25)continue;
    const r=random(hash(cell+2879)),a=section(st),side=r()<.5?-1:1,off=side*(11+r()*37),y=floorY(st,off),p=point(a,off,y),yaw=r()*6.283;
+   const ground=groundAt(st,off,p[0],p[2],p[1]);if(ground===null)continue;p[1]=ground;
    if(nrock<240){put(rocks,nrock++,...p,yaw,1+r()*2.2,.35+r()*1.25,1+r()*2.2);}
-   if(nc<240&&r()<.72){const q=point(a,off,y+.12);put(coral,nc++,...q,yaw,.65+r()*1.1,.7+r()*1.25,.65+r(),0,0,[0xffffff,0xf4c6a9,0xc7d7a1][Math.floor(r()*3)]);}
-   if(nk<180&&r()<.68){const q=point(a,off,y);put(kelp,nk++,...q,yaw,.75+r()*.65,.8+r()*1.0,.75+r()*.65);}
+   const form=hash(cell+1938)%3;
+   if(nc[form]<128&&nc[0]+nc[1]+nc[2]<240&&r()<.72){const q=[p[0],p[1]-.02,p[2]];put(corals[form],nc[form]++,...q,yaw,.65+r()*1.1,.7+r()*1.25,.65+r(),0,0,[0xffffff,0xf4c6a9,0xc7d7a1][Math.floor(r()*3)]);}
+   if(nk<180&&r()<.68){put(kelp,nk++,...p,yaw,.75+r()*.65,.8+r()*1.0,.75+r()*.65);}
   }
-  setCount(ribs,nr);setCount(strips,nr);setCount(rocks,nrock);setCount(coral,nc);setCount(kelp,nk);
+  setCount(ribs,nr);setCount(strips,nr);setCount(rocks,nrock);corals.forEach((m,i)=>setCount(m,nc[i]));setCount(kelp,nk);
  }
  function life(s,t,detail){
   let nf=0,ns=0,nt=0,nb=0;
