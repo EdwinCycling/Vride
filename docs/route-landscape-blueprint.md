@@ -1,5 +1,22 @@
 # Vride blauwdruk voor echte routes en landschappen
 
+## Startlijst voor een nieuwe route
+
+Gebruik deze volgorde bij een volgende berg, kust of stad. De hoofdstukken hieronder bevatten de uitwerking.
+
+| Stap | Leg vast of lever op |
+| --- | --- |
+| 1. Gebied kiezen | Routenaam, land, regio, start en finish, gewenste rijrichtingen, klimmen en combinaties. Maak een kaart van de wegcorridor en zichtsectoren. |
+| 2. Bronnen toetsen | Beschikbare hoogte-, weg-, gebouw-, landgebruik- en beelddata met URL, licentie, datum, resolutie, hoogtereferentie en dekking. Markeer ontbrekende gegevens. |
+| 3. Hoogte ophalen | Maak een tegelplan en download hervatbaar in kleine batches. Controleer hashes, projectie, dekking en tegelranden. Bewaar gemeten en afgevlakt rijprofiel apart. |
+| 4. Wegen bouwen | Maak gerichte wegdelen en knooppunten, controleer bochten, kruisingen, hellingen en toegangsregels. Bereken klimcategorieën uit het rijprofiel. |
+| 5. Landschap bouwen | Gebruik terrein, orthofoto's en passende Vride-modellen voor flora en fauna. Controleer gevels, herkenningspunten, rotsen en de horizon. Label schattingen. |
+| 6. Vride aansluiten | Koppel routebibliotheek, landfilter, klimdetails en wereldgraaf via stabiele route-ID’s. Controleer aansluitingen en rijrichtingen. Markeer ontworpen verbindingen. |
+| 7. Controleren | Test beide richtingen, lussen, trainer, wind en bochten. Leg beelden van bos, splitsing, bebouwing, open terrein en finish vast. Meet laadtijd en prestaties. |
+| 8. Vrijgeven | Controleer bronrechten, publieke build, manifest en ontbrekende tegels. Leg beeldscore, beperkingen, tests, commit en versie vast. Integreer op de actuele `main` volgens de afspraken in `AGENTS.md`. |
+
+De scripts in `tools/ventoux` en de bestanden in `assets/ventoux-study` zijn voorbeelden voor die regio. Controleer bij een nieuwe route de invoer, projectie, bronnen en uitvoerpaden en pas de scripts waar nodig aan. De [Ventoux-studie](ventoux-study.md) bevat de concrete opdrachten. Een nieuwe regio is nog geen automatische eenstapsimport.
+
 ## Tegels afzonderlijk laden
 
 Gebruik voor grote vegetatiebestanden een kleine index en laad alleen de
@@ -28,14 +45,9 @@ onderdelen uit foto of meetgegevens komen en welke zijn geïnterpreteerd.
 
 ## Doel
 
-De Ventoux-uitwerking is een proef op de afzonderlijke
-[`feature/ventoux-lidar-candidate-20261228`](https://github.com/EdwinCycling/Vride/tree/feature/ventoux-lidar-candidate-20261228).
-De technische tests slagen. De voorlopige beeldbeoordeling is 6/10, onder de
-afgesproken vrijgavegrens van 7. Zie de [studie](ventoux-study.md) voor de
-waarnemingen en de resterende verbeteringen. De routecode wordt pas na een
-nieuwe beeldcontrole geïntegreerd.
+Deze werkwijze geldt voor nieuwe bergen, kustwegen, steden en gecombineerde routes. Mont Ventoux is de eerste uitgewerkte toepassing en staat sinds versie `1.20261229.10` op `main`. Zie de [studie](ventoux-study.md) voor de bronnen, controles en resterende beperkingen. De beeldscore 9/10 vraagt nog beoordeling tijdens een volledige rit op de eigen hardware.
 
-Deze werkwijze geldt voor nieuwe bergen, kustwegen, steden en gecombineerde routes. Mont Ventoux is de eerste uitgewerkte toepassing. De gewenste beleving is een herkenbare, vloeiende 3D-rit met het detailniveau dat Edwin aan Panoroad ontleent. De vrijgavegrens van 7 is een menselijke beeldbeoordeling met technische controles. Het streefbeeld is 10. De referentie is [Panoroad](https://bikecontrol.app/blog/bikecontrol-8-4-panoroad-own-terrain/). Gebruik geen beschermde modellen, texturen of beelden van die toepassing.
+De gewenste beleving is een herkenbare, vloeiende 3D-rit met het detailniveau dat Edwin aan Panoroad ontleent. De vrijgavegrens van 7 is een menselijke beeldbeoordeling met technische controles. Het streefbeeld is 10. De referentie is [Panoroad](https://bikecontrol.app/blog/bikecontrol-8-4-panoroad-own-terrain/). Gebruik geen beschermde modellen, texturen of beelden van die toepassing.
 
 ## 1. Gebied en selectie
 
