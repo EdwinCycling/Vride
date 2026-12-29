@@ -1,14 +1,10 @@
 // Metres, Y up. Rider approaches from +Z. Position each group on the local road tangent.
 import {loadSpectators,makeSpectator} from '../spectator-studio.mjs';
 
-export const raceBrands=[
-  {text:'CANYON',color:'#15181d',ink:'#ffffff'},
-  {text:'TREK',color:'#c81827',ink:'#ffffff'},
-  {text:'BIANCHI',color:'#72ddd3',ink:'#102027'},
-  {text:'SPECIALIZED',color:'#fafafa',ink:'#d51226'}
-];
+import {raceBrands} from './race-sponsors.mjs';
+export {raceBrands};
 
-export function createRaceKit(T){
+export function createRaceKit(T,atlas=null){
   const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,12);
   const plane=new T.PlaneGeometry(),up=new T.Vector3(0,1,0);
   const shapes=new Set([box,tube,plane]),materials=new Map(),parts=new Set();
@@ -19,8 +15,8 @@ export function createRaceKit(T){
     }));
     return materials.get(color);
   }
-  function print({text,color,ink},style,ratio){
-    const key=JSON.stringify([text,color,ink,style,ratio]);
+  function print({text,color,ink,id,sub,accent},style,ratio){
+    const key=JSON.stringify([text,color,ink,id,sub,accent,style,ratio]);
     if(materials.has(key))return materials.get(key);
     const canvas=document.createElement('canvas');
     const w=canvas.width=style==='gate'?2048:1024,h=canvas.height=Math.round(w/ratio);
@@ -45,7 +41,20 @@ export function createRaceKit(T){
     }
     c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle';
     c.font='italic 1000 '+Math.round(h*(style==='gate'?.94:style==='distance'?.49:.72))+'px Arial, sans-serif';
-    c.fillText(text,w/2,h*.54,w*(style==='gate'?.57:.87));
+    if(accent){
+      const logo=atlas&&Number.isInteger(id)&&id>=0&&id<33;
+      const size=h*.84, start=logo?size+.065*w:.03*w;
+      c.fillStyle=accent;c.fillRect(0,.935*h,w,.065*h);
+      if(logo)c.drawImage(atlas,id%6*180,Math.floor(id/6)*180,180,180,.03*w,.045*h,size,size);
+      c.fillStyle=ink;
+      const center=(start+w*.96)/2, space=w*.96-start;
+      c.font='italic 900 '+Math.round(h*(sub?.39:.54))+'px Arial';
+      c.fillText(text,center,h*(sub?.36:.51),space);
+      if(sub){
+        c.font='bold '+Math.round(h*.235)+'px Arial';
+        c.fillText(sub.toUpperCase(),center,h*.72,space);
+      }
+    }else c.fillText(text,w/2,h*.54,w*(style==='gate'?.57:.87));
     if(style==='board'){
       for(const x of [18,w-18])for(const y of [16,h-16]){
         c.fillStyle='#b9baba';c.beginPath();c.arc(x,y,6,0,Math.PI*2);c.fill();
@@ -213,7 +222,7 @@ export function createRaceKit(T){
     });
   }
 
-  function feather({text='vRide',color='#e21d34',ink='#ffffff',phase=0}={}){
+  function feather({text='vRide',color='#e21d34',ink='#ffffff',phase=0,id,sub,accent}={}){
     const panels=[];
     const flag=build('Sponsor feather',(block,rod,put)=>{
       block(black,[0,.06,0],[.62,.12,.58]);
@@ -223,7 +232,7 @@ export function createRaceKit(T){
       for(const side of [-1,1]){
         const g=skin(28,6,point,side>0);
         panels.push({g,side});
-        put(g,print({text,color,ink},'pillar',4.2),[0,0,0],[1,1,1]);
+        put(g,print({text,color,ink,id,sub,accent},'pillar',4.2),[0,0,0],[1,1,1]);
       }
     });
     flag.userData.update=(seconds,wind=1)=>{

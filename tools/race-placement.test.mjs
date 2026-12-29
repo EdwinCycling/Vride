@@ -25,3 +25,30 @@ test('one-sided fallback also requires positive evidence',()=>{
   for(const change of [{visible:false},{grounded:false},{clear:false},{relief:.2},{freeWidth:NaN}])
     assert.equal(checkRaceSite('distanceBoard',{...m,1:{...good,...change}}).ok,false);
 });
+
+import {raceBrands,raceTeams,summitBrands,raceCampaign} from '../assets/landscape-objects/race-sponsors.mjs';
+test('2026 fields, identities and bike assignments',()=>{
+ assert.equal(new Set(raceBrands.map(b=>b.text)).size,18);
+ assert.deepEqual([...raceTeams,...summitBrands].map(t=>t.id),Array.from({length:33},(_,i)=>i));
+ for(const [division,count] of [['M',18],['W',14]]){
+   const teams=raceTeams.filter(t=>t.division.includes(division));
+   assert.equal(teams.length,count);
+   for(const [index,team] of teams.entries()){
+     const right=raceCampaign({division,index}),left=raceCampaign({division,index:index+count,side:-1});
+     assert.deepEqual(right.brands,[team,team,null,team.bike]);
+     assert.deepEqual(left.brands,[team,null,team.bike,team.bike]);
+     assert.equal(left.flag,team.bike);
+   }
+ }
+ assert.deepEqual(raceTeams.map(t=>raceBrands.indexOf(t.bike)),[0,2,4,5,6,7,1,8,0,9,3,3,10,11,12,13,14,15,3,0,5,3,0,16,17,3,13]);
+});
+test('one summit partner per climb and alcohol-free option',()=>{
+ for(let index=0;index<10;index++){
+   const opts={zone:'summit',index};
+   assert.equal(raceCampaign(opts).flag.text,'Red Bull');
+   assert.equal(raceCampaign({...opts,side:-1}).flag,summitBrands[1+index%5]);
+   assert.equal(raceCampaign({...opts,side:-1,alcohol:false}).flag.text,'Heineken 0.0');
+ }
+ for(const bad of [{side:0},{division:'X'},{index:-1},{zone:'other'}])
+   assert.throws(()=>raceCampaign(bad),RangeError);
+});
