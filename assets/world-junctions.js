@@ -200,12 +200,14 @@ export function createJunctionDeckClipper(hub){
 // arcs merge into the annulus, not into duplicate asphalt. Five graded tails
 // only contribute their first flat seam rows. Spatial buckets keep native
 // rider contact queries local even though the entire ring has one owner.
-export function mergeHillRoundaboutPavement(layouts,existing){
+export function mergeHillRoundaboutPavement(layouts,existing){return mergePhysicalRoundaboutPavement(layouts,existing,{roleKey:'hillRoundaboutPhysical',count:25,level:100,name:'Hill Gate'});}
+export function mergePineTrailheadPavement(layouts,existing){return mergePhysicalRoundaboutPavement(layouts,existing,{roleKey:'pineRoundaboutPhysical',count:20,level:30.8,name:'Pine Hollow'});}
+export function mergePhysicalRoundaboutPavement(layouts,existing,{roleKey,count,level,name}){
   const roles=['ring','entry','exit','tail'];
-  const selected=[...layouts.values()].filter(l=>roles.includes(l.segment.hillRoundaboutPhysical)).sort((a,b)=>roles.indexOf(a.segment.hillRoundaboutPhysical)-roles.indexOf(b.segment.hillRoundaboutPhysical)||a.segment.id.localeCompare(b.segment.id));
+  const selected=[...layouts.values()].filter(l=>roles.includes(l.segment[roleKey])).sort((a,b)=>roles.indexOf(a.segment[roleKey])-roles.indexOf(b.segment[roleKey])||a.segment.id.localeCompare(b.segment.id));
   if(!selected.length)return existing;
-  if(selected.length!==25)throw Error('Incomplete Hill Gate roundabout pavement');
-  const plane=Math.fround(100.12),cell=4,bins=new Map(),entries=[];
+  if(selected.length!==count)throw Error('Incomplete '+name+' roundabout pavement');
+  const plane=Math.fround(level+.12),cell=4,bins=new Map(),entries=[];
   const keys=b=>{const out=[];for(let x=Math.floor(b[0]/cell);x<=Math.floor(b[2]/cell);x++)for(let z=Math.floor(b[1]/cell);z<=Math.floor(b[3]/cell);z++)out.push(x+':'+z);return out;};
   const query=b=>[...new Set(keys(b).flatMap(k=>bins.get(k)??[]))].map(i=>entries[i]).filter(e=>overlap(e.b,b));
   const own=(poly,order)=>{const p=normalize(poly),b=bounds(p),i=entries.length;entries.push({p,b,order});for(const k of keys(b)){if(!bins.has(k))bins.set(k,[]);bins.get(k).push(i);}};
@@ -213,7 +215,7 @@ export function mergeHillRoundaboutPavement(layouts,existing){
   const clip=(tri,order)=>{if(!planar(tri))return[tri];let parts=[tri];for(const e of query(bounds(tri))){if(e.order>=order)continue;parts=parts.flatMap(p=>subtract(p,e.p));if(!parts.length)break;}return parts;};
   const height=(x,z)=>{const p=[x,0,z];for(const i of bins.get(Math.floor(x/cell)+':'+Math.floor(z/cell))??[]){const e=entries[i];if(x>=e.b[0]-SIDE_EPS&&x<=e.b[2]+SIDE_EPS&&z>=e.b[1]-SIDE_EPS&&z<=e.b[3]+SIDE_EPS&&contains(e.p,p))return plane;}return undefined;};
   for(const [order,l] of selected.entries()){
-    const old=existing.get(l.segment.id),role=l.segment.hillRoundaboutPhysical,near=ratio=>role!=='tail'||ratio*l.mapLength<=.35+.3;
+    const old=existing.get(l.segment.id),role=l.segment[roleKey],near=ratio=>role!=='tail'||ratio*l.mapLength<=.35+.3;
     for(const run of l.chunks.flatMap(c=>c.runs)){
       const step=(run.to-run.from)/run.steps;for(let i=1;i<=run.steps;i++){
         const r=run.from+step*i;if(!near(r))continue;const a=l.row(r-step),b=l.row(r);
