@@ -14,6 +14,17 @@ export function reefHorizonCoverage(depth,observerDepth,distance){
 export function reefCapCoverage(depth,station,radius){
  return (1-smooth(.72,1,radius))*smooth(740,900,station)*(1-smooth(9080,9210,station))*smooth(-.2,.8,depth);
 }
+// A water plane cannot pass through the sealed glass tube or concrete portal
+// opening. Dimensions are the existing rendered tube and portalRoof interiors.
+export function reefBoreWaterOutside(station,lateral,heightFromCenter){
+ const ellipse=(rx,ry)=>smooth(.96,1.04,(lateral/rx)**2+(heightFromCenter/ry)**2);
+ let outside=station>=850&&station<=9100?ellipse(6.35,5.55):1;
+ if((station>=830&&station<=875)||(station>=9075&&station<=9120)){
+  const t=station<=875?(station-830)/45:(9120-station)/45,e=t*t*(3-2*t),rx=8.27+(6.43-8.27)*e,ry=6.75+(5.65-6.75)*e;
+  if(heightFromCenter>=ry*Math.sin(-.59))outside=Math.min(outside,ellipse(rx,ry));
+ }
+ return outside;
+}
 function random(seed){let n=seed|0;return ()=>((n=(Math.imul(n,1664525)+1013904223)|0)>>>0)/4294967296;}
 function hash(n){n=Math.imul(n^(n>>>16),0x45d9f3b);return (n^(n>>>16))>>>0;}
 export function createReef(T,group,sample){
@@ -67,9 +78,19 @@ export function createReef(T,group,sample){
   }
  `});
  const surfaceMat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
-  uniforms:{uTime:clock},vertexShader:vertex,fragmentShader:`
+  uniforms:{uTime:clock},vertexShader:vertex.replace('attribute float aStation;','attribute float aRoadY; varying float roadY; attribute float aStation;').replace('station=aStation;','roadY=aRoadY;station=aStation;'),fragmentShader:`
    ${waterNoise}
-   uniform float uTime; varying float station; varying vec3 wp; varying vec2 st;
+   uniform float uTime; varying float station; varying vec3 wp; varying vec2 st; varying float roadY;
+   float boreEllipse(vec2 p,vec2 radii){vec2 q=p/radii;return smoothstep(.96,1.04,dot(q,q));}
+   float boreOutside(float station,vec2 p){
+    float outside=station>=850.&&station<=9100.?boreEllipse(p,vec2(6.35,5.55)):1.;
+    if((station>=830.&&station<=875.)||(station>=9075.&&station<=9120.)){
+     float t=station<=875.?(station-830.)/45.:(9120.-station)/45.;
+     float e=t*t*(3.-2.*t);vec2 radii=mix(vec2(8.27,6.75),vec2(6.43,5.65),e);
+     if(p.y>=radii.y*sin(-.59))outside=min(outside,boreEllipse(p,radii));
+    }
+    return outside;
+   }
    void main(){
     vec2 p=wp.xz*.19;
     float wave=.58*waterN(p+vec2(uTime*.03,0.))+.29*waterN(p*2.7-vec2(0.,uTime*.04))
@@ -79,7 +100,10 @@ export function createReef(T,group,sample){
     float entry=smoothstep(740.,920.,station)*(1.-smoothstep(9070.,9210.,station));
     float grazing=1.-abs(normalize(cameraPosition-wp).y);
     vec3 c=mix(vec3(.025,.13,.16),vec3(.10,.30,.32),grazing)+vec3(.045,.065,.060)*glint;
-    gl_FragColor=vec4(c,edge*entry*(.34+.32*grazing));
+    // st.y is the actual lateral coordinate of this moving water grid.
+    float aperture=boreOutside(station,vec2((st.y*2.-1.)*140.,wp.y-roadY-2.85));
+    if(aperture<=.001)discard;
+    gl_FragColor=vec4(c,edge*entry*(.34+.32*grazing)*aperture);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }
@@ -96,6 +120,7 @@ export function createReef(T,group,sample){
  root.children.at(-2).renderOrder=1;
  const surface=grid(32,surfaceMat,'Sea surface');
  surface.g.setAttribute('aStation',new T.BufferAttribute(new Float32Array(ROWS*(surface.cols+1)),1));
+ surface.g.setAttribute('aRoadY',new T.BufferAttribute(new Float32Array(ROWS*(surface.cols+1)),1));
  const glassMat=new T.MeshPhongMaterial({color:0x7ed7de,emissive:0x07191b,transparent:true,opacity:.105,side:T.DoubleSide,depthWrite:false,shininess:85,specular:0x98e7ec});
  const glass=grid(28,glassMat,'Curved glass');root.children.at(-1).renderOrder=3;
  const railMat=new T.MeshBasicMaterial({color:0x78c3c4,side:T.DoubleSide});
@@ -351,7 +376,7 @@ export function createReef(T,group,sample){
    for(let j=0;j<=surface.cols;j++){
     const off=(j/surface.cols*2-1)*140,xyz=point(a,off,0),n=i*(surface.cols+1)+j;
     xyz[1]=surfaceLevel+.06*Math.sin(s*.42+off*.57);
-    surface.p.setXYZ(n,...xyz);surface.g.attributes.aStation.setX(n,s);
+    surface.p.setXYZ(n,...xyz);surface.g.attributes.aStation.setX(n,s);surface.g.attributes.aRoadY.setX(n,a.y);
    }
    for(const [gridObj,width,height,center,partial] of [[ocean,62,43,8,false],[glass,6.35,5.55,2.85,true]]){
     const {p,cols}=gridObj;
@@ -371,7 +396,7 @@ export function createReef(T,group,sample){
     rails[k].p.setXYZ(i*2+j,...point(b,Math.sin(ang)*6.32,2.85+Math.cos(ang)*5.52));
    }
   }
-  ocean.g.attributes.aStation.needsUpdate=true;surface.g.attributes.aStation.needsUpdate=true;surface.p.needsUpdate=true;
+  ocean.g.attributes.aStation.needsUpdate=true;surface.g.attributes.aStation.needsUpdate=true;surface.g.attributes.aRoadY.needsUpdate=true;surface.p.needsUpdate=true;
   for(const g of [ocean,glass,floor,...rails]){g.p.needsUpdate=true;if(!rails.includes(g))g.g.computeVertexNormals();}
   for(let i=0;i<2;i++){
    const f=frames[i?frames.length-1:0],a=f.a,m=caps[i];
