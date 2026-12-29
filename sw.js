@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v505';
+const CACHE = 'icsa-shell-v507';
 const SHELL = [
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
   '/assets/world-map-graph.js?v=60', '/assets/world-circuits.js?v=63', '/assets/world-time-trials.js?v=36',
@@ -69,8 +69,8 @@ const SHELL = [
   '/assets/scenic-road-details.mjs?v=10', '/assets/azure-rail-clearance.mjs?v=1',
   '/assets/scenic-loop-world.mjs?v=6',
   '/assets/azure-bridge-approach.mjs?v=3',
-  '/assets/scenic-loop-scenery.mjs?v=10',
-  '/assets/scenic-foreground.mjs?v=1',
+  '/assets/scenic-loop-scenery.mjs?v=11',
+  '/assets/scenic-foreground.mjs?v=2',
   '/assets/flora-trees.bin', '/assets/flora-understory.bin?v=1',
   '/assets/scenic-landforms.mjs?v=7',
   '/assets/spectator-studio.mjs?v=1',
