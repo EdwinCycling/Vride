@@ -2139,7 +2139,7 @@ import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './asset
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=21';
+import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=22';
 import { sampleFeedEdge } from './assets/feed-edge.mjs?v=1';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
@@ -2259,7 +2259,7 @@ import {cameraLookTargetFromRoadSamples} from './assets/camera-look-smoothing.mj
 import { createRideAutoPause } from './assets/ride-auto-pause.mjs';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN, rideSpeedStep } from './assets/cycling-physics.js?v=4';
 import {scenicTerrainHeight,scenicWaterAreas,scenicElevatedRoadIds} from './assets/scenic-loop-world.mjs?v=2';
-import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=4';
+import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=5';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
@@ -15059,7 +15059,7 @@ function rideCornerPoint(meters) {
 }
 const scenicWildlifeWater=WORLD_ROUTE?scenicWaterAreas():[];
 roadsideLife = createRoadsideLife(THREE,{
-  scene,
+  scene,walkOpen:scenicLoopScenery?.walkOpen,
   feedEdgeAt:WORLD_ROUTE?(distance,lane)=>sampleFeedEdge(worldRideSurface,worldRouteRuntime.sampleSurfaceAt(distance),lane,meshH):null,
   roadAt:(distance, position, lane=0)=>{
     if(FRANCE_QA){

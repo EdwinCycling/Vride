@@ -1,6 +1,6 @@
-const CACHE = 'icsa-shell-v473';
+const CACHE = 'icsa-shell-v474';
 const SHELL = [
-  '/assets/swift-street-layout.mjs?v=1', '/assets/swift-district-render.mjs?v=1', '/assets/swift-factory.mjs?v=1',
+  '/assets/swift-street-layout.mjs?v=1', '/assets/swift-street-layout.mjs?v=2', '/assets/swift-district-render.mjs?v=1', '/assets/swift-factory.mjs?v=1',
   '/assets/indoor-preparation.css?v=3',
   '/assets/ride-horizontal-rounding.mjs', '/assets/ride-drafting.mjs', '/assets/ride-weather-selection.mjs',
   '/assets/ride-lens-precipitation.mjs', '/assets/ride-road-puddles.mjs',
@@ -63,9 +63,9 @@ const SHELL = [
   '/assets/world-circuits.js?v=53',
   '/assets/explore-hub.mjs?v=12', '/assets/strava-saved-route-planner.mjs?v=2',
   '/assets/outdoor-routing-panel.mjs?v=2', '/assets/strava-world-map.mjs?v=2', '/assets/strava-world-map.css?v=2',
-  '/assets/scenic-road-details.mjs?v=4',
+  '/assets/scenic-road-details.mjs?v=5',
   '/assets/scenic-loop-world.mjs?v=2',
-  '/assets/scenic-loop-scenery.mjs?v=4',
+  '/assets/scenic-loop-scenery.mjs?v=5',
   '/assets/scenic-foreground.mjs?v=1',
   '/assets/flora-trees.bin', '/assets/flora-understory.bin?v=1',
   '/assets/scenic-landforms.mjs?v=3',
@@ -614,7 +614,7 @@ const SHELL = [
   '/assets/reef-scene.mjs?v=2', '/assets/jungle-scene.mjs?v=4', '/assets/fjord-scene.mjs?v=5',
   '/assets/route-climate.mjs?v=4', '/assets/snow-cover.mjs?v=1',
   '/assets/feed-edge.mjs?v=1', '/assets/wildlife-studio.mjs?v=1',
-  '/assets/ride-roadside-life.js?v=21', '/assets/ride-roadside-models.js?v=9',
+  '/assets/ride-roadside-life.js?v=22', '/assets/ride-roadside-models.js?v=9',
   '/assets/ride-roadside-life.js?v=15', '/assets/sheep-visual-kit.mjs?v=2',
   '/assets/roadside-human-lod.mjs?v=3',
   '/assets/sheep-visual-kit.mjs?v=1',

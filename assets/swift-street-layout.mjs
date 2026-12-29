@@ -32,6 +32,59 @@ export function swiftPedestrianHeight(road,side,offset){
  const s=swiftStreetSection(road.id,road.segmentProgressMeters,side);
  return offset>=s.inner+.18&&offset<=s.outer-.12?road.y+s.height:null;
 }
+
+// Sidewalks must stop at the edge of *every* arm of a fork. A fixed gap at
+// the node is insufficient when a connector runs alongside the main road.
+export function createSwiftJunctionWalkGuard(graph,surface){
+ const edges=graph?.segments??[],byId=new Map(edges.map(e=>[e.id,e])),nodes=new Map();
+ for(const e of edges)for(const id of [e.from,e.to]){
+  if(!nodes.has(id))nodes.set(id,[]);nodes.get(id).push(e);
+ }
+ const blocked=new Map();
+ const pos=(e,m)=>surface({id:e.id,ratio:clamp(m/e.lengthMeters,0,1),direction:1},0,{});
+ const distance=(p,a,b)=>{
+  const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+  return {d:Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz),y:a.y+(b.y-a.y)*t};
+ };
+ const cross=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
+ function stripDistance(a,b,c,d){
+  if(cross(a,b,c)*cross(a,b,d)<=0&&cross(c,d,a)*cross(c,d,b)<=0&&
+     Math.max(Math.min(a.x,b.x),Math.min(c.x,d.x))<=Math.min(Math.max(a.x,b.x),Math.max(c.x,d.x))&&
+     Math.max(Math.min(a.z,b.z),Math.min(c.z,d.z))<=Math.min(Math.max(a.z,b.z),Math.max(c.z,d.z)))return 0;
+  return Math.min(distance(a,c,d).d,distance(b,c,d).d,distance(c,a,b).d,distance(d,a,b).d);
+ }
+ function build(e){
+  const sides={[-1]:[],[1]:[]},reach=Math.min(160,e.lengthMeters/2);
+  for(const node of [e.from,e.to]){
+   const others=[];
+   for(const arm of nodes.get(node)??[]){
+    if(arm===e||arm.kind==='sand')continue;
+    const n=Math.min(165,arm.lengthMeters);let prev=pos(arm,arm.from===node?0:arm.lengthMeters);
+    for(let d=2;d<=n;d+=2){
+     const next=pos(arm,arm.from===node?d:arm.lengthMeters-d);
+     if(prev&&next)others.push([prev,next]);prev=next;
+    }
+   }
+   if(!others.length)continue;
+   for(let d=24;d<=reach;d+=2){
+    const m=node===e.from?d:e.lengthMeters-d,p=pos(e,m);if(!p)continue;
+    for(const side of [-1,1]){
+     const s=swiftStreetSection(e.id,m,side),at=v=>({x:p.x-p.tz*side*v,z:p.z+p.tx*side*v});
+     const a=at(s.inner),b=at(s.outer);
+     if(others.some(([c,d])=>Math.abs(p.y-(c.y+d.y)/2)<.9&&stripDistance(a,b,c,d)<4))sides[side].push(m);
+    }
+   }
+  }
+  return sides;
+ }
+ return (id,m,side)=>{
+  const e=byId.get(id);if(!e||!isSwiftUrban(e.scenicArea))return true;
+  if(!Number.isFinite(m)||m<24||m>e.lengthMeters-24)return false;
+  if(m>164&&m<e.lengthMeters-164)return true;
+  if(!blocked.has(id))blocked.set(id,build(e));
+  return !(blocked.get(id)[side]??[]).some(v=>Math.abs(v-m)<=3.1);
+ };
+}
 const houses={
  crown:['crownterrace','crowncorner','crownshops','stonefront','village'],
  neon:['neonarcade','neonmarket','neonhall','cityfront','stonefront'],
