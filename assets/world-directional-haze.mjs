@@ -40,6 +40,6 @@ export function installWorldDirectionalHaze(material,options){
  const base=material.onBeforeCompile,key=material.customProgramCacheKey();
  const state={applied:false,compiles:0};
  material.onBeforeCompile=function(shader,renderer){base.call(this,shader,renderer);state.applied=patchWorldDirectionalHaze(shader,options)||state.applied;state.compiles++;};
- material.customProgramCacheKey=()=>key+'|world-directional-haze-v2';
+ material.customProgramCacheKey=()=>key+'|world-directional-haze-v3';
  return state;
 }

@@ -2210,7 +2210,7 @@ import { createCockpitEffortMotion, isCockpitTelemetryFresh } from './assets/coc
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=6';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=6';
 import { makeOpenSky } from './assets/landscape-sky.js?v=5';
-import {installWorldDirectionalHaze,worldDirectionalHazeStrength} from './assets/world-directional-haze.mjs?v=2';
+import {installWorldDirectionalHaze,worldDirectionalHazeStrength} from './assets/world-directional-haze.mjs?v=3';
 import { renderDirectWithDisplayFog } from './assets/simulated-france-atmosphere.mjs?v=1';
 import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=5';
 import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
@@ -5490,11 +5490,16 @@ if (QA_NOORDWIJK && testTrainerEnabled && localTestParams?.get('audit') === 'hoe
   noTrainerNoStorageNoExport:true
  });
 }
+const worldDirectionalHazeQa=WORLD_ROUTE&&!XMAS&&testTrainerEnabled&&localTestParams?.get('qaWorldDirectionalHaze')==='on',worldDirectionalHazeUniform={value:0};
+let worldDirectionalHazeSupportState=null;
 if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   const alpineSupportMaterial=terrainMat.clone();
   alpineSupportMaterial.onBeforeCompile=terrainMat.onBeforeCompile;
   alpineSupportMaterial.normalMap=null;
   addSteepRockProjection(alpineSupportMaterial);
+  // The actual distant Stelvio earth/stone supports have a distinct early
+  // material clone, but occupy the same physical atmosphere as adjacent land.
+  if(worldDirectionalHazeQa)worldDirectionalHazeSupportState=installWorldDirectionalHaze(alpineSupportMaterial,{strength:worldDirectionalHazeUniform,sun:sunDir,linearFog:scene.fog.color});
   const supportSegments = new Map(worldRouteGraph.segments.filter(segment=>segment.sharedRoad).map(segment=>[segment.id,segment]));
   const tuscanViaducts=buildTuscanViaducts({samples:worldRouteSamples,index:worldRoadIndex,groundHeight:meshH,portalFootAllowed:(x,z)=>z<=worldShorelineZ(x)+14&&!pinePondContains(x,z,3)&&!pineNearBridge(x,z,4),additionalCrossings:[...PIENZA_CLOSE_CROSSINGS,BORDERLANDS_SOURCE_CROSSING,BAY_COAST_VIADUCT,...COAST_LEUVEN_VIADUCTS,BAY_EAST_COAST_VIADUCT,BORDERLANDS_CLOSURE_CROSSING]});
   const viaductMaterials=createViaductMaterials(THREE);
@@ -5778,9 +5783,8 @@ if(BOURG&&!XMAS)addSteepRockProjection(terrainMat,{alpineOnly:true});
 const alpineNatural=alpineNaturalScope(real?.simulation?.region,SIM_ROUTE,WORLD_ROUTE,XMAS);
 const alpineRockSnowUniform=alpineNatural?{value:(!testTrainerEnabled||localTestParams?.get('qaAlpineRockSnow')!=='off')?1:0}:null;
 installSnowCover(terrainMat,winterDepth,'ground',{alpineRockRetention:alpineRockSnowUniform});
-const worldDirectionalHazeQa=WORLD_ROUTE&&!XMAS&&testTrainerEnabled&&localTestParams?.get('qaWorldDirectionalHaze')==='on',worldDirectionalHazeUniform={value:0};
 const worldDirectionalHazeState=worldDirectionalHazeQa?installWorldDirectionalHaze(terrainMat,{strength:worldDirectionalHazeUniform,sun:sunDir,linearFog:scene.fog.color}):null;
-if(WORLD_ROUTE&&testTrainerEnabled)window.__worldDirectionalHazeQa=()=>({enabled:worldDirectionalHazeQa,applied:worldDirectionalHazeState?.applied??false,compiles:worldDirectionalHazeState?.compiles??0,strength:worldDirectionalHazeUniform.value});
+if(WORLD_ROUTE&&testTrainerEnabled)window.__worldDirectionalHazeQa=()=>({enabled:worldDirectionalHazeQa,applied:worldDirectionalHazeState?.applied??false,compiles:worldDirectionalHazeState?.compiles??0,supportApplied:worldDirectionalHazeSupportState?.applied??false,supportCompiles:worldDirectionalHazeSupportState?.compiles??0,strength:worldDirectionalHazeUniform.value});
 if(WORLD_ROUTE&&!XMAS&&tuesdaySpiralTerrain&&(!testTrainerEnabled||localTestParams?.get('qaDeathCliff')!=='off')){
   const {mountMountainDeathCliffMaterial}=await import('./assets/mountain-death-cliff-material.mjs?v=3');
   const layer=mountMountainDeathCliffMaterial(terrain,terrainMat);
