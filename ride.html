@@ -2918,6 +2918,8 @@ const FJORD_CIRCUIT = fjordView.active;
 const hillGateProvider=await import('./assets/hill-gate-graph-provider.mjs?v=1');
 const hillGateMode=hillGateProvider.hillGateMode(testTrainerEnabled,localTestParams),hillGateCatalogueActive=hillGateMode.active;
 const hillGateQA=hillGateCatalogueActive&&!FJORD_CIRCUIT;
+// The launcher can resolve its saved route before the lazy library has been opened.
+let libraryRows,libraryProgressRows=null;
 let hillGateCatalogueGraphPromise=null;
 async function hillGateCatalogueGraph(raw){if(!hillGateCatalogueActive)return raw;if(!hillGateCatalogueGraphPromise)hillGateCatalogueGraphPromise=import('./assets/world-route-geometry.js?v=34').then(geo=>hillGateProvider.hillGateAtlasGraph(raw,hillGateProvider.hillGateRenderedGraph(geo.buildWorldRouteGeometry(raw),true))).catch(error=>{hillGateCatalogueGraphPromise=null;throw error;});return hillGateCatalogueGraphPromise;}
 const hillGateGroundModule=hillGateQA?await import('./assets/hill-gate-ground.mjs?v=1'):null;
@@ -12675,6 +12677,7 @@ async function showRouteDetails(routeKey) {
     $('routeNote').textContent=row.description;return;
   }
   if (routeKey === 'world' || routeKey === 'world-map') {
+    if(hillGateCatalogueActive&&($('landingRideSetup').hidden||!$('landingRideSetup').open||!$('routeDetails').closest('details').open))return;
     const map = await import('./assets/world-map-graph.js?v=61');
     if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH);$('routeMap').innerHTML=map.renderWorldAtlas(worldRouteChoice.startId,atlas,hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas));}else $('routeMap').innerHTML = map.renderWorldAtlas(worldRouteChoice.startId);
     $('detailDistance').textContent = 'Connected network · includes 15 km MTB loop';
@@ -12923,14 +12926,14 @@ for (const card of routeCards) {
   });
 }
 showRouteDetails(selectedRoute);
+// Legacy detail atlas is computed only if the optional panel is actually opened.
+for(const panel of [$('landingRideSetup'),$('routeDetails').closest('details')])panel.addEventListener('toggle',()=>{if(panel.open&&!$('landingRideSetup').hidden&&$('landingRideSetup').open&&$('routeDetails').closest('details').open&&(selectedRoute==='world'||selectedRoute==='world-map'))void showRouteDetails(selectedRoute);});
 let routeLibrary;
 let routePickerOpening=false;
-let libraryRows;
 let libraryCorePromise=null;
 let libraryLoadPromise=null;
 let libraryLoadAttempt=0;
 let libraryIncomplete=false;
-let libraryProgressRows=null;
 const libraryProgressListeners=new Set(),libraryModules=new Map(),libraryModuleAttempts=new Map();
 let libraryEstimateCache=null;
 let coastalLibraryMap=null;
