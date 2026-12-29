@@ -3186,7 +3186,7 @@ if (WORLD_TUESDAY) {
   real.wood = () => false;
 } else if (CUSTOM_COURSE) {
   if (SIM_ROUTE) {
-    const simulation = await import('./assets/simulated-routes.mjs?v=14');
+    const simulation = await import('./assets/simulated-routes.mjs?v=15');
 
     real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
     if((/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(SIM_ROUTE_ID)||d1091ComboId(SIM_ROUTE_ID))&&(!testTrainerEnabled||localTestParams?.get('qaD1091Corridor')!=='off')){
@@ -3367,16 +3367,16 @@ if(testTrainerEnabled&&coastFilletPlan)document.documentElement.dataset.coastFil
 const sellaFilletModule=SIM_SELLA_FILLET?await import('./assets/simulated-sella-fillets.mjs?v=2'):null;
 let sellaFilletPlan=null;
 if(sellaFilletModule){try{const preflightGround=sellaFilletModule.makeSellaRenderGround(real,demH,activeGraphicsProfile.terrainDensity),p=sellaFilletModule.planAuditedSellaFillets(real.road,real.stations,{ground:preflightGround,origin:real.terrainOriginEPSG25832,id:SIM_ROUTE_ID,loop:SIM_LOOP,additional:!testTrainerEnabled||localTestParams?.get('qaSellaAdditionalCurves')!=='off'});if(p?.stats.accepted&&p.laneContact.missing===0)sellaFilletPlan=p;}catch(e){if(testTrainerEnabled)document.documentElement.dataset.sellaFilletFailure=String(e?.message??e);}}
-// Gardena source owner is explicitly QA-only until all six embedded portal,
+// Gardena source owner is authorized for exact source catalogue variants. All six embedded portal,
 // terrain/contact and independent native checks have passed. Preserve actual
 // existing horizontal fillet rows and compose the disjoint Lower Pordoi owner.
-const gardenaOwnerModule=SIM_SELLA_FILLET&&(real?.gardenaOwnerRelease||(testTrainerEnabled&&localTestParams?.get('qaGardenaOwner')==='on'))?await import('./assets/simulated-sella-gardena-owner.mjs?v=1'):null;
+const gardenaOwnerModule=SIM_SELLA_FILLET&&((real?.gardenaOwnerRelease&&(!testTrainerEnabled||localTestParams?.get('qaGardenaOwner')!=='off'))||(testTrainerEnabled&&localTestParams?.get('qaGardenaOwner')==='on'))?await import('./assets/simulated-sella-gardena-owner.mjs?v=2'):null;
 const gardenaBaseGround=gardenaOwnerModule?sellaFilletModule.makeSellaRenderGround(real,demH,activeGraphicsProfile.terrainDensity):null;
 const gardenaRequested=!!gardenaOwnerModule?.isGardenaOwnerRoute(SIM_ROUTE_ID),gardenaCandidate=gardenaRequested?gardenaOwnerModule.prepareGardenaOwner(real,sellaFilletPlan,gardenaBaseGround,settings.graphicsDetail):null;
 if(gardenaRequested&&!gardenaCandidate)throw Error('Gardena source owner rejected');
 if(gardenaCandidate){gardenaCandidate.apertures=gardenaOwnerModule.planGardenaApertures(gardenaOwnerModule.gardenaApertureAudit());real.road=gardenaCandidate.profile.road;real.stations=gardenaCandidate.stations;real.climbs=gardenaCandidate.climbs;sellaFilletPlan=gardenaCandidate.fillet;for(let i=0;i<ctrl.length;i++)ctrl[i].y=real.road[i][1];real.simulation={...real.simulation,ascentMeters:real.simulation.ascentMeters+gardenaCandidate.ascentDelta,geometryRevision:gardenaOwnerModule.GARDENA_OWNER_REVISION};if(testTrainerEnabled)document.documentElement.dataset.gardenaOwner=JSON.stringify(gardenaCandidate.stats);}
 // Paired historical PAT source-ground/modelled road owner, limited to exact reviewed routes.
-const lowerPordoiModule=SIM_SELLA_FILLET&&real?.lowerPordoiRelease?await import('./assets/simulated-sella-lower-pordoi.mjs?v=1'):null;
+const lowerPordoiModule=SIM_SELLA_FILLET&&real?.lowerPordoiRelease?await import('./assets/simulated-sella-lower-pordoi.mjs?v=2'):null;
 const lowerPordoiDerived=lowerPordoiModule?.planLowerPordoiDerivedProfile(real)??null;
 const lowerPordoiCandidate=lowerPordoiDerived?lowerPordoiModule.prepareLowerPordoiCandidate(real,sellaFilletPlan,activeGraphicsProfile.terrainDensity,sellaFilletModule.makeSellaRenderGround(real,demH,activeGraphicsProfile.terrainDensity),lowerPordoiDerived,sellaFilletModule.makeSellaRenderGround(real,demH,1)):null;
 if((lowerPordoiDerived||real?.lowerPordoiRelease)&&!lowerPordoiCandidate)throw Error('Lower Pordoi source model rejected');
@@ -12838,7 +12838,7 @@ async function runLibraryWorker(task){
  const {loadPreparedCatalogue}=await import('./assets/prepared-route-catalogue.mjs?v=1');
  try{return await loadPreparedCatalogue(task);}catch(error){
   console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
-  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=2');
+  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=3');
   return loadCatalogueInWorker(task);
  }
 }

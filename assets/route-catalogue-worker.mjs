@@ -21,7 +21,7 @@ export async function buildWorldCatalogue(send){
 }
 export async function buildExtraCatalogue(send){
  const [{loadBetaRouteRows},{loadSimulatedRouteRows},{withSimulatedContinuations}]=await Promise.all([
-  import('./beta-route-preview.mjs'),import('./simulated-routes.mjs?v=14'),import('./simulated-continuations.mjs?v=1')
+  import('./beta-route-preview.mjs'),import('./simulated-routes.mjs?v=15'),import('./simulated-continuations.mjs?v=1')
  ]);
  const beta=await loadBetaRouteRows();
  for(let i=0;i<beta.length;i+=12){send('beta',beta.slice(i,i+12));await yieldTask();}

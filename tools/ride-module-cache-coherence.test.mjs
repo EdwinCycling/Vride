@@ -18,5 +18,5 @@ test('ride and catalogue load the same versioned graph and its Ventoux exports',
   }
   assert.ok(circuits.includes('world-map-graph.js?v=52'));
   assert.ok(trials.includes('world-map-graph.js?v=52') && trials.includes('world-circuits.js?v=54'));
-  assert.ok(ride.includes('route-catalogue-loader.mjs?v=2') && loader.includes('route-catalogue-worker.mjs?v=2'));
+  assert.ok(ride.includes('route-catalogue-loader.mjs?v=3') && loader.includes('route-catalogue-worker.mjs?v=3'));
 });

@@ -5,7 +5,7 @@ import {SIMULATED_EXTRA_ROUTES,simulatedExtraRoute,simulatedClimbParts,simulated
 import {SIMULATED_CLIMB_LANDMARKS,buildSimulatedClimbGates} from './simulated-climb-gates.mjs?v=1';
 import {LOWER_PORDOI_CATALOGUE,LOWER_PORDOI_RELEASE_ENABLED,LOWER_PORDOI_GEOMETRY_REVISION,isLowerPordoiCatalogueRoute} from './simulated-sella-lower-pordoi-catalogue.mjs?v=1';
 
-import {GARDENA_CATALOGUE,GARDENA_OWNER_RELEASE_ENABLED,GARDENA_OWNER_REVISION,isGardenaCatalogueRoute} from './simulated-sella-gardena-catalogue.mjs?v=1';
+import {GARDENA_CATALOGUE,GARDENA_OWNER_RELEASE_ENABLED,GARDENA_OWNER_REVISION,isGardenaCatalogueRoute} from './simulated-sella-gardena-catalogue.mjs?v=2';
 
 const REGIONS=['coast','sellaronda','france'];
 const ID=/^sim-[a-z0-9][a-z0-9-]{0,80}$/;
