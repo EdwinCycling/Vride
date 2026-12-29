@@ -37,6 +37,46 @@ export function planLife(segment,points){
 
 export function createRouteLife(T){
  const cache=new Map(),paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.72});
+ // Surface codes travel with each vertex, keeping the existing single draw per assembly.
+ paint.customProgramCacheKey=()=> 'route-life-finish-v1';
+ paint.onBeforeCompile=shader=>{
+   const channel='varying vec3 localPoint; varying float surfaceCode;\n';
+   shader.vertexShader=channel+'attribute float finishId;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+     '#include <begin_vertex>\nlocalPoint=position; surfaceCode=finishId;');
+   shader.fragmentShader=channel+shader.fragmentShader
+     .replace('#include <color_fragment>',`
+       #include <color_fragment>
+       vec3 q=localPoint;
+       float code=floor(surfaceCode+.5);
+       float distFade=1.-smoothstep(.002,.012,length(fwidth(q)));
+       if(code==1. || code==2.){
+         float u=code==1.?q.x:q.y;
+         float v=(code==1.?q.y+q.z:q.x+q.z);
+         float grain=sin(233.*v+3.*sin(4.5*u+24.*v)+1.8*sin(9.*u+v*40.));
+         diffuseColor.rgb*=.87+.09*sin(v*64.+sin(u*6.))+distFade*(.115*grain+.032*sin(679.*v+grain*5.));
+       }else if(code==3.){
+         float band=smoothstep(.04,.12,abs(fract(.76*q.x-.48*q.y)-.45));
+         diffuseColor.rgb=mix(vec3(.021,.044,.058),vec3(.18,.31,.405),smoothstep(1.59,2.24,q.y));
+         diffuseColor.rgb+=.064*(1.-band);
+       }else if(code==4.){
+         diffuseColor.rgb*=.94+distFade*(.075*sin(788.*q.y)*cos(655.*(q.x+q.z)));
+       }else if(code==5.){
+         float hair=sin(952.*(q.x+.32*q.z)+2.*sin(30.*q.y+q.x*70.));
+         diffuseColor.rgb*=.94+distFade*.17*hair;
+       }
+     `)
+     .replace('#include <roughnessmap_fragment>',`
+       #include <roughnessmap_fragment>
+       if(code==3.)roughnessFactor=.16;
+       if(code==5.)roughnessFactor=.54;
+       if(code==6.)roughnessFactor=.31;
+       if(code==4.)roughnessFactor=.91;
+     `)
+     .replace('#include <metalnessmap_fragment>',`
+       #include <metalnessmap_fragment>
+       if(code==6.)metalnessFactor=.48;
+     `);
+ };
  const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,14,10),stone=new T.DodecahedronGeometry(1),
  cylinder=new T.CylinderGeometry(1,1,1,12),ring=new T.TorusGeometry(1,.045,6,40);
  const V=(...a)=>new T.Vector3(...a),up=V(0,1,0);
@@ -48,14 +88,18 @@ export function createRouteLife(T){
    function batch(name,build,x=0,y=0,z=0){
      const key=kind+i+name;
      if(!cache.has(key)){
-       const pos=[],rgb=[],normal=[],v=V();
+       const pos=[],rgb=[],normal=[],finishes=[],v=V();
        function add(g,c,p,s,q){
+         const timber=kind==='footbridge'||kind==='pasture'||c===oak||c===0xb87a40||c===0xca874d||c===0x865132;
+         const fur=kind==='briefing'&&name.startsWith('head')&&s[0]>.026&&c!==0x181519&&c!==0x482918;
+         const cloth=kind==='photographer'&&(c===accent||c===navy||c===0x33404d)||kind==='windsock'&&name==='cloth'||kind==='stall'&&(c===accent||c===cream)||name.startsWith('jacket')&&c===navy;
+         const finish=c===steel?6:c===0x405969?3:timber?(s[1]>s[0]?2:1):cloth?4:fur?5:0;
          const m=new T.Matrix4().compose(V(...p),q||new T.Quaternion(),V(...s)),n=new T.Matrix3().getNormalMatrix(m),a=g.attributes,col=new T.Color(c);
          for(let j=0;j<(g.index?.count??a.position.count);j++){
            const k=g.index?g.index.getX(j):j;
            v.fromBufferAttribute(a.position,k).applyMatrix4(m).toArray(pos,pos.length);
            v.fromBufferAttribute(a.normal,k).applyNormalMatrix(n).toArray(normal,normal.length);
-           col.toArray(rgb,rgb.length);
+           col.toArray(rgb,rgb.length);finishes.push(finish);
          }
        }
        const rot=(a,b,c)=>new T.Quaternion().setFromEuler(new T.Euler(a,b,c));
@@ -68,6 +112,7 @@ export function createRouteLife(T){
        build({box,ball,rod,add,rot});
        const g=new T.BufferGeometry();
        for(const [k,a] of [['position',pos],['normal',normal],['color',rgb]])g.setAttribute(k,new T.Float32BufferAttribute(a,3));
+       g.setAttribute('finishId',new T.Float32BufferAttribute(finishes,1));
        cache.set(key,g);
      }
      const part=new T.Mesh(cache.get(key),paint);
@@ -117,6 +162,11 @@ export function createRouteLife(T){
          ball(tan,0,-.04,.168,.104,.082,.182);
          ball(fur,0,.003,.151,.093,.074,.148);
          ball(0x181519,0,-.018,.344,.068,.046,.039);
+         for(const side of sides){
+           ball(0x39211a,side*.123,-.079,.242,.005);
+           ball(0x39211a,side*.12,-.067,.262,.004);
+           ball(0x39211a,side*.115,-.082,.27,.005);
+         }
          ball(0x211c1a,0,-.092,.271,.075,.009,.063);
          for(const s of sides){
            ball(fur,s*.188,-.073,-.018,.086,.238,.115,s*.18);
@@ -233,7 +283,7 @@ export function createRouteLife(T){
        box(cream,0,1.48,0,5.25,2.03,2.19);
        box(cream,-.55,2.63,0,4.14,.31,2.18);
        box(steel,-.64,2.846,0,1.14,.16,1.13);
-       box(dark,2.63,1.907,0,.044,.82,2.04);
+       box(0x405969,2.63,1.907,0,.044,.82,2.04);
        for(const s of sides){
          const z=s*1.112;
          box(accent,0,1.05,z,5.24,.142,.037);
@@ -247,6 +297,10 @@ export function createRouteLife(T){
          box(dark,.585,1.35,z+s*.072,.14,.052,.044);
          for(const x of [-1.66,1.74]){
            rod(dark,[x,.418,s*.92],[x,.418,s*1.18],.418);
+           for(let j=0;j<8;j++){
+             const a=j*Math.PI/4;
+             rod(dark,[x+.182*Math.sin(a),.418+.182*Math.cos(a),s*1.201],[x+.182*Math.sin(a),.418+.182*Math.cos(a),s*1.206],.039);
+           }
            rod(steel,[x,.418,s*1.17],[x,.418,s*1.20],.245);
            rod(dark,[x,.418,s*1.19],[x,.418,s*1.21],.118);
          }
@@ -265,12 +319,21 @@ export function createRouteLife(T){
      }else if(kind==='photographer'){
        for(const s of sides){
          ball(dark,s*.19,.067,.06,.082,.067,.163);
-         rod(0x33404d,[s*.19,.104,0],[s*.105,.862,0],.089);
+         const knee=[s*.147,.471,.074+s*.038];
+         rod(0x33404d,[s*.19,.104,0],knee,.078);
+         ball(0x33404d,...knee,.083);
+         rod(0x33404d,knee,[s*.105,.862,0],.094);
+         box(dark,s*.19,.025,.063,.151,.044,.278);
+         box(0x414d56,s*.187,.659,.012,.079,.13,.12);
          rod(accent,[s*.193,1.338,0],[s*.30,1.10,.228],.087);
          rod(accent,[s*.30,1.10,.228],[s*.103,1.513,.287],.073);
          ball(0xc48560,s*.103,1.513,.281,.066);
+         for(let j=0;j<4;j++)ball(0xce956b,s*.104,1.49+.021*j,.333,.04,.011,.014);
+         ball(accent,s*.30,1.10,.228,.088);
+         rod(0x1d2634,[s*.15,1.427,.167],[s*.114,1.49,.22],.017);
        }
-       ball(accent,0,1.108,0,.229,.364,.16);
+       ball(accent,0,1.108,0,.224,.348,.156);
+       ball(accent,0,1.344,0,.266,.14,.156);
        ball(0x33404d,0,.836,0,.195,.127,.144);
        box(navy,0,.884,.008,.38,.04,.274);
        for(const s of sides){

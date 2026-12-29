@@ -43,3 +43,11 @@ for (const item of plan) {
 ~~~
 
 Lever frameFor vanuit de routecode. Gebruik model.userData.update(seconden, windsterkte, richting) voor zichtbare modellen. Normaliseer de sterkte naar 0–1 en geef de richting waarin de wind waait in lokale radialen rond Y vanaf +X. Maak alleen op een gemeten wateroppervlak een makeBrook(THREE, breedte, lengte). Lokale +Z is stroomafwaarts. Houd de golfuitslag van 1,3 cm vrij en roep voor het water userData.update(seconden) aan. Beperk dit tot de zichtbare beek. Verwijder bij het uitladen elk model uit de scène en roep model.userData.release?.() aan. Gebruik kit.dispose() zodra alle gedeelde modellen weg zijn.
+
+## Verfijning en gebruik in bestaande ritten
+
+- Het publiek uit spectator-studio.mjs en de dieren uit wildlife-studio.mjs worden gedeeld met bestaande ritten. Behoud de oorspronkelijke profielcode per bewoner of dier. Geef buren elk een eigen stabiele sleutel op basis van segment, plek en volgnummer. Gebruik dezelfde klok in seconden en een nabijheidswaarde tussen 0 en 1. De modellen variëren tempo, rust en vacht zelf. Geef geen nieuwe sleutel per frame of ronde.
+- Houd de bestaande detailgrenzen aan. De dierenbibliotheek gebruikt bij detail onder 85 het eenvoudige model. Controleer bij overschakelen beide varianten. Vermijd een tweede groep op dezelfde plek vanuit een andere planner.
+- Hout, stof, glas, vacht en metaal in route-life.mjs gebruiken het attribuut finishId. Behoud dit bij samenvoegen en hergebruik de gedeelde materialen. Deze afwerkingen gelden voor modellen uit deze module.
+- Controleer de proefpagina ook met ?view=fans, ?view=herd, ?view=materials en ?view=alpine. De laatste is een vergelijkingsopstelling voor dieren. Kies op routes alleen soorten uit de regionale lijst.
+- Nieuwe objecten vereisen een aanroep van de planner en de 3D-bibliotheek. Bij integratie op main de actuele serviceworker-cache vernieuwen en de nieuwe bestanden in de publieke build controleren. Test een eerder geopende browser en een nieuwe sessie.
