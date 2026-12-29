@@ -44,9 +44,9 @@ test('Leck/Snowridge, Emerald and Azure consumers load coherent pinned geometry 
     'leck-snowridge-fork.mjs?v=1':['assets/world-map-graph.js'],
     'azure-bridge-approach.mjs?v=1':['assets/scenic-loop-world.mjs','assets/world-route-geometry.js','assets/world-junctions.js','ride.html'],
     'scenic-loop-world.mjs?v=3':['assets/world-map-graph.js','assets/world-circuits.js','assets/scenic-landforms.mjs','assets/scenic-loop-scenery.mjs','assets/swift-district-render.mjs','ride.html'],
-    'scenic-loop-scenery.mjs?v=6':['ride.html'],
+    'scenic-loop-scenery.mjs?v=7':['ride.html'],
     'scenic-landforms.mjs?v=4':['assets/scenic-loop-scenery.mjs','assets/scenic-road-details.mjs','assets/swift-district-render.mjs'],
-    'scenic-road-details.mjs?v=6':['assets/scenic-loop-scenery.mjs'],
+    'scenic-road-details.mjs?v=7':['assets/scenic-loop-scenery.mjs'],
     'swift-district-render.mjs?v=2':['assets/scenic-loop-scenery.mjs']
   };
   const sw = await readFile(new URL('../sw.js',import.meta.url),'utf8');

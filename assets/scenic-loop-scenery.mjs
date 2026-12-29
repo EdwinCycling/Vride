@@ -1,6 +1,7 @@
+import {azureBridgeRailMidpoint} from './azure-rail-clearance.mjs?v=1';
 import {createScenicForeground} from './scenic-foreground.mjs?v=1';
 import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=4';
-import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=6';
+import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=7';
 import {SCENIC_LOOPS,scenicLoopPoint,scenicLandmarkSites,scenicWaterAreas} from './scenic-loop-world.mjs?v=3';
 import {isSwiftUrban,createSwiftJunctionWalkGuard} from './swift-street-layout.mjs?v=2';
 import {mountSwiftDistricts} from './swift-district-render.mjs?v=2';
@@ -184,7 +185,10 @@ function bridgeFurniture(THREE,scene,graph,ground,surface){
     const railOffset=edge.azureSupportedBridge?3.65:3.8;
     const x=a[0]+a[3]*railOffset*side,z=a[2]+a[4]*railOffset*side;
     box([x,a[1]+.05,z],[x,a[1]+1.18,z],.12,.12,0x727d7b);
-    box([x,a[1]+1.08,z],[b[0]+b[3]*railOffset*side,b[1]+1.08,b[2]+b[4]*railOffset*side],.14,.14,0xb5bcb9);
+    const begin=[x,a[1]+1.08,z],finish=[b[0]+b[3]*railOffset*side,b[1]+1.08,b[2]+b[4]*railOffset*side];
+    const split=azureBridgeRailMidpoint(edge,m,side),mid=split===null?null:at(split);
+    if(mid){const p=[mid[0]+mid[3]*railOffset*side,mid[1]+1.08,mid[2]+mid[4]*railOffset*side];box(begin,p,.14,.14,0xb5bcb9);box(p,finish,.14,.14,0xb5bcb9);}
+    else box(begin,finish,.14,.14,0xb5bcb9);
    }
    if(edge.scenicOverpass){
     box([a[0],a[1]-.65,a[2]],[b[0],b[1]-.65,b[2]],7.4,1.1,0x77766c);

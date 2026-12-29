@@ -1,9 +1,11 @@
+import {azureShoreRailAllowed} from './azure-rail-clearance.mjs?v=1';
 import {applyScenicSurface} from './scenic-landforms.mjs?v=4';
 import {swiftStreetSection,swiftStreetBranches,swiftWalkOpen} from './swift-street-layout.mjs?v=1';
 const clamp=x=>Math.max(0,Math.min(1,x));
 // Small, surface-aligned road details are streamed with the rider. The same
 // contact sampler used by the bicycle owns the paint and kerb elevations.
 export function mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture,walkOpen=()=>true}){
+ const azureSupportedBridge=graph.segments.some(e=>e.id==='scenicloop-azure-water-bridge'&&e.azureSupportedBridge);
  const chunks=[],cache=new Map(),boxGeo=new THREE.BoxGeometry(1,1,1),poleGeo=new THREE.CylinderGeometry(.5,.62,1,8);
  const roadMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.83,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
  if(texture)applyScenicSurface(roadMat,texture);
@@ -75,7 +77,7 @@ export function mountScenicRoadDetails({THREE,scene,graph,surface,ground,texture
    }
   }else if(c.edge.scenicArea==='snowridge'||c.edge.scenicArea==='redstone'||c.edge.scenicArea==='azure'){
    // Roadside posts and continuous short rails beside drops and water.
-   for(let m=Math.ceil(lo/12)*12;m+12<hi;m+=12){const a=at(m),b=at(m+12);if(!a||!b)continue;
+   for(let m=Math.ceil(lo/12)*12;m+12<hi;m+=12){if(!azureShoreRailAllowed(c.edge,m,azureSupportedBridge))continue;const a=at(m),b=at(m+12);if(!a||!b)continue;
     const side=1,fa=offset(a,side*4.25,.04),fb=offset(b,side*4.25,.04);
     part('box',fa,[fa[0],fa[1]+.95,fa[2]],.10,.10,0x777c80);
     part('box',[fa[0],fa[1]+.79,fa[2]],[fb[0],fb[1]+.79,fb[2]],.13,.14,0xb7bdbe);

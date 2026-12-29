@@ -1,0 +1,7 @@
+# Azure n0 rail clearance
+
+Actual existing shoreline and bridge rail boxes were reconstructed using the same THREE box matrices and contact samplers as the scenery. Their projected faces were clipped against the emitted road triangles and junction apron triangles, checking height between 0 and 2.5 m above pavement. Of 6,632 boxes, three intersected this envelope: Azure-0 post and rail at local 24 m crossed the bridge (post base +0.0396 m, rail +0.746–0.909 m), and the bridge side +1 rail chord at 36–48 m clipped its own outer pavement. The foreign post is on the bridge at station 24.5 m, lane -2.85 m (0.024 m from sampled lane point).
+
+The supported bridge now leaves out exactly that existing shoreline post/rail, and splits the single bridge rail chord at 42 m using the existing road-contact sampler. All 6,631 remaining boxes (one extra segment, two removed objects) have zero pavement-envelope intersections. Road, terrain, logical distances, grade and structural support geometry are unchanged. Test reconstructs both before/after with the actual clearance functions and preserves counts for every other rail run.
+
+Native visual check still required: public bridge F 20–48 m and shoreline Azure-0 local 24–36 m / scenicloop-azure station 5534.243–5550.243. QA reversed route bridge end around total length minus 24–48 m. Previous R2 visual impression at the opposite n2 fork is not a measured collision from this audit.
