@@ -1,12 +1,12 @@
 import {LEUVEN_FLANDERS_RANGE,isLeuvenFlandersCircuitId,leuvenFlandersPair,createLeuvenFlandersTrajectory} from './leuven-flanders-trajectory.mjs?v=1';
-import {GREENFELL_SUMMIT_RANGE,isGreenfellSummitCircuitId,greenfellSummitPair,createGreenfellSummitTrajectory} from './greenfell-summit-trajectory.mjs?v=1';
+import {GREENFELL_SUMMIT_RANGE,isGreenfellSummitCircuitId,greenfellSummitPair,createGreenfellSummitTrajectory} from './greenfell-summit-trajectory.mjs?v=2';
 import {PINE_HILL_GATE_RANGE,isPineHillGateCircuitId,pineHillGatePair,createPineHillGateTrajectory} from './pine-hill-gate-trajectory.mjs?v=1';
 import {STELVIO_GATE_RANGE,isStelvioGateCircuitId,stelvioGatePair,createStelvioGateTrajectory} from './stelvio-gate-trajectory.mjs?v=1';
 import {VALLEY_JUNCTION_RANGE,isValleyJunctionCircuitId,valleyJunctionPair,createValleyJunctionTrajectory} from './valley-junction-trajectory.mjs?v=1';
 import {TRACK_ALPINE_RANGE,isTrackAlpineCircuitId,trackAlpinePair,createTrackAlpineTrajectory} from './track-alpine-trajectory.mjs?v=1';
 import {createExpeditionJunctionTrajectory,isFlatSaharaCoastTurn,isPienzaFanCircuitId,isPienzaFanTurn,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=5';
 import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
-import {BAY_HILL_RETURN_RANGE,isBayHillReturnCircuitId,isBayHillReturnTurn,createBayHillReturnTrajectory} from './bay-hill-return-trajectory.mjs?v=1';
+import {BAY_HILL_RETURN_RANGE,isBayHillReturnCircuitId,isBayHillReturnTurn,createBayHillReturnTrajectory} from './bay-hill-return-trajectory.mjs?v=2';
 import {createHillGateTrajectory} from './hill-junction-trajectory.mjs';
 import { createPolylineSampler } from './world-scenery.js?v=5';
 

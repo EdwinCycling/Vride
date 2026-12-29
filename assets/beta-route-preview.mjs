@@ -93,7 +93,7 @@ export function betaRouteGroups(rows){
  return [{key:'simulated',label:'Volledige virtuele routes',rows:simulated},{key:'virtual-combos',label:'Combinaties',rows:simCombos},{key:'virtual-climbs',label:'Afzonderlijke klimmen',rows:simClimbs},{key:'virtual-descents',label:'Afdalingen',rows:simDescents},{key:'virtual-points',label:'Trajecten van A naar B',rows:simPoints},{key:'points',label:'Trajecten van A naar B · getimed',rows:points},{key:'recommended',label:'Aanbevolen · volledige routes',rows:recommended},{key:'full',label:'Andere volledige bronroutes',rows:full},{key:'ordinary',label:'Vrij rijden en losse ritten',rows:ordinary},{key:'segments',label:'Klimmen en trajecten',rows:segments},{key:'combinations',label:'Combinatieroutes',rows:combinations},{key:'trials',label:'Tijdritten',rows:trials}].filter(g=>g.rows.length);
 }
 
-const VIEWERS={coast:()=>import('./beta-route-packages/coast/viewer.mjs'),sellaronda:()=>import('./beta-route-packages/sellaronda/viewer.mjs'),france:()=>import('./beta-route-packages/france/viewer.mjs')};
+const VIEWERS={coast:()=>import('./beta-route-packages/coast/viewer.mjs'),sellaronda:()=>import('./beta-route-packages/sellaronda/viewer.mjs'),france:()=>import('./beta-route-packages/france/viewer.mjs?v=1')};
 async function verifyBytes(body,descriptor,crypto=globalThis.crypto){
  if(body.byteLength!==descriptor.byteLength)fail('onjuiste bestandsgrootte');
  const digest=await crypto.subtle.digest('SHA-256',body);const hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');if(hash!==descriptor.sha256)fail('bronbestand beschadigd');return new Uint8Array(body);

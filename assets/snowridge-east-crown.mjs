@@ -1,4 +1,4 @@
-import {certifySnowridgeTaperAxis} from './snowridge-east-profile-taper.mjs?v=2';
+import {certifySnowridgeTaperAxis} from './snowridge-east-profile-taper.mjs?v=3';
 import {CROWN_TERRAIN_WITNESS} from './snowridge-east-crown-terrain-witness.mjs?v=1';
 // Existing fictional connector from Snowridge to Crown. Only the two proven
 // same-side separation windows change. No recorded road, logical station,

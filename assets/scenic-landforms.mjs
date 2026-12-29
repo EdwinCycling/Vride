@@ -1,4 +1,4 @@
-import {SCENIC_LOOPS,scenicLoopPoint} from './scenic-loop-world.mjs?v=6';
+import {SCENIC_LOOPS,scenicLoopPoint} from './scenic-loop-world.mjs?v=7';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 function hash(x,y){

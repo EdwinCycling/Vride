@@ -1,7 +1,7 @@
-import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=6';
-import {expeditionCircuits} from './expedition-routes.mjs?v=11';
-import { createElevationProfileSampler } from './world-route-runtime.js?v=39';
-import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=60';
+import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=7';
+import {expeditionCircuits} from './expedition-routes.mjs?v=12';
+import { createElevationProfileSampler } from './world-route-runtime.js?v=40';
+import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=61';
 import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */

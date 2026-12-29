@@ -1,6 +1,6 @@
 # Hill Gate release activation and prepared catalogue
 
-This worktree is intentionally **not activated**: `HILL_GATE_PUBLIC_REVISION=null` in `assets/hill-gate-graph-provider.mjs`. Ordinary URL parameters cannot turn the feature on. Existing local synthetic QA can explicitly choose on/off even after a later approved activation. The catalogue and runtime share that one decision, except existing standalone Fjord isolation (its route does not use Hill Gate and distance remains unchanged).
+The original gated integration was intentionally not activated. This isolated .46 candidate is activated locally with `HILL_GATE_PUBLIC_REVISION=HILL_ROUNDABOUT_REVISION` in `assets/hill-gate-graph-provider.mjs`; it is not approved for public release. Ordinary URL parameters cannot turn the feature on. Existing local synthetic QA can explicitly choose on/off even after a later approved activation. The catalogue and runtime share that one decision, except existing standalone Fjord isolation (its route does not use Hill Gate and distance remains unchanged).
 
 ## Release steps, after native acceptance only
 
@@ -18,3 +18,7 @@ This worktree is intentionally **not activated**: `HILL_GATE_PUBLIC_REVISION=nul
 ## CPU preflight
 
 Explicit active worker (public flag still off) returns 108 visible base and 154 trials, first20 exactly equal to full rows with actual physical starts and precomputed navigation. Legacy worker still gives 6800m original Greenfell; active gives 6791.495249m/315m and grouped Cat3. Seed loads two chunks, full reuses those, bounded concurrency and stale revision rejection proven. Activation/seed/worker/cache tests 12/12.
+
+## Private .46 activation checkpoint
+
+Local active build from e5fae9ef; SW 513, one public revision switch in this private branch. 25/25 strict activation, worker, prepared index and cache/version tests passed. Netlify allowlisted build passed with exact manifest-verified LF bytes restored to the Windows checkout (no source changes). Prepared index 108 base, 154 trials, 30 beta, 105 simulations; all chunk SHA prefixes and counts independently verified. Revised Greenfell TT 6791.495249133802m. First 20 are covered by two chunks totaling 1495453 bytes. Still HOLD publication: feeder/general actor clearance regression and ordinary browser/prod UX proof unresolved. Do not push this candidate without final acceptance.

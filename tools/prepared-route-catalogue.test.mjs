@@ -10,7 +10,7 @@ const file=section=>section+'-'.padEnd(21,'a')+'.json';
 function fixture({failOnce=false}={}){
  let active=0,peak=0,failed=false;
  const calls=[];
- const manifest={schema:'vride.route-catalogue.v1',sections:Object.fromEntries(sections.map(s=>[s,[{file:file(s),count:1}]]))};
+ const manifest={schema:'vride.route-catalogue.v1',worldRevision:'hill-gate-roundabout-r1',sections:Object.fromEntries(sections.map(s=>[s,[{file:file(s),count:1}]]))};
  const fetcher=async url=>{
   const name=new URL(url).pathname.split('/').at(-1);calls.push(name);
   if(name==='index-'+version+'.json')return {ok:true,json:async()=>manifest};
@@ -34,7 +34,7 @@ test('prepared sections share the versioned index and load with bounded concurre
 test('failed sections can be retried and unsafe manifests are rejected',async()=>{
  const f=fixture({failOnce:true}),load=createPreparedCatalogueLoader({fetcher:f.fetcher,baseUrl:new URL('https://example.test/'),getVersion:()=>version});
  await assert.rejects(load('world'));assert.equal((await load('world')).base[0].id,'base');
- const bad=createPreparedCatalogueLoader({fetcher:async()=>({ok:true,json:async()=>({schema:'vride.route-catalogue.v1',sections:{base:[{file:'../secret',count:1}]}})}),baseUrl:new URL('https://example.test/'),getVersion:()=>version});
+ const bad=createPreparedCatalogueLoader({fetcher:async()=>({ok:true,json:async()=>({schema:'vride.route-catalogue.v1',worldRevision:'hill-gate-roundabout-r1',sections:{base:[{file:'../secret',count:1}]}})}),baseUrl:new URL('https://example.test/'),getVersion:()=>version});
  await assert.rejects(bad('world'),/Ongeldige/);
  await assert.rejects(load('unknown'));
 });

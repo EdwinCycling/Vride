@@ -1,7 +1,7 @@
 // Crown-side source profile taper. Coordinates are deterministic witness points
 // along the corrected fictional centreline, not a measured road survey.
 // The terrain sample witness is supplied by the existing authored Crown model.
-import {createElevationProfileSampler} from './world-route-runtime.js?v=39';
+import {createElevationProfileSampler} from './world-route-runtime.js?v=40';
 export const SNOWRIDGE_TAPER_LOCK=1060,SNOWRIDGE_TAPER_END=2800;
 const ID='sceniclink-snowridge-crown-east',L=7828.159388627261;
 const Y0=14.105057973258965,Y1=398.7418358601791;

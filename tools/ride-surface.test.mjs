@@ -125,7 +125,7 @@ test('Pienza authored roads preserve their two exact joins, profile and pavement
 test('rendered road modules are included in the offline shell',()=>{
   const cache=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
   const assets=ride+readFileSync(new URL('../assets/world-route-geometry.js',import.meta.url),'utf8');
-  for(const name of ['ride-surface.js?v=27','pine-stream.js?v=3','world-cut-banks.js?v=17','world-coast.js?v=7','world-windy.js?v=6','world-connector-detours.js?v=12','world-crossing-heights.js?v=4','world-crossing-bridge.js?v=2','world-route-runtime.js?v=39','world-route-geometry.js?v=33','world-junctions.js?v=15','world-connector-curves.js?v=3','road-corridor.js?v=7','world-roadbed.js?v=6']){
+  for(const name of ['ride-surface.js?v=28','pine-stream.js?v=3','world-cut-banks.js?v=18','world-coast.js?v=7','world-windy.js?v=6','world-connector-detours.js?v=13','world-crossing-heights.js?v=4','world-crossing-bridge.js?v=2','world-route-runtime.js?v=40','world-route-geometry.js?v=34','world-junctions.js?v=16','world-connector-curves.js?v=3','road-corridor.js?v=7','world-roadbed.js?v=6']){
     assert.ok(assets.includes(name)&&cache.includes(name),name);
   }
 });
