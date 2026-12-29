@@ -7,7 +7,7 @@ import {planSimulatedSea} from './simulated-coast.mjs?v=2';
 import {planSimulatedDuneCover} from './simulated-dune-context.mjs?v=1';
 import {planSimulatedDuneRelief} from './simulated-dune-relief.mjs?v=1';
 import {createCoastHabitat} from './simulated-coast-habitat.mjs?v=2';
-import {createCoastDuneResidual,planCoastSourceDuneRelief} from './simulated-coast-dune-relief.mjs?v=1';
+import {createCoastDuneResidual,planCoastSourceDuneRelief} from './simulated-coast-dune-relief.mjs?v=2';
 import {planCoastNearDune,makeCoastNearDuneCell,fineCutIndex} from './simulated-coast-near-dune.mjs?v=2';
 export const kijkduinIds=new Set(['sim-coast-hoeken-noordwijk','sim-coast-noordwijk-hoeken','sim-coast-hoeken-scheveningen','sim-coast-scheveningen-hoeken']);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);},dist=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
