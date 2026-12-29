@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three/0.160.0/build/three.module.js';
 import {makeProvenceTree} from '../ventoux-runtime/provence-trees.mjs';
 
 test('cedar and oak have distinct, finite, volumetric forms at both detail levels',()=>{
-  for(const kind of ['cedar','oak','beech','aleppo']){
+  for(const kind of ['cedar','oak','beech','aleppo','fir']){
     const high=makeProvenceTree(THREE,kind,true),low=makeProvenceTree(THREE,kind,false);
     for(const g of [high,low]){
       assert.ok([...g.attributes.position.array].every(Number.isFinite));

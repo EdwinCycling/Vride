@@ -1,5 +1,6 @@
 import {surfaceUV} from './surface-materials.mjs';
 import {terrainAppearance,makeContextColour} from './terrain-style.mjs';
+import {createLandscapeSampler,landscapeCurvature} from './landscape-surface.mjs';
 
 // SRTM is used for the distant skyline only. IGN and the 100 m context take
 // precedence inside their bounds. Heights are EGM96 and never drive the rider.
@@ -31,37 +32,38 @@ export async function addVentouxHorizon(T,scene,base,origin,terrainMaterial,near
   };
   material.customProgramCacheKey=()=> 'ventoux-horizon-v1';
   const group=new T.Group(),contextColour=makeContextColour(T);
-  const chunk=80,stride=2;
+  const chunk=80,sample=createLandscapeSampler(w,h,step,at);
   for(let j0=0;j0<h-1;j0+=chunk)for(let i0=0;i0<w-1;i0+=chunk){
     const ei=Math.min(w-1,i0+chunk),ej=Math.min(h-1,j0+chunk);
     const mx=west+(i0+ei)*step/2,mn=north-(j0+ej)*step/2;
     if(mx-(ei-i0)*step/2>=nw&&mx+(ei-i0)*step/2<=ne&&
        mn-(ej-j0)*step/2>=ns&&mn+(ej-j0)*step/2<=nn)continue;
+    const distance=Math.hypot(mx-origin[0]-8500,origin[1]-mn+2500);
+    const stride=distance<60000?.5:distance<85000?1:2;
     const nx=Math.ceil((ei-i0)/stride)+1,nz=Math.ceil((ej-j0)/stride)+1;
-    const pos=[],norm=[],colors=[],weights=[],indices=[];
+    const pos=[],norm=[],colors=[],weights=[],grass=[],indices=[],valid=new Uint8Array(nx*nz);
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-      const c=Math.min(ei,i0+i*stride),r=Math.min(ej,j0+j*stride),y=at(c,r);
+      const c=Math.min(ei,i0+i*stride),r=Math.min(ej,j0+j*stride),v=sample(c,r);
       const x=west+c*step-origin[0],z=origin[1]-north+r*step;
-      const dx=((at(Math.min(w-1,c+1),r)??y??0)-(at(Math.max(0,c-1),r)??y??0))/(2*step);
-      const dz=((at(c,Math.min(h-1,r+1))??y??0)-(at(c,Math.max(0,r-1))??y??0))/(2*step);
-      const a=terrainAppearance(x,z,y??0,Math.hypot(dx,dz),null);
-      const colour=contextColour(x,z,y??0,Math.hypot(dx,dz),a);
-      // Approximate curvature beyond the locally flat context.
-      const d=Math.max(0,Math.hypot(x-8500,z+2500)-35000);
-      pos.push(x,(y??0)-d*d/12742000,z);
-      const l=Math.hypot(dx,1,dz);norm.push(-dx/l,1/l,-dz/l);
-      colors.push(colour.r,colour.g,colour.b);weights.push(a.rock);
-      const nc=Math.min(ei,c+stride),nr=Math.min(ej,r+stride);
-      if(i<nx-1&&j<nz-1&&[y,at(nc,r),at(c,nr),at(nc,nr)].every(v=>v!==null)){
-        const k=j*nx+i;indices.push(k,k+nx,k+1,k+1,k+nx,k+nx+1);
-      }
+      const shape=v?landscapeCurvature(x,z,v.height,v.dx,v.dz):{height:0,dx:0,dz:0};
+      const {height:y,dx,dz}=shape,slope=Math.hypot(dx,dz);
+      const a=terrainAppearance(x,z,v?.height??0,slope,null);
+      const colour=contextColour(x,z,v?.height??0,slope,a),l=Math.hypot(dx,1,dz);
+      valid[j*nx+i]=Number(!!v);
+      pos.push(x,y,z);norm.push(-dx/l,1/l,-dz/l);
+      colors.push(colour.r,colour.g,colour.b);weights.push(a.rock);grass.push((1-a.rock)*.62);
+    }
+    for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){
+      const k=j*nx+i;
+      if(valid[k]&&valid[k+1]&&valid[k+nx]&&valid[k+nx+1])indices.push(k,k+nx,k+1,k+1,k+nx,k+nx+1);
     }
     if(!indices.length)continue;
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
     g.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-    g.setAttribute('terrainRock',new T.Float32BufferAttribute(weights,1));g.setIndex(indices);
+    g.setAttribute('terrainRock',new T.Float32BufferAttribute(weights,1));
+    g.setAttribute('terrainGrass',new T.Float32BufferAttribute(grass,1));g.setIndex(indices);
     surfaceUV(T,g,'ground',32);group.add(new T.Mesh(g,material));
   }
   scene.add(group);

@@ -226,3 +226,18 @@ Plaatsingsreferenties voor deze uitvoering zijn de [toerismepagina van Chalet Re
 De runtime rasteriseert de gemeten LiDAR-kronen op vier hoogtes. De actuele zonrichting projecteert deze gegevens op het terrein, met afstandsvervaging en een zachte tegelrand. De schaduw is een benadering en volgt de gemeten boomkronen. De werkelijke soort en kroonvorm blijven deels geschat.
 
 Bij herkenningspunten krijgen kerkzijgevels waar zichtbaar rondboogvensters. Plaatsing en maatvoering buiten de ingemeten voetafdruk zijn geïnterpreteerd. Korte voorgevels krijgen eveneens een deur met panelen en beslag.
+
+## Landschap in drie afstanden
+
+- Bewaar de gemeten hoogtebron en het rijprofiel afzonderlijk. Gebruik de fijnste gevalideerde corridorhoogte bij de weg. Interpoleer het omringende raster met begrensde kubische interpolatie zodat hellingen geleidelijk verlopen en gemeten rasterpunten behouden blijven. Houd ontbrekende waarden leeg.
+- Maak het middengebied per tegel met gedeelde hoogtes en vloeiende normalen. Geef verre bergen een afzonderlijk hoogtegrid, atmosferische afstand en een begrensde krommingscorrectie. Houd verticale referenties gescheiden. Gebruik achtergrondhoogtes nooit voor de trainer of klimcategorie.
+- Laat geladen meettegels voorrang houden. Aan een onbeladen rand maakt een overgangsstrook van 90 m een geleidelijke aansluiting op het werkelijk gerenderde achtergrondgrid. Verberg de strook zodra de buur is geladen. Bereken kleuren, normalen en materiaalgewichten aan beide uiteinden uit de betreffende oppervlakken. Houd de weg bij de overgang vrij en controleer op donkere wanden en gaten in beide rijrichtingen.
+- Leg per afstandsniveau de resolutie, grenzen, bron, dekking en eventuele interpolatie vast. Controleer tegelranden bij wisselende laadsnelheid en verschillende detailniveaus. Meet laadtijd en beeldfrequentie op de doelhardware.
+
+## Begroeiing en dieren
+
+- Gebruik bestaande Vride-modellen waar ze passen. Combineer de gemeten hoogtepieken met landgebruik en uitsluitingsmaskers voor wegen, gebouwen en erven. Behandel een LiDAR-piek als een kandidaat, omdat ook constructies hoogte geven. Leg geschatte soort en kroonvorm als interpretatie vast.
+- Varieer op hoogte, vocht, helling en landgebruik. Meng beuk, eik, ceder, grove bosvormen en dennen op passende plekken. Gebruik kleine groepen, open plekken en verschillende leeftijden. Plaats stammen op het gerenderde oppervlak en gebruik afstandsafhankelijke detailniveaus en instancing.
+- Maak bosranden met verspreide varens en gras, open bermen met gebogen grassprieten en kruiden en de kale top met spaarzame lage kussens. Laat steile rots en het hoogste puin grotendeels kaal. Laat rotsen met de helling meelopen en varieer de grootte.
+- Gebruik dieren alleen waar het habitat past. Buidende of zwevende vogels volgen een rustige baan boven het terrein. Een haas blijft dicht bij zijn grondanker en wordt opnieuw op de hoogte gezet. De aanwezigheid van individuele dieren is een ontwerpkeuze.
+- Bouw beeldcontroles op vaste punten in het bos, bij een splitsing, bij een herkenningspunt, in het kale topgebied en bij de finish. Noteer standpunt, rijrichting, geladen tegels en herkomst. Controleer ook een volledige rit in beide richtingen. Een score 9 vraagt een beoordeling op echte hardware en voldoende representatieve standpunten.
