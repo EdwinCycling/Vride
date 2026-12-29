@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v480';
+const CACHE = 'icsa-shell-v481';
 const SHELL = [
   '/assets/world-map-graph.js?v=52', '/assets/world-circuits.js?v=54', '/assets/world-time-trials.js?v=27',
   '/assets/route-catalogue-loader.mjs?v=2', '/assets/route-catalogue-worker.mjs?v=2',

@@ -166,7 +166,7 @@ export function connectBorderlandsRoadSurface(segments,heightAt){
   };
   link.surfaceElevation=ratio=>heightAt(link.elevationProfile,ratio*link.lengthMeters)+correction*(1-smooth(ratio*link.lengthMeters/88));
   // The same verified existing pavement is also the physical departure for
-  // the authored Toscana link (the Remco Flandersâ€“Pienza itinerary uses it).
+  // the authored Toscana link (the Remco Flanders–Pienza itinerary uses it).
   // Apply only to this incident fictional connector, never the recorded profile.
   const toPienza=segments.find(s=>s.id==='border-finish-to-pienza-low'&&s.kind==='gpx-connector'&&s.from===track.to);
   if(toPienza){
