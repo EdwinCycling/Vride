@@ -26,6 +26,11 @@ function bary(p,source){const [a,b,c]=source.vertices.map(local),den=cross(a,b,c
 function surfaceY(p,t){const w=bary(p,t);return w.reduce((s,v,i)=>s+v*t.vertices[i][1],0);}
 // Adapt exact source attributes, not a fresh arbitrary material.
 function sourceFragment(poly,t,stats){const expected=area(t.vertices.map(local));return triangles(poly).flatMap(tri=>{const ordered=area(tri)*expected<0?[tri[0],tri[2],tri[1]]:tri,vertices=ordered.map(fworld);if(!nondegenerate(vertices,expected,stats,"supportFloat32Slivers"))return [];return [{vertices,attrs:Object.fromEntries(Object.entries(t.attrs??{}).map(([k,arr])=>[k,ordered.map(p=>{const w=bary(p,t);return arr[0].map((_,j)=>w.reduce((s,v,i)=>s+v*arr[i][j],0));})]))}];});}
+// Insert the very same quantized intersection vertices into original source
+// triangle edges. Without re-tessellating the old owner, an arbitrary exact
+// intersection cannot be represented on both sides of a Float32 seam.
+function splitSourceRoadEdge(t,points,stats){const raw=t.vertices.map(local),ring=[];let changed=false;for(let i=0;i<3;i++){const a=raw[i],b=raw[(i+1)%3],dx=b[0]-a[0],dz=b[1]-a[1],n=dx*dx+dz*dz,edge=[];for(const p of points){const u=((p[0]-a[0])*dx+(p[1]-a[1])*dz)/n;if(u<=1e-8||u>=1-1e-8||Math.abs(cross(a,b,p))/Math.sqrt(n)>1e-7)continue;const q=fworld([p[0],p[1],ROAD]);if(!edge.some(e=>e.q[0]===q[0]&&e.q[2]===q[2]))edge.push({u,q});}edge.sort((a,b)=>a.u-b.u);ring.push(t.vertices[i]);for(const e of edge){ring.push(e.q);changed=true;}}
+ if(!changed)return null;const center=t.vertices[0].map((v,j)=>Math.fround((v+t.vertices[1][j]+t.vertices[2][j])/3)),expected=area(raw),fragments=[];for(let i=0;i<ring.length;i++){const v=[center,ring[i],ring[(i+1)%ring.length]];if(!nondegenerate(v,expected,stats,'roadSourceFloat32Slivers'))continue;const attrs=Object.fromEntries(Object.entries(t.attrs??{}).map(([k,arr])=>[k,v.map(p=>{const w=bary(local(p),t);return arr[0].map((_,j)=>w.reduce((s,v,i)=>s+v*arr[i][j],0));})]));fragments.push({vertices:v,attrs});}return{id:t.id,owner:t.owner,face:t.face,fragments};}
 function linesCross(a,b,c,d){const ux=b[0]-a[0],uz=b[1]-a[1],vx=d[0]-c[0],vz=d[1]-c[1],den=ux*vz-uz*vx;if(Math.abs(den)<EPS)return null;const px=c[0]-a[0],pz=c[1]-a[1],t=(px*vz-pz*vx)/den,u=(px*uz-pz*ux)/den;return t>EPS&&t<1-EPS&&u>=-EPS&&u<=1+EPS?t:null;}
 function lerp(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t);}
 export function planWindyBayOwner({roads,supports,groundAt,halfWidth=3}){
@@ -41,6 +46,7 @@ export function planWindyBayOwner({roads,supports,groundAt,halfWidth=3}){
  // Source earth surfaces are clipped only inside the additional pavement.
  // Retain original source triangles and attributes for every untouched face.
  const supportReplacements=[];for(const t of support){let pieces=[t.p];for(const m of missing)if(intersects(t.b,m.b)){pieces=pieces.flatMap(p=>subtract(p,m.p));if(!pieces.length)break;}if(pieces.length!==1||pieces[0]!==t.p){stats.cutSupportFaces++;supportReplacements.push({id:t.id,owner:t.owner,face:t.face,fragments:pieces.flatMap(p=>sourceFragment(p,t,stats))});}}
+ const roadReplacements=road.map(t=>splitSourceRoadEdge(t,missing.flatMap(m=>m.p),stats)).filter(Boolean);
  const roadTriangles=missing.flatMap(({p})=>triangles(p).map(t=>positive(t).map(fworld)).filter(t=>nondegenerate(t,1,stats,"roadFloat32Slivers"))),earthTriangles=roadTriangles.map(t=>[t[0],t[2],t[1]].map(v=>[v[0],Math.fround(EARTH),v[2]]));
  // Only exposed outer corridor edges need a retaining toe. Split exactly where
  // actual source support triangles change, and where their height ordering flips.
@@ -50,7 +56,7 @@ export function planWindyBayOwner({roads,supports,groundAt,halfWidth=3}){
  // parent fill. Ground remains immutable and only supplies an independent bound.
  let supportChecks=0;for(const {p} of missing)for(const v of [...p,p.reduce((a,b)=>a.map((x,i)=>x+b[i]/p.length),[0,0,0])]){const h=upper(v),g=groundAt(v[0]+OX,v[1]+OZ);if(![h,g].every(Number.isFinite)||h<g-.02||h>EARTH+.005||EARTH-h>.8)throw Error('Windy Bay missing support owner');stats.maxFill=Math.max(stats.maxFill,EARTH-h);supportChecks++;}
  stats.supportChecks=supportChecks;
- return {revision:WINDY_BAY_REVISION,arc,roadTriangles,earthTriangles,walls,supportReplacements,stats,source:{roadY:ROAD,earthY:EARTH,originalRoadTriangles:roads.length,originalSupportTriangles:supports.length}};
+ return {revision:WINDY_BAY_REVISION,arc,roadTriangles,earthTriangles,walls,roadReplacements,supportReplacements,stats,source:{roadY:ROAD,earthY:EARTH,originalRoadTriangles:roads.length,originalSupportTriangles:supports.length}};
 }
 // Explicitly separate route chainage from existing physical road references.
 // This is a staged plan, NOT a compatibility shim for the existing runtime.
