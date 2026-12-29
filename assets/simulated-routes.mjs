@@ -5,6 +5,7 @@ import {SIMULATED_EXTRA_ROUTES,simulatedExtraRoute,simulatedClimbParts,simulated
 import {SIMULATED_CLIMB_LANDMARKS,buildSimulatedClimbGates} from './simulated-climb-gates.mjs?v=1';
 import {LOWER_PORDOI_CATALOGUE,LOWER_PORDOI_RELEASE_ENABLED,LOWER_PORDOI_GEOMETRY_REVISION,isLowerPordoiCatalogueRoute} from './simulated-sella-lower-pordoi-catalogue.mjs?v=1';
 
+import {GARDENA_CATALOGUE,GARDENA_OWNER_RELEASE_ENABLED,GARDENA_OWNER_REVISION,isGardenaCatalogueRoute} from './simulated-sella-gardena-catalogue.mjs?v=1';
 
 const REGIONS=['coast','sellaronda','france'];
 const ID=/^sim-[a-z0-9][a-z0-9-]{0,80}$/;
@@ -194,7 +195,7 @@ export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
  const terrainOriginEPSG2154=entry.region==='france'?[938000+region.centerX,6443000-region.centerZ]:null;
  const terrainOriginEPSG28992=entry.region==='coast'?[region.centerX,-region.centerZ]:null;
  const terrainOriginEPSG25832=entry.region==='sellaronda'?[716000+region.centerX,5156000-region.centerZ]:null;
- const real={name:simulation.name,simulation,loop,loopSeam:closed?.seam??null,size:region.cells*region.step,cells:region.cells,road,stations,climbs,climbLandmarks:landmarks,lowerPordoiRelease:LOWER_PORDOI_RELEASE_ENABLED&&isLowerPordoiCatalogueRoute(id),lowerPordoiRevision:LOWER_PORDOI_RELEASE_ENABLED&&isLowerPordoiCatalogueRoute(id)?LOWER_PORDOI_GEOMETRY_REVISION:null,terrainOriginEPSG2154,terrainOriginEPSG28992,terrainOriginEPSG25832,h:heights,
+ const real={name:simulation.name,simulation,loop,loopSeam:closed?.seam??null,size:region.cells*region.step,cells:region.cells,road,stations,climbs,climbLandmarks:landmarks,lowerPordoiRelease:LOWER_PORDOI_RELEASE_ENABLED&&isLowerPordoiCatalogueRoute(id),lowerPordoiRevision:LOWER_PORDOI_RELEASE_ENABLED&&isLowerPordoiCatalogueRoute(id)?LOWER_PORDOI_GEOMETRY_REVISION:null,gardenaOwnerRelease:GARDENA_OWNER_RELEASE_ENABLED&&isGardenaCatalogueRoute(id),terrainOriginEPSG2154,terrainOriginEPSG28992,terrainOriginEPSG25832,h:heights,
 
   osm:emptyOSM(),credit:'Virtuele route · Copernicus DEM · kaartbronnen in routebibliotheek'};
  real.wood=()=>false;
@@ -217,7 +218,7 @@ function catalogueClimbs(catalogue,id,distanceMeters){
  }
  return row.climbs;
 }
-export async function loadSimulatedRouteRows(sourceRows,{fetcher=globalThis.fetch,lowerPordoiProfile=LOWER_PORDOI_RELEASE_ENABLED}={}){
+export async function loadSimulatedRouteRows(sourceRows,{fetcher=globalThis.fetch,lowerPordoiProfile=LOWER_PORDOI_RELEASE_ENABLED,gardenaProfile=GARDENA_OWNER_RELEASE_ENABLED}={}){
  const index=validateSimulatedIndex(await json('index.json',fetcher));
  const [climbCatalogue,d1091Metadata]=await Promise.all([json('climbs.json',fetcher).catch(()=>null),loadD1091Metadata(fetcher).catch(()=>null)]);
  const sources=new Map(sourceRows.map(r=>[r.id,r]));
@@ -259,7 +260,9 @@ export async function loadSimulatedRouteRows(sourceRows,{fetcher=globalThis.fetc
  }
  const finalRows=lowerPordoiProfile?rows.map(applyLowerPordoiCatalogueRow):rows;
  if(lowerPordoiProfile&&finalRows.filter(r=>r.lowerPordoiModel).length!==21)throw Error('Lower Pordoi route catalogue incomplete');
- const calculated=finalRows.map(row=>({...row,maxGrade:Math.max(0,...row.profile.map(p=>p.grade).filter(Number.isFinite))}));if(d1091Metadata){try{return withD1091Metadata(calculated,d1091Metadata);}catch(error){console.warn('Updated D1091 catalogue unavailable; retaining original route profiles.',error?.message??error);}}return calculated;
+ const gardenaRows=gardenaProfile?finalRows.map(applyGardenaCatalogueRow):finalRows;
+ if(gardenaProfile&&gardenaRows.filter(r=>r.gardenaModel).length!==21)throw Error('Gardena source catalogue incomplete');
+ const calculated=gardenaRows.map(row=>({...row,maxGrade:Math.max(0,...row.profile.map(p=>p.grade).filter(Number.isFinite))}));if(d1091Metadata){try{return withD1091Metadata(calculated,d1091Metadata);}catch(error){console.warn('Updated D1091 catalogue unavailable; retaining original route profiles.',error?.message??error);}}return calculated;
 }
 
 // Sparse source model overlay: original chart samples outside the adjusted
@@ -272,4 +275,15 @@ export function applyLowerPordoiCatalogueRow(row){
  const climbs=catalogueClimbs({schema:'vride.simulated-climb-catalogue.v1',routes:{[row.id]:{distanceMeters:m.distanceMeters,climbs:m.climbs}}},row.id,row.distanceMeters);
  if(climbs.length!==m.climbs.length)throw Error('Lower Pordoi source climb catalogue mismatch '+row.id);
  return {...row,profile,ascentMeters:m.ascentMeters,climbs,lowerPordoiModel:true,sourceModelRevision:LOWER_PORDOI_GEOMETRY_REVISION,geometryRevision:LOWER_PORDOI_GEOMETRY_REVISION};
+}
+
+// Atomic QA-gated catalogue overlay; current source gate is disabled. Preserve
+// existing Lower Pordoi corrections and untouched route sample identities.
+export function applyGardenaCatalogueRow(row){
+ if(!isGardenaCatalogueRoute(row.id))return row;const m=GARDENA_CATALOGUE.routes[row.id];
+ if(GARDENA_CATALOGUE.schema!=='vride.gardena-catalogue.v1'||row.distanceMeters!==m.distanceMeters||Math.abs(row.ascentMeters-m.ascentBefore)>1e-6||row.profile.length!==m.profileCount)throw Error('Gardena source catalogue mismatch '+row.id);
+ const profile=row.profile.slice();let prev=-1;for(const [i,e,g] of m.profileDelta){if(!Number.isInteger(i)||i<=prev||i>=profile.length||![e,g].every(Number.isFinite))throw Error('Gardena source profile mismatch '+row.id);prev=i;profile[i]={...profile[i],elevation:e,grade:g};}
+ const climbs=catalogueClimbs({schema:'vride.simulated-climb-catalogue.v1',routes:{[row.id]:{distanceMeters:m.distanceMeters,climbs:m.climbs}}},row.id,row.distanceMeters);
+ if(climbs.length!==m.climbs.length)throw Error('Gardena source climb catalogue mismatch '+row.id);
+ return {...row,profile,ascentMeters:m.ascentMeters,climbs,gardenaModel:true,sourceModelRevision:GARDENA_OWNER_REVISION,geometryRevision:row.geometryRevision?row.geometryRevision+'+'+GARDENA_OWNER_REVISION:GARDENA_OWNER_REVISION};
 }
