@@ -1,3 +1,18 @@
+// Shared clear-sky radiance, also used for distant atmospheric in-scatter.
+// Keep the actual sky palette, sun and directional elevation identical.
+export const OPEN_SKY_SCATTERING_GLSL=`
+vec3 vrideOpenSkyBase(vec3 d, vec3 sunDirection, out vec3 horizon){
+ float e=max(0.,d.y), az=clamp(dot(normalize(d.xz+.0001),normalize(sunDirection.xz))*.5+.5,0.,1.);
+ float sun=max(0.,dot(sunDirection,d));float sy=pow(e,.55);
+ horizon=mix(vec3(1.37,1.55,1.68),vec3(2.12,1.66,1.24),pow(az,4.));
+ vec3 sky=mix(horizon,vec3(.26,.65,1.19),smoothstep(.0,.93,sy));
+ sky+=vec3(2.8,1.75,.71)*pow(sun,60.)*.32+vec3(7.5,5.6,3.8)*smoothstep(.99971,.99998,sun);
+ return sky;
+}
+vec3 vrideOpenSkyNearGround(vec3 d, vec3 sky, vec3 linearFog){
+ return mix(max(.04,linearFog.r)*vec3(1.05,1.13,1.08),sky,smoothstep(-.075,.008,d.y));
+}
+`;
 /** Sky colour and horizon. Cloud layers are rendered separately in world space. */
 export function openSkyStrength(wx,night=0){
  const sunlit=Math.max(0,Math.min(1,1-wx.dome*1.22))*Math.max(0,1-wx.paint);
@@ -9,18 +24,16 @@ export async function makeOpenSky(THREE,scene,sunDir){
   uniforms:u, side:THREE.BackSide,transparent:true,depthWrite:false,depthTest:true,extensions:{derivatives:true,shaderTextureLOD:true},
   vertexShader:`varying vec3 vS; void main(){vS=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}`,
   fragmentShader:`varying vec3 vS;uniform vec3 uSun,uFog;uniform float uClock,uStrength,uFarm;
+  ${OPEN_SKY_SCATTERING_GLSL}
   void main(){
-   vec3 d=normalize(vS); float a=atan(d.z,d.x),e=max(0.,d.y), az=clamp(dot(normalize(d.xz+.0001),normalize(uSun.xz))*.5+.5,0.,1.);
-   float sun=max(0.,dot(uSun,d));float sy=pow(e,.55);
-   vec3 horizon=mix(vec3(1.37,1.55,1.68),vec3(2.12,1.66,1.24),pow(az,4.));
-   vec3 sky=mix(horizon,vec3(.26,.65,1.19),smoothstep(.0,.93,sy));
-   sky+=vec3(2.8,1.75,.71)*pow(sun,60.)*.32+vec3(7.5,5.6,3.8)*smoothstep(.99971,.99998,sun);
+   vec3 d=normalize(vS);float a=atan(d.z,d.x);vec3 horizon;
+   vec3 sky=vrideOpenSkyBase(d,uSun,horizon);
    float back=.024+.011*sin(3.*a+.9)+.009*sin(7.*a)+.004*sin(13.*a+1.6);
    float crest=.010+.010*sin(4.*a+1.1)+.005*sin(11.*a)+.0016*sin(a*79.)+.00064*sin(a*147.);
    float aa=max(.0014,fwidth(d.y)*1.1);
    sky=mix(sky,mix(horizon,vec3(.74,1.00,1.01),.81),uFarm*(1.-smoothstep(back-aa,back+aa,d.y))*.74);
    sky=mix(sky,vec3(.39,.60,.52),uFarm*(1.-smoothstep(crest-aa,crest+aa,d.y))*.68);
-   sky=mix(max(.04,uFog.r)*vec3(1.05,1.13,1.08),sky,smoothstep(-.075,.008,d.y));
+   sky=vrideOpenSkyNearGround(d,sky,uFog);
    gl_FragColor=vec4(sky,uStrength);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
