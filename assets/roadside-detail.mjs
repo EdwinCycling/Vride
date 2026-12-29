@@ -130,7 +130,7 @@ export function usePlantAtlas(material,rows,enabled=false){
   };
 }
 
-export function createRoadsideDetail(T,detail,{loadTexture}={}){
+export function createRoadsideDetail(T,detail,{loadTexture,plantFinish=null}={}){
   const maps=new Map(),pending=new Set(),bindings=[];
   function request(kind){
     if(maps.has(kind)||pending.has(kind)||(!loadTexture&&typeof document==='undefined'))return;
@@ -221,6 +221,7 @@ export function createRoadsideDetail(T,detail,{loadTexture}={}){
           finish.map=maps.get('rock');
           finish.color.lerp(new T.Color(0xffffff),.76);
         }
+        if(plantFinish&&(kind==='shrub'||kind==='scrub'||kind==='flower'))plantFinish(finish,kind);
         materials.set(key,finish);
       }
       if(photo&&rock&&maps.has('normal')&&!materials.get(key).normalMap){
@@ -244,6 +245,7 @@ export function createRoadsideDetail(T,detail,{loadTexture}={}){
     add(mesh,kind='rock',{normalizeSourceEnvelope=false}={}){
       const item={mesh,kind,geometry:mesh.geometry,material:mesh.material,normalizeSourceEnvelope:kind==='shrub'&&normalizeSourceEnvelope};
       items.push(item);
+      if(plantFinish&&(kind==='shrub'||kind==='scrub'||kind==='flower'))plantFinish(item.material,kind);
       apply(item);
     },
     setDetail(value){

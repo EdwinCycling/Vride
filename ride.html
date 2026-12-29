@@ -2158,7 +2158,7 @@ import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastE
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=6';
 import { makeOpenSky } from './assets/landscape-sky.js?v=4';
 import { renderDirectWithDisplayFog } from './assets/simulated-france-atmosphere.mjs?v=1';
-import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=4';
+import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=5';
 import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
 import { planBorderlandsFieldMargins } from './assets/borderlands-field-margins.mjs?v=1';
 import { planTuscanGatewayPlantings } from './assets/tuscan-gateway-plantings.mjs?v=1';
@@ -2218,6 +2218,7 @@ import { saharaDuneRelief, saharaRidingGround } from './assets/sahara-dunes.js';
 import { shapeWindCanyonBedding } from './assets/wind-canyon-bedding.js?v=1';
 import { windCanyonVergeWidth } from './assets/wind-canyon-verge.js';
 import { installSnowCover,stepSnowCover } from './assets/snow-cover.mjs?v=2';
+import {bindWorldWinterPlant} from './assets/world-winter-plant.mjs?v=1';
 import { alpineVergeWidth, installStelvioSnow, snowVertexAttribute } from './assets/stelvio-snow.js?v=2';
 import { installWorldRoadDressing, roadDressing, roadDressingAttribute } from './assets/world-road-materials.js?v=4';
 import {installWorldAsphaltMoisture,applyWorldAsphaltWeather} from './assets/world-asphalt-moisture.mjs?v=2';
@@ -2237,7 +2238,7 @@ import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-s
 import { planValleySigns,mountValleySigns } from './assets/native-valley-signs.mjs';
 import { applyAlpineValleyRelief } from './assets/alpine-valley-relief.js?v=1';
 import { densitySlots, applySceneryDensity } from './assets/scenery-density.mjs?v=1';
-import { createRoadsideDetail, usePlantAtlas } from './assets/roadside-detail.mjs?v=6';
+import { createRoadsideDetail, usePlantAtlas } from './assets/roadside-detail.mjs?v=7';
 import {bindNativeGrassAtlasAlbedo} from './assets/native-grass-atlas-albedo.mjs?v=1';
 import { createNearTreeLayer } from './assets/near-tree-lod.mjs?v=11';
 import { addLandscapeMeshes, createFarmTerrain, createHorizonLayer, loadLandscapeAtlas, worldHorizonColor, landscapeZoneWeight, makeFieldMap, makeLandscapeZones, patchLandscapeShader, planLandscapeProps } from './assets/world-landscape-art.js?v=6';
@@ -2590,7 +2591,7 @@ renderer.toneMappingExposure = 0.33;
 renderer.shadowMap.enabled = activeGraphicsProfile.shadowsEnabled;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
-const roadsideDetail=createRoadsideDetail(THREE,settings.graphicsDetail);
+const roadsideDetail=createRoadsideDetail(THREE,settings.graphicsDetail,{plantFinish:(mat,kind)=>configureWorldWinterPlant(mat,kind)});
 function registerDensity(mesh,kind='tree'){
   sceneryLodTargets.push({mesh,maxCount:mesh.count,kind});
 }
@@ -4709,6 +4710,8 @@ const stelvioLimestone=WORLD_ROUTE&&!XMAS?buildStelvioLimestoneMask(worldRouteSa
 const worldTerrainCut={value:new THREE.Vector3(0,0,0)};
 let stormDepth=XMAS ? .68 : 0;
 const winterDepth={value:stormDepth};
+const plantWinterStrength={value:1};
+function configureWorldWinterPlant(mat,kind,options){if(WORLD_ROUTE&&!XMAS)bindWorldWinterPlant(mat,winterDepth,plantWinterStrength,kind,options);}
 const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: imgTex(imgGrass, true), normalMap: imgTex(imgGrassN), roughness: 1 });
 const landscapeArt = WORLD_ROUTE && !XMAS && !FJORD_CIRCUIT;
 const landscapeZones = landscapeArt ? makeLandscapeZones(worldRouteGraph.segments) : [];
@@ -5799,7 +5802,7 @@ if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
     if(testTrainerEnabled&&localTestParams?.get('qaBorderFarm')==='on')window.__qaBorderFarm=()=>margin;
    }
    worldHabitatPlacements=placements;
-   nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
+   nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix),shortPlantFinish:WORLD_ROUTE&&!XMAS?mat=>configureWorldWinterPlant(mat,'habitat'):null});
   }
 }
 // A bounded detail patch follows the rider. Work is spread over event-loop turns;
@@ -7252,6 +7255,7 @@ grassMat.onBeforeCompile = s => {
 usePlantAtlas(grassMat,2);
 roadsideDetail.bind(grassMat,'grass');
 if(WORLD_ROUTE)bindNativeGrassAtlasAlbedo(grassMat);
+configureWorldWinterPlant(grassMat,'grass');
 if(['f1-nwb-pieter-pauluspad','f1-nwb-park-meer-bos','f1-nwb-pauluspad-noord','f1-nwb-lohmanpad-ne','f1-nwb-cort-oost','f1-nwb-cort-noord','f1-nwb-vogelwijk-strict','f1-nwb-vogelwijk-grate-model','f1-nwb-vogelwijk-after-grate','f1-nwb-houtrust','f1-nwb-duindorp-strict','f1-nwb-duindorp-grate-model','f1-nwb-duindorp'].includes(F1_NWB_STAGE)){
  const waitForGround=async()=>{
    for(let i=0;i<80;i++){
@@ -7535,6 +7539,7 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
   usePlantAtlas(mat,2);
   roadsideDetail.bind(mat,'grass');
   if(WORLD_ROUTE)bindNativeGrassAtlasAlbedo(mat);
+  configureWorldWinterPlant(mat,'grass',{meadow:true});
   const meadow = new THREE.Mesh(geo, mat);
   meadow.frustumCulled = false; meadow.receiveShadow = true; meadow.visible = !XMAS; scene.add(meadow);
   meadowMesh = meadow; meadowMaxCount = COUNT;
@@ -8009,7 +8014,7 @@ reportBootProgress('trees', 84, 'Planting trees');
       nativeValleyTerrain&&nativeValleyContains(x,z,20)||nativeLeckTerrain&&nativeLeckContains(x,z,20);
     const woodland=planRegionalWoodland({segments:worldRouteGraph.segments,nearest:nearRoad,ground:meshH,existing:occupied,protectedLand});
     regionalWoodlandLayer=mountHabitatLayer(THREE,scene,worldHabitatTexture,woodland,
-      {registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
+      {registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix),shortPlantFinish:WORLD_ROUTE&&!XMAS?mat=>configureWorldWinterPlant(mat,'habitat'):null});
     regionalWoodlandLayer.setDetail(settings.graphicsDetail);
     const margins=planRegionalFieldMargins({segments:worldRouteGraph.segments,nearest:nearRoad,ground:meshH,
       existing:[...occupied,...woodland],protectedLand});

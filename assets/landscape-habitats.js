@@ -101,7 +101,7 @@ export function planHabitatStations({segments,nearRoad,groundHeight,water=()=>fa
  // Hard global cap without privileging early segments or cutting routes off at an arbitrary station.
  return all.length<=maxCount?all:all.sort((a,b)=>a.rank-b.rank).slice(0,maxCount);
 }
-export function mountHabitatLayer(THREE,scene,texture,spots,{registerTree=null}={}){
+export function mountHabitatLayer(THREE,scene,texture,spots,{registerTree=null,shortPlantFinish=null}={}){
  if(!texture||!spots.length)return{setDetail(){},update(){},chunks:0,spots:0};
  const groups=new Map();
  for(const p of spots){
@@ -115,6 +115,8 @@ export function mountHabitatLayer(THREE,scene,texture,spots,{registerTree=null}=
    s.vertexShader='attribute vec4 aHabitatCrop;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv=aHabitatCrop.xy+vMapUv*aHabitatCrop.zw;\n#endif');
    s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/,'1.0'));
  };
+ const shortMat=shortPlantFinish?mat.clone():mat;
+ if(shortPlantFinish){shortMat.onBeforeCompile=mat.onBeforeCompile;shortPlantFinish(shortMat);}
  const geo=new THREE.BufferGeometry(),pos=[],uv=[],norm=[],ix=[];
  for(let j=0;j<2;j++){
   const a=j*Math.PI*.5,c=Math.cos(a),s=Math.sin(a),start=pos.length/3;
@@ -126,7 +128,7 @@ export function mountHabitatLayer(THREE,scene,texture,spots,{registerTree=null}=
  const batches=[],m=new THREE.Matrix4(),v=new THREE.Vector3(),sc=new THREE.Vector3(),q=new THREE.Quaternion(),axis=new THREE.Vector3(0,1,0),tint=new THREE.Color();
  for(const g of groups.values()){
   const items=g.items.sort((a,b)=>a.rank-b.rank),n=items.length,geometry=geo.clone(),crop=new Float32Array(n*4);
-  const mesh=new THREE.InstancedMesh(geometry,mat,n);
+  const mesh=new THREE.InstancedMesh(geometry,g.range==='short'?shortMat:mat,n);
   const cx=(g.gx+.5)*g.cell,cz=(g.gz+.5)*g.cell;
   for(let i=0;i<n;i++){const p=items[i], t=.86+.19*rand(p.x*3,p.z*5,32), cooler=p.type==='larch'?.95:1;
     q.setFromAxisAngle(axis,p.rotation); mesh.setMatrixAt(i,m.compose(v.set(p.x,p.y,p.z),q,sc.set(p.width,p.height,p.width)));
