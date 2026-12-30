@@ -1,6 +1,13 @@
 // Regional pavement is a rendering finish only. Rider contact, grades and
 // rolling resistance remain the responsibility of the existing route runtime.
 const WHITE_GRAVEL=1, PARIS_SETTS=2, WEATHERED_ASPHALT=3;
+// Attribute-only marker. The public finish is still WEATHERED_ASPHALT, with
+// identical rolling/contact behaviour and the existing shared GPU material.
+const HERRIOT_ASPHALT_TINT=4;
+export function isHistoricHerriotRoad(segment){
+ return segment.kind==='gpx-route'&&segment.id?.startsWith('herriot-')&&segment.id!=='herriot-access'&&
+  (segment.roadFinish==='weathered-asphalt'||segment.roadFinish==='limestone-gravel');
+}
 const PIENZA_CORE=new Set(['pienza-route','pienza-close']),PIENZA_ARMS=new Set(['border-pienza-entry-south','border-pienza-return-south']);
 const pienzaFinish=segment=>segment.from==='pienza-finish'||segment.to==='pienza-finish';
 export const PIENZA_JOIN_RADIUS_M=35;
@@ -33,6 +40,7 @@ export function roadDressing(segment){
 export function roadDressingAttribute(segment, uv, width, length,{positions,junctionCenter}={}){
  const out=new Float32Array(uv.length*2),kind=roadDressing(segment);
  if(!kind)return out;
+ const visualKind=kind===WEATHERED_ASPHALT&&isHistoricHerriotRoad(segment)?HERRIOT_ASPHALT_TINT:kind;
  for(let i=0;i<uv.length;i+=2){
   const metres=uv[i+1]*10;
   let weight=PIENZA_ARMS.has(segment.id)?0:fade(1,11,Math.min(metres,length-metres));
@@ -40,7 +48,7 @@ export function roadDressingAttribute(segment, uv, width, length,{positions,junc
    const j=i/2*3,d=Math.hypot(positions[j]-junctionCenter[0],positions[j+2]-junctionCenter[1]);
    if(d<PIENZA_JOIN_RADIUS_M||PIENZA_ARMS.has(segment.id))weight=pienzaJunctionDressing(segment,d);
   }
-  out.set([uv[i]*(segment.roadFinish==='limestone-gravel'?7:width),metres,weight,kind],i*2);
+  out.set([uv[i]*(segment.roadFinish==='limestone-gravel'?7:width),metres,weight,visualKind],i*2);
  }
  return out;
 }
@@ -202,6 +210,12 @@ if (finish>.5 && dressing>.0001) {
   float broad=regionalCloud(vRoadWorld*.046);
   float repairs=smoothstep(.57,.72,regionalCloud(vRoadWorld*.19)+.13*(broad-.5));
   vec3 patina=diffuseColor.rgb*(.91+.16*broad-.10*repairs);
+  // Authored period Dales asphalt: muted, slightly warm ash-grey, not a
+  // claim of its exact historic colour. Keep grain, wear and repairs.
+  if(finish>3.5){
+   float ash=dot(patina,vec3(.2126,.7152,.0722));
+   patina=mix(patina,ash*vec3(1.025,1.,.965),.88);
+  }
   diffuseColor.rgb=mix(diffuseColor.rgb,patina,dressing);
  }
 }
