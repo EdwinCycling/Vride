@@ -2403,7 +2403,7 @@ import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
 import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, tyreHeightOnRibbon, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=29';
 import { shapeRegionalRidges } from './assets/world-regional-ridges.js?v=1';
-import { createHabitatRelief } from './assets/world-habitat-relief.js?v=2';
+import { createHabitatRelief } from './assets/world-habitat-relief.js?v=3';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=4';
 import { clampGraphicsDetail, defaultGraphicsDetail, migrateGraphicsDetail, graphicsTierLabel, graphicsProfile } from './assets/graphics-settings.js?v=1';
 import { analyzeRidePower, buildActivityProfile, renderActivityProfileSvg, rideDateContext } from './assets/activity-analysis-chart.js?v=4';
@@ -2956,11 +2956,17 @@ const hillGateQA=hillGateCatalogueActive&&!FJORD_CIRCUIT;
 const pineTrailheadModule=await import('./assets/pine-trailhead-roundabout.mjs?v=1');
 const pineTrailheadMode=pineTrailheadModule.pineTrailheadMode(testTrainerEnabled,localTestParams,hillGateCatalogueActive);
 const pineTrailheadQA=WORLD_ROUTE&&hillGateQA&&pineTrailheadMode.active;
+// Private candidate only; ordinary routes and production never switch here.
+const pineTerrainLedQA=!!(pineTrailheadQA&&testTrainerEnabled&&localTestParams?.get('qaPineTerrainLed')==='1');
+const pineTerrainLedLayout=pineTerrainLedQA?await import('./assets/pine-terrain-led-layout.mjs?v=1'):null;
+const pineTerrainLedWater=pineTerrainLedQA?await import('./assets/pine-terrain-led-water.mjs?v=1'):null;
+const pineTerrainLedGroundModule=pineTerrainLedQA?await import('./assets/pine-terrain-led-ground.mjs?v=1'):null;
+function applyPineTerrainLedGraph(graph){if(!pineTerrainLedQA)return graph;return {...graph,segments:graph.segments.map(s=>s.id==='pine-hollow-mtb'?pineTerrainLedLayout.createPineTerrainLedSegment(s):s),pineTerrainLedRevision:pineTerrainLedLayout.PINE_TERRAIN_LED_REVISION};}
 const pinePavementModule=pineTrailheadQA?await import('./assets/world-junctions.js?v=17'):null;
 // The launcher can resolve its saved route before the lazy library has been opened.
 let libraryRows,libraryProgressRows=null;
 let hillGateCatalogueGraphPromise=null;
-async function hillGateCatalogueGraph(raw){if(!hillGateCatalogueActive)return raw;if(!hillGateCatalogueGraphPromise)hillGateCatalogueGraphPromise=import('./assets/world-route-geometry.js?v=35').then(geo=>{const hill=hillGateProvider.hillGateRenderedGraph(geo.buildWorldRouteGeometry(raw),true),atlas=hillGateProvider.hillGateAtlasGraph(raw,hill);return pineTrailheadMode.active?pineTrailheadModule.pineTrailheadAtlasGraph(atlas,pineTrailheadModule.createPineTrailheadRoundabout(hill)):atlas;}).catch(error=>{hillGateCatalogueGraphPromise=null;throw error;});return hillGateCatalogueGraphPromise;}
+async function hillGateCatalogueGraph(raw){if(!hillGateCatalogueActive)return raw;if(!hillGateCatalogueGraphPromise)hillGateCatalogueGraphPromise=import('./assets/world-route-geometry.js?v=35').then(geo=>{const hill=hillGateProvider.hillGateRenderedGraph(geo.buildWorldRouteGeometry(raw),true),atlas=hillGateProvider.hillGateAtlasGraph(raw,hill);return pineTrailheadMode.active?pineTrailheadModule.pineTrailheadAtlasGraph(atlas,applyPineTerrainLedGraph(pineTrailheadModule.createPineTrailheadRoundabout(hill))):atlas;}).catch(error=>{hillGateCatalogueGraphPromise=null;throw error;});return hillGateCatalogueGraphPromise;}
 const hillGateGroundModule=hillGateQA?await import('./assets/hill-gate-ground.mjs?v=2'):null;
 const hillGateWayfindingModule=hillGateQA?await import('./assets/hill-gate-wayfinding.mjs?v=1'):null;
 const hillGateSceneryEnabled=hillGateQA&&localTestParams?.get('qaHillGateMeadow')!=='off';
@@ -2968,7 +2974,7 @@ const hillGateSceneryModule=hillGateSceneryEnabled?await import('./assets/hill-g
 const hillGatePlantLibrary=hillGateSceneryEnabled?await import('./assets/scenic-foreground.mjs?v=3'):null;
 const hillGateClimbModule=hillGateQA?await import('./assets/hill-gate-climb-group.mjs?v=1'):null;
 let hillGateWayfinding=null;
-let hillGateGround=null,pineTrailheadGround=null;
+let hillGateGround=null,pineTrailheadGround=null,pineTerrainLedGround=null,pineLedSeamBase=null;
 const showWorldRoad = fjordView.includesRoad;
 if (WORLD_ROUTE) startWorldTerrainWorker();
 const coastWindDemo = WORLD_ROUTE && new URLSearchParams(location.search).get('start') === 'coast-start' && new URLSearchParams(location.search).get('windDemo') === '1';
@@ -3053,7 +3059,7 @@ if (WORLD_ROUTE) {
     WORLD_MAP_MODULE.selectWorldExpeditionGraph(graphSource,expeditionIds));
   harmonizeWorldRouteElevations(worldRouteGraph);
   worldRouteGraph=hillGateProvider.hillGateRenderedGraph(worldRouteGraph,hillGateQA);
-  if(pineTrailheadQA){worldRouteGraph=pineTrailheadModule.createPineTrailheadRoundabout(worldRouteGraph);document.documentElement.dataset.pineTrailheadGraph=worldRouteGraph.pineTrailheadRoundabout.revision;}
+  if(pineTrailheadQA){worldRouteGraph=applyPineTerrainLedGraph(pineTrailheadModule.createPineTrailheadRoundabout(worldRouteGraph));document.documentElement.dataset.pineTrailheadGraph=worldRouteGraph.pineTrailheadRoundabout.revision;}
   if(hillGateQA)document.documentElement.dataset.hillGateGraph=worldRouteGraph.hillGateRoundabout.revision;
   worldElevationSamplers = new WeakMap();
   const heightAt = (profile, distance) => {
@@ -4397,12 +4403,12 @@ function baseH(x, z) {
       const woodlandRelief = (fbm(x / 230 + 27, z / 205 - 13, 4) - 0.44) * 54 + (ridged(x / 145 + 19, z / 130 + 5, 3) - 0.36) * 19;
       height += woodlandRise * (22 + woodlandRelief);
     }
-    if (pinePond) {
+    if (pinePond&&!pineTerrainLedQA) {
       const local = pinePondLocal(x, z);
       const bowl = Math.exp(-((local.along / pinePond.radiusAlongMeters) ** 2 + (local.across / pinePond.radiusAcrossMeters) ** 2) * 1.8);
       height -= pinePond.basinDepthMeters * bowl;
     }
-    height = pineCreekCut(x, z, height);
+    if(!pineTerrainLedQA)height = pineCreekCut(x, z, height);
     height += pineRavineRise(x, z);
     if (worldFarmTerrain) height = worldFarmTerrain.height(x,z,height);
     if(pienzaRegion) height=pienzaRegion.height(x,z,height);
@@ -4428,7 +4434,7 @@ function pineWaterHabitatProtection(x,z) {
   }
   return weight;
 }
-function terrainH(x, z) {
+function terrainNaturalH(x, z) {
   if (SIM_ROUTE) return demH(x,z);
   if (QA_SELLA) return demH(x,z) ?? 0;
   if (TRACK_ROUTE) return baseH(x, z);
@@ -4438,7 +4444,7 @@ function terrainH(x, z) {
     const m=n?.kind==='trail'?worldRouteSamples[n.i].segmentProgressMeters:0;
     const start=(pineRavineSpec?.from||0)*(pineTrailSegment?.lengthMeters||0),end=(pineRavineSpec?.to||0)*(pineTrailSegment?.lengthMeters||0);
     const ravine=smooth(start,start+165,m)*(1-smooth(end-165,end,m));
-    b=habitatRelief(b,x,z,n,pineWaterHabitatProtection,ravine);
+    b=habitatRelief(b,x,z,n,pineTerrainLedQA?0:pineWaterHabitatProtection,ravine);
   }
   if(WORLD_ROUTE&&n&&worldRouteSamples[n.i]?.segmentId?.endsWith('-water-bridge'))return b;
   if(WORLD_ROUTE&&n&&worldRouteSamples[n.i]?.segmentId==='sceniclink-snowridge-leckhampton-return'&&
@@ -4459,6 +4465,8 @@ function terrainH(x, z) {
   const softened = (road.y - 0.6) * (1 - wide) + b * wide;
   return borderConnectorBank(x,z,b,original + (softened - original) * valleyBlend);
 }
+const pineLedWaterField=pineTerrainLedQA?pineTerrainLedWater.createPineTerrainLedWaterField(terrainNaturalH,pinePond,pineBridges):null;
+function terrainH(x,z){return pineLedWaterField?pineLedWaterField.height(x,z):terrainNaturalH(x,z);}
 const sceneCores = Math.max(2, navigator.hardwareConcurrency || 4);
 const sceneMemory = navigator.deviceMemory || 4;
 const sceneQuality = Math.max(0.45, Math.min(1, sceneCores / 8, sceneMemory / 8));
@@ -4577,6 +4585,7 @@ let coralBathymetry=null,coralBathymetryGroup=null,coralBathymetryModule=null,co
 function coralBathymetryRequested(world,expeditions,itinerary,testTrainer,qaFlag){return !!(world&&expeditions?.has('coral-passage')&&itinerary?.legs?.some(leg=>leg.edgeId==='coral-passage')&&(!testTrainer||qaFlag!=='off'));}
 function coralWetLand(x,z){const y=coralBathymetry?.heightAt(x,z);return y!==null&&y!==undefined&&y<coralBathymetry.sea+.08;}
 function meshH(x,z){
+ if(pineTerrainLedGround){const y=pineTerrainLedGround.heightAt(x,z);if(y!==null)return y;}
  if(pineTrailheadGround){const y=pineTrailheadGround.heightAt(x,z);if(y!==null)return y;}
  if(hillGateGround){const y=hillGateGround.heightAt(x,z);if(y!==null)return y;}
  if(coralBathymetry){const y=coralBathymetry.heightAt(x,z);if(y!==null)return y;if(coralBathymetry.overlaps(x,z))return coralBathymetry.parentHeight(x,z);}
@@ -4706,7 +4715,9 @@ if(WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT){
  if(testTrainerEnabled)document.documentElement.dataset.tuesdaySpiralTerrain=JSON.stringify(tuesdaySpiralTerrain.audit);
 }
 if(WORLD_ROUTE&&hillGateQA){hillGateGround=hillGateGroundModule.planHillGateGround(worldRouteGraph,worldRouteSamples,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},baseMeshH,(i,j)=>!!(nativeValleyTerrain?.hole.contains(i,j)||nativeLeckTerrain?.hole.contains(i,j)||flandersCorridorTerrain?.hole.contains(i,j)||coastalReliefTerrain?.hole.contains(i,j)||tuesdaySpiralTerrain?.hole.contains(i,j)));document.documentElement.dataset.hillGateGround=JSON.stringify(hillGateGround.stats);}
-if(pineTrailheadQA){pineTrailheadGround=hillGateGroundModule.planPineTrailheadGround(worldRouteGraph,worldRouteSamples,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},baseMeshH,(i,j)=>!!(hillGateGround?.hole.contains(i,j)||nativeValleyTerrain?.hole.contains(i,j)||nativeLeckTerrain?.hole.contains(i,j)||flandersCorridorTerrain?.hole.contains(i,j)||coastalReliefTerrain?.hole.contains(i,j)||tuesdaySpiralTerrain?.hole.contains(i,j)));document.documentElement.dataset.pineTrailheadGround=JSON.stringify(pineTrailheadGround.stats);}
+if(pineTerrainLedQA)pineLedSeamBase=pineTerrainLedGroundModule.createPineTerrainLedSeamBase(baseMeshH,worldRouteSamples,pineTrailSegment.lengthMeters,{x0:X0,z0:Z0,step:TC});
+if(pineTrailheadQA){pineTrailheadGround=hillGateGroundModule.planPineTrailheadGround(worldRouteGraph,worldRouteSamples,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},pineLedSeamBase??baseMeshH,(i,j)=>!!(hillGateGround?.hole.contains(i,j)||nativeValleyTerrain?.hole.contains(i,j)||nativeLeckTerrain?.hole.contains(i,j)||flandersCorridorTerrain?.hole.contains(i,j)||coastalReliefTerrain?.hole.contains(i,j)||tuesdaySpiralTerrain?.hole.contains(i,j)),{subdivisions:pineTerrainLedQA?pineTerrainLedGroundModule.pineTerrainLedTrailheadSubdivisions(TC):null});document.documentElement.dataset.pineTrailheadGround=JSON.stringify(pineTrailheadGround.stats);}
+if(pineTerrainLedQA){pineTerrainLedGround=pineTerrainLedGroundModule.planPineTerrainLedGround({samples:worldRouteSamples,grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},baseHeight:pineLedSeamBase??baseMeshH,naturalHeight:terrainNaturalH,waterHeight:pineLedWaterField.height,pond:pinePond,bridges:pineBridges,protectedCell:(i,j)=>!!(pineTrailheadGround?.hole.contains(i,j)||hillGateGround?.hole.contains(i,j)||nativeValleyTerrain?.hole.contains(i,j)||nativeLeckTerrain?.hole.contains(i,j)||flandersCorridorTerrain?.hole.contains(i,j)||coastalReliefTerrain?.hole.contains(i,j)||tuesdaySpiralTerrain?.hole.contains(i,j))});document.documentElement.dataset.pineTerrainLedGround=JSON.stringify(pineTerrainLedGround.stats);}
 worldRenderedGround = meshH;
 let colfosco = null;
 let colfoscoForest = null;
@@ -5062,7 +5073,7 @@ if(coralBathymetryRequested(WORLD_ROUTE,expeditionIds,selectedWorldItinerary(),t
   const h=(profile,distance)=>{let sampler=worldElevationSamplers.get(profile);if(!sampler){sampler=worldRouteRuntimeModule.createElevationProfileSampler(profile);worldElevationSamplers.set(profile,sampler);}return sampler(distance);};
   const f=24/segment.mapPoints.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-segment.mapPoints[i][0],p[1]-segment.mapPoints[i][1]),0);
   const layout=createWorldRoadLayout(segment,h,{junctionRanges:[[0,f],[1-f,1]]}),surface=createWorldRideSurface(new Map([[segment.id,layout]]));
-  const protectedCell=(x,z)=>!!(pineTrailheadGround?.hole.contains(x,z)||hillGateGround?.hole.contains(x,z)||galibierShelfPlan?.contains(x,z)||galibierGroundPlan?.contains(x,z)||lowerPordoiCandidate?.terrain.contains(x,z)||gardenaCandidate?.terrain.contains(x,z)||d1091Runtime?.contains(x,z)||croixRoundaboutTerrain?.contains(x,z)||simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||coastKijkduin?.terrain.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z));
+  const protectedCell=(x,z)=>!!(pineTerrainLedGround?.hole.contains(x,z)||pineTrailheadGround?.hole.contains(x,z)||hillGateGround?.hole.contains(x,z)||galibierShelfPlan?.contains(x,z)||galibierGroundPlan?.contains(x,z)||lowerPordoiCandidate?.terrain.contains(x,z)||gardenaCandidate?.terrain.contains(x,z)||d1091Runtime?.contains(x,z)||croixRoundaboutTerrain?.contains(x,z)||simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||coastKijkduin?.terrain.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z));
   coralBathymetry=coralBathymetryModule.planCoralBathymetry({sample:m=>surface.sample({id:segment.id,ratio:m/10000,direction:1},0,{}),grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},heights:H,segments:worldRouteGraph.segments,protectedCell});coralBathymetry.detailMargin=worldTerrainPatchConfig().halfSize+16;coralBathymetryBoot.planMs=performance.now()-coralPlanStart;
   // Build every replacement mesh before removing any parent triangles. If
   // source validation or construction fails, retain the original WORLD floor.
@@ -5079,7 +5090,7 @@ if (FRANCE_QA) {
     const x1=Math.min(TG,x0+tileSize),z1=Math.min(TZ,z0+tileSize);
     const indices=new Uint32Array((x1-x0)*(z1-z0)*6); let write=0,minY=Infinity,maxY=-Infinity;
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const h=H[z*TW+x];minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
-    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(pineTrailheadGround?.hole.contains(x,z)||hillGateGround?.hole.contains(x,z)||galibierShelfPlan?.contains(x,z)||galibierGroundPlan?.contains(x,z)||lowerPordoiCandidate?.terrain.contains(x,z)||gardenaCandidate?.terrain.contains(x,z)||d1091Runtime?.contains(x,z)||croixRoundaboutTerrain?.contains(x,z)||simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||coastKijkduin?.terrain.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
+    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(pineTerrainLedGround?.hole.contains(x,z)||pineTrailheadGround?.hole.contains(x,z)||hillGateGround?.hole.contains(x,z)||galibierShelfPlan?.contains(x,z)||galibierGroundPlan?.contains(x,z)||lowerPordoiCandidate?.terrain.contains(x,z)||gardenaCandidate?.terrain.contains(x,z)||d1091Runtime?.contains(x,z)||croixRoundaboutTerrain?.contains(x,z)||simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||coastKijkduin?.terrain.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
     const geo=new THREE.BufferGeometry();
     for(const name of ['position','normal','uv','color','aMix','aShade']) geo.setAttribute(name,tGeo.getAttribute(name));
     if(simulatedSea)geo.setAttribute('aSimSand',tGeo.getAttribute('aSimSand'));
@@ -5105,6 +5116,7 @@ if(d1091Runtime){d1091Mounted=await d1091Module.mountD1091TerrainReplacement(THR
 if(croixRoundaboutTerrain)croixRoundaboutModule.mountCroixRoundaboutGround(THREE,terrain,terrainMat,croixRoundaboutTerrain,simulatedTerrainCut.makeSimulatedTerrainAppearance(tGeo,simulatedCutGrid),simulatedTerrainCut,P,R,simulatedWidths,croixOwnerSpan);
 if(hillGateGround)hillGateGroundModule.mountHillGateGround(THREE,terrain,terrainMat,tGeo,hillGateGround);
 if(pineTrailheadGround)hillGateGroundModule.mountHillGateGround(THREE,terrain,terrainMat,tGeo,pineTrailheadGround,'Pine Hollow sole terrain owner');
+if(pineTerrainLedGround)pineTerrainLedGroundModule.mountPineTerrainLedGround(THREE,terrain,terrainMat,tGeo,pineTerrainLedGround);
 if(tuesdaySpiralTerrain)terrain.add(tuesdaySpiralTerrain.mesh(terrainMat));
 if(coastalReliefTerrain)coastalReliefTerrain.mount(terrain,terrainMat,tGeo);
 const glandonTerrainMount=glandonFullPlan?glandonFullModule.mountSimulatedGlandonFullRelativeTerrain(THREE,terrain,terrainMat,tGeo,glandonFullPlan):simulatedGlandonRelief?glandonTerrainModule.mountSimulatedGlandonRelativeTerrain(THREE,terrain,terrainMat,tGeo,simulatedGlandonRelief):null;
@@ -5904,7 +5916,7 @@ if(scenicLoopScenery)addEventListener('pagehide',e=>{if(!e.persisted)scenicLoopS
 if(nativeValleyTerrain){const signs=planValleySigns(worldRouteGraph,nearRoad,meshH);mountValleySigns(THREE,scene,signs,canvas2d,meshH);if(testTrainerEnabled)document.documentElement.dataset.nativeValleySigns=String(signs.length);}
 let updateNativeLeckCottages=()=>{};
 if(nativeLeckTerrain){const dressing=mountLeckScenery(THREE,scene,planLeckScenery(leckWorldData,nativeLeckTerrain,nearRoad),canvas2d,sharedLandscapeAtlas||await loadLandscapeAtlas(THREE));updateNativeLeckCottages=dressing.updateCottages;updateNativeLeckCottages(P[0].x,P[0].z,settings.graphicsDetail);for(const mesh of dressing.foliageMeshes){registerDensity(mesh);nearTreeLOD.registerPhoto(mesh);treeCastShadowTargets.push(mesh);worldTreeLodChunks.push({center:mesh.boundingSphere.center,fol:mesh,trunk:mesh});}if(testTrainerEnabled)document.documentElement.dataset.nativeLeckScenery=JSON.stringify(dressing.stats);}
-const bridgeBanks=WORLD_ROUTE&&!FJORD_CIRCUIT?pineBridgeBanks(worldRouteSamples,meshH,nearRoad,pineBridges):null;
+const bridgeBanks=WORLD_ROUTE&&!FJORD_CIRCUIT?(pineTerrainLedQA?{beds:[],water:new Map(),plants:[]}:pineBridgeBanks(worldRouteSamples,meshH,nearRoad,pineBridges)):null;
 if(bridgeBanks){mountCuts(THREE,scene,terrainMat,bridgeBanks);recordWorldContactBanks(bridgeBanks.beds,'pine-hollow-mtb');}
 const regionCuts=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?regionalBanks(worldRouteSamples,meshH,nearRoad):null;
 if(regionCuts){mountCuts(THREE,scene,terrainMat,regionCuts);recordWorldContactBanks(regionCuts.beds);}
@@ -5978,7 +5990,7 @@ if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
    worldHabitatTexture=habitatMap;
    let placements=planHabitatStations({segments:localRoute,nearRoad:lookup,groundHeight:meshH,water:(x,z)=>WORLD_ROUTE && (coralWetLand(x,z)||pinePondContains(x,z,2))});
    if(drySceneryPlan)placements=placements.filter(p=>p.edge!=='sahara-dunes'&&p.edge!=='windy-canyon');
-   const cuts=WORLD_ROUTE?pineCuts(worldRouteSamples,meshH,nearRoad,pineBridges.filter(b=>!bridgeBanks.water.has(b.at))):null;
+   const cuts=WORLD_ROUTE&&!pineTerrainLedQA?pineCuts(worldRouteSamples,meshH,nearRoad,pineBridges.filter(b=>!bridgeBanks.water.has(b.at))):null;
    if(cuts){
     mountCuts(THREE,scene,terrainMat,cuts);
     recordWorldContactBanks(cuts.beds,'pine-hollow-mtb');
@@ -6072,7 +6084,7 @@ if (WORLD_ROUTE) {
   updateWorldTerrainDetail = (x,z) => {
     if(!Number.isFinite(x)||!Number.isFinite(z)) return;
     if(coralBathymetry&&coralBathymetry.overlaps(x,z,cfg.halfSize+16)){detailVisibility.setSuppressed(true,detailMesh);return;}
-    if(pineTrailheadGround&&x>=pineTrailheadGround.hole.x0-cfg.halfSize&&x<=pineTrailheadGround.hole.x1+cfg.halfSize&&z>=pineTrailheadGround.hole.z0-cfg.halfSize&&z<=pineTrailheadGround.hole.z1+cfg.halfSize||hillGateGround&&x>=hillGateGround.hole.x0-cfg.halfSize&&x<=hillGateGround.hole.x1+cfg.halfSize&&z>=hillGateGround.hole.z0-cfg.halfSize&&z<=hillGateGround.hole.z1+cfg.halfSize||tuesdaySpiralTerrain&&x>=tuesdaySpiralTerrain.ox-cfg.halfSize&&x<=tuesdaySpiralTerrain.ox+tuesdaySpiralTerrain.size+cfg.halfSize&&z>=tuesdaySpiralTerrain.oz-cfg.halfSize&&z<=tuesdaySpiralTerrain.oz+tuesdaySpiralTerrain.size+cfg.halfSize||nativeValleyTerrain&&nativeValleyContains(x,z,cfg.halfSize+150)||nativeLeckTerrain&&nativeLeckContains(x,z,cfg.halfSize+150)||flandersCorridorTerrain?.near(x,z,cfg.halfSize)||coastalReliefTerrain&&x>=coastalReliefTerrain.hole.x0-cfg.halfSize&&x<=coastalReliefTerrain.hole.x1+cfg.halfSize&&z>=coastalReliefTerrain.hole.z0-cfg.halfSize&&z<=coastalReliefTerrain.hole.z1+cfg.halfSize){if(detailMesh)detailMesh.visible=false;worldTerrainCut.value.z=0;detailCenter=null;return;}
+    if(pineTerrainLedGround?.near(x,z,cfg.halfSize)||pineTrailheadGround&&x>=pineTrailheadGround.hole.x0-cfg.halfSize&&x<=pineTrailheadGround.hole.x1+cfg.halfSize&&z>=pineTrailheadGround.hole.z0-cfg.halfSize&&z<=pineTrailheadGround.hole.z1+cfg.halfSize||hillGateGround&&x>=hillGateGround.hole.x0-cfg.halfSize&&x<=hillGateGround.hole.x1+cfg.halfSize&&z>=hillGateGround.hole.z0-cfg.halfSize&&z<=hillGateGround.hole.z1+cfg.halfSize||tuesdaySpiralTerrain&&x>=tuesdaySpiralTerrain.ox-cfg.halfSize&&x<=tuesdaySpiralTerrain.ox+tuesdaySpiralTerrain.size+cfg.halfSize&&z>=tuesdaySpiralTerrain.oz-cfg.halfSize&&z<=tuesdaySpiralTerrain.oz+tuesdaySpiralTerrain.size+cfg.halfSize||nativeValleyTerrain&&nativeValleyContains(x,z,cfg.halfSize+150)||nativeLeckTerrain&&nativeLeckContains(x,z,cfg.halfSize+150)||flandersCorridorTerrain?.near(x,z,cfg.halfSize)||coastalReliefTerrain&&x>=coastalReliefTerrain.hole.x0-cfg.halfSize&&x<=coastalReliefTerrain.hole.x1+cfg.halfSize&&z>=coastalReliefTerrain.hole.z0-cfg.halfSize&&z<=coastalReliefTerrain.hole.z1+cfg.halfSize){if(detailMesh)detailMesh.visible=false;worldTerrainCut.value.z=0;detailCenter=null;return;}
     if(!detailVisibility.update(detailMesh,detailCenter,x,z))return;
     const now=performance.now();
     if(detailCenter && Math.hypot(x-detailCenter.x,z-detailCenter.z)<cfg.updateDistance) return;
@@ -7748,6 +7760,11 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
   const nativeAlpineYard=nativeAlpineYardAtlas(nativeAlpineSites);
   const nativeAlpineYardTexture=nativeAlpineYard?new THREE.DataTexture(nativeAlpineYard.data,nativeAlpineYard.width,nativeAlpineYard.size,THREE.RedFormat):null;
   if(nativeAlpineYardTexture){nativeAlpineYardTexture.minFilter=nativeAlpineYardTexture.magFilter=THREE.LinearFilter;nativeAlpineYardTexture.unpackAlignment=1;nativeAlpineYardTexture.needsUpdate=true;}
+  let pineTerrainLedMeadowField=field,pineTerrainLedMask=field;
+  if(pineTerrainLedGround){
+    pineTerrainLedMeadowField=new THREE.DataTexture(pineTerrainLedGround.field,pineTerrainLedGround.gx+1,pineTerrainLedGround.gz+1,THREE.RGBAFormat,THREE.FloatType);pineTerrainLedMeadowField.needsUpdate=true;
+    pineTerrainLedMask=new THREE.DataTexture(pineTerrainLedGround.mask,pineTerrainLedGround.ix1-pineTerrainLedGround.ix0,pineTerrainLedGround.iz1-pineTerrainLedGround.iz0,THREE.RedFormat,THREE.UnsignedByteType);pineTerrainLedMask.needsUpdate=true;
+  }
   let pineTrailheadMeadowField=field;
   if(pineTrailheadGround){pineTrailheadMeadowField=new THREE.DataTexture(pineTrailheadGround.field,pineTrailheadGround.gx+1,pineTrailheadGround.gz+1,THREE.RGBAFormat,THREE.FloatType);pineTrailheadMeadowField.needsUpdate=true;}
   let hillGateMeadowField=field;
@@ -7784,8 +7801,8 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
   geo.instanceCount = COUNT;
   const mat = new THREE.MeshStandardMaterial({ map: simpleGrassMap, side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1, vertexColors: true });
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uTime, uField: { value: field }, uSpiralField:{value:spiralMeadowField},uHillGateField:{value:hillGateMeadowField},uPineTrailheadField:{value:pineTrailheadMeadowField}, uNativeValleyField:{value:valleyMeadowField}, uNativeValleyEnabled:{value:nativeValleyTerrain?1:0},uNativeAlpineYard:{value:nativeAlpineYardTexture??field},uNativeAlpineYardOrigin:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[0]??[0,0]))},uNativeAlpineYardSpan:{value:nativeAlpineYard?.span??0},uNativeAlpineYardCount:{value:nativeAlpineYard?.count??0},uNativeAlpineYardOriginB:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[1]??[0,0]))},uNativeAlpineYardOriginC:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[2]??[0,0]))}, uNativeLeckField:{value:leckMeadowField},uNativeLeckEnabled:{value:nativeLeckTerrain?1:0}, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
-    s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; uniform sampler2D uSpiralField; uniform sampler2D uHillGateField; uniform sampler2D uPineTrailheadField; uniform sampler2D uNativeValleyField; uniform float uNativeValleyEnabled; uniform sampler2D uNativeAlpineYard; uniform vec2 uNativeAlpineYardOrigin; uniform float uNativeAlpineYardSpan; uniform float uNativeAlpineYardCount; uniform vec2 uNativeAlpineYardOriginB; uniform vec2 uNativeAlpineYardOriginC; uniform sampler2D uNativeLeckField; uniform float uNativeLeckEnabled; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
+    Object.assign(s.uniforms, { uTime, uField: { value: field }, uSpiralField:{value:spiralMeadowField},uHillGateField:{value:hillGateMeadowField},uPineTrailheadField:{value:pineTrailheadMeadowField},uPineTerrainLedField:{value:pineTerrainLedMeadowField},uPineTerrainLedMask:{value:pineTerrainLedMask}, uNativeValleyField:{value:valleyMeadowField}, uNativeValleyEnabled:{value:nativeValleyTerrain?1:0},uNativeAlpineYard:{value:nativeAlpineYardTexture??field},uNativeAlpineYardOrigin:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[0]??[0,0]))},uNativeAlpineYardSpan:{value:nativeAlpineYard?.span??0},uNativeAlpineYardCount:{value:nativeAlpineYard?.count??0},uNativeAlpineYardOriginB:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[1]??[0,0]))},uNativeAlpineYardOriginC:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[2]??[0,0]))}, uNativeLeckField:{value:leckMeadowField},uNativeLeckEnabled:{value:nativeLeckTerrain?1:0}, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
+    s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; uniform sampler2D uSpiralField; uniform sampler2D uHillGateField; uniform sampler2D uPineTrailheadField; uniform sampler2D uPineTerrainLedField; uniform sampler2D uPineTerrainLedMask; uniform sampler2D uNativeValleyField; uniform float uNativeValleyEnabled; uniform sampler2D uNativeAlpineYard; uniform vec2 uNativeAlpineYardOrigin; uniform float uNativeAlpineYardSpan; uniform float uNativeAlpineYardCount; uniform vec2 uNativeAlpineYardOriginB; uniform vec2 uNativeAlpineYardOriginC; uniform sampler2D uNativeLeckField; uniform float uNativeLeckEnabled; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
       .replace('#include <color_vertex>', `
       vec2 wxz = mod(aInst.xy - uMeadowC, ${S.toFixed(1)}) - ${(S / 2).toFixed(1)} + uMeadowC;   // wrap around a point ahead of the rider
       vec2 gf = (wxz + ${(TS / 2).toFixed(1)}) / ${TC.toFixed(6)};
@@ -7804,6 +7821,10 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
       if(hf.x>=0.&&hf.y>=0.&&hf.x<=${hillGateGround.gx.toFixed(1)}&&hf.y<=${hillGateGround.gz.toFixed(1)}){gi=clamp(ivec2(floor(hf)),ivec2(0),ivec2(${hillGateGround.gx-1},${hillGateGround.gz-1}));gu=clamp(hf-vec2(gi),0.,1.);fa=texelFetch(uHillGateField,gi,0);fb=texelFetch(uHillGateField,gi+ivec2(0,1),0);fc=texelFetch(uHillGateField,gi+ivec2(1,1),0);fd=texelFetch(uHillGateField,gi+ivec2(1,0),0);groundStep=${hillGateGround.spacing.toFixed(7)};}`:''}
       ${pineTrailheadGround?`vec2 pf=(wxz-vec2(${pineTrailheadGround.ox.toFixed(7)},${pineTrailheadGround.oz.toFixed(7)}))/${pineTrailheadGround.spacing.toFixed(7)};
       if(pf.x>=0.&&pf.y>=0.&&pf.x<=${pineTrailheadGround.gx.toFixed(1)}&&pf.y<=${pineTrailheadGround.gz.toFixed(1)}){gi=clamp(ivec2(floor(pf)),ivec2(0),ivec2(${pineTrailheadGround.gx-1},${pineTrailheadGround.gz-1}));gu=clamp(pf-vec2(gi),0.,1.);fa=texelFetch(uPineTrailheadField,gi,0);fb=texelFetch(uPineTrailheadField,gi+ivec2(0,1),0);fc=texelFetch(uPineTrailheadField,gi+ivec2(1,1),0);fd=texelFetch(uPineTrailheadField,gi+ivec2(1,0),0);groundStep=${pineTrailheadGround.spacing.toFixed(7)};}`:''}
+      ${pineTerrainLedGround?`vec2 pg=(wxz-vec2(${pineTerrainLedGround.ox.toFixed(7)},${pineTerrainLedGround.oz.toFixed(7)}))/${pineTerrainLedGround.spacing.toFixed(7)};
+      if(pg.x>=0.&&pg.y>=0.&&pg.x<${pineTerrainLedGround.gx.toFixed(1)}&&pg.y<${pineTerrainLedGround.gz.toFixed(1)}){
+        ivec2 pc=ivec2(floor(pg/${pineTerrainLedGround.sub.toFixed(1)}));if(texelFetch(uPineTerrainLedMask,pc,0).r>.5){gi=clamp(ivec2(floor(pg)),ivec2(0),ivec2(${pineTerrainLedGround.gx-1},${pineTerrainLedGround.gz-1}));gu=clamp(pg-vec2(gi),0.,1.);fa=texelFetch(uPineTerrainLedField,gi,0);fb=texelFetch(uPineTerrainLedField,gi+ivec2(0,1),0);fc=texelFetch(uPineTerrainLedField,gi+ivec2(1,1),0);fd=texelFetch(uPineTerrainLedField,gi+ivec2(1,0),0);groundStep=${pineTerrainLedGround.spacing.toFixed(7)};}
+      }`:''}
       vec4 fl = gu.x + gu.y <= 1. ? fa + (fd - fa) * gu.x + (fb - fa) * gu.y : fc + (fb - fc) * (1. - gu.x) + (fd - fc) * (1. - gu.y);
       #include <color_vertex>
       vColor.rgb *= mix(vec3(0.8, 0.95, 0.7), vec3(1.3, 1.15, 0.75), fl.w) * 1.15;                 // same green-to-dry tint as the ground beneath`)
@@ -11678,7 +11699,7 @@ async function openTimeTrialDialog() {
     ]);
     worldTimeTrialModule = catalog;
     let graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);
-    harmonizeWorldRouteElevations(graph);graph=hillGateProvider.hillGateRenderedGraph(graph,hillGateCatalogueActive);if(pineTrailheadMode.active)graph=pineTrailheadModule.createPineTrailheadRoundabout(graph);
+    harmonizeWorldRouteElevations(graph);graph=hillGateProvider.hillGateRenderedGraph(graph,hillGateCatalogueActive);if(pineTrailheadMode.active)graph=applyPineTerrainLedGraph(pineTrailheadModule.createPineTrailheadRoundabout(graph));
     worldTimeTrialGraph = graph;
     worldTimeTrialCatalog = catalog.compileAllWorldTimeTrials(graph);
     window.vrideTimeTrialById = id => worldTimeTrialCatalog.find(route => route.id === id) || null;
@@ -13056,7 +13077,7 @@ function getLibraryStaticRows(data){
  libraryStaticRows={valley,liveRows};return libraryStaticRows;
 }
 async function runLibraryWorker(task){
- if((!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=14');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active});}
+ if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=14');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA});}
  const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=3');
  try{return task==='world-seed'?{base:await loadPreparedCatalogueSeed(20)}:await loadPreparedCatalogue(task);}catch(error){
   console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
@@ -13193,7 +13214,7 @@ async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
   const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=62'),
     import('./assets/world-route-geometry.js?v=35'),import('./assets/world-time-trials.js?v=38'),import('./assets/route-library-data.mjs?v=20')]);
-  if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);worldTimeTrialGraph=hillGateProvider.hillGateRenderedGraph(worldTimeTrialGraph,hillGateCatalogueActive);if(pineTrailheadMode.active)worldTimeTrialGraph=pineTrailheadModule.createPineTrailheadRoundabout(worldTimeTrialGraph);}
+  if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);worldTimeTrialGraph=hillGateProvider.hillGateRenderedGraph(worldTimeTrialGraph,hillGateCatalogueActive);if(pineTrailheadMode.active)worldTimeTrialGraph=applyPineTerrainLedGraph(pineTrailheadModule.createPineTrailheadRoundabout(worldTimeTrialGraph));}
   await new Promise(resolve=>setTimeout(resolve,0));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);
   if(!trial)return null;

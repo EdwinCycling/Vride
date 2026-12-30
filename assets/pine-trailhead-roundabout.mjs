@@ -89,6 +89,6 @@ export function pineTrailheadAtlasGraph(atlas,rendered){
  for(const n of rendered.nodes)if(n.pineRoundaboutNode){const [x,y]=project([n.x,n.y]);nodes.push({...n,x,y});}
  const segments=atlas.segments.map(e=>{const q=byId.get(e.id);return q?.pineTrailheadSource?{...q,mapPoints:q.mapPoints.map(project)}:e;});
  for(const q of rendered.segments)if(q.pineRoundaboutPhysical)segments.push({...q,mapPoints:q.mapPoints.map(project)});
- return {...atlas,nodes,segments,junctions:rendered.junctions,startSegments:rendered.startSegments,pineTrailheadRoundabout:plan};
+ return {...atlas,nodes,segments,junctions:rendered.junctions,startSegments:rendered.startSegments,pineTrailheadRoundabout:plan,...(rendered.pineTerrainLedRevision?{pineTerrainLedRevision:rendered.pineTerrainLedRevision}:{})};
 }
 export function pineTrailheadAtlasStarts(starts,atlas){if(!atlas.pineTrailheadRoundabout)return starts;const node=atlas.nodes.find(n=>n.id===atlas.pineTrailheadRoundabout.freeStart);return starts.map(p=>p.id===NODE?{...p,id:node.id,x:node.x,y:node.y}:p);}

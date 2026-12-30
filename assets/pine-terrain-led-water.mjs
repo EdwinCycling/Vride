@@ -1,6 +1,6 @@
 // Water cuts refine the *same* continuous Pine terrain source. This helper
 // deliberately owns no meshes; a future fine-grid owner must sample it once.
-import {pineBend} from './pine-stream.js';
+import {pineBend} from './pine-stream.js?v=3';
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 export function createPineTerrainLedWaterField(naturalGround,pond,bridges=[]){
  if(typeof naturalGround!=='function')throw TypeError('Pine natural ground sampler required');
@@ -13,8 +13,8 @@ export function createPineTerrainLedWaterField(naturalGround,pond,bridges=[]){
   const minRim=Math.min(...rim),floor=Math.min(center-pond.basinDepthMeters,minRim-pond.waterDepthMeters-.75);
   basin={floor,water:floor+pond.waterDepthMeters,rim:floor+pond.waterDepthMeters+1.4,naturalCenter:center,minRim};
  }
- function height(x,z){
-  let h=naturalGround(x,z);
+ function height(x,z,naturalOverride){
+  let h=Number.isFinite(naturalOverride)?naturalOverride:naturalGround(x,z);
   if(pond&&basin){
    const dx=x-pond.x,dz=z-pond.z,r=Math.hypot((dx*pond.tx+dz*pond.tz)/pond.radiusAlongMeters,(dx*pond.nx+dz*pond.nz)/pond.radiusAcrossMeters);
    if(r<1.2){

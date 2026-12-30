@@ -74,3 +74,39 @@ Targeted Node suites pass. Full graph witness used the private trimmed source
 candidate `00820bbc` and live .01 graph, source-derived runtime geometry and
 actual dense height sampler. No source production files, Netlify, GitHub main
 or other routes modified. Actual GPU/mesh owner verification remains HOLD.
+## Private QA integration update
+
+The private `qaPineTerrainLed=1` path now wires the new layout, water field,
+adaptive owner, owner-mask-aware meadow field and route worker. It bypasses the
+prepared production catalogue only for that QA flag. Existing production route
+revision and default provider behavior remain unchanged; affected QA route/TT
+record keys append the terrain-led revision, unrelated routes keep their keys.
+
+At quality 85 (65.217m parent lattice), the adaptive owner uses 891 parent
+cells / 744,408 triangles (342,608 broad + 401,800 fine water). The existing
+Pine trailhead remains a separate **non-overlapping** protected owner (30 cells,
+188,160 triangles at 1.165m). Broad and trailhead boundary subdivisions share
+the exact same 4.658m linear edge knots; water cells use nested .466/.932m
+spacing. Actual CPU edge proof: 135 shared seam comparisons at ±0.1mm give
+max seam discrepancy 0.000161m. 1,185 dry road center probes (excluding the
+actual creek center by sample cadence) max gap .671m and penetration .0454m;
+3,312 shoulder probes max gap .668m / penetration .0467m. No unowned probes.
+Creek center gaps are intentional 3.32/2.82m; fine bearing gaps .556–.711m,
+19 stone abutments each. Pond floor 99.607m, complete rim min 102.064m, water
+100.707m. Old additive raised bridge banks and old station-coded Pine cuts
+are disabled for the private route so the physical terrain is the sole source.
+Layered CPU field precomputation reduced owner generation from 23.30s to
+about 3.2–4.2s; actual native boot/frame budget remains to be verified.
+
+Catalogue CPU: every visible WORLD base and TT row, atlas and runtime
+compile with matching distance / start / revision / record key. Only routes
+containing the Pine core change length and revision. Both closed directions
+and both finite core directions maintain exact cumulative progress at
+23.7m checkpoints and finish/loop properly. Forward complete Pine loop is
+14,779.139676m, reverse 14,708.959411m (different legal one-way roundabout arcs).
+Current prototype still requires native continuous F/R water, road, seam,
+scenery and performance proof on the exact final composite branch. In
+particular, merge main's Windy and race-library changes semantically in shared
+ride.html / worker / cache / version; do not overwrite newer concurrent work.
+Retain existing public prepared catalogue until release approval, then
+rebuild it against the composite revision and protect historic recordings.

@@ -3,13 +3,13 @@ import {makeSimulatedTerrainAppearance} from './simulated-terrain-cut.mjs?v=2';
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 // One local owner replacing complete parent cells, with an exact parent edge.
 // Local ground follows actual physical road samples, not the old junction node.
-export function planPhysicalRoundaboutGround(graph,samples,grid,baseHeight,protectedCell,{plan,sourceIds,roleKey,extent=145,coreLimit=32,coreBlend=[29,40],ownerName="Roundabout"}){
+export function planPhysicalRoundaboutGround(graph,samples,grid,baseHeight,protectedCell,{plan,sourceIds,roleKey,extent=145,coreLimit=32,coreBlend=[29,40],ownerName="Roundabout",subdivisions=null}){
  if(!plan)return null;
  const [cx,cz]=plan.center,{x0,z0,step,nx,nz}=grid;
  const ix0=Math.floor((cx-extent-x0)/step),iz0=Math.floor((cz-extent-z0)/step),ix1=Math.ceil((cx+extent-x0)/step),iz1=Math.ceil((cz+extent-z0)/step);
  if(ix0<0||iz0<0||ix1>nx||iz1>nz)throw Error(ownerName+' ground outside parent');
  for(let j=iz0;j<iz1;j++)for(let i=ix0;i<ix1;i++)if(protectedCell(i,j))throw Error(ownerName+' ground owner overlap');
- const sub=Math.ceil(step/1.35),spacing=step/sub,gx=(ix1-ix0)*sub,gz=(iz1-iz0)*sub,w=gx+1,n=w*(gz+1),ox=x0+ix0*step,oz=z0+iz0*step;
+ const sub=subdivisions??Math.ceil(step/1.35),spacing=step/sub,gx=(ix1-ix0)*sub,gz=(iz1-iz0)*sub,w=gx+1,n=w*(gz+1),ox=x0+ix0*step,oz=z0+iz0*step;
  if(2*gx*gz>220000)throw Error(ownerName+' ground triangle budget');
  const local=samples.filter(p=>Math.hypot(p.x-cx,p.z-cz)<230),ids=new Set([...sourceIds,...graph.segments.filter(s=>s[roleKey]).map(s=>s.id)]);
  if(local.some(p=>Math.hypot(p.x-cx,p.z-cz)<140&&!ids.has(p.segmentId)))throw Error(ownerName+' ground foreign route inside owner');
@@ -25,7 +25,7 @@ export function planPhysicalRoundaboutGround(graph,samples,grid,baseHeight,prote
  return {hole,heightAt,h,field,spacing,gx,gz,w,ox,oz,grid,stats:{vertices:n,triangles:2*gx*gz,spacing,parentCells:(ix1-ix0)*(iz1-iz0),localSamples:local.length}};
 }
 export function planHillGateGround(graph,samples,grid,baseHeight,protectedCell=()=>false){return planPhysicalRoundaboutGround(graph,samples,grid,baseHeight,protectedCell,{plan:graph.hillGateRoundabout,sourceIds:Object.keys(graph.hillGateRoundabout?.arms??{}),roleKey:'hillRoundaboutPhysical',ownerName:'Hill Gate'});}
-export function planPineTrailheadGround(graph,samples,grid,baseHeight,protectedCell=()=>false){const plan=graph.pineTrailheadRoundabout;return planPhysicalRoundaboutGround(graph,samples,grid,baseHeight,protectedCell,{plan,sourceIds:[...new Set(Object.values(plan?.arms??{}).map(a=>a.edgeId))],roleKey:'pineRoundaboutPhysical',coreLimit:24,coreBlend:[22,24],ownerName:'Pine Hollow'});}
+export function planPineTrailheadGround(graph,samples,grid,baseHeight,protectedCell=()=>false,{subdivisions=null}={}){const plan=graph.pineTrailheadRoundabout;return planPhysicalRoundaboutGround(graph,samples,grid,baseHeight,protectedCell,{plan,sourceIds:[...new Set(Object.values(plan?.arms??{}).map(a=>a.edgeId))],roleKey:'pineRoundaboutPhysical',coreLimit:24,coreBlend:[22,24],subdivisions,ownerName:'Pine Hollow'});}
 export function mountHillGateGround(THREE,parent,material,source,plan,ownerName="Hill Gate sole terrain owner"){
  const {h,gx,gz,w,spacing,ox,oz}=plan,n=h.length,pos=new Float32Array(n*3),uv=new Float32Array(n*2),col=new Float32Array(n*3),mix=new Float32Array(n*2),shade=new Float32Array(n),idx=[],appearance=makeSimulatedTerrainAppearance(source,plan.grid),a=new Float32Array(7);
  for(let j=0;j<=gz;j++)for(let i=0;i<=gx;i++){const k=j*w+i,x=ox+i*spacing,z=oz+j*spacing;pos.set([x,h[k],z],k*3);uv.set([x/4,z/4],k*2);appearance(x,z,a);col.set(a.subarray(0,3),k*3);mix.set(a.subarray(3,5),k*2);shade[k]=a[5];if(i<gx&&j<gz)idx.push(k,k+w,k+1,k+w,k+w+1,k+1);}

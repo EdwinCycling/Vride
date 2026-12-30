@@ -1,5 +1,5 @@
 // A failed or unsupported worker must never leave the picker waiting forever.
-export function loadCatalogueInWorker(task,{WorkerClass=globalThis.Worker,timeoutMs=45000,hillGateQA,pineTrailheadQA}={}){
+export function loadCatalogueInWorker(task,{WorkerClass=globalThis.Worker,timeoutMs=45000,hillGateQA,pineTrailheadQA,pineTerrainLedQA=false}={}){
  return new Promise((resolve,reject)=>{
   if(typeof WorkerClass!=='function'){reject(Error('Routeworker is niet beschikbaar'));return;}
   let worker,timer,settled=false;
@@ -21,7 +21,7 @@ export function loadCatalogueInWorker(task,{WorkerClass=globalThis.Worker,timeou
    };
    worker.onerror=event=>{event.preventDefault?.();finish(Error('Routeworker kon niet worden gestart'));};
    timer=setTimeout(()=>finish(Error('Routeberekening duurde te lang')),timeoutMs);
-   worker.postMessage({task,...(typeof hillGateQA==='boolean'?{hillGateQA}:{}),...(typeof pineTrailheadQA==='boolean'?{pineTrailheadQA}:{})});
+   worker.postMessage({task,...(typeof hillGateQA==='boolean'?{hillGateQA}:{}),...(typeof pineTrailheadQA==='boolean'?{pineTrailheadQA}:{}),...(pineTerrainLedQA?{pineTerrainLedQA:true}:{})});
   }catch(error){finish(error);}
  });
 }
