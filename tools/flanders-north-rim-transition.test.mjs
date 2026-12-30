@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {routeFixture} from './placement-route-fixtures.mjs';
 import {makeRoadIndex} from '../assets/world-roadbed.js';
-import {planFlandersNorthRimTransition} from '../assets/flanders-north-rim-transition.mjs';
+import {planFlandersNorthRimTransition,createFlandersNorthRimMesh} from '../assets/flanders-north-rim-transition.mjs';
+import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
 const step=54000/828,grid={x0:-27000,z0:-27000,step,nx:828,nz:828},X=grid.x0+559*step,Z=grid.z0+489*step,edge=Z+step;
 // Exact native .17 visible triangle vertices. The far corner not hit by native
 // rays is a bounded fixture value, never supplied to production. All witnessed
@@ -23,4 +24,13 @@ test('unrelated or unconfirmed owner / entirely protected site fail closed',()=>
  assert.equal(planFlandersNorthRimTransition({...args,field:{...field,hole:{...field.hole,z0:edge+1}}}),null);
  assert.equal(planFlandersNorthRimTransition({...args,coarseHeightAt:()=>70,field:{...field,heightAt:()=>70}}),null);
  assert.equal(planFlandersNorthRimTransition({...args,protectedAt:()=>true}),null);
+});
+
+test('new sole collar mesh agrees with exact physical height and joins original parent edges',()=>{
+ const p=planFlandersNorthRimTransition(args),obj=createFlandersNorthRimMesh(T,p),scene=new T.Scene(),mat=new T.MeshBasicMaterial({side:T.DoubleSide}),mesh=obj.mount(scene,mat);scene.updateMatrixWorld(true);
+ const ray=new T.Raycaster(),up=new T.Vector3(0,-1,0);let checked=0;
+ for(let j=0;j<=p.gz;j+=2)for(let i=0;i<=p.gx;i+=2){const x=p.x0+i*p.spacing,z=p.z0+j*p.spacing,y=p.heightAt(x,z);ray.set(new T.Vector3(x,y+5,z),up);ray.near=0;ray.far=10;const hits=ray.intersectObject(mesh,false);if(i===0||j===0||i===p.gx||j===p.gz){ // Float32 edge rounding can move the ray a fraction of a millimetre.
+   const src=coarse(x,z);assert(Math.abs(y-src)<.00003);continue;
+  }assert(hits.length);assert(Math.abs(hits[0].point.y-y)<.003);checked++;}
+ assert(checked>=100);assert.equal(mesh.name,'Flanders north rim transition collar');assert.equal(mesh.geometry.attributes.position.count,p.heights.length);assert.equal(mesh.geometry.index.count,p.gx*p.gz*6);obj.geometry.dispose();mat.dispose();
 });

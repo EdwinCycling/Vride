@@ -14,7 +14,10 @@ export function makeSimulatedTerrainAppearance(source,{x0,z0,step,nx,nz}){
   const sample=(attr,k)=>weights[0]*attr.array[ids[0]*attr.itemSize+k]+weights[1]*attr.array[ids[1]*attr.itemSize+k]+weights[2]*attr.array[ids[2]*attr.itemSize+k];
   for(let k=0;k<3;k++)out[k]=sample(attrs.color,k);
   out[3]=sample(attrs.aMix,0);out[4]=sample(attrs.aMix,1);out[5]=sample(attrs.aShade,0);
-  out[6]=attrs.aSimSand?sample(attrs.aSimSand,0):0;return out;
+  out[6]=attrs.aSimSand?sample(attrs.aSimSand,0):0;
+  // Optional parent normals use the same rendered triangle interpolation. Existing 7-value callers are unchanged.
+  if(out.length>=10&&attrs.normal)for(let k=0;k<3;k++)out[7+k]=sample(attrs.normal,k);
+  return out;
  };
 }
 function area(poly){let a=0;for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length];a+=p.x*q.z-q.x*p.z;}return a/2;}

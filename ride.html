@@ -4719,7 +4719,7 @@ if(WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT){
  if(testTrainerEnabled)document.documentElement.dataset.nativeValleyTerrain=JSON.stringify(nativeValleyTerrain.audit);
  nativeLeckTerrain=buildNativeLeckTerrain({THREE,data:leckWorldData,survey:leckWorldSurvey,noise:{fbm},coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples});
  if(testTrainerEnabled)document.documentElement.dataset.nativeLeckTerrain=JSON.stringify(nativeLeckTerrain.audit);
- flandersCorridorTerrain=buildFlandersCorridorTerrain({THREE,noise:{fbm},coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples});
+ flandersCorridorTerrain=buildFlandersCorridorTerrain({THREE,noise:{fbm},coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples,roadIndex:worldRoadIndex,northRimTransition:true,protectedAt:(x,z,margin)=>z>worldShorelineZ(x)-margin||pineWaterHabitatProtection(x,z)>.03||(nativeValleyTerrain&&nativeValleyContains(x,z,margin))||(nativeLeckTerrain&&nativeLeckContains(x,z,margin))});
  if(flandersCorridorTerrain&&testTrainerEnabled)document.documentElement.dataset.flandersCorridorTerrain=JSON.stringify(flandersCorridorTerrain.audit);
  coastDryWaterMask=coastalCreekMask(worldRouteSamples,nearRoad);
  coastalReliefTerrain=buildCoastalReliefTerrain({THREE,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},samples:worldRouteSamples,shore:worldShorelineZ,nearest:nearRoad,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,8)||coastDryWaterMask(x,z)});
@@ -5191,7 +5191,7 @@ if(coralBathymetry){coralBathymetryVisibility=coralBathymetryModule.createCoralD
 if(nativeValleyTerrain)nativeValleyTerrain.mount(scene,terrainMat);
 if(herriotWaterTerrain){herriotWaterTerrain.mount(scene,terrainMat);mountHerriotCrossings(THREE,scene,herriotFrames);}
 if(nativeLeckTerrain)nativeLeckTerrain.mount(scene,terrainMat);
-if(flandersCorridorTerrain)flandersCorridorTerrain.mount(scene,terrainMat);
+if(flandersCorridorTerrain)flandersCorridorTerrain.mount(scene,terrainMat,tGeo);
 if(QA_SELLA){
   const meta=await fetch('./assets/sella-native-qa/fine-2p5m/manifest.json').then(r=>{if(!r.ok)throw Error('Missing private Sella fine DTM manifest');return r.json()});
   const fine=await import('./assets/sella-native-qa/sella-fine-terrain-study.mjs');

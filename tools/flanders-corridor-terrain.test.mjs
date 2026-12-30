@@ -37,6 +37,6 @@ test('world renderer mounts the same bounded terrain field it uses for surface s
  assert.ok(ride.includes('flandersCorridorTerrain=buildFlandersCorridorTerrain({THREE,noise:{fbm},coarseHeightAt:baseMeshH'));
  assert.ok(ride.includes('flandersCorridorTerrain.heightAt(x,z)'));
  assert.ok(ride.includes('flandersCorridorTerrain?.hole.contains(x,z)'));
- assert.ok(ride.includes('flandersCorridorTerrain.mount(scene,terrainMat)'));
+ assert.ok(ride.includes('flandersCorridorTerrain.mount(scene,terrainMat,tGeo)'));
  assert.ok(sw.includes('/assets/flanders-corridor-terrain.mjs'));
 });

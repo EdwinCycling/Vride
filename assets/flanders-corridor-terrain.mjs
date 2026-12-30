@@ -1,5 +1,6 @@
 import {makeRoadIndex} from './world-roadbed.js?v=9';
 import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
+import {planFlandersNorthRimTransition,createFlandersNorthRimMesh} from './flanders-north-rim-transition.mjs?v=1';
 // Bounded synthetic landscape repair around the directly ridden source corridor.
 // This is not a surveyed terrain model: road alignment and GPX profile stay untouched.
 const CENTER={x:9277.056248351386,z:6629.848119535531},RADIUS=480,REACH=340;
@@ -53,11 +54,13 @@ export function buildFlandersCorridorFields(args){
 export function buildFlandersCorridorTerrain({THREE,noise,...args}){
  const fields=buildFlandersCorridorFields(args);if(!fields.length)return null;
  const primary=fields[0],mounts=fields.map(f=>makeFlandersMesh(f,THREE,noise));
+ let collar=null,collarMesh=null,collarField=-1;
+ if(args.northRimTransition){for(let i=0;i<fields.length;i++){const plan=planFlandersNorthRimTransition({...args,field:fields[i]});if(!plan)continue;const mesh=createFlandersNorthRimMesh(THREE,plan);if(mesh){collar=plan;collarMesh=mesh;collarField=i;break;}}}
  const hole={x0:Math.min(...fields.map(f=>f.hole.x0)),x1:Math.max(...fields.map(f=>f.hole.x1)),
-  z0:Math.min(...fields.map(f=>f.hole.z0)),z1:Math.max(...fields.map(f=>f.hole.z1)),
-  contains:(i,j)=>fields.some(f=>f.hole.contains(i,j))};
- const near=(x,z,margin=0)=>fields.some(f=>x>=f.hole.x0-margin&&x<=f.hole.x1+margin&&z>=f.hole.z0-margin&&z<=f.hole.z1+margin);
- const heightAt=(x,z)=>{for(const f of fields){const y=f.heightAt(x,z);if(y!==null)return y;}return null;};
- return {hole,near,heightAt,audit:{...primary.audit,patches:fields.length,vertices:fields.reduce((n,f)=>n+f.heights.length,0)},
-  mount(scene,material){return mounts.map(mount=>mount(scene,material));}};
+  z0:Math.min(...fields.map(f=>f.hole.z0),collar?.z0??Infinity),z1:Math.max(...fields.map(f=>f.hole.z1)),
+  contains:(i,j)=>fields.some(f=>f.hole.contains(i,j))||!!collar?.contains(i,j)};
+ const near=(x,z,margin=0)=>fields.some(f=>x>=f.hole.x0-margin&&x<=f.hole.x1+margin&&z>=f.hole.z0-margin&&z<=f.hole.z1+margin)||!!(collar&&x>=collar.x0-margin&&x<=collar.x1+margin&&z>=collar.z0-margin&&z<=collar.z1+margin);
+ const heightAt=(x,z)=>{for(const f of fields){const y=f.heightAt(x,z);if(y!==null)return y;}return collar?.heightAt(x,z)??null;};
+ return {hole,near,heightAt,audit:{...primary.audit,patches:fields.length,vertices:fields.reduce((n,f)=>n+f.heights.length,0),...(collar?{northRimTransition:collar.audit}:{})},
+  mount(scene,material,source){const meshes=mounts.map(mount=>mount(scene,material));if(collarMesh)meshes.push(collarMesh.mount(scene,material,source,args.coarseGrid,meshes[collarField],fields[collarField]));return meshes;}};
 }
