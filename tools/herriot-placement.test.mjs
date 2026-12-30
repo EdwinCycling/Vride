@@ -130,7 +130,7 @@ test('road cuts keep graded lots below the riding surface and fade into the verg
 
 import {DARROWBY_PILOT,DARROWBY_FRONTAGE} from '../assets/james-herriot-darrowby-plan.mjs';
 import {herriotPavingInfluence,herriotFrontageAt} from '../assets/james-herriot-pads.mjs';
-import {buildHerriotWaterTerrain} from '../assets/james-herriot-water.mjs';
+import {buildHerriotWaterTerrain,herriotTerrainRegions} from '../assets/james-herriot-water.mjs';
 import {overlaps,localPoint} from '../assets/landscape-objects/placement-engine.mjs';
 import {sourceSampler} from '../assets/landscape-objects/placement-context.mjs';
 
@@ -166,6 +166,16 @@ test('frontage remains contiguous on both pedestrian verges, physically separate
  const at=sourceSampler(physical),env=environment();let checked=0;
  assert.equal(DARROWBY_FRONTAGE.length,2);assert.ok(!graph.segments.some(s=>s.id.includes('darrowby-frontage')));
  for(const side of [-1,1])for(let station=105;station<=390;station+=1){const f=at('herriot-dales-road',station),x=f.x-f.tz*side*6.2,z=f.z+f.tx*side*6.2,p=herriotFrontageAt(x,z);assert.ok(p&&p.weight>.97,`path gap ${side}/${station}`);assert.ok(env.roadDistance(x,z)>2,`path shoulder ${side}/${station}`);assert.equal(herriotPadClearance(x,z,.1),true);assert.ok(herriotPavingInfluence(f.x,f.z)<.01,'never paint the main road');checked++;}
- for(const step of [58,125]){const {ground}=pilotTerrain(step);let maxGrade=0,maxDelta=0,worst=null;for(const side of [-1,1]){let prev=null;for(let station=106;station<=388;station+=2){const f=at('herriot-dales-road',station),x=f.x-f.tz*side*6.2,z=f.z+f.tx*side*6.2,y=ground(x,z);maxDelta=Math.max(maxDelta,Math.abs(y-(f.y-.2)));if(prev){const g=Math.abs(y-prev.y)/Math.hypot(x-prev.x,z-prev.z);if(g>maxGrade){maxGrade=g;worst={side,station,y,prev};}};prev={x,z,y};}}console.log('frontage audit',step,maxGrade,maxDelta,worst);assert.ok(maxGrade<.45,'frontage grade '+maxGrade);assert.ok(maxDelta<1.6,'frontage height '+maxDelta);}
+ for(const step of [58,125]){const {ground}=pilotTerrain(step);let maxGrade=0,maxDelta=0,worst=null;for(const side of [-1,1]){let prev=null;for(let station=106;station<=388;station+=2){const f=at('herriot-dales-road',station),x=f.x-f.tz*side*6.2,z=f.z+f.tx*side*6.2,y=ground(x,z);maxDelta=Math.max(maxDelta,Math.abs(y-(f.y-.2)));if(prev){const g=Math.abs(y-prev.y)/Math.hypot(x-prev.x,z-prev.z);if(g>maxGrade){maxGrade=g;worst={side,station,y,prev};}};prev={x,z,y};}}console.log('frontage audit',step,maxGrade,maxDelta,worst);assert.ok(maxGrade<.28,'frontage grade '+maxGrade);assert.ok(maxDelta<.8,'frontage height '+maxDelta);}
  assert.equal(checked,572);
+});
+
+
+test('Darrowby artwork does not change remote beck/farm regional grid ownership or terrain datum',()=>{
+ const original=HERRIOT_PADS.filter(p=>!p.role),swale=frames.find(f=>f.id==='swaledale-beck');assert.ok(swale);
+ for(const step of [58,125]){const grid={x0:-20000,z0:-20000,step,nx:Math.ceil(40000/step),nz:Math.ceil(40000/step)};
+  const pick=pads=>herriotTerrainRegions(frames,pads,grid).find(r=>r.frames.some(f=>f.id===swale.id)),old=pick(original),next=pick(HERRIOT_PADS);
+  assert.ok(old&&next);assert.deepEqual([next.i0,next.i1,next.j0,next.j1,next.frames.map(f=>f.id),next.pads.map(p=>p.anchor)],[old.i0,old.i1,old.j0,old.j1,old.frames.map(f=>f.id),old.pads.map(p=>p.anchor)]);
+ }
+ for(let dx=-80;dx<=80;dx+=5)for(let dz=-80;dz<=80;dz+=5){const x=swale.x+dx,z=swale.z+dz,h=herriotRelief(x,z);assert.equal(shapeHerriotPadHeight(x,z,h),shapeHerriotPadHeight(x,z,h,original));assert.equal(herriotFrontageAt(x,z),null);}
 });

@@ -75,11 +75,17 @@ export function shapeHerriotPadHeight(x,z,base,pads=HERRIOT_PADS){
   const grade=p.y+(p.access.y-.15-p.y)*t;
   y+=(grade-y)*weight;
  }
- // The old Drovers forecourt is intentionally level. Smooth its exit
- // beyond the outer pub frontage, not the existing model or front-door path.
- if(walk?.side===1&&walk.station>=136&&walk.station<=147&&walk.gradeWeight&&pads.some(p=>p.anchor==='drovers')){
-  const along=smoothFrontage(136,139,walk.station)*(1-smoothFrontage(142,147,walk.station));
-  y+=along*walk.gradeWeight*Math.max(-.55,Math.min(.55,walk.y-y));
+ // The old pub forecourt exit and the next short frontage seam have
+ // measured steep spots. Smooth the narrow strip between the building cores,
+ // never the original doorway/footprint or the actual road surface.
+ if(walk?.gradeWeight&&pads.some(p=>p.anchor==='drovers')){
+  const blend=(a,b,c,d)=>smoothFrontage(a,b,walk.station)*(1-smoothFrontage(c,d,walk.station));
+  const along=walk.side===1?Math.max(blend(133,137,143,149),blend(154,158,164,168),blend(176,179,183,187),blend(192,195,201,205),blend(212,215,221,225),blend(250,253,259,263)):Math.max(blend(176,179,183,187),blend(196,199,205,209)),across=1-smoothFrontage(.9,1.65,walk.distance);
+  if(along&&across){let safe=1;for(const p of pads){if(p.group!=='darrowby')continue;const dx=x-p.x,dz=z-p.z,{c,s,bx,bz}=frameFor(p);if(Math.abs(dx)>bx||Math.abs(dz)>bz)continue;
+    const u=Math.abs(c*dx-s*dz)-p.width/2,v=Math.abs(s*dx+c*dz)-p.depth/2,d=Math.hypot(Math.max(0,u),Math.max(0,v));safe=Math.min(safe,smoothFrontage(.05,.55,d));if(!safe)break;
+   }
+   y+=safe*along*across*Math.max(-.66,Math.min(.66,walk.y-y));
+  }
  }
  return y;
 }
