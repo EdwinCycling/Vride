@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v513';
+const CACHE = 'icsa-shell-v514';
 const SHELL = [
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
   '/assets/world-map-graph.js?v=61', '/assets/world-circuits.js?v=64', '/assets/world-time-trials.js?v=37',
@@ -802,6 +802,7 @@ const SHELL = [
 const CORE_SHELL = [
   '/assets/vride-history-ui.mjs?v=2', '/assets/vride-history-store.mjs',
   '/index.html', '/ride.html', '/account.html', '/remote.html', '/manifest.webmanifest',
+  '/assets/ride-view-controls.mjs',
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=36', '/locales.json?v=43',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
   '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=33', '/assets/route-library-data.mjs?v=20',

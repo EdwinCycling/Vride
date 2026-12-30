@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import * as viewControls from '../assets/ride-view-controls.mjs';
 
 const source = (await readFile(new URL('../firebase/companion-remote.js', import.meta.url), 'utf8'))
   .replace(/^import .*;\r?\n/gm, '');
@@ -24,6 +25,7 @@ function harness({ signedIn = false, popupError = null, claimError = null } = {}
       hidden: ['googleSignInButton', 'retryPairButton'].includes(id),
       disabled: false, textContent: '', dataset: {}, style: {},
       classList: { toggle() {} }, listeners: {},
+      setAttribute() {}, append() {},
       addEventListener(type, fn) { this.listeners[type] = fn; },
     });
     return nodes.get(id);
@@ -34,8 +36,9 @@ function harness({ signedIn = false, popupError = null, claimError = null } = {}
   const location = { hash: '#pair=' + session + '.' + token, pathname: '/remote', search: '' };
   const context = {
     auth, database: {}, localStorage, sessionStorage, location, URLSearchParams, Intl, Date,
-    document: { getElementById: element, querySelectorAll: () => [], addEventListener() {} },
+    document: { getElementById: element, querySelectorAll: () => [], createElement: tag => element('created-' + tag), addEventListener() {} },
     window: { addEventListener() {} }, navigator: { onLine: true },
+    ...viewControls,
     history: { replaceState() { location.hash = ''; } },
     setInterval() {}, setTimeout, clearTimeout,
     completeRedirectSignIn: async () => { redirectResults++; },

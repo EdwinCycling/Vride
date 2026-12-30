@@ -13,6 +13,9 @@ The `/remote` page connects a phone to the ride running on a desktop. It is a li
 - Show only the left, straight, or right branches currently offered for an announced World Map junction.
 - Disable controls when the desktop is offline or its snapshot is older than five seconds.
 - Request screen wake only after a tap; release it when the phone page is hidden.
+- Provide separate ride, windows, voice and camera tabs. Window and camera controls apply to the paired desktop ride and show its reported state.
+- List supported voice commands. Start the microphone only after a tap and stop it when the page is hidden or the ride connection is lost. Explain when speech recognition is unavailable.
+- Offer direct selection of first person, rear view, high follow, helicopter, close follow, left side, right side and front views.
 
 ## Pairing flow
 
@@ -24,5 +27,6 @@ Use the existing dark navy palette, mint for live state, amber for pause, and re
 
 - `remote.html` and `assets/companion-controller.css`: mobile interface.
 - `firebase/companion-remote.js` and `firebase/companion-desktop.js`: Firebase client connection and control flow.
+- `assets/ride-view-controls.mjs`: shared camera names, voice commands and camera calculations.
 - `netlify/functions/companion-qr.mjs`: same-origin pairing QR creation.
 - `firebase/database.rules.json`: participant access and payload validation.
