@@ -4626,7 +4626,7 @@ function meshHWithoutLowerPordoi(x,z){
  if(tuesdaySpiralTerrain){const y=tuesdaySpiralTerrain.heightAt(x,z);if(y!==null)return y;}
  if(nativeValleyTerrain){const y=nativeValleyTerrain.heightAt(x,z);if(y!==null)return y;}
  if(nativeLeckTerrain){const y=nativeLeckTerrain.heightAt(x,z);if(y!==null)return y;}
- if(flandersCorridorTerrain){const y=flandersCorridorTerrain.heightAt(x,z);if(y!==null)return y;}
+ if(flandersCorridorTerrain){const y=flandersCorridorTerrain.heightAt(x,z);if(y!==null)return y;const physicalCoarse=flandersCorridorTerrain.coarseOwnerHeightAt(x,z);if(physicalCoarse!==null)return physicalCoarse;}
  if(coastalReliefTerrain){const y=coastalReliefTerrain.heightAt(x,z);if(y!==null)return y;}
  if(QA_SELLA)return sellaUrbanTerrainAt(x,z)??sellaFineTerrainAt(x,z)??sellaQa.terrainAt(x,z);
  for(const tile of bourgTiles){const y=tile.height(x,z);if(y!==null)return y;}
