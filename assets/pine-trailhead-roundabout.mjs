@@ -70,3 +70,24 @@ export function suppressPineTrailheadGeneric(segment,station){
  if(!segment)return false;if(segment.pineRoundaboutPhysical)return true;
  const s=segment.pineTrailheadSource;return !!(s&&(s.anchors.start&&station<22||s.anchors.end&&segment.lengthMeters-station<22));
 }
+
+// Explicit local-only QA; neither a production URL nor a non-test ride may
+// activate the unpublished Pine geometry or invalidate prepared catalogue rows.
+export function pineTrailheadMode(testTrainer,params,hillActive){
+ const publicEnabled=PINE_TRAILHEAD_PUBLIC_REVISION===PINE_TRAILHEAD_REVISION;
+ const flag=testTrainer===true?params?.get('qaPineTrailheadRoundabout'):null;
+ const active=!!hillActive&&(flag==='on'?true:flag==='off'?false:publicEnabled);
+ return {active,publicEnabled,preparedCompatible:active===publicEnabled};
+}
+// Transform only the Pine-owned rendered legs; the existing Hill atlas and
+// every unrelated authored route remain in their normal atlas coordinates.
+export function pineTrailheadAtlasGraph(atlas,rendered){
+ const plan=rendered?.pineTrailheadRoundabout;if(!plan)return atlas;
+ const project=([x,z])=>[500+x/13.2,250+z/13.2],byId=new Map(rendered.segments.map(e=>[e.id,e]));
+ const nodes=atlas.nodes.filter(n=>n.id!==NODE);
+ for(const n of rendered.nodes)if(n.pineRoundaboutNode){const [x,y]=project([n.x,n.y]);nodes.push({...n,x,y});}
+ const segments=atlas.segments.map(e=>{const q=byId.get(e.id);return q?.pineTrailheadSource?{...q,mapPoints:q.mapPoints.map(project)}:e;});
+ for(const q of rendered.segments)if(q.pineRoundaboutPhysical)segments.push({...q,mapPoints:q.mapPoints.map(project)});
+ return {...atlas,nodes,segments,junctions:rendered.junctions,startSegments:rendered.startSegments,pineTrailheadRoundabout:plan};
+}
+export function pineTrailheadAtlasStarts(starts,atlas){if(!atlas.pineTrailheadRoundabout)return starts;const node=atlas.nodes.find(n=>n.id===atlas.pineTrailheadRoundabout.freeStart);return starts.map(p=>p.id===NODE?{...p,id:node.id,x:node.x,y:node.y}:p);}

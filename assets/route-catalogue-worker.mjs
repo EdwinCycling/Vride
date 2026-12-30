@@ -3,7 +3,7 @@ import {circuitContinuationIds} from './world-lap-plan.mjs?v=4';
 // Catalogue geometry is calculated off the UI thread. Send small batches so
 // transferring large profiles and maps also leaves time for input and painting.
 const yieldTask=()=>new Promise(resolve=>setTimeout(resolve,0));
-export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_REVISION,seedLimit=null}={}){
+export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_REVISION,seedLimit=null,pineTrailheadQA=false}={}){
  const [{WORLD_MAP_GRAPH:raw},{WORLD_CIRCUITS,compileWorldCircuit,isWorldRoadCircuit},
   {WORLD_TIME_TRIALS,compileWorldTimeTrial},{summarizeWorldCircuit},
   {worldLibraryRoutes}]=await Promise.all([
@@ -11,7 +11,7 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
    import('./world-time-trials.js?v=37'),import('./world-route-comparison.js?v=2'),
    import('./route-library-data.mjs?v=20')
   ]);
- let graph=raw;if(hillGateQA){const geometry=await import('./world-route-geometry.js?v=34');graph=hillGateAtlasGraph(raw,hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true));}
+ let graph=raw;if(hillGateQA){const geometry=await import('./world-route-geometry.js?v=34');const hill=hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true);graph=hillGateAtlasGraph(raw,hill);if(pineTrailheadQA){const pine=await import('./pine-trailhead-roundabout.mjs');graph=pine.pineTrailheadAtlasGraph(graph,pine.createPineTrailheadRoundabout(hill));}}
  for(const [section,definitions,compile] of [
   ['base',seedLimit?WORLD_CIRCUITS.filter(r=>!r.catalogHidden).slice(0,seedLimit):WORLD_CIRCUITS,compileWorldCircuit],...(!seedLimit?[['trials',WORLD_TIME_TRIALS,compileWorldTimeTrial]]:[])
  ]){
@@ -36,7 +36,7 @@ if(typeof self!=='undefined'&&typeof self.postMessage==='function'){
  self.onmessage=async({data})=>{
   try{
    const send=(section,rows)=>self.postMessage({type:'batch',section,rows});
-   if(data.task==='world'||data.task==='world-seed')await buildWorldCatalogue(send,{hillGateQA:typeof data.hillGateQA==='boolean'?data.hillGateQA:undefined,seedLimit:data.task==='world-seed'?20:null});
+   if(data.task==='world'||data.task==='world-seed')await buildWorldCatalogue(send,{hillGateQA:typeof data.hillGateQA==='boolean'?data.hillGateQA:undefined,seedLimit:data.task==='world-seed'?20:null,pineTrailheadQA:data.pineTrailheadQA===true});
    else if(data.task==='extras')await buildExtraCatalogue(send);
    else throw Error('Onbekende routeberekening');
    self.postMessage({type:'done'});

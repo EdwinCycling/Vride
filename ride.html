@@ -2953,13 +2953,14 @@ const FJORD_CIRCUIT = fjordView.active;
 const hillGateProvider=await import('./assets/hill-gate-graph-provider.mjs?v=1');
 const hillGateMode=hillGateProvider.hillGateMode(testTrainerEnabled,localTestParams),hillGateCatalogueActive=hillGateMode.active;
 const hillGateQA=hillGateCatalogueActive&&!FJORD_CIRCUIT;
-const pineTrailheadQA=WORLD_ROUTE&&hillGateQA&&testTrainerEnabled&&localTestParams?.get('qaPineTrailheadRoundabout')==='on';
-const pineTrailheadModule=pineTrailheadQA?await import('./assets/pine-trailhead-roundabout.mjs'):null;
+const pineTrailheadModule=await import('./assets/pine-trailhead-roundabout.mjs');
+const pineTrailheadMode=pineTrailheadModule.pineTrailheadMode(testTrainerEnabled,localTestParams,hillGateCatalogueActive);
+const pineTrailheadQA=WORLD_ROUTE&&hillGateQA&&pineTrailheadMode.active;
 const pinePavementModule=pineTrailheadQA?await import('./assets/world-junctions.js?v=16'):null;
 // The launcher can resolve its saved route before the lazy library has been opened.
 let libraryRows,libraryProgressRows=null;
 let hillGateCatalogueGraphPromise=null;
-async function hillGateCatalogueGraph(raw){if(!hillGateCatalogueActive)return raw;if(!hillGateCatalogueGraphPromise)hillGateCatalogueGraphPromise=import('./assets/world-route-geometry.js?v=34').then(geo=>hillGateProvider.hillGateAtlasGraph(raw,hillGateProvider.hillGateRenderedGraph(geo.buildWorldRouteGeometry(raw),true))).catch(error=>{hillGateCatalogueGraphPromise=null;throw error;});return hillGateCatalogueGraphPromise;}
+async function hillGateCatalogueGraph(raw){if(!hillGateCatalogueActive)return raw;if(!hillGateCatalogueGraphPromise)hillGateCatalogueGraphPromise=import('./assets/world-route-geometry.js?v=34').then(geo=>{const hill=hillGateProvider.hillGateRenderedGraph(geo.buildWorldRouteGeometry(raw),true),atlas=hillGateProvider.hillGateAtlasGraph(raw,hill);return pineTrailheadMode.active?pineTrailheadModule.pineTrailheadAtlasGraph(atlas,pineTrailheadModule.createPineTrailheadRoundabout(hill)):atlas;}).catch(error=>{hillGateCatalogueGraphPromise=null;throw error;});return hillGateCatalogueGraphPromise;}
 const hillGateGroundModule=hillGateQA?await import('./assets/hill-gate-ground.mjs?v=1'):null;
 const hillGateWayfindingModule=hillGateQA?await import('./assets/hill-gate-wayfinding.mjs?v=1'):null;
 const hillGateClimbModule=hillGateQA?await import('./assets/hill-gate-climb-group.mjs?v=1'):null;
@@ -11656,7 +11657,7 @@ async function openTimeTrialDialog() {
     ]);
     worldTimeTrialModule = catalog;
     let graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);
-    harmonizeWorldRouteElevations(graph);graph=hillGateProvider.hillGateRenderedGraph(graph,hillGateCatalogueActive);
+    harmonizeWorldRouteElevations(graph);graph=hillGateProvider.hillGateRenderedGraph(graph,hillGateCatalogueActive);if(pineTrailheadMode.active)graph=pineTrailheadModule.createPineTrailheadRoundabout(graph);
     worldTimeTrialGraph = graph;
     worldTimeTrialCatalog = catalog.compileAllWorldTimeTrials(graph);
     window.vrideTimeTrialById = id => worldTimeTrialCatalog.find(route => route.id === id) || null;
@@ -11874,7 +11875,7 @@ const WORLD_ATLAS_SELECTION_ENABLED=false;
 if(!WORLD_ATLAS_SELECTION_ENABLED){const legacyAtlasCard=document.querySelector('.route-card[data-route="world-map"]');if(legacyAtlasCard){legacyAtlasCard.hidden=true;legacyAtlasCard.disabled=true;legacyAtlasCard.style.display='none';}}
 async function openWorldMapDialog({renderOnly=false}={}) {
   if(!renderOnly&&!WORLD_ATLAS_SELECTION_ENABLED)return openRouteLibrary(currentLibrarySelection());
-  if(!worldMapUi){const map=await import('./assets/world-map-graph.js?v=61');if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH),starts=hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas);worldMapUi={...map,WORLD_MAP_GRAPH:atlas,WORLD_MAP_START_OPTIONS:starts,renderWorldAtlas:id=>map.renderWorldAtlas(id,atlas,starts)};if(worldMapStartId==='hill-gate')worldMapStartId=atlas.hillGateRoundabout.freeStart;}else worldMapUi=map;}
+  if(!worldMapUi){const map=await import('./assets/world-map-graph.js?v=61');if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH),starts=pineTrailheadModule.pineTrailheadAtlasStarts(hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas),atlas);worldMapUi={...map,WORLD_MAP_GRAPH:atlas,WORLD_MAP_START_OPTIONS:starts,renderWorldAtlas:id=>map.renderWorldAtlas(id,atlas,starts)};if(worldMapStartId==='hill-gate')worldMapStartId=atlas.hillGateRoundabout.freeStart;else if(worldMapStartId==='pine-trailhead'&&atlas.pineTrailheadRoundabout)worldMapStartId=atlas.pineTrailheadRoundabout.freeStart;}else worldMapUi=map;}
   worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=40');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
@@ -12752,7 +12753,7 @@ async function showRouteDetails(routeKey) {
   if (routeKey === 'world' || routeKey === 'world-map') {
     if(hillGateCatalogueActive&&($('landingRideSetup').hidden||!$('landingRideSetup').open||!$('routeDetails').closest('details').open))return;
     const map = await import('./assets/world-map-graph.js?v=61');
-    if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH);$('routeMap').innerHTML=map.renderWorldAtlas(worldRouteChoice.startId,atlas,hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas));}else $('routeMap').innerHTML = map.renderWorldAtlas(worldRouteChoice.startId);
+    if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH);$('routeMap').innerHTML=map.renderWorldAtlas(worldRouteChoice.startId,atlas,pineTrailheadModule.pineTrailheadAtlasStarts(hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas),atlas));}else $('routeMap').innerHTML = map.renderWorldAtlas(worldRouteChoice.startId);
     $('detailDistance').textContent = 'Connected network · includes 15 km MTB loop';
     $('detailClimb').textContent = 'Coast · foothills · forest climbs';
     $('detailRange').textContent = 'Coast · track · hills · forest MTB';
@@ -13034,7 +13035,7 @@ function getLibraryStaticRows(data){
  libraryStaticRows={valley,liveRows};return libraryStaticRows;
 }
 async function runLibraryWorker(task){
- if(!hillGateMode.preparedCompatible&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=13');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive});}
+ if((!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=13');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active});}
  const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=2');
  try{return task==='world-seed'?{base:await loadPreparedCatalogueSeed(20)}:await loadPreparedCatalogue(task);}catch(error){
   console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
@@ -13171,7 +13172,7 @@ async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
   const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=61'),
     import('./assets/world-route-geometry.js?v=34'),import('./assets/world-time-trials.js?v=37'),import('./assets/route-library-data.mjs?v=20')]);
-  if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);worldTimeTrialGraph=hillGateProvider.hillGateRenderedGraph(worldTimeTrialGraph,hillGateCatalogueActive);}
+  if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);worldTimeTrialGraph=hillGateProvider.hillGateRenderedGraph(worldTimeTrialGraph,hillGateCatalogueActive);if(pineTrailheadMode.active)worldTimeTrialGraph=pineTrailheadModule.createPineTrailheadRoundabout(worldTimeTrialGraph);}
   await new Promise(resolve=>setTimeout(resolve,0));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);
   if(!trial)return null;
@@ -13518,7 +13519,7 @@ function keepLocalTestTrainer(search) {
   if (testTrainerEnabled) {
     params.set('testTrainer', '1');
     // Keep only the existing loopback trainer fixture options across normal navigation.
-    for(const key of ['testSpeedKmh','testCadence','testPowerWatts','testWarmup','audit','debug','qaWeather','qaHillGateRoundabout']){
+    for(const key of ['testSpeedKmh','testCadence','testPowerWatts','testWarmup','audit','debug','qaWeather','qaHillGateRoundabout','qaPineTrailheadRoundabout']){
       const value=localTestParams.get(key);
       if(value!==null)params.set(key,value);
     }

@@ -36,3 +36,18 @@ test('original distant MTB scenery fraction remap preserves actual world positio
 });
 
 test('legal Pine ring choices reject prohibited reverse and old TT records remain separate',()=>{const a=plan.arms.east,rt=createWorldRouteRuntime({graph,startNodeId:a.entryId});const first=rt.getState();assert.equal(first.segmentId,plan.ringNext[a.entryId].id);const before=rt.getState();assert.equal(rt.turnAround().type,'turnaround-unavailable');assert.deepEqual(rt.getState(),before);rt.advance(first.segmentLengthMeters-.1);const j=rt.getState().junction;assert(j.announced);const choice=j.choices.find(c=>!c.default&&!c.reverse)??j.choices.find(c=>!c.reverse);assert(choice);assert(rt.selectNextBranch(choice.choiceId,j.id));rt.advance(.2);assert.equal(rt.getState().segmentId,choice.edgeId);assert.throws(()=>compileWorldCircuit(graph,{id:'wrong-way',start:a.entryId,physicalGraphRoute:true,edges:['-'+a.inId]},{allowOpen:true}),/prohibited direction/);});
+import {pineTrailheadMode,pineTrailheadAtlasGraph,pineTrailheadAtlasStarts,pineTrailheadFreeStart} from '../assets/pine-trailhead-roundabout.mjs';
+import {hillGateAtlasGraph} from '../assets/hill-gate-graph-provider.mjs';
+import {WORLD_MAP_START_OPTIONS} from '../assets/world-map-graph.js';
+import {buildWorldCatalogue} from '../assets/route-catalogue-worker.mjs';
+test('Pine is local-only, respects Hill state, and atlas/start mapping follow the physical graph',()=>{
+ const flag=new URLSearchParams('qaPineTrailheadRoundabout=on');assert.equal(pineTrailheadMode(false,flag,true).active,false);assert.equal(pineTrailheadMode(true,flag,false).active,false);assert.equal(pineTrailheadMode(true,flag,true).active,true);assert.equal(pineTrailheadMode(true,flag,true).preparedCompatible,false);assert.equal(pineTrailheadMode(true,new URLSearchParams('qaPineTrailheadRoundabout=off'),true).active,false);
+ const hillAtlas=hillGateAtlasGraph(WORLD_MAP_GRAPH,base),atlas=pineTrailheadAtlasGraph(hillAtlas,graph);assert(!atlas.nodes.some(n=>n.id==='pine-trailhead'));assert.equal(atlas.nodes.filter(n=>n.pineRoundaboutNode).length,16);
+ for(const a of arms){assert.equal(pineTrailheadAtlasStarts(WORLD_MAP_START_OPTIONS,atlas).find(p=>p.id===plan.freeStart).id,plan.freeStart);assert.equal(pineTrailheadFreeStart(graph,'pine-trailhead',a.id==='mtb-finish'?'reverse':'forward').startId,plan.arms[a.id==='mtb-finish'?'mtb-finish':'mtb-start'].exitId);}
+ for(const [defs,compile] of [[WORLD_CIRCUITS,compileWorldCircuit],[WORLD_TIME_TRIALS,compileWorldTimeTrial]])for(const d of defs){const a=compile(atlas,d),b=compile(graph,d);assert.equal(a.distanceMeters,b.distanceMeters,d.id);assert.equal(a.courseRevision,b.courseRevision,d.id);assert.equal(a.recordKey,b.recordKey,d.id);assert.equal(a.start,b.start,d.id);assert.equal(a.finishNodeId,b.finishNodeId,d.id);}
+});
+test('QA route worker emits the same inventory and actual revised route IDs, lengths, starts and trial record keys',async()=>{
+ const all={base:[],trials:[]};await buildWorldCatalogue((k,r)=>all[k].push(...r),{hillGateQA:true,pineTrailheadQA:true});
+ assert.equal(all.base.length,WORLD_CIRCUITS.filter(r=>!r.catalogHidden).length);assert.equal(all.trials.length,WORLD_TIME_TRIALS.filter(r=>!r.catalogHidden).length);
+ for(const [k,defs,compile] of [['base',WORLD_CIRCUITS,compileWorldCircuit],['trials',WORLD_TIME_TRIALS,compileWorldTimeTrial]])for(const r of all[k]){const route=compile(graph,defs.find(d=>d.id===r.id));assert.equal(r.distanceMeters,route.distanceMeters,r.id);assert.equal(r.startNodeId,route.start,r.id);if(k==='base')assert(r.rideOptions);}
+});
