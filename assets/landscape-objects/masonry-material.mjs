@@ -20,3 +20,12 @@ float masonryWeight(){if(uMasonryMask<.5||uMasonryRim<.001)return 1.;vec2 p=vMas
  normal=normalize(mix(masonryBaseNormal,normal,masonryStone));`);};
  material.customProgramCacheKey=()=> 'shared-cc0-masonry-facade-v1';material.userData={source:'Poly Haven old_stone_wall_03 CC0-1.0',metersPerTile:MASONRY_MAPS.metersPerTile,representative:true,shape,span,height,rimWidth,phase};return material;
 }
+
+// Representative cast concrete, not a copied field photograph. A single tiny
+// tile of subtle aggregate and weather tone is generated at runtime. No cracks,
+// damage, seams or measured surface claims. Metre UVs remain unchanged.
+export function createSharedConcreteCap(T){
+ const size=128,period=1.35,hash=(x,y,k)=>{let n=Math.imul(x+13,1597334677)^Math.imul(y+71,3812015801)^Math.imul(k+3,2246822519);n=Math.imul(n^(n>>>16),3266489917);return ((n^(n>>>13))>>>0)/4294967296;},wrap=(x,n)=>(x%n+n)%n,noise=(x,y,n,k)=>{const a=x*n/size,b=y*n/size,i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j,s=u*u*(3-2*u),t=v*v*(3-2*v),h=(a,b)=>hash(wrap(a,n),wrap(b,n),k);return h(i,j)*(1-s)*(1-t)+h(i+1,j)*s*(1-t)+h(i,j+1)*(1-s)*t+h(i+1,j+1)*s*t;};
+ const color=new Uint8Array(size*size*4),normal=new Uint8Array(size*size*4),height=(x,y)=>.44*noise(x,y,31,9)+.20*noise(x,y,13,8)+.20*hash(wrap(x,size),wrap(y,size),6);for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=(y*size+x)*4,v=168+20*(noise(x,y,3,1)-.5)+15*(noise(x,y,11,2)-.5)+17*(noise(x,y,31,3)-.5)+12*(hash(x,y,4)-.5);color.set([v+2,v+2,v-3,255],i);const dx=(height(x+1,y)-height(x-1,y))*.72,dy=(height(x,y+1)-height(x,y-1))*.72,l=Math.hypot(dx,dy,1);normal.set([128-127*dx/l,128-127*dy/l,128+127/l,255],i);}
+ const make=(pixels,srgb)=>{const t=new T.DataTexture(pixels,size,size,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1/period,1/period);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.needsUpdate=true;return t;},diffuse=make(color,true),normalMap=make(normal,false),material=new T.MeshStandardMaterial({color:0xe6e1d8,map:diffuse,normalMap,normalScale:new T.Vector2(.36,.36),roughness:.92,side:T.DoubleSide});material.name='Shared representative weathered cast concrete cap';material.userData={representative:true,metersPerTile:period,proceduralAggregate:true,noDamageClaim:true};return {material,dispose(){material.dispose();diffuse.dispose();normalMap.dispose();}};
+}
