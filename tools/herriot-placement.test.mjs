@@ -259,7 +259,7 @@ test('Reeth hamlet joins the original road with compact two-sided period sites, 
  const at=sourceSampler(physical),edge='herriot-dales-road',subset=sites.filter(s=>s.anchor.startsWith('reeth-'));
  const previousPads=HERRIOT_PADS.filter(p=>p.group!=='reeth');for(const step of [58,125]){const grid={x0:-20000,z0:-20000,step,nx:Math.ceil(40000/step),nz:Math.ceil(40000/step)},signature=r=>JSON.stringify([r.i0,r.i1,r.j0,r.j1,r.frames.map(f=>f.id),r.pads.map(p=>p.anchor)]),old=herriotTerrainRegions(frames,previousPads,grid).map(signature),next=herriotTerrainRegions(frames,HERRIOT_PADS,grid);const existing=next.filter(r=>!r.pads.some(p=>p.group==='reeth')).map(signature);assert.deepEqual(existing,old,'exact old regions preserved');assert.equal(next.filter(r=>r.pads.some(p=>p.group==='reeth')).length,1);assert.ok(next.find(r=>r.pads.some(p=>p.group==='reeth')).pads.every(p=>p.group==='reeth'),'no remote cell ownership merge');}
 
- assert.equal(subset.length,13);
+ assert.equal(subset.length,15);
  for(const step of [58,125]){
  const {ground,mesh}=pilotTerrain(step,{group:'reeth',x0:-16350,z0:-13400,width:400,depth:400}),env={...environment(),ground,walkGround:ground};
  const q=planHerriotLandscape(subset,physical,manifest,env,'summer'),rejected=q.decisions.filter(d=>!d.ok),seen=new Set(q.items.map(i=>JSON.parse(i.objectId)[1]));
@@ -284,7 +284,7 @@ test('Reeth compact frontage uses low cottage variants, close source lots, share
  for(let i=1;i<west.length;i++){assert.ok(west[i].station-west[i-1].station>=12&&west[i].station-west[i-1].station<=18,'compact spacing');}
  assert.ok(west.filter(p=>p.asset==='cottage'&&p.variant<2).length>=2);
  for(const step of [58,125]){const {ground}=pilotTerrain(step,{group:'reeth',x0:-16350,z0:-13400,width:400,depth:400});let maxGrade=0,worst=null;
-  for(const [side,start,end] of [[-1,1196,1245],[1,1200,1224]]){let prev=null;for(let m=start;m<=end;m++){const f=at('herriot-dales-road',m),x=f.x-f.tz*side*5.8,z=f.z+f.tx*side*5.8,y=ground(x,z);assert.ok(herriotPadClearance(x,z,.1),'vegetation clearance');if(prev){let grade=Math.abs(y-prev.y)/Math.hypot(x-prev.x,z-prev.z);if(grade>maxGrade){maxGrade=grade;worst={side,m,y,prev};}}prev={x,z,y};}}console.log('Reeth frontage grade',step,maxGrade,worst);assert.ok(maxGrade<.35,'no artificial severe frontage seam '+maxGrade);}
+  for(const [side,start,end] of [[-1,1196,1245],[1,1200,1237]]){let prev=null;for(let m=start;m<=end;m++){const f=at('herriot-dales-road',m),x=f.x-f.tz*side*5.8,z=f.z+f.tx*side*5.8,y=ground(x,z);assert.ok(herriotPadClearance(x,z,.1),'vegetation clearance');if(prev){let grade=Math.abs(y-prev.y)/Math.hypot(x-prev.x,z-prev.z);if(grade>maxGrade){maxGrade=grade;worst={side,m,y,prev};}}prev={x,z,y};}}console.log('Reeth frontage grade',step,maxGrade,worst);assert.ok(maxGrade<.35,'no artificial severe frontage seam '+maxGrade);}
  for(let m=1196;m<=1245;m++){let f=at('herriot-dales-road',m),x=f.x+f.tz*5.8,z=f.z-f.tx*5.8;assert.ok(herriotPavingInfluence(x,z)>.9,'connected west frontage '+m);assert.ok(env.roadDistance(x,z)>1.5,'off-road frontage');for(const off of [4.75,6.85])assert.ok(env.roadDistance(f.x+f.tz*off,f.z-f.tx*off)>.7,'material envelope clear');assert.ok(herriotPavingInfluence(f.x+f.tz*3,f.z-f.tx*3)<.01,'no road paint');}
 });
 
@@ -309,4 +309,19 @@ test('Upper Dale manor is a distinctive isolated shared hall with physical appro
  let prev=null,maxGrade=0;for(let off=7;off<=16;off++){const f=at(edge,1050),x=f.x+f.tz*off,z=f.z-f.tx*off,y=ground(x,z);assert.ok(herriotPavingInfluence(x,z)>.9,'narrow drive material '+off);assert.ok(env.roadDistance(x,z)>2,'off road');if(prev)maxGrade=Math.max(maxGrade,Math.abs(y-prev));prev=y;for(const lateral of [-1.4,1.4])assert.ok(herriotPavingInfluence(x+f.tx*lateral,z+f.tz*lateral)>.65,'material width');}console.log('Manor visual approach grade',step,maxGrade);assert.ok(maxGrade<.12,'minor slope only');
  assert.ok(mesh.audit.vertices<400000,'bounded manor terrain');
  }
+});
+
+test('Reeth east anchor is one period workshop and postbox, with preserved field exit',()=>{
+ const rows=HERRIOT_SECONDARY_PILOT.filter(p=>p.group==='reeth'),at=sourceSampler(physical),env=environment(),shop=rows.find(p=>p.anchor==='reeth-east-workshop'),post=rows.find(p=>p.anchor==='reeth-east-postbox');
+
+ const isNew=p=>p.anchor==='reeth-east-workshop'||p.anchor==='reeth-east-postbox',oldPads=HERRIOT_PADS.filter(p=>!isNew(p)),oldSites=sites.filter(p=>!isNew(p));
+ const prior=planHerriotLandscape(oldSites,physical,manifest,{...environment(),ground:(x,z)=>frames.reduce((h,f)=>shapeBeckHeight(f,x,z,h),shapeHerriotPadHeight(x,z,herriotRelief(x,z),oldPads))},'summer');
+ const updated=planHerriotLandscape(sites,physical,manifest,environment(),'summer'),newItems=updated.items.filter(p=>['reeth-east-workshop','reeth-east-postbox'].includes(JSON.parse(p.objectId)[1]));
+ assert.equal(newItems.length,2);assert.equal(updated.items.length,prior.items.length+2);
+ const changed=updated.items.filter(p=>!newItems.includes(p)).filter(p=>JSON.stringify(p)!==JSON.stringify(prior.items.find(q=>q.objectId===p.objectId)));assert.deepEqual(changed.map(p=>p.objectId),[],'all existing physical records exact');
+ assert.deepEqual(updated.decisions.filter(p=>!['reeth-east-workshop','reeth-east-postbox'].includes(JSON.parse(p.key)[1])),prior.decisions,'old decisions exact');
+ assert.equal(shop.asset,'cycles');assert.equal(shop.station,1232);assert.equal(post.asset,'postbox');assert.equal(post.station,1225);
+ assert.equal(rows.find(p=>p.anchor==='reeth-east-cart').station,1250);assert.equal(rows.find(p=>p.anchor==='reeth-east-horse').station,1268);assert.equal(rows.find(p=>p.anchor==='reeth-east-yard-wall').station,1250);
+ for(let m=1224;m<=1237;m++){let f=at('herriot-dales-road',m),x=f.x-f.tz*5.8,z=f.z+f.tx*5.8;assert.ok(herriotPavingInfluence(x,z)>.9,'east frontage continuous '+m);assert.ok(env.roadDistance(x,z)>1.5);}
+ for(let m=1244;m<=1290;m++){let f=at('herriot-dales-road',m),x=f.x-f.tz*5.8,z=f.z+f.tx*5.8;assert.ok(herriotPavingInfluence(x,z)<.01,'pasture exit not paved');}
 });
