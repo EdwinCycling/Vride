@@ -46,7 +46,7 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
       stats.misses++;const value=fn(...args);if(cache.size>=24000)cache.clear();cache.set(key,value);return value;
     };
   };
-  frameAt=memo('frame',frameAt);ground=memo('ground',ground);roadDistance=memo('road',roadDistance);water=memo('water',water);
+  frameAt=memo('frame',frameAt);ground=memo('ground',ground);
   const sourceAt=sourceSampler(samples);
   const village=villageCandidates(anchors,sourceAt);
   const life=lifeCandidates({forest,anchors,land,sourceAt,season});
@@ -59,10 +59,8 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const index=new ObjectIndex();
   reserveBlocks(index,blocks);
   const sceneProbe=scene&&T?createScenePlacementProbe(T,scene,{areas,exclude}):null;
-  const obstacleCheck=(x,z,lo,hi,ignore)=>protectedAt(x,z,ignore)||(sceneProbe?sceneProbe(x,z,lo,hi,ignore):false);
-  const memoObstacle=memo('obstacle',obstacleCheck);
   const env={index,ground,roadDistance,water,walkMargin:.15,
-    obstacleAt:(x,z,lo,hi,ignore)=>ignore?obstacleCheck(x,z,lo,hi,ignore):memoObstacle(x,z,lo,hi)};
+    obstacleAt:(x,z,lo,hi,ignore)=>protectedAt(x,z,ignore)||(sceneProbe?sceneProbe(x,z,lo,hi,ignore):false)};
   // Physical scenery is planned in canonical source order before event dressing.
   const walkingEnv={...env,walkMargin:1.5};
   const v=new VillagePlacement(walkingEnv).plan(village);
@@ -75,6 +73,7 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const photographers=lifeCandidates({race:race.items,sourceAt,season});
   const p=new RouteLifePlacement(env).plan(photographers);
   const wildlife=planPlacedWildlife(habitats,sourceAt,walkingEnv,speciesForSegment);
+  if(sceneProbe)probeStats.scene=sceneProbe.stats();
   const result={signature,probeStats,items:[...v.items,...l.items,...race.items,...p.items,...wildlife.items].map(i=>({...i,...placementIdentity(i)})),
     decisions:[...v.decisions,...l.decisions,...race.decisions,...p.decisions,...wildlife.decisions]};
   try{

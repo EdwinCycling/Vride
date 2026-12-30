@@ -128,7 +128,7 @@ test('placement plan caches exact immutable probe coordinates and skips construc
   const config={...base,events:[finish],frameAt:s=>{frameCalls++;return frameAt(s);},
     ground:()=>{groundCalls++;return 0;},roadDistance:x=>{roadCalls++;return Math.max(0,Math.abs(x)-3.5);},storage};
   const plan=createPlacementPlan(config);assert.ok(plan.items.length);assert.ok(plan.probeStats.frame.hits>0);assert.ok(plan.probeStats.ground.hits>0);
-  assert.equal(frameCalls,plan.probeStats.frame.misses);assert.equal(groundCalls,plan.probeStats.ground.misses);assert.equal(roadCalls,plan.probeStats.road.misses);
+  assert.equal(frameCalls,plan.probeStats.frame.misses);assert.equal(groundCalls,plan.probeStats.ground.misses);assert.ok(roadCalls>0);
   frameCalls=groundCalls=roadCalls=0;const cached=createPlacementPlan(config);assert.ok(cached.cacheHit);assert.equal(frameCalls+groundCalls+roadCalls,0);assert.equal(JSON.stringify(cached.items),JSON.stringify(plan.items));
 });
 import {squareFurnitureLayout} from '../assets/landscape-objects/village-kit.mjs';
@@ -136,4 +136,20 @@ test('shared authored square furniture fits the existing slab and preserves its 
   const objects=squareFurnitureLayout(6,6);assert.deepEqual(objects.map(p=>p.kind),['bench','flowers']);
   for(const p of objects){assert.ok(Math.abs(p.x)-p.width/2>=1);assert.ok(Math.abs(p.x)+p.width/2<=2.94);assert.ok(Math.abs(p.z)+p.depth/2<=2.94);assert.equal(p.y,.085);}
   assert.deepEqual(squareFurnitureLayout(3,3),[]);
+});
+import {createScenePlacementProbe} from '../assets/landscape-objects/scene-placement-probe.mjs';
+test('spatial vertical triangle probes agree exactly with Three raycasts on slopes, bridges and terrain',()=>{
+  const scene=new T.Scene(),areas=[{x:0,z:0,radius:100}];
+  function surface(name,side,y,tilt,rotate=false){
+    const g=new T.PlaneGeometry(80,80,40,40);g.rotateX(-Math.PI/2);const a=g.attributes.position;
+    for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);a.setY(i,y+tilt*x+.1*Math.sin(z*.7));}g.computeBoundingBox();g.computeVertexNormals();
+    const m=new T.Mesh(g,new T.MeshBasicMaterial({side}));m.name=name;if(rotate)m.rotation.y=.3;scene.add(m);return m;
+  }
+  const meshes=[surface('Earth and stone road support · test',T.FrontSide,0,.4),surface('World road batch',T.DoubleSide,8,.03),surface('WORLD terrain detail patch',T.BackSide,-8,.1),surface('World road gravel verge',T.FrontSide,3,.08,true)];
+  const fast=createScenePlacementProbe(T,scene,{areas}),reference=createScenePlacementProbe(T,scene,{areas,accelerate:false});
+  const rng=i=>((Math.imul(i+1,2654435761)>>>0)/4294967296);
+  for(let i=0;i<600;i++){const x=i%7===0?8*(i%9-4):80*rng(i)-40,z=i%5===0?8*(i%7-3):80*rng(i*3)-40,lo=24*rng(i*7)-12,hi=lo+(i%11)*.4+.001;
+    assert.equal(fast(x,z,lo,hi),reference(x,z,lo,hi),`probe ${i} (${x}, ${z}, ${lo}, ${hi})`);}
+  const stats=fast.stats();assert.ok(stats.acceleratedMeshes>=2);assert.ok(stats.acceleratedQueries>0);assert.ok(stats.triangleTests>0);assert.ok(stats.acceleratedMeshes<meshes.length,'non-identity transform remains ordinary raycast');
+  for(const m of meshes){m.geometry.dispose();m.material.dispose();}
 });

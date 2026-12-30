@@ -1,9 +1,47 @@
 import {ObjectIndex} from './placement-engine.mjs';
 
+// These authored surfaces are immutable, identity-transformed triangle meshes.
+// A vertical probe cannot hit a triangle outside its exact X/Z bounds; the
+// bucket is acceleration only, followed by Three's actual ray/triangle test.
+const knownSurface=name=>name==='World road batch'||name==='World road gravel verge'||name==='WORLD terrain detail patch'||name.startsWith('Earth and stone road support · ');
+function createVerticalTriangleIndex(T,object){
+  const g=object.geometry,p=g.attributes.position,index=g.index,material=object.material;
+  const count=index?.count??p.count;
+  if(!knownSurface(object.name??'')||object.isSkinnedMesh||object.isInstancedMesh||object.layers.mask!==1||
+    object.raycast!==T.Mesh.prototype.raycast||object.getVertexPosition!==T.Mesh.prototype.getVertexPosition||
+    Array.isArray(material)||!material||g.morphAttributes.position?.length||g.drawRange.start!==0||g.drawRange.count<count||
+    count<300||count>600000||!object.matrixWorld.elements.every((v,i)=>v===(i%5===0?1:0)))return null;
+  const cell=8,buckets=new Map(),wide=[];
+  const key=(a,b)=>a+','+b,offset=i=>index?index.getX(i):i;
+  for(let i=0;i<count-2;i+=3){
+    const a=offset(i),b=offset(i+1),c=offset(i+2);
+    const x0=Math.floor(Math.min(p.getX(a),p.getX(b),p.getX(c))/cell),x1=Math.floor(Math.max(p.getX(a),p.getX(b),p.getX(c))/cell);
+    const z0=Math.floor(Math.min(p.getZ(a),p.getZ(b),p.getZ(c))/cell),z1=Math.floor(Math.max(p.getZ(a),p.getZ(b),p.getZ(c))/cell);
+    if(![x0,x1,z0,z1].every(Number.isFinite))continue;
+    if((x1-x0+1)*(z1-z0+1)>64){wide.push(i);continue;}
+    for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+      const k=key(x,z);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(i);
+    }
+  }
+  const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0)),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),hit=new T.Vector3();
+  return (x,z,lo,hi,stats)=>{
+    ray.origin.set(x,hi,z);const far=Math.max(.001,hi-lo),local=buckets.get(key(Math.floor(x/cell),Math.floor(z/cell)))??[];
+    const test=i=>{
+      stats.triangleTests++;a.fromBufferAttribute(p,offset(i));b.fromBufferAttribute(p,offset(i+1));c.fromBufferAttribute(p,offset(i+2));
+      const intersection=material.side===T.BackSide?ray.intersectTriangle(c,b,a,true,hit):ray.intersectTriangle(a,b,c,material.side===T.FrontSide,hit);
+      return !!intersection&&ray.origin.distanceTo(hit)<=far;
+    };
+    for(const i of local)if(test(i))return true;
+    for(const i of wide)if(test(i))return true;
+    return false;
+  };
+}
+
 // Snapshot static scene geometry near the proposed sites. Small objects use
 // conservative world bounds, including individual instances. Large merged
 // meshes are tested against their actual triangles.
-export function createScenePlacementProbe(T,scene,{areas=[],exclude=[]}={}) {
+export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerate=true}={}) {
+  const snapshotStart=performance.now(),stats={acceleratedMeshes:0,acceleratedQueries:0,triangleTests:0,buildMs:0,queries:0,queryMs:0,snapshotMs:0};
   const index=new ObjectIndex(32),large=[],mask=new Set(),skip=new Set(exclude.filter(Boolean));
   const cell=48,mark=(x,z,r)=>{for(let a=Math.floor((x-r)/cell);a<=Math.floor((x+r)/cell);a++)
     for(let b=Math.floor((z-r)/cell);b<=Math.floor((z+r)/cell);b++)mask.add(a+','+b);};
@@ -42,23 +80,31 @@ export function createScenePlacementProbe(T,scene,{areas=[],exclude=[]}={}) {
         if(!relevant(box))return;
         const w=box.max.x-box.min.x,d=box.max.z-box.min.z;
         if(w<=32&&d<=32)add(box,o);
-        else large.push({object:o,box:box.clone()});
+        else large.push({object:o,box:box.clone(),queries:0,fast:undefined});
       }
     }
     for(const child of o.children)visit(child);
   }
-  visit(scene);
+  visit(scene);stats.snapshotMs=performance.now()-snapshotStart;
   const ray=new T.Raycaster(),p=new T.Vector3(),hits=[];
-  return function obstacleAt(x,z,lo,hi,ignore=null){
+  const obstacleAt=function(x,z,lo,hi,ignore=null){
+    const probeStart=performance.now();stats.queries++;try{
     const q={x,z,width:.01,depth:.01,yaw:0};
     for(const b of index.query(q))if(!(ignore?.table&&b.furniture&&Math.hypot(x-ignore.x,z-ignore.z)<=1.4)&&b!==ignore&&x>=b.x-b.width/2&&x<=b.x+b.width/2&&
       z>=b.z-b.depth/2&&z<=b.z+b.depth/2&&b.hi>=lo&&b.lo<=hi)return true;
     for(const b of large){
       if(x<b.box.min.x||x>b.box.max.x||z<b.box.min.z||z>b.box.max.z||hi<b.box.min.y||lo>b.box.max.y)continue;
+      if(accelerate&&b.fast===undefined&&++b.queries>=12){
+        const start=performance.now();b.fast=createVerticalTriangleIndex(T,b.object);stats.buildMs+=performance.now()-start;
+        if(b.fast)stats.acceleratedMeshes++;
+      }
+      if(b.fast){stats.acceleratedQueries++;if(b.fast(x,z,lo,hi,stats))return true;continue;}
       ray.set(p.set(x,hi,z),new T.Vector3(0,-1,0));ray.near=0;ray.far=Math.max(.001,hi-lo);
       hits.length=0;ray.intersectObject(b.object,false,hits);
       if(hits.length)return true;
     }
     return false;
+    }finally{stats.queryMs+=performance.now()-probeStart;}
   };
+  obstacleAt.stats=()=>({...stats});return obstacleAt;
 }
