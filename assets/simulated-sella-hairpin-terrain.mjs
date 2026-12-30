@@ -70,14 +70,16 @@ export function planSellaHairpinTerrain({origin,sourceHairpin,ground,grid,cut,po
 }
 
 // Exact pre-existing legacy object anchors identified in native .22
-// geometry-only vs source terrain A/B. No generator/seed/XY/scale/yaw change.
+// geometry-only vs source terrain A/B. Otherwise only the actual accepted
+// source terrain footprint is eligible at another graphics detail.
+// No generator/seed/XY/scale/yaw change.
 const legacyAnchors=Object.freeze({
  'sim-sellaronda-forward':{rock:[[-3716.732177734375,-2086.06982421875]],marker:[]},
  'sim-sellaronda-reverse':{rock:[[-3751.62890625,-2125.286865234375]],marker:[[-3733.5908203125,-2108.854736328125],[-3634.40576171875,-2122.6572265625]]}
 });
 export function groundSellaHairpinLegacyInstance(THREE,matrix,geometry,{id,kind,plan,terrain,cut,road,nearest}){
  const x=matrix.elements[12],z=matrix.elements[14],anchors=legacyAnchors[id]?.[kind];
- if(!plan||!anchors?.some(a=>Math.hypot(x-a[0],z-a[1])<.04))return null;
+ if(!plan||!anchors)return null;const exactAnchor=anchors.some(a=>Math.hypot(x-a[0],z-a[1])<.04),sourceOwner=Number.isFinite(plan.heightAt?.(x,z));if(!exactAnchor&&!sourceOwner)return null;
  const near=nearest?.(x,z);if(!near||near.d<4)return {accepted:false,reason:'pavement clearance',x,z,kind};
  const attr=geometry?.attributes?.position;if(!attr?.count)return {accepted:false,reason:'missing geometry',x,z,kind};
  const vertices=Array.from({length:attr.count},(_,i)=>new THREE.Vector3(attr.getX(i),attr.getY(i),attr.getZ(i)).applyMatrix4(matrix)),bottom=Math.min(...vertices.map(v=>v.y)),probes=vertices.filter(v=>v.y<=bottom+.012),ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),hits=[];terrain?.updateWorldMatrix(true,true);cut?.updateWorldMatrix(true,true);road?.updateWorldMatrix(true,true);
@@ -87,5 +89,5 @@ export function groundSellaHairpinLegacyInstance(THREE,matrix,geometry,{id,kind,
  // and never hide it. All existing marker bands reuse the exact same matrix.
  const dy=Math.min(...hits.map(h=>h.ground-h.base))-.04;
  if(!Number.isFinite(dy)||Math.abs(dy)>2.5)return {accepted:false,reason:'unsupported vertical correction',x,z,kind,dy};
- matrix.elements[13]+=dy;return {accepted:true,x,z,kind,dy,contacts:hits.length,maxGap:Math.max(...hits.map(h=>h.base+dy-h.ground)),owners:[...new Set(hits.map(h=>h.owner||h.parent))]};
+ matrix.elements[13]+=dy;return {accepted:true,x,z,kind,exactAnchor,sourceOwner,dy,contacts:hits.length,maxGap:Math.max(...hits.map(h=>h.base+dy-h.ground)),owners:[...new Set(hits.map(h=>h.owner||h.parent))]};
 }
