@@ -75,7 +75,7 @@ test('road embankment height is measured on its triangles without ignoring eleva
  const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
  mesh.name='Earth and stone road support · test';scene.add(mesh);
  for(const accelerate of [false,true]){
-  const probe=createScenePlacementProbe(THREE,scene,{areas:[{x:0,z:0,radius:12}],accelerate});
+  const probe=createScenePlacementProbe(THREE,scene,{areas:[{x:0,z:0,radius:12}],accelerate,herriotSupport:true});
   assert.equal(probe.supportHeightAt(0,0,0),1);
   assert.equal(probe.supportHeightAt(30,0,0),null);
   assert.equal(probe(0,0,.08,2,{groundContact:true,groundY:0}),true);

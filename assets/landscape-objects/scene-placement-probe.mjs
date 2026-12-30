@@ -44,7 +44,7 @@ function createVerticalTriangleIndex(T,object){
 // Snapshot static scene geometry near the proposed sites. Small objects use
 // conservative world bounds, including individual instances. Large merged
 // meshes are tested against their actual triangles.
-export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerate=true}={}) {
+export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerate=true,herriotSupport=false}={}) {
   const snapshotStart=performance.now(),stats={acceleratedMeshes:0,acceleratedQueries:0,triangleTests:0,buildMs:0,queries:0,queryMs:0,snapshotMs:0};
   const index=new ObjectIndex(32),large=[],mask=new Set(),skip=new Set(exclude.filter(Boolean));
   const cell=48,mark=(x,z,r)=>{for(let a=Math.floor((x-r)/cell);a<=Math.floor((x+r)/cell);a++)
@@ -60,11 +60,11 @@ export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerat
     return false;
   };
   const box=new T.Box3(),matrix=new T.Matrix4(),instance=new T.Matrix4();
-  function add(b,source){
+  function add(b,source,exactSupport=false){
     if(!relevant(b)||!Number.isFinite(b.min.y))return;
     index.reserve({x:(b.min.x+b.max.x)/2,z:(b.min.z+b.max.z)/2,yaw:0,
       width:Math.max(.02,b.max.x-b.min.x),depth:Math.max(.02,b.max.z-b.min.z),lo:b.min.y,hi:b.max.y,
-      furniture:!!source?.userData.placementFurniture});
+      furniture:!!source?.userData.placementFurniture,exactSupport});
   }
   scene.updateMatrixWorld(true);
   function visit(o){
@@ -83,10 +83,11 @@ export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerat
         box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
         if(!relevant(box))return;
         const w=box.max.x-box.min.x,d=box.max.z-box.min.z;
-        // Earth supports are surfaces. Keep their triangles for accurate
-        // contact checks instead of treating their entire bounds as solid.
-        if(w<=32&&d<=32&&!o.name.startsWith('Earth and stone road support'))add(box,o);
-        else large.push({object:o,box:box.clone(),queries:0,fast:undefined});
+        // Keep the legacy conservative obstacle bounds for normal placement.
+        // Only Herriot access can request exact small support surface contact.
+        const small=w<=32&&d<=32,exactSupport=herriotSupport&&o.name.startsWith('Earth and stone road support');
+        if(small)add(box,o,exactSupport);
+        if(!small||exactSupport)large.push({object:o,box:box.clone(),queries:0,fast:undefined,onlyHerriot:small});
       }
     }
     for(const child of o.children)visit(child);
@@ -96,11 +97,12 @@ export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerat
   const obstacleAt=function(x,z,lo,hi,ignore=null){
     const probeStart=performance.now();stats.queries++;try{
     const q={x,z,width:.01,depth:.01,yaw:0};
-    for(const b of index.query(q))if(!(ignore?.table&&b.furniture&&Math.hypot(x-ignore.x,z-ignore.z)<=1.4)&&b!==ignore&&x>=b.x-b.width/2&&x<=b.x+b.width/2&&
+    for(const b of index.query(q))if(!(ignore?.groundContact&&b.exactSupport)&&!(ignore?.table&&b.furniture&&Math.hypot(x-ignore.x,z-ignore.z)<=1.4)&&b!==ignore&&x>=b.x-b.width/2&&x<=b.x+b.width/2&&
       z>=b.z-b.depth/2&&z<=b.z+b.depth/2&&b.hi>=lo&&b.lo<=hi)return true;
     for(const b of large){
+      if(b.onlyHerriot&&!ignore?.groundContact)continue;
       if(x<b.box.min.x||x>b.box.max.x||z<b.box.min.z||z>b.box.max.z||hi<b.box.min.y||lo>b.box.max.y)continue;
-      const surface=ignore?.groundContact&&b.object.name.startsWith('Earth and stone road support');
+      const surface=herriotSupport&&ignore?.groundContact&&b.object.name.startsWith('Earth and stone road support');
       const bottom=surface?Math.max(lo,ignore.groundY+.35):lo;
       if(bottom>hi)continue;
       if(accelerate&&b.fast===undefined&&++b.queries>=12){
@@ -118,7 +120,7 @@ export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerat
   // A road embankment is walkable soil only where its actual surface has a
   // continuous, gentle grade. Return its top height for the access-path audit.
   obstacleAt.supportHeightAt=(x,z,base)=>{
-    if(!Number.isFinite(base))return null;
+    if(!herriotSupport||!Number.isFinite(base))return null;
     let top=null;
     for(const b of large){
       if(!b.object.name.startsWith('Earth and stone road support')||

@@ -61,7 +61,7 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   }
   const index=new ObjectIndex();
   reserveBlocks(index,blocks);
-  const sceneProbe=scene&&T?createScenePlacementProbe(T,scene,{areas,exclude}):null;
+  const sceneProbe=scene&&T?createScenePlacementProbe(T,scene,{areas,exclude,herriotSupport:herriotSites.length>0}):null;
   const env={index,ground,roadDistance,water,walkMargin:.15,
     obstacleAt:(x,z,lo,hi,ignore)=>protectedAt(x,z,ignore)||(sceneProbe?sceneProbe(x,z,lo,hi,ignore):false)};
   // Physical scenery is planned in canonical source order before event dressing.

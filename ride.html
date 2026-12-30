@@ -2324,6 +2324,7 @@ import { LECK_FRAME, LECK_EDGE_IDS, LECK_CONNECTOR_IDS } from './assets/native-l
 import { createLeckhamptonTerrain } from './assets/native-loop-region.mjs';
 import { nativeLeckContains, leckRegionBase, buildNativeLeckTerrain } from './assets/native-leckhampton-terrain.mjs?v=4';
 import { HERRIOT_PADS, herriotPadClearance } from './assets/james-herriot-pads.mjs';
+import { shouldMountHerriotTerrain } from './assets/herriot-terrain-demand.mjs';
 import { shapeHerriotRegion, herriotRoadSupportSamples, shapeHerriotRoadHeight } from './assets/james-herriot-terrain.mjs';
 import { herriotCrossingFrames, herriotWaterProtection, buildHerriotWaterTerrain, mountHerriotCrossings } from './assets/james-herriot-water.mjs';
 import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs?v=5';
@@ -4217,7 +4218,9 @@ if (WORLD_ROUTE) worldRouteSamples.forEach((p, i) => {
   (worldGrid.get(k) || worldGrid.set(k, []).get(k)).push(i);
 });
 const near = { d: 0, y: 0, i: 0, side: 0, kind: null };
-const herriotFrames=WORLD_ROUTE?herriotCrossingFrames(worldRouteSamples):[];
+const herriotTerrainDemand=WORLD_ROUTE&&shouldMountHerriotTerrain(worldSelectedCircuit,worldRouteRuntimeGraph);
+const herriotFrames=herriotTerrainDemand?herriotCrossingFrames(worldRouteSamples):[];
+const activeHerriotPads=herriotTerrainDemand?HERRIOT_PADS:[];
 const worldRoadIndex = WORLD_ROUTE ? makeRoadIndex(worldRouteSamples) : null;
 // Authored connector banks share physical road ownership and do not change source roads.
 const valleyConnectorIds=new Set([...VALLEY_CONNECTOR_IDS,...LECK_CONNECTOR_IDS]);
@@ -4998,7 +5001,7 @@ const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landsc
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain;
 if(herriotFrames.length){
-  herriotWaterTerrain=buildHerriotWaterTerrain({THREE,frames:herriotFrames,pads:HERRIOT_PADS,coarseGeometry:tGeo,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},
+  herriotWaterTerrain=buildHerriotWaterTerrain({THREE,frames:herriotFrames,pads:activeHerriotPads,coarseGeometry:tGeo,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},
     roadHeightAt:(x,z,h)=>shapeHerriotRoadHeight(x,z,h,worldRoadIndex.nearest,worldRouteSamples)});
   if(testTrainerEnabled)document.documentElement.dataset.herriotWater=JSON.stringify(herriotWaterTerrain.audit);
 }
@@ -5921,7 +5924,7 @@ if (landscapeArt) {
   const landscapeProps = planLandscapeProps({
     segments: worldRouteGraph.segments, nearRoad, groundHeight: meshH,
     detail: 100,
-  }).filter(p=>(!nativeLeckTerrain||!nativeLeckContains(p.x,p.z))&&!coralWetLand(p.x,p.z)&&!herriotPadClearance(p.x,p.z,p.radius)&&herriotWaterProtection(herriotFrames,p.x,p.z,10)<.03);
+  }).filter(p=>(!nativeLeckTerrain||!nativeLeckContains(p.x,p.z))&&!coralWetLand(p.x,p.z)&&!herriotPadClearance(p.x,p.z,p.radius,activeHerriotPads)&&herriotWaterProtection(herriotFrames,p.x,p.z,10)<.03);
   sharedLandscapeOccupancy=landscapeProps;
   const landscapeAtlas = sharedLandscapeAtlas=await loadLandscapeAtlas(THREE);
   const landscapeMeshes = addLandscapeMeshes(THREE, scene, landscapeProps, canvas2d, 100, landscapeAtlas);
@@ -6049,7 +6052,7 @@ if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
     mountBorderlandsFarmMargin(THREE,scene,margin.stones,rockMap);
     if(testTrainerEnabled&&localTestParams?.get('qaBorderFarm')==='on')window.__qaBorderFarm=()=>margin;
    }
-   placements=placements.filter(p=>!herriotPadClearance(p.x,p.z,p.radius??p.width/2));
+   placements=placements.filter(p=>!herriotPadClearance(p.x,p.z,p.radius??p.width/2,activeHerriotPads));
    worldHabitatPlacements=placements;
    nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix),shortPlantFinish:WORLD_ROUTE&&!XMAS?mat=>configureWorldWinterPlant(mat,'habitat'):null});
   }
@@ -6107,7 +6110,7 @@ if (WORLD_ROUTE) {
   updateWorldTerrainDetail = (x,z) => {
     if(!Number.isFinite(x)||!Number.isFinite(z)) return;
     // The local beck mesh owns these cells, including their stitched boundaries.
-    if(herriotFrames.some(f=>Math.hypot(x-f.x,z-f.z)<cfg.halfSize+220)||HERRIOT_PADS.some(p=>Math.hypot(x-p.x,z-p.z)<cfg.halfSize+60)){
+    if(herriotFrames.some(f=>Math.hypot(x-f.x,z-f.z)<cfg.halfSize+220)||activeHerriotPads.some(p=>Math.hypot(x-p.x,z-p.z)<cfg.halfSize+60)){
       herriotDetailSuppressed=true;detailVisibility.setSuppressed(true,detailMesh);return;
     }
     if(herriotDetailSuppressed){herriotDetailSuppressed=false;detailVisibility.setSuppressed(false,detailMesh);}
