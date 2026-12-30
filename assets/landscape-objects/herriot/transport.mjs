@@ -11,6 +11,13 @@ export function transport(b,id,i){
      hoop(cart?iron:metal,0,0,0,cart?r-.013:r-1.82*thick,thin?.008:.015,'x');
      const hub=thin?.021:cart?.081:.118;
      rod(tractor?0xbe602a:metal,[-thick,0,0],[thick,0,0],hub,'metal',12);
+     if(!thin&&!cart&&!far){
+       rod(tractor?0x914726:0xd5ccae,[side*thick,0,0],[side*(thick+.028),0,0],.089,'metal',14,.072);
+       for(let k=0;k<6;k++){
+         const y=.091*Math.sin(k*pi/3),z=.091*Math.cos(k*pi/3);
+         rod(iron,[side*thick,y,z],[side*(thick+.012),y,z],.011,'metal',6);
+       }
+     }
      if(!far)for(let j=0;j<(thin?24:12);j++){
        const a=j*pi/(thin?12:6);
        rod(cart?wood:metal,[side*thick*.6,0,0],[0,(r-thick*1.52)*Math.sin(a),(r-thick*1.52)*Math.cos(a)],thin?.002:cart?.019:.014,'metal',5);
@@ -61,7 +68,7 @@ export function transport(b,id,i){
      if(!tractor||j<0){
        for(let k=0;k<14;k++){
          const a=(k+.5)*pi/14;
-         box(iron,s*t,radius+(radius+.058)*Math.sin(a),j*axle+(radius+.058)*Math.cos(a),tractor?.362:.262,.054,(radius+.078)*.254,'metal',-a);
+         box(iron,s*t,radius+(radius+.058)*Math.sin(a),j*axle+(radius+.058)*Math.cos(a),tractor?.362:.262,.054,(radius+.078)*.254,'metal',a-pi/2);
        }
      }
    }
@@ -103,8 +110,42 @@ export function transport(b,id,i){
  }
  box(metal,0,.389,front+.168,2*t+.214,.094,.078,'metal');
  box(iron,0,.485,front+.098,.545,.156,.036);
+ if(!far){
+   // Pair the bonnet and running-board trim with the upright radiator shell.
+   box(metal,0,1.112,axle-.08,.018,.018,axle*1.12,'metal');
+   box(metal,0,.776,front+.064,.019,.545,.015,'metal');
+   ball(brass,0,1.137,front,.042,.022,.042,'metal');
+   label(['YK 374','NW 681','WR 903','UG 561'][i],0,.485,front+.119,.524,.131,0x151515,ivory);
+   for(const side of [-1,1]){
+     const x=side*W*.505;
+     box(metal,x,1.021,-.156,.027,.022,.81,'metal');
+     box(metal,x,h-.056,-.156,.029,.019,.81,'metal');
+     box(iron,x,.729,-.57,.013,.554,.014);
+     box(metal,x,.49,-.151,.027,.026,.851,'metal');
+     box(metal,side*(t+.14),.342,0,.02,.036,1.47,'metal');
+     box(metal,side*W*.334,.978,axle-.018,.019,.026,axle*.91,'metal');
+     rod(metal,[x,1.064,.202],[side*t*1.115,1.224,.28],.012,'metal');
+     rod(metal,[side*t*1.115,1.224,.28],[side*t*1.115,1.224,.309],.061,'metal',12);
+     rod(iron,[side*.19,1.054,.277],[side*.31,h-.13,.242],.011);
+     rod(metal,[side*t*.79,.885,front-.16],[side*t,.61,front-.184],.021,'metal');
+     box(metal,side*t*.66,.405,front+.163,.063,.224,.082,'metal');
+     if(!van){
+       box(metal,x,1.021,(zRear-.62)/2,.027,.025,-zRear-.62,'metal');
+       box(metal,x,.973,-.743,.037,.034,.128,'metal');
+     }
+   }
+ }
  if(van){
    box(c,0,1.205,-1.24,1.473,1.546,1.29,'metal');
+   if(!far){
+     box(iron,0,1.205,-1.89,.018,1.497,.016);
+     for(const side of [-1,1]){
+       for(const y of [.647,1.716])box(metal,side*.653,y,-1.897,.132,.052,.022,'metal');
+       box(metal,side*.059,1.106,-1.9,.026,.163,.028,'metal');
+       box(iron,side*.692,.555,-1.908,.078,.152,.036);
+       ball(0x9d251b,side*.692,.563,-1.927,.033,.048,.014,'glass');
+     }
+   }
    for(const s of [-1,1])label(i%2?'VETERINARY|SURGERY':'DALES|BAKERY',s*.741,1.536,-1.245,1.1,.54,c,ivory,s*pi/2);
  }else{
    hoop(tyre,0,.947,zRear-.15,.283,.071);

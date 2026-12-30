@@ -16,28 +16,49 @@ function tile(kind){
    fill(0,0,512,512,219);
    for(let j=0;j<28000;j++)fill(r()*512,r()*512,1+r()*5,1+r()*3,137+r()*118);
  }else if(kind==='grain'){
-   fill(0,0,512,512,224);
-   for(let j=0;j<800;j++)fill(r()*512,r()*512,1+r()*2,10+r()*220,175+r()*80);
+   fill(0,0,512,512,207);
+   for(let j=0;j<620;j++){
+     const x=r()*512,y=r()*512;
+     ctx.strokeStyle='rgba(62,43,26,'+(.03+r()*.24)+')';
+     ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+7*r()-3,y+42,x,y+130*r());ctx.stroke();
+   }
+   for(let x=0;x<512;x+=64){fill(x,0,2,512,80);fill(x+2,0,1,512,239)}
  }else{
+   // Join the last block of each course to its wrapped end at x=0.
    const slate=kind==='slate',pave=kind==='setts';
-   for(let j=0;j<16;j++){
-     let x=-Math.floor(r()*60),y=j*32;
-     while(x<512){
-       const w=slate?51:pave?47+Math.floor(r()*16):37+Math.floor(r()*74);
-       const t=slate?170+r()*66:167+r()*85;
-       fill(x+1,y+1,w-2,slate?28:30,t);
-       fill(x+1,y+1,w-2,2,Math.min(255,t+26));
-       fill(x+1,y+28,w-2,2,t-36);
-       if(!slate)for(let k=0;k<48;k++)fill(x+r()*w,y+r()*30,1+r()*5,1+r()*3,t+55*r()-34);
-       x+=w;
+   const courses=slate?[44,41,38,35,33,32,31,30,30,30,29,29,28,28,27,27]:pave?Array(16).fill(32):
+     [32,43,28,34,27,46,29,31,37,29,42,30,38,39,27];
+   let y=0;
+   for(const h of courses){
+     const count=slate?9:pave?10:6+Math.floor(r()*3),start=-Math.floor(r()*61);
+     let x=start;
+     for(let j=1;j<=count;j++){
+       const end=start+Math.round(512*j/count+(j===count?0:(r()-.5)*36)),w=end-x;
+       const t=slate?149+r()*83:146+r()*98;
+       const cut=slate?1:2+r()*5,skew=(r()-.5)*3;
+       for(const left of x<0?[x,x+512]:[x]){
+         ctx.save();ctx.translate(left,y);
+         ctx.beginPath();ctx.moveTo(1,cut);ctx.lineTo(cut,1);ctx.lineTo(w*.65,1.3+skew);
+         ctx.lineTo(w-2,1);ctx.lineTo(w-1,h-cut);ctx.lineTo(w-cut,h-1);
+         ctx.lineTo(w*.38,h-1+skew);ctx.lineTo(1,h-2);ctx.closePath();
+         const grad=ctx.createLinearGradient(0,0,0,h);
+         for(const [p,v] of [[0,t-52],[.15,t-17],[.8,t],[.91,t+24],[1,t-45]])grad.addColorStop(p,'rgb('+v+','+v+','+v+')');
+         ctx.fillStyle=grad;ctx.fill();ctx.restore();
+       }
+       x=end;
      }
+     y+=h;
    }
  }
  const pixels=ctx.getImageData(0,0,512,512),d=pixels.data;
  for(let j=0;j<d.length;j+=4){
    const x=j/4%512,y=Math.floor(j/2048);
-   const v=d[j]+(r()-.5)*36+6*Math.cos(.09*x+.05*y)+4*Math.sin(.11*y);
-   d[j]=d[j+1]=d[j+2]=v;
+   const tau=2*pi/512;
+   const stain=Math.sin(tau*(3*x+2*y))+Math.cos(tau*(5*y-x))+Math.sin(tau*(11*x-6*y));
+   const fleck=Math.sin(tau*(21*x+13*y)+stain*3);
+   const v=d[j]+(r()-.5)*43+stain*9+fleck*8;
+   const moss=Math.max(0,stain+fleck-1.6);
+   d[j]=v-moss*18;d[j+1]=v-moss*5;d[j+2]=v-moss*29;
  }
  ctx.putImageData(pixels,0,0);
  const map=new T.CanvasTexture(canvas);map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;return map;
@@ -70,16 +91,21 @@ export function workshop(){
      for(let j=0;j<a.position.count;j++){
        v.fromBufferAttribute(a.position,j).applyMatrix4(mat).toArray(xyz,xyz.length);
        n.fromBufferAttribute(a.normal,j).applyNormalMatrix(nm).toArray(norm,norm.length);
-       col.toArray(rgb,rgb.length);
+       // Darken only the foot of the wall and the lower portion of each pane.
+       const fade=k==='stone'&&p[1]>1&&s[1]>2&&s[0]>2 ? (a.position.getY(j)<0?.69:1.04)
+         :k==='glass' ? (a.position.getY(j)<0?.55:1.27):1;
+       if(a.color)rgb.push(col.r*a.color.getX(j),col.g*a.color.getY(j),col.b*a.color.getZ(j));
+       else rgb.push(col.r*fade,col.g*fade,col.b*fade);
        const side=Math.abs(n.x)>.7,top=Math.abs(n.y)>.68;
        const u=side?v.z:v.x,w=top?v.z:v.y,scale=k==='grain'||k==='grit'?1:k==='setts'?2.2:3.2;
-       if(k==='leaf')uv.push(a.uv.getX(j),a.uv.getY(j));else if(k==='grain'&&s[0]>s[1])uv.push(w,u);else uv.push(u/scale,(k==='slate'?v.z:w)/scale);
+       if(k==='leaf')uv.push(a.uv.getX(j),a.uv.getY(j));else if(k==='grain'&&s[0]>s[1])uv.push(w,u);else uv.push(u/scale,(k==='slate'?Math.abs(v.z):w)/scale);
      }
      for(let j=0;j<(g.index?.count??a.position.count);j++)idx.push(start+(g.index?g.index.getX(j):j));
    }
    const rot=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'));
    const box=(c,x,y,z,w,h,d,k,a=0,b=0,t=0)=>put(cube,c,[x,y,z],[w,h,d],rot(a,b,t),k);
-   const ball=(c,x,y,z,w,h=w,d=w,k='plain',a=0,b=0,t=0)=>put(shape(far?'lo':'ball',()=>far?new T.IcosahedronGeometry(1):new T.SphereGeometry(1,10,7)),c,[x,y,z],[w,h,d],rot(a,b,t),k);
+   const ball=(c,x,y,z,w,h=w,d=w,k='plain',a=0,b=0,t=0)=>put(shape(far?'lo':Math.max(w,h,d)<.055?'small':'ball',
+     ()=>far?new T.IcosahedronGeometry(1):Math.max(w,h,d)<.055?new T.SphereGeometry(1,7,5):new T.SphereGeometry(1,10,7)),c,[x,y,z],[w,h,d],rot(a,b,t),k);
    const rock=(c,x,y,z,w,h,d,b=0)=>put(shape('rock',()=>new T.DodecahedronGeometry(1)),c,[x,y,z],[w,h,d],rot(0,b));
    function rod(c,a,b,radius,k='plain',n=8,end=radius){
      if(far)n=Math.min(6,n);
@@ -124,7 +150,7 @@ export function workshop(){
    }
    return {T,box,ball,rock,rod,hoop,label,put,rot,pivot,finish,far,r};
  }
- return {build,release(g){if(assets.delete(g))g.dispose()},dispose(){
+ return {build,surfaceGrain:()=>material('grit').map,release(g){if(assets.delete(g))g.dispose()},dispose(){
    for(const g of [...assets,...shapes.values()])g.dispose();
    for(const m of mats.values()){m.map?.dispose();m.dispose()}
    for(const o of labels.values()){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}

@@ -17,10 +17,18 @@ export function flora(b,id,i,season){
      const z=tree?Math.sin(a)*dist:(r()-.5)*.81,y=h*(tree?.4+v*.49:.48+r()*.22);
      const w=tree?span*(.275+r()*.16):.63;
      if(!far||tree)rod(bark,tree?[.08,y*.56,0]:[x,0,z],[x,y,z],tree?.123:.047,'grain',6,.029);
-     rock(leaf(.52+r()*.44),x,Math.max(y,w*.9),z,w,w*(white?1.44:.96),w,a);
+     // Shade the branch interior without covering the translucent leaf outlines.
+     const core=far?w:w*(tree?.51:.68);
+     rock(leaf(.52+r()*.44),x,Math.max(y,w*.9),z,core,core*(white?1.44:.96),core,a);
+     if(tree&&!far){
+       for(const side of [-1,1]){
+         const tip=[x+side*w*.58,y+w*.42,z+side*w*.38];
+         rod(bark,[x*.74,y*.89,z*.74],tip,.054,'grain',5,.014);
+       }
+     }
      if(!far)for(let k=0;k<(tree?23:14);k++){
        const t=k*2.4,dx=Math.sin(t)*w,dz=Math.cos(t)*w,dy=(r()-.46)*w*1.95;
-       put(card,leaf(1.05+r()),[x+dx,Math.max(w*.83,y+dy),z+dz],[w*1.57,w*1.4,1],rot(r()-.5,t,r()*2),'leaf');
+       put(card,leaf((1.05+r())*(1.55+v*.78+dy*.18)),[x+dx,Math.max(w*.83,y+dy),z+dz],[w*1.57,w*1.4,1],rot(r()-.5,t,r()*2),'leaf');
      }
      if(spring&&id==='hedge'&&!far)for(let k=0;k<8;k++)rock(0xefe9ce,x+r()-.5,y+r()*.47,z+.5,.057,.055,.061);
    }
@@ -41,13 +49,42 @@ export function flora(b,id,i,season){
    }return;
  }
  const heath=id==='heather';
- for(let j=0;j<(far?16:111);j++){
-   const x=(r()-.5)*2.6,z=(r()-.5)*1.94,y=.16+r()*(heath?.18:.31);
-   const col=autumn?0xad873f:heath?0x57613a:leaf(.66+r()*.83);
-   if(heath&&j%3===0)rock(col,x,.106,z,.183,.143,.169,j);
-   if(!far)rod(col,[x,0,z],[x+.089,y,z+.03],.012,'plain',3,.002);
-   if(far)rock(col,x,y*.48,z,.044,y*.49,.04,j);
-   if(!far&&id==='grass')rod(col,[x,0,z],[x-.125,y*.87,z+.064],.019,'plain',3,.001);
-   if(id!=='grass'&&(!autumn||heath)&&j%3)rock(heath?(spring?0x735a46:0x9b5284):[0xffcf21,0xfff9d1,0xc089b0,0xe6bf2a][j%4],x+.089,y,z+.03,.026,heath?.056:.023,.022);
+ const blades=[],colors=[];
+ // Two-sided tapered leaves. Batch the entire verge into one geometry.
+ function blade(x,y,z,angle,length,width,bend,color){
+   const u=Math.sin(angle),v=Math.cos(angle),d=width*.5;
+   const points=[[x-v*d,y,z+u*d],[x+v*d,y,z-u*d],
+     [x-v*d*.69+u*bend*.31,y+length*.62,z+u*d*.69+v*bend*.31],
+     [x+v*d*.69+u*bend*.31,y+length*.62,z-u*d*.69+v*bend*.31],
+     [x+u*bend,y+length,z+v*bend]];
+   for(const k of [0,1,2,1,3,2,2,3,4,0,2,1,1,2,3,2,4,3]){
+     blades.push(...points[k]);const shade=k===4?1.32:k<2?.53:1;
+     colors.push(color.r*shade,color.g*shade,color.b*shade);
+   }
  }
+ const count=far?24:heath?73:102;
+ for(let j=0;j<count;j++){
+   const x=(r()-.5)*2.47,z=(r()-.5)*1.78,h=.14+r()*(heath?.18:.31);
+   const base=autumn&&!heath?new T.Color(0xae8b47):heath?new T.Color(0x596333):tone;
+   const a=j*2.39,dx=.052*Math.sin(a),dz=.052*Math.cos(a);
+   for(let q=0;q<(far?3:heath?5:3);q++){
+     blade(x,0,z,a+q*2.39,h*(.58+r()*.41),far?.075:heath?.048:.024,.042+r()*.11,base.clone().multiplyScalar(.68+r()*.65));
+   }
+   if(id==='grass'||(!heath&&(autumn||j%3)))continue;
+   const bloom=heath?(spring?0x9a7587:[0x94557b,0xb47c99,0x793f73][j%3]):[0xffcf21,0xfaf2d4,0xbf86be,0xe9a743][j%4];
+   rod(heath?0x685739:0x648037,[x,0,z],[x+dx,h,z+dz],.006,'plain',3,.003);
+   if(heath){
+     for(let q=0;q<(far?1:3);q++){
+       const f=1-.12*q;
+       blade(x+dx*f,h*f,z+dz*f,a+q*2,.056,.036,.014,new T.Color(bloom));
+     }
+   }else{
+     for(let q=0;q<5;q++)blade(x+dx,h,z+dz,a+q*1.257,.015,.022,.033,new T.Color(bloom));
+     rod(0xe4b13b,[x+dx,h,z+dz],[x+dx,h+.011,z+dz],.011,'plain',5);
+   }
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(blades,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+ b.put(g,0xffffff,[0,0,0],[1,1,1]);g.dispose();
 }
