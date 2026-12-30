@@ -3,6 +3,8 @@ import {localPoint,measurePlacement,placementIdentity,stableHash} from './placem
 import {sourceSampler,physicalSight} from './placement-context.mjs';
 import {HERRIOT_PADS} from '../james-herriot-pads.mjs';
 import {DARROWBY_PILOT} from '../james-herriot-darrowby-plan.mjs';
+import {HERRIOT_SECONDARY_PILOT} from '../james-herriot-secondary-plan.mjs';
+const SECONDARY_ANCHORS=new Set(HERRIOT_SECONDARY_PILOT.map(p=>p.anchor));
 
 // Anchors are measured in the original physical edge direction. Each site has
 // a small search area, and stays empty when none of its positions are safe.
@@ -57,6 +59,7 @@ export function herriotPlacementSites(samples,frames,manifest){
     if(a)out.push({type:'bridge',asset:a,frame:f,segment:f.segmentId,anchor:f.id,station:f.station,x:f.x,z:f.z});
   }
   for(const [e,anchor,station,name,habitat] of [...sites,...floraSites.map(([e,s,n,h])=>[e,n+'-'+s,s,n,h])]){
+    if(SECONDARY_ANCHORS.has(anchor))continue; // preserve the physical key at its one new measured source site
     const asset=assets.get(id(name));if(!asset||!asset.habitat.includes(habitat))continue;
     const segment=edge(e),pad=HERRIOT_PADS.find(p=>p.anchor===anchor),alternatives=[];
     if(pad){
@@ -76,10 +79,11 @@ export function herriotPlacementSites(samples,frames,manifest){
     if(alternatives.length)out.push({type:'asset',asset,segment,anchor,station,habitat,alternatives,
       x:alternatives[0].x,z:alternatives[0].z});
   }
-  for(const pad of DARROWBY_PILOT){
-    if(pad.role==='wall'){out.push({type:'wall',segment:edge('dales-road'),anchor:pad.anchor,station:pad.station,length:pad.length,offset:pad.side*pad.offset,x:pad.x,z:pad.z});continue;}
+  for(const pad of [...DARROWBY_PILOT,...HERRIOT_SECONDARY_PILOT]){
+    const segment=pad.segment??edge('dales-road');
+    if(pad.role==='wall'){out.push({type:'wall',segment,anchor:pad.anchor,station:pad.station,length:pad.length,offset:pad.side*pad.offset,x:pad.x,z:pad.z});continue;}
     const asset=assets.get(id(pad.asset));if(!asset||!asset.habitat.includes(pad.habitat))continue;
-    out.push({type:'asset',asset,segment:edge('dales-road'),anchor:pad.anchor,station:pad.station,habitat:pad.habitat,
+    out.push({type:'asset',asset,segment,anchor:pad.anchor,station:pad.station,habitat:pad.habitat,
       pilotRole:pad.role,alternatives:[{x:pad.x,z:pad.z,yaw:pad.yaw,station:pad.station,side:pad.side,rank:0,variant:pad.variant}],x:pad.x,z:pad.z});
   }
   for(const [e,station,length,offset] of wallSites){
@@ -208,7 +212,12 @@ export function planHerriotLandscape(sitesToPlan,samples,manifest,env,season='su
       // Vegetation and animals have no doorway. Their full footprint and sight
       // have already been checked above.
       const entrance=localPoint({...p},0,a.max[2]+.5),road=at(site.segment,p.station);
-      const access=natural||site.pilotRole==='paving'||site.pilotRole==='decor'||clearHerriotAccess(entrance,road,env);
+      // A stationary pasture flock has no doorway or road connection. Its full
+      // local animated sweep is inside the measured 11.06m manifest envelope.
+      // Footprint, water, road, slope, obstacle, sight and index checks remain
+      // mandatory before this narrowly scoped no-doorway case.
+      const pastureFlock=site.pilotRole==='pasture-flock'&&a.id===id('flock')&&site.habitat==='pasture';
+      const access=natural||pastureFlock||site.pilotRole==='paving'||site.pilotRole==='decor'||clearHerriotAccess(entrance,road,env);
       if(!access){lastReason='access';continue;}
       const point={...p,y:m.y,station:p.station,segment:site.segment,anchor:site.anchor,id:a.id,
         region:manifest.region,year:1940,habitat:site.habitat,slope:p.slope,roadWidth:1,
