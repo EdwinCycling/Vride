@@ -4,6 +4,13 @@ import {createRouteLife} from './route-life.mjs';
 import {ObjectIndex,stableHash,tagPlacement} from './placement-engine.mjs';
 import {createPlacedWildlife} from './placement-wildlife.mjs';
 
+// Keep props in place, use the same actor seed and count at both distances, and
+// avoid LOD churn at the boundary while the rider/camera moves.
+const actorKinds=new Set(['barrier','grandstand','wildlife']);
+export function placementActorDetail(kind,detail,distance,previous=false){
+  return actorKinds.has(kind)&&detail>=55&&distance<=(previous?75:55);
+}
+
 // Only nearby groups are constructed. Plans and seeds survive unloading.
 export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
   const index=new ObjectIndex(96),active=new Map();
@@ -19,7 +26,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
       const normal=new T.Vector3(-p.tilt.x,1,-p.tilt.z).normalize();
       root.quaternion.multiply(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),normal));
     }
-    root.name='Roadside '+p.kind;root.userData.placementDynamic=true;
+    root.name='Roadside '+p.kind;root.userData.placementDynamic=true;root.userData.placementLOD=actorKinds.has(p.kind)?(detail>=55?'studio':'lite'):'static';
     const add=(o,x=0,z=0)=>{o.position.x+=x;o.position.z+=z;root.add(o);return o;};
     const neutral=p.brand||{text:'vRide',color:'#245c78',ink:'#ffffff'};
     try {
@@ -69,26 +76,37 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
       sphere.center.set(p.x,p.y+(p.height??2)/2,p.z);sphere.radius=Math.hypot(p.width??2,p.depth??2,p.height??2)/2;
       return frustum.intersectsSphere(sphere);
     };
+    let budget=3;
     for(const [id,a] of active){
       const p=items[id],d=Math.hypot(p.x-position.x,p.z-position.z);
       const inPass=p.goalStation===undefined||(p.passStations??[p.station]).some(s=>passDistance(progress,s)<Math.max(180,reach+40));
-      const detailed=detail>=55;
-      if(d>outer||detail<detailFor(p)||!inPass||a.detailed!==detailed){
+      const detailed=placementActorDetail(p.kind,detail,d,a.detailed);a.wantedDetailed=detailed;
+      if(d>outer||detail<detailFor(p)||!inPass){
         a.cancelled=true;if(a.root)release(a.root);active.delete(id);
       }else if(a.root){
         const on=d<=reach&&visible(p);a.root.visible=on;
-        if(on){a.lastVisible=seconds;animate(a.root,seconds,wind);}
-        else if(seconds-a.lastVisible>3){release(a.root);active.delete(id);}
+        if(on){
+          a.lastVisible=seconds;animate(a.root,seconds,wind);
+          if(detailed!==a.detailed&&!a.swap&&budget>0){
+            budget--;const swap={detailed};a.swap=swap;
+            void build(p,detailed?85:35).then(root=>{
+              if(disposed||a.cancelled||a.swap!==swap||active.get(id)!==a||a.wantedDetailed!==detailed){release(root);return;}
+              // Keep the old scene node visible until the replacement has been built.
+              root.visible=a.root.visible;const previous=a.root;a.root=root;a.detailed=detailed;scene.add(root);release(previous);
+            }).catch(()=>{}).finally(()=>{if(a.swap===swap)a.swap=null;});
+          }
+        }else if(seconds-a.lastVisible>3){a.cancelled=true;release(a.root);active.delete(id);}
       }
     }
-    const nearby=index.query({x:position.x,z:position.z,width:reach*2,depth:reach*2,yaw:0});
-    let budget=3;
+    const nearby=index.query({x:position.x,z:position.z,width:reach*2,depth:reach*2,yaw:0})
+      .sort((a,b)=>(a.x-position.x)**2+(a.z-position.z)**2-((b.x-position.x)**2+(b.z-position.z)**2));
     for(const entry of nearby){
-      const id=entry.id,p=items[id];if(active.has(id)||detail<detailFor(p)||Math.hypot(p.x-position.x,p.z-position.z)>reach||!visible(p)||
+      const id=entry.id,p=items[id],d=Math.hypot(p.x-position.x,p.z-position.z);if(active.has(id)||detail<detailFor(p)||d>reach||!visible(p)||
         p.goalStation!==undefined&&!(p.passStations??[p.station]).some(s=>passDistance(progress,s)<=Math.max(180,reach+40)))continue;
       if(!budget--)break;
-      const task={id,token:++serial,cancelled:false,root:null,detailed:detail>=55,lastVisible:seconds};active.set(id,task);
-      void build(p,detail).then(root=>{
+      const detailed=placementActorDetail(p.kind,detail,d,false);
+      const task={id,token:++serial,cancelled:false,root:null,detailed,wantedDetailed:detailed,lastVisible:seconds};active.set(id,task);
+      void build(p,detailed?85:35).then(root=>{
         if(disposed||task.cancelled){release(root);return;}
         task.root=root;scene.add(root);
       }).catch(()=>{if(active.get(id)===task)active.delete(id);});
@@ -99,5 +117,5 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     active.clear();race.dispose();village.dispose();life.dispose();wildlife.dispose();
   }
   return {update,dispose,occupied:(x,z,r=.8)=>!!index.conflict({x,z,width:2*r,depth:2*r,yaw:0},.2),
-    stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length})};
+    stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length})};
 }

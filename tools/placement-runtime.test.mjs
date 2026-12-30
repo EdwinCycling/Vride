@@ -106,3 +106,19 @@ test('race labels follow confirmed country metadata and neutral mixed-route fall
   assert.equal(racePlacementTitle('finish',[]),'FINISH');
   assert.equal(racePlacementTitle('summit',['FR']),'SOMMET');
 });
+import {placementActorDetail} from '../assets/landscape-objects/placement-stream.mjs';
+test('near actor LOD has hysteresis and static props retain the same root across detail changes',async()=>{
+  assert.equal(placementActorDetail('barrier',85,45,false),true);
+  assert.equal(placementActorDetail('barrier',85,65,false),false);
+  assert.equal(placementActorDetail('barrier',85,65,true),true);
+  assert.equal(placementActorDetail('barrier',85,76,true),false);
+  assert.equal(placementActorDetail('barrier',35,5,true),false);
+  assert.equal(placementActorDetail('bench',85,5,false),false);
+  const p={kind:'bench',x:0,y:0,z:-15,width:1,depth:1,height:2,yaw:0};
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,200);
+  camera.position.set(0,1.6,0);camera.updateMatrixWorld(true);
+  const stream=createPlacementStream(T,scene,[{...p,...placementIdentity(p)}]);
+  try{stream.update(camera.position,0,85,0,0,camera);await tick(1);const before=scene.children[0];assert.ok(before);
+    stream.update(camera.position,0,35,1,0,camera);await tick(1);assert.equal(scene.children[0],before);
+  }finally{stream.dispose();}
+});
