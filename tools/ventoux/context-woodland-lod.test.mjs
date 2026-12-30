@@ -1,0 +1,13 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import * as T from '../../assets/vendor/three/0.160.0/build/three.module.js';
+import {contextWoodlandLod,contextCellDistance} from '../../assets/landscape-objects/context-woodland-lod.mjs';
+import {addContextWoodland,updateContextWoodland} from '../../assets/ventoux-runtime/context-woodland.mjs';
+const b={minX:1000,maxX:3000,minZ:0,maxZ:2000};
+test('cell distance is nearest extent, low/high thresholds have hysteresis',()=>{assert.equal(contextCellDistance(b,2000,1000),0);assert.equal(contextCellDistance(b,0,1000),1000);assert.equal(contextWoodlandLod(1799,85,'near'),'near');assert.equal(contextWoodlandLod(1800,85,'near'),'far');assert.equal(contextWoodlandLod(1550,85,'far'),'far');assert.equal(contextWoodlandLod(1499,85,'far'),'near');assert.equal(contextWoodlandLod(1100,35,'near'),'far');assert.equal(contextWoodlandLod(799,35,'far'),'near');});
+test('actual context woodland geometry changes only far, every planted transform and tint preserved',()=>{
+ const scene=new T.Group();const cells=addContextWoodland(T,scene,{x0:4000,z0:-5000,x1:6000,z1:-3000,origin:[874512,6338521],tileKeys:new Set(),groundAt:()=>({height:600,dx:.1,dz:0})});assert.ok(cells.length>0);
+ const state=cells.map(c=>({id:c.leaves.uuid,count:c.leaves.count,mat:c.leaves.material,matrices:Array.from(c.leaves.instanceMatrix.array),trunks:Array.from(c.trunks.instanceMatrix.array),colors:Array.from(c.leaves.instanceColor.array),bounds:c.leaves.boundingSphere.clone()}));
+ updateContextWoodland(cells,-30000,-30000,85);assert.ok(cells.every(c=>c.lod==='far'));for(const [i,c] of cells.entries()){const a=state[i];assert.equal(c.leaves.uuid,a.id);assert.equal(c.leaves.count,a.count);assert.equal(c.trunks.count,a.count);assert.equal(c.leaves.material,a.mat);assert.equal((c.leaves.geometry.index?.count??c.leaves.geometry.attributes.position.count)/3,20);assert.equal(c.trunks.geometry.index.count/3,6);assert.deepEqual(Array.from(c.leaves.instanceMatrix.array),a.matrices);assert.deepEqual(Array.from(c.trunks.instanceMatrix.array),a.trunks);assert.deepEqual(Array.from(c.leaves.instanceColor.array),a.colors);assert.ok(c.leaves.boundingSphere.equals(a.bounds));}
+ const target=cells[0],x=(target.bounds.minX+target.bounds.maxX)/2,z=(target.bounds.minZ+target.bounds.maxZ)/2;updateContextWoodland(cells,x,z,85);assert.equal(target.lod,'near');assert.equal(target.leaves.geometry.attributes.position.count/3,80);assert.equal(target.trunks.geometry.index.count/3,20);assert.deepEqual(Array.from(target.leaves.instanceMatrix.array),state[0].matrices);assert.deepEqual(Array.from(target.leaves.instanceColor.array),state[0].colors);assert.equal(scene.children.length,cells.length*2);
+});
+

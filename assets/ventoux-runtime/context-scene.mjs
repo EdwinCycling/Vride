@@ -2,13 +2,14 @@ import {terrainAppearance,makeContextColour} from './terrain-style.mjs';
 import {surfaceUV} from './surface-materials.mjs';
 import {addVentouxHorizon} from './horizon-scene.mjs';
 import {createLandscapeSampler,landscapeCurvature} from './landscape-surface.mjs';
-import {addContextWoodland,backgroundGround} from './context-woodland.mjs';
+import {addContextWoodland,backgroundGround,updateContextWoodland} from './context-woodland.mjs';
 import {TRANSITION_METERS} from './terrain-transition.mjs';
 
 // Broad SRTM terrain is background only. Loaded IGN tiles take precedence.
 export function createTerrainContext(T,scene,base,origin,terrainMaterial,tiles=[]){
   const tileKeys=new Set(tiles.map(t=>Math.floor(t.bounds[0]/1000)+','+Math.floor(t.bounds[1]/1000)));
-  const active=new Map(),chunks=new Map(),listeners=[];
+  const active=new Map(),chunks=new Map(),listeners=[],woodland=[];
+  let woodlandX=Infinity,woodlandZ=Infinity,woodlandDetail=null;
   let surfaceOrigin=null,contextColour=null,ready=false;
   let mask=null,meta=null,maskWidth=0,maskHeight=0;
   function update(){
@@ -92,10 +93,10 @@ export function createTerrainContext(T,scene,base,origin,terrainMaterial,tiles=[
         if(valid[k]&&valid[k+1]&&valid[k+nx]&&valid[k+nx+1])indices.push(k,k+nx,k+1,k+1,k+nx,k+nx+1);
       }
       if(!indices.length)continue;
-      addContextWoodland(T,group,{x0:west+i0*step-origin[0],z0:origin[1]-north+j0*step,
+      woodland.push(...addContextWoodland(T,group,{x0:west+i0*step-origin[0],z0:origin[1]-north+j0*step,
         x1:west+endI*step-origin[0],z1:origin[1]-north+endJ*step,origin,tileKeys,
         groundAt:(x,z)=>backgroundGround(pos,valid,nx,nz,west+i0*step-origin[0],
-          origin[1]-north+j0*step,step*stride,x,z)});
+          origin[1]-north+j0*step,step*stride,x,z)}));
       // Join adjacent context chunks at different sample densities. A short
       // skirt prevents slivers of sky showing through the distant landscape.
       const rim=[...Array.from({length:nx},(_,i)=>i),
@@ -122,7 +123,7 @@ export function createTerrainContext(T,scene,base,origin,terrainMaterial,tiles=[
         west+i0*step-origin[0],origin[1]-north+j0*step,step*stride,x,z));
       surfaceUV(T,g,'ground',32);group.add(new T.Mesh(g,material));
     }
-    scene.add(group);ready=true;
+    scene.add(group);ready=true;woodlandX=Infinity;
     for(const fn of listeners)fn();listeners.length=0;
     addVentouxHorizon(T,scene,base,origin,terrainMaterial,meta.bounds)
       .catch(error=>console.warn('Ventoux verre horizon:',error.message));
@@ -138,6 +139,9 @@ export function createTerrainContext(T,scene,base,origin,terrainMaterial,tiles=[
         c=contextColour(x,z,g.height,slope,a);
       return {...g,color:[c.r,c.g,c.b],rock:a.rock,grass:(1-a.rock)*.62};
     },
+    updateWoodland(x,z,detail=85){if(!ready||!Number.isFinite(x)||!Number.isFinite(z))return;
+      if(detail===woodlandDetail&&(x-woodlandX)**2+(z-woodlandZ)**2<80**2)return;
+      woodlandX=x;woodlandZ=z;woodlandDetail=detail;updateContextWoodland(woodland,x,z,detail);},
     setTile(spec,on){if(on)active.set(spec.id,spec);else active.delete(spec.id);update();}
   };
 }

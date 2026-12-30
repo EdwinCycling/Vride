@@ -2104,6 +2104,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       sun.position.copy(sun.target.position).add(sunVector);
       renderer.shadowMap.needsUpdate=true;
     }
+    context.updateWoodland(camera.position.x,camera.position.z,nativeWoodlandDetail);
     nearTrees.update(camera.position.x,camera.position.z,{force:treeLayoutChanged});treeLayoutChanged=false;
     balanceNearTrees();
     for(const {species,actor} of wildlife){
@@ -2127,6 +2128,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     sky.update(t,sunVector,skyWind,externalCloudiness,externalNight,externalHaze);
     renderer.render(scene,camera);lastDraw=now;needsRender=false;
   }
+  let nativeWoodlandDetail=85;
   let sharedNativeLife=null;
   const placements=createVentouxPlacements(THREE,scene,{offset:[0,0],tileAt,tiles:loaded,nearest});
   let hostBike=null,localBike=null,bikePairs=[],hostCameraChild=null,cameraPairs=[];
@@ -2178,6 +2180,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       b.position.copy(a.position);b.quaternion.copy(a.quaternion);b.scale.copy(a.scale);b.visible=a.visible;
     }
     if(localBike){localBike.position.x-=offset[0];localBike.position.z-=offset[1];}
+    if(Number.isFinite(placement?.detail))nativeWoodlandDetail=placement.detail;
     placements.setOffset(offset);placements.update(placement,camera);
     render(true);
   }

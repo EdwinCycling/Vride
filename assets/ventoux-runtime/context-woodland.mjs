@@ -1,3 +1,4 @@
+import {contextWoodlandLod,contextCellDistance} from '../landscape-objects/context-woodland-lod.mjs';
 import {contextAppearance,terrainAppearance,triangleHeight} from './terrain-style.mjs';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -11,7 +12,7 @@ function random(x,z){
 // from the background terrain. They never influence road or ride heights.
 export function addContextWoodland(T,parent,{x0,z0,x1,z1,origin,tileKeys,groundAt,centre=[9000,-2500]}){
   const radius=17500;
-  if(Math.hypot((x0+x1)/2-centre[0],(z0+z1)/2-centre[1])>radius+6000)return;
+  if(Math.hypot((x0+x1)/2-centre[0],(z0+z1)/2-centre[1])>radius+6000)return [];
   const cells=new Map(),spacing=38;
   const covered=(x,z)=>tileKeys.has(Math.floor((origin[0]+x)/1000)+','+
     Math.floor((origin[1]-z)/1000));
@@ -41,10 +42,10 @@ export function addContextWoodland(T,parent,{x0,z0,x1,z1,origin,tileKeys,groundA
           cool:clamp((base.height-750)/850)});
       }
     }
-  if(!cells.size)return;
+  if(!cells.size)return [];
   let shared=resources.get(T);
   if(!shared){
-  const crown=new T.IcosahedronGeometry(1,1),p=crown.attributes.position,
+  function makeCrown(detail){const crown=new T.IcosahedronGeometry(1,detail),p=crown.attributes.position,
       normals=crown.attributes.normal,cols=[];
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
@@ -53,18 +54,23 @@ export function addContextWoodland(T,parent,{x0,z0,x1,z1,origin,tileKeys,groundA
       const n=Math.hypot(x,y,z);normals.setXYZ(i,x/n,y/n,z/n);
       const s=.68+.32*clamp((y+1)*.5);cols.push(s,s,s);
     }
-    crown.setAttribute('color',new T.Float32BufferAttribute(cols,3));
-    const stem=new T.CylinderGeometry(.70,1,1,5),leaf=new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
+    crown.setAttribute('color',new T.Float32BufferAttribute(cols,3));crown.userData.ventouxOwned=true;return crown;}
+    const crown=makeCrown(1),farCrown=makeCrown(0),
+      stem=new T.CylinderGeometry(.70,1,1,5),farStem=new T.CylinderGeometry(.70,1,1,3,1,true),leaf=new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
       bark=new T.MeshStandardMaterial({color:0x635540,roughness:1});
-    crown.userData.ventouxOwned=true;stem.userData.ventouxOwned=true;
-    shared={crown,stem,leaf,bark};resources.set(T,shared);
+    stem.userData.ventouxOwned=farStem.userData.ventouxOwned=true;
+    shared={crown,farCrown,stem,farStem,leaf,bark};resources.set(T,shared);
   }
-  const {crown,stem,leaf,bark}=shared;
+  const {crown,farCrown,stem,farStem,leaf,bark}=shared;
   const o=new T.Object3D(),colour=new T.Color(),warm=new T.Color(0x697940),cool=new T.Color(0x536e45);
-  for(const rows of cells.values()){
+  const result=[];for(const rows of cells.values()){
     const leaves=new T.InstancedMesh(crown,leaf,rows.length),trunks=new T.InstancedMesh(stem,bark,rows.length);
     leaves.userData.ventouxOwned=trunks.userData.ventouxOwned=true;
+    leaves.name='Ventoux context woodland crown';trunks.name='Ventoux context woodland trunk';
+    const bounds={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity};
     rows.forEach(({x,y,z,h,width,a,shade,cool:c},i)=>{
+      const extent=width*1.1;bounds.minX=Math.min(bounds.minX,x-extent);bounds.maxX=Math.max(bounds.maxX,x+extent);
+      bounds.minZ=Math.min(bounds.minZ,z-extent);bounds.maxZ=Math.max(bounds.maxZ,z+extent);
       o.position.set(x,y+h*.68,z);o.rotation.set(0,a,0);o.scale.set(width,h*.34,width*(.82+.14*Math.sin(a)));
       o.updateMatrix();leaves.setMatrixAt(i,o.matrix);
       colour.copy(warm).lerp(cool,c).multiplyScalar(shade);leaves.setColorAt(i,colour);
@@ -72,8 +78,20 @@ export function addContextWoodland(T,parent,{x0,z0,x1,z1,origin,tileKeys,groundA
       o.updateMatrix();trunks.setMatrixAt(i,o.matrix);
     });
     leaves.computeBoundingSphere();trunks.computeBoundingSphere();parent.add(leaves,trunks);
+    // Keep exact transforms, instance colours, conservative original bounds and
+    // tree count. Only the closed 3D geometry is swapped at distant screen sizes.
+    result.push({leaves,trunks,bounds,lod:'near',geometry:shared});
+  }
+  return result;
+}
+export function updateContextWoodland(cells,x,z,detail){
+  for(const c of cells){const next=contextWoodlandLod(contextCellDistance(c.bounds,x,z),detail,c.lod);
+    if(next===c.lod)continue;c.lod=next;
+    c.leaves.geometry=next==='far'?c.geometry.farCrown:c.geometry.crown;
+    c.trunks.geometry=next==='far'?c.geometry.farStem:c.geometry.stem;
   }
 }
+
 // Match the rendered grid triangles when anchoring trees in the background.
 export function backgroundGround(pos,valid,nx,nz,x0,z0,spacing,x,z){
   const u=Math.max(0,Math.min(nx-1,(x-x0)/spacing)),v=Math.max(0,Math.min(nz-1,(z-z0)/spacing));
