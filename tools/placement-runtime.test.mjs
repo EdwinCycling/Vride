@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
+import {createPlacementRuntime,worldPlacementEvents} from '../assets/landscape-objects/placement-runtime.mjs';
+import {createPlacementStream} from '../assets/landscape-objects/placement-stream.mjs';
+import {placementIdentity} from '../assets/landscape-objects/placement-engine.mjs';
+
+const tick=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const length=6000,frameAt=s=>s<0||s>length?null:{x:0,y:0,z:-s,yaw:0,halfWidth:3.5};
+const base={routeId:'track-test',direction:'forward',variant:'loop',season:'summer',laps:1,version:'test'};
+const finish={kind:'finish',id:'finish',station:length,lap:1};
+const env={T,ground:()=>0,roadDistance:x=>Math.max(0,Math.abs(x)-3.5),water:()=>false,frameAt};
+async function settle(runtime){
+  for(let i=0;i<50&&!runtime.ready();i++){runtime.update(null,0,85,0,0,null);await tick(1);}
+  assert.equal(runtime.audit().error,null);assert.ok(runtime.ready(),'placement runtime ready');
+}
+
+test('changing one-lap goal to unbounded disposes the finish and reuses stable plan',async()=>{
+  let config={...base,planKey:'goal-on',goalEnabled:true,events:[finish]};
+  const scene=new T.Scene(),runtime=createPlacementRuntime({...env,scene,getConfig:()=>config});
+  try{
+    await settle(runtime);
+    assert.ok(runtime.audit().items.some(p=>p.kind==='inflatable'));
+    const first=runtime.audit().items;
+    runtime.update(null,20,85,1,0,null);await tick(1);
+    assert.equal(runtime.audit().items,first,'unchanged plan is not rebuilt');
+    config={...base,planKey:'goal-off',goalEnabled:false,repeatLength:length,events:[]};
+    runtime.update(null,20,85,2,0,null);await settle(runtime);
+    assert.ok(!runtime.audit().items.some(p=>p.kind==='inflatable'));
+  }finally{runtime.dispose();}
+});
+
+test('free-route source-window change replans physical village anchors, with no finish',async()=>{
+  const configFor=(id,x)=>({...base,routeId:'world-free',variant:'world',planKey:'free|'+id,
+    samples:[{segmentId:id,segmentProgressMeters:0,x:0,y:0,z:0,tx:0,tz:-1},
+      {segmentId:id,segmentProgressMeters:200,x:0,y:0,z:-200,tx:0,tz:-1}],
+    anchors:[{x,z:-100,yaw:0,width:4,depth:4,segment:id,station:100,place:'square',confirmed:true}],events:[]});
+  let config=configFor('first',15);
+  const runtime=createPlacementRuntime({...env,scene:new T.Scene(),getConfig:()=>config});
+  try{
+    await settle(runtime);assert.ok(runtime.audit().items.some(p=>p.segment==='first'));
+    config=configFor('second',20);runtime.update(null,200,85,1,0,null);await settle(runtime);
+    assert.ok(runtime.audit().items.some(p=>p.segment==='second'));
+    assert.ok(runtime.audit().items.every(p=>p.segment!=='first'&&p.kind!=='inflatable'));
+  }finally{runtime.dispose();}
+});
+
+test('an unbounded named loop keeps its summit event near the end, not a finish',()=>{
+  const events=worldPlacementEvents({legs:[{edgeId:'climb'}]},[{id:'climb',lengthMeters:length}],1,
+    ()=>[{id:'top',summitMeters:length-20}],{finish:false});
+  assert.deepEqual(events,[{kind:'summit',id:'climb:top',station:length-20,lap:1}]);
+});
+
+test('unbounded loop streams event objects in repeated laps with stable object IDs',async()=>{
+  const p={kind:'bench',x:0,y:0,z:-15,width:1,depth:1,height:2,yaw:0,station:300,goalStation:400,meters:100};
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,200);
+  camera.position.set(0,1.6,0);camera.updateMatrixWorld(true);
+  const stream=createPlacementStream(T,scene,[{...p,...placementIdentity(p)}],{repeatLength:length});
+  try{
+    stream.update(camera.position,300,85,0,0,camera);await tick(1);
+    const first=scene.children[0]?.userData.objectId;assert.ok(first);
+    stream.update(camera.position,6300,85,1,0,camera);await tick(1);
+    assert.equal(stream.stats().ready,1);assert.equal(scene.children[0]?.userData.objectId,first);
+  }finally{stream.dispose();}
+});

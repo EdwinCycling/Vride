@@ -26,7 +26,7 @@ function eventGroups(events,frameAt) {
 }
 export function createPlacementPlan({routeId,direction='forward',variant='',version='',scene,T,exclude=[],
   frameAt,events=[],samples=[],anchors=[],forest=[],habitats=[],land=[],speciesForSegment,blocks=[],ground,roadDistance,water=()=>false,
-  season='summer',storage=null,protectedAt=()=>false}) {
+  season='summer',storage=null,protectedAt=()=>false,planKey='',repeatLength=0}) {
   const sourceAt=sourceSampler(samples);
   const village=villageCandidates(anchors,sourceAt);
   const life=lifeCandidates({forest,anchors,land,sourceAt,season});
@@ -36,7 +36,7 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
     for(let d=5;d<=150;d+=2.5)stations.push(e.station-d);
     for(const s of stations)if(s>0){const f=frameAt(s);if(f)areas.push({...f,radius:22});}
   }
-  const signature=stableHash(JSON.stringify([SCHEMA,version,routeId,direction,variant,season,events,
+  const signature=stableHash(JSON.stringify([SCHEMA,version,routeId,direction,variant,season,planKey,repeatLength,events,
     anchors.map(a=>[a.segment,a.station,a.x,a.z,a.place]),land,forest.length,habitats.length,blocks.length])).toString(16);
   const key=[SCHEMA,version,routeId,direction,variant,season].join('|');
   try{

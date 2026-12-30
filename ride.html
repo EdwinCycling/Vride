@@ -16143,8 +16143,8 @@ function placementRouteConfig(api){
     sources.blocks.push(...sharedLandscapeOccupancy);
     const climbsFor=(edge,dir)=>[...(! (dir==='reverse')&&edge.climb?[edge.climb]:[]),
       ...getPienzaClimbs(edge,dir),...getConnectorClimbs(edge,dir)];
-    events=itinerary?api.worldPlacementEvents(itinerary,worldRouteRuntimeGraph.segments,laps,climbsFor)
-      .filter(e=>e.kind!=='finish'||!!worldSelectedTrial||goalEnabled):[];
+    events=itinerary?api.worldPlacementEvents(itinerary,worldRouteRuntimeGraph.segments,laps,climbsFor,
+      {finish:!!worldSelectedTrial||goalEnabled}):[];
   }else{
     const canonical=routeId.replace(/reverse-|-reverse/g,'');
     const rev=direction==='reverse',samples=P.map((p,i)=>{
@@ -16155,7 +16155,8 @@ function placementRouteConfig(api){
     sources=localPlacementContext&&placementIndex?api.localPlacementSources({...localPlacementContext,samples,nearest:placementIndex.nearest,segment:canonical}):{samples,anchors:[],blocks:[],forest:[],habitats:[]};
     events=api.raceEvents({length,laps,climbs:warmupSelectedClimbs(),sprints:real?.sprints??[],finish:!loop||goalEnabled});
   }
-  placementConfig={routeId,direction,variant,season,laps,version:window.VRIDE_VERSION||'dev',events,...sources,
+  placementConfig={routeId,direction,variant,season,laps,version:window.VRIDE_VERSION||'dev',planKey:key,goalEnabled,
+    repeatLength:loop&&!goalEnabled?length:0,events,...sources,
     speciesForSegment:id=>REGIONAL_WILDLIFE[!WORLD_ROUTE?(['france','sellaronda'].includes(real?.simulation?.region)?'alpine':real?.simulation?.region==='coast'?'coastal':'legacy-flat'):/^ventoux-/.test(id)?'alpine':worldWildlifeRegion(id)]??[]};
   return placementConfig;
 }

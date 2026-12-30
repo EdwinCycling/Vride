@@ -1,5 +1,12 @@
 // Shared metre-space geometry for all roadside planners. Coordinates are physical
 // world coordinates, so opposite directions and adjacent source edges share space.
+// The caller computes planKey once when the itinerary/goal/source window changes.
+// Keep the runtime and native-tile stream on that same identity, not merely lap count.
+export function placementConfigIdentity(config){
+  if(!config)return '';
+  return JSON.stringify([config.version??'',config.routeId,config.direction,config.variant,config.season,
+    config.laps,config.goalEnabled??true,config.repeatLength??0,config.planKey??'']);
+}
 export function stableHash(value) {
   let h=2166136261;
   for(const c of String(value)) h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;

@@ -1,9 +1,9 @@
 import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs';
 import {createPlacementStream} from './placement-stream.mjs';
 import {raceEvents} from './placement-context.mjs';
-import {stableHash} from './placement-engine.mjs';
+import {placementConfigIdentity} from './placement-engine.mjs';
 
-export function worldPlacementEvents(itinerary,edges,laps,climbsFor){
+export function worldPlacementEvents(itinerary,edges,laps,climbsFor,{finish=true}={}){
   if(!itinerary)return [];
   const byId=new Map(edges.map(e=>[e.id,e])),groups=itinerary.groupedClimbs??[];
   const consumed=new Set(groups.flatMap(g=>g.consumedLegIndices??[]));
@@ -23,7 +23,7 @@ export function worldPlacementEvents(itinerary,edges,laps,climbsFor){
     }
     offset+=length;
   }
-  return raceEvents({length:offset,laps,climbs,sprints,finish:true});
+  return raceEvents({length:offset,laps,climbs,sprints,finish});
 }
 
 // Runtime adapter. The caller supplies the same road, ground and scene used by
@@ -38,14 +38,14 @@ export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,wate
       if(disposed||key!==expected)return;
       const started=performance.now();
       plan=createPlacementPlan({...config,scene,T,exclude,ground,roadDistance,water,frameAt,storage});
-      stream=createPlacementStream(T,scene,plan.items);
+      stream=createPlacementStream(T,scene,plan.items,{repeatLength:config.repeatLength});
       plan.elapsedMs=performance.now()-started;
     }catch(e){error=String(e?.stack??e);console.warn('Placement planning failed',e);}
     finally{pending=false;}
   }
   function update(position,progress,detail,time,wind,camera){
     if(disposed)return;
-    const config=getConfig(),next=config&&[config.routeId,config.direction,config.variant,config.season,config.laps].join('|');
+    const config=getConfig(),next=placementConfigIdentity(config);
     if(next!==key){stream?.dispose();stream=null;plan=null;error=null;key=next||'';}
     if(!config)return;
     if(!stream&&!pending&&!error)void prepare(config,key);

@@ -5,7 +5,7 @@ import {ObjectIndex,stableHash,tagPlacement} from './placement-engine.mjs';
 import {createPlacedWildlife} from './placement-wildlife.mjs';
 
 // Only nearby groups are constructed. Plans and seeds survive unloading.
-export function createPlacementStream(T,scene,items) {
+export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
   const index=new ObjectIndex(96),active=new Map();
   items.forEach((p,i)=>index.reserve({...p,id:i}));
   const race=createRaceKit(T),village=createVillageKit(T),life=createRouteLife(T),wildlife=createPlacedWildlife(T);
@@ -55,6 +55,11 @@ export function createPlacementStream(T,scene,items) {
     if(o.userData.update)o.userData.update(t,wind);
     else for(const child of o.children)animate(child,t,wind);
   }
+  const passDistance=(progress,s)=>{
+    const d=Math.abs(progress-s);
+    if(!(Number.isFinite(repeatLength)&&repeatLength>0))return d;
+    const phase=d%repeatLength;return Math.min(phase,repeatLength-phase);
+  };
   function update(position,progress,detail,seconds,wind=1,camera=null){
     if(disposed||!position)return;
     const reach=100+detail*2,outer=reach+35;
@@ -66,7 +71,7 @@ export function createPlacementStream(T,scene,items) {
     };
     for(const [id,a] of active){
       const p=items[id],d=Math.hypot(p.x-position.x,p.z-position.z);
-      const inPass=p.goalStation===undefined||(p.passStations??[p.station]).some(s=>Math.abs(progress-s)<Math.max(180,reach+40));
+      const inPass=p.goalStation===undefined||(p.passStations??[p.station]).some(s=>passDistance(progress,s)<Math.max(180,reach+40));
       const detailed=detail>=55;
       if(d>outer||detail<detailFor(p)||!inPass||a.detailed!==detailed){
         a.cancelled=true;if(a.root)release(a.root);active.delete(id);
@@ -80,7 +85,7 @@ export function createPlacementStream(T,scene,items) {
     let budget=3;
     for(const entry of nearby){
       const id=entry.id,p=items[id];if(active.has(id)||detail<detailFor(p)||Math.hypot(p.x-position.x,p.z-position.z)>reach||!visible(p)||
-        p.goalStation!==undefined&&!(p.passStations??[p.station]).some(s=>Math.abs(progress-s)<=Math.max(180,reach+40)))continue;
+        p.goalStation!==undefined&&!(p.passStations??[p.station]).some(s=>passDistance(progress,s)<=Math.max(180,reach+40)))continue;
       if(!budget--)break;
       const task={id,token:++serial,cancelled:false,root:null,detailed:detail>=55,lastVisible:seconds};active.set(id,task);
       void build(p,detail).then(root=>{

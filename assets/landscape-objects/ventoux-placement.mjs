@@ -1,6 +1,6 @@
 import {createPlacementPlan} from './placement-coordinator.mjs';
 import {createPlacementStream} from './placement-stream.mjs';
-import {placementIdentity} from './placement-engine.mjs';
+import {placementIdentity,placementConfigIdentity} from './placement-engine.mjs';
 
 // Rendering uses a local origin. Object identities remain in world metres when
 // that origin changes or a tile is reloaded.
@@ -30,7 +30,7 @@ export function createVentouxPlacements(T,scene,{offset,tileAt,tiles,nearest}){
     if(!input?.config){if(key){dispose();key='';}return;}
     const {config,frameAt,progress,detail,time,wind}=input;
     const loaded=[...tiles.values()];
-    const next=[config.routeId,config.direction,config.variant,config.season,config.laps,
+    const next=[placementConfigIdentity(config),
       ...loaded.map(t=>t.spec.id+':'+t.stride).sort()].join('|');
     if(next!==key){dispose();key=next;changed=performance.now();}
     if(!stream&&loaded.length&&performance.now()-changed>700){
@@ -97,7 +97,7 @@ export function createVentouxPlacements(T,scene,{offset,tileAt,tiles,nearest}){
         anchors:[...c.anchors.filter(near),...terraces],land,forest:[...c.forest.filter(near),...nativeForest],
         habitats:[...c.habitats.filter(near),...nativeHabitats],blocks:c.blocks.filter(near),storage});
       plan.items=plan.items.map(p=>({...p,...nativePlacementIdentity(p,origin)}));
-      stream=createPlacementStream(T,scene,plan.items);
+      stream=createPlacementStream(T,scene,plan.items,{repeatLength:config.repeatLength});
     }
     stream?.update(camera.position,progress,detail,time,wind,camera);
   }
