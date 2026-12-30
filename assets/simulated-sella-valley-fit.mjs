@@ -11,7 +11,7 @@ const xyKey=(x,z)=>`${Math.round(x*100)},${Math.round(z*100)}`;
 export function planSellaBuilding(b,input){return planSellaBuildingCore(b,input,36.1);}
 export function planSellaNearVillageBuilding(b,input){
  if(b?.id!=='bz-991573d8d277'||b.sourceId!=='1149580+1149614'||b.packet!=='building-719000-5159000.json'||
-    Math.abs(b.sourceAreaM2-284.34202)>.001||!Array.isArray(input?.origin)||!Array.isArray(input?.sourceOrigin)||
+    !Number.isFinite(b.sourceAreaM2)||Math.abs(b.sourceAreaM2-284.34202)>.001||!Array.isArray(input?.origin)||input.origin.length!==2||!input.origin.every(Number.isFinite)||!Array.isArray(input?.sourceOrigin)||input.sourceOrigin.length!==2||!input.sourceOrigin.every(Number.isFinite)||
     input.origin.some((v,i)=>Math.abs(v-[716527.4756763623,5155429.7860590685][i])>.001)||
     input.sourceOrigin.some((v,i)=>Math.abs(v-input.origin[i])>.001))return null;
  return planSellaBuildingCore(b,input,21.0);
