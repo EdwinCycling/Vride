@@ -1,7 +1,7 @@
-import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=7';
-import {expeditionCircuits} from './expedition-routes.mjs?v=12';
-import { createElevationProfileSampler } from './world-route-runtime.js?v=40';
-import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=61';
+import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=8';
+import {expeditionCircuits} from './expedition-routes.mjs?v=13';
+import { createElevationProfileSampler } from './world-route-runtime.js?v=41';
+import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=62';
 import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */
@@ -43,7 +43,7 @@ export const WORLD_CIRCUITS = [
  {id:'windy-ride',name:'Windkloof – tegenwind (4–7 Bft)',category:'flat',start:'coast-start',description:'10 km windkloof met Bft 4–7 tegenwind; via de vallei terug naar de start.',edges:['windy-canyon','bay-to-coast-start']},
  {id:'coast-greenfell',name:'Kust & Greenfell',category:'big',start:'coast-start',description:'West- en oostkust, daarna via Greenfell terug naar de kuststart.',edges:['coast-west','coast-east','east-bay-to-pine-trailhead','pine-trailhead-to-hill','greenfell-climb','greenfell-descent','hill-to-bay','bay-to-coast-start']},
  {id:'windy-greenfell',name:'Windkloof & Greenfell – tegenwind (4–7 Bft)',category:'big',start:'coast-start',description:'10 km windkloof met Bft 4–7 tegenwind, daarna oostkust en Greenfell; elders gelden je eigen windinstellingen.',edges:['windy-canyon','coast-east','east-bay-to-pine-trailhead','pine-trailhead-to-hill','greenfell-climb','greenfell-descent','hill-to-bay','bay-to-coast-start']},
- {id:'pine-mtb',name:'Pine Hollow MTB',category:'hills',start:'pine-trailhead',description:'15 km bos en technische bochten, volledig offroad.',edges:['pine-hollow-mtb']},
+ {id:'pine-mtb',name:'Pine Hollow MTB',category:'hills',start:'pine-trailhead',description:'15 km bos en technische bochten met een korte verharde aansluiting.',edges:['pine-hollow-mtb']},
  {id:'sahara',name:'Sahara Dunes',category:'hills',start:'coast-start',description:'Onzichtbare route door zwaar zand, met korte duinen tot 15%.',edges:['sahara-dunes']},
  {id:'sahara-coast',name:'Sahara & kust',category:'hills',start:'coast-start',description:'Zwaar zand door de duinen, gevolgd door een rustige kustlus.',edges:['sahara-dunes','coast-west','bay-to-coast-start']},
  {id:'forest-mountains',name:'Bos & Greenfell',category:'big',start:'pine-trailhead',description:'Technische MTB, Greenfell en terug via de baai.',edges:['pine-hollow-mtb','pine-trailhead-to-hill','greenfell-climb','greenfell-descent','hill-to-bay','coast-east','east-bay-to-pine-trailhead']},
@@ -93,9 +93,9 @@ export function resolveWorldRaceConfig({graph, circuit, storedRace = {}, params 
  return Object.freeze({enabled: !!circuit && isWorldRoadCircuit(graph, circuit) && requested, difficulty});
 }
 export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfileLegs=false}={}) {
- circuit=migrateHillGateCircuit(graph,circuit,{allowOpen});
+ circuit=migratePineTrailheadCircuit(graph,migrateHillGateCircuit(graph,circuit,{allowOpen}),{allowOpen});
  const edges=new Map(graph.segments.map(s=>[s.id,s]));let node=circuit.start;const legs=[];
- for(const entry of circuit.edges){const reverse=entry.startsWith('-'),id=reverse?entry.slice(1):entry,edge=edges.get(id);if(!edge)throw new Error(`Unknown edge ${id}`);if(edge.hillRoundaboutPhysical&&edge.allowedDirections&&!edge.allowedDirections[reverse?'reverse':'forward'])throw new Error(`Circuit ${circuit.id} uses prohibited direction on ${id}`);const from=reverse?edge.to:edge.from,to=reverse?edge.from:edge.to;if(from!==node)throw new Error(`Circuit ${circuit.id} disconnected at ${id}: expected ${node}, got ${from}`);legs.push({edgeId:id,fromNodeId:from,toNodeId:to,reverse});node=to;}
+ for(const entry of circuit.edges){const reverse=entry.startsWith('-'),id=reverse?entry.slice(1):entry,edge=edges.get(id);if(!edge)throw new Error(`Unknown edge ${id}`);if((edge.hillRoundaboutPhysical||edge.pineRoundaboutPhysical)&&edge.allowedDirections&&!edge.allowedDirections[reverse?'reverse':'forward'])throw new Error(`Circuit ${circuit.id} uses prohibited direction on ${id}`);const from=reverse?edge.to:edge.from,to=reverse?edge.from:edge.to;if(from!==node)throw new Error(`Circuit ${circuit.id} disconnected at ${id}: expected ${node}, got ${from}`);legs.push({edgeId:id,fromNodeId:from,toNodeId:to,reverse});node=to;}
  if(allowOpen ? node===circuit.start : node!==circuit.start)throw new Error(allowOpen ? `Route ${circuit.id} must have a distinct finish` : `Circuit ${circuit.id} is not closed`);
  const sums=new Map(graph.nodes.map(n=>[n.id,{sum:0,count:0,node:n}]));
  for(const e of graph.segments){const p=e.elevationProfile||[],a=Number(p[0]?.[1]??e.profileBaseMeters??0),b=Number(p.at(-1)?.[1]??e.profileBaseMeters??0);for(const [id,h] of [[e.from,a],[e.to,b]]){const v=sums.get(id);v.sum+=h;v.count++;}}
@@ -128,6 +128,7 @@ export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfil
  return {...circuit,legs,...(includeProfileLegs?{profileLegs:runtimeLegs}:{}),...(groupedClimbs.length?{groupedClimbs}:{}),distanceMeters,ascentMeters,finishNodeId:node,closed:node===circuit.start};
 }
 import {swiftRaceDefault} from './swift-street-layout.mjs?v=1';
-import {migrateHillGateCircuit} from './hill-gate-roundabout.mjs?v=1';
+import {migrateHillGateCircuit} from './hill-gate-roundabout.mjs?v=2';
+import {migratePineTrailheadCircuit} from './pine-trailhead-roundabout.mjs?v=1';
 
 import {hillGateRouteClimbs} from './hill-gate-climb-group.mjs?v=1';

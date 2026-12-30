@@ -4,7 +4,7 @@ import { createPolylineSampler, worldRoadStep } from './world-scenery.js?v=7';
 import { splitRoadRange } from './world-road-streaming.js?v=1';
 import { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_WHEELBASE, BICYCLE_TIRE_RADIUS } from './bicycle-dimensions.js?v=1';
 export { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_TIRE_RADIUS, bicycleProbeStations } from './bicycle-dimensions.js?v=1';
-import { pointOnStreetFan } from './world-junctions.js?v=16';
+import { pointOnStreetFan } from './world-junctions.js?v=17';
 
 const clamp = (v, min=0, max=1) => Math.min(max, Math.max(min, v));
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -193,19 +193,22 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
     const [px,pz]=xyAt(clamp(before)), [nx,nz]=xyAt(clamp(after));
     const dx=nx-px,dz=nz-pz,length=Math.hypot(dx,dz)||1;
     let rx=-dz/length,rz=dx/length;
-    if(segment.hillRoundaboutPhysical){const p=nativeAt(ratio);if(p){rx=-p.tz;rz=p.tx;}}
+    if(segment.hillRoundaboutPhysical||segment.pineRoundaboutPhysical){const p=nativeAt(ratio);if(p){rx=-p.tz;rz=p.tx;}}
     const sourceAnchor=segment.hillRoundaboutSource;
     if(sourceAnchor){const distance=(sourceAnchor.sourceFrom>0?ratio:1-ratio)*mapLength;if(distance<4){const w=1-smooth(distance/4),[tx,tz]=sourceAnchor.anchorTangent;rx=lerp(rx,-tz,w);rz=lerp(rz,tx,w);const n=Math.hypot(rx,rz)||1;rx/=n;rz/=n;}}
+    const pineSource=segment.pineTrailheadSource;
+    if(pineSource)for(const [side,tangent] of Object.entries(pineSource.anchors)){const d=(side==='start'?ratio:1-ratio)*mapLength;if(d<4){const w=1-smooth(d/4),[tx,tz]=tangent;rx=lerp(rx,-tz,w);rz=lerp(rz,tx,w);const n=Math.hypot(rx,rz)||1;rx/=n;rz/=n;}}
     const y=(segment.surfaceElevation?.(ratio)??nativeAt(ratio)?.y??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters))+WORLD_ROAD_LIFT;
     let aLane=width/2,bLane=-width/2;
     if(physicalTrail){
-      const station=ratio*segment.lengthMeters;
+      const station=(segment.pineTrailheadSource?.sourceFrom??0)+ratio*segment.lengthMeters;
       const [left,right]=trailEdgeWidths(station);
       // A looping trail uses the same edge shape on both sides of the lap seam.
       const nearEnd=closed?smooth((station-(segment.lengthMeters-7))/7):0;
       const [left0,right0]=nearEnd?trailEdgeWidths(0):[left,right];
       aLane=lerp(left,left0,nearEnd);bLane=-lerp(right,right0,nearEnd);
     }
+    if(segment.pineTrailTaper){const t=segment.pineTrailTaper,p=Math.max(0,Math.min(1,(ratio*segment.lengthMeters-t.blendStart)/(t.blendEnd-t.blendStart))),w=smooth(p),[left,right]=trailEdgeWidths(t.sourceStation);aLane=lerp(3.5,t.sourceReverse?right:left,w);bLane=-lerp(3.5,t.sourceReverse?left:right,w);}
     const v=ratio*mapLength*.1;
     // The wooden deck is a straight span, even when the original trail
     // curves underneath. Meet the physical end beam squarely on both sides.
@@ -253,7 +256,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   // station, elevations, wind and boundary geometry remain exactly unchanged.
   const windyApproach=segment.id==='windy-canyon';
   if(windyApproach)paintCuts.push(60/mapLength);
-  const roundaboutSource=segment.hillRoundaboutSource;if(roundaboutSource)paintCuts.push(roundaboutSource.sourceFrom>0?6/mapLength:1-6/mapLength);
+  const roundaboutSource=segment.hillRoundaboutSource;if(roundaboutSource)paintCuts.push(roundaboutSource.sourceFrom>0?6/mapLength:1-6/mapLength);const pineSource=segment.pineTrailheadSource;if(pineSource){if(pineSource.anchors.start)paintCuts.push(6/mapLength);if(pineSource.anchors.end)paintCuts.push(1-6/mapLength);}
   const chunks=[];
   if(!sand) for(const {from,to} of ranges) for(const chunk of splitRoadRange(xyAt,mapLength,from,to,850)){
     const runs=[];
@@ -261,7 +264,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
       const cuts=[range.from,range.to,...paintCuts.filter(v=>v>range.from&&v<range.to)].sort((a,b)=>a-b);
       for(let i=1;i<cuts.length;i++){
         const from=cuts[i-1],to=cuts[i],middle=(from+to)/2;
-                const fineWindy=windyApproach&&middle*mapLength<60,roundabout=!!segment.hillRoundaboutPhysical||!!roundaboutSource&&(roundaboutSource.sourceFrom>0?middle:1-middle)*mapLength<6;
+                const fineWindy=windyApproach&&middle*mapLength<60,roundabout=!!segment.hillRoundaboutPhysical||!!segment.pineRoundaboutPhysical||!!roundaboutSource&&(roundaboutSource.sourceFrom>0?middle:1-middle)*mapLength<6||!!pineSource&&(pineSource.anchors.start&&middle*mapLength<6||pineSource.anchors.end&&(1-middle)*mapLength<6);
         if(to-from>1e-8)runs.push({from,to,steps:Math.max(1,Math.ceil((to-from)*mapLength/(fineWindy||roundabout ? .25 : worldRoadStep(segment.kind)))),
           ...(roundabout?{headingBlendStart:1,headingBlendEnd:2}:fineWindy?{headingBlendStart:50/mapLength,headingBlendEnd:60/mapLength}:{}),
           unpainted:paintJunctions.some(([a,b])=>middle>=a&&middle<=b)});
@@ -514,7 +517,7 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     out.segmentLengthMeters=layout.segment.lengthMeters;
     out.canonicalDirection=direction;
     const roundaboutSource=layout.segment.hillRoundaboutSource;
-    const nearRoundabout=layout.segment.hillRoundaboutPhysical||roundaboutSource&&(roundaboutSource.sourceFrom>0?ratio<2.2/layout.mapLength:1-ratio<2.2/layout.mapLength);
+    const pineSource=layout.segment.pineTrailheadSource;const nearRoundabout=layout.segment.hillRoundaboutPhysical||layout.segment.pineRoundaboutPhysical||roundaboutSource&&(roundaboutSource.sourceFrom>0?ratio<2.2/layout.mapLength:1-ratio<2.2/layout.mapLength)||pineSource&&(pineSource.anchors.start&&ratio*layout.mapLength<2.2||pineSource.anchors.end&&(1-ratio)*layout.mapLength<2.2);
     // Dense physical roundabout rows search a metre around the tyre station.
     // A legacy 2.8m adjacent probe skips the actual graded merge contact.
     out.junctionProbe=layout.mapLength*Math.min(ratio,1-ratio)<2.2?(nearRoundabout?.8:2.8*layout.segment.lengthMeters/Math.max(1,layout.mapLength)):0;

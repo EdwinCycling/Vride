@@ -1,5 +1,5 @@
 // A failed or unsupported worker must never leave the picker waiting forever.
-export function loadCatalogueInWorker(task,{WorkerClass=globalThis.Worker,timeoutMs=45000,hillGateQA}={}){
+export function loadCatalogueInWorker(task,{WorkerClass=globalThis.Worker,timeoutMs=45000,hillGateQA,pineTrailheadQA}={}){
  return new Promise((resolve,reject)=>{
   if(typeof WorkerClass!=='function'){reject(Error('Routeworker is niet beschikbaar'));return;}
   let worker,timer,settled=false;
@@ -11,7 +11,7 @@ export function loadCatalogueInWorker(task,{WorkerClass=globalThis.Worker,timeou
    if(error)reject(error);else resolve(result);
   };
   try{
-   worker=new WorkerClass(new URL('./route-catalogue-worker.mjs?v=13',import.meta.url),{type:'module'});
+   worker=new WorkerClass(new URL('./route-catalogue-worker.mjs?v=14',import.meta.url),{type:'module'});
    const sections={};
    worker.onmessage=({data})=>{
     if(data?.type==='batch'&&Array.isArray(data.rows)){
@@ -21,7 +21,7 @@ export function loadCatalogueInWorker(task,{WorkerClass=globalThis.Worker,timeou
    };
    worker.onerror=event=>{event.preventDefault?.();finish(Error('Routeworker kon niet worden gestart'));};
    timer=setTimeout(()=>finish(Error('Routeberekening duurde te lang')),timeoutMs);
-   worker.postMessage(typeof hillGateQA==='boolean'?{task,hillGateQA}:{task});
+   worker.postMessage({task,...(typeof hillGateQA==='boolean'?{hillGateQA}:{}),...(typeof pineTrailheadQA==='boolean'?{pineTrailheadQA}:{})});
   }catch(error){finish(error);}
  });
 }

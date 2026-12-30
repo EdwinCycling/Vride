@@ -1,4 +1,4 @@
-import {makeRoadIndex} from './world-roadbed.js?v=2';
+import {makeRoadIndex} from './world-roadbed.js?v=7';
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 const TUSCAN= new Set(['pienza-route','pienza-close','border-start-to-pienza-low','border-finish-to-pienza-low','bay-to-pienza-high']);
 // Synthetic Tuscan landscape only. Never change a sourced road, grade, or terrain

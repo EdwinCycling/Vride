@@ -1,5 +1,63 @@
-const CACHE = 'icsa-shell-v516';
+const CACHE = 'icsa-shell-v517';
 const SHELL = [
+  '/assets/azure-bridge-approach.mjs?v=5',
+  '/assets/bay-pienza-landscape.mjs?v=1',
+  '/assets/beta-route-packages/france/viewer.mjs?v=2',
+  '/assets/beta-route-preview.mjs?v=2',
+  '/assets/d1091-corridor-stage2.mjs?v=2',
+  '/assets/expedition-routes.mjs?v=13',
+  '/assets/flanders-corridor-terrain.mjs?v=4',
+  '/assets/hill-gate-graph-provider.mjs?v=2',
+  '/assets/hill-gate-ground.mjs?v=2',
+  '/assets/hill-gate-roundabout.mjs?v=2',
+  '/assets/leck-snowridge-fork.mjs?v=4',
+  '/assets/native-leckhampton-terrain.mjs?v=3',
+  '/assets/native-valley-terrain.mjs?v=4',
+  '/assets/pienza-fan-support.mjs?v=12',
+  '/assets/pienza-hills-bedding.mjs?v=4',
+  '/assets/pine-trailhead-roundabout.mjs?v=1',
+  '/assets/prepared-route-catalogue.mjs?v=3',
+  '/assets/ride-climb-records.js?v=18',
+  '/assets/ride-surface.js?v=29',
+  '/assets/route-catalogue-loader.mjs?v=14',
+  '/assets/route-catalogue-worker.mjs?v=14',
+  '/assets/route-library.mjs?v=34',
+  '/assets/scenic-landforms.mjs?v=9',
+  '/assets/scenic-loop-scenery.mjs?v=15',
+  '/assets/scenic-loop-world.mjs?v=8',
+  '/assets/scenic-road-details.mjs?v=13',
+  '/assets/simulated-coast-kijkduin-owner.mjs?v=2',
+  '/assets/simulated-connected-relative-terrain.mjs?v=2',
+  '/assets/simulated-france-benchmark-canopy-placement.mjs?v=2',
+  '/assets/simulated-france-forest.mjs?v=5',
+  '/assets/simulated-galibier-ground.mjs?v=2',
+  '/assets/simulated-galibier-shelf.mjs?v=2',
+  '/assets/simulated-glandon-full-relative-terrain.mjs?v=3',
+  '/assets/simulated-huez-far-relative-terrain.mjs?v=2',
+  '/assets/simulated-sella-east-flank.mjs?v=2',
+  '/assets/simulated-sella-near-cut-datum.mjs?v=2',
+  '/assets/simulated-sella-ridge.mjs?v=2',
+  '/assets/simulated-sella-roadside-relief.mjs?v=2',
+  '/assets/snowridge-east-crown.mjs?v=4',
+  '/assets/snowridge-east-profile-taper.mjs?v=4',
+  '/assets/stelvio-return-cliffs.js?v=2',
+  '/assets/stelvio-road-support.js?v=18',
+  '/assets/stelvio-valley-bedding.mjs?v=2',
+  '/assets/swift-district-render.mjs?v=7',
+  '/assets/tuesday-spiral-terrain.mjs?v=3',
+  '/assets/tuscan-gateway-escarpment.mjs?v=2',
+  '/assets/wind-canyon-bedding.js?v=2',
+  '/assets/world-circuits.js?v=65',
+  '/assets/world-connector-detours.js?v=14',
+  '/assets/world-course-revisions.mjs?v=1',
+  '/assets/world-cut-banks.js?v=19',
+  '/assets/world-habitat-relief.js?v=2',
+  '/assets/world-junctions.js?v=17',
+  '/assets/world-map-graph.js?v=62',
+  '/assets/world-roadbed.js?v=7',
+  '/assets/world-route-geometry.js?v=35',
+  '/assets/world-route-runtime.js?v=41',
+  '/assets/world-time-trials.js?v=38',
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
   '/assets/world-map-graph.js?v=61', '/assets/world-circuits.js?v=64', '/assets/world-time-trials.js?v=37',
   '/assets/route-catalogue-loader.mjs?v=13', '/assets/route-catalogue-worker.mjs?v=13',
@@ -805,9 +863,9 @@ const CORE_SHELL = [
   '/assets/ride-view-controls.mjs',
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=36', '/locales.json?v=43',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
-  '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=33', '/assets/route-library-data.mjs?v=20',
+  '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=34', '/assets/route-library-data.mjs?v=20',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
-  '/assets/prepared-route-catalogue.mjs?v=2', '/assets/route-catalogue-loader.mjs?v=1',
+  '/assets/prepared-route-catalogue.mjs?v=3', '/assets/route-catalogue-loader.mjs?v=14',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];
 self.addEventListener('install', event => {
@@ -841,7 +899,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=20', '/assets/route-catalogue-worker.mjs?v=13', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=33'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=20', '/assets/route-catalogue-worker.mjs?v=14', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=34'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));

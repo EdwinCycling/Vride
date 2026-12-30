@@ -1,7 +1,7 @@
 // Hill Gate physical roundabout candidate. Input is the rendered WORLD graph,
 // never the source atlas. No global activation: terrain and catalogue owners
 // must pass their separate acceptance gates before the launcher uses this.
-import {createElevationProfileSampler} from './world-route-runtime.js?v=40';
+import {createElevationProfileSampler} from './world-route-runtime.js?v=41';
 export const HILL_ROUNDABOUT_REVISION='hill-gate-roundabout-r1';
 const NODE='hill-gate',CENTER=[792,198],R=20,ENTRY_R=8,WIDTH=7,LEVEL=100,TAU=2*Math.PI;
 const BETA=Math.asin(ENTRY_R/(R+ENTRY_R)),MERGE=Math.sqrt(R*R+2*R*ENTRY_R);
@@ -22,10 +22,10 @@ function arc(center,r,a,b){const sweep=b-a;return makeCurve(curveRows(t=>add(cen
 const flat={y:()=>LEVEL,grade:()=>0};
 // Piecewise continuous grade: six metre cubic fades, integral exact at the
 // original anchor. The first 0.35m is flat for the shared merge owner.
-function tailProfile(L,target,endGrade){const start=.35,fade=6,dy=target-LEVEL,peak=(dy-endGrade*fade/2)/(L-start-fade),smooth=t=>t*t*(3-2*t),integ=t=>t**3-.5*t**4;
- if(L<2*fade+start||Math.abs(peak)>.07)throw Error('Hill roundabout tail grade exceeds reviewed scope');
+function tailProfile(L,target,endGrade,level=LEVEL,maxPeak=.07){const start=.35,fade=6,dy=target-level,peak=(dy-endGrade*fade/2)/(L-start-fade),smooth=t=>t*t*(3-2*t),integ=t=>t**3-.5*t**4;
+ if(L<2*fade+start||Math.abs(peak)>maxPeak)throw Error('Hill roundabout tail grade exceeds reviewed scope');
  const grade=m=>{m=Math.max(0,Math.min(L,m));if(m<=start)return 0;if(m<start+fade)return peak*smooth((m-start)/fade);if(m>L-fade)return peak+(endGrade-peak)*smooth((m-(L-fade))/fade);return peak;};
- const y=m=>{m=Math.max(0,Math.min(L,m));if(m<=start)return LEVEL;if(m<start+fade)return LEVEL+peak*fade*integ((m-start)/fade);const a=LEVEL+peak*fade/2;if(m<=L-fade)return a+peak*(m-start-fade);const k=(m-(L-fade))/fade;return a+peak*(L-fade-start-fade)+fade*(peak*k+(endGrade-peak)*integ(k));};
+ const y=m=>{m=Math.max(0,Math.min(L,m));if(m<=start)return level;if(m<start+fade)return level+peak*fade*integ((m-start)/fade);const a=level+peak*fade/2;if(m<=L-fade)return a+peak*(m-start-fade);const k=(m-(L-fade))/fade;return a+peak*(L-fade-start-fade)+fade*(peak*k+(endGrade-peak)*integ(k));};
  if(Math.abs(y(L)-target)>1e-8)throw Error('Hill roundabout tail elevation closure');return {y,grade,peak};}
 function physicalEdge(id,from,to,curve,profile,role,oneWay=true){const nativePoseAt=m=>({...curve.pose(m),y:profile.y(m)}),nativeGradeAt=m=>profile.grade(m)*100;const nativeStationSamples=curve.stations.map(m=>{const p=nativePoseAt(m);return[m,p.x,p.y,p.z];});return {id,name:'Hill Gate roundabout',kind:'connector',from,to,lengthMeters:curve.L,geometryNativeExact:true,hillRoundaboutPhysical:role,...(oneWay?{allowedDirections:{forward:true,reverse:false}}:{}),mapPoints:curve.points,elevationProfile:curve.stations.map(m=>[m,profile.y(m)]),profileBaseMeters:profile.y(0),nativePoseAt,nativeGradeAt,nativeStationSamples,source:'Authored physical Hill Gate roundabout (revision 1)',landscape:'Greenfell foothills roundabout'};}
 function canonicalNodeHeights(graph){const sums=new Map(graph.nodes.map(n=>[n.id,{n,sum:0,count:0}]));for(const e of graph.segments){const p=e.elevationProfile??[],a=p[0]?.[1]??e.profileBaseMeters??0,b=p.at(-1)?.[1]??a;for(const [id,y] of [[e.from,a],[e.to,b]]){const s=sums.get(id);s.sum+=y;s.count++;}}return new Map([...sums].map(([id,s])=>[id,Number.isFinite(Number(s.n.elevationMeters))?Number(s.n.elevationMeters):s.sum/Math.max(1,s.count)]));}
@@ -69,9 +69,12 @@ export function migrateHillGateCircuit(graph,definition,{allowOpen=false}={}){
  // roundabout exit/entry and retain their existing trial ID under revision 1.
  if(definition.mountainSlice){const w=definition.mountainSlice,a=plan.arms[w.edgeId];if(a){if(w.from!==0||w.to!==a.oldLength)throw Error('Hill roundabout source slice needs explicit station remap');const rev=edges[0].startsWith('-'),d={...definition,mountainSlice:undefined,sourceMountainSlice:w,edges:[(rev?'-':'')+a.id],start:rev?a.oldTo:a.oldFrom};return migrateHillGateCircuit(graph,d,{allowOpen});}}
  if(!edges.some(t=>plan.arms[t.replace(/^-/,'')]))return definition;
- const byId=new Map(graph.segments.map(e=>[e.id,e])),oldEndpoint=(id)=>plan.arms[id]?{from:plan.arms[id].oldFrom,to:plan.arms[id].oldTo}:byId.get(id);let n=source;const occurrences=[];
+ const byId=new Map(graph.segments.map(e=>[e.id,e])),oldEndpoint=(id)=>{if(plan.arms[id])return {from:plan.arms[id].oldFrom,to:plan.arms[id].oldTo};const e=byId.get(id),p=e?.pineTrailheadSource;return p?{from:p.oldFrom,to:p.oldTo}:e;};let n=source;const occurrences=[];
  for(const t of edges){const rev=t.startsWith('-'),id=t.replace(/^-/,'');const e=oldEndpoint(id);if(!e)throw Error('Unknown source edge '+id);const from=rev?e.to:e.from,to=rev?e.from:e.to;if(from!==n)throw Error('Hill roundabout source itinerary disconnected at '+id);occurrences.push({t,id,from,to});n=to;}
  let start=source;const out=[],first=occurrences[0],last=occurrences.at(-1);if(source===NODE){const a=plan.arms[first.id];start=a.exitId;out.push(...armOut(a));}
  for(let i=0;i<occurrences.length;i++){const e=occurrences[i],next=occurrences[i+1];out.push(e.t);if(e.to!==NODE)continue;const a=plan.arms[e.id];out.push(...armIn(a));if(next){const b=plan.arms[next.id];out.push(...ringPath(plan,a.entryId,b.exitId),...armOut(b));}else if(!allowOpen&&source===NODE){const b=plan.arms[first.id];out.push(...ringPath(plan,a.entryId,b.exitId));}}
  return {...definition,start,edges:out,sourceStart:source,sourceEdges:edges,hillRoundaboutMigrated:true,courseRevision:HILL_ROUNDABOUT_REVISION,recordKey:definition.id+'@'+HILL_ROUNDABOUT_REVISION};
 }
+
+// Shared analytic source geometry; Hill Gate retains its exact original parameters.
+export const roundaboutGeometryPrimitives=Object.freeze({cubic,arc,canonicalNodeHeights,sourceProfile,tailProfile});
