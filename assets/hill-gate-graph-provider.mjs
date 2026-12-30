@@ -1,4 +1,4 @@
-import {createHillGateRoundabout,HILL_ROUNDABOUT_REVISION} from './hill-gate-roundabout.mjs?v=1';
+import {createHillGateRoundabout,HILL_ROUNDABOUT_REVISION} from './hill-gate-roundabout.mjs?v=2';
 // Single public release revision. Local synthetic QA may explicitly exercise the previous baseline.
 export const HILL_GATE_PUBLIC_REVISION=HILL_ROUNDABOUT_REVISION;
 export function hillGateMode(testTrainer,params){const publicEnabled=HILL_GATE_PUBLIC_REVISION===HILL_ROUNDABOUT_REVISION,flag=testTrainer===true?params?.get('qaHillGateRoundabout'):null,active=flag==='on'?true:flag==='off'?false:publicEnabled;return {active,publicEnabled,preparedCompatible:active===publicEnabled};}

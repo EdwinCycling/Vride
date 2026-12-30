@@ -1,4 +1,4 @@
-import {makeRoadIndex} from './world-roadbed.js?v=2';
+import {makeRoadIndex} from './world-roadbed.js?v=8';
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 // Authored terrain only, for the fictional Stelvio return. Never replace the
 // imported longitudinal profile or infer a surveyed road deck. The older base

@@ -1,6 +1,6 @@
 // Private authored arc contact adapter. Only exact mounted source triangles
 // may answer height, never an assumed planar apron or unrelated ground.
-import {placeBicycleOnRoad} from './ride-surface.js?v=28';
+import {placeBicycleOnRoad} from './ride-surface.js?v=29';
 import {windyBayArc,WINDY_BAY_REVISION} from './windy-bay-authored-owner.mjs?v=1';
 const ARC='windy-bay-hairpin',WIND='windy-canyon',HILL='hill-to-bay';
 export function createWindyBayTriangleContact(triangles){if(!Array.isArray(triangles)||!triangles.length)throw Error('Missing actual Windy Bay road union');const cells=new Map();for(const t of triangles){if(t.length!==3||t.some(v=>v.length!==3||v.some(x=>!Number.isFinite(x))))throw Error('Invalid Windy Bay road triangle');const [a,b,c]=t,d=(b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]);if(Math.abs(d)<1e-14)continue;const q={a,b,c,d};for(let x=Math.floor(Math.min(...t.map(v=>v[0])));x<=Math.floor(Math.max(...t.map(v=>v[0])));x++)for(let z=Math.floor(Math.min(...t.map(v=>v[2])));z<=Math.floor(Math.max(...t.map(v=>v[2])));z++){const k=`${x},${z}`;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(q);}}

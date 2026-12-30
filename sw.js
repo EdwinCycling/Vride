@@ -1,10 +1,71 @@
-const CACHE = 'icsa-shell-v518';
+const CACHE = 'icsa-shell-v519';
 const SHELL = [
-  '/assets/windy-bay-mode.mjs?v=1','/assets/windy-bay-authored-owner.mjs?v=1','/assets/windy-bay-graph-provider.mjs?v=1','/assets/windy-bay-public-runtime.mjs?v=1','/assets/windy-bay-ride-surface.mjs?v=1','/assets/windy-bay-source-transaction.mjs?v=1',
+  '/assets/windy-bay-mode.mjs?v=1','/assets/windy-bay-authored-owner.mjs?v=1','/assets/windy-bay-graph-provider.mjs?v=2','/assets/windy-bay-public-runtime.mjs?v=2','/assets/windy-bay-ride-surface.mjs?v=2','/assets/windy-bay-source-transaction.mjs?v=1',
+  '/assets/azure-bridge-approach.mjs?v=5',
+  '/assets/bay-pienza-landscape.mjs?v=1',
+  '/assets/beta-route-packages/france/viewer.mjs?v=2',
+  '/assets/beta-route-preview.mjs?v=2',
+  '/assets/d1091-corridor-stage2.mjs?v=2',
+  '/assets/expedition-routes.mjs?v=13',
+  '/assets/flanders-corridor-terrain.mjs?v=4',
+  '/assets/hill-gate-graph-provider.mjs?v=2',
+  '/assets/hill-gate-ground.mjs?v=2',
+  '/assets/hill-gate-roundabout.mjs?v=2',
+  '/assets/leck-snowridge-fork.mjs?v=4',
+  '/assets/native-leckhampton-terrain.mjs?v=3',
+  '/assets/native-valley-terrain.mjs?v=4',
+  '/assets/pienza-fan-support.mjs?v=12',
+  '/assets/pienza-hills-bedding.mjs?v=4',
+  '/assets/pine-trailhead-roundabout.mjs?v=1',
+  '/assets/prepared-route-catalogue.mjs?v=4',
+  '/assets/ride-climb-records.js?v=18',
+  '/assets/ride-surface.js?v=29',
+  '/assets/route-catalogue-loader.mjs?v=15',
+  '/assets/route-catalogue-worker.mjs?v=15',
+  '/assets/route-library.mjs?v=34',
+  '/assets/scenic-landforms.mjs?v=9',
+  '/assets/scenic-loop-scenery.mjs?v=15',
+  '/assets/scenic-loop-world.mjs?v=8',
+  '/assets/scenic-road-details.mjs?v=13',
+  '/assets/simulated-coast-kijkduin-owner.mjs?v=2',
+  '/assets/simulated-connected-relative-terrain.mjs?v=2',
+  '/assets/simulated-france-benchmark-canopy-placement.mjs?v=2',
+  '/assets/simulated-france-forest.mjs?v=5',
+  '/assets/simulated-galibier-ground.mjs?v=2',
+  '/assets/simulated-galibier-shelf.mjs?v=2',
+  '/assets/simulated-glandon-full-relative-terrain.mjs?v=3',
+  '/assets/simulated-huez-far-relative-terrain.mjs?v=2',
+  '/assets/simulated-sella-east-flank.mjs?v=2',
+  '/assets/simulated-sella-near-cut-datum.mjs?v=2',
+  '/assets/simulated-sella-ridge.mjs?v=2',
+  '/assets/simulated-sella-roadside-relief.mjs?v=2',
+  '/assets/snowridge-east-crown.mjs?v=4',
+  '/assets/snowridge-east-profile-taper.mjs?v=4',
+  '/assets/stelvio-return-cliffs.js?v=2',
+  '/assets/stelvio-road-support.js?v=18',
+  '/assets/stelvio-valley-bedding.mjs?v=2',
+  '/assets/swift-district-render.mjs?v=7',
+  '/assets/tuesday-spiral-terrain.mjs?v=3',
+  '/assets/tuscan-gateway-escarpment.mjs?v=2',
+  '/assets/wind-canyon-bedding.js?v=2',
+  '/assets/world-circuits.js?v=66',
+  '/assets/world-connector-detours.js?v=14',
+  '/assets/world-course-revisions.mjs?v=2',
+  '/assets/world-cut-banks.js?v=20',
+  '/assets/world-habitat-relief.js?v=3',
+  '/assets/pine-terrain-led-layout.mjs?v=1',
+  '/assets/pine-terrain-led-ground.mjs?v=1',
+  '/assets/pine-terrain-led-water.mjs?v=2',
+  '/assets/world-junctions.js?v=17',
+  '/assets/world-map-graph.js?v=62',
+  '/assets/world-roadbed.js?v=8',
+  '/assets/world-route-geometry.js?v=35',
+  '/assets/world-route-runtime.js?v=41',
+  '/assets/world-time-trials.js?v=39',
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
-  '/assets/world-map-graph.js?v=61', '/assets/world-circuits.js?v=65', '/assets/world-time-trials.js?v=38',
-  '/assets/route-catalogue-loader.mjs?v=14', '/assets/route-catalogue-worker.mjs?v=14',
-  '/assets/swift-street-layout.mjs?v=1', '/assets/swift-street-layout.mjs?v=2', '/assets/swift-district-render.mjs?v=6', '/assets/swift-factory.mjs?v=1',
+
+
+  '/assets/swift-street-layout.mjs?v=1', '/assets/swift-street-layout.mjs?v=2',  '/assets/swift-factory.mjs?v=1',
   '/assets/indoor-preparation.css?v=3',
   '/assets/ride-horizontal-rounding.mjs', '/assets/ride-drafting.mjs', '/assets/ride-weather-selection.mjs',
   '/assets/ride-lens-precipitation.mjs', '/assets/ride-road-puddles.mjs',
@@ -41,8 +102,8 @@ const SHELL = [
   '/assets/scenic-loops/basalt.glb',
   '/assets/scenic-loops/sandrock.glb',
   '/assets/scenic-loops/torii.glb',
-  '/assets/route-library-data.mjs?v=20', '/assets/route-library.mjs?v=33',
-  '/assets/route-catalogue-loader.mjs?v=1', '/assets/route-catalogue-worker.mjs?v=1', '/assets/prepared-route-catalogue.mjs?v=3', '/assets/catalogue-eta.mjs?v=1', '/assets/route-eta-worker.mjs?v=1',
+  '/assets/route-library-data.mjs?v=20',
+     '/assets/catalogue-eta.mjs?v=1', '/assets/route-eta-worker.mjs?v=1',
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
   '/assets/ride-environment-local.mjs?v=4',
@@ -61,19 +122,19 @@ const SHELL = [
   '/assets/detail-data-pause.mjs',
   '/assets/detail-data-pause.css',
   '/assets/stored-strava-places.mjs',
-  '/assets/world-time-trials.js?v=26',
+
   '/assets/world-atlas-picker.js?v=8',
-  '/assets/world-route-runtime.js?v=40',
-  '/assets/world-circuits.js?v=53',
+
+
   '/assets/explore-hub.mjs?v=12', '/assets/strava-saved-route-planner.mjs?v=2',
   '/assets/outdoor-routing-panel.mjs?v=2', '/assets/strava-world-map.mjs?v=2', '/assets/strava-world-map.css?v=2',
-  '/assets/scenic-road-details.mjs?v=12', '/assets/crown-fork-sidewalk.mjs?v=1', '/assets/azure-rail-clearance.mjs?v=1',
-  '/assets/scenic-loop-world.mjs?v=7',
-  '/assets/azure-bridge-approach.mjs?v=4',
-  '/assets/scenic-loop-scenery.mjs?v=14',
+   '/assets/crown-fork-sidewalk.mjs?v=1', '/assets/azure-rail-clearance.mjs?v=1',
+
+
+
   '/assets/scenic-foreground.mjs?v=3',
   '/assets/flora-trees.bin', '/assets/flora-understory.bin?v=1',
-  '/assets/scenic-landforms.mjs?v=8',
+
   '/assets/spectator-studio.mjs?v=2',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
   '/assets/simulated-france-glandon-fillets.mjs?v=6', '/assets/simulated-france-other-fillets.mjs?v=1', '/assets/marmotte-huez-shoulder-scope.mjs?v=1',
@@ -100,7 +161,7 @@ const SHELL = [
   '/assets/simulated-routes.mjs?v=12',
   '/assets/simulated-routes.mjs?v=16',
   '/assets/d1091-route-metadata.mjs?v=1',
-  '/assets/d1091-corridor-stage2.mjs?v=1', '/assets/d1091-corridor-review.mjs',
+   '/assets/d1091-corridor-review.mjs',
   '/assets/d1091-corridor-review-source.json', '/assets/d1091-stage2-terrain-source.json', '/assets/d1091-forest-source.json',
   '/assets/simulated-routes/d1091-metadata.json', '/assets/d1091-public-manifest.json',
   '/assets/simulated-sella-lower-pordoi.mjs?v=3',
@@ -122,10 +183,10 @@ const SHELL = [
   '/assets/simulated-grandmaison-water-source.mjs?v=1',
   '/assets/simulated-glandon-relative-terrain.mjs?v=1',
   '/assets/simulated-glandon-relative-terrain-source.mjs?v=1',
-  '/assets/simulated-glandon-full-relative-terrain.mjs?v=1',
-  '/assets/simulated-glandon-full-relative-terrain.mjs?v=2',
-  '/assets/simulated-connected-relative-terrain.mjs?v=1',
-  '/assets/simulated-huez-far-relative-terrain.mjs?v=1',
+
+
+
+
   '/assets/simulated-huez-far-relative-source.mjs?v=1',
   '/assets/simulated-huez-far-relative-terrain-source.mjs?v=1',
   '/assets/simulated-glandon-full-relative-terrain-source.mjs?v=1',
@@ -148,13 +209,13 @@ const SHELL = [
   '/assets/simulated-sella-conifer.mjs?v=1',
   '/assets/simulated-scenery.mjs?v=2',
   '/assets/simulated-scenery.mjs?v=7', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs?v=2', '/assets/simulated-coast-habitat-source.mjs', '/assets/simulated-coast-furniture.mjs', '/assets/simulated-coast-furniture-source.mjs', '/assets/simulated-coast-promenade.mjs', '/assets/simulated-coast-promenade-source.mjs', '/assets/simulated-coast-dune-relief.mjs?v=2', '/assets/simulated-coast-near-dune.mjs?v=1', '/assets/simulated-coast-near-dune.mjs?v=2', '/assets/simulated-coast-dune-road-datum-source.mjs?v=1',
-  '/assets/simulated-france-forest.mjs?v=1',
-  '/assets/simulated-france-forest.mjs?v=4', '/assets/simulated-france-benchmark-canopy-placement.mjs?v=1', '/assets/simulated-france-benchmark-canopy-source.mjs?v=1',
+
+    '/assets/simulated-france-benchmark-canopy-source.mjs?v=1',
   '/assets/simulated-galibier-forest-source.mjs?v=1',
   '/assets/simulated-galibier-village-source.mjs?v=1',
   '/assets/simulated-galibier-villages.mjs?v=4',
-  '/assets/simulated-galibier-ground.mjs?v=1', '/assets/simulated-galibier-ground-source.mjs?v=1',
-  '/assets/simulated-galibier-shelf.mjs?v=1', '/assets/simulated-galibier-shelf-source.mjs?v=1',
+   '/assets/simulated-galibier-ground-source.mjs?v=1',
+   '/assets/simulated-galibier-shelf-source.mjs?v=1',
   '/assets/simulated-france-west-village-source.mjs?v=1',
   '/assets/simulated-france-west-villages.mjs?v=2',
   '/assets/simulated-saint-claude.mjs?v=1',
@@ -192,7 +253,7 @@ const SHELL = [
   '/assets/simulated-coast-katwijk-ground-source.mjs?v=1',
   '/assets/simulated-coast-noordwijk-ground-source.mjs?v=1',
   '/assets/simulated-coast-cycle-surface.mjs?v=3',
-  '/assets/simulated-coast-kijkduin-owner.mjs?v=1',
+
   '/assets/simulated-coast-kijkduin-source.json',
   '/assets/simulated-coast-cycle-source.mjs?v=1',
   '/assets/simulated-coast-harbour.mjs?v=1',
@@ -222,54 +283,54 @@ const SHELL = [
   '/assets/ride-time-scene.js?v=6',
   '/assets/ride-climb-detail.js?v=6',
   '/assets/climb-telemetry.mjs?v=3', '/assets/ride-map-renderer.mjs?v=1',
-  '/assets/route-library.mjs?v=14',
-  '/assets/route-library.mjs?v=16',
+
+
   '/assets/route-library-data.mjs?v=7',
   '/assets/simulated-routes.mjs?v=3',
   '/i18n.js?v=29',
   '/locales.json?v=36',
-  '/assets/ride-surface.js?v=28',
-  '/assets/world-cut-banks.js?v=18',
+
+
   '/assets/pine-pond-placement.mjs?v=2',
   '/assets/world-road-contact-audit.mjs?v=1',
-  '/assets/flanders-corridor-terrain.mjs?v=3',
+
   '/assets/regional-woodland.mjs?v=2',
-  '/assets/world-junctions.js?v=16', '/assets/leck-snowridge-fork.mjs?v=3',
-  '/assets/ride-surface.js?v=11',
-  '/assets/world-route-geometry.js?v=34', '/assets/snowridge-east-crown.mjs?v=3', '/assets/snowridge-compact-foundation.mjs?v=2', '/assets/snowridge-east-profile-taper.mjs?v=3', '/assets/snowridge-east-crown-terrain-witness.mjs?v=1',
+
+
+    '/assets/snowridge-compact-foundation.mjs?v=2',  '/assets/snowridge-east-crown-terrain-witness.mjs?v=1',
   '/assets/world-authored-bend-rounding.mjs?v=1',
-  '/assets/world-roadbed.js?v=4',
-  '/assets/world-roadbed.js?v=5', '/assets/world-roadbed.js?v=6', '/assets/world-roadbed.js?v=7',
-  '/assets/native-valley-terrain.mjs?v=3',
+
+
+
   '/assets/native-grass-atlas-albedo.mjs?v=1',
   '/assets/natural-meadow-shading.mjs?v=1',
   '/assets/simulated-alpine-meadow-shading.mjs?v=1',
   '/assets/native-valley-tree-inventory.mjs?v=2',
-  '/assets/native-leckhampton-terrain.mjs?v=2',
+
   '/assets/native-junction-roadbed.mjs',
   '/assets/regional-woodland.mjs?v=1',
   '/assets/analysis-calendar-week.mjs',
   '/assets/analysis-ride-comparison.mjs',
   '/assets/training-insights-monthly.mjs',
-  '/assets/beta-route-preview.mjs?v=1',
+
   '/assets/route-scenery-clearance.js?v=2',
   '/assets/generic-fence-panels.mjs?v=1',
-  '/assets/world-circuits.js?v=35',
-  '/assets/world-circuits.js?v=36',
-  '/assets/world-circuits.js?v=53',
+
+
+
   '/assets/hill-junction-trajectory.mjs',
-  '/assets/ride-surface.js?v=8',
-  '/assets/ride-surface.js?v=10',
-  '/assets/world-route-runtime.js?v=40',
+
+
+
   '/assets/dry-regional-scenery.js?v=3',
-  '/assets/stelvio-road-support.js?v=12',
-  '/assets/stelvio-road-support.js?v=13',
+
+
   '/assets/stelvio-shoulder-terrain.mjs?v=1',
   '/assets/stelvio-limestone.mjs?v=1',
   '/assets/world-terrain-smoothing.mjs?v=1',
   '/assets/alpine-woodland.mjs?v=1',
-  '/assets/world-circuits.js?v=32',
-  '/assets/world-circuits.js?v=33',
+
+
   '/assets/world-lap-plan.mjs?v=4',
   '/assets/analysis-ride-insights.css?v=1',
   '/assets/analysis-parity-model.mjs',
@@ -278,7 +339,7 @@ const SHELL = [
   '/assets/analysis-power-profile-loader.mjs',
   '/assets/analysis-ride-insights.mjs?v=1',
   '/assets/analysis-ride-insights-model.mjs',
-  '/assets/tuscan-gateway-escarpment.mjs?v=1',
+
   '/assets/tuscan-gateway-plantings.mjs?v=1',
   '/assets/tuscan-scree.mjs?v=1',
   '/assets/tuscan-cliff-shading.mjs?v=1',
@@ -318,7 +379,7 @@ const SHELL = [
   '/assets/strava-sync.mjs?v=11',
   '/assets/strava-auto-sync.mjs?v=6',
   '/assets/route-eta.mjs?v=1',
-  '/assets/route-library.mjs?v=15',
+
   '/assets/route-library-data.mjs?v=6',
   '/assets/gardena/road-spline.mjs?v=2',
   '/assets/route-library-marmotte.json?v=1',
@@ -329,7 +390,7 @@ const SHELL = [
   '/assets/ride-time-scene.js?v=5',
   '/assets/sahara-dunes.js',
   '/assets/wind-canyon-verge.js',
-  '/assets/wind-canyon-bedding.js?v=1',
+
   '/assets/wind-canyon-rock-shading.js?v=1',
   '/assets/stelvio-rock-relief.js',
   '/assets/alpine-valley-relief.js?v=1',
@@ -364,8 +425,8 @@ const SHELL = [
   '/assets/leuven-streets/zaagtand-Lite.glb',
   '/assets/leuven-streets/dwerggeit.glb',
   '/assets/leuven-streets/konijn-wildkleur.glb',
-  '/assets/pine-stream.js?v=3',
-  '/assets/world-cut-banks.js?v=4',
+  '/assets/pine-stream.js?v=4',
+
   '/assets/ride-race-steer-ui.js?v=1',
   '/assets/ride-race-steer-ui.css?v=1',
   '/assets/mountain-pass.js?v=2',
@@ -584,26 +645,26 @@ const SHELL = [
   '/assets/dry-date-palm.js?v=1',
   '/assets/world-road-materials.js?v=4',
   '/assets/world-asphalt-moisture.mjs?v=2',
-  '/assets/world-roadbed.js?v=2',
-  '/assets/world-roadbed.js?v=3',
-  '/assets/ride-surface.js?v=5',
-  '/assets/ride-surface.js?v=7',
+
+
+
+
   '/assets/world-crossing-heights.js?v=4',
   '/assets/world-crossing-bridge.js?v=2',
   '/assets/standalone-roadbed.js?v=1',
-  '/assets/world-habitat-relief.js?v=1',
-  '/assets/stelvio-road-support.js?v=11',
-  '/assets/stelvio-valley-bedding.mjs?v=1',
-  '/assets/stelvio-return-cliffs.js?v=1',
-  '/assets/pienza-hills-bedding.mjs?v=3',
+
+
+
+
+
   '/assets/tuscan-connector-viaduct.mjs?v=3',
   '/assets/viaduct-surface.mjs?v=1',
   '/assets/ride-load-transition.js?v=2',
   '/assets/world-road-streaming.js?v=1',
   '/assets/world-roadside.js?v=2',
-  '/assets/world-circuits.js?v=28',
-  '/assets/world-circuits.js?v=29',
-  '/assets/world-circuits.js?v=31',
+
+
+
   '/assets/world-route-comparison.js?v=2',
   '/assets/world-coast.js?v=6',
   '/assets/world-coast.js?v=7',
@@ -621,7 +682,7 @@ const SHELL = [
   '/assets/ride-roadside-life.js?v=14',
   '/assets/ride-roadside-life.js?v=16', '/assets/ride-roadside-models.js?v=8',
   '/assets/expedition-surface.mjs?v=1', '/assets/expedition-apron-texture.mjs?v=1', '/assets/expedition-floor.mjs?v=2',
-  '/assets/jungle-fauna.mjs?v=2', '/assets/expedition-forest.mjs?v=2', '/assets/expedition-routes.mjs?v=12', '/assets/expedition-junction-trajectory.mjs?v=5', '/assets/bay-hill-return-trajectory.mjs?v=2', '/assets/hill-gate-roundabout.mjs?v=1','/assets/hill-gate-graph-provider.mjs?v=1','/assets/hill-gate-ground.mjs?v=1','/assets/hill-gate-wayfinding.mjs?v=1','/assets/hill-gate-scenery.mjs?v=2','/assets/hill-gate-climb-group.mjs?v=1', '/assets/track-alpine-trajectory.mjs?v=1', '/assets/leuven-flanders-trajectory.mjs?v=1', '/assets/greenfell-summit-trajectory.mjs?v=2', '/assets/pine-hill-gate-trajectory.mjs?v=1', '/assets/stelvio-gate-trajectory.mjs?v=1', '/assets/valley-junction-trajectory.mjs?v=1', '/assets/pienza-fan-support.mjs?v=11', '/assets/pine-meadow-verge.mjs?v=1', '/firebase/companion-desktop.js?v=2', '/firebase/companion-route-choices.mjs', '/assets/expedition-scene.mjs?v=10', '/assets/coral-berm.mjs?v=1',
+  '/assets/jungle-fauna.mjs?v=2', '/assets/expedition-forest.mjs?v=2',  '/assets/expedition-junction-trajectory.mjs?v=5', '/assets/bay-hill-return-trajectory.mjs?v=2', '/assets/hill-gate-wayfinding.mjs?v=1','/assets/hill-gate-scenery.mjs?v=2','/assets/hill-gate-climb-group.mjs?v=1', '/assets/track-alpine-trajectory.mjs?v=1', '/assets/leuven-flanders-trajectory.mjs?v=1', '/assets/greenfell-summit-trajectory.mjs?v=2', '/assets/pine-hill-gate-trajectory.mjs?v=1', '/assets/stelvio-gate-trajectory.mjs?v=1', '/assets/valley-junction-trajectory.mjs?v=1',  '/assets/pine-meadow-verge.mjs?v=1', '/firebase/companion-desktop.js?v=2', '/firebase/companion-route-choices.mjs', '/assets/expedition-scene.mjs?v=10', '/assets/coral-berm.mjs?v=1',
   '/assets/reef-scene.mjs?v=4', '/assets/jungle-scene.mjs?v=5', '/assets/fjord-scene.mjs?v=7',
   '/assets/route-climate.mjs?v=4', '/assets/snow-cover.mjs?v=2', '/assets/alpine-natural-visibility.mjs?v=1',
   '/assets/feed-edge.mjs?v=4', '/assets/wildlife-studio.mjs?v=2',
@@ -645,7 +706,7 @@ const SHELL = [
   '/assets/strava-fit-original.mjs?v=2',
   '/assets/vendor/fit-file-parser-raw-7.1.0.mjs',
   '/assets/ride-metric-preferences.js?v=1',
-  '/assets/ride-climb-records.js?v=17',
+
   '/assets/ride-history-data.js?v=1',
   '/assets/world-atlas-picker.js?v=3',
   '/assets/world-atlas-picker.js?v=4',
@@ -660,30 +721,30 @@ const SHELL = [
   '/assets/race-simulation.js?v=6',
   '/assets/race-simulation.js?v=7',
   '/assets/world-tuesday-loop.js?v=1',
-  '/assets/tuesday-spiral-terrain.mjs?v=2', '/assets/mountain-death-cliff-material.mjs?v=3',
+   '/assets/mountain-death-cliff-material.mjs?v=3',
   '/assets/native-mountain-death-world.mjs',
   '/assets/mountain-death-flags.mjs',
   '/assets/mountain-death-scenery.mjs',
-  '/assets/world-map-graph.js?v=41',
-  '/assets/world-map-graph.js?v=42',
-  '/assets/world-map-graph.js?v=44',
-  '/assets/world-map-graph.js?v=51',
+
+
+
+
   '/assets/borderlands-pienza-links.js?v=1',
   '/assets/pienza-forward.js?v=3',
   '/assets/world-gpx-route-data.js?v=4',
   '/assets/stelvio-route-data.js?v=1',
   '/assets/stelvio-valley-return-data.js?v=1',
   '/assets/road-corridor.js?v=7',
-  '/assets/world-route-runtime.js?v=22',
-  '/assets/world-route-runtime.js?v=24',
-  '/assets/world-route-geometry.js?v=19',
-  '/assets/world-route-geometry.js?v=21',
-  '/assets/world-junctions.js?v=4',
+
+
+
+
+
   '/assets/world-connector-curves.js?v=3',
-  '/assets/world-connector-detours.js?v=13',
-  '/assets/world-time-trials.js?v=9',
-  '/assets/world-time-trials.js?v=10',
-  '/assets/world-time-trials.js?v=26',
+
+
+
+
   '/assets/cycling-physics.js?v=4',
   '/assets/vendor/three/0.160.0/build/three.module.js',
   '/assets/vendor/three/0.160.0/examples/jsm/objects/Sky.js',
@@ -735,19 +796,19 @@ const SHELL = [
   '/assets/simulated-road-structures.mjs?v=21',
   '/assets/simulated-road-structures.mjs?v=22', '/assets/alpine-cut-snow.mjs?v=1',
   '/assets/simulated-road-structures.mjs?v=24',
-  '/assets/simulated-sella-near-cut-datum.mjs?v=1',
+
   '/assets/simulated-sella-near-cut-datum-source.mjs?v=1',
   '/assets/simulated-croix-roundabout-owner.mjs?v=2',
   '/assets/simulated-croix-roundabout-source.mjs?v=1',
   '/assets/simulated-sella-cut-surface.mjs?v=1',
   '/assets/simulated-france-cut-surface.mjs?v=1',
   '/assets/simulated-sella-open-road-roof.mjs?v=1', '/assets/simulated-sella-open-road-roof.mjs?v=2', '/assets/simulated-sella-open-road-roof.mjs?v=3', '/assets/simulated-sella-open-road-roof.mjs?v=4',
-  '/assets/simulated-sella-ridge.mjs?v=1',
+
   '/assets/simulated-sella-landuse-material.mjs?v=1',
   '/assets/simulated-sella-landuse-source.mjs?v=1',
-  '/assets/simulated-sella-roadside-relief.mjs?v=1',
+
   '/assets/simulated-sella-roadside-source.mjs?v=1',
-  '/assets/simulated-sella-east-flank.mjs?v=1',
+
   '/assets/simulated-sella-east-flank-source.mjs?v=1',
   '/assets/simulated-sella-ortho-albedo.mjs?v=1',
   '/assets/simulated-sella-ortho-albedo-source.mjs?v=1',
@@ -760,9 +821,9 @@ const SHELL = [
   '/assets/simulated-sella-woodland-source.mjs?v=1',
   '/assets/simulated-asphalt-ripples.mjs?v=1',
   '/assets/simulated-asphalt-aggregate.mjs?v=1',
-  '/assets/stelvio-road-support.js?v=14',
-  '/assets/stelvio-road-support.js?v=15',
-  '/assets/stelvio-road-support.js?v=17',
+
+
+
   '/assets/outdoor-routing-model.mjs',
   '/assets/outdoor-route-overlap.mjs',
   '/assets/outdoor-routing-panel.mjs',
@@ -772,8 +833,8 @@ const SHELL = [
   '/assets/ventoux-route-stages.mjs', '/assets/world-mountain-window.mjs', '/assets/landscape-cafe-furniture.mjs',
   '/assets/simulated-route-catalogue.mjs?v=2',
   '/assets/simulated-routes.mjs?v=5',
-  '/assets/route-library.mjs?v=33',
-  '/assets/route-library-data.mjs?v=20',
+
+
   '/assets/time-trial-support.mjs?v=1',
   '/assets/route-library.css?v=14',
   '/assets/ride-weather-report.mjs',
@@ -794,7 +855,7 @@ const SHELL = [
   '/assets/strava-heat-canvas.mjs',
   '/assets/strava-saved-routes-client.mjs',
   '/assets/strava-saved-route-planner.mjs',
-  '/assets/route-library.mjs?v=13',
+
   '/assets/route-library.css?v=9',
   '/assets/world-road-materials.js?v=2',
 ];
@@ -806,9 +867,9 @@ const CORE_SHELL = [
   '/assets/ride-view-controls.mjs',
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=36', '/locales.json?v=43',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
-  '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=33', '/assets/route-library-data.mjs?v=20',
+  '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=34', '/assets/route-library-data.mjs?v=20',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
-  '/assets/prepared-route-catalogue.mjs?v=3', '/assets/route-catalogue-loader.mjs?v=1',
+  '/assets/prepared-route-catalogue.mjs?v=4', '/assets/route-catalogue-loader.mjs?v=15',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];
 self.addEventListener('install', event => {
@@ -842,7 +903,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=20', '/assets/route-catalogue-worker.mjs?v=14', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=33'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=20', '/assets/route-catalogue-worker.mjs?v=15', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=34'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));

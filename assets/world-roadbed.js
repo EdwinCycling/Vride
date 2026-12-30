@@ -14,7 +14,7 @@ export function makeRoadSamples(segments,heightAt,maxStep=4,opticalFrame=(s,r)=>
       // The measured plan remains intact. Terrain must follow the rendered
       // pavement elevation where a native road shares a level junction.
       const y=seg.surfaceElevation?.(m/seg.lengthMeters)??p.y;
-      out.push({x:p.x,y,z:p.z,tx:p.tx/n,tz:p.tz/n,kind:seg.kind,segmentId:seg.id,segmentProgressMeters:m});}
+      out.push({x:p.x,y,z:p.z,tx:p.tx/n,tz:p.tz/n,kind:seg.pineTrailTaper?"connector":seg.kind,segmentId:seg.id,segmentProgressMeters:m});}
     continue;
   }
   const pts=seg.mapPoints,cum=new Float64Array(pts.length);

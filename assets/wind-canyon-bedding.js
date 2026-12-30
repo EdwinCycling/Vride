@@ -1,4 +1,4 @@
-import {makeRoadIndex} from './world-roadbed.js?v=2';
+import {makeRoadIndex} from './world-roadbed.js?v=8';
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 // A broad gradual canyon floor, not a deep narrow trench under the asphalt.
 // This affects the procedural mesh ONLY; the measured route elevations, geometry,

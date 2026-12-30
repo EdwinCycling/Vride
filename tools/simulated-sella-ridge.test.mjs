@@ -34,8 +34,8 @@ test('d100 and explicit source protection maintain bounded ridge remesh',async()
 
 test('current high-detail Sella mount is exact and safely lazy-cached without changing other routes',async()=>{
  const [ride,sw,module]=await Promise.all(['../ride.html','../sw.js','../assets/simulated-sella-ridge.mjs'].map(x=>readFile(new URL(x,import.meta.url),'utf8')));
- assert.match(ride,/settings\.graphicsDetail>=75&&\['sim-sellaronda-forward','sim-sellaronda-reverse'\]\.includes\(SIM_ROUTE_ID\)\?await import\('\.\/assets\/simulated-sella-ridge\.mjs\?v=1'\)\.catch\(\(\)=>null\):null/);
+ assert.match(ride,/settings\.graphicsDetail>=75&&\['sim-sellaronda-forward','sim-sellaronda-reverse'\]\.includes\(SIM_ROUTE_ID\)\?await import\('\.\/assets\/simulated-sella-ridge\.mjs\?v=2'\)\.catch\(\(\)=>null\):null/);
  assert.match(ride,/if\(simulatedSellaRidge\)\{const y=simulatedSellaRidge\.heightAt\(x,z\);if\(y!==null\)return y;\}/);
- assert.ok(sw.includes('/assets/simulated-sella-ridge.mjs?v=1')&&sw.includes('/assets/simulated-connected-relative-terrain.mjs?v=1'));
+ assert.ok(sw.includes('/assets/simulated-sella-ridge.mjs?v=2')&&sw.includes('/assets/simulated-connected-relative-terrain.mjs?v=2'));
  assert.match(module,/\.\/simulated-sella-ridge-source\.mjs\?v=1/);
 });

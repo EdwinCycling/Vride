@@ -1,5 +1,5 @@
 import {FRANCE_BENCHMARK_CANOPY as source} from './simulated-france-benchmark-canopy-source.mjs?v=1';
-import {franceForestOutsideCut} from './simulated-france-forest.mjs?v=4';
+import {franceForestOutsideCut} from './simulated-france-forest.mjs?v=5';
 const O=source.originEPSG2154,CELL=16;
 // Current approved shared broadleaf proxy envelopes; placement calibration only.
 // This table must be rechecked if Codex changes the model envelope.
