@@ -72,7 +72,7 @@ test('training timelines and ride comparison dependencies are cached',()=>{
 
 test('route contact and scenery corrections are cached',()=>{
  const root=path.resolve(__dirname,'..'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
- for(const asset of ['ride-surface.js?v=30','route-scenery-clearance.js?v=2','stelvio-guardrail.mjs?v=1','stelvio-shoulder-terrain.mjs?v=1','stelvio-limestone.mjs?v=1','world-terrain-smoothing.mjs?v=1','alpine-woodland.mjs?v=1']){
+ for(const asset of ['ride-surface.js?v=31','route-scenery-clearance.js?v=2','stelvio-guardrail.mjs?v=1','stelvio-shoulder-terrain.mjs?v=1','stelvio-limestone.mjs?v=1','world-terrain-smoothing.mjs?v=1','alpine-woodland.mjs?v=1']){
   assert.ok(sw.includes('/assets/'+asset),asset);
   assert.ok(fs.existsSync(path.join(root,'assets',asset.split('?')[0])),asset);
  }

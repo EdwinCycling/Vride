@@ -1,5 +1,5 @@
-import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs?v=1';
-import {createPlacementStream} from './placement-stream.mjs?v=1';
+import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs?v=2';
+import {createPlacementStream} from './placement-stream.mjs?v=2';
 import {raceEvents} from './placement-context.mjs';
 import {placementConfigIdentity} from './placement-engine.mjs';
 

@@ -1,6 +1,6 @@
-const CACHE = 'icsa-shell-v525';
+const CACHE = 'icsa-shell-v526';
 const SHELL = [
-  '/assets/landscape-objects/placement-runtime.mjs?v=2', '/assets/landscape-objects/herriot/manifest.json',
+  '/assets/landscape-objects/placement-runtime.mjs?v=3', '/assets/landscape-objects/placement-coordinator.mjs?v=2', '/assets/landscape-objects/scene-placement-probe.mjs?v=2', '/assets/landscape-objects/placement-stream.mjs?v=2', '/assets/landscape-objects/race-placement-planner.mjs?v=2', '/assets/landscape-objects/herriot/manifest.json',
   '/assets/landscape-objects/herriot/index.mjs', '/assets/landscape-objects/herriot/placement.mjs',
   '/assets/herriot-terrain-demand.mjs', '/assets/james-herriot-pads.mjs', '/assets/landscape-objects/herriot-placement.mjs', '/assets/james-herriot-world.mjs', '/assets/james-herriot-terrain.mjs', '/assets/james-herriot-itineraries.mjs', '/assets/james-herriot-water.mjs',
   '/assets/windy-bay-mode.mjs?v=1','/assets/windy-bay-authored-owner.mjs?v=1','/assets/windy-bay-graph-provider.mjs?v=3','/assets/windy-bay-public-runtime.mjs?v=3','/assets/windy-bay-ride-surface.mjs?v=3','/assets/windy-bay-source-transaction.mjs?v=1',
@@ -22,7 +22,7 @@ const SHELL = [
   '/assets/pine-trailhead-roundabout.mjs?v=2',
   '/assets/prepared-route-catalogue.mjs?v=5',
   '/assets/ride-climb-records.js?v=19',
-  '/assets/ride-surface.js?v=30',
+  '/assets/ride-surface.js?v=31',
   '/assets/route-catalogue-loader.mjs?v=16',
   '/assets/route-catalogue-worker.mjs?v=16',
   '/assets/route-library.mjs?v=35',
@@ -646,7 +646,7 @@ const SHELL = [
   '/assets/sahara-compacted-sand-diff_1k.jpg?v=1',
   '/assets/dry-regional-scenery.js?v=2',
   '/assets/dry-date-palm.js?v=1',
-  '/assets/world-road-materials.js?v=5',
+  '/assets/world-road-materials.js?v=6',
   '/assets/world-asphalt-moisture.mjs?v=2',
 
 
@@ -860,7 +860,7 @@ const SHELL = [
   '/assets/strava-saved-route-planner.mjs',
 
   '/assets/route-library.css?v=9',
-  '/assets/world-road-materials.js?v=5',
+  '/assets/world-road-materials.js?v=6',
 ];
 
 // Install the app shell promptly. Route geometry and other large assets are cached as used.
