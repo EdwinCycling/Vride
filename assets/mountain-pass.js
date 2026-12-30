@@ -1,6 +1,6 @@
 import {loadSpectators,fansReady,makeSpectator} from './spectator-studio.mjs?v=2';
-import {planPassFurniture,layoutFrame,standalonePassGraph,vergeClearance} from './mountain-pass-plan.js';
-import {createPassWorkshop} from './mountain-pass-art.js';
+import {planPassFurniture,layoutFrame,standalonePassGraph,vergeClearance} from './mountain-pass-plan.js?v=2';
+import {createPassWorkshop} from './mountain-pass-art.js?v=2';
 import {humanLodPolicy,selectNearbyHumans} from './roadside-human-lod.mjs?v=3';
 export function passDetail(n){
   const level=Math.min(100,Math.max(0,Number(n)||0));

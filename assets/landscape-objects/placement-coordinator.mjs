@@ -1,6 +1,6 @@
 import {ObjectIndex,stableHash,placementIdentity} from './placement-engine.mjs';
 import {createScenePlacementProbe} from './scene-placement-probe.mjs?v=2';
-import {planRacePlacement} from './race-placement-planner.mjs?v=2';
+import {planRacePlacement} from './race-placement-planner.mjs?v=3';
 import {VillagePlacement} from './village-placement.mjs';
 import {RouteLifePlacement} from './route-life-placement.mjs';
 import {sourceSampler,physicalSight,villageCandidates,lifeCandidates} from './placement-context.mjs';

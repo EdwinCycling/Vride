@@ -2,7 +2,7 @@ import {loadSpectators,fansReady,makeSpectator,spectatorProfile,spectatorIndex} 
 import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=9';
 import { HUMAN_MODEL_KEYS,humanLodPolicy,selectNearbyHumans } from './roadside-human-lod.mjs?v=3';
 import { createWildlifeStudio } from './wildlife-studio.mjs?v=2';
-import {isHistoricHerriotEdge} from './landscape-objects/placement-era.mjs';
+import {isHistoricHerriotEdge} from './landscape-objects/placement-era.mjs?v=1';
 import { createSheepVisualKit, packed } from './sheep-visual-kit.mjs?v=2';
 import { crossingCandidates, validateWildlifeCrossing, wildlifeCrossingPose, wildlifeFlyoverPose, WILDLIFE_CROSSING, WILDLIFE_FLYOVER_SECONDS } from './ride-wildlife-crossing.js?v=2';
 import {isSwiftUrban,swiftStreetSection,swiftWalkOpen,swiftPedestrianHeight} from './swift-street-layout.mjs?v=1';

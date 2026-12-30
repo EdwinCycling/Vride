@@ -1,5 +1,5 @@
 // Original paintwork for the vRide Mountain Series. No image/font requests for wayfinding.
-import {PASS_CLEARANCE,worldCorner} from './mountain-pass-plan.js';
+import {PASS_CLEARANCE,worldCorner} from './mountain-pass-plan.js?v=2';
 const ink='#152e35', paper='#f5ecd7', orange='#d9572a', gold='#ffc060', blue='#16687a';
 const words={
   nl:{climb:'BEKLIMMING',descent:'AFDALING',approach:'NAAR DE TOP',height:'HOOGTE',summit:'BERGTOP',toGo:'TOT DE TOP',avg:'GEM.',pass:'BERGPAS',virtual:'VIRTUELE HOOGTE',gain:'HOOGTEMETERS'},

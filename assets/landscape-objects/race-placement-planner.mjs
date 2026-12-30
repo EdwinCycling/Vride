@@ -1,6 +1,6 @@
 import {localPoint,measurePlacement,placeMeasured,placementSeed,supportPlane} from './placement-engine.mjs';
 import {raceMarkers} from './race-placement.mjs';
-import {isHistoricHerriotEdge} from './placement-era.mjs';
+import {isHistoricHerriotEdge} from './placement-era.mjs?v=1';
 
 const specs={
   distanceBoard:{width:1.15,depth:.8,height:2.22},

@@ -2237,7 +2237,7 @@ import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './asset
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife,worldWildlifeRegion,REGIONAL_WILDLIFE } from './assets/ride-roadside-life.js?v=24';
+import { createRoadsideLife,worldWildlifeRegion,REGIONAL_WILDLIFE } from './assets/ride-roadside-life.js?v=25';
 import { sampleFeedEdge,createFeedPavementGuard,makeFeedVergeHeightSampler } from './assets/feed-edge.mjs?v=4';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
@@ -2354,7 +2354,7 @@ import { getPienzaClimbs, getConnectorClimbs, createClimbTracker, rankPersonalCl
 import { mountClimbEventHud } from './assets/climb-event-ui.js?v=5';
 import { summarizeClimbTelemetry, resolveClimbResultMetrics, routeMapZoom, routeMapScale, climbHeightGained } from './assets/climb-telemetry.mjs?v=3';
 import { riderHeading, approachHeading, createMapProjection, buildRideMapModel, mapOverviewRadius, drawRideMap, drawMapPacers } from './assets/ride-map-renderer.mjs?v=1';
-import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGroundSampler } from './assets/mountain-pass.js?v=2';
+import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGroundSampler } from './assets/mountain-pass.js?v=3';
 import { mountRaceHud } from './assets/race-hud.js?v=3';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=2';
 import { mountRideControlCenter, normalizePacerPercent, scaledPacerWatts } from './assets/ride-control-center.mjs?v=2';
@@ -16250,7 +16250,7 @@ function placementRouteConfig(api){
 function updatePlacements(){
   if(!window.icsaActivity&&!placementQa){placementRuntime?.update(null,0,0,0,0,null);return;}
   if(!placementRuntime){
-    if(!placementLoading)placementLoading=Promise.all([import('./assets/landscape-objects/placement-runtime.mjs?v=3'),
+    if(!placementLoading)placementLoading=Promise.all([import('./assets/landscape-objects/placement-runtime.mjs?v=4'),
       import('./assets/landscape-objects/placement-context.mjs')]).then(([api,context])=>{
       if(!WORLD_ROUTE){const rows=RIBBON_LOOP?[...P,P[0]]:P;
         placementIndex=makeRoadIndex(rows.map((p,i)=>{const s=i===N?LEN:SIM_ROUTE?simulatedRenderStations.stationAtRow(Math.min(i,N-1)):LEN*i/Math.max(1,N-1);return {x:p.x,y:p.y,z:p.z,segmentId:'local',segmentProgressMeters:/reverse/.test(SIM_ROUTE_ID||'')?LEN-s:s};}));}

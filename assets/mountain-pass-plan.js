@@ -1,4 +1,4 @@
-import {isHistoricHerriotEdge} from './landscape-objects/placement-era.mjs';
+import {isHistoricHerriotEdge} from './landscape-objects/placement-era.mjs?v=1';
 // Event decorations only: these stations reference existing timing data; they never advance a route.
 const num=Number.isFinite, clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const PASS_CLEARANCE=Object.freeze({headroom:4.85,postBeyondEdge:2.05,boardWidth:2.36,boardHeight:1.55});
