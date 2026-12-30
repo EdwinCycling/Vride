@@ -60,3 +60,13 @@ export function migratePineTrailheadCircuit(graph,definition,{allowOpen=false}={
  for(let i=0;i<occ.length;i++){const a=occ[i],b=occ[i+1];output.push(a.token);if(a.to!==NODE)continue;const inbound=armFor(plan,a.id,a.reversed,true);output.push(...enter(inbound));if(b){const outbound=armFor(plan,b.id,b.reversed,false);output.push(...ring(plan,inbound.entryId,outbound.exitId),...exit(outbound));}else if(!allowOpen&&definition.start===NODE){const outbound=armFor(plan,first.id,first.reversed,false);output.push(...ring(plan,inbound.entryId,outbound.exitId));}}
  const revision=[definition.courseRevision,PINE_TRAILHEAD_REVISION].filter(Boolean).join('+');return {...definition,start,edges:output,pineTrailheadMigrated:true,pineSourceStart:definition.start,pineSourceEdges:src,courseRevision:revision,recordKey:definition.id+'@'+revision};
 }
+// A local QA start is mapped to a real outward exit, never against entry traffic.
+export function pineTrailheadFreeStart(graph,startId,direction='forward'){
+ const p=graph.pineTrailheadRoundabout;if(!p)return {startId,direction};
+ if(startId===NODE||startId===p.freeStart)return {startId:p.arms[direction==='reverse'?'mtb-finish':'mtb-start'].exitId,direction:'forward'};
+ return {startId,direction:startId?.startsWith('pine-rb-')?'forward':direction};
+}
+export function suppressPineTrailheadGeneric(segment,station){
+ if(!segment)return false;if(segment.pineRoundaboutPhysical)return true;
+ const s=segment.pineTrailheadSource;return !!(s&&(s.anchors.start&&station<22||s.anchors.end&&segment.lengthMeters-station<22));
+}
