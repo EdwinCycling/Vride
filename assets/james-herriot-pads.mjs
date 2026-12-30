@@ -12,7 +12,7 @@ export const HERRIOT_PADS=Object.freeze([
  {anchor:'swale-farm',x:-16645.54405,z:-13196.63883,y:273.19921,yaw:2.779987,width:30,depth:28,feather:30,roundBlend:true,walkMeters:60,access:{x:-16626.793899,z:-13246.211321,y:281.057826},station:135,group:'swale-farm'},
  {anchor:'wensley-farm',x:-16127.155988,z:-15730.669845,y:259.543,yaw:-.176920,width:30,depth:28,feather:25,roundBlend:true,walkMeters:60,access:{x:-16136.459943,z:-15678.492867,y:257.692988},station:165,group:'wensley-farm'},
  {anchor:'tan-inn',x:-17511.13112,z:-14935.03936,y:289.23623,yaw:-2.037,width:22,depth:20,feather:30,roundBlend:true,access:{x:-17526.316900,z:-14942.680836,y:290.105716},station:1140,group:'tan-inn'},
- ...HERRIOT_SECONDARY_PILOT.filter(p=>p.role==='building')
+ ...HERRIOT_SECONDARY_PILOT.filter(p=>p.role==='building'||p.role==='decor')
 ]);
 // Keep the full foundation level even across the fine terrain's boundary triangles.
 const foundationMargin=4,padFrames=new WeakMap(),pavingGroups=new WeakMap();
@@ -129,7 +129,9 @@ export function herriotPavingInfluence(x,z,pads=HERRIOT_PADS){
   let value=pads.some(p=>p.group==='darrowby')?(herriotFrontageAt(x,z)?.weight??0):0,list=pavingGroups.get(pads);
   // Narrow individual Askrigg door approaches: stop outside the existing
   // asphalt edge, and do not invent a connected pedestrian or riding road.
-  for(const p of pads){if(p.group!=='askrigg'||!p.access)continue;const a=frameFor(p).access;if(!a||Math.abs(x-p.x)>a.bx||Math.abs(z-p.z)>a.bz)continue;
+  for(const p of pads){if(p.group!=='askrigg')continue;
+    if(p.role==='decor'){const {c,s}=frameFor(p),dx=x-p.x,dz=z-p.z,u=c*dx-s*dz,v=s*dx+c*dz,d=Math.hypot(Math.max(0,Math.abs(u)-p.width/2),Math.max(0,Math.abs(v)-p.depth/2));value=Math.max(value,1-smoothFrontage(0,.7,d));continue;}
+    if(!p.access)continue;const a=frameFor(p).access;if(!a||Math.abs(x-p.x)>a.bx||Math.abs(z-p.z)>a.bz)continue;
     const u=((x-p.x)*a.dz-(z-p.z)*a.dx)/a.length,v=((x-p.x)*a.dx+(z-p.z)*a.dz)/a.length;
     const d=Math.hypot(u,Math.max(0,p.depth/2-.2-v,v-(a.length-1.2)));value=Math.max(value,1-smoothFrontage(.7,1.15,d));
   }

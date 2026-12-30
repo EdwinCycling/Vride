@@ -191,7 +191,7 @@ test('Askrigg core and Wensley field sites use canonical stations and stable exi
  assert.equal(byName.get('askrigg-houses').alternatives[0].station,64);
  assert.equal(byName.get('askrigg-shop').alternatives[0].station,105);
  const env=environment(),q=planHerriotLandscape(sites,physical,manifest,env,'summer'),ids=new Set(q.items.map(i=>i.objectId));
- for(const a of core)assert.ok(ids.has(JSON.stringify(['herriot-askrigg-road',a])),a+' not approved');
+ for(const a of [...core,'askrigg-shop-produce','askrigg-baker-chat'])assert.ok(ids.has(JSON.stringify(['herriot-askrigg-road',a])),a+' not approved');
  for(const a of ['wensley-field-barn','wensley-pony','wensley-meadow'])assert.ok(ids.has(JSON.stringify(['herriot-wensleydale',a])),a+' not approved');
  const r=planHerriotLandscape([...sites].reverse(),[...physical].reverse(),manifest,environment(),'summer');assert.deepEqual(q.items.map(i=>[i.objectId,i.variant]),r.items.map(i=>[i.objectId,i.variant]));
  assert.ok(q.items.some(i=>i.objectId.includes('tan-inn')));
@@ -208,7 +208,7 @@ test('Askrigg and Wensley new foundations meet the actual fine triangles at both
   const selected=sites.filter(s=>s.segment===c.edge&&(names.has(s.anchor)||s.anchor==='wensley-farm'));
   const q=planHerriotLandscape(selected,physical,manifest,env,'summer'),rejected=q.decisions.filter(d=>!d.ok),seen=new Set(q.items.map(i=>JSON.parse(i.objectId)[1]));
   console.log('secondary fine',c.group,step,q.items.length,rejected.map(d=>[d.key,d.reason]),mesh.audit);
-  for(const p of HERRIOT_SECONDARY_PILOT.filter(p=>p.group===c.group&&p.role==='building'))assert.ok(seen.has(p.anchor),p.anchor+' '+JSON.stringify(rejected));
+  for(const p of HERRIOT_SECONDARY_PILOT.filter(p=>p.group===c.group&&(p.role==='building'||p.role==='decor')))assert.ok(seen.has(p.anchor),p.anchor+' '+JSON.stringify(rejected));
   if(c.group==='wensley-farm')assert.ok(seen.has('wensley-farm'),'original farm lost');
   for(const item of q.items){if(item.kind==='herriot-wall')continue;const a=manifest.assets.find(a=>a.id===item.assetId),cx=(a.min[0]+a.max[0])/2,cz=(a.min[2]+a.max[2])/2;for(const dx of [-a.size[0]/2,0,a.size[0]/2])for(const dz of [-a.size[2]/2,0,a.size[2]/2]){const p=localPoint(item,cx+dx,cz+dz);assert.ok(env.roadDistance(p.x,p.z)>1.5,item.objectId+' road');if(a.category==='building'||a.category==='scene')assert.ok(Math.abs(ground(p.x,p.z)-item.y)<.31,item.objectId+' terrain');}}
   const reserved=env.index.items.filter(i=>i.kind==='herriot');for(let i=0;i<reserved.length;i++)for(let j=i+1;j<reserved.length;j++)assert.equal(overlaps(reserved[i],reserved[j],.19),false,'model overlap');

@@ -18,4 +18,7 @@ export const HERRIOT_SECONDARY_PILOT=Object.freeze([
  {"segment":"herriot-askrigg-road","anchor":"askrigg-exit-wall-west","station":148,"side":-1,"offset":7.2,"asset":"wallLow","habitat":"village","role":"wall","variant":0,"x":-15498.0599466,"z":-14842.689889,"yaw":-0.8475033,"group":"askrigg","length":18},
  {"segment":"herriot-askrigg-road","anchor":"askrigg-exit-wall-east","station":151,"side":1,"offset":7.2,"asset":"wallLow","habitat":"village","role":"wall","variant":0,"x":-15506.8831382,"z":-14830.9210547,"yaw":2.2916712,"group":"askrigg","length":20},
  {"segment":"herriot-wensleydale","anchor":"wensley-approach-wall","station":68,"side":-1,"offset":8.5,"asset":"wallLow","habitat":"farm","role":"wall","variant":0,"x":-16231.7925644,"z":-15698.8100904,"yaw":-0.108133,"group":"wensley-farm","length":17}
+,
+ {"segment":"herriot-askrigg-road","anchor":"askrigg-shop-produce","station":105,"side":1,"offset":7.5,"asset":"produce","habitat":"village","role":"decor","variant":1,"x":-15537.8063373,"z":-14864.7973716,"y":309.1289162,"yaw":2.309844,"width":5.754,"depth":4.321,"margin":0.5,"feather":2.5,"group":"askrigg","walkMeters":0,"roundBlend":true},
+ {"segment":"herriot-askrigg-road","anchor":"askrigg-baker-chat","station":91,"side":-1,"offset":7.5,"asset":"conversation","habitat":"village","role":"decor","variant":2,"x":-15536.1302957,"z":-14885.2437121,"y":309.6850943,"yaw":-0.8339947,"width":3.852,"depth":2.827,"margin":0.5,"feather":2.5,"group":"askrigg","walkMeters":0,"roundBlend":true}
 ]);
