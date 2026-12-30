@@ -134,6 +134,7 @@ test('updated Ventoux executable modules bypass old cache while large terrain ti
  assert.equal((await request('/assets/ventoux-runtime/ride-scene.mjs')).tag,'new');
  assert.equal((await request('/assets/ventoux-runtime/compiled/tiles/0885_6342.u16')).tag,'old');
  assert.equal((await request('/assets/landscape-objects/context-woodland-lod.mjs')).tag,'new');
+ assert.equal((await request('/assets/landscape-objects/native-fallback-culling.mjs')).tag,'new');
  assert.equal((await request('/version.js')).tag,'new');
- assert.equal(calls.length,4);
+ assert.equal(calls.length,5);
 });
