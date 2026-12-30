@@ -172,7 +172,7 @@ export function herriotPavingInfluence(x,z,pads=HERRIOT_PADS){
   }
 
   // Private visual estate approach. Never route or paint the real carriageway.
-  for(const p of pads){if(p.group!=='upper-manor'||!p.access)continue;const a=frameFor(p).access;if(!a||Math.abs(x-p.x)>a.bx||Math.abs(z-p.z)>a.bz)continue;
+  for(const p of pads){if(!['upper-manor','market-farmyard'].includes(p.group)||!p.access)continue;const a=frameFor(p).access;if(!a||Math.abs(x-p.x)>a.bx||Math.abs(z-p.z)>a.bz)continue;
     const u=((x-p.x)*a.dz-(z-p.z)*a.dx)/a.length,v=((x-p.x)*a.dx+(z-p.z)*a.dz)/a.length;
     const edgeDistance=Math.hypot(u,Math.max(0,p.depth/2-.2-v,v-(a.length-2.4)));
     value=Math.max(value,1-smoothFrontage(1.35,1.7,edgeDistance));
