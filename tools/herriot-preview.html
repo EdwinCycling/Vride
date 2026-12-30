@@ -1,0 +1,191 @@
+<!doctype html><meta charset="utf-8"><base href="../"><link rel="icon" href="data:,"><title>vRide • Yorkshire 1940</title><style>body{margin:0;background:#191e19}canvas{display:block;width:100%}</style>
+<script type="importmap">{"imports":{"three":"./assets/vendor/three/0.160.0/build/three.module.js","three/addons/":"./assets/vendor/three/0.160.0/examples/jsm/"}}</script>
+<script type=module>
+import * as T from 'three';
+import {createHerriot,ids} from './assets/landscape-objects/herriot/index.mjs';
+import {random} from './assets/landscape-objects/herriot/workshop.mjs';
+import {audit,cost} from './tools/herriot-audit.mjs';
+const params=new URLSearchParams(location.search),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setSize(1600,900,false);document.body.appendChild(r.domElement);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+const kit=createHerriot(),cam=new T.PerspectiveCamera(54,16/9,.08,780);
+const sun=new T.DirectionalLight(0xffefd2,2.10);sun.castShadow=true;sun.position.set(-44,43,35);
+Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:154});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00016;sun.shadow.normalBias=.018;
+let scene,actors,owned=[];
+function reset(){
+ for(const o of owned){o.geometry.dispose();o.material.dispose()}
+ owned=[];scene=new T.Scene();actors=[];scene.add(new T.HemisphereLight(0xfffaff,0xb7af94,1.32),sun);
+ scene.fog=new T.FogExp2(0xd0d5c9,.0059);scene.background=new T.Color(0xcfd6cf);
+}
+function mesh(g,m){const o=new T.Mesh(g,m);o.receiveShadow=true;scene.add(o);owned.push(o);return o}
+const rnd=random(44),bytes=new Uint8Array(256*256*4);
+for(let j=0;j<bytes.length;j+=4){bytes.fill(143+rnd()*112,j,j+3);bytes[j+3]=255}
+const speckle=new T.DataTexture(bytes,256,256);speckle.wrapS=speckle.wrapT=T.RepeatWrapping;speckle.magFilter=T.LinearFilter;speckle.minFilter=T.LinearMipMapLinearFilter;speckle.generateMipmaps=true;speckle.needsUpdate=true;
+function terrain(view){
+ const sky=mesh(new T.SphereGeometry(555,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:`
+ varying vec3 d;
+ void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+ `,fragmentShader:`varying vec3 d;
+ float h(vec2 p){return fract(sin(dot(mod(p,100.),vec2(34.15,71.67)))*27847.13);}
+ float noise(vec2 p){vec2 u=fract(p);u=u*u*(3.-2.*u);vec2 i=floor(p);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+1.),u.x),u.y);}
+ void main(){
+ vec3 n=normalize(d);vec2 p=n.xz/(max(n.y,0.)+.06)*2.;float a=0.,w=.54;
+ for(int k=0;k<6;k++){a+=w*noise(p);w*=.52;p=p*2.14+3.;}
+ vec3 blue=mix(vec3(.74,.808,.8),vec3(.13,.34,.57),smoothstep(0.,.61,n.y));
+ gl_FragColor=vec4(mix(blue,vec3(.91,.905,.846)-.22*a,smoothstep(.35,.68,a)*.88),1.);
+ #include <colorspace_fragment>
+ }`}));
+ sky.receiveShadow=false;
+ const moor=['pass','inn'].includes(view),town=['market','pub'].includes(view),river=view==='bridge';
+ const grass=town?0x978c76:moor?0x978244:0x829342;
+ function ground(x,z){
+   const f=Math.max(0,Math.hypot(x*.94,z)-36);
+   const dale=Math.min(1,f/94)*(22+10*Math.cos(x*.033+z*.037)+8*Math.sin(.041*z-x*.022)+7*Math.cos(x*.072)+2*Math.sin(z*.12+x*.086));
+   return -.041+dale*(moor?1.31:1)-(river?Math.min(3.9,Math.max(0,(10.6-Math.abs(x))*1.76)):0);
+ }
+ function sheet(n,m,point){
+   const g=new T.PlaneGeometry(1,1,n,m),a=g.attributes.position,c=[];
+   for(let j=0;j<a.count;j++){
+     const [x,y,z,col]=point(j%(n+1)/n,Math.floor(j/(n+1))/m);
+     a.setXYZ(j,x,y,z);col.toArray(c,c.length);g.attributes.uv.setXY(j,x/6,z/6);
+   }
+   g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();
+   return mesh(g,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,map:speckle,roughness:.96}));
+ }
+ sheet(240,240,(u,v)=>{
+   const x=(u-.5)*600,z=(v-.5)*600,y=ground(x,z);
+   const patch=1+.09*Math.sin(x*1.1+z*.55)+.12*Math.cos(x*.159-z*.092)+.055*Math.cos(z*.39)+.14*Math.sin(Math.floor((x+z*.4)/21)*12+Math.floor(z/21)*4);
+   const c=new T.Color(y>4?(moor?0x837040:0x788441):grass).multiplyScalar(patch);
+   return [x,y,z,c];
+ });
+ if(!river){
+   const offset=z=>town?(view==='market'?12:10):view==='farm'?13:0;
+   sheet(14,330,(u,v)=>{
+     const l=v*200-35,trans=town||view==='farm';
+     const lateral=(u-.5)*(town?6.6:4.39)+.06*Math.sin(l*2.2+u)+(!trans&&l<0?Math.sin(l*.113)*Math.min(8,-l*.66):0);
+     const x=trans?l:lateral,z=trans?offset(l)+lateral:l;
+     return [x,ground(x,z)+.072,z,new T.Color(town?0x978c7a:0x756e60).multiplyScalar(.92+.094*Math.sin(u*19))];
+   });
+ }
+ return ground;
+}
+async function put(name,x,z,yaw=0,variant=0,y=0,lod='near',mode='rest'){
+ const obj=await kit.make(name,{variant,season:params.get('season')||'summer',seed:x+'-'+z,lod});
+ obj.position.set(x,y,z);obj.rotation.y=yaw;obj.userData.update(2,0,mode);scene.add(obj);actors.push([obj,mode]);return obj;
+}
+async function stage(view){
+ reset();const ground=terrain(view),rng=random(view),P=Math.PI/2;
+ const look=(x,z,tx,y,tz,base=0)=>{cam.position.set(x,1.61+base,z);cam.lookAt(tx,y,tz)};
+ const tree=(x,z,i=0)=>put(['oak','beech','ash','birch'][i%4],x,z,x,i%4,ground(x,z));
+ function wall(a,b,high=false){
+   const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.5),points=[];
+   for(let j=0;j<=n;j++){
+     const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n;
+     points.push([x,ground(x,z),z]);
+   }
+   const o=kit.wall(points,{seed:a.toString(),high});scene.add(o);
+ }
+ if(view==='market'){
+   await put('square',0,0);await put('seven',5.49,10.91,P,1);
+   await put('cottage',17.96,1.44,-.35,1);await put('corner',-18.37,1.22,.25,2);
+   await put('lamp',-16.93,11.44);await put('roadster',-11.49,4.52,1.25);
+   for(let j=0;j<6;j++)if(j!==2&&j!==1)await tree((j-2.5)*7,-8.14,j);
+   look(-12.07,18.08,-1.68,3.05,1.56);
+ }else if(view==='pub'){
+   await put('pub',-6.97,0);await put('surgery',7.99,-.48,0,1);
+   await put('eight',3.24,9.49,-P,2);await put('lamp',-.72,6.43);
+   await put('postbox',-13.09,5.77);await put('roadster',-11.45,4.69,P);
+   for(const x of [-16,13,-4,9])await tree(x,x===13?2:-8,Math.abs(x)%4);
+   look(-4.84,19.34,-.81,3.09,0);
+ }else if(view==='farm'){
+   await put('yard',0,0);for(let j=-1;j<2;j++)for(let k=0;k<2;k++)await put('setts',j*6,.4+6*k,0,0,-.013);await put('sheep',-4.38,1.27,.32);await put('lamb',-3.34,1.02,-.24);
+   for(const x of [-9,7,14,-16])await tree(x,-9.41,Math.abs(x)%4);
+   look(-.9,9.42,.84,1.82,.38);
+ }else if(view==='bridge'){
+   await put('bridgeRiver',0,0);await put('roadster',-3.3,1.96,P);
+   for(const sign of [-1,1]){
+     wall([sign*10.41,2.55],[sign*23,2.55]);
+     for(let j=0;j<7;j++)await put('riverbank',sign*8.46,4+j*4,sign*P,j%4,-3.92);
+     await tree(sign*13,-5,1);await tree(sign*16,6,2);
+   }
+   const g=new T.PlaneGeometry(18.14,104,75,225);g.rotateX(-P);
+   const stream=mesh(g,new T.MeshStandardMaterial({color:0x497575,roughness:.36,metalness:.12,map:speckle}));stream.position.y=-3.51;for(let j=0;j<g.attributes.uv.count;j++)g.attributes.uv.setXY(j,g.attributes.uv.getX(j)*5,g.attributes.uv.getY(j)*14);
+   stream.userData.update=t=>{
+     const a=g.attributes.position;
+     for(let j=0;j<a.count;j++)a.setY(j,.039*Math.sin(a.getZ(j)*4.3+t*2+a.getX(j)*5.29)+.046*Math.sin(a.getX(j)*2.8-a.getZ(j)*3.1+t*.9));
+     g.computeVertexNormals();a.needsUpdate=true;
+   };stream.userData.update(1);actors.push([stream,'rest']);
+   await put('fieldBarn',17,-9,-.6);
+   look(-11.63,16.3,-.81,-.81,0);
+ }else{
+   const moor=view==='pass'||view==='inn',meadow=view==='meadow';
+   if(!moor){
+     wall([-3.31,17],[-3.31,0]);wall([3.56,20],[3.56,-1]);
+     wall([3.56,-1],[32,-1]);wall([-3.31,0],[-34,0]);wall([-17,-23],[-17,-.1]);
+     await put('fieldBarn',-11.49,2.6,.59,1);await put('barn',21,-8,-.4,2);
+     await tree(-18,5,0);await tree(18,-12,1);
+     if(meadow){
+       await put('flock',9,7,-.31,1,0,'near','graze');
+       for(let j=0;j<44;j++)await put('meadow',3.9+rng()*14,.47+rng()*15,rng(),j%4,-.014);
+       look(2.17,12.34,9.32,1.10,5.6);
+     }else{
+       for(let j=0;j<17;j++)await put(j%4?'sheep':'swaledale',5+rng()*19,1+rng()*14,rng()*5,j%4,0,'near','graze');
+       look(-1.24,17.3,-4.21,1.43,-.69);
+     }
+   }else if(view==='pass'){
+     for(let j=0;j<6;j++)await put('cliff',-9.11-j*.77,15-j*9,P,j%4);
+     for(let j=0;j<9;j++)await put('pavement',6+j%2*4.75,16-j*3.9,.12,j%4);
+     wall([3.07,6],[3.07,-1]);look(.11,13.43,1.1,1.8,-10);
+   }else{
+     await put('isolatedInn',-14.68,0,P,2);
+     await put('van',-8.47,2,.48,1);
+     wall([-5.61,8.91],[-5.61,27]);look(-.55,13.43,-11.44,2.33,1.89);
+   }
+   for(let j=0;j<64;j++){
+     const x=(j%2?1:-1)*(3.45+rng()*2.51),z=rng()*35-12;
+     if(z<0||view==='inn'&&x<0&&z<8)continue;
+     if(j%6===0&&moor)continue;
+     await put(moor?'heather':'grass',x,z,0,j%4,-.03);
+   }
+ }
+}
+
+async function model(id,view){
+ reset();scene.background=new T.Color(0xe4e1d8);scene.fog=null;
+ const ob=await put(id,0,0),b=new T.Box3().setFromObject(ob,true),center=b.getCenter(new T.Vector3()),sz=b.getSize(new T.Vector3());
+ const dir=new T.Vector3(view==='front'?0:.54,.31,view==='back'?-1:1).normalize();
+ cam.position.copy(center).addScaledVector(dir,Math.max(sz.y*1.27,sz.x*.72,sz.z*.95)+sz.z*.33);cam.lookAt(center);
+}
+async function ready(){
+ await Promise.all([...new Set(actors.flatMap(([obj])=>{
+   const a=[];obj.traverse(o=>{if(o.material?.map?.image?.decode)a.push(o.material.map.image)});return a;
+ }))].map(img=>img.decode()));
+}
+async function sheet(){
+ const canvas=document.createElement('canvas');canvas.width=2200;canvas.height=148+Math.ceil(ids.length/8)*201;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#efece3';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle='#173f34';ctx.fillRect(0,0,2200,115);ctx.fillStyle='#fff3d3';ctx.font='bold 53px Georgia';
+ ctx.fillText('Yorkshire Dales   /   1940',39,74);ctx.font='26px Arial';ctx.fillText('vRide    •    '+ids.length+' MODELS & ASSEMBLIES',1636,73);
+ r.setSize(266,150,false);r.shadowMap.enabled=false;
+ for(const [j,id] of ids.entries()){
+   await model(id,'angle');r.render(scene,cam);
+   const x=j%8*274+9,y=Math.floor(j/8)*201+133;
+   ctx.drawImage(r.domElement,x,y);ctx.fillStyle='#24342b';ctx.font='bold 20px Arial';ctx.fillText(id,x+7,y+176);
+ }
+ r.domElement.remove();document.body.appendChild(canvas);
+ return ids.length;
+}
+async function show(n){
+ if(n==='sheet')return sheet();
+ if(n.startsWith('model-'))await model(n.slice(6),params.get('angle'));else await stage(n);
+ await ready();r.render(scene,cam);
+ return [r.info.render.calls,r.info.render.triangles];
+}
+window.show=show;window.audit=audit;
+if(!params.has('manual')){
+ const n=params.get('view')||'market';await show(n);
+ if(n!=='sheet')r.setAnimationLoop(ms=>{
+   for(const [o,mode] of actors)o.userData.update(ms*.001,0,mode);
+   r.render(scene,cam);
+ });
+}
+</script>
