@@ -3,6 +3,8 @@ import {localPoint,measurePlacement,placementIdentity,stableHash} from './placem
 import {sourceSampler,physicalSight} from './placement-context.mjs';
 import {HERRIOT_PADS} from '../james-herriot-pads.mjs';
 import {DARROWBY_PILOT} from '../james-herriot-darrowby-plan.mjs';
+import {HERRIOT_SECONDARY_PILOT} from '../james-herriot-secondary-plan.mjs';
+const SECONDARY_ANCHORS=new Set(HERRIOT_SECONDARY_PILOT.map(p=>p.anchor));
 
 // Anchors are measured in the original physical edge direction. Each site has
 // a small search area, and stays empty when none of its positions are safe.
@@ -57,6 +59,7 @@ export function herriotPlacementSites(samples,frames,manifest){
     if(a)out.push({type:'bridge',asset:a,frame:f,segment:f.segmentId,anchor:f.id,station:f.station,x:f.x,z:f.z});
   }
   for(const [e,anchor,station,name,habitat] of [...sites,...floraSites.map(([e,s,n,h])=>[e,n+'-'+s,s,n,h])]){
+    if(SECONDARY_ANCHORS.has(anchor))continue; // preserve the physical key at its one new measured source site
     const asset=assets.get(id(name));if(!asset||!asset.habitat.includes(habitat))continue;
     const segment=edge(e),pad=HERRIOT_PADS.find(p=>p.anchor===anchor),alternatives=[];
     if(pad){
@@ -76,10 +79,11 @@ export function herriotPlacementSites(samples,frames,manifest){
     if(alternatives.length)out.push({type:'asset',asset,segment,anchor,station,habitat,alternatives,
       x:alternatives[0].x,z:alternatives[0].z});
   }
-  for(const pad of DARROWBY_PILOT){
-    if(pad.role==='wall'){out.push({type:'wall',segment:edge('dales-road'),anchor:pad.anchor,station:pad.station,length:pad.length,offset:pad.side*pad.offset,x:pad.x,z:pad.z});continue;}
+  for(const pad of [...DARROWBY_PILOT,...HERRIOT_SECONDARY_PILOT]){
+    const segment=pad.segment??edge('dales-road');
+    if(pad.role==='wall'){out.push({type:'wall',segment,anchor:pad.anchor,station:pad.station,length:pad.length,offset:pad.side*pad.offset,x:pad.x,z:pad.z});continue;}
     const asset=assets.get(id(pad.asset));if(!asset||!asset.habitat.includes(pad.habitat))continue;
-    out.push({type:'asset',asset,segment:edge('dales-road'),anchor:pad.anchor,station:pad.station,habitat:pad.habitat,
+    out.push({type:'asset',asset,segment,anchor:pad.anchor,station:pad.station,habitat:pad.habitat,
       pilotRole:pad.role,alternatives:[{x:pad.x,z:pad.z,yaw:pad.yaw,station:pad.station,side:pad.side,rank:0,variant:pad.variant}],x:pad.x,z:pad.z});
   }
   for(const [e,station,length,offset] of wallSites){

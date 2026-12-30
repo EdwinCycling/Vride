@@ -10,3 +10,10 @@ export function roadsideCandidates(points, x, z, radius = 360, spacing = 70) {
   }
   return [...bins.values()].map(entry=>entry.point).sort((a,b)=>((a.x-x)**2+(a.z-z)**2)-((b.x-x)**2+(b.z-z)**2));
 }
+
+// A modern roadside reflector is not a period Dales object. Leave the
+// shared candidate available for natural verge stones and keep the access
+// road contemporary. Placement remains tied to the physical segment ID.
+export function allowModernRoadsideReflector(road){
+  return !road.segmentId?.startsWith('herriot-') || road.segmentId==='herriot-access';
+}

@@ -136,12 +136,12 @@ import {sourceSampler} from '../assets/landscape-objects/placement-context.mjs';
 
 // Model reservations and ground contact are measured against the actual
 // triangulated fine terrain builder at both coarse-grid detail ranges.
-function pilotTerrain(step){
- const x0=-15650,z0=-13500,nx=Math.ceil(900/step),nz=Math.ceil(740/step),w=nx+1,n=w*(nz+1),height=new Float32Array(n);
+function pilotTerrain(step,{group='darrowby',x0=-15650,z0=-13500,width=900,depth=740,crossings=[]}={}){
+ const nx=Math.ceil(width/step),nz=Math.ceil(depth/step),w=nx+1,n=w*(nz+1),height=new Float32Array(n);
  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)height[j*w+i]=herriotRelief(x0+i*step,z0+j*step);
  const coarseHeightAt=(x,z)=>{const fx=(x-x0)/step,fz=(z-z0)/step,i=Math.max(0,Math.min(nx-1,Math.floor(fx))),j=Math.max(0,Math.min(nz-1,Math.floor(fz))),u=Math.max(0,Math.min(1,fx-i)),v=Math.max(0,Math.min(1,fz-j)),k=j*w+i,a=height[k],b=height[k+w],c=height[k+w+1],d=height[k+1];return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);};
  const geo=new THREE.BufferGeometry();for(const [name,size] of [['color',3],['aMix',2],['aShade',1]])geo.setAttribute(name,new THREE.BufferAttribute(new Float32Array(n*size).fill(name==='aMix'?0:1),size));
- const mesh=buildHerriotWaterTerrain({THREE,frames:[],pads:HERRIOT_PADS.filter(p=>p.group==='darrowby'),coarseGeometry:geo,coarseGrid:{x0,z0,step,nx,nz},coarseHeightAt,roadHeightAt:(x,z,h)=>shapeHerriotRoadHeight(x,z,h,(x,z,d)=>roads.nearest(x,z,d),samples)});
+ const mesh=buildHerriotWaterTerrain({THREE,frames:crossings,pads:HERRIOT_PADS.filter(p=>p.group===group),coarseGeometry:geo,coarseGrid:{x0,z0,step,nx,nz},coarseHeightAt,roadHeightAt:(x,z,h)=>shapeHerriotRoadHeight(x,z,h,(x,z,d)=>roads.nearest(x,z,d),samples)});
  return {mesh,ground:(x,z)=>mesh.heightAt(x,z)??coarseHeightAt(x,z)};
 }
 test('Darrowby is a coherent two-sided licensed-library street, not scattered houses',()=>{
@@ -178,4 +178,48 @@ test('Darrowby artwork does not change remote beck/farm regional grid ownership 
   assert.ok(old&&next);assert.deepEqual([next.i0,next.i1,next.j0,next.j1,next.frames.map(f=>f.id),next.pads.map(p=>p.anchor)],[old.i0,old.i1,old.j0,old.j1,old.frames.map(f=>f.id),old.pads.map(p=>p.anchor)]);
  }
  for(let dx=-80;dx<=80;dx+=5)for(let dz=-80;dz<=80;dz+=5){const x=swale.x+dx,z=swale.z+dz,h=herriotRelief(x,z);assert.equal(shapeHerriotPadHeight(x,z,h),shapeHerriotPadHeight(x,z,h,original));assert.equal(herriotFrontageAt(x,z),null);}
+});
+
+
+// The historic Askrigg names stay on their original route, but the old steep
+// candidate stations were never accepted. One compact, measured village uses
+// the existing physical IDs, not a second fake village or a new road.
+test('Askrigg core and Wensley field sites use canonical stations and stable existing IDs',()=>{
+ const byName=new Map(sites.map(s=>[s.anchor,s]));
+ const core=['askrigg-houses','askrigg-west-terrace','askrigg-shop','askrigg-west-cottage','askrigg-east-cottage','askrigg-east-terrace','askrigg-grocer'];
+ for(const a of core){const s=byName.get(a);assert.ok(s,a);assert.equal(s.segment,'herriot-askrigg-road');assert.ok(s.alternatives.length===1&&s.alternatives[0].station>=60&&s.alternatives[0].station<=126,a);assert.equal(sites.filter(q=>q.anchor===a).length,1,a);}
+ assert.equal(byName.get('askrigg-houses').alternatives[0].station,64);
+ assert.equal(byName.get('askrigg-shop').alternatives[0].station,105);
+ const env=environment(),q=planHerriotLandscape(sites,physical,manifest,env,'summer'),ids=new Set(q.items.map(i=>i.objectId));
+ for(const a of [...core,'askrigg-shop-produce','askrigg-baker-chat'])assert.ok(ids.has(JSON.stringify(['herriot-askrigg-road',a])),a+' not approved');
+ for(const a of ['wensley-field-barn','wensley-pony','wensley-meadow'])assert.ok(ids.has(JSON.stringify(['herriot-wensleydale',a])),a+' not approved');
+ const r=planHerriotLandscape([...sites].reverse(),[...physical].reverse(),manifest,environment(),'summer');assert.deepEqual(q.items.map(i=>[i.objectId,i.variant]),r.items.map(i=>[i.objectId,i.variant]));
+ assert.ok(q.items.some(i=>i.objectId.includes('tan-inn')));
+});
+
+
+import {HERRIOT_SECONDARY_PILOT} from '../assets/james-herriot-secondary-plan.mjs';
+test('Askrigg and Wensley new foundations meet the actual fine triangles at both detail ranges, without touching pavement',()=>{
+ const at=sourceSampler(physical),names=new Set(HERRIOT_SECONDARY_PILOT.map(p=>p.anchor));
+ const config=[{group:'askrigg',edge:'herriot-askrigg-road',x0:-15750,z0:-15100,width:500,depth:500},
+   {group:'wensley-farm',edge:'herriot-wensleydale',x0:-16400,z0:-15900,width:500,depth:500}];
+ for(const c of config)for(const step of [58,125]){
+  const {mesh,ground}=pilotTerrain(step,c),env={...environment(),ground,walkGround:ground};
+  const selected=sites.filter(s=>s.segment===c.edge&&(names.has(s.anchor)||s.anchor==='wensley-farm'));
+  const q=planHerriotLandscape(selected,physical,manifest,env,'summer'),rejected=q.decisions.filter(d=>!d.ok),seen=new Set(q.items.map(i=>JSON.parse(i.objectId)[1]));
+  console.log('secondary fine',c.group,step,q.items.length,rejected.map(d=>[d.key,d.reason]),mesh.audit);
+  for(const p of HERRIOT_SECONDARY_PILOT.filter(p=>p.group===c.group&&(p.role==='building'||p.role==='decor')))assert.ok(seen.has(p.anchor),p.anchor+' '+JSON.stringify(rejected));
+  if(c.group==='wensley-farm')assert.ok(seen.has('wensley-farm'),'original farm lost');
+  for(const item of q.items){if(item.kind==='herriot-wall')continue;const a=manifest.assets.find(a=>a.id===item.assetId),cx=(a.min[0]+a.max[0])/2,cz=(a.min[2]+a.max[2])/2;for(const dx of [-a.size[0]/2,0,a.size[0]/2])for(const dz of [-a.size[2]/2,0,a.size[2]/2]){const p=localPoint(item,cx+dx,cz+dz);assert.ok(env.roadDistance(p.x,p.z)>1.5,item.objectId+' road');if(a.category==='building'||a.category==='scene')assert.ok(Math.abs(ground(p.x,p.z)-item.y)<.31,item.objectId+' terrain');}}
+  const reserved=env.index.items.filter(i=>i.kind==='herriot');for(let i=0;i<reserved.length;i++)for(let j=i+1;j<reserved.length;j++)assert.equal(overlaps(reserved[i],reserved[j],.19),false,'model overlap');
+  for(let m=40;m<=155;m+=1){const f=at(c.edge,m);for(const q of [-1,0,1]){const w=c.group==='askrigg'?2.7:2.3,x=f.x-f.tz*w*q,z=f.z+f.tx*w*q;assert.ok(ground(x,z)<=f.y+.15,c.edge+' pavement '+m);assert.ok(herriotPavingInfluence(x,z)<.01,'scenery does not paint road');}}
+  assert.ok(mesh.audit.vertices<400000,'bounded secondary terrain');
+ }
+});
+
+test('Swaledale flock preserves the exact original canonical candidate search and physical ID',()=>{
+ const s=sites.find(p=>p.anchor==='swale-flock'),at=sourceSampler(physical);assert.equal(sites.filter(p=>p.anchor==='swale-flock').length,1);assert.equal(s.station,820);assert.equal(s.pilotRole,undefined);
+ const expected=[];for(const delta of [0,-18,18,-36,36,-60,60]){const station=820+delta,f=at('herriot-swaledale',station);for(const side of [1,-1])for(const extra of [0,6,14]){const offset=6+s.asset.clearance[1]/2+extra,x=f.x-f.tz*side*offset,z=f.z+f.tx*side*offset;expected.push({x,z,yaw:Math.atan2(f.x-x,f.z-z),station,side,rank:Math.abs(delta)+extra*1.4+(side<0?5:0)});}}
+ assert.equal(expected.length,42);assert.deepEqual(s.alternatives,expected);
+ assert.equal(HERRIOT_SECONDARY_PILOT.some(p=>p.anchor==='swale-flock'),false);
 });

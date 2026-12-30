@@ -87,6 +87,37 @@ const server=http.createServer((req,res)=>{
         st.dist=st.s;st.v=0;cameraViewIndex=0;return Math.abs(st.s-target)<2;
       };
       window.__qaHerriotVisible=id=>scene.children.some(o=>o.userData.objectId===id&&o.visible);
+      // Continuous test capture: exactly one positioning seek before each
+      // interval. Then ordinary test-trainer speed/physics advances in render
+      // dt; canvas MediaRecorder records real presented frames, no stitching.
+      window.__qaHerriotSegmentRange=(segment,from,to)=>{
+        let progress=0;for(const leg of worldSelectedCircuit.legs){const len=lengthOf(leg.edgeId);if(leg.edgeId===segment){if(from<0||to>len||to<=from)return null;return {segment,start:progress+(leg.reverse?len-to:from),end:progress+(leg.reverse?len-from:to),reverse:!!leg.reverse};}progress+=len;}return null;
+      };
+      window.__qaHerriotContinuous=(range,requested)=>new Promise((resolve,reject)=>{
+        const canvas=renderer.domElement,stream=canvas.captureStream(30),mimeType=['video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+        if(!mimeType){stream.getTracks().forEach(t=>t.stop());reject(Error('WebM MediaRecorder unavailable'));return;}
+        const recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:1800000}),chunks=[],samples=[],frames=[],roots=new Map(),moving=new Set(),poses=new Map(),pics=[],picturePromises=[];
+        let p0=worldRouteRuntime.getState().progressMeters,last=p0,lastMs=null,started=performance.now(),lastSample=-Infinity,maxStep=0,minStep=Infinity,maxCalls=0,maxTriangles=0,stopped=false,picIndex=0;
+        const levels=[.23,.51,.79];
+        recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+        recorder.onerror=e=>{window.__qaHerriotFrozen=true;window.__qaHerriotFrameAuditActive=false;stream.getTracks().forEach(t=>t.stop());reject(e.error??Error('recording failure'));};
+        recorder.onstop=async()=>{try{await Promise.all(picturePromises);const blob=new Blob(chunks,{type:mimeType}),reader=new FileReader(),video=await new Promise((ok,bad)=>{reader.onload=()=>ok(reader.result);reader.onerror=bad;reader.readAsDataURL(blob);});stream.getTracks().forEach(t=>t.stop());const sorted=frames.slice().sort((a,b)=>a-b),gl=renderer.getContext();resolve({range,startProgress:p0,endProgress:last,elapsedMs:performance.now()-started,frames:frames.length,p95:sorted[Math.floor((sorted.length-1)*.95)]??0,maxStep,minStep,maxCalls,maxTriangles,contextLost:gl.isContextLost(),movingPivots:moving.size,roots:[...roots.values()],samples,pics,video});}catch(e){reject(e);}};
+        function stop(){if(stopped)return;stopped=true;window.__qaHerriotFrozen=true;window.__qaHerriotFrameAuditActive=false;recorder.stop();}
+        function tick(t){
+          const p=worldRouteRuntime.getState().progressMeters;if(lastMs!==null){frames.push(t-lastMs);maxStep=Math.max(maxStep,p-last);minStep=Math.min(minStep,p-last);}lastMs=t;last=p;
+          if(window.__qaHerriotDrawLast){maxCalls=Math.max(maxCalls,window.__qaHerriotDrawLast.calls);maxTriangles=Math.max(maxTriangles,window.__qaHerriotDrawLast.triangles);}
+          const frac=(p-range.start)/(range.end-range.start);if(picIndex<levels.length&&frac>=levels[picIndex]){const n=picIndex++;picturePromises.push(new Promise(ok=>{window.__qaCaptureResolve=v=>{pics.push({index:n,progress:p,data:v});ok();};}));}
+          if(t-lastSample>=550){lastSample=t;const f=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+            samples.push({progress:p,speedKmh:st.v*3.6,camera:camera.position.toArray()});
+            for(const o of scene.children){const id=o.userData.objectId;if(!o.visible||typeof id!=='string'||!id.includes(range.segment))continue;const box=new THREE.Box3().setFromObject(o);if(box.isEmpty()||!f.intersectsBox(box))continue;const names=new Set();let meshes=0;o.traverse(c=>{if(c.isMesh)meshes++;if(c.name?.startsWith('yorkshire.1940.'))names.add(c.name);if(c.name==='Head'||/^ResidentArm_[LR]/.test(c.name)){const k=id+'/'+c.uuid,q=c.quaternion.toArray(),old=poses.get(k);if(old&&q.some((v,i)=>Math.abs(v-old[i])>1e-5))moving.add(k);poses.set(k,q);}});if(!meshes)continue;
+              const detail=o.userData.placementDetail,h=meshH(o.position.x,o.position.z),previous=roots.get(id),gap=o.position.y-h;if(!previous||detail==='near'&&previous.detail!=='near')roots.set(id,{id,detail,names:[...names],meshes,groundGap:gap,required:requested.includes(JSON.parse(id)[1])});
+            }
+          }
+          if(p>=range.end||performance.now()-started>60000){stop();return;}requestAnimationFrame(tick);
+        }
+        window.__qaHerriotFrameAuditActive=true;recorder.start(500);window.__qaHerriotFrozen=false;requestAnimationFrame(tick);
+      });
+
       window.__qaHerriotFrameAudit=()=>new Promise(resolve=>{
         const frames=[],poses=new Map(),moving=new Set(),movingArms=new Set(),counts=[];let prev=null;window.__qaHerriotFrameAuditActive=true;
         const step=t=>{
@@ -196,7 +227,7 @@ try{
  for(const direction of directions){
   const route='herriot-'+family+(direction==='reverse'?'-reverse':'');
   console.log('Loading',direction);
-  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1&qaPlacement=1'});
+  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1&qaPlacement=1'+(process.env.HERRIOT_CONTINUOUS==='1'?'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'')});
   await until('typeof window.beginIcsActivity === "function" && (!!window.icsaActivity || (!!document.getElementById("pedalStartPrompt") && !document.getElementById("pedalStartPrompt").hidden && !document.getElementById("pedalStartNow").disabled))');
   if(!await evaluate('!!window.icsaActivity'))await evaluate('document.getElementById("pedalStartNow").click();true');
   await until('!!window.icsaActivity');
@@ -211,6 +242,24 @@ try{
    const result={family,direction,detail,version:await evaluate('window.VRIDE_VERSION'),planned:audit.stream.planned,planningMs:audit.elapsedMs,water:await evaluate('JSON.parse(document.documentElement.dataset.herriotWater||"null")'),roadAudit:await evaluate('window.__qaHerriotRoadAudit()'),sites:routeSites.sites,rejected:audit.decisions.filter(d=>d.kind.startsWith('herriot')&&!d.ok),obstacleDiagnostics:await evaluate('globalThis.__herriotProbeHistory??[]'),auditError:audit.error};
    if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'plan-'+direction+'.json'),JSON.stringify(result,null,2));
    console.log('Plan diagnostic',direction,result.planned,result.rejected.length,result.obstacleDiagnostics.length);if(process.env.HERRIOT_PLAN_ONLY==='1')continue;
+  }
+
+  if(process.env.HERRIOT_CONTINUOUS==='1'){
+   const intervals=[['herriot-dales-road',60,200,['drovers','darrowby-pub-row-east']],['herriot-askrigg-road',30,170,['askrigg-houses','askrigg-shop','askrigg-west-terrace','askrigg-east-cottage','askrigg-east-terrace','askrigg-grocer','askrigg-west-cottage','askrigg-shop-produce','askrigg-baker-chat']],['herriot-wensleydale',50,185,['wensley-field-barn','wensley-pony','wensley-meadow','wensley-farm']],['herriot-swaledale',740,850,['swale-flock']]];
+   const wanted=process.env.HERRIOT_CLIPS?.split(',')??[],captures=[];
+   for(const [segment,from,to,requested] of intervals){if(wanted.length&&!wanted.includes(segment))continue;const range=await evaluate('window.__qaHerriotSegmentRange('+[segment,from,to].map(JSON.stringify).join(',')+')');if(range)captures.push({range,requested});}
+   captures.sort((a,b)=>a.range.start-b.range.start);const clips=[];
+   if(!captures.length)throw Error('No requested continuous route intervals');
+   for(const {range,requested} of captures){const current=await evaluate('window.__qaHerriotProgress()');if(range.start<current-.001)throw Error('Continuous interval behind current progress');if(!await evaluate('window.__qaHerriotSeek('+range.start+')'))throw Error('Continuous clip initial positioning failed');await sleep(500);
+    const clip=await evaluate('window.__qaHerriotContinuous('+JSON.stringify(range)+','+JSON.stringify(requested)+')');const {video,pics,...report}=clip;
+    if(!video?.startsWith('data:video/webm')||clip.frames<60||clip.contextLost||clip.endProgress<range.end-.1||clip.endProgress>range.end+1.5||clip.minStep<-.001||clip.maxStep>1.5||clip.samples.some(s=>s.speedKmh<20||s.speedKmh>25))throw Error('Invalid continuous ride '+JSON.stringify(report));
+    report.missingRequested=requested.filter(a=>!clip.roots.some(r=>JSON.parse(r.id)[1]===a));report.rejectedRequested=requested.filter(a=>!routeSites.sites.some(r=>r.anchor===a));report.unobservedApproved=report.missingRequested.filter(a=>!report.rejectedRequested.includes(a));report.badContact=clip.roots.filter(r=>r.required&&Math.abs(r.groundGap)>.5).map(r=>r.id);report.scopeAccepted=!report.unobservedApproved.length&&!report.badContact.length;
+    if(process.env.HERRIOT_EVIDENCE){const base=path.join(process.env.HERRIOT_EVIDENCE,direction+'-'+range.segment);fs.writeFileSync(base+'.webm',Buffer.from(video.split(',')[1],'base64'));for(const pic of pics)fs.writeFileSync(base+'-'+pic.index+'.jpg',Buffer.from(pic.data.split(',')[1],'base64'));fs.writeFileSync(base+'.json',JSON.stringify(report,null,2));}
+    clips.push(report);console.log('Continuous',direction,range.segment,clip.frames,'frames,',clip.endProgress-clip.startProgress,'m, missing',report.missingRequested,'safe rejects',report.rejectedRequested);
+   }
+   const roadAudit=await evaluate('window.__qaHerriotRoadAudit()');if(roadAudit.count||!Number.isFinite(roadAudit.max))throw Error('Continuous route road-ground audit failed');if(errors.length)throw Error('Ride exceptions: '+JSON.stringify(errors.slice(-5)));
+   summaries.push({family,direction,detail,completed:true,continuous:true,clips,planned:audit.stream.planned,roadAudit,rejected:audit.decisions.filter(d=>d.kind.startsWith('herriot')&&!d.ok),sites:routeSites.sites});
+   if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'continuous-report.json'),JSON.stringify(summaries,null,2));continue;
   }
   const common=['drovers','darrowby-square','skeldale','darrowby-seven','darrowby-eight','swale-farm','wensley-farm','swaledale-beck','wensley-beck','wall-620','swale-flock'];
   const required=pilot?['drovers','darrowby-square','skeldale','darrowby-seven','darrowby-eight']:family==='grand-tour'?[...common,'tan-inn']:common;
