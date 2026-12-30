@@ -68,3 +68,24 @@ export function planSellaHairpinTerrain({origin,sourceHairpin,ground,grid,cut,po
  const rimGrid={x0,z0,step:fine,nx:nx*div,nz:nz*div};function rimGridAtRow(i,ws,side){const p=points[i],q=points[i+1];if(!p||!q||!nearLocal(p)&&!nearLocal(q))return null;if(lowSpans[side===-1?'left':'right'][i])return null;const es=[edge(p,rights[i],4.05*side),edge(q,rights[i+1],4.05*side),edge(p,rights[i],(side===-1?ws.left[i]:ws.right[i])*side),edge(q,rights[i+1],(side===-1?ws.left[i+1]:ws.right[i+1])*side)];for(let j=Math.floor((Math.min(...es.map(e=>e.z))-1-z0)/step);j<=Math.floor((Math.max(...es.map(e=>e.z))+1-z0)/step);j++)for(let i=Math.floor((Math.min(...es.map(e=>e.x))-1-x0)/step);i<=Math.floor((Math.max(...es.map(e=>e.x))+1-x0)/step);i++)if(cells.has(cell(i,j)))return rimGrid;return null;}
  return {grid,div,width,fine,ground,heightAt,cells,values,keyAt,contains:(i,j)=>cells.has(cell(i,j)),rimGridAtRow,lowSpans,stats:{cells:cells.size,changed,minDeltaM:min,maxSlope,maxExcess,boundaryNodes:boundary,changedStructureMasks:changedMask,lowSupportSamples,lowSupportMaxError,maxHighRimLower,sourceRelative:true,roadChanged:false,exactSupportError,highShoulderSourceSamples:highSourceShoulder.length,highShoulderChanged,highShoulderMaxLower,highShoulderErrorBefore,highShoulderErrorAfter,highShoulderBelowSource,rimBefore,rimAfter,rimPairs:rimPairs.length,rimNodes:rimNodes.size,rimRaises,plannedFineTriangles:cells.size*div*div*2}};
 }
+
+// Exact pre-existing legacy object anchors identified in native .22
+// geometry-only vs source terrain A/B. No generator/seed/XY/scale/yaw change.
+const legacyAnchors=Object.freeze({
+ 'sim-sellaronda-forward':{rock:[[-3716.732177734375,-2086.06982421875]],marker:[]},
+ 'sim-sellaronda-reverse':{rock:[[-3751.62890625,-2125.286865234375]],marker:[[-3733.5908203125,-2108.854736328125],[-3634.40576171875,-2122.6572265625]]}
+});
+export function groundSellaHairpinLegacyInstance(THREE,matrix,geometry,{id,kind,plan,terrain,cut,road,nearest}){
+ const x=matrix.elements[12],z=matrix.elements[14],anchors=legacyAnchors[id]?.[kind];
+ if(!plan||!anchors?.some(a=>Math.hypot(x-a[0],z-a[1])<.04))return null;
+ const near=nearest?.(x,z);if(!near||near.d<4)return {accepted:false,reason:'pavement clearance',x,z,kind};
+ const attr=geometry?.attributes?.position;if(!attr?.count)return {accepted:false,reason:'missing geometry',x,z,kind};
+ const vertices=Array.from({length:attr.count},(_,i)=>new THREE.Vector3(attr.getX(i),attr.getY(i),attr.getZ(i)).applyMatrix4(matrix)),bottom=Math.min(...vertices.map(v=>v.y)),probes=vertices.filter(v=>v.y<=bottom+.012),ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),hits=[];terrain?.updateWorldMatrix(true,true);cut?.updateWorldMatrix(true,true);road?.updateWorldMatrix(true,true);
+ for(const p of probes){ray.set(new THREE.Vector3(p.x,p.y+8,p.z),down);ray.near=0;ray.far=30;const h=ray.intersectObjects([terrain,cut,road].filter(Boolean),true)[0];if(!h||h.object===road||!Number.isFinite(h.point.y))return {accepted:false,reason:'no physical verge contact',x,z,kind};hits.push({ground:h.point.y,base:p.y,owner:h.object.name,parent:h.object.parent?.name});}
+ if(!hits.length)return {accepted:false,reason:'no bottom probes',x,z,kind};
+ // Embed the lowest supporting corner by 4cm. Never move a prop horizontally
+ // and never hide it. All existing marker bands reuse the exact same matrix.
+ const dy=Math.min(...hits.map(h=>h.ground-h.base))-.04;
+ if(!Number.isFinite(dy)||Math.abs(dy)>2.5)return {accepted:false,reason:'unsupported vertical correction',x,z,kind,dy};
+ matrix.elements[13]+=dy;return {accepted:true,x,z,kind,dy,contacts:hits.length,maxGap:Math.max(...hits.map(h=>h.base+dy-h.ground)),owners:[...new Set(hits.map(h=>h.owner||h.parent))]};
+}

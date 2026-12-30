@@ -4603,7 +4603,7 @@ const worldSmoothGrid={heights:H,width:TW,height:TH,originX:X0,originZ:Z0,step:T
 let coralBathymetry=null,coralBathymetryGroup=null,coralBathymetryModule=null,coralBathymetryVisibility=null; const coralBathymetryTime={value:0},coralBathymetryBoot={planMs:0,cutMs:0,mountMs:0};
 function coralBathymetryRequested(world,expeditions,itinerary,testTrainer,qaFlag){return !!(world&&expeditions?.has('coral-passage')&&itinerary?.legs?.some(leg=>leg.edgeId==='coral-passage')&&(!testTrainer||qaFlag!=='off'));}
 function coralWetLand(x,z){const y=coralBathymetry?.heightAt(x,z);return y!==null&&y!==undefined&&y<coralBathymetry.sea+.08;}
-function meshH(x,z){
+function meshH(x,z,excludeSellaHairpin=false){
  if(herriotWaterTerrain){const y=herriotWaterTerrain.heightAt(x,z);if(y!==null)return y;}
  if(pineTerrainLedGround){const y=pineTerrainLedGround.heightAt(x,z);if(y!==null)return y;}
  if(pineTrailheadGround){const y=pineTrailheadGround.heightAt(x,z);if(y!==null)return y;}
@@ -4613,9 +4613,9 @@ function meshH(x,z){
  if(galibierShelfPlan){const y=galibierShelfPlan.heightAt(x,z);if(y!==null)return y;}
  if(galibierGroundPlan){const y=galibierGroundPlan.heightAt(x,z);if(y!==null)return y;}
  if(lowerPordoiCandidate){const y=lowerPordoiCandidate.terrain.heightAt(x,z);if(y!==null)return y;}
- return meshHWithoutLowerPordoi(x,z);
+ return meshHWithoutLowerPordoi(x,z,excludeSellaHairpin);
 }
-function meshHWithoutLowerPordoi(x,z){
+function meshHWithoutLowerPordoi(x,z,excludeSellaHairpin=false){
  if(gardenaCandidate){const y=gardenaCandidate.terrain.heightAt(x,z);if(y!==null)return gardenaOwnerModule.gardenaApproachHeight(x,y,z,gardenaCandidate.apertures);}
  if(d1091Runtime?.contains(Math.floor((x-X0)/TC),Math.floor((z-Z0)/TC)))return d1091Runtime.ground(x,z);
  if(croixRoundaboutTerrain){const y=croixRoundaboutTerrain.heightAt(x,z);if(y!==null)return y;}
@@ -4624,7 +4624,7 @@ function meshHWithoutLowerPordoi(x,z){
  if(simulatedSellaRidge){const y=simulatedSellaRidge.heightAt(x,z);if(y!==null)return y;}
  if(simulatedSellaRoadside){const y=simulatedSellaRoadside.heightAt(x,z);if(y!==null)return y;}
  if(simulatedSellaEastFlank){const y=simulatedSellaEastFlank.heightAt(x,z);if(y!==null)return y;}
- if(simulatedSellaHairpinTerrain){const y=simulatedSellaHairpinTerrain.heightAt(x,z);if(y!==null)return y;}
+ if(simulatedSellaHairpinTerrain&&!excludeSellaHairpin){const y=simulatedSellaHairpinTerrain.heightAt(x,z);if(y!==null)return y;}
  if(simulatedSellaNearCutDatum){const y=simulatedSellaNearCutDatum.heightAt(x,z);if(y!==null)return y;}
  if(simulatedDuneRelief){const y=simulatedDuneRelief.heightAt(x,z);if(y!==null)return y;}
  if(coastSourceDuneRelief){const y=coastSourceDuneRelief.heightAt(x,z);if(y!==null)return y;}
@@ -8588,21 +8588,27 @@ reportBootProgress('trees', 84, 'Planting trees');
     for (const m of [masts, lamps]) { m.castShadow = true; m.frustumCulled = false; m.userData.maxInstanceCount = mastSpots.length; scene.add(m); }
     sceneryLodTargets.push({ mesh: masts, maxCount: mastSpots.length, kind: 'prop' }, { mesh: lamps, maxCount: mastSpots.length, kind: 'prop' });
   } else if (!WORLD_ROUTE) {
+    // Exact old SIM legacy eligibility and random-consumption order. The new
+    // source hairpin terrain may ground an old prop vertically, never decide
+    // which old prop exists or consume a different RNG draw.
+    const legacyHairpinGround=(x,z)=>simulatedSellaHairpinTerrain?meshH(x,z,true):meshH(x,z),legacyHairpinSlope=(x,z)=>simulatedSellaHairpinTerrain?Math.hypot(legacyHairpinGround(x+4,z)-legacyHairpinGround(x-4,z),legacyHairpinGround(x,z+4)-legacyHairpinGround(x,z-4))/8:slopeAtPt(x,z);
+    const legacyHairpinContactAudit=[],legacyHairpinCut=simulatedSellaHairpinTerrain?scene.getObjectByName('Virtual cut slopes and shoulders'):null,groundLegacyHairpin=(matrix,geometry,kind)=>{if(!simulatedSellaHairpinTerrain)return matrix;const a=sellaHairpinTerrainModule?.groundSellaHairpinLegacyInstance(THREE,matrix,geometry,{id:SIM_ROUTE_ID,kind,plan:simulatedSellaHairpinTerrain,terrain,cut:legacyHairpinCut,road,nearest:nearRoad});if(a)legacyHairpinContactAudit.push(a);return matrix;};
+    if(testTrainerEnabled&&simulatedSellaHairpinTerrain)window.vrideSellaLegacyContactQa=()=>legacyHairpinContactAudit.slice();
     const vergeShrubs = [], vergeRocks = [];
     const step = Math.max(2, Math.floor(N / 220));
     for (let i = 0; i < N; i += step) {
       for (const side of [-1, 1]) {
         if (!XMAS && rnd() < 0.72 && vergeShrubs.length < 260) {
-          const d = 7.6 + rnd() * 14, sx = P[i].x + R[i].x * side * d, sz = P[i].z + R[i].z * side * d, sy = meshH(sx, sz);
+          const d = 7.6 + rnd() * 14, sx = P[i].x + R[i].x * side * d, sz = P[i].z + R[i].z * side * d, sy = meshH(sx, sz),oldSy=simulatedSellaHairpinTerrain?legacyHairpinGround(sx,sz):sy;
           const nr = nearRoad(sx, sz);
-          if ((!nr || nr.d > 6.8) && Math.abs(sy - P[i].y) < 3.4 && sy < 285 && slopeAtPt(sx, sz) < 0.44) {
+          if ((!nr || nr.d > 6.8) && Math.abs(oldSy - P[i].y) < 3.4 && oldSy < 285 && legacyHairpinSlope(sx,sz) < 0.44) {
             vergeShrubs.push([sx, sy, sz, 0.58 + rnd() * 0.72]);
           }
         }
         if (rnd() < 0.56 && vergeRocks.length < 200) {
-          const d = 7.4 + rnd() * 18, rx = P[i].x + R[i].x * side * d, rz = P[i].z + R[i].z * side * d, ry = meshH(rx, rz);
+          const d = 7.4 + rnd() * 18, rx = P[i].x + R[i].x * side * d, rz = P[i].z + R[i].z * side * d, ry = meshH(rx, rz),oldRy=simulatedSellaHairpinTerrain?legacyHairpinGround(rx,rz):ry;
           const nr = nearRoad(rx, rz);
-          if ((!nr || nr.d > 6.8) && Math.abs(ry - P[i].y) < 3.8 && slopeAtPt(rx, rz) < 0.52) {
+          if ((!nr || nr.d > 6.8) && Math.abs(oldRy - P[i].y) < 3.8 && legacyHairpinSlope(rx,rz) < 0.52) {
             vergeRocks.push([rx, ry, rz, 0.42 + rnd() * 0.85]);
           }
         }
@@ -8624,7 +8630,7 @@ reportBootProgress('trees', 84, 'Planting trees');
       roadsideDetail.add(rocks,'cluster');
       vergeRocks.forEach(([x, y, z, size], idx) => {
         q.setFromEuler(new THREE.Euler(rnd() * 0.28, rnd() * 6.283, rnd() * 0.28));
-        rocks.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.04, z), q, sc.set(size * 1.1, size * 0.78, size * 0.94)));
+        rocks.setMatrixAt(idx, groundLegacyHairpin(m4.compose(ps.set(x, y - 0.04, z), q, sc.set(size * 1.1, size * 0.78, size * 0.94)),cragRockGeo,'rock'));
         const sn = XMAS ? 0.16 : 0;
         rocks.setColorAt(idx, col.setRGB(0.76 + sn + rnd() * 0.18, 0.74 + sn + rnd() * 0.18, 0.7 + sn + rnd() * 0.2));
       });
@@ -8635,9 +8641,9 @@ reportBootProgress('trees', 84, 'Planting trees');
     const markerSpots = [];
     const markerStep = Math.max(2, Math.round(500 / Math.max(0.5, LEN / N)));
     for (let i = markerStep; i < N - 2; i += markerStep) {
-      const bx = P[i].x + R[i].x * 4.55, bz = P[i].z + R[i].z * 4.55, by = meshH(bx, bz);
+      const bx = P[i].x + R[i].x * 4.55, bz = P[i].z + R[i].z * 4.55, by = meshH(bx, bz),oldBy=simulatedSellaHairpinTerrain?legacyHairpinGround(bx,bz):by;
       const nr = nearRoad(bx, bz);
-      if ((!nr || nr.d > 4.0) && Math.abs(by - P[i].y) < 1.5) markerSpots.push([bx, by, bz, Math.atan2(-T[i].z, T[i].x)]);
+      if ((!nr || nr.d > 4.0) && Math.abs(oldBy - P[i].y) < 1.5) markerSpots.push([bx, by, bz, Math.atan2(-T[i].z, T[i].x)]);
     }
     if (markerSpots.length) {
       const postGeo = new THREE.BoxGeometry(0.14, 0.92, 0.11).translate(0, 0.46, 0);
@@ -8648,8 +8654,9 @@ reportBootProgress('trees', 84, 'Planting trees');
       roadsideDetail.add(bands,'reflector');
       markerSpots.forEach(([x, y, z, yaw], idx) => {
         q.setFromAxisAngle(up, yaw);
-        posts.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.06, z), q, sc.set(1, 1, 1)));
-        bands.setMatrixAt(idx, m4.compose(ps.set(x, y - 0.06, z), q, sc.set(1, 1, 1)));
+        const anchored=groundLegacyHairpin(m4.compose(ps.set(x, y - 0.06, z), q, sc.set(1, 1, 1)),postGeo,'marker');
+        posts.setMatrixAt(idx,anchored);
+        bands.setMatrixAt(idx,anchored);
       });
       for (const m of [posts, bands]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.maxInstanceCount = markerSpots.length; scene.add(m); }
       sceneryLodTargets.push({ mesh: posts, maxCount: markerSpots.length, kind: 'prop' }, { mesh: bands, maxCount: markerSpots.length, kind: 'prop' });
