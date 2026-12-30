@@ -22,6 +22,35 @@ export function buildPineStream(bridge,groundAt,roadY){
   }
   return {position:Float32Array.from(position),index:Uint16Array.from(index)};
 }
+// A single physical owner for the deck. Plank seams are in the material only:
+// individual separated boxes left wheel-sized holes in the rendered road.
+export function createPineBridgeDeck(THREE,bridge,deckY,{side,top}){
+  const width=bridge.deckWidthMeters??2.55,length=bridge.deckLengthMeters,height=.12;
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,height,length),[side,side,top,side,side,side]);
+  mesh.name='Pine Hollow bridge deck';mesh.rotation.y=Math.atan2(bridge.tx,bridge.tz);
+  mesh.position.set(bridge.x,deckY-height*.5,bridge.z);mesh.castShadow=true;mesh.receiveShadow=true;
+  return mesh;
+}
+// Deterministic horizontal boards (one texture, one deck); the weathered grain
+// and narrow shadow lines are not holes or displaced contact geometry.
+export function pineBridgeDeckTexture(THREE,length,canvas){
+  canvas.width=512;canvas.height=1024;const ctx=canvas.getContext('2d');
+  const n=Math.ceil(length/.38),h=canvas.height/n;
+  const shades=['#846447','#755536','#8a6c4c','#72583d','#967650'];
+  for(let i=0;i<n;i++){
+    const y=i*h;ctx.fillStyle=shades[(i*7+3)%shades.length];ctx.fillRect(0,y,canvas.width,h+1);
+    for(let k=0;k<57;k++){
+      const a=(Math.sin((i+1)*149.7+(k+1)*83.2)*43758.5453)%1, f=Math.abs(a);
+      ctx.strokeStyle=k%3===0?'rgba(234,213,181,.085)':'rgba(48,31,20,.14)';ctx.lineWidth=.5+(k%4)*.26;
+      const start=y+2+f*Math.max(1,h-4);ctx.beginPath();ctx.moveTo(0,start);
+      for(let x=32;x<=512;x+=32)ctx.lineTo(x,start+Math.sin(x*.019+i+k*.17)*(.35+f*.85));ctx.stroke();
+    }
+    if(i>0){ctx.fillStyle='rgba(36,24,17,.67)';ctx.fillRect(0,y,512,1.8);ctx.fillStyle='rgba(209,171,125,.22)';ctx.fillRect(0,y+1.8,512,1);}
+    for(const x of [18,494]){ctx.fillStyle='rgba(44,40,36,.64)';ctx.beginPath();ctx.arc(x,y+h*.5,1.8,0,Math.PI*2);ctx.fill();}
+  }
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  return texture;
+}
 // Dry-stone end walls only. Coordinates are relative to the existing deck;
 // keep the center of the stream, terrain and riding surface untouched.
 export function pineBridgeAbutments(bridge,groundAt,deckY){

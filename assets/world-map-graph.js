@@ -1,6 +1,6 @@
-import {applyLeckSnowridgeProfile} from './leck-snowridge-fork.mjs?v=3';
-import {SCENIC_LOOP_GRAPH,SCENIC_LOOPS} from './scenic-loop-world.mjs?v=7';
-import {expeditionSegments,expeditionNodes,expeditionAccessRoads,expeditionJunctions} from './expedition-routes.mjs?v=12';
+import {applyLeckSnowridgeProfile} from './leck-snowridge-fork.mjs?v=4';
+import {SCENIC_LOOP_GRAPH,SCENIC_LOOPS} from './scenic-loop-world.mjs?v=8';
+import {expeditionSegments,expeditionNodes,expeditionAccessRoads,expeditionJunctions} from './expedition-routes.mjs?v=13';
 import {BAY_PIENZA_REVIEW,bayPienzaReviewProfile} from './bay-pienza-reroute.mjs';
 import {addNativeMountainDeathGraph,DEATH_NODES} from './native-mountain-death-world.mjs';
 import { addNativeLeckhamptonGraph, LECK_NODES } from './native-leckhampton-world.mjs';

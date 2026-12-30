@@ -2,7 +2,7 @@ import {LECK_NATIVE,LECK_RIDE_EDGES,LECK_FRAME,LECK_SIZE,LECK_CONNECTOR_IDS,LECK
 import {createLeckhamptonTerrain} from './native-loop-region.mjs';
 import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
 import {fitNativeJunctionRoadbeds} from './native-junction-roadbed.mjs';
-import {makeRoadIndex} from './world-roadbed.js?v=3';
+import {makeRoadIndex} from './world-roadbed.js?v=8';
 const HALF=LECK_SIZE/2,GRID=620,STEP=10,W=GRID+1;
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 export const nativeLeckContains=(x,z,margin=0)=>Math.abs(x-LECK_FRAME.x)<=HALF+margin&&Math.abs(z-LECK_FRAME.z)<=HALF+margin;

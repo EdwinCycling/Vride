@@ -33,7 +33,7 @@ test('fine tile matches coarse boundary on nonconstant planar terrain and avoids
 test('world renderer mounts the same bounded terrain field it uses for surface sampling and excludes the coarse tile',async()=>{
  const {readFileSync}=await import('node:fs');
  const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(ride.includes("import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs?v=3'"));
+ assert.ok(ride.includes("import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs?v=4'"));
  assert.ok(ride.includes('flandersCorridorTerrain=buildFlandersCorridorTerrain({THREE,noise:{fbm},coarseHeightAt:baseMeshH'));
  assert.ok(ride.includes('flandersCorridorTerrain.heightAt(x,z)'));
  assert.ok(ride.includes('flandersCorridorTerrain?.hole.contains(x,z)'));

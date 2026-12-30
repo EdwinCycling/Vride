@@ -2,8 +2,8 @@
 // asks for this module and witness. No catalogue or shell fetches the packet.
 import {WINDY_BAY_WITNESS,WINDY_BAY_SOURCE_GRAPH_REVISION,windyBayEnabled,isWindyBayNamed} from './windy-bay-mode.mjs?v=1';
 import {mountWindyBaySourceTransaction} from './windy-bay-source-transaction.mjs?v=1';
-import {preparePublicWindyBay} from './windy-bay-graph-provider.mjs?v=1';
-import {createWindyBayRideSurface} from './windy-bay-ride-surface.mjs?v=1';
+import {preparePublicWindyBay} from './windy-bay-graph-provider.mjs?v=2';
+import {createWindyBayRideSurface} from './windy-bay-ride-surface.mjs?v=2';
 const fail=()=>new Error('Windkloof: de gecontroleerde bocht kon niet veilig worden geladen. Vernieuw vRide of kies een andere route.');
 export async function loadWindyBayWitness({fetcher=globalThis.fetch,subtle=globalThis.crypto?.subtle}={}){
  if(!subtle)throw fail();

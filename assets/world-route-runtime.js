@@ -133,6 +133,7 @@ export function createWorldRouteRuntime({
   if (direction !== 'forward' && direction !== 'reverse') throw new Error('direction must be "forward" or "reverse"');
 
   if(graph.hillGateRoundabout&&!itinerary&&(startNodeId==='hill-gate'||startNodeId===graph.hillGateRoundabout.freeStart)){startNodeId=direction==='reverse'?graph.hillGateRoundabout.arms['stelvio-gate-to-hill'].exitId:graph.hillGateRoundabout.freeStart;direction='forward';}
+  if(!itinerary){const pine=graph.pineTrailheadRoundabout;if(pine&&(startNodeId==='pine-trailhead'||startNodeId===pine.freeStart)){startNodeId=pine.arms[direction==='reverse'?'mtb-finish':'mtb-start'].exitId;direction='forward';}else if(pine&&startNodeId?.startsWith('pine-rb-'))direction='forward';else if(!pine&&startNodeId?.startsWith('pine-rb-')){direction=startNodeId==='pine-rb-mtb-finish-exit'?'reverse':direction;startNodeId='pine-trailhead';}}
   const nodes = new Map();
   for (const node of graph.nodes) {
     if (!node?.id || nodes.has(node.id)) throw new Error(`Node ids must be present and unique: "${node?.id ?? ''}"`);
@@ -271,7 +272,7 @@ export function createWorldRouteRuntime({
   }
   function branchesAt(nodeId, previousEdgeId=null, previousReversed=false) {
     const junction = junctions.get(nodeId);
-    if((junction?.expeditionAccess||junction?.scenicDynamicJunction||junction?.hillRoundaboutNode)&&previousEdgeId)return expeditionBranches(nodeId,previousEdgeId,previousReversed);
+    if((junction?.expeditionAccess||junction?.scenicDynamicJunction||junction?.hillRoundaboutNode||junction?.pineRoundaboutNode)&&previousEdgeId)return expeditionBranches(nodeId,previousEdgeId,previousReversed);
     if(useNativeDynamicJunction(nodeId,previousEdgeId)){
       const outVector=edge=>{const points=edge.from===nodeId?edge.points:[...edge.points].reverse(),a=points[0],b=points[Math.min(5,points.length-1)];return [b[0]-a[0],b[1]-a[1]];};
       const incoming=segments.get(previousEdgeId);if(incoming&&incident.get(nodeId).includes(previousEdgeId)){
@@ -290,7 +291,7 @@ export function createWorldRouteRuntime({
 
   function selectBranch(nodeId, cadenceStoppedMs = 0, previousEdgeId=null, previousReversed=false) {
     const branches = branchesAt(nodeId,previousEdgeId,previousReversed);
-    if((junctions.get(nodeId)?.expeditionAccess||junctions.get(nodeId)?.scenicDynamicJunction||junctions.get(nodeId)?.hillRoundaboutNode)&&previousEdgeId&&branches.length){
+    if((junctions.get(nodeId)?.expeditionAccess||junctions.get(nodeId)?.scenicDynamicJunction||junctions.get(nodeId)?.hillRoundaboutNode||junctions.get(nodeId)?.pineRoundaboutNode)&&previousEdgeId&&branches.length){
       const paused=cadenceStoppedMs>=control.pauseDurationMs&&control.pauseDurationMs>0;
       const selected=branches.find(b=>paused?!b.default:b.default)||branches[0];
       return {edgeId:selected.edge,side:selected.side,reverse:selected.reverse,choiceId:selected.choiceId,diverted:paused};
@@ -413,7 +414,7 @@ export function createWorldRouteRuntime({
     ...['coral-passage','emerald-canopy'].flatMap(id=>[[...expeditionPrefix(id),...windSuffix],[...expeditionPrefix(id),...windSuffix,...ridgeReturn]]),
     [...windSuffix,...ridgeReturn.slice(0,5),...expeditionPrefix('fjord-frost'),...ridgeReturn.slice(5)]];
   const reverseWindPlan=plan=>[...plan].reverse().map(edge=>edge.startsWith('-')?edge.slice(1):'-'+edge);
-  const signature=plannedLegs?.filter(p=>!segments.get(p.edgeId)?.hillRoundaboutPhysical).map(p=>(p.reverse?'-':'')+p.edgeId).join('|');
+  const signature=plannedLegs?.filter(p=>!segments.get(p.edgeId)?.hillRoundaboutPhysical&&!segments.get(p.edgeId)?.pineRoundaboutPhysical).map(p=>(p.reverse?'-':'')+p.edgeId).join('|');
   // The standalone Borderlands closing road already carries a continuous
   // authored line. Its short rendered ribbon contact snaps near the apron.
   // Only this exact named full loop can borrow the raw optical centre, with
@@ -522,7 +523,7 @@ export function createWorldRouteRuntime({
       const nextPlanIndex = plannedLegs ? leg.planIndex + 1 : null;
       if (finite && nextPlanIndex >= plannedLegs.length) return leg;
       const planIndex=plannedLegs ? (nextPlanIndex % plannedLegs.length) : null;
-      const next = recorded || (plannedLegs ? {edgeId:plannedLegs[planIndex].edgeId,reverse:plannedLegs[planIndex].reverse} : chooseNextEdge(leg.toNodeId, leg.edgeId, preview ? leg.cadenceStoppedMs : 0, (preview||junctions.get(leg.toNodeId)?.expeditionAccess||junctions.get(leg.toNodeId)?.hillRoundaboutNode) ? (leg.remoteBranchSelection?.choiceId??leg.remoteBranchSelection?.side) : null, leg.reversed));
+      const next = recorded || (plannedLegs ? {edgeId:plannedLegs[planIndex].edgeId,reverse:plannedLegs[planIndex].reverse} : chooseNextEdge(leg.toNodeId, leg.edgeId, preview ? leg.cadenceStoppedMs : 0, (preview||junctions.get(leg.toNodeId)?.expeditionAccess||junctions.get(leg.toNodeId)?.hillRoundaboutNode||junctions.get(leg.toNodeId)?.pineRoundaboutNode) ? (leg.remoteBranchSelection?.choiceId??leg.remoteBranchSelection?.side) : null, leg.reversed));
       if (!next) throw new Error(`No connected segment leaves node "${leg.toNodeId}"`);
       const cached=previewLegs.get(leg);
       if(cached?.edgeId===next.edgeId && cached.direction===direction && (next.reverse==null||cached.leg.reversed===next.reverse)) leg=cached.leg;

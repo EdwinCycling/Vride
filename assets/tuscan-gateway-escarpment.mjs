@@ -1,4 +1,4 @@
-import {makeRoadIndex} from './world-roadbed.js?v=3';
+import {makeRoadIndex} from './world-roadbed.js?v=8';
 // A diagnosed discontinuity between two authored height envelopes in the fictional
 // Bay–Pienza gateway. No alteration to any road, bridge, GPS or surveyed data.
 // Bounded around the cliff visible at gateway station 13.5 km; the tighter

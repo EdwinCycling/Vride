@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {createPreparedCatalogueLoader} from '../assets/prepared-route-catalogue.mjs';
 
 const version='1.20261230.02';
-const worldRevision='hill-gate-roundabout-r1+windy-bay-owned-hairpin-v1';
+const worldRevision='hill-gate-roundabout-r1+windy-bay-owned-hairpin-v1+pine-trailhead-roundabout-r1';
 const sections=['base','trials','beta','simulations'];
 const file=section=>section+'-'.padEnd(21,'a')+'.json';
 function fixture({failOnce=false}={}){

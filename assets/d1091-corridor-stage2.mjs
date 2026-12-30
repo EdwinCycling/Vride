@@ -28,7 +28,7 @@ export function reconstructVirtualD1091({source,route,terrainSource}){
 }
 
 export function makeD1091TerrainSampler(terrainSource){if(terrainSource?.schema!=='vride.d1091-review-terrain.v1'||terrainSource.scaleM!==.1)throw Error('D1091 terrain packet');let tiles=terrainSource.tiles.map(t=>{const b=Uint8Array.from(atob(t.heights),c=>c.charCodeAt(0)),v=new DataView(b.buffer),a=new Float32Array(t.w*t.h);if(b.length!==a.length*2)throw Error('D1091 terrain packet dimensions');for(let i=0;i<a.length;i++)a[i]=v.getInt16(i*2,true)*terrainSource.scaleM;return {...t,a};});return (e,n)=>{let candidates=[];for(const t of tiles){const u=(e-t.bbox[0])/t.step-.5,v=(t.bbox[3]-n)/t.step-.5,i=Math.floor(u),j=Math.floor(v);if(i<0||j<0||i>=t.w-1||j>=t.h-1)continue;const a=t.a,k=j*t.w+i,x=u-i,y=v-j,h=(1-y)*((1-x)*a[k]+x*a[k+1])+y*((1-x)*a[k+t.w]+x*a[k+t.w+1]);candidates.push(h);}if(!candidates.length)return null;if(Math.max(...candidates)-Math.min(...candidates)>.11)throw Error('D1091 terrain tile seam');return candidates[0];};}
-import {makeRoadIndex} from '../assets/world-roadbed.js';
+import {makeRoadIndex} from '../assets/world-roadbed.js?v=8';
 import {makeSimulatedTerrainCutIndex} from '../assets/simulated-terrain-cut.mjs';
 import {planSimulatedCutWidths,simulatedCutRimTriangles,simulatedCutSlopeFraction} from '../assets/simulated-road-structures.mjs';
 import {planSimulatedBridgeRails} from '../assets/simulated-bridge-rails.mjs';

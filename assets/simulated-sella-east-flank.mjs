@@ -1,8 +1,8 @@
 import {SELLA_FLANK_SOURCE as source} from './simulated-sella-east-flank-source.mjs?v=1';
-import {mountConnectedRelativeTerrain} from './simulated-connected-relative-terrain.mjs?v=1';
-import {makeRoadIndex} from './world-roadbed.js?v=4';
+import {mountConnectedRelativeTerrain} from './simulated-connected-relative-terrain.mjs?v=2';
+import {makeRoadIndex} from './world-roadbed.js?v=8';
 import {SELLA_ROADSIDE_SOURCE as axisSource} from './simulated-sella-roadside-source.mjs?v=1';
-import {sellaRoadsideExistingSourceRects} from './simulated-sella-roadside-relief.mjs?v=1';
+import {sellaRoadsideExistingSourceRects} from './simulated-sella-roadside-relief.mjs?v=2';
 import {SELLA_VILLAGE_EXPANSION_SOURCE as villageSource} from './simulated-sella-village-expansion-source.mjs?v=1';
 import {glandonSegmentRectDistance} from './simulated-glandon-relative-terrain.mjs?v=1';
 const bytes=Uint8Array.from(atob(source.relative),s=>s.charCodeAt(0)),data=new DataView(bytes.buffer),at=(x,z)=>{const v=data.getInt16((z*source.nx+x)*2,true);return v===source.missing?NaN:v*source.scale;};

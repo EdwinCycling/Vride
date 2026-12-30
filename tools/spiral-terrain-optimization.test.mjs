@@ -21,7 +21,7 @@ for(const [i,f] of fixtures.entries())test(`spiral terrain buffers, geometry, ti
 import {readFileSync} from 'node:fs';
 test('both actual spiral terrain entry points and shell use the updated source pin',()=>{
  const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- assert.equal((page.match(/\.\/assets\/tuesday-spiral-terrain\.mjs\?v=2/g)||[]).length,2);
+ assert.equal((page.match(/\.\/assets\/tuesday-spiral-terrain\.mjs\?v=3/g)||[]).length,2);
  assert(!page.includes("import('./assets/tuesday-spiral-terrain.mjs')"));
- assert(sw.includes("'/assets/tuesday-spiral-terrain.mjs?v=2'"));assert(!sw.includes("'/assets/tuesday-spiral-terrain.mjs'"));
+ assert(sw.includes("'/assets/tuesday-spiral-terrain.mjs?v=3'"));assert(!sw.includes("'/assets/tuesday-spiral-terrain.mjs'"));
 });
