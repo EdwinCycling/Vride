@@ -1,5 +1,5 @@
-import {mergeAzureApproachPavement,mergeCrownApproachPavement} from './azure-bridge-approach.mjs?v=5';
-import {mergeLeckSnowridgeForkPavement} from './leck-snowridge-fork.mjs?v=4';
+import {mergeAzureApproachPavement,mergeCrownApproachPavement} from './azure-bridge-approach.mjs?v=6';
+import {mergeLeckSnowridgeForkPavement} from './leck-snowridge-fork.mjs?v=5';
 // A few authored route fans. All bearings point out from the existing node in
 // world X/Z; the logical graph, choice order, official distance and GPS remain.
 const FANS=Object.freeze({

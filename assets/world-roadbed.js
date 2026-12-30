@@ -5,6 +5,7 @@ import {terrainHeightAt} from './world-mountain-terrain.js?v=9';
 const clamp01=t=>Math.max(0,Math.min(1,t));
 export const roadHalfWidthForKind=kind=>kind==='track'?4.5:kind==='trail'?1.15:kind==='sand'?3.1:3.5;
 const widthOf=roadHalfWidthForKind;
+const sampleWidth=point=>Number.isFinite(point.roadWidthMeters)?point.roadWidthMeters*.5:widthOf(point.kind);
 export function makeRoadSamples(segments,heightAt,maxStep=4,opticalFrame=(s,r)=>s.surfaceElevation?{...s.sharedRoad?.sample(r),y:s.surfaceElevation(r)}:s.sharedRoad?.sample(r)) {
  const out=[];
  for(const seg of segments){
@@ -14,14 +15,14 @@ export function makeRoadSamples(segments,heightAt,maxStep=4,opticalFrame=(s,r)=>
       // The measured plan remains intact. Terrain must follow the rendered
       // pavement elevation where a native road shares a level junction.
       const y=seg.surfaceElevation?.(m/seg.lengthMeters)??p.y;
-      out.push({x:p.x,y,z:p.z,tx:p.tx/n,tz:p.tz/n,kind:seg.pineTrailTaper?"connector":seg.kind,segmentId:seg.id,segmentProgressMeters:m});}
+      out.push({x:p.x,y,z:p.z,tx:p.tx/n,tz:p.tz/n,kind:seg.pineTrailTaper?"connector":seg.kind,roadWidthMeters:seg.roadWidthMeters,segmentId:seg.id,segmentProgressMeters:m});}
     continue;
   }
   const pts=seg.mapPoints,cum=new Float64Array(pts.length);
   for(let i=1;i<pts.length;i++)cum[i]=cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
   const total=cum.at(-1),start=out.length;if(total<1e-5)continue;
   const add=(x,z,ratio)=>{const pose=opticalFrame(seg,ratio),station=ratio*seg.lengthMeters;
-   out.push({x:pose?.x??x,y:pose?.y??heightAt(seg.elevationProfile,station),z:pose?.z??z,tx:pose?.tx??0,tz:pose?.tz??0,kind:seg.kind,segmentId:seg.id,segmentProgressMeters:station});};
+   out.push({x:pose?.x??x,y:pose?.y??heightAt(seg.elevationProfile,station),z:pose?.z??z,tx:pose?.tx??0,tz:pose?.tz??0,kind:seg.kind,roadWidthMeters:seg.roadWidthMeters,segmentId:seg.id,segmentProgressMeters:station});};
   add(pts[0][0],pts[0][1],0);
   for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=cum[i]-cum[i-1];if(len<1e-7)continue;const n=Math.max(1,Math.ceil(len/(seg.sharedRoad ? maxStep*.68 : maxStep)));for(let j=1;j<=n;j++){const f=j/n;add(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,(cum[i-1]+len*f)/total);}}
   for(let i=start;i<out.length;i++){const p=out[i];const a=out[Math.max(start,i-1)],b=out[Math.min(out.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;p.tx=dx/l;p.tz=dz/l;}
@@ -117,7 +118,7 @@ export function fitRoadbed({heights,gridSize,worldSize,samples,clearance=.48}) {
  while(start<samples.length){let end=start+1;while(end<samples.length&&samples[end].segmentId===samples[start].segmentId)end++;
    if(end-start>=2 && samples[start].kind!=='sand'){
      const pts=samples.slice(start,end),rights=pts.map(p=>({x:-p.tz,z:p.tx}));
-     changed+=fitStandaloneRoadbed(heights,gridSize,worldSize,pts,rights,{loop:false,halfWidth:widthOf(pts[0].kind)+.9,clearance}).changed;
+     changed+=fitStandaloneRoadbed(heights,gridSize,worldSize,pts,rights,{loop:false,halfWidth:sampleWidth(pts[0])+.9,clearance}).changed;
    }start=end;
  }return changed;
 }
@@ -131,7 +132,7 @@ export function vergeClear(index,{cx,cz,ex,ez,fx,fz,y,tx,tz,station,id}) {
    const vx=b.x-a.x,vz=b.z-a.z,det=ax*vz-az*vx,dx=a.x-ex,dz=a.z-ez;
    const t=det?(dx*vz-dz*vx)/det:-1,q=det?(dx*az-dz*ax)/det:-1;
    const d2=(t>=0&&t<=1&&q>=0&&q<=1)?0:Math.min(distance2(ex,ez,a.x,a.z,b.x,b.z),distance2(fx,fz,a.x,a.z,b.x,b.z),distance2(a.x,a.z,ex,ez,fx,fz),distance2(b.x,b.z,ex,ez,fx,fz));
-   if(d2>(widthOf(a.kind)+.85)**2)continue;
+   if(d2>(sampleWidth(a)+.85)**2)continue;
    const sameLine=Math.abs((a.x-cx)*tz-(a.z-cz)*tx)<.35 && Math.abs((b.x-cx)*tz-(b.z-cz)*tx)<.35 && Math.abs(tx*a.tx+tz*a.tz)>.97 && Math.min(Math.abs(a.y-y),Math.abs(b.y-y))<.8;
    if(!sameLine)return false;
  }return true;
@@ -141,7 +142,7 @@ export function vergeClear(index,{cx,cz,ex,ez,fx,fz,y,tx,tz,station,id}) {
 export function buildVergeMask(data,size,spacing,x0,z0,index){
  data.fill(255);const reach=18,span=size*spacing;
  for(const i of index.queryRect(x0-reach-5,z0-reach-5,x0+span+reach+5,z0+span+reach+5)){
-  const a=index.points[i],b=index.points[i+1],vx=b.x-a.x,vz=b.z-a.z,inv=1/(vx*vx+vz*vz||1),width=widthOf(a.kind),radius=width+reach;
+  const a=index.points[i],b=index.points[i+1],vx=b.x-a.x,vz=b.z-a.z,inv=1/(vx*vx+vz*vz||1),width=sampleWidth(a),radius=width+reach;
   const l=Math.max(0,Math.ceil((Math.min(a.x,b.x)-radius-x0)/spacing)),r=Math.min(size-1,Math.floor((Math.max(a.x,b.x)+radius-x0)/spacing));
   const lo=Math.max(0,Math.ceil((Math.min(a.z,b.z)-radius-z0)/spacing)),hi=Math.min(size-1,Math.floor((Math.max(a.z,b.z)+radius-z0)/spacing));
   for(let row=lo;row<=hi;row++)for(let col=l;col<=r;col++){const id=row*size+col;if(!data[id])continue;const dx=x0+col*spacing-a.x,dz=z0+row*spacing-a.z,t=clamp01((dx*vx+dz*vz)*inv),ex=dx-vx*t,ez=dz-vz*t;
@@ -151,7 +152,7 @@ export function buildVergeMask(data,size,spacing,x0,z0,index){
 }
 export function auditRoadbed({heights,gridSize,worldSize,samples}){
  const rows=new Map();for(let i=1;i<samples.length;i++){const a=samples[i-1],b=samples[i];if(a.segmentId!==b.segmentId||a.kind==='sand')continue;
-  if(!rows.has(a.segmentId))rows.set(a.segmentId,{id:a.segmentId,samples:0,intrusions:0,belowRoad:0,minClearance:Infinity});const row=rows.get(a.segmentId),w=widthOf(a.kind);
+  if(!rows.has(a.segmentId))rows.set(a.segmentId,{id:a.segmentId,samples:0,intrusions:0,belowRoad:0,minClearance:Infinity});const row=rows.get(a.segmentId),w=sampleWidth(a);
   const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
   for(const t of [0,.5,1])for(const side of [-w,0,w]){const x=a.x+t*dx-side*dz/len,z=a.z+t*dz+side*dx/len,y=a.y+(b.y-a.y)*t;const v=y+.12-terrainHeightAt(heights,gridSize,worldSize,x,z);row.minClearance=Math.min(row.minClearance,v);row.samples++;if(v<.3)row.intrusions++;if(v<0)row.belowRoad++;}
  }return [...rows.values()];

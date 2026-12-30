@@ -4,7 +4,8 @@ import { createPolylineSampler, worldRoadStep } from './world-scenery.js?v=7';
 import { splitRoadRange } from './world-road-streaming.js?v=1';
 import { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_WHEELBASE, BICYCLE_TIRE_RADIUS } from './bicycle-dimensions.js?v=1';
 export { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_TIRE_RADIUS, bicycleProbeStations } from './bicycle-dimensions.js?v=1';
-import { pointOnStreetFan } from './world-junctions.js?v=17';
+import { pointOnStreetFan } from './world-junctions.js?v=18';
+import { isHistoricHerriotRoad } from './world-road-materials.js?v=5';
 
 const clamp = (v, min=0, max=1) => Math.min(max, Math.max(min, v));
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -180,7 +181,9 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   const points=segment.mapPoints;
   const mapLength=points.slice(1).reduce((length,p,i)=>length+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0);
   const physicalTrail=segment.kind==='trail', track=segment.kind==='track', sand=segment.kind==='sand';
-  const width=physicalTrail?1.3:track?9:sand?6.2:7;
+  const defaultWidth=physicalTrail?1.3:track?9:sand?6.2:7;
+  const width=segment.kind==='gpx-route' && Number.isFinite(segment.roadWidthMeters)
+    ? Math.max(2.5,Math.min(12,segment.roadWidthMeters)) : defaultWidth;
   const closed=segment.from===segment.to, shared=segment.sharedRoad;
   const polyline=createPolylineSampler(points);
   const nativeAt=ratio=>segment.nativePoseAt?.(ratio*segment.lengthMeters);
@@ -254,6 +257,9 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   for(const deck of decks){if(deck.from>cursor)ranges.push({from:cursor,to:deck.from});cursor=Math.max(cursor,deck.to);}
   if(cursor<1)ranges.push({from:cursor,to:1});
   const paintJunctions=[...junctionRanges,...(shared?.junctionPaintRanges??[])];
+  // Rural historical lanes use the existing unpainted half of the same
+  // asphalt atlas. Do not change junction cuts, mesh rows or the modern access.
+  const periodUnpainted=isHistoricHerriotRoad(segment);
     const paintCuts=[...paintJunctions.flat(),...decks.flatMap(d=>[clamp(d.from-woodApproachMeters/mapLength),clamp(d.to+woodApproachMeters/mapLength)])];
   // Only the measured first 60 physical metres of Windy Canyon. Its route
   // station, elevations, wind and boundary geometry remain exactly unchanged.
@@ -270,7 +276,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
                 const fineWindy=windyApproach&&middle*mapLength<60,roundabout=!!segment.hillRoundaboutPhysical||!!segment.pineRoundaboutPhysical||!!roundaboutSource&&(roundaboutSource.sourceFrom>0?middle:1-middle)*mapLength<6||!!pineSource&&(pineSource.anchors.start&&middle*mapLength<6||pineSource.anchors.end&&(1-middle)*mapLength<6);
         if(to-from>1e-8)runs.push({from,to,steps:Math.max(1,Math.ceil((to-from)*mapLength/(fineWindy||roundabout ? .25 : worldRoadStep(segment.kind)))),
           ...(roundabout?{headingBlendStart:1,headingBlendEnd:2}:fineWindy?{headingBlendStart:50/mapLength,headingBlendEnd:60/mapLength}:{}),
-          unpainted:paintJunctions.some(([a,b])=>middle>=a&&middle<=b)});
+          unpainted:periodUnpainted||paintJunctions.some(([a,b])=>middle>=a&&middle<=b)});
       }
     }
     if(runs.length)chunks.push({...chunk,runs});

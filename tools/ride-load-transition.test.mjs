@@ -117,7 +117,7 @@ test('ride FTMS pipeline uses confirmed opcodes, treats timeouts as uncertain, a
     performance: { now: () => now }, window: { icsaActivity: null }, SURFACE_LAB: false, WORLD_ROUTE: true,
     HILLS: 1, grade: 9, waitingForPedalStart: false,
     SURFACES: Object.assign(Array(11), {0:{value:0,crr:.004},10:{value:10,crr:.025}}),
-    worldRouteRuntime: {getState:()=>({position:{surfaceKind:'sand'}})}, isWorldSand: pose => pose?.surfaceKind === 'sand',
+    worldRouteRuntime: {getState:()=>({position:{surfaceKind:'sand'}})}, isWorldSand: pose => pose?.surfaceKind === 'sand', worldSurfaceForPose: pose => pose?.surfaceKind === 'sand' ? {value:10,crr:.025} : {value:0,crr:.004}, sendRoadFeel() {},
     windComponentsMps: () => ({ along: 3, across: 0 }), equivalentWindSpeedMps: (v, along) => along, worldRaceSimulation: null,
     st: { v: 5, power: 181, target: 217 }, telemetry: { live: { power: 217 } },
     nextTrainerGrade, trainerGradeTarget,

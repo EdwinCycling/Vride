@@ -1,6 +1,6 @@
 import {SELLA_ROADSIDE_SOURCE as source} from './simulated-sella-roadside-source.mjs?v=1';
-import {mountConnectedRelativeTerrain} from './simulated-connected-relative-terrain.mjs?v=2';
-import {makeRoadIndex} from './world-roadbed.js?v=8';
+import {mountConnectedRelativeTerrain} from './simulated-connected-relative-terrain.mjs?v=3';
+import {makeRoadIndex} from './world-roadbed.js?v=9';
 import {SIMULATED_SELLA_VALLEY_SOURCE as oldValley} from './simulated-sella-valley-source.mjs?v=1';
 import {SPRUCE_PILOT_SOURCE as oldPilot} from './simulated-sella-spruce-pilot-source.mjs?v=1';
 import {decodeSellaPositions} from './simulated-sella-valley-fit.mjs?v=1';

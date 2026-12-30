@@ -373,7 +373,7 @@ export function createWorldRouteRuntime({
     const [x, z] = native ? [native.x,native.z] : shared ? [shared.x, shared.z] : leg.samplePosition(local / leg.segment.lengthMeters);
     // Rider and pavement share a visual surface; grade and activity elevation
     // continue to follow the recorded profile, not the deduplicated visual mesh.
-    const surfaceKind = leg.segment.kind;
+    const surfaceKind = leg.segment.surfaceKind ?? leg.segment.kind;
     return { x, y: native?.y ?? shared?.y ?? elevation, z, segmentId: leg.edgeId, segmentProgressMeters: local, elevationMeters: elevation,
       ...(native?{nativeGradePercent:leg.segment.nativeGradeAt(canonicalProgress)*(leg.reversed?-1:1)}:{}),
       ...(surfaceKind ? {surfaceKind} : {}) };

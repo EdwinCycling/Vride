@@ -1,5 +1,5 @@
 // One source-backed at-grade Galibier embankment correction. Road and cut XY untouched.
-import{GALIBIER_SHELF as S}from'./simulated-galibier-shelf-source.mjs?v=1';import{makeRoadIndex}from'./world-roadbed.js?v=8';
+import{GALIBIER_SHELF as S}from'./simulated-galibier-shelf-source.mjs?v=1';import{makeRoadIndex}from'./world-roadbed.js?v=9';
 const O=S.originEPSG2154,B=S.boundsEPSG2154,W=S.width,H=S.height,X=B[0]-O[0],Z=O[1]-B[3],source=new DataView(Uint8Array.from(atob(S.ground),c=>c.charCodeAt(0)).buffer),mask=Uint8Array.from(atob(S.mask),c=>c.charCodeAt(0)),A=S.sourceLink.localPoints.slice().reverse(),clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
 let total=0;const segments=A.slice(1).map((b,i)=>{const a=A[i],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),from=total;total+=l;return{a,b,dx,dz,l,from};});
 export function shelfSourceProject(x,z){let best=null;for(const {a,b,dx,dz,l,from} of segments){const t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(l*l),0,1),xx=a[0]+t*dx,zz=a[1]+t*dz,d=Math.hypot(x-xx,z-zz);if(!best||d<best.d)best={x:xx,z:zz,d,at:from+t*l,tx:dx/l,tz:dz/l,zSource:a[2]+t*(b[2]-a[2])};}return best;}

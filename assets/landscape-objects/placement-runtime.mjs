@@ -1,5 +1,5 @@
-import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs';
-import {createPlacementStream} from './placement-stream.mjs';
+import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs?v=1';
+import {createPlacementStream} from './placement-stream.mjs?v=1';
 import {raceEvents} from './placement-context.mjs';
 import {placementConfigIdentity} from './placement-engine.mjs';
 
@@ -29,7 +29,7 @@ export function worldPlacementEvents(itinerary,edges,laps,climbsFor,{finish=true
 // Runtime adapter. The caller supplies the same road, ground and scene used by
 // the rider. Plans are rebuilt only when the itinerary or lap goal changes.
 export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,water,frameAt,getConfig,storage}){
-  let key='',stream=null,plan=null,error=null,pending=false,disposed=false;
+  let key='',stream=null,plan=null,error=null,pending=false,disposed=false,manifestPromise=null;
   async function prepare(config,expected){
     if(disposed||pending)return;
     pending=true;
@@ -37,7 +37,13 @@ export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,wate
       await new Promise(resolve=>setTimeout(resolve,0));
       if(disposed||key!==expected)return;
       const started=performance.now();
-      plan=createPlacementPlan({...config,scene,T,exclude,ground,roadDistance,water,frameAt,storage});
+      let herriotManifest=null;
+      if(config.herriotSamples?.length){
+        manifestPromise??=fetch(new URL('./herriot/manifest.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Herriot manifest '+r.status);return r.json();}).catch(e=>{manifestPromise=null;throw e;});
+        herriotManifest=await manifestPromise;
+        if(disposed||key!==expected)return;
+      }
+      plan=createPlacementPlan({...config,herriotManifest,scene,T,exclude,ground,roadDistance,water,frameAt,storage});
       stream=createPlacementStream(T,scene,plan.items,{repeatLength:config.repeatLength});
       plan.elapsedMs=performance.now()-started;
     }catch(e){error=String(e?.stack??e);console.warn('Placement planning failed',e);}

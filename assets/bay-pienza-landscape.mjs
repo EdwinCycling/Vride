@@ -1,4 +1,4 @@
-import {makeRoadIndex} from './world-roadbed.js?v=8';
+import {makeRoadIndex} from './world-roadbed.js?v=9';
 import {BAY_PIENZA_REVIEW} from './bay-pienza-reroute.mjs';
 const center={x:9277.056248351386,z:6629.848119535531},smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 // Bounded synthetic regional relief, only enabled for the detached fictional

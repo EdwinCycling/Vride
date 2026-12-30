@@ -1,5 +1,5 @@
-import {HILL_GATE_PUBLIC_REVISION,hillGateAtlasGraph,hillGateRenderedGraph} from './hill-gate-graph-provider.mjs?v=2';
-import {PINE_TRAILHEAD_PUBLIC_REVISION} from './pine-trailhead-roundabout.mjs?v=1';
+import {HILL_GATE_PUBLIC_REVISION,hillGateAtlasGraph,hillGateRenderedGraph} from './hill-gate-graph-provider.mjs?v=3';
+import {PINE_TRAILHEAD_PUBLIC_REVISION} from './pine-trailhead-roundabout.mjs?v=2';
 import {circuitContinuationIds} from './world-lap-plan.mjs?v=4';
 // Catalogue geometry is calculated off the UI thread. Send small batches so
 // transferring large profiles and maps also leaves time for input and painting.
@@ -8,11 +8,11 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
  const [{WORLD_MAP_GRAPH:raw},{WORLD_CIRCUITS,compileWorldCircuit,isWorldRoadCircuit},
   {WORLD_TIME_TRIALS,compileWorldTimeTrial},{summarizeWorldCircuit},
   {worldLibraryRoutes}]=await Promise.all([
-   import('./world-map-graph.js?v=62'),import('./world-circuits.js?v=66'),
-   import('./world-time-trials.js?v=39'),import('./world-route-comparison.js?v=2'),
-   import('./route-library-data.mjs?v=20')
+   import('./world-map-graph.js?v=63'),import('./world-circuits.js?v=67'),
+   import('./world-time-trials.js?v=40'),import('./world-route-comparison.js?v=3'),
+   import('./route-library-data.mjs?v=21')
   ]);
- let graph=raw;if(hillGateQA){const [geometry,windy]=await Promise.all([import('./world-route-geometry.js?v=35'),import('./windy-bay-graph-provider.mjs?v=2')]);const hill=hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true);let rendered=hill;graph=hillGateAtlasGraph(raw,hill);if(pineTrailheadQA){const pine=await import('./pine-trailhead-roundabout.mjs?v=1');rendered=pine.createPineTrailheadRoundabout(hill);if(pineTerrainLedQA){const led=await import('./pine-terrain-led-layout.mjs?v=1');rendered={...rendered,segments:rendered.segments.map(s=>s.id==='pine-hollow-mtb'?led.createPineTerrainLedSegment(s):s),pineTerrainLedRevision:led.PINE_TERRAIN_LED_REVISION};}graph=pine.pineTrailheadAtlasGraph(graph,rendered);}graph=windy.windyBayCatalogueGraph(graph,rendered);}
+ let graph=raw;if(hillGateQA){const [geometry,windy]=await Promise.all([import('./world-route-geometry.js?v=36'),import('./windy-bay-graph-provider.mjs?v=3')]);const hill=hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true);let rendered=hill;graph=hillGateAtlasGraph(raw,hill);if(pineTrailheadQA){const pine=await import('./pine-trailhead-roundabout.mjs?v=2');rendered=pine.createPineTrailheadRoundabout(hill);if(pineTerrainLedQA){const led=await import('./pine-terrain-led-layout.mjs?v=2');rendered={...rendered,segments:rendered.segments.map(s=>s.id==='pine-hollow-mtb'?led.createPineTerrainLedSegment(s):s),pineTerrainLedRevision:led.PINE_TERRAIN_LED_REVISION};}graph=pine.pineTrailheadAtlasGraph(graph,rendered);}graph=windy.windyBayCatalogueGraph(graph,rendered);}
  for(const [section,definitions,compile] of [
   ['base',seedLimit?WORLD_CIRCUITS.filter(r=>!r.catalogHidden).slice(0,seedLimit):WORLD_CIRCUITS,compileWorldCircuit],...(!seedLimit?[['trials',WORLD_TIME_TRIALS,compileWorldTimeTrial]]:[])
  ]){
@@ -26,7 +26,7 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
 }
 export async function buildExtraCatalogue(send){
  const [{loadBetaRouteRows},{loadSimulatedRouteRows},{withSimulatedContinuations}]=await Promise.all([
-  import('./beta-route-preview.mjs?v=2'),import('./simulated-routes.mjs?v=16'),import('./simulated-continuations.mjs?v=1')
+  import('./beta-route-preview.mjs?v=3'),import('./simulated-routes.mjs?v=17'),import('./simulated-continuations.mjs?v=1')
  ]);
  const beta=await loadBetaRouteRows();
  for(let i=0;i<beta.length;i+=12){send('beta',beta.slice(i,i+12));await yieldTask();}

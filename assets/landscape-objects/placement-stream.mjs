@@ -19,11 +19,16 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
   const race=createRaceKit(T),village=createVillageKit(T),life=createRouteLife(T),wildlife=createPlacedWildlife(T);
   const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere();
   const batches=createStaticPlacementBatches(T,scene);
-  let disposed=false,serial=0,batchDirty=false,batchDisabled=false;
+  let disposed=false,serial=0,batchDirty=false,batchDisabled=false,herriotPromise=null,herriotKit=null;
+  async function getHerriot(){
+    herriotPromise??=import('./herriot/index.mjs').then(({createHerriot})=>{herriotKit=createHerriot();return herriotKit;});
+    return herriotPromise;
+  }
+  const modelDetail=(p,detail,d,previous=false)=>p.kind.startsWith('herriot')?detail>=55&&d<=(p.near??55)+(previous?8:0):placementActorDetail(p.kind,detail,d,previous);
   const detailFor=p=>['briefing','photographer'].includes(p.kind)?35:
     ['flowers','shade','bikes','stall','hay','pasture','cairn','camper','stump','footbridge','windsock'].includes(p.kind)?35:0;
   async function build(p,detail) {
-    const root=new T.Group();root.position.set(p.x,p.y,p.z);root.rotation.y=p.yaw;
+    const root=new T.Group();root.position.set(p.x,p.y,p.z);root.rotation.set(0,p.yaw??0,p.roll??0,'YXZ');
     if(p.tilt){
       const normal=new T.Vector3(-p.tilt.x,1,-p.tilt.z).normalize();
       root.quaternion.multiply(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),normal));
@@ -33,7 +38,13 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     const neutral=p.brand||{text:'vRide',color:'#245c78',ink:'#ffffff'};
     const staticPart=o=>{o.userData.placementBatchStatic=true;return o;};
     try {
-      if(p.kind==='inflatable')add(race.inflatable({width:p.roadWidth,text:p.label,brand:'vRide'}));
+      if(p.kind==='herriot'){
+        const kit=await getHerriot(),model=await kit.make(p.assetId,{seed:p.seed??p.animationSeed,variant:p.variant,season:p.season,lod:detail>=55?'near':'far'});
+        add(model);root.userData.update=t=>model.userData.update(t,0,p.assetId.endsWith('.flock')||p.assetId.endsWith('sheep')?'graze':'rest');
+      }else if(p.kind==='herriot-wall'){
+        const kit=await getHerriot(),points=p.points.map(([x,y,z])=>[x-p.x,y-p.y,z-p.z]);
+        add(kit.wall(points,{seed:p.animationSeed,high:p.high===true,lod:detail>=55?'near':'far'}));
+      }else if(p.kind==='inflatable')add(race.inflatable({width:p.roadWidth,text:p.label,brand:'vRide'}));
       else if(p.kind==='arch')add(race.arch({width:p.roadWidth,text:p.label,brand:'vRide',pennant:p.label==='1 KM'}));
       else if(p.kind==='distanceBoard')add(staticPart(race.distanceBoard({meters:p.meters||1,label:p.label||null})));
       else if(p.kind==='canopy')add(race.inflatableCanopy({text:p.label||'vRide'}));
@@ -54,6 +65,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
         const actor=wildlife.make(p.species,p.animationSeed,detail);add(actor.body);
         root.userData.update=t=>actor.animate(t,1);root.userData.release=()=>actor.dispose?.();
       }else add(life.make(p.kind,p.variant));
+      root.userData.placementDetail=detail>=55?'near':'far';
       return tagPlacement(root,p);
     }catch(error){race.release(root);throw error;}
   }
@@ -83,7 +95,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     for(const [id,a] of active){
       const p=items[id],d=Math.hypot(p.x-position.x,p.z-position.z);
       const inPass=p.goalStation===undefined||(p.passStations??[p.station]).some(s=>passDistance(progress,s)<Math.max(180,reach+40));
-      const detailed=placementActorDetail(p.kind,detail,d,a.detailed);a.wantedDetailed=detailed;
+      const detailed=modelDetail(p,detail,d,a.detailed);a.wantedDetailed=detailed;
       if(d>outer||detail<detailFor(p)||!inPass){
         a.cancelled=true;if(a.root){release(a.root);batchDirty=true;}active.delete(id);
       }else if(a.root){
@@ -107,7 +119,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
       const id=entry.id,p=items[id],d=Math.hypot(p.x-position.x,p.z-position.z);if(active.has(id)||detail<detailFor(p)||d>reach||!visible(p)||
         p.goalStation!==undefined&&!(p.passStations??[p.station]).some(s=>passDistance(progress,s)<=Math.max(180,reach+40)))continue;
       if(!budget--)break;
-      const detailed=placementActorDetail(p.kind,detail,d,false);
+      const detailed=modelDetail(p,detail,d,false);
       const task={id,token:++serial,cancelled:false,root:null,detailed,wantedDetailed:detailed,lastVisible:seconds};active.set(id,task);
       void build(p,detailed?85:35).then(root=>{
         if(disposed||task.cancelled){release(root);return;}
@@ -122,7 +134,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
   }
   function dispose(){
     disposed=true;batches.dispose();for(const a of active.values()){a.cancelled=true;if(a.root)release(a.root);}
-    active.clear();race.dispose();village.dispose();life.dispose();wildlife.dispose();
+    active.clear();race.dispose();village.dispose();life.dispose();wildlife.dispose();if(herriotPromise)void herriotPromise.then(k=>k.dispose());
   }
   return {update,dispose,occupied:(x,z,r=.8)=>!!index.conflict({x,z,width:2*r,depth:2*r,yaw:0},.2),
     stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length,staticBatches:batches.stats()})};

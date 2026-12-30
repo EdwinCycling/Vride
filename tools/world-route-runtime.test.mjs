@@ -253,6 +253,7 @@ test('Sahara optics, trainer rolling resistance and simulated resistance use the
   assert.match(ride,/const isWorldSand = pose => pose\?\.surfaceKind === 'sand';/);
   assert.match(ride,/opticalRideY=p=>worldRenderedGround && isWorldSand\(p\) \? worldRenderedGround/);
   const sendGrade = ride.slice(ride.indexOf('async function sendGrade()'),ride.indexOf('async function sendGrade()')+1100);
-  assert.ok(/WORLD_ROUTE && isWorldSand\(worldRouteRuntime\.getState\(\)\.position\) \? SURFACES\[10\] : SURFACES\[0\];/.test(sendGrade));
-  assert.match(ride,/const rollingCrr = WORLD_ROUTE && isWorldSand\(worldRouteRuntime\.getState\(\)\.position\) \? SURFACES\[10\]\.crr : SURFACES\[0\]\.crr;/);
+  assert.match(sendGrade,/WORLD_ROUTE \? worldSurfaceForPose\(worldRouteRuntime\.getState\(\)\.position\) : SURFACES\[0\]/);
+  assert.match(ride,/const worldSurfaceForPose = pose => isWorldSand\(pose\)\?SURFACES\[10\]:isWorldGravel\(pose\)\?SURFACES\[7\]:SURFACES\[0\]/);
+  assert.match(ride,/const rollingCrr = WORLD_ROUTE \? worldSurfaceForPose\(worldRouteRuntime\.getState\(\)\.position\)\.crr : SURFACES\[0\]\.crr/);
 });

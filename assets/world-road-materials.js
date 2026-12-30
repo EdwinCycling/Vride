@@ -1,6 +1,13 @@
 // Regional pavement is a rendering finish only. Rider contact, grades and
 // rolling resistance remain the responsibility of the existing route runtime.
-const WHITE_GRAVEL=1, PARIS_SETTS=2;
+const WHITE_GRAVEL=1, PARIS_SETTS=2, WEATHERED_ASPHALT=3;
+// Attribute-only marker. The public finish is still WEATHERED_ASPHALT, with
+// identical rolling/contact behaviour and the existing shared GPU material.
+const HERRIOT_ASPHALT_TINT=4;
+export function isHistoricHerriotRoad(segment){
+ return segment.kind==='gpx-route'&&segment.id?.startsWith('herriot-')&&segment.id!=='herriot-access'&&
+  (segment.roadFinish==='weathered-asphalt'||segment.roadFinish==='limestone-gravel');
+}
 const PIENZA_CORE=new Set(['pienza-route','pienza-close']),PIENZA_ARMS=new Set(['border-pienza-entry-south','border-pienza-return-south']);
 const pienzaFinish=segment=>segment.from==='pienza-finish'||segment.to==='pienza-finish';
 export const PIENZA_JOIN_RADIUS_M=35;
@@ -25,12 +32,15 @@ function fade(lo,hi,value){
 export function roadDressing(segment){
  if(segment.kind==='trail'||segment.kind==='track'||segment.kind==='sand')return 0;
  if(PIENZA_CORE.has(segment.id)||(PIENZA_ARMS.has(segment.id)&&pienzaFinish(segment)))return WHITE_GRAVEL;
+ if(segment.roadFinish==='limestone-gravel')return WHITE_GRAVEL;
+ if(segment.roadFinish==='weathered-asphalt')return WEATHERED_ASPHALT;
  // Other roads opt in explicitly; a city name is not a pavement specification.
  return segment.roadFinish==='paris-setts'?PARIS_SETTS:0;
 }
 export function roadDressingAttribute(segment, uv, width, length,{positions,junctionCenter}={}){
  const out=new Float32Array(uv.length*2),kind=roadDressing(segment);
  if(!kind)return out;
+ const visualKind=kind===WEATHERED_ASPHALT&&isHistoricHerriotRoad(segment)?HERRIOT_ASPHALT_TINT:kind;
  for(let i=0;i<uv.length;i+=2){
   const metres=uv[i+1]*10;
   let weight=PIENZA_ARMS.has(segment.id)?0:fade(1,11,Math.min(metres,length-metres));
@@ -38,7 +48,7 @@ export function roadDressingAttribute(segment, uv, width, length,{positions,junc
    const j=i/2*3,d=Math.hypot(positions[j]-junctionCenter[0],positions[j+2]-junctionCenter[1]);
    if(d<PIENZA_JOIN_RADIUS_M||PIENZA_ARMS.has(segment.id))weight=pienzaJunctionDressing(segment,d);
   }
-  out.set([uv[i]*width,metres,weight,kind],i*2);
+  out.set([uv[i]*(segment.roadFinish==='limestone-gravel'?7:width),metres,weight,visualKind],i*2);
  }
  return out;
 }
@@ -189,13 +199,24 @@ if (finish>.5 && dressing>.0001) {
   limestone*=.94+.08*edge+.13*(regionalCloud(vRoadWorld*.095)-.5);
   limestone=mix(limestone,limestone*vec3(.77,.74,.68),(1.-edge)*.45);
   diffuseColor.rgb=mix(diffuseColor.rgb,limestone,surfaceCoverage);
- }else{
+ }else if(finish<2.5){
   regionalUV=axis/vec2(${settSize.join(',')});
   vec3 granite=texture2D(roadFinishAlbedo,regionalUV).rgb;
   // Large patches vary independently from the metre-scale pattern.
   float patina=sin(vRoadWorld.x*.19+vRoadWorld.y*.13)*sin(vRoadWorld.y*.092-vRoadWorld.x*.12);
   granite*=.97+.19*patina;
   diffuseColor.rgb=mix(diffuseColor.rgb,granite,dressing);
+ }else{
+  float broad=regionalCloud(vRoadWorld*.046);
+  float repairs=smoothstep(.57,.72,regionalCloud(vRoadWorld*.19)+.13*(broad-.5));
+  vec3 patina=diffuseColor.rgb*(.91+.16*broad-.10*repairs);
+  // Authored period Dales asphalt: muted, slightly warm ash-grey, not a
+  // claim of its exact historic colour. Keep grain, wear and repairs.
+  if(finish>3.5){
+   float ash=dot(patina,vec3(.2126,.7152,.0722));
+   patina=mix(patina,ash*vec3(1.025,1.,.965),.88);
+  }
+  diffuseColor.rgb=mix(diffuseColor.rgb,patina,dressing);
  }
 }
 `;
@@ -203,11 +224,11 @@ const fragNormal=`
 vec3 unpaintedRoadNormal=normal;
 #include <normal_fragment_maps>
 float roadHeight=0.;
-if (finish>.5 && dressing>.0001 && localRoadDetail>.3) {
+if (finish>.5 && finish<2.5 && dressing>.0001 && localRoadDetail>.3) {
  if(finish<1.5)roadHeight=.008*texture2D(roadFinishBump,regionalUV).r;
  else roadHeight=.023*texture2D(roadFinishBump,regionalUV).r;
 }
-if(finish>.5 && dressing>.0001){
+if(finish>.5 && finish<2.5 && dressing>.0001){
  vec3 base=mix(normal,unpaintedRoadNormal,surfaceCoverage);
  // Ordinary surfaces keep their existing asphalt normals. The bump field is
  // filtered by the texture mip chain, so distant setts won't shimmer.
@@ -215,13 +236,13 @@ if(finish>.5 && dressing>.0001){
 }
 `;
 export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,detail=30,junctionCenter=[1e8,1e8]}={}){
- if(finish!==WHITE_GRAVEL&&finish!==PARIS_SETTS)throw new Error('Unknown regional pavement finish');
+ if(![WHITE_GRAVEL,PARIS_SETTS,WEATHERED_ASPHALT].includes(finish))throw new Error('Unknown regional pavement finish');
  const previous=material.onBeforeCompile, oldKey=material.customProgramCacheKey?.();
  const localRoadDetail={value:Math.max(0,Math.min(1,detail/100))};
  let maps;
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
-  maps??=finish===WHITE_GRAVEL
+  maps??=finish===WEATHERED_ASPHALT?[null,null]:finish===WHITE_GRAVEL
     ?texturePair(THREE,gravelPixel,anisotropy,1024)
     :texturePair(THREE,settPixel,anisotropy,512);
   const [roadFinishAlbedo,roadFinishBump]=maps;
@@ -236,9 +257,9 @@ export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,det
    .replace('#include <normal_fragment_maps>',fragNormal)
    .replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    roughnessFactor=mix(roughnessFactor, finish<1.5?.96:.81,surfaceCoverage);
+    roughnessFactor=mix(roughnessFactor, finish<1.5?.96:finish<2.5?.81:.91,surfaceCoverage);
    `);
  };
- material.customProgramCacheKey=()=>oldKey+'|regional-pavement-v4|'+finish;
+ material.customProgramCacheKey=()=>oldKey+'|regional-pavement-v5|'+finish;
  return {setDetail(value){localRoadDetail.value=Math.max(0,Math.min(1,value/100));}};
 }

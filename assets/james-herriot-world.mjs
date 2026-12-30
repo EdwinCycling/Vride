@@ -1,0 +1,117 @@
+import {smoothRoutePolyline,routePolylineLength} from './world-route-geometry.js';
+import {herriotRelief,HERRIOT_OFFSET_X} from './james-herriot-terrain.mjs';
+import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=9';
+
+// Virtual, authored network. Place names identify landscape inspiration.
+// Coordinates and heights are not a surveyed representation of Yorkshire.
+const locations=[
+ ['darrowby','Darrowby',-13200,-13200],
+ ['reeth','Reeth',-14700,-13200],
+ ['muker','Muker',-15500,-14000],
+ ['buttertubs','Buttertubs summit',-14950,-14700],
+ ['hawes','Hawes',-14500,-15700],
+ ['askrigg','Askrigg',-13800,-14950],
+ ['tan-hill','Tan Hill',-15700,-15000],
+ ['buckden','Buckden',-12400,-14500],
+ ['fleet-moss','Fleet Moss',-13600,-15850],
+ ['park-rash','Park Rash',-12900,-14050]
+];
+const atlas=([x,z])=>[15+(x-HERRIOT_OFFSET_X+16200)/55,12+(z+16400)/55];
+const nodeId=id=>'herriot-'+id;
+export const HERRIOT_NODES=Object.freeze(locations.map(([id,name,x,z])=>{
+ const [ax,ay]=atlas([x,z]);return {id:nodeId(id),name,kind:id==='darrowby'?'start':'junction',
+  x:ax,y:ay,worldPosition:[x+HERRIOT_OFFSET_X,z],elevationMeters:herriotRelief(x+HERRIOT_OFFSET_X,z)};
+}));
+const specs=[
+ ['dales-road','Darrowby – Reeth','darrowby','reeth',[[-13500,-13110],[-13850,-13080],[-14200,-13260],[-14500,-13210]]],
+ ['swaledale','Swaledale – Muker','reeth','muker',[[-14920,-13300],[-15010,-13500],[-15260,-13630],[-15350,-13860]]],
+ ['buttertubs-north','Buttertubs north','muker','buttertubs',[[-15450,-14180],[-15380,-14340],[-15150,-14450],[-15060,-14600]]],
+ ['buttertubs-south','Buttertubs south','buttertubs','hawes',[[-14900,-14900],[-15000,-15100],[-14800,-15300],[-14600,-15450]]],
+ ['wensleydale','Wensleydale – Askrigg','hawes','askrigg',[[-14250,-15650],[-14100,-15480],[-13900,-15400],[-13780,-15180]]],
+ ['askrigg-road','Askrigg – Darrowby','askrigg','darrowby',[[-13620,-14700],[-13680,-14400],[-13450,-14150],[-13380,-13850],[-13420,-13550]]],
+ ['tan-hill-road','Tan Hill road','muker','tan-hill',[[-15620,-14150],[-15800,-14300],[-15720,-14500],[-15820,-14700]]],
+ ['moor-return','Moorland road','tan-hill','reeth',[[-15900,-15200],[-16000,-14900],[-15950,-14400],[-15900,-13950],[-15700,-13550],[-15350,-13200],[-15000,-13100]]],
+ ['fleet-moss-road','Fleet Moss road','hawes','fleet-moss',[[-14300,-15850],[-14100,-15950],[-13900,-15900]]],
+ ['upper-dale','Upper dale road','fleet-moss','buckden',[[-13350,-16000],[-13050,-15850],[-12800,-15500],[-12750,-15150],[-12520,-14800]]],
+ ['park-rash-road','Park Rash','buckden','park-rash',[[-12430,-14300],[-12580,-14200],[-12530,-14080],[-12720,-14020]]],
+ ['market-road','Market road','park-rash','darrowby',[[-13000,-13800],[-13120,-13620],[-13080,-13420]]]
+];
+// Full paved widths in metres. The moor lanes are unsealed limestone;
+// all other lanes retain their asphalt contact and trainer resistance.
+const roadDesign=Object.freeze({
+ 'dales-road':[6.5,'weathered-asphalt'],swaledale:[2.75,'weathered-asphalt'],
+ 'buttertubs-north':[5.2,'weathered-asphalt'],'buttertubs-south':[5.4,'weathered-asphalt'],
+ wensleydale:[4.6,'weathered-asphalt'],'askrigg-road':[5.4,'weathered-asphalt'],
+ 'tan-hill-road':[4.6,'weathered-asphalt'],'moor-return':[4.2,'limestone-gravel'],
+ 'fleet-moss-road':[4.8,'weathered-asphalt'],'upper-dale':[5.6,'weathered-asphalt'],
+ 'park-rash-road':[4.6,'weathered-asphalt'],'market-road':[5.5,'weathered-asphalt']
+});
+// Fit a rideable vertical alignment to the relief while holding both junctions.
+// The terrain roadbed uses this same profile for the cut/fill at the road.
+function fitGrade(profile,limit){
+ const result=profile.map(p=>[...p]),last=result.length-1;
+ const start=result[0][1],end=result[last][1];
+ const clip=(v,a,b)=>Math.max(a,Math.min(b,v));
+ if(Math.abs(end-start)>limit*result[last][0])throw Error('Herriot endpoints exceed grade limit');
+ for(let pass=0;pass<3;pass++){
+  for(let i=1;i<last;i++){
+   const [m,y]=result[i],prev=result[i-1],remaining=result[last][0]-m;
+   const reach=limit*(m-prev[0]);
+   result[i][1]=clip(y,Math.max(prev[1]-reach,end-limit*remaining),Math.min(prev[1]+reach,end+limit*remaining));
+  }
+  for(let i=last-1;i>0;i--){
+   const next=result[i+1],reach=limit*(next[0]-result[i][0]);
+   result[i][1]=clip(result[i][1],next[1]-reach,next[1]+reach);
+  }
+  if(pass<2){
+   const old=result.map(p=>p[1]);
+   for(let i=1;i<last;i++)result[i][1]=(old[i-1]+2*old[i]+old[i+1])/4;
+  }
+ }
+ return result;
+}
+function makeEdge(id,name,from,to,via,{access=false}={}){
+ const a=from.worldPosition,b=to.worldPosition,controls=[a,...via,b];
+ const curve=smoothRoutePolyline(controls,{maxPointSpacingMeters:3});
+ const lengthMeters=routePolylineLength(curve),stations=[0];
+ for(let i=1;i<curve.length;i++)stations.push(stations[i-1]+Math.hypot(curve[i][0]-curve[i-1][0],curve[i][1]-curve[i-1][1]));
+ const heightAt=(p,t)=>access
+   ? from.elevationMeters+(to.elevationMeters-from.elevationMeters)*(t*t*(3-2*t))+12*Math.sin(Math.PI*t)**2
+   : herriotRelief(p[0],p[1]);
+ const profile=[];
+ for(let i=0;i<curve.length;i++){
+  if(i && i<curve.length-1 && stations[i]-profile.at(-1)[0]<40)continue;
+  const t=stations[i]/lengthMeters;
+  profile.push([stations[i],i===0?from.elevationMeters:i===curve.length-1?to.elevationMeters:heightAt(curve[i],t)]);
+ }
+ const design=roadDesign[id];
+ return {id:'herriot-'+id,name,kind:'gpx-route',from:from.id,to:to.id,lengthMeters,
+  ...(design?{roadWidthMeters:design[0],roadFinish:design[1],
+   surfaceKind:design[1]==='limestone-gravel'?'limestone-gravel':'asphalt'}:{}),
+  landscape:'James Herriot Yorkshire Dales',source:'Authored virtual road; no surveyed GPX',
+  profileBaseMeters:from.elevationMeters,elevationProfile:fitGrade(profile,id==='park-rash-road'?.18:.15),
+  geometryPoints:controls.map(([x,z])=>[x-a[0],z-a[1]]),geometryPointSpacingMeters:3,
+  junctionFlowStart:false,junctionFlowEnd:false,mapPoints:controls.map(atlas),
+  mapLabel:{x:atlas(curve[Math.floor(curve.length/2)])[0],y:atlas(curve[Math.floor(curve.length/2)])[1]-2,text:name}};
+}
+const byId=new Map(HERRIOT_NODES.map(n=>[n.id,n]));
+const localEdges=specs.map(([id,name,from,to,via])=>makeEdge(id,name,byId.get(nodeId(from)),byId.get(nodeId(to)),via.map(([x,z])=>[x+HERRIOT_OFFSET_X,z])));
+const snowridge=SCENIC_LOOP_GRAPH.nodes.find(n=>n.id==='scenicloop-snowridge-n2');
+const access=makeEdge('access','Snowridge - Herriot Country',snowridge,byId.get('herriot-darrowby'),
+ [[-13200,-13220],[-13650,-13110],[-14100,-13100],[-14600,-13160]],{access:true});
+// The access meets the existing Snowridge west junction in the atlas.
+access.mapPoints[0]=[snowridge.x,snowridge.y];
+export const HERRIOT_EDGES=Object.freeze([...localEdges,access]);
+export function addHerriotGraph(graph){
+ graph.nodes.push(...HERRIOT_NODES);graph.segments.push(...HERRIOT_EDGES);
+ graph.startSegments['herriot-darrowby']='herriot-dales-road';
+ for(const node of HERRIOT_NODES){
+  const edges=HERRIOT_EDGES.filter(e=>e.from===node.id||e.to===node.id);
+  if(edges.length>2)graph.junctions.push({id:node.id,name:node.name,nativeDynamicJunction:true,branches:[],reverseBranches:[]});
+ }
+ const junction=graph.junctions.find(j=>j.id===snowridge.id);
+ if(junction&&!junction.scenicDynamicJunction)for(const field of ['branches','reverseBranches']){
+  junction[field]=[...(junction[field]||[]),{edge:access.id,side:'straight',label:'Herriot Country'}];
+ }
+ return graph;
+}
