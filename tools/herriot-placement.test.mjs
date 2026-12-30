@@ -73,7 +73,7 @@ test('road embankment height is measured on its triangles without ignoring eleva
  const scene=new THREE.Scene(),geometry=new THREE.PlaneGeometry(20,20,20,20);
  geometry.rotateX(-Math.PI/2);geometry.translate(0,1,0);
  const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
- mesh.name='Earth and stone road support · test';scene.add(mesh);
+ mesh.name='Earth and stone road support ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· test';scene.add(mesh);
  for(const accelerate of [false,true]){
   const probe=createScenePlacementProbe(THREE,scene,{areas:[{x:0,z:0,radius:12}],accelerate,herriotSupport:true});
   assert.equal(probe.supportHeightAt(0,0,0),1);
@@ -254,4 +254,20 @@ test('Parking access rejects side obstructions and steeper grades even when a pe
  assert.ok(clearHerriotParkingAccess(entrance,road,good,2.674));
  const sideBlocked={...good,obstacleAt:(x,z)=>x>1.3&&z>2&&z<5};assert.ok(clearHerriotAccess(entrance,road,sideBlocked));assert.equal(clearHerriotParkingAccess(entrance,road,sideBlocked,2.674),false);
  const steep={...good,ground:(_x,z)=>z*.25},up={...road,y:3};assert.ok(clearHerriotAccess(entrance,up,steep));assert.equal(clearHerriotParkingAccess(entrance,up,steep,2.674),false);
+});
+test('Reeth hamlet joins the original road with compact two-sided period sites, real terrain and no road intrusion',()=>{
+ const at=sourceSampler(physical),edge='herriot-dales-road',subset=sites.filter(s=>s.anchor.startsWith('reeth-'));
+ const previousPads=HERRIOT_PADS.filter(p=>p.group!=='reeth');for(const step of [58,125]){const grid={x0:-20000,z0:-20000,step,nx:Math.ceil(40000/step),nz:Math.ceil(40000/step)},signature=r=>JSON.stringify([r.i0,r.i1,r.j0,r.j1,r.frames.map(f=>f.id),r.pads.map(p=>p.anchor)]),old=herriotTerrainRegions(frames,previousPads,grid).map(signature),next=herriotTerrainRegions(frames,HERRIOT_PADS,grid);const existing=next.filter(r=>!r.pads.some(p=>p.group==='reeth')).map(signature);assert.deepEqual(existing,old,'exact old regions preserved');assert.equal(next.filter(r=>r.pads.some(p=>p.group==='reeth')).length,1);assert.ok(next.find(r=>r.pads.some(p=>p.group==='reeth')).pads.every(p=>p.group==='reeth'),'no remote cell ownership merge');}
+
+ assert.equal(subset.length,10);
+ for(const step of [58,125]){
+ const {ground,mesh}=pilotTerrain(step,{group:'reeth',x0:-16350,z0:-13400,width:400,depth:400}),env={...environment(),ground,walkGround:ground};
+ const q=planHerriotLandscape(subset,physical,manifest,env,'summer'),rejected=q.decisions.filter(d=>!d.ok),seen=new Set(q.items.map(i=>JSON.parse(i.objectId)[1]));
+ console.log('Reeth fine',step,q.items.length,rejected.map(d=>[d.key,d.reason]),mesh.audit);
+ for(const s of subset)assert.ok(seen.has(s.anchor),s.anchor+' '+JSON.stringify(rejected));
+ for(const item of q.items){if(item.kind==='herriot-wall')continue;const a=manifest.assets.find(a=>a.id===item.assetId),cx=(a.min[0]+a.max[0])/2,cz=(a.min[2]+a.max[2])/2;for(const dx of [-a.size[0]/2,0,a.size[0]/2])for(const dz of [-a.size[2]/2,0,a.size[2]/2]){const p=localPoint(item,cx+dx,cz+dz);assert.ok(env.roadDistance(p.x,p.z)>1.5,item.objectId+' road');if(a.category==='building'||a.category==='scene')assert.ok(Math.abs(ground(p.x,p.z)-item.y)<.31,item.objectId+' terrain');}}
+ const reserved=env.index.items.filter(i=>i.kind==='herriot');for(let i=0;i<reserved.length;i++)for(let j=i+1;j<reserved.length;j++)assert.equal(overlaps(reserved[i],reserved[j],.19),false,'model overlap');
+ for(let m=1170;m<=1310;m++){const f=at(edge,m);for(const q of [-1,0,1]){const x=f.x-f.tz*3*q,z=f.z+f.tx*3*q;assert.ok(ground(x,z)<=f.y+.15,'Reeth road '+m);assert.ok(herriotPavingInfluence(x,z)<.01,'no road paint');}}
+ assert.ok(mesh.audit.vertices<400000,'bounded Reeth terrain');
+ }
 });

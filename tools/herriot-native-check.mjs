@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{
   if(process.env.HERRIOT_OBSTACLE_DIAGNOSTIC==='1'&&p.endsWith('.mjs')){
    let js=bytes.toString('utf8'),changed=false;
    const replace=(a,b)=>{if(!js.includes(a))throw Error('Missing diagnostic source hook '+p+' '+a.slice(0,60));js=js.replace(a,b);changed=true;};
-   const log=`const k=globalThis.__herriotProbeKey;if(k&&/darrowby-|askrigg-|swale-flock|swaledale-beck/.test(k)){const history=globalThis.__herriotProbeHistory??=([]);if(history.filter(x=>x.key===k).length<100)history.push({key:k,...`;
+   const log=`const k=globalThis.__herriotProbeKey;if(k&&/darrowby-|askrigg-|reeth-|swale-flock|swaledale-beck/.test(k)){const history=globalThis.__herriotProbeHistory??=([]);if(history.filter(x=>x.key===k).length<100)history.push({key:k,...`;
    const record=x=>`{${log}${x}});}}`;
    if(p.endsWith('/herriot-placement.mjs')){
     replace('const key=physicalKey(site),reject=reason=>','const key=physicalKey(site);globalThis.__herriotProbeKey=key;const reject=reason=>');
@@ -245,7 +245,7 @@ try{
   }
 
   if(process.env.HERRIOT_CONTINUOUS==='1'){
-   const intervals=[['herriot-dales-road',60,200,['drovers','darrowby-pub-row-east']],['herriot-askrigg-road',30,170,['askrigg-houses','askrigg-shop','askrigg-west-terrace','askrigg-east-cottage','askrigg-east-terrace','askrigg-grocer','askrigg-west-cottage','askrigg-shop-produce','askrigg-baker-chat','askrigg-west-middle-wall','askrigg-east-middle-wall','askrigg-bakery-van','askrigg-grocer-roadster']],['herriot-wensleydale',50,185,['wensley-field-barn','wensley-pony','wensley-meadow','wensley-farm']],['herriot-swaledale',740,850,['swale-flock']]];
+   const intervals=process.env.HERRIOT_REETH_CLIP==='1'?[['herriot-dales-road',1165,1315,process.env.HERRIOT_REETH_BASELINE==='1'?[]:['reeth-west-entry','reeth-west-terrace','reeth-east-cottage','reeth-east-terrace','reeth-west-cottage','reeth-west-exit','reeth-east-cart','reeth-east-horse','reeth-east-yard-wall','reeth-west-field-wall']]]:[['herriot-dales-road',60,200,['drovers','darrowby-pub-row-east']],['herriot-askrigg-road',30,170,['askrigg-houses','askrigg-shop','askrigg-west-terrace','askrigg-east-cottage','askrigg-east-terrace','askrigg-grocer','askrigg-west-cottage','askrigg-shop-produce','askrigg-baker-chat','askrigg-west-middle-wall','askrigg-east-middle-wall','askrigg-bakery-van','askrigg-grocer-roadster']],['herriot-wensleydale',50,185,['wensley-field-barn','wensley-pony','wensley-meadow','wensley-farm']],['herriot-swaledale',740,850,['swale-flock']]];
    const wanted=process.env.HERRIOT_CLIPS?.split(',')??[],captures=[];
    for(const [segment,from,to,requested] of intervals){if(wanted.length&&!wanted.includes(segment))continue;const range=await evaluate('window.__qaHerriotSegmentRange('+[segment,from,to].map(JSON.stringify).join(',')+')');if(range)captures.push({range,requested});}
    captures.sort((a,b)=>a.range.start-b.range.start);const clips=[];
