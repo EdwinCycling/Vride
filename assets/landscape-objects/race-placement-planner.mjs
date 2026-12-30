@@ -153,10 +153,15 @@ export function planRacePlacement({routeId,events=[],frameAt,env}) {
     // Temporary shelters sit behind an approved fence, clear of the riding lane.
     for(const d of [105,55])for(const side of [1,-1]){
       const s=e.station-d,f=frameAt(s);if(!f)continue;
-      if(!items.some(p=>p.kind==='barrier'&&p.goalStation===e.station&&p.side===side&&Math.abs(p.station-s)<2))continue;
-      const base=point(f,side*(f.halfWidth+6.1));if(side<0)base.yaw+=Math.PI;
+      const barrier=items.find(p=>p.kind==='barrier'&&p.goalStation===e.station&&p.side===side&&Math.abs(p.station-s)<2);if(!barrier)continue;
       const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side,label:'vRide',fenced:true};
-      log(meta,'canopy',placeMeasured('canopy',base,{width:4.4,depth:4.4,height:3.35},env,{relief:.08,sight:approach(frameAt,s),meta}));
+      let result;
+      for(const offset of [4.6,6.1,7.6]){
+        const base=point(barrier,offset);
+        result=placeMeasured('canopy',base,{width:4.4,depth:4.4,height:3.35},env,{relief:.08,sight:approach(frameAt,s),meta});
+        if(result.ok)break;
+      }
+      log(meta,'canopy',result);
     }
   }
   return {items,decisions};
