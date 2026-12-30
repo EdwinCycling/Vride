@@ -2328,6 +2328,7 @@ import { shouldMountHerriotTerrain,herriotScenerySegments,allowModernTourMark } 
 import { shapeHerriotRegion, herriotRoadSupportSamples, shapeHerriotRoadHeight } from './assets/james-herriot-terrain.mjs';
 import { herriotCrossingFrames, herriotWaterProtection, buildHerriotWaterTerrain, mountHerriotCrossings } from './assets/james-herriot-water.mjs';
 import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs?v=5';
+import {createFlandersLocalLight} from './assets/flanders-north-local-light.mjs?v=1';
 import {blendDetachedBayPienzaRelief} from './assets/bay-pienza-landscape.mjs?v=2';
 import {softenTuscanGatewayEscarpment} from './assets/tuscan-gateway-escarpment.mjs?v=3';
 import { planLeckScenery, mountLeckScenery } from './assets/native-leckhampton-scenery.mjs?v=5';
@@ -4901,6 +4902,13 @@ const winterDepth={value:stormDepth};
 const plantWinterStrength={value:1};
 function configureWorldWinterPlant(mat,kind,options){if(WORLD_ROUTE&&!XMAS)bindWorldWinterPlant(mat,winterDepth,plantWinterStrength,kind,options);}
 const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: imgTex(imgGrass, true), normalMap: imgTex(imgGrassN), roughness: 1 });
+// Only the confirmed Flanders source cell. Unknown/foreign terrain ownership
+// along any sun trace fails closed to the original baked terrain shade.
+const flandersLocalLight=WORLD_ROUTE&&!XMAS&&flandersCorridorTerrain?createFlandersLocalLight({grid:{x0:X0,z0:Z0,step:TC},sourceOwner:flandersCorridorTerrain.coarseOwnerHeightAt,ground:(x,z)=>flandersCorridorTerrain.heightAt(x,z)??baseMeshH(x,z),foreignAt:(x,z)=>{
+ const i=Math.floor((x-X0)/TC),j=Math.floor((z-Z0)/TC);if(i<0||j<0||i>=TG||j>=TZ)return true;
+ return !!(herriotWaterTerrain?.hole.contains(i,j)||pineTerrainLedGround?.hole.contains(i,j)||pineTrailheadGround?.hole.contains(i,j)||hillGateGround?.hole.contains(i,j)||galibierShelfPlan?.contains(i,j)||galibierGroundPlan?.contains(i,j)||lowerPordoiCandidate?.terrain.contains(i,j)||gardenaCandidate?.terrain.contains(i,j)||d1091Runtime?.contains(i,j)||croixRoundaboutTerrain?.contains(i,j)||simulatedGlandonRelief?.contains(i,j)||simulatedHuezRelief?.contains(i,j)||simulatedSellaRidge?.contains(i,j)||simulatedSellaRoadside?.contains(i,j)||simulatedSellaEastFlank?.contains(i,j)||simulatedSellaNearCutDatum?.contains(i,j)||simulatedDuneRelief?.contains(i,j)||coastSourceDuneRelief?.contains(i,j)||coastNearDuneRelief?.contains(i,j)||coastKijkduin?.terrain.contains(i,j)||b3TerrainPlan?.contains(i,j)||nativeValleyTerrain?.hole.contains(i,j)||nativeLeckTerrain?.hole.contains(i,j)||tuesdaySpiralTerrain?.hole.contains(i,j)||coastalReliefTerrain?.hole.contains(i,j)||coralBathymetry?.overlaps(X0+(i+.5)*TC,Z0+(j+.5)*TC,TC));
+}}):null;
+
 const landscapeArt = WORLD_ROUTE && !XMAS && !FJORD_CIRCUIT;
 const landscapeZones = landscapeArt ? makeLandscapeZones(worldRouteGraph.segments) : [];
 const landscapeFields = landscapeArt ? makeFieldMap(THREE, canvas2d) : null;
@@ -4984,6 +4992,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
     rockAmt *= 1. - desert; snowAmt *= 1. - desert;
     diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${XMAS ? 'vec3(0.66, 0.70, 0.78)' : FRANCE_QA?'vec3(0.98,0.97,0.95)':'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);
     diffuseColor.rgb = mix(diffuseColor.rgb, uHazeCol * 0.86, 0.10 * smoothstep(380., 2400., vTerrainDist));`);
+  flandersLocalLight?.patch(s);
   coastDuneMosaic?.patch(s);
   coastVergePath?.patch(s);
   coastPromenadeVisual?.patch(s);
@@ -16609,6 +16618,7 @@ function tick() {
   const loc=WORLD_ROUTE ? (worldRouteRuntime.getState().segmentId??'') : SIM_ROUTE ? real.name : COURSE;
   const lights=rideTimeFx.step({mode,elapsed:window.icsaElapsed?.()??0,route:loc,pose:rider,
    roadAhead:sampleRoadContact(st.s+25,0,timeRoadPoint),weather:visualWx,skyUniforms:dome.material.uniforms,renderAt:frameNow});
+  flandersLocalLight?.update({sun:sunDir.toArray(),camera:camera.position,dt,now:frameNow});
   rideCloudLayers.update(uTime.value,camera,visualWx,lights.night,settings.worldWindFrom,settings.windBeaufort);
   if(worldDirectionalHazeActive)worldDirectionalHazeUniform.value=worldDirectionalHazeStrength({enabled:worldDirectionalHazeActive,world:WORLD_ROUTE,xmas:XMAS,fair:wxTarget===WEATHER.golden,night:lights.night,dome:visualWx.dome,paint:visualWx.paint,rain:visualWx.rain,snow:visualWx.snow??0,fog:visualWx.fog,insideReef});
   if(skyCloudPlane)skyCloudPlane.visible=false;
