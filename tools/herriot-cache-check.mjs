@@ -23,7 +23,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
 const server=http.createServer((req,res)=>{
  const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname),root=roots[active];
  // Bootstrap without loading the app's unrelated background services.
- if(p==='/__probe.html'){res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'}).end('<!doctype html><title>Cache check</title>');return;}
+ if(p==='/__probe.html'){res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'}).end('<!doctype html><title>Cache check</title><script src="/version.js"></script>');return;}
  if(p==='/favicon.ico'){res.writeHead(204).end();return;}
  const file=path.resolve(root,'.'+(p==='/'?'/index.html':p));
  if(!file.startsWith(root+path.sep)||p.split('/').some(s=>s.startsWith('.'))){res.writeHead(403).end();return;}
@@ -84,16 +84,17 @@ try{
  active=1;
  await call(async()=>{window.__hadController=navigator.serviceWorker.controller;const r=await navigator.serviceWorker.getRegistration();await r.update();return true;});
  await until(async cache=>navigator.serviceWorker.controller!==window.__hadController&&await caches.has(cache),releases[1].cache);
- await send('Page.navigate',{url:url+'/ride.html?course=world&route=herriot-grand-tour'});
- await until(version=>location.pathname==='/ride.html'&&window.VRIDE_VERSION===version&&!!navigator.serviceWorker.controller,releases[1].version);
+ // An unsigned isolated browser correctly redirects the actual ride page to the login/landing page. Keep the same controlled tab, load the current public shell and exercise its real catalogue worker without bypassing account checks.
+ await send('Page.navigate',{url:url+'/__probe.html?after=1'});
+ await until(version=>location.pathname==='/__probe.html'&&location.search==='?after=1'&&window.VRIDE_VERSION===version&&!!navigator.serviceWorker.controller,releases[1].version);
  const result=await call(async workerUrl=>{
-  const network=await(await fetch('/version.js')).text();const worker=await import(workerUrl);const rows=[];
+  const network=await(await fetch('/version.js')).text();const shell=await(await fetch('/ride.html')).text();const loaderPath=shell.match(/assets\/route-catalogue-loader\.mjs\?v=\d+/)?.[0];const loader=loaderPath?await(await fetch('/'+loaderPath)).text():'';const worker=await import(workerUrl);const rows=[];
   await worker.buildWorldCatalogue((kind,items)=>{if(kind==='base')rows.push(...items);});
   return {version:window.VRIDE_VERSION,network,selectedRoute:rows.some(r=>r.id==='herriot-grand-tour'),
-   cacheKeys:await caches.keys(),controlled:!!navigator.serviceWorker.controller};
+   cacheKeys:await caches.keys(),controlled:!!navigator.serviceWorker.controller,shellVersion:shell.includes('/version.js'),shellWorker:loader.includes(workerUrl.split('/').pop())};
  },releases[1].worker);
  assert.equal(result.version,releases[1].version);assert(result.network.includes(result.version));assert(result.selectedRoute);
- assert(result.controlled);assert(result.cacheKeys.includes(releases[1].cache));delete result.network;
+ assert(result.controlled);assert(result.shellVersion);assert(result.shellWorker);assert(result.cacheKeys.includes(releases[1].cache));delete result.network;
  console.log(JSON.stringify({before:{version:releases[0].version,cache:releases[0].cache},after:result},null,2));
 }finally{
  ws?.close();chrome.kill();server.close();
