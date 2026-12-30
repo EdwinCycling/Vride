@@ -55,10 +55,10 @@ export function createVentouxPlacements(T,scene,{offset,tileAt,tiles,nearest}){
             }
         return best;
       }
-      const terraces=loaded.flatMap(t=>t.terraceTables||[]).flatMap(([x,y,z,yaw])=>{
-        const p=source(x,z);if(!p)return [];
+      const terraces=loaded.flatMap(t=>t.terraceTables||[]).flatMap(([x,y,z,yaw,terraceId])=>{
+        const p=source(x,z);if(!p||!terraceId)return [];
         return [{x,z,y,yaw,segment:p.segmentId,station:p.segmentProgressMeters,place:'terrace',
-          width:2.65,depth:2.65,confirmed:true,table:true,open:c.season!=='winter',doorClear:true,walkClear:true}];
+          width:2.65,depth:2.65,confirmed:true,table:true,terraceId,open:c.season!=='winter',doorClear:true,walkClear:true}];
       });
       // Fence sections follow real mapped field boundaries.
       const land=[],nativeForest=[],nativeHabitats=[];
@@ -88,10 +88,7 @@ export function createVentouxPlacements(T,scene,{offset,tileAt,tiles,nearest}){
           }
         }
       }
-      const protectedAt=(x,z,ignore)=>{
-        if(ignore?.table&&Math.hypot(x-ignore.x,z-ignore.z)<1.4)return false;
-        return !!tileAt(x,z)?.pathBlocked(x,z);
-      };
+      const protectedAt=(x,z,ignore)=>!!tileAt(x,z)?.pathBlocked(x,z,ignore);
       plan=createPlacementPlan({...c,scene,T,frameAt:frame,ground,roadDistance,water,protectedAt,
         variant:c.variant+'@'+loaded.map(t=>t.spec.id+':'+t.stride).sort().join(',')+'@'+origin.join(','),
         anchors:[...c.anchors.filter(near),...terraces],land,forest:[...c.forest.filter(near),...nativeForest],

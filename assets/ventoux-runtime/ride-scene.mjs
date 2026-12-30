@@ -1,4 +1,7 @@
 import {createVentouxPlacements} from '../landscape-objects/ventoux-placement.mjs';
+import {createRouteLife} from '../landscape-objects/route-life.mjs';
+import {authoredBikeRack,pavedPlacementBlocked} from '../landscape-objects/placement-context.mjs';
+import {tagPlacement} from '../landscape-objects/placement-engine.mjs';
 import {createCafeFurnitureLibrary} from '../landscape-cafe-furniture.mjs';
 import * as THREE from '../vendor/three/0.160.0/build/three.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -993,9 +996,9 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       chimneys=[],chimneyCaps=[],eaves=[],mastRed=[],mastWhite=[],walls=wallMaterials.map(()=>[]),roofs=roofMaterials.map(()=>[]);
     const awningLight=[],awningDark=[],cafeSets=[],terraceTables=[],placementPaths=[],
       pathPositions=[],pathUV=[],pathIndices=[],gravel=[];
-    function pavedStrip(a,b,width){
+    function pavedStrip(a,b,width,purpose='access',terraceId=null){
       const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);if(length<.1)return;
-      placementPaths.push({a,b,width});
+      placementPaths.push({a,b,width,purpose,terraceId});
       const nx=-dz/length,nz=dx/length,count=Math.max(1,Math.ceil(length/1.5)),first=pathPositions.length/3;
       for(let j=0;j<=count;j++)for(const side of [-1,1]){
         const t=j/count,x=a[0]+dx*t+nx*width*side/2,z=a[1]+dz*t+nz*width*side/2;
@@ -1069,7 +1072,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           const y=tileHeight(x,z);
           // Keep the entire set within the mapped terrace boundary.
           if([[x-1.1,z],[x+1.1,z],[x,z-1.1],[x,z+1.1]].every(([xx,zz])=>inFeature(xx,zz,f)))
-            {const table=[x,y+.06,z,-.45];cafeSets.push(table);terraceTables.push(table);}
+            {const table=[x,y+.06,z,-.45];cafeSets.push(table);}
         }
         continue;
       }
@@ -1235,8 +1238,9 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           }
           // Street furniture is an interpretation beside mapped hospitality buildings.
           if(detailFacade&&style!=='restaurant'&&len>6&&['restaurant','cafe','bar'].includes(f.tags.amenity)&&road.distance>8){
+            const terraceId='osm:'+String(f.osmId)+':front:'+i;
             pavedStrip([mx-dx/len*2.7+nx*1.9,mz-dz/len*2.7+nz*1.9],
-              [mx+dx/len*2.7+nx*1.9,mz+dz/len*2.7+nz*1.9],3.7);
+              [mx+dx/len*2.7+nx*1.9,mz+dz/len*2.7+nz*1.9],3.7,'terrace',terraceId);
             const stripes=Math.min(18,Math.floor(len/.42));
             for(let s=0;s<stripes;s++){
               const d=len/2+(s-(stripes-1)/2)*.40;
@@ -1245,7 +1249,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
             }
             for(const d of [len/2-1.6,len/2+1.6]){
               const x=a[0]+dx*d/len+nx*2.1,z=a[1]+dz*d/len+nz*2.1,y=tileHeight(x,z)+.08;
-              cafeSets.push([x,y,z,angle-Math.PI/2]);
+              const table=[x,y,z,angle-Math.PI/2,terraceId];cafeSets.push(table);terraceTables.push(table);
             }
           }
           if(style!=='restaurant'&&f.tags.name&&(f.tags.tourism==='hotel'||f.tags.amenity==='restaurant'||f.tags.amenity==='cafe'||
@@ -1322,7 +1326,16 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         if(x<x0||x>=x1||z<z0||z>=z1||nearest(x,z).distance<6||nearBuilding(x,z,1))continue;
         parked.push([x,tileHeight(x,z)+.015,z,angle+.15+(k%3)*.10,paints[k%paints.length]]);
       }
-      addParkedRoadBikes(THREE,group,parked);
+      const rack=authoredBikeRack({parked,cars,ground:tileHeight,
+        clear:(x,z)=>x>=x0&&x<x1&&z>=z0&&z<z1&&inForecourt(x,z)&&!nearBuilding(x,z,1)&&!pathBlocked(x,z),
+        roadDistance:(x,z)=>Math.max(0,nearest(x,z).distance-3.5)});
+      if(rack){
+        sharedNativeLife??=createRouteLife(THREE);
+        const model=sharedNativeLife.make('bikes',Math.abs(Math.round(rack.x*10)^Math.round(rack.z*10))%4);model.position.set(rack.x,rack.y,rack.z);model.rotation.y=rack.yaw;
+        if(rack.tilt){const normal=new THREE.Vector3(-rack.tilt.x,1,-rack.tilt.z).normalize();model.quaternion.multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),normal));}
+        model.name='Shared route-life cafe bikes';model.userData.placementLibrary='route-life';tagPlacement(model,rack);
+        model.traverse(o=>{if(o.geometry)o.userData.sharedGeometry=true;});group.add(model);
+      }else addParkedRoadBikes(THREE,group,parked);
       // Gravel is a sparse 3-D layer over the continuous textured ground.
       for(let x=Math.max(x0,cx-40);x<Math.min(x1,cx+40);x+=.65)
         for(let z=Math.max(z0,cz-40);z<Math.min(z1,cz+40);z+=.65){
@@ -1365,7 +1378,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     if(pathIndices.length){
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pathPositions,3));
       g.setAttribute('uv',new THREE.Float32BufferAttribute(pathUV,2));g.setIndex(pathIndices);g.computeVertexNormals();
-      const m=new THREE.Mesh(g,pavingMaterial);m.receiveShadow=true;group.add(m);
+      const m=new THREE.Mesh(g,pavingMaterial);m.receiveShadow=true;m.userData.placementGround=true;group.add(m);
     }
     if(eaves.length){
       const mesh=new THREE.InstancedMesh(boxGeo,trimMat,eaves.length),o=new THREE.Object3D();
@@ -1907,10 +1920,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     instances(gravelGeo,gravelMaterial,gravel);
     instances(wallBlockGeo,wallBlockMaterial,wallBlocks);
     if(shadeTexture)shadeTexture.needsUpdate=true;
-    function pathBlocked(x,z){return placementPaths.some(({a,b,width})=>{
-      const dx=b[0]-a[0],dz=b[1]-a[1],u=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
-      return Math.hypot(x-a[0]-u*dx,z-a[1]-u*dz)<width/2+.75;
-    });}
+    function pathBlocked(x,z,ignore){return pavedPlacementBlocked(placementPaths,x,z,ignore);}
     scene.add(group);return {spec,heights,group,wildlifeSites,stride,step,N,transitionSides,
       heightAt:tileHeight,habitatAt,pathBlocked,terraceTables,mappedLand:land,
       terrainGeometry:g,terrainColors:colors,terrainRock:rockWeights,terrainGrass:grassWeights,transitions:[]};
@@ -2117,6 +2127,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     sky.update(t,sunVector,skyWind,externalCloudiness,externalNight,externalHaze);
     renderer.render(scene,camera);lastDraw=now;needsRender=false;
   }
+  let sharedNativeLife=null;
   const placements=createVentouxPlacements(THREE,scene,{offset:[0,0],tileAt,tiles:loaded,nearest});
   let hostBike=null,localBike=null,bikePairs=[],hostCameraChild=null,cameraPairs=[];
   function renderExternal(hostCamera,bike,offset,lighting={},placement=null){

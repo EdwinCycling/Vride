@@ -169,3 +169,25 @@ test('static placement batching preserves exact instance transforms, root identi
     b.o.visible=false;batch.sync([a.o,b.o]);assert.equal(visual.count,2);assert.equal(b.mesh.visible,true);assert.equal(a.o.userData.objectId,'A');
   }finally{batch.dispose();assert.equal(a.mesh.visible,true);a.mesh.dispose();b.mesh.dispose();g.dispose();m.dispose();}
 });
+
+import {authoredBikeRack,pavedPlacementBlocked} from '../assets/landscape-objects/placement-context.mjs';
+test('reference forecourt bike rack substitutes only a safe complete existing set',()=>{
+  const parked=[[10,0,20,0],[11,0,20,0],[12,0,20,0]],env={parked,ground:()=>0,clear:()=>true,roadDistance:()=>5};
+  const rack=authoredBikeRack(env);assert.ok(rack);assert.equal(rack.kind,'bikes');assert.equal(rack.x,11);
+  assert.equal(authoredBikeRack({...env,parked:parked.slice(0,2)}),null);
+  assert.equal(authoredBikeRack({...env,cars:[[11,0,20,0]]}),null);
+  assert.equal(authoredBikeRack({...env,clear:()=>false}),null);
+  assert.equal(authoredBikeRack({...env,ground:x=>x*.3}),null);
+});
+
+test('mapped terrace can exempt its own table reservation but never a crossing access path',()=>{
+  const terrace={a:[-3,0],b:[3,0],width:4,purpose:'terrace',terraceId:'osm:abc'},access={a:[0,-5],b:[0,5],width:1.45,purpose:'access'};
+  const ignore={table:true,x:0,z:0,terraceId:'osm:abc'};
+  assert.equal(pavedPlacementBlocked([terrace],0,0,ignore),false);
+  assert.equal(pavedPlacementBlocked([terrace,access],0,0,ignore),true);
+  assert.equal(pavedPlacementBlocked([terrace],0,0),true);
+  assert.equal(pavedPlacementBlocked([terrace],2,0,ignore),false);
+  assert.equal(pavedPlacementBlocked([{...terrace,terraceId:'osm:other'}],0,0,ignore),true);
+  assert.equal(pavedPlacementBlocked([terrace],0,0,{table:true,x:0,z:0}),true);
+  assert.equal(pavedPlacementBlocked([access],5,0,ignore),false);
+});

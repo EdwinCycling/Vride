@@ -22,7 +22,7 @@ export class VillagePlacement {
       if(previous.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<Math.max(p.spacing,spacing))){reject('spacing');continue;}
       const prev=previous.at(-1),variant=prev?(prev.variant+1+seed%3)%4:seed%4;
       const r=placeMeasured(c.kind,c,spec,this.env,{relief:.04,sight:c.sight??[],
-        ignore:c.kind==='shade'?{table:true,x:c.x,z:c.z}:null,
+        ignore:c.kind==='shade'?{table:true,x:c.x,z:c.z,terraceId:c.terraceId}:null,
         meta:{segment:c.segment,station:c.station,side:c.side,variant,spacing,place:c.place,table:c.table}});
       decisions.push({key,kind:c.kind,ok:r.ok,reason:r.reason||'approved'});
       if(r.ok){items.push(r.item);previous.push(r.item);this.last.set(group,previous);}

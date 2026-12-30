@@ -1,4 +1,5 @@
-import {localPoint,stableHash} from './placement-engine.mjs';
+import {localPoint,stableHash,ObjectIndex,supportPlane,placeMeasured} from './placement-engine.mjs';
+import {lifeSites} from './route-life.mjs';
 import {routeCountries,worldRouteCountries} from '../route-countries.mjs';
 
 export function placementCountries({world,itinerary,route}){
@@ -150,4 +151,30 @@ export function placementApronClearance(x,z,aprons=[],clearance=Infinity){
   for(const a of aprons)if(Number.isFinite(a.radius)&&a.radius>0)
     clearance=Math.min(clearance,Math.max(0,Math.hypot(x-a.x,z-a.z)-a.radius));
   return clearance;
+}
+
+// A replacement for existing reference-backed forecourt bicycle positions, not
+// permission to invent parking or build a second rack beside existing bikes.
+export function authoredBikeRack({parked,cars=[],ground,clear,roadDistance}){
+  if(parked.length!==3||!parked.every(p=>[p[0],p[1],p[2],p[3]].every(Number.isFinite)))return null;
+  const frame={x:parked.reduce((n,p)=>n+p[0],0)/3,z:parked.reduce((n,p)=>n+p[2],0)/3,yaw:parked[1][3]};
+  const [,width,depth,height]=lifeSites.bikes;
+  const spec={width,depth,height},plane=supportPlane(frame,spec.width,spec.depth,ground,.13);
+  if(!plane)return null;
+  const index=new ObjectIndex();for(const p of cars)if([p[0],p[2],p[3]].every(Number.isFinite))
+    index.reserve({kind:'existing car',x:p[0],z:p[2],yaw:p[3],width:4.3,depth:1.9});
+  const result=placeMeasured('bikes',frame,spec,{index,ground,roadDistance,water:()=>false,obstacleAt:(x,z)=>!clear(x,z),walkMargin:1.5},
+    {plane,relief:.05,meta:{segment:'ventoux-chalet-forecourt',place:'cafe'}});
+  return result.ok?result.item:null;
+}
+
+// An umbrella may occupy its own table's terrace surface, but never the
+// separate access path through the same coordinates. Protected geometry is not
+// removed: only the intended table-area reservation is exempted.
+export function pavedPlacementBlocked(paths,x,z,ignore=null){
+  return paths.some(({a,b,width,purpose,terraceId})=>{
+    if(purpose==='terrace'&&ignore?.table&&terraceId&&ignore.terraceId===terraceId)return false;
+    const dx=b[0]-a[0],dz=b[1]-a[1],u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));
+    return Math.hypot(x-a[0]-u*dx,z-a[1]-u*dz)<width/2+.75;
+  });
 }
