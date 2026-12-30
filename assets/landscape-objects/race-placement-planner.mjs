@@ -84,6 +84,12 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
   // nominal road width. Only its finite finish uses measured wider side
   // candidates; all original positions and actual obstacle checks stay first.
   const pienzaFinishFallback=routeId==='pienza'||routeId==='pienza-reverse';
+  // These finite-route offset candidates were witnessed on the actual Flanders
+  // access and reverse approach. Retry only these exact relative stations/sides;
+  // the normal measured reservations remain first, no support owner is excluded.
+  const flandersFinishFlagOffsets=routeId==='scenic-flanders-border'?
+    {'125:-1':6.5,'112.5:-1':5.2,'75:1':6.5,'62.5:1':5.2,'62.5:-1':5.2,'50:1':5.2,'37.5:1':5.2,'37.5:-1':5.2,'12.5:1':5.2}:
+    routeId==='scenic-flanders-border-return'?{'37.5:-1':6.5,'25:1':5.2,'25:-1':5.2}:null;
   if(!routeId||typeof frameAt!=='function')return {items,decisions};
   const valid=events.filter(e=>Number.isFinite(e.station)&&e.station>0&&Object.hasOwn(labels,e.kind));
   const priority={finish:0,summit:1,sprint:2};
@@ -159,7 +165,9 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
       if(Math.round(d*2)%25===0){
         const flag=point(f,side*(f.halfWidth+3.9));
         const q=placeMeasured('feather',flag,specs.feather,env,{meta:{...meta,phase:(s%23)/4}});
-        if(!q.ok&&pienzaFinishFallback&&e.kind==='finish')deferredFlags.push({f,side,meta,q});
+        const wider=flandersFinishFlagOffsets?.[`${d}:${side}`];
+        const offsets=e.kind==='finish'?(pienzaFinishFallback?[5.2,6.5]:Number.isFinite(wider)?[wider]:null):null;
+        if(!q.ok&&offsets)deferredFlags.push({f,side,meta,q,offsets});
         else log(meta,'feather',q);
       }
     }
@@ -179,8 +187,8 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
   }
   // Retry flags only after all existing barrier, shelter and other event
   // reservations have been made. A wider flag may not displace any approved item.
-  for(const {f,side,meta,q} of deferredFlags){
-    const r=roadside('feather',f,side,[5.2,6.5],env,{sight:approach(frameAt,meta.station),meta:{...meta,phase:(meta.station%23)/4}});
+  for(const {f,side,meta,q,offsets} of deferredFlags){
+    const r=roadside('feather',f,side,offsets,env,{sight:approach(frameAt,meta.station),meta:{...meta,phase:(meta.station%23)/4}});
     log(meta,'feather',r.ok?r:q);
   }
   return {items,decisions};
