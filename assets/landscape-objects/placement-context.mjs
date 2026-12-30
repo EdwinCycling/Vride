@@ -72,7 +72,7 @@ export function lifeCandidates({forest=[],anchors=[],land=[],race=[],sourceAt,se
     const p=localPoint(r,2.4,0);
     out.push({...p,yaw:r.yaw-Math.PI/2,kind:'photographer',place:'event',confirmed:true,
       segment:r.routeId,station:r.station,side:r.side,walkClear:true,fenced:true,
-      goalStation:r.goalStation,lap:r.lap});
+      goalStation:r.goalStation,lap:r.lap,passStations:r.passStations});
   }
   return out;
 }

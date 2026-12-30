@@ -63,3 +63,16 @@ test('unbounded loop streams event objects in repeated laps with stable object I
     assert.equal(stream.stats().ready,1);assert.equal(scene.children[0]?.userData.objectId,first);
   }finally{stream.dispose();}
 });
+import {lifeCandidates} from '../assets/landscape-objects/placement-context.mjs';
+import {RouteLifePlacement} from '../assets/landscape-objects/route-life-placement.mjs';
+import {ObjectIndex,stableHash} from '../assets/landscape-objects/placement-engine.mjs';
+test('photographers derived from repeated race barriers retain the same pass stations',()=>{
+  const routeId='loop-photo',side=1,station=Array.from({length:200},(_,i)=>200+i).find(s=>stableHash(routeId+':'+s+':'+side)%17===0);
+  const race=[{kind:'barrier',routeId,station,side,x:20,z:-station,yaw:0,goalStation:400,lap:1,passStations:[station,station+length]}];
+  const sourceAt=(_,s)=>({x:0,y:0,z:-s,tx:0,tz:-1});
+  const candidates=lifeCandidates({race,sourceAt,season:'summer'});
+  const env={index:new ObjectIndex(),ground:()=>0,roadDistance:x=>Math.max(0,Math.abs(x)-3.5),water:()=>false,obstacleAt:()=>false};
+  const placed=new RouteLifePlacement(env).plan(candidates).items;
+  assert.equal(placed.length,1);
+  assert.deepEqual(placed[0].passStations,[station,station+length]);
+});

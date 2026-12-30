@@ -41,7 +41,7 @@ export class RouteLifePlacement {
       }
       const r=placeMeasured(c.kind,c,{width,depth,height},this.env,{relief:.05,sight:c.sight??[],
         meta:{segment:c.segment,station:c.station,side:c.side,variant,spacing,place:c.place,
-          ...(Number.isFinite(c.goalStation)?{goalStation:c.goalStation,lap:c.lap}:{})}});
+          ...(Number.isFinite(c.goalStation)?{goalStation:c.goalStation,lap:c.lap,passStations:c.passStations}:{})}});
       decisions.push({key,kind:c.kind,ok:r.ok,reason:r.reason||'approved'});
       if(r.ok){items.push(r.item);prev.push(r.item);this.last.set(c.kind,prev);if(c.kind==='briefing')this.briefing=true;}
     }
