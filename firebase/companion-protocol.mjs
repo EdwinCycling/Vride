@@ -1,4 +1,5 @@
 // Validation runs on the desktop, which remains authoritative for the ride.
+import { cameraIndex } from '../assets/ride-view-controls.mjs';
 const ID = /^[a-f0-9-]{36}$/i;
 const DIRECTIONS = new Set(['left', 'straight', 'right']);
 
@@ -13,6 +14,8 @@ export function createCommandValidator(initialSequence = 0) {
       command.type === 'pause' ? state.phase === 'riding' :
       command.type === 'resume' ? state.phase === 'paused' :
       command.type === 'end' ? ['riding', 'paused'].includes(state.phase) && typeof command.save === 'boolean' :
+      command.type === 'view' ? ['riding', 'paused'].includes(state.phase) && cameraIndex(command.cameraView) >= 0 :
+      command.type === 'visibility' ? ['riding', 'paused'].includes(state.phase) && typeof command.visible === 'boolean' :
       command.type === 'direction' && DIRECTIONS.has(command.direction) &&
         Array.isArray(state.directions) && state.directions.includes(command.direction) &&
         typeof state.junctionId === 'string' && command.junctionId === state.junctionId;
@@ -32,6 +35,8 @@ export function executeCompanionCommand(command, actions) {
       actions.togglePause?.();
       accepted = actions.getPhase?.() === (command.type === 'pause' ? 'paused' : 'riding');
     } else if (command.type === 'end') accepted = !!actions.finish?.(command.save);
+    else if (command.type === 'view') accepted = !!actions.setCamera?.(command.cameraView);
+    else if (command.type === 'visibility') accepted = !!actions.setVisibility?.(command.visible);
     else if (command.type === 'direction') accepted = !!actions.chooseDirection?.(command.direction, command.junctionId);
   } catch { accepted = false; }
   return {
