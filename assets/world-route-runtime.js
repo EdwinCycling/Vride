@@ -5,6 +5,7 @@ import {STELVIO_GATE_RANGE,isStelvioGateCircuitId,stelvioGatePair,createStelvioG
 import {VALLEY_JUNCTION_RANGE,isValleyJunctionCircuitId,valleyJunctionPair,createValleyJunctionTrajectory} from './valley-junction-trajectory.mjs?v=1';
 import {TRACK_ALPINE_RANGE,isTrackAlpineCircuitId,trackAlpinePair,createTrackAlpineTrajectory} from './track-alpine-trajectory.mjs?v=1';
 import {createExpeditionJunctionTrajectory,isFlatSaharaCoastTurn,isPienzaFanCircuitId,isPienzaFanTurn,EXPEDITION_TURN_RANGE} from './expedition-junction-trajectory.mjs?v=5';
+import {createDarrowbyTurn,DARROWBY_JUNCTION,DARROWBY_TURN_RANGE} from './james-herriot-darrowby-junction.mjs';
 import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
 import {BAY_HILL_RETURN_RANGE,isBayHillReturnCircuitId,isBayHillReturnTurn,createBayHillReturnTrajectory} from './bay-hill-return-trajectory.mjs?v=2';
 import {createHillGateTrajectory} from './hill-junction-trajectory.mjs';
@@ -552,6 +553,23 @@ export function createWorldRouteRuntime({
     const nextLeg=makeLeg(next.edgeId,leg.toNodeId,end,planIndex,next.reverse??null);
     nextLeg.previousLeg=leg;previewLegs.set(leg,{edgeId:next.edgeId,direction,leg:nextLeg});return nextLeg;
   }
+
+  const darrowbyTurns=new WeakMap();
+  function darrowbyTurnAt(progress,leg){
+    const local=progress-leg.startMeters,r=DARROWBY_TURN_RANGE,node=DARROWBY_JUNCTION.node;
+    let a,b,offset;
+    if(local<=r&&leg.previousLeg?.toNodeId===node){a=leg.previousLeg;b=leg;offset=local;}
+    else if(local>=leg.lengthMeters-r&&leg.toNodeId===node){a=leg;b=nextTurnLeg(leg);offset=local-leg.lengthMeters;}
+    if(!a||!b)return null;
+    let cached=darrowbyTurns.get(a);
+    if(cached?.b!==b){cached={b,turn:createDarrowbyTurn(a,b,node)};darrowbyTurns.set(a,cached);}
+    const turn=cached.turn?.sample(offset);if(!turn)return null;
+    const refs=[];for(const d of [0,3.5,7,10.5,14]){
+      const before=surfaceForLeg(a,a.lengthMeters-d),after=surfaceForLeg(b,d);
+      refs.push({id:before.id,ratio:before.ratio},{id:after.id,ratio:after.ratio});
+    }
+    return {...turn,refs};
+  }
   function expeditionTurnAt(progress,leg){
     const local=progress-leg.startMeters,r=EXPEDITION_TURN_RANGE;
     let a,b,offset;
@@ -671,7 +689,7 @@ export function createWorldRouteRuntime({
     const routeProgress = finite ? Math.min(target, plannedDistanceMeters) : target;
     const leg = legForProgress(routeProgress);
     const result=sampleLeg(leg,routeProgress-leg.startMeters);
-    const turn=expeditionTurnAt(routeProgress,leg)??windTurnAt(routeProgress,leg)??hillTurnAt(routeProgress,leg)??bayHillReturnTurnAt(routeProgress,leg)??trackAlpineTurnAt(routeProgress,leg)??leuvenFlandersTurnAt(routeProgress,leg)??greenfellSummitTurnAt(routeProgress,leg)??pineHillGateTurnAt(routeProgress,leg)??stelvioGateTurnAt(routeProgress,leg)??valleyJunctionTurnAt(routeProgress,leg);
+    const turn=darrowbyTurnAt(routeProgress,leg)??expeditionTurnAt(routeProgress,leg)??windTurnAt(routeProgress,leg)??hillTurnAt(routeProgress,leg)??bayHillReturnTurnAt(routeProgress,leg)??trackAlpineTurnAt(routeProgress,leg)??leuvenFlandersTurnAt(routeProgress,leg)??greenfellSummitTurnAt(routeProgress,leg)??pineHillGateTurnAt(routeProgress,leg)??stelvioGateTurnAt(routeProgress,leg)??valleyJunctionTurnAt(routeProgress,leg);
     return turn?{...result,x:turn.x,z:turn.z}:result;
   }
 
@@ -710,6 +728,7 @@ export function createWorldRouteRuntime({
     const progress=finite?Math.min(target,plannedDistanceMeters):target;
     const leg=legForProgress(progress,true);
     const ref=surfaceForLeg(leg,progress-leg.startMeters);
+    const village=darrowbyTurnAt(progress,leg);if(village)ref.junctionTurn=village;
     const expedition=expeditionTurnAt(progress,leg)??borderClosureContactAt(progress,leg);if(expedition)ref.expeditionTurn=expedition;
     const turn=windTurnAt(progress,leg);if(turn)ref.windTurn=turn;
     const hill=hillTurnAt(progress,leg);if(hill)ref.hillTurn=hill;
