@@ -32,7 +32,7 @@ const server=http.createServer((req,res)=>{
     replace('env.obstacleAt(x,z,y+.08,y+2,y)!==false||env.index.conflict({x,z,yaw:0,width:1.5,depth:1.5},.1))return false;',`env.obstacleAt(x,z,y+.08,y+2,y)!==false||env.index.conflict({x,z,yaw:0,width:1.5,depth:1.5},.1)){${record("{kind:'access-step',x,z,y,previousY:previous.y,step,water:env.water(x,z),reserved:!!env.index.conflict({x,z,yaw:0,width:1.5,depth:1.5},.1)}")}return false;}`);
     replace('return {items,decisions};','globalThis.__herriotProbeKey=null;return {items,decisions};');
    }else if(p.endsWith('/scene-placement-probe.mjs')){
-    replace('furniture:!!source?.userData.placementFurniture,','sourceName:source?.name,sourceParent:source?.parent?.name,sourceType:source?.type,furniture:!!source?.userData.placementFurniture,');
+    replace('furniture:!!source?.userData.placementFurniture','sourceName:source?.name,sourceParent:source?.parent?.name,sourceType:source?.type,furniture:!!source?.userData.placementFurniture');
     replace('b.hi>=lo&&b.lo<=hi)return true;',`b.hi>=lo&&b.lo<=hi){${record("{kind:'bounds',x,z,lo,hi,name:b.sourceName,parent:b.sourceParent,sourceType:b.sourceType,bounds:{x:b.x,z:b.z,width:b.width,depth:b.depth,low:b.lo,high:b.hi}} ")}return true;}`);
     replace('if(b.fast(x,z,bottom,hi,stats))return true;',`if(b.fast(x,z,bottom,hi,stats)){${record("{kind:'triangle',x,z,lo,hi,name:b.object.name,parent:b.object.parent?.name}")}return true;}`);
     replace('if(hits.length)return true;',`if(hits.length){${record("{kind:'ray',x,z,lo,hi,name:b.object.name,parent:b.object.parent?.name,hitY:hits[0].point.y}")}return true;}`);
