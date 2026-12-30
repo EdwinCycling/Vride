@@ -32,7 +32,7 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'world-connector-detours.js?v=14':['ride.html'],
     'ride-surface.js?v=29':['ride.html','assets/world-cut-banks.js','assets/pienza-fan-support.mjs'],
     'pienza-fan-support.mjs?v=12':['ride.html'],
-    'world-cut-banks.js?v=19':['ride.html'],
+    'world-cut-banks.js?v=20':['ride.html'],
     'route-catalogue-worker.mjs?v=14':['assets/route-catalogue-loader.mjs'],
     'route-catalogue-loader.mjs?v=14':['ride.html'],
     'expedition-scene.mjs?v=10':['ride.html'],

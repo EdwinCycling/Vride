@@ -110,3 +110,15 @@ particular, merge main's Windy and race-library changes semantically in shared
 ride.html / worker / cache / version; do not overwrite newer concurrent work.
 Retain existing public prepared catalogue until release approval, then
 rebuild it against the composite revision and protect historic recordings.
+
+Native candidate 358af657: F 7/7 windows, 1577 frames, 801 actual rendered
+road rays and 267 terrain-owner checks pass, no black/fallback; R 5/8 passed
+before strict HOLD at bridge1 (9155.177360421m: all three rear wheels had no
+rendered hit). Cause: .34m planks at length/ceil(length/.38) pitch leave
+visible physical gaps despite the solid runtime deck rectangle. Replaced only
+that rendered deck with one exact-size solid owner, deterministic plank-grain
+texture and no physical gaps; preserve dimensions, road profile, rails, water,
+terrain and abutments. Actual vendored Three ray tests cover both native deck
+length/width combinations, both directions, five cross-deck offsets, <=.0111m
+along stations and former gap centers, and exact no-overrun ends. New native
+reverse bridge and F bridge required; previous native pass is not equivalent.

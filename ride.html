@@ -2355,7 +2355,7 @@ import { mountRaceHud } from './assets/race-hud.js?v=3';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=2';
 import { mountRideControlCenter, normalizePacerPercent, scaledPacerWatts } from './assets/ride-control-center.mjs?v=2';
 import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=7';
-import {buildPineStream,pineBridgeAbutments} from './assets/pine-stream.js?v=3';
+import {buildPineStream,pineBridgeAbutments,createPineBridgeDeck,pineBridgeDeckTexture} from './assets/pine-stream.js?v=4';
 import { encodeTacxTrackResistance, encodeTacxUserConfiguration } from './assets/tacx-fec.mjs?v=2';
 import { sampleRideGrade, createStandaloneGradeSampler, trainerGradeTarget, nextTrainerGrade } from './assets/ride-load-transition.js?v=2';
 import { createRideCooldown, cooldownSummary, cooldownDuration, cooldownCopy, COOLDOWN_GRADE, COOLDOWN_NO_POWER_MS } from './assets/ride-cooldown.mjs';
@@ -2371,7 +2371,7 @@ import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terra
 import {createWorldDetailVisibility} from './assets/world-detail-visibility.mjs?v=1';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates } from './assets/world-roadside.js?v=2';
-import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCreekMask,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=19';
+import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCreekMask,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=20';
 import { windyCanyonWind, windMarkerPose, windScreenFlow, windStreakProjection, windHeadingUp, unwrapWindAngle, windRouteSummary } from './assets/world-windy.js?v=6';
 import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState } from './assets/indoor-preparation.mjs?v=2';
 import { isTimedWorldTrial } from './assets/time-trial-support.mjs?v=1';
@@ -2959,7 +2959,7 @@ const pineTrailheadQA=WORLD_ROUTE&&hillGateQA&&pineTrailheadMode.active;
 // Private candidate only; ordinary routes and production never switch here.
 const pineTerrainLedQA=!!(pineTrailheadQA&&testTrainerEnabled&&localTestParams?.get('qaPineTerrainLed')==='1');
 const pineTerrainLedLayout=pineTerrainLedQA?await import('./assets/pine-terrain-led-layout.mjs?v=1'):null;
-const pineTerrainLedWater=pineTerrainLedQA?await import('./assets/pine-terrain-led-water.mjs?v=1'):null;
+const pineTerrainLedWater=pineTerrainLedQA?await import('./assets/pine-terrain-led-water.mjs?v=2'):null;
 const pineTerrainLedGroundModule=pineTerrainLedQA?await import('./assets/pine-terrain-led-ground.mjs?v=1'):null;
 function applyPineTerrainLedGraph(graph){if(!pineTerrainLedQA)return graph;return {...graph,segments:graph.segments.map(s=>s.id==='pine-hollow-mtb'?pineTerrainLedLayout.createPineTerrainLedSegment(s):s),pineTerrainLedRevision:pineTerrainLedLayout.PINE_TERRAIN_LED_REVISION};}
 const pinePavementModule=pineTrailheadQA?await import('./assets/world-junctions.js?v=17'):null;
@@ -7101,13 +7101,10 @@ if (WORLD_ROUTE) {
       }
       dressPineStream(THREE,scene,pineBridge,creek);
       const woodMats = [0x755535, 0x846442, 0x6d4f31, 0x8b6a44].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.92 }));
-      const plankLength = 0.34, plankCount = Math.ceil(deckLength / 0.38), plankGeo = new THREE.BoxGeometry(deckWidth, 0.12, plankLength);
-      for (let i = 0; i < plankCount; i++) {
-        const along = -deckLength / 2 + (i + 0.5) * deckLength / plankCount, plank = new THREE.Mesh(plankGeo, woodMats[i % woodMats.length]);
-        plank.position.set(pineBridge.x + tx * along, roadY + WOOD_DECK_LIFT - .06, pineBridge.z + tz * along); plank.rotation.y = rotationY;
-        plank.name = 'Pine Hollow bridge deck';
-        plank.castShadow = true; plank.receiveShadow = true; scene.add(plank);
-      }
+      const plankMap=pineBridgeDeckTexture(THREE,deckLength,document.createElement('canvas'));
+      plankMap.anisotropy=MAX_ANISO;
+      const deckMat=new THREE.MeshStandardMaterial({map:plankMap,roughness:.92});
+      scene.add(createPineBridgeDeck(THREE,pineBridge,roadY+WOOD_DECK_LIFT,{side:woodMats[0],top:deckMat}));
       const banks=scene.children.filter(m=>m.isMesh&&m.name.startsWith('Pine cut '));
       const bankRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
       const bankGround=(x,z)=>{

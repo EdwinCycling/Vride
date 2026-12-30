@@ -1,6 +1,6 @@
 // Water cuts refine the *same* continuous Pine terrain source. This helper
 // deliberately owns no meshes; a future fine-grid owner must sample it once.
-import {pineBend} from './pine-stream.js?v=3';
+import {pineBend} from './pine-stream.js?v=4';
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 export function createPineTerrainLedWaterField(naturalGround,pond,bridges=[]){
  if(typeof naturalGround!=='function')throw TypeError('Pine natural ground sampler required');
