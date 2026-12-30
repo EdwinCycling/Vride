@@ -14,7 +14,7 @@ test('real cockpit registers optional ETA metrics without replacing existing def
   for(const name of ['ETA (estimated minutes remaining)','Distance progress','Elevation gain progress','Estimated time progress'])assert.ok(locale.nl[name]);
 });
 test('HUD attaches the pure ETA model to the normal finish and paused flows',()=>{
-  assert.match(html,/from '.\/assets\/route-eta.mjs\?v=1'/);
+  assert.match(html,/from '.\/assets\/route-eta.mjs\?v=2'/);
   assert.match(html,/etaHudStartStation = st.s/);
   assert.match(html,/span.stationAt\(distance\)/);
   assert.match(html,/finished:\s*activity\.openCourseFinished/);

@@ -4,7 +4,8 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export function classifyWorldRouteSurface(compiled, graph) {
   const segments = new Map(graph.segments.map(segment => [segment.id, segment]));
   const surfaces = new Set(compiled.legs.map(leg => {
-    const kind = segments.get(leg.edgeId)?.kind;
+    const segment=segments.get(leg.edgeId),kind=segment?.kind;
+    if (segment?.surfaceKind === 'limestone-gravel') return 'gravel';
     if (kind === 'trail' || segments.get(leg.edgeId)?.unpaved) return 'trail';
     if (kind === 'sand') return 'sand';
     return ROAD_KINDS.has(kind) ? 'road' : 'road';
@@ -16,7 +17,7 @@ export function classifyWorldRouteSurface(compiled, graph) {
 export function estimateWorldRouteDifficulty({ distanceMeters, ascentMeters, surface }) {
   const distanceKm = Math.max(0, distanceMeters / 1000);
   const climbPerKm = distanceKm > 0 ? ascentMeters / distanceKm : 0;
-  const surfacePenalty = surface === 'trail' ? 1 : surface === 'sand' ? 1.1 : surface === 'mixed' ? 0.65 : 0;
+  const surfacePenalty = surface === 'trail' ? 1 : surface === 'sand' ? 1.1 : surface === 'gravel' ? .7 : surface === 'mixed' ? 0.65 : 0;
   const raw = 1 + climbPerKm / 11 + Math.max(0, distanceKm - 25) / 90 + surfacePenalty;
   return clamp(Math.round(raw * 2) / 2, 1, 5);
 }

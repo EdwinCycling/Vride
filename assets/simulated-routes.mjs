@@ -1,5 +1,5 @@
 import {loadD1091Metadata,withD1091Metadata} from './d1091-route-metadata.mjs?v=1';
-import {inclineSeries} from './route-library-data.mjs?v=20';
+import {inclineSeries} from './route-library-data.mjs?v=21';
 import {isSimulatedLoopId,closeSimulatedLoop,periodicStation} from './simulated-loop.mjs?v=1';
 import {SIMULATED_EXTRA_ROUTES,simulatedExtraRoute,simulatedClimbParts,simulatedClimbPart} from './simulated-route-catalogue.mjs';
 import {SIMULATED_CLIMB_LANDMARKS,buildSimulatedClimbGates} from './simulated-climb-gates.mjs?v=1';

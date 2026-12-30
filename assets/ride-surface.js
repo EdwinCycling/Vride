@@ -4,7 +4,7 @@ import { createPolylineSampler, worldRoadStep } from './world-scenery.js?v=7';
 import { splitRoadRange } from './world-road-streaming.js?v=1';
 import { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_WHEELBASE, BICYCLE_TIRE_RADIUS } from './bicycle-dimensions.js?v=1';
 export { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_TIRE_RADIUS, bicycleProbeStations } from './bicycle-dimensions.js?v=1';
-import { pointOnStreetFan } from './world-junctions.js?v=17';
+import { pointOnStreetFan } from './world-junctions.js?v=18';
 
 const clamp = (v, min=0, max=1) => Math.min(max, Math.max(min, v));
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -180,7 +180,9 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   const points=segment.mapPoints;
   const mapLength=points.slice(1).reduce((length,p,i)=>length+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0);
   const physicalTrail=segment.kind==='trail', track=segment.kind==='track', sand=segment.kind==='sand';
-  const width=physicalTrail?1.3:track?9:sand?6.2:7;
+  const defaultWidth=physicalTrail?1.3:track?9:sand?6.2:7;
+  const width=segment.kind==='gpx-route' && Number.isFinite(segment.roadWidthMeters)
+    ? Math.max(2.5,Math.min(12,segment.roadWidthMeters)) : defaultWidth;
   const closed=segment.from===segment.to, shared=segment.sharedRoad;
   const polyline=createPolylineSampler(points);
   const nativeAt=ratio=>segment.nativePoseAt?.(ratio*segment.lengthMeters);

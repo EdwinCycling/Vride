@@ -3,7 +3,7 @@ import {LECK_CONNECTOR_IDS} from './native-leckhampton-world.mjs';
 import {nativeValleyBaseHeight} from './native-loop-region.mjs';
 import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
 import {fitNativeJunctionRoadbeds} from './native-junction-roadbed.mjs';
-import {makeRoadIndex} from './world-roadbed.js?v=8';
+import {makeRoadIndex} from './world-roadbed.js?v=9';
 const HALF=VALLEY_SIZE/2,GRID=192,STEP=VALLEY_SIZE/GRID,W=GRID+1;
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 export const nativeValleyContains=(x,z,margin=0)=>Math.abs(x-VALLEY_FRAME.x)<=HALF+margin&&Math.abs(z-VALLEY_FRAME.z)<=HALF+margin;

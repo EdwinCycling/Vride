@@ -1,7 +1,7 @@
 // Source-backed virtual profile and single physical terrain owner.
 // Modeled recreation, not certified road deck Z; exact catalogue release gate.
 import {LOWER_PORDOI_SOURCE as S} from './simulated-sella-lower-pordoi-source.mjs?v=1';
-import {makeSimulatedStations} from './simulated-routes.mjs?v=16';
+import {makeSimulatedStations} from './simulated-routes.mjs?v=17';
 import {buildSimulatedClimbGates} from './simulated-climb-gates.mjs?v=1';
 import {planSimulatedBridges,planSimulatedAutomaticRoofs} from './simulated-road-structures.mjs?v=14';
 import {sellaRawRights} from './simulated-sella-fillets.mjs?v=2';

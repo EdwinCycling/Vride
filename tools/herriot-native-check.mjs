@@ -1,0 +1,251 @@
+// Isolated Chrome smoke test. Requires Node 22 and a local Chrome executable.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {spawn} from 'node:child_process';
+import {HERRIOT_CIRCUITS} from '../assets/james-herriot-itineraries.mjs';
+
+const root=process.cwd(), profile=fs.mkdtempSync(path.join(os.tmpdir(),'vride-herriot-check-'));
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
+ '.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.glb':'model/gltf-binary','.webp':'image/webp'};
+const server=http.createServer((req,res)=>{
+ const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+ if(p.split('/').some(s=>s.startsWith('.'))||/^\/(tools|node_modules|output|netlify)(\/|$)/.test(p)){res.writeHead(404).end();return;}
+ const file=path.resolve(root,'.'+p);
+ if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+ fs.readFile(file,(error,bytes)=>{
+  if(error){res.writeHead(404).end();return;}
+  if(p==='/ride.html')bytes=Buffer.from(bytes.toString('utf8')
+   .replace(/<script src="\/(?:account-bootstrap|account-ui)\.js"><\/script>/g,'')
+   .replace(/<script type="module" src="\/firebase\/companion-desktop\.js(?:\?[^\"]*)?"><\/script>/g,'')
+   .replace('const st = { s: START, v: 0, power: 0, target: 0, dist: 0, trainer: false };',`
+    const st = { s: START, v: 0, power: 0, target: 0, dist: 0, trainer: false };
+    if(WORLD_ROUTE && worldSelectedCircuit) {
+      const lengthOf=id=>worldRouteGraph.segments.find(s=>s.id===id)?.lengthMeters??0;
+      window.__qaHerriotProgress=()=>worldRouteRuntime.getState().progressMeters;
+      window.__qaHerriotRoadAudit=()=>{
+        let max=-Infinity,count=0,worst=null;const bySegment={};
+        for(const p of worldRouteSamples){if(!p.segmentId.startsWith("herriot-"))continue;
+          for(const side of [-.5,0,.5]){const w=p.roadWidthMeters??6.5,x=p.x-p.tz*w*side,z=p.z+p.tx*w*side;
+            const gap=meshH(x,z)-p.y;if(gap>.15){count++;bySegment[p.segmentId]=(bySegment[p.segmentId]??0)+1;}
+            if(gap>max){max=gap;worst={segment:p.segmentId,station:p.segmentProgressMeters,side,x,z};}
+          }
+        }return {max,count,worst,bySegment};
+      };
+      window.__qaHerriotSites=()=>{
+        let distance=0;const out=[];
+        const samplesByEdge=new Map();
+        for(const p of worldRouteSamples){const list=samplesByEdge.get(p.segmentId)??[];list.push(p);samplesByEdge.set(p.segmentId,list);}
+        for(const leg of worldSelectedCircuit.legs){
+          const length=lengthOf(leg.edgeId);
+          for(const item of window.vridePlacementQA?.audit().items??[]){
+            if(item.segment!==leg.edgeId||!item.kind.startsWith('herriot'))continue;
+            const anchor=JSON.parse(item.objectId)[1];
+            let closest=null,lateral=Infinity;
+            for(const p of samplesByEdge.get(item.segment)??[]){
+              const d=Math.hypot(p.x-item.x,p.z-item.z);if(d<lateral){closest=p;lateral=d;}
+            }
+            const station=closest?.segmentProgressMeters??item.station;
+            out.push({anchor,id:item.objectId,segment:item.segment,travelReverse:!!leg.reverse,asset:item.assetId??item.kind,near:item.near??55,kind:item.kind,
+              lateral,distance:distance+(leg.reverse?length-station:station)});
+          }
+          distance+=length;
+        }
+        return {sites:out.sort((a,b)=>a.distance-b.distance),length:distance};
+      };
+      window.__qaHerriotSeek=target=>{
+        window.__qaHerriotFrozen=true;
+        const old=worldRouteRuntime.getState().progressMeters;
+        if(!Number.isFinite(target)||target<old-.001)return false;
+        worldRouteRuntime.advance(Math.max(0,target-old));st.s=worldRouteRuntime.getState().progressMeters;
+        st.dist=st.s;st.v=0;cameraViewIndex=0;return Math.abs(st.s-target)<2;
+      };
+      window.__qaHerriotVisible=id=>scene.children.some(o=>o.userData.objectId===id&&o.visible);
+      window.__qaHerriotObject=id=>{
+        const o=scene.children.find(o=>o.userData.objectId===id&&o.visible);if(!o)return null;
+        let meshes=0;const names=new Set();o.traverse(c=>{if(c.isMesh)meshes++;if(c.name?.startsWith('yorkshire.1940.'))names.add(c.name);});
+        const h=meshH(o.position.x,o.position.z),item=window.vridePlacementQA?.audit().items.find(i=>i.objectId===id);
+        const banks=[];if(item?.assetId?.includes('.bridge')){
+          o.updateMatrixWorld(true);
+          for(const side of [-1,1]){const p=o.localToWorld(new THREE.Vector3(side*item.width/2,0,0));banks.push(+(p.y-meshH(p.x,p.z)).toFixed(3));}
+        }
+        return {detail:o.userData.placementDetail,meshes,names:[...names],groundGap:+(o.position.y-h).toFixed(3),
+          banks,x:+o.position.x.toFixed(2),z:+o.position.z.toFixed(2),cameraDistance:+camera.position.distanceTo(o.position).toFixed(1)};
+      };
+   }`).replace('const frameDistance = worldSelectedTrial ? Math.min(st.v * dt, before.remainingDistanceMeters) : lapStep.distance;',
+    'const frameDistance = window.__qaHerriotFrozen ? 0 : worldSelectedTrial ? Math.min(st.v * dt, before.remainingDistanceMeters) : lapStep.distance;')
+   .replace("if(!ventouxRendered)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);","if(!ventouxRendered)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);if(window.__qaCaptureResolve){const resolve=window.__qaCaptureResolve;window.__qaCaptureResolve=null;resolve(renderer.domElement.toDataURL(\"image/jpeg\",.86));}"));
+  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'}).end(bytes);
+ });
+});
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const executable=process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const chrome=spawn(executable,['--headless=new','--no-sandbox','--disable-gpu-sandbox','--use-angle=swiftshader',
+ '--enable-unsafe-swiftshader','--disable-background-networking','--remote-debugging-port=0',
+ '--user-data-dir='+profile,'--no-first-run','--no-default-browser-check','about:blank'],{stdio:'ignore',windowsHide:true});
+let ws;
+try{
+ let targets;
+ for(let i=0;i<80;i++){try{
+  const debug=Number(fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split(/\r?\n/)[0]);
+  targets=await(await fetch('http://127.0.0.1:'+debug+'/json/list')).json();break;
+ }catch{await sleep(250);}}
+ if(!targets?.length)throw Error('Chrome did not start');
+ ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
+ let sequence=0;const pending=new Map(),errors=[];
+ ws.onmessage=e=>{
+  const m=JSON.parse(e.data);
+  if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p?.reject(m.error):p?.resolve(m.result);}
+  else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text);
+  else if(m.method==='Inspector.targetCrashed'){errors.push('Chrome renderer crashed');console.error('Chrome renderer crashed');}
+  else if(m.method==='Runtime.consoleAPICalled' && ['error','warning'].includes(m.params.type)){
+   const message=m.params.args.map(a=>a.value??a.description??'').join(' ');
+   if(/WebGLProgram|shader error|VALIDATE_STATUS|GL_INVALID|Placement planning failed|Placement runtime unavailable/i.test(message))errors.push(message.slice(0,1200));
+  }
+ };
+ const send=(method,params={})=>new Promise((resolve,reject)=>{
+  const id=++sequence,timeout=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout '+method));},120000);
+  pending.set(id,{resolve:v=>{clearTimeout(timeout);resolve(v);},reject:e=>{clearTimeout(timeout);reject(e);}});
+  ws.send(JSON.stringify({id,method,params}));
+ });
+ const evaluate=async expression=>{
+  const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+  if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description??'Evaluation failed');
+  return result.result.value;
+ };
+ const until=async expression=>{
+  const deadline=Date.now()+150000;
+  while(Date.now()<deadline){if(errors.length)throw Error('Ride exceptions: '+JSON.stringify(errors.slice(-5)));try{if(await evaluate(expression))return;}catch{}await sleep(500);}
+  const state=await evaluate('({url:location.href,ready:document.readyState,boot:window.__ICSA_BOOT&&{stage:__ICSA_BOOT.stage,first:__ICSA_BOOT.firstFrameAt,failure:__ICSA_BOOT.failure},qa:window.vridePlacementQA&&(()=>{const a=window.vridePlacementQA.audit();return {key:a.key,pending:a.pending,error:a.error,stream:a.stream}})(),activity:typeof window.beginIcsActivity,landing:document.getElementById("landing")?.className,dialog:document.getElementById("routeLibraryDialog")?.open})').catch(()=>null);
+  throw Error('Timed out: '+expression+' '+JSON.stringify({state,errors:errors.slice(-5)}));
+ };
+ await send('Runtime.enable');await send('Page.enable');await send('Network.enable');await send('Inspector.enable');
+ await send('Network.setBypassServiceWorker',{bypass:true});
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{sessionStorage.setItem('icsa-test-trainer','1');const k='vride-settings-v1',s=JSON.parse(localStorage.getItem(k)||'{}');s.graphicsDetail=60;localStorage.setItem(k,JSON.stringify(s));}catch{}"});
+ await send('Emulation.setDeviceMetricsOverride',{width:1100,height:700,deviceScaleFactor:1,mobile:false});
+ // Open the ordinary route library and start preparation through its action.
+ await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?testTrainer=1'});
+ await until('typeof window.beginIcsActivity==="function" && !!document.getElementById("openRouteLibrary")');
+ await evaluate('document.getElementById("openRouteLibrary").click();true');
+ await until('document.getElementById("routeLibraryDialog").open && !!document.querySelector("#routeLibraryDialog input[name=q]")');
+ await evaluate('(()=>{const q=document.querySelector("#routeLibraryDialog input[name=q]");q.value="Herriot";q.dispatchEvent(new Event("input",{bubbles:true}));})()');
+ await until('!!document.querySelector("[data-rl-route=\\"herriot-grand-tour\\"]")');
+ await evaluate('document.querySelector("[data-rl-route=\\"herriot-grand-tour\\"]").click();true');
+ await until('!!document.querySelector("#routeLibraryDialog [data-rl-action=start]")');
+ await evaluate('document.querySelector("#routeLibraryDialog [data-rl-action=start]").click();true');
+ await until('document.getElementById("indoorRideSetupDialog").open && /Herriot/i.test(document.getElementById("indoorSummaryName").textContent)');
+ console.log('Ordinary route library selected James Herriot Grand Tour');
+ await evaluate('document.getElementById("closeIndoorSetup").click();true');
+ const family=process.env.HERRIOT_ROUTE||'grand-tour';
+ if(!['grand-tour','swaledale'].includes(family))throw Error('Unsupported native check route '+family);
+ const summaries=process.env.HERRIOT_RESUME?JSON.parse(fs.readFileSync(process.env.HERRIOT_RESUME,'utf8')):[];
+ if(process.env.HERRIOT_RESUME&&(summaries.length!==1||(summaries[0].family??'grand-tour')!==family||
+    summaries[0].direction!=='forward'||!summaries[0].completed))throw Error('Invalid forward resume report');
+ const forwardSpec=HERRIOT_CIRCUITS.find(c=>c.id==='herriot-'+family);
+ if(process.env.HERRIOT_RESUME){
+  summaries[0].family=family;
+  for(const s of [...summaries[0].plannedSites,...summaries[0].sites]){
+   s.segment=JSON.parse(s.id)[0];
+   const first=forwardSpec.edges.find(e=>e.replace(/^-/, '')===s.segment);
+   if(!first)throw Error('Unknown forward segment '+s.segment);
+   s.travelReverse=first.startsWith('-');
+  }
+ }
+ for(const direction of (process.env.HERRIOT_RESUME?['reverse']:['forward','reverse'])){
+  const route='herriot-'+family+(direction==='reverse'?'-reverse':'');
+  console.log('Loading',direction);
+  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1&qaPlacement=1'});
+  await until('typeof window.beginIcsActivity === "function" && (!!window.icsaActivity || (!!document.getElementById("pedalStartPrompt") && !document.getElementById("pedalStartPrompt").hidden && !document.getElementById("pedalStartNow").disabled))');
+  if(!await evaluate('!!window.icsaActivity'))await evaluate('document.getElementById("pedalStartNow").click();true');
+  await until('!!window.icsaActivity');
+  await until('location.search.includes('+JSON.stringify(route)+') && !!window.__ICSA_BOOT?.firstFrameAt && !!window.vridePlacementQA?.audit().stream');
+  await until('window.__qaHerriotProgress()>0.5');
+  await evaluate('window.__qaHerriotFrozen=true;true');
+  console.log('Native scene ready',direction);
+  await evaluate(`(()=>{document.body.classList.add('clean');const style=document.createElement('style');
+    style.textContent='#pedalStartPrompt{display:none!important}';document.head.append(style);return true;})()`);
+  const audit=await evaluate('window.vridePlacementQA.audit()'),routeSites=await evaluate('window.__qaHerriotSites()');
+  const common=['drovers','darrowby-square','skeldale','darrowby-seven','darrowby-eight','swale-farm','wensley-farm','swaledale-beck','wensley-beck','wall-620','swale-flock'];
+  const required=family==='grand-tour'?[...common,'tan-inn']:common;
+  const chosen=[...new Map(routeSites.sites.filter(s=>required.includes(s.anchor)).reverse().map(s=>[s.anchor,s])).values()]
+    .sort((a,b)=>a.distance-b.distance);
+  if(audit.error||chosen.length!==required.length)throw Error('Missing native sites '+JSON.stringify({error:audit.error,found:chosen.map(s=>s.anchor),decisions:audit.decisions?.filter(d=>!d.ok).slice(0,15)}));
+  const water=await evaluate('JSON.parse(document.documentElement.dataset.herriotWater||"null")');
+  if(water?.crossings!==2||water?.pads!==8)throw Error('Terrain patches '+JSON.stringify(water));
+  const roadAudit=await evaluate('window.__qaHerriotRoadAudit()');console.log(direction,'road ground',JSON.stringify(roadAudit));
+  if(roadAudit.count||!Number.isFinite(roadAudit.max))throw Error('Terrain intersects the riding surface '+JSON.stringify(roadAudit));
+  const summary={family,direction,planningMs:audit.elapsedMs,planned:audit.stream.planned,sites:[],water,roadAudit,
+    rejected:audit.decisions.filter(d=>d.kind.startsWith('herriot')&&!d.ok)};
+  // A circuit may use an edge twice. The last reverse visit is the inverse
+  // of the first forward visit, even when both circuits share an earlier leg.
+  const visits=direction==='forward'?[...routeSites.sites].reverse():routeSites.sites;
+  const all=[...new Map(visits.map(s=>[s.id,s])).values()];
+  const extraRequired=process.env.HERRIOT_REQUIRE_SITES?.split(',').filter(Boolean)??[];
+  if(extraRequired.some(anchor=>!all.some(s=>s.anchor===anchor)))
+   throw Error('Requested native sites are not planned '+JSON.stringify(extraRequired.filter(anchor=>!all.some(s=>s.anchor===anchor))));
+  for(const s of all){
+   const first=forwardSpec.edges.find(e=>e.replace(/^-/, '')===s.segment);
+   if(!first||s.travelReverse!==(direction==='forward'?first.startsWith('-'):!first.startsWith('-')))
+    throw Error('Wrong physical approach '+JSON.stringify(s));
+  }
+  summary.plannedSites=all;
+  const tasks=[],filter=process.env.HERRIOT_SITE_FILTER?.split(',').filter(Boolean);
+  for(const site of all){
+    if(filter&&!filter.includes(site.anchor))continue;
+    const requiredSite=required.includes(site.anchor)||extraRequired.includes(site.anchor);
+    const along=d=>Math.sqrt(Math.max(0,d*d-site.lateral*site.lateral));
+    const photo=requiredSite&&['drovers','darrowby-square','skeldale','swale-farm','tan-inn','swaledale-beck'].includes(site.anchor);
+    if(process.env.HERRIOT_PHOTOS_ONLY){
+      if(photo)tasks.push({site,offset:-Math.min(75,Math.max(28,site.lateral*1.25)),expected:'near',required:true,photo:true,label:'close'});
+      continue;
+    }
+    if(requiredSite)tasks.push({site,offset:-along(site.near+30),expected:'far',required:true,photo});
+    tasks.push({site,offset:-Math.max(4,Math.min(75,along(site.near*.82))),expected:requiredSite?'near':null,required:requiredSite,photo});
+    if(photo)tasks.push({site,offset:-Math.min(75,Math.max(28,site.lateral*1.25)),expected:'near',required:false,photo:true,label:'close'});
+  }
+  tasks.sort((a,b)=>a.site.distance+a.offset-b.site.distance-b.offset);
+  const failures=[];
+  for(const task of tasks){
+    const {site,offset}=task,target=site.distance+offset;if(target<0){if(task.required)failures.push('before start '+site.anchor+' '+task.expected);continue;}
+    if(!await evaluate('window.__qaHerriotSeek('+target+')')){failures.push('seek '+site.anchor);continue;}
+    const deadline=Date.now()+(task.required?25000:8000);let object=null;
+    do{
+      if(errors.length)throw Error('Ride exceptions: '+JSON.stringify(errors.slice(-5)));
+      object=await evaluate('window.__qaHerriotObject('+JSON.stringify(site.id)+')');
+      if(object?.meshes&&(!task.expected||object.detail===task.expected))break;
+      await sleep(350);
+    }while(Date.now()<deadline);
+    if(!object?.meshes||(task.expected&&object.detail!==task.expected)){
+      if(task.required)failures.push(site.anchor+' '+(task.expected??offset)+' '+JSON.stringify({site,object}));continue;
+    }
+    const contact=site.asset.includes('.bridge')?object.banks.length===2&&object.banks.every(g=>Math.abs(g)<=2.5):Math.abs(object.groundGap)<=.5;
+    if(!contact&&task.required)failures.push(site.anchor+' ground contact '+JSON.stringify(object));
+    summary.sites.push({anchor:site.anchor,asset:site.asset,id:site.id,travelReverse:site.travelReverse,offset,required:task.required,contact,...object});
+    if(process.env.HERRIOT_EVIDENCE&&task.photo){
+      // Capture the rendered WebGL frame before the drawing buffer is cleared.
+      const shot=await evaluate('new Promise(resolve=>{window.__qaCaptureResolve=resolve;})');
+      if(!shot?.startsWith('data:image/jpeg;base64,'))throw Error('Invalid WebGL capture '+site.anchor);
+      fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,[direction,site.anchor,task.label??task.expected??'observed'].join('-')+'.jpg'),Buffer.from(shot.split(',')[1],'base64'));
+    }
+    if(task.required&&task.expected)console.log(direction,site.anchor,task.expected,'contact',contact);
+  }
+  if(failures.length)throw Error('Native verification failures '+JSON.stringify(failures));
+  const finish=await evaluate('window.__qaHerriotSeek('+ (routeSites.length+0.01) +')');
+  if(!finish)throw Error('Complete circuit failed '+direction);
+  summary.completed=true;summaries.push(summary);
+  if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,process.env.HERRIOT_ROUTE?'native-swaledale-report.json':process.env.HERRIOT_SITE_FILTER?'native-filter-report.json':process.env.HERRIOT_PHOTOS_ONLY?'native-photo-report.json':'native-report.json'),JSON.stringify(summaries,null,2));
+  if(errors.length)throw Error('Ride exceptions: '+JSON.stringify(errors.slice(-5)));
+ }
+ if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,process.env.HERRIOT_ROUTE?'native-swaledale-report.json':process.env.HERRIOT_SITE_FILTER?'native-filter-report.json':process.env.HERRIOT_PHOTOS_ONLY?'native-photo-report.json':'native-report.json'),JSON.stringify(summaries,null,2));
+ console.log(JSON.stringify(summaries));
+}finally{
+ ws?.close();chrome.kill();server.close();
+ const resolved=path.resolve(profile),temp=path.resolve(os.tmpdir());
+ if(path.dirname(resolved)===temp&&path.basename(resolved).startsWith('vride-herriot-check-')){
+  await Promise.race([new Promise(resolve=>chrome.once('exit',resolve)),sleep(2000)]);
+  try{fs.rmSync(resolved,{recursive:true,force:true,maxRetries:4,retryDelay:300});}catch{}
+ }
+}

@@ -1,7 +1,7 @@
 // Local physical Gardena owner. Candidate release gate remains disabled; QA only.
 import {GARDENA_SOURCE as source} from './simulated-sella-gardena-source.mjs?v=1';
 import {GARDENA_OPEN_ROUTES} from './simulated-sella-open-road-roof.mjs?v=4';
-import {makeSimulatedStations} from './simulated-routes.mjs?v=16';
+import {makeSimulatedStations} from './simulated-routes.mjs?v=17';
 import {graphicsProfile} from './graphics-settings.js';
 import {buildSimulatedClimbGates} from './simulated-climb-gates.mjs?v=1';
 import {auditCoastLaneContact} from './simulated-coast-fillets.mjs?v=4';

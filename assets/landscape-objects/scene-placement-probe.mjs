@@ -24,16 +24,20 @@ function createVerticalTriangleIndex(T,object){
     }
   }
   const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0)),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),hit=new T.Vector3();
-  return (x,z,lo,hi,stats)=>{
+  return (x,z,lo,hi,stats,heightOnly=false)=>{
     ray.origin.set(x,hi,z);const far=Math.max(.001,hi-lo),local=buckets.get(key(Math.floor(x/cell),Math.floor(z/cell)))??[];
     const test=i=>{
       stats.triangleTests++;a.fromBufferAttribute(p,offset(i));b.fromBufferAttribute(p,offset(i+1));c.fromBufferAttribute(p,offset(i+2));
       const intersection=material.side===T.BackSide?ray.intersectTriangle(c,b,a,true,hit):ray.intersectTriangle(a,b,c,material.side===T.FrontSide,hit);
-      return !!intersection&&ray.origin.distanceTo(hit)<=far;
+      return intersection&&ray.origin.distanceTo(hit)<=far?hit.y:null;
     };
-    for(const i of local)if(test(i))return true;
-    for(const i of wide)if(test(i))return true;
-    return false;
+    let top=null;
+    for(const list of [local,wide])for(const i of list){
+      const y=test(i);if(y===null)continue;
+      if(!heightOnly)return true;
+      top=top===null?y:Math.max(top,y);
+    }
+    return heightOnly?top:false;
   };
 }
 
@@ -79,7 +83,9 @@ export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerat
         box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
         if(!relevant(box))return;
         const w=box.max.x-box.min.x,d=box.max.z-box.min.z;
-        if(w<=32&&d<=32)add(box,o);
+        // Earth supports are surfaces. Keep their triangles for accurate
+        // contact checks instead of treating their entire bounds as solid.
+        if(w<=32&&d<=32&&!o.name.startsWith('Earth and stone road support'))add(box,o);
         else large.push({object:o,box:box.clone(),queries:0,fast:undefined});
       }
     }
@@ -94,17 +100,42 @@ export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerat
       z>=b.z-b.depth/2&&z<=b.z+b.depth/2&&b.hi>=lo&&b.lo<=hi)return true;
     for(const b of large){
       if(x<b.box.min.x||x>b.box.max.x||z<b.box.min.z||z>b.box.max.z||hi<b.box.min.y||lo>b.box.max.y)continue;
+      const surface=ignore?.groundContact&&b.object.name.startsWith('Earth and stone road support');
+      const bottom=surface?Math.max(lo,ignore.groundY+.35):lo;
+      if(bottom>hi)continue;
       if(accelerate&&b.fast===undefined&&++b.queries>=12){
         const start=performance.now();b.fast=createVerticalTriangleIndex(T,b.object);stats.buildMs+=performance.now()-start;
         if(b.fast)stats.acceleratedMeshes++;
       }
-      if(b.fast){stats.acceleratedQueries++;if(b.fast(x,z,lo,hi,stats))return true;continue;}
-      ray.set(p.set(x,hi,z),new T.Vector3(0,-1,0));ray.near=0;ray.far=Math.max(.001,hi-lo);
+      if(b.fast){stats.acceleratedQueries++;if(b.fast(x,z,bottom,hi,stats))return true;continue;}
+      ray.set(p.set(x,hi,z),new T.Vector3(0,-1,0));ray.near=0;ray.far=Math.max(.001,hi-bottom);
       hits.length=0;ray.intersectObject(b.object,false,hits);
       if(hits.length)return true;
     }
     return false;
     }finally{stats.queryMs+=performance.now()-probeStart;}
+  };
+  // A road embankment is walkable soil only where its actual surface has a
+  // continuous, gentle grade. Return its top height for the access-path audit.
+  obstacleAt.supportHeightAt=(x,z,base)=>{
+    if(!Number.isFinite(base))return null;
+    let top=null;
+    for(const b of large){
+      if(!b.object.name.startsWith('Earth and stone road support')||
+         x<b.box.min.x||x>b.box.max.x||z<b.box.min.z||z>b.box.max.z||b.box.max.y<base)continue;
+      if(accelerate&&b.fast===undefined){
+        const start=performance.now();b.fast=createVerticalTriangleIndex(T,b.object);stats.buildMs+=performance.now()-start;
+        if(b.fast)stats.acceleratedMeshes++;
+      }
+      const lo=base-.5,hi=b.box.max.y+.05;let y=null;
+      if(b.fast){stats.acceleratedQueries++;y=b.fast(x,z,lo,hi,stats,true);}
+      else{
+        ray.set(p.set(x,hi,z),new T.Vector3(0,-1,0));ray.near=0;ray.far=Math.max(.001,hi-lo);
+        hits.length=0;ray.intersectObject(b.object,false,hits);y=hits[0]?.point.y??null;
+      }
+      if(y!==null&&y>base)top=top===null?y:Math.max(top,y);
+    }
+    return top;
   };
   obstacleAt.stats=()=>({...stats});return obstacleAt;
 }

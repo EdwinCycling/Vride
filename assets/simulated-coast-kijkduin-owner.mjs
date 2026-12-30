@@ -1,5 +1,5 @@
 // Bounded source-relative Kijkduin cycleway owner. Canonical stations/grades unchanged.
-import {makeRoadIndex} from './world-roadbed.js?v=8';
+import {makeRoadIndex} from './world-roadbed.js?v=9';
 import * as W from './simulated-road-structures.mjs?v=24';
 import * as CW from './simulated-coast-cycle-surface.mjs?v=3';
 import {makeSimulatedTerrainCutIndex,cutSimulatedTerrainTile} from './simulated-terrain-cut.mjs?v=2';

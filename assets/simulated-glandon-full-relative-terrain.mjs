@@ -1,5 +1,5 @@
 import {GLANDON_FULL_RELATIVE_TERRAIN_SOURCE as source} from './simulated-glandon-full-relative-terrain-source.mjs?v=1';
-import {planConnectedRelativeTerrain,mountConnectedRelativeTerrain} from './simulated-connected-relative-terrain.mjs?v=2';
+import {planConnectedRelativeTerrain,mountConnectedRelativeTerrain} from './simulated-connected-relative-terrain.mjs?v=3';
 
 // Public LiDAR-derived relative relief only. Shared source nodes are exact across
 // tile boundaries; no absolute source altitude, road representation or source HUD.

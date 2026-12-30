@@ -1,7 +1,7 @@
 // Exact authored Snowridge connector at the measured Leckhampton start.
 // Do not change the measured Leck or existing Valley axis/profile. The former
 // synthetic access diverged only after ~80m and rose through the measured road.
-import {createElevationProfileSampler} from './world-route-runtime.js?v=41';
+import {createElevationProfileSampler} from './world-route-runtime.js?v=42';
 import {createPolylineSampler} from './world-scenery.js?v=7';
 import {makeRoadSeamClipper} from './road-corridor.js?v=7';
 const ACCESS='sceniclink-leckhampton-snowridge',NATIVE='leckhampton-native-b-a',VALLEY='valley-north-leck-link',START='leckhampton-a',END=45,L=132.2161528470025,BASE=2799.730908703591,ANCHOR=[-11044.925737108379,-8997.438329608049],EXIT=[-10917.594898688736,-9032.832729113643],clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);},dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),length=p=>p.slice(1).reduce((s,q,i)=>s+dist(p[i],q),0);

@@ -2,7 +2,7 @@
 // rendered world metres; the route graph endpoints, distance and GPX profile
 // remain the authored ones. Nothing rewrites a recorded GPX road or adds an exit.
 import { createPolylineSampler } from './world-scenery.js?v=7';
-import { smoothRoutePolyline, routePolylineLength } from './world-route-geometry.js?v=35';
+import { smoothRoutePolyline, routePolylineLength } from './world-route-geometry.js?v=36';
 
 const ROAD_WIDTH = 7;
 const CELL = 18;

@@ -11,7 +11,7 @@ const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const surfaceDefaults = {
   road:[.0045,18], asphalt:[.0045,18], paved:[.0045,18], track:[.0033,18],
-  cobbles:[.0075,15], cobblestone:[.0075,15], gravel:[.009,15],
+  cobbles:[.0075,15], cobblestone:[.0075,15], gravel:[.009,15], 'limestone-gravel':[.012,15],
   dirt:[.012,13], singletrail:[.014,12], mtb:[.014,12], sand:[.027,10],
 };
 const modes = input => surfaceDefaults[String(input ?? '').toLowerCase().trim()] ?? surfaceDefaults.road;

@@ -1,6 +1,6 @@
-import {taperSnowridgeEastProfile} from './snowridge-east-profile-taper.mjs?v=4';
+import {taperSnowridgeEastProfile} from './snowridge-east-profile-taper.mjs?v=5';
 import {CROWN_TERRAIN_WITNESS} from './snowridge-east-crown-terrain-witness.mjs?v=1';
-import {azureBridgeProfile,crownBridgeProfile} from './azure-bridge-approach.mjs?v=5';
+import {azureBridgeProfile,crownBridgeProfile} from './azure-bridge-approach.mjs?v=6';
 // Original landscapes on the shared world road graph.
 // Coordinates are metres in the ride world. Atlas coordinates are a separate display projection.
 const TAU=2*Math.PI;

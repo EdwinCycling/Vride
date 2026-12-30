@@ -1,6 +1,6 @@
 import {SELLA_RIDGE_SOURCE as source} from './simulated-sella-ridge-source.mjs?v=1';
-import {mountConnectedRelativeTerrain} from './simulated-connected-relative-terrain.mjs?v=2';
-import {makeRoadIndex} from './world-roadbed.js?v=8';
+import {mountConnectedRelativeTerrain} from './simulated-connected-relative-terrain.mjs?v=3';
+import {makeRoadIndex} from './world-roadbed.js?v=9';
 import {glandonSegmentRectDistance} from './simulated-glandon-relative-terrain.mjs?v=1';
 const bytes=Uint8Array.from(atob(source.relative),s=>s.charCodeAt(0)),data=new DataView(bytes.buffer),at=(x,z)=>data.getInt16((z*source.nx+x)*2,true)*source.scale;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};

@@ -28,13 +28,14 @@ const isWorldRound=r=>r.originKey==='world-circuit'&&['circuit','collection'].in
 export const ROUTE_COLLECTIONS=Object.freeze([
  {id:'mont-ventoux',name:'Mont Ventoux',matches:r=>/^(?:tt-)?ventoux-/.test(r.id??'')},
  {id:'landscape-loops',name:'Swift landscapes',matches:r=>/^scenic(?:loop|pair)-/.test(r.id??'')},
+ {id:'herriot-country',name:'James Herriot Country',matches:r=>/^herriot-/.test(r.id??'')},
  {id:'dutch-coast',name:'Nederlandse kuststrook',matches:isCoast},
  {id:'sellaronda',name:'Sellaronda',matches:isSella},
  {id:'marmotte',name:'La Marmotte',matches:isMarmotte},
  {id:'world',name:'Wereld · rondes en combinaties',matches:isWorldRound},
  {id:'alps',name:'Alpen (Franse en Italiaanse)',matches:r=>isFrance(r)||isSella(r)||['Dolomieten','Franse Alpen'].includes(r.region)},
  {id:'specials',name:'Specials',matches:isSpecialRoute},
- {id:'off-road',name:'Gravel en MTB',matches:r=>r.surface==='mixed'||r.surface==='trail'}
+ {id:'off-road',name:'Gravel en MTB',matches:r=>r.surface==='mixed'||r.surface==='trail'||r.surface==='gravel'}
 ]);
 export function routeCollectionRows(routes,filters={},filteredCandidates){
  // Facet counts reflect every other filter, not the current collection.

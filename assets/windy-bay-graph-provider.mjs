@@ -1,11 +1,11 @@
 // Route-specific source overlay. Shared render graph remains unchanged.
 import {windyBayArc,windyBayAuthoredLegs,WINDY_BAY_REVISION} from './windy-bay-authored-owner.mjs?v=1';
-import {compileWorldCircuit,WORLD_CIRCUITS} from './world-circuits.js?v=66';
+import {compileWorldCircuit,WORLD_CIRCUITS} from './world-circuits.js?v=67';
 import {windyBayEnabled,isWindyBayNamed} from './windy-bay-mode.mjs?v=1';
-import {createElevationProfileSampler,createWorldRouteRuntime} from './world-route-runtime.js?v=41';
+import {createElevationProfileSampler,createWorldRouteRuntime} from './world-route-runtime.js?v=42';
 import {createPolylineSampler} from './world-scenery.js?v=7';
-import {connectStreetFanLevels} from './world-junctions.js?v=17';
-import {createWorldRoadLayout,createWorldRideSurface} from './ride-surface.js?v=29';
+import {connectStreetFanLevels} from './world-junctions.js?v=18';
+import {createWorldRoadLayout,createWorldRideSurface} from './ride-surface.js?v=30';
 const WIND='windy-canyon',HILL='hill-to-bay',A='windy-bay-authored-wind-anchor',B='windy-bay-authored-hill-anchor',WS='windy-bay-wind-slice',HS='windy-bay-hill-slice',ARC='windy-bay-hairpin';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function canonicalHeights(graph){const n=new Map(graph.nodes.map(n=>[n.id,{n,sum:0,count:0}]));for(const e of graph.segments){const p=e.elevationProfile??[],a=Number(p[0]?.[1]??e.profileBaseMeters??0),b=Number(p.at(-1)?.[1]??e.profileBaseMeters??0);for(const [id,y] of [[e.from,a],[e.to,b]]){const q=n.get(id);q.sum+=y;q.count++;}}return new Map([...n].map(([id,q])=>[id,Number.isFinite(Number(q.n.elevationMeters))?Number(q.n.elevationMeters):q.sum/Math.max(1,q.count)]));}

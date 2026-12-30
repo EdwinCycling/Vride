@@ -1,4 +1,4 @@
-import {makeRoadIndex} from './world-roadbed.js?v=8';
+import {makeRoadIndex} from './world-roadbed.js?v=9';
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 // soften only the authored landscape behind the fictional final Stelvio valley return.
 // A local Gaussian hillside blends the coarse escarpment without moving any roadway

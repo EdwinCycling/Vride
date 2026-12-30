@@ -9,6 +9,8 @@ const vistas=new Set(['water','alpine','dunes','fields']);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function worldLandscapeFeatures(edge){
  const id=typeof edge==='string'?edge:edge?.id??'';
+ if(/^herriot-/.test(id))return /herriot-(swaledale|wensleydale)$/.test(id)
+  ?['hills','fields','water','heritage']:['hills','fields'];
  const scenic={snowridge:['alpine','forest','hills','heritage'],mirage:['dunes','heritage'],redstone:['alpine','forest','water'],
   neon:['built','heritage'],crown:['water','heritage','built'],sakura:['forest','heritage','hills'],
   azure:['water','alpine','forest'],arches:['dunes','alpine']};

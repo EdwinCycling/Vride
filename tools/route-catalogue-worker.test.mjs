@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {buildWorldCatalogue} from '../assets/route-catalogue-worker.mjs';
 import {loadCatalogueInWorker} from '../assets/route-catalogue-loader.mjs';
-import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js?v=62';
-import {WORLD_CIRCUITS,compileWorldCircuit} from '../assets/world-circuits.js?v=66';
-import {WORLD_TIME_TRIALS,compileWorldTimeTrial} from '../assets/world-time-trials.js?v=39';
-import {summarizeWorldCircuit} from '../assets/world-route-comparison.js?v=2';
-import {worldLibraryRoutes} from '../assets/route-library-data.mjs?v=20';
+import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js?v=63';
+import {WORLD_CIRCUITS,compileWorldCircuit} from '../assets/world-circuits.js?v=67';
+import {WORLD_TIME_TRIALS,compileWorldTimeTrial} from '../assets/world-time-trials.js?v=40';
+import {summarizeWorldCircuit} from '../assets/world-route-comparison.js?v=3';
+import {worldLibraryRoutes} from '../assets/route-library-data.mjs?v=21';
 
 test('worker batches preserve world routes and time trials',async()=>{
  const sections={base:[],trials:[]},sizes=[];

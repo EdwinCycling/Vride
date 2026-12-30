@@ -1,10 +1,11 @@
-import {applyLeckSnowridgeProfile} from './leck-snowridge-fork.mjs?v=4';
-import {SCENIC_LOOP_GRAPH,SCENIC_LOOPS} from './scenic-loop-world.mjs?v=8';
-import {expeditionSegments,expeditionNodes,expeditionAccessRoads,expeditionJunctions} from './expedition-routes.mjs?v=13';
+import {applyLeckSnowridgeProfile} from './leck-snowridge-fork.mjs?v=5';
+import {SCENIC_LOOP_GRAPH,SCENIC_LOOPS} from './scenic-loop-world.mjs?v=9';
+import {expeditionSegments,expeditionNodes,expeditionAccessRoads,expeditionJunctions} from './expedition-routes.mjs?v=14';
 import {BAY_PIENZA_REVIEW,bayPienzaReviewProfile} from './bay-pienza-reroute.mjs';
 import {addNativeMountainDeathGraph,DEATH_NODES} from './native-mountain-death-world.mjs';
 import { addNativeLeckhamptonGraph, LECK_NODES } from './native-leckhampton-world.mjs';
 import { addNativeValleyGraph, VALLEY_NODES } from './native-valley-world.mjs';
+import { addHerriotGraph, HERRIOT_NODES } from './james-herriot-world.mjs';
 import { STELVIO_VALLEY_RETURN } from './stelvio-valley-return-data.js?v=1';
 import { STELVIO_ROUTE_DATA as STELVIO } from './stelvio-route-data.js?v=1';
 import { pienzaForwardCourse } from './pienza-forward.js?v=3';
@@ -434,6 +435,7 @@ for(const junction of expeditionJunctions){
   if(existing)Object.assign(existing,junction);
   else WORLD_MAP_GRAPH.junctions.push(junction);
 }
+addHerriotGraph(WORLD_MAP_GRAPH);
 const ventouxWorld=installVentouxWorld(WORLD_MAP_GRAPH);
 export const VENTOUX_WORLD_CIRCUITS=ventouxWorld.circuits;
 export const VENTOUX_WORLD_TRIALS=ventouxWorld.trials;
@@ -479,6 +481,7 @@ export function renderWorldMapPreview() {
 }
 
 const WORLD_MAP_STARTS = [
+ ...HERRIOT_NODES.filter(n=>n.id==='herriot-darrowby'||n.id==='herriot-hawes').map(n=>({id:n.id,label:n.name+' · Herriot Country',x:n.x,y:n.y,note:'Virtueel Yorkshire-netwerk met gedeelde wegen en passen.'})),
  ...ventouxWorld.starts,
  ...SCENIC_LOOPS.map(s=>{const n=SCENIC_LOOP_GRAPH.nodes.find(n=>n.id==='scenicloop-'+s.id+'-n3');return {id:n.id,label:s.name,x:n.x,y:n.y,note:s.description};}),
  ...DEATH_NODES.filter(n=>n.id==='mountain-death-a').map(n=>({id:n.id,label:n.name,x:n.x,y:n.y,note:'Original RGT virtual spiral, 11 increasingly short steep ramps and track access.'})),

@@ -1,6 +1,6 @@
 import {HUEZ_FAR_RELATIVE_TERRAIN_SOURCE as source} from './simulated-huez-far-relative-terrain-source.mjs?v=1';
 import {huezFarRelativeSourceAt,huezFarRelativeProtectedRect,huezFarSourceFit,HUEZ_FAR_LOCAL_BOUNDS} from './simulated-huez-far-relative-source.mjs?v=1';
-import {planConnectedRelativeTerrain,mountConnectedRelativeTerrain} from './simulated-connected-relative-terrain.mjs?v=2';
+import {planConnectedRelativeTerrain,mountConnectedRelativeTerrain} from './simulated-connected-relative-terrain.mjs?v=3';
 
 // Independent static region allowance; never reduce the established Glandon
 // detail tier and never change terrain density during camera motion.
