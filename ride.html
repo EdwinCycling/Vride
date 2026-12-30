@@ -8630,7 +8630,7 @@ reportBootProgress('trees', 84, 'Planting trees');
       roadsideDetail.add(rocks,'cluster');
       vergeRocks.forEach(([x, y, z, size], idx) => {
         q.setFromEuler(new THREE.Euler(rnd() * 0.28, rnd() * 6.283, rnd() * 0.28));
-        rocks.setMatrixAt(idx, groundLegacyHairpin(m4.compose(ps.set(x, y - 0.04, z), q, sc.set(size * 1.1, size * 0.78, size * 0.94)),cragRockGeo,'rock'));
+        rocks.setMatrixAt(idx, groundLegacyHairpin(m4.compose(ps.set(x, y - 0.04, z), q, sc.set(size * 1.1, size * 0.78, size * 0.94)),rocks.geometry,'rock'));
         const sn = XMAS ? 0.16 : 0;
         rocks.setColorAt(idx, col.setRGB(0.76 + sn + rnd() * 0.18, 0.74 + sn + rnd() * 0.18, 0.7 + sn + rnd() * 0.2));
       });
@@ -8654,7 +8654,7 @@ reportBootProgress('trees', 84, 'Planting trees');
       roadsideDetail.add(bands,'reflector');
       markerSpots.forEach(([x, y, z, yaw], idx) => {
         q.setFromAxisAngle(up, yaw);
-        const anchored=groundLegacyHairpin(m4.compose(ps.set(x, y - 0.06, z), q, sc.set(1, 1, 1)),postGeo,'marker');
+        const anchored=groundLegacyHairpin(m4.compose(ps.set(x, y - 0.06, z), q, sc.set(1, 1, 1)),posts.geometry,'marker');
         posts.setMatrixAt(idx,anchored);
         bands.setMatrixAt(idx,anchored);
       });
