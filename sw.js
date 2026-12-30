@@ -828,7 +828,7 @@ const SHELL = [
   '/assets/outdoor-route-overlap.mjs',
   '/assets/outdoor-routing-panel.mjs',
   '/assets/route-library.css?v=12',
-  '/assets/route-countries.mjs?v=5', '/assets/route-distance-format.mjs?v=1', '/assets/route-editorial.mjs?v=1',
+  '/assets/route-countries.mjs?v=5', '/assets/route-distance-format.mjs?v=1', '/assets/route-editorial.mjs?v=2',
   '/assets/world-mountain-catalogue.mjs?v=3',
   '/assets/ventoux-route-stages.mjs', '/assets/world-mountain-window.mjs', '/assets/landscape-cafe-furniture.mjs',
   '/assets/simulated-route-catalogue.mjs?v=2',

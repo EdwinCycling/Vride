@@ -14655,7 +14655,7 @@ const rideStravaUploads=createRideStravaUploads({
       gpxRouteDistanceMeters: COURSE === 'custom' && !SIM_ROUTE ? Number(customSaved?.distanceKm || 0) * 1000 : 0,
       gpxLoop: COURSE === 'custom' && !SIM_ROUTE && !!LOOP_ROUTE,
       ...(SIM_ROUTE ? {simulatedRouteId:SIM_ROUTE_ID,...(real.simulation.geometryRevision?{simulatedRouteRevision:real.simulation.geometryRevision}:{})} : {}),
-      ...(windyBayPlan?{worldCircuit:{routeId:worldSelectedCircuit.id,courseRevision:worldSelectedCircuit.courseRevision,recordKey:worldSelectedCircuit.recordKey,distanceMeters:worldSelectedCircuit.distanceMeters}}:{})
+      ...(windyBayPlan||worldSelectedCircuit?.courseRevision?.includes('pine-trailhead-roundabout-r1')?{worldCircuit:{routeId:worldSelectedCircuit.id,courseRevision:worldSelectedCircuit.courseRevision,recordKey:worldSelectedCircuit.recordKey,distanceMeters:worldSelectedCircuit.distanceMeters}}:{})
     };
     virtualSaharaRecorder=null;
     const mapOwner=window.vrideAccountUid;

@@ -8,7 +8,7 @@ Main base `db6e1ceb6a66b030a6d0425df1466139e21d421d`, tested Pine prototype
   all three public graph providers, H remains testTrainer+qaPineTerrainLed only.
 - Windy existing certified F/R route metrics and record keys unchanged at
   46484.67572696873m and 46398.76848714183m respectively. No duplicate provider.
-- 109 base routes (including main's named reverse), 154 TT, 30 beta, 105 sim.
+- 110 base routes (including main's named Windy reverse and newly named Pine reverse), 154 TT, 30 beta, 105 sim.
 - Maintained PR30 race/village/life planners, runtime, batch renderer, LOD, shared
   occupancy and SW landscape object handling. No object-library implementation
   files altered. Cache v519 candidate only; release version assigned by root.
@@ -26,3 +26,8 @@ Main base `db6e1ceb6a66b030a6d0425df1466139e21d421d`, tested Pine prototype
 
 CPU combined graph/cache/catalogue tests 32/32 pass; placement/version/Windy and
 Pine deck tests 47/47 pass; typecheck/build pass, build's 5 tests pass.
+
+Explicit ordinary Pine reverse added because no reverse selector existed. F physical
+loop 15045.331619330369m retains its prior key and start, R legal loop
+14975.151354304597m has independent named key `pine-mtb-reverse@pine-trailhead-roundabout-r1`.
+Both Austria, no public H or QA alias. Revised terrain H remains opt-in only.
