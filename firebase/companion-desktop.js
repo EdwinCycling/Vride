@@ -25,6 +25,7 @@ let pairingTask = null;
 let inlineError = '';
 let lastPublishedAt = 0;
 let publishError = '';
+let viewSchemaRetryAt = 0;
 const inlineHosts = [...document.querySelectorAll('[data-companion-pair-host]')];
 for (const host of inlineHosts) host.append($('companionInlineTemplate').content.cloneNode(true));
 
@@ -149,6 +150,8 @@ function currentSnapshot() {
     leftLabel: choices.left,
     straightLabel: choices.straight,
     rightLabel: choices.right,
+    ...(typeof ride.cameraView === 'string' && typeof ride.infoVisible === 'boolean'
+      ? { cameraView: ride.cameraView, infoVisible: ride.infoVisible } : {}),
     canStart: ride.phase === 'ready'
   };
 }
@@ -158,8 +161,21 @@ async function publishSnapshot() {
   const id = sessionId;
   const snapshot = currentSnapshot();
   if (!snapshot) return;
+  const legacySnapshot = { ...snapshot };
+  delete legacySnapshot.cameraView;
+  delete legacySnapshot.infoVisible;
+  const destination = ref(database, `companionSessions/${id}/snapshot`);
   try {
-    await set(ref(database, `companionSessions/${id}/snapshot`), snapshot);
+    if (Date.now() < viewSchemaRetryAt) await set(destination, legacySnapshot);
+    else {
+      try { await set(destination, snapshot); }
+      catch (error) {
+        // Preserve existing controls while older RTDB rules are still deployed.
+        if (!('cameraView' in snapshot) || !/permission.denied/i.test(String(error?.code || error?.message))) throw error;
+        await set(destination, legacySnapshot);
+        viewSchemaRetryAt = Date.now() + 60_000;
+      }
+    }
     if (sessionId !== id) return;
     lastPublishedAt = Date.now(); publishError = ''; renderInlinePairing();
   } catch {
@@ -275,6 +291,8 @@ async function processCommand(command) {
       togglePause: () => { const button = $('pauseRide'); if (button && !button.disabled) button.click(); },
       getPhase: () => currentSnapshot()?.phase,
       finish: save => window.vrideCompanionFinishRide?.(save),
+      setCamera: view => window.vrideCompanionSetCamera?.(view),
+      setVisibility: visible => window.vrideCompanionSetVisibility?.(visible),
       chooseDirection: (direction, junctionId) => {
         const result=companionRouteChoices.choose(direction,id=>window.vrideCompanionChooseDirection?.(id,junctionId));
         if(result==='page'){void publishSnapshot();return true;}

@@ -333,3 +333,32 @@ button:focus-visible, a:focus-visible, dialog button:focus-visible {
   .remote-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
   .wake-button, .disconnect-button { overflow-wrap: anywhere; }
 }
+
+.remote-shell [hidden] { display:none !important; }
+.remote-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:4px; border:1px solid var(--remote-line); border-radius:14px; background:#141e27; }
+.remote-tabs button { min-width:0; min-height:44px; padding:5px 2px; border:1px solid transparent; border-radius:10px; background:transparent; color:var(--remote-muted); font-size:12px; font-weight:750; cursor:pointer; touch-action:manipulation; }
+.remote-tabs button[aria-selected="true"] { border-color:rgb(94 230 174 / 30%); background:rgb(94 230 174 / 12%); color:var(--remote-mint); }
+#voiceIndicator { color:var(--remote-mint); }
+.remote-ride-content:not([hidden]), .remote-view-panel:not([hidden]) { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.remote-view-panel { padding:16px; border:1px solid var(--remote-line); border-radius:17px; background:var(--remote-panel); }
+.remote-view-panel h2, .remote-view-panel h3, .remote-view-panel p { margin:0; }
+.remote-view-panel h2 { font-size:21px; }
+.remote-view-panel h3 { font-size:15px; }
+.remote-view-panel p, .remote-view-state { color:var(--remote-muted); font-size:13px; line-height:1.45; }
+.remote-view-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.remote-view-actions button, #remoteVoiceToggle { min-height:46px; padding:8px; border:1px solid var(--remote-line); border-radius:11px; background:var(--remote-panel-raised); color:var(--remote-text); font-size:13px; font-weight:750; cursor:pointer; touch-action:manipulation; }
+.remote-view-actions button[aria-pressed="true"], #remoteVoiceToggle[aria-pressed="true"] { border-color:var(--remote-mint); color:var(--remote-mint); background:rgb(94 230 174 / 10%); }
+.remote-view-actions button:disabled, #remoteVoiceToggle:disabled { opacity:.45; cursor:not-allowed; }
+.remote-command-list { margin:0; padding-left:20px; display:grid; gap:6px; color:var(--remote-text); font-size:13px; }
+.remote-view-state { overflow-wrap:anywhere; }
+@media (pointer:coarse) and (hover:none) and (orientation:landscape) and (min-width:620px) {
+  .remote-header { grid-row:1; }
+  .ride-overview { grid-column:1 / -1; grid-row:2; }
+  .remote-tabs { grid-column:1 / -1; grid-row:3; }
+  .remote-ride-content:not([hidden]) { display:contents; }
+  .remote-ride-content .instrument { grid-column:1; grid-row:4; }
+  .remote-ride-content .junction-panel { grid-column:2; grid-row:4; }
+  .remote-ride-content .ride-controls { grid-column:1 / -1; grid-row:5; }
+  .remote-view-panel { grid-column:1 / -1; grid-row:4; }
+  .remote-footer { grid-column:1 / -1; grid-row:7; }
+}
