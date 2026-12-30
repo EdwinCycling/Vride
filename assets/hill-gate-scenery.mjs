@@ -29,4 +29,3 @@ export function planHillGateMeadow(graph,{ground,near,cover,occupied=[],edgeDrif
  }
  return {items,stats:{total:items.length,central:items.filter(q=>q.patch<3||q.patch>=7&&q.patch<12).length,outer:items.filter(q=>q.patch>=3&&q.patch<7||q.patch>=12).length,edgeDrifts:items.filter(q=>q.edgeDrift).length,grass:items.filter(q=>q.kind==='grass'||q.kind==='drygrass').length,flowers:items.filter(q=>q.kind==='flower').length}};
 }
-
