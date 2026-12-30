@@ -30,7 +30,9 @@ export function planFlandersNorthRimTransition({field,coarseHeightAt,coarseGrid,
   if(correction>.001){changed++;maxDelta=Math.max(maxDelta,correction);minRoadDistance=Math.min(minRoadDistance,roadD);}
  }
  if(!changed)return null;
- const heightAt=(x,z)=>{if(x<x0||x>x1||z<z0||z>z1)return null;const fx=(x-x0)/spacing,fz=(z-z0)/spacing,i=Math.min(gxN-1,Math.floor(fx)),j=Math.min(gzN-1,Math.floor(fz)),u=fx-i,v=fz-j,k=j*W+i,a=heights[k],b=heights[k+W],c=heights[k+W+1],d=heights[k+1];return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);};
+ const heightAt=(x,z)=>{
+  // Rendered Float32 X/Z vertices can round by a fraction of a millimetre outside the analytic perimeter.
+  const eps=.001;if(x<x0-eps||x>x1+eps||z<z0-eps||z>z1+eps)return null;const fx=Math.max(0,Math.min(gxN,(x-x0)/spacing)),fz=Math.max(0,Math.min(gzN,(z-z0)/spacing)),i=Math.min(gxN-1,Math.floor(fx)),j=Math.min(gzN-1,Math.floor(fz)),u=fx-i,v=fz-j,k=j*W+i,a=heights[k],b=heights[k+W],c=heights[k+W+1],d=heights[k+1];return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);};
  for(const [x,z] of [[9494.422,4955.643],[9496.812,4954.700],[9498.8,4953.915],[9488.299,4955.751],[9485.474,4953.919],[9479.841,4952.406]])witnesses.push({x,z,before:coarseHeightAt(x,z),after:heightAt(x,z),roadDistance:roads.nearest(x,z,110)?.d??Infinity});
  return {x0,x1,z0,z1,col,row,W,gx:gxN,gz:gzN,spacing,heights,base,heightAt,contains:(i,j)=>j===row&&i>=col&&i<col+2,audit:{source:'native .17 north rim witness',cells:2,changed,maxDelta,minRoadDistance,protectedCount,guard,witnessSlope:witness,witnesses}};
 }

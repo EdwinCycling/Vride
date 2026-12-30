@@ -30,7 +30,7 @@ test('new sole collar mesh agrees with exact physical height and joins original 
  const p=planFlandersNorthRimTransition(args),obj=createFlandersNorthRimMesh(T,p),scene=new T.Scene(),mat=new T.MeshBasicMaterial({side:T.DoubleSide}),mesh=obj.mount(scene,mat);scene.updateMatrixWorld(true);
  const ray=new T.Raycaster(),up=new T.Vector3(0,-1,0);let checked=0;
  for(let j=0;j<=p.gz;j+=2)for(let i=0;i<=p.gx;i+=2){const x=p.x0+i*p.spacing,z=p.z0+j*p.spacing,y=p.heightAt(x,z);ray.set(new T.Vector3(x,y+5,z),up);ray.near=0;ray.far=10;const hits=ray.intersectObject(mesh,false);if(i===0||j===0||i===p.gx||j===p.gz){ // Float32 edge rounding can move the ray a fraction of a millimetre.
-   const src=coarse(x,z);assert(Math.abs(y-src)<.00003);continue;
+   const src=coarse(x,z);assert(Math.abs(y-src)<.00003);const fx=Math.fround(x),fz=Math.fround(z);assert(Math.abs(p.heightAt(fx,fz)-src)<.003);continue;
   }assert(hits.length);assert(Math.abs(hits[0].point.y-y)<.003);checked++;}
  assert(checked>=100);assert.equal(mesh.name,'Flanders north rim transition collar');assert.equal(mesh.geometry.attributes.position.count,p.heights.length);assert.equal(mesh.geometry.index.count,p.gx*p.gz*6);obj.geometry.dispose();mat.dispose();
 });
