@@ -5,6 +5,9 @@ import path from 'node:path';
 import os from 'node:os';
 import {spawn} from 'node:child_process';
 import {HERRIOT_CIRCUITS} from '../assets/james-herriot-itineraries.mjs';
+import {HERRIOT_PADS} from '../assets/james-herriot-pads.mjs';
+const pilot=process.env.HERRIOT_PILOT==='1',detail=Number(process.env.HERRIOT_DETAIL??60);
+if(!Number.isFinite(detail)||detail<0||detail>100)throw Error('Invalid HERRIOT_DETAIL');
 
 const root=process.cwd(), profile=fs.mkdtempSync(path.join(os.tmpdir(),'vride-herriot-check-'));
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
@@ -62,6 +65,16 @@ const server=http.createServer((req,res)=>{
         st.dist=st.s;st.v=0;cameraViewIndex=0;return Math.abs(st.s-target)<2;
       };
       window.__qaHerriotVisible=id=>scene.children.some(o=>o.userData.objectId===id&&o.visible);
+      window.__qaHerriotFrameAudit=()=>new Promise(resolve=>{
+        const frames=[],poses=new Map(),moving=new Set(),counts=[];let prev=null;
+        const step=t=>{
+          if(prev!==null)frames.push(t-prev);prev=t;
+          const roots=scene.children.filter(o=>o.visible&&o.userData.objectId&&o.userData.objectId.includes('herriot-dales-road'));
+          for(const o of roots)o.traverse(c=>{if(c.name!=='Head'&&!/^Arm[LR]/.test(c.name))return;const key=o.userData.objectId+'/'+c.uuid,q=c.quaternion.toArray(),old=poses.get(key);if(old&&q.some((v,i)=>Math.abs(v-old[i])>1e-5))moving.add(key);poses.set(key,q);});
+          counts.push({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,roots:roots.length});
+          if(frames.length<20)requestAnimationFrame(step);else{const ms=[...frames].sort((a,b)=>a-b),gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');resolve({p50:ms[10],p95:ms[18],frames:frames.length,movingPivots:moving.size,pivots:poses.size,renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown',lost:gl.isContextLost(),maxCalls:Math.max(...counts.map(c=>c.calls)),maxTriangles:Math.max(...counts.map(c=>c.triangles)),maxRoots:Math.max(...counts.map(c=>c.roots))});}
+        };requestAnimationFrame(step);
+      });
       window.__qaHerriotObject=id=>{
         const o=scene.children.find(o=>o.userData.objectId===id&&o.visible);if(!o)return null;
         let meshes=0;const names=new Set();o.traverse(c=>{if(c.isMesh)meshes++;if(c.name?.startsWith('yorkshire.1940.'))names.add(c.name);});
@@ -82,8 +95,8 @@ const server=http.createServer((req,res)=>{
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const executable=process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const chrome=spawn(executable,['--headless=new','--no-sandbox','--disable-gpu-sandbox','--use-angle=swiftshader',
- '--enable-unsafe-swiftshader','--disable-background-networking','--remote-debugging-port=0',
+const chrome=spawn(executable,['--headless=new','--no-sandbox','--disable-gpu-sandbox',...(process.env.HERRIOT_NATIVE_GPU==='1'?['--enable-webgl','--disable-software-rasterizer']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']),
+ '--disable-background-networking','--remote-debugging-port=0',
  '--user-data-dir='+profile,'--no-first-run','--no-default-browser-check','about:blank'],{stdio:'ignore',windowsHide:true});
 let ws;
 try{
@@ -124,7 +137,7 @@ try{
  };
  await send('Runtime.enable');await send('Page.enable');await send('Network.enable');await send('Inspector.enable');
  await send('Network.setBypassServiceWorker',{bypass:true});
- await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{sessionStorage.setItem('icsa-test-trainer','1');const k='vride-settings-v1',s=JSON.parse(localStorage.getItem(k)||'{}');s.graphicsDetail=60;localStorage.setItem(k,JSON.stringify(s));}catch{}"});
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:`try{sessionStorage.setItem('icsa-test-trainer','1');const k='vride-settings-v1',s=JSON.parse(localStorage.getItem(k)||'{}');s.graphicsDetail=${detail};localStorage.setItem(k,JSON.stringify(s));}catch{}`});
  await send('Emulation.setDeviceMetricsOverride',{width:1100,height:700,deviceScaleFactor:1,mobile:false});
  // Open the ordinary route library and start preparation through its action.
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?testTrainer=1'});
@@ -154,7 +167,9 @@ try{
    s.travelReverse=first.startsWith('-');
   }
  }
- for(const direction of (process.env.HERRIOT_RESUME?['reverse']:['forward','reverse'])){
+ const directions=process.env.HERRIOT_DIRECTION?[process.env.HERRIOT_DIRECTION]:(process.env.HERRIOT_RESUME?['reverse']:['forward','reverse']);
+ if(directions.some(d=>!['forward','reverse'].includes(d)))throw Error('Invalid direction');
+ for(const direction of directions){
   const route='herriot-'+family+(direction==='reverse'?'-reverse':'');
   console.log('Loading',direction);
   await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1&qaPlacement=1'});
@@ -174,10 +189,10 @@ try{
     .sort((a,b)=>a.distance-b.distance);
   if(audit.error||chosen.length!==required.length)throw Error('Missing native sites '+JSON.stringify({error:audit.error,found:chosen.map(s=>s.anchor),decisions:audit.decisions?.filter(d=>!d.ok).slice(0,15)}));
   const water=await evaluate('JSON.parse(document.documentElement.dataset.herriotWater||"null")');
-  if(water?.crossings!==2||water?.pads!==8)throw Error('Terrain patches '+JSON.stringify(water));
+  if(water?.crossings!==2||water?.pads!==HERRIOT_PADS.length)throw Error('Terrain patches '+JSON.stringify(water));
   const roadAudit=await evaluate('window.__qaHerriotRoadAudit()');console.log(direction,'road ground',JSON.stringify(roadAudit));
   if(roadAudit.count||!Number.isFinite(roadAudit.max))throw Error('Terrain intersects the riding surface '+JSON.stringify(roadAudit));
-  const summary={family,direction,planningMs:audit.elapsedMs,planned:audit.stream.planned,sites:[],water,roadAudit,
+  const summary={family,direction,detail,planningMs:audit.elapsedMs,planned:audit.stream.planned,sites:[],water,roadAudit,
     rejected:audit.decisions.filter(d=>d.kind.startsWith('herriot')&&!d.ok)};
   // A circuit may use an edge twice. The last reverse visit is the inverse
   // of the first forward visit, even when both circuits share an earlier leg.
@@ -197,14 +212,14 @@ try{
     if(filter&&!filter.includes(site.anchor))continue;
     const requiredSite=required.includes(site.anchor)||extraRequired.includes(site.anchor);
     const along=d=>Math.sqrt(Math.max(0,d*d-site.lateral*site.lateral));
-    const photo=requiredSite&&['drovers','darrowby-square','skeldale','swale-farm','tan-inn','swaledale-beck'].includes(site.anchor);
+    const photo=requiredSite&&(pilot||['drovers','darrowby-square','skeldale','swale-farm','tan-inn','swaledale-beck'].includes(site.anchor));
     if(process.env.HERRIOT_PHOTOS_ONLY){
-      if(photo)tasks.push({site,offset:-Math.min(75,Math.max(28,site.lateral*1.25)),expected:'near',required:true,photo:true,label:'close'});
+      if(photo)tasks.push({site,offset:-Math.min(75,Math.max(28,site.lateral*1.25)),expected:detail>=55?'near':'far',required:true,photo:true,label:'close'});
       continue;
     }
     if(requiredSite)tasks.push({site,offset:-along(site.near+30),expected:'far',required:true,photo});
-    tasks.push({site,offset:-Math.max(4,Math.min(75,along(site.near*.82))),expected:requiredSite?'near':null,required:requiredSite,photo});
-    if(photo)tasks.push({site,offset:-Math.min(75,Math.max(28,site.lateral*1.25)),expected:'near',required:false,photo:true,label:'close'});
+    tasks.push({site,offset:-Math.max(4,Math.min(75,along(site.near*.82))),expected:requiredSite?(detail>=55?'near':'far'):null,required:requiredSite,photo});
+    if(photo)tasks.push({site,offset:-Math.min(75,Math.max(28,site.lateral*1.25)),expected:detail>=55?'near':'far',required:false,photo:true,label:'close'});
   }
   tasks.sort((a,b)=>a.site.distance+a.offset-b.site.distance-b.offset);
   const failures=[];
@@ -223,7 +238,7 @@ try{
     }
     const contact=site.asset.includes('.bridge')?object.banks.length===2&&object.banks.every(g=>Math.abs(g)<=2.5):Math.abs(object.groundGap)<=.5;
     if(!contact&&task.required)failures.push(site.anchor+' ground contact '+JSON.stringify(object));
-    summary.sites.push({anchor:site.anchor,asset:site.asset,id:site.id,travelReverse:site.travelReverse,offset,required:task.required,contact,...object});
+    summary.sites.push({anchor:site.anchor,asset:site.asset,id:site.id,travelReverse:site.travelReverse,offset,required:task.required,contact,...object,...(pilot&&task.photo?{frameAudit:await evaluate('window.__qaHerriotFrameAudit()')}: {})});
     if(process.env.HERRIOT_EVIDENCE&&task.photo){
       // Capture the rendered WebGL frame before the drawing buffer is cleared.
       const shot=await evaluate('new Promise(resolve=>{window.__qaCaptureResolve=resolve;})');
