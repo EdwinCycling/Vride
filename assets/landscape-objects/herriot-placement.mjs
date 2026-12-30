@@ -4,6 +4,7 @@ import {sourceSampler,physicalSight} from './placement-context.mjs';
 import {HERRIOT_PADS} from '../james-herriot-pads.mjs';
 import {DARROWBY_PILOT} from '../james-herriot-darrowby-plan.mjs';
 import {HERRIOT_SECONDARY_PILOT} from '../james-herriot-secondary-plan.mjs';
+import {DARROWBY_CROSSROADS_SITES,DARROWBY_CROSSROADS_WALLS} from '../james-herriot-darrowby-crossroads-plan.mjs';
 const SECONDARY_ANCHORS=new Set(HERRIOT_SECONDARY_PILOT.map(p=>p.anchor));
 
 // Anchors are measured in the original physical edge direction. Each site has
@@ -79,12 +80,16 @@ export function herriotPlacementSites(samples,frames,manifest){
     if(alternatives.length)out.push({type:'asset',asset,segment,anchor,station,habitat,alternatives,
       x:alternatives[0].x,z:alternatives[0].z});
   }
-  for(const pad of [...DARROWBY_PILOT,...HERRIOT_SECONDARY_PILOT]){
+  for(const pad of [...DARROWBY_PILOT,...HERRIOT_SECONDARY_PILOT,...DARROWBY_CROSSROADS_SITES]){
     const segment=pad.segment??edge('dales-road');
     if(pad.role==='wall'){out.push({type:'wall',segment,anchor:pad.anchor,station:pad.station,length:pad.length,offset:pad.side*pad.offset,x:pad.x,z:pad.z});continue;}
     const asset=assets.get(id(pad.asset));if(!asset||!asset.habitat.includes(pad.habitat))continue;
     out.push({type:'asset',asset,segment,anchor:pad.anchor,station:pad.station,habitat:pad.habitat,
       pilotRole:pad.role,alternatives:[{x:pad.x,z:pad.z,yaw:pad.yaw,station:pad.station,side:pad.side,rank:0,variant:pad.variant}],x:pad.x,z:pad.z});
+  }
+  for(const [e,station,offset,length,anchor] of DARROWBY_CROSSROADS_WALLS){
+    const segment=edge(e),f=at(segment,station);if(f)out.push({type:'wall',segment,station,offset,length,
+      anchor:'darrowby-crossroads-'+anchor,x:f.x-f.tz*offset,z:f.z+f.tx*offset});
   }
   for(const [e,station,length,offset] of wallSites){
     const segment=edge(e),f=at(segment,station);if(f)out.push({type:'wall',segment,station,anchor:'wall-'+station,

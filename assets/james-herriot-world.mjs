@@ -1,6 +1,7 @@
 import {smoothRoutePolyline,routePolylineLength} from './world-route-geometry.js';
 import {herriotRelief,HERRIOT_OFFSET_X} from './james-herriot-terrain.mjs';
 import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=9';
+import {shapeDarrowbyJunction} from './james-herriot-darrowby-junction.mjs';
 
 // Virtual, authored network. Place names identify landscape inspiration.
 // Coordinates and heights are not a surveyed representation of Yorkshire.
@@ -85,12 +86,15 @@ function makeEdge(id,name,from,to,via,{access=false}={}){
   profile.push([stations[i],i===0?from.elevationMeters:i===curve.length-1?to.elevationMeters:heightAt(curve[i],t)]);
  }
  const design=roadDesign[id];
- return {id:'herriot-'+id,name,kind:'gpx-route',from:from.id,to:to.id,lengthMeters,
+ const elevationProfile=fitGrade(profile,id==='park-rash-road'?.18:.15);
+ const junction=shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
+ return {id:'herriot-'+id,name,kind:'gpx-route',from:from.id,to:to.id,lengthMeters:junction?.lengthMeters??lengthMeters,
   ...(design?{roadWidthMeters:design[0],roadFinish:design[1],
    surfaceKind:design[1]==='limestone-gravel'?'limestone-gravel':'asphalt'}:{}),
   landscape:'James Herriot Yorkshire Dales',source:'Authored virtual road; no surveyed GPX',
-  profileBaseMeters:from.elevationMeters,elevationProfile:fitGrade(profile,id==='park-rash-road'?.18:.15),
-  geometryPoints:controls.map(([x,z])=>[x-a[0],z-a[1]]),geometryPointSpacingMeters:3,
+  profileBaseMeters:from.elevationMeters,elevationProfile:junction?.profile??elevationProfile,
+  geometryPoints:(junction?.points??controls).map(([x,z])=>[x-a[0],z-a[1]]),geometryPointSpacingMeters:3,
+  ...(junction?{geometryNativeExact:true}:{}),
   junctionFlowStart:false,junctionFlowEnd:false,mapPoints:controls.map(atlas),
   mapLabel:{x:atlas(curve[Math.floor(curve.length/2)])[0],y:atlas(curve[Math.floor(curve.length/2)])[1]-2,text:name}};
 }
