@@ -3455,7 +3455,7 @@ if(sellaFilletModule){try{const preflightGround=sellaFilletModule.makeSellaRende
 // Gardena source owner is authorized for exact source catalogue variants. All six embedded portal,
 // terrain/contact and independent native checks have passed. Preserve actual
 // existing horizontal fillet rows and compose the disjoint Lower Pordoi owner.
-const gardenaOwnerModule=SIM_SELLA_FILLET&&((real?.gardenaOwnerRelease&&(!testTrainerEnabled||localTestParams?.get('qaGardenaOwner')!=='off'))||(testTrainerEnabled&&localTestParams?.get('qaGardenaOwner')==='on'))?await import('./assets/simulated-sella-gardena-owner.mjs?v=3'):null;
+const gardenaOwnerModule=SIM_SELLA_FILLET&&((real?.gardenaOwnerRelease&&(!testTrainerEnabled||localTestParams?.get('qaGardenaOwner')!=='off'))||(testTrainerEnabled&&localTestParams?.get('qaGardenaOwner')==='on'))?await import('./assets/simulated-sella-gardena-owner.mjs?v=4'):null;
 const gardenaBaseGround=gardenaOwnerModule?sellaFilletModule.makeSellaRenderGround(real,demH,activeGraphicsProfile.terrainDensity):null;
 const gardenaRequested=!!gardenaOwnerModule?.isGardenaOwnerRoute(SIM_ROUTE_ID),gardenaCandidate=gardenaRequested?gardenaOwnerModule.prepareGardenaOwner(real,sellaFilletPlan,gardenaBaseGround,settings.graphicsDetail):null;
 if(gardenaRequested&&!gardenaCandidate)throw Error('Gardena source owner rejected');
@@ -5698,7 +5698,8 @@ if(SIM_ROUTE){
   }
   if(lowerSupportAppearance)document.documentElement.dataset.lowerPordoiSupport=JSON.stringify(lowerSupportAudit);
   const bridges=structures.mountSimulatedBridges(THREE,scene,rows,meshH,plan.bridge,R,{sourceRowAt:sellaSourceRowAt});
-  const gardenaCulverts=gardenaCandidate?gardenaOwnerModule.mountGardenaCulverts(THREE,scene,real,gardenaCandidate,{prepareCapMaterial:mat=>installSnowCover(mat,winterDepth,"verge")}):null;if(gardenaCulverts){if(testTrainerEnabled)document.documentElement.dataset.gardenaCulverts=JSON.stringify(gardenaCulverts.audit);addEventListener('pagehide',event=>{if(!event.persisted)gardenaCulverts.dispose();});}
+  let gardenaMasonry=null,gardenaMasonryMaps=null;if(gardenaCandidate&&(!testTrainerEnabled||localTestParams?.get('qaGardenaMasonry')!=='off'))try{gardenaMasonry=await import('./assets/landscape-objects/masonry-material.mjs?v=1');gardenaMasonryMaps=await gardenaMasonry.loadSharedMasonryMaps(THREE);}catch(error){gardenaMasonryMaps=null;console.warn('Gardena masonry fallback to original material',error);}
+  const gardenaCulverts=gardenaCandidate?gardenaOwnerModule.mountGardenaCulverts(THREE,scene,real,gardenaCandidate,{prepareCapMaterial:mat=>installSnowCover(mat,winterDepth,"verge"),makeMasonryFacade:gardenaMasonryMaps?options=>gardenaMasonry.createSharedMasonryFacade(THREE,gardenaMasonryMaps,options):null}):null;if(gardenaCulverts){if(testTrainerEnabled)document.documentElement.dataset.gardenaCulverts=JSON.stringify(gardenaCulverts.audit);addEventListener('pagehide',event=>{if(!event.persisted){gardenaCulverts.dispose();gardenaMasonryMaps?.dispose();}});}
   if(testTrainerEnabled)document.documentElement.dataset.simulatedBridgeRails=JSON.stringify(bridges.railAudit);
   const terrainAppearance=simulatedTerrainCut.makeSimulatedTerrainAppearance(tGeo,{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ});
   const duneFacePlan=duneCover?duneModule.createSimulatedDuneFacePlants({cover:duneCover,nearest:index.nearest,detail:settings.graphicsDetail}):null;

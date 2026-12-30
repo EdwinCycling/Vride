@@ -167,7 +167,7 @@ const SHELL = [
   '/assets/simulated-sella-lower-pordoi.mjs?v=3',
   '/assets/simulated-sella-lower-pordoi-source.mjs?v=1',
   '/assets/simulated-sella-lower-pordoi-catalogue.mjs?v=1',
-  '/assets/simulated-sella-gardena-catalogue.mjs?v=2', '/assets/simulated-sella-gardena-owner.mjs?v=3', '/assets/simulated-sella-gardena-source.mjs?v=1',
+  '/assets/simulated-sella-gardena-catalogue.mjs?v=2', '/assets/simulated-sella-gardena-owner.mjs?v=3','/assets/simulated-sella-gardena-owner.mjs?v=4','/assets/landscape-objects/masonry-material.mjs?v=1','/assets/ventoux-runtime/textures/old_stone_wall_03-diffuse.jpg','/assets/ventoux-runtime/textures/old_stone_wall_03-normal.jpg', '/assets/simulated-sella-gardena-source.mjs?v=1',
   '/assets/simulated-routes/climbs.json',
   '/assets/simulated-loop.mjs?v=1',
   '/assets/simulated-climb-gates.mjs?v=1',
