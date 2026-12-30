@@ -79,7 +79,11 @@ function roadside(kind,frame,side,offsets,env,options,turn=false){
 // Events are absolute ridden stations from the existing route/lap/climb/sprint
 // timing model. A final finish is supplied explicitly. An open ride has none.
 export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]}) {
-  const items=[],decisions=[];
+  const items=[],decisions=[],deferredFlags=[];
+  // Pienza's authored gravel verge and solid earth shoulders can extend beyond
+  // nominal road width. Only its finite finish uses measured wider side
+  // candidates; all original positions and actual obstacle checks stay first.
+  const pienzaFinishFallback=routeId==='pienza'||routeId==='pienza-reverse';
   if(!routeId||typeof frameAt!=='function')return {items,decisions};
   const valid=events.filter(e=>Number.isFinite(e.station)&&e.station>0&&Object.hasOwn(labels,e.kind));
   const priority={finish:0,summit:1,sprint:2};
@@ -115,6 +119,12 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
         r=roadside('distanceBoard',f,side,[1.2,2.4,3.8],env,{sight:approach(frameAt,s),meta:{...m,side}});
         if(r.ok)break;
       }
+      if(!r?.ok&&pienzaFinishFallback&&e.kind==='finish'&&marker.meters===1000){
+        for(const side of [1,-1]){
+          r=roadside('distanceBoard',f,side,[5.2,6.5],env,{sight:approach(frameAt,s),meta:{...m,side}});
+          if(r.ok)break;
+        }
+      }
       log(m,'distanceBoard',r||{ok:false,reason:'no side'});
     }
   }
@@ -149,7 +159,8 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
       if(Math.round(d*2)%25===0){
         const flag=point(f,side*(f.halfWidth+3.9));
         const q=placeMeasured('feather',flag,specs.feather,env,{meta:{...meta,phase:(s%23)/4}});
-        log(meta,'feather',q);
+        if(!q.ok&&pienzaFinishFallback&&e.kind==='finish')deferredFlags.push({f,side,meta,q});
+        else log(meta,'feather',q);
       }
     }
     // Temporary shelters sit behind an approved fence, clear of the riding lane.
@@ -165,6 +176,12 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
       }
       log(meta,'canopy',result);
     }
+  }
+  // Retry flags only after all existing barrier, shelter and other event
+  // reservations have been made. A wider flag may not displace any approved item.
+  for(const {f,side,meta,q} of deferredFlags){
+    const r=roadside('feather',f,side,[5.2,6.5],env,{sight:approach(frameAt,meta.station),meta:{...meta,phase:(meta.station%23)/4}});
+    log(meta,'feather',r.ok?r:q);
   }
   return {items,decisions};
 }
