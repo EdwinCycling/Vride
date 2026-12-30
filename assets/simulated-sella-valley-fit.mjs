@@ -6,12 +6,13 @@ export function decodeSellaPositions(encoded){
  return Array.from({length:bytes.length/4},(_,i)=>view.getFloat32(i*4,true));
 }
 const xyKey=(x,z)=>`${Math.round(x*100)},${Math.round(z*100)}`;
-// The ordinary source policy is unchanged. Only the exact reviewed BZ group
+// The ordinary source policy is unchanged. Only the exact reviewed BZ sites
 // can enter the independently checked near-village corridor.
 export function planSellaBuilding(b,input){return planSellaBuildingCore(b,input,36.1);}
 export function planSellaNearVillageBuilding(b,input){
- if(b?.id!=='bz-991573d8d277'||b.sourceId!=='1149580+1149614'||b.packet!=='building-719000-5159000.json'||
-    !Number.isFinite(b.sourceAreaM2)||Math.abs(b.sourceAreaM2-284.34202)>.001||!Array.isArray(input?.origin)||input.origin.length!==2||!input.origin.every(Number.isFinite)||!Array.isArray(input?.sourceOrigin)||input.sourceOrigin.length!==2||!input.sourceOrigin.every(Number.isFinite)||
+ const old=b?.id==='bz-991573d8d277'&&b.sourceId==='1149580+1149614'&&b.packet==='building-719000-5159000.json'&&Number.isFinite(b.sourceAreaM2)&&Math.abs(b.sourceAreaM2-284.34202)<=.001;
+ const orange=b?.id==='bz-3d17d17f80c5'&&b.sourceId===1151201&&b.packet==='building-720000-5159000.json'&&Number.isFinite(b.sourceAreaM2)&&Math.abs(b.sourceAreaM2-569.9737895)<=.001;
+ if((!old&&!orange)||!Array.isArray(input?.origin)||input.origin.length!==2||!input.origin.every(Number.isFinite)||!Array.isArray(input?.sourceOrigin)||input.sourceOrigin.length!==2||!input.sourceOrigin.every(Number.isFinite)||
     input.origin.some((v,i)=>Math.abs(v-[716527.4756763623,5155429.7860590685][i])>.001)||
     input.sourceOrigin.some((v,i)=>Math.abs(v-input.origin[i])>.001))return null;
  return planSellaBuildingCore(b,input,21.0);
