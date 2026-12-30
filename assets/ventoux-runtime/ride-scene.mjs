@@ -1,3 +1,4 @@
+import {nativeFallbackCellKey} from '../landscape-objects/native-fallback-culling.mjs';
 import {createVentouxPlacements} from '../landscape-objects/ventoux-placement.mjs';
 import {createRouteLife} from '../landscape-objects/route-life.mjs';
 import {authoredBikeRack,pavedPlacementBlocked} from '../landscape-objects/placement-context.mjs';
@@ -1803,10 +1804,10 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         const groupType=kind==='pine'?['pine','cedar','aleppo'][variant]:['broad','oak','beech'][variant];
         plantLibraryRows(list.map(treeRowToPlantRow),groupType,false,false,register);return;
       }
-      const cells=new Map(),o=new THREE.Object3D();
+      const cells=new Map(),o=new THREE.Object3D(),fallbackCellOptions={stride,registered:register,count:list.length};
       for(const row of list){
         const detailed=register&&stride===1&&nearest(row[0],row[2]).distance<105;
-        const k=(stride===1?Math.floor(row[0]/100)+','+Math.floor(row[2]/100):'tile')+':'+Number(detailed);
+        const k=nativeFallbackCellKey(row[0],row[2],fallbackCellOptions)+':'+Number(detailed);
         if(!cells.has(k))cells.set(k,[]);cells.get(k).push(row);
       }
       for(const rows of cells.values()){
