@@ -1,5 +1,5 @@
 import {DARROWBY_PILOT,DARROWBY_FRONTAGE} from './james-herriot-darrowby-plan.mjs';
-import {HERRIOT_SECONDARY_PILOT} from './james-herriot-secondary-plan.mjs';
+import {HERRIOT_SECONDARY_PILOT,ASKRIGG_FRONTAGE} from './james-herriot-secondary-plan.mjs';
 // Authored earthworks for the historical sites. Heights and orientations are
 // fixed in world metres so the terrain and placement planner share the same lots.
 export const HERRIOT_PADS=Object.freeze([
@@ -12,7 +12,7 @@ export const HERRIOT_PADS=Object.freeze([
  {anchor:'swale-farm',x:-16645.54405,z:-13196.63883,y:273.19921,yaw:2.779987,width:30,depth:28,feather:30,roundBlend:true,walkMeters:60,access:{x:-16626.793899,z:-13246.211321,y:281.057826},station:135,group:'swale-farm'},
  {anchor:'wensley-farm',x:-16127.155988,z:-15730.669845,y:259.543,yaw:-.176920,width:30,depth:28,feather:25,roundBlend:true,walkMeters:60,access:{x:-16136.459943,z:-15678.492867,y:257.692988},station:165,group:'wensley-farm'},
  {anchor:'tan-inn',x:-17511.13112,z:-14935.03936,y:289.23623,yaw:-2.037,width:22,depth:20,feather:30,roundBlend:true,access:{x:-17526.316900,z:-14942.680836,y:290.105716},station:1140,group:'tan-inn'},
- ...HERRIOT_SECONDARY_PILOT.filter(p=>p.role==='building'||p.role==='decor')
+ ...HERRIOT_SECONDARY_PILOT.filter(p=>p.role==='building'||p.role==='decor'||p.role==='parking')
 ]);
 // Keep the full foundation level even across the fine terrain's boundary triangles.
 const foundationMargin=4,padFrames=new WeakMap(),pavingGroups=new WeakMap();
@@ -47,6 +47,16 @@ export function herriotFrontageAt(x,z,extra=0){
   const station=a[3]+(b[3]-a[3])*t,fade=smoothFrontage(85,104,station)*(1-smoothFrontage(390,410,station));
   best={distance,station,side,y:a[1]+(b[1]-a[1])*t,weight:fade*(1-smoothFrontage(.9,1.45,distance)),gradeWeight:fade*(1-smoothFrontage(.9,2.1,distance))};
  }
+ return best;
+}
+
+// Independent compact-lane band: do not alter Darrowby's existing frontage
+// index or any remote patch. This is a material strip, not a routable path.
+const askriggBounds={x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity},askriggPieces=[];
+for(const line of ASKRIGG_FRONTAGE)for(let i=1;i<line.points.length;i++){const a=line.points[i-1],b=line.points[i];askriggPieces.push({a,b});askriggBounds.x0=Math.min(askriggBounds.x0,a[0],b[0]);askriggBounds.x1=Math.max(askriggBounds.x1,a[0],b[0]);askriggBounds.z0=Math.min(askriggBounds.z0,a[2],b[2]);askriggBounds.z1=Math.max(askriggBounds.z1,a[2],b[2]);}
+export function askriggFrontageAt(x,z,extra=0){
+ const edge=1.35+Math.max(0,extra);if(x<askriggBounds.x0-edge||x>askriggBounds.x1+edge||z<askriggBounds.z0-edge||z>askriggBounds.z1+edge)return null;let best=null;
+ for(const {a,b} of askriggPieces){const dx=b[0]-a[0],dz=b[2]-a[2],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz))),distance=Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t);if(distance>edge||best&&distance>=best.distance)continue;const station=a[3]+(b[3]-a[3])*t,fade=smoothFrontage(44,56,station)*(1-smoothFrontage(136,148,station));best={distance,station,y:a[1]+(b[1]-a[1])*t,weight:fade*(1-smoothFrontage(.7,1.05,distance)),gradeWeight:fade*(1-smoothFrontage(.75,1.35,distance))};}
  return best;
 }
 
@@ -89,6 +99,16 @@ export function shapeHerriotPadHeight(x,z,base,pads=HERRIOT_PADS){
    y+=safe*along*across*Math.max(-.66,Math.min(.66,walk.y-y));
   }
  }
+ // Only smooth minor grade variation in the narrow Askrigg material band.
+ // Do not alter exact building foundations, market roots or driveway grades;
+ // leave large height differences visible instead of painting a flat platform.
+ const ask=askriggFrontageAt(x,z);if(ask?.gradeWeight&&pads.some(p=>p.group==='askrigg')){
+  let safe=1;for(const p of pads){if(p.group!=='askrigg')continue;const dx=x-p.x,dz=z-p.z,{c,s,bx,bz,access}=frameFor(p);if(Math.abs(dx)>Math.max(bx,access?.bx??0)||Math.abs(dz)>Math.max(bz,access?.bz??0))continue;
+   const u=Math.abs(c*dx-s*dz)-p.width/2,v=Math.abs(s*dx+c*dz)-p.depth/2,d=Math.hypot(Math.max(0,u),Math.max(0,v));safe=Math.min(safe,smoothFrontage(.1,.8,d));
+   if(access){const a=Math.abs((dx*access.dz-dz*access.dx)/access.length),b=(dx*access.dx+dz*access.dz)/access.length;const axial=smoothFrontage(access.start-.65,access.start,b)*(1-smoothFrontage(access.length,access.length+.65,b));safe=Math.min(safe,1-axial*(1-smoothFrontage(access.inner,access.inner+.65,a)));}if(!safe)break;
+  }
+  y+=safe*ask.gradeWeight*(1-smoothFrontage(.8,1.15,Math.abs(ask.y-y)))*Math.max(-.28,Math.min(.28,ask.y-y));
+ }
  return y;
 }
 export function herriotPadRegions(pads){
@@ -114,6 +134,7 @@ export function herriotPadRegions(pads){
 export function herriotPadClearance(x,z,radius=0,pads=HERRIOT_PADS){
   const r=Math.max(0,Number.isFinite(radius)?radius:0)+1;
   const walk=herriotFrontageAt(x,z,r);if(walk&&walk.distance<.9+r&&walk.station>92&&walk.station<402&&pads.some(p=>p.group==='darrowby'))return true;
+  const ask=askriggFrontageAt(x,z,r);if(ask&&ask.distance<.7+r&&ask.station>48&&ask.station<144&&pads.some(p=>p.group==='askrigg'))return true;
   return pads.some(p=>{
     const dx=x-p.x,dz=z-p.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw),u=c*dx-s*dz,v=s*dx+c*dz;
     const lot=Math.abs(u)<=p.width/2+(p.margin??foundationMargin)+r&&Math.abs(v)<=p.depth/2+(p.margin??foundationMargin)+r;
@@ -127,13 +148,14 @@ export function herriotPadClearance(x,z,radius=0,pads=HERRIOT_PADS){
 // yard/lane rather than strips of grass. No riding-surface or model is changed.
 export function herriotPavingInfluence(x,z,pads=HERRIOT_PADS){
   let value=pads.some(p=>p.group==='darrowby')?(herriotFrontageAt(x,z)?.weight??0):0,list=pavingGroups.get(pads);
+  if(pads.some(p=>p.group==='askrigg'))value=Math.max(value,askriggFrontageAt(x,z)?.weight??0);
   // Narrow individual Askrigg door approaches: stop outside the existing
   // asphalt edge, and do not invent a connected pedestrian or riding road.
   for(const p of pads){if(p.group!=='askrigg')continue;
-    if(p.role==='decor'){const {c,s}=frameFor(p),dx=x-p.x,dz=z-p.z,u=c*dx-s*dz,v=s*dx+c*dz,d=Math.hypot(Math.max(0,Math.abs(u)-p.width/2),Math.max(0,Math.abs(v)-p.depth/2));value=Math.max(value,1-smoothFrontage(0,.7,d));continue;}
+    if(p.role==='decor'||p.role==='parking'){const {c,s}=frameFor(p),dx=x-p.x,dz=z-p.z,u=c*dx-s*dz,v=s*dx+c*dz,d=Math.hypot(Math.max(0,Math.abs(u)-p.width/2),Math.max(0,Math.abs(v)-p.depth/2));value=Math.max(value,1-smoothFrontage(0,.7,d));if(p.role==='decor')continue;}
     if(!p.access)continue;const a=frameFor(p).access;if(!a||Math.abs(x-p.x)>a.bx||Math.abs(z-p.z)>a.bz)continue;
     const u=((x-p.x)*a.dz-(z-p.z)*a.dx)/a.length,v=((x-p.x)*a.dx+(z-p.z)*a.dz)/a.length;
-    const d=Math.hypot(u,Math.max(0,p.depth/2-.2-v,v-(a.length-1.2)));value=Math.max(value,1-smoothFrontage(.7,1.15,d));
+    const d=Math.hypot(u,Math.max(0,p.depth/2-.2-v,v-(a.length-(p.role==='parking'?2.0:1.2))));value=Math.max(value,1-smoothFrontage(p.role==='parking'?1.5:.7,p.role==='parking'?1.9:1.15,d));
   }
   if(!list){list=pads.filter(p=>p.role==='paving');pavingGroups.set(pads,list);}
   for(const p of list){

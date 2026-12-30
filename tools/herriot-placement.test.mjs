@@ -11,7 +11,7 @@ import {herriotCrossingFrames,herriotWaterProtection,shapeBeckHeight} from '../a
 import {ObjectIndex} from '../assets/landscape-objects/placement-engine.mjs';
 import {createPlacementStream} from '../assets/landscape-objects/placement-stream.mjs';
 import * as THREE from '../assets/vendor/three/0.160.0/build/three.module.js';
-import {herriotPlacementSites,planHerriotLandscape,clearHerriotAccess} from '../assets/landscape-objects/herriot-placement.mjs';
+import {herriotPlacementSites,planHerriotLandscape,clearHerriotAccess,clearHerriotParkingAccess} from '../assets/landscape-objects/herriot-placement.mjs';
 
 const manifest=JSON.parse(fs.readFileSync(new URL('../assets/landscape-objects/herriot/manifest.json',import.meta.url)));
 const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),profiles=new Map();
@@ -222,4 +222,36 @@ test('Swaledale flock preserves the exact original canonical candidate search an
  const expected=[];for(const delta of [0,-18,18,-36,36,-60,60]){const station=820+delta,f=at('herriot-swaledale',station);for(const side of [1,-1])for(const extra of [0,6,14]){const offset=6+s.asset.clearance[1]/2+extra,x=f.x-f.tz*side*offset,z=f.z+f.tx*side*offset;expected.push({x,z,yaw:Math.atan2(f.x-x,f.z-z),station,side,rank:Math.abs(delta)+extra*1.4+(side<0?5:0)});}}
  assert.equal(expected.length,42);assert.deepEqual(s.alternatives,expected);
  assert.equal(HERRIOT_SECONDARY_PILOT.some(p=>p.anchor==='swale-flock'),false);
+});
+
+
+test('Askrigg enclosure keeps every existing site and adds two measured stone walls and parked period vehicles',()=>{
+ const requested=['askrigg-west-middle-wall','askrigg-east-middle-wall','askrigg-bakery-van','askrigg-grocer-roadster'];
+ const prior=['askrigg-houses','askrigg-west-terrace','askrigg-shop','askrigg-west-cottage','askrigg-east-cottage','askrigg-east-terrace','askrigg-grocer','askrigg-shop-produce','askrigg-baker-chat','askrigg-entry-wall-west','askrigg-entry-wall-east','askrigg-exit-wall-west','askrigg-exit-wall-east'];
+ const subset=sites.filter(s=>s.segment==='herriot-askrigg-road'&&s.anchor.startsWith('askrigg-'));
+ for(const a of requested)assert.equal(subset.filter(s=>s.anchor===a).length,1,a);
+ for(const step of [58,125]){const {ground}=pilotTerrain(step,{group:'askrigg',x0:-15750,z0:-15100,width:500,depth:500}),env={...environment(),ground,walkGround:ground};
+  const q=planHerriotLandscape(subset,physical,manifest,env,'summer'),ids=new Set(q.items.map(i=>JSON.parse(i.objectId)[1]));console.log('enclosure',step,q.items.length,q.decisions.filter(d=>!d.ok));for(const a of [...prior,...requested])assert.ok(ids.has(a),a+' rejected');
+  for(const p of HERRIOT_PADS.filter(p=>p.group==='askrigg'&&p.role==='parking')){
+    const dx=p.access.x-p.x,dz=p.access.z-p.z,len=Math.hypot(dx,dz),tx=dx/len,tz=dz/len;let grade=0;
+    for(let d=p.depth/2;d<=len-1.6;d+=.5)for(const side of [-1.6,0,1.6]){const x=p.x+tx*d+tz*side,z=p.z+tz*d-tx*side;assert.ok(env.roadDistance(x,z)>1.1,p.anchor+' driveway');grade=Math.max(grade,Math.abs(ground(x+tx*.5,z+tz*.5)-ground(x,z))/.5);}
+    assert.ok(grade<=.18,p.anchor+' parking approach grade '+grade);
+  }
+  const reservations=env.index.items.filter(i=>i.kind==='herriot');for(let i=0;i<reservations.length;i++)for(let j=i+1;j<reservations.length;j++)assert.equal(overlaps(reservations[i],reservations[j],.19),false,'model overlap');
+ }
+});
+
+test('Askrigg stone verge forms narrow visual frontage while preserving real road width and source terrain grade',()=>{
+ const at=sourceSampler(physical),env=environment();let count=0;
+ for(const side of [-1,1])for(let station=58;station<=136;station++){const f=at('herriot-askrigg-road',station),x=f.x-f.tz*side*5,z=f.z+f.tx*side*5;assert.ok(herriotPavingInfluence(x,z)>.9,side+'/'+station+' paving');assert.ok(herriotPadClearance(x,z,.1));assert.ok(env.roadDistance(x,z)>2.2);assert.ok(herriotPavingInfluence(f.x-f.tz*side*2.7,f.z+f.tx*side*2.7)<.01,'road never painted');count++;}
+ assert.equal(count,158);
+ for(const step of [58,125]){const {ground}=pilotTerrain(step,{group:'askrigg',x0:-15750,z0:-15100,width:500,depth:500});let maxGrade=0,worst=null;for(const side of [-1,1]){let prev=null;for(let station=57;station<=137;station++){const f=at('herriot-askrigg-road',station),x=f.x-f.tz*side*5,z=f.z+f.tx*side*5,y=ground(x,z);if(prev){const g=Math.abs(y-prev.y)/Math.hypot(x-prev.x,z-prev.z);if(g>maxGrade){maxGrade=g;worst={side,station,y,prev};}}prev={x,z,y};const xx=f.x-f.tz*side*2.7,zz=f.z+f.tx*side*2.7;assert.ok(ground(xx,zz)<=f.y+.15,'pavement clearance');}}console.log('Askrigg frontage grade',step,maxGrade,worst);assert.ok(maxGrade<.35,'do not impose steep seam '+maxGrade);}
+});
+
+
+test('Parking access rejects side obstructions and steeper grades even when a pedestrian centreline passes',()=>{
+ const entrance={x:0,z:0},road={x:0,z:12,y:0},good={index:new ObjectIndex(),ground:()=>0,water:()=>false,roadDistance:(_x,z)=>Math.max(0,12-z-3),obstacleAt:()=>false};
+ assert.ok(clearHerriotParkingAccess(entrance,road,good,2.674));
+ const sideBlocked={...good,obstacleAt:(x,z)=>x>1.3&&z>2&&z<5};assert.ok(clearHerriotAccess(entrance,road,sideBlocked));assert.equal(clearHerriotParkingAccess(entrance,road,sideBlocked,2.674),false);
+ const steep={...good,ground:(_x,z)=>z*.25},up={...road,y:3};assert.ok(clearHerriotAccess(entrance,up,steep));assert.equal(clearHerriotParkingAccess(entrance,up,steep,2.674),false);
 });
