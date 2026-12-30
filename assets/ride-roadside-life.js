@@ -2,6 +2,7 @@ import {loadSpectators,fansReady,makeSpectator,spectatorProfile,spectatorIndex} 
 import { createDetailedRoadsideModels } from './ride-roadside-models.js?v=9';
 import { HUMAN_MODEL_KEYS,humanLodPolicy,selectNearbyHumans } from './roadside-human-lod.mjs?v=3';
 import { createWildlifeStudio } from './wildlife-studio.mjs?v=2';
+import {isHistoricHerriotEdge} from './landscape-objects/placement-era.mjs';
 import { createSheepVisualKit, packed } from './sheep-visual-kit.mjs?v=2';
 import { crossingCandidates, validateWildlifeCrossing, wildlifeCrossingPose, wildlifeFlyoverPose, WILDLIFE_CROSSING, WILDLIFE_FLYOVER_SECONDS } from './ride-wildlife-crossing.js?v=2';
 import {isSwiftUrban,swiftStreetSection,swiftWalkOpen,swiftPedestrianHeight} from './swift-street-layout.mjs?v=1';
@@ -331,7 +332,7 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
   }
   function pickSpot(progress,side,offset,drift,playerPosition,maxDrop=4,pedestrian=false){
     const road=roadAt(progress, playerPosition);
-    if(!road || road.kind==='deck')return null;
+    if(!road || road.kind==='deck'||(pedestrian&&isHistoricHerriotEdge(road.id)))return null;
     if(pedestrian&&isSwiftUrban(road.scenicArea)){
       if(!swiftWalkOpen(road.id,road.segmentProgressMeters,side*(road.canonicalDirection??1),road.segmentLengthMeters))return null;
       if(!walkOpen(road.id,road.segmentProgressMeters,side*(road.canonicalDirection??1)))return null;
@@ -390,16 +391,21 @@ export function createRoadsideLife(T,{scene,roadAt,groundAt,roadClearance=()=>In
       const normal=(station)=>pickSpot(station,side,distance,drift,playerPosition,maxDrop,!wildlife) || pickSpot(station,-side,distance,drift,playerPosition,maxDrop,!wildlife) || (!wildlife&&([5.4,6.1,7.1,8.4].flatMap(gap=>[side,-side].map(s=>pickSpot(station,s,gap,drift,playerPosition,maxDrop,true))).find(Boolean)));
       let spot;
       if(feed){
+        // A modern feeder must not be moved out of a historic source scene.
+        // Reuse the original first probe rather than add extra road sampling.
+        let historicSource=false;
         const moved=findNearbyBidonSpot(at,maxMeters,station=>{
+          if(historicSource)return null;
           const center=roadAt(station,playerPosition);
-          if(!center||center.kind==='deck'||center.junctionProbe>0||center.windTurn||center.hillTurn)return null;
+          if(station===at&&isHistoricHerriotEdge(center?.id))historicSource=true;
+          if(!center||center.kind==='deck'||center.junctionProbe>0||center.windTurn||center.hillTurn||isHistoricHerriotEdge(center.id))return null;
           // Use the rider's actual road ribbon and height, including banking. The
           // surface sampler reserves 30 cm for the feet at the edge of the road.
           const width=center.laneAvailable;
           if(!Number.isFinite(width)||(!feedEdgeAt&&width<1.3))return null;
           for(const facing of [side,-side]){
             const edge=feedEdgeAt?feedEdgeAt(station,facing*Math.max(.1,width-.30)):roadAt(station,playerPosition,facing*(width-.30));
-            if(!edge||edge.kind==='deck'||![edge.x,edge.y,edge.z,edge.laneAvailable].every(Number.isFinite))continue;
+            if(!edge||edge.kind==='deck'||isHistoricHerriotEdge(edge.id)||![edge.x,edge.y,edge.z,edge.laneAvailable].every(Number.isFinite))continue;
             const dx=center.x-edge.x,dz=center.z-edge.z;
             if(Math.hypot(dx,dz)<1||edge.laneAvailable>.55||edge.laneAvailable<0||isWater(edge.x,edge.z)||blockedByPlacement(edge.x,edge.z))continue;
             return {...edge,side:facing,yaw:Math.atan2(dx,dz)};

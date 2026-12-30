@@ -1,3 +1,4 @@
+import {isHistoricHerriotEdge} from './landscape-objects/placement-era.mjs';
 // Event decorations only: these stations reference existing timing data; they never advance a route.
 const num=Number.isFinite, clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const PASS_CLEARANCE=Object.freeze({headroom:4.85,postBeyondEdge:2.05,boardWidth:2.36,boardHeight:1.55});
@@ -11,7 +12,7 @@ export function eventDescriptors(graph){
   const events=[],seen=new Set(),nodes=new Map(graph.nodes.map(n=>[n.id,n]));
   for(const s of graph.segments){
     const c=s.climb,start=c?.startMeters,end=c?.summitMeters,len=end-start;
-    if(!c||s.logicalOnly||seen.has(s.id)||!num(start)||!num(end)||start<0||end>s.lengthMeters+.01||len<500||!(c.ascentMeters>=50))continue;
+    if(!c||s.logicalOnly||isHistoricHerriotEdge(s.id)||seen.has(s.id)||!num(start)||!num(end)||start<0||end>s.lengthMeters+.01||len<500||!(c.ascentMeters>=50))continue;
     seen.add(s.id);
     const top=c.summitElevationMeters??nodes.get(s.to)?.elevationMeters??s.elevationProfile?.at(-1)?.[1];
     if(!num(top))continue;
@@ -23,7 +24,7 @@ export function eventDescriptors(graph){
     push('descent',s,end-Math.min(72,len*.07),-1,{...pass,reverse:true});
     // Only the signed descent leaving *this* pass, not every downhill or connector on the map.
     for(const d of graph.segments){
-      if(d.from!==s.to||d.kind!=='gpx-descent'||d.logicalOnly||d.lengthMeters<500||d.id===s.id)continue;
+      if(d.from!==s.to||d.kind!=='gpx-descent'||d.logicalOnly||isHistoricHerriotEdge(d.id)||d.lengthMeters<500||d.id===s.id)continue;
       const bottom=d.elevationProfile?.at(-1)?.[1]??nodes.get(d.to)?.elevationMeters;
       const descent=top-bottom;if(!(descent>35))continue;
       push('descent',d,Math.min(58,d.lengthMeters*.04),1,{...pass,km:d.lengthMeters/1000,gain:Math.round(descent),avg:descent/d.lengthMeters*100});

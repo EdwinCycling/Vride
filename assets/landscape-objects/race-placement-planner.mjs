@@ -1,5 +1,6 @@
 import {localPoint,measurePlacement,placeMeasured,placementSeed,supportPlane} from './placement-engine.mjs';
 import {raceMarkers} from './race-placement.mjs';
+import {isHistoricHerriotEdge} from './placement-era.mjs';
 
 const specs={
   distanceBoard:{width:1.15,depth:.8,height:2.22},
@@ -95,9 +96,26 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
   const priority={finish:0,summit:1,sprint:2};
   const ordered=[...valid].sort((a,b)=>priority[a.kind]-priority[b.kind]||a.station-b.station);
   const log=(meta,kind,result)=>{decisions.push({...meta,kind,ok:result.ok,reason:result.reason||'approved'});if(result.ok)items.push(result.item);};
-  const prepared=[];
+  const prepared=[],skippedApproaches=new Set();
+  const modernFrameAt=(station,goalStation)=>{
+    const f=frameAt(station);if(!f)return null;
+    if(isHistoricHerriotEdge(f.segmentId)){
+      const key=[goalStation,station,f.segmentId].join('|');
+      if(!skippedApproaches.has(key)){
+        skippedApproaches.add(key);decisions.push({routeId,kind:'historicApproach',station,goalStation,segment:f.segmentId,ok:false,reason:'historic race kit unavailable'});
+      }
+      return null;
+    }
+    // Do not leak era metadata into a contemporary gate's existing reservation.
+    const {segmentId,...physical}=f;return physical;
+  };
   for(const e of ordered){
-    const frame=frameAt(e.station);if(!frame||!Number.isFinite(frame.halfWidth))continue;
+    const source=frameAt(e.station);if(!source||!Number.isFinite(source.halfWidth))continue;
+    if(isHistoricHerriotEdge(source.segmentId)){
+      decisions.push({routeId,kind:'historicEvent',event:e.kind,eventId:e.id??e.kind,station:e.station,goalStation:e.station,lap:e.lap??1,segment:source.segmentId,ok:false,reason:'historic race kit unavailable'});
+      continue;
+    }
+    const {segmentId,...frame}=source;
     const meta={routeId,event:e.kind,eventId:e.id??e.kind,station:e.station,goalStation:e.station,lap:e.lap??1};
     const label=racePlacementTitle(e.kind,countryCodes);
     const sight=approach(frameAt,e.station);
@@ -116,7 +134,7 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
     prepared.push(e);
     for(const marker of raceMarkers({length:e.station,distances:[5000,3000,2000,1000,500,300,200,100]})){
       if(marker.meters===0)continue;
-      const s=e.station-marker.meters,f=frameAt(s);if(!f)continue;
+      const s=e.station-marker.meters,f=modernFrameAt(s,e.station);if(!f)continue;
       const m={...meta,station:s,goalStation:e.station,meters:marker.meters};
       const kind=marker.meters===1000?'arch':'distanceBoard';
       let r=kind==='arch'?gate(f,kind,env,approach(frameAt,s)):null;
@@ -140,7 +158,7 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
     // It is placed before the regular barrier sections.
     if(e.kind==='finish'&&!dogs){
       for(const d of [35,45,65,85]){
-        const s=e.station-d,f=frameAt(s);if(!f)continue;
+        const s=e.station-d,f=modernFrameAt(s,e.station);if(!f)continue;
         const side=1;
         const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side,special:true,fenced:true};
         const r=roadside('briefing',f,side,[2.35,4,5.5],env,{sight:approach(frameAt,s),meta});
@@ -148,14 +166,14 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
       }
     }
     if(e.kind==='finish')for(const side of [1,-1])for(const d of [22,38,70]){
-      const s=e.station-d,f=frameAt(s);if(!f)continue;
+      const s=e.station-d,f=modernFrameAt(s,e.station);if(!f)continue;
 
       const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side};
       const r=roadside('grandstand',f,side,[4.4,6,8],env,{relief:.08,sight:approach(frameAt,s),meta},true);
       log(meta,'grandstand',r);
     }
     for(let d=145;d>=5;d-=2.5)for(const side of [1,-1]){
-      const s=e.station-d,f=frameAt(s);if(!f)continue;
+      const s=e.station-d,f=modernFrameAt(s,e.station);if(!f)continue;
       // Frame +X points away from the road for both sides.
 
       const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side,
@@ -173,7 +191,7 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
     }
     // Temporary shelters sit behind an approved fence, clear of the riding lane.
     for(const d of [105,55])for(const side of [1,-1]){
-      const s=e.station-d,f=frameAt(s);if(!f)continue;
+      const s=e.station-d,f=modernFrameAt(s,e.station);if(!f)continue;
       const barrier=items.find(p=>p.kind==='barrier'&&p.goalStation===e.station&&p.side===side&&Math.abs(p.station-s)<2);if(!barrier)continue;
       const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side,label:'vRide',fenced:true};
       let result;

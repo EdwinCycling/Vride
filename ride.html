@@ -16192,11 +16192,12 @@ const placementQa=testTrainerEnabled&&localTestParams?.get('qaPlacement')==='1';
 function placementFrame(s){
   if(!Number.isFinite(s)||s<0||s>placementLimit+.001)return null;
   const q=WORLD_ROUTE?s:(LOOP_ROUTE&&s>LEN?s%LEN:s);
-  const c=sampleRoadContact(q,0,{});
+  const ref=WORLD_ROUTE?worldRouteRuntime.sampleSurfaceAt(q):null;
+  const c=sampleRoadContact(q,0,{},ref);
   if(!c||!['x','y','z','tx','tz','laneAvailable'].every(k=>Number.isFinite(c[k]))||c.kind==='deck')return null;
   const width=Math.min(WORLD_ROUTE?roadHalfWidthForKind(c.kind):roadHalfWidth,c.laneAvailable+.30);
   const halfWidth=WORLD_ROUTE?placementApi.placementApronHalfWidth(c,width,worldPlacementAprons):width;
-  return {x:c.x,y:c.y,z:c.z,yaw:Math.atan2(-c.tx,-c.tz),halfWidth};
+  return {x:c.x,y:c.y,z:c.z,yaw:Math.atan2(-c.tx,-c.tz),halfWidth,segmentId:ref?.id};
 }
 function placementRouteConfig(api){
   if(!window.icsaActivity&&!placementQa)return null;
