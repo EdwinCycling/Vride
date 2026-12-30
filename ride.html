@@ -16123,7 +16123,7 @@ function placementFrame(s){
   const q=WORLD_ROUTE?s:(LOOP_ROUTE&&s>LEN?s%LEN:s);
   const c=sampleRoadContact(q,0,{});
   if(!c||!['x','y','z','tx','tz','laneAvailable'].every(k=>Number.isFinite(c[k]))||c.kind==='deck')return null;
-  return {x:c.x,y:c.y,z:c.z,yaw:Math.atan2(-c.tx,-c.tz),halfWidth:Math.min(roadHalfWidth,c.laneAvailable+.30)};
+  return {x:c.x,y:c.y,z:c.z,yaw:Math.atan2(-c.tx,-c.tz),halfWidth:Math.min(WORLD_ROUTE?roadHalfWidthForKind(c.kind):roadHalfWidth,c.laneAvailable+.30)};
 }
 function placementRouteConfig(api){
   if(!window.icsaActivity&&!placementQa)return null;
