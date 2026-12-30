@@ -1,0 +1,1096 @@
+{
+  "schema": "vride.herriot-period-race.v1",
+  "extensionOf": "manifest.json",
+  "region": "yorkshire-dales",
+  "year": 1940,
+  "units": "metres",
+  "up": "+Y",
+  "assetPrefix": "yorkshire.1940.",
+  "sourceContext": {
+    "historicalOpenRoad": "Individual-against-clock time trials, not public mass-start road racing; all temporary event dressing opt-in.",
+    "distanceSigns": "Temporary imperial markers on an approved closed site only. From May 1940 public direction/distance markings were removed."
+  },
+  "assets": [
+    {
+      "id": "yorkshire.1940.raceStartBoard",
+      "module": "period-race.mjs",
+      "file": "assets/landscape-objects/herriot/period-race.mjs",
+      "category": "periodRace",
+      "region": "yorkshire-dales",
+      "year": 1940,
+      "units": "metres",
+      "up": "+Y",
+      "forward": "+Z",
+      "pivot": "local-origin",
+      "size": [
+        0.916,
+        1.058,
+        0.29
+      ],
+      "min": [
+        -0.458,
+        0,
+        -0.225
+      ],
+      "max": [
+        0.458,
+        1.058,
+        0.065
+      ],
+      "measuredMin": [
+        -0.458,
+        0,
+        -0.225
+      ],
+      "measuredMax": [
+        0.458,
+        1.058,
+        0.065
+      ],
+      "footprint": [
+        [
+          -0.458,
+          -0.225
+        ],
+        [
+          0.458,
+          -0.225
+        ],
+        [
+          0.458,
+          0.065
+        ],
+        [
+          -0.458,
+          0.065
+        ]
+      ],
+      "clearance": [
+        1.216,
+        0.59,
+        1.208
+      ],
+      "maxSlopePct": 3,
+      "habitat": [
+        "village",
+        "estate",
+        "inn"
+      ],
+      "lod": {
+        "near": 88,
+        "hide": 145
+      },
+      "cost": {
+        "near": {
+          "triangles": 194,
+          "materials": 4,
+          "draws": 4
+        },
+        "far": {
+          "triangles": 96,
+          "materials": 1,
+          "draws": 1
+        }
+      },
+      "variants": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "event": {
+        "modes": [
+          "individual-time-trial",
+          "closed-club-course"
+        ],
+        "kind": "timekeeper",
+        "required": [
+          "eventApproved",
+          "grounded",
+          "sightClear",
+          "doorsClear",
+          "junctionClear",
+          "waterChecked",
+          "roadClear",
+          "accessClear",
+          "offRoad"
+        ]
+      },
+      "source": "vRide original period-inspired design, not an archival reconstruction",
+      "license": "vRide repository"
+    },
+    {
+      "id": "yorkshire.1940.raceFinishBoard",
+      "module": "period-race.mjs",
+      "file": "assets/landscape-objects/herriot/period-race.mjs",
+      "category": "periodRace",
+      "region": "yorkshire-dales",
+      "year": 1940,
+      "units": "metres",
+      "up": "+Y",
+      "forward": "+Z",
+      "pivot": "local-origin",
+      "size": [
+        0.916,
+        1.058,
+        0.29
+      ],
+      "min": [
+        -0.458,
+        0,
+        -0.225
+      ],
+      "max": [
+        0.458,
+        1.058,
+        0.065
+      ],
+      "measuredMin": [
+        -0.458,
+        0,
+        -0.225
+      ],
+      "measuredMax": [
+        0.458,
+        1.058,
+        0.065
+      ],
+      "footprint": [
+        [
+          -0.458,
+          -0.225
+        ],
+        [
+          0.458,
+          -0.225
+        ],
+        [
+          0.458,
+          0.065
+        ],
+        [
+          -0.458,
+          0.065
+        ]
+      ],
+      "clearance": [
+        1.216,
+        0.59,
+        1.208
+      ],
+      "maxSlopePct": 3,
+      "habitat": [
+        "village",
+        "estate",
+        "inn"
+      ],
+      "lod": {
+        "near": 88,
+        "hide": 145
+      },
+      "cost": {
+        "near": {
+          "triangles": 194,
+          "materials": 4,
+          "draws": 4
+        },
+        "far": {
+          "triangles": 96,
+          "materials": 1,
+          "draws": 1
+        }
+      },
+      "variants": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "event": {
+        "modes": [
+          "individual-time-trial",
+          "closed-club-course"
+        ],
+        "kind": "timekeeper",
+        "required": [
+          "eventApproved",
+          "grounded",
+          "sightClear",
+          "doorsClear",
+          "junctionClear",
+          "waterChecked",
+          "roadClear",
+          "accessClear",
+          "offRoad"
+        ]
+      },
+      "source": "vRide original period-inspired design, not an archival reconstruction",
+      "license": "vRide repository"
+    },
+    {
+      "id": "yorkshire.1940.raceMileBoard",
+      "module": "period-race.mjs",
+      "file": "assets/landscape-objects/herriot/period-race.mjs",
+      "category": "periodRace",
+      "region": "yorkshire-dales",
+      "year": 1940,
+      "units": "metres",
+      "up": "+Y",
+      "forward": "+Z",
+      "pivot": "local-origin",
+      "size": [
+        0.876,
+        1.058,
+        0.29
+      ],
+      "min": [
+        -0.438,
+        0,
+        -0.225
+      ],
+      "max": [
+        0.438,
+        1.058,
+        0.065
+      ],
+      "measuredMin": [
+        -0.438,
+        0,
+        -0.225
+      ],
+      "measuredMax": [
+        0.438,
+        1.058,
+        0.065
+      ],
+      "footprint": [
+        [
+          -0.438,
+          -0.225
+        ],
+        [
+          0.438,
+          -0.225
+        ],
+        [
+          0.438,
+          0.065
+        ],
+        [
+          -0.438,
+          0.065
+        ]
+      ],
+      "clearance": [
+        1.176,
+        0.59,
+        1.208
+      ],
+      "maxSlopePct": 3,
+      "habitat": [
+        "event-verge"
+      ],
+      "lod": {
+        "near": 88,
+        "hide": 145
+      },
+      "cost": {
+        "near": {
+          "triangles": 194,
+          "materials": 4,
+          "draws": 4
+        },
+        "far": {
+          "triangles": 96,
+          "materials": 1,
+          "draws": 1
+        }
+      },
+      "variants": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "event": {
+        "modes": [
+          "closed-club-course"
+        ],
+        "kind": "temporary-imperial-distance",
+        "required": [
+          "eventApproved",
+          "grounded",
+          "sightClear",
+          "doorsClear",
+          "junctionClear",
+          "waterChecked",
+          "roadClear",
+          "accessClear",
+          "offRoad",
+          "closedCourse",
+          "exactImperialStation"
+        ]
+      },
+      "source": "vRide original period-inspired design, not an archival reconstruction",
+      "license": "vRide repository",
+      "distanceMarkers": [
+        {
+          "metres": 91.44,
+          "text": "100 YDS"
+        },
+        {
+          "metres": 201.168,
+          "text": "220 YDS"
+        },
+        {
+          "metres": 402.336,
+          "text": "¼ MILE"
+        },
+        {
+          "metres": 804.672,
+          "text": "½ MILE"
+        },
+        {
+          "metres": 1609.344,
+          "text": "1 MILE"
+        },
+        {
+          "metres": 3218.688,
+          "text": "2 MILES"
+        },
+        {
+          "metres": 4828.032,
+          "text": "3 MILES"
+        },
+        {
+          "metres": 6437.376,
+          "text": "4 MILES"
+        },
+        {
+          "metres": 8046.72,
+          "text": "5 MILES"
+        }
+      ]
+    },
+    {
+      "id": "yorkshire.1940.raceRopeBarrier",
+      "module": "period-race.mjs",
+      "file": "assets/landscape-objects/herriot/period-race.mjs",
+      "category": "periodRace",
+      "region": "yorkshire-dales",
+      "year": 1940,
+      "units": "metres",
+      "up": "+Y",
+      "forward": "+Z",
+      "pivot": "local-origin",
+      "size": [
+        2.51,
+        0.983,
+        0.302
+      ],
+      "min": [
+        -1.255,
+        0,
+        -0.151
+      ],
+      "max": [
+        1.255,
+        0.983,
+        0.151
+      ],
+      "measuredMin": [
+        -1.255,
+        0,
+        -0.151
+      ],
+      "measuredMax": [
+        1.255,
+        0.983,
+        0.151
+      ],
+      "footprint": [
+        [
+          -1.255,
+          -0.151
+        ],
+        [
+          1.255,
+          -0.151
+        ],
+        [
+          1.255,
+          0.151
+        ],
+        [
+          -1.255,
+          0.151
+        ]
+      ],
+      "clearance": [
+        2.81,
+        0.602,
+        1.133
+      ],
+      "maxSlopePct": 3,
+      "habitat": [
+        "event-verge",
+        "village",
+        "estate"
+      ],
+      "lod": {
+        "near": 45,
+        "hide": 125
+      },
+      "cost": {
+        "near": {
+          "triangles": 1040,
+          "materials": 2,
+          "draws": 2
+        },
+        "far": {
+          "triangles": 152,
+          "materials": 1,
+          "draws": 1
+        }
+      },
+      "variants": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "event": {
+        "modes": [
+          "individual-time-trial",
+          "closed-club-course"
+        ],
+        "kind": "side-boundary",
+        "required": [
+          "eventApproved",
+          "grounded",
+          "sightClear",
+          "doorsClear",
+          "junctionClear",
+          "waterChecked",
+          "roadClear",
+          "accessClear",
+          "offRoad",
+          "continuousBoundaryClear",
+          "parallelToVerge",
+          "allSupportContacts"
+        ],
+        "minRoadClearance": 1.5
+      },
+      "source": "vRide original period-inspired design, not an archival reconstruction",
+      "license": "vRide repository"
+    },
+    {
+      "id": "yorkshire.1940.raceTimberBarrier",
+      "module": "period-race.mjs",
+      "file": "assets/landscape-objects/herriot/period-race.mjs",
+      "category": "periodRace",
+      "region": "yorkshire-dales",
+      "year": 1940,
+      "units": "metres",
+      "up": "+Y",
+      "forward": "+Z",
+      "pivot": "local-origin",
+      "size": [
+        2.132,
+        1.06,
+        0.7
+      ],
+      "min": [
+        -1.066,
+        0,
+        -0.35
+      ],
+      "max": [
+        1.066,
+        1.06,
+        0.35
+      ],
+      "measuredMin": [
+        -1.066,
+        0,
+        -0.35
+      ],
+      "measuredMax": [
+        1.066,
+        1.06,
+        0.35
+      ],
+      "footprint": [
+        [
+          -1.066,
+          -0.35
+        ],
+        [
+          1.066,
+          -0.35
+        ],
+        [
+          1.066,
+          0.35
+        ],
+        [
+          -1.066,
+          0.35
+        ]
+      ],
+      "clearance": [
+        2.432,
+        1,
+        1.21
+      ],
+      "maxSlopePct": 3,
+      "habitat": [
+        "event-verge",
+        "estate"
+      ],
+      "lod": {
+        "near": 55,
+        "hide": 145
+      },
+      "cost": {
+        "near": {
+          "triangles": 264,
+          "materials": 2,
+          "draws": 2
+        },
+        "far": {
+          "triangles": 136,
+          "materials": 1,
+          "draws": 1
+        }
+      },
+      "variants": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "event": {
+        "modes": [
+          "closed-club-course"
+        ],
+        "kind": "side-boundary",
+        "required": [
+          "eventApproved",
+          "grounded",
+          "sightClear",
+          "doorsClear",
+          "junctionClear",
+          "waterChecked",
+          "roadClear",
+          "accessClear",
+          "offRoad",
+          "continuousBoundaryClear",
+          "parallelToVerge",
+          "allSupportContacts"
+        ],
+        "minRoadClearance": 1.5
+      },
+      "source": "vRide original period-inspired design, not an archival reconstruction",
+      "license": "vRide repository"
+    },
+    {
+      "id": "yorkshire.1940.raceClubNotice",
+      "module": "period-race.mjs",
+      "file": "assets/landscape-objects/herriot/period-race.mjs",
+      "category": "periodRace",
+      "region": "yorkshire-dales",
+      "year": 1940,
+      "units": "metres",
+      "up": "+Y",
+      "forward": "+Z",
+      "pivot": "local-origin",
+      "size": [
+        1.116,
+        1.288,
+        0.29
+      ],
+      "min": [
+        -0.558,
+        0,
+        -0.225
+      ],
+      "max": [
+        0.558,
+        1.288,
+        0.065
+      ],
+      "measuredMin": [
+        -0.558,
+        0,
+        -0.225
+      ],
+      "measuredMax": [
+        0.558,
+        1.288,
+        0.065
+      ],
+      "footprint": [
+        [
+          -0.558,
+          -0.225
+        ],
+        [
+          0.558,
+          -0.225
+        ],
+        [
+          0.558,
+          0.065
+        ],
+        [
+          -0.558,
+          0.065
+        ]
+      ],
+      "clearance": [
+        1.416,
+        0.59,
+        1.438
+      ],
+      "maxSlopePct": 3,
+      "habitat": [
+        "village",
+        "inn",
+        "estate"
+      ],
+      "lod": {
+        "near": 70,
+        "hide": 145
+      },
+      "cost": {
+        "near": {
+          "triangles": 194,
+          "materials": 4,
+          "draws": 4
+        },
+        "far": {
+          "triangles": 96,
+          "materials": 1,
+          "draws": 1
+        }
+      },
+      "variants": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "event": {
+        "modes": [
+          "individual-time-trial",
+          "closed-club-course"
+        ],
+        "kind": "private-premises-notice",
+        "required": [
+          "eventApproved",
+          "grounded",
+          "sightClear",
+          "doorsClear",
+          "junctionClear",
+          "waterChecked",
+          "roadClear",
+          "accessClear",
+          "offRoad",
+          "privatePremises"
+        ]
+      },
+      "source": "vRide original period-inspired design, not an archival reconstruction",
+      "license": "vRide repository"
+    },
+    {
+      "id": "yorkshire.1940.raceBunting",
+      "module": "period-race.mjs",
+      "file": "assets/landscape-objects/herriot/period-race.mjs",
+      "category": "periodRace",
+      "region": "yorkshire-dales",
+      "year": 1940,
+      "units": "metres",
+      "up": "+Y",
+      "forward": "+Z",
+      "pivot": "local-origin",
+      "size": [
+        2.982,
+        2.56,
+        0.362
+      ],
+      "min": [
+        -1.491,
+        0,
+        -0.181
+      ],
+      "max": [
+        1.491,
+        2.56,
+        0.181
+      ],
+      "measuredMin": [
+        -1.491,
+        0,
+        -0.181
+      ],
+      "measuredMax": [
+        1.491,
+        2.56,
+        0.181
+      ],
+      "footprint": [
+        [
+          -1.491,
+          -0.181
+        ],
+        [
+          1.491,
+          -0.181
+        ],
+        [
+          1.491,
+          0.181
+        ],
+        [
+          -1.491,
+          0.181
+        ]
+      ],
+      "clearance": [
+        3.282,
+        0.662,
+        2.71
+      ],
+      "maxSlopePct": 3,
+      "habitat": [
+        "estate",
+        "event-verge"
+      ],
+      "lod": {
+        "near": 46,
+        "hide": 140
+      },
+      "cost": {
+        "near": {
+          "triangles": 362,
+          "materials": 2,
+          "draws": 2
+        },
+        "far": {
+          "triangles": 236,
+          "materials": 1,
+          "draws": 1
+        }
+      },
+      "variants": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "event": {
+        "modes": [
+          "closed-club-course"
+        ],
+        "kind": "side-decoration",
+        "required": [
+          "eventApproved",
+          "grounded",
+          "sightClear",
+          "doorsClear",
+          "junctionClear",
+          "waterChecked",
+          "roadClear",
+          "accessClear",
+          "offRoad",
+          "continuousBoundaryClear",
+          "parallelToVerge",
+          "allSupportContacts"
+        ],
+        "minRoadClearance": 1.5
+      },
+      "source": "vRide original period-inspired design, not an archival reconstruction",
+      "license": "vRide repository"
+    },
+    {
+      "id": "yorkshire.1940.raceFinishCloth",
+      "module": "period-race.mjs",
+      "file": "assets/landscape-objects/herriot/period-race.mjs",
+      "category": "periodRace",
+      "region": "yorkshire-dales",
+      "year": 1940,
+      "units": "metres",
+      "up": "+Y",
+      "forward": "+Z",
+      "pivot": "local-origin",
+      "size": [
+        8.312,
+        5.64,
+        1.482
+      ],
+      "min": [
+        -4.156,
+        0,
+        -0.741
+      ],
+      "max": [
+        4.156,
+        5.64,
+        0.741
+      ],
+      "measuredMin": [
+        -4.156,
+        0,
+        -0.741
+      ],
+      "measuredMax": [
+        4.156,
+        5.64,
+        0.741
+      ],
+      "footprint": [
+        [
+          -4.156,
+          -0.741
+        ],
+        [
+          4.156,
+          -0.741
+        ],
+        [
+          4.156,
+          0.741
+        ],
+        [
+          -4.156,
+          0.741
+        ]
+      ],
+      "clearance": [
+        8.612,
+        1.782,
+        5.79
+      ],
+      "maxSlopePct": 2,
+      "habitat": [
+        "event-closed-site"
+      ],
+      "lod": {
+        "near": 130,
+        "hide": 280
+      },
+      "cost": {
+        "near": {
+          "triangles": 1448,
+          "materials": 4,
+          "draws": 4
+        },
+        "far": {
+          "triangles": 216,
+          "materials": 3,
+          "draws": 3
+        }
+      },
+      "variants": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "event": {
+        "modes": [
+          "closed-club-course"
+        ],
+        "kind": "span",
+        "required": [
+          "eventApproved",
+          "grounded",
+          "sightClear",
+          "doorsClear",
+          "junctionClear",
+          "waterChecked",
+          "roadClear",
+          "accessClear",
+          "closedCourse",
+          "bothSupportsReserved",
+          "spanHeadroomChecked",
+          "entireRoadClear",
+          "allSupportContacts"
+        ],
+        "genericRoadsidePlacement": false,
+        "fictionalClosedCourseOnly": true
+      },
+      "source": "vRide original period-inspired design, not an archival reconstruction",
+      "license": "vRide repository",
+      "span": {
+        "axis": "+X",
+        "clearWidth": 7.6,
+        "minLocalHeadroom": 4.82,
+        "supports": [
+          {
+            "min": [
+              -4.16,
+              -0.76
+            ],
+            "max": [
+              -3.8,
+              0.76
+            ]
+          },
+          {
+            "min": [
+              3.8,
+              -0.76
+            ],
+            "max": [
+              4.16,
+              0.76
+            ]
+          }
+        ],
+        "maxSupportHeightDelta": 0.03,
+        "requireMinRoadMarginEachSide": 0.35
+      }
+    },
+    {
+      "id": "yorkshire.1940.raceSpectator",
+      "module": "period-race.mjs",
+      "file": "assets/landscape-objects/herriot/period-race.mjs",
+      "category": "periodRace",
+      "region": "yorkshire-dales",
+      "year": 1940,
+      "units": "metres",
+      "up": "+Y",
+      "forward": "+Z",
+      "pivot": "local-origin",
+      "size": [
+        1.88,
+        1.983,
+        1.05
+      ],
+      "min": [
+        -0.94,
+        -0.003,
+        -0.53
+      ],
+      "max": [
+        0.94,
+        1.98,
+        0.52
+      ],
+      "measuredMin": [
+        -0.737,
+        0,
+        -0.247
+      ],
+      "measuredMax": [
+        0.737,
+        1.764,
+        0.322
+      ],
+      "footprint": [
+        [
+          -0.94,
+          -0.53
+        ],
+        [
+          0.94,
+          -0.53
+        ],
+        [
+          0.94,
+          0.52
+        ],
+        [
+          -0.94,
+          0.52
+        ]
+      ],
+      "clearance": [
+        2.28,
+        1.45,
+        2.13
+      ],
+      "maxSlopePct": 3,
+      "habitat": [
+        "village",
+        "estate",
+        "inn",
+        "event-verge"
+      ],
+      "lod": {
+        "near": 32,
+        "hide": 110
+      },
+      "cost": {
+        "near": {
+          "triangles": 2740,
+          "materials": 2,
+          "draws": 6
+        },
+        "far": {
+          "triangles": 604,
+          "materials": 1,
+          "draws": 2
+        }
+      },
+      "variants": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "event": {
+        "modes": [
+          "individual-time-trial",
+          "closed-club-course"
+        ],
+        "kind": "period-actor",
+        "required": [
+          "eventApproved",
+          "grounded",
+          "sightClear",
+          "doorsClear",
+          "junctionClear",
+          "waterChecked",
+          "roadClear",
+          "accessClear",
+          "sweptClear",
+          "offRoad"
+        ],
+        "minRoadClearance": 1.5
+      },
+      "source": "vRide original period-inspired design, not an archival reconstruction",
+      "license": "vRide repository",
+      "dependencies": [
+        "yorkshire.1940.visitor",
+        "yorkshire.1940.resident",
+        "yorkshire.1940.farmer",
+        "yorkshire.1940.farmwife"
+      ],
+      "animations": [
+        "in-place rest",
+        "intermittent bounded arm wave (near)",
+        "existing head motion"
+      ],
+      "pivots": [
+        "ResidentArm_L",
+        "ResidentArm_R",
+        "Head"
+      ],
+      "roleByVariant": [
+        "visitor",
+        "resident",
+        "farmer",
+        "farmwife"
+      ],
+      "wardrobeVariants": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ]
+}
