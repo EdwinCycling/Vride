@@ -27,6 +27,26 @@ function eventGroups(events,frameAt) {
 export function createPlacementPlan({routeId,direction='forward',variant='',version='',scene,T,exclude=[],
   frameAt,events=[],samples=[],anchors=[],forest=[],habitats=[],land=[],speciesForSegment,blocks=[],ground,roadDistance,water=()=>false,
   season='summer',storage=null,protectedAt=()=>false,planKey='',repeatLength=0,countryCodes=[]}) {
+  const signature=stableHash(JSON.stringify([SCHEMA,version,routeId,direction,variant,season,planKey,repeatLength,countryCodes,events,
+    anchors.map(a=>[a.segment,a.station,a.x,a.z,a.place]),land,forest.length,habitats.length,blocks.length])).toString(16);
+  const key=[SCHEMA,version,routeId,direction,variant,season].join('|');
+  try{
+    const cached=JSON.parse(storage?.getItem(key)||'null');
+    if(cached?.signature===signature&&Array.isArray(cached.items)&&Array.isArray(cached.decisions))
+      return {...cached,cacheHit:true};
+  }catch{}
+  // The scene and source itinerary are fixed for the duration of this synchronous
+  // plan. Cache exact coordinates, never rounded, and never cache mutable occupancy
+  // or context-specific table exclusions. A bounded cache avoids long-route growth.
+  const probeStats={};
+  const memo=(name,fn)=>{
+    const cache=new Map(),stats=probeStats[name]={hits:0,misses:0};
+    return (...args)=>{
+      const key=args.join('|');if(cache.has(key)){stats.hits++;return cache.get(key);}
+      stats.misses++;const value=fn(...args);if(cache.size>=24000)cache.clear();cache.set(key,value);return value;
+    };
+  };
+  frameAt=memo('frame',frameAt);ground=memo('ground',ground);roadDistance=memo('road',roadDistance);water=memo('water',water);
   const sourceAt=sourceSampler(samples);
   const village=villageCandidates(anchors,sourceAt);
   const life=lifeCandidates({forest,anchors,land,sourceAt,season});
@@ -36,19 +56,13 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
     for(let d=5;d<=150;d+=2.5)stations.push(e.station-d);
     for(const s of stations)if(s>0){const f=frameAt(s);if(f)areas.push({...f,radius:22});}
   }
-  const signature=stableHash(JSON.stringify([SCHEMA,version,routeId,direction,variant,season,planKey,repeatLength,countryCodes,events,
-    anchors.map(a=>[a.segment,a.station,a.x,a.z,a.place]),land,forest.length,habitats.length,blocks.length])).toString(16);
-  const key=[SCHEMA,version,routeId,direction,variant,season].join('|');
-  try{
-    const cached=JSON.parse(storage?.getItem(key)||'null');
-    if(cached?.signature===signature&&Array.isArray(cached.items)&&Array.isArray(cached.decisions))
-      return {...cached,cacheHit:true};
-  }catch{}
   const index=new ObjectIndex();
   reserveBlocks(index,blocks);
   const sceneProbe=scene&&T?createScenePlacementProbe(T,scene,{areas,exclude}):null;
+  const obstacleCheck=(x,z,lo,hi,ignore)=>protectedAt(x,z,ignore)||(sceneProbe?sceneProbe(x,z,lo,hi,ignore):false);
+  const memoObstacle=memo('obstacle',obstacleCheck);
   const env={index,ground,roadDistance,water,walkMargin:.15,
-    obstacleAt:(x,z,lo,hi,ignore)=>protectedAt(x,z,ignore)||(sceneProbe?sceneProbe(x,z,lo,hi,ignore):false)};
+    obstacleAt:(x,z,lo,hi,ignore)=>ignore?obstacleCheck(x,z,lo,hi,ignore):memoObstacle(x,z,lo,hi)};
   // Physical scenery is planned in canonical source order before event dressing.
   const walkingEnv={...env,walkMargin:1.5};
   const v=new VillagePlacement(walkingEnv).plan(village);
@@ -61,7 +75,7 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const photographers=lifeCandidates({race:race.items,sourceAt,season});
   const p=new RouteLifePlacement(env).plan(photographers);
   const wildlife=planPlacedWildlife(habitats,sourceAt,walkingEnv,speciesForSegment);
-  const result={signature,items:[...v.items,...l.items,...race.items,...p.items,...wildlife.items].map(i=>({...i,...placementIdentity(i)})),
+  const result={signature,probeStats,items:[...v.items,...l.items,...race.items,...p.items,...wildlife.items].map(i=>({...i,...placementIdentity(i)})),
     decisions:[...v.decisions,...l.decisions,...race.decisions,...p.decisions,...wildlife.decisions]};
   try{
     if(storage){

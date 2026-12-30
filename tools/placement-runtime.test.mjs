@@ -122,3 +122,12 @@ test('near actor LOD has hysteresis and static props retain the same root across
     stream.update(camera.position,0,35,1,0,camera);await tick(1);assert.equal(scene.children[0],before);
   }finally{stream.dispose();}
 });
+import {createPlacementPlan} from '../assets/landscape-objects/placement-coordinator.mjs';
+test('placement plan caches exact immutable probe coordinates and skips construction on cache hit',()=>{
+  let frameCalls=0,groundCalls=0,roadCalls=0;const entries=new Map();const storage={get length(){return entries.size;},key:i=>[...entries.keys()][i],getItem:k=>entries.get(k),setItem:(k,v)=>entries.set(k,v),removeItem:k=>entries.delete(k)};
+  const config={...base,events:[finish],frameAt:s=>{frameCalls++;return frameAt(s);},
+    ground:()=>{groundCalls++;return 0;},roadDistance:x=>{roadCalls++;return Math.max(0,Math.abs(x)-3.5);},storage};
+  const plan=createPlacementPlan(config);assert.ok(plan.items.length);assert.ok(plan.probeStats.frame.hits>0);assert.ok(plan.probeStats.ground.hits>0);
+  assert.equal(frameCalls,plan.probeStats.frame.misses);assert.equal(groundCalls,plan.probeStats.ground.misses);assert.equal(roadCalls,plan.probeStats.road.misses);
+  frameCalls=groundCalls=roadCalls=0;const cached=createPlacementPlan(config);assert.ok(cached.cacheHit);assert.equal(frameCalls+groundCalls+roadCalls,0);assert.equal(JSON.stringify(cached.items),JSON.stringify(plan.items));
+});

@@ -102,5 +102,5 @@ export function createVentouxPlacements(T,scene,{offset,tileAt,tiles,nearest}){
     stream?.update(camera.position,progress,detail,time,wind,camera);
   }
   function setOffset(next){if(origin[0]!==next[0]||origin[1]!==next[1]){dispose();key='';configRef=null;origin=next;}}
-  return {update,dispose,setOffset,audit:()=>({key,items:plan?.items??[],decisions:plan?.decisions??[],stream:stream?.stats()??null})};
+  return {update,dispose,setOffset,audit:()=>({key,probeStats:plan?.probeStats??null,items:plan?.items??[],decisions:plan?.decisions??[],stream:stream?.stats()??null})};
 }

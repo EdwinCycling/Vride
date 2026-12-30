@@ -52,7 +52,7 @@ export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,wate
     stream?.update(position,progress,detail,time,wind,camera);
   }
   function dispose(){disposed=true;stream?.dispose();stream=null;}
-  function audit(){return {key,pending,error,elapsedMs:plan?.elapsedMs??null,cacheHit:plan?.cacheHit??false,
+  function audit(){return {key,pending,error,elapsedMs:plan?.elapsedMs??null,cacheHit:plan?.cacheHit??false,probeStats:plan?.probeStats??null,
     items:plan?.items??[],decisions:plan?.decisions??[],stream:stream?.stats()??null};}
   function suspend(){if(!key&&!stream)return;key='';stream?.dispose();stream=null;plan=null;error=null;}
   return {update,dispose,suspend,audit,occupied:(x,z,r)=>stream?.occupied(x,z,r)??false,ready:()=>!!stream};
