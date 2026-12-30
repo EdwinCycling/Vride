@@ -84,3 +84,12 @@ test('placement envelope includes the actual Track gate paved apron without wide
   assert.equal(placementApronClearance(6,0,aprons,1.5),0);
   assert.equal(placementApronClearance(7,0,aprons,2.5),.5);
 });
+import {planRacePlacement} from '../assets/landscape-objects/race-placement-planner.mjs';
+test('race placement seeks safe shoulders outside real support without relaxing clearances',()=>{
+  const env={index:new ObjectIndex(),ground:()=>0,roadDistance:x=>Math.max(0,Math.abs(x)-4.5),water:()=>false,
+    obstacleAt:(x,z,lo,hi)=>Math.abs(x)>4.5&&Math.abs(x)<6.4&&lo<1.1};
+  const route=planRacePlacement({routeId:'track-test',events:[{kind:'finish',id:'finish',station:length,lap:1}],frameAt:s=>({...frameAt(s),halfWidth:4.5}),env});
+  const gate=route.items.find(p=>p.kind==='inflatable');assert.ok(gate);assert.ok(gate.roadWidth>9);
+  const barriers=route.items.filter(p=>p.kind==='barrier');assert.ok(barriers.length>0);
+  assert.ok(barriers.every(p=>Math.abs(p.x)-p.width/2>=6.4));
+});

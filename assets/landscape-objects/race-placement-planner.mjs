@@ -21,7 +21,7 @@ function approach(frameAt,s,length) {
     return f&&{x:f.x,y:f.y+1.6,z:f.z};
   }).filter(Boolean);
 }
-function gate(frame,kind,env,sight) {
+function gateAt(frame,kind,env,sight) {
   const width=frame.halfWidth*2,extent=kind==='inflatable'?2.7:1.9,depth=kind==='inflatable'?4:2;
   const whole={...frame,width:width+extent*2,depth,height:6.5};
   if(env.index.conflict(whole,.2))return {ok:false,reason:'reserved'};
@@ -53,6 +53,27 @@ function gate(frame,kind,env,sight) {
   return {ok:true,item:env.index.reserve({...whole,kind,y:baseY,tilt:{x:plane.slopeX,z:plane.slopeZ}})};
 }
 
+// A finish remains at its timing station. Increase the supported span only where the
+// exact apron, terrain and obstacle measurements prove both feet clear.
+function gate(frame,kind,env,sight){
+  let result;
+  for(const extra of [0,1.4,2.8]){
+    const width=frame.halfWidth+extra;if(width>12)continue;
+    const r=gateAt({...frame,halfWidth:width},kind,env,sight);
+    if(r.ok){r.item.roadWidth=2*width;return r;}result=r;
+  }
+  return result??{ok:false,reason:'gate width'};
+}
+function roadside(kind,frame,side,offsets,env,options,turn=false){
+  let result;
+  for(const d of offsets){
+    const f=point(frame,side*(frame.halfWidth+d));if(turn&&side<0)f.yaw+=Math.PI;
+    result=placeMeasured(kind,f,specs[kind],env,options);
+    if(result.ok)return result;
+  }
+  return result??{ok:false,reason:'no side'};
+}
+
 // Events are absolute ridden stations from the existing route/lap/climb/sprint
 // timing model. A final finish is supplied explicitly. An open ride has none.
 export function planRacePlacement({routeId,events=[],frameAt,env}) {
@@ -74,11 +95,11 @@ export function planRacePlacement({routeId,events=[],frameAt,env}) {
       continue;
     }
     const kind=e.kind==='finish'?'inflatable':'arch',g=gate(frame,kind,env,sight);
-    if(g.ok)Object.assign(g.item,meta,{label,roadWidth:frame.halfWidth*2});
+    if(g.ok)Object.assign(g.item,meta,{label,roadWidth:g.item.roadWidth});
     log(meta,kind,g);
     if(!g.ok){
-      const f=point(frame,frame.halfWidth+1.2);
-      log(meta,'distanceBoard',placeMeasured('distanceBoard',f,specs.distanceBoard,env,{sight,meta:{...meta,side:1,label}}));
+      let r;for(const side of [1,-1]){r=roadside('distanceBoard',frame,side,[1.2,2.4,3.8],env,{sight,meta:{...meta,side,label}});if(r.ok)break;}
+      log(meta,'distanceBoard',r);
     }
     prepared.push(e);
     for(const marker of raceMarkers({length:e.station,distances:[5000,3000,2000,1000,500,300,200,100]})){
@@ -87,10 +108,9 @@ export function planRacePlacement({routeId,events=[],frameAt,env}) {
       const m={...meta,station:s,goalStation:e.station,meters:marker.meters};
       const kind=marker.meters===1000?'arch':'distanceBoard';
       let r=kind==='arch'?gate(f,kind,env,approach(frameAt,s)):null;
-      if(r?.ok){Object.assign(r.item,m,{label:'1 KM',roadWidth:f.halfWidth*2});log(m,kind,r);continue;}
+      if(r?.ok){Object.assign(r.item,m,{label:'1 KM',roadWidth:r.item.roadWidth});log(m,kind,r);continue;}
       for(const side of [1,-1]){
-        r=placeMeasured('distanceBoard',point(f,side*(f.halfWidth+1.2)),specs.distanceBoard,env,
-          {sight:approach(frameAt,s),meta:{...m,side}});
+        r=roadside('distanceBoard',f,side,[1.2,2.4,3.8],env,{sight:approach(frameAt,s),meta:{...m,side}});
         if(r.ok)break;
       }
       log(m,'distanceBoard',r||{ok:false,reason:'no side'});
@@ -103,26 +123,26 @@ export function planRacePlacement({routeId,events=[],frameAt,env}) {
     if(e.kind==='finish'&&!dogs){
       for(const d of [35,45,65,85]){
         const s=e.station-d,f=frameAt(s);if(!f)continue;
-        const side=1,base=point(f,side*(f.halfWidth+2.35));
+        const side=1;
         const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side,special:true,fenced:true};
-        const r=placeMeasured('briefing',base,specs.briefing,env,{sight:approach(frameAt,s),meta});
+        const r=roadside('briefing',f,side,[2.35,4,5.5],env,{sight:approach(frameAt,s),meta});
         if(r.ok){log(meta,'briefing',r);dogs=true;break;}
       }
     }
     if(e.kind==='finish')for(const side of [1,-1])for(const d of [22,38,70]){
       const s=e.station-d,f=frameAt(s);if(!f)continue;
-      const base=point(f,side*(f.halfWidth+4.4));if(side<0)base.yaw+=Math.PI;
+
       const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side};
-      const r=placeMeasured('grandstand',base,specs.grandstand,env,{relief:.08,sight:approach(frameAt,s),meta});
+      const r=roadside('grandstand',f,side,[4.4,6,8],env,{relief:.08,sight:approach(frameAt,s),meta},true);
       log(meta,'grandstand',r);
     }
     for(let d=145;d>=5;d-=2.5)for(const side of [1,-1]){
       const s=e.station-d,f=frameAt(s);if(!f)continue;
       // Frame +X points away from the road for both sides.
-      const base=point(f,side*(f.halfWidth+1.5));if(side<0)base.yaw+=Math.PI;
+
       const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side,
         brand:neutral[placementSeed(routeId,'panel',s,side)%neutral.length],fenced:true};
-      const r=placeMeasured('barrier',base,specs.barrier,env,{relief:.12,align:true,meta});
+      const r=roadside('barrier',f,side,[1.5,2.4,3.3,4.2],env,{relief:.12,align:true,meta},true);
       log(meta,'barrier',r);
       if(Math.round(d*2)%25===0){
         const flag=point(f,side*(f.halfWidth+3.9));
