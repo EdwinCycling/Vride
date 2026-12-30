@@ -479,6 +479,8 @@
   body.clean #rideProfilePanel, body.clean #rideGpxMap, body.clean #junctionSign,
   body.clean #rideActionRow, body.clean #allMetricsOverlay { display: none !important; }
   body.clean > :not(canvas):not(script):not(style):not(link):not(dialog):not(#lost):not(#loading) { display:none !important; }
+  body.clean dialog[open] { opacity:0 !important; }
+  body.clean dialog::backdrop { background:transparent !important; backdrop-filter:none !important; }
   .ride-view-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .ride-view-choices button, #toggleRideVoice { min-height:44px; padding:8px 12px; border:1px solid #ffffff35; border-radius:10px; background:#ffffff0b; color:#fff; font:inherit; cursor:pointer; }
   .ride-view-choices button[aria-pressed="true"] { border-color:#83d9a8; background:#365744; }
@@ -2360,7 +2362,7 @@ import { createRideCooldown, cooldownSummary, cooldownDuration, cooldownCopy, CO
 import { createRideStravaUploads } from './assets/ride-strava-uploads.mjs';
 import {buildBoundedSourceRibbon,smoothStationGrade} from './assets/bounded-source-ribbon.mjs';
 import {cameraLookTargetFromRoadSamples} from './assets/camera-look-smoothing.mjs';
-import { CAMERA_VIEWS, cameraIndex, cameraLabel, extraCameraPose, parseViewVoiceCommand, viewVoiceCommands, createRideVoiceControl } from './assets/ride-view-controls.mjs';
+import { CAMERA_VIEWS, cameraIndex, cameraLabel, extraCameraPose, parseViewVoiceCommand, viewVoiceCommands, createRideVoiceControl, bindCleanDialogVisibility } from './assets/ride-view-controls.mjs';
 import { createRideAutoPause } from './assets/ride-auto-pause.mjs';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN, rideSpeedStep } from './assets/cycling-physics.js?v=4';
 import {scenicTerrainHeight,scenicWaterAreas,scenicElevatedRoadIds} from './assets/scenic-loop-world.mjs?v=7';
@@ -9427,17 +9429,9 @@ const setTarget = w => {
   st.target = Math.min(900, Math.max(0, w));
 };
 // hide everything on screen, leaving only the ride: the button, the H key, or by voice. H, a click, or "show" brings it back.
-const setClean = hide => {
-  if (hide) {
-    if ($('rideCameraDialog').open) $('rideCameraDialog').close();
-    if ($('rideVoiceDialog').open) $('rideVoiceDialog').close();
-    if ($('rideControlCenter')?.open) $('rideControlCenter').close();
-    $('allMetricsOverlay').hidden = true;
-    document.body.classList.remove('all-metrics-open');
-  }
-  document.body.classList.toggle('clean', hide);
-};
+const setClean = hide => document.body.classList.toggle('clean', hide);
 const isClean = () => document.body.classList.contains('clean');
+bindCleanDialogVisibility(document, isClean, setClean);
 window.vrideCompanionSetVisibility = visible => {
   if (!window.icsaActivity || typeof visible !== 'boolean') return false;
   setClean(!visible);

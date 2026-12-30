@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   CAMERA_VIEWS, cameraIndex, nextCamera, viewVoiceCommands, parseViewVoiceCommand,
-  extraCameraPose, createRideVoiceControl
+  extraCameraPose, createRideVoiceControl, bindCleanDialogVisibility
 } from '../assets/ride-view-controls.mjs';
 import { createCommandValidator, executeCompanionCommand } from '../firebase/companion-protocol.mjs';
 
@@ -88,4 +88,22 @@ test('speech only starts on request and ignores partial results', () => {
   assert.equal(voice.isListening(), false);
   assert.deepEqual(states, ['listening', 'blocked']);
   assert.equal(createRideVoiceControl({ onCommand() {} }).start(), false);
+});
+
+test('clean mode restores a modal without activating its hidden controls', () => {
+  const listeners = new Map();
+  let clean = true, open = true, prevented = 0, stopped = 0;
+  const document = {
+    querySelector: () => open ? {} : null,
+    addEventListener: (type, fn) => listeners.set(type, fn),
+    removeEventListener: type => listeners.delete(type)
+  };
+  const unbind = bindCleanDialogVisibility(document, () => clean, value => { clean = value; });
+  const event = { preventDefault: () => prevented++, stopImmediatePropagation: () => stopped++ };
+  listeners.get('click')(event);
+  assert.equal(clean, false); assert.equal(prevented, 1); assert.equal(stopped, 1);
+  clean = true; open = false; listeners.get('keydown')(event);
+  assert.equal(clean, true); assert.equal(prevented, 1);
+  open = true; listeners.get('keydown')(event); assert.equal(clean, false);
+  unbind(); assert.equal(listeners.size, 0);
 });

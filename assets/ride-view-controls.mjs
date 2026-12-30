@@ -113,3 +113,19 @@ export function createRideVoiceControl({ Recognition, language = () => 'nl-NL', 
   }
   return { start, stop, supported, isListening: () => listening };
 }
+
+/** Restore hidden modal windows on the first interaction without activating a hidden control. */
+export function bindCleanDialogVisibility(document, isClean, setClean) {
+  const restore = event => {
+    if (!isClean() || !document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    setClean(false);
+  };
+  document.addEventListener('click', restore, true);
+  document.addEventListener('keydown', restore, true);
+  return () => {
+    document.removeEventListener('click', restore, true);
+    document.removeEventListener('keydown', restore, true);
+  };
+}
