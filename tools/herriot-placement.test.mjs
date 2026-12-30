@@ -217,8 +217,9 @@ test('Askrigg and Wensley new foundations meet the actual fine triangles at both
  }
 });
 
-test('the existing Swaledale flock has one off-road pasture envelope and still rejects real obstacles and water',()=>{
- const s=sites.find(p=>p.anchor==='swale-flock');assert.equal(sites.filter(p=>p.anchor==='swale-flock').length,1);assert.equal(s.pilotRole,'pasture-flock');assert.equal(s.alternatives[0].station,800);
- const env=environment(),q=planHerriotLandscape([s],physical,manifest,env,'summer');assert.equal(q.items.length,1,JSON.stringify(q.decisions));assert.ok(env.index.items.length===1);
- for(const kind of ['water','obstacleAt']){const blocked=environment();blocked[kind]=()=>true;assert.equal(planHerriotLandscape([s],physical,manifest,blocked,'summer').items.length,0);}
+test('Swaledale flock preserves the exact original canonical candidate search and physical ID',()=>{
+ const s=sites.find(p=>p.anchor==='swale-flock'),at=sourceSampler(physical);assert.equal(sites.filter(p=>p.anchor==='swale-flock').length,1);assert.equal(s.station,820);assert.equal(s.pilotRole,undefined);
+ const expected=[];for(const delta of [0,-18,18,-36,36,-60,60]){const station=820+delta,f=at('herriot-swaledale',station);for(const side of [1,-1])for(const extra of [0,6,14]){const offset=6+s.asset.clearance[1]/2+extra,x=f.x-f.tz*side*offset,z=f.z+f.tx*side*offset;expected.push({x,z,yaw:Math.atan2(f.x-x,f.z-z),station,side,rank:Math.abs(delta)+extra*1.4+(side<0?5:0)});}}
+ assert.equal(expected.length,42);assert.deepEqual(s.alternatives,expected);
+ assert.equal(HERRIOT_SECONDARY_PILOT.some(p=>p.anchor==='swale-flock'),false);
 });

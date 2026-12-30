@@ -212,12 +212,7 @@ export function planHerriotLandscape(sitesToPlan,samples,manifest,env,season='su
       // Vegetation and animals have no doorway. Their full footprint and sight
       // have already been checked above.
       const entrance=localPoint({...p},0,a.max[2]+.5),road=at(site.segment,p.station);
-      // A stationary pasture flock has no doorway or road connection. Its full
-      // local animated sweep is inside the measured 11.06m manifest envelope.
-      // Footprint, water, road, slope, obstacle, sight and index checks remain
-      // mandatory before this narrowly scoped no-doorway case.
-      const pastureFlock=site.pilotRole==='pasture-flock'&&a.id===id('flock')&&site.habitat==='pasture';
-      const access=natural||pastureFlock||site.pilotRole==='paving'||site.pilotRole==='decor'||clearHerriotAccess(entrance,road,env);
+      const access=natural||site.pilotRole==='paving'||site.pilotRole==='decor'||clearHerriotAccess(entrance,road,env);
       if(!access){lastReason='access';continue;}
       const point={...p,y:m.y,station:p.station,segment:site.segment,anchor:site.anchor,id:a.id,
         region:manifest.region,year:1940,habitat:site.habitat,slope:p.slope,roadWidth:1,
