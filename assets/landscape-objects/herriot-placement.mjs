@@ -133,6 +133,20 @@ export function clearHerriotAccess(entrance,road,env){
   }
   return !Number.isFinite(road.y)||Math.abs(previous.y-road.y)<=1.5;
 }
+// Parked period vehicles need an actually clear driveway, not a narrow
+// pedestrian path. Check three lateral lines through the complete approach;
+// no driving is animated or routed and the road itself is never occupied.
+export function clearHerriotParkingAccess(entrance,road,env,width){
+ if(!road||!Number.isFinite(width))return false;const dx=road.x-entrance.x,dz=road.z-entrance.z,l=Math.hypot(dx,dz),half=Math.max(1.6,width/2+.25),h=env.walkGround??env.ground;if(l<.5)return false;
+ const nx=dz/l,nz=-dx/l;
+ for(const side of [-half,0,half]){
+  const from={x:entrance.x+nx*side,z:entrance.z+nz*side},to={x:road.x+nx*side,z:road.z+nz*side,y:road.y};
+  if(!clearHerriotAccess(from,to,env))return false;
+  let previous={...from,y:h(from.x,from.z)};if(!Number.isFinite(previous.y))return false;
+  for(let d=.5;d<=l;d+=.5){const x=from.x+dx*d/l,z=from.z+dz*d/l;if(env.roadDistance(x,z)<=1.25)break;const y=h(x,z);if(!Number.isFinite(y)||Math.abs(y-previous.y)>.18*.5+.015||env.water(x,z)||env.obstacleAt(x,z,y+.08,y+2.6,y)!==false||env.index.conflict({x,z,yaw:0,width:.4,depth:.4},.1))return false;previous={x,z,y};}
+ }
+ return true;
+}
 function safeWall(site,at,env){
   const points=[],parts=[],n=Math.ceil(site.length/.95);
   for(let i=0;i<=n;i++){
@@ -212,7 +226,7 @@ export function planHerriotLandscape(sitesToPlan,samples,manifest,env,season='su
       // Vegetation and animals have no doorway. Their full footprint and sight
       // have already been checked above.
       const entrance=localPoint({...p},0,a.max[2]+.5),road=at(site.segment,p.station);
-      const access=natural||site.pilotRole==='paving'||site.pilotRole==='decor'||clearHerriotAccess(entrance,road,env);
+      const access=site.pilotRole==='parking'?clearHerriotParkingAccess(entrance,road,env,a.clearance[0]):natural||site.pilotRole==='paving'||site.pilotRole==='decor'||clearHerriotAccess(entrance,road,env);
       if(!access){lastReason='access';continue;}
       const point={...p,y:m.y,station:p.station,segment:site.segment,anchor:site.anchor,id:a.id,
         region:manifest.region,year:1940,habitat:site.habitat,slope:p.slope,roadWidth:1,
@@ -221,10 +235,10 @@ export function planHerriotLandscape(sitesToPlan,samples,manifest,env,season='su
         sweptClear:true,leftHand:true,hostChecked:true};
       const result=planHerriot(manifest,[point],{season:chosenSeason,reserve:()=>{
         env.index.reserve({...c,...spec,kind:'herriot'});
-        if(site.pilotRole==='building'||['drovers','darrowby-square','skeldale'].includes(site.anchor)){
+        if(site.pilotRole==='building'||site.pilotRole==='parking'||['drovers','darrowby-square','skeldale'].includes(site.anchor)){
           // Keep the approved entrance corridor free after subsequent decor.
           const dx=road.x-entrance.x,dz=road.z-entrance.z,l=Math.hypot(dx,dz);
-          if(l>3){const to= Math.max(0,l-3.5),from=Math.min(to,1.3);if(to-from>.5)env.index.reserve({x:entrance.x+dx/l*(from+to)/2,z:entrance.z+dz/l*(from+to)/2,yaw:p.yaw,width:2.1,depth:to-from,kind:'herriot-access',owner:key});}
+          if(l>3){const to= Math.max(0,l-3.5),from=Math.min(to,1.3);if(to-from>.5)env.index.reserve({x:entrance.x+dx/l*(from+to)/2,z:entrance.z+dz/l*(from+to)/2,yaw:p.yaw,width:site.pilotRole==='parking'?Math.max(3.2,a.clearance[0]+.5):2.1,depth:to-from,kind:'herriot-access',owner:key});}
         }
         return true;}});
       if(!result.accepted.length){lastReason=result.skipped[0]?.reason??'rejected';continue;}

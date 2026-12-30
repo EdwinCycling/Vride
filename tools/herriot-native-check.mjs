@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{
   if(process.env.HERRIOT_OBSTACLE_DIAGNOSTIC==='1'&&p.endsWith('.mjs')){
    let js=bytes.toString('utf8'),changed=false;
    const replace=(a,b)=>{if(!js.includes(a))throw Error('Missing diagnostic source hook '+p+' '+a.slice(0,60));js=js.replace(a,b);changed=true;};
-   const log=`const k=globalThis.__herriotProbeKey;if(k&&/darrowby-|swale-flock|swaledale-beck/.test(k)){const history=globalThis.__herriotProbeHistory??=([]);if(history.filter(x=>x.key===k).length<100)history.push({key:k,...`;
+   const log=`const k=globalThis.__herriotProbeKey;if(k&&/darrowby-|askrigg-|swale-flock|swaledale-beck/.test(k)){const history=globalThis.__herriotProbeHistory??=([]);if(history.filter(x=>x.key===k).length<100)history.push({key:k,...`;
    const record=x=>`{${log}${x}});}}`;
    if(p.endsWith('/herriot-placement.mjs')){
     replace('const key=physicalKey(site),reject=reason=>','const key=physicalKey(site);globalThis.__herriotProbeKey=key;const reject=reason=>');
@@ -110,7 +110,7 @@ const server=http.createServer((req,res)=>{
           if(t-lastSample>=550){lastSample=t;const f=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
             samples.push({progress:p,speedKmh:st.v*3.6,camera:camera.position.toArray()});
             for(const o of scene.children){const id=o.userData.objectId;if(!o.visible||typeof id!=='string'||!id.includes(range.segment))continue;const box=new THREE.Box3().setFromObject(o);if(box.isEmpty()||!f.intersectsBox(box))continue;const names=new Set();let meshes=0;o.traverse(c=>{if(c.isMesh)meshes++;if(c.name?.startsWith('yorkshire.1940.'))names.add(c.name);if(c.name==='Head'||/^ResidentArm_[LR]/.test(c.name)){const k=id+'/'+c.uuid,q=c.quaternion.toArray(),old=poses.get(k);if(old&&q.some((v,i)=>Math.abs(v-old[i])>1e-5))moving.add(k);poses.set(k,q);}});if(!meshes)continue;
-              const detail=o.userData.placementDetail,h=meshH(o.position.x,o.position.z),previous=roots.get(id),gap=o.position.y-h;if(!previous||detail==='near'&&previous.detail!=='near')roots.set(id,{id,detail,names:[...names],meshes,groundGap:gap,required:requested.includes(JSON.parse(id)[1])});
+              const detail=o.userData.placementDetail,h=meshH(o.position.x,o.position.z),previous=roots.get(id),gap=o.position.y-h,initialXZ=previous?.initialXZ??[o.position.x,o.position.z],maxXZDrift=Math.max(previous?.maxXZDrift??0,Math.hypot(o.position.x-initialXZ[0],o.position.z-initialXZ[1]));if(previous)previous.maxXZDrift=maxXZDrift;if(!previous||detail==='near'&&previous.detail!=='near')roots.set(id,{id,detail,names:[...names],meshes,groundGap:gap,initialXZ,maxXZDrift,required:requested.includes(JSON.parse(id)[1])});
             }
           }
           if(p>=range.end||performance.now()-started>60000){stop();return;}requestAnimationFrame(tick);
@@ -245,7 +245,7 @@ try{
   }
 
   if(process.env.HERRIOT_CONTINUOUS==='1'){
-   const intervals=[['herriot-dales-road',60,200,['drovers','darrowby-pub-row-east']],['herriot-askrigg-road',30,170,['askrigg-houses','askrigg-shop','askrigg-west-terrace','askrigg-east-cottage','askrigg-east-terrace','askrigg-grocer','askrigg-west-cottage','askrigg-shop-produce','askrigg-baker-chat']],['herriot-wensleydale',50,185,['wensley-field-barn','wensley-pony','wensley-meadow','wensley-farm']],['herriot-swaledale',740,850,['swale-flock']]];
+   const intervals=[['herriot-dales-road',60,200,['drovers','darrowby-pub-row-east']],['herriot-askrigg-road',30,170,['askrigg-houses','askrigg-shop','askrigg-west-terrace','askrigg-east-cottage','askrigg-east-terrace','askrigg-grocer','askrigg-west-cottage','askrigg-shop-produce','askrigg-baker-chat','askrigg-west-middle-wall','askrigg-east-middle-wall','askrigg-bakery-van','askrigg-grocer-roadster']],['herriot-wensleydale',50,185,['wensley-field-barn','wensley-pony','wensley-meadow','wensley-farm']],['herriot-swaledale',740,850,['swale-flock']]];
    const wanted=process.env.HERRIOT_CLIPS?.split(',')??[],captures=[];
    for(const [segment,from,to,requested] of intervals){if(wanted.length&&!wanted.includes(segment))continue;const range=await evaluate('window.__qaHerriotSegmentRange('+[segment,from,to].map(JSON.stringify).join(',')+')');if(range)captures.push({range,requested});}
    captures.sort((a,b)=>a.range.start-b.range.start);const clips=[];
@@ -253,7 +253,7 @@ try{
    for(const {range,requested} of captures){const current=await evaluate('window.__qaHerriotProgress()');if(range.start<current-.001)throw Error('Continuous interval behind current progress');if(!await evaluate('window.__qaHerriotSeek('+range.start+')'))throw Error('Continuous clip initial positioning failed');await sleep(500);
     const clip=await evaluate('window.__qaHerriotContinuous('+JSON.stringify(range)+','+JSON.stringify(requested)+')');const {video,pics,...report}=clip;
     if(!video?.startsWith('data:video/webm')||clip.frames<60||clip.contextLost||clip.endProgress<range.end-.1||clip.endProgress>range.end+1.5||clip.minStep<-.001||clip.maxStep>1.5||clip.samples.some(s=>s.speedKmh<20||s.speedKmh>25))throw Error('Invalid continuous ride '+JSON.stringify(report));
-    report.missingRequested=requested.filter(a=>!clip.roots.some(r=>JSON.parse(r.id)[1]===a));report.rejectedRequested=requested.filter(a=>!routeSites.sites.some(r=>r.anchor===a));report.unobservedApproved=report.missingRequested.filter(a=>!report.rejectedRequested.includes(a));report.badContact=clip.roots.filter(r=>r.required&&Math.abs(r.groundGap)>.5).map(r=>r.id);report.scopeAccepted=!report.unobservedApproved.length&&!report.badContact.length;
+    report.missingRequested=requested.filter(a=>!clip.roots.some(r=>JSON.parse(r.id)[1]===a));report.rejectedRequested=requested.filter(a=>!routeSites.sites.some(r=>r.anchor===a));report.unobservedApproved=report.missingRequested.filter(a=>!report.rejectedRequested.includes(a));report.badContact=clip.roots.filter(r=>r.required&&Math.abs(r.groundGap)>.5).map(r=>r.id);report.movingParkedRoots=clip.roots.filter(r=>/askrigg-(?:bakery-van|grocer-roadster)/.test(r.id)&&r.maxXZDrift>.05).map(r=>r.id);report.scopeAccepted=!report.unobservedApproved.length&&!report.badContact.length&&!report.movingParkedRoots.length;
     if(process.env.HERRIOT_EVIDENCE){const base=path.join(process.env.HERRIOT_EVIDENCE,direction+'-'+range.segment);fs.writeFileSync(base+'.webm',Buffer.from(video.split(',')[1],'base64'));for(const pic of pics)fs.writeFileSync(base+'-'+pic.index+'.jpg',Buffer.from(pic.data.split(',')[1],'base64'));fs.writeFileSync(base+'.json',JSON.stringify(report,null,2));}
     clips.push(report);console.log('Continuous',direction,range.segment,clip.frames,'frames,',clip.endProgress-clip.startProgress,'m, missing',report.missingRequested,'safe rejects',report.rejectedRequested);
    }
