@@ -1,9 +1,9 @@
-import {T,iron,ivory,brass,ash,roof,wood,pi} from './workshop.mjs';
+import {T,random,iron,ivory,brass,ash,roof,wood,pi} from './workshop.mjs';
 export const facades={
  drovers:[13.6,8,6.1,'THE DROVERS ARMS'],skeldale:[10.8,7.8,6.45],skeldaleOpen:[10.8,7.8,6.45],
  cottage:[6.5,6.4,5.25],terrace:[5.6,6,5.7],corner:[8,7,5.9],
- grocer:[6.6,6,5.7,'W. HALL  •  GREENGROCER'],baker:[6.1,6.6,5.5,'DALES BAKERY'],
- cycles:[7.2,6,5.85,'F. BELL  •  CYCLES'],store:[6.5,6.1,5.62,'GENERAL STORES'],
+ grocer:[6.6,6,5.7,'W. HALL  Ã¢â‚¬Â¢  GREENGROCER'],baker:[6.1,6.6,5.5,'DALES BAKERY'],
+ cycles:[7.2,6,5.85,'F. BELL  Ã¢â‚¬Â¢  CYCLES'],store:[6.5,6.1,5.62,'GENERAL STORES'],
  farmhouse:[11.2,6.8,5.4],barn:[10,5.8,4.35],fieldBarn:[6.8,4.8,3.8],byre:[9,5,3.1],fold:[7,4.2,2.7],
  hall:[23,11,9.8],moorInn:[14,7.4,4.92,'THE HIGH MOOR INN'],tower:[5.6,5.6,13]
 };
@@ -12,13 +12,14 @@ export function building(b,id,i){
  const {box,ball,rod,label,put,rot,r,far}=b;
  const pub=id==='drovers',vet=id.startsWith('skeldale'),shop=['grocer','baker','cycles','store'].includes(id);
  const shed=['barn','fieldBarn','byre','fold'].includes(id),hall=id==='hall',inn=id==='moorInn';
- const green=pub?paints[i%2]:vet?0x213f39:paints[i],stone=[0xbba98d,0xc0ad92,0xb0a594,0xb6ab99][i];
+ const green=pub?paints[i%2]:vet?0x213f39:paints[i],stone=[0xbab4a8,0xc7b99f,0xaaa99f,0xb5ab94][i];
+ const detail=random(id+'-trim-'+i);
  const tint=(c,f)=>new T.Color(c).multiplyScalar(f);
  function frame(x,y,z,w,h,door=false,c=green,open=false){
-   const lintel=hall?0xe1cfad:0xc9bca6;
-   box(lintel,x,y+h/2+.11,z,w+.4,.205,.28,'stone');
+   const lintel=hall?0xe1cfad:0xbdb6a6;
+   box(lintel,x,y+h/2+.11,z,w+.4,.205,.28);
    box(lintel,x,y-h/2+.025,z,w+.31,.11,.35);
-   for(const s of [-1,1])box(lintel,x+s*(w/2+.066),y,z,.136,h,.23,'stone');
+   for(const s of [-1,1])box(lintel,x+s*(w/2+.066),y,z,.136,h,.23);
    box(door?0x201e18:0x26343b,x,y,z+.035,w,h,.107,'glass');
    if(far)return;
    for(const s of [-1,1]){
@@ -36,10 +37,21 @@ export function building(b,id,i){
      ball(brass,x+w*.35,y,z+.253,.054);box(brass,x,y+.18,z+.22,.31,.06,.044,'metal');
    }else{
      const cols=w>2?5:3,rows=hall?5:4;
+     const pane=new T.PlaneGeometry(),curtains=!shop&&!hall&&detail()<.66;
+     const sky=detail()*.31+.85;
+     // Keep the glazing behind the timber bars. Reuse the glass batch.
+     for(const side of [-1,1])box(tint(c,.6),x,y+side*(h*.5-.092),z+.14,w+.06,.045,.066,'grain');
      for(let j=0;j<cols;j++)for(let k=0;k<rows;k++){
-       if(j===0&&k===0)continue;
-       box(tint(0x415159,.62+r()*.58+(k>1?.25:0)),x+w*((j+.5)/cols-.5),y+h*((k+.5)/rows-.5),z+.095,w/cols-.018,h/rows-.019,.015,'glass');
+       const edge=curtains&&(j===0||j===cols-1),light=k/(rows-1);
+       const color=tint(0x54646b,sky*(.47+light*.85+r()*.16));
+       const px=x+w*((j+.5)/cols-.5),py=y+h*((k+.5)/rows-.5);
+       put(pane,color,[px,py,z+.098],[w/cols,h/rows,1],null,'glass');
+       if(edge){
+         const width=w/cols*(.29+Math.abs(light-.38)*.86);
+         put(pane,tint(0xb1a794,.65+light*.3),[px+Math.sign(j-1)*(w/cols-width)/2,py,z+.101],[width,h/rows,1],null,'glass');
+       }
      }
+     pane.dispose();
      for(let j=1;j<cols;j++)box(ivory,x+(j/cols-.5)*w,y,z+.126,.028,h,.045);
      for(let j=1;j<rows;j++)box(ivory,x,y+(j/rows-.5)*h,z+.127,w,j===2?.058:.028,.045);
    }
@@ -59,9 +71,17 @@ export function building(b,id,i){
    const g=new T.ExtrudeGeometry(shape,{depth:w,bevelEnabled:false});
    put(g,stone,[-w/2,h,0],[1,1,1],rot(0,pi/2),'stone');g.dispose();
    for(const s of [-1,1]){
-     box(roof,0,h+rise/2,s*d*.25,w+.38,.172,Math.hypot(d*.5,rise)+.54,'slate',s*angle);
+     box(roof,0,h+rise/2,s*d*.25,w+.38,.172,Math.hypot(d*.5,rise)+(pitch<.32?.524:.54),'slate',s*angle);
      rod(iron,[-w*.5-.19,h-.12,s*(d/2+.20)],[w*.5+.19,h-.12,s*(d/2+.20)],.074);
      if(!far)rod(iron,[s*(w*.5-.24),.13,d/2+.174],[s*(w*.5-.24),h-.10,d/2+.174],.047);
+   }
+   if(!far&&h>1)for(const side of [-1,1]){
+     const x=side*(w*.5-.24);
+     for(const y of [.42,h*.51,h-.38])box(iron,x,y,d/2+.116,.159,.059,.24,'metal');
+     for(const face of [-1,1]){
+       box(0x443f38,0,h-.065,face*(d/2+.109),w+.23,.128,.145,'grain');
+       box(0x786f60,side*(w*.5+.115),h+rise/2+.017,face*d*.25,.145,.16,Math.hypot(d*.5,rise)+.434,'stone',face*angle);
+     }
    }
    rod(roof,[-w*.5-.20,h+rise+.064,0],[w*.5+.20,h+rise+.064,0],.124);
  }
@@ -112,6 +132,19 @@ export function building(b,id,i){
      rod(0x584433,[s*.05,.29,z+.18],[s*(doorW*.5-.09),doorH-.33,z+.18],.064);
      box(iron,s*w*.326,h*.634,z+.03,.17,.63,.089);
      box(iron,s*w*.326,h*.634,-z-.03,.17,.63,.089);
+   }
+   if(!far){
+     for(const side of [-1,1]){
+       const x=side*(doorW*.5+.09);
+       box(ash,x,doorH*.5,z+.05,.19,doorH,.28,'stone');
+       for(const y of [.35,doorH-.35])rod(iron,[x-side*.13,y-.09,z+.198],[x-side*.13,y+.09,z+.198],.043,'plain');
+       for(let j=1;j<7;j++)box(0x493a2e,side*doorW*j/14,doorH*.5,z+.17,.014,doorH,.01);
+     }
+     box(iron,0,1.04,z+.21,.38,.08,.04,'metal');
+     for(let n=0;n<10;n++){
+       const point=t=>[.075+.084*Math.sin(t),.94+.084*Math.cos(t),z+.25];
+       rod(iron,point(n*pi/5),point((n+1)*pi/5),.014,'plain',5);
+     }
    }
    box(ash,0,doorH+.094,z,doorW+.58,.23,.49,'stone');
    if(h>3.4)box(wood,0,h-.19,z+.091,.93,1.02,.206,'grain');
@@ -170,8 +203,31 @@ export function building(b,id,i){
    box(ash,0,7.31,z+.97,7.61,.22,2.61);
    for(let j=0;j<3;j++)box(ash,0,.09+j*.18,z+1-j*.25,7.86,.18,4-j*.51,'stone');
  }
+ if(!far&&(pub||inn||vet)){
+   for(const side of [-1,1]){
+     const x=side*(vet?1.54:1.04),y=2.04;
+     box(iron,x,y,z+.13,.066,.09,.26,'metal');
+     rod(0xe4c189,[x,y-.16,z+.25],[x,y+.16,z+.25],.105,'plain',4,.158);
+     rod(iron,[x,y+.16,z+.25],[x,y+.28,z+.25],.205,'metal',4,.035);
+     rod(iron,[x,y-.21,z+.25],[x,y-.16,z+.25],.064,'metal',4,.135);
+     for(const [a,d] of [[1,0],[-1,0],[0,1],[0,-1]])
+       rod(iron,[x+a*.105,y-.16,z+.25+d*.105],[x+a*.158,y+.16,z+.25+d*.158],.014,'metal',4);
+   }
+ }
  if(pub){
    for(const x of [-2.61,2.61])for(const y of [.704,3.876]){
+     if(!far){
+       box(green,x,y+.137,z+.235,1.62,.201,.382,'grain');
+       box(tint(green,1.5),x,y+.226,z+.235,1.69,.062,.409,'grain');
+       // Faceted foliage and blooms share the existing plain material.
+       const cluster=new T.IcosahedronGeometry(1);
+       for(let j=0;j<20;j++){
+         const px=x-.745+j*.078,py=y+.25+detail()*.13,pz=z+.252+detail()*.074;
+         put(cluster,tint(0x547130,.47+detail()),[px,py,pz],[.141,.135,.117],rot(detail(),j));
+         put(cluster,j%4?0x9f2833:0xeee2be,[px,py+.107,pz+.035],[.068,.064,.071],rot(j,j));
+       }
+       cluster.dispose();
+     }
      box(iron,x,y,z+.21,1.78,.106,.54);
      for(const s of [-1,1])rod(iron,[x+s*.73,y-.47,z+.21],[x+s*.73,y,z+.43],.04);
    }

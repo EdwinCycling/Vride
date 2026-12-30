@@ -17,10 +17,18 @@ export function flora(b,id,i,season){
      const z=tree?Math.sin(a)*dist:(r()-.5)*.81,y=h*(tree?.4+v*.49:.48+r()*.22);
      const w=tree?span*(.275+r()*.16):.63;
      if(!far||tree)rod(bark,tree?[.08,y*.56,0]:[x,0,z],[x,y,z],tree?.123:.047,'grain',6,.029);
-     rock(leaf(.52+r()*.44),x,Math.max(y,w*.9),z,w,w*(white?1.44:.96),w,a);
+     // Shade the branch interior without covering the translucent leaf outlines.
+     const core=far?w:w*(tree?.51:.68);
+     rock(leaf(.52+r()*.44),x,Math.max(y,w*.9),z,core,core*(white?1.44:.96),core,a);
+     if(tree&&!far){
+       for(const side of [-1,1]){
+         const tip=[x+side*w*.58,y+w*.42,z+side*w*.38];
+         rod(bark,[x*.74,y*.89,z*.74],tip,.054,'grain',5,.014);
+       }
+     }
      if(!far)for(let k=0;k<(tree?23:14);k++){
        const t=k*2.4,dx=Math.sin(t)*w,dz=Math.cos(t)*w,dy=(r()-.46)*w*1.95;
-       put(card,leaf(1.05+r()),[x+dx,Math.max(w*.83,y+dy),z+dz],[w*1.57,w*1.4,1],rot(r()-.5,t,r()*2),'leaf');
+       put(card,leaf((1.05+r())*(1.55+v*.78+dy*.18)),[x+dx,Math.max(w*.83,y+dy),z+dz],[w*1.57,w*1.4,1],rot(r()-.5,t,r()*2),'leaf');
      }
      if(spring&&id==='hedge'&&!far)for(let k=0;k<8;k++)rock(0xefe9ce,x+r()-.5,y+r()*.47,z+.5,.057,.055,.061);
    }
