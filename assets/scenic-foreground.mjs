@@ -64,7 +64,7 @@ function shadowMap(THREE){
  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 // Small bent leaves, petals and stems are real geometry in the foreground.
-function plantGeometry(THREE,kind){
+export function plantGeometry(THREE,kind){
  const pos=[],col=[],idx=[];let n=kind==='flower'?390:kind==='agave'?970:120;
  const r=()=>random(n++);
  const vert=(x,y,z,c)=>{pos.push(x,y,z);col.push(...c);return pos.length/3-1;};
