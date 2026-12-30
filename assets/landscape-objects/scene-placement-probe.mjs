@@ -3,7 +3,7 @@ import {ObjectIndex} from './placement-engine.mjs';
 // These authored surfaces are immutable, identity-transformed triangle meshes.
 // A vertical probe cannot hit a triangle outside its exact X/Z bounds; the
 // bucket is acceleration only, followed by Three's actual ray/triangle test.
-const knownSurface=name=>name==='World road batch'||name==='World road gravel verge'||name==='WORLD terrain detail patch'||name.startsWith('Earth and stone road support · ');
+const knownSurface=name=>name==='World road batch'||name==='World road gravel verge'||name==='WORLD terrain detail patch'||name==='Flanders source-traced synthetic corridor terrain'||name.startsWith('Earth and stone road support · ');
 function createVerticalTriangleIndex(T,object){
   const g=object.geometry,p=g.attributes.position,index=g.index,material=object.material;
   const count=index?.count??p.count;
