@@ -2374,7 +2374,7 @@ import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} f
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import {createWorldDetailVisibility} from './assets/world-detail-visibility.mjs?v=1';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
-import { roadsideCandidates } from './assets/world-roadside.js?v=2';
+import { roadsideCandidates, allowModernRoadsideReflector } from './assets/world-roadside.js?v=2';
 import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCreekMask,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=21';
 import { windyCanyonWind, windMarkerPose, windScreenFlow, windStreakProjection, windHeadingUp, unwrapWindAngle, windRouteSummary } from './assets/world-windy.js?v=6';
 import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState } from './assets/indoor-preparation.mjs?v=2';
@@ -7676,8 +7676,10 @@ if (WORLD_ROUTE) {
       const px=road.x-road.tz*side*5.1,pz=road.z+road.tx*side*5.1,near=nearRoad(px,pz),ground=meshH(px,pz);
       // Skip conflicting switchbacks and cliffs: never put a prop on the road or in mid-air.
       if(!near || near.d<4 || Math.abs(ground-road.y)>1.5) continue;
-      position.set(px,ground-.05,pz);orientation.setFromAxisAngle(axis,Math.atan2(-road.tz,road.tx));
-      matrix.compose(position,orientation,scale);posts.setMatrixAt(count,matrix);reflectors.setMatrixAt(count,matrix);count++;
+      if(allowModernRoadsideReflector(road)){
+        position.set(px,ground-.05,pz);orientation.setFromAxisAngle(axis,Math.atan2(-road.tz,road.tx));
+        matrix.compose(position,orientation,scale);posts.setMatrixAt(count,matrix);reflectors.setMatrixAt(count,matrix);count++;
+      }
       // Small irregular stones mark the verge; snow tint follows local altitude.
       const station=Math.round(road.segmentProgressMeters/70);
       if ((station+(side>0?1:0))%3===0 && stoneCount<capacity) {
