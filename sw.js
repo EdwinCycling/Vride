@@ -618,6 +618,7 @@ const SHELL = [
   '/assets/near-tree-lod.mjs',
   '/assets/near-tree-lod.mjs?v=9',
   '/assets/near-tree-lod.mjs?v=11',
+  '/assets/near-tree-lod.mjs?v=12',
   '/assets/world-landscape-art.js?v=5',
   '/assets/world-landscape-art.js?v=6',
   '/assets/near-tree-pine-spray.png',
