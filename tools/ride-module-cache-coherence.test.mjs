@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS, VENTOUX_WORLD_TRIALS} from '../assets/world-map-graph.js?v=61';
-import {WORLD_CIRCUITS} from '../assets/world-circuits.js?v=64';
-import {WORLD_TIME_TRIALS} from '../assets/world-time-trials.js?v=37';
+import {WORLD_CIRCUITS} from '../assets/world-circuits.js?v=65';
+import {WORLD_TIME_TRIALS} from '../assets/world-time-trials.js?v=38';
 
 test('ride and catalogue load the same versioned graph and its Ventoux exports', async () => {
   assert.ok(WORLD_MAP_GRAPH.segments.length && WORLD_CIRCUITS.length && WORLD_TIME_TRIALS.length);
@@ -12,13 +12,13 @@ test('ride and catalogue load the same versioned graph and its Ventoux exports',
     'ride.html','assets/world-circuits.js','assets/world-time-trials.js',
     'assets/route-catalogue-worker.mjs','assets/route-catalogue-loader.mjs','sw.js'
   ].map(path => readFile(new URL('../'+path, import.meta.url), 'utf8')));
-  for (const [file, pin] of [['world-map-graph.js',61],['world-circuits.js',64],['world-time-trials.js',37]]) {
+  for (const [file, pin] of [['world-map-graph.js',61],['world-circuits.js',65],['world-time-trials.js',38]]) {
     const key=file+'?v='+pin;
     assert.ok(ride.includes(key) && worker.includes(key) && sw.includes('/assets/'+key), key);
   }
   assert.ok(circuits.includes('world-map-graph.js?v=61'));
-  assert.ok(trials.includes('world-map-graph.js?v=61') && trials.includes('world-circuits.js?v=64'));
-  assert.ok(ride.includes('route-catalogue-loader.mjs?v=13') && loader.includes('route-catalogue-worker.mjs?v=13'));
+  assert.ok(trials.includes('world-map-graph.js?v=61') && trials.includes('world-circuits.js?v=65'));
+  assert.ok(ride.includes('route-catalogue-loader.mjs?v=14') && loader.includes('route-catalogue-worker.mjs?v=14'));
 });
 
 test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned geometry and scenery', async () => {
@@ -26,15 +26,15 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'world-map-graph.js?v=61':['ride.html','world-map-preview.html','assets/world-circuits.js','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
     'world-route-geometry.js?v=34':['ride.html','assets/expedition-routes.mjs','assets/world-connector-detours.js'],
     'world-junctions.js?v=16':['ride.html','assets/world-route-geometry.js','assets/ride-surface.js','assets/pienza-fan-support.mjs'],
-    'world-circuits.js?v=64':['ride.html','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
-    'world-time-trials.js?v=37':['ride.html','assets/route-catalogue-worker.mjs'],
+    'world-circuits.js?v=65':['ride.html','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
+    'world-time-trials.js?v=38':['ride.html','assets/route-catalogue-worker.mjs'],
     'expedition-routes.mjs?v=12':['assets/world-map-graph.js','assets/world-circuits.js'],
     'world-connector-detours.js?v=13':['ride.html'],
     'ride-surface.js?v=28':['ride.html','assets/world-cut-banks.js','assets/pienza-fan-support.mjs'],
     'pienza-fan-support.mjs?v=11':['ride.html'],
     'world-cut-banks.js?v=18':['ride.html'],
-    'route-catalogue-worker.mjs?v=13':['assets/route-catalogue-loader.mjs'],
-    'route-catalogue-loader.mjs?v=13':['ride.html'],
+    'route-catalogue-worker.mjs?v=14':['assets/route-catalogue-loader.mjs'],
+    'route-catalogue-loader.mjs?v=14':['ride.html'],
     'expedition-scene.mjs?v=10':['ride.html'],
     'reef-scene.mjs?v=4':['assets/expedition-scene.mjs'],
     'coral-bathymetry.mjs?v=4':['ride.html'],

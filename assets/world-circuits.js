@@ -3,6 +3,7 @@ import {expeditionCircuits} from './expedition-routes.mjs?v=12';
 import { createElevationProfileSampler } from './world-route-runtime.js?v=40';
 import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=61';
 import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
+import {WINDY_BAY_PUBLIC_REVISION,windyBayReverse} from './windy-bay-mode.mjs?v=1';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */
 const NETWORK_ROADS=WORLD_MAP_GRAPH.segments.filter(segment=>!['trail','sand'].includes(segment.kind));
@@ -67,6 +68,7 @@ export const WORLD_CIRCUITS = [
  {id:'total-all',name:'Total All · Leuven tot Toscane',category:'big',start:'leuven-city-start',description:"Alle vier GPX-regio's in één volledige ronde, verbonden via de lussen en landwegen. Total Medium blijft de aparte kust-, Sahara-, MTB- en Alpenronde.",edges:TOTAL_ALL_EDGES},
  ...SCENIC_WORLD_CIRCUITS,...VENTOUX_WORLD_CIRCUITS
 ];
+if(WINDY_BAY_PUBLIC_REVISION){const reverse=windyBayReverse(WORLD_CIRCUITS.find(c=>c.id==='fjord-frost-windy'));if(reverse)WORLD_CIRCUITS.push(reverse);}
 const WORLD_ROAD_CIRCUIT_KINDS = new Set(['coast', 'connector', 'wind', 'track', 'gpx-climb', 'gpx-descent', 'gpx-route', 'gpx-connector']);
 // Catalogue aliases only. Direct ride links, saved IDs and source itineraries remain intact.
 export function canonicalWorldCatalogueId(id) {
@@ -93,6 +95,7 @@ export function resolveWorldRaceConfig({graph, circuit, storedRace = {}, params 
  return Object.freeze({enabled: !!circuit && isWorldRoadCircuit(graph, circuit) && requested, difficulty});
 }
 export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfileLegs=false}={}) {
+ if(graph.windyBayBaseGraph){if(!allowOpen&&graph.windyBayCatalogueRoutes?.[circuit.id])circuit=graph.windyBayCatalogueRoutes[circuit.id];else if(!allowOpen&&!circuit.windyBaySourceRevision)return compileWorldCircuit(graph.windyBayBaseGraph,circuit,{allowOpen,includeProfileLegs});}
  circuit=migrateHillGateCircuit(graph,circuit,{allowOpen});
  const edges=new Map(graph.segments.map(s=>[s.id,s]));let node=circuit.start;const legs=[];
  for(const entry of circuit.edges){const reverse=entry.startsWith('-'),id=reverse?entry.slice(1):entry,edge=edges.get(id);if(!edge)throw new Error(`Unknown edge ${id}`);if(edge.hillRoundaboutPhysical&&edge.allowedDirections&&!edge.allowedDirections[reverse?'reverse':'forward'])throw new Error(`Circuit ${circuit.id} uses prohibited direction on ${id}`);const from=reverse?edge.to:edge.from,to=reverse?edge.from:edge.to;if(from!==node)throw new Error(`Circuit ${circuit.id} disconnected at ${id}: expected ${node}, got ${from}`);legs.push({edgeId:id,fromNodeId:from,toNodeId:to,reverse});node=to;}
