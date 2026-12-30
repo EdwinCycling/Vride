@@ -153,3 +153,19 @@ test('spatial vertical triangle probes agree exactly with Three raycasts on slop
   const stats=fast.stats();assert.ok(stats.acceleratedMeshes>=2);assert.ok(stats.acceleratedQueries>0);assert.ok(stats.triangleTests>0);assert.ok(stats.acceleratedMeshes<meshes.length,'non-identity transform remains ordinary raycast');
   for(const m of meshes){m.geometry.dispose();m.material.dispose();}
 });
+import {createStaticPlacementBatches} from '../assets/landscape-objects/placement-batches.mjs';
+test('static placement batching preserves exact instance transforms, root identity and finish metadata',()=>{
+  const scene=new T.Scene(),g=new T.BoxGeometry(),m=new T.MeshBasicMaterial();
+  const root=(id,finish,x)=>{
+    const o=new T.Group();o.position.x=x;o.userData={objectId:id,finishId:finish,animationSeed:123};
+    const parts=new T.Group();parts.userData.placementBatchStatic=true;o.add(parts);
+    const mesh=new T.InstancedMesh(g,m,2);mesh.setMatrixAt(0,new T.Matrix4().makeTranslation(1,2,3));mesh.setMatrixAt(1,new T.Matrix4().makeTranslation(2,3,4));parts.add(mesh);scene.add(o);return {o,mesh};
+  };
+  const a=root('A','finish-a',10),b=root('B','finish-b',30),batch=createStaticPlacementBatches(T,scene);
+  try{batch.sync([a.o,b.o]);assert.equal(a.mesh.visible,false);assert.equal(b.mesh.visible,false);assert.deepEqual(batch.stats(),{draws:1,sourceMeshes:2,instances:4,groups:2});
+    const visual=scene.children.find(o=>o.name==='Shared roadside static instance batches').children[0];assert.equal(visual.count,4);
+    assert.deepEqual(visual.userData.instancePlacementIds.map(x=>[x.objectId,x.finishId,x.animationSeed]),[['A','finish-a',123],['A','finish-a',123],['B','finish-b',123],['B','finish-b',123]]);
+    const mat=new T.Matrix4();visual.getMatrixAt(2,mat);assert.deepEqual(new T.Vector3().setFromMatrixPosition(mat).toArray(),[31,2,3]);
+    b.o.visible=false;batch.sync([a.o,b.o]);assert.equal(visual.count,2);assert.equal(b.mesh.visible,true);assert.equal(a.o.userData.objectId,'A');
+  }finally{batch.dispose();assert.equal(a.mesh.visible,true);a.mesh.dispose();b.mesh.dispose();g.dispose();m.dispose();}
+});

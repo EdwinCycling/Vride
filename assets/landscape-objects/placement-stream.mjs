@@ -3,6 +3,7 @@ import {createVillageKit} from './village-kit.mjs';
 import {createRouteLife} from './route-life.mjs';
 import {ObjectIndex,stableHash,tagPlacement} from './placement-engine.mjs';
 import {createPlacedWildlife} from './placement-wildlife.mjs';
+import {createStaticPlacementBatches} from './placement-batches.mjs';
 
 // Keep props in place, use the same actor seed and count at both distances, and
 // avoid LOD churn at the boundary while the rider/camera moves.
@@ -17,7 +18,8 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
   items.forEach((p,i)=>index.reserve({...p,id:i}));
   const race=createRaceKit(T),village=createVillageKit(T),life=createRouteLife(T),wildlife=createPlacedWildlife(T);
   const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere();
-  let disposed=false,serial=0;
+  const batches=createStaticPlacementBatches(T,scene);
+  let disposed=false,serial=0,batchDirty=false,batchDisabled=false;
   const detailFor=p=>['briefing','photographer'].includes(p.kind)?35:
     ['flowers','shade','bikes','stall','hay','pasture','cairn','camper','stump','footbridge','windsock'].includes(p.kind)?35:0;
   async function build(p,detail) {
@@ -29,20 +31,21 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     root.name='Roadside '+p.kind;root.userData.placementDynamic=true;root.userData.placementLOD=actorKinds.has(p.kind)?(detail>=55?'studio':'lite'):'static';
     const add=(o,x=0,z=0)=>{o.position.x+=x;o.position.z+=z;root.add(o);return o;};
     const neutral=p.brand||{text:'vRide',color:'#245c78',ink:'#ffffff'};
+    const staticPart=o=>{o.userData.placementBatchStatic=true;return o;};
     try {
       if(p.kind==='inflatable')add(race.inflatable({width:p.roadWidth,text:p.label,brand:'vRide'}));
       else if(p.kind==='arch')add(race.arch({width:p.roadWidth,text:p.label,brand:'vRide',pennant:p.label==='1 KM'}));
-      else if(p.kind==='distanceBoard')add(race.distanceBoard({meters:p.meters||1,label:p.label||null}));
+      else if(p.kind==='distanceBoard')add(staticPart(race.distanceBoard({meters:p.meters||1,label:p.label||null})));
       else if(p.kind==='canopy')add(race.inflatableCanopy({text:p.label||'vRide'}));
       else if(p.kind==='feather')add(race.feather({...neutral,phase:p.phase||0}));
       else if(p.kind==='barrier'){
-        add(race.row({count:1,brands:stableHash(p.routeId+':'+p.station)%3?[neutral]:[]}),-1.05);
+        add(staticPart(race.row({count:1,brands:stableHash(p.routeId+':'+p.station)%3?[neutral]:[]})),-1.05);
         const seed=p.objectId+'-'+p.animationSeed;
         const options={count:2,seed};
-        const fans=detail>=55?await race.crowd(options).catch(()=>race.crowdLite(options)):race.crowdLite(options);add(fans,-1.05);
+        const fans=detail>=55?await race.crowd(options).catch(()=>race.crowdLite(options)):race.crowdLite(options);add(fans.name==='Spectators low detail'?staticPart(fans):fans,-1.05);
       }else if(p.kind==='grandstand')add(await race.grandstand({brands:[neutral],text:'vRide',seed:p.objectId,fans:true,detail}),-2.5);
       else if(p.kind==='briefing'){
-        add(race.row({count:1,brands:[]}),-1.55);
+        add(staticPart(race.row({count:1,brands:[]})),-1.55);
         const model=life.make('briefing',0);model.rotation.y=-Math.PI/2;add(model);
       }else if(['bench','flowers','fountain','shade'].includes(p.kind)){
         add(village.make(p.kind,p.variant));
@@ -82,9 +85,9 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
       const inPass=p.goalStation===undefined||(p.passStations??[p.station]).some(s=>passDistance(progress,s)<Math.max(180,reach+40));
       const detailed=placementActorDetail(p.kind,detail,d,a.detailed);a.wantedDetailed=detailed;
       if(d>outer||detail<detailFor(p)||!inPass){
-        a.cancelled=true;if(a.root)release(a.root);active.delete(id);
+        a.cancelled=true;if(a.root){release(a.root);batchDirty=true;}active.delete(id);
       }else if(a.root){
-        const on=d<=reach&&visible(p);a.root.visible=on;
+        const on=d<=reach&&visible(p);if(a.root.visible!==on)batchDirty=true;a.root.visible=on;
         if(on){
           a.lastVisible=seconds;animate(a.root,seconds,wind);
           if(detailed!==a.detailed&&!a.swap&&budget>0){
@@ -92,10 +95,10 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
             void build(p,detailed?85:35).then(root=>{
               if(disposed||a.cancelled||a.swap!==swap||active.get(id)!==a||a.wantedDetailed!==detailed){release(root);return;}
               // Keep the old scene node visible until the replacement has been built.
-              root.visible=a.root.visible;const previous=a.root;a.root=root;a.detailed=detailed;scene.add(root);release(previous);
+              root.visible=a.root.visible;const previous=a.root;a.root=root;a.detailed=detailed;scene.add(root);release(previous);batchDirty=true;
             }).catch(()=>{}).finally(()=>{if(a.swap===swap)a.swap=null;});
           }
-        }else if(seconds-a.lastVisible>3){a.cancelled=true;release(a.root);active.delete(id);}
+        }else if(seconds-a.lastVisible>3){a.cancelled=true;release(a.root);active.delete(id);batchDirty=true;}
       }
     }
     const nearby=index.query({x:position.x,z:position.z,width:reach*2,depth:reach*2,yaw:0})
@@ -108,14 +111,19 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
       const task={id,token:++serial,cancelled:false,root:null,detailed,wantedDetailed:detailed,lastVisible:seconds};active.set(id,task);
       void build(p,detailed?85:35).then(root=>{
         if(disposed||task.cancelled){release(root);return;}
-        task.root=root;scene.add(root);
+        task.root=root;scene.add(root);batchDirty=true;
       }).catch(()=>{if(active.get(id)===task)active.delete(id);});
+    }
+    if(batchDirty&&!batchDisabled){
+      try{batches.sync([...active.values()].map(a=>a.root));}
+      catch(error){batches.dispose();batchDisabled=true;console.warn('Roadside batching disabled; individual props retained',error);}
+      batchDirty=false;
     }
   }
   function dispose(){
-    disposed=true;for(const a of active.values()){a.cancelled=true;if(a.root)release(a.root);}
+    disposed=true;batches.dispose();for(const a of active.values()){a.cancelled=true;if(a.root)release(a.root);}
     active.clear();race.dispose();village.dispose();life.dispose();wildlife.dispose();
   }
   return {update,dispose,occupied:(x,z,r=.8)=>!!index.conflict({x,z,width:2*r,depth:2*r,yaw:0},.2),
-    stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length})};
+    stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length,staticBatches:batches.stats()})};
 }

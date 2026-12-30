@@ -362,7 +362,7 @@ export function createRaceKit(T,atlas=null){
     group.traverse(o=>{
       parts.delete(o);
       if(o.isInstancedMesh)o.dispose();
-      if(shapes.has(o.geometry)&&![box,tube,plane].includes(o.geometry))unique.add(o.geometry);
+      if(shapes.has(o.geometry)&&![box,tube,plane,headShape].includes(o.geometry))unique.add(o.geometry);
     });
     for(const g of unique){g.dispose();shapes.delete(g);}
     group.removeFromParent();
