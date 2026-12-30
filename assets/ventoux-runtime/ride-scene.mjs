@@ -1,3 +1,4 @@
+import {createVentouxPlacements} from '../landscape-objects/ventoux-placement.mjs';
 import {createCafeFurnitureLibrary} from '../landscape-cafe-furniture.mjs';
 import * as THREE from '../vendor/three/0.160.0/build/three.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -978,7 +979,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=(j*M+i)*2;uv[k]=i/(M-1);uv[k+1]=1-j/(M-1);}
       g.setAttribute('orthoUv',new THREE.BufferAttribute(uv,2));
     }
-    const groundMesh=new THREE.Mesh(g,tileMaterial(spec,g,stride,shadeTexture,x0,z0));groundMesh.receiveShadow=true;group.add(groundMesh);
+    const groundMesh=new THREE.Mesh(g,tileMaterial(spec,g,stride,shadeTexture,x0,z0));groundMesh.receiveShadow=true;groundMesh.userData.placementGround=true;group.add(groundMesh);
     // Exposed tile edges are joined to the context with a sloping transition.
     const transitionSides=[
       {dx:-1,dy:0,out:[-1,0],indices:Array.from({length:M},(_,j)=>j*M)},
@@ -990,10 +991,11 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     const windows=[],frames=[],shutters=[],slats=[],verticalBars=[],horizontalBars=[],sills=[],doors=[],
       balconySlabs=[],balconyRails=[],balconyBars=[],downpipes=[],lintels=[],shopFrames=[],shopGlass=[],
       chimneys=[],chimneyCaps=[],eaves=[],mastRed=[],mastWhite=[],walls=wallMaterials.map(()=>[]),roofs=roofMaterials.map(()=>[]);
-    const awningLight=[],awningDark=[],cafeSets=[],
+    const awningLight=[],awningDark=[],cafeSets=[],terraceTables=[],placementPaths=[],
       pathPositions=[],pathUV=[],pathIndices=[],gravel=[];
     function pavedStrip(a,b,width){
       const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);if(length<.1)return;
+      placementPaths.push({a,b,width});
       const nx=-dz/length,nz=dx/length,count=Math.max(1,Math.ceil(length/1.5)),first=pathPositions.length/3;
       for(let j=0;j<=count;j++)for(const side of [-1,1]){
         const t=j/count,x=a[0]+dx*t+nx*width*side/2,z=a[1]+dz*t+nz*width*side/2;
@@ -1043,7 +1045,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         const pos=floor.attributes.position;
         for(let i=0;i<pos.count;i++)pos.setY(i,tileHeight(pos.getX(i),pos.getZ(i))+.06);
         floor.computeVertexNormals();surfaceUV(THREE,floor,'ground',2);
-        const terrace=new THREE.Mesh(floor,pavingMaterial);terrace.receiveShadow=true;group.add(terrace);
+        const terrace=new THREE.Mesh(floor,pavingMaterial);terrace.receiveShadow=true;terrace.userData.placementGround=true;group.add(terrace);
         let area=0;for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];area+=a[0]*b[1]-b[0]*a[1];}
         for(let i=0;i<ring.length;i++){
           const a=ring[i],b=ring[(i+1)%ring.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
@@ -1067,7 +1069,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
           const y=tileHeight(x,z);
           // Keep the entire set within the mapped terrace boundary.
           if([[x-1.1,z],[x+1.1,z],[x,z-1.1],[x,z+1.1]].every(([xx,zz])=>inFeature(xx,zz,f)))
-            cafeSets.push([x,y+.06,z,-.45]);
+            {const table=[x,y+.06,z,-.45];cafeSets.push(table);terraceTables.push(table);}
         }
         continue;
       }
@@ -1358,7 +1360,8 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     facadeBatch(doors,doorMat,[1.04,2.23,.12]);
     facadeBatch(chimneys,wallMaterials[1],[.65,1.15,.62]);facadeBatch(chimneyCaps,trimMat,[.86,.16,.83]);
     facadeBatch(awningLight,postMat,[.40,.065,1.2]);facadeBatch(awningDark,shutterMat,[.40,.065,1.2]);
-    cafeFurniture.add(group,cafeSets);
+    const furnitureStart=group.children.length;cafeFurniture.add(group,cafeSets);
+    for(const o of group.children.slice(furnitureStart))o.userData.placementFurniture=true;
     if(pathIndices.length){
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pathPositions,3));
       g.setAttribute('uv',new THREE.Float32BufferAttribute(pathUV,2));g.setIndex(pathIndices);g.computeVertexNormals();
@@ -1897,14 +1900,19 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       });
       if(patch){
         const surface=new THREE.Mesh(patch,groundMesh.material);surface.receiveShadow=true;
-        surface.userData.ventouxBorrowedMaterial=true;group.add(surface);
+        surface.userData.ventouxBorrowedMaterial=true;surface.userData.placementGround=true;group.add(surface);
       }
     }
     instances(limestoneGeo,limestone,chalk);
     instances(gravelGeo,gravelMaterial,gravel);
     instances(wallBlockGeo,wallBlockMaterial,wallBlocks);
     if(shadeTexture)shadeTexture.needsUpdate=true;
+    function pathBlocked(x,z){return placementPaths.some(({a,b,width})=>{
+      const dx=b[0]-a[0],dz=b[1]-a[1],u=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
+      return Math.hypot(x-a[0]-u*dx,z-a[1]-u*dz)<width/2+.75;
+    });}
     scene.add(group);return {spec,heights,group,wildlifeSites,stride,step,N,transitionSides,
+      heightAt:tileHeight,habitatAt,pathBlocked,terraceTables,mappedLand:land,
       terrainGeometry:g,terrainColors:colors,terrainRock:rockWeights,terrainGrass:grassWeights,transitions:[]};
   }
   function refreshTransitions(){
@@ -2109,8 +2117,9 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     sky.update(t,sunVector,skyWind,externalCloudiness,externalNight,externalHaze);
     renderer.render(scene,camera);lastDraw=now;needsRender=false;
   }
+  const placements=createVentouxPlacements(THREE,scene,{offset:[0,0],tileAt,tiles:loaded,nearest});
   let hostBike=null,localBike=null,bikePairs=[],hostCameraChild=null,cameraPairs=[];
-  function renderExternal(hostCamera,bike,offset,lighting={}){
+  function renderExternal(hostCamera,bike,offset,lighting={},placement=null){
     if(!sharedRenderer||!visible)return;
     camera.copy(hostCamera,false);
     camera.far=140000;camera.updateProjectionMatrix();
@@ -2158,12 +2167,13 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       b.position.copy(a.position);b.quaternion.copy(a.quaternion);b.scale.copy(a.scale);b.visible=a.visible;
     }
     if(localBike){localBike.position.x-=offset[0];localBike.position.z-=offset[1];}
+    placements.setOffset(offset);placements.update(placement,camera);
     render(true);
   }
   return {seek,render,renderExternal,setWind,look,resetLook,
     diagnostics(){return {position:camera.position.toArray(),direction:camera.getWorldDirection(new THREE.Vector3()).toArray(),
       tile:tileAt(camera.position.x,camera.position.z)?.spec.id??null,loadedTiles:loaded.size};},
     ready(){return !!tileAt(camera.position.x,camera.position.z);},
-    suspend(){visible=false;wanted=new Set();queue=[];lastTile='';for(const [id,t] of loaded)unload(id,t);},
+    suspend(){placements.dispose();visible=false;wanted=new Set();queue=[];lastTile='';for(const [id,t] of loaded)unload(id,t);},
     show(){visible=true;needsRender=true;},hide(){visible=false;}};
 }

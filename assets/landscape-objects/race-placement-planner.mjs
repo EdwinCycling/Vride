@@ -1,0 +1,143 @@
+import {localPoint,measurePlacement,placeMeasured,placementSeed,supportPlane} from './placement-engine.mjs';
+import {raceMarkers} from './race-placement.mjs';
+
+const specs={
+  distanceBoard:{width:1.15,depth:.8,height:2.22},
+  feather:{width:1.15,depth:.8,height:4.05},
+  barrier:{width:2.35,depth:2.5,height:2.05},
+  grandstand:{width:5.75,depth:8.4,height:4.7},
+  briefing:{width:3.5,depth:3,height:1.7}
+};
+const labels={finish:'FINISH',summit:'SOMMET',sprint:'SPRINT'};
+const titles={finish:['FINISH','ARRIVÉE','ZIEL','ARRIVO'],summit:['SOMMET','TOP','KOM','CIMA'],sprint:['SPRINT','SPURT']};
+function title(kind,routeId,id){return titles[kind][placementSeed(routeId,id??kind,0,1)%titles[kind].length];}
+const neutral=[{text:'vRide',color:'#245c78',ink:'#ffffff'},
+  {text:'COURSE',color:'#a54132',ink:'#ffffff'},
+  {text:'vRide',color:'#397359',ink:'#ffffff'}];
+const point=(f,x,z=0)=>({...localPoint(f,x,z),yaw:f.yaw});
+function approach(frameAt,s,length) {
+  return [80,40,15,3].map(d=>{
+    const f=frameAt(Math.max(0,s-d));
+    return f&&{x:f.x,y:f.y+1.6,z:f.z};
+  }).filter(Boolean);
+}
+function gate(frame,kind,env,sight) {
+  const width=frame.halfWidth*2,extent=kind==='inflatable'?2.7:1.9,depth=kind==='inflatable'?4:2;
+  const whole={...frame,width:width+extent*2,depth,height:6.5};
+  if(env.index.conflict(whole,.2))return {ok:false,reason:'reserved'};
+  const footX=frame.halfWidth+(extent+.45)/2;
+  const plane=supportPlane(frame,footX*2,depth,env.ground);
+  if(!plane)return {ok:false,reason:'terrain grade'};
+  let baseY=-Infinity;
+  for(const side of [-1,1]){
+    const foot=point(frame,side*footX);
+    const m=measurePlacement(foot,{width:extent-.45,depth,height:1},env,{relief:.12,plane});
+    if(!m.ok)return m;
+    baseY=Math.max(baseY,m.baseY);
+  }
+  if(Math.abs(baseY-frame.y)>.65)return {ok:false,reason:'gate ground contact'};
+  for(const origin of sight){
+    const n=Math.max(2,Math.ceil(Math.hypot(frame.x-origin.x,frame.z-origin.z)/2));
+    for(let i=1;i<n;i++){
+      const t=i/n,x=origin.x+(frame.x-origin.x)*t,z=origin.z+(frame.z-origin.z)*t,y=origin.y+(baseY+4.4-origin.y)*t;
+      const h=env.ground(x,z);
+      if(!Number.isFinite(h)||h>y-.06||env.obstacleAt(x,z,y-.08,y+.08,null)!==false)return {ok:false,reason:'sightline'};
+    }
+  }
+  for(let x=-whole.width/2;x<=whole.width/2+.01;x+=.5)
+    for(let z=-depth/2;z<=depth/2+.01;z+=.5){
+      const p=localPoint(frame,x,z);
+      if(env.obstacleAt(p.x,p.z,frame.y+3.9,frame.y+6.6,null)!==false)
+        return {ok:false,reason:'overhead obstacle'};
+    }
+  return {ok:true,item:env.index.reserve({...whole,kind,y:baseY,tilt:{x:plane.slopeX,z:plane.slopeZ}})};
+}
+
+// Events are absolute ridden stations from the existing route/lap/climb/sprint
+// timing model. A final finish is supplied explicitly. An open ride has none.
+export function planRacePlacement({routeId,events=[],frameAt,env}) {
+  const items=[],decisions=[];
+  if(!routeId||typeof frameAt!=='function')return {items,decisions};
+  const valid=events.filter(e=>Number.isFinite(e.station)&&e.station>0&&Object.hasOwn(labels,e.kind));
+  const priority={finish:0,summit:1,sprint:2};
+  const ordered=[...valid].sort((a,b)=>priority[a.kind]-priority[b.kind]||a.station-b.station);
+  const log=(meta,kind,result)=>{decisions.push({...meta,kind,ok:result.ok,reason:result.reason||'approved'});if(result.ok)items.push(result.item);};
+  const prepared=[];
+  for(const e of ordered){
+    const frame=frameAt(e.station);if(!frame||!Number.isFinite(frame.halfWidth))continue;
+    const meta={routeId,event:e.kind,eventId:e.id??e.kind,station:e.station,goalStation:e.station,lap:e.lap??1};
+    const label=title(e.kind,routeId,e.id);
+    const sight=approach(frameAt,e.station);
+    if(e.kind==='sprint'){
+      const side=1, f=point(frame,side*(frame.halfWidth+1.2));
+      log(meta,'distanceBoard',placeMeasured('distanceBoard',f,specs.distanceBoard,env,{sight,meta:{...meta,side,label}}));
+      continue;
+    }
+    const kind=e.kind==='finish'?'inflatable':'arch',g=gate(frame,kind,env,sight);
+    if(g.ok)Object.assign(g.item,meta,{label,roadWidth:frame.halfWidth*2});
+    log(meta,kind,g);
+    if(!g.ok){
+      const f=point(frame,frame.halfWidth+1.2);
+      log(meta,'distanceBoard',placeMeasured('distanceBoard',f,specs.distanceBoard,env,{sight,meta:{...meta,side:1,label}}));
+    }
+    prepared.push(e);
+    for(const marker of raceMarkers({length:e.station,distances:[5000,3000,2000,1000,500,300,200,100]})){
+      if(marker.meters===0)continue;
+      const s=e.station-marker.meters,f=frameAt(s);if(!f)continue;
+      const m={...meta,station:s,goalStation:e.station,meters:marker.meters};
+      const kind=marker.meters===1000?'arch':'distanceBoard';
+      let r=kind==='arch'?gate(f,kind,env,approach(frameAt,s)):null;
+      if(r?.ok){Object.assign(r.item,m,{label:'1 KM',roadWidth:f.halfWidth*2});log(m,kind,r);continue;}
+      for(const side of [1,-1]){
+        r=placeMeasured('distanceBoard',point(f,side*(f.halfWidth+1.2)),specs.distanceBoard,env,
+          {sight:approach(frameAt,s),meta:{...m,side}});
+        if(r.ok)break;
+      }
+      log(m,'distanceBoard',r||{ok:false,reason:'no side'});
+    }
+  }
+  let dogs=false;
+  for(const e of prepared){
+    // The special jury is one composite reservation, behind its own barrier.
+    // It is placed before the regular barrier sections.
+    if(e.kind==='finish'&&!dogs){
+      for(const d of [35,45,65,85]){
+        const s=e.station-d,f=frameAt(s);if(!f)continue;
+        const side=1,base=point(f,side*(f.halfWidth+2.35));
+        const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side,special:true,fenced:true};
+        const r=placeMeasured('briefing',base,specs.briefing,env,{sight:approach(frameAt,s),meta});
+        if(r.ok){log(meta,'briefing',r);dogs=true;break;}
+      }
+    }
+    if(e.kind==='finish')for(const side of [1,-1])for(const d of [22,38,70]){
+      const s=e.station-d,f=frameAt(s);if(!f)continue;
+      const base=point(f,side*(f.halfWidth+4.4));if(side<0)base.yaw+=Math.PI;
+      const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side};
+      const r=placeMeasured('grandstand',base,specs.grandstand,env,{relief:.08,sight:approach(frameAt,s),meta});
+      log(meta,'grandstand',r);
+    }
+    for(let d=145;d>=5;d-=2.5)for(const side of [1,-1]){
+      const s=e.station-d,f=frameAt(s);if(!f)continue;
+      // Frame +X points away from the road for both sides.
+      const base=point(f,side*(f.halfWidth+1.5));if(side<0)base.yaw+=Math.PI;
+      const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side,
+        brand:neutral[placementSeed(routeId,'panel',s,side)%neutral.length],fenced:true};
+      const r=placeMeasured('barrier',base,specs.barrier,env,{relief:.12,align:true,meta});
+      log(meta,'barrier',r);
+      if(Math.round(d*2)%25===0){
+        const flag=point(f,side*(f.halfWidth+3.9));
+        const q=placeMeasured('feather',flag,specs.feather,env,{meta:{...meta,phase:(s%23)/4}});
+        log(meta,'feather',q);
+      }
+    }
+    // Temporary shelters sit behind an approved fence, clear of the riding lane.
+    for(const d of [105,55])for(const side of [1,-1]){
+      const s=e.station-d,f=frameAt(s);if(!f)continue;
+      if(!items.some(p=>p.kind==='barrier'&&p.goalStation===e.station&&p.side===side&&Math.abs(p.station-s)<2))continue;
+      const base=point(f,side*(f.halfWidth+6.1));if(side<0)base.yaw+=Math.PI;
+      const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side,label:'vRide',fenced:true};
+      log(meta,'canopy',placeMeasured('canopy',base,{width:4.4,depth:4.4,height:3.35},env,{relief:.08,sight:approach(frameAt,s),meta}));
+    }
+  }
+  return {items,decisions};
+}

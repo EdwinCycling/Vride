@@ -2237,7 +2237,7 @@ import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './asset
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
-import { createRoadsideLife,worldWildlifeRegion } from './assets/ride-roadside-life.js?v=22';
+import { createRoadsideLife,worldWildlifeRegion,REGIONAL_WILDLIFE } from './assets/ride-roadside-life.js?v=24';
 import { sampleFeedEdge,createFeedPavementGuard,makeFeedVergeHeightSampler } from './assets/feed-edge.mjs?v=4';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
@@ -2393,7 +2393,7 @@ import { planStelvioGuardrailRun } from './assets/stelvio-guardrail.mjs?v=1';
 import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=2';
 import { clearMountainRoad, buildRoadGroundFitSamples, fitRouteGround, terrainHeightAt } from './assets/world-mountain-terrain.js?v=9';
 import { BORDERLANDS_CONNECTOR_IDS } from './assets/borderlands-pienza-links.js?v=1';
-import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear } from './assets/world-roadbed.js?v=6';
+import { makeRoadSamples, makeRoadIndex, fitRoadbed, buildVergeMask, auditRoadbed, vergeClear, roadHalfWidthForKind } from './assets/world-roadbed.js?v=7';
 import { makeRoadRibbonClearance, roadsideCrownFactor } from './assets/route-scenery-clearance.js?v=2';
 import { makeFencePavementGuard, planGenericFencePanel, mountGenericFencePanels } from './assets/generic-fence-panels.mjs?v=1';
 import {planAzureBridgeStructure,planCrownBridgeStructure,mountAzureBridgeStructure} from './assets/azure-bridge-approach.mjs?v=4';
@@ -5629,7 +5629,7 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   if (localTestParams?.get('audit')==='roadbed') document.documentElement.dataset.stelvioSupports = JSON.stringify(supports.map(s=>({id:s.segmentId,from:s.from,to:s.to,supported:s.supported,omitted:s.omitted})));
   if(testTrainerEnabled)document.documentElement.dataset.deathConnectorSupports=JSON.stringify(supports.filter(s=>deathConnectorIds.includes(s.segmentId)).map(s=>({id:s.segmentId,from:s.from,to:s.to,supported:s.supported,omitted:s.omitted})));
 }
-let updateSimulatedScenery=()=>{}, simulatedWeatherShelter=()=>false;
+let updateSimulatedScenery=()=>{}, simulatedWeatherShelter=()=>false, localPlacementContext=null;
 if(SIM_ROUTE){
   const scenery=await import('./assets/simulated-scenery.mjs?v=7'),structures=simulatedStructures,rows=simulatedRows,index=simulatedRoadIndex;
   const plan=structures.planSimulatedBridges(rows,meshH);
@@ -5818,6 +5818,9 @@ if(SIM_ROUTE){
   // Match the source forest's detailed and distant copies without touching other layers.
   const landscape=scenery.mountSimulatedScenery(THREE,mergeGeometries,scene,{points:d1091Profile?d1091Profile.road.map(p=>new V3(...p)):simFilletPlan?ctrl:P,nearest:index.nearest,ground:meshH,nearTreeLOD,roadsideDetail,registerDensity,terrainOrigin:real.terrainOriginEPSG28992??real.terrainOriginEPSG2154??real.terrainOriginEPSG25832,coastHabitat,coastLowPlants:coastHabitatPlantsPlan?.plants,sourceTreeCoverage:franceForestModule?.galibierForestSourceOwnership(real.terrainOriginEPSG2154)??null,sourceForestExcludes:d1091ForestPlan?(x,z,r)=>d1091ForestPlan.excludes(x,z,r)||!!franceForestPlan?.excludes(x,z,r):franceForestPlan?.excludes??sellaWoodlandPlan?.excludes??null,
     region:real.simulation.region,detail:settings.graphicsDetail,pineGeometry:sellaValleyModule?.makeSimulatedSellaPine,clearance:(x,z)=>outsideCut(x,z,3.5)&&!huezPlan?.excludes(x,z)&&!croixMonumentPlan?.excludes(x,z)&&!harbourPlan?.excludes(x,z)&&!cityPlan?.excludes(x,z)&&!kijkduinPlan?.excludes(x,z)&&!coastNorthCityPlan?.excludes(x,z)&&!coastNorthNearCityPlan?.excludes(x,z)&&!lighthousePlan?.excludes(x,z)&&!keeperPlan?.excludes(x,z)&&!gedenknaaldPlan?.excludes(x,z)&&!galibierVillagePlan?.excludes(x,z)&&!franceWestVillagePlan?.excludes(x,z)&&!coastFurniturePlan?.excludes(x,z,.75)&&!coastBoardsPlan?.excludes(x,z,.4)&&!pordoiPlan?.excludes(x,z)&&!sellaValleyPlan?.excludes(x,z)&&!sellaVillageExpansionPlan?.excludes(x,z)&&!sellaPasturePlan?.excludes(x,z,3)&&!coppiPlan?.excludes(x,z,6)&&!corvaraPhotoPlan?.excludes(x,z,4)&&!duneCover?.excludes(x,z)});
+  localPlacementContext={buildings:[...(sellaValleyPlan?.buildings??[]),...(sellaVillageExpansionPlan?.buildings??[]),
+    ...(galibierVillagePlan?.buildings??[]),...(franceWestVillagePlan?.buildings??[])],
+    trees:[...(sellaWoodlandPlan?.roots??[]),...(franceForestPlan?.roots??[]),...(d1091ForestPlan?.roots??[])]};
   updateSimulatedScenery=(x,z,time=0,station=0,dx=1,dz=0)=>{landscape.update(x,z);sellaPasture?.update(x,z,time,settings.graphicsDetail);franceForest?.update(x,z);d1091Forest?.update(x,z);galibierVillage?.update(x,z);franceWestVillage?.update(x,z);cuts.update(x,z);huez?.update({x,z,dx,dz},time,station,settings.graphicsDetail);harbour?.update(x,z);city?.update(x,z);kijkduinCity?.update(x,z);coastNorthCity?.update(x,z);coastNorthNearCity?.update(x,z);lighthouse?.update(x,z);keeperHomes?.update(x,z);gedenknaald?.update(x,z);croixMonument?.update(x,z);pordoi?.update(x,z);coppi?.update(x,z);corvaraPhoto?.update(x,z);sellaValley?.update(x,z);sellaWoodland?.update(x,z,settings.graphicsDetail);sellaVillageExpansion?.update(x,z);duneGrass?.update(x,z);coastHabitatPlants?.update(x,z);coastFurniture?.update(x,z);coastBoards?.update(x,z);};updateSimulatedScenery(P[0].x,P[0].z);
   if(testTrainerEnabled)window.vrideSimulatedGenericHabitatQa=()=>({stats:landscape.stats.habitat,roots:landscape.auditHabitats(),nearTree:nearTreeLOD.stats()});
   if(testTrainerEnabled&&franceForest)window.vrideSimulatedFranceForestQa=()=>({stats:franceForest.stats,regions:franceForestPlan.regions,genericSuppressed:landscape.stats.sourceForestSuppressed,sourceCoverageTrees:landscape.stats.sourceCoverageTrees??0});
@@ -15485,7 +15488,7 @@ const roadsideIsWater=(x,z)=>WORLD_ROUTE && (coralWetLand(x,z)||scenicWildlifeWa
     ||pinePondContains(x,z,1)||!!settlementCreek?.(x,z)||!!coastDryWaterMask?.(x,z)||z>worldShorelineZ(x)+14);
 const worldFeedPavementGuard=WORLD_ROUTE?createFeedPavementGuard(worldRideSurface,worldRoadIndex,new Map(worldRouteRuntimeGraph.segments.map(e=>[e.id,e.lengthMeters]))):null;
 roadsideLife = createRoadsideLife(THREE,{
-  scene,walkOpen:scenicLoopScenery?.walkOpen,
+  scene,walkOpen:scenicLoopScenery?.walkOpen,blockedByPlacement:(x,z)=>placementRuntime?.occupied(x,z,1.1)??false,
   feedEdgeAt:WORLD_ROUTE?(distance,lane)=>sampleFeedEdge(worldRideSurface,worldRouteRuntime.sampleSurfaceAt(distance),lane,meshH,{pavementAt:worldFeedPavementGuard,isWater:roadsideIsWater,vergeGroundAt:worldFeedVergeAt}):null,
   roadAt:(distance, position, lane=0)=>{
     if(FRANCE_QA){
@@ -16102,6 +16105,91 @@ function drawOnlineRiders() {
 
 let fpsFrameCount = 0, fpsAccumTime = 0, windHudRefreshAt = 0;
 let recordingFramePacing = false;
+// Roadside planners share the rider's rendered contact surface and terrain.
+let placementRuntime=null,placementLoading=null,placementApi=null,placementConfigKey='',placementConfig=null,placementLimit=0,placementIndex=null;
+const placementQa=testTrainerEnabled&&localTestParams?.get('qaPlacement')==='1';
+function placementFrame(s){
+  if(!Number.isFinite(s)||s<0||s>placementLimit+.001)return null;
+  const q=WORLD_ROUTE?s:(LOOP_ROUTE&&s>LEN?s%LEN:s);
+  const c=sampleRoadContact(q,0,{});
+  if(!c||!['x','y','z','tx','tz','laneAvailable'].every(k=>Number.isFinite(c[k]))||c.kind==='deck')return null;
+  return {x:c.x,y:c.y,z:c.z,yaw:Math.atan2(-c.tx,-c.tz),halfWidth:Math.min(roadHalfWidth,c.laneAvailable+.30)};
+}
+function placementRouteConfig(api){
+  if(!window.icsaActivity&&!placementQa)return null;
+  const itinerary=WORLD_ROUTE?selectedWorldItinerary():null;
+  const routeId=itinerary?.id||(WORLD_ROUTE?'world-free':SIM_ROUTE_ID||COURSE);
+  const direction=/reverse/.test(routeId)?'reverse':WORLD_ROUTE?worldRouteChoice.direction:'forward';
+  const month=Number(new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Amsterdam',month:'numeric'}).format(new Date()));
+  const season=month>=3&&month<=5?'spring':month>=6&&month<=8?'summer':month>=9&&month<=11?'autumn':'winter';
+  const loop=!!worldSelectedCircuit||(!WORLD_ROUTE&&LOOP_ROUTE);
+  const lapChoice=window.icsaActivity??readLapSelection();
+  const goalEnabled=placementQa?localTestParams.get('qaUnbounded')!=='1':lapChoice.lapGoalEnabled??lapChoice.goalEnabled??true;
+  const laps=loop&&goalEnabled?Math.max(1,Math.min(99,Number(placementQa?localTestParams.get('qaLaps')||2:lapChoice.lapGoal??lapChoice.goal??1)||1)):1;
+  const freeSegment=WORLD_ROUTE&&!itinerary?Array.from(new Set([0,500,1200,2400].map(d=>worldRouteRuntime.sampleAt(st.s+d).segmentId))):[];
+  const variant=worldSelectedTrial?.id||worldSelectedCircuit?.id||SIM_ROUTE_ID||COURSE;
+  const key=[routeId,direction,variant,season,laps,goalEnabled,freeSegment.join(',')].join('|');
+  if(key===placementConfigKey)return placementConfig;
+  placementConfigKey=key;
+  const length=WORLD_ROUTE?(itinerary?.distanceMeters??0):LEN;
+  placementLimit=length?length*laps:Math.max(st.s+4000,4000);
+  let sources,events;
+  if(WORLD_ROUTE){
+    const segments=itinerary?itinerary.legs.map(l=>l.edgeId):freeSegment;
+    sources=api.worldPlacementSources({samples:worldRouteSamples,segments,sites:settlementSites,
+      leuven:leuvenNeighborhood,habitat:worldHabitatPlacements,nearest:nearRoad,
+      nativeEdges:[...new Set(segments.map(id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id)).filter(Boolean)
+        .map(e=>e.sourceEdgeId??e.id))].map(id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id)).filter(e=>e?.mountainCatalogueManaged)});
+    sources.blocks.push(...sharedLandscapeOccupancy);
+    const climbsFor=(edge,dir)=>[...(! (dir==='reverse')&&edge.climb?[edge.climb]:[]),
+      ...getPienzaClimbs(edge,dir),...getConnectorClimbs(edge,dir)];
+    events=itinerary?api.worldPlacementEvents(itinerary,worldRouteRuntimeGraph.segments,laps,climbsFor)
+      .filter(e=>e.kind!=='finish'||!!worldSelectedTrial||goalEnabled):[];
+  }else{
+    const canonical=routeId.replace(/reverse-|-reverse/g,'');
+    const rev=direction==='reverse',samples=P.map((p,i)=>{
+      const s=SIM_ROUTE?simulatedRenderStations.stationAtRow(i):LEN*i/Math.max(1,N-1);
+      return {x:p.x,y:p.y,z:p.z,tx:T[i].x*(rev?-1:1),tz:T[i].z*(rev?-1:1),
+        segmentId:canonical,segmentProgressMeters:rev?LEN-s:s};
+    }).sort((a,b)=>a.segmentProgressMeters-b.segmentProgressMeters);
+    sources=localPlacementContext&&placementIndex?api.localPlacementSources({...localPlacementContext,samples,nearest:placementIndex.nearest,segment:canonical}):{samples,anchors:[],blocks:[],forest:[],habitats:[]};
+    events=api.raceEvents({length,laps,climbs:warmupSelectedClimbs(),sprints:real?.sprints??[],finish:!loop||goalEnabled});
+  }
+  placementConfig={routeId,direction,variant,season,laps,version:window.VRIDE_VERSION||'dev',events,...sources,
+    speciesForSegment:id=>REGIONAL_WILDLIFE[!WORLD_ROUTE?(['france','sellaronda'].includes(real?.simulation?.region)?'alpine':real?.simulation?.region==='coast'?'coastal':'legacy-flat'):/^ventoux-/.test(id)?'alpine':worldWildlifeRegion(id)]??[]};
+  return placementConfig;
+}
+function updatePlacements(){
+  if(!window.icsaActivity&&!placementQa){placementRuntime?.update(null,0,0,0,0,null);return;}
+  if(!placementRuntime){
+    if(!placementLoading)placementLoading=Promise.all([import('./assets/landscape-objects/placement-runtime.mjs?v=1'),
+      import('./assets/landscape-objects/placement-context.mjs')]).then(([api,context])=>{
+      if(!WORLD_ROUTE){const rows=RIBBON_LOOP?[...P,P[0]]:P;
+        placementIndex=makeRoadIndex(rows.map((p,i)=>{const s=i===N?LEN:SIM_ROUTE?simulatedRenderStations.stationAtRow(Math.min(i,N-1)):LEN*i/Math.max(1,N-1);return {x:p.x,y:p.y,z:p.z,segmentId:'local',segmentProgressMeters:/reverse/.test(SIM_ROUTE_ID||'')?LEN-s:s};}));}
+      let storage=null;try{if(COURSE!=='custom'||SIM_ROUTE)storage=localStorage;}catch{}
+      const roadDistance=(x,z)=>{
+        const n=(WORLD_ROUTE?worldRoadIndex:placementIndex)?.nearest(x,z,40);
+        return Math.max(0,(n?.d??1e6)-(WORLD_ROUTE?roadHalfWidthForKind(n?.kind):roadHalfWidth));
+      };
+      const water=(x,z)=>!WORLD_ROUTE?!!(simulatedSea?.wet[Math.floor((z-Z0)/TC)*TW+Math.floor((x-X0)/TC)]): (coralWetLand(x,z)||z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||!!settlementCreek?.(x,z)||!!coastDryWaterMask?.(x,z)||scenicWildlifeWater.some(w=>((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<1.05&&meshH(x,z)<w.level+.2));
+      const apiAll={...api,...context};placementApi=apiAll;
+      placementRuntime=api.createPlacementRuntime({T:THREE,scene,exclude:[terrain,road,dome,rig],ground:meshH,
+        roadDistance,water,frameAt:placementFrame,getConfig:()=>placementRouteConfig(apiAll),storage});
+      if(placementQa)window.vridePlacementQA={audit:()=>placementRuntime.audit(),seek:(s)=>{
+        const len=WORLD_ROUTE?(selectedWorldItinerary()?.distanceMeters??Infinity):LEN;
+        if(!Number.isFinite(s)||s<0)return false;
+        st.s=LOOP_ROUTE&&!WORLD_ROUTE?s%len:s;st.dist=s;st.v=0;cameraViewIndex=0;return true;
+      }};
+    }).catch(e=>{console.warn('Placement runtime unavailable',e);placementLoading=null;});
+    return;
+  }
+  if(WORLD_ROUTE&&/^ventoux-(road|stage)-/.test(worldRouteRuntime?.getState().segmentId??'')){
+    placementRuntime.suspend();placementRouteConfig(placementApi);return;
+  }
+  placementRuntime.update(camera.position,WORLD_ROUTE?st.s:st.dist,settings.graphicsDetail,uTime.value,Math.min(2,(WIND_MPS[settings.windBeaufort]||0)/10),camera);
+}
+if(placementQa)landing.classList.add('hidden');
+addEventListener('pagehide',e=>{if(!e.persisted)placementRuntime?.dispose();});
 function tick() {
   // The landing page and route picker cover the scene. Rendering underneath
   // them can block input while the GPU compiles and uploads scene resources.
@@ -16503,11 +16591,14 @@ function tick() {
 
   if (first) reportBootProgress('first-render', 98, 'Rendering the ride scene');
   const renderStartedAt = performance.now();
+  updatePlacements();
   const humanPipeline=activeGraphicsProfile.composerEnabled&&composer?'composer':'screen';
   const summitHumanCount=mountainPassSeries?.update(pose.p,camera,uTime.value,humanPipeline)??0;
   franceSceneryLayer?.animate(uTime.value,st.s);
   const ride = window.icsaActivity;
-  roadsideLife.update({rideId:insideReef?null:ride?.id,position:WORLD_ROUTE||FRANCE_QA?st.s:st.dist,detail:settings.graphicsDetail,time:uTime.value,
+  roadsideLife.update({rideId:insideReef?null:ride?.id,position:WORLD_ROUTE||FRANCE_QA?st.s:st.dist,
+    sceneKey:(worldSelectedCircuit?.id||worldSelectedTrial?.id||SIM_ROUTE_ID||COURSE).replace(/reverse-|-reverse/g,''),
+    placementReady:placementRuntime?.ready()??false,loopLength:WORLD_ROUTE?(worldSelectedCircuit?.distanceMeters??0):LOOP_ROUTE?LEN:0,detail:settings.graphicsDetail,time:uTime.value,
     suppressWildlife:worldRouteRuntime?.getState()?.segmentId==='emerald-canopy',
     region:WORLD_ROUTE?(worldRouteRuntime.getState().segmentId==='fjord-frost'?'alpine':worldWildlifeRegion(worldRouteRuntime.getState().segmentId??'')):
       TRACK_ROUTE?'track':FRANCE_QA||GARDENA||TELEGRAPHE||['france','sellaronda'].includes(real?.simulation?.region)?'alpine':
@@ -16554,13 +16645,14 @@ function tick() {
   const gpuBefore=gpuAuditEnabled?{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,at:performance.now()}:null;
   // The setup screen needs a responsive preview. Enable the full shadow and
   // post-processing pipeline once the ride actually starts.
-  const riding=!!window.icsaActivity;
+  const riding=!!window.icsaActivity||placementQa;
   renderer.shadowMap.enabled=riding&&activeGraphicsProfile.shadowsEnabled;
   const ventouxRendered=riding&&ventouxWorldScene?.frame(worldRouteRuntime?.getState(),camera,playerBike,
     {sunDirection:sunDir,sunIntensity:sun.intensity,sunColor:sun.color,hemiIntensity:hemi.intensity,
       hemiSky:hemi.color,hemiGround:hemi.groundColor,night:lights.night,cloudiness:1+1.8*visualWx.dome,
       fogColor:scene.fog.color,fogDensity:scene.fog.density},
-    {bearing:WIND_BEARING[windState.direction]??0,speed:WIND_MPS[settings.windBeaufort]||0},worldRouteRuntimeGraph);
+    {bearing:WIND_BEARING[windState.direction]??0,speed:WIND_MPS[settings.windBeaufort]||0},worldRouteRuntimeGraph,
+    {config:placementConfig,frameAt:placementFrame,progress:st.s,detail:settings.graphicsDetail,time:uTime.value,wind:Math.min(2,(WIND_MPS[settings.windBeaufort]||0)/10)});
   if(!ventouxRendered)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);
   const gpuAudit=gpuBefore?{drawMs:performance.now()-gpuBefore.at,lodMs:gpuBefore.at-frameRenderAt,geometryDelta:renderer.info.memory.geometries-gpuBefore.geometries,textureDelta:renderer.info.memory.textures-gpuBefore.textures,programDelta:(renderer.info.programs?.length??0)-gpuBefore.programs,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}:undefined;
   if (CROIX && first && testTrainerEnabled) {

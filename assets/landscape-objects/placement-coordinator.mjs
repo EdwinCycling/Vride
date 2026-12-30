@@ -1,0 +1,109 @@
+import {ObjectIndex,stableHash,placementIdentity} from './placement-engine.mjs';
+import {createScenePlacementProbe} from './scene-placement-probe.mjs';
+import {planRacePlacement} from './race-placement-planner.mjs';
+import {VillagePlacement} from './village-placement.mjs';
+import {RouteLifePlacement} from './route-life-placement.mjs';
+import {sourceSampler,physicalSight,villageCandidates,lifeCandidates} from './placement-context.mjs';
+import {planPlacedWildlife} from './placement-wildlife.mjs';
+
+const SCHEMA='placement-v1';
+function reserveBlocks(index,blocks) {
+  for(const b of blocks||[]){
+    const width=b.width??b.w??(b.radius?2*b.radius:0),depth=b.depth??b.d??(b.radius?2*b.radius:0);
+    if([b.x,b.z,width,depth,b.yaw??0].every(Number.isFinite)&&width>0&&depth>0)
+      index.reserve({x:b.x,z:b.z,width,depth,yaw:b.yaw??0,kind:'existing'});
+  }
+}
+function eventGroups(events,frameAt) {
+  const groups=new Map();
+  for(const e of events){
+    const f=frameAt(e.station);if(!f)continue;
+    const key=[e.kind,e.id,Math.round(f.x*2),Math.round(f.z*2)].join(':');
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(e);
+  }
+  return [...groups.values()];
+}
+export function createPlacementPlan({routeId,direction='forward',variant='',version='',scene,T,exclude=[],
+  frameAt,events=[],samples=[],anchors=[],forest=[],habitats=[],land=[],speciesForSegment,blocks=[],ground,roadDistance,water=()=>false,
+  season='summer',storage=null,protectedAt=()=>false}) {
+  const sourceAt=sourceSampler(samples);
+  const village=villageCandidates(anchors,sourceAt);
+  const life=lifeCandidates({forest,anchors,land,sourceAt,season});
+  const groups=eventGroups(events,frameAt),areas=[...village,...life,...habitats.filter(p=>p.range==='tall'&&stableHash(`${p.edge}:${Math.round(p.station)}:${Math.round(p.x)}`)%19===0)];
+  for(const [e] of groups){
+    const stations=[e.station,...[5000,3000,2000,1000,500,300,200,100].map(d=>e.station-d)];
+    for(let d=5;d<=150;d+=2.5)stations.push(e.station-d);
+    for(const s of stations)if(s>0){const f=frameAt(s);if(f)areas.push({...f,radius:22});}
+  }
+  const signature=stableHash(JSON.stringify([SCHEMA,version,routeId,direction,variant,season,events,
+    anchors.map(a=>[a.segment,a.station,a.x,a.z,a.place]),land,forest.length,habitats.length,blocks.length])).toString(16);
+  const key=[SCHEMA,version,routeId,direction,variant,season].join('|');
+  try{
+    const cached=JSON.parse(storage?.getItem(key)||'null');
+    if(cached?.signature===signature&&Array.isArray(cached.items)&&Array.isArray(cached.decisions))
+      return {...cached,cacheHit:true};
+  }catch{}
+  const index=new ObjectIndex();
+  reserveBlocks(index,blocks);
+  const sceneProbe=scene&&T?createScenePlacementProbe(T,scene,{areas,exclude}):null;
+  const env={index,ground,roadDistance,water,walkMargin:.15,
+    obstacleAt:(x,z,lo,hi,ignore)=>protectedAt(x,z,ignore)||(sceneProbe?sceneProbe(x,z,lo,hi,ignore):false)};
+  // Physical scenery is planned in canonical source order before event dressing.
+  const walkingEnv={...env,walkMargin:1.5};
+  const v=new VillagePlacement(walkingEnv).plan(village);
+  const l=new RouteLifePlacement(walkingEnv).plan(life);
+  const race=planRacePlacement({routeId,events:groups.map(g=>g[0]),frameAt,env});
+  for(const item of race.items){
+    const group=groups.find(g=>g[0].kind===item.event&&g[0].station===item.goalStation);
+    if(group?.length>1)item.passStations=group.map(e=>item.station+e.station-group[0].station);
+  }
+  const photographers=lifeCandidates({race:race.items,sourceAt,season});
+  const p=new RouteLifePlacement(env).plan(photographers);
+  const wildlife=planPlacedWildlife(habitats,sourceAt,walkingEnv,speciesForSegment);
+  const result={signature,items:[...v.items,...l.items,...race.items,...p.items,...wildlife.items].map(i=>({...i,...placementIdentity(i)})),
+    decisions:[...v.decisions,...l.decisions,...race.decisions,...p.decisions,...wildlife.decisions]};
+  try{
+    if(storage){
+      storage.setItem(key,JSON.stringify(result));
+      const keys=Array.from({length:storage.length},(_,i)=>storage.key(i)).filter(k=>k?.startsWith(SCHEMA+'|'));
+      for(const old of keys.slice(0,Math.max(0,keys.length-8)))if(old!==key)storage.removeItem(old);
+    }
+  }catch{}
+  return result;
+}
+export function settlementPlacementSources(sites,leuven,nearest) {
+  const anchors=[],blocks=[];
+  function addAnchor(p,place,width,depth,id,station){
+    if(![p.x,p.z,p.yaw,width,depth,station].every(Number.isFinite)||!id)return;
+    anchors.push({x:p.x,z:p.z,yaw:p.yaw,width,depth,segment:id,station,place,confirmed:true});
+  }
+  for(const site of sites||[]){
+    for(const o of site.objects){
+      blocks.push({x:o.x,z:o.z,yaw:o.yaw,w:o.w,d:o.d});
+      if(o.kind==='square')addAnchor(o,'square',o.w,o.d,site.id,site.station);
+    }
+    for(const path of site.yard?.paths||[])for(let i=1;i<path.sections.length;i++){
+      const a=path.sections[i-1][1],b=path.sections[i][1],dx=b.x-a.x,dz=b.z-a.z;
+      blocks.push({x:(a.x+b.x)/2,z:(a.z+b.z)/2,yaw:Math.atan2(dx,dz),width:path.width+.2,depth:Math.hypot(dx,dz)+.2});
+    }
+    for(const p of [...(site.yard?.plants||[]),...(site.yard?.fences||[])])
+      blocks.push({x:p.x,z:p.z,yaw:p.yaw??0,width:.7,depth:.7});
+  }
+  for(const p of [...(leuven?.squares||[]),...(leuven?.villageNodes||[]).filter(p=>p.kind==='plaza')]){
+    const nr=nearest(p.x,p.z,60);
+    if(nr)addAnchor(p,'square',p.width??4,p.depth??3.8,nr.segmentId,nr.segmentProgressMeters);
+  }
+  for(const p of leuven?.buildings||[])if(Number.isFinite(p.width)&&Number.isFinite(p.depth))
+    blocks.push({x:p.x,z:p.z,yaw:p.yaw??0,width:p.width,depth:p.depth});
+  return {anchors,blocks};
+}
+export function forestPlacementSources(placements,samples,nearest) {
+  const out=[];
+  for(const p of placements||[]){
+    if(p.biome!=='forest'||p.range!=='tall')continue;
+    const n=nearest(p.x,p.z,40);if(!n||samples[n.i]?.segmentId!==p.edge)continue;
+    out.push({...p,station:n.segmentProgressMeters});
+  }
+  return out;
+}

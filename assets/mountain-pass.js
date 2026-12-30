@@ -1,4 +1,4 @@
-import {loadSpectators,fansReady,makeSpectator} from './spectator-studio.mjs?v=1';
+import {loadSpectators,fansReady,makeSpectator} from './spectator-studio.mjs?v=2';
 import {planPassFurniture,layoutFrame,standalonePassGraph,vergeClearance} from './mountain-pass-plan.js';
 import {createPassWorkshop} from './mountain-pass-art.js';
 import {humanLodPolicy,selectNearbyHumans} from './roadside-human-lod.mjs?v=3';

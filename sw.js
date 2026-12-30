@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v516';
+const CACHE = 'icsa-shell-v517';
 const SHELL = [
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
   '/assets/world-map-graph.js?v=61', '/assets/world-circuits.js?v=64', '/assets/world-time-trials.js?v=37',
@@ -73,7 +73,7 @@ const SHELL = [
   '/assets/scenic-foreground.mjs?v=3',
   '/assets/flora-trees.bin', '/assets/flora-understory.bin?v=1',
   '/assets/scenic-landforms.mjs?v=8',
-  '/assets/spectator-studio.mjs?v=1',
+  '/assets/spectator-studio.mjs?v=2',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
   '/assets/simulated-france-glandon-fillets.mjs?v=6', '/assets/simulated-france-other-fillets.mjs?v=1', '/assets/marmotte-huez-shoulder-scope.mjs?v=1',
   '/assets/simulated-france-worldcover-material.mjs?v=1',
@@ -238,7 +238,7 @@ const SHELL = [
   '/assets/world-route-geometry.js?v=34', '/assets/snowridge-east-crown.mjs?v=3', '/assets/snowridge-compact-foundation.mjs?v=2', '/assets/snowridge-east-profile-taper.mjs?v=3', '/assets/snowridge-east-crown-terrain-witness.mjs?v=1',
   '/assets/world-authored-bend-rounding.mjs?v=1',
   '/assets/world-roadbed.js?v=4',
-  '/assets/world-roadbed.js?v=5', '/assets/world-roadbed.js?v=6',
+  '/assets/world-roadbed.js?v=5', '/assets/world-roadbed.js?v=6', '/assets/world-roadbed.js?v=7',
   '/assets/native-valley-terrain.mjs?v=3',
   '/assets/native-grass-atlas-albedo.mjs?v=1',
   '/assets/natural-meadow-shading.mjs?v=1',
@@ -623,8 +623,8 @@ const SHELL = [
   '/assets/jungle-fauna.mjs?v=2', '/assets/expedition-forest.mjs?v=2', '/assets/expedition-routes.mjs?v=12', '/assets/expedition-junction-trajectory.mjs?v=5', '/assets/bay-hill-return-trajectory.mjs?v=2', '/assets/hill-gate-roundabout.mjs?v=1','/assets/hill-gate-graph-provider.mjs?v=1','/assets/hill-gate-ground.mjs?v=1','/assets/hill-gate-wayfinding.mjs?v=1','/assets/hill-gate-scenery.mjs?v=2','/assets/hill-gate-climb-group.mjs?v=1', '/assets/track-alpine-trajectory.mjs?v=1', '/assets/leuven-flanders-trajectory.mjs?v=1', '/assets/greenfell-summit-trajectory.mjs?v=2', '/assets/pine-hill-gate-trajectory.mjs?v=1', '/assets/stelvio-gate-trajectory.mjs?v=1', '/assets/valley-junction-trajectory.mjs?v=1', '/assets/pienza-fan-support.mjs?v=11', '/assets/pine-meadow-verge.mjs?v=1', '/firebase/companion-desktop.js?v=2', '/firebase/companion-route-choices.mjs', '/assets/expedition-scene.mjs?v=10', '/assets/coral-berm.mjs?v=1',
   '/assets/reef-scene.mjs?v=4', '/assets/jungle-scene.mjs?v=5', '/assets/fjord-scene.mjs?v=7',
   '/assets/route-climate.mjs?v=4', '/assets/snow-cover.mjs?v=2', '/assets/alpine-natural-visibility.mjs?v=1',
-  '/assets/feed-edge.mjs?v=4', '/assets/wildlife-studio.mjs?v=1',
-  '/assets/ride-roadside-life.js?v=22', '/assets/ride-roadside-models.js?v=9',
+  '/assets/feed-edge.mjs?v=4', '/assets/wildlife-studio.mjs?v=2',
+  '/assets/ride-roadside-life.js?v=24', '/assets/ride-roadside-models.js?v=9',
   '/assets/ride-roadside-life.js?v=15', '/assets/sheep-visual-kit.mjs?v=2',
   '/assets/roadside-human-lod.mjs?v=3',
   '/assets/sheep-visual-kit.mjs?v=1',
@@ -841,7 +841,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=20', '/assets/route-catalogue-worker.mjs?v=13', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=33'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=20', '/assets/route-catalogue-worker.mjs?v=13', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=33'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));

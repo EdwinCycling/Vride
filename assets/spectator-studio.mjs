@@ -10,7 +10,7 @@ export function spectatorIndex(seed){
 export function spectatorProfile(index){
   const variant=index%8,child=variant===3||variant===7;
   const height=child?1.13+(index*7%35)/100:1.55+(index*17%39)/100;
-  const build=child?.92+.035*(index%5):.88+.045*(index*3%8);
+  const build=child?.92+.035*(index%5):.88+.045*((index*3+Math.floor(index/8)*5)%8);
   return {index,variant,child,height,build};
 }
 export function loadSpectators(){
@@ -33,7 +33,7 @@ export function loadSpectators(){
 export function fansReady(){return ready;}
 
 function placard(T,cloth,dutch,index){
-  const text=dutch?(cloth?'HUP HOLLAND':'KOM OP!'):cloth?(index%3?'ALLEZ !':'VAMOS!'):(index%3?'GO!':'FORZA!');
+  const text=dutch?(cloth?'HUP HOLLAND':'KOM OP!'):cloth?['ALLEZ !','VAMOS!','DAI DAI!','KOM OP!','BRAVO!'][Math.floor(index/8)]:['GO!','HUP!','VAI!','FORZA!','GO GO!'][Math.floor(index/8)];
   if(decorations.has(text))return decorations.get(text).clone();
   const canvas=document.createElement('canvas');
   canvas.width=768;canvas.height=cloth?220:350;
@@ -46,7 +46,7 @@ function placard(T,cloth,dutch,index){
   ctx.font='italic 900 '+(cloth?151:244)+'px Arial';
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText(text,384,h*.535,685);
-  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
   const g=new T.PlaneGeometry(cloth?.81:.66,cloth?.225:.30,32,4);
   const a=g.attributes.position;
   if(cloth)for(let k=0;k<a.count;k++){
@@ -67,24 +67,42 @@ function outfit(T,material,p,dutch){
   if(!finishes.has(key)){
     const m=material.clone();
     const color=new T.Color([0xffffff,0x469ba8,0xb54451,0x425584,0xcfa445,0xf66b13][tone]);
+    m.roughness=.91;
+    if(m.map)m.map.anisotropy=4;
     if(tone){
       m.customProgramCacheKey=()=> 'spectator-top-'+p.variant;
       m.onBeforeCompile=shader=>{
         shader.uniforms.fabricColor={value:color};
+        shader.uniforms.fabricStyle={value:tone};
         shader.vertexShader='varying vec3 fanPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfanPoint=position;');
         const base=[.97,.81,.82,.68,.92,.89,.87,.665][p.variant];
         const upper=[1.43,1.42,1.4,1.14,1.47,1.46,1.45,1.13][p.variant];
-        shader.fragmentShader='varying vec3 fanPoint; uniform vec3 fabricColor;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+        shader.fragmentShader='varying vec3 fanPoint; uniform vec3 fabricColor; uniform float fabricStyle;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
           #include <map_fragment>
           float zone=smoothstep(${base},${base+.07},fanPoint.y)*(1.-smoothstep(${upper},${upper+.07},fanPoint.y));
           float mask=zone*(1.-smoothstep(.19,.28,abs(fanPoint.x)));
           float shade=dot(diffuseColor.rgb,vec3(.299,.587,.114));
-          diffuseColor.rgb=mix(diffuseColor.rgb,(shade+.028)*fabricColor*1.65,.83*mask);`);
+          vec3 dye=(shade+.028)*fabricColor*1.65;
+          float y=(fanPoint.y-${base})/(${upper}-${base});
+          float stripe=1.-smoothstep(.032,.044,abs(y-.63));
+          float edge=1.-smoothstep(.008,.015,abs(abs(y-.63)-.066));
+          if(fabricStyle==2. || fabricStyle==5.)dye=mix(dye,vec3(shade+.14),.84*stripe+.62*edge);
+          if(fabricStyle==3.)dye*=1.-.52*smoothstep(.57,.60,y+fanPoint.x*.7);
+          float detail=1.-smoothstep(.001,.006,fwidth(fanPoint.y));
+          dye*=1.+.055*detail*sin(fanPoint.x*810.)*sin(fanPoint.y*960.);
+          diffuseColor.rgb=mix(diffuseColor.rgb,dye,.83*mask);`);
       };
     }
     finishes.set(key,m);
   }
   return finishes.get(key);
+}
+
+// Preserve the mesh identity but vary the timing even when two people share a profile.
+export function supporterMotion(seed){
+  let h=0;
+  for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),2654435761)>>>0;
+  return {offset:(h>>>8)/16777216*21,rate:.86+(h&255)/800};
 }
 
 export function makeSpectator(T,seed,dutch=false){
@@ -122,10 +140,13 @@ export function makeSpectator(T,seed,dutch=false){
     board.position.set(0,info.grip-.116,.408);
     body.add(board);
   }
+  const motion=supporterMotion(seed);
   return {body,animate(time,near=0){
     const speed=info.gesture==='wave'?5.4:info.gesture==='cheer'?4.2:1.9;
-    const phase=time*(speed+.08*(p.index%6))+p.index;
-    const weight=.5+.49*Math.sin(phase)*(.58+.42*near);
+    const t=time*motion.rate+motion.offset;
+    const phase=t*speed+.34*Math.sin(t*.92);
+    const rest=info.gesture==='watch'?.52:.32+.68*T.MathUtils.smoothstep(Math.sin(t*.84),-.85,.3);
+    const weight=.5+.49*Math.sin(phase)*rest*(.58+.42*Math.min(1,Math.max(0,near)));
     for(const o of morphs)o.morphTargetInfluences[0]=weight;
   }};
 }

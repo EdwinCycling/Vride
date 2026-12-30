@@ -1,6 +1,6 @@
 import {SIMULATED_HUEZ_SOURCE as source} from './simulated-huez-source.mjs?v=1';
 import {mountHuezChurch} from './beta-route-packages/france/scene/huez-church.mjs';
-import {loadSpectators,fansReady,makeSpectator} from './spectator-studio.mjs?v=1';
+import {loadSpectators,fansReady,makeSpectator} from './spectator-studio.mjs?v=2';
 import {mountDutchBendCrowd} from './beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2';
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);

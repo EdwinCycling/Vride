@@ -21,7 +21,7 @@ export function createVentouxWorldScene({renderer,offset,base}){
     }).catch(error=>{failed=true;console.error('Mont Ventoux 3D:',error);});
   }
   return {
-    frame(state,camera,bike,lighting,wind,graph){
+    frame(state,camera,bike,lighting,wind,graph,placement=null){
       if(!state?.segmentId?.startsWith('ventoux-road-')&&!state?.segmentId?.startsWith('ventoux-stage-')){
         if(active){scene?.suspend();active=false;primed=false;}
         if(state?.segmentId==='ventoux-world-approach'){
@@ -42,7 +42,7 @@ export function createVentouxWorldScene({renderer,offset,base}){
       scene.setWind(wind?.bearing??0,wind?.speed??0);
       scene.seek(route,reverse?edge.lengthMeters-distance:distance);
       if(!scene.ready())return false;
-      scene.renderExternal(camera,bike,offset,lighting);return true;
+      scene.renderExternal(camera,bike,offset,lighting,placement);return true;
     },
     status(){return failed?'error':scene?'ready':loading?'loading':'idle';}
   };

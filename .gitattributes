@@ -111,3 +111,6 @@ assets/d1091-corridor-review-source.json -text whitespace=-trailing-space,-cr-at
 assets/d1091-stage2-terrain-source.json -text whitespace=-trailing-space,-cr-at-eol
 assets/d1091-forest-source.json -text whitespace=-trailing-space,-cr-at-eol
 assets/simulated-routes/d1091-metadata.json -text whitespace=-trailing-space,-cr-at-eol
+
+# The Ventoux manifest verifies exact file bytes on every platform.
+assets/ventoux-runtime/** -text whitespace=-trailing-space,-cr-at-eol

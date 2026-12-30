@@ -1,0 +1,2217 @@
+[
+  {
+    "name": "tt-stelvio-pass",
+    "routeId": "tt-stelvio-pass",
+    "direction": "forward",
+    "laps": 1,
+    "context": "route profile with projected test terrain",
+    "focusStation": 13920,
+    "objects": [
+      {
+        "kind": "inflatable",
+        "station": 13920,
+        "objectId": "tt-stelvio-pass:inflatable:72598:-46169",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2569066858
+      },
+      {
+        "kind": "distanceBoard",
+        "station": 13820,
+        "objectId": "tt-stelvio-pass:distanceBoard:72308:-45269",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1957690370,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 13820,
+        "objectId": "tt-stelvio-pass:feather:72334:-45262",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2992323752,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13820,
+        "objectId": "tt-stelvio-pass:barrier:72215:-45296",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 3642910041,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 13820,
+        "objectId": "tt-stelvio-pass:feather:72192:-45303",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2652655232,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13822.5,
+        "objectId": "tt-stelvio-pass:barrier:72318:-45291",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 3276862668,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13825,
+        "objectId": "tt-stelvio-pass:barrier:72230:-45345",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2410563673,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13827.5,
+        "objectId": "tt-stelvio-pass:barrier:72332:-45335",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 855617213,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13830,
+        "objectId": "tt-stelvio-pass:barrier:72247:-45393",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1087025656,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13832.5,
+        "objectId": "tt-stelvio-pass:barrier:72349:-45380",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2644252951,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 13832.5,
+        "objectId": "tt-stelvio-pass:feather:72371:-45371",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2875743590,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 13832.5,
+        "objectId": "tt-stelvio-pass:feather:72234:-45426",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1029202435,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13835,
+        "objectId": "tt-stelvio-pass:barrier:72266:-45440",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 3110578170,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13837.5,
+        "objectId": "tt-stelvio-pass:barrier:72367:-45423",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1002072761,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13840,
+        "objectId": "tt-stelvio-pass:barrier:72286:-45487",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1093249169,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13842.5,
+        "objectId": "tt-stelvio-pass:barrier:72387:-45466",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 73674960,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 13845,
+        "objectId": "tt-stelvio-pass:feather:72419:-45477",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 5659580,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13845,
+        "objectId": "tt-stelvio-pass:barrier:72308:-45532",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1946096565,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 13845,
+        "objectId": "tt-stelvio-pass:feather:72286:-45543",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 3459536834,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13847.5,
+        "objectId": "tt-stelvio-pass:barrier:72408:-45509",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2668068380,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13850,
+        "objectId": "tt-stelvio-pass:barrier:72331:-45577",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1500984730,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13852.5,
+        "objectId": "tt-stelvio-pass:barrier:72430:-45552",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2017052501,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13855,
+        "objectId": "tt-stelvio-pass:barrier:72354:-45621",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1574737155,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13857.5,
+        "objectId": "tt-stelvio-pass:barrier:72454:-45593",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1258577428,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 13857.5,
+        "objectId": "tt-stelvio-pass:feather:72475:-45582",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2875151813,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 13857.5,
+        "objectId": "tt-stelvio-pass:feather:72346:-45655",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 490648101,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13860,
+        "objectId": "tt-stelvio-pass:barrier:72379:-45665",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1451300232,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13862.5,
+        "objectId": "tt-stelvio-pass:barrier:72478:-45635",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2301328679,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13865,
+        "objectId": "tt-stelvio-pass:barrier:72405:-45708",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 4020347916,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13867.5,
+        "objectId": "tt-stelvio-pass:barrier:72503:-45675",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 3076853224,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 13870,
+        "objectId": "tt-stelvio-pass:feather:72536:-45683",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1702850533,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13870,
+        "objectId": "tt-stelvio-pass:barrier:72432:-45750",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1736939727,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 13870,
+        "objectId": "tt-stelvio-pass:feather:72412:-45763",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 475896059,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13872.5,
+        "objectId": "tt-stelvio-pass:barrier:72529:-45716",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 4246105832,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13875,
+        "objectId": "tt-stelvio-pass:barrier:72459:-45791",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 4143541181,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13877.5,
+        "objectId": "tt-stelvio-pass:barrier:72556:-45756",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1208107002,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13880,
+        "objectId": "tt-stelvio-pass:barrier:72486:-45832",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 3458443039,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13882.5,
+        "objectId": "tt-stelvio-pass:barrier:72584:-45799",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 4061080522,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 13882.5,
+        "objectId": "tt-stelvio-pass:feather:72604:-45786",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1796780517,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 13882.5,
+        "objectId": "tt-stelvio-pass:feather:72478:-45864",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2997977995,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13885,
+        "objectId": "tt-stelvio-pass:barrier:72511:-45872",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 3906556702,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13887.5,
+        "objectId": "tt-stelvio-pass:barrier:72610:-45842",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2518726603,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13890,
+        "objectId": "tt-stelvio-pass:barrier:72534:-45912",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 593461076,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13892.5,
+        "objectId": "tt-stelvio-pass:barrier:72635:-45890",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 3406543775,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 13895,
+        "objectId": "tt-stelvio-pass:feather:72667:-45905",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 4289644851,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13895,
+        "objectId": "tt-stelvio-pass:barrier:72553:-45952",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 186555073,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 13895,
+        "objectId": "tt-stelvio-pass:feather:72531:-45961",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1217500863,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13897.5,
+        "objectId": "tt-stelvio-pass:barrier:72655:-45939",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 797283827,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13900,
+        "objectId": "tt-stelvio-pass:barrier:72664:-45965",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 3333282186,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13900,
+        "objectId": "tt-stelvio-pass:barrier:72568:-45993",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 522398952,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13902.5,
+        "objectId": "tt-stelvio-pass:barrier:72670:-45993",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 4173827304,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13905,
+        "objectId": "tt-stelvio-pass:barrier:72675:-46022",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 242750745,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13905,
+        "objectId": "tt-stelvio-pass:barrier:72575:-46033",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 2216609392,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 13907.5,
+        "objectId": "tt-stelvio-pass:barrier:72677:-46049",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 4033876052,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 13907.5,
+        "objectId": "tt-stelvio-pass:feather:72701:-46048",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 4134188953,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13910,
+        "objectId": "tt-stelvio-pass:barrier:72677:-46078",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 1869121916,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13912.5,
+        "objectId": "tt-stelvio-pass:barrier:72674:-46108",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 3510977271,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 13915,
+        "objectId": "tt-stelvio-pass:barrier:72665:-46142",
+        "finishId": "tt-stelvio-pass:finish",
+        "animationSeed": 373225003,
+        "side": 1
+      }
+    ],
+    "rejected": {
+      "terrain relief": 11,
+      "reserved": 52,
+      "road or walking clearance": 2,
+      "geometry or spacing": 2
+    }
+  },
+  {
+    "name": "track-one",
+    "routeId": "track-one",
+    "direction": "forward",
+    "laps": 2,
+    "context": "route profile with projected test terrain",
+    "focusStation": 2000,
+    "objects": [
+      {
+        "kind": "inflatable",
+        "station": 2000,
+        "objectId": "track-one:inflatable:47520:-10560",
+        "finishId": "track-one:finish",
+        "animationSeed": 2449021062
+      },
+      {
+        "kind": "distanceBoard",
+        "station": 1900,
+        "objectId": "track-one:distanceBoard:47191:-9589",
+        "finishId": "track-one:finish",
+        "animationSeed": 3372874226,
+        "side": 1
+      },
+      {
+        "kind": "briefing",
+        "station": 1965,
+        "objectId": "track-one:briefing:47515:-10189",
+        "finishId": "track-one:finish",
+        "animationSeed": 2901070591,
+        "side": 1
+      },
+      {
+        "kind": "grandstand",
+        "station": 1978,
+        "objectId": "track-one:grandstand:47571:-10319",
+        "finishId": "track-one:finish",
+        "animationSeed": 2740417460,
+        "side": 1
+      },
+      {
+        "kind": "grandstand",
+        "station": 1930,
+        "objectId": "track-one:grandstand:47388:-9840",
+        "finishId": "track-one:finish",
+        "animationSeed": 2064274711,
+        "side": 1
+      },
+      {
+        "kind": "grandstand",
+        "station": 1978,
+        "objectId": "track-one:grandstand:47417:-10353",
+        "finishId": "track-one:finish",
+        "animationSeed": 3420376671,
+        "side": -1
+      },
+      {
+        "kind": "grandstand",
+        "station": 1962,
+        "objectId": "track-one:grandstand:47375:-10203",
+        "finishId": "track-one:finish",
+        "animationSeed": 1798550438,
+        "side": -1
+      },
+      {
+        "kind": "grandstand",
+        "station": 1930,
+        "objectId": "track-one:grandstand:47248:-9914",
+        "finishId": "track-one:finish",
+        "animationSeed": 3517998930,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 1900,
+        "objectId": "track-one:feather:47213:-9573",
+        "finishId": "track-one:finish",
+        "animationSeed": 2982534566,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1900,
+        "objectId": "track-one:barrier:47113:-9647",
+        "finishId": "track-one:finish",
+        "animationSeed": 312636401,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 1900,
+        "objectId": "track-one:feather:47094:-9661",
+        "finishId": "track-one:finish",
+        "animationSeed": 1531635167,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1902.5,
+        "objectId": "track-one:barrier:47209:-9608",
+        "finishId": "track-one:finish",
+        "animationSeed": 3277708110,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1905,
+        "objectId": "track-one:barrier:47142:-9687",
+        "finishId": "track-one:finish",
+        "animationSeed": 1762187667,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1907.5,
+        "objectId": "track-one:barrier:47239:-9652",
+        "finishId": "track-one:finish",
+        "animationSeed": 4205217450,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1910,
+        "objectId": "track-one:barrier:47171:-9729",
+        "finishId": "track-one:finish",
+        "animationSeed": 3003688842,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1912.5,
+        "objectId": "track-one:barrier:47268:-9695",
+        "finishId": "track-one:finish",
+        "animationSeed": 506466033,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 1912.5,
+        "objectId": "track-one:feather:47289:-9682",
+        "finishId": "track-one:finish",
+        "animationSeed": 2916861632,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 1912.5,
+        "objectId": "track-one:feather:47165:-9763",
+        "finishId": "track-one:finish",
+        "animationSeed": 3363875005,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1915,
+        "objectId": "track-one:barrier:47198:-9771",
+        "finishId": "track-one:finish",
+        "animationSeed": 3319943834,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1917.5,
+        "objectId": "track-one:barrier:47297:-9740",
+        "finishId": "track-one:finish",
+        "animationSeed": 4253604994,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1920,
+        "objectId": "track-one:barrier:47224:-9814",
+        "finishId": "track-one:finish",
+        "animationSeed": 2134858576,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1922.5,
+        "objectId": "track-one:barrier:47324:-9785",
+        "finishId": "track-one:finish",
+        "animationSeed": 725141296,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 1925,
+        "objectId": "track-one:feather:47357:-9796",
+        "finishId": "track-one:finish",
+        "animationSeed": 1576583322,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 1925,
+        "objectId": "track-one:feather:47229:-9869",
+        "finishId": "track-one:finish",
+        "animationSeed": 1315536467,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1937.5,
+        "objectId": "track-one:barrier:47398:-9923",
+        "finishId": "track-one:finish",
+        "animationSeed": 938889605,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 1937.5,
+        "objectId": "track-one:feather:47420:-9913",
+        "finishId": "track-one:finish",
+        "animationSeed": 4074382800,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1937.5,
+        "objectId": "track-one:barrier:47308:-9968",
+        "finishId": "track-one:finish",
+        "animationSeed": 3890936089,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 1937.5,
+        "objectId": "track-one:feather:47287:-9978",
+        "finishId": "track-one:finish",
+        "animationSeed": 1857673658,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1942.5,
+        "objectId": "track-one:barrier:47421:-9971",
+        "finishId": "track-one:finish",
+        "animationSeed": 1554346727,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1942.5,
+        "objectId": "track-one:barrier:47330:-10013",
+        "finishId": "track-one:finish",
+        "animationSeed": 2397634853,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1947.5,
+        "objectId": "track-one:barrier:47442:-10019",
+        "finishId": "track-one:finish",
+        "animationSeed": 2278771471,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1947.5,
+        "objectId": "track-one:barrier:47350:-10059",
+        "finishId": "track-one:finish",
+        "animationSeed": 3535804517,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 1950,
+        "objectId": "track-one:feather:47474:-10034",
+        "finishId": "track-one:finish",
+        "animationSeed": 772976909,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 1950,
+        "objectId": "track-one:feather:47338:-10091",
+        "finishId": "track-one:finish",
+        "animationSeed": 3758705919,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1952.5,
+        "objectId": "track-one:barrier:47462:-10068",
+        "finishId": "track-one:finish",
+        "animationSeed": 4228935629,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1952.5,
+        "objectId": "track-one:barrier:47369:-10105",
+        "finishId": "track-one:finish",
+        "animationSeed": 4290118671,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1957.5,
+        "objectId": "track-one:barrier:47481:-10117",
+        "finishId": "track-one:finish",
+        "animationSeed": 3482096477,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 1962.5,
+        "objectId": "track-one:feather:47521:-10159",
+        "finishId": "track-one:finish",
+        "animationSeed": 3515595372,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1970,
+        "objectId": "track-one:barrier:47522:-10243",
+        "finishId": "track-one:finish",
+        "animationSeed": 1687385353,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1970,
+        "objectId": "track-one:barrier:47426:-10270",
+        "finishId": "track-one:finish",
+        "animationSeed": 2471837662,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1985,
+        "objectId": "track-one:barrier:47556:-10399",
+        "finishId": "track-one:finish",
+        "animationSeed": 751290052,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1985,
+        "objectId": "track-one:barrier:47458:-10414",
+        "finishId": "track-one:finish",
+        "animationSeed": 282091645,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 1987.5,
+        "objectId": "track-one:feather:47584:-10422",
+        "finishId": "track-one:finish",
+        "animationSeed": 2461200690,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 1987.5,
+        "objectId": "track-one:feather:47437:-10442",
+        "finishId": "track-one:finish",
+        "animationSeed": 2659987467,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1990,
+        "objectId": "track-one:barrier:47564:-10452",
+        "finishId": "track-one:finish",
+        "animationSeed": 2190456263,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1990,
+        "objectId": "track-one:barrier:47464:-10463",
+        "finishId": "track-one:finish",
+        "animationSeed": 238344966,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 1995,
+        "objectId": "track-one:barrier:47568:-10506",
+        "finishId": "track-one:finish",
+        "animationSeed": 1849949833,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 1995,
+        "objectId": "track-one:barrier:47469:-10512",
+        "finishId": "track-one:finish",
+        "animationSeed": 2057191020,
+        "side": -1
+      }
+    ],
+    "rejected": {
+      "reserved": 74,
+      "geometry or spacing": 1
+    }
+  },
+  {
+    "name": "greenfell-alpine-valley",
+    "routeId": "greenfell-alpine-valley",
+    "direction": "forward",
+    "laps": 2,
+    "context": "route profile with projected test terrain",
+    "focusStation": 64043.8520275597,
+    "objects": [
+      {
+        "kind": "distanceBoard",
+        "station": 63943.8520275597,
+        "objectId": "greenfell-alpine-valley:distanceBoard:8841:1446",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 4068783104,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 63943.8520275597,
+        "objectId": "greenfell-alpine-valley:feather:8830:1421",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 310839633,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63943.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8883:1533",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 4275956651,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 63943.8520275597,
+        "objectId": "greenfell-alpine-valley:feather:8894:1555",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 750326815,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63946.3520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8816:1455",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1266895102,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63948.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8835:1556",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 21438601,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63951.3520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8768:1478",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 349895927,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63953.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8788:1579",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 3125608649,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63956.3520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8720:1501",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 987260796,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 63956.3520275597,
+        "objectId": "greenfell-alpine-valley:feather:8709:1479",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 804892087,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 63956.3520275597,
+        "objectId": "greenfell-alpine-valley:feather:8774:1613",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2192316817,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63958.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8740:1603",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 378329821,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63961.3520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8672:1525",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2220517298,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63963.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8647:1537",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2185256569,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63963.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8693:1626",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2286139973,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63968.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8600:1562",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 907803288,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 63968.8520275597,
+        "objectId": "greenfell-alpine-valley:feather:8589:1541",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1935766373,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63968.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8646:1651",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 3617660041,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 63968.8520275597,
+        "objectId": "greenfell-alpine-valley:feather:8658:1672",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1731112451,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63973.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8553:1586",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2006557781,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63973.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8599:1675",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 279035440,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63978.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8506:1610",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 3816485829,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63978.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8551:1699",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 4262427578,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 63981.3520275597,
+        "objectId": "greenfell-alpine-valley:feather:8472:1600",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1326023240,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 63981.3520275597,
+        "objectId": "greenfell-alpine-valley:feather:8537:1733",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2687220089,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63983.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8459:1633",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2094269711,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63983.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8502:1723",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2326228144,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63988.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8412:1655",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1810552692,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63988.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8453:1746",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2244888094,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63993.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8364:1676",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1330676599,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 63993.8520275597,
+        "objectId": "greenfell-alpine-valley:feather:8354:1654",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1821727122,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63993.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8404:1768",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 795121898,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 63993.8520275597,
+        "objectId": "greenfell-alpine-valley:feather:8414:1790",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2603890290,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63998.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8315:1697",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1701091686,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63998.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8355:1789",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 3788125258,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64003.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8266:1718",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1864962407,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64003.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8306:1810",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1424031601,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64006.3520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8241:1730",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2830490272,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 64006.3520275597,
+        "objectId": "greenfell-alpine-valley:feather:8231:1708",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1265522202,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 64006.3520275597,
+        "objectId": "greenfell-alpine-valley:feather:8293:1842",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 377071309,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64008.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8216:1741",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1141356628,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64008.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8260:1831",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 3560454565,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64011.3520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8191:1754",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2527266022,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64013.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8167:1767",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1778588747,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64013.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8214:1855",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 62937566,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64016.3520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8143:1780",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 660758406,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64018.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8119:1793",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 416711595,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 64018.8520275597,
+        "objectId": "greenfell-alpine-valley:feather:8107:1773",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 396855280,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64018.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8169:1880",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1547335503,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 64018.8520275597,
+        "objectId": "greenfell-alpine-valley:feather:8181:1901",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 3297945369,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64021.3520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8095:1807",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 3038673178,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64023.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8072:1821",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 3528295087,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64023.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8125:1907",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2154344649,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64028.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8026:1850",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2020356828,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64028.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8080:1934",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 230881977,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 64031.3520275597,
+        "objectId": "greenfell-alpine-valley:feather:7991:1844",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1203382151,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 64031.3520275597,
+        "objectId": "greenfell-alpine-valley:feather:8071:1969",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 3218177955,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64033.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:7981:1879",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1455514656,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64033.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:8036:1963",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 3245546778,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64038.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:7937:1909",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 1436551107,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64038.8520275597,
+        "objectId": "greenfell-alpine-valley:barrier:7992:1992",
+        "finishId": "greenfell-alpine-valley:finish",
+        "animationSeed": 2478746332,
+        "side": -1
+      }
+    ],
+    "rejected": {
+      "road or walking clearance": 3,
+      "terrain relief": 15,
+      "reserved": 53,
+      "geometry or spacing": 7
+    }
+  },
+  {
+    "name": "greenfell-alpine-valley-reverse",
+    "routeId": "greenfell-alpine-valley-reverse",
+    "direction": "reverse",
+    "laps": 2,
+    "context": "route profile with projected test terrain",
+    "focusStation": 64043.85202755968,
+    "objects": [
+      {
+        "kind": "distanceBoard",
+        "station": 64043.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:distanceBoard:7946:2019",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2530028803,
+        "side": 1
+      },
+      {
+        "kind": "distanceBoard",
+        "station": 63943.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:distanceBoard:6885:1630",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2472718074,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63941.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:6859:1624",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1701083358,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63941.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:6893:1530",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2563947912,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 63943.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:6876:1656",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 40698634,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63943.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:6918:1539",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3728393125,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 63943.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:6926:1516",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3880614577,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63946.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:6910:1642",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1225816434,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63946.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:6944:1548",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2544313102,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63948.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:6936:1652",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3950128859,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63948.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:6970:1558",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1848600638,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63951.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:6962:1661",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 100459398,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63951.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:6995:1567",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3615855707,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63953.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:6987:1670",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1169693239,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63953.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7021:1576",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1508339226,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63956.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7013:1679",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 516401317,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 63956.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7005:1702",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3942414533,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63956.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7047:1585",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 709008164,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 63956.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7055:1563",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1034120313,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63958.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7039:1689",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3771733842,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63958.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7073:1595",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 523303584,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63961.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7064:1698",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3355824658,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63961.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7098:1604",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2055415186,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63963.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7090:1707",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1931073372,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63963.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7124:1613",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3866593910,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63966.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7116:1716",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1773460429,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63966.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7150:1622",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3226822335,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63968.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7141:1726",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3218814566,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 63968.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7133:1748",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3666047769,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63968.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7175:1632",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 729000685,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 63968.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7183:1609",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2336955624,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63971.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7167:1735",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3695096994,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63971.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7201:1641",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2453866965,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63973.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7193:1744",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 755595467,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63973.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7227:1650",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1567362859,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63976.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7218:1753",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2840156507,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63976.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7252:1659",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3574838272,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63978.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7244:1763",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1515180335,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63978.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7278:1669",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3281117707,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63981.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7270:1772",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3270111712,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 63981.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7262:1795",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2432852594,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63981.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7304:1678",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 672552709,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 63981.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7312:1655",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2649970581,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63983.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7295:1781",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3070800405,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63983.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7330:1687",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1848136426,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63986.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7321:1791",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 773016568,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63986.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7355:1697",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3860846912,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63988.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7347:1800",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 4000319531,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63988.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7381:1706",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 259752318,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63991.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7372:1809",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2209065616,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63991.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7407:1715",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 759879607,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63993.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7398:1819",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2971574325,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 63993.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7390:1841",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2364532160,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63993.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7432:1725",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 222031584,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 63993.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7441:1702",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2604754401,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63996.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7423:1828",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 576159996,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63996.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7458:1734",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 4120356462,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 63998.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7449:1837",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2857599032,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 63998.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7484:1744",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1630355554,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64001.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7474:1847",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3764137775,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64001.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7510:1753",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1725333712,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64003.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7535:1763",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 474751680,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64006.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7524:1866",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3828207136,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 64006.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7515:1888",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3207533532,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64006.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7562:1774",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2333284932,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 64006.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7571:1751",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 902316633,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64008.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7588:1784",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1212883903,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64011.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7574:1887",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3582504142,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64011.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7613:1795",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1536098054,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64013.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7599:1898",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1999081837,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64013.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7638:1806",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 585698190,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64016.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7624:1909",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 552299551,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64016.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7663:1816",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1695410319,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64018.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7649:1919",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3326670121,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 64018.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7640:1941",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 808792057,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64018.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7688:1827",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1579212454,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 64018.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7698:1805",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 4073659777,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64021.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7674:1930",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 359150468,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64021.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7713:1838",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 497708155,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64023.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7699:1941",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1423929943,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64023.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7738:1849",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2261182650,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64026.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7724:1951",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2617792223,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64026.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7764:1859",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1097012668,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64028.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7750:1962",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 4178404720,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64028.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7789:1870",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 4138338874,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64031.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7775:1973",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2800606017,
+        "side": 1
+      },
+      {
+        "kind": "feather",
+        "station": 64031.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7765:1995",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1613276642,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64031.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7814:1881",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 418614915,
+        "side": -1
+      },
+      {
+        "kind": "feather",
+        "station": 64031.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:feather:7823:1858",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1240005291,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64033.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7800:1983",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3383673001,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64033.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7839:1891",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3281893989,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64036.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7825:1994",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 3756954890,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64036.35202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7864:1902",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 1372132668,
+        "side": -1
+      },
+      {
+        "kind": "barrier",
+        "station": 64038.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7850:2005",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 642151892,
+        "side": 1
+      },
+      {
+        "kind": "barrier",
+        "station": 64038.85202755968,
+        "objectId": "greenfell-alpine-valley-reverse:barrier:7889:1913",
+        "finishId": "greenfell-alpine-valley-reverse:finish",
+        "animationSeed": 2030032617,
+        "side": -1
+      }
+    ],
+    "rejected": {
+      "road or walking clearance": 1,
+      "terrain relief": 10,
+      "reserved": 3,
+      "geometry or spacing": 7
+    }
+  },
+  {
+    "name": "village-terrace",
+    "routeId": "track-one",
+    "direction": "forward",
+    "laps": 2,
+    "context": "synthetic village anchors",
+    "focusStation": 1550,
+    "objects": [
+      {
+        "kind": "bench",
+        "station": 1510,
+        "objectId": "track-one:bench:43913:-10439",
+        "finishId": null,
+        "animationSeed": 3237205269,
+        "side": 1,
+        "variant": 1
+      },
+      {
+        "kind": "flowers",
+        "station": 1510,
+        "objectId": "track-one:flowers:43915:-10423",
+        "finishId": null,
+        "animationSeed": 2397276734,
+        "side": 1,
+        "variant": 3
+      },
+      {
+        "kind": "fountain",
+        "station": 1510,
+        "objectId": "track-one:fountain:43970:-10387",
+        "finishId": null,
+        "animationSeed": 1831378420,
+        "side": 1,
+        "variant": 1
+      },
+      {
+        "kind": "shade",
+        "station": 1550,
+        "objectId": "track-one:shade:44098:-10013",
+        "finishId": null,
+        "animationSeed": 426971031,
+        "variant": 2
+      },
+      {
+        "kind": "distanceBoard",
+        "station": 1500,
+        "objectId": "track-one:distanceBoard:44073:-10560",
+        "finishId": "track-one:finish",
+        "animationSeed": 2434005003,
+        "side": 1
+      }
+    ],
+    "rejected": {
+      "spacing": 4,
+      "context": 2,
+      "reserved": 74,
+      "geometry or spacing": 1
+    }
+  }
+]

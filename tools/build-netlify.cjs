@@ -63,6 +63,7 @@ for(const [id,modules] of Object.entries(betaRuntime)){
 }
 fs.cpSync(path.join(root, 'assets'), path.join(destination, 'assets'), {
   recursive: true, filter: source => !privateRoutes.has(source) && source!==simulatedTest
+    && source!==path.join(root,'assets','landscape-objects','race-logos-2026.jpg') // rights pending, neutral runtime only
     && (!path.basename(source).startsWith('d1091-')||d1091Public.has(source))
     && (!source.startsWith(betaRoot+path.sep)||betaAllowed.has(source))
     && (!source.startsWith(simulatedRoot+path.sep)||simulatedAllowed.has(source))

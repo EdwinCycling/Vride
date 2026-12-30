@@ -3,7 +3,8 @@ import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
 // This module deals in physical world metres, never trainer/recorded elevation.
 import {terrainHeightAt} from './world-mountain-terrain.js?v=9';
 const clamp01=t=>Math.max(0,Math.min(1,t));
-const widthOf=kind=>kind==='track'?4.5:kind==='trail'?1.15:kind==='sand'?3.1:3.5;
+export const roadHalfWidthForKind=kind=>kind==='track'?4.5:kind==='trail'?1.15:kind==='sand'?3.1:3.5;
+const widthOf=roadHalfWidthForKind;
 export function makeRoadSamples(segments,heightAt,maxStep=4,opticalFrame=(s,r)=>s.surfaceElevation?{...s.sharedRoad?.sample(r),y:s.surfaceElevation(r)}:s.sharedRoad?.sample(r)) {
  const out=[];
  for(const seg of segments){
