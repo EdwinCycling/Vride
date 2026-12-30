@@ -16,7 +16,7 @@ The desktop vRide page owns the 3D scene, route runtime, trainer and sensor conn
 4. **One-time pairing:** the desktop creates a random session and 256-bit token. The QR points to `/remote#pair=<session>.<token>`; the phone removes the fragment before Google sign-in and writes a one-time claim to a token-scoped RTDB path. Rules allow that write only for the matching pending token and before its 90-second expiry. The desktop binds the claimant UID and clears the token. A session expires after six hours and either endpoint can revoke it.
 5. **Realtime access:** the RTDB rules allow reads only to the controller and the claimed phone identity. The desktop writes snapshots and command acknowledgements; the phone writes allow-listed commands. The QR-rendering function has no Firebase Admin credential and receives only a same-origin pairing link.
 6. **Transient traffic:** the desktop publishes a compact snapshot once per second. Discrete commands are sent only after a phone action. Reconnecting clients use the latest snapshot; queued commands older than five seconds are rejected. The phone marks stale data and disables controls. A disconnect never ends the ride.
-7. **Safe commands:** `start`, `pause`, `resume`, confirmed `end`, and a route choice offered for the current announced junction. Each command has a unique ID, sequence, and send time. Both RTDB rules and the desktop validate the command. Ending on the phone requires choosing whether to save the ride.
+7. **Safe commands:** `start`, `pause`, `resume`, confirmed `end`, a route choice offered for the current announced junction, and camera or window visibility changes during a ride. Each command has a unique ID, sequence, and send time. Both RTDB rules and the desktop validate the command. Ending on the phone requires choosing whether to save the ride.
 8. **Screen awake:** request the Wake Lock only after a phone tap, detect unsupported browsers, and release it when the page is hidden. Wake Lock failure does not affect the ride.
 
 ## P1 scope
@@ -27,7 +27,9 @@ The desktop vRide page owns the 3D scene, route runtime, trainer and sensor conn
 - Live duration, speed, power, heart rate, cadence, and distance.
 - Reconnect and stale-data states, phone screen-awake control, and desktop ride continuity while the phone is offline.
 
-Trainer resistance, map/profile display, audio, camera, and haptic turn alerts remain later phases.
+The phone also offers separate Windows, Voice and Camera tabs. Voice recognition runs on the phone only after a tap, when supported by the browser. The desktop applies the same allow-listed view commands used by the buttons. The phone shows the currently published view state and disables these controls when the snapshot is stale or updated rules are unavailable.
+
+Trainer resistance, map/profile display, audio and haptic turn alerts remain later phases.
 
 ## Data and privacy
 
@@ -37,6 +39,7 @@ Pairing records contain the controller UID, companion UID after claim, the short
 
 - Use the existing `vride-a18fa` Firebase project and its Realtime Database.
 - Deploy the repository's RTDB rules before using the pairing endpoints.
+- Deploy updated RTDB rules when adding camera and visibility controls. The desktop falls back to the original snapshot if older rules reject the new fields, preserving existing ride controls.
 - Deploy to a Netlify preview first, then test with a real desktop and phone on the same HTTPS origin.
 
 The existing local Node server remains a prototype and is not part of hosted companion transport.

@@ -1,5 +1,6 @@
 import { ref, get, set, remove, onValue, onDisconnect } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { auth, database, completeRedirectSignIn, signInWithGooglePopup } from './vride-firebase.js?v=2';
+import { CAMERA_VIEWS, cameraIndex, nextCamera, parseViewVoiceCommand, viewVoiceCommands, createRideVoiceControl } from '../assets/ride-view-controls.mjs';
 
 const $ = id => document.getElementById(id);
 const connectionState = $('connectionState');
@@ -123,6 +124,7 @@ function render() {
     }
     $('junctionAnnouncement').textContent = 'Je routekeuze wordt op de computer toegepast wanneer je dit kruispunt bereikt.';
   }
+  renderViewControls();
 }
 
 function waitForAck(id, timeoutMs = 7000) {
@@ -349,6 +351,101 @@ setInterval(() => {
   stale = !snapshotValue || Date.now() - Number(snapshotValue.updatedAt) > 5000;
   render();
 }, 1000);
+
+
+const viewTabs = [...document.querySelectorAll('[data-remote-tab]')];
+const viewPanels = [...document.querySelectorAll('[data-remote-panel]')];
+const visibilityButtons = [...document.querySelectorAll('[data-visibility]')];
+const cameraButtons = [];
+function selectRemoteTab(index, focus = false) {
+  const tab = viewTabs[index];
+  if (!tab) return;
+  for (const button of viewTabs) {
+    const selected = button === tab;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  }
+  for (const panel of viewPanels) panel.hidden = panel.dataset.remotePanel !== tab.dataset.remoteTab;
+  if (focus) tab.focus();
+}
+viewTabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => selectRemoteTab(index));
+  tab.addEventListener('keydown', event => {
+    const last = viewTabs.length - 1;
+    const target = event.key === 'ArrowRight' ? (index + 1) % (last + 1) :
+      event.key === 'ArrowLeft' ? (index + last) % (last + 1) :
+      event.key === 'Home' ? 0 : event.key === 'End' ? last : null;
+    if (target !== null) { event.preventDefault(); selectRemoteTab(target, true); }
+  });
+});
+function canControlView() {
+  return !!isLive() && ['riding', 'paused'].includes(snapshotValue?.phase) &&
+    cameraIndex(snapshotValue?.cameraView) >= 0 && typeof snapshotValue?.infoVisible === 'boolean';
+}
+function viewNotice(message) {
+  $('remoteViewStatus').textContent = message;
+  $('remoteViewStatus').hidden = false;
+}
+async function applyViewCommand(command) {
+  if (!command || !canControlView() || commandBusy) return;
+  if (command.type === 'next') command = { type: 'view', view: nextCamera(snapshotValue.cameraView) };
+  viewNotice('Opdracht wordt verzonden…');
+  const accepted = command.type === 'visibility'
+    ? await sendCommand('visibility', { visible: command.visible })
+    : await sendCommand('view', { cameraView: command.view });
+  viewNotice(accepted ? 'Bediening uitgevoerd op de computer.' : 'Bediening niet bevestigd. Controleer de verbinding.');
+}
+for (const view of CAMERA_VIEWS) {
+  const button = document.createElement('button');
+  button.type = 'button'; button.dataset.view = view.id; button.textContent = view.nl; button.title = view.description;
+  button.addEventListener('click', () => { void applyViewCommand({ type: 'view', view: view.id }); });
+  $('remoteCameraChoices').append(button); cameraButtons.push(button);
+}
+for (const button of visibilityButtons) button.addEventListener('click', () => {
+  void applyViewCommand({ type: 'visibility', visible: button.dataset.visibility === 'true' });
+});
+for (const command of viewVoiceCommands('nl')) {
+  const item = document.createElement('li'); item.textContent = command; $('remoteVoiceCommands').append(item);
+}
+const voiceMessages = {
+  off: 'Microfoon uit.', listening: 'Luistert naar commando’s.',
+  unsupported: 'Spraakherkenning is niet beschikbaar in deze browser.',
+  blocked: 'Microfoontoegang is geweigerd.', 'no-microphone': 'Geen microfoon beschikbaar.',
+  error: 'Spraakherkenning kon niet starten.'
+};
+const remoteVoice = createRideVoiceControl({
+  Recognition: window.SpeechRecognition || window.webkitSpeechRecognition,
+  onState: state => {
+    const listening = state === 'listening';
+    $('remoteVoiceStatus').textContent = voiceMessages[state] || voiceMessages.error;
+    $('remoteVoiceToggle').textContent = listening ? 'Stop spraakbediening' : 'Start spraakbediening';
+    $('remoteVoiceToggle').setAttribute('aria-pressed', String(listening));
+    $('voiceIndicator').hidden = !listening;
+  },
+  onCommand: heard => { const command = parseViewVoiceCommand(heard); if (command) void applyViewCommand(command); }
+});
+$('remoteVoiceToggle').addEventListener('click', () => remoteVoice.isListening() ? remoteVoice.stop() : remoteVoice.start());
+function renderViewControls() {
+  const available = canControlView();
+  for (const button of visibilityButtons) {
+    button.disabled = !available || commandBusy;
+    button.setAttribute('aria-pressed', String(available && (button.dataset.visibility === 'true') === snapshotValue.infoVisible));
+  }
+  for (const button of cameraButtons) {
+    button.disabled = !available || commandBusy;
+    button.setAttribute('aria-pressed', String(available && button.dataset.view === snapshotValue.cameraView));
+  }
+  $('remoteVisibilityState').textContent = available ? (snapshotValue.infoVisible ? 'Vensters zijn zichtbaar.' : 'Vensters zijn verborgen.') :
+    'Beschikbaar tijdens een verbonden rit met bijgewerkte computerbediening.';
+  $('remoteCameraState').textContent = available ? 'Huidig beeld · ' + CAMERA_VIEWS[cameraIndex(snapshotValue.cameraView)].nl :
+    'Beschikbaar tijdens een verbonden rit met bijgewerkte computerbediening.';
+  $('remoteVoiceToggle').disabled = !remoteVoice.supported || !available;
+  if (!available && remoteVoice.isListening()) remoteVoice.stop();
+  if (!remoteVoice.supported) $('remoteVoiceStatus').textContent = voiceMessages.unsupported;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && remoteVoice.isListening()) remoteVoice.stop(); });
+window.addEventListener('pagehide', () => { if (remoteVoice.isListening()) remoteVoice.stop(); });
+renderViewControls();
 
 async function boot() {
   setConnection('connecting', 'KOPPELEN…', 'Firebase wordt gestart…');

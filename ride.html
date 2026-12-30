@@ -374,7 +374,7 @@
   #metrics.sidebar .metric { background: rgba(12,11,10,.68); }
   body.clean #metrics.sidebar { display: grid !important; }
   body.metrics-sidebar #ctl { left: auto; top: 18px; right: 18px; }
-  body.metrics-sidebar #ctl > :not(#openSettings):not(#pauseRide):not(#endRide):not(#rideActionRow):not(#showAllMetrics):not(#cameraMode):not(#raceSteerControls):not(#companionPairButton), body.metrics-sidebar #credit, body.metrics-sidebar #surfaceStatus { display: none; }
+  body.metrics-sidebar #ctl > :not(#openSettings):not(#pauseRide):not(#endRide):not(#rideActionRow):not(#showAllMetrics):not(#cameraMode):not(#voice):not(#raceSteerControls):not(#companionPairButton), body.metrics-sidebar #credit, body.metrics-sidebar #surfaceStatus { display: none; }
   body.metrics-sidebar #openSettings { display: block; }
   body.metrics-sidebar #metrics { display: grid; }
   #hud { display: none; }
@@ -471,8 +471,20 @@
   #deviceInventory { display: grid; gap: 6px; color: #c7b9a8; font-size: 11px; }
   #consentBanner { position: fixed; z-index: 40; left: 18px; right: 18px; bottom: 18px; display: none; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 14px; background: rgba(24,20,16,.96); box-shadow: 0 10px 40px #0008; }
   #consentBanner button { border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
-  body.clean #metrics, body.clean #surfaceStatus, body.clean #liveRouteStatus,
-  body.clean #zoneHud, body.clean #onlineRidersPanel, body.clean #windRose, body.clean #windStreaks { display: none !important; }
+  body.clean #metrics, body.clean #metrics.sidebar, body.clean #surfaceStatus, body.clean #liveRouteStatus,
+  body.clean #zoneHud, body.clean #onlineRidersPanel, body.clean #windRose, body.clean #windStreaks,
+  body.clean #pacerPanel, body.clean #timeTrialHud, body.clean #worldCircuitHud,
+  body.clean #rideDirectionControls, body.clean #raceSteerControls, body.clean #cornerBrakeHud,
+  body.clean #climbEventHud, body.clean #climbKmMarker, body.clean #riderGreeting,
+  body.clean #rideProfilePanel, body.clean #rideGpxMap, body.clean #junctionSign,
+  body.clean #rideActionRow, body.clean #allMetricsOverlay { display: none !important; }
+  body.clean > :not(canvas):not(script):not(style):not(link):not(dialog):not(#lost):not(#loading) { display:none !important; }
+  body.clean dialog[open] { opacity:0 !important; }
+  body.clean dialog::backdrop { background:transparent !important; backdrop-filter:none !important; }
+  .ride-view-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .ride-view-choices button, #toggleRideVoice { min-height:44px; padding:8px 12px; border:1px solid #ffffff35; border-radius:10px; background:#ffffff0b; color:#fff; font:inherit; cursor:pointer; }
+  .ride-view-choices button[aria-pressed="true"] { border-color:#83d9a8; background:#365744; }
+  #rideVoiceCommands { display:grid; gap:5px; max-height:35vh; overflow:auto; padding-left:22px; color:#d5c8b7; }
   body.world-race-active #pacerPanel, body.world-race-active #climbEventHud, body.world-race-active #climbKmMarker, body.world-race-active #zoneHud, body.world-race-active #riderGreeting, body.world-race-active #onlineRidersPanel { display:none !important; }
   @media (max-width: 760px) { .launcher-grid { grid-template-columns: 1fr; } .route-list { grid-template-columns: 1fr; } .terrain-profile-picker { grid-template-columns:1fr; } .terrain-profile-picker label { grid-template-columns:1fr; } .terrain-profile-picker select { grid-column:1; width:100%; } .creator-summary { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 760px) { .rider-greeting { top:52px; left:12px; } #zoneHud { top:88px; } .metric { flex-basis:100px; min-width:100px; } .settings-columns { grid-template-columns: 1fr; } #metrics { left: 12px; right: 12px; bottom: 12px; width:auto; } #surfaceStatus, #liveRouteStatus { left: 12px; top: 198px; bottom: auto; } #rideProfilePanel { right: 12px; bottom: 166px; width: min(280px, 62vw); padding: 9px 10px 7px; } #rideProfileCanvas { height: 62px; } #rideGpxMap { top:48px; right:12px; width:min(205px,43vw,32vh); } #rideGpxMapTitle{top:10%;font-size:8px} #pacerPanel { right:8px; width:min(255px,64vw); padding:8px; } .pacer-row { gap:1px 6px; padding:3px 5px; } .pacer-row-name { font-size:10px; } .pacer-row-detail, .pacer-gap { font-size:10px; } .pacer-watts { font-size:13px; } .pacer-track { margin-top:6px; } }
@@ -1981,7 +1993,7 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
 <div id="ctl">
   <span id="rideTimeClock" aria-label="Vride Tijd" hidden><svg class="ride-clock-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span data-i18n="Local vRide time">Local vRide time</span> <time></time></span>
   <a class="icsa-home" href="/" aria-label="ICSA Cycling Studio home"><img src="/assets/icsa-logo.svg" alt=""><span>ICSA cycling</span></a>
-  <button id="voice" title="Say: rain, mist, overcast, sunny, hide or show">Voice: off</button>
+  <button id="voice" type="button" aria-haspopup="dialog" title="Open voice control">Voice</button>
   <button id="course" title="Switch between the invented valley and the real Leckhampton Hill loop">Course</button>
   <span id="wx" style="display:none"><button data-w="snow">Snow</button><button data-w="golden" class="on">Golden</button><button data-w="overcast">Overcast</button><button data-w="rain">Rain</button><button data-w="mist">Mist</button><button data-w="starry">Starry</button></span>
   <button id="bt" style="display:none">Connect trainer</button>
@@ -1997,7 +2009,7 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
     <p class="time-trial-record-live" id="timeTrialRecordLive"></p><div class="time-trial-splits" id="timeTrialSplits"></div>
   </section>
   <button id="turnWorldAround" hidden title="Turn around and follow this road back">Turn around</button>
-  <button id="cameraMode" type="button" hidden title="Change camera view">Camera: POV</button>
+  <button id="cameraMode" type="button" hidden aria-haspopup="dialog" title="Change camera view">Camera: POV</button>
   <div id="raceSteerControls" role="group" aria-label="Steer in the peloton" hidden>
     <button type="button" data-race-steer="left" aria-label="Move left in the peloton" title="Move left in the peloton">←</button>
     <span class="race-steer-position" aria-hidden="true"><i></i></span>
@@ -2008,6 +2020,18 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
   <button id="soundToggle" style="display:none">Sound: off</button>
   <button id="openSettings">Settings</button>
 </div>
+<dialog class="activity-dialog confirm" id="rideCameraDialog" aria-labelledby="rideCameraTitle">
+  <header class="activity-head"><div><div class="activity-eyebrow">vRide</div><h2 id="rideCameraTitle">Camerastandpunt</h2></div></header>
+  <div id="rideCameraChoices" class="ride-view-choices"></div>
+  <div class="activity-dialog-actions"><button type="button" id="closeRideCamera">Sluiten</button></div>
+</dialog>
+<dialog class="activity-dialog confirm" id="rideVoiceDialog" aria-labelledby="rideVoiceTitle">
+  <header class="activity-head"><div><div class="activity-eyebrow">vRide</div><h2 id="rideVoiceTitle">Spraakbediening</h2></div></header>
+  <p id="rideVoiceStatus" role="status">Microfoon uit.</p>
+  <button type="button" id="toggleRideVoice">Start spraakbediening</button>
+  <h3>Beschikbare commando’s</h3><ul id="rideVoiceCommands"></ul>
+  <div class="activity-dialog-actions"><button type="button" id="closeRideVoice">Sluiten</button></div>
+</dialog>
 <div id="rideActionRow" role="group" aria-label="Ride controls">
   <button id="pauseRide" data-i18n="Pause" hidden>Pause</button>
   <button id="endRide" data-i18n="End ride" hidden>End ride</button>
@@ -2338,6 +2362,7 @@ import { createRideCooldown, cooldownSummary, cooldownDuration, cooldownCopy, CO
 import { createRideStravaUploads } from './assets/ride-strava-uploads.mjs';
 import {buildBoundedSourceRibbon,smoothStationGrade} from './assets/bounded-source-ribbon.mjs';
 import {cameraLookTargetFromRoadSamples} from './assets/camera-look-smoothing.mjs';
+import { CAMERA_VIEWS, cameraIndex, cameraLabel, extraCameraPose, parseViewVoiceCommand, viewVoiceCommands, createRideVoiceControl, bindCleanDialogVisibility } from './assets/ride-view-controls.mjs';
 import { createRideAutoPause } from './assets/ride-auto-pause.mjs';
 import { aerodynamicDragForceN, equivalentWindSpeedMps, pedalDrivingForceN, rideSpeedStep } from './assets/cycling-physics.js?v=4';
 import {scenicTerrainHeight,scenicWaterAreas,scenicElevatedRoadIds} from './assets/scenic-loop-world.mjs?v=7';
@@ -2683,23 +2708,33 @@ let roadsideLife=null;
 const nearTreeLOD=createNearTreeLayer(THREE,scene,{canvas2d,bindBark:roadsideDetail.bind,detail:new URLSearchParams(location.search).get('theme')==='christmas'?0:settings.graphicsDetail,shadows:activeGraphicsProfile.treeShadowsEnabled});
 const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.05, 9000);
 scene.add(camera);
-const CAMERA_VIEWS = [
-  { label: 'POV', title: 'First-person view with handlebars' },
-  { label: 'Rear', title: 'Looking backward without handlebars' },
-  { label: 'High', title: '10 m behind and 10 m above, looking forward' },
-  { label: 'Helicopter', title: 'Aerial follow view over the riders' }
-];
 let cameraViewIndex = 0;
 const cameraModeButton = $('cameraMode');
+const cameraDialog = $('rideCameraDialog');
+const cameraChoices = $('rideCameraChoices');
 function setCameraView(index) {
-  cameraViewIndex = (index + CAMERA_VIEWS.length) % CAMERA_VIEWS.length;
-  const view = CAMERA_VIEWS[cameraViewIndex];
-  cameraModeButton.textContent = `Camera: ${view.label}`;
-  cameraModeButton.title = `${view.title}. Click to switch camera view.`;
-  cameraModeButton.setAttribute('aria-label', `Camera view: ${view.label}. Click to switch camera view.`);
-  cameraModeButton.setAttribute('aria-pressed', String(cameraViewIndex !== 0));
+  if (!Number.isInteger(index)) return false;
+  cameraViewIndex = ((index % CAMERA_VIEWS.length) + CAMERA_VIEWS.length) % CAMERA_VIEWS.length;
+  const view = CAMERA_VIEWS[cameraViewIndex], language = window.ICSA_I18N?.language || 'en';
+  cameraModeButton.textContent = 'Camera: ' + cameraLabel(view, language);
+  cameraModeButton.title = 'Choose camera view';
+  cameraModeButton.setAttribute('aria-label', 'Camera: ' + cameraLabel(view, language) + '. Choose view.');
+  for (const button of cameraChoices.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.view === view.id));
+    button.textContent = cameraLabel(CAMERA_VIEWS[cameraIndex(button.dataset.view)], language);
+  }
+  return true;
 }
-cameraModeButton.addEventListener('click', () => setCameraView(cameraViewIndex + 1));
+for (const view of CAMERA_VIEWS) {
+  const button = document.createElement('button');
+  button.type = 'button'; button.dataset.view = view.id;
+  button.textContent = view.nl; button.title = view.description;
+  button.addEventListener('click', () => { setCameraView(cameraIndex(view.id)); cameraDialog.close(); });
+  cameraChoices.append(button);
+}
+cameraModeButton.addEventListener('click', () => { setCameraView(cameraViewIndex); cameraDialog.showModal(); });
+$('closeRideCamera').addEventListener('click', () => cameraDialog.close());
+window.vrideCompanionSetCamera = view => !!window.icsaActivity && cameraIndex(view) >= 0 && setCameraView(cameraIndex(view));
 
 /* ---------- sky, sun, haze ---------- */
 // ?theme=christmas: the same valley under snow at dusk, with lights in the trees and a few chalets
@@ -9396,9 +9431,15 @@ const setTarget = w => {
 // hide everything on screen, leaving only the ride: the button, the H key, or by voice. H, a click, or "show" brings it back.
 const setClean = hide => document.body.classList.toggle('clean', hide);
 const isClean = () => document.body.classList.contains('clean');
+bindCleanDialogVisibility(document, isClean, setClean);
+window.vrideCompanionSetVisibility = visible => {
+  if (!window.icsaActivity || typeof visible !== 'boolean') return false;
+  setClean(!visible);
+  return isClean() === !visible;
+};
 $('clean').addEventListener('click', e => { e.stopPropagation(); setClean(true); });
 addEventListener('click', () => { if (isClean()) setClean(false); });
-addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey && !e.altKey) setClean(!isClean()); });
+addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target?.closest?.('input,textarea,select,[contenteditable]')) setClean(!isClean()); });
 /* Smart trainer. Power is read from the Cycling Power service. If the trainer also has the Fitness Machine
    Service (FTMS), the game takes control of it and sends the road gradient, so climbs feel harder on the bike.
    Without FTMS, or if the trainer refuses control, it stays power only. */
@@ -14952,7 +14993,7 @@ const rideStravaUploads=createRideStravaUploads({
       powerW: Number(telemetry.live.power) || 0, heartRateBpm: Number(telemetry.live.heartRate) || 0,
       cadenceRpm: Number(telemetry.live.cadence) || 0,
       routeName: String(active?.routeName || (WORLD_ROUTE ? 'World Map' : COURSE === 'custom' ? customSaved?.name || 'Custom route' : COURSE || 'vRide')),
-      canStart, junction
+      canStart, junction, cameraView: CAMERA_VIEWS[cameraViewIndex].id, infoVisible: !isClean()
     };
   };
   window.vrideCompanionChooseDirection = (direction, junctionId) => {
@@ -15319,34 +15360,61 @@ const rideStravaUploads=createRideStravaUploads({
   }
 }
 
-/* ---------- voice: change the weather, by speaking ---------- */
+/* ---------- voice control ---------- */
 {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $('voice');
-  const WORDS = [                      // the first match in what was heard wins
-    ...(XMAS ? [[/\b(snow|snowing|snowy|christmas)\b/, 'Snow', () => {overrideSimulatedWeatherByUser();setWeather('snow');}]] : []),
-    [/\b(rain|raining|rainy|storm|wet|regen|regent|regenachtig)\b/, 'Rain', () => {overrideSimulatedWeatherByUser();setWeather('rain');}],
-    [/\b(mist|misty|fog|foggy|mistig|nebel|neblig)\b/, 'Mist', () => {overrideSimulatedWeatherByUser();setWeather('mist');}],
-    [/\b(overcast|cloud|clouds|cloudy|grey|gray|bewölkt|wolken|wolkig|grau)\b/, 'Overcast', () => {overrideSimulatedWeatherByUser();setWeather('overcast');}],
-    [/\b(golden|sun|sunny|sunshine|sunset|clear|evening|sonne|sonnig|sonnenlicht|abend)\b/, 'Golden', () => {overrideSimulatedWeatherByUser();setWeather('golden');}],
-    ...(LAB ? [[/\b(starry|stars|night|painting|van gogh)\b/, 'Starry', () => {overrideSimulatedWeatherByUser();setWeather('starry');}]] : []),
-    [/\b(hide|hidden|verbergen|ausblenden|verstecken)\b/, 'Info hidden', () => setClean(true)],
-    [/\b(show|info|display|tonen|anzeigen|zeigen)\b/, 'Info shown', () => setClean(false)]];
-  let rec = null, on = false, last = 0;
-  const label = t => { btn.textContent = t; btn.classList.toggle('on', on); };
-  if (!SR) { btn.title = 'Voice control needs Chrome or Edge'; btn.addEventListener('click', () => label('Voice: needs Chrome')); }
-  else btn.addEventListener('click', () => {
-    if (on) { on = false; rec.stop(); label('Voice: off'); return; }
-    rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = ({ en: 'en-GB', nl: 'nl-NL', de: 'de-DE' })[window.ICSA_I18N?.language || 'en'];
-    rec.onresult = e => {
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const heard = e.results[i][0].transcript.toLowerCase(), hit = WORDS.find(w => w[0].test(heard));
-        if (hit && performance.now() - last > 2500) { last = performance.now(); hit[2](); label('Voice: ' + (typeof hit[1] === 'function' ? hit[1]() : hit[1])); }
+  const btn = $('voice'), dialog = $('rideVoiceDialog'), toggle = $('toggleRideVoice');
+  const weatherWords = [
+    ...(XMAS ? [[/\b(snow|snowing|snowy|christmas|sneeuw)\b/, 'Snow', 'snow']] : []),
+    [/\b(rain|raining|rainy|storm|wet|regen|regent|regenachtig)\b/, 'Rain', 'rain'],
+    [/\b(mist|misty|fog|foggy|mistig|nebel|neblig)\b/, 'Mist', 'mist'],
+    [/\b(overcast|cloud|clouds|cloudy|grey|gray|bewolkt|wolken|wolkig|grau)\b/, 'Overcast', 'overcast'],
+    [/\b(golden|sun|sunny|sunshine|sunset|clear|evening|sonne|sonnig|sonnenlicht|abend|zon|zonnig)\b/, 'Golden', 'golden'],
+    ...(LAB ? [[/\b(starry|stars|night|painting|van gogh|sterren)\b/, 'Starry', 'starry']] : [])
+  ];
+  const messages = {
+    off: 'Microfoon uit.', listening: 'Luistert naar commando’s.',
+    unsupported: 'Spraakherkenning is niet beschikbaar in deze browser.',
+    blocked: 'Microfoontoegang is geweigerd.', 'no-microphone': 'Geen microfoon beschikbaar.',
+    error: 'Spraakherkenning kon niet starten.'
+  };
+  const voice = createRideVoiceControl({
+    Recognition: window.SpeechRecognition || window.webkitSpeechRecognition,
+    language: () => ({ nl: 'nl-NL', de: 'de-DE', en: 'en-GB' })[window.ICSA_I18N?.language || 'en'] || 'en-GB',
+    onState: state => {
+      $('rideVoiceStatus').textContent = messages[state] || messages.error;
+      toggle.textContent = state === 'listening' ? 'Stop spraakbediening' : 'Start spraakbediening';
+      btn.textContent = state === 'listening' ? 'Spraak aan' : 'Spraak';
+      btn.classList.toggle('on', state === 'listening');
+      if (state === 'listening') dialog.close();
+    },
+    onCommand: heard => {
+      const command = parseViewVoiceCommand(heard);
+      if (command?.type === 'visibility') { setClean(!command.visible); return; }
+      if (command && window.icsaActivity) {
+        if (command.type === 'view') setCameraView(cameraIndex(command.view));
+        else if (command.type === 'next') setCameraView(cameraViewIndex + 1);
+        return;
       }
-    };
-    rec.onend = () => { if (on) { try { rec.start(); } catch (err) {} } };          // the browser stops listening after a silence, so start again
-    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { on = false; label('Voice: blocked'); } };
-    on = true; rec.start(); label('Voice: listening');
+      const weather = weatherWords.find(([pattern]) => pattern.test(heard.toLowerCase()));
+      if (weather) { overrideSimulatedWeatherByUser(); setWeather(weather[2]); }
+    }
   });
+  btn.addEventListener('click', () => {
+    const list = $('rideVoiceCommands');
+    list.replaceChildren();
+    const commands = [...viewVoiceCommands(window.ICSA_I18N?.language || 'en'), ...weatherWords.map(([, label]) => label)];
+    for (const command of commands) {
+      const item = document.createElement('li'); item.textContent = command; list.append(item);
+    }
+    $('rideVoiceStatus').textContent = messages[voice.isListening() ? 'listening' : voice.supported ? 'off' : 'unsupported'];
+    toggle.disabled = !voice.supported;
+    toggle.textContent = voice.isListening() ? 'Stop spraakbediening' : 'Start spraakbediening';
+    dialog.showModal();
+  });
+  toggle.addEventListener('click', () => voice.isListening() ? voice.stop() : voice.start());
+  $('closeRideVoice').addEventListener('click', () => dialog.close());
+  document.addEventListener('visibilitychange', () => { if (document.hidden && voice.isListening()) voice.stop(); });
+  window.addEventListener('pagehide', () => { if (voice.isListening()) voice.stop(); });
 }
 
 /* ---------- sound: wind and tyres from filtered noise ---------- */
@@ -16213,7 +16281,7 @@ function tick() {
     $('liveRouteStatus').textContent = `${profile.name} · ${profile.landscape} · ${grade >= 0 ? '+' : ''}${grade.toFixed(1)}%`;
   }
 
-  // Keep the original close POV and offer three road-following camera views.
+  // Follow the road for each camera view.
   const cameraLookDistance = 9, cameraProbeDistance = 4;
   at(st.s, pose);
   if(QA_SELLA){if(!(localTestSpeedMps>100))updateSellaScenery(((st.s%LEN)+LEN)%LEN);const f=window.sellaFrameAt(st.s);sellaForestDetail?.update(f.x,f.z,{forwardX:f.tx,forwardZ:f.tz,forwardLateralM:500,forwardBehindM:40});}
@@ -16301,6 +16369,13 @@ function tick() {
     look.set(rider.x-rider.tx*9,rider.y+1.45,rider.z-rider.tz*9);
     camera.lookAt(look); camera.rotateZ(lean);
     camera.up.set(0,1,0); rig.visible=false; fov=72;
+  } else if (cameraViewIndex >= 4) {
+    const pose = extraCameraPose(CAMERA_VIEWS[cameraViewIndex].id, rider, st.s,
+      station => sampleRoadContact(station, playerLane, cameraRoadBehind));
+    camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+    look.set(pose.target.x, pose.target.y, pose.target.z);
+    camera.up.set(0, 1, 0); camera.lookAt(look);
+    rig.visible = false; fov = pose.fov;
   } else {
     const helicopter=cameraViewIndex===3;
     const from=st.s-(helicopter?14:10);
@@ -16522,7 +16597,7 @@ if (testTrainerEnabled && localTestParams?.get('open') === 'routes' && !$('landi
   openRouteLibrary().catch(error => console.warn('Local route picker did not open;', error));
 }
 </script>
-<script type="module" src="/firebase/companion-desktop.js?v=2"></script>
+<script type="module" src="/firebase/companion-desktop.js?v=3"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>
 <script src="/account-ui.js"></script>
 </body>
