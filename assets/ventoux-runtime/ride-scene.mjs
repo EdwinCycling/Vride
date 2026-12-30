@@ -1,3 +1,4 @@
+import {mappedHospitalityFrontages,frontageFacesRoad,hospitalityFrontagePalette} from '../landscape-objects/hospitality-frontage.mjs';
 import {nativeFallbackCellKey} from '../landscape-objects/native-fallback-culling.mjs';
 import {createVentouxPlacements} from '../landscape-objects/ventoux-placement.mjs';
 import {createRouteLife} from '../landscape-objects/route-life.mjs';
@@ -642,14 +643,14 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
     chaletBand=new THREE.MeshStandardMaterial({map,roughness:.95});return chaletBand;
   }
-  function signMaterial(name){
-    if(signMaterials.has(name))return signMaterials.get(name);
+  function signMaterial(name,palette=hospitalityFrontagePalette()){
+    const key=name+'|'+palette.id;if(signMaterials.has(key))return signMaterials.get(key);
     const c=document.createElement('canvas');c.width=512;c.height=100;const ctx=c.getContext('2d');
-    ctx.fillStyle='#283e37';ctx.fillRect(0,0,512,100);ctx.strokeStyle='#c9ac71';ctx.lineWidth=5;ctx.strokeRect(5,5,502,90);
-    ctx.fillStyle='#f0e2bf';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 '+Math.min(49,740/Math.max(1,name.length))+'px Georgia';
+    ctx.fillStyle=palette.background;ctx.fillRect(0,0,512,100);ctx.strokeStyle=palette.border;ctx.lineWidth=5;ctx.strokeRect(5,5,502,90);
+    ctx.fillStyle=palette.text;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 '+Math.min(49,740/Math.max(1,name.length))+'px Georgia';
     ctx.fillText(name,256,51,480);
     const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
-    const material=new THREE.MeshStandardMaterial({map:texture,roughness:.85});signMaterials.set(name,material);return material;
+    const material=new THREE.MeshStandardMaterial({map:texture,roughness:.85});signMaterials.set(key,material);return material;
   }
   const mastGeo=new THREE.CylinderGeometry(1,1,1,10);
   const mastRedMat=new THREE.MeshStandardMaterial({color:0xb84d3e,roughness:.8});
@@ -753,6 +754,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     const tags=landmark?{...f.tags,name:landmark.name,...(landmark.style==='restaurant'?{amenity:'restaurant'}:{})}:f.tags;
     return {...f,tags,box:bounds(f.ring)};
   });
+  const mappedHospitality=mappedHospitalityFrontages(features,data.pois);
   const buildingGrid=new Map(),buildingCell=32,buildingKey=(x,z)=>Math.floor(x/buildingCell)+','+Math.floor(z/buildingCell);
   for(const f of features.filter(f=>f.kind==='building')){
     for(let i=Math.floor((f.box[0]-12)/buildingCell);i<=Math.floor((f.box[2]+12)/buildingCell);i++)
@@ -1230,6 +1232,10 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         const sign=area>0?1:-1,nx=sign*dz/len,nz=-sign*dx/len,angle=Math.atan2(nx,nz),tx=Math.cos(angle),tz=-Math.sin(angle);
         const spot=(d,y,out)=>[a[0]+dx*d/len+nx*out,h0+y-.35,a[1]+dz*d/len+nz*out,angle];
         const atFront=i===front;
+        const frontX=(a[0]+b[0])/2,frontZ=(a[1]+b[1])/2,frontRoad=atFront?nearest(frontX,frontZ):null;
+        const identity=mappedHospitality.get(String(f.osmId));
+        const mappedFrontage=atFront&&detailFacade&&!style&&len>=3.2&&h>=3.35&&identity&&
+          frontageFacesRoad(frontX,frontZ,nx,nz,frontRoad)&&frontRoad.distance>4.1?identity:null;
         if(atFront){
           const p=spot(len/2,1.12,.07);if(!sacred&&style!=='restaurant')doors.push(p);
           const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,road=nearest(mx,mz);
@@ -1258,6 +1264,16 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
             const [x,y,z,rot]=spot(len/2,Math.min(h-.55,2.85),.19);
             const sign=new THREE.Mesh(signGeo,signMaterial(f.tags.name));sign.position.set(x,y,z);
             sign.rotation.y=rot;sign.scale.set(Math.min(len*.85,Math.max(2.2,f.tags.name.length*.19)),.63,1);group.add(sign);
+          }else if(mappedFrontage){
+            // Exact mapped business identity, illustrative plaque using the
+            // same native facade sign geometry/material; no terrace inferred.
+            const [x,y,z,rot]=spot(len/2,Math.min(h-.55,2.85),.19);
+            const sign=new THREE.Mesh(signGeo,signMaterial(mappedFrontage.name,hospitalityFrontagePalette(mappedFrontage.kind)));
+            sign.position.set(x,y,z);sign.rotation.y=rot;
+            sign.scale.set(Math.min(len*.82,Math.max(2.2,mappedFrontage.name.length*.19)),.63,1);
+            sign.name='Mapped hospitality facade plaque';
+            sign.userData.ventouxHospitality={...mappedFrontage,face:[[...a],[...b]],normal:[nx,nz],frontRoadDistance:frontRoad.distance};
+            sign.userData.sharedGeometry=true;group.add(sign);
           }
         }
         if(sacred||style==='restaurant'||(summitUtility&&h<4.8))continue;
@@ -1273,7 +1289,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         for(let d=spacing*.57;d<len-1;d+=spacing)for(let y=2;y<h-1;y+=floorHeight){
           if(atFront&&y<3&&Math.abs(d-len/2)<1.55)continue;
           if(!atFront&&hash(cx+Math.round(d),cz+Math.round(y))<.12)continue;
-          if(atFront&&hospitality&&y<3&&detailFacade){
+          if(atFront&&(hospitality||mappedFrontage)&&y<3&&detailFacade){
             const [x,yy,z,rot]=spot(d,1.53,.10);
             shopFrames.push([x,yy,z,rot]);shopGlass.push([x+nx*.07,yy,z+nz*.07,rot]);
             continue;
