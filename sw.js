@@ -137,7 +137,7 @@ const SHELL = [
 
   '/assets/spectator-studio.mjs?v=2',
   '/assets/beta-route-packages/france/scene/huez-dutch-crowd.mjs?v=2',
-  '/assets/simulated-france-glandon-fillets.mjs?v=6', '/assets/simulated-france-other-fillets.mjs?v=1', '/assets/marmotte-huez-shoulder-scope.mjs?v=1',
+  '/assets/simulated-france-glandon-fillets.mjs?v=6', '/assets/simulated-france-glandon-fillets.mjs?v=7', '/assets/simulated-france-other-fillets.mjs?v=1', '/assets/marmotte-huez-shoulder-scope.mjs?v=1',
   '/assets/simulated-france-worldcover-material.mjs?v=1',
   '/assets/simulated-france-worldcover-source.mjs?v=1',
   '/assets/scenery-density.mjs?v=2', '/assets/flora-library.mjs?v=1',
@@ -224,7 +224,7 @@ const SHELL = [
   '/assets/simulated-alpine-tree-surface.mjs',
   '/assets/simulated-france-forest-source.mjs?v=1',
   '/assets/simulated-coast-fillets.mjs?v=2',
-  '/assets/simulated-coast-fillets.mjs?v=3', '/assets/simulated-coast-fillets.mjs?v=4', '/assets/simulated-sella-fillets.mjs?v=2', '/assets/simulated-sella-additional-curves.mjs?v=1',
+  '/assets/simulated-coast-fillets.mjs?v=3', '/assets/simulated-coast-fillets.mjs?v=4', '/assets/simulated-coast-fillets.mjs?v=5', '/assets/simulated-sella-fillets.mjs?v=2', '/assets/simulated-sella-additional-curves.mjs?v=1',
   '/assets/simulated-coast-city.mjs?v=2',
   '/assets/simulated-coast-city.mjs?v=3',
   '/assets/simulated-coast-city.mjs?v=4',
