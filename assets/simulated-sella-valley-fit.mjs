@@ -6,7 +6,17 @@ export function decodeSellaPositions(encoded){
  return Array.from({length:bytes.length/4},(_,i)=>view.getFloat32(i*4,true));
 }
 const xyKey=(x,z)=>`${Math.round(x*100)},${Math.round(z*100)}`;
-export function planSellaBuilding(b,{sourceOrigin,origin,nearest,ground,clearance}){
+// The ordinary source policy is unchanged. Only the exact reviewed BZ group
+// can enter the independently checked near-village corridor.
+export function planSellaBuilding(b,input){return planSellaBuildingCore(b,input,36.1);}
+export function planSellaNearVillageBuilding(b,input){
+ if(b?.id!=='bz-991573d8d277'||b.sourceId!=='1149580+1149614'||b.packet!=='building-719000-5159000.json'||
+    !Number.isFinite(b.sourceAreaM2)||Math.abs(b.sourceAreaM2-284.34202)>.001||!Array.isArray(input?.origin)||input.origin.length!==2||!input.origin.every(Number.isFinite)||!Array.isArray(input?.sourceOrigin)||input.sourceOrigin.length!==2||!input.sourceOrigin.every(Number.isFinite)||
+    input.origin.some((v,i)=>Math.abs(v-[716527.4756763623,5155429.7860590685][i])>.001)||
+    input.sourceOrigin.some((v,i)=>Math.abs(v-input.origin[i])>.001))return null;
+ return planSellaBuildingCore(b,input,21.0);
+}
+function planSellaBuildingCore(b,{sourceOrigin,origin,nearest,ground,clearance},minimumRoadM){
  const wall=typeof b.wall==='string'?decodeSellaPositions(b.wall):b.wall.slice(),roof=typeof b.roof==='string'?decodeSellaPositions(b.roof):b.roof.slice();
  if(!wall.length||!roof.length||wall.length%9||roof.length%9)return null;
  const dx=sourceOrigin[0]-origin[0],dz=origin[1]-sourceOrigin[1],bounds={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity,minY:Infinity,maxY:-Infinity};
@@ -17,7 +27,7 @@ export function planSellaBuilding(b,{sourceOrigin,origin,nearest,ground,clearanc
  const nx=Math.max(1,Math.ceil((bounds.maxX-bounds.minX)/1.5)),nz=Math.max(1,Math.ceil((bounds.maxZ-bounds.minZ)/1.5));
  if(nx*nz>3500)return null;
  let minGround=Infinity,maxGround=-Infinity,minRoad=Infinity;
- const inspect=(x,z)=>{const y=ground(x,z),d=nearest(x,z,350)?.d??Infinity;if(!Number.isFinite(y)||d<36.1||!clearance(x,z,2))return false;minGround=Math.min(minGround,y);maxGround=Math.max(maxGround,y);minRoad=Math.min(minRoad,d);return true;};
+ const inspect=(x,z)=>{const y=ground(x,z),d=nearest(x,z,350)?.d??Infinity;if(!Number.isFinite(y)||d<minimumRoadM||!clearance(x,z,2))return false;minGround=Math.min(minGround,y);maxGround=Math.max(maxGround,y);minRoad=Math.min(minRoad,d);return true;};
  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){let x=bounds.minX+(bounds.maxX-bounds.minX)*i/nx,z=bounds.minZ+(bounds.maxZ-bounds.minZ)*j/nz;if(!inspect(x,z))return null;}
  if(maxGround-minGround>3.5)return null;
  const shift=maxGround-bounds.minY+.03;
