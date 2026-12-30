@@ -20,7 +20,7 @@ function makeRecord(source,vertices,{flat=false,wall=false,sourceAt}={}){const a
  * Matching ignores transient mesh IDs but requires exact ordered vertices and
  * every immutable witnessed attribute, plus owner name and parent. */
 export function prepareWindyBaySourceTransaction({qa=false,manifest,sourceFaces}){
- if(qa!==true)fail('private QA gate required');const m=manifest;if(m?.schema!=='windy-bay-source-transaction-v1'||m.revision!==WINDY_BAY_REVISION||m.sourceCommit!=='726a0e56a99729df8bbc19bf5ae5fde36d00983f')fail('wrong source witness');
+ if(qa!==true)fail('private QA gate required');const m=manifest;const graphRevision=m?.graphRevision??'legacy',sourceCommit=graphRevision==='legacy'?'726a0e56a99729df8bbc19bf5ae5fde36d00983f':graphRevision==='hill-gate-roundabout-r1'?'ea33de12c927f4f63a5a3bd8d1a41caa58e2f310':null;if(m?.schema!=='windy-bay-source-transaction-v1'||m.revision!==WINDY_BAY_REVISION||!sourceCommit||m.sourceCommit!==sourceCommit||graphRevision!=='legacy'&&!Array.isArray(m.roadContext))fail('wrong source witness');
  const stats=m.metrics??{},arc=windyBayArc();if(Math.abs(stats.physicalArcMeters-arc.length)>1e-7||Math.abs(stats.distanceDeltaMeters-(arc.length-30))>1e-7||stats.newOverlapArea!==0||stats.outerOverlapArea!==0||stats.supportOutsidePavedUncovered!==0||stats.wallSupportMiss!==0||stats.maxWallToeAbove>1e-6)fail('unproved topology/contact');
  const index=new Map();for(const f of sourceFaces){const k=faceKey(f);if(!index.has(k))index.set(k,[]);index.get(k).push(f);}
  const selected=new Map(),removed=new Map();for(const w of [...m.roadRemoved,...m.supportRemoved]){const matches=(index.get(faceKey(w))??[]).filter(f=>Object.entries(w.attrs).every(([k,v])=>JSON.stringify(f.attrs[k])===JSON.stringify(v)));if(matches.length!==1)fail(`missing or ambiguous exact source ${w.sourceId}:${w.sourceFace}`);const f=matches[0],key=gid(w.sourceId,w.sourceFace);if(selected.has(key)||removed.has(f))fail('duplicate source witness');selected.set(key,f);removed.set(f,key);}
@@ -40,7 +40,7 @@ export function prepareWindyBaySourceTransaction({qa=false,manifest,sourceFaces}
  // Witness rim is clockwise; reverse its wall triangles for outward faces.
  for(const t of m.walls)replacements.push(makeRecord(earth,[t[0],t[2],t[1]].map(p=>p.map(Math.fround)),{wall:true,sourceAt}));
  // All unrelated faces are the original object references, not modified copies.
- const untouched=sourceFaces.filter(f=>!removed.has(f));return{revision:m.revision,deltaMeters:arc.length-30,removed:[...removed.keys()],untouched,replacements,physicalRoad:{contextVerified:Array.isArray(m.roadContext)&&context.length===stats.roadContextFaces,triangles:[...road,...cap,...context.map(f=>f.vertices)]},stats:{shared,exposed,removed:removed.size,replacementCount:replacements.length,untouched:untouched.length}};
+ const untouched=sourceFaces.filter(f=>!removed.has(f));return{revision:m.revision,graphRevision,sourceCommit,deltaMeters:arc.length-30,removed:[...removed.keys()],untouched,replacements,physicalRoad:{contextVerified:Array.isArray(m.roadContext)&&context.length===stats.roadContextFaces,triangles:[...road,...cap,...context.map(f=>f.vertices)]},stats:{shared,exposed,removed:removed.size,replacementCount:replacements.length,untouched:untouched.length}};
 }
 /** Actual Three.js private QA adapter: stage every replacement geometry before
  * mutating owners. Original material/mesh/children, all live attributes and
