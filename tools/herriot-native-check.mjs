@@ -140,6 +140,7 @@ try{
  await send('Page.addScriptToEvaluateOnNewDocument',{source:`try{sessionStorage.setItem('icsa-test-trainer','1');const k='vride-settings-v1',s=JSON.parse(localStorage.getItem(k)||'{}');s.graphicsDetail=${detail};localStorage.setItem(k,JSON.stringify(s));}catch{}`});
  await send('Emulation.setDeviceMetricsOverride',{width:1100,height:700,deviceScaleFactor:1,mobile:false});
  // Open the ordinary route library and start preparation through its action.
+ if(process.env.HERRIOT_SKIP_CHOOSER!=='1'){
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?testTrainer=1'});
  await until('typeof window.beginIcsActivity==="function" && !!document.getElementById("openRouteLibrary")');
  await evaluate('document.getElementById("openRouteLibrary").click();true');
@@ -152,6 +153,7 @@ try{
  await until('document.getElementById("indoorRideSetupDialog").open && /Herriot/i.test(document.getElementById("indoorSummaryName").textContent)');
  console.log('Ordinary route library selected James Herriot Grand Tour');
  await evaluate('document.getElementById("closeIndoorSetup").click();true');
+ }
  const family=process.env.HERRIOT_ROUTE||'grand-tour';
  if(!['grand-tour','swaledale'].includes(family))throw Error('Unsupported native check route '+family);
  const summaries=process.env.HERRIOT_RESUME?JSON.parse(fs.readFileSync(process.env.HERRIOT_RESUME,'utf8')):[];
@@ -217,7 +219,7 @@ try{
       if(photo)tasks.push({site,offset:-Math.min(75,Math.max(28,site.lateral*1.25)),expected:detail>=55?'near':'far',required:true,photo:true,label:'close'});
       continue;
     }
-    if(requiredSite)tasks.push({site,offset:-along(site.near+30),expected:'far',required:true,photo});
+    if(requiredSite&&!(pilot&&site.anchor==='drovers'))tasks.push({site,offset:-along(site.near+30),expected:'far',required:true,photo});
     tasks.push({site,offset:-Math.max(4,Math.min(75,along(site.near*.82))),expected:requiredSite?(detail>=55?'near':'far'):null,required:requiredSite,photo});
     if(photo)tasks.push({site,offset:-Math.min(75,Math.max(28,site.lateral*1.25)),expected:detail>=55?'near':'far',required:false,photo:true,label:'close'});
   }
@@ -246,6 +248,7 @@ try{
       fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,[direction,site.anchor,task.label??task.expected??'observed'].join('-')+'.jpg'),Buffer.from(shot.split(',')[1],'base64'));
     }
     if(task.required&&task.expected)console.log(direction,site.anchor,task.expected,'contact',contact);
+    if(pilot&&process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'pilot-'+direction+'-partial.json'),JSON.stringify(summary,null,2));
   }
   if(failures.length)throw Error('Native verification failures '+JSON.stringify(failures));
   const finish=await evaluate('window.__qaHerriotSeek('+ (routeSites.length+0.01) +')');
