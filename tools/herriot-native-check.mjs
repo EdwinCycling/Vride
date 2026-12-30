@@ -90,8 +90,8 @@ const server=http.createServer((req,res)=>{
       // Continuous test capture: exactly one positioning seek before each
       // interval. Then ordinary test-trainer speed/physics advances in render
       // dt; canvas MediaRecorder records real presented frames, no stitching.
-      window.__qaHerriotSegmentRange=(segment,from,to)=>{
-        let progress=0;for(const leg of worldSelectedCircuit.legs){const len=lengthOf(leg.edgeId);if(leg.edgeId===segment){if(from<0||to>len||to<=from)return null;return {segment,start:progress+(leg.reverse?len-to:from),end:progress+(leg.reverse?len-from:to),reverse:!!leg.reverse};}progress+=len;}return null;
+      window.__qaHerriotSegmentRange=(segment,from,to,wantedReverse=null)=>{
+        let progress=0;for(const leg of worldSelectedCircuit.legs){const len=lengthOf(leg.edgeId);if(leg.edgeId===segment&&(wantedReverse===null||!!leg.reverse===wantedReverse)){if(from<0||to>len||to<=from)return null;return {segment,start:progress+(leg.reverse?len-to:from),end:progress+(leg.reverse?len-from:to),reverse:!!leg.reverse};}progress+=len;}return null;
       };
       window.__qaHerriotContinuous=(range,requested)=>new Promise((resolve,reject)=>{
         const canvas=renderer.domElement,stream=canvas.captureStream(30),mimeType=['video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
@@ -247,7 +247,7 @@ try{
   if(process.env.HERRIOT_CONTINUOUS==='1'){
    const intervals=process.env.HERRIOT_REETH_CLIP==='1'?[['herriot-dales-road',1165,1315,process.env.HERRIOT_REETH_BASELINE==='1'?[]:['reeth-west-entry','reeth-west-terrace','reeth-east-cottage','reeth-east-terrace','reeth-west-cottage','reeth-west-exit','reeth-east-cart','reeth-east-horse','reeth-east-yard-wall','reeth-west-field-wall']]]:[['herriot-dales-road',60,200,['drovers','darrowby-pub-row-east']],['herriot-askrigg-road',30,170,['askrigg-houses','askrigg-shop','askrigg-west-terrace','askrigg-east-cottage','askrigg-east-terrace','askrigg-grocer','askrigg-west-cottage','askrigg-shop-produce','askrigg-baker-chat','askrigg-west-middle-wall','askrigg-east-middle-wall','askrigg-bakery-van','askrigg-grocer-roadster']],['herriot-wensleydale',50,185,['wensley-field-barn','wensley-pony','wensley-meadow','wensley-farm']],['herriot-swaledale',740,850,['swale-flock']]];
    const wanted=process.env.HERRIOT_CLIPS?.split(',')??[],captures=[];
-   for(const [segment,from,to,requested] of intervals){if(wanted.length&&!wanted.includes(segment))continue;const range=await evaluate('window.__qaHerriotSegmentRange('+[segment,from,to].map(JSON.stringify).join(',')+')');if(range)captures.push({range,requested});}
+   for(const [segment,from,to,requested] of intervals){if(wanted.length&&!wanted.includes(segment))continue;const wantedReverse=process.env.HERRIOT_REETH_CLIP==='1'?direction==='reverse':null;const range=await evaluate('window.__qaHerriotSegmentRange('+[segment,from,to,wantedReverse].map(JSON.stringify).join(',')+')');if(range)captures.push({range,requested});}
    captures.sort((a,b)=>a.range.start-b.range.start);const clips=[];
    if(!captures.length)throw Error('No requested continuous route intervals');
    for(const {range,requested} of captures){const current=await evaluate('window.__qaHerriotProgress()');if(range.start<current-.001)throw Error('Continuous interval behind current progress');if(!await evaluate('window.__qaHerriotSeek('+range.start+')'))throw Error('Continuous clip initial positioning failed');await sleep(500);
