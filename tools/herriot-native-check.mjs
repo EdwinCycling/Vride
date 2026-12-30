@@ -201,8 +201,9 @@ try{
   const visits=direction==='forward'?[...routeSites.sites].reverse():routeSites.sites;
   const all=[...new Map(visits.map(s=>[s.id,s])).values()];
   const extraRequired=process.env.HERRIOT_REQUIRE_SITES?.split(',').filter(Boolean)??[];
-  if(extraRequired.some(anchor=>!all.some(s=>s.anchor===anchor)))
-   throw Error('Requested native sites are not planned '+JSON.stringify(extraRequired.filter(anchor=>!all.some(s=>s.anchor===anchor))));
+  const missingRequested=extraRequired.filter(anchor=>!all.some(s=>s.anchor===anchor));
+  if(missingRequested.length&&!pilot)throw Error('Requested native sites are not planned '+JSON.stringify(missingRequested));
+  if(pilot&&missingRequested.length){summary.missingRequested=missingRequested;console.log('Pilot requested sites rejected',JSON.stringify(missingRequested));}
   for(const s of all){
    const first=forwardSpec.edges.find(e=>e.replace(/^-/, '')===s.segment);
    if(!first||s.travelReverse!==(direction==='forward'?first.startsWith('-'):!first.startsWith('-')))
@@ -224,7 +225,7 @@ try{
     if(photo)tasks.push({site,offset:-Math.min(75,Math.max(28,site.lateral*1.25)),expected:detail>=55?'near':'far',required:false,photo:true,label:'close'});
   }
   tasks.sort((a,b)=>a.site.distance+a.offset-b.site.distance-b.offset);
-  const failures=[];
+  const failures=missingRequested.map(anchor=>'not planned '+anchor);
   for(const task of tasks){
     const {site,offset}=task,target=site.distance+offset;if(target<0){if(task.required)failures.push('before start '+site.anchor+' '+task.expected);continue;}
     if(!await evaluate('window.__qaHerriotSeek('+target+')')){failures.push('seek '+site.anchor);continue;}
@@ -250,15 +251,16 @@ try{
     if(task.required&&task.expected)console.log(direction,site.anchor,task.expected,'contact',contact);
     if(pilot&&process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'pilot-'+direction+'-partial.json'),JSON.stringify(summary,null,2));
   }
-  if(failures.length)throw Error('Native verification failures '+JSON.stringify(failures));
+  if(failures.length){summary.failures=failures;if(pilot&&process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'pilot-'+direction+'-partial.json'),JSON.stringify(summary,null,2));if(!pilot)throw Error('Native verification failures '+JSON.stringify(failures));console.log('Pilot diagnostic failures',JSON.stringify(failures));}
   const finish=await evaluate('window.__qaHerriotSeek('+ (routeSites.length+0.01) +')');
   if(!finish)throw Error('Complete circuit failed '+direction);
-  summary.completed=true;summaries.push(summary);
+  summary.completed=!failures.length;summary.routeSeekCompleted=true;summaries.push(summary);
   if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,process.env.HERRIOT_ROUTE?'native-swaledale-report.json':process.env.HERRIOT_SITE_FILTER?'native-filter-report.json':process.env.HERRIOT_PHOTOS_ONLY?'native-photo-report.json':'native-report.json'),JSON.stringify(summaries,null,2));
   if(errors.length)throw Error('Ride exceptions: '+JSON.stringify(errors.slice(-5)));
  }
  if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,process.env.HERRIOT_ROUTE?'native-swaledale-report.json':process.env.HERRIOT_SITE_FILTER?'native-filter-report.json':process.env.HERRIOT_PHOTOS_ONLY?'native-photo-report.json':'native-report.json'),JSON.stringify(summaries,null,2));
  console.log(JSON.stringify(summaries));
+ if(summaries.some(s=>!s.completed))process.exitCode=1;
 }finally{
  ws?.close();chrome.kill();server.close();
  const resolved=path.resolve(profile),temp=path.resolve(os.tmpdir());
