@@ -1,4 +1,4 @@
-import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=64';
+import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=65';
 import {migrateHillGateCircuit} from './hill-gate-roundabout.mjs?v=1';
 import { WORLD_MAP_GRAPH, VENTOUX_WORLD_TRIALS } from './world-map-graph.js?v=61';
 import { worldMountainTrials,withWorldMountainSlice } from './world-mountain-catalogue.mjs?v=3';
@@ -44,6 +44,7 @@ export const WORLD_TIME_TRIAL_TERRAIN_LABELS = Object.freeze({
 });
 
 export function compileWorldTimeTrial(graph, trial) {
+  graph=graph.windyBayBaseGraph??graph;
   if (!trial || typeof trial.id !== 'string' || !trial.id.startsWith('tt-') ||
       !['flat', 'hilly', 'mountain'].includes(trial.category) ||
       !Array.isArray(trial.edges) || trial.edges.length === 0 ||
@@ -87,6 +88,7 @@ function personalTrialFingerprint(edges, finalLengthMeters) {
  * section may stop partway through so the requested distance is exact.
  */
 export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, requestedAscentMeters) {
+  graph=graph.windyBayBaseGraph??graph;
   const targetDistance = Number(requestedDistanceMeters), targetAscent = Number(requestedAscentMeters);
   if (!Number.isFinite(targetDistance) || targetDistance < PERSONAL_TRIAL_MIN_DISTANCE_METERS || targetDistance > PERSONAL_TRIAL_MAX_DISTANCE_METERS) {
     throw new RangeError('Personal time-trial distance must be between 5 and 120 km.');

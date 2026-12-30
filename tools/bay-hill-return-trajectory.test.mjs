@@ -68,7 +68,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isBayHillReturnCircuitId} from '../assets/bay-hill-return-trajectory.mjs';
 const node='bay-junction',first='hill-to-bay',second='bay-to-coast-start',passes=[];
-for(const def of WORLD_CIRCUITS){const route=compileWorldCircuit(graph,def);let station=0;for(let i=0;i<route.legs.length;i++){const a=route.legs[i],b=route.legs[(i+1)%route.legs.length];station+=a.routeLengthMeters??graphById.get(a.edgeId).lengthMeters;if(a.toNodeId!==node||b.fromNodeId!==node)continue;if(a.edgeId===first&&!a.reverse&&b.edgeId===second&&!b.reverse||a.edgeId===second&&a.reverse&&b.edgeId===first&&b.reverse)passes.push({route,station,reverse:a.reverse,closure:i===route.legs.length-1});}}
+// The new reverse named ride maps this legacy turn token through its own physical provider.
+for(const def of WORLD_CIRCUITS.filter(c=>c.id!=='fjord-frost-windy-reverse')){const route=compileWorldCircuit(graph,def);let station=0;for(let i=0;i<route.legs.length;i++){const a=route.legs[i],b=route.legs[(i+1)%route.legs.length];station+=a.routeLengthMeters??graphById.get(a.edgeId).lengthMeters;if(a.toNodeId!==node||b.fromNodeId!==node)continue;if(a.edgeId===first&&!a.reverse&&b.edgeId===second&&!b.reverse||a.edgeId===second&&a.reverse&&b.edgeId===first&&b.reverse)passes.push({route,station,reverse:a.reverse,closure:i===route.legs.length-1});}}
 const options=p=>({graph,startNodeId:p.route.start,itinerary:p.route.legs,bayHillReturnCircuitId:p.route.id});
 const measure=ps=>{let maxYaw=0,maxStep=0,minStep=Infinity,maxYStep=0;for(let i=1;i<ps.length;i++){const a=ps[i-1],b=ps[i],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);maxStep=Math.max(maxStep,d);minStep=Math.min(minStep,d);maxYStep=Math.max(maxYStep,Math.abs(b.y-a.y));if(i<ps.length-1){const c=ps[i+1],u=c.x-b.x,v=c.z-b.z;maxYaw=Math.max(maxYaw,Math.abs(Math.atan2(dx*v-dz*u,dx*u+dz*v))*180/Math.PI);}}return {maxYaw,maxStep,minStep,maxYStep};};
 const same=(a,b)=>{for(const key of ['x','z','tx','tz','laneFactor'])assert(Math.abs(a[key]-b[key])<1e-7,key);assert.deepEqual(a.refs,b.refs);};
@@ -90,6 +91,6 @@ test('unknown/custom, unlabelled, race, timed, free, other arms and changed sour
 test('ordinary route start/reset and offline dependencies use the exact named-only Bay gate',()=>{
  const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8'),runtime=readFileSync(new URL('../assets/world-route-runtime.js',import.meta.url),'utf8');
  assert.match(page,/bayHillReturnCircuitId:circuit\?\.id,bayHillReturnOptical:!testTrainerEnabled/);assert.match(page,/bayHillReturnCircuitId:worldSelectedCircuit\.id,bayHillReturnOptical:!testTrainerEnabled/);
- for(const name of ['world-route-runtime.js?v=40','world-circuits.js?v=64','world-time-trials.js?v=37','ride-climb-records.js?v=17'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
+ for(const name of ['world-route-runtime.js?v=40','world-circuits.js?v=65','world-time-trials.js?v=38','ride-climb-records.js?v=17'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
  assert(runtime.includes('bay-hill-return-trajectory.mjs?v=2')&&sw.includes('/assets/bay-hill-return-trajectory.mjs?v=2'));
 });

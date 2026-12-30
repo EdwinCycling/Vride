@@ -1,8 +1,9 @@
-const CACHE = 'icsa-shell-v515';
+const CACHE = 'icsa-shell-v516';
 const SHELL = [
+  '/assets/windy-bay-mode.mjs?v=1','/assets/windy-bay-authored-owner.mjs?v=1','/assets/windy-bay-graph-provider.mjs?v=1','/assets/windy-bay-public-runtime.mjs?v=1','/assets/windy-bay-ride-surface.mjs?v=1','/assets/windy-bay-source-transaction.mjs?v=1',
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
-  '/assets/world-map-graph.js?v=61', '/assets/world-circuits.js?v=64', '/assets/world-time-trials.js?v=37',
-  '/assets/route-catalogue-loader.mjs?v=13', '/assets/route-catalogue-worker.mjs?v=13',
+  '/assets/world-map-graph.js?v=61', '/assets/world-circuits.js?v=65', '/assets/world-time-trials.js?v=38',
+  '/assets/route-catalogue-loader.mjs?v=14', '/assets/route-catalogue-worker.mjs?v=14',
   '/assets/swift-street-layout.mjs?v=1', '/assets/swift-street-layout.mjs?v=2', '/assets/swift-district-render.mjs?v=6', '/assets/swift-factory.mjs?v=1',
   '/assets/indoor-preparation.css?v=3',
   '/assets/ride-horizontal-rounding.mjs', '/assets/ride-drafting.mjs', '/assets/ride-weather-selection.mjs',
@@ -41,7 +42,7 @@ const SHELL = [
   '/assets/scenic-loops/sandrock.glb',
   '/assets/scenic-loops/torii.glb',
   '/assets/route-library-data.mjs?v=20', '/assets/route-library.mjs?v=33',
-  '/assets/route-catalogue-loader.mjs?v=1', '/assets/route-catalogue-worker.mjs?v=1', '/assets/prepared-route-catalogue.mjs?v=2', '/assets/catalogue-eta.mjs?v=1', '/assets/route-eta-worker.mjs?v=1',
+  '/assets/route-catalogue-loader.mjs?v=1', '/assets/route-catalogue-worker.mjs?v=1', '/assets/prepared-route-catalogue.mjs?v=3', '/assets/catalogue-eta.mjs?v=1', '/assets/route-eta-worker.mjs?v=1',
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
   '/assets/ride-environment-local.mjs?v=4',
@@ -807,7 +808,7 @@ const CORE_SHELL = [
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
   '/assets/route-library.css?v=14', '/assets/route-library.mjs?v=33', '/assets/route-library-data.mjs?v=20',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
-  '/assets/prepared-route-catalogue.mjs?v=2', '/assets/route-catalogue-loader.mjs?v=1',
+  '/assets/prepared-route-catalogue.mjs?v=3', '/assets/route-catalogue-loader.mjs?v=1',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];
 self.addEventListener('install', event => {
@@ -841,7 +842,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=20', '/assets/route-catalogue-worker.mjs?v=13', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=33'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=20', '/assets/route-catalogue-worker.mjs?v=14', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=33'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));

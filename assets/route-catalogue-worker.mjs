@@ -7,11 +7,11 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
  const [{WORLD_MAP_GRAPH:raw},{WORLD_CIRCUITS,compileWorldCircuit,isWorldRoadCircuit},
   {WORLD_TIME_TRIALS,compileWorldTimeTrial},{summarizeWorldCircuit},
   {worldLibraryRoutes}]=await Promise.all([
-   import('./world-map-graph.js?v=61'),import('./world-circuits.js?v=64'),
-   import('./world-time-trials.js?v=37'),import('./world-route-comparison.js?v=2'),
+   import('./world-map-graph.js?v=61'),import('./world-circuits.js?v=65'),
+   import('./world-time-trials.js?v=38'),import('./world-route-comparison.js?v=2'),
    import('./route-library-data.mjs?v=20')
   ]);
- let graph=raw;if(hillGateQA){const geometry=await import('./world-route-geometry.js?v=34');graph=hillGateAtlasGraph(raw,hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true));}
+ let graph=raw;if(hillGateQA){const [geometry,windy]=await Promise.all([import('./world-route-geometry.js?v=34'),import('./windy-bay-graph-provider.mjs?v=1')]);const rendered=hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true);graph=windy.windyBayCatalogueGraph(hillGateAtlasGraph(raw,rendered),rendered);}
  for(const [section,definitions,compile] of [
   ['base',seedLimit?WORLD_CIRCUITS.filter(r=>!r.catalogHidden).slice(0,seedLimit):WORLD_CIRCUITS,compileWorldCircuit],...(!seedLimit?[['trials',WORLD_TIME_TRIALS,compileWorldTimeTrial]]:[])
  ]){

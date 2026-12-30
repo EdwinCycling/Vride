@@ -5,6 +5,10 @@ const root = path.resolve(__dirname, '..');
 const destination = path.join(root, 'output', 'netlify-public');
 // Only the fully verified, source-attributed Ventoux runtime may ship.
 require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'ventoux', 'verify_runtime.mjs')], {stdio:'inherit'});
+require('node:child_process').execFileSync(process.execPath, [path.join(root,'tools','verify-windy-bay-public.mjs')], {stdio:'inherit'});
+const windyBayRoot=path.join(root,'assets','windy-bay-owned');
+const windyBayAsset=fs.readFileSync(path.join(root,'assets','windy-bay-mode.mjs'),'utf8').match(/path:'\.\/windy-bay-owned\/(windy-bay-source-[0-9a-f]{20}\.json)'/)?.[1];
+if(!windyBayAsset)throw Error('Missing reviewed Windy Bay source');
 // Route picker gates are a compact projection of the executable virtual courses.
 // Reject stale generated gates before packaging anything for public delivery.
 require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'build-simulated-route-climbs.mjs'), '--check'], { stdio: 'inherit' });
@@ -66,6 +70,7 @@ fs.cpSync(path.join(root, 'assets'), path.join(destination, 'assets'), {
     && (!path.basename(source).startsWith('d1091-')||d1091Public.has(source))
     && (!source.startsWith(betaRoot+path.sep)||betaAllowed.has(source))
     && (!source.startsWith(simulatedRoot+path.sep)||simulatedAllowed.has(source))
+    && (!source.startsWith(windyBayRoot+path.sep)||path.basename(source)===windyBayAsset)
 });
 const clientDir = path.join(root, 'firebase');
 if (fs.existsSync(clientDir)) {

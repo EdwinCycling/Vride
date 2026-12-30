@@ -1,6 +1,6 @@
 // Private QA-only transaction for the expanded native Windy/Bay witness.
 // This module is deliberately not imported by the public ride, graph or SW.
-import {WINDY_BAY_REVISION,windyBayArc} from './windy-bay-authored-owner.mjs';
+import {WINDY_BAY_REVISION,windyBayArc} from './windy-bay-authored-owner.mjs?v=1';
 const fail=m=>{throw Error(`Windy Bay source transaction: ${m}`);};
 const valid=t=>Array.isArray(t)&&t.length===3&&t.every(v=>v.length===3&&v.every(Number.isFinite));
 const positionKey=v=>v.map(Math.fround).join(',');

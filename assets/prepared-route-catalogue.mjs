@@ -1,8 +1,9 @@
 import {HILL_GATE_PUBLIC_REVISION} from './hill-gate-graph-provider.mjs?v=1';
+import {windyBayWorldRevision} from './windy-bay-mode.mjs?v=1';
 // Read the catalogue prepared during the Netlify build in small, bounded requests.
 const sectionsFor={world:['base','trials'],extras:['beta','simulations']};
 const filePattern=/^(base|trials|beta|simulations)-[a-f0-9]{20}\.json$/;
-export function createPreparedCatalogueLoader({fetcher=globalThis.fetch,baseUrl=new URL('./route-catalogue/',import.meta.url),getVersion=()=>globalThis.VRIDE_VERSION,getWorldRevision=()=>HILL_GATE_PUBLIC_REVISION}={}){
+export function createPreparedCatalogueLoader({fetcher=globalThis.fetch,baseUrl=new URL('./route-catalogue/',import.meta.url),getVersion=()=>globalThis.VRIDE_VERSION,getWorldRevision=()=>windyBayWorldRevision(HILL_GATE_PUBLIC_REVISION)}={}){
  let manifestPromise=null;
  const loads=new Map(),chunkLoads=new Map(),queue=[];let active=0;
  const pump=()=>{while(active<3&&queue.length){active++;const {job,resolve,reject}=queue.shift();Promise.resolve().then(job).then(resolve,reject).finally(()=>{active--;pump();});}};
