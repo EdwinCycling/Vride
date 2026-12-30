@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
 import {createScenePlacementProbe} from '../assets/landscape-objects/scene-placement-probe.mjs';
-import {shouldMountHerriotTerrain} from '../assets/herriot-terrain-demand.mjs';
+import {shouldMountHerriotTerrain,herriotScenerySegments,allowModernTourMark} from '../assets/herriot-terrain-demand.mjs';
 import {WORLD_MAP_GRAPH,selectWorldExpeditionGraph} from '../assets/world-map-graph.js';
 import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
 import {WORLD_CIRCUITS,compileWorldCircuit} from '../assets/world-circuits.js';
+import {planHabitatStations} from '../assets/landscape-habitats.js';
 
 test('legacy small support blocks its bounds; only explicit Herriot access uses the physical triangle',()=>{
  const scene=new T.Scene(),g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,2,0,0,2,5,5,2,0],3));
@@ -37,4 +38,17 @@ test('remote fine terrain may be skipped only for known distant fixed routes',()
  assert.equal(shouldMountHerriotTerrain(circuit('scenicloop-snowridge'),graph),true);
  assert.equal(shouldMountHerriotTerrain({legs:[{edgeId:'unknown'}]},graph),true);
  assert.equal(shouldMountHerriotTerrain({legs:[{edgeId:'cross'}]},{segments:[{id:'cross',mapPoints:[[-28000,-14000],[0,-14000]]}]}),true);
+});
+
+test('distant Herriot generators cannot consume the existing habitat budget or modern race mark order',()=>{
+ const old=[{id:'old-a',kind:'foothills',lengthMeters:2000,mapPoints:[[0,0],[2000,0]]},{id:'old-b',kind:'foothills',lengthMeters:2000,mapPoints:[[0,800],[2000,800]]}];
+ const herriot={id:'herriot-dales-road',kind:'gpx-route',lengthMeters:2000,mapPoints:[[-16000,-14000],[-14000,-14000]]};
+ const all=[old[0],herriot,old[1]],opts={nearRoad:()=>null,groundHeight:()=>100,maxCount:24};
+ const baseline=planHabitatStations({...opts,segments:old});
+ const distant=planHabitatStations({...opts,segments:herriotScenerySegments(all,false)});
+ assert.equal(baseline.length,24);assert.deepEqual(distant,baseline);
+ const near=planHabitatStations({...opts,segments:herriotScenerySegments(all,true)});
+ assert.ok(near.some(p=>p.edge===herriot.id));assert.notDeepEqual(near,baseline);
+ assert.deepEqual(herriotScenerySegments(all,false),old);assert.equal(herriotScenerySegments(all,true),all);
+ assert.deepEqual(all.filter(allowModernTourMark),old);
 });

@@ -18,3 +18,12 @@ export function shouldMountHerriotTerrain(fixedCircuit,graph,{margin=6000}={}){
  }
  return false;
 }
+
+// Do not consume a shared world's capped habitat budget or deterministic
+// roadside RNG for an unrelated distant fixed course. This is purely scenery;
+// the graph, physical road geometry, catalogue and every free/near route stay.
+export function herriotScenerySegments(segments,demand){
+ return demand?segments:segments.filter(e=>!e.id?.startsWith('herriot-'));
+}
+// Modern Tour slogans belong on contemporary roads, not the 1940 district.
+export const allowModernTourMark=segment=>!segment.id?.startsWith('herriot-');

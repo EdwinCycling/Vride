@@ -2324,7 +2324,7 @@ import { LECK_FRAME, LECK_EDGE_IDS, LECK_CONNECTOR_IDS } from './assets/native-l
 import { createLeckhamptonTerrain } from './assets/native-loop-region.mjs';
 import { nativeLeckContains, leckRegionBase, buildNativeLeckTerrain } from './assets/native-leckhampton-terrain.mjs?v=4';
 import { HERRIOT_PADS, herriotPadClearance } from './assets/james-herriot-pads.mjs';
-import { shouldMountHerriotTerrain } from './assets/herriot-terrain-demand.mjs';
+import { shouldMountHerriotTerrain,herriotScenerySegments,allowModernTourMark } from './assets/herriot-terrain-demand.mjs';
 import { shapeHerriotRegion, herriotRoadSupportSamples, shapeHerriotRoadHeight } from './assets/james-herriot-terrain.mjs';
 import { herriotCrossingFrames, herriotWaterProtection, buildHerriotWaterTerrain, mountHerriotCrossings } from './assets/james-herriot-water.mjs';
 import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs?v=5';
@@ -5996,7 +5996,7 @@ function updateRegionalFieldMargins(x,z){
 }
 let tuscanScreeLayer=null;
 if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
-  const localRoute = WORLD_ROUTE ? worldRouteGraph.segments : [{id:'alpine-valley-woods',kind:'foothills',lengthMeters:LEN,mapPoints:P.map(p=>[p.x,p.z])}];
+  const localRoute = WORLD_ROUTE ? herriotScenerySegments(worldRouteGraph.segments,herriotTerrainDemand) : [{id:'alpine-valley-woods',kind:'foothills',lengthMeters:LEN,mapPoints:P.map(p=>[p.x,p.z])}];
   // The standalone world has mapped road points: use the adjacent projected chords, not just
   // a sparse vertex, for conservative full-crown clearance around the winding reference road.
   const lookup = WORLD_ROUTE ? nearRoad : (x,z)=>{
@@ -7279,7 +7279,7 @@ if (WORLD_ROUTE) {
   };
   let messageIndex = Math.floor(Math.random() * tourRoadMessages.length);
   for (const segment of worldRouteGraph.segments) {
-    if (!showWorldRoad(segment.id) || segment.kind === 'trail' || segment.kind === 'sand') continue;
+    if (!allowModernTourMark(segment) || !showWorldRoad(segment.id) || segment.kind === 'trail' || segment.kind === 'sand') continue;
     const positions = segment.lengthMeters <= 1200 ? [0.12, 0.56] : [0.02, 0.42, 0.78];
     for (const ratio of positions) {
       // Print roadside art once per real stretch of pavement, never on a hidden repeat.
@@ -8128,7 +8128,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   // A sparse, altitude-aware roadside layer gives each part of the long climb a distinct character.
   const worldShrubs = [], worldRocks = [], worldFlowers = [];
   const flowerCap = Math.round(160 + sceneQuality * 440);
-  if (WORLD_ROUTE) for (const segment of worldRouteGraph.segments) {
+  if (WORLD_ROUTE) for (const segment of herriotScenerySegments(worldRouteGraph.segments,herriotTerrainDemand)) {
     if (segment.logicalOnly || segment.kind === 'trail' || segment.kind === 'sand' || segment.nativeRegion==='leckhampton') continue;
     const scenery = worldSceneryProfile(segment), alpine = scenery.biome === 'alpine';
     const sample = createPolylineSampler(segment.mapPoints);

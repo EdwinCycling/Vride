@@ -34,3 +34,25 @@ verge as `placementGround`, bypassing prior collision obstacles globally.
 They now carry a separate `herriotGround` tag, ignored **only** by explicit
 Herriot access-ground probes. Standard small bounds and large triangle
 obstacle tests remain intact, including accelerated repeated queries.
+
+Second correction `96ace859` restored 211/212 original records exactly,
+with no replacements and 92/92 identical visible logical IDs at both levels.
+The remaining 3-km board's original acceptance was timing-dependent. In an
+independent instrumented .08 native run, both .08 and corrected .09 produce
+**identical full 211-item arrays and all six exact rejected footprint queries**.
+The real board-position rays show the road gravel verge / earth support
+0.083–1.153 m above the underlying terrain at these six points. The formerly
+approved board would be buried; no unsafe placement is forced. All contact
+rays still pass. One already-rejected wildlife candidate is absent in .09.
+The previous .09 still incurred 35 more actual primary-pass draws high/low
+and ~74k more triangles (same camera, instrumentation; no timing claim).
+Remote unculled two-triangle Tour slogan decals were 3 → 37 actual draws.
+The shared habitat planner globally caps plants at 18,000; all-world generic
+shrubs/rocks/flowers use a sequential RNG and unculled instancing, including
+remote new edges. The following correction scopes only these **scenery**
+generators to the existing distant fixed-route demand predicate, preserving
+free/near routes, and excludes modern Tour slogans on all 1940 Herriot edges.
+Exact old/new source geometry CPU comparison: .08 146 vs James 159 segments;
+demand-off scenery uses the same legacy 146 in exactly the same ID order,
+kind, length, map points and elevation profiles. All graph edges remain for
+routes, navigation and catalogue. Native follow-up required for performance.
