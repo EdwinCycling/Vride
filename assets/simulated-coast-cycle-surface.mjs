@@ -1,3 +1,4 @@
+import {COAST_DUNE_VERGE_META as fineMeta,COAST_DUNE_VERGE_RLE as fineRLE} from './simulated-coast-dune-verge-source.mjs?v=1';
 import {COAST_CYCLE_META as meta,COAST_CYCLE_RUNS as runs} from './simulated-coast-cycle-source.mjs?v=1';
 // Keep the exact existing matched CC0 aggregate and paint suppression. Only
 // source-classified unpainted coastal asphalt opts into the maintained bake;
@@ -51,22 +52,42 @@ export function planCoastCycleWidths(points,source,{halfWidth=3.5,minWidth=2.5,m
 export function attachCoastCycleGeometryMaterial(T,geometry,points,plan){if(!plan||geometry.attributes.position.count!==points.length*2)return null;const info=new Float32Array(points.length*6);for(let i=0;i<points.length;i++){const width=plan.sourceWidth[i],fraction=width>0?(3.5-plan.half[i])/(3.5-width/2):0,w=Math.max(0,Math.min(1,fraction));for(let j=0;j<2;j++)info.set([w,plan.sourceType[i],1],i*6+j*3);}geometry.setAttribute('aCoastCycle',new T.BufferAttribute(info,3));return {...plan.stats,physicalRoadChanged:true,centerlineChanged:false,gradeChanged:false};}
 export function coastCycleLegacyShoulderIndices(indices,plan){const keep=[];let omittedSpans=0;for(let i=0;i<indices.length/6;i++){if(plan.isNarrowAtRow(i)||plan.isNarrowAtRow(i+1)){omittedSpans++;continue;}for(let j=0;j<6;j++)keep.push(indices[i*6+j]);}return {indices:new Uint32Array(keep),omittedSpans};}
 
+// Local fine source witness is not a new road or habitat layer. It only
+// disambiguates the deliberately all-touched 8m pavement raster within its
+// certified BGT dune interior, and only for the existing redundant ribbon.
+export function createCoastFineDuneVerge(origin){
+ if(!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isFinite))return null;
+ const {boundsRD:[E,N,E1,N1],stepM:step,width,height}=fineMeta,packed=Uint8Array.from(atob(fineRLE),c=>c.charCodeAt(0)),cells=new Uint8Array(width*height);let n=0;
+ for(let i=0;i<packed.length;i+=2){if(!packed[i]||packed[i+1]>1||n+packed[i]>cells.length)return null;cells.fill(packed[i+1],n,n+packed[i]);n+=packed[i];}
+ if(n!==cells.length)return null;
+ return (x,z)=>{const e=x+origin[0],north=origin[1]-z;if(!Number.isFinite(e)||!Number.isFinite(north)||e<E||e>=E1||north<=N||north>N1)return false;return cells[Math.floor((N1-north)/step)*width+Math.floor((e-E)/step)]===1;};
+}
 // The legacy decorative ribbon extends beyond the actual gravel shoulder and
 // can float over restored dune relief. Suppress only the original span whose
 // solid shoulder was actually emitted, away from bridge decks, and whose
 // identical outer edge is BGT-mapped dune at both ends and midpoint.
 // This receives the already narrowed legacy indices; source row IDs are
 // recovered from the original index values, not the compacted array offset.
-export function coastDuneLegacyShoulderIndices(indices,{side,positions,shoulderSpans,bridgeRows,habitatAt}={}){
+export function coastDuneLegacyShoulderIndices(indices,{side,positions,shoulderSpans,bridgeRows,habitatAt,fineDuneAt=null}={}){
  const unchanged={indices,omittedSpans:0};
  if(![-1,1].includes(side)||!positions||!shoulderSpans||!bridgeRows||typeof habitatAt!=='function'||positions.count!==2*(shoulderSpans.length+1)||bridgeRows.length!==shoulderSpans.length+1||indices.length%6)return unchanged;
- const keep=[],outer=side<0?0:1,bit=side<0?1:2,dune=(x,z)=>{const c=habitatAt(x,z);return c===1||c===2||c===3;};let omittedSpans=0;
+ const keep=[],outer=side<0?0:1,bit=side<0?1:2,coarseDune=c=>c===1||c===2||c===3;
+ const edgeDune=(x,z,xx,zz)=>{
+  const classes=[habitatAt(x,z),habitatAt(xx,zz),habitatAt((x+xx)/2,(z+zz)/2)];
+  if(classes.every(coarseDune))return true;
+  if(!fineDuneAt||classes.some(c=>!coarseDune(c)&&c!==9)||!fineDuneAt(x,z)||!fineDuneAt(xx,zz)||!fineDuneAt((x+xx)/2,(z+zz)/2))return false;
+  // New corrections require the complete outer edge to be fine-certified,
+  // not just endpoints: never bridge a short mapped/non-dune gap in a span.
+  const n=Math.max(1,Math.ceil(Math.hypot(xx-x,zz-z)/.25));
+  for(let i=0;i<=n;i++){const t=i/n,a=x+(xx-x)*t,b=z+(zz-z)*t,c=habitatAt(a,b);if((!coarseDune(c)&&c!==9)||fineDuneAt(a,b)!==true)return false;}
+  return true;
+ };let omittedSpans=0;
  for(let k=0;k<indices.length;k+=6){
   const a=indices[k],i=a/2;
   if(!Number.isInteger(i)||i<0||i>=shoulderSpans.length||indices[k+1]!==a+1||indices[k+2]!==a+2||indices[k+3]!==a+1||indices[k+4]!==a+3||indices[k+5]!==a+2)return unchanged;
   if((shoulderSpans[i]&bit)&&!bridgeRows[i]&&!bridgeRows[i+1]){
    const u=a+outer,v=u+2,x=positions.getX(u),z=positions.getZ(u),xx=positions.getX(v),zz=positions.getZ(v);
-   if([x,z,xx,zz].every(Number.isFinite)&&dune(x,z)&&dune(xx,zz)&&dune((x+xx)/2,(z+zz)/2)){omittedSpans++;continue;}
+   if([x,z,xx,zz].every(Number.isFinite)&&edgeDune(x,z,xx,zz)){omittedSpans++;continue;}
   }
   for(let j=0;j<6;j++)keep.push(indices[k+j]);
  }

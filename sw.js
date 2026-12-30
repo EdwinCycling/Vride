@@ -252,7 +252,7 @@ const SHELL = [
   '/assets/simulated-coast-noordwijk-city-source.mjs?v=1',
   '/assets/simulated-coast-katwijk-ground-source.mjs?v=1',
   '/assets/simulated-coast-noordwijk-ground-source.mjs?v=1',
-  '/assets/simulated-coast-cycle-surface.mjs?v=3', '/assets/simulated-coast-cycle-surface.mjs?v=4',
+  '/assets/simulated-coast-cycle-surface.mjs?v=3', '/assets/simulated-coast-cycle-surface.mjs?v=4', '/assets/simulated-coast-cycle-surface.mjs?v=5', '/assets/simulated-coast-dune-verge-source.mjs?v=1',
 
   '/assets/simulated-coast-kijkduin-source.json',
   '/assets/simulated-coast-cycle-source.mjs?v=1',
