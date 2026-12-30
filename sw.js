@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v521';
+const CACHE = 'icsa-shell-v522';
 const SHELL = [
   '/assets/windy-bay-mode.mjs?v=1','/assets/windy-bay-authored-owner.mjs?v=1','/assets/windy-bay-graph-provider.mjs?v=2','/assets/windy-bay-public-runtime.mjs?v=2','/assets/windy-bay-ride-surface.mjs?v=2','/assets/windy-bay-source-transaction.mjs?v=1',
   '/assets/azure-bridge-approach.mjs?v=5',
