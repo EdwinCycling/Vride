@@ -378,3 +378,37 @@ export function makeBrook(T,width,length){
  current.userData.release=()=>{flow.dispose();current.material.dispose()};
  return current;
 }
+
+// Shared surface treatment for an already-owned, bank-fitted brook mesh.
+// This never creates, displaces or extends water geometry. No flow direction is inferred.
+export function applyOwnedBrookRipples(T,material,{x,z,nearMeters=70,farMeters=85}={}){
+ if(!material?.isMeshStandardMaterial||![x,z,nearMeters,farMeters].every(Number.isFinite)||nearMeters<=0||farMeters<=nearMeters)throw RangeError('Owned brook material or extent');
+ const active={value:0},clock={value:0},origin={value:new T.Vector2(x,z)};
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey();
+ material.customProgramCacheKey=()=>`${key}|owned-brook-ripple-v1`;
+ material.onBeforeCompile=function(shader,renderer){
+   before.call(this,shader,renderer);
+   shader.uniforms.uOwnedBrookActive=active;shader.uniforms.uOwnedBrookTime=clock;shader.uniforms.uOwnedBrookOrigin=origin;
+   shader.vertexShader=`uniform vec2 uOwnedBrookOrigin; varying vec2 vOwnedBrook;\n${shader.vertexShader}`.replace('#include <begin_vertex>',`#include <begin_vertex>\n   vOwnedBrook=(modelMatrix*vec4(transformed,1.0)).xz-uOwnedBrookOrigin;`);
+   shader.fragmentShader=`uniform float uOwnedBrookActive; uniform float uOwnedBrookTime; varying vec2 vOwnedBrook;\n${shader.fragmentShader}`.replace('#include <color_fragment>',`#include <color_fragment>\n   // Three standing waves, irregular intersecting crests. Fade before subpixel aliasing.
+   vec2 wbGradient=vec2(0.0); if(uOwnedBrookActive>.5){ vec2 wb=vOwnedBrook; float wt=uOwnedBrookTime;
+   vec2 k1=vec2(4.7,2.1),k2=vec2(-2.8,5.9),k3=vec2(10.2,-4.4);
+   float p1=dot(wb,k1)+sin(wb.y*1.35)*.6,p2=dot(wb,k2)+cos(wb.x*.9)*.8,p3=dot(wb,k3);
+   float a1=cos(wt*1.25),a2=cos(wt*.87+1.6),a3=cos(wt*1.71+.7);
+   float fade=1.0-smoothstep(.35,2.25,max(length(dFdx(wb)),length(dFdy(wb)))*7.0);
+   float strength=uOwnedBrookActive*fade;
+   float ripple=(sin(p1)*a1+sin(p2)*a2*.65+sin(p3)*a3*.22)*.055;
+   diffuseColor.rgb*=1.0+strength*ripple; wbGradient=(k1*cos(p1)*a1*.011+k2*cos(p2)*a2*.007+k3*cos(p3)*a3*.002)*strength; }
+ `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\n
+   if(uOwnedBrookActive>.5)normal=normalize(normal-(viewMatrix*vec4(wbGradient.x,0.0,wbGradient.y,0.0)).xyz);
+ `);
+ };
+ material.needsUpdate=true;
+ return Object.freeze({update(cameraPosition,time,detail=100){
+   const d2=(cameraPosition.x-x)**2+(cameraPosition.z-z)**2;
+   const detailScale=detail<30?.55:1,near=nearMeters*detailScale,far=farMeters*detailScale;
+   const wasActive=active.value>0;
+   active.value=d2<=(wasActive?far*far:near*near)?1:0;
+   if(active.value&&Number.isFinite(time))clock.value=time;
+ },get active(){return active.value===1;},get time(){return clock.value;}});
+}

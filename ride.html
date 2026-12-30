@@ -2360,6 +2360,7 @@ import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=2';
 import { mountRideControlCenter, normalizePacerPercent, scaledPacerWatts } from './assets/ride-control-center.mjs?v=2';
 import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=7';
 import {buildPineStream,pineBridgeAbutments,createPineBridgeDeck,pineBridgeDeckTexture} from './assets/pine-stream.js?v=4';
+import {applyOwnedBrookRipples} from './assets/landscape-objects/route-life.mjs?v=owned-brook-1';
 import { encodeTacxTrackResistance, encodeTacxUserConfiguration } from './assets/tacx-fec.mjs?v=2';
 import { sampleRideGrade, createStandaloneGradeSampler, trainerGradeTarget, nextTrainerGrade } from './assets/ride-load-transition.js?v=2';
 import { createRideCooldown, cooldownSummary, cooldownDuration, cooldownCopy, COOLDOWN_GRADE, COOLDOWN_NO_POWER_MS } from './assets/ride-cooldown.mjs';
@@ -4310,6 +4311,7 @@ function pineElevationAt(ratio) {
   if(!sampler){sampler=worldRouteRuntimeModule.createElevationProfileSampler(profile);worldElevationSamplers.set(profile,sampler);}
   return sampler(distance);
 }
+const pineBrookRipples=[];
 const pineBridgeSpecs = Array.isArray(pineScenery.footbridges) ? pineScenery.footbridges
   : pineScenery.footbridge ? [pineScenery.footbridge] : [];
 const pineBridges = pineTrailSegment ? pineBridgeSpecs.map(spec => {
@@ -7125,6 +7127,7 @@ if (WORLD_ROUTE) {
       streamGeometry.setIndex(new THREE.BufferAttribute(creek.index,1));streamGeometry.computeVertexNormals();
       const stream=new THREE.Mesh(streamGeometry,new THREE.MeshStandardMaterial({color:0x436759,roughness:.48,metalness:.03,side:THREE.DoubleSide}));
       stream.name='Pine Hollow woodland stream';stream.receiveShadow=true;scene.add(stream);
+      pineBrookRipples.push(applyOwnedBrookRipples(THREE,stream.material,pineBridge));
 
       const deckLength = pineBridge.deckLengthMeters, deckWidth = pineBridge.deckWidthMeters || 2.55, rotationY = Math.atan2(tx, tz);
       const sillMat=new THREE.MeshStandardMaterial({color:0x483424,roughness:.94});
@@ -16634,6 +16637,7 @@ function tick() {
   leuvenLandmarksLayer?.update(camera.position.x,camera.position.z);
   regionalSetLayer?.update(pose.p,uTime.value);
   settlementLayer?.update(pose.p,uTime.value);
+  for(const ripple of pineBrookRipples)ripple.update(camera.position,uTime.value,settings.graphicsDetail);
   grandMaisonScenery?.update(pose.p,uTime.value);
   if(coastObservedScenery){
     coastObservedScenery.update(camera,uTime.value);

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
-import {lifeSites,planLife,createRouteLife,makeBrook} from '../assets/landscape-objects/route-life.mjs';
+import {lifeSites,planLife,createRouteLife,makeBrook,applyOwnedBrookRipples} from '../assets/landscape-objects/route-life.mjs';
 test('designs and animated parts stay inside measured envelopes',()=>{
  const kit=createRouteLife(T);
  for(const [kind,[,w,d,h]] of Object.entries(lifeSites))for(let i=0;i<4;i++){
@@ -38,4 +38,19 @@ test('stream motion is bounded and repeatable',()=>{
  o.userData.update(1);assert.notDeepEqual(a,p.array);
  for(let i=0;i<p.count;i++)assert.ok(Math.abs(p.getY(i))<.014);
  o.userData.update(0);assert.deepEqual(a,p.array);o.userData.release();
+});
+
+test('owned brook uses original geometry and material, stable shader uniform and near-only ripple clock',()=>{
+ const material=new T.MeshStandardMaterial({color:0x436759,roughness:.48,metalness:.03,side:T.DoubleSide});
+ const mesh=new T.Mesh(new T.PlaneGeometry(3,30,1,60),material),old=mesh.geometry.attributes.position.array.slice(),index=mesh.geometry.index.array.slice(),original=material.clone();
+ let priorCalls=0;material.onBeforeCompile=()=>{priorCalls++};const initialKey=material.customProgramCacheKey();
+ const hook=applyOwnedBrookRipples(T,material,{x:10,z:20}),shader={uniforms:{},vertexShader:'void main(){ #include <begin_vertex> }',fragmentShader:'void main(){ #include <color_fragment> #include <normal_fragment_maps> }'};
+ material.onBeforeCompile(shader);assert.equal(priorCalls,1);assert.equal(shader.uniforms.uOwnedBrookActive.value,0);assert.equal(material.customProgramCacheKey(),initialKey+'|owned-brook-ripple-v1');
+ assert.equal(material.color.getHex(),original.color.getHex());assert.equal(material.roughness,original.roughness);assert.equal(material.metalness,original.metalness);
+ for(const [x,detail,expected] of [[10,85,true],[82,85,true],[96,85,false],[82,85,false],[75,85,true],[60,20,false],[40,20,true]]){
+   const lastTime=hook.time;hook.update({x,z:20},x,detail);assert.equal(hook.active,expected);assert.equal(shader.uniforms.uOwnedBrookActive.value,+expected);assert.equal(hook.time,expected?x:lastTime);
+ }
+ assert.deepEqual(mesh.geometry.attributes.position.array,old);assert.deepEqual(mesh.geometry.index.array,index);assert.match(shader.fragmentShader,/wbGradient/);assert.match(shader.fragmentShader,/if\(uOwnedBrookActive>.5\)/);
+ assert.throws(()=>applyOwnedBrookRipples(T,material,{x:NaN,z:0}),RangeError);
+ mesh.geometry.dispose();material.dispose();original.dispose();
 });
