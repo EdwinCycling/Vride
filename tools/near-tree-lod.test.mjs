@@ -66,3 +66,6 @@ test('only geographically visible source extension consumes spare budget; yaw-on
  camera.lookAt(0,5,100);camera.updateMatrixWorld(true);layer.update(0,0);assert.equal(layer.stats().sourceMidActive,2);assert(layer.probe(0,0,74).filter(r=>r.z>0).every(r=>r.hidden));assert(layer.probe(0,0,74).filter(r=>r.z<=0).every(r=>!r.hidden));
  layer.setSourceTypedMid(false);layer.update(0,0);assert.deepEqual(Array.from(fol.instanceMatrix.array),original);layer.setSourceTypedMid(true);layer.setDetail(35);layer.update(0,0);assert.deepEqual(Array.from(fol.instanceMatrix.array),original);layer.dispose();
 });
+test('ride initializes actual view camera before constructing shared LOD layer',async()=>{
+ const {readFile}=await import('node:fs/promises');const ride=await readFile(new URL('../ride.html',import.meta.url),'utf8');const declaration=ride.indexOf('const camera = new THREE.PerspectiveCamera('),consumer=ride.indexOf('const nearTreeLOD=createNearTreeLayer(THREE,scene,{viewCamera:camera,');assert(declaration>=0&&consumer>declaration,'camera must exist before source LOD receives it');
+});
