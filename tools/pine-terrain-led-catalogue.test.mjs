@@ -50,3 +50,31 @@ test('both Pine loop directions and finite core traverse exact revised length an
  }
  assert.ok(Math.abs(coreF.distanceMeters-coreR.distanceMeters)<1e-6);assert.ok(Math.abs(coreF.distanceMeters-segment.lengthMeters)<1e-6);
 });
+import {createElevationProfileSampler} from '../assets/world-route-runtime.js';
+import {createWorldRoadLayout} from '../assets/ride-surface.js';
+test('terrain-led width and tangent meet both untouched roundabout tail pavement anchors',()=>{
+ const cache=new WeakMap(),h=(p,m)=>{if(!cache.has(p))cache.set(p,createElevationProfileSampler(p));return cache.get(p)(m)};
+ const layout=createWorldRoadLayout(segment,h);
+ for(const a of [graph.pineTrailheadRoundabout.arms['mtb-start'],graph.pineTrailheadRoundabout.arms['mtb-finish']]){
+  const tail=graph.segments.find(s=>s.id===a.tailId),row=createWorldRoadLayout(tail,h,{junctionRanges:[[0,1]]}).row(1),sourceRow=layout.row(a.reverse?1:0);
+  const [p,q]=a.reverse?[sourceRow.b,sourceRow.a]:[sourceRow.a,sourceRow.b];
+  assert.ok(Math.hypot(...p.slice(0,3).map((v,i)=>v-row.a[i]))<1e-5);
+  assert.ok(Math.hypot(...q.slice(0,3).map((v,i)=>v-row.b[i]))<1e-5);
+ }
+});
+
+import {createWorldRideSurface} from '../assets/ride-surface.js';
+import {mergePineTrailheadPavement} from '../assets/world-junctions.js';
+test('re-authored Pine F/R physical wheel fits through every 2m checkpoint',()=>{
+ const cache=new WeakMap(),h=(p,m)=>{if(!cache.has(p))cache.set(p,createElevationProfileSampler(p));return cache.get(p)(m)};
+ const layouts=new Map(graph.segments.filter(e=>e.pineRoundaboutPhysical||e.pineTrailheadSource).map(e=>[e.id,createWorldRoadLayout(e,h,{junctionRanges:e.pineRoundaboutPhysical?[[0,1]]:[]})]));
+ const clippers=new Map();mergePineTrailheadPavement(layouts,clippers);const surface=createWorldRideSurface(layouts,{clippers,aprons:new Map()});
+ const d=WORLD_CIRCUITS.find(c=>c.id==='pine-mtb');let fits=0,misses=[];
+ for(const reverse of [false,true]){const p=compileWorldCircuit(graph,reverse?{...d,edges:['-pine-hollow-mtb']}:d),r=createWorldRouteRuntime({graph,startNodeId:p.start,itinerary:p.legs});
+  for(let m=.65;m<=p.distanceMeters-.65;m+=2){const ref=r.sampleSurfaceAt(m);for(const lane of [-.3,0,.3]){
+   const x=surface.sample(ref,lane,{}),fit={};if(!x||!surface.fitBicycle(ref,lane,1,fit,k=>[r.sampleSurfaceAt(Math.max(0,m-k)),r.sampleSurfaceAt(Math.min(p.distanceMeters,m+k))])||Math.abs((fit.laneUsed??lane)-lane)>1e-7){if(misses.length<10)misses.push({reverse,m,lane,ref,fit});}else fits++;
+  }}
+ }
+ console.log('Pine terrain-led F/R physical wheel fits',fits);
+ assert.equal(misses.length,0,JSON.stringify(misses));
+});

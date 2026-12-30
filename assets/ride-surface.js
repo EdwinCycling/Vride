@@ -201,7 +201,10 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
     const y=(segment.surfaceElevation?.(ratio)??nativeAt(ratio)?.y??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters))+WORLD_ROAD_LIFT;
     let aLane=width/2,bLane=-width/2;
     if(physicalTrail){
-      const station=(segment.pineTrailheadSource?.sourceFrom??0)+ratio*segment.lengthMeters;
+            // The terrain-led route uses honest new metres, but the two untouched
+      // physical trailhead arms still own their original edge-width anchors.
+      const sourceSpan=segment.pineTerrainLed&&pineSource?pineSource.sourceTo-pineSource.sourceFrom:segment.lengthMeters;
+      const station=(pineSource?.sourceFrom??0)+ratio*sourceSpan;
       const [left,right]=trailEdgeWidths(station);
       // A looping trail uses the same edge shape on both sides of the lap seam.
       const nearEnd=closed?smooth((station-(segment.lengthMeters-7))/7):0;
