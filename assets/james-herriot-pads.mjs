@@ -1,5 +1,5 @@
 import {DARROWBY_PILOT,DARROWBY_FRONTAGE} from './james-herriot-darrowby-plan.mjs';
-import {HERRIOT_SECONDARY_PILOT,ASKRIGG_FRONTAGE} from './james-herriot-secondary-plan.mjs';
+import {HERRIOT_SECONDARY_PILOT,ASKRIGG_FRONTAGE,REETH_FRONTAGE} from './james-herriot-secondary-plan.mjs';
 // Authored earthworks for the historical sites. Heights and orientations are
 // fixed in world metres so the terrain and placement planner share the same lots.
 export const HERRIOT_PADS=Object.freeze([
@@ -57,6 +57,16 @@ for(const line of ASKRIGG_FRONTAGE)for(let i=1;i<line.points.length;i++){const a
 export function askriggFrontageAt(x,z,extra=0){
  const edge=1.35+Math.max(0,extra);if(x<askriggBounds.x0-edge||x>askriggBounds.x1+edge||z<askriggBounds.z0-edge||z>askriggBounds.z1+edge)return null;let best=null;
  for(const {a,b} of askriggPieces){const dx=b[0]-a[0],dz=b[2]-a[2],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz))),distance=Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t);if(distance>edge||best&&distance>=best.distance)continue;const station=a[3]+(b[3]-a[3])*t,fade=smoothFrontage(44,56,station)*(1-smoothFrontage(136,148,station));best={distance,station,y:a[1]+(b[1]-a[1])*t,weight:fade*(1-smoothFrontage(.7,1.05,distance)),gradeWeight:fade*(1-smoothFrontage(.75,1.35,distance))};}
+ return best;
+}
+
+// Independent Reeth visual strip. Bounded by real source stations and offset;
+// no graph edge, no support mesh, and no global change to historical villages.
+const reethBounds={x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity},reethPieces=[];
+for(const line of REETH_FRONTAGE)for(let i=1;i<line.points.length;i++){const a=line.points[i-1],b=line.points[i];reethPieces.push({a,b,fade:line.fade});reethBounds.x0=Math.min(reethBounds.x0,a[0],b[0]);reethBounds.x1=Math.max(reethBounds.x1,a[0],b[0]);reethBounds.z0=Math.min(reethBounds.z0,a[2],b[2]);reethBounds.z1=Math.max(reethBounds.z1,a[2],b[2]);}
+export function reethFrontageAt(x,z,extra=0){
+ const edge=1.35+Math.max(0,extra);if(x<reethBounds.x0-edge||x>reethBounds.x1+edge||z<reethBounds.z0-edge||z>reethBounds.z1+edge)return null;let best=null;
+ for(const {a,b,fade} of reethPieces){const dx=b[0]-a[0],dz=b[2]-a[2],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz))),distance=Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t);if(distance>edge||best&&distance>=best.distance)continue;const station=a[3]+(b[3]-a[3])*t,w=smoothFrontage(fade[0],fade[1],station)*(1-smoothFrontage(fade[2],fade[3],station));best={distance,station,fade:w,y:a[1]+(b[1]-a[1])*t,weight:w*(1-smoothFrontage(.7,1.05,distance)),gradeWeight:w*(1-smoothFrontage(.75,1.35,distance))};}
  return best;
 }
 
@@ -135,6 +145,7 @@ export function herriotPadClearance(x,z,radius=0,pads=HERRIOT_PADS){
   const r=Math.max(0,Number.isFinite(radius)?radius:0)+1;
   const walk=herriotFrontageAt(x,z,r);if(walk&&walk.distance<.9+r&&walk.station>92&&walk.station<402&&pads.some(p=>p.group==='darrowby'))return true;
   const ask=askriggFrontageAt(x,z,r);if(ask&&ask.distance<.7+r&&ask.station>48&&ask.station<144&&pads.some(p=>p.group==='askrigg'))return true;
+  const reeth=reethFrontageAt(x,z,r);if(reeth&&reeth.distance<.7+r&&reeth.fade>.05&&pads.some(p=>p.group==='reeth'))return true;
   return pads.some(p=>{
     const dx=x-p.x,dz=z-p.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw),u=c*dx-s*dz,v=s*dx+c*dz;
     const lot=Math.abs(u)<=p.width/2+(p.margin??foundationMargin)+r&&Math.abs(v)<=p.depth/2+(p.margin??foundationMargin)+r;
@@ -149,9 +160,11 @@ export function herriotPadClearance(x,z,radius=0,pads=HERRIOT_PADS){
 export function herriotPavingInfluence(x,z,pads=HERRIOT_PADS){
   let value=pads.some(p=>p.group==='darrowby')?(herriotFrontageAt(x,z)?.weight??0):0,list=pavingGroups.get(pads);
   if(pads.some(p=>p.group==='askrigg'))value=Math.max(value,askriggFrontageAt(x,z)?.weight??0);
+  if(pads.some(p=>p.group==='reeth'))value=Math.max(value,reethFrontageAt(x,z)?.weight??0);
   // Narrow individual Askrigg door approaches: stop outside the existing
   // asphalt edge, and do not invent a connected pedestrian or riding road.
-  for(const p of pads){if(p.group!=='askrigg')continue;
+  for(const p of pads){if(p.group!=='askrigg'&&p.group!=='reeth')continue;
+    if(p.group==='reeth'&&p.role==='decor')continue;
     if(p.role==='decor'||p.role==='parking'){const {c,s}=frameFor(p),dx=x-p.x,dz=z-p.z,u=c*dx-s*dz,v=s*dx+c*dz,d=Math.hypot(Math.max(0,Math.abs(u)-p.width/2),Math.max(0,Math.abs(v)-p.depth/2));value=Math.max(value,1-smoothFrontage(0,.7,d));if(p.role==='decor')continue;}
     if(!p.access)continue;const a=frameFor(p).access;if(!a||Math.abs(x-p.x)>a.bx||Math.abs(z-p.z)>a.bz)continue;
     const u=((x-p.x)*a.dz-(z-p.z)*a.dx)/a.length,v=((x-p.x)*a.dx+(z-p.z)*a.dz)/a.length;
