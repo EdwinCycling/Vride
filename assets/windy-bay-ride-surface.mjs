@@ -23,13 +23,14 @@ export function createWindyBayRideSurface({base,transaction,sourceAnchors=null,q
  // Pack riders retain their requested line up to the witnessed tyre-safe 2.8 m.
  // Taper only wider requests over the last 12 m of each source, so no visual jump
  // or disappearance occurs when the fixed-width race simulation meets this bend.
+ function constrainRideLane(ref,lane){if(!marked(ref))return lane;const d=ref.id===ARC?0:Math.abs(ref.ratio*ref.windyBaySourceLength-ref.windyBaySourceEnd),t=Math.max(0,Math.min(1,d/12)),limit=2.8+.6*t*t*(3-2*t);return Math.max(-limit,Math.min(limit,Number(lane)||0));}
  function fitBicycle(ref,lane,scale,out,nearbyRefs=()=>[]){
   if(!marked(ref))return base.fitBicycle(ref,lane,scale,out,nearbyRefs);
   if(!transaction.isLive()){stats.ownerLost++;return false;}
-  const d=ref.id===ARC?0:Math.abs(ref.ratio*ref.windyBaySourceLength-ref.windyBaySourceEnd),t=Math.max(0,Math.min(1,d/12)),limit=2.8+.6*t*t*(3-2*t),requested=Math.max(-limit,Math.min(limit,Number(lane)||0));
+  const requested=constrainRideLane(ref,lane);
   if(ref.id!==ARC&&!nearSource(ref))return base.fitBicycle(ref,requested,scale,out,nearbyRefs);
   const center=sample(ref,requested,{});if(!center){stats.fitMisses++;return false;}const q=placeBicycleOnRoad(center,(x,z,y)=>heightAt(center,x,z,y),scale,out);if(q.grounded){out.laneUsed=requested;stats.fits++;return true;}stats.fitMisses++;return false;
  }
  function remoteReference(rider){if(rider?.road!==ARC)return base.remoteReference(rider);if(!transaction.isLive()||!(rider.length>0))return null;const ratio=Math.max(0,Math.min(1,rider.position/rider.length));let best=null,error=36;for(const value of [ratio,1-ratio]){const r={id:ARC,ratio:value,direction:1,windyBayRevision:WINDY_BAY_REVISION},c=sample(r,0,{});if(!c)continue;const d=(rider.x-c.x)**2+(rider.z-c.z)**2+.25*(rider.y-c.y)**2;if(d<error){r.direction=c.tx*Math.sin(rider.heading)+c.tz*Math.cos(rider.heading)<0?-1:1;best=r;error=d;}}return best;}
- return {...base,sample,heightAt,fitBicycle,remoteReference,windyBayContact:contact,windyBayStats:stats};
+ return {...base,sample,heightAt,fitBicycle,remoteReference,constrainRideLane,windyBayContact:contact,windyBayStats:stats};
 }

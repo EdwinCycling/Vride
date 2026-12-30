@@ -4623,8 +4623,11 @@ if (WORLD_ROUTE && FJORD_CIRCUIT) {
   // Sparse points from the selected circuit fit the very coarse world grid to
   // the road the rider will follow. Dense all-network projection over-lowered
   // shared vertices where inactive routes crossed nearby.
-  if (selectedWorldItinerary()?.legs?.length) {
-    const activeRouteSegments = new Set(selectedWorldItinerary().legs.map(leg => leg.edgeId));
+  // Physical source layouts retain the original WORLD edge IDs. The named
+  // Windy Bay route overlays private slices only for riding and catalogue data.
+  const sourceLayoutItinerary=windyBayPlan?.original??selectedWorldItinerary();
+  if (sourceLayoutItinerary?.legs?.length) {
+    const activeRouteSegments = new Set(sourceLayoutItinerary.legs.map(leg => leg.edgeId));
     const sampleSpacing = Math.max(48, TC * 0.5);
     const routeGroundBySection = new Map();
     for (const point of worldRouteSamples) {
@@ -6320,7 +6323,7 @@ if(WORLD_TUESDAY||WORLD_ROUTE){
 }
 const roadRatio=s=>RIBBON_LOOP?renderRowAtStation(s)/N:Math.max(0,Math.min(1,renderRowAtStation(s)/(N-1)));
 function sampleRoadContact(progress,lane,out,ref){
-  if(WORLD_ROUTE)return worldRideSurface?.sample(ref??worldRouteRuntime.sampleSurfaceAt(progress),lane,out);
+  if(WORLD_ROUTE){const routeRef=ref??worldRouteRuntime.sampleSurfaceAt(progress),physicalLane=worldRideSurface?.constrainRideLane?.(routeRef,lane)??lane;return worldRideSurface?.sample(routeRef,physicalLane,out);}
   const old=GARDENA && progress<=joined.baseLen;
   const ratio=old?Math.max(0,Math.min(1,progress/joined.baseLen)):roadRatio(progress);
   const contact=(old?preservedRideSurface:standaloneRideSurface).sample(ratio,lane,.30,out);
