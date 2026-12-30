@@ -6101,7 +6101,7 @@ if (WORLD_ROUTE) {
     geometry.setAttribute('color',new THREE.BufferAttribute(data.colors,3)); geometry.setAttribute('aMix',new THREE.BufferAttribute(data.mix,2)); geometry.setAttribute('aShade',new THREE.BufferAttribute(data.shade,1));
     geometry.setIndex(new THREE.BufferAttribute(data.indices,1)); geometry.setAttribute('normal',new THREE.BufferAttribute(data.normals,3));
     if(detailMesh) {const previous=detailMesh.geometry;detailMesh.geometry=geometry;previous.dispose();}
-    else {detailMesh=new THREE.Mesh(geometry,terrainMat);detailMesh.name='WORLD terrain detail patch';detailMesh.userData.placementGround=true;detailMesh.receiveShadow=true;detailMesh.castShadow=true;detailMesh.frustumCulled=false;scene.add(detailMesh);}
+    else {detailMesh=new THREE.Mesh(geometry,terrainMat);detailMesh.name='WORLD terrain detail patch';detailMesh.userData.herriotGround=true;detailMesh.receiveShadow=true;detailMesh.castShadow=true;detailMesh.frustumCulled=false;scene.add(detailMesh);}
     detailVisibility.show(detailMesh,center);
     detailCenter=center;
     st0.terrainDetail = { vertices: data.positions.length/3, spacing: cfg.spacing, completed: (st0.terrainDetail?.completed || 0) + 1, worker:!!worldTerrainWorker };
@@ -6917,7 +6917,7 @@ if (WORLD_ROUTE) {
     const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;
     mesh.name='World road batch';if(hillGateQA)mesh.userData.hillGateApproachOwner=segment.id;
     const verge=joinedGeometry(parts.map(part=>part.verge).filter(Boolean));
-    if(verge){const skirt=new THREE.Mesh(verge,pineMeadowModule?.pineMeadowVergeSegment(segment.id)?pineMeadowMaterial:worldVergeMaterial);skirt.name='World road gravel verge';skirt.userData.placementGround=true;skirt.receiveShadow=true;mesh.add(skirt);}
+    if(verge){const skirt=new THREE.Mesh(verge,pineMeadowModule?.pineMeadowVergeSegment(segment.id)?pineMeadowMaterial:worldVergeMaterial);skirt.name='World road gravel verge';skirt.userData.herriotGround=true;skirt.receiveShadow=true;mesh.add(skirt);}
     const foundation=joinedGeometry(parts.map(part=>part.foundation).filter(Boolean));
     if(foundation){const bank=new THREE.Mesh(foundation,worldVergeMaterial);bank.name=segment.id==='scenicloop-crown-0'?'Crown shore compact earth support':'Snowridge compact earth support';bank.receiveShadow=true;mesh.add(bank);}
     scene.add(mesh);return mesh;

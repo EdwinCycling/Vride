@@ -17,6 +17,17 @@ test('legacy small support blocks its bounds; only explicit Herriot access uses 
  assert.equal(mixed.supportHeightAt(1,1,0),2);assert.equal(mixed.supportHeightAt(4,4,0),null);
  assert.equal(mixed(1,1,1,3,{groundContact:true,groundY:2}),false);
 });
+test('Herriot ground tags do not remove legacy ordinary route obstacles',()=>{
+ for(const [size,name] of [[10,'World road gravel verge'],[50,'WORLD terrain detail patch']]){
+  const scene=new T.Scene(),g=new T.PlaneGeometry(size,size,20,20);g.rotateX(-Math.PI/2);g.translate(0,1,0);
+  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide}));mesh.name=name;mesh.userData.herriotGround=true;scene.add(mesh);
+  const areas=[{x:0,z:0,radius:12}];const old=createScenePlacementProbe(T,scene,{areas});const mixed=createScenePlacementProbe(T,scene,{areas,herriotSupport:true});
+  for(let i=0;i<15;i++){
+   assert.equal(old(0,0,.2,2),true);assert.equal(mixed(0,0,.2,2),true);
+   assert.equal(mixed(0,0,.2,2,{groundContact:true,groundY:0}),false);
+  }
+ }
+});
 test('remote fine terrain may be skipped only for known distant fixed routes',()=>{
  const graph=buildWorldRouteGeometry(selectWorldExpeditionGraph(WORLD_MAP_GRAPH,new Set()));
  const circuit=id=>compileWorldCircuit(graph,WORLD_CIRCUITS.find(c=>c.id===id));

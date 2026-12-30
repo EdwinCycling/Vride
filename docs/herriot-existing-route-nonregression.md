@@ -25,3 +25,12 @@ circuits can omit the remote shared fine ownership, leaving the coarse terrain
 intact. A six kilometre broad envelope preserves the entire adjoining district.
 No physical road graph or source elevation changes. The native follow-up must
 confirm legacy identities, actual contact, coarse ownership and measured cost.
+
+First correction `9d9ea80b` removed all remote fine terrain on the native
+Greenfell run and restored p95 33.5/33.4 ms, but 216 items with 54 lost prior
+IDs, 58 new IDs and 94 visible groups remained. HOLD. The remaining exact
+diff showed original .09 had marked every WORLD detail terrain and gravel
+verge as `placementGround`, bypassing prior collision obstacles globally.
+They now carry a separate `herriotGround` tag, ignored **only** by explicit
+Herriot access-ground probes. Standard small bounds and large triangle
+obstacle tests remain intact, including accelerated repeated queries.
