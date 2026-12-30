@@ -86,6 +86,14 @@ export function createHerriot(){
        o.rotation.y=.199*Math.sin(t*.53*rate+a);
      });
      }
+     if(p.startsWith('ResidentArm_')){
+       // Stable per actor and limb, independent of geometry traversal/LOD. In-place only:
+       // the placement reservation is never moved, even for an animated crowd.
+       const ancestry=[];for(let n=o;n&&n!==item;n=n.parent)ancestry.push(n.name+':'+n.position.toArray().join(','));
+       const jitter=random(seed+':resident:'+ancestry.join('/')),offset=jitter()*6.283,tempo=.62+jitter()*.43;
+       const role=o.parent.name.slice(prefix.length),amplitude=role==='vet'&&p.endsWith('L')?.035:role==='shopkeeper'||role==='farmer'?.10:.075;
+       motions.push((t,d,mode)=>{const rest=Math.sin(t*tempo+offset),wave=Math.sin(t*tempo*.51+offset);o.rotation.x=amplitude*rest+(mode==='walk'?.13*Math.sin(d*5.2)*sign:0);o.rotation.z=sign*(.018*wave);});
+     }
      if(p==='Tail')motions.push(t=>o.rotation.z=.257*Math.sin(t*2.9+a));
      if(p.startsWith('ear'))motions.push(t=>o.rotation.z=.141*Math.sin(1.47*t+a));
      if(p.startsWith('Leg_')||p.startsWith('Shin_')){

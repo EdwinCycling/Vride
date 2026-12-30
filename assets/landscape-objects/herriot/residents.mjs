@@ -47,51 +47,79 @@ export async function livestock(id,load,tools,r,far){
  model.position.y=-new T.Box3().setFromObject(model,true).min.y;
  return root;
 }
+// Four authored, muted utility wardrobes per role. No event sponsors or modern sportswear.
+const outfits={
+ vet:[['tweed',0x776b50,'flat'],['suit',0x555b59,'fedora'],['coat',0x625746,'flat'],['tweed',0x827a63,'fedora']],
+ farmer:[['wool',0x76634b,'flat'],['work',0x494e39,'flat'],['wool',0x7f7a63,'bare'],['work',0x615744,'flat']],
+ farmwife:[['apron',0x786052,'scarf'],['dress',0x674944,'scarf'],['apron',0x626955,'bare'],['dress',0x635b6b,'hat']],
+ resident:[['coat',0x62586a,'hat'],['cardigan',0x6f5842,'bare'],['dress',0x536663,'scarf'],['cardigan',0x7a5549,'hat']],
+ shopkeeper:[['waistcoat',0x51483e,'bare'],['apron',0x6a6b55,'bare'],['waistcoat',0x5d6868,'flat'],['apron',0x716751,'bare']],
+ visitor:[['coat',0x4c5c61,'fedora'],['wool',0x786f51,'flat'],['suit',0x493f3b,'fedora'],['wool',0x6b5750,'bare']]
+};
 export function resident(b,id,i){
- const {box,ball,rod,rock,pivot,far}=b;
- const female=['farmwife','resident'].includes(id),tweed=0x6a6149;
- const color=[tweed,0x514b35,0x555f63,0x653937,0x535f55,0x424746][roles.indexOf(id)]||0x62402e;
- const coat=new T.Color(color).multiplyScalar([.84,1,1.14,.91][i]);
- const skin=[0xc99472,0xd7a17c,0xbd8561,0xd3a17f][i],hair=[0x382a1e,0x554539,0x827264,0x502e20][i];
- for(const s of [-1,1]){
-   const x=s*.112;
-   ball(0x352921,x,.069,.055,.077,.069,.143);
-   rod(iron,[x,.098,0],[s*.093,.93,0],.075,'grain',10,.105);
-   rod(coat,[s*.206,1.346,0],[s*.281,1.068,.022],.092,'grain',10,.071);
-   const reach=['shopkeeper','farmer'].includes(id)?.29:id==='vet'?.074:.137;
-   rod(coat,[s*.28,1.08,.022],[s*.235,.87,reach],.077,'grain',10,.055);
-   ball(skin,s*.235,.834,reach,.053,.079,.049);
+ const {box,ball,rod,pivot,far}=b;
+ const [style,color,headwear]=outfits[id][i],female=['farmwife','resident'].includes(id),coat=new T.Color(color),dark=coat.clone().multiplyScalar(.72),light=coat.clone().multiplyScalar(1.16);
+ const skin=[0xc99472,0xd7a17c,0xbd8561,0xd3a17f][i],hair=[0x382a1e,0x554539,0x827264,0x502e20][i],boot=id==='farmer'||id==='farmwife'&&i%2===0;
+ const skirt=female?(style==='coat'?.47:style==='dress'?.43:.52):null;
+ for(const sign of [-1,1]){
+   const x=sign*.11;
+   ball(boot?0x35312a:0x49392d,x,.068,.045,.071,.068,.133);box(0x302a23,x,.007,.045,.126,.014,.235);
+   rod(boot?0x40392d:0x625b53,[x,.10,0],[x,boot?.35:skirt??.43,0],.065,'grain',8,.061);
+   if(!female)rod(style==='wool'?dark:0x47473e,[x,boot?.3:.12,0],[sign*.092,.94,0],.074,'grain',8,.098);
+   const sleeve=style==='waistcoat'||style==='apron'&&!female?0xc7b99b:coat;
+   const reach=id==='vet'&&sign>0?.065:id==='farmer'||id==='shopkeeper'?.185:.105;
+   if(far){ // static sleeve+hand in the shared body batch, no extra far draw calls.
+     rod(sleeve,[sign*.205,1.34,0],[sign*.276,1.08,.022],.086,'grain',6,.068);
+     rod(sleeve,[sign*.276,1.08,.022],[sign*.236,.86,reach],.069,'grain',6,.052);
+     ball(skin,sign*.236,.825,reach,.047,.07,.044);
+   }else pivot('ResidentArm_'+(sign>0?'L':'R'),sign*.205,1.34,0,({rod,ball,box})=>{
+     rod(sleeve,[0,0,0],[sign*.071,-.26,.022],.086,'grain',8,.068);
+     rod(sleeve,[sign*.071,-.26,.022],[sign*.031,-.48,reach],.069,'grain',8,.052);
+     ball(skin,sign*.031,-.515,reach,.047,.07,.044,'grain');
+     box(dark,sign*.032,-.437,reach-.014,.113,.035,.092,'grain');
+   });
  }
- if(female)rod(coat,[0,.396,0],[0,.99,0],.278,'grain',12,.181);
- rod(coat,[0,.786,0],[0,1.354,0],.219,'grain',12,.236);
- ball(coat,0,1.346,0,.261,.112,.187);
- rod(skin,[0,1.38,0],[0,1.573,0],.075);
- box(ivory,0,1.325,.22,.111,.169,.029);
- box(id==='vet'?0x6a2421:iron,0,1.312,.239,.038,.16,.022);
- for(const s of [-1,1])box(coat,s*.076,1.295,.215,.081,.288,.038,'grain',0,0,s*-.34);
- if(id==='shopkeeper'||id==='farmwife')box(0xd0c3a7,0,.962,.235,.355,.78,.032,'grain');
- else for(let j=0;j<4;j++)ball(0x30271c,0,.932+j*.09,.235,.013);
+ if(female){rod(style==='coat'?dark:coat,[0,skirt,0],[0,.99,0],.247,'grain',10,.172);if(!far)for(const sign of [-1,1])box(dark,sign*.08,skirt+.19,.191,.013,.32,.025,'grain');}
+ else if(style==='coat')rod(coat,[0,.64,0],[0,1.03,0],.226,'grain',10,.202);
+ rod(coat,[0,.81,0],[0,1.344,0],style==='wool'?.202:.216,'grain',10,.229);
+ ball(coat,0,1.326,0,.241,.104,.172);
+ rod(skin,[0,1.37,0],[0,1.566,0],.069);
+ if(['suit','tweed','coat','waistcoat'].includes(style)){
+   box(0xe4d8bc,0,1.307,.197,.104,.203,.028);
+   box(id==='vet'?0x733c35:dark,0,1.286,.215,.032,.15,.02);
+   for(const sign of [-1,1])box(light,sign*.07,1.275,.199,.073,.245,.031,'grain',0,0,sign*-.31);
+ }else if(style==='wool'||style==='cardigan'){
+   rod(dark,[0,1.349,0],[0,1.384,0],.091,'grain',10,.081);
+   if(!far)for(let k=0;k<4;k++)box(light,0,.95+k*.07,.211,.32,.014,.026,'grain');
+ }else{box(0xd0c3a7,0,1.33,.198,.16,.055,.023);}
+ if(style==='apron'||id==='farmwife'&&style==='dress'&&i===1){
+   const hem=female?.56:.69;box(0xcbbd9e,0,(1.19+hem)/2,.219,.324,1.19-hem,.025,'grain');
+   box(0xa89b80,0,1.006,.235,.355,.039,.025,'grain');
+   if(!far)box(0xb7aa8d,.075,.84,.24,.125,.095,.017,'grain');
+ }else if(!far){
+   for(let j=0;j<4;j++)ball(0x30271c,0,.933+j*.072,.226,.012);
+   if(style!=='wool')for(const sign of [-1,1])box(dark,sign*.106,.972,.216,.102,.056,.021,'grain');
+ }
  if(id==='vet'){
-   box(0x4c3021,.244,.572,.08,.19,.298,.42,'grain');
-   box(brass,.344,.66,.08,.023,.042,.065);
-   rod(iron,[.244,.72,.08],[.244,.83,.08],.023);
+   box(0x4c3021,.22,.57,.035,.19,.272,.329,'grain');box(brass,.318,.64,.035,.018,.036,.055);
+   rod(iron,[.22,.70,.035],[.22,.793,.035],.02);
  }
- pivot('Head',0,1.567,0,({ball,box})=>{
-   ball(skin,0,.023,0,.116,.153,.123);ball(hair,0,.089,-.026,.125,.116,.129);
-   ball(skin,0,.017,.114,.019,.032,.029);
-   for(const s of [-1,1]){
-     ball(skin,s*.112,.018,0,.024,.038,.024);
-     if(!far){
-       ball(iron,s*.043,.048,.114,.009,.006,.005);
-       box(hair,s*.044,.068,.11,.041,.008,.007);
-     }
+ pivot('Head',0,1.555,0,({ball,box,rod})=>{
+   ball(skin,0,.023,0,.111,.149,.118);ball(hair,0,.084,-.026,.117,.111,.12);
+   ball(skin,0,.017,.108,.018,.028,.026);
+   for(const sign of [-1,1]){
+     ball(skin,sign*.107,.018,0,.023,.034,.022);
+     if(!far){ball(iron,sign*.04,.048,.109,.008,.006,.005);box(hair,sign*.041,.067,.105,.039,.008,.007);}
    }
-   box(0x834f41,0,-.026,.115,.041,.006,.008);
-   if(female)ball(hair,0,.016,-.132,.084,.085,.076);
-   else if(id!=='shopkeeper'){
-     ball(coat,0,.139,.009,.146,.075,.161);
-     ball(coat,0,.111,.076,.139,.015,id==='vet'?.187:.136);
-     if(id==='vet')ball(coat,0,.114,0,.184,.018,.193);
+   if(!far)box(0x834f41,0,-.026,.11,.041,.006,.008);
+   if(female&&headwear==='bare')ball(hair,0,.02,-.119,.072,.077,.068);
+   if(headwear==='flat'){
+     ball(dark,0,.137,.005,.137,.057,.146,'grain');ball(dark,0,.111,.082,.128,.012,.123,'grain');
+   }else if(headwear==='fedora'||headwear==='hat'){
+     ball(dark,0,.123,0,.151,.014,.157,'grain');rod(dark,[0,.125,0],[0,.202,0],.106,'grain',12,.091);rod(light,[0,.132,0],[0,.148,0],.108,'grain',12,.108);
+   }else if(headwear==='scarf'){
+     ball(coat,0,.079,-.027,.12,.121,.121,'grain');ball(skin,0,.021,.063,.098,.121,.061);box(coat,0,-.073,-.018,.137,.074,.098,'grain');
+     if(!far)ball(light,.063,-.063,.014,.034,.033,.039,'grain');
    }
  });
 }
