@@ -271,6 +271,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automat
   for(const a of shared.values()){const d=Math.hypot(a.x,a.y,a.z)||1;for(const i of a.ids)n.setXYZ(i,a.x/d,a.y/d,a.z/d);}
  }
  let cutCount=0,tunnelCount=0,faceId=0,roundedCuts=0,derivedFillCount=0;
+ const shoulderOwnerSpans=coastal?new Uint8Array(points.length-1):null;
  for(let start=0;start<points.length-1;start+=160){
   const end=Math.min(points.length-1,start+160),buffers={wall:[],shoulder:[],roof:[],fill:[]},uvs={wall:[],shoulder:[],roof:[],fill:[]},cover=[];
   function grassOnFace(a,b,c,seed){
@@ -303,6 +304,7 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automat
     if(fill)derivedFillCount++;
     const ba=edge(i,side*outerAt(i)),bb=edge(i+1,side*outerAt(i+1));
     quad('shoulder',{...ia,y:ia.y-.012},{...ib,y:ib.y-.012},{...ba,y:ba.y-.07},{...bb,y:bb.y-.07});
+    if(shoulderOwnerSpans)shoulderOwnerSpans[i]|=side<0?1:2;
     for(let n=0;n<3;n++){
      const t0=n/3,t1=(n+1)/3,p0=lerp(ba,a,t0),q0=lerp(bb,b,t0),p1=lerp(ba,a,t1),q1=lerp(bb,b,t1);
      const gp=ground(a.x,a.z)+.025,gq=ground(b.x,b.z)+.025;
@@ -379,5 +381,5 @@ export function mountSimulatedCutWalls(THREE,scene,points,rights,ground,{automat
   const i=Math.max(0,Math.min(tunnel.length-2,Math.floor(fraction*(tunnel.length-1))));
   return !!(tunnel[i]&&tunnel[i+1]&&!openRoadSpans?.[i]&&(!confirmedRoofs||confirmedRoofs[i]));
  };
- return {group,shoulderMaterial:gravel,rootedGrassMaterial:grassMat,cutCount,tunnelCount,roundedCuts,derivedFillCount,suppressedRoofRows,openRoadSuppressedRoofs,sourceTunnelNames:[...sourceTunnelNames.entries()],update,isShelteredAt};
+ return {group,shoulderOwnerSpans,shoulderMaterial:gravel,rootedGrassMaterial:grassMat,cutCount,tunnelCount,roundedCuts,derivedFillCount,suppressedRoofRows,openRoadSuppressedRoofs,sourceTunnelNames:[...sourceTunnelNames.entries()],update,isShelteredAt};
 }

@@ -50,3 +50,25 @@ export function planCoastCycleWidths(points,source,{halfWidth=3.5,minWidth=2.5,m
 // old asphalt-strip illusion remains only in the held visual review artifact.
 export function attachCoastCycleGeometryMaterial(T,geometry,points,plan){if(!plan||geometry.attributes.position.count!==points.length*2)return null;const info=new Float32Array(points.length*6);for(let i=0;i<points.length;i++){const width=plan.sourceWidth[i],fraction=width>0?(3.5-plan.half[i])/(3.5-width/2):0,w=Math.max(0,Math.min(1,fraction));for(let j=0;j<2;j++)info.set([w,plan.sourceType[i],1],i*6+j*3);}geometry.setAttribute('aCoastCycle',new T.BufferAttribute(info,3));return {...plan.stats,physicalRoadChanged:true,centerlineChanged:false,gradeChanged:false};}
 export function coastCycleLegacyShoulderIndices(indices,plan){const keep=[];let omittedSpans=0;for(let i=0;i<indices.length/6;i++){if(plan.isNarrowAtRow(i)||plan.isNarrowAtRow(i+1)){omittedSpans++;continue;}for(let j=0;j<6;j++)keep.push(indices[i*6+j]);}return {indices:new Uint32Array(keep),omittedSpans};}
+
+// The legacy decorative ribbon extends beyond the actual gravel shoulder and
+// can float over restored dune relief. Suppress only the original span whose
+// solid shoulder was actually emitted, away from bridge decks, and whose
+// identical outer edge is BGT-mapped dune at both ends and midpoint.
+// This receives the already narrowed legacy indices; source row IDs are
+// recovered from the original index values, not the compacted array offset.
+export function coastDuneLegacyShoulderIndices(indices,{side,positions,shoulderSpans,bridgeRows,habitatAt}={}){
+ const unchanged={indices,omittedSpans:0};
+ if(![-1,1].includes(side)||!positions||!shoulderSpans||!bridgeRows||typeof habitatAt!=='function'||positions.count!==2*(shoulderSpans.length+1)||bridgeRows.length!==shoulderSpans.length+1||indices.length%6)return unchanged;
+ const keep=[],outer=side<0?0:1,bit=side<0?1:2,dune=(x,z)=>{const c=habitatAt(x,z);return c===1||c===2||c===3;};let omittedSpans=0;
+ for(let k=0;k<indices.length;k+=6){
+  const a=indices[k],i=a/2;
+  if(!Number.isInteger(i)||i<0||i>=shoulderSpans.length||indices[k+1]!==a+1||indices[k+2]!==a+2||indices[k+3]!==a+1||indices[k+4]!==a+3||indices[k+5]!==a+2)return unchanged;
+  if((shoulderSpans[i]&bit)&&!bridgeRows[i]&&!bridgeRows[i+1]){
+   const u=a+outer,v=u+2,x=positions.getX(u),z=positions.getZ(u),xx=positions.getX(v),zz=positions.getZ(v);
+   if([x,z,xx,zz].every(Number.isFinite)&&dune(x,z)&&dune(xx,zz)&&dune((x+xx)/2,(z+zz)/2)){omittedSpans++;continue;}
+  }
+  for(let j=0;j<6;j++)keep.push(indices[k+j]);
+ }
+ return omittedSpans?{indices:new Uint32Array(keep),omittedSpans}:unchanged;
+}
