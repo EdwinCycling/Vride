@@ -1,0 +1,7 @@
+# Integrated .14 verification
+
+Current .13 `e0ed8903` combines exact independent Pine runtime `b8f08882` + evidence `93d0c56f` and Reeth runtime `da10d6f3` + harness `1fdccde9` / evidence `b574499e`; all four changed runtime blobs compared byte-exact to the independently tested candidate. 25/25 focused tests, TypeScript, five build guards and public allowlist build green. Cache v528→529 actual same-tab Chrome probe selected James and controlled matching current shell/worker.
+
+Exact integrated public runtime with normal catalogue Grand Tour selected then physical reverse (`range.reverse=true`): 999 actual continuous frames 150.091m, ten required roots mounted (no missing/rejected new roots), 157 planned, 16 prior safe rejects, no context loss, zero global post-clip pavement intersections and max terrain delta -0.05456043m. All post-clip assertions completed. This closes the missing final assertion from the independent corrected reverse witness; independent F evidence remains the exact same Reeth runtime. No trainer hardware or whole-route elapsed claim. Pine material-only F/R witness and source arrays preserved, no geometry change.
+
+Visual Reeth is still a small loose hamlet, with repeated roof shapes and bare forecourts. Next compact frontage candidate and other source-library tracks remain separate until native acceptance. Corvara source-ground material showed negligible visible improvement and was explicitly excluded from this release.

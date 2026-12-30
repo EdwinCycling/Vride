@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v528';
+const CACHE = 'icsa-shell-v529';
 const SHELL = [
   '/assets/landscape-objects/placement-runtime.mjs?v=3', '/assets/landscape-objects/placement-coordinator.mjs?v=2', '/assets/landscape-objects/scene-placement-probe.mjs?v=2', '/assets/landscape-objects/placement-stream.mjs?v=2', '/assets/landscape-objects/race-placement-planner.mjs?v=2', '/assets/landscape-objects/herriot/manifest.json',
   '/assets/landscape-objects/herriot/index.mjs', '/assets/landscape-objects/herriot/placement.mjs',
