@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{
   if(process.env.HERRIOT_OBSTACLE_DIAGNOSTIC==='1'&&p.endsWith('.mjs')){
    let js=bytes.toString('utf8'),changed=false;
    const replace=(a,b)=>{if(!js.includes(a))throw Error('Missing diagnostic source hook '+p+' '+a.slice(0,60));js=js.replace(a,b);changed=true;};
-   const log=`const k=globalThis.__herriotProbeKey;if(k&&/darrowby-|swale-flock|swaledale-beck/.test(k)){const history=globalThis.__herriotProbeHistory??=([]);if(history.filter(x=>x.key===k).length<100)history.push({key:k,...`;
+   const log=`const k=globalThis.__herriotProbeKey;if(k&&/darrowby-|askrigg-|swale-flock|swaledale-beck/.test(k)){const history=globalThis.__herriotProbeHistory??=([]);if(history.filter(x=>x.key===k).length<100)history.push({key:k,...`;
    const record=x=>`{${log}${x}});}}`;
    if(p.endsWith('/herriot-placement.mjs')){
     replace('const key=physicalKey(site),reject=reason=>','const key=physicalKey(site);globalThis.__herriotProbeKey=key;const reject=reason=>');
