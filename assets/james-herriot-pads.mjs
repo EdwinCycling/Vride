@@ -170,6 +170,13 @@ export function herriotPavingInfluence(x,z,pads=HERRIOT_PADS){
     const u=((x-p.x)*a.dz-(z-p.z)*a.dx)/a.length,v=((x-p.x)*a.dx+(z-p.z)*a.dz)/a.length;
     const d=Math.hypot(u,Math.max(0,p.depth/2-.2-v,v-(a.length-(p.role==='parking'?2.0:1.2))));value=Math.max(value,1-smoothFrontage(p.role==='parking'?1.5:.7,p.role==='parking'?1.9:1.15,d));
   }
+
+  // Private visual estate approach. Never route or paint the real carriageway.
+  for(const p of pads){if(p.group!=='upper-manor'||!p.access)continue;const a=frameFor(p).access;if(!a||Math.abs(x-p.x)>a.bx||Math.abs(z-p.z)>a.bz)continue;
+    const u=((x-p.x)*a.dz-(z-p.z)*a.dx)/a.length,v=((x-p.x)*a.dx+(z-p.z)*a.dz)/a.length;
+    const edgeDistance=Math.hypot(u,Math.max(0,p.depth/2-.2-v,v-(a.length-2.4)));
+    value=Math.max(value,1-smoothFrontage(1.35,1.7,edgeDistance));
+  }
   if(!list){list=pads.filter(p=>p.role==='paving');pavingGroups.set(pads,list);}
   for(const p of list){
     const dx=x-p.x,dz=z-p.z;if(Math.abs(dx)>10||Math.abs(dz)>10)continue;
