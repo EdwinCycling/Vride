@@ -272,10 +272,25 @@ export function planSettlementYard(site,{ground,near,isWater}){
  }
  return {paths,plants,fences};
 }
+// Only the confirmed authored Borderlands hamlet square can opt into this
+// additional furniture. Recheck the actual planned access paths and physical
+// lots in square-local coordinates; a later layout change fails closed.
+export function borderlandsHamletFountainLayout(site,o){
+ const base=squareFurnitureLayout(o.w,o.d);
+ if(site.id!=='tuesday-border-route'||site.style!=='borderlands'||site.type!=='hamlet'||site.fraction!==.09||o.kind!=='square'||!site.yard||![o.x,o.z,o.y,o.yaw].every(Number.isFinite)||!Array.isArray(site.objects)||!Array.isArray(site.yard.paths)||!Array.isArray(site.yard.plants)||!Array.isArray(site.yard.fences))return base;
+ const layout=squareFurnitureLayout(o.w,o.d,{fountain:true}),f=layout.find(p=>p.kind==='fountain');if(!f)return base;
+ const c=Math.cos(o.yaw),s=Math.sin(o.yaw),local=p=>({x:c*(p?.x-o.x)-s*(p?.z-o.z),z:s*(p?.x-o.x)+c*(p?.z-o.z)}),
+  minX=f.x-f.width/2-.15,maxX=f.x+f.width/2+.15,minZ=f.z-f.depth/2-.15,maxZ=f.z+f.depth/2+.15;
+ const intersects=(points,r=0)=>{if(!points.length||points.some(p=>![p.x,p.z].every(Number.isFinite)))return true;return Math.min(...points.map(p=>p.x))-r<=maxX&&Math.max(...points.map(p=>p.x))+r>=minX&&Math.min(...points.map(p=>p.z))-r<=maxZ&&Math.max(...points.map(p=>p.z))+r>=minZ;};
+ for(const path of site.yard.paths){const sections=path.sections;if(!Array.isArray(sections)||!sections.length||sections.some(row=>!Array.isArray(row)||!row.length))return base;for(let i=0;i<sections.length;i++){const points=[...sections[i],...(sections[i+1]??[])].map(local);if(intersects(points))return base;}}
+ for(const p of [...site.yard.plants,...site.yard.fences])if(intersects([local(p)],.45))return base;
+ for(const other of site.objects)if(other!==o){if(![other.x,other.z,other.w,other.d].every(Number.isFinite))return base;const radius=other.radius??Math.hypot(other.w,other.d)/2;if(!Number.isFinite(radius)||intersects([local(other)],radius+.1))return base;}
+ return layout;
+}
 export function mountSettlementKit(T,scene,sets,report){
  const sharedVillageFurniture=createVillageKit(T);
  const root=new T.Group();root.name='Sleutelstad buildings across shared vRide routes';scene.add(root);
- const stored=new Map(),modelCache=new Map(),mats=new Map(),errors=[];
+ const stored=new Map(),modelCache=new Map(),mats=new Map(),errors=[],animatedFountains=[];
  const loads=new Set();
  const box=new T.BoxGeometry(1,1,1), color=(c)=>{
   if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.92}));
@@ -392,11 +407,14 @@ export function mountSettlementKit(T,scene,sets,report){
   if(kind==='civic'&&o.foundation)civicBase(g,o);else cube(g,0x8f8475,0,-baseDepth/2,0,w,baseDepth,d);
   if(kind==='square'){
    cube(g,0x9a8b76,0,.04,0,w-.12,.09,d-.12);
-   const furniture=squareFurnitureLayout(w,d);
+   const furniture=borderlandsHamletFountainLayout(site,o);
    for(const p of furniture){
      const model=sharedVillageFurniture.make(p.kind,v);model.position.set(p.x,p.y,p.z);model.scale.x=p.scaleX;
      const world=localPoint(o,p.x,p.z);tagPlacement(model,{...world,kind:p.kind,segment:site.id});
-     model.name='Shared village '+p.kind;model.userData.placementLibrary='village-kit';g.add(model);
+     model.name='Shared village '+p.kind;model.userData.placementLibrary='village-kit';
+     if(p.rotationY!==undefined)model.rotation.y=p.rotationY;
+     g.add(model);
+     if(p.kind==='fountain')animatedFountains.push({model,site,x:world.x,z:world.z});
    }
    return g;
   }
@@ -609,6 +627,7 @@ export function mountSettlementKit(T,scene,sets,report){
  let detail=0, next=-1;
  inspect();
  return {setDetail(value){detail=value;root.visible=value>=25;next=-1;},update(position,time){
+  if(detail>=25&&root.visible)for(const a of animatedFountains){if(stored.get(a.site)?.visible&&Math.hypot(position.x-a.x,position.z-a.z)<85)a.model.userData.update?.(time);}
   if(detail<25||time<next)return;next=time+.4;
   const drawDistance=detail>=60?430:235;
   for(const site of sets){

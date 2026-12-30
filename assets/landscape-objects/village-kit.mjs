@@ -8,11 +8,20 @@ export const sites={
 // The existing 6m paved settlement square previously had cube furniture. Use
 // the shared models on its measured slab, preserving a 2m central walkway.
 // This is an authored platform layout, not a proposal for a sloped roadside.
-export function squareFurnitureLayout(width,depth){
+export function squareFurnitureLayout(width,depth,{fountain=false}={}){
   const positions=[{kind:'bench',x:-1.8,z:.6,scaleX:.75},{kind:'flowers',x:1.9,z:-1.1,scaleX:1}]
     .map(p=>({...p,y:.085,width:sites[p.kind].width*p.scaleX,depth:sites[p.kind].depth}));
   const fit=p=>Math.abs(p.x)-p.width/2>=1&&Math.abs(p.x)+p.width/2+.1<=width/2-.06&&Math.abs(p.z)+p.depth/2+.1<=depth/2-.06;
-  return positions.every(fit)?positions:[];
+  if(!positions.every(fit))return [];
+  if(fountain){
+    // Rotated wall fountain faces inward from the opposite corner; its
+    // measured transverse extent is the original model depth. Keep the
+    // central 2m circulation lane and an extra .2m furniture gap.
+    const candidate={kind:'fountain',x:2.1,z:1.6,y:.085,scaleX:1,rotationY:-Math.PI/2,width:sites.fountain.depth,depth:sites.fountain.width};
+    const clear=positions.every(p=>Math.abs(p.x-candidate.x)>=(p.width+candidate.width)/2+.2||Math.abs(p.z-candidate.z)>=(p.depth+candidate.depth)/2+.2);
+    if(fit(candidate)&&candidate.x-candidate.width/2>=1.15&&clear)positions.push(candidate);
+  }
+  return positions;
 }
 function rng(key){
  let n=2166136261;
