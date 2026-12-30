@@ -2710,8 +2710,8 @@ $('c').addEventListener('webglcontextlost', e => {
 
 const scene = new THREE.Scene();
 let roadsideLife=null;
-const nearTreeLOD=createNearTreeLayer(THREE,scene,{viewCamera:camera,canvas2d,bindBark:roadsideDetail.bind,detail:new URLSearchParams(location.search).get('theme')==='christmas'?0:settings.graphicsDetail,shadows:activeGraphicsProfile.treeShadowsEnabled});
 const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.05, 9000);
+const nearTreeLOD=createNearTreeLayer(THREE,scene,{viewCamera:camera,canvas2d,bindBark:roadsideDetail.bind,detail:new URLSearchParams(location.search).get('theme')==='christmas'?0:settings.graphicsDetail,shadows:activeGraphicsProfile.treeShadowsEnabled});
 scene.add(camera);
 let cameraViewIndex = 0;
 const cameraModeButton = $('cameraMode');
