@@ -133,6 +133,7 @@ export function createWorldRouteRuntime({
   if (direction !== 'forward' && direction !== 'reverse') throw new Error('direction must be "forward" or "reverse"');
 
   if(graph.hillGateRoundabout&&!itinerary&&(startNodeId==='hill-gate'||startNodeId===graph.hillGateRoundabout.freeStart)){startNodeId=direction==='reverse'?graph.hillGateRoundabout.arms['stelvio-gate-to-hill'].exitId:graph.hillGateRoundabout.freeStart;direction='forward';}
+  if(!itinerary){const pine=graph.pineTrailheadRoundabout;if(pine&&(startNodeId==='pine-trailhead'||startNodeId===pine.freeStart)){startNodeId=pine.arms[direction==='reverse'?'mtb-finish':'mtb-start'].exitId;direction='forward';}else if(pine&&startNodeId?.startsWith('pine-rb-'))direction='forward';else if(!pine&&startNodeId?.startsWith('pine-rb-')){direction=startNodeId==='pine-rb-mtb-finish-exit'?'reverse':direction;startNodeId='pine-trailhead';}}
   const nodes = new Map();
   for (const node of graph.nodes) {
     if (!node?.id || nodes.has(node.id)) throw new Error(`Node ids must be present and unique: "${node?.id ?? ''}"`);

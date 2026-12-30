@@ -1,9 +1,10 @@
 import {HILL_GATE_PUBLIC_REVISION,hillGateAtlasGraph,hillGateRenderedGraph} from './hill-gate-graph-provider.mjs?v=1';
+import {PINE_TRAILHEAD_PUBLIC_REVISION} from './pine-trailhead-roundabout.mjs?v=1';
 import {circuitContinuationIds} from './world-lap-plan.mjs?v=4';
 // Catalogue geometry is calculated off the UI thread. Send small batches so
 // transferring large profiles and maps also leaves time for input and painting.
 const yieldTask=()=>new Promise(resolve=>setTimeout(resolve,0));
-export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_REVISION,seedLimit=null,pineTrailheadQA=false}={}){
+export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_REVISION,seedLimit=null,pineTrailheadQA=!!PINE_TRAILHEAD_PUBLIC_REVISION}={}){
  const [{WORLD_MAP_GRAPH:raw},{WORLD_CIRCUITS,compileWorldCircuit,isWorldRoadCircuit},
   {WORLD_TIME_TRIALS,compileWorldTimeTrial},{summarizeWorldCircuit},
   {worldLibraryRoutes}]=await Promise.all([
@@ -36,7 +37,7 @@ if(typeof self!=='undefined'&&typeof self.postMessage==='function'){
  self.onmessage=async({data})=>{
   try{
    const send=(section,rows)=>self.postMessage({type:'batch',section,rows});
-   if(data.task==='world'||data.task==='world-seed')await buildWorldCatalogue(send,{hillGateQA:typeof data.hillGateQA==='boolean'?data.hillGateQA:undefined,seedLimit:data.task==='world-seed'?20:null,pineTrailheadQA:data.pineTrailheadQA===true});
+   if(data.task==='world'||data.task==='world-seed')await buildWorldCatalogue(send,{hillGateQA:typeof data.hillGateQA==='boolean'?data.hillGateQA:undefined,seedLimit:data.task==='world-seed'?20:null,pineTrailheadQA:typeof data.pineTrailheadQA==='boolean'?data.pineTrailheadQA:undefined});
    else if(data.task==='extras')await buildExtraCatalogue(send);
    else throw Error('Onbekende routeberekening');
    self.postMessage({type:'done'});

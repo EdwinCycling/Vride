@@ -3093,7 +3093,7 @@ if (WORLD_ROUTE) {
   let startId = trial?.start || circuit?.start || new URLSearchParams(location.search).get('start') || worldRouteChoice.startId;
   let direction = trial || circuit ? 'forward' : new URLSearchParams(location.search).get('direction') || worldRouteChoice.direction;
   if(hillGateQA&&!trial&&!circuit)({startId,direction}=hillGateProvider.hillGateFreeStart(worldRouteGraph,startId,direction));
-  if(pineTrailheadQA&&!trial&&!circuit)({startId,direction}=pineTrailheadModule.pineTrailheadFreeStart(worldRouteGraph,startId,direction));
+  if(!trial&&!circuit)({startId,direction}=pineTrailheadModule.pineTrailheadFreeStart(worldRouteGraph,startId,direction));
   worldRouteRuntimeGraph = worldTimeTrialModule.withWorldMountainSlice({ ...worldRouteGraph, nodes: [...worldRouteGraph.nodes], segments: [...worldRouteGraph.segments] },trial);
   const startApproach = circuit || trial || worldRouteGraph.startSegments?.[startId] ? null : worldRouteGeometryModule.createWorldRouteStartApproach(worldRouteGraph, {
     startNodeId: startId,
@@ -6704,7 +6704,7 @@ if (WORLD_ROUTE) {
     };
   }
   if(!XMAS)installStelvioSnow(worldVergeMaterial,{verge:true});
-  const pineMeadowNode=worldRouteGraph.nodes.find(n=>n.id==='pine-trailhead');
+  const pineMeadowNode=worldRouteGraph.nodes.find(n=>n.id==='pine-trailhead')??(worldRouteGraph.pineTrailheadRoundabout?{x:worldRouteGraph.pineTrailheadRoundabout.center[0],y:worldRouteGraph.pineTrailheadRoundabout.center[1]}:null);
   const hasPinePavedApproach=worldRouteGraph.segments.some(segment=>['east-bay-to-pine-trailhead','pine-trailhead-to-hill'].includes(segment.id));
   const pineMeadowModule=!XMAS&&pineMeadowNode&&hasPinePavedApproach&&(!testTrainerEnabled||localTestParams?.get('qaPineMeadow')!=='off')?await import('./assets/pine-meadow-verge.mjs?v=1'):null;
   const pineMeadowMaterial=pineMeadowModule?worldVergeMaterial.clone():null;
@@ -11875,7 +11875,7 @@ const WORLD_ATLAS_SELECTION_ENABLED=false;
 if(!WORLD_ATLAS_SELECTION_ENABLED){const legacyAtlasCard=document.querySelector('.route-card[data-route="world-map"]');if(legacyAtlasCard){legacyAtlasCard.hidden=true;legacyAtlasCard.disabled=true;legacyAtlasCard.style.display='none';}}
 async function openWorldMapDialog({renderOnly=false}={}) {
   if(!renderOnly&&!WORLD_ATLAS_SELECTION_ENABLED)return openRouteLibrary(currentLibrarySelection());
-  if(!worldMapUi){const map=await import('./assets/world-map-graph.js?v=61');if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH),starts=pineTrailheadModule.pineTrailheadAtlasStarts(hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas),atlas);worldMapUi={...map,WORLD_MAP_GRAPH:atlas,WORLD_MAP_START_OPTIONS:starts,renderWorldAtlas:id=>map.renderWorldAtlas(id,atlas,starts)};if(worldMapStartId==='hill-gate')worldMapStartId=atlas.hillGateRoundabout.freeStart;else if(worldMapStartId==='pine-trailhead'&&atlas.pineTrailheadRoundabout)worldMapStartId=atlas.pineTrailheadRoundabout.freeStart;}else worldMapUi=map;}
+  if(!worldMapUi){const map=await import('./assets/world-map-graph.js?v=61');if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH),starts=pineTrailheadModule.pineTrailheadAtlasStarts(hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas),atlas);worldMapUi={...map,WORLD_MAP_GRAPH:atlas,WORLD_MAP_START_OPTIONS:starts,renderWorldAtlas:id=>map.renderWorldAtlas(id,atlas,starts)};if(worldMapStartId==='hill-gate')worldMapStartId=atlas.hillGateRoundabout.freeStart;else if((worldMapStartId==='pine-trailhead'||worldMapStartId?.startsWith('pine-rb-'))&&atlas.pineTrailheadRoundabout){if(worldMapStartId===atlas.pineTrailheadRoundabout.arms['mtb-finish'].exitId)worldMapDirection='reverse';worldMapStartId=atlas.pineTrailheadRoundabout.freeStart;}else if(worldMapStartId?.startsWith('pine-rb-'))({startId:worldMapStartId,direction:worldMapDirection}=pineTrailheadModule.pineTrailheadFreeStart(atlas,worldMapStartId,worldMapDirection));}else worldMapUi=map;}
   worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=40');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;

@@ -4,7 +4,8 @@
 import {roundaboutGeometryPrimitives} from './hill-gate-roundabout.mjs?v=1';
 import {createElevationProfileSampler} from './world-route-runtime.js?v=40';
 export const PINE_TRAILHEAD_REVISION='pine-trailhead-roundabout-r1';
-export const PINE_TRAILHEAD_PUBLIC_REVISION=null;
+// Physical F/R QA 9c91e4a4, release candidate only; native ordinary launcher and integrated release checks still required.
+export const PINE_TRAILHEAD_PUBLIC_REVISION=PINE_TRAILHEAD_REVISION;
 const {cubic,arc,canonicalNodeHeights,sourceProfile,tailProfile}=roundaboutGeometryPrimitives;
 const NODE='pine-trailhead',CENTER=[3564,528],LEVEL=30.8,R=18,ENTRY_R=8,WIDTH=7,TAU=Math.PI*2,BETA=Math.asin(ENTRY_R/(R+ENTRY_R)),MERGE=Math.sqrt(R*R+2*R*ENTRY_R);
 const SPECS=[
@@ -62,7 +63,7 @@ export function migratePineTrailheadCircuit(graph,definition,{allowOpen=false}={
 }
 // A local QA start is mapped to a real outward exit, never against entry traffic.
 export function pineTrailheadFreeStart(graph,startId,direction='forward'){
- const p=graph.pineTrailheadRoundabout;if(!p)return {startId,direction};
+ const p=graph.pineTrailheadRoundabout;if(!p)return startId?.startsWith('pine-rb-')?{startId:NODE,direction:startId==='pine-rb-mtb-finish-exit'?'reverse':direction}:{startId,direction};
  if(startId===NODE||startId===p.freeStart)return {startId:p.arms[direction==='reverse'?'mtb-finish':'mtb-start'].exitId,direction:'forward'};
  return {startId,direction:startId?.startsWith('pine-rb-')?'forward':direction};
 }
