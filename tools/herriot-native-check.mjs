@@ -66,13 +66,13 @@ const server=http.createServer((req,res)=>{
       };
       window.__qaHerriotVisible=id=>scene.children.some(o=>o.userData.objectId===id&&o.visible);
       window.__qaHerriotFrameAudit=()=>new Promise(resolve=>{
-        const frames=[],poses=new Map(),moving=new Set(),counts=[];let prev=null;
+        const frames=[],poses=new Map(),moving=new Set(),movingArms=new Set(),counts=[];let prev=null;window.__qaHerriotFrameAuditActive=true;
         const step=t=>{
           if(prev!==null)frames.push(t-prev);prev=t;
           const roots=scene.children.filter(o=>o.visible&&o.userData.objectId&&o.userData.objectId.includes('herriot-dales-road'));
-          for(const o of roots)o.traverse(c=>{if(c.name!=='Head'&&!/^Arm[LR]/.test(c.name))return;const key=o.userData.objectId+'/'+c.uuid,q=c.quaternion.toArray(),old=poses.get(key);if(old&&q.some((v,i)=>Math.abs(v-old[i])>1e-5))moving.add(key);poses.set(key,q);});
-          counts.push({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,roots:roots.length});
-          if(frames.length<20)requestAnimationFrame(step);else{const ms=[...frames].sort((a,b)=>a-b),gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');resolve({p50:ms[10],p95:ms[18],frames:frames.length,movingPivots:moving.size,pivots:poses.size,renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown',lost:gl.isContextLost(),maxCalls:Math.max(...counts.map(c=>c.calls)),maxTriangles:Math.max(...counts.map(c=>c.triangles)),maxRoots:Math.max(...counts.map(c=>c.roots))});}
+          for(const o of roots)o.traverse(c=>{if(c.name!=='Head'&&!/^ResidentArm_[LR]/.test(c.name))return;const key=o.userData.objectId+'/'+c.uuid,q=c.quaternion.toArray(),old=poses.get(key);if(old&&q.some((v,i)=>Math.abs(v-old[i])>1e-5)){moving.add(key);if(c.name!=='Head')movingArms.add(key);}poses.set(key,q);});
+          if(window.__qaHerriotDrawLast)counts.push({...window.__qaHerriotDrawLast,roots:roots.length});
+          if(frames.length<20)requestAnimationFrame(step);else{window.__qaHerriotFrameAuditActive=false;const ms=[...frames].sort((a,b)=>a-b),gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');resolve({p50:ms[10],p95:ms[18],frames:frames.length,movingPivots:moving.size,movingArms:movingArms.size,pivots:poses.size,renderCounts:counts.length,renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown',lost:gl.isContextLost(),maxCalls:Math.max(...counts.map(c=>c.calls)),maxTriangles:Math.max(...counts.map(c=>c.triangles)),maxRoots:Math.max(...counts.map(c=>c.roots))});}
         };requestAnimationFrame(step);
       });
       window.__qaHerriotObject=id=>{
@@ -88,7 +88,7 @@ const server=http.createServer((req,res)=>{
       };
    }`).replace('const frameDistance = worldSelectedTrial ? Math.min(st.v * dt, before.remainingDistanceMeters) : lapStep.distance;',
     'const frameDistance = window.__qaHerriotFrozen ? 0 : worldSelectedTrial ? Math.min(st.v * dt, before.remainingDistanceMeters) : lapStep.distance;')
-   .replace("if(!ventouxRendered)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);","if(!ventouxRendered)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);if(window.__qaCaptureResolve){const resolve=window.__qaCaptureResolve;window.__qaCaptureResolve=null;resolve(renderer.domElement.toDataURL(\"image/jpeg\",.86));}"));
+   .replace("if(!ventouxRendered)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);","const qaCount=!!window.__qaHerriotFrameAuditActive,qaAuto=renderer.info.autoReset;if(qaCount){renderer.info.autoReset=false;renderer.info.reset();}if(!ventouxRendered)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);if(qaCount){window.__qaHerriotDrawLast={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};renderer.info.autoReset=qaAuto;}if(window.__qaCaptureResolve){const resolve=window.__qaCaptureResolve;window.__qaCaptureResolve=null;resolve(renderer.domElement.toDataURL(\"image/jpeg\",.86));}"));
   res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'}).end(bytes);
  });
 });

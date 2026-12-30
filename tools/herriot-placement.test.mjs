@@ -128,8 +128,8 @@ test('road cuts keep graded lots below the riding surface and fade into the verg
 });
 
 
-import {DARROWBY_PILOT} from '../assets/james-herriot-darrowby-plan.mjs';
-import {herriotPavingInfluence} from '../assets/james-herriot-pads.mjs';
+import {DARROWBY_PILOT,DARROWBY_FRONTAGE} from '../assets/james-herriot-darrowby-plan.mjs';
+import {herriotPavingInfluence,herriotFrontageAt} from '../assets/james-herriot-pads.mjs';
 import {buildHerriotWaterTerrain} from '../assets/james-herriot-water.mjs';
 import {overlaps,localPoint} from '../assets/landscape-objects/placement-engine.mjs';
 import {sourceSampler} from '../assets/landscape-objects/placement-context.mjs';
@@ -159,4 +159,13 @@ test('Darrowby model footprints, road clearance and entrance reservations surviv
   for(const item of items){if(item.kind==='herriot-wall')continue;const a=manifest.assets.find(a=>a.id===item.assetId),cx=(a.min[0]+a.max[0])/2,cz=(a.min[2]+a.max[2])/2;for(const dx of [-a.size[0]/2,0,a.size[0]/2])for(const dz of [-a.size[2]/2,0,a.size[2]/2]){const p=localPoint(item,cx+dx,cz+dz);assert.ok(env.roadDistance(p.x,p.z)>1.5,item.objectId+' road');if(a.category==='building'||a.category==='scene')assert.ok(Math.abs(ground(p.x,p.z)-item.y)<.31,item.objectId+' terrain');}}
   assert.ok(mesh.audit.vertices<400000,'bounded dense terrain');
  }
+});
+
+
+test('frontage remains contiguous on both pedestrian verges, physically separate from the riding surface',()=>{
+ const at=sourceSampler(physical),env=environment();let checked=0;
+ assert.equal(DARROWBY_FRONTAGE.length,2);assert.ok(!graph.segments.some(s=>s.id.includes('darrowby-frontage')));
+ for(const side of [-1,1])for(let station=105;station<=390;station+=1){const f=at('herriot-dales-road',station),x=f.x-f.tz*side*6.2,z=f.z+f.tx*side*6.2,p=herriotFrontageAt(x,z);assert.ok(p&&p.weight>.97,`path gap ${side}/${station}`);assert.ok(env.roadDistance(x,z)>2,`path shoulder ${side}/${station}`);assert.equal(herriotPadClearance(x,z,.1),true);assert.ok(herriotPavingInfluence(f.x,f.z)<.01,'never paint the main road');checked++;}
+ for(const step of [58,125]){const {ground}=pilotTerrain(step);let maxGrade=0,maxDelta=0,worst=null;for(const side of [-1,1]){let prev=null;for(let station=106;station<=388;station+=2){const f=at('herriot-dales-road',station),x=f.x-f.tz*side*6.2,z=f.z+f.tx*side*6.2,y=ground(x,z);maxDelta=Math.max(maxDelta,Math.abs(y-(f.y-.2)));if(prev){const g=Math.abs(y-prev.y)/Math.hypot(x-prev.x,z-prev.z);if(g>maxGrade){maxGrade=g;worst={side,station,y,prev};}};prev={x,z,y};}}console.log('frontage audit',step,maxGrade,maxDelta,worst);assert.ok(maxGrade<.45,'frontage grade '+maxGrade);assert.ok(maxDelta<1.6,'frontage height '+maxDelta);}
+ assert.equal(checked,572);
 });

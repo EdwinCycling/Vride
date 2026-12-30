@@ -53,8 +53,8 @@ export function building(b,id,i){
      rod(iron,[x+s*.2,y+1.81,z],[x+s*.2,y+1.815,z],.108);
    }
  }
- function cap(w,d,h){
-   const rise=d*.32,angle=Math.atan2(rise,d*.5);
+ function cap(w,d,h,pitch=.32){
+   const rise=d*pitch,angle=Math.atan2(rise,d*.5);
    const shape=new T.Shape();shape.moveTo(-d/2,0);shape.lineTo(d/2,0);shape.lineTo(0,rise);shape.closePath();
    const g=new T.ExtrudeGeometry(shape,{depth:w,bevelEnabled:false});
    put(g,stone,[-w/2,h,0],[1,1,1],rot(0,pi/2),'stone');g.dispose();
@@ -76,7 +76,12 @@ export function building(b,id,i){
    return;
  }
  const [base,d,H,sign]=facades[id],w=base+(id==='cottage'||id==='terrace'?i*.39:0),z=d/2;
- const h=H+(['terrace','cottage','corner'].includes(id)?i*.14:0);
+ // A real lane contains low cottages, one-and-a-half-storey roof forms and
+ // taller terraces, not four identical tall houses with different paint.
+ // The largest existing variant retains the declared worst-case envelope.
+ const lowCottage=id==='cottage'&&i<2;
+ const h=id==='cottage'?[3.20,3.55,4.78,H+i*.14][i]:id==='terrace'?[4.72,5.08,5.42,H+i*.14][i]:H+(id==='corner'?i*.14:0);
+ const pitch=id==='cottage'?[.36,.40,.30,.32][i]:id==='terrace'?[.30,.26,.34,.32][i]:.32;
  box(stone,0,h/2,0,w,h,d,'stone');
  box(tint(stone,.78),0,.19,0,w+.12,.38,d+.12,'stone');
  if(!far)for(const s of [-1,1])for(const f of [-1,1])for(let n=0;n<Math.floor(h/.345);n++){
@@ -97,7 +102,7 @@ export function building(b,id,i){
    rod(brass,[0,7,z+.16],[.73,7.42,z+.16],.042);rod(brass,[0,7,z+.17],[-.44,7.35,z+.17],.051);
    return;
  }
- cap(w,d,h);
+ cap(w,d,h,pitch);
  if(shed){
    const doorW=w*.305,doorH=Math.min(h*.83,2.9);
    for(const s of [-1,1]){
@@ -115,24 +120,28 @@ export function building(b,id,i){
  const bays=hall?9:w>10?5:3;
  for(let j=0;j<bays;j++){
    const x=(j-(bays-1)/2)*(w/(bays+.21)),center=j===(bays-1)/2;
-   frame(x,h-1.42,z,1.18,1.58);
+   if(!lowCottage)frame(x,h-1.42,z,1.18,1.58);
    if(hall)frame(x,5.1,z,1.22,1.89);
    if(center)frame(x,1.169,z,hall?1.64:1.18,2.338,true,green,id==='skeldaleOpen');
    else if(!shop)frame(x,1.53,z,1.31,1.72);
-   for(const y of [1.52,h-1.4]){
+   for(const y of lowCottage?[1.52]:[1.52,h-1.4]){
      box(green,x,y,-z-.058,1.19,1.58,.13,'grain');
      box(0x36434a,x,y,-z-.13,1.04,1.44,.023);
      if(!far){box(ivory,x,y,-z-.15,.035,1.45,.04);box(ivory,x,y,-z-.15,1.04,.04,.04)}
    }
  }
  for(const s of [-1,1]){
-   chimney(s*(w/2-.62),h+d*.32-.09,0);
+   chimney(s*(w/2-.62),h+d*pitch-.09,0);
    if(hall)chimney(s*4.3,h+d*.32-.09,0);
-   if(id!=='terrace')for(const y of [1.6,h-1.41])for(const k of [-1,1]){
+   if(id!=='terrace')for(const y of lowCottage?[1.6]:[1.6,h-1.41])for(const k of [-1,1]){
      box(green,s*(w/2+.063),y,k*d*.21,.156,1.61,1.24);
      box(0x41525b,s*(w/2+.15),y,k*d*.21,.045,1.45,1.1);
      box(ivory,s*(w/2+.18),y,k*d*.21,.04,.046,1.1);
    }
+ }
+ if(lowCottage&&i===1){
+   // Modest attic opening under the steep stone gable, not a second floor.
+   for(const side of [-1,1]){box(0x334047,side*(w/2+.065),h+.66,0,.13,.68,.72,'glass');box(ash,side*(w/2+.08),h+.25,0,.24,.13,.91,'stone');}
  }
  if(shop){
    box(green,0,1.42,z+.13,w-.56,2.84,.177,'grain');

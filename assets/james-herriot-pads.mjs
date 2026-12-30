@@ -1,4 +1,4 @@
-import {DARROWBY_PILOT} from './james-herriot-darrowby-plan.mjs';
+import {DARROWBY_PILOT,DARROWBY_FRONTAGE} from './james-herriot-darrowby-plan.mjs';
 // Authored earthworks for the historical sites. Heights and orientations are
 // fixed in world metres so the terrain and placement planner share the same lots.
 export const HERRIOT_PADS=Object.freeze([
@@ -23,8 +23,36 @@ function frameFor(p){
  }
  return f;
 }
+
+// Metre-space pedestrian frontage. It is an off-road terrain material/grade
+// strip, not a road mesh or new routable edge. Its centre stands 6.2m from
+// the existing main axis; the only altered terrain is the narrow verge band.
+const frontageCell=12,frontageIndex=new Map(),frontageBounds={x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity};
+for(const line of DARROWBY_FRONTAGE)for(let i=1;i<line.points.length;i++){
+ const a=line.points[i-1],b=line.points[i],x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),z0=Math.min(a[2],b[2]),z1=Math.max(a[2],b[2]);
+ frontageBounds.x0=Math.min(frontageBounds.x0,x0);frontageBounds.x1=Math.max(frontageBounds.x1,x1);frontageBounds.z0=Math.min(frontageBounds.z0,z0);frontageBounds.z1=Math.max(frontageBounds.z1,z1);
+ for(let x=Math.floor((x0-2.1)/frontageCell);x<=Math.floor((x1+2.1)/frontageCell);x++)for(let z=Math.floor((z0-2.1)/frontageCell);z<=Math.floor((z1+2.1)/frontageCell);z++){
+  const key=x+':'+z,list=frontageIndex.get(key)??[];list.push({a,b,side:line.side});frontageIndex.set(key,list);
+ }
+}
+const smoothFrontage=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
+export function herriotFrontageAt(x,z,extra=0){
+ const edge=2.1+Math.max(0,extra);if(x<frontageBounds.x0-edge||x>frontageBounds.x1+edge||z<frontageBounds.z0-edge||z>frontageBounds.z1+edge)return null;
+ const radius=Math.ceil(Math.max(0,extra)/frontageCell),cx=Math.floor(x/frontageCell),cz=Math.floor(z/frontageCell);let best=null;
+ for(let ix=cx-radius;ix<=cx+radius;ix++)for(let iz=cz-radius;iz<=cz+radius;iz++)for(const {a,b,side} of frontageIndex.get(ix+':'+iz)??[]){
+  const dx=b[0]-a[0],dz=b[2]-a[2],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz))),distance=Math.hypot(x-a[0]-dx*t,z-a[2]-dz*t);
+  if(distance>edge||best&&distance>=best.distance)continue;
+  const station=a[3]+(b[3]-a[3])*t,fade=smoothFrontage(85,104,station)*(1-smoothFrontage(390,410,station));
+  best={distance,station,side,y:a[1]+(b[1]-a[1])*t,weight:fade*(1-smoothFrontage(.9,1.45,distance)),gradeWeight:fade*(1-smoothFrontage(.9,2.1,distance))};
+ }
+ return best;
+}
+
 export function shapeHerriotPadHeight(x,z,base,pads=HERRIOT_PADS){
  let y=base;
+ // Only the Darrowby terrain patch sees this narrow grade. Preserve a gentle
+ // cut/fill limit and let the measured foundation/entrance pads take priority.
+ const walk=herriotFrontageAt(x,z);if(walk?.gradeWeight&&pads.some(p=>p.group==='darrowby'))y+=walk.gradeWeight*Math.max(-.75,Math.min(.75,walk.y-y));
  for(const p of pads){
   const dx=x-p.x,dz=z-p.z,{c,s,hw,hd,bx,bz}=frameFor(p);
   if(Math.abs(dx)>bx||Math.abs(dz)>bz)continue;
@@ -46,6 +74,12 @@ export function shapeHerriotPadHeight(x,z,base,pads=HERRIOT_PADS){
   const weight=(1-smooth(inner,outer,Math.abs(u)))*(1-smooth(length,length+tail,v));
   const grade=p.y+(p.access.y-.15-p.y)*t;
   y+=(grade-y)*weight;
+ }
+ // The old Drovers forecourt is intentionally level. Smooth its exit
+ // beyond the outer pub frontage, not the existing model or front-door path.
+ if(walk?.side===1&&walk.station>=136&&walk.station<=147&&walk.gradeWeight&&pads.some(p=>p.anchor==='drovers')){
+  const along=smoothFrontage(136,139,walk.station)*(1-smoothFrontage(142,147,walk.station));
+  y+=along*walk.gradeWeight*Math.max(-.55,Math.min(.55,walk.y-y));
  }
  return y;
 }
@@ -71,6 +105,7 @@ export function herriotPadRegions(pads){
 // Keep planted geometry out of the surveyed foundations and their entrance walks.
 export function herriotPadClearance(x,z,radius=0,pads=HERRIOT_PADS){
   const r=Math.max(0,Number.isFinite(radius)?radius:0)+1;
+  const walk=herriotFrontageAt(x,z,r);if(walk&&walk.distance<.9+r&&walk.station>92&&walk.station<402&&pads.some(p=>p.group==='darrowby'))return true;
   return pads.some(p=>{
     const dx=x-p.x,dz=z-p.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw),u=c*dx-s*dz,v=s*dx+c*dz;
     const lot=Math.abs(u)<=p.width/2+(p.margin??foundationMargin)+r&&Math.abs(v)<=p.depth/2+(p.margin??foundationMargin)+r;
@@ -83,7 +118,7 @@ export function herriotPadClearance(x,z,radius=0,pads=HERRIOT_PADS){
 // small gaps between independently reserved library panels remain a coherent
 // yard/lane rather than strips of grass. No riding-surface or model is changed.
 export function herriotPavingInfluence(x,z,pads=HERRIOT_PADS){
-  let value=0,list=pavingGroups.get(pads);
+  let value=pads.some(p=>p.group==='darrowby')?(herriotFrontageAt(x,z)?.weight??0):0,list=pavingGroups.get(pads);
   if(!list){list=pads.filter(p=>p.role==='paving');pavingGroups.set(pads,list);}
   for(const p of list){
     const dx=x-p.x,dz=z-p.z;if(Math.abs(dx)>10||Math.abs(dz)>10)continue;
