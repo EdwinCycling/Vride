@@ -2,7 +2,7 @@ import {makeAlpineTreeAsset} from './simulated-alpine-tree-assets.mjs';
 import {makeAlpineSurfaceMaterial} from './simulated-alpine-tree-surface.mjs';
 import {FRANCE_FOREST_COVER_SOURCE as source} from './simulated-france-forest-source.mjs?v=1';
 import {GALIBIER_FOREST_COVER_SOURCE as galibier} from './simulated-galibier-forest-source.mjs?v=1';
-import {makeRoadIndex} from './world-roadbed.js?v=4';
+import {makeRoadIndex} from './world-roadbed.js?v=7';
 import {makeSimulatedSellaPine} from './simulated-sella-conifer.mjs?v=1';
 import {makeSellaForestPine} from './simulated-sella-spruce-pilot.mjs?v=1';
 

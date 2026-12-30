@@ -1,5 +1,5 @@
 import {glandonSegmentRectDistance} from './simulated-glandon-relative-terrain.mjs?v=1';
-import {makeRoadIndex} from './world-roadbed.js?v=4';
+import {makeRoadIndex} from './world-roadbed.js?v=7';
 const EPS=1e-7,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
 const parentTriangle=(a,b,c,d,u,v)=>u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);
 function componentSizes(cells,nx){const sizes=[],seen=new Set();for(const k of cells.keys()){if(seen.has(k))continue;const q=[k];seen.add(k);for(let p=0;p<q.length;p++){const id=q[p],i=id%nx;for(const n of [i>0?id-1:-1,i<nx-1?id+1:-1,id-nx,id+nx])if(cells.has(n)&&!seen.has(n)){seen.add(n);q.push(n);}}sizes.push(q);}return sizes.sort((a,b)=>b.length-a.length||a[0]-b[0]);}

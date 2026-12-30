@@ -1,4 +1,4 @@
-import {HILL_GATE_PUBLIC_REVISION,hillGateAtlasGraph,hillGateRenderedGraph} from './hill-gate-graph-provider.mjs?v=1';
+import {HILL_GATE_PUBLIC_REVISION,hillGateAtlasGraph,hillGateRenderedGraph} from './hill-gate-graph-provider.mjs?v=2';
 import {PINE_TRAILHEAD_PUBLIC_REVISION} from './pine-trailhead-roundabout.mjs?v=1';
 import {circuitContinuationIds} from './world-lap-plan.mjs?v=4';
 // Catalogue geometry is calculated off the UI thread. Send small batches so
@@ -8,11 +8,11 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
  const [{WORLD_MAP_GRAPH:raw},{WORLD_CIRCUITS,compileWorldCircuit,isWorldRoadCircuit},
   {WORLD_TIME_TRIALS,compileWorldTimeTrial},{summarizeWorldCircuit},
   {worldLibraryRoutes}]=await Promise.all([
-   import('./world-map-graph.js?v=61'),import('./world-circuits.js?v=64'),
-   import('./world-time-trials.js?v=37'),import('./world-route-comparison.js?v=2'),
+   import('./world-map-graph.js?v=62'),import('./world-circuits.js?v=65'),
+   import('./world-time-trials.js?v=38'),import('./world-route-comparison.js?v=2'),
    import('./route-library-data.mjs?v=20')
   ]);
- let graph=raw;if(hillGateQA){const geometry=await import('./world-route-geometry.js?v=34');const hill=hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true);graph=hillGateAtlasGraph(raw,hill);if(pineTrailheadQA){const pine=await import('./pine-trailhead-roundabout.mjs');graph=pine.pineTrailheadAtlasGraph(graph,pine.createPineTrailheadRoundabout(hill));}}
+ let graph=raw;if(hillGateQA){const geometry=await import('./world-route-geometry.js?v=35');const hill=hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true);graph=hillGateAtlasGraph(raw,hill);if(pineTrailheadQA){const pine=await import('./pine-trailhead-roundabout.mjs?v=1');graph=pine.pineTrailheadAtlasGraph(graph,pine.createPineTrailheadRoundabout(hill));}}
  for(const [section,definitions,compile] of [
   ['base',seedLimit?WORLD_CIRCUITS.filter(r=>!r.catalogHidden).slice(0,seedLimit):WORLD_CIRCUITS,compileWorldCircuit],...(!seedLimit?[['trials',WORLD_TIME_TRIALS,compileWorldTimeTrial]]:[])
  ]){
@@ -26,7 +26,7 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
 }
 export async function buildExtraCatalogue(send){
  const [{loadBetaRouteRows},{loadSimulatedRouteRows},{withSimulatedContinuations}]=await Promise.all([
-  import('./beta-route-preview.mjs?v=1'),import('./simulated-routes.mjs?v=16'),import('./simulated-continuations.mjs?v=1')
+  import('./beta-route-preview.mjs?v=2'),import('./simulated-routes.mjs?v=16'),import('./simulated-continuations.mjs?v=1')
  ]);
  const beta=await loadBetaRouteRows();
  for(let i=0;i<beta.length;i+=12){send('beta',beta.slice(i,i+12));await yieldTask();}

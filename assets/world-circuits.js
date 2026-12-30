@@ -1,7 +1,7 @@
-import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=7';
-import {expeditionCircuits} from './expedition-routes.mjs?v=12';
-import { createElevationProfileSampler } from './world-route-runtime.js?v=40';
-import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=61';
+import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=8';
+import {expeditionCircuits} from './expedition-routes.mjs?v=13';
+import { createElevationProfileSampler } from './world-route-runtime.js?v=41';
+import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=62';
 import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */
@@ -128,7 +128,7 @@ export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfil
  return {...circuit,legs,...(includeProfileLegs?{profileLegs:runtimeLegs}:{}),...(groupedClimbs.length?{groupedClimbs}:{}),distanceMeters,ascentMeters,finishNodeId:node,closed:node===circuit.start};
 }
 import {swiftRaceDefault} from './swift-street-layout.mjs?v=1';
-import {migrateHillGateCircuit} from './hill-gate-roundabout.mjs?v=1';
-import {migratePineTrailheadCircuit} from './pine-trailhead-roundabout.mjs';
+import {migrateHillGateCircuit} from './hill-gate-roundabout.mjs?v=2';
+import {migratePineTrailheadCircuit} from './pine-trailhead-roundabout.mjs?v=1';
 
 import {hillGateRouteClimbs} from './hill-gate-climb-group.mjs?v=1';

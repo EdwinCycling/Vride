@@ -1,11 +1,11 @@
 import {azureBridgeRailMidpoint} from './azure-rail-clearance.mjs?v=1';
 import {createScenicForeground} from './scenic-foreground.mjs?v=2';
-import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=8';
-import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=12';
+import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=9';
+import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=13';
 import {crownForkWalkActorAllowed} from './crown-fork-sidewalk.mjs?v=1';
-import {SCENIC_LOOPS,scenicLoopPoint,scenicLandmarkSites,scenicWaterAreas} from './scenic-loop-world.mjs?v=7';
+import {SCENIC_LOOPS,scenicLoopPoint,scenicLandmarkSites,scenicWaterAreas} from './scenic-loop-world.mjs?v=8';
 import {isSwiftUrban,createSwiftJunctionWalkGuard} from './swift-street-layout.mjs?v=2';
-import {mountSwiftDistricts} from './swift-district-render.mjs?v=6';
+import {mountSwiftDistricts} from './swift-district-render.mjs?v=7';
 import {makeSwiftFactory} from './swift-factory.mjs?v=1';
 const TAU=2*Math.PI;
 const rand=n=>{let v=Math.imul(n^0x9e3779b9,0x85ebca6b);v=Math.imul(v^(v>>>13),0xc2b2ae35);return ((v^(v>>>16))>>>0)/4294967296;};
