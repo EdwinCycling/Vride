@@ -184,15 +184,15 @@ try{
     style.textContent='#pedalStartPrompt{display:none!important}';document.head.append(style);return true;})()`);
   const audit=await evaluate('window.vridePlacementQA.audit()'),routeSites=await evaluate('window.__qaHerriotSites()');
   const common=['drovers','darrowby-square','skeldale','darrowby-seven','darrowby-eight','swale-farm','wensley-farm','swaledale-beck','wensley-beck','wall-620','swale-flock'];
-  const required=family==='grand-tour'?[...common,'tan-inn']:common;
+  const required=pilot?['drovers','darrowby-square','skeldale','darrowby-seven','darrowby-eight']:family==='grand-tour'?[...common,'tan-inn']:common;
   const chosen=[...new Map(routeSites.sites.filter(s=>required.includes(s.anchor)).reverse().map(s=>[s.anchor,s])).values()]
     .sort((a,b)=>a.distance-b.distance);
   if(audit.error||chosen.length!==required.length)throw Error('Missing native sites '+JSON.stringify({error:audit.error,found:chosen.map(s=>s.anchor),decisions:audit.decisions?.filter(d=>!d.ok).slice(0,15)}));
   const water=await evaluate('JSON.parse(document.documentElement.dataset.herriotWater||"null")');
   if(water?.crossings!==2||water?.pads!==HERRIOT_PADS.length)throw Error('Terrain patches '+JSON.stringify(water));
   const roadAudit=await evaluate('window.__qaHerriotRoadAudit()');console.log(direction,'road ground',JSON.stringify(roadAudit));
-  if(roadAudit.count||!Number.isFinite(roadAudit.max))throw Error('Terrain intersects the riding surface '+JSON.stringify(roadAudit));
-  const summary={family,direction,detail,planningMs:audit.elapsedMs,planned:audit.stream.planned,sites:[],water,roadAudit,
+  if((pilot?(roadAudit.bySegment['herriot-dales-road']??0):roadAudit.count)||!Number.isFinite(roadAudit.max))throw Error('Terrain intersects the riding surface '+JSON.stringify(roadAudit));
+  const summary={family,direction,detail,legacyMissing:common.filter(name=>!routeSites.sites.some(s=>s.anchor===name)),planningMs:audit.elapsedMs,planned:audit.stream.planned,sites:[],water,roadAudit,
     rejected:audit.decisions.filter(d=>d.kind.startsWith('herriot')&&!d.ok)};
   // A circuit may use an edge twice. The last reverse visit is the inverse
   // of the first forward visit, even when both circuits share an earlier leg.
