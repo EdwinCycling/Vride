@@ -8,9 +8,11 @@ const specs={
   grandstand:{width:5.75,depth:8.4,height:4.7},
   briefing:{width:3.5,depth:3,height:1.7}
 };
-const labels={finish:'FINISH',summit:'SOMMET',sprint:'SPRINT'};
-const titles={finish:['FINISH','ARRIVÉE','ZIEL','ARRIVO'],summit:['SOMMET','TOP','KOM','CIMA'],sprint:['SPRINT','SPURT']};
-function title(kind,routeId,id){return titles[kind][placementSeed(routeId,id??kind,0,1)%titles[kind].length];}
+const labels={finish:'FINISH',summit:'KOM',sprint:'SPRINT'};
+const localized={FR:{finish:'ARRIVÉE',summit:'SOMMET'},IT:{finish:'ARRIVO',summit:'CIMA'},AT:{finish:'ZIEL',summit:'BERG'}};
+export function racePlacementTitle(kind,countries=[]){
+  const codes=[...new Set(countries)];return codes.length===1?(localized[codes[0]]?.[kind]??labels[kind]):labels[kind];
+}
 const neutral=[{text:'vRide',color:'#245c78',ink:'#ffffff'},
   {text:'COURSE',color:'#a54132',ink:'#ffffff'},
   {text:'vRide',color:'#397359',ink:'#ffffff'}];
@@ -76,7 +78,7 @@ function roadside(kind,frame,side,offsets,env,options,turn=false){
 
 // Events are absolute ridden stations from the existing route/lap/climb/sprint
 // timing model. A final finish is supplied explicitly. An open ride has none.
-export function planRacePlacement({routeId,events=[],frameAt,env}) {
+export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]}) {
   const items=[],decisions=[];
   if(!routeId||typeof frameAt!=='function')return {items,decisions};
   const valid=events.filter(e=>Number.isFinite(e.station)&&e.station>0&&Object.hasOwn(labels,e.kind));
@@ -87,7 +89,7 @@ export function planRacePlacement({routeId,events=[],frameAt,env}) {
   for(const e of ordered){
     const frame=frameAt(e.station);if(!frame||!Number.isFinite(frame.halfWidth))continue;
     const meta={routeId,event:e.kind,eventId:e.id??e.kind,station:e.station,goalStation:e.station,lap:e.lap??1};
-    const label=title(e.kind,routeId,e.id);
+    const label=racePlacementTitle(e.kind,countryCodes);
     const sight=approach(frameAt,e.station);
     if(e.kind==='sprint'){
       const side=1, f=point(frame,side*(frame.halfWidth+1.2));

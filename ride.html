@@ -16170,6 +16170,7 @@ function placementRouteConfig(api){
   }
   placementConfig={routeId,direction,variant,season,laps,version:window.VRIDE_VERSION||'dev',planKey:key,goalEnabled,
     repeatLength:loop&&!goalEnabled?length:0,events,...sources,
+    countryCodes:api.placementCountries({world:WORLD_ROUTE,itinerary,route:{...real,id:routeId,betaPackage:real?.simulation?.region}}),
     speciesForSegment:id=>REGIONAL_WILDLIFE[!WORLD_ROUTE?(['france','sellaronda'].includes(real?.simulation?.region)?'alpine':real?.simulation?.region==='coast'?'coastal':'legacy-flat'):/^ventoux-/.test(id)?'alpine':worldWildlifeRegion(id)]??[]};
   return placementConfig;
 }

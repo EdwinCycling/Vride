@@ -93,3 +93,16 @@ test('race placement seeks safe shoulders outside real support without relaxing 
   const barriers=route.items.filter(p=>p.kind==='barrier');assert.ok(barriers.length>0);
   assert.ok(barriers.every(p=>Math.abs(p.x)-p.width/2>=6.4));
 });
+import {racePlacementTitle} from '../assets/landscape-objects/race-placement-planner.mjs';
+import {placementCountries} from '../assets/landscape-objects/placement-context.mjs';
+test('race labels follow confirmed country metadata and neutral mixed-route fallback',()=>{
+  assert.deepEqual(placementCountries({world:true,itinerary:{legs:[{edgeId:'track-loop'}]}}),['NL']);
+  assert.deepEqual(placementCountries({world:true,itinerary:{legs:[{edgeId:'track-loop'},{edgeId:'unknown-link'}]}}),[]);
+  assert.equal(racePlacementTitle('finish',['NL']),'FINISH');
+  assert.equal(racePlacementTitle('finish',['FR']),'ARRIVÉE');
+  assert.equal(racePlacementTitle('finish',['IT']),'ARRIVO');
+  assert.equal(racePlacementTitle('finish',['AT']),'ZIEL');
+  assert.equal(racePlacementTitle('finish',['FR','IT']),'FINISH');
+  assert.equal(racePlacementTitle('finish',[]),'FINISH');
+  assert.equal(racePlacementTitle('summit',['FR']),'SOMMET');
+});

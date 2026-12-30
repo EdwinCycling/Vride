@@ -1,4 +1,10 @@
 import {localPoint,stableHash} from './placement-engine.mjs';
+import {routeCountries,worldRouteCountries} from '../route-countries.mjs';
+
+export function placementCountries({world,itinerary,route}){
+  if(world){const explicit=routeCountries(itinerary);if(explicit.length)return explicit;const legs=itinerary?.legs??[];return legs.every(leg=>worldRouteCountries([leg]).length)?worldRouteCountries(legs):[];}
+  return routeCountries(route);
+}
 
 export function sourceSampler(samples) {
   const lines=new Map();
