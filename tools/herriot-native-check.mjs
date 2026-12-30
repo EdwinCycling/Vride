@@ -19,6 +19,28 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
  fs.readFile(file,(error,bytes)=>{
   if(error){res.writeHead(404).end();return;}
+  // Local read-only owner diagnostics: never alter the measured acceptance
+  // predicate, only annotate its actual rejection point and source mesh.
+  if(process.env.HERRIOT_OBSTACLE_DIAGNOSTIC==='1'&&p.endsWith('.mjs')){
+   let js=bytes.toString('utf8'),changed=false;
+   const replace=(a,b)=>{if(!js.includes(a))throw Error('Missing diagnostic source hook '+p+' '+a.slice(0,60));js=js.replace(a,b);changed=true;};
+   const log=`const k=globalThis.__herriotProbeKey;if(k&&/darrowby-|swale-flock|swaledale-beck/.test(k)){const history=globalThis.__herriotProbeHistory??=([]);if(history.filter(x=>x.key===k).length<100)history.push({key:k,...`;
+   const record=x=>`{${log}${x}});}}`; 
+   if(p.endsWith('/herriot-placement.mjs')){
+    replace('const key=physicalKey(site),reject=reason=>','const key=physicalKey(site);globalThis.__herriotProbeKey=key;const reject=reason=>');
+    replace('if(!bankOk||Math.abs(grade)>.02||env.index.conflict(bounds,.1)){reject(',`${record("{kind:'bridge-bank',bankOk,grade,banks:[first,last].map(p=>({x:p.x,z:p.z,roadY:p.y,groundY:env.ground(p.x,p.z)})),reserved:!!env.index.conflict(bounds,.1)}")}if(!bankOk||Math.abs(grade)>.02||env.index.conflict(bounds,.1)){reject(`);
+    replace('env.obstacleAt(x,z,y+.08,y+2,y)!==false||env.index.conflict({x,z,yaw:0,width:1.5,depth:1.5},.1))return false;',`env.obstacleAt(x,z,y+.08,y+2,y)!==false||env.index.conflict({x,z,yaw:0,width:1.5,depth:1.5},.1)){${record("{kind:'access-step',x,z,y,previousY:previous.y,step,water:env.water(x,z),reserved:!!env.index.conflict({x,z,yaw:0,width:1.5,depth:1.5},.1)}")}return false;}`);
+    replace('return {items,decisions};','globalThis.__herriotProbeKey=null;return {items,decisions};');
+   }else if(p.endsWith('/scene-placement-probe.mjs')){
+    replace('furniture:!!source?.userData.placementFurniture,','sourceName:source?.name,sourceParent:source?.parent?.name,sourceType:source?.type,furniture:!!source?.userData.placementFurniture,');
+    replace('b.hi>=lo&&b.lo<=hi)return true;',`b.hi>=lo&&b.lo<=hi){${record("{kind:'bounds',x,z,lo,hi,name:b.sourceName,parent:b.sourceParent,sourceType:b.sourceType,bounds:{x:b.x,z:b.z,width:b.width,depth:b.depth,low:b.lo,high:b.hi}} ")}return true;}`);
+    replace('if(b.fast(x,z,bottom,hi,stats))return true;',`if(b.fast(x,z,bottom,hi,stats)){${record("{kind:'triangle',x,z,lo,hi,name:b.object.name,parent:b.object.parent?.name}")}return true;}`);
+    replace('if(hits.length)return true;',`if(hits.length){${record("{kind:'ray',x,z,lo,hi,name:b.object.name,parent:b.object.parent?.name,hitY:hits[0].point.y}")}return true;}`);
+   }else if(p.endsWith('/placement-coordinator.mjs')){
+    replace('obstacleAt:(x,z,lo,hi,ignore)=>protectedAt(x,z,ignore)||(sceneProbe?sceneProbe(x,z,lo,hi,ignore):false)',`obstacleAt:(x,z,lo,hi,ignore)=>{if(protectedAt(x,z,ignore)){${record("{kind:'protected',x,z,lo,hi}")}return true;}return sceneProbe?sceneProbe(x,z,lo,hi,ignore):false;}`);
+   }
+   if(changed)bytes=Buffer.from(js);
+  }
   if(p==='/ride.html')bytes=Buffer.from(bytes.toString('utf8')
    .replace(/<script src="\/(?:account-bootstrap|account-ui)\.js"><\/script>/g,'')
    .replace(/<script type="module" src="\/firebase\/companion-desktop\.js(?:\?[^\"]*)?"><\/script>/g,'')
@@ -72,7 +94,7 @@ const server=http.createServer((req,res)=>{
           const roots=scene.children.filter(o=>o.visible&&o.userData.objectId&&o.userData.objectId.includes('herriot-dales-road'));
           for(const o of roots)o.traverse(c=>{if(c.name!=='Head'&&!/^ResidentArm_[LR]/.test(c.name))return;const key=o.userData.objectId+'/'+c.uuid,q=c.quaternion.toArray(),old=poses.get(key);if(old&&q.some((v,i)=>Math.abs(v-old[i])>1e-5)){moving.add(key);if(c.name!=='Head')movingArms.add(key);}poses.set(key,q);});
           if(window.__qaHerriotDrawLast)counts.push({...window.__qaHerriotDrawLast,roots:roots.length});
-          if(frames.length<20)requestAnimationFrame(step);else{window.__qaHerriotFrameAuditActive=false;const ms=[...frames].sort((a,b)=>a-b),gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');resolve({p50:ms[10],p95:ms[18],frames:frames.length,movingPivots:moving.size,movingArms:movingArms.size,pivots:poses.size,renderCounts:counts.length,renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown',lost:gl.isContextLost(),maxCalls:Math.max(...counts.map(c=>c.calls)),maxTriangles:Math.max(...counts.map(c=>c.triangles)),maxRoots:Math.max(...counts.map(c=>c.roots))});}
+          if(frames.length<20)requestAnimationFrame(step);else{window.__qaHerriotFrameAuditActive=false;const ms=[...frames].sort((a,b)=>a-b),gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');resolve({p50:ms[10],p95:ms[18],frames:frames.length,movingPivots:moving.size,movingArms:movingArms.size,pivots:poses.size,renderCounts:counts.length,frustumRoots:(()=>{const f=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)),out=[];for(const o of roots){const box=new THREE.Box3().setFromObject(o);if(box.isEmpty()||!f.intersectsBox(box))continue;const names=new Set();let meshes=0;o.traverse(c=>{if(c.isMesh)meshes++;if(c.name?.startsWith('yorkshire.1940.'))names.add(c.name);});if(meshes)out.push({id:o.userData.objectId,detail:o.userData.placementDetail,names:[...names],meshes});}return out;})(),renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown',lost:gl.isContextLost(),maxCalls:Math.max(...counts.map(c=>c.calls)),maxTriangles:Math.max(...counts.map(c=>c.triangles)),maxRoots:Math.max(...counts.map(c=>c.roots))});}
         };requestAnimationFrame(step);
       });
       window.__qaHerriotObject=id=>{
@@ -185,6 +207,11 @@ try{
   await evaluate(`(()=>{document.body.classList.add('clean');const style=document.createElement('style');
     style.textContent='#pedalStartPrompt{display:none!important}';document.head.append(style);return true;})()`);
   const audit=await evaluate('window.vridePlacementQA.audit()'),routeSites=await evaluate('window.__qaHerriotSites()');
+  if(process.env.HERRIOT_PLAN_ONLY==='1'){
+   const result={family,direction,detail,version:await evaluate('window.VRIDE_VERSION'),planned:audit.stream.planned,planningMs:audit.elapsedMs,water:await evaluate('JSON.parse(document.documentElement.dataset.herriotWater||"null")'),roadAudit:await evaluate('window.__qaHerriotRoadAudit()'),sites:routeSites.sites,rejected:audit.decisions.filter(d=>d.kind.startsWith('herriot')&&!d.ok),obstacleDiagnostics:await evaluate('globalThis.__herriotProbeHistory??[]'),auditError:audit.error};
+   if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'plan-'+direction+'.json'),JSON.stringify(result,null,2));
+   console.log('Plan diagnostic',direction,result.planned,result.rejected.length,result.obstacleDiagnostics.length);continue;
+  }
   const common=['drovers','darrowby-square','skeldale','darrowby-seven','darrowby-eight','swale-farm','wensley-farm','swaledale-beck','wensley-beck','wall-620','swale-flock'];
   const required=pilot?['drovers','darrowby-square','skeldale','darrowby-seven','darrowby-eight']:family==='grand-tour'?[...common,'tan-inn']:common;
   const chosen=[...new Map(routeSites.sites.filter(s=>required.includes(s.anchor)).reverse().map(s=>[s.anchor,s])).values()]
