@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v519';
+const CACHE = 'icsa-shell-v520';
 const SHELL = [
   '/assets/windy-bay-mode.mjs?v=1','/assets/windy-bay-authored-owner.mjs?v=1','/assets/windy-bay-graph-provider.mjs?v=2','/assets/windy-bay-public-runtime.mjs?v=2','/assets/windy-bay-ride-surface.mjs?v=2','/assets/windy-bay-source-transaction.mjs?v=1',
   '/assets/azure-bridge-approach.mjs?v=5',
@@ -903,7 +903,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=20', '/assets/route-catalogue-worker.mjs?v=15', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=34'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=20', '/assets/route-catalogue-worker.mjs?v=15', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=34'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));

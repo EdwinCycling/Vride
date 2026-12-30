@@ -122,3 +122,18 @@ test('current planned total-distance helper and selector dependency pins match t
  for(const source of ['Show virtual ride map on Strava (Sahara)','Native virtual rides with a complete recorded trace only. Map coordinates are simulated in the Libyan Sahara, not your actual location. Real GPS, imported rides and ordinary exports are unchanged.','Route library']){assert.ok(ride.includes(source));for(const lang of ['nl','de'])assert.ok(locales[lang][source]&&locales[lang][source]!==source,lang+' '+source);}
  assert.ok(!ride.includes('data-i18n="Route library & world map"'));
  });
+
+test('updated Ventoux executable modules bypass old cache while large terrain tiles stay cache-first',async()=>{
+ const root=path.resolve(__dirname,'..'),handlers={},calls=[],stored={ok:true,tag:'old'},fresh={ok:true,tag:'new',clone(){return this;}};
+ const cache={match:async()=>stored,put:async()=>{}};
+ const context={URL,self:{location:{origin:'https://local.test'},addEventListener:(n,h)=>handlers[n]=h},
+   caches:{open:async()=>cache,match:async()=>stored},fetch:async r=>(calls.push(r.url),fresh)};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),context);
+ async function request(url){let response;handlers.fetch({request:{method:'GET',mode:'cors',url:'https://local.test'+url},respondWith:p=>response=p,waitUntil:()=>{}});return response;}
+ assert.equal((await request('/assets/ventoux-runtime/context-woodland.mjs')).tag,'new');
+ assert.equal((await request('/assets/ventoux-runtime/ride-scene.mjs')).tag,'new');
+ assert.equal((await request('/assets/ventoux-runtime/compiled/tiles/0885_6342.u16')).tag,'old');
+ assert.equal((await request('/assets/landscape-objects/context-woodland-lod.mjs')).tag,'new');
+ assert.equal((await request('/version.js')).tag,'new');
+ assert.equal(calls.length,4);
+});
