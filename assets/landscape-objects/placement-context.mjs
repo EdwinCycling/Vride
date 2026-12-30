@@ -109,6 +109,9 @@ export function localPlacementSources({buildings=[],trees=[],samples,nearest,seg
     const x=(a[0]+a[2])/2,z=(a[1]+a[3])/2,w=a[2]-a[0],d=a[3]-a[1],n=nearest(x,z,70);
     if(!n)continue;
     blocks.push({x,z,width:w,depth:d,yaw:0});
+    // A mapped private source complex reserves its real envelope only; do not
+    // infer a public square, hospitality or new generic village cluster.
+    if(b.nearSourceVillage===true)continue;
     lots.push({x,z,w,d,road:{x:n.x,z:n.z,station:n.segmentProgressMeters},use:b.use??b.usage,id:b.id});
   }
   for(const p of lots){
