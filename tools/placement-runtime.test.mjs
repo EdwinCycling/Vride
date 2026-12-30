@@ -76,3 +76,11 @@ test('photographers derived from repeated race barriers retain the same pass sta
   assert.equal(placed.length,1);
   assert.deepEqual(placed[0].passStations,[station,station+length]);
 });
+import {placementApronHalfWidth,placementApronClearance} from '../assets/landscape-objects/placement-context.mjs';
+test('placement envelope includes the actual Track gate paved apron without widening unrelated road',()=>{
+  const frame={x:0,z:0,tx:0,tz:-1};const aprons=[{x:0,z:0,radius:6.5},{x:30,z:0,radius:8}];
+  assert.equal(placementApronHalfWidth(frame,4.5,aprons),6.5);
+  assert.equal(placementApronHalfWidth({...frame,z:-8},4.5,aprons),4.5);
+  assert.equal(placementApronClearance(6,0,aprons,1.5),0);
+  assert.equal(placementApronClearance(7,0,aprons,2.5),.5);
+});

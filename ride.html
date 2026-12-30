@@ -6303,7 +6303,7 @@ const preservedRideSurface=GARDENA ? createRibbonRideSurface([{from:0,to:1,steps
  return {a:[Math.fround(p.x-r.x*w),Math.fround(p.y),Math.fround(p.z-r.z*w)],
    b:[Math.fround(p.x+r.x*w),Math.fround(p.y),Math.fround(p.z+r.z*w)],aLane:-w,bLane:w};
 },{cacheRows:false,wraps:false}) : null;
-let worldRideSurface;
+let worldRideSurface,worldPlacementAprons=[];
 if (WORLD_TUESDAY) {
   const localRows=P.map(p=>({x:p.x,y:p.y,z:p.z,segmentId:'tuesday',kind:'road'}));
   localRows.push({...localRows[0]});
@@ -7185,6 +7185,7 @@ if (WORLD_ROUTE) {
       const mesh=new THREE.Mesh(geometry,sandMat);mesh.name='Sahara sand apron';mesh.receiveShadow=true;scene.add(mesh);
     }
   }
+  worldPlacementAprons=[...worldAprons.values()];
   worldRideSurface=createWorldRideSurface(worldLayouts,{clippers:worldSeamClippers,aprons:worldAprons,groundHeight:meshH,sandApproaches});
   if(windyBayPlan){const circuit=WORLD_CIRCUITS.find(c=>c.id===windyBayPlan.compiled.id);windyBayMounted=windyBayRuntimeModule.mountPublicWindyBay({THREE,scene,graph:worldRouteGraph,circuit,initialPlan:windyBayPlan,baseSurface:worldRideSurface,manifest:windyBayWitness,chunks:worldRoadChunks,buildChunk:buildGraphRoad,pinned:windyBayPinnedChunks});windyBayPlan=windyBayMounted.provider;worldRideSurface=windyBayMounted.surface;worldSelectedCircuit=windyBayPlan.compiled;worldRouteRuntimeGraph=windyBayPlan.graph;worldRouteRuntime=windyBayPlan.createRuntime(worldRuntimeInitOptions);windyBayWitness=null;document.documentElement.dataset.windyBayGraph=windyBayPlan.compiled.courseRevision;}
   if(expeditionIds.size){
@@ -16123,7 +16124,9 @@ function placementFrame(s){
   const q=WORLD_ROUTE?s:(LOOP_ROUTE&&s>LEN?s%LEN:s);
   const c=sampleRoadContact(q,0,{});
   if(!c||!['x','y','z','tx','tz','laneAvailable'].every(k=>Number.isFinite(c[k]))||c.kind==='deck')return null;
-  return {x:c.x,y:c.y,z:c.z,yaw:Math.atan2(-c.tx,-c.tz),halfWidth:Math.min(WORLD_ROUTE?roadHalfWidthForKind(c.kind):roadHalfWidth,c.laneAvailable+.30)};
+  const width=Math.min(WORLD_ROUTE?roadHalfWidthForKind(c.kind):roadHalfWidth,c.laneAvailable+.30);
+  const halfWidth=WORLD_ROUTE?placementApi.placementApronHalfWidth(c,width,worldPlacementAprons):width;
+  return {x:c.x,y:c.y,z:c.z,yaw:Math.atan2(-c.tx,-c.tz),halfWidth};
 }
 function placementRouteConfig(api){
   if(!window.icsaActivity&&!placementQa)return null;
@@ -16180,7 +16183,8 @@ function updatePlacements(){
       let storage=null;try{if(COURSE!=='custom'||SIM_ROUTE)storage=localStorage;}catch{}
       const roadDistance=(x,z)=>{
         const n=(WORLD_ROUTE?worldRoadIndex:placementIndex)?.nearest(x,z,40);
-        return Math.max(0,(n?.d??1e6)-(WORLD_ROUTE?roadHalfWidthForKind(n?.kind):roadHalfWidth));
+        const clearance=Math.max(0,(n?.d??1e6)-(WORLD_ROUTE?roadHalfWidthForKind(n?.kind):roadHalfWidth));
+        return WORLD_ROUTE?placementApi.placementApronClearance(x,z,worldPlacementAprons,clearance):clearance;
       };
       const water=(x,z)=>!WORLD_ROUTE?!!(simulatedSea?.wet[Math.floor((z-Z0)/TC)*TW+Math.floor((x-X0)/TC)]): (coralWetLand(x,z)||z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||!!settlementCreek?.(x,z)||!!coastDryWaterMask?.(x,z)||scenicWildlifeWater.some(w=>((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<1.05&&meshH(x,z)<w.level+.2));
       const apiAll={...api,...context};placementApi=apiAll;

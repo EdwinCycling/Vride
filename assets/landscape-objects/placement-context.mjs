@@ -126,3 +126,22 @@ export function localPlacementSources({buildings=[],trees=[],samples,nearest,seg
   }
   return {samples,anchors,blocks,forest,habitats:forest};
 }
+
+// A junction apron is real pavement, not a road-centre chord. The conservative
+// circular envelope keeps arch supports/furniture outside the rendered junction.
+export function placementApronHalfWidth(frame,width,aprons=[]){
+  for(const a of aprons){
+    const dx=a.x-frame.x,dz=a.z-frame.z,r=a.radius;
+    if(!(Number.isFinite(r)&&r>0))continue;
+    const along=dx*frame.tx+dz*frame.tz;
+    if(Math.abs(along)>=r)continue;
+    const across=Math.abs(-dx*frame.tz+dz*frame.tx),reach=Math.sqrt(r*r-along*along);
+    if(across-reach<=width)width=Math.max(width,across+reach);
+  }
+  return width;
+}
+export function placementApronClearance(x,z,aprons=[],clearance=Infinity){
+  for(const a of aprons)if(Number.isFinite(a.radius)&&a.radius>0)
+    clearance=Math.min(clearance,Math.max(0,Math.hypot(x-a.x,z-a.z)-a.radius));
+  return clearance;
+}
