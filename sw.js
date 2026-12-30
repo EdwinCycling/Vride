@@ -565,7 +565,7 @@ const SHELL = [
   '/assets/vride-regional-habitats.webp?v=1',
   '/assets/vride-cloudbanks.webp?v=1',
   '/assets/vride-flemish-foliage.webp?v=1',
-  '/assets/ride-settlement-kit.js?v=16',
+  '/assets/ride-settlement-kit.js?v=17',
   '/assets/settlement-architecture-variation.js?v=2',
   '/assets/borderlands-masonry.webp',
   '/assets/strava-sahara.js?v=2',

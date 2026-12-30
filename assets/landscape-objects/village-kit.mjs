@@ -5,6 +5,15 @@ export const sites={
  fountain:{width:2.1,depth:1.24,height:1.67,gap:1500,places:['square','village']},
  shade:{width:2.65,depth:2.65,height:2.95,gap:4,places:['terrace']}
 };
+// The existing 6m paved settlement square previously had cube furniture. Use
+// the shared models on its measured slab, preserving a 2m central walkway.
+// This is an authored platform layout, not a proposal for a sloped roadside.
+export function squareFurnitureLayout(width,depth){
+  const positions=[{kind:'bench',x:-1.8,z:.6,scaleX:.75},{kind:'flowers',x:1.9,z:-1.1,scaleX:1}]
+    .map(p=>({...p,y:.085,width:sites[p.kind].width*p.scaleX,depth:sites[p.kind].depth}));
+  const fit=p=>Math.abs(p.x)-p.width/2>=1&&Math.abs(p.x)+p.width/2+.1<=width/2-.06&&Math.abs(p.z)+p.depth/2+.1<=depth/2-.06;
+  return positions.every(fit)?positions:[];
+}
 function rng(key){
  let n=2166136261;
  for(const c of String(key))n=Math.imul(n^c.charCodeAt(0),16777619);

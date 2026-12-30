@@ -131,3 +131,9 @@ test('placement plan caches exact immutable probe coordinates and skips construc
   assert.equal(frameCalls,plan.probeStats.frame.misses);assert.equal(groundCalls,plan.probeStats.ground.misses);assert.equal(roadCalls,plan.probeStats.road.misses);
   frameCalls=groundCalls=roadCalls=0;const cached=createPlacementPlan(config);assert.ok(cached.cacheHit);assert.equal(frameCalls+groundCalls+roadCalls,0);assert.equal(JSON.stringify(cached.items),JSON.stringify(plan.items));
 });
+import {squareFurnitureLayout} from '../assets/landscape-objects/village-kit.mjs';
+test('shared authored square furniture fits the existing slab and preserves its central walkway',()=>{
+  const objects=squareFurnitureLayout(6,6);assert.deepEqual(objects.map(p=>p.kind),['bench','flowers']);
+  for(const p of objects){assert.ok(Math.abs(p.x)-p.width/2>=1);assert.ok(Math.abs(p.x)+p.width/2<=2.94);assert.ok(Math.abs(p.z)+p.depth/2<=2.94);assert.equal(p.y,.085);}
+  assert.deepEqual(squareFurnitureLayout(3,3),[]);
+});

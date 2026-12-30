@@ -1,3 +1,5 @@
+import {createVillageKit,squareFurnitureLayout} from './landscape-objects/village-kit.mjs';
+import {localPoint,tagPlacement} from './landscape-objects/placement-engine.mjs';
 import { GABLE_PROFILES, leuvenHouseDesign } from './leuven-house-design.js?v=1';
 import { civicArchetype, buildingPalette } from './settlement-architecture-variation.js?v=2';
 import { createBorderlandsSlateMaterial, decorateBorderlandsRoof } from './borderlands-roof.mjs?v=1';
@@ -271,6 +273,7 @@ export function planSettlementYard(site,{ground,near,isWater}){
  return {paths,plants,fences};
 }
 export function mountSettlementKit(T,scene,sets,report){
+ const sharedVillageFurniture=createVillageKit(T);
  const root=new T.Group();root.name='Sleutelstad buildings across shared vRide routes';scene.add(root);
  const stored=new Map(),modelCache=new Map(),mats=new Map(),errors=[];
  const loads=new Set();
@@ -389,9 +392,13 @@ export function mountSettlementKit(T,scene,sets,report){
   if(kind==='civic'&&o.foundation)civicBase(g,o);else cube(g,0x8f8475,0,-baseDepth/2,0,w,baseDepth,d);
   if(kind==='square'){
    cube(g,0x9a8b76,0,.04,0,w-.12,.09,d-.12);
-   cube(g,0x756348,-1.65,.32,.6,1.5,.15,.40);
-   for(const dx of [-2.4,-1])cube(g,0x554733,dx,.17,.6,.11,.34,.29);
-   cube(g,0xa69680,1.1,.19,-1.10,1.0,.36,.80);return g;
+   const furniture=squareFurnitureLayout(w,d);
+   for(const p of furniture){
+     const model=sharedVillageFurniture.make(p.kind,v);model.position.set(p.x,p.y,p.z);model.scale.x=p.scaleX;
+     const world=localPoint(o,p.x,p.z);tagPlacement(model,{...world,kind:p.kind,segment:site.id});
+     model.name='Shared village '+p.kind;model.userData.placementLibrary='village-kit';g.add(model);
+   }
+   return g;
   }
   if(kind==='civic'){
    const type=civicArchetype(site);let wallFront;
