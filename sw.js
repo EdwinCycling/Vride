@@ -1,8 +1,8 @@
-const CACHE = 'icsa-shell-v526';
+const CACHE = 'icsa-shell-v527';
 const SHELL = [
   '/assets/landscape-objects/placement-runtime.mjs?v=3', '/assets/landscape-objects/placement-coordinator.mjs?v=2', '/assets/landscape-objects/scene-placement-probe.mjs?v=2', '/assets/landscape-objects/placement-stream.mjs?v=2', '/assets/landscape-objects/race-placement-planner.mjs?v=2', '/assets/landscape-objects/herriot/manifest.json',
   '/assets/landscape-objects/herriot/index.mjs', '/assets/landscape-objects/herriot/placement.mjs',
-  '/assets/herriot-terrain-demand.mjs', '/assets/james-herriot-pads.mjs', '/assets/landscape-objects/herriot-placement.mjs', '/assets/james-herriot-world.mjs', '/assets/james-herriot-terrain.mjs', '/assets/james-herriot-itineraries.mjs', '/assets/james-herriot-water.mjs',
+  '/assets/herriot-terrain-demand.mjs', '/assets/james-herriot-pads.mjs', '/assets/james-herriot-secondary-plan.mjs', '/assets/landscape-objects/herriot-placement.mjs', '/assets/james-herriot-world.mjs', '/assets/james-herriot-terrain.mjs', '/assets/james-herriot-itineraries.mjs', '/assets/james-herriot-water.mjs',
   '/assets/windy-bay-mode.mjs?v=1','/assets/windy-bay-authored-owner.mjs?v=1','/assets/windy-bay-graph-provider.mjs?v=3','/assets/windy-bay-public-runtime.mjs?v=3','/assets/windy-bay-ride-surface.mjs?v=3','/assets/windy-bay-source-transaction.mjs?v=1',
   '/assets/azure-bridge-approach.mjs?v=6',
   '/assets/bay-pienza-landscape.mjs?v=2',
@@ -630,7 +630,7 @@ const SHELL = [
   '/assets/vride-regional-habitats.webp?v=1',
   '/assets/vride-cloudbanks.webp?v=1',
   '/assets/vride-flemish-foliage.webp?v=1',
-  '/assets/ride-settlement-kit.js?v=17',
+  '/assets/ride-settlement-kit.js?v=18',
   '/assets/settlement-architecture-variation.js?v=2',
   '/assets/borderlands-masonry.webp',
   '/assets/strava-sahara.js?v=2',
@@ -665,7 +665,7 @@ const SHELL = [
   '/assets/viaduct-surface.mjs?v=1',
   '/assets/ride-load-transition.js?v=2',
   '/assets/world-road-streaming.js?v=1',
-  '/assets/world-roadside.js?v=2',
+  '/assets/world-roadside.js?v=3',
 
 
 
