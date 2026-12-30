@@ -1,4 +1,4 @@
-import {shapeHerriotPadHeight,herriotPadRegions} from './james-herriot-pads.mjs';
+import {shapeHerriotPadHeight,herriotPadRegions,herriotPavingInfluence} from './james-herriot-pads.mjs';
 // Authored beck crossings. The road remains the shared, rideable graph edge.
 // The channel, water and masonry all use the same physical frame in world metres.
 export const HERRIOT_CROSSINGS=Object.freeze([
@@ -90,7 +90,7 @@ export function herriotTerrainRegions(frames,pads,{x0,z0,step,nx,nz}){
 // Replace only whole coarse cells. The fine grid divides each coarse cell
 // exactly, so the boundary agrees with the original terrain triangles.
 export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarseHeightAt,coarseGeometry,roadHeightAt=(x,z,h)=>h}){
-  const {x0,z0,step,nx,nz}=coarseGrid,sub=32,delta=step/sub,patches=[];
+  const {x0,z0,step,nx,nz}=coarseGrid,patches=[];
   function coarseAttr(name,x,z,component){
     const attr=coarseGeometry.getAttribute(name),fx=clamp((x-x0)/step,0,nx),fz=clamp((z-z0)/step,0,nz);
     const i=Math.min(nx-1,Math.floor(fx)),j=Math.min(nz-1,Math.floor(fz)),u=fx-i,v=fz-j,w=nx+1,k=j*w+i;
@@ -100,6 +100,10 @@ export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarse
   }
   for(const region of herriotTerrainRegions(frames,pads,coarseGrid)){
     const {i0,i1,j0,j1}=region;
+    // Dense Darrowby lots require a metre-scale physical foundation even at
+    // low graphics detail. Preserve exact coarse-cell boundaries and never
+    // change the original main road grid/grade or other regional patches.
+    const urban=region.pads.some(p=>p.group==='darrowby'&&p.role),sub=urban?Math.max(32,Math.ceil(step/1.35)):32,delta=step/sub;
     const cols=(i1-i0)*sub,rows=(j1-j0)*sub,w=cols+1,count=w*(rows+1);
     const pos=new Float32Array(count*3),uv=new Float32Array(count*2),color=new Float32Array(count*3),
       mixAttr=new Float32Array(count*2),shade=new Float32Array(count),indices=new Uint32Array(cols*rows*6),heights=new Float32Array(count);
@@ -114,8 +118,9 @@ export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarse
       const cut=roadHeightAt(x,z,h),edge=Math.min(i,j,cols-i,rows-j)*delta;
       h=mix(h,cut,smooth(0,8,edge));
       heights[k]=h;pos.set([x,h,z],3*k);uv.set([x/4,z/4],2*k);
-      for(let c=0;c<3;c++)color[3*k+c]=coarseAttr('color',x,z,c)*mix(1,[.83,.77,.64][c],bank*.7);
-      mixAttr[2*k]=mix(coarseAttr('aMix',x,z,0),.7,bank*.65);
+      const paving=herriotPavingInfluence(x,z,region.pads)*smooth(0,4,edge);
+      for(let c=0;c<3;c++)color[3*k+c]=coarseAttr('color',x,z,c)*mix(1,[.83,.77,.64][c],bank*.7)*mix(1,[.88,.84,.77][c],paving);
+      mixAttr[2*k]=Math.max(mix(coarseAttr('aMix',x,z,0),.7,bank*.65),paving*.73);
       mixAttr[2*k+1]=coarseAttr('aMix',x,z,1)*(1-bank);
       shade[k]=coarseAttr('aShade',x,z,0);
       if(i<cols&&j<rows){const q=(j*cols+i)*6;indices.set([k,k+w,k+1,k+w,k+w+1,k+1],q);}

@@ -126,3 +126,37 @@ test('road cuts keep graded lots below the riding surface and fade into the verg
  assert.ok(shoulder>99.65&&shoulder<102);
  assert.equal(shapeHerriotRoadHeight(0,0,102,nearest(0),[{segmentId:'other'}]),102);
 });
+
+
+import {DARROWBY_PILOT} from '../assets/james-herriot-darrowby-plan.mjs';
+import {herriotPavingInfluence} from '../assets/james-herriot-pads.mjs';
+import {buildHerriotWaterTerrain} from '../assets/james-herriot-water.mjs';
+import {overlaps,localPoint} from '../assets/landscape-objects/placement-engine.mjs';
+import {sourceSampler} from '../assets/landscape-objects/placement-context.mjs';
+
+// Model reservations and ground contact are measured against the actual
+// triangulated fine terrain builder at both coarse-grid detail ranges.
+function pilotTerrain(step){
+ const x0=-15650,z0=-13500,nx=Math.ceil(900/step),nz=Math.ceil(740/step),w=nx+1,n=w*(nz+1),height=new Float32Array(n);
+ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)height[j*w+i]=herriotRelief(x0+i*step,z0+j*step);
+ const coarseHeightAt=(x,z)=>{const fx=(x-x0)/step,fz=(z-z0)/step,i=Math.max(0,Math.min(nx-1,Math.floor(fx))),j=Math.max(0,Math.min(nz-1,Math.floor(fz))),u=Math.max(0,Math.min(1,fx-i)),v=Math.max(0,Math.min(1,fz-j)),k=j*w+i,a=height[k],b=height[k+w],c=height[k+w+1],d=height[k+1];return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);};
+ const geo=new THREE.BufferGeometry();for(const [name,size] of [['color',3],['aMix',2],['aShade',1]])geo.setAttribute(name,new THREE.BufferAttribute(new Float32Array(n*size).fill(name==='aMix'?0:1),size));
+ const mesh=buildHerriotWaterTerrain({THREE,frames:[],pads:HERRIOT_PADS.filter(p=>p.group==='darrowby'),coarseGeometry:geo,coarseGrid:{x0,z0,step,nx,nz},coarseHeightAt,roadHeightAt:(x,z,h)=>shapeHerriotRoadHeight(x,z,h,(x,z,d)=>roads.nearest(x,z,d),samples)});
+ return {mesh,ground:(x,z)=>mesh.heightAt(x,z)??coarseHeightAt(x,z)};
+}
+test('Darrowby is a coherent two-sided licensed-library street, not scattered houses',()=>{
+ const at=sourceSampler(physical),byId=new Map(manifest.assets.map(a=>[a.id,a])),q=planHerriotLandscape(sites,physical,manifest,environment(),'summer'),keys=new Set(q.items.map(i=>i.objectId));
+ const buildings=DARROWBY_PILOT.filter(p=>p.role==='building');assert.equal(buildings.length,24);assert.equal(new Set(buildings.map(p=>p.asset)).size,4);
+ for(const side of [-1,1])assert.ok(buildings.filter(p=>p.side===side).length>=11);
+ for(const p of DARROWBY_PILOT){const f=at('herriot-dales-road',p.station);assert.ok(Math.abs((p.x-f.x)*-f.tz+(p.z-f.z)*f.tx-p.side*p.offset)<1e-5,p.anchor);assert.ok(byId.has('yorkshire.1940.'+p.asset));if(p.role==='building'||p.role==='paving')assert.ok(keys.has(JSON.stringify(['herriot-dales-road',p.anchor])),p.anchor);}
+ assert.ok(q.items.some(i=>i.assetId==='yorkshire.1940.pub')&&q.items.some(i=>i.assetId==='yorkshire.1940.square')&&q.items.some(i=>i.assetId==='yorkshire.1940.surgery'));
+ for(const station of [179,271]){const p=DARROWBY_PILOT.filter(p=>p.station===station&&p.role==='paving');assert.equal(p.length,3);for(let n=0;n<40;n++){const f=at('herriot-dales-road',station),off=4.5+n*.58;assert.ok(herriotPavingInfluence(f.x+f.tz*off,f.z-f.tx*off)>.2,`side-lane gap ${station} ${off}`);}}
+ const reverse=planHerriotLandscape([...sites].reverse(),[...physical].reverse(),manifest,environment(),'summer');assert.deepEqual(q.items.map(i=>[i.objectId,i.variant]),reverse.items.map(i=>[i.objectId,i.variant]));
+});
+test('Darrowby model footprints, road clearance and entrance reservations survive real triangulated ground at two detail resolutions',()=>{
+ for(const step of [58,125]){const {mesh,ground}=pilotTerrain(step),env={...environment(),ground,walkGround:ground};const q=planHerriotLandscape(sites.filter(s=>s.segment==='herriot-dales-road'),physical,manifest,env,'summer');const items=q.items.filter(i=>i.objectId.includes('darrowby')||i.objectId.includes('drovers')||i.objectId.includes('skeldale'));const failures=q.decisions.filter(d=>!d.ok&&d.key.includes('darrowby'));console.log('Darrowby fine',step,items.length,failures.map(f=>[f.key,f.reason]),mesh.audit);assert.ok(items.length>=43,JSON.stringify(failures));for(const site of DARROWBY_PILOT.filter(p=>p.role==='building'))assert.ok(items.some(i=>i.objectId.includes(site.anchor)),site.anchor+' '+JSON.stringify(failures));
+  const reservations=env.index.items.filter(i=>i.kind==='herriot');for(let i=0;i<reservations.length;i++)for(let j=i+1;j<reservations.length;j++)assert.equal(overlaps(reservations[i],reservations[j],.19),false,'model overlap');
+  for(const item of items){if(item.kind==='herriot-wall')continue;const a=manifest.assets.find(a=>a.id===item.assetId),cx=(a.min[0]+a.max[0])/2,cz=(a.min[2]+a.max[2])/2;for(const dx of [-a.size[0]/2,0,a.size[0]/2])for(const dz of [-a.size[2]/2,0,a.size[2]/2]){const p=localPoint(item,cx+dx,cz+dz);assert.ok(env.roadDistance(p.x,p.z)>1.5,item.objectId+' road');if(a.category==='building'||a.category==='scene')assert.ok(Math.abs(ground(p.x,p.z)-item.y)<.31,item.objectId+' terrain');}}
+  assert.ok(mesh.audit.vertices<400000,'bounded dense terrain');
+ }
+});
