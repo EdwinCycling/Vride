@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><title>vRide | Zuid-Limburg</title>
+<style>
+body{background:#102e2a;color:#faf4df;margin:22px;font:18px system-ui}
+main{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+section{position:relative;background:#dce6ea;overflow:hidden;border-radius:8px}
+strong{position:absolute;top:14px;left:18px;color:#213b35}
+canvas{display:block;width:100%}header{margin-bottom:18px;letter-spacing:2px}
+</style>
+<header>vRIDE &nbsp; / &nbsp; ZUID-LIMBURG &nbsp; &nbsp; • &nbsp; &nbsp; ONTWERPSTUDIES</header><main></main>
+<script type="module">
+import {T} from '../assets/landscape-objects/herriot/workshop.mjs';
+import {createLimburgKit} from '../assets/landscape-objects/limburg-kit.mjs';
+const kit=createLimburgKit(),renderer=new T.WebGLRenderer({antialias:true});
+renderer.setSize(1200,680);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFSoftShadowMap;
+const lod=location.search==='?far'?'far':'near';
+for(const [kind,title,span,h,angle,elevation] of [
+  ['cafe','Café · gevel en terras',11,2.1,.25,.32],
+  ['brickChapel','Wegkapellen · baksteen en mergel',11,2,.37,.22],
+  ['kiln','Kalkoven · gemetselde frontwand',12,1.68,-.38,.26],
+  ['courtyard','Gesloten hoeve · poort en erf',44,4.7,.44,.55]
+]){
+  const scene=new T.Scene(),camera=new T.OrthographicCamera(-span/2,span/2,span*17/60,-span*17/60,.1,220);
+  scene.background=new T.Color(0xdce6ea);
+  camera.position.set(65*Math.sin(angle),h+65*elevation,65*Math.cos(angle));
+  camera.lookAt(0,h,0);
+  const sun=new T.DirectionalLight(0xffefd5,2.4);
+  sun.position.set(-20,36,23);sun.castShadow=true;
+  Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,far:120});
+  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.012;
+  const ground=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0xb1b499}));
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
+  scene.add(sun,new T.HemisphereLight(0xfffaff,0xdedbc8,1.64),ground);
+  function add(id,x){
+    const g=kit.make(id,lod);
+    g.position.x=x;
+    g.traverse(o=>{if(o.isMesh)o.receiveShadow=o.castShadow=true});
+    scene.add(g);
+  }
+  if(kind==='brickChapel'){add(kind,-2.36);add('marlChapel',2.36)}
+  else add(kind,0);
+  renderer.render(scene,camera);
+  const section=document.createElement('section'),canvas=document.createElement('canvas');
+  canvas.width=1200;canvas.height=680;
+  canvas.getContext('2d').drawImage(renderer.domElement,0,0);
+  section.innerHTML='<strong>'+title+'</strong>';
+  section.append(canvas);document.querySelector('main').append(section);
+  ground.geometry.dispose();ground.material.dispose();sun.dispose();
+}
+kit.dispose();renderer.dispose();
+</script>
+
