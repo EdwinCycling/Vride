@@ -2331,7 +2331,7 @@ import {herriotFieldSites} from './assets/landscape-objects/herriot-field-sites.
 import {isHerriotReversePilotRoute,allowsHerriotReversePilotStart} from './assets/landscape-objects/herriot/rare-pilot-policy.mjs';
 import {isColliePilotRoute,allowsCollieNormalStart} from './assets/landscape-objects/herriot/collie-pilot-policy.mjs';
 import { herriotCrossingFrames, herriotWaterProtection, buildHerriotWaterTerrain, mountHerriotCrossings } from './assets/james-herriot-water.mjs';
-import {createHerriotPastureMosaicTexture,patchHerriotPastureShader} from './assets/herriot-pasture-mosaic.mjs';
+import {createHerriotPastureMosaicTexture,patchHerriotPastureShader,createHerriotPastureQa} from './assets/herriot-pasture-mosaic.mjs';
 import {createReethJunctionGround} from './assets/james-herriot-reeth-ground.mjs';
 import {buildHerriotSummitBankTerrain,withHerriotSummitBankTerrain} from './assets/james-herriot-summit-bank.mjs';
 import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs?v=5';
@@ -4920,7 +4920,8 @@ const landscapeArt = WORLD_ROUTE && !XMAS && !FJORD_CIRCUIT;
 const landscapeZones = landscapeArt ? makeLandscapeZones(worldRouteGraph.segments) : [];
 const landscapeFields = landscapeArt ? makeFieldMap(THREE, canvas2d) : null;
 const herriotPastureMosaic=landscapeArt&&herriotTerrainDemand&&!XMAS?createHerriotPastureMosaicTexture(THREE,worldRouteSamples,activeHerriotPads):null;
-if(testTrainerEnabled&&herriotPastureMosaic)document.documentElement.dataset.herriotPasture=JSON.stringify(herriotPastureMosaic.audit);
+const herriotPastureDebug=testTrainerEnabled&&herriotPastureMosaic?{value:0}:null,herriotPastureCompile={attempts:0,applied:0};
+if(testTrainerEnabled&&herriotPastureMosaic){document.documentElement.dataset.herriotPasture=JSON.stringify(herriotPastureMosaic.audit);window.vrideHerriotPastureQa=createHerriotPastureQa({THREE,scene,camera,renderer,terrainMaterial:terrainMat,debugUniform:herriotPastureDebug,compile:herriotPastureCompile,pasture:herriotPastureMosaic});}
 const canyonRockVisualEnabled={value:1};
 const coastalGroundEnabled={value:1};
 const coastalGroundTexture=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?buildCoastalGroundTexture({samples:worldRouteSamples,shore:worldShorelineZ,ground:meshH,nearest:nearRoad,relief:(x,z)=>coastalReliefTerrain?.deltaAt(x,z)??0,water:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||coastDryWaterMask?.(x,z)}):null;
@@ -5016,7 +5017,8 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
 
   if(simAlpineMeadowScoped)patchSimAlpineMeadowShader(s,{enabled:true,uniform:simAlpineMeadowEnabled});
   if (landscapeArt) { patchLandscapeShader(s, THREE, landscapeFields, landscapeZones, true); patchScenicLoopTerrain(s); }
-  if(herriotPastureMosaic)patchHerriotPastureShader(s,THREE,herriotPastureMosaic.texture,herriotPastureMosaic.bounds,true);
+  if(herriotPastureMosaic){const applied=patchHerriotPastureShader(s,THREE,herriotPastureMosaic.texture,herriotPastureMosaic.bounds,true,{debugUniform:herriotPastureDebug});
+    if(herriotPastureDebug){herriotPastureCompile.attempts++;herriotPastureCompile.applied+=applied?1:0;document.documentElement.dataset.herriotPastureCompile=JSON.stringify(herriotPastureCompile);}}
   if (WORLD_ROUTE && !XMAS) patchWindCanyonRockShading(s,THREE,worldRouteSamples,canyonRockVisualEnabled);
   if(WORLD_ROUTE&&!XMAS&&worldRouteGraph.segments.some(segment=>segment.bayPienzaReview?.id==='bay-to-pienza-high'))patchTuscanCliffShading(s,tuscanCliffVisualEnabled);
   if(coastalGroundTexture)patchCoastalGroundShading(s,THREE,coastalGroundTexture,coastalGroundEnabled);
@@ -5959,6 +5961,7 @@ if(WORLD_ROUTE&&!XMAS&&tuesdaySpiralTerrain&&(!testTrainerEnabled||localTestPara
   if(layer){if(testTrainerEnabled)window.__deathCliffQa=()=>({owner:layer.owner.name,meshes:layer.meshes,applied:!!layer.material.userData.deathCliffApplied,material:layer.material.name});addEventListener('pagehide',event=>{if(!event.persisted)layer.material.dispose();});}
 }
 
+if(herriotPastureMosaic){const basePastureProgramKey=terrainMat.customProgramCacheKey();terrainMat.customProgramCacheKey=()=>basePastureProgramKey+'|herriot-pasture-chroma-v3'+(herriotPastureDebug?'|qa':'');}
 if(WORLD_ROUTE){
   const coarse=terrainMat.clone();
   coarse.onBeforeCompile=function(shader,renderer){terrainMat.onBeforeCompile.call(this,shader,renderer);patchWorldTerrainCut(shader,worldTerrainCut);};
