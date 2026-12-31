@@ -1,3 +1,4 @@
+import {COLLIE_UPPER,COLLIE_LOWER} from './collie-gait.mjs';
 import {wingRig} from './bird-rig.mjs';
 import {T,iron,ivory,brass,wood,pi,V} from './workshop.mjs';
 export const roles=['vet','farmer','farmwife','resident','shopkeeper','visitor'];
@@ -191,7 +192,17 @@ export function fauna(b,id,i,season,articulated=false){
  ball(ivory,0,h,L*.67,w*1.01,w*1.19,L*.33);
  for(const s of [-1,1])for(const q of [-1,1]){
    const x=s*w*.57,z=q*L*.59;
-   pivot('Leg_'+(q>0?'F':'H')+(s>0?'L':'R'),x,h,z,({rod,ball})=>{
+   const key=(q>0?'F':'H')+(s>0?'L':'R');
+   pivot('Leg_'+key,x,h,z,({rod,ball,pivot})=>{
+     if(dog&&articulated){
+       if(!b.far)ball(fur,0,-h*.225,0,w*.48,h*.345,w*(q<0?.85:.56));
+       rod(fur,[0,0,0],[0,-COLLIE_UPPER,0],w*.37);
+       pivot('CollieKnee_'+key,0,-COLLIE_UPPER,0,({rod,pivot})=>{
+         rod(fur,[0,0,0],[0,-COLLIE_LOWER*.22,0],w*.29);
+         rod(ivory,[0,-COLLIE_LOWER*.2,0],[0,-COLLIE_LOWER,0],w*.226);
+         pivot('ColliePaw_'+key,0,-COLLIE_LOWER,0,({ball})=>ball(ivory,0,0,.02,w*.33,.025,w*.49));
+       });return;
+     }
      if(!b.far&&dog)ball(fur,0,-h*.225,0,w*.48,h*.345,w*(q<0?.85:.56));
      rod(fur,[0,0,0],[0,-h*.64,0],w*.37);
      rod(ivory,[0,-h*.62,0],[0,-h+.024,0],w*.226);
