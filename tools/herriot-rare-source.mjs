@@ -181,7 +181,12 @@ export async function createHerriotRareSource({detail=60,sceneQuality=1,routeId=
   const ctx=new Proxy({getImageData:()=>({data:new Uint8ClampedArray(4)}),
     createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},
     {get:(o,k)=>k in o?o[k]:()=>{}});
-  globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
+  globalThis.document={
+    createElement:()=>({width:0,height:0,getContext:()=>ctx}),
+    // TextureLoader needs an image element. CPU geometry surveys never
+    // render or fetch textures, including the baked bridge masonry maps.
+    createElementNS:()=>({addEventListener(){},removeEventListener(){}})
+  };
   const kit=createHerriot(),scene=new T.Scene(),wallScene=new T.Scene(),wallMeshes=[],perchEntries=[];
   try{
     for(const item of items){
