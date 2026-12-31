@@ -92,3 +92,6 @@ until new assets are fetched; don't mix incompatible core modules from stale cac
 during an online proof. TextureLoader loads two assets once per workshop shared
 material, fallback color remains limestone until albedo loads. Both separate
 map/bump objects are disposed by workshop cleanup; no per-bridge texture.
+
+### Native .19 release decision
+Actual Wensley Beck F/R, exact main 760c5bd5 baseline vs b1cf079d candidate. Forty native 1360x900 screenshots total, NVIDIA Quadro T1000 D3D11 no loss, actual 512px map and bump URL textures loaded. Comparator 375 bicycle fits /1125 center, tyre, terrain, mounted-deck rays per direction, 0.05mm tolerance, source owner/transform and road unchanged; 751 F/749 R deck intersections; original tyre-to-underlying-deck gap .1880–.1970m unchanged, no terrain intrusion. F/R close views inspected: irregular local stone and rounded coping visually superior to large grey blocks. GO for central material refinement only; no new geography, bridge placement or grade. Evidence native baseline and candidate F/R under local QA. Release cache includes the shared workshop, land, bridge module and textures.
