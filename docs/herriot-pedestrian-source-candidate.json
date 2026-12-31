@@ -1,0 +1,154 @@
+{
+  "schema": "herriot-pedestrian-source-candidate-v1",
+  "sourceCommit": "9232fca2",
+  "status": "HOLD until articulated gait and actual native renderer/owner/visibility proof; no production enable",
+  "mainRoadCrossing": {
+    "status": "HOLD",
+    "scannedCentres": 70,
+    "reason": "At least one side has no continuous actual paved mouth at every tested Darrowby/Reeth centre; no invented ground or shared pavement extension."
+  },
+  "candidate": {
+    "id": "[\"herriot-dales-road\",\"solo-market-side-lane-pedestrian-271\"]",
+    "physicalSegment": "herriot-dales-road",
+    "physicalStationM": 271,
+    "directions": [
+      "forward",
+      "reverse"
+    ],
+    "description": "Cross the existing pedestrian/yard side lane transversely, NOT the main rider road",
+    "assetId": "yorkshire.1940.visitor",
+    "variant": 1,
+    "centralRigStatus": {
+      "pivots": [
+        "ResidentArm_R",
+        "ResidentArm_L"
+      ],
+      "hasLegPivots": false,
+      "hasArmPivots": true,
+      "rigRequired": true
+    },
+    "sourceEndpointsXZ": [
+      [
+        -15254.809500707664,
+        -13112.184063726765
+      ],
+      [
+        -15258.727751170423,
+        -13111.236419190003
+      ]
+    ],
+    "sourceDiagnosticYOnly": [
+      234.9268798828125,
+      234.9268798828125
+    ],
+    "lengthM": 4.0312177883319675,
+    "sourceFixtureMetrics": [
+      {
+        "reason": "approved source paved walkway",
+        "length": 4.0312177883319675,
+        "maxGrade": 0.07814015926191445,
+        "maxCrossfall": 0.023076923076902088,
+        "minClearance": 4.246965908165683,
+        "minPaved": 1,
+        "panelSamples": 20
+      },
+      {
+        "reason": "approved source paved walkway",
+        "length": 4.0312177883319675,
+        "maxGrade": 0.07814015926191445,
+        "maxCrossfall": 0.023155869640863084,
+        "minClearance": 4.246965908165683,
+        "minPaved": 1,
+        "panelSamples": 20
+      }
+    ],
+    "sourceSight40And60mBothDirectionsBothPhases": [
+      [
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ]
+      ],
+      [
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ]
+      ]
+    ],
+    "wholeBodyWidthM": 1.3,
+    "minimumRoadEdgeBodyClearanceM": 3.59,
+    "explicitTraversablePavingOwners": [
+      "[\"herriot-dales-road\",\"darrowby-market-side-lane-mouth\"]",
+      "[\"herriot-dales-road\",\"darrowby-market-side-lane-mid\"]",
+      "[\"herriot-dales-road\",\"darrowby-market-side-yard\"]"
+    ],
+    "nearOriginalOwnerIds": [
+      "[\"herriot-dales-road\",\"darrowby-market-cottage\"]",
+      "[\"herriot-dales-road\",\"darrowby-opposite-market-corner\"]",
+      "[\"herriot-dales-road\",\"darrowby-market-yard-house\"]",
+      "[\"herriot-dales-road\",\"darrowby-market-lane-tree\"]",
+      "[\"herriot-dales-road\",\"darrowby-market-side-lane-mid\"]",
+      "[\"herriot-dales-road\",\"darrowby-market-side-lane-mouth\"]",
+      "[\"herriot-dales-road\",\"darrowby-market-side-yard\"]",
+      "[\"herriot-dales-road\",\"darrowby-south-market-hedge\"]",
+      "[\"herriot-dales-road\",\"darrowby-opposite-market-wall\"]"
+    ],
+    "timing": {
+      "walkSpeed": 1.25,
+      "walkSeconds": 3.224974230665574,
+      "buffer": 2,
+      "accelMax": 2,
+      "sourceTriggerDistance": 60,
+      "maxInitialSpeed": 6.258335992733748,
+      "cases": [
+        {
+          "speed": 4,
+          "eligible": true
+        },
+        {
+          "speed": 6,
+          "eligible": true
+        },
+        {
+          "speed": 6.5,
+          "eligible": false
+        },
+        {
+          "speed": 8,
+          "eligible": false
+        },
+        {
+          "speed": 4,
+          "solo": false,
+          "eligible": false
+        },
+        {
+          "speed": 4,
+          "clear": false,
+          "eligible": false
+        },
+        {
+          "speed": 4,
+          "seen": true,
+          "eligible": false
+        }
+      ]
+    },
+    "noNewGraphRoadOrTrainerEffects": true,
+    "nativeRequired": [
+      "Actual central resident hip/knee/foot gait, no sliding/floating, foot placement on actual rendered surface",
+      "Two actual source ride directions and both relevant detail levels; no house, wall, access or actor overlap",
+      "No hard spawn/despawn; stage before visibility on existing paved waiting end; after crossing rest in safe off-road endpoint until genuinely out of view",
+      "Solo only, no nearby live/pacer/TT/peloton/race or other rare event, once per physical site per ride; skip if pending direction or unsafe timing"
+    ]
+  }
+}
