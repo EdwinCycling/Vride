@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {allowsOvertakeStart,anticipateRearAbort,riderLaneStep,sideBySideBound,optimisticRightLaneLimit,minimumRoadWidthForParallelClearance} from '../assets/landscape-objects/herriot/overtake-abort-policy.mjs';
+const session={mode:'single',peloton:false,live:false,activity:'free-ride',paused:false};
+test('only explicit settled left-lane solo start at measured speed envelope',()=>{const p={session,actualLane:-1.75,targetLane:-1.75,riderSpeed:6};assert.ok(allowsOvertakeStart(p));for(const q of [{targetLane:0},{targetLane:1.75},{actualLane:-1.5},{riderSpeed:3},{riderSpeed:9},{session:{...session,peloton:true}},{session:{...session,live:true}},{session:{...session,activity:'time-trial'}},{session:null}])assert.equal(allowsOvertakeStart({...p,...q}),false);});
+test('early lane-target change conditional rear abort never overrides rider controls',()=>{const a=anticipateRearAbort({rearCentreGap:20,carSpeed:10,riderMinimumSpeed:6,targetLane:1.75});assert.ok(a.approved);assert.ok(a.minGap>=8);assert.equal(a.returnSeconds,6);assert.equal(a.carTargetSpeed,3);assert.equal(anticipateRearAbort({rearCentreGap:10,carSpeed:10,riderMinimumSpeed:6,targetLane:1.75}).approved,false);assert.equal(anticipateRearAbort({rearCentreGap:22,carSpeed:12,riderMinimumSpeed:0,targetLane:1.75}).approved,false);assert.equal(anticipateRearAbort({rearCentreGap:22,carSpeed:12,riderMinimumSpeed:NaN,targetLane:1.75}).approved,false);});
+test('actual rider smoothing and optimistic lateral limit prove unresolved side-by-side',()=>{assert.ok(Math.abs(riderLaneStep(-1.75,1.75,.05)+1.225)<1e-10);assert.ok(Math.abs(optimisticRightLaneLimit()-1.4805)<.001);const r=sideBySideBound({riderTarget:1.75});assert.ok(r.marginLost.seconds<=.1);assert.ok(r.intersection.seconds<=.35);assert.ok(r.intersection.travel<2.783);const c=sideBySideBound({riderTarget:0});assert.ok(c.marginLost.seconds<=.2);});
+
+import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
+import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
+test('all current historical asphalt widths fail arbitrary parallel right-target switch without a rider lock',()=>{
+ const g=buildWorldRouteGeometry(WORLD_MAP_GRAPH),roads=g.segments.filter(e=>e.id.startsWith('herriot-')&&e.roadFinish==='weathered-asphalt');assert.equal(roads.length,11);const widest=Math.max(...roads.map(e=>e.roadWidthMeters));assert.equal(widest,6.5);assert.ok(widest<minimumRoadWidthForParallelClearance(1.75,0));assert.ok(widest<minimumRoadWidthForParallelClearance(1.75,1.5));assert.ok(optimisticRightLaneLimit(widest)-1.75-.740-.45< -1);
+});
