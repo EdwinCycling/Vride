@@ -51,3 +51,38 @@ files. Existing Noordwijk informational panels already have separate exact
 four-point BGT owner, three pass native source gates; do not duplicate them.
 
 No added route/road/terrain changes. Await native GPU slot later.
+## Native combined bench and extra furniture proof runner
+
+New compact test on the existing actual coast runner pattern (same native
+simulation route, diagnostic camera at exact source RD, direct physical mesh
+sampling; no source override or new route). Separate baseline/candidate
+worktrees, one explicit authorized hardware-GPU slot; no SwiftShader fallback.
+The Python tool can run from a candidate worktree against a supplied baseline
+root. Validate current source hooks and transformed JS syntax CPU-only:
+```powershell
+python tools/coast-extra-furniture-native.py --root . --out C:\Users\Edwin\AppData\Local\Temp\coast-furniture-validate --mode candidate --validate-only
+```
+After GPU is available:
+```powershell
+python tools/coast-extra-furniture-native.py --root BASELINE_WORKTREE --out BASELINE_EVIDENCE_DIR --mode baseline --native
+python tools/coast-extra-furniture-native.py --root CANDIDATE_WORKTREE --out CANDIDATE_EVIDENCE_DIR --mode candidate --native
+python tools/compare-coast-extra-furniture-native.py BASELINE_EVIDENCE_DIR CANDIDATE_EVIDENCE_DIR
+```
+Full Hoek–Noordwijk F/R D100 noon 1360×900. Two frames (approach/close)
+each at exact BGT poster column and nearest mailbox, plus actual selected
+promenade bench by documented native source vicinity. Six frames per direction,
+12 baseline and 12 candidate. The existing actual owner gate closure exposes
+read-only paved/clearance/overlap checks. Match exact mounted instanced world
+matrix by the existing source item's transform (no invisible synthetic marker).
+Candidate new items must have one mounted visible mesh and lie within camera
+frustum, every corner paved and clear, terrain ray matches native ground. Old
+bench same source ID and actual world matrix, 408→488 tris. Compare all
+previous owner IDs/transforms and road contact/native terrain/raycast rows
+with 0.05mm tolerance, same camera/station/route length/ascent; no old owner
+removed or moved. Preview images still require human visual gate.
+
+Dry-run passed on current candidate. No actual browser/GPU execution yet.
+During integrated release bump version/SW cache; this source module is under
+general assets cache-first, so old `simulated-coast-furniture.mjs` must not be
+silently served. The normal new shell version controls freshness; add source
+module to optional precache documentation if used, not CORE_SHELL.
