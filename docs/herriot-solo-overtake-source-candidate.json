@@ -1,0 +1,171 @@
+{
+  "schema": "herriot-solo-overtake-source-v1",
+  "sourceCommit": "df2e7834",
+  "status": "HOLD: source path feasible for controlled left-lane reverse but dynamic lane-change and natural retirement not solved; no native proof or runtime enable",
+  "candidateId": "herriot-upper-dale/solo-seven-pass-1180-1360-reverse",
+  "assetId": "yorkshire.1940.seven",
+  "physicalSegment": "herriot-upper-dale",
+  "physicalStationWindowMeters": [
+    1180,
+    1360
+  ],
+  "direction": "reverse",
+  "roadWidthM": 5.6,
+  "leftLaneOnly": true,
+  "actualRiderTravelLaneMeters": -1.75,
+  "carTravelLaneMeters": [
+    -1.4,
+    1.4
+  ],
+  "physicalCarWidthM": 1.48,
+  "paddedVehicleWidthM": 2.439,
+  "paddedVehicleLengthM": 4.327,
+  "sourceGeometry": {
+    "maxGrade": 0.027711333736914413,
+    "maxTurnDeg": 3.3844051426498027,
+    "maxAngleDeg": 5.692098607953199,
+    "maxClamp": 0,
+    "maxWheelPlane": 3.749786096562957e-05,
+    "minMargin": 0.8065353007310843,
+    "edgeMargin": 0.18049999999999988,
+    "passingGap": 1.8099999999999998
+  },
+  "normalSourceTests": {
+    "count": 12,
+    "allPassed": true,
+    "minPassingGapM": 1.9559475703211386,
+    "minPaddedBodyRoadMarginM": 0.11934493823474623,
+    "maxWheelPlaneResidualM": 0.00010159073745796832
+  },
+  "accelerationAbortSourceTests": {
+    "count": 20,
+    "allPassed": true,
+    "riderInitialSpeedMps": 6,
+    "riderAccelerationMps2": 2,
+    "riderCapMps": 14,
+    "triggerSeconds": [
+      0.5,
+      3.5,
+      5.5,
+      7.5,
+      8,
+      8.5,
+      9,
+      9.5,
+      10,
+      11
+    ],
+    "maxDecelerationMps2": 2.2,
+    "returnBehindTargetMps": 6,
+    "returnBehindTransitionSec": 6,
+    "minPaddedBodyRoadMarginM": 0.13797710945774266
+  },
+  "sight": [
+    {
+      "step": 65.21739130434783,
+      "reverse160mAllPass": true,
+      "forward160mPassCount": 2,
+      "exitTests": [
+        {
+          "riderSpeed": 4,
+          "result": {
+            "reason": "no verified occlusion in thirty seconds",
+            "last": {
+              "m": 1007,
+              "r": 1159,
+              "time": 30,
+              "canSee": true
+            }
+          }
+        },
+        {
+          "riderSpeed": 6,
+          "result": {
+            "reason": "no verified occlusion in thirty seconds",
+            "last": {
+              "m": 920,
+              "r": 1072,
+              "time": 30,
+              "canSee": true
+            }
+          }
+        },
+        {
+          "riderSpeed": 8,
+          "result": {
+            "reason": "no verified occlusion before tested source limit",
+            "last": {
+              "m": 851,
+              "r": 997,
+              "time": 28.5,
+              "canSee": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "step": 125,
+      "reverse160mAllPass": true,
+      "forward160mPassCount": 7,
+      "exitTests": [
+        {
+          "riderSpeed": 4,
+          "result": {
+            "reason": "no verified occlusion in thirty seconds",
+            "last": {
+              "m": 1007,
+              "r": 1159,
+              "time": 30,
+              "canSee": true
+            }
+          }
+        },
+        {
+          "riderSpeed": 6,
+          "result": {
+            "reason": "no verified occlusion in thirty seconds",
+            "last": {
+              "m": 920,
+              "r": 1072,
+              "time": 30,
+              "canSee": true
+            }
+          }
+        },
+        {
+          "riderSpeed": 8,
+          "result": {
+            "reason": "no verified occlusion before tested source limit",
+            "last": {
+              "m": 851,
+              "r": 997,
+              "time": 28.5,
+              "canSee": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "existingSourceOwnerIds": [
+    "[\"herriot-upper-dale\",\"upper-manor-hall\"]",
+    "[\"herriot-upper-dale\",\"upper-cows\"]",
+    "[\"herriot-upper-dale\",\"upper-manor-oak\"]",
+    "[\"herriot-upper-dale\",\"oak-1250\"]",
+    "[\"herriot-upper-dale\",\"shorthorn-1720\"]",
+    "[\"herriot-upper-dale\",\"wall-930\"]",
+    "[\"herriot-upper-dale\",\"upper-manor-wall-approach\"]",
+    "[\"herriot-upper-dale\",\"upper-manor-wall-exit\"]",
+    "[\"herriot-upper-dale\",\"upper-verge-stone\"]",
+    "[\"herriot-upper-dale\",\"upper-pasture-boundary\"]"
+  ],
+  "vanStatus": "HOLD: no passing window fits conservative physical edge and clearance criteria",
+  "requiredNativeGates": [
+    "fully remeasure actual scene geometry and all owner reservations, steering and wheel contact",
+    "observe actual left lane, no forced movement/control/lock",
+    "handle manual lane changes while alongside without overlap or sudden disappear, else disable",
+    "no peloton/live/TT/race or nearby rider/ambient vehicle/dog events",
+    "prepare actor outside rider-visible frustum; stage existing normal travel before reveal; natural continuous retirement outside actual view; skip if no verified route to retirement"
+  ]
+}
