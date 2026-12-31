@@ -16,7 +16,7 @@ export function createCurlewOverflightQA({T,scene,camera,route,getItems,getKit,g
    const p=curlewFlightPose(i/50);if(last)maxStep=Math.max(maxStep,Math.hypot(p.x-last.x,p.y-last.y,p.z-last.z));last=p;n++;
    const g=ground(p.x,p.z);if(!Number.isFinite(g)||p.y-g<4.5)throw Error('Actual terrain clearance at '+(i/50));minGround=Math.min(minGround,p.y-g);
    const pad=padClearance(p.x,p.z);if(!Number.isFinite(pad)||pad<=20)throw Error('Actual pad clearance at '+(i/50));minPad=Math.min(minPad,pad);
-   const road=actualRoad(p.x,p.z);if(road){if(road.id!==F.edge||!Number.isFinite(road.y)||p.y-road.y<5.5)throw Error('Actual road clearance at '+(i/50));minRoad=Math.min(minRoad,p.y-road.y);}
+   const road=actualRoad(p.x,p.z);if(road){if(road.id!==F.edge||!Number.isFinite(road.y)||p.y-road.y<5.5)throw Error('Actual road clearance at '+(i/50)+' edge '+road.id+' birdY '+p.y+' roadY '+road.y+' gap '+(p.y-road.y));minRoad=Math.min(minRoad,p.y-road.y);}
    for(const o of items){if(![o.x,o.y,o.z,o.width,o.depth,o.height].every(Number.isFinite))continue;if(Math.hypot(p.x-o.x,p.z-o.z)<Math.hypot(o.width,o.depth)/2+1.6){const top=Math.max(o.y,...(Array.isArray(o.points)?o.points.map(q=>q[1]):[]))+o.height,c=p.y-top;if(c<minOwner){minOwner=c;ownerId=o.objectId;}if(c<=2.1)throw Error('Actual shared owner clearance '+o.objectId+' at '+(i/50));}}
    // Actual scene geometry/instances, including any tall vegetation in the
    // swept corridor. No owner or tree excluded. Conservative 2.1m downward
@@ -49,3 +49,4 @@ export function createCurlewOverflightQA({T,scene,camera,route,getItems,getKit,g
  }
  return {arm:()=>{if(status!=='idle')return false;armed=true;return true;},update,audit:()=>({status,armed,pending,error,survey,entry,exit,t,closest,flightVisibleFrames,actorMounted:!!actor,pose:actor?curlewFlightPose(t):null,actorFrustum:actor?witness(curlewFlightPose(t),camera).visible:null,lod,root:actor?.position.toArray()??null}),dispose:()=>{disposed=true;release();}};
 }
+
