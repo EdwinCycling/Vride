@@ -1,3 +1,4 @@
+import {roundFjordDistantCrest} from './fjord-crest-rounding.mjs';
 import {createFjordTreeContact} from './fjord-tree-contact.mjs';
 import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
 import {expeditionForest} from './expedition-forest.mjs?v=2';
@@ -10,7 +11,7 @@ export function fjordRimY(y,x,z,groundFoot,weight,reference=y){
   const foot=groundFoot(x,z);
   return Number.isFinite(foot)?y+Math.min(0,foot-reference)*weight:y;
 }
-export function createFjord(T,group,sample,renderer,accessSample=()=>null,groundAt,groundFoot,groundSurface) {
+export function createFjord(T,group,sample,renderer,accessSample=()=>null,groundAt,groundFoot,groundSurface,{crestSmoothing=false}={}) {
   const root=new T.Group();root.name='Norwegian fjord';group.add(root);
   const length=10000, V=(x,y,z)=>new T.Vector3(x,y,z), C=c=>new T.Color(c);
   const wrap=s=>((s%length)+length)%length;
@@ -60,6 +61,7 @@ export function createFjord(T,group,sample,renderer,accessSample=()=>null,ground
     g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();return g;
   }
   const rock=[C(0x515764),C(0x626b78),C(0x777e89),C(0x9299a3)],snow=[C(0xdce9f1),C(0xf1f6fa),C(0xc5d5e0)];
+  const cliffOwners=[];
   // Short independently culled sections allow the renderer to discard distant cliffs.
   for(let start=0;start<length;start+=100)for(const side of [-1,1]){
     const pos=[],col=[],idx=[],rows=26,levels=[0,.035,.11,.18,.42,.49,.53,.76,.82,1,.87,.40,0];
@@ -100,8 +102,9 @@ export function createFjord(T,group,sample,renderer,accessSample=()=>null,ground
         if(area>1e-8)idx.push(u,v,w);
       }
     }
-    if(idx.length){const m=new T.Mesh(geometry(pos,col,idx),cliffMat);m.name='Snow and granite wall';m.receiveShadow=true;root.add(m);}
+    if(idx.length){const m=new T.Mesh(geometry(pos,col,idx),cliffMat);m.name='Snow and granite wall';m.receiveShadow=true;root.add(m);cliffOwners.push({start,side,rows,n,mesh:m});}
   }
+  if(crestSmoothing)root.userData.fjordCrestRound=roundFjordDistantCrest(cliffOwners,sample);
   // Snowplough berms wind with the road and taper off at the shared junction.
   for(let side of [-1,1]){
     const pos=[],col=[],idx=[];

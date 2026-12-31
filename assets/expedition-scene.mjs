@@ -72,7 +72,7 @@ export function mountExpedition(T,scene,id,surface,renderer,{coralBerm=false,cor
  const ownedGround=groundRibbon(T,sample,id,coralBerm,groundFoot);root.add(ownedGround);
  const groundAt=id==='emerald-canopy'?expeditionRibbonGround(ownedGround.geometry):id==='fjord-frost'?expeditionRibbonGround(ownedGround.geometry,24,FJORD_TREE_CONTACT_BOUNDS):undefined;
  const accessSample=ratio=>surface.sample({id:id+'-access',ratio,direction:1},0,{});
- const layer=factories[id](T,root,sample,renderer,accessSample,groundAt,id==='fjord-frost'?groundFoot:id==='coral-passage'?coralBathymetry:undefined,id==='fjord-frost'?groundSurface:undefined);
+ const layer=factories[id](T,root,sample,renderer,accessSample,groundAt,id==='fjord-frost'?groundFoot:id==='coral-passage'?coralBathymetry:undefined,id==='fjord-frost'?groundSurface:undefined,id==='fjord-frost'?{crestSmoothing:true}:undefined);
  const floor=id==='emerald-canopy'?createForestFloor(T,root,sample):null;
  return (ref,time,detail)=>{
    const here=ref?.id===id,m=here?ref.ratio*10000:0;
