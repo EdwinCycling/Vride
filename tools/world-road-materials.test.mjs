@@ -26,7 +26,7 @@ test('only rendered pavement consumes the route-dressing attributes',()=>{
   const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
   assert.match(html,/if\(!finish\)return worldRoadMaterial/);
   assert.match(html,/installWorldRoadDressing\(THREE,material,\{finish/);
-  assert.match(html,/new THREE.BufferAttribute\(roadDressingAttribute\(segment,allUvs,layout.width,layout.mapLength,\{positions:allPositions,junctionCenter:pienzaJunctionCenter\}\),4\)/);
+  assert.match(html,/new THREE.BufferAttribute\(roadDressingAttribute\(segment,allUvs,layout.width,layout.mapLength,\{positions:allPositions,junctionCenter:pienzaJunctionCenter,historicalAprons\}\),4\)/);
 });
 
 
