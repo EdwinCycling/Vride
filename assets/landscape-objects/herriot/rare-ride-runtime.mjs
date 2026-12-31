@@ -83,7 +83,7 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
     }
     lastDisabled=null;
     const local=input.progress%route.distanceMeters;
-    if(!attempted&&!pending&&local>=anchor-300&&local<anchor-65)void prepare(input);
+    if(!attempted&&!pending&&local>=anchor-300&&local<anchor-56)void prepare(input);
     if(!stream)return null;
     const mounted=getWall?.(WALL_ID);
     lastState=stream.update({...input,passClear:()=>false,

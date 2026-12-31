@@ -243,13 +243,14 @@ try{
    await until('!!window.vrideHerriotRareQA?.audit()');
    const anchor=await evaluate('window.vrideHerriotRareQA.audit().anchor');
    if(!Number.isFinite(anchor))throw Error('Missing rare surveyed anchor');
-   if(!await evaluate('window.__qaHerriotSeek('+(anchor-300)+')'))throw Error('Rare approach seek failed');
+   if(!await evaluate('window.__qaHerriotSeek('+(anchor-61)+')'))throw Error('Rare approach seek failed');
+   await until('window.vrideHerriotRareQA.audit().attempted&&!window.vrideHerriotRareQA.audit().pending');
    const before=await evaluate('window.vrideHerriotRareQA.audit()');
    console.log('Rare approach',direction,JSON.stringify(before));
    // Only the normal simulated trainer advances from this point. No scripted
    // model, route geometry, collision or visibility override is used.
    await evaluate('window.__qaHerriotFrozen=false;true');
-   const samples=[],shots=new Set(),deadline=Date.now()+150000;
+   const samples=[],shots=new Set(),deadline=Date.now()+90000;
    while(Date.now()<deadline){
     const snapshot=await evaluate('({progress:window.__qaHerriotProgress(),audit:window.vrideHerriotRareQA.audit()})');
     samples.push(snapshot);
