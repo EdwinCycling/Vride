@@ -2288,6 +2288,7 @@ import { buildStelvioLimestoneMask, patchStelvioLimestone } from './assets/stelv
 import { sampleSmoothTerrain, blendSmoothTerrain, patchWorldTerrainCut } from './assets/world-terrain-smoothing.mjs?v=1';
 import { planAlpineGroves } from './assets/alpine-woodland.mjs?v=1';
 import { planRegionalWoodland, planRegionalFieldMargins } from './assets/regional-woodland.mjs?v=2';
+import {planPienzaCypressAvenues} from './assets/pienza-cypress-avenue.mjs';
 import { stravaSaharaPayload, nativeVirtualRide, createVirtualTraceRecorder, virtualMapAllowed, persistNativeWithOptionalTrace } from './assets/strava-sahara.js?v=2';
 import { createStravaPreviewClient } from './assets/strava-preview.js?v=4';
 import { createStravaSync, syncResultMessage, syncErrorSummary, stravaTileModel, formatSyncDebug } from './assets/strava-sync.mjs?v=14';
@@ -6041,7 +6042,7 @@ if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven'){
  document.documentElement.dataset.leuvenSkirt=JSON.stringify(leuvenSkirtAudit);
  document.documentElement.dataset.leuven=JSON.stringify({houses:leuvenNeighborhood.buildings.length,facades:leuvenNeighborhood.buildings.filter(a=>a.station<1200).map(a=>({m:+a.station.toFixed(1),kind:a.design.profile,roof:a.design.roof,stories:a.design.stories,x:a.x,z:a.z})),branches:leuvenNeighborhood.branches,lamps:leuvenNeighborhood.lamps.length,squares:leuvenNeighborhood.squares.length,places:[...leuvenNeighborhood.villageNodes,...leuvenNeighborhood.secondary].map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z})),animals:leuvenNeighborhood.animals.map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z}))});
 }
-let nextHabitatLayer = null, regionalWoodlandLayer=null, worldHabitatTexture=null, worldHabitatPlacements=[], regionalFieldMarginMeshes=[];
+let nextHabitatLayer = null, regionalWoodlandLayer=null, pienzaAvenueLayer=null, worldHabitatTexture=null, worldHabitatPlacements=[], regionalFieldMarginMeshes=[];
 function updateRegionalFieldMargins(x,z){
   for(const mesh of regionalFieldMarginMeshes){
     const b=mesh.boundingSphere,dx=b.center.x-x,dz=b.center.z-z;
@@ -8437,11 +8438,20 @@ reportBootProgress('trees', 84, 'Planting trees');
     const protectedLand=(x,z)=>z>worldShorelineZ(x)-100||pinePondContains(x,z,20)||pineNearBridge(x,z,14)||
       nativeValleyTerrain&&nativeValleyContains(x,z,20)||nativeLeckTerrain&&nativeLeckContains(x,z,20);
     const woodland=planRegionalWoodland({segments:worldRouteGraph.segments,nearest:nearRoad,ground:meshH,existing:occupied,protectedLand});
+    const margins=planRegionalFieldMargins({segments:worldRouteGraph.segments,nearest:nearRoad,ground:meshH,
+      existing:[...occupied,...woodland],protectedLand});
+    // Existing woodland and field margins reserve their places first. A short
+    // authored Tuscan cypress row uses the same shared habitat and near LOD kit.
+    const pienzaAvenues=planPienzaCypressAvenues({segments:worldRouteGraph.segments,nearest:nearRoad,ground:meshH,existing:[...occupied,...woodland,...margins],protectedLand});
     regionalWoodlandLayer=mountHabitatLayer(THREE,scene,worldHabitatTexture,woodland,
       {registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix),shortPlantFinish:WORLD_ROUTE&&!XMAS?mat=>configureWorldWinterPlant(mat,'habitat'):null});
     regionalWoodlandLayer.setDetail(settings.graphicsDetail);
-    const margins=planRegionalFieldMargins({segments:worldRouteGraph.segments,nearest:nearRoad,ground:meshH,
-      existing:[...occupied,...woodland],protectedLand});
+    if(pienzaAvenues.length){
+      // Mount last, separately, so existing habitat batches retain every slot and owner ID.
+      pienzaAvenueLayer=mountHabitatLayer(THREE,scene,worldHabitatTexture,pienzaAvenues,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix)});
+      pienzaAvenueLayer.setDetail(settings.graphicsDetail);
+    }
+    if(testTrainerEnabled&&['woodland','physical-contact'].includes(localTestParams?.get('audit')))window.__qaPienzaAvenues=()=>pienzaAvenues;
     regionalFieldMarginMeshes=addLandscapeMeshes(THREE,scene,margins,canvas2d,100);
     for(const mesh of regionalFieldMarginMeshes){
       mesh.name='Regional field margin '+mesh.name;mesh.visible=false;
@@ -9491,7 +9501,7 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
   settings.worldGraphics = detail >= 60 ? 'quality' : 'performance';
   const profile = graphicsProfile(detail, { devicePixelRatio: window.devicePixelRatio || 1, worldRoute: WORLD_ROUTE });
   nextHabitatLayer?.setDetail(detail);
-  regionalWoodlandLayer?.setDetail(detail);
+  regionalWoodlandLayer?.setDetail(detail);pienzaAvenueLayer?.setDetail(detail);
   dryStoneLayer?.setDetail(detail);
   tuscanScreeLayer?.setDetail(detail);
   dryPalmKit?.setDetail(detail);
@@ -17012,7 +17022,7 @@ function tick() {
     else if (c.mesh && d2 > chunkUnloadSq) { scene.remove(c.mesh); c.mesh.dispose(); c.mesh = null; }
   }
   nextHabitatLayer?.update(camera.position.x,camera.position.z);
-  regionalWoodlandLayer?.update(camera.position.x,camera.position.z);
+  regionalWoodlandLayer?.update(camera.position.x,camera.position.z);pienzaAvenueLayer?.update(camera.position.x,camera.position.z);
   updateRegionalFieldMargins(camera.position.x,camera.position.z);
   updateNativeLeckCottages(camera.position.x,camera.position.z,settings.graphicsDetail);
   dryStoneLayer?.update(camera.position.x,camera.position.z);
