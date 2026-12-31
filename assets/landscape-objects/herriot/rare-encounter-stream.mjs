@@ -164,7 +164,7 @@ export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt,perchVi
           playback.suppress(e.eventId);detach();return;
         }
         model=root;model.userData.objectId=e.eventId;model.userData.sourceId=e.sourceId;
-        model.userData.animationSeed=e.seed;scene.add(model);apply(latest);
+        model.userData.animationSeed=e.seed;model.userData.placementDynamic=true;scene.add(model);apply(latest);
       }).catch(()=>{if(token===generation){playback.suppress(e.eventId);detach();}});
     }
     apply(state);return state;
