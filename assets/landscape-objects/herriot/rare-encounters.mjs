@@ -396,6 +396,7 @@ export function sampleHerriotEncounter(event,metres){
   const yaw=a.yaw+Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw))*t;
   return {x:mix(a.x,b.x,t),y:mix(a.y,b.y,t),z:mix(a.z,b.z,t),yaw,
     station:mix(a.station,b.station,t),distance:d,
+    ...(a.perchSupport&&b.perchSupport===a.perchSupport?{perchSupport:a.perchSupport}:{}),
     ...(Number.isFinite(a.lateral)&&Number.isFinite(b.lateral)?{lateral:mix(a.lateral,b.lateral,t)}:{}),
     ...(a.normal&&b.normal?{normal:{x:mix(a.normal.x,b.normal.x,t),y:1,z:mix(a.normal.z,b.normal.z,t)}}:{})};
 }

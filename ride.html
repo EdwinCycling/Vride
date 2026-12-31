@@ -2326,7 +2326,8 @@ import { nativeLeckContains, leckRegionBase, buildNativeLeckTerrain } from './as
 import { HERRIOT_PADS, herriotPadClearance } from './assets/james-herriot-pads.mjs';
 import {legacyHerriotPlantBlocked,legacyHerriotTreeSlots,legacyGeometryRadius} from './assets/herriot-legacy-scenery.mjs';
 import { shouldMountHerriotTerrain,herriotScenerySegments,allowModernTourMark } from './assets/herriot-terrain-demand.mjs';
-import { shapeHerriotRegion, herriotRoadSupportSamples, shapeHerriotRoadHeight } from './assets/james-herriot-terrain.mjs';
+import { HERRIOT_BOUNDS, shapeHerriotRegion, herriotRoadSupportSamples, shapeHerriotRoadHeight } from './assets/james-herriot-terrain.mjs';
+import {herriotFieldSites} from './assets/landscape-objects/herriot-field-sites.mjs';
 import { herriotCrossingFrames, herriotWaterProtection, buildHerriotWaterTerrain, mountHerriotCrossings } from './assets/james-herriot-water.mjs';
 import {createReethJunctionGround} from './assets/james-herriot-reeth-ground.mjs';
 import {buildHerriotSummitBankTerrain,withHerriotSummitBankTerrain} from './assets/james-herriot-summit-bank.mjs';
@@ -16513,11 +16514,15 @@ function updateHerriotRare(dt,rider,paused){
       const edgeInfo=id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id);
       const frameAt=s=>{const ref=worldRouteRuntime.sampleSurfaceAt(s),p=sampleRoadContact(s,0,{},ref);return p&&p.kind!=='deck'&&!p.junctionProbe?{...p,segmentId:ref.id}:null;};
       const riderOffsetAt=s=>sampleRoadContact(s,LANE_OFFSETS[settings.lanePosition],{})?.lane??NaN;
+      const nearestRoad=(x,z)=>{const n=worldRoadIndex.nearest(x,z,80),source=worldRouteSamples[n?.i],edge=edgeInfo(source?.segmentId);
+        return {n,source,edge,width:source?.roadWidthMeters??edge?.roadWidthMeters};};
+      const groundOwner=(x,z)=>Number.isFinite(x)&&Number.isFinite(z)&&x>=HERRIOT_BOUNDS.minX+420&&x<=HERRIOT_BOUNDS.maxX-420&&z>=HERRIOT_BOUNDS.minZ+420&&z<=HERRIOT_BOUNDS.maxZ-420;
       const surfaceAt=(x,z)=>{
-        const n=worldRoadIndex.nearest(x,z,20),source=worldRouteSamples[n?.i],edge=edgeInfo(source?.segmentId);
-        if(!n||!source||!edge)return null;
-        const width=source.roadWidthMeters??edge.roadWidthMeters;
-        if(!Number.isFinite(width)||n.d>width/2)return null;
+        const {n,source,edge,width}=nearestRoad(x,z);
+        if(!n||!source||!edge||!Number.isFinite(width)||n.d>width/2){
+          const y=meshH(x,z);
+          return groundOwner(x,z)&&Number.isFinite(y)&&herriotWaterProtection(herriotFrames,x,z,1)<=.03&&!herriotPadClearance(x,z,0,activeHerriotPads)?{kind:'ground',y,ownerId:'terrain:herriot',walkable:true}:null;
+        }
         const p=worldRideSurface.sample({id:edge.id,ratio:n.segmentProgressMeters/edge.lengthMeters,direction:1},n.side,{});
         if(!p||p.kind==='deck'||p.junctionProbe||Math.hypot(p.x-x,p.z-z)>.36)return null;
         const y=worldRideSurface.heightAt(p,x,z,p.y);
@@ -16529,19 +16534,20 @@ function updateHerriotRare(dt,rider,paused){
       const visibleAt=(p,context)=>{
         let c=camera;
         if(context.predict){const f=viewAt(context.progress),ahead=viewAt(context.progress+12);if(!f||!ahead)return true;
-          predicted.position.set(f.x,f.y,f.z);predicted.lookAt(ahead.x,ahead.y,ahead.z);predicted.updateMatrixWorld();c=predicted;}
+          predicted.fov=camera.fov;predicted.aspect=camera.aspect;predicted.updateProjectionMatrix();predicted.position.set(f.x,f.y,f.z);predicted.lookAt(ahead.x,ahead.y,ahead.z);predicted.updateMatrixWorld();c=predicted;}
         c.updateMatrixWorld();projection.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);frustum.setFromProjectionMatrix(projection);
-        sphere.center.set(p.x,p.y+.85,p.z);sphere.radius=2.5;return frustum.intersectsSphere(sphere);
+        const bird=context.event?.kind==='bird';sphere.center.set(p.x,p.y+(bird ? .17 : .85),p.z);sphere.radius=bird ? .6 : 2.5;return frustum.intersectsSphere(sphere);
       };
       herriotRareRuntime=api.createHerriotRareRideRuntime({T:THREE,scene,exclude:[terrain,road,dome,rig],route,edgeInfo,frameAt,
         ground:meshH,surfaceAt,ownerAt:(x,z)=>surfaceAt(x,z)?.ownerId??null,
-        roadDistance:(x,z)=>surfaceAt(x,z)?0:Infinity,
+        roadDistance:(x,z)=>{const {n,width}=nearestRoad(x,z);return n&&Number.isFinite(width)?Math.max(0,n.d-width/2):80;},
         protectedAt:(x,z)=>herriotPadClearance(x,z,0,activeHerriotPads)||herriotWaterProtection(herriotFrames,x,z,1)>.03,
         trafficClearAt,riderOffsetAt,viewAt,sightClearAt:(a,b,_c,obstacle)=>{
           const n=Math.max(2,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.5));
           for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+(b.y-a.y)*t,g=meshH(x,z);
             if(!Number.isFinite(g)||g>y-.08||obstacle(x,z,y-.08,y+.08))return false;}return true;
         },visibleAt,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
+        getWall:id=>placementRuntime?.mountedHerriotWall(id),getWallSource:manifest=>herriotFieldSites(worldRouteSamples.filter(p=>p.segmentId==='herriot-dales-road'),manifest).find(p=>p.segment==='herriot-dales-road'&&p.anchor==='dales-verge-stone'),
         getManifest:()=>fetch('./assets/landscape-objects/herriot/manifest.json').then(r=>{if(!r.ok)throw Error('Herriot manifest');return r.json();})});
       window.vrideHerriotRareQA={audit:()=>herriotRareRuntime?.audit()};
     }).catch(e=>console.warn('Herriot encounter unavailable',e)).finally(()=>{herriotRareLoading=null;});

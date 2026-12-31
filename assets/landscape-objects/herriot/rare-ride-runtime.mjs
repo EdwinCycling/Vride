@@ -1,10 +1,12 @@
 import {ObjectIndex} from '../placement-engine.mjs';
 import {createScenePlacementProbe} from '../scene-placement-probe.mjs';
-import {allowsHerriotEncounters,planHerriotRareEncounters,measureHerriotVehicleContacts} from './rare-encounters.mjs';
+import {allowsHerriotEncounters,planHerriotRareEncounters} from './rare-encounters.mjs';
 import {createHerriotEncounterStream} from './rare-encounter-stream.mjs';
+import {createHerriotWallPerches} from './wall-perches.mjs';
 
 const APPROVED_ROUTES=new Set(['herriot-swaledale','herriot-swaledale-reverse']);
-const SOURCE_EDGE='herriot-dales-road',SOURCE_STATION=787;
+const SOURCE_EDGE='herriot-dales-road',SOURCE_STATION=732;
+const WALL_ID=JSON.stringify([SOURCE_EDGE,'dales-verge-stone']),PERCH_ID=WALL_ID+':perch:0.25';
 export const herriotRareRouteAllowed=route=>APPROVED_ROUTES.has(route?.id);
 export function herriotRareAnchor(route,edgeInfo){
   if(!herriotRareRouteAllowed(route))return null;
@@ -22,31 +24,51 @@ export function herriotRareAnchor(route,edgeInfo){
 // against the mounted ride, at the rider's selected lane and real camera.
 // No trainer, route, steering or speed mutation is available to this module.
 export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,frameAt,ground,surfaceAt,ownerAt,
-  roadDistance,protectedAt,trafficClearAt,riderOffsetAt,viewAt,sightClearAt,visibleAt,getPlacementItems,getKit,getManifest}={}){
+  roadDistance,protectedAt,trafficClearAt,riderOffsetAt,viewAt,sightClearAt,visibleAt,getPlacementItems,getKit,getManifest,getWall,getWallSource}={}){
   const anchor=herriotRareAnchor(route,edgeInfo);
   if(anchor===null)return null;
   let generation=0,rideId=null,plan=null,stream=null,pending=false,attempted=false,lastState=null,error=null;
-  let obstacleAt=null,env=null,lastDisabled=null;
+  let obstacleAt=null,env=null,lastDisabled=null,wall=null,perch=null;
   function reset(){generation++;stream?.dispose();stream=null;plan=null;pending=false;attempted=false;lastState=null;error=null;rideId=null;env=null;obstacleAt=null;}
   async function prepare(input){
     const token=generation;pending=true;attempted=true;
     try{
-      const items=getPlacementItems(),kitPromise=getKit();
-      if(!items||!kitPromise){attempted=false;return;}
+      const items=getPlacementItems(),kitPromise=getKit();wall=getWall?.(WALL_ID);
+      if(!items||!kitPromise||!wall){attempted=false;return;}
       const [manifest,kit]=await Promise.all([getManifest(),kitPromise]);
       if(token!==generation)return;
       const f=frameAt(anchor);if(!f)throw Error('Missing surveyed road anchor');
+      const sourceSite=getWallSource?.(manifest);
+      const perches=createHerriotWallPerches(T,[{...wall,sourceSite}]);
+      perch=perches.sites(SOURCE_EDGE).find(p=>p.id===PERCH_ID);
+      if(!perch)throw Error('Measured mounted stone perch unavailable');
       const index=new ObjectIndex();
       for(const p of items){
+        if(p.kind==='herriot-wall'&&Array.isArray(p.points)){
+          for(let i=1;i<p.points.length;i++){const a=p.points[i-1],b=p.points[i],dx=b[0]-a[0],dz=b[2]-a[2];
+            index.reserve({kind:'herriot-wall',x:(a[0]+b[0])/2,z:(a[2]+b[2])/2,yaw:Math.atan2(-dz,dx),width:Math.hypot(dx,dz)+.02,depth:.72});}continue;
+        }
         if([p.x,p.z,p.width,p.depth,p.yaw??0].every(Number.isFinite)&&p.width>0&&p.depth>0)
           index.reserve({...p,yaw:p.yaw??0});
       }
       obstacleAt=createScenePlacementProbe(T,scene,{exclude,areas:[{x:f.x,z:f.z,radius:160}]});
+      const ray=new T.Raycaster(),origin=new T.Vector3(),down=new T.Vector3(0,-1,0);
+      function airClearAt(x,y,z,r,ignore){
+        for(const [u,v] of [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,r*.7],[r*.7,-r*.7],[-r*.7,-r*.7]]){
+          const xx=x+u,zz=z+v;
+          if(obstacleAt(xx,zz,y-.1,y+1.2))return false;
+          ray.set(origin.set(xx,y+5,zz),down);ray.near=0;ray.far=10;
+          const hits=ray.intersectObject(wall.object,true);
+          if(ignore===WALL_ID){if(hits[0]&&hits[0].point.y>y+.09)return false;}
+          else if(hits.some(h=>h.point.y>=y-.1&&h.point.y<=y+1.2))return false;
+        }return true;
+      }
       env={manifest,index,ground,surfaceAt,ownerAt,roadDistance,protectedAt,trafficClearAt,
-        siteAt:()=>null,airClearAt:()=>false,edgeInfo,riderOffsetAt,viewAt,
+        siteAt:()=>null,airClearAt,edgeInfo,riderOffsetAt,viewAt,perchSites:edge=>edge===SOURCE_EDGE?[perch]:[],
+        perchAt:perches.at,supportOwns:perches.owns,
         sightClearAt:(a,b,c)=>sightClearAt(a,b,c,obstacleAt),obstacleAt};
       plan=planHerriotRareEncounters({route,frameAt,env,session:input.session,
-        candidateAllowed:c=>c.kind==='pass'&&c.edge===SOURCE_EDGE&&Math.abs(c.canonical-SOURCE_STATION)<.01,
+        candidateAllowed:c=>c.kind==='bird'&&c.edge===SOURCE_EDGE&&c.perch?.id===PERCH_ID&&Math.abs(c.canonical-SOURCE_STATION)<.01,
         onCandidate:c=>{if(!c.ok)error=c.reason;}});
       if(plan.events.length!==1)return;
       stream=createHerriotEncounterStream({T,kit,scene,plan,visibleAt});
@@ -61,16 +83,16 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
     }
     lastDisabled=null;
     const local=input.progress%route.distanceMeters;
-    if(!attempted&&!pending&&local>=anchor-220&&local<anchor-15)void prepare(input);
+    if(!attempted&&!pending&&local>=anchor-300&&local<anchor-65)void prepare(input);
     if(!stream)return null;
-    lastState=stream.update({...input,passClear:(event,p)=>{
-      if(input.passClear?.(event,p)!==true||trafficClearAt(p.station,event.edge)!==true)return false;
-      return !!measureHerriotVehicleContacts(env,{...p,edge:event.edge,width:event.spec.width,depth:event.spec.depth},event.spec);
-    }});
+    const mounted=getWall?.(WALL_ID);
+    lastState=stream.update({...input,passClear:()=>false,
+      pathClear:(event,p)=>(!p.perchSupport||mounted?.object===wall?.object)&&env.airClearAt(p.x,p.y,p.z,.6,p.perchSupport??null),
+      viewClear:(_event,p)=>!p.perchSupport||mounted?.object===wall?.object});
     return lastState;
   }
   return {update,reset,dispose:reset,audit:()=>({anchor,pending,attempted,error,disabled:lastDisabled,playback:stream?.status(),
-    events:plan?.events.map(e=>({eventId:e.eventId,sourceId:e.sourceId,anchor:e.anchor,pathLength:e.pathLength,
+    perch:perch&&{id:perch.id,x:perch.x,z:perch.z,y:perch.perchY},events:plan?.events.map(e=>({eventId:e.eventId,sourceId:e.sourceId,anchor:e.anchor,pathLength:e.pathLength,
       gradeMax:Math.max(...e.points.map(p=>Math.hypot(p.normal?.x??0,p.normal?.z??0)))}))??[],
     state:lastState&&{eventId:lastState.event.eventId,phase:lastState.phase,pose:lastState.pose,distance:lastState.distance}})};
 }
