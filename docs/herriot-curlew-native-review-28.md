@@ -80,3 +80,10 @@ No new cache/version or SW changes in this branch; local runner blocks service
 workers and starts only explicit testTrainer/qaHerriotCurlew on loopback. A later
 reviewed normal candidate must use standard version/cache invalidation with
 source/import pins, not silently publish QA.
+
+Final subpixel counterexample: `herriot-curlew-subpixel-audit.mjs` uses actual
+central articulated curlew near rig, 60 actual wing poses, real source camera
+left at t78 endpoint (station4093/lane left unoccluded witness), ultrawide
+3840×1080 at1678.827m. Maximum projected world bbox0.407994px, minimum per-pose
+max extent0.381548px (>0.25px). Unknown maximum actual viewport/device pixel
+ratio. No universal disappearance proof; normal HOLD definitive.
