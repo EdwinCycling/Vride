@@ -1,0 +1,441 @@
+{
+  "base": "0beb9794",
+  "qualification": "actual authored source; no native or runtime approval",
+  "visibleExit": {
+    "searched": 20,
+    "chosen": [
+      {
+        "candidate": {
+          "edge": "herriot-fleet-moss-road",
+          "dir": 1,
+          "lane": -1.0005,
+          "initialGap": 240,
+          "r0": 210,
+          "m0": 450,
+          "first": {
+            "time": 1,
+            "r": 216,
+            "m": 460,
+            "a": 3.511308335253469,
+            "kind": "road crest"
+          },
+          "last": {
+            "time": 3.5,
+            "r": 231,
+            "m": 485,
+            "a": 3.610599279038,
+            "kind": "road crest"
+          },
+          "minAfter": 3.511308335253469,
+          "initialAngle": 3.4894817376782123
+        },
+        "reports": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "reason": "initial car not visibly established in source"
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "reason": "initial car not visibly established in source"
+          }
+        ]
+      },
+      {
+        "candidate": {
+          "edge": "herriot-buttertubs-north",
+          "dir": 1,
+          "lane": -1.2005000000000001,
+          "initialGap": 240,
+          "r0": 130,
+          "m0": 370,
+          "first": {
+            "time": 3.5,
+            "r": 151,
+            "m": 405,
+            "a": 17.740139568490648,
+            "kind": "road crest"
+          },
+          "last": {
+            "time": 6,
+            "r": 166,
+            "m": 430,
+            "a": 17.11226540843034,
+            "kind": "road crest"
+          },
+          "minAfter": 17.11226540843034,
+          "initialAngle": 17.719741830357094
+        },
+        "reports": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "reason": "source ahead horizon candidate",
+            "last": {
+              "time": 6.0576923076923075,
+              "m": 430.5769230769231,
+              "r": 166.34615384615384
+            },
+            "stop": null,
+            "confirmed": {
+              "time": 3.3653846153846154,
+              "m": 403.65384615384613,
+              "r": 150.19230769230768,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 151
+              },
+              "confirmedAt": 4.038461538461538
+            },
+            "metrics": {
+              "minBody": 0.1771690076118988,
+              "minWheel": 0.8079619596207808,
+              "maxGrade": 0.048352739398805064,
+              "maxPlane": 7.093082853515398E-05,
+              "maxCurvature": 0.0021532922462725334
+            },
+            "qualifier": "already ahead; never overtake; camera/terrain/owner native needed; dynamic catch-up remains future gate"
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "reason": "source ahead horizon candidate",
+            "last": {
+              "time": 6.0576923076923075,
+              "m": 430.5769230769231,
+              "r": 166.34615384615384
+            },
+            "stop": null,
+            "confirmed": {
+              "time": 3.3653846153846154,
+              "m": 403.65384615384613,
+              "r": 150.19230769230768,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 151
+              },
+              "confirmedAt": 4.038461538461538
+            },
+            "metrics": {
+              "minBody": 0.1771690076118988,
+              "minWheel": 0.8079619596207808,
+              "maxGrade": 0.048352739398805064,
+              "maxPlane": 7.093082853515398E-05,
+              "maxCurvature": 0.0021532922462725334
+            },
+            "qualifier": "already ahead; never overtake; camera/terrain/owner native needed; dynamic catch-up remains future gate"
+          }
+        ]
+      },
+      {
+        "candidate": {
+          "edge": "herriot-buttertubs-south",
+          "dir": 1,
+          "lane": -1.3005000000000002,
+          "initialGap": 200,
+          "r0": 330,
+          "m0": 530,
+          "first": {
+            "time": 5,
+            "r": 360,
+            "m": 580,
+            "a": 60.204677449450536,
+            "kind": "bend"
+          },
+          "last": {
+            "time": 7.5,
+            "r": 375,
+            "m": 605,
+            "a": 118.99972966140646,
+            "kind": "bend"
+          },
+          "minAfter": 60.204677449450536,
+          "initialAngle": 12.88170414889806
+        },
+        "reports": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "reason": "initial car not visibly established in source"
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "reason": "initial car not visibly established in source"
+          }
+        ]
+      },
+      {
+        "candidate": {
+          "edge": "herriot-fleet-moss-road",
+          "dir": 1,
+          "lane": -1.0005,
+          "initialGap": 200,
+          "r0": 1290,
+          "m0": 1490,
+          "first": {
+            "time": 5.5,
+            "r": 1323,
+            "m": 1545,
+            "a": 55.09865829214049,
+            "kind": "bend"
+          },
+          "last": {
+            "time": 8,
+            "r": 1338,
+            "m": 1570,
+            "a": 61.06955105879945,
+            "kind": "bend"
+          },
+          "minAfter": 55.09865829214049,
+          "initialAngle": 34.81242301593031
+        },
+        "reports": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "reason": "initial car not visibly established in source"
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "reason": "source ahead horizon candidate",
+            "last": {
+              "time": 5.85,
+              "m": 1548.5,
+              "r": 1325.1
+            },
+            "stop": null,
+            "confirmed": {
+              "time": 3.15,
+              "m": 1521.5,
+              "r": 1308.9,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 86
+              },
+              "confirmedAt": 3.825
+            },
+            "metrics": {
+              "minBody": 0.1749006998587852,
+              "minWheel": 0.8065176718245091,
+              "maxGrade": 0.03113178173296681,
+              "maxPlane": 5.582885457044995E-05,
+              "maxCurvature": 0.003485011711474355
+            },
+            "qualifier": "already ahead; never overtake; camera/terrain/owner native needed; dynamic catch-up remains future gate"
+          }
+        ]
+      },
+      {
+        "candidate": {
+          "edge": "herriot-fleet-moss-road",
+          "dir": 1,
+          "lane": -1.0005,
+          "initialGap": 240,
+          "r0": 530,
+          "m0": 770,
+          "first": {
+            "time": 6.5,
+            "r": 569,
+            "m": 835,
+            "a": 56.072097620475205,
+            "kind": "bend"
+          },
+          "last": {
+            "time": 9,
+            "r": 584,
+            "m": 860,
+            "a": 63.965054256301364,
+            "kind": "bend"
+          },
+          "minAfter": 56.072097620475205,
+          "initialAngle": 33.17226534990803
+        },
+        "reports": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "reason": "source ahead horizon candidate",
+            "last": {
+              "time": 7.8475336322869955,
+              "m": 848.4753363228699,
+              "r": 577.0852017937219
+            },
+            "stop": null,
+            "confirmed": {
+              "time": 5.15695067264574,
+              "m": 821.5695067264573,
+              "r": 560.9417040358744,
+              "witness": {
+                "kind": "full envelope outside predicted camera",
+                "headingMin": 50.71283099399569,
+                "headingMax": 52.198703496596394
+              },
+              "confirmedAt": 5.829596412556054
+            },
+            "metrics": {
+              "minBody": 0.1579374300934866,
+              "minWheel": 0.8025948206929929,
+              "maxGrade": 0.05417959527194621,
+              "maxPlane": 8.920267929113379E-05,
+              "maxCurvature": 0.004149543060096296
+            },
+            "qualifier": "already ahead; never overtake; camera/terrain/owner native needed; dynamic catch-up remains future gate"
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "reason": "source ahead horizon candidate",
+            "last": {
+              "time": 7.8475336322869955,
+              "m": 848.4753363228699,
+              "r": 577.0852017937219
+            },
+            "stop": null,
+            "confirmed": {
+              "time": 5.15695067264574,
+              "m": 821.5695067264573,
+              "r": 560.9417040358744,
+              "witness": {
+                "kind": "full envelope outside predicted camera",
+                "headingMin": 50.71283099399569,
+                "headingMax": 52.198703496596394
+              },
+              "confirmedAt": 5.829596412556054
+            },
+            "metrics": {
+              "minBody": 0.1579374300934866,
+              "minWheel": 0.8025948206929929,
+              "maxGrade": 0.05417959527194621,
+              "maxPlane": 8.920267929113379E-05,
+              "maxCurvature": 0.004149543060096296
+            },
+            "qualifier": "already ahead; never overtake; camera/terrain/owner native needed; dynamic catch-up remains future gate"
+          }
+        ]
+      },
+      {
+        "candidate": {
+          "edge": "herriot-buttertubs-south",
+          "dir": -1,
+          "lane": -1.3005000000000002,
+          "initialGap": 200,
+          "r0": 1450,
+          "m0": 1250,
+          "first": {
+            "time": 6.5,
+            "r": 1411,
+            "m": 1185,
+            "a": 56.71486994547325,
+            "kind": "bend"
+          },
+          "last": {
+            "time": 9,
+            "r": 1396,
+            "m": 1160,
+            "a": 65.74424295796513,
+            "kind": "bend"
+          },
+          "minAfter": 56.71486994547325,
+          "initialAngle": 10.549028804609337
+        },
+        "reports": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "reason": "initial car not visibly established in source"
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "reason": "initial car not visibly established in source"
+          }
+        ]
+      }
+    ],
+    "qualification": "actual authored road candidates, already ahead different experience, never true overtake"
+  },
+  "entry": {
+    "reports": [
+      {
+        "candidate": {
+          "edge": "herriot-buttertubs-north",
+          "dir": 1,
+          "lane": -1.2005,
+          "r0": 130,
+          "m0": 370,
+          "end": 6.0576923076923075
+        },
+        "phases": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "checked": 9,
+            "unsafe": {
+              "time": -2.5,
+              "m": 345,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07150266163666097
+            },
+            "reason": "HOLD no actual source hidden entry before visible witness"
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "checked": 9,
+            "unsafe": {
+              "time": -2.5,
+              "m": 345,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07150266163666097
+            },
+            "reason": "HOLD no actual source hidden entry before visible witness"
+          }
+        ]
+      },
+      {
+        "candidate": {
+          "edge": "herriot-fleet-moss-road",
+          "dir": 1,
+          "lane": -1.0005,
+          "r0": 530,
+          "m0": 770,
+          "end": 7.8475336322869955
+        },
+        "phases": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "checked": 29,
+            "unsafe": {
+              "time": -7.5,
+              "m": 695,
+              "ok": false,
+              "reason": "padded body edge",
+              "margin": 0.08828215533064965
+            },
+            "reason": "HOLD no actual source hidden entry before visible witness"
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "checked": 29,
+            "unsafe": {
+              "time": -7.5,
+              "m": 695,
+              "ok": false,
+              "reason": "padded body edge",
+              "margin": 0.08828215533064965
+            },
+            "reason": "HOLD no actual source hidden entry before visible witness"
+          }
+        ]
+      }
+    ],
+    "qualification": "source only; actual rendered camera/start/lifecycle and catch-up verification still required"
+  }
+}
