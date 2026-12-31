@@ -210,8 +210,8 @@ try{
  };
  await send('Runtime.enable');await send('Page.enable');await send('Network.enable');await send('Inspector.enable');
  await send('Network.setBypassServiceWorker',{bypass:true});
- await send('Page.addScriptToEvaluateOnNewDocument',{source:`try{sessionStorage.setItem('icsa-test-trainer','1');const k='vride-settings-v1',s=JSON.parse(localStorage.getItem(k)||'{}');s.graphicsDetail=${detail};${rare?'s.lanePosition="left";s.pacersEnabled=false;':''}localStorage.setItem(k,JSON.stringify(s));}catch{};${rare?'document.addEventListener("DOMContentLoaded",()=>{if(!document.getElementById("vr-share")){const e=document.createElement("input");e.id="vr-share";e.type="checkbox";e.hidden=true;document.body.append(e);}});':''}`});
- await send('Emulation.setDeviceMetricsOverride',{width:rareNear?1360:1100,height:rareNear?900:700,deviceScaleFactor:1,mobile:false});
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:`try{sessionStorage.setItem('icsa-test-trainer','1');const k='vride-settings-v1',s=JSON.parse(localStorage.getItem(k)||'{}');s.graphicsDetail=${detail};${(rare||collie)?'s.lanePosition="left";s.pacersEnabled=false;':''}localStorage.setItem(k,JSON.stringify(s));}catch{};${(rare||collie)?'document.addEventListener("DOMContentLoaded",()=>{if(!document.getElementById("vr-share")){const e=document.createElement("input");e.id="vr-share";e.type="checkbox";e.hidden=true;document.body.append(e);}});':''}`});
+ await send('Emulation.setDeviceMetricsOverride',{width:(rareNear||collie)?1360:1100,height:(rareNear||collie)?900:700,deviceScaleFactor:1,mobile:false});
  // Open the ordinary route library and start preparation through its action.
  if(process.env.HERRIOT_SKIP_CHOOSER!=='1'){
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?testTrainer=1'});
