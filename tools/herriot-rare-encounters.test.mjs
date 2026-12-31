@@ -28,12 +28,27 @@ test('moving-car roadability uses four measured wheel contacts and separate 7% c
   assert.ok(measured);
   assert.equal(measured.contacts.length,4);
   assert.ok(Math.abs(measured.longitudinalGrade-.0567)<1e-10);
+  assert.ok(Math.abs(measured.normal.z+.0567)<1e-10);
+  assert.ok(Math.abs(measured.normal.x)<1e-10);
   assert.ok(measureHerriotVehicleContacts(contactEnv(.069),vehicle,staticSpec));
   assert.equal(measureHerriotVehicleContacts(contactEnv(.071),vehicle,staticSpec),null);
   assert.equal(measureHerriotVehicleContacts(contactEnv(.0567,.05),vehicle,staticSpec),null,
     'combined pitch and roll above 7% must fail');
   assert.equal(measureHerriotVehicleContacts({...contactEnv(.0567),surfaceAt:()=>null},vehicle,staticSpec),null,
     'missing wheel contact must fail closed');
+});
+
+test('visible vehicle exit suppresses the event; no second-lap re-entry',()=>{
+  const event={eventId:'source:pass',kind:'pass',trigger:10,anchor:10,pathLength:100,
+    spec:{bodyWidth:1.479},points:[{x:0,y:0,z:0,yaw:0,station:0,distance:0,lateral:-1.75},{x:0,y:0,z:100,yaw:0,station:100,distance:100,lateral:1.75}]};
+  const playback=createHerriotEncounterPlayback({routeId:'herriot-swaledale',length:200,events:[event]},
+    {visibleAt:(_p,c)=>c.predict===true});
+  const base={session,rideId:'ride-3',routeId:'herriot-swaledale',progress:10,speedMps:5,
+    riderOffset:-1.75,deltaSeconds:.1,passClear:()=>true};
+  assert.equal(playback.tick(base),null);
+  assert.equal(playback.status().lastSuppression,'visible-exit');
+  assert.equal(playback.tick({...base,progress:210}),null);
+  assert.deepEqual(playback.status().spent,['source:pass']);
 });
 
 test('pause and mode changes cancel an active actor until explicit reset',()=>{
