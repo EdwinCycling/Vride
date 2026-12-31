@@ -16498,6 +16498,9 @@ const herriotRareQA=testTrainerEnabled&&localTestParams?.get('qaHerriotRare')===
 const herriotRareSurvey=herriotRareQA&&localTestParams?.get('qaHerriotRareSurvey')==='1';
 const herriotRareStage=herriotRareQA&&localTestParams?.get('qaHerriotRareStage')==='1';
 const herriotRareNear=herriotRareStage&&localTestParams?.get('qaHerriotRareNear')==='1';
+// Normal-lifecycle candidate remains isolated local QA, without the idle
+// checkpoint. No production ride can opt into this by accident.
+const herriotRareNormal=herriotRareStage&&localTestParams?.get('qaHerriotRareNormal')==='1';
 let herriotRareRuntime=null,herriotRareLoading=null,herriotRareRouteKey=null;
 function updateHerriotRare(dt,rider,paused){
   if(!herriotRareQA)return;
@@ -16599,7 +16602,8 @@ function updateHerriotRare(dt,rider,paused){
         getWall:id=>placementRuntime?.mountedHerriotWall(id),warmWall:(id,detail)=>placementRuntime?.prewarmHerriotWall(id,detail),releaseWarmWall:id=>placementRuntime?.releaseHerriotPrewarm(id),
         getWallSource:manifest=>herriotFieldSites(worldRouteSamples.filter(p=>p.segmentId==='herriot-dales-road'),manifest).find(p=>p.segment==='herriot-dales-road'&&p.anchor==='dales-verge-stone'),
         getManifest:()=>fetch('./assets/landscape-objects/herriot/manifest.json').then(r=>{if(!r.ok)throw Error('Herriot manifest');return r.json();})});
-      window.vrideHerriotRareQA={audit:()=>herriotRareRuntime?.audit(),inspect:()=>herriotRareRuntime?.inspect(),checkpoint:target=>herriotRareRuntime?.idleCheckpoint(target)===true};
+      window.vrideHerriotRareQA={audit:()=>herriotRareRuntime?.audit(),inspect:()=>herriotRareRuntime?.inspect(),
+        ...(herriotRareNormal?{}:{checkpoint:target=>herriotRareRuntime?.idleCheckpoint(target)===true})};
     }).catch(e=>console.warn('Herriot encounter unavailable',e)).finally(()=>{herriotRareLoading=null;});
   }
   herriotRareRuntime?.update({session,rideId:active.id,routeId:route.id,progress:st.s,speedMps:st.v,riderOffset:rider.lane,

@@ -65,6 +65,29 @@ local QA-only idle checkpoint, and therefore is not the full uninterrupted
 ride still require explicit acceptance. The .16 release is not part of
 this recorded .15 witness and must be checked separately.
 
+## Standard normal-lifecycle QA on .16 (still no production gate)
+
+The .16 branch adds an explicitly isolated normal-lifecycle test mode. It
+does not expose the idle checkpoint, does not seek or freeze the route, and
+uses the same ordinary actual 24 km/h trainer motion from the selected
+reverse route start. Hardware D85 and the 35 m lead are required. The normal
+smoke first requires a genuinely hidden mounted bird by 50 m, observes at
+least 30 m of ordinary additional riding with the same hidden model/wall
+identities and no visible event, then uses the actual pause UI and verifies
+cleanup. This is a startup/lifecycle smoke, not a flight witness.
+
+Run only in an authorized test environment with:
+
+`HERRIOT_RARE_STAGE=1 HERRIOT_RARE_NEAR=1 HERRIOT_RARE_NORMAL=1 HERRIOT_NATIVE_GPU=1 HERRIOT_DETAIL=85 HERRIOT_DIRECTION=reverse HERRIOT_SKIP_CHOOSER=1 node tools/herriot-native-check.mjs`
+
+An optional `HERRIOT_RARE_NORMAL_FULL=1` runs the whole actual route from
+start to the natural event exit without a checkpoint; this is around 56
+simulation minutes at 24 km/h and may take 70+ wall minutes on this hardware.
+It is not a short test, and must not be silently accelerated or started
+without an available GPU slot. Until it and visible pause/graphics lifecycle
+checks pass, the normal production activation remains disabled. No normal
+user route is modified in this branch.
+
 ## Entire physical-route source audit
 
 At 10 m stations along the `.14` 22,470.676 m reverse source, the Dales wall
