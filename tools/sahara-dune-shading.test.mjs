@@ -11,6 +11,6 @@ test('shader preserves base material and geometry, applies sand mask, local shad
 test('natural ripple shares a discontinuous directional field for colour and real dune normals, preserving old uniform A/B branch',()=>{
  const old='float desert = smoothstep(5200.,5550.,-vTerrainWorld.x)*smoothstep(2050.,2300.,vTerrainWorld.z);\n sand *= 1.+(.111*sin(phase)+.036*sin(2.*phase-.56))*nearGrain;\nfoo *= mix(1., vShade, uSunAmt);\n#include <color_fragment>\n#include <normal_fragment_maps>';
  const shader={uniforms:{},fragmentShader:old};patchSaharaDuneShading(shader,THREE,points);
- assert.equal(shader.uniforms.uVrideNaturalRipple.value,1);assert.match(shader.fragmentShader,/vrideNaturalRipple\(sandP\).x\*vrideNaturalRipple\(sandP\).y/);assert.match(shader.fragmentShader,/\.0032\*vrideNaturalRipple\(dp\).x/);assert.match(shader.fragmentShader,/mix\(detail,vrideNaturalRipple\(dp\).y,uVrideNaturalRipple\)/);
+ assert.equal(shader.uniforms.uVrideNaturalRipple.value,1);assert.match(shader.fragmentShader,/vrideSaharaRippleColor\(sandP\)/);assert.match(shader.fragmentShader,/\.0032\*selectedSaharaRipple.x/);assert.match(shader.fragmentShader,/mix\(detail,selectedSaharaRipple.y,uVrideNaturalRipple\)/);assert.equal(shader.uniforms.uVrideSaharaVariety.value,1);assert.match(shader.fragmentShader,/return vrideNaturalRipple\(p\)/);assert.match(shader.fragmentShader,/return vrideSandWindRipple\(p\)/);
  assert.match(shader.fragmentShader,/float shape=.*\*envelope;/);assert.match(shader.fragmentShader,/float phase=u\*21\.2/);
 });

@@ -1,3 +1,4 @@
+import {SAND_WIND_RIPPLE_GLSL} from './landscape-objects/sand-wind-material.mjs?v=1';
 // The unpaved Sahara route starts on the coastal biome boundary. Give only its
 // short sand approaches an explicit, continuous footprint, based on the actual
 // native route geometry. No mesh, road profile, contact or trainer changes.
@@ -16,9 +17,12 @@ export function saharaEntrySegments(samples){
 export function patchSaharaDuneShading(shader,THREE,samples){
  const segments=saharaEntrySegments(samples);if(!segments.length)return;
  shader.uniforms.uVrideNaturalRipple={value:1};
+ shader.uniforms.uVrideSaharaVariety={value:1};
  shader.uniforms.uVrideSaharaEntry={value:segments.map(p=>new THREE.Vector4(...p))};
  const decl=`uniform vec4 uVrideSaharaEntry[${segments.length}];
 uniform float uVrideNaturalRipple;
+uniform float uVrideSaharaVariety;
+${SAND_WIND_RIPPLE_GLSL}
 // Fine, irregularly bending crests fade into occasional wind-smoothed patches.
 // A single field drives both the sand colour and its relief normal.
 vec2 vrideNaturalRipple(vec2 p){
@@ -30,6 +34,11 @@ vec2 vrideNaturalRipple(vec2 p){
  float shape=(sin(phase)+.23*sin(2.*phase-.56))*envelope;
  return vec2(shape,detail);
 }
+vec2 vrideSelectedSaharaRipple(vec2 p){
+ if(uVrideSaharaVariety>.5)return vrideSandWindRipple(p);
+ return vrideNaturalRipple(p);
+}
+float vrideSaharaRippleColor(vec2 p){vec2 r=vrideSelectedSaharaRipple(p);return r.x*r.y;}
 float vrideSaharaFootprint(vec2 p){
  if(p.x>-5100.||p.y<1950.)return 0.;
  float d2=1.e10;
@@ -49,7 +58,11 @@ float vrideSaharaFootprint(vec2 p){
  // these far western dunes, baking multiplies the live shadow map a second time.
  // Fade only this second attenuation in the nearby sand region; retain baked
  // long-range dune silhouettes, direct shadows and all non-sand lighting.
- color=color.replace(old,dune).replace('(.111*sin(phase)+.036*sin(2.*phase-.56))*nearGrain','mix((.111*sin(phase)+.036*sin(2.*phase-.56))*nearGrain,.062*vrideNaturalRipple(sandP).x*vrideNaturalRipple(sandP).y,uVrideNaturalRipple)').replace('mix(1., vShade, uSunAmt)','mix(1., mix(vShade,1.,desert*(1.-smoothstep(70.,165.,vTerrainDist))), uSunAmt)');
+ color=color.replace(old,dune).replace('(.111*sin(phase)+.036*sin(2.*phase-.56))*nearGrain','mix((.111*sin(phase)+.036*sin(2.*phase-.56))*nearGrain,.062*vrideSaharaRippleColor(sandP),uVrideNaturalRipple)').replace('mix(1., vShade, uSunAmt)','mix(1., mix(vShade,1.,desert*(1.-smoothstep(70.,165.,vTerrainDist))), uSunAmt)');
+ // Apply only within the existing desert mask and shared sand texture.
+ // Keep this separate from the ripple field, preserving the old A/B branch.
+ color=color.replace('gc=mix(gc,sand,desert);',`if(uVrideSaharaVariety>.5) sand*=mix(vec3(.94,.92,.89),vec3(1.05,1.06,1.06),vrideSandSedimentTone(sandP));
+      gc=mix(gc,sand,desert);`);
  color=color.replace('#include <normal_fragment_maps>',`vec3 duneMacroNormal=normal;
 #include <normal_fragment_maps>
 if(desert>.001){
@@ -58,10 +71,11 @@ if(desert>.001){
  normal=normalize(mix(normal,duneMacroNormal,desert*.94));
  vec2 dp=vTerrainWorld.xz;float ph=dot(dp,vec2(.81,.59))*11.9+1.5*sin(dot(dp,vec2(-.37,.91))*.68)+.58*sin(dp.y*1.35);
  float detail=1.-smoothstep(.26,2.4,fwidth(ph));
- float ripple=mix(.007*sin(ph)+.0018*sin(2.*ph-.56),.0032*vrideNaturalRipple(dp).x,uVrideNaturalRipple);
+ vec2 selectedSaharaRipple=vrideSelectedSaharaRipple(dp);
+ float ripple=mix(.007*sin(ph)+.0018*sin(2.*ph-.56),.0032*selectedSaharaRipple.x,uVrideNaturalRipple);
  vec3 q0=dFdx(vViewPosition),q1=dFdy(vViewPosition),r1=cross(q1,duneMacroNormal),r2=cross(duneMacroNormal,q0);
  float det=dot(q0,r1);
- if(abs(det)>1.e-6){vec3 g=sign(det)*(dFdx(ripple)*r1+dFdy(ripple)*r2);normal=normalize(abs(det)*normal-g*(desert*mix(detail,vrideNaturalRipple(dp).y,uVrideNaturalRipple)));}
+ if(abs(det)>1.e-6){vec3 g=sign(det)*(dFdx(ripple)*r1+dFdy(ripple)*r2);normal=normalize(abs(det)*normal-g*(desert*mix(detail,selectedSaharaRipple.y,uVrideNaturalRipple)));}
 }
 `);
  // The shared terrain vertex tint is green at the biome boundary. Keep the
