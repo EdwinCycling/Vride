@@ -43,3 +43,13 @@ test('actual unchanged scene probe rejects an intersecting legacy instance, sour
  const fixed=create(true);assert.equal(fixed.items.length,2,JSON.stringify(fixed.decisions));assert.ok(fixed.decisions.every(d=>d.ok));
  const fixture=create(true,true);assert.equal(fixture.items.length,0);assert.ok(fixture.decisions.every(d=>d.reason==='existing object or path'));
 });
+
+test('native reverse obstruction witnesses are excluded from fixed owners, including streamed stones',()=>{
+ const observedGrocer=[-15544.57994741363,308.5836620247963,-14850.832516900857,1.7];
+ const observedWest=[-15022.019936170636,222.6940714154,-13233.10186863512,.8];
+ assert.ok(legacyHerriotPlantBlocked(observedGrocer,1.7,HERRIOT_PADS));
+ assert.ok(legacyHerriotPlantBlocked(observedWest,.8,HERRIOT_PADS));
+ const ride=fs.readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+ const marker=ride.slice(ride.indexOf('/* ---------- streamed roadside reflectors ---------- */'),ride.indexOf('/* ---------- 19th-century touches'));
+ assert.match(marker,/legacyHerriotPlantBlocked\(\[sx,sy,sz\],size,activeHerriotPads\)/);
+});

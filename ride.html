@@ -7711,6 +7711,7 @@ if (WORLD_ROUTE) {
         const nearby=nearRoad(sx,sz),sy=meshH(sx,sz);
         if (nearby && nearby.d>5 && Math.abs(sy-road.y)<2) {
           const size=.32+Math.abs(Math.sin(station*12.31))*.48, snow=worldAltitudeScenery(sy).snow;
+          if(legacyHerriotPlantBlocked([sx,sy,sz],size,activeHerriotPads))continue;
           position.set(sx,sy+size*.22,sz);orientation.setFromAxisAngle(axis,station*1.7);scale.set(size,size*.5,size*.75);
           stones.setMatrixAt(stoneCount,matrix.compose(position,orientation,scale));
           stones.setColorAt(stoneCount,stoneColor.setRGB(.72+snow*.22,.71+snow*.23,.66+snow*.28));stoneCount++;scale.set(1,1,1);
