@@ -258,9 +258,12 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
  form.insertAdjacentHTML('beforeend','<input type="hidden" name="trialCategory" value="">');
  const version=document.createElement('span');version.className='rl-version';version.dataset.vrideVersion='';version.textContent=window.VRIDE_VERSION?'v'+window.VRIDE_VERSION:'';el('.rl-top > div').append(version);
  const more=document.createElement('button');more.type='button';more.className='rl-minor rl-more';more.hidden=true;results.after(more);
- const loadNotice=document.createElement('div');loadNotice.className='rl-load-notice';loadNotice.setAttribute('role','status');loadNotice.hidden=true;results.before(loadNotice);
- const PAGE_SIZE=24;
- let routes=[],selectable=[],visible=PAGE_SIZE,searchTimer=null,loadSequence=0,current=null,chosen=null,climb=null,prevTop=0,previousCard=null,rideSetup={},quickSetup={},quickOpen=false,previewAbort=null,previewDispose=null;
+ const loadNotice=document.createElement('div');loadNotice.className='rl-load-notice';loadNotice.hidden=true;
+ loadNotice.innerHTML='<span class="rl-load-spinner" aria-hidden="true"></span><div class="rl-load-content"><span class="rl-load-label" role="status" aria-live="polite"></span><div class="rl-load-track" role="progressbar" aria-label="Routelijst laden" hidden><span></span></div></div><span class="rl-load-count" aria-hidden="true"></span><span class="rl-load-action"></span>';
+ el('.rl-top').after(loadNotice);
+ const loadLabel=loadNotice.querySelector('.rl-load-label'),loadTrack=loadNotice.querySelector('.rl-load-track'),loadCount=loadNotice.querySelector('.rl-load-count'),loadAction=loadNotice.querySelector('.rl-load-action');
+ const PAGE_SIZE=12;
+ let routes=[],selectable=[],visible=PAGE_SIZE,searchTimer=null,loadSequence=0,loadingCatalogue=false,current=null,chosen=null,climb=null,prevTop=0,previousCard=null,rideSetup={},quickSetup={},quickOpen=false,previewAbort=null,previewDispose=null;
 
  function closePreview(){previewAbort?.abort();previewAbort=null;try{previewDispose?.();}finally{previewDispose=null;}const host=detail.querySelector('[data-rl-preview-host]');if(host){host.replaceChildren();host.hidden=true;host.setAttribute('aria-busy','false');}}
  dialog.addEventListener('close',closePreview);
@@ -282,7 +285,7 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
   collectionDeck.innerHTML=groups.map(group=>'<button type="button" class="rl-collection" data-rl-collection="'+group.id+'" aria-pressed="'+(f.collection===group.id)+'"'+(group.count===0&&f.collection!==group.id?' aria-disabled="true"':'')+'>'+collectionArtwork(group)+'<strong>'+escape(group.name)+'</strong><span>'+group.count+' '+(group.count===1?'route':'routes')+(group.startableCount<group.count?' · '+group.startableCount+' startbaar':'')+'</span></button>').join('');
   if(activeCollection)collectionDeck.querySelector('[data-rl-collection="'+activeCollection+'"]')?.focus({preventScroll:true});
 
-  el('.rl-count').textContent=rows.length+' '+(trialMode?(rows.length===1?'tijdrit':'tijdritten'):(rows.length===1?'route':'routes'));
+  el('.rl-count').textContent=rows.length+' '+(trialMode?(rows.length===1?'tijdrit':'tijdritten'):(rows.length===1?'route':'routes'))+(loadingCatalogue?' beschikbaar':'');
   el('.rl-results-head h3').textContent=trialMode?'Kies een tijdrit':'Ontdek de routes';
   chipbox.innerHTML=Object.entries(f).filter(([,v])=>v!=='').map(([key,v])=>'<button type="button" data-rl-clear="'+key+'" class="rl-chip" aria-label="'+escape(fields[key]+' wissen')+'">'+escape(fields[key]+': '+(maps[key]?.[v]??v))+' ×</button>').join('');
   const card=r=>{const bodyCache=trialMode?trialCardBodyCache:cardBodyCache,beta=betaCardLabels(r),record=trialMode?timeTrialRecordFor(r,records):null;if(!bodyCache.has(r))bodyCache.set(r,'<span class="rl-tile-art" data-terrain="'+escape(r.terrain)+'">'+cardArt(r)+etaRibbon(r)+'</span><span class="rl-card-body"><small>'+escape(r.region||'Rit')+' · '+escape(beta?.kind??catalogueLabels[catalogueKindOf(r)]??readable('type',r.type))+(r.availability==='beta-preview'?' · Beta':r.availability==='map-only'?' · Kaart-only':r.availability==='partial'?' · Deelrit':r.availability==='rideable'?' · Berijdbaar':'')+'</small><strong>'+escape(r.name)+'</strong>'+(isSwiftRoute(r.id)?'<span class="rl-time-badge">Pelotonrit</span>':'')+(isTimeTrialRoute(r)?'<span class="rl-time-badge">'+(r.type==='time-trial'||trialMode?'Tijdrit':'Tijdrit mogelijk')+'</span>':'')+routeFlagMarkup(r)+'<span>'+metrics(r).slice(0,2).map(x=>escape(x[1])).join('  ·  ')+'</span>'+landscapeMarkup(r)+(beta?'<span class="rl-beta-card-badge">'+escape(beta.availability)+'</span>':'')+'</span>');return '<button type="button" class="rl-card" data-rl-route="'+escape(r.id)+'" data-rl-distance="'+(Number.isFinite(r.distanceMeters)?r.distanceMeters:'')+'" title="'+escape(routeEditorial(r,window.ICSA_I18N?.language))+'"'+(chosen===r.id?' aria-current="true"':'')+'>'+bodyCache.get(r)+(record?'<span class="rl-card-record">Persoonlijk record · '+formatTimeTrialTime(record.timeSeconds)+'</span>':'')+'</button>';};
@@ -295,7 +298,7 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
   let remaining=visible;
   const betaGroups=allGroups.map(g=>{const shown=g.rows.slice(0,Math.max(0,remaining));remaining-=shown.length;return {...g,rows:shown};}).filter(g=>g.rows.length);
 
-  results.innerHTML=rows.length?betaGroups.map(g=>'<h4 class="rl-group-heading">'+escape(g.label)+'</h4>'+g.rows.map(card).join('')).join(''):'<p class="rl-empty">Geen routes met deze filters. Probeer een ruimer bereik of wis je filters.</p>';
+  results.innerHTML=rows.length?betaGroups.map(g=>'<h4 class="rl-group-heading">'+escape(g.label)+'</h4>'+g.rows.map(card).join('')).join(''):loadingCatalogue?'<p class="rl-empty">Nog geen passende routes gevonden. De bibliotheek wordt verder geladen.</p>':'<p class="rl-empty">Geen routes met deze filters. Probeer een ruimer bereik of wis je filters.</p>';
   more.hidden=rows.length<=visible;more.textContent='Toon meer routes ('+Math.min(visible,rows.length)+' van '+rows.length+')';
  }
  function showDetail(id,{focus=true,restore=null}={}){
@@ -328,24 +331,48 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
  }
  function showResults(){closePreview();current=null;climb=null;deck.hidden=false;detail.hidden=true;el('.rl-top p').textContent='INDOOR RIDE · STAP 1 VAN 3';render({keepPage:true});browse.scrollTop=prevTop;[...results.querySelectorAll('button')].find(x=>x.dataset.rlRoute===previousCard)?.focus({preventScroll:true});}
  function setRoutes(items){routes=Array.isArray(items)?items:[];selectable=routes.filter(isRideSelectionOption);if(current&&routes.some(r=>r.id===current.id))showDetail(current.id,{focus:false});else render();}
- function updateCatalogue(items){
-  routes=Array.isArray(items)?items:[];selectable=routes.filter(isRideSelectionOption);
-  if(!current)render({keepPage:true});
+ function updateCatalogue(items,{partial=false}={}){
+  const incoming=Array.isArray(items)?items:[];
+  if(partial){
+   const byId=new Map(incoming.map(route=>[route.id,route]));
+   routes=[...routes.map(route=>{const next=byId.get(route.id)??route;byId.delete(route.id);return next;}),...byId.values()];
+  }else routes=incoming;
+  selectable=routes.filter(isRideSelectionOption);
+  if(!current){
+   const focused=results.contains(document.activeElement)?document.activeElement?.dataset.rlRoute:null,top=browse.scrollTop;
+   render({keepPage:true});
+   if(focused)results.querySelectorAll('[data-rl-route]').forEach(card=>{if(card.dataset.rlRoute===focused)card.focus({preventScroll:true});});
+   browse.scrollTop=top;
+  }
  }
- function showLoadNotice(message,retry){
-  loadNotice.replaceChildren();loadNotice.hidden=!message;
-  if(!message)return;
-  loadNotice.append(document.createTextNode(message));
-  if(retry){const button=document.createElement('button');button.type='button';button.className='rl-minor';button.textContent='Opnieuw proberen';button.addEventListener('click',retry,{once:true});loadNotice.append(button);}
+ function showLoadNotice(status,retry){
+  loadingCatalogue=!!status&&status.phase!=='error';
+  loadNotice.hidden=!status;
+  if(!status){loadAction.replaceChildren();return;}
+  const labels={preparing:'Routebibliotheek voorbereiden…',world:'Wereldroutes en tijdritten laden…',extras:'Aanvullende routes laden…',finishing:'Rijtijden en routegegevens voorbereiden…',error:'Een deel van de routes kon niet worden geladen.'};
+  const label=status.phase==='error'&&!selectable.length?'De routebibliotheek kon niet worden geladen.':labels[status.phase]??labels.preparing;
+  if(loadLabel.textContent!==label)loadLabel.textContent=label;
+  loadNotice.dataset.state=status.phase==='error'?'error':'loading';
+  const measured=Number.isFinite(status.loaded)&&Number.isFinite(status.total)&&status.total>0;
+  loadTrack.hidden=!measured;
+  loadCount.textContent=measured?status.loaded+' / '+status.total:'';
+  if(measured){
+   const value=Math.min(status.total,Math.max(0,status.loaded));
+   loadTrack.setAttribute('aria-valuemin','0');loadTrack.setAttribute('aria-valuemax',String(status.total));loadTrack.setAttribute('aria-valuenow',String(value));
+   loadTrack.querySelector('span').style.width=(100*value/status.total)+'%';
+  }else{loadTrack.removeAttribute('aria-valuenow');loadTrack.removeAttribute('aria-valuemax');}
+  loadAction.replaceChildren();
+  if(retry){const button=document.createElement('button');button.type='button';button.className='rl-minor';button.textContent='Opnieuw proberen';button.addEventListener('click',retry,{once:true});loadAction.append(button);}
  }
+ dialog.addEventListener('close',()=>showLoadNotice(null));
  async function open(preferred=null,{restore=null,view=null}={}) {
   closePreview();chosen=preferred||chosen; current=null; climb=null; deck.hidden=false; detail.hidden=true;el('.rl-top p').textContent='INDOOR RIDE · STAP 1 VAN 3';
   if(view){form.reset();form.elements.view.value=view;el('[data-rl-sort]').value='';}
   if(!dialog.open)dialog.showModal();
   browse.scrollTop=0;
   const sequence=++loadSequence;
-  showLoadNotice('');
-  if(!selectable.length){results.innerHTML='<p class="rl-empty" role="status">Routes worden geladen…</p>';more.hidden=true;}
+  showLoadNotice({phase:'preparing'});
+  if(!selectable.length){results.innerHTML='';more.hidden=true;}
   try {
    // Yield once so the loading state can paint even when animation frames are suspended.
    await new Promise(resolve=>setTimeout(resolve,0));
@@ -353,25 +380,25 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
    updateCatalogue(items);
    if(restore&&routes.some(r=>r.id===preferred&&r.startable!==false))showDetail(preferred,{restore});
    if(getInitialRoutes){
-    showLoadNotice('Aanvullende routes worden geladen…');
+    showLoadNotice({phase:'preparing'});
     const complete=async()=>{
      try{
-      const all=await getRoutes(partial=>{if(sequence===loadSequence&&dialog.open)updateCatalogue(partial);});
+      const all=await getRoutes(partial=>{if(sequence===loadSequence&&dialog.open)updateCatalogue(partial,{partial:true});},status=>{if(sequence===loadSequence&&dialog.open)showLoadNotice(status);});
       if(sequence!==loadSequence||!dialog.open)return;
+      if(isCatalogueIncomplete?.())showLoadNotice({phase:'error'},()=>{showLoadNotice({phase:'preparing'});void complete();});
+      else showLoadNotice(null);
       updateCatalogue(all);
-      if(isCatalogueIncomplete?.())showLoadNotice('Een deel van de routes kon niet worden geladen. ',()=>{showLoadNotice('Aanvullende routes worden geladen…');void complete();});
-      else showLoadNotice('');
       if(restore&&!current&&routes.some(r=>r.id===preferred&&r.startable!==false))showDetail(preferred,{restore});
      }catch{
-      if(sequence===loadSequence&&dialog.open)showLoadNotice('Aanvullende routes konden niet worden geladen. ',()=>{showLoadNotice('Aanvullende routes worden geladen…');void complete();});
+      if(sequence===loadSequence&&dialog.open)showLoadNotice({phase:'error'},()=>{showLoadNotice({phase:'preparing'});void complete();});
      }
     };
     void complete();
-   }
+   }else showLoadNotice(null);
   }catch{
    if(sequence===loadSequence&&dialog.open){
     results.innerHTML='<p class="rl-empty" role="alert">Routedata kon niet worden geladen.</p>';more.hidden=true;
-    showLoadNotice('Controleer je verbinding en probeer opnieuw. ',()=>void open(preferred,{restore,view}));
+    showLoadNotice({phase:'error'},()=>void open(preferred,{restore,view}));
    }
   }
   if(current)return;

@@ -1357,7 +1357,7 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
 </style>
 <link rel="stylesheet" href="/controls.css">
 <link rel="stylesheet" href="/world-atlas.css?v=12">
-<link rel="stylesheet" href="/assets/route-library.css?v=14">
+<link rel="stylesheet" href="/assets/route-library.css?v=15">
 <script type="importmap">
 { "imports": {
   "three": "/assets/vendor/three/0.160.0/build/three.module.js",
@@ -13120,8 +13120,9 @@ let libraryCorePromise=null;
 let libraryLoadPromise=null;
 let libraryLoadAttempt=0;
 let libraryIncomplete=false;
-const libraryProgressListeners=new Set(),libraryModules=new Map(),libraryModuleAttempts=new Map();
+const libraryProgressListeners=new Set(),libraryStatusListeners=new Set(),libraryModules=new Map(),libraryModuleAttempts=new Map();
 let libraryEstimateCache=null;
+let libraryLoadStatus=null,libraryProgressActive=false,libraryPartialPending=null,libraryPartialTimer=null,libraryPartialRunning=false;
 let coastalLibraryMap=null;
 function withLibraryDeadline(promise,ms){
   let timer;
@@ -13137,6 +13138,38 @@ function importLibraryAsset(path){
   libraryModules.set(path,loading);return loading;
 }
 const yieldLibraryTask=()=>new Promise(resolve=>setTimeout(resolve,0));
+function reportLibraryStatus(status){
+ if(!libraryProgressActive)return;
+ libraryLoadStatus=status;
+ for(const listener of libraryStatusListeners)listener(status);
+}
+function queueLibraryPartial(rows){
+ if(!libraryProgressActive||!libraryProgressListeners.size)return;
+ libraryPartialPending={rows,attempt:libraryLoadAttempt};
+ if(!libraryPartialTimer&&!libraryPartialRunning)libraryPartialTimer=setTimeout(()=>void flushLibraryPartial(),100);
+}
+async function flushLibraryPartial(){
+ libraryPartialTimer=null;
+ const pending=libraryPartialPending;libraryPartialPending=null;
+ if(!pending||!libraryProgressActive)return;
+ libraryPartialRunning=true;
+ try{
+  const rows=await estimatedLibraryRows(pending.rows);
+  if(libraryProgressActive&&pending.attempt===libraryLoadAttempt){
+   libraryProgressRows=rows;
+   for(const listener of libraryProgressListeners)listener(rows);
+  }
+ }catch(error){console.warn('Tussentijdse routelijst niet beschikbaar',error);}
+ finally{
+  libraryPartialRunning=false;
+  if(libraryPartialPending&&libraryProgressActive&&!libraryPartialTimer)libraryPartialTimer=setTimeout(()=>void flushLibraryPartial(),100);
+ }
+}
+function stopLibraryProgress(){
+ libraryProgressActive=false;libraryLoadStatus=null;libraryProgressRows=null;libraryPartialPending=null;
+ if(libraryPartialTimer)clearTimeout(libraryPartialTimer);
+ libraryPartialTimer=null;
+}
 let libraryStaticRows=null;
 function getLibraryStaticRows(data){
  if(libraryStaticRows)return libraryStaticRows;
@@ -13146,13 +13179,14 @@ function getLibraryStaticRows(data){
 
  libraryStaticRows={valley,liveRows};return libraryStaticRows;
 }
-async function runLibraryWorker(task){
- if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=16');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA});}
- const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=5');
- try{return task==='world-seed'?{base:await loadPreparedCatalogueSeed(20)}:await loadPreparedCatalogue(task);}catch(error){
+async function runLibraryWorker(task,onBatch){
+ if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=17');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
+ const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=6');
+ try{return task==='world-seed'?{base:await loadPreparedCatalogueSeed(20)}:await loadPreparedCatalogue(task,onBatch);}catch(error){
   console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
-  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=16');
-  return loadCatalogueInWorker(task);
+  onBatch?.({reset:true});
+  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=17');
+  return loadCatalogueInWorker(task,{onBatch});
  }
 }
 function decorateWorldLibraryRow(route,graph,trial=false){
@@ -13173,16 +13207,26 @@ function getLibraryCore(){
   importLibraryAsset('./assets/world-map-graph.js?v=63'),importLibraryAsset('./assets/route-library-data.mjs?v=21'),importLibraryAsset('./assets/world-time-trials.js?v=40')
  ]),25000).then(async ([map,data,trials])=>{
   worldTimeTrialModule ||= trials;
-  const graph=map.WORLD_MAP_GRAPH;
-  const sections=await runLibraryWorker('world');
+  const graph=map.WORLD_MAP_GRAPH,{valley,liveRows}=getLibraryStaticRows(data);
+  const parts={base:new Map(),trials:new Map()},decorated={base:new Map(),trials:new Map()};
+  const ordered=part=>[...part.entries()].sort((a,b)=>a[0]-b[0]).flatMap(([,rows])=>rows);
+  reportLibraryStatus({phase:'world'});
+  const sections=await runLibraryWorker('world',batch=>{
+   if(batch.reset){parts.base.clear();parts.trials.clear();decorated.base.clear();decorated.trials.clear();reportLibraryStatus({phase:'world'});return;}
+   if(!parts[batch.section])return;
+   const rows=batch.rows.map(route=>decorateWorldLibraryRow(route,graph,batch.section==='trials'));
+   parts[batch.section].set(batch.index,rows);
+   for(const row of rows)decorated[batch.section].set(row.id,row);
+   reportLibraryStatus({phase:'world',loaded:batch.loaded,total:batch.total});
+   queueLibraryPartial([valley,...liveRows,...ordered(parts.base),...ordered(parts.trials)]);
+  });
   const base=[],timeTrials=[];
-  for(const [target,rows,trial] of [[base,sections.base??[],false],[timeTrials,sections.trials??[],true]]){
+  for(const [target,rows,section,trial] of [[base,sections.base??[],'base',false],[timeTrials,sections.trials??[],'trials',true]]){
    for(let i=0;i<rows.length;i+=12){
-    target.push(...rows.slice(i,i+12).map(route=>decorateWorldLibraryRow(route,graph,trial)));
+    target.push(...rows.slice(i,i+12).map(route=>decorated[section].get(route.id)??decorateWorldLibraryRow(route,graph,trial)));
     await yieldLibraryTask();
    }
   }
-  const {valley,liveRows}=getLibraryStaticRows(data);
   return {graph,data,rows:[valley,...liveRows,...base,...timeTrials],valley,liveRows,base,timeTrials};
  }).catch(error=>{libraryCorePromise=null;throw error;});
  return libraryCorePromise;
@@ -13201,17 +13245,18 @@ async function getInitialLibraryRoutes(){
  const seed=sourceRows.map(route=>decorateWorldLibraryRow(route,graph));
  return estimatedLibraryRows([valley,...liveRows,...seed]);
 }
-function getLibraryRoutes(onProgress){
+function getLibraryRoutes(onProgress,onStatus){
   if(libraryRows&&!libraryIncomplete)return estimatedLibraryRows(libraryRows);
   if(!libraryLoadPromise){
     const attempt=++libraryLoadAttempt;
+    libraryProgressActive=true;reportLibraryStatus({phase:'preparing'});
     const loading=withLibraryDeadline(yieldLibraryTask().then(()=>loadFullLibraryRoutes(attempt)),90000);
-    libraryLoadPromise=loading.finally(()=>{libraryLoadPromise=null;});
+    libraryLoadPromise=loading.finally(()=>{if(attempt===libraryLoadAttempt){stopLibraryProgress();libraryLoadPromise=null;}});
   }
-  if(typeof onProgress!=='function')return libraryLoadPromise;
-  libraryProgressListeners.add(onProgress);
-  if(libraryProgressRows)onProgress(libraryProgressRows);
-  return libraryLoadPromise.finally(()=>libraryProgressListeners.delete(onProgress));
+  if(typeof onProgress==='function'){libraryProgressListeners.add(onProgress);if(libraryProgressRows)onProgress(libraryProgressRows);}
+  if(typeof onStatus==='function'){libraryStatusListeners.add(onStatus);if(libraryLoadStatus)onStatus(libraryLoadStatus);}
+  if(typeof onProgress!=='function'&&typeof onStatus!=='function')return libraryLoadPromise;
+  return libraryLoadPromise.finally(()=>{libraryProgressListeners.delete(onProgress);libraryStatusListeners.delete(onStatus);});
 }
 async function loadFullLibraryRoutes(attempt){
   const {graph,data,valley,liveRows,base,timeTrials}=await getLibraryCore();
@@ -13222,7 +13267,16 @@ async function loadFullLibraryRoutes(attempt){
     const joined=gardenaGeometry.gardenaJoinedRoad(THREE,gardena.route.road.map(p=>new THREE.Vector3(...p)));
     return data.standaloneLibraryRoute({id:'gardena',name:'Corvara naar Passo Gardena (west)',description:'Via Colfosco en over de Passo Gardena, tot het open eindpunt op de westelijke afdaling. Niet de volledige Sellaronda.',distanceMeters:joined.length,road:gardena.route.road,region:'Dolomieten',source:'Losse bergrit',sampleElevation:s=>gardenaGeometry.gardenaElevationAtStation(joined,s)});
   }).catch(error=>{incomplete=true;console.warn('Gardena-route niet beschikbaar',error);return null;});
-  const extras=runLibraryWorker('extras').catch(error=>{incomplete=true;console.warn('Aanvullende routes niet beschikbaar',error);return {beta:[],simulations:[]};});
+  const extraParts={beta:new Map(),simulations:new Map()};
+  const orderedExtras=part=>[...part.entries()].sort((a,b)=>a[0]-b[0]).flatMap(([,rows])=>rows);
+  reportLibraryStatus({phase:'extras'});
+  const extras=runLibraryWorker('extras',batch=>{
+   if(batch.reset){extraParts.beta.clear();extraParts.simulations.clear();reportLibraryStatus({phase:'extras'});return;}
+   if(!extraParts[batch.section])return;
+   extraParts[batch.section].set(batch.index,batch.rows);
+   reportLibraryStatus({phase:'extras',loaded:batch.loaded,total:batch.total});
+   queueLibraryPartial([...orderedExtras(extraParts.simulations),...orderedExtras(extraParts.beta),valley,...liveRows,...base,...timeTrials]);
+  }).catch(error=>{incomplete=true;console.warn('Aanvullende routes niet beschikbaar',error);return {beta:[],simulations:[]};});
   const betaPromise=withLibraryDeadline(extras.then(result=>result.beta??[]),45000)
     .catch(error=>{incomplete=true;console.warn('Beta-routes niet beschikbaar',error);return [];});
   const french=QA_SECTIONS?await fetch('./assets/route-library-marmotte.json?v=1').then(response=>response.ok?response.json():null).then(bundle=>data.normalizeClimbLibrary(bundle)).catch(()=>[]):[];
@@ -13258,6 +13312,8 @@ async function loadFullLibraryRoutes(attempt){
   const normalize=route=>['valley','leckhampton'].includes(route.id)?{...route,rideOptions:{canSetRoundGoal:true,connectionIds:[]}}:route;
   const open=await gardenaPromise;
   if(attempt!==libraryLoadAttempt)throw Error('Routeverzoek vervangen.');
+  reportLibraryStatus({phase:'finishing'});
+  libraryPartialPending=null;
   libraryIncomplete=incomplete;
   libraryRows=[...simulations,...beta,...completeQA,...qa,...(open?[open]:[]),valley,...liveRows,...base,...timeTrials,...french].map(normalize);
   libraryProgressRows=null;
@@ -13269,10 +13325,15 @@ async function loadFullLibraryRoutes(attempt){
 async function estimatedLibraryRows(rows){
  const rider=rideEtaPowerInputs(settings, DEFAULT_SETTINGS);
  const key=JSON.stringify(rider);
- if(libraryEstimateCache?.rows===rows&&libraryEstimateCache.key===key)return libraryEstimateCache.result;
- const {estimateCatalogueRows}=await import('./assets/catalogue-eta.mjs?v=1');
- const result=await estimateCatalogueRows(rows,rider);
- libraryEstimateCache={rows,key,result};return result;
+ if(libraryEstimateCache?.key!==key)libraryEstimateCache={key,byRoute:new WeakMap()};
+ const cache=libraryEstimateCache.byRoute;
+ const missing=[...new Set(rows.filter(route=>!cache.has(route)))];
+ if(missing.length){
+  const {estimateCatalogueRows}=await import('./assets/catalogue-eta.mjs?v=1');
+  const estimates=await estimateCatalogueRows(missing,rider);
+  missing.forEach((route,index)=>cache.set(route,estimates[index]));
+ }
+ return rows.map(route=>cache.get(route)??route);
 }
 function appendPersonalLibraryTrial(trial,graph,data){
   generatedPersonalTrial={...trial,type:'time-trial'};
@@ -13388,18 +13449,20 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
 }
 async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null,view=null){
  const picker=$('routeLibraryDialog');
+ const openingPicker=!routeLibrary;
  if(!routeLibrary){
   routePickerOpening=true;
   if(picker.parentElement!==document.body)document.body.append(picker);
   if(!picker.open){
    picker.classList.add('route-library');
-   picker.innerHTML='<header class="rl-top"><h2>Routebibliotheek</h2><button type="button" class="rl-minor" data-picker-loading-close>Sluiten</button></header><main class="rl-content"><p role="status">Routes worden geladen…</p></main>';
+   picker.innerHTML='<header class="rl-top"><h2>Routebibliotheek</h2><button type="button" class="rl-minor" data-picker-loading-close>Sluiten</button></header><div class="rl-load-notice"><span class="rl-load-spinner" aria-hidden="true"></span><span class="rl-load-label" role="status">Routebibliotheek openen…</span></div><main class="rl-content"></main>';
    picker.querySelector('[data-picker-loading-close]').addEventListener('click',()=>picker.close(),{once:true});
    picker.showModal();
   }
  }
  try {
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=35');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=36');
+ if(openingPicker&&!picker.open)return;
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getInitialRoutes:getInitialLibraryRoutes,isCatalogueIncomplete:()=>libraryIncomplete,getQuickRideDefaults:libraryQuickRideDefaults,
   renderRouteMap:r=>QA_COAST_BOULEVARD&&r.id==='hoek-f1-molenslag-bypass'?coastalLibraryMap:null,
@@ -13413,7 +13476,16 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
  const restored=restore?{...restore,combineRouteId:canonicalWorldCatalogueId(restore.combineRouteId)}:null;
  return routeLibrary.open(canonicalWorldCatalogueId(preferred),{restore:restored,view});
  } catch(error) {
-  if(picker.open&&!routeLibrary){const status=picker.querySelector('[role="status"]');if(status)status.textContent='De routebibliotheek kon niet worden geladen. Sluit en probeer opnieuw.';}
+  if(!routeLibrary){
+   if(picker.open){
+    const notice=picker.querySelector('.rl-load-notice'),status=notice?.querySelector('[role="status"]');
+    if(status)status.textContent='De routebibliotheek kon niet worden geladen.';
+    if(notice){notice.dataset.state='error';notice.querySelector('[data-picker-retry]')?.remove();
+     const retry=document.createElement('button');retry.type='button';retry.className='rl-minor';retry.dataset.pickerRetry='';retry.textContent='Opnieuw proberen';
+     retry.addEventListener('click',()=>{retry.remove();notice.dataset.state='loading';if(status)status.textContent='Routebibliotheek openen…';void openRouteLibrary(preferred,restore,view);},{once:true});notice.append(retry);}
+   }
+   return;
+  }
   throw error;
  } finally {routePickerOpening=false;}
 }

@@ -11,13 +11,16 @@ function section(start,end){
  return page.slice(a,b);
 }
 const functions=section('function withLibraryDeadline(','function importLibraryAsset(')+
+ section('function reportLibraryStatus(','let libraryStaticRows=')+
  section('function getLibraryRoutes(','async function loadFullLibraryRoutes(');
 function harness(load){
  const context={setTimeout,clearTimeout,yieldLibraryTask:()=>Promise.resolve(),loadFullLibraryRoutes:load,estimatedLibraryRows:async rows=>rows};
  vm.runInNewContext(
   'let libraryRows=null,libraryLoadPromise=null,libraryLoadAttempt=0,libraryIncomplete=false,libraryProgressRows=null;'+
-  'const libraryProgressListeners=new Set();'+functions+
+  'let libraryLoadStatus=null,libraryProgressActive=false,libraryPartialPending=null,libraryPartialTimer=null,libraryPartialRunning=false;'+
+  'const libraryProgressListeners=new Set(),libraryStatusListeners=new Set();'+functions+
   ';globalThis.api={getLibraryRoutes,withLibraryDeadline,listeners:libraryProgressListeners,'+
+  'statuses:libraryStatusListeners,reportLibraryStatus,queueLibraryPartial,'+
   'setRows:(rows,incomplete)=>{libraryRows=rows;libraryIncomplete=incomplete;}};',context);
  return context.api;
 }
@@ -35,6 +38,23 @@ test('parallel catalogue requests share a load and release progress listeners',a
  assert.equal((await progress)[0],'route');
  await first;
  assert.equal(api.listeners.size,0);
+});
+
+test('status is replayed to late subscribers and partial results are coalesced',async()=>{
+ let finish;
+ const api=harness(()=>new Promise(resolve=>{finish=resolve;}));
+ const updates=[],statuses=[];
+ const result=api.getLibraryRoutes(rows=>updates.push(rows),status=>statuses.push(status));
+ assert.equal(statuses[0].phase,'preparing');
+ api.reportLibraryStatus({phase:'world',loaded:12,total:24});
+ api.queueLibraryPartial(['first']);api.queueLibraryPartial(['first','second']);
+ await new Promise(resolve=>setTimeout(resolve,130));
+ assert.deepEqual(updates,[['first','second']]);
+ const late=[];
+ const second=api.getLibraryRoutes(()=>{},status=>late.push(status));
+ assert.equal(late[0].loaded,12);
+ finish(['done']);await Promise.all([result,second]);
+ assert.equal(api.listeners.size,0);assert.equal(api.statuses.size,0);
 });
 
 test('failed and incomplete catalogues can be retried',async()=>{

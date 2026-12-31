@@ -24,8 +24,8 @@ test('worker batches preserve world routes and time trials',async()=>{
  assert.ok(sizes.every(size=>size<=12));
 });
 
-test('loader collects batches and terminates the worker',async()=>{
- let terminated=false;
+test('loader reports batches and terminates the worker',async()=>{
+ let terminated=false;const progress=[];
  class Worker {
   postMessage({task}){
    assert.equal(task,'world');
@@ -36,7 +36,8 @@ test('loader collects batches and terminates the worker',async()=>{
   }
   terminate(){terminated=true;}
  }
- assert.deepEqual(await loadCatalogueInWorker('world',{WorkerClass:Worker}),{base:[{id:'one'}]});
+ assert.deepEqual(await loadCatalogueInWorker('world',{WorkerClass:Worker,onBatch:event=>progress.push(event)}),{base:[{id:'one'}]});
+ assert.deepEqual(progress,[{section:'base',index:0,rows:[{id:'one'}],loaded:1,total:null}]);
  assert.equal(terminated,true);
 });
 

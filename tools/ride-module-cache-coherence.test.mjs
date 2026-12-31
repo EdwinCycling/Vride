@@ -18,7 +18,7 @@ test('ride and catalogue load the same versioned graph and its Ventoux exports',
   }
   assert.ok(circuits.includes('world-map-graph.js?v=63'));
   assert.ok(trials.includes('world-map-graph.js?v=63') && trials.includes('world-circuits.js?v=67'));
-  assert.ok(ride.includes('route-catalogue-loader.mjs?v=16') && loader.includes('route-catalogue-worker.mjs?v=16'));
+  assert.ok(ride.includes('route-catalogue-loader.mjs?v=17') && loader.includes('route-catalogue-worker.mjs?v=16'));
 });
 
 test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned geometry and scenery', async () => {
@@ -34,7 +34,7 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'pienza-fan-support.mjs?v=13':['ride.html'],
     'world-cut-banks.js?v=21':['ride.html'],
     'route-catalogue-worker.mjs?v=16':['assets/route-catalogue-loader.mjs'],
-    'route-catalogue-loader.mjs?v=16':['ride.html'],
+    'route-catalogue-loader.mjs?v=17':['ride.html'],
     'expedition-scene.mjs?v=10':['ride.html'],
     'reef-scene.mjs?v=4':['assets/expedition-scene.mjs'],
     'coral-bathymetry.mjs?v=4':['ride.html'],

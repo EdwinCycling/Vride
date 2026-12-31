@@ -41,6 +41,34 @@ test('failed sections can be retried and unsafe manifests are rejected',async()=
  await assert.rejects(stale('world'),/Ongeldige/);
  await assert.rejects(load('unknown'));
 });
+
+test('batches report real counts, replay to late listeners and retain catalogue order',async()=>{
+ const names=['base','trials','beta','simulations'];
+ const chunk=(section,n,count=1)=>({file:section+'-'+String(n).padStart(20,'a')+'.json',count});
+ const manifest={schema:'vride.route-catalogue.v1',worldRevision,sections:{
+  base:[chunk('base',1,2),chunk('base',2)],trials:[chunk('trials',3)],
+  beta:[chunk('beta',4)],simulations:[chunk('simulations',5)]
+ }};
+ const waiting=new Map();
+ const fetcher=async url=>{
+  const file=new URL(url).pathname.split('/').at(-1);
+  if(file.startsWith('index-'))return {ok:true,json:async()=>manifest};
+  return new Promise(resolve=>waiting.set(file,resolve));
+ };
+ const load=createPreparedCatalogueLoader({fetcher,baseUrl:new URL('https://example.test/'),getVersion:()=>version});
+ const first=[],late=[];
+ const result=load('world',event=>first.push(event));
+ const waitFor=async condition=>{for(let i=0;i<100&&!condition();i++)await new Promise(r=>setTimeout(r,2));assert.ok(condition());};
+ const release=(section,n,ids)=>waiting.get(chunk(section,n).file)({ok:true,json:async()=>ids.map(id=>({id}))});
+ await waitFor(()=>waiting.size===3);
+ release('base',2,['b3']);await waitFor(()=>first.length===1);
+ assert.deepEqual([first[0].section,first[0].index,first[0].loaded,first[0].total],['base',1,1,4]);
+ assert.equal(load('world',event=>late.push(event)),result);assert.equal(late.length,1);
+ release('base',1,['b1','b2']);release('trials',3,['t1']);
+ const complete=await result;
+ assert.deepEqual(complete.base.map(r=>r.id),['b1','b2','b3']);
+ assert.equal(first.at(-1).loaded,4);assert.equal(late.at(-1).loaded,4);
+});
 test('service worker installs a small unique shell and never precaches the version',async()=>{
  const sw=await fs.readFile(new URL('../sw.js',import.meta.url),'utf8');
  const core=Array.from(vm.runInNewContext(sw.slice(0,sw.indexOf("self.addEventListener('install'"))+'\nCORE_SHELL'));

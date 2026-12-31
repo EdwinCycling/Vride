@@ -79,7 +79,9 @@ test('production catalogue reuses original circuits and time trials plus exact G
  const code=await readFile(new URL('../ride.html',import.meta.url),'utf8');
  assert.match(code,/gardenaGeometry.gardenaJoinedRoad\(THREE/);
  assert.match(code,/route.startable===false \|\| route.originKey==='climb'\)return/);
- assert.match(code,/estimateRideEta\(\{profile:route.profile,distanceMeters:route.distanceMeters/);
+ assert.match(code,/estimateCatalogueRows\(missing,rider\)/);
+ const eta=await readFile(new URL('../assets/catalogue-eta.mjs',import.meta.url),'utf8');
+ assert.match(eta,/estimateRideEta\(\{\s*profile:route.profile,distanceMeters:route.distanceMeters/);
  const selectBody=code.slice(code.indexOf('async function applyRouteLibrarySelection'),code.indexOf('async function openRouteLibrary'));assert.match(selectBody,/await openIndoorPreparation\(active,\{\.\.\.options,origin:\{kind:'library',routeId:route\.id\}\}\)/);assert.doesNotMatch(selectBody,/\$\('startRide'\)\.click\(\)/);
 });
 
@@ -88,7 +90,7 @@ test('catalogue adapter never launches a stale selection on bad or unapplied IDs
  const code=await readFile(new URL('../ride.html',import.meta.url),'utf8');
  const start=code.indexOf('async function applyRouteLibrarySelection'),end=code.indexOf('async function openRouteLibrary',start);
  const simulate=async(route,{card=true,apply=true,save=true,qa=false,options={},connections=[]}={})=>{
-  const log=[],ctx={route, QA_SECTIONS:qa, QA_SECTION_IDS:new Set(['pordoi','hoek-f1','hoek-f1-molenslag-bypass','bourg-d211','telegraphe-d902']), selectedRoute:'leckhampton', worldMapCircuitId:'before',worldRouteSummaryById:new Map([['pienza',{}]]),clearPendingRideStart:()=>{},openWorldMapDialog:async()=>{},
+  const log=[],ctx={route, hillGateCatalogueActive:false, QA_SECTIONS:qa, QA_SECTION_IDS:new Set(['pordoi','hoek-f1','hoek-f1-molenslag-bypass','bourg-d211','telegraphe-d902']), selectedRoute:'leckhampton', worldMapCircuitId:'before',worldRouteSummaryById:new Map([['pienza',{}]]),clearPendingRideStart:()=>{},openWorldMapDialog:async()=>{},
    options,worldMapUi:{WORLD_MAP_GRAPH:{}},WORLD_CIRCUITS:{},compileWorldCircuit:()=>{},circuitContinuationIds:()=>connections,
    commitCircuitGoal:x=>log.push(['rounds',x.value]),setLapEndSelection:(id,mode)=>{if(mode==='stop')log.push(['stop',id]);},
    chooseWorldCircuit:id=>{if(apply)ctx.worldMapCircuitId=id;},saveWorldMapChoice:()=>{if(save)ctx.selectedRoute='world';return save;},
@@ -216,7 +218,7 @@ test('quick pre-start toggles reuse runtime controls and cannot enable a peloton
  const start=js.indexOf('async function applyRouteLibrarySelection'),end=js.indexOf('async function openRouteLibrary',start);
  async function launch({allowed=true,matched=true,quickSettings=null}){
   const events=[],race={checked:false,disabled:!allowed};
-  const ctx={route:{id:'r',type:'circuit',originKey:'world-circuit'},options:{quickSettings},WORLD_CIRCUITS:{},compileWorldCircuit:()=>{},worldMapUi:{WORLD_MAP_GRAPH:{}},
+  const ctx={route:{id:'r',type:'circuit',originKey:'world-circuit'},hillGateCatalogueActive:false,options:{quickSettings},WORLD_CIRCUITS:{},compileWorldCircuit:()=>{},worldMapUi:{WORLD_MAP_GRAPH:{}},
    openWorldMapDialog:async()=>{},clearPendingRideStart:()=>{},worldMapCircuitId:'before',worldRouteSummaryById:new Map([['r',{}]]),
    chooseWorldCircuit:id=>{if(matched)ctx.worldMapCircuitId=id;},saveWorldMapChoice:()=>{events.push(['race',race.checked]);return true;},selectedRoute:'world',
    applyLibraryQuickRideSettings:values=>events.push(['settings',values]),setLapEndSelection:()=>{},
@@ -384,6 +386,6 @@ test('a fixed expedition can prepare from its graph fork without making every no
  const {readFileSync}=await import('node:fs');const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
  for(const id of ['coral-passage','emerald-canopy','fjord-frost']){const route=WORLD_CIRCUITS.find(r=>r.id===id);assert(isWorldCircuit(WORLD_MAP_GRAPH,route));assert(WORLD_MAP_GRAPH.nodes.some(n=>n.id===route.start));assert(!WORLD_MAP_START_OPTIONS.some(n=>n.id===route.start));}
  const legacy=WORLD_CIRCUITS.find(r=>r.id==='coast-short');assert(isWorldCircuit(WORLD_MAP_GRAPH,legacy));assert(WORLD_MAP_START_OPTIONS.some(n=>n.id===legacy.start));
- assert.match(ride,/fixedStart=circuit\?worldMapUi\.WORLD_MAP_GRAPH\.nodes\.find/);
- assert.match(ride,/circuit\?\.start\?\?worldMapStartId/);
+ assert.match(ride,/fixedStart=compiled\?worldMapUi\.WORLD_MAP_GRAPH\.nodes\.find/);
+ assert.match(ride,/compiled\?\.start\?\?worldMapStartId/);
 });

@@ -18,7 +18,10 @@ const server=http.createServer((req,res)=>{
   if(p==='/ride.html')bytes=Buffer.from(bytes.toString('utf8')
    .replace(/<script src="\/(?:account-bootstrap|account-ui)\.js"><\/script>/g,'')
    .replace(/<script type="module" src="\/firebase\/companion-desktop\.js"><\/script>/g,''));
-  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'}).end(bytes);
+  const respond=()=>res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'}).end(bytes);
+  const delay=Number(process.env.VRIDE_SLOW_CATALOGUE_MS)||0;
+  if(delay&&/^\/assets\/route-catalogue\/(base|trials|beta|simulations)-/.test(p))setTimeout(respond,delay);
+  else respond();
  });
 });
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -68,8 +71,14 @@ try{
  await until('typeof window.beginIcsActivity==="function" && !!document.getElementById("openRouteLibrary")');
  if(process.env.VRIDE_TEST_LANGUAGE)await evaluate('window.ICSA_I18N?.setLanguage('+JSON.stringify(process.env.VRIDE_TEST_LANGUAGE)+')');
  const beforeResources=await evaluate('performance.getEntriesByType("resource").length');const startTime=Date.now();
- await evaluate('document.getElementById("openRouteLibrary").click()');
+ await evaluate(`window.__pickerLoadSamples=[];new MutationObserver(()=>{const n=document.querySelector('.rl-load-notice'),p=n?.querySelector('[role=progressbar]');if(!n||n.hidden||!p||p.hidden)return;const sample=[n.querySelector('.rl-load-label')?.textContent,p.getAttribute('aria-valuenow'),p.getAttribute('aria-valuemax')].join('|');if(window.__pickerLoadSamples.at(-1)!==sample)window.__pickerLoadSamples.push(sample);}).observe(document.getElementById('routeLibraryDialog'),{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','aria-valuenow']});document.getElementById('openRouteLibrary').click();`);
  await until('document.querySelectorAll(".rl-card").length>0');
+ await until('document.querySelector(".rl-load-notice")?.hidden===true');
+ if(Number(process.env.VRIDE_SLOW_CATALOGUE_MS)>0){
+  const samples=await evaluate('window.__pickerLoadSamples');
+  if(!samples.some(s=>{const [,n,total]=s.split('|');return Number(n)>0&&Number(n)<Number(total);}))throw Error('Missing measured loading progress '+JSON.stringify(samples));
+  console.log('Measured loading updates '+samples.length+'; '+samples[0]);
+ }
  console.log('Route picker ready in '+(Date.now()-startTime)+' ms');
  const layout=await evaluate('(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};return {dialog:box("#routeLibraryDialog"),search:box(".rl-search"),country:box(".rl-country-filter"),collections:[...document.querySelectorAll("[data-rl-collection]")].map(e=>e.dataset.rlCollection),cards:document.querySelectorAll(".rl-card").length}})()');
  console.log(JSON.stringify(layout));
@@ -77,11 +86,11 @@ try{
  console.log('Initial resource count '+await evaluate('performance.getEntriesByType("resource").length')+' before '+beforeResources);
  const recommended=await evaluate('[...document.querySelectorAll(".rl-card")].slice(0,6).map(x=>x.dataset.rlRoute)');console.log('First six '+JSON.stringify(recommended));
  if(!['sim-coast-hoeken-noordwijk','sim-coast-noordwijk-hoeken','sim-sellaronda-forward','sim-sellaronda-reverse','sim-marmotte-glandon','sim-marmotte-croix'].every((id,i)=>recommended[i]===id))throw Error('Recommended route order regression');
- if(layout.dialog.w!==1440||layout.dialog.h!==900||Math.abs(layout.search.y-layout.country.y)>2||layout.cards>24||!layout.collections.includes('world')||!layout.collections.includes('marmotte')||!layout.collections.includes('specials')||layout.collections.includes('france'))throw Error('Desktop layout failed');
+ if(layout.dialog.w!==1440||layout.dialog.h!==900||Math.abs(layout.search.y-layout.country.y)>2||layout.cards>12||!layout.collections.includes('world')||!layout.collections.includes('marmotte')||!layout.collections.includes('specials')||layout.collections.includes('france'))throw Error('Desktop layout failed');
  const interactionMs=await evaluate(`(()=>{const s=document.querySelector('[data-rl-sort]'),start=performance.now();for(let i=0;i<20;i++){s.value=i%2?'eta-asc':'eta-desc';s.dispatchEvent(new Event('change',{bubbles:true}));}s.value='';s.dispatchEvent(new Event('change',{bubbles:true}));return (performance.now()-start)/21;})()`);console.log('Mean filter/sort render '+interactionMs.toFixed(2)+' ms');
  const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync('route-picker-desktop.png',Buffer.from(shot.data,'base64'));
  await evaluate('document.querySelector(".rl-more").click()');
- await until('document.querySelectorAll(".rl-card").length>24');
+ await until('document.querySelectorAll(".rl-card").length>12');
  const firstPage=await evaluate('document.querySelectorAll(".rl-card").length');
  while(await evaluate('!!document.querySelector(".rl-more")&&!document.querySelector(".rl-more").hidden'))await evaluate('document.querySelector(".rl-more").click()');
  const catalogue=await evaluate(`(()=>{const cards=[...document.querySelectorAll('.rl-card')];return {total:cards.length,displayed:Number(document.querySelector('.rl-count').textContent.split(' ')[0]),unique:new Set(cards.map(x=>x.dataset.rlRoute)).size,withoutFlag:cards.filter(x=>!x.querySelector('.rl-country')).map(x=>x.dataset.rlRoute),withoutArtwork:cards.filter(x=>!x.querySelector('.rl-tile-art svg,.rl-tile-art img')).map(x=>x.dataset.rlRoute),profileArtwork:cards.filter(x=>x.querySelector('.rl-tile-art svg[aria-label^="Hoogteprofiel"]')).length,resources:performance.getEntriesByType('resource').length,track:cards.find(x=>x.dataset.rlRoute==='track-one')?.textContent};})()`);
