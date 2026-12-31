@@ -25,7 +25,7 @@ if(SIM_COAST&&testTrainerEnabled)window.__kijkduinLocalNativeProbe=(offset,detai
   for(const b of qa.buildings){for(let i=0;i<b.supports.length;i+=Math.max(1,Math.floor(b.supports.length/12))){const [x,z,h,top]=b.supports[i];supports.push({id:b.id,x,z,h,top,actual:cast(x,h,z,terrain)});}const x=(b.box.x0+b.box.x1)/2,z=(b.box.z0+b.box.z1)/2,v=new V3(x,meshH(x,z)+3,z).project(camera);if(Math.abs(v.x)<1.02&&Math.abs(v.y)<1.02&&v.z>=-1&&v.z<=1)projected++;}
   for(const b of qa.treeOwners){const v=new V3(b.x,b.y+b.height*.5,b.z).project(camera);if(Math.abs(v.x)<1.02&&Math.abs(v.y)<1.02&&v.z>=-1&&v.z<=1)treeProjected++;treeRoots.push({...b,actual:cast(b.x,b.y,b.z,terrain)});}
  }
- const treeLOD=nearTreeLOD.probe(camera.position.x,camera.position.z,175).filter(p=>p.sourceHigh),proxyRows=qa?.proxyRows??[];const start=performance.now();if(activeGraphicsProfile.composerEnabled&&composer)composer.render();else renderer.render(scene,camera);const frameSubmitMs=performance.now()-start;
+ const treeLOD=nearTreeLOD.probe(camera.position.x,camera.position.z,175).filter(p=>p.sourceHigh),proxyRows=window.vrideKijkduinLocalContextQa?.()?.proxyRows??[];const start=performance.now();if(activeGraphicsProfile.composerEnabled&&composer)composer.render();else renderer.render(scene,camera);const frameSubmitMs=performance.now()-start;
  return {offset,station:s,anchor,camera:camera.position.toArray(),version:window.VRIDE_VERSION,renderer:rendererName,lost:gl.isContextLost(),composer:activeGraphicsProfile.composerEnabled,length:LEN,ascent:real.simulation.ascentMeters,rows,supports,treeRoots,projected,treeProjected,triangles,batches,frameSubmitMs,treeLOD,nearTreeStats:nearTreeLOD.stats(),proxyRows,qa:qa?{material:qa.material,city:qa.city,treePlan:qa.treePlan,sourceAtColumn:qa.sourceAtColumn}:null,furniture:furniture.items.map(({id,type,x,y,z,yaw,sourceRD})=>({id,type,x,y,z,yaw,sourceRD})),frame:renderer.domElement.toDataURL('image/png')};
  }finally{st.s=oldS;camera.position.copy(old);camera.quaternion.copy(q);}
 };
@@ -35,7 +35,7 @@ if(SIM_COAST&&testTrainerEnabled)window.__sourceHighMovingFrame=(offset)=>{
 };
 '''
 def main():
- p=argparse.ArgumentParser();p.add_argument('--root',type=pathlib.Path,default=ROOT);p.add_argument('--baseline',type=pathlib.Path,required=True);p.add_argument('--out',type=pathlib.Path,required=True);p.add_argument('--direction',choices=['F','R','both'],default='both');p.add_argument('--native',action='store_true');p.add_argument('--validate-only',action='store_true');a=p.parse_args();roots={'baseline':a.baseline.resolve(),'candidate':a.root.resolve()};html={};server={};base={}
+ p=argparse.ArgumentParser();p.add_argument('--root',type=pathlib.Path,default=ROOT);p.add_argument('--baseline',type=pathlib.Path,required=True);p.add_argument('--out',type=pathlib.Path,required=True);p.add_argument('--direction',choices=['F','R','both'],default='both');p.add_argument('--native',action='store_true');p.add_argument('--resume-baseline',action='store_true');p.add_argument('--validate-only',action='store_true');a=p.parse_args();roots={'baseline':a.baseline.resolve(),'candidate':a.root.resolve()};html={};server={};base={}
  for mode,r in roots.items():
   text=(r/'ride.html').read_text(encoding='utf-8');warm='return nearTreeLOD.preparePrograms(renderer, camera, settings.graphicsDetail, target).catch(() => false);';assert text.count(warm)==1; text=text.replace(warm,"const sourceHighWarmStart=performance.now();return nearTreeLOD.preparePrograms(renderer, camera, settings.graphicsDetail, target).catch(() => false).then(result=>{window.__sourceHighWarmDiag={durationMs:performance.now()-sourceHighWarmStart,ready:result};return result;});");m=re.search(r'<script type="module">([\s\S]*?)</script>',text);assert m and 'window.vrideKijkduinLocalContextQa' in text;html[mode]=text[:m.end(1)]+PROBE+text[m.end(1):]
   if a.validate_only:
@@ -59,8 +59,9 @@ def main():
     return route.continue_()
    for direction,route in [('F','sim-coast-hoeken-noordwijk'),('R','sim-coast-noordwijk-hoeken')]:
     if a.direction not in (direction,'both'):continue
-    report={}
+    proof=a.out/f'{direction}-proof.json';report=json.loads(proof.read_text()) if a.resume_baseline and proof.exists() else {}
     for mode in ('baseline','candidate'):
+     if mode=='baseline' and len(report.get('baseline',[]))==3:print('Reusing exact normal baseline',direction,flush=True);continue
      print('Loading normal',direction,mode,flush=True);ctx=browser.new_context(viewport={'width':1360,'height':900},service_workers='block');ctx.route('**/*',offline);ctx.add_init_script('localStorage.setItem("vride-settings-v1",JSON.stringify({graphicsDetail:100,rideTimeMode:"noon"}));');page=ctx.new_page();err=[];page.on('pageerror',lambda e:err.append(str(e)));page.on('console',lambda msg:err.append(msg.text) if msg.type=='error' and ('Shader Error' in msg.text or 'WebGLProgram' in msg.text) else None)
      page.goto(f'{base[mode]}/ride.html?course=custom&simRoute={route}&testTrainer=1',wait_until='domcontentloaded',timeout=180000);page.wait_for_function('!!window.__ICSA_BOOT?.firstFrameAt || !!window.__ICSA_BOOT?.failure',timeout=180000);page.wait_for_function('typeof window.__kijkduinLocalNativeProbe==="function" && !!window.vrideCoastFurnitureQa?.()',timeout=180000);report[mode]=[];report[mode+'Boot']=page.evaluate('()=>({startedAt:window.__ICSA_BOOT.startedAt,firstFrameAt:window.__ICSA_BOOT.firstFrameAt,firstRenderDurationMs:window.__ICSA_BOOT.firstRenderDurationMs,ordinaryTreeProgramWarmup:window.__sourceHighWarmDiag??null})');print('Ordinary boot/warmup',direction,mode,report[mode+'Boot'],flush=True)
      for off in (-75,-30,-7):
