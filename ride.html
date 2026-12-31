@@ -16495,6 +16495,7 @@ addEventListener('pagehide',e=>{if(!e.persisted)rollbackConnectorPreview();});
 // HOLD: the source passes both directions, but do not mount in normal rides
 // until a native camera witness confirms a complete, invisible exit.
 const herriotRareQA=testTrainerEnabled&&localTestParams?.get('qaHerriotRare')==='1';
+const herriotRareSurvey=herriotRareQA&&localTestParams?.get('qaHerriotRareSurvey')==='1';
 let herriotRareRuntime=null,herriotRareLoading=null,herriotRareRouteKey=null;
 function updateHerriotRare(dt,rider,paused){
   if(!herriotRareQA)return;
@@ -16567,16 +16568,19 @@ function updateHerriotRare(dt,rider,paused){
         for(const dx of [-.6,.6])for(const dy of [-.6,.6])for(const dz of [-.6,.6])if(!blocked(dx,dy,dz))return false;
         return true;
       }
-      const visibleAt=(p,context)=>{
+      const inspectVisibility=(p,context)=>{
         let c=camera;
-        if(context.predict){const f=viewAt(context.progress),ahead=viewAt(context.progress+12);if(!f||!ahead)return true;
+        if(context.predict){const f=viewAt(context.progress),ahead=viewAt(context.progress+12);if(!f||!ahead)return {visible:true,reason:'prediction unavailable'};
           predicted.fov=camera.fov;predicted.aspect=camera.aspect;predicted.updateProjectionMatrix();predicted.position.set(f.x,f.y,f.z);predicted.lookAt(ahead.x,ahead.y,ahead.z);predicted.updateMatrixWorld();c=predicted;}
         c.updateMatrixWorld();projection.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);frustum.setFromProjectionMatrix(projection);
         const bird=context.event?.kind==='bird';sphere.center.set(p.x,p.y+(bird ? .17 : .85),p.z);sphere.radius=bird ? .6 : 2.5;
-        if(!frustum.intersectsSphere(sphere))return false;
-        if(bird&&(birdTerrainOccluded(c.position,p)||birdObjectOccluded(c.position,p)))return false;
-        return true;
+        const view={x:c.position.x,y:c.position.y,z:c.position.z,fov:c.fov,aspect:c.aspect,far:c.far};
+        if(!frustum.intersectsSphere(sphere))return {visible:false,reason:'outside actual camera frustum',view};
+        if(bird&&birdTerrainOccluded(c.position,p))return {visible:false,reason:'full terrain occlusion',view};
+        if(bird&&birdObjectOccluded(c.position,p))return {visible:false,reason:'full rendered object occlusion',view};
+        return {visible:true,reason:'inside actual camera frustum',view};
       };
+      const visibleAt=(p,context)=>inspectVisibility(p,context).visible;
       herriotRareRuntime=api.createHerriotRareRideRuntime({T:THREE,scene,exclude:[terrain,road,dome,rig],route,edgeInfo,frameAt,
         ground:meshH,surfaceAt,ownerAt:(x,z)=>surfaceAt(x,z)?.ownerId??null,
         roadDistance:(x,z)=>{const {n,width}=nearestRoad(x,z);return n&&Number.isFinite(width)?Math.max(0,n.d-width/2):80;},
@@ -16585,11 +16589,11 @@ function updateHerriotRare(dt,rider,paused){
           const n=Math.max(2,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.5));
           for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+(b.y-a.y)*t,g=meshH(x,z);
             if(!Number.isFinite(g)||g>y-.08||obstacle(x,z,y-.08,y+.08))return false;}return true;
-        },visibleAt,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
+        },visibleAt,inspectVisibility,surveyOnly:herriotRareSurvey,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
         getWall:id=>placementRuntime?.mountedHerriotWall(id),warmWall:id=>placementRuntime?.prewarmHerriotWall(id),releaseWarmWall:id=>placementRuntime?.releaseHerriotPrewarm(id),
         getWallSource:manifest=>herriotFieldSites(worldRouteSamples.filter(p=>p.segmentId==='herriot-dales-road'),manifest).find(p=>p.segment==='herriot-dales-road'&&p.anchor==='dales-verge-stone'),
         getManifest:()=>fetch('./assets/landscape-objects/herriot/manifest.json').then(r=>{if(!r.ok)throw Error('Herriot manifest');return r.json();})});
-      window.vrideHerriotRareQA={audit:()=>herriotRareRuntime?.audit(),checkpoint:target=>herriotRareRuntime?.idleCheckpoint(target)===true};
+      window.vrideHerriotRareQA={audit:()=>herriotRareRuntime?.audit(),inspect:()=>herriotRareRuntime?.inspect(),checkpoint:target=>herriotRareRuntime?.idleCheckpoint(target)===true};
     }).catch(e=>console.warn('Herriot encounter unavailable',e)).finally(()=>{herriotRareLoading=null;});
   }
   herriotRareRuntime?.update({session,rideId:active.id,routeId:route.id,progress:st.s,speedMps:st.v,riderOffset:rider.lane,
