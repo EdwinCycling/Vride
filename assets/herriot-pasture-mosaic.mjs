@@ -20,12 +20,12 @@ function parcel(x,z){
  const col=PALETTE[Math.min(PALETTE.length-1,Math.floor(hash(ci,cj,3)*PALETTE.length))],margin=smooth(0,.20,Math.sqrt(second)-Math.sqrt(best));
  return col.map((k,c)=>mix([108,146,115][c],k,.44+.56*margin));
 }
-function protectRoads(rgba,size,bounds,samples){
+function protectRoads(rgba,size,bounds,samples,innerMargin=8,outerMargin=25){
  const dx=(bounds.maxX-bounds.minX)/size,dz=(bounds.maxZ-bounds.minZ)/size;
  let covered=0;
  for(let k=1;k<samples.length;k++){
   const a=samples[k-1],b=samples[k];if(!a?.segmentId||a.segmentId!==b?.segmentId||![a.x,a.z,b.x,b.z].every(Number.isFinite))continue;
-  const half=Math.max(2,Number(a.roadWidthMeters??6)/2,Number(b.roadWidthMeters??6)/2),outer=half+25,inner=half+8,abx=b.x-a.x,abz=b.z-a.z,ll=abx*abx+abz*abz;
+  const half=Math.max(2,Number(a.roadWidthMeters??6)/2,Number(b.roadWidthMeters??6)/2),outer=half+outerMargin,inner=half+innerMargin,abx=b.x-a.x,abz=b.z-a.z,ll=abx*abx+abz*abz;
   if(!Number.isFinite(half)||ll<.000001)continue;
   if(Math.max(a.x,b.x)+outer<bounds.minX||Math.min(a.x,b.x)-outer>bounds.maxX||Math.max(a.z,b.z)+outer<bounds.minZ||Math.min(a.z,b.z)-outer>bounds.maxZ)continue;
   const ix0=clamp(Math.floor((Math.min(a.x,b.x)-outer-bounds.minX)/dx),0,size-1),ix1=clamp(Math.floor((Math.max(a.x,b.x)+outer-bounds.minX)/dx),0,size-1),iz0=clamp(Math.floor((Math.min(a.z,b.z)-outer-bounds.minZ)/dz),0,size-1),iz1=clamp(Math.floor((Math.max(a.z,b.z)+outer-bounds.minZ)/dz),0,size-1);
@@ -76,21 +76,36 @@ export function buildHerriotPastureMips({size,rgba}){
  }
  return levels;
 }
+// A 4m-texel independent proximity mask allows near pasture colour without
+// extending the field over the actual road or historic paving. No geometry.
+export function buildHerriotPastureProximityMask({bounds=HERRIOT_BOUNDS,samples=[],pads=[]}={}){
+ const size=1024,rgba=new Uint8Array(size*size*4),data=new Uint8Array(size*size),dx=(bounds.maxX-bounds.minX)/size,dz=(bounds.maxZ-bounds.minZ)/size,fade=Math.min(420,(bounds.maxX-bounds.minX)*.14,(bounds.maxZ-bounds.minZ)*.14);
+ for(let z=0;z<size;z++)for(let x=0;x<size;x++){
+  const wx=bounds.minX+(x+.5)*dx,wz=bounds.minZ+(z+.5)*dz,edge=Math.min(wx-bounds.minX,bounds.maxX-wx,wz-bounds.minZ,bounds.maxZ-wz);
+  rgba[4*(z*size+x)+3]=Math.round(235*smooth(0,fade,edge));
+ }
+ const roadMaskWrites=protectRoads(rgba,size,bounds,samples,4,14),padMaskWrites=protectPads(rgba,size,bounds,pads);
+ for(let i=0;i<data.length;i++)data[i]=rgba[4*i+3];
+ return {data,size,bounds:{...bounds},roadMaskWrites,padMaskWrites};
+}
 export function createHerriotPastureMosaicTexture(THREE,samples,pads){
  const begin=globalThis.performance?.now?.()??0,map=buildHerriotPastureMosaic({samples,pads}),tex=new THREE.DataTexture(map.rgba,map.size,map.size,THREE.RGBAFormat);
  tex.colorSpace=THREE.NoColorSpace;tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.mipmaps=buildHerriotPastureMips(map);tex.generateMipmaps=false;tex.anisotropy=4;tex.needsUpdate=true;
- return {texture:tex,bounds:map.bounds,audit:{bytes:tex.mipmaps.reduce((n,m)=>n+m.data.byteLength,0),roadMaskWrites:map.roadMaskWrites,padMaskWrites:map.padMaskWrites,ms:+((globalThis.performance?.now?.()??begin)-begin).toFixed(1)}};
+ const proximity=buildHerriotPastureProximityMask({samples,pads}),mask=new THREE.DataTexture(proximity.data,proximity.size,proximity.size,THREE.RedFormat);
+ mask.colorSpace=THREE.NoColorSpace;mask.wrapS=mask.wrapT=THREE.ClampToEdgeWrapping;mask.magFilter=mask.minFilter=THREE.LinearFilter;mask.generateMipmaps=false;mask.needsUpdate=true;
+ return {texture:tex,maskTexture:mask,bounds:map.bounds,audit:{bytes:tex.mipmaps.reduce((n,m)=>n+m.data.byteLength,0)+proximity.data.byteLength,proximityRoadMaskWrites:proximity.roadMaskWrites,proximityPadMaskWrites:proximity.padMaskWrites,roadMaskWrites:map.roadMaskWrites,padMaskWrites:map.padMaskWrites,ms:+((globalThis.performance?.now?.()??begin)-begin).toFixed(1)}};
 }
 // Production: filter parcel colour at its projected footprint, but sample the
 // smooth, world-fixed road/lot alpha at level 0. Conservative min mips can
 // otherwise expand the protected verge to entire fields at grazing angles.
 // Blend chroma at the actual albedo stage, after vertex tint and scenic grass
 // processing, preserving linear luminance + existing fine material texture.
-export function patchHerriotPastureShader(shader,THREE,texture,bounds,enabled,{debugUniform=null}={}){
+export function patchHerriotPastureShader(shader,THREE,texture,bounds,enabled,{debugUniform=null,maskTexture=null}={}){
  const marker='#include <roughnessmap_fragment>',debugMarker='#include <dithering_fragment>';
  const source=shader.fragmentShader;
  if(!enabled||!texture||!bounds||source.includes('uHerriotPastureMap')||![marker,'varying vec3 vTerrainWorld','float rockAmt','float snowAmt','float desert'].every(m=>source.includes(m))||(debugUniform&&!source.includes(debugMarker)))return false;
  shader.uniforms.uHerriotPastureMap={value:texture};shader.uniforms.uHerriotPastureBounds={value:new THREE.Vector4(bounds.minX,bounds.minZ,bounds.maxX,bounds.maxZ)};
+ if(maskTexture)shader.uniforms.uHerriotPastureMask={value:maskTexture};
  if(debugUniform)shader.uniforms.uHerriotPastureDebug=debugUniform;
  const insertion=`
     vec2 hFieldUV=(vTerrainWorld.xz-uHerriotPastureBounds.xy)/(uHerriotPastureBounds.zw-uHerriotPastureBounds.xy);
@@ -98,12 +113,13 @@ export function patchHerriotPastureShader(shader,THREE,texture,bounds,enabled,{d
     float hNormalY=abs(hSurfaceAxis.y)/max(length(hSurfaceAxis),.000001);
     vec2 hFieldClamped=clamp(hFieldUV,vec2(0.0),vec2(1.0));
     vec4 hField=texture2D(uHerriotPastureMap,hFieldClamped);
+    ${maskTexture?'float hBaseAlpha=texture2D(uHerriotPastureMask,hFieldClamped).r;':`
     #if __VERSION__ >= 300
       float hBaseAlpha=texture2DLodEXT(uHerriotPastureMap,hFieldClamped,0.0).a;
     #else
       // WebGL1 fallback: negative fragment bias clamps to level 0 nearby.
       float hBaseAlpha=texture2D(uHerriotPastureMap,hFieldClamped,-8.0).a;
-    #endif
+    #endif`}
     float hInside=step(0.0,hFieldUV.x)*step(0.0,hFieldUV.y)*(1.0-step(1.0,hFieldUV.x))*(1.0-step(1.0,hFieldUV.y));
     float hFieldSlope=smoothstep(.57,.90,hNormalY);
     float hLowerPasture=1.0-smoothstep(295.0,410.0,vTerrainWorld.y);
@@ -130,7 +146,7 @@ export function patchHerriotPastureShader(shader,THREE,texture,bounds,enabled,{d
       gl_FragColor=vec4(hDebug*hInside,1.0);
     }else if(uHerriotPastureDebug>6.5)gl_FragColor=vec4(hField.rgb*hInside,1.0);
     ${debugMarker}`);
- shader.fragmentShader='uniform sampler2D uHerriotPastureMap; uniform vec4 uHerriotPastureBounds;\n'+(debugUniform?'uniform float uHerriotPastureDebug;\n':'')+result;
+ shader.fragmentShader='uniform sampler2D uHerriotPastureMap; uniform vec4 uHerriotPastureBounds;\n'+(maskTexture?'uniform sampler2D uHerriotPastureMask;\n':'')+(debugUniform?'uniform float uHerriotPastureDebug;\n':'')+result;
  return true;
 }
 // Instantiated only by the synthetic trainer route. This never changes scene

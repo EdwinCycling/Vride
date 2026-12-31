@@ -5017,7 +5017,7 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
 
   if(simAlpineMeadowScoped)patchSimAlpineMeadowShader(s,{enabled:true,uniform:simAlpineMeadowEnabled});
   if (landscapeArt) { patchLandscapeShader(s, THREE, landscapeFields, landscapeZones, true); patchScenicLoopTerrain(s); }
-  if(herriotPastureMosaic){const applied=patchHerriotPastureShader(s,THREE,herriotPastureMosaic.texture,herriotPastureMosaic.bounds,true,{debugUniform:herriotPastureDebug});
+  if(herriotPastureMosaic){const applied=patchHerriotPastureShader(s,THREE,herriotPastureMosaic.texture,herriotPastureMosaic.bounds,true,{debugUniform:herriotPastureDebug,maskTexture:herriotPastureMosaic.maskTexture});
     if(herriotPastureDebug){herriotPastureCompile.attempts++;herriotPastureCompile.applied+=applied?1:0;document.documentElement.dataset.herriotPastureCompile=JSON.stringify(herriotPastureCompile);}}
   if (WORLD_ROUTE && !XMAS) patchWindCanyonRockShading(s,THREE,worldRouteSamples,canyonRockVisualEnabled);
   if(WORLD_ROUTE&&!XMAS&&worldRouteGraph.segments.some(segment=>segment.bayPienzaReview?.id==='bay-to-pienza-high'))patchTuscanCliffShading(s,tuscanCliffVisualEnabled);
