@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {allowsHerriotEncounters,measureHerriotVehicleContacts,HERRIOT_VEHICLE_MAX_ROAD_GRADE} from '../assets/landscape-objects/herriot/rare-encounters.mjs';
 import {createHerriotEncounterPlayback,createHerriotEncounterStream} from '../assets/landscape-objects/herriot/rare-encounter-stream.mjs';
+import {createPlacementStream} from '../assets/landscape-objects/placement-stream.mjs';
+import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
 
 const session={mode:'single',peloton:false,live:false,activity:'free-ride',paused:false};
 test('rare encounter mounting is restricted to active single free rides',()=>{
@@ -75,4 +77,47 @@ test('non-single modes do not load or mount encounter models',()=>{
   const result=stream.update({session:{...session,peloton:true},rideId:'ride-2',routeId:'herriot-swaledale',
     progress:0,speedMps:0,deltaSeconds:.1});
   assert.equal(result,null);assert.equal(makes,0);assert.equal(adds,0);
+});
+
+test('isolated idle checkpoint only advances a bird before its trigger, without resetting a spent event',()=>{
+  const event={eventId:'source:bird',kind:'bird',trigger:100,anchor:155,pathLength:7,speed:7,duration:1,
+    points:[{x:0,y:0,z:0,yaw:0,station:155,distance:0},{x:0,y:2,z:7,yaw:0,station:155,distance:7}]};
+  const playback=createHerriotEncounterPlayback({routeId:'herriot-swaledale',length:200,events:[event]}, {visibleAt:()=>false});
+  const base={session,rideId:'ride-checkpoint',routeId:'herriot-swaledale',progress:20,speedMps:5,
+    riderOffset:0,deltaSeconds:.1,pathClear:()=>true,viewClear:()=>true};
+  assert.equal(playback.tick(base)?.phase,'idle');
+  assert.equal(playback.idleCheckpoint(event.eventId,100),false);
+  assert.equal(playback.idleCheckpoint(event.eventId,210),false);
+  assert.equal(playback.idleCheckpoint(event.eventId,94),true);
+  assert.equal(playback.tick({...base,progress:94})?.phase,'idle');
+  // Do not simulate a teleport while actively flying. Walk consecutive
+  // legitimate frame increments to the trigger.
+  for(let p=94.5;p<=100;p+=.5)playback.tick({...base,progress:p});
+  assert.equal(playback.idleCheckpoint(event.eventId,101),false);
+  playback.tick({...base,session:{...session,paused:true},progress:100.1});
+  assert.equal(playback.idleCheckpoint(event.eventId,100.2),false);
+  assert.ok(playback.status().spent.includes(event.eventId));
+});
+
+test('prewarming one planned wall reuses its hidden native owner and ordinary visible root',async()=>{
+  const old=globalThis.document,ctx=new Proxy({getImageData:()=>({data:new Uint8ClampedArray(4)}),
+    createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},
+    {get:(o,k)=>k in o?o[k]:()=>{}});
+  globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
+  const objectId=JSON.stringify(['herriot-dales-road','dales-verge-stone']);
+  const item={kind:'herriot-wall',objectId,x:0,y:0,z:0,yaw:0,width:5,depth:1,height:.9,
+    segment:'herriot-dales-road',station:745,animationSeed:18,points:[[-2,0,0],[0,0,0],[2,0,0]],high:false};
+  const scene=new T.Scene(),stream=createPlacementStream(T,scene,[item]);
+  try{
+    assert.equal(stream.prewarmHerriotWall('other'),false);
+    assert.equal(stream.prewarmHerriotWall(objectId),true);
+    assert.equal(stream.prewarmHerriotWall(objectId),true);
+    let wall=null;for(let i=0;i<100&&!wall;i++){await new Promise(r=>setTimeout(r,5));wall=stream.mountedHerriotWall(objectId);}
+    assert.ok(wall);assert.equal(wall.object.visible,false);
+    stream.update({x:0,z:500},0,48,1);assert.equal(stream.mountedHerriotWall(objectId)?.object,wall.object);
+    assert.equal(wall.object.visible,false);assert.equal(stream.stats().active,1);
+    stream.update({x:0,z:50},0,48,2);assert.equal(stream.mountedHerriotWall(objectId)?.object,wall.object);
+    assert.equal(wall.object.visible,true);assert.equal(stream.stats().active,1);
+    stream.releaseHerriotPrewarm(objectId);assert.equal(stream.mountedHerriotWall(objectId)?.object,wall.object);
+  }finally{stream.dispose();if(old===undefined)delete globalThis.document;else globalThis.document=old;}
 });

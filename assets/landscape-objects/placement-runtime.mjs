@@ -65,7 +65,9 @@ export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,wate
   function suspend(){if(!key&&!stream)return;key='';stream?.dispose();stream=null;privateWays?.dispose();privateWays=null;plan=null;error=null;}
   return {update,dispose,suspend,audit,occupied:(x,z,r)=>stream?.occupied(x,z,r)??false,ready:()=>!!stream,
     acquireHerriot:()=>stream?.getHerriot()??null,placementItems:()=>plan?.items??null,
-    mountedHerriotWall:id=>stream?.mountedHerriotWall(id)??null};
+    mountedHerriotWall:id=>stream?.mountedHerriotWall(id)??null,
+    prewarmHerriotWall:id=>stream?.prewarmHerriotWall(id)??false,
+    releaseHerriotPrewarm:id=>stream?.releaseHerriotPrewarm(id)};
 }
 
 export function nativePlacementSamples(edges=[]){
