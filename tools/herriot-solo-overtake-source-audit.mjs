@@ -245,6 +245,46 @@ if(process.argv.includes('--ahead-entry')){
  console.log(JSON.stringify({reports,qualification:'source only; actual rendered camera/start/lifecycle and catch-up verification still required'},null,2));process.exit(0);
 }
 
+if(process.argv.includes('--ahead-timing')||process.argv.includes('--ahead-timing-wide')){
+ // Find a genuinely hidden→visible→hidden sequence by changing only the
+ // *time* the same safe ordinary car begins its path. No stage teleport.
+ const wide=process.argv.includes('--ahead-timing-wide'),configs=[{id:'herriot-buttertubs-north',lane:-1.2005,m0:wide?[355,360,365,370,375,380,385,390,395,400,405]:[350,360,370,380,390,400],r0:wide?Array.from({length:19},(_,i)=>65+i*5):[65,75,85,95,105,115,125,135,145],centre:280},
+  {id:'herriot-fleet-moss-road',lane:-1.0005,m0:[710,720,730,740,750,760,770,780],r0:[440,450,460,470,480,490,500,510,520,530],centre:630}];
+ const result=[];
+ for(const c of configs){const e=edgeMap.get(c.id),envs=[[65.21739130434783,.471],[125,.767]].map(([gridStep,phase])=>({gridStep,phase,t:fixture(e.id,c.centre,gridStep,phase,850)})),safeCache=new Map();
+  function pose(e,m,lane){const q=surf(e,m,lane,1),a=surf(e,m-.25,lane,1),b=surf(e,m+.25,lane,1);if(!q||!a||!b)return null;const tx=b.x-a.x,tz=b.z-a.z,n=Math.hypot(tx,tz);return {...q,tx:tx/n,tz:tz/n};}
+  function state(t,m,r){const car=pose(e,m,c.lane),rider=surf(e,r,-1.75,1),ahead=surf(e,r+12,-1.75,1);if(!car||!rider||!ahead)return null;
+   const angle=predictedAngle(e,m,r,1,c.lane),seen=angle<40&&visible(t,e,{...rider,y:rider.y+1.6},{...car,y:car.y+models[0].asset.max[1]+.1});
+   if(seen)return {kind:'visible',m,r,angle};const w=fullSourceHidden(t,e,car,rider,ahead);return w?{kind:'hidden',m,r,witness:w}:{kind:'uncertain',m,r,angle};}
+  function sequence(t,q){const begin=state(t,q.m0,q.r0);if(begin?.kind!=='hidden')return null;let firstVisible=null,lastVisible=null,hidden=null,confirmed=null;
+   for(let time=.25;time<=(wide?25:18);time+=.25){const m=q.m0+q.speed*time,r=q.r0+(q.riderSpeed??6)*time;if(Math.min(m,r)<65||Math.max(m,r)>e.lengthMeters-65||m-r<120)break;const a=state(t,m,r);if(!a)return null;
+    if(a.kind==='visible'){firstVisible??={time,...a};lastVisible={time,...a};hidden=null;confirmed=null;}
+    else if(a.kind==='hidden'&&firstVisible&&lastVisible.time-firstVisible.time>=.75){hidden??={time,...a};if(!confirmed&&time-hidden.time>=.75)confirmed={...hidden,confirmedAt:time};if(confirmed&&q.speed*(time-confirmed.confirmedAt)>=20)return {begin,firstVisible,lastVisible,hidden:confirmed,end:{time,m,r}};}
+    else if(a.kind!=='hidden'){hidden=null;confirmed=null;}
+   }return null;}
+  const nominated=[];let startHidden=0;
+  for(const m0 of c.m0)for(const r0 of c.r0){if(m0-r0<200||state(envs[0].t,m0,r0)?.kind!=='hidden')continue;startHidden++;if(state(envs[1].t,m0,r0)?.kind!=='hidden')continue;for(const speed of (wide?[4,6,8,10,12]:[8,10,12]))for(const riderSpeed of (wide?[4,6,8,10,12]:[6])){const q={m0,r0,speed,riderSpeed};const a=sequence(envs[0].t,q);if(!a)continue;const b=sequence(envs[1].t,q);if(!b)continue;nominated.push({...q,a,b});}}
+  nominated.sort((a,b)=>Math.max(a.a.end.time,a.b.end.time)-Math.max(b.a.end.time,b.b.end.time));const measured=[];
+  for(const q of nominated.slice(0,8)){const end=Math.max(q.a.end.time,q.b.end.time),n=Math.ceil(end*q.speed/.45),checks=[];
+   for(const {gridStep,phase,t} of envs){let minBody=Infinity,minWheel=Infinity,maxGrade=0,maxPlane=0,stop=null;for(let i=0;i<=n;i++){const time=end*i/n,m=q.m0+q.speed*time,p=continuationPose(t,e,m,1,c.lane);if(!p.ok||p.curvature*q.speed*q.speed>2.5){stop={m,time,...p};break;}minBody=Math.min(minBody,p.bodyMargin);minWheel=Math.min(minWheel,p.wheelMargin);maxGrade=Math.max(maxGrade,p.grade);maxPlane=Math.max(maxPlane,p.plane);}checks.push({gridStep,phase,stop,metrics:{minBody,minWheel,maxGrade,maxPlane}});}
+   const evidence={q,checks,approved:checks.every(x=>!x.stop)};measured.push(evidence);if(evidence.approved)break;
+  }result.push({edge:c.id,lane:c.lane,startHidden,nominated:nominated.length,measured});
+ }
+ console.log(JSON.stringify({result,qualification:'source only actual physical timing candidate; native camera, owner, start, catch-up needed'},null,2));process.exit(0);
+}
+
+if(process.argv.includes('--ahead-first-frame')){
+ // Fleet Moss F is the actual first physical source of High Dales reverse.
+ // Pre-mounted traffic can already be visible only before first ride frame.
+ const e=edgeMap.get('herriot-fleet-moss-road'),lane=-1.0005,r0=1.5,envs=[[65.21739130434783,.471],[125,.767]].map(([gridStep,phase])=>({gridStep,phase,t:fixture(e.id,330,gridStep,phase,850)}));const cases=[];
+ function state(t,m,r){const p=surf(e,m,lane,1),a=surf(e,m-.25,lane,1),b=surf(e,m+.25,lane,1),rider=surf(e,r,-1.75,1),ahead=surf(e,r+12,-1.75,1);if(!p||!a||!b||!rider||!ahead)return null;const tx=b.x-a.x,tz=b.z-a.z,n=Math.hypot(tx,tz),car={...p,tx:tx/n,tz:tz/n},angle=predictedAngle(e,m,r,1,lane);if(angle<35&&visible(t,e,{...rider,y:rider.y+1.6},{...car,y:car.y+models[0].asset.max[1]+.1}))return {kind:'visible',m,r,angle};const w=fullSourceHidden(t,e,car,rider,ahead);return w?{kind:'hidden',m,r,witness:w}:{kind:'uncertain',m,r};}
+ function seq(t,q){const begin=state(t,q.m0,r0);if(begin?.kind!=='visible')return null;let hidden=null,confirmed=null;for(let time=.25;time<=18;time+=.25){const m=q.m0+q.speed*time,r=r0+q.riderSpeed*time;if(m-r<150||m>e.lengthMeters-65)break;const a=state(t,m,r);if(a?.kind==='hidden'){hidden??={time,...a};if(!confirmed&&time-hidden.time>=.75)confirmed={...hidden,confirmedAt:time};if(confirmed&&q.speed*(time-confirmed.confirmedAt)>=20)return {begin,hidden:confirmed,end:{time,m,r}};}else{hidden=null;confirmed=null;}}return null;}
+ for(let m0=200;m0<=520;m0+=20){if(state(envs[0].t,m0,r0)?.kind!=='visible'||state(envs[1].t,m0,r0)?.kind!=='visible')continue;for(const speed of [6,8,10,12])for(const riderSpeed of [4,6,8]){const q={m0,speed,riderSpeed};const a=seq(envs[0].t,q);if(!a)continue;const b=seq(envs[1].t,q);if(b)cases.push({...q,a,b});}}
+ cases.sort((a,b)=>Math.max(a.a.end.time,a.b.end.time)-Math.max(b.a.end.time,b.b.end.time));const measured=[];
+ for(const q of cases){const end=Math.max(q.a.end.time,q.b.end.time),n=Math.ceil(end*q.speed/.45),checks=[];for(const {gridStep,phase,t} of envs){let minBody=Infinity,minWheel=Infinity,maxGrade=0,maxPlane=0,stop=null;const barrier=q.m0<=517.5&&q.m0+end*q.speed>=517.5?continuationPose(t,e,517.5,1,lane):null;if(barrier&&!barrier.ok)stop={m:517.5,...barrier};for(let i=0;i<=n&&!stop;i++){const time=end*i/n,m=q.m0+q.speed*time,p=continuationPose(t,e,m,1,lane);if(!p.ok||p.curvature*q.speed*q.speed>2.5){stop={m,time,...p};break;}minBody=Math.min(minBody,p.bodyMargin);minWheel=Math.min(minWheel,p.wheelMargin);maxGrade=Math.max(maxGrade,p.grade);maxPlane=Math.max(maxPlane,p.plane);}checks.push({gridStep,phase,stop,metrics:{minBody,minWheel,maxGrade,maxPlane}});}const evidence={q,checks,approved:checks.every(x=>!x.stop)};measured.push(evidence);if(evidence.approved)break;}
+ console.log(JSON.stringify({edge:e.id,lane,r0,nominated:cases.length,measured,qualification:'already visible before first render source only; actual safe startup mounting/catch-up/native view needed'},null,2));process.exit(0);
+}
+
 const edge=edgeMap.get(worldSite.edge),detail=[];for(const [step,phase] of [[65.21739130434783,.471],[125,.767]]){const t=fixture(edge.id,1270,step,phase),timings=[];for(const dir of [1,-1])for(const v of [4,6,8])timings.push(timed(t,edge,dir,v,worldSite));const sight=[];for(const dir of [1,-1])for(const m of [1180,1210,1240,1270,1300,1330,1360])for(const distance of [120,160]){const p=surf(edge,m,0,dir),q=surf(edge,m+dir*distance,0,dir);sight.push({dir,m,distance,visible:visible(t,edge,{...p,y:p.y+1.6},{...q,y:q.y+1.3})});}const accelerationAborts=[];for(const trigger of [.5,3.5,5.5,7.5,8,8.5,9,9.5,10,11]){const tr=accelerationTrace(trigger),physical=tr.reason==='complete'?timed(t,edge,-1,6,worldSite,tr.trace):{reason:tr.reason};accelerationAborts.push({trigger,traceFinal:tr.trace.at(-1),physical});}const exits=[4,6,8].map(v=>({riderSpeed:v,result:exitSight(t,edge,v)}));detail.push({step,phase,owners:t.owners.map(o=>o.objectId),timings,sight,accelerationAborts,exits});}
 if(process.argv.includes('--verify')){const fail=(msg)=>{throw Error(msg);};if(result.some(r=>r.assetId==='yorkshire.1940.van'&&r.passCount))fail('Unexpected van candidate: new audit required');if(detail.length!==2||detail.some(d=>d.timings.length!==6||d.timings.some(p=>p.reason!=='timed physical source pass')||d.accelerationAborts.length!==10||d.accelerationAborts.some(p=>p.physical.reason!=='timed physical source pass')||d.sight.some(p=>p.dir===-1&&p.distance===160&&!p.visible)))fail('Prior source fit changed');if(!detail.some(d=>d.sight.some(p=>p.dir===1&&p.distance===160&&!p.visible)))fail('Forward sight changed; re-audit required');if(detail.some(d=>d.exits.some(e=>e.result.reason==='possible natural source occlusion')))fail('Natural retirement may have changed; native re-audit required');}
 console.log(JSON.stringify({policies,result,selected:worldSite,detail},null,2));

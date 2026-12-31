@@ -1,0 +1,1112 @@
+{
+  "base": "12dfa0a6",
+  "qualification": "source HOLD only, no runtime mount",
+  "wide": {
+    "result": [
+      {
+        "edge": "herriot-buttertubs-north",
+        "lane": -1.2005,
+        "startHidden": 29,
+        "nominated": 0,
+        "measured": []
+      },
+      {
+        "edge": "herriot-fleet-moss-road",
+        "lane": -1.0005,
+        "startHidden": 0,
+        "nominated": 0,
+        "measured": []
+      }
+    ],
+    "qualification": "source only actual physical timing candidate; native camera, owner, start, catch-up needed"
+  },
+  "firstFrame": {
+    "edge": "herriot-fleet-moss-road",
+    "lane": -1.0005,
+    "r0": 1.5,
+    "nominated": 12,
+    "measured": [
+      {
+        "q": {
+          "m0": 360,
+          "speed": 12,
+          "riderSpeed": 4,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 9.25,
+              "kind": "hidden",
+              "m": 471,
+              "r": 38.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 304
+              },
+              "confirmedAt": 10
+            },
+            "end": {
+              "time": 11.75,
+              "m": 501,
+              "r": 48.5
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 11.75,
+              "kind": "hidden",
+              "m": 501,
+              "r": 48.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 332
+              },
+              "confirmedAt": 12.5
+            },
+            "end": {
+              "time": 14.25,
+              "m": 531,
+              "r": 58.5
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      },
+      {
+        "q": {
+          "m0": 360,
+          "speed": 12,
+          "riderSpeed": 6,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 9.5,
+              "kind": "hidden",
+              "m": 474,
+              "r": 58.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 325
+              },
+              "confirmedAt": 10.25
+            },
+            "end": {
+              "time": 12,
+              "m": 504,
+              "r": 73.5
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 11.75,
+              "kind": "hidden",
+              "m": 501,
+              "r": 72,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 362
+              },
+              "confirmedAt": 12.5
+            },
+            "end": {
+              "time": 14.25,
+              "m": 531,
+              "r": 87
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      },
+      {
+        "q": {
+          "m0": 360,
+          "speed": 12,
+          "riderSpeed": 8,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 10,
+              "kind": "hidden",
+              "m": 480,
+              "r": 81.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 296
+              },
+              "confirmedAt": 10.75
+            },
+            "end": {
+              "time": 12.5,
+              "m": 510,
+              "r": 101.5
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 12,
+              "kind": "hidden",
+              "m": 504,
+              "r": 97.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 334
+              },
+              "confirmedAt": 12.75
+            },
+            "end": {
+              "time": 14.5,
+              "m": 534,
+              "r": 117.5
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      },
+      {
+        "q": {
+          "m0": 340,
+          "speed": 12,
+          "riderSpeed": 4,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 340,
+              "r": 1.5,
+              "angle": 13.414684649458998
+            },
+            "hidden": {
+              "time": 11,
+              "kind": "hidden",
+              "m": 472,
+              "r": 45.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 303
+              },
+              "confirmedAt": 11.75
+            },
+            "end": {
+              "time": 13.5,
+              "m": 502,
+              "r": 55.5
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 340,
+              "r": 1.5,
+              "angle": 13.414684649458998
+            },
+            "hidden": {
+              "time": 13.25,
+              "kind": "hidden",
+              "m": 499,
+              "r": 54.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 378
+              },
+              "confirmedAt": 14
+            },
+            "end": {
+              "time": 15.75,
+              "m": 529,
+              "r": 64.5
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      },
+      {
+        "q": {
+          "m0": 340,
+          "speed": 12,
+          "riderSpeed": 6,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 340,
+              "r": 1.5,
+              "angle": 13.414684649458998
+            },
+            "hidden": {
+              "time": 11.5,
+              "kind": "hidden",
+              "m": 478,
+              "r": 70.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 299
+              },
+              "confirmedAt": 12.25
+            },
+            "end": {
+              "time": 14,
+              "m": 508,
+              "r": 85.5
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 340,
+              "r": 1.5,
+              "angle": 13.414684649458998
+            },
+            "hidden": {
+              "time": 13.75,
+              "kind": "hidden",
+              "m": 505,
+              "r": 84,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 331
+              },
+              "confirmedAt": 14.5
+            },
+            "end": {
+              "time": 16.25,
+              "m": 535,
+              "r": 99
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      },
+      {
+        "q": {
+          "m0": 340,
+          "speed": 12,
+          "riderSpeed": 8,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 340,
+              "r": 1.5,
+              "angle": 13.414684649458998
+            },
+            "hidden": {
+              "time": 11.75,
+              "kind": "hidden",
+              "m": 481,
+              "r": 95.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 293
+              },
+              "confirmedAt": 12.5
+            },
+            "end": {
+              "time": 14.25,
+              "m": 511,
+              "r": 115.5
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 340,
+              "r": 1.5,
+              "angle": 13.414684649458998
+            },
+            "hidden": {
+              "time": 13.75,
+              "kind": "hidden",
+              "m": 505,
+              "r": 111.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 319
+              },
+              "confirmedAt": 14.5
+            },
+            "end": {
+              "time": 16.25,
+              "m": 535,
+              "r": 131.5
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      },
+      {
+        "q": {
+          "m0": 360,
+          "speed": 10,
+          "riderSpeed": 4,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 11.25,
+              "kind": "hidden",
+              "m": 472.5,
+              "r": 46.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 301
+              },
+              "confirmedAt": 12
+            },
+            "end": {
+              "time": 14,
+              "m": 500,
+              "r": 57.5
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 14,
+              "kind": "hidden",
+              "m": 500,
+              "r": 57.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 366
+              },
+              "confirmedAt": 14.75
+            },
+            "end": {
+              "time": 16.75,
+              "m": 527.5,
+              "r": 68.5
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      },
+      {
+        "q": {
+          "m0": 360,
+          "speed": 10,
+          "riderSpeed": 6,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 11.75,
+              "kind": "hidden",
+              "m": 477.5,
+              "r": 72,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 307
+              },
+              "confirmedAt": 12.5
+            },
+            "end": {
+              "time": 14.5,
+              "m": 505,
+              "r": 88.5
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 14.25,
+              "kind": "hidden",
+              "m": 502.5,
+              "r": 87,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 348
+              },
+              "confirmedAt": 15
+            },
+            "end": {
+              "time": 17,
+              "m": 530,
+              "r": 103.5
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      },
+      {
+        "q": {
+          "m0": 360,
+          "speed": 10,
+          "riderSpeed": 8,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 12,
+              "kind": "hidden",
+              "m": 480,
+              "r": 97.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 299
+              },
+              "confirmedAt": 12.75
+            },
+            "end": {
+              "time": 14.75,
+              "m": 507.5,
+              "r": 119.5
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 360,
+              "r": 1.5,
+              "angle": 14.039799494749134
+            },
+            "hidden": {
+              "time": 14.5,
+              "kind": "hidden",
+              "m": 505,
+              "r": 117.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 315
+              },
+              "confirmedAt": 15.25
+            },
+            "end": {
+              "time": 17.25,
+              "m": 532.5,
+              "r": 139.5
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      },
+      {
+        "q": {
+          "m0": 320,
+          "speed": 12,
+          "riderSpeed": 4,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 320,
+              "r": 1.5,
+              "angle": 12.744595314743652
+            },
+            "hidden": {
+              "time": 12.75,
+              "kind": "hidden",
+              "m": 473,
+              "r": 52.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 315
+              },
+              "confirmedAt": 13.5
+            },
+            "end": {
+              "time": 15.25,
+              "m": 503,
+              "r": 62.5
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 320,
+              "r": 1.5,
+              "angle": 12.744595314743652
+            },
+            "hidden": {
+              "time": 15,
+              "kind": "hidden",
+              "m": 500,
+              "r": 61.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 370
+              },
+              "confirmedAt": 15.75
+            },
+            "end": {
+              "time": 17.5,
+              "m": 530,
+              "r": 71.5
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      },
+      {
+        "q": {
+          "m0": 320,
+          "speed": 12,
+          "riderSpeed": 6,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 320,
+              "r": 1.5,
+              "angle": 12.744595314743652
+            },
+            "hidden": {
+              "time": 13.25,
+              "kind": "hidden",
+              "m": 479,
+              "r": 81,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 304
+              },
+              "confirmedAt": 14
+            },
+            "end": {
+              "time": 15.75,
+              "m": 509,
+              "r": 96
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 320,
+              "r": 1.5,
+              "angle": 12.744595314743652
+            },
+            "hidden": {
+              "time": 15.25,
+              "kind": "hidden",
+              "m": 503,
+              "r": 93,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 342
+              },
+              "confirmedAt": 16
+            },
+            "end": {
+              "time": 17.75,
+              "m": 533,
+              "r": 108
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      },
+      {
+        "q": {
+          "m0": 320,
+          "speed": 12,
+          "riderSpeed": 8,
+          "a": {
+            "begin": {
+              "kind": "visible",
+              "m": 320,
+              "r": 1.5,
+              "angle": 12.744595314743652
+            },
+            "hidden": {
+              "time": 13.5,
+              "kind": "hidden",
+              "m": 482,
+              "r": 109.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 283
+              },
+              "confirmedAt": 14.25
+            },
+            "end": {
+              "time": 16,
+              "m": 512,
+              "r": 129.5
+            }
+          },
+          "b": {
+            "begin": {
+              "kind": "visible",
+              "m": 320,
+              "r": 1.5,
+              "angle": 12.744595314743652
+            },
+            "hidden": {
+              "time": 15.5,
+              "kind": "hidden",
+              "m": 506,
+              "r": 125.5,
+              "witness": {
+                "kind": "full coordinated terrain occlusion",
+                "distance": 303
+              },
+              "confirmedAt": 16.25
+            },
+            "end": {
+              "time": 18,
+              "m": 536,
+              "r": 145.5
+            }
+          }
+        },
+        "checks": [
+          {
+            "gridStep": 65.21739130434783,
+            "phase": 0.471,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          },
+          {
+            "gridStep": 125,
+            "phase": 0.767,
+            "stop": {
+              "m": 517.5,
+              "ok": false,
+              "reason": "moving road grade >7%",
+              "grade": 0.07002060357843709
+            },
+            "metrics": {
+              "minBody": null,
+              "minWheel": null,
+              "maxGrade": 0,
+              "maxPlane": 0
+            }
+          }
+        ],
+        "approved": false
+      }
+    ],
+    "qualification": "already visible before first render source only; actual safe startup mounting/catch-up/native view needed"
+  }
+}
