@@ -6291,6 +6291,11 @@ const simAsphaltAggregate=SIM_ROUTE&&!WORLD_ROUTE&&!TRACK_ROUTE&&!location.searc
 // matched local CC0 scan pair atomically, legacy fallback otherwise.
 const nativeWorldAsphaltAggregate=WORLD_ROUTE&&!XMAS&&nativeValleyTerrain
  ? await import('./assets/simulated-asphalt-aggregate.mjs?v=1').then(m=>m.loadSimAsphaltAggregate(true,loadImg,readable)).catch(()=>null) : null;
+// Only the two actual Borderlands edges use the maintained CC0 scan pair.
+const borderAsphaltModule=WORLD_ROUTE&&!XMAS?await import('./assets/borderlands-asphalt.mjs?v=1'):null;
+const borderAsphaltEdges=borderAsphaltModule&&worldRouteGraph.segments.filter(borderAsphaltModule.isBorderlandsPavedRoad);
+const borderAsphaltDemand=borderAsphaltEdges?.length&&(!selectedWorldItinerary()||selectedWorldItinerary()?.legs?.some(leg=>borderAsphaltEdges.some(edge=>edge.id===leg.segmentId||edge.id===leg.edgeId)));
+const borderAsphaltAggregate=borderAsphaltDemand?(nativeWorldAsphaltAggregate||await import('./assets/simulated-asphalt-aggregate.mjs?v=1').then(m=>m.loadSimAsphaltAggregate(true,loadImg,readable)).catch(()=>null)):null;
 let d1091DryAsphaltMap=null;
 function asphaltTex({ centerLine = true, edgeLines = true, scan = imgAsphalt, suppressHarshCracks = false, maintainedSurface = false, rememberDry=false } = {}) {
   const W = 1024, Hh = 2048, [c, g] = canvas2d(W * 2, Hh * 2);
@@ -6876,11 +6881,20 @@ if (WORLD_ROUTE) {
     pineMeadowMaterial.onBeforeCompile=function(shader,renderer){worldVergeMaterial.onBeforeCompile.call(this,shader,renderer);pineMeadowModule.patchPineMeadowVerge(shader,pineMeadowNode);};
     pineMeadowMaterial.customProgramCacheKey=()=>worldVergeMaterial.customProgramCacheKey()+'-pine-meadow-v1';
   }
+  const borderlandsRoadMaterial=borderAsphaltAggregate?worldRoadMaterial.clone():null;
+  if(borderlandsRoadMaterial){
+    const diffuse=imgTex(borderAsphaltAggregate.diffuse,true),normal=imgTex(borderAsphaltAggregate.normal,false);
+    if(!XMAS)installStelvioSnow(borderlandsRoadMaterial);
+    borderAsphaltModule.installBorderlandsAsphalt(borderlandsRoadMaterial,{diffuse,normal});
+    registerWorldAsphalt(borderlandsRoadMaterial);
+    installSnowCover(borderlandsRoadMaterial,winterDepth,'atlas');
+  }
   const dressedRoadMaterial=new Map();
   const pienzaFinishNode=worldRouteGraph.nodes.find(n=>n.id==='pienza-finish');
   const pienzaJunctionCenter=pienzaFinishNode?[pienzaFinishNode.x,pienzaFinishNode.y]:undefined;
   const asphaltRoadMaterial=segment=>{
     if(segment.nativeRouteSection)return nativeValleyRoadMaterial;
+    if(borderlandsRoadMaterial&&borderAsphaltModule.isBorderlandsPavedRoad(segment))return borderlandsRoadMaterial;
     const finish=roadDressing(segment);
     if(!finish)return worldRoadMaterial;
     if(!dressedRoadMaterial.has(finish)){
@@ -6913,7 +6927,7 @@ if (WORLD_ROUTE) {
     }
     return apronBlendModule.installExpeditionApronBlend(material,{center:[fan.x,fan.z],radius:fan.radius,map:apronPlainMap,tint:worldExpApronTint,roughness:worldExpApronRoughness});
   };
-  const renderedAsphalt=material=>material===worldRoadMaterial||material===nativeValleyRoadMaterial||regionalRoadDressing.has(material)||apronAccessMaterials.has(material);
+  const renderedAsphalt=material=>material===worldRoadMaterial||material===nativeValleyRoadMaterial||material===borderlandsRoadMaterial||regionalRoadDressing.has(material)||apronAccessMaterials.has(material);
   const worldSeamClippers=new Map(), worldLayouts=new Map(), worldAprons=new Map();
   const roadFrameAt = (layout,ratio) => {const row=layout.row(ratio);return [row.a,row.b];};
   const buildGraphRoadRun = (layout, fromRatio, toRatio, material, steps, unpainted) => {
@@ -6951,6 +6965,7 @@ if (WORLD_ROUTE) {
       geometry.setAttribute('uv',new THREE.BufferAttribute(arr,2));
       geometry.setAttribute('uv1',new THREE.BufferAttribute(allUvs,2));
       if(regionalRoadDressing.has(material))geometry.setAttribute('aRoadDressing',new THREE.BufferAttribute(roadDressingAttribute(segment,allUvs,layout.width,layout.mapLength,{positions:allPositions,junctionCenter:pienzaJunctionCenter}),4));
+      if(material===borderlandsRoadMaterial)geometry.setAttribute('aBorderAsphalt',new THREE.BufferAttribute(borderAsphaltModule.borderlandsAsphaltAttribute(segment,allUvs,layout.mapLength,unpainted),3));
       geometry.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(segment.id,allPositions,allUvs,unpainted||XMAS),2));
     }else geometry.setAttribute('uv',new THREE.BufferAttribute(allUvs,2));
     geometry.setIndex(new THREE.BufferAttribute(Uint32Array.from(indices), 1));
