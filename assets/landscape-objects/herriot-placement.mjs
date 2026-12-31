@@ -153,11 +153,12 @@ export function clearHerriotParkingAccess(entrance,road,env,width){
  return true;
 }
 function safeWall(site,at,env){
-  const points=[],parts=[],n=Math.ceil(site.length/.95);
+  const points=[],parts=[],n=site.path?site.path.length-1:Math.ceil(site.length/.95);
+  if(site.path&&(!Array.isArray(site.path)||n<1||n>150||site.path.some((p,i)=>!Number.isFinite(p?.x)||!Number.isFinite(p?.z)||(i&&!(Math.hypot(p.x-site.path[i-1].x,p.z-site.path[i-1].z)>=.1&&Math.hypot(p.x-site.path[i-1].x,p.z-site.path[i-1].z)<=.98)))))return null;
   for(let i=0;i<=n;i++){
-    const f=at(site.segment,site.station-site.length/2+i*site.length/n);
+    const f=site.path?site.path[i]:at(site.segment,site.station-site.length/2+i*site.length/n);
     if(!f)return null;
-    const x=f.x-f.tz*site.offset,z=f.z+f.tx*site.offset,y=env.ground(x,z);
+    const x=site.path?f.x:f.x-f.tz*site.offset,z=site.path?f.z:f.z+f.tx*site.offset,y=env.ground(x,z);
     if(!Number.isFinite(y)||env.water(x,z)||env.roadDistance(x,z)<2||
        env.obstacleAt(x,z,y+.08,y+1.35)!==false)return null;
     if(i&&Math.abs(y-points.at(-1)[1])/Math.max(.1,Math.hypot(x-points.at(-1)[0],z-points.at(-1)[2]))>.6)return null;

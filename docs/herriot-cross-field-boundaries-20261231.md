@@ -1,0 +1,7 @@
+# Cross-field dry-stone boundaries — Dales character
+
+The National Park describes its traditional local-stone walls and field barns as a patchwork, not simply road decorations: https://www.yorkshiredales.org.uk/about-the-dales/special-qualities/special-quality/drystone-walls-and-barns and https://www.yorkshiredales.org.uk/about-the-dales/landscapes/dales/swaledale-arkengarthdale. These four authored virtual-field examples aim at that character, not mapped structures.
+
+Four additional off-road boundaries, approximately 195 m total extending across actual Dales, Swaledale, Wensleydale and Upper Dale fields, distinct from .08 roadside strips. Each follows a slight irregular plan curvature, is generated from a canonical road source station, keeps an open gap from road/verge, and ends well into the field. No graph changes. Reuses the existing dry-stone path renderer and shared reservation index. Explicit points are finite, bounded, and sampled every .1–.98m; the existing ground, water, clearance, slope and obstacle checks apply unchanged. No field or wall relocations.
+
+Two real source terrain coarse grids 58/125m each accepted 4/4 after all old field/Fleet reservations; prior owners unchanged; missing ground, water and obstacles reject. 19 focused tests pass. Native F/R camera, old records and real wall/ground/road contact required before any release, including sparse-scene comparison. No mode-specific interaction. Production .08 remains unchanged pending QA.
