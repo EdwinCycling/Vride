@@ -99,16 +99,18 @@ export function planRegionalFieldMargins({segments,nearest,ground,existing=[],pr
  }
  // Coast Return is a low green coastal valley, but not a woodland owner.
  // Add its four short, broken boundaries *after* every existing regional owner.
- const coastReturn='bay-to-coast-start';
- for(const s of [...segments.filter(s=>s.id!==coastReturn),...segments.filter(s=>s.id===coastReturn)]){
-  const coast=s.id===coastReturn,region=coast?'hill':REGIONS[s.id];
-  if(!['hill','valley','cotswold','flanders'].includes(region)||s.logicalOnly||s.mapPoints?.length<2)continue;
+ const pilots=[['bay-to-coast-start',{region:'hill',stations:[650,1550,2600,3400]}],
+  ['tuesday-border-route',{region:'borderlands',stations:[15050,15300]}]];
+ const byId=new Map(pilots);
+ for(const s of [...segments.filter(s=>!byId.has(s.id)),...pilots.flatMap(([id])=>segments.filter(s=>s.id===id))]){
+  const pilot=byId.get(s.id),region=pilot?.region??REGIONS[s.id];
+  if(!['hill','valley','cotswold','flanders','borderlands'].includes(region)||s.logicalOnly||s.mapPoints?.length<2)continue;
   const at=createPolylineSampler(s.mapPoints),L=s.lengthMeters,salt=hash(s.id)^0x4ab312;
   if(!(L>100))continue;
-  const coastalStations=[650,1550,2600,3400];
-  for(let m=coast?coastalStations[0]:75,patch=0;m<L-55&&(!coast||patch<coastalStations.length);patch++,m=coast?coastalStations[patch]:m+300+random(salt,patch,1)*200){
+  const stations=pilot?.stations;
+  for(let m=stations?stations[0]:75,patch=0;m<L-55&&(!stations||patch<stations.length);patch++,m=stations?stations[patch]:m+300+random(salt,patch,1)*200){
    const side=random(salt,patch,2)<.5?-1:1,offset=15+random(salt,patch,3)*18;
-   const length=coast?12+random(salt,patch,4)*9:19+random(salt,patch,4)*30,bow=(random(salt,patch,5)-.5)*5;
+   const length=pilot?12+random(salt,patch,4)*9:19+random(salt,patch,4)*30,bow=(random(salt,patch,5)-.5)*5;
    // Most boundaries lead into a field. A minority follow the road contour.
    const slant=random(salt,patch,6)<.28?0:(random(salt,patch,7)<.5?-1:1)*(.35+random(salt,patch,8)*.55);
    for(let d=0,j=0;d<length;d+=2.35,j++){
@@ -121,7 +123,7 @@ export function planRegionalFieldMargins({segments,nearest,ground,existing=[],pr
     const x=p[0]-tz*off*side,z=p[1]+tx*off*side,scale=.84+random(salt,patch,90+j)*.31;
     const radius=1.55*scale,road=nearest(x,z,24),group=`${s.id}:${patch}`;
     if(protectedLand(x,z)||road&&road.d<9+radius||!clear(x,z,radius,group))continue;
-    if(coast&&[[radius,0],[-radius,0],[0,radius],[0,-radius]].some(([dx,dz])=>protectedLand(x+dx,z+dz)))continue;
+    if(pilot&&[[radius,0],[-radius,0],[0,radius],[0,-radius]].some(([dx,dz])=>protectedLand(x+dx,z+dz)))continue;
     const heights=[ground(x,z),ground(x+tx*radius,z+tz*radius),ground(x-tx*radius,z-tz*radius),
      ground(x-tz*.65,z+tx*.65),ground(x+tz*.65,z-tx*.65)];
     if(!heights.every(Number.isFinite)||heights[0]<2||heights[0]>650)continue;
