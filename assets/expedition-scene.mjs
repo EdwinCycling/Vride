@@ -5,7 +5,7 @@ import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
 import {expeditionGroundOffset,createForestFloor} from './expedition-floor.mjs?v=2';
 import {createReef} from './reef-scene.mjs?v=4';
 import {createJungle} from './jungle-scene.mjs?v=5';
-import {createFjord,fjordRimY} from './fjord-scene.mjs?v=8';
+import {createFjord,fjordRimY} from './fjord-scene.mjs?v=9';
 
 const factories={'coral-passage':createReef,'emerald-canopy':createJungle,'fjord-frost':createFjord};
 export function expeditionRoad(T,id){
