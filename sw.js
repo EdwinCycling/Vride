@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v553';
+const CACHE = 'icsa-shell-v554';
 const SHELL = [
   '/assets/landscape-objects/placement-runtime.mjs?v=6', '/assets/landscape-objects/placement-coordinator.mjs?v=5', '/assets/landscape-objects/scene-placement-probe.mjs?v=2', '/assets/landscape-objects/placement-stream.mjs?v=3', '/assets/landscape-objects/race-placement-planner.mjs?v=3', '/assets/landscape-objects/placement-era.mjs?v=1', '/assets/landscape-objects/herriot/manifest.json',
   '/assets/landscape-objects/herriot/index.mjs', '/assets/landscape-objects/herriot/bird-rig.mjs', '/assets/landscape-objects/herriot/residents.mjs', '/assets/landscape-objects/herriot/placement.mjs',
@@ -619,11 +619,11 @@ const SHELL = [
   '/assets/world-scenery.js?v=5',
   '/assets/world-landscape-art.js?v=3',
   '/assets/world-landscape-art.js?v=4',
-  '/assets/landscape-habitats.js?v=5', '/assets/landscape-habitats.js?v=4',
+  '/assets/landscape-habitats.js?v=6', '/assets/landscape-habitats.js?v=5', '/assets/landscape-habitats.js?v=4',
   '/assets/near-tree-lod.mjs',
   '/assets/near-tree-lod.mjs?v=9',
   '/assets/near-tree-lod.mjs?v=11',
-  '/assets/near-tree-lod.mjs?v=12',
+  '/assets/near-tree-lod.mjs?v=13', '/assets/near-tree-lod.mjs?v=12', '/assets/herriot-tree-impostor-runtime.mjs', '/assets/herriot-tree-impostors.json', '/assets/herriot-tree-impostors.webp',
   '/assets/world-landscape-art.js?v=5',
   '/assets/world-landscape-art.js?v=6',
   '/assets/near-tree-pine-spray.png',
