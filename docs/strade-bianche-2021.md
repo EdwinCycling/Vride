@@ -5,7 +5,11 @@
 **HOLD — nog geen rijbare route.** De kandidaat bevat broncontrole, een LiDAR-import,
 een bewerkbare Siena-studie en gedeelde koersobjecten. Een geverifieerde GPX van de
 mannenwedstrijd van 2021 en de benodigde rasterbestanden ontbreken. De kandidaat
-is nog niet aangesloten op de wereldgraaf, routekiezer, terrein- en wegengine.
+is nog niet aangesloten op de openbare wereldgraaf, routekiezer en terreinweergave.
+Een afgeschermde proef gebruikt de bestaande Vride-rijlogica voor het profiel en
+de gecontroleerde wegdeksecties. De proef bouwt een lokale graaf in meters en
+blijft HOLD. De Siena-steen gebruikt voorlopig de bestaande setts-weergave en
+vraagt een eigen materiaalcontrole.
 De scènes, stof en honden hebben nog geen koppeling aan de echte rijcamera en
 weerstatus. Er is geen visuele kwaliteitsbeoordeling of publicatie uitgevoerd.
 
@@ -95,6 +99,16 @@ python tools/strade-bianche-lidar.py --route .vride-local/strade-2021/last100.js
 python tools/strade-bianche-lidar.py --route .vride-local/strade-2021/last100.json --metadata .vride-local/strade-2021/lidar-source.json --dtm .vride-local/strade-2021/dtm.tif --dsm .vride-local/strade-2021/dsm.tif --output .vride-local/strade-2021/tiles-new
 node tools/assemble-strade-bianche-2021.mjs .vride-local/strade-2021/last100.json .vride-local/strade-2021/tiles-new .vride-local/strade-2021/review.json
 ```
+
+`createStradeReviewRuntime(review, surfaceIntervals)` in
+`assets/strade-bianche-review-runtime.mjs` gebruikt het uitvoerbestand van de
+assembler. Geef de wegdeksecties in gemeten meters vanaf de start mee als
+`{from, to, kind}`. Ondersteund zijn `limestone-gravel`, `asphalt` en `cobbles`.
+De secties moeten aansluiten en samen de hele route afdekken. Gebruik voor
+een proef de methoden `sampleAt`, `sampleSurfaceAt`, `advance` en `getState`.
+Er is nog geen koppeling met de openbare rijcamera, de wegmesh of de trainer.
+De runtime gebruikt voorlopig rechte interpolatie tussen bronpunten. Controleer
+en rond de echte bochten af voordat de route kan worden vrijgegeven.
 
 Voor meerdere rasterbestanden herhaal je `--dtm` en `--dsm`. Python vereist
 numpy, rasterio en pyproj. De standaardcel is 2 m en de gecontroleerde

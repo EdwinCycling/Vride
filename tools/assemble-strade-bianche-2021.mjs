@@ -16,5 +16,6 @@ if(sha(profileBytes)!==manifest.profile.sha256)throw Error('LiDAR-profielcontrol
 const profile=JSON.parse(profileBytes.toString('utf8'));
 if(profile.heights?.length!==manifest.profile.count)throw Error('LiDAR-profiel heeft een onjuiste lengte');
 const result=withStradeLidarProfile(route,profile.heights,manifest);
+result.lidarEvidence={routeSha256:manifest.routeSha256,profileSha256:manifest.profile.sha256};
 await writeFile(output,JSON.stringify(result),{flag:'wx',encoding:'utf8'});
 console.log(`HOLD · ${Math.round(result.lengthM)} m · ${result.points.length} LiDAR-profielpunten`);
