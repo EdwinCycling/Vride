@@ -5877,7 +5877,7 @@ if(SIM_ROUTE){
   const duneGrassPlan=duneCover?duneModule.planSimulatedDuneGrass({cover:duneCover,ground:meshH,nearest:index.nearest,clearance:outsideCut,detail:settings.graphicsDetail}):null;
   if(duneGrassPlan&&duneFacePlan){duneGrassPlan.stats.cutPlants=duneFacePlan.plants.length;duneGrassPlan.plants.push(...duneFacePlan.plants);}
   const duneGrass=duneGrassPlan?duneModule.mountSimulatedDuneGrass(THREE,scene,duneGrassPlan):null;
-  const coastFurnitureModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastFurniture')!=='off')?await import('./assets/simulated-coast-furniture.mjs'):null;
+  const coastFurnitureModule=SIM_COAST&&(!testTrainerEnabled||localTestParams?.get('qaCoastFurniture')!=='off')?await import('./assets/simulated-coast-furniture.mjs?v=2'):null;
   const coastFurniturePlan=coastFurnitureModule?.planCoastFurniture({origin:real.terrainOriginEPSG28992,ground:meshH,nearest:index.nearest,clearance:outsideCut,habitat:coastHabitat,excluded:(x,z)=>cityExcludes(x,z)||!!harbourPlan?.excludes(x,z)})??null;
   const coastFurniture=coastFurniturePlan?coastFurnitureModule.mountCoastFurniture(THREE,mergeGeometries,scene,coastFurniturePlan,{registerDensity}):null;
   if(coastFurniture){$('credit').append(document.createTextNode(' | PDOK BGT CC0 (representative street furniture)'));if(testTrainerEnabled)window.vrideCoastFurnitureQa=()=>({stats:coastFurniture.stats,items:coastFurniturePlan.items});}

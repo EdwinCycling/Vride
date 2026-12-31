@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v562';
+const CACHE = 'icsa-shell-v563';
 const SHELL = [
   '/assets/pienza-cypress-avenue.mjs',
   '/assets/flanders-climbs.mjs', '/assets/landscape-objects/flanders-signs.mjs',
@@ -220,7 +220,7 @@ const SHELL = [
   '/assets/simulated-sella-valley-fit.mjs?v=3',
   '/assets/simulated-sella-conifer.mjs?v=1',
   '/assets/simulated-scenery.mjs?v=2',
-  '/assets/simulated-scenery.mjs?v=7', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs?v=2', '/assets/simulated-coast-habitat-source.mjs', '/assets/simulated-coast-furniture.mjs', '/assets/simulated-coast-furniture-source.mjs', '/assets/simulated-coast-promenade.mjs', '/assets/simulated-coast-promenade-source.mjs', '/assets/simulated-coast-dune-relief.mjs?v=2', '/assets/simulated-coast-near-dune.mjs?v=1', '/assets/simulated-coast-near-dune.mjs?v=2', '/assets/simulated-coast-dune-road-datum-source.mjs?v=1',
+  '/assets/simulated-scenery.mjs?v=7', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs?v=2', '/assets/simulated-coast-habitat-source.mjs', '/assets/simulated-coast-furniture.mjs?v=2', '/assets/simulated-coast-furniture-source.mjs', '/assets/simulated-coast-extra-furniture-source.mjs', '/assets/simulated-coast-promenade.mjs', '/assets/simulated-coast-promenade-source.mjs', '/assets/simulated-coast-dune-relief.mjs?v=2', '/assets/simulated-coast-near-dune.mjs?v=1', '/assets/simulated-coast-near-dune.mjs?v=2', '/assets/simulated-coast-dune-road-datum-source.mjs?v=1',
 
     '/assets/simulated-france-benchmark-canopy-source.mjs?v=1',
   '/assets/simulated-galibier-forest-source.mjs?v=1',
