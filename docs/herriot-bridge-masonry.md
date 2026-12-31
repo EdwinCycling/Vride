@@ -41,3 +41,54 @@ flat diagnostic plane, not production road.
 Native browser Wensley station 420 both directions, near/far transition, texture
 availability, visual lighting/roughness and screenshots remain validation gates.
 No route, ride.html, terrain or placement changes here.
+## Dedicated native proof runner (GPU slot required)
+
+On the unmodified baseline worktree and on the integrated candidate worktree,
+run the same wrapper (it can be called from the candidate while cwd is baseline).
+No production source is modified: it instruments the existing native runner only
+in a uniquely named temporary sibling; the wrapper removes that file on exit.
+Fail closed if source hooks drift. A dry-run parses the transformed script without
+opening Chrome:
+```powershell
+$env:HERRIOT_BRIDGE_VALIDATE_ONLY='1'
+node tools/herriot-bridge-native-check.mjs
+Remove-Item Env:HERRIOT_BRIDGE_VALIDATE_ONLY
+```
+After the GPU owner gives permission, execute separately for each worktree using
+new evidence directories:
+```powershell
+$env:HERRIOT_NATIVE_GPU='1'
+$env:HERRIOT_BRIDGE_MODE='baseline'  # in baseline worktree, then candidate
+$env:HERRIOT_EVIDENCE='C:\Users\Edwin\AppData\Local\Temp\bridge-baseline-FR'
+node 'C:\Users\Edwin\Documents\Apps\vride-herriot-bridge-stone\tools\herriot-bridge-native-check.mjs'
+```
+Change mode/evidence path when running candidate. Default both F/R; optional
+`HERRIOT_DIRECTION` isolates a rerun. Full native Wensley beck bridge checkpoint
+at station 420 on short Dales & Buttertubs uses 1360×900, 100 detail. Ten screenshots
+per direction at -120,-22,-12,-6,-2,0,+2,+6,+12,+22 m. Far and near mount verified,
+close actual map + bump loaded (512×512 images with known URL), full 31 m span
+and banks sampled at .25 m for three lanes. 375 native bicycle fits per direction
+and 1125 center/tyre positions/terrain readings/raycast mounted bridge deck hits.
+No source fixture/flat surface substituted. Baseline and candidate then compare:
+```
+node tools/compare-herriot-bridge-native.mjs BASELINE_DIR CANDIDATE_DIR
+```
+Owner and actual terrain/tyre/deck numerical rows must match to 0.05mm (beveled
+coping may shrink world bounds <2.5cm, must not expand beyond tolerance).
+Near texture load and road terrain intrusion are explicit gates. Human visual
+review remains necessary. The transformed runner passed syntax validation, not
+yet actual Chrome execution here; do not imply native verification is complete.
+
+Build proof: `node tools/build-netlify.cjs` completed and output in
+`output/netlify-public/assets/landscape-objects/herriot` contains byte-identical
+masonry module, both WebP textures, central manifest, workshop and land source
+(SHA256 compared). Existing service worker network-first branch already covers
+all /assets/landscape-objects/ URLs including these imports/textures and manifest;
+version.js is fetched directly. On integration bump the single shell cache ID and
+version with the normal release procedure. Optional route textures need not
+inflate CORE_SHELL (install only uses CORE_SHELL); the general list may document
+3 new paths if desired. Old cached fallback may use legacy bridge visuals offline
+until new assets are fetched; don't mix incompatible core modules from stale cache
+during an online proof. TextureLoader loads two assets once per workshop shared
+material, fallback color remains limestone until albedo loads. Both separate
+map/bump objects are disposed by workshop cleanup; no per-bridge texture.
