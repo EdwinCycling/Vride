@@ -13,6 +13,14 @@ export function createHerriotEncounterPlayback(plan,{visibleAt}={}){
   function cancel(){if(active)spent.add(active.event.eventId);active=null;settled=null;}
   function reset(){cancel();spent.clear();completed.clear();lastProgress=null;rideId=null;lastSuppression=null;}
   function suppress(id){spent.add(id);if(active?.event.eventId===id)cancel();if(settled?.event.eventId===id)settled=null;}
+  // Isolated QA checkpoint: only an already mounted idle bird may advance
+  // within the same lap, still before its trigger. No reset or spent bypass.
+  function idleCheckpoint(eventId,target){
+    const e=plan?.events.find(e=>e.eventId===eventId&&e.kind==='bird');
+    if(!e||active||settled||spent.has(eventId)||!Number.isFinite(lastProgress)||!Number.isFinite(target)||target<lastProgress||
+       Math.floor(target/plan.length)!==Math.floor(lastProgress/plan.length)||target%plan.length>=e.trigger-1)return false;
+    lastProgress=target;return true;
+  }
   function tick({session,rideId:ride,routeId,progress,speedMps,riderOffset,riderPose,deltaSeconds,
     reset:resetNow=false,passClear,pathClear,viewClear}={}){
     if(resetNow){reset();return null;}
@@ -107,18 +115,18 @@ export function createHerriotEncounterPlayback(plan,{visibleAt}={}){
         return state(e,0,0,'active',e.kind==='bird'?'takeoff':e.kind==='pass'?'drive':'rest',0);
       }
       // Load a stationary actor before its encounter, using the same identity.
-      if(e.kind!=='pass'&&e.trigger-local<=(e.kind==='bird'?240:110)&&e.trigger-local>0&&
+      if(e.kind!=='pass'&&e.trigger-local<=(e.kind==='bird'?300:110)&&e.trigger-local>0&&
         (e.kind!=='bird'||viewClear?.(e,sampleHerriotEncounter(e,0))===true))
         return state(e,0,0,'idle',e.kind==='bird'?'perch':'rest',0);
     }
     return null;
   }
-  return {tick,reset,suppress,status:()=>({lastSuppression,spent:[...spent],completed:[...completed]})};
+  return {tick,reset,suppress,idleCheckpoint,status:()=>({lastSuppression,spent:[...spent],completed:[...completed]})};
 }
 
 /** Minimal adapter. The caller owns the kit, scene and render loop. A generation
  * token prevents an async model from appearing after pause, reset or mode change. */
-export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt}={}){
+export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt,perchVisible=()=>true}={}){
   if(!T?.Vector3||!kit?.make||!scene?.add||!scene?.remove)throw TypeError('Scene and shared Herriot kit required');
   const playback=createHerriotEncounterPlayback(plan,{visibleAt});
   const up=new T.Vector3(0,1,0),normal=new T.Vector3(),tilt=new T.Quaternion(),yaw=new T.Quaternion();
@@ -130,6 +138,7 @@ export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt}={}){
     yaw.setFromAxisAngle(up,p.yaw);
     if(p.normal){normal.set(p.normal.x,p.normal.y,p.normal.z).normalize();tilt.setFromUnitVectors(up,normal);model.quaternion.copy(tilt).multiply(yaw);}
     else model.quaternion.copy(yaw);
+    model.visible=s.event.kind!=='bird'||s.phase!=='idle'||perchVisible()===true;
     model.userData.update?.(s.elapsed,s.event.kind==='bird'?0:s.distance,s.mode);
   }
   function update(input){
@@ -159,6 +168,7 @@ export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt}={}){
     apply(state);return state;
   }
   return {update,reset(){playback.reset();detach();},dispose(){playback.reset();detach();},
+    idleCheckpoint:target=>!!model&&latest?.phase==='idle'&&latest.event.kind==='bird'&&playback.idleCheckpoint(latest.event.eventId,target),
     ready:()=>pending??Promise.resolve(),status:()=>({...playback.status(),mounted:!!model,
-      visible:!!model&&!!latest?.pose&&visibleAt?.(latest.pose,{event:latest.event})===true})};
+      visible:!!model&&model.visible!==false&&!!latest?.pose&&visibleAt?.(latest.pose,{event:latest.event})===true})};
 }

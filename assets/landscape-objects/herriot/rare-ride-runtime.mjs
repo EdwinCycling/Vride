@@ -24,16 +24,18 @@ export function herriotRareAnchor(route,edgeInfo){
 // against the mounted ride, at the rider's selected lane and real camera.
 // No trainer, route, steering or speed mutation is available to this module.
 export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,frameAt,ground,surfaceAt,ownerAt,
-  roadDistance,protectedAt,trafficClearAt,riderOffsetAt,viewAt,sightClearAt,visibleAt,getPlacementItems,getKit,getManifest,getWall,getWallSource}={}){
+  roadDistance,protectedAt,trafficClearAt,riderOffsetAt,viewAt,sightClearAt,visibleAt,getPlacementItems,getKit,getManifest,getWall,getWallSource,warmWall,releaseWarmWall}={}){
   const anchor=herriotRareAnchor(route,edgeInfo);
   if(anchor===null)return null;
   let generation=0,rideId=null,plan=null,stream=null,pending=false,attempted=false,lastState=null,error=null;
-  let obstacleAt=null,env=null,lastDisabled=null,wall=null,perch=null;
-  function reset(){generation++;stream?.dispose();stream=null;plan=null;pending=false;attempted=false;lastState=null;error=null;rideId=null;env=null;obstacleAt=null;}
+  let obstacleAt=null,env=null,lastDisabled=null,wall=null,perch=null,warmRequested=false;
+  function releaseWarm(){if(warmRequested){releaseWarmWall?.(WALL_ID);warmRequested=false;}}
+  function reset(){generation++;stream?.dispose();releaseWarm();stream=null;plan=null;pending=false;attempted=false;lastState=null;error=null;rideId=null;env=null;obstacleAt=null;wall=null;perch=null;}
   async function prepare(input){
     const token=generation;pending=true;attempted=true;
     try{
       const items=getPlacementItems(),kitPromise=getKit();wall=getWall?.(WALL_ID);
+      if(!wall&&!warmRequested)warmRequested=warmWall?.(WALL_ID)===true;
       if(!items||!kitPromise||!wall){attempted=false;return;}
       const [manifest,kit]=await Promise.all([getManifest(),kitPromise]);
       if(token!==generation)return;
@@ -70,16 +72,16 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
       plan=planHerriotRareEncounters({route,frameAt,env,session:input.session,
         candidateAllowed:c=>c.kind==='bird'&&c.edge===SOURCE_EDGE&&c.perch?.id===PERCH_ID&&Math.abs(c.canonical-SOURCE_STATION)<.01,
         onCandidate:c=>{if(!c.ok)error=c.reason;}});
-      if(plan.events.length!==1)return;
-      stream=createHerriotEncounterStream({T,kit,scene,plan,visibleAt});
-    }catch(e){if(token===generation)error=String(e?.message??e);}
+      if(plan.events.length!==1){releaseWarm();return;}
+      stream=createHerriotEncounterStream({T,kit,scene,plan,visibleAt,perchVisible:()=>getWall?.(WALL_ID)?.object?.visible===true});
+    }catch(e){if(token===generation){error=String(e?.message??e);releaseWarm();}}
     finally{if(token===generation)pending=false;}
   }
   function update(input){
     if(!input?.rideId||input.routeId!==route.id){reset();return null;}
     if(input.rideId!==rideId){reset();rideId=input.rideId;}
     if(!allowsHerriotEncounters(input.session)){
-      lastDisabled='mode';stream?.update(input);lastState=null;return null;
+      lastDisabled='mode';stream?.update(input);releaseWarm();lastState=null;return null;
     }
     lastDisabled=null;
     const local=input.progress%route.distanceMeters;
@@ -89,9 +91,11 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
     lastState=stream.update({...input,passClear:()=>false,
       pathClear:(event,p)=>(!p.perchSupport||mounted?.object===wall?.object)&&env.airClearAt(p.x,p.y,p.z,.6,p.perchSupport??null),
       viewClear:(_event,p)=>!p.perchSupport||mounted?.object===wall?.object});
+    if(stream.status().spent.length)releaseWarm();
     return lastState;
   }
-  return {update,reset,dispose:reset,audit:()=>({anchor,pending,attempted,error,disabled:lastDisabled,playback:stream?.status(),
+  return {update,reset,dispose:reset,idleCheckpoint:target=>stream?.idleCheckpoint(target)===true,
+    audit:()=>({anchor,pending,attempted,error,disabled:lastDisabled,warmRequested,wallVisible:wall?.object?.visible??null,playback:stream?.status(),
     perch:perch&&{id:perch.id,x:perch.x,z:perch.z,y:perch.perchY},events:plan?.events.map(e=>({eventId:e.eventId,sourceId:e.sourceId,anchor:e.anchor,pathLength:e.pathLength,
       gradeMax:Math.max(...e.points.map(p=>Math.hypot(p.normal?.x??0,p.normal?.z??0)))}))??[],
     state:lastState&&{eventId:lastState.event.eventId,phase:lastState.phase,pose:lastState.pose,distance:lastState.distance}})};
