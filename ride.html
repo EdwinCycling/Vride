@@ -2328,6 +2328,7 @@ import {legacyHerriotPlantBlocked,legacyHerriotTreeSlots,legacyGeometryRadius} f
 import { shouldMountHerriotTerrain,herriotScenerySegments,allowModernTourMark } from './assets/herriot-terrain-demand.mjs';
 import { HERRIOT_BOUNDS, shapeHerriotRegion, herriotRoadSupportSamples, shapeHerriotRoadHeight } from './assets/james-herriot-terrain.mjs';
 import {herriotFieldSites} from './assets/landscape-objects/herriot-field-sites.mjs';
+import {isHerriotReversePilotRoute,allowsHerriotReversePilotStart} from './assets/landscape-objects/herriot/rare-pilot-policy.mjs';
 import { herriotCrossingFrames, herriotWaterProtection, buildHerriotWaterTerrain, mountHerriotCrossings } from './assets/james-herriot-water.mjs';
 import {createReethJunctionGround} from './assets/james-herriot-reeth-ground.mjs';
 import {buildHerriotSummitBankTerrain,withHerriotSummitBankTerrain} from './assets/james-herriot-summit-bank.mjs';
@@ -16492,8 +16493,8 @@ if(connectorManualQA)window.__qaConnectorMount={
   rollback:rollbackConnectorPreview
 };
 addEventListener('pagehide',e=>{if(!e.persisted)rollbackConnectorPreview();});
-// HOLD: the source passes both directions, but do not mount in normal rides
-// until a native camera witness confirms a complete, invisible exit.
+// Bounded normal pilot candidate: one exact reverse D85+ solo itinerary.
+// The general forward/vehicle/other rare encounters remain local QA only.
 const herriotRareQA=testTrainerEnabled&&localTestParams?.get('qaHerriotRare')==='1';
 const herriotRareSurvey=herriotRareQA&&localTestParams?.get('qaHerriotRareSurvey')==='1';
 const herriotRareStage=herriotRareQA&&localTestParams?.get('qaHerriotRareStage')==='1';
@@ -16501,20 +16502,22 @@ const herriotRareNear=herriotRareStage&&localTestParams?.get('qaHerriotRareNear'
 // Normal-lifecycle candidate remains isolated local QA, without the idle
 // checkpoint. No production ride can opt into this by accident.
 const herriotRareNormal=herriotRareStage&&localTestParams?.get('qaHerriotRareNormal')==='1';
-let herriotRareRuntime=null,herriotRareLoading=null,herriotRareRouteKey=null;
+let herriotRareRuntime=null,herriotRareLoading=null,herriotRareRouteKey=null,herriotRareNormalPilot=false;
 function updateHerriotRare(dt,rider,paused){
-  if(!herriotRareQA)return;
   const route=selectedWorldItinerary(),active=window.icsaActivity;
-  if(!WORLD_ROUTE||!active||!['herriot-swaledale','herriot-swaledale-reverse'].includes(route?.id)){
+  if(!WORLD_ROUTE||!active||(!herriotRareQA&&!isHerriotReversePilotRoute(route))||herriotRareQA&&!['herriot-swaledale','herriot-swaledale-reverse'].includes(route?.id)){
     herriotRareRuntime?.reset();return;
   }
-  if(herriotRareRouteKey!==route.id){herriotRareRuntime?.dispose();herriotRareRuntime=null;herriotRareRouteKey=route.id;}
+  if(herriotRareRouteKey!==route.id){herriotRareRuntime?.dispose();herriotRareRuntime=null;herriotRareRouteKey=route.id;herriotRareNormalPilot=false;}
   const share=$('vr-share');
   const nonSingle=!!raceHud||worldRaceStarted||!!window.vrideWorldRaceConfig?.enabled||pacerSession.riders.some(p=>!p.finished);
   const session={mode:nonSingle?'group':'single',peloton:!!raceHud||!!window.vrideWorldRaceConfig?.enabled,
     live:!share||share.checked===true||onlineRiderModels.size>0||(window.vrideOtherRiders||[]).length>0,
     activity:worldSelectedTrial||active.timeTrial?'time-trial':'free-ride',paused:paused||document.hidden||cameraViewIndex!==0};
-  if(!herriotRareRuntime&&!herriotRareLoading&&placementRuntime?.ready()&&!session.live&&!nonSingle&&!session.paused&&session.activity==='free-ride'){
+  const normalPilotStart=!herriotRareQA&&allowsHerriotReversePilotStart({route,graphicsDetail:settings.graphicsDetail,progress:st.s,session});
+  if(!herriotRareQA&&!normalPilotStart&&!herriotRareNormalPilot)return;
+  if(!herriotRareRuntime&&!herriotRareLoading&&placementRuntime?.ready()&&!session.live&&!nonSingle&&!session.paused&&session.activity==='free-ride'&&(herriotRareQA||normalPilotStart)){
+    herriotRareNormalPilot=normalPilotStart;
     herriotRareLoading=import('./assets/landscape-objects/herriot/rare-ride-runtime.mjs').then(api=>{
       if(herriotRareRouteKey!==route.id||selectedWorldItinerary()?.id!==route.id)return;
       const edgeInfo=id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id);
@@ -16598,16 +16601,20 @@ function updateHerriotRare(dt,rider,paused){
           for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+(b.y-a.y)*t,g=meshH(x,z);
             if(!Number.isFinite(g)||g>y-.08||obstacle(x,z,y-.08,y+.08))return false;}return true;
         },visibleAt,inspectVisibility,visibilityAudit:(p,c)=>inspectVisibility(p,{...c,auditFrustumOnly:true}).visible,
-        surveyOnly:herriotRareSurvey,stageAtStart:herriotRareStage,nearVariant:herriotRareNear,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
+        surveyOnly:herriotRareSurvey,stageAtStart:herriotRareStage||normalPilotStart,nearVariant:herriotRareNear||normalPilotStart,normalPilot:normalPilotStart,
+        getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
         getWall:id=>placementRuntime?.mountedHerriotWall(id),warmWall:(id,detail)=>placementRuntime?.prewarmHerriotWall(id,detail),releaseWarmWall:id=>placementRuntime?.releaseHerriotPrewarm(id),
         getWallSource:manifest=>herriotFieldSites(worldRouteSamples.filter(p=>p.segmentId==='herriot-dales-road'),manifest).find(p=>p.segment==='herriot-dales-road'&&p.anchor==='dales-verge-stone'),
         getManifest:()=>fetch('./assets/landscape-objects/herriot/manifest.json').then(r=>{if(!r.ok)throw Error('Herriot manifest');return r.json();})});
-      window.vrideHerriotRareQA={audit:()=>herriotRareRuntime?.audit(),inspect:()=>herriotRareRuntime?.inspect(),
+      // Local test trainer alone may expose the audit/checkpoint. Normal
+      // production starts never depend on or expose either diagnostic.
+      if(testTrainerEnabled)window.vrideHerriotRareQA={audit:()=>herriotRareRuntime?.audit(),inspect:()=>herriotRareRuntime?.inspect(),
         ...(herriotRareNormal?{}:{checkpoint:target=>herriotRareRuntime?.idleCheckpoint(target)===true})};
     }).catch(e=>console.warn('Herriot encounter unavailable',e)).finally(()=>{herriotRareLoading=null;});
   }
   herriotRareRuntime?.update({session,rideId:active.id,routeId:route.id,progress:st.s,speedMps:st.v,riderOffset:rider.lane,
-    riderPose:rider,deltaSeconds:dt,graphicsDetail:settings.graphicsDetail,passClear:()=>!nonSingle&&!session.live&&!session.paused&&Number.isFinite(rider.lane)});
+    riderPose:rider,deltaSeconds:dt,graphicsDetail:settings.graphicsDetail,holdPause:paused===true,hidden:document.hidden,
+    passClear:()=>!nonSingle&&!session.live&&!session.paused&&Number.isFinite(rider.lane)});
 }
 if(placementQa)landing.classList.add('hidden');
 addEventListener('pagehide',e=>{if(!e.persisted){herriotRareRuntime?.dispose();placementRuntime?.dispose();}});

@@ -11,9 +11,11 @@ const crossroads=process.env.HERRIOT_CROSSROADS==='1';
 const rareSurvey=process.env.HERRIOT_RARE_SURVEY==='1',rareStage=process.env.HERRIOT_RARE_STAGE==='1',rareNear=process.env.HERRIOT_RARE_NEAR==='1',rare=process.env.HERRIOT_RARE==='1'||rareSurvey||rareStage;
 const hardwareGpu=process.env.HERRIOT_NATIVE_GPU==='1';
 const rareNormal=process.env.HERRIOT_RARE_NORMAL==='1',rareNormalFull=rareNormal&&process.env.HERRIOT_RARE_NORMAL_FULL==='1';
+const productionCheck=process.env.HERRIOT_RARE_PRODUCTION_CHECK==='1',productionGroup=productionCheck&&process.env.HERRIOT_RARE_PRODUCTION_GROUP==='1';
 if(rareSurvey&&rareStage)throw Error('Choose diagnostic survey or reverse staging, not both');
 if(rareNear&&!rareStage)throw Error('Closer bird variant requires reverse staging');
 if(rareNormal&&(!rareStage||!rareNear||!hardwareGpu))throw Error('Normal-lifecycle smoke requires reverse detailed hardware staging');
+if(productionCheck&&(!rareStage||!rareNear||!hardwareGpu||rareSurvey))throw Error('Production pilot QA requires reverse D85+ hardware, no survey');
 if(crossroads&&(process.env.HERRIOT_PILOT==='1'||process.env.HERRIOT_CONTINUOUS==='1'))throw Error('Choose a single QA mode');
 const pilot=process.env.HERRIOT_PILOT==='1',detail=Number(process.env.HERRIOT_DETAIL??60);
 if(!Number.isFinite(detail)||detail<0||detail>100)throw Error('Invalid HERRIOT_DETAIL');
@@ -60,6 +62,7 @@ const server=http.createServer((req,res)=>{
     if(WORLD_ROUTE && worldSelectedCircuit) {
       const lengthOf=id=>worldRouteGraph.segments.find(s=>s.id===id)?.lengthMeters??0;
       window.__qaHerriotProgress=()=>worldRouteRuntime.getState().progressMeters;
+      window.__qaHerriotRareMountCount=()=>scene.children.filter(o=>typeof o.userData.objectId==='string'&&o.userData.objectId.includes('@wall:')&&o.userData.objectId.endsWith('|bird')).length;
       window.__qaHerriotRenderInfo=()=>{const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');return {renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),vendor:ext?gl.getParameter(ext.UNMASKED_VENDOR_WEBGL):gl.getParameter(gl.VENDOR),lost:gl.isContextLost(),width:renderer.domElement.width,height:renderer.domElement.height};};
       window.__qaHerriotPacingStart=()=>{const q={on:true,samples:[],start:performance.now(),last:null};window.__qaHerriotPacing=q;const next=t=>{if(!q.on)return;if(q.last!==null&&q.samples.length<30000)q.samples.push(t-q.last);q.last=t;requestAnimationFrame(next);};requestAnimationFrame(next);return true;};
       window.__qaHerriotPacingStop=()=>{const q=window.__qaHerriotPacing;if(!q)return null;q.on=false;const sorted=[...q.samples].sort((a,b)=>a-b),n=sorted.length;return {frames:n,elapsedMs:performance.now()-q.start,meanMs:n?sorted.reduce((a,b)=>a+b,0)/n:null,p50Ms:n?sorted[Math.floor((n-1)*.5)]:null,p95Ms:n?sorted[Math.floor((n-1)*.95)]:null,renderer:window.__qaHerriotRenderInfo()};};
@@ -242,24 +245,34 @@ try{
  for(const direction of directions){
   const route='herriot-'+family+(direction==='reverse'?'-reverse':'');
   console.log('Loading',direction);
-  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1&qaPlacement=1'+(rare?'&qaHerriotRare=1'+(rareSurvey?'&qaHerriotRareSurvey=1':'')+(rareNear?'&qaHerriotRareNear=1':'')+(rareNormal?'&qaHerriotRareNormal=1':'')+(rareStage?'&qaHerriotRareStage=1&race=0&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'&race=0&testSpeedKmh=18&testPowerWatts=165&testCadence=80'):crossroads?'&testSpeedKmh=18&testPowerWatts=165&testCadence=80':process.env.HERRIOT_CONTINUOUS==='1'?'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'')});
+  const rareParams=productionCheck?'&race='+Number(productionGroup)+'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':
+    '&qaHerriotRare=1'+(rareSurvey?'&qaHerriotRareSurvey=1':'')+(rareNear?'&qaHerriotRareNear=1':'')+(rareNormal?'&qaHerriotRareNormal=1':'')+(rareStage?'&qaHerriotRareStage=1&race=0&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'&race=0&testSpeedKmh=18&testPowerWatts=165&testCadence=80');
+  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1'+(productionCheck?'':'&qaPlacement=1')+(rare?rareParams:crossroads?'&testSpeedKmh=18&testPowerWatts=165&testCadence=80':process.env.HERRIOT_CONTINUOUS==='1'?'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'')});
   await until('typeof window.beginIcsActivity === "function" && (!!window.icsaActivity || (!!document.getElementById("pedalStartPrompt") && !document.getElementById("pedalStartPrompt").hidden && !document.getElementById("pedalStartNow").disabled))');
   if(!await evaluate('!!window.icsaActivity'))await evaluate('document.getElementById("pedalStartNow").click();true');
   await until('!!window.icsaActivity');
-  await until('location.search.includes('+JSON.stringify(route)+') && !!window.__ICSA_BOOT?.firstFrameAt && !!window.vridePlacementQA?.audit().stream');
+  await until('location.search.includes('+JSON.stringify(route)+') && !!window.__ICSA_BOOT?.firstFrameAt'+(productionCheck?'':' && !!window.vridePlacementQA?.audit().stream'));
   await until('window.__qaHerriotProgress()>0.5');
   if(!rareNormal)await evaluate('window.__qaHerriotFrozen=true;true');
   console.log('Native scene ready',direction);
   if(rare){
    const renderInfo=await evaluate('window.__qaHerriotRenderInfo()');console.log('Native renderer',JSON.stringify(renderInfo));
    if(hardwareGpu&&(!renderInfo||renderInfo.lost||/swiftshader|llvmpipe|basic render driver|software/i.test(renderInfo.renderer??'')))throw Error('Native hardware renderer unavailable: '+JSON.stringify(renderInfo));
+   if(productionCheck&&await evaluate('new URLSearchParams(location.search).has("qaHerriotRare")'))throw Error('Normal production activation must not use rare QA flags');
+   if(productionGroup){
+    await sleep(2000);
+    const observed=await evaluate('({peloton:window.vrideWorldRaceConfig?.enabled===true,runtime:typeof window.vrideHerriotRareQA!=="undefined",mounts:window.__qaHerriotRareMountCount()})');
+    const completed=observed.peloton&&!observed.runtime&&observed.mounts===0;
+    const result={family,direction,detail,productionGroup:true,observed,renderInfo,completed};summaries.push(result);
+    console.log('Production group exclusion',JSON.stringify(result));if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-production-group.json'),JSON.stringify(result,null,2));continue;
+   }
    await until('!!window.vrideHerriotRareQA?.audit()');
    const anchor=await evaluate('window.vrideHerriotRareQA.audit().anchor');
    if(!Number.isFinite(anchor))throw Error('Missing rare surveyed anchor');
    if(rareNormal){
     // No route seek, freeze or idle checkpoint in this runner. The trainer
     // advances from actual start, and the actual mode/cleanup gates apply.
-    if(await evaluate('typeof window.vrideHerriotRareQA.checkpoint!="undefined"'))throw Error('Unexpected checkpoint in normal lifecycle');
+    if(!productionCheck&&await evaluate('typeof window.vrideHerriotRareQA.checkpoint!="undefined"'))throw Error('Unexpected checkpoint in normal lifecycle');
     await until('window.vrideHerriotRareQA.audit().error||window.vrideHerriotRareQA.audit().playback?.mounted');
     const before=await evaluate('({progress:window.__qaHerriotProgress(),audit:window.vrideHerriotRareQA.audit()})');
     if(before.audit.error||!before.audit.playback?.mounted||before.audit.playback.visible||before.audit.wallVisible||before.progress>50){
@@ -308,6 +321,7 @@ try{
    const startDeadline=Date.now()+25000;let before=null;
    do{before=await evaluate('window.vrideHerriotRareQA.audit()');if(before.playback?.mounted||before.error)break;await sleep(350);}while(Date.now()<startDeadline);
    console.log('Rare hidden approach',direction,JSON.stringify(before));
+   if(productionCheck&&before?.normalPilot!==true)throw Error('Normal activation did not use the bounded production pilot path');
    if(!before?.playback?.mounted||before.playback.visible||before.wallVisible){
      const result={family,direction,detail,anchor,before,completed:false,hold:'No safely hidden mounted perch before visibility'};summaries.push(result);
      if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'.json'),JSON.stringify(result,null,2));
@@ -349,7 +363,7 @@ try{
    const final=await evaluate('window.vrideHerriotRareQA.audit()');
    const first=samples[0],last=samples.at(-1),travel=last&&first?last.progress-first.progress:0,
      pacing={realSeconds:(Date.now()-started)/1000,travelMeters:travel,simSeconds:travel/(rareStage?24/3.6:18/3.6)};
-   const result={family,direction,detail,anchor,before,near,final,samples,captures,pacing,framePacing,renderInfo,hardwareGpu,completed:samples.some(s=>s.audit.state?.phase==='active')&&final.playback?.completed?.length===1&&final.playback?.lastExit?.visible===false&&!final.playback?.lastSuppression};
+   const result={family,direction,detail,anchor,before,near,final,samples,captures,pacing,framePacing,renderInfo,hardwareGpu,productionCheck,completed:samples.some(s=>s.audit.state?.phase==='active')&&final.playback?.completed?.length===1&&final.playback?.lastExit?.visible===false&&!final.playback?.lastSuppression};
    summaries.push(result);console.log('Rare result',direction,JSON.stringify({before,final,active:samples.filter(s=>s.audit.state?.phase==='active').length}));
    if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'.json'),JSON.stringify(result,null,2));
    continue;

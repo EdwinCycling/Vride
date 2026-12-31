@@ -88,6 +88,46 @@ without an available GPU slot. Until it and visible pause/graphics lifecycle
 checks pass, the normal production activation remains disabled. No normal
 user route is modified in this branch.
 
+## Bounded normal production candidate (.16, separate unreleased branch)
+
+The next candidate contains the actual normal entry, not an activation on
+published main. It checks the precise reverse route record
+`herriot-swaledale-reverse@herriot-dales-r2-e397105b1e9c47df`, route length
+22470.675682 m, and D85–100 graphics, selected ordinary single ride,
+no live/TT/peloton/pacers, and start progress <=50 m. It fails closed if
+the account/mode state is unknown, the actual wall owner is absent, the
+native start is visible, the route record changes, the actual near scene
+cannot revalidate by takeoff, or any physical guard rejects the path.
+Only the measured reverse Dales perch can start, once per ride. Forward,
+all other routes and all other rare events remain disabled.
+
+Normal startup does not depend on `qaHerriotRare*` or `qaPlacement` flags.
+Only the local testTrainer exposes the diagnostic/idle checkpoint hook.
+The explicit test runner `HERRIOT_RARE_PRODUCTION_CHECK=1` (with the D85
+hardware reverse stage options above) navigates without those QA flags,
+checks that the real normal pilot staged hidden at the actual start, then
+uses the local test-only idle checkpoint and ordinary actual 24 km/h motion
+for the full real trigger/exit. `HERRIOT_RARE_PRODUCTION_GROUP=1` is a
+separate native exclusion test: actual peloton setting, no rare runtime or
+model. Neither changes the production activation criteria or fabricates a
+physical ride; the full uninterrupted 21.7 km approach remains unrun.
+
+Mode/detail lifecycle: an unseen staged actor is canceled invisibly. A
+real pause holds an already-visible pose stable (no motion/new trigger),
+then resumes the same state if the mode stays eligible. A visible perched
+actor affected by mode/graphics changes becomes passive, never triggers,
+and retires only once invisible. A previously committed visible off-road
+flight may naturally finish its already-audited trajectory and retire;
+no new group/live event, no retargeting or rider controls. The pinned
+existing wall remains stable until it is safe to release. Unexpected
+physical obstruction or changed support fails closed; this is a safety
+fallback, not successful visual acceptance. These transitions have CPU
+regression coverage and still require normal native lifecycle checks.
+
+Release status: **candidate only, not main or Netlify** until combined .16
+hardware proof and review. The previous .15 D85 native checkpoint result
+remains separate from this actual normal startup candidate.
+
 ## Entire physical-route source audit
 
 At 10 m stations along the `.14` 22,470.676 m reverse source, the Dales wall

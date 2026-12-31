@@ -3,6 +3,7 @@ import {createScenePlacementProbe} from '../scene-placement-probe.mjs';
 import {allowsHerriotEncounters,planHerriotRareEncounters} from './rare-encounters.mjs';
 import {createHerriotEncounterStream} from './rare-encounter-stream.mjs';
 import {createHerriotWallPerches} from './wall-perches.mjs';
+import {isHerriotReversePilotRoute} from './rare-pilot-policy.mjs';
 
 const APPROVED_ROUTES=new Set(['herriot-swaledale','herriot-swaledale-reverse']);
 const SOURCE_EDGE='herriot-dales-road',SOURCE_STATION=732;
@@ -25,23 +26,26 @@ export function herriotRareAnchor(route,edgeInfo){
 // No trainer, route, steering or speed mutation is available to this module.
 export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,frameAt,ground,surfaceAt,ownerAt,
   roadDistance,protectedAt,trafficClearAt,riderOffsetAt,viewAt,sightClearAt,visibleAt,getPlacementItems,getKit,getManifest,getWall,getWallSource,warmWall,releaseWarmWall,
-  surveyOnly=false,stageAtStart=false,nearVariant=false,inspectVisibility,visibilityAudit}={}){
+  surveyOnly=false,stageAtStart=false,nearVariant=false,inspectVisibility,visibilityAudit,normalPilot=false}={}){
   const anchor=herriotRareAnchor(route,edgeInfo);
   if(anchor===null)return null;
+  if(normalPilot&&(!isHerriotReversePilotRoute(route)||stageAtStart!==true||nearVariant!==true))return null;
   // Only the independently native-surveyed reverse starting perspective
   // may stage early, and only through the explicit local QA entry point.
   const reverseStart=stageAtStart===true&&route.id==='herriot-swaledale-reverse';
   const closerLead=reverseStart&&nearVariant===true?35:55;
   let generation=0,rideId=null,plan=null,stream=null,pending=false,attempted=false,lastState=null,error=null;
-  let obstacleAt=null,env=null,lastDisabled=null,wall=null,perch=null,warmRequested=false,stageWitness=null,nearRevalidated=false,stageDetail=null;
+  let obstacleAt=null,env=null,lastDisabled=null,wall=null,perch=null,warmRequested=false,stageWitness=null,nearRevalidated=false,stageDetail=null,stageGraphicDetail=null,retiring=false;
   function releaseWarm(){if(warmRequested){releaseWarmWall?.(WALL_ID);warmRequested=false;}}
-  function reset(){generation++;stream?.dispose();releaseWarm();stream=null;plan=null;pending=false;attempted=false;lastState=null;error=null;rideId=null;env=null;obstacleAt=null;wall=null;perch=null;stageWitness=null;nearRevalidated=false;stageDetail=null;}
+  function reset(){generation++;stream?.dispose();releaseWarm();stream=null;plan=null;pending=false;attempted=false;lastState=null;error=null;rideId=null;env=null;obstacleAt=null;wall=null;perch=null;stageWitness=null;nearRevalidated=false;stageDetail=null;stageGraphicDetail=null;retiring=false;}
   async function prepare(input){
     const token=generation;pending=true;attempted=true;
     try{
       const items=getPlacementItems(),kitPromise=getKit();wall=getWall?.(WALL_ID);
       const chosenDetail=nearVariant?input.graphicsDetail:35;
       if(nearVariant&&(!Number.isFinite(chosenDetail)||chosenDetail<55))throw Error('Detailed bird variant requires high graphics detail');
+      if(normalPilot&&chosenDetail<85)throw Error('Normal pilot requires D85+');
+      stageGraphicDetail=chosenDetail;
       stageDetail=chosenDetail>=55?'near':'far';
       if(!wall&&!warmRequested)warmRequested=warmWall?.(WALL_ID,chosenDetail)===true;
       if(!items||!kitPromise||!wall){attempted=false;return;}
@@ -100,7 +104,25 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
   function update(input){
     if(!input?.rideId||input.routeId!==route.id){reset();return null;}
     if(input.rideId!==rideId){reset();rideId=input.rideId;}
-    if(!allowsHerriotEncounters(input.session)){
+    const mounted=getWall?.(WALL_ID),guardedInput={...input,passClear:()=>false,
+      pathClear:(event,p)=>(!p.perchSupport||mounted?.object===wall?.object)&&env?.airClearAt(p.x,p.y,p.z,.6,p.perchSupport??null)===true,
+      viewClear:(_event,p)=>!p.perchSupport||mounted?.object===wall?.object};
+    const invalidMode=!allowsHerriotEncounters(input.session),changedDetail=normalPilot&&stageGraphicDetail!==null&&input.graphicsDetail!==stageGraphicDetail;
+    if(normalPilot&&(retiring||invalidMode||changedDetail)){
+      if(pending){generation++;pending=false;attempted=true;}
+      if(!stream){attempted=true;releaseWarm();return null;}
+      // Real pause freezes an already-visible pose without a pop. An
+      // invisible early actor can retire immediately; no new activation.
+      if(input.hidden){stream.dispose();stream=null;retiring=true;releaseWarm();lastState=null;return null;}
+      if(input.holdPause&&stream.currentVisible(guardedInput)){
+        if(changedDetail||input.session?.mode!=='single'||input.session?.live||input.session?.peloton||input.session?.activity!=='free-ride')retiring=true;
+        lastDisabled='paused pose held';return lastState;
+      }
+      retiring=true;lastDisabled='retiring existing actor';
+      lastState=stream.retire(guardedInput);
+      if(!stream.isMounted())releaseWarm();return lastState;
+    }
+    if(invalidMode){
       lastDisabled='mode';if(pending){generation++;pending=false;attempted=true;}
       stream?.update(input);releaseWarm();lastState=null;return null;
     }
@@ -111,17 +133,18 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
     if(nearVariant&&(input.graphicsDetail>=55?'near':'far')!==stageDetail){
       error='Graphics detail changed during staged encounter';stream.dispose();stream=null;releaseWarm();lastState=null;return null;
     }
-    const mounted=getWall?.(WALL_ID);
     // At the real approach, audit the rendered scene again: objects that
     // streamed in during the long loop cannot be inferred from start view.
     // Keep the original plan, source ID and exact wall mesh; never replan or
     // reset spent playback during the idle checkpoint.
     if(reverseStart&&!nearRevalidated&&local>=anchor-100&&local<anchor-closerLead-1&&mounted?.object?.visible===true){
+      let perchVerified=false;
       try{
         if(mounted.object!==wall.object)throw Error('Existing wall changed before takeoff');
         const f=frameAt(anchor),freshPerches=createHerriotWallPerches(T,[{...mounted,sourceSite:env.wallSource}]);
         const fresh=freshPerches.sites(SOURCE_EDGE).find(p=>p.id===PERCH_ID);
         if(!fresh||Math.abs(fresh.perchY-perch.perchY)>.015)throw Error('Actual stone top changed before takeoff');
+        perchVerified=true;
         obstacleAt=createScenePlacementProbe(T,scene,{exclude,areas:[{x:f.x,z:f.z,radius:160}]});
         for(const p of plan.events[0].points){
           const s=surfaceAt(p.x,p.z,p.station,SOURCE_EDGE),g=ground(p.x,p.z),rd=roadDistance(p.x,p.z);
@@ -129,11 +152,16 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
              rd<2&&p.y<s.y+5.5&&!p.perchSupport||!env.airClearAt(p.x,p.y,p.z,.6,p.perchSupport??null))throw Error('Actual near-scene flight corridor changed');
         }
         nearRevalidated=true;
-      }catch(e){error=String(e?.message??e);stream.dispose();stream=null;releaseWarm();lastState=null;return null;}
+      }catch(e){error=String(e?.message??e);
+        if(normalPilot&&perchVerified){retiring=true;lastState=stream.retire(guardedInput);if(!stream.isMounted())releaseWarm();return lastState;}
+        stream.dispose();stream=null;releaseWarm();lastState=null;return null;}
     }
-    lastState=stream.update({...input,passClear:()=>false,
-      pathClear:(event,p)=>(!p.perchSupport||mounted?.object===wall?.object)&&env.airClearAt(p.x,p.y,p.z,.6,p.perchSupport??null),
-      viewClear:(_event,p)=>!p.perchSupport||mounted?.object===wall?.object});
+    if(reverseStart&&!nearRevalidated&&local>=anchor-closerLead-1){
+      error='Actual near-scene validation did not complete before takeoff';
+      if(normalPilot){retiring=true;lastState=stream.retire(guardedInput);if(!stream.isMounted())releaseWarm();return lastState;}
+      stream.dispose();stream=null;releaseWarm();lastState=null;return null;
+    }
+    lastState=stream.update(guardedInput);
     if(stream.hasSpent())releaseWarm();
     return lastState;
   }
@@ -144,7 +172,7 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
       return {eventId:event.eventId,perch:{x:p.x,y:p.y,z:p.z},wallVisible:getWall?.(WALL_ID)?.object?.visible??null,
         witness:inspectVisibility?.(p,{event})??null};
     },
-    audit:()=>({anchor,pending,attempted,error,disabled:lastDisabled,warmRequested,wallVisible:wall?.object?.visible??null,
+    audit:()=>({anchor,pending,attempted,error,disabled:lastDisabled,warmRequested,normalPilot,retiring,wallVisible:wall?.object?.visible??null,
     wallUuid:wall?.object?.uuid??null,stageWitness,nearRevalidated,stageDetail,closerLead,playback:stream?.status(),
     perch:perch&&{id:perch.id,x:perch.x,z:perch.z,y:perch.perchY},events:plan?.events.map(e=>({eventId:e.eventId,sourceId:e.sourceId,anchor:e.anchor,pathLength:e.pathLength,
       gradeMax:Math.max(...e.points.map(p=>Math.hypot(p.normal?.x??0,p.normal?.z??0)))}))??[],

@@ -4,6 +4,7 @@ import {allowsHerriotEncounters,measureHerriotVehicleContacts,HERRIOT_VEHICLE_MA
 import {createHerriotEncounterPlayback,createHerriotEncounterStream} from '../assets/landscape-objects/herriot/rare-encounter-stream.mjs';
 import {createPlacementStream} from '../assets/landscape-objects/placement-stream.mjs';
 import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
+import {HERRIOT_REVERSE_PILOT_RECORD,allowsHerriotReversePilotStart} from '../assets/landscape-objects/herriot/rare-pilot-policy.mjs';
 
 const session={mode:'single',peloton:false,live:false,activity:'free-ride',paused:false};
 test('rare encounter mounting is restricted to active single free rides',()=>{
@@ -13,6 +14,18 @@ test('rare encounter mounting is restricted to active single free rides',()=>{
     {activity:'race'}, {paused:true}, {mode:'group'},
   ]) assert.equal(allowsHerriotEncounters({...session,...patch}),false,JSON.stringify(patch));
   assert.equal(allowsHerriotEncounters(null),false);
+});
+
+test('normal pilot only permits exact reverse route record with D85+ solo start',()=>{
+  const route={id:'herriot-swaledale-reverse',recordKey:HERRIOT_REVERSE_PILOT_RECORD,distanceMeters:22470.675681683344};
+  const base={route,graphicsDetail:85,progress:1,session};
+  assert.equal(allowsHerriotReversePilotStart(base),true);
+  assert.equal(allowsHerriotReversePilotStart({...base,graphicsDetail:100}),true);
+  for(const patch of [{graphicsDetail:84},{progress:50.1},{route:{...route,recordKey:'unknown'}},
+    {route:{...route,id:'herriot-swaledale'}},{route:{...route,distanceMeters:22471}},
+    {session:{...session,peloton:true}},{session:{...session,mode:'group'}},{session:{...session,live:true}},
+    {session:{...session,activity:'time-trial'}},{session:{...session,paused:true}},{session:null}])
+    assert.equal(allowsHerriotReversePilotStart({...base,...patch}),false,JSON.stringify(patch));
 });
 
 function contactEnv(longitudinalGrade,lateralGrade=0){
@@ -77,6 +90,37 @@ test('non-single modes do not load or mount encounter models',()=>{
   const result=stream.update({session:{...session,peloton:true},rideId:'ride-2',routeId:'herriot-swaledale',
     progress:0,speedMps:0,deltaSeconds:.1});
   assert.equal(result,null);assert.equal(makes,0);assert.equal(adds,0);
+});
+
+test('visible perched actor becomes passive on mode change and retires only when invisible',async()=>{
+  const event={eventId:'source:bird',sourceId:'perch:bird',seed:1,spec:{id:'yorkshire.1940.lapwing'},kind:'bird',trigger:100,anchor:155,pathLength:7,speed:7,duration:1,
+    points:[{x:0,y:0,z:0,yaw:0,station:155,distance:0},{x:0,y:2,z:7,yaw:0,station:155,distance:7}]};
+  const scene=new T.Scene(),model=new T.Group();let visible=false,updates=0;
+  model.userData.update=()=>updates++;
+  const stream=createHerriotEncounterStream({T,kit:{make:()=>model},scene,
+    plan:{routeId:'herriot-swaledale-reverse',length:200,events:[event]},visibleAt:()=>visible,stageEarly:true});
+  const input={session,rideId:'retire',routeId:'herriot-swaledale-reverse',progress:20,speedMps:5,deltaSeconds:.1,pathClear:()=>true,viewClear:()=>true};
+  stream.update(input);await stream.ready();assert.equal(scene.children.length,1);
+  visible=true;const updatesBefore=updates;
+  const group={...input,session:{...session,mode:'peloton',peloton:true}};
+  assert.equal(stream.retire(group)?.phase,'idle');assert.equal(scene.children.length,1);assert.equal(updates,updatesBefore);
+  assert.deepEqual(stream.status().spent,[event.eventId]);
+  visible=false;assert.equal(stream.retire({...group,progress:21}),null);assert.equal(scene.children.length,0);
+  assert.equal(stream.update({...input,progress:22}),null);assert.equal(scene.children.length,0);
+});
+
+test('already visible committed flight retires without starting another event after mode changes',()=>{
+  const event={eventId:'bird',kind:'bird',trigger:10,anchor:65,pathLength:7,speed:7,duration:1,
+    points:[{x:0,y:0,z:0,yaw:0,station:65,distance:0},{x:0,y:2,z:7,yaw:0,station:65,distance:7}]};
+  const playback=createHerriotEncounterPlayback({routeId:'herriot-swaledale-reverse',length:200,events:[event]}, {visibleAt:()=>false,stageEarly:true});
+  const base={session,rideId:'flight-retire',routeId:'herriot-swaledale-reverse',progress:10,speedMps:5,deltaSeconds:.1,pathClear:()=>true,viewClear:()=>true};
+  assert.equal(playback.tick(base)?.phase,'active');
+  const group={...base,session:{...session,mode:'peloton',peloton:true},retireOnly:true};
+  for(let i=1;i<=5;i++)assert.equal(playback.tick({...group,progress:10+i*.5})?.phase,'active');
+  for(let i=6;i<=12;i++)playback.tick({...group,progress:10+i*.5});
+  assert.deepEqual(playback.status().completed,[event.eventId]);
+  assert.deepEqual(playback.status().spent,[event.eventId]);
+  assert.equal(playback.tick({...base,progress:16.5}),null);
 });
 
 test('isolated idle checkpoint only advances a bird before its trigger, without resetting a spent event',()=>{

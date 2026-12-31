@@ -22,14 +22,14 @@ export function createHerriotEncounterPlayback(plan,{visibleAt,stageEarly=false}
     lastProgress=target;return true;
   }
   function tick({session,rideId:ride,routeId,progress,speedMps,riderOffset,riderPose,deltaSeconds,
-    reset:resetNow=false,passClear,pathClear,viewClear}={}){
+    reset:resetNow=false,passClear,pathClear,viewClear,retireOnly=false}={}){
     if(resetNow){reset();return null;}
     if(routeId!==plan?.routeId||typeof ride!=='string'||!ride||!Number.isFinite(progress)||progress<0||
        !Number.isFinite(speedMps)||speedMps<0||!Number.isFinite(deltaSeconds)||deltaSeconds<0||
        !Number.isFinite(plan?.length)||plan.length<=0){cancel();return null;}
     if(ride!==rideId){reset();rideId=ride;}
     lastAllowed=allowsHerriotEncounters(session);
-    if(!lastAllowed){cancel();lastProgress=progress;return null;}
+    if(!lastAllowed&&!(retireOnly&&active)){cancel();lastProgress=progress;return null;}
     // A discontinuous seek cannot start a crossing or resume a moving actor.
     if(lastProgress!==null&&(progress<lastProgress-.1||progress-lastProgress>MAX_RIDER_SPEED*(deltaSeconds+.15)||deltaSeconds>.5)){
       cancel();for(const e of plan.events)spent.add(e.eventId);lastProgress=progress;return null;
@@ -91,6 +91,9 @@ export function createHerriotEncounterPlayback(plan,{visibleAt,stageEarly=false}
         return state(e,e.pathLength,settled.elapsed,'settled',e.kind==='bird'?'perch':'rest',settled.elapsed);
       settled=null;
     }
+    // A changed normal-pilot mode may let an already visible, committed
+    // off-road flight retire naturally. It may never start another event.
+    if(retireOnly)return null;
     for(const e of plan.events){
       if(spent.has(e.eventId))continue;
       if(local>e.trigger+6){spent.add(e.eventId);continue;}
@@ -147,7 +150,7 @@ export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt,visibil
     model.userData.update?.(s.elapsed,s.event.kind==='bird'?0:s.distance,s.mode);
   }
   function update(input){
-    if(!allowsHerriotEncounters(input?.session)&&current)playback.suppress(current);
+    if(!allowsHerriotEncounters(input?.session)&&current&&!input?.retireOnly)playback.suppress(current);
     const state=playback.tick(input);
     if(!state){detach();return null;}
     latest=state;
@@ -173,7 +176,18 @@ export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt,visibil
     }
     apply(state);return state;
   }
+  function currentVisible(input){return !!model&&model.visible!==false&&!!latest?.pose&&
+    visibleAt?.(latest.pose,{event:latest.event,progress:input?.progress,riderPose:input?.riderPose})===true;}
+  function retire(input){
+    if(!currentVisible(input)){if(current)playback.suppress(current);detach();return null;}
+    if(latest?.phase==='active'&&latest.event.kind==='bird')return update({...input,retireOnly:true});
+    // A still-visible perched bird becomes passive: suppress the trigger,
+    // retain its exact pose and only remove the existing model out of view.
+    if(current)playback.suppress(current);
+    return latest;
+  }
   return {update,reset(){playback.reset();detach();},dispose(){playback.reset();detach();},
+    currentVisible,retire,isMounted:()=>!!model,
     idleCheckpoint:target=>!!model&&latest?.phase==='idle'&&latest.event.kind==='bird'&&playback.idleCheckpoint(latest.event.eventId,target),
     hasSpent:()=>playback.status().spent.length>0,
     ready:()=>pending??Promise.resolve(),status:()=>({...playback.status(),mounted:!!model,modelUuid:model?.uuid??null,
