@@ -132,15 +132,18 @@ export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt,visibil
   if(!T?.Vector3||!kit?.make||!scene?.add||!scene?.remove)throw TypeError('Scene and shared Herriot kit required');
   const playback=createHerriotEncounterPlayback(plan,{visibleAt,stageEarly});
   const up=new T.Vector3(0,1,0),normal=new T.Vector3(),tilt=new T.Quaternion(),yaw=new T.Quaternion();
-  let generation=0,current=null,model=null,latest=null,pending=null;
-  function detach(){generation++;if(model)scene.remove(model);model=null;current=null;pending=null;latest=null;}
+  let generation=0,current=null,model=null,latest=null,pending=null,hiddenIdleApplied=false;
+  function detach(){generation++;if(model)scene.remove(model);model=null;current=null;pending=null;latest=null;hiddenIdleApplied=false;}
   function apply(s){
     if(!model||!s?.pose)return;
+    const hiddenIdle=s.event.kind==='bird'&&s.phase==='idle'&&perchVisible()!==true;
+    if(hiddenIdle&&hiddenIdleApplied){model.visible=false;return;}
+    hiddenIdleApplied=hiddenIdle;
     const p=s.pose;model.position.set(p.x,p.y+.015,p.z);
     yaw.setFromAxisAngle(up,p.yaw);
     if(p.normal){normal.set(p.normal.x,p.normal.y,p.normal.z).normalize();tilt.setFromUnitVectors(up,normal);model.quaternion.copy(tilt).multiply(yaw);}
     else model.quaternion.copy(yaw);
-    model.visible=s.event.kind!=='bird'||s.phase!=='idle'||perchVisible()===true;
+    model.visible=!hiddenIdle;
     model.userData.update?.(s.elapsed,s.event.kind==='bird'?0:s.distance,s.mode);
   }
   function update(input){

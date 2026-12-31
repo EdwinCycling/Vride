@@ -25,24 +25,29 @@ export function herriotRareAnchor(route,edgeInfo){
 // No trainer, route, steering or speed mutation is available to this module.
 export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,frameAt,ground,surfaceAt,ownerAt,
   roadDistance,protectedAt,trafficClearAt,riderOffsetAt,viewAt,sightClearAt,visibleAt,getPlacementItems,getKit,getManifest,getWall,getWallSource,warmWall,releaseWarmWall,
-  surveyOnly=false,stageAtStart=false,inspectVisibility,visibilityAudit}={}){
+  surveyOnly=false,stageAtStart=false,nearVariant=false,inspectVisibility,visibilityAudit}={}){
   const anchor=herriotRareAnchor(route,edgeInfo);
   if(anchor===null)return null;
   // Only the independently native-surveyed reverse starting perspective
   // may stage early, and only through the explicit local QA entry point.
   const reverseStart=stageAtStart===true&&route.id==='herriot-swaledale-reverse';
+  const closerLead=reverseStart&&nearVariant===true?35:55;
   let generation=0,rideId=null,plan=null,stream=null,pending=false,attempted=false,lastState=null,error=null;
-  let obstacleAt=null,env=null,lastDisabled=null,wall=null,perch=null,warmRequested=false,stageWitness=null,nearRevalidated=false;
+  let obstacleAt=null,env=null,lastDisabled=null,wall=null,perch=null,warmRequested=false,stageWitness=null,nearRevalidated=false,stageDetail=null;
   function releaseWarm(){if(warmRequested){releaseWarmWall?.(WALL_ID);warmRequested=false;}}
-  function reset(){generation++;stream?.dispose();releaseWarm();stream=null;plan=null;pending=false;attempted=false;lastState=null;error=null;rideId=null;env=null;obstacleAt=null;wall=null;perch=null;stageWitness=null;nearRevalidated=false;}
+  function reset(){generation++;stream?.dispose();releaseWarm();stream=null;plan=null;pending=false;attempted=false;lastState=null;error=null;rideId=null;env=null;obstacleAt=null;wall=null;perch=null;stageWitness=null;nearRevalidated=false;stageDetail=null;}
   async function prepare(input){
     const token=generation;pending=true;attempted=true;
     try{
       const items=getPlacementItems(),kitPromise=getKit();wall=getWall?.(WALL_ID);
-      if(!wall&&!warmRequested)warmRequested=warmWall?.(WALL_ID)===true;
+      const chosenDetail=nearVariant?input.graphicsDetail:35;
+      if(nearVariant&&(!Number.isFinite(chosenDetail)||chosenDetail<55))throw Error('Detailed bird variant requires high graphics detail');
+      stageDetail=chosenDetail>=55?'near':'far';
+      if(!wall&&!warmRequested)warmRequested=warmWall?.(WALL_ID,chosenDetail)===true;
       if(!items||!kitPromise||!wall){attempted=false;return;}
       const [manifest,kit]=await Promise.all([getManifest(),kitPromise]);
       if(token!==generation)return;
+      if(wall.detailed!==(stageDetail==='near'))throw Error('Prewarmed wall LOD does not match staged variant');
       const f=frameAt(anchor);if(!f)throw Error('Missing surveyed road anchor');
       const sourceSite=getWallSource?.(manifest);
       const perches=createHerriotWallPerches(T,[{...wall,sourceSite}]);
@@ -73,7 +78,7 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
         siteAt:()=>null,airClearAt,edgeInfo,riderOffsetAt,viewAt,perchSites:edge=>edge===SOURCE_EDGE?[perch]:[],
         perchAt:perches.at,supportOwns:perches.owns,wallSource:sourceSite,
         sightClearAt:(a,b,c)=>sightClearAt(a,b,c,obstacleAt),obstacleAt};
-      plan=planHerriotRareEncounters({route,frameAt,env,session:input.session,
+      plan=planHerriotRareEncounters({route,frameAt,env,session:input.session,birdSurvey:nearVariant?{leadMeters:closerLead,sameSideOnly:true}:null,
         candidateAllowed:c=>c.kind==='bird'&&c.edge===SOURCE_EDGE&&c.perch?.id===PERCH_ID&&Math.abs(c.canonical-SOURCE_STATION)<.01,
         onCandidate:c=>{if(!c.ok)error=c.reason;}});
       if(plan.events.length!==1){releaseWarm();return;}
@@ -101,14 +106,17 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
     }
     lastDisabled=null;
     const local=input.progress%route.distanceMeters;
-    if(!attempted&&!pending&&(surveyOnly||reverseStart&&input.progress<=50||!reverseStart&&local>=anchor-300)&&local<anchor-56)void prepare(input);
+    if(!attempted&&!pending&&(surveyOnly||reverseStart&&input.progress<=50||!reverseStart&&local>=anchor-300)&&local<anchor-closerLead-1)void prepare(input);
     if(!stream)return null;
+    if(nearVariant&&(input.graphicsDetail>=55?'near':'far')!==stageDetail){
+      error='Graphics detail changed during staged encounter';stream.dispose();stream=null;releaseWarm();lastState=null;return null;
+    }
     const mounted=getWall?.(WALL_ID);
     // At the real approach, audit the rendered scene again: objects that
     // streamed in during the long loop cannot be inferred from start view.
     // Keep the original plan, source ID and exact wall mesh; never replan or
     // reset spent playback during the idle checkpoint.
-    if(reverseStart&&!nearRevalidated&&local>=anchor-100&&local<anchor-56&&mounted?.object?.visible===true){
+    if(reverseStart&&!nearRevalidated&&local>=anchor-100&&local<anchor-closerLead-1&&mounted?.object?.visible===true){
       try{
         if(mounted.object!==wall.object)throw Error('Existing wall changed before takeoff');
         const f=frameAt(anchor),freshPerches=createHerriotWallPerches(T,[{...mounted,sourceSite:env.wallSource}]);
@@ -137,7 +145,7 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
         witness:inspectVisibility?.(p,{event})??null};
     },
     audit:()=>({anchor,pending,attempted,error,disabled:lastDisabled,warmRequested,wallVisible:wall?.object?.visible??null,
-    wallUuid:wall?.object?.uuid??null,stageWitness,nearRevalidated,playback:stream?.status(),
+    wallUuid:wall?.object?.uuid??null,stageWitness,nearRevalidated,stageDetail,closerLead,playback:stream?.status(),
     perch:perch&&{id:perch.id,x:perch.x,z:perch.z,y:perch.perchY},events:plan?.events.map(e=>({eventId:e.eventId,sourceId:e.sourceId,anchor:e.anchor,pathLength:e.pathLength,
       gradeMax:Math.max(...e.points.map(p=>Math.hypot(p.normal?.x??0,p.normal?.z??0)))}))??[],
     state:lastState&&{eventId:lastState.event.eventId,phase:lastState.phase,pose:lastState.pose,distance:lastState.distance}})};

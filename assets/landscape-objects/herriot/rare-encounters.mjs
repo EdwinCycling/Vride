@@ -272,15 +272,15 @@ function pathFor(kind,c,ctx,spec){
   }
   return null;
 }
-function timing(kind,c,path){
+function timing(kind,c,path,birdLead=55){
   const speed=kind==='pass'?null:kind==='dog'?3.2:kind==='bird'?7:1.35;
   const duration=speed?path.length/speed+(kind==='dog'?.45:0):null;
-  const lead=kind==='pass'?0:kind==='crossing'?Math.ceil((duration+2)*UP):kind==='dog'?35:55;
+  const lead=kind==='pass'?0:kind==='crossing'?Math.ceil((duration+2)*UP):kind==='dog'?35:birdLead;
   return {speed,duration,trigger:c.station-lead,anchor:c.station};
 }
 
 /** Source geometry and explicit probes are mandatory. No coordinator hooks. */
-export function planHerriotRareEncounters({route,frameAt,env,session,onCandidate,candidateAllowed=()=>true,passSurvey=null}={}){
+export function planHerriotRareEncounters({route,frameAt,env,session,onCandidate,candidateAllowed=()=>true,passSurvey=null,birdSurvey=null}={}){
   const empty=reason=>({routeId:route?.id??null,courseKey:route?.recordKey??null,events:[],reason});
   if(!allowsHerriotEncounters(session))return empty('single free ride required');
   if(typeof frameAt!=='function'||!env?.index||!['query','reserve'].every(k=>typeof env.index[k]==='function')||
@@ -352,7 +352,8 @@ export function planHerriotRareEncounters({route,frameAt,env,session,onCandidate
       passContinuationMeters:passSurvey?.edge===c.edge&&Math.abs(passSurvey.canonical-c.canonical)<.01?passSurvey.continuationMeters:0};
     if(!spec)continue;
     let raw=null,path=null;
-    for(const [departure,peak] of c.kind==='bird'?[['away',7],['away',12],['away',18],['over',7],['over',12],['over',18]]:[[null,null]]){
+    const departures=birdSurvey?.sameSideOnly===true?[['away',7],['away',12],['away',18]]:[['away',7],['away',12],['away',18],['over',7],['over',12],['over',18]];
+    for(const [departure,peak] of c.kind==='bird'?departures:[[null,null]]){
       ctx.flightPeak=peak;ctx.birdDeparture=departure;
       raw=pathFor(c.kind,c,ctx,spec);
       if(!raw)continue;
@@ -361,7 +362,10 @@ export function planHerriotRareEncounters({route,frameAt,env,session,onCandidate
     }
     if(!raw){onCandidate?.({...c,ok:false,reason:'site or corridor'});continue;}
     if(!path){onCandidate?.({...c,ok:false,reason:'surface or clearance'});continue;}
-    const tm=timing(c.kind,c,path);
+    // Alternative bird lead is a source-survey-only option. The accepted
+    // runtime keeps its original 55m trigger until a new native witness.
+    const birdLead=Number.isFinite(birdSurvey?.leadMeters)&&birdSurvey.leadMeters>=30&&birdSurvey.leadMeters<=55?birdSurvey.leadMeters:55;
+    const tm=timing(c.kind,c,path,birdLead);
     if(tm.trigger<0){onCandidate?.({...c,ok:false,reason:'lead distance'});continue;}
     // The camera owner supplies its real pose. Check the approach and the
     // conflict point against terrain and solid geometry before reserving.

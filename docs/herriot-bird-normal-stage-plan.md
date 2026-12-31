@@ -1,0 +1,88 @@
+# Reverse Dales bird: gated production design, not enabled
+
+## Accepted scope and remaining QA
+
+Exact `.14` Swaledale reverse D35 full native flight was accepted in local QA
+on `1ba6e325`; evidence summary `db73b878`. No production entry has been
+enabled. The D35 witness used the authorized idle-only test checkpoint;
+normal uninterrupted route lifecycle, D85 visual quality, and normal
+application performance are separate acceptance questions.
+
+For stronger natural visibility, `tools/herriot-bird-lead-audit.mjs` measures
+the exact same Dales wall perch and same-side trajectory at D35 and D85.
+All 55/45/40/35 m trigger leads pass the same full source sweep. The 35 m
+variant starts at 34.92 m actual source distance rather than 54.69 m, uses
+the identical ~33.853 m trajectory, and keeps at least 2.55 m horizontal
+clearance from the road edge. D85 actual source stone top is 255.704 m;
+it must be measured again on the actual native near wall. At 24 km/h the
+35 m lead predicts 74.05° exit heading versus 52.72° at 55 m, and at
+3 m/s it predicts 54.6°. These are CPU estimates, not camera acceptance.
+
+The new closer option remains explicit local-only QA: `HERRIOT_RARE_STAGE=1`,
+`HERRIOT_RARE_NEAR=1`, `HERRIOT_DETAIL=85`, `HERRIOT_DIRECTION=reverse`,
+`HERRIOT_SKIP_CHOOSER=1`. It stages the actual single existing wall at near
+LOD (no model scale change), preserves the wall and bird UUIDs through the
+idle checkpoint to 38 m before the source perch, remeasures the mounted
+stone top and actual near-scene, and runs ordinary 24 km/h trainer frames
+until a genuinely invisible exit. Full optical entry/exit guards remain.
+
+## Entire physical-route source audit
+
+At 10 m stations along the `.14` 22,470.676 m reverse source, the Dales wall
+perch at 21,738.676 m has exactly one physical-near interval:
+
+| Radius | Route progress interval | Source leg |
+|---|---|---|
+| 500 m | 21,220–22,250 m | Dales road only |
+| 270 m (D85 reach) | 21,470–22,010 m | Dales road only |
+| 170 m (D35 reach) | 21,570–21,910 m | Dales road only |
+
+No earlier pass on another leg comes within 500 m. No later pre-trigger
+source heading >55° was found inside 500 m, so a hidden late-frustum stage
+is currently unsupported. The actual native reverse starting camera
+already verified hidden framing. These source results do not replace a
+continuous native normal ride; they constrain a bounded design.
+
+## Proposed production flow (disabled until verified)
+
+1. Restrict exact `herriot-swaledale-reverse`, selected ordinary single ride,
+   no peloton, TT, races, live or other riders. Require the initial actual
+   camera's whole perch envelope outside its frustum, existing wall root
+   hidden, and ride progress <=50 m. Unknown mode or late scene => skip.
+2. Prewarm *one* existing planned wall map key and one actual articulated
+   bird, no duplicate library or fixture. Choose near LOD for D85 and far
+   LOD for lower graphics; pin this actual root until the bird finishes.
+   Keep both invisible outside the ordinary stream window. Hidden idle
+   pose is cached, no repeated wing animation, no raycast polling, no draw.
+   Retained resources are one wall and one small actor; profile actual
+   memory, draw calls and frame pacing against a no-event normal ride.
+3. Keep the same identity throughout the actual 22.47 km ride. No production
+   seek/checkpoint. Revalidate actual camera/contact and fresh near scene
+   before the trigger; maintain measured same-side clearance. No rider
+   speed, trainer or collision changes. A changing route or mode cancels
+   the event and no later event can spawn from the old session.
+4. Native D85/35 m acceptance first, then controlled actual normal
+   start-to-finish ride (or sufficiently evidenced continuous real route
+   session), model/root retention, route re-entry, pause/end/mode changes,
+   and two laps without a repeated active event. Do not equate QA checkpoint
+   with uninterrupted runtime acceptance. A graphics threshold change while
+   hidden can safely cancel; while visible, define an out-of-view retirement
+   strategy rather than silently swapping the wall or popping the actor.
+   The present QA candidate cancels on such change, so this is not yet a
+   production visual acceptance. No normal gate change before these pass.
+
+## Subsequent separate source pilots
+
+- Askbaro `781f38db`: Upper Dale 1020 both directions is a promising first
+  off-road collie retreat; 8 m away from road, source edge clearance
+  4.7→12.7 m, 2.30% grade / 1.95% crossfall. Market 360 forward only.
+  Re-sweep actual rendered terrain and owners, use shared collie gait,
+  hidden staging, safe final resting pose/retirement only when out of view.
+- Astra `ec6a5f22`: Dales 602 forward airborne curlew flypast is a separate
+  source candidate. Smooth vertical hinge, validate finer swept footprint
+  (≤0.5 m samples), actual native terrain/trees/road/other owners and rider
+  eye clearance; require verified continuation to invisible exit. No
+  pursuit/repositioning or unsupported road crossing. Keep HOLD until
+  native acceptance. Do not combine with the perched pilot.
+- Pedestrian crossing has zero accepted physical source paths; cars remain
+  HOLD on visible exit. No guess or fabricated fallback.

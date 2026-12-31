@@ -66,7 +66,7 @@ export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,wate
   return {update,dispose,suspend,audit,occupied:(x,z,r)=>stream?.occupied(x,z,r)??false,ready:()=>!!stream,
     acquireHerriot:()=>stream?.getHerriot()??null,placementItems:()=>plan?.items??null,
     mountedHerriotWall:id=>stream?.mountedHerriotWall(id)??null,
-    prewarmHerriotWall:id=>stream?.prewarmHerriotWall(id)??false,
+    prewarmHerriotWall:(id,detail)=>stream?.prewarmHerriotWall(id,detail)??false,
     releaseHerriotPrewarm:id=>stream?.releaseHerriotPrewarm(id)};
 }
 
