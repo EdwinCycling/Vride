@@ -16574,6 +16574,9 @@ function updateHerriotRare(dt,rider,paused){
         const bird=context.event?.kind==='bird';sphere.center.set(p.x,p.y+(bird ? .17 : .85),p.z);sphere.radius=bird ? .6 : 2.5;
         const view={x:c.position.x,y:c.position.y,z:c.position.z,fov:c.fov,aspect:c.aspect,far:c.far};
         if(!frustum.intersectsSphere(sphere))return {visible:false,reason:'outside actual camera frustum',view};
+        // QA polling must not repeatedly raycast the full scene. The actual
+        // guard never sets this flag; only mounted-frame diagnostics do.
+        if(context.auditFrustumOnly)return {visible:true,reason:'inside actual camera frustum (audit only)',view};
         if(bird&&birdTerrainOccluded(c.position,p))return {visible:false,reason:'full terrain occlusion',view};
         if(bird&&birdObjectOccluded(c.position,p))return {visible:false,reason:'full rendered object occlusion',view};
         return {visible:true,reason:'inside actual camera frustum',view};
@@ -16587,7 +16590,8 @@ function updateHerriotRare(dt,rider,paused){
           const n=Math.max(2,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.5));
           for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+(b.y-a.y)*t,g=meshH(x,z);
             if(!Number.isFinite(g)||g>y-.08||obstacle(x,z,y-.08,y+.08))return false;}return true;
-        },visibleAt,inspectVisibility,surveyOnly:herriotRareSurvey,stageAtStart:herriotRareStage,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
+        },visibleAt,inspectVisibility,visibilityAudit:(p,c)=>inspectVisibility(p,{...c,auditFrustumOnly:true}).visible,
+        surveyOnly:herriotRareSurvey,stageAtStart:herriotRareStage,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
         getWall:id=>placementRuntime?.mountedHerriotWall(id),warmWall:id=>placementRuntime?.prewarmHerriotWall(id),releaseWarmWall:id=>placementRuntime?.releaseHerriotPrewarm(id),
         getWallSource:manifest=>herriotFieldSites(worldRouteSamples.filter(p=>p.segmentId==='herriot-dales-road'),manifest).find(p=>p.segment==='herriot-dales-road'&&p.anchor==='dales-verge-stone'),
         getManifest:()=>fetch('./assets/landscape-objects/herriot/manifest.json').then(r=>{if(!r.ok)throw Error('Herriot manifest');return r.json();})});

@@ -282,22 +282,33 @@ try{
    if(rareStage&&(near.wallUuid!==before.wallUuid||near.playback.modelUuid!==before.playback.modelUuid||!near.playback.modelUuid))throw Error('Staged wall or bird instance changed across idle checkpoint');
    // Only the normal simulated trainer advances from this point. No scripted
    // model, route geometry, collision or visibility override is used.
+   const shots=new Set(),captures=[];
+   if(process.env.HERRIOT_EVIDENCE&&near.playback?.mounted&&near.playback.visible){
+     const shot=await evaluate('new Promise(resolve=>{window.__qaCaptureResolve=resolve;})');
+     if(shot?.startsWith('data:image/jpeg;base64,')){shots.add('perched');captures.push({kind:'perched',distance:near.state?.distance??0});
+      fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'-perched.jpg'),Buffer.from(shot.split(',')[1],'base64'));}
+   }
    await evaluate('window.__qaHerriotFrozen=false;true');
-   const samples=[],shots=new Set(),deadline=Date.now()+(rareStage?120000:90000);
+   const samples=[],started=Date.now(),deadline=started+(rareStage?420000:90000);let nextLog=started+30000;
    while(Date.now()<deadline){
-    const snapshot=await evaluate('({progress:window.__qaHerriotProgress(),audit:window.vrideHerriotRareQA.audit()})');
+    const snapshot={wallSeconds:(Date.now()-started)/1000,...await evaluate('({progress:window.__qaHerriotProgress(),audit:window.vrideHerriotRareQA.audit()})')};
     samples.push(snapshot);
     if(process.env.HERRIOT_EVIDENCE&&snapshot.audit.playback?.mounted&&snapshot.audit.playback.visible&&snapshot.audit.state){
-     const phase=snapshot.audit.state.phase,kind=phase==='idle'?'perched':phase==='active'?'flight':null;
+     const phase=snapshot.audit.state.phase,distance=snapshot.audit.state.distance;
+     const milestone=phase==='active'?[['takeoff',1],['flight-07',7],['flight-14',14],['flight-24',24],['flight-30',30]].find(([kind,m])=>!shots.has(kind)&&distance>=m):null;
+     const kind=phase==='idle'?'perched':milestone?.[0]??null;
      if(kind&&!shots.has(kind)){shots.add(kind);const shot=await evaluate('new Promise(resolve=>{window.__qaCaptureResolve=resolve;})');
-      if(shot?.startsWith('data:image/jpeg;base64,'))fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'-'+kind+'.jpg'),Buffer.from(shot.split(',')[1],'base64'));}
+      if(shot?.startsWith('data:image/jpeg;base64,')){captures.push({kind,distance,progress:snapshot.progress,wallSeconds:snapshot.wallSeconds});fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'-'+kind+'.jpg'),Buffer.from(shot.split(',')[1],'base64'));}}
     }
-    if(snapshot.progress>=anchor+15||snapshot.audit.playback?.lastSuppression)break;
-    await sleep(350);
+    if(Date.now()>=nextLog){console.log('Rare native progress',direction,JSON.stringify({wallSeconds:snapshot.wallSeconds,progress:snapshot.progress,phase:snapshot.audit.state?.phase,flight:snapshot.audit.state?.distance}));nextLog=Date.now()+30000;}
+    if(snapshot.progress>=anchor+15||snapshot.audit.playback?.lastSuppression||snapshot.audit.playback?.completed?.length)break;
+    await sleep(rareStage?2000:1000);
    }
    await evaluate('window.__qaHerriotFrozen=true;true');
    const final=await evaluate('window.vrideHerriotRareQA.audit()');
-   const result={family,direction,detail,anchor,before,near,final,samples,completed:samples.some(s=>s.audit.state?.phase==='active')&&final.playback?.completed?.length===1&&!final.playback?.lastSuppression};
+   const first=samples[0],last=samples.at(-1),travel=last&&first?last.progress-first.progress:0,
+     pacing={realSeconds:(Date.now()-started)/1000,travelMeters:travel,simSeconds:travel/(rareStage?24/3.6:18/3.6)};
+   const result={family,direction,detail,anchor,before,near,final,samples,captures,pacing,completed:samples.some(s=>s.audit.state?.phase==='active')&&final.playback?.completed?.length===1&&final.playback?.lastExit?.visible===false&&!final.playback?.lastSuppression};
    summaries.push(result);console.log('Rare result',direction,JSON.stringify({before,final,active:samples.filter(s=>s.audit.state?.phase==='active').length}));
    if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'.json'),JSON.stringify(result,null,2));
    continue;
