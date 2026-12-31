@@ -113,10 +113,14 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
       const inPass=p.goalStation===undefined||(p.passStations??[p.station]).some(s=>passDistance(progress,s)<Math.max(180,reach+40));
       const detailed=modelDetail(p,position,detail,d,a.detailed);a.wantedDetailed=detailed;
       if(d>outer||detail<detailFor(p)||!inPass){
+        // A single explicitly prewarmed owner remains hidden until its
+        // ordinary distance/frustum window. Never build a duplicate wall.
+        if(a.prewarm){if(a.root?.visible){a.root.visible=false;batchDirty=true;}continue;}
         a.cancelled=true;if(a.root){release(a.root);batchDirty=true;}active.delete(id);
       }else if(a.root){
         const on=d<=reach&&visible(p);if(a.root.visible!==on)batchDirty=true;a.root.visible=on;
         if(on){
+          a.prewarm=false;
           a.lastVisible=seconds;animate(a.root,seconds,wind);
           if(detailed!==a.detailed&&!a.swap&&budget>0){
             budget--;const swap={detailed};a.swap=swap;
@@ -126,7 +130,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
               root.visible=a.root.visible;const previous=a.root;a.root=root;a.detailed=detailed;scene.add(root);release(previous);batchDirty=true;
             }).catch(()=>{}).finally(()=>{if(a.swap===swap)a.swap=null;});
           }
-        }else if(seconds-a.lastVisible>3){a.cancelled=true;release(a.root);active.delete(id);batchDirty=true;}
+        }else if(!a.prewarm&&seconds-a.lastVisible>3){a.cancelled=true;release(a.root);active.delete(id);batchDirty=true;}
       }
     }
     const nearby=index.query({x:position.x,z:position.z,width:reach*2,depth:reach*2,yaw:0})
@@ -152,9 +156,28 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     disposed=true;batches.dispose();for(const a of active.values()){a.cancelled=true;if(a.root)release(a.root);}
     active.clear();race.dispose();village.dispose();life.dispose();wildlife.dispose();if(herriotPromise)void herriotPromise.then(k=>k.dispose());
   }
+  // Rare encounter QA may ask for this exact already-planned wall owner.
+  // It uses the same active-map key, normal build path, far LOD and teardown.
+  const rareWallId=JSON.stringify(['herriot-dales-road','dales-verge-stone']);
+  function prewarmHerriotWall(objectId){
+    if(disposed||objectId!==rareWallId)return false;
+    const id=items.findIndex(p=>p.kind==='herriot-wall'&&p.objectId===objectId);if(id<0)return false;
+    const existing=active.get(id);if(existing){if(!existing.root?.visible)existing.prewarm=true;return true;}
+    const task={id,token:++serial,cancelled:false,root:null,detailed:false,wantedDetailed:false,lastVisible:0,prewarm:true};
+    active.set(id,task);
+    void build(items[id],35).then(root=>{
+      if(disposed||task.cancelled||active.get(id)!==task){release(root);return;}
+      root.visible=false;task.root=root;scene.add(root);batchDirty=true;
+    }).catch(()=>{if(active.get(id)===task)active.delete(id);});return true;
+  }
+  function releaseHerriotPrewarm(objectId){
+    if(objectId!==rareWallId)return;
+    const id=items.findIndex(p=>p.kind==='herriot-wall'&&p.objectId===objectId),a=active.get(id);
+    if(a?.prewarm){a.prewarm=false;if(!a.root?.visible){a.cancelled=true;if(a.root)release(a.root);active.delete(id);batchDirty=true;}}
+  }
   return {update,dispose,getHerriot,mountedHerriotWall:objectId=>{
     const id=items.findIndex(p=>p.kind==='herriot-wall'&&p.objectId===objectId),a=active.get(id);
     return a?.root?{item:items[id],object:a.root}:null;
-  },occupied:(x,z,r=.8)=>!!index.conflict({x,z,width:2*r,depth:2*r,yaw:0},.2),
+  },prewarmHerriotWall,releaseHerriotPrewarm,occupied:(x,z,r=.8)=>!!index.conflict({x,z,width:2*r,depth:2*r,yaw:0},.2),
     stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length,staticBatches:batches.stats()})};
 }

@@ -243,10 +243,20 @@ try{
    await until('!!window.vrideHerriotRareQA?.audit()');
    const anchor=await evaluate('window.vrideHerriotRareQA.audit().anchor');
    if(!Number.isFinite(anchor))throw Error('Missing rare surveyed anchor');
-   if(!await evaluate('window.__qaHerriotSeek('+(anchor-61)+')'))throw Error('Rare approach seek failed');
+   const hiddenApproach=anchor-(direction==='forward'?290:230),nearApproach=anchor-61;
+   if(!await evaluate('window.__qaHerriotSeek('+hiddenApproach+')'))throw Error('Rare hidden approach seek failed');
    await until('window.vrideHerriotRareQA.audit().attempted&&!window.vrideHerriotRareQA.audit().pending');
-   const before=await evaluate('window.vrideHerriotRareQA.audit()');
-   console.log('Rare approach',direction,JSON.stringify(before));
+   const startDeadline=Date.now()+25000;let before=null;
+   do{before=await evaluate('window.vrideHerriotRareQA.audit()');if(before.playback?.mounted||before.error)break;await sleep(350);}while(Date.now()<startDeadline);
+   console.log('Rare hidden approach',direction,JSON.stringify(before));
+   if(!before?.playback?.mounted||before.playback.visible||before.wallVisible){
+     const result={family,direction,detail,anchor,before,completed:false,hold:'No safely hidden mounted perch before visibility'};summaries.push(result);
+     if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'.json'),JSON.stringify(result,null,2));
+     continue;
+   }
+   if(!await evaluate(`window.vrideHerriotRareQA.checkpoint(${nearApproach})&&window.__qaHerriotSeek(${nearApproach})`))throw Error('Idle-only checkpoint rejected');
+   await until('window.vrideHerriotRareQA.audit().playback?.mounted&&window.vrideHerriotRareQA.audit().wallVisible');
+   const near=await evaluate('window.vrideHerriotRareQA.audit()');console.log('Rare visible approach',direction,JSON.stringify(near));
    // Only the normal simulated trainer advances from this point. No scripted
    // model, route geometry, collision or visibility override is used.
    await evaluate('window.__qaHerriotFrozen=false;true');
@@ -264,7 +274,7 @@ try{
    }
    await evaluate('window.__qaHerriotFrozen=true;true');
    const final=await evaluate('window.vrideHerriotRareQA.audit()');
-   const result={family,direction,detail,anchor,before,final,samples,completed:samples.some(s=>s.audit.state?.phase==='active')&&final.playback?.completed?.length===1&&!final.playback?.lastSuppression};
+   const result={family,direction,detail,anchor,before,near,final,samples,completed:samples.some(s=>s.audit.state?.phase==='active')&&final.playback?.completed?.length===1&&!final.playback?.lastSuppression};
    summaries.push(result);console.log('Rare result',direction,JSON.stringify({before,final,active:samples.filter(s=>s.audit.state?.phase==='active').length}));
    if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'.json'),JSON.stringify(result,null,2));
    continue;

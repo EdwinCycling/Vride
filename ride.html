@@ -16528,12 +16528,51 @@ function updateHerriotRare(dt,rider,paused){
       const trafficClearAt=(s,id)=>{const f=frameAt(s),edge=edgeInfo(id);return !!f&&f.id===id&&!!edge&&f.ratio*edge.lengthMeters>22&&(1-f.ratio)*edge.lengthMeters>22;};
       const viewAt=s=>{const p=sampleRoadContact(s,riderOffsetAt(s),{});return p?{x:p.x,y:p.y+1.52,z:p.z}:null;};
       const sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),projection=new THREE.Matrix4(),predicted=camera.clone();
+      // Conservative actual-terrain occlusion: the entire enclosing bird
+      // box must be behind one terrain cross-section with margin. A center
+      // point alone or a guessed source height cannot hide an introduction.
+      function birdTerrainOccluded(view,p){
+        const r=.6,targets=[];for(const dx of [-r,r])for(const dy of [-r,r])for(const dz of [-r,r])targets.push({x:p.x+dx,y:p.y+.17+dy,z:p.z+dz});
+        const count=Math.ceil(Math.hypot(p.x-view.x,p.z-view.z));
+        for(let i=2;i<count-2;i++){
+          const t=i/count;
+          if(targets.every(q=>{const x=view.x+(q.x-view.x)*t,z=view.z+(q.z-view.z)*t,y=view.y+(q.y-view.y)*t,g=meshH(x,z);
+            return Number.isFinite(g)&&g>y+.25;}))return true;
+        }return false;
+      }
+      // If terrain alone does not occlude the enclosure, test the actual
+      // visible rendered object meshes, not a planned/future footprint.
+      // A tiny center hit is insufficient; every corner and center must hit
+      // an opaque, already-present object before reaching the perched bird.
+      function birdObjectOccluded(view,p){
+        const extent=new THREE.Box3().setFromPoints([view,new V3(p.x,p.y+.17,p.z)]).expandByScalar(1);
+        const box=new THREE.Box3(),objects=[],ray=new THREE.Raycaster(),direction=new V3(),target=new V3();
+        scene.updateMatrixWorld(true);
+        scene.traverseVisible(o=>{
+          if(!o.isMesh||o.isInstancedMesh||o===terrain||o===road||o===dome||o===rig||!o.geometry?.attributes?.position)return;
+          const mats=Array.isArray(o.material)?o.material:[o.material];if(mats.some(m=>!m||m.transparent||m.opacity<.995||m.alphaTest>0||m.depthWrite===false))return;
+          for(let a=o;a;a=a.parent)if(a===rig||a===dome||a===road||a===terrain||a.userData?.objectId===JSON.stringify(['herriot-dales-road','dales-verge-stone']))return;
+          if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+          if(!o.geometry.boundingBox||!box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).intersectsBox(extent))return;
+          // Terrain is already measured above; skip expansive meshes here.
+          if(Math.max(box.max.x-box.min.x,box.max.z-box.min.z)>160)return;
+          objects.push(o);
+        });
+        const blocked=(dx,dy,dz)=>{target.set(p.x+dx,p.y+.17+dy,p.z+dz);direction.subVectors(target,view);const len=direction.length();
+          if(len<2)return false;ray.set(view,direction.normalize());ray.near=.1;ray.far=len-1;return ray.intersectObjects(objects,false).length>0;};
+        if(!blocked(0,0,0))return false;
+        for(const dx of [-.6,.6])for(const dy of [-.6,.6])for(const dz of [-.6,.6])if(!blocked(dx,dy,dz))return false;
+        return true;
+      }
       const visibleAt=(p,context)=>{
         let c=camera;
         if(context.predict){const f=viewAt(context.progress),ahead=viewAt(context.progress+12);if(!f||!ahead)return true;
           predicted.fov=camera.fov;predicted.aspect=camera.aspect;predicted.updateProjectionMatrix();predicted.position.set(f.x,f.y,f.z);predicted.lookAt(ahead.x,ahead.y,ahead.z);predicted.updateMatrixWorld();c=predicted;}
         c.updateMatrixWorld();projection.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);frustum.setFromProjectionMatrix(projection);
-        const bird=context.event?.kind==='bird';sphere.center.set(p.x,p.y+(bird ? .17 : .85),p.z);sphere.radius=bird ? .6 : 2.5;return frustum.intersectsSphere(sphere);
+        const bird=context.event?.kind==='bird';sphere.center.set(p.x,p.y+(bird ? .17 : .85),p.z);sphere.radius=bird ? .6 : 2.5;
+        if(!frustum.intersectsSphere(sphere))return false;
+        if(bird&&(birdTerrainOccluded(c.position,p)||birdObjectOccluded(c.position,p)))return false;
+        return true;
       };
       herriotRareRuntime=api.createHerriotRareRideRuntime({T:THREE,scene,exclude:[terrain,road,dome,rig],route,edgeInfo,frameAt,
         ground:meshH,surfaceAt,ownerAt:(x,z)=>surfaceAt(x,z)?.ownerId??null,
@@ -16544,9 +16583,10 @@ function updateHerriotRare(dt,rider,paused){
           for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+(b.y-a.y)*t,g=meshH(x,z);
             if(!Number.isFinite(g)||g>y-.08||obstacle(x,z,y-.08,y+.08))return false;}return true;
         },visibleAt,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
-        getWall:id=>placementRuntime?.mountedHerriotWall(id),getWallSource:manifest=>herriotFieldSites(worldRouteSamples.filter(p=>p.segmentId==='herriot-dales-road'),manifest).find(p=>p.segment==='herriot-dales-road'&&p.anchor==='dales-verge-stone'),
+        getWall:id=>placementRuntime?.mountedHerriotWall(id),warmWall:id=>placementRuntime?.prewarmHerriotWall(id),releaseWarmWall:id=>placementRuntime?.releaseHerriotPrewarm(id),
+        getWallSource:manifest=>herriotFieldSites(worldRouteSamples.filter(p=>p.segmentId==='herriot-dales-road'),manifest).find(p=>p.segment==='herriot-dales-road'&&p.anchor==='dales-verge-stone'),
         getManifest:()=>fetch('./assets/landscape-objects/herriot/manifest.json').then(r=>{if(!r.ok)throw Error('Herriot manifest');return r.json();})});
-      window.vrideHerriotRareQA={audit:()=>herriotRareRuntime?.audit()};
+      window.vrideHerriotRareQA={audit:()=>herriotRareRuntime?.audit(),checkpoint:target=>herriotRareRuntime?.idleCheckpoint(target)===true};
     }).catch(e=>console.warn('Herriot encounter unavailable',e)).finally(()=>{herriotRareLoading=null;});
   }
   herriotRareRuntime?.update({session,rideId:active.id,routeId:route.id,progress:st.s,speedMps:st.v,riderOffset:rider.lane,
