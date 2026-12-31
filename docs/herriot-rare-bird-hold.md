@@ -78,6 +78,42 @@ clearance and the actual stone top before takeoff, and drives the actual
 normal engine/render tick. Real camera exit is still mandatory. Neither
 the diagnostic nor this QA-only candidate enables production rides.
 
+## Native reverse partial actual flight on combined .14
+
+The D35 isolated reverse run on .14 confirmed the hidden start and
+mounted the articulated historical lapwing on the actual existing wall.
+The wall and bird UUIDs remained exactly identical across the authorized
+idle-only checkpoint into the visible approach. The actual wall top was
+y=255.906548, the fresh near-scene obstacle and stone-top revalidation
+passed, and the 33.854656 m path remained approved. The .14 route anchor
+is 21738.675682 m after the South route's updated geometry.
+
+At the normal 24 km/h isolated trainer, route progress advanced from
+21680.675682 to 21697.675682 m. The 120-second real-wall limit expired
+after 17 m of rider advance (2.55 simulation seconds) and 14.35 m of
+actual bird flight (2.05 simulation seconds), with 178 sampled active
+observations and no error or suppression. The bird remained in flight
+and visible, with its original UUID. **The complete invisible exit was
+NOT reached; completed remains false and production stays HOLD.**
+
+Actual render captures: `rare-reverse-perched.jpg` and
+`rare-reverse-flight.jpg` in the local native evidence folder
+`vride-herriot-rare-bird-stage-20261231`; JSON `rare-reverse.json` records
+the actual poses, stable UUIDs and partial motion. Both captures are
+real rendered ride views; the bird is small at this distance and the
+first flight capture is not sufficient for a detailed motion review.
+Local test evidence is deliberately not included in production assets.
+
+The low real progression corresponds to roughly 51 capped .05 s engine
+steps over 120 real seconds, or ~0.425 ticks/s; repeated polls commonly
+observed the same progress. The test runner now uses a longer 420-second
+wall limit, 2 s poll interval, actual-frustum-only polling and captures
+at 1/7/14/24/30 m flight distances. This reduces audit work but makes no
+change to simulation time, trainer speed or actual entry/exit guards.
+The full optical guard must still confirm the invisible exit at the real
+camera pose, not the inexpensive frustum-only polling field. A successful
+completed event stores that exit pose and actual progress.
+
 ## Vehicle HOLD
 
 Both directions permit the old 100 m path but the 18 km/h exit is ~7 m
