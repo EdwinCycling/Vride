@@ -64,7 +64,8 @@ export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,wate
     items:plan?.items??[],decisions:plan?.decisions??[],stream:stream?.stats()??null,...(privateMouth?{privateRoads:plan?.privateRoads??[],privateRoadCount:privateWays?.group.children.length??0}:{} )};}
   function suspend(){if(!key&&!stream)return;key='';stream?.dispose();stream=null;privateWays?.dispose();privateWays=null;plan=null;error=null;}
   return {update,dispose,suspend,audit,occupied:(x,z,r)=>stream?.occupied(x,z,r)??false,ready:()=>!!stream,
-    acquireHerriot:()=>stream?.getHerriot()??null,placementItems:()=>plan?.items??null};
+    acquireHerriot:()=>stream?.getHerriot()??null,placementItems:()=>plan?.items??null,
+    mountedHerriotWall:id=>stream?.mountedHerriotWall(id)??null};
 }
 
 export function nativePlacementSamples(edges=[]){
