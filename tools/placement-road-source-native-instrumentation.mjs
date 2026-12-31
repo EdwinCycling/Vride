@@ -29,7 +29,10 @@ export const ROAD_WITNESS_HOOK=`
       try{const g=m.geometry,shapeDigest=await digestPhysicalGeometry({positions:g.attributes.position.array,indices:g.index?.array??null});apronParts.push({ownerId:id,shapeDigest,matrix:[...m.matrixWorld.elements]});}catch{apronMissing.push(id);}}
     const apronWitness={ownerIds:apronParts.map(p=>p.ownerId).sort(),digest:apronMissing.length?null:await digestPhysicalOwnerRecords(apronParts),complete:apronMissing.length===0,missing:apronMissing};
     let scratchParts=0,scratchBytes=0;
-    const started=performance.now(),witness=await collectRoadSourceWitness({key:'qa-route-local-road-slice',revision:'world-source-road-'+window.VRIDE_VERSION,descriptors,maxChunks:32,
+    const context={buildCommit:window.__qaRoadSourceBaselineCommit,version:window.VRIDE_VERSION,routeId:selectedWorldItinerary()?.id,courseRevision:selectedWorldItinerary()?.courseRevision??null,recordKey:selectedWorldItinerary()?.recordKey??null,legs:selectedWorldItinerary()?.legs.map(l=>[l.edgeId,l.direction]),christmas:XMAS,configKey:placementRuntime?.audit()?.key};
+    if(!/^[a-f0-9]{40}$/.test(context.buildCommit??'')||!context.routeId||!context.configKey)throw Error('Missing exact route/build source context');
+    const revision=JSON.stringify(['world-source-road-v2',context]);
+    const started=performance.now(),witness=await collectRoadSourceWitness({key:'qa-route-local-road-slice',revision,descriptors,maxChunks:32,
       buildScratch:d=>{const entry=byId.get(d.ownerId),parts=[],sources=[],retained=new Set();try{
         for(const run of entry.runs){const p=buildGraphRoadRun(entry.layout,run.from,run.to,entry.material,run.steps,run.unpainted);sources.push(p);for(const g of [p.geometry,p.verge,p.foundation])if(g)retained.add(g);}
         for(const [kind,key] of [['road','geometry'],['verge','verge'],['foundation','foundation']]){const rows=sources.map(p=>p[key]).filter(Boolean);if(!rows.length)continue;
@@ -37,7 +40,7 @@ export const ROAD_WITNESS_HOOK=`
         return {parts,dispose:()=>{for(const g of retained)g.dispose();}};
       }catch(e){for(const g of retained)g.dispose();throw e;}},
       readResident:d=>resident.get(d.ownerId),yieldChunk:()=>new Promise(resolve=>setTimeout(resolve,0))});
-    return {...witness,apronWitness,chunkRoadAndApronReady:witness.sourceSlice.complete&&apronWitness.complete,descriptorCount:index.count,requiredCount:descriptors.length,residentAtSnapshot:[...resident.values()].filter(Boolean).length,scratchParts,scratchBytes,elapsedMs:performance.now()-started,terrainComplete:false,staticComplete:false,placementReady:false};
+    return {...witness,context,apronWitness:{...apronWitness,revision},chunkRoadAndApronReady:witness.sourceSlice.complete&&apronWitness.complete,descriptorCount:index.count,requiredCount:descriptors.length,residentAtSnapshot:[...resident.values()].filter(Boolean).length,scratchParts,scratchBytes,elapsedMs:performance.now()-started,terrainComplete:false,staticComplete:false,placementReady:false};
   };
 `;
 export function injectRoadSourceWitness(html){
