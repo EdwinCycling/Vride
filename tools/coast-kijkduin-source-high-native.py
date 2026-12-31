@@ -13,7 +13,7 @@ def qa_assets(root,html):
  src="import {attachSourceHighTreeFade} from './source-high-tree-presentation.mjs';\n"+src
  src=src.replace('mesh.userData.sceneryType=type;', "mesh.userData.sceneryType=type;const sourceIndices=items.flatMap((p,i)=>p.sourceId?[i]:[]),sourceFade=sourceIndices.length?attachSourceHighTreeFade(THREE,mesh,sourceIndices):null;if(sourceFade)addEventListener('pagehide',e=>{if(!e.persisted)sourceFade.dispose();});")
  src=src.replace("sourceKind:pine?'exact-pine':'exact-broadleaf',tint:[p.tint,p.tint,p.tint]", "sourceKind:pine?'exact-pine':'exact-broadleaf',tint:[p.tint,p.tint,p.tint],...(p.sourceId?{owner:p.sourceId,minDetail:80,presentation:sourceFade.presentation(i)}:{})")
- src=src.replace('mesh.setMatrixAt(i,dummy.matrix);tint.setRGB', "mesh.setMatrixAt(i,dummy.matrix);if(p.sourceId){(window.__sourceHighProxyRows??=[]).push({id:p.sourceId,mesh,index:i,original:dummy.matrix.elements.slice(),fade:sourceFade});}tint.setRGB")
+ src=src.replace('mesh.setMatrixAt(i,dummy.matrix);tint.setRGB', "mesh.setMatrixAt(i,dummy.matrix);if(p.sourceId){(window.__sourceHighProxyRows??=[]).push({id:p.sourceId,mesh,index:i,original:(()=>{const m=new THREE.Matrix4();mesh.getMatrixAt(i,m);return m.elements.slice();})(),fade:sourceFade});}tint.setRGB")
  assert 'presentation:sourceFade.presentation(i)' in src and 'window.__sourceHighProxyRows' in src
  old='  const landscape=scenery.mountSimulatedScenery';assert html.count(old)==1
  html=html.replace(old,"  const kijkduinLocalTrees=coastKijkduinLocalModule?.planCoastKijkduinLocalTrees({source:coastKijkduinLocalSource,nearest:index.nearest,ground:meshH,clearance:outsideCut,excluded:(x,z)=>cityExcludes(x,z)||!!harbourPlan?.excludes(x,z)||!!coastFurniturePlan?.excludes(x,z,.8)||!!coastBoardsPlan?.excludes(x,z,.3)})??null;\n  const approvedKijkduinTrees=new Set(['G0518.5e0cd1eee14a47dd94b1362add76ca45','G0518.fcb8ea54dc33b4fae0402a0a313c2f1b','G0518.fcb8ea54dc34b4fae0402a0a313c2f1b','G0518.fcb8ea54df7ab4fae0402a0a313c2f1b','G0518.fcb8ea54df7bb4fae0402a0a313c2f1b','G0518.fcb8ea54df7db4fae0402a0a313c2f1b','G0518.fcb8ea54df7fb4fae0402a0a313c2f1b','G0518.fcb8ea54df82b4fae0402a0a313c2f1b','G0518.fcb8ea54df83b4fae0402a0a313c2f1b']);if(kijkduinLocalTrees)kijkduinLocalTrees.trees=kijkduinLocalTrees.trees.filter(t=>approvedKijkduinTrees.has(t.id));\n"+old)
@@ -48,7 +48,7 @@ if(SIM_COAST&&testTrainerEnabled)window.__kijkduinLocalNativeProbe=(offset,detai
 };
 '''
 def main():
- p=argparse.ArgumentParser();p.add_argument('--root',type=pathlib.Path,default=ROOT);p.add_argument('--out',type=pathlib.Path,required=True);p.add_argument('--direction',choices=['F','R','both'],default='both');p.add_argument('--native',action='store_true');p.add_argument('--validate-only',action='store_true');a=p.parse_args();root=a.root.resolve()
+ p=argparse.ArgumentParser();p.add_argument('--root',type=pathlib.Path,default=ROOT);p.add_argument('--out',type=pathlib.Path,required=True);p.add_argument('--direction',choices=['F','R','both'],default='both');p.add_argument('--native',action='store_true');p.add_argument('--resume-baseline',action='store_true');p.add_argument('--validate-only',action='store_true');a=p.parse_args();root=a.root.resolve()
  html=(root/'ride.html').read_text(encoding='utf-8');m=re.search(r'<script type="module">([\s\S]*?)</script>',html);assert m and 'window.vrideKijkduinLocalContextQa' in html;instrumented=html[:m.end(1)]+PROBE+html[m.end(1):];candidateHtml,candidateScenery=qa_assets(root,instrumented)
  if a.validate_only:
   with tempfile.TemporaryDirectory() as d:
@@ -70,8 +70,9 @@ def main():
     return route.continue_()
    for direction,route in [('F','sim-coast-hoeken-noordwijk'),('R','sim-coast-noordwijk-hoeken')]:
     if a.direction not in (direction,'both'):continue
-    report={}
+    proof=a.out/f'{direction}-proof.json';report=json.loads(proof.read_text()) if a.resume_baseline and proof.exists() else {}
     for mode in ('baseline','candidate'):
+     if mode=='baseline' and len(report.get('baseline',[]))==4:print('Reusing exact captured baseline',direction,flush=True);continue
      print('Loading',direction,mode,flush=True);ctx=browser.new_context(viewport={'width':1360,'height':900},service_workers='block');ctx.route('**/*',offline);ctx.add_init_script('localStorage.setItem("vride-settings-v1",JSON.stringify({graphicsDetail:100,rideTimeMode:"noon"}));');page=ctx.new_page();err=[];page.on('pageerror',lambda e:err.append(str(e)));page.on('console',lambda msg:err.append(msg.text) if msg.type=='error' and ('Shader Error' in msg.text or 'WebGLProgram' in msg.text) else None)
      page.goto(f'{base}/ride.html?course=custom&simRoute={route}&testTrainer=1',wait_until='domcontentloaded',timeout=180000);page.wait_for_function('!!window.__ICSA_BOOT?.firstFrameAt || !!window.__ICSA_BOOT?.failure',timeout=180000);page.wait_for_function('typeof window.__kijkduinLocalNativeProbe==="function" && !!window.vrideCoastFurnitureQa?.()',timeout=180000)
      report[mode]=[]
