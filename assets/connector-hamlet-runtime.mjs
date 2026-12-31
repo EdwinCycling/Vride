@@ -29,32 +29,45 @@ export const connectorOwnerSignature=inventory=>inventory?.complete?JSON.stringi
 // The current physical selected edge and three wheel/road ray hits are checked
 // by ride.html after the actual nearby road tiles are streamed. Run once on
 // explicit QA action only; no per-frame rays, no exclusions of road/verge.
-export function prepareConnectorPreview({T,scene,stageOptions,inventory,placement,contact,exclude=[],probeFactory=createScenePlacementProbe}){
+function* connectorPrepareSteps({T,scene,stageOptions,inventory,placement,contact,exclude=[],probeFactory=createScenePlacementProbe}){
  if(!inventory?.complete)return hold('complete current physical owners required',{ownerCount:inventory?.owners?.length??0,invalid:inventory?.invalid??null,invalidGroups:inventory?.invalidGroups??null});
  if(!placement?.stream||placement.pending||placement.error||!Array.isArray(placement.items))return hold('complete current physical owners required',{planner:{key:placement?.key??null,pending:!!placement?.pending,ready:!!placement?.stream,error:placement?.error??null,itemCount:placement?.items?.length??null}});
  if(contact?.id!==CONNECTOR_HAMLET_PILOT.edge||!Number.isFinite(contact.station)||Math.abs(contact.station-CONNECTOR_HAMLET_PILOT.station)>70||contact.hits?.length!==3||!contact.hits.every(h=>h===true))return hold('actual nearby wheel/road contact required');
- const initial=stageConnectorHamlet(stageOptions);
- if(!initial.site||!initial.envelope)return initial;
  const dynamic=[];
- for(const item of placement.items){
-  if(![item.x,item.z].every(Number.isFinite))return hold('dynamic owner coordinates missing');
-  const range=Math.hypot(item.x-initial.site.x,item.z-initial.site.z);
-  if(range>160)continue;
-  if(!item.objectId||![item.width,item.depth].every(Number.isFinite)||item.width<=0||item.depth<=0)return hold('dynamic owner dimensions missing');
-  dynamic.push({owner:item.objectId,x:item.x,z:item.z,radius:Math.hypot(item.width,item.depth)/2});
- }
- const staged=stageConnectorHamlet({...stageOptions,legacyOwners:[...inventory.owners,...dynamic],ownersComplete:true,fourthYardMaskReady:true});
+ const staged=stageConnectorHamlet({...stageOptions,fourthYardMaskReady:true,ownerResolver:site=>{
+  for(const item of placement.items){
+   if(![item.x,item.z].every(Number.isFinite))return {reason:'dynamic owner coordinates missing'};
+   if(Math.hypot(item.x-site.x,item.z-site.z)>160)continue;
+   if(!item.objectId||![item.width,item.depth].every(Number.isFinite)||item.width<=0||item.depth<=0)return {reason:'dynamic owner dimensions missing'};
+   dynamic.push({owner:item.objectId,x:item.x,z:item.z,radius:Math.hypot(item.width,item.depth)/2});
+  }
+  return {owners:[...inventory.owners,...dynamic],complete:true};
+ }});
  if(staged.status!=='PREVIEW_ONLY')return staged;
+ yield;
  const probe=probeFactory(T,scene,{areas:staged.envelope,exclude});let sceneChecks=0;
  for(const p of staged.envelope)for(let dx=-p.radius;dx<=p.radius;dx+=.35)for(let dz=-p.radius;dz<=p.radius;dz+=.35){
   if(dx*dx+dz*dz>p.radius*p.radius)continue;
   const x=p.x+dx,z=p.z+dz,y=stageOptions.ground(x,z);sceneChecks++;
   if(!Number.isFinite(y))return hold('physical terrain missing',{sceneChecks});
   if(probe(x,z,y+.08,y+12)!==false)return hold('existing physical scene blocks pilot',{sceneChecks,hit:{x,y,z}});
+  if(sceneChecks%128===0)yield;
  }
  return {...staged,status:'READY_PREVIEW',physicalProof:{sceneChecks,ownerCount:inventory.owners.length,dynamicCount:dynamic.length,counts:inventory.counts,contact},ownerSignature:connectorOwnerSignature(inventory),planKey:placement.key,planItems:placement.items,planSignature:JSON.stringify(placement.items)};
 }
 
+// Same complete deterministic grid in manual QA and budgeted production.
+export function prepareConnectorPreview(options){const steps=connectorPrepareSteps(options);let q;do{q=steps.next();}while(!q.done);return q.value;}
+export async function prepareConnectorPreviewAsync(options,{stillCurrent=()=>true,yieldControl=()=>new Promise(resolve=>setTimeout(resolve,0))}={}){
+ const steps=connectorPrepareSteps(options);let q;
+ do{if(!stillCurrent())return hold('physical route changed during preflight');q=steps.next();if(!q.done)await yieldControl();}while(!q.done);
+ return stillCurrent()?q.value:hold('physical route changed during preflight');
+}
+export function connectorApproachProgress({routeId,edgeId,station,direction,progress,maxAhead=360}){
+ if(!['alpine-valley-leckhampton','alpine-valley-leckhampton-reverse'].includes(routeId)||edgeId!==CONNECTOR_HAMLET_PILOT.edge||![station,progress,maxAhead].every(Number.isFinite)||![-1,1].includes(direction))return null;
+ const remaining=(CONNECTOR_HAMLET_PILOT.station-station)*direction;
+ return remaining>=0&&remaining<=maxAhead?progress+remaining:null;
+}
 // All installation steps return undo functions. No staged preview can become a
 // release claim; any changed owner signature/key or installer failure rolls
 // back this detached layer and fourth mask only, leaving original scene intact.

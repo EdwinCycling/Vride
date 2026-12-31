@@ -5998,7 +5998,10 @@ const settlementSites=settlementCreek?planSettlementKit({
 }):[];
 const settlementFootprints=settlementSites.flatMap(site=>site.objects);
 const nativeAlpineSites=settlementSites.filter(site=>site.style==='alpine');
-// An explicit local trainer-QA preview only; not a new production zone.
+// Exact approved physical connector only, never a generic settlement zone.
+const connectorEligible=WORLD_ROUTE&&['alpine-valley-leckhampton','alpine-valley-leckhampton-reverse'].includes(worldSelectedCircuit?.id);
+const connectorManualQA=connectorEligible&&testTrainerEnabled&&localTestParams?.get('qaConnectorHamlet')==='1';
+let connectorAutoBusy=false,connectorAutoNext=0,connectorAutoResult=null;
 let connectorPreviewLayer=null,connectorPreviewRoot=null,connectorActiveYard=null,connectorPreviewControl=null,connectorConfigKey=null,connectorOwnerSnapshot=null,connectorMaskInstaller=null,connectorPreviewTimer=null,connectorPreviewAttempted=false;
 const blocksNativeAlpineYard=(x,z)=>nativeAlpineSites.some(site=>nativeYardBlocks(site,x,z));
 const drySceneryPlan=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?planDryRegionalScenery({samples:worldRouteSamples,nearest:nearRoad,ground:meshH,isWater:(x,z)=>coralWetLand(x,z)||z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:settlementFootprints}):null;
@@ -8315,7 +8318,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   const treeRoadIndex=worldRoadIndex ?? (treeGroups.size ? makeRoadIndex(RIBBON_LOOP?[...P,P[0]]:P) : null);
-  const connectorDefaultTreeBounds=testTrainerEnabled&&WORLD_ROUTE&&localTestParams?.get('qaConnectorHamlet')==='1'?new Map():null;
+  const connectorDefaultTreeBounds=connectorEligible?new Map():null;
   let crownRadius=0,lowestBranch=Infinity,crownTop=0;
   for(let i=0;i<pos.length;i+=3){
     lowestBranch=Math.min(lowestBranch,pos[i+1]);
@@ -8477,7 +8480,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   const legacyPads=WORLD_ROUTE&&!XMAS?activeHerriotPads:[],shrubRadius=legacyGeometryRadius(shrubClusterGeo),rockRadius=legacyGeometryRadius(cragRockGeo),flowerRadius=legacyGeometryRadius(wildflowerGeo);
   const shrubRetention=createSceneryRetention(worldShrubs,p=>p[5]||legacyHerriotPlantBlocked(p,p[3]*shrubRadius,legacyPads)),rockRetention=createSceneryRetention(worldRocks,p=>p[6]||legacyHerriotPlantBlocked(p,p[3]*1.08*rockRadius,legacyPads)),flowerRetention=createSceneryRetention(worldFlowers,p=>p[5]||legacyHerriotPlantBlocked(p,p[3]*flowerRadius,legacyPads)),worldShrubCount=shrubRetention.count,worldRockCount=rockRetention.count,worldFlowerCount=flowerRetention.count;
   // Capture the original arrays by reference, after allocation; no seed/filter change.
-  if(testTrainerEnabled&&WORLD_ROUTE&&localTestParams?.get('qaConnectorHamlet')==='1')connectorOwnerSnapshot=capture=>capture({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements,renderedDefaultTrees:connectorDefaultTreeBounds});
+  if(connectorEligible)connectorOwnerSnapshot=capture=>capture({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements,renderedDefaultTrees:connectorDefaultTreeBounds});
   if (worldShrubs.length) {
     const shrubs=new THREE.InstancedMesh(shrubClusterGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.94,vertexColors:true}),worldShrubCount);
     roadsideDetail.add(shrubs,'shrub');
@@ -16414,37 +16417,55 @@ function updatePlacements(){
   placementRuntime.update(camera.position,WORLD_ROUTE?st.s:st.dist,settings.graphicsDetail,uTime.value,Math.min(2,(WIND_MPS[settings.windBeaufort]||0)/10),camera);
 }
 // Native pilot is deliberately not inserted into settlementSites or the world
-// planner. This late, explicit QA gate runs only with actual streamed road,
+// planner. This late one-shot gate runs only with actual streamed road,
 // existing immutable owner inventory and a ready dynamic placement plan.
 function rollbackConnectorPreview(){
   if(connectorPreviewTimer!==null){clearInterval(connectorPreviewTimer);connectorPreviewTimer=null;}
   connectorPreviewControl?.rollback?.();connectorPreviewControl=null;connectorConfigKey=null;
 }
-if(testTrainerEnabled&&WORLD_ROUTE&&localTestParams?.get('qaConnectorHamlet')==='1')window.__qaConnectorMount={
-  async preview(){
+async function attemptConnectorMount({automatic=false,targetProgress=st.s,api=null}={}){
     const fail=reason=>({status:'HOLD',reason,releaseReady:false});
     if(connectorPreviewControl?.active||connectorPreviewAttempted)return fail('preview already attempted; reload isolated route');
     if(!nativeValleyTerrain||XMAS||!settlementCreek||!connectorOwnerSnapshot||!connectorMaskInstaller||!window.icsaActivity||!placementRuntime)return fail('original scene not ready');
     if(!['alpine-valley-leckhampton','alpine-valley-leckhampton-reverse'].includes(worldSelectedCircuit?.id))return fail('fixed native connector route required');
-    const api=await import('./assets/connector-hamlet-runtime.mjs');
-    const audit=placementRuntime.audit(),ref=worldRouteRuntime.sampleSurfaceAt(st.s),contact=sampleRoadContact(st.s,0,{}),fit={};
-    const fitted=contact&&worldRideSurface.fitBicycle(ref,0,1,fit,x=>[worldRouteRuntime.sampleSurfaceAt(Math.max(0,st.s-x)),worldRouteRuntime.sampleSurfaceAt(st.s+x)]);
-    if(!fitted)return fail('actual wheel contact unavailable');
+    api??=await import('./assets/connector-hamlet-runtime.mjs');
+    const audit=placementRuntime.audit(),routeId=worldSelectedCircuit.id;
+    const wheelContact=()=>{const ref=worldRouteRuntime.sampleSurfaceAt(targetProgress),contact=sampleRoadContact(targetProgress,0,{}),fit={};
+    const fitted=contact&&worldRideSurface.fitBicycle(ref,0,1,fit,x=>[worldRouteRuntime.sampleSurfaceAt(Math.max(0,targetProgress-x)),worldRouteRuntime.sampleSurfaceAt(targetProgress+x)]);
+    if(!fitted)return null;
     const ray=new THREE.Raycaster(),roadMeshes=[];scene.updateMatrixWorld(true);scene.traverseVisible(o=>{if(o.isMesh&&/World road batch|World road junction/i.test(o.name))roadMeshes.push(o);});
     const hits=[[contact.x,contact.y,contact.z],[fit.frontX,fit.frontY,fit.frontZ],[fit.rearX,fit.rearY,fit.rearZ]].map(([x,y,z])=>{ray.set(new V3(x,y+3,z),new V3(0,-1,0));ray.near=0;ray.far=6;return ray.intersectObjects(roadMeshes,false).some(h=>Math.abs(h.point.y-y)<.09);});
+    return {id:contact.id,station:contact.segmentProgressMeters,hits};};
+    const contact=wheelContact();if(!contact)return fail('actual wheel contact unavailable');
+    if(automatic)connectorPreviewAttempted=true;
+    const stillCurrent=()=>worldSelectedCircuit?.id===routeId&&placementRuntime.audit().key===audit.key&&(!automatic||Math.abs(st.s-targetProgress)<=400);
     const exclude=[meadowMesh];scene.traverse(o=>{if(/Native Valley rooted grass|Native Leckhampton rooted grass/.test(o.name))exclude.push(o);});
     const inventory=connectorOwnerSnapshot(api.captureConnectorOwners);
-    const prepared=api.prepareConnectorPreview({T:THREE,scene,inventory,placement:audit,contact:{id:contact.id,station:contact.segmentProgressMeters,hits},exclude,stageOptions:{segments:worldRouteGraph.segments,samples:worldRouteSamples,ground:meshH,near:nearRoad,isWater:(x,z)=>coralWetLand(x,z)||z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),nativeContains:(x,z,r)=>[[-r,-r],[-r,r],[r,-r],[r,r],[0,0]].every(([dx,dz])=>nativeValleyContains(x+dx,z+dz)),existingSites:settlementSites}});
+    const inputs={T:THREE,scene,inventory,placement:audit,contact,exclude,stageOptions:{segments:worldRouteGraph.segments,samples:worldRouteSamples,ground:meshH,near:nearRoad,isWater:(x,z)=>coralWetLand(x,z)||z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),nativeContains:(x,z,r)=>[[-r,-r],[-r,r],[r,-r],[r,r],[0,0]].every(([dx,dz])=>nativeValleyContains(x+dx,z+dz)),existingSites:settlementSites}};
+    const prepared=automatic?await api.prepareConnectorPreviewAsync(inputs,{stillCurrent}):api.prepareConnectorPreview(inputs);
     if(prepared.status!=='READY_PREVIEW')return prepared;
+    if(automatic){const end=wheelContact();if(!stillCurrent()||!end||end.id!==contact.id||Math.abs(end.station-contact.station)>.001||!end.hits.every(Boolean))return fail('physical approach changed during preflight');}
     const current=()=>{const q=placementRuntime.audit();return {key:q.pending||q.error||!q.stream?null:q.key,items:q.items,itemSignature:JSON.stringify(q.items),ownerSignature:api.connectorOwnerSignature(connectorOwnerSnapshot(api.captureConnectorOwners))};};
-    const mount=site=>{const group=new THREE.Group();group.name='Native Alpine connector pilot QA preview';const layer=mountSettlementKit(THREE,group,[site]);layer.setDetail(settings.graphicsDetail);layer.update(new V3(site.x,meshH(site.x,site.z),site.z),uTime.value);scene.add(group);connectorPreviewRoot=group;connectorPreviewLayer=layer;return ()=>{scene.remove(group);connectorPreviewRoot=null;connectorPreviewLayer=null;};};
+    const mount=site=>{const group=new THREE.Group();group.name=automatic?'Native Alpine connector hamlet':'Native Alpine connector pilot QA preview';const layer=mountSettlementKit(THREE,group,[site]);layer.setDetail(settings.graphicsDetail);layer.update(new V3(site.x,meshH(site.x,site.z),site.z),uTime.value);scene.add(group);connectorPreviewRoot=group;connectorPreviewLayer=layer;return ()=>{scene.remove(group);connectorPreviewRoot=null;connectorPreviewLayer=null;};};
     const registerYard=site=>{const matrix=new THREE.Matrix4();for(const c of chunks){const m=c.mesh;if(!m||!/Native Valley rooted grass|Native Leckhampton rooted grass/.test(m.name)||Math.hypot(c.c.x-site.x,c.c.z-site.z)>150)continue;for(let i=0;i<(m.userData.grassCapacity??m.count);i++){m.getMatrixAt(i,matrix);if(nativeYardBlocks(site,matrix.elements[12],matrix.elements[14]))throw Error('existing rooted grass occupies proposed yard');}}connectorActiveYard=site;return ()=>{connectorActiveYard=null;for(const c of chunks)if(c.mesh?.userData.connectorPreviewGrass){scene.remove(c.mesh);c.mesh.dispose();c.mesh=null;}};};
     connectorPreviewAttempted=true;const ctl=api.activateConnectorPreview(prepared,{current,mount,registerYard,installMask:connectorMaskInstaller});
     if(ctl.status!=='MOUNTED_PREVIEW')return ctl;
     connectorPreviewControl=ctl;connectorConfigKey=placementConfigKey;
     connectorPreviewTimer=setInterval(()=>{if(!connectorPreviewControl?.verify?.())rollbackConnectorPreview();},5000);
     return {status:ctl.status,releaseReady:false,physicalProof:ctl.physicalProof,site:prepared.site,oldSiteCount:prepared.oldSiteCount,oldObjectCount:prepared.oldObjectCount,maskCount:prepared.yardAtlas.count};
-  },
+}
+function autoConnectorMount(){
+  if(!connectorEligible||connectorManualQA||connectorPreviewAttempted||connectorAutoBusy||!window.icsaActivity||!placementRuntime)return;
+  const now=performance.now();if(now<connectorAutoNext)return;connectorAutoNext=now+500;
+  const state=worldRouteRuntime?.getState();if(state?.segmentId!=='valley-north-leck-link')return;
+  const audit=placementRuntime.audit();if(!audit.stream||audit.pending||audit.error)return;
+  connectorAutoBusy=true;void import('./assets/connector-hamlet-runtime.mjs').then(async api=>{
+    const contact=sampleRoadContact(st.s,0,{}),target=api.connectorApproachProgress({routeId:worldSelectedCircuit?.id,edgeId:contact?.id,station:contact?.segmentProgressMeters,direction:contact?.canonicalDirection,progress:st.s});
+    if(target===null)return;connectorAutoResult=await attemptConnectorMount({automatic:true,targetProgress:target,api});
+  }).catch(error=>{connectorPreviewAttempted=true;connectorAutoResult={status:'HOLD',reason:String(error)};}).finally(()=>{connectorAutoBusy=false;});
+}
+if(connectorManualQA)window.__qaConnectorMount={
+  preview:()=>attemptConnectorMount(),
   verify(){const ok=connectorPreviewControl?.verify?.()===true;if(!ok)rollbackConnectorPreview();return {active:ok,root:connectorPreviewRoot?.name??null,site:connectorActiveYard?.station??null,mask:connectorMaskInstaller?.state?.()??null,releaseReady:false};},
   rollback:rollbackConnectorPreview
 };
@@ -16859,7 +16880,7 @@ function tick() {
 
   if (first) reportBootProgress('first-render', 98, 'Rendering the ride scene');
   const renderStartedAt = performance.now();
-  updatePlacements();
+  updatePlacements();autoConnectorMount();
   const humanPipeline=activeGraphicsProfile.composerEnabled&&composer?'composer':'screen';
   const summitHumanCount=mountainPassSeries?.update(pose.p,camera,uTime.value,humanPipeline)??0;
   franceSceneryLayer?.animate(uTime.value,st.s);

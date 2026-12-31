@@ -33,7 +33,10 @@ const ownerBox=p=>({...p,width:2*p.radius,depth:2*p.radius,yaw:0});
 // circular footprints remain the exact collision predicate. Never reserve or
 // modify anything in the mounted scene: this is a read-only snapshot.
 function ownerConflict(envelope,owners){
- const index=new ObjectIndex();owners.forEach(p=>index.reserve(ownerBox(p)));
+ // Conservative envelope AABB is only a broad phase: every possible circle
+ // collision is retained, no owner record is removed from the inventory.
+ const bounds=envelope.reduce((b,p)=>[Math.min(b[0],p.x-p.radius-.25),Math.min(b[1],p.z-p.radius-.25),Math.max(b[2],p.x+p.radius+.25),Math.max(b[3],p.z+p.radius+.25)],[Infinity,Infinity,-Infinity,-Infinity]);
+ const index=new ObjectIndex();for(const p of owners)if(p.x+p.radius>=bounds[0]&&p.z+p.radius>=bounds[1]&&p.x-p.radius<=bounds[2]&&p.z-p.radius<=bounds[3])index.reserve(ownerBox(p));
  for(const p of envelope){const conflict=index.query(ownerBox(p),.25).find(o=>intersects(p,o));if(conflict)return conflict;}
  return null;
 }
@@ -48,21 +51,24 @@ function stageFourthYard(baseline,site){
 // module cannot mutate terrain, remove vegetation, alter route or mount meshes.
 // A native caller must provide an exhaustive, unchanged old owner inventory and
 // a verified fourth-site shader consumer before preview.
-export function stageConnectorHamlet({segments,samples,ground,near,isWater,nativeContains,existingSites,legacyOwners,ownersComplete=false,fourthYardMaskReady=false}){
+export function stageConnectorHamlet({segments,samples,ground,near,isWater,nativeContains,existingSites,legacyOwners,ownersComplete=false,fourthYardMaskReady=false,ownerResolver}){
  const hold=(reason,extra={})=>({status:'HOLD',reason,releaseReady:false,...extra});
  const edge=segments?.find(e=>e.id===CONNECTOR_HAMLET_PILOT.edge);
  if(!edge||edge.kind!=='gpx-connector'||edge.from!==CONNECTOR_HAMLET_PILOT.from||edge.to!==CONNECTOR_HAMLET_PILOT.to||Math.abs(edge.lengthMeters-CONNECTOR_HAMLET_PILOT.length)>.03||typeof nativeContains!=='function')return hold('source changed');
  const options={segments,samples,ground,near,isWater};
- const baseline=planSettlementKit(options),all=planSettlementKit({...options,zones:[...baseZones(segments),zone]});
+ const baseline=existingSites??planSettlementKit(options),all=planSettlementKit({...options,zones:[...baseZones(segments),zone]});
  const site=all.find(s=>s.id===zone[0]&&s.fraction===zone[1]);
  const incumbent=all.filter(s=>s!==site);
- if(JSON.stringify(baseline)!==JSON.stringify(incumbent)||existingSites&&JSON.stringify(existingSites)!==JSON.stringify(baseline))return hold('previous settlement plan changed');
+ if(JSON.stringify(baseline)!==JSON.stringify(incumbent))return hold('previous settlement plan changed');
  if(!site||site.objects.length!==5||site.objects.filter(o=>o.kind==='house').length!==3||!site.objects.some(o=>o.kind==='barn')||!site.objects.some(o=>o.kind==='square')||Math.abs(site.station-CONNECTOR_HAMLET_PILOT.station)>.8)return hold('source candidate incomplete', {site});
  const envelope=cover(site);
  if(!safeCircles(envelope)||envelope.some(p=>!nativeContains(p.x,p.z,p.radius)))return hold('outside native terrain owner',{site});
  const oldEnvelope=baseline.flatMap(cover);
  if(ownerConflict(envelope,oldEnvelope))return hold('occupied original settlement',{site});
  const summary={site,oldSiteCount:baseline.length,oldObjectCount:baseline.reduce((n,s)=>n+s.objects.length,0),envelope,relief:site.objects.map(o=>o.y-o.base)};
+ if(typeof ownerResolver==='function'){
+  const resolved=ownerResolver(site);if(resolved?.reason)return hold(resolved.reason);legacyOwners=resolved?.owners;ownersComplete=resolved?.complete===true;
+ }
  if(!existingSites||!ownersComplete||!safeCircles(legacyOwners)||legacyOwners.length===0)return hold('complete mounted owner inventory required',summary);
  const blocked=ownerConflict(envelope,legacyOwners);
  if(blocked)return hold('existing physical owner blocks pilot',{...summary,blockedOwner:blocked.owner??null});

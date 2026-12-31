@@ -96,7 +96,7 @@ test('pilot-only setback keeps the measured gravel verge, native owners, road an
  assert.equal(JSON.stringify(existingSites),before,'full old fixture rows preserved');
 });
 
-import {captureConnectorOwners,prepareConnectorPreview,activateConnectorPreview,connectorOwnerSignature} from '../assets/connector-hamlet-runtime.mjs';
+import {captureConnectorOwners,prepareConnectorPreview,prepareConnectorPreviewAsync,connectorApproachProgress,activateConnectorPreview,connectorOwnerSignature} from '../assets/connector-hamlet-runtime.mjs';
 test('native preview first requires current owner rows, real contact and actual scene probe; never relaxes gravel ownership',()=>{
  const inventory=captureConnectorOwners({spots:[[0,1,0,1]],worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]});
  assert.ok(inventory.complete);assert.deepEqual(inventory.counts,{tree:1});
@@ -124,11 +124,35 @@ test('native preview first requires current owner rows, real contact and actual 
  assert.equal(activateConnectorPreview(clear,args).reason,'physical owners changed before preview');assert.equal(steps.length,6);
  current=snapshot;steps=[];assert.equal(activateConnectorPreview(clear,{...args,installMask:()=>{throw Error('missing shader');}}).reason,'preview installation failed');assert.deepEqual(steps,['mount','undo mount']);
 });
-test('only explicit local trainer-QA mount is exposed, preserves streamed original settlement plan and rolls back on source key changes',()=>{
+test('only eligible fixed ride normal path activates, manual QA remains explicitly gated, preserves legacy plan and rolls back on source changes',()=>{
  const source=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
- assert.match(source,/if\(testTrainerEnabled&&WORLD_ROUTE&&localTestParams\?\.get\('qaConnectorHamlet'\)==='1'\)window\.__qaConnectorMount/);
+ assert.match(source,/if\(connectorManualQA\)window\.__qaConnectorMount/);
+ assert.match(source,/const connectorEligible=WORLD_ROUTE&&\['alpine-valley-leckhampton','alpine-valley-leckhampton-reverse'\]/);
+ assert.match(source,/connectorManualQA=connectorEligible&&testTrainerEnabled&&localTestParams\?\.get\('qaConnectorHamlet'\)==='1'/);
+ assert.match(source,/updatePlacements\(\);autoConnectorMount\(\)/);
+ assert.match(source,/!connectorEligible\|\|connectorManualQA\|\|connectorPreviewAttempted/);
  assert.match(source,/connectorConfigKey!==placementConfigKey\)rollbackConnectorPreview/);
  assert.match(source,/nativeAlpineYardUniforms\.uNativeAlpineYardCount\.value=4/);assert.match(source,/nativeAlpineYardUniforms\.uNativeAlpineYardCount\.value=3/);
  assert.match(source,/settlementLayer\?\.update\(pose\.p,uTime\.value\)/);
  assert.doesNotMatch(source,/settlementSites\.(?:push|splice)\(.*connector/);
+});
+
+test('fixed physical connector lookahead cannot activate other routes, a passed site, reverse sign errors or remote contact',()=>{
+ const o={routeId:'alpine-valley-leckhampton',edgeId:'valley-north-leck-link',station:1000,direction:1,progress:4000};
+ assert.ok(Math.abs(connectorApproachProgress(o)-4235.675107468702)<1e-8);
+ assert.equal(connectorApproachProgress({...o,routeId:'world-free'}),null);
+ assert.equal(connectorApproachProgress({...o,edgeId:'other edge'}),null);
+ assert.equal(connectorApproachProgress({...o,station:1300}),null);
+ assert.equal(connectorApproachProgress({...o,station:800}),null);
+ assert.ok(Math.abs(connectorApproachProgress({...o,routeId:'alpine-valley-leckhampton-reverse',station:1500,direction:-1})-4264.324892531298)<1e-8);
+});
+test('automatic async grid preserves all exact probes and cancels without mount on source changes',async()=>{
+ const inventory=captureConnectorOwners({spots:[[0,1,0,1]],worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]});
+ const placement={key:'same route',items:[],stream:{mounted:0}},contact={id:'valley-north-leck-link',station:1235.6751074687018,hits:[true,true,true]};
+ const options={T:THREE,scene:new THREE.Scene(),stageOptions:{...opts,existingSites},inventory,placement,contact,probeFactory:()=>()=>false};
+ const sync=prepareConnectorPreview(options);let yields=0;
+ const asyncResult=await prepareConnectorPreviewAsync(options,{yieldControl:async()=>{yields++;}});
+ assert.equal(asyncResult.status,'READY_PREVIEW');assert.equal(asyncResult.physicalProof.sceneChecks,sync.physicalProof.sceneChecks);assert.deepEqual(asyncResult.site,sync.site);assert.ok(yields>70);
+ let cancel=false,probes=0;const stopped=await prepareConnectorPreviewAsync({...options,probeFactory:()=>()=>{probes++;return false;}},{stillCurrent:()=>!cancel,yieldControl:async()=>{cancel=true;}});
+ assert.equal(stopped.status,'HOLD');assert.equal(probes,0);assert.equal(stopped.reason,'physical route changed during preflight');
 });
