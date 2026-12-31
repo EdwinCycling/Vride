@@ -1,0 +1,15 @@
+# Buttertubs North physical grade candidate — 2026-12-31
+
+Based on `.02` main `2184d2bd` plus isolated Park Rash candidate `3f1acd75`. No version bump or deployment. The original Northern climb is 945 m with 118.8 m net rise and 818 m continuously over 10%, making a ≤10% grade impossible on its old route geometry. We tested the following physical alternatives:
+
+- 2,385 m east/north contour with 13.9 m minimum possible cut/fill, rejected as excessive.
+- 2,985 m east and south contour with graded, separated switchbacks, candidate. Existing Muker/Buttertubs nodes and all other roads are unchanged. Existing fixed pad distance at least 277.6m. No fixed ownership or frontage coordinates changed. The two stochastic flora anchor search stations follow the new canonical road; Summit/Darrowby and the lower southern hamlet remain independent.
+
+Measured interpolated 10 m grade every metre: max 9.84% forward / 9.76% reverse, no samples over 10%; exact source length 2984.92m; minimum bend radius 16.04m, no unplanned physical crossing in native geometry test. Raw-relief max cut −7.89m at station 1571 (world x −16117.39, z −14779.73), fill +8.72m at station 2773 (x −16794.33, z −14623.17); previously max absolute discrepancy 110.46m. The vertical fit uses symmetric Lipschitz envelopes and exact endpoint heights, with uniformly spaced grade-preserving smoothing. It is not a displayed/trainer-grade cap.
+
+CPU proxy of local Herriot source relief, exact road blending, physical roadbed, actual support triangle builder and ribbon gives 3740 contact checks at each 40 / 58 / 80m coarse-grid spacing. Zero missing surface or ground intrusions; elevated centre samples (0 / 39 / 292) all supported where applicable; zero uncovered and support omissions. Native browser visual audit still required: actual global terrain, shoulder continuity and near-parallel crest segments in both directions. The proxy uses `dryLandAt:()=>true` only for confirmed inland local relief; it does not certify water or external terrain ownership.
+
+Snowridge access remains HOLD: actual Snowridge-west node elevation 474.618m and Darrowby 221.972m, 2167m physical route, 252.646m fall. A constant 10% alone needs at least 2527m. Current source deliberately interpolates elevation synthetically across Snowridge/Herriot boundary and global terrain; direct rerouting cannot be aligned to `herriotRelief` alone. Before release, capture native source terrain in the outside-Herriot corridor, protect exact Snowridge and Darrowby approaches and neighbouring owner/branch geometry, find a terrain corridor ≥2.53km with grade transition slack, then retest route and junctions. No changes were made to access or its placement owners.
+
+Measured outgoing tangent separation at 10m: Muker north road 60.23° from Swaledale and 110.40° from Tan Hill; at summit 58.59° from Buttertubs South. All endpoints exactly shared. The final rounding experiment cost additional relief and only raised minimum radius to 17.8m; retained the 16.04m design rather than increase cut/fill.
+

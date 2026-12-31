@@ -26,7 +26,9 @@ export const HERRIOT_NODES=Object.freeze(locations.map(([id,name,x,z])=>{
 const specs=[
  ['dales-road','Darrowby – Reeth','darrowby','reeth',[[-13500,-13110],[-13850,-13080],[-14200,-13260],[-14500,-13210]]],
  ['swaledale','Swaledale – Muker','reeth','muker',[[-14920,-13300],[-15010,-13500],[-15260,-13630],[-15350,-13860]]],
- ['buttertubs-north','Buttertubs north','muker','buttertubs',[[-15450,-14180],[-15380,-14340],[-15150,-14450],[-15060,-14600]]],
+ // The high summit needs a longer contour traverse. Keep the two existing
+ // nodes and their true elevation difference rather than scaling resistance.
+ ['buttertubs-north','Buttertubs north','muker','buttertubs',[[-15251,-14078],[-15189,-14054],[-14951,-14123],[-14908,-14304],[-14609,-14585],[-14483,-14660],[-14345,-14689],[-14353,-14973],[-14818,-14978],[-14770,-14739],[-14990,-14621],[-15029,-14723],[-14994,-14741]]],
  ['buttertubs-south','Buttertubs south','buttertubs','hawes',[[-14900,-14900],[-15000,-15100],[-14800,-15300],[-14600,-15450]]],
  ['wensleydale','Wensleydale – Askrigg','hawes','askrigg',[[-14250,-15650],[-14100,-15480],[-13900,-15400],[-13780,-15180]]],
  ['askrigg-road','Askrigg – Darrowby','askrigg','darrowby',[[-13620,-14700],[-13680,-14400],[-13450,-14150],[-13380,-13850],[-13420,-13550]]],
@@ -73,6 +75,37 @@ function fitGrade(profile,limit){
  }
  return result;
 }
+// A symmetric vertical fit avoids putting the entire cut/fill error on one
+// side of a steep crest. The feasible envelope holds both junction elevations
+// exactly while minimizing the maximum departure from the actual source relief.
+function fitContourGrade(curve,stations,limit){
+ const L=stations.at(-1),N=Math.ceil(L/30),p=[];let j=1;
+ for(let i=0;i<=N;i++){
+  const m=L*i/N;while(j<stations.length-1&&stations[j]<m)j++;
+  const t=(m-stations[j-1])/(stations[j]-stations[j-1]),a=curve[j-1],b=curve[j];
+  p.push([m,herriotRelief(a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]))]);
+ }
+ if(Math.abs(p.at(-1)[1]-p[0][1])>limit*L)throw Error('Herriot endpoints exceed contour grade limit');
+ let tolerance=0;
+ for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++){
+  let excess=Math.abs(p[j][1]-p[i][1])-limit*(p[j][0]-p[i][0]);
+  if(i&&j!==p.length-1)excess/=2;
+  tolerance=Math.max(tolerance,excess);
+ }
+ const fit=p.map(([m])=>{
+  let lo=-Infinity,hi=Infinity;
+  for(let j=0;j<p.length;j++){
+   const delta=(j===0||j===p.length-1)?0:tolerance+.02,reach=limit*Math.abs(m-p[j][0]);
+   lo=Math.max(lo,p[j][1]-delta-reach);hi=Math.min(hi,p[j][1]+delta+reach);
+  }
+  return [m,(lo+hi)/2];
+ });
+ // The uniformly spaced knots make this low-pass filter grade preserving.
+ for(let pass=0;pass<2;pass++){
+  const y=fit.map(p=>p[1]);for(let i=1;i<fit.length-1;i++)fit[i][1]=(y[i-1]+2*y[i]+y[i+1])/4;
+ }
+ return fit;
+}
 function makeEdge(id,name,from,to,via,{access=false}={}){
  const a=from.worldPosition,b=to.worldPosition,controls=[a,...via,b];
  const curve=smoothRoutePolyline(controls,{maxPointSpacingMeters:3});
@@ -88,7 +121,7 @@ function makeEdge(id,name,from,to,via,{access=false}={}){
   profile.push([stations[i],i===0?from.elevationMeters:i===curve.length-1?to.elevationMeters:heightAt(curve[i],t)]);
  }
  const design=roadDesign[id];
- const elevationProfile=fitGrade(profile,id==='park-rash-road'?.09:.15);
+ const elevationProfile=id==='buttertubs-north'?fitContourGrade(curve,stations,.098):fitGrade(profile,id==='park-rash-road'?.09:.15);
  const junction=shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
  return {id:'herriot-'+id,name,kind:'gpx-route',from:from.id,to:to.id,lengthMeters:junction?.lengthMeters??lengthMeters,
   ...(design?{roadWidthMeters:design[0],roadFinish:design[1],
