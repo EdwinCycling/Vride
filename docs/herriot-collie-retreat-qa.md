@@ -60,3 +60,42 @@ actual stance/swing ground clearance, full 8 m retreat then actual invisible
 retirement, no errors. Actual near scene may reject; preserve HOLD if so.
 Unit lifecycle and source CPU proof are not native route/camera proof.
 No production enablement, no publishing, no version/cache changes here.
+
+## Native .18 actual solo / peloton revalidation (QA GO)
+
+Exact actual candidate `e23e9e2ef79ef1435624e54732dfe46903ada90e` based on
+.18 `9232fca2`; runtime code same `f9d86989`, runner-only correction applies
+existing explicit local testtrainer solo/pacer-disabled settings and 1360×900
+viewport. Initial uncorrected harness loaded the real placement scene with
+220 owners, no ride exception, but no runtime initialized; correct fail-closed
+behavior. The corrected test did not relax mode, ground or owner guards.
+
+Actual NVIDIA Quadro T1000 Max-Q D3D11 renderer, canvas 1289×853, not lost.
+Actual stage hidden outside the camera frustum, existing actual terrain and
+fresh near placement/owner/road/visibility verification. Same collie model
+UUID `efd8e6ba-9f10-4365-952e-6b32d46e891d` from hidden start through visible
+near approach, startle and retreat. Real 24 km/h ordinary local testtrainer
+after the authorized idle-only checkpoint (full 3.106 km approach was NOT
+continuously ridden); no movement seek during active event. Full 8.000 m
+same-side off-road retreat completed at actual source refuge
+x -14634.764435477384, y 215.75324665786698, z -15540.103108095409.
+Natural settle/rest, one spent; final was retired only outside actual camera
+frustum, no model mounted, no error. Actual rider progress 3110.382776 m.
+48 native stance samples max toe-contact error 0.000000518 m, min swing
+positive 0.000001654 m. 187 real frames in 6582.3 ms, mean35.041ms, p50
+33.3ms, p95 50.1ms. Native fixture locally planar under paws, no random IK
+offsets invented. Four actual screenshots idle/startle/trot/retreat; real
+small black/white collie clearly visible on the right field/road verge,
+not on the road. Trot screenshot best; retreat naturally exits frame right.
+Inspected screenshots show no obvious floating or clipping. Sampling is
+not a claim of exhaustive per-frame visual review.
+
+Local evidence `vride-herriot-collie-D85-solo18-20261231` (`collie-reverse.json`,
+`collie-idle.jpg`, `collie-startle.jpg`, `collie-trot.jpg`, `collie-retreat.jpg`).
+Separate actual native D85 group test observed `peloton:true`, `runtime:false`,
+`mounts:0`, hardware context not lost, exit0. Local evidence
+`vride-herriot-collie-D85-group18-20261231/collie-group.json`.
+Both corrected native commands succeeded. QA GO for this exact source/route,
+not a production activation. No native full approach/repeat laps/mode switch
+claimed; scope and retirement lifecycle CPU-tested. Normal pilot needs
+current-main rebase and native verification before root publication.
