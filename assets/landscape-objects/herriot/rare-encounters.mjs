@@ -105,7 +105,7 @@ export function measureHerriotVehicleContacts(env,{x,z,yaw,station,edge,width,de
 
 // Every point is checked against the actual surface and the shared index.
 // Nothing is reserved until the complete sweep has passed.
-function surveyPath(raw,env,spec,meta){
+function surveyPath(raw,env,spec,meta,onSurveySample){
   const points=[],boxes=[];let total=0,last=null,lastSurface=null;
   for(let i=0;i<raw.length;i++){
     const p=raw[i];
@@ -165,7 +165,7 @@ function surveyPath(raw,env,spec,meta){
       ...(normal?{normal}:{}),
       ...(Number.isFinite(p.lateral)?{lateral:p.lateral}:{}),
       ...(p.perchSupport?{perchSupport:p.perchSupport}:{})};
-    points.push(point);boxes.push(box);last=point;lastSurface=surf;
+    points.push(point);boxes.push(box);last=point;lastSurface=surf;onSurveySample?.(point);
   }
   return total>.5?{points,boxes,length:total}:null;
 }
@@ -176,17 +176,22 @@ function pathFor(kind,c,ctx,spec){
   const {at,lo,hi,env}=ctx,{station:s,side,edge}=c;
   const frame=m=>roadFrame(at,m,lo,hi);
   if(kind==='pass'){
-    const start=s-30,end=s+70;
+    // A longer measured continuation is a separate survey experiment. The
+    // default 100m path and its existing HOLD runtime are not changed.
+    const continuation=Number.isFinite(ctx.passContinuationMeters)?ctx.passContinuationMeters:0;
+    if(continuation<0||continuation>700||(continuation>0&&continuation<100))return null;
+    const start=s-30,end=s+70+continuation;
+    const returnStart=continuation>0?s+110:s+45;
     if(start<lo+15||end>hi-15)return null;
     const make=m=>{
       const f=frame(m);if(!f)return null;
       const half=c.width/2,right=half-spec.width/2-.30,left=-right;
-      const a=smooth((m-start)/20),b=smooth((m-(s+45))/20);
+      const a=smooth((m-start)/20),b=smooth((m-returnStart)/20);
       const lateral=mix(mix(left,right,a),left,b);
       // Check the rider's naturally chosen lane. The planner never moves it.
       const rider=env.riderOffsetAt(m,edge);
       if(!Number.isFinite(rider)||Math.abs(rider)+.6>half-.25)return null;
-      if(m>=s-15&&m<=s+50&&right-spec.width/2-rider-.6<1.5)return null;
+      if(m>=s-15&&m<=returnStart+5&&right-spec.width/2-rider-.6<1.5)return null;
       return {...offset(f,lateral),yaw:f.yaw,station:m,lateral};
     };
     // Cheap width, lane and curvature checks before the half-metre sweep.
@@ -235,7 +240,9 @@ function pathFor(kind,c,ctx,spec){
     const f=frame(s),a=c.perch;if(!f||!a||typeof env.perchAt!=='function')return null;
     const verified=env.perchAt(a.x,a.z,edge);
     if(verified?.approved!==true||verified.id!==a.id||!Number.isFinite(verified.perchY))return null;
-    const reach=c.width/2+10,end=offset(f,-side*reach);
+    const sameSide=ctx.birdDeparture==='away',reach=c.width/2+(sameSide?35:10);
+    const end=offset(f,(sameSide?side:-side)*reach);
+    if(sameSide){end.x+=f.tx*8;end.z+=f.tz*8;}
     const endSurface=env.surfaceAt(end.x,end.z,s,edge),endGround=env.ground(end.x,end.z);
     // The destination is an airborne exit, not an invented landing/perch.
     // It must still be over measured, owned terrain and pass the full flight
@@ -254,7 +261,10 @@ function pathFor(kind,c,ctx,spec){
       if(!Number.isFinite(ground)||!Number.isFinite(surface?.y))return null;
       const base=Math.max(ground,surface.y);
       const peak=Number.isFinite(ctx.flightPeak)?ctx.flightPeak:7;
-      const y=base+2.8+peak*Math.sin(Math.PI*t)+(verified.perchY-base)*(1-smooth(t/.08));
+      // The first pose is the surveyed stone top, not an already airborne
+      // bird hovering 2.8m over its supposed perch. Climb progressively.
+      const airborneY=base+2.8+peak*Math.sin(Math.PI*t)+(sameSide?5*t:0);
+      const y=mix(verified.perchY,airborneY,smooth(t/.08));
       const r=t<.999?bez(t+.001):bez(t-.001);
       const yaw=t<.999?Math.atan2(r.x-p.x,r.z-p.z):Math.atan2(p.x-r.x,p.z-r.z);
       return {...p,y,yaw,station:m,perchSupport:t<.035?a.supportId:null};
@@ -270,7 +280,7 @@ function timing(kind,c,path){
 }
 
 /** Source geometry and explicit probes are mandatory. No coordinator hooks. */
-export function planHerriotRareEncounters({route,frameAt,env,session,onCandidate,candidateAllowed=()=>true}={}){
+export function planHerriotRareEncounters({route,frameAt,env,session,onCandidate,candidateAllowed=()=>true,passSurvey=null}={}){
   const empty=reason=>({routeId:route?.id??null,courseKey:route?.recordKey??null,events:[],reason});
   if(!allowsHerriotEncounters(session))return empty('single free ride required');
   if(typeof frameAt!=='function'||!env?.index||!['query','reserve'].every(k=>typeof env.index[k]==='function')||
@@ -282,6 +292,15 @@ export function planHerriotRareEncounters({route,frameAt,env,session,onCandidate
   for(const l of legs){
     if(!isHistoricHerriotEdge(l.edge)||!Number.isFinite(l.width)||l.width<=0)continue;
     const seed=stableHash(l.edge),step=120;
+    // Additional candidate positions are explicit source stations, never
+    // generated scenery or an override of the same sweep checks.
+    if(passSurvey?.edge===l.edge&&Number.isFinite(passSurvey.canonical)&&passSurvey.canonical>=60&&passSurvey.canonical<l.length-60){
+      const canonical=passSurvey.canonical,station=l.start+(l.reverse?l.length-canonical:canonical),sourceId=l.edge+'@'+canonical.toFixed(1),eventId=sourceId+'|pass';
+      candidates.push({kind:'pass',edge:l.edge,station,canonical,side:1,width:l.width,sourceId,eventId,priority:0,lo:l.start,hi:l.start+l.length});
+    }
+    // A dedicated continuation audit must not spend time generating unrelated
+    // bird/frontage/dog hints. All physical path checks still run unchanged.
+    if(passSurvey)continue;
     for(let canonical=60+seed%40;canonical<l.length-60;canonical+=step){
       const station=l.start+(l.reverse?l.length-canonical:canonical);
       const f=roadFrame(frameAt,station,l.start+.21,l.start+l.length-.21);
@@ -329,14 +348,15 @@ export function planHerriotRareEncounters({route,frameAt,env,session,onCandidate
     if(kinds.has(c.kind)||sources.has(c.sourceId)||events.some(e=>Math.abs(e.anchor-c.station)<MIN_GAP))continue;
     const name=c.kind==='bird'&&['lapwing','curlew','skylark','grouse'].includes(c.perch?.species)?c.perch.species:null;
     const baseSpec=name?makeSpec(env.manifest,name):specs[c.kind];
-    const spec=baseSpec,ctx={at:frameAt,lo:c.lo+.21,hi:c.hi-.21,env};
+    const spec=baseSpec,ctx={at:frameAt,lo:c.lo+.21,hi:c.hi-.21,env,
+      passContinuationMeters:passSurvey?.edge===c.edge&&Math.abs(passSurvey.canonical-c.canonical)<.01?passSurvey.continuationMeters:0};
     if(!spec)continue;
     let raw=null,path=null;
-    for(const peak of c.kind==='bird'?[7,12,18]:[null]){
-      ctx.flightPeak=peak;
+    for(const [departure,peak] of c.kind==='bird'?[['away',7],['away',12],['away',18],['over',7],['over',12],['over',18]]:[[null,null]]){
+      ctx.flightPeak=peak;ctx.birdDeparture=departure;
       raw=pathFor(c.kind,c,ctx,spec);
       if(!raw)continue;
-      path=surveyPath(raw,env,spec,c);
+      path=surveyPath(raw,env,spec,c,passSurvey?.onSample);
       if(path)break;
     }
     if(!raw){onCandidate?.({...c,ok:false,reason:'site or corridor'});continue;}
