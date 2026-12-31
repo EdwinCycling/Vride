@@ -1,0 +1,147 @@
+{
+  "schema": "herriot-solo-source-candidates-v1",
+  "sourceCommit": "22dfe01e",
+  "status": "CPU source candidates only; not production-enabled; actual full scene gates required",
+  "assetId": "yorkshire.1940.collie",
+  "activation": "solo only, at most one retreat per physical site per ride; suppress all in peloton, TT, races, nearby traffic/riders; no hard spawn/despawn, no trainer physics/collision",
+  "pathContract": {
+    "centreClearanceStartMinM": 4.69,
+    "lengthM": 8,
+    "bodyEnvelopeWidthM": 2.5,
+    "pathSampleMaxStepM": 0.18,
+    "roadBodyMarginMinM": 3.44,
+    "sourceSightForwardOrReverseM": 70,
+    "dogHeadHeightForSightM": 0.55,
+    "maxGroundStepM": 0.1,
+    "maxGrade": 0.25,
+    "maxCrossfall": 0.22,
+    "mustReMeasureUsingActualRenderedGround": true,
+    "mustReserveEntireSweptEnvelopeInExistingSharedIndex": true,
+    "neverIgnoreOtherOwners": true
+  },
+  "candidates": [
+    {
+      "ownerId": "[\"herriot-market-road\",\"solo-collie-retreat-360\"]",
+      "segment": "herriot-market-road",
+      "physicalStationM": 360,
+      "side": 1,
+      "centreRoadEdgeStartM": 4.7,
+      "centreRoadEdgeEndM": 12.7,
+      "sourceCoordinatesXZ": [
+        [
+          -14858.870612936244,
+          -13731.781450254046
+        ],
+        [
+          -14864.957227450279,
+          -13736.973090048712
+        ]
+      ],
+      "sourceDiagnosticYOnly": [
+        196.7855772640057,
+        196.64906071039155
+      ],
+      "directions": [
+        "forward"
+      ],
+      "nearExistingOwnerIds": [
+        "[\"herriot-market-road\",\"market-yard-farmhouse\"]",
+        "[\"herriot-market-road\",\"market-yard-field-barn\"]",
+        "[\"herriot-market-road\",\"wall-370\"]"
+      ],
+      "sourceFixtureMetrics": [
+        {
+          "length": 7.999999999999999,
+          "maxGrade": 0.017070291248446185,
+          "maxCrossfall": 0.11698078706417618,
+          "minClearance": 4.69999969501008,
+          "approach": 70,
+          "visible": [
+            true,
+            false
+          ],
+          "half": 2.75
+        },
+        {
+          "length": 7.999999999999999,
+          "maxGrade": 0.04406956353993555,
+          "maxCrossfall": 0.0922071144542997,
+          "minClearance": 4.69999969501008,
+          "approach": 70,
+          "visible": [
+            true,
+            true
+          ],
+          "half": 2.75
+        }
+      ]
+    },
+    {
+      "ownerId": "[\"herriot-upper-dale\",\"solo-collie-retreat-1020\"]",
+      "segment": "herriot-upper-dale",
+      "physicalStationM": 1020,
+      "side": 1,
+      "centreRoadEdgeStartM": 4.7,
+      "centreRoadEdgeEndM": 12.7,
+      "sourceCoordinatesXZ": [
+        [
+          -14627.568205281796,
+          -15543.598000221371
+        ],
+        [
+          -14634.764435477384,
+          -15540.103108095409
+        ]
+      ],
+      "sourceDiagnosticYOnly": [
+        215.82166364650396,
+        215.87127471111535
+      ],
+      "directions": [
+        "forward",
+        "reverse"
+      ],
+      "nearExistingOwnerIds": [
+        "[\"herriot-upper-dale\",\"upper-manor-hall\"]",
+        "[\"herriot-upper-dale\",\"upper-cows\"]",
+        "[\"herriot-upper-dale\",\"upper-manor-wall-approach\"]",
+        "[\"herriot-upper-dale\",\"upper-manor-wall-exit\"]"
+      ],
+      "sourceFixtureMetrics": [
+        {
+          "length": 8,
+          "maxGrade": 0.006204222379059886,
+          "maxCrossfall": 0.019055350889084367,
+          "minClearance": 4.6999879189114715,
+          "approach": 70,
+          "visible": [
+            true,
+            true
+          ],
+          "half": 2.8
+        },
+        {
+          "length": 8,
+          "maxGrade": 0.022913998467240442,
+          "maxCrossfall": 0.01942897731632911,
+          "minClearance": 4.6999879189114715,
+          "approach": 70,
+          "visible": [
+            true,
+            true
+          ],
+          "half": 2.8
+        }
+      ]
+    }
+  ],
+  "pedestrianCrossing": {
+    "status": "HOLD",
+    "reason": "88 tested actual village path centres each two terrain phases; all fail source ground step/grade, crossfall or existing owner; no safe lane crossing proven",
+    "scan": [
+      "Darrowby 105\u2013390 every 5m",
+      "Reeth 1190\u20131250 every 5m",
+      "Askrigg 65\u2013145 every 5m"
+    ]
+  }
+}
