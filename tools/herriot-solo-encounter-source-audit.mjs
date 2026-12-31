@@ -15,6 +15,7 @@ import {sourceSampler} from '../assets/landscape-objects/placement-context.mjs';
 import {herriotPlacementSites,planHerriotLandscape} from '../assets/landscape-objects/herriot-placement.mjs';
 import {herriotFieldSites} from '../assets/landscape-objects/herriot-field-sites.mjs';
 import {herriotCrossFieldSites} from '../assets/landscape-objects/herriot-cross-field-sites.mjs';
+import {herriotPastureBoundarySites} from '../assets/landscape-objects/herriot-pasture-boundary-sites.mjs';
 import {herriotFleetMossSites} from '../assets/landscape-objects/herriot-fleet-moss-sites.mjs';
 import {createHerriotPrivateMouth,HERRIOT_PRIVATE_MOUTH,HERRIOT_WENSLEY_MOUTH} from '../assets/landscape-objects/herriot-private-road-mouth.mjs';
 import {planHerriotPrivateRoads} from '../assets/landscape-objects/herriot-private-roads.mjs';
@@ -25,6 +26,7 @@ const near=(x,z)=>roads.nearest(x,z,60),width=p=>samples[p?.i]?.roadWidthMeters?
 function roadY(x,z,segment){const n=near(x,z),e=edgeMap.get(segment);if(!n||samples[n.i]?.segmentId!==segment||!e)return NaN;return surface.sample({id:segment,ratio:n.segmentProgressMeters/e.lengthMeters,direction:1},n.side,{})?.y??NaN;}
 const natural=(x,z)=>{const raw=herriotRelief(x,z),n=roads.nearest(x,z,110);if(!n)return raw;const t=Math.max(0,Math.min(1,(n.d-18)/92)),k=t*t*(3-2*t);return (n.y-.6)*(1-k)+raw*k;};
 const placeSets=[herriotPlacementSites(physical,frames,manifest),herriotFleetMossSites(physical,manifest),herriotFieldSites(physical,manifest),herriotCrossFieldSites(physical,manifest)];
+const pastureSites=herriotPastureBoundarySites(physical,manifest);
 const privateSpecs=[HERRIOT_PRIVATE_MOUTH,HERRIOT_WENSLEY_MOUTH];
 function fixture(segment,s,step,phase){
  const f=at(segment,s),n=Math.ceil(1100/step)+2,size=n*step,cx=f.x+phase*step,cz=f.z+(.123+phase*.731)*step,origin=-size/2,x0=cx+origin,z0=cz+origin,grid=new Float32Array((n+1)**2);for(let z=0;z<=n;z++)for(let x=0;x<=n;x++)grid[z*(n+1)+x]=natural(x0+x*step,z0+z*step);
@@ -38,6 +40,9 @@ function fixture(segment,s,step,phase){
  const probe=createScenePlacementProbe(T,scene,{areas:[{x:f.x,z:f.z,radius:300}],herriotSupport:true}),walkGround=(x,z)=>{const h=base(x,z);return Math.max(h,probe.supportHeightAt(x,z,h)??h);};
  const env={index:new ObjectIndex(),ground:base,walkGround,water:(x,z)=>herriotWaterProtection(frames,x,z,2)>.03,obstacleAt:(x,z,lo,hi,y)=>probe(x,z,lo,hi,{groundContact:true,groundY:Number.isFinite(y)?y:base(x,z)}),walkMargin:1.5,roadSurfaceY:(x,z,_f,id)=>roadY(x,z,id),roadDistance:(x,z)=>{const n=near(x,z);return n?Math.max(0,n.d-width(n)/2):100}};
  const plans=placeSets.map(sites=>planHerriotLandscape(sites.filter(rel),physical,manifest,env,'autumn')),owners=plans.flatMap(q=>q.items),ownerAllowlist=refinements.map(m=>JSON.stringify([m.segment,m.ownerAnchor])),mouthStationByOwner=Object.fromEntries(refinements.map((m,i)=>[ownerAllowlist[i],m.station]));const privatePaths=ownerAllowlist.length?planHerriotPrivateRoads({samples:physical,pads,owners,manifest,env:{...env,ground:walkGround},ownerAllowlist,mouthStationByOwner}).items:[];
+ // Production appends the measured pasture reservations after existing field and private-drive owners.
+ const pastures=planHerriotLandscape(pastureSites.filter(s=>s.path.some(rel)),physical,manifest,env,'autumn');
+ owners.push(...pastures.items);
  return {env,owners,base,mesh,privatePaths};
 }
 function pathAt(f,offset){return {x:f.x-f.tz*offset,z:f.z+f.tx*offset};}
