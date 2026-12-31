@@ -1,0 +1,14 @@
+# Long, irregular Dales pasture boundaries (candidate .14)
+
+The [Yorkshire Dales National Park Swaledale and Arkengarthdale reference](https://www.yorkshiredales.org.uk/about-the-dales/landscapes/dales/swaledale-arkengarthdale) shows stone field boundaries beside barns and hay meadows, with lines extending into fields below open hills. The three virtual routes here are authored interpretations of that regional character, not claims about mapped actual stone walls. They complement the separate earlier 300m roadside and 195m cross-field layers, while retaining open vistas and gaps for working farmland.
+
+| Physical source segment | Station / side | Actual polyline length | Minimum road-edge clearance | Maximum local slope (three source grids) | Path vertices |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Swaledale | 825m / left | 104.800m | 11.293m | 11.22% | 131 |
+| Upper Dale | 1325m / left | 104.566m | 13.200m | 6.27% | 130 |
+| Wensleydale | 1575m / left | 120.268m | 12.700m | 9.81% | 149 |
+| Total | | **329.634m** | | | **410** |
+
+Canonical source station/heading and independently varied lateral controls form skewed, long pasture margins with fieldward terminal turns. Paths are sampled at most 0.82m and remain clear of existing authored building pads by over 200m on the measured source. No road crossing; no terrain reshaping, road geometry, route revision, new assets or Reeth changes. The existing central dry-stone curve model, shared wall planner and owner reservations are used unchanged. Prior owners, including private entrance reservations, are evaluated first. The additional physical scene probe has separate areas so the existing planner's scene snapshot is not broadened. Extra centre/cardinal half-width tests preserve existing owner, water, terrain and road clearance rules. Cache signature includes the actual new path geometry as well as source IDs.
+
+CPU source verification on exact GitHub .14 `22dfe01e`: source road geometry, shaped relief/water/pads and triangulated 58m, 125m and 2m grids, plus shared placement reservations, all accepted all three new paths. Every resulting point stays +0.015m above its sampled terrain. Prior full item and decision JSON SHA-256 digests are unchanged: 114/111/220 existing items respectively and 232 prior decisions in every grid; private-road decisions/result unchanged in this CPU proxy. Synthetic owner insertion, water, missing ground and obstacle guards still deny placement. This does **not** substitute for native scene clearance, final road/terrain rays, identity and actual day/D85 rider-eye inspection. Preserve any native HOLD, never remove an existing owner to force a candidate. No production release asserted here.
