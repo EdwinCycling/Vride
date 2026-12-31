@@ -1,3 +1,4 @@
+import {createFjordTreeContact} from './fjord-tree-contact.mjs';
 import {installExpeditionSurface} from './expedition-surface.mjs?v=1';
 import {expeditionForest} from './expedition-forest.mjs?v=2';
 import {expeditionForkClear} from './expedition-floor.mjs?v=2';
@@ -9,7 +10,7 @@ export function fjordRimY(y,x,z,groundFoot,weight,reference=y){
   const foot=groundFoot(x,z);
   return Number.isFinite(foot)?y+Math.min(0,foot-reference)*weight:y;
 }
-export function createFjord(T,group,sample,renderer,accessSample=()=>null,groundAt,groundFoot) {
+export function createFjord(T,group,sample,renderer,accessSample=()=>null,groundAt,groundFoot,groundSurface) {
   const root=new T.Group();root.name='Norwegian fjord';group.add(root);
   const length=10000, V=(x,y,z)=>new T.Vector3(x,y,z), C=c=>new T.Color(c);
   const wrap=s=>((s%length)+length)%length;
@@ -118,6 +119,8 @@ export function createFjord(T,group,sample,renderer,accessSample=()=>null,ground
     }
     const bank=new T.Mesh(geometry(pos,col,idx),bankMat);bank.receiveShadow=true;root.add(bank);
   }
+  const treeContact=createFjordTreeContact({groundAt,groundSurface,staticMeshes:root.children.filter(o=>o.isMesh&&!o.isInstancedMesh),clearance});
+  root.userData.fjordTreeContactAudit=treeContact.audit;
   // Snow-covered spruce with irregular, drooping boughs and white upper surfaces.
   function spruce(seed,short=false){
     const r=rng(seed),pos=[],col=[],idx=[];
@@ -181,8 +184,9 @@ export function createFjord(T,group,sample,renderer,accessSample=()=>null,ground
           if(clearance(x,z)<10||fork&&Math.hypot(x-fork.x,z-fork.z)<24||w>.48&&Math.abs(d)>15)continue;
           const scale=.62+r()*.67;
           const variant=Math.floor(r()*3),yaw=r()*6.28;
-          if(rich)forest.place(variant,x,p.y-.2,z,yaw,scale*10.4,Math.abs(t)<=1&&Math.abs(d)<20);
-          else put(treePools[variant],x,p.y-.24,z,yaw,scale,scale,scale);
+          const contact=treeContact.resolve(x,z,p.y-.24,scale,variant);
+          if(rich)forest.place(variant,x,contact?.richY??p.y-.2,z,yaw,scale*10.4,Math.abs(t)<=1&&Math.abs(d)<20);
+          else put(treePools[variant],x,contact?.fallbackY??p.y-.24,z,yaw,scale,scale,scale);
         }
         const p=sample(wrap(k*40+20));
         if(p&&w<.46&&r()<.65){
@@ -214,5 +218,5 @@ export function createFjord(T,group,sample,renderer,accessSample=()=>null,ground
     detail=Math.max(0,Math.min(100,Number(detail)||0));
     if(Math.floor(wrap(s)/40)!==last||detail!==lastDetail||rich!==(forest.ready()&&detail>=35))rebuild(s,detail);
   }
-  return {update,root};
+  return {update,root,treeContactAudit:treeContact.audit};
 }

@@ -7291,7 +7291,7 @@ if (WORLD_ROUTE) {
     updateExpedition=(ref,time,detail)=>{
       const id=ref?.id?.replace(/-access$/,'');
       if(!expeditionIds.has(id))return false;
-      if(!mounted.has(id))mounted.set(id,expeditionModule.mountExpedition(THREE,scene,id,worldRideSurface,renderer,{coralBathymetry:id==='coral-passage'?coralBathymetry:null,coralBerm:id==='coral-passage'&&(!testTrainerEnabled||localTestParams?.get('qaCoralBerm')!=='off'),groundFoot:id==='fjord-frost'?(x,z)=>Math.min(baseMeshH(x,z),meshH(x,z))-.35:undefined}));
+      if(!mounted.has(id))mounted.set(id,expeditionModule.mountExpedition(THREE,scene,id,worldRideSurface,renderer,{coralBathymetry:id==='coral-passage'?coralBathymetry:null,coralBerm:id==='coral-passage'&&(!testTrainerEnabled||localTestParams?.get('qaCoralBerm')!=='off'),groundFoot:id==='fjord-frost'?(x,z)=>Math.min(baseMeshH(x,z),meshH(x,z))-.35:undefined,groundSurface:id==='fjord-frost'?(x,z)=>meshH(x,z):undefined}));
       return mounted.get(id)(ref,time,detail);
     };
   }
