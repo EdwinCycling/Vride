@@ -24,7 +24,7 @@ if(SIM_COAST&&testTrainerEnabled)window.__coastExtraObjectProbe=(target,detail,m
  const rd=target.type==='bench'?item.sourceRD:target.rd;let best=Infinity,anchor=0;
  for(let i=0;i<real.road.length;i++){const p=real.road[i],d=Math.hypot(real.terrainOriginEPSG28992[0]+p[0]-rd[0],real.terrainOriginEPSG28992[1]-p[2]-rd[1]);if(d<best){best=d;anchor=real.stations.stationAtRow(i);}}
  if(item&&source(item.sourceRD,rd)>.00001)throw Error('Source anchor mismatch');
- const offset=detail==='approach'?-Math.max(14,best*1.75):-Math.max(8,best*1.25);
+ const offset=detail==='approach'?-Math.max(14,best*1.75):-Math.max(11,best*1.55);
  const s=Math.max(2,Math.min(LEN-2,anchor+offset)),oldS=st.s,old=camera.position.clone(),q=camera.quaternion.clone();
  try{
   const p=at(s,mkPose()),ahead=at(Math.min(LEN,s+18),mkPose());st.s=s;updateSimulatedScenery(p.p.x,p.p.z,uTime.value,s,p.t.x,p.t.z);

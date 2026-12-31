@@ -86,3 +86,9 @@ During integrated release bump version/SW cache; this source module is under
 general assets cache-first, so old `simulated-coast-furniture.mjs` must not be
 silently served. The normal new shell version controls freshness; add source
 module to optional precache documentation if used, not CORE_SHELL.
+
+### Native browser check (main .23 exact, 7f7b79ff)
+
+NVIDIA Quadro T1000, D3D11, D100 graphics, noon, 1360×900. Baseline/candidate each 12 captures at Kijkduin poster column, Scheveningen mailbox, existing promenade bench, both directions, approach/close. QA camera moved to minimum 11 m for close framing (identical baseline/candidate; production unchanged). Exact comparison: 270 road/terrain rows per direction, no deviation above 0.05 mm; 829 F / 809 R old native owners, exact identities and positions preserved; six additional native BGT source owners in each direction. All six captured mount tests per candidate direction pass single owner/matrix, frustum, terrain/contact, and clearance; mailbox/column pass existing native paving classification. Bench transform exact, actual native geometry 408 to 488 triangles, smaller height. Both browser sessions complete and exit. No frame-rate measurement; do not claim FPS parity.
+
+Visual judgement: bench refinement clearly better, mailbox recognisable adjacent to path. Kijkduin advertising column looks isolated in a grassy dune scene despite source paving class. BGT confirms its location but does not prove that the rendered nearby built environment looks realistic; recommend retaining as source candidate until promenade/entrance context is improved if strict visual credibility is required. The overall landscape remains sparse in these views. No full-route visual grade implied. Local evidence: `coast-extra-furniture-baseline23-FR-v2`, `coast-extra-furniture-candidate23-FR-v2`, montage `coast-furniture-23-FR-compare.jpg` (Windows temporary directory).
