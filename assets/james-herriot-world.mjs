@@ -34,7 +34,9 @@ const specs=[
  ['moor-return','Moorland road','tan-hill','reeth',[[-15900,-15200],[-16000,-14900],[-15950,-14400],[-15900,-13950],[-15700,-13550],[-15350,-13200],[-15000,-13100]]],
  ['fleet-moss-road','Fleet Moss road','hawes','fleet-moss',[[-14300,-15850],[-14100,-15950],[-13900,-15900]]],
  ['upper-dale','Upper dale road','fleet-moss','buckden',[[-13350,-16000],[-13050,-15850],[-12800,-15500],[-12750,-15150],[-12520,-14800]]],
- ['park-rash-road','Park Rash','buckden','park-rash',[[-12430,-14300],[-12580,-14200],[-12530,-14080],[-12720,-14020]]],
+ // The longer east/north contour approach keeps both existing junctions and
+ // replaces the sustained 18% ramp with a physically graded rideable climb.
+ ['park-rash-road','Park Rash','buckden','park-rash',[[-12264,-14375],[-12359,-14105],[-12237,-13967],[-12802,-13742],[-12815,-14019]]],
  ['market-road','Market road','park-rash','darrowby',[[-13000,-13800],[-13120,-13620],[-13080,-13420]]]
 ];
 // Full paved widths in metres. The moor lanes are unsealed limestone;
@@ -86,7 +88,7 @@ function makeEdge(id,name,from,to,via,{access=false}={}){
   profile.push([stations[i],i===0?from.elevationMeters:i===curve.length-1?to.elevationMeters:heightAt(curve[i],t)]);
  }
  const design=roadDesign[id];
- const elevationProfile=fitGrade(profile,id==='park-rash-road'?.18:.15);
+ const elevationProfile=fitGrade(profile,id==='park-rash-road'?.09:.15);
  const junction=shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
  return {id:'herriot-'+id,name,kind:'gpx-route',from:from.id,to:to.id,lengthMeters:junction?.lengthMeters??lengthMeters,
   ...(design?{roadWidthMeters:design[0],roadFinish:design[1],
