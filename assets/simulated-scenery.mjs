@@ -6,7 +6,7 @@ const rand=(a,b,c=0)=>{
  n=Math.imul(n^(n>>>16),0x21f0aaad);n=Math.imul(n^(n>>>15),0x735a2d97);
  return ((n^(n>>>15))>>>0)/4294967296;
 };
-export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,pineGeometry=null,clearance=()=>true,nearTreeLOD=null,roadsideDetail=null,registerDensity=null,sourceForestExcludes=null,sourceTreeCoverage=null,terrainOrigin=null,coastHabitat=null,coastLowPlants=[]}){
+export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,nearest,ground,region,detail=75,pineGeometry=null,clearance=()=>true,nearTreeLOD=null,roadsideDetail=null,registerDensity=null,sourceForestExcludes=null,sourceTreeCoverage=null,terrainOrigin=null,coastHabitat=null,coastLowPlants=[],coastSourceTrees=[],coastSourceTreeClass=null}){
  const group=new THREE.Group();group.name='Virtual roadside landscape';scene.add(group);
  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
  const colorize=(geometry,color)=>{
@@ -93,17 +93,18 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
    occupied.get(k).push({x,z,radius});
   }
  }
- function place(type,x,z,scale,seed,stable=false){
+ function place(type,x,z,scale,seed,stable=false,sourceTree=null){
   if(nearest(x,z,type==='house'?20:7)||!clearance(x,z))return;
   const bounds=treeBounds[type],habitat=region==='coast'?(coastHabitat?.at(x,z)??0):0;
   if(region==='coast'&&type==='shrub'){if([1,7,8,9,10].includes(habitat))return false;const gx=Math.floor(x/4),gz=Math.floor(z/4);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if((lowShrubs.get(`${gx+a}:${gz+b}`)??[]).some(p=>Math.hypot(p.x-x,p.z-z)<p.width*.55+1.6*scale)){habitatStats.lowPlantOverlapSuppressed++;return false;}}
-  if(bounds&&region==='coast'&&((!stable&&(coastHabitat?[4,5,6].includes(habitat):coastPilotOwns(x,z,terrainOrigin)))||[1,2,3,7,8,9,10].includes(habitat)))return false;
+  if(bounds&&region==='coast'&&!sourceTree&&((!stable&&(coastHabitat?[4,5,6].includes(habitat):coastPilotOwns(x,z,terrainOrigin)))||[1,2,3,7,8,9,10].includes(habitat)))return false;
   const y=ground(x,z);if(!Number.isFinite(y))return false;
   let style=null,radius=0,widthScale=scale,heightScale=scale;
   if(bounds){style=region==='coast'?genericTreeStyle({x,z,origin:terrainOrigin,kind:type,region,y,habitat}):{type:null,height:bounds.height*scale,width:bounds.width*scale,age:'legacy',angle:rand(seed,17)*Math.PI*2,tint:.82+.28*rand(seed,21)};
+   if(sourceTree){style={...style,height:sourceTree.height,width:sourceTree.width};}
    widthScale=style.width/bounds.width;heightScale=style.height/bounds.height;radius=bounds.clearanceRadius!=null?bounds.clearanceRadius*scale:Math.max(bounds.radius*widthScale,style.width*Math.SQRT1_2);
    if(y>treeLine||nearest(x,z,3.5+radius))return false;
-   for(let j=0;j<12;j++){const a=j*Math.PI/6,px=x+radius*Math.cos(a),pz=z+radius*Math.sin(a),h=region==='coast'?(coastHabitat?.at(px,pz)??0):0;if(!clearance(px,pz)||[1,2,7,8,9,10].includes(h))return false;}
+   for(let j=0;j<12;j++){const a=j*Math.PI/6,px=x+radius*Math.cos(a),pz=z+radius*Math.sin(a),h=region==='coast'?(coastHabitat?.at(px,pz)??0):0;if(!clearance(px,pz)||(sourceTree?[0,6,12,13,14].includes(coastSourceTreeClass?.(px,pz)??0):[1,2,7,8,9,10].includes(h)))return false;}
    const gx=Math.floor(x/4),gz=Math.floor(z/4);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if((treeRoots.get(`${gx+a}:${gz+b}`)??[]).some(p=>Math.hypot(p.x-x,p.z-z)<2))return false;
   }
   // New forest owns only its actual placed crown neighbourhood; preserve
@@ -120,7 +121,7 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
   if(!tiles.has(key))tiles.set(key,{x:(tx+.5)*cell,z:(tz+.5)*cell,types:{}});
   const types=tiles.get(key).types;
     if(bounds){const key=`${Math.floor(x/4)}:${Math.floor(z/4)}`;if(!treeRoots.has(key))treeRoots.set(key,[]);treeRoots.get(key).push({x,z});habitatStats.placed++;const species=style.type??type;habitatStats.types[species]=(habitatStats.types[species]??0)+1;habitatStats.ages[style.age]=(habitatStats.ages[style.age]??0)+1;}
-  (types[type]??=[]).push({x,y,z,scale,widthScale,heightScale,style,stable,angle:style?.angle??rand(seed,17)*Math.PI*2,tint:style?.tint??(.82+.28*rand(seed,21))});return true;
+  (types[type]??=[]).push({x,y,z,scale,widthScale,heightScale,style,stable,sourceId:sourceTree?.id??null,angle:style?.angle??rand(seed,17)*Math.PI*2,tint:style?.tint??(.82+.28*rand(seed,21))});return true;
  }
  // Scattered small settlements provide scale without claiming mapped buildings.
  for(let i=20;i<limit;i+=65+Math.floor(rand(i,41)*75)){
@@ -132,6 +133,10 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
    place('house',cx+Math.cos(a)*r,cz+Math.sin(a)*r,.78+rand(i,k,46)*.30,i*29+k);
   }
  }
+ // Dedicated exact BGT anchors already pass the fine-source root, ground and
+ // envelope planner; use the shared broadleaf proxy/LOD without changing any
+ // generic forest gate. Only the exact source-owned 2 m root can suppress a duplicate.
+ if(region==='coast'&&coastSourceTreeClass)for(const p of coastSourceTrees){if(place('broad',p.x,p.z,1,Math.round(p.x*19+p.z*31),true,p))habitatStats.coastSourceTrees=(habitatStats.coastSourceTrees??0)+1;}
  // Stable mapped coast pilot owns only generic trees. Preserve original houses,
  // source forests, shrub/rock positions and their deterministic random draws.
  if(region==='coast'&&terrainOrigin)for(const p of coastalTreeCandidates(terrainOrigin,points,coastHabitat)){if(!nearest(p.x,p.z,175))continue;if(place('broad',p.x,p.z,1,p.seed,true))habitatStats.coastStable++;else habitatStats.coastRejected++;}
@@ -187,5 +192,5 @@ export function mountSimulatedScenery(THREE,mergeGeometries,scene,{points,neares
   const radius=detail>=65?1900:1200;
   for(const item of chunks)item.chunk.visible=Math.hypot(item.x-x,item.z-z)<radius+cell;
  }
- return {group,update,auditHabitats:()=>[...tiles.values()].flatMap(t=>Object.values(t.types).flatMap(rows=>rows.filter(p=>p.style).map(p=>({x:p.x,y:p.y,z:p.z,type:p.style.type,width:p.style.width,height:p.style.height,stable:p.stable})))),stats:{chunks:chunks.length,representative:true,habitat:habitatStats,...(sourceForestExcludes?{sourceForestSuppressed}:{}),...(sourceTreeCoverage?{sourceCoverageTrees}:{})}};
+ return {group,update,auditHabitats:()=>[...tiles.values()].flatMap(t=>Object.values(t.types).flatMap(rows=>rows.filter(p=>p.style).map(p=>({x:p.x,y:p.y,z:p.z,type:p.style.type,width:p.style.width,height:p.style.height,stable:p.stable,sourceId:p.sourceId})))),stats:{chunks:chunks.length,representative:true,habitat:habitatStats,...(sourceForestExcludes?{sourceForestSuppressed}:{}),...(sourceTreeCoverage?{sourceCoverageTrees}:{})}};
 }
