@@ -36,4 +36,3 @@ node tools/herriot-native-check.mjs
 ```
 
 Herhaal met reverse en detail 45. Deze modus vereist acceptatie van alle 56 ankers, controleert de weghoogte en bemonstert zichtbare modellen. Hij gebruikt sprongen langs de route. Voor een volledige ritcontrole blijven de twaalf bewegingen in de rijdende camera, een tweede ronde, wielcontact, prestaties en de cachecontrole bij de release apart nodig. Verwijder HERRIOT_CROSSROADS uit de omgeving voor de algemene routetest.
-
