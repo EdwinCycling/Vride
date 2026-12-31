@@ -1,8 +1,10 @@
 import {DARROWBY_PILOT,DARROWBY_FRONTAGE} from './james-herriot-darrowby-plan.mjs';
 import {HERRIOT_SECONDARY_PILOT,ASKRIGG_FRONTAGE,REETH_FRONTAGE} from './james-herriot-secondary-plan.mjs';
+import {DARROWBY_CROSSROADS_SURFACE,DARROWBY_CROSSROADS_SITES} from './james-herriot-darrowby-crossroads-plan.mjs';
 // Authored earthworks for the historical sites. Heights and orientations are
 // fixed in world metres so the terrain and placement planner share the same lots.
 export const HERRIOT_PADS=Object.freeze([
+ DARROWBY_CROSSROADS_SURFACE,...DARROWBY_CROSSROADS_SITES,
  ...DARROWBY_PILOT.filter(p=>p.role!=='wall').sort((a,b)=>(a.role==='building'?2:a.role==='paving'?1:0)-(b.role==='building'?2:b.role==='paving'?1:0)),
  {anchor:'drovers',x:-15123.7256,z:-13175.7464,y:227.144127,yaw:.325255, width:17,depth:17,feather:5,group:'darrowby'},
  {anchor:'darrowby-square',x:-15270.900462,z:-13132.509988,y:235.361231,yaw:.227708,width:34,depth:23,feather:5,group:'darrowby'},
@@ -159,6 +161,24 @@ export function herriotPadClearance(x,z,radius=0,pads=HERRIOT_PADS){
 // yard/lane rather than strips of grass. No riding-surface or model is changed.
 export function herriotPavingInfluence(x,z,pads=HERRIOT_PADS){
   let value=pads.some(p=>p.group==='darrowby')?(herriotFrontageAt(x,z)?.weight??0):0,list=pavingGroups.get(pads);
+  for(const p of pads){
+    if(p.group!=='darrowby-crossroads')continue;
+    const dx=x-p.x,dz=z-p.z,{c,s,access}=frameFor(p);
+    if(p.role==='surface'){
+      const u=c*dx-s*dz,v=s*dx+c*dz;
+      const edge=Math.hypot(Math.max(0,Math.abs(u)-p.width/2+.6),Math.max(0,Math.abs(v)-p.depth/2+.6));
+      value=Math.max(value,1-smoothFrontage(0,1.1,edge));
+      if(access&&Math.abs(dx)<access.bx&&Math.abs(dz)<access.bz){
+        const across=(dx*access.dz-dz*access.dx)/access.length,along=(dx*access.dx+dz*access.dz)/access.length;
+        const d=Math.hypot(across,Math.max(0,p.depth/2-.6-along,along-(access.length-3.1)));
+        value=Math.max(value,1-smoothFrontage(1.7,2.2,d));
+      }
+    }else if(p.role==='building'&&access&&Math.abs(dx)<access.bx&&Math.abs(dz)<access.bz){
+      const across=(dx*access.dz-dz*access.dx)/access.length,along=(dx*access.dx+dz*access.dz)/access.length;
+      const d=Math.hypot(across,Math.max(0,p.depth/2-.2-along,along-(access.length-3.1)));
+      value=Math.max(value,1-smoothFrontage(.7,1.15,d));
+    }
+  }
   if(pads.some(p=>p.group==='askrigg'))value=Math.max(value,askriggFrontageAt(x,z)?.weight??0);
   if(pads.some(p=>p.group==='reeth'))value=Math.max(value,reethFrontageAt(x,z)?.weight??0);
   // Narrow individual Askrigg door approaches: stop outside the existing

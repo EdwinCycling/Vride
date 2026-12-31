@@ -3,6 +3,10 @@ import {mergeLeckSnowridgeForkPavement} from './leck-snowridge-fork.mjs?v=5';
 // A few authored route fans. All bearings point out from the existing node in
 // world X/Z; the logical graph, choice order, official distance and GPS remain.
 const FANS=Object.freeze({
+  // Darrowby's four connected village streets share one paved junction deck.
+  // Bearings match the authored Herriot alignment in world x/z.
+  'herriot-darrowby': {radius:9,coreRadius:5.5,flat:12,blend:32,shapeBearings:[73.07978,163.07978,253.07978,343.07978],
+    arms:{'herriot-access':73.07978,'herriot-dales-road':163.07978,'herriot-askrigg-road':253.07978,'herriot-market-road':343.07978}},
   'bay-junction': { radius:6.4,
     // The Pienza access passes close to East Coast before separating. Keep
     // that shared fork at grade, then ease the climb in over the next 250 m.
