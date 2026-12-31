@@ -5,9 +5,9 @@ import {createPlacementSourceLedger,createRoadChunkCoverageIndex,digestPhysicalO
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const slice=(key,kind,ids)=>({key,kind,revision:'source-r1',ownerIds:ids,digest:digest(key+' immutable records '+ids.join(','))});
 const requirements=id=>[slice(id+'-road','road',[id+'-road-1']),slice(id+'-ground','terrain',[id+'-terrain-1']),slice(id+'-static','static',[id+'-tree-1',id+'-house-2'])];
-const group=(id,order,x)=>({id,order,bounds:{minX:x,maxX:x+20,minZ:0,maxZ:20},requirements:requirements(id)});
+const group=(id,order,x)=>({id,order,reservationHalo:.2,bounds:{minX:x,maxX:x+20,minZ:0,maxZ:20},requirements:requirements(id)});
 const observed=(groups)=>new Map(groups.flatMap(g=>g.requirements.map(s=>[s.key,{...s,complete:true}])));
-const planner=(g)=>({items:[{objectId:g.id+'-owner',animationSeed:g.order+17,finishId:g.id==='A'?'course:finish':null}],decisions:[{id:g.id,ok:true,reason:'approved'}]});
+const planner=(g)=>({items:[{objectId:g.id+'-owner',animationSeed:g.order+17,finishId:g.id==='A'?'course:finish':null}],decisions:[{id:g.id,ok:true,reason:'approved'}],reservations:[{x:g.bounds.minX+5,z:5,width:1,depth:1,yaw:0,kind:'physical',owner:g.id},{x:g.bounds.minX+7,z:5,width:1,depth:1,yaw:0,kind:'path-part',owner:g.id}]});
 const plain=x=>JSON.parse(JSON.stringify(x));
 
 test('requires exact source-owner revision, digest and complete manifest; unknown is deferred, not approved/rejected/cacheable',()=>{
@@ -21,10 +21,10 @@ test('requires exact source-owner revision, digest and complete manifest; unknow
 });
 test('canonical group order prevents overlap reservation inversion; independent ready groups may commit and final plan is exact regardless arrival order',()=>{
  const A=group('A',1,0),B=group('B',2,15),C=group('C',3,100);const calls=[];
- const fn=(g,prior)=>{calls.push([g.id,prior.map(x=>x.objectId)]);return planner(g)};
+ const fn=(g,prior,reservations)=>{calls.push([g.id,prior.map(x=>x.objectId),reservations.map(x=>x.kind+':'+x.owner)]);return planner(g)};
  const staged=createPlacementSourceLedger({planKey:'real-route',groups:[C,B,A]});const first=staged.advance(observed([B,C]),fn);assert.deepEqual(first.newItems.map(x=>x.objectId),['C-owner']);assert.equal(first.deferred.find(g=>g.id==='B').reasons[0].reason,'prior-overlap-unresolved');assert.deepEqual(first.decisions,[{id:'C',ok:true,reason:'approved'}]);
- const final=staged.advance(observed([A,B]),fn);assert.deepEqual(final.newItems.map(x=>x.objectId),['A-owner','B-owner']);assert.deepEqual(final.items.map(x=>x.objectId),['A-owner','B-owner','C-owner']);assert.ok(calls[2][1].includes('A-owner'));assert.equal(final.complete,true);
- const direct=createPlacementSourceLedger({planKey:'real-route',groups:[A,B,C]}).advance(observed([A,B,C]),planner);assert.deepEqual(final.items,direct.items);assert.deepEqual(final.decisions,direct.decisions);
+ const final=staged.advance(observed([A,B]),fn);assert.deepEqual(final.newItems.map(x=>x.objectId),['A-owner','B-owner']);assert.deepEqual(final.items.map(x=>x.objectId),['A-owner','B-owner','C-owner']);assert.ok(calls[2][1].includes('A-owner'));assert.ok(calls[2][2].includes('path-part:A'));assert.equal(final.newReservations.length,4);assert.equal(final.reservations.length,6);assert.equal(final.complete,true);
+ const direct=createPlacementSourceLedger({planKey:'real-route',groups:[A,B,C]}).advance(observed([A,B,C]),planner);assert.deepEqual(final.items,direct.items);assert.deepEqual(final.decisions,direct.decisions);assert.deepEqual(final.reservations,direct.reservations);
 });
 test('a changed immutable owner witness after approval freezes new mounts; unloading is not a change',()=>{
  const A=group('A',1,0),B=group('B',2,100),ledger=createPlacementSourceLedger({planKey:'real-route',groups:[A,B]});const first=ledger.advance(observed([A]),planner);assert.deepEqual(first.newItems.map(x=>x.objectId),['A-owner']);
@@ -35,7 +35,7 @@ test('invalid envelopes/duplicate manifest IDs and duplicate prior object identi
  const A=group('A',1,0),B=group('B',2,100);
  assert.throws(()=>createPlacementSourceLedger({planKey:'route',groups:[{...A,requirements:A.requirements.slice(0,2)}]}));
  assert.throws(()=>createPlacementSourceLedger({planKey:'route',groups:[{...A,requirements:[...A.requirements,{...A.requirements[0]}]}]}));
- const ledger=createPlacementSourceLedger({planKey:'route',groups:[A,B]});const result=ledger.advance(observed([A,B]),g=>g.id==='A'?planner(g):{items:[...planner(g).items,...planner(A).items],decisions:[{id:'B',ok:true}]});assert.deepEqual(result.items.map(x=>x.objectId),['A-owner']);assert.equal(result.deferred[0].reasons[0].reason,'duplicate-object-id');assert.equal(result.cacheable,false);
+ const ledger=createPlacementSourceLedger({planKey:'route',groups:[A,B]});const result=ledger.advance(observed([A,B]),g=>g.id==='A'?planner(g):{items:[...planner(g).items,...planner(A).items],decisions:[{id:'B',ok:true}],reservations:planner(g).reservations});assert.deepEqual(result.items.map(x=>x.objectId),['A-owner']);assert.equal(result.deferred[0].reasons[0].reason,'duplicate-object-id');assert.equal(result.cacheable,false);
 });
 test('road chunk source index chooses conservative local descriptors, never depends on active mesh or camera residency',()=>{
  const layouts=[{segment:{id:'s1'},chunks:[{from:0,to:.5,minX:-30,maxX:55,minZ:-30,maxZ:30,mesh:null},{from:.5,to:1,minX:20,maxX:100,minZ:-30,maxZ:30,mesh:{visible:false}}]},{segment:{id:'s2'},chunks:[{from:0,to:1,minX:1000,maxX:1100,minZ:1000,maxZ:1100,mesh:{visible:true}}]}];
@@ -56,4 +56,11 @@ test('physical triangle digest binds exact position and index bytes, not render 
  const offset=new Float32Array(20);offset.set(p,5);assert.equal(d,await digestPhysicalGeometry({positions:offset.subarray(5,14),indices,material:'irrelevant visual'}));
  assert.notEqual(d,await digestPhysicalGeometry({positions:p,indices:new Uint32Array([0,2,1])}));const changed=p.slice();changed[4]=.00001;assert.notEqual(d,await digestPhysicalGeometry({positions:changed,indices}));
  await assert.rejects(digestPhysicalGeometry({positions:p,indices:new Uint32Array([0,1,9])}));await assert.rejects(digestPhysicalGeometry({positions:new Float32Array([NaN,0,0]),indices:null}));
+});
+
+test('ledger never commits a partial or out-of-envelope reservation transaction, even if emitted item looks valid',()=>{
+ const A=group('A',1,0),ledger=createPlacementSourceLedger({planKey:'route',groups:[A]});
+ const escaped=ledger.advance(observed([A]),g=>({...planner(g),reservations:[{x:19.8,z:5,width:2,depth:2,yaw:0,kind:'path-part'}]}));assert.equal(escaped.complete,false);assert.equal(escaped.deferred[0].reasons[0].reason,'reservation-outside-envelope');assert.deepEqual(escaped.items,[]);assert.deepEqual(escaped.reservations,[]);assert.deepEqual(escaped.decisions,[]);
+ const deferred=ledger.advance(observed([A]),()=>({ok:false,reason:'prior-reservation-mutated'}));assert.equal(deferred.deferred[0].reasons[0].reason,'prior-reservation-mutated');assert.deepEqual(deferred.newReservations,[]);
+ const done=ledger.advance(observed([A]),planner);assert.equal(done.complete,true);assert.equal(done.newReservations.length,2);assert.deepEqual(ledger.advance(observed([A]),planner).newReservations,[]);
 });
