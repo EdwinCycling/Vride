@@ -173,6 +173,20 @@ function shapeAskriggContour(original){
  const fit=fitContourGrade(middle,ss,.093,{startHeight:profile[a][1],endHeight:profile[b][1]}),shift=start+ss.at(-1)-end;
  return {points:[...curve.slice(0,first+1),...middle.slice(1),...curve.slice(last+1)],lengthMeters:original.lengthMeters+shift,profile:[...profile.slice(0,a+1),...fit.slice(1,-1).map(([m,y])=>[start+m,y]),...profile.slice(b).map(([m,y])=>[m+shift,y])],mapControls:[curve[0],...controls,curve.at(-1)],mapPrefixCount:0};
 }
+// The descent is longer, following actual authored relief. Preserve the summit
+// approach and all lower Buttertubs community geometry/road heights unchanged.
+const BUTTERTUBS_SOUTH_CONTOUR=[[-14925,-14775],[-14916,-14840],[-14955,-14857],[-15059,-14728],[-15088,-14735],[-15076,-14847],[-14866,-15035],[-14917,-15106],[-15259,-14970],[-15311,-15125],[-15222,-15212],[-15174,-15223],[-14924,-15177],[-14895,-15226]];
+function shapeButtertubsSouthContour(curve,stations,profile){
+ const a=1,b=15,start=profile[a][0],finish=profile[b][0],first=stations.findIndex(m=>Math.abs(m-start)<1e-8),last=stations.findIndex(m=>Math.abs(m-finish)<1e-8);
+ if(first<0||last<0||Math.abs(start-42.59598118895926)>1e-6||Math.abs(finish-624.2283227795668)>1e-6)throw Error('South Buttertubs protected seams changed');
+ const controls=[curve[first],...BUTTERTUBS_SOUTH_CONTOUR.map(([x,z])=>[x+HERRIOT_OFFSET_X,z]),curve[last]],middle=smoothRoutePolyline(controls,{maxPointSpacingMeters:3}),ss=[0];
+ for(let i=1;i<middle.length;i++)ss.push(ss.at(-1)+Math.hypot(middle[i][0]-middle[i-1][0],middle[i][1]-middle[i-1][1]));
+ // Keep the preceding height knot at its exact old distance to the lower seam,
+ // preserving the old Hermite derivative and complete lower village road profile.
+ const L=ss.at(-1),hold=L-(finish-profile[b-1][0]),j=ss.findIndex(m=>m>=hold),t=(hold-ss[j-1])/(ss[j]-ss[j-1]),q=[0,1].map(i=>middle[j-1][i]+t*(middle[j][i]-middle[j-1][i]));
+ const fit=fitContourGrade([...middle.slice(0,j),q],[...ss.slice(0,j),hold],.093,{startHeight:profile[a][1],endHeight:profile[b-1][1]}),shift=start+L-finish;
+ return {points:[...curve.slice(0,first+1),...middle.slice(1),...curve.slice(last+1)],lengthMeters:stations.at(-1)+shift,profile:[...profile.slice(0,a+1),...fit.slice(1).map(([m,y])=>[start+m,y]),...profile.slice(b).map(([m,y])=>[m+shift,y])],mapControls:[curve[0],...controls,curve.at(-1)],mapPrefixCount:0};
+}
 function makeEdge(id,name,from,to,via,{access=false}={}){
  const a=from.worldPosition,b=to.worldPosition,controls=[a,...via,b];
  const curve=smoothRoutePolyline(controls,{maxPointSpacingMeters:3});
@@ -189,7 +203,7 @@ function makeEdge(id,name,from,to,via,{access=false}={}){
  }
  const design=roadDesign[id];
  const elevationProfile=id==='buttertubs-north'?fitContourGrade(curve,stations,.098):id==='fleet-moss-road'?fitContourGrade(curve,stations,.093):fitGrade(profile,id==='park-rash-road'?.09:.15);
- const junction=id==='moor-return'?shapeMoorEasternReturn(curve,stations,elevationProfile,b):id==='swaledale'?shapeSwaledaleContour(curve,stations,elevationProfile,b):id==='wensleydale'?shapeWensleydaleContour(curve,stations,elevationProfile,b):id==='askrigg-road'?shapeAskriggContour(shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile)):shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
+ const junction=id==='buttertubs-south'?shapeButtertubsSouthContour(curve,stations,elevationProfile):id==='moor-return'?shapeMoorEasternReturn(curve,stations,elevationProfile,b):id==='swaledale'?shapeSwaledaleContour(curve,stations,elevationProfile,b):id==='wensleydale'?shapeWensleydaleContour(curve,stations,elevationProfile,b):id==='askrigg-road'?shapeAskriggContour(shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile)):shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
  return {id:'herriot-'+id,name,kind:'gpx-route',from:from.id,to:to.id,lengthMeters:junction?.lengthMeters??lengthMeters,
   ...(design?{roadWidthMeters:design[0],roadFinish:design[1],
    surfaceKind:design[1]==='limestone-gravel'?'limestone-gravel':'asphalt'}:{}),
@@ -208,6 +222,8 @@ const access=makeEdge('access','Snowridge - Herriot Country',snowridge,byId.get(
 // The access meets the existing Snowridge west junction in the atlas.
 access.mapPoints[0]=[snowridge.x,snowridge.y];
 export const HERRIOT_EDGES=Object.freeze([...localEdges,access]);
+// Lower historical owners retain their old physical station relative to Hawes.
+export const BUTTERTUBS_SOUTH_STATION_SHIFT=HERRIOT_EDGES.find(e=>e.id==='herriot-buttertubs-south').lengthMeters-1245.066965469615;
 export function addHerriotGraph(graph){
  graph.nodes.push(...HERRIOT_NODES);graph.segments.push(...HERRIOT_EDGES);
  graph.startSegments['herriot-darrowby']='herriot-dales-road';

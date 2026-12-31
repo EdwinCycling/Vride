@@ -1,3 +1,4 @@
+import {BUTTERTUBS_SOUTH_STATION_SHIFT} from '../james-herriot-world.mjs';
 import {planHerriot,physicalKey} from './herriot/placement.mjs';
 import {localPoint,measurePlacement,placementIdentity,stableHash} from './placement-engine.mjs';
 import {sourceSampler,physicalSight} from './placement-context.mjs';
@@ -62,14 +63,14 @@ export function herriotPlacementSites(samples,frames,manifest){
   for(const [e,anchor,station,name,habitat] of [...sites,...floraSites.map(([e,s,n,h])=>[e,n+'-'+s,s,n,h])]){
     if(SECONDARY_ANCHORS.has(anchor))continue; // preserve the physical key at its one new measured source site
     const asset=assets.get(id(name));if(!asset||!asset.habitat.includes(habitat))continue;
-    const segment=edge(e),pad=HERRIOT_PADS.find(p=>p.anchor===anchor),alternatives=[];
+    const segment=edge(e),pad=HERRIOT_PADS.find(p=>p.anchor===anchor),alternatives=[],sourceStation=station+(e==='buttertubs-south'&&station>=624?BUTTERTUBS_SOUTH_STATION_SHIFT:0);
     if(pad){
       alternatives.push({x:pad.x,z:pad.z,yaw:pad.yaw,station:pad.station??(anchor==='drovers'?125:anchor==='darrowby-square'?280:
         anchor==='skeldale'?330:anchor==='tan-inn'?590:165),side:1,rank:0});
       out.push({type:'asset',asset,segment,anchor,station,habitat,alternatives,x:pad.x,z:pad.z});continue;
     }
     for(const delta of offsets){
-      const s=station+delta,f=at(segment,s);if(!f||s<0)continue;
+      const s=sourceStation+delta,f=at(segment,s);if(!f||s<0)continue;
       for(const side of sides)for(const extra of [0,6,14]){
         const offset=6+asset.clearance[1]/2+extra;
         const x=f.x-f.tz*side*offset,z=f.z+f.tx*side*offset;
@@ -77,7 +78,7 @@ export function herriotPlacementSites(samples,frames,manifest){
         alternatives.push({x,z,yaw,station:s,side,rank:Math.abs(delta)+extra*1.4+(side<0?5:0)});
       }
     }
-    if(alternatives.length)out.push({type:'asset',asset,segment,anchor,station,habitat,alternatives,
+    if(alternatives.length)out.push({type:'asset',asset,segment,anchor,station:sourceStation,habitat,alternatives,
       x:alternatives[0].x,z:alternatives[0].z});
   }
   for(const pad of [...DARROWBY_PILOT,...HERRIOT_SECONDARY_PILOT,...DARROWBY_CROSSROADS_SITES]){
@@ -92,7 +93,7 @@ export function herriotPlacementSites(samples,frames,manifest){
       anchor:'darrowby-crossroads-'+anchor,x:f.x-f.tz*offset,z:f.z+f.tx*offset});
   }
   for(const [e,station,length,offset] of wallSites){
-    const segment=edge(e),f=at(segment,station);if(f)out.push({type:'wall',segment,station,anchor:'wall-'+station,
+    const segment=edge(e),sourceStation=station+(e==='buttertubs-south'&&station>=624?BUTTERTUBS_SOUTH_STATION_SHIFT:0),f=at(segment,sourceStation);if(f)out.push({type:'wall',segment,station:sourceStation,anchor:'wall-'+station,
       length,offset,x:f.x-f.tz*offset,z:f.z+f.tx*offset});
   }
   return out;
