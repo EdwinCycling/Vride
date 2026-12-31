@@ -30,31 +30,35 @@ if(SIM_COAST&&testTrainerEnabled)window.__scheveningenLocalNativeProbe=(offset)=
 };
 '''
 def main():
- p=argparse.ArgumentParser();p.add_argument('--root',type=pathlib.Path,default=ROOT);p.add_argument('--out',type=pathlib.Path,required=True);p.add_argument('--direction',choices=['F','R','both'],default='both');p.add_argument('--native',action='store_true');p.add_argument('--validate-only',action='store_true');a=p.parse_args();root=a.root.resolve()
- html=(root/'ride.html').read_text(encoding='utf-8');m=re.search(r'<script type="module">([\s\S]*?)</script>',html);assert m and 'window.vrideScheveningenLocalContextQa' in html;instrumented=html[:m.end(1)]+PROBE+html[m.end(1):]
- if a.validate_only:
-  with tempfile.TemporaryDirectory() as d:
-   c=pathlib.Path(d)/'check.mjs';c.write_text(m.group(1)+PROBE,encoding='utf-8');subprocess.run(['node','--check',str(c)],check=True)
-  print('Native instrumented syntax PASS; no GPU');return
+ p=argparse.ArgumentParser();p.add_argument('--root',type=pathlib.Path,default=ROOT);p.add_argument('--baseline',type=pathlib.Path,required=True);p.add_argument('--out',type=pathlib.Path,required=True);p.add_argument('--direction',choices=['F','R','both'],default='both');p.add_argument('--native',action='store_true');p.add_argument('--resume-baseline',action='store_true');p.add_argument('--validate-only',action='store_true');a=p.parse_args();roots={'baseline':a.baseline.resolve(),'candidate':a.root.resolve()};html={};server={};base={}
+ for mode,r in roots.items():
+  text=(r/'ride.html').read_text(encoding='utf-8');m=re.search(r'<script type="module">([\s\S]*?)</script>',text);assert m and 'window.vrideKijkduinLocalContextQa' in text;html[mode]=text[:m.end(1)]+PROBE+text[m.end(1):]
+  if a.validate_only:
+   with tempfile.TemporaryDirectory() as d:
+    c=pathlib.Path(d)/'check.mjs';c.write_text(m.group(1)+PROBE,encoding='utf-8');subprocess.run(['node','--check',str(c)],check=True)
+ if a.validate_only:print('Exact paired probe syntax PASS; no GPU');return
  if not a.native:raise RuntimeError('Explicit --native requires GPU owner permission')
- a.out.mkdir(parents=True,exist_ok=True);server=Server(('127.0.0.1',0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}'
+ a.out.mkdir(parents=True,exist_ok=True)
+ for mode,r in roots.items():
+  server[mode]=Server(('127.0.0.1',0),functools.partial(Quiet,directory=str(r)));threading.Thread(target=server[mode].serve_forever,daemon=True).start();base[mode]=f'http://127.0.0.1:{server[mode].server_port}'
  try:
   with sync_playwright() as pw:
    browser=pw.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',headless=True,args=['--enable-webgl','--disable-software-rasterizer'])
    def offline(route):
     url=route.request.url
-    if not url.startswith(base+'/'):return route.abort()
+    if not url.startswith(base[mode]+'/'):return route.abort()
     path=urlparse(url).path
-    if path=='/ride.html':return route.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented)
+    if path=='/ride.html':return route.fulfill(status=200,content_type='text/html; charset=utf-8',body=html[mode])
     if path in ('/account-bootstrap.js','/account-ui.js','/firebase/companion-desktop.js'):return route.fulfill(status=200,content_type='text/javascript',body='// Offline local coast QA.')
     if path.startswith('/api/'):return route.abort()
     return route.continue_()
    for direction,route in [('F','sim-coast-hoeken-noordwijk'),('R','sim-coast-noordwijk-hoeken')]:
     if a.direction not in (direction,'both'):continue
-    report={}
+    proof=a.out/f'{direction}-proof.json';report=json.loads(proof.read_text()) if a.resume_baseline and proof.exists() else {}
     for mode in ('baseline','candidate'):
+     if mode=='baseline' and len(report.get('baseline',[]))==5:print('Reusing exact baseline',direction,flush=True);continue
      print('Loading',direction,mode,flush=True);ctx=browser.new_context(viewport={'width':1360,'height':900},service_workers='block');ctx.route('**/*',offline);ctx.add_init_script('localStorage.setItem("vride-settings-v1",JSON.stringify({graphicsDetail:100,rideTimeMode:"noon"}));');page=ctx.new_page();err=[];page.on('pageerror',lambda e:err.append(str(e)));page.on('console',lambda msg:err.append(msg.text) if msg.type=='error' and ('Shader Error' in msg.text or 'WebGLProgram' in msg.text) else None)
-     page.goto(f'{base}/ride.html?course=custom&simRoute={route}&testTrainer=1'+('&qaScheveningenLocalContext=off' if mode=='baseline' else ''),wait_until='domcontentloaded',timeout=180000);page.wait_for_function('!!window.__ICSA_BOOT?.firstFrameAt || !!window.__ICSA_BOOT?.failure',timeout=180000);page.wait_for_function('typeof window.__scheveningenLocalNativeProbe==="function" && !!window.vrideCoastFurnitureQa?.()',timeout=180000)
+     page.goto(f'{base[mode]}/ride.html?course=custom&simRoute={route}&testTrainer=1',wait_until='domcontentloaded',timeout=180000);page.wait_for_function('!!window.__ICSA_BOOT?.firstFrameAt || !!window.__ICSA_BOOT?.failure',timeout=180000);page.wait_for_function('typeof window.__scheveningenLocalNativeProbe==="function" && !!window.vrideCoastFurnitureQa?.()',timeout=180000)
      report[mode]=[]
      for off in (-100,-45,-7,35,75):
       r=page.evaluate('v=>window.__scheveningenLocalNativeProbe(v)',off);assert r,err;uri=r.pop('frame');(a.out/f'{direction}-{mode}-{off}.png').write_bytes(base64.b64decode(uri.split(',',1)[1]));assert r['composer'] and not r['lost'];bad=[x for x in r['rows'] if x.get('missing') or x['road'] is None or abs(x['road']-x['y'])>=.1 or x['terrain']-x['y']>=.15];r['roadFailures']=bad;print(json.dumps({'roadFailures':len(bad),'sample':bad[:2]}),flush=True) if bad else None;
@@ -73,5 +77,6 @@ def main():
     assert max(x['projected'] for x in report['candidate'])>=2
     report['complete']=True;(a.out/f'{direction}-proof.json').write_text(json.dumps(report,indent=2))
    browser.close()
- finally:server.shutdown()
+ finally:
+  for srv in server.values():srv.shutdown()
 if __name__=='__main__':main()
