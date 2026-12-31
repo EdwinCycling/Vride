@@ -103,7 +103,7 @@ export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarse
     // Dense Darrowby lots require a metre-scale physical foundation even at
     // low graphics detail. Preserve exact coarse-cell boundaries and never
     // change the original main road grid/grade or other regional patches.
-    const urban=region.pads.some(p=>['darrowby','askrigg','reeth'].includes(p.group)&&p.role),farm=region.pads.some(p=>['wensley-farm','upper-manor','market-farmyard'].includes(p.group)&&p.role==='building'),sub=urban?Math.max(32,Math.ceil(step/1.35)):farm?Math.max(32,Math.ceil(step/2)):32,delta=step/sub;
+    const urban=region.pads.some(p=>['darrowby','askrigg','reeth','buttertubs-community'].includes(p.group)&&p.role),farm=region.pads.some(p=>['wensley-farm','upper-manor','market-farmyard'].includes(p.group)&&p.role==='building'),sub=urban?Math.max(32,Math.ceil(step/1.35)):farm?Math.max(32,Math.ceil(step/2)):32,delta=step/sub;
     const cols=(i1-i0)*sub,rows=(j1-j0)*sub,w=cols+1,count=w*(rows+1);
     const pos=new Float32Array(count*3),uv=new Float32Array(count*2),color=new Float32Array(count*3),
       mixAttr=new Float32Array(count*2),shade=new Float32Array(count),indices=new Uint32Array(cols*rows*6),heights=new Float32Array(count);
