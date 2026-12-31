@@ -1,4 +1,5 @@
 import {bindCollie} from './collie-gait.mjs';
+import {bindResidentGait} from './resident-gait.mjs';
 import {bindBird} from './bird-rig.mjs';
 import {T,V,random,workshop,iron,ivory} from './workshop.mjs';
 import {facades,building} from './buildings.mjs';
@@ -46,8 +47,8 @@ export function createHerriot(){
        rig.traverse(o=>{if(o.isMesh&&!o.userData.sharedGeometry)extra.add(o.material)});
        root.add(rig);
      }else{
-       const parent=id==='collie'&&articulated?new T.Group():root;
-       if(parent!==root){parent.name='CollieBody';root.add(parent);}
+       const parent=articulated&&(id==='collie'||type==='resident')?new T.Group():root;
+       if(parent!==root){parent.name=id==='collie'?'CollieBody':'ResidentGaitBody';root.add(parent);}
        const b=tools.build(parent,r,far);
        if(breeds[id]){
          const [kind,size]=breeds[id],h=size*(kind==='sheep'?.78:kind==='horse'?1.56:1.41),l=h*.64;
@@ -67,7 +68,7 @@ export function createHerriot(){
    const id=name.startsWith(prefix)?name.slice(prefix.length):name;
    const i=variant??Math.floor(random(seed)()*4);
    if(!Number.isInteger(i)||i<0||i>3||!['spring','summer','autumn'].includes(season)||!['near','far'].includes(lod))throw RangeError('Design options');
-   const item=(await assemble(id,i,category(id)==='plant'||category(id)==='scene'?season:'summer',lod==='far',articulated===true&&(birds.includes(id)||id==='collie'))).clone();
+   const item=(await assemble(id,i,category(id)==='plant'||category(id)==='scene'?season:'summer',lod==='far',articulated===true&&(birds.includes(id)||id==='collie'||roles.includes(id)))).clone();
    if(closed)throw Error('Disposed');
    const phase=random('timing:'+seed),motions=[];
    item.traverse(o=>{
@@ -115,10 +116,12 @@ export function createHerriot(){
      pose(0,0,'perch');motions.push(pose);
    }
    const dogPose=articulated===true&&id==='collie'?bindCollie(item):null;
-   dogPose?.(0,0,'rest');
+   const gaitPose=articulated===true&&roles.includes(id)?bindResidentGait(item,id):null;
+   dogPose?.(0,0,'rest');gaitPose?.(0,0,'rest');
    item.userData.update=(seconds,distance=0,mode='rest',options)=>{
      for(const fn of motions)fn(seconds,distance,mode);
      dogPose?.(seconds,distance,mode,options);
+     gaitPose?.(seconds,distance,mode,options);
    };
    return item;
  }
