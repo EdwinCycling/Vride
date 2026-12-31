@@ -92,8 +92,8 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const fleetMoss=planHerriotLandscape(fleetMossSites,herriotSamples,herriotManifest,herriotEnv,season);
   const fields=planHerriotLandscape(fieldSites,herriotSamples,herriotManifest,herriotEnv,season);
   const crossFields=planHerriotLandscape(crossFieldSites,herriotSamples,herriotManifest,herriotEnv,season);
-  const ownerId=privateMouth?JSON.stringify([privateMouth.segment,privateMouth.ownerAnchor]):null;
-  const privateRoads=ownerId?planHerriotPrivateRoads({samples:herriotSamples,pads:HERRIOT_PADS,owners:h.items,manifest:herriotManifest,env:{...herriotEnv,ground:herriotEnv.walkGround,roadSurfaceY},ownerAllowlist:[ownerId],mouthStationByOwner:{[ownerId]:privateMouth.station}}):null;
+  const mouths=Array.isArray(privateMouth)?privateMouth:privateMouth?[privateMouth]:[],ownerIds=mouths.map(m=>JSON.stringify([m.segment,m.ownerAnchor])),mouthStationByOwner=Object.fromEntries(mouths.map((m,i)=>[ownerIds[i],m.station]));
+  const privateRoads=ownerIds.length?planHerriotPrivateRoads({samples:herriotSamples,pads:HERRIOT_PADS,owners:h.items,manifest:herriotManifest,env:{...herriotEnv,ground:herriotEnv.walkGround,roadSurfaceY},ownerAllowlist:ownerIds,mouthStationByOwner}):null;
   if(sceneProbe)probeStats.scene=sceneProbe.stats();
   const result={signature,probeStats,...(privateRoads?{privateRoads:privateRoads.items}:{}),items:[...h.items,...v.items,...l.items,...race.items,...p.items,...wildlife.items,...fleetMoss.items,...fields.items,...crossFields.items].map(i=>({...i,...placementIdentity(i)})),
     decisions:[...h.decisions,...v.decisions,...l.decisions,...race.decisions,...p.decisions,...wildlife.decisions,...fleetMoss.decisions,...fields.decisions,...crossFields.decisions,...(privateRoads?.decisions??[])]};

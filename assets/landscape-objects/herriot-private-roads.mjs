@@ -9,6 +9,7 @@ const PILOTS=Object.freeze([
  ['herriot-upper-dale','upper-manor-hall',2.6],
  ['herriot-dales-road','darrowby-outskirts-barn',2.4],
 ]);
+const WENSLEY_PILOT=Object.freeze(["herriot-wensleydale","wensley-field-barn",2.2]);
 const finite=(...v)=>v.every(Number.isFinite);
 const lerp=(a,b,t)=>a+(b-a)*t;
 const mix=(p,q,t)=>({x:lerp(p.x,q.x,t),z:lerp(p.z,q.z,t)});
@@ -21,7 +22,7 @@ const MAX_GRADE=.18,MAX_CROSSFALL=.14,MAX_EDGE_LIP=.15,STEP=.22,SURFACE_OFFSET=.
 export function planHerriotPrivateRoads({samples=[],pads=[],owners=[],manifest,env,ownerAllowlist=null,mouthStationByOwner={}}) {
  const out=[],decisions=[];
  const at=sourceSampler(samples),assets=new Map((manifest?.assets??[]).map(a=>[a.id,a]));
- for(const [segment,anchor,width] of PILOTS){
+ for(const [segment,anchor,width] of (ownerAllowlist?.includes(key(WENSLEY_PILOT[0],WENSLEY_PILOT[1]))?[...PILOTS,WENSLEY_PILOT]:PILOTS)){
   const ownerId=key(segment,anchor);if(ownerAllowlist&&!ownerAllowlist.includes(ownerId))continue;
   const reject=(reason,evidence)=>decisions.push({kind:'herriot-private-road',ownerId,ok:false,reason,...(evidence?{evidence}:{})});
   if(!env?.index?.query||!env?.index?.reserve||!['ground','roadDistance','roadSurfaceY','water','obstacleAt'].every(k=>typeof env[k]==='function')){reject('missing physical evidence');continue;}
