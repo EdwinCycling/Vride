@@ -35,6 +35,36 @@ native tree QA), checks for known software fallback, uses 1360×900, and
 records actual WebGL vendor/renderer plus mean/p50/p95 rAF timing during
 the unchanged 24 km/h simulation. No extra per-frame scene raycasts.
 
+## Native D85 hardware QA acceptance (.15)
+
+Candidate `c90736e9` completed the exact reverse 35 m lead pilot on .15
+with the NVIDIA Quadro T1000 Max-Q ANGLE Direct3D11 renderer, not
+SwiftShader, canvas 1289×853, and no context loss. The actual existing
+near-LOD wall top was y=255.889680 m. Hidden start and later visible perch
+used the same wall UUID `6b529ba1-9b25-4a8b-a674-24ccf0d1bf0a` and same
+articulated bird UUID `b98c7fdf-c382-42ca-bdc2-2b01bb2666da`. Real near-scene
+revalidation passed. The rider's normal 24 km/h simulated progress advanced
+44.772667 m in 8.489 wall seconds (6.7159 sim seconds), with 195 rAF timing
+samples, mean 43.27 ms, p50 33.4 ms, p95 83.5 ms. The full actual bird path
+33.854655888 m completed at rider progress 21736.123015 m; final pose
+(-15687.693072, 262.262346, -13132.243714) was invisible by the actual
+camera guard. Exactly one completed/spent event; no error, suppression or
+fallback; model removed after invisible exit.
+
+Real native screenshots in the local evidence directory
+`vride-herriot-rare-bird-D85-20261231` are `rare-reverse-perched.jpg`,
+`rare-reverse-takeoff.jpg` (clear bird silhouette above the detailed wall),
+and `rare-reverse-flight-07.jpg`, with `rare-reverse.json` containing the
+actual scene/identity/exit/renderer metrics. The later shot was captured
+after the sampled 15.75 m mark, as the bird moved toward the left edge.
+No model scale change and no actual screenshot substitution.
+
+**D85 hardware reverse QA GO; production HOLD.** The pilot still uses a
+local QA-only idle checkpoint, and therefore is not the full uninterrupted
+22.47 km production lifecycle witness. Graphics/mode changes and a normal
+ride still require explicit acceptance. The .16 release is not part of
+this recorded .15 witness and must be checked separately.
+
 ## Entire physical-route source audit
 
 At 10 m stations along the `.14` 22,470.676 m reverse source, the Dales wall
