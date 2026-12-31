@@ -3,7 +3,7 @@ import {ObjectIndex} from '../placement-engine.mjs';
 import {createScenePlacementProbe} from '../scene-placement-probe.mjs';
 import {COLLIE_PILOT,planCollieRetreat,colliePilotAnchor} from './collie-retreat.mjs';
 import {createCollieRetreatRuntime} from './collie-retreat-runtime.mjs';
-export function createCollieSceneQA({T,scene,exclude,route,edgeInfo,frameAt,ground,roadDistance,ownerAt,protectedAt,viewAt,sightGround,inspectVisibility,getPlacement,getKit}={}){
+export function createCollieSceneQA({T,scene,exclude,route,edgeInfo,frameAt,ground,roadDistance,ownerAt,protectedAt,viewAt,sightGround,inspectVisibility,getPlacement,getKit,normalPilot=false}={}){
  const anchor=colliePilotAnchor(route,edgeInfo);if(anchor===null)return null;
  let snapshot=null;
  function getPlan(input,actor=null){
@@ -41,5 +41,5 @@ export function createCollieSceneQA({T,scene,exclude,route,edgeInfo,frameAt,grou
   }
   return true;
  }
- return createCollieRetreatRuntime({scene,route,edgeInfo,getKit,getPlan,ground,inspectVisibility,pathClear});
+ return createCollieRetreatRuntime({scene,route,edgeInfo,getKit,getPlan,ground,inspectVisibility,pathClear,normalPilot});
 }

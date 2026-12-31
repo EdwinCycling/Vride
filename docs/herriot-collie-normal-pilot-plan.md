@@ -48,7 +48,7 @@ the measured source has passed. No broad scope or other route is approved.
    no-event matching single baseline and any extra draw count before release.
 3. Normal ticks trigger .5 s stationary startle, smooth ramp up/down to
    1.8 m/s trot along measured path, no road entry. Ground pitch/roll and
-   tongue/paw stance measured each frame; path never leaves source reserve.
+   toe/paw stance measured each frame; path never leaves source reserve.
    Actual dynamic guard must be checked before translating the actor, and
    missing ground/IK stops on last safe pose. No forced rider control,
    collision object, jump, teleport, changed camera or video speed.
@@ -90,3 +90,47 @@ the measured source has passed. No broad scope or other route is approved.
 - No version bump/cache or main/Netlify publication until root review and
   actual native proof on exact current main source. No road crossing,
   initially-on-road dog, other itinerary, peloton or live activation.
+
+
+## .19 bounded candidate (not published)
+
+Native local QA on .18 succeeded, including true peloton exclusion; see
+`herriot-collie-retreat-qa.md`. Current normal candidate rebased cleanly
+onto `.19` `760c5bd55da08b29ca99140aa6f676fd37ad4709`. Existing Wensley
+sheep enclosure and every route/key/cache retained; no source scenery
+or bird code changed. The new tiny `collie-pilot-policy.mjs` rejects unknown
+route keys, wrong length, mode, detail and progress. Normal ride entry no
+longer depends on QA flags; the same actual hidden stage and near scene
+path/gait lifecycle is used. Debug audit and idle checkpoint only exposed
+by local testtrainer. Mode and graphics loss prohibit new activation;
+visible existing retreat finishes off-road or stays passive until frustum
+exit. Changed live physical guard stops on measured last-safe grounded
+pose rather than introducing a new motion path. All static models remain.
+
+CPU targeted 28/28, including full 28.837 km route x2 at 24 km/h simulation
+progress without checkpoint, one mount, one completed retreat, no repeat;
+strict mode and route gate; visible mode change, last-safe rest and cleanup;
+old bird and .19 pasture non-regression. Actual authored two-phase CPU
+source metrics unchanged, including the newly accepted Wensley enclosure
+in source owner preparation. The full itinerary was CPU-tested, not natively
+ridden. Inline main module and native harness parse.
+
+Next actual normal native command, after GPU allocation:
+
+```powershell
+$env:HERRIOT_COLLIE_PRODUCTION_CHECK='1'
+$env:HERRIOT_NATIVE_GPU='1'
+$env:HERRIOT_DETAIL='85'
+$env:HERRIOT_DIRECTION='reverse'
+$env:HERRIOT_SKIP_CHOOSER='1'
+$env:HERRIOT_EVIDENCE='<local evidence directory>'
+node tools/herriot-native-check.mjs
+```
+
+This selects normal runtime without `qaHerriotCollie` or `qaPlacement`
+URL flags; audit must explicitly report `normalPilot:true`. Use separate
+GPU run with `HERRIOT_COLLIE_GROUP=1` to verify actual peloton exclusion.
+Local authorized idle checkpoint after real initial hidden stage, ordinary
+24 km/h continuous motion through retreat and invisible exit, actual paw
+contact and native camera screenshots. No version/cache bump or main push
+from this candidate, pending native proof and root integration.

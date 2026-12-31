@@ -2,16 +2,12 @@
 // A native scene must supply its actual ground, owner and obstacle probes.
 import {collieGait,collieFoot,COLLIE_TOE} from './collie-gait.mjs';
 import {T} from './workshop.mjs';
-export const COLLIE_PILOT=Object.freeze({
- routeId:'herriot-high-dales-reverse',recordKey:'herriot-high-dales-reverse@herriot-dales-r2-485ae6673f934f6b',length:28837.287371616414,
- edge:'herriot-upper-dale',station:1020,side:1,sourceId:'["herriot-upper-dale","solo-collie-retreat-1020"]',
- start:Object.freeze({x:-14627.568205281796,z:-15543.598000221371}),end:Object.freeze({x:-14634.764435477384,z:-15540.103108095409})
-});
+import {COLLIE_PILOT,isColliePilotRoute,allowsCollieSession} from './collie-pilot-policy.mjs';
+export {COLLIE_PILOT,allowsCollieSession} from './collie-pilot-policy.mjs';
 const half=1.25,step=.18,margin=.1,length=8,keys=['FL','FR','HL','HR'];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),magnitude=Math.hypot;
-export const allowsCollieSession=s=>s?.mode==='single'&&s.peloton===false&&s.live===false&&s.activity==='free-ride'&&s.paused===false;
 export function colliePilotAnchor(route,edgeInfo){
- if(route?.id!==COLLIE_PILOT.routeId||route.recordKey!==COLLIE_PILOT.recordKey||Math.abs(route.distanceMeters-COLLIE_PILOT.length)>.02)return null;
+ if(!isColliePilotRoute(route))return null;
  let start=0,anchor=null;for(const leg of route.legs??[]){const e=edgeInfo(leg.edgeId),l=e?.lengthMeters;if(!Number.isFinite(l)||l<=0)return null;
   if(leg.edgeId===COLLIE_PILOT.edge){if(anchor!==null||leg.reverse!==false||l<COLLIE_PILOT.station+70)return null;anchor=start+COLLIE_PILOT.station;}start+=l;}
  return Math.abs(start-route.distanceMeters)<.02?anchor:null;
