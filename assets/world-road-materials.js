@@ -32,7 +32,7 @@ function fade(lo,hi,value){
 }
 export function roadDressing(segment){
  if(segment.kind==='trail'||segment.kind==='track'||segment.kind==='sand')return 0;
- if(segment.id===FLANDERS_EDGE||segment.sourceEdgeId===FLANDERS_EDGE)return PARIS_SETTS;
+ if(segment.id===FLANDERS_EDGE||segment.sourceEdgeId===FLANDERS_EDGE||segment.flandersRoad)return PARIS_SETTS;
  if(PIENZA_CORE.has(segment.id)||(PIENZA_ARMS.has(segment.id)&&pienzaFinish(segment)))return WHITE_GRAVEL;
  if(segment.roadFinish==='limestone-gravel')return WHITE_GRAVEL;
  if(segment.roadFinish==='weathered-asphalt')return WEATHERED_ASPHALT;
@@ -46,7 +46,7 @@ export function roadDressingAttribute(segment, uv, width, length,{positions,junc
  for(let i=0;i<uv.length;i+=2){
   const metres=uv[i+1]*10;
   const station=length>0?metres/length*segment.lengthMeters:0;
-  const flanders=segment.id===FLANDERS_EDGE||segment.sourceEdgeId===FLANDERS_EDGE;
+  const flanders=segment.id===FLANDERS_EDGE||segment.sourceEdgeId===FLANDERS_EDGE||!!segment.flandersRoad;
   let weight=flanders?(flandersSurface(segment,station)?.stone??0):PIENZA_ARMS.has(segment.id)?0:fade(1,11,Math.min(metres,length-metres));
   if(kind===WHITE_GRAVEL&&pienzaFinish(segment)&&positions&&junctionCenter){
    const j=i/2*3,d=Math.hypot(positions[j]-junctionCenter[0],positions[j+2]-junctionCenter[1]);

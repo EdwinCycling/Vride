@@ -1,6 +1,6 @@
 // Bounded high Galibier source-ground correction; no new course or road deck.
 import {GALIBIER_GROUND as S} from './simulated-galibier-ground-source.mjs?v=1';
-import {makeRoadIndex} from './world-roadbed.js?v=9';
+import {makeRoadIndex} from './world-roadbed.js?v=11';
 const O=S.originEPSG2154,B=S.boundsEPSG2154,X=B[0]-O[0],Z=O[1]-B[3],W=S.width,H=S.height,D=S.stepM,TARGET=[13926.9,11306.7],clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
 const sourceRaw=Uint8Array.from(atob(S.ground),c=>c.charCodeAt(0)),src=new DataView(sourceRaw.buffer),mask=Uint8Array.from(atob(S.mask),c=>c.charCodeAt(0));
 function pixel(i,j){const q=src.getInt16(2*(j*W+i),true);return q===S.missing?NaN:S.baseM+q*S.scaleM;}

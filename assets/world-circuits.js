@@ -1,7 +1,7 @@
 import {SCENIC_LOOP_GRAPH} from './scenic-loop-world.mjs?v=9';
 import {expeditionCircuits} from './expedition-routes.mjs?v=14';
-import { createElevationProfileSampler } from './world-route-runtime.js?v=43';
-import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=64';
+import { createElevationProfileSampler } from './world-route-runtime.js?v=44';
+import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=65';
 import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
 import {WINDY_BAY_PUBLIC_REVISION,windyBayReverse} from './windy-bay-mode.mjs?v=1';
 import { HERRIOT_CIRCUITS,HERRIOT_SHORT_CIRCUITS } from './james-herriot-itineraries.mjs';
@@ -27,7 +27,10 @@ export const WORLD_MAP_NETWORK_STATS = Object.freeze({
 const TOTAL_MEDIUM_EDGES=['bay-to-coast-start','sahara-dunes','coast-west','coast-east','east-bay-to-pine-trailhead','pine-hollow-mtb','pine-trailhead-to-hill','greenfell-climb','greenfell-descent','-stelvio-gate-to-hill','stelvio-ai-climb','stelvio-ridge-continuation','stelvio-valley-return','alpine-fork-to-track','track-loop','-alpine-fork-to-track','-coast-to-track'];
 const TOTAL_BIG_EDGES=['tuesday-flanders-route','tuesday-flanders-close','-tuesday-flanders-access','tuesday-flanders-to-border', 'flanders-ridge-to-border-start','tuesday-border-route','tuesday-border-close','-flanders-ridge-to-border-start', '-tuesday-flanders-to-border','tuesday-flanders-access'];
 const TOTAL_ALL_EDGES=['leuven-city-route','leuven-city-close','leuven-to-tuesday-flanders','tuesday-flanders-access','tuesday-flanders-route','tuesday-flanders-close','-tuesday-flanders-access','tuesday-flanders-to-border', 'flanders-ridge-to-border-start','tuesday-border-route','tuesday-border-close','border-start-outbound-to-pienza','border-pienza-common-north','border-pienza-common-tail','border-pienza-entry-south','pienza-close','pienza-route','-border-pienza-return-south','-border-pienza-common-tail','-border-pienza-common-north','-border-return-north-branch','border-grand-return-to-flanders','-tuesday-flanders-to-border','-leuven-to-tuesday-flanders'];
+import {FLANDERS_NETWORK_CIRCUITS} from './flanders-network.mjs';
 export const WORLD_CIRCUITS = [
+ ...FLANDERS_NETWORK_CIRCUITS,
+ {id:'tuesday-group-ride-flanders-reverse',name:'Vlaanderens Mooiste � terug',category:'hills',region:'Vlaanderen',countryCodes:['BE'],start:'tuesday-flanders-start',description:'De bestaande Vlaamse ronde in omgekeerde richting. Paterberg en Oude Kwaremont worden afgedaald.',edges:['-tuesday-flanders-close','-tuesday-flanders-route']},
  {id:'mountain-of-death',name:'Mountain of Death',category:'mountain',start:'mountain-death-a',description:'Oorspronkelijke RGT-spiraal: elf steeds kortere hellingen, volledige ronde zonder geometriewijziging.',edges:['mountain-death-native-ascent','mountain-death-native-descent','mountain-death-native-flat-return']},
  {id:'mountain-of-death-reverse',catalogHidden:true,catalogReplacementId:'mountain-of-death',name:'Mountain of Death omgekeerd',category:'mountain',start:'mountain-death-a',description:'De volledige oorspronkelijke spiraal in tegengestelde richting.',edges:['-mountain-death-native-flat-return','-mountain-death-native-descent','-mountain-death-native-ascent']},
  {id:'alpine-valley',name:'Alpine Valley',category:'mountain',start:'alpine-valley-a',description:'Onze oorspronkelijke 3D Alpine Valley ronde, via Greenfell aangesloten op de wereldkaart.',edges:['alpine-valley-native-a-b','alpine-valley-native-b-a']},
@@ -60,7 +63,7 @@ export const WORLD_CIRCUITS = [
  {id:'stelvio-pienza-xl',name:'Stelvio & Toscane XL',category:'big',start:'stelvio-gate',description:'Twee Stelvio-klimmen en de Pienza-lus, verbonden via de alpinepoort.',edges:['stelvio-ai-climb','stelvio-ridge-continuation','stelvio-valley-return','alpine-junction-to-stelvio-gate','stelvio-ai-climb','stelvio-ridge-continuation','stelvio-valley-return','-coast-to-track','bay-to-pienza-high','pienza-route','pienza-close','-bay-to-pienza-high','coast-to-track','alpine-junction-to-stelvio-gate']},
  {id:'ultimate',name:'Total Medium',category:'big',start:'bay-junction',description:'Kust, Sahara, Pine Hollow MTB, Greenfell, Stelvio en de atletiekbaan: alle kerngebieden in één middellange wereldronde.',edges:TOTAL_MEDIUM_EDGES},
  {id:'leuven-city',name:'Leuven · Bochtenwerk & Korte Klimmen',category:'flat',start:'leuven-city-start',description:'15.4 km met veel bochten en korte klimmen, plus een duidelijk gemarkeerde synthetische sluiting van 0.1 km.',edges:['leuven-city-route','leuven-city-close']},
- {id:'tuesday-group-ride-flanders',name:'Vlaanderens Mooiste',category:'hills',start:'tuesday-flanders-start',description:'19.9 km geregistreerde GPX door Vlaanderen plus 1.8 km synthetische sluitingsweg.',edges:['tuesday-flanders-route','tuesday-flanders-close']},
+ {id:'tuesday-group-ride-flanders',name:'Vlaanderens Mooiste',category:'hills',region:'Vlaanderen',countryCodes:['BE'],start:'tuesday-flanders-start',description:'19.9 km geregistreerde GPX door Vlaanderen plus 1.8 km synthetische sluitingsweg.',edges:['tuesday-flanders-route','tuesday-flanders-close']},
  {id:'tuesday-group-ride-border',name:'Borderlands · Epische Grensrit',category:'mountain',start:'tuesday-border-start',description:'30.2 km geregistreerde GPX plus 3.6 km synthetische sluitingsweg.',edges:['tuesday-border-route','tuesday-border-close']},
  {id:'pienza',name:'Pienza - Toscaanse Heuvels',category:'mountain',start:'pienza-finish',description:'Nieuwe virtuele lus vanaf Pienza: eerst La Balza, daarna La Rampa. De routegeometrie is opnieuw ontworpen en is geen exacte GPX-track.',edges:['pienza-close','pienza-route']},
  {id:'pienza-reverse',name:'Pienza - Toscane omgekeerd',category:'mountain',start:'pienza-finish',description:'Tegenrichting van de opnieuw ontworpen virtuele Pienza-lus; de klimsegmenten hebben eigen tegenrichtingprofielen.',edges:['-pienza-route','-pienza-close']},
@@ -72,7 +75,7 @@ export const WORLD_CIRCUITS = [
  ...SCENIC_WORLD_CIRCUITS,...VENTOUX_WORLD_CIRCUITS,...HERRIOT_CIRCUITS,...HERRIOT_SHORT_CIRCUITS
 ];
 if(WINDY_BAY_PUBLIC_REVISION){const reverse=windyBayReverse(WORLD_CIRCUITS.find(c=>c.id==='fjord-frost-windy'));if(reverse)WORLD_CIRCUITS.push(reverse);}
-const WORLD_ROAD_CIRCUIT_KINDS = new Set(['coast', 'connector', 'wind', 'track', 'gpx-climb', 'gpx-descent', 'gpx-route', 'gpx-connector']);
+const WORLD_ROAD_CIRCUIT_KINDS = new Set(['coast', 'connector', 'wind', 'track', 'gpx-climb', 'gpx-descent', 'gpx-route', 'gpx-connector', 'designed-climb']);
 // Catalogue aliases only. Direct ride links, saved IDs and source itineraries remain intact.
 export function canonicalWorldCatalogueId(id) {
   const route=WORLD_CIRCUITS.find(item=>item.id===id);

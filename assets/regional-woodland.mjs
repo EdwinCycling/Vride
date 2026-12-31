@@ -17,8 +17,13 @@ const PROFILES={
  valley:{step:195,offset:[35,155],spread:28,trees:10,types:['oak','spruce','larch']},
  cotswold:{step:165,offset:[28,115],spread:22,trees:9,types:['oak','oak','oak','larch']},
  tuscany:{step:220,offset:[30,130],spread:22,trees:7,types:['oak','oak','cypress']},
- flanders:{step:175,offset:[28,125],spread:23,trees:8,types:['oak','oak','willow','pollard']}
+ flanders:{step:175,offset:[28,125],spread:23,trees:8,types:['oak','oak','willow','pollard']},
+ 'flanders-woodland':{step:72,offset:[14,49],spread:14,trees:11,types:['oak','oak','oak','pollard']}
 };
+function flandersRegion(segment){
+ if(!segment.flandersNetwork||/farm|access/.test(segment.id))return null;
+ return /-(koppenberg|taaienberg)$/.test(segment.id)?'flanders-woodland':'flanders';
+}
 const hash=s=>[...s].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261);
 function random(a,b,c=0){
  let n=Math.imul(a|0,0x9e3779b1)^Math.imul(b|0,0x85ebca77)^Math.imul(c|0,0xc2b2ae3d);
@@ -44,7 +49,7 @@ export function planRegionalWoodland({segments,nearest,ground,existing=[],protec
   return true;
  }
  for(const segment of segments){
-  const region=REGIONS[segment.id],spec=PROFILES[region];
+  const region=REGIONS[segment.id]??flandersRegion(segment),spec=PROFILES[region];
   if(!spec||segment.logicalOnly||!(segment.lengthMeters>50)||segment.mapPoints?.length<2)continue;
   const at=createPolylineSampler(segment.mapPoints),L=segment.lengthMeters,salt=hash(segment.id);
   for(let m=45,patch=0;m<L-45;patch++,m+=spec.step*(.72+random(salt,patch,1)*.65)){
@@ -69,7 +74,7 @@ export function planRegionalWoodland({segments,nearest,ground,existing=[],protec
     if(!heights.every(Number.isFinite)||Math.hypot((heights[1]-heights[0])/(2*d),(heights[3]-heights[2])/(2*d))>.66)continue;
     const tree={type:kind,x,y:y-.09,z,width:w*scale,height:h*scale,radius,
      rotation:random(salt,patch,120+j)*Math.PI*2,rank:.08+random(salt,patch,140+j)*.5,
-     edge:segment.id,biome:region,range:'tall'};
+     edge:segment.id,biome:region.startsWith('flanders')?'flanders':region,range:'tall'};
     result.push(tree);add(x,z,radius);
    }
   }
@@ -98,8 +103,8 @@ export function planRegionalFieldMargins({segments,nearest,ground,existing=[],pr
   return true;
  }
  for(const s of segments){
-  const region=REGIONS[s.id];
-  if(!['hill','valley','cotswold','flanders'].includes(region)||s.logicalOnly||s.mapPoints?.length<2)continue;
+  const region=REGIONS[s.id]??flandersRegion(s);
+  if(!['hill','valley','cotswold','flanders','flanders-woodland'].includes(region)||s.logicalOnly||s.mapPoints?.length<2)continue;
   const at=createPolylineSampler(s.mapPoints),L=s.lengthMeters,salt=hash(s.id)^0x4ab312;
   if(!(L>100))continue;
   for(let m=75,patch=0;m<L-55;patch++,m+=300+random(salt,patch,1)*200){
@@ -122,7 +127,7 @@ export function planRegionalFieldMargins({segments,nearest,ground,existing=[],pr
     if(!heights.every(Number.isFinite)||heights[0]<2||heights[0]>650)continue;
     const low=Math.min(...heights),high=Math.max(...heights);if(high-low>.65)continue;
     const turn=slant+Math.cos(t*Math.PI)*bow*Math.PI/length+Math.cos(t*5.2)*3.64/length;
-    const item={kind:'hedge',x,y:low-.06,z,scale,rot:-Math.atan2(tz+tx*side*turn,tx-tz*side*turn),biome:region==='flanders'?'flanders':'borderlands',
+    const item={kind:'hedge',x,y:low-.06,z,scale,rot:-Math.atan2(tz+tx*side*turn,tx-tz*side*turn),biome:region.startsWith('flanders')?'flanders':'borderlands',
      radius,edge:s.id,group,station,rank:random(salt,patch,130+j)};
     result.push(item);
     // Adjacent shrubs meet, while unrelated objects and other rows remain clear.

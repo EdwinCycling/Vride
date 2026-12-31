@@ -1,6 +1,6 @@
 import {SELLA_FLANK_SOURCE as source} from './simulated-sella-east-flank-source.mjs?v=1';
 import {mountConnectedRelativeTerrain} from './simulated-connected-relative-terrain.mjs?v=3';
-import {makeRoadIndex} from './world-roadbed.js?v=9';
+import {makeRoadIndex} from './world-roadbed.js?v=11';
 import {SELLA_ROADSIDE_SOURCE as axisSource} from './simulated-sella-roadside-source.mjs?v=1';
 import {sellaRoadsideExistingSourceRects} from './simulated-sella-roadside-relief.mjs?v=3';
 import {SELLA_VILLAGE_EXPANSION_SOURCE as villageSource} from './simulated-sella-village-expansion-source.mjs?v=1';

@@ -51,3 +51,12 @@ test('Flanders receives broadleaf copses and field hedges along its route and cl
  assert.ok(margins.every(p=>p.biome==='flanders'&&p.edge==='tuesday-flanders-route'&&Math.abs(p.z)>=9+p.radius));
  assert.deepEqual(trees,planRegionalWoodland(input));
 });
+
+test('designed Flemish hills receive varied hedges and woodland while farm access stays clear',()=>{
+ const input={segments:[{...segment('flanders-net-koppenberg'),flandersNetwork:true},
+  {...segment('flanders-net-farm-a-lane'),flandersNetwork:true}],nearest,ground};
+ const trees=planRegionalWoodland(input),hedges=planRegionalFieldMargins(input);
+ assert.ok(trees.length>30&&hedges.length>30);
+ assert.ok(trees.every(p=>p.edge==='flanders-net-koppenberg'&&p.biome==='flanders'));
+ assert.ok(hedges.every(p=>p.edge==='flanders-net-koppenberg'&&p.biome==='flanders'));
+});

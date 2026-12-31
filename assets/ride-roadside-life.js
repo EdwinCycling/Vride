@@ -31,7 +31,7 @@ export const REGIONAL_WILDLIFE=Object.freeze({
  flat:['cow','cow','sheep','horse','hare','bird','rabbit'],'legacy-flat':['cow','sheep','horse','hare','bird'],
  coastal:['gull','gull','sheep','rabbit','bird'],woodland:['deer','deer','wolf','hare','rabbit','bird','sheep'],
  desert:['bird','eagle'],canyon:['ibex','eagle','bird','goat'],
- urban:['bird','gull'],track:['bird'],borderlands:['cow','sheep','horse','deer','hare','rabbit','bird']
+ urban:['bird','gull'],track:['bird'],flanders:['cow','cow','sheep','horse','deer','hare','rabbit','bird'],borderlands:['cow','sheep','horse','deer','hare','rabbit','bird']
 });
 const STUDIO_SPECIES=new Set(['cow','sheep','ibex','wolf','deer','horse','eagle','gull']);
 const AIR_SPECIES=new Set(['bird','eagle','gull']);
@@ -48,7 +48,7 @@ export function worldWildlifeRegion(id=''){
  if(scenic)return 'scenic-'+scenic[1];
  if(/sahara/.test(id))return 'desert';if(/windy|canyon/.test(id))return 'canyon';
  if(/track|velodrome|athlet/.test(id))return 'track';if(/leuven|urban|city/.test(id))return 'urban';
- if(/pienza|toscana|tuscan/.test(id))return 'tuscan';if(/leck/.test(id))return 'cotswold';
+ if(/flanders|vlaanderen/.test(id))return 'flanders';if(/pienza|toscana|tuscan/.test(id))return 'tuscan';if(/leck/.test(id))return 'cotswold';
  if(/alpine-valley|greenfell|valley/.test(id))return 'valley';if(/stelvio|alpine/.test(id))return 'alpine';
  if(/tuesday-border|borderlands|grens/.test(id))return 'borderlands';if(/pine|forest|mtb/.test(id))return 'woodland';
  if(/coast|bay/.test(id))return 'coastal';return 'flat';

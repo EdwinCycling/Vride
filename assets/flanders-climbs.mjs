@@ -18,6 +18,14 @@ export function flandersStation(segment,station){
   return null;
 }
 export function flandersSurface(segment,station){
+  const road=segment?.flandersRoad;
+  if(road){
+    const t=clamp(station/segment.lengthMeters), length=segment.lengthMeters;
+    const narrow=smooth(t*length/30)*smooth((1-t)*length/30);
+    const lo=road.stoneFrom,hi=road.stoneTo,fade=12/length;
+    const stone=smooth((t-lo+fade/2)/fade)*smooth((hi+fade/2-t)/fade);
+    return {width:road.width,narrow,stone};
+  }
   const d=flandersStation(segment,station);
   if(d===null)return null;
   for(const c of FLANDERS_CLIMBS){
@@ -40,6 +48,10 @@ function elevation(profile,d){
   return y+(z-y)*clamp((d-a)/(b-a||1));
 }
 export function flandersClimbAscent(segment,climb){
+  if(segment?.flandersNetwork&&segment.elevationProfile?.length){
+    const gain=elevation(segment.elevationProfile,climb.summitMeters)-elevation(segment.elevationProfile,climb.startMeters);
+    return Number.isFinite(gain)&&gain>0?Math.round(gain*10)/10:null;
+  }
   if(!segment?.elevationProfile?.length)return null;
   const full=segment.id===FLANDERS_EDGE;
   if(!full&&segment.sourceEdgeId!==FLANDERS_EDGE)return null;

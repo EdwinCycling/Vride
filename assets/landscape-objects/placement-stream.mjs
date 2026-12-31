@@ -66,7 +66,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
       else if(p.kind==='climbBoard'){
         const distance=p.climbLength>=1000?(p.climbLength/1000).toFixed(1).replace('.',',')+' km':p.climbLength+' m';
         const grade=Number.isFinite(p.climbAscent)?' · '+(100*p.climbAscent/p.climbLength).toFixed(1).replace('.',',')+'%':'';
-        add(staticPart(race.climbBoard({name:p.climbName,subtitle:p.signType==='summit'?'TOP':'KLIM · '+distance+grade})));
+        add(staticPart(race.climbBoard({name:p.climbName,subtitle:p.signType==='summit'?'TOP':p.signType==='descent'?'AFDALING · '+distance:'KLIM · '+distance+grade})));
       }
       else if(p.kind==='canopy')add(race.inflatableCanopy({text:p.label||'vRide'}));
       else if(p.kind==='feather')add(race.feather({...neutral,phase:p.phase||0}));

@@ -9,6 +9,8 @@ function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i)
 export function civicArchetype(site){
  const p=palettes[site.style];if(!p)throw new RangeError(`Unknown settlement style ${site.style}`);
  if(site.id==='tuesday-flanders-route'&&site.type==='kwaremont')return 'kwaremont-church';
+ if(site.id==='flanders-net-link-0'&&site.type==='village')return 'kwaremont-church';
+ if(site.id==='flanders-net-link-3'&&site.type==='village')return 'chapel';
  // Curated variants avoid duplicate chapel-only sites in the connected world.
  if(site.id==='hill-to-bay'&&site.style==='lowlands')return 'reading-room';
  if(site.id==='tuesday-border-route'&&site.style==='borderlands')return 'reading-room';

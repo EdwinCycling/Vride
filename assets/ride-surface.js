@@ -5,7 +5,7 @@ import { splitRoadRange } from './world-road-streaming.js?v=1';
 import { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_WHEELBASE, BICYCLE_TIRE_RADIUS } from './bicycle-dimensions.js?v=1';
 export { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_TIRE_RADIUS, bicycleProbeStations } from './bicycle-dimensions.js?v=1';
 import { pointOnStreetFan } from './world-junctions.js?v=19';
-import { isHistoricHerriotRoad } from './world-road-materials.js?v=7';
+import { isHistoricHerriotRoad } from './world-road-materials.js?v=8';
 import { flandersRoadWidth, flandersSurface, FLANDERS_CLIMBS, FLANDERS_EDGE } from './flanders-climbs.mjs';
 
 const clamp = (v, min=0, max=1) => Math.min(max, Math.max(min, v));
@@ -183,7 +183,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   const mapLength=points.slice(1).reduce((length,p,i)=>length+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0);
   const physicalTrail=segment.kind==='trail', track=segment.kind==='track', sand=segment.kind==='sand';
   const defaultWidth=physicalTrail?1.3:track?9:sand?6.2:7;
-  const width=segment.kind==='gpx-route' && Number.isFinite(segment.roadWidthMeters)
+  const width=(segment.kind==='gpx-route'||segment.flandersNetwork) && Number.isFinite(segment.roadWidthMeters)
     ? Math.max(2.5,Math.min(12,segment.roadWidthMeters)) : defaultWidth;
   const closed=segment.from===segment.to, shared=segment.sharedRoad;
   const polyline=createPolylineSampler(points);
@@ -261,7 +261,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   const paintJunctions=[...junctionRanges,...(shared?.junctionPaintRanges??[])];
   // Rural historical lanes use the existing unpainted half of the same
   // asphalt atlas. Do not change junction cuts, mesh rows or the modern access.
-  const periodUnpainted=isHistoricHerriotRoad(segment);
+  const periodUnpainted=isHistoricHerriotRoad(segment)||!!segment.flandersNetwork;
     const paintCuts=[...paintJunctions.flat(),...decks.flatMap(d=>[clamp(d.from-woodApproachMeters/mapLength),clamp(d.to+woodApproachMeters/mapLength)])];
   // Only the measured first 60 physical metres of Windy Canyon. Its route
   // station, elevations, wind and boundary geometry remain exactly unchanged.
