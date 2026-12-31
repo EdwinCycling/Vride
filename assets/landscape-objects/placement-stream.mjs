@@ -152,6 +152,6 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     disposed=true;batches.dispose();for(const a of active.values()){a.cancelled=true;if(a.root)release(a.root);}
     active.clear();race.dispose();village.dispose();life.dispose();wildlife.dispose();if(herriotPromise)void herriotPromise.then(k=>k.dispose());
   }
-  return {update,dispose,occupied:(x,z,r=.8)=>!!index.conflict({x,z,width:2*r,depth:2*r,yaw:0},.2),
+  return {update,dispose,getHerriot,occupied:(x,z,r=.8)=>!!index.conflict({x,z,width:2*r,depth:2*r,yaw:0},.2),
     stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length,staticBatches:batches.stats()})};
 }

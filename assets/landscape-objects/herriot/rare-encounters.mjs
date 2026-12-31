@@ -98,8 +98,8 @@ export function measureHerriotVehicleContacts(env,{x,z,yaw,station,edge,width,de
   if(!Number.isFinite(longitudinalGrade)||!Number.isFinite(lateralGrade)||
      Math.hypot(longitudinalGrade,lateralGrade)>HERRIOT_VEHICLE_MAX_ROAD_GRADE+1e-6)return null;
   // Local up-vector from both measured axes; visual pitch/roll follows terrain.
-  const nx=-(longitudinalGrade*Math.cos(yaw)+lateralGrade*Math.sin(yaw));
-  const nz=longitudinalGrade*Math.sin(yaw)-lateralGrade*Math.cos(yaw);
+  const nx=-(lateralGrade*Math.cos(yaw)+longitudinalGrade*Math.sin(yaw));
+  const nz=lateralGrade*Math.sin(yaw)-longitudinalGrade*Math.cos(yaw);
   return {contacts,longitudinalGrade,lateralGrade,normal:{x:nx,y:1,z:nz}};
 }
 
@@ -270,7 +270,7 @@ function timing(kind,c,path){
 }
 
 /** Source geometry and explicit probes are mandatory. No coordinator hooks. */
-export function planHerriotRareEncounters({route,frameAt,env,session,onCandidate}={}){
+export function planHerriotRareEncounters({route,frameAt,env,session,onCandidate,candidateAllowed=()=>true}={}){
   const empty=reason=>({routeId:route?.id??null,courseKey:route?.recordKey??null,events:[],reason});
   if(!allowsHerriotEncounters(session))return empty('single free ride required');
   if(typeof frameAt!=='function'||!env?.index||!['query','reserve'].every(k=>typeof env.index[k]==='function')||
@@ -324,6 +324,7 @@ export function planHerriotRareEncounters({route,frameAt,env,session,onCandidate
   candidates.sort((a,b)=>rank(a)-rank(b)||a.priority-b.priority||a.eventId.localeCompare(b.eventId)||a.station-b.station);
   const events=[],kinds=new Set(),sources=new Set();
   for(const c of candidates){
+    if(candidateAllowed(c)!==true)continue;
     if(events.length>=MAX_EVENTS)break;
     if(kinds.has(c.kind)||sources.has(c.sourceId)||events.some(e=>Math.abs(e.anchor-c.station)<MIN_GAP))continue;
     const name=c.kind==='bird'&&['lapwing','curlew','skylark','grouse'].includes(c.perch?.species)?c.perch.species:null;

@@ -7,10 +7,11 @@ const lerpAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 /** One playback per ride. Progress is cumulative across laps. deltaSeconds is
  * monotonic frame time; reset and session changes cancel synchronously. */
 export function createHerriotEncounterPlayback(plan,{visibleAt}={}){
-  let rideId=null,active=null,lastProgress=null,settled=null;
+  let rideId=null,active=null,lastProgress=null,settled=null,lastSuppression=null;
+  const completed=new Set();
   const spent=new Set();
   function cancel(){if(active)spent.add(active.event.eventId);active=null;settled=null;}
-  function reset(){cancel();spent.clear();lastProgress=null;rideId=null;}
+  function reset(){cancel();spent.clear();completed.clear();lastProgress=null;rideId=null;lastSuppression=null;}
   function suppress(id){spent.add(id);if(active?.event.eventId===id)cancel();if(settled?.event.eventId===id)settled=null;}
   function tick({session,rideId:ride,routeId,progress,speedMps,riderOffset,riderPose,deltaSeconds,
     reset:resetNow=false,passClear,pathClear,viewClear}={}){
@@ -63,7 +64,12 @@ export function createHerriotEncounterPlayback(plan,{visibleAt}={}){
         }
         return value;
       }
-      spent.add(e.eventId);active=null;
+      // Do not accept an exit at runtime unless the real camera lost it.
+      // This remains HOLD if the rider's changing speed exposes the end.
+      if(e.kind==='pass'&&visibleAt?.(sampleHerriotEncounter(e,e.pathLength),{progress:local,riderPose})!==false){
+        lastSuppression='visible-runtime-exit';cancel();return null;
+      }
+      completed.add(e.eventId);spent.add(e.eventId);active=null;
       // Cars keep moving until they are beyond the view distance. Never park
       // one in the lane. Ground actors may remain at a measured endpoint;
       // birds intentionally fly out of the surveyed path and are then removed.
@@ -82,12 +88,12 @@ export function createHerriotEncounterPlayback(plan,{visibleAt}={}){
         const first=sampleHerriotEncounter(e,0);
         if(!first){spent.add(e.eventId);continue;}
         const vehicleSpeed=clamp(speedMps+3,6,13.5);
-        if(e.kind==='pass'&&(!Number.isFinite(riderOffset)||speedMps<1||speedMps>PASS_MAX_SPEED||
-           passClear?.(e,first)!==true||typeof visibleAt!=='function'||
-           visibleAt(first,{progress:local,riderPose})!==false||
-           visibleAt(sampleHerriotEncounter(e,e.pathLength),{
-             progress:local+e.pathLength/vehicleSpeed*speedMps,predict:true,riderPose})!==false)){
-          spent.add(e.eventId);continue;
+        if(e.kind==='pass'){
+          const invalid=!Number.isFinite(riderOffset)||speedMps<1||speedMps>PASS_MAX_SPEED||passClear?.(e,first)!==true||typeof visibleAt!=='function';
+          const entranceVisible=!invalid&&visibleAt(first,{progress:local,riderPose})!==false;
+          const exitVisible=!invalid&&visibleAt(sampleHerriotEncounter(e,e.pathLength),{
+            progress:local+e.pathLength/vehicleSpeed*speedMps,predict:true,riderPose})!==false;
+          if(invalid||entranceVisible||exitVisible){lastSuppression=invalid?'pass-guard':entranceVisible?'visible-entrance':'visible-exit';spent.add(e.eventId);continue;}
         }
         if(e.kind==='crossing'&&(speedMps>MAX_RIDER_SPEED||
            e.anchor-local<MAX_RIDER_SPEED*(e.duration+1))){spent.add(e.eventId);continue;}
@@ -103,7 +109,7 @@ export function createHerriotEncounterPlayback(plan,{visibleAt}={}){
     }
     return null;
   }
-  return {tick,reset,suppress};
+  return {tick,reset,suppress,status:()=>({lastSuppression,spent:[...spent],completed:[...completed]})};
 }
 
 /** Minimal adapter. The caller owns the kit, scene and render loop. A generation
@@ -140,5 +146,5 @@ export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt}={}){
     apply(state);return state;
   }
   return {update,reset(){playback.reset();detach();},dispose(){playback.reset();detach();},
-    ready:()=>pending??Promise.resolve()};
+    ready:()=>pending??Promise.resolve(),status:playback.status};
 }
