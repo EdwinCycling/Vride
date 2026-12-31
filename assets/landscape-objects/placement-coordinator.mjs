@@ -8,6 +8,7 @@ import {planPlacedWildlife} from './placement-wildlife.mjs';
 
 import {herriotPlacementSites,planHerriotLandscape,herriotPlanSignature} from './herriot-placement.mjs';
 
+import {herriotMoorFloraSites} from './herriot-moor-flora-sites.mjs';
 import {herriotFleetMossSites} from './herriot-fleet-moss-sites.mjs';
 import {herriotFieldSites} from './herriot-field-sites.mjs';
 import {herriotCrossFieldSites} from './herriot-cross-field-sites.mjs';
@@ -37,12 +38,13 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   season='summer',storage=null,protectedAt=()=>false,planKey='',repeatLength=0,countryCodes=[],herriotSamples=[],herriotFrames=[],herriotManifest=null,privateMouth=null,roadSurfaceY=null}) {
   const herriotSites=herriotPlacementSites(herriotSamples,herriotFrames,herriotManifest);
   const fleetMossSites=herriotFleetMossSites(herriotSamples,herriotManifest);
+  const moorFloraSites=herriotMoorFloraSites(herriotSamples,herriotManifest);
   const fieldSites=herriotFieldSites(herriotSamples,herriotManifest);
   const crossFieldSites=herriotCrossFieldSites(herriotSamples,herriotManifest);
   const pastureSites=herriotPastureBoundarySites(herriotSamples,herriotManifest);
   const enclosure=herriotWensleyEnclosureSites(herriotSamples,herriotManifest);
   const signature=stableHash(JSON.stringify([SCHEMA,version,routeId,direction,variant,season,planKey,repeatLength,countryCodes,events,
-    anchors.map(a=>[a.segment,a.station,a.x,a.z,a.place]),land,forest.length,habitats.length,blocks.length,herriotPlanSignature([...herriotSites,...fleetMossSites,...fieldSites,...crossFieldSites,...pastureSites]),privateMouth,...(pastureSites.length?[pastureSites.map(s=>s.path)]:[]),...(enclosure.walls.length?[enclosure.walls.map(s=>s.path),enclosure.sheep.map(s=>s.alternatives)]:[])])).toString(16);
+    anchors.map(a=>[a.segment,a.station,a.x,a.z,a.place]),land,forest.length,habitats.length,blocks.length,herriotPlanSignature([...herriotSites,...fleetMossSites,...fieldSites,...crossFieldSites,...pastureSites]),privateMouth,...(pastureSites.length?[pastureSites.map(s=>s.path)]:[]),...(moorFloraSites.length?[herriotPlanSignature(moorFloraSites),moorFloraSites.map(s=>s.alternatives)]:[]),...(enclosure.walls.length?[enclosure.walls.map(s=>s.path),enclosure.sheep.map(s=>s.alternatives)]:[])])).toString(16);
   const key=[SCHEMA,version,routeId,direction,variant,season].join('|');
   try{
     const cached=JSON.parse(storage?.getItem(key)||'null');
@@ -128,9 +130,17 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   }};
   const enclosureSheep=enclosureWalls.items.length?planHerriotLandscape(enclosure.sheep,herriotSamples,herriotManifest,sheepEnv,season):{items:[],decisions:[]};
   if(enclosureProbe)probeStats.enclosureScene=enclosureProbe.stats();
+  // Optional upland scenery has a separate local probe, after ALL old owners.
+  const moorProbe=moorFloraSites.length&&scene&&T?createScenePlacementProbe(T,scene,{areas:moorFloraSites.map(s=>({...s,radius:100})),exclude,herriotSupport:true}):null;
+  const moorEnv={...herriotEnv,obstacleAt:(x,z,lo,hi,surfaceY)=>{
+    const contact={groundContact:true,groundY:Number.isFinite(surfaceY)?surfaceY:ground(x,z)};
+    return protectedAt(x,z,contact)||(moorProbe?moorProbe(x,z,lo,hi,contact):false);
+  }};
+  const moorFlora=planHerriotLandscape(moorFloraSites,herriotSamples,herriotManifest,moorEnv,season);
+  if(moorProbe)probeStats.moorFloraScene=moorProbe.stats();
   if(sceneProbe)probeStats.scene=sceneProbe.stats();
-  const result={signature,probeStats,...(privateRoads?{privateRoads:privateRoads.items}:{}),items:[...h.items,...v.items,...l.items,...race.items,...p.items,...wildlife.items,...fleetMoss.items,...fields.items,...crossFields.items,...pastures.items,...enclosureWalls.items,...enclosureSheep.items].map(i=>({...i,...placementIdentity(i)})),
-    decisions:[...h.decisions,...v.decisions,...l.decisions,...race.decisions,...p.decisions,...wildlife.decisions,...fleetMoss.decisions,...fields.decisions,...crossFields.decisions,...(privateRoads?.decisions??[]),...pastures.decisions,...enclosureWalls.decisions,...enclosureSheep.decisions]};
+  const result={signature,probeStats,...(privateRoads?{privateRoads:privateRoads.items}:{}),items:[...h.items,...v.items,...l.items,...race.items,...p.items,...wildlife.items,...fleetMoss.items,...fields.items,...crossFields.items,...pastures.items,...enclosureWalls.items,...enclosureSheep.items,...moorFlora.items].map(i=>({...i,...placementIdentity(i)})),
+    decisions:[...h.decisions,...v.decisions,...l.decisions,...race.decisions,...p.decisions,...wildlife.decisions,...fleetMoss.decisions,...fields.decisions,...crossFields.decisions,...(privateRoads?.decisions??[]),...pastures.decisions,...enclosureWalls.decisions,...enclosureSheep.decisions,...moorFlora.decisions]};
   try{
     if(storage){
       storage.setItem(key,JSON.stringify(result));
