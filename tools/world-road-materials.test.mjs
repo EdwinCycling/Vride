@@ -38,7 +38,9 @@ test('singles, reverse, combos and time trials use the same rendered Pienza segm
     assert.ok(course,id);
     assert.ok(course.edges.some(id=>roadDressing({id:id.replace(/^-/,'')})===1),id);
   }
-  assert.ok(WORLD_TIME_TRIALS.find(t=>t.id==='tt-flanders-classic').edges.every(id=>!roadDressing({id})));
+  const flanders=WORLD_TIME_TRIALS.find(t=>t.id==='tt-flanders-classic').edges.map(id=>id.replace(/^-/,'')).map(id=>[id,roadDressing({id})]);
+  assert.ok(flanders.some(([id,finish])=>id==='tuesday-flanders-route'&&finish===2));
+  assert.ok(flanders.every(([id,finish])=>finish===(id==='tuesday-flanders-route'?2:0)));
 });
 
 test('regional textures defer canvas allocation until the selected material compiles',()=>{
