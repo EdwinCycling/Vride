@@ -1,4 +1,5 @@
 import {COLLIE_UPPER,COLLIE_LOWER} from './collie-gait.mjs';
+import {RESIDENT_HIP,RESIDENT_ANKLE,RESIDENT_THIGH,RESIDENT_SHIN} from './resident-gait.mjs';
 import {wingRig} from './bird-rig.mjs';
 import {T,iron,ivory,brass,wood,pi,V} from './workshop.mjs';
 export const roles=['vet','farmer','farmwife','resident','shopkeeper','visitor'];
@@ -66,25 +67,47 @@ const outfits={
  shopkeeper:[['waistcoat',0x51483e,'bare'],['apron',0x6a6b55,'bare'],['waistcoat',0x5d6868,'flat'],['apron',0x716751,'bare']],
  visitor:[['coat',0x4c5c61,'fedora'],['wool',0x786f51,'flat'],['suit',0x493f3b,'fedora'],['wool',0x6b5750,'bare']]
 };
-export function resident(b,id,i){
+export function resident(b,id,i,season,articulated=false){
  const {box,ball,rod,pivot,far}=b;
  const [style,color,headwear]=outfits[id][i],female=['farmwife','resident'].includes(id),coat=new T.Color(color),dark=coat.clone().multiplyScalar(.72),light=coat.clone().multiplyScalar(1.16);
  const skin=[0xc99472,0xd7a17c,0xbd8561,0xd3a17f][i],hair=[0x382a1e,0x554539,0x827264,0x502e20][i],boot=id==='farmer'||id==='farmwife'&&i%2===0;
  const skirt=female?(style==='coat'?.47:style==='dress'?.43:.52):null;
  for(const sign of [-1,1]){
    const x=sign*.11;
-   ball(boot?0x35312a:0x49392d,x,.068,.045,.071,.068,.133);box(0x302a23,x,.007,.045,.126,.014,.235);
-   rod(boot?0x40392d:0x625b53,[x,.10,0],[x,boot?.35:skirt??.43,0],.065,'grain',8,.061);
-   if(female)rod(0x73604b,[x,.28,0],[sign*.087,skirt+.09,0],.053,'grain',8,.067);
-   if(!far&&boot)rod(0x312d25,[x,.32,0],[x,.361,0],.069,'grain',10,.069);
-   if(!female)rod(style==='wool'?dark:0x47473e,[x,boot?.3:.12,0],[sign*.092,.94,0],.074,'grain',8,.098);
+   if(articulated){
+     const key=sign>0?'L':'R',pants=female?0x73604b:style==='wool'?dark:0x47473e;
+     pivot('ResidentHip_'+key,x,RESIDENT_HIP,0,({rod,pivot})=>{
+       rod(pants,[0,0,0],[0,-RESIDENT_THIGH,0],female?.058:.095,'grain',8,female?.047:.068);
+       pivot('ResidentKnee_'+key,0,-RESIDENT_THIGH,0,({rod,pivot,ball})=>{
+         ball(pants,0,0,0,female?.048:.069,female?.053:.071,female?.049:.072,'grain');
+         rod(pants,[0,0,0],[0,-RESIDENT_SHIN,0],female?.050:.065,'grain',8,.061);
+         if(boot){rod(0x40392d,[0,-RESIDENT_SHIN,0],[0,-.139,0],.066,'grain',8,.068);if(!far)rod(0x312d25,[0,-.164,0],[0,-.126,0],.069,'grain',10,.069);}
+         else if(female)rod(0x625b53,[0,-RESIDENT_SHIN,0],[0,-.18,0],.064,'grain',8,.062);
+         pivot('ResidentAnkle_'+key,0,-RESIDENT_SHIN,0,({ball,box})=>{
+           ball(boot?0x35312a:0x49392d,0,0,.045,.071,.068,.133);
+           box(0x302a23,0,.007-RESIDENT_ANKLE,.045,.126,.014,.235);
+         });
+       });
+     });
+   }else{
+     ball(boot?0x35312a:0x49392d,x,.068,.045,.071,.068,.133);box(0x302a23,x,.007,.045,.126,.014,.235);
+     rod(boot?0x40392d:0x625b53,[x,.10,0],[x,boot?.35:skirt??.43,0],.065,'grain',8,.061);
+     if(female)rod(0x73604b,[x,.28,0],[sign*.087,skirt+.09,0],.053,'grain',8,.067);
+     if(!far&&boot)rod(0x312d25,[x,.32,0],[x,.361,0],.069,'grain',10,.069);
+     if(!female)rod(style==='wool'?dark:0x47473e,[x,boot?.3:.12,0],[sign*.092,.94,0],.074,'grain',8,.098);
+   }
    const sleeve=style==='waistcoat'||style==='apron'&&!female?0xc7b99b:coat;
    const reach=id==='vet'&&sign>0?.065:id==='farmer'||id==='shopkeeper'?.185:.105;
-   if(far){ // static sleeve+hand in the shared body batch, no extra far draw calls.
+   if(far&&!articulated){ // static sleeve+hand in the shared body batch, no extra far draw calls.
      rod(sleeve,[sign*.205,1.34,0],[sign*.276,1.08,.022],.086,'grain',6,.068);
      rod(sleeve,[sign*.276,1.08,.022],[sign*.236,.86,reach],.069,'grain',6,.052);
      ball(skin,sign*.236,.825,reach,.047,.07,.044);
    }else pivot('ResidentArm_'+(sign>0?'L':'R'),sign*.205,1.34,0,({rod,ball,box})=>{
+     if(far){
+       rod(sleeve,[0,0,0],[sign*.071,-.26,.022],.086,'grain',6,.068);
+       rod(sleeve,[sign*.071,-.26,.022],[sign*.031,-.48,reach],.069,'grain',6,.052);
+       ball(skin,sign*.031,-.515,reach,.047,.07,.044);return;
+     }
      ball(sleeve,0,0,0,.087,.078,.092,'grain');
      ball(sleeve,sign*.071,-.26,.022,.069,.074,.07,'grain');
      ball(skin,sign*.005,-.51,reach+.036,.019,.041,.018,'grain');
