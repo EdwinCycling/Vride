@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {createWorldRoadLayout,createWorldRideSurface} from '../assets/ride-surface.js';
 import {CURLEW_FLIGHT,curlewFlightPose} from '../assets/landscape-objects/herriot/curlew-overflight-pilot.mjs';
 import {compileWorldCircuit} from '../assets/world-circuits.js';
 import {HERRIOT_CIRCUITS} from '../assets/james-herriot-itineraries.mjs';
@@ -16,6 +17,7 @@ import {herriotCrossingFrames,herriotWaterProtection,shapeBeckHeight} from '../a
 const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),profiles=new Map(),edges=graph.segments.filter(e=>e.id.startsWith('herriot-')&&!e.logicalOnly);
 for(const e of graph.segments)if(e.elevationProfile)profiles.set(e.elevationProfile,createElevationProfileSampler(e.elevationProfile));
 const samples=makeRoadSamples(graph.segments,(p,m)=>profiles.get(p)?.(m)??0),physical=samples.filter(p=>p.segmentId.startsWith('herriot-')),frames=herriotCrossingFrames(samples),roads=makeRoadIndex(samples);
+const dalesEdge=edges.find(e=>e.id===CURLEW_FLIGHT.edge),dalesLayout=createWorldRoadLayout(dalesEdge,(p,m)=>profiles.get(p)?.(m)??0),dalesSurface=createWorldRideSurface(new Map([[dalesEdge.id,dalesLayout]]));
 const raw=(x,z)=>frames.reduce((h,f)=>shapeBeckHeight(f,x,z,h),shapeHerriotPadHeight(x,z,herriotRelief(x,z)));
 const shaped=(x,z)=>shapeHerriotRoadHeight(x,z,raw(x,z),(x,z,d)=>roads.nearest(x,z,d),samples);
 const ground=(x,z)=>{
@@ -36,7 +38,7 @@ export function candidate(s){
  // Bird starts 25m behind at screen-right; overtake at 2-3 s;
  // fly straight with a gradual sideways departure. AGL anchored to road and
  // a gentle climb, not a series of terrain-conforming kinks.
- const h=ground(x,z)+6.95;
+ const h=ground(x,z)+7.05;
  assert.ok(Math.hypot(x-CURLEW_FLIGHT.x,z-CURLEW_FLIGHT.z)<.001&&Math.hypot(tx-CURLEW_FLIGHT.tx,tz-CURLEW_FLIGHT.tz)<1e-8&&Math.abs(h-CURLEW_FLIGHT.y)<.001); const path=curlewFlightPose;
  const vec=(a,b)=>[b.x-a.x,b.y-a.y,b.z-a.z],norm=v=>{const h=Math.hypot(...v);return v.map(x=>x/h)},dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  const frame=m=>{const j=near.findIndex(p=>p.segmentProgressMeters>=m);if(j<=0)return null;const a=near[j-1],b=near[j],u=(m-a.segmentProgressMeters)/(b.segmentProgressMeters-a.segmentProgressMeters);return Object.fromEntries(['x','y','z'].map(k=>[k,a[k]+u*(b[k]-a[k])]))};
@@ -61,7 +63,7 @@ export function candidate(s){
    }return closest;
  });
  let maxStep=0,last=null;
- let minGround=Infinity,minTree=Infinity,minPad=Infinity,minRoad=Infinity,minOwner=Infinity,ownerId=null,otherRoad=false;
+ let minGround=Infinity,minTree=Infinity,minPad=Infinity,minRoad=Infinity,minRenderedRoad=Infinity,minRenderedRoadAt=null,minOwner=Infinity,ownerId=null,otherRoad=false;
  for(let i=-600;i<=3000;i++){
   const p=path(i/50),g=ground(p.x,p.z);if(last)maxStep=Math.max(maxStep,Math.hypot(p.x-last.x,p.y-last.y,p.z-last.z));last=p;minGround=Math.min(minGround,p.y-g);
   // A tree's conservative full crown cylinder and vertical envelope.
@@ -69,9 +71,9 @@ export function candidate(s){
   for(const o of plan.items){if(![o.x,o.y,o.z,o.width,o.depth,o.height].every(Number.isFinite))continue;
     if(Math.hypot(p.x-o.x,p.z-o.z)<Math.hypot(o.width,o.depth)/2+1.6){const c=p.y-o.y-o.height;if(c<minOwner){minOwner=c;ownerId=o.objectId}}}
   for(const pad of HERRIOT_PADS)minPad=Math.min(minPad,Math.hypot(p.x-pad.x,p.z-pad.z)-Math.hypot(pad.width,pad.depth)/2-(pad.feather??0));
-  const r=roads.nearest(p.x,p.z,20);if(r){const road=samples[r.i];minRoad=Math.min(minRoad,p.y-road.y);if(road.segmentId!==s.segmentId)otherRoad=true;}
+  const r=roads.nearest(p.x,p.z,20);if(r){const road=samples[r.i];minRoad=Math.min(minRoad,p.y-road.y);if(road.segmentId!==s.segmentId)otherRoad=true;else{const rendered=dalesSurface.sample({id:dalesEdge.id,ratio:r.segmentProgressMeters/dalesEdge.lengthMeters,direction:1},0,{});if(!rendered)throw Error("Rendered road unavailable");const clear=p.y-rendered.y;if(clear<minRenderedRoad){minRenderedRoad=clear;minRenderedRoadAt={t:i/50,station:r.segmentProgressMeters,birdY:p.y,roadY:rendered.y};}}}
  }
- return {id:s.segmentId,station:s.segmentProgressMeters,x,z,tx,tz,h,minGround,minTree:Number.isFinite(minTree)?minTree:null,minPad,minRoad,minOwner:Number.isFinite(minOwner)?minOwner:null,ownerId,otherRoad,maxStep,sweptSamples:3601,intercepts,projections};
+ return {id:s.segmentId,station:s.segmentProgressMeters,x,z,tx,tz,h,minGround,minTree:Number.isFinite(minTree)?minTree:null,minPad,minRoad,minRenderedRoad,minRenderedRoadAt,minOwner:Number.isFinite(minOwner)?minOwner:null,ownerId,otherRoad,maxStep,sweptSamples:3601,intercepts,projections};
 }
 
 const source=physical.find(s=>s.segmentId==='herriot-dales-road'&&Math.abs(s.segmentProgressMeters-601.9997671355651)<.01);
@@ -83,10 +85,11 @@ assert.equal(route.legs[0].edgeId,source.segmentId);assert.equal(route.legs[0].r
 console.log(JSON.stringify({routeKey:route.recordKey,candidate:r,tallTrees:tall.length,measuredOwners:plan.items.length},null,2));
 assert.ok(r.projections.every(v=>v.entryDistance>150&&v.exitDistance>150&&v.visibleSamples>0&&!v.exitFrustum));
 assert.ok(r.maxStep<=.5);
-assert.ok(r.minGround>4.5&&r.minRoad>5.5&&r.minPad>20&&!r.otherRoad);
+assert.ok(r.minGround>4.5&&r.minRoad>5.5&&r.minRenderedRoad>5.5&&r.minPad>20&&!r.otherRoad);
 assert.ok(r.minTree===null||r.minTree>2.1);
 assert.ok(r.minOwner===null||r.minOwner>2.1);
 assert.ok(r.intercepts.every(v=>v.horizontal<2.5&&v.eyeClearance>3.2&&v.t>=1.5&&v.t<=3.5));
+
 
 
 

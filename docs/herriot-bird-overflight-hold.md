@@ -6,7 +6,7 @@ Run `node tools/herriot-bird-overflight-audit.mjs` (exit 0 verified).
 Only route `herriot-swaledale@herriot-dales-r2-a9f3703f246290f3`, first
 physical leg `herriot-dales-road` forward, station 601.9997671355651 m.
 Anchor XZ (-15585.435401239394,-13072.650434818319), tangent
-(-.9992163538675538,-.039581285522726745), Y 257.9545884136383 m.
+(-.9992163538675538,-.039581285522726745), Y 258.0545884136383 m.
 Use existing articulated `kit.make('curlew',{articulated:true,lod:'near',seed:encounterId})`,
 flight mode and continuous wing phase; no new model, no perch/takeoff at this site.
 
@@ -27,9 +27,9 @@ path was not enough because the actual cockpit could still see its endpoint.
 ## Exact source evidence, current .19
 3,601 swept samples every .02s, maximum 3D step .480767 m. Conservative maximum of
 shaped relief and 58m/65.217m/125m terrain lattice; 963 tall tree candidates and
-227 current planner owners (rather than the old 221). Minimum terrain 5.294253 m,
-road 5.618854 m (retains the existing 5.5m airborne road guard), tree crown 3.890512 m,
-owner clearance 5.315287m (wall-620), pad exclusion61.633803m; no other road hit.
+227 current planner owners (rather than the old 221). Minimum terrain 5.394253 m,
+road 5.718854 m (retains the existing 5.5m airborne road guard), tree crown 3.990512 m,
+owner clearance 5.415287m (wall-620), pad exclusion61.633803m; no other road hit.
 This is source evidence, not native terrain/owner/air clearance proof.
 
 A source road-frame interpolation and actual cockpit pose convention (eye1.52m,
@@ -79,3 +79,13 @@ the fixed-speed cockpit projections, not arbitrary camera changes.
 
 No runtime route, graph, terrain, library asset, placement coordinator or
 ride.html changes were made. Source audit and handoff only.
+
+## .21 native gate first attempt and bounded repair
+Exact .21 first attempt HOLD at t=3.44s actual road clearance before mounting.
+CPU reconstruction of the same rendered `createWorldRoadLayout` and actual
+`createWorldRideSurface.sample` confirms 5.498777m against 5.5m guard,
+minimum 5.493226m at t3.52; raw source road height omitted the physical mesh
+lift and interpolation. Raise entire trajectory by 0.10m, no geometry/guard
+change. New actual rendered road minimum 5.593226m, raw proxy5.718854m.
+Source 3,601 samples and cockpit projections rerun exit0; native retest required.
+No actor was spawned in failed attempt, existing pilots unaffected.
