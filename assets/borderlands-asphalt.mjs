@@ -27,9 +27,9 @@ export function installBorderlandsAsphalt(material,{diffuse,normal}={}){
     float paintL=smoothstep(.033,.03515625,lineU)*(1.-smoothstep(.05078125,.053,lineU));
     float paintR=smoothstep(.947,.94921875,lineU)*(1.-smoothstep(.96484375,.967,lineU));
     float borderBlend=vBorderAsphalt.x*(1.-max(paintL,paintR)*vBorderAsphalt.z);
-    float patch=sin(vBorderRoadXZ.x*.085+vBorderRoadXZ.y*.063)*sin(vBorderRoadXZ.y*.054-vBorderRoadXZ.x*.039);
+    float borderMacroVariation=sin(vBorderRoadXZ.x*.085+vBorderRoadXZ.y*.063)*sin(vBorderRoadXZ.y*.054-vBorderRoadXZ.x*.039);
     vec3 aggregate=texture2D(borderAsphaltDiffuse,borderUV).rgb;
-    aggregate*=diffuse*vec3(.90,1.21,1.35)*(.96+.09*patch);
+    aggregate*=diffuse*vec3(.90,1.21,1.35)*(.96+.09*borderMacroVariation);
     diffuseColor.rgb=mix(diffuseColor.rgb,aggregate,borderBlend);
    `)
    .replace('#include <normal_fragment_maps>',`vec3 borderSurfaceNormal=normal;
