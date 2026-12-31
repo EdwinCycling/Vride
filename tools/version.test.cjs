@@ -72,7 +72,7 @@ test('training timelines and ride comparison dependencies are cached',()=>{
 
 test('route contact and scenery corrections are cached',()=>{
  const root=path.resolve(__dirname,'..'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
- for(const asset of ['ride-surface.js?v=33','route-scenery-clearance.js?v=2','stelvio-guardrail.mjs?v=1','stelvio-shoulder-terrain.mjs?v=1','stelvio-limestone.mjs?v=1','world-terrain-smoothing.mjs?v=1','alpine-woodland.mjs?v=1']){
+ for(const asset of ['ride-surface.js?v=34','route-scenery-clearance.js?v=2','stelvio-guardrail.mjs?v=1','stelvio-shoulder-terrain.mjs?v=1','stelvio-limestone.mjs?v=1','world-terrain-smoothing.mjs?v=1','alpine-woodland.mjs?v=1']){
   assert.ok(sw.includes('/assets/'+asset),asset);
   assert.ok(fs.existsSync(path.join(root,'assets',asset.split('?')[0])),asset);
  }
@@ -81,7 +81,7 @@ test('route contact and scenery corrections are cached',()=>{
 test('Swift junction rendering and pedestrian modules share current offline pins',()=>{
  const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
  const ride=read('ride.html'),scenery=read('assets/scenic-loop-scenery.mjs'),sw=read('sw.js');
- for(const [source,pin] of [[ride,'scenic-loop-scenery.mjs?v=16'],[ride,'ride-roadside-life.js?v=25'],[scenery,'scenic-road-details.mjs?v=14'],[scenery,'swift-street-layout.mjs?v=2']]){
+ for(const [source,pin] of [[ride,'scenic-loop-scenery.mjs?v=16'],[ride,'ride-roadside-life.js?v=26'],[scenery,'scenic-road-details.mjs?v=14'],[scenery,'swift-street-layout.mjs?v=2']]){
   assert.ok(source.includes(pin)&&sw.includes('/assets/'+pin),pin);
  }
 });
@@ -109,7 +109,7 @@ test('route picker data and country artwork use the same offline cache pins',()=
 
 test('current planned total-distance helper and selector dependency pins match the offline shell',()=>{
  const root=path.resolve(__dirname,'..'),ride=fs.readFileSync(path.join(root,'ride.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),library=fs.readFileSync(path.join(root,'assets/route-library.mjs'),'utf8'),data=fs.readFileSync(path.join(root,'assets/route-library-data.mjs'),'utf8');
- for(const [source,key] of [[ride,'route-distance-format.mjs?v=1'],[library,'route-distance-format.mjs?v=1'],[library,'route-editorial.mjs?v=2'],[library,'route-countries.mjs?v=5'],[data,'route-countries.mjs?v=5'],[ride,'route-library.mjs?v=38'],[ride,'route-library-data.mjs?v=23'],[library,'route-library-data.mjs?v=23']])assert.ok(source.includes(key)&&sw.includes('/assets/'+key),key);
+ for(const [source,key] of [[ride,'route-distance-format.mjs?v=1'],[library,'route-distance-format.mjs?v=1'],[library,'route-editorial.mjs?v=2'],[library,'route-countries.mjs?v=6'],[data,'route-countries.mjs?v=6'],[ride,'route-library.mjs?v=39'],[ride,'route-library-data.mjs?v=24'],[library,'route-library-data.mjs?v=24']])assert.ok(source.includes(key)&&sw.includes('/assets/'+key),key);
 });
 
  test('approved Borderlands boundary uses only its explicit edge and no Christmas scene',()=>{

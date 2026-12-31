@@ -72,14 +72,25 @@ function detectedClimbs(edge){
  }
  save();return result;
 }
-export function worldMountainTrials(graph,existing=[]){
- const trials=[],signatures=new Set(existing.map(r=>r.edges?.join('|')));
+export const FLANDERS_DERIVED_ROUTE_LIMIT=25;
+export function worldMountainTrials(graph,existing=[]){return buildWorldMountainTrials(graph,existing,null);}
+export function findLegacyWorldMountainCombination(graph,existing,id){
+ if(typeof id!=='string'||!/^tt-mountain-combo-[a-z0-9]+$/.test(id))return null;
+ return buildWorldMountainTrials(graph,existing,id)[0]??null;
+}
+function buildWorldMountainTrials(graph,existing,legacyId){
+ const trials=[],flandersCandidates=[],signatures=new Set(existing.map(r=>r.edges?.join('|')));
+ let flandersCount=0,legacyFound=null;
+ const isFlanders=e=>!!e&&(e.id===FLANDERS_EDGE||e.flandersNetwork===true||e.id.startsWith('flanders-net-')); 
  const edges=new Map(graph.segments.map(e=>[e.id,e]));
  function add(edge,record,key){
+  if(legacyId)return;
   const reverse=record.reverse===true,from=record.from,to=record.to;
   if(!(to>from&&from>=0&&to<=edge.lengthMeters))return;
   const prefix='tt-mountain-'+edge.id+'-'+key;
   const emit=(lo,hi,label,suffix,down)=>{
+   if(isFlanders(edge)&&flandersCount>=FLANDERS_DERIVED_ROUTE_LIMIT)return;
+   if(isFlanders(edge))flandersCount++;
    const travelReverse=down?!reverse:reverse;
    const id=prefix+suffix+(down?'-down':'-up'),sliceId='mountain-window-'+id.slice(3);
    const a=sliceId+'-a',b=sliceId+'-b';
@@ -122,19 +133,27 @@ export function worldMountainTrials(graph,existing=[]){
  // Take every contiguous sequence of distinct named mountains from the
  // existing itineraries, including the opposite direction where connected.
  const used=new Set([...signatures]);
- function addCombination(direction){
+ function addCombination(direction,curated=false){
+  if(legacyFound)return;
   const key=direction.join('|');if(used.has(key))return;
+  const flanders=direction.some(t=>isFlanders(edges.get(t.replace(/^-/ ,''))));
+  // Only authored itineraries can supply a Flemish combination. Do not mix regions.
+  if(!legacyId&&flanders&&(!curated||!direction.every(t=>{const e=edges.get(t.replace(/^-/ ,''));return isFlanders(e)||e?.id==='tuesday-flanders-close';})))return;
   const first=edges.get(direction[0].replace(/^-/ ,'')),lastToken=direction.at(-1),last=edges.get(lastToken.replace(/^-/ ,''));
   if(!first||!last)return;
   const start=direction[0].startsWith('-')?first.to:first.from,finish=lastToken.startsWith('-')?last.from:last.to;
   if(start===finish)return;
-  used.add(key);
   const names=direction.filter(t=>edges.get(t.replace(/^-/ ,''))?.climb).map(t=>edges.get(t.replace(/^-/ ,'')).climb.name+(t.startsWith('-')?' · afdaling':''));
   let hash=2166136261;for(const c of key)hash=Math.imul(hash^c.charCodeAt(0),16777619);
+  const id='tt-mountain-combo-'+(hash>>>0).toString(36);
+  if(legacyId&&id!==legacyId)return;
+  used.add(key);
   const links=direction.filter(t=>!edges.get(t.replace(/^-/ ,''))?.climb).map(t=>edges.get(t.replace(/^-/ ,''))?.name).filter(Boolean);
-  trials.push({id:'tt-mountain-combo-'+(hash>>>0).toString(36),name:names.join(' → '),category:'mountain',
+  const trial={id,name:names.join(' → '),category:'mountain',
    terrainType:'alpine-climb',catalogueKind:'combination',...((direction.every(t=>{const e=edges.get(t.replace(/^-/ ,''));return e?.flandersNetwork||e?.id===FLANDERS_EDGE||e?.id==='tuesday-flanders-close';}))?{region:'Vlaanderen',countryCodes:['BE'],geographicSource:'designed'}:{}),start,startLabel:graph.nodes.find(n=>n.id===start)?.name??start,
-   finishLabel:graph.nodes.find(n=>n.id===finish)?.name??finish,description:links.length?'Via '+links.join(' · '):'',edges:direction});
+   finishLabel:graph.nodes.find(n=>n.id===finish)?.name??finish,description:links.length?'Via '+links.join(' · '):'',edges:direction};
+  if(legacyId){legacyFound=trial;return;}
+  if(flanders)flandersCandidates.push(trial);else trials.push(trial);
  }
  for(const route of existing){
   const tokens=route.edges??[];
@@ -142,14 +161,14 @@ export function worldMountainTrials(graph,existing=[]){
   for(let i=0;i<hits.length;i++)for(let j=i+1;j<hits.length;j++){
    const part=tokens.slice(hits[i],hits[j]+1);
    if(new Set(part.map(t=>t.replace(/^-/ ,''))).size!==part.length)continue;
-   for(const direction of [part,[...part].reverse().map(t=>t.startsWith('-')?t.slice(1):'-'+t)])addCombination(direction);
+   for(const direction of [part,[...part].reverse().map(t=>t.startsWith('-')?t.slice(1):'-'+t)])addCombination(direction,true);
   }
  }
  // Also discover paths absent from the curated itineraries. Visit each node
  // once, so loops, repeated roads and off-road links do not create detours.
  const adjacent=new Map(graph.nodes.map(n=>[n.id,[]]));
  for(const edge of graph.segments){
-  if(edge.mountainCatalogueManaged)continue;
+  if(edge.mountainCatalogueManaged||(!legacyId&&isFlanders(edge)))continue;
   // The scenic district has a single access to the named mountain network. Its
   // internal loops cannot connect two distinct named climbs without revisiting
   // that access, so exclude them from simple mountain-path discovery.
@@ -157,10 +176,13 @@ export function worldMountainTrials(graph,existing=[]){
   adjacent.get(edge.from)?.push({edge,to:edge.to,token:edge.id});
   adjacent.get(edge.to)?.push({edge,to:edge.from,token:'-'+edge.id});
  }
- for(const first of graph.segments.filter(e=>e.climb))for(const reverse of [false,true]){
+ for(const first of graph.segments.filter(e=>e.climb&&(legacyId||!isFlanders(e))))for(const reverse of [false,true]){
+  if(legacyFound)break;
   const start=reverse?first.to:first.from,end=reverse?first.from:first.to;
   const visit=(node,path,seen,count)=>{
+   if(legacyFound)return;
    for(const {edge,to,token} of adjacent.get(node)??[]){
+    if(legacyFound)return;
     if(seen.has(to))continue;
     const next=[...path,token],mountains=count+(edge.climb?1:0);
     if(edge.climb&&mountains>=2)addCombination(next);
@@ -168,6 +190,18 @@ export function worldMountainTrials(graph,existing=[]){
    }
   };
   visit(end,[(reverse?'-':'')+first.id],new Set([start,end]),1);
+ }
+ if(legacyId)return legacyFound?[{...legacyFound,mountainRoute:true}]:[];
+ // Keep a small, varied selection of authored, uphill Flemish combinations.
+ // Individual named climbs and descents take priority within the same limit.
+ const climbsFor=t=>t.edges.filter(token=>edges.get(token.replace(/^-/ ,''))?.climb);
+ const choices=flandersCandidates.filter(t=>{const c=climbsFor(t);return c.length>=2&&c.length<=3&&c.every(token=>!token.startsWith('-'));});
+ const selectedClimbs=new Set();
+ const overlap=t=>climbsFor(t).filter(token=>selectedClimbs.has(token)).length;
+ while(flandersCount<FLANDERS_DERIVED_ROUTE_LIMIT&&choices.length){
+  choices.sort((a,b)=>overlap(a)-overlap(b)||climbsFor(a).length-climbsFor(b).length||a.edges.length-b.edges.length||a.id.localeCompare(b.id));
+  const next=choices.shift();trials.push(next);flandersCount++;
+  for(const token of climbsFor(next))selectedClimbs.add(token);
  }
  const variants=new Map();
  for(const trial of trials.filter(t=>t.catalogueKind==='combination')){
