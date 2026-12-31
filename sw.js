@@ -1,6 +1,6 @@
 const CACHE = 'icsa-shell-v567';
 const SHELL = [
-  '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
+  '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/simulated-coast-scheveningen-exact-row.mjs?v=1', '/assets/simulated-coast-scheveningen-exact-row-source.mjs?v=1', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
   '/assets/flanders-climbs.mjs', '/assets/landscape-objects/flanders-signs.mjs',
   '/assets/landscape-objects/placement-runtime.mjs?v=11', '/assets/landscape-objects/placement-coordinator.mjs?v=8', '/assets/landscape-objects/scene-placement-probe.mjs?v=2', '/assets/landscape-objects/placement-stream.mjs?v=5', '/assets/landscape-objects/race-placement-planner.mjs?v=3', '/assets/landscape-objects/placement-era.mjs?v=1', '/assets/landscape-objects/herriot/manifest.json',
