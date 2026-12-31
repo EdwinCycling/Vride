@@ -143,5 +143,21 @@
       "Reeth 1190\u20131250 every 5m",
       "Askrigg 65\u2013145 every 5m"
     ]
+  },
+  "initiallyOnRoadRetreat": {
+    "status": "HOLD",
+    "reason": "Both known property drive seams fail continuous dog foot grade/step; no actor jump or glide",
+    "upperManor65_2": {
+      "dropM": 0.0754215,
+      "adjacentGrade": 0.4265216
+    },
+    "wensley65_2": {
+      "dropM": 0.0773165,
+      "adjacentGrade": 0.4372384
+    },
+    "wensley125": {
+      "dropM": 0.1050924,
+      "adjacentGrade": 0.5943155
+    }
   }
 }
