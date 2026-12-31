@@ -15,6 +15,19 @@ export function placementActorDetail(kind,detail,distance,previous=false){
   return actorKinds.has(kind)&&detail>=55&&distance<=(previous?75:55);
 }
 
+// A long wall can start close to the rider even while its midpoint is far.
+// Compare against the actual 2D swept segments, never inflate every wall's LOD.
+export function herriotWallNear(p,position,detail,previous=false){
+  if(detail<55||!Array.isArray(p.points)||p.points.length<2)return false;
+  const limit=(p.near??55)+(previous?8:0),max2=limit*limit;
+  if(Math.hypot(p.x-position.x,p.z-position.z)>limit+Math.hypot(p.width??0,p.depth??0))return false;
+  for(let i=1;i<p.points.length;i++){
+    const [ax,,az]=p.points[i-1],[bx,,bz]=p.points[i],dx=bx-ax,dz=bz-az;
+    const n=dx*dx+dz*dz,t=n>0?Math.max(0,Math.min(1,((position.x-ax)*dx+(position.z-az)*dz)/n)):0;
+    if((position.x-ax-t*dx)**2+(position.z-az-t*dz)**2<=max2)return true;
+  }
+  return false;
+}
 // Only nearby groups are constructed. Plans and seeds survive unloading.
 export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
   const index=new ObjectIndex(96),active=new Map();
@@ -27,7 +40,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     herriotPromise??=import('./herriot/index.mjs').then(({createHerriot})=>{herriotKit=createHerriot();return herriotKit;});
     return herriotPromise;
   }
-  const modelDetail=(p,detail,d,previous=false)=>p.kind.startsWith('herriot')?detail>=55&&d<=(p.near??55)+(previous?8:0):placementActorDetail(p.kind,detail,d,previous);
+  const modelDetail=(p,position,detail,d,previous=false)=>p.kind==='herriot-wall'?herriotWallNear(p,position,detail,previous):p.kind.startsWith('herriot')?detail>=55&&d<=(p.near??55)+(previous?8:0):placementActorDetail(p.kind,detail,d,previous);
   const detailFor=p=>['briefing','photographer'].includes(p.kind)?35:
     ['flowers','shade','bikes','stall','hay','pasture','cairn','camper','stump','footbridge','windsock'].includes(p.kind)?35:0;
   async function build(p,detail) {
@@ -98,7 +111,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     for(const [id,a] of active){
       const p=items[id],d=Math.hypot(p.x-position.x,p.z-position.z);
       const inPass=p.goalStation===undefined||(p.passStations??[p.station]).some(s=>passDistance(progress,s)<Math.max(180,reach+40));
-      const detailed=modelDetail(p,detail,d,a.detailed);a.wantedDetailed=detailed;
+      const detailed=modelDetail(p,position,detail,d,a.detailed);a.wantedDetailed=detailed;
       if(d>outer||detail<detailFor(p)||!inPass){
         a.cancelled=true;if(a.root){release(a.root);batchDirty=true;}active.delete(id);
       }else if(a.root){
@@ -122,7 +135,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
       const id=entry.id,p=items[id],d=Math.hypot(p.x-position.x,p.z-position.z);if(active.has(id)||detail<detailFor(p)||d>reach||!visible(p)||
         p.goalStation!==undefined&&!(p.passStations??[p.station]).some(s=>passDistance(progress,s)<=Math.max(180,reach+40)))continue;
       if(!budget--)break;
-      const detailed=modelDetail(p,detail,d,false);
+      const detailed=modelDetail(p,position,detail,d,false);
       const task={id,token:++serial,cancelled:false,root:null,detailed,wantedDetailed:detailed,lastVisible:seconds};active.set(id,task);
       void build(p,detailed?85:35).then(root=>{
         if(disposed||task.cancelled){release(root);return;}

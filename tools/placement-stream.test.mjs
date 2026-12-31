@@ -36,3 +36,14 @@ test('moving actors do not contaminate the static geometry probe',()=>{
   assert.equal(probe(0,0,-.5,.5),false);
   group.children[0].geometry.dispose();group.children[0].material.dispose();
 });
+
+import {herriotWallNear} from '../assets/landscape-objects/placement-stream.mjs';
+test('near end of measured long field wall keeps detailed stones even when midpoint is distant',()=>{
+ const wall={x:38,z:5,width:76,depth:4,near:36,points:[[0,0,5],[38,0,5],[76,0,5]]};
+ assert.equal(herriotWallNear(wall,{x:-25,z:5},85),true);
+ assert.equal(herriotWallNear(wall,{x:38,z:42},85),false);
+ assert.equal(herriotWallNear(wall,{x:38,z:42},85,true),true);
+ assert.equal(herriotWallNear(wall,{x:38,z:50},85,true),false);
+ assert.equal(herriotWallNear(wall,{x:0,z:5},40),false);
+ assert.equal(herriotWallNear(wall,{x:200,z:5},85),false);
+});
