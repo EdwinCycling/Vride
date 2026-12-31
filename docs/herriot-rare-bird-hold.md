@@ -39,6 +39,25 @@ directions and a second lap. A mode switch, pause, or changed wall owner
 must cancel the encounter. Do not remove the HOLD switch before a full
 native near/far playback witness and normal-ride lifecycle validation.
 
+## Native forward prewarm on combined .13
+
+The original placement stream now prewarms the exact already-planned wall
+under its own map key, uses the same far-LOD build, and keeps it hidden
+until normal visibility. The unit test confirms one owner, one root, one
+identity through hidden-to-visible transition. The isolated QA runner
+permits an idle-only same-lap checkpoint only after a hidden bird is
+actually mounted; it cannot reset a spent event or jump during flight.
+
+The D35 native forward attempt at 290 m before the perch prewarmed that
+existing hidden wall and measured its actual top at y=255.906548. The
+complete 33.852874 m path was physically approved. However, the actual
+rendered scene did not prove that the entire bird silhouette was occluded,
+despite the offline source-scene ray result. No bird mounted, no checkpoint
+was advanced, and no animation occurred. This is a conservative HOLD, not
+an accepted animation. Reverse was not attempted. The next viable witness
+is a genuinely out-of-frustum earlier approach or a fully rendered native
+occluder, not an invisible/missing future object.
+
 ## Vehicle HOLD
 
 Both directions permit the old 100 m path but the 18 km/h exit is ~7 m
