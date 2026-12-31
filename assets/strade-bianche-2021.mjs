@@ -50,23 +50,25 @@ export function projectSiena(point,origin={lat:43.3186,lon:11.3316}){
   return [e-e0,point.ele,n0-n];
 }
 
-// The caller supplies authorized, reviewed track points. A date or a filename
+// The caller supplies authorized, reviewed track or mapped road points. A date or a filename
 // alone cannot establish that the track is the 2021 race. Keep the result HOLD.
 export function cropStrade2021({points,source}={}){
   if(!source||source.edition!==2021||!['url','license','attribution'].every(k=>typeof source[k]==='string'&&source[k].trim()))
     throw Error('Bron, editie, rechten en naamsvermelding vereist');
-  if(!Array.isArray(points)||points.length<2||points.length>1000000||!points.every(validPoint))throw Error('Ongeldige GPS-punten');
+  if(!Array.isArray(points)||points.length<2||points.length>1000000||!points.every(validPoint))throw Error('Ongeldige bronpunten');
   const stations=[0];
   for(let i=1;i<points.length;i++){
     const d=geographicDistance(points[i-1],points[i]);
-    if(d>500)throw Error('Onderbreking in GPS-lijn groter dan 500 m');
-    if(d<.01)throw Error('Dubbel GPS-punt');
+    if(d>500)throw Error('Onderbreking in bronlijn groter dan 500 m');
+    if(d<.01)throw Error('Dubbel bronpunt');
     stations.push(stations.at(-1)+d);
   }
-  const total=stations.at(-1),end=points.at(-1);
-  if(total<175000||total>195000)throw Error('Volledige 2021-lijn verwacht, circa 184 km');
+  const total=stations.at(-1),end=points.at(-1),scope=source.scope??'full-race';
+  if(scope==='full-race'?(total<175000||total>195000):
+    scope==='last-100'?(total<100000-.0001||total>100500):true)
+    throw Error('Volledige 2021-lijn of laatste 100 km verwacht');
   if(geographicDistance(end,{lat:43.3186,lon:11.3316})>350)throw Error('Finish ligt niet bij Piazza del Campo');
-  const start=total-STRADE_2021.lengthM;
+  const start=Math.max(0,total-STRADE_2021.lengthM);
   let i=1;while(stations[i]<start)i++;
   const t=(start-stations[i-1])/(stations[i]-stations[i-1]);
   const cropped=[lerpPoint(points[i-1],points[i],t),...points.slice(i+(t===1?1:0))];

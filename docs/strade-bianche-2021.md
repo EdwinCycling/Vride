@@ -4,7 +4,8 @@
 
 **HOLD — nog geen rijbare route.** De kandidaat bevat broncontrole, een LiDAR-import,
 een bewerkbare Siena-studie en gedeelde koersobjecten. Een geverifieerde GPX van de
-mannenwedstrijd van 2021 en de benodigde rasterbestanden ontbreken. De kandidaat
+mannenwedstrijd van 2021 of een gecontroleerde gemapte bronlijn en de benodigde
+rasterbestanden ontbreken. De kandidaat
 is nog niet aangesloten op de openbare wereldgraaf, routekiezer en terreinweergave.
 Een afgeschermde proef gebruikt de bestaande Vride-rijlogica voor het profiel en
 de gecontroleerde wegdeksecties. De proef bouwt een lokale graaf in meters en
@@ -16,7 +17,7 @@ weerstatus. Er is geen visuele kwaliteitsbeoordeling of publicatie uitgevoerd.
 De editie van 6 maart 2021 werd gewonnen door Mathieu van der Poel. Het
 [wedstrijdboek](https://www.strade-bianche.it/wp-content/uploads/2021/03/SB_2021_sito.pdf)
 geeft 184 km en 11 grindsectoren. De selectie is de laatste 100 km, ruwweg
-wedstrijdkm 84–184. De importer knipt op 100 km gemeten GPS-afstand vanaf de
+wedstrijdkm 84–184. De importer knipt op 100 km gemeten bronafstand vanaf de
 finish. Een eventueel verschil met de wegboekafstand blijft zichtbaar.
 De officiële rijrichting eindigt op Piazza del Campo. Een omgekeerde rit
 wordt niet als de wedstrijdeditie aangeboden.
@@ -24,7 +25,7 @@ wordt niet als de wedstrijdeditie aangeboden.
 ## Bron en volgorde
 
 De grenzen hieronder komen uit de tijdtabel van het wedstrijdboek en zijn
-wedstrijdafstanden. Na ontvangst van de GPX moeten ze op het fysieke wegdek
+wedstrijdafstanden. Met de bronlijn moeten ze op het fysieke wegdek
 worden gecontroleerd. De beginsector wordt slechts gedeeltelijk gereden.
 
 | Sector | Wedstrijdkm | Plaats in de laatste 100 km |
@@ -40,7 +41,7 @@ worden gecontroleerd. De beginsector wordt slechts gedeeltelijk gereden.
 Gebruik de echte bronlijn door Buonconvento, Ponte d’Arbia, Monteroni d’Arbia,
 San Martino in Grania, Asciano, Castelnuovo Berardenga, Monteaperti,
 Colle Pinzuto en Le Tolfe. De namen uit het boek zijn controlemomenten.
-Ze vormen geen vervangende GPS-lijn. Het aantal kilometers, hoogteverschil en
+Ze vormen geen vervangende wegmiddellijn. Het aantal kilometers, hoogteverschil en
 de exacte aanloop van iedere klim worden uit het rijprofiel bepaald.
 
 ### Siena
@@ -88,8 +89,12 @@ De scripts downloaden niets. Gebruik uitsluitend bestanden die voor dit doel
 mogen worden verwerkt en gepubliceerd. De bronmetadata bevatten per bron
 `url`, `license`, `attribution` en voor de rasters `verticalDatum`,
 `acquired` (opnamedatum of periode) en `resolutionM` (broncel in meters).
-De GPX-metadata bevatten daarnaast `edition` met waarde 2021.
-Controleer de bronlijn tegen het wegboek voordat je deze als 2021 aanmerkt.
+De bronmetadata bevatten daarnaast `edition` met waarde 2021. Gebruik `scope`
+met waarde `last-100` als de bron bij het begin van de laatste 100 km start.
+Zonder `scope` verwacht de importer de volledige wedstrijdlijn.
+Een GPX is één mogelijkheid. Een aaneengesloten, gecontroleerde kaartlijn uit
+OSM of een andere gelicentieerde wegenbron is ook bruikbaar. Controleer de
+bronlijn tegen het wegboek voordat je deze als 2021 aanmerkt.
 Vul geen onbekende licentie of hoogtereferentie in als bevestigde waarde.
 
 ```powershell
@@ -98,6 +103,19 @@ node tools/prepare-strade-bianche-2021.mjs .vride-local/strade-2021/full.json .v
 python tools/strade-bianche-lidar.py --route .vride-local/strade-2021/last100.json --metadata .vride-local/strade-2021/lidar-source.json --dtm .vride-local/strade-2021/dtm.tif --dsm .vride-local/strade-2021/dsm.tif --audit-only
 python tools/strade-bianche-lidar.py --route .vride-local/strade-2021/last100.json --metadata .vride-local/strade-2021/lidar-source.json --dtm .vride-local/strade-2021/dtm.tif --dsm .vride-local/strade-2021/dsm.tif --output .vride-local/strade-2021/tiles-new
 node tools/assemble-strade-bianche-2021.mjs .vride-local/strade-2021/last100.json .vride-local/strade-2021/tiles-new .vride-local/strade-2021/review.json
+```
+
+Voor een gemapte lijn vervangt de volgende opdracht de GPX-import. Gebruik een
+GeoJSON `FeatureCollection` met geordende WGS84-`LineString`-objecten. Elke
+feature heeft een unieke `properties.sourceId` en een aaneengesloten `order`
+vanaf 0. De bronmetadata bevatten `review.roadbook` met de bovenstaande
+wedstrijdboek-URL en `review.sectorChecks` met de gecontroleerde `number`,
+`lat` en `lon` van de sectorbeginpunten 5 tot en met 11. Bij `last-100`
+gebruik je voor sector 5 het eindpunt met `at: "end"`. De importer toetst
+volgorde, afstand en nabijheid. De precieze wegkeuze blijft een kaartcontrole.
+
+```powershell
+node tools/read-strade-bianche-mapped.mjs .vride-local/strade-2021/roads.geojson .vride-local/strade-2021/track-source.json .vride-local/strade-2021/full.json
 ```
 
 `createStradeReviewRuntime(review, surfaceIntervals)` in
@@ -149,7 +167,7 @@ Een onbekend landgebruikspunt levert geen verzonnen terreinmateriaal op.
 
 ## Vrijgave
 
-1. Verifieer de GPX tegen het wedstrijdboek, de rechten en de echte weg. Noteer
+1. Verifieer de bronlijn tegen het wedstrijdboek, de rechten en de echte weg. Noteer
    de start, alle sectorgrenzen, doorgangen en de finish op de bronlijn.
 2. Controleer volledige DTM/DSM-dekking en de bronkwaliteit op wegen, bruggen en
    stadspavé. Voeg bronnen voor verre zichtsectoren toe. Meet en vergelijk

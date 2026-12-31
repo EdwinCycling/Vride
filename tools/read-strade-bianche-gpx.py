@@ -1,5 +1,6 @@
 """Read one continuous, authorized 2021 track and emit JSON to stdout."""
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -39,7 +40,10 @@ if __name__ == '__main__':
     args = p.parse_args()
     try:
         source = json.loads(Path(args.source).read_text(encoding='utf-8'))
-        result = json.dumps({'source': source, 'points': read_track(Path(args.gpx).read_bytes())},
+        data = Path(args.gpx).read_bytes()
+        source['geometrySha256'] = hashlib.sha256(data).hexdigest()
+        source.setdefault('kind', 'gpx')
+        result = json.dumps({'source': source, 'points': read_track(data)},
                             ensure_ascii=False, allow_nan=False, separators=(',', ':'))
         if args.output:
             with open(args.output, 'x', encoding='utf-8') as output:
