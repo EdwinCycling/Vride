@@ -18,5 +18,5 @@ test('berm shader retains existing hooks and uses one world fixed gravel sampler
 
 test('current production wiring enables Coral only and preserves local baseline disable and offline shader pin',async()=>{
  const {readFile}=await import('node:fs/promises');const ride=await readFile(new URL('../ride.html',import.meta.url),'utf8'),scene=await readFile(new URL('../assets/expedition-scene.mjs',import.meta.url),'utf8'),sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert(ride.includes("coralBerm:id==='coral-passage'&&(!testTrainerEnabled||localTestParams?.get('qaCoralBerm')!=='off')"));assert(!ride.includes("get('qaCoralBerm')==='on'"));assert(scene.includes('if(sea&&coralBerm)'));assert(scene.includes('coral-berm.mjs?v=1')&&sw.includes('/assets/coral-berm.mjs?v=1'));assert(ride.includes('expedition-scene.mjs?v=10')&&sw.includes('/assets/expedition-scene.mjs?v=10'));
+ assert(ride.includes("coralBerm:id==='coral-passage'&&(!testTrainerEnabled||localTestParams?.get('qaCoralBerm')!=='off')"));assert(!ride.includes("get('qaCoralBerm')==='on'"));assert(scene.includes('if(sea&&coralBerm)'));assert(scene.includes('coral-berm.mjs?v=1')&&sw.includes('/assets/coral-berm.mjs?v=1'));assert(ride.includes('expedition-scene.mjs?v=11')&&sw.includes('/assets/expedition-scene.mjs?v=11'));
 });
