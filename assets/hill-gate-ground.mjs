@@ -1,4 +1,4 @@
-import {makeRoadIndex} from './world-roadbed.js?v=9';
+import {makeRoadIndex} from './world-roadbed.js?v=11';
 import {makeSimulatedTerrainAppearance} from './simulated-terrain-cut.mjs?v=2';
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 // One local owner replacing complete parent cells, with an exact parent edge.

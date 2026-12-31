@@ -8,9 +8,9 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
  const [{WORLD_MAP_GRAPH:raw},{WORLD_CIRCUITS,compileWorldCircuit,isWorldRoadCircuit},
   {WORLD_TIME_TRIALS,compileWorldTimeTrial},{summarizeWorldCircuit},
   {worldLibraryRoutes}]=await Promise.all([
-   import('./world-map-graph.js?v=64'),import('./world-circuits.js?v=68'),
-   import('./world-time-trials.js?v=42'),import('./world-route-comparison.js?v=3'),
-   import('./route-library-data.mjs?v=23')
+   import('./world-map-graph.js?v=65'),import('./world-circuits.js?v=69'),
+   import('./world-time-trials.js?v=43'),import('./world-route-comparison.js?v=3'),
+   import('./route-library-data.mjs?v=24')
   ]);
  let graph=raw;if(hillGateQA){const [geometry,windy]=await Promise.all([import('./world-route-geometry.js?v=36'),import('./windy-bay-graph-provider.mjs?v=3')]);const hill=hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true);let rendered=hill;graph=hillGateAtlasGraph(raw,hill);if(pineTrailheadQA){const pine=await import('./pine-trailhead-roundabout.mjs?v=2');rendered=pine.createPineTrailheadRoundabout(hill);if(pineTerrainLedQA){const led=await import('./pine-terrain-led-layout.mjs?v=2');rendered={...rendered,segments:rendered.segments.map(s=>s.id==='pine-hollow-mtb'?led.createPineTerrainLedSegment(s):s),pineTerrainLedRevision:led.PINE_TERRAIN_LED_REVISION};}graph=pine.pineTrailheadAtlasGraph(graph,rendered);}graph=windy.windyBayCatalogueGraph(graph,rendered);}
  for(const [section,definitions,compile] of [

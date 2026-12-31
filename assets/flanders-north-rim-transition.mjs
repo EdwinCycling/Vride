@@ -1,4 +1,4 @@
-import {makeRoadIndex} from './world-roadbed.js?v=9';
+import {makeRoadIndex} from './world-roadbed.js?v=11';
 import {makeSimulatedTerrainAppearance} from './simulated-terrain-cut.mjs?v=2';
 // Measured native .17 Flanders seam witness: the fine north rim at z4956.522
 // and the coarse triangle around x9494.422. Never claim unrelated terrain cells.

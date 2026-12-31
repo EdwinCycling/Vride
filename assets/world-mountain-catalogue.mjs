@@ -37,6 +37,8 @@ export function withWorldMountainSlice(graph,trial){
  const profile=(source,at)=>[[0,at(from)],...(source??[]).filter(([d])=>d>from&&d<to).map(([d,h])=>[d-from,h]),[length,at(to)]];
  const edge={id,name:trial.name,from:a,to:b,kind:parent.kind,lengthMeters:length,mapPoints:points,
   sourceEdgeId:parent.id,elevationProfile:profile(parent.elevationProfile,d=>roadHeight(parent,d))};
+ if(parent.flandersRoad)Object.assign(edge,{flandersRoad:parent.flandersRoad,flandersNetwork:true,geometryNativeExact:true,geometryExtension:true,
+  roadWidthMeters:parent.roadWidthMeters,surfaceSource:{id:parent.id,from:from/parent.lengthMeters,to:to/parent.lengthMeters}});
  if(parent.id===FLANDERS_EDGE)Object.assign(edge,{sourceFrom:from,sourceTo:to,geometryNativeExact:true,geometryExtension:true,
   surfaceSource:{id:parent.id,from:from/parent.lengthMeters,to:to/parent.lengthMeters}});
  if(parent.sourceElevationProfile)edge.sourceElevationProfile=profile(parent.sourceElevationProfile,d=>heightAt(parent.sourceElevationProfile,d));
@@ -82,7 +84,8 @@ export function worldMountainTrials(graph,existing=[]){
    const id=prefix+suffix+(down?'-down':'-up'),sliceId='mountain-window-'+id.slice(3);
    const a=sliceId+'-a',b=sliceId+'-b';
    trials.push({id,name:record.name+(down?' · afdaling':'')+(label?' · '+label:''),category:'mountain',terrainType:'alpine-climb',
-    catalogueKind:down?'descent':'climb',start:travelReverse?b:a,
+    description:edge.flandersNetwork?'Ontworpen Vlaamse klimweg. '+(down?'Afdaling':'Beklimming')+' met eigen profiel en ondergrond.':undefined,
+    catalogueKind:down?'descent':'climb',...(edge.flandersNetwork||edge.id===FLANDERS_EDGE?{region:'Vlaanderen',countryCodes:['BE'],geographicSource:edge.geographicSource??'recorded-gpx'}:{}),start:travelReverse?b:a,
     startLabel:down?'Boveneinde':'Begin klimdeel',finishLabel:down?'Einde afdaling':'Einde klimdeel',
     edges:[(travelReverse?'-':'')+sliceId],mountainSlice:{edgeId:edge.id,from:lo,to:hi}});
   };
@@ -130,7 +133,7 @@ export function worldMountainTrials(graph,existing=[]){
   let hash=2166136261;for(const c of key)hash=Math.imul(hash^c.charCodeAt(0),16777619);
   const links=direction.filter(t=>!edges.get(t.replace(/^-/ ,''))?.climb).map(t=>edges.get(t.replace(/^-/ ,''))?.name).filter(Boolean);
   trials.push({id:'tt-mountain-combo-'+(hash>>>0).toString(36),name:names.join(' → '),category:'mountain',
-   terrainType:'alpine-climb',catalogueKind:'combination',start,startLabel:graph.nodes.find(n=>n.id===start)?.name??start,
+   terrainType:'alpine-climb',catalogueKind:'combination',...((direction.every(t=>{const e=edges.get(t.replace(/^-/ ,''));return e?.flandersNetwork||e?.id===FLANDERS_EDGE||e?.id==='tuesday-flanders-close';}))?{region:'Vlaanderen',countryCodes:['BE'],geographicSource:'designed'}:{}),start,startLabel:graph.nodes.find(n=>n.id===start)?.name??start,
    finishLabel:graph.nodes.find(n=>n.id===finish)?.name??finish,description:links.length?'Via '+links.join(' · '):'',edges:direction});
  }
  for(const route of existing){

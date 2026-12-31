@@ -5,7 +5,7 @@ const speciesSet=new Set(['deer','sheep','ibex','cow','horse','wolf']);
 export function planPlacedWildlife(habitats,sourceAt,env,speciesForSegment){
   const items=[],decisions=[],last=new Map();
   for(const p of [...habitats].sort((a,b)=>a.edge.localeCompare(b.edge)||a.station-b.station)){
-    if(!['forest','alpine','foothills','borderlands','tuscan','countryside'].includes(p.biome)||p.range!=='tall')continue;
+    if(!['forest','alpine','foothills','borderlands','tuscan','countryside','flanders'].includes(p.biome)||p.range!=='tall')continue;
     const seed=stableHash(`${p.edge}:${Math.round(p.station)}:${Math.round(p.x)}`);
     if(seed%19)continue;
     const options=(speciesForSegment?.(p.edge)??[]).filter(s=>speciesSet.has(s));

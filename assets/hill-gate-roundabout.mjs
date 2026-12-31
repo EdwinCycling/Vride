@@ -1,7 +1,7 @@
 // Hill Gate physical roundabout candidate. Input is the rendered WORLD graph,
 // never the source atlas. No global activation: terrain and catalogue owners
 // must pass their separate acceptance gates before the launcher uses this.
-import {createElevationProfileSampler} from './world-route-runtime.js?v=42';
+import {createElevationProfileSampler} from './world-route-runtime.js?v=44';
 export const HILL_ROUNDABOUT_REVISION='hill-gate-roundabout-r1';
 const NODE='hill-gate',CENTER=[792,198],R=20,ENTRY_R=8,WIDTH=7,LEVEL=100,TAU=2*Math.PI;
 const BETA=Math.asin(ENTRY_R/(R+ENTRY_R)),MERGE=Math.sqrt(R*R+2*R*ENTRY_R);

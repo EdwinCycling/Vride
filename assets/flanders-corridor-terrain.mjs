@@ -1,4 +1,4 @@
-import {makeRoadIndex} from './world-roadbed.js?v=9';
+import {makeRoadIndex} from './world-roadbed.js?v=11';
 import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
 import {planFlandersNorthRimTransition,createFlandersNorthRimMesh} from './flanders-north-rim-transition.mjs?v=1';
 import {createFlandersNorthCoarseOwner} from './flanders-north-coarse-owner.mjs?v=1';
@@ -29,7 +29,7 @@ export function buildFlandersCorridorField({coarseHeightAt,coarseGrid,worldSampl
  const heightAt=(x,z)=>{if(x<hole.x0||x>hole.x1||z<hole.z0||z>hole.z1)return null;const fx=(x-hole.x0)/fine,fz=(z-hole.z0)/fine,i=Math.min(grid-1,Math.floor(fx)),j=Math.min(grid-1,Math.floor(fz)),u=fx-i,v=fz-j,k=j*W+i,a=heights[k],b=heights[k+W],c=heights[k+W+1],d=heights[k+1];return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);};
  return {hole,grid,W,step:fine,heights,heightAt,audit:{synthetic:true,sourceId:'tuesday-flanders-route',changed,maxRaise,vertices:heights.length}};
 }
-function makeFlandersMesh(field,THREE,noise){
+export function makeFlandersMesh(field,THREE,noise){
  const {grid,W,step,heights,hole}=field,n=heights.length,positions=new Float32Array(n*3),uv=new Float32Array(n*2),colors=new Float32Array(n*3),mix=new Float32Array(n*2),shade=new Float32Array(n),idx=[];
  for(let j=0;j<W;j++)for(let i=0;i<W;i++){const k=j*W+i,x=hole.x0+i*step,z=hole.z0+j*step,y=heights[k],dx=(heights[j*W+Math.min(i+1,grid)]-heights[j*W+Math.max(i-1,0)])/step/2,dz=(heights[Math.min(j+1,grid)*W+i]-heights[Math.max(j-1,0)*W+i])/step/2,rock=smooth(.6,1.4,Math.hypot(dx,dz)),f=noise.fbm(x/85,z/85,3);positions.set([x,y,z],k*3);uv.set([x/4,z/4],k*2);colors.set([.87+.09*f,.97+.03*f,.70+.05*f],k*3);mix.set([rock,0],k*2);shade[k]=1;if(i<grid&&j<grid)idx.push(k,k+W,k+1,k+W,k+W+1,k+1);}
  const g=new THREE.BufferGeometry();for(const [name,data,size] of [['position',positions,3],['uv',uv,2],['color',colors,3],['aMix',mix,2],['aShade',shade,1]])g.setAttribute(name,new THREE.BufferAttribute(data,size));g.setIndex(idx);g.computeVertexNormals();

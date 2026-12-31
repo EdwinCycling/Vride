@@ -1,7 +1,7 @@
 import {createVillageKit,squareFurnitureLayout} from './landscape-objects/village-kit.mjs';
 import {localPoint,tagPlacement} from './landscape-objects/placement-engine.mjs';
 import { GABLE_PROFILES, leuvenHouseDesign } from './leuven-house-design.js?v=1';
-import { civicArchetype, buildingPalette } from './settlement-architecture-variation.js?v=3';
+import { civicArchetype, buildingPalette } from './settlement-architecture-variation.js?v=4';
 import { createBorderlandsSlateMaterial, decorateBorderlandsRoof } from './borderlands-roof.mjs?v=1';
 import { createBorderlandsWindowMaterial } from './borderlands-window.mjs?v=1';
 
@@ -10,7 +10,16 @@ import { createBorderlandsWindowMaterial } from './borderlands-window.mjs?v=1';
 export const SETTLEMENT_ZONES=Object.freeze([
  ['pienza-route',.10,'italy','hamlet'],['pienza-route',.46,'italy','farm'],['pienza-route',.76,'italy','village'],
  ['pienza-close',.47,'italy','farm'],['tuesday-flanders-route',.30,'lowlands','farm'],
- ['tuesday-flanders-route',.20,'lowlands','kwaremont'],['tuesday-border-route',.38,'borderlands','farm'],
+ ['tuesday-flanders-route',.20,'lowlands','kwaremont'],
+ ['flanders-net-link-0',.48,'lowlands','village'],
+ ['flanders-net-link-1',.50,'lowlands','farm'],
+ ['flanders-net-link-3',.48,'lowlands','village'],
+ ['flanders-net-link-5',.48,'lowlands','farm'],
+ ['flanders-net-cross-west',.55,'lowlands','farm'],
+ ['flanders-net-cross-south',.52,'lowlands','hamlet'],
+ ['flanders-net-farm-a-lane',.70,'lowlands','farm'],
+ ['flanders-net-farm-b-lane',.70,'lowlands','farm'],
+ ['flanders-net-farm-c-lane',.70,'lowlands','farm'],['tuesday-border-route',.38,'borderlands','farm'],
  ['leuven-to-tuesday-flanders',.60,'lowlands','industry'],
  ['coast-west',.53,'lowlands','village'],['coast-west',.37,'lowlands','industry'],['coast-east',.20,'lowlands','industry'],
  ['coast-to-track',.55,'paris','village'],['east-bay-to-pine-trailhead',.30,'paris','hamlet'],

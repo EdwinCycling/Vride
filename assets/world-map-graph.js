@@ -12,6 +12,7 @@ import { pienzaForwardCourse } from './pienza-forward.js?v=3';
 import { WORLD_GPX_ROUTES } from './world-gpx-route-data.js?v=4';
 import { borderlandsConnectorPolyline, simplifyBorderlandsConnectorMap } from './borderlands-pienza-links.js?v=1';
 import { installVentouxWorld } from './ventoux-runtime/world-install.mjs';
+import {addFlandersNetworkGraph} from './flanders-network.mjs';
 
 function pineHollowSwitchbackPoints() {
   const points = [[770, 290], [773, 283], [775, 270]];
@@ -436,6 +437,7 @@ for(const junction of expeditionJunctions){
   else WORLD_MAP_GRAPH.junctions.push(junction);
 }
 addHerriotGraph(WORLD_MAP_GRAPH);
+addFlandersNetworkGraph(WORLD_MAP_GRAPH);
 const ventouxWorld=installVentouxWorld(WORLD_MAP_GRAPH);
 export const VENTOUX_WORLD_CIRCUITS=ventouxWorld.circuits;
 export const VENTOUX_WORLD_TRIALS=ventouxWorld.trials;

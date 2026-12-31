@@ -274,7 +274,7 @@ export function createWorldRouteRuntime({
   }
   function branchesAt(nodeId, previousEdgeId=null, previousReversed=false) {
     const junction = junctions.get(nodeId);
-    if((junction?.expeditionAccess||junction?.scenicDynamicJunction||junction?.hillRoundaboutNode||junction?.pineRoundaboutNode)&&previousEdgeId)return expeditionBranches(nodeId,previousEdgeId,previousReversed);
+    if((junction?.expeditionAccess||junction?.scenicDynamicJunction||junction?.flandersNetworkJunction||junction?.hillRoundaboutNode||junction?.pineRoundaboutNode)&&previousEdgeId)return expeditionBranches(nodeId,previousEdgeId,previousReversed);
     if(useNativeDynamicJunction(nodeId,previousEdgeId)){
       const outVector=edge=>{const points=edge.from===nodeId?edge.points:[...edge.points].reverse(),a=points[0],b=points[Math.min(5,points.length-1)];return [b[0]-a[0],b[1]-a[1]];};
       const incoming=segments.get(previousEdgeId);if(incoming&&incident.get(nodeId).includes(previousEdgeId)){
@@ -293,7 +293,7 @@ export function createWorldRouteRuntime({
 
   function selectBranch(nodeId, cadenceStoppedMs = 0, previousEdgeId=null, previousReversed=false) {
     const branches = branchesAt(nodeId,previousEdgeId,previousReversed);
-    if((junctions.get(nodeId)?.expeditionAccess||junctions.get(nodeId)?.scenicDynamicJunction||junctions.get(nodeId)?.hillRoundaboutNode||junctions.get(nodeId)?.pineRoundaboutNode)&&previousEdgeId&&branches.length){
+    if((junctions.get(nodeId)?.expeditionAccess||junctions.get(nodeId)?.scenicDynamicJunction||junctions.get(nodeId)?.flandersNetworkJunction||junctions.get(nodeId)?.hillRoundaboutNode||junctions.get(nodeId)?.pineRoundaboutNode)&&previousEdgeId&&branches.length){
       const paused=cadenceStoppedMs>=control.pauseDurationMs&&control.pauseDurationMs>0;
       const selected=branches.find(b=>paused?!b.default:b.default)||branches[0];
       return {edgeId:selected.edge,side:selected.side,reverse:selected.reverse,choiceId:selected.choiceId,diverted:paused};
@@ -526,7 +526,7 @@ export function createWorldRouteRuntime({
       const nextPlanIndex = plannedLegs ? leg.planIndex + 1 : null;
       if (finite && nextPlanIndex >= plannedLegs.length) return leg;
       const planIndex=plannedLegs ? (nextPlanIndex % plannedLegs.length) : null;
-      const next = recorded || (plannedLegs ? {edgeId:plannedLegs[planIndex].edgeId,reverse:plannedLegs[planIndex].reverse} : chooseNextEdge(leg.toNodeId, leg.edgeId, preview ? leg.cadenceStoppedMs : 0, (preview||junctions.get(leg.toNodeId)?.expeditionAccess||junctions.get(leg.toNodeId)?.hillRoundaboutNode||junctions.get(leg.toNodeId)?.pineRoundaboutNode) ? (leg.remoteBranchSelection?.choiceId??leg.remoteBranchSelection?.side) : null, leg.reversed));
+      const next = recorded || (plannedLegs ? {edgeId:plannedLegs[planIndex].edgeId,reverse:plannedLegs[planIndex].reverse} : chooseNextEdge(leg.toNodeId, leg.edgeId, preview ? leg.cadenceStoppedMs : 0, (preview||junctions.get(leg.toNodeId)?.expeditionAccess||junctions.get(leg.toNodeId)?.flandersNetworkJunction||junctions.get(leg.toNodeId)?.hillRoundaboutNode||junctions.get(leg.toNodeId)?.pineRoundaboutNode) ? (leg.remoteBranchSelection?.choiceId??leg.remoteBranchSelection?.side) : null, leg.reversed));
       if (!next) throw new Error(`No connected segment leaves node "${leg.toNodeId}"`);
       const cached=previewLegs.get(leg);
       if(cached?.edgeId===next.edgeId && cached.direction===direction && (next.reverse==null||cached.leg.reversed===next.reverse)) leg=cached.leg;

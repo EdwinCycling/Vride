@@ -1,5 +1,5 @@
 import {catalogueKindOf,landscapeAssessment,worldLandscapeFeatures} from './route-landscape-rating.mjs';
-import {ROUTE_COUNTRIES,routeCountries,matchesRouteCountry,worldRouteCountries} from './route-countries.mjs?v=5';
+import {ROUTE_COUNTRIES,routeCountries,matchesRouteCountry,worldRouteCountries} from './route-countries.mjs?v=6';
 import {getFlandersClimbs} from './flanders-climbs.mjs';
 
 export const normalizeSearch = value => String(value??'').toLocaleLowerCase('nl').normalize('NFD').replace(/\p{Diacritic}/gu,'');
@@ -27,6 +27,7 @@ export const isSpecialRoute=r=>specialId.test(r.id??'')||/windkloof|onderwater|u
 const isWorldRound=r=>r.originKey==='world-circuit'&&['circuit','collection'].includes(r.type)&&
  !isCoast(r)&&!isSella(r)&&!isFrance(r);
 export const ROUTE_COLLECTIONS=Object.freeze([
+ {id:'flanders',name:'Vlaanderen / Flanders',matches:r=>r.region==='Vlaanderen'||/^(?:flanders-network-|tuesday-group-ride-flanders|tt-mountain-(?:flanders-net-|tuesday-flanders-route-)|tt-flanders-classic)/.test(r.id??'')},
  {id:'mont-ventoux',name:'Mont Ventoux',matches:r=>/^(?:tt-)?ventoux-/.test(r.id??'')},
  {id:'landscape-loops',name:'Swift landscapes',matches:r=>/^scenic(?:loop|pair)-/.test(r.id??'')},
  {id:'herriot-country',name:'James Herriot Country',matches:r=>/^(?:tt-(?:mountain-)?)?herriot-/.test(r.id??'')},

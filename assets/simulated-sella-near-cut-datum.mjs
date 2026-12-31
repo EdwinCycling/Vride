@@ -1,7 +1,7 @@
 // A source-aligned correction of excess virtual hillside datum at two confirmed
 // open SS243 links only. Never change route, cut XY, or source structural masks.
 import {SELLA_NEAR_CUT_DATUM_SOURCE as source} from './simulated-sella-near-cut-datum-source.mjs?v=1';
-import {makeRoadIndex} from './world-roadbed.js?v=9';
+import {makeRoadIndex} from './world-roadbed.js?v=11';
 import {sellaRoadsideExistingSourceRects} from './simulated-sella-roadside-relief.mjs?v=3';
 import {planSimulatedBridges,planSimulatedAutomaticRoofs} from './simulated-road-structures.mjs?v=17';
 import {fineCutIndex,pointCutDistance} from './simulated-coast-near-dune.mjs?v=1';

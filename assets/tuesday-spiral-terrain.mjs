@@ -1,5 +1,5 @@
 import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
-import {makeRoadIndex} from './world-roadbed.js?v=9';
+import {makeRoadIndex} from './world-roadbed.js?v=11';
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 // A source-aligned local terrain patch: fine cells subdivide actual coarse triangles,
 // with identical height on the boundary. All riding controls/timing stay untouched.

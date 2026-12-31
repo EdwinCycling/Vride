@@ -34,7 +34,14 @@ test('default styles attach to the same edge IDs as the world circuits and loads
  const edges=new Set(WORLD_MAP_GRAPH.segments.map(s=>s.id));
  const circuitEdges=new Set(WORLD_CIRCUITS.flatMap(r=>r.edges.map(e=>e.replace(/^-/,'').split('@')[0])));
  assert.deepEqual(new Set(SETTLEMENT_ZONES.map(z=>z[2])),new Set(['lowlands','italy','paris','borderlands']));
- for(const [id] of SETTLEMENT_ZONES){assert.ok(edges.has(id),id);assert.ok(circuitEdges.has(id),id);}
+ const circuitNodes=new Set(WORLD_MAP_GRAPH.segments.filter(s=>circuitEdges.has(s.id)).flatMap(s=>[s.from,s.to]));
+ for(const [id] of SETTLEMENT_ZONES){
+  assert.ok(edges.has(id),id);
+  const segment=WORLD_MAP_GRAPH.segments.find(s=>s.id===id);
+  // Private farm lanes are reachable from the network without forcing a U-turn in a race circuit.
+  assert.ok(circuitEdges.has(id)||(segment.flandersNetwork&&id.endsWith('-lane')&&
+   (circuitNodes.has(segment.from)||circuitNodes.has(segment.to))),id);
+ }
  for(const file of ['paris.luik','paris.mansarde','paris.etalage','como.sole','como.rosa','como.corte','como.campanile','schoorsteen-Lite','zaagtand-Lite']){
   const data=readFileSync(new URL('../assets/settlement-kit/'+file+'.glb',import.meta.url));
   assert.equal(data.subarray(0,4).toString(),'glTF');

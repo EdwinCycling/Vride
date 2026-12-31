@@ -1,4 +1,4 @@
-import {makeRoadIndex} from './world-roadbed.js?v=9';
+import {makeRoadIndex} from './world-roadbed.js?v=11';
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 const wav=(x,z)=>Math.sin(x*.022+z*.029)*.64+Math.sin(x*.052-z*.036)*.36;
 

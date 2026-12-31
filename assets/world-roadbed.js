@@ -3,7 +3,7 @@ import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
 // This module deals in physical world metres, never trainer/recorded elevation.
 import {terrainHeightAt} from './world-mountain-terrain.js?v=9';
 import {flandersRoadWidth,FLANDERS_EDGE} from './flanders-climbs.mjs';
-const roadWidth=(seg,m)=>seg.id===FLANDERS_EDGE||seg.sourceEdgeId===FLANDERS_EDGE
+const roadWidth=(seg,m)=>seg.id===FLANDERS_EDGE||seg.sourceEdgeId===FLANDERS_EDGE||!!seg.flandersRoad
   ?flandersRoadWidth(seg,m,seg.roadWidthMeters??7):seg.roadWidthMeters;
 const clamp01=t=>Math.max(0,Math.min(1,t));
 export const roadHalfWidthForKind=kind=>kind==='track'?4.5:kind==='trail'?1.15:kind==='sand'?3.1:3.5;
