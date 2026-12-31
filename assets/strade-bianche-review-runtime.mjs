@@ -25,6 +25,7 @@ export function createStradeReviewRuntime(review,surfaceIntervals){
 
   if(!Array.isArray(surfaceIntervals)||!surfaceIntervals.length||surfaceIntervals.some((s,i)=>
     !s||!SURFACES.has(s.kind)||![s.from,s.to].every(Number.isFinite)||s.to<=s.from||
+    (s.widthM!==undefined&&(!Number.isFinite(s.widthM)||s.widthM<2.5||s.widthM>12))||
     Math.abs(s.from-(i?surfaceIntervals[i-1].to:0))>1e-6)||
     Math.abs(surfaceIntervals.at(-1).to-lengthM)>1e-6)
     throw Error('Aansluitende gecontroleerde wegdeksecties vereist');
@@ -58,6 +59,7 @@ export function createStradeReviewRuntime(review,surfaceIntervals){
     return {id:`${STRADE_2021.id}:surface:${i}`,name:STRADE_2021.name,kind:'gpx-route',
       from:nodeIds[i],to:nodeIds[i+1],lengthMeters:s.to-s.from,mapPoints,elevationProfile,
       roadFinish:finishes[s.kind],surfaceKind:s.kind,nativePoseAt:d=>poseAt(s.from+d),
+      ...(s.widthM!==undefined?{roadWidthMeters:s.widthM}:{}),
       nativeGradeAt:d=>gradeAt(s.from+d),canonicalElevationAt:d=>heightAt(s.from+d),
       nativeRouteSection:true,allowedDirections:{forward:true,reverse:false}};
   });

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Strade Bianche 2021 · lokale controle</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#25251e;color:#f8f2e7;font:15px system-ui}
+canvas{display:block;width:100%;height:100%}#view{position:absolute;inset:0}
+aside{position:absolute;left:16px;top:16px;width:min(380px,calc(100% - 32px));padding:16px;background:#28251eeb;border:1px solid #78694f;border-radius:12px;box-shadow:0 6px 24px #0005}
+h1{font-size:21px;margin:0 0 4px;color:#ffe1a3}p{margin:8px 0;line-height:1.4}small{color:#d8cab1}
+button,select,input{font:inherit}button,select,input[type=number]{border:1px solid #887962;border-radius:6px;padding:7px;background:#3c352b;color:#fff4de}
+button{cursor:pointer}button:disabled,select:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:6px;align-items:center;margin-top:9px;flex-wrap:wrap}
+label{display:flex;align-items:center;gap:6px}input[type=range]{width:100%;accent-color:#e7ad55}
+#status{color:#f3d9a1;white-space:pre-line;font-size:13px}#error{color:#ffb1a3;white-space:pre-line}
+[hidden]{display:none!important}.badge{display:inline-block;background:#8b4e23;padding:3px 7px;border-radius:4px;font-size:11px;letter-spacing:.08em}
+</style>
+<script type="importmap">{"imports":{"three":"../assets/vendor/three/0.160.0/build/three.module.js","three/addons/":"../assets/vendor/three/0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="view"></div>
+<aside>
+<span class="badge">HOLD · LOKAAL</span>
+<h1>Strade Bianche 2021</h1>
+<small>Laatste 100 km naar Siena · controleweergave</small>
+<p>Open de lokale map met de route, LiDAR-tegels en wegdeksecties. Bestanden blijven op je computer.</p>
+<div class="row"><button id="open">Kies bronmap</button><input id="files" type="file" webkitdirectory multiple hidden></div>
+<section id="controls" hidden>
+  <div class="row"><button id="play">▶ Afspelen</button><button id="start">Start</button><button id="finish">Finish</button></div>
+  <div class="row"><label for="km">Afstand in km</label><input id="km" type="number" min="0" max="105" step=".1" value="0" style="width:90px"><button id="jump">Ga</button></div>
+  <input id="progress" type="range" min="0" max="100000" step="1" value="0" aria-label="Afstand langs de route">
+  <div class="row"><select id="sector" aria-label="Ga naar sector"><option value="">Ga naar sector</option></select></div>
+  <div class="row"><label><input id="rain" type="checkbox"> Regen</label><label>Snelheid <select id="speed"><option value="5">18 km/u</option><option value="8" selected>29 km/u</option><option value="15">54 km/u</option><option value="40">144 km/u</option></select></label></div>
+</section>
+<p id="status" role="status">Nog geen bronmap geopend.</p>
+<p id="error" role="alert"></p>
+<small>Broncontrole en visuele proef. Plaatsing van huizen, Siena en honden vraagt nog afzonderlijke controle.</small>
+</aside>
+<script type="module" src="./strade-bianche-review-ui.mjs"></script>
+</body>
+</html>

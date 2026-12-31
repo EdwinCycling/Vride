@@ -110,13 +110,14 @@ export function withStradeLidarProfile(cropped,heights,manifest){
 // Four optional supporter panels, interleaved with long quiet stretches. They
 // reuse the race kit's barrier and crowd. No site is accepted without the
 // shared terrain, road, obstacle and reservation checks.
-export function planStrade2021Supporters({routeId,length,frameAt,env}={}){
+export function planStrade2021Supporters({routeId,length,frameAt,env,existingIds=new Set()}={}){
   const items=[],decisions=[];
   if(routeId!==STRADE_2021.id||!Number.isFinite(length)||length<95000||length>105000||typeof frameAt!=='function'||!env?.index)
     return {items,decisions};
   const locations=[{km:112.1,text:'FORZA MATHIEU'}, {km:131.5,text:'VAN DER POEL'},
     {km:165.1,text:'FORZA MATHIEU'}, {km:171.6,text:'M. VAN DER POEL'}];
   for(const [n,location] of locations.entries()){
+    if(existingIds.has(routeId+':support:'+n))continue;
     // Official chainage is a search centre, never a surveyed placement.
     const centre=length*(1-(184-location.km)/100);let accepted=false;
     for(const delta of [0,12,-12,30,-30]){

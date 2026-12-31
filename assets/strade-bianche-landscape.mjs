@@ -1,5 +1,5 @@
 import {projectSiena,STRADE_2021} from './strade-bianche-2021.mjs';
-import {measurePlacement,stableHash} from './landscape-objects/placement-engine.mjs';
+import {localPoint,measurePlacement,stableHash} from './landscape-objects/placement-engine.mjs';
 
 // GeoJSON is supplied by the caller with its actual source and attribution.
 // The polygons are authoritative for land use. Surface peaks remain estimates.
@@ -66,7 +66,39 @@ export function createStradeLandCover(collection,source){
     }
     return best?{id:best.id,kind:best.kind}:null;
   }
-  return {at,source:{...source},colorAt(x,z){
+  // Test the whole rotated footprint, including holes smaller than a sample
+  // interval. A boundary crossing the rectangle conservatively rejects it.
+  function containsBox(id,kind,b){
+    if(![b?.x,b?.z,b?.yaw,b?.width,b?.depth].every(Number.isFinite)||b.width<=0||b.depth<=0)return false;
+    const corners=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([u,v])=>localPoint(b,u*b.width,v*b.depth));
+    const x0=Math.floor(Math.min(...corners.map(p=>p.x))/cell),x1=Math.floor(Math.max(...corners.map(p=>p.x))/cell);
+    const z0=Math.floor(Math.min(...corners.map(p=>p.z))/cell),z1=Math.floor(Math.max(...corners.map(p=>p.z))/cell);
+    if((x1-x0+1)*(z1-z0+1)>1000)return false;
+    const candidates=new Set();
+    for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(const p of cells.get(x+','+z)??[])candidates.add(p);
+    const c=Math.cos(b.yaw),s=Math.sin(b.yaw);
+    const local=([x,z])=>[c*(x-b.x)-s*(z-b.z),s*(x-b.x)+c*(z-b.z)];
+    function crosses(a,d){
+      let lo=0,hi=1;
+      for(let k=0;k<2;k++){
+        const half=(k?b.depth:b.width)/2,delta=d[k]-a[k];
+        if(Math.abs(delta)<1e-9){if(Math.abs(a[k])>half)return false;continue;}
+        const v=(-half-a[k])/delta,w=(half-a[k])/delta;
+        lo=Math.max(lo,Math.min(v,w));hi=Math.min(hi,Math.max(v,w));if(lo>hi)return false;
+      }
+      return true;
+    }
+    const boundary=p=>p.rings.some(r=>r.some((v,i)=>crosses(local(v),local(r[(i+1)%r.length]))));
+    const fits=[...candidates].some(p=>p.id===id&&p.kind===kind&&
+      corners.every(q=>insidePolygon(q.x,q.z,p.rings))&&!boundary(p));
+    if(!fits)return false;
+    for(const p of candidates){
+      if(p.id===id||priority[p.kind]<priority[kind])continue;
+      if(boundary(p)||corners.some(q=>insidePolygon(q.x,q.z,p.rings)))return false;
+    }
+    return true;
+  }
+  return {at,containsBox,source:{...source},colorAt(x,z){
     const p=at(x,z);if(!p)throw Error('Landgebruik ontbreekt op terreinpunt');
     return colors[p.kind];
   }};

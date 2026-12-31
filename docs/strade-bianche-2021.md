@@ -2,17 +2,20 @@
 
 ## Status
 
-**HOLD — nog geen rijbare route.** De kandidaat bevat broncontrole, een LiDAR-import,
+**HOLD · nog geen openbare rijroute.** De kandidaat bevat broncontrole, een LiDAR-import,
 een bewerkbare Siena-studie en gedeelde koersobjecten. Een geverifieerde GPX van de
 mannenwedstrijd van 2021 of een gecontroleerde gemapte bronlijn en de benodigde
 rasterbestanden ontbreken. De kandidaat
 is nog niet aangesloten op de openbare wereldgraaf, routekiezer en terreinweergave.
 Een afgeschermde proef gebruikt de bestaande Vride-rijlogica voor het profiel en
 de gecontroleerde wegdeksecties. De proef bouwt een lokale graaf in meters en
-blijft HOLD. De Siena-steen gebruikt voorlopig de bestaande setts-weergave en
-vraagt een eigen materiaalcontrole.
-De scènes, stof en honden hebben nog geen koppeling aan de echte rijcamera en
-weerstatus. Er is geen visuele kwaliteitsbeoordeling of publicatie uitgevoerd.
+blijft HOLD. De Siena-steen gebruikt in de controleweergave de gedeelde
+`sienaSetts`-geometrie boven op het wegdek. Controleer het materiaal op de echte lijn.
+De lokale controleweergave koppelt de wegmesh, het terrein, bos, naamtekens,
+stof, weer en gecontroleerde hondenpassages. Voor de openbare rijcamera,
+trainer en routekiezer bestaat nog geen koppeling. De browsertest gebruikte
+uitsluitend synthetische testgegevens. Een visuele beoordeling van het echte
+traject en publicatie zijn nog niet uitgevoerd.
 
 De editie van 6 maart 2021 werd gewonnen door Mathieu van der Poel. Het
 [wedstrijdboek](https://www.strade-bianche.it/wp-content/uploads/2021/03/SB_2021_sito.pdf)
@@ -61,7 +64,7 @@ bliksemafleider volgens de [gemeente Siena](https://www.comune.siena.it/luogo/to
 De straat- en pleinindeling zijn nog geïnterpreteerd. Koppel de gebouwen aan
 geverifieerde voetafdrukken en hoogtes voordat ze in de stad worden geplaatst.
 Zie de [UNESCO-beschrijving van Siena](https://whc.unesco.org/en/list/717/).
-Een lokale modelstudie is te openen via `tools/strade-siena-preview.html`
+Een lokale modelstudie is te openen via `tools/strade-astra.html`
 met een lokale HTTP-server vanuit de repository.
 
 ## LiDAR en overige bronnen
@@ -73,6 +76,10 @@ Gebruik een DTM voor maaiveld en een DSM voor de bovenkant van het oppervlak.
 De huidige studie heeft nog geen van beide rasters voor het volledige traject
 verworven of gecontroleerd. Een landelijke rivierdataset dekt de heuvels niet
 automatisch. Leg ook ontbrekende dekking vast.
+
+De [Toscaanse LiDAR-aankondiging](https://geoblog.regione.toscana.it/home/-/asset_publisher/J7hIGaWflbtd/content/scaricabili-i-rilievi-lidar-del-ministero-dell-ambiente-) noemt oudere ministeriële DTM- en DSM-tegels onder CC BY-SA 3.0 Italië. Controleer of ze het traject daadwerkelijk dekken. De [morfologiecatalogus](https://www502.regione.toscana.it/geoscopio/servizi/wms/MORFOLOGIA.htm) vermeldt voor het DTM van 1 m uit 2019–2021 CC BY-NC-SA en beschrijft het DSM van 2021 als afgeleid van luchtfoto's. Beoordeel de voorwaarden per laag voordat gegevens in een openbare of commerciële build komen. Een WMS-weergave is geen bewijs van downloadrecht of volledige dekking.
+
+De organisator bevestigt [de finish van 2021](https://www.strade-bianche.it/archivio-men-2021/). Een [184,2 km lange Ride with GPS-opname](https://ridewithgps.com/trips/63409161) kan als zoekspoor dienen. Herkomst, wedstrijdlijn en gebruiksrechten zijn nog niet geverifieerd. De [Strade di Siena-route](https://www.stradedisiena.it/en/the-route-of-strade-bianche/itinerary/) is een recreatieve variant en geldt niet als bewijs voor de mannenwedstrijd van 2021.
 
 LiDAR meet hoogte en vorm. Gebruik voor wegen, wegdeksoorten, gebouwcontouren,
 landgebruik en water aanvullende bronnen met passende rechten, bijvoorbeeld
@@ -164,6 +171,49 @@ gebouwen en water uit bij het plannen van bos. Een kroonpiek kan ook onjuiste
 objecten bevatten. De soort blijft een interpretatie. De gedeelde habitatlaag
 en boom-LOD zorgen voor de weergave en het opruimen van geladen tegels.
 Een onbekend landgebruikspunt levert geen verzonnen terreinmateriaal op.
+
+## Lokale controleweergave
+
+Start vanuit de repository:
+
+```powershell
+python tools/serve-strade-review.py
+```
+
+Open het getoonde localhost-adres en kies de lokale bronmap. De server biedt
+alleen de controlepagina en repository-assets aan. De gekozen bestanden blijven
+in de browser en worden niet geüpload. De map bevat precies één `last100.json`,
+één Strade-tegelmap met `manifest.json`, `profile.json` en de bijbehorende
+`.f32`-tegels, plus `surface-intervals.json`. Dat laatste bestand is een lijst
+van aansluitende intervallen met `from`, `to` en `kind`. Voeg waar gemeten
+`widthM` toe. Zonder breedte gebruikt de proef 7 m en toont ze een waarschuwing.
+
+Optioneel voegen `land.geojson` en `land-source.json` gemapt landgebruik toe.
+Zonder deze bestanden blijven onbekende gebieden neutraal en worden geen
+naamtekens, bosbomen of honden gepland. Kies afspelen, een afstand of een
+sector. Sectorsprongen zijn wegboekschattingen. De regenschakelaar onderdrukt
+stof direct, terwijl resterend vocht langzaam afneemt.
+
+Optioneel leest de weergave `model-sites.json` met lokaal geselecteerde GLB's.
+De afspraken voor Astra staan in [de modelopdrachten](strade-bianche-2021-astra.md).
+Een modelplaats wordt alleen geladen na controle van het terrein, de contour,
+de weg en bestaande reserveringen. Afwijzingen en modelfouten verschijnen in
+de status. Een geaccepteerde plaats bewijst geen historische juistheid van het
+model of de gehele route. De gebruiker beoordeelt dat op beeld.
+
+Voor boomgaarden en wijngaarden kan de bronmap ook planting-parcels.json
+bevatten. De gedeelde Strade-kit plant de gecontroleerde vakken uit met vaste
+zaden en gebundelde nabije en verre modellen. Zonder gemapt landgebruik
+worden deze vakken niet geplant.
+
+De native Siena-bestrating volgt bij `cobbles` de gedeelde wegmesh. De lokale
+weergave gebruikt hiervoor `sienaSetts` zodra de gedeelde Strade-kit aanwezig is.
+Een ontbrekende kit wordt in de status vermeld wanneer er bestrating zichtbaar is.
+Voor Piazza del Campo kan een gecontroleerd modelplaats-item `spec.kind: "campo"`
+gebruiken. Voeg gemeten `parts` toe en zet `verified` en `date` in `modelSource`.
+Elk deel heeft `x`, `z`, `widthM`, `depthM` en eventueel een lokale `yaw` in radialen.
+De plaatsing controleert de delen op terrein en wegafstand. De schaalstudie blijft
+een interpretatie totdat gevels en plein op de bronlijn zijn nagelopen.
 
 ## Vrijgave
 
