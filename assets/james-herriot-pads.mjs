@@ -1,10 +1,10 @@
 import {DARROWBY_PILOT,DARROWBY_FRONTAGE} from './james-herriot-darrowby-plan.mjs';
 import {HERRIOT_SECONDARY_PILOT,ASKRIGG_FRONTAGE,REETH_FRONTAGE} from './james-herriot-secondary-plan.mjs';
-import {DARROWBY_CROSSROADS_SURFACE,DARROWBY_CROSSROADS_SITES} from './james-herriot-darrowby-crossroads-plan.mjs';
+import {DARROWBY_CROSSROADS_SURFACE,DARROWBY_CROSSROADS_PADS,DARROWBY_YARDS} from './james-herriot-darrowby-crossroads-plan.mjs';
 // Authored earthworks for the historical sites. Heights and orientations are
 // fixed in world metres so the terrain and placement planner share the same lots.
 export const HERRIOT_PADS=Object.freeze([
- DARROWBY_CROSSROADS_SURFACE,...DARROWBY_CROSSROADS_SITES,
+ DARROWBY_CROSSROADS_SURFACE,...DARROWBY_CROSSROADS_PADS,...DARROWBY_YARDS,
  ...DARROWBY_PILOT.filter(p=>p.role!=='wall').sort((a,b)=>(a.role==='building'?2:a.role==='paving'?1:0)-(b.role==='building'?2:b.role==='paving'?1:0)),
  {anchor:'drovers',x:-15123.7256,z:-13175.7464,y:227.144127,yaw:.325255, width:17,depth:17,feather:5,group:'darrowby'},
  {anchor:'darrowby-square',x:-15270.900462,z:-13132.509988,y:235.361231,yaw:.227708,width:34,depth:23,feather:5,group:'darrowby'},

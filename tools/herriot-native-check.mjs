@@ -6,6 +6,9 @@ import os from 'node:os';
 import {spawn} from 'node:child_process';
 import {HERRIOT_CIRCUITS} from '../assets/james-herriot-itineraries.mjs';
 import {HERRIOT_PADS} from '../assets/james-herriot-pads.mjs';
+import {DARROWBY_CROSSROADS_SITES,DARROWBY_CROSSROADS_WALLS} from '../assets/james-herriot-darrowby-crossroads-plan.mjs';
+const crossroads=process.env.HERRIOT_CROSSROADS==='1';
+if(crossroads&&(process.env.HERRIOT_PILOT==='1'||process.env.HERRIOT_CONTINUOUS==='1'))throw Error('Choose a single QA mode');
 const pilot=process.env.HERRIOT_PILOT==='1',detail=Number(process.env.HERRIOT_DETAIL??60);
 if(!Number.isFinite(detail)||detail<0||detail>100)throw Error('Invalid HERRIOT_DETAIL');
 
@@ -227,7 +230,7 @@ try{
  for(const direction of directions){
   const route='herriot-'+family+(direction==='reverse'?'-reverse':'');
   console.log('Loading',direction);
-  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1&qaPlacement=1'+(process.env.HERRIOT_CONTINUOUS==='1'?'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'')});
+  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1&qaPlacement=1'+(crossroads?'&testSpeedKmh=18&testPowerWatts=165&testCadence=80':process.env.HERRIOT_CONTINUOUS==='1'?'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'')});
   await until('typeof window.beginIcsActivity === "function" && (!!window.icsaActivity || (!!document.getElementById("pedalStartPrompt") && !document.getElementById("pedalStartPrompt").hidden && !document.getElementById("pedalStartNow").disabled))');
   if(!await evaluate('!!window.icsaActivity'))await evaluate('document.getElementById("pedalStartNow").click();true');
   await until('!!window.icsaActivity');
@@ -262,7 +265,17 @@ try{
    if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'continuous-report.json'),JSON.stringify(summaries,null,2));continue;
   }
   const common=['drovers','darrowby-square','skeldale','darrowby-seven','darrowby-eight','swale-farm','wensley-farm','swaledale-beck','wensley-beck','wall-620','swale-flock'];
-  const required=pilot?['drovers','darrowby-square','skeldale','darrowby-seven','darrowby-eight']:family==='grand-tour'?[...common,'tan-inn']:common;
+  // The access road isn't a Grand Tour leg. Check every planned location
+  // separately from the visible objects on the three ridden arms.
+  if(crossroads){
+   const expected=[...DARROWBY_CROSSROADS_SITES.map(p=>p.anchor),
+     ...DARROWBY_CROSSROADS_WALLS.map(row=>'darrowby-crossroads-'+row[4])];
+   const accepted=new Set(audit.decisions.filter(d=>d.ok&&d.key?.includes('darrowby-crossroads-')).map(d=>JSON.parse(d.key)[1]));
+   const missing=expected.filter(key=>!accepted.has(key));
+   if(missing.length)throw Error('Missing Darrowby placements '+JSON.stringify(missing));
+   console.log('Darrowby placements',accepted.size);
+  }
+  const required=crossroads?['darrowby-crossroads-baker','darrowby-crossroads-market-north','darrowby-crossroads-dales-east','darrowby-crossroads-askrigg-west']:pilot?['drovers','darrowby-square','skeldale','darrowby-seven','darrowby-eight']:family==='grand-tour'?[...common,'tan-inn']:common;
   const chosen=[...new Map(routeSites.sites.filter(s=>required.includes(s.anchor)).reverse().map(s=>[s.anchor,s])).values()]
     .sort((a,b)=>a.distance-b.distance);
   if(audit.error||chosen.length!==required.length)throw Error('Missing native sites '+JSON.stringify({error:audit.error,found:chosen.map(s=>s.anchor),decisions:audit.decisions?.filter(d=>!d.ok).slice(0,15)}));
@@ -290,6 +303,11 @@ try{
   for(const site of all){
     if(filter&&!filter.includes(site.anchor))continue;
     const requiredSite=required.includes(site.anchor)||extraRequired.includes(site.anchor);
+    if(crossroads){
+      if(requiredSite)for(const d of [40,26,12])if(site.distance>d+5)
+        tasks.push({site,offset:-d,required:false,photo:true,label:String(d)});
+      continue;
+    }
     const along=d=>Math.sqrt(Math.max(0,d*d-site.lateral*site.lateral));
     const photo=requiredSite&&(pilot||['drovers','darrowby-square','skeldale','swale-farm','tan-inn','swaledale-beck'].includes(site.anchor));
     if(process.env.HERRIOT_PHOTOS_ONLY){
@@ -305,7 +323,7 @@ try{
   for(const task of tasks){
     const {site,offset}=task,target=site.distance+offset;if(target<0){if(task.required)failures.push('before start '+site.anchor+' '+task.expected);continue;}
     if(!await evaluate('window.__qaHerriotSeek('+target+')')){failures.push('seek '+site.anchor);continue;}
-    const deadline=Date.now()+(task.required?25000:8000);let object=null;
+    const deadline=Date.now()+(crossroads?4500:task.required?25000:8000);let object=null;
     do{
       if(errors.length)throw Error('Ride exceptions: '+JSON.stringify(errors.slice(-5)));
       object=await evaluate('window.__qaHerriotObject('+JSON.stringify(site.id)+')');
@@ -316,7 +334,7 @@ try{
       if(task.required)failures.push(site.anchor+' '+(task.expected??offset)+' '+JSON.stringify({site,object}));continue;
     }
     const contact=site.asset.includes('.bridge')?object.banks.length===2&&object.banks.every(g=>Math.abs(g)<=2.5):Math.abs(object.groundGap)<=.5;
-    if(!contact&&task.required)failures.push(site.anchor+' ground contact '+JSON.stringify(object));
+    if(!contact&&(task.required||crossroads))failures.push(site.anchor+' ground contact '+JSON.stringify(object));
     summary.sites.push({anchor:site.anchor,asset:site.asset,id:site.id,travelReverse:site.travelReverse,offset,required:task.required,contact,...object,...(pilot&&task.photo?{frameAudit:await evaluate('window.__qaHerriotFrameAudit()')}: {})});
     if(process.env.HERRIOT_EVIDENCE&&task.photo){
       // Capture the rendered WebGL frame before the drawing buffer is cleared.
@@ -326,6 +344,12 @@ try{
     }
     if(task.required&&task.expected)console.log(direction,site.anchor,task.expected,'contact',contact);
     if(pilot&&process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'pilot-'+direction+'-partial.json'),JSON.stringify(summary,null,2));
+  }
+  if(crossroads){
+    const visible=new Set(summary.sites.filter(s=>s.contact&&s.detail===(detail>=55?'near':'far')).map(s=>s.anchor));
+    if(visible.size<2)failures.push('Fewer than two visible Darrowby locations with correct detail and contact');
+    summary.crossroadsOnly=true;
+    console.log('Darrowby visible',Array.from(visible));
   }
   if(failures.length){summary.failures=failures;if(pilot&&process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'pilot-'+direction+'-partial.json'),JSON.stringify(summary,null,2));if(!pilot)throw Error('Native verification failures '+JSON.stringify(failures));console.log('Pilot diagnostic failures',JSON.stringify(failures));}
   const finish=await evaluate('window.__qaHerriotSeek('+ (routeSites.length+0.01) +')');
