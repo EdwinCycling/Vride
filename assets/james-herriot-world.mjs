@@ -34,7 +34,9 @@ const specs=[
  ['askrigg-road','Askrigg – Darrowby','askrigg','darrowby',[[-13620,-14700],[-13680,-14400],[-13450,-14150],[-13380,-13850],[-13420,-13550]]],
  ['tan-hill-road','Tan Hill road','muker','tan-hill',[[-15620,-14150],[-15800,-14300],[-15720,-14500],[-15820,-14700]]],
  ['moor-return','Moorland road','tan-hill','reeth',[[-15900,-15200],[-16000,-14900],[-15950,-14400],[-15900,-13950],[-15700,-13550],[-15350,-13200],[-15000,-13100]]],
- ['fleet-moss-road','Fleet Moss road','hawes','fleet-moss',[[-14300,-15850],[-14100,-15950],[-13900,-15900]]],
+ // The longer northern contour follows the actual relief; both summit and
+ // valley junctions retain their original world positions and elevations.
+ ['fleet-moss-road','Fleet Moss road','hawes','fleet-moss',[[-14424,-15816],[-13946,-16079],[-13896,-15826],[-13842,-15449],[-13807,-15395],[-13778,-15373],[-13635,-15462],[-13637,-15510],[-13725,-15712],[-13657,-15823]]],
  ['upper-dale','Upper dale road','fleet-moss','buckden',[[-13350,-16000],[-13050,-15850],[-12800,-15500],[-12750,-15150],[-12520,-14800]]],
  // The longer east/north contour approach keeps both existing junctions and
  // replaces the sustained 18% ramp with a physically graded rideable climb.
@@ -121,7 +123,7 @@ function makeEdge(id,name,from,to,via,{access=false}={}){
   profile.push([stations[i],i===0?from.elevationMeters:i===curve.length-1?to.elevationMeters:heightAt(curve[i],t)]);
  }
  const design=roadDesign[id];
- const elevationProfile=id==='buttertubs-north'?fitContourGrade(curve,stations,.098):fitGrade(profile,id==='park-rash-road'?.09:.15);
+ const elevationProfile=id==='buttertubs-north'?fitContourGrade(curve,stations,.098):id==='fleet-moss-road'?fitContourGrade(curve,stations,.093):fitGrade(profile,id==='park-rash-road'?.09:.15);
  const junction=shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
  return {id:'herriot-'+id,name,kind:'gpx-route',from:from.id,to:to.id,lengthMeters:junction?.lengthMeters??lengthMeters,
   ...(design?{roadWidthMeters:design[0],roadFinish:design[1],
