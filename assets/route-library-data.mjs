@@ -29,6 +29,7 @@ export const ROUTE_COLLECTIONS=Object.freeze([
  {id:'mont-ventoux',name:'Mont Ventoux',matches:r=>/^(?:tt-)?ventoux-/.test(r.id??'')},
  {id:'landscape-loops',name:'Swift landscapes',matches:r=>/^scenic(?:loop|pair)-/.test(r.id??'')},
  {id:'herriot-country',name:'James Herriot Country',matches:r=>/^(?:tt-(?:mountain-)?)?herriot-/.test(r.id??'')},
+ {id:'herriot-short',name:'James Herriot · korte rondes',matches:r=>/^herriot-short-/.test(r.id??'')},
  {id:'dutch-coast',name:'Nederlandse kuststrook',matches:isCoast},
  {id:'sellaronda',name:'Sellaronda',matches:isSella},
  {id:'marmotte',name:'La Marmotte',matches:isMarmotte},

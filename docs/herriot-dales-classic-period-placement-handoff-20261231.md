@@ -1,62 +1,78 @@
-# Dales Classic · overdracht historische tijdritplaatsing
+# Dales Classic historische tijdrit
 
 ## Status
 
-Zelfstandige CPU-planner voor `tt-herriot-dales-classic`. De planner is nog nergens geactiveerd. Geen wijzigingen aan graaf, terrein, `ride.html`, loader, versie, service worker, Strava of analyse. Er is geen GPU- of Chrome-test uitgevoerd.
+Zelfstandige plaatsingsmodule op main `d5d2d119` (.07). De gecompileerde
+tijdrit `tt-herriot-dales-classic` loopt van Buttertubs naar Reeth en meet
+**22.702,310944 m**. De recordsleutel is
+`tt-herriot-dales-classic@herriot-dales-classic-r1-e85b5afeaf702d32`.
+Start, finish, afstand en sleutel komen uit de compilatie. Er is geen
+verplaatsing van timinglijnen of wijziging aan de fysieke graaf.
 
-De basis is GitHub `main` op `5339dfe41da955bfa493ee59e335ee6b73a2fac9` (.05). De zes nieuwe kitbestanden zijn afkomstig van `46596c059d2f287f19d7dda4c7c57d3a40f0028e`. Het periodemanifest is opnieuw uit de centrale geometrie gegenereerd. De bewoners op .05 hebben andere meshes dan bij het maken van de kit. De bijbehorende kostentabel is bijgewerkt. De kitcode en de centrale bewoners zijn ongewijzigd.
+De CPU-bronproef vindt op detail 0 met `sceneQuality=.45` drie korte
+touwstukken en twee historische toeschouwers bij de start, op 54, 62 en
+70 m in de aanloop. De toeschouwers staan op 54 en 62 m achter het touw.
+Op detail 35, 60 en 100 worden in de geteste rasters geen objecten
+goedgekeurd. Op geen van de vier profielen is een tijdwaarnemer of bord
+op de echte timinglijn veilig bevonden. Er is geen clubnotice zonder
+bevestigde private locatie en passend clubgebruik. Deze resultaten zijn
+geen toestemming voor publieke activering.
 
-De gecompileerde tijdrit op deze basis is **21.291,340579327014 m**. De sleutel is `tt-herriot-dales-classic@herriot-dales-classic-r1-da745fb0a6fccb4c`. Start is `herriot-buttertubs` en finish is `herriot-reeth`. Lengte, finishstation en sleutel worden bij iedere nieuwe compilatie opnieuw afgeleid. Er staat geen vaste tijdritafstand in de planner.
+## Bronproef
 
-## Plaatsingsbeleid
+De proef gebruikt de gecompileerde fysieke wegen, de oorspronkelijke
+Herriot-relief- en padhoogten, de lokale wegbedpassing, beekbescherming
+en de triangulatie van de fijne Herriot-terreinpatches. Het raster volgt
+de betreffende grafische instellingen. De bronproef vergelijkt de fijne
+hoogten ook rechtstreeks met `buildHerriotWaterTerrain` op drie echte
+locaties. Voor aparte microverfijningen weigert de proef te meten.
+De rest van de wereld is niet gereconstrueerd. De volledige native
+scèneprobes van alle eigenaren zijn nog nodig voor vrijgave.
 
-- Een afzonderlijk start- en finishbord bij de werkelijke timinglijn, een tijdwaarnemer uit de centrale bewoners en korte touwstukken langs de berm. Maximaal drie toeschouwers per lijn staan achter goedgekeurd touw. Bewoners bewegen ter plaatse met de gedeelde kleding en vaste zaden.
-- Een clubnotice vereist een aantoonbaar particulier terrein. Zonder verificatie verschijnt geen notice. De tijdwaarnemer is een stilstaande bewoner bij de lijn, zonder afzonderlijk stopwatchmodel.
-- Geen moderne raceobjecten, kilometersponsors, mijlborden, vlaggenlijn of finishoverspanning. Voor een eventuele expliciet fictieve gesloten clubwedstrijd is een afzonderlijke span-eigenaar nodig. Deze planner ondersteunt die wedstrijd niet.
-- Alle kandidaten worden op de fysieke berm, andere wegen en kruispunten gemeten. Bij onzekere bodem, water, zicht, deuren, toegang, reserveringen of te steile grond wordt de kandidaat overgeslagen. De timinglijn verschuift nooit om plaats te maken.
+De bronproef houdt de bestaande Herriot-reserveringen en toegangen vrij.
+De genoemde eigenaar is de fysieke broneigenaar in de scène, geen
+bevestiging van privaat gebruik. De open oppervlaktes van Darrowby en de
+omgeving van de Reeth-veldmuur zijn afzonderlijk gemeten. De Reeth-
+referenties liggen circa 302–315 m vóór de finish. De bruikbare
+Darrowby-binnenplaats ligt circa 1.594 m vóór de finish. Ze zijn geen
+alternatieve timinglijnen. Een veldmuur of gebouw is geen bewijs van
+toestemming om een club te huisvesten.
 
-## Integratie door de route-eigenaar
-
-Importeer `assets/landscape-objects/herriot/period-race-placement.mjs` alleen voor deze goedgekeurde tijdrit. Voer de planner uit nadat de andere fysieke eigenaren hun reserveringen in dezelfde `ObjectIndex` hebben gezet. Geef hem geen losse index of verzonnen vrije ruimte. De actuele `createPlacementPlan` bezit de index intern, dus de integratie hoort op die plek bij de eigenaar van de coördinator.
-
-```js
-import {
-  planHerriotDalesClassicPeriod, herriotPeriodRaceLod, makeHerriotPeriodRaceModel
-} from './herriot/period-race-placement.mjs';
-
-const plan = planHerriotDalesClassicPeriod({
-  trial: compiledTimeTrial,            // compileWorldTimeTrial, inclusief profileLegs
-  frameAt: placementFrame,            // actuele bereden contactoppervlakte
-  eventApproved: true,               // uitsluitend na expliciete goedkeuring
-  season,
-  env: {
-    index: sharedObjectIndex,
-    manifest: periodRaceManifest,
-    ground: meshH,                   // dezelfde zichtbare grond als de fietser
-    roadDistance,                     // afstand tot alle wegkanten en kruispuntvlakken
-    water,                            // false uitsluitend voor gecontroleerd droog terrein
-    obstacleAt,                       // false uitsluitend als het volume vrij is
-    protectedAt,                      // false uitsluitend bij vrije deuren, paden en kruispunten
-    privatePremisesAt                  // optioneel, true alleen op geverifieerd privéterrein
-  }
-});
-```
-
-`frameAt(station)` levert `{x,y,z,yaw,halfWidth,segmentId}` in wereldmeters en gebruikt de werkelijke fysieke weg. `yaw` volgt de bestaande `placementFrame`-conventie. De planner controleert de edge tegen de gecompileerde tijdrit. `obstacleAt(x,z,lo,hi,ignore)` moet bestaande soliden controleren. `protectedAt(x,z,lo,hi,meta)` moet ook vrije toegang en kruispunten bewijzen. Onbekend betekent afwijzen. `privatePremisesAt(x,z,event)` moet voor de hele noticevoetafdruk `true` zijn.
-
-Voeg in de stream een expliciete dispatch voor `kind === 'herriot-period-race'` toe. Kies `herriotPeriodRaceLod(item, distance, previousLod, detail)`. Een `null`-resultaat blijft uitgeladen. Gebruik bij `near` en `far` dezelfde `item`, ID en zaden. `makeHerriotPeriodRaceModel(item, periodKit, lod)` retourneert een lokaal model met identiteit en finish-ID. De stream-eigenaar zet positie, yaw en eventuele `tilt` volgens de bestaande streamconventie. Werk `model.userData.update?.(seconds)` bij. Maak `periodKit` met `createHerriotPeriodRaceKit({herriotKit: existingHerriotKit})` en laat beide levensduren bij hun eigenaar. De periodkit disposeert de gedeelde bewonerskit niet.
-
-Neem `courseKey` op in de plaatsingscache-identiteit en herplan bij gewijzigde fysieke revisie, terrein, reserveringen of eventgoedkeuring. Laat de bestaande tijdwaarneming, finishlogica en ritdata ongemoeid. Controleer `decisions` en `items` vóór het vrijgeven.
-
-## CPU-bewijs en open punt
+Exacte posities, hellingen, wegafstanden, eigenaars en afwijzingen staan in
+`docs/herriot-dales-classic-source-survey-20261231.json`. Herhaal alle
+metingen met de volgende opdrachten.
 
 ```text
-node --test tools/herriot-dales-classic-period-placement.test.mjs tools/herriot-period-race.test.mjs
-node tools/build-herriot-period-race-manifest.mjs --check
+node tools/herriot-dales-period-source-audit.mjs --profiles
+node tools/herriot-dales-period-source-audit.mjs --all --detail=60 --quality=1
+node --test tools/herriot-dales-classic-period-placement.test.mjs tools/herriot-period-race.test.mjs tools/herriot-dales-period-source-audit.test.mjs
 ```
 
-De tests controleren echte gecompileerde .05-geometrie, veranderende tijdafstanden, omgekeerde testgeometrie, vrije doorgang, zicht, water, helling, bestaande reserveringen, privaat terrein, determinisme, beide LOD's en gedeelde bewoners. Op een vlakke testondergrond zijn borden, tijdwaarnemer, touw en bewegend publiek aantoonbaar plaatsbaar. Die ondergrond is uitsluitend een testfixture.
+`--all` geeft één JSON-record per werkelijk beproefde kandidaat, inclusief
+voetafdruk, plaats, terreincontact, helling, dichtstbijzijnde weg, afstand
+tot de timinglijn, eigenaars, beschermde monsters en reden. De opgeslagen
+samenvatting bevat de beste kandidaat per rol en zijde, alle goedgekeurde
+kandidaten en de genoemde locaties. `valid` bij een genoemde locatie
+betekent uitsluitend dat de gemeten fysieke voetafdruk vrij was.
 
-De CPU-proef met de bestaande Herriot-bronhoogte, bestaande padhoogtes, weginsnijding, beekbescherming en fysieke wegen levert op deze basis **nul goedgekeurde locaties**. De kandidaten vallen af op terreinhelling of weg-/loopruimte. Dit is een bronproef en geen meting van de volledige gerenderde `meshH` met alle scène-eigenaren. De privégrond is in deze proef niet bevestigd. Controleer daarom de echte native terrein- en objectprobes op start en finish vóór activering. Als daar geen veilige plek is, behoud de afwijzing en stem een geschikte locatie af met de terreineigenaar. Plaats niets geforceerd en verplaats de timinglijn niet.
+## Integratie
 
-Na toestemming voor GPU-controle volgen echte beelden van start, finish, beide bermen en de tijdritweergave. Controleer ook de herbouw na een route- of revisiewijziging en behoud van `finishId`. Geen publieke activering of deployment in deze overdracht.
+De planner vereist de gecompileerde `trial`, `frameAt`, gedeelde
+`ObjectIndex`, manifest en echte `ground`, `roadDistance`, `water`,
+`obstacleAt`, `protectedAt` en `ownerAt`-probes. Onbekende waarden
+wijzen de plaats af. `privatePremisesAt` bevestigt het hele bordvlak.
+Een bestaand clubterrein mag uitsluitend worden hergebruikt met een
+expliciet goedgekeurde `clubFacilities`-vermelding met eigenaar,
+locatie, afmetingen en routegebonden station. Een dergelijk bord heeft
+geen timingstation of finish-ID en toont alleen de clubmelding.
+
+Voor de stream gebruik `herriotPeriodRaceLod` en
+`makeHerriotPeriodRaceModel` met de gedeelde periodkit en bewonerskit.
+Behoud de object-ID, het animatiezaad en de finish-ID in beide LOD's.
+Herplan bij een gewijzigde recordsleutel, terreinbron, reserveringen of
+eventgoedkeuring. Laat alle niet bewezen locaties leeg.
+
+Geen wijzigingen aan `ride.html`, de coordinator, graaf, versie, service
+worker, Strava of analyse. Geen GPU- of Chrome-test uitgevoerd. Stem een
+native controle van beide bermen en de echte timinglijnen af met de
+eigenaar vóór enige activering.

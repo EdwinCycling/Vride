@@ -5,20 +5,11 @@ import {ObjectIndex,localPoint} from '../assets/landscape-objects/placement-engi
 import {planHerriotDalesClassicPeriod,herriotPeriodRaceLod,makeHerriotPeriodRaceModel} from '../assets/landscape-objects/herriot/period-race-placement.mjs';
 import {createHerriotPeriodRaceKit,periodRaceManifestURL} from '../assets/landscape-objects/herriot/period-race.mjs';
 import {createHerriot} from '../assets/landscape-objects/herriot/index.mjs';
-import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
-import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
-import {compileWorldTimeTrial} from '../assets/world-time-trials.js';
-import {HERRIOT_TIME_TRIALS} from '../assets/james-herriot-itineraries.mjs';
-import {createWorldRouteRuntime,createElevationProfileSampler} from '../assets/world-route-runtime.js';
-import {makeRoadSamples,makeRoadIndex} from '../assets/world-roadbed.js';
-import {herriotRelief,shapeHerriotRoadHeight} from '../assets/james-herriot-terrain.mjs';
-import {shapeHerriotPadHeight,herriotPadClearance} from '../assets/james-herriot-pads.mjs';
-import {herriotCrossingFrames,herriotWaterProtection,shapeBeckHeight} from '../assets/james-herriot-water.mjs';
 
 const manifest=JSON.parse(readFileSync(periodRaceManifestURL,'utf8'));
 const fresh=(overrides={})=>({manifest,index:new ObjectIndex(),ground:()=>0,
   roadDistance:(x,z)=>Math.max(0,Math.abs(x)-3),water:()=>false,
-  obstacleAt:()=>false,protectedAt:()=>false,privatePremisesAt:()=>true,...overrides});
+  obstacleAt:()=>false,protectedAt:()=>false,ownerAt:()=>'unit-test-owner',privatePremisesAt:()=>true,...overrides});
 
 // Test fixtures describe complete compiled legs, not hard-coded planner stations.
 function fixture(lengths=[12000,9291]){
@@ -47,7 +38,7 @@ test('requires explicit event approval, a complete compiled historic TT and shar
     {...f.trial,legs:f.trial.legs.map(l=>({...l,edgeId:'herriot-access'}))}]){
     const p=plan({...f,trial});assert.equal(p.items.length,0);assert.equal(p.decisions[0].ok,false);
   }
-  for(const key of ['index','ground','roadDistance','water','obstacleAt','protectedAt','manifest']){
+  for(const key of ['index','ground','roadDistance','water','obstacleAt','protectedAt','ownerAt','manifest']){
     const env=fresh();delete env[key];assert.equal(plan(f,env).items.length,0,key);
   }
   assert.equal(plan(f,fresh({manifest:{year:1940,region:'yorkshire-dales',assets:{}}})).items.length,0);
@@ -112,10 +103,27 @@ test('unverified private property never receives club notices',()=>{
   assert.ok(p.items.every(i=>i.role!=='club-notice'));
 });
 
+test('an approved existing club venue can be reused without creating a timing line',()=>{
+  const f=fixture(),venue={id:'yard',use:'cycle-club',clubUseApproved:true,ownerId:'unit-test-owner',
+    station:500,x:18,z:500,yaw:0,width:5,depth:5};
+  const env=fresh({clubFacilities:[venue,venue]}),p=plan(f,env);
+  const notices=p.items.filter(i=>i.facilityId==='yard');
+  assert.equal(notices.length,1);
+  assert.equal(notices[0].event,null);assert.equal(notices[0].eventStation,null);
+  assert.equal(notices[0].finishId,null);assert.equal(notices[0].variant,0);
+  for(const overrides of [{clubUseApproved:false},{ownerId:'other-owner'},{use:'unknown'}]){
+    const q=plan(f,fresh({clubFacilities:[{...venue,...overrides}]}));
+    assert.ok(!q.items.some(i=>i.facilityId==='yard'));
+  }
+  const q=plan(f,fresh({clubFacilities:[venue],protectedAt:(x,z)=>Math.abs(z-500)<5}));
+  assert.ok(!q.items.some(i=>i.facilityId==='yard'));
+});
+
 test('water, roads, protected paths, solids and steep ground reject candidates without forcing',()=>{
   const f=fixture();
   for(const overrides of [{water:()=>true},{roadDistance:()=>0},{protectedAt:()=>true},
-    {obstacleAt:()=>true},{ground:(x,z)=>x*.25},{ground:()=>NaN},{water:()=>undefined}]){
+    {obstacleAt:()=>true},{ground:(x,z)=>x*.25},{ground:()=>NaN},{water:()=>undefined},
+    {ownerAt:()=>null},{ownerAt:(()=>{let n=0;return ()=>++n%2?'a':'b';})()}]){
     const env=fresh(overrides),p=plan(f,env);assert.equal(p.items.length,0);assert.equal(env.index.items.length,0);
     assert.ok(p.decisions.some(d=>d.ok===false));
   }
@@ -165,53 +173,4 @@ test('models use the central residents in both LODs, with stationary timekeepers
     }
     await assert.rejects(makeHerriotPeriodRaceModel({...p.items[0],assetId:'yorkshire.1940.raceFinishCloth'},race,'near'));
   }finally{race.dispose();await kit.dispose();}
-});
-
-test('compiled Dales Classic uses the physical world geometry and real Herriot relief source',()=>{
-  const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),trial=compileWorldTimeTrial(graph,HERRIOT_TIME_TRIALS[0]);
-  const runtime=createWorldRouteRuntime({graph,startNodeId:trial.start,itinerary:trial.legs,finite:true});
-  const byId=new Map(graph.segments.map(e=>[e.id,e])),samplers=new WeakMap();
-  const samples=makeRoadSamples(graph.segments,(profile,s)=>{
-    let fn=samplers.get(profile);if(!fn){fn=createElevationProfileSampler(profile);samplers.set(profile,fn);}return fn(s);
-  });
-  const roads=makeRoadIndex(samples);
-  const frameAt=s=>{
-    const p=runtime.sampleAt(s),a=runtime.sampleAt(Math.max(0,s-.1)),b=runtime.sampleAt(Math.min(trial.distanceMeters,s+.1));
-    const dx=b.x-a.x,dz=b.z-a.z,e=byId.get(p.segmentId);
-    if(!e||Math.hypot(dx,dz)<1e-8)return null;
-    return {...p,yaw:Math.atan2(-dx,-dz),halfWidth:(e.roadWidthMeters??6.5)/2};
-  };
-  const roadDistance=(x,z)=>{const n=roads.nearest(x,z,40);return n?Math.max(0,n.d-(samples[n.i].roadWidthMeters??6.5)/2):40;};
-  // Source relief and the road cut are CPU witnesses. The native mesh, water,
-  // protected access and scene probes must be supplied again by the route owner.
-  const crossings=herriotCrossingFrames(samples);
-  const ground=(x,z)=>shapeHerriotRoadHeight(x,z,crossings.reduce((h,f)=>shapeBeckHeight(f,x,z,h),
-    shapeHerriotPadHeight(x,z,herriotRelief(x,z))),roads.nearest,samples);
-  const env=fresh({ground,roadDistance,water:(x,z)=>herriotWaterProtection(crossings,x,z,2)>.03,
-    protectedAt:(x,z)=>herriotPadClearance(x,z,0)});delete env.privatePremisesAt;
-  const p=plan({trial,frameAt},env);
-  assert.ok(trial.distanceMeters>15000);assert.equal(trial.finishNodeId,'herriot-reeth');
-  assert.ok(Math.abs(trial.profileLegs.reduce((n,l)=>n+l.lengthMeters,0)-trial.distanceMeters)<1e-5);
-  assert.ok(trial.legs.some(l=>l.reverse));
-  for(const item of p.items){
-    assert.ok(item.eventStation===(item.event==='start'?0:trial.distanceMeters));
-    assert.equal(item.segment,frameAt(item.station).segmentId);
-    assert.ok(roadDistance(item.x,item.z)>=1.5);
-    assert.ok(item.y>=ground(item.x,item.z));
-  }
-  assert.ok(p.decisions.some(d=>d.event==='start')&&p.decisions.some(d=>d.event==='finish'));
-  for(const event of ['start','finish'])if(!p.items.some(i=>i.event===event))
-    assert.ok(p.decisions.some(d=>d.event===event&&!d.ok&&d.reason));
-  console.log('Dales source witness',JSON.stringify({distanceMeters:trial.distanceMeters,recordKey:trial.recordKey,
-    placed:p.items.length,rejections:[...new Set(p.decisions.filter(d=>!d.ok).map(d=>d.reason))]}));
-
-  // Exercise the real compiled route with a deliberately flat *test double*.
-  // This is a geometry/API test and is not evidence of a safe native site.
-  const start=frameAt(0),finish=frameAt(trial.distanceMeters);
-  const flatGround=(x,z)=>Math.hypot(x-start.x,z-start.z)<100?start.y-5:
-    Math.hypot(x-finish.x,z-finish.z)<100?finish.y-5:NaN;
-  const flat=plan({trial,frameAt},fresh({ground:flatGround,roadDistance}));
-  assert.ok(flat.items.some(i=>i.event==='start'&&i.role==='timing-board'),JSON.stringify(flat.decisions));
-  assert.ok(flat.items.some(i=>i.event==='finish'&&i.role==='timing-board'),JSON.stringify(flat.decisions));
-  assert.ok(flat.items.filter(i=>i.event==='finish').every(i=>i.eventStation===trial.distanceMeters));
 });

@@ -53,10 +53,10 @@ function envelopeSamples(f,spec,visit){
 }
 
 function sightFrames(at,s,line,length){
-  const stations=[...new Set([line,...[-24,-8,0,8,24].map(d=>Math.max(0,Math.min(length,s+d)))])];
+  const stations=[...new Set([...(line===null?[]:[line]),...[-24,-8,0,8,24].map(d=>Math.max(0,Math.min(length,s+d)))])];
   const frames=stations.map(at).filter(Boolean),origin=at(s);
   // A single centre point cannot establish visibility along an approach.
-  if(!origin||!at(line)||!frames.some(f=>Math.hypot(f.x-origin.x,f.z-origin.z)>=8))return null;
+  if(!origin||(line!==null&&!at(line))||!frames.some(f=>Math.hypot(f.x-origin.x,f.z-origin.z)>=8))return null;
   return frames.map(f=>({x:f.x,y:f.y+1.6,z:f.z}));
 }
 
@@ -81,11 +81,14 @@ function measured(f,spec,asset,env,probes,meta,{rope=false,notice=false}={}){
   if(!plane)return {ok:false,reason:'terrain grade'};
   const cy=env.ground(f.x,f.z);
   if(!Number.isFinite(cy))return {ok:false,reason:'ground unavailable'};
-  let reason='access or junction';
+  let reason='access or junction',owner=null;
   const protectedClear=envelopeSamples(f,spec,(x,z)=>{
     const y=env.ground(x,z);
     if(!Number.isFinite(y))return false;
     if(env.protectedAt(x,z,y,y+spec.height,meta)!==false)return false;
+    const source=env.ownerAt(x,z,meta);
+    if(typeof source!=='string'||!source||(owner!==null&&source!==owner)){reason='source owner unverified or mixed';return false;}
+    owner=source;
     if(notice&&env.privatePremisesAt?.(x,z,meta.event)!==true){reason='private premises unverified';return false;}
     // Upright boards and people must make contact with the actual ground.
     if(!rope&&Math.abs(y-cy)>.045){reason='ground contact';return false;}
@@ -94,7 +97,7 @@ function measured(f,spec,asset,env,probes,meta,{rope=false,notice=false}={}){
   if(!protectedClear)return {ok:false,reason};
   const m=measurePlacement(f,spec,env,{plane,relief:.045,sight:probes});
   if(!m.ok)return m;
-  return {ok:true,y:rope?m.y:cy+.015,...(rope?{tilt:{x:plane.slopeX,z:plane.slopeZ}}:{})};
+  return {ok:true,y:rope?m.y:cy+.015,sourceOwner:owner,...(rope?{tilt:{x:plane.slopeX,z:plane.slopeZ}}:{})};
 }
 
 function parallel(at,s,f,width){
@@ -107,9 +110,10 @@ function parallel(at,s,f,width){
 /** Plan a discrete, open-road individual time trial. Approval is opt-in.
  * env.protectedAt must return false only for verified clear doors, paths and
  * junctions. env.roadDistance is distance to the edge of ALL physical roads.
+ * ownerAt identifies the physical source owner over the whole footprint.
  * Missing measurements fail closed. privatePremisesAt is required for notices.
  */
-export function planHerriotDalesClassicPeriod({trial,frameAt,env,eventApproved=false,season='summer'}={}){
+export function planHerriotDalesClassicPeriod({trial,frameAt,env,eventApproved=false,season='summer',onCandidate}={}){
   const items=[],decisions=[];
   const reject=reason=>({items,decisions:[{ok:false,reason}]});
   if(eventApproved!==true)return reject('event not approved');
@@ -117,7 +121,7 @@ export function planHerriotDalesClassicPeriod({trial,frameAt,env,eventApproved=f
   if(!legs)return reject('compiled historic time trial required');
   if(typeof frameAt!=='function'||!env?.index||
      !['query','conflict','reserve'].every(k=>typeof env.index[k]==='function')||
-     !['ground','roadDistance','water','obstacleAt','protectedAt'].every(k=>typeof env[k]==='function'))
+     !['ground','roadDistance','water','obstacleAt','protectedAt','ownerAt'].every(k=>typeof env[k]==='function'))
     return reject('shared physical probes required');
   const assets=new Map((Array.isArray(env.manifest?.assets)?env.manifest.assets:[]).filter(Boolean).map(a=>[a.id,a]));
   const required=['raceStartBoard','raceFinishBoard','raceRopeBarrier','raceClubNotice','raceSpectator'];
@@ -141,15 +145,20 @@ export function planHerriotDalesClassicPeriod({trial,frameAt,env,eventApproved=f
     if(!f||!a||!periodRaceAssetAllowed(a.id,ctx))return {ok:false,reason:'physical historic frame or context'};
     const spec=specOf(a);
     if(rope&&!parallel(at,station,f,spec.width))return {ok:false,reason:'verge curvature'};
-    const sight=sightFrames(at,station,event==='start'?0:length,length);
+    const isTiming=role==='timing-board'||role==='timekeeper';
+    const sight=sightFrames(at,station,isTiming?(event==='start'?0:length):null,length);
     if(!sight)return {ok:false,reason:'timing sight unavailable'};
     const pos=localPoint(f,side*(f.halfWidth+offset),0);
     const frame={...pos,yaw:yaw(f,pos)};
     const meta={event,role,station,side};
     const m=measured(frame,spec,a,physical,sight,meta,{rope,notice});
+    onCandidate?.({...meta,...frame,spec,name,offset,ok:m.ok,reason:m.ok?'approved':m.reason,
+      sourceOwner:m.sourceOwner??env.ownerAt(frame.x,frame.z,meta)??null});
     if(!m.ok)return m;
     const objectId=`${trial.id}:${event}:${role}:${slot}`;
-    const seed=stableHash(objectId),variant=role==='timekeeper'?1:notice?3:seed%4;
+    // A club notice says CYCLE CLUB MEETING. Directional timekeeper text
+    // would imply a timing point at the notice's location.
+    const seed=stableHash(objectId),variant=role==='timekeeper'?1:notice?0:seed%4;
     const item={kind:'herriot-period-race',assetId:a.id,...frame,...spec,...m,
       routeId:trial.id,courseKey,event,role,station,goalStation:event==='finish'?length:0,
       eventStation:event==='finish'?length:0,segment:f.segmentId,side,season:seasonKey,
@@ -168,7 +177,7 @@ export function planHerriotDalesClassicPeriod({trial,frameAt,env,eventApproved=f
     const boardName=event==='start'?'raceStartBoard':'raceFinishBoard';
     function placeRole(role,name,stations,orientation,{notice=false,animationMode,preferred}={}){
       let last={reason:'no safe site'};
-      for(const delta of stations)for(const side of sideOrder(event,preferred))for(const extra of [0,.75,1.5,2.25,3,4,5,6.5,8,10,12]){
+      for(const delta of stations)for(let extra=0;extra<=28;extra+=.5)for(const side of sideOrder(event,preferred)){
         const station=clamp(line+sign*delta),a=assetOf(name),spec=specOf(a);
         const radius=role==='timekeeper'?Math.hypot(spec.width,spec.depth)/2:spec.width/2;
         const r=attempt({event,role,name,slot:0,station,side,offset:margin+.15+radius+extra,
@@ -181,20 +190,23 @@ export function planHerriotDalesClassicPeriod({trial,frameAt,env,eventApproved=f
     const board=placeRole('timing-board',boardName,[0],f=>f.yaw+(event==='start'?Math.PI:0));
     const preferred=board?.item.side??sides[0];
     const faceRoad=(f,p)=>Math.atan2(f.x-p.x,f.z-p.z);
-    placeRole('timekeeper','raceSpectator',[0,2,4,6,8,10],faceRoad,{preferred,animationMode:'rest'});
+    placeRole('timekeeper','raceSpectator',[0],faceRoad,{preferred,animationMode:'rest'});
     // A notice requires a measured private location, even when the event is approved.
     if(typeof env.privatePremisesAt==='function')
-      placeRole('club-notice','raceClubNotice',[0,3,6,9,12],f=>f.yaw,{notice:true,preferred});
+      placeRole('club-notice','raceClubNotice',[20,30,40,50,60,70,80,90,100],f=>f.yaw,{notice:true,preferred});
     else decisionsFor(event,'club-notice',false,'private premises unverified',line);
 
     const ropes=[];
-    for(const delta of [6,10,14,18,22]){
+    // Sample the actual approach every two metres. Rope stays near the verge;
+    // each accepted section and its spectators are measured independently.
+    for(let delta=20;delta<=100;delta+=2){
       const station=clamp(line+sign*delta);
       if(station===line||ropes.length>=3)continue;
+      if(ropes.some(r=>Math.abs(r.item.station-station)<8))continue;
       let r={ok:false,reason:'no safe verge'};
       for(const side of sideOrder(event,preferred)){
         const a=assetOf('raceRopeBarrier'),spec=specOf(a);
-        for(const extra of [0,.75,1.5,2.25,3,4.5,6]){
+        for(let extra=0;extra<=12;extra+=.5){
           r=attempt({event,role:'rope',name:'raceRopeBarrier',slot:ropes.length,station,side,
             offset:margin+.15+spec.depth/2+extra,yaw:f=>f.yaw+Math.PI/2,rope:true});
           if(r.ok)break;
@@ -208,7 +220,7 @@ export function planHerriotDalesClassicPeriod({trial,frameAt,env,eventApproved=f
     for(const [i,rope] of ropes.entries()){
       const r=rope.item,station=r.station,f=at(station),a=assetOf('raceSpectator'),spec=specOf(a);
       let result={ok:false,reason:'no safe space behind rope'};
-      for(const extra of [0,1.5,3]){
+      for(let extra=0;extra<=10;extra+=.5){
         const radius=Math.hypot(spec.width,spec.depth)/2;
         const offset=rope.offset+r.depth/2+radius+.5+extra;
         const pos=localPoint(f,r.side*(f.halfWidth+offset),0);
@@ -221,6 +233,44 @@ export function planHerriotDalesClassicPeriod({trial,frameAt,env,eventApproved=f
       }
       decisionsFor(event,'spectator',result.ok,result.ok?'approved':result.reason,station);
     }
+  }
+  // An existing private club venue can host a notice away from either line.
+  // The venue owner must explicitly approve club use. This never creates a
+  // timing point or a second facility, and it shares the same reservations.
+  const facilityIds=new Set();
+  for(const facility of Array.isArray(env.clubFacilities)?env.clubFacilities:[]){
+    if(!facility||facility.clubUseApproved!==true||facility.use!=='cycle-club'||
+       typeof facility.id!=='string'||!facility.id||facilityIds.has(facility.id)||typeof facility.ownerId!=='string'||
+       ![facility.x,facility.z,facility.yaw,facility.station,facility.width,facility.depth].every(Number.isFinite)||
+       facility.width<=0||facility.depth<=0)continue;
+    facilityIds.add(facility.id);
+    const f=at(facility.station),a=assetOf('raceClubNotice'),spec=specOf(a);
+    if(!f||Math.hypot(f.x-facility.x,f.z-facility.z)>45||
+       facility.width<spec.width||facility.depth<spec.depth||typeof env.privatePremisesAt!=='function')continue;
+    const sight=sightFrames(at,facility.station,null,length);
+    if(!sight)continue;
+    let placed=false;
+    // Search the existing yard in its own frame, leaving doors and paths free.
+    for(let v=-facility.depth/2+spec.depth/2;v<=facility.depth/2-spec.depth/2+EPS&&!placed;v+=.5){
+      for(let u=-facility.width/2+spec.width/2;u<=facility.width/2-spec.width/2+EPS;u+=.5){
+        const pos=localPoint(facility,u,v),frame={...pos,yaw:facility.yaw};
+        const meta={event:'context',role:'club-notice',station:facility.station,facilityId:facility.id};
+        const m=measured(frame,spec,a,physical,sight,meta,{notice:true});
+        if(!m.ok||m.sourceOwner!==facility.ownerId)continue;
+        const objectId=`${trial.id}:club-facility:${facility.id}`,seed=stableHash(objectId);
+        const item={kind:'herriot-period-race',assetId:a.id,...frame,...spec,...m,
+          routeId:trial.id,courseKey,event:null,role:'club-notice',station:facility.station,
+          goalStation:null,eventStation:null,segment:f.segmentId,facilityId:facility.id,season:seasonKey,
+          context:{...context,privatePremises:true},variant:0,wardrobeVariant:seed%4,seed,
+          animationMode:null,near:a.lod.near,hide:a.lod.hide,
+          ...placementIdentity({objectId,finishId:null,animationSeed:seed})};
+        delete item.ok;
+        env.index.reserve({...frame,...spec,y:item.y,kind:item.kind,objectId});
+        items.push(item);decisionsFor('context','club-notice',true,'approved private club venue',facility.station);
+        placed=true;break;
+      }
+    }
+    if(!placed)decisionsFor('context','club-notice',false,'no safe space in approved venue',facility.station);
   }
   return {courseKey,items,decisions};
 }

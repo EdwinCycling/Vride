@@ -1,0 +1,5903 @@
+{
+  "basis": "GitHub main d5d2d119 (.07), source reconstruction; native scene gate pending",
+  "profiles": [
+    {
+      "trial": "tt-herriot-dales-classic",
+      "recordKey": "tt-herriot-dales-classic@herriot-dales-classic-r1-e85b5afeaf702d32",
+      "distanceMeters": 22702.31094413466,
+      "grid": {
+        "size": 54000,
+        "gridSize": 604,
+        "step": 89.40397350993378,
+        "detail": 0,
+        "sceneQuality": 0.45
+      },
+      "sourceLandscapeItems": 23,
+      "attempts": 5560,
+      "items": [
+        {
+          "kind": "herriot-period-race",
+          "assetId": "yorkshire.1940.raceRopeBarrier",
+          "x": -16778.912584390186,
+          "z": -14752.806907227307,
+          "yaw": 2.5992810577262633,
+          "width": 2.81,
+          "depth": 0.602,
+          "height": 1.133,
+          "y": 298.21227471138815,
+          "sourceOwner": "terrain:herriot",
+          "tilt": {
+            "x": -0.029638782116900703,
+            "z": 0.0021190378379986464
+          },
+          "routeId": "tt-herriot-dales-classic",
+          "courseKey": "tt-herriot-dales-classic@herriot-dales-classic-r1-e85b5afeaf702d32",
+          "event": "start",
+          "role": "rope",
+          "station": 54,
+          "goalStation": 0,
+          "eventStation": 0,
+          "segment": "herriot-buttertubs-north",
+          "side": 1,
+          "season": "summer",
+          "context": {
+            "year": 1940,
+            "region": "yorkshire-dales",
+            "eventApproved": true,
+            "eventType": "individual-time-trial",
+            "offRoad": true
+          },
+          "variant": 2,
+          "wardrobeVariant": 2,
+          "seed": 960040326,
+          "animationMode": null,
+          "near": 45,
+          "hide": 125,
+          "objectId": "tt-herriot-dales-classic:start:rope:0",
+          "finishId": null,
+          "animationSeed": 960040326
+        },
+        {
+          "kind": "herriot-period-race",
+          "assetId": "yorkshire.1940.raceRopeBarrier",
+          "x": -16794.15440437737,
+          "z": -14752.09507994904,
+          "yaw": 3.065262719453049,
+          "width": 2.81,
+          "depth": 0.602,
+          "height": 1.133,
+          "y": 297.81827098447326,
+          "sourceOwner": "terrain:herriot",
+          "tilt": {
+            "x": -0.02743080662871058,
+            "z": -0.011423597263047137
+          },
+          "routeId": "tt-herriot-dales-classic",
+          "courseKey": "tt-herriot-dales-classic@herriot-dales-classic-r1-e85b5afeaf702d32",
+          "event": "start",
+          "role": "rope",
+          "station": 62,
+          "goalStation": 0,
+          "eventStation": 0,
+          "segment": "herriot-buttertubs-north",
+          "side": 1,
+          "season": "summer",
+          "context": {
+            "year": 1940,
+            "region": "yorkshire-dales",
+            "eventApproved": true,
+            "eventType": "individual-time-trial",
+            "offRoad": true
+          },
+          "variant": 1,
+          "wardrobeVariant": 3,
+          "seed": 976817945,
+          "animationMode": null,
+          "near": 45,
+          "hide": 125,
+          "objectId": "tt-herriot-dales-classic:start:rope:1",
+          "finishId": null,
+          "animationSeed": 976817945
+        },
+        {
+          "kind": "herriot-period-race",
+          "assetId": "yorkshire.1940.raceRopeBarrier",
+          "x": -16805.28829977209,
+          "z": -14751.938148381654,
+          "yaw": 3.3449243806555637,
+          "width": 2.81,
+          "depth": 0.602,
+          "height": 1.133,
+          "y": 297.5320157366021,
+          "sourceOwner": "terrain:herriot",
+          "tilt": {
+            "x": -0.027879911455725097,
+            "z": 0.0032380414338558845
+          },
+          "routeId": "tt-herriot-dales-classic",
+          "courseKey": "tt-herriot-dales-classic@herriot-dales-classic-r1-e85b5afeaf702d32",
+          "event": "start",
+          "role": "rope",
+          "station": 70,
+          "goalStation": 0,
+          "eventStation": 0,
+          "segment": "herriot-buttertubs-north",
+          "side": 1,
+          "season": "summer",
+          "context": {
+            "year": 1940,
+            "region": "yorkshire-dales",
+            "eventApproved": true,
+            "eventType": "individual-time-trial",
+            "offRoad": true
+          },
+          "variant": 0,
+          "wardrobeVariant": 0,
+          "seed": 926485088,
+          "animationMode": null,
+          "near": 45,
+          "hide": 125,
+          "objectId": "tt-herriot-dales-classic:start:rope:2",
+          "finishId": null,
+          "animationSeed": 926485088
+        },
+        {
+          "kind": "herriot-period-race",
+          "assetId": "yorkshire.1940.raceSpectator",
+          "x": -16777.801895393306,
+          "z": -14754.650141390843,
+          "yaw": -0.5423115958634682,
+          "width": 2.28,
+          "depth": 1.45,
+          "height": 2.13,
+          "y": 298.2168348996376,
+          "sourceOwner": "terrain:herriot",
+          "routeId": "tt-herriot-dales-classic",
+          "courseKey": "tt-herriot-dales-classic@herriot-dales-classic-r1-e85b5afeaf702d32",
+          "event": "start",
+          "role": "spectator",
+          "station": 54,
+          "goalStation": 0,
+          "eventStation": 0,
+          "segment": "herriot-buttertubs-north",
+          "side": 1,
+          "season": "summer",
+          "context": {
+            "year": 1940,
+            "region": "yorkshire-dales",
+            "eventApproved": true,
+            "eventType": "individual-time-trial",
+            "offRoad": true
+          },
+          "variant": 3,
+          "wardrobeVariant": 1,
+          "seed": 1934379151,
+          "animationMode": "spectate",
+          "near": 32,
+          "hide": 110,
+          "objectId": "tt-herriot-dales-classic:start:spectator:0",
+          "finishId": null,
+          "animationSeed": 1934379151
+        },
+        {
+          "kind": "herriot-period-race",
+          "assetId": "yorkshire.1940.raceSpectator",
+          "x": -16793.990301140824,
+          "z": -14754.24082279411,
+          "yaw": -0.07632993413683706,
+          "width": 2.28,
+          "depth": 1.45,
+          "height": 2.13,
+          "y": 297.79368730169523,
+          "sourceOwner": "terrain:herriot",
+          "routeId": "tt-herriot-dales-classic",
+          "courseKey": "tt-herriot-dales-classic@herriot-dales-classic-r1-e85b5afeaf702d32",
+          "event": "start",
+          "role": "spectator",
+          "station": 62,
+          "goalStation": 0,
+          "eventStation": 0,
+          "segment": "herriot-buttertubs-north",
+          "side": 1,
+          "season": "summer",
+          "context": {
+            "year": 1940,
+            "region": "yorkshire-dales",
+            "eventApproved": true,
+            "eventType": "individual-time-trial",
+            "offRoad": true
+          },
+          "variant": 0,
+          "wardrobeVariant": 0,
+          "seed": 1917601532,
+          "animationMode": "spectate",
+          "near": 32,
+          "hide": 110,
+          "objectId": "tt-herriot-dales-classic:start:spectator:1",
+          "finishId": null,
+          "animationSeed": 1917601532
+        }
+      ],
+      "decisions": [
+        {
+          "event": "start",
+          "role": "timing-board",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 20
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 24
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 26
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 28
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 30
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 32
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 34
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 36
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 38
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 40
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 42
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 44
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 46
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 48
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 50
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 52
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": true,
+          "reason": "approved",
+          "station": 54
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": true,
+          "reason": "approved",
+          "station": 62
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": true,
+          "reason": "approved",
+          "station": 70
+        },
+        {
+          "event": "start",
+          "role": "spectator",
+          "ok": true,
+          "reason": "approved",
+          "station": 54
+        },
+        {
+          "event": "start",
+          "role": "spectator",
+          "ok": true,
+          "reason": "approved",
+          "station": 62
+        },
+        {
+          "event": "start",
+          "role": "spectator",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 70
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22682.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22680.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22678.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22676.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22674.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22672.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22670.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22668.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22666.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22664.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22662.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22660.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22658.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22656.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22654.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22652.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22650.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22648.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22646.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22644.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22642.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22640.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22638.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22636.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22634.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22632.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22630.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22628.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22626.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22624.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22622.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22620.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22618.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22616.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22614.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22612.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22610.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22608.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22606.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22604.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22602.31094413466
+        }
+      ],
+      "bestByRoleSide": [
+        {
+          "event": "start",
+          "role": "timing-board",
+          "side": -1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16765.893488836984,
+          "z": -14683.571817611537,
+          "yaw": 3.9435321888668176,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 292.5909841527319,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.705498644994078,
+          "reliefM": 0.14303837518957607,
+          "maxContactDifferenceM": 0.07151918759478804,
+          "minRoadClearanceM": 16.749999999998682,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timing-board",
+          "side": 1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16741.05965178642,
+          "z": -14709.241122108271,
+          "yaw": 3.9435321888668176,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 295.21186877639366,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.705498644994078,
+          "reliefM": 0.14303837518957607,
+          "maxContactDifferenceM": 0.07151918759484488,
+          "minRoadClearanceM": 2.992059203489408,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "side": -1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16754.242117270314,
+          "z": -14695.615168139306,
+          "yaw": 2.372735862072117,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 293.8206330596439,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.705498644977714,
+          "reliefM": 0.3143340885525845,
+          "maxContactDifferenceM": 0.15716704427632067,
+          "minRoadClearanceM": 0,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "side": 1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16744.01959757383,
+          "z": -14706.18159693074,
+          "yaw": -0.7688567915180322,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 294.89948545901507,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.705498644978748,
+          "reliefM": 0.3143340885525845,
+          "maxContactDifferenceM": 0.15716704427632067,
+          "minRoadClearanceM": 0.1646898259064704,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "side": -1,
+          "station": 50,
+          "distanceFromLineM": 50,
+          "x": -16801.454604365656,
+          "z": -14712.020919158165,
+          "yaw": 0.9532461919119991,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 294.63736150305,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 7.9678221847934925,
+          "reliefM": 0.12140471110456019,
+          "maxContactDifferenceM": 0.060702355552280096,
+          "minRoadClearanceM": 24.7132388548595,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "side": 1,
+          "station": 40,
+          "distanceFromLineM": 40,
+          "x": -16753.697070392485,
+          "z": -14752.054560089757,
+          "yaw": 0.7698840936964594,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 298.8751201973699,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 1.987396195870188,
+          "reliefM": 0.040726313617653886,
+          "maxContactDifferenceM": 0.025616808311156092,
+          "minRoadClearanceM": 15.761340246076045,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "private premises unverified"
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "side": -1,
+          "station": 46,
+          "distanceFromLineM": 46,
+          "x": -16789.34988407466,
+          "z": -14724.576795685434,
+          "yaw": 2.4128889359643426,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 295.9014593934112,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 7.967822184761443,
+          "reliefM": 0.1294730827248145,
+          "maxContactDifferenceM": 0.06473654136254936,
+          "minRoadClearanceM": 9.597953361803784,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "side": 1,
+          "station": 70,
+          "distanceFromLineM": 70,
+          "x": -16805.28829977209,
+          "z": -14751.938148381654,
+          "yaw": 3.3449243806555637,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 297.5105632050262,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 2.80673186305076,
+          "reliefM": 0.09145986490511859,
+          "maxContactDifferenceM": 0.05326323978141545,
+          "minRoadClearanceM": 8.649999999995613,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": true,
+          "reason": "approved"
+        },
+        {
+          "event": "start",
+          "role": "spectator",
+          "side": 1,
+          "station": 54,
+          "distanceFromLineM": 54,
+          "x": -16777.801895393306,
+          "z": -14754.650141390843,
+          "yaw": -0.5423115958634682,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 298.2018348996376,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 2.9714436335446055,
+          "reliefM": 0.0706490280917933,
+          "maxContactDifferenceM": 0.03532451404595349,
+          "minRoadClearanceM": 15.378008882274878,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": true,
+          "reason": "approved"
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "side": 1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16500.29441901729,
+          "z": -13206.00078173593,
+          "yaw": 1.619820458472274,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 278.62625553608547,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 9.707158843247306,
+          "reliefM": 0.11875521817569279,
+          "maxContactDifferenceM": 0.059377609087846395,
+          "minRoadClearanceM": 0,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "side": -1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16499.681078734266,
+          "z": -13193.499818985116,
+          "yaw": 1.619820458472274,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 277.4113745393182,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 9.707158843247306,
+          "reliefM": 0.11875521817569279,
+          "maxContactDifferenceM": 0.05937760908790324,
+          "minRoadClearanceM": 0.39999999999923297,
+          "nearestEdge": "herriot-moor-return",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "side": 1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16501.40892872524,
+          "z": -13228.716466210106,
+          "yaw": 0.04902413167731901,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 280.83383936117775,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 9.707158843240123,
+          "reliefM": 0.14354667879518956,
+          "maxContactDifferenceM": 0.0717733393976232,
+          "minRoadClearanceM": 22.526936291175943,
+          "nearestEdge": "herriot-swaledale",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "side": -1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16499.620165709366,
+          "z": -13192.258303506023,
+          "yaw": -3.09256852191256,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 277.29072337790285,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 9.707158843240094,
+          "reliefM": 0.14354667879518956,
+          "maxContactDifferenceM": 0.0717733393976232,
+          "minRoadClearanceM": 0.8617205597375568,
+          "nearestEdge": "herriot-moor-return",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "side": 1,
+          "station": 22662.31094413466,
+          "distanceFromLineM": 40,
+          "x": -16460.93578421747,
+          "z": -13230.17388863074,
+          "yaw": 1.6024005661714424,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 280.83227270855093,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 9.707158843228543,
+          "reliefM": 0.13772383324044313,
+          "maxContactDifferenceM": 0.06886191662022156,
+          "minRoadClearanceM": 24.650000000000823,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "side": -1,
+          "station": 22602.31094413466,
+          "distanceFromLineM": 100,
+          "x": -16399.342970792837,
+          "z": -13182.773922702267,
+          "yaw": 1.6055278355189209,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 274.8626454314796,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 6.890018313385774,
+          "reliefM": 0.10321037570440694,
+          "maxContactDifferenceM": 0.05160518785220347,
+          "minRoadClearanceM": 16.64999999999959,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "side": 1,
+          "station": 22680.31094413466,
+          "distanceFromLineM": 22,
+          "x": -16478.540432595077,
+          "z": -13214.650376876383,
+          "yaw": 3.1795098433802544,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 279.3885185779711,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 9.707158843204786,
+          "reliefM": 0.0588634846453715,
+          "maxContactDifferenceM": 0.029431742322742593,
+          "minRoadClearanceM": 10.14999999999909,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "side": -1,
+          "station": 22602.31094413466,
+          "distanceFromLineM": 100,
+          "x": -16399.582813097404,
+          "z": -13189.676757240986,
+          "yaw": 3.1763241623138176,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 275.3310512938348,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 6.890018313397124,
+          "reliefM": 0.07503474165116586,
+          "maxContactDifferenceM": 0.037517370825696617,
+          "minRoadClearanceM": 10.149999999994362,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        }
+      ],
+      "approved": [
+        {
+          "event": "start",
+          "role": "rope",
+          "side": 1,
+          "station": 54,
+          "distanceFromLineM": 54,
+          "x": -16778.912584390186,
+          "z": -14752.806907227307,
+          "yaw": 2.5992810577262633,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 298.1972747113881,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 2.971443633542428,
+          "reliefM": 0.084560638527023,
+          "maxContactDifferenceM": 0.0422803192635115,
+          "minRoadClearanceM": 13.64999999999481,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": true,
+          "reason": "approved"
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "side": 1,
+          "station": 62,
+          "distanceFromLineM": 62,
+          "x": -16794.15440437737,
+          "z": -14752.09507994904,
+          "yaw": 3.065262719453049,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 297.8032709844732,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 2.971443633539109,
+          "reliefM": 0.0839575721790311,
+          "maxContactDifferenceM": 0.041978786089543974,
+          "minRoadClearanceM": 8.14999999999626,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": true,
+          "reason": "approved"
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "side": 1,
+          "station": 70,
+          "distanceFromLineM": 70,
+          "x": -16805.28829977209,
+          "z": -14751.938148381654,
+          "yaw": 3.3449243806555637,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 297.5105632050262,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 2.80673186305076,
+          "reliefM": 0.09145986490511859,
+          "maxContactDifferenceM": 0.05326323978141545,
+          "minRoadClearanceM": 8.649999999995613,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": true,
+          "reason": "approved"
+        },
+        {
+          "event": "start",
+          "role": "spectator",
+          "side": 1,
+          "station": 54,
+          "distanceFromLineM": 54,
+          "x": -16777.801895393306,
+          "z": -14754.650141390843,
+          "yaw": -0.5423115958634682,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 298.2018348996376,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 2.9714436335446055,
+          "reliefM": 0.0706490280917933,
+          "maxContactDifferenceM": 0.03532451404595349,
+          "minRoadClearanceM": 15.378008882274878,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": true,
+          "reason": "approved"
+        },
+        {
+          "event": "start",
+          "role": "spectator",
+          "side": 1,
+          "station": 62,
+          "distanceFromLineM": 62,
+          "x": -16793.990301140824,
+          "z": -14754.24082279411,
+          "yaw": -0.07632993413683706,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 297.77868730169524,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 2.971443633549146,
+          "reliefM": 0.0791064551452223,
+          "maxContactDifferenceM": 0.03955322757263957,
+          "minRoadClearanceM": 9.87800888227857,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": true,
+          "reason": "approved"
+        }
+      ],
+      "namedSites": [
+        {
+          "anchor": "darrowby-crossroads-green",
+          "sourceType": "surface",
+          "x": -14978.88716167991,
+          "z": -13225.748828597165,
+          "yaw": 0.37547,
+          "groundM": 221.60000610351562,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 14.126732777996857,
+          "nearestEdge": "herriot-market-road",
+          "owners": [
+            "pad:darrowby-crossroads-green"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 21102.539718195017,
+          "offsetM": 17.676261412777293,
+          "fromStartM": 21102.539718195017,
+          "toFinishM": 1599.771225939643,
+          "distanceToStartM": 2304.399531861799,
+          "distanceToFinishM": 1521.3307559752832,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-market-north-yard",
+          "sourceType": "yard",
+          "status": "no clear footprint",
+          "reference": {
+            "station": 21076.242944771948,
+            "offsetM": 10.480176602650094,
+            "fromStartM": 21076.242944771948,
+            "toFinishM": 1626.0679993627127
+          }
+        },
+        {
+          "anchor": "darrowby-crossroads-askrigg-west-yard",
+          "sourceType": "yard",
+          "x": -15026.794087898645,
+          "z": -13242.01497790206,
+          "yaw": 2.04072,
+          "groundM": 222.80999755859375,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 6.105236534721192,
+          "nearestEdge": "herriot-askrigg-road",
+          "owners": [
+            "pad:darrowby-crossroads-askrigg-west-yard"
+          ],
+          "protectedSamples": 20,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": true,
+          "station": 21145.572440546443,
+          "offsetM": 48.00083673236532,
+          "fromStartM": 21145.572440546443,
+          "toFinishM": 1556.738503588218,
+          "distanceToStartM": 2257.2458749908033,
+          "distanceToFinishM": 1473.8049117228836,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-access-cottage-yard",
+          "sourceType": "yard",
+          "x": -14965.857480157918,
+          "z": -13177.081060656828,
+          "yaw": -0.68702,
+          "groundM": 220.97000122070312,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 16.75574803287356,
+          "nearestEdge": "herriot-access",
+          "owners": [
+            "pad:darrowby-crossroads-access-cottage-yard"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": true,
+          "station": 21108.246081492485,
+          "offsetM": 32.28525437265064,
+          "fromStartM": 21108.246081492485,
+          "toFinishM": 1594.0648626421753,
+          "distanceToStartM": 2345.729444526496,
+          "distanceToFinishM": 1534.3137061787686,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-market-south-yard",
+          "sourceType": "yard",
+          "x": -14964.535255247627,
+          "z": -13225.754313355013,
+          "yaw": 0.81852,
+          "groundM": 220.6699981689453,
+          "gradePct": 0.2788489492562115,
+          "reliefM": 0.007816115827608883,
+          "maxContactDifferenceM": 0.007207201415326381,
+          "minRoadClearanceM": 6.726656056270807,
+          "nearestEdge": "herriot-market-road",
+          "owners": [
+            "pad:darrowby-crossroads-market-south-yard",
+            "terrain:herriot"
+          ],
+          "protectedSamples": 12,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": true,
+          "station": 21087.084077179206,
+          "offsetM": 10.406768972837586,
+          "fromStartM": 21087.084077179206,
+          "toFinishM": 1615.2268669554542,
+          "distanceToStartM": 2315.444816735006,
+          "distanceToFinishM": 1535.6807178036256,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "swale-farm",
+          "sourceType": "building-reference",
+          "x": -16649.34592513755,
+          "z": -13176.694012491722,
+          "yaw": 2.779987,
+          "groundM": 273.1459892933801,
+          "gradePct": 2.983635587886717,
+          "reliefM": 0.054629739795359455,
+          "maxContactDifferenceM": 0.03262898266200409,
+          "minRoadClearanceM": 70.90296323180266,
+          "nearestEdge": "herriot-swaledale",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 8236.271447691555,
+          "offsetM": 73.00818042918577,
+          "fromStartM": 8236.271447691555,
+          "toFinishM": 14466.039496443105,
+          "distanceToStartM": 1526.627778590769,
+          "distanceToFinishM": 151.15347964544728,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-west-store",
+          "sourceType": "building-reference",
+          "x": -16158.950709001121,
+          "z": -13229.286696564,
+          "yaw": -2.877370888940086,
+          "groundM": 274.0921013611432,
+          "gradePct": 0.6800780836997095,
+          "reliefM": 0.07973695206362663,
+          "maxContactDifferenceM": 0.05038104188457737,
+          "minRoadClearanceM": 9.58320440388735,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 8,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": false,
+          "station": 22360.531037871595,
+          "offsetM": 13.563317945476234,
+          "fromStartM": 22360.531037871595,
+          "toFinishM": 341.77990626306564,
+          "distanceToStartM": 1585.0352946524276,
+          "distanceToFinishM": 342.30443977031587,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-east-workshop",
+          "sourceType": "building-reference",
+          "x": -16173.002256178073,
+          "z": -13260.710957936446,
+          "yaw": 0.2625916803070813,
+          "groundM": 274.36203808976904,
+          "gradePct": 2.520970712165635,
+          "reliefM": 0.10882287875477914,
+          "maxContactDifferenceM": 0.05675594232639014,
+          "minRoadClearanceM": 16.45191896910087,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": false,
+          "station": 22365.964318629718,
+          "offsetM": 20.427932227249393,
+          "fromStartM": 22365.964318629718,
+          "toFinishM": 336.3466255049425,
+          "distanceToStartM": 1550.6383662800997,
+          "distanceToFinishM": 332.5858458777091,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "buttertubs-community-store",
+          "sourceType": "building-reference",
+          "x": -16636.3411375938,
+          "z": -15280.244032566308,
+          "yaw": 0.6707688937665509,
+          "groundM": 227.3890830001024,
+          "gradePct": 1.9607522544250449,
+          "reliefM": 0.04919642064771779,
+          "maxContactDifferenceM": 0.030578995570635925,
+          "minRoadClearanceM": 4.18288266142408,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 13676.853320295959,
+          "offsetM": 7.61907228309861,
+          "fromStartM": 13676.853320295959,
+          "toFinishM": 9025.457623838702,
+          "distanceToStartM": 591.2710667132989,
+          "distanceToFinishM": 2084.7072074581856,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-east-yard-wall",
+          "sourceType": "wall-reference",
+          "x": -16177.650411358854,
+          "z": -13247.40741117968,
+          "yaw": 0.26965858949694316,
+          "groundM": 273.4370979959126,
+          "gradePct": 5.411800601222661,
+          "reliefM": 0.1931497052257214,
+          "maxContactDifferenceM": 0.10329526255537758,
+          "minRoadClearanceM": 4.831982269773436,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": false,
+          "station": 22373.8801043876,
+          "offsetM": 8.809262567269016,
+          "fromStartM": 22373.8801043876,
+          "toFinishM": 328.4308397470595,
+          "distanceToStartM": 1561.2844970451117,
+          "distanceToFinishM": 325.8170037488452,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-west-field-wall",
+          "sourceType": "wall-reference",
+          "x": -16193.863015451232,
+          "z": -13227.247518451384,
+          "yaw": -2.8715151911033994,
+          "groundM": 272.54865590598894,
+          "gradePct": 2.7272714370684374,
+          "reliefM": 0.07719655273291437,
+          "maxContactDifferenceM": 0.0428197926353846,
+          "minRoadClearanceM": 2.326451757417126,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22394.866795038426,
+          "offsetM": 6.3020885443957715,
+          "fromStartM": 22394.866795038426,
+          "toFinishM": 307.44414909623447,
+          "distanceToStartM": 1574.25798949556,
+          "distanceToFinishM": 307.34716619869965,
+          "status": "reference only; no event or club-use approval"
+        }
+      ]
+    },
+    {
+      "trial": "tt-herriot-dales-classic",
+      "recordKey": "tt-herriot-dales-classic@herriot-dales-classic-r1-e85b5afeaf702d32",
+      "distanceMeters": 22702.31094413466,
+      "grid": {
+        "size": 54000,
+        "gridSize": 678,
+        "step": 79.64601769911505,
+        "detail": 35,
+        "sceneQuality": 0.5
+      },
+      "sourceLandscapeItems": 23,
+      "attempts": 6608,
+      "items": [],
+      "decisions": [
+        {
+          "event": "start",
+          "role": "timing-board",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 20
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 24
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 26
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 28
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 30
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 32
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 34
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 36
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 38
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 40
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 42
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 44
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 46
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 48
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 50
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 52
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 54
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 56
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 58
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 60
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 62
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 64
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 66
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 68
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 70
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 72
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 74
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 76
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 78
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 80
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 82
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 84
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 86
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 88
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 90
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 92
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 94
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 96
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 98
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 100
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22682.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22680.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22678.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22676.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22674.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22672.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22670.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22668.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22666.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22664.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22662.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22660.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22658.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22656.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22654.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22652.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22650.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22648.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22646.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22644.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22642.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22640.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22638.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22636.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22634.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22632.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22630.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22628.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22626.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22624.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22622.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22620.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22618.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22616.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22614.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22612.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22610.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22608.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22606.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22604.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22602.31094413466
+        }
+      ],
+      "bestByRoleSide": [
+        {
+          "event": "start",
+          "role": "timing-board",
+          "side": -1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16766.588802899325,
+          "z": -14682.853111583518,
+          "yaw": 3.9435321888668176,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 292.86317523879137,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 19.303893876935536,
+          "reliefM": 0.22119864154831248,
+          "maxContactDifferenceM": 0.11059932077421308,
+          "minRoadClearanceM": 17.74999999999888,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timing-board",
+          "side": 1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16740.016680692912,
+          "z": -14710.3191811503,
+          "yaw": 3.9435321888668176,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 296.7824644137927,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 19.30389387693962,
+          "reliefM": 0.22119864154836932,
+          "maxContactDifferenceM": 0.11059932077421308,
+          "minRoadClearanceM": 3.7000715214435616,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "side": -1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16765.019485236597,
+          "z": -14684.47522470501,
+          "yaw": 2.37273586207192,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 293.09464375605523,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 19.303893876911886,
+          "reliefM": 0.5215841464939786,
+          "maxContactDifferenceM": 0.2607920732469893,
+          "minRoadClearanceM": 15.377253910726498,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "side": 1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16734.980514763403,
+          "z": -14715.52477529499,
+          "yaw": -0.7688567915178733,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 297.5252801534503,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 19.303893876911886,
+          "reliefM": 0.5215841464939786,
+          "maxContactDifferenceM": 0.2607920732469893,
+          "minRoadClearanceM": 6.2406229899121906,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "side": -1,
+          "station": 70,
+          "distanceFromLineM": 70,
+          "x": -16801.954579018944,
+          "z": -14735.769246534588,
+          "yaw": 1.7741280538606674,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 296.6503540616284,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 5.648476894345539,
+          "reliefM": 0.045628402685792935,
+          "maxContactDifferenceM": 0.02281420134295331,
+          "minRoadClearanceM": 1.6499999999999075,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "side": 1,
+          "station": 20,
+          "distanceFromLineM": 20,
+          "x": -16738.596713567316,
+          "z": -14735.648179563039,
+          "yaw": 0.6983331307203745,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 299.99330310689936,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 5.648476894346818,
+          "reliefM": 0.08649383220904383,
+          "maxContactDifferenceM": 0.043246916104521915,
+          "minRoadClearanceM": 0,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "side": -1,
+          "station": 58,
+          "distanceFromLineM": 58,
+          "x": -16792.61532776887,
+          "z": -14735.97545409812,
+          "yaw": 2.801385731088801,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 297.1476160143224,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 5.64847689432818,
+          "reliefM": 0.14304782258557225,
+          "maxContactDifferenceM": 0.07152391129289981,
+          "minRoadClearanceM": 1.544966675551612,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "side": 1,
+          "station": 58,
+          "distanceFromLineM": 58,
+          "x": -16787.409218674955,
+          "z": -14750.683235443457,
+          "yaw": 2.801385731088801,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 297.71759754672615,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 4.984058010254671,
+          "reliefM": 0.15544378450539398,
+          "maxContactDifferenceM": 0.0839198732126647,
+          "minRoadClearanceM": 8.149999999999261,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "side": 1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16500.661952743936,
+          "z": -13213.49177092026,
+          "yaw": 1.619820458472274,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 279.624567433391,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 10.608912630782028,
+          "reliefM": 0.13803139066948233,
+          "maxContactDifferenceM": 0.06901569533476959,
+          "minRoadClearanceM": 7.399999999998526,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "side": -1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16498.921509032534,
+          "z": -13178.018441337495,
+          "yaw": 1.619820458472274,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 275.6203814636333,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.48014718699255,
+          "reliefM": 0.14482254861587762,
+          "maxContactDifferenceM": 0.07241127430796723,
+          "minRoadClearanceM": 10.126767424230263,
+          "nearestEdge": "herriot-moor-return",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "side": 1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16500.67386127195,
+          "z": -13213.734487841442,
+          "yaw": 0.04902413167724583,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 279.6499427426109,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 10.609353527928631,
+          "reliefM": 0.19413217141845962,
+          "maxContactDifferenceM": 0.09706608570922981,
+          "minRoadClearanceM": 7.528004121938531,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "side": -1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16498.909600504518,
+          "z": -13177.775724416315,
+          "yaw": -3.0925685219123906,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 275.5925834551527,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.48062384623513,
+          "reliefM": 0.18798358296294282,
+          "maxContactDifferenceM": 0.09399179148147141,
+          "minRoadClearanceM": 9.538385563672163,
+          "nearestEdge": "herriot-moor-return",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "side": 1,
+          "station": 22612.31094413466,
+          "distanceFromLineM": 90,
+          "x": -16410.258604272894,
+          "z": -13209.645458316609,
+          "yaw": 1.601891431911179,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 277.79748593855123,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 8.847123578217996,
+          "reliefM": 0.12880165490145146,
+          "maxContactDifferenceM": 0.06440082745075415,
+          "minRoadClearanceM": 2.6499999999974557,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "side": -1,
+          "station": 22622.31094413466,
+          "distanceFromLineM": 80,
+          "x": -16419.825771724798,
+          "z": -13195.133735319992,
+          "yaw": 1.600088173499539,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 276.47830633668457,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 8.847123578192463,
+          "reliefM": 0.12872433306279163,
+          "maxContactDifferenceM": 0.0643621665315095,
+          "minRoadClearanceM": 3.650000000000457,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "side": 1,
+          "station": 22614.31094413466,
+          "distanceFromLineM": 88,
+          "x": -16412.36934415435,
+          "z": -13213.174541222003,
+          "yaw": 3.172687758715732,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 278.10136411147545,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 8.84712357818713,
+          "reliefM": 0.07155146630600484,
+          "maxContactDifferenceM": 0.035775733153059264,
+          "minRoadClearanceM": 6.649407440370172,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "side": -1,
+          "station": 22642.31094413466,
+          "distanceFromLineM": 60,
+          "x": -16439.583149450867,
+          "z": -13185.976151921395,
+          "yaw": 3.1698280355221344,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 275.59349200440715,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 8.847123578169814,
+          "reliefM": 0.07085349003517649,
+          "maxContactDifferenceM": 0.03542674501761667,
+          "minRoadClearanceM": 12.650000000000322,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        }
+      ],
+      "approved": [],
+      "namedSites": [
+        {
+          "anchor": "darrowby-crossroads-green",
+          "sourceType": "surface",
+          "x": -14978.88716167991,
+          "z": -13225.748828597165,
+          "yaw": 0.37547,
+          "groundM": 221.60000610351562,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 14.126732777996857,
+          "nearestEdge": "herriot-market-road",
+          "owners": [
+            "pad:darrowby-crossroads-green"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 21102.539718195017,
+          "offsetM": 17.676261412777293,
+          "fromStartM": 21102.539718195017,
+          "toFinishM": 1599.771225939643,
+          "distanceToStartM": 2304.399531861799,
+          "distanceToFinishM": 1521.3307559752832,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-market-north-yard",
+          "sourceType": "yard",
+          "status": "no clear footprint",
+          "reference": {
+            "station": 21076.242944771948,
+            "offsetM": 10.480176602650094,
+            "fromStartM": 21076.242944771948,
+            "toFinishM": 1626.0679993627127
+          }
+        },
+        {
+          "anchor": "darrowby-crossroads-askrigg-west-yard",
+          "sourceType": "yard",
+          "x": -15026.794087898645,
+          "z": -13242.01497790206,
+          "yaw": 2.04072,
+          "groundM": 222.80999755859375,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 6.105236534721192,
+          "nearestEdge": "herriot-askrigg-road",
+          "owners": [
+            "pad:darrowby-crossroads-askrigg-west-yard"
+          ],
+          "protectedSamples": 20,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": true,
+          "station": 21145.572440546443,
+          "offsetM": 48.00083673236532,
+          "fromStartM": 21145.572440546443,
+          "toFinishM": 1556.738503588218,
+          "distanceToStartM": 2257.2458749908033,
+          "distanceToFinishM": 1473.8049117228836,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-access-cottage-yard",
+          "sourceType": "yard",
+          "x": -14965.857480157918,
+          "z": -13177.081060656828,
+          "yaw": -0.68702,
+          "groundM": 220.97000122070312,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 16.75574803287356,
+          "nearestEdge": "herriot-access",
+          "owners": [
+            "pad:darrowby-crossroads-access-cottage-yard"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": true,
+          "station": 21108.246081492485,
+          "offsetM": 32.28525437265064,
+          "fromStartM": 21108.246081492485,
+          "toFinishM": 1594.0648626421753,
+          "distanceToStartM": 2345.729444526496,
+          "distanceToFinishM": 1534.3137061787686,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-market-south-yard",
+          "sourceType": "yard",
+          "x": -14964.535255247627,
+          "z": -13225.754313355013,
+          "yaw": 0.81852,
+          "groundM": 220.6699981689453,
+          "gradePct": 0.7921854218323165,
+          "reliefM": 0.021030820551857232,
+          "maxContactDifferenceM": 0.021030820551857232,
+          "minRoadClearanceM": 6.726656056270807,
+          "nearestEdge": "herriot-market-road",
+          "owners": [
+            "pad:darrowby-crossroads-market-south-yard",
+            "terrain:herriot"
+          ],
+          "protectedSamples": 12,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": true,
+          "station": 21087.084077179206,
+          "offsetM": 10.406768972837586,
+          "fromStartM": 21087.084077179206,
+          "toFinishM": 1615.2268669554542,
+          "distanceToStartM": 2315.444816735006,
+          "distanceToFinishM": 1535.6807178036256,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "swale-farm",
+          "sourceType": "building-reference",
+          "x": -16652.151915098864,
+          "z": -13177.755342005585,
+          "yaw": 2.779987,
+          "groundM": 273.1509451877956,
+          "gradePct": 2.9651548234680787,
+          "reliefM": 0.0558994356747462,
+          "maxContactDifferenceM": 0.03433389549053345,
+          "minRoadClearanceM": 70.89988869116291,
+          "nearestEdge": "herriot-swaledale",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 8238.949476324506,
+          "offsetM": 73.00008558715263,
+          "fromStartM": 8238.949476324506,
+          "toFinishM": 14463.361467810155,
+          "distanceToStartM": 1525.3861958570867,
+          "distanceToFinishM": 153.76940553159625,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-west-store",
+          "sourceType": "building-reference",
+          "x": -16172.504521722123,
+          "z": -13227.691654017852,
+          "yaw": -2.877370888940086,
+          "groundM": 274.1184297266291,
+          "gradePct": 2.382652418151264,
+          "reliefM": 0.07470351520333907,
+          "maxContactDifferenceM": 0.03807039358389375,
+          "minRoadClearanceM": 7.586514425721289,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 12,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": false,
+          "station": 22374.131725721032,
+          "offsetM": 11.56542636916469,
+          "fromStartM": 22374.131725721032,
+          "toFinishM": 328.1792184136284,
+          "distanceToStartM": 1581.5160110097156,
+          "distanceToFinishM": 328.66413858938074,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-east-workshop",
+          "sourceType": "building-reference",
+          "x": -16171.683467613739,
+          "z": -13261.583194557197,
+          "yaw": 0.2625916803070813,
+          "groundM": 274.4020693451885,
+          "gradePct": 0.49555338798619175,
+          "reliefM": 0.04020920316759202,
+          "maxContactDifferenceM": 0.034065470129519326,
+          "minRoadClearanceM": 16.951585889745918,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22364.463870687134,
+          "offsetM": 20.92659841820359,
+          "fromStartM": 22364.463870687134,
+          "toFinishM": 337.8470734475268,
+          "distanceToStartM": 1550.3202629816676,
+          "distanceToFinishM": 334.0422657239778,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "buttertubs-community-store",
+          "sourceType": "building-reference",
+          "x": -16626.498471163355,
+          "z": -15300.820036005727,
+          "yaw": 0.6707688937665509,
+          "groundM": 229.05110334151937,
+          "gradePct": 0.9936425985379858,
+          "reliefM": 0.0730910891727774,
+          "maxContactDifferenceM": 0.03961032702474654,
+          "minRoadClearanceM": 14.191799776976623,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 13697.6320975984,
+          "offsetM": 17.629903658472088,
+          "fromStartM": 13697.6320975984,
+          "toFinishM": 9004.67884653626,
+          "distanceToStartM": 613.3818902534634,
+          "distanceToFinishM": 2104.6250703842175,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-east-yard-wall",
+          "sourceType": "wall-reference",
+          "x": -16178.582819687606,
+          "z": -13250.780927847562,
+          "yaw": 0.26965858949694316,
+          "groundM": 274.0210454379418,
+          "gradePct": 2.814068502570977,
+          "reliefM": 0.06889762552805223,
+          "maxContactDifferenceM": 0.03687764990496589,
+          "minRoadClearanceM": 8.33197525901856,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22373.887110804077,
+          "offsetM": 12.309255556514277,
+          "fromStartM": 22373.887110804077,
+          "toFinishM": 328.4238333305839,
+          "distanceToStartM": 1557.8040676049543,
+          "distanceToFinishM": 325.40391275002975,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-west-field-wall",
+          "sourceType": "wall-reference",
+          "x": -16198.92676454399,
+          "z": -13221.176402810452,
+          "yaw": -2.8715151911033994,
+          "groundM": 273.01591019749833,
+          "gradePct": 2.8138280997573033,
+          "reliefM": 0.04857448648635909,
+          "maxContactDifferenceM": 0.030422088696298033,
+          "minRoadClearanceM": 6.82488714682705,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22401.3579085108,
+          "offsetM": 10.79991047760243,
+          "fromStartM": 22401.3579085108,
+          "toFinishM": 300.95303562386107,
+          "distanceToStartM": 1578.1637882173668,
+          "distanceToFinishM": 301.8170524406139,
+          "status": "reference only; no event or club-use approval"
+        }
+      ]
+    },
+    {
+      "trial": "tt-herriot-dales-classic",
+      "recordKey": "tt-herriot-dales-classic@herriot-dales-classic-r1-e85b5afeaf702d32",
+      "distanceMeters": 22702.31094413466,
+      "grid": {
+        "size": 54000,
+        "gridSize": 774,
+        "step": 69.76744186046511,
+        "detail": 60,
+        "sceneQuality": 1
+      },
+      "sourceLandscapeItems": 23,
+      "attempts": 6608,
+      "items": [],
+      "decisions": [
+        {
+          "event": "start",
+          "role": "timing-board",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 20
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 24
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 26
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 28
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 30
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 32
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 34
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 36
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 38
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 40
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 42
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 44
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 46
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 48
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 50
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 52
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 54
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 56
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 58
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 60
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 62
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 64
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 66
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 68
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 70
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 72
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 74
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 76
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 78
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 80
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 82
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 84
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 86
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 88
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 90
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 92
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 94
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 96
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 98
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 100
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22682.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22680.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22678.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22676.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22674.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22672.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22670.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22668.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22666.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22664.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22662.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22660.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22658.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22656.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22654.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22652.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22650.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22648.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22646.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22644.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22642.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22640.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22638.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22636.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22634.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22632.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22630.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22628.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22626.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22624.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22622.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22620.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22618.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22616.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22614.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22612.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22610.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22608.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22606.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22604.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22602.31094413466
+        }
+      ],
+      "bestByRoleSide": [
+        {
+          "event": "start",
+          "role": "timing-board",
+          "side": -1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16766.936459930497,
+          "z": -14682.493758569508,
+          "yaw": 3.9435321888668176,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 294.7934934618568,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 24.95428566559461,
+          "reliefM": 0.323631765511891,
+          "maxContactDifferenceM": 0.16181588275600234,
+          "minRoadClearanceM": 18.25000000000025,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timing-board",
+          "side": 1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16728.891655695457,
+          "z": -14721.818477598608,
+          "yaw": 3.9435321888668176,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 302.90713630434965,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 12.491540331270045,
+          "reliefM": 0.11515334943783273,
+          "maxContactDifferenceM": 0.05757667471897321,
+          "minRoadClearanceM": 10.969627242043181,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "side": -1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16767.80074148596,
+          "z": -14681.600400592932,
+          "yaw": 2.37273586207192,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 294.5638365879869,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 24.954285665548998,
+          "reliefM": 0.6503414109885739,
+          "maxContactDifferenceM": 0.32517070549454274,
+          "minRoadClearanceM": 19.377053722481044,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "side": 1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16727.332060077653,
+          "z": -14723.430541603204,
+          "yaw": -0.7688567915178729,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 302.82464734653973,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 12.491540331226346,
+          "reliefM": 0.325509705529214,
+          "maxContactDifferenceM": 0.1627548527647491,
+          "minRoadClearanceM": 11.142522539702856,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "side": -1,
+          "station": 50,
+          "distanceFromLineM": 50,
+          "x": -16794.795649811454,
+          "z": -14721.396863070384,
+          "yaw": 0.9532461919119991,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 297.0872811545127,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 12.629670344625787,
+          "reliefM": 0.1309900879560928,
+          "maxContactDifferenceM": 0.06549504397810324,
+          "minRoadClearanceM": 15.138203667756274,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "side": 1,
+          "station": 20,
+          "distanceFromLineM": 20,
+          "x": -16738.979671042776,
+          "z": -14735.32670861258,
+          "yaw": 0.6983331307203745,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 303.59410023167095,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 7.655278462771633,
+          "reliefM": 0.08732071179792911,
+          "maxContactDifferenceM": 0.0436603558990214,
+          "minRoadClearanceM": 0,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "side": -1,
+          "station": 90,
+          "distanceFromLineM": 90,
+          "x": -16812.630121382223,
+          "z": -14721.47009064731,
+          "yaw": 3.789502275281404,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 294.4606297719884,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.876652568514288,
+          "reliefM": 0.30518479926030295,
+          "maxContactDifferenceM": 0.15887130557734963,
+          "minRoadClearanceM": 11.087567238174879,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "side": 1,
+          "station": 22,
+          "distanceFromLineM": 22,
+          "x": -16760.108113478123,
+          "z": -14720.201842687326,
+          "yaw": 2.269129457515271,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 302.13968038775175,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 12.84871050496158,
+          "reliefM": 0.16694899626293136,
+          "maxContactDifferenceM": 0.09769411689308072,
+          "minRoadClearanceM": 3.1499999999902113,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "side": 1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16501.20100220968,
+          "z": -13224.478555057281,
+          "yaw": 1.619820458472274,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 280.6619258837094,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 10.101896426077174,
+          "reliefM": 0.1232033742993508,
+          "maxContactDifferenceM": 0.0616016871496754,
+          "minRoadClearanceM": 18.39999999999967,
+          "nearestEdge": "herriot-swaledale",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "side": -1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16499.70558098271,
+          "z": -13193.99921826407,
+          "yaw": 1.619820458472274,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 277.4602383374027,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 10.570065969439103,
+          "reliefM": 0.13121501038494898,
+          "maxContactDifferenceM": 0.06560750519247449,
+          "minRoadClearanceM": 0,
+          "nearestEdge": "herriot-moor-return",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "side": 1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16501.384426476798,
+          "z": -13228.21706693115,
+          "yaw": 0.04902413167737282,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 281.0400336099857,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 10.101896426067464,
+          "reliefM": 0.1478915649650503,
+          "maxContactDifferenceM": 0.07394578248255357,
+          "minRoadClearanceM": 22.026953136651073,
+          "nearestEdge": "herriot-swaledale",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "side": -1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16499.522156715593,
+          "z": -13190.260706390201,
+          "yaw": -3.0925685219124297,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 277.0649722630575,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 10.570519492352712,
+          "reliefM": 0.16400503415633239,
+          "maxContactDifferenceM": 0.08200903990160668,
+          "minRoadClearanceM": 2.018863939761913,
+          "nearestEdge": "herriot-moor-return",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "side": 1,
+          "station": 22642.31094413466,
+          "distanceFromLineM": 60,
+          "x": -16440.25531633829,
+          "z": -13209.775661846506,
+          "yaw": 1.5990317087272379,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 278.0347741704994,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 7.833243825134555,
+          "reliefM": 0.11197540654620752,
+          "maxContactDifferenceM": 0.05598770327321745,
+          "minRoadClearanceM": 3.649999999999623,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "side": -1,
+          "station": 22642.31094413466,
+          "distanceFromLineM": 60,
+          "x": -16439.628122438044,
+          "z": -13187.568516964475,
+          "yaw": 1.5990317087272379,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 276.2950224617571,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 7.833243825134555,
+          "reliefM": 0.11197540654620752,
+          "maxContactDifferenceM": 0.055987703273160605,
+          "minRoadClearanceM": 10.650000000001274,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "side": 1,
+          "station": 22630.31094413466,
+          "distanceFromLineM": 72,
+          "x": -16428.19243397369,
+          "z": -13207.707459612393,
+          "yaw": 3.1698884958594986,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 277.8240915415577,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 7.833243825120611,
+          "reliefM": 0.05230870929108278,
+          "maxContactDifferenceM": 0.026154354645598232,
+          "minRoadClearanceM": 1.6498958264554577,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "side": -1,
+          "station": 22626.31094413466,
+          "distanceFromLineM": 76,
+          "x": -16423.795750125762,
+          "z": -13193.925111032773,
+          "yaw": 3.1704623191099888,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 276.72811245894553,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 7.833243825116623,
+          "reliefM": 0.05218306387217808,
+          "maxContactDifferenceM": 0.026091531936117462,
+          "minRoadClearanceM": 5.149999999992605,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        }
+      ],
+      "approved": [],
+      "namedSites": [
+        {
+          "anchor": "darrowby-crossroads-green",
+          "sourceType": "surface",
+          "x": -14978.88716167991,
+          "z": -13225.748828597165,
+          "yaw": 0.37547,
+          "groundM": 221.60000610351562,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 14.126732777996857,
+          "nearestEdge": "herriot-market-road",
+          "owners": [
+            "pad:darrowby-crossroads-green"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 21102.539718195017,
+          "offsetM": 17.676261412777293,
+          "fromStartM": 21102.539718195017,
+          "toFinishM": 1599.771225939643,
+          "distanceToStartM": 2304.399531861799,
+          "distanceToFinishM": 1521.3307559752832,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-market-north-yard",
+          "sourceType": "yard",
+          "status": "no clear footprint",
+          "reference": {
+            "station": 21076.242944771948,
+            "offsetM": 10.480176602650094,
+            "fromStartM": 21076.242944771948,
+            "toFinishM": 1626.0679993627127
+          }
+        },
+        {
+          "anchor": "darrowby-crossroads-askrigg-west-yard",
+          "sourceType": "yard",
+          "x": -15026.794087898645,
+          "z": -13242.01497790206,
+          "yaw": 2.04072,
+          "groundM": 222.80999755859375,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 6.105236534721192,
+          "nearestEdge": "herriot-askrigg-road",
+          "owners": [
+            "pad:darrowby-crossroads-askrigg-west-yard"
+          ],
+          "protectedSamples": 20,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": true,
+          "station": 21145.572440546443,
+          "offsetM": 48.00083673236532,
+          "fromStartM": 21145.572440546443,
+          "toFinishM": 1556.738503588218,
+          "distanceToStartM": 2257.2458749908033,
+          "distanceToFinishM": 1473.8049117228836,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-access-cottage-yard",
+          "sourceType": "yard",
+          "x": -14965.857480157918,
+          "z": -13177.081060656828,
+          "yaw": -0.68702,
+          "groundM": 220.97000122070312,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 16.75574803287356,
+          "nearestEdge": "herriot-access",
+          "owners": [
+            "pad:darrowby-crossroads-access-cottage-yard"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": true,
+          "station": 21108.246081492485,
+          "offsetM": 32.28525437265064,
+          "fromStartM": 21108.246081492485,
+          "toFinishM": 1594.0648626421753,
+          "distanceToStartM": 2345.729444526496,
+          "distanceToFinishM": 1534.3137061787686,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-market-south-yard",
+          "sourceType": "yard",
+          "x": -14964.535255247627,
+          "z": -13225.754313355013,
+          "yaw": 0.81852,
+          "groundM": 220.6699981689453,
+          "gradePct": 0.5734207406894336,
+          "reliefM": 0.01530305133204024,
+          "maxContactDifferenceM": 0.01530305133204024,
+          "minRoadClearanceM": 6.726656056270807,
+          "nearestEdge": "herriot-market-road",
+          "owners": [
+            "pad:darrowby-crossroads-market-south-yard",
+            "terrain:herriot"
+          ],
+          "protectedSamples": 12,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": true,
+          "station": 21087.084077179206,
+          "offsetM": 10.406768972837586,
+          "fromStartM": 21087.084077179206,
+          "toFinishM": 1615.2268669554542,
+          "distanceToStartM": 2315.444816735006,
+          "distanceToFinishM": 1535.6807178036256,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "swale-farm",
+          "sourceType": "building-reference",
+          "x": -16652.619580092418,
+          "z": -13177.932230257895,
+          "yaw": 2.779987,
+          "groundM": 273.1728264908967,
+          "gradePct": 2.1390974097101867,
+          "reliefM": 0.03440437408409025,
+          "maxContactDifferenceM": 0.022293745817080435,
+          "minRoadClearanceM": 70.89980232852959,
+          "nearestEdge": "herriot-swaledale",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 8239.449476317048,
+          "offsetM": 72.99999922452062,
+          "fromStartM": 8239.449476317048,
+          "toFinishM": 14462.861467817613,
+          "distanceToStartM": 1525.1797408401026,
+          "distanceToFinishM": 154.20675305892584,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-west-store",
+          "sourceType": "building-reference",
+          "x": -16163.357358172414,
+          "z": -13218.770925404398,
+          "yaw": -2.877370888940086,
+          "groundM": 273.63028442771304,
+          "gradePct": 2.6833272918671347,
+          "reliefM": 0.049160173902862425,
+          "maxContactDifferenceM": 0.029598392578293442,
+          "minRoadClearanceM": 18.600485631307745,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22367.611045024998,
+          "offsetM": 22.576448081241963,
+          "fromStartM": 22367.611045024998,
+          "toFinishM": 334.6998991096625,
+          "distanceToStartM": 1593.1695329241616,
+          "distanceToFinishM": 337.1655616120867,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-east-workshop",
+          "sourceType": "building-reference",
+          "x": -16177.872593024658,
+          "z": -13248.011358769512,
+          "yaw": 0.2625916803070813,
+          "groundM": 273.43322006822456,
+          "gradePct": 1.7867349529166516,
+          "reliefM": 0.04679106424799784,
+          "maxContactDifferenceM": 0.033902585386840656,
+          "minRoadClearanceM": 5.47070408185156,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22373.934651722317,
+          "offsetM": 9.450466481198973,
+          "fromStartM": 22373.934651722317,
+          "toFinishM": 328.3762924123439,
+          "distanceToStartM": 1560.6411451947197,
+          "distanceToFinishM": 325.6856719224109,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "buttertubs-community-store",
+          "sourceType": "building-reference",
+          "x": -16626.660226646323,
+          "z": -15299.415103564743,
+          "yaw": 0.6707688937665509,
+          "groundM": 229.22069506443958,
+          "gradePct": 0.6647946054640784,
+          "reliefM": 0.06150171676227956,
+          "maxContactDifferenceM": 0.04275958033699112,
+          "minRoadClearanceM": 13.203403288104202,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 13696.557033931935,
+          "offsetM": 16.640485808118292,
+          "fromStartM": 13696.557033931935,
+          "toFinishM": 9005.753910202726,
+          "distanceToStartM": 611.9731743078839,
+          "distanceToFinishM": 2103.232414663167,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-east-yard-wall",
+          "sourceType": "wall-reference",
+          "x": -16189.914213745627,
+          "z": -13242.980318339205,
+          "yaw": 0.26965858949694316,
+          "groundM": 273.3704708875633,
+          "gradePct": 0.5704956437564231,
+          "reliefM": 0.01493971773783187,
+          "maxContactDifferenceM": 0.007482762562460721,
+          "minRoadClearanceM": 3.8261206879571326,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22386.85584349953,
+          "offsetM": 7.801987311366624,
+          "fromStartM": 22386.85584349953,
+          "toFinishM": 315.4551006351321,
+          "distanceToStartM": 1560.962024109204,
+          "distanceToFinishM": 313.05031959979186,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-west-field-wall",
+          "sourceType": "wall-reference",
+          "x": -16198.363223450164,
+          "z": -13222.888834250121,
+          "yaw": -2.8715151911033994,
+          "groundM": 273.3887650368791,
+          "gradePct": 0.5706526136691399,
+          "reliefM": 0.014942837397711628,
+          "maxContactDifferenceM": 0.007475687101134554,
+          "minRoadClearanceM": 5.324900014668081,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22400.363836009186,
+          "offsetM": 9.299999900822428,
+          "fromStartM": 22400.363836009186,
+          "toFinishM": 301.9471081254742,
+          "distanceToStartM": 1576.7563315951072,
+          "distanceToFinishM": 302.50395650421723,
+          "status": "reference only; no event or club-use approval"
+        }
+      ]
+    },
+    {
+      "trial": "tt-herriot-dales-classic",
+      "recordKey": "tt-herriot-dales-classic@herriot-dales-classic-r1-e85b5afeaf702d32",
+      "distanceMeters": 22702.31094413466,
+      "grid": {
+        "size": 54000,
+        "gridSize": 860,
+        "step": 62.7906976744186,
+        "detail": 100,
+        "sceneQuality": 1
+      },
+      "sourceLandscapeItems": 23,
+      "attempts": 6608,
+      "items": [],
+      "decisions": [
+        {
+          "event": "start",
+          "role": "timing-board",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 0
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 20
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 24
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 26
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 28
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 30
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 32
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 34
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 36
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 38
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 40
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 42
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 44
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 46
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 48
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 50
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 52
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 54
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 56
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 58
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 60
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 62
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 64
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 66
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 68
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 70
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 72
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 74
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 76
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 78
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 80
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 82
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 84
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 86
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 88
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 90
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 92
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 94
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 96
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 98
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 100
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22702.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22682.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22680.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22678.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22676.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22674.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22672.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22670.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22668.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22666.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22664.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22662.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22660.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22658.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22656.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22654.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22652.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22650.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22648.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22646.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22644.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22642.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22640.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22638.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22636.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22634.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22632.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22630.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22628.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22626.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22624.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22622.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22620.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22618.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22616.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22614.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22612.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22610.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22608.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22606.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22604.31094413466
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "ok": false,
+          "reason": "terrain grade",
+          "station": 22602.31094413466
+        }
+      ],
+      "bestByRoleSide": [
+        {
+          "event": "start",
+          "role": "timing-board",
+          "side": -1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16753.725492746024,
+          "z": -14696.149173101872,
+          "yaw": 3.9435321888668176,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 302.28540876345374,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.699280046557915,
+          "reliefM": 0.12199165271226775,
+          "maxContactDifferenceM": 0.060995826356133875,
+          "minRoadClearanceM": 0,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timing-board",
+          "side": 1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16741.754965848762,
+          "z": -14708.522416080252,
+          "yaw": 3.9435321888668176,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 303.1240326415417,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.69928004656132,
+          "reliefM": 0.12199165271226775,
+          "maxContactDifferenceM": 0.06099582635619072,
+          "minRoadClearanceM": 2.5187160594427365,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "side": -1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16754.589774301487,
+          "z": -14695.255815125296,
+          "yaw": 2.372735862071904,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 302.2248594529661,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.699280046540233,
+          "reliefM": 0.3131546636191729,
+          "maxContactDifferenceM": 0.1565773318096717,
+          "minRoadClearanceM": 0.3804306291829427,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "timekeeper",
+          "side": 1,
+          "station": 0,
+          "distanceFromLineM": 0,
+          "x": -16737.066456950426,
+          "z": -14713.368657210935,
+          "yaw": -0.7688567915178055,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 303.4524973405917,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.699280046534389,
+          "reliefM": 0.3131546636190592,
+          "maxContactDifferenceM": 0.15657733180961486,
+          "minRoadClearanceM": 4.8676347856422595,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "side": -1,
+          "station": 100,
+          "distanceFromLineM": 100,
+          "x": -16807.396498411348,
+          "z": -14713.906485979802,
+          "yaw": 2.6305215791080574,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 292.69112213126806,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 11.890885225767413,
+          "reliefM": 0.14216342334918863,
+          "maxContactDifferenceM": 0.10473975079412412,
+          "minRoadClearanceM": 19.70778081805853,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "club-notice",
+          "side": 1,
+          "station": 50,
+          "distanceFromLineM": 50,
+          "x": -16770.23510925745,
+          "z": -14755.978605416529,
+          "yaw": 0.9532461919119991,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 300.1566182254292,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 3.229269196597669,
+          "reliefM": 0.08693044037346453,
+          "maxContactDifferenceM": 0.07102674113968988,
+          "minRoadClearanceM": 20.650000000000784,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "side": -1,
+          "station": 62,
+          "distanceFromLineM": 62,
+          "x": -16796.144834210383,
+          "z": -14726.069081542066,
+          "yaw": 3.065262719453049,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 294.88491769641377,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 8.686664259394504,
+          "reliefM": 0.18934036745304184,
+          "maxContactDifferenceM": 0.09488874699400185,
+          "minRoadClearanceM": 11.730831495079599,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "start",
+          "role": "rope",
+          "side": 1,
+          "station": 70,
+          "distanceFromLineM": 70,
+          "x": -16806.096033917867,
+          "z": -14755.85574529172,
+          "yaw": 3.3449243806555637,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 298.4514212517338,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 4.931322429184546,
+          "reliefM": 0.20176519069553933,
+          "maxContactDifferenceM": 0.13184223688580232,
+          "minRoadClearanceM": 12.649999999996131,
+          "nearestEdge": "herriot-buttertubs-north",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "side": 1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16500.318921265734,
+          "z": -13206.500181014884,
+          "yaw": 1.619820458472274,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 278.3956728473457,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 14.763755754118208,
+          "reliefM": 0.19487679643032152,
+          "maxContactDifferenceM": 0.09743839821527445,
+          "minRoadClearanceM": 0.39999999999923297,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timing-board",
+          "side": -1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16499.485060746723,
+          "z": -13189.504624753472,
+          "yaw": 1.619820458472274,
+          "spec": {
+            "width": 1.216,
+            "depth": 0.59,
+            "height": 1.208
+          },
+          "groundM": 276.51571204161246,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 9.109747592195628,
+          "reliefM": 0.11779773360370882,
+          "maxContactDifferenceM": 0.058898866801939675,
+          "minRoadClearanceM": 3.2137391041590626,
+          "nearestEdge": "herriot-moor-return",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "side": 1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16501.090399495482,
+          "z": -13222.224275583685,
+          "yaw": 0.0490241316774027,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 280.6560245400963,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 14.763755754121801,
+          "reliefM": 0.28658085141961465,
+          "maxContactDifferenceM": 0.14329042570983574,
+          "minRoadClearanceM": 16.027216317954633,
+          "nearestEdge": "herriot-swaledale",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "timekeeper",
+          "side": -1,
+          "station": 22702.31094413466,
+          "distanceFromLineM": 0,
+          "x": -16499.448649970265,
+          "z": -13188.762508553336,
+          "yaw": -3.092568521912518,
+          "spec": {
+            "width": 2.28,
+            "depth": 1.45,
+            "height": 2.13
+          },
+          "groundM": 276.4488529537142,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 9.109747592180497,
+          "reliefM": 0.16284889588621354,
+          "maxContactDifferenceM": 0.08142444794322046,
+          "minRoadClearanceM": 2.891327792706154,
+          "nearestEdge": "herriot-moor-return",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "side": 1,
+          "station": 22622.31094413466,
+          "distanceFromLineM": 80,
+          "x": -16420.32998804648,
+          "z": -13212.342350078332,
+          "yaw": 1.600088173499539,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 278.2812183227633,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 7.630674977356245,
+          "reliefM": 0.1129913233305615,
+          "maxContactDifferenceM": 0.05649566166528075,
+          "minRoadClearanceM": 5.649999999999148,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "club-notice",
+          "side": -1,
+          "station": 22642.31094413466,
+          "distanceFromLineM": 60,
+          "x": -16439.8398596658,
+          "z": -13195.065527525117,
+          "yaw": 1.5990317087272379,
+          "spec": {
+            "width": 1.416,
+            "depth": 0.59,
+            "height": 1.438
+          },
+          "groundM": 277.21661484611735,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 7.630674977357445,
+          "reliefM": 0.11302355993223046,
+          "maxContactDifferenceM": 0.05651177996617207,
+          "minRoadClearanceM": 3.1500000000009543,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "side": 1,
+          "station": 22626.31094413466,
+          "distanceFromLineM": 76,
+          "x": -16424.26920460586,
+          "z": -13210.320276321823,
+          "yaw": 3.1704623191099888,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 278.17672568647185,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 7.630674977336076,
+          "reliefM": 0.07354374518189388,
+          "maxContactDifferenceM": 0.03677187259097536,
+          "minRoadClearanceM": 4.149577478703062,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        },
+        {
+          "event": "finish",
+          "role": "rope",
+          "side": -1,
+          "station": 22626.31094413466,
+          "distanceFromLineM": 76,
+          "x": -16423.70915315952,
+          "z": -13190.926361132324,
+          "yaw": 3.1704623191099888,
+          "spec": {
+            "width": 2.81,
+            "depth": 0.602,
+            "height": 1.133
+          },
+          "groundM": 276.7088996360933,
+          "sourceOwner": "terrain:herriot",
+          "gradePct": 7.630674977336076,
+          "reliefM": 0.07354374518189388,
+          "maxContactDifferenceM": 0.03677187259097536,
+          "minRoadClearanceM": 8.149999999993623,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "ok": false,
+          "reason": "terrain grade"
+        }
+      ],
+      "approved": [],
+      "namedSites": [
+        {
+          "anchor": "darrowby-crossroads-green",
+          "sourceType": "surface",
+          "x": -14978.88716167991,
+          "z": -13225.748828597165,
+          "yaw": 0.37547,
+          "groundM": 221.60000610351562,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 14.126732777996857,
+          "nearestEdge": "herriot-market-road",
+          "owners": [
+            "pad:darrowby-crossroads-green"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 21102.539718195017,
+          "offsetM": 17.676261412777293,
+          "fromStartM": 21102.539718195017,
+          "toFinishM": 1599.771225939643,
+          "distanceToStartM": 2304.399531861799,
+          "distanceToFinishM": 1521.3307559752832,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-market-north-yard",
+          "sourceType": "yard",
+          "status": "no clear footprint",
+          "reference": {
+            "station": 21076.242944771948,
+            "offsetM": 10.480176602650094,
+            "fromStartM": 21076.242944771948,
+            "toFinishM": 1626.0679993627127
+          }
+        },
+        {
+          "anchor": "darrowby-crossroads-askrigg-west-yard",
+          "sourceType": "yard",
+          "x": -15026.794087898645,
+          "z": -13242.01497790206,
+          "yaw": 2.04072,
+          "groundM": 222.80999755859375,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 6.105236534721192,
+          "nearestEdge": "herriot-askrigg-road",
+          "owners": [
+            "pad:darrowby-crossroads-askrigg-west-yard"
+          ],
+          "protectedSamples": 20,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": true,
+          "station": 21145.572440546443,
+          "offsetM": 48.00083673236532,
+          "fromStartM": 21145.572440546443,
+          "toFinishM": 1556.738503588218,
+          "distanceToStartM": 2257.2458749908033,
+          "distanceToFinishM": 1473.8049117228836,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-access-cottage-yard",
+          "sourceType": "yard",
+          "x": -14965.857480157918,
+          "z": -13177.081060656828,
+          "yaw": -0.68702,
+          "groundM": 220.97000122070312,
+          "gradePct": 0,
+          "reliefM": 0,
+          "maxContactDifferenceM": 0,
+          "minRoadClearanceM": 16.75574803287356,
+          "nearestEdge": "herriot-access",
+          "owners": [
+            "pad:darrowby-crossroads-access-cottage-yard"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": true,
+          "station": 21108.246081492485,
+          "offsetM": 32.28525437265064,
+          "fromStartM": 21108.246081492485,
+          "toFinishM": 1594.0648626421753,
+          "distanceToStartM": 2345.729444526496,
+          "distanceToFinishM": 1534.3137061787686,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "darrowby-crossroads-market-south-yard",
+          "sourceType": "yard",
+          "x": -14964.535255247627,
+          "z": -13225.754313355013,
+          "yaw": 0.81852,
+          "groundM": 220.6699981689453,
+          "gradePct": 0.736653816677023,
+          "reliefM": 0.01880662833508495,
+          "maxContactDifferenceM": 0.017370302867561804,
+          "minRoadClearanceM": 6.726656056270807,
+          "nearestEdge": "herriot-market-road",
+          "owners": [
+            "pad:darrowby-crossroads-market-south-yard",
+            "terrain:herriot"
+          ],
+          "protectedSamples": 12,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": true,
+          "station": 21087.084077179206,
+          "offsetM": 10.406768972837586,
+          "fromStartM": 21087.084077179206,
+          "toFinishM": 1615.2268669554542,
+          "distanceToStartM": 2315.444816735006,
+          "distanceToFinishM": 1535.6807178036256,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "swale-farm",
+          "sourceType": "building-reference",
+          "x": -16652.151915098864,
+          "z": -13177.755342005585,
+          "yaw": 2.779987,
+          "groundM": 273.1646625963439,
+          "gradePct": 2.8230698133263883,
+          "reliefM": 0.051095871073130184,
+          "maxContactDifferenceM": 0.026983210911566857,
+          "minRoadClearanceM": 70.89988869116291,
+          "nearestEdge": "herriot-swaledale",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 8238.949476324506,
+          "offsetM": 73.00008558715263,
+          "fromStartM": 8238.949476324506,
+          "toFinishM": 14463.361467810155,
+          "distanceToStartM": 1525.3861958570867,
+          "distanceToFinishM": 153.76940553159625,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-west-store",
+          "sourceType": "building-reference",
+          "x": -16163.226779112509,
+          "z": -13218.28827738657,
+          "yaw": -2.877370888940086,
+          "groundM": 273.64776555357184,
+          "gradePct": 2.0389816954533955,
+          "reliefM": 0.04380351768730861,
+          "maxContactDifferenceM": 0.028714013838737174,
+          "minRoadClearanceM": 19.10048545302064,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22367.611466417802,
+          "offsetM": 23.076447902955515,
+          "fromStartM": 22367.611466417802,
+          "toFinishM": 334.6994777168584,
+          "distanceToStartM": 1593.666352057651,
+          "distanceToFinishM": 337.26942256407284,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-east-workshop",
+          "sourceType": "building-reference",
+          "x": -16178.485245385826,
+          "z": -13248.364426871096,
+          "yaw": 0.2625916803070813,
+          "groundM": 273.44423373222793,
+          "gradePct": 1.8351452852210195,
+          "reliefM": 0.05137437023159919,
+          "maxContactDifferenceM": 0.04009744502081958,
+          "minRoadClearanceM": 5.9726336963831095,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22374.432104889835,
+          "offsetM": 9.952992742385893,
+          "fromStartM": 22374.432104889835,
+          "toFinishM": 327.87883924482594,
+          "distanceToStartM": 1560.0881231247745,
+          "distanceToFinishM": 325.13205812589797,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "buttertubs-community-store",
+          "sourceType": "building-reference",
+          "x": -16638.235913866567,
+          "z": -15294.697745683572,
+          "yaw": 0.6707688937665509,
+          "groundM": 229.3428815696115,
+          "gradePct": 1.9327201483568393,
+          "reliefM": 0.07016613822210616,
+          "maxContactDifferenceM": 0.03542708927102467,
+          "minRoadClearanceM": 16.73944019164656,
+          "nearestEdge": "herriot-buttertubs-south",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 6,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": false,
+          "privatePremises": false,
+          "station": 13684.3284255217,
+          "offsetM": 20.170088718437558,
+          "fromStartM": 13684.3284255217,
+          "toFinishM": 9017.98251861296,
+          "distanceToStartM": 605.1087668100372,
+          "distanceToFinishM": 2099.2541088811436,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-east-yard-wall",
+          "sourceType": "wall-reference",
+          "x": -16189.914213745627,
+          "z": -13242.980318339205,
+          "yaw": 0.26965858949694316,
+          "groundM": 273.39199167777195,
+          "gradePct": 0.8858509396190463,
+          "reliefM": 0.022503128527603167,
+          "maxContactDifferenceM": 0.011251564263830005,
+          "minRoadClearanceM": 3.8261206879571326,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22386.85584349953,
+          "offsetM": 7.801987311366624,
+          "fromStartM": 22386.85584349953,
+          "toFinishM": 315.4551006351321,
+          "distanceToStartM": 1560.962024109204,
+          "distanceToFinishM": 313.05031959979186,
+          "status": "reference only; no event or club-use approval"
+        },
+        {
+          "anchor": "reeth-west-field-wall",
+          "sourceType": "wall-reference",
+          "x": -16198.363223450164,
+          "z": -13222.888834250121,
+          "yaw": -2.8715151911033994,
+          "groundM": 273.43912033786677,
+          "gradePct": 0.8849934541152629,
+          "reliefM": 0.02246919229366995,
+          "maxContactDifferenceM": 0.01124298367250276,
+          "minRoadClearanceM": 5.324900014668081,
+          "nearestEdge": "herriot-dales-road",
+          "owners": [
+            "terrain:herriot"
+          ],
+          "protectedSamples": 0,
+          "wetSamples": 0,
+          "indexConflict": false,
+          "valid": true,
+          "privatePremises": false,
+          "station": 22400.363836009186,
+          "offsetM": 9.299999900822428,
+          "fromStartM": 22400.363836009186,
+          "toFinishM": 301.9471081254742,
+          "distanceToStartM": 1576.7563315951072,
+          "distanceToFinishM": 302.50395650421723,
+          "status": "reference only; no event or club-use approval"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Swaledale physical grade candidate — 2026-12-31
+
+Based on isolated `f5c483c5` (Moor Eastern Return candidate), not live `.05`. No GPU, version change or production push. Scope Swaledale only; previous Park Rash, North, Fleet Moss and Moor East changes intact.
+
+## Genuine rideability improvement
+
+Original 1204.651m physical lane, net −93.29m, reverse max 15.13% and 497m above 10% (363m continuous); forward max 3.65%. New 1904.845m (+700.193m) lane, exact original Reeth/Muker junction positions and heights. Interpolated runtime 10m grade sampled every metre: forward max 3.96%, reverse max 9.29%, zero metres >10% both ways. Physical road and altitude profile redesigned, not trainer/display adjustment. Entire old horizontal axis through 916.708m retained byte-identically (305 points). Medium road 249.094–584.192m uses a smooth actual vertical alignment between its original endpoint elevations without moving the road. Raw cut −5.520m at 441.575m (world −16795.616,−13481.284), max fill +1.664m at 571.267m (−16901.473,−13551.871); old entire road max absolute relief gap ~15.9m. After protected 752.603m bridge approach height knot, profile follows real local relief instead of the old artificial steep cut. The final physical contour extends the remaining 288m to 988.14m with radius minimum 19.28m; no unplanned road crossings. New slope follows the core region, not mixed boundary terrain.
+
+## Source-owner preservation
+
+Farm canonical access station135: exact x−16626.793899016797/y281.05782566875195/z−13246.21132107376, unchanged pad, access and owner. Beck bridge station670: all old position, y, width, grade and tangent values preserved to <1e−9; x−16993.940594163047/y242.1191199018117/z−13586.424766645554, grade0.00032134695, deck length5.14m. Old height knots through station249 and between584–752 byte-identical, keeping farm/bridge approach spline derivatives exact. Complete flock search 760/784/802/820/838/856/880 preserves exact x/z and tangent hash to 8dp; dynamic flock terrain y follows regraded road, no owner/ID/station changes. Fixed source pads untouched; nearest pad to new physical suffix 733.61m. Existing dynamic wall/flora keys and source stations retained; terrain-contact candidates follow their canonical road. Reeth original outbound angles unchanged; Muker new arm separation 169.28° from North and 80.32° from Tan Hill, same junction.
+
+## CPU acceptance / native gate
+
+Local terrain proxy reproduces Herriot source relief, road blending, physical roadbed, actual support triangle builder and existing beck channel shape (excluding water support; bridge span explicitly retained). 2,390 contact checks at each 40/58/80m coarse-grid spacing: zero missing/below terrain/uncovered; 5/32/169 elevated points respectively, all supported (4/31/168 earth + one existing bridge at each), zero support omissions. Native full renderer still required: both directions, actual bridge/near farm & flock, changed vertical segment cut, physical new contour and junction contact, frame images. A proxy is not native scenery proof. Recompute affected itinerary revisions and timing keys at next integration; no duplicated route geometry.
