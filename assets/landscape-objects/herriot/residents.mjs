@@ -1,3 +1,4 @@
+import {wingRig} from './bird-rig.mjs';
 import {T,iron,ivory,brass,wood,pi,V} from './workshop.mjs';
 export const roles=['vet','farmer','farmwife','resident','shopkeeper','visitor'];
 export const breeds={swaledale:['sheep',.9],sheep:['sheep',.88],lamb:['sheep',.51],friesian:['cow',1],shorthorn:['cow',.97],horse:['horse',1],pony:['horse',.76]};
@@ -155,14 +156,16 @@ export function resident(b,id,i){
    }
  });
 }
-export function fauna(b,id,i){
+export function fauna(b,id,i,season,articulated=false){
  const {ball,rod,rock,pivot}=b;
  if(birds.includes(id)){
    const size={curlew:.172,lapwing:.125,skylark:.075,grouse:.193}[id],h=size*(id==='curlew'?1.65:1.04);
    const feather=id==='lapwing'?0x223631:0x795133;
-   for(const s of [-1,1])rod(iron,[s*size*.24,0,.02],[s*size*.24,h,0],.006);
+   if(articulated)b.pivot('BirdLegs',0,h,0,feet=>{for(const s of [-1,1])feet.rod(iron,[s*size*.24,-h,.02],[s*size*.24,0,0],.006)});
+   else for(const s of [-1,1])rod(iron,[s*size*.24,0,.02],[s*size*.24,h,0],.006);
    ball(feather,0,h,0,size*.58,size*.61,size);ball(ivory,0,h*.86,.019,size*.5,size*.48,size*.77);
-   if(!b.far)for(const s of [-1,1]){
+   if(articulated)wingRig(b,id,size,h);
+   else if(!b.far)for(const s of [-1,1]){
      ball(feather,s*size*.38,h,size*-.17,size*.18,size*.442,size*.795,'plain',-.19);
      for(let k=0;k<4;k++)ball(k%2?0x503f2c:0x93806a,s*size*.48,h+size*(.17-.09*k),-size*.35,size*.081,size*.061,size*.56,'plain',-.21);
    }

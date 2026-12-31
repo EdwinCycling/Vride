@@ -1,3 +1,4 @@
+import {bindBird} from './bird-rig.mjs';
 import {T,V,random,workshop,iron,ivory} from './workshop.mjs';
 import {facades,building} from './buildings.mjs';
 import {landscape,wallPath} from './land.mjs';
@@ -28,8 +29,8 @@ export function createHerriot(){
    }));
    return sources.get(animal);
  }
- async function assemble(id,i,season,far){
-   const key=[id,i,season,far].join('/'),type=category(id);
+ async function assemble(id,i,season,far,articulated=false){
+   const key=[id,i,season,far,articulated].join('/'),type=category(id);
    if(!type)throw RangeError('Unknown Herriot asset '+id);
    if(!templates.has(key))templates.set(key,(async()=>{
      const r=random([id,i,season].join('/')),root=new T.Group();
@@ -51,19 +52,19 @@ export function createHerriot(){
          b.ball(c,0,h*.72,0,h*.318,h*.34,l);
          b.ball(id==='swaledale'||id==='friesian'?iron:c,0,h*.93,l*.92,h*.194,h*.216,h*.222);
          for(const s of [-1,1])for(const a of [-1,1])b.rod(iron,[s*h*.16,0,a*l*.58],[s*h*.16,h*.62,a*l*.58],h*.049);
-       }else ({building,part:building,land:landscape,vehicle:transport,resident,animal:fauna,plant:flora,village})[type](b,id,i,season);
+       }else ({building,part:building,land:landscape,vehicle:transport,resident,animal:fauna,plant:flora,village})[type](b,id,i,season,articulated);
        b.finish();
      }
      return root;
    })());
    return templates.get(key);
  }
- async function make(name,{seed=0,variant,season='summer',lod='near'}={}){
+ async function make(name,{seed=0,variant,season='summer',lod='near',articulated=false}={}){
    if(closed)throw Error('Disposed');
    const id=name.startsWith(prefix)?name.slice(prefix.length):name;
    const i=variant??Math.floor(random(seed)()*4);
    if(!Number.isInteger(i)||i<0||i>3||!['spring','summer','autumn'].includes(season)||!['near','far'].includes(lod))throw RangeError('Design options');
-   const item=(await assemble(id,i,category(id)==='plant'||category(id)==='scene'?season:'summer',lod==='far')).clone();
+   const item=(await assemble(id,i,category(id)==='plant'||category(id)==='scene'?season:'summer',lod==='far',articulated===true&&birds.includes(id))).clone();
    if(closed)throw Error('Disposed');
    const phase=random('timing:'+seed),motions=[];
    item.traverse(o=>{
@@ -106,6 +107,10 @@ export function createHerriot(){
        o.position.set(4.1*Math.sin(theta),0,4.1*Math.cos(theta));o.rotation.y=Math.PI/2+theta;
      });
    });
+   if(articulated===true&&birds.includes(id)){
+     const pose=bindBird(item,id,random(seed+':bird-wing')()*2*Math.PI);
+     pose(0,0,'perch');motions.push(pose);
+   }
    item.userData.update=(seconds,distance=0,mode='rest')=>{
      for(const fn of motions)fn(seconds,distance,mode);
    };
