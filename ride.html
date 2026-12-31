@@ -16397,7 +16397,7 @@ function placementRouteConfig(api){
 function updatePlacements(){
   if(!window.icsaActivity&&!placementQa){placementRuntime?.update(null,0,0,0,0,null);return;}
   if(!placementRuntime){
-    if(!placementLoading)placementLoading=Promise.all([import('./assets/landscape-objects/placement-runtime.mjs?v=5'),
+    if(!placementLoading)placementLoading=Promise.all([import('./assets/landscape-objects/placement-runtime.mjs?v=6'),
       import('./assets/landscape-objects/placement-context.mjs')]).then(([api,context])=>{
       if(!WORLD_ROUTE){const rows=RIBBON_LOOP?[...P,P[0]]:P;
         placementIndex=makeRoadIndex(rows.map((p,i)=>{const s=i===N?LEN:SIM_ROUTE?simulatedRenderStations.stationAtRow(Math.min(i,N-1)):LEN*i/Math.max(1,N-1);return {x:p.x,y:p.y,z:p.z,segmentId:'local',segmentProgressMeters:/reverse/.test(SIM_ROUTE_ID||'')?LEN-s:s};}));}

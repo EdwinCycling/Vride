@@ -1,4 +1,4 @@
-import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs?v=4';
+import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs?v=5';
 import {createPlacementStream} from './placement-stream.mjs?v=3';
 import {mountHerriotPrivateRoads} from './herriot-private-roads.mjs';
 import {raceEvents} from './placement-context.mjs';
