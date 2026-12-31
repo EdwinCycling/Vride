@@ -1,5 +1,90 @@
 # Vride blauwdruk voor echte routes en landschappen
 
+## Werkwijze voor iedere nieuwe route
+
+Deze startprocedure is leidend voor nieuwe routes. De bestaande hoofdstukken en de Ventoux-studie blijven beschikbaar voor de technische uitwerking. Gebruik de actuele `main` als bron van waarheid voor beschikbare modellen, materialen en tests. De blueprint beschrijft de werkwijze. Een aanwezig model bewijst nog geen veilige, zichtbare plaatsing op een route.
+
+Gecontroleerd tegen `main` op 31 december 2026, commit `1bac347e9a601e5f09bc78dccc0cd9ae5b856cb7`. Controleer bij de start opnieuw de actuele commit en inventaris. Zie ook [de gedeelde plaatsingsengine](race-placement-integration.md), [de native controle](race-placement-native-review.md), [routeleven](AI-routeleven.md), [dorpsobjecten](AI-dorpsobjecten.md) en [koersobjecten](AI-koersobjecten.md).
+
+### 1. Begin met een routeplan
+
+Leg vóór het modelleren het gebied, land, route-ID, bronversies, licenties, rijrichtingen, afstand, start, finish, gedeelde wegdelen en gewenste combinaties vast. Geef iedere klim een naam, voet, top, lengte, hoogteverschil en categorie uit het rijprofiel. Leg voor elk los deel de bronafstand en begin- en eindpunten vast. Hergebruik de oorspronkelijke weg en hoogte bij deeltrajecten. Controleer toegangsregels en verbindingen in beide toegestane richtingen.
+
+Kies per sectie de bronstatus **gemeten**, **gemapt**, **afgeleid** of **ontworpen**. Noteer bron-URL, datum, resolutie, projectie, verticale referentie, dekking en onzekerheid. Gebruik een ontworpen verbinding alleen als die als zodanig herkenbaar is. Bij ontbrekende hoogte of een ongeldige aansluiting blijft de sectie buiten de vrijgave.
+
+### 2. Inventariseer de componenten vóór je iets bouwt
+
+| Behoefte | Begin bij deze bestaande onderdelen | Controleer vóór hergebruik |
+|---|---|---|
+| Bomen, struiken en gras | [flora-library.mjs](../assets/flora-library.mjs), de lokale flora-packs, [landscape-habitats.js](../assets/landscape-habitats.js) en [roadside-detail.mjs](../assets/roadside-detail.mjs) | Standplaats, seizoen, hoogte, leeftijd, dekking, eigendom van bestaande beplanting en detailovergang. Gebruik soortnamen en actuele packinhoud uit de bron. |
+| Dieren en publiek | [wildlife-studio.mjs](../assets/wildlife-studio.mjs), [spectator-studio.mjs](../assets/spectator-studio.mjs), [placement-wildlife.mjs](../assets/landscape-objects/placement-wildlife.mjs) | Regionale soortkeuze, veilige ruimte en animatie. Een dier is zonder waarnemingsbron een ontwerpkeuze. |
+| Boerderijen, gevels en herkenningspunten | [landscape-homestead.js](../assets/landscape-homestead.js), [landmark-models.mjs](../assets/landmark-models.mjs), [landscape-road-landmarks.mjs](../assets/landscape-road-landmarks.mjs), [Herriot-manifest](../assets/landscape-objects/herriot/manifest.json) | Werkelijke voetafdruk of expliciet ontworpen locatie, functie, schaal, dak, voorgevel en toegang. Historische modellen moeten bij de periode passen. |
+| Dorpsplein en terras | [village-kit.mjs](../assets/landscape-objects/village-kit.mjs), [landscape-cafe-furniture.mjs](../assets/landscape-cafe-furniture.mjs) | Bank, bloemen, fontein en schaduw alleen bij passende plekken. Een parasol vereist een bestaande open tafel en vrije loopruimte. |
+| Koers, klimborden en routeleven | [race-kit.mjs](../assets/landscape-objects/race-kit.mjs), [race-placement-planner.mjs](../assets/landscape-objects/race-placement-planner.mjs), [route-life.mjs](../assets/landscape-objects/route-life.mjs) | Controleer route, passage, klim- of sprintstation en finishdoel. Voor vaste klimstenen onderscheid je echte gedocumenteerde bebording en virtueel berekende borden. |
+| Water, brug en wegmeubilair | [world-cut-banks.js](../assets/world-cut-banks.js), [route-life.mjs](../assets/landscape-objects/route-life.mjs), [ride-surface.js](../assets/ride-surface.js) | Gebruik bestaande water- en brugeigenaren. Een voetbrug vereist twee bewezen oevers en aansluitingen. Een beekmodel bewijst geen bestaande waterloop. |
+
+Noteer per behoefte **bestaand en gebruikt**, **bestaand maar niet passend**, **kandidaat zonder plaatsingsbewijs** of **ontbreekt**. Zoek ook in de routespecifieke eigenaar voordat een generieke laag wordt toegevoegd. Een bestaand model in de bibliotheek kan voor een bepaalde route terecht onzichtbaar blijven.
+
+Bij een echt ontbrekend onderdeel maak je een korte overdracht voor Astra of de modelbouwer met functie, regio en periode, bron en rechten, afmetingen in meters, lokale voorkant, bevestigingspunten, materiaalafwerking, detailstanden en gewenste animatie. Registreer een nieuw herbruikbaar model bij de bestaande eigenaar en test het in een tweede scène. Bouw alleen aanvullingen die de bestaande bibliotheek niet levert.
+
+### 3. Bouw ondergrond en weg als samenhangende lagen
+
+| Laag | Aanpak en controle |
+|---|---|
+| Hoogte en terrein | Haal LiDAR of ander passend terreinmodel hervatbaar in kleine batches op. Valideer projectie, nodata, randen, dekking en hashes. Bewaar gemeten monsters en afgevlakt rijprofiel apart. Meet hoogte en helling per rijlijn. Gebruik afzonderlijke grovere brondata voor midden- en verre bergen. |
+| Weggeometrie | Bepaal breedte, rijlijn, verkanting, boogstraal, kruisingen, niveauverschillen, berm en afwatering uit beschikbare bronnen. Rond knikken af met behoud van gedeelde aansluitpunten. Controleer beide banden op de werkelijk gerenderde wegdriehoeken. |
+| Wegafwerking | Onderscheid asfalt, verweerd asfalt, klinkers/kasseien, vast grind of losse steenslag en beton. Kies het materiaal per fysiek wegdeel en leg bron en schaal vast. Gebruik alleen ondersteunde afwerkingen. [Regionale afwerking](regional-road-materials.md) en [world-road-materials.js](../assets/world-road-materials.js) tonen onder meer witte kalksteen en Parijse keien. |
+| Berm en bermovergang | Laat gras, aarde, grind en steen aansluiten op de rand van het wegdek. Gebruik gevarieerde fijne materialen dichtbij en doorlopende terreinstructuur verder weg. Behoud terreincontact en controleer kruisingen, op- en afritten, randen en tegelovergangen. Zie [bermmaterialen](verge-materials.md) en gebruik de toepasselijke route-eigenaar. |
+| Habitat en landgebruik | Combineer gemapte percelen en hoogte met regionale soorten en uitsluitingsmaskers. Kies boomgroepen, struiken, gras, open plekken en kale rots op standplaats. Controleer voeten, kronen, schaduw en de overgang naar de verre weergave. |
+
+Afwerkingen zijn in de bestaande regionale weglaag een visuele eigenschap. Verander routeafstand, profiel, contact of trainerweerstand alleen via de daarvoor bedoelde rij-engine en onderbouw een eventuele fysieke wijziging afzonderlijk. Houd kleuren, korrelgrootte, ruwheid en materiaalovergangen realistisch. Een smalle weg met kasseien krijgt een eigen breedte- en materiaalcontrole. Losse steentjes langs de berm betekenen geen grindweg.
+
+Voor geïnterpreteerde terreinaanvulling geldt een begrensde overgang naar de bron. [De Vlaamse corridor](../assets/flanders-corridor-terrain.mjs) is een voorbeeld van een synthetische terreinaanvulling. Het model vormt geen ingemeten terrein en verandert de bronrijlijn niet. Houd die herkomst zichtbaar in de overdracht.
+
+### 4. Plan objecten in één gedeelde fysieke ruimte
+
+1. Gebruik [placement-runtime.mjs](../assets/landscape-objects/placement-runtime.mjs) en [placement-coordinator.mjs](../assets/landscape-objects/placement-coordinator.mjs) met de echte route-, terrein- en scène-eigenaren. Lever bestaande objecten, weg, water, paden, gebouwen en bevestigde locaties als invoer. [placement-context.mjs](../assets/landscape-objects/placement-context.mjs) vertaalt passende bronnen naar kandidaten.
+2. Meet via [placement-engine.mjs](../assets/landscape-objects/placement-engine.mjs) het gedraaide grondvlak, bodemcontact, reliëf, afstand tot de weg en vrije loopruimte. Controleer zichtlijnen vanuit beide richtingen, deuren, uitritten, bochtzicht en bestaande reserveringen. Een ontbrekende meting of conflict leidt tot afwijzing met reden. Verzwak de beveiliging niet om meer objecten te plaatsen.
+3. Laat koers, dorp, routeleven en fauna dezelfde fysieke index gebruiken. Geef oudere en routespecifieke eigenaars voorrang. Een terras, bos, markt, boomgaard of passage moet uit de bron of een expliciet ontworpen locatie volgen. Gebruik lange rustige stukken en varieer aantallen en afstanden per habitat.
+4. Houd per fysieke plek stabiele ID, station, kant, variant, animatiezaad en materiaalidentiteit bij. Maak het plan vóór het opdelen in tegels. Bij omkeren of volgende rondes blijven objecten op dezelfde plek. Wedstrijdobjecten volgen het juiste doel en de juiste passage. Een open rit heeft geen fictieve finish. De drie teckels komen hoogstens eenmaal per geschikte rit achter het hek.
+5. Bouw alleen zichtbare objecten binnen bereik via [placement-stream.mjs](../assets/landscape-objects/placement-stream.mjs). Behoud aantallen, identiteit en `finishId` bij detailwissels en batches. Ruim uitgeladen objecten op. Controleer dat de nabije en verre modellen dezelfde voetafdruk houden.
+
+Houd drie uitkomsten uit elkaar. Een bibliotheekmodel kan beschikbaar zijn, een plaatsing kan worden goedgekeurd en een model kan daadwerkelijk zichtbaar zijn in de rij-engine. Rapporteer per locatie de beslissing en reden. Forceer geen afgewezen object of verplaats geen timinglijn om een decoratie mogelijk te maken.
+
+### 5. Maak de route vindbaar en speelbaar
+
+Koppel de route via stabiele ID's aan de bestaande wereldgraaf, routecollectie, landenfilter en routekiezer. Controleer namen, afstanden, profiel, klimcategorie en deeltrajecten. Markeer gemeten en ontworpen aansluitingen. Test losse klimmen, afdalingen, dalwegen, rondes, combinaties en wereldverbindingen in beide toegestane richtingen.
+
+Controleer de echte rij-engine met een testtrainer. Meet aansluiting in positie, hoogte en raaklijn, contact van beide wielen, bochtgedrag, snelheid en weerstand op stijgen en dalen. Test pauze, hervatten, uitrijden en afsluiten. Een gesimuleerde trainer bewijst geen fysieke Bluetooth-koppeling.
+
+### 6. Verifieer beeld, dekking en prestaties
+
+- Maak beelden vanuit de echte rijcamera op vaste locaties in bos, open terrein, splitsing, dorp, herkenningspunt en finish. Leg rijrichting, station, geladen tegels en camera vast. Controleer zowel normale rijrichting als gerichte detailbeelden op korte, middel- en lange afstand.
+- Test met de echte gerenderde bodem en objecteigenaars. Controleer lage en hoge detailstand, omkeren, herhaalde rondes, tegelgrenzen, bewegende onderdelen en zichtbare botsingen. Leg afgewezen locaties en open plekken vast.
+- Meet plant- en objectdekking, laadtijd, planningsduur, draw calls en frametijd afzonderlijk. Vergelijk met dezelfde scène en instellingen vóór de wijziging. Een synthetisch testterrein of stilstaand beeld bewijst geen volledige rit of stabiele beeldsnelheid.
+- Een score vanaf 7 vraagt een bruikbare complete rit en representatieve visuele beoordeling. Het doel 9 vraagt controle tijdens het rijden op de doelhardware. Noteer beperkingen en openstaande controles. Geen score op basis van aantallen alleen.
+
+### 7. Controleer en draag over
+
+Voer de relevante projecttests uit, waaronder bij plaatsingen `node --test tools/placement-integration.test.mjs tools/placement-geometry.test.mjs tools/placement-routes.test.mjs tools/placement-stream.test.mjs`. Gebruik voor oppervlakte en flora ook de toepasselijke `tools/ride-surface.test.mjs` en `tools/flora-library.test.mjs`. Bouw met `node tools/build-netlify.cjs`. Controleer dat brondata, rechten en alleen toegestane runtimebestanden in de publieke build zitten.
+
+Leg in de overdracht vast welke bron en eigenaar per sectie gebruikt zijn, welke objecten werkelijk zichtbaar waren, welke locaties zijn afgewezen, welke controles geslaagd zijn en wat nog ontbreekt. Controleer vóór integratie opnieuw de actuele `main` en behoud wijzigingen van andere bouwers. Volg `AGENTS.md` voor versie, cache en publicatie wanneer de route zelf verandert. Controleer na publicatie de Netlify-commit en zichtbare versie.
+
+Gebruik per sectie deze overdrachtstabel. De velden zijn een werkafspraak, geen nieuw runtimeformaat.
+
+| Veld | Vastleggen |
+|---|---|
+| Route en sectie | Route-ID, sectie-ID, richting, begin- en eindstation, aansluitende secties |
+| Bron en terrein | Bron, datum, resolutie, referentiestelsel, hoogtereferentie, dekking en onzekerheid |
+| Weg en ondergrond | Breedte, boog, materiaal, berm, fysieke eigenaar en profielcontrole |
+| Object en habitat | Bestaand modelpad, regio, seizoen, voetafdruk, plaatsingsbesluit en reden |
+| Bewijs | Rijcamera en station, beide richtingen, detailstand, metingen, tests en open punten |
+
+### Voorbeeld van toepassing op Vlaanderen
+
+Controleer voor een route met Oude Kwaremont en Paterberg de werkelijke volgorde, afzonderlijke klimstations, helling, breedte en materiaal per wegdeel. Gebruik het bronprofiel en de bestaande route-eigenaar. Controleer de kasseien en de aansluiting op het asfalt op de juiste plek. Houd eventuele ontworpen terreinaanvulling gescheiden van gemeten gegevens. Plaats borden en gebouwen alleen op onderbouwde locaties. Test beide richtingen en de losse beklimmingen. Zie [de Vlaamse plaatsingscontrole](flanders-shared-finish-placement-proof-20261230.md) voor een bestaand voorbeeld van veilige goedkeuring en afwijzing. Dit is een werkwijze voor een volgende route en geen nieuwe routevrijgave.
+
+
 ## Startlijst voor een nieuwe route
 
 Gebruik deze volgorde bij een volgende berg, kust of stad. De hoofdstukken hieronder bevatten de uitwerking.
@@ -266,7 +351,7 @@ Genereer de index met node tools/ventoux/build_landscape_catalogue.mjs en contro
 
 ## Natuurlijke oppervlakken en vegetatie
 
-- Gebruik de bestaande Vride-bibliotheek met 16 boomsoorten, 9 struiken en 5 grassoorten. Kies soorten per habitat en hoogte. Laat vocht en standplaats in samenhangende groepen variëren. De bibliotheek bevat ook soorten die lokaal niet passend zijn.
+- Gebruik de bestaande Vride-bibliotheek en lees de beschikbare boom-, struik- en grassoorten uit `assets/flora-library.mjs`. Kies soorten per habitat en hoogte. Laat vocht en standplaats in samenhangende groepen variëren. De bibliotheek bevat ook soorten die lokaal niet passend zijn.
 - Gebruik dicht bij de rijder de volledige botanische modellen. Gebruik op grotere afstand vereenvoudigde blad- en takmodellen met dezelfde positie, hoogte en oriëntatie. Controleer de overgang en het aantal driehoeken tijdens het rijden.
 - Gebruik LiDAR-kroonhoogtes als plaatsingshulp. Soort, kroonvorm en ondergroei blijven interpretaties. Houd wegen, gebouwen en open terrein vrij.
 - Laat trottoirbanden bij kruisingen in kleine doorsneden geleidelijk naar het wegdek zakken. Controleer beide rijrichtingen en de aansluiting op de verharding.
