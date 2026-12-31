@@ -5,7 +5,7 @@ previous native area-coverage proof. Run twice with different actual motion.
 import argparse,functools,http.server,json,pathlib,re,subprocess,sys,threading,time
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
-MODULES={'placement-source-readiness.mjs','placement-road-source-witness.mjs'}
+MODULES={'placement-source-readiness.mjs','placement-road-source-witness.mjs','placement-source-reservations.mjs'}
 HOOK="""
 if(WORLD_ROUTE&&testTrainerEnabled){window.__qaRoadSourceState=()=>({progress:st.s,route:worldSelectedCircuit?.id,distance:worldSelectedCircuit?.distanceMeters,version:window.VRIDE_VERSION,plan:placementRuntime?.audit(),sceneDraws:renderer.info.render.calls,residentRoadChunks:document.documentElement.dataset.roadChunksLoaded});}
 """

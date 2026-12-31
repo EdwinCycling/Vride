@@ -1,3 +1,4 @@
+import {reservationWithinEnvelope} from './placement-source-reservations.mjs';
 // Experimental source-readiness contract. No production planner imports this
 // module yet. Renderer residency and a completed immutable source manifest are
 // different facts. Callers must supply the actual mesh/owner source witnesses.
@@ -35,17 +36,17 @@ export function createPlacementSourceLedger({planKey,groups}){
  if(!str(planKey)||!Array.isArray(groups))throw new Error('Invalid placement source plan');
  const manifest=new Map(),seen=new Set();
  const state=groups.map(g=>{
-  if(!str(g?.id)||!Number.isSafeInteger(g.order)||!validBounds(g.bounds)||seen.has(g.id)||!Array.isArray(g.requirements))throw new Error('Invalid physical group');
+  if(!str(g?.id)||!Number.isSafeInteger(g.order)||!validBounds(g.bounds)||!Number.isFinite(g.reservationHalo)||g.reservationHalo<0||seen.has(g.id)||!Array.isArray(g.requirements))throw new Error('Invalid physical group');
   seen.add(g.id);const r=g.requirements.map(requirement),keys=new Set(r.map(x=>x.key));
   if(keys.size!==r.length||[...kinds].some(k=>!r.some(x=>x.kind===k)))throw new Error('Incomplete/duplicate physical group requirements');
   for(const x of r){const old=manifest.get(x.key);if(old&&JSON.stringify(old)!==JSON.stringify(x))throw new Error('Conflicting immutable slice manifest');manifest.set(x.key,x);}
-  return {id:g.id,order:g.order,bounds:copy(g.bounds),requirements:r,result:null,reasons:[{reason:'source-incomplete'}]};
+  return {id:g.id,order:g.order,bounds:copy(g.bounds),reservationHalo:g.reservationHalo,requirements:r,result:null,reasons:[{reason:'source-incomplete'}]};
  }).sort(order);
  let invalidation=null;
- const snapshot=(newItems=[])=>{
+ const snapshot=(newItems=[],newReservations=[])=>{
   const complete=!invalidation&&state.every(g=>g.result);
   return {planKey,complete,cacheable:complete,invalidated:!!invalidation,invalidation:copy(invalidation),
-   items:copy(state.flatMap(g=>g.result?.items??[])),decisions:copy(state.flatMap(g=>g.result?.decisions??[])),newItems:copy(newItems),
+   items:copy(state.flatMap(g=>g.result?.items??[])),decisions:copy(state.flatMap(g=>g.result?.decisions??[])),reservations:copy(state.flatMap(g=>g.result?.reservations??[])),newItems:copy(newItems),newReservations:copy(newReservations),
    deferred:state.filter(g=>!g.result).map(g=>({id:g.id,reasons:copy(g.reasons)}))};
  };
  function advance(observations,planGroup){
@@ -58,7 +59,7 @@ export function createPlacementSourceLedger({planKey,groups}){
    const actual=observations.get(x.key);if(actual?.complete!==true)continue;
    const why=mismatch(x,actual);if(why){invalidation={groupId:g.id,key:x.key,reason:why};return snapshot();}
   }}
-  const delta=[];
+  const delta=[],reservationDelta=[];
   for(let i=0;i<state.length;i++){
    const g=state[i];if(g.result)continue;
    const missing=g.requirements.flatMap(x=>{const why=mismatch(x,observations.get(x.key));return why?[{key:x.key,reason:why}]:[];});
@@ -67,16 +68,18 @@ export function createPlacementSourceLedger({planKey,groups}){
    const unresolved=prior.filter(p=>!p.result);
    if(unresolved.length){g.reasons=unresolved.map(p=>({groupId:p.id,reason:'prior-overlap-unresolved'}));continue;}
    let result;
-   try{result=planGroup(copy({id:g.id,order:g.order,bounds:g.bounds,requirements:g.requirements}),copy(prior.flatMap(p=>p.result.items)));}
+   try{result=planGroup(copy({id:g.id,order:g.order,bounds:g.bounds,reservationHalo:g.reservationHalo,requirements:g.requirements}),copy(prior.flatMap(p=>p.result.items)),copy(prior.flatMap(p=>p.result.reservations)));}
    catch{g.reasons=[{reason:'planner-error'}];continue;}
    // Validate transaction before retaining anything. IDs/seeds/finish identity
    // are owned by the existing planner, not manufactured or changed here.
-   if(!Array.isArray(result?.items)||!Array.isArray(result?.decisions)||result.items.some(o=>!str(o?.objectId)||!Number.isSafeInteger(o.animationSeed)||!(o.finishId===null||str(o.finishId)))){g.reasons=[{reason:'invalid-planner-result'}];continue;}
+   if(result?.ok===false){g.reasons=[{reason:str(result.reason)?result.reason:'planner-deferred'}];continue;}
+   if(!Array.isArray(result?.items)||!Array.isArray(result?.decisions)||!Array.isArray(result?.reservations)||result.items.some(o=>!str(o?.objectId)||!Number.isSafeInteger(o.animationSeed)||!(o.finishId===null||str(o.finishId)))){g.reasons=[{reason:'invalid-planner-result'}];continue;}
+   if(!result.reservations.every(r=>reservationWithinEnvelope(r,g.bounds,g.reservationHalo))){g.reasons=[{reason:'reservation-outside-envelope'}];continue;}
    const local=canonicalIds(result.items.map(o=>o.objectId)),existing=new Set(state.flatMap(p=>p.result?.items.map(o=>o.objectId)??[]));
    if(!local||local.some(id=>existing.has(id))){g.reasons=[{reason:'duplicate-object-id'}];continue;}
-   g.result=copy({items:result.items,decisions:result.decisions});g.reasons=[];delta.push(...g.result.items);
+   g.result=copy({items:result.items,decisions:result.decisions,reservations:result.reservations});g.reasons=[];delta.push(...g.result.items);reservationDelta.push(...g.result.reservations);
   }
-  return snapshot(delta);
+  return snapshot(delta,reservationDelta);
  }
  return Object.freeze({advance,snapshot:()=>snapshot()});
 }
