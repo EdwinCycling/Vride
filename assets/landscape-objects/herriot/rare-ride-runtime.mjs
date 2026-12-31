@@ -24,7 +24,8 @@ export function herriotRareAnchor(route,edgeInfo){
 // against the mounted ride, at the rider's selected lane and real camera.
 // No trainer, route, steering or speed mutation is available to this module.
 export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,frameAt,ground,surfaceAt,ownerAt,
-  roadDistance,protectedAt,trafficClearAt,riderOffsetAt,viewAt,sightClearAt,visibleAt,getPlacementItems,getKit,getManifest,getWall,getWallSource,warmWall,releaseWarmWall}={}){
+  roadDistance,protectedAt,trafficClearAt,riderOffsetAt,viewAt,sightClearAt,visibleAt,getPlacementItems,getKit,getManifest,getWall,getWallSource,warmWall,releaseWarmWall,
+  surveyOnly=false,inspectVisibility}={}){
   const anchor=herriotRareAnchor(route,edgeInfo);
   if(anchor===null)return null;
   let generation=0,rideId=null,plan=null,stream=null,pending=false,attempted=false,lastState=null,error=null;
@@ -73,6 +74,9 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
         candidateAllowed:c=>c.kind==='bird'&&c.edge===SOURCE_EDGE&&c.perch?.id===PERCH_ID&&Math.abs(c.canonical-SOURCE_STATION)<.01,
         onCandidate:c=>{if(!c.ok)error=c.reason;}});
       if(plan.events.length!==1){releaseWarm();return;}
+      // The diagnostic deliberately does not instantiate any bird model or
+      // playback. Its only mounted object is the already-owned hidden wall.
+      if(surveyOnly)return;
       stream=createHerriotEncounterStream({T,kit,scene,plan,visibleAt,perchVisible:()=>getWall?.(WALL_ID)?.object?.visible===true});
     }catch(e){if(token===generation){error=String(e?.message??e);releaseWarm();}}
     finally{if(token===generation)pending=false;}
@@ -85,7 +89,7 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
     }
     lastDisabled=null;
     const local=input.progress%route.distanceMeters;
-    if(!attempted&&!pending&&local>=anchor-300&&local<anchor-56)void prepare(input);
+    if(!attempted&&!pending&&(surveyOnly||local>=anchor-300)&&local<anchor-56)void prepare(input);
     if(!stream)return null;
     const mounted=getWall?.(WALL_ID);
     lastState=stream.update({...input,passClear:()=>false,
@@ -95,6 +99,12 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
     return lastState;
   }
   return {update,reset,dispose:reset,idleCheckpoint:target=>stream?.idleCheckpoint(target)===true,
+    inspect:()=>{
+      if(!surveyOnly||lastDisabled||plan?.events.length!==1||!perch)return null;
+      const event=plan.events[0],p=event.points[0];
+      return {eventId:event.eventId,perch:{x:p.x,y:p.y,z:p.z},wallVisible:getWall?.(WALL_ID)?.object?.visible??null,
+        witness:inspectVisibility?.(p,{event})??null};
+    },
     audit:()=>({anchor,pending,attempted,error,disabled:lastDisabled,warmRequested,wallVisible:wall?.object?.visible??null,playback:stream?.status(),
     perch:perch&&{id:perch.id,x:perch.x,z:perch.z,y:perch.perchY},events:plan?.events.map(e=>({eventId:e.eventId,sourceId:e.sourceId,anchor:e.anchor,pathLength:e.pathLength,
       gradeMax:Math.max(...e.points.map(p=>Math.hypot(p.normal?.x??0,p.normal?.z??0)))}))??[],
