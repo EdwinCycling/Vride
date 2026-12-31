@@ -60,7 +60,7 @@ def main():
       if mode=='candidate':
        assert r['qa'] and r['qa']['city']['mountedBuildings']>=18 and r['qa']['city']['minRoadM']>=10 and r['qa']['sourceAtColumn']==5
        assert r['supports'] and all(x['actual'] is not None and abs(x['actual']-x['h'])<.1 and x['top']>=x['h']-.001 for x in r['supports'])
-       assert 1<=len(r['treeRoots'])<=9 and all(x['actual'] is not None and abs(x['actual']-x['y'])<.1 for x in r['treeRoots'])
+       assert not r['treeRoots'] and r['qa']['treePlan']['hold'] and r['qa']['treePlan']['count']==0
       else:assert not r['qa']
       report[mode].append(r);(a.out/f'{direction}-proof.json').write_text(json.dumps(report,indent=2));print(json.dumps({'direction':direction,'mode':mode,'offset':off,'mappedVisible':r['projected'],'treeVisible':r['treeProjected'],'supports':len(r['supports']),'actualTrees':len(r['treeRoots']),'roadRows':len(r['rows']),'triangles':r['triangles'],'batches':r['batches'],'renderer':r['renderer'],'frameSubmitMs':r['frameSubmitMs']}),flush=True)
      assert not err,err;ctx.close()
