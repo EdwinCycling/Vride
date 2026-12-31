@@ -58,6 +58,26 @@ an accepted animation. Reverse was not attempted. The next viable witness
 is a genuinely out-of-frustum earlier approach or a fully rendered native
 occluder, not an invisible/missing future object.
 
+## Native reverse start diagnostic: genuine hidden framing
+
+On combined .13, the read-only local D35 diagnostic (no actor or playback)
+confirmed the exact same prewarmed wall and ray-measured far stone top
+y=255.906548. At actual route progress 1.5 m, camera x=-14998.622272,
+y=223.611613, z=-13200.624723, vertical FOV 65.75°, aspect 1.571429,
+far 4970 m: the entire enclosing perch sphere is outside the actual camera
+frustum, and the wall root is hidden. Native planner again approved a
+33.854656 m path. This establishes a valid reverse start staging location,
+not flight acceptance. Forward has no equivalent early source-frustum
+witness and remains HOLD.
+
+The .14 isolated reverse staging candidate rechecks the native hidden
+start, requires confirmed single mode, prewarms exactly one existing wall
+root, then permits a test-run-only idle checkpoint before the trigger.
+It verifies unchanged bird and wall UUIDs, rechecks actual near-scene
+clearance and the actual stone top before takeoff, and drives the actual
+normal engine/render tick. Real camera exit is still mandatory. Neither
+the diagnostic nor this QA-only candidate enables production rides.
+
 ## Vehicle HOLD
 
 Both directions permit the old 100 m path but the 18 km/h exit is ~7 m
