@@ -142,7 +142,7 @@ test('road widths and finishes reach the physical layout, terrain and riding sur
  assert.ok(estimateRideEta({profile,distanceMeters:1000,surface:'limestone-gravel'}).estimatedSeconds>
    estimateRideEta({profile,distanceMeters:1000,surface:'asphalt'}).estimatedSeconds);
  const circuit=id=>compileWorldCircuit(geometry,HERRIOT_CIRCUITS.find(c=>c.id===id));
- assert.equal(classifyWorldRouteSurface(circuit('herriot-swaledale'),geometry),'road');
+ assert.equal(classifyWorldRouteSurface(circuit('herriot-swaledale'),geometry),'mixed');
  assert.equal(classifyWorldRouteSurface(circuit('herriot-tan-hill'),geometry),'mixed');
 });
 

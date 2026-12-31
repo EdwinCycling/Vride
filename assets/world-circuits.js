@@ -5,6 +5,7 @@ import { WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS } from './world-map-graph.js?v=
 import { SCENIC_WORLD_CIRCUITS } from './scenic-world-itineraries.mjs?v=2';
 import {WINDY_BAY_PUBLIC_REVISION,windyBayReverse} from './windy-bay-mode.mjs?v=1';
 import { HERRIOT_CIRCUITS } from './james-herriot-itineraries.mjs';
+import {herriotPhysicalCourseRevision} from './herriot-course-revision.mjs';
 
 /** Closed, directed circuits on the shared Worldmap graph. A minus prefix rides an edge backwards. */
 const NETWORK_ROADS=WORLD_MAP_GRAPH.segments.filter(segment=>!['trail','sand'].includes(segment.kind));
@@ -102,6 +103,11 @@ export function compileWorldCircuit(graph,circuit,{allowOpen=false,includeProfil
  const edges=new Map(graph.segments.map(s=>[s.id,s]));let node=circuit.start;const legs=[];
  for(const entry of circuit.edges){const reverse=entry.startsWith('-'),id=reverse?entry.slice(1):entry,edge=edges.get(id);if(!edge)throw new Error(`Unknown edge ${id}`);if((edge.hillRoundaboutPhysical||edge.pineRoundaboutPhysical)&&edge.allowedDirections&&!edge.allowedDirections[reverse?'reverse':'forward'])throw new Error(`Circuit ${circuit.id} uses prohibited direction on ${id}`);const from=reverse?edge.to:edge.from,to=reverse?edge.from:edge.to;if(from!==node)throw new Error(`Circuit ${circuit.id} disconnected at ${id}: expected ${node}, got ${from}`);legs.push({edgeId:id,fromNodeId:from,toNodeId:to,reverse});node=to;}
  if(allowOpen ? node===circuit.start : node!==circuit.start)throw new Error(allowOpen ? `Route ${circuit.id} must have a distinct finish` : `Circuit ${circuit.id} is not closed`);
+ if(circuit.physicalCourseRevision){
+  const physicalLegs=legs.map(l=>({...l,edge:edges.get(l.edgeId)}));
+  const courseRevision=herriotPhysicalCourseRevision(graph,physicalLegs,circuit.physicalCourseRevision);
+  circuit={...circuit,courseRevision,recordKey:circuit.id+'@'+courseRevision};
+ }
  if(graph.pineTerrainLedRevision&&legs.some(l=>l.edgeId==='pine-hollow-mtb')){const revision=[circuit.courseRevision,graph.pineTerrainLedRevision].filter(Boolean).join('+');circuit={...circuit,courseRevision:revision,recordKey:circuit.id+'@'+revision};}
  const sums=new Map(graph.nodes.map(n=>[n.id,{sum:0,count:0,node:n}]));
  for(const e of graph.segments){const p=e.elevationProfile||[],a=Number(p[0]?.[1]??e.profileBaseMeters??0),b=Number(p.at(-1)?.[1]??e.profileBaseMeters??0);for(const [id,h] of [[e.from,a],[e.to,b]]){const v=sums.get(id);v.sum+=h;v.count++;}}

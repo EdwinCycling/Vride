@@ -4,6 +4,7 @@ import { WORLD_MAP_GRAPH, VENTOUX_WORLD_TRIALS } from './world-map-graph.js?v=63
 import { worldMountainTrials,withWorldMountainSlice } from './world-mountain-catalogue.mjs?v=3';
 export { withWorldMountainSlice };
 import { SCENIC_WORLD_POINTS } from './scenic-world-itineraries.mjs?v=2';
+import { HERRIOT_TIME_TRIALS } from './james-herriot-itineraries.mjs';
 
 
 const BASE_WORLD_TIME_TRIALS = [
@@ -23,11 +24,16 @@ const BASE_WORLD_TIME_TRIALS = [
   { id: 'tt-remco-flanders-pienza', name: 'Flanders, Borderlands & Pienza', category: 'mountain', challengeTier: 'remco', terrainType: 'flanders-borderlands-pienza', start: 'tuesday-flanders-start', startLabel: 'Flanders start', finishLabel: 'Pienza finish', edges: ['tuesday-flanders-route', 'tuesday-flanders-close', '-tuesday-flanders-access', 'tuesday-flanders-to-border', 'flanders-ridge-to-border-start', 'tuesday-border-route', 'border-finish-to-pienza-low', 'border-pienza-common-tail', 'border-pienza-entry-south', 'pienza-close', 'pienza-route'] }
  ,...SCENIC_WORLD_POINTS
 ];
-export const WORLD_TIME_TRIALS=Object.freeze([...BASE_WORLD_TIME_TRIALS,...VENTOUX_WORLD_TRIALS,
- ...worldMountainTrials(WORLD_MAP_GRAPH,[...WORLD_CIRCUITS,...BASE_WORLD_TIME_TRIALS])]);
+// Preserve the two old Moorland windows for saved rides and direct links.
+// Only their catalogue cards are retired in favour of the full Dales trial.
+const legacyMoorlandIds=new Set(['tt-mountain-herriot-moor-return-profile-1-up','tt-mountain-herriot-moor-return-profile-1-down']);
+export const WORLD_TIME_TRIALS=Object.freeze([...BASE_WORLD_TIME_TRIALS,...VENTOUX_WORLD_TRIALS,...HERRIOT_TIME_TRIALS,
+ ...worldMountainTrials(WORLD_MAP_GRAPH,[...WORLD_CIRCUITS,...BASE_WORLD_TIME_TRIALS]).map(trial=>
+  legacyMoorlandIds.has(trial.id)?{...trial,region:'Yorkshire Dales',countryCodes:['GB'],terrainType:'yorkshire-dales',catalogHidden:true}:trial)]);
 
 /** Translation source labels keyed by stable terrain IDs; route records keep only the IDs. */
 export const WORLD_TIME_TRIAL_TERRAIN_LABELS = Object.freeze({
+  'yorkshire-dales': 'Yorkshire Dales',
   coastal: 'Coastal roads and flat bays',
   'wind-exposed': 'Exposed coastal roads',
   'city-climbs': 'City streets and short climbs',

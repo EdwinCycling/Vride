@@ -11742,12 +11742,13 @@ function renderTimeTrialDetail(route) {
   for (const button of document.querySelectorAll('.time-trial-option')) button.setAttribute('aria-pressed', String(button.dataset.trialId === route.id));
 }
 function renderTimeTrialCourseList(catalog) {
+  const visible = catalog.filter(route => !route.catalogHidden);
   const groups = [
     ...(generatedPersonalTrial ? [['personal', 'Your personal time trial', [generatedPersonalTrial]]] : []),
-    ['flat', 'Flat', catalog.filter(route => route.category === 'flat' && !route.challengeTier)],
-    ['hilly', 'Hilly', catalog.filter(route => route.category === 'hilly' && !route.challengeTier)],
-    ['mountain', 'Mountain', catalog.filter(route => route.category === 'mountain' && !route.challengeTier)],
-    ['remco', 'Are you Remco Evenepoel?', catalog.filter(route => route.challengeTier === 'remco')],
+    ['flat', 'Flat', visible.filter(route => route.category === 'flat' && !route.challengeTier)],
+    ['hilly', 'Hilly', visible.filter(route => route.category === 'hilly' && !route.challengeTier)],
+    ['mountain', 'Mountain', visible.filter(route => route.category === 'mountain' && !route.challengeTier)],
+    ['remco', 'Are you Remco Evenepoel?', visible.filter(route => route.challengeTier === 'remco')],
   ];
   const terrainLabel = route => worldTimeTrialModule.WORLD_TIME_TRIAL_TERRAIN_LABELS[route.terrainType] || 'Rolling terrain';
   $('timeTrialPresetGroups').innerHTML = groups.map(([id, label, routes]) => routes.length ? `<section class="time-trial-group${id === 'remco' ? ' time-trial-remco' : id === 'personal' ? ' time-trial-personal' : ''}" aria-label="${worldTranslate(label)}"><h3>${worldTranslate(label)}</h3>${routes.map(route => `<button class="time-trial-option" type="button" data-trial-id="${route.id}" aria-pressed="${selectedTimeTrial?.id === route.id}"><strong>${escapeTimeTrialHtml(worldTranslate(route.name))}</strong><span>${escapeTimeTrialHtml(routeDistanceLabel(route.distanceMeters))} · +${Math.round(route.ascentMeters)} m · ${escapeTimeTrialHtml(worldTranslate(terrainLabel(route)))}</span></button>`).join('')}</section>` : '').join('');
@@ -14787,7 +14788,7 @@ const rideStravaUploads=createRideStravaUploads({
       gpxRouteDistanceMeters: COURSE === 'custom' && !SIM_ROUTE ? Number(customSaved?.distanceKm || 0) * 1000 : 0,
       gpxLoop: COURSE === 'custom' && !SIM_ROUTE && !!LOOP_ROUTE,
       ...(SIM_ROUTE ? {simulatedRouteId:SIM_ROUTE_ID,...(real.simulation.geometryRevision?{simulatedRouteRevision:real.simulation.geometryRevision}:{})} : {}),
-      ...(windyBayPlan||worldSelectedCircuit?.courseRevision?.includes('pine-trailhead-roundabout-r1')?{worldCircuit:{routeId:worldSelectedCircuit.id,courseRevision:worldSelectedCircuit.courseRevision,recordKey:worldSelectedCircuit.recordKey,distanceMeters:worldSelectedCircuit.distanceMeters}}:{})
+      ...(windyBayPlan||worldSelectedCircuit?.courseRevision?.includes('pine-trailhead-roundabout-r1')||worldSelectedCircuit?.courseRevision?.includes('herriot-dales-r2')?{worldCircuit:{routeId:worldSelectedCircuit.id,courseRevision:worldSelectedCircuit.courseRevision,recordKey:worldSelectedCircuit.recordKey,distanceMeters:worldSelectedCircuit.distanceMeters}}:{})
     };
     virtualSaharaRecorder=null;
     const mapOwner=window.vrideAccountUid;

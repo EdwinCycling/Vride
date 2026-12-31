@@ -12,11 +12,11 @@ const trials = compileAllWorldTimeTrials(graph, WORLD_TIME_TRIALS.filter(r=>!r.i
 test('all trials are connected, finite routes with graph-derived distance and ascent', () => {
  const legacy = trials.filter(route => !route.id.startsWith('tt-ventoux-'));
   const ventoux = trials.filter(route => route.id.startsWith('tt-ventoux-'));
-  assert.equal(legacy.length, 48);
+  assert.equal(legacy.length, 49);
   assert.equal(ventoux.length, 24);
   assert.deepEqual(new Set(ventoux.map(route => route.id)), new Set(['bedoin','malaucene','sault'].flatMap(pass => ['up','down'].flatMap(direction => [`tt-ventoux-${pass}-${direction}`, ...[1,2,3].map(stage => `tt-ventoux-stage-${pass}-${direction}-${stage}`)]))));
-  assert.equal(trials.length, 72);
-  assert.deepEqual(Object.fromEntries(['flat', 'hilly', 'mountain'].map(category => [category, legacy.filter(route => route.category === category && !route.challengeTier && !route.id.startsWith('tt-scenic-') && !['tt-greenfell-summit','tt-stelvio-pass'].includes(route.id)).length])), { flat: 3, hilly: 4, mountain: 1 });
+  assert.equal(trials.length, 73);
+  assert.deepEqual(Object.fromEntries(['flat', 'hilly', 'mountain'].map(category => [category, legacy.filter(route => route.category === category && !route.challengeTier && !route.id.startsWith('tt-scenic-') && !['tt-greenfell-summit','tt-stelvio-pass','tt-herriot-dales-classic'].includes(route.id)).length])), { flat: 3, hilly: 4, mountain: 1 });
   assert.equal(new Set(trials.map(route => route.id)).size, trials.length);
   for (const route of trials) {
     assert.ok(route.distanceMeters > 0);
