@@ -19,12 +19,21 @@ it must be measured again on the actual native near wall. At 24 km/h the
 3 m/s it predicts 54.6°. These are CPU estimates, not camera acceptance.
 
 The new closer option remains explicit local-only QA: `HERRIOT_RARE_STAGE=1`,
-`HERRIOT_RARE_NEAR=1`, `HERRIOT_DETAIL=85`, `HERRIOT_DIRECTION=reverse`,
+`HERRIOT_RARE_NEAR=1`, `HERRIOT_NATIVE_GPU=1`, `HERRIOT_DETAIL=85`, `HERRIOT_DIRECTION=reverse`,
 `HERRIOT_SKIP_CHOOSER=1`. It stages the actual single existing wall at near
 LOD (no model scale change), preserves the wall and bird UUIDs through the
 idle checkpoint to 38 m before the source perch, remeasures the mounted
 stone top and actual near-scene, and runs ordinary 24 km/h trainer frames
 until a genuinely invisible exit. Full optical entry/exit guards remain.
+
+The D35 accepted native run used the runner's default SwiftShader software
+rasterizer, explaining its extremely low real-time frame cadence. That
+result establishes geometry and lifecycle QA, not real GPU performance.
+The D85 runner now requires actual Chrome's hardware WebGL path (same
+`--enable-webgl --disable-software-rasterizer` flag pair as the independent
+native tree QA), checks for known software fallback, uses 1360×900, and
+records actual WebGL vendor/renderer plus mean/p50/p95 rAF timing during
+the unchanged 24 km/h simulation. No extra per-frame scene raycasts.
 
 ## Entire physical-route source audit
 
