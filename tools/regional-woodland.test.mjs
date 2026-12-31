@@ -96,3 +96,27 @@ test('Borderlands village exit appends only two measured source hedge groups, af
  assert.equal(planRegionalFieldMargins({...input,segments:[border],protectedLand:()=>true}).length,0);
  console.log('Borderlands actual graph/datum candidates',newRows.length,'previous margin owners',old.length, 'groups', [...new Set(newRows.map(p=>p.group))]);
 });
+
+import {createPolylineSampler} from '../assets/world-scenery.js';
+import {planPienzaCypressAvenues} from '../assets/pienza-cypress-avenue.mjs';
+test('new margin search zones cannot displace the twelve native verified Pienza cypresses',()=>{
+ const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),segments=graph.segments;
+ // Prior .22 actual WebGL F/R identical coordinates, rounded to 0.01 mm.
+ const actualPienza=[[10815.24060,8771.26655],[10808.51429,8764.50071],[10801.63883,8758.03195],[10793.80587,8751.07270],[10786.36837,8744.91432],[10779.92462,8739.75446],[10771.77784,8733.99617],[10587.27046,6065.51194],[10592.31335,6057.19469],[10597.37594,6049.16168],[10603.39245,6038.90194],[10609.38810,6031.34042]];
+ let min=Infinity;
+ for(const [id,stations] of [['bay-to-coast-start',[650,1550,2600,3400]],['tuesday-border-route',[15050,15300]]]){
+  const e=segments.find(s=>s.id===id),at=createPolylineSampler(e.mapPoints);
+  for(const s of stations)for(let m=s;m<=s+21;m+=.25){const [x,z]=at(m/e.lengthMeters);for(const [tx,tz] of actualPienza)min=Math.min(min,Math.hypot(x-tx,z-tz));}
+ }
+ // Maximum hedge lateral offset <56m from centre; 80m includes full footprint, interpolation and cypress guard.
+ assert.ok(min-80>3300,`minimum conservative separation ${min-80}m`);
+ const profiles=new Map(segments.filter(s=>s.elevationProfile).map(s=>[s.elevationProfile,createElevationProfileSampler(s.elevationProfile)]));
+ const samples=makeRoadSamples(segments,(p,m)=>profiles.get(p)?.(m)??0),index=makeRoadIndex(samples),near=(x,z,r=150)=>index.nearest(x,z,r),ground=(x,z)=>near(x,z)?.y??NaN;
+ const args={segments,nearest:near,ground};
+ const old=planRegionalFieldMargins({...args,segments:segments.filter(s=>!['bay-to-coast-start','tuesday-border-route'].includes(s.id))}),added=planRegionalFieldMargins(args);
+ // Both calls preserve .23's actual production order: Pienza owns only after the prior margins.
+ const treeArgs={...args,ground:()=>120};
+ const before=planPienzaCypressAvenues({...treeArgs,existing:old}),after=planPienzaCypressAvenues({...treeArgs,existing:added});
+ assert.equal(before.length,12);assert.deepEqual(before,after);
+ console.log('Pienza actual root conservative separation',min-80,'m; 12 CPU cypresses exact');
+});
