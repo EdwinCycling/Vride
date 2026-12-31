@@ -120,7 +120,9 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
       }else if(a.root){
         const on=d<=reach&&visible(p);if(a.root.visible!==on)batchDirty=true;a.root.visible=on;
         if(on){
-          a.prewarm=false;
+          // A rare perched actor owns this exact existing mesh until its
+          // explicit prewarm release, even if a long loop leaves and later
+          // returns to the ordinary stream window. No duplicate wall.
           a.lastVisible=seconds;animate(a.root,seconds,wind);
           if(detailed!==a.detailed&&!a.swap&&budget>0){
             budget--;const swap={detailed};a.swap=swap;
