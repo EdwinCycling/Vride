@@ -5017,10 +5017,21 @@ terrainMat.onBeforeCompile = s => {      // grass on the flats, rock on the stee
 if(BOURG)bourgRockfaceDetailModule.applyBourgRockfaceDetail(terrainMat);
 const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landscape.mjs'):null;
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
-let terrain;
+let terrain,herriotPrivateMouth=null;
+// One measured historical estate entrance, purely visual in every riding mode.
+if(herriotFrames.length&&activeHerriotPads.some(p=>p.segment==='herriot-upper-dale'&&p.anchor==='upper-manor-hall')){
+  const {createHerriotPrivateMouth,HERRIOT_PRIVATE_MOUTH}=await import('./assets/landscape-objects/herriot-private-road-mouth.mjs');
+  const edge=worldRouteGraph.segments.find(e=>e.id===HERRIOT_PRIVATE_MOUTH.segment);
+  if(edge){
+    const h=(profile,m)=>{let sampler=worldElevationSamplers.get(profile);if(!sampler){sampler=worldRouteRuntimeModule.createElevationProfileSampler(profile);worldElevationSamplers.set(profile,sampler);}return sampler(m);};
+    const layout=createWorldRoadLayout(edge,h),surface=createWorldRideSurface(new Map([[edge.id,layout]]));
+    const roadSurfaceY=(x,z,_frame,id)=>{const n=worldRoadIndex.nearest(x,z,40);if(!n||worldRouteSamples[n.i]?.segmentId!==id||id!==edge.id)return NaN;return surface.sample({id,ratio:n.segmentProgressMeters/edge.lengthMeters,direction:1},n.side,{})?.y??NaN;};
+    herriotPrivateMouth=createHerriotPrivateMouth({samples:worldRouteSamples,pads:activeHerriotPads,nearest:worldRoadIndex.nearest,roadSurfaceY});
+  }
+}
 if(herriotFrames.length){
   herriotWaterTerrain=buildHerriotWaterTerrain({THREE,frames:herriotFrames,pads:activeHerriotPads,coarseGeometry:tGeo,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},
-    roadHeightAt:(x,z,h)=>shapeHerriotRoadHeight(x,z,h,worldRoadIndex.nearest,worldRouteSamples)});
+    roadHeightAt:(x,z,h)=>shapeHerriotRoadHeight(x,z,h,worldRoadIndex.nearest,worldRouteSamples),localRefinements:herriotPrivateMouth?[herriotPrivateMouth]:[]});
   if(testTrainerEnabled)document.documentElement.dataset.herriotWater=JSON.stringify(herriotWaterTerrain.audit);
 }
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs?v=2'):null;
@@ -16351,7 +16362,7 @@ function placementRouteConfig(api){
 function updatePlacements(){
   if(!window.icsaActivity&&!placementQa){placementRuntime?.update(null,0,0,0,0,null);return;}
   if(!placementRuntime){
-    if(!placementLoading)placementLoading=Promise.all([import('./assets/landscape-objects/placement-runtime.mjs?v=4'),
+    if(!placementLoading)placementLoading=Promise.all([import('./assets/landscape-objects/placement-runtime.mjs?v=5'),
       import('./assets/landscape-objects/placement-context.mjs')]).then(([api,context])=>{
       if(!WORLD_ROUTE){const rows=RIBBON_LOOP?[...P,P[0]]:P;
         placementIndex=makeRoadIndex(rows.map((p,i)=>{const s=i===N?LEN:SIM_ROUTE?simulatedRenderStations.stationAtRow(Math.min(i,N-1)):LEN*i/Math.max(1,N-1);return {x:p.x,y:p.y,z:p.z,segmentId:'local',segmentProgressMeters:/reverse/.test(SIM_ROUTE_ID||'')?LEN-s:s};}));}
@@ -16364,8 +16375,10 @@ function updatePlacements(){
       };
       const water=(x,z)=>!WORLD_ROUTE?!!(simulatedSea?.wet[Math.floor((z-Z0)/TC)*TW+Math.floor((x-X0)/TC)]): (coralWetLand(x,z)||z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||!!settlementCreek?.(x,z)||!!coastDryWaterMask?.(x,z)||scenicWildlifeWater.some(w=>((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<1.05&&meshH(x,z)<w.level+.2));
       const apiAll={...api,...context};placementApi=apiAll;
+      const privateMouth=herriotPrivateMouth?{segment:herriotPrivateMouth.segment,ownerAnchor:herriotPrivateMouth.ownerAnchor,station:herriotPrivateMouth.station}:null;
+      const privateRoadSurfaceY=(x,z,_frame,id)=>{const n=worldRoadIndex?.nearest(x,z,40),edge=worldRouteRuntimeGraph?.segments.find(e=>e.id===id);if(!n||!edge||worldRouteSamples[n.i]?.segmentId!==id)return NaN;return worldRideSurface?.sample({id,ratio:n.segmentProgressMeters/edge.lengthMeters,direction:1},n.side,{})?.y??NaN;};
       placementRuntime=api.createPlacementRuntime({T:THREE,scene,exclude:[terrain,road,dome,rig],ground:meshH,
-        roadDistance,water,frameAt:placementFrame,getConfig:()=>placementRouteConfig(apiAll),storage});
+        roadDistance,water,frameAt:placementFrame,getConfig:()=>placementRouteConfig(apiAll),storage:privateMouth?null:storage,privateMouth,roadSurfaceY:privateRoadSurfaceY});
       if(placementQa)window.vridePlacementQA={audit:()=>placementRuntime.audit(),seek:(s)=>{
         const len=WORLD_ROUTE?(selectedWorldItinerary()?.distanceMeters??Infinity):LEN;
         if(!Number.isFinite(s)||s<0)return false;

@@ -89,7 +89,7 @@ export function herriotTerrainRegions(frames,pads,{x0,z0,step,nx,nz}){
 
 // Replace only whole coarse cells. The fine grid divides each coarse cell
 // exactly, so the boundary agrees with the original terrain triangles.
-export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarseHeightAt,coarseGeometry,roadHeightAt=(x,z,h)=>h}){
+export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarseHeightAt,coarseGeometry,roadHeightAt=(x,z,h)=>h,localRefinements=[]}){
   const {x0,z0,step,nx,nz}=coarseGrid,patches=[];
   function coarseAttr(name,x,z,component){
     const attr=coarseGeometry.getAttribute(name),fx=clamp((x-x0)/step,0,nx),fz=clamp((z-z0)/step,0,nz);
@@ -117,6 +117,14 @@ export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarse
         j0:Math.max(0,Math.floor((frame.z-originZ-radius)/delta)),j1:Math.min(rows,Math.ceil((frame.z-originZ+radius)/delta))};
       if(area.i1<=area.i0||area.j1<=area.j0)continue;
       for(let n=0;n<refined.length;){const q=refined[n];if(area.i0<q.i1&&area.i1>q.i0&&area.j0<q.j1&&area.j1>q.j0){area.i0=Math.min(area.i0,q.i0);area.i1=Math.max(area.i1,q.i1);area.j0=Math.min(area.j0,q.j0);area.j1=Math.max(area.j1,q.j1);area.spacing=Math.min(area.spacing,q.spacing);refined.splice(n,1);n=0;}else n++;}
+      refined.push(area);
+    }
+    // Optional cell-aligned property mouth. It starts from the original parent
+    // triangle and is excluded if it would alter an existing bridge refinement.
+    for(const entry of localRefinements){
+      if(!region.pads.some(p=>p.anchor===entry.ownerAnchor)||![entry.x,entry.z,entry.radius,entry.spacing].every(Number.isFinite)||entry.radius>16||entry.spacing<.25||typeof entry.shape!=='function')continue;
+      const area={spacing:entry.spacing,i0:Math.max(0,Math.floor((entry.x-originX-entry.radius-3)/delta)),i1:Math.min(cols,Math.ceil((entry.x-originX+entry.radius+3)/delta)),j0:Math.max(0,Math.floor((entry.z-originZ-entry.radius-3)/delta)),j1:Math.min(rows,Math.ceil((entry.z-originZ+entry.radius+3)/delta)),localShape:entry.shape};
+      if(area.i1<=area.i0||area.j1<=area.j0||refined.some(q=>area.i0<q.i1&&area.i1>q.i0&&area.j0<q.j1&&area.j1>q.j0))continue;
       refined.push(area);
     }
     let indexCount=0;
@@ -169,18 +177,20 @@ export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarse
         for(const frame of region.frames){h=shapeBeckHeight(frame,x,z,h);const local=crossingLocal(frame,x,z),section=beckSection(frame,local.v);bank=Math.max(bank,(1-smooth(1.05,2.4,Math.abs(local.u-section.bend)/section.width))*(1-smooth(48,86,Math.abs(local.v))));}
         const cut=roadHeightAt(x,z,h),regionalEdge=Math.min(x-originX,z-originZ,originX+cols*delta-x,originZ+rows*delta-z);
         h=mix(h,cut,smooth(0,8,regionalEdge));h=mix(parentValue(heights,1,x,z,0),h,blend);
+        if(a.localShape){const parent=parentValue(heights,1,x,z,0);h=mix(parent,a.localShape(x,z,parent),blend);}
         mh[k]=h;mp.set([x,h,z],3*k);mu.set([x/4,z/4],2*k);
         const paving=herriotPavingInfluence(x,z,region.pads)*smooth(0,4,regionalEdge);
         for(let c=0;c<3;c++){const value=coarseAttr('color',x,z,c)*mix(1,[.83,.77,.64][c],bank*.7)*mix(1,[.88,.84,.77][c],paving*.73);mc[3*k+c]=mix(parentValue(color,3,x,z,c),value,blend);}
         mm[2*k]=mix(parentValue(mixAttr,2,x,z,0),Math.max(mix(coarseAttr('aMix',x,z,0),.7,bank*.65),paving*.73),blend);
         mm[2*k+1]=mix(parentValue(mixAttr,2,x,z,1),coarseAttr('aMix',x,z,1)*(1-bank),blend);
         ms[k]=mix(parentValue(shade,1,x,z,0),coarseAttr('aShade',x,z,0),blend);
+        if(a.localShape){for(let c=0;c<3;c++)mc[3*k+c]=parentValue(color,3,x,z,c);mm[2*k]=parentValue(mixAttr,2,x,z,0);mm[2*k+1]=parentValue(mixAttr,2,x,z,1);ms[k]=parentValue(shade,1,x,z,0);}
         if(i<cw&&j<ch){const q=(j*cw+i)*6;mi.set([k,k+mw,k+1,k+mw,k+mw+1,k+1],q);}
       }
       const geo=new THREE.BufferGeometry();for(const [name,data,size] of [['position',mp,3],['uv',mu,2],['color',mc,3],['aMix',mm,2],['aShade',ms,1]])geo.setAttribute(name,new THREE.BufferAttribute(data,size));
       geo.setIndex(new THREE.BufferAttribute(mi,1));geo.computeVertexNormals();geo.computeBoundingSphere();
       const heightAt=(x,z)=>{const fx=(x-mx)/d,fz=(z-mz)/d;if(fx<0||fz<0||fx>cw||fz>ch)return null;const i=Math.min(cw-1,Math.floor(fx)),j=Math.min(ch-1,Math.floor(fz)),u=fx-i,v=fz-j,k=j*mw+i,a=mh[k],b=mh[k+mw],c=mh[k+mw+1],e=mh[k+1];return u+v<=1?a+(e-a)*u+(b-a)*v:c+(b-c)*(1-u)+(e-c)*(1-v);};
-      return {geo,heightAt};
+      return {geo,heightAt,local:!!a.localShape};
     });
     const heightAt=(x,z)=>{for(const p of micro){const h=p.heightAt(x,z);if(h!==null)return h;}return baseHeightAt(x,z);};
     patches.push({i0,i1,j0,j1,geo,heightAt,micro});
@@ -188,7 +198,7 @@ export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarse
   return {hole:{contains:(x,z)=>patches.some(p=>x>=p.i0&&x<p.i1&&z>=p.j0&&z<p.j1)},
     heightAt:(x,z)=>{for(const p of patches){const h=p.heightAt(x,z);if(h!==null)return h;}return null;},
     mount(scene,material){for(const p of patches)for(const g of [p.geo,...p.micro.map(m=>m.geo)]){const mesh=new THREE.Mesh(g,material);mesh.name='Herriot terrain';mesh.userData.placementGround=true;mesh.receiveShadow=true;scene.add(mesh);}},
-    audit:{crossings:frames.length,pads:pads.length,patches:patches.length,vertices:patches.reduce((n,p)=>n+p.geo.attributes.position.count+p.micro.reduce((s,m)=>s+m.geo.attributes.position.count,0),0),bankRefinements:patches.reduce((n,p)=>n+p.micro.length,0),bankRefinementVertices:patches.reduce((n,p)=>n+p.micro.reduce((s,m)=>s+m.geo.attributes.position.count,0),0)}};
+    audit:{crossings:frames.length,pads:pads.length,patches:patches.length,vertices:patches.reduce((n,p)=>n+p.geo.attributes.position.count+p.micro.reduce((s,m)=>s+m.geo.attributes.position.count,0),0),bankRefinements:patches.reduce((n,p)=>n+p.micro.filter(m=>!m.local).length,0),...(localRefinements.length?{localRefinements:patches.reduce((n,p)=>n+p.micro.filter(m=>m.local).length,0),localRefinementVertices:patches.reduce((n,p)=>n+p.micro.filter(m=>m.local).reduce((s,m)=>s+m.geo.attributes.position.count,0),0)}:{}),bankRefinementVertices:patches.reduce((n,p)=>n+p.micro.filter(m=>!m.local).reduce((s,m)=>s+m.geo.attributes.position.count,0),0)}};
 }
 
 function toWorld(f,u,y,v){return [f.x+f.tx*u+f.nx*v,f.y+y,f.z+f.tz*u+f.nz*v];}

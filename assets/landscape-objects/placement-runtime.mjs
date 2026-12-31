@@ -1,5 +1,6 @@
-import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs?v=3';
-import {createPlacementStream} from './placement-stream.mjs?v=2';
+import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs?v=4';
+import {createPlacementStream} from './placement-stream.mjs?v=3';
+import {mountHerriotPrivateRoads} from './herriot-private-roads.mjs';
 import {raceEvents} from './placement-context.mjs';
 import {placementConfigIdentity} from './placement-engine.mjs';
 
@@ -28,8 +29,8 @@ export function worldPlacementEvents(itinerary,edges,laps,climbsFor,{finish=true
 
 // Runtime adapter. The caller supplies the same road, ground and scene used by
 // the rider. Plans are rebuilt only when the itinerary or lap goal changes.
-export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,water,frameAt,getConfig,storage}){
-  let key='',stream=null,plan=null,error=null,pending=false,disposed=false,manifestPromise=null;
+export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,water,frameAt,getConfig,storage,privateMouth=null,roadSurfaceY=null}){
+  let key='',stream=null,privateWays=null,plan=null,error=null,pending=false,disposed=false,manifestPromise=null;
   async function prepare(config,expected){
     if(disposed||pending)return;
     pending=true;
@@ -43,8 +44,9 @@ export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,wate
         herriotManifest=await manifestPromise;
         if(disposed||key!==expected)return;
       }
-      plan=createPlacementPlan({...config,herriotManifest,scene,T,exclude,ground,roadDistance,water,frameAt,storage});
+      plan=createPlacementPlan({...config,herriotManifest,scene,T,exclude,ground,roadDistance,water,frameAt,storage,privateMouth,roadSurfaceY});
       stream=createPlacementStream(T,scene,plan.items,{repeatLength:config.repeatLength});
+      if(plan.privateRoads?.length)privateWays=mountHerriotPrivateRoads(T,scene,plan.privateRoads);
       plan.elapsedMs=performance.now()-started;
     }catch(e){error=String(e?.stack??e);console.warn('Placement planning failed',e);}
     finally{pending=false;}
@@ -52,15 +54,15 @@ export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,wate
   function update(position,progress,detail,time,wind,camera){
     if(disposed)return;
     const config=getConfig(),next=placementConfigIdentity(config);
-    if(next!==key){stream?.dispose();stream=null;plan=null;error=null;key=next||'';}
+    if(next!==key){stream?.dispose();stream=null;privateWays?.dispose();privateWays=null;plan=null;error=null;key=next||'';}
     if(!config)return;
     if(!stream&&!pending&&!error)void prepare(config,key);
     stream?.update(position,progress,detail,time,wind,camera);
   }
-  function dispose(){disposed=true;stream?.dispose();stream=null;}
+  function dispose(){disposed=true;stream?.dispose();stream=null;privateWays?.dispose();privateWays=null;}
   function audit(){return {key,pending,error,elapsedMs:plan?.elapsedMs??null,cacheHit:plan?.cacheHit??false,probeStats:plan?.probeStats??null,
-    items:plan?.items??[],decisions:plan?.decisions??[],stream:stream?.stats()??null};}
-  function suspend(){if(!key&&!stream)return;key='';stream?.dispose();stream=null;plan=null;error=null;}
+    items:plan?.items??[],decisions:plan?.decisions??[],stream:stream?.stats()??null,...(privateMouth?{privateRoads:plan?.privateRoads??[],privateRoadCount:privateWays?.group.children.length??0}:{} )};}
+  function suspend(){if(!key&&!stream)return;key='';stream?.dispose();stream=null;privateWays?.dispose();privateWays=null;plan=null;error=null;}
   return {update,dispose,suspend,audit,occupied:(x,z,r)=>stream?.occupied(x,z,r)??false,ready:()=>!!stream};
 }
 
