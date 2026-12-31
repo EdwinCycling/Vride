@@ -3,7 +3,7 @@ import { createScenePlacementProbe } from './landscape-objects/scene-placement-p
 
 // Snapshot the same unfiltered, deterministic source owners used by the actual
 // native boot. Actual rendered triangles are independently checked below.
-export function captureConnectorOwners({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements}){
+export function captureConnectorOwners({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements,renderedDefaultTrees}){
  const groups=[spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements];
  if(!groups.every(Array.isArray))return {complete:false,owners:[],counts:{},invalid:1,invalidGroups:['missing inventory source']};
  const owners=[],counts={},invalidGroups={};let invalid=0;
@@ -11,12 +11,16 @@ export function captureConnectorOwners({spots,worldShrubs,worldRocks,worldFlower
   if(![x,z,radius].every(Number.isFinite)||radius<=0){invalid++;invalidGroups[group]=(invalidGroups[group]??0)+1;return;}
   const owner=group+':'+(counts[group]??0);counts[group]=(counts[group]??0)+1;owners.push({owner,x,z,radius,...ext});
  }
- for(const p of spots){const q=p[4];add(q?'native-tree':'tree',p[0],p[2],q?.radius??Math.max(1,p[3]*2.5),{species:q?.species,rootY:q?.rootY});}
+ const defaults=[];
+ for(const p of spots){const q=p[4];if(!q&&p[3]===undefined){defaults.push(p);continue;}add(q?'native-tree':'tree',p[0],p[2],q?.radius??Math.max(1,p[3]*2.5),{species:q?.species,rootY:q?.rootY});}
  for(const p of worldShrubs)if(!p[5])add('shrub',p[0],p[2],p[3]*1.3);
  for(const p of worldRocks)if(!p[6])add('rock',p[0],p[2],p[3]*1.4);
  for(const p of worldFlowers)if(!p[5])add('flower',p[0],p[2],p[3]*.35);
  for(const p of sharedLandscapeOccupancy)add('shared',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);
  for(const p of worldHabitatPlacements)add('habitat',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);
+ // Undefined source override is supported by the renderer. Append the actual
+ // already-consumed draw bounds without renumbering any existing owners.
+ for(const p of defaults)add('tree-rendered-default',p[0],p[2],renderedDefaultTrees?.get(p));
  return {complete:invalid===0&&owners.length>0,owners,counts,invalid,invalidGroups};
 }
 const hold=(reason,extra={})=>({status:'HOLD',reason,releaseReady:false,...extra});

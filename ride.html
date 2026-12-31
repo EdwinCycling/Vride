@@ -8315,6 +8315,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   const treeRoadIndex=worldRoadIndex ?? (treeGroups.size ? makeRoadIndex(RIBBON_LOOP?[...P,P[0]]:P) : null);
+  const connectorDefaultTreeBounds=testTrainerEnabled&&WORLD_ROUTE&&localTestParams?.get('qaConnectorHamlet')==='1'?new Map():null;
   let crownRadius=0,lowestBranch=Infinity,crownTop=0;
   for(let i=0;i<pos.length;i+=3){
     lowestBranch=Math.min(lowestBranch,pos[i+1]);
@@ -8349,7 +8350,14 @@ reportBootProgress('trees', 84, 'Planting trees');
       const road=treeRoadIndex.nearest(x,z,18);
       const halfWidth=WORLD_ROUTE ? (road?.kind==='trail'?1.15:road?.kind==='track'?4.5:3.5) : roadHalfWidth;
       const trim=roadsideCrownFactor(road,ps.y,lowestBranch*s,crownTop*s,crownRadius*Math.max(sc.x,sc.z),halfWidth);
+      const trunkLateral=connectorDefaultTreeBounds&&scaleOverride===undefined?Math.max(sc.x,sc.z):0;
       sc.x*=trim;sc.z*=trim;fol.setMatrixAt(slot,m4.compose(ps,q,sc));
+      if(connectorDefaultTreeBounds&&scaleOverride===undefined){
+        // Same rendered transform; account for full crown (incl. wind),
+        // normalized near-model bounding square, and untrimmed trunk.
+        const nearWidth=(real?8.4:6.25)*Math.max(sc.x,sc.z);
+        connectorDefaultTreeBounds.set(group[i],Math.max(crownRadius*Math.max(sc.x,sc.z),Math.SQRT1_2*nearWidth,.3*trunkLateral)+.10);
+      }
       if(!XMAS){const r=WORLD_ROUTE?nearRoadApprox(x,z):null,seg=r?worldRouteGraph.segments.find(e=>e.id===worldRouteSamples[r.i]?.segmentId):null;nearTreeLOD.registerGeneric(fol,trunk,slot,m4,{sourceKind:real?'broadleaf':'pine',biome:seg?worldSceneryProfile(seg).biome:'',region:seg?.id|| (real?'english':'valley')});}
     }
     if (XMAS && xl.p.length < 110000 * 3) {            // fairy lights wound round the trees beside the road
@@ -8469,7 +8477,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   const legacyPads=WORLD_ROUTE&&!XMAS?activeHerriotPads:[],shrubRadius=legacyGeometryRadius(shrubClusterGeo),rockRadius=legacyGeometryRadius(cragRockGeo),flowerRadius=legacyGeometryRadius(wildflowerGeo);
   const shrubRetention=createSceneryRetention(worldShrubs,p=>p[5]||legacyHerriotPlantBlocked(p,p[3]*shrubRadius,legacyPads)),rockRetention=createSceneryRetention(worldRocks,p=>p[6]||legacyHerriotPlantBlocked(p,p[3]*1.08*rockRadius,legacyPads)),flowerRetention=createSceneryRetention(worldFlowers,p=>p[5]||legacyHerriotPlantBlocked(p,p[3]*flowerRadius,legacyPads)),worldShrubCount=shrubRetention.count,worldRockCount=rockRetention.count,worldFlowerCount=flowerRetention.count;
   // Capture the original arrays by reference, after allocation; no seed/filter change.
-  if(testTrainerEnabled&&WORLD_ROUTE&&localTestParams?.get('qaConnectorHamlet')==='1')connectorOwnerSnapshot=capture=>capture({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements});
+  if(testTrainerEnabled&&WORLD_ROUTE&&localTestParams?.get('qaConnectorHamlet')==='1')connectorOwnerSnapshot=capture=>capture({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements,renderedDefaultTrees:connectorDefaultTreeBounds});
   if (worldShrubs.length) {
     const shrubs=new THREE.InstancedMesh(shrubClusterGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.94,vertexColors:true}),worldShrubCount);
     roadsideDetail.add(shrubs,'shrub');

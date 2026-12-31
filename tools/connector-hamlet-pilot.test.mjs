@@ -101,6 +101,9 @@ test('native preview first requires current owner rows, real contact and actual 
  const inventory=captureConnectorOwners({spots:[[0,1,0,1]],worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]});
  assert.ok(inventory.complete);assert.deepEqual(inventory.counts,{tree:1});
  assert.equal(captureConnectorOwners({spots:[]}).complete,false);
+ const defaultRow=[20,2,21],validRow=[23,2,24,1],src={spots:[defaultRow,validRow],worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]};
+ assert.equal(captureConnectorOwners(src).complete,false);assert.equal(captureConnectorOwners({...src,renderedDefaultTrees:new Map([[defaultRow,NaN]])}).complete,false);
+ const complete=captureConnectorOwners({...src,renderedDefaultTrees:new Map([[defaultRow,5.3]])});assert.equal(complete.complete,true);assert.deepEqual(complete.owners[0],captureConnectorOwners({...src,spots:[validRow]}).owners[0]);assert.deepEqual(complete.owners[1],{owner:'tree-rendered-default:0',x:20,z:21,radius:5.3});
  const invalid=captureConnectorOwners({spots:[[0,1,0,1]],worldShrubs:[[2,1,3,0]],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]});assert.equal(invalid.complete,false);assert.deepEqual(invalid.invalidGroups,{shrub:1});
  const placement={key:'same route',items:[],stream:{mounted:0}},contact={id:'valley-north-leck-link',station:1235.6751074687018,hits:[true,true,true]};
  const inputs={T:THREE,scene:new THREE.Scene(),stageOptions:{...opts,existingSites},inventory,placement,contact};
