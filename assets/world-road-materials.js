@@ -178,17 +178,31 @@ float historicFilteredCloud(vec2 world,float frequency){
  float footprint=max(length(dFdx(uv)),length(dFdy(uv)));
  return mix(regionalCloud(uv),.5,smoothstep(.35,1.05,footprint));
 }
+// Angular 2–3 cm aggregate cells, individually offset and varied. Smooth
+// only the projected edge and fade sub-pixel cells; no long cracks or lines.
+float historicSharpAggregate(vec2 world){
+ vec2 uv=world*38.,cell=floor(uv),f=fract(uv)-.5;
+ float footprint=max(length(dFdx(uv)),length(dFdy(uv)));
+ float tone=regionalHash(cell+vec2(4.,39.));
+ vec2 off=(vec2(regionalHash(cell+vec2(17.,8.)),regionalHash(cell+vec2(39.,7.)))-.5)*.24;
+ vec2 p=abs(f-off);
+ float angular=max(p.x,p.y)+.31*min(p.x,p.y);
+ float size=.22+.13*regionalHash(cell+vec2(16.,27.));
+ float pebble=1.-smoothstep(size-.045,size+.09,angular);
+ float value=(tone-.39)*pebble;
+ return value*(1.-smoothstep(.26,.9,footprint));
+}
 vec3 historicHerriotMacadam(vec2 world,float detail){
  float broad=historicFilteredCloud(world,.065);
  float worn=historicFilteredCloud(world+vec2(23.8,-7.3),.47);
  float packed=historicFilteredCloud(world,2.4);
- float gravel=historicFilteredCloud(world+vec2(17.2,36.1),18.);
+ float gravel=historicSharpAggregate(world+vec2(17.2,36.1));
  // Warm ash-grey tar-bound aggregate, with subtle limestone dust and repairs.
  // Values are linear reflectance, not modern line markings.
  float weathering=.84+.30*broad+.13*(worn-.5)+.09*(packed-.5);
- float fines=(gravel-.5)*mix(.08,.27,detail);
+ float fines=gravel*mix(.36,.85,detail);
  float repairs=smoothstep(.68,.84,broad*.62+worn*.38)*.09;
- return vec3(.225,.216,.199)*(weathering+fines-repairs);
+ return vec3(.102,.142,.153)*(weathering+fines-repairs);
 }
 vec3 dressedNormal(vec3 surf,vec3 base,float heightField){
  vec3 dx=dFdx(surf),dy=dFdy(surf);
@@ -257,7 +271,7 @@ if(finish>.5 && finish<2.5 && dressing>.0001){
  // The inherited asphalt scan's repeating crack normal must fade away along
  // with its colour. Reintroduce only sub-centimetre filtered aggregate relief.
  vec3 base=normalize(mix(normal,unpaintedRoadNormal,dressing));
- float historicHeight=(historicFilteredCloud(vRoadWorld,18.)-.5)*.003*localRoadDetail;
+ float historicHeight=historicSharpAggregate(vRoadWorld+vec2(17.2,36.1))*.0018*localRoadDetail;
  normal=dressedNormal(-vViewPosition,base,historicHeight*dressing);
 }
 `;
@@ -286,6 +300,6 @@ export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,det
     roughnessFactor=mix(roughnessFactor, finish<1.5?.96:finish<2.5?.81:.91,surfaceCoverage);
    `);
  };
- material.customProgramCacheKey=()=>oldKey+'|regional-pavement-v6|'+finish;
+ material.customProgramCacheKey=()=>oldKey+'|regional-pavement-v7|'+finish;
  return {setDetail(value){localRoadDetail.value=Math.max(0,Math.min(1,value/100));}};
 }
