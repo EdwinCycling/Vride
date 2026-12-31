@@ -114,6 +114,42 @@ The full optical guard must still confirm the invisible exit at the real
 camera pose, not the inexpensive frustum-only polling field. A successful
 completed event stores that exit pose and actual progress.
 
+## Native reverse full-flight QA acceptance (.14, D35)
+
+The longer actual native run completed successfully (exit code 0). The
+same hidden start framing, existing prewarmed wall and actual ray top
+were rechecked, and both wall/model UUIDs remained identical across the
+idle checkpoint into the visible perch and flight. The fresh actual near
+scene revalidation passed. The normal isolated test trainer at 24 km/h
+advanced 35.333333 m (5.3 simulation seconds) over 252.255 wall seconds.
+The complete 33.854655888 m same-side path ended at actual rider progress
+21716.342348 m; the actual optical exit check returned `visible:false`.
+There was one completed event, one spent event, no suppression or error,
+and the final model was removed only after the invisible exit.
+
+Real native images: `rare-reverse-perched.jpg`, `rare-reverse-takeoff.jpg`,
+`rare-reverse-flight-07.jpg`, `rare-reverse-flight-14.jpg`, and
+`rare-reverse-flight-24.jpg` in local evidence
+`vride-herriot-rare-bird-stage-full-20261231`, with `rare-reverse.json`.
+The latter two clearly show the small black bird silhouette moving left
+and away into the field. 81 active samples retained the same model UUID;
+the last sampled flight distance was 33.25 m before exact exit. No obvious
+clipping or visible pop in sampled frames, but this is D35 low-detail
+scenery and not an exhaustive continuous-motion or full-route audit.
+
+Observed headless native harness cadence was approximately 106 capped
+.05 s ticks in 252 s (0.42 simulation ticks/s); less frequent polling did
+not materially improve it. This is diagnostic evidence only and cannot
+establish real interactive browser performance. Browser/GPU render mode,
+other rendering workloads, and QA/capture overhead need a separate
+controlled comparison before attributing the issue to the live app.
+
+**QA GO for this exact reverse D35 path and exit; production still HOLD.**
+The entry remains explicitly local QA-only and uses an authorized idle
+checkpoint, not a fully ridden 22.47 km route. A production candidate
+requires continuous normal ride lifecycle, D85 actual stone and camera
+verification, repeat-lap exclusion, and unchanged single-mode gating.
+
 ## Vehicle HOLD
 
 Both directions permit the old 100 m path but the 18 km/h exit is ~7 m
