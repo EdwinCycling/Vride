@@ -9,12 +9,14 @@ import {HERRIOT_PADS} from '../assets/james-herriot-pads.mjs';
 import {DARROWBY_CROSSROADS_SITES,DARROWBY_CROSSROADS_WALLS} from '../assets/james-herriot-darrowby-crossroads-plan.mjs';
 const crossroads=process.env.HERRIOT_CROSSROADS==='1';
 const rareSurvey=process.env.HERRIOT_RARE_SURVEY==='1',rareStage=process.env.HERRIOT_RARE_STAGE==='1',rareNear=process.env.HERRIOT_RARE_NEAR==='1',rare=process.env.HERRIOT_RARE==='1'||rareSurvey||rareStage;
+const hardwareGpu=process.env.HERRIOT_NATIVE_GPU==='1';
 if(rareSurvey&&rareStage)throw Error('Choose diagnostic survey or reverse staging, not both');
 if(rareNear&&!rareStage)throw Error('Closer bird variant requires reverse staging');
 if(crossroads&&(process.env.HERRIOT_PILOT==='1'||process.env.HERRIOT_CONTINUOUS==='1'))throw Error('Choose a single QA mode');
 const pilot=process.env.HERRIOT_PILOT==='1',detail=Number(process.env.HERRIOT_DETAIL??60);
 if(!Number.isFinite(detail)||detail<0||detail>100)throw Error('Invalid HERRIOT_DETAIL');
 if(rareNear&&detail<55)throw Error('Closer bird variant requires detailed wall');
+if(rareNear&&!hardwareGpu)throw Error('D85 closer native QA requires HERRIOT_NATIVE_GPU=1 (no software fallback)');
 
 const root=process.cwd(), profile=fs.mkdtempSync(path.join(os.tmpdir(),'vride-herriot-check-'));
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
@@ -56,6 +58,9 @@ const server=http.createServer((req,res)=>{
     if(WORLD_ROUTE && worldSelectedCircuit) {
       const lengthOf=id=>worldRouteGraph.segments.find(s=>s.id===id)?.lengthMeters??0;
       window.__qaHerriotProgress=()=>worldRouteRuntime.getState().progressMeters;
+      window.__qaHerriotRenderInfo=()=>{const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');return {renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),vendor:ext?gl.getParameter(ext.UNMASKED_VENDOR_WEBGL):gl.getParameter(gl.VENDOR),lost:gl.isContextLost(),width:renderer.domElement.width,height:renderer.domElement.height};};
+      window.__qaHerriotPacingStart=()=>{const q={on:true,samples:[],start:performance.now(),last:null};window.__qaHerriotPacing=q;const next=t=>{if(!q.on)return;if(q.last!==null&&q.samples.length<30000)q.samples.push(t-q.last);q.last=t;requestAnimationFrame(next);};requestAnimationFrame(next);return true;};
+      window.__qaHerriotPacingStop=()=>{const q=window.__qaHerriotPacing;if(!q)return null;q.on=false;const sorted=[...q.samples].sort((a,b)=>a-b),n=sorted.length;return {frames:n,elapsedMs:performance.now()-q.start,meanMs:n?sorted.reduce((a,b)=>a+b,0)/n:null,p50Ms:n?sorted[Math.floor((n-1)*.5)]:null,p95Ms:n?sorted[Math.floor((n-1)*.95)]:null,renderer:window.__qaHerriotRenderInfo()};};
       window.__qaHerriotRoadAudit=()=>{
         let max=-Infinity,count=0,worst=null;const bySegment={};
         for(const p of worldRouteSamples){if(!p.segmentId.startsWith("herriot-"))continue;
@@ -155,7 +160,7 @@ const server=http.createServer((req,res)=>{
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const executable=process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const chrome=spawn(executable,['--headless=new','--no-sandbox','--disable-gpu-sandbox',...(process.env.HERRIOT_NATIVE_GPU==='1'?['--enable-webgl','--disable-software-rasterizer']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']),
+const chrome=spawn(executable,['--headless=new','--no-sandbox','--disable-gpu-sandbox',...(hardwareGpu?['--enable-webgl','--disable-software-rasterizer']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']),
  '--disable-background-networking','--remote-debugging-port=0',
  '--user-data-dir='+profile,'--no-first-run','--no-default-browser-check','about:blank'],{stdio:'ignore',windowsHide:true});
 let ws;
@@ -198,7 +203,7 @@ try{
  await send('Runtime.enable');await send('Page.enable');await send('Network.enable');await send('Inspector.enable');
  await send('Network.setBypassServiceWorker',{bypass:true});
  await send('Page.addScriptToEvaluateOnNewDocument',{source:`try{sessionStorage.setItem('icsa-test-trainer','1');const k='vride-settings-v1',s=JSON.parse(localStorage.getItem(k)||'{}');s.graphicsDetail=${detail};${rare?'s.lanePosition="left";s.pacersEnabled=false;':''}localStorage.setItem(k,JSON.stringify(s));}catch{};${rare?'document.addEventListener("DOMContentLoaded",()=>{if(!document.getElementById("vr-share")){const e=document.createElement("input");e.id="vr-share";e.type="checkbox";e.hidden=true;document.body.append(e);}});':''}`});
- await send('Emulation.setDeviceMetricsOverride',{width:1100,height:700,deviceScaleFactor:1,mobile:false});
+ await send('Emulation.setDeviceMetricsOverride',{width:rareNear?1360:1100,height:rareNear?900:700,deviceScaleFactor:1,mobile:false});
  // Open the ordinary route library and start preparation through its action.
  if(process.env.HERRIOT_SKIP_CHOOSER!=='1'){
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?testTrainer=1'});
@@ -244,6 +249,8 @@ try{
   await evaluate('window.__qaHerriotFrozen=true;true');
   console.log('Native scene ready',direction);
   if(rare){
+   const renderInfo=await evaluate('window.__qaHerriotRenderInfo()');console.log('Native renderer',JSON.stringify(renderInfo));
+   if(hardwareGpu&&(!renderInfo||renderInfo.lost||/swiftshader|llvmpipe|basic render driver|software/i.test(renderInfo.renderer??'')))throw Error('Native hardware renderer unavailable: '+JSON.stringify(renderInfo));
    await until('!!window.vrideHerriotRareQA?.audit()');
    const anchor=await evaluate('window.vrideHerriotRareQA.audit().anchor');
    if(!Number.isFinite(anchor))throw Error('Missing rare surveyed anchor');
@@ -291,6 +298,7 @@ try{
       fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'-perched.jpg'),Buffer.from(shot.split(',')[1],'base64'));}
    }
    await evaluate('window.__qaHerriotFrozen=false;true');
+   await evaluate('window.__qaHerriotPacingStart()');
    const samples=[],started=Date.now(),deadline=started+(rareStage?420000:90000);let nextLog=started+30000;
    while(Date.now()<deadline){
     const snapshot={wallSeconds:(Date.now()-started)/1000,...await evaluate('({progress:window.__qaHerriotProgress(),audit:window.vrideHerriotRareQA.audit()})')};
@@ -307,10 +315,11 @@ try{
     await sleep(rareStage?2000:1000);
    }
    await evaluate('window.__qaHerriotFrozen=true;true');
+   const framePacing=await evaluate('window.__qaHerriotPacingStop()');
    const final=await evaluate('window.vrideHerriotRareQA.audit()');
    const first=samples[0],last=samples.at(-1),travel=last&&first?last.progress-first.progress:0,
      pacing={realSeconds:(Date.now()-started)/1000,travelMeters:travel,simSeconds:travel/(rareStage?24/3.6:18/3.6)};
-   const result={family,direction,detail,anchor,before,near,final,samples,captures,pacing,completed:samples.some(s=>s.audit.state?.phase==='active')&&final.playback?.completed?.length===1&&final.playback?.lastExit?.visible===false&&!final.playback?.lastSuppression};
+   const result={family,direction,detail,anchor,before,near,final,samples,captures,pacing,framePacing,renderInfo,hardwareGpu,completed:samples.some(s=>s.audit.state?.phase==='active')&&final.playback?.completed?.length===1&&final.playback?.lastExit?.visible===false&&!final.playback?.lastSuppression};
    summaries.push(result);console.log('Rare result',direction,JSON.stringify({before,final,active:samples.filter(s=>s.audit.state?.phase==='active').length}));
    if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'.json'),JSON.stringify(result,null,2));
    continue;
