@@ -87,6 +87,13 @@ try{
  const recommended=await evaluate('[...document.querySelectorAll(".rl-card")].slice(0,6).map(x=>x.dataset.rlRoute)');console.log('First six '+JSON.stringify(recommended));
  if(!['sim-coast-hoeken-noordwijk','sim-coast-noordwijk-hoeken','sim-sellaronda-forward','sim-sellaronda-reverse','sim-marmotte-glandon','sim-marmotte-croix'].every((id,i)=>recommended[i]===id))throw Error('Recommended route order regression');
  if(layout.dialog.w!==1440||layout.dialog.h!==900||Math.abs(layout.search.y-layout.country.y)>2||layout.cards>12||!layout.collections.includes('world')||!layout.collections.includes('marmotte')||!layout.collections.includes('specials')||layout.collections.includes('france'))throw Error('Desktop layout failed');
+ const herriot=layout.collections.filter(id=>id.startsWith('herriot-'));
+ if(herriot.length!==1||herriot[0]!=='herriot-country')throw Error('Expected one James Herriot collection');
+ await evaluate('document.querySelector("[data-rl-collection=herriot-country]").click()');
+ await until('document.querySelector("[data-rl-collection=herriot-country]")?.getAttribute("aria-pressed")==="true"');
+ while(await evaluate('!!document.querySelector(".rl-more")&&!document.querySelector(".rl-more").hidden'))await evaluate('document.querySelector(".rl-more").click()');
+ if(!await evaluate('!!document.querySelector(".rl-card[data-rl-route^=herriot-short-]")'))throw Error('Short Herriot routes missing from unified collection');
+ await evaluate('document.querySelector("[data-rl-collection=herriot-country]").click()');
  const interactionMs=await evaluate(`(()=>{const s=document.querySelector('[data-rl-sort]'),start=performance.now();for(let i=0;i<20;i++){s.value=i%2?'eta-asc':'eta-desc';s.dispatchEvent(new Event('change',{bubbles:true}));}s.value='';s.dispatchEvent(new Event('change',{bubbles:true}));return (performance.now()-start)/21;})()`);console.log('Mean filter/sort render '+interactionMs.toFixed(2)+' ms');
  const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync('route-picker-desktop.png',Buffer.from(shot.data,'base64'));
  await evaluate('document.querySelector(".rl-more").click()');

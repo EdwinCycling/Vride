@@ -10,7 +10,7 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
   {worldLibraryRoutes}]=await Promise.all([
    import('./world-map-graph.js?v=63'),import('./world-circuits.js?v=67'),
    import('./world-time-trials.js?v=40'),import('./world-route-comparison.js?v=3'),
-   import('./route-library-data.mjs?v=21')
+   import('./route-library-data.mjs?v=22')
   ]);
  let graph=raw;if(hillGateQA){const [geometry,windy]=await Promise.all([import('./world-route-geometry.js?v=36'),import('./windy-bay-graph-provider.mjs?v=3')]);const hill=hillGateRenderedGraph(geometry.buildWorldRouteGeometry(raw),true);let rendered=hill;graph=hillGateAtlasGraph(raw,hill);if(pineTrailheadQA){const pine=await import('./pine-trailhead-roundabout.mjs?v=2');rendered=pine.createPineTrailheadRoundabout(hill);if(pineTerrainLedQA){const led=await import('./pine-terrain-led-layout.mjs?v=2');rendered={...rendered,segments:rendered.segments.map(s=>s.id==='pine-hollow-mtb'?led.createPineTerrainLedSegment(s):s),pineTerrainLedRevision:led.PINE_TERRAIN_LED_REVISION};}graph=pine.pineTrailheadAtlasGraph(graph,rendered);}graph=windy.windyBayCatalogueGraph(graph,rendered);}
  for(const [section,definitions,compile] of [

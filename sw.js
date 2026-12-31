@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v547';
+const CACHE = 'icsa-shell-v548';
 const SHELL = [
   '/assets/landscape-objects/placement-runtime.mjs?v=4', '/assets/landscape-objects/placement-coordinator.mjs?v=3', '/assets/landscape-objects/scene-placement-probe.mjs?v=2', '/assets/landscape-objects/placement-stream.mjs?v=2', '/assets/landscape-objects/race-placement-planner.mjs?v=3', '/assets/landscape-objects/placement-era.mjs?v=1', '/assets/landscape-objects/herriot/manifest.json',
   '/assets/landscape-objects/herriot/index.mjs', '/assets/landscape-objects/herriot/bird-rig.mjs', '/assets/landscape-objects/herriot/residents.mjs', '/assets/landscape-objects/herriot/placement.mjs',
@@ -25,7 +25,7 @@ const SHELL = [
   '/assets/ride-surface.js?v=31',
   '/assets/route-catalogue-loader.mjs?v=17',
   '/assets/route-catalogue-worker.mjs?v=16',
-  '/assets/route-library.mjs?v=36',
+  '/assets/route-library.mjs?v=37',
   '/assets/scenic-landforms.mjs?v=10',
   '/assets/scenic-loop-scenery.mjs?v=16',
   '/assets/scenic-loop-world.mjs?v=9',
@@ -109,7 +109,7 @@ const SHELL = [
   '/assets/scenic-loops/basalt.glb',
   '/assets/scenic-loops/sandrock.glb',
   '/assets/scenic-loops/torii.glb',
-  '/assets/route-library-data.mjs?v=21',
+  '/assets/route-library-data.mjs?v=22',
      '/assets/catalogue-eta.mjs?v=1', '/assets/route-eta-worker.mjs?v=1',
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
@@ -295,7 +295,7 @@ const SHELL = [
   '/assets/climb-telemetry.mjs?v=3', '/assets/ride-map-renderer.mjs?v=1',
 
 
-  '/assets/route-library-data.mjs?v=21',
+  '/assets/route-library-data.mjs?v=22',
   '/assets/simulated-routes.mjs?v=17',
   '/i18n.js?v=29',
   '/locales.json?v=36',
@@ -390,7 +390,7 @@ const SHELL = [
   '/assets/strava-auto-sync.mjs?v=6',
   '/assets/route-eta.mjs?v=2',
 
-  '/assets/route-library-data.mjs?v=21',
+  '/assets/route-library-data.mjs?v=22',
   '/assets/gardena/road-spline.mjs?v=2',
   '/assets/route-library-marmotte.json?v=1',
   '/assets/route-library.css?v=8',
@@ -860,7 +860,7 @@ const SHELL = [
   '/assets/ride-environment-ui.mjs',
   '/assets/analysis-workspace.mjs?v=38',
   '/assets/explore-hub.mjs?v=9',
-  '/assets/route-library-data.mjs?v=21',
+  '/assets/route-library-data.mjs?v=22',
   '/assets/simulated-routes.mjs?v=17',
   '/assets/simulated-route-catalogue.mjs?v=1',
   '/assets/simulated-routes.mjs?v=17',
@@ -883,7 +883,7 @@ const CORE_SHELL = [
   '/assets/ride-view-controls.mjs',
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=37', '/locales.json?v=44',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
-  '/assets/route-library.css?v=15', '/assets/route-library.mjs?v=36', '/assets/route-library-data.mjs?v=21',
+  '/assets/route-library.css?v=15', '/assets/route-library.mjs?v=37', '/assets/route-library-data.mjs?v=22',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
   '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=17',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
@@ -919,7 +919,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=21', '/assets/route-catalogue-worker.mjs?v=16', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=36'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=22', '/assets/route-catalogue-worker.mjs?v=16', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=37'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));

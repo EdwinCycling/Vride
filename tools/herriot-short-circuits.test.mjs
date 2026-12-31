@@ -33,13 +33,15 @@ test('eight new genuine short routes form four different closed loops in both di
  assert.ok(compileWorldTimeTrial(graph,HERRIOT_TIME_TRIALS[0]).distanceMeters>=15000);
 });
 
-test('short collection is visible, country-correct and uses actual personalized duration filters',()=>{
+test('one Herriot collection includes short routes and keeps personalized duration filters',()=>{
  assert.equal(short.length,8);assert.equal(rows.length,22);assert.ok(short.every(r=>isRideSelectionOption(r)&&r.map.length>1&&r.profile.length>1&&r.distanceMeters>0));
  for(const r of short){const defaultEta=estimateRideEta(r).estimatedSeconds;assert.ok(Math.abs(r.estimatedSeconds-defaultEta)<.001);assert.ok(r.estimatedSeconds>=44*60&&r.estimatedSeconds<=70*60,r.id);assert.ok(estimateRideEta({...r,targetPowerW:200,riderMassKg:75}).estimatedSeconds<r.estimatedSeconds);}
  assert.equal(filterLibraryRoutes(rows,{collection:'herriot-country',country:'GB'}).length,22);
- assert.deepEqual(filterLibraryRoutes(rows,{collection:'herriot-short',country:'GB'}).map(r=>r.id),short.map(r=>r.id));
+ assert.deepEqual(filterLibraryRoutes(rows,{collection:'herriot-country',country:'GB'}),rows);
+ assert.deepEqual(filterLibraryRoutes(rows,{collection:'herriot-short',country:'GB'}),rows);
  assert.equal(filterLibraryRoutes(rows,{collection:'herriot-short',country:'NL'}).length,0);
- const middle=filterLibraryRoutes(rows,{collection:'herriot-short',duration:'middle'}),long=filterLibraryRoutes(rows,{collection:'herriot-short',duration:'long'});
+ const middle=filterLibraryRoutes(short,{duration:'middle'}),long=filterLibraryRoutes(short,{duration:'long'});
  assert.equal(middle.length,6);assert.ok(middle.every(r=>r.estimatedSeconds>=1800&&r.estimatedSeconds<=3600));assert.equal(long.length,2);assert.ok(long.every(r=>r.estimatedSeconds>3600));
- const facet=routeCollectionRows(rows,{country:'GB'}).find(r=>r.id==='herriot-short');assert.equal(facet.total,8);assert.equal(facet.startableCount,8);
+ const facets=routeCollectionRows(rows,{country:'GB'}).filter(r=>r.id.startsWith('herriot-'));
+ assert.deepEqual(facets.map(r=>[r.id,r.total,r.startableCount]),[['herriot-country',22,22]]);
 });

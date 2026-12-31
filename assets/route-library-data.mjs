@@ -29,7 +29,6 @@ export const ROUTE_COLLECTIONS=Object.freeze([
  {id:'mont-ventoux',name:'Mont Ventoux',matches:r=>/^(?:tt-)?ventoux-/.test(r.id??'')},
  {id:'landscape-loops',name:'Swift landscapes',matches:r=>/^scenic(?:loop|pair)-/.test(r.id??'')},
  {id:'herriot-country',name:'James Herriot Country',matches:r=>/^(?:tt-(?:mountain-)?)?herriot-/.test(r.id??'')},
- {id:'herriot-short',name:'James Herriot · korte rondes',matches:r=>/^herriot-short-/.test(r.id??'')},
  {id:'dutch-coast',name:'Nederlandse kuststrook',matches:isCoast},
  {id:'sellaronda',name:'Sellaronda',matches:isSella},
  {id:'marmotte',name:'La Marmotte',matches:isMarmotte},
@@ -38,6 +37,8 @@ export const ROUTE_COLLECTIONS=Object.freeze([
  {id:'specials',name:'Specials',matches:isSpecialRoute},
  {id:'off-road',name:'Gravel en MTB',matches:r=>r.surface==='mixed'||r.surface==='trail'||r.surface==='gravel'}
 ]);
+// Existing links using the former short-ride collection open the unified collection.
+const collectionId=id=>id==='france'?'alps':id==='herriot-short'?'herriot-country':id;
 export function routeCollectionRows(routes,filters={},filteredCandidates){
  // Facet counts reflect every other filter, not the current collection.
  const candidates=filteredCandidates??filterLibraryRoutes(routes,{...filters,collection:''});
@@ -46,7 +47,7 @@ export function routeCollectionRows(routes,filters={},filteredCandidates){
   const all=routes.filter(matches), available=candidates.filter(matches);
   return {id,name,total:all.length,count:available.length,startableCount:available.filter(r=>r.startable!==false).length,representative:
    available.find(r=>r.startable!==false&&hasMap(r))??available.find(hasMap)??null};
- }).filter(x=>x.total>0||filters.collection===x.id);
+ }).filter(x=>x.total>0||collectionId(filters.collection)===x.id);
 }
 const searchTextCache=new WeakMap();
 function routeSearchText(route){
@@ -61,7 +62,7 @@ export function filterLibraryRoutes(routes,filters={}) {
  ['distanceMeters','minDistance','maxDistance',1000],['ascentMeters','minAscent','maxAscent',1],['maxGrade','minGrade','maxGrade',1]
  ];
  function num(value) { return value===undefined||String(value).trim()==='' ? null : Number(value); }
- const collection=ROUTE_COLLECTIONS.find(group=>group.id===(filters.collection==='france'?'alps':filters.collection));
+ const collection=ROUTE_COLLECTIONS.find(group=>group.id===collectionId(filters.collection));
  return routes.filter(r=>{
   if(filters.view==='time-trial'&&!isTimeTrialRoute(r))return false;
   if(filters.view==='time-trial'&&filters.trialCategory&&r.timeTrialCategory!==filters.trialCategory)return false;

@@ -13205,7 +13205,7 @@ function decorateWorldLibraryRow(route,graph,trial=false){
 function getLibraryCore(){
  if(libraryCorePromise)return libraryCorePromise;
  libraryCorePromise=withLibraryDeadline(Promise.all([
-  importLibraryAsset('./assets/world-map-graph.js?v=63'),importLibraryAsset('./assets/route-library-data.mjs?v=21'),importLibraryAsset('./assets/world-time-trials.js?v=40')
+  importLibraryAsset('./assets/world-map-graph.js?v=63'),importLibraryAsset('./assets/route-library-data.mjs?v=22'),importLibraryAsset('./assets/world-time-trials.js?v=40')
  ]),25000).then(async ([map,data,trials])=>{
   worldTimeTrialModule ||= trials;
   const graph=map.WORLD_MAP_GRAPH,{valley,liveRows}=getLibraryStaticRows(data);
@@ -13236,10 +13236,10 @@ async function getInitialLibraryRoutes(){
  if(libraryRows)return estimatedLibraryRows(libraryRows);
  // A released Hill Gate seed already carries authoritative geometry and
  // navigation metadata. No raw graph or transformed geometry on first paint.
- if(hillGateCatalogueActive){const [data,sections]=await Promise.all([importLibraryAsset('./assets/route-library-data.mjs?v=21'),runLibraryWorker('world-seed')]);const {valley,liveRows}=getLibraryStaticRows(data);return estimatedLibraryRows([valley,...liveRows,...sections.base.map(route=>decorateWorldLibraryRow(route,null))]);}
+ if(hillGateCatalogueActive){const [data,sections]=await Promise.all([importLibraryAsset('./assets/route-library-data.mjs?v=22'),runLibraryWorker('world-seed')]);const {valley,liveRows}=getLibraryStaticRows(data);return estimatedLibraryRows([valley,...liveRows,...sections.base.map(route=>decorateWorldLibraryRow(route,null))]);}
  // First paint needs only a small, real subset. The rest is built in a worker.
  const [map,data]=await Promise.all([
-  importLibraryAsset('./assets/world-map-graph.js?v=63'),importLibraryAsset('./assets/route-library-data.mjs?v=21')
+  importLibraryAsset('./assets/world-map-graph.js?v=63'),importLibraryAsset('./assets/route-library-data.mjs?v=22')
  ]);
  const graph=map.WORLD_MAP_GRAPH,{valley,liveRows}=getLibraryStaticRows(data);
  const sourceRows=data.worldLibraryRoutes({graph,definitions:WORLD_CIRCUITS.slice(0,20),compile:compileWorldCircuit,summarize:summarizeWorldCircuit});
@@ -13345,7 +13345,7 @@ function appendPersonalLibraryTrial(trial,graph,data){
 async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
   const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=63'),
-    import('./assets/world-route-geometry.js?v=36'),import('./assets/world-time-trials.js?v=40'),import('./assets/route-library-data.mjs?v=21')]);
+    import('./assets/world-route-geometry.js?v=36'),import('./assets/world-time-trials.js?v=40'),import('./assets/route-library-data.mjs?v=22')]);
   if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);worldTimeTrialGraph=hillGateProvider.hillGateRenderedGraph(worldTimeTrialGraph,hillGateCatalogueActive);if(pineTrailheadMode.active)worldTimeTrialGraph=applyPineTerrainLedGraph(pineTrailheadModule.createPineTrailheadRoundabout(worldTimeTrialGraph));}
   await new Promise(resolve=>setTimeout(resolve,0));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);
@@ -13462,7 +13462,7 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   }
  }
  try {
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=36');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=37');
  if(openingPicker&&!picker.open)return;
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getInitialRoutes:getInitialLibraryRoutes,isCatalogueIncomplete:()=>libraryIncomplete,getQuickRideDefaults:libraryQuickRideDefaults,
