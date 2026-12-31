@@ -101,10 +101,12 @@ test('native preview first requires current owner rows, real contact and actual 
  const inventory=captureConnectorOwners({spots:[[0,1,0,1]],worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]});
  assert.ok(inventory.complete);assert.deepEqual(inventory.counts,{tree:1});
  assert.equal(captureConnectorOwners({spots:[]}).complete,false);
+ const invalid=captureConnectorOwners({spots:[[0,1,0,1]],worldShrubs:[[2,1,3,0]],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]});assert.equal(invalid.complete,false);assert.deepEqual(invalid.invalidGroups,{shrub:1});
  const placement={key:'same route',items:[],stream:{mounted:0}},contact={id:'valley-north-leck-link',station:1235.6751074687018,hits:[true,true,true]};
  const inputs={T:THREE,scene:new THREE.Scene(),stageOptions:{...opts,existingSites},inventory,placement,contact};
  assert.equal(prepareConnectorPreview({...inputs,contact:{...contact,hits:[true,false,true]}}).reason,'actual nearby wheel/road contact required');
- assert.equal(prepareConnectorPreview({...inputs,placement:{...placement,pending:true}}).reason,'complete current physical owners required');
+ const pending=prepareConnectorPreview({...inputs,placement:{...placement,pending:true}});assert.equal(pending.reason,'complete current physical owners required');assert.deepEqual(pending.planner,{key:'same route',pending:true,ready:true,error:null,itemCount:0});
+ const incomplete=prepareConnectorPreview({...inputs,inventory:invalid});assert.equal(incomplete.reason,'complete current physical owners required');assert.equal(incomplete.invalid,1);assert.deepEqual(incomplete.invalidGroups,{shrub:1});
  let probes=0;const blocked=prepareConnectorPreview({...inputs,probeFactory:()=>()=>{probes++;return true;}});
  assert.equal(blocked.status,'HOLD');assert.equal(blocked.reason,'existing physical scene blocks pilot');assert.equal(probes,1);
  const clear=prepareConnectorPreview({...inputs,probeFactory:()=>()=>false});assert.equal(clear.status,'READY_PREVIEW');assert.ok(clear.physicalProof.sceneChecks>9000);assert.equal(clear.yardAtlas.count,4);assert.equal(clear.releaseReady,false);

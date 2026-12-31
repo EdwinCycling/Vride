@@ -5,10 +5,10 @@ import { createScenePlacementProbe } from './landscape-objects/scene-placement-p
 // native boot. Actual rendered triangles are independently checked below.
 export function captureConnectorOwners({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements}){
  const groups=[spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements];
- if(!groups.every(Array.isArray))return {complete:false,owners:[],counts:{},invalid:1};
- const owners=[],counts={};let invalid=0;
+ if(!groups.every(Array.isArray))return {complete:false,owners:[],counts:{},invalid:1,invalidGroups:['missing inventory source']};
+ const owners=[],counts={},invalidGroups={};let invalid=0;
  function add(group,x,z,radius,ext={}){
-  if(![x,z,radius].every(Number.isFinite)||radius<=0){invalid++;return;}
+  if(![x,z,radius].every(Number.isFinite)||radius<=0){invalid++;invalidGroups[group]=(invalidGroups[group]??0)+1;return;}
   const owner=group+':'+(counts[group]??0);counts[group]=(counts[group]??0)+1;owners.push({owner,x,z,radius,...ext});
  }
  for(const p of spots){const q=p[4];add(q?'native-tree':'tree',p[0],p[2],q?.radius??Math.max(1,p[3]*2.5),{species:q?.species,rootY:q?.rootY});}
@@ -17,7 +17,7 @@ export function captureConnectorOwners({spots,worldShrubs,worldRocks,worldFlower
  for(const p of worldFlowers)if(!p[5])add('flower',p[0],p[2],p[3]*.35);
  for(const p of sharedLandscapeOccupancy)add('shared',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);
  for(const p of worldHabitatPlacements)add('habitat',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);
- return {complete:invalid===0&&owners.length>0,owners,counts,invalid};
+ return {complete:invalid===0&&owners.length>0,owners,counts,invalid,invalidGroups};
 }
 const hold=(reason,extra={})=>({status:'HOLD',reason,releaseReady:false,...extra});
 export const connectorOwnerSignature=inventory=>inventory?.complete?JSON.stringify(inventory.owners):null;
@@ -26,7 +26,8 @@ export const connectorOwnerSignature=inventory=>inventory?.complete?JSON.stringi
 // by ride.html after the actual nearby road tiles are streamed. Run once on
 // explicit QA action only; no per-frame rays, no exclusions of road/verge.
 export function prepareConnectorPreview({T,scene,stageOptions,inventory,placement,contact,exclude=[],probeFactory=createScenePlacementProbe}){
- if(!inventory?.complete||!placement?.stream||placement.pending||placement.error||!Array.isArray(placement.items))return hold('complete current physical owners required');
+ if(!inventory?.complete)return hold('complete current physical owners required',{ownerCount:inventory?.owners?.length??0,invalid:inventory?.invalid??null,invalidGroups:inventory?.invalidGroups??null});
+ if(!placement?.stream||placement.pending||placement.error||!Array.isArray(placement.items))return hold('complete current physical owners required',{planner:{key:placement?.key??null,pending:!!placement?.pending,ready:!!placement?.stream,error:placement?.error??null,itemCount:placement?.items?.length??null}});
  if(contact?.id!==CONNECTOR_HAMLET_PILOT.edge||!Number.isFinite(contact.station)||Math.abs(contact.station-CONNECTOR_HAMLET_PILOT.station)>70||contact.hits?.length!==3||!contact.hits.every(h=>h===true))return hold('actual nearby wheel/road contact required');
  const initial=stageConnectorHamlet(stageOptions);
  if(!initial.site||!initial.envelope)return initial;
