@@ -203,6 +203,11 @@ export function createWorldRouteRuntime({
     }
     junctions.set(junction.id, merged);
   }
+  // The connection to an existing source road is a runtime choice. Keeping it
+  // out of the geometry junction list preserves that road's surveyed curve.
+  for(const segment of graph.segments)if(segment.flandersNetwork){
+    for(const id of [segment.from,segment.to])if(!junctions.has(id))junctions.set(id,{id,flandersNetworkJunction:true});
+  }
   for (const junction of junctions.values()) {
     if (!nodes.has(junction.id)) throw new Error(`Junction "${junction.id}" is disconnected from the graph`);
     for (const branch of junction.branches || []) {

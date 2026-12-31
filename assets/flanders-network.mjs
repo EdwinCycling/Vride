@@ -93,7 +93,9 @@ export function addFlandersNetworkGraph(graph){
  graph.segments.push(...roads.map(([name,from,to,via])=>makeRoad(name,from,to,via)));
  graph.segments.push(makeRoad('access','access','s3',accessControls));
  // The free-ride navigator uses the same physical junctions as the curated loops.
- for(const node of [...nodes.map(n=>id(n[0])),'tuesday-flanders-start']){
+ // Keep the existing source node out of the authored geometry junction list.
+ // Register its free-ride choice in the runtime after source geometry is built.
+ for(const node of nodes.map(n=>id(n[0]))){
   if(graph.junctions.some(j=>j.id===node))continue;
   graph.junctions.push({id:node,flandersNetworkJunction:true});
  }
