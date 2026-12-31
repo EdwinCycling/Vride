@@ -1,6 +1,7 @@
 import { bestRecordedDistance, bestRecordedPower } from './analytics-efforts.mjs?v=1';
 import { recordedClimbs } from './analysis-recorded-climbs.mjs?v=2';
 import { scoreSkc } from './analytics-summary.mjs';
+import { renderIntervalButtons, connectDetailIntervals } from './activity-detail-intervals.mjs?v=1';
 
 export const detailMetrics = [
   ['power','Power','W','#d84930'], ['speed','Speed','km/h','#32794c'],
@@ -131,7 +132,7 @@ function line(rows,key,color,unit,end,t){
     path.push(`${prior!==null && s.elapsed-prior<=15 && (s.segment??null)===priorSegment?'L':'M'}${x(s.elapsed).toFixed(2)},${y(value).toFixed(2)}`);
     prior=s.elapsed;priorSegment=s.segment??null;
   }
-  return `<div class="detail-trace"><svg viewBox="0 0 595 122" preserveAspectRatio="none" role="img" aria-label="${esc(unit)}"><path class="detail-gridlines" d="M55,12H580 M55,54H580 M55,96H580"/><text x="0" y="16">${esc(max.toFixed(1))}</text><text x="0" y="58">${esc(mid.toFixed(1))}</text><text x="0" y="100">${esc(min.toFixed(1))}</text><text x="55" y="116">0:00</text><text x="580" y="116" text-anchor="end">${seconds(end)}</text><path d="${path.join(' ')}" fill="none" stroke="${color}" stroke-width="2.1" vector-effect="non-scaling-stroke"/><line data-detail-cursor x1="55" x2="55" y1="8" y2="100" stroke="#1b2b29" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg></div>`;
+  return `<div class="detail-trace"><svg viewBox="0 0 595 122" preserveAspectRatio="none" role="img" aria-label="${esc(unit)}"><path class="detail-gridlines" d="M55,12H580 M55,54H580 M55,96H580"/><text x="0" y="16">${esc(max.toFixed(1))}</text><text x="0" y="58">${esc(mid.toFixed(1))}</text><text x="0" y="100">${esc(min.toFixed(1))}</text><text x="55" y="116">0:00</text><text x="580" y="116" text-anchor="end">${seconds(end)}</text><rect data-detail-band x="55" y="8" width="0" height="92" fill="#e1a438" fill-opacity=".26" visibility="hidden"/><path d="${path.join(' ')}" fill="none" stroke="${color}" stroke-width="2.1" vector-effect="non-scaling-stroke"/><line data-detail-cursor x1="55" x2="55" y1="8" y2="100" stroke="#1b2b29" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg></div>`;
 }
 export function renderRideDetail(root, activity, { t, thresholds=[], heartThresholds=[], referenceLabel='', stravaLoadStatus='' }){
   const strava=['strava-api','strava-export'].includes(activity.source);
@@ -143,12 +144,12 @@ export function renderRideDetail(root, activity, { t, thresholds=[], heartThresh
   }
   const end=Math.max(d.rows.at(-1).elapsed,detailNumber(activity.durationSeconds)||0);
   const efforts=bestRecordedPower(activity.samples,[5,15,30,60,120,300,600,1200,1800,3600]).efforts.map(e=>e.best).filter(Boolean);
-  const effortButtons=efforts.length?`<div class="detail-efforts">${efforts.map(e=>`<button type="button" data-effort="${e.startSeconds}"><small>${seconds(e.durationSeconds)}</small><strong>${Math.round(e.averageWatts)} W</strong><small>${seconds(e.startSeconds)} – ${seconds(e.endSeconds)}</small></button>`).join('')}</div>`:'';
+  const effortButtons=efforts.length?renderIntervalButtons('power',efforts,e=>'<small>'+seconds(e.durationSeconds)+'</small><strong>'+Math.round(e.averageWatts)+' W</strong><small>'+seconds(e.startSeconds)+' \u2013 '+seconds(e.endSeconds)+'</small>',t,esc):'';
   const distanceEfforts=bestRecordedDistance(activity.samples).efforts.map(e=>e.best).filter(Boolean);
   const number=(n,digits=1)=>new Intl.NumberFormat(globalThis.document?.documentElement?.lang||'en',{maximumFractionDigits:digits}).format(n);
-  const distanceButtons=distanceEfforts.length?`<div class="detail-efforts">${distanceEfforts.map(e=>`<button type="button" data-effort="${e.startSeconds}"><small>${number(e.distanceMeters/1000,3)} km</small><strong>${seconds(e.timeSeconds)}</strong><small>${number(e.averageSpeedKmh)} km/h</small></button>`).join('')}</div>`:`<p class="detail-muted">${esc(t('No complete recorded distance intervals'))}</p>`;
+  const distanceButtons=distanceEfforts.length?renderIntervalButtons('distance',distanceEfforts,e=>'<small>'+number(e.distanceMeters/1000,3)+' km</small><strong>'+seconds(e.timeSeconds)+'</strong><small>'+number(e.averageSpeedKmh)+' km/h</small>',t,esc):`<p class="detail-muted">${esc(t('No complete recorded distance intervals'))}</p>`;
   let climbs=[];try{climbs=recordedClimbs(activity);}catch{}
-  const climbButtons=climbs.length?`<div class="detail-efforts">${climbs.slice(0,20).map(c=>`<button type="button" data-effort="${c.start}"><strong>${number(c.gain,0)} m · ${number(c.grade)}%</strong><small>${number(c.distance/1000,2)} km</small><small>${seconds(c.start)} – ${seconds(c.end)}</small></button>`).join('')}</div>`:`<p class="detail-muted">${esc(t('No qualifying recorded climbs'))}</p>`;
+  const climbButtons=climbs.length?renderIntervalButtons('climb',climbs.slice(0,20),c=>'<strong>'+number(c.gain,0)+' m \u00b7 '+number(c.grade)+'%</strong><small>'+number(c.distance/1000,2)+' km</small><small>'+seconds(c.start)+' \u2013 '+seconds(c.end)+'</small>',t,esc):`<p class="detail-muted">${esc(t('No qualifying recorded climbs'))}</p>`;
   const timeline=detailMetrics.map(([key,label,unit,color])=>panel(`${t(label)} · ${unit}`,line(d.rows,key,color,unit,end,t))).join('');
   const zoneRows=(values, limits, total, unit)=>values.map((n,i)=>{
     const hi=limits[i],lo=limits[i-1];
@@ -173,5 +174,9 @@ export function renderRideDetail(root, activity, { t, thresholds=[], heartThresh
     for(const line of root.querySelectorAll('[data-detail-cursor]')) {const x=55+Math.min(1,point/Math.max(1,end))*525;line.setAttribute('x1',x);line.setAttribute('x2',x);}
   };
   range.addEventListener('input',update);update();
-  for(const b of root.querySelectorAll('[data-effort]'))b.onclick=()=>{range.value=String(Math.round(Number(b.dataset.effort)));update();range.focus();};
+  connectDetailIntervals(root,{groups:{
+    power:efforts.map(e=>({start:e.startSeconds,end:e.endSeconds})),
+    distance:distanceEfforts.map(e=>({start:e.startSeconds,end:e.endSeconds,distance:e.distanceMeters})),
+    climb:climbs.slice(0,20).map(c=>({start:c.start,end:c.end,distance:c.distance,gain:c.gain,grade:c.grade}))
+  },rows:d.rows,range,update,end,t,esc,number,seconds});
 }

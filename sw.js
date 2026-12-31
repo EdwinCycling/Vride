@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v542';
+const CACHE = 'icsa-shell-v543';
 const SHELL = [
   '/assets/landscape-objects/placement-runtime.mjs?v=4', '/assets/landscape-objects/placement-coordinator.mjs?v=3', '/assets/landscape-objects/scene-placement-probe.mjs?v=2', '/assets/landscape-objects/placement-stream.mjs?v=2', '/assets/landscape-objects/race-placement-planner.mjs?v=3', '/assets/landscape-objects/placement-era.mjs?v=1', '/assets/landscape-objects/herriot/manifest.json',
   '/assets/landscape-objects/herriot/index.mjs', '/assets/landscape-objects/herriot/placement.mjs',
@@ -150,7 +150,7 @@ const SHELL = [
   '/assets/scenery-density.mjs?v=2', '/assets/flora-library.mjs?v=1',
   '/assets/roadside-detail.mjs?v=7', '/assets/roadside-detail.mjs?v=6', '/assets/roadside-sculpt.mjs?v=3', '/assets/world-winter-plant.mjs?v=1',
   '/assets/landscape-sky.js?v=5', '/assets/world-directional-haze.mjs?v=4',
-  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=36', '/locales.json?v=43',
+  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=37', '/locales.json?v=44',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
   '/assets/ride-time-scene.js?v=11', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=1',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
@@ -604,8 +604,9 @@ const SHELL = [
   '/assets/track-lap.css',
   '/assets/graphics-settings.js?v=1',
   '/assets/activity-analysis-chart.js?v=4',
-  '/assets/activity-detail-dashboard.js?v=7',
-  '/assets/activity-detail-dashboard.css?v=5',
+  '/assets/activity-detail-dashboard.js?v=8',
+  '/assets/activity-detail-intervals.mjs?v=1',
+  '/assets/activity-detail-dashboard.css?v=6',
   '/assets/tacx-fec.mjs?v=2',
   '/assets/ride-diagnostics.js?v=2',
   '/assets/ride-frame-pacing.js?v=1',
@@ -880,7 +881,7 @@ const CORE_SHELL = [
   '/assets/vride-history-ui.mjs?v=2', '/assets/vride-history-store.mjs',
   '/index.html', '/ride.html', '/account.html', '/remote.html', '/manifest.webmanifest',
   '/assets/ride-view-controls.mjs',
-  '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=36', '/locales.json?v=43',
+  '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=37', '/locales.json?v=44',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
   '/assets/route-library.css?v=15', '/assets/route-library.mjs?v=36', '/assets/route-library-data.mjs?v=21',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
