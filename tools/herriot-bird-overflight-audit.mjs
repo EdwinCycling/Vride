@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import {compileWorldCircuit} from '../assets/world-circuits.js';
+import {HERRIOT_CIRCUITS} from '../assets/james-herriot-itineraries.mjs';
 import assert from 'node:assert/strict';
 import {createPlacementPlan} from '../assets/landscape-objects/placement-coordinator.mjs';
 import {roadHalfWidthForKind} from '../assets/world-roadbed.js';
@@ -17,7 +19,7 @@ const raw=(x,z)=>frames.reduce((h,f)=>shapeBeckHeight(f,x,z,h),shapeHerriotPadHe
 const shaped=(x,z)=>shapeHerriotRoadHeight(x,z,raw(x,z),(x,z,d)=>roads.nearest(x,z,d),samples);
 const ground=(x,z)=>{
  // Bound the runtime coarse lattice sensitivity using both known spacing grids.
- let best=shaped(x,z);for(const step of [58,125]){
+ let best=shaped(x,z);for(const step of [58,65.21739130434783,125]){
  const i=Math.floor((x+20000)/step),j=Math.floor((z+20000)/step),bx=-20000+i*step,bz=-20000+j*step,u=(x-bx)/step,v=(z-bz)/step;
  const a=shaped(bx,bz),b=shaped(bx,bz+step),c=shaped(bx+step,bz+step),d=shaped(bx+step,bz);
  best=Math.max(best,u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v));
@@ -33,8 +35,22 @@ export function candidate(s){
  // Bird starts 25m behind at screen-right; overtake at 2-3 s;
  // fly straight with a gradual sideways departure. AGL anchored to road and
  // a gentle climb, not a series of terrain-conforming kinks.
- const h=ground(x,z)+6.5;
- const path=t=>{const along=-25+18*t,side=2.1*(1-smooth(t/2.5))+.7+65*smooth((t-4)/8)-95*smooth(-t/9);return {x:x+tx*along-tz*side,z:z+tz*along+tx*side,y:h+9*smooth(-t/7)+Math.max(0,t-3)*1.25}};
+ const h=ground(x,z)+6.95;
+ const path=t=>{const turn=Math.max(0,t-16),along=-25+18*t-(turn<8?1.125*turn**2:18*(turn-4)),side=2.1*(1-smooth(t/2.5))+.7+65*smooth((t-4)/8)+(turn<8?1.125*turn**2:18*(turn-4))-95*smooth(-t/9);return {x:x+tx*along-tz*side,z:z+tz*along+tx*side,y:h+9*smooth(-t/7)+(t<=3?0:t<4?.625*(t-3)**2:1.25*(t-3.5))}};
+ const vec=(a,b)=>[b.x-a.x,b.y-a.y,b.z-a.z],norm=v=>{const h=Math.hypot(...v);return v.map(x=>x/h)},dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const frame=m=>{const j=near.findIndex(p=>p.segmentProgressMeters>=m);if(j<=0)return null;const a=near[j-1],b=near[j],u=(m-a.segmentProgressMeters)/(b.segmentProgressMeters-a.segmentProgressMeters);return Object.fromEntries(['x','y','z'].map(k=>[k,a[k]+u*(b[k]-a[k])]))};
+ const projections=[];
+ for(const speed of [4,6,9])for(const aspect of [9/16,16/9]){
+  const visible=[];let entryDistance,exitDistance,exitFrustum;
+  for(let i=-120;i<=600;i++){
+   const t=i/10,r=frame(s.segmentProgressMeters+speed*t),look=frame(s.segmentProgressMeters+speed*t+9);assert.ok(r&&look);
+   const eye={...r,y:r.y+1.52},target={...look,y:look.y+.3},d=vec(eye,path(t)),depth=Math.hypot(...d),fwd=norm(vec(eye,target)),right=norm(cross(fwd,[0,1,0])),up=cross(right,fwd),z=dot(d,fwd),limit=Math.tan((62+speed*.75)*Math.PI/360);
+   // Conservative centre projection; native full wing visibility remains required.
+   if(z>0&&Math.abs(dot(d,up)/z)<=limit&&Math.abs(dot(d,right)/z)<=limit*aspect&&depth<150)visible.push(t);
+   if(i===-120)entryDistance=depth;if(i===600){exitDistance=depth;exitFrustum=z>0&&Math.abs(dot(d,up)/z)<=limit&&Math.abs(dot(d,right)/z)<=limit*aspect;}
+  }
+  projections.push({speed,aspect,entryDistance,exitDistance,exitFrustum,firstVisible:visible[0],lastVisible:visible.at(-1),visibleSamples:visible.length});
+ }
  const intercepts=[4,6,9].map(speed=>{
    let closest=null;for(let i=0;i<50;i++){
      const t=i/10,station=s.segmentProgressMeters+speed*t;
@@ -43,9 +59,10 @@ export function candidate(s){
      if(!closest||d<closest.horizontal)closest={speed,t,horizontal:d,eyeClearance:bird.y-rider.y-1.6};
    }return closest;
  });
+ let maxStep=0,last=null;
  let minGround=Infinity,minTree=Infinity,minPad=Infinity,minRoad=Infinity,minOwner=Infinity,ownerId=null,otherRoad=false;
- for(let i=-120;i<=220;i++){
-  const p=path(i/10),g=ground(p.x,p.z);minGround=Math.min(minGround,p.y-g);
+ for(let i=-600;i<=3000;i++){
+  const p=path(i/50),g=ground(p.x,p.z);if(last)maxStep=Math.max(maxStep,Math.hypot(p.x-last.x,p.y-last.y,p.z-last.z));last=p;minGround=Math.min(minGround,p.y-g);
   // A tree's conservative full crown cylinder and vertical envelope.
   for(const tr of tall){const d=Math.hypot(p.x-tr.x,p.z-tr.z)-tr.radius;if(d<2.1)minTree=Math.min(minTree,p.y-(tr.y+tr.height));}
   for(const o of plan.items){if(![o.x,o.y,o.z,o.width,o.depth,o.height].every(Number.isFinite))continue;
@@ -53,14 +70,27 @@ export function candidate(s){
   for(const pad of HERRIOT_PADS)minPad=Math.min(minPad,Math.hypot(p.x-pad.x,p.z-pad.z)-Math.hypot(pad.width,pad.depth)/2-(pad.feather??0));
   const r=roads.nearest(p.x,p.z,20);if(r){const road=samples[r.i];minRoad=Math.min(minRoad,p.y-road.y);if(road.segmentId!==s.segmentId)otherRoad=true;}
  }
- return {id:s.segmentId,station:s.segmentProgressMeters,x,z,tx,tz,h,minGround,minTree:Number.isFinite(minTree)?minTree:null,minPad,minRoad,minOwner:Number.isFinite(minOwner)?minOwner:null,ownerId,otherRoad,intercepts};
+ return {id:s.segmentId,station:s.segmentProgressMeters,x,z,tx,tz,h,minGround,minTree:Number.isFinite(minTree)?minTree:null,minPad,minRoad,minOwner:Number.isFinite(minOwner)?minOwner:null,ownerId,otherRoad,maxStep,sweptSamples:3601,intercepts,projections};
 }
 
 const source=physical.find(s=>s.segmentId==='herriot-dales-road'&&Math.abs(s.segmentProgressMeters-601.9997671355651)<.01);
 assert.ok(source);
 const r=candidate(source);assert.ok(r);
-console.log(JSON.stringify({candidate:r,tallTrees:tall.length,measuredOwners:plan.items.length},null,2));
-assert.ok(r.minGround>4.5&&r.minRoad>4.5&&r.minPad>20&&!r.otherRoad);
+const route=compileWorldCircuit(graph,HERRIOT_CIRCUITS.find(c=>c.id==='herriot-swaledale'));
+assert.equal(route.recordKey,'herriot-swaledale@herriot-dales-r2-a9f3703f246290f3');
+assert.equal(route.legs[0].edgeId,source.segmentId);assert.equal(route.legs[0].reverse,false);
+console.log(JSON.stringify({routeKey:route.recordKey,candidate:r,tallTrees:tall.length,measuredOwners:plan.items.length},null,2));
+assert.ok(r.projections.every(v=>v.entryDistance>150&&v.exitDistance>150&&v.visibleSamples>0&&!v.exitFrustum));
+assert.ok(r.maxStep<=.5);
+assert.ok(r.minGround>4.5&&r.minRoad>5.5&&r.minPad>20&&!r.otherRoad);
 assert.ok(r.minTree===null||r.minTree>2.1);
 assert.ok(r.minOwner===null||r.minOwner>2.1);
 assert.ok(r.intercepts.every(v=>v.horizontal<2.5&&v.eyeClearance>3.2&&v.t>=1.5&&v.t<=3.5));
+
+
+
+
+
+
+
+
