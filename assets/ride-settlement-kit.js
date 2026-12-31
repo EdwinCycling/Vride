@@ -97,8 +97,9 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
   byId.get(point.segmentId).push(point);
  }
  for(let z=0;z<zones.length;z++){
-  const [id,fraction,style,type]=zones[z], line=byId.get(id);
+  const [id,fraction,style,type,siteOptions]=zones[z], line=byId.get(id);
   if(!line||line.length<6)continue;
+  if(siteOptions&&(!Array.isArray(siteOptions.setbacks)||!siteOptions.setbacks.length||siteOptions.setbacks.some(n=>!Number.isFinite(n)||n<0||n>20)||!Number.isFinite(siteOptions.entryVergeOffset)||siteOptions.entryVergeOffset<5.95||siteOptions.entryVergeOffset>12))continue;
   const start=line[0].segmentProgressMeters,last=line.at(-1).segmentProgressMeters,desired=start+(last-start)*fraction;
   const scan=line.filter(p=>Math.abs(p.segmentProgressMeters-desired)<(type==='industry'?580:430))
     .filter((_,j)=>j%3===0).sort((a,b)=>Math.abs(a.segmentProgressMeters-desired)-Math.abs(b.segmentProgressMeters-desired)).slice(0,55);
@@ -109,7 +110,7 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
   for(const p of scan){
    if(type==='landmark'&&Math.min(p.segmentProgressMeters-start,last-p.segmentProgressMeters)<125)continue;
    for(const side of z%2?[1,-1]:[-1,1]){
-    for(const setback of [0,5,11,20]){
+    for(const setback of siteOptions?.setbacks??[0,5,11,20]){
      const valid=[];
      for(let i=0;i<roles.length;i++){
       const [kind,along,across]=roles[i],variety=(z+i)%4;
@@ -181,14 +182,14 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
     }
     if(civic){best.objects.push(civic);placed.push(civic);}
    }
-   best.yard=planSettlementYard(best,{ground,near,isWater});
+   best.yard=planSettlementYard(best,{ground,near,isWater,entryVergeOffset:siteOptions?.entryVergeOffset});
    sets.push(best);placed.push(...best.objects.filter(o=>o.kind!=='civic'));
   }
  }
  return sets;
 }
 // Visual only. Every strip is accepted end-to-end before it can enter the scene.
-export function planSettlementYard(site,{ground,near,isWater}){
+export function planSettlementYard(site,{ground,near,isWater,entryVergeOffset=5.95}){
  const local=(u,v)=>place(site.frame,site.side,v,u);
  const paths=[], plants=[], fences=[];
  const blockers=site.objects.filter(o=>o.kind!=='square');
@@ -236,7 +237,7 @@ export function planSettlementYard(site,{ground,near,isWater}){
   if(lane){
    const {lo,hi,v}=lane;
    for(const u of [lo+.5,hi-.5,(lo+hi)/2]){
-    if(path([u,v],[u+(u>hi-3?-.8:.8),5.95],2.30,'entry'))break;
+    if(path([u,v],[u+(u>hi-3?-.8:.8),entryVergeOffset],2.30,'entry'))break;
    }
    if(square)path([square.along,lane.v],[square.along,square.across-square.d/2+.1],2,'court');
   }

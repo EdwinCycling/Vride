@@ -5998,6 +5998,8 @@ const settlementSites=settlementCreek?planSettlementKit({
 }):[];
 const settlementFootprints=settlementSites.flatMap(site=>site.objects);
 const nativeAlpineSites=settlementSites.filter(site=>site.style==='alpine');
+// An explicit local trainer-QA preview only; not a new production zone.
+let connectorPreviewLayer=null,connectorPreviewRoot=null,connectorActiveYard=null,connectorPreviewControl=null,connectorConfigKey=null,connectorOwnerSnapshot=null,connectorMaskInstaller=null,connectorPreviewTimer=null,connectorPreviewAttempted=false;
 const blocksNativeAlpineYard=(x,z)=>nativeAlpineSites.some(site=>nativeYardBlocks(site,x,z));
 const drySceneryPlan=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?planDryRegionalScenery({samples:worldRouteSamples,nearest:nearRoad,ground:meshH,isWater:(x,z)=>coralWetLand(x,z)||z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),occupied:settlementFootprints}):null;
 const dryStoneLayer=drySceneryPlan?mountDryRegionalRocks(THREE,scene,rockMap,drySceneryPlan.rocks):null;
@@ -7673,10 +7675,10 @@ const chunks = [];
   };
   if (!FINITE_COURSE && !XMAS && !WORLD_ROUTE && !SIM_ROUTE) for (let c0 = 0; c0 + PER <= N; c0 += PER) chunks.push({ c: P[c0 + PER / 2], mesh: null, build: () => build(c0) });
   if(nativeValleyTerrain){for(const id of [...VALLEY_EDGE_IDS,...LECK_EDGE_IDS]){const segment=worldRouteGraph.segments.find(e=>e.id===id);if(!segment)continue;for(let start=0;start<segment.lengthMeters;start+=60){const end=Math.min(start+60,segment.lengthMeters),q0=segment.nativePoseAt((start+end)/2);chunks.push({c:new V3(q0.x,q0.y,q0.z),mesh:null,build:()=>{
-      const cap=1900,mesh=new THREE.InstancedMesh(tuftGeo,grassMat,cap);let count=0,state=(start*9931+id.length*7411)|0;const rand=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
+      const cap=1900,mesh=new THREE.InstancedMesh(tuftGeo,grassMat,cap);let count=0,pilotGrassFiltered=false,state=(start*9931+id.length*7411)|0;const rand=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
       for(let k=0;k<cap;k++){const m=start+(end-start)*rand(),p=segment.nativePoseAt(m),n=Math.hypot(p.tx,p.tz)||1,off=(rand()<.5?-1:1)*(5.7+Math.pow(rand(),1.42)*12.8),x=p.x-p.tz/n*off,z=p.z+p.tx/n*off,road=nearRoad(x,z,38),y=meshH(x,z);
-        if(!Number.isFinite(y)||road&&road.d<5.4)continue;ps.set(x,y-.025,z);q.setFromAxisAngle(up,rand()*6.283);sc.set(.55+rand()*.45,.28+rand()*.48,.55+rand()*.45);col.setHSL(.19+rand()*.07,.3+rand()*.22,.47+rand()*.18);if(id.startsWith('alpine-valley-')&&blocksNativeAlpineYard(x,z))continue;mesh.setMatrixAt(count,m4.compose(ps,q,sc));mesh.setColorAt(count,col);count++;}
-      mesh.count=count;mesh.receiveShadow=true;mesh.name=id.startsWith('leckhampton')?'Native Leckhampton rooted grass':'Native Valley rooted grass';mesh.computeBoundingSphere();scene.add(mesh);return mesh;}});}}}
+        if(!Number.isFinite(y)||road&&road.d<5.4)continue;ps.set(x,y-.025,z);q.setFromAxisAngle(up,rand()*6.283);sc.set(.55+rand()*.45,.28+rand()*.48,.55+rand()*.45);col.setHSL(.19+rand()*.07,.3+rand()*.22,.47+rand()*.18);if(id.startsWith('alpine-valley-')&&blocksNativeAlpineYard(x,z))continue;if(connectorActiveYard&&nativeYardBlocks(connectorActiveYard,x,z)){pilotGrassFiltered=true;continue;}mesh.setMatrixAt(count,m4.compose(ps,q,sc));mesh.setColorAt(count,col);count++;}
+      mesh.count=count;mesh.receiveShadow=true;if(pilotGrassFiltered)mesh.userData.connectorPreviewGrass=true;mesh.name=id.startsWith('leckhampton')?'Native Leckhampton rooted grass':'Native Valley rooted grass';mesh.computeBoundingSphere();scene.add(mesh);return mesh;}});}}}
 
 }
 
@@ -7832,9 +7834,18 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
     for(let j=0;j<w;j++)for(let i=0;i<w;i++){const x=i*3200/192-1600,z=j*3200/192-1600,k=j*w+i,p=VALLEY_FRAME.toWorld({x,z}),nr=nearRoad(p.x,p.z,120);local.set([nativeValleyTerrain.heights[k],nr?Math.min(nr.d,100):100,Math.max(mix[k*2],mix[k*2+1]),smooth(.3,.7,fbm(x/45,z/45,3))],k*4);}
     valleyMeadowField=new THREE.DataTexture(local,w,w,THREE.RGBAFormat,THREE.FloatType);valleyMeadowField.needsUpdate=true;
   }
-  const nativeAlpineYard=nativeAlpineYardAtlas(nativeAlpineSites);
+  const nativeAlpineYard=nativeAlpineYardAtlas(nativeAlpineSites.slice(0,3));
   const nativeAlpineYardTexture=nativeAlpineYard?new THREE.DataTexture(nativeAlpineYard.data,nativeAlpineYard.width,nativeAlpineYard.size,THREE.RedFormat):null;
   if(nativeAlpineYardTexture){nativeAlpineYardTexture.minFilter=nativeAlpineYardTexture.magFilter=THREE.LinearFilter;nativeAlpineYardTexture.unpackAlignment=1;nativeAlpineYardTexture.needsUpdate=true;}
+  const nativeAlpineYardUniforms={uNativeAlpineYard:{value:nativeAlpineYardTexture??field},uNativeAlpineYardOrigin:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[0]??[0,0]))},uNativeAlpineYardSpan:{value:nativeAlpineYard?.span??0},uNativeAlpineYardCount:{value:nativeAlpineYard?.count??0},uNativeAlpineYardOriginB:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[1]??[0,0]))},uNativeAlpineYardOriginC:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[2]??[0,0]))},uNativeAlpineYardOriginD:{value:new THREE.Vector2()}};
+  connectorMaskInstaller=atlas=>{
+    if(!nativeAlpineYardTexture||nativeAlpineSites.length!==3||nativeAlpineYard?.count!==3||atlas?.count!==4||atlas.size!==nativeAlpineYard.size||atlas.span!==nativeAlpineYard.span||JSON.stringify(atlas.origins.slice(0,3))!==JSON.stringify(nativeAlpineYard.origins))throw Error('native fourth mask source changed');
+    for(let y=0;y<atlas.size;y++)for(let x=0;x<nativeAlpineYard.width;x++)if(atlas.data[y*atlas.width+x]!==nativeAlpineYard.data[y*nativeAlpineYard.width+x])throw Error('previous yard mask changed');
+    const texture=new THREE.DataTexture(atlas.data,atlas.width,atlas.size,THREE.RedFormat);texture.minFilter=texture.magFilter=THREE.LinearFilter;texture.unpackAlignment=1;texture.needsUpdate=true;
+    nativeAlpineYardUniforms.uNativeAlpineYard.value=texture;nativeAlpineYardUniforms.uNativeAlpineYardCount.value=4;nativeAlpineYardUniforms.uNativeAlpineYardOriginD.value.set(...atlas.origins[3]);
+    return ()=>{nativeAlpineYardUniforms.uNativeAlpineYard.value=nativeAlpineYardTexture;nativeAlpineYardUniforms.uNativeAlpineYardCount.value=3;nativeAlpineYardUniforms.uNativeAlpineYardOriginD.value.set(0,0);texture.dispose();};
+  };
+  connectorMaskInstaller.state=()=>({count:nativeAlpineYardUniforms.uNativeAlpineYardCount.value,originD:nativeAlpineYardUniforms.uNativeAlpineYardOriginD.value.toArray(),width:nativeAlpineYardUniforms.uNativeAlpineYard.value?.image?.width??0});
   let pineTerrainLedMeadowField=field,pineTerrainLedMask=field;
   if(pineTerrainLedGround){
     pineTerrainLedMeadowField=new THREE.DataTexture(pineTerrainLedGround.field,pineTerrainLedGround.gx+1,pineTerrainLedGround.gz+1,THREE.RGBAFormat,THREE.FloatType);pineTerrainLedMeadowField.needsUpdate=true;
@@ -7876,8 +7887,8 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
   geo.instanceCount = COUNT;
   const mat = new THREE.MeshStandardMaterial({ map: simpleGrassMap, side:THREE.DoubleSide, alphaTest: 0.45, roughness: 1, vertexColors: true });
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uTime, uField: { value: field }, uSpiralField:{value:spiralMeadowField},uHillGateField:{value:hillGateMeadowField},uPineTrailheadField:{value:pineTrailheadMeadowField},uPineTerrainLedField:{value:pineTerrainLedMeadowField},uPineTerrainLedMask:{value:pineTerrainLedMask}, uNativeValleyField:{value:valleyMeadowField}, uNativeValleyEnabled:{value:nativeValleyTerrain?1:0},uNativeAlpineYard:{value:nativeAlpineYardTexture??field},uNativeAlpineYardOrigin:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[0]??[0,0]))},uNativeAlpineYardSpan:{value:nativeAlpineYard?.span??0},uNativeAlpineYardCount:{value:nativeAlpineYard?.count??0},uNativeAlpineYardOriginB:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[1]??[0,0]))},uNativeAlpineYardOriginC:{value:new THREE.Vector2(...(nativeAlpineYard?.origins[2]??[0,0]))}, uNativeLeckField:{value:leckMeadowField},uNativeLeckEnabled:{value:nativeLeckTerrain?1:0}, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
-    s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; uniform sampler2D uSpiralField; uniform sampler2D uHillGateField; uniform sampler2D uPineTrailheadField; uniform sampler2D uPineTerrainLedField; uniform sampler2D uPineTerrainLedMask; uniform sampler2D uNativeValleyField; uniform float uNativeValleyEnabled; uniform sampler2D uNativeAlpineYard; uniform vec2 uNativeAlpineYardOrigin; uniform float uNativeAlpineYardSpan; uniform float uNativeAlpineYardCount; uniform vec2 uNativeAlpineYardOriginB; uniform vec2 uNativeAlpineYardOriginC; uniform sampler2D uNativeLeckField; uniform float uNativeLeckEnabled; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
+    Object.assign(s.uniforms, { uTime, uField: { value: field }, uSpiralField:{value:spiralMeadowField},uHillGateField:{value:hillGateMeadowField},uPineTrailheadField:{value:pineTrailheadMeadowField},uPineTerrainLedField:{value:pineTerrainLedMeadowField},uPineTerrainLedMask:{value:pineTerrainLedMask}, uNativeValleyField:{value:valleyMeadowField}, uNativeValleyEnabled:{value:nativeValleyTerrain?1:0},...nativeAlpineYardUniforms, uNativeLeckField:{value:leckMeadowField},uNativeLeckEnabled:{value:nativeLeckTerrain?1:0}, uMeadowC: uMeadow, uWorldRoadMask:{value:maskTex}, uRoadMaskOrigin:maskOrigin });
+    s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uWorldRoadMask; uniform vec2 uRoadMaskOrigin; uniform sampler2D uField; uniform sampler2D uSpiralField; uniform sampler2D uHillGateField; uniform sampler2D uPineTrailheadField; uniform sampler2D uPineTerrainLedField; uniform sampler2D uPineTerrainLedMask; uniform sampler2D uNativeValleyField; uniform float uNativeValleyEnabled; uniform sampler2D uNativeAlpineYard; uniform vec2 uNativeAlpineYardOrigin; uniform float uNativeAlpineYardSpan; uniform float uNativeAlpineYardCount; uniform vec2 uNativeAlpineYardOriginB; uniform vec2 uNativeAlpineYardOriginC; uniform vec2 uNativeAlpineYardOriginD; uniform sampler2D uNativeLeckField; uniform float uNativeLeckEnabled; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
       .replace('#include <color_vertex>', `
       vec2 wxz = mod(aInst.xy - uMeadowC, ${S.toFixed(1)}) - ${(S / 2).toFixed(1)} + uMeadowC;   // wrap around a point ahead of the rider
       vec2 gf = (wxz + ${(TS / 2).toFixed(1)}) / ${TC.toFixed(6)};
@@ -7910,7 +7921,7 @@ if (!FINITE_COURSE && !XMAS && !SIM_ROUTE) {
       float keep = (1. - smoothstep(${(S * 0.36).toFixed(1)}, ${(S * 0.48).toFixed(1)}, max(dc.x, dc.y)))
                  * ${WORLD_ROUTE ? `smoothstep(3.5,10.,texture2D(uWorldRoadMask,(wxz-uRoadMaskOrigin)/${maskSpan.toFixed(1)}).r*18.)` : `smoothstep(${meadowRoadEdge[0].toFixed(1)}, ${meadowRoadEdge[1].toFixed(1)}, fl.y)`} * (1. - smoothstep(0.15, 0.5, fl.z)) * smoothstep(-0.5, 1.8, fl.x)
                  * (1. - smoothstep(0.35, 0.65, length(vec2(fd.x-fa.x, fb.x-fa.x)) / groundStep)); // steep slopes cannot support the meadow layer
-      if(uNativeAlpineYardSpan>0.){vec2 ay=(wxz-uNativeAlpineYardOrigin)/uNativeAlpineYardSpan;if(min(ay.x,ay.y)>=0.&&max(ay.x,ay.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2(ay.x/uNativeAlpineYardCount,ay.y)).r);if(uNativeAlpineYardCount>1.5){vec2 az=(wxz-uNativeAlpineYardOriginB)/uNativeAlpineYardSpan;if(min(az.x,az.y)>=0.&&max(az.x,az.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2((1.+az.x)/uNativeAlpineYardCount,az.y)).r);}if(uNativeAlpineYardCount>2.5){vec2 az=(wxz-uNativeAlpineYardOriginC)/uNativeAlpineYardSpan;if(min(az.x,az.y)>=0.&&max(az.x,az.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2((2.+az.x)/uNativeAlpineYardCount,az.y)).r);}}
+      if(uNativeAlpineYardSpan>0.){vec2 ay=(wxz-uNativeAlpineYardOrigin)/uNativeAlpineYardSpan;if(min(ay.x,ay.y)>=0.&&max(ay.x,ay.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2(ay.x/uNativeAlpineYardCount,ay.y)).r);if(uNativeAlpineYardCount>1.5){vec2 az=(wxz-uNativeAlpineYardOriginB)/uNativeAlpineYardSpan;if(min(az.x,az.y)>=0.&&max(az.x,az.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2((1.+az.x)/uNativeAlpineYardCount,az.y)).r);}if(uNativeAlpineYardCount>2.5){vec2 az=(wxz-uNativeAlpineYardOriginC)/uNativeAlpineYardSpan;if(min(az.x,az.y)>=0.&&max(az.x,az.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2((2.+az.x)/uNativeAlpineYardCount,az.y)).r);}if(uNativeAlpineYardCount>3.5){vec2 az=(wxz-uNativeAlpineYardOriginD)/uNativeAlpineYardSpan;if(min(az.x,az.y)>=0.&&max(az.x,az.y)<=1.)keep*=1.-smoothstep(.15,.55,texture2D(uNativeAlpineYard,vec2((3.+az.x)/uNativeAlpineYardCount,az.y)).r);}}
       float cs = cos(aInst.z), sn = sin(aInst.z);
       vec3 loc = vec3(position.x * aInst.w, position.y * aTall, position.z * aInst.w);
       loc.xz = vec2(cs * loc.x - sn * loc.z, sn * loc.x + cs * loc.z);
@@ -8457,6 +8468,8 @@ reportBootProgress('trees', 84, 'Planting trees');
   // physical Hill segments. Other routes keep their exact previous art layout.
   const legacyPads=WORLD_ROUTE&&!XMAS?activeHerriotPads:[],shrubRadius=legacyGeometryRadius(shrubClusterGeo),rockRadius=legacyGeometryRadius(cragRockGeo),flowerRadius=legacyGeometryRadius(wildflowerGeo);
   const shrubRetention=createSceneryRetention(worldShrubs,p=>p[5]||legacyHerriotPlantBlocked(p,p[3]*shrubRadius,legacyPads)),rockRetention=createSceneryRetention(worldRocks,p=>p[6]||legacyHerriotPlantBlocked(p,p[3]*1.08*rockRadius,legacyPads)),flowerRetention=createSceneryRetention(worldFlowers,p=>p[5]||legacyHerriotPlantBlocked(p,p[3]*flowerRadius,legacyPads)),worldShrubCount=shrubRetention.count,worldRockCount=rockRetention.count,worldFlowerCount=flowerRetention.count;
+  // Capture the original arrays by reference, after allocation; no seed/filter change.
+  if(testTrainerEnabled&&WORLD_ROUTE&&localTestParams?.get('qaConnectorHamlet')==='1')connectorOwnerSnapshot=capture=>capture({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements});
   if (worldShrubs.length) {
     const shrubs=new THREE.InstancedMesh(shrubClusterGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.94,vertexColors:true}),worldShrubCount);
     roadsideDetail.add(shrubs,'shrub');
@@ -9455,7 +9468,7 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
   leuvenNeighborhoodLayer?.setDetail(detail);
   leuvenLandmarksLayer?.setDetail(detail);
   regionalSetLayer?.setDetail(detail);
-  settlementLayer?.setDetail(detail);
+  settlementLayer?.setDetail(detail);connectorPreviewLayer?.setDetail(detail);
   mountainPassSeries?.setDetail(detail);
   trackVisuals?.setDetail(detail);
   pordoiScene?.setDetail(detail);
@@ -16392,6 +16405,42 @@ function updatePlacements(){
   }
   placementRuntime.update(camera.position,WORLD_ROUTE?st.s:st.dist,settings.graphicsDetail,uTime.value,Math.min(2,(WIND_MPS[settings.windBeaufort]||0)/10),camera);
 }
+// Native pilot is deliberately not inserted into settlementSites or the world
+// planner. This late, explicit QA gate runs only with actual streamed road,
+// existing immutable owner inventory and a ready dynamic placement plan.
+function rollbackConnectorPreview(){
+  if(connectorPreviewTimer!==null){clearInterval(connectorPreviewTimer);connectorPreviewTimer=null;}
+  connectorPreviewControl?.rollback?.();connectorPreviewControl=null;connectorConfigKey=null;
+}
+if(testTrainerEnabled&&WORLD_ROUTE&&localTestParams?.get('qaConnectorHamlet')==='1')window.__qaConnectorMount={
+  async preview(){
+    const fail=reason=>({status:'HOLD',reason,releaseReady:false});
+    if(connectorPreviewControl?.active||connectorPreviewAttempted)return fail('preview already attempted; reload isolated route');
+    if(!nativeValleyTerrain||XMAS||!settlementCreek||!connectorOwnerSnapshot||!connectorMaskInstaller||!window.icsaActivity||!placementRuntime)return fail('original scene not ready');
+    if(!['alpine-valley-leckhampton','alpine-valley-leckhampton-reverse'].includes(worldSelectedCircuit?.id))return fail('fixed native connector route required');
+    const api=await import('./assets/connector-hamlet-runtime.mjs');
+    const audit=placementRuntime.audit(),ref=worldRouteRuntime.sampleSurfaceAt(st.s),contact=sampleRoadContact(st.s,0,{}),fit={};
+    const fitted=contact&&worldRideSurface.fitBicycle(ref,0,1,fit,x=>[worldRouteRuntime.sampleSurfaceAt(Math.max(0,st.s-x)),worldRouteRuntime.sampleSurfaceAt(st.s+x)]);
+    if(!fitted)return fail('actual wheel contact unavailable');
+    const ray=new THREE.Raycaster(),roadMeshes=[];scene.updateMatrixWorld(true);scene.traverseVisible(o=>{if(o.isMesh&&/World road batch|World road junction/i.test(o.name))roadMeshes.push(o);});
+    const hits=[[contact.x,contact.y,contact.z],[fit.frontX,fit.frontY,fit.frontZ],[fit.rearX,fit.rearY,fit.rearZ]].map(([x,y,z])=>{ray.set(new V3(x,y+3,z),new V3(0,-1,0));ray.near=0;ray.far=6;return ray.intersectObjects(roadMeshes,false).some(h=>Math.abs(h.point.y-y)<.09);});
+    const exclude=[meadowMesh];scene.traverse(o=>{if(/Native Valley rooted grass|Native Leckhampton rooted grass/.test(o.name))exclude.push(o);});
+    const inventory=connectorOwnerSnapshot(api.captureConnectorOwners);
+    const prepared=api.prepareConnectorPreview({T:THREE,scene,inventory,placement:audit,contact:{id:contact.id,station:contact.segmentProgressMeters,hits},exclude,stageOptions:{segments:worldRouteGraph.segments,samples:worldRouteSamples,ground:meshH,near:nearRoad,isWater:(x,z)=>coralWetLand(x,z)||z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z),nativeContains:(x,z,r)=>[[-r,-r],[-r,r],[r,-r],[r,r],[0,0]].every(([dx,dz])=>nativeValleyContains(x+dx,z+dz)),existingSites:settlementSites}});
+    if(prepared.status!=='READY_PREVIEW')return prepared;
+    const current=()=>{const q=placementRuntime.audit();return {key:q.pending||q.error||!q.stream?null:q.key,items:q.items,itemSignature:JSON.stringify(q.items),ownerSignature:api.connectorOwnerSignature(connectorOwnerSnapshot(api.captureConnectorOwners))};};
+    const mount=site=>{const group=new THREE.Group();group.name='Native Alpine connector pilot QA preview';const layer=mountSettlementKit(THREE,group,[site]);layer.setDetail(settings.graphicsDetail);layer.update(new V3(site.x,meshH(site.x,site.z),site.z),uTime.value);scene.add(group);connectorPreviewRoot=group;connectorPreviewLayer=layer;return ()=>{scene.remove(group);connectorPreviewRoot=null;connectorPreviewLayer=null;};};
+    const registerYard=site=>{const matrix=new THREE.Matrix4();for(const c of chunks){const m=c.mesh;if(!m||!/Native Valley rooted grass|Native Leckhampton rooted grass/.test(m.name)||Math.hypot(c.c.x-site.x,c.c.z-site.z)>150)continue;for(let i=0;i<(m.userData.grassCapacity??m.count);i++){m.getMatrixAt(i,matrix);if(nativeYardBlocks(site,matrix.elements[12],matrix.elements[14]))throw Error('existing rooted grass occupies proposed yard');}}connectorActiveYard=site;return ()=>{connectorActiveYard=null;for(const c of chunks)if(c.mesh?.userData.connectorPreviewGrass){scene.remove(c.mesh);c.mesh.dispose();c.mesh=null;}};};
+    connectorPreviewAttempted=true;const ctl=api.activateConnectorPreview(prepared,{current,mount,registerYard,installMask:connectorMaskInstaller});
+    if(ctl.status!=='MOUNTED_PREVIEW')return ctl;
+    connectorPreviewControl=ctl;connectorConfigKey=placementConfigKey;
+    connectorPreviewTimer=setInterval(()=>{if(!connectorPreviewControl?.verify?.())rollbackConnectorPreview();},5000);
+    return {status:ctl.status,releaseReady:false,physicalProof:ctl.physicalProof,site:prepared.site,oldSiteCount:prepared.oldSiteCount,oldObjectCount:prepared.oldObjectCount,maskCount:prepared.yardAtlas.count};
+  },
+  verify(){const ok=connectorPreviewControl?.verify?.()===true;if(!ok)rollbackConnectorPreview();return {active:ok,root:connectorPreviewRoot?.name??null,site:connectorActiveYard?.station??null,mask:connectorMaskInstaller?.state?.()??null,releaseReady:false};},
+  rollback:rollbackConnectorPreview
+};
+addEventListener('pagehide',e=>{if(!e.persisted)rollbackConnectorPreview();});
 if(placementQa)landing.classList.add('hidden');
 addEventListener('pagehide',e=>{if(!e.persisted)placementRuntime?.dispose();});
 function tick() {
@@ -16758,6 +16807,7 @@ function tick() {
   leuvenLandmarksLayer?.update(camera.position.x,camera.position.z);
   regionalSetLayer?.update(pose.p,uTime.value);
   settlementLayer?.update(pose.p,uTime.value);
+  if(connectorPreviewControl?.active){if(connectorConfigKey!==placementConfigKey)rollbackConnectorPreview();else connectorPreviewLayer?.update(pose.p,uTime.value);}
   for(const ripple of pineBrookRipples)ripple.update(camera.position,uTime.value,settings.graphicsDetail);
   grandMaisonScenery?.update(pose.p,uTime.value);
   if(coastObservedScenery){

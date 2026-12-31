@@ -1,0 +1,69 @@
+import { CONNECTOR_HAMLET_PILOT,stageConnectorHamlet } from './connector-hamlet-pilot.mjs';
+import { createScenePlacementProbe } from './landscape-objects/scene-placement-probe.mjs';
+
+// Snapshot the same unfiltered, deterministic source owners used by the actual
+// native boot. Actual rendered triangles are independently checked below.
+export function captureConnectorOwners({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements}){
+ const groups=[spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements];
+ if(!groups.every(Array.isArray))return {complete:false,owners:[],counts:{},invalid:1};
+ const owners=[],counts={};let invalid=0;
+ function add(group,x,z,radius,ext={}){
+  if(![x,z,radius].every(Number.isFinite)||radius<=0){invalid++;return;}
+  const owner=group+':'+(counts[group]??0);counts[group]=(counts[group]??0)+1;owners.push({owner,x,z,radius,...ext});
+ }
+ for(const p of spots){const q=p[4];add(q?'native-tree':'tree',p[0],p[2],q?.radius??Math.max(1,p[3]*2.5),{species:q?.species,rootY:q?.rootY});}
+ for(const p of worldShrubs)if(!p[5])add('shrub',p[0],p[2],p[3]*1.3);
+ for(const p of worldRocks)if(!p[6])add('rock',p[0],p[2],p[3]*1.4);
+ for(const p of worldFlowers)if(!p[5])add('flower',p[0],p[2],p[3]*.35);
+ for(const p of sharedLandscapeOccupancy)add('shared',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);
+ for(const p of worldHabitatPlacements)add('habitat',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);
+ return {complete:invalid===0&&owners.length>0,owners,counts,invalid};
+}
+const hold=(reason,extra={})=>({status:'HOLD',reason,releaseReady:false,...extra});
+export const connectorOwnerSignature=inventory=>inventory?.complete?JSON.stringify(inventory.owners):null;
+
+// The current physical selected edge and three wheel/road ray hits are checked
+// by ride.html after the actual nearby road tiles are streamed. Run once on
+// explicit QA action only; no per-frame rays, no exclusions of road/verge.
+export function prepareConnectorPreview({T,scene,stageOptions,inventory,placement,contact,exclude=[],probeFactory=createScenePlacementProbe}){
+ if(!inventory?.complete||!placement?.stream||placement.pending||placement.error||!Array.isArray(placement.items))return hold('complete current physical owners required');
+ if(contact?.id!==CONNECTOR_HAMLET_PILOT.edge||!Number.isFinite(contact.station)||Math.abs(contact.station-CONNECTOR_HAMLET_PILOT.station)>70||contact.hits?.length!==3||!contact.hits.every(h=>h===true))return hold('actual nearby wheel/road contact required');
+ const initial=stageConnectorHamlet(stageOptions);
+ if(!initial.site||!initial.envelope)return initial;
+ const dynamic=[];
+ for(const item of placement.items){
+  if(![item.x,item.z].every(Number.isFinite))return hold('dynamic owner coordinates missing');
+  const range=Math.hypot(item.x-initial.site.x,item.z-initial.site.z);
+  if(range>160)continue;
+  if(!item.objectId||![item.width,item.depth].every(Number.isFinite)||item.width<=0||item.depth<=0)return hold('dynamic owner dimensions missing');
+  dynamic.push({owner:item.objectId,x:item.x,z:item.z,radius:Math.hypot(item.width,item.depth)/2});
+ }
+ const staged=stageConnectorHamlet({...stageOptions,legacyOwners:[...inventory.owners,...dynamic],ownersComplete:true,fourthYardMaskReady:true});
+ if(staged.status!=='PREVIEW_ONLY')return staged;
+ const probe=probeFactory(T,scene,{areas:staged.envelope,exclude});let sceneChecks=0;
+ for(const p of staged.envelope)for(let dx=-p.radius;dx<=p.radius;dx+=.35)for(let dz=-p.radius;dz<=p.radius;dz+=.35){
+  if(dx*dx+dz*dz>p.radius*p.radius)continue;
+  const x=p.x+dx,z=p.z+dz,y=stageOptions.ground(x,z);sceneChecks++;
+  if(!Number.isFinite(y))return hold('physical terrain missing',{sceneChecks});
+  if(probe(x,z,y+.08,y+12)!==false)return hold('existing physical scene blocks pilot',{sceneChecks,hit:{x,y,z}});
+ }
+ return {...staged,status:'READY_PREVIEW',physicalProof:{sceneChecks,ownerCount:inventory.owners.length,dynamicCount:dynamic.length,counts:inventory.counts,contact},ownerSignature:connectorOwnerSignature(inventory),planKey:placement.key,planItems:placement.items,planSignature:JSON.stringify(placement.items)};
+}
+
+// All installation steps return undo functions. No staged preview can become a
+// release claim; any changed owner signature/key or installer failure rolls
+// back this detached layer and fourth mask only, leaving original scene intact.
+export function activateConnectorPreview(prepared,{mount,installMask,registerYard,current}){
+ if(prepared?.status!=='READY_PREVIEW'||prepared.releaseReady!==false||prepared.yardAtlas?.count!==4)return hold('safe preview required');
+ const undos=[];let active=false;
+ const rollback=()=>{active=false;while(undos.length){try{undos.pop()();}catch{}}};
+ const unchanged=()=>{const q=current();return q?.key===prepared.planKey&&q?.items===prepared.planItems&&q?.itemSignature===prepared.planSignature&&q?.ownerSignature===prepared.ownerSignature;};
+ try{
+  if(!unchanged())return hold('physical owners changed before preview');
+  for(const action of [()=>mount(prepared.site),()=>installMask(prepared.yardAtlas),()=>registerYard(prepared.site)]){
+   const undo=action();if(typeof undo!=='function')throw Error('preview installer did not provide rollback');undos.push(undo);
+  }
+  if(!unchanged()){rollback();return hold('physical owners changed during preview');}
+  active=true;return {status:'MOUNTED_PREVIEW',releaseReady:false,physicalProof:prepared.physicalProof,rollback,verify:()=>{if(!active)return false;if(!unchanged()){rollback();return false;}return true;},get active(){return active;}};
+ }catch(error){rollback();return hold('preview installation failed',{message:String(error?.message??error)});}
+}
