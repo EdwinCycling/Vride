@@ -81,24 +81,71 @@ export function createHerriotPastureMosaicTexture(THREE,samples,pads){
  tex.colorSpace=THREE.NoColorSpace;tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.mipmaps=buildHerriotPastureMips(map);tex.generateMipmaps=false;tex.anisotropy=4;tex.needsUpdate=true;
  return {texture:tex,bounds:map.bounds,audit:{bytes:tex.mipmaps.reduce((n,m)=>n+m.data.byteLength,0),roadMaskWrites:map.roadMaskWrites,padMaskWrites:map.padMaskWrites,ms:+((globalThis.performance?.now?.()??begin)-begin).toFixed(1)}};
 }
-export function patchHerriotPastureShader(shader,THREE,texture,bounds,enabled){
- const target='    gc *= 0.91 + 0.18 * l3;';
- const marker='gc *= 0.91 + 0.18 * l3;';
- if(!enabled||!texture||!bounds||shader.fragmentShader.includes('uHerriotPastureMap')||!shader.fragmentShader.includes(marker))return false;
+// Production: filter parcel colour at its projected footprint, but sample the
+// smooth, world-fixed road/lot alpha at level 0. Conservative min mips can
+// otherwise expand the protected verge to entire fields at grazing angles.
+// Blend chroma at the actual albedo stage, after vertex tint and scenic grass
+// processing, preserving linear luminance + existing fine material texture.
+export function patchHerriotPastureShader(shader,THREE,texture,bounds,enabled,{debugUniform=null}={}){
+ const marker='#include <roughnessmap_fragment>',debugMarker='#include <dithering_fragment>';
+ const source=shader.fragmentShader;
+ if(!enabled||!texture||!bounds||source.includes('uHerriotPastureMap')||![marker,'varying vec3 vTerrainWorld','float rockAmt','float snowAmt','float desert'].every(m=>source.includes(m))||(debugUniform&&!source.includes(debugMarker)))return false;
  shader.uniforms.uHerriotPastureMap={value:texture};shader.uniforms.uHerriotPastureBounds={value:new THREE.Vector4(bounds.minX,bounds.minZ,bounds.maxX,bounds.maxZ)};
+ if(debugUniform)shader.uniforms.uHerriotPastureDebug=debugUniform;
  const insertion=`
-  {
     vec2 hFieldUV=(vTerrainWorld.xz-uHerriotPastureBounds.xy)/(uHerriotPastureBounds.zw-uHerriotPastureBounds.xy);
-    vec3 hFieldNormal=normalize(cross(dFdx(vTerrainWorld),dFdy(vTerrainWorld)));
-    vec4 hField=texture2D(uHerriotPastureMap,clamp(hFieldUV,vec2(0.0),vec2(1.0)));
-    float inside=step(0.0,hFieldUV.x)*step(0.0,hFieldUV.y)*(1.0-step(1.0,hFieldUV.x))*(1.0-step(1.0,hFieldUV.y));
-    float fieldSlope=smoothstep(.57,.90,abs(hFieldNormal.y));
-    float lowerPasture=1.0-smoothstep(295.0,410.0,vTerrainWorld.y);
-    float distanceFade=1.0-smoothstep(2600.0,3900.0,vTerrainDist);
-    float grassMask=(1.0-smoothstep(.30,.58,vMix.x))*(1.0-smoothstep(.12,.45,vMix.y));
-    float fieldPresence=hField.a*fieldSlope*lowerPasture*distanceFade*inside*grassMask;
-    gc *= mix(vec3(1.0),hField.rgb*(255.0/128.0),fieldPresence);
-  }`;
- shader.fragmentShader='uniform sampler2D uHerriotPastureMap; uniform vec4 uHerriotPastureBounds;\n'+shader.fragmentShader.replace(shader.fragmentShader.includes(target)?target:marker,m=>m+insertion);
+    vec3 hSurfaceAxis=cross(dFdx(vTerrainWorld),dFdy(vTerrainWorld));
+    float hNormalY=abs(hSurfaceAxis.y)/max(length(hSurfaceAxis),.000001);
+    vec2 hFieldClamped=clamp(hFieldUV,vec2(0.0),vec2(1.0));
+    vec4 hField=texture2D(uHerriotPastureMap,hFieldClamped);
+    #if __VERSION__ >= 300
+      float hBaseAlpha=texture2DLodEXT(uHerriotPastureMap,hFieldClamped,0.0).a;
+    #else
+      // WebGL1 fallback: negative fragment bias clamps to level 0 nearby.
+      float hBaseAlpha=texture2D(uHerriotPastureMap,hFieldClamped,-8.0).a;
+    #endif
+    float hInside=step(0.0,hFieldUV.x)*step(0.0,hFieldUV.y)*(1.0-step(1.0,hFieldUV.x))*(1.0-step(1.0,hFieldUV.y));
+    float hFieldSlope=smoothstep(.57,.90,hNormalY);
+    float hLowerPasture=1.0-smoothstep(295.0,410.0,vTerrainWorld.y);
+    float hDistanceFade=1.0-smoothstep(2600.0,3900.0,vTerrainDist);
+    float hGrassMask=(1.0-smoothstep(.30,.58,max(vMix.x,rockAmt)))*(1.0-smoothstep(.12,.45,max(vMix.y,snowAmt)))*(1.0-desert);
+    float hFieldPresence=hBaseAlpha*hFieldSlope*hLowerPasture*hDistanceFade*hInside*hGrassMask;
+    // Keep fine-grain light/dark texture and physical shadow response. The
+    // palette specifies chroma, not a second diffuse texture baked into ground.
+    const vec3 hLumaWeights=vec3(.2126,.7152,.0722);
+    vec3 hFieldChroma=hField.rgb/max(dot(hField.rgb,hLumaWeights),.001);
+    vec3 hGroundTone=dot(diffuseColor.rgb,hLumaWeights)*hFieldChroma;
+    diffuseColor.rgb=mix(diffuseColor.rgb,hGroundTone,.76*hFieldPresence${debugUniform?'*(1.0-step(5.5,uHerriotPastureDebug)*step(uHerriotPastureDebug,6.5))':''});
+ `;
+ let result=source.replace(marker,insertion+'\n '+marker);
+ if(debugUniform)result=result.replace(debugMarker,`
+    // Local synthetic trainer proof only. Override final displayed RGB so
+    // these diagnostic masks are not confused with lighting, fog or tonemap.
+    if(uHerriotPastureDebug>.5&&uHerriotPastureDebug<5.5){
+      vec3 hDebug=vec3(hField.a);
+      if(uHerriotPastureDebug>1.5)hDebug=vec3(hBaseAlpha);
+      if(uHerriotPastureDebug>2.5)hDebug=vec3(hFieldSlope,hLowerPasture,hGrassMask);
+      if(uHerriotPastureDebug>3.5)hDebug=vec3(hFieldPresence);
+      if(uHerriotPastureDebug>4.5)hDebug=vec3(hInside);
+      gl_FragColor=vec4(hDebug*hInside,1.0);
+    }else if(uHerriotPastureDebug>6.5)gl_FragColor=vec4(hField.rgb*hInside,1.0);
+    ${debugMarker}`);
+ shader.fragmentShader='uniform sampler2D uHerriotPastureMap; uniform vec4 uHerriotPastureBounds;\n'+(debugUniform?'uniform float uHerriotPastureDebug;\n':'')+result;
  return true;
+}
+// Instantiated only by the synthetic trainer route. This never changes scene
+// geometry, material ownership, or placement. The debug control is a uniform,
+// so same-camera comparisons do not recompile or reload the world.
+export function createHerriotPastureQa({THREE,scene,camera,renderer,terrainMaterial,debugUniform,compile,pasture}){
+ const isGround=o=>o.isMesh&&(o.material===terrainMaterial||o.userData.worldBaseTerrain||['Herriot terrain','Herriot Buttertubs summit source terrain','WORLD terrain detail patch'].includes(o.name));
+ const active=mat=>{const program=renderer.properties.get(mat).currentProgram,uniforms=program?.getUniforms?.().map;return {uuid:mat.uuid,name:mat.name,program:program?.id??null,pastureActive:!!uniforms?.uHerriotPastureMap,debugActive:!!uniforms?.uHerriotPastureDebug};};
+ const collect=()=>{const meshes=[];scene.traverseVisible(o=>{if(isGround(o))meshes.push(o);});return meshes;};
+ return {setDebug(mode){if(!Number.isInteger(mode)||mode<0||mode>7)throw Error('Invalid pasture QA mode');debugUniform.value=mode;return mode;},
+  inspect(){const mats=new Map();for(const mesh of collect()){let a=mats.get(mesh.material);if(!a){a={...active(mesh.material),visibleMeshes:0,meshNames:[]};mats.set(mesh.material,a);}a.visibleMeshes++;if(!a.meshNames.includes(mesh.name))a.meshNames.push(mesh.name);}
+   return {debug:debugUniform.value,compile:{...compile},bounds:{...pasture.bounds},audit:{...pasture.audit},materials:[...mats.values()]};},
+  probe(px,py){const canvas=renderer.domElement,w=canvas.clientWidth||canvas.width,h=canvas.clientHeight||canvas.height;if(![px,py].every(Number.isFinite)||px<0||py<0||px>w||py>h)throw Error('Invalid pasture QA pixel');
+   scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(px/w*2-1,1-py/h*2),camera);const hit=ray.intersectObjects(collect(),false)[0];if(!hit)return null;const o=hit.object,g=o.geometry,pos=g.getAttribute('position'),mix=g.getAttribute('aMix'),col=g.getAttribute('color'),f=hit.face,local=o.worldToLocal(hit.point.clone());let attrs=null;
+   if(f&&pos&&mix){const a=new THREE.Vector3().fromBufferAttribute(pos,f.a),b=new THREE.Vector3().fromBufferAttribute(pos,f.b),c=new THREE.Vector3().fromBufferAttribute(pos,f.c),v=THREE.Triangle.getBarycoord(local,a,b,c,new THREE.Vector3()),ids=[f.a,f.b,f.c],weights=[v.x,v.y,v.z],read=(attribute,k)=>attribute?ids.reduce((sum,id,i)=>sum+attribute.array[id*attribute.itemSize+k]*weights[i],0):null;attrs={aMix:[read(mix,0),read(mix,1)],color:[read(col,0),read(col,1),read(col,2)],normalY:Math.abs(f.normal.clone().transformDirection(o.matrixWorld).y)};}
+   return {px,py,world:hit.point.toArray(),distance:hit.distance,mesh:o.name,attributes:attrs,material:active(o.material)};}
+ };
 }
