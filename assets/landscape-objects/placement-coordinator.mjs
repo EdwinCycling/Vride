@@ -11,6 +11,7 @@ import {herriotPlacementSites,planHerriotLandscape,herriotPlanSignature} from '.
 import {herriotFleetMossSites} from './herriot-fleet-moss-sites.mjs';
 import {herriotFieldSites} from './herriot-field-sites.mjs';
 import {herriotCrossFieldSites} from './herriot-cross-field-sites.mjs';
+import {herriotPastureBoundarySites} from './herriot-pasture-boundary-sites.mjs';
 import {planHerriotPrivateRoads} from './herriot-private-roads.mjs';
 import {HERRIOT_PADS} from '../james-herriot-pads.mjs';
 const SCHEMA='placement-v2';
@@ -38,8 +39,9 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const fleetMossSites=herriotFleetMossSites(herriotSamples,herriotManifest);
   const fieldSites=herriotFieldSites(herriotSamples,herriotManifest);
   const crossFieldSites=herriotCrossFieldSites(herriotSamples,herriotManifest);
+  const pastureSites=herriotPastureBoundarySites(herriotSamples,herriotManifest);
   const signature=stableHash(JSON.stringify([SCHEMA,version,routeId,direction,variant,season,planKey,repeatLength,countryCodes,events,
-    anchors.map(a=>[a.segment,a.station,a.x,a.z,a.place]),land,forest.length,habitats.length,blocks.length,herriotPlanSignature([...herriotSites,...fleetMossSites,...fieldSites,...crossFieldSites]),privateMouth])).toString(16);
+    anchors.map(a=>[a.segment,a.station,a.x,a.z,a.place]),land,forest.length,habitats.length,blocks.length,herriotPlanSignature([...herriotSites,...fleetMossSites,...fieldSites,...crossFieldSites,...pastureSites]),privateMouth,...(pastureSites.length?[pastureSites.map(s=>s.path)]:[])])).toString(16);
   const key=[SCHEMA,version,routeId,direction,variant,season].join('|');
   try{
     const cached=JSON.parse(storage?.getItem(key)||'null');
@@ -94,9 +96,23 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const crossFields=planHerriotLandscape(crossFieldSites,herriotSamples,herriotManifest,herriotEnv,season);
   const mouths=Array.isArray(privateMouth)?privateMouth:privateMouth?[privateMouth]:[],ownerIds=mouths.map(m=>JSON.stringify([m.segment,m.ownerAnchor])),mouthStationByOwner=Object.fromEntries(mouths.map((m,i)=>[ownerIds[i],m.station]));
   const privateRoads=ownerIds.length?planHerriotPrivateRoads({samples:herriotSamples,pads:HERRIOT_PADS,owners:h.items,manifest:herriotManifest,env:{...herriotEnv,ground:herriotEnv.walkGround,roadSurfaceY},ownerAllowlist:ownerIds,mouthStationByOwner}):null;
+  // New pasture paths are last, after even private entrances. Their own scene
+  // snapshot must never broaden/reinterpret the original physical decisions.
+  const pastureProbe=pastureSites.length&&scene&&T?createScenePlacementProbe(T,scene,{areas:pastureSites.map(s=>({...s,radius:Math.max(...s.path.map(p=>Math.hypot(p.x-s.x,p.z-s.z)))+8})),exclude,herriotSupport:true}):null;
+  const pastureEnv={...herriotEnv,obstacleAt:(x,z,lo,hi,surfaceY)=>{
+    // Centre plus conservative half-width envelope: no wall edge can hide
+    // inside an existing static owner or water beside the centre samples.
+    const reference=Number.isFinite(surfaceY)?surfaceY:ground(x,z);
+    for(const [dx,dz] of [[0,0],[.36,0],[-.36,0],[0,.36],[0,-.36]]){
+      const a=x+dx,b=z+dz,y=ground(a,b),contact={groundContact:true,groundY:y};
+      if(!Number.isFinite(y)||water(a,b)||roadDistance(a,b)<2||protectedAt(a,b,contact)||(pastureProbe&&pastureProbe(a,b,y+lo-reference,y+hi-reference,contact)))return true;
+    }return false;
+  }};
+  const pastures=planHerriotLandscape(pastureSites,herriotSamples,herriotManifest,pastureEnv,season);
+  if(pastureProbe)probeStats.pastureScene=pastureProbe.stats();
   if(sceneProbe)probeStats.scene=sceneProbe.stats();
-  const result={signature,probeStats,...(privateRoads?{privateRoads:privateRoads.items}:{}),items:[...h.items,...v.items,...l.items,...race.items,...p.items,...wildlife.items,...fleetMoss.items,...fields.items,...crossFields.items].map(i=>({...i,...placementIdentity(i)})),
-    decisions:[...h.decisions,...v.decisions,...l.decisions,...race.decisions,...p.decisions,...wildlife.decisions,...fleetMoss.decisions,...fields.decisions,...crossFields.decisions,...(privateRoads?.decisions??[])]};
+  const result={signature,probeStats,...(privateRoads?{privateRoads:privateRoads.items}:{}),items:[...h.items,...v.items,...l.items,...race.items,...p.items,...wildlife.items,...fleetMoss.items,...fields.items,...crossFields.items,...pastures.items].map(i=>({...i,...placementIdentity(i)})),
+    decisions:[...h.decisions,...v.decisions,...l.decisions,...race.decisions,...p.decisions,...wildlife.decisions,...fleetMoss.decisions,...fields.decisions,...crossFields.decisions,...(privateRoads?.decisions??[]),...pastures.decisions]};
   try{
     if(storage){
       storage.setItem(key,JSON.stringify(result));
