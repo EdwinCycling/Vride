@@ -1,6 +1,11 @@
 // Presentation only: the original habitat instance remains the physical owner.
 // This new mesh never participates in scenery occupancy/terrain measurements.
 export const HERRIOT_TREE_TINT=[.93,.98,.89];
+// Match the card's flat facing-normal illumination to the actual 3D crown's
+// distributed normals and self-shadow. Local visible D85 comparisons only;
+// preserve near-tree tint and all original regional atlas materials.
+const CARD_LIGHT={willow:[.24,.36,.41],spruce:[.28,.40,.44],oak:[.24,.36,.41]};
+export function herriotCardTint(kind){return HERRIOT_TREE_TINT.map((c,i)=>c*CARD_LIGHT[kind][i]);}
 const TYPES={willow:'willow',pollard:'willow',spruce:'spruce',oak:'oak'};
 export function herriotImpostorSpecies(p){return p?.range==='tall'&&typeof p.edge==='string'&&p.edge.startsWith('herriot-')?TYPES[p.type]:undefined;}
 export function impostorWorldWidth(p,model){return Math.min(p.width,p.height*model.modelWidth/model.modelHeight);}
@@ -52,7 +57,7 @@ export function createHerriotImpostorBatch(T,scene,source,items,bundle){
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3));geometry.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));geometry.setAttribute('normal',new T.Float32BufferAttribute([0,.6,.8,0,.6,.8,0,.6,.8,0,.6,.8],3));geometry.setIndex([0,1,2,0,2,3]);
  const crop=new Float32Array(defs.length*4),yaw=new Float32Array(defs.length),fade=new Float32Array(defs.length),owned=new Float32Array(items.length),map=new Map();
  const mesh=new T.InstancedMesh(geometry,matchedMaterial(T,bundle.texture),defs.length),m4=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),up=new T.Vector3(0,1,0),tint=new T.Color().setRGB(...HERRIOT_TREE_TINT);
- for(let k=0;k<defs.length;k++){const {i,p, m}=defs[k];owned[i]=1;map.set(i,k);crop.set(m.views[0].crop,k*4);yaw[k]=p.rotation;q.setFromAxisAngle(up,p.rotation);const w=impostorWorldWidth(p,m);mesh.setMatrixAt(k,m4.compose(v.set(p.x,p.y,p.z),q,sc.set(w,p.height,w)));mesh.setColorAt(k,tint);}
+ for(let k=0;k<defs.length;k++){const {i,p,kind,m}=defs[k];owned[i]=1;map.set(i,k);crop.set(m.views[0].crop,k*4);yaw[k]=p.rotation;q.setFromAxisAngle(up,p.rotation);const w=impostorWorldWidth(p,m);mesh.setMatrixAt(k,m4.compose(v.set(p.x,p.y,p.z),q,sc.set(w,p.height,w)));mesh.setColorAt(k,tint.setRGB(...herriotCardTint(kind)));}
  const fa=new T.InstancedBufferAttribute(fade,1);fa.setUsage(T.DynamicDrawUsage);geometry.setAttribute('aHerriotCrop',new T.InstancedBufferAttribute(crop,4));geometry.setAttribute('aHerriotYaw',new T.InstancedBufferAttribute(yaw,1));geometry.setAttribute('aHerriotNearFade',fa);
  suppressSourceVisual(T,source,owned);mesh.name='Herriot shared-tree impostor presentation';mesh.userData.placementDynamic=true;mesh.receiveShadow=true;mesh.castShadow=false;mesh.visible=false;mesh.computeBoundingSphere();scene.add(mesh);
  function setCount(originalCount){let lo=0,hi=defs.length;while(lo<hi){const mid=(lo+hi)>>1;if(defs[mid].i<originalCount)lo=mid+1;else hi=mid;}mesh.count=lo;}
