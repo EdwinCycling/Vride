@@ -22,7 +22,7 @@ test('eight new genuine short routes form four different closed loops in both di
   assert.equal(WORLD_CIRCUITS.filter(r=>r.id===c.id).length,1);assert.equal(c.start,'herriot-darrowby');assert.deepEqual(c.countryCodes,['GB']);
   const ids=c.edges.map(e=>e.replace(/^-/,'')).sort();assert.equal(new Set(ids).size,c.edges.length,`${c.id} repeats a road`);
   const route=compileWorldCircuit(graph,c),reverse=HERRIOT_SHORT_CIRCUITS.find(q=>q.id===c.id+'-reverse');
-  assert.ok(route.closed&&route.distanceMeters>=10000&&route.distanceMeters<=15500,c.id);
+  assert.ok(route.closed&&route.distanceMeters>=10000&&route.distanceMeters<=16500,c.id);
   assert.match(route.courseRevision,/^herriot-dales-r2-[0-9a-f]{16}$/);assert.equal(route.recordKey,c.id+'@'+route.courseRevision);assert.ok(!keys.has(route.recordKey));keys.add(route.recordKey);
   assert.equal(compileWorldCircuit(WORLD_MAP_GRAPH,c).recordKey,route.recordKey);
   if(reverse){const key=ids.join('|');assert.ok(!fingerprints.has(key));fingerprints.add(key);assert.deepEqual(reverse.edges,reversed(c.edges));assert.ok(Math.abs(compileWorldCircuit(graph,reverse).distanceMeters-route.distanceMeters)<.001);}

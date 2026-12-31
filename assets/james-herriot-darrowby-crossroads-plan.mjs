@@ -1,3 +1,4 @@
+import {HERRIOT_EDGES} from './james-herriot-world.mjs';
 // One connected village centre. All coordinates are authored vRide metres.
 // The square is terrain material; only the listed library assets are mounted.
 const square=Object.freeze({x:-14982.45455,z:-13223.50964,yaw:.37547,y:221.6,
@@ -5,6 +6,8 @@ const square=Object.freeze({x:-14982.45455,z:-13223.50964,yaw:.37547,y:221.6,
   anchor:'darrowby-crossroads-green',
   access:{x:-14976.12212,z:-13207.73342,y:221.55867},accessInner:5.7,accessOuter:8.1,accessTail:1.5});
 
+// Houses and wall on the Askrigg arm are fixed relative to the Darrowby junction.
+const askriggRoadLength=HERRIOT_EDGES.find(e=>e.id==='herriot-askrigg-road').lengthMeters;
 const plazaRoad={segment:'herriot-market-road',station:935.6502};
 const shared=(asset,anchor,x,z,variant,dimensions,route,extra={})=>({
   ...route,anchor:'darrowby-crossroads-'+anchor,asset,variant,role:'building',habitat:'village',
@@ -30,9 +33,9 @@ const frontages=Object.freeze([
     -15034.36809,-13189.28594,223.80438),
   home('dales-east','terrace',2,'dales-road',55,1,-15055.56521,-13192.88832,225.01,.31881,
     -15052.43083,-13183.39223,224.69202),
-  home('askrigg-west','corner',2,'askrigg-road',1956.87143,1,-15023.85214,-13235.72537,222.81,2.04072,
+  home('askrigg-west','corner',2,'askrigg-road',askriggRoadLength-43,1,-15023.85214,-13235.72537,222.81,2.04072,
     -15014.93612,-13240.25357,222.459),
-  home('askrigg-east','cottage',0,'askrigg-road',1945.87143,-1,-15011.75758,-13255.06425,222,-1.02306,
+  home('askrigg-east','cottage',0,'askrigg-road',askriggRoadLength-54,-1,-15011.75758,-13255.06425,222,-1.02306,
     -15020.29466,-13249.85673,222.44852),
   home('market-north','cottage',2,'market-road',911.75627,-1,-14949.10989,-13211.92618,220.35,-2.44711,
     -14955.50976,-13219.61003,220.77571),
@@ -48,7 +51,7 @@ const frontages=Object.freeze([
 // sight triangle open. Their actual ground contact is checked by safeWall.
 export const DARROWBY_CROSSROADS_WALLS=Object.freeze([
   ['dales-road',36,-20,9,'dales-wall'],['dales-road',55,20,9,'dales-garden'],
-  ['askrigg-road',1956.87143,20,9,'askrigg-wall'],['market-road',903.75627,20,9,'market-wall']
+  ['askrigg-road',askriggRoadLength-43,20,9,'askrigg-wall'],['market-road',903.75627,20,9,'market-wall']
 ]);
 
 // Offsets in metres from the host facade. Positive v faces the street.

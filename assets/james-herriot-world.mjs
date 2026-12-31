@@ -80,7 +80,7 @@ function fitGrade(profile,limit){
 // A symmetric vertical fit avoids putting the entire cut/fill error on one
 // side of a steep crest. The feasible envelope holds both junction elevations
 // exactly while minimizing the maximum departure from the actual source relief.
-function fitContourGrade(curve,stations,limit,{startHeight}={}){
+function fitContourGrade(curve,stations,limit,{startHeight,endHeight}={}){
  const L=stations.at(-1),N=Math.ceil(L/30),p=[];let j=1;
  for(let i=0;i<=N;i++){
   const m=L*i/N;while(j<stations.length-1&&stations[j]<m)j++;
@@ -88,6 +88,7 @@ function fitContourGrade(curve,stations,limit,{startHeight}={}){
   p.push([m,herriotRelief(a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]))]);
  }
  if(Number.isFinite(startHeight))p[0][1]=startHeight;
+ if(Number.isFinite(endHeight))p.at(-1)[1]=endHeight;
  if(Math.abs(p.at(-1)[1]-p[0][1])>limit*L)throw Error('Herriot endpoints exceed contour grade limit');
  let tolerance=0;
  for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++){
@@ -160,6 +161,18 @@ function shapeWensleydaleContour(curve,stations,sourceProfile,end){
  const fit=fitContourGrade(suffix,ss,.093,{startHeight:profile[k][1]});
  return {points:[...curve.slice(0,seam+1),...suffix.slice(1)],lengthMeters:station+ss.at(-1),profile:[...profile.slice(0,k+1),...fit.slice(1).map(([m,y])=>[station+m,y])],mapControls:controls,mapPrefixCount:3};
 }
+// Preserve the Askrigg hamlet and the exact shaped Darrowby junction arm.
+// A real relief-following middle corridor avoids the old very deep valley.
+const ASKRIGG_CONTOUR_CONTROLS=[[-13640,-14750],[-13675,-14653],[-13599,-14605],[-13527,-14636],[-13500,-14644],[-13312,-14637],[-13125,-14762],[-13080,-14693],[-13212,-14296],[-13164,-14045],[-13164,-14001],[-13235,-13795],[-13305,-13535],[-13375,-13445]];
+function shapeAskriggContour(original){
+ const {points:curve,profile}=original,stations=[0];for(let i=1;i<curve.length;i++)stations.push(stations.at(-1)+Math.hypot(curve[i][0]-curve[i-1][0],curve[i][1]-curve[i-1][1]));
+ const a=5,b=42,start=profile[a][0],end=profile[b][0],first=stations.findIndex(m=>Math.abs(m-start)<1e-8),last=stations.findIndex(m=>Math.abs(m-end)<1e-8);
+ if(first<0||last<0||Math.abs(start-208.49074378016465)>1e-6||Math.abs(end-1755.2397904008476)>1e-6)throw Error('Askrigg protected junction seam changed');
+ const controls=[curve[first],...ASKRIGG_CONTOUR_CONTROLS.map(([x,z])=>[x+HERRIOT_OFFSET_X,z]),curve[last]],middle=smoothRoutePolyline(controls,{maxPointSpacingMeters:3}),ss=[0];
+ for(let i=1;i<middle.length;i++)ss.push(ss.at(-1)+Math.hypot(middle[i][0]-middle[i-1][0],middle[i][1]-middle[i-1][1]));
+ const fit=fitContourGrade(middle,ss,.093,{startHeight:profile[a][1],endHeight:profile[b][1]}),shift=start+ss.at(-1)-end;
+ return {points:[...curve.slice(0,first+1),...middle.slice(1),...curve.slice(last+1)],lengthMeters:original.lengthMeters+shift,profile:[...profile.slice(0,a+1),...fit.slice(1,-1).map(([m,y])=>[start+m,y]),...profile.slice(b).map(([m,y])=>[m+shift,y])],mapControls:[curve[0],...controls,curve.at(-1)],mapPrefixCount:0};
+}
 function makeEdge(id,name,from,to,via,{access=false}={}){
  const a=from.worldPosition,b=to.worldPosition,controls=[a,...via,b];
  const curve=smoothRoutePolyline(controls,{maxPointSpacingMeters:3});
@@ -176,7 +189,7 @@ function makeEdge(id,name,from,to,via,{access=false}={}){
  }
  const design=roadDesign[id];
  const elevationProfile=id==='buttertubs-north'?fitContourGrade(curve,stations,.098):id==='fleet-moss-road'?fitContourGrade(curve,stations,.093):fitGrade(profile,id==='park-rash-road'?.09:.15);
- const junction=id==='moor-return'?shapeMoorEasternReturn(curve,stations,elevationProfile,b):id==='swaledale'?shapeSwaledaleContour(curve,stations,elevationProfile,b):id==='wensleydale'?shapeWensleydaleContour(curve,stations,elevationProfile,b):shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
+ const junction=id==='moor-return'?shapeMoorEasternReturn(curve,stations,elevationProfile,b):id==='swaledale'?shapeSwaledaleContour(curve,stations,elevationProfile,b):id==='wensleydale'?shapeWensleydaleContour(curve,stations,elevationProfile,b):id==='askrigg-road'?shapeAskriggContour(shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile)):shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
  return {id:'herriot-'+id,name,kind:'gpx-route',from:from.id,to:to.id,lengthMeters:junction?.lengthMeters??lengthMeters,
   ...(design?{roadWidthMeters:design[0],roadFinish:design[1],
    surfaceKind:design[1]==='limestone-gravel'?'limestone-gravel':'asphalt'}:{}),
