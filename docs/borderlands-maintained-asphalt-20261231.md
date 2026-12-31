@@ -1,0 +1,8 @@
+# Borderlands maintained asphalt candidate (HOLD for native comparison)
+Base: 12dfa0a6 / 1.20261231.22. Independent candidate; no production activation until native visual review.
+
+Actual prior scene at source tuesday-border-route 5350m showed a disproportionately dark red-brown generic asphalt atlas with artificial long crack streaks. The main 30.240km source and closing 3.648km GPX connector only are now eligible. No other connector, landscape, route graph, grade, road width, road contact, camera or placement owner changes. No change to Flanders cobbles or Pienza gravel.
+
+Reuse the matched existing CC0 source pair (`sim-asphalt-clean_diff_2k.jpg`, `sim-asphalt-clean_nor_gl_2k.jpg`), not a new binary or incompatible normal. On missing/unreadable pair, retain legacy material. Sample at 3.2m world scale instead of stretching UVs through corners; preserve worn existing edge bands, no marking on previously unpainted runs. Smooth 28m scale fade to the unchanged junction atlas. Same geometry and existing shader/weather chain. Candidate is scoped to selected source itinerary or free world.
+
+Native release gate (not yet run): same exact base and candidate on Borderlands Epische grensrit forward and reverse, actual source 5350 and 5390m farm approach, near original source endpoint and closing connector, D85 and D40. Compare dry and ordinary wet material using real scene; inspect no repetitive crack, gray neutral natural aggregate and edge marks, no hard apron color seam (including both physical approaches). Capture actual lane/road/terrain ray contact and same physical source positions/owners, shader compile errors, frame-time samples with unchanged settings. Hold if GPU/visual or old owner evidence insufficient. No claim of 9/10 quality from CPU tests.
