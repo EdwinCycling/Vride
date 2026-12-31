@@ -48,11 +48,11 @@ test('shader replaces legacy cracked albedo and normal only for historic attribu
  assert.equal(shader.uniforms.roadFinishAlbedo.value,null);
  assert.match(shader.fragmentShader,/vec3 patina=diffuseColor\.rgb\*\(\.91\+\.16\*broad-\.10\*repairs\);/);
   assert.match(shader.fragmentShader,/if\(finish>3\.5\)patina=historicHerriotMacadam\(vRoadWorld,localRoadDetail\)\*diffuse/);
- assert.match(shader.fragmentShader,/vec3 historicHerriotMacadam\(vec2 world,float detail\).*?return vec3\(\.225,\.216,\.199\)/s);
+ assert.match(shader.fragmentShader,/vec3 historicHerriotMacadam\(vec2 world,float detail\).*?return vec3\(\.102,\.142,\.153\)/s);
  assert.match(shader.fragmentShader,/historicFilteredCloud\(vec2 world,float frequency\).*?dFdx\(uv\).*?dFdy\(uv\).*?smoothstep\(\.35,1\.05,footprint\)/s);
- assert.match(shader.fragmentShader,/else if\(finish>3\.5&&dressing>\.0001\).*?mix\(normal,unpaintedRoadNormal,dressing\).*?historicFilteredCloud\(vRoadWorld,18\.\).*?dressedNormal/s);
+ assert.match(shader.fragmentShader,/else if\(finish>3\.5&&dressing>\.0001\).*?mix\(normal,unpaintedRoadNormal,dressing\).*?historicSharpAggregate\(vRoadWorld\+vec2\(17\.2,36\.1\)\).*?dressedNormal/s);
  assert.doesNotMatch(shader.fragmentShader,/dot\(patina,vec3/);
- assert.match(material.customProgramCacheKey(),/regional-pavement-v6\|3/);
+ assert.match(material.customProgramCacheKey(),/regional-pavement-v7\|3/);
  assert.match(shader.fragmentShader,/diffuseColor\.rgb=mix\(diffuseColor\.rgb,patina,dressing\)/);
 });
 
