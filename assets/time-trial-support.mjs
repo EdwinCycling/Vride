@@ -4,7 +4,7 @@ export const TIME_TRIAL_CATEGORIES = Object.freeze([
 ]);
 
 export function isTimedWorldTrial(trial, requested = false) {
-  return Boolean(trial && (trial.mountainRoute !== true || requested === true));
+  return Boolean(trial && trial.timeTrialEligible!==false && (trial.mountainRoute !== true || requested === true));
 }
 
 export function timeTrialGroups(routes) {

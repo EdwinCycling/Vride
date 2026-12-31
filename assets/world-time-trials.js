@@ -1,4 +1,4 @@
-import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=69';
+import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=70';
 import {migrateHillGateCircuit} from './hill-gate-roundabout.mjs?v=3';
 import { WORLD_MAP_GRAPH, VENTOUX_WORLD_TRIALS } from './world-map-graph.js?v=65';
 import { worldMountainTrials,withWorldMountainSlice,findLegacyWorldMountainCombination } from './world-mountain-catalogue.mjs?v=6';
@@ -6,6 +6,7 @@ export { withWorldMountainSlice };
 import { SCENIC_WORLD_POINTS } from './scenic-world-itineraries.mjs?v=2';
 import { HERRIOT_TIME_TRIALS } from './james-herriot-itineraries.mjs';
 import { herriotPhysicalCourseRevision } from './herriot-course-revision.mjs';
+import {presentFlandersRoute} from './flanders-route-presentation.mjs?v=1';
 
 
 const BASE_WORLD_TIME_TRIALS = [
@@ -38,10 +39,13 @@ const legacyMoorlandTrials=[...legacyMoorlandIds].map(id=>{
   region:'Yorkshire Dales',countryCodes:['GB'],catalogHidden:true,legacyDistanceMeters:1855.6509156381267};
 });
 export const WORLD_TIME_TRIALS=Object.freeze([...BASE_WORLD_TIME_TRIALS,...VENTOUX_WORLD_TRIALS,...HERRIOT_TIME_TRIALS,...legacyMoorlandTrials,
- ...worldMountainTrials(WORLD_MAP_GRAPH,[...WORLD_CIRCUITS,...BASE_WORLD_TIME_TRIALS]).filter(trial=>!legacyMoorlandIds.has(trial.id))]);
+ ...worldMountainTrials(WORLD_MAP_GRAPH,[...WORLD_CIRCUITS,...BASE_WORLD_TIME_TRIALS]).filter(trial=>!legacyMoorlandIds.has(trial.id))].map(route=>presentFlandersRoute(route,WORLD_MAP_GRAPH)));
 
 export function findWorldTimeTrial(id){
- return WORLD_TIME_TRIALS.find(trial=>trial.id===id)??findLegacyWorldMountainCombination(WORLD_MAP_GRAPH,[...WORLD_CIRCUITS,...BASE_WORLD_TIME_TRIALS],id);
+ const known=WORLD_TIME_TRIALS.find(trial=>trial.id===id);
+ if(known)return known;
+ const legacy=findLegacyWorldMountainCombination(WORLD_MAP_GRAPH,[...WORLD_CIRCUITS,...BASE_WORLD_TIME_TRIALS],id);
+ return legacy?presentFlandersRoute(legacy,WORLD_MAP_GRAPH):null;
 }
 
 /** Translation source labels keyed by stable terrain IDs; route records keep only the IDs. */

@@ -28,9 +28,10 @@ const TOTAL_MEDIUM_EDGES=['bay-to-coast-start','sahara-dunes','coast-west','coas
 const TOTAL_BIG_EDGES=['tuesday-flanders-route','tuesday-flanders-close','-tuesday-flanders-access','tuesday-flanders-to-border', 'flanders-ridge-to-border-start','tuesday-border-route','tuesday-border-close','-flanders-ridge-to-border-start', '-tuesday-flanders-to-border','tuesday-flanders-access'];
 const TOTAL_ALL_EDGES=['leuven-city-route','leuven-city-close','leuven-to-tuesday-flanders','tuesday-flanders-access','tuesday-flanders-route','tuesday-flanders-close','-tuesday-flanders-access','tuesday-flanders-to-border', 'flanders-ridge-to-border-start','tuesday-border-route','tuesday-border-close','border-start-outbound-to-pienza','border-pienza-common-north','border-pienza-common-tail','border-pienza-entry-south','pienza-close','pienza-route','-border-pienza-return-south','-border-pienza-common-tail','-border-pienza-common-north','-border-return-north-branch','border-grand-return-to-flanders','-tuesday-flanders-to-border','-leuven-to-tuesday-flanders'];
 import {FLANDERS_NETWORK_CIRCUITS} from './flanders-network.mjs';
+import {presentFlandersRoute} from './flanders-route-presentation.mjs?v=1';
 export const WORLD_CIRCUITS = [
  ...FLANDERS_NETWORK_CIRCUITS,
- {id:'tuesday-group-ride-flanders-reverse',name:'Vlaanderens Mooiste � terug',category:'hills',region:'Vlaanderen',countryCodes:['BE'],start:'tuesday-flanders-start',description:'De bestaande Vlaamse ronde in omgekeerde richting. Paterberg en Oude Kwaremont worden afgedaald.',edges:['-tuesday-flanders-close','-tuesday-flanders-route']},
+ {id:'tuesday-group-ride-flanders-reverse',name:'Vlaanderens Mooiste · terug',category:'hills',region:'Vlaanderen',countryCodes:['BE'],start:'tuesday-flanders-start',description:'De bestaande Vlaamse ronde in omgekeerde richting. Paterberg en Oude Kwaremont worden afgedaald.',edges:['-tuesday-flanders-close','-tuesday-flanders-route']},
  {id:'mountain-of-death',name:'Mountain of Death',category:'mountain',start:'mountain-death-a',description:'Oorspronkelijke RGT-spiraal: elf steeds kortere hellingen, volledige ronde zonder geometriewijziging.',edges:['mountain-death-native-ascent','mountain-death-native-descent','mountain-death-native-flat-return']},
  {id:'mountain-of-death-reverse',catalogHidden:true,catalogReplacementId:'mountain-of-death',name:'Mountain of Death omgekeerd',category:'mountain',start:'mountain-death-a',description:'De volledige oorspronkelijke spiraal in tegengestelde richting.',edges:['-mountain-death-native-flat-return','-mountain-death-native-descent','-mountain-death-native-ascent']},
  {id:'alpine-valley',name:'Alpine Valley',category:'mountain',start:'alpine-valley-a',description:'Onze oorspronkelijke 3D Alpine Valley ronde, via Greenfell aangesloten op de wereldkaart.',edges:['alpine-valley-native-a-b','alpine-valley-native-b-a']},
@@ -73,7 +74,7 @@ export const WORLD_CIRCUITS = [
  {id:'coast-gpx-grand-tour',name:'Total Big',category:'big',start:'tuesday-flanders-start',description:'Vlaanderens Mooiste en Borderlands, via de kronkelende verbindingsweg heen en terug: circa 64 km.',edges:TOTAL_BIG_EDGES},
  {id:'total-all',name:'Total All · Leuven tot Toscane',category:'big',start:'leuven-city-start',description:"Alle vier GPX-regio's in één volledige ronde, verbonden via de lussen en landwegen. Total Medium blijft de aparte kust-, Sahara-, MTB- en Alpenronde.",edges:TOTAL_ALL_EDGES},
  ...SCENIC_WORLD_CIRCUITS,...VENTOUX_WORLD_CIRCUITS,...HERRIOT_CIRCUITS,...HERRIOT_SHORT_CIRCUITS
-];
+].map(route=>presentFlandersRoute(route,WORLD_MAP_GRAPH));
 if(WINDY_BAY_PUBLIC_REVISION){const reverse=windyBayReverse(WORLD_CIRCUITS.find(c=>c.id==='fjord-frost-windy'));if(reverse)WORLD_CIRCUITS.push(reverse);}
 const WORLD_ROAD_CIRCUIT_KINDS = new Set(['coast', 'connector', 'wind', 'track', 'gpx-climb', 'gpx-descent', 'gpx-route', 'gpx-connector', 'designed-climb']);
 // Catalogue aliases only. Direct ride links, saved IDs and source itineraries remain intact.

@@ -48,5 +48,5 @@ test('ride mode carries the timed choice through navigation, HUD, finish and sav
   assert.match(ride,/if \(worldTrialTimed\) \{/);
   assert.match(ride,/if\(worldTrialTimed\)window\.vrideCompleteTimeTrial/);
   assert.match(ride,/trial\.status = finished \? 'finished' : 'incomplete'/);
-  assert.ok(sw.includes('/assets/time-trial-support.mjs?v=1'));
+  assert.ok(sw.includes('/assets/time-trial-support.mjs?v=2'));
 });

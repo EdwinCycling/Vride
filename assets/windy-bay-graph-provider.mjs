@@ -1,6 +1,6 @@
 // Route-specific source overlay. Shared render graph remains unchanged.
 import {windyBayArc,windyBayAuthoredLegs,WINDY_BAY_REVISION} from './windy-bay-authored-owner.mjs?v=1';
-import {compileWorldCircuit,WORLD_CIRCUITS} from './world-circuits.js?v=69';
+import {compileWorldCircuit,WORLD_CIRCUITS} from './world-circuits.js?v=70';
 import {windyBayEnabled,isWindyBayNamed} from './windy-bay-mode.mjs?v=1';
 import {createElevationProfileSampler,createWorldRouteRuntime} from './world-route-runtime.js?v=44';
 import {createPolylineSampler} from './world-scenery.js?v=7';

@@ -1,3 +1,4 @@
+import {describeFlandersHills} from './flanders-route-presentation.mjs?v=1';
 // Rider-focused catalogue copy. All facts come from route IDs, named route
 // variants, measured profile metadata or authored scenery. Technical origin
 // and availability remain separate, visible in the route information panel.
@@ -52,7 +53,9 @@ function generated(r,lang){
  return choose(lang,focus);
 }
 export function routeEditorial(r,language='nl'){
- const lang=languageOf(language);if(direct[r.id])return choose(lang,direct[r.id]);
+ const lang=languageOf(language);
+ if(r.flandersHills?.length)return describeFlandersHills(r.flandersHills,{language:lang,kind:r.catalogueKind,regional:r.flandersRegional});
+ if(direct[r.id])return choose(lang,direct[r.id]);
  if(r.originKey==='generated-profile'||String(r.id).startsWith('live-profile-'))return generated(r,lang);
  const kind=catalogueKindOf(r),timed=r.type==='time-trial'||(r.timeTrial===true&&!['climb','descent'].includes(kind))||r.originKey==='time-trial';
  const base=intro(r,lang);
