@@ -74,6 +74,35 @@ export function planRegionalWoodland({segments,nearest,ground,existing=[],protec
    }
   }
  }
+ // One previously bare Pine Hollow brook corridor. The known real virtual
+ // bridge anchor must match; retain existing trail/bridge/pond/terrain owners.
+ // This is a woodland pocket, not a second forest along the whole trail.
+ const pine=segments.find(s=>s.id==='pine-hollow-mtb'),bridge=pine?.scenery?.footbridges?.[0];
+ if(pine?.mapPoints?.length>1&&pine.lengthMeters>1000&&bridge?.deckLengthMeters===4.6&&bridge.streamWidthMeters===28&&bridge.streamLengthMeters===12){
+  const L=pine.lengthMeters,at=createPolylineSampler(pine.mapPoints),root=at(bridge.at),mid=bridge.at*L;
+  if(Math.hypot(root[0]-4003.4315622445,root[1]-91.92477029916166)<1){
+   const grove=[[-63,-1,'spruce',24],[-71,-1,'spruce',36],[-82,-1,'larch',29],[-91,-1,'spruce',40],
+    [62,1,'spruce',22],[72,1,'larch',34],[82,1,'spruce',25],[95,1,'larch',38]];
+   for(const [j,[delta,side,type,offset]] of grove.entries()){
+    const m=mid+delta,p=at(m/L),a=at((m-4)/L),b=at((m+4)/L),length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(length<.01)continue;
+    const tx=(b[0]-a[0])/length,tz=(b[1]-a[1])/length,scale=.77+random(4174,j,4)*.31,[w,h]=FORMS[type],radius=w*scale*.51;
+    for(const nudge of [0,5,10]){
+     const x=p[0]-tz*(offset+nudge)*side,z=p[1]+tx*(offset+nudge)*side;
+     // A full crown remains outside the existing 28x12m stream and its terrain support.
+     if(Math.hypot(x-root[0],z-root[1])<40+radius||!clear(x,z,radius))continue;
+     const reach=Math.max(2,radius),pts=[[0,0],[reach,0],[-reach,0],[0,reach],[0,-reach],[reach*.707,reach*.707],[-reach*.707,reach*.707],[reach*.707,-reach*.707],[-reach*.707,-reach*.707]];
+     if(pts.some(([u,v])=>protectedLand(x+u,z+v)))continue;
+     const n=nearest(x,z,60);if(!n||n.kind!=='trail'||n.d<12+radius)continue;
+     const heights=pts.map(([u,v])=>ground(x+u,z+v)),y=heights[0];
+     if(!heights.every(Number.isFinite)||y<2||Math.max(...heights)-Math.min(...heights)>1.1)continue;
+     result.push({ownerId:'pine-first-brook-grove-'+j,type,x,y:y-.09,z,width:w*scale,height:h*scale,radius,
+      rotation:random(4174,j,13)*Math.PI*2,rank:.09+random(4174,j,23)*.10,edge:pine.id,biome:'forest',range:'tall',sourceStation:m});
+     add(x,z,radius);break;
+    }
+   }
+  }
+ }
  return result;
 }
 
