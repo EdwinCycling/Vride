@@ -3,29 +3,46 @@ import { createScenePlacementProbe } from './landscape-objects/scene-placement-p
 
 // Snapshot the deterministic retained source owners used by the actual
 // native boot. Actual rendered triangles are independently checked below.
-export function captureConnectorOwners({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements,renderedDefaultTrees,renderedRetention}){
+function* scanConnectorOwners({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements,renderedDefaultTrees,renderedRetention},expected=null,chunkSize=Infinity){
  const groups=[spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements];
- if(!groups.every(Array.isArray))return {complete:false,owners:[],counts:{},invalid:1,invalidGroups:['missing inventory source']};
+ const invalidResult=reason=>({complete:false,owners:[],counts:{},invalid:1,invalidGroups:[reason],matches:false});
+ if(!groups.every(Array.isArray))return invalidResult('missing inventory source');
  const ownerGroups=['tree','shrub','rock','flower'];
- if(renderedRetention!==undefined&&!ownerGroups.every(g=>renderedRetention?.[g] instanceof Set))return {complete:false,owners:[],counts:{},invalid:1,invalidGroups:['missing rendered retention']};
- const owners=[],counts={},ids={},invalidGroups={},suppressed={};let invalid=0;
+ if(renderedRetention!==undefined&&!ownerGroups.every(g=>renderedRetention?.[g] instanceof Set))return invalidResult('missing rendered retention');
+ const owners=[],counts={},ids={},invalidGroups={},suppressed={};let invalid=0,visited=0,index=0,matches=true,nextYield=chunkSize;
  const kept=(group,p)=>renderedRetention===undefined||renderedRetention[group].has(p);
- function add(group,x,z,radius,ext={},keep=true){
+ function add(group,x,z,radius,species,rootY,keep=true){
   if(!keep){suppressed[group]=(suppressed[group]??0)+1;ids[group]=(ids[group]??0)+1;return;}
-  if(![x,z,radius].every(Number.isFinite)||radius<=0){invalid++;invalidGroups[group]=(invalidGroups[group]??0)+1;return;}
-  const owner=group+':'+(ids[group]??0);ids[group]=(ids[group]??0)+1;counts[group]=(counts[group]??0)+1;owners.push({owner,x,z,radius,...ext});
+  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(radius)||radius<=0){invalid++;invalidGroups[group]=(invalidGroups[group]??0)+1;return;}
+  const owner=group+':'+(ids[group]??0);ids[group]=(ids[group]??0)+1;if(!expected)counts[group]=(counts[group]??0)+1;
+  if(expected){const row=expected[index++];if(!row||row.owner!==owner||row.x!==x||row.z!==z||row.radius!==radius||row.species!==species||row.rootY!==rootY)matches=false;}
+  else owners.push({owner,x,z,radius,...(species!==undefined?{species}:{}),...(rootY!==undefined?{rootY}:{})});
  }
  const defaults=[];
- for(const p of spots){const q=p[4];if(!q&&p[3]===undefined){defaults.push(p);continue;}add(q?'native-tree':'tree',p[0],p[2],q?.radius??Math.max(1,p[3]*2.5),{species:q?.species,rootY:q?.rootY},kept('tree',p));}
- for(const p of worldShrubs)if(!p[5])add('shrub',p[0],p[2],p[3]*1.3,{},kept('shrub',p));
- for(const p of worldRocks)if(!p[6])add('rock',p[0],p[2],p[3]*1.4,{},kept('rock',p));
- for(const p of worldFlowers)if(!p[5])add('flower',p[0],p[2],p[3]*.35,{},kept('flower',p));
- for(const p of sharedLandscapeOccupancy)add('shared',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);
- for(const p of worldHabitatPlacements)add('habitat',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);
- // Undefined source override is supported by the renderer. Append the actual
- // already-consumed draw bounds without renumbering any existing owners.
- for(const p of defaults)add('tree-rendered-default',p[0],p[2],renderedDefaultTrees?.get(p),{},kept('tree',p));
- return {complete:invalid===0&&owners.length>0,owners,counts,invalid,invalidGroups,suppressed};
+ for(const p of spots){const q=p[4];if(!q&&p[3]===undefined)defaults.push(p);else add(q?'native-tree':'tree',p[0],p[2],q?.radius??Math.max(1,p[3]*2.5),q?.species,q?.rootY,kept('tree',p));if(++visited===nextYield){nextYield+=chunkSize;yield;}}
+ for(const p of worldShrubs){if(!p[5])add('shrub',p[0],p[2],p[3]*1.3,undefined,undefined,kept('shrub',p));if(++visited===nextYield){nextYield+=chunkSize;yield;}}
+ for(const p of worldRocks){if(!p[6])add('rock',p[0],p[2],p[3]*1.4,undefined,undefined,kept('rock',p));if(++visited===nextYield){nextYield+=chunkSize;yield;}}
+ for(const p of worldFlowers){if(!p[5])add('flower',p[0],p[2],p[3]*.35,undefined,undefined,kept('flower',p));if(++visited===nextYield){nextYield+=chunkSize;yield;}}
+ for(const p of sharedLandscapeOccupancy){add('shared',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);if(++visited===nextYield){nextYield+=chunkSize;yield;}}
+ for(const p of worldHabitatPlacements){add('habitat',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);if(++visited===nextYield){nextYield+=chunkSize;yield;}}
+ // Undefined source override is supported by the renderer. Append actual
+ // already-consumed draw bounds without renumbering existing owners.
+ for(const p of defaults){add('tree-rendered-default',p[0],p[2],renderedDefaultTrees?.get(p),undefined,undefined,kept('tree',p));if(++visited===nextYield){nextYield+=chunkSize;yield;}}
+ const complete=invalid===0&&(expected?index>0:owners.length>0);
+ return {complete,owners,counts,invalid,invalidGroups,suppressed,matches:!!expected&&complete&&matches&&index===expected.length};
+}
+function runOwnerScan(raw,expected=null){const scan=scanConnectorOwners(raw,expected);let q;do{q=scan.next();}while(!q.done);return q.value;}
+export function captureConnectorOwners(raw){return runOwnerScan(raw);}
+// All primitives are compared atomically with no giant JSON allocation.
+export function connectorOwnersMatch(raw,expected){return Array.isArray(expected)&&runOwnerScan(raw,expected).matches;}
+// Yield the full audit in bounded batches. The final atomic exact pass uses a
+// freshly obtained source, so changes to already-scanned rows across yields
+// cannot become a false positive at completion.
+export async function connectorOwnersMatchAsync(source,expected,{stillCurrent=()=>true,yieldControl=()=>new Promise(resolve=>setTimeout(resolve,0)),chunkSize=512}={}){
+ if(!Array.isArray(expected)||!Number.isInteger(chunkSize)||chunkSize<1||chunkSize>1024||!stillCurrent())return false;
+ const scan=scanConnectorOwners(source(),expected,chunkSize);let q;
+ do{if(!stillCurrent())return false;q=scan.next();if(!q.done)await yieldControl();}while(!q.done);
+ return q.value.matches&&stillCurrent()&&connectorOwnersMatch(source(),expected)&&stillCurrent();
 }
 const hold=(reason,extra={})=>({status:'HOLD',reason,releaseReady:false,...extra});
 export const connectorOwnerSignature=inventory=>inventory?.complete?JSON.stringify(inventory.owners):null;
@@ -57,7 +74,7 @@ function* connectorPrepareSteps({T,scene,stageOptions,inventory,placement,contac
   if(probe(x,z,y+.08,y+12)!==false)return hold('existing physical scene blocks pilot',{sceneChecks,hit:{x,y,z}});
   if(sceneChecks%128===0)yield;
  }
- return {...staged,status:'READY_PREVIEW',physicalProof:{sceneChecks,ownerCount:inventory.owners.length,dynamicCount:dynamic.length,counts:inventory.counts,contact},ownerSignature:connectorOwnerSignature(inventory),planKey:placement.key,planItems:placement.items,planSignature:JSON.stringify(placement.items)};
+ return {...staged,status:'READY_PREVIEW',physicalProof:{sceneChecks,ownerCount:inventory.owners.length,dynamicCount:dynamic.length,counts:inventory.counts,contact},ownerRecords:inventory.owners,planKey:placement.key,planItems:placement.items,planSignature:JSON.stringify(placement.items)};
 }
 
 // Same complete deterministic grid in manual QA and budgeted production.
@@ -75,17 +92,18 @@ export function connectorApproachProgress({routeId,edgeId,station,direction,prog
 // All installation steps return undo functions. No staged preview can become a
 // release claim; any changed owner signature/key or installer failure rolls
 // back this detached layer and fourth mask only, leaving original scene intact.
-export function activateConnectorPreview(prepared,{mount,installMask,registerYard,current}){
+export function activateConnectorPreview(prepared,{mount,installMask,registerYard,current,currentOwners}){
  if(prepared?.status!=='READY_PREVIEW'||prepared.releaseReady!==false||prepared.yardAtlas?.count!==4)return hold('safe preview required');
  const undos=[];let active=false;
  const rollback=()=>{active=false;while(undos.length){try{undos.pop()();}catch{}}};
- const unchanged=()=>{const q=current();return q?.key===prepared.planKey&&q?.items===prepared.planItems&&q?.itemSignature===prepared.planSignature&&q?.ownerSignature===prepared.ownerSignature;};
+ const planUnchanged=()=>{const q=current();return q?.key===prepared.planKey&&q?.items===prepared.planItems&&q?.itemSignature===prepared.planSignature;};
+ const unchanged=()=>planUnchanged()&&typeof currentOwners==='function'&&connectorOwnersMatch(currentOwners(),prepared.ownerRecords);
  try{
   if(!unchanged())return hold('physical owners changed before preview');
   for(const action of [()=>mount(prepared.site),()=>installMask(prepared.yardAtlas),()=>registerYard(prepared.site)]){
    const undo=action();if(typeof undo!=='function')throw Error('preview installer did not provide rollback');undos.push(undo);
   }
   if(!unchanged()){rollback();return hold('physical owners changed during preview');}
-  active=true;return {status:'MOUNTED_PREVIEW',releaseReady:false,physicalProof:prepared.physicalProof,rollback,verify:()=>{if(!active)return false;if(!unchanged()){rollback();return false;}return true;},get active(){return active;}};
+  active=true;return {status:'MOUNTED_PREVIEW',releaseReady:false,physicalProof:prepared.physicalProof,rollback,verify:()=>{if(!active)return false;if(!unchanged()){rollback();return false;}return true;},async verifyAsync(options={}){if(!active)return false;const ok=await connectorOwnersMatchAsync(currentOwners,prepared.ownerRecords,{...options,stillCurrent:()=>active&&planUnchanged()});if(!ok)rollback();return ok;},get active(){return active;}};
  }catch(error){rollback();return hold('preview installation failed',{message:String(error?.message??error)});}
 }

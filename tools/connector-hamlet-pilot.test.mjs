@@ -96,7 +96,7 @@ test('pilot-only setback keeps the measured gravel verge, native owners, road an
  assert.equal(JSON.stringify(existingSites),before,'full old fixture rows preserved');
 });
 
-import {captureConnectorOwners,prepareConnectorPreview,prepareConnectorPreviewAsync,connectorApproachProgress,activateConnectorPreview,connectorOwnerSignature} from '../assets/connector-hamlet-runtime.mjs';
+import {captureConnectorOwners,prepareConnectorPreview,prepareConnectorPreviewAsync,connectorApproachProgress,activateConnectorPreview,connectorOwnerSignature,connectorOwnersMatch,connectorOwnersMatchAsync} from '../assets/connector-hamlet-runtime.mjs';
 test('native preview first requires current owner rows, real contact and actual scene probe; never relaxes gravel ownership',()=>{
  const inventory=captureConnectorOwners({spots:[[0,1,0,1]],worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]});
  assert.ok(inventory.complete);assert.deepEqual(inventory.counts,{tree:1});
@@ -116,13 +116,13 @@ test('native preview first requires current owner rows, real contact and actual 
  const site=clear.site.objects[0];const ix=captureConnectorOwners({spots:[[site.x,site.y,site.z,1]],worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]});
  assert.equal(prepareConnectorPreview({...inputs,inventory:ix,probeFactory:()=>()=>false}).reason,'existing physical owner blocks pilot');
  assert.equal(prepareConnectorPreview({...inputs,placement:{...placement,items:[{objectId:'old race object',x:site.x,z:site.z,width:2,depth:2}]},probeFactory:()=>()=>false}).reason,'existing physical owner blocks pilot');
- const snapshot={key:placement.key,items:placement.items,itemSignature:JSON.stringify(placement.items),ownerSignature:connectorOwnerSignature(inventory)};let current=snapshot,steps=[];
+ const snapshot={key:placement.key,items:placement.items,itemSignature:JSON.stringify(placement.items)};let current=snapshot,steps=[],rawOwner={spots:[[0,1,0,1]],worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]};
  const action=name=>()=>{steps.push(name);return ()=>steps.push('undo '+name);};
- const args={mount:action('mount'),installMask:action('mask'),registerYard:action('yard'),current:()=>current};
+ const args={mount:action('mount'),installMask:action('mask'),registerYard:action('yard'),current:()=>current,currentOwners:()=>rawOwner};
  const mounted=activateConnectorPreview(clear,args);assert.equal(mounted.status,'MOUNTED_PREVIEW');assert.equal(mounted.releaseReady,false);assert.equal(mounted.verify(),true);
- current={...snapshot,ownerSignature:'changed'};assert.equal(mounted.verify(),false);assert.deepEqual(steps,['mount','mask','yard','undo yard','undo mask','undo mount']);
+ rawOwner.spots[0][0]=.01;assert.equal(mounted.verify(),false);assert.deepEqual(steps,['mount','mask','yard','undo yard','undo mask','undo mount']);
  assert.equal(activateConnectorPreview(clear,args).reason,'physical owners changed before preview');assert.equal(steps.length,6);
- current=snapshot;steps=[];assert.equal(activateConnectorPreview(clear,{...args,installMask:()=>{throw Error('missing shader');}}).reason,'preview installation failed');assert.deepEqual(steps,['mount','undo mount']);
+ current=snapshot;rawOwner.spots[0][0]=0;steps=[];assert.equal(activateConnectorPreview(clear,{...args,installMask:()=>{throw Error('missing shader');}}).reason,'preview installation failed');assert.deepEqual(steps,['mount','undo mount']);
 });
 test('only eligible fixed ride normal path activates, manual QA remains explicitly gated, preserves legacy plan and rolls back on source changes',()=>{
  const source=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
@@ -170,4 +170,26 @@ test('current fixed-pad slot compaction has no phantom owners and preserves surv
  assert.match(source,/if\(slot<0\)\{rnd\(\);rnd\(\);rnd\(\);continue;\}[^\n]*\n\s*connectorRetainedTrees\?\.add\(group\[i\]\)/);
  assert.match(source,/legacyHerriotTreeSlots\(group,crownRadius,WORLD_ROUTE&&!XMAS\?activeHerriotPads:\[\]\)/);
  assert.match(source,/retained\(shrubRetention\),rock:retained\(rockRetention\),flower:retained\(flowerRetention\)/);
+});
+
+test('atomic exact owner comparison catches move/add/drop/radius and bounded async catches prior-chunk mutations',async()=>{
+ const raw={spots:Array.from({length:2000},(_,i)=>[i,1,0,1]),worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]};
+ const expected=captureConnectorOwners(raw).owners;assert.equal(connectorOwnersMatch(raw,expected),true);
+ raw.spots[10][0]+=.001;assert.equal(connectorOwnersMatch(raw,expected),false);raw.spots[10][0]-=.001;
+ raw.spots[20][3]+=.0001;assert.equal(connectorOwnersMatch(raw,expected),false);raw.spots[20][3]-=.0001;
+ raw.spots.push([3000,1,0,1]);assert.equal(connectorOwnersMatch(raw,expected),false);raw.spots.pop();
+ const removed=raw.spots.pop();assert.equal(connectorOwnersMatch(raw,expected),false);raw.spots.push(removed);
+ let ticks=0;assert.equal(await connectorOwnersMatchAsync(()=>raw,expected,{chunkSize:128,yieldControl:async()=>{ticks++;}}),true);assert.ok(ticks>=15);
+ ticks=0;assert.equal(await connectorOwnersMatchAsync(()=>raw,expected,{chunkSize:128,yieldControl:async()=>{if(++ticks===4)raw.spots[0][0]=.01;}}),false);raw.spots[0][0]=0;
+ let active=true;assert.equal(await connectorOwnersMatchAsync(()=>raw,expected,{chunkSize:128,stillCurrent:()=>active,yieldControl:async()=>{active=false;}}),false);
+ assert.equal(connectorOwnersMatch(raw,expected),true);
+});
+
+test('periodic async validation rolls back every candidate layer on a cross-chunk change and cancels after explicit rollback',async()=>{
+ const raw={spots:Array.from({length:600},(_,i)=>[i,1,0,1]),worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]};
+ const items=[];const current=()=>({key:'fixed',items,itemSignature:JSON.stringify(items)});const prepared={status:'READY_PREVIEW',releaseReady:false,yardAtlas:{count:4},ownerRecords:captureConnectorOwners(raw).owners,planKey:'fixed',planItems:items,planSignature:'[]',site:{}};let log=[];
+ const action=name=>()=>{log.push(name);return ()=>log.push('undo '+name);};const args={current,currentOwners:()=>raw,mount:action('mount'),installMask:action('mask'),registerYard:action('yard')};
+ let c=activateConnectorPreview(prepared,args);assert.equal(c.active,true);
+ assert.equal(await c.verifyAsync({chunkSize:128,yieldControl:async()=>{raw.spots[0][0]=.1;}}),false);assert.equal(c.active,false);assert.deepEqual(log,['mount','mask','yard','undo yard','undo mask','undo mount']);
+ raw.spots[0][0]=0;log=[];c=activateConnectorPreview(prepared,args);assert.equal(await c.verifyAsync({chunkSize:128,yieldControl:async()=>c.rollback()}),false);assert.equal(c.active,false);assert.deepEqual(log,['mount','mask','yard','undo yard','undo mask','undo mount']);
 });
