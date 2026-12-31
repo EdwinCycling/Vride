@@ -2,8 +2,8 @@ import {T,random,iron,ivory,brass,ash,roof,wood,pi} from './workshop.mjs';
 export const facades={
  drovers:[13.6,8,6.1,'THE DROVERS ARMS'],skeldale:[10.8,7.8,6.45],skeldaleOpen:[10.8,7.8,6.45],
  cottage:[6.5,6.4,5.25],terrace:[5.6,6,5.7],corner:[8,7,5.9],
- grocer:[6.6,6,5.7,'W. HALL  Ã¢â‚¬Â¢  GREENGROCER'],baker:[6.1,6.6,5.5,'DALES BAKERY'],
- cycles:[7.2,6,5.85,'F. BELL  Ã¢â‚¬Â¢  CYCLES'],store:[6.5,6.1,5.62,'GENERAL STORES'],
+ grocer:[6.6,6,5.7,'W. HALL  \u2022  GREENGROCER'],baker:[6.1,6.6,5.5,'DALES BAKERY'],
+ cycles:[7.2,6,5.85,'F. BELL  \u2022  CYCLES'],store:[6.5,6.1,5.62,'GENERAL STORES'],
  farmhouse:[11.2,6.8,5.4],barn:[10,5.8,4.35],fieldBarn:[6.8,4.8,3.8],byre:[9,5,3.1],fold:[7,4.2,2.7],
  hall:[23,11,9.8],moorInn:[14,7.4,4.92,'THE HIGH MOOR INN'],tower:[5.6,5.6,13]
 };

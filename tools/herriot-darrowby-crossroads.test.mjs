@@ -147,7 +147,10 @@ test('square, connected frontages, residents and walls survive both triangulated
    for(const u of [-.5,0,.5])for(const v of [-.5,0,.5]){
     const q=localPoint(item,cx+u*asset.size[0],cz+v*asset.size[2]);
     assert.ok(env.roadDistance(q.x,q.z)>=1.49,item.objectId+' road clearance');
-    assert.ok(Math.abs(ground(q.x,q.z)-item.y)<.34,item.objectId+' contact');
+    // A birch has one root at its origin. Test its entire crown for road
+    // clearance above, and the actual trunk footprint for ground contact.
+    const foot=item.assetId==='yorkshire.1940.birch'?localPoint(item,u*.38,v*.38):q;
+    assert.ok(Math.abs(ground(foot.x,foot.z)-item.y)<.34,item.objectId+' contact');
    }
   }
   const reserved=env.index.items.filter(i=>i.kind==='herriot');
@@ -168,10 +171,27 @@ test('the paved square reaches the real verge and preserves the road and sight t
  const road=at('herriot-market-road',935.6502);
  const d=Math.hypot(road.x-p.x,road.z-p.z);
  for(let m=6;m<d-3.5;m+=.5){const x=p.x+(road.x-p.x)*m/d,z=p.z+(road.z-p.z)*m/d;assert.ok(herriotPavingInfluence(x,z)>.5,'square approach');}
- const buildings=DARROWBY_CROSSROADS_SITES.filter(p=>p.role==='building');
+ const buildings=DARROWBY_CROSSROADS_SITES.map(p=>{
+  const a=manifest.assets.find(a=>a.id==='yorkshire.1940.'+p.asset);
+  const c=localPoint(p,(a.min[0]+a.max[0])/2,(a.min[2]+a.max[2])/2);
+  return {...p,...c,width:a.clearance[0],depth:a.clearance[1]};
+ });
  for(const incoming of arms)for(const outgoing of arms.filter(e=>e!==incoming)){
   const a=out(incoming),b=out(outgoing),u=a.find(q=>distance(q,a[0])>=15),v=b.find(q=>distance(q,b[0])>=15);
   for(let t=0;t<=1;t+=.05){const point={x:u[0]+(v[0]-u[0])*t,z:u[1]+(v[1]-u[1])*t,yaw:0,width:.4,depth:.4};
    assert.ok(!buildings.some(b=>overlaps(point,b,.1)),'blocked junction sight line');}
+ }
+});
+
+test('the village uses real catalogue assets, unique anchors and all four streets',()=>{
+ const list=DARROWBY_CROSSROADS_SITES;
+ assert.equal(new Set(list.map(p=>p.anchor)).size,list.length);
+ for(const p of list){
+   const a=manifest.assets.find(a=>a.id==='yorkshire.1940.'+p.asset);
+   assert.ok(a?.habitat.includes(p.habitat),p.anchor);
+ }
+ assert.equal(new Set(list.filter(p=>p.role==='decor').map(p=>p.segment)).size,4);
+ for(const name of ['van','milkDelivery','conversation','wagon','swaledale','lamb','collie','postbox','carrier','bench','lamp','hedge','birch']){
+   assert.ok(list.some(p=>p.asset===name),name);
  }
 });
