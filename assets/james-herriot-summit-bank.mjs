@@ -107,5 +107,5 @@ export function buildHerriotSummitBankTerrain({THREE,samples,coarseGrid,coarseHe
 
 export function withHerriotSummitBankTerrain(existing,bank){
  if(!bank)return existing;
- return {hole:{contains:(x,z)=>existing.hole.contains(x,z)||bank.hole.contains(x,z)},summitOverlapsDetail:bank.overlapsDetail,heightAt(x,z){const h=existing.heightAt(x,z);return h===null?bank.heightAt(x,z):h;},mount(scene,material){existing.mount(scene,material);bank.mount(scene,material);},audit:{...existing.audit,summitBank:bank.audit}};
+ return {hole:{contains:(x,z)=>existing.hole.contains(x,z)||bank.hole.contains(x,z)},summitOverlapsDetail:bank.overlapsDetail,sourceOverlapsDetail:existing.sourceOverlapsDetail,heightAt(x,z){const h=existing.heightAt(x,z);return h===null?bank.heightAt(x,z):h;},mount(scene,material){existing.mount(scene,material);bank.mount(scene,material);},audit:{...existing.audit,summitBank:bank.audit}};
 }
