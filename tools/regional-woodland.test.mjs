@@ -66,19 +66,20 @@ test('native Pine first brook grove appends at most eight mixed trees, preservin
  const samples=makeRoadSamples(segments,(p,m)=>profiles.get(p)?.(m)??0),index=makeRoadIndex(samples),near=(x,z,r=60)=>index.nearest(x,z,r),ground=()=>205;
  const bridge=createPolylineSampler(pine.mapPoints)(pine.scenery.footbridges[0].at);
  assert.ok(Math.hypot(bridge[0]-4003.4315622445,bridge[1]-91.92477029916166)<1);
- const args={segments,nearest:near,ground};
- const before=planRegionalWoodland({...args,segments:segments.filter(s=>s.id!==pine.id)}),after=planRegionalWoodland(args),newTrees=after.slice(before.length);
+ const audit=[];const args={segments,nearest:near,ground};
+ const before=planRegionalWoodland({...args,segments:segments.filter(s=>s.id!==pine.id)}),after=planRegionalWoodland({...args,pineGroveAudit:audit}),newTrees=after.slice(before.length);
  assert.deepEqual(after.slice(0,before.length),before);
- assert.ok(newTrees.length>=4&&newTrees.length<=8);assert.equal(new Set(newTrees.map(t=>t.ownerId)).size,newTrees.length);
+ assert.ok(newTrees.length>=4&&newTrees.length<=8);assert.equal(audit.length,8);assert.equal(audit[0].accepted.x,4028.939373217444);assert.equal(audit[0].accepted.z,29.6825074755637);assert.ok(audit.every(row=>row.accepted&&row.accepted.relief<=1.1));assert.equal(new Set(newTrees.map(t=>t.ownerId)).size,newTrees.length);
  assert.deepEqual(after,planRegionalWoodland(args));
  const oldMargins=planRegionalFieldMargins({...args,existing:before}),newMargins=planRegionalFieldMargins({...args,existing:after});
  assert.deepEqual(oldMargins,newMargins);
  const pienzaBefore=planPienzaCypressAvenues({...args,existing:[...before,...oldMargins]}),pienzaAfter=planPienzaCypressAvenues({...args,existing:[...after,...newMargins]});
  assert.equal(pienzaBefore.length,12);assert.deepEqual(pienzaBefore,pienzaAfter);
  for(const t of newTrees){assert.ok(['spruce','larch'].includes(t.type));assert.ok(t.edge==='pine-hollow-mtb'&&t.y===204.91);assert.ok(Math.hypot(t.x-bridge[0],t.z-bridge[1])>=40+t.radius);assert.ok(near(t.x,t.z).d>=12+t.radius);}
- const first=newTrees[0],blocked=planRegionalWoodland({...args,protectedLand:(x,z)=>Math.hypot(x-first.x,z-first.z)<40});assert.ok(!blocked.some(t=>t.ownerId===first.ownerId));
+ const first=newTrees[0],blocked=planRegionalWoodland({...args,protectedLand:(x,z)=>Math.hypot(x-first.x,z-first.z)<40});const moved=blocked.find(t=>t.ownerId===first.ownerId);assert.ok(!moved||Math.hypot(moved.x-first.x,moved.z-first.z)>=40);const originalAudit=[];const originalOnly=planRegionalWoodland({...args,pineGroveAudit:originalAudit,pineGroveOriginalOnly:true});assert.deepEqual(originalOnly,after);assert.ok(originalAudit.every(d=>d.tried<=3));
  assert.equal(planRegionalWoodland({...args,segments:[pine],ground:()=>NaN}).length,0);
  assert.equal(planRegionalWoodland({...args,segments:[pine],ground:(x,z)=>x*2+z}).length,0);
+ const diagnostic=[];planRegionalWoodland({...args,segments:[pine],ground:(x,z)=>200+x*.7,pineGroveAudit:diagnostic});assert.equal(diagnostic.length,8);assert.ok(diagnostic.some(d=>d.reasons['terrain-relief']>0));assert.ok(diagnostic.every(d=>!d.accepted));assert.ok(diagnostic.every(d=>d.attempts.every(a=>a.offset>=16&&a.offset<=52)));
  const changed={...pine,scenery:{...pine.scenery,footbridges:[{...pine.scenery.footbridges[0],at:.45}]}};assert.equal(planRegionalWoodland({...args,segments:[changed]}).length,0);
  console.log('Pine grove candidate trees',newTrees.map(t=>({id:t.ownerId,x:t.x,z:t.z,road:near(t.x,t.z).d,bridge:Math.hypot(t.x-bridge[0],t.z-bridge[1])})), 'old woodland rows',before.length,'old margins',oldMargins.length,'Pienza',pienzaBefore.length);
 });
