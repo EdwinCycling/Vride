@@ -30,7 +30,7 @@ function random(a,b,c=0){
  n=Math.imul(n^(n>>>16),0x21f0aaad);n=Math.imul(n^(n>>>15),0x735a2d97);
  return ((n^(n>>>15))>>>0)/4294967296;
 }
-export function planRegionalWoodland({segments,nearest,ground,existing=[],protectedLand=()=>false}){
+export function planRegionalWoodland({segments,nearest,ground,existing=[],protectedLand=()=>false,pineGroveAudit=null,pineGroveOriginalOnly=false}){
  const cells=new Map(),cell=16,key=(x,z)=>`${x},${z}`,result=[];
  function add(x,z,radius){
   if(![x,z,radius].every(Number.isFinite))return;
@@ -76,6 +76,50 @@ export function planRegionalWoodland({segments,nearest,ground,existing=[],protec
      rotation:random(salt,patch,120+j)*Math.PI*2,rank:.08+random(salt,patch,140+j)*.5,
      edge:segment.id,biome:region.startsWith('flanders')?'flanders':region,range:'tall'};
     result.push(tree);add(x,z,radius);
+   }
+  }
+ }
+ // One previously bare Pine Hollow brook corridor. The known real virtual
+ // bridge anchor must match; retain existing trail/bridge/pond/terrain owners.
+ // This is a woodland pocket, not a second forest along the whole trail.
+ const pine=segments.find(s=>s.id==='pine-hollow-mtb'),bridge=pine?.scenery?.footbridges?.[0];
+ if(pine?.mapPoints?.length>1&&pine.lengthMeters>1000&&bridge?.deckLengthMeters===4.6&&bridge.streamWidthMeters===28&&bridge.streamLengthMeters===12){
+  const L=pine.lengthMeters,at=createPolylineSampler(pine.mapPoints),root=at(bridge.at),mid=bridge.at*L;
+  if(Math.hypot(root[0]-4003.4315622445,root[1]-91.92477029916166)<1){
+   const grove=[[-63,-1,'spruce',24],[-71,-1,'spruce',36],[-82,-1,'larch',29],[-91,-1,'spruce',40],
+    [62,1,'spruce',22],[72,1,'larch',34],[82,1,'spruce',25],[95,1,'larch',38]];
+   for(const [j,[delta,side,type,offset]] of grove.entries()){
+    const scale=.77+random(4174,j,4)*.31,[w,h]=FORMS[type],radius=w*scale*.51;
+    const ownerId='pine-first-brook-grove-'+j,reasons={},audit=Array.isArray(pineGroveAudit)?{ownerId,tried:0,reasons,attempts:[],accepted:null}:null;
+    // Retain original three alternatives first (including the verified id0),
+    // then a bounded local search. Never relax the same clearance/slope guards.
+    const options=[[0,0,side],[0,5,side],[0,10,side]];
+    const more=[];
+    for(const dir of [side,-side])for(const along of [0,-8,8,-16,16,-24,24])for(const off of [0,-5,5,-10,10,-15,15]){
+     if(offset+off<16||offset+off>52||options.some(q=>q[0]===along&&q[1]===off&&q[2]===dir))continue;
+     more.push([along,off,dir]);
+    }
+    more.sort((a,b)=>(a[2]===side?0:45)+(Math.abs(a[0])+Math.abs(a[1])*1.15)-((b[2]===side?0:45)+(Math.abs(b[0])+Math.abs(b[1])*1.15)));
+    if(!(audit&&pineGroveOriginalOnly))options.push(...more);
+    const reject=(why,attempt)=>{if(audit){reasons[why]=(reasons[why]??0)+1;audit.attempts.push({...attempt,rejected:why});}};
+    for(const [shift,nudge,dir] of options){
+     const m=mid+delta+shift,p=at(m/L),a=at((m-4)/L),b=at((m+4)/L),length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+     if(length<.01){reject('source-frame',{m,offset:offset+nudge,dir});continue;}
+     const tx=(b[0]-a[0])/length,tz=(b[1]-a[1])/length,x=p[0]-tz*(offset+nudge)*dir,z=p[1]+tx*(offset+nudge)*dir;
+     const bridgeDistance=Math.hypot(x-root[0],z-root[1]),attempt={m,x,z,offset:offset+nudge,dir,bridgeDistance};if(audit)audit.tried++;
+     if(bridgeDistance<40+radius){reject('bridge-support-buffer',attempt);continue;}
+     if(!clear(x,z,radius)){reject('existing-owner',attempt);continue;}
+     const reach=Math.max(2,radius),pts=[[0,0],[reach,0],[-reach,0],[0,reach],[0,-reach],[reach*.707,reach*.707],[-reach*.707,reach*.707],[reach*.707,-reach*.707],[-reach*.707,-reach*.707]];
+     if(pts.some(([u,v])=>protectedLand(x+u,z+v))){reject('protected-land',attempt);continue;}
+     const n=nearest(x,z,60);if(!n||n.kind!=='trail'||n.d<12+radius){reject('road-clearance',{...attempt,d:n?.d??null,kind:n?.kind??null});continue;}
+     const heights=pts.map(([u,v])=>ground(x+u,z+v)),y=heights[0],relief=Math.max(...heights)-Math.min(...heights);
+     if(!heights.every(Number.isFinite)||y<2){reject('invalid-ground',{...attempt,y});continue;}
+     if(relief>1.1){reject('terrain-relief',{...attempt,ground:y,relief});continue;}
+     const tree={ownerId,type,x,y:y-.09,z,width:w*scale,height:h*scale,radius,
+      rotation:random(4174,j,13)*Math.PI*2,rank:.09+random(4174,j,23)*.10,edge:pine.id,biome:'forest',range:'tall',sourceStation:m};
+     result.push(tree);add(x,z,radius);if(audit)audit.accepted={...attempt,ground:y,relief,roadDistance:n.d,tree};break;
+    }
+    if(audit)pineGroveAudit.push(audit);
    }
   }
  }
