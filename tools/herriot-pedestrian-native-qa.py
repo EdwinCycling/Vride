@@ -52,17 +52,18 @@ def main():
    assert q['survey']['poses']>=162 and q['survey']['rayCount']>=162*19 and q['survey']['minRoad']>=3.095 and q['survey']['priorOwnerIds']==prior
    print('STAGED',q['stageWitness'],flush=True)
    page.wait_for_function("['walking','settled','HOLD'].includes(window.vrideHerriotPedestrianQA.audit().status)",timeout=180000);q=page.evaluate('window.vrideHerriotPedestrianQA.audit()');report['start']=q;save();assert q['status']=='walking',q
-   deadline=time.time()+90;paused=False
+   deadline=time.time()+90;paused=False;walk_shot=False
    while time.time()<deadline:
     q=page.evaluate('window.vrideHerriotPedestrianQA.audit()');actor=page.evaluate('window.__marketWalkRunner.actor()');row={'status':q['status'],'elapsed':q['elapsed'],'progress':page.evaluate('window.__marketWalkRunner.meta().progress'),'actor':actor};report['frames'].append(row);save()
     if q['status']=='HOLD':raise AssertionError(q)
     if q['status']=='settled':break
     if q['elapsed']>.8 and not paused:
      page.evaluate('window.__marketWalkRunner.pause(true)');page.wait_for_timeout(250);before=page.evaluate('window.vrideHerriotPedestrianQA.audit()');page.wait_for_timeout(400);after=page.evaluate('window.vrideHerriotPedestrianQA.audit()');report['pause']={'before':before['elapsed'],'after':after['elapsed'],'rootBefore':before['root'],'rootAfter':after['root']};assert before['elapsed']==after['elapsed'] and before['root']==after['root'];page.evaluate('window.__marketWalkRunner.pause(false)');paused=True
-    if q['elapsed']>.3 and len(report['frames'])==1:page.screenshot(path=str(a.out/'walking.jpg'),type='jpeg',quality=85)
+    if q['elapsed']>.3 and q['actorFrustum'] and not walk_shot:page.screenshot(path=str(a.out/'walking.jpg'),type='jpeg',quality=85);walk_shot=True
     page.wait_for_timeout(100)
-   finish=page.evaluate('window.vrideHerriotPedestrianQA.audit()');report['finish']=finish;save();assert finish['status']=='settled' and finish['finishWitness'] and finish['visibleFrames']>0,finish
+   finish=page.evaluate('window.vrideHerriotPedestrianQA.audit()');report['finish']=finish;save();assert finish['status']=='settled' and finish['finishWitness'] and finish['walkingVisibleFrames']>0 and walk_shot,finish
    page.screenshot(path=str(a.out/'settled.jpg'),type='jpeg',quality=85)
    page.wait_for_function("['retired','HOLD'].includes(window.vrideHerriotPedestrianQA.audit().status)",timeout=180000);report['retire']=page.evaluate('window.vrideHerriotPedestrianQA.audit()');report['finalMeta']=page.evaluate('window.__marketWalkRunner.meta()');report['afterIds']=page.evaluate('window.__marketWalkRunner.plan().items.map(p=>p.objectId)');save();assert report['retire']['status']=='retired' and not report['retire']['actorMounted'] and report['afterIds']==prior and not report['finalMeta']['lost'] and not report['errors'];ctx.close();b.close()
  finally:save();server.shutdown()
 if __name__=='__main__':main()
+
