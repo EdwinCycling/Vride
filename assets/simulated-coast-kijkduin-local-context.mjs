@@ -1,9 +1,12 @@
 import {COAST_KIJKDUIN_LOCAL_SOURCE as source,COAST_KIJKDUIN_LOCAL_TREE_ANCHORS as trees,COAST_KIJKDUIN_LOCAL_MASK_META as meta,COAST_KIJKDUIN_LOCAL_MASK_RLE as rle} from './simulated-coast-kijkduin-local-source.mjs';
 import {planSimulatedCoastCity,mountSimulatedCoastCity} from './simulated-coast-city.mjs?v=4';
-const [E0,N0,E1,N1]=meta.boundsRD,W=meta.width,H=meta.height;
 export const COAST_KIJKDUIN_LOCAL_ROUTE_IDS=Object.freeze(source.routeIds.slice());
 export function createCoastKijkduinLocalSource(origin,id){
- if(!COAST_KIJKDUIN_LOCAL_ROUTE_IDS.includes(id)||!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isFinite))return null;
+ return createCoastLocalSource(origin,id,source.routeIds,meta,rle);
+}
+export function createCoastLocalSource(origin,id,routeIds,meta,rle){
+ const [E0,N0,E1,N1]=meta.boundsRD,W=meta.width,H=meta.height;
+ if(!routeIds.includes(id)||!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isFinite))return null;
  const packed=Uint8Array.from(atob(rle),x=>x.charCodeAt(0)),classes=new Uint8Array(W*H);let n=0;
  for(let i=0;i<packed.length;i+=2){if(!packed[i]||packed[i+1]>15||n+packed[i]>classes.length)throw Error('Invalid Kijkduin semantic mask');classes.fill(packed[i+1],n,n+packed[i]);n+=packed[i];}
  if(n!==classes.length)throw Error('Incomplete Kijkduin semantic mask');
@@ -23,15 +26,18 @@ export function mountCoastKijkduinLocalCity(T,scene,plan,document,opts={}){
 // Deliberate visual-only layer: existing material recipes, actual normal and
 // terrain cut mix, no separate mesh and no geometry/ride surface modifications.
 export function createCoastKijkduinLocalMaterial(T,s){
- if(!s)return null;const rgba=new Uint8Array(W*H*4);let paved=0;
+ return createCoastLocalMaterial(T,s,'KijkduinLocal');
+}
+export function createCoastLocalMaterial(T,s,suffix){
+ if(!s)return null;if(!['KijkduinLocal','ScheveningenLocal'].includes(suffix))throw Error('Unknown local coast material');const [E0,N0,E1,N1]=s.meta.boundsRD,W=s.meta.width,H=s.meta.height;const rgba=new Uint8Array(W*H*4);let paved=0;
  for(let i=0;i<s.classes.length;i++){const c=s.classes[i],k=c===9?0:c===7||c===8?1:c===10?2:-1;if(k>=0){rgba[4*i+k]=255;rgba[4*i+3]=255;paved++;}}
  const texture=new T.DataTexture(rgba,W,H,T.RGBAFormat,T.UnsignedByteType);texture.needsUpdate=true;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.wrapS=texture.wrapT=T.ClampToEdgeWrapping;
  const rect=new T.Vector4(E0-s.origin[0],s.origin[1]-N1,E1-E0,N1-N0),enabled={value:1};
- function patch(shader){const token='rockAmt *= 1. - desert;';if(!shader.fragmentShader.includes(token))throw Error('Kijkduin local material hook missing');shader.uniforms.uKijkduinLocalGround={value:texture};shader.uniforms.uKijkduinLocalRect={value:rect};shader.uniforms.uKijkduinLocalEnabled=enabled;
- shader.fragmentShader='uniform sampler2D uKijkduinLocalGround; uniform vec4 uKijkduinLocalRect; uniform float uKijkduinLocalEnabled;\n'+shader.fragmentShader.replace(token,`{
- vec2 uvKL=(vTerrainWorld.xz-uKijkduinLocalRect.xy)/uKijkduinLocalRect.zw;
- if(uKijkduinLocalEnabled>.5&&all(greaterThan(uvKL,vec2(0.)))&&all(lessThan(uvKL,vec2(1.)))){
-  vec4 pavKL=texture2D(uKijkduinLocalGround,uvKL);vec2 edgeKL=min(uvKL,1.-uvKL)*uKijkduinLocalRect.zw;
+ function patch(shader){const token='rockAmt *= 1. - desert;';if(!shader.fragmentShader.includes(token))throw Error('Kijkduin local material hook missing');shader.uniforms['u'+suffix+'Ground']={value:texture};shader.uniforms['u'+suffix+'Rect']={value:rect};shader.uniforms['u'+suffix+'Enabled']=enabled;
+ shader.fragmentShader=`uniform sampler2D u${suffix}Ground; uniform vec4 u${suffix}Rect; uniform float u${suffix}Enabled;\n`+shader.fragmentShader.replace(token,`{
+ vec2 uvKL=(vTerrainWorld.xz-u${suffix}Rect.xy)/u${suffix}Rect.zw;
+ if(u${suffix}Enabled>.5&&all(greaterThan(uvKL,vec2(0.)))&&all(lessThan(uvKL,vec2(1.)))){
+  vec4 pavKL=texture2D(u${suffix}Ground,uvKL);vec2 edgeKL=min(uvKL,1.-uvKL)*u${suffix}Rect.zw;
   float flatKL=0.;
   #ifndef FLAT_SHADED
   flatKL=smoothstep(.96,.992,abs(inverseTransformDirection(normalize(vNormal),viewMatrix).y));

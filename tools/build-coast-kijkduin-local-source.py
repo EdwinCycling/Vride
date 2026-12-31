@@ -3,10 +3,10 @@ import argparse,hashlib,json,math,pathlib,base64,collections
 from shapely import constrained_delaunay_triangles
 from shapely.geometry import Polygon,LineString
 from shapely.ops import split
-P=argparse.ArgumentParser();P.add_argument('archive',type=pathlib.Path);P.add_argument('--out',type=pathlib.Path,default=pathlib.Path('assets/simulated-coast-kijkduin-local-source.mjs'));a=P.parse_args()
-CENTER=(74318.30,453060.36);R=150; models=[];trees=[];hashes={};reject={};counts={'buildings':0,'trees':0}
+P=argparse.ArgumentParser();P.add_argument('archive',type=pathlib.Path);P.add_argument('--area',choices=['kijkduin','scheveningen'],default='kijkduin');P.add_argument('--out',type=pathlib.Path);a=P.parse_args();a.out=a.out or pathlib.Path(f'assets/simulated-coast-{a.area}-local-source.mjs')
+CENTER=(74318.30,453060.36) if a.area=='kijkduin' else (78102.62,456824.89);R=150; models=[];trees=[];hashes={};reject={};counts={'buildings':0,'trees':0}
 m=json.loads((a.archive/'manifest.json').read_text());tiles={};semanticHashes={};
-for tile in ['74000_452000','74000_453000']:
+for tile in (['74000_452000','74000_453000'] if a.area=='kijkduin' else ['77000_456000','78000_456000']):
  raw=(a.archive/(tile+'.json')).read_bytes();j=json.loads(raw);hashes[tile]=hashlib.sha256(raw).hexdigest();E,N=j['originRD'];assert j['schema']=='vride/coast-context-tile-v5' and j['sourceRoadChanged'] is False
  assert hashes[tile]==m['tiles'][tile]['contextSHA256']
  data=(a.archive/(tile+'.semantic.u8')).read_bytes();semanticHashes[tile]=hashlib.sha256(data).hexdigest();assert semanticHashes[tile]==m['tiles'][tile]['semanticSHA256'] and len(data)==1000000;tiles[tile]=data
@@ -48,7 +48,7 @@ ids=['sim-coast-hoeken-noordwijk','sim-coast-noordwijk-hoeken','sim-coast-hoeken
 out={'schema':'vride.simulated-coast-city.v1','source':'BGT active footprint and AHN6 DSM roof statistics (representative shapes, not 3DBAG), archive verified 2026-12-25','sourceTileSHA256':hashes,'attribution':'PDOK Kadaster BGT CC0, AHN6 DSM/DTM CC BY4.0 AHN; source-relative representative roof and facade','regionOriginRD':CENTER,'routeIds':ids,'sourceCounts':counts,'reject':reject,'models':sorted(models,key=lambda m:m['id'])}
 # Exact 1 m source semantic crop, north-to-south. Keep raw class IDs so the
 # source query can guard buildings/urban tree roots independently of shader.
-B=(74160,452900,74480,453220);W=B[2]-B[0];H=B[3]-B[1]
+B=(74160,452900,74480,453220) if a.area=='kijkduin' else (77940,456660,78260,456980);W=B[2]-B[0];H=B[3]-B[1]
 def sample(e,n):
  E,N=math.floor(e/1000)*1000,math.floor(n/1000)*1000
  return tiles.get(f'{E}_{N}',bytes())[int(999-math.floor(n-N))*1000+math.floor(e-E)]
@@ -57,5 +57,5 @@ for v in mask:
  if packed and packed[-1]==v and packed[-2]<255:packed[-2]+=1
  else:packed.extend([1,v])
 meta={'boundsRD':B,'width':W,'height':H,'stepM':1,'semanticTileSHA256':semanticHashes,'semanticCounts':dict(collections.Counter(mask)),'maskSHA256':hashlib.sha256(mask).hexdigest()}
-a.out.write_text('// Archived public BGT/AHN6 derivative. Relative roofs, not surveyed architecture.\nexport const COAST_KIJKDUIN_LOCAL_SOURCE='+json.dumps(out,separators=(',',':'))+';\nexport const COAST_KIJKDUIN_LOCAL_TREE_ANCHORS='+json.dumps(sorted(trees,key=lambda t:t[4]),separators=(',',':'))+';\nexport const COAST_KIJKDUIN_LOCAL_MASK_META='+json.dumps(meta,separators=(',',':'))+';\nexport const COAST_KIJKDUIN_LOCAL_MASK_RLE='+json.dumps(base64.b64encode(bytes(packed)).decode())+';\n')
+a.out.write_text(('// Archived public BGT/AHN6 derivative. Relative roofs, not surveyed architecture.\nexport const COAST_KIJKDUIN_LOCAL_SOURCE='+json.dumps(out,separators=(',',':'))+';\nexport const COAST_KIJKDUIN_LOCAL_TREE_ANCHORS='+json.dumps(sorted(trees,key=lambda t:t[4]),separators=(',',':'))+';\nexport const COAST_KIJKDUIN_LOCAL_MASK_META='+json.dumps(meta,separators=(',',':'))+';\nexport const COAST_KIJKDUIN_LOCAL_MASK_RLE='+json.dumps(base64.b64encode(bytes(packed)).decode())+';\n').replace('COAST_KIJKDUIN_LOCAL','COAST_'+a.area.upper()+'_LOCAL'))
 print(counts,'models',len(models),'trees',len(trees),'reject',reject)
