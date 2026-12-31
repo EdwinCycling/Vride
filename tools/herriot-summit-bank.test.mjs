@@ -1,3 +1,4 @@
+import{worldTerrainPatchConfig}from'../assets/world-scenery.js';import{createWorldDetailVisibility}from'../assets/world-detail-visibility.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../assets/vendor/three/0.160.0/build/three.module.js';
@@ -36,6 +37,13 @@ test('cell-aligned local Buttertubs terrain passes exact road lanes at eight nat
   // The existing object is still queried first. Old owners, terrain hole and
   // draw calls remain exact; new mesh only covers disjoint coarse cells.
   const untouched={hole:{contains:()=>false},heightAt:()=>null,mount(){},audit:{old:17}},combined=withHerriotSummitBankTerrain(untouched,bank);assert.equal(combined.audit.old,17);assert.equal(combined.heightAt(x0+step/2,z0+step/2),bank.heightAt(x0+step/2,z0+step/2));
+  // The moving WORLD mesh is square and may lag up to updateDistance with a
+  // snapped center. Suppress through exactly its actual conservative reach;
+  // not global or permanent. Existing ticket invalidation stops stale results.
+  const cfg=worldTerrainPatchConfig(),r=cfg.halfSize+cfg.snap/2+cfg.updateDistance;
+  assert.ok(combined.summitOverlapsDetail(x0-r,z0,cfg));assert.ok(combined.summitOverlapsDetail(x1+r,z1,cfg));assert.equal(combined.summitOverlapsDetail(x1+r+.01,z1,cfg),false);
+  assert.equal(combined.summitOverlapsDetail(x0-r-.01,z0,cfg),false);assert.equal(combined.summitOverlapsDetail(x0,z0-r-.01,cfg),false);
+  const cut=new THREE.Vector3(),detail=new THREE.Object3D(),visibility=createWorldDetailVisibility(cut,cfg.halfSize-16,cfg.updateDistance),ticket=visibility.ticket();visibility.show(detail,{x:x0-r-1,z:z0});assert.ok(detail.visible);visibility.setSuppressed(combined.summitOverlapsDetail(x0,z0,cfg),detail);assert.equal(detail.visible,false);assert.equal(cut.z,0);assert.equal(visibility.canCommit(ticket),false);visibility.setSuppressed(combined.summitOverlapsDetail(x0-r-1,z0,cfg),detail);assert.ok(visibility.canCommit(visibility.ticket()));
   const scene=new THREE.Scene(),mat=new THREE.MeshBasicMaterial();combined.mount(scene,mat);assert.equal(scene.children.length,1);assert.equal(scene.children[0].userData.placementGround,true);
  }
  assert.ok(checks>14500,`Native-like lane checks ${checks}`);

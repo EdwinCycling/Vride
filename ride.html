@@ -6157,8 +6157,8 @@ if (WORLD_ROUTE) {
   }
   updateWorldTerrainDetail = (x,z) => {
     if(!Number.isFinite(x)||!Number.isFinite(z)) return;
-    // The local beck mesh owns these cells, including their stitched boundaries.
-    if(herriotFrames.some(f=>Math.hypot(x-f.x,z-f.z)<cfg.halfSize+220)||activeHerriotPads.some(p=>Math.hypot(x-p.x,z-p.z)<cfg.halfSize+60)){
+    // The local beck and summit meshes own these cells, including their stitched boundaries.
+    if(herriotFrames.some(f=>Math.hypot(x-f.x,z-f.z)<cfg.halfSize+220)||activeHerriotPads.some(p=>Math.hypot(x-p.x,z-p.z)<cfg.halfSize+60)||herriotWaterTerrain?.summitOverlapsDetail?.(x,z,cfg)){
       herriotDetailSuppressed=true;detailVisibility.setSuppressed(true,detailMesh);return;
     }
     if(herriotDetailSuppressed){herriotDetailSuppressed=false;detailVisibility.setSuppressed(false,detailMesh);}

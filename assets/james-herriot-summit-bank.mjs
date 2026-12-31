@@ -101,10 +101,11 @@ export function buildHerriotSummitBankTerrain({THREE,samples,coarseGrid,coarseHe
  }
  geo.computeBoundingSphere();
  const heightAt=(x,z)=>{let fx=(x-ox)/delta,fz=(z-oz)/delta;if(fx< -1e-8||fz< -1e-8||fx>cols+1e-8||fz>rows+1e-8)return null;fx=clamp(fx,0,cols);fz=clamp(fz,0,rows);const i=Math.min(cols-1,Math.floor(fx)),j=Math.min(rows-1,Math.floor(fz)),u=fx-i,v=fz-j,k=j*w+i,a=heights[k],b=heights[k+w],c=heights[k+w+1],d=heights[k+1];return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);};
- return {hole:{contains:(x,z)=>x>=i0&&x<i1&&z>=j0&&z<j1},heightAt,geo,mount(scene,material){const mesh=new THREE.Mesh(geo,material);mesh.name='Herriot Buttertubs summit source terrain';mesh.userData.placementGround=true;mesh.receiveShadow=true;scene.add(mesh);},audit:{cells:[i0,i1,j0,j1],spacing:delta,vertices:count,triangles:indices.length/3,maxReliefChange,maxInteriorReliefChange,maxSourceChange,maxCoarseChange,maxPerimeterDelta,maxInteriorSlope}};
+ const overlapsDetail=(x,z,cfg)=>{const radius=cfg.halfSize+cfg.snap/2+cfg.updateDistance;return x+radius>=ox&&x-radius<=ox+cols*delta&&z+radius>=oz&&z-radius<=oz+rows*delta;};
+ return {hole:{contains:(x,z)=>x>=i0&&x<i1&&z>=j0&&z<j1},overlapsDetail,heightAt,geo,mount(scene,material){const mesh=new THREE.Mesh(geo,material);mesh.name='Herriot Buttertubs summit source terrain';mesh.userData.placementGround=true;mesh.receiveShadow=true;scene.add(mesh);},audit:{cells:[i0,i1,j0,j1],spacing:delta,vertices:count,triangles:indices.length/3,maxReliefChange,maxInteriorReliefChange,maxSourceChange,maxCoarseChange,maxPerimeterDelta,maxInteriorSlope}};
 }
 
 export function withHerriotSummitBankTerrain(existing,bank){
  if(!bank)return existing;
- return {hole:{contains:(x,z)=>existing.hole.contains(x,z)||bank.hole.contains(x,z)},heightAt(x,z){const h=existing.heightAt(x,z);return h===null?bank.heightAt(x,z):h;},mount(scene,material){existing.mount(scene,material);bank.mount(scene,material);},audit:{...existing.audit,summitBank:bank.audit}};
+ return {hole:{contains:(x,z)=>existing.hole.contains(x,z)||bank.hole.contains(x,z)},summitOverlapsDetail:bank.overlapsDetail,heightAt(x,z){const h=existing.heightAt(x,z);return h===null?bank.heightAt(x,z):h;},mount(scene,material){existing.mount(scene,material);bank.mount(scene,material);},audit:{...existing.audit,summitBank:bank.audit}};
 }
