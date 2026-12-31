@@ -231,3 +231,25 @@ flight and peloton exclusion are GO for this bounded candidate; full
 21.7 km uninterrupted native approach and mid-flight mode switches were
 not ridden natively. Mode retirement and repeat lap are CPU-tested. This
 is not broad route authorization, racing interaction, or a release record.
+## Combined .17 native revalidation
+
+The .17 base `df2e7834d457e6eba2c61b7d6eace62120fd0d77` adds two verified
+pasture boundaries and coherent cache pins. The candidate was rebased
+without conflict to `5c6ac3000fbcbfacbe50146f16ff899fcaf69c02`. All base
+scenery/route/cache files were retained; exact compiled reverse record key
+and route distance unchanged, forward rejected. Normal pilot native test
+repeated successfully, no QA flags for startup, actual hidden frustum and
+same wall UUID `0e4a741d-f608-4048-9a67-8b94c48e9cd1` / bird UUID
+`977a8596-eaee-4de8-9b86-f7155d848b9b` through near revalidation and flight.
+Actual stone top remained 255.889680135 m. Real 24 km/h motion advanced
+48.474667 m over 7.2712 sim seconds / 8.392 wall seconds. NVIDIA D3D11,
+canvas 1289 x 853, context not lost; 203 frames mean 40.986 ms, p50 33.4 ms,
+p95 83.3 ms. Exact complete 33.854655888 m same-side path, actual full
+invisible exit at rider progress 21736.257015 m, one completed/spent,
+no suppression or error, model removed only after invisible exit.
+Local native evidence `vride-herriot-rare-bird-D85-normal17-20261231`.
+Separate actual peloton native test occupied the same hardware and observed
+peloton true, runtime false, zero rare mounts; local evidence
+`vride-herriot-rare-bird-D85-group17-20261231`. Both commands returned 0.
+Same limitation: actual normal entry plus authorized local idle checkpoint;
+no uninterrupted full native 21.7 km journey, no broad production claim.
