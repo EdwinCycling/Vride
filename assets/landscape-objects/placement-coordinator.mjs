@@ -14,6 +14,7 @@ import {herriotCrossFieldSites} from './herriot-cross-field-sites.mjs';
 import {herriotPastureBoundarySites,herriotWensleyEnclosureSites} from './herriot-pasture-boundary-sites.mjs';
 import {planHerriotPrivateRoads} from './herriot-private-roads.mjs';
 import {HERRIOT_PADS} from '../james-herriot-pads.mjs';
+import {planFlandersSigns} from './flanders-signs.mjs';
 const SCHEMA='placement-v2';
 function reserveBlocks(index,blocks) {
   for(const b of blocks||[]){
@@ -34,14 +35,14 @@ function eventGroups(events,frameAt) {
 }
 export function createPlacementPlan({routeId,direction='forward',variant='',version='',scene,T,exclude=[],
   frameAt,events=[],samples=[],anchors=[],forest=[],habitats=[],land=[],speciesForSegment,blocks=[],ground,roadDistance,water=()=>false,
-  season='summer',storage=null,protectedAt=()=>false,planKey='',repeatLength=0,countryCodes=[],herriotSamples=[],herriotFrames=[],herriotManifest=null,privateMouth=null,roadSurfaceY=null}) {
+  season='summer',storage=null,protectedAt=()=>false,planKey='',repeatLength=0,countryCodes=[],herriotSamples=[],herriotFrames=[],herriotManifest=null,privateMouth=null,roadSurfaceY=null,flandersEdges=[]}) {
   const herriotSites=herriotPlacementSites(herriotSamples,herriotFrames,herriotManifest);
   const fleetMossSites=herriotFleetMossSites(herriotSamples,herriotManifest);
   const fieldSites=herriotFieldSites(herriotSamples,herriotManifest);
   const crossFieldSites=herriotCrossFieldSites(herriotSamples,herriotManifest);
   const pastureSites=herriotPastureBoundarySites(herriotSamples,herriotManifest);
   const enclosure=herriotWensleyEnclosureSites(herriotSamples,herriotManifest);
-  const signature=stableHash(JSON.stringify([SCHEMA,version,routeId,direction,variant,season,planKey,repeatLength,countryCodes,events,
+  const signature=stableHash(JSON.stringify([SCHEMA,version,routeId,direction,variant,season,planKey,repeatLength,countryCodes,events,flandersEdges.map(e=>[e.id,e.sourceFrom,e.sourceTo]),
     anchors.map(a=>[a.segment,a.station,a.x,a.z,a.place]),land,forest.length,habitats.length,blocks.length,herriotPlanSignature([...herriotSites,...fleetMossSites,...fieldSites,...crossFieldSites,...pastureSites]),privateMouth,...(pastureSites.length?[pastureSites.map(s=>s.path)]:[]),...(enclosure.walls.length?[enclosure.walls.map(s=>s.path),enclosure.sheep.map(s=>s.alternatives)]:[])])).toString(16);
   const key=[SCHEMA,version,routeId,direction,variant,season].join('|');
   try{
@@ -84,6 +85,7 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const h=planHerriotLandscape(herriotSites,herriotSamples,herriotManifest,herriotEnv,season);
   const v=new VillagePlacement(walkingEnv).plan(village);
   const l=new RouteLifePlacement(walkingEnv).plan(life);
+  const flanders=planFlandersSigns({samples,edges:flandersEdges,env:walkingEnv,routeId});
   const race=planRacePlacement({routeId,events:groups.map(g=>g[0]),frameAt,env,countryCodes});
   for(const item of race.items){
     const group=groups.find(g=>g[0].kind===item.event&&g[0].station===item.goalStation);
@@ -129,8 +131,8 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const enclosureSheep=enclosureWalls.items.length?planHerriotLandscape(enclosure.sheep,herriotSamples,herriotManifest,sheepEnv,season):{items:[],decisions:[]};
   if(enclosureProbe)probeStats.enclosureScene=enclosureProbe.stats();
   if(sceneProbe)probeStats.scene=sceneProbe.stats();
-  const result={signature,probeStats,...(privateRoads?{privateRoads:privateRoads.items}:{}),items:[...h.items,...v.items,...l.items,...race.items,...p.items,...wildlife.items,...fleetMoss.items,...fields.items,...crossFields.items,...pastures.items,...enclosureWalls.items,...enclosureSheep.items].map(i=>({...i,...placementIdentity(i)})),
-    decisions:[...h.decisions,...v.decisions,...l.decisions,...race.decisions,...p.decisions,...wildlife.decisions,...fleetMoss.decisions,...fields.decisions,...crossFields.decisions,...(privateRoads?.decisions??[]),...pastures.decisions,...enclosureWalls.decisions,...enclosureSheep.decisions]};
+  const result={signature,probeStats,...(privateRoads?{privateRoads:privateRoads.items}:{}),items:[...h.items,...v.items,...l.items,...flanders.items,...race.items,...p.items,...wildlife.items,...fleetMoss.items,...fields.items,...crossFields.items,...pastures.items,...enclosureWalls.items,...enclosureSheep.items].map(i=>({...i,...placementIdentity(i)})),
+    decisions:[...h.decisions,...v.decisions,...l.decisions,...flanders.decisions,...race.decisions,...p.decisions,...wildlife.decisions,...fleetMoss.decisions,...fields.decisions,...crossFields.decisions,...(privateRoads?.decisions??[]),...pastures.decisions,...enclosureWalls.decisions,...enclosureSheep.decisions]};
   try{
     if(storage){
       storage.setItem(key,JSON.stringify(result));

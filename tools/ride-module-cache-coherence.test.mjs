@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {WORLD_MAP_GRAPH, VENTOUX_WORLD_CIRCUITS, VENTOUX_WORLD_TRIALS} from '../assets/world-map-graph.js?v=64';
 import {WORLD_CIRCUITS} from '../assets/world-circuits.js?v=68';
-import {WORLD_TIME_TRIALS} from '../assets/world-time-trials.js?v=41';
+import {WORLD_TIME_TRIALS} from '../assets/world-time-trials.js?v=42';
 
 test('ride and catalogue load the same versioned graph and its Ventoux exports', async () => {
   assert.ok(WORLD_MAP_GRAPH.segments.length && WORLD_CIRCUITS.length && WORLD_TIME_TRIALS.length);
@@ -12,13 +12,13 @@ test('ride and catalogue load the same versioned graph and its Ventoux exports',
     'ride.html','assets/world-circuits.js','assets/world-time-trials.js',
     'assets/route-catalogue-worker.mjs','assets/route-catalogue-loader.mjs','sw.js'
   ].map(path => readFile(new URL('../'+path, import.meta.url), 'utf8')));
-  for (const [file, pin] of [['world-map-graph.js',64],['world-circuits.js',68],['world-time-trials.js',41]]) {
+  for (const [file, pin] of [['world-map-graph.js',64],['world-circuits.js',68],['world-time-trials.js',42]]) {
     const key=file+'?v='+pin;
     assert.ok(ride.includes(key) && worker.includes(key) && sw.includes('/assets/'+key), key);
   }
   assert.ok(circuits.includes('world-map-graph.js?v=64'));
   assert.ok(trials.includes('world-map-graph.js?v=64') && trials.includes('world-circuits.js?v=68'));
-  assert.ok(ride.includes('route-catalogue-loader.mjs?v=18') && loader.includes('route-catalogue-worker.mjs?v=17'));
+  assert.ok(ride.includes('route-catalogue-loader.mjs?v=19') && loader.includes('route-catalogue-worker.mjs?v=18'));
 });
 
 test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned geometry and scenery', async () => {
@@ -27,24 +27,24 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'world-route-geometry.js?v=36':['ride.html','assets/expedition-routes.mjs','assets/world-connector-detours.js'],
     'world-junctions.js?v=19':['ride.html','assets/world-route-geometry.js','assets/ride-surface.js','assets/pienza-fan-support.mjs'],
     'world-circuits.js?v=68':['ride.html','assets/world-time-trials.js','assets/route-catalogue-worker.mjs'],
-    'world-time-trials.js?v=41':['ride.html','assets/route-catalogue-worker.mjs'],
+    'world-time-trials.js?v=42':['ride.html','assets/route-catalogue-worker.mjs'],
     'expedition-routes.mjs?v=14':['assets/world-map-graph.js','assets/world-circuits.js'],
     'world-connector-detours.js?v=15':['ride.html'],
-    'ride-surface.js?v=32':['ride.html','assets/world-cut-banks.js','assets/pienza-fan-support.mjs'],
+    'ride-surface.js?v=33':['ride.html','assets/world-cut-banks.js','assets/pienza-fan-support.mjs'],
     'pienza-fan-support.mjs?v=13':['ride.html'],
     'world-cut-banks.js?v=21':['ride.html'],
-    'route-catalogue-worker.mjs?v=17':['assets/route-catalogue-loader.mjs'],
-    'route-catalogue-loader.mjs?v=18':['ride.html'],
+    'route-catalogue-worker.mjs?v=18':['assets/route-catalogue-loader.mjs'],
+    'route-catalogue-loader.mjs?v=19':['ride.html'],
     'expedition-scene.mjs?v=10':['ride.html'],
     'reef-scene.mjs?v=4':['assets/expedition-scene.mjs'],
     'coral-bathymetry.mjs?v=4':['ride.html'],
     'world-detail-visibility.mjs?v=1':['ride.html'],
     'fjord-scene.mjs?v=7':['assets/expedition-scene.mjs'],
     'jungle-scene.mjs?v=5':['assets/expedition-scene.mjs'],
-    'world-route-runtime.js?v=42':['ride.html','assets/world-circuits.js','assets/ride-climb-records.js','assets/leck-snowridge-fork.mjs'],
+    'world-route-runtime.js?v=43':['ride.html','assets/world-circuits.js','assets/ride-climb-records.js','assets/leck-snowridge-fork.mjs'],
     'ride-climb-records.js?v=19':['ride.html'],
-    'route-library-data.mjs?v=22':['ride.html','assets/route-catalogue-worker.mjs','assets/route-library.mjs'],
-    'world-mountain-catalogue.mjs?v=3':['assets/world-time-trials.js'],
+    'route-library-data.mjs?v=23':['ride.html','assets/route-catalogue-worker.mjs','assets/route-library.mjs'],
+    'world-mountain-catalogue.mjs?v=4':['assets/world-time-trials.js'],
     'pine-trailhead-roundabout.mjs?v=2':['ride.html','assets/world-circuits.js','assets/route-catalogue-worker.mjs','assets/world-course-revisions.mjs'],
     'world-course-revisions.mjs?v=3':['assets/prepared-route-catalogue.mjs'],
     'hill-gate-ground.mjs?v=3':['ride.html'],

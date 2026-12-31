@@ -282,6 +282,20 @@ export function createRaceKit(T,atlas=null){
     flag.userData.update(0);return flag;
   }
 
+  function climbBoard({name,subtitle=''}){
+    return build('Climb '+name,(block,rod,put)=>{
+      for(const x of [-.51,.51]){
+        block('#585b59',[x,.055,0],[.30,.11,.46]);
+        rod([x,.11,0],[x,2.12,0],.035);
+      }
+      block('#243b33',[0,1.67,0],[1.48,1.00,.085]);
+      for(const face of [-1,1]){
+        const rot=[0,face<0?Math.PI:0,0];
+        put(plane,print({text:name,sub:subtitle,color:'#f5e9c9',ink:'#19392e',accent:'#3d7855'},'board',1.50),
+          [0,1.67,face*.046],[1.42,.94,1],rot);
+      }
+    });
+  }
   function distanceBoard({meters=500,label=null,color='#ffda26',ink='#121927',brand='vRide'}={}){
     if(!Number.isSafeInteger(meters)||meters<1)throw RangeError('Positive whole metres required');
     const text=label|| (meters%1000===0?meters/1000+' KM':meters+' M');
@@ -367,5 +381,5 @@ export function createRaceKit(T,atlas=null){
     for(const g of unique){g.dispose();shapes.delete(g);}
     group.removeFromParent();
   }
-  return {arch,row,crowd,crowdLite,inflatableCanopy,inflatable,feather,distanceBoard,grandstand,release,dispose};
+  return {arch,row,crowd,crowdLite,inflatableCanopy,inflatable,feather,distanceBoard,climbBoard,grandstand,release,dispose};
 }

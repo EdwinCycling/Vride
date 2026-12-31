@@ -10,6 +10,7 @@ import {createWindBayTrajectory} from './wind-junction-trajectory.mjs';
 import {BAY_HILL_RETURN_RANGE,isBayHillReturnCircuitId,isBayHillReturnTurn,createBayHillReturnTrajectory} from './bay-hill-return-trajectory.mjs?v=2';
 import {createHillGateTrajectory} from './hill-junction-trajectory.mjs';
 import { createPolylineSampler } from './world-scenery.js?v=5';
+import {flandersSurface} from './flanders-climbs.mjs';
 
 const DEFAULT_CADENCE_CONTROL = Object.freeze({
   defaultSide: 'left',
@@ -374,7 +375,8 @@ export function createWorldRouteRuntime({
     const [x, z] = native ? [native.x,native.z] : shared ? [shared.x, shared.z] : leg.samplePosition(local / leg.segment.lengthMeters);
     // Rider and pavement share a visual surface; grade and activity elevation
     // continue to follow the recorded profile, not the deduplicated visual mesh.
-    const surfaceKind = leg.segment.surfaceKind ?? leg.segment.kind;
+    const surfaceKind = (flandersSurface(leg.segment,canonicalProgress)?.stone??0)>=.5
+      ? 'cobbles' : leg.segment.surfaceKind ?? leg.segment.kind;
     return { x, y: native?.y ?? shared?.y ?? elevation, z, segmentId: leg.edgeId, segmentProgressMeters: local, elevationMeters: elevation,
       ...(native?{nativeGradePercent:leg.segment.nativeGradeAt(canonicalProgress)*(leg.reversed?-1:1)}:{}),
       ...(surfaceKind ? {surfaceKind} : {}) };

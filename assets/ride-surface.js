@@ -5,7 +5,8 @@ import { splitRoadRange } from './world-road-streaming.js?v=1';
 import { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_WHEELBASE, BICYCLE_TIRE_RADIUS } from './bicycle-dimensions.js?v=1';
 export { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_TIRE_RADIUS, bicycleProbeStations } from './bicycle-dimensions.js?v=1';
 import { pointOnStreetFan } from './world-junctions.js?v=19';
-import { isHistoricHerriotRoad } from './world-road-materials.js?v=6';
+import { isHistoricHerriotRoad } from './world-road-materials.js?v=7';
+import { flandersRoadWidth, flandersSurface, FLANDERS_CLIMBS, FLANDERS_EDGE } from './flanders-climbs.mjs';
 
 const clamp = (v, min=0, max=1) => Math.min(max, Math.max(min, v));
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -202,7 +203,8 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
     const pineSource=segment.pineTrailheadSource;
     if(pineSource)for(const [side,tangent] of Object.entries(pineSource.anchors)){const d=(side==='start'?ratio:1-ratio)*mapLength;if(d<4){const w=1-smooth(d/4),[tx,tz]=tangent;rx=lerp(rx,-tz,w);rz=lerp(rz,tx,w);const n=Math.hypot(rx,rz)||1;rx/=n;rz/=n;}}
     const y=(segment.surfaceElevation?.(ratio)??nativeAt(ratio)?.y??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters))+WORLD_ROAD_LIFT;
-    let aLane=width/2,bLane=-width/2;
+    const localWidth=flandersRoadWidth(segment,ratio*segment.lengthMeters,width);
+    let aLane=localWidth/2,bLane=-localWidth/2;
     if(physicalTrail){
             // The terrain-led route uses honest new metres, but the two untouched
       // physical trailhead arms still own their original edge-width anchors.
@@ -266,6 +268,13 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
   const windyApproach=segment.id==='windy-canyon';
   if(windyApproach)paintCuts.push(60/mapLength);
   const roundaboutSource=segment.hillRoundaboutSource;if(roundaboutSource)paintCuts.push(roundaboutSource.sourceFrom>0?6/mapLength:1-6/mapLength);const pineSource=segment.pineTrailheadSource;if(pineSource){if(pineSource.anchors.start)paintCuts.push(6/mapLength);if(pineSource.anchors.end)paintCuts.push(1-6/mapLength);}
+  if(segment.id===FLANDERS_EDGE||segment.sourceEdgeId===FLANDERS_EDGE){
+    const from=segment.id===FLANDERS_EDGE?0:segment.sourceFrom;
+    const to=segment.id===FLANDERS_EDGE?segment.lengthMeters:segment.sourceTo;
+    if(Number.isFinite(from)&&to>from)for(const c of FLANDERS_CLIMBS)for(const d of [c.cobblesFrom,c.summitMeters]){
+      const ratio=(d-from)/(to-from);if(ratio>0&&ratio<1)paintCuts.push(ratio);
+    }
+  }
   const chunks=[];
   if(!sand) for(const {from,to} of ranges) for(const chunk of splitRoadRange(xyAt,mapLength,from,to,850)){
     const runs=[];
@@ -276,7 +285,7 @@ export function createWorldRoadLayout(segment, heightAt, {junctionRanges=[],brid
                 const fineWindy=windyApproach&&middle*mapLength<60,roundabout=!!segment.hillRoundaboutPhysical||!!segment.pineRoundaboutPhysical||!!roundaboutSource&&(roundaboutSource.sourceFrom>0?middle:1-middle)*mapLength<6||!!pineSource&&(pineSource.anchors.start&&middle*mapLength<6||pineSource.anchors.end&&(1-middle)*mapLength<6);
         if(to-from>1e-8)runs.push({from,to,steps:Math.max(1,Math.ceil((to-from)*mapLength/(fineWindy||roundabout ? .25 : worldRoadStep(segment.kind)))),
           ...(roundabout?{headingBlendStart:1,headingBlendEnd:2}:fineWindy?{headingBlendStart:50/mapLength,headingBlendEnd:60/mapLength}:{}),
-          unpainted:periodUnpainted||paintJunctions.some(([a,b])=>middle>=a&&middle<=b)});
+          unpainted:periodUnpainted||(flandersSurface(segment,middle*segment.lengthMeters)?.stone??0)>.5||paintJunctions.some(([a,b])=>middle>=a&&middle<=b)});
       }
     }
     if(runs.length)chunks.push({...chunk,runs});
