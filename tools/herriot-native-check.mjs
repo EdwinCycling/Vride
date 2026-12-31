@@ -243,18 +243,22 @@ try{
    await until('!!window.vrideHerriotRareQA?.audit()');
    const anchor=await evaluate('window.vrideHerriotRareQA.audit().anchor');
    if(!Number.isFinite(anchor))throw Error('Missing rare surveyed anchor');
-   if(!await evaluate('window.__qaHerriotSeek('+(anchor-150)+')'))throw Error('Rare approach seek failed');
-   await until('window.vrideHerriotRareQA.audit().attempted&&!window.vrideHerriotRareQA.audit().pending');
+   if(!await evaluate('window.__qaHerriotSeek('+(anchor-300)+')'))throw Error('Rare approach seek failed');
    const before=await evaluate('window.vrideHerriotRareQA.audit()');
-   console.log('Rare plan',direction,JSON.stringify(before));
+   console.log('Rare approach',direction,JSON.stringify(before));
    // Only the normal simulated trainer advances from this point. No scripted
    // model, route geometry, collision or visibility override is used.
    await evaluate('window.__qaHerriotFrozen=false;true');
-   const samples=[],deadline=Date.now()+90000;
+   const samples=[],shots=new Set(),deadline=Date.now()+150000;
    while(Date.now()<deadline){
     const snapshot=await evaluate('({progress:window.__qaHerriotProgress(),audit:window.vrideHerriotRareQA.audit()})');
     samples.push(snapshot);
-    if(snapshot.progress>=anchor+135||snapshot.audit.playback?.lastSuppression)break;
+    if(process.env.HERRIOT_EVIDENCE&&snapshot.audit.playback?.mounted&&snapshot.audit.playback.visible&&snapshot.audit.state){
+     const phase=snapshot.audit.state.phase,kind=phase==='idle'?'perched':phase==='active'?'flight':null;
+     if(kind&&!shots.has(kind)){shots.add(kind);const shot=await evaluate('new Promise(resolve=>{window.__qaCaptureResolve=resolve;})');
+      if(shot?.startsWith('data:image/jpeg;base64,'))fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'-'+kind+'.jpg'),Buffer.from(shot.split(',')[1],'base64'));}
+    }
+    if(snapshot.progress>=anchor+15||snapshot.audit.playback?.lastSuppression)break;
     await sleep(350);
    }
    await evaluate('window.__qaHerriotFrozen=true;true');

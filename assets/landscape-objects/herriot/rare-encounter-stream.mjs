@@ -66,7 +66,7 @@ export function createHerriotEncounterPlayback(plan,{visibleAt}={}){
       }
       // Do not accept an exit at runtime unless the real camera lost it.
       // This remains HOLD if the rider's changing speed exposes the end.
-      if(e.kind==='pass'&&visibleAt?.(sampleHerriotEncounter(e,e.pathLength),{progress:local,riderPose})!==false){
+      if((e.kind==='pass'||e.kind==='bird')&&visibleAt?.(sampleHerriotEncounter(e,e.pathLength),{progress:local,riderPose,event:e})!==false){
         lastSuppression='visible-runtime-exit';cancel();return null;
       }
       completed.add(e.eventId);spent.add(e.eventId);active=null;
@@ -97,13 +97,17 @@ export function createHerriotEncounterPlayback(plan,{visibleAt}={}){
         }
         if(e.kind==='crossing'&&(speedMps>MAX_RIDER_SPEED||
            e.anchor-local<MAX_RIDER_SPEED*(e.duration+1))){spent.add(e.eventId);continue;}
+        if(e.kind==='bird'&&(speedMps<3||speedMps>MAX_RIDER_SPEED||typeof visibleAt!=='function'||
+           visibleAt(sampleHerriotEncounter(e,e.pathLength),{progress:local+e.duration*speedMps,predict:true,riderPose,event:e})!==false)){
+          lastSuppression='visible-bird-exit';spent.add(e.eventId);continue;
+        }
         if(e.kind!=='pass'&&(pathClear?.(e,first)!==true||
            (e.kind==='bird'&&viewClear?.(e,first)!==true))){spent.add(e.eventId);continue;}
         active={event:e,lap,elapsed:0,vehicleSpeed};
         return state(e,0,0,'active',e.kind==='bird'?'takeoff':e.kind==='pass'?'drive':'rest',0);
       }
       // Load a stationary actor before its encounter, using the same identity.
-      if(e.kind!=='pass'&&e.trigger-local<=110&&e.trigger-local>0&&
+      if(e.kind!=='pass'&&e.trigger-local<=(e.kind==='bird'?240:110)&&e.trigger-local>0&&
         (e.kind!=='bird'||viewClear?.(e,sampleHerriotEncounter(e,0))===true))
         return state(e,0,0,'idle',e.kind==='bird'?'perch':'rest',0);
     }
@@ -133,12 +137,21 @@ export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt}={}){
     if(!state){detach();return null;}
     latest=state;
     if(current!==state.event.eventId){
+      // Do not introduce a bird in the visible frame or halfway through its
+      // takeoff. While idle it may wait until the actual perch is out of view.
+      if(state.event.kind==='bird'&&(state.phase!=='idle'||visibleAt?.(state.pose,{event:state.event,progress:input.progress,riderPose:input.riderPose})!==false)){
+        if(state.phase!=='idle')playback.suppress(state.event.eventId);
+        return null;
+      }
       detach();current=state.event.eventId;latest=state;
       const token=generation,e=state.event;
       pending=Promise.resolve().then(()=>kit.make(e.spec.id,{seed:e.seed,variant:e.seed%4,lod:'near',
         articulated:e.kind==='bird'})).then(root=>{
         if(token!==generation||current!==e.eventId)return;
         if(e.kind==='pass'&&latest?.elapsed>.3){playback.suppress(e.eventId);detach();return;}
+        if(e.kind==='bird'&&(latest?.phase!=='idle'||visibleAt?.(latest.pose,{event:e,progress:input.progress,riderPose:input.riderPose})!==false)){
+          playback.suppress(e.eventId);detach();return;
+        }
         model=root;model.userData.objectId=e.eventId;model.userData.sourceId=e.sourceId;
         model.userData.animationSeed=e.seed;scene.add(model);apply(latest);
       }).catch(()=>{if(token===generation){playback.suppress(e.eventId);detach();}});
@@ -146,5 +159,6 @@ export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt}={}){
     apply(state);return state;
   }
   return {update,reset(){playback.reset();detach();},dispose(){playback.reset();detach();},
-    ready:()=>pending??Promise.resolve(),status:playback.status};
+    ready:()=>pending??Promise.resolve(),status:()=>({...playback.status(),mounted:!!model,
+      visible:!!model&&!!latest?.pose&&visibleAt?.(latest.pose,{event:latest.event})===true})};
 }
