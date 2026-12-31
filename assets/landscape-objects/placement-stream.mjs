@@ -8,6 +8,9 @@ import {createStaticPlacementBatches} from './placement-batches.mjs';
 // Keep props in place, use the same actor seed and count at both distances, and
 // avoid LOD churn at the boundary while the rider/camera moves.
 const actorKinds=new Set(['barrier','grandstand','wildlife']);
+// Passive grazing is scenery in every ride mode. The flock also contains a
+// collie, whose existing rig handles its own posture in the same update.
+export const herriotPassivePose=id=>typeof id==='string'&&/\.(flock|sheep|swaledale|lamb)$/.test(id)?'graze':'rest';
 export function placementActorDetail(kind,detail,distance,previous=false){
   return actorKinds.has(kind)&&detail>=55&&distance<=(previous?75:55);
 }
@@ -40,7 +43,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     try {
       if(p.kind==='herriot'){
         const kit=await getHerriot(),model=await kit.make(p.assetId,{seed:p.seed??p.animationSeed,variant:p.variant,season:p.season,lod:detail>=55?'near':'far'});
-        add(model);root.userData.update=t=>model.userData.update(t,0,p.assetId.endsWith('.flock')||p.assetId.endsWith('sheep')?'graze':'rest');
+        add(model);root.userData.update=t=>model.userData.update(t,0,herriotPassivePose(p.assetId));
       }else if(p.kind==='herriot-wall'){
         const kit=await getHerriot(),points=p.points.map(([x,y,z])=>[x-p.x,y-p.y,z-p.z]);
         add(kit.wall(points,{seed:p.animationSeed,high:p.high===true,lod:detail>=55?'near':'far'}));
