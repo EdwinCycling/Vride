@@ -144,6 +144,22 @@ function shapeSwaledaleContour(curve,stations,sourceProfile,end){
  const fit=fitContourGrade(suffix,ss,.093,{startHeight:profile[k][1]});
  return {points:[...curve.slice(0,seam+1),...suffix.slice(1)],lengthMeters:station+ss.at(-1),profile:[...profile.slice(0,k+1),...fit.slice(1).map(([m,y])=>[station+m,y])],mapControls:controls,mapPrefixCount:4};
 }
+// Preserve the Hawes farm, barn and beck crossing on the existing axis and
+// fit a longer relief-following approach to Askrigg after the crossing.
+const WENSLEY_CONTOUR_CONTROLS=[[-14059,-15451],[-14075,-15289],[-14074,-15101],[-14064,-14989],[-13999,-14870],[-13906,-14865],[-13896,-14941],[-13943,-15044],[-13843,-15177],[-13700,-15165],[-13647,-15088],[-13796,-14980]];
+function shapeWensleydaleContour(curve,stations,sourceProfile,end){
+ const profile=sourceProfile.map(p=>[...p]);
+ // Keep both fixed owner approaches; adjust two intermediate knots to
+ // interrupt the old sustained descent without changing either owner.
+ if(Math.abs(profile[7][0]-288.5)>.1||Math.abs(profile[8][0]-330.4)>.1)throw Error('Wensleydale owner approach knots changed');
+ profile[7][1]+=1.4;profile[8][1]+=.9;
+ const k=profile.findIndex(p=>p[0]>=493),station=profile[k][0],seam=stations.findIndex(m=>Math.abs(m-station)<1e-8);
+ if(seam<0||Math.abs(station-493.8)>.2)throw Error('Wensleydale source seam changed');
+ const controls=[curve[seam],...WENSLEY_CONTOUR_CONTROLS.map(([x,z])=>[x+HERRIOT_OFFSET_X,z]),end],suffix=smoothRoutePolyline(controls,{maxPointSpacingMeters:3}),ss=[0];
+ for(let i=1;i<suffix.length;i++)ss.push(ss.at(-1)+Math.hypot(suffix[i][0]-suffix[i-1][0],suffix[i][1]-suffix[i-1][1]));
+ const fit=fitContourGrade(suffix,ss,.093,{startHeight:profile[k][1]});
+ return {points:[...curve.slice(0,seam+1),...suffix.slice(1)],lengthMeters:station+ss.at(-1),profile:[...profile.slice(0,k+1),...fit.slice(1).map(([m,y])=>[station+m,y])],mapControls:controls,mapPrefixCount:3};
+}
 function makeEdge(id,name,from,to,via,{access=false}={}){
  const a=from.worldPosition,b=to.worldPosition,controls=[a,...via,b];
  const curve=smoothRoutePolyline(controls,{maxPointSpacingMeters:3});
@@ -160,7 +176,7 @@ function makeEdge(id,name,from,to,via,{access=false}={}){
  }
  const design=roadDesign[id];
  const elevationProfile=id==='buttertubs-north'?fitContourGrade(curve,stations,.098):id==='fleet-moss-road'?fitContourGrade(curve,stations,.093):fitGrade(profile,id==='park-rash-road'?.09:.15);
- const junction=id==='moor-return'?shapeMoorEasternReturn(curve,stations,elevationProfile,b):id==='swaledale'?shapeSwaledaleContour(curve,stations,elevationProfile,b):shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
+ const junction=id==='moor-return'?shapeMoorEasternReturn(curve,stations,elevationProfile,b):id==='swaledale'?shapeSwaledaleContour(curve,stations,elevationProfile,b):id==='wensleydale'?shapeWensleydaleContour(curve,stations,elevationProfile,b):shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
  return {id:'herriot-'+id,name,kind:'gpx-route',from:from.id,to:to.id,lengthMeters:junction?.lengthMeters??lengthMeters,
   ...(design?{roadWidthMeters:design[0],roadFinish:design[1],
    surfaceKind:design[1]==='limestone-gravel'?'limestone-gravel':'asphalt'}:{}),
