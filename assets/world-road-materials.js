@@ -171,6 +171,25 @@ float regionalCloud(vec2 xy){
  return mix(mix(regionalHash(cell),regionalHash(cell+vec2(1.,0.)),f.x),
   mix(regionalHash(cell+vec2(0.,1.)),regionalHash(cell+vec2(1.,1.)),f.x),f.y);
 }
+// World-metre grain with derivative filtering. No road-centre texture axis,
+// no periodic tile repeat, and no high-frequency pattern when distant.
+float historicFilteredCloud(vec2 world,float frequency){
+ vec2 uv=world*frequency;
+ float footprint=max(length(dFdx(uv)),length(dFdy(uv)));
+ return mix(regionalCloud(uv),.5,smoothstep(.35,1.05,footprint));
+}
+vec3 historicHerriotMacadam(vec2 world,float detail){
+ float broad=historicFilteredCloud(world,.065);
+ float worn=historicFilteredCloud(world+vec2(23.8,-7.3),.47);
+ float packed=historicFilteredCloud(world,2.4);
+ float gravel=historicFilteredCloud(world+vec2(17.2,36.1),18.);
+ // Warm ash-grey tar-bound aggregate, with subtle limestone dust and repairs.
+ // Values are linear reflectance, not modern line markings.
+ float weathering=.84+.30*broad+.13*(worn-.5)+.09*(packed-.5);
+ float fines=(gravel-.5)*mix(.08,.27,detail);
+ float repairs=smoothstep(.68,.84,broad*.62+worn*.38)*.09;
+ return vec3(.225,.216,.199)*(weathering+fines-repairs);
+}
 vec3 dressedNormal(vec3 surf,vec3 base,float heightField){
  vec3 dx=dFdx(surf),dy=dFdy(surf);
  vec3 a=cross(dy,base), b=cross(base,dx);
@@ -214,12 +233,9 @@ if (finish>.5 && dressing>.0001) {
   float broad=regionalCloud(vRoadWorld*.046);
   float repairs=smoothstep(.57,.72,regionalCloud(vRoadWorld*.19)+.13*(broad-.5));
   vec3 patina=diffuseColor.rgb*(.91+.16*broad-.10*repairs);
-  // Authored period Dales asphalt: muted, slightly warm ash-grey, not a
-  // claim of its exact historic colour. Keep grain, wear and repairs.
-  if(finish>3.5){
-   float ash=dot(patina,vec3(.2126,.7152,.0722));
-   patina=mix(patina,ash*vec3(1.025,1.,.965),.88);
-  }
+  // Historical Dales only: replace the old dark, periodic cracked atlas
+  // instead of desaturating it. Preserve the existing endpoint blend.
+  if(finish>3.5)patina=historicHerriotMacadam(vRoadWorld,localRoadDetail)*diffuse;
   diffuseColor.rgb=mix(diffuseColor.rgb,patina,dressing);
  }
 }
@@ -237,6 +253,12 @@ if(finish>.5 && finish<2.5 && dressing>.0001){
  // Ordinary surfaces keep their existing asphalt normals. The bump field is
  // filtered by the texture mip chain, so distant setts won't shimmer.
  normal=dressedNormal(-vViewPosition,base,roadHeight*surfaceCoverage);
+}else if(finish>3.5&&dressing>.0001){
+ // The inherited asphalt scan's repeating crack normal must fade away along
+ // with its colour. Reintroduce only sub-centimetre filtered aggregate relief.
+ vec3 base=normalize(mix(normal,unpaintedRoadNormal,dressing));
+ float historicHeight=(historicFilteredCloud(vRoadWorld,18.)-.5)*.003*localRoadDetail;
+ normal=dressedNormal(-vViewPosition,base,historicHeight*dressing);
 }
 `;
 export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,detail=30,junctionCenter=[1e8,1e8]}={}){
@@ -264,6 +286,6 @@ export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,det
     roughnessFactor=mix(roughnessFactor, finish<1.5?.96:finish<2.5?.81:.91,surfaceCoverage);
    `);
  };
- material.customProgramCacheKey=()=>oldKey+'|regional-pavement-v5|'+finish;
+ material.customProgramCacheKey=()=>oldKey+'|regional-pavement-v6|'+finish;
  return {setDetail(value){localRoadDetail.value=Math.max(0,Math.min(1,value/100));}};
 }

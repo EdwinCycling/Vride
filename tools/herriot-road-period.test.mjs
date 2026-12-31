@@ -39,7 +39,7 @@ test('historical ash-grey marker is visual only, preserves gravel, endpoint fade
  }
 });
 
-test('shader uses grey patina only for historic attribute, with ordinary weathered treatment unchanged and no texture allocation',()=>{
+test('shader replaces legacy cracked albedo and normal only for historic attribute, with ordinary weathered treatment unchanged and no texture allocation',()=>{
  const material={onBeforeCompile(){},customProgramCacheKey(){return 'test';}};
  const THREE={Vector2:class{}};
  installWorldRoadDressing(THREE,material,{finish:3});
@@ -47,6 +47,22 @@ test('shader uses grey patina only for historic attribute, with ordinary weather
  material.onBeforeCompile(shader);
  assert.equal(shader.uniforms.roadFinishAlbedo.value,null);
  assert.match(shader.fragmentShader,/vec3 patina=diffuseColor\.rgb\*\(\.91\+\.16\*broad-\.10\*repairs\);/);
- assert.match(shader.fragmentShader,/if\(finish>3\.5\)\s*\{[^}]*dot\(patina,vec3\(/s);
+  assert.match(shader.fragmentShader,/if\(finish>3\.5\)patina=historicHerriotMacadam\(vRoadWorld,localRoadDetail\)\*diffuse/);
+ assert.match(shader.fragmentShader,/vec3 historicHerriotMacadam\(vec2 world,float detail\).*?return vec3\(\.225,\.216,\.199\)/s);
+ assert.match(shader.fragmentShader,/historicFilteredCloud\(vec2 world,float frequency\).*?dFdx\(uv\).*?dFdy\(uv\).*?smoothstep\(\.35,1\.05,footprint\)/s);
+ assert.match(shader.fragmentShader,/else if\(finish>3\.5&&dressing>\.0001\).*?mix\(normal,unpaintedRoadNormal,dressing\).*?historicFilteredCloud\(vRoadWorld,18\.\).*?dressedNormal/s);
+ assert.doesNotMatch(shader.fragmentShader,/dot\(patina,vec3/);
+ assert.match(material.customProgramCacheKey(),/regional-pavement-v6\|3/);
  assert.match(shader.fragmentShader,/diffuseColor\.rgb=mix\(diffuseColor\.rgb,patina,dressing\)/);
+});
+
+import {installWorldAsphaltMoisture} from '../assets/world-asphalt-moisture.mjs';
+import {installSnowCover} from '../assets/snow-cover.mjs';
+test('historic replacement keeps the shared weather material hooks, rain/roughness and snow applied after pavement colour',()=>{
+ const m={roughnessMap:{},onBeforeCompile(){},customProgramCacheKey(){return 'test';}};
+ installWorldRoadDressing({Vector2:class{}},m,{finish:3,detail:85});
+ const moisture={value:0},rain={value:0},snow={value:0};installWorldAsphaltMoisture(m,moisture,rain);installSnowCover(m,snow,'atlas');
+ const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <metalnessmap_fragment>\n#include <normal_fragment_maps>'};m.onBeforeCompile(shader);
+ assert.equal(shader.uniforms.uWorldAsphaltMoisture,moisture);assert.equal(shader.uniforms.uWorldAsphaltRain,rain);assert.equal(shader.uniforms.uWinterDepth,snow);assert.equal(shader.uniforms.localRoadDetail.value,.85);
+ assert.ok(shader.fragmentShader.indexOf('patina=historicHerriotMacadam')<shader.fragmentShader.indexOf('if(uWinterDepth>.001)'));assert.match(shader.fragmentShader,/weatherSurface/);assert.match(shader.fragmentShader,/roughnessFactor=mix\(roughnessFactor, finish/);
 });
