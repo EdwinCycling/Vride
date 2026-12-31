@@ -59,3 +59,13 @@ export function planCoastKijkduinLocalTrees({source:s,nearest,ground,clearance,e
  }
  return {trees:chosen,stats:{count:chosen.length,rejected,sourceAnchors:trees.length,relativeHeightObserved:true,representativeCrownWidth:true}};
 }
+
+// Exactly the nine physically and visually reviewed source-anchor candidates.
+// Remaining 17 research anchors never enter production scenery placement.
+export const COAST_KIJKDUIN_APPROVED_TREE_IDS=Object.freeze([
+ 'G0518.5e0cd1eee14a47dd94b1362add76ca45','G0518.fcb8ea54dc33b4fae0402a0a313c2f1b','G0518.fcb8ea54dc34b4fae0402a0a313c2f1b','G0518.fcb8ea54df7ab4fae0402a0a313c2f1b','G0518.fcb8ea54df7bb4fae0402a0a313c2f1b','G0518.fcb8ea54df7db4fae0402a0a313c2f1b','G0518.fcb8ea54df7fb4fae0402a0a313c2f1b','G0518.fcb8ea54df82b4fae0402a0a313c2f1b','G0518.fcb8ea54df83b4fae0402a0a313c2f1b'
+]);
+export function planCoastKijkduinApprovedTrees(args){
+ const result=planCoastKijkduinLocalTrees(args),ids=new Set(COAST_KIJKDUIN_APPROVED_TREE_IDS),trees=result.trees.filter(t=>ids.has(t.id));
+ return {trees,stats:{...result.stats,count:trees.length,approvedSourceCount:ids.size,unapprovedHeld:result.trees.length-trees.length}};
+}

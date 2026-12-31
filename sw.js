@@ -1,6 +1,6 @@
 const CACHE = 'icsa-shell-v565';
 const SHELL = [
-  '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
+  '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
   '/assets/flanders-climbs.mjs', '/assets/landscape-objects/flanders-signs.mjs',
   '/assets/landscape-objects/placement-runtime.mjs?v=11', '/assets/landscape-objects/placement-coordinator.mjs?v=8', '/assets/landscape-objects/scene-placement-probe.mjs?v=2', '/assets/landscape-objects/placement-stream.mjs?v=5', '/assets/landscape-objects/race-placement-planner.mjs?v=3', '/assets/landscape-objects/placement-era.mjs?v=1', '/assets/landscape-objects/herriot/manifest.json',
@@ -221,7 +221,7 @@ const SHELL = [
   '/assets/simulated-sella-valley-fit.mjs?v=3',
   '/assets/simulated-sella-conifer.mjs?v=1',
   '/assets/simulated-scenery.mjs?v=2',
-  '/assets/simulated-scenery.mjs?v=7', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs?v=2', '/assets/simulated-coast-habitat-source.mjs', '/assets/simulated-coast-furniture.mjs?v=2', '/assets/simulated-coast-furniture-source.mjs', '/assets/simulated-coast-extra-furniture-source.mjs', '/assets/simulated-coast-promenade.mjs', '/assets/simulated-coast-promenade-source.mjs', '/assets/simulated-coast-dune-relief.mjs?v=2', '/assets/simulated-coast-near-dune.mjs?v=1', '/assets/simulated-coast-near-dune.mjs?v=2', '/assets/simulated-coast-dune-road-datum-source.mjs?v=1',
+  '/assets/simulated-scenery.mjs?v=7', '/assets/simulated-scenery.mjs?v=8', '/assets/simulated-generic-habitat.mjs?v=1', '/assets/simulated-coast-habitat.mjs?v=2', '/assets/simulated-coast-habitat-source.mjs', '/assets/simulated-coast-furniture.mjs?v=2', '/assets/simulated-coast-furniture-source.mjs', '/assets/simulated-coast-extra-furniture-source.mjs', '/assets/simulated-coast-promenade.mjs', '/assets/simulated-coast-promenade-source.mjs', '/assets/simulated-coast-dune-relief.mjs?v=2', '/assets/simulated-coast-near-dune.mjs?v=1', '/assets/simulated-coast-near-dune.mjs?v=2', '/assets/simulated-coast-dune-road-datum-source.mjs?v=1',
 
     '/assets/simulated-france-benchmark-canopy-source.mjs?v=1',
   '/assets/simulated-galibier-forest-source.mjs?v=1',
@@ -626,7 +626,7 @@ const SHELL = [
   '/assets/near-tree-lod.mjs',
   '/assets/near-tree-lod.mjs?v=9',
   '/assets/near-tree-lod.mjs?v=11',
-  '/assets/near-tree-lod.mjs?v=13', '/assets/near-tree-lod.mjs?v=12', '/assets/herriot-tree-impostor-runtime.mjs', '/assets/herriot-tree-impostors.json', '/assets/herriot-tree-impostors.webp',
+  '/assets/near-tree-lod.mjs?v=13', '/assets/near-tree-lod.mjs?v=14', '/assets/near-tree-lod.mjs?v=12', '/assets/herriot-tree-impostor-runtime.mjs', '/assets/herriot-tree-impostors.json', '/assets/herriot-tree-impostors.webp',
   '/assets/world-landscape-art.js?v=5',
   '/assets/world-landscape-art.js?v=6',
   '/assets/near-tree-pine-spray.png',
