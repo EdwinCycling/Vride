@@ -100,10 +100,25 @@ export function landscape(b,id,i){
    }
    sh.lineTo(L/2,-H);sh.lineTo(L/2,0);sh.closePath();
    const g=new T.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:far?6:20});
-   put(g,ash,[0,0,-d/2],[1,1,1],rot(),'stone');g.dispose();
+   put(g,0xffffff,[0,0,-d/2],[1,1,1],rot(),'bridge-masonry');g.dispose();
    for(const s of [-1,1]){
-     box(ash,0,.412,s*(d/2-.21),L,.824,.42,'stone');
-     box(0xa6a090,0,.886,s*(d/2-.21),L,.136,.48,'setts');
+     const centre=s*(d/2-.21);
+     box(0xffffff,0,.412,centre,L,.824,.42,'bridge-masonry');
+     // Slab coping, subtly chipped joints and bevels, entirely WITHIN the
+     // existing .136 m by .48 m coping envelope and original road clearance.
+     const section=[[-.24,.818],[-.24,.896],[-.182,.94],[0,.954],[.182,.94],[.24,.896],[.24,.818]];
+     const slabs=far?Math.ceil(L/1.65):Math.ceil(L/.67);
+     let a=-L/2;
+     for(let j=0;j<slabs;j++){
+       const z=j===slabs-1?L/2:-L/2+L*(j+1)/slabs+(r()-.5)*(far?.25:.23);
+       const b0=a+(j===0?0:.0035),b1=z-(j===slabs-1?0:.0035),verts=[];
+       for(const x of [b0,b1])for(const [v,y] of section)verts.push(x,y,centre+v);
+       const idx=[],m=section.length;
+       for(let k=0;k<m;k++){const next=(k+1)%m;idx.push(k,next,next+m,k,next+m,k+m);}
+       for(let k=1;k<m-1;k++)idx.push(0,k+1,k,m,m+k,m+k+1);
+       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();
+       put(g,palette[Math.floor(r()*palette.length)],[0,0,0],[1,1,1],rot(),'grit');g.dispose();a=z;
+     }
    }
  }else if(id==='setts'||id==='drive'){
    box(id==='drive'?0xaa9980:0xa29883,0,-.061,0,id==='drive'?4:6,.122,6,'setts');
