@@ -22,7 +22,7 @@ test('eight new genuine short routes form four different closed loops in both di
   assert.equal(WORLD_CIRCUITS.filter(r=>r.id===c.id).length,1);assert.equal(c.start,'herriot-darrowby');assert.deepEqual(c.countryCodes,['GB']);
   const ids=c.edges.map(e=>e.replace(/^-/,'')).sort();assert.equal(new Set(ids).size,c.edges.length,`${c.id} repeats a road`);
   const route=compileWorldCircuit(graph,c),reverse=HERRIOT_SHORT_CIRCUITS.find(q=>q.id===c.id+'-reverse');
-  assert.ok(route.closed&&route.distanceMeters>=10000&&route.distanceMeters<=(c.id.includes('tan-buttertubs')?17200:16500),c.id);
+  assert.ok(route.closed&&route.distanceMeters>=10000&&route.distanceMeters<=(c.id.includes('tan-buttertubs')?16600:16500),c.id);
   assert.match(route.courseRevision,/^herriot-dales-r2-[0-9a-f]{16}$/);assert.equal(route.recordKey,c.id+'@'+route.courseRevision);assert.ok(!keys.has(route.recordKey));keys.add(route.recordKey);
   assert.equal(compileWorldCircuit(WORLD_MAP_GRAPH,c).recordKey,route.recordKey);
   if(reverse){const key=ids.join('|');assert.ok(!fingerprints.has(key));fingerprints.add(key);assert.deepEqual(reverse.edges,reversed(c.edges));assert.ok(Math.abs(compileWorldCircuit(graph,reverse).distanceMeters-route.distanceMeters)<.001);}
@@ -35,7 +35,7 @@ test('eight new genuine short routes form four different closed loops in both di
 
 test('one Herriot collection includes short routes and keeps personalized duration filters',()=>{
  assert.equal(short.length,8);assert.equal(rows.length,22);assert.ok(short.every(r=>isRideSelectionOption(r)&&r.map.length>1&&r.profile.length>1&&r.distanceMeters>0));
- for(const r of short){const defaultEta=estimateRideEta(r).estimatedSeconds;assert.ok(Math.abs(r.estimatedSeconds-defaultEta)<.001);assert.ok(r.estimatedSeconds>=44*60&&r.estimatedSeconds<=(r.id.includes('tan-buttertubs')?70.2:70)*60,r.id);assert.ok(estimateRideEta({...r,targetPowerW:200,riderMassKg:75}).estimatedSeconds<r.estimatedSeconds);}
+ for(const r of short){const defaultEta=estimateRideEta(r).estimatedSeconds;assert.ok(Math.abs(r.estimatedSeconds-defaultEta)<.001);assert.ok(r.estimatedSeconds>=44*60&&r.estimatedSeconds<=70*60,r.id);assert.ok(estimateRideEta({...r,targetPowerW:200,riderMassKg:75}).estimatedSeconds<r.estimatedSeconds);}
  assert.equal(filterLibraryRoutes(rows,{collection:'herriot-country',country:'GB'}).length,22);
  assert.deepEqual(filterLibraryRoutes(rows,{collection:'herriot-country',country:'GB'}),rows);
  assert.deepEqual(filterLibraryRoutes(rows,{collection:'herriot-short',country:'GB'}),rows);

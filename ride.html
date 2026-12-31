@@ -2328,6 +2328,7 @@ import {legacyHerriotPlantBlocked,legacyHerriotTreeSlots,legacyGeometryRadius} f
 import { shouldMountHerriotTerrain,herriotScenerySegments,allowModernTourMark } from './assets/herriot-terrain-demand.mjs';
 import { shapeHerriotRegion, herriotRoadSupportSamples, shapeHerriotRoadHeight } from './assets/james-herriot-terrain.mjs';
 import { herriotCrossingFrames, herriotWaterProtection, buildHerriotWaterTerrain, mountHerriotCrossings } from './assets/james-herriot-water.mjs';
+import {buildHerriotSummitBankTerrain,withHerriotSummitBankTerrain} from './assets/james-herriot-summit-bank.mjs';
 import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs?v=5';
 import {createFlandersLocalLight} from './assets/flanders-north-local-light.mjs?v=1';
 import {blendDetachedBayPienzaRelief} from './assets/bay-pienza-landscape.mjs?v=2';
@@ -5036,6 +5037,8 @@ if(herriotFrames.length&&activeHerriotPads.some(p=>p.segment==='herriot-upper-da
 if(herriotFrames.length){
   herriotWaterTerrain=buildHerriotWaterTerrain({THREE,frames:herriotFrames,pads:activeHerriotPads,coarseGeometry:tGeo,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},
     roadHeightAt:(x,z,h)=>shapeHerriotRoadHeight(x,z,h,worldRoadIndex.nearest,worldRouteSamples),localRefinements:[herriotPrivateMouth,herriotWensleyMouth].filter(Boolean)});
+  const summitBank=buildHerriotSummitBankTerrain({THREE,samples:worldRouteSamples,coarseGeometry:tGeo,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},protectedHole:herriotWaterTerrain.hole});
+  herriotWaterTerrain=withHerriotSummitBankTerrain(herriotWaterTerrain,summitBank);
   if(testTrainerEnabled)document.documentElement.dataset.herriotWater=JSON.stringify(herriotWaterTerrain.audit);
 }
 const simulatedTerrainCut=SIM_ROUTE?await import('./assets/simulated-terrain-cut.mjs?v=2'):null;

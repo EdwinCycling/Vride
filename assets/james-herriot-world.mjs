@@ -80,8 +80,8 @@ function fitGrade(profile,limit){
 // A symmetric vertical fit avoids putting the entire cut/fill error on one
 // side of a steep crest. The feasible envelope holds both junction elevations
 // exactly while minimizing the maximum departure from the actual source relief.
-function fitContourGrade(curve,stations,limit,{startHeight,endHeight}={}){
- const L=stations.at(-1),N=Math.ceil(L/30),p=[];let j=1;
+function fitContourGrade(curve,stations,limit,{startHeight,endHeight,sampleSpacing=30,smoothingPasses=2}={}){
+ const L=stations.at(-1),N=Math.ceil(L/sampleSpacing),p=[];let j=1;
  for(let i=0;i<=N;i++){
   const m=L*i/N;while(j<stations.length-1&&stations[j]<m)j++;
   const t=(m-stations[j-1])/(stations[j]-stations[j-1]),a=curve[j-1],b=curve[j];
@@ -105,7 +105,7 @@ function fitContourGrade(curve,stations,limit,{startHeight,endHeight}={}){
   return [m,(lo+hi)/2];
  });
  // The uniformly spaced knots make this low-pass filter grade preserving.
- for(let pass=0;pass<2;pass++){
+ for(let pass=0;pass<smoothingPasses;pass++){
   const y=fit.map(p=>p[1]);for(let i=1;i<fit.length-1;i++)fit[i][1]=(y[i-1]+2*y[i]+y[i+1])/4;
  }
  return fit;
@@ -175,7 +175,7 @@ function shapeAskriggContour(original){
 }
 // The descent is longer, following actual authored relief. Preserve the summit
 // approach and all lower Buttertubs community geometry/road heights unchanged.
-const BUTTERTUBS_SOUTH_CONTOUR=[[-14925,-14775],[-14916,-14840],[-14955,-14857],[-15059,-14728],[-15088,-14735],[-15076,-14847],[-14866,-15035],[-14917,-15106],[-15259,-14970],[-15311,-15125],[-15222,-15212],[-15174,-15223],[-14924,-15177],[-14895,-15226]];
+const BUTTERTUBS_SOUTH_CONTOUR=[[-14924,-14780],[-14904,-14786],[-14866,-14767],[-14850,-14770],[-14840,-14789],[-14874,-14843],[-14910,-14846],[-14943,-14852],[-14977,-14856],[-15018,-14826],[-15057,-14801],[-15080,-14812],[-15082,-14831],[-15000,-14891],[-14976,-14907],[-14918,-14904],[-14902,-14915],[-14899,-14939],[-14912,-14961],[-14964,-14966],[-15000,-14968],[-15056,-14911],[-15092,-14907],[-15109,-14930],[-15089,-14972],[-15069,-14984],[-15037,-15046],[-15007,-15053],[-14883,-15081],[-14879,-15117],[-14889,-15160],[-14902,-15200],[-14896,-15225]];
 function shapeButtertubsSouthContour(curve,stations,profile){
  const a=1,b=15,start=profile[a][0],finish=profile[b][0],first=stations.findIndex(m=>Math.abs(m-start)<1e-8),last=stations.findIndex(m=>Math.abs(m-finish)<1e-8);
  if(first<0||last<0||Math.abs(start-42.59598118895926)>1e-6||Math.abs(finish-624.2283227795668)>1e-6)throw Error('South Buttertubs protected seams changed');
@@ -184,7 +184,12 @@ function shapeButtertubsSouthContour(curve,stations,profile){
  // Keep the preceding height knot at its exact old distance to the lower seam,
  // preserving the old Hermite derivative and complete lower village road profile.
  const L=ss.at(-1),hold=L-(finish-profile[b-1][0]),j=ss.findIndex(m=>m>=hold),t=(hold-ss[j-1])/(ss[j]-ss[j-1]),q=[0,1].map(i=>middle[j-1][i]+t*(middle[j][i]-middle[j-1][i]));
- const fit=fitContourGrade([...middle.slice(0,j),q],[...ss.slice(0,j),hold],.093,{startHeight:profile[a][1],endHeight:profile[b-1][1]}),shift=start+L-finish;
+ const fit=fitContourGrade([...middle.slice(0,j),q],[...ss.slice(0,j),hold],.093,{startHeight:profile[a][1],endHeight:profile[b-1][1],sampleSpacing:5,smoothingPasses:3}),shift=start+L-finish;
+ // Ease the new approach into the original tiny crest before the held lower
+ // valley profile. Preserve its exact station/height, without a sudden slope
+ // reversal between two close new knots and the old forty-metre knot.
+ const ease=22,fade=80,crest=fit.at(-1),at=crest[0]-ease,n=fit.findIndex(p=>p[0]>=at),ratio=(at-fit[n-1][0])/(fit[n][0]-fit[n-1][0]),old=fit[n-1][1]+ratio*(fit[n][1]-fit[n-1][1]),delta=crest[1]-.093*ease/2-old;
+ for(const p of fit){const d=crest[0]-p[0];if(d<=ease)p[1]=crest[1]-.093*d*d/(2*ease);else if(d<fade){const u=(fade-d)/(fade-ease);p[1]+=delta*u*u*(3-2*u);}}
  return {points:[...curve.slice(0,first+1),...middle.slice(1),...curve.slice(last+1)],lengthMeters:stations.at(-1)+shift,profile:[...profile.slice(0,a+1),...fit.slice(1).map(([m,y])=>[start+m,y]),...profile.slice(b).map(([m,y])=>[m+shift,y])],mapControls:[curve[0],...controls,curve.at(-1)],mapPrefixCount:0};
 }
 function makeEdge(id,name,from,to,via,{access=false}={}){

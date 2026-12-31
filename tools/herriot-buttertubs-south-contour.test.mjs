@@ -35,12 +35,12 @@ test('Buttertubs South preserves exact summit prefix, lower village axis, owner 
 });
 
 test('South uses real longer contour with only short local grades above ten, no crossings',()=>{
- assert.ok(source.lengthMeters>2560&&source.lengthMeters<2570);assert.equal(source.from,'herriot-buttertubs');assert.equal(source.to,'herriot-hawes');
- const f=measureHerriotGrades(source,1),r=measureHerriotGrades(source,-1);assert.ok(f.peakPercent<=10.3&&f.thresholds[10].longestMeters<=7);assert.ok(r.peakPercent<=12.11&&r.thresholds[10].longestMeters<=17&&r.thresholds[12].longestMeters<=4);
+ assert.ok(source.lengthMeters>2090&&source.lengthMeters<2097);assert.equal(source.from,'herriot-buttertubs');assert.equal(source.to,'herriot-hawes');
+ const f=measureHerriotGrades(source,1),r=measureHerriotGrades(source,-1);assert.ok(f.peakPercent<=9.1&&f.thresholds[10].longestMeters===0);assert.ok(r.peakPercent<=9.8&&r.thresholds[10].longestMeters===0);
  const points=edge.mapPoints,stations=[0];let m=0,minPad=Infinity,minRadius=Infinity,otherClear=Infinity;
- for(let i=1;i<points.length;i++){const a=points[i-1],p=points[i];m+=Math.hypot(p[0]-a[0],p[1]-a[1]);stations.push(m);assert.ok(Math.abs(heightAt(edge.elevationProfile,m)-herriotRelief(...p))<10.6,`Cut/fill at ${m}`);if(m>42.59598118895926&&m<624.2283227795668+shift){for(const pad of HERRIOT_PADS)minPad=Math.min(minPad,Math.hypot(p[0]-pad.x,p[1]-pad.z));if(m>85)for(const other of roads.filter(e=>e.id!==edge.id))for(const q of other.mapPoints)otherClear=Math.min(otherClear,Math.hypot(p[0]-q[0],p[1]-q[1]));}}
- for(let i=1;i<points.length-1;i++){const [a,b,c]=points.slice(i-1,i+2),ab=Math.hypot(b[0]-a[0],b[1]-a[1]),bc=Math.hypot(c[0]-b[0],c[1]-b[1]),ac=Math.hypot(c[0]-a[0],c[1]-a[1]),t=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));if(t>1e-8)minRadius=Math.min(minRadius,ab*bc*ac/(2*t));for(let j=i+1;j<points.length;j++)if(stations[j]-stations[i]>65)assert.ok(Math.hypot(b[0]-points[j][0],b[1]-points[j][1])>49,'nonadjacent route overlap');}
- assert.ok(minRadius>16.3);assert.ok(minPad>70);assert.ok(otherClear>21.5);
+ for(let i=1;i<points.length;i++){const a=points[i-1],p=points[i];m+=Math.hypot(p[0]-a[0],p[1]-a[1]);stations.push(m);assert.ok(Math.abs(heightAt(edge.elevationProfile,m)-herriotRelief(...p))<10.5,`Cut/fill at ${m}`);if(m>42.59598118895926&&m<624.2283227795668+shift){for(const pad of HERRIOT_PADS)minPad=Math.min(minPad,Math.hypot(p[0]-pad.x,p[1]-pad.z));if(m>85)for(const other of roads.filter(e=>e.id!==edge.id))for(const q of other.mapPoints)otherClear=Math.min(otherClear,Math.hypot(p[0]-q[0],p[1]-q[1]));}}
+ for(let i=1;i<points.length-1;i++){const [a,b,c]=points.slice(i-1,i+2),ab=Math.hypot(b[0]-a[0],b[1]-a[1]),bc=Math.hypot(c[0]-b[0],c[1]-b[1]),ac=Math.hypot(c[0]-a[0],c[1]-a[1]),t=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));if(t>1e-8)minRadius=Math.min(minRadius,ab*bc*ac/(2*t));for(let j=i+1;j<points.length;j++)if(stations[j]-stations[i]>65)assert.ok(Math.hypot(b[0]-points[j][0],b[1]-points[j][1])>40,'nonadjacent route overlap');}
+ assert.ok(minRadius>16);assert.ok(minPad>70);assert.ok(otherClear>66);
 });
 
 test('South actual road ribbon contact on three relief grids; native imagery still required',async()=>{
@@ -50,10 +50,6 @@ test('South actual road ribbon contact on three relief grids; native imagery sti
   fitRoadbed({heights:grid,gridSize:n,worldSize:size,samples:samples.map(p=>({...p,x:p.x-cx,z:p.z-cz}))});
   const ground=(x,z)=>{const fx=(x-cx-origin)/step,fz=(z-cz-origin)/step,ix=Math.min(n-1,Math.max(0,Math.floor(fx))),iz=Math.min(n-1,Math.max(0,Math.floor(fz))),u=Math.max(0,Math.min(1,fx-ix)),v=Math.max(0,Math.min(1,fz-iz));const a=grid[iz*(n+1)+ix],b=grid[(iz+1)*(n+1)+ix],c=grid[iz*(n+1)+ix+1],d=grid[(iz+1)*(n+1)+ix+1];let y=u+v<=1?a+(c-a)*u+(b-a)*v:d+(b-d)*(1-u)+(c-d)*(1-v);for(const f of frames)y=shapeBeckHeight(f,x,z,y);return y;};
   const support=buildStelvioRoadSupports({samples,index,groundHeight:ground,dryLandAt:(x,z)=>herriotWaterProtection(frames,x,z)<=.03});for(const checked of pair){const audit=await auditWorldRoadContact({segment:checked,spacing:4,supports:support,bridges:frames.map(f=>({...f,from:f.station-f.deckLengthMeters/2,to:f.station+f.deckLengthMeters/2})),ground,surface:(ref,lane,out)=>surface.sample(ref,lane,out)});
-  assert.equal(audit.checks,checked===edge?3215:3740);assert.equal(audit.missing,0);assert.equal(audit.belowGround,0);assert.equal(audit.uncovered,0);assert.equal(audit.bridge,0);assert.equal(support.filter(s=>s.segmentId===checked.id).reduce((sum,s)=>sum+s.omitted,0),0); }
+  assert.equal(audit.checks,checked===edge?2625:3740);assert.equal(audit.missing,0);assert.equal(audit.belowGround,0);assert.equal(audit.uncovered,0);assert.equal(audit.bridge,0);assert.equal(support.filter(s=>s.segmentId===checked.id).reduce((sum,s)=>sum+s.omitted,0),0); }
  }
 });
-
-
-
-
