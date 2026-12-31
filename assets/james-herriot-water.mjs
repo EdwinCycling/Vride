@@ -105,16 +105,18 @@ export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarse
     // change the original main road grid/grade or other regional patches.
     const urban=region.pads.some(p=>['darrowby','askrigg','reeth','buttertubs-community'].includes(p.group)&&p.role),farm=region.pads.some(p=>['wensley-farm','upper-manor','market-farmyard'].includes(p.group)&&p.role==='building'),sub=urban?Math.max(32,Math.ceil(step/1.35)):farm?Math.max(32,Math.ceil(step/2)):32,delta=step/sub;
     const cols=(i1-i0)*sub,rows=(j1-j0)*sub,w=cols+1,count=w*(rows+1);
-    // The short beck bridge is only 5.14m long. At low terrain detail the
-    // ordinary fine grid can interpolate its narrow abutments into the water
-    // channel. Refine only a tiny, cell-aligned patch around that bridge; not
+    // Existing bridge bank shelves can be narrower than the fine terrain grid.
+    // At coarse detail, interpolation can sink abutments into the water
+    // channel. Refine only a bounded, cell-aligned patch around each bridge; not
     // the whole regional farm/river patch (which would inflate GPU memory).
     const originX=x0+i0*step,originZ=z0+j0*step,refined=[];
-    if(delta>.5)for(const frame of region.frames.filter(f=>f.deckLengthMeters<=8)){
-      const radius=12,area={i0:Math.max(0,Math.floor((frame.x-originX-radius)/delta)),i1:Math.min(cols,Math.ceil((frame.x-originX+radius)/delta)),
+    for(const frame of region.frames){
+      const short=frame.deckLengthMeters<=8,spacing=short?.5:.35,radius=short?12:19;
+      if(delta<=spacing)continue;
+      const area={spacing,i0:Math.max(0,Math.floor((frame.x-originX-radius)/delta)),i1:Math.min(cols,Math.ceil((frame.x-originX+radius)/delta)),
         j0:Math.max(0,Math.floor((frame.z-originZ-radius)/delta)),j1:Math.min(rows,Math.ceil((frame.z-originZ+radius)/delta))};
       if(area.i1<=area.i0||area.j1<=area.j0)continue;
-      for(let n=0;n<refined.length;){const q=refined[n];if(area.i0<q.i1&&area.i1>q.i0&&area.j0<q.j1&&area.j1>q.j0){area.i0=Math.min(area.i0,q.i0);area.i1=Math.max(area.i1,q.i1);area.j0=Math.min(area.j0,q.j0);area.j1=Math.max(area.j1,q.j1);refined.splice(n,1);n=0;}else n++;}
+      for(let n=0;n<refined.length;){const q=refined[n];if(area.i0<q.i1&&area.i1>q.i0&&area.j0<q.j1&&area.j1>q.j0){area.i0=Math.min(area.i0,q.i0);area.i1=Math.max(area.i1,q.i1);area.j0=Math.min(area.j0,q.j0);area.j1=Math.max(area.j1,q.j1);area.spacing=Math.min(area.spacing,q.spacing);refined.splice(n,1);n=0;}else n++;}
       refined.push(area);
     }
     let indexCount=0;
@@ -158,7 +160,7 @@ export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarse
       return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);
     };
     const micro=refined.map(a=>{
-      const factor=Math.ceil(delta/.5),d=delta/factor,mx=originX+a.i0*delta,mz=originZ+a.j0*delta,
+      const factor=Math.ceil(delta/a.spacing),d=delta/factor,mx=originX+a.i0*delta,mz=originZ+a.j0*delta,
         cw=(a.i1-a.i0)*factor,ch=(a.j1-a.j0)*factor,mw=cw+1,n=mw*(ch+1);
       const mp=new Float32Array(n*3),mu=new Float32Array(n*2),mc=new Float32Array(n*3),mm=new Float32Array(n*2),ms=new Float32Array(n),mh=new Float32Array(n),mi=new Uint32Array(cw*ch*6);
       for(let j=0;j<=ch;j++)for(let i=0;i<=cw;i++){
@@ -186,7 +188,7 @@ export function buildHerriotWaterTerrain({THREE,frames,pads=[],coarseGrid,coarse
   return {hole:{contains:(x,z)=>patches.some(p=>x>=p.i0&&x<p.i1&&z>=p.j0&&z<p.j1)},
     heightAt:(x,z)=>{for(const p of patches){const h=p.heightAt(x,z);if(h!==null)return h;}return null;},
     mount(scene,material){for(const p of patches)for(const g of [p.geo,...p.micro.map(m=>m.geo)]){const mesh=new THREE.Mesh(g,material);mesh.name='Herriot terrain';mesh.userData.placementGround=true;mesh.receiveShadow=true;scene.add(mesh);}},
-    audit:{crossings:frames.length,pads:pads.length,patches:patches.length,vertices:patches.reduce((n,p)=>n+p.geo.attributes.position.count+p.micro.reduce((s,m)=>s+m.geo.attributes.position.count,0),0),bankRefinements:patches.reduce((n,p)=>n+p.micro.length,0)}};
+    audit:{crossings:frames.length,pads:pads.length,patches:patches.length,vertices:patches.reduce((n,p)=>n+p.geo.attributes.position.count+p.micro.reduce((s,m)=>s+m.geo.attributes.position.count,0),0),bankRefinements:patches.reduce((n,p)=>n+p.micro.length,0),bankRefinementVertices:patches.reduce((n,p)=>n+p.micro.reduce((s,m)=>s+m.geo.attributes.position.count,0),0)}};
 }
 
 function toWorld(f,u,y,v){return [f.x+f.tx*u+f.nx*v,f.y+y,f.z+f.tz*u+f.nz*v];}
