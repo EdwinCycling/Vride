@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import * as THREE from '../assets/vendor/three/0.160.0/build/three.module.js';
 import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
-import {connectStreetFanLevels,createJunctionDeckClipper,pointOnStreetFan,mergeStreetFanPavement} from '../assets/world-junctions.js?v=18';
+import {connectStreetFanLevels,createJunctionDeckClipper,pointOnStreetFan,mergeStreetFanPavement} from '../assets/world-junctions.js?v=19';
 import {createElevationProfileSampler,createWorldRouteRuntime} from '../assets/world-route-runtime.js';
 import {createWorldRoadLayout,createWorldRideSurface} from '../assets/ride-surface.js';
 import {makeRoadSamples,makeRoadIndex,roadHalfWidthForKind} from '../assets/world-roadbed.js';

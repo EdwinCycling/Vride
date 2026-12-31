@@ -6,7 +6,7 @@ const bayReviewRanges=[bayDetourRange,baySuffixRange],bayLegacyRanges=[[19288,19
 // The continent-scale grid is too coarse to raise a high hairpin without
 // burying its lower neighbour. These local solids use the actual road line and
 // reach the base ground, independent of graphics quality and trainer elevation.
-import {trailEdgeWidths} from './ride-surface.js?v=31';
+import {trailEdgeWidths} from './ride-surface.js?v=32';
 const ALPINE_IDS = new Set(['stelvio-ai-climb', 'stelvio-ridge-continuation', 'stelvio-valley-return']);
 // Authored Tuscan roads and gateways need ordinary screened supports, not Alpine walls.
 const TUSCAN_IDS = new Set(['pienza-route','pienza-close','border-finish-to-pienza-low','border-start-to-pienza-low']);
