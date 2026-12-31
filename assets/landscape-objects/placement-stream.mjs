@@ -111,7 +111,9 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     for(const [id,a] of active){
       const p=items[id],d=Math.hypot(p.x-position.x,p.z-position.z);
       const inPass=p.goalStation===undefined||(p.passStations??[p.station]).some(s=>passDistance(progress,s)<Math.max(180,reach+40));
-      const detailed=modelDetail(p,position,detail,d,a.detailed);a.wantedDetailed=detailed;
+      // The exact staged wall is pinned to its chosen LOD until its perched
+      // actor releases ownership. Other walls retain normal LOD hysteresis.
+      const detailed=a.prewarm?a.detailed:modelDetail(p,position,detail,d,a.detailed);a.wantedDetailed=detailed;
       if(d>outer||detail<detailFor(p)||!inPass){
         // A single explicitly prewarmed owner remains hidden until its
         // ordinary distance/frustum window. Never build a duplicate wall.
@@ -161,25 +163,28 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
   // Rare encounter QA may ask for this exact already-planned wall owner.
   // It uses the same active-map key, normal build path, far LOD and teardown.
   const rareWallId=JSON.stringify(['herriot-dales-road','dales-verge-stone']);
-  function prewarmHerriotWall(objectId){
+  const rareWallIndex=items.findIndex(p=>p.kind==='herriot-wall'&&p.objectId===rareWallId);
+  function prewarmHerriotWall(objectId,detail=35){
     if(disposed||objectId!==rareWallId)return false;
-    const id=items.findIndex(p=>p.kind==='herriot-wall'&&p.objectId===objectId);if(id<0)return false;
-    const existing=active.get(id);if(existing){if(!existing.root?.visible)existing.prewarm=true;return true;}
-    const task={id,token:++serial,cancelled:false,root:null,detailed:false,wantedDetailed:false,lastVisible:0,prewarm:true};
+    const id=rareWallIndex;if(id<0)return false;
+    const detailed=Number(detail)>=55;
+    const existing=active.get(id);if(existing){if(existing.detailed!==detailed)return false;if(!existing.root?.visible)existing.prewarm=true;return true;}
+    const task={id,token:++serial,cancelled:false,root:null,detailed,wantedDetailed:detailed,lastVisible:0,prewarm:true};
     active.set(id,task);
-    void build(items[id],35).then(root=>{
+    void build(items[id],detailed?85:35).then(root=>{
       if(disposed||task.cancelled||active.get(id)!==task){release(root);return;}
       root.visible=false;task.root=root;scene.add(root);batchDirty=true;
     }).catch(()=>{if(active.get(id)===task)active.delete(id);});return true;
   }
   function releaseHerriotPrewarm(objectId){
     if(objectId!==rareWallId)return;
-    const id=items.findIndex(p=>p.kind==='herriot-wall'&&p.objectId===objectId),a=active.get(id);
+    const id=rareWallIndex,a=active.get(id);
     if(a?.prewarm){a.prewarm=false;if(!a.root?.visible){a.cancelled=true;if(a.root)release(a.root);active.delete(id);batchDirty=true;}}
   }
   return {update,dispose,getHerriot,mountedHerriotWall:objectId=>{
-    const id=items.findIndex(p=>p.kind==='herriot-wall'&&p.objectId===objectId),a=active.get(id);
-    return a?.root?{item:items[id],object:a.root}:null;
+    if(objectId!==rareWallId)return null;
+    const id=rareWallIndex,a=active.get(id);
+    return a?.root?{item:items[id],object:a.root,detailed:a.detailed}:null;
   },prewarmHerriotWall,releaseHerriotPrewarm,occupied:(x,z,r=.8)=>!!index.conflict({x,z,width:2*r,depth:2*r,yaw:0},.2),
     stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length,staticBatches:batches.stats()})};
 }

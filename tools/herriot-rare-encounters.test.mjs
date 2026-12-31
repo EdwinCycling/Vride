@@ -125,6 +125,29 @@ test('prewarming one planned wall reuses its hidden native owner and ordinary vi
   }finally{stream.dispose();if(old===undefined)delete globalThis.document;else globalThis.document=old;}
 });
 
+test('high-detail prewarm keeps the same near wall while the rare actor owns it',async()=>{
+  const old=globalThis.document,ctx=new Proxy({getImageData:()=>({data:new Uint8ClampedArray(4)}),
+    createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},
+    {get:(o,k)=>k in o?o[k]:()=>{}});
+  globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
+  const objectId=JSON.stringify(['herriot-dales-road','dales-verge-stone']);
+  const item={kind:'herriot-wall',objectId,x:0,y:0,z:0,yaw:0,width:5,depth:1,height:.9,
+    segment:'herriot-dales-road',station:745,animationSeed:18,points:[[-2,0,0],[0,0,0],[2,0,0]],high:false};
+  const stream=createPlacementStream(T,new T.Scene(),[item]);
+  try{
+    assert.equal(stream.prewarmHerriotWall(objectId,85),true);
+    assert.equal(stream.prewarmHerriotWall(objectId,35),false);
+    let wall=null;for(let i=0;i<100&&!wall;i++){await new Promise(r=>setTimeout(r,5));wall=stream.mountedHerriotWall(objectId);}
+    assert.ok(wall?.detailed);assert.equal(wall.object.visible,false);
+    stream.update({x:0,z:180},0,85,1);await new Promise(r=>setTimeout(r,5));
+    assert.equal(stream.mountedHerriotWall(objectId)?.object,wall.object);
+    assert.equal(stream.mountedHerriotWall(objectId)?.detailed,true);
+    assert.equal(stream.stats().swaps,0);
+    stream.update({x:0,z:20},0,85,2);assert.equal(stream.mountedHerriotWall(objectId)?.object,wall.object);
+    stream.releaseHerriotPrewarm(objectId);assert.equal(stream.mountedHerriotWall(objectId)?.object,wall.object);
+  }finally{stream.dispose();if(old===undefined)delete globalThis.document;else globalThis.document=old;}
+});
+
 test('reverse QA staging keeps one idle bird across a same-lap start checkpoint, never in peloton',()=>{
   const event={eventId:'source:bird',kind:'bird',trigger:20835,anchor:20890,pathLength:35,speed:7,duration:5,
     points:[{x:0,y:0,z:0,yaw:0,station:20890,distance:0},{x:0,y:2,z:35,yaw:0,station:20890,distance:35}]};

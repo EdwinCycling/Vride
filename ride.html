@@ -16497,6 +16497,7 @@ addEventListener('pagehide',e=>{if(!e.persisted)rollbackConnectorPreview();});
 const herriotRareQA=testTrainerEnabled&&localTestParams?.get('qaHerriotRare')==='1';
 const herriotRareSurvey=herriotRareQA&&localTestParams?.get('qaHerriotRareSurvey')==='1';
 const herriotRareStage=herriotRareQA&&localTestParams?.get('qaHerriotRareStage')==='1';
+const herriotRareNear=herriotRareStage&&localTestParams?.get('qaHerriotRareNear')==='1';
 let herriotRareRuntime=null,herriotRareLoading=null,herriotRareRouteKey=null;
 function updateHerriotRare(dt,rider,paused){
   if(!herriotRareQA)return;
@@ -16594,15 +16595,15 @@ function updateHerriotRare(dt,rider,paused){
           for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+(b.y-a.y)*t,g=meshH(x,z);
             if(!Number.isFinite(g)||g>y-.08||obstacle(x,z,y-.08,y+.08))return false;}return true;
         },visibleAt,inspectVisibility,visibilityAudit:(p,c)=>inspectVisibility(p,{...c,auditFrustumOnly:true}).visible,
-        surveyOnly:herriotRareSurvey,stageAtStart:herriotRareStage,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
-        getWall:id=>placementRuntime?.mountedHerriotWall(id),warmWall:id=>placementRuntime?.prewarmHerriotWall(id),releaseWarmWall:id=>placementRuntime?.releaseHerriotPrewarm(id),
+        surveyOnly:herriotRareSurvey,stageAtStart:herriotRareStage,nearVariant:herriotRareNear,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
+        getWall:id=>placementRuntime?.mountedHerriotWall(id),warmWall:(id,detail)=>placementRuntime?.prewarmHerriotWall(id,detail),releaseWarmWall:id=>placementRuntime?.releaseHerriotPrewarm(id),
         getWallSource:manifest=>herriotFieldSites(worldRouteSamples.filter(p=>p.segmentId==='herriot-dales-road'),manifest).find(p=>p.segment==='herriot-dales-road'&&p.anchor==='dales-verge-stone'),
         getManifest:()=>fetch('./assets/landscape-objects/herriot/manifest.json').then(r=>{if(!r.ok)throw Error('Herriot manifest');return r.json();})});
       window.vrideHerriotRareQA={audit:()=>herriotRareRuntime?.audit(),inspect:()=>herriotRareRuntime?.inspect(),checkpoint:target=>herriotRareRuntime?.idleCheckpoint(target)===true};
     }).catch(e=>console.warn('Herriot encounter unavailable',e)).finally(()=>{herriotRareLoading=null;});
   }
   herriotRareRuntime?.update({session,rideId:active.id,routeId:route.id,progress:st.s,speedMps:st.v,riderOffset:rider.lane,
-    riderPose:rider,deltaSeconds:dt,passClear:()=>!nonSingle&&!session.live&&!session.paused&&Number.isFinite(rider.lane)});
+    riderPose:rider,deltaSeconds:dt,graphicsDetail:settings.graphicsDetail,passClear:()=>!nonSingle&&!session.live&&!session.paused&&Number.isFinite(rider.lane)});
 }
 if(placementQa)landing.classList.add('hidden');
 addEventListener('pagehide',e=>{if(!e.persisted){herriotRareRuntime?.dispose();placementRuntime?.dispose();}});
