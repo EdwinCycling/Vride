@@ -60,3 +60,72 @@ test('designed Flemish hills receive varied hedges and woodland while farm acces
  assert.ok(trees.every(p=>p.edge==='flanders-net-koppenberg'&&p.biome==='flanders'));
  assert.ok(hedges.every(p=>p.edge==='flanders-net-koppenberg'&&p.biome==='flanders'));
 });
+import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
+import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
+import {createElevationProfileSampler} from '../assets/world-route-runtime.js';
+import {makeRoadSamples,makeRoadIndex} from '../assets/world-roadbed.js';
+
+test('Coast Return appends only four low broken field boundaries to real source graph',()=>{
+ const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),segments=graph.segments.filter(s=>s.id!=='tuesday-border-route'),coast=segments.find(s=>s.id==='bay-to-coast-start');
+ assert.equal(coast.lengthMeters,4100);
+ const profiles=new Map(segments.filter(s=>s.elevationProfile).map(s=>[s.elevationProfile,createElevationProfileSampler(s.elevationProfile)]));
+ const samples=makeRoadSamples(segments,(p,m)=>profiles.get(p)?.(m)??0),index=makeRoadIndex(samples);
+ const near=(x,z,r=150)=>index.nearest(x,z,r),ground=(x,z)=>{const n=near(x,z);return n?.y??NaN;};
+ // This is the actual graph road datum, NOT a reconstruction of browser terrain.
+ const input={segments,nearest:near,ground};
+ const old=planRegionalFieldMargins({...input,segments:segments.filter(s=>s.id!==coast.id)}),all=planRegionalFieldMargins(input),newRows=all.slice(old.length);
+ assert.deepEqual(all.slice(0,old.length),old);
+ assert.ok(newRows.length>0&&newRows.length<=40);
+ assert.ok(newRows.every(p=>p.edge===coast.id&&p.kind==='hedge'&&near(p.x,p.z).d>=9+p.radius&&Number.isFinite(p.y)));
+ assert.ok(new Set(newRows.map(p=>p.group)).size<=4);
+ assert.deepEqual(planRegionalWoodland(input),planRegionalWoodland({...input,segments:segments.filter(s=>s.id!==coast.id)}));
+ assert.deepEqual(all,planRegionalFieldMargins(input));
+ const blocker=newRows[0],restricted=planRegionalFieldMargins({...input,protectedLand:(x,z)=>Math.hypot(x-blocker.x,z-blocker.z)<blocker.radius*2});
+ assert.ok(!restricted.some(p=>p.edge===coast.id&&p.x===blocker.x&&p.z===blocker.z));
+ assert.equal(planRegionalFieldMargins({...input,segments:[coast],protectedLand:()=>true}).length,0);
+ assert.equal(planRegionalFieldMargins({...input,segments:[coast],ground:()=>NaN}).length,0);
+ console.log('Coast Return physical graph/datum candidates',newRows.length,'clusters', [...new Set(newRows.map(p=>p.group))], 'previous margins',old.length);
+});
+
+test('Borderlands village exit appends only two measured source hedge groups, after all existing and Coast Return owners',()=>{
+ const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),segments=graph.segments,border=segments.find(s=>s.id==='tuesday-border-route');
+ const profiles=new Map(segments.filter(s=>s.elevationProfile).map(s=>[s.elevationProfile,createElevationProfileSampler(s.elevationProfile)]));
+ const samples=makeRoadSamples(segments,(p,m)=>profiles.get(p)?.(m)??0),index=makeRoadIndex(samples);
+ const near=(x,z,r=150)=>index.nearest(x,z,r),ground=(x,z)=>{const n=near(x,z);return n?.y??NaN;};
+ // Actual source square from prior native proof; include its full protected radius.
+ const square={x:13447.114012815027,z:4226.560015575208,radius:55};
+ const input={segments,nearest:near,ground,existing:[square]};
+ const old=planRegionalFieldMargins({...input,segments:segments.filter(s=>s.id!==border.id)}),all=planRegionalFieldMargins(input),newRows=all.slice(old.length);
+ assert.deepEqual(all.slice(0,old.length),old);
+ assert.ok(newRows.length>0&&newRows.length<=20);
+ assert.ok(newRows.every(p=>p.edge===border.id&&p.kind==='hedge'&&near(p.x,p.z).d>=9+p.radius&&Math.hypot(p.x-square.x,p.z-square.z)>square.radius+p.radius));
+ assert.ok(newRows.every(p=>[15050,15300].some(s=>p.station>=s&&p.station<s+21)));
+ assert.ok(new Set(newRows.map(p=>p.group)).size<=2);
+ assert.deepEqual(all,planRegionalFieldMargins(input));
+ assert.equal(planRegionalFieldMargins({...input,segments:[border],protectedLand:()=>true}).length,0);
+ console.log('Borderlands actual graph/datum candidates',newRows.length,'previous margin owners',old.length, 'groups', [...new Set(newRows.map(p=>p.group))]);
+});
+
+import {createPolylineSampler} from '../assets/world-scenery.js';
+import {planPienzaCypressAvenues} from '../assets/pienza-cypress-avenue.mjs';
+test('new margin search zones cannot displace the twelve native verified Pienza cypresses',()=>{
+ const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),segments=graph.segments;
+ // Prior .22 actual WebGL F/R identical coordinates, rounded to 0.01 mm.
+ const actualPienza=[[10815.24060,8771.26655],[10808.51429,8764.50071],[10801.63883,8758.03195],[10793.80587,8751.07270],[10786.36837,8744.91432],[10779.92462,8739.75446],[10771.77784,8733.99617],[10587.27046,6065.51194],[10592.31335,6057.19469],[10597.37594,6049.16168],[10603.39245,6038.90194],[10609.38810,6031.34042]];
+ let min=Infinity;
+ for(const [id,stations] of [['bay-to-coast-start',[650,1550,2600,3400]],['tuesday-border-route',[15050,15300]]]){
+  const e=segments.find(s=>s.id===id),at=createPolylineSampler(e.mapPoints);
+  for(const s of stations)for(let m=s;m<=s+21;m+=.25){const [x,z]=at(m/e.lengthMeters);for(const [tx,tz] of actualPienza)min=Math.min(min,Math.hypot(x-tx,z-tz));}
+ }
+ // Maximum hedge lateral offset <56m from centre; 80m includes full footprint, interpolation and cypress guard.
+ assert.ok(min-80>3300,`minimum conservative separation ${min-80}m`);
+ const profiles=new Map(segments.filter(s=>s.elevationProfile).map(s=>[s.elevationProfile,createElevationProfileSampler(s.elevationProfile)]));
+ const samples=makeRoadSamples(segments,(p,m)=>profiles.get(p)?.(m)??0),index=makeRoadIndex(samples),near=(x,z,r=150)=>index.nearest(x,z,r),ground=(x,z)=>near(x,z)?.y??NaN;
+ const args={segments,nearest:near,ground};
+ const old=planRegionalFieldMargins({...args,segments:segments.filter(s=>!['bay-to-coast-start','tuesday-border-route'].includes(s.id))}),added=planRegionalFieldMargins(args);
+ // Both calls preserve .23's actual production order: Pienza owns only after the prior margins.
+ const treeArgs={...args,ground:()=>120};
+ const before=planPienzaCypressAvenues({...treeArgs,existing:old}),after=planPienzaCypressAvenues({...treeArgs,existing:added});
+ assert.equal(before.length,12);assert.deepEqual(before,after);
+ console.log('Pienza actual root conservative separation',min-80,'m; 12 CPU cypresses exact');
+});
