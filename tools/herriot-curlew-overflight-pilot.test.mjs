@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CURLEW_FLIGHT as F,curlewFlightPose,isCurlewFlightRoute,allowsCurlewStart} from '../assets/landscape-objects/herriot/curlew-overflight-pilot.mjs';
+const route={id:F.routeId,recordKey:F.recordKey,distanceMeters:22470.675681683344,legs:[{edgeId:F.edge,reverse:false}]};
+test('exact physical source route and QA-only solo gate',()=>{
+ const s={mode:'single',activity:'free-ride',peloton:false,pacers:false,live:false,race:false,paused:false},a={qa:true,route,session:s,lap:1,speed:6,acceleration:0,progress:F.station-72,entryHidden:true,entryRange:165,clear:true,occupied:false};assert.ok(isCurlewFlightRoute(route));assert.ok(allowsCurlewStart(a));for(const p of [{qa:false},{lap:2},{acceleration:.2},{speed:10},{progress:F.station},{entryHidden:false},{entryRange:150},{clear:false},{occupied:true},{route:{...route,recordKey:'unknown'}},{route:{...route,legs:[{edgeId:F.edge,reverse:true}]}}])assert.equal(allowsCurlewStart({...a,...p}),false);for(const field of ['peloton','pacers','live','race','paused'])assert.equal(allowsCurlewStart({...a,session:{...s,[field]:true}}),false);
+});
+test('full 72s air trajectory continuous <=0.5m step, finite orientation, no extrapolation',()=>{let before=curlewFlightPose(-12),max=0;for(let i=-599;i<=3000;i++){const p=curlewFlightPose(i/50);assert.ok(Object.values(p).every(Number.isFinite));max=Math.max(max,Math.hypot(p.x-before.x,p.y-before.y,p.z-before.z));assert.ok(Math.abs(p.bank)<=.2);before=p;}assert.ok(max<=.5);assert.equal(curlewFlightPose(-12.1),null);assert.equal(curlewFlightPose(60.1),null);});

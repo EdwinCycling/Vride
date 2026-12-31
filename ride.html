@@ -16678,6 +16678,29 @@ function updateHerriotCollie(dt,rider,paused){
   }
   herriotCollieRuntime?.update({session,rideId:active.id,routeId:route.id,progress:st.s,deltaSeconds:dt,graphicsDetail:settings.graphicsDetail,holdPause:paused===true,hidden:document.hidden});
 }
+// Separate local-only curlew flypast proof; normal bird/collie unchanged.
+const herriotCurlewQA=testTrainerEnabled&&!herriotRareQA&&!herriotCollieQA&&localTestParams?.get('qaHerriotCurlew')==='1';
+let herriotCurlewRuntime=null,herriotCurlewLoading=null,herriotCurlewError=null,herriotCurlewRequest=false;
+if(herriotCurlewQA)window.vrideHerriotCurlewQA={arm:()=>{herriotCurlewRequest=true;return true;},audit:()=>herriotCurlewRuntime?.audit()??{status:'waiting',error:herriotCurlewError}};
+function updateHerriotCurlewQA(dt,rider,paused){
+  if(!herriotCurlewQA)return;
+  const route=selectedWorldItinerary(),active=window.icsaActivity;
+  if(!WORLD_ROUTE||!active||!route||!herriotCurlewRequest)return;
+  const share=$('vr-share'),peloton=!!raceHud||worldRaceStarted||!!window.vrideWorldRaceConfig?.enabled,pacers=pacerSession.riders.some(p=>!p.finished),live=!share||share.checked===true||onlineRiderModels.size>0||(window.vrideOtherRiders||[]).length>0;
+  const session={mode:peloton||pacers||live?'group':'single',peloton,pacers,live,race:peloton,activity:worldSelectedTrial||active.timeTrial?'time-trial':'free-ride',paused:paused||document.hidden};
+  if(!herriotCurlewLoading&&!herriotCurlewRuntime&&!herriotCurlewError&&placementRuntime?.ready()){
+    herriotCurlewLoading=import('./assets/landscape-objects/herriot/curlew-overflight-native-qa.mjs').then(api=>{
+      if(!window.icsaActivity||selectedWorldItinerary()?.recordKey!==route.recordKey)return;
+      const edgeInfo=id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id);
+      herriotCurlewRuntime=api.createCurlewOverflightQA({T:THREE,scene,camera,route,getItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),ground:meshH,
+        padClearance:(x,z)=>Math.min(...activeHerriotPads.map(p=>Math.hypot(p.x-x,p.z-z)-Math.hypot(p.width,p.depth)/2-(p.feather??0))),
+        actualRoad:(x,z)=>{const n=worldRoadIndex.nearest(x,z,20);if(!n)return null;const source=worldRouteSamples[n.i],edge=edgeInfo(source?.segmentId);if(!edge)return {id:'unknown',y:NaN};const p=worldRideSurface.sample({id:edge.id,ratio:n.segmentProgressMeters/edge.lengthMeters,direction:1},0,{});return {id:edge.id,y:p?.y??NaN};},exclude:[terrain,road,dome,rig]});
+      if(!herriotCurlewRuntime)throw Error('Exact source route is not eligible');herriotCurlewRuntime.arm();
+    }).catch(e=>{herriotCurlewError=String(e.message??e)}).finally(()=>{herriotCurlewLoading=null});
+  }
+  herriotCurlewRuntime?.update({session,progress:st.s,speed:st.v,dt,rider,lap:Math.floor(st.s/route.distanceMeters)+1,graphicsDetail:settings.graphicsDetail});
+}
+addEventListener('pagehide',e=>{if(!e.persisted)herriotCurlewRuntime?.dispose();});
 if(placementQa)landing.classList.add('hidden');
 addEventListener('pagehide',e=>{if(!e.persisted){herriotRareRuntime?.dispose();herriotCollieRuntime?.dispose();placementRuntime?.dispose();}});
 function tick() {
@@ -17089,8 +17112,7 @@ function tick() {
   if (first) reportBootProgress('first-render', 98, 'Rendering the ride scene');
   const renderStartedAt = performance.now();
   updatePlacements();autoConnectorMount();
-  updateHerriotRare(dt,rider,paused);
-  updateHerriotCollie(dt,rider,paused);
+  if(herriotCurlewQA)updateHerriotCurlewQA(dt,rider,paused);else {updateHerriotRare(dt,rider,paused);updateHerriotCollie(dt,rider,paused);}
   const humanPipeline=activeGraphicsProfile.composerEnabled&&composer?'composer':'screen';
   const summitHumanCount=mountainPassSeries?.update(pose.p,camera,uTime.value,humanPipeline)??0;
   franceSceneryLayer?.animate(uTime.value,st.s);
@@ -17214,3 +17236,4 @@ if (testTrainerEnabled && localTestParams?.get('open') === 'routes' && !$('landi
 <script src="/account-ui.js"></script>
 </body>
 </html>
+

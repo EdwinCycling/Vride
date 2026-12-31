@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {CURLEW_FLIGHT,curlewFlightPose} from '../assets/landscape-objects/herriot/curlew-overflight-pilot.mjs';
 import {compileWorldCircuit} from '../assets/world-circuits.js';
 import {HERRIOT_CIRCUITS} from '../assets/james-herriot-itineraries.mjs';
 import assert from 'node:assert/strict';
@@ -36,7 +37,7 @@ export function candidate(s){
  // fly straight with a gradual sideways departure. AGL anchored to road and
  // a gentle climb, not a series of terrain-conforming kinks.
  const h=ground(x,z)+6.95;
- const path=t=>{const turn=Math.max(0,t-16),along=-25+18*t-(turn<8?1.125*turn**2:18*(turn-4)),side=2.1*(1-smooth(t/2.5))+.7+65*smooth((t-4)/8)+(turn<8?1.125*turn**2:18*(turn-4))-95*smooth(-t/9);return {x:x+tx*along-tz*side,z:z+tz*along+tx*side,y:h+9*smooth(-t/7)+(t<=3?0:t<4?.625*(t-3)**2:1.25*(t-3.5))}};
+ assert.ok(Math.hypot(x-CURLEW_FLIGHT.x,z-CURLEW_FLIGHT.z)<.001&&Math.hypot(tx-CURLEW_FLIGHT.tx,tz-CURLEW_FLIGHT.tz)<1e-8&&Math.abs(h-CURLEW_FLIGHT.y)<.001); const path=curlewFlightPose;
  const vec=(a,b)=>[b.x-a.x,b.y-a.y,b.z-a.z],norm=v=>{const h=Math.hypot(...v);return v.map(x=>x/h)},dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  const frame=m=>{const j=near.findIndex(p=>p.segmentProgressMeters>=m);if(j<=0)return null;const a=near[j-1],b=near[j],u=(m-a.segmentProgressMeters)/(b.segmentProgressMeters-a.segmentProgressMeters);return Object.fromEntries(['x','y','z'].map(k=>[k,a[k]+u*(b[k]-a[k])]))};
  const projections=[];
@@ -86,6 +87,7 @@ assert.ok(r.minGround>4.5&&r.minRoad>5.5&&r.minPad>20&&!r.otherRoad);
 assert.ok(r.minTree===null||r.minTree>2.1);
 assert.ok(r.minOwner===null||r.minOwner>2.1);
 assert.ok(r.intercepts.every(v=>v.horizontal<2.5&&v.eyeClearance>3.2&&v.t>=1.5&&v.t<=3.5));
+
 
 
 
