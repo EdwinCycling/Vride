@@ -5,7 +5,7 @@ import {HERRIOT_BOUNDS} from './james-herriot-terrain.mjs';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
-const PALETTE=[[107,149,122],[122,147,119],[112,140,112],[126,155,128],[137,148,122],[113,136,111],[121,143,121],[140,150,125]];
+const PALETTE=[[91,157,117],[107,162,122],[96,146,109],[112,162,128],[124,150,119],[105,143,110],[99,154,117],[125,157,124]];
 function hash(x,z,salt=0){let a=Math.imul(x|0,0x632be5ab)^Math.imul(z|0,0x85157af5)^Math.imul(salt,0x9e3779b1);a=Math.imul(a^(a>>>16),0x7feb352d);a=Math.imul(a^(a>>>15),0x846ca68b);return ((a^(a>>>16))>>>0)/4294967296;}
 function parcel(x,z){
  // Long, irregular dales fields follow broad valley swells. Do not copy
@@ -18,7 +18,7 @@ function parcel(x,z){
   if(d<best){second=best;best=d;ci=a;cj=b;}else if(d<second)second=d;
  }
  const col=PALETTE[Math.min(PALETTE.length-1,Math.floor(hash(ci,cj,3)*PALETTE.length))],margin=smooth(0,.20,Math.sqrt(second)-Math.sqrt(best));
- return col.map((k,c)=>mix([116,134,115][c],k,.44+.56*margin));
+ return col.map((k,c)=>mix([108,146,115][c],k,.44+.56*margin));
 }
 function protectRoads(rgba,size,bounds,samples){
  const dx=(bounds.maxX-bounds.minX)/size,dz=(bounds.maxZ-bounds.minZ)/size;
@@ -93,11 +93,11 @@ export function patchHerriotPastureShader(shader,THREE,texture,bounds,enabled){
     vec4 hField=texture2D(uHerriotPastureMap,clamp(hFieldUV,vec2(0.0),vec2(1.0)));
     float inside=step(0.0,hFieldUV.x)*step(0.0,hFieldUV.y)*(1.0-step(1.0,hFieldUV.x))*(1.0-step(1.0,hFieldUV.y));
     float fieldSlope=smoothstep(.57,.90,abs(hFieldNormal.y));
-    float lowerPasture=1.0-smoothstep(250.0,345.0,vTerrainWorld.y);
+    float lowerPasture=1.0-smoothstep(295.0,410.0,vTerrainWorld.y);
     float distanceFade=1.0-smoothstep(2600.0,3900.0,vTerrainDist);
     float grassMask=(1.0-smoothstep(.30,.58,vMix.x))*(1.0-smoothstep(.12,.45,vMix.y));
     float fieldPresence=hField.a*fieldSlope*lowerPasture*distanceFade*inside*grassMask;
-    gc *= mix(vec3(1.0),hField.rgb*(255.0/128.0),.74*fieldPresence);
+    gc *= mix(vec3(1.0),hField.rgb*(255.0/128.0),fieldPresence);
   }`;
  shader.fragmentShader='uniform sampler2D uHerriotPastureMap; uniform vec4 uHerriotPastureBounds;\n'+shader.fragmentShader.replace(shader.fragmentShader.includes(target)?target:marker,m=>m+insertion);
  return true;
