@@ -10,7 +10,7 @@ const SHELL = [
   '/assets/beta-route-preview.mjs?v=3',
   '/assets/d1091-corridor-stage2.mjs?v=3',
   '/assets/expedition-routes.mjs?v=14',
-  '/assets/flanders-corridor-terrain.mjs?v=5', '/assets/flanders-north-rim-transition.mjs?v=1', '/assets/flanders-north-coarse-owner.mjs?v=1',
+  '/assets/flanders-corridor-terrain.mjs?v=5', '/assets/flanders-north-rim-transition.mjs?v=1', '/assets/flanders-north-coarse-owner.mjs?v=1', '/assets/flanders-north-local-light.mjs?v=1',
   '/assets/hill-gate-graph-provider.mjs?v=3',
   '/assets/hill-gate-ground.mjs?v=3',
   '/assets/hill-gate-roundabout.mjs?v=3',
