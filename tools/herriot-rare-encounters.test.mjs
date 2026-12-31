@@ -161,3 +161,23 @@ test('reverse QA staging keeps one idle bird across a same-lap start checkpoint,
   assert.equal(staged.tick({...input,progress:20832.5,session:{...session,mode:'peloton'}}),null);
   assert.equal(staged.idleCheckpoint(event.eventId,20834),false);
 });
+
+test('reverse staged lifecycle traverses whole route continuously and does not repeat on lap two',()=>{
+  // Pure lifecycle regression, not a physical or native terrain witness.
+  // Normal small, continuous travel increments; no QA checkpoint or reset.
+  const length=22470.675681683344,anchor=21738.675681683344,pathLength=33.85465588806809;
+  const e={eventId:'source:bird',kind:'bird',trigger:anchor-35,anchor,pathLength,speed:7,duration:pathLength/7,
+    points:[{x:0,y:0,z:0,yaw:0,station:anchor,distance:0},{x:0,y:3,z:pathLength,yaw:0,station:anchor,distance:pathLength}]};
+  const plan={routeId:'herriot-swaledale-reverse',length,events:[e]},playback=createHerriotEncounterPlayback(plan,{visibleAt:()=>false,stageEarly:true});
+  const speed=24/3.6,dt=.5;let idle=0,flight=0,late=0;
+  for(let progress=0;progress<length*2;progress+=speed*dt){
+    const state=playback.tick({session,rideId:'full-route',routeId:plan.routeId,progress,speedMps:speed,deltaSeconds:dt,
+      pathClear:()=>true,viewClear:()=>true});
+    if(state?.phase==='idle')idle++;
+    if(state?.phase==='active')flight++;
+    if(progress>=length&&state)late++;
+  }
+  assert.ok(idle>6000);assert.ok(flight>0);assert.equal(late,0);
+  assert.deepEqual(playback.status().completed,[e.eventId]);assert.deepEqual(playback.status().spent,[e.eventId]);
+  assert.equal(playback.status().lastExit.visible,false);
+});
