@@ -12,6 +12,8 @@ import {herriotFleetMossSites} from '../assets/landscape-objects/herriot-fleet-m
 import {herriotPastureBoundarySites} from '../assets/landscape-objects/herriot-pasture-boundary-sites.mjs';
 import {createHerriot} from '../assets/landscape-objects/herriot/index.mjs';
 import fs from 'node:fs';
+import {MARKET_WALK,marketWalkPose,marketWalkSeconds,marketWalkFeet} from '../assets/landscape-objects/herriot/rare-pedestrian-pilot.mjs';
+import {residentGait} from '../assets/landscape-objects/herriot/resident-gait.mjs';
 import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
 import {createElevationProfileSampler} from '../assets/world-route-runtime.js';
@@ -60,12 +62,12 @@ function pathProof(t,a,b){const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz),tx=dx/
  for(let i=0;i<=n;i++){const p=pAt(a.x+dx*i/n,a.z+dz*i/n);if(!p)return {reason:'unverified paved ground/road',i};const box={x:p.x,z:p.z,width:1.3,depth:1.3,yaw},hit=t.env.index.query(box,.10).find(o=>!t.allowed(o)&&overlaps(box,o,.10));if(hit)return {reason:'existing non-paving owner envelope',i,hit};const q=rows.at(-1);if(q){const step=Math.abs(p.y-q.y),g=step/Math.hypot(p.x-q.x,p.z-q.z);maxGrade=Math.max(maxGrade,g);if(step>.10||g>.25)return {reason:'actual step/grade',i,g,step};}for(const u of [-r,0,r])for(const v of [-r,0,r]){if(!u&&!v)continue;const q=pAt(p.x-tz*u+tx*v,p.z+tx*u+tz*v);if(!q)return {reason:'whole footprint not paved or clear',i,u,v};const g=Math.abs(q.y-p.y)/Math.hypot(u,v);if(u&&v===0)maxCrossfall=Math.max(maxCrossfall,g);if(g>.25||maxCrossfall>.22)return {reason:'body ground slope',i,g,maxCrossfall};}minClearance=Math.min(minClearance,p.clearance);minPaved=Math.min(minPaved,p.panel?1:p.weight);panelSamples+=p.panel?1:0;rows.push(p);}
  return {reason:'approved source paved walkway',length:L,maxGrade,maxCrossfall,minClearance,minPaved,panelSamples,rows};}
 function sight(t,seg,station,target,dir,distance){const edge=edgeMap.get(seg),s=station-dir*distance;if(s<5||s>edge.lengthMeters-5)return false;const eye=surface.sample({id:seg,ratio:s/edge.lengthMeters,direction:dir},0,{});if(!eye)return false;const tx=target.x-eye.x,tz=target.z-eye.z,n=Math.ceil(Math.hypot(tx,tz));for(let i=1;i<n;i++){const v=i/n,x=eye.x+tx*v,z=eye.z+tz*v,y=eye.y+1.6+(target.y+1.55-eye.y-1.6)*v,road=actualOwner(x,z),h=Math.max(t.base(x,z),road.road&&Number.isFinite(road.y)?road.y:-Infinity);if(h>y-.1||t.owners.some(o=>o.height>.15&&y>o.y-.1&&y<o.y+o.height+.1&&overlaps({x,z,width:.12,depth:.12,yaw:0},{...o,yaw:o.yaw??0},.05)))return false;}return true;}
-const walkReports=[];for(const [seg,station] of (process.argv.includes('--targeted')?[['herriot-dales-road',271]]:[['herriot-dales-road',179],['herriot-dales-road',271],['herriot-dales-road',1216]])){const f=at(seg,station),fixtures=[];for(const [step,phase] of [[65.21739130434783,.471],[125,.767]])fixtures.push(await mountPaving(fixture(seg,station,step,phase)));const passes=[],counts={};
+let gaitFixtures=[];const walkReports=[];for(const [seg,station] of (process.argv.includes('--targeted')?[['herriot-dales-road',271]]:[['herriot-dales-road',179],['herriot-dales-road',271],['herriot-dales-road',1216]])){const f=at(seg,station),fixtures=[];for(const [step,phase] of [[65.21739130434783,.471],[125,.767]])fixtures.push(await mountPaving(fixture(seg,station,step,phase)));if(station===271)gaitFixtures=fixtures;const passes=[],counts={};
  // Actual same-side painted side street (perpendicular) or village frontage (parallel).
  const queries=[];if(station<300)for(let a=6.5;a<=18;a+=.5)for(const len of [4,6,8])for(const along of [-.7,0,.7])queries.push({kind:'side-lane',a:point(seg,station+along,-a),b:point(seg,station+along,-a-len)});for(const side of [-1,1])for(let a=station-12;a<=station+8;a+=1)for(const len of [4,6])for(const offset of [5.8,6.2,6.6])queries.push({kind:'frontage',a:point(seg,a,side*offset),b:point(seg,a+len,side*offset)});
  if(station<300)for(let offset=7;offset<=22;offset+=.5)for(const mid of [-.5,0,.5])for(const len of [4,5,6])queries.push({kind:'side-lane-cross',a:point(seg,station+mid-len/2,-offset),b:point(seg,station+mid+len/2,-offset)});
  for(const q of queries){const results=fixtures.map(t=>pathProof(t,q.a,q.b));if(results.every(r=>r.reason==='approved source paved walkway')){const views=fixtures.map((t,i)=>{const r=results[i],target=r.rows[Math.floor(r.rows.length/2)];return [1,-1].map(dir=>[40,60].map(distance=>sight(t,seg,station,target,dir,distance)));});if(views.every(v=>v.some(d=>d[0]&&d[1])))passes.push({...q,metrics:results.map(({rows,...r})=>r),views,rows:results[0].rows,walkable:fixtures.map(t=>t.walkable)});else counts.sight=(counts.sight??0)+1;}else for(const r of results)counts[r.reason]=(counts[r.reason]??0)+1;}
- walkReports.push({seg,station,counts,passCount:passes.length,passes:passes.slice(0,12),sideLaneCross:passes.filter(p=>p.kind==='side-lane-cross').slice(0,10),sideLaneCrossCount:passes.filter(p=>p.kind==='side-lane-cross').length,priorOwners:fixtures.map(t=>t.owners.map(o=>o.objectId))});}
+ walkReports.push({seg,station,counts,passCount:passes.length,passes:passes.slice(0,12),sideLaneCross:passes.filter(p=>p.kind==='side-lane-cross'),sideLaneCrossCount:passes.filter(p=>p.kind==='side-lane-cross').length,priorOwners:fixtures.map(t=>t.owners.map(o=>o.objectId))});}
 const market=walkReports.find(r=>r.station===271),selected=market.sideLaneCross.find(p=>Math.abs(p.a.x+15254.809500707664)<.001&&Math.abs(p.a.z+13112.184063726765)<.001);if(!selected)throw Error('Selected physical off-road side crossing no longer passes');
 // CPU inspection of the existing resident gait contract: arms are real pivots, legs are static.
 const resident=await kit.make('yorkshire.1940.visitor',{variant:1,seed:271,lod:'near',season:'autumn'}),pivots=[];resident.traverse(o=>{if(/(Arm|Leg|Knee|Foot|Shin)/i.test(o.name))pivots.push(o.name);});const gait={pivots,hasLegPivots:pivots.some(n=>/Leg|Knee|Foot|Shin/i.test(n)),hasArmPivots:pivots.some(n=>/ResidentArm_/.test(n)),rigRequired:true};
@@ -74,4 +76,26 @@ const walkSpeed=1.25,walkSeconds=selected.metrics[0].length/walkSpeed,buffer=2,a
 function canStart({solo=true,clear=true,seen=false,distance=60,speed}){return solo&&clear&&!seen&&Number.isFinite(speed)&&speed>=0&&Number.isFinite(distance)&&distance>=speed*window+.5*accelMax*window**2;}
 const timing={walkSpeed,walkSeconds,buffer,accelMax,sourceTriggerDistance:60,maxInitialSpeed:(60-.5*accelMax*window**2)/window,cases:[{speed:4,eligible:canStart({speed:4})},{speed:6,eligible:canStart({speed:6})},{speed:6.5,eligible:canStart({speed:6.5})},{speed:8,eligible:canStart({speed:8})},{speed:4,solo:false,eligible:canStart({speed:4,solo:false})},{speed:4,clear:false,eligible:canStart({speed:4,clear:false})},{speed:4,seen:true,eligible:canStart({speed:4,seen:true})}]};
 if(process.argv.includes('--verify')){if(reports.some(r=>r.best)||!selected.metrics.every(m=>m.minClearance>4.2&&m.minPaved>=.99&&m.maxGrade<=.25&&m.maxCrossfall<=.22)||!selected.views.every(v=>v.every(d=>d.every(Boolean)))||!gait.hasArmPivots||gait.hasLegPivots||!timing.cases[0].eligible||!timing.cases[1].eligible||timing.cases.slice(2).some(c=>c.eligible))throw Error('Source proof or gait/timing contract changed');}
-await kit.dispose();console.log(JSON.stringify({reports,walkReports,selected,gait,timing},null,2));
+const articulated=[];
+if(process.argv.includes('--gait'))for(const [fixtureIdx,t] of gaitFixtures.entries())for(const lod of ['near','far']){
+ const whole=pathProof(t,MARKET_WALK.a,MARKET_WALK.b);if(whole.reason!=='approved source paved walkway')throw Error('Revised frontage path failed actual body clearance');
+ const observer=whole.rows[Math.floor(whole.rows.length/2)];if(![1,-1].every(d=>[40,60].every(m=>sight(t,MARKET_WALK.edge,MARKET_WALK.station,observer,d,m))))throw Error('Revised source sight failed');
+ const actor=await kit.make('visitor',{variant:1,articulated:true,lod,seed:271});let phase=0,previous=0,maxError=0,maxRelief=0,maxLift=0,n=0,failed=null;
+ for(let j=0;j<=Math.ceil(marketWalkSeconds*50);j++){
+  const time=Math.min(marketWalkSeconds,j/50),p=marketWalkPose(time),g=residentGait(p.speed,false);
+  phase+=(p.distance-previous)/g.stride;previous=p.distance;
+  const surfaceAt=(x,z)=>{const s=actualOwner(x,z),g=t.groundAt(x,z);return !s.road&&s.clearance>3.5&&g&&(g.panel||s.weight>=.99)?g:null;};
+  const feet=marketWalkFeet(p,phase,surfaceAt);if(!feet){failed={time,p,reason:'sole relief or paved contact'};break;}
+  actor.position.set(p.x,feet.rootY,p.z);actor.rotation.y=p.yaw;actor.userData.update(time,p.distance,p.mode,{speed:p.speed,phase,footY:feet.footY});actor.updateMatrixWorld(true);
+  for(const f of feet.feet){const q=actor.getObjectByName('ResidentAnkle_'+f.key).getWorldPosition(new T.Vector3());maxError=Math.max(maxError,Math.abs(q.y-f.targetY));maxRelief=Math.max(maxRelief,f.soleRelief);maxLift=Math.max(maxLift,Math.abs(feet.footY[f.key]));}
+  n++;
+ }
+ const {rows,...body}=whole;articulated.push({fixtureIdx,lod,n,maxError,maxRelief,maxLift,failed,body});
+}
+await kit.dispose();console.log(JSON.stringify({reports,walkReports,selected,gait,timing,articulated},null,2));
+if(articulated.some(v=>v.failed||v.maxError>.004))process.exitCode=1;
+
+
+
+
+
