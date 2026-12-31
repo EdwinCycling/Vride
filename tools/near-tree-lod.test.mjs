@@ -69,3 +69,14 @@ test('only geographically visible source extension consumes spare budget; yaw-on
 test('ride initializes actual view camera before constructing shared LOD layer',async()=>{
  const {readFile}=await import('node:fs/promises');const ride=await readFile(new URL('../ride.html',import.meta.url),'utf8');const declaration=ride.indexOf('const camera = new THREE.PerspectiveCamera('),consumer=ride.indexOf('const nearTreeLOD=createNearTreeLayer(THREE,scene,{viewCamera:camera,');assert(declaration>=0&&consumer>declaration,'camera must exist before source LOD receives it');
 });
+import {herriotTreeRange,herriotTreeRegion} from '../assets/near-tree-lod.mjs';
+test('sparse historical trees in camera view use only spare central 3D pool at high detail',()=>{
+ const scene=new THREE.Scene(),fol=new THREE.InstancedMesh(geo,mat,4),camera=new THREE.PerspectiveCamera(64,1.5,.05,9000);camera.position.set(0,2,0);camera.lookAt(100,5,0);camera.updateMatrixWorld(true);
+ const l=createNearTreeLayer(THREE,scene,{detail:80,viewCamera:camera});
+ for(const [i,x,region] of [[0,8,'generic'],[1,45,'herriot-dales-road'],[2,-45,'herriot-wensleydale'],[3,45,'other-world']]){matrix.compose(p.set(x,0,0),q,s.set(1,1,1));fol.setMatrixAt(i,matrix);l.addEntry({mesh:fol,index:i,worldPosition:[x,0,0],width:6,height:8,rotation:q,biome:'grassland',region,sourceKind:'exact-broadleaf',type:'oak'});}
+ assert.equal(herriotTreeRegion('herriot-dales-road'),true);assert.equal(herriotTreeRegion('other-world'),false);assert.deepEqual(herriotTreeRange(80),{inner:18,outer:33});
+ const original=Array.from(fol.instanceMatrix.array);l.update(0,0,{force:true});assert.equal(l.stats().herriotMidActive,0);assert.deepEqual(Array.from(fol.instanceMatrix.array.slice(16)),original.slice(16));
+ l.setDetail(85);l.update(0,0,{force:true});assert.equal(l.stats().herriotMidActive,1);assert(l.probe(0,0).find(r=>r.x===45&&r.herriotMid).hidden);assert.deepEqual(Array.from(fol.instanceMatrix.array.slice(32)),original.slice(32));assert(l.stats().active<=nearTreePolicy(85).cap&&l.stats().triangles<=TREE_NEAR_TRIANGLE_BUDGET);
+ camera.lookAt(-100,5,0);camera.updateMatrixWorld(true);l.update(0,0);assert.equal(l.stats().herriotMidActive,1);assert(l.probe(0,0).find(r=>r.x===-45).hidden);assert.deepEqual(Array.from(fol.instanceMatrix.array.slice(16,32)),original.slice(16,32));
+ l.setDetail(80);l.update(0,0);assert.deepEqual(Array.from(fol.instanceMatrix.array.slice(16)),original.slice(16));l.dispose();
+});
