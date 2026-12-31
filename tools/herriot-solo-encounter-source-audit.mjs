@@ -3,10 +3,15 @@ import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
 import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
 import {createElevationProfileSampler} from '../assets/world-route-runtime.js';
+import {compileWorldCircuit} from '../assets/world-circuits.js';
+import {HERRIOT_CIRCUITS} from '../assets/james-herriot-itineraries.mjs';
+import {createHerriot} from '../assets/landscape-objects/herriot/index.mjs';
+import {COLLIE_PILOT,planCollieRetreat,colliePilotAnchor,applyCollieRetreatFrame} from '../assets/landscape-objects/herriot/collie-retreat.mjs';
+import {collieFoot,collieGait} from '../assets/landscape-objects/herriot/collie-gait.mjs';
 import {makeRoadSamples,makeRoadIndex,fitRoadbed,roadHalfWidthForKind} from '../assets/world-roadbed.js';
 import {createWorldRoadLayout,createWorldRideSurface} from '../assets/ride-surface.js';
 import {herriotRelief,shapeHerriotRoadHeight} from '../assets/james-herriot-terrain.mjs';
-import {HERRIOT_PADS} from '../assets/james-herriot-pads.mjs';
+import {HERRIOT_PADS,herriotPadClearance} from '../assets/james-herriot-pads.mjs';
 import {herriotCrossingFrames,herriotWaterProtection,buildHerriotWaterTerrain} from '../assets/james-herriot-water.mjs';
 import {buildStelvioRoadSupports} from '../assets/stelvio-road-support.js';
 import {createScenePlacementProbe} from '../assets/landscape-objects/scene-placement-probe.mjs';
@@ -69,6 +74,34 @@ function roadEdgeRetreat(t,spec){
   rows.push(p);
  }
  const sightByDistance=[70,100,130,160].map(distance=>({distance,visible:[1,-1].map(d=>sight(t,seg,s,rows[0],d,distance,.55))}));const clearAt=rows.findIndex(p=>p.clearance>=1.318+.25);return {reason:'approved source proxy',path:rows,metrics:{maxGrade,maxStep,maxCrossfall,clearAt,distanceToClear:clearAt<0?null:(end-start)*clearAt/num,sightByDistance,sourceHalf:half}};
+}
+if(process.argv.includes('--retreat-ik')){
+ const route=compileWorldCircuit(graph,HERRIOT_CIRCUITS.find(x=>x.id===COLLIE_PILOT.routeId)),edge=COLLIE_PILOT.edge,station=COLLIE_PILOT.station,edgeInfo=id=>edgeMap.get(id),anchor=colliePilotAnchor(route,edgeInfo),session={mode:'single',peloton:false,live:false,activity:'free-ride',paused:false};
+ const kit=createHerriot();try{
+ for(const [gridStep,phase] of [[65.21739130434783,.471],[125,.767]]){
+  const t=fixture(edge,1060,gridStep,phase),ground=t.env.walkGround;
+  const plan=planCollieRetreat({route,edgeInfo,frameAt:()=>({...at(edge,station),segmentId:edge,roadWidthMeters:2.8*2}),session,ground,roadDistance:t.env.roadDistance,
+   ownerAt:(x,z)=>{const n=near(x,z);return n&&samples[n.i]?.segmentId===edge&&n.d>width(n)/2?'terrain:herriot':null;},protectedAt:(x,z)=>t.env.water(x,z)||herriotPadClearance(x,z,0,HERRIOT_PADS),obstacleAt:t.env.obstacleAt,
+   conflict:(box,m)=>!!t.env.index.conflict(box,m),viewAt:s=>({lead:anchor-s}),sightClear:(eye,target)=>sight(t,edge,station,target,1,eye.lead,0)});
+  if(!plan.ok)throw Error('Current physical collie pilot path: '+plan.reason);
+  const actor=await kit.make('collie',{articulated:true,lod:'near',seed:42});let state={},contacts=0,maxContactError=0,minSwing=Infinity,maxPhaseStep=0,maxOffset=0;
+  for(let i=0;i<=420;i++){
+   const seconds=i*.02,last=state;
+   state=applyCollieRetreatFrame({actor,kit,plan,ground,seconds,state});if(!state)throw Error('Measured IK rejected at '+seconds);
+   maxPhaseStep=Math.max(maxPhaseStep,state.phase-(last.phase??0));
+   maxOffset=Math.max(maxOffset,...Object.values(state.footY).map(Math.abs));
+   const g=collieGait(state.speed),axis=new T.Vector3(0,1,0).transformDirection(actor.matrixWorld);
+   for(const [j,key] of ['FL','FR','HL','HR'].entries()){
+    const paw=actor.getObjectByName('ColliePaw_'+key),p=paw.getWorldPosition(new T.Vector3()),toe=p.clone().addScaledVector(axis,-.025),delta=toe.y-ground(toe.x,toe.z),foot=collieFoot(g,state.phase,j);
+    if(!Number.isFinite(delta))throw Error('Toe ground missing');
+    if(foot.stance||state.speed===0){contacts++;maxContactError=Math.max(maxContactError,Math.abs(delta));}
+    else minSwing=Math.min(minSwing,delta);
+   }
+  }
+  if(!state.done||Math.abs(state.distance-8)>.001||maxContactError>.012||minSwing<-.012)throw Error('Physical toe contact proof exceeds tolerance '+JSON.stringify({maxContactError,minSwing,state}));
+  console.log(JSON.stringify({gridStep,phase,route:route.recordKey,anchor,path:plan.length,maxGrade:plan.maxGrade,maxCrossfall:plan.maxCrossfall,minRoadBody:plan.minRoadBody,contacts,maxContactError,minSwing,maxPhaseStep,maxOffset,done:state.done,qualification:'actual authored CPU terrain, not full native scene proof'}));
+ }
+ }finally{await kit.dispose();}process.exit(0);
 }
 if(process.argv.includes('--road-edge')){for(const spec of privateSpecs){const fixtures=[[65.21739130434783,.471],[125,.767]].map(([step,phase])=>fixture(spec.segment,spec.station,step,phase));console.log(JSON.stringify({spec,results:fixtures.map(t=>roadEdgeRetreat(t,spec))}));}process.exit(0);}
 const allGroups=[{segment:'herriot-dales-road',start:105,end:390,kind:'pedestrian'},{segment:'herriot-dales-road',start:1190,end:1250,kind:'pedestrian'},{segment:'herriot-askrigg-road',start:65,end:145,kind:'pedestrian'},{segment:'herriot-market-road',start:335,end:480,kind:'dog'},{segment:'herriot-wensleydale',start:65,end:185,kind:'dog'},{segment:'herriot-swaledale',start:95,end:210,kind:'dog'},{segment:'herriot-upper-dale',start:1020,end:1100,kind:'dog'}];

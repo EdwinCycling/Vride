@@ -16616,8 +16616,44 @@ function updateHerriotRare(dt,rider,paused){
     riderPose:rider,deltaSeconds:dt,graphicsDetail:settings.graphicsDetail,holdPause:paused===true,hidden:document.hidden,
     passClear:()=>!nonSingle&&!session.live&&!session.paused&&Number.isFinite(rider.lane)});
 }
+// Separate, local testtrainer-only Upper Dale collie scene candidate. No
+// normal production entry, no route/physics change and no mixing with bird pilot.
+const herriotCollieQA=testTrainerEnabled&&localTestParams?.get('qaHerriotCollie')==='1';
+let herriotCollieRuntime=null,herriotCollieLoading=null;
+function updateHerriotCollieQa(dt,rider,paused){
+  if(!herriotCollieQA)return;
+  const route=selectedWorldItinerary(),active=window.icsaActivity;
+  if(!WORLD_ROUTE||!active||route?.id!=='herriot-high-dales-reverse'){
+    herriotCollieRuntime?.dispose();herriotCollieRuntime=null;return;
+  }
+  const share=$('vr-share'),nonSingle=!!raceHud||worldRaceStarted||!!window.vrideWorldRaceConfig?.enabled||pacerSession.riders.some(p=>!p.finished);
+  const session={mode:nonSingle?'group':'single',peloton:!!raceHud||!!window.vrideWorldRaceConfig?.enabled,
+    live:!share||share.checked===true||onlineRiderModels.size>0||(window.vrideOtherRiders||[]).length>0,
+    activity:worldSelectedTrial||active.timeTrial?'time-trial':'free-ride',paused:paused||document.hidden||cameraViewIndex!==0};
+  if(!herriotCollieRuntime&&!herriotCollieLoading&&placementRuntime?.ready()&&!session.live&&!nonSingle&&!session.paused&&session.activity==='free-ride'&&st.s<=50&&settings.graphicsDetail>=85){
+    herriotCollieLoading=import('./assets/landscape-objects/herriot/collie-retreat-scene.mjs').then(api=>{
+      if(selectedWorldItinerary()?.id!==route.id)return;
+      const edgeInfo=id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id);
+      const nearestRoad=(x,z)=>{const n=worldRoadIndex.nearest(x,z,80),source=worldRouteSamples[n?.i],edge=edgeInfo(source?.segmentId);return {n,source,edge,width:source?.roadWidthMeters??edge?.roadWidthMeters};};
+      const frameAt=s=>{const ref=worldRouteRuntime.sampleSurfaceAt(s),p=sampleRoadContact(s,0,{},ref);return p&&p.kind!=='deck'&&!p.junctionProbe?{...p,segmentId:ref.id,roadWidthMeters:edgeInfo(ref.id)?.roadWidthMeters}:null;};
+      const roadDistance=(x,z)=>{const {n,width}=nearestRoad(x,z);return n&&Number.isFinite(width)?Math.max(0,n.d-width/2):NaN;};
+      const ownerAt=(x,z)=>{const {n,source,width}=nearestRoad(x,z);return n&&source?.segmentId==='herriot-upper-dale'&&Number.isFinite(width)&&n.d>width/2&&Number.isFinite(meshH(x,z))?'terrain:herriot':null;};
+      const sightGround=(x,z)=>{const y=meshH(x,z),{n,edge,width}=nearestRoad(x,z);if(!n||!edge||!Number.isFinite(width)||n.d>width/2)return y;
+        const p=worldRideSurface.sample({id:edge.id,ratio:n.segmentProgressMeters/edge.lengthMeters,direction:1},n.side,{}),roadY=p&&worldRideSurface.heightAt(p,x,z,p.y);return Number.isFinite(roadY)?Math.max(y,roadY):NaN;};
+      const sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),projection=new THREE.Matrix4();
+      const inspectVisibility=p=>{camera.updateMatrixWorld();projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(projection);
+        sphere.center.set(p.x,p.y+.42,p.z);sphere.radius=1.05;const visible=frustum.intersectsSphere(sphere);return {visible,reason:visible?'inside actual camera frustum':'outside actual camera frustum'};};
+      const viewAt=s=>{const p=sampleRoadContact(s,LANE_OFFSETS[settings.lanePosition],{});return p?{x:p.x,y:p.y+1.52,z:p.z}:null;};
+      herriotCollieRuntime=api.createCollieSceneQA({T:THREE,scene,exclude:[terrain,road,dome,rig],route,edgeInfo,frameAt,ground:meshH,roadDistance,ownerAt,
+        protectedAt:(x,z)=>!!(herriotPadClearance(x,z,0,activeHerriotPads)||herriotWaterProtection(herriotFrames,x,z,1)>.03),viewAt,sightGround,inspectVisibility,
+        getPlacement:()=>placementRuntime?.audit(),getKit:()=>placementRuntime?.acquireHerriot()});
+      if(herriotCollieRuntime)window.vrideHerriotCollieQA={audit:()=>herriotCollieRuntime?.audit(),idleCheckpoint:t=>herriotCollieRuntime?.idleCheckpoint(t)===true};
+    }).catch(e=>console.warn('Herriot collie QA unavailable',e)).finally(()=>{herriotCollieLoading=null;});
+  }
+  herriotCollieRuntime?.update({session,rideId:active.id,routeId:route.id,progress:st.s,deltaSeconds:dt,graphicsDetail:settings.graphicsDetail,holdPause:paused===true,hidden:document.hidden});
+}
 if(placementQa)landing.classList.add('hidden');
-addEventListener('pagehide',e=>{if(!e.persisted){herriotRareRuntime?.dispose();placementRuntime?.dispose();}});
+addEventListener('pagehide',e=>{if(!e.persisted){herriotRareRuntime?.dispose();herriotCollieRuntime?.dispose();placementRuntime?.dispose();}});
 function tick() {
   // The landing page and route picker cover the scene. Rendering underneath
   // them can block input while the GPU compiles and uploads scene resources.
@@ -17028,6 +17064,7 @@ function tick() {
   const renderStartedAt = performance.now();
   updatePlacements();autoConnectorMount();
   updateHerriotRare(dt,rider,paused);
+  updateHerriotCollieQa(dt,rider,paused);
   const humanPipeline=activeGraphicsProfile.composerEnabled&&composer?'composer':'screen';
   const summitHumanCount=mountainPassSeries?.update(pose.p,camera,uTime.value,humanPipeline)??0;
   franceSceneryLayer?.animate(uTime.value,st.s);
