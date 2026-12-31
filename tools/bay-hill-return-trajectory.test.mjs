@@ -91,6 +91,6 @@ test('unknown/custom, unlabelled, race, timed, free, other arms and changed sour
 test('ordinary route start/reset and offline dependencies use the exact named-only Bay gate',()=>{
  const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8'),runtime=readFileSync(new URL('../assets/world-route-runtime.js',import.meta.url),'utf8');
  assert.match(page,/bayHillReturnCircuitId:circuit\?\.id,bayHillReturnOptical:!testTrainerEnabled/);assert.match(page,/bayHillReturnCircuitId:worldSelectedCircuit\.id,bayHillReturnOptical:!testTrainerEnabled/);
- for(const name of ['world-route-runtime.js?v=42','world-circuits.js?v=68','world-time-trials.js?v=41','ride-climb-records.js?v=19'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
+ for(const name of ['world-route-runtime.js?v=43','world-circuits.js?v=68','world-time-trials.js?v=42','ride-climb-records.js?v=19'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
  assert(runtime.includes('bay-hill-return-trajectory.mjs?v=2')&&sw.includes('/assets/bay-hill-return-trajectory.mjs?v=2'));
 });

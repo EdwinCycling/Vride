@@ -81,5 +81,5 @@ test('normal initial and reset routes pass the exact named gate and current offl
  assert.match(page,/trackAlpineCircuitId:circuit\?\.id/);assert.match(page,/trackAlpineCircuitId:worldSelectedCircuit\.id/);
  assert.equal((page.match(/trackAlpineOptical:!testTrainerEnabled\|\|localTestParams\?\.get\('qaTrackAlpineOptical'\)!=='off'/g)||[]).length,2);
  assert(runtime.includes('./track-alpine-trajectory.mjs?v=1')&&sw.includes('/assets/track-alpine-trajectory.mjs?v=1'));
- for(const name of ['world-route-runtime.js?v=42','ride-surface.js?v=32','world-circuits.js?v=68','world-time-trials.js?v=41','ride-climb-records.js?v=19','world-cut-banks.js?v=21','pienza-fan-support.mjs?v=13'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
+ for(const name of ['world-route-runtime.js?v=43','ride-surface.js?v=33','world-circuits.js?v=68','world-time-trials.js?v=42','ride-climb-records.js?v=19','world-cut-banks.js?v=21','pienza-fan-support.mjs?v=13'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
 });

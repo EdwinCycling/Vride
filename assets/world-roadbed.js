@@ -2,6 +2,9 @@ import {fitStandaloneRoadbed} from './standalone-roadbed.js?v=1';
 // A road has a continuous footprint, even if a recorded closing leg has just two control points.
 // This module deals in physical world metres, never trainer/recorded elevation.
 import {terrainHeightAt} from './world-mountain-terrain.js?v=9';
+import {flandersRoadWidth,FLANDERS_EDGE} from './flanders-climbs.mjs';
+const roadWidth=(seg,m)=>seg.id===FLANDERS_EDGE||seg.sourceEdgeId===FLANDERS_EDGE
+  ?flandersRoadWidth(seg,m,seg.roadWidthMeters??7):seg.roadWidthMeters;
 const clamp01=t=>Math.max(0,Math.min(1,t));
 export const roadHalfWidthForKind=kind=>kind==='track'?4.5:kind==='trail'?1.15:kind==='sand'?3.1:3.5;
 const widthOf=roadHalfWidthForKind;
@@ -15,14 +18,14 @@ export function makeRoadSamples(segments,heightAt,maxStep=4,opticalFrame=(s,r)=>
       // The measured plan remains intact. Terrain must follow the rendered
       // pavement elevation where a native road shares a level junction.
       const y=seg.surfaceElevation?.(m/seg.lengthMeters)??p.y;
-      out.push({x:p.x,y,z:p.z,tx:p.tx/n,tz:p.tz/n,kind:seg.pineTrailTaper?"connector":seg.kind,roadWidthMeters:seg.roadWidthMeters,segmentId:seg.id,segmentProgressMeters:m});}
+      out.push({x:p.x,y,z:p.z,tx:p.tx/n,tz:p.tz/n,kind:seg.pineTrailTaper?"connector":seg.kind,roadWidthMeters:roadWidth(seg,m),segmentId:seg.id,segmentProgressMeters:m});}
     continue;
   }
   const pts=seg.mapPoints,cum=new Float64Array(pts.length);
   for(let i=1;i<pts.length;i++)cum[i]=cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
   const total=cum.at(-1),start=out.length;if(total<1e-5)continue;
   const add=(x,z,ratio)=>{const pose=opticalFrame(seg,ratio),station=ratio*seg.lengthMeters;
-   out.push({x:pose?.x??x,y:pose?.y??heightAt(seg.elevationProfile,station),z:pose?.z??z,tx:pose?.tx??0,tz:pose?.tz??0,kind:seg.kind,roadWidthMeters:seg.roadWidthMeters,segmentId:seg.id,segmentProgressMeters:station});};
+   out.push({x:pose?.x??x,y:pose?.y??heightAt(seg.elevationProfile,station),z:pose?.z??z,tx:pose?.tx??0,tz:pose?.tz??0,kind:seg.kind,roadWidthMeters:roadWidth(seg,station),segmentId:seg.id,segmentProgressMeters:station});};
   add(pts[0][0],pts[0][1],0);
   for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=cum[i]-cum[i-1];if(len<1e-7)continue;const n=Math.max(1,Math.ceil(len/(seg.sharedRoad ? maxStep*.68 : maxStep)));for(let j=1;j<=n;j++){const f=j/n;add(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,(cum[i-1]+len*f)/total);}}
   for(let i=start;i<out.length;i++){const p=out[i];const a=out[Math.max(start,i-1)],b=out[Math.min(out.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;p.tx=dx/l;p.tz=dz/l;}

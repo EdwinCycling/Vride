@@ -1,7 +1,7 @@
 import {createVillageKit,squareFurnitureLayout} from './landscape-objects/village-kit.mjs';
 import {localPoint,tagPlacement} from './landscape-objects/placement-engine.mjs';
 import { GABLE_PROFILES, leuvenHouseDesign } from './leuven-house-design.js?v=1';
-import { civicArchetype, buildingPalette } from './settlement-architecture-variation.js?v=2';
+import { civicArchetype, buildingPalette } from './settlement-architecture-variation.js?v=3';
 import { createBorderlandsSlateMaterial, decorateBorderlandsRoof } from './borderlands-roof.mjs?v=1';
 import { createBorderlandsWindowMaterial } from './borderlands-window.mjs?v=1';
 
@@ -10,7 +10,7 @@ import { createBorderlandsWindowMaterial } from './borderlands-window.mjs?v=1';
 export const SETTLEMENT_ZONES=Object.freeze([
  ['pienza-route',.10,'italy','hamlet'],['pienza-route',.46,'italy','farm'],['pienza-route',.76,'italy','village'],
  ['pienza-close',.47,'italy','farm'],['tuesday-flanders-route',.30,'lowlands','farm'],
- ['tuesday-flanders-route',.66,'lowlands','village'],['tuesday-border-route',.38,'borderlands','farm'],
+ ['tuesday-flanders-route',.20,'lowlands','kwaremont'],['tuesday-border-route',.38,'borderlands','farm'],
  ['leuven-to-tuesday-flanders',.60,'lowlands','industry'],
  ['coast-west',.53,'lowlands','village'],['coast-west',.37,'lowlands','industry'],['coast-east',.20,'lowlands','industry'],
  ['coast-to-track',.55,'paris','village'],['east-bay-to-pine-trailhead',.30,'paris','hamlet'],
@@ -154,7 +154,7 @@ export function planSettlementKit({samples,ground,near,isWater,segments,zones=se
    if(best?.objects.length===roles.length)break;
   }
   if(best?.objects.length>=(type==='landmark'?1:2)&&(style!=='alpine'||type==='landmark'||type==='farm'||(best.objects.filter(o=>o.kind==='house').length>=2&&best.objects.some(o=>o.kind==='barn')))&&(type!=='industry'||best.objects.some(o=>o.kind==='works'))&&(type!=='farm'||best.objects.some(o=>o.kind==='barn'))){
-   if(type==='village'){
+   if(type==='village'||type==='kwaremont'){
     // Keep the existing settlement layout. Place a civic landmark visibly across
     // the road first, on the same physical station and independently screened lot.
     // If that terrain is unsuitable, try the exposed end of the house row rather
@@ -343,7 +343,7 @@ export function mountSettlementKit(T,scene,sets,report){
   const mesh=new T.Mesh(geo,stoneMaterial(o.style==='borderlands'?0x99978c:0xb4a38d));mesh.receiveShadow=true;g.add(mesh);cube(g,0xaaa18e,0,-.035,0,w,.07,d);
  }
 
- const inspect=()=>report?.({planned:sets.map(({id,type,style,station,objects,yard})=>({id,type,style,station,count:objects.length,kinds:objects.map(o=>o.kind),paths:yard.paths.map(p=>p.kind),gardens:yard.plants.length,civics:objects.filter(o=>o.kind==='civic').map(o=>({x:o.x,z:o.z,y:o.y,across:o.across,station:o.station,archetype:civicArchetype({id,style,station}),samples:o.foundation?.ring.length??0,foundationMaxDepth:Math.max(...(o.foundation?.ring.map(q=>-q.bottom)??[0])),foundationEmbedMin:Math.min(...(o.foundation?.ring.map(q=>q.ground-o.y-q.bottom)??[0]))}))})),models:[...loads],active:[...stored].filter(([,g])=>g.visible).map(([z])=>z.id+':'+z.type),problems:errors.slice()});
+ const inspect=()=>report?.({planned:sets.map(({id,type,style,station,objects,yard})=>({id,type,style,station,count:objects.length,kinds:objects.map(o=>o.kind),paths:yard.paths.map(p=>p.kind),gardens:yard.plants.length,civics:objects.filter(o=>o.kind==='civic').map(o=>({x:o.x,z:o.z,y:o.y,across:o.across,station:o.station,archetype:civicArchetype({id,style,station,type}),samples:o.foundation?.ring.length??0,foundationMaxDepth:Math.max(...(o.foundation?.ring.map(q=>-q.bottom)??[0])),foundationEmbedMin:Math.min(...(o.foundation?.ring.map(q=>q.ground-o.y-q.bottom)??[0]))}))})),models:[...loads],active:[...stored].filter(([,g])=>g.visible).map(([z])=>z.id+':'+z.type),problems:errors.slice()});
  let loader;
  function insert(parent,filename,{x=0,y=0,z=0,w,h,d}){
   if(!modelCache.has(filename)){
@@ -421,7 +421,31 @@ export function mountSettlementKit(T,scene,sets,report){
   }
   if(kind==='civic'){
    const type=civicArchetype(site);let wallFront;
-   if(type==='duomo-facade'){
+   if(type==='kwaremont-church'){
+    // Interpreted village church, within the terrain-screened civic footprint.
+    const white=0xe0dbcb,slate=0x50575a,front=2.78;
+    stoneWalls(g,white,5.18,3.88,5.55);
+    shape(g,prism,slate,0,3.88,0,5.52,1.35,5.88);
+    const tower=new T.Group();tower.position.set(0,0,1.89);
+    stoneWalls(tower,white,1.82,8.05,1.78);g.add(tower);
+    for(const y of [4.1,6.1,8.06])cube(g,0xbfb9a9,0,y,1.89,1.98,.14,1.94);
+    cube(g,0x454947,0,6.93,2.80,.73,1.19,.06);
+    for(const s of [-1,1])cube(g,0x454947,s*.93,6.93,1.89,.06,1.19,.70);
+    shape(g,hipRoof,slate,0,8.05,1.89,2.08,1.85,2.02);
+    cube(g,0xc8beaa,0,10.06,1.89,.12,.43,.12);
+    cube(g,0x554435,0,1.05,front+.06,1.00,2.1,.10);
+    for(const s of [-1,1])for(const z of [-1.6,-.15]){
+     cube(g,0xbeb9a8,s*2.61,2.2,z,.10,1.7,.67);
+     cube(g,0x566268,s*2.67,2.2,z,.045,1.44,.45);
+    }
+    // Brick churchyard wall and opening, kept inside the screened lot.
+    for(const s of [-1,1]){
+     cube(g,0x966b54,s*3.23,.38,0,.24,.76,6.12);
+     cube(g,0xb08a70,s*3.23,.78,0,.30,.10,6.18);
+     cube(g,0x966b54,s*2.04,.38,3.04,2.12,.76,.24);
+     cube(g,0xb08a70,s*2.04,.78,3.04,2.18,.10,.30);
+    }
+   }else if(type==='duomo-facade'){
     // A real volumetric nave behind the authentic Sleutelstad Italian façade.
     // The frontage is kept inside the screened 8.2×7.2m civic lot.
     cube(g,0xbca88e,0,2.14,-.28,5.25,4.28,5.35);

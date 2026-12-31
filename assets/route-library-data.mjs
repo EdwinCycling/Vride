@@ -1,5 +1,6 @@
 import {catalogueKindOf,landscapeAssessment,worldLandscapeFeatures} from './route-landscape-rating.mjs';
 import {ROUTE_COUNTRIES,routeCountries,matchesRouteCountry,worldRouteCountries} from './route-countries.mjs?v=5';
+import {getFlandersClimbs} from './flanders-climbs.mjs';
 
 export const normalizeSearch = value => String(value??'').toLocaleLowerCase('nl').normalize('NFD').replace(/\p{Diacritic}/gu,'');
 export function isRideSelectionOption(route){
@@ -113,6 +114,8 @@ export function worldLibraryRoutes({graph,definitions,compile,summarize,translat
    if(groupedLegs.has(i))return [];
    if(leg.edge.mountainWindowKind==='climb')return [{name:route.name,start:leg.startMeters,end:leg.startMeters+leg.lengthMeters}];
    const c=leg.edge.climb, direction=leg.reverse?'reverse':'forward';
+   const flanders=getFlandersClimbs(leg.edge,direction);
+   if(flanders.length)return flanders.map(r=>({name:r.name,start:leg.startMeters+r.startMeters,end:leg.startMeters+r.summitMeters}));
    if(Array.isArray(leg.edge.pienzaClimbRecords))return leg.edge.pienzaClimbRecords.filter(r=>r.direction===direction&&finite(r.startMeters)&&finite(r.summitMeters)&&r.startMeters>=0&&r.summitMeters<=leg.lengthMeters&&r.summitMeters>r.startMeters).map(r=>({name:r.name,category:r.category,start:leg.startMeters+r.startMeters,end:leg.startMeters+r.summitMeters}));
    return c&&!leg.reverse&&finite(c.startMeters)&&finite(c.summitMeters)&&c.summitMeters<=leg.lengthMeters?[{name:c.name,category:c.category,start:leg.startMeters+c.startMeters,end:leg.startMeters+c.summitMeters}]:[];
   });

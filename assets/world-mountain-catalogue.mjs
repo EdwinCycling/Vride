@@ -1,4 +1,5 @@
 import {withWorldMountainWindows} from './world-mountain-window.mjs';
+import {FLANDERS_EDGE,getFlandersClimbs} from './flanders-climbs.mjs';
 // Build finite courses from existing, connected roads. Window coordinates are
 // measured in the parent road's chainage and never change its geometry.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -36,6 +37,8 @@ export function withWorldMountainSlice(graph,trial){
  const profile=(source,at)=>[[0,at(from)],...(source??[]).filter(([d])=>d>from&&d<to).map(([d,h])=>[d-from,h]),[length,at(to)]];
  const edge={id,name:trial.name,from:a,to:b,kind:parent.kind,lengthMeters:length,mapPoints:points,
   sourceEdgeId:parent.id,elevationProfile:profile(parent.elevationProfile,d=>roadHeight(parent,d))};
+ if(parent.id===FLANDERS_EDGE)Object.assign(edge,{sourceFrom:from,sourceTo:to,geometryNativeExact:true,geometryExtension:true,
+  surfaceSource:{id:parent.id,from:from/parent.lengthMeters,to:to/parent.lengthMeters}});
  if(parent.sourceElevationProfile)edge.sourceElevationProfile=profile(parent.sourceElevationProfile,d=>heightAt(parent.sourceElevationProfile,d));
  if(parent.nativePoseAt){
   edge.nativePoseAt=d=>parent.nativePoseAt(from+clamp(d,0,length));
@@ -44,6 +47,10 @@ export function withWorldMountainSlice(graph,trial){
  if(parent.sharedRoad)edge.sharedRoad={...parent.sharedRoad,sample:t=>parent.sharedRoad.sample((from+clamp(t,0,1)*length)/parent.lengthMeters)};
  edge.mountainWindowKind=trial.catalogueKind;
  if(trial.catalogueKind==='climb'&&!trial.edges[0].startsWith('-'))edge.climb={name:trial.name,startMeters:0,summitMeters:length};
+ if(parent.id===FLANDERS_EDGE&&edge.climb){
+  const record=getFlandersClimbs(parent).find(c=>c.startMeters===from&&c.summitMeters===to);
+  if(record)edge.climb={...record,segmentId:id,startMeters:0,summitMeters:length};
+ }
  return {...graph,nodes,segments:[...graph.segments,edge]};
 }
 function detectedClimbs(edge){
@@ -91,7 +98,13 @@ export function worldMountainTrials(graph,existing=[]){
  }
  for(const edge of graph.segments){
   if(edge.mountainCatalogueManaged)continue;
-  if(edge.climb){
+  if(edge.id===FLANDERS_EDGE){
+   const seen=new Set();
+   for(const c of getFlandersClimbs(edge)){
+    if(seen.has(c.name))continue;
+    seen.add(c.name);add(edge,{name:c.name,from:c.startMeters,to:c.summitMeters},c.name==='Paterberg'?'paterberg':'oude-kwaremont');
+   }
+  }else if(edge.climb){
    add(edge,{name:edge.climb.name,from:edge.climb.startMeters??0,to:edge.climb.summitMeters??edge.lengthMeters},'main');
   }else if(edge.pienzaClimbRecords?.length){
    edge.pienzaClimbRecords.forEach((c,i)=>{
