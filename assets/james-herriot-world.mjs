@@ -80,13 +80,14 @@ function fitGrade(profile,limit){
 // A symmetric vertical fit avoids putting the entire cut/fill error on one
 // side of a steep crest. The feasible envelope holds both junction elevations
 // exactly while minimizing the maximum departure from the actual source relief.
-function fitContourGrade(curve,stations,limit){
+function fitContourGrade(curve,stations,limit,{startHeight}={}){
  const L=stations.at(-1),N=Math.ceil(L/30),p=[];let j=1;
  for(let i=0;i<=N;i++){
   const m=L*i/N;while(j<stations.length-1&&stations[j]<m)j++;
   const t=(m-stations[j-1])/(stations[j]-stations[j-1]),a=curve[j-1],b=curve[j];
   p.push([m,herriotRelief(a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]))]);
  }
+ if(Number.isFinite(startHeight))p[0][1]=startHeight;
  if(Math.abs(p.at(-1)[1]-p[0][1])>limit*L)throw Error('Herriot endpoints exceed contour grade limit');
  let tolerance=0;
  for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++){
@@ -108,6 +109,22 @@ function fitContourGrade(curve,stations,limit){
  }
  return fit;
 }
+
+// The western Moorland corridor reaches the regional blend boundary. Preserve
+// its exact source geometry and profile; only replace the eastern approach.
+const MOOR_EAST_CONTROLS=[[-15670,-13508],[-15667,-13407],[-15406,-13435],[-15379,-13464],[-15122,-13483],[-15088,-13454],[-15014,-13044],[-14699,-12900],[-14630,-13101]];
+function shapeMoorEasternReturn(curve,stations,profile,end){
+ const seam=stations.findIndex(m=>m>=2000),station=stations[seam],k=profile.findIndex(p=>Math.abs(p[0]-station)<1e-8);
+ if(k<0||Math.abs(station-2002.9824486420064)>1e-6)throw Error('Moorland source seam changed');
+ const controls=[curve[seam],...MOOR_EAST_CONTROLS.map(([x,z])=>[x+HERRIOT_OFFSET_X,z]),end],suffix=smoothRoutePolyline(controls,{maxPointSpacingMeters:3}),ss=[0];
+ for(let i=1;i<suffix.length;i++)ss.push(ss.at(-1)+Math.hypot(suffix[i][0]-suffix[i-1][0],suffix[i][1]-suffix[i-1][1]));
+ // Keep the following old height knot too: the Hermite tangent at the splice
+ // then stays byte-identical over the entire preceding vertical profile.
+ const hold=profile[k+1][0]-station,j=ss.findIndex(m=>m>=hold),t=(hold-ss[j-1])/(ss[j]-ss[j-1]);
+ const start=[0,1].map(i=>suffix[j-1][i]+t*(suffix[j][i]-suffix[j-1][i]));
+ const fit=fitContourGrade([start,...suffix.slice(j)],[0,...ss.slice(j).map(m=>m-hold)],.093,{startHeight:profile[k+1][1]});
+ return {points:[...curve.slice(0,seam+1),...suffix.slice(1)],lengthMeters:station+ss.at(-1),profile:[...profile.slice(0,k+2),...fit.slice(1).map(([m,y])=>[station+hold+m,y])],mapControls:controls};
+}
 function makeEdge(id,name,from,to,via,{access=false}={}){
  const a=from.worldPosition,b=to.worldPosition,controls=[a,...via,b];
  const curve=smoothRoutePolyline(controls,{maxPointSpacingMeters:3});
@@ -124,7 +141,7 @@ function makeEdge(id,name,from,to,via,{access=false}={}){
  }
  const design=roadDesign[id];
  const elevationProfile=id==='buttertubs-north'?fitContourGrade(curve,stations,.098):id==='fleet-moss-road'?fitContourGrade(curve,stations,.093):fitGrade(profile,id==='park-rash-road'?.09:.15);
- const junction=shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
+ const junction=id==='moor-return'?shapeMoorEasternReturn(curve,stations,elevationProfile,b):shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
  return {id:'herriot-'+id,name,kind:'gpx-route',from:from.id,to:to.id,lengthMeters:junction?.lengthMeters??lengthMeters,
   ...(design?{roadWidthMeters:design[0],roadFinish:design[1],
    surfaceKind:design[1]==='limestone-gravel'?'limestone-gravel':'asphalt'}:{}),
@@ -132,7 +149,7 @@ function makeEdge(id,name,from,to,via,{access=false}={}){
   profileBaseMeters:from.elevationMeters,elevationProfile:junction?.profile??elevationProfile,
   geometryPoints:(junction?.points??controls).map(([x,z])=>[x-a[0],z-a[1]]),geometryPointSpacingMeters:3,
   ...(junction?{geometryNativeExact:true}:{}),
-  junctionFlowStart:false,junctionFlowEnd:false,mapPoints:controls.map(atlas),
+  junctionFlowStart:false,junctionFlowEnd:false,mapPoints:(junction?.mapControls?[...controls.slice(0,5),...junction.mapControls]:controls).map(atlas),
   mapLabel:{x:atlas(curve[Math.floor(curve.length/2)])[0],y:atlas(curve[Math.floor(curve.length/2)])[1]-2,text:name}};
 }
 const byId=new Map(HERRIOT_NODES.map(n=>[n.id,n]));
