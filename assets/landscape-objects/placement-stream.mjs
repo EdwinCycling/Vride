@@ -63,6 +63,8 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
       }else if(p.kind==='inflatable')add(race.inflatable({width:p.roadWidth,text:p.label,brand:'vRide'}));
       else if(p.kind==='arch')add(race.arch({width:p.roadWidth,text:p.label,brand:'vRide',pennant:p.label==='1 KM'}));
       else if(p.kind==='distanceBoard')add(staticPart(race.distanceBoard({meters:p.meters||1,label:p.label||null})));
+      else if(p.kind==='supporterBanner')add(staticPart(race.supporterBanner(p.brand)));
+      else if(p.kind==='supporterSign')add(staticPart(race.supporterSign(p.brand)));
       else if(p.kind==='climbBoard'){
         const distance=p.climbLength>=1000?(p.climbLength/1000).toFixed(1).replace('.',',')+' km':p.climbLength+' m';
         const grade=Number.isFinite(p.climbAscent)?' · '+(100*p.climbAscent/p.climbLength).toFixed(1).replace('.',',')+'%':'';

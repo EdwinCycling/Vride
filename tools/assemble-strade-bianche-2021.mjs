@@ -1,0 +1,20 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {join} from 'node:path';
+import {validateLidarManifest} from '../assets/strade-bianche-lidar.mjs';
+import {withStradeLidarProfile} from '../assets/strade-bianche-2021.mjs';
+
+const [routeFile,tileDir,output]=process.argv.slice(2);
+if(!routeFile||!tileDir||!output)throw Error('Gebruik node tools/assemble-strade-bianche-2021.mjs route.json tegelmap nieuw-bestand.json');
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const routeBytes=await readFile(routeFile),route=JSON.parse(routeBytes.toString('utf8'));
+const manifest=validateLidarManifest(JSON.parse(await readFile(join(tileDir,'manifest.json'),'utf8')));
+if(manifest.routeSha256!==sha(routeBytes))throw Error('LiDAR-manifest hoort niet bij dit routebestand');
+if(manifest.profile?.file!=='profile.json')throw Error('Ongeldige profielverwijzing');
+const profileBytes=await readFile(join(tileDir,'profile.json'));
+if(sha(profileBytes)!==manifest.profile.sha256)throw Error('LiDAR-profielcontrolesom wijkt af');
+const profile=JSON.parse(profileBytes.toString('utf8'));
+if(profile.heights?.length!==manifest.profile.count)throw Error('LiDAR-profiel heeft een onjuiste lengte');
+const result=withStradeLidarProfile(route,profile.heights,manifest);
+await writeFile(output,JSON.stringify(result),{flag:'wx',encoding:'utf8'});
+console.log(`HOLD · ${Math.round(result.lengthM)} m · ${result.points.length} LiDAR-profielpunten`);

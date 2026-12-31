@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siena · vRide studie</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#d7c6a5;font:15px system-ui}canvas{display:block}header{position:absolute;top:15px;left:15px;padding:13px 16px;background:#28241fe8;color:white;border-radius:10px;max-width:330px}button{margin:8px 4px 0 0;padding:7px 10px;border:0;border-radius:5px;cursor:pointer}small{color:#e6d5bd}</style>
+<script type="importmap">{"imports":{"three":"../assets/vendor/three/0.160.0/build/three.module.js","three/addons/":"../assets/vendor/three/0.160.0/examples/jsm/"}}</script>
+</head><body><header><b>Piazza del Campo</b><br><small>Lokale modelstudie · locaties nog niet ingemeten</small><br>
+<button id="overview">Overzicht</button><button id="palace">Palazzo</button><button id="fountain">Fonte Gaia</button></header>
+<script type="module">
+import * as T from 'three';
+import {createSienaCampoStudy} from '../assets/landscape-objects/siena-campo-kit.mjs';
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene=new T.Scene();scene.background=new T.Color(0xdacdb3);scene.fog=new T.FogExp2(0xdacdb3,.0013);
+const camera=new T.PerspectiveCamera(48,1,.2,1500),target=new T.Vector3();
+let drag=null;
+const canvas=renderer.domElement;
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);};
+canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;};
+canvas.onpointermove=e=>{if(!drag)return;const s=new T.Spherical().setFromVector3(camera.position.clone().sub(target));
+  s.theta-=(e.clientX-drag[0])*.006;s.phi=T.MathUtils.clamp(s.phi+(e.clientY-drag[1])*.006,.08,Math.PI/2-.01);
+  camera.position.copy(target).add(new T.Vector3().setFromSpherical(s));drag=[e.clientX,e.clientY];};
+canvas.onwheel=e=>{e.preventDefault();const d=camera.position.clone().sub(target),r=T.MathUtils.clamp(d.length()*Math.exp(e.deltaY*.001),5,430);
+  camera.position.copy(target).add(d.setLength(r));};
+scene.add(new T.HemisphereLight(0xffefd7,0xa99b86,2.1));
+const sun=new T.DirectionalLight(0xffe6bc,2.5);sun.position.set(65,110,-75);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-150,right:150,top:150,bottom:-150,near:1,far:450});
+sun.shadow.normalBias=.06;scene.add(sun);
+const ground=new T.Mesh(new T.PlaneGeometry(900,900),new T.MeshStandardMaterial({color:0xa58e6b,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+scene.add(createSienaCampoStudy(T).group);
+function view(p,t){camera.position.set(...p);target.set(...t);camera.lookAt(target);}
+document.querySelector('#overview').onclick=()=>view([115,90,-165],[0,16,-32]);
+document.querySelector('#palace').onclick=()=>view([25,10,-55],[-10,28,5]);
+document.querySelector('#fountain').onclick=()=>view([22,11,-53],[0,4,-90]);
+document.querySelector('#overview').click();
+function size(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+addEventListener('resize',size);size();
+renderer.setAnimationLoop(()=>{camera.lookAt(target);renderer.render(scene,camera);});
+</script></body></html>

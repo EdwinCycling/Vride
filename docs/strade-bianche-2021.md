@@ -1,0 +1,156 @@
+# Strade Bianche 2021 · laatste 100 km
+
+## Status
+
+**HOLD — nog geen rijbare route.** De kandidaat bevat broncontrole, een LiDAR-import,
+een bewerkbare Siena-studie en gedeelde koersobjecten. Een geverifieerde GPX van de
+mannenwedstrijd van 2021 en de benodigde rasterbestanden ontbreken. De kandidaat
+is nog niet aangesloten op de wereldgraaf, routekiezer, terrein- en wegengine.
+De scènes, stof en honden hebben nog geen koppeling aan de echte rijcamera en
+weerstatus. Er is geen visuele kwaliteitsbeoordeling of publicatie uitgevoerd.
+
+De editie van 6 maart 2021 werd gewonnen door Mathieu van der Poel. Het
+[wedstrijdboek](https://www.strade-bianche.it/wp-content/uploads/2021/03/SB_2021_sito.pdf)
+geeft 184 km en 11 grindsectoren. De selectie is de laatste 100 km, ruwweg
+wedstrijdkm 84–184. De importer knipt op 100 km gemeten GPS-afstand vanaf de
+finish. Een eventueel verschil met de wegboekafstand blijft zichtbaar.
+De officiële rijrichting eindigt op Piazza del Campo. Een omgekeerde rit
+wordt niet als de wedstrijdeditie aangeboden.
+
+## Bron en volgorde
+
+De grenzen hieronder komen uit de tijdtabel van het wedstrijdboek en zijn
+wedstrijdafstanden. Na ontvangst van de GPX moeten ze op het fysieke wegdek
+worden gecontroleerd. De beginsector wordt slechts gedeeltelijk gereden.
+
+| Sector | Wedstrijdkm | Plaats in de laatste 100 km |
+|---|---:|---|
+| 5 · Lucignano d’Asso | 75,8–87,7 | 0–3,7 km, bij benadering |
+| 6 · Pieve a Salti | 88,7–96,7 | 4,7–12,7 km |
+| 7 · San Martino in Grania | 111,7–121,2 | 27,7–37,2 km |
+| 8 · Monte Sante Marie | 130,0–141,5 | 46,0–57,5 km |
+| 9 · Monteaperti | 160,0–160,8 | 76,0–76,8 km |
+| 10 · Colle Pinzuto | 164,6–167,0 | 80,6–83,0 km |
+| 11 · Le Tolfe | 171,0–172,1 | 87,0–88,1 km |
+
+Gebruik de echte bronlijn door Buonconvento, Ponte d’Arbia, Monteroni d’Arbia,
+San Martino in Grania, Asciano, Castelnuovo Berardenga, Monteaperti,
+Colle Pinzuto en Le Tolfe. De namen uit het boek zijn controlemomenten.
+Ze vormen geen vervangende GPS-lijn. Het aantal kilometers, hoogteverschil en
+de exacte aanloop van iedere klim worden uit het rijprofiel bepaald.
+
+### Siena
+
+Volgens pagina 21 van het wedstrijdboek begint de finale op Via Esterna di
+Fontebranda rond 2 km van de finish. De Porta di Fontebranda ligt rond
+900 m voor de streep. Daarna volgen de stenen bestrating en de steile
+Via Santa Caterina, met pieken tot 16% rond 500 m voor de finish. Daarna
+rechts Via delle Terme, Via Banchi di Sotto en bij circa 150 m rechts
+Via Rinaldini. De route betreedt Piazza del Campo ongeveer 70 m voor de
+finish. Controleer het laatste dalende stuk en de vlakke finish op de bronlijn.
+
+`siena-campo-kit.mjs` bevat een schaalstudie van Palazzo Pubblico,
+Torre del Mangia, de schelpvormige bestrating, omliggende gevels en Fonte Gaia.
+De toren gebruikt circa 7 m schachtbreedte en 87 m tot het dak, 102 m tot de
+bliksemafleider volgens de [gemeente Siena](https://www.comune.siena.it/luogo/torre-del-mangia).
+De straat- en pleinindeling zijn nog geïnterpreteerd. Koppel de gebouwen aan
+geverifieerde voetafdrukken en hoogtes voordat ze in de stad worden geplaatst.
+Zie de [UNESCO-beschrijving van Siena](https://whc.unesco.org/en/list/717/).
+Een lokale modelstudie is te openen via `tools/strade-siena-preview.html`
+met een lokale HTTP-server vanuit de repository.
+
+## LiDAR en overige bronnen
+
+Begin bij [Regione Toscana GEOscopio](https://www.regione.toscana.it/-/geoscopio)
+en de [regionale open data](https://dati.toscana.it/). Controleer per dataset
+de feitelijke dekking, datum, resolutie, CRS, verticale referentie en licentie.
+Gebruik een DTM voor maaiveld en een DSM voor de bovenkant van het oppervlak.
+De huidige studie heeft nog geen van beide rasters voor het volledige traject
+verworven of gecontroleerd. Een landelijke rivierdataset dekt de heuvels niet
+automatisch. Leg ook ontbrekende dekking vast.
+
+LiDAR meet hoogte en vorm. Gebruik voor wegen, wegdeksoorten, gebouwcontouren,
+landgebruik en water aanvullende bronnen met passende rechten, bijvoorbeeld
+[OpenStreetMap](https://www.openstreetmap.org/copyright) met de vereiste
+naamsvermelding en toepasselijke ODbL-verplichtingen. Gevels, kleuren,
+plantensoorten en aanwezigheid van dieren vragen apart beeld- of kaartbewijs.
+Maak interpretaties herkenbaar. DSM minus DTM geeft een hoogteaanwijzing,
+geen boomsoort. Een brug of tunnel vraagt een apart gecontroleerd rijoppervlak.
+
+## Lokale bronverwerking
+
+Werk buiten de publieke build, bijvoorbeeld in `.vride-local/strade-2021`.
+De scripts downloaden niets. Gebruik uitsluitend bestanden die voor dit doel
+mogen worden verwerkt en gepubliceerd. De bronmetadata bevatten per bron
+`url`, `license`, `attribution` en voor de rasters `verticalDatum`,
+`acquired` (opnamedatum of periode) en `resolutionM` (broncel in meters).
+De GPX-metadata bevatten daarnaast `edition` met waarde 2021.
+Controleer de bronlijn tegen het wegboek voordat je deze als 2021 aanmerkt.
+Vul geen onbekende licentie of hoogtereferentie in als bevestigde waarde.
+
+```powershell
+python tools/read-strade-bianche-gpx.py --gpx .vride-local/strade-2021/race.gpx --source .vride-local/strade-2021/track-source.json --output .vride-local/strade-2021/full.json
+node tools/prepare-strade-bianche-2021.mjs .vride-local/strade-2021/full.json .vride-local/strade-2021/last100.json
+python tools/strade-bianche-lidar.py --route .vride-local/strade-2021/last100.json --metadata .vride-local/strade-2021/lidar-source.json --dtm .vride-local/strade-2021/dtm.tif --dsm .vride-local/strade-2021/dsm.tif --audit-only
+python tools/strade-bianche-lidar.py --route .vride-local/strade-2021/last100.json --metadata .vride-local/strade-2021/lidar-source.json --dtm .vride-local/strade-2021/dtm.tif --dsm .vride-local/strade-2021/dsm.tif --output .vride-local/strade-2021/tiles-new
+node tools/assemble-strade-bianche-2021.mjs .vride-local/strade-2021/last100.json .vride-local/strade-2021/tiles-new .vride-local/strade-2021/review.json
+```
+
+Voor meerdere rasterbestanden herhaal je `--dtm` en `--dsm`. Python vereist
+numpy, rasterio en pyproj. De standaardcel is 2 m en de gecontroleerde
+corridor is 400 m aan weerszijden. De importer projecteert naar EPSG:32632,
+controleert nodata en een DSM onder het DTM, bewaart bronhashes en schrijft
+pas na een geslaagde controle tegels. Het manifest bindt het profiel aan de
+exacte route. De gemeten hoogtes en het afzonderlijke, gefilterde voorstel
+voor het rijprofiel blijven beide beschikbaar. De filter en alle
+brugpassages vereisen beoordeling. Een ontbrekende tegel blijft ontbreken.
+De uitvoerpaden moeten nieuw zijn. De bestanden horen niet in de publieke build.
+
+## Toepassing van de blauwdruk
+
+| Onderdeel | Eigenaar en aanpak | Nog te controleren |
+|---|---|---|
+| Terrein | `strade-bianche-lidar.mjs` leest gecontroleerde DTM/DSM-tegels | Werkelijke dekking, zichtsectoren, tegels en overgang naar achtergrond |
+| Weg | Bestaande `ride-surface.js` en `world-road-materials.js` | Koppel echte rijlijn, breedte, verkanting en sectoren. Witte kalksteenslag waar bevestigd, asfalt ertussen, stenen stadspavé in Siena |
+| Landgebruik | `strade-bianche-landscape.mjs` leest gemapte polygonen en gebruikt de gedeelde habitat- en boom-LOD | Controleer echte dekking. Een LiDAR-kroonpiek in gemapt bos krijgt een geïnterpreteerde eik. Cypressen, olijfgaarden en wijngaardrijen vragen aanvullende locaties |
+| Gebouwen | `landscape-homestead.js`, `landmark-models.mjs`, `village-kit.mjs` | Gebruik fysieke footprints, toegangen, dorpspleinen en gevels. Bronnen voor Siena ontbreken nog |
+| Koers | `race-kit.mjs`, `race-placement-planner.mjs`, gedeelde plaatsingsengine | Hekken en publiek op geschikte plekken, finish alleen bij de juiste passage. Vier optionele naamtekens hebben gedeelde reserveringen |
+| Routeleven | `route-life.mjs`, `wildlife-studio.mjs`, `placement-wildlife.mjs` | Regionale dieren, erven en zichtlijnen. Bewaar lange rustige stukken |
+| Droog gravel | `strade-bianche-effects.mjs` | Stof bij het achterwiel op droog kalksteengrind. Regen en resterend vocht onderdrukken het effect |
+| Honden | `strade-bianche-dogs.mjs` hergebruikt de gearticuleerde Herriot-collie | Alleen na echte bodem-, water-, pad- en zichtcontrole. Plan maximaal twee losse passages en controleer ze op de rijcamera |
+| Siena | `siena-campo-kit.mjs` | Koppel opgemeten stadscontouren en controleer zicht op de toren vanaf de echte route |
+
+De hond en de steunbetuigingen zijn ontworpen aankleding. De teksten
+`FORZA MATHIEU`, `VAN DER POEL` en `M. VAN DER POEL` zijn geen claims over
+historische borden uit 2021. Hergebruik het bestaande publiek, de hekwerken,
+het koersmateriaal en de flora. Een model dat in de bibliotheek staat is pas
+zichtbaar als de gedeelde plaatsingsengine het op de echte scène goedkeurt.
+
+De landgebruikslaag accepteert een GeoJSON FeatureCollection met stabiele
+kaart-ID's en bronvermelding. Zij bewaart gaten in polygonen en sluit gemapte
+gebouwen en water uit bij het plannen van bos. Een kroonpiek kan ook onjuiste
+objecten bevatten. De soort blijft een interpretatie. De gedeelde habitatlaag
+en boom-LOD zorgen voor de weergave en het opruimen van geladen tegels.
+Een onbekend landgebruikspunt levert geen verzonnen terreinmateriaal op.
+
+## Vrijgave
+
+1. Verifieer de GPX tegen het wedstrijdboek, de rechten en de echte weg. Noteer
+   de start, alle sectorgrenzen, doorgangen en de finish op de bronlijn.
+2. Controleer volledige DTM/DSM-dekking en de bronkwaliteit op wegen, bruggen en
+   stadspavé. Voeg bronnen voor verre zichtsectoren toe. Meet en vergelijk
+   rijhoogte, helling, breedte, wegcontact en helling per sector.
+3. Koppel het resultaat aan de gedeelde weg- en terreinengine en de fysieke
+   scène-eigenaars. Plaats geen object bij ontbrekende meting of conflict.
+   Koppel de effecten aan de actuele weers- en oppervlaktelaag en ruim ze op
+   bij pauze, wisselen van route en afsluiten.
+4. Voeg pas na die controles collectie Italië, stabiele route-ID, wereldverbinding
+   en routekiezer toe. Label ontworpen verbindingen afzonderlijk.
+5. Test de echte rij-engine, lage en hoge detailstand, tegels, herhaalde rondes,
+   bochten, stop/start en trainer. Leg rijbeelden vast bij gravel, een dorp,
+   Monte Sante Marie, Le Tolfe en de volledige finale in Siena. Meet
+   laadtijd, frametijd en zichtbare objecten. Een synthetische test bewijst
+   geen rijbare route of visuele score.
+6. Volg `AGENTS.md` voor versie, publieke build, cache en controle van de
+   actuele main en Netlify. Houd bronbestanden en lokale tests buiten publicatie.
+   Geef deze HOLD-kandidaat pas vrij als alle controles zijn geslaagd.
