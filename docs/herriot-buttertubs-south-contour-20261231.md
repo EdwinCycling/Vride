@@ -50,3 +50,5 @@ Actual Chrome (NVIDIA Quadro T1000 Max-Q, detail 85), both directions of Herriot
 - First reverse bridge probe captured before its streaming object arrived; actual proof subsequently had the root present. Harness then explicitly waits for that exact root (not relaxed geometry/placement guard), full reverse pass completed.
 
 Evidence local `herriot-south13-final-F-3101/proof.json`, `herriot-south13-final-R-3101/proof.json`, screenshots in both directories. Final runtime SHA `ae6b0f12`, scoped GO for physical grade/terrain and preserved owners. Production deployment remains parent-controlled.
+
+Release preparation: main .13 e8fcf10f before integration, underlying runtime ae6b0f12 and final native report deb8c45a. Only version .14, shell553 and graph/circuit/trial/catalogue-worker/loader import pins changed after native approval; 13 additional targeted graph, course and cache coherence tests, TS and build. No new unrelated runtime changes. The new physical course revisions are intentional, not silently mapped to historical old itineraries. Coarse distant landscape remains future scenery work.

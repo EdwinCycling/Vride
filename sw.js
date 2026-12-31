@@ -1,8 +1,8 @@
-const CACHE = 'icsa-shell-v552';
+const CACHE = 'icsa-shell-v553';
 const SHELL = [
   '/assets/landscape-objects/placement-runtime.mjs?v=6', '/assets/landscape-objects/placement-coordinator.mjs?v=5', '/assets/landscape-objects/scene-placement-probe.mjs?v=2', '/assets/landscape-objects/placement-stream.mjs?v=3', '/assets/landscape-objects/race-placement-planner.mjs?v=3', '/assets/landscape-objects/placement-era.mjs?v=1', '/assets/landscape-objects/herriot/manifest.json',
   '/assets/landscape-objects/herriot/index.mjs', '/assets/landscape-objects/herriot/bird-rig.mjs', '/assets/landscape-objects/herriot/residents.mjs', '/assets/landscape-objects/herriot/placement.mjs',
-  '/assets/herriot-legacy-scenery.mjs', '/assets/herriot-terrain-demand.mjs', '/assets/james-herriot-pads.mjs', '/assets/james-herriot-darrowby-crossroads-plan.mjs', '/assets/james-herriot-darrowby-junction.mjs', '/assets/james-herriot-secondary-plan.mjs', '/assets/landscape-objects/herriot-placement.mjs', '/assets/landscape-objects/herriot-fleet-moss-sites.mjs', '/assets/landscape-objects/herriot-field-sites.mjs', '/assets/landscape-objects/herriot-cross-field-sites.mjs', '/assets/landscape-objects/herriot-private-road-mouth.mjs', '/assets/landscape-objects/herriot-private-roads.mjs', '/assets/james-herriot-world.mjs', '/assets/james-herriot-terrain.mjs', '/assets/james-herriot-itineraries.mjs', '/assets/herriot-course-revision.mjs', '/assets/james-herriot-water.mjs',
+  '/assets/herriot-legacy-scenery.mjs', '/assets/herriot-terrain-demand.mjs', '/assets/james-herriot-pads.mjs', '/assets/james-herriot-darrowby-crossroads-plan.mjs', '/assets/james-herriot-darrowby-junction.mjs', '/assets/james-herriot-secondary-plan.mjs', '/assets/landscape-objects/herriot-placement.mjs', '/assets/landscape-objects/herriot-fleet-moss-sites.mjs', '/assets/landscape-objects/herriot-field-sites.mjs', '/assets/landscape-objects/herriot-cross-field-sites.mjs', '/assets/landscape-objects/herriot-private-road-mouth.mjs', '/assets/landscape-objects/herriot-private-roads.mjs', '/assets/james-herriot-world.mjs', '/assets/james-herriot-terrain.mjs', '/assets/james-herriot-itineraries.mjs', '/assets/herriot-course-revision.mjs', '/assets/james-herriot-water.mjs', '/assets/james-herriot-summit-bank.mjs',
   '/assets/windy-bay-mode.mjs?v=1','/assets/windy-bay-authored-owner.mjs?v=1','/assets/windy-bay-graph-provider.mjs?v=3','/assets/windy-bay-public-runtime.mjs?v=3','/assets/windy-bay-ride-surface.mjs?v=3','/assets/windy-bay-source-transaction.mjs?v=1',
   '/assets/azure-bridge-approach.mjs?v=6',
   '/assets/bay-pienza-landscape.mjs?v=2',
@@ -23,8 +23,8 @@ const SHELL = [
   '/assets/prepared-route-catalogue.mjs?v=6',
   '/assets/ride-climb-records.js?v=19',
   '/assets/ride-surface.js?v=31',
-  '/assets/route-catalogue-loader.mjs?v=17',
-  '/assets/route-catalogue-worker.mjs?v=16',
+  '/assets/route-catalogue-loader.mjs?v=18',
+  '/assets/route-catalogue-worker.mjs?v=17',
   '/assets/route-library.mjs?v=37',
   '/assets/scenic-landforms.mjs?v=10',
   '/assets/scenic-loop-scenery.mjs?v=16',
@@ -55,7 +55,7 @@ const SHELL = [
   '/assets/tuesday-spiral-terrain.mjs?v=4',
   '/assets/tuscan-gateway-escarpment.mjs?v=3',
   '/assets/wind-canyon-bedding.js?v=3',
-  '/assets/world-circuits.js?v=67',
+  '/assets/world-circuits.js?v=68',
   '/assets/world-connector-detours.js?v=15',
   '/assets/world-course-revisions.mjs?v=3',
   '/assets/world-cut-banks.js?v=21',
@@ -64,11 +64,11 @@ const SHELL = [
   '/assets/pine-terrain-led-ground.mjs?v=2',
   '/assets/pine-terrain-led-water.mjs?v=2',
   '/assets/world-junctions.js?v=18',
-  '/assets/world-map-graph.js?v=63',
+  '/assets/world-map-graph.js?v=64',
   '/assets/world-roadbed.js?v=9',
   '/assets/world-route-geometry.js?v=36',
   '/assets/world-route-runtime.js?v=42',
-  '/assets/world-time-trials.js?v=40',
+  '/assets/world-time-trials.js?v=41',
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
 
 
@@ -885,7 +885,7 @@ const CORE_SHELL = [
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
   '/assets/route-library.css?v=15', '/assets/route-library.mjs?v=37', '/assets/route-library-data.mjs?v=22',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
-  '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=17',
+  '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=18',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];
 self.addEventListener('install', event => {
@@ -919,7 +919,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=22', '/assets/route-catalogue-worker.mjs?v=16', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=37'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=22', '/assets/route-catalogue-worker.mjs?v=17', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=37'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));
