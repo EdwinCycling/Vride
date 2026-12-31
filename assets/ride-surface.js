@@ -418,7 +418,7 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
     if(layout.mapLength*Math.min(ratio,1-ratio)>18) return y;
     for(const node of [layout.segment.from,layout.segment.to]){
       const a=aprons.get(node);
-      if(Number.isFinite(a?.y) && (a.patch?pointOnStreetFan(a,x,z):Math.hypot(x-a.x,z-a.z)<=a.radius*.996)) y=y===undefined?a.y:Math.max(y,a.y);
+      if(Number.isFinite(a?.y) && (a.patch?pointOnStreetFan(a,x,z):Math.hypot(x-a.x,z-a.z)<=a.radius*.996)) {const h=a.heightAt?.(x,z)??a.y;y=y===undefined?h:Math.max(y,h);}
     }
     return y;
   };

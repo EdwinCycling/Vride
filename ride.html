@@ -2328,6 +2328,7 @@ import {legacyHerriotPlantBlocked,legacyHerriotTreeSlots,legacyGeometryRadius} f
 import { shouldMountHerriotTerrain,herriotScenerySegments,allowModernTourMark } from './assets/herriot-terrain-demand.mjs';
 import { shapeHerriotRegion, herriotRoadSupportSamples, shapeHerriotRoadHeight } from './assets/james-herriot-terrain.mjs';
 import { herriotCrossingFrames, herriotWaterProtection, buildHerriotWaterTerrain, mountHerriotCrossings } from './assets/james-herriot-water.mjs';
+import {createReethJunctionGround} from './assets/james-herriot-reeth-ground.mjs';
 import {buildHerriotSummitBankTerrain,withHerriotSummitBankTerrain} from './assets/james-herriot-summit-bank.mjs';
 import {buildFlandersCorridorTerrain} from './assets/flanders-corridor-terrain.mjs?v=5';
 import {createFlandersLocalLight} from './assets/flanders-north-local-light.mjs?v=1';
@@ -5035,8 +5036,10 @@ if(herriotFrames.length&&activeHerriotPads.some(p=>p.segment==='herriot-upper-da
   }
 }
 if(herriotFrames.length){
+  const reethHub=streetFanHubs.get('herriot-reeth'),reethEdges=worldRouteGraph.segments.filter(e=>e.from==='herriot-reeth'||e.to==='herriot-reeth'),reethHeightAt=(profile,m)=>{let sampler=worldElevationSamplers.get(profile);if(!sampler){sampler=worldRouteRuntimeModule.createElevationProfileSampler(profile);worldElevationSamplers.set(profile,sampler);}return sampler(m);},reethLayouts=new Map(reethEdges.map(e=>[e.id,createWorldRoadLayout(e,reethHeightAt)])),reethAprons=new Map(reethHub?[[reethHub.id,reethHub]]:[]),reethSurface=createWorldRideSurface(reethLayouts,{aprons:reethAprons});
+  const reethGround=createReethJunctionGround(reethHub,worldRouteSamples,reethLayouts,reethSurface);
   herriotWaterTerrain=buildHerriotWaterTerrain({THREE,frames:herriotFrames,pads:activeHerriotPads,coarseGeometry:tGeo,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},
-    roadHeightAt:(x,z,h)=>shapeHerriotRoadHeight(x,z,h,worldRoadIndex.nearest,worldRouteSamples),localRefinements:[herriotPrivateMouth,herriotWensleyMouth].filter(Boolean)});
+    roadHeightAt:(x,z,h)=>shapeHerriotRoadHeight(x,z,h,worldRoadIndex.nearest,worldRouteSamples),localRefinements:[herriotPrivateMouth,herriotWensleyMouth].filter(Boolean),sourceRegions:[reethGround].filter(Boolean)});
   const summitBank=buildHerriotSummitBankTerrain({THREE,samples:worldRouteSamples,coarseGeometry:tGeo,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},protectedHole:herriotWaterTerrain.hole});
   herriotWaterTerrain=withHerriotSummitBankTerrain(herriotWaterTerrain,summitBank);
   if(testTrainerEnabled)document.documentElement.dataset.herriotWater=JSON.stringify(herriotWaterTerrain.audit);
@@ -6158,7 +6161,7 @@ if (WORLD_ROUTE) {
   updateWorldTerrainDetail = (x,z) => {
     if(!Number.isFinite(x)||!Number.isFinite(z)) return;
     // The local beck and summit meshes own these cells, including their stitched boundaries.
-    if(herriotFrames.some(f=>Math.hypot(x-f.x,z-f.z)<cfg.halfSize+220)||activeHerriotPads.some(p=>Math.hypot(x-p.x,z-p.z)<cfg.halfSize+60)||herriotWaterTerrain?.summitOverlapsDetail?.(x,z,cfg)){
+    if(herriotFrames.some(f=>Math.hypot(x-f.x,z-f.z)<cfg.halfSize+220)||activeHerriotPads.some(p=>Math.hypot(x-p.x,z-p.z)<cfg.halfSize+60)||herriotWaterTerrain?.summitOverlapsDetail?.(x,z,cfg)||herriotWaterTerrain?.sourceOverlapsDetail?.(x,z,cfg)){
       herriotDetailSuppressed=true;detailVisibility.setSuppressed(true,detailMesh);return;
     }
     if(herriotDetailSuppressed){herriotDetailSuppressed=false;detailVisibility.setSuppressed(false,detailMesh);}

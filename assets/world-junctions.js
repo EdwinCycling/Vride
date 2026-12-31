@@ -7,6 +7,9 @@ const FANS=Object.freeze({
   // Bearings match the authored Herriot alignment in world x/z.
   'herriot-darrowby': {radius:9,coreRadius:5.5,flat:12,blend:32,shapeBearings:[73.07978,163.07978,253.07978,343.07978],
     arms:{'herriot-access':73.07978,'herriot-dales-road':163.07978,'herriot-askrigg-road':253.07978,'herriot-market-road':343.07978}},
+  // Reeth has three actual, unequal-width arms. Keep their source axes; a
+  // narrow single-owner fork fixes the former circle/ribbon vertical overlap.
+  'herriot-reeth': {radius:6.9,coreRadius:3.3,flat:9,blend:48,shapeBearings:[-2.7,-156.0,53.0],shapeArmHalfWidths:[3.35,1.48,2.2],gradeX:-.00116,gradeZ:-.087,arms:{}},
   'bay-junction': { radius:6.4,
     // The Pienza access passes close to East Coast before separating. Keep
     // that shared fork at grade, then ease the climb in over the next 250 m.
@@ -87,6 +90,7 @@ export function connectStreetFanLevels(graph,heightAt){
     const base=Number.isFinite(Number(node.elevationMeters))?Number(node.elevationMeters):heightAt(first.elevationProfile,meters);
     // Keep the separately ray-tested sand handover at Coast Start flush.
     const y=base+(node.id==='coast-start'?.108:LIFT);
+    const plane=config.gradeX===undefined?null:(x,z)=>y+config.gradeX*(x-node.x)+config.gradeZ*(z-node.y);
     const count=config.shapeBearings?72:28;
     const patch=Array.from({length:count},(_,i)=>{
       const a=i/count*2*Math.PI,x=Math.cos(a),z=Math.sin(a);
@@ -97,16 +101,17 @@ export function connectStreetFanLevels(graph,heightAt){
         // Three-way turning lines cut across the inner arm fillet. The paved core
         // must include the complete axle sweep, not just the centre of the fork.
         radius=config.coreRadius??7.5;
-        for(const bearing of config.shapeBearings){
-          const d=a-bearing*Math.PI/180;
+        for(let j=0;j<config.shapeBearings.length;j++){
+          const bearing=config.shapeBearings[j],d=a-bearing*Math.PI/180;
           if(Math.cos(d)<=0)continue;
-          const arm=smoothMin(config.radius,3.8/Math.max(.001,Math.abs(Math.sin(d))),1.2);
+          const arm=smoothMin(config.radius,(config.shapeArmHalfWidths?.[j]??3.8)/Math.max(.001,Math.abs(Math.sin(d))),1.2);
           radius=smoothMax(radius,arm,1.3);
         }
       }
-      return [Math.fround(node.x+x*radius),y,Math.fround(node.y+z*radius),.5+x*radius/config.radius*.43,.5+z*radius/config.radius*.43];
+      const px=Math.fround(node.x+x*radius),pz=Math.fround(node.y+z*radius);
+      return [px,plane?.(px,pz)??y,pz,.5+x*radius/config.radius*.43,.5+z*radius/config.radius*.43];
     });
-    hubs.set(node.id,{id:node.id,x:node.x,y,z:node.y,radius:config.radius,shaped:!!config.shapeBearings,flat:config.flat??19,blend:config.blend??39,approaches:config.approaches??{},patch});
+    hubs.set(node.id,{id:node.id,x:node.x,y,z:node.y,radius:config.radius,shaped:!!config.shapeBearings,flat:config.flat??19,blend:config.blend??39,approaches:config.approaches??{},patch,...(plane?{heightAt:plane}:{})});
   }
   for(const segment of graph.segments){
     const start=hubs.get(segment.from),end=hubs.get(segment.to);
@@ -115,6 +120,7 @@ export function connectStreetFanLevels(graph,heightAt){
     const along=new Float64Array(points.length);
     for(let i=1;i<points.length;i++)along[i]=along[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
     const total=along.at(-1),shared=segment.sharedRoad,oldHeight=segment.surfaceElevation,oldVertex=segment.surfaceVertexElevation;
+    const centerAt=ratio=>{const station=ratio*total;let lo=0,hi=along.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(along[mid]<=station)lo=mid;else hi=mid;}const t=(station-along[lo])/(along[hi]-along[lo]||1);return [points[lo][0]+(points[hi][0]-points[lo][0])*t,points[lo][1]+(points[hi][1]-points[lo][1])*t];};
     const blendAt=(ratio)=>{
       const distance=ratio*total;
       const startShape=start?.approaches[segment.id]??start,endShape=end?.approaches[segment.id]??end;
@@ -136,13 +142,17 @@ export function connectStreetFanLevels(graph,heightAt){
     segment.surfaceElevation=ratio=>{
       const base=oldHeight?.(ratio)??segment.nativePoseAt?.(ratio*segment.lengthMeters)?.y??shared?.sample(ratio).y??heightAt(segment.elevationProfile,ratio*segment.lengthMeters);
       const influence=blendAt(ratio);
-      return influence?base+(influence[0].y-LIFT-base)*influence[1]:base;
+      if(!influence)return base;
+      const hub=influence[0],target=hub.heightAt?hub.heightAt(...centerAt(ratio)):hub.y;
+      return base+(target-LIFT-base)*influence[1];
     };
     // Corners use the same planar junction rather than letting an already
     // corrected terrain camber intersect a neighbouring branch at the node.
-    if(oldVertex)segment.surfaceVertexElevation=(ratio,x,z,centerY)=>{
-      const influence=blendAt(ratio);
-      return influence ? centerY+(oldVertex(ratio,x,z,centerY)-centerY)*(1-influence[1]) : oldVertex(ratio,x,z,centerY);
+    if(oldVertex||start?.heightAt||end?.heightAt)segment.surfaceVertexElevation=(ratio,x,z,centerY)=>{
+      const influence=blendAt(ratio),old=oldVertex?.(ratio,x,z,centerY)??centerY;
+      if(!influence)return old;
+      const hub=influence[0],cross=hub.heightAt?hub.heightAt(x,z)-hub.heightAt(...centerAt(ratio)):0;
+      return centerY+(old-centerY)*(1-influence[1])+cross*influence[1];
     };
   }
   return hubs;
@@ -178,14 +188,14 @@ function subtract(poly, clip){
 }
 
 export function createJunctionDeckClipper(hub){
-  const plane=hub.y, ranges=[];
+  const plane=(x,z)=>hub.heightAt?.(x,z)??hub.y, ranges=[];
   function own(polygon){const p=normalize(polygon);ranges.push({p,b:bounds(p)});}
   if(hub.shaped){
     const center=[hub.x,hub.y,hub.z];
     for(let i=0;i<hub.patch.length;i++)own([center,hub.patch[i],hub.patch[(i+1)%hub.patch.length]]);
   }else own(hub.patch);
   function clip(subject){
-    if(subject.some(v=>Math.abs(v[1]-plane)>.055))return [subject];
+    if(subject.some(v=>Math.abs(v[1]-plane(v[0],v[2]))>.055))return [subject];
     const b=bounds(subject);let parts=[subject];
     for(const entry of ranges){
       if(!overlap(b,entry.b))continue;
@@ -195,7 +205,7 @@ export function createJunctionDeckClipper(hub){
   }
   function height(x,z){
     const p=[x,0,z];
-    return ranges.some(({p:poly,b})=>overlap([x,z,x,z],b)&&contains(poly,p))?plane:undefined;
+    return ranges.some(({p:poly,b})=>overlap([x,z,x,z],b)&&contains(poly,p))?plane(x,z):undefined;
   }
   return {own,clip,height};
 }
@@ -266,7 +276,7 @@ export function mergeStreetFanPavement(layouts,hubs,existing){
             if(!near(ratio))continue;
             const p=layout.row(run.from+span*(i-1)),q=layout.row(ratio);
             for(const tri of [[p.a,p.b,q.a],[p.b,q.b,q.a]]){
-              if(tri.some(v=>Math.abs(v[1]-hub.y)>1e-4))continue;
+              if(tri.some(v=>Math.abs(v[1]-(hub.heightAt?.(v[0],v[2])??hub.y))>1e-4))continue;
               for(const part of input?.clip(ratio,tri)??[tri]){
                 earlier.clip(part).forEach(fragment=>{added.push(fragment);owner.own(fragment);});
               }
@@ -284,7 +294,7 @@ export function mergeStreetFanPavement(layouts,hubs,existing){
       surfaceHeight:(x,z,y)=>{
         let best=old?.surfaceHeight(x,z,y);
         for(const {hub,owner,rangeM} of matches){
-          if(Math.hypot(x-hub.x,z-hub.z)>rangeM||Math.abs(y-hub.y)>.13)continue;
+          if(Math.hypot(x-hub.x,z-hub.z)>rangeM||Math.abs(y-(hub.heightAt?.(x,z)??hub.y))>.13)continue;
           const next=owner.height(x,z);
           if(next!==undefined&&(best===undefined||Math.abs(y-next)<Math.abs(y-best)))best=next;
         }
