@@ -183,7 +183,7 @@ function texturePair(THREE,shadePixel,anisotropy,size){
   return tex;
  });
 }
-const vertHeader='attribute vec4 aRoadDressing; varying vec4 vRoadDressing; varying vec2 vRoadWorld;';
+const vertHeader='attribute vec4 aRoadDressing; varying vec4 vRoadDressing; varying vec2 vRoadWorld;\n';
 const fragHeader=`
 varying vec4 vRoadDressing;
 varying vec2 vRoadWorld;
