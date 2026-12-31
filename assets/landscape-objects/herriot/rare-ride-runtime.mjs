@@ -25,7 +25,7 @@ export function herriotRareAnchor(route,edgeInfo){
 // No trainer, route, steering or speed mutation is available to this module.
 export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,frameAt,ground,surfaceAt,ownerAt,
   roadDistance,protectedAt,trafficClearAt,riderOffsetAt,viewAt,sightClearAt,visibleAt,getPlacementItems,getKit,getManifest,getWall,getWallSource,warmWall,releaseWarmWall,
-  surveyOnly=false,stageAtStart=false,inspectVisibility}={}){
+  surveyOnly=false,stageAtStart=false,inspectVisibility,visibilityAudit}={}){
   const anchor=herriotRareAnchor(route,edgeInfo);
   if(anchor===null)return null;
   // Only the independently native-surveyed reverse starting perspective
@@ -87,7 +87,7 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
           error='Actual reverse start is not a hidden framing witness';releaseWarm();return;
         }
       }
-      stream=createHerriotEncounterStream({T,kit,scene,plan,visibleAt,stageEarly:reverseStart,
+      stream=createHerriotEncounterStream({T,kit,scene,plan,visibleAt,visibilityAudit,stageEarly:reverseStart,
         perchVisible:()=>getWall?.(WALL_ID)?.object?.visible===true});
     }catch(e){if(token===generation){error=String(e?.message??e);releaseWarm();}}
     finally{if(token===generation)pending=false;}

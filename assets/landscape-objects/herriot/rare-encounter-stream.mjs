@@ -7,11 +7,11 @@ const lerpAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 /** One playback per ride. Progress is cumulative across laps. deltaSeconds is
  * monotonic frame time; reset and session changes cancel synchronously. */
 export function createHerriotEncounterPlayback(plan,{visibleAt,stageEarly=false}={}){
-  let rideId=null,active=null,lastProgress=null,settled=null,lastSuppression=null,lastAllowed=false;
+  let rideId=null,active=null,lastProgress=null,settled=null,lastSuppression=null,lastAllowed=false,lastExit=null;
   const completed=new Set();
   const spent=new Set();
   function cancel(){if(active)spent.add(active.event.eventId);active=null;settled=null;}
-  function reset(){cancel();spent.clear();completed.clear();lastProgress=null;rideId=null;lastSuppression=null;lastAllowed=false;}
+  function reset(){cancel();spent.clear();completed.clear();lastProgress=null;rideId=null;lastSuppression=null;lastAllowed=false;lastExit=null;}
   function suppress(id){spent.add(id);if(active?.event.eventId===id)cancel();if(settled?.event.eventId===id)settled=null;}
   // Isolated QA checkpoint: only an already mounted idle bird may advance
   // within the same lap, still before its trigger. No reset or spent bypass.
@@ -78,6 +78,7 @@ export function createHerriotEncounterPlayback(plan,{visibleAt,stageEarly=false}
       if((e.kind==='pass'||e.kind==='bird')&&visibleAt?.(sampleHerriotEncounter(e,e.pathLength),{progress:local,riderPose,event:e})!==false){
         lastSuppression='visible-runtime-exit';cancel();return null;
       }
+      if(e.kind==='bird'||e.kind==='pass')lastExit={eventId:e.eventId,progress:local,pose:sampleHerriotEncounter(e,e.pathLength),visible:false};
       completed.add(e.eventId);spent.add(e.eventId);active=null;
       // Cars keep moving until they are beyond the view distance. Never park
       // one in the lane. Ground actors may remain at a measured endpoint;
@@ -122,12 +123,12 @@ export function createHerriotEncounterPlayback(plan,{visibleAt,stageEarly=false}
     }
     return null;
   }
-  return {tick,reset,suppress,idleCheckpoint,status:()=>({lastSuppression,spent:[...spent],completed:[...completed]})};
+  return {tick,reset,suppress,idleCheckpoint,status:()=>({lastSuppression,lastExit,spent:[...spent],completed:[...completed]})};
 }
 
 /** Minimal adapter. The caller owns the kit, scene and render loop. A generation
  * token prevents an async model from appearing after pause, reset or mode change. */
-export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt,perchVisible=()=>true,stageEarly=false}={}){
+export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt,visibilityAudit=visibleAt,perchVisible=()=>true,stageEarly=false}={}){
   if(!T?.Vector3||!kit?.make||!scene?.add||!scene?.remove)throw TypeError('Scene and shared Herriot kit required');
   const playback=createHerriotEncounterPlayback(plan,{visibleAt,stageEarly});
   const up=new T.Vector3(0,1,0),normal=new T.Vector3(),tilt=new T.Quaternion(),yaw=new T.Quaternion();
@@ -173,5 +174,7 @@ export function createHerriotEncounterStream({T,kit,scene,plan,visibleAt,perchVi
     idleCheckpoint:target=>!!model&&latest?.phase==='idle'&&latest.event.kind==='bird'&&playback.idleCheckpoint(latest.event.eventId,target),
     hasSpent:()=>playback.status().spent.length>0,
     ready:()=>pending??Promise.resolve(),status:()=>({...playback.status(),mounted:!!model,modelUuid:model?.uuid??null,
-      visible:!!model&&model.visible!==false&&!!latest?.pose&&visibleAt?.(latest.pose,{event:latest.event})===true})};
+      // Frame-polling audit uses only actual render visibility/frustum. It
+      // is NOT the full optical guard: entry and exit still use visibleAt.
+      visible:!!model&&model.visible!==false&&!!latest?.pose&&visibilityAudit?.(latest.pose,{event:latest.event})===true})};
 }
