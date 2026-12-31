@@ -82,6 +82,24 @@ export function planRegionalWoodland({segments,nearest,ground,existing=[],protec
  return result;
 }
 
+// QA identity for the legacy seeded field margin source. This resolves the
+// identical generator iteration, not an accepted-row index or rounded position.
+export function regionalFieldMarginSourceIdentity(item){
+ if(item?.kind!=='hedge'||typeof item.edge!=='string'||typeof item.group!=='string'||!item.group.startsWith(item.edge+':'))return null;
+ const patch=Number(item.group.slice(item.edge.length+1));
+ if(!Number.isSafeInteger(patch)||patch<0||patch>100000||item.group!==item.edge+':'+patch)return null;
+ const salt=hash(item.edge)^0x4ab312;
+ let m=75;
+ for(let p=0;p<patch;p++)m+=300+random(salt,p+1,1)*200;
+ const length=19+random(salt,patch,4)*30;
+ for(let d=0,j=0;d<length;d+=2.35,j++){
+  if(item.station!==m+d||item.rank!==random(salt,patch,130+j)||item.scale!==.84+random(salt,patch,90+j)*.31)continue;
+  if((j>2&&random(salt,patch,10+Math.floor(j/3))<.12)||random(salt,patch,50+j)<.045)return null;
+  return {ownerId:JSON.stringify(['regional-field-margin',item.edge,salt,patch,j]),edge:item.edge,seed:salt,patch,sample:j,station:item.station};
+ }
+ return null;
+}
+
 // Broken field boundaries give the lowland links a foreground and a middle
 // distance. Keep the entrances open and leave steep, wet and surveyed land alone.
 export function planRegionalFieldMargins({segments,nearest,ground,existing=[],protectedLand=()=>false}){

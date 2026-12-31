@@ -222,17 +222,20 @@ export function planLandscapeProps({ segments, nearRoad, groundHeight, detail = 
   return result;
 }
 
-export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atlas=null) {
+export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atlas=null, sourceWitness=null) {
   if (!spots.length) return [];
   const groupMap = new Map(), matrix = new THREE.Matrix4(), position = new THREE.Vector3(), scale = new THREE.Vector3();
   const quat = new THREE.Quaternion(), localQ = new THREE.Quaternion(), twigAxis=new THREE.Vector3(), axis = new THREE.Vector3(0, 1, 0), color = new THREE.Color();
+  const sourcePartCounts=sourceWitness?new Map():null;
   const add = (part, p, ox, oy, oz, sx, sy, sz, tint, twist = 0, direction=null, tile=0) => {
     const gx=Math.floor(p.x / 760), gz=Math.floor(p.z / 760), key=`${part}:${gx}:${gz}`;
     if (!groupMap.has(key)) groupMap.set(key, { part, items: [] });
     const h = Math.sin(p.rot), c = Math.cos(p.rot);
-    groupMap.get(key).items.push([p.x+(c*ox+h*oz)*p.scale,p.y+oy*p.scale,p.z+(-h*ox+c*oz)*p.scale,
+    const sourceRow=[p.x+(c*ox+h*oz)*p.scale,p.y+oy*p.scale,p.z+(-h*ox+c*oz)*p.scale,
       sx*p.scale,sy*p.scale,sz*p.scale,p.rot+twist,tint,direction,tile,
-      p.kind==='farm'?.08:noise(Math.round(p.x*19),Math.round(p.z*37),92),p.biome,p.treeSpec??null]);
+      p.kind==='farm'?.08:noise(Math.round(p.x*19),Math.round(p.z*37),92),p.biome,p.treeSpec??null];
+    if(sourceWitness){const ownerId=sourceWitness.ownerIdFor(p);if(ownerId){const k=JSON.stringify([ownerId,part]),n=sourcePartCounts.get(k)??0;sourcePartCounts.set(k,n+1);sourceRow[13]={ownerId,part,componentId:JSON.stringify([ownerId,part,n])};}}
+    groupMap.get(key).items.push(sourceRow);
   };
   const trunk = new THREE.CylinderGeometry(.63, 1, 1, 6, 1, true);
   const leaf = new THREE.IcosahedronGeometry(1, 1);
@@ -310,7 +313,11 @@ export function addLandscapeMeshes(THREE, scene, spots, canvas2d, detail=60, atl
     items.forEach(([x,y,z,sx,sy,sz,r,tint,d],i)=>{
       quat.setFromAxisAngle(axis,r);
       if(d)quat.multiply(localQ.setFromUnitVectors(axis,twigAxis.set(...d).normalize()));
-      mesh.setMatrixAt(i,matrix.compose(position.set(x,y,z),quat,scale.set(sx,sy,sz)));
+      matrix.compose(position.set(x,y,z),quat,scale.set(sx,sy,sz));
+      const source=items[i][13];
+      if(source)sourceWitness.expected({...source,geometry,matrix:Array.from(Float32Array.from(matrix.elements))});
+      mesh.setMatrixAt(i,matrix);
+      if(source){mesh.getMatrixAt(i,matrix);sourceWitness.observed({...source,geometry:mesh.geometry,matrix:matrix.toArray()});}
       if (Array.isArray(tint)) color.setRGB(...tint); else color.setHex(tint);
       mesh.setColorAt(i,color);
     });

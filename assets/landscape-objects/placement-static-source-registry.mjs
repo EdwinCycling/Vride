@@ -12,23 +12,27 @@ const intersects=(a,b)=>a.minX<=b.maxX&&a.maxX>=b.minX&&a.minZ<=b.maxZ&&a.maxZ>=
 const encloses=(a,b)=>a.minX<=b.minX&&a.maxX>=b.maxX&&a.minZ<=b.minZ&&a.maxZ>=b.maxZ;
 const compare=(a,b)=>a<b?-1:a>b?1:0;
 const matrix=m=>Array.isArray(m)&&m.length===16&&m.every(Number.isFinite);
+const reservations=(o)=>Array.isArray(o.reservations)&&
+ ((o.reservationMode==='geometry-obstacle-only'&&o.reservations.length===0)||(o.reservationMode==='explicit'&&o.reservations.length>0&&
+ new Set(o.reservations.map(r=>r.reservationId)).size===o.reservations.length&&o.reservations.every(r=>nonempty(r.reservationId)&&r.ownerId===o.ownerId&&Number.isSafeInteger(r.sourceOrder)&&r.sourceOrder>=0&&
+ [r.x,r.z,r.width,r.depth,r.yaw].every(Number.isFinite)&&r.width>0&&r.depth>0)));
 const fail=(key,revision,reasons,owners=[])=>({key,kind:'static',revision,complete:false,ownerIds:owners,reasons});
 export function createStaticSourceRegistry({revision,families=WORLD_STATIC_FAMILIES,inventories,digestRecords}={}){
  if(!nonempty(revision)||!Array.isArray(families)||!families.length||new Set(families).size!==families.length||
   families.some(f=>!nonempty(f))||!Array.isArray(inventories)||typeof digestRecords!=='function')throw Error('Invalid static source registry');
- const inventoryMap=new Map(),allOwners=new Set();
+ const inventoryMap=new Map(),allOwners=new Set(),allReservations=new Set(),allOrders=new Set();
  for(const input of inventories){
   if(!families.includes(input?.family)||inventoryMap.has(input.family))throw Error('Unknown or duplicate static family');
   const i=structuredClone(input);
   if(!bounds(i.envelope)||!Array.isArray(i.expected)||!Array.isArray(i.observed))throw Error('Missing source envelope or inventory');
   const expected=new Map(),observed=new Map();
   for(const owner of i.expected){
-   if(!nonempty(owner?.ownerId)||!bounds(owner.bounds)||!sha(owner.shapeDigest)||!matrix(owner.matrix)||allOwners.has(owner.ownerId))throw Error('Invalid or duplicate expected physical owner');
+   if(!nonempty(owner?.ownerId)||!bounds(owner.bounds)||!sha(owner.shapeDigest)||!matrix(owner.matrix)||!reservations(owner)||allOwners.has(owner.ownerId))throw Error('Invalid or duplicate expected physical owner');
    if(!encloses(i.envelope,owner.bounds))throw Error('Expected owner outside source envelope');
-   allOwners.add(owner.ownerId);expected.set(owner.ownerId,owner);
+   allOwners.add(owner.ownerId);for(const r of owner.reservations){if(allReservations.has(r.reservationId)||allOrders.has(r.sourceOrder))throw Error('Duplicate source reservation/order');allReservations.add(r.reservationId);allOrders.add(r.sourceOrder);}expected.set(owner.ownerId,owner);
   }
   for(const owner of i.observed){
-   if(!nonempty(owner?.ownerId)||!bounds(owner.bounds)||!sha(owner.shapeDigest)||!matrix(owner.matrix)||observed.has(owner.ownerId))throw Error('Invalid or duplicate observed physical owner');
+   if(!nonempty(owner?.ownerId)||!bounds(owner.bounds)||!sha(owner.shapeDigest)||!matrix(owner.matrix)||!reservations(owner)||observed.has(owner.ownerId))throw Error('Invalid or duplicate observed physical owner');
    observed.set(owner.ownerId,owner);
   }
   inventoryMap.set(i.family,{...i,expected,observed});
