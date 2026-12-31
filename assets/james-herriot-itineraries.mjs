@@ -42,6 +42,19 @@ export const HERRIOT_CIRCUITS=Object.freeze([...localCircuits,
  {...connection,id:'herriot-snowridge-reverse',name:'Herriot · Snowridge · omgekeerd',edges:reverse(snowridge)}
 ]);
 
+// Short training rounds: simple closed circuits of existing connected roads.
+// Independent catalogue entries, not repeats or replacements for main routes.
+const shortRoutes=[
+ ['dales-buttertubs','Dales & Buttertubs', ['dales-road','swaledale','buttertubs-north','buttertubs-south','wensleydale','askrigg-road'],'hills','Via Reeth en Muker over Buttertubs, gevolgd door Hawes en Askrigg terug naar Darrowby.'],
+ ['fleet-park-rash','Fleet Moss & Park Rash',['-askrigg-road','-wensleydale','fleet-moss-road','upper-dale','park-rash-road','market-road'],'mountain','Door Askrigg naar Hawes, over Fleet Moss en Park Rash en langs de markt terug naar Darrowby.'],
+ ['dales-panorama','Dales Panorama',['dales-road','swaledale','buttertubs-north','buttertubs-south','fleet-moss-road','upper-dale','park-rash-road','market-road'],'mountain','Afwisselende pasronde via Reeth, Buttertubs, Fleet Moss en Park Rash.'],
+ ['tan-buttertubs','Tan Hill & Buttertubs',['dales-road','-moor-return','-tan-hill-road','buttertubs-north','buttertubs-south','wensleydale','askrigg-road'],'hills','Van Reeth over de moorlandweg naar Tan Hill en daarna Buttertubs en Wensleydale. Een pittige korte ronde.']
+];
+export const HERRIOT_SHORT_CIRCUITS=Object.freeze(shortRoutes.flatMap(([id,title,legs,category,description])=>{
+ const edges=legs.map(edge),name=`Herriot · ${title} (kort)`,forwardId='herriot-short-'+id;
+ const base={name,start:'herriot-darrowby',category,catalogueKind:'combination',region:'Yorkshire Dales',countryCodes:['GB'],source:'Virtueel ontworpen',physicalCourseRevision:revision,description};
+ return [{...base,id:forwardId,edges},{...base,id:forwardId+'-reverse',name:name+' · omgekeerd',edges:reverse(edges)}];
+}));
 // Finish at the existing Reeth node. Every leg is timed at its full length.
 export const HERRIOT_TIME_TRIALS=Object.freeze([{
  id:'tt-herriot-dales-classic',name:'Herriot · Dales Classic',category:'hilly',
