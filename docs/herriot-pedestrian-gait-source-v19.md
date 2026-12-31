@@ -50,3 +50,13 @@ CPU verification:
 
 No ride.html/coordinator, main, version, GPU, terrain, or actual route changes.
 
+
+## .21 native gate first attempt and strict opacity follow-up
+D85 forward actual route/record key booted, no errors or context loss. All ten
+approach stations11–191m (range259–79m) contain the stage point in the actual
+cockpit frustum. No actor spawned, native HOLD. The separate QA-only follow-up
+requires the entire 1.3m ×1.9m actor enclosure (eight corners plus centre) to
+be occluded by an actual terrain cross-section or already-mounted fully opaque
+scene meshes on both current and previous views; planned/transparent/not yet
+mounted objects cannot hide a spawn. If no such view exists, hold rather than
+stage visibly. No camera movement, fade or new geometry to hide the actor.

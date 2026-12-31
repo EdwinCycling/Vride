@@ -5,6 +5,20 @@ import {residentGait} from './resident-gait.mjs';
 import {MARKET_WALK,marketWalkSeconds,marketWalkPose,marketWalkFeet,marketWalkAnchor,allowsMarketWalkStart} from './rare-pedestrian-pilot.mjs';
 const allowed=new Set(['darrowby-market-side-lane-mouth','darrowby-market-side-lane-mid','darrowby-market-side-yard'].map(id=>JSON.stringify([MARKET_WALK.edge,id])));
 const samePaving=p=>allowed.has(p.objectId)&&['yorkshire.1940.drive','yorkshire.1940.setts'].includes(p.assetId)&&p.height<=.151;
+// A frustum can contain an actor that is physically hidden behind existing
+// terrain or opaque mounted buildings. Require the complete enclosure rather
+// than a centre hit. No planned/not-yet-mounted object can hide a spawn.
+export function inspectMarketPedestrianVisibility({T,scene,camera,ground,pose,exclude=[]}){
+ camera.updateMatrixWorld();const sphere=new T.Sphere(new T.Vector3(pose.x,pose.y+.9,pose.z),1.3),frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)),view=camera.position;
+ const base={range:view.distanceTo(sphere.center),camera:view.toArray()};
+ if(!frustum.intersectsSphere(sphere))return {...base,visible:false,reason:'outside actual camera frustum'};
+ const targets=[new T.Vector3(pose.x,pose.y+.9,pose.z)];for(const u of [-.65,.65])for(const v of [-.65,.65])for(const h of [0,1.9])targets.push(new T.Vector3(pose.x+u,pose.y+h,pose.z+v));
+ const steps=Math.ceil(Math.hypot(pose.x-view.x,pose.z-view.z));for(let i=2;i<steps-2;i++){const f=i/steps;if(targets.every(q=>{const x=view.x+(q.x-view.x)*f,z=view.z+(q.z-view.z)*f,y=view.y+(q.y-view.y)*f,g=ground(x,z);return Number.isFinite(g)&&g>y+.25;}))return {...base,visible:false,reason:'full rendered terrain occlusion'};}
+ const extent=new T.Box3().setFromPoints([view,sphere.center]).expandByScalar(1.3),tmp=new T.Box3(),opaque=[];const skip=new Set(exclude);
+ scene.updateMatrixWorld(true);scene.traverseVisible(o=>{if(!o.isMesh||o.isInstancedMesh||!o.geometry?.attributes?.position)return;for(let a=o;a;a=a.parent)if(skip.has(a)||a.name==='Local QA Herriot Market pedestrian'||a.userData.placementGround)return;const mats=Array.isArray(o.material)?o.material:[o.material];if(mats.some(m=>!m||m.transparent||m.opacity<.995||m.alphaTest>0||m.depthWrite===false))return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);if(Math.max(tmp.max.x-tmp.min.x,tmp.max.z-tmp.min.z)>160||!tmp.intersectsBox(extent))return;opaque.push(o);});
+ const ray=new T.Raycaster(),direction=new T.Vector3();if(targets.every(q=>{direction.subVectors(q,view);const len=direction.length();if(len<2)return false;ray.set(view,direction.normalize());ray.near=.1;ray.far=len-1;return ray.intersectObjects(opaque,false).length>0;}))return {...base,visible:false,reason:'full rendered opaque-object occlusion'};
+ return {...base,visible:true,reason:'inside actual camera frustum without complete occlusion'};
+}
 export function createMarketPedestrianQA({T,scene,camera,route,edgeInfo,getItems,getKit,ground,paving,roadDistance,water,exclude=[]}){
  const anchor=marketWalkAnchor(route,edgeInfo);if(anchor===null)return null;
  const source={x:MARKET_WALK.a.x,z:MARKET_WALK.a.z},ray=new T.Raycaster(),down=new T.Vector3(0,-1,0),origin=new T.Vector3(),box=new T.Box3(),frustum=new T.Frustum(),matrix=new T.Matrix4(),sphere=new T.Sphere();
@@ -44,10 +58,10 @@ export function createMarketPedestrianQA({T,scene,camera,route,edgeInfo,getItems
  async function stage(input){pending=true;try{
    buildSurvey();const kit=await getKit();if(disposed||!kit)return;
    const start=marketWalkPose(0),feet=marketWalkFeet(start,0,surface);if(!feet)throw Error('Missing staged foot support');const pose={...start,y:feet.rootY};
-   if(!lastView||visible(pose,camera)||visible(pose,lastView))throw Error('Stage location in current or prior actual camera frustum');
+   const inspect=c=>inspectMarketPedestrianVisibility({T,scene,camera:c,ground,pose,exclude});if(!lastView||inspect(camera).visible||inspect(lastView).visible)throw Error('Stage location visible in current or prior actual camera');
    requestedLod=input.graphicsDetail>=55?'near':'far';const model=await kit.make(MARKET_WALK.asset,{articulated:true,lod:requestedLod,variant:MARKET_WALK.variant,seed:271});
-   if(disposed){model.userData.release?.();return;}if(!lastView||visible(pose,camera)||visible(pose,lastView)){model.userData.release?.();throw Error('Visible during async actor load');}
-   actor=model;actor.name='Local QA Herriot Market pedestrian';actor.userData.placementDynamic=true;actor.position.set(pose.x,pose.y,pose.z);actor.rotation.y=pose.yaw;actor.userData.update(0,0,'rest');scene.add(actor);lastPose=pose;status='staged';stageWitness={progress:input.progress,camera:camera.position.toArray(),current:false,previous:false,lod:requestedLod};
+   if(disposed){model.userData.release?.();return;}const current=inspect(camera),previous=lastView?inspect(lastView):{visible:true};if(current.visible||previous.visible){model.userData.release?.();throw Error('Visible during async actor load');}
+   actor=model;actor.name='Local QA Herriot Market pedestrian';actor.userData.placementDynamic=true;actor.position.set(pose.x,pose.y,pose.z);actor.rotation.y=pose.yaw;actor.userData.update(0,0,'rest');scene.add(actor);lastPose=pose;status='staged';stageWitness={progress:input.progress,camera:camera.position.toArray(),current,previous,lod:requestedLod};
  }catch(e){stop(String(e.message??e));}finally{pending=false;}}
  function update(input){if(disposed)return;const previous=lastView;lastView=camera.clone();lastView.updateMatrixWorld();
   if(!armed||status==='HOLD'||status==='retired')return;
@@ -63,5 +77,6 @@ export function createMarketPedestrianQA({T,scene,camera,route,edgeInfo,getItems
  }
  return {arm:()=>{if(status!=='idle')return false;armed=true;return true;},update,audit:()=>({anchor,status,armed,pending,error,stageWitness,survey,startWitness,finishWitness,retireWitness,visibleFrames,walkingVisibleFrames,actorFrustum:actor&&lastPose?visible(lastPose,camera):null,elapsed,phase,lastPose,root:actor?.position.toArray()??null,actorMounted:!!actor,lod:requestedLod}),dispose:()=>{disposed=true;release();}};
 }
+
 
 
