@@ -1,4 +1,4 @@
-# Reverse Dales bird: gated production design, not enabled
+# Reverse Dales bird: bounded normal-pilot candidate, not published
 
 ## Accepted scope and remaining QA
 
@@ -188,3 +188,46 @@ continuous native normal ride; they constrain a bounded design.
   native acceptance. Do not combine with the perched pilot.
 - Pedestrian crossing has zero accepted physical source paths; cars remain
   HOLD on visible exit. No guess or fabricated fallback.
+
+## Updated .16 normal production pilot evidence
+
+The earlier proposed QA-only design above is superseded by the bounded normal
+pilot in candidate `aab7d17fc9dc86820df6b2303bb0858fbf796927`, based on .16
+`2e16f01d6dc3b409d97215cc81bc0e3610bbdd0f`. It is not published to main or
+Netlify; only the separate candidate has the normal entry enabled. Exact
+route record and reverse, D85+, ordinary explicit free single mode, no
+peloton, live, TT or active pacers, progress in the first 50 m, actual full
+frustum-hidden entry, and actual existing hidden wall owner are required.
+The stream pins one existing near wall, preserves identity, and retires
+only after the actual invisible exit. No repeated event on a second lap.
+Mode/detail changes suppress any newly triggered event; an already-visible
+perch or committed flight is retained safely until invisible when physical
+contact remains verified. Pause freezes visible state rather than popping.
+
+CPU targeted tests 28/28 and build passed; full continuous source lifecycle
+through two 22.47 km laps was exercised in CPU tests, not in native Chrome.
+
+Native local QA at D85 (normal app entry without `qaHerriotRare*` or
+`qaPlacement` URL flags) ran on NVIDIA Quadro T1000 Max-Q D3D11, canvas
+1289 x 853, context not lost. An authorized local testtrainer idle checkpoint
+advanced the *same* normally staged actor into the measured approach.
+Hidden actual start and fresh near revalidation passed; the same wall UUID
+`e7fde727-0fce-4a6f-b734-2035e5097b8d` and bird UUID
+`0891a806-e39a-4d28-b3c0-f86706e96dad` were retained. Actual stone top
+255.889680135 m. Normal 24 km/h motion advanced 45.86 m in 6.879 simulation
+seconds over 8.503 wall seconds, 198 frames mean 42.695 ms, p50 33.4 ms,
+p95 83.5 ms. The full 33.854655888 m same-side path ended at rider progress
+21736.186348 m, actual camera visibility false; one completed and spent,
+no suppression or error, model removed only after invisible exit.
+Actual perched/takeoff screenshots and JSON are in local evidence
+`vride-herriot-rare-bird-D85-normal16-20261231`; visual takeoff shows the
+small natural bird silhouette above the real wall. No scale trick.
+
+A separate real D85 browser session on the same candidate with actual
+peloton active observed `peloton:true`, `runtime:false`, `mounts:0`,
+no lost context. Evidence local `vride-herriot-rare-bird-D85-group16-20261231`.
+Both native commands returned success. The normal mode startup/complete
+flight and peloton exclusion are GO for this bounded candidate; full
+21.7 km uninterrupted native approach and mid-flight mode switches were
+not ridden natively. Mode retirement and repeat lap are CPU-tested. This
+is not broad route authorization, racing interaction, or a release record.
