@@ -50,7 +50,7 @@ Alle ID's krijgen `yorkshire.1940.` ervoor. Varianten 0–3 kiezen gedekte besta
 | `raceClubNotice` | eigen Club/Tea/Cycle Repair/Timekeeper-tekst | goedgekeurd privaat erf | 70/145 | 194 / 96 |
 | `raceBunting` | kort gedekt stoffen vlaggenkoord | gesloten clubsite, nooit over open weg | 46/140 | 362 / 236 |
 | `raceFinishCloth` | houten overspanning met geweven FINISH-doek | **uitsluitend fictief gesloten clubterrein** | 130/280 | 1.448 / 216 |
-| `raceSpectator` | bestaande visitor/resident/farmer/farmwife met lokale zwaai | TT/gesloten, achter veilige rand | 32/110 | 2740 / 604 |
+| `raceSpectator` | bestaande visitor/resident/farmer/farmwife met lokale zwaai | TT/gesloten, achter veilige rand | 32/110 | 3456 / 708 |
 
 Mile marker input is metrisch `distanceMetres`, maar de werkelijke fysieke afstand moet (max 0,5 m verschil) een van `periodDistanceMarkers()` zijn: 100 yds = 91,44 m; 220 yds = 201,168 m; ¼ mi = 402,336 m; ½ mi = 804,672 m; 1–5 mi = 1609,344 m × n. Onjuiste 1/3/5-km waarden worden geweigerd in plaats van verkeerd gerelabeld. Geen advertentie naast elke km, geen permanente mijlsteen, geen moderne vlag/raceboog/merk.
 

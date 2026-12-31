@@ -987,7 +987,7 @@
       "measuredMax": [
         0.737,
         1.764,
-        0.322
+        0.334
       ],
       "footprint": [
         [
@@ -1025,12 +1025,12 @@
       },
       "cost": {
         "near": {
-          "triangles": 2740,
+          "triangles": 3456,
           "materials": 2,
           "draws": 6
         },
         "far": {
-          "triangles": 604,
+          "triangles": 708,
           "materials": 1,
           "draws": 2
         }
