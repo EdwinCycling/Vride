@@ -136,12 +136,12 @@ import {sourceSampler} from '../assets/landscape-objects/placement-context.mjs';
 
 // Model reservations and ground contact are measured against the actual
 // triangulated fine terrain builder at both coarse-grid detail ranges.
-function pilotTerrain(step,{group='darrowby',x0=-15650,z0=-13500,width=900,depth=740,crossings=[]}={}){
+function pilotTerrain(step,{group='darrowby',x0=-15650,z0=-13500,width=900,depth=740,crossings=[],pads=HERRIOT_PADS}={}){
  const nx=Math.ceil(width/step),nz=Math.ceil(depth/step),w=nx+1,n=w*(nz+1),height=new Float32Array(n);
  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)height[j*w+i]=herriotRelief(x0+i*step,z0+j*step);
  const coarseHeightAt=(x,z)=>{const fx=(x-x0)/step,fz=(z-z0)/step,i=Math.max(0,Math.min(nx-1,Math.floor(fx))),j=Math.max(0,Math.min(nz-1,Math.floor(fz))),u=Math.max(0,Math.min(1,fx-i)),v=Math.max(0,Math.min(1,fz-j)),k=j*w+i,a=height[k],b=height[k+w],c=height[k+w+1],d=height[k+1];return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);};
  const geo=new THREE.BufferGeometry();for(const [name,size] of [['color',3],['aMix',2],['aShade',1]])geo.setAttribute(name,new THREE.BufferAttribute(new Float32Array(n*size).fill(name==='aMix'?0:1),size));
- const mesh=buildHerriotWaterTerrain({THREE,frames:crossings,pads:HERRIOT_PADS.filter(p=>p.group===group),coarseGeometry:geo,coarseGrid:{x0,z0,step,nx,nz},coarseHeightAt,roadHeightAt:(x,z,h)=>shapeHerriotRoadHeight(x,z,h,(x,z,d)=>roads.nearest(x,z,d),samples)});
+ const mesh=buildHerriotWaterTerrain({THREE,frames:crossings,pads:pads.filter(p=>p.group===group),coarseGeometry:geo,coarseGrid:{x0,z0,step,nx,nz},coarseHeightAt,roadHeightAt:(x,z,h)=>shapeHerriotRoadHeight(x,z,h,(x,z,d)=>roads.nearest(x,z,d),samples)});
  return {mesh,ground:(x,z)=>mesh.heightAt(x,z)??coarseHeightAt(x,z)};
 }
 test('Darrowby is a coherent two-sided licensed-library street, not scattered houses',()=>{
@@ -362,5 +362,37 @@ test('Buttertubs lower hamlet has source-owned market landmark and all original 
  for(let m=680;m<=760;m++){const f=at(edge,m);for(const off of [-2.7,0,2.7]){const x=f.x-f.tz*off,z=f.z+f.tx*off;assert.ok(ground(x,z)<=f.y+.15,'original road '+m);assert.ok(herriotPavingInfluence(x,z)<.01,'no road paint');}}
  let prev=null,maxGrade=0;for(let m=700;m<=740;m++){const f=at(edge,m),x=f.x+f.tz*5.2,z=f.z-f.tx*5.2,y=ground(x,z);assert.ok(herriotPavingInfluence(x,z)>.9,'connected market material');assert.ok(herriotPadClearance(x,z,.1));assert.ok(env.roadDistance(x,z)>2);if(prev)maxGrade=Math.max(maxGrade,Math.abs(y-prev.y)/Math.hypot(x-prev.x,z-prev.z));prev={x,z,y};}console.log('Market frontage grade',step,maxGrade);assert.ok(maxGrade<.35,'no artificial severe frontage seam');
  const reservations=env.index.items.filter(i=>i.kind==='herriot');for(let i=0;i<reservations.length;i++)for(let j=i+1;j<reservations.length;j++)assert.equal(overlaps(reservations[i],reservations[j],.19),false,'root overlap');assert.ok(mesh.audit.vertices<400000,'bounded settlement terrain');
+ }
+});
+
+// Native .02 D85 measured immutable generic scene owners before either edit.
+// These are actual world AABBs (not guessed radii). Keep their positions and
+// dimensions, all earlier physical IDs, and the original placement predicates.
+test('Darrowby wall and Askrigg grocer clear their native solid owners without changing prior accepted items',()=>{
+ const owners=[
+  {x:-15162.772853916735,z:-13126.486852946577,width:1.7526635409994924,depth:1.8444589899881976,lo:230.3388440859639,hi:231.27094176209545,yaw:0},
+  {x:-15171.170989291917,z:-13152.529025617398,width:2.3773401532544085,depth:2.3160278698487673,lo:229.86713909257315,hi:230.9552420115722,yaw:0},
+  {x:-15199.941886024006,z:-13151.079550026068,width:1.575347080728534,depth:1.6162061106078909,lo:232.05399626399827,hi:232.79262257058224,yaw:0},
+  {x:-15535.095187774656,z:-14849.618599112382,width:2.298916496712991,depth:2.2189870501206315,lo:308.29706727084937,hi:309.38246199968575,yaw:0}
+ ];
+ const obstacleAt=(x,z,lo,hi)=>owners.some(b=>x>=b.x-b.width/2&&x<=b.x+b.width/2&&z>=b.z-b.depth/2&&z<=b.z+b.depth/2&&b.hi>=lo&&b.lo<=hi);
+ const wall='darrowby-row-front-wall',grocer='askrigg-grocer',oldGrocer={...HERRIOT_SECONDARY_PILOT.find(p=>p.anchor===grocer),station:119,offset:14,x:-15533.1965994,z:-14850.0822079,yaw:2.3084997,y:308.5146872,walkMeters:6.0235,access:{x:-15524.9454296,z:-14857.5815877,y:308.6946872}};
+ const oldPads=HERRIOT_PADS.map(p=>p.anchor===grocer?oldGrocer:p),key=a=>JSON.stringify([a===wall?'herriot-dales-road':'herriot-askrigg-road',a]);
+ for(const c of [{anchor:wall,edge:'herriot-dales-road',group:'darrowby',reason:'terrain or clearance'},{anchor:grocer,edge:'herriot-askrigg-road',group:'askrigg',reason:'existing object or path',x0:-15750,z0:-15100,width:500,depth:500}])for(const step of [58,125]){
+  const selected=sites.filter(s=>s.segment===c.edge),before=selected.map(s=>s.anchor!==c.anchor?s:c.anchor===wall?{...s,station:178,offset:7.8,x:-15171.4758945,z:-13151.8911959}:{...s,station:119,x:oldGrocer.x,z:oldGrocer.z,alternatives:[{...s.alternatives[0],x:oldGrocer.x,z:oldGrocer.z,yaw:oldGrocer.yaw,station:119}]});
+  const original=pilotTerrain(step,{...c,pads:oldPads}),updated=pilotTerrain(step,c),env=g=>({...environment(),ground:g,walkGround:g,obstacleAt});
+  const prior=planHerriotLandscape(before,physical,manifest,env(original.ground),'autumn'),next=planHerriotLandscape(selected,physical,manifest,env(updated.ground),'autumn'),k=key(c.anchor);
+  assert.equal(prior.decisions.find(d=>d.key===k)?.reason,c.reason);assert.equal(next.decisions.find(d=>d.key===k)?.ok,true);
+  assert.deepEqual(next.items.filter(i=>i.objectId!==k),prior.items,'all other physical records preserved');
+  assert.deepEqual(next.decisions.filter(d=>d.key!==k),prior.decisions.filter(d=>d.key!==k),'all other decisions preserved');
+  const item=next.items.find(i=>i.objectId===k);assert.ok(item);
+  if(c.anchor===wall){
+   for(const [x,y,z] of item.points){assert.ok(environment().roadDistance(x,z)>6.5);assert.ok(Math.abs(y-updated.ground(x,z))<.016);assert.ok(owners.every(b=>!overlaps(b,{x,z,yaw:0,width:.72,depth:.72},.2)));const f=herriotFrontageAt(x,z);assert.ok(!f||f.weight<.03,'no wall on pedestrian frontage');}
+  }else{
+   const a=manifest.assets.find(a=>a.id===item.assetId),cx=(a.min[0]+a.max[0])/2,cz=(a.min[2]+a.max[2])/2,b={...localPoint(item,cx,cz),yaw:item.yaw,width:a.clearance[0],depth:a.clearance[1]};
+   assert.ok(owners.every(o=>!overlaps(o,b,.2)),'keep measured physical owner and clearance');
+   for(const dx of [-a.size[0]/2,0,a.size[0]/2])for(const dz of [-a.size[2]/2,0,a.size[2]/2]){const p=localPoint(item,cx+dx,cz+dz);assert.ok(environment().roadDistance(p.x,p.z)>1.5);assert.ok(Math.abs(updated.ground(p.x,p.z)-item.y)<.31);}
+   assert.ok(next.items.some(i=>i.objectId.includes('askrigg-grocer-roadster')),'keep parked roadster');
+  }
  }
 });
