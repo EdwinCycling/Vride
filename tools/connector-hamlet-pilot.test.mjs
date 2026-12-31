@@ -99,7 +99,7 @@ test('pilot-only setback keeps the measured gravel verge, native owners, road an
 import {captureConnectorOwners,prepareConnectorPreview,prepareConnectorPreviewAsync,connectorApproachProgress,activateConnectorPreview,connectorOwnerSignature,connectorOwnersMatch,connectorOwnersMatchAsync} from '../assets/connector-hamlet-runtime.mjs';
 test('native preview first requires current owner rows, real contact and actual scene probe; never relaxes gravel ownership',()=>{
  const inventory=captureConnectorOwners({spots:[[0,1,0,1]],worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]});
- assert.ok(inventory.complete);assert.deepEqual(inventory.counts,{tree:1});
+ assert.ok(inventory.complete);assert.deepEqual(inventory.counts,{tree:1});assert.deepEqual(Object.keys(inventory.owners[0]),['owner','x','z','radius','species','rootY']);
  assert.equal(captureConnectorOwners({spots:[]}).complete,false);
  const defaultRow=[20,2,21],validRow=[23,2,24,1],src={spots:[defaultRow,validRow],worldShrubs:[],worldRocks:[],worldFlowers:[],sharedLandscapeOccupancy:[],worldHabitatPlacements:[]};
  assert.equal(captureConnectorOwners(src).complete,false);assert.equal(captureConnectorOwners({...src,renderedDefaultTrees:new Map([[defaultRow,NaN]])}).complete,false);

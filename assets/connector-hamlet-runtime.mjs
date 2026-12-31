@@ -16,7 +16,7 @@ function* scanConnectorOwners({spots,worldShrubs,worldRocks,worldFlowers,sharedL
   if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(radius)||radius<=0){invalid++;invalidGroups[group]=(invalidGroups[group]??0)+1;return;}
   const owner=group+':'+(ids[group]??0);ids[group]=(ids[group]??0)+1;if(!expected)counts[group]=(counts[group]??0)+1;
   if(expected){const row=expected[index++];if(!row||row.owner!==owner||row.x!==x||row.z!==z||row.radius!==radius||row.species!==species||row.rootY!==rootY)matches=false;}
-  else owners.push({owner,x,z,radius,...(species!==undefined?{species}:{}),...(rootY!==undefined?{rootY}:{})});
+  else owners.push(group==='tree'||group==='native-tree'?{owner,x,z,radius,species,rootY}:{owner,x,z,radius});
  }
  const defaults=[];
  for(const p of spots){const q=p[4];if(!q&&p[3]===undefined)defaults.push(p);else add(q?'native-tree':'tree',p[0],p[2],q?.radius??Math.max(1,p[3]*2.5),q?.species,q?.rootY,kept('tree',p));if(++visited===nextYield){nextYield+=chunkSize;yield;}}
