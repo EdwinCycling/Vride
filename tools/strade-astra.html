@@ -1,0 +1,63 @@
+<!doctype html><meta charset="utf-8"><title>vRide · Strade Bianche 2021</title>
+<style>body{margin:0;background:#212422;font:15px system-ui;color:#fff4da}header{position:fixed;left:2%;top:3%;background:#272722eb;padding:14px 19px;border-radius:9px}a{color:inherit;text-decoration:none;margin-right:15px}a.on{color:#ffb36b}small{display:block;color:#e3ceaf;margin:6px 0 11px}canvas{display:block}</style>
+<header><b>STRADE BIANCHE &nbsp; / &nbsp; 2021</b>
+<small>Objectstudie · fictieve maten en locaties · <span></span></small><nav></nav></header>
+<script type="module">
+import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
+import {createStradeKit,sienaSetts} from '../assets/landscape-objects/strade-kit.mjs';
+import {createSienaCampoStudy} from '../assets/landscape-objects/siena-campo-kit.mjs';
+import {createRaceKit} from '../assets/landscape-objects/race-kit.mjs';
+const params=new URLSearchParams(location.search),id=Number(params.get('scene')),lod=params.has('far')?'far':'near';
+const nav=document.querySelector('nav');
+for(const [i,title] of ['Poort','Straat','Campo','Casale','Fonte Gaia'].entries())
+ nav.innerHTML+='<a class="'+(i===id?'on':'')+'" href="?scene='+i+(lod==='far'?'&far':'')+'">'+title+'</a>';
+nav.innerHTML+='<a href="?scene='+id+(lod==='near'?'&far':'')+'">'+(lod==='near'?'Veraf':'Dichtbij')+'</a>';
+const kit=createStradeKit(),race=createRaceKit(T),scene=new T.Scene(),camera=new T.PerspectiveCamera(51,innerWidth/innerHeight,.1,700);
+const renderer=new T.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+document.body.append(renderer.domElement);
+scene.background=new T.Color(0xc3ddeb);scene.fog=new T.FogExp2(0xe9ddd1,.003);
+const sun=new T.DirectionalLight(0xffe6c6,2.4);
+sun.position.set(45,76,id===2?-54:46);sun.castShadow=true;
+const r=id===2||id===4?118:34;
+Object.assign(sun.shadow.camera,{left:-r,right:r,bottom:-r,top:r,far:300});
+sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;
+scene.add(sun,new T.HemisphereLight(0xfffaff,0xffe3c2,1.52));
+function add(g,x,y,z,yaw=0){g.position.set(x,y,z);g.rotation.y=yaw;scene.add(g);return g}
+function mesh(g,color){const m=new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide,vertexColors:!!g.attributes.color}));m.receiveShadow=true;return m}
+function view(p,t){camera.position.set(...p);camera.lookAt(...t)}
+const ground=mesh(new T.PlaneGeometry(550,550),id===3?0x92934d:0x73645a);
+ground.rotation.x=-Math.PI/2;ground.position.y=-.018;scene.add(ground);
+function building(kind,x,z,w,h,d,yaw=0){
+ const s={id:kind+x+'/'+z,kind,ring:[[-w/2,0],[w/2,0],[w/2,-d],[-w/2,-d]],door:0,height:h};
+ add(kit.make(s,lod),x,0,z,yaw);
+}
+if(id===2||id===4){
+ scene.add(createSienaCampoStudy(T,lod).group);
+ if(id===2)view([17,7,-84],[-5,32,0]);else view([10,6,-74],[0,4,-89]);
+}else if(id===3){
+ add(kit.make({kind:'yardGate',id:'entry',opening:5},lod),0,0,4);
+ building('casale',0,-2,14,8,8);building('barn',11,0,6,5,6,-.52);
+ add(mesh(new T.BoxGeometry(5,.04,40),0xcabe99),0,0,18);
+ for(let i=0;i<5;i++){
+   add(kit.make({kind:'olive',id:'olive'+i,width:4.6,depth:4.6,height:4},lod),-7-i%2*4,0,3+i*3.6);
+   add(kit.make({kind:'vine',id:'vine'+i,width:4,depth:.8,height:2,season:'dormant'},lod),6,0,4+i*2.7,.2);
+ }
+ add(race.supporterBanner({text:'FORZA MATHIEU'}),-3.5,0,6,1.2);
+ view([5,4,22],[0,3,0]);
+}else{
+ add(mesh(sienaSetts((s,u)=>[u,0,s-36],64,7.8),0xffffff),0,0,0);
+ if(!id)add(kit.make({id:'gate',kind:'porta',width:23,height:9,depth:3,opening:6,spring:3.9,rise:1.55},lod),0,0,0);
+ for(const a of [-1,1])for(let i=0;i<5;i++)
+   building('facade',a*4,-6-i*8,7.98,10+(i*3+(a+1)*2)%6,8,-a*Math.PI/2);
+ add(race.supporterSign({text:'VAN DER POEL'}),3.22,0,-8,-.4);
+ if(!id)view([2,1.65,18],[0,3.8,0]);else view([-.5,1.65,1],[0,4,-14]);
+}
+const frames=[];
+function render(t){
+ renderer.render(scene,camera);frames.push(t);
+ if(frames.length===22)document.querySelector('span').textContent=lod+' · '+((t-frames[1])/20).toFixed(1)+' ms/frame';
+ if(frames.length<24)requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>

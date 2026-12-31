@@ -15,8 +15,11 @@ export function campoRim(theta){return campoFloor(clamp(theta,-1.08,1.08),1);}
 
 // Instancing keeps the many repeated windows, cornices and roof tiles cheap.
 // The caller owns the returned group and must call dispose when unloaded.
-export function createSienaCampoStudy(T){
+export function createSienaCampoStudy(T,lod='near'){
+  if(!['near','far'].includes(lod))throw Error('Unknown Campo LOD');
+  const far=lod==='far';
   const group=new T.Group();group.name='Siena · Piazza del Campo study';
+  group.userData={id:'siena-campo-study',lod,collisions:[],status:'HOLD'};
   const resources=new Set(),bins=new Map(),V=(x,y,z)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion();
   const geometry=g=>(resources.add(g),g),mat=m=>(resources.add(m),m);
   const box=geometry(new T.BoxGeometry()),cylinder=geometry(new T.CylinderGeometry(1,1,1,12));
@@ -65,9 +68,11 @@ export function createSienaCampoStudy(T){
   const stone=0xd4c5a5,shade=0x93816a,red=0xa65c43,roofRed=0x9c5037,glass=0x302a25;
   function block(x,y,z,w,h,d,color,parent=ident,material=flat){put(box,material,color,x,y+h/2,z,w,h,d,0,parent);}
   function windowAt(x,y,z,w,h,parent,pointed=true){
+    if(far){block(x,y,z,w,h,.08,glass,parent);return;}
     put(arch,flat,stone,x,y,z,w+.20,h+.13,1,0,parent);
     put(arch,dark,glass,x,y+.05,z+.045,w,h,1,0,parent);
-    if(pointed)block(x,y+.06,z+.095,.055,h*.76,.05,stone,parent);
+    if(pointed)for(const u of [-1,1])block(x+u*w/6,y+.06,z+.095,.061,h*.76,.05,stone,parent);
+    if(pointed&&w>1.5)put(sphere,flat,shade,x,y+h*.81,z+.10,.19,.19,.05,0,parent);
     block(x,y-.07,z+.07,w+.28,.11,.21,stone,parent);
   }
   // Palazzo Pubblico, its crenellations and Gothic windows face the Campo.
@@ -82,6 +87,19 @@ export function createSienaCampoStudy(T){
   }
   put(roof,flat,roofRed,0,23,0,67.5,3.1,22.4,0,palace);
   for(let x=-32;x<=32;x+=1.8)block(x,23,10.8,.85,1.05,.65,red,palace,brick);
+  block(0,22.95,6.6,22,6.35,8.85,red,palace,brick);
+  block(0,29.3,6.6,22.4,.33,9.12,stone,palace);
+  for(let i=-6;i<=6;i++)block(i*1.72,29.63,10.8,.85,1.15,.66,red,palace,brick);
+  for(const x of [-9,-6,-3,3,6,9])windowAt(x,24.3,11.06,1.64,3.22,palace);
+  if(!far){
+    put(sphere,flat,shade,0,26,11.12,1.54,1.54,.12,0,palace);
+    for(let i=0;i<24;i++){
+      const a=i*Math.PI/12;
+      put(sphere,flat,stone,Math.cos(a)*1.46,26+Math.sin(a)*1.46,11.28,.105,.105,.085,0,palace);
+    }
+    block(0,26,11.3,.07,1.18,.09,shade,palace);
+    block(0,25.96,11.3,.93,.08,.08,shade,palace);
+  }
   // Tower is a separate square brick shaft, open travertine belfry and crown.
   const tower=matrix(-25,0,8,1,1,1);
   block(0,0,0,7,68,7,red,tower,brick);
@@ -89,6 +107,10 @@ export function createSienaCampoStudy(T){
   for(const y of [30,43,56])for(let side=0;side<4;side++){
     const face=tower.clone().multiply(matrix(0,0,0,1,1,1,side*Math.PI/2));
     windowAt(0,y,3.51,.64,1.45,face,false);
+  }
+  if(!far)for(let k=0;k<4;k++){
+    const face=tower.clone().multiply(matrix(0,0,0,1,1,1,k*Math.PI/2));
+    for(let i=-4;i<=4;i++)block(i*.85,65.6,3.8,.47,1.3,.73,stone,face);
   }
   block(0,66.8,0,8.5,1.0,8.5,stone,tower);
   block(0,68,0,9.3,.75,9.3,stone,tower);
@@ -109,11 +131,12 @@ export function createSienaCampoStudy(T){
   function surface(points,indices,color){
     const g=geometry(new T.BufferGeometry());g.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));
     g.setIndex(indices);g.computeVertexNormals();
-    const m=mat(new T.MeshStandardMaterial({color,roughness:.95,side:T.DoubleSide}));
+    g.setAttribute('uv',new T.Float32BufferAttribute(points.flatMap(([x,,z])=>[x/3.2,z/2.4]),2));
+    const m=mat(new T.MeshStandardMaterial({color,map:!far&&color!==stone&&color!==shade?brickMap:null,roughness:.95,side:T.DoubleSide,polygonOffset:color===stone,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
     group.add(new T.Mesh(g,m));
   }
   function wedge(a,b,r0,r1,color){
-    const p=[],ix=[],steps=12,across=4;
+    const p=[],ix=[],steps=far?6:20,across=far?2:6;
     for(let i=0;i<=steps;i++)for(let j=0;j<=across;j++)p.push(campoFloor(a+(b-a)*j/across,r0+(r1-r0)*i/steps));
     for(let i=0;i<steps;i++)for(let j=0;j<across;j++){
       const k=i*(across+1)+j;ix.push(k,k+1,k+across+1,k+1,k+across+2,k+across+1);
@@ -130,6 +153,7 @@ export function createSienaCampoStudy(T){
     const theta=start+(i+.5)*span/16,p=campoFloor(theta,1.18),yaw=Math.atan2(-p[0],-p[2]);
     const base=matrix(p[0],p[1]-.6,p[2],1,1,1,yaw),w=10.4+hash(i+8)*2.7,d=8.5+hash(i+13)*2;
     const h=12+hash(i+33)*7,colors=[0xb97954,0xc99668,0xa96a49,0xc0875f,0xb87e59];
+    group.userData.collisions.push({id:'rim-'+i,x:p[0],z:p[2],yaw,width:w,depth:d,height:h});
     block(0,0,0,w,h,d,colors[i%colors.length],base,brick);
     block(0,h-.3,0,w+.55,.35,d+.55,stone,base);
     put(roof,flat,roofRed,0,h,0,w+.7,2.7,d+.7,0,base);
@@ -138,7 +162,7 @@ export function createSienaCampoStudy(T){
       windowAt(x,.2,d/2+.01,1.35,2.8,base,false);
       for(let y=4.2;y<h-2;y+=3.5){
         windowAt(x,y,d/2+.01,1.05,1.9,base,false);
-        for(const s of [-1,1])block(x+s*.70,y,d/2+.05,.29,1.9,.09,0x59644b,base);
+        if(!far)for(const s of [-1,1])block(x+s*.70,y,d/2+.05,.29,1.9,.09,0x59644b,base);
       }
     }
   }
@@ -152,6 +176,13 @@ export function createSienaCampoStudy(T){
     put(sphere,flat,stone,x,1.47,-1.12,.29,.45,.12,0,fountain);
   }
   block(0,2.33,-1.55,14.5,.17,.7,stone,fountain);
+  group.userData.collisions.push({id:'palazzo',x:0,z:11,width:68,depth:22.5,height:30.78},
+    {id:'torre',x:-25,z:8,width:9.3,depth:9.3,height:102},
+    {id:'fonte',x:0,z:-89,width:15,depth:4.5,height:2.55});
+  if(!far){
+    block(0,.57,.34,12.6,.035,2.38,0x598d88,fountain);
+    for(let i=-6;i<=6;i++)block(i,.65,-1.23,.11,1.66,.25,stone,fountain);
+  }
   for(const {g,m,transforms,colors} of bins.values()){
     const mesh=new T.InstancedMesh(g,m,transforms.length);
     transforms.forEach((v,i)=>{mesh.setMatrixAt(i,v);mesh.setColorAt(i,colors[i]);});
