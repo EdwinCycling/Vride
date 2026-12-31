@@ -156,3 +156,18 @@ test('automatic async grid preserves all exact probes and cancels without mount 
  let cancel=false,probes=0;const stopped=await prepareConnectorPreviewAsync({...options,probeFactory:()=>()=>{probes++;return false;}},{stillCurrent:()=>!cancel,yieldControl:async()=>{cancel=true;}});
  assert.equal(stopped.status,'HOLD');assert.equal(probes,0);assert.equal(stopped.reason,'physical route changed during preflight');
 });
+test('current fixed-pad slot compaction has no phantom owners and preserves surviving source IDs',()=>{
+ const t0=[10,1,10,1],t1=[20,2,20,1],d0=[30,1,30],d1=[40,1,40],r0=[50,1,50,1,0,[.1,.2,.3]],r1=[60,1,60,1,0,[.1,.2,.3]],s0=[70,1,70,1],s1=[80,1,80,1],f0=[90,1,90,1],f1=[100,1,100,1];
+ const fullInput={spots:[t0,t1,d0,d1],worldShrubs:[s0,s1],worldRocks:[r0,r1],worldFlowers:[f0,f1],sharedLandscapeOccupancy:[],worldHabitatPlacements:[],renderedDefaultTrees:new Map([[d0,4],[d1,5]])};
+ const full=captureConnectorOwners(fullInput);assert.equal(full.complete,true);
+ const retained={tree:new Set([t1,d1]),shrub:new Set([s1]),rock:new Set([r1]),flower:new Set([f1])};
+ const current=captureConnectorOwners({...fullInput,renderedRetention:retained,renderedDefaultTrees:new Map([[d1,5]])});
+ assert.ok(current.complete);assert.deepEqual(current.suppressed,{tree:1,shrub:1,rock:1,flower:1,'tree-rendered-default':1});
+ assert.deepEqual(current.owners,full.owners.filter(o=>o.owner.endsWith(':1')));
+ assert.equal(captureConnectorOwners({...fullInput,renderedRetention:retained,renderedDefaultTrees:new Map()}).complete,false);
+ assert.equal(captureConnectorOwners({...fullInput,renderedRetention:{tree:new Set()}}).complete,false);
+ const source=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+ assert.match(source,/if\(slot<0\)\{rnd\(\);rnd\(\);rnd\(\);continue;\}[^\n]*\n\s*connectorRetainedTrees\?\.add\(group\[i\]\)/);
+ assert.match(source,/legacyHerriotTreeSlots\(group,crownRadius,WORLD_ROUTE&&!XMAS\?activeHerriotPads:\[\]\)/);
+ assert.match(source,/retained\(shrubRetention\),rock:retained\(rockRetention\),flower:retained\(flowerRetention\)/);
+});

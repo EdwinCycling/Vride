@@ -8319,6 +8319,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   const treeRoadIndex=worldRoadIndex ?? (treeGroups.size ? makeRoadIndex(RIBBON_LOOP?[...P,P[0]]:P) : null);
   const connectorDefaultTreeBounds=connectorEligible?new Map():null;
+  const connectorRetainedTrees=connectorEligible?new Set():null;
   let crownRadius=0,lowestBranch=Infinity,crownTop=0;
   for(let i=0;i<pos.length;i+=3){
     lowestBranch=Math.min(lowestBranch,pos[i+1]);
@@ -8340,6 +8341,7 @@ reportBootProgress('trees', 84, 'Planting trees');
     const s = age===null ? scaleOverride : XMAS ? .9+age*.9 : .35+1.62*age;
     ps.set(x, y - 0.3, z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));
     if(slot<0){rnd();rnd();rnd();continue;} // preserve the three colour draws
+    connectorRetainedTrees?.add(group[i]);
     sumX += x; sumY += y; sumZ += z;
     if(nativeRecipe){
       // A single plant position, stable width/height/yaw at both model levels.
@@ -8479,8 +8481,13 @@ reportBootProgress('trees', 84, 'Planting trees');
   // physical Hill segments. Other routes keep their exact previous art layout.
   const legacyPads=WORLD_ROUTE&&!XMAS?activeHerriotPads:[],shrubRadius=legacyGeometryRadius(shrubClusterGeo),rockRadius=legacyGeometryRadius(cragRockGeo),flowerRadius=legacyGeometryRadius(wildflowerGeo);
   const shrubRetention=createSceneryRetention(worldShrubs,p=>p[5]||legacyHerriotPlantBlocked(p,p[3]*shrubRadius,legacyPads)),rockRetention=createSceneryRetention(worldRocks,p=>p[6]||legacyHerriotPlantBlocked(p,p[3]*1.08*rockRadius,legacyPads)),flowerRetention=createSceneryRetention(worldFlowers,p=>p[5]||legacyHerriotPlantBlocked(p,p[3]*flowerRadius,legacyPads)),worldShrubCount=shrubRetention.count,worldRockCount=rockRetention.count,worldFlowerCount=flowerRetention.count;
-  // Capture the original arrays by reference, after allocation; no seed/filter change.
-  if(connectorEligible)connectorOwnerSnapshot=capture=>capture({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements,renderedDefaultTrees:connectorDefaultTreeBounds});
+  // The actual slot retention maps are authoritative. Missing default tree
+  // bounds are captured only after slot>=0, never for a suppressed source.
+  if(connectorEligible){
+    const retained=retention=>{const set=new Set();retention.visit((p,slot)=>{if(slot>=0)set.add(p);});return set;};
+    const renderedRetention={tree:connectorRetainedTrees,shrub:retained(shrubRetention),rock:retained(rockRetention),flower:retained(flowerRetention)};
+    connectorOwnerSnapshot=capture=>capture({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements,renderedDefaultTrees:connectorDefaultTreeBounds,renderedRetention});
+  }
   if (worldShrubs.length) {
     const shrubs=new THREE.InstancedMesh(shrubClusterGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.94,vertexColors:true}),worldShrubCount);
     roadsideDetail.add(shrubs,'shrub');

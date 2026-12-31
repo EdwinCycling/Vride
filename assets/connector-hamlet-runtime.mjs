@@ -1,27 +1,31 @@
 import { CONNECTOR_HAMLET_PILOT,stageConnectorHamlet } from './connector-hamlet-pilot.mjs';
 import { createScenePlacementProbe } from './landscape-objects/scene-placement-probe.mjs';
 
-// Snapshot the same unfiltered, deterministic source owners used by the actual
+// Snapshot the deterministic retained source owners used by the actual
 // native boot. Actual rendered triangles are independently checked below.
-export function captureConnectorOwners({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements,renderedDefaultTrees}){
+export function captureConnectorOwners({spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements,renderedDefaultTrees,renderedRetention}){
  const groups=[spots,worldShrubs,worldRocks,worldFlowers,sharedLandscapeOccupancy,worldHabitatPlacements];
  if(!groups.every(Array.isArray))return {complete:false,owners:[],counts:{},invalid:1,invalidGroups:['missing inventory source']};
- const owners=[],counts={},invalidGroups={};let invalid=0;
- function add(group,x,z,radius,ext={}){
+ const ownerGroups=['tree','shrub','rock','flower'];
+ if(renderedRetention!==undefined&&!ownerGroups.every(g=>renderedRetention?.[g] instanceof Set))return {complete:false,owners:[],counts:{},invalid:1,invalidGroups:['missing rendered retention']};
+ const owners=[],counts={},ids={},invalidGroups={},suppressed={};let invalid=0;
+ const kept=(group,p)=>renderedRetention===undefined||renderedRetention[group].has(p);
+ function add(group,x,z,radius,ext={},keep=true){
+  if(!keep){suppressed[group]=(suppressed[group]??0)+1;ids[group]=(ids[group]??0)+1;return;}
   if(![x,z,radius].every(Number.isFinite)||radius<=0){invalid++;invalidGroups[group]=(invalidGroups[group]??0)+1;return;}
-  const owner=group+':'+(counts[group]??0);counts[group]=(counts[group]??0)+1;owners.push({owner,x,z,radius,...ext});
+  const owner=group+':'+(ids[group]??0);ids[group]=(ids[group]??0)+1;counts[group]=(counts[group]??0)+1;owners.push({owner,x,z,radius,...ext});
  }
  const defaults=[];
- for(const p of spots){const q=p[4];if(!q&&p[3]===undefined){defaults.push(p);continue;}add(q?'native-tree':'tree',p[0],p[2],q?.radius??Math.max(1,p[3]*2.5),{species:q?.species,rootY:q?.rootY});}
- for(const p of worldShrubs)if(!p[5])add('shrub',p[0],p[2],p[3]*1.3);
- for(const p of worldRocks)if(!p[6])add('rock',p[0],p[2],p[3]*1.4);
- for(const p of worldFlowers)if(!p[5])add('flower',p[0],p[2],p[3]*.35);
+ for(const p of spots){const q=p[4];if(!q&&p[3]===undefined){defaults.push(p);continue;}add(q?'native-tree':'tree',p[0],p[2],q?.radius??Math.max(1,p[3]*2.5),{species:q?.species,rootY:q?.rootY},kept('tree',p));}
+ for(const p of worldShrubs)if(!p[5])add('shrub',p[0],p[2],p[3]*1.3,{},kept('shrub',p));
+ for(const p of worldRocks)if(!p[6])add('rock',p[0],p[2],p[3]*1.4,{},kept('rock',p));
+ for(const p of worldFlowers)if(!p[5])add('flower',p[0],p[2],p[3]*.35,{},kept('flower',p));
  for(const p of sharedLandscapeOccupancy)add('shared',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);
  for(const p of worldHabitatPlacements)add('habitat',p.x,p.z,p.radius??Math.hypot(p.width??1,p.depth??1)/2);
  // Undefined source override is supported by the renderer. Append the actual
  // already-consumed draw bounds without renumbering any existing owners.
- for(const p of defaults)add('tree-rendered-default',p[0],p[2],renderedDefaultTrees?.get(p));
- return {complete:invalid===0&&owners.length>0,owners,counts,invalid,invalidGroups};
+ for(const p of defaults)add('tree-rendered-default',p[0],p[2],renderedDefaultTrees?.get(p),{},kept('tree',p));
+ return {complete:invalid===0&&owners.length>0,owners,counts,invalid,invalidGroups,suppressed};
 }
 const hold=(reason,extra={})=>({status:'HOLD',reason,releaseReady:false,...extra});
 export const connectorOwnerSignature=inventory=>inventory?.complete?JSON.stringify(inventory.owners):null;
