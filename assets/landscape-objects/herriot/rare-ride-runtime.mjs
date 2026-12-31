@@ -32,9 +32,9 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
   // may stage early, and only through the explicit local QA entry point.
   const reverseStart=stageAtStart===true&&route.id==='herriot-swaledale-reverse';
   let generation=0,rideId=null,plan=null,stream=null,pending=false,attempted=false,lastState=null,error=null;
-  let obstacleAt=null,env=null,lastDisabled=null,wall=null,perch=null,warmRequested=false,stageWitness=null;
+  let obstacleAt=null,env=null,lastDisabled=null,wall=null,perch=null,warmRequested=false,stageWitness=null,nearRevalidated=false;
   function releaseWarm(){if(warmRequested){releaseWarmWall?.(WALL_ID);warmRequested=false;}}
-  function reset(){generation++;stream?.dispose();releaseWarm();stream=null;plan=null;pending=false;attempted=false;lastState=null;error=null;rideId=null;env=null;obstacleAt=null;wall=null;perch=null;stageWitness=null;}
+  function reset(){generation++;stream?.dispose();releaseWarm();stream=null;plan=null;pending=false;attempted=false;lastState=null;error=null;rideId=null;env=null;obstacleAt=null;wall=null;perch=null;stageWitness=null;nearRevalidated=false;}
   async function prepare(input){
     const token=generation;pending=true;attempted=true;
     try{
@@ -71,7 +71,7 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
       }
       env={manifest,index,ground,surfaceAt,ownerAt,roadDistance,protectedAt,trafficClearAt,
         siteAt:()=>null,airClearAt,edgeInfo,riderOffsetAt,viewAt,perchSites:edge=>edge===SOURCE_EDGE?[perch]:[],
-        perchAt:perches.at,supportOwns:perches.owns,
+        perchAt:perches.at,supportOwns:perches.owns,wallSource:sourceSite,
         sightClearAt:(a,b,c)=>sightClearAt(a,b,c,obstacleAt),obstacleAt};
       plan=planHerriotRareEncounters({route,frameAt,env,session:input.session,
         candidateAllowed:c=>c.kind==='bird'&&c.edge===SOURCE_EDGE&&c.perch?.id===PERCH_ID&&Math.abs(c.canonical-SOURCE_STATION)<.01,
@@ -104,6 +104,25 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
     if(!attempted&&!pending&&(surveyOnly||reverseStart&&input.progress<=50||!reverseStart&&local>=anchor-300)&&local<anchor-56)void prepare(input);
     if(!stream)return null;
     const mounted=getWall?.(WALL_ID);
+    // At the real approach, audit the rendered scene again: objects that
+    // streamed in during the long loop cannot be inferred from start view.
+    // Keep the original plan, source ID and exact wall mesh; never replan or
+    // reset spent playback during the idle checkpoint.
+    if(reverseStart&&!nearRevalidated&&local>=anchor-100&&local<anchor-56&&mounted?.object?.visible===true){
+      try{
+        if(mounted.object!==wall.object)throw Error('Existing wall changed before takeoff');
+        const f=frameAt(anchor),freshPerches=createHerriotWallPerches(T,[{...mounted,sourceSite:env.wallSource}]);
+        const fresh=freshPerches.sites(SOURCE_EDGE).find(p=>p.id===PERCH_ID);
+        if(!fresh||Math.abs(fresh.perchY-perch.perchY)>.015)throw Error('Actual stone top changed before takeoff');
+        obstacleAt=createScenePlacementProbe(T,scene,{exclude,areas:[{x:f.x,z:f.z,radius:160}]});
+        for(const p of plan.events[0].points){
+          const s=surfaceAt(p.x,p.z,p.station,SOURCE_EDGE),g=ground(p.x,p.z),rd=roadDistance(p.x,p.z);
+          if(!s||s.ownerId!==p.ownerId||!Number.isFinite(g)||!Number.isFinite(rd)||p.y<g-.02||
+             rd<2&&p.y<s.y+5.5&&!p.perchSupport||!env.airClearAt(p.x,p.y,p.z,.6,p.perchSupport??null))throw Error('Actual near-scene flight corridor changed');
+        }
+        nearRevalidated=true;
+      }catch(e){error=String(e?.message??e);stream.dispose();stream=null;releaseWarm();lastState=null;return null;}
+    }
     lastState=stream.update({...input,passClear:()=>false,
       pathClear:(event,p)=>(!p.perchSupport||mounted?.object===wall?.object)&&env.airClearAt(p.x,p.y,p.z,.6,p.perchSupport??null),
       viewClear:(_event,p)=>!p.perchSupport||mounted?.object===wall?.object});
@@ -118,7 +137,7 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
         witness:inspectVisibility?.(p,{event})??null};
     },
     audit:()=>({anchor,pending,attempted,error,disabled:lastDisabled,warmRequested,wallVisible:wall?.object?.visible??null,
-    wallUuid:wall?.object?.uuid??null,stageWitness,playback:stream?.status(),
+    wallUuid:wall?.object?.uuid??null,stageWitness,nearRevalidated,playback:stream?.status(),
     perch:perch&&{id:perch.id,x:perch.x,z:perch.z,y:perch.perchY},events:plan?.events.map(e=>({eventId:e.eventId,sourceId:e.sourceId,anchor:e.anchor,pathLength:e.pathLength,
       gradeMax:Math.max(...e.points.map(p=>Math.hypot(p.normal?.x??0,p.normal?.z??0)))}))??[],
     state:lastState&&{eventId:lastState.event.eventId,phase:lastState.phase,pose:lastState.pose,distance:lastState.distance}})};

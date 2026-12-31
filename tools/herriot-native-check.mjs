@@ -275,8 +275,10 @@ try{
      continue;
    }
    if(!await evaluate(`window.vrideHerriotRareQA.checkpoint(${nearApproach})&&window.__qaHerriotSeek(${nearApproach})`))throw Error('Idle-only checkpoint rejected');
-   await until('window.vrideHerriotRareQA.audit().playback?.mounted&&window.vrideHerriotRareQA.audit().wallVisible');
+   await until('window.vrideHerriotRareQA.audit().error||window.vrideHerriotRareQA.audit().playback?.mounted&&window.vrideHerriotRareQA.audit().wallVisible'+(rareStage?'&&window.vrideHerriotRareQA.audit().nearRevalidated':''));
    const near=await evaluate('window.vrideHerriotRareQA.audit()');console.log('Rare visible approach',direction,JSON.stringify(near));
+   if(near.error){const result={family,direction,detail,anchor,before,near,completed:false,hold:near.error};summaries.push(result);
+     if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'.json'),JSON.stringify(result,null,2));continue;}
    if(rareStage&&(near.wallUuid!==before.wallUuid||near.playback.modelUuid!==before.playback.modelUuid||!near.playback.modelUuid))throw Error('Staged wall or bird instance changed across idle checkpoint');
    // Only the normal simulated trainer advances from this point. No scripted
    // model, route geometry, collision or visibility override is used.
