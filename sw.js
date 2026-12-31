@@ -2,7 +2,7 @@ const CACHE = 'icsa-shell-v543';
 const SHELL = [
   '/assets/landscape-objects/placement-runtime.mjs?v=4', '/assets/landscape-objects/placement-coordinator.mjs?v=3', '/assets/landscape-objects/scene-placement-probe.mjs?v=2', '/assets/landscape-objects/placement-stream.mjs?v=2', '/assets/landscape-objects/race-placement-planner.mjs?v=3', '/assets/landscape-objects/placement-era.mjs?v=1', '/assets/landscape-objects/herriot/manifest.json',
   '/assets/landscape-objects/herriot/index.mjs', '/assets/landscape-objects/herriot/placement.mjs',
-  '/assets/herriot-terrain-demand.mjs', '/assets/james-herriot-pads.mjs', '/assets/james-herriot-darrowby-crossroads-plan.mjs', '/assets/james-herriot-darrowby-junction.mjs', '/assets/james-herriot-secondary-plan.mjs', '/assets/landscape-objects/herriot-placement.mjs', '/assets/james-herriot-world.mjs', '/assets/james-herriot-terrain.mjs', '/assets/james-herriot-itineraries.mjs', '/assets/james-herriot-water.mjs',
+  '/assets/herriot-terrain-demand.mjs', '/assets/james-herriot-pads.mjs', '/assets/james-herriot-darrowby-crossroads-plan.mjs', '/assets/james-herriot-darrowby-junction.mjs', '/assets/james-herriot-secondary-plan.mjs', '/assets/landscape-objects/herriot-placement.mjs', '/assets/james-herriot-world.mjs', '/assets/james-herriot-terrain.mjs', '/assets/james-herriot-itineraries.mjs', '/assets/herriot-course-revision.mjs', '/assets/james-herriot-water.mjs',
   '/assets/windy-bay-mode.mjs?v=1','/assets/windy-bay-authored-owner.mjs?v=1','/assets/windy-bay-graph-provider.mjs?v=3','/assets/windy-bay-public-runtime.mjs?v=3','/assets/windy-bay-ride-surface.mjs?v=3','/assets/windy-bay-source-transaction.mjs?v=1',
   '/assets/azure-bridge-approach.mjs?v=6',
   '/assets/bay-pienza-landscape.mjs?v=2',

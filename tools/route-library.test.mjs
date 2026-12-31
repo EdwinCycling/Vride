@@ -71,7 +71,7 @@ test('production catalogue reuses original circuits and time trials plus exact G
  assert.equal(circuits.find(r=>r.id==='windy-ride').name,'Windkloof – tegenwind (4–7 Bft)');
  assert.equal(circuits.find(r=>r.id==='windy-greenfell').name,'Windkloof & Greenfell – tegenwind (4–7 Bft)');
  assert.match(circuits.find(r=>r.id==='windy-greenfell').description,/10 km.*tegenwind/);
- assert.equal(trials.length,WORLD_TIME_TRIALS.length);
+ assert.equal(trials.length,WORLD_TIME_TRIALS.filter(r=>!r.catalogHidden).length);
  assert.ok(trials.every(route=>route.id.startsWith('tt-')&&
   (route.originKey==='world-mountain'?['climb','descent','collection'].includes(route.type):route.type==='time-trial')));
  assert.ok(circuits.every(route=>route.originKey==='world-circuit'));

@@ -37,9 +37,9 @@ test('actual vRide catalogue taxonomy retains every circuit, time trial and stan
  const trials=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:WORLD_TIME_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit});
  const ordinary=[...circuits,...trials,{id:'gardena',type:'standalone',distanceMeters:10000}];
  const code=(await import('node:fs')).readFileSync(new URL('../ride.html',import.meta.url),'utf8');
- assert.match(code,/libraryRows=\[\.\.\.simulations,\.\.\.beta,\.\.\.completeQA,\.\.\.qa,open,valley,\.\.\.liveRows,\.\.\.base,\.\.\.timeTrials,\.\.\.french\]/);
+ assert.match(code,/libraryRows=\[\.\.\.simulations,\.\.\.beta,\.\.\.completeQA,\.\.\.qa,\.\.\.\(open\?\[open\]:\[\]\),valley,\.\.\.liveRows,\.\.\.base,\.\.\.timeTrials,\.\.\.french\]/);
  const beta=validateBetaPackage(bundle(),'coast').routes;const rows=[...beta,...ordinary],groups=betaRouteGroups(rows),flat=groups.flatMap(g=>g.rows);
- assert.equal(circuits.length,WORLD_CIRCUITS.filter(r=>!r.catalogHidden).length);assert.equal(trials.length,WORLD_TIME_TRIALS.length);assert.equal(ordinary.length,circuits.length+trials.length+1);assert.equal(flat.length,rows.length);assert.equal(new Set(flat.map(r=>r.id)).size,rows.length);
+ assert.equal(circuits.length,WORLD_CIRCUITS.filter(r=>!r.catalogHidden).length);assert.equal(trials.length,WORLD_TIME_TRIALS.filter(r=>!r.catalogHidden).length);assert.equal(ordinary.length,circuits.length+trials.length+1);assert.equal(flat.length,rows.length);assert.equal(new Set(flat.map(r=>r.id)).size,rows.length);
  for(const row of rows)assert.equal(flat.find(r=>r.id===row.id),row,'identity/metrics/startability retained');
  const by=key=>groups.find(g=>g.key===key).rows.map(r=>r.id);
  for(const id of ['beta-coast-test','pine-mtb','pienza','pienza-reverse','track-one','alpine-valley','alpine-valley-reverse','mountain-of-death','leckhampton'])assert.ok(by('recommended').includes(id),id);

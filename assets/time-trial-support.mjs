@@ -20,8 +20,9 @@ export function timeTrialGroups(routes) {
 }
 
 export function timeTrialRecordFor(route, records) {
-  const record = records?.get(route?.id);
-  return record && Number.isFinite(route.distanceMeters) &&
+  const key=route?.courseRevision?route.id+'@'+route.courseRevision:route?.id;
+  const record = records?.get(key)??records?.get(route?.id);
+  return record && (record.courseRevision??null)===(route.courseRevision??null) && Number.isFinite(route.distanceMeters) &&
     Math.abs(record.distanceMeters - route.distanceMeters) <= 1 ? record : null;
 }
 
