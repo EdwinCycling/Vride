@@ -7,7 +7,16 @@ export function herriotPhysicalCourseRevision(graph,legs,revision){
   edgeId,nodeData(fromNodeId),nodeData(toNodeId),edge.lengthMeters,edge.geometryPoints??null,
   edge.elevationProfile??null,edge.roadWidthMeters??null,edge.roadFinish??null,edge.surfaceKind??null
  ]);
- const json=JSON.stringify(physical);
+ // Build-time Node and Chrome can compute the same contour a few floating-point
+ // ULPs apart. Fingerprint metres on a 0.1 mm fixed-point grid; never round the
+ // actual geometry or elevation used for riding. Meaningful physical changes
+ // still invalidate the course record, while machine noise cannot split it.
+ const json=JSON.stringify(physical,(_key,value)=>{
+  if(typeof value!=='number')return value;
+  const fixed=Math.round(value*10000);
+  if(!Number.isSafeInteger(fixed))throw new Error('Invalid physical course position');
+  return fixed;
+ });
  let a=0x811c9dc5,b=0x9e3779b9;
  for(let i=0;i<json.length;i++){
   const c=json.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x85ebca6b);

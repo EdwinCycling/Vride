@@ -107,3 +107,20 @@ test('legacy Moorland windows stay resolvable but hidden and revised records can
  assert.equal(timeTrialRecordFor(course,records).timeSeconds,20);
  assert.equal(getWorldTimeTrialRecords([activity(null,10)],course).size,0);
 });
+
+// A server-build and browser can evaluate transcendental contour math a few ULPs
+// differently. Record identity must reflect physical change, not machine noise.
+test('physical fingerprints are stable for cross-engine noise but change at one centimetre',()=>{
+ const noise=n=>n+1e-12;
+ const noisy={...graph,nodes:graph.nodes.map(n=>!n.id.startsWith('herriot-')?n:{...n,worldPosition:n.worldPosition?.map(noise),elevationMeters:noise(n.elevationMeters)}),segments:graph.segments.map(e=>!e.id.startsWith('herriot-')?e:{...e,lengthMeters:noise(e.lengthMeters),geometryPoints:e.geometryPoints?.map(p=>p.map(noise)),elevationProfile:e.elevationProfile?.map(p=>p.map(noise))})};
+ for(const spec of [...HERRIOT_CIRCUITS,...HERRIOT_TIME_TRIALS]){
+  const compile=spec.id.startsWith('tt-')?compileWorldTimeTrial:compileWorldCircuit;
+  assert.equal(compile(noisy,spec).recordKey,compile(graph,spec).recordKey,spec.id);
+ }
+ const spec=HERRIOT_CIRCUITS.find(r=>r.id==='herriot-wharfedale'),id='herriot-park-rash-road';
+ const original=compileWorldCircuit(graph,spec).recordKey;
+ for(const change of [e=>({...e,geometryPoints:e.geometryPoints.map((p,i)=>i===1?[p[0]+.01,p[1]]:p)}),e=>({...e,elevationProfile:e.elevationProfile.map(([m,h],i)=>[m,h+(i===1?.01:0)])}),e=>({...e,lengthMeters:e.lengthMeters+.01})]){
+  const altered={...graph,segments:graph.segments.map(e=>e.id===id?change(e):e)};
+  assert.notEqual(compileWorldCircuit(altered,spec).recordKey,original);
+ }
+});
