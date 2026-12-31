@@ -125,6 +125,25 @@ function shapeMoorEasternReturn(curve,stations,profile,end){
  const fit=fitContourGrade([start,...suffix.slice(j)],[0,...ss.slice(j).map(m=>m-hold)],.093,{startHeight:profile[k+1][1]});
  return {points:[...curve.slice(0,seam+1),...suffix.slice(1)],lengthMeters:station+ss.at(-1),profile:[...profile.slice(0,k+2),...fit.slice(1).map(([m,y])=>[station+hold+m,y])],mapControls:controls};
 }
+
+// Keep the Reeth farm, beck crossing and all canonical flock search stations
+// on their existing physical axis. The mild middle vertical alignment keeps
+// the existing bridge approach Hermite knots; only beyond the flock corridor
+// does the lane follow a longer contour into Muker.
+const SWALE_CONTOUR_CONTROLS=[[-15330,-13825],[-15364,-13837],[-15424,-13785],[-15435,-13726],[-15489,-13562],[-15655,-13672],[-15629,-13824],[-15547,-13971]];
+function shapeSwaledaleContour(curve,stations,sourceProfile,end){
+ const profile=sourceProfile.map(p=>[...p]),seam=stations.findIndex(m=>m>=915),station=stations[seam],k=profile.findIndex(p=>Math.abs(p[0]-station)<1e-8);
+ if(k<0||Math.abs(station-916.7077393472149)>1e-6)throw Error('Swaledale source seam changed');
+ const first=profile.find(p=>p[0]>=249),last=profile.find(p=>p[0]>=584);
+ for(const p of profile)if(p[0]>first[0]&&p[0]<last[0])p[1]=first[1]+(last[1]-first[1])*(p[0]-first[0])/(last[0]-first[0]);
+ // The crossing uses knots through 752m: do not touch any of these. Follow
+ // the natural relief after that protected prefix, including flock terrain.
+ for(let i=0;i<=k;i++)if(profile[i][0]>752.6033352363712+.01){const j=stations.findIndex(m=>Math.abs(m-profile[i][0])<1e-8);profile[i][1]=herriotRelief(...curve[j]);}
+ const controls=[curve[seam],...SWALE_CONTOUR_CONTROLS.map(([x,z])=>[x+HERRIOT_OFFSET_X,z]),end],suffix=smoothRoutePolyline(controls,{maxPointSpacingMeters:3}),ss=[0];
+ for(let i=1;i<suffix.length;i++)ss.push(ss.at(-1)+Math.hypot(suffix[i][0]-suffix[i-1][0],suffix[i][1]-suffix[i-1][1]));
+ const fit=fitContourGrade(suffix,ss,.093,{startHeight:profile[k][1]});
+ return {points:[...curve.slice(0,seam+1),...suffix.slice(1)],lengthMeters:station+ss.at(-1),profile:[...profile.slice(0,k+1),...fit.slice(1).map(([m,y])=>[station+m,y])],mapControls:controls,mapPrefixCount:4};
+}
 function makeEdge(id,name,from,to,via,{access=false}={}){
  const a=from.worldPosition,b=to.worldPosition,controls=[a,...via,b];
  const curve=smoothRoutePolyline(controls,{maxPointSpacingMeters:3});
@@ -141,7 +160,7 @@ function makeEdge(id,name,from,to,via,{access=false}={}){
  }
  const design=roadDesign[id];
  const elevationProfile=id==='buttertubs-north'?fitContourGrade(curve,stations,.098):id==='fleet-moss-road'?fitContourGrade(curve,stations,.093):fitGrade(profile,id==='park-rash-road'?.09:.15);
- const junction=id==='moor-return'?shapeMoorEasternReturn(curve,stations,elevationProfile,b):shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
+ const junction=id==='moor-return'?shapeMoorEasternReturn(curve,stations,elevationProfile,b):id==='swaledale'?shapeSwaledaleContour(curve,stations,elevationProfile,b):shapeDarrowbyJunction('herriot-'+id,from.id,to.id,curve,elevationProfile);
  return {id:'herriot-'+id,name,kind:'gpx-route',from:from.id,to:to.id,lengthMeters:junction?.lengthMeters??lengthMeters,
   ...(design?{roadWidthMeters:design[0],roadFinish:design[1],
    surfaceKind:design[1]==='limestone-gravel'?'limestone-gravel':'asphalt'}:{}),
@@ -149,7 +168,7 @@ function makeEdge(id,name,from,to,via,{access=false}={}){
   profileBaseMeters:from.elevationMeters,elevationProfile:junction?.profile??elevationProfile,
   geometryPoints:(junction?.points??controls).map(([x,z])=>[x-a[0],z-a[1]]),geometryPointSpacingMeters:3,
   ...(junction?{geometryNativeExact:true}:{}),
-  junctionFlowStart:false,junctionFlowEnd:false,mapPoints:(junction?.mapControls?[...controls.slice(0,5),...junction.mapControls]:controls).map(atlas),
+  junctionFlowStart:false,junctionFlowEnd:false,mapPoints:(junction?.mapControls?[...controls.slice(0,junction.mapPrefixCount??5),...junction.mapControls]:controls).map(atlas),
   mapLabel:{x:atlas(curve[Math.floor(curve.length/2)])[0],y:atlas(curve[Math.floor(curve.length/2)])[1]-2,text:name}};
 }
 const byId=new Map(HERRIOT_NODES.map(n=>[n.id,n]));
