@@ -7369,7 +7369,17 @@ if (WORLD_ROUTE) {
     for (const {segment,ratios,canyon} of windMarkerSets) for (const [index,ratio] of ratios.entries()) {
       const [x,z]=polylineAt(segment.mapPoints,ratio), [ax,az]=polylineAt(segment.mapPoints,Math.max(0,ratio-.002)), [bx,bz]=polylineAt(segment.mapPoints,Math.min(1,ratio+.002));
       const dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz)||1, tx=dx/length,tz=dz/length,side=index%2? -1:1;
-      const px=x-side*tz*8,pz=z+side*tx*8, ground=meshH(px,pz), group=new THREE.Group();group.position.set(px,ground,pz);group.rotation.y=Math.atan2(-tz,tx);scene.add(group);
+      const px=x-side*tz*8,pz=z+side*tx*8, ground=meshH(px,pz);
+      if(canyon&&ratio===.32&&(!selectedWorldItinerary()||(windyBayPlan?.original??selectedWorldItinerary()).legs?.some(leg=>leg.edgeId==='windy-canyon'))){
+        const len=segment.lengthMeters,h=2/len,a=polylineAt(segment.mapPoints,ratio-h),b=polylineAt(segment.mapPoints,ratio+h),vx=b[0]-a[0],vz=b[1]-a[1],n=Math.hypot(vx,vz)||1;
+        const marker={canyon,tx:vx/n,tz:vz/n,length:len,m:ratio*len,segmentId:segment.id,x:px,z:pz};
+        let shared=null;
+        try{const {mountWindySock}=await import('./assets/windy-shared-windsock.mjs?v=1');shared=mountWindySock({T:THREE,scene,marker,samples:worldRouteSamples,ground:meshH,nearest:nearRoad,
+          water:(xx,zz)=>coralWetLand(xx,zz)||zz>worldShorelineZ(xx)+14||pinePondContains(xx,zz,3)||!!settlementCreek?.(xx,zz),exclude:[terrain,road]});}catch(error){shared={ok:false,reason:String(error?.message??error)};}
+        if(testTrainerEnabled&&localTestParams?.get('audit')==='regional')document.documentElement.dataset.windySharedSock=JSON.stringify({ok:shared?.ok??false,reason:shared?.reason,station:marker.m,x:px,z:pz,y:shared?.y,relief:shared?.relief,clearance:shared?.minClearance,probes:shared?.probeCount});
+        if(shared?.ok){windMarkers.push({...marker,group:shared.root,shared});continue;}
+      }
+      const group=new THREE.Group();group.position.set(px,ground,pz);group.rotation.y=Math.atan2(-tz,tx);scene.add(group);
       const pole=new THREE.Mesh(poleGeometry,poleMaterial);pole.position.y=2.7;group.add(pole);
       if(canyon && index===0){const board=new THREE.Mesh(new THREE.PlaneGeometry(2.6,3),signMaterial);board.position.set(0,3.3,0);board.rotation.y=Math.PI/2;group.add(board);continue;}
       const len=segment.lengthMeters, h=2/len;
@@ -16709,6 +16719,7 @@ function tick() {
    for(const marker of windMarkers){
     const p=windMarkerPose(retracing&&marker.canyon?{...marker,canyon:false}:marker,dir,WIND_SOURCE[windState.direction]||WIND_SOURCE.north,speed);
     marker.group.rotation.y=p.yaw;marker.strength=Math.min(1,p.speed/10);
+    marker.shared?.update(uTime.value,p);
     if(marker.arm){
      const a=marker.strength;
      marker.arm.rotation.z=-(1-a)*1.25-.044+a*.024*Math.sin(uTime.value*4.3+marker.m);
