@@ -1,6 +1,7 @@
 /** Authored ecological groups. The texture atlas contains original botanical cut-outs;
  * proportions below are physical metres, not billboard aspect ratios. */
 import {createPolylineSampler,worldSceneryProfile} from './world-scenery.js?v=7';
+import {createHerriotImpostorBatch} from './herriot-tree-impostor-runtime.mjs';
 const FAMILIES={
  flanders:[['willow','oak','pollard'],['umbels','hedge','grass'],1.15],
  borderlands:[['oak','oak','spruce','larch','pollard'],['hedge','umbels','grass','stone'],1.13],
@@ -101,7 +102,7 @@ export function planHabitatStations({segments,nearRoad,groundHeight,water=()=>fa
  // Hard global cap without privileging early segments or cutting routes off at an arbitrary station.
  return all.length<=maxCount?all:all.sort((a,b)=>a.rank-b.rank).slice(0,maxCount);
 }
-export function mountHabitatLayer(THREE,scene,texture,spots,{registerTree=null,shortPlantFinish=null}={}){
+export function mountHabitatLayer(THREE,scene,texture,spots,{registerTree=null,shortPlantFinish=null,herriotImpostors=null}={}){
  if(!texture||!spots.length)return{setDetail(){},update(){},chunks:0,spots:0};
  const groups=new Map();
  for(const p of spots){
@@ -135,21 +136,24 @@ export function mountHabitatLayer(THREE,scene,texture,spots,{registerTree=null,s
     const dry=p.biome==='sand'||p.biome==='canyon',sand=p.biome==='sand';
     mesh.setColorAt(i,tint.setRGB(t*cooler*(sand?1.14:dry?1.06:1),t*(.98+.07*rand(i,9,38))*(sand?.92:1),t*(.86+.11*rand(i,9,46))*(sand?.67:dry?.90:1)));
     crop.set(cardBounds(p.type),i*4);
-    if(p.range==='tall'&&registerTree)registerTree(mesh,i,p,m);
+
   }
   geometry.setAttribute('aHabitatCrop',new THREE.InstancedBufferAttribute(crop,4));
   mesh.name='Habitat '+g.range;mesh.receiveShadow=true;mesh.castShadow=false;mesh.visible=false;
-  mesh.computeBoundingSphere();scene.add(mesh);batches.push({...g,cx,cz,items,mesh});
+  mesh.computeBoundingSphere();scene.add(mesh);
+  const impostor=g.range==='tall'&&herriotImpostors?createHerriotImpostorBatch(THREE,scene,mesh,items,herriotImpostors):null;
+  if(registerTree)for(let i=0;i<items.length;i++)if(items[i].range==='tall'){mesh.getMatrixAt(i,m);registerTree(mesh,i,items[i],m,impostor?.presentation(i)??null);}
+  batches.push({...g,cx,cz,items,mesh,impostor});
  }
  let level=55,lastX=Infinity,lastZ=Infinity;
- function setDetail(d){level=d;lastX=Infinity;for(const b of batches)b.mesh.count=habitatDrawRange(b.items,d);}
+ function setDetail(d){level=d;lastX=Infinity;for(const b of batches){b.mesh.count=habitatDrawRange(b.items,d);b.impostor?.setCount(b.mesh.count);}}
  function update(x,z){
   if(Math.abs(x-lastX)+Math.abs(z-lastZ)<6)return;
   lastX=x;lastZ=z;
-  for(const b of batches){if(!b.mesh.count){b.mesh.visible=false;continue;}
+  for(const b of batches){if(!b.mesh.count){b.mesh.visible=false;b.impostor?.updateVisible(false);continue;}
    const range=habitatView(level,b.range);
    const dx=Math.max(0,Math.abs(b.cx-x)-b.cell/2), dz=Math.max(0,Math.abs(b.cz-z)-b.cell/2);
-   b.mesh.visible=dx*dx+dz*dz<range*range;
+   b.mesh.visible=dx*dx+dz*dz<range*range;b.impostor?.updateVisible(b.mesh.visible);
   }
  }
  return{setDetail,update,chunks:batches.length,spots:spots.length};

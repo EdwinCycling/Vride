@@ -31,3 +31,6 @@ Visual acceptance: the CPU preview shows central willow/oak full green crowns an
 spruce tapered green limbs rather than the old beige cards. The central 3D shape is
 not made more botanically detailed by this bake; it precisely reuses that geometry.
 CPU proof is not a real browser lighting or high-speed transition test.
+
+## Isolated runtime candidate (not live)
+On the `.13` base, the new single facing card is a render-only instance for exact `herriot-*` tall source owners matching the three baked species (pollard maps to existing central willow). The original cross-card source matrix and physical triangles never move; its visual fragments are suppressed only when the replacement asset actually loaded. If loading fails, keep original renderer. New card and matching near 3D batches are tagged presentation-only; the existing physical source still participates in all scenery checks. One shared atlas/tint, central near pool count/triangles unchanged, exact source yaw/scale and stable shader world-space complementary dither. Original non-Herriot material untouched. Lower graphics still can use the normal near count budget; matched library loads only when needed. 27 targeted CPU tests plus two CPU bake checks; actual shader compile, high/low color and yaw comparison and graphics replan owner parity remain release gates. No broader scope.

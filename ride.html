@@ -6058,7 +6058,7 @@ if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
     }
     return {d:dist};
   };
-  const habitatMap=await habitatTexture(THREE);
+  const [habitatMap,herriotTreeImpostors]=await Promise.all([habitatTexture(THREE),WORLD_ROUTE&&!XMAS&&herriotFrames.length?import('./assets/herriot-tree-impostor-runtime.mjs').then(m=>m.loadHerriotTreeImpostors(THREE)).catch(()=>null):null]);
   if(habitatMap){
    worldHabitatTexture=habitatMap;
    let placements=planHabitatStations({segments:localRoute,nearRoad:lookup,groundHeight:meshH,water:(x,z)=>WORLD_ROUTE && (coralWetLand(x,z)||pinePondContains(x,z,2)||herriotWaterProtection(herriotFrames,x,z,4)>.03)});
@@ -6102,7 +6102,7 @@ if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
    }
    placements=placements.filter(p=>!herriotPadClearance(p.x,p.z,p.radius??p.width/2,activeHerriotPads));
    worldHabitatPlacements=placements;
-   nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix),shortPlantFinish:WORLD_ROUTE&&!XMAS?mat=>configureWorldWinterPlant(mat,'habitat'):null});
+   nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{herriotImpostors:herriotTreeImpostors,registerTree:(mesh,index,p,matrix,presentation)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix,presentation),shortPlantFinish:WORLD_ROUTE&&!XMAS?mat=>configureWorldWinterPlant(mat,'habitat'):null});
   }
 }
 // A bounded detail patch follows the rider. Work is spread over event-loop turns;
