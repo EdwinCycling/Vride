@@ -5018,10 +5018,10 @@ if(BOURG)bourgRockfaceDetailModule.applyBourgRockfaceDetail(terrainMat);
 const b3LandscapeModule=QA_BOURG_B3?await import('./assets/croix/bourg-b3-landscape.mjs'):null;
 const b3TerrainPlan=b3LandscapeModule?.planBourgB3Terrain({route:croixRoute,fine:await b3LandscapeModule.fetchBourgB3Landscape({bourgB4:QA_BOURG_B4,bourgB5:QA_BOURG_B5,bourgB6:QA_BOURG_B6,bourgB8:QA_BOURG_B8,bourgB9:QA_BOURG_B9}),nx:TG,nz:TZ,x0:X0,z0:Z0,step:TC,H});
 let terrain,herriotPrivateMouth=null,herriotWensleyMouth=null;
-// One measured historical estate entrance, purely visual in every riding mode.
+// Two measured historical property entrances, purely visual in every riding mode.
 if(herriotFrames.length&&activeHerriotPads.some(p=>p.segment==='herriot-upper-dale'&&p.anchor==='upper-manor-hall')){
   const {createHerriotPrivateMouth,HERRIOT_PRIVATE_MOUTH,HERRIOT_WENSLEY_MOUTH}=await import('./assets/landscape-objects/herriot-private-road-mouth.mjs');
-  const candidates=[HERRIOT_PRIVATE_MOUTH,...(testTrainerEnabled&&localTestParams?.get('qaHerriotWensleyRoad')==='1'?[HERRIOT_WENSLEY_MOUTH]:[])];
+  const candidates=[HERRIOT_PRIVATE_MOUTH,HERRIOT_WENSLEY_MOUTH];
   for(const spec of candidates){
     const edge=worldRouteGraph.segments.find(e=>e.id===spec.segment);
     if(edge){
