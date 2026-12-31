@@ -1,3 +1,4 @@
+import {buildBridgeMasonryPixels,bridgeMasonryTile} from './bridge-masonry.mjs';
 import * as T from '../../vendor/three/0.160.0/build/three.module.js';
 export {T};
 export const V=(...a)=>new T.Vector3(...a),pi=Math.PI,iron=0x302e29,ash=0xc4b59b,roof=0x605e58,wood=0x866446,ivory=0xffefcb,brass=0xc7a158;
@@ -68,6 +69,21 @@ export function workshop(){
  function material(k){
    if(!mats.has(k)){
      const m=new T.MeshStandardMaterial({vertexColors:true,roughness:k==='glass'?.21:k==='metal'?.44:.92,metalness:k==='metal'?.52:.02});
+     if(k==='bridge-masonry'){
+       const configure=(t,colorSpace)=>{t.colorSpace=colorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;return t};
+       if(typeof document!=='undefined'){
+         // The offline bake avoids ~0.6s synchronous procedural work on route entry.
+         m.color.setHex(0x8c8375);
+         const loader=new T.TextureLoader();
+         m.map=configure(loader.load(new URL('./bridge-masonry-color.webp',import.meta.url).href,()=>m.color.setHex(0xffffff)),T.SRGBColorSpace);
+         m.bumpMap=configure(loader.load(new URL('./bridge-masonry-relief.webp',import.meta.url).href),T.NoColorSpace);
+       }else{
+         const {color,relief,size}=buildBridgeMasonryPixels();
+         const texture=(bytes,colorSpace)=>{const t=configure(new T.DataTexture(bytes,size,size),colorSpace);t.needsUpdate=true;return t};
+         m.map=texture(color,T.SRGBColorSpace);m.bumpMap=texture(relief,T.NoColorSpace);
+       }
+       m.bumpScale=.021;
+     }
      if(typeof document!=='undefined'&&['stone','slate','grain','setts','grit'].includes(k)){
        m.map=tile(k);m.bumpMap=m.map;m.bumpScale=k==='grain'?.003:.028;
      }
@@ -84,7 +100,7 @@ export function workshop(){
  function build(root,r,far){
    const groups=new Map();
    function put(g,c,p,s,q,k='plain'){
-     if(far)k='plain';
+     if(far&&k!=='bridge-masonry')k='plain';
      if(!groups.has(k))groups.set(k,{xyz:[],rgb:[],norm:[],uv:[],idx:[]});
      const {xyz,rgb,norm,uv,idx}=groups.get(k),start=xyz.length/3,mat=new T.Matrix4().compose(V(...p),q||new T.Quaternion(),V(...s)),nm=new T.Matrix3().getNormalMatrix(mat);
      const v=V(),n=V(),col=new T.Color(c),a=g.attributes;
@@ -97,7 +113,7 @@ export function workshop(){
        if(a.color)rgb.push(col.r*a.color.getX(j),col.g*a.color.getY(j),col.b*a.color.getZ(j));
        else rgb.push(col.r*fade,col.g*fade,col.b*fade);
        const side=Math.abs(n.x)>.7,top=Math.abs(n.y)>.68;
-       const u=side?v.z:v.x,w=top?v.z:v.y,scale=k==='grain'||k==='grit'?1:k==='setts'?2.2:3.2;
+       const u=side?v.z:v.x,w=top?v.z:v.y,scale=k==='grain'||k==='grit'?1:k==='setts'?2.2:k==='bridge-masonry'?bridgeMasonryTile.metres:3.2;
        if(k==='leaf')uv.push(a.uv.getX(j),a.uv.getY(j));else if(k==='grain'&&s[0]>s[1])uv.push(w,u);else uv.push(u/scale,(k==='slate'?Math.abs(v.z):w)/scale);
      }
      for(let j=0;j<(g.index?.count??a.position.count);j++)idx.push(start+(g.index?g.index.getX(j):j));
@@ -152,7 +168,7 @@ export function workshop(){
  }
  return {build,surfaceGrain:()=>material('grit').map,release(g){if(assets.delete(g))g.dispose()},dispose(){
    for(const g of [...assets,...shapes.values()])g.dispose();
-   for(const m of mats.values()){m.map?.dispose();m.dispose()}
+   for(const m of mats.values()){m.map?.dispose();if(m.bumpMap&&m.bumpMap!==m.map)m.bumpMap.dispose();m.dispose()}
    for(const o of labels.values()){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}
    assets.clear();labels.clear();mats.clear();shapes.clear();
  }};
