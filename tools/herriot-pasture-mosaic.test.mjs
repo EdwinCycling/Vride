@@ -8,6 +8,7 @@ let api=null;
 try{api=await import(file);}catch(e){if(e.code!=='ERR_MODULE_NOT_FOUND')throw e;}
 const bounds={minX:-1000,maxX:1000,minZ:-1000,maxZ:1000};
 const near=(a,b,t)=>Math.abs(a-b)<=t;
+const shadeBase='varying vec3 vTerrainWorld;\nvoid main(){float rockAmt=0.;float snowAmt=0.;float desert=0.;gc *= 0.91 + 0.18 * l3;\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <metalnessmap_fragment>\n#include <dithering_fragment>\n}';
 function pixel(map,x,z){
  const b=map.bounds,u=Math.min(map.size-1,Math.max(0,Math.floor((x-b.minX)/(b.maxX-b.minX)*map.size))),v=Math.min(map.size-1,Math.max(0,Math.floor((z-b.minZ)/(b.maxZ-b.minZ)*map.size)));
  return [...map.rgba.slice(4*(v*map.size+u),4*(v*map.size+u)+4)];
@@ -32,11 +33,11 @@ test('road buffer follows actual physical segment, without connecting unrelated 
 test('pasture shader is scoped, fails closed if injection marker is absent, and never modifies vertex shader',()=>{
  assert.ok(api?.patchHerriotPastureShader,'missing pasture shader implementation');
  const T={Vector4:class{constructor(...v){this.values=v}}};
- const shader={uniforms:{},fragmentShader:'void main(){gc *= 0.91 + 0.18 * l3;}',vertexShader:'unchanged'};
+ const shader={uniforms:{},fragmentShader:shadeBase,vertexShader:'unchanged'};
  assert.equal(api.patchHerriotPastureShader(shader,T,{},HERRIOT_BOUNDS,false),false);
- assert.equal(shader.fragmentShader,'void main(){gc *= 0.91 + 0.18 * l3;}');
+ assert.equal(shader.fragmentShader,shadeBase);
  assert.equal(api.patchHerriotPastureShader(shader,T,{},HERRIOT_BOUNDS,true),true);
- assert.equal(shader.vertexShader,'unchanged');assert(shader.fragmentShader.includes('uHerriotPastureMap')&&shader.fragmentShader.includes('vTerrainDist')&&shader.fragmentShader.includes('fieldSlope'));
+ assert.equal(shader.vertexShader,'unchanged');assert(shader.fragmentShader.includes('uHerriotPastureMap')&&shader.fragmentShader.includes('vTerrainDist')&&shader.fragmentShader.includes('hFieldSlope'));
  const absent={uniforms:{},vertexShader:'keep',fragmentShader:'no target'};assert.equal(api.patchHerriotPastureShader(absent,T,{},HERRIOT_BOUNDS,true),false);assert.equal(absent.fragmentShader,'no target');assert.deepEqual(absent.uniforms,{});
 });
 test('runtime contains only Herriot terrain material hookup, not route or placement rewrites',()=>{
@@ -70,12 +71,28 @@ test('actual bilinear texture coverage protects both road shoulders and historic
  console.log('actual bilinear road checks',n,'max alpha',max,'pads',HERRIOT_PADS.length);
 });
 test('pasture sampling and slope derivatives are branch-independent; no moving near ring and protected rock/snow',()=>{
- const T={Vector4:class{constructor(...v){this.values=v}}},s={uniforms:{},fragmentShader:'void main(){gc *= 0.91 + 0.18 * l3;}'};api.patchHerriotPastureShader(s,T,{},HERRIOT_BOUNDS,true);
+ const T={Vector4:class{constructor(...v){this.values=v}}},s={uniforms:{},fragmentShader:shadeBase};api.patchHerriotPastureShader(s,T,{},HERRIOT_BOUNDS,true);
  assert(!s.fragmentShader.includes('if(vTerrainDist'), 'no divergent derivative/sampler branch');
  assert(!s.fragmentShader.includes('smoothstep(22.0,70.0,vTerrainDist)'),'no camera-relative near bloom');
  assert(s.fragmentShader.includes('vMix.x')&&s.fragmentShader.includes('vMix.y'),'rock and snow mask');
+ assert(s.fragmentShader.includes('texture2DLodEXT(uHerriotPastureMap,hFieldClamped,0.0).a'),'alpha independently samples base map');
+ assert(s.fragmentShader.indexOf('hFieldPresence')>s.fragmentShader.indexOf('#include <color_fragment>'),'tint actual vertex-colored diffuse, not preliminary gc');
+ assert(s.fragmentShader.includes('hGroundTone=dot(diffuseColor.rgb,hLumaWeights)*hFieldChroma'));
+ assert(!s.fragmentShader.includes('uHerriotPastureDebug'));assert(!s.uniforms.uHerriotPastureDebug);
 });
 test('conservative texture mip coverage never paints a protected road or pad pixel',()=>{
  const m={size:2,rgba:new Uint8Array([100,120,140,235,120,140,160,1,140,160,180,200,160,180,200,235])};
  const levels=api.buildHerriotPastureMips(m);assert.equal(levels.length,2);assert.equal(levels[0].data,m.rgba);assert.deepEqual([...levels[1].data],[130,150,170,1]);assert.equal(levels[1].width,1);assert.equal(levels[1].height,1);
+});
+
+ test('local trainer diagnostics share one uniform and production has no diagnostic branch',()=>{
+ const T={Vector4:class{constructor(...v){this.values=v}}},debug={value:0},s={uniforms:{},fragmentShader:shadeBase,vertexShader:'unchanged'};assert.ok(api.patchHerriotPastureShader(s,T,{},HERRIOT_BOUNDS,true,{debugUniform:debug}));assert.equal(s.uniforms.uHerriotPastureDebug,debug);assert.equal(s.vertexShader,'unchanged');
+ assert(s.fragmentShader.indexOf('gl_FragColor=vec4(hDebug*hInside,1.0)')>s.fragmentShader.indexOf('#include <metalnessmap_fragment>'));assert(s.fragmentShader.includes('step(5.5,uHerriotPastureDebug)'));assert(s.fragmentShader.includes('vec3(hField.a)')&&s.fragmentShader.includes('vec3(hBaseAlpha)')&&s.fragmentShader.includes('vec3(hFieldSlope,hLowerPasture,hGrassMask)'));
+ assert.equal(api.patchHerriotPastureShader(s,T,{},HERRIOT_BOUNDS,true,{debugUniform:debug}),false,'never inject twice');
+ const bad={uniforms:{},fragmentShader:shadeBase.replace('#include <dithering_fragment>','')};assert.equal(api.patchHerriotPastureShader(bad,T,{},HERRIOT_BOUNDS,true,{debugUniform:debug}),false);assert.deepEqual(bad.uniforms,{});
+ const ride=fs.readFileSync(new URL('../ride.html',import.meta.url),'utf8');assert(ride.includes('herriotPastureDebug=testTrainerEnabled&&herriotPastureMosaic?{value:0}:null'));assert(ride.includes('if(testTrainerEnabled&&herriotPastureMosaic){'));assert(ride.includes("|herriot-pasture-chroma-v3"));
+ });
+import * as THREE from '../assets/vendor/three/0.160.0/build/three.module.js';
+test('trainer ray diagnostic identifies actual terrain owner, interpolated mix, and active compiled uniform',()=>{
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(60,1,.1,100),g=new THREE.BufferGeometry(),mat=new THREE.MeshBasicMaterial();g.setAttribute('position',new THREE.Float32BufferAttribute([-5,0,-5,0,0,5,5,0,-5],3));g.setAttribute('aMix',new THREE.Float32BufferAttribute([.1,.2,.1,.2,.1,.2],2));g.setAttribute('color',new THREE.Float32BufferAttribute([.7,.8,.9,.7,.8,.9,.7,.8,.9],3));const mesh=new THREE.Mesh(g,mat);mesh.name='Herriot terrain';scene.add(mesh);camera.position.set(0,5,0);camera.up.set(0,0,-1);camera.lookAt(0,0,0);const program={id:8,getUniforms:()=>({map:{uHerriotPastureMap:{},uHerriotPastureDebug:{}}})},renderer={domElement:{clientWidth:100,clientHeight:100},properties:{get:m=>m===mat?{currentProgram:program}:{}}},debugUniform={value:0},qa=api.createHerriotPastureQa({THREE,scene,camera,renderer,terrainMaterial:mat,debugUniform,compile:{attempts:1,applied:1},pasture:{bounds,audit:{bytes:1}}});assert.equal(qa.setDebug(4),4);assert.equal(debugUniform.value,4);assert.throws(()=>qa.setDebug(8));assert(qa.inspect().materials[0].pastureActive);const hit=qa.probe(50,50);assert.equal(hit.mesh,'Herriot terrain');assert.equal(hit.material.program,8);assert.ok(Math.abs(hit.attributes.aMix[0]-.1)<1e-6&&Math.abs(hit.attributes.normalY-1)<1e-6);assert.ok(Math.abs(hit.world[1])<1e-6);assert.equal(qa.setDebug(0),0);
 });
