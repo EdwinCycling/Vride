@@ -7,7 +7,6 @@ import {sourceSampler} from './placement-context.mjs';
 // offsets and fieldward terminal turns give the long fields irregular edges.
 const BOUNDARIES=[
  {segment:'herriot-swaledale',anchor:'swale-pasture-boundary',station:825,side:-1,controls:[[-45,13],[-23,13],[10,18],[40,23],[50,34]]},
- {segment:'herriot-wensleydale',anchor:'wensley-pasture-boundary',station:1575,side:-1,controls:[[-43,15],[-15,18],[16,23],[44,23],[48,42]]},
  {segment:'herriot-upper-dale',anchor:'upper-pasture-boundary',station:1325,side:-1,controls:[[-46,23],[-22,25],[8,20],[42,16],[47,34]]},
 ];
 export function herriotPastureBoundarySites(samples,manifest){
