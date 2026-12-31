@@ -23,14 +23,31 @@ function fixture(r,id){
  const origin=r.terrainOriginEPSG28992,habitat=createCoastHabitat(origin),clearance=(x,z,padding)=>!idx.nearest(x,z,4.05+padding);
  return{id,origin,nearest:idx.nearest,ground,clearance,habitat,road:r.road,stations:r.stations};
 }
-test('exact six new BGT point IDs, source hash, live route shape/paving/owners test',async()=>{
+test('one context-approved BGT point ID, source hash, live route shape/paving/owners test',async()=>{
  assert.equal(meta.sourceManifestSHA256,source.sourceManifestSHA256);
- assert.equal(new Set([...old,...extras].map(p=>p[3])).size,1154);
+ assert.equal(extras.length,1);assert.deepEqual(extras[0],[78102.62,456824.89,'mailbox','G0518.107e75757e2b46c88e61c5284c7d5466']);
+ assert.equal(new Set([...old,...extras].map(p=>p[3])).size,1149);
+ // Compare exact production planner against the earlier full, native-reviewed
+ // six-source candidate. Replace only the imported data; all planner code is identical.
+ const original=await readFile(new URL('../assets/simulated-coast-furniture.mjs',import.meta.url),'utf8');
+ const full=[
+ [74318.30,453060.36,'posterColumn','G0518.fcb8ea5528deb4fae0402a0a313c2f1b'],
+ [74423.43,453106.37,'mailbox','G0518.fcb8ea552459b4fae0402a0a313c2f1b'],
+ [75110.42,454007.48,'mailbox','G0518.88550e198ff04d7a8d2e072c969e34a3'],
+ ...extras,
+ [78302.01,457767.36,'mailbox','G0518.08d6e6f19953653ae0502a0a313c2ff8'],
+ [79163.19,458645.67,'mailbox','G0518.08d6e6f1996c653ae0502a0a313c2ff8']
+ ];
+ const transformed=original.replace(/^import .*extraPoints.*;$/m,`const extraPoints=${JSON.stringify(full)};`).replace('./simulated-coast-furniture-source.mjs',new URL('../assets/simulated-coast-furniture-source.mjs',import.meta.url).href);
+ const fullPlanner=(await import('data:text/javascript;base64,'+Buffer.from(transformed).toString('base64'))).planCoastFurniture;
  let count=0;for(const id of ids){
   const r=await loadSimulatedRoute(id,{fetcher}),f=fixture(r,id);
   const owners=[planSimulatedCoastCity(f),planSimulatedCoastCity({...f,sourceData:COAST_KIJKDUIN_CITY_SOURCE}),planCoastNorthCities(f),planCoastNorthNearCities(f),planScheveningenLighthouse(f),planKeeperHomes(f),planGedenknaald(f),planSimulatedCoastHarbour(f)];
   const excluded=(x,z)=>owners.some(p=>!!p?.excludes?.(x,z));
   const plan=planCoastFurniture({...f,excluded}),newItems=plan.items.filter(p=>extras.some(a=>a[3]===p.id));
+  const prior=fullPlanner({...f,excluded});
+  const held=new Set(full.filter(p=>p[3]!==extras[0][3]).map(p=>p[3]));
+  assert.deepEqual(plan.items,prior.items.filter(p=>!held.has(p.id)),`all existing and chosen owners/matrices identical ${id}`);
   count+=newItems.length;assert.equal(newItems.length,plan.stats.additionalAccepted);
   for(const p of newItems){
    const a=extras.find(a=>a[3]===p.id);assert.deepEqual(a.slice(0,2),p.sourceRD);

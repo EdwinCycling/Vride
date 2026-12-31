@@ -13,7 +13,7 @@ def compare(a,b,name,tol=.00005):
 for d in 'FR':
  a=json.loads((base/f'{d}-proof.json').read_text());b=json.loads((candidate/f'{d}-proof.json').read_text())
  assert a['completed'] and b['completed'];assert a['mode']=='baseline' and b['mode']=='candidate'
- assert len(a['frames'])==len(b['frames'])==6
+ assert len(a['frames'])==len(b['frames']) in (4,6)
  additions=set();bench=None;n=0
  for old,new in zip(a['frames'],b['frames']):
   for key in ['target','detail','rd','anchor','station','offset','nearest','camera','length','ascent','rows']:
@@ -34,4 +34,4 @@ for d in 'FR':
    assert old['item'] is None and new['item']['id']==new['target']['id']
    assert new['target']['id'] in delta
   n+=len(new['rows'])
- print(json.dumps({'direction':d,'matchedFrames':6,'matchedRoadSamples':n,'oldSourceOwnersPreserved':len(prev),'newNativeSources':len(additions),'benchSourceId':bench,'nativeImageReviewRequired':True}))
+ print(json.dumps({'direction':d,'matchedFrames':len(a['frames']),'matchedRoadSamples':n,'oldSourceOwnersPreserved':len(prev),'newNativeSources':len(additions),'benchSourceId':bench,'nativeImageReviewRequired':True}))

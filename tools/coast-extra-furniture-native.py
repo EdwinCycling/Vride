@@ -62,7 +62,6 @@ if(SIM_COAST&&testTrainerEnabled)window.__coastExtraObjectProbe=(target,detail,m
 };
 """
 TARGETS=[
- {'name':'kijkduin-column','type':'posterColumn','rd':[74318.30,453060.36],'id':'G0518.fcb8ea5528deb4fae0402a0a313c2f1b'},
  {'name':'scheveningen-mailbox','type':'mailbox','rd':[78102.62,456824.89],'id':'G0518.107e75757e2b46c88e61c5284c7d5466'},
  {'name':'promenade-bench','type':'bench','rd':[78471.7,458174.5]}
 ]
