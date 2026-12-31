@@ -134,3 +134,39 @@ Local authorized idle checkpoint after real initial hidden stage, ordinary
 24 km/h continuous motion through retreat and invisible exit, actual paw
 contact and native camera screenshots. No version/cache bump or main push
 from this candidate, pending native proof and root integration.
+
+
+## Combined .20 native normal pilot GO (not published)
+
+Rebased exact latest `.20` `e52ace49701e21d6eff68164fc8e96c6c990e0c7`
+(weathered historical bridge assets and shared workshop/land/manifest) to
+candidate `fb2366773ac0dc9e9f75b262dc99b19d13eccf6b`, no conflict, bridge
+library and prior scenery unchanged. Targeted collie/gait/old bird/pasture
+28/28, Netlify build and embedded 5/5 weather/fog tests passed.
+
+Actual normal solo startup no `qaHerriotCollie` or `qaPlacement` URL flags:
+`normalPilot:true`, real hidden start outside actual camera frustum, exact
+actor UUID `9c39c98c-2486-43bd-9388-cdff98d37030` retained through fresh
+actual visible near-owner/terrain/road/sight verification and full natural
+8.000 m retreat. Ordinary testtrainer 24 km/h motion, no active seek or
+camera trick. Initial authorized idle checkpoint only; uninterrupted first
+3.106 km normal route not natively ridden (full itinerary x2 in CPU).
+Final refuge same actual x -14634.764435477384, y 215.75324665786698,
+z -15540.103108095409. Rider progress 3110.916109553317; actual frustum
+exit invisible before removal, one spent, `phase:retired`, no error. 46
+native stance samples max contact error 0.000000613 m, swing minimum
+positive 0.000022729 m. Real NVIDIA Quadro T1000 Max-Q D3D11 renderer,
+1289×853, not lost, 163 frames/6850.7ms mean41.837ms p50 33.4ms p95 50.2ms.
+Actual idle, startle, trot and retreat rider-view screenshots captured.
+Inspected trot image shows natural-scale black and white collie right of
+road moving toward field. No obvious floating or clipping; no exhaustive
+continuous-frame motion or matched no-event performance baseline claimed.
+
+Local evidence `vride-herriot-collie-D85-normal20-20261231` (`collie-reverse.json`,
+`collie-trot.jpg`, `collie-startle.jpg`, `collie-idle.jpg`, `collie-retreat.jpg`).
+Separate actual normal D85 peloton exclusion also passed, no QA flags;
+`peloton:true`, `runtime:false`, `mounts:0`, hardware context not lost.
+Local evidence `vride-herriot-collie-D85-group20-20261231/collie-group.json`.
+Both native commands exit0. GO for exact bounded normal candidate, not other
+routes, racing, live group, initially-on-road dog or any pedestrian crossing.
+Root must perform coherent version/cache release and deployment checks.
