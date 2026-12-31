@@ -8,7 +8,7 @@ const samePaving=p=>allowed.has(p.objectId)&&['yorkshire.1940.drive','yorkshire.
 export function createMarketPedestrianQA({T,scene,camera,route,edgeInfo,getItems,getKit,ground,paving,roadDistance,water,exclude=[]}){
  const anchor=marketWalkAnchor(route,edgeInfo);if(anchor===null)return null;
  const source={x:MARKET_WALK.a.x,z:MARKET_WALK.a.z},ray=new T.Raycaster(),down=new T.Vector3(0,-1,0),origin=new T.Vector3(),box=new T.Box3(),frustum=new T.Frustum(),matrix=new T.Matrix4(),sphere=new T.Sphere();
- let status='idle',actor=null,phase=0,elapsed=0,previousDistance=0,items=null,pending=false,disposed=false,surface=null,lastView=null,stageWitness=null,survey=null,error=null,retireWitness=null,visibleFrames=0,startWitness=null,finishWitness=null,lastPose=null,armed=false,requestedLod=null;
+ let status='idle',actor=null,phase=0,elapsed=0,previousDistance=0,items=null,pending=false,disposed=false,surface=null,lastView=null,stageWitness=null,survey=null,error=null,retireWitness=null,visibleFrames=0,walkingVisibleFrames=0,startWitness=null,finishWitness=null,lastPose=null,armed=false,requestedLod=null;
  const visible=(pose,cameraObject)=>{cameraObject.updateMatrixWorld();matrix.multiplyMatrices(cameraObject.projectionMatrix,cameraObject.matrixWorldInverse);frustum.setFromProjectionMatrix(matrix);sphere.center.set(pose.x,pose.y+.9,pose.z);sphere.radius=1.3;return frustum.intersectsSphere(sphere);};
  const groupAllowed=s=>s?.mode==='single'&&s.activity==='free-ride'&&s.peloton===false&&s.pacers===false&&s.live===false&&s.race===false;
  function release(){if(actor){scene.remove(actor);actor.userData.release?.();actor=null;}}
@@ -55,12 +55,13 @@ export function createMarketPedestrianQA({T,scene,camera,route,edgeInfo,getItems
   if(status==='idle'&&!pending&&input.progress<anchor-60&&input.progress>=anchor-320&&input.lap===1&&!input.session.paused&&previous){lastView=previous;void stage(input);return;}
   if(!actor)return;
   if(getItems()!==items){stop('Actual placement identity changed; keep actor safe in place');return;}
-  const inView=visible(lastPose,camera);if(inView)visibleFrames++;
+  const inView=visible(lastPose,camera);if(inView){visibleFrames++;if(status==='walking')walkingVisibleFrames++;}
   if(status==='staged'&&allowsMarketWalkStart({...input,qa:true,distance:anchor-input.progress,speed:input.speed,stagedHidden:true,clear:true,alreadySeen:false,occupied:false})){status='walking';startWitness={progress:input.progress,speed:input.speed,camera:camera.position.toArray()};}
   if(status==='staged'&&input.progress>anchor-40)status='settled';
   if(status==='walking'&&!input.session.paused){const next=Math.min(marketWalkSeconds,elapsed+Math.max(0,Math.min(.05,input.dt))),p=marketWalkPose(next),g=residentGait(p.speed,false),nextPhase=phase+(p.distance-previousDistance)/g.stride,feet=marketWalkFeet(p,nextPhase,surface);if(!feet){stop('Runtime foot support changed; actor retained safely');return;}phase=nextPhase;elapsed=next;previousDistance=p.distance;lastPose={...p,y:feet.rootY};actor.position.set(p.x,feet.rootY,p.z);actor.rotation.y=p.yaw;actor.userData.update(elapsed,p.distance,p.mode,{speed:p.speed,phase,footY:feet.footY});if(elapsed>=marketWalkSeconds){status='settled';finishWitness={progress:input.progress,elapsed,distance:p.distance,root:actor.position.toArray()};}}
   if(status==='settled'&&input.progress>anchor+40&&previous&&!visible(lastPose,camera)&&!visible(lastPose,previous)){retireWitness={progress:input.progress,current:false,previous:false};release();status='retired';}
  }
- return {arm:()=>{if(status!=='idle')return false;armed=true;return true;},update,audit:()=>({anchor,status,armed,pending,error,stageWitness,survey,startWitness,finishWitness,retireWitness,visibleFrames,elapsed,phase,lastPose,root:actor?.position.toArray()??null,actorMounted:!!actor,lod:requestedLod}),dispose:()=>{disposed=true;release();}};
+ return {arm:()=>{if(status!=='idle')return false;armed=true;return true;},update,audit:()=>({anchor,status,armed,pending,error,stageWitness,survey,startWitness,finishWitness,retireWitness,visibleFrames,walkingVisibleFrames,actorFrustum:actor&&lastPose?visible(lastPose,camera):null,elapsed,phase,lastPose,root:actor?.position.toArray()??null,actorMounted:!!actor,lod:requestedLod}),dispose:()=>{disposed=true;release();}};
 }
+
 
