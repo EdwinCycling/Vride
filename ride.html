@@ -16493,6 +16493,7 @@ addEventListener('pagehide',e=>{if(!e.persisted)rollbackConnectorPreview();});
 // until a native camera witness confirms a complete, invisible exit.
 const herriotRareQA=testTrainerEnabled&&localTestParams?.get('qaHerriotRare')==='1';
 const herriotRareSurvey=herriotRareQA&&localTestParams?.get('qaHerriotRareSurvey')==='1';
+const herriotRareStage=herriotRareQA&&localTestParams?.get('qaHerriotRareStage')==='1';
 let herriotRareRuntime=null,herriotRareLoading=null,herriotRareRouteKey=null;
 function updateHerriotRare(dt,rider,paused){
   if(!herriotRareQA)return;
@@ -16586,7 +16587,7 @@ function updateHerriotRare(dt,rider,paused){
           const n=Math.max(2,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.5));
           for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+(b.y-a.y)*t,g=meshH(x,z);
             if(!Number.isFinite(g)||g>y-.08||obstacle(x,z,y-.08,y+.08))return false;}return true;
-        },visibleAt,inspectVisibility,surveyOnly:herriotRareSurvey,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
+        },visibleAt,inspectVisibility,surveyOnly:herriotRareSurvey,stageAtStart:herriotRareStage,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
         getWall:id=>placementRuntime?.mountedHerriotWall(id),warmWall:id=>placementRuntime?.prewarmHerriotWall(id),releaseWarmWall:id=>placementRuntime?.releaseHerriotPrewarm(id),
         getWallSource:manifest=>herriotFieldSites(worldRouteSamples.filter(p=>p.segmentId==='herriot-dales-road'),manifest).find(p=>p.segment==='herriot-dales-road'&&p.anchor==='dales-verge-stone'),
         getManifest:()=>fetch('./assets/landscape-objects/herriot/manifest.json').then(r=>{if(!r.ok)throw Error('Herriot manifest');return r.json();})});

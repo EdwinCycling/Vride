@@ -25,13 +25,16 @@ export function herriotRareAnchor(route,edgeInfo){
 // No trainer, route, steering or speed mutation is available to this module.
 export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,frameAt,ground,surfaceAt,ownerAt,
   roadDistance,protectedAt,trafficClearAt,riderOffsetAt,viewAt,sightClearAt,visibleAt,getPlacementItems,getKit,getManifest,getWall,getWallSource,warmWall,releaseWarmWall,
-  surveyOnly=false,inspectVisibility}={}){
+  surveyOnly=false,stageAtStart=false,inspectVisibility}={}){
   const anchor=herriotRareAnchor(route,edgeInfo);
   if(anchor===null)return null;
+  // Only the independently native-surveyed reverse starting perspective
+  // may stage early, and only through the explicit local QA entry point.
+  const reverseStart=stageAtStart===true&&route.id==='herriot-swaledale-reverse';
   let generation=0,rideId=null,plan=null,stream=null,pending=false,attempted=false,lastState=null,error=null;
-  let obstacleAt=null,env=null,lastDisabled=null,wall=null,perch=null,warmRequested=false;
+  let obstacleAt=null,env=null,lastDisabled=null,wall=null,perch=null,warmRequested=false,stageWitness=null;
   function releaseWarm(){if(warmRequested){releaseWarmWall?.(WALL_ID);warmRequested=false;}}
-  function reset(){generation++;stream?.dispose();releaseWarm();stream=null;plan=null;pending=false;attempted=false;lastState=null;error=null;rideId=null;env=null;obstacleAt=null;wall=null;perch=null;}
+  function reset(){generation++;stream?.dispose();releaseWarm();stream=null;plan=null;pending=false;attempted=false;lastState=null;error=null;rideId=null;env=null;obstacleAt=null;wall=null;perch=null;stageWitness=null;}
   async function prepare(input){
     const token=generation;pending=true;attempted=true;
     try{
@@ -77,7 +80,15 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
       // The diagnostic deliberately does not instantiate any bird model or
       // playback. Its only mounted object is the already-owned hidden wall.
       if(surveyOnly)return;
-      stream=createHerriotEncounterStream({T,kit,scene,plan,visibleAt,perchVisible:()=>getWall?.(WALL_ID)?.object?.visible===true});
+      if(reverseStart){
+        const event=plan.events[0],witness=inspectVisibility?.(event.points[0],{event});
+        stageWitness=witness??null;
+        if(input.progress>50||wall.object.visible!==false||witness?.visible!==false||witness.reason!=='outside actual camera frustum'){
+          error='Actual reverse start is not a hidden framing witness';releaseWarm();return;
+        }
+      }
+      stream=createHerriotEncounterStream({T,kit,scene,plan,visibleAt,stageEarly:reverseStart,
+        perchVisible:()=>getWall?.(WALL_ID)?.object?.visible===true});
     }catch(e){if(token===generation){error=String(e?.message??e);releaseWarm();}}
     finally{if(token===generation)pending=false;}
   }
@@ -85,17 +96,18 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
     if(!input?.rideId||input.routeId!==route.id){reset();return null;}
     if(input.rideId!==rideId){reset();rideId=input.rideId;}
     if(!allowsHerriotEncounters(input.session)){
-      lastDisabled='mode';stream?.update(input);releaseWarm();lastState=null;return null;
+      lastDisabled='mode';if(pending){generation++;pending=false;attempted=true;}
+      stream?.update(input);releaseWarm();lastState=null;return null;
     }
     lastDisabled=null;
     const local=input.progress%route.distanceMeters;
-    if(!attempted&&!pending&&(surveyOnly||local>=anchor-300)&&local<anchor-56)void prepare(input);
+    if(!attempted&&!pending&&(surveyOnly||reverseStart&&input.progress<=50||!reverseStart&&local>=anchor-300)&&local<anchor-56)void prepare(input);
     if(!stream)return null;
     const mounted=getWall?.(WALL_ID);
     lastState=stream.update({...input,passClear:()=>false,
       pathClear:(event,p)=>(!p.perchSupport||mounted?.object===wall?.object)&&env.airClearAt(p.x,p.y,p.z,.6,p.perchSupport??null),
       viewClear:(_event,p)=>!p.perchSupport||mounted?.object===wall?.object});
-    if(stream.status().spent.length)releaseWarm();
+    if(stream.hasSpent())releaseWarm();
     return lastState;
   }
   return {update,reset,dispose:reset,idleCheckpoint:target=>stream?.idleCheckpoint(target)===true,
@@ -105,7 +117,8 @@ export function createHerriotRareRideRuntime({T,scene,exclude,route,edgeInfo,fra
       return {eventId:event.eventId,perch:{x:p.x,y:p.y,z:p.z},wallVisible:getWall?.(WALL_ID)?.object?.visible??null,
         witness:inspectVisibility?.(p,{event})??null};
     },
-    audit:()=>({anchor,pending,attempted,error,disabled:lastDisabled,warmRequested,wallVisible:wall?.object?.visible??null,playback:stream?.status(),
+    audit:()=>({anchor,pending,attempted,error,disabled:lastDisabled,warmRequested,wallVisible:wall?.object?.visible??null,
+    wallUuid:wall?.object?.uuid??null,stageWitness,playback:stream?.status(),
     perch:perch&&{id:perch.id,x:perch.x,z:perch.z,y:perch.perchY},events:plan?.events.map(e=>({eventId:e.eventId,sourceId:e.sourceId,anchor:e.anchor,pathLength:e.pathLength,
       gradeMax:Math.max(...e.points.map(p=>Math.hypot(p.normal?.x??0,p.normal?.z??0)))}))??[],
     state:lastState&&{eventId:lastState.event.eventId,phase:lastState.phase,pose:lastState.pose,distance:lastState.distance}})};

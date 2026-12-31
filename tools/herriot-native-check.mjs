@@ -8,7 +8,8 @@ import {HERRIOT_CIRCUITS} from '../assets/james-herriot-itineraries.mjs';
 import {HERRIOT_PADS} from '../assets/james-herriot-pads.mjs';
 import {DARROWBY_CROSSROADS_SITES,DARROWBY_CROSSROADS_WALLS} from '../assets/james-herriot-darrowby-crossroads-plan.mjs';
 const crossroads=process.env.HERRIOT_CROSSROADS==='1';
-const rareSurvey=process.env.HERRIOT_RARE_SURVEY==='1',rare=process.env.HERRIOT_RARE==='1'||rareSurvey;
+const rareSurvey=process.env.HERRIOT_RARE_SURVEY==='1',rareStage=process.env.HERRIOT_RARE_STAGE==='1',rare=process.env.HERRIOT_RARE==='1'||rareSurvey||rareStage;
+if(rareSurvey&&rareStage)throw Error('Choose diagnostic survey or reverse staging, not both');
 if(crossroads&&(process.env.HERRIOT_PILOT==='1'||process.env.HERRIOT_CONTINUOUS==='1'))throw Error('Choose a single QA mode');
 const pilot=process.env.HERRIOT_PILOT==='1',detail=Number(process.env.HERRIOT_DETAIL??60);
 if(!Number.isFinite(detail)||detail<0||detail>100)throw Error('Invalid HERRIOT_DETAIL');
@@ -226,12 +227,13 @@ try{
    s.travelReverse=first.startsWith('-');
   }
  }
- const directions=process.env.HERRIOT_DIRECTION?[process.env.HERRIOT_DIRECTION]:(process.env.HERRIOT_RESUME||rareSurvey?['reverse']:['forward','reverse']);
+ const directions=process.env.HERRIOT_DIRECTION?[process.env.HERRIOT_DIRECTION]:(process.env.HERRIOT_RESUME||rareSurvey||rareStage?['reverse']:['forward','reverse']);
+ if(rareStage&&directions.some(d=>d!=='reverse'))throw Error('Early staging is reverse-only');
  if(directions.some(d=>!['forward','reverse'].includes(d)))throw Error('Invalid direction');
  for(const direction of directions){
   const route='herriot-'+family+(direction==='reverse'?'-reverse':'');
   console.log('Loading',direction);
-  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1&qaPlacement=1'+(rare?'&qaHerriotRare=1'+(rareSurvey?'&qaHerriotRareSurvey=1':'')+'&race=0&testSpeedKmh=18&testPowerWatts=165&testCadence=80':crossroads?'&testSpeedKmh=18&testPowerWatts=165&testCadence=80':process.env.HERRIOT_CONTINUOUS==='1'?'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'')});
+  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1&qaPlacement=1'+(rare?'&qaHerriotRare=1'+(rareSurvey?'&qaHerriotRareSurvey=1':'')+(rareStage?'&qaHerriotRareStage=1&race=0&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'&race=0&testSpeedKmh=18&testPowerWatts=165&testCadence=80'):crossroads?'&testSpeedKmh=18&testPowerWatts=165&testCadence=80':process.env.HERRIOT_CONTINUOUS==='1'?'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'')});
   await until('typeof window.beginIcsActivity === "function" && (!!window.icsaActivity || (!!document.getElementById("pedalStartPrompt") && !document.getElementById("pedalStartPrompt").hidden && !document.getElementById("pedalStartNow").disabled))');
   if(!await evaluate('!!window.icsaActivity'))await evaluate('document.getElementById("pedalStartNow").click();true');
   await until('!!window.icsaActivity');
@@ -261,8 +263,8 @@ try{
     if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-survey-'+direction+'.json'),JSON.stringify(result,null,2));
     continue;
    }
-   const hiddenApproach=anchor-(direction==='forward'?290:230),nearApproach=anchor-61;
-   if(!await evaluate('window.__qaHerriotSeek('+hiddenApproach+')'))throw Error('Rare hidden approach seek failed');
+   const hiddenApproach=rareStage?await evaluate('window.__qaHerriotProgress()'):anchor-(direction==='forward'?290:230),nearApproach=anchor-(rareStage?58:61);
+   if(!rareStage&&!await evaluate('window.__qaHerriotSeek('+hiddenApproach+')'))throw Error('Rare hidden approach seek failed');
    await until('window.vrideHerriotRareQA.audit().attempted&&!window.vrideHerriotRareQA.audit().pending');
    const startDeadline=Date.now()+25000;let before=null;
    do{before=await evaluate('window.vrideHerriotRareQA.audit()');if(before.playback?.mounted||before.error)break;await sleep(350);}while(Date.now()<startDeadline);
@@ -275,10 +277,11 @@ try{
    if(!await evaluate(`window.vrideHerriotRareQA.checkpoint(${nearApproach})&&window.__qaHerriotSeek(${nearApproach})`))throw Error('Idle-only checkpoint rejected');
    await until('window.vrideHerriotRareQA.audit().playback?.mounted&&window.vrideHerriotRareQA.audit().wallVisible');
    const near=await evaluate('window.vrideHerriotRareQA.audit()');console.log('Rare visible approach',direction,JSON.stringify(near));
+   if(rareStage&&(near.wallUuid!==before.wallUuid||near.playback.modelUuid!==before.playback.modelUuid||!near.playback.modelUuid))throw Error('Staged wall or bird instance changed across idle checkpoint');
    // Only the normal simulated trainer advances from this point. No scripted
    // model, route geometry, collision or visibility override is used.
    await evaluate('window.__qaHerriotFrozen=false;true');
-   const samples=[],shots=new Set(),deadline=Date.now()+90000;
+   const samples=[],shots=new Set(),deadline=Date.now()+(rareStage?120000:90000);
    while(Date.now()<deadline){
     const snapshot=await evaluate('({progress:window.__qaHerriotProgress(),audit:window.vrideHerriotRareQA.audit()})');
     samples.push(snapshot);

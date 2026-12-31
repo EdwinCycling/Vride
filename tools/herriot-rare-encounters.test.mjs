@@ -118,6 +118,23 @@ test('prewarming one planned wall reuses its hidden native owner and ordinary vi
     assert.equal(wall.object.visible,false);assert.equal(stream.stats().active,1);
     stream.update({x:0,z:50},0,48,2);assert.equal(stream.mountedHerriotWall(objectId)?.object,wall.object);
     assert.equal(wall.object.visible,true);assert.equal(stream.stats().active,1);
+    stream.update({x:0,z:500},0,48,3);assert.equal(wall.object.visible,false);
+    assert.equal(stream.mountedHerriotWall(objectId)?.object,wall.object);
+    stream.update({x:0,z:50},0,48,4);assert.equal(wall.object.visible,true);
     stream.releaseHerriotPrewarm(objectId);assert.equal(stream.mountedHerriotWall(objectId)?.object,wall.object);
   }finally{stream.dispose();if(old===undefined)delete globalThis.document;else globalThis.document=old;}
+});
+
+test('reverse QA staging keeps one idle bird across a same-lap start checkpoint, never in peloton',()=>{
+  const event={eventId:'source:bird',kind:'bird',trigger:20835,anchor:20890,pathLength:35,speed:7,duration:5,
+    points:[{x:0,y:0,z:0,yaw:0,station:20890,distance:0},{x:0,y:2,z:35,yaw:0,station:20890,distance:35}]};
+  const plan={routeId:'herriot-swaledale-reverse',length:21622,events:[event]},input={session,rideId:'reverse-stage',routeId:plan.routeId,
+    progress:1.5,speedMps:6.67,deltaSeconds:.1,pathClear:()=>true,viewClear:()=>true};
+  const normal=createHerriotEncounterPlayback(plan,{visibleAt:()=>false});assert.equal(normal.tick(input),null);
+  const staged=createHerriotEncounterPlayback(plan,{visibleAt:()=>false,stageEarly:true});
+  assert.equal(staged.tick({...input,session:{...session,peloton:true}}),null);
+  assert.equal(staged.tick(input)?.phase,'idle');assert.equal(staged.idleCheckpoint(event.eventId,20832),true);
+  assert.equal(staged.tick({...input,progress:20832})?.phase,'idle');
+  assert.equal(staged.tick({...input,progress:20832.5,session:{...session,mode:'peloton'}}),null);
+  assert.equal(staged.idleCheckpoint(event.eventId,20834),false);
 });
