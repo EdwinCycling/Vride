@@ -20,8 +20,40 @@ function furnitureModels(T,merge){const wood=0x9b7651,wood2=0xb48c62,steel=0x586
  const box=(x,y,z,w,h,d,c,rot=0)=>{const g=new T.BoxGeometry(w,h,d);if(rot)g.rotateX(rot);g.translate(x,y,z);return part(g,c);};
  function pole(x,y,z,r,h,c,r2=r){const g=new T.CylinderGeometry(r2,r,h,10,1);g.translate(x,y,z);return part(g,c);}
  function tube(coords,r,c){const curve=new T.CatmullRomCurve3(coords.map(p=>new T.Vector3(...p))),g=new T.TubeGeometry(curve,Math.max(9,coords.length*3),r,6,false);return part(g,c);}
- const bench=[];for(const x of [-.68,.68]){bench.push(box(x,.20,.02,.09,.40,.48,dark),box(x,.45,0,.13,.06,.51,dark),box(x,.66,-.24,.07,.45,.07,dark,-.12),box(x,.04,.05,.22,.08,.28,steel));}
- for(let j=0;j<5;j++)bench.push(box(0,.465,-.19+j*.095,1.83,.065,.078,j%2?wood2:wood));for(let j=0;j<3;j++)bench.push(box(0,.66+j*.085,-.247-j*.012,1.83,.065,.055,j%2?wood2:wood,-.12));for(const x of [-.79,.79])bench.push(tube([[x,.47,.13],[x,.70,.10],[x,.71,-.18]],.025,dark));models.bench=merge(bench);
+ // One shared, BGT-anchored coastal seat model, not an asserted exact
+ // manufacturer. Weathered hardwood and salt-resistant satin grey frames.
+ // Keep the original plan dimensions, locations, chunking and single instance batch.
+ const bench=[],timber=[0x75634f,0x897660,0x7d6b56,0x927c64,0x6f604f],marine=0x6c7878,marineDark=0x4e5b5c;
+ function easedBoard(x,y,z,w,h,d,c,rot=0){
+   // Chamfer the long wooden edges; compact eight-sided section plus caps.
+   // Narrow bevel reads as real timber rather than toy-orange flat squares.
+   const by=Math.min(.006,h*.15),bz=Math.min(.007,d*.16);
+   const p=[[-h/2+by,-d/2],[-h/2,-d/2+bz],[-h/2,d/2-bz],[-h/2+by,d/2],[h/2-by,d/2],[h/2,d/2-bz],[h/2,-d/2+bz],[h/2-by,-d/2]];
+   const v=[],ix=[],n=p.length;
+   for(const a of [-w/2,w/2])for(const [b,z0] of p)v.push(a,b,z0);
+   for(let j=0;j<n;j++){const k=(j+1)%n;ix.push(j,k+n,k,j,j+n,k+n);}
+   for(let j=1;j<n-1;j++)ix.push(0,j,j+1,n,n+j+1,n+j);
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();
+   g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(v.length/3*2),2));
+   g.rotateX(rot);g.translate(x,y,z);
+   return part(g,c);
+ }
+ for(const x of [-.68,.68]){
+   // Tapered open supports: separate front/rear legs instead of oversized
+   // solid black feet. Base plates remain on original ground datum.
+   bench.push(box(x,.037,.155,.13,.074,.13,marineDark),box(x,.037,-.183,.13,.074,.13,marineDark));
+   bench.push(box(x,.218,.14,.055,.375,.061,marine,-.075),box(x,.218,-.154,.055,.375,.06,marine,.115));
+   bench.push(box(x,.414,-.005,.074,.055,.45,marineDark),box(x,.617,-.237,.058,.413,.055,marine,-.14));
+ }
+ // Slight drainage slant, open gaps, shallow bevels. Same plan footprint.
+ for(let j=0;j<5;j++)bench.push(easedBoard(0,.465,-.19+j*.095,1.83,.052,.082,timber[j],-.025));
+ for(let j=0;j<3;j++)bench.push(easedBoard(0,.645+j*.082,-.247-j*.010,1.83,.064,.053,timber[[2,1,3][j]],-.12));
+ for(const x of [-.79,.79]){
+   // Armrest open shape with flattened, comfortable upper rail.
+   const curve=new T.CatmullRomCurve3([[x,.475,.13],[x,.64,.105],[x,.675,.075],[x,.685,-.15]].map(p=>new T.Vector3(...p)));
+   bench.push(part(new T.TubeGeometry(curve,6,.023,5,false),marineDark));
+ }
+ models.bench=merge(bench);
  const rack=[];rack.push(tube([[-.31,0,0],[-.31,.67,0],[-.245,.82,0],[.245,.82,0],[.31,.67,0],[.31,0,0]],.035,chrome));for(const x of [-.31,.31])rack.push(pole(x,.021,0,.075,.04,steel));models.rack=merge(rack);
  const bollard=[pole(0,.07,0,.17,.14,stone),pole(0,.34,0,.115,.50,dark,.123),pole(0,.60,0,.16,.085,steel)];models.bollard=merge(bollard);
  const lamp=[pole(0,.09,0,.17,.16,stone),pole(0,2.3,0,.072,4.5,steel,.038),tube([[0,4.49,0],[0,4.62,.12],[0,4.66,.45]],.033,steel),box(0,4.63,.65,.25,.085,.45,dark),box(0,4.579,.65,.19,.018,.37,0xe5e2ce)];models.lamp=merge(lamp);
