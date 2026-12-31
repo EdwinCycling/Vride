@@ -97,7 +97,12 @@ test('legacy Moorland windows stay resolvable but hidden and revised records can
  const legacy=['up','down'].map(d=>WORLD_TIME_TRIALS.find(t=>t.id==='tt-mountain-herriot-moor-return-profile-1-'+d));
  for(const t of legacy){
   assert.ok(t.catalogHidden);assert.equal(t.region,'Yorkshire Dales');assert.deepEqual(t.countryCodes,['GB']);
-  const course=compileWorldTimeTrial(graph,t);assert.ok(Math.abs(course.distanceMeters-1855.6509156381267)<.01);
+  const course=compileWorldTimeTrial(graph,t),parent=graph.segments.find(e=>e.id==='herriot-moor-return');
+  assert.ok(Math.abs(t.legacyDistanceMeters-1855.6509156381267)<.01);
+  assert.ok(Math.abs(course.distanceMeters-(parent.lengthMeters-1350))<.01);
+  assert.match(course.courseRevision,/^herriot-moor-legacy-r2-/);
+  assert.equal(course.recordKey,t.id+'@'+course.courseRevision);
+  assert.equal(getWorldTimeTrialRecords([{id:'old',saved:true,timeTrial:{routeId:t.id,distanceMeters:t.legacyDistanceMeters,status:'finished',finishTimeSeconds:123}}],course).size,0);
   assert.equal(worldLibraryRoutes({graph,definitions:[t],compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit}).length,0);
  }
  const course=compileWorldTimeTrial(graph,HERRIOT_TIME_TRIALS[0]);

@@ -5,6 +5,7 @@ import { worldMountainTrials,withWorldMountainSlice } from './world-mountain-cat
 export { withWorldMountainSlice };
 import { SCENIC_WORLD_POINTS } from './scenic-world-itineraries.mjs?v=2';
 import { HERRIOT_TIME_TRIALS } from './james-herriot-itineraries.mjs';
+import { herriotPhysicalCourseRevision } from './herriot-course-revision.mjs';
 
 
 const BASE_WORLD_TIME_TRIALS = [
@@ -24,12 +25,20 @@ const BASE_WORLD_TIME_TRIALS = [
   { id: 'tt-remco-flanders-pienza', name: 'Flanders, Borderlands & Pienza', category: 'mountain', challengeTier: 'remco', terrainType: 'flanders-borderlands-pienza', start: 'tuesday-flanders-start', startLabel: 'Flanders start', finishLabel: 'Pienza finish', edges: ['tuesday-flanders-route', 'tuesday-flanders-close', '-tuesday-flanders-access', 'tuesday-flanders-to-border', 'flanders-ridge-to-border-start', 'tuesday-border-route', 'border-finish-to-pienza-low', 'border-pienza-common-tail', 'border-pienza-entry-south', 'pienza-close', 'pienza-route'] }
  ,...SCENIC_WORLD_POINTS
 ];
-// Preserve the two old Moorland windows for saved rides and direct links.
-// Only their catalogue cards are retired in favour of the full Dales trial.
+// Keep old hidden course IDs and archive distance after realigning the eastern
+// Moorland road. The current playable window goes from its original 1350m
+// anchor to the real Reeth junction; old archived records remain independent.
 const legacyMoorlandIds=new Set(['tt-mountain-herriot-moor-return-profile-1-up','tt-mountain-herriot-moor-return-profile-1-down']);
-export const WORLD_TIME_TRIALS=Object.freeze([...BASE_WORLD_TIME_TRIALS,...VENTOUX_WORLD_TRIALS,...HERRIOT_TIME_TRIALS,
- ...worldMountainTrials(WORLD_MAP_GRAPH,[...WORLD_CIRCUITS,...BASE_WORLD_TIME_TRIALS]).map(trial=>
-  legacyMoorlandIds.has(trial.id)?{...trial,region:'Yorkshire Dales',countryCodes:['GB'],terrainType:'yorkshire-dales',catalogHidden:true}:trial)]);
+const legacyMoorlandSource=WORLD_MAP_GRAPH.segments.find(e=>e.id==='herriot-moor-return');
+const legacyMoorlandTrials=[...legacyMoorlandIds].map(id=>{
+ const down=id.endsWith('-down'),slice='mountain-window-'+id.slice(3);
+ return {id,name:'Moorland road · klim 1'+(down?' · afdaling':''),category:'mountain',terrainType:'yorkshire-dales',
+  catalogueKind:down?'descent':'climb',start:slice+(down?'-b':'-a'),startLabel:down?'Boveneinde':'Begin klimdeel',finishLabel:down?'Einde afdaling':'Einde klimdeel',
+  edges:[(down?'-':'')+slice],mountainSlice:{edgeId:legacyMoorlandSource.id,from:1350,to:legacyMoorlandSource.lengthMeters},mountainRoute:true,
+  region:'Yorkshire Dales',countryCodes:['GB'],catalogHidden:true,legacyDistanceMeters:1855.6509156381267};
+});
+export const WORLD_TIME_TRIALS=Object.freeze([...BASE_WORLD_TIME_TRIALS,...VENTOUX_WORLD_TRIALS,...HERRIOT_TIME_TRIALS,...legacyMoorlandTrials,
+ ...worldMountainTrials(WORLD_MAP_GRAPH,[...WORLD_CIRCUITS,...BASE_WORLD_TIME_TRIALS]).filter(trial=>!legacyMoorlandIds.has(trial.id))]);
 
 /** Translation source labels keyed by stable terrain IDs; route records keep only the IDs. */
 export const WORLD_TIME_TRIAL_TERRAIN_LABELS = Object.freeze({
@@ -57,6 +66,12 @@ export function compileWorldTimeTrial(graph, trial) {
       trial.edges.some(edge => typeof edge !== 'string' || !edge || edge === '-') ||
       new Set(trial.edges).size !== trial.edges.length) {
     throw new Error('Time trials need a stable ID, category and at least one route edge.');
+  }
+  if(legacyMoorlandIds.has(trial.id)){
+    const parent=graph.segments.find(e=>e.id==='herriot-moor-return'),down=trial.id.endsWith('-down');
+    if(!parent||parent.lengthMeters<=1350)throw new Error('Legacy Moorland course source missing');
+    const revision=herriotPhysicalCourseRevision(graph,[{edgeId:parent.id,fromNodeId:down?parent.to:parent.from,toNodeId:down?parent.from:parent.to,edge:parent}],`herriot-moor-legacy-r2-${Math.round(1350*10000)}-${Math.round(parent.lengthMeters*10000)}`);
+    trial={...trial,mountainSlice:{edgeId:parent.id,from:1350,to:parent.lengthMeters},courseRevision:revision,recordKey:trial.id+'@'+revision};
   }
   const migrated=migrateHillGateCircuit(graph,trial,{allowOpen:true});
   const compiled = compileWorldCircuit(withWorldMountainSlice(graph,migrated), migrated, { allowOpen: true, includeProfileLegs: true });
