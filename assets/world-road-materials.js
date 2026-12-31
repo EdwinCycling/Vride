@@ -4,7 +4,7 @@ import {flandersSurface,flandersRoadWidth,FLANDERS_EDGE} from './flanders-climbs
 const WHITE_GRAVEL=1, PARIS_SETTS=2, WEATHERED_ASPHALT=3;
 // Attribute-only marker. The public finish is still WEATHERED_ASPHALT, with
 // identical rolling/contact behaviour and the existing shared GPU material.
-const HERRIOT_ASPHALT_TINT=4;
+const HERRIOT_ASPHALT_TINT=4,HERRIOT_GRAVEL_EDGE=5,HERRIOT_MIXED_APRON=6;
 export function isHistoricHerriotRoad(segment){
  return segment.kind==='gpx-route'&&segment.id?.startsWith('herriot-')&&segment.id!=='herriot-access'&&
   (segment.roadFinish==='weathered-asphalt'||segment.roadFinish==='limestone-gravel');
@@ -39,15 +39,50 @@ export function roadDressing(segment){
  // Other roads opt in explicitly; a city name is not a pavement specification.
  return segment.roadFinish==='paris-setts'?PARIS_SETTS:0;
 }
-export function roadDressingAttribute(segment, uv, width, length,{positions,junctionCenter}={}){
- const out=new Float32Array(uv.length*2),kind=roadDressing(segment);
+// Only established source nodes and their actual incident arms. No layout or
+// geometry mutation; mixed junctions preserve the individual pavement mouths.
+const HERRIOT_APRON_IDS=new Set(['herriot-darrowby','herriot-reeth','herriot-muker','herriot-buttertubs','herriot-hawes','herriot-askrigg','herriot-tan-hill','herriot-buckden','herriot-fleet-moss','herriot-park-rash']);
+export function historicHerriotApronPlans(graph){
+ const result=new Map();
+ for(const node of graph.nodes??[]){
+  if(!HERRIOT_APRON_IDS.has(node.id))continue;
+  const incident=(graph.segments??[]).filter(e=>e.from===node.id||e.to===node.id);
+  if(incident.length<2||incident.some(e=>!isHistoricHerriotRoad(e)&&e.id!=='herriot-access'))continue;
+  const arms=incident.map(e=>{const points=e.from===node.id?e.mapPoints:[...e.mapPoints].reverse(),a=points[0],b=points.find(p=>Math.hypot(p[0]-a[0],p[1]-a[1])>=6)??points.at(-1),d=Math.hypot(b[0]-a[0],b[1]-a[1]);return d>0?{id:e.id,tx:(b[0]-a[0])/d,tz:(b[1]-a[1])/d,half:(e.roadWidthMeters??6)/2,type:e.id==='herriot-access'?'legacy':e.roadFinish==='limestone-gravel'?'gravel':'ash'}:null;});
+  if(arms.some(a=>!a)||!arms.some(a=>a.type==='ash'))continue;
+  result.set(node.id,{id:node.id,x:node.x,z:node.y,arms});
+ }
+ return result;
+}
+export function historicHerriotApronWeights(plan,x,z){
+ const dx=x-plan.x,dz=z-plan.z,r=Math.hypot(dx,dz);if(r<.1)return [0,0];
+ const arm=plan.arms.map(a=>({...a,along:dx*a.tx+dz*a.tz,lateral:Math.abs(dx*a.tz-dz*a.tx)})).sort((a,b)=>b.along-a.along)[0];
+ if(!arm||arm.along<=0||arm.type==='ash')return [0,0];
+ const mouth=(1-fade(arm.half,arm.half+1.25,arm.lateral))*fade(.35,.8,arm.along/r);
+ return arm.type==='gravel'?[mouth*fade(0,10,arm.along),0]:[0,mouth*fade(0,18,arm.along)];
+}
+export function historicHerriotApronAttribute(plan,position,offsetX=0,offsetZ=0){
+ const out=new Float32Array(position.length/3*4);
+ for(let i=0;i<position.length;i+=3){const [gravel,legacy]=historicHerriotApronWeights(plan,position[i]+offsetX,position[i+2]+offsetZ);out.set([gravel,legacy,1,HERRIOT_MIXED_APRON],i/3*4);}
+ return out;
+}
+export function roadRenderDressing(segment,historicalAprons){return segment.id==='herriot-access'&&historicalAprons?.has('herriot-darrowby')?WEATHERED_ASPHALT:roadDressing(segment);}
+export function roadDressingAttribute(segment, uv, width, length,{positions,junctionCenter,historicalAprons}={}){
+ const out=new Float32Array(uv.length*2),kind=roadRenderDressing(segment,historicalAprons);
  if(!kind)return out;
- const visualKind=kind===WEATHERED_ASPHALT&&isHistoricHerriotRoad(segment)?HERRIOT_ASPHALT_TINT:kind;
+ const historic=isHistoricHerriotRoad(segment),access=segment.id==='herriot-access'&&historicalAprons?.has('herriot-darrowby'),mixedGravel=historic&&kind===WHITE_GRAVEL&&historicalAprons?.size;
+ const visualKind=access||kind===WEATHERED_ASPHALT&&historic?HERRIOT_ASPHALT_TINT:mixedGravel?HERRIOT_GRAVEL_EDGE:kind;
  for(let i=0;i<uv.length;i+=2){
   const metres=uv[i+1]*10;
   const station=length>0?metres/length*segment.lengthMeters:0;
   const flanders=segment.id===FLANDERS_EDGE||segment.sourceEdgeId===FLANDERS_EDGE;
   let weight=flanders?(flandersSurface(segment,station)?.stone??0):PIENZA_ARMS.has(segment.id)?0:fade(1,11,Math.min(metres,length-metres));
+  if(historicalAprons?.size){
+   const start=historicalAprons.get(segment.from),end=historicalAprons.get(segment.to);
+   if(access)weight=1-fade(0,18,segment.to==='herriot-darrowby'?length-metres:metres);
+   else if(historic&&kind===WEATHERED_ASPHALT){if(start&&metres<11||end&&length-metres<11)weight=1;}
+   else if(mixedGravel){const plan=metres<length-metres?start:end;if(plan&&Math.min(metres,length-metres)<12&&positions){const j=i/2*3;weight=historicHerriotApronWeights(plan,positions[j],positions[j+2])[0];}}
+  }
   if(kind===WHITE_GRAVEL&&pienzaFinish(segment)&&positions&&junctionCenter){
    const j=i/2*3,d=Math.hypot(positions[j]-junctionCenter[0],positions[j+2]-junctionCenter[1]);
    if(d<PIENZA_JOIN_RADIUS_M||PIENZA_ARMS.has(segment.id))weight=pienzaJunctionDressing(segment,d);
@@ -214,11 +249,19 @@ vec3 dressedNormal(vec3 surf,vec3 base,float heightField){
 const fragColor=`
 #include <color_fragment>
 float dressing=vRoadDressing.z, finish=vRoadDressing.w;
-float surfaceCoverage=(finish>.5&&finish<1.5)?whiteGravelVisualCoverage(dressing,length(vRoadWorld-roadFinishJunctionCenter)):dressing;
+bool historicGravel=finish>4.5&&finish<5.5, historicApron=finish>5.5;
+float surfaceCoverage=historicGravel?dressing:(finish>.5&&finish<1.5)?whiteGravelVisualCoverage(dressing,length(vRoadWorld-roadFinishJunctionCenter)):dressing;
 vec2 regionalUV=vec2(0.);
-if (finish>.5 && dressing>.0001) {
+if (finish>.5 && (dressing>.0001||historicGravel||historicApron)) {
  vec2 axis=vRoadDressing.xy;
- if(finish<1.5){
+ if(historicApron){
+  // Each shared fan has a single geometry owner; interpolate the actual arm
+  // weights, leaving grey core and soft limestone/legacy mouth transitions.
+  vec3 ash=historicHerriotMacadam(vRoadWorld,localRoadDetail)*diffuse;
+  vec3 lime=texture2D(roadFinishAlbedo,vRoadWorld/vec2(${gravelSize.join(',')})).rgb*(1.02+.13*(regionalCloud(vRoadWorld*.095)-.5));
+  vec3 legacy=diffuseColor.rgb;
+  diffuseColor.rgb=mix(mix(ash,lime,axis.x),legacy,axis.y);
+ }else if(finish<1.5||historicGravel){
   // World-locked gravel never stretches in corners. Compacted wheel
   // tracks follow the road, wander a little and fade in and out.
   regionalUV=vRoadWorld/vec2(${gravelSize.join(',')});
@@ -235,7 +278,8 @@ if (finish>.5 && dressing>.0001) {
   limestone=mix(limestone,packedDust,lane*.63);
   limestone*=.94+.08*edge+.13*(regionalCloud(vRoadWorld*.095)-.5);
   limestone=mix(limestone,limestone*vec3(.77,.74,.68),(1.-edge)*.45);
-  diffuseColor.rgb=mix(diffuseColor.rgb,limestone,surfaceCoverage);
+  vec3 underlying=historicGravel?historicHerriotMacadam(vRoadWorld,localRoadDetail)*diffuse:diffuseColor.rgb;
+  diffuseColor.rgb=mix(underlying,limestone,surfaceCoverage);
  }else if(finish<2.5){
   regionalUV=axis/vec2(${settSize.join(',')});
   vec3 granite=texture2D(roadFinishAlbedo,regionalUV).rgb;
@@ -258,11 +302,19 @@ const fragNormal=`
 vec3 unpaintedRoadNormal=normal;
 #include <normal_fragment_maps>
 float roadHeight=0.;
-if (finish>.5 && finish<2.5 && dressing>.0001 && localRoadDetail>.3) {
- if(finish<1.5)roadHeight=.008*texture2D(roadFinishBump,regionalUV).r;
+if (finish>.5 && (finish<2.5||historicGravel||historicApron) && dressing>.0001 && localRoadDetail>.3) {
+ if(historicApron)roadHeight=.008*texture2D(roadFinishBump,vRoadWorld/vec2(${gravelSize.join(',')})).r*vRoadDressing.x;
+ else if(finish<1.5||historicGravel)roadHeight=.008*texture2D(roadFinishBump,regionalUV).r;
  else roadHeight=.023*texture2D(roadFinishBump,regionalUV).r;
 }
-if(finish>.5 && finish<2.5 && dressing>.0001){
+if(historicApron){
+ vec3 base=normalize(mix(unpaintedRoadNormal,normal,vRoadDressing.y));
+ float historicHeight=historicSharpAggregate(vRoadWorld+vec2(17.2,36.1))*.0018*localRoadDetail;
+ normal=dressedNormal(-vViewPosition,base,roadHeight+historicHeight*(1.-vRoadDressing.x)*(1.-vRoadDressing.y));
+}else if(historicGravel){
+ float historicHeight=historicSharpAggregate(vRoadWorld+vec2(17.2,36.1))*.0018*localRoadDetail;
+ normal=dressedNormal(-vViewPosition,unpaintedRoadNormal,roadHeight*surfaceCoverage+historicHeight*(1.-surfaceCoverage));
+}else if(finish>.5 && finish<2.5 && dressing>.0001){
  vec3 base=mix(normal,unpaintedRoadNormal,surfaceCoverage);
  // Ordinary surfaces keep their existing asphalt normals. The bump field is
  // filtered by the texture mip chain, so distant setts won't shimmer.
@@ -275,7 +327,7 @@ if(finish>.5 && finish<2.5 && dressing>.0001){
  normal=dressedNormal(-vViewPosition,base,historicHeight*dressing);
 }
 `;
-export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,detail=30,junctionCenter=[1e8,1e8]}={}){
+export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,detail=30,junctionCenter=[1e8,1e8],worldPosition=false}={}){
  if(![WHITE_GRAVEL,PARIS_SETTS,WEATHERED_ASPHALT].includes(finish))throw new Error('Unknown regional pavement finish');
  const previous=material.onBeforeCompile, oldKey=material.customProgramCacheKey?.();
  const localRoadDetail={value:Math.max(0,Math.min(1,detail/100))};
@@ -290,16 +342,16 @@ export function installWorldRoadDressing(THREE,material,{finish,anisotropy=4,det
   shader.vertexShader=vertHeader+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vRoadDressing=aRoadDressing;
-   vRoadWorld=position.xz;
+   vRoadWorld=${worldPosition?'(modelMatrix*vec4(position,1.)).xz':'position.xz'};
   `);
   shader.fragmentShader=fragHeader+shader.fragmentShader
    .replace('#include <color_fragment>',fragColor)
    .replace('#include <normal_fragment_maps>',fragNormal)
    .replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    roughnessFactor=mix(roughnessFactor, finish<1.5?.96:finish<2.5?.81:.91,surfaceCoverage);
+    roughnessFactor=mix(roughnessFactor, (finish<1.5||historicGravel)?.96:finish<2.5?.81:.91,surfaceCoverage);
    `);
  };
- material.customProgramCacheKey=()=>oldKey+'|regional-pavement-v7|'+finish;
+ material.customProgramCacheKey=()=>oldKey+'|regional-pavement-v8|'+finish+(worldPosition?'|world-apron':'');
  return {setDetail(value){localRoadDetail.value=Math.max(0,Math.min(1,value/100));}};
 }
