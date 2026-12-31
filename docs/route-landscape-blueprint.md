@@ -4,7 +4,7 @@
 
 Deze startprocedure is leidend voor nieuwe routes. De bestaande hoofdstukken en de Ventoux-studie blijven beschikbaar voor de technische uitwerking. Gebruik de actuele `main` als bron van waarheid voor beschikbare modellen, materialen en tests. De blueprint beschrijft de werkwijze. Een aanwezig model bewijst nog geen veilige, zichtbare plaatsing op een route.
 
-Gecontroleerd tegen `main` op 31 december 2026, commit `1bac347e9a601e5f09bc78dccc0cd9ae5b856cb7`. Controleer bij de start opnieuw de actuele commit en inventaris. Zie ook [de gedeelde plaatsingsengine](race-placement-integration.md), [de native controle](race-placement-native-review.md), [routeleven](AI-routeleven.md), [dorpsobjecten](AI-dorpsobjecten.md) en [koersobjecten](AI-koersobjecten.md).
+Gecontroleerd tegen `main` op 31 december 2026, commit `760c5bd55da08b29ca99140aa6f676fd37ad4709`. Controleer bij de start opnieuw de actuele commit en inventaris. Zie ook [de gedeelde plaatsingsengine](race-placement-integration.md), [de native controle](race-placement-native-review.md), [routeleven](AI-routeleven.md), [dorpsobjecten](AI-dorpsobjecten.md) en [koersobjecten](AI-koersobjecten.md).
 
 ### 1. Begin met een routeplan
 
@@ -40,6 +40,16 @@ Bij een echt ontbrekend onderdeel maak je een korte overdracht voor Astra of de 
 Afwerkingen zijn in de bestaande regionale weglaag een visuele eigenschap. Verander routeafstand, profiel, contact of trainerweerstand alleen via de daarvoor bedoelde rij-engine en onderbouw een eventuele fysieke wijziging afzonderlijk. Houd kleuren, korrelgrootte, ruwheid en materiaalovergangen realistisch. Een smalle weg met kasseien krijgt een eigen breedte- en materiaalcontrole. Losse steentjes langs de berm betekenen geen grindweg.
 
 Voor geïnterpreteerde terreinaanvulling geldt een begrensde overgang naar de bron. [De Vlaamse corridor](../assets/flanders-corridor-terrain.mjs) is een voorbeeld van een synthetische terreinaanvulling. Het model vormt geen ingemeten terrein en verandert de bronrijlijn niet. Houd die herkomst zichtbaar in de overdracht.
+
+### Begroeiing, percelen en afstand
+
+Begin bij de fysieke eigenaar van bestaande bomen en percelen. De [flora-inventaris](world-flora-owner-inventory-20261227.md) laat zien waar een eigen routeplan, gemapte boom of regionaal bos al verantwoordelijk is. Voeg daar geen tweede generieke laag overheen. Kies uit de werkelijk beschikbare soorten, leeftijd en groeivorm die bij bodem, hoogte, seizoen en regio passen. Laat open velden en zicht op de horizon vrij waar de bron dat vraagt.
+
+Gebruik dichtbij de gedeelde 3D-modellen. Controleer op middelgrote afstand kroonvorm, kleur en lichtreactie van de bestaande bron, en op grote afstand het silhouet en de begroeiingsgrens. Een vervangende weergave behoudt dezelfde positie, schaal, rotatie, kleurvariatie en identiteit. Houd de oorspronkelijke weergave beschikbaar als een vervanging niet laadt. Test de overgang al rijdend, in beide richtingen en bij wisselen van grafisch detail. Controleer dat eerdere plaatsingsbesluiten en terreineigenaars gelijk blijven.
+
+Plaats veldmuren, hagen en afrasteringen als samenhangende grenzen met doorgangen voor bestaande erven. Meet over de hele lengte bodemcontact, afstand tot de weg en conflicten met water, bomen en toegang. Plaats grazende dieren pas nadat de omsluiting is goedgekeurd en controleer hun zichtbaarheid en beweging vanuit de echte rijcamera. De [veldgrenzen](herriot-pasture-boundaries-20261231.md) en [Wensleydale-weide](herriot-wensley-enclosure-20261231.md) laten zien hoe een ontworpen landschap met afzonderlijke controles wordt onderbouwd.
+
+Gebruik Blender of de bestaande bak- en exportscripts voor nieuwe modellen en texturen wanneer de bibliotheek tekortschiet. Leg schaal, oorsprong, materiaal, bronrechten en detailstanden vast. Vergelijk bij nieuwe vegetatie de gerenderde kleuren en vormen met de bestaande modellen. De [bermmaterialen](verge-materials.md) en [boomweergaveproef](herriot-tree-mid-lod-20261231.md) beschrijven voorbeelden en beperkingen van deze aanpak.
 
 ### 4. Plan objecten in één gedeelde fysieke ruimte
 
