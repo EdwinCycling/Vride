@@ -16491,8 +16491,66 @@ if(connectorManualQA)window.__qaConnectorMount={
   rollback:rollbackConnectorPreview
 };
 addEventListener('pagehide',e=>{if(!e.persisted)rollbackConnectorPreview();});
+// HOLD: the source passes both directions, but do not mount in normal rides
+// until a native camera witness confirms a complete, invisible exit.
+const herriotRareQA=testTrainerEnabled&&localTestParams?.get('qaHerriotRare')==='1';
+let herriotRareRuntime=null,herriotRareLoading=null,herriotRareRouteKey=null;
+function updateHerriotRare(dt,rider,paused){
+  if(!herriotRareQA)return;
+  const route=selectedWorldItinerary(),active=window.icsaActivity;
+  if(!WORLD_ROUTE||!active||!['herriot-swaledale','herriot-swaledale-reverse'].includes(route?.id)){
+    herriotRareRuntime?.reset();return;
+  }
+  if(herriotRareRouteKey!==route.id){herriotRareRuntime?.dispose();herriotRareRuntime=null;herriotRareRouteKey=route.id;}
+  const share=$('vr-share');
+  const nonSingle=!!raceHud||worldRaceStarted||!!window.vrideWorldRaceConfig?.enabled||pacerSession.riders.some(p=>!p.finished);
+  const session={mode:nonSingle?'group':'single',peloton:!!raceHud||!!window.vrideWorldRaceConfig?.enabled,
+    live:!share||share.checked===true||onlineRiderModels.size>0||(window.vrideOtherRiders||[]).length>0,
+    activity:worldSelectedTrial||active.timeTrial?'time-trial':'free-ride',paused:paused||document.hidden||cameraViewIndex!==0};
+  if(!herriotRareRuntime&&!herriotRareLoading&&placementRuntime?.ready()&&!session.live&&!nonSingle&&!session.paused&&session.activity==='free-ride'){
+    herriotRareLoading=import('./assets/landscape-objects/herriot/rare-ride-runtime.mjs').then(api=>{
+      if(herriotRareRouteKey!==route.id||selectedWorldItinerary()?.id!==route.id)return;
+      const edgeInfo=id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id);
+      const frameAt=s=>{const ref=worldRouteRuntime.sampleSurfaceAt(s),p=sampleRoadContact(s,0,{},ref);return p&&p.kind!=='deck'&&!p.junctionProbe?{...p,segmentId:ref.id}:null;};
+      const riderOffsetAt=s=>sampleRoadContact(s,LANE_OFFSETS[settings.lanePosition],{})?.lane??NaN;
+      const surfaceAt=(x,z)=>{
+        const n=worldRoadIndex.nearest(x,z,20),source=worldRouteSamples[n?.i],edge=edgeInfo(source?.segmentId);
+        if(!n||!source||!edge)return null;
+        const width=source.roadWidthMeters??edge.roadWidthMeters;
+        if(!Number.isFinite(width)||n.d>width/2)return null;
+        const p=worldRideSurface.sample({id:edge.id,ratio:n.segmentProgressMeters/edge.lengthMeters,direction:1},n.side,{});
+        if(!p||p.kind==='deck'||p.junctionProbe||Math.hypot(p.x-x,p.z-z)>.36)return null;
+        const y=worldRideSurface.heightAt(p,x,z,p.y);
+        return Number.isFinite(y)?{kind:'road',y,ownerId:'road:'+edge.id,edgeId:edge.id,edgeClearanceM:width/2-n.d,walkable:true}:null;
+      };
+      const trafficClearAt=(s,id)=>{const f=frameAt(s),edge=edgeInfo(id);return !!f&&f.id===id&&!!edge&&f.ratio*edge.lengthMeters>22&&(1-f.ratio)*edge.lengthMeters>22;};
+      const viewAt=s=>{const p=sampleRoadContact(s,riderOffsetAt(s),{});return p?{x:p.x,y:p.y+1.52,z:p.z}:null;};
+      const sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),projection=new THREE.Matrix4(),predicted=camera.clone();
+      const visibleAt=(p,context)=>{
+        let c=camera;
+        if(context.predict){const f=viewAt(context.progress),ahead=viewAt(context.progress+12);if(!f||!ahead)return true;
+          predicted.position.set(f.x,f.y,f.z);predicted.lookAt(ahead.x,ahead.y,ahead.z);predicted.updateMatrixWorld();c=predicted;}
+        c.updateMatrixWorld();projection.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);frustum.setFromProjectionMatrix(projection);
+        sphere.center.set(p.x,p.y+.85,p.z);sphere.radius=2.5;return frustum.intersectsSphere(sphere);
+      };
+      herriotRareRuntime=api.createHerriotRareRideRuntime({T:THREE,scene,exclude:[terrain,road,dome,rig],route,edgeInfo,frameAt,
+        ground:meshH,surfaceAt,ownerAt:(x,z)=>surfaceAt(x,z)?.ownerId??null,
+        roadDistance:(x,z)=>surfaceAt(x,z)?0:Infinity,
+        protectedAt:(x,z)=>herriotPadClearance(x,z,0,activeHerriotPads)||herriotWaterProtection(herriotFrames,x,z,1)>.03,
+        trafficClearAt,riderOffsetAt,viewAt,sightClearAt:(a,b,_c,obstacle)=>{
+          const n=Math.max(2,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.5));
+          for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+(b.y-a.y)*t,g=meshH(x,z);
+            if(!Number.isFinite(g)||g>y-.08||obstacle(x,z,y-.08,y+.08))return false;}return true;
+        },visibleAt,getPlacementItems:()=>placementRuntime?.placementItems(),getKit:()=>placementRuntime?.acquireHerriot(),
+        getManifest:()=>fetch('./assets/landscape-objects/herriot/manifest.json').then(r=>{if(!r.ok)throw Error('Herriot manifest');return r.json();})});
+      window.vrideHerriotRareQA={audit:()=>herriotRareRuntime?.audit()};
+    }).catch(e=>console.warn('Herriot encounter unavailable',e)).finally(()=>{herriotRareLoading=null;});
+  }
+  herriotRareRuntime?.update({session,rideId:active.id,routeId:route.id,progress:st.s,speedMps:st.v,riderOffset:rider.lane,
+    riderPose:rider,deltaSeconds:dt,passClear:()=>!nonSingle&&!session.live&&!session.paused&&Number.isFinite(rider.lane)});
+}
 if(placementQa)landing.classList.add('hidden');
-addEventListener('pagehide',e=>{if(!e.persisted)placementRuntime?.dispose();});
+addEventListener('pagehide',e=>{if(!e.persisted){herriotRareRuntime?.dispose();placementRuntime?.dispose();}});
 function tick() {
   // The landing page and route picker cover the scene. Rendering underneath
   // them can block input while the GPU compiles and uploads scene resources.
@@ -16902,6 +16960,7 @@ function tick() {
   if (first) reportBootProgress('first-render', 98, 'Rendering the ride scene');
   const renderStartedAt = performance.now();
   updatePlacements();autoConnectorMount();
+  updateHerriotRare(dt,rider,paused);
   const humanPipeline=activeGraphicsProfile.composerEnabled&&composer?'composer':'screen';
   const summitHumanCount=mountainPassSeries?.update(pose.p,camera,uTime.value,humanPipeline)??0;
   franceSceneryLayer?.animate(uTime.value,st.s);

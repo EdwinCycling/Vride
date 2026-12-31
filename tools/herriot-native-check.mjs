@@ -8,6 +8,7 @@ import {HERRIOT_CIRCUITS} from '../assets/james-herriot-itineraries.mjs';
 import {HERRIOT_PADS} from '../assets/james-herriot-pads.mjs';
 import {DARROWBY_CROSSROADS_SITES,DARROWBY_CROSSROADS_WALLS} from '../assets/james-herriot-darrowby-crossroads-plan.mjs';
 const crossroads=process.env.HERRIOT_CROSSROADS==='1';
+const rare=process.env.HERRIOT_RARE==='1';
 if(crossroads&&(process.env.HERRIOT_PILOT==='1'||process.env.HERRIOT_CONTINUOUS==='1'))throw Error('Choose a single QA mode');
 const pilot=process.env.HERRIOT_PILOT==='1',detail=Number(process.env.HERRIOT_DETAIL??60);
 if(!Number.isFinite(detail)||detail<0||detail>100)throw Error('Invalid HERRIOT_DETAIL');
@@ -193,7 +194,7 @@ try{
  };
  await send('Runtime.enable');await send('Page.enable');await send('Network.enable');await send('Inspector.enable');
  await send('Network.setBypassServiceWorker',{bypass:true});
- await send('Page.addScriptToEvaluateOnNewDocument',{source:`try{sessionStorage.setItem('icsa-test-trainer','1');const k='vride-settings-v1',s=JSON.parse(localStorage.getItem(k)||'{}');s.graphicsDetail=${detail};localStorage.setItem(k,JSON.stringify(s));}catch{}`});
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:`try{sessionStorage.setItem('icsa-test-trainer','1');const k='vride-settings-v1',s=JSON.parse(localStorage.getItem(k)||'{}');s.graphicsDetail=${detail};${rare?'s.lanePosition="left";s.pacersEnabled=false;':''}localStorage.setItem(k,JSON.stringify(s));}catch{};${rare?'document.addEventListener("DOMContentLoaded",()=>{if(!document.getElementById("vr-share")){const e=document.createElement("input");e.id="vr-share";e.type="checkbox";e.hidden=true;document.body.append(e);}});':''}`});
  await send('Emulation.setDeviceMetricsOverride',{width:1100,height:700,deviceScaleFactor:1,mobile:false});
  // Open the ordinary route library and start preparation through its action.
  if(process.env.HERRIOT_SKIP_CHOOSER!=='1'){
@@ -210,7 +211,7 @@ try{
  console.log('Ordinary route library selected James Herriot Grand Tour');
  await evaluate('document.getElementById("closeIndoorSetup").click();true');
  }
- const family=process.env.HERRIOT_ROUTE||'grand-tour';
+ const family=rare?'swaledale':process.env.HERRIOT_ROUTE||'grand-tour';
  if(!['grand-tour','swaledale'].includes(family))throw Error('Unsupported native check route '+family);
  const summaries=process.env.HERRIOT_RESUME?JSON.parse(fs.readFileSync(process.env.HERRIOT_RESUME,'utf8')):[];
  if(process.env.HERRIOT_RESUME&&(summaries.length!==1||(summaries[0].family??'grand-tour')!==family||
@@ -230,7 +231,7 @@ try{
  for(const direction of directions){
   const route='herriot-'+family+(direction==='reverse'?'-reverse':'');
   console.log('Loading',direction);
-  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1&qaPlacement=1'+(crossroads?'&testSpeedKmh=18&testPowerWatts=165&testCadence=80':process.env.HERRIOT_CONTINUOUS==='1'?'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'')});
+  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1&qaPlacement=1'+(rare?'&qaHerriotRare=1&race=0&testSpeedKmh=18&testPowerWatts=165&testCadence=80':crossroads?'&testSpeedKmh=18&testPowerWatts=165&testCadence=80':process.env.HERRIOT_CONTINUOUS==='1'?'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'')});
   await until('typeof window.beginIcsActivity === "function" && (!!window.icsaActivity || (!!document.getElementById("pedalStartPrompt") && !document.getElementById("pedalStartPrompt").hidden && !document.getElementById("pedalStartNow").disabled))');
   if(!await evaluate('!!window.icsaActivity'))await evaluate('document.getElementById("pedalStartNow").click();true');
   await until('!!window.icsaActivity');
@@ -238,6 +239,31 @@ try{
   await until('window.__qaHerriotProgress()>0.5');
   await evaluate('window.__qaHerriotFrozen=true;true');
   console.log('Native scene ready',direction);
+  if(rare){
+   await until('!!window.vrideHerriotRareQA?.audit()');
+   const anchor=await evaluate('window.vrideHerriotRareQA.audit().anchor');
+   if(!Number.isFinite(anchor))throw Error('Missing rare surveyed anchor');
+   if(!await evaluate('window.__qaHerriotSeek('+(anchor-150)+')'))throw Error('Rare approach seek failed');
+   await until('window.vrideHerriotRareQA.audit().attempted&&!window.vrideHerriotRareQA.audit().pending');
+   const before=await evaluate('window.vrideHerriotRareQA.audit()');
+   console.log('Rare plan',direction,JSON.stringify(before));
+   // Only the normal simulated trainer advances from this point. No scripted
+   // model, route geometry, collision or visibility override is used.
+   await evaluate('window.__qaHerriotFrozen=false;true');
+   const samples=[],deadline=Date.now()+90000;
+   while(Date.now()<deadline){
+    const snapshot=await evaluate('({progress:window.__qaHerriotProgress(),audit:window.vrideHerriotRareQA.audit()})');
+    samples.push(snapshot);
+    if(snapshot.progress>=anchor+135||snapshot.audit.playback?.lastSuppression)break;
+    await sleep(350);
+   }
+   await evaluate('window.__qaHerriotFrozen=true;true');
+   const final=await evaluate('window.vrideHerriotRareQA.audit()');
+   const result={family,direction,detail,anchor,before,final,samples,completed:samples.some(s=>s.audit.state?.phase==='active')&&final.playback?.completed?.length===1&&!final.playback?.lastSuppression};
+   summaries.push(result);console.log('Rare result',direction,JSON.stringify({before,final,active:samples.filter(s=>s.audit.state?.phase==='active').length}));
+   if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'rare-'+direction+'.json'),JSON.stringify(result,null,2));
+   continue;
+  }
   await evaluate(`(()=>{document.body.classList.add('clean');const style=document.createElement('style');
     style.textContent='#pedalStartPrompt{display:none!important}';document.head.append(style);return true;})()`);
   const audit=await evaluate('window.vridePlacementQA.audit()'),routeSites=await evaluate('window.__qaHerriotSites()');
