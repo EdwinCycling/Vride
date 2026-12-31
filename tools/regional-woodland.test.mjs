@@ -57,7 +57,7 @@ import {createElevationProfileSampler} from '../assets/world-route-runtime.js';
 import {makeRoadSamples,makeRoadIndex} from '../assets/world-roadbed.js';
 
 test('Coast Return appends only four low broken field boundaries to real source graph',()=>{
- const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),segments=graph.segments,coast=segments.find(s=>s.id==='bay-to-coast-start');
+ const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),segments=graph.segments.filter(s=>s.id!=='tuesday-border-route'),coast=segments.find(s=>s.id==='bay-to-coast-start');
  assert.equal(coast.lengthMeters,4100);
  const profiles=new Map(segments.filter(s=>s.elevationProfile).map(s=>[s.elevationProfile,createElevationProfileSampler(s.elevationProfile)]));
  const samples=makeRoadSamples(segments,(p,m)=>profiles.get(p)?.(m)??0),index=makeRoadIndex(samples);
@@ -76,4 +76,23 @@ test('Coast Return appends only four low broken field boundaries to real source 
  assert.equal(planRegionalFieldMargins({...input,segments:[coast],protectedLand:()=>true}).length,0);
  assert.equal(planRegionalFieldMargins({...input,segments:[coast],ground:()=>NaN}).length,0);
  console.log('Coast Return physical graph/datum candidates',newRows.length,'clusters', [...new Set(newRows.map(p=>p.group))], 'previous margins',old.length);
+});
+
+test('Borderlands village exit appends only two measured source hedge groups, after all existing and Coast Return owners',()=>{
+ const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),segments=graph.segments,border=segments.find(s=>s.id==='tuesday-border-route');
+ const profiles=new Map(segments.filter(s=>s.elevationProfile).map(s=>[s.elevationProfile,createElevationProfileSampler(s.elevationProfile)]));
+ const samples=makeRoadSamples(segments,(p,m)=>profiles.get(p)?.(m)??0),index=makeRoadIndex(samples);
+ const near=(x,z,r=150)=>index.nearest(x,z,r),ground=(x,z)=>{const n=near(x,z);return n?.y??NaN;};
+ // Actual source square from prior native proof; include its full protected radius.
+ const square={x:13447.114012815027,z:4226.560015575208,radius:55};
+ const input={segments,nearest:near,ground,existing:[square]};
+ const old=planRegionalFieldMargins({...input,segments:segments.filter(s=>s.id!==border.id)}),all=planRegionalFieldMargins(input),newRows=all.slice(old.length);
+ assert.deepEqual(all.slice(0,old.length),old);
+ assert.ok(newRows.length>0&&newRows.length<=20);
+ assert.ok(newRows.every(p=>p.edge===border.id&&p.kind==='hedge'&&near(p.x,p.z).d>=9+p.radius&&Math.hypot(p.x-square.x,p.z-square.z)>square.radius+p.radius));
+ assert.ok(newRows.every(p=>[15050,15300].some(s=>p.station>=s&&p.station<s+21)));
+ assert.ok(new Set(newRows.map(p=>p.group)).size<=2);
+ assert.deepEqual(all,planRegionalFieldMargins(input));
+ assert.equal(planRegionalFieldMargins({...input,segments:[border],protectedLand:()=>true}).length,0);
+ console.log('Borderlands actual graph/datum candidates',newRows.length,'previous margin owners',old.length, 'groups', [...new Set(newRows.map(p=>p.group))]);
 });
