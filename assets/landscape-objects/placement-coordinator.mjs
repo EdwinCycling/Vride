@@ -8,6 +8,7 @@ import {planPlacedWildlife} from './placement-wildlife.mjs';
 
 import {herriotPlacementSites,planHerriotLandscape,herriotPlanSignature} from './herriot-placement.mjs';
 
+import {herriotFleetMossSites} from './herriot-fleet-moss-sites.mjs';
 const SCHEMA='placement-v2';
 function reserveBlocks(index,blocks) {
   for(const b of blocks||[]){
@@ -30,8 +31,9 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   frameAt,events=[],samples=[],anchors=[],forest=[],habitats=[],land=[],speciesForSegment,blocks=[],ground,roadDistance,water=()=>false,
   season='summer',storage=null,protectedAt=()=>false,planKey='',repeatLength=0,countryCodes=[],herriotSamples=[],herriotFrames=[],herriotManifest=null}) {
   const herriotSites=herriotPlacementSites(herriotSamples,herriotFrames,herriotManifest);
+  const fleetMossSites=herriotFleetMossSites(herriotSamples,herriotManifest);
   const signature=stableHash(JSON.stringify([SCHEMA,version,routeId,direction,variant,season,planKey,repeatLength,countryCodes,events,
-    anchors.map(a=>[a.segment,a.station,a.x,a.z,a.place]),land,forest.length,habitats.length,blocks.length,herriotPlanSignature(herriotSites)])).toString(16);
+    anchors.map(a=>[a.segment,a.station,a.x,a.z,a.place]),land,forest.length,habitats.length,blocks.length,herriotPlanSignature([...herriotSites,...fleetMossSites])])).toString(16);
   const key=[SCHEMA,version,routeId,direction,variant,season].join('|');
   try{
     const cached=JSON.parse(storage?.getItem(key)||'null');
@@ -53,7 +55,7 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const sourceAt=sourceSampler(samples);
   const village=villageCandidates(anchors,sourceAt);
   const life=lifeCandidates({forest,anchors,land,sourceAt,season});
-  const groups=eventGroups(events,frameAt),areas=[...herriotSites.map(p=>({...p,radius:130})),...village,...life,...habitats.filter(p=>p.range==='tall'&&stableHash(`${p.edge}:${Math.round(p.station)}:${Math.round(p.x)}`)%19===0)];
+  const groups=eventGroups(events,frameAt),areas=[...[...herriotSites,...fleetMossSites].map(p=>({...p,radius:130})),...village,...life,...habitats.filter(p=>p.range==='tall'&&stableHash(`${p.edge}:${Math.round(p.station)}:${Math.round(p.x)}`)%19===0)];
   for(const [e] of groups){
     const stations=[e.station,...[5000,3000,2000,1000,500,300,200,100].map(d=>e.station-d)];
     for(let d=5;d<=150;d+=2.5)stations.push(e.station-d);
@@ -81,9 +83,10 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const photographers=lifeCandidates({race:race.items,sourceAt,season});
   const p=new RouteLifePlacement(env).plan(photographers);
   const wildlife=planPlacedWildlife(habitats,sourceAt,walkingEnv,speciesForSegment);
+  const fleetMoss=planHerriotLandscape(fleetMossSites,herriotSamples,herriotManifest,herriotEnv,season);
   if(sceneProbe)probeStats.scene=sceneProbe.stats();
-  const result={signature,probeStats,items:[...h.items,...v.items,...l.items,...race.items,...p.items,...wildlife.items].map(i=>({...i,...placementIdentity(i)})),
-    decisions:[...h.decisions,...v.decisions,...l.decisions,...race.decisions,...p.decisions,...wildlife.decisions]};
+  const result={signature,probeStats,items:[...h.items,...v.items,...l.items,...race.items,...p.items,...wildlife.items,...fleetMoss.items].map(i=>({...i,...placementIdentity(i)})),
+    decisions:[...h.decisions,...v.decisions,...l.decisions,...race.decisions,...p.decisions,...wildlife.decisions,...fleetMoss.decisions]};
   try{
     if(storage){
       storage.setItem(key,JSON.stringify(result));
