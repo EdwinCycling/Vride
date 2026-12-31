@@ -2324,6 +2324,7 @@ import { LECK_FRAME, LECK_EDGE_IDS, LECK_CONNECTOR_IDS } from './assets/native-l
 import { createLeckhamptonTerrain } from './assets/native-loop-region.mjs';
 import { nativeLeckContains, leckRegionBase, buildNativeLeckTerrain } from './assets/native-leckhampton-terrain.mjs?v=4';
 import { HERRIOT_PADS, herriotPadClearance } from './assets/james-herriot-pads.mjs';
+import {legacyHerriotPlantBlocked,legacyHerriotTreeSlots,legacyGeometryRadius} from './assets/herriot-legacy-scenery.mjs';
 import { shouldMountHerriotTerrain,herriotScenerySegments,allowModernTourMark } from './assets/herriot-terrain-demand.mjs';
 import { shapeHerriotRegion, herriotRoadSupportSamples, shapeHerriotRoadHeight } from './assets/james-herriot-terrain.mjs';
 import { herriotCrossingFrames, herriotWaterProtection, buildHerriotWaterTerrain, mountHerriotCrossings } from './assets/james-herriot-water.mjs';
@@ -8299,18 +8300,20 @@ reportBootProgress('trees', 84, 'Planting trees');
   }
   for (const group of treeGroups.values()) {
     const isNative=!!group[0][4],isNativeBroadleaf=isNative&&group[0][4].family==='broadleaf';
-    const fol = new THREE.InstancedMesh(isNativeBroadleaf?nativeAlpineBroadleaf.geo:folGeo,isNativeBroadleaf?nativeAlpineBroadleaf.material:folMat, group.length);
-    const trunk = new THREE.InstancedMesh(isNativeBroadleaf?nativeAlpineBroadleaf.trunk:trunkGeo,trunkMat, group.length);
+    const retention=legacyHerriotTreeSlots(group,crownRadius,WORLD_ROUTE&&!XMAS?activeHerriotPads:[]);
+    const fol = new THREE.InstancedMesh(isNativeBroadleaf?nativeAlpineBroadleaf.geo:folGeo,isNativeBroadleaf?nativeAlpineBroadleaf.material:folMat, retention.count);
+    const trunk = new THREE.InstancedMesh(isNativeBroadleaf?nativeAlpineBroadleaf.trunk:trunkGeo,trunkMat, retention.count);
     if(isNative){fol.name='Native Alpine Valley '+group[0][4].family+' crowns';trunk.name='Native Alpine Valley '+group[0][4].family+' trunks';}
-    const slots=densitySlots(group.length);
-    if(!XMAS){registerDensity(fol);registerDensity(trunk);}
+    const slots=retention.slots;
+    if(!XMAS&&retention.count){registerDensity(fol);registerDensity(trunk);}
     let sumX = 0, sumY = 0, sumZ = 0;
     for (let i = 0; i < group.length; i++) {
     const [x, y, z, scaleOverride, nativeRecipe] = group[i],slot=slots[i];
-    sumX += x; sumY += y; sumZ += z;
     const age=Number.isFinite(scaleOverride)?null:rnd();
     const s = age===null ? scaleOverride : XMAS ? .9+age*.9 : .35+1.62*age;
     ps.set(x, y - 0.3, z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));
+    if(slot<0){rnd();rnd();rnd();continue;} // preserve the three colour draws
+    sumX += x; sumY += y; sumZ += z;
     if(nativeRecipe){
       // A single plant position, stable width/height/yaw at both model levels.
       ps.y=nativeRecipe.rootY;q.setFromAxisAngle(up,nativeRecipe.yaw);
@@ -8340,6 +8343,7 @@ reportBootProgress('trees', 84, 'Planting trees');
     fol.setColorAt(slot, col.setRGB(0.7 + rnd() * 0.3, 0.75 + rnd() * 0.25, 0.6 + rnd() * 0.3));
     if (i % 512 === 511) await yieldBoot();
   }
+    if(!retention.count){fol.dispose();trunk.dispose();continue;}
     for (const m of [fol, trunk]) {
       m.castShadow = activeGraphicsProfile.treeShadowsEnabled; m.receiveShadow = true; m.frustumCulled = WORLD_ROUTE;
       if (WORLD_ROUTE) m.computeBoundingSphere();
@@ -8347,7 +8351,7 @@ reportBootProgress('trees', 84, 'Planting trees');
     }
     treeCastShadowTargets.push(fol, trunk);
     if (WORLD_ROUTE) {
-      const inv = 1 / Math.max(1, group.length);
+      const inv = 1 / Math.max(1, retention.count);
       worldTreeLodChunks.push({ center: new V3(sumX * inv, sumY * inv, sumZ * inv), fol, trunk });
     }
   }
@@ -8439,7 +8443,8 @@ reportBootProgress('trees', 84, 'Planting trees');
   ]);
   // Preserve all legacy RNG draws, including positions removed from the short
   // physical Hill segments. Other routes keep their exact previous art layout.
-  const shrubRetention=createSceneryRetention(worldShrubs,p=>p[5]),rockRetention=createSceneryRetention(worldRocks,p=>p[6]),flowerRetention=createSceneryRetention(worldFlowers,p=>p[5]),worldShrubCount=shrubRetention.count,worldRockCount=rockRetention.count,worldFlowerCount=flowerRetention.count;
+  const legacyPads=WORLD_ROUTE&&!XMAS?activeHerriotPads:[],shrubRadius=legacyGeometryRadius(shrubClusterGeo),rockRadius=legacyGeometryRadius(cragRockGeo),flowerRadius=legacyGeometryRadius(wildflowerGeo);
+  const shrubRetention=createSceneryRetention(worldShrubs,p=>p[5]||legacyHerriotPlantBlocked(p,p[3]*shrubRadius,legacyPads)),rockRetention=createSceneryRetention(worldRocks,p=>p[6]||legacyHerriotPlantBlocked(p,p[3]*1.08*rockRadius,legacyPads)),flowerRetention=createSceneryRetention(worldFlowers,p=>p[5]||legacyHerriotPlantBlocked(p,p[3]*flowerRadius,legacyPads)),worldShrubCount=shrubRetention.count,worldRockCount=rockRetention.count,worldFlowerCount=flowerRetention.count;
   if (worldShrubs.length) {
     const shrubs=new THREE.InstancedMesh(shrubClusterGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.94,vertexColors:true}),worldShrubCount);
     roadsideDetail.add(shrubs,'shrub');
