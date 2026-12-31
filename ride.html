@@ -2329,6 +2329,7 @@ import { shouldMountHerriotTerrain,herriotScenerySegments,allowModernTourMark } 
 import { HERRIOT_BOUNDS, shapeHerriotRegion, herriotRoadSupportSamples, shapeHerriotRoadHeight } from './assets/james-herriot-terrain.mjs';
 import {herriotFieldSites} from './assets/landscape-objects/herriot-field-sites.mjs';
 import {isHerriotReversePilotRoute,allowsHerriotReversePilotStart} from './assets/landscape-objects/herriot/rare-pilot-policy.mjs';
+import {isColliePilotRoute,allowsCollieNormalStart} from './assets/landscape-objects/herriot/collie-pilot-policy.mjs';
 import { herriotCrossingFrames, herriotWaterProtection, buildHerriotWaterTerrain, mountHerriotCrossings } from './assets/james-herriot-water.mjs';
 import {createReethJunctionGround} from './assets/james-herriot-reeth-ground.mjs';
 import {buildHerriotSummitBankTerrain,withHerriotSummitBankTerrain} from './assets/james-herriot-summit-bank.mjs';
@@ -16616,23 +16617,25 @@ function updateHerriotRare(dt,rider,paused){
     riderPose:rider,deltaSeconds:dt,graphicsDetail:settings.graphicsDetail,holdPause:paused===true,hidden:document.hidden,
     passClear:()=>!nonSingle&&!session.live&&!session.paused&&Number.isFinite(rider.lane)});
 }
-// Separate, local testtrainer-only Upper Dale collie scene candidate. No
-// normal production entry, no route/physics change and no mixing with bird pilot.
+// Bounded Upper Dale collie candidate: exact High Dales reverse, D85+ solo.
+// Same native scene checks, no route/physics change and distinct bird pilot.
 const herriotCollieQA=testTrainerEnabled&&localTestParams?.get('qaHerriotCollie')==='1';
-let herriotCollieRuntime=null,herriotCollieLoading=null;
-function updateHerriotCollieQa(dt,rider,paused){
-  if(!herriotCollieQA)return;
+let herriotCollieRuntime=null,herriotCollieLoading=null,herriotCollieNormalPilot=false;
+function updateHerriotCollie(dt,rider,paused){
   const route=selectedWorldItinerary(),active=window.icsaActivity;
-  if(!WORLD_ROUTE||!active||route?.id!=='herriot-high-dales-reverse'){
-    herriotCollieRuntime?.dispose();herriotCollieRuntime=null;return;
+  if(!WORLD_ROUTE||!active||!isColliePilotRoute(route)){
+    herriotCollieRuntime?.dispose();herriotCollieRuntime=null;herriotCollieNormalPilot=false;return;
   }
   const share=$('vr-share'),nonSingle=!!raceHud||worldRaceStarted||!!window.vrideWorldRaceConfig?.enabled||pacerSession.riders.some(p=>!p.finished);
   const session={mode:nonSingle?'group':'single',peloton:!!raceHud||!!window.vrideWorldRaceConfig?.enabled,
     live:!share||share.checked===true||onlineRiderModels.size>0||(window.vrideOtherRiders||[]).length>0,
     activity:worldSelectedTrial||active.timeTrial?'time-trial':'free-ride',paused:paused||document.hidden||cameraViewIndex!==0};
-  if(!herriotCollieRuntime&&!herriotCollieLoading&&placementRuntime?.ready()&&!session.live&&!nonSingle&&!session.paused&&session.activity==='free-ride'&&st.s<=50&&settings.graphicsDetail>=85){
+  const normalPilotStart=!herriotCollieQA&&allowsCollieNormalStart({route,graphicsDetail:settings.graphicsDetail,progress:st.s,session});
+  if(!herriotCollieQA&&!normalPilotStart&&!herriotCollieNormalPilot)return;
+  if(!herriotCollieRuntime&&!herriotCollieLoading&&placementRuntime?.ready()&&!session.live&&!nonSingle&&!session.paused&&session.activity==='free-ride'&&st.s<=50&&settings.graphicsDetail>=85&&(herriotCollieQA||normalPilotStart)){
+    herriotCollieNormalPilot=normalPilotStart;
     herriotCollieLoading=import('./assets/landscape-objects/herriot/collie-retreat-scene.mjs').then(api=>{
-      if(selectedWorldItinerary()?.id!==route.id)return;
+      if(!isColliePilotRoute(selectedWorldItinerary()))return;
       const edgeInfo=id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id);
       const nearestRoad=(x,z)=>{const n=worldRoadIndex.nearest(x,z,80),source=worldRouteSamples[n?.i],edge=edgeInfo(source?.segmentId);return {n,source,edge,width:source?.roadWidthMeters??edge?.roadWidthMeters};};
       const frameAt=s=>{const ref=worldRouteRuntime.sampleSurfaceAt(s),p=sampleRoadContact(s,0,{},ref);return p&&p.kind!=='deck'&&!p.junctionProbe?{...p,segmentId:ref.id,roadWidthMeters:edgeInfo(ref.id)?.roadWidthMeters}:null;};
@@ -16646,8 +16649,8 @@ function updateHerriotCollieQa(dt,rider,paused){
       const viewAt=s=>{const p=sampleRoadContact(s,LANE_OFFSETS[settings.lanePosition],{});return p?{x:p.x,y:p.y+1.52,z:p.z}:null;};
       herriotCollieRuntime=api.createCollieSceneQA({T:THREE,scene,exclude:[terrain,road,dome,rig],route,edgeInfo,frameAt,ground:meshH,roadDistance,ownerAt,
         protectedAt:(x,z)=>!!(herriotPadClearance(x,z,0,activeHerriotPads)||herriotWaterProtection(herriotFrames,x,z,1)>.03),viewAt,sightGround,inspectVisibility,
-        getPlacement:()=>placementRuntime?.audit(),getKit:()=>placementRuntime?.acquireHerriot()});
-      if(herriotCollieRuntime)window.vrideHerriotCollieQA={audit:()=>herriotCollieRuntime?.audit(),idleCheckpoint:t=>herriotCollieRuntime?.idleCheckpoint(t)===true};
+        getPlacement:()=>placementRuntime?.audit(),getKit:()=>placementRuntime?.acquireHerriot(),normalPilot:normalPilotStart});
+      if(testTrainerEnabled&&herriotCollieRuntime)window.vrideHerriotCollieQA={audit:()=>herriotCollieRuntime?.audit(),idleCheckpoint:t=>herriotCollieRuntime?.idleCheckpoint(t)===true};
     }).catch(e=>console.warn('Herriot collie QA unavailable',e)).finally(()=>{herriotCollieLoading=null;});
   }
   herriotCollieRuntime?.update({session,rideId:active.id,routeId:route.id,progress:st.s,deltaSeconds:dt,graphicsDetail:settings.graphicsDetail,holdPause:paused===true,hidden:document.hidden});
@@ -17064,7 +17067,7 @@ function tick() {
   const renderStartedAt = performance.now();
   updatePlacements();autoConnectorMount();
   updateHerriotRare(dt,rider,paused);
-  updateHerriotCollieQa(dt,rider,paused);
+  updateHerriotCollie(dt,rider,paused);
   const humanPipeline=activeGraphicsProfile.composerEnabled&&composer?'composer':'screen';
   const summitHumanCount=mountainPassSeries?.update(pose.p,camera,uTime.value,humanPipeline)??0;
   franceSceneryLayer?.animate(uTime.value,st.s);

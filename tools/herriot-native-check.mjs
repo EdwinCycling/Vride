@@ -8,7 +8,7 @@ import {HERRIOT_CIRCUITS} from '../assets/james-herriot-itineraries.mjs';
 import {HERRIOT_PADS} from '../assets/james-herriot-pads.mjs';
 import {DARROWBY_CROSSROADS_SITES,DARROWBY_CROSSROADS_WALLS} from '../assets/james-herriot-darrowby-crossroads-plan.mjs';
 const crossroads=process.env.HERRIOT_CROSSROADS==='1';
-const collie=process.env.HERRIOT_COLLIE_QA==='1',collieGroup=collie&&process.env.HERRIOT_COLLIE_GROUP==='1';
+const collieProduction=process.env.HERRIOT_COLLIE_PRODUCTION_CHECK==='1',collie=process.env.HERRIOT_COLLIE_QA==='1'||collieProduction,collieGroup=collie&&process.env.HERRIOT_COLLIE_GROUP==='1';
 const rareSurvey=process.env.HERRIOT_RARE_SURVEY==='1',rareStage=process.env.HERRIOT_RARE_STAGE==='1',rareNear=process.env.HERRIOT_RARE_NEAR==='1',rare=process.env.HERRIOT_RARE==='1'||rareSurvey||rareStage;
 const hardwareGpu=process.env.HERRIOT_NATIVE_GPU==='1';
 const rareNormal=process.env.HERRIOT_RARE_NORMAL==='1',rareNormalFull=rareNormal&&process.env.HERRIOT_RARE_NORMAL_FULL==='1';
@@ -250,21 +250,23 @@ try{
   console.log('Loading',direction);
   const rareParams=productionCheck?'&race='+Number(productionGroup)+'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':
     '&qaHerriotRare=1'+(rareSurvey?'&qaHerriotRareSurvey=1':'')+(rareNear?'&qaHerriotRareNear=1':'')+(rareNormal?'&qaHerriotRareNormal=1':'')+(rareStage?'&qaHerriotRareStage=1&race=0&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'&race=0&testSpeedKmh=18&testPowerWatts=165&testCadence=80');
-  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1'+(productionCheck?'':'&qaPlacement=1')+(collie?'&qaHerriotCollie=1&race='+Number(collieGroup)+'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':rare?rareParams:crossroads?'&testSpeedKmh=18&testPowerWatts=165&testCadence=80':process.env.HERRIOT_CONTINUOUS==='1'?'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'')});
+  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/ride.html?course=world&route='+route+'&testTrainer=1'+((productionCheck||collieProduction)?'':'&qaPlacement=1')+(collie?(collieProduction?'':'&qaHerriotCollie=1')+'&race='+Number(collieGroup)+'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':rare?rareParams:crossroads?'&testSpeedKmh=18&testPowerWatts=165&testCadence=80':process.env.HERRIOT_CONTINUOUS==='1'?'&testSpeedKmh=24&testPowerWatts=180&testCadence=85':'')});
   await until('typeof window.beginIcsActivity === "function" && (!!window.icsaActivity || (!!document.getElementById("pedalStartPrompt") && !document.getElementById("pedalStartPrompt").hidden && !document.getElementById("pedalStartNow").disabled))');
   if(!await evaluate('!!window.icsaActivity'))await evaluate('document.getElementById("pedalStartNow").click();true');
   await until('!!window.icsaActivity');
-  await until('location.search.includes('+JSON.stringify(route)+') && !!window.__ICSA_BOOT?.firstFrameAt'+(productionCheck?'':' && !!window.vridePlacementQA?.audit().stream'));
+  await until('location.search.includes('+JSON.stringify(route)+') && !!window.__ICSA_BOOT?.firstFrameAt'+((productionCheck||collieProduction)?'':' && !!window.vridePlacementQA?.audit().stream'));
   await until('window.__qaHerriotProgress()>0.5');
   if(!rareNormal)await evaluate('window.__qaHerriotFrozen=true;true');
   console.log('Native scene ready',direction);
   if(collie){
    const renderInfo=await evaluate('window.__qaHerriotRenderInfo()');if(!renderInfo||renderInfo.lost||/swiftshader|llvmpipe|basic render driver|software/i.test(renderInfo.renderer??''))throw Error('Actual hardware required');
+   if(collieProduction&&await evaluate('new URLSearchParams(location.search).has("qaHerriotCollie")||new URLSearchParams(location.search).has("qaPlacement")'))throw Error('Normal collie startup must not use QA flags');
    if(collieGroup){await sleep(2000);const observed=await evaluate('({peloton:window.vrideWorldRaceConfig?.enabled===true,runtime:typeof window.vrideHerriotCollieQA!=="undefined",mounts:window.__qaHerriotCollieMountCount()})');
-    const result={family,direction,detail,renderInfo,observed,completed:observed.peloton&&!observed.runtime&&observed.mounts===0};summaries.push(result);console.log('Collie group exclusion',JSON.stringify(result));if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'collie-group.json'),JSON.stringify(result,null,2));continue;}
+    const result={family,direction,detail,collieProduction,renderInfo,observed,completed:observed.peloton&&!observed.runtime&&observed.mounts===0};summaries.push(result);console.log('Collie group exclusion',JSON.stringify(result));if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'collie-group.json'),JSON.stringify(result,null,2));continue;}
    await until('!!window.vrideHerriotCollieQA?.audit()');
    await until('window.vrideHerriotCollieQA.audit().attempted&&!window.vrideHerriotCollieQA.audit().pending');
    const before=await evaluate('window.vrideHerriotCollieQA.audit()'),anchor=before.anchor;console.log('Collie initial',JSON.stringify(before));
+   if(collieProduction&&before.normalPilot!==true)throw Error('Normal collie gate not used');
    const save=result=>{summaries.push(result);if(process.env.HERRIOT_EVIDENCE)fs.writeFileSync(path.join(process.env.HERRIOT_EVIDENCE,'collie-reverse.json'),JSON.stringify(result,null,2));};
    if(before.error||!before.mounted||before.visible||!Number.isFinite(anchor)){save({family,direction,detail,renderInfo,before,completed:false,hold:'No actual hidden stage'});continue;}
    const approach=anchor-38;if(!await evaluate(`window.vrideHerriotCollieQA.idleCheckpoint(${approach})&&window.__qaHerriotSeek(${approach})`))throw Error('Collie idle-seek rejected');
@@ -283,7 +285,7 @@ try{
    }while(Date.now()-start<120000);
    await evaluate('window.__qaHerriotFrozen=true;true');const framePacing=await evaluate('window.__qaHerriotPacingStop()');
    const completed=!!final&&!final.error&&final.spent&&!final.mounted&&!final.visible&&final.phase==='retired'&&final.motion?.done&&Math.abs(final.motion.distance-8)<.001&&hits>0&&maxContactError<=.012&&minSwing>=-.012&&captures.some(c=>c.kind==='trot'||c.kind==='retreat');
-   const result={family,direction,detail,renderInfo,before,near,final,samples,captures,framePacing,contacts:hits,maxContactError,minSwing,completed};console.log('Collie result',JSON.stringify({final,framePacing,contacts:hits,maxContactError,minSwing,captures,completed}));save(result);continue;
+   const result={family,direction,detail,collieProduction,renderInfo,before,near,final,samples,captures,framePacing,contacts:hits,maxContactError,minSwing,completed};console.log('Collie result',JSON.stringify({final,framePacing,contacts:hits,maxContactError,minSwing,captures,completed}));save(result);continue;
   }
   if(rare){
    const renderInfo=await evaluate('window.__qaHerriotRenderInfo()');console.log('Native renderer',JSON.stringify(renderInfo));
